@@ -229,13 +229,13 @@ public sealed partial class WGBoardingTubeSystem
         return walled ? parts : new List<EntityUid>();
     }
 
-    /// <summary>Whether something nobody gets past stands on a tile.</summary>
+    /// <summary>Whether something nobody gets past stands on a tile: a wall, a window or a machine, but not a door or a table.</summary>
     private bool IsWalled(Entity<MapGridComponent> hull, Vector2i tile)
     {
         foreach (var uid in _maps.GetAnchoredEntities(hull.Owner, hull.Comp, tile))
         {
             if (TryComp<PhysicsComponent>(uid, out var body) && body is { CanCollide: true, Hard: true }
-                && (body.CollisionLayer & (int) CollisionGroup.Impassable) != 0)
+                && (body.CollisionLayer & (int) (CollisionGroup.Impassable | CollisionGroup.LowImpassable)) != 0)
                 return true;
         }
 

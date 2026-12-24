@@ -142,6 +142,17 @@
         state: welded
         color: "#ff9030"
         shader: unshaded
+    - layer:
+        sprite: Structures/Windows/cracks_directional.rsi
+        state: DamageOverlay_10
+        color: "#ffb040"
+        shader: unshaded
+    - when: [ Cutting ]
+      layer:
+        sprite: Structures/Windows/cracks_directional.rsi
+        state: DamageOverlay_20
+        color: "#ffe080"
+        shader: unshaded
     - when: [ Cutting ]
       layer:
         sprite: Effects/sparks.rsi

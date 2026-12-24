@@ -15,12 +15,15 @@ using Content.Server.Atmos.EntitySystems;
 using Content.Server.Shuttles.Components;
 using Content.Server.Shuttles.Systems;
 using Content.Shared._Crescent.ShipShields;
+using Content.Shared._Mono.ShipRepair.Components;
 using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._WG.BoardingTube;
 using Content.Shared.Atmos;
 using Content.Shared.Doors.Components;
 using Content.Shared.Interaction;
 using Content.Shared.Shuttles.Components;
+using Content.Shared.Store;
+using Content.Shared.Store.Components;
 using Content.Shared.Tiles;
 using Content.Shared.Tools.Systems;
 using Robust.Shared.GameObjects;
@@ -203,8 +206,9 @@ public sealed class WGBoardingTubeTest
         await server.WaitAssertion(() =>
         {
             AssertNoLeftovers(server);
-            var data = entMan.GetComponent<Content.Shared._Mono.ShipRepair.Components.ShipRepairDataComponent>(scene.Other);
-            Assert.That(data.Chunks, Is.Not.Empty);
+            var parts = entMan.GetComponent<ShipRepairDataComponent>(scene.Other).Chunks.Values.SelectMany(chunk => chunk.Entities.Values);
+            var wall = parts.Single(part => part.LocalPosition == new Vector2(3.5f, 6.5f));
+            Assert.That(entMan.EntityExists(entMan.GetEntity(wall.OriginalEntity!.Value)), Is.False, "A repair device takes the wall for still there.");
         });
         await pair.CleanReturnAsync();
     }
@@ -254,6 +258,7 @@ public sealed class WGBoardingTubeTest
                     person = entMan.SpawnAttachedTo("MobHuman", At(scene.Other, Inside));
                     var crowbar = entMan.SpawnAttachedTo("Crowbar", At(scene.Other, Inside));
                     server.System<Content.Shared.Hands.EntitySystems.SharedHandsSystem>().TryPickupAnyHand(person, crowbar, checkActionBlocker: false);
+                    Assert.That(server.System<SharedInteractionSystem>().InRangeUnobstructed(person, mark), Is.True, "They can't reach the clamp.");
                     server.System<SharedInteractionSystem>().InteractUsing(person, crowbar, mark, entMan.GetComponent<TransformComponent>(mark).Coordinates);
                     break;
                 case Counter.LetGo:
@@ -317,6 +322,7 @@ public sealed class WGBoardingTubeTest
 
             EntityUid thing = default;
             Refused("a second wall", () => thing = entMan.SpawnAttachedTo("WallSolid", At(other, Inside)), () => entMan.DeleteEntity(thing));
+            Refused("a machine behind", () => thing = entMan.SpawnAttachedTo("Autolathe", At(other, Inside)), () => entMan.DeleteEntity(thing));
             Refused("no floor behind", () => maps.SetTile(other, Inside, Tile.Empty), () => maps.SetTile(other, Inside, new Tile(1)));
             foreach (var id in new[] { "AirlockShuttle", "WallPlastitaniumIndestructible", null })
             {
@@ -473,6 +479,31 @@ public sealed class WGBoardingTubeTest
             Assert.That(boarding.TryLatch(tube), Is.False, "The next one bites at once.");
             entMan.RemoveComponent<WGBoardingRestComponent>(scene.Other);
             Assert.That(boarding.TryLatch(tube), Is.True, "Precondition: nothing else is in its way.");
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The Filthy Grail's market lists it, and no other uplink with the same categories does.</summary>
+    [Test]
+    public async Task OnlyTheGrailSellsIt()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        await server.WaitAssertion(() =>
+        {
+            var entMan = server.EntMan;
+            var listing = server.ProtoMan.Index<ListingPrototype>("WGHollowBoardingTube");
+            var condition = listing.Conditions!.OfType<WGHollowOnlyCondition>().Single();
+            var buyer = entMan.Spawn(null, MapCoordinates.Nullspace);
+            foreach (var (id, sells) in new[] { ("WGHollowVendor", true), ("VendingMachineSyndieContraband", false) })
+            {
+                var vendor = entMan.Spawn(id, MapCoordinates.Nullspace);
+                Assert.That(entMan.GetComponent<StoreComponent>(vendor).Categories.Overlaps(listing.Categories), Is.True, id);
+                Assert.That(condition.Condition(new ListingConditionArgs(buyer, vendor, listing, entMan)), Is.EqualTo(sells), id);
+                entMan.DeleteEntity(vendor);
+            }
+
+            entMan.DeleteEntity(buyer);
         });
         await pair.CleanReturnAsync();
     }
