@@ -72,7 +72,7 @@
   Right-click yourself to turn to spring, summer, autumn or winter. Turning takes 30 seconds, and you keep a season for at least 10 minutes.
 
   - Spring: others can ask to tap your sap, which closes one bleeding wound.
-  - Summer: in bright light you are faster and never get hungry or thirsty, but heat hurts you more.
+  - Summer: in bright light you are faster and need no food or water, but heat hurts you more. With two or more extra nymphs you still get hungry, only more slowly.
   - Autumn: crops near you grow faster and you drop leaves for beds and campfires. You catch fire twice as easily.
   - Winter: the cold does nothing to you and heat hurts you less, but you are slow and bear no fruit. You don't mend by yourself, and neither beds, roots nor light bring anything back. Only medicine and treatment help.
 

@@ -641,6 +641,7 @@ public sealed partial class WGLendArmSystem : EntitySystem
         ent.Comp.Lent = null;
         RemComp<WGLentArmComponent>(arm);
         _popup.PopupEntity(Loc.GetString("wg-diona-arm-home", ("user", Identity.Entity(ent, EntityManager))), ent, PopupType.Medium);
+        _body.DropGear(nymph);
         QueueDel(nymph);
         return true;
     }
@@ -655,8 +656,12 @@ public sealed partial class WGLendArmSystem : EntitySystem
             TakeOff(wearer, (arm, part));
         }
 
-        if (arm.Comp.Nymph is { } nymph)
+        if (arm.Comp.Nymph is { } nymph && !TerminatingOrDeleted(nymph))
+        {
+            _body.DropGear(nymph);
             QueueDel(nymph);
+        }
+
         QueueDel(arm);
     }
 

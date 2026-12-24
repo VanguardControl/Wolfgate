@@ -4,6 +4,7 @@ using System.Numerics;
 using Content.Server.Atmos.Components;
 using Content.Server.Body.Components;
 using Content.Shared.Gravity;
+using Content.Shared.Inventory;
 using Content.Shared.Verbs;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
@@ -43,6 +44,14 @@ public static class DionaTestKit
         var verb = entMan.System<SharedVerbSystem>().GetLocalVerbs(target, user, typeof(TVerb)).FirstOrDefault(entry => entry.Text == name);
         Assert.That(verb, Is.Not.Null, $"no '{name}' in the menu");
         verb!.Act!();
+    }
+
+    /// <summary>Hangs a gas tank on a nymph, as anyone can through its strip menu.</summary>
+    public static EntityUid HangTank(IEntityManager entMan, EntityUid nymph)
+    {
+        var tank = entMan.SpawnAttachedTo("EmergencyOxygenTankFilled", entMan.GetComponent<TransformComponent>(nymph).Coordinates);
+        Assert.That(entMan.System<InventorySystem>().TryEquip(nymph, tank, "suitstorage", silent: true, force: true), Is.True);
+        return tank;
     }
 
     /// <summary>Gives a grid gravity, so that thrown things come to rest.</summary>

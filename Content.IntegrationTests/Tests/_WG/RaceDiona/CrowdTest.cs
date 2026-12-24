@@ -104,7 +104,9 @@ public sealed class CrowdTest
         await server.WaitAssertion(() =>
         {
             var fallen = Spares(entMan);
+            var tank = DionaTestKit.HangTank(entMan, fallen[0]);
             Assert.That(crowds.TakeIn(diona, fallen[0]), Is.True);
+            Assert.That(entMan.Deleted(tank), Is.False, "took a gas tank in with it");
             crowds.SetPost(diona, diona.Comp!.Extras.Count - 1, WGNymphPost.Bark);
             Assert.That(diona.Comp!.Extras.Any(extra => extra.Post == WGNymphPost.Bark), Is.False, "broken bark was bark again at once");
             Assert.That(entMan.Deleted(fallen[0]), Is.True, "in two places");

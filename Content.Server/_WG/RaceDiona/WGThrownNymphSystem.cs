@@ -292,6 +292,7 @@ public sealed partial class WGThrownNymphSystem : EntitySystem
         _adminLog.Add(LogType.Action, LogImpact.Low, $"{ToPrettyString(ent):player} gave up {ToPrettyString(nymph):entity}");
         _popup.PopupCoordinates(Loc.GetString("wg-diona-throw-withered"), Transform(nymph).Coordinates, PopupType.Medium);
         _sent.DropCarried(nymph);
+        _body.DropGear(nymph);
         QueueDel(nymph);
     }
 

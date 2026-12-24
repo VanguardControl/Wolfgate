@@ -359,6 +359,7 @@ public sealed partial class WGSentNymphSystem : EntitySystem
             ent.Comp.Hurt[ent.Comp.OutPart] = (new DamageSpecifier(damageable.Damage), _timing.CurTime + HurtTime);
 
         DropCarried(nymph);
+        _body.DropGear(nymph);
         ent.Comp.Out = null;
         _popup.PopupEntity(Loc.GetString("wg-diona-nymph-taken", ("user", Identity.Entity(ent, EntityManager))), ent);
         Del(nymph);
@@ -366,20 +367,18 @@ public sealed partial class WGSentNymphSystem : EntitySystem
     }
 
     /// <summary>
-    /// Called for a nymph an organ has just turned into. If that organ's nymph is out already, or was lost, the new one goes
-    /// and the one that is out takes its place among the body's nymphs. True if it did.
+    /// Called for a nymph an organ has just turned into. If that organ's nymph is out already, the new one goes and the one
+    /// that is out takes its place among the body's nymphs. True if it did. One that was lost counts as grown again, or its
+    /// Diona could never be whole.
     /// </summary>
     public bool TakesPlaceOf(EntityUid body, EntityUid nymph)
     {
-        if (!TryComp<WGNymphSenderComponent>(body, out var sender) || PartOf(MetaData(nymph).EntityPrototype?.ID) is not { } part || Has(sender, part))
+        if (!TryComp<WGNymphSenderComponent>(body, out var sender) || sender.Out is not { } sent || PartOf(MetaData(nymph).EntityPrototype?.ID) != sender.OutPart
+            || !TryComp<WGGestaltNymphComponent>(sent, out var gestalt))
             return false;
 
-        if (sender.Out is { } sent && sender.OutPart == part && TryComp<WGGestaltNymphComponent>(sent, out var gestalt))
-        {
-            gestalt.Body = body;
-            sender.Out = null;
-        }
-
+        gestalt.Body = body;
+        sender.Out = null;
         QueueDel(nymph);
         return true;
     }
@@ -419,6 +418,7 @@ public sealed partial class WGSentNymphSystem : EntitySystem
 
         Lose(ent, ent.Comp);
         DropCarried(ent);
+        _body.DropGear(ent);
         SpawnAtPosition(ent.Comp.Remains, Transform(ent).Coordinates);
         QueueDel(ent);
     }

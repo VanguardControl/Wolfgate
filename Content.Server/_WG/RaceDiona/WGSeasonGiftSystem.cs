@@ -141,7 +141,10 @@ public sealed partial class WGSeasonGiftSystem : EntitySystem
         if (!IsSpring(ent) || !_mobState.IsAlive(ent) || !TryComp<BloodstreamComponent>(ent, out var blood))
             return "wg-diona-sap-none";
 
-        return _bloodstream.GetBloodLevelPercentage(ent, blood) < ent.Comp.TapFloor ? "wg-diona-sap-low" : null;
+        // What a tap would leave. A share has rounding in it.
+        var most = blood.BloodMaxVolume;
+        var left = _bloodstream.GetBloodLevelPercentage(ent, blood) - ent.Comp.TapCost.Float() / most.Float();
+        return left < ent.Comp.TapFloor - 0.001f ? "wg-diona-sap-low" : null;
     }
 
     /// <summary>Asks a Diona for a tap of its sap.</summary>

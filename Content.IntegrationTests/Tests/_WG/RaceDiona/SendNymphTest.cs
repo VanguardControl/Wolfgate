@@ -81,7 +81,9 @@ public sealed class SendNymphTest
             transform.SetCoordinates(diona, place);
 
             Assert.That(sent.TryLook(diona), Is.True);
+            var tank = DionaTestKit.HangTank(entMan, nymph);
             Assert.That(sent.TryTakeBack(diona), Is.True);
+            Assert.That(entMan.Deleted(tank), Is.False, "took a gas tank in with it");
             Assert.That(Visiting(entMan, mind), Is.Null);
             Assert.That(entMan.Deleted(nymph), Is.True);
             Assert.That(entMan.Deleted(pen), Is.False, "ate the pen");
@@ -98,8 +100,13 @@ public sealed class SendNymphTest
         var server = pair.Server;
         var entMan = server.EntMan;
         var (diona, mind, nymph) = await Send(pair);
+        EntityUid tank = default;
 
-        await server.WaitPost(() => Hurt(entMan, nymph, 40));
+        await server.WaitPost(() =>
+        {
+            tank = DionaTestKit.HangTank(entMan, nymph);
+            Hurt(entMan, nymph, 40);
+        });
         await pair.RunTicksSync(5);
 
         await server.WaitAssertion(() =>
@@ -110,19 +117,28 @@ public sealed class SendNymphTest
             Assert.That(entMan.HasComponent<StunnedComponent>(diona), Is.True);
             Assert.That(diona.Comp!.Regrowing.Keys, Is.EquivalentTo(new[] { WGNymphPart.Stomach }));
             Assert.That(entMan.System<WGSentNymphSystem>().TrySend(diona, WGNymphPart.Stomach), Is.False);
+            Assert.That(entMan.Deleted(tank), Is.False, "what hung on it died with it");
             entMan.DeleteEntity(mind);
         });
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>The body comes apart while one is out: three nymphs in all, with the one that was out among them.</summary>
+    /// <summary>
+    /// The body comes apart while one is out, or while a lost one grows back: three nymphs in all, so that its player can always be whole again.
+    /// The one that was out is among them.
+    /// </summary>
     [Test]
-    public async Task OneNymphIsInOnePlace()
+    public async Task ThreeNymphsWhateverHappened([Values] bool lost)
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
         var server = pair.Server;
         var entMan = server.EntMan;
         var (diona, mind, nymph) = await Send(pair);
+        if (lost)
+        {
+            await server.WaitPost(() => Hurt(entMan, nymph, 40));
+            await pair.RunTicksSync(5);
+        }
 
         await server.WaitPost(() =>
         {
@@ -142,7 +158,7 @@ public sealed class SendNymphTest
             }
 
             Assert.That(family, Has.Count.EqualTo(3));
-            Assert.That(family, Does.Contain(nymph));
+            Assert.That(family.Contains(nymph), Is.EqualTo(!lost));
             var head = entMan.GetComponent<MindComponent>(mind).OwnedEntity;
             Assert.That(head, Is.Not.EqualTo(nymph));
             Assert.That(family.Any(uid => uid == head), Is.True, "the player isn't in the head");

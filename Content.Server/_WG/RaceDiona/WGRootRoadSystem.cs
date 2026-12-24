@@ -21,6 +21,7 @@ using Content.Shared.Database;
 using Content.Shared.DoAfter;
 using Content.Shared.Examine;
 using Content.Shared.GameTicking;
+using Content.Shared.IdentityManagement;
 using Content.Shared.Interaction;
 using Content.Shared.Inventory;
 using Content.Shared.Jittering;
@@ -376,7 +377,7 @@ public sealed partial class WGRootRoadSystem : EntitySystem
             return false;
 
         EnsureComp<WGRootTravellerComponent>(ent).To = to;
-        _popup.PopupEntity(Loc.GetString("wg-diona-road-sink", ("user", ent.Owner)), ent, PopupType.Medium);
+        _popup.PopupEntity(Loc.GetString("wg-diona-road-sink", ("user", Identity.Entity(ent, EntityManager))), ent, PopupType.Medium);
         return true;
     }
 
@@ -468,7 +469,7 @@ public sealed partial class WGRootRoadSystem : EntitySystem
         if (TryComp<PullerComponent>(ent, out var puller) && puller.Pulling is { } dragged && TryComp<PullableComponent>(dragged, out var pullable))
             _pulling.TryStopPull(dragged, pullable, ent);
 
-        _popup.PopupCoordinates(Loc.GetString("wg-diona-road-gone", ("user", ent.Owner)), Transform(ent).Coordinates, PopupType.Medium);
+        _popup.PopupCoordinates(Loc.GetString("wg-diona-road-gone", ("user", Identity.Entity(ent, EntityManager))), Transform(ent).Coordinates, PopupType.Medium);
         _audio.PlayPvs(ent.Comp.Creak, Transform(ent).Coordinates);
         _transform.SetCoordinates(ent, where);
         _dormancy.Invalidate();
@@ -476,7 +477,7 @@ public sealed partial class WGRootRoadSystem : EntitySystem
         if (TryComp<ActorComponent>(ent, out var actor))
             _rest[actor.PlayerSession.UserId] = _timing.CurTime + ent.Comp.RestTime;
 
-        _popup.PopupEntity(Loc.GetString("wg-diona-road-rise", ("user", ent.Owner)), ent, PopupType.Medium);
+        _popup.PopupEntity(Loc.GetString("wg-diona-road-rise", ("user", Identity.Entity(ent, EntityManager))), ent, PopupType.Medium);
         _adminLog.Add(LogType.Action, LogImpact.Low, $"{ToPrettyString(ent):player} went by root road to {ToPrettyString(toUid.Value):entity} at {where}");
     }
 

@@ -8,7 +8,7 @@ namespace Content.Server._WG.RaceDiona;
 [RegisterComponent, Access(typeof(WGSeasonGiftSystem))]
 public sealed partial class WGSeasonGiftComponent : Component
 {
-    /// <summary>What a tap costs in sap, and what it gives. Nobody is tapped below the share of their sap.</summary>
+    /// <summary>What a tap costs in sap, and what it gives. No tap leaves less than this share of their sap.</summary>
     [DataField]
     public FixedPoint2 TapCost = 20;
 

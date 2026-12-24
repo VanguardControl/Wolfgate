@@ -83,7 +83,8 @@ then the season is kept for ten minutes. One that never turns stays as it was ma
   rest are looked up from the season each time, and the body's own colours are kept beside the season's. A clone copies all of it.
 - Spring: anyone can ask to tap the Diona, through `PlayerAsk`. A tap costs 20 sap and gives `WGPressedSap`, which closes the
   worst bleeding wound on living flesh. An artery is past it. Nobody is tapped below half their sap.
-- Summer: in bright light food and water don't go down and it walks 10% faster. Heat hurts 75% more, not 50%.
+- Summer: in bright light what living costs in food and water comes back, up to twice the usual rate, and it walks 10% faster. That
+  covers one extra nymph's appetite. With two or three it still gets hungrier. Heat hurts 75% more, not 50%.
 - Autumn: every five minutes a heap of leaves (`WGLeafHeap`) falls, unless one lies there already. It is basic fertilizer, or ten
   minutes on a bonfire (`WGBonfireKindling`). Crops within 3 tiles grow a quarter faster (`WGFarmingSystem.Hasten`). It gains twice the
   fire stacks (`WGFireStacksGainedEvent`).
@@ -124,7 +125,8 @@ at a time. The player goes along as a visitor (`MindSystem.Visit`), so their min
 - At 30 damage it is dead. The Diona is stunned for five seconds, and that part grows back over 20 minutes of bright light. A
   nymph that climbs back in hurt is as hurt if it is sent out within ten minutes.
 - The organ in the body stands for the nymph that is out. If the body comes apart, `TakesPlaceOf` drops the organ's nymph and puts
-  the one that is out among its siblings, so it can be gathered. A lost one leaves two.
+  the one that is out among its siblings, so it can be gathered. One that was lost and is still growing counts as grown, so
+  there are always three.
 
 ## Something in the machine
 

@@ -631,6 +631,7 @@ public sealed partial class WGCrowdSystem : EntitySystem
         }
 
         ent.Comp.Extras.Add(back);
+        _body.DropGear(nymph);
         Del(nymph);
         Refresh(ent);
         _popup.PopupEntity(Loc.GetString("wg-diona-crowd-taken", ("user", Identity.Entity(ent, EntityManager))), ent);

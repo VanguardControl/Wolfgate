@@ -253,6 +253,10 @@ public sealed class SeasonsTest
             Assert.That(gifts.TryAsk(gift, medic), Is.False, "tapped out of season");
 
             entMan.System<WGSeasonSystem>().SetSeason(diona, WGSeason.Spring);
+            // A tap takes 20 of 300: at 55% it would leave less than half.
+            Assert.That(blood.TryModifyBloodLevel(diona, -135), Is.True);
+            Assert.That(gifts.TryAsk(gift, medic), Is.False, "tapped below half");
+            Assert.That(blood.TryModifyBloodLevel(diona, 135), Is.True);
             before = blood.GetBloodLevelPercentage(diona);
             Assert.That(gifts.TryAsk(gift, medic), Is.True);
             Assert.That(entMan.System<WGPlayerAskSystem>().TryAccept(diona.Owner, "WGSapAsk"), Is.True);
