@@ -1,8 +1,10 @@
 using Content.Server._WG.BoardingAction.Components;
 using Content.Server._WG.Encounters.Components;
 using Content.Server._WG.NpcCrew;
+using Content.Server.Shuttles.Systems;
 using Content.Shared._WG.GhostEvents;
 using Content.Shared.GameTicking;
+using Content.Shared.Mobs.Systems;
 using Robust.Shared.Player;
 
 namespace Content.Server._WG.GhostEvents.Sources;
@@ -13,13 +15,18 @@ namespace Content.Server._WG.GhostEvents.Sources;
 /// </summary>
 public sealed partial class WGBoardingEventSystem : EntitySystem
 {
+    [Dependency] private DockingSystem _docking = default!;
+    [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private WGLiveEventSystem _events = default!;
     [Dependency] private WGLivePeopleSystem _people = default!;
 
     /// <summary>The players each ship's crew has raised the alarm over, while they are aboard.</summary>
     private readonly Dictionary<EntityUid, HashSet<EntityUid>> _boarders = new();
     private readonly List<EntityUid> _over = new();
-    private readonly HashSet<EntityUid> _reported = new();
+
+    /// <summary>The ships listed at this look and at the one before.</summary>
+    private HashSet<EntityUid> _reported = new();
+    private HashSet<EntityUid> _oldReported = new();
 
     public override void Initialize()
     {
@@ -61,6 +68,7 @@ public sealed partial class WGBoardingEventSystem : EntitySystem
 
     private void OnSample(ref WGLiveEventSampleEvent args)
     {
+        (_reported, _oldReported) = (_oldReported, _reported);
         _reported.Clear();
         _over.Clear();
         foreach (var (ship, aboard) in _boarders)
@@ -85,10 +93,10 @@ public sealed partial class WGBoardingEventSystem : EntitySystem
         {
             foreach (var raider in encounter.Ships.Values)
             {
-                if (raider.RaidEnds == null || raider.Boarded is not { } prey || TerminatingOrDeleted(prey) || TerminatingOrDeleted(raider.Grid))
+                if (raider.Boarded is not { } prey || !Raiding(encounter, raider, prey))
                     continue;
 
-                Report(prey, Loc.GetString("wg-live-event-boarding-detail-raid", ("ship", _people.GridName(prey)), ("other", _people.GridName(raider.Grid))), args.Lasts);
+                Report(prey, Loc.GetString("wg-live-event-boarding-detail-raid", ("ship", _people.GridName(prey)), ("other", _people.GridName(raider.Grid))), args.Lasts, raider.Grid);
             }
         }
 
@@ -100,15 +108,44 @@ public sealed partial class WGBoardingEventSystem : EntitySystem
                 if (TerminatingOrDeleted(hacker))
                     continue;
 
-                Report(ship, Loc.GetString("wg-live-event-boarding-detail-hack", ("ship", _people.GridName(ship)), ("other", _people.GridName(hacker))), args.Lasts);
+                Report(ship, Loc.GetString("wg-live-event-boarding-detail-hack", ("ship", _people.GridName(ship)), ("other", _people.GridName(hacker))), args.Lasts, hacker);
                 break;
             }
         }
+
+        foreach (var ship in _oldReported)
+        {
+            if (!_reported.Contains(ship))
+                _events.End(Key(ship));
+        }
     }
 
-    private void Report(EntityUid ship, string detail, TimeSpan lasts)
+    /// <summary>
+    /// Whether an encounter's raid still goes on. The raid's own clock is left as it was when the raider gives up, is
+    /// taken away or its encounter ends, so it alone doesn't say.
+    /// </summary>
+    private bool Raiding(WGEncounterComponent encounter, WGEncounterShipState raider, EntityUid prey)
+    {
+        if (raider.RaidEnds == null || raider.Surrendered || raider.Removed || TerminatingOrDeleted(prey) || TerminatingOrDeleted(raider.Grid))
+            return false;
+
+        foreach (var boarder in raider.BoardingParty.Keys)
+        {
+            if (!TerminatingOrDeleted(boarder) && _mobState.IsAlive(boarder) && Transform(boarder).GridUid == prey)
+                return true;
+        }
+
+        return encounter.Resolution == null && _docking.AreGridsDocked(raider.Grid, prey);
+    }
+
+    private void Report(EntityUid ship, string detail, TimeSpan lasts, EntityUid? other = null)
     {
         if (_reported.Add(ship))
-            _people.Report(ship, $"boarding:{ship}", ship, "wg-live-event-boarding", detail, WGLiveEventUrgency.Urgent, lasts);
+            _people.Report(ship, Key(ship), ship, "wg-live-event-boarding", detail, WGLiveEventUrgency.Urgent, lasts, other);
+    }
+
+    private static string Key(EntityUid ship)
+    {
+        return $"boarding:{ship}";
     }
 }

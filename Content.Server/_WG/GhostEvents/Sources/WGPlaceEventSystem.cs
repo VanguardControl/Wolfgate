@@ -35,7 +35,7 @@ public sealed partial class WGPlaceEventSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
-        SubscribeLocalEvent<WGLiveEventSampleEvent>(OnSample);
+        SubscribeLocalEvent<WGLiveEventSampleEvent>(OnSample, after: [typeof(WGCloseCombatEventSystem)]);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => _middles.Clear());
         Subs.CVar(_cfg, WGLiveEventCVars.SitePeople, value => _sitePeople = Math.Max(1, value), true);
         Subs.CVar(_cfg, WGLiveEventCVars.StationPeople, value => _stationPeople = Math.Max(1, value), true);

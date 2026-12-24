@@ -4,6 +4,7 @@ using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Pair;
 using Content.Server._WG.Drydock;
+using Content.Server._WG.Encounters.Components;
 using Content.Server._WG.Ghost;
 using Content.Server._WG.GhostEvents;
 using Content.Server._WG.NpcCrew;
@@ -20,6 +21,7 @@ using Content.Shared._WG.Ghost;
 using Content.Shared._WG.GhostEvents;
 using Content.Shared.Anomaly;
 using Content.Shared.Anomaly.Components;
+using Content.Shared.Body.Systems;
 using Content.Shared.CombatMode;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
@@ -325,6 +327,92 @@ public sealed class WGLiveEventSourcesTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>A raid is listed while a raider lives aboard, and not on the raid's clock alone, which nothing resets.</summary>
+    [Test]
+    public async Task ARaidIsOverOnceItsShipGivesUpOrItsBoardersAreDead()
+    {
+        await using var pair = await PoolManager.GetServerClient(Settings);
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var prey = Ship(pair, map.MapId, new Vector2(100f, 0f), "Sparrow");
+            var raider = Ship(pair, map.MapId, new Vector2(200f, 0f), "Hawk");
+            var boarder = entMan.SpawnAttachedTo("MobHuman", new EntityCoordinates(prey, 1.5f, 1.5f));
+            var encounter = entMan.SpawnEntity(null, MapCoordinates.Nullspace);
+            var state = new WGEncounterShipState { Grid = raider, Boarded = prey, RaidEnds = TimeSpan.MaxValue };
+            state.BoardingParty[boarder] = null;
+            entMan.AddComponent<WGEncounterComponent>(encounter).Ships["raider"] = state;
+
+            Sample(pair);
+            var row = Rows(pair, "wg-live-event-boarding").Single();
+            Assert.Multiple(() =>
+            {
+                Assert.That(row.Target, Is.EqualTo(prey));
+                Assert.That(row.Detail, Does.Contain("Sparrow").And.Contain("Hawk"));
+            });
+
+            state.Surrendered = true;
+            Sample(pair);
+            Assert.That(Rows(pair, "wg-live-event-boarding"), Is.Empty, "A raider that surrendered is still boarding.");
+            state.Surrendered = false;
+
+            state.Removed = true;
+            Sample(pair);
+            Assert.That(Rows(pair, "wg-live-event-boarding"), Is.Empty, "A raider taken out of its encounter is still boarding.");
+            state.Removed = false;
+
+            Sample(pair);
+            Assert.That(Rows(pair, "wg-live-event-boarding"), Has.Count.EqualTo(1));
+            entMan.System<MobStateSystem>().ChangeMobState(boarder, MobState.Dead);
+            Sample(pair);
+            Assert.That(Rows(pair, "wg-live-event-boarding"), Is.Empty, "Cast off with its boarders dead, the raid still goes on.");
+            entMan.DeleteEntity(encounter);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The name of a point of interest without a warp for ghosts stays with admins, whichever ship the row is about.</summary>
+    [Test]
+    public async Task AHiddenStationIsNotNamedInAFightOrACrash()
+    {
+        await using var pair = await PoolManager.GetServerClient(Settings);
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var sparrow = Ship(pair, map.MapId, new Vector2(100f, 0f), "Sparrow");
+            var hidden = Ship(pair, map.MapId, new Vector2(200f, 0f), "Secret Outpost", deed: false);
+            entMan.EnsureComponent<WGTradeStationComponent>(hidden).Id = "NorthPole";
+            Body(pair, pair.Player!, new EntityCoordinates(sparrow, 1.5f, 1.5f));
+            Sample(pair);
+
+            var ev = new WGShipCollisionEvent(sparrow, hidden, 40f, 0f, 40f);
+            entMan.EventBus.RaiseEvent(EventSource.Local, ref ev);
+            for (var i = 0; i < 3; i++)
+                Shoot(entMan, sparrow, hidden);
+
+            Sample(pair);
+            foreach (var title in new[] { "wg-live-event-crash", "wg-live-event-ship-under-fire" })
+            {
+                var row = Rows(pair, title, admin: true).Single();
+                Assert.Multiple(() =>
+                {
+                    Assert.That(row.Target, Is.EqualTo(sparrow));
+                    Assert.That(row.Detail, Does.Contain("Secret Outpost"));
+                    Assert.That(Rows(pair, title), Is.Empty, $"{title} names a hidden point of interest to every ghost.");
+                });
+            }
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
     [Test]
     public async Task TheLastOneAliveAboardIsListed()
     {
@@ -333,6 +421,7 @@ public sealed class WGLiveEventSourcesTest
         var entMan = server.EntMan;
         var map = await pair.CreateTestMap();
         var others = await server.AddDummySessions(2);
+        var absent = await server.AddDummySession();
 
         await server.WaitAssertion(() =>
         {
@@ -355,6 +444,14 @@ public sealed class WGLiveEventSourcesTest
                 Assert.That(row.Target, Is.EqualTo(ship));
                 Assert.That(row.Detail, Does.Contain("Sparrow").And.Contain("2 dead"));
             });
+            server.System<WGLiveEventSystem>().End($"last-alive:{ship}");
+
+            // Alive with nobody at the keys, they are still a survivor.
+            var asleep = entMan.SpawnAttachedTo("MobHuman", new EntityCoordinates(ship, 3.5f, 1.5f));
+            minds.TransferTo(minds.CreateMind(absent.UserId), asleep);
+            server.PlayerMan.SetAttachedEntity(absent, null);
+            Sample(pair);
+            Assert.That(Rows(pair, "wg-live-event-last-alive"), Is.Empty, "A disconnected survivor aboard was left out.");
         });
 
         await pair.CleanReturnAsync();
@@ -380,9 +477,9 @@ public sealed class WGLiveEventSourcesTest
         {
             var minds = entMan.System<SharedMindSystem>();
             minds.TransferTo(minds.CreateMind(pair.Client.User!.Value), patient);
-            var sink = entMan.SpawnAttachedTo(null, map.GridCoords);
+            var part = entMan.System<SharedBodySystem>().GetBodyChildren(patient).First().Id;
             var step = new SurgeryDoAfterEvent("WGSurgeryStopBleeding", "WGSurgeryStepSutureBleeding");
-            var args = new DoAfterArgs(entMan, surgeon, TimeSpan.FromSeconds(60), step, sink, target: patient);
+            var args = new DoAfterArgs(entMan, surgeon, TimeSpan.FromSeconds(60), step, patient, part);
             Assert.That(entMan.System<SharedDoAfterSystem>().TryStartDoAfter(args, out var id), Is.True);
 
             entMan.System<MobStateSystem>().ChangeMobState(patient, MobState.Alive);

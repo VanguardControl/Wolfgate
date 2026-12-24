@@ -24,7 +24,7 @@ Ghosts can come back to life, so an event tells only what a ghost would see by o
 - A cloaked ship (`IFFFlags.Hide`) is never a target, and whoever is aboard it is not counted. In a fight it is "an
   unidentified ship", as is one that hides its label.
 - A stealthed body is not counted, named or offered as a target.
-- An event at a point of interest whose warp is for admins (`hideWarp`) is `AdminOnly`.
+- An event at a point of interest whose warp is for admins (`hideWarp`), or one that names it, is `AdminOnly`.
 
 ## Events
 
@@ -37,8 +37,8 @@ Seen by every ghost, except at a place whose warp is for admins. "Look" is one s
 | Busy Station | 3 living players aboard a station or outpost | Fewer | Quiet | A count, each look |
 | Gathering | 8 living players within 8 m of one of them; replaces the place's own row | Fewer | Quiet | Each player against each other, each look |
 | Close Combat | 6 hits on players by somebody within 40 m, a player attacker being in combat mode; hits within 20 m are one fight | 30 s after the last hit | Notable; Urgent with a player in it critical | A few lookups each time a player is hurt |
-| Boarding Action | An NPC crew raises the alarm over a player aboard its ship, an encounter's raiders dock with their prey, or a hacking cable latches | The boarders leave or die or the alarm ends; the raid or the cable ends | Urgent | Running encounters and hacked ships, each look |
-| Last One Alive | One living player aboard a ship where 2 others died in the last 10 min and still lie | Another player boards, or nobody is left | Urgent | Player deaths of the last 10 min, each look |
+| Boarding Action | An NPC crew raises the alarm over a player aboard its ship, an encounter's raiders dock with their prey, or a hacking cable latches | The boarders leave or die or the alarm ends; the raider surrenders, or has cast off with none of its party alive aboard; the cable ends | Urgent | Running encounters and hacked ships, each look |
+| Last One Alive | One living player aboard a ship where 2 others died in the last 10 min and still lie; a living body whose player is disconnected counts as alive | Another player boards, or nobody is left | Urgent | Player deaths of the last 10 min, each look; the round's minds for a ship with 2 of them |
 | On the Operating Table | A surgical step or an autodoc at work on a critical or dead player | 30 s after the last step, or the patient recovers | Notable | Running do-afters and autodoc patients, each look |
 | Anomaly | It exists; the line says how far it is to supercritical | It is gone | Quiet; Notable from 50%, Urgent from 90% | Anomalies, each look |
 | Reactor Overheating, Reactor Meltdown | The core passes its overheat temperature; it melts while watched | It cools; 5 min after the meltdown | Notable; Urgent once it burns or melts | Fission reactors, each look |
