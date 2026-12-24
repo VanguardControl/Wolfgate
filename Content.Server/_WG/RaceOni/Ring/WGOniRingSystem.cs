@@ -150,7 +150,7 @@ public sealed partial class WGOniRingSystem : EntitySystem
     {
         var user = args.User;
         if (!args.CanInteract || !args.CanAccess || user == ent.Owner || HasComp<WGOniRingFighterComponent>(user)
-            || !HasComp<HumanoidAppearanceComponent>(user) || !_forfeits.IsPlain(ent))
+            || !HasComp<HumanoidAppearanceComponent>(user) || !_strength.IsPlain(ent))
             return;
 
         foreach (var forfeit in Enum.GetValues<WGOniForfeit>())
@@ -223,7 +223,7 @@ public sealed partial class WGOniRingSystem : EntitySystem
             return "wg-oni-ring-no-floor";
 
         // That they know each other is only said of a face that shows.
-        return IsSpared(caller, target) && _forfeits.IsPlain(target) ? "wg-oni-ring-spared" : null;
+        return IsSpared(caller, target) && _strength.IsPlain(target) ? "wg-oni-ring-spared" : null;
     }
 
     private void OnDrawn(Entity<HumanoidAppearanceComponent> ent, ref WGOniDrawRingDoAfterEvent args)

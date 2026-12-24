@@ -7,7 +7,6 @@ using Content.Shared._WG.RaceOni.Feats;
 using Content.Shared._WG.RaceOni.HoldOn;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Alert;
-using Content.Shared.Buckle.Components;
 using Content.Shared.CombatMode;
 using Content.Shared.DoAfter;
 using Content.Shared.Examine;
@@ -18,11 +17,9 @@ using Content.Shared.Interaction;
 using Content.Shared.Inventory.VirtualItem;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
-using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Popups;
 using Content.Shared.Verbs;
 using Robust.Shared.Audio.Systems;
-using Robust.Shared.Containers;
 using Robust.Shared.Physics.Systems;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
@@ -44,7 +41,6 @@ public sealed partial class WGHoldOnSystem : EntitySystem
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
-    [Dependency] private SharedContainerSystem _containers = default!;
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
     [Dependency] private SharedInteractionSystem _interaction = default!;
     [Dependency] private SharedPhysicsSystem _physics = default!;
@@ -201,24 +197,16 @@ public sealed partial class WGHoldOnSystem : EntitySystem
         if (!_strength.CanBegin(uid, 0f, out var reason))
             return reason;
 
-        if (HasComp<WGOniFeatComponent>(uid) || IsHeldByOthers(uid))
+        if (HasComp<WGOniFeatComponent>(uid) || _strength.IsHeldByOthers(uid))
             return "wg-oni-refuse-busy";
 
         return Transform(uid).GridUid is { } grid && Transform(uid).ParentUid == grid ? null : "wg-oni-hold-no-deck";
     }
 
-    /// <summary>Whether something carries, straps down or drags a body.</summary>
-    private bool IsHeldByOthers(EntityUid uid)
-    {
-        return _containers.IsEntityInContainer(uid) || HasComp<BeingCarriedComponent>(uid)
-               || TryComp<BuckleComponent>(uid, out var buckle) && buckle.Buckled
-               || TryComp<PullableComponent>(uid, out var pullable) && pullable.Puller != null;
-    }
-
     private bool CanStay(Entity<WGOniAnchoredComponent> ent)
     {
         var xform = Transform(ent);
-        return _strength.CanKeep(ent) && !IsHeldByOthers(ent) && xform.ParentUid == ent.Comp.Spot.EntityId
+        return _strength.CanKeep(ent) && !_strength.IsHeldByOthers(ent) && xform.ParentUid == ent.Comp.Spot.EntityId
                && (xform.LocalPosition - ent.Comp.Spot.Position).Length() <= Slack;
     }
 
@@ -319,7 +307,7 @@ public sealed partial class WGHoldOnSystem : EntitySystem
     private bool CanCling(EntityUid uid, EntityUid host, float slack = 0f)
     {
         if (TerminatingOrDeleted(host) || Paused(host) || !HasComp<WGOniAnchoredComponent>(host) || !TryComp<WGOniAnchorComponent>(host, out var anchor)
-            || !_mobState.IsAlive(uid) || !_blocker.CanInteract(uid, null) || IsHeldByOthers(uid) || Transform(uid).ParentUid != Transform(host).ParentUid)
+            || !_mobState.IsAlive(uid) || !_blocker.CanInteract(uid, null) || _strength.IsHeldByOthers(uid) || Transform(uid).ParentUid != Transform(host).ParentUid)
             return false;
 
         return _interaction.InRangeUnobstructed(uid, host, anchor.Reach + slack);

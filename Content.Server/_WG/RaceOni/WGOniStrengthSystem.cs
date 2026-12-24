@@ -9,9 +9,11 @@ using Content.Shared.Buckle.Components;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Hands.Components;
+using Content.Shared.IdentityManagement;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Standing;
+using Robust.Shared.Containers;
 
 namespace Content.Server._WG.RaceOni;
 
@@ -20,6 +22,7 @@ public sealed partial class WGOniStrengthSystem : EntitySystem
 {
     [Dependency] private ActionBlockerSystem _blocker = default!;
     [Dependency] private MobStateSystem _mobState = default!;
+    [Dependency] private SharedContainerSystem _containers = default!;
     [Dependency] private StaminaSystem _stamina = default!;
     [Dependency] private StandingStateSystem _standing = default!;
 
@@ -65,6 +68,18 @@ public sealed partial class WGOniStrengthSystem : EntitySystem
     public bool IsCarriedOrPulled(EntityUid uid)
     {
         return HasComp<BeingCarriedComponent>(uid) || TryComp<PullableComponent>(uid, out var pullable) && pullable.Puller != null;
+    }
+
+    /// <summary>Whether something carries, straps down, drags or holds a body, so it isn't free to take part in a feat.</summary>
+    public bool IsHeldByOthers(EntityUid uid)
+    {
+        return IsCarriedOrPulled(uid) || _containers.IsEntityInContainer(uid) || TryComp<BuckleComponent>(uid, out var buckle) && buckle.Buckled;
+    }
+
+    /// <summary>Whether someone goes by their own name, so that what others are told about them gives no covered face away.</summary>
+    public bool IsPlain(EntityUid uid)
+    {
+        return Identity.Name(uid, EntityManager) == Name(uid);
     }
 
     /// <summary>Spends stamina on a feat, stopping short of a collapse. Returns false when there is none left to spend.</summary>

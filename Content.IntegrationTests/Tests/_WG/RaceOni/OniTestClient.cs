@@ -10,6 +10,7 @@ using Robust.Client.Player;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Input;
 using Robust.Shared.Localization;
+using Robust.Shared.Map;
 using ClientInputSystem = Robust.Client.GameObjects.InputSystem;
 
 namespace Content.IntegrationTests.Tests._WG.RaceOni;
@@ -72,6 +73,26 @@ public static class OniTestClient
             });
             await pair.RunTicksSync(3);
         }
+    }
+
+    /// <summary>Presses or lets go of the right mouse button with the cursor over a spot.</summary>
+    public static async Task RightButton(TestPair pair, EntityCoordinates at, BoundKeyState state)
+    {
+        var grid = pair.Server.EntMan.GetNetEntity(at.EntityId);
+        await pair.Client.WaitPost(() =>
+        {
+            var client = pair.Client;
+            var input = client.ResolveDependency<IInputManager>();
+            var message = new ClientFullInputCmdMessage(client.Timing.CurTick, client.Timing.TickFraction,
+                input.NetworkBindMap.KeyFunctionID(EngineKeyFunctions.UseSecondary))
+            {
+                State = state,
+                Coordinates = new EntityCoordinates(client.EntMan.GetEntity(grid), at.Position),
+            };
+
+            client.System<ClientInputSystem>().HandleInputCommand(client.ResolveDependency<IPlayerManager>().LocalSession!, EngineKeyFunctions.UseSecondary, message);
+        });
+        await pair.RunTicksSync(5);
     }
 
     /// <summary>Picks a line off the right-click menu, named by its Fluent key.</summary>

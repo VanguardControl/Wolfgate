@@ -37,6 +37,7 @@ public sealed partial class WGOniForfeitSystem : EntitySystem
     [Dependency] private QuickDialogSystem _dialogs = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private WGOniStrengthSystem _strength = default!;
 
     private static readonly ProtoId<AlertPrototype> OwedAlert = "WGOniForfeitOwed";
     private static readonly ProtoId<AlertPrototype> DueAlert = "WGOniForfeitDue";
@@ -96,12 +97,6 @@ public sealed partial class WGOniForfeitSystem : EntitySystem
             if (now >= comp.Until)
                 RemoveTitle(uid);
         }
-    }
-
-    /// <summary>Whether someone goes by their own name, so nothing here gives away a covered face.</summary>
-    public bool IsPlain(EntityUid uid)
-    {
-        return Identity.Name(uid, EntityManager) == Name(uid);
     }
 
     /// <summary>The loser of a bout owes the winner what they agreed to. An older debt of either is forgotten.</summary>
@@ -217,7 +212,7 @@ public sealed partial class WGOniForfeitSystem : EntitySystem
 
     private void OnRefusedExamined(Entity<WGOniForfeitRefusedComponent> ent, ref ExaminedEvent args)
     {
-        if (_timing.CurTime < ent.Comp.Until && IsPlain(ent))
+        if (_timing.CurTime < ent.Comp.Until && _strength.IsPlain(ent))
             args.PushMarkup(Loc.GetString("wg-oni-forfeit-refused-examine", ("user", Identity.Entity(ent, EntityManager))));
     }
 
@@ -296,7 +291,7 @@ public sealed partial class WGOniForfeitSystem : EntitySystem
 
     private void OnTitleExamined(Entity<WGOniTitleComponent> ent, ref ExaminedEvent args)
     {
-        if (_timing.CurTime < ent.Comp.Until && IsPlain(ent))
+        if (_timing.CurTime < ent.Comp.Until && _strength.IsPlain(ent))
             args.PushMarkup(Loc.GetString("wg-oni-title-examine", ("user", Identity.Entity(ent, EntityManager)), ("title", FormattedMessage.EscapeText(ent.Comp.Title))));
     }
 
