@@ -1,7 +1,7 @@
 # Getting under a fire shutter or a dead airlock and holding it up.
-wg-oni-door-verb = Hold it up
+wg-oni-door-verb = Hold It Up
 wg-oni-door-verb-desc = Raise a fire shutter or an airlock without power, step under it and keep it open. It takes both hands and tires you fast. Step out of the gap to let go. A door you raised comes down again.
-wg-oni-door-verb-drop = Let it down
+wg-oni-door-verb-drop = Let It Down
 wg-oni-door-start = { CAPITALIZE(THE($user)) } { CONJUGATE-BASIC($user, "get", "gets") } { POSS-ADJ($user) } fingers under { THE($door) } and { CONJUGATE-BASIC($user, "heave", "heaves") }.
 wg-oni-door-held = { CAPITALIZE(THE($user)) } { CONJUGATE-BASIC($user, "hold", "holds") } { THE($door) } up!
 wg-oni-door-dropped = { CAPITALIZE(THE($user)) } { CONJUGATE-BASIC($user, "let", "lets") } go of the door.

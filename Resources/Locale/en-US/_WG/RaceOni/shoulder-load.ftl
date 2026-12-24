@@ -1,7 +1,7 @@
 # Carrying a crate or locker on the shoulder.
-wg-oni-shoulder-verb = Heave onto your shoulder
+wg-oni-shoulder-verb = Heave onto Your Shoulder
 wg-oni-shoulder-verb-desc = Carry this over railings and rubble. It takes 3 seconds and both hands, and you walk slowly and tire. A shove or a hard hit makes you drop it.
-wg-oni-shoulder-verb-down = Set it down
+wg-oni-shoulder-verb-down = Set It Down
 wg-oni-shoulder-start = { CAPITALIZE(THE($user)) } { CONJUGATE-BASIC($user, "get", "gets") } a grip on { THE($crate) } and { CONJUGATE-BASIC($user, "start", "starts") } to lift.
 wg-oni-shoulder-slipped = { CAPITALIZE(THE($crate)) } comes down with a thud.
 wg-oni-shoulder-spent = Worn out, the carrier lets { THE($crate) } down.

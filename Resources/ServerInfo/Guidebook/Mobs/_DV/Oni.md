@@ -34,7 +34,7 @@
   - A shove, a hard hit or a fall knocks it off. Portals and vehicle hatches leave it behind.
   - You can't lift one that is open, anchored, very heavy, or part of a contract or bulk order, or one with somebody in it.
 
-  [bold]Carry on one arm.[/bold] Someone of about human size fits on one arm, which keeps your other hand free. You walk
+  [bold]Carry on One Arm.[/bold] Someone of about human size fits on one arm, which keeps your other hand free. You walk
   10% slower than with both.
 
   [bold]Hold a door.[/bold] Get under a fire shutter or an airlock without power and hold it up while the others run through.
