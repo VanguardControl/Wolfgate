@@ -79,6 +79,7 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
 - [`Content.Shared/_WG/Species/MarkingSet.MismatchedParts.cs`](../../../Content.Shared/_WG/Species/MarkingSet.MismatchedParts.cs)
 - [`Content.Shared/_WG/Species/MismatchedPartsRules.cs`](../../../Content.Shared/_WG/Species/MismatchedPartsRules.cs)
 - [`Content.Shared/_WG/Species/SharedHumanoidAppearanceSystem.MismatchedParts.cs`](../../../Content.Shared/_WG/Species/SharedHumanoidAppearanceSystem.MismatchedParts.cs)
+- [`Content.Shared/_WG/Species/WGFlashDurationEvent.cs`](../../../Content.Shared/_WG/Species/WGFlashDurationEvent.cs)
 - [`Content.Shared/_WG/Species/WGIgnitionLightComponent.cs`](../../../Content.Shared/_WG/Species/WGIgnitionLightComponent.cs)
 - [`Content.Shared/_WG/Species/WGNeverThirstyComponent.cs`](../../../Content.Shared/_WG/Species/WGNeverThirstyComponent.cs)
 
@@ -244,7 +245,6 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
 - [`Content.Server/_HL/Traits/Physical/ShadekinRegenerationSystem.cs`](../../_HL/Traits/Physical/ShadekinRegenerationSystem.cs)
   - ported from HardLight (Shadekin traits)
   - partial, for the wound mend
-  - open wounds outlast the damage, and the regen mends them as Platelet Factories does
 - [`Content.Server/_Impstation/Thaven/ThavenMoodsEui.cs`](../../_Impstation/Thaven/ThavenMoodsEui.cs): ported from HardLight
 - [`Content.Server/_Impstation/Thaven/ThavenMoodSystem.cs`](../../_Impstation/Thaven/ThavenMoodSystem.cs): ported from HardLight
 - [`Content.Server/_Mono/Temperature/Systems/TemperatureStatusEffectsSystem.cs`](../../_Mono/Temperature/Systems/TemperatureStatusEffectsSystem.cs): an effect's own probability and conditions count, for an occasional popup
@@ -332,6 +332,7 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
   - merge parent sounds into children
 - [`Content.Shared/Damage/Systems/DamageableSystem.cs`](../../../Content.Shared/Damage/Systems/DamageableSystem.cs): heal modifiers, ported from HardLight
 - [`Content.Shared/Eye/VisibilityFlags.cs`](../../../Content.Shared/Eye/VisibilityFlags.cs): ported from HardLight/Starlight, for Shadekin dark phasing
+- [`Content.Shared/Flash/SharedFlashSystem.cs`](../../../Content.Shared/Flash/SharedFlashSystem.cs): some eyes take longer to get over a flash
 - [`Content.Shared/Humanoid/HumanoidAppearanceComponent.cs`](../../../Content.Shared/Humanoid/HumanoidAppearanceComponent.cs): every marking layer the client drew, so a rebuild removes all of them
 - [`Content.Shared/Humanoid/HumanoidCharacterAppearance.cs`](../../../Content.Shared/Humanoid/HumanoidCharacterAppearance.cs)
   - optional defaults start saved, so they can be removed
