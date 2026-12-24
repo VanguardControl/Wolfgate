@@ -292,7 +292,8 @@ stored and called back has its door.
   rocks (`GCAbleObject`) carry the last one too and are fair game. Both ends are logged.
 - The torn door fits only its own frame, is worth nothing and leaves nothing behind when it breaks. Steel makes a new one, and then
   the old one fits nowhere.
-- `WGOniDoorBearerSystem` moves damage that comes from the front 90 degrees into the door. Damage with no direction, such as a blast
+- `WGOniDoorBearerSystem` moves damage that comes from the front 90 degrees into the door, all of it, without the share an Oni's skin
+  would have stopped. Damage with no direction, such as a blast
   or burning ground, passes it by. Stamina damage from shots, batons and thrown things goes the same way, at half a point of damage each.
 - On the floor it faces one edge of its tile. `WGOniTornDoorRulesSystem` lets thrown things over, and the shots of whoever is right
   behind it.

@@ -92,21 +92,27 @@ public sealed class OniWeaponsTest
         var map = await OniTestFloor.Lay(pair);
         var hands = server.System<SharedHandsSystem>();
         var wield = server.System<SharedWieldableSystem>();
-        EntityUid arrow = default;
+        EntityUid oni = default, human = default, bow = default, arrow = default;
         var usual = 0f;
         float Damage() => entMan.GetComponent<ProjectileComponent>(arrow).Damage.GetTotal().Float();
 
         await server.WaitAssertion(() =>
         {
-            var oni = OniTestFloor.Body(entMan, "MobOni", OniTestFloor.At(map, 0));
-            var human = OniTestFloor.Body(entMan, "MobHuman", OniTestFloor.At(map, 1));
-            var bow = entMan.SpawnAttachedTo("WGOniWarBow", OniTestFloor.At(map, 0));
+            oni = OniTestFloor.Body(entMan, "MobOni", OniTestFloor.At(map, 0));
+            human = OniTestFloor.Body(entMan, "MobHuman", OniTestFloor.At(map, 1));
+            bow = entMan.SpawnAttachedTo("WGOniWarBow", OniTestFloor.At(map, 0));
             var grip = entMan.GetComponent<WieldableComponent>(bow);
             Assert.That(hands.TryPickupAnyHand(human, bow, checkActionBlocker: false, animate: false), Is.True);
             Assert.That(wield.TryWield(bow, grip, human), Is.False, "a Human drew it");
             Assert.That(hands.TryDrop(human, bow, checkActionBlocker: false), Is.True);
             Assert.That(hands.TryPickupAnyHand(oni, bow, checkActionBlocker: false, animate: false), Is.True);
-            Assert.That(wield.TryWield(bow, grip, oni), Is.True);
+        });
+        // A try starts the bow's delay of 1.7 seconds, a refused one too.
+        await pair.RunSeconds(2f);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(wield.TryWield(bow, entMan.GetComponent<WieldableComponent>(bow), oni), Is.True);
 
             arrow = entMan.SpawnAttachedTo("ArrowRegular", OniTestFloor.At(map, 0));
             usual = Damage();

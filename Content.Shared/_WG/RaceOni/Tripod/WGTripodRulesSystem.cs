@@ -37,6 +37,8 @@ public sealed partial class WGTripodRulesSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
+        // Until the turn speed is set here, the rotator tries to turn in one go, is refused and forgets where to.
+        UpdatesBefore.Add(typeof(SharedMouseRotatorSystem));
         SubscribeLocalEvent<WGPlantedComponent, ComponentStartup>(OnPlanted);
         SubscribeLocalEvent<WGPlantedComponent, AfterAutoHandleStateEvent>(OnPlantedState);
         SubscribeLocalEvent<WGPlantedComponent, ComponentShutdown>(OnUnplanted);

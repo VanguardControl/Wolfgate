@@ -144,6 +144,7 @@ public sealed class TripodTest
 
         await server.WaitAssertion(() =>
         {
+            Assert.That(entMan.HasComponent<WGPlantedComponent>(oni), Is.True, "lost their footing");
             var turned = Math.Abs(Angle.ShortestDistance(start, transform.GetWorldRotation(oni)).Degrees);
             Assert.That(turned, Is.EqualTo(90).Within(10));
         });

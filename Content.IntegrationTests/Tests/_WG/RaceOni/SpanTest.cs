@@ -307,7 +307,12 @@ public sealed class SpanTest
             entMan.EventBus.RaiseLocalEvent(oni, new WGOniOtherHullAlertEvent());
             Assert.That(entMan.GetComponent<TransformComponent>(oni).GridUid, Is.EqualTo(near), "went along in the middle of a feat");
             feats.End(oni);
+        });
+        // What kept their hands full is gone at the end of the tick.
+        await pair.RunTicksSync(2);
 
+        await server.WaitAssertion(() =>
+        {
             Assert.That(server.System<PullingSystem>().TryStartPull(oni, human), Is.True);
             entMan.EventBus.RaiseLocalEvent(oni, new WGOniOtherHullAlertEvent());
             Assert.That(entMan.GetComponent<TransformComponent>(oni).GridUid, Is.EqualTo(far), "never got across");

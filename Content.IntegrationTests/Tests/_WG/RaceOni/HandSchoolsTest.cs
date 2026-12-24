@@ -61,6 +61,8 @@ public sealed class HandSchoolsTest : OniClientTest
         await RunSeconds(1.5f);
         var target = await Person(1f);
 
+        // The test client has no mouse to turn them.
+        await Server.WaitPost(() => OniTestFloor.Face(SEntMan, SPlayer, true));
         await Stand("WGMeleeModeMountain");
         await Tap(EngineKeyFunctions.UseSecondary);
         Assert.That(Fighter(SPlayer).WindupWeapon, Is.EqualTo(SPlayer), "the key shoved");
@@ -90,6 +92,7 @@ public sealed class HandSchoolsTest : OniClientTest
     public async Task ABystanderIsOnlyMovedAside()
     {
         var target = await Person(1f, fighting: false);
+        await Server.WaitPost(() => OniTestFloor.Face(SEntMan, SPlayer, true));
         await Stand("WGMeleeModeMountain");
         await Tap(EngineKeyFunctions.UseSecondary);
         await RunSeconds(2f);

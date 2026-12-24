@@ -40,6 +40,7 @@ public sealed partial class WGOniDoorBearerSystem : EntitySystem
     [Dependency] private DamageableSystem _damage = default!;
     [Dependency] private EntityLookupSystem _lookup = default!;
     [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private MovementSpeedModifierSystem _movement = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedContainerSystem _containers = default!;
@@ -286,6 +287,11 @@ public sealed partial class WGOniDoorBearerSystem : EntitySystem
             || _melee.IncomingDirection(ent, args.Tool, args.Origin) is not { } from || !Covers(ent, from, tearer.Arc))
             return;
 
+        // What reaches this point went through the bearer's own skin already. The door has to take the whole blow.
+        DamageModifierSet? skin = null;
+        if (TryComp<DamageableComponent>(ent, out var body) && _proto.TryIndex(body.DamageModifierSetId, out var set))
+            skin = DamageSpecifier.PenetrateArmor(set, args.ArmorPenetration);
+
         var taken = new DamageSpecifier();
         var left = new DamageSpecifier(args.Damage);
         foreach (var (type, amount) in args.OriginalDamage.DamageDict)
@@ -293,7 +299,7 @@ public sealed partial class WGOniDoorBearerSystem : EntitySystem
             if (amount <= FixedPoint2.Zero || !door.Stops.Contains(type))
                 continue;
 
-            taken.DamageDict[type] = amount;
+            taken.DamageDict[type] = skin == null ? amount : Unsoftened(skin, type, amount);
             left.DamageDict[type] = FixedPoint2.Zero;
         }
 
@@ -302,6 +308,16 @@ public sealed partial class WGOniDoorBearerSystem : EntitySystem
 
         args.Damage = left;
         _damage.TryChangeDamage(ent.Comp.Door, taken, origin: args.Origin);
+    }
+
+    /// <summary>What a blow was before a body's own resistances took their share.</summary>
+    private static FixedPoint2 Unsoftened(DamageModifierSet skin, string type, FixedPoint2 amount)
+    {
+        var whole = amount.Float();
+        if (skin.Coefficients.TryGetValue(type, out var share) && share > 0f)
+            whole /= share;
+
+        return FixedPoint2.New(whole + MathF.Max(skin.FlatReduction.GetValueOrDefault(type), 0f));
     }
 
     /// <summary>
