@@ -1,6 +1,7 @@
 # RaceOni
 
-What an Oni's body is good for, in a fight and outside one. Each part is a component on `WGOniBody`, a parent of
+Oni fight with two empty hands, a school and a breath, and their strength shows in where people end up. No part of this adds a
+damage bonus. This module is that, and what else an Oni's body is good for. Each part is a component on `WGOniBody`, a parent of
 `MobOniBase`, so any mob can be given one. Shoulder load, one arm and holding a door change no damage, stamina or gun numbers.
 
 `WGOniStrengthSystem` holds what the feats share: who can begin one, who can keep it up, and what it costs. It stops one
@@ -117,6 +118,27 @@ knows three of four, picked as traits like the schools.
 - It only ends on someone in a fight or holding a weapon, never twice in 30 seconds with the same kata, and the first three
   also wait out the 6 seconds after any other move that puts people somewhere else.
 
+## Two palms
+
+A tap of the guard key with both hands empty, in the last fifth of a heavy blow's windup, catches the weapon. `GuardKey` raises
+`WGGuardTapEvent` before it raises guard, and `WGTwoPalmsSystem` takes the key if there is a blade to catch. Otherwise it is an
+ordinary guard, which a feint catches as it always does.
+
+- Both are locked (`WGPalmLockComponent`) for up to 3 seconds and pull by clicking. A pull is worth more with more stamina left. A
+  lead of 8 pulls ends it early. Someone without a player pulls five times a second.
+- Won, the weapon goes to the Oni's hand, and a second tap within 2 seconds tosses it 2 tiles behind them. Lost, or parted by
+  anyone's blow, it stays where it is. It costs 15 stamina and has a wait of 10 seconds.
+- Guns, fists and weapons that can't be taken off their owner can't be caught. A weapon that does heat burns each palm for 5.
+
+## Drunken school
+
+While `WGSakeStateComponent.Drunk` holds, `WGHandSchoolsSystem.SetDrunk` adds `WGMeleeModeDrunk` to the round.
+
+- Its heavy blow is an ordinary punch that lands 42 degrees to one side. The telegraph shows a wedge on both sides, and only the
+  real one has the rings. The side comes from the moment the windup began (`SplitOffset`), so the client and server agree.
+- Dodges drift by 25 degrees. A dodge standing still is a fall: 15 stamina, a second on the floor, and blows miss for 0.7
+  seconds. A click from there trips whoever is closest, unless they guard. It counts as a Sweep for the 30 seconds.
+
 ## Horns first
 
 The Horns First action: a second with the head down, then up to 7 tiles straight ahead for 30 stamina, once every 20 seconds.
@@ -212,6 +234,7 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 - [`Content.Server/_WG/RaceOni/Breath/WGLetBreathGoSystem.cs`](Breath/WGLetBreathGoSystem.cs)
 - [`Content.Server/_WG/RaceOni/Breath/WGSittingStillSystem.cs`](Breath/WGSittingStillSystem.cs)
 - [`Content.Server/_WG/RaceOni/Challenge/WGArmWrestleSystem.cs`](Challenge/WGArmWrestleSystem.cs)
+- [`Content.Server/_WG/RaceOni/DrunkenSchool/WGDrunkenSchoolSystem.cs`](DrunkenSchool/WGDrunkenSchoolSystem.cs)
 - [`Content.Server/_WG/RaceOni/Feast/WGFeastSystem.cs`](Feast/WGFeastSystem.cs)
 - [`Content.Server/_WG/RaceOni/HoldDoor/WGDoorComingDownComponent.cs`](HoldDoor/WGDoorComingDownComponent.cs)
 - [`Content.Server/_WG/RaceOni/HoldDoor/WGHoldDoorSystem.cs`](HoldDoor/WGHoldDoorSystem.cs)
@@ -239,6 +262,7 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 - [`Content.Server/_WG/RaceOni/ThrowMe/WGOniFlightSystem.cs`](ThrowMe/WGOniFlightSystem.cs)
 - [`Content.Server/_WG/RaceOni/ThrowMe/WGOniThrowSystem.cs`](ThrowMe/WGOniThrowSystem.cs)
 - [`Content.Server/_WG/RaceOni/Tripod/WGTripodSystem.cs`](Tripod/WGTripodSystem.cs)
+- [`Content.Server/_WG/RaceOni/TwoPalms/WGTwoPalmsSystem.cs`](TwoPalms/WGTwoPalmsSystem.cs)
 - [`Content.Server/_WG/RaceOni/Weapons/WGOniClubWorkSystem.cs`](Weapons/WGOniClubWorkSystem.cs)
 - [`Content.Server/_WG/RaceOni/Weapons/WGWarBowSystem.cs`](Weapons/WGWarBowSystem.cs)
 - [`Content.Server/_WG/RaceOni/WGOniStrengthSystem.cs`](WGOniStrengthSystem.cs)
@@ -254,6 +278,8 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 - [`Content.Shared/_WG/RaceOni/Challenge/WGArmWrestlerComponent.cs`](../../../Content.Shared/_WG/RaceOni/Challenge/WGArmWrestlerComponent.cs)
 - [`Content.Shared/_WG/RaceOni/Challenge/WGArmWrestlingComponent.cs`](../../../Content.Shared/_WG/RaceOni/Challenge/WGArmWrestlingComponent.cs)
 - [`Content.Shared/_WG/RaceOni/Challenge/WGArmWrestlingSystem.cs`](../../../Content.Shared/_WG/RaceOni/Challenge/WGArmWrestlingSystem.cs)
+- [`Content.Shared/_WG/RaceOni/DrunkenSchool/WGFellFlatComponent.cs`](../../../Content.Shared/_WG/RaceOni/DrunkenSchool/WGFellFlatComponent.cs)
+- [`Content.Shared/_WG/RaceOni/DrunkenSchool/WGMeleeCombatSystem.Sway.cs`](../../../Content.Shared/_WG/RaceOni/DrunkenSchool/WGMeleeCombatSystem.Sway.cs)
 - [`Content.Shared/_WG/RaceOni/Feast/WGFeastHostComponent.cs`](../../../Content.Shared/_WG/RaceOni/Feast/WGFeastHostComponent.cs)
 - [`Content.Shared/_WG/RaceOni/Feast/WGStuffedSystem.cs`](../../../Content.Shared/_WG/RaceOni/Feast/WGStuffedSystem.cs)
 - [`Content.Shared/_WG/RaceOni/Feats/WGOniFeatComponent.cs`](../../../Content.Shared/_WG/RaceOni/Feats/WGOniFeatComponent.cs)
@@ -295,6 +321,8 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 - [`Content.Shared/_WG/RaceOni/Tripod/WGTripodComponent.cs`](../../../Content.Shared/_WG/RaceOni/Tripod/WGTripodComponent.cs)
 - [`Content.Shared/_WG/RaceOni/Tripod/WGTripodEvents.cs`](../../../Content.Shared/_WG/RaceOni/Tripod/WGTripodEvents.cs)
 - [`Content.Shared/_WG/RaceOni/Tripod/WGTripodRulesSystem.cs`](../../../Content.Shared/_WG/RaceOni/Tripod/WGTripodRulesSystem.cs)
+- [`Content.Shared/_WG/RaceOni/TwoPalms/WGPalmLockRulesSystem.cs`](../../../Content.Shared/_WG/RaceOni/TwoPalms/WGPalmLockRulesSystem.cs)
+- [`Content.Shared/_WG/RaceOni/TwoPalms/WGTwoPalmsComponents.cs`](../../../Content.Shared/_WG/RaceOni/TwoPalms/WGTwoPalmsComponents.cs)
 - [`Content.Shared/_WG/RaceOni/Weapons/WGOniWeaponComponents.cs`](../../../Content.Shared/_WG/RaceOni/Weapons/WGOniWeaponComponents.cs)
 - [`Content.Shared/_WG/RaceOni/Weapons/WGOniWeaponSystem.cs`](../../../Content.Shared/_WG/RaceOni/Weapons/WGOniWeaponSystem.cs)
 - [`Content.Shared/_WG/RaceOni/WGBothHandsSystem.cs`](../../../Content.Shared/_WG/RaceOni/WGBothHandsSystem.cs)
@@ -308,12 +336,14 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 - [`Content.Client/_WG/RaceOni/WGFloorInk.cs`](../../../Content.Client/_WG/RaceOni/WGFloorInk.cs)
 - [`Content.Client/_WG/RaceOni/WGKataVisualsSystem.cs`](../../../Content.Client/_WG/RaceOni/WGKataVisualsSystem.cs)
 - [`Content.Client/_WG/RaceOni/WGOniBreathVisualsSystem.cs`](../../../Content.Client/_WG/RaceOni/WGOniBreathVisualsSystem.cs)
+- [`Content.Client/_WG/RaceOni/WGOniClickSystem.cs`](../../../Content.Client/_WG/RaceOni/WGOniClickSystem.cs)
 - [`Content.Client/_WG/RaceOni/WGOniFeatSignSystem.cs`](../../../Content.Client/_WG/RaceOni/WGOniFeatSignSystem.cs)
 - [`Content.Client/_WG/RaceOni/WGOniLiftedVisualsSystem.cs`](../../../Content.Client/_WG/RaceOni/WGOniLiftedVisualsSystem.cs)
 - [`Content.Client/_WG/RaceOni/WGOniRingOverlay.cs`](../../../Content.Client/_WG/RaceOni/WGOniRingOverlay.cs)
 - [`Content.Client/_WG/RaceOni/WGOniRingOverlaySystem.cs`](../../../Content.Client/_WG/RaceOni/WGOniRingOverlaySystem.cs)
 - [`Content.Client/_WG/RaceOni/WGOniThrowInputSystem.cs`](../../../Content.Client/_WG/RaceOni/WGOniThrowInputSystem.cs)
 - [`Content.Client/_WG/RaceOni/WGOniThrowOverlay.cs`](../../../Content.Client/_WG/RaceOni/WGOniThrowOverlay.cs)
+- [`Content.Client/_WG/RaceOni/WGPalmLockOverlay.cs`](../../../Content.Client/_WG/RaceOni/WGPalmLockOverlay.cs)
 - [`Content.Client/_WG/RaceOni/WGShoulderedVisualsSystem.cs`](../../../Content.Client/_WG/RaceOni/WGShoulderedVisualsSystem.cs)
 - [`Content.Client/_WG/RaceOni/WGStanceOverlay.cs`](../../../Content.Client/_WG/RaceOni/WGStanceOverlay.cs)
 - [`Content.Client/_WG/RaceOni/WGTripodVisualsSystem.cs`](../../../Content.Client/_WG/RaceOni/WGTripodVisualsSystem.cs)
@@ -322,6 +352,7 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/ArmWrestleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/ArmWrestleTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/BreathTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/BreathTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/RaceOni/DrunkenSchoolTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/DrunkenSchoolTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/FeastTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/FeastTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/HandSchoolsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/HandSchoolsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/HoldDoorTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/HoldDoorTest.cs)
@@ -340,6 +371,7 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/StandBehindTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/StandBehindTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/ThrowMeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/ThrowMeTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/TripodTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/TripodTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/RaceOni/TwoPalmsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/TwoPalmsTest.cs)
 
 ### Prototypes
 
@@ -362,6 +394,7 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 
 - [`Resources/Locale/en-US/_WG/RaceOni/breath.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/breath.ftl)
 - [`Resources/Locale/en-US/_WG/RaceOni/challenge.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/challenge.ftl)
+- [`Resources/Locale/en-US/_WG/RaceOni/drunken-school.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/drunken-school.ftl)
 - [`Resources/Locale/en-US/_WG/RaceOni/feast.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/feast.ftl)
 - [`Resources/Locale/en-US/_WG/RaceOni/general.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/general.ftl)
 - [`Resources/Locale/en-US/_WG/RaceOni/gourd.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/gourd.ftl)
@@ -375,6 +408,7 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 - [`Resources/Locale/en-US/_WG/RaceOni/shoulder-load.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/shoulder-load.ftl)
 - [`Resources/Locale/en-US/_WG/RaceOni/throw-me.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/throw-me.ftl)
 - [`Resources/Locale/en-US/_WG/RaceOni/tripod.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/tripod.ftl)
+- [`Resources/Locale/en-US/_WG/RaceOni/two-palms.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/two-palms.ftl)
 - [`Resources/Locale/en-US/_WG/RaceOni/weapons.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/weapons.ftl)
 
 ### Textures

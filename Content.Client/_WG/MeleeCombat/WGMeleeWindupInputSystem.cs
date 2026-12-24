@@ -127,7 +127,8 @@ public sealed partial class WGMeleeWindupInputSystem : EntitySystem
             return;
 
         var range = _combat.SwingRange(user, weapon, melee.Range);
-        var aim = new MapCoordinates(position + rotation.ToWorldVec() * range, origin.MapId);
+        var way = (rotation + _combat.SplitOffset(user, combatant, weapon)).ToWorldVec();
+        var aim = new MapCoordinates(position + way * range, origin.MapId);
         var coordinates = _map.TryFindGridAt(aim, out var grid, out _)
             ? _transform.ToCoordinates(grid, aim)
             : _transform.ToCoordinates(_map.GetMap(aim.MapId), aim);

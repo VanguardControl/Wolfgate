@@ -27,6 +27,13 @@ public sealed partial class WGHandSchoolsComponent : Component
     [DataField]
     public List<ProtoId<WGMeleeModePrototype>> Picked = new();
 
+    /// <summary>The one that comes to someone who is really drunk, on top of the others.</summary>
+    [DataField]
+    public ProtoId<WGMeleeModePrototype> Hidden = "WGMeleeModeDrunk";
+
+    [ViewVariables]
+    public bool Drunk;
+
     /// <summary>The round as it stands.</summary>
     [ViewVariables, AutoNetworkedField]
     public List<ProtoId<WGMeleeModePrototype>> Modes = new();

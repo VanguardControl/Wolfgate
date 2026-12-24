@@ -1,3 +1,4 @@
+using Content.Shared._WG.RaceOni.TwoPalms;
 using Content.Shared.Damage.Components;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Movement.Systems;
@@ -30,7 +31,11 @@ public sealed partial class WGMeleeCombatSystem
             return;
         }
 
-        TryRaiseGuard((uid, combatant));
+        // Two palms may catch the blow instead (RaceOni).
+        var tap = new WGGuardTapEvent();
+        RaiseLocalEvent(uid, ref tap);
+        if (!tap.Handled)
+            TryRaiseGuard((uid, combatant));
     }
 
     /// <summary>

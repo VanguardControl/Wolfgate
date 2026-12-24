@@ -76,3 +76,20 @@
     WGWolfmedRuleConcussion: 0.8
     WGWolfmedRuleDislocation: 0.8
     WGWolfmedRuleCrushInjury: 0.9
+
+# Only while really drunk on sake from a gourd (WGSakeSystem). An ordinary heavy punch, on one side or the other.
+- type: wgMeleeMode
+  id: WGMeleeModeDrunk
+  name: wg-melee-mode-drunk
+  description: wg-melee-mode-drunk-desc
+  color: "#c98bd9"
+  mark: Strike
+  ring: Broken
+  bareHanded: true
+  sways: true
+  staggerStamina: 0.2
+  clashMultiplier: 1.1
+  woundRules:
+    WGWolfmedRuleConcussion: 0.8
+    WGWolfmedRuleDislocation: 0.8
+    WGWolfmedRuleCrushInjury: 0.9

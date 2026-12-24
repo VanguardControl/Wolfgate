@@ -1,6 +1,7 @@
 using System.Numerics;
 using Content.Shared._Mono.Claws.ClawTypes;
 using Content.Shared._Mono.Claws.Components;
+using Content.Shared._WG.RaceOni.OpenHands;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Examine;
 using Content.Shared.FixedPoint;
@@ -153,6 +154,14 @@ public sealed partial class WGMeleeCombatSystem
     {
         var target = _transform.ToMapCoordinates(GetCoordinates(attack.Coordinates));
         var origin = _transform.GetMapCoordinates(attacker);
+        // Of two wedges only one is real. Turned back by as much, a blow in that one is straight ahead.
+        if (TryComp<WGMeleeCombatantComponent>(attacker, out var combatant) && combatant.WindupWeapon is { } weapon
+            && SplitOffset(attacker, combatant, weapon) is var offset && offset != Angle.Zero)
+        {
+            var back = origin.Position + (-offset).RotateVec(target.Position - origin.Position);
+            return target.MapId != origin.MapId || FacesPoint(attacker, back, SplitAimArc);
+        }
+
         return target.MapId != origin.MapId || FacesPoint(attacker, target.Position, HeavyAimArc);
     }
 
@@ -251,6 +260,9 @@ public sealed partial class WGMeleeCombatSystem
     public bool TryDodge(EntityUid uid)
     {
         var direction = _mover.GetWishDir(uid);
+        if (direction.LengthSquared() <= 1e-4f && TryFallFlat(uid))
+            return true;
+
         if (direction.LengthSquared() <= 1e-4f || !TryComp<WGMeleeCombatantComponent>(uid, out var combatant) ||
             !CanFight(uid))
             return false;
@@ -277,7 +289,7 @@ public sealed partial class WGMeleeCombatSystem
             return false;
         }
 
-        direction = Vector2.Normalize(direction);
+        direction = DriftDodge(uid, Vector2.Normalize(direction));
 
         _stamina.TakeStaminaDamage(uid, cost, visual: false, immediate: false);
         EndWindup((uid, combatant));

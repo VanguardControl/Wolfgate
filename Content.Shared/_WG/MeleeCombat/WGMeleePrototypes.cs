@@ -258,6 +258,10 @@ public sealed partial class WGMeleeModePrototype : IPrototype
     [DataField]
     public bool Catches;
 
+    /// <summary>A heavy blow in this mode shows two wedges and lands in one, dodges drift, and one standing still is a fall.</summary>
+    [DataField]
+    public bool Sways;
+
     /// <summary>The shape of the ring on the floor around a body that fights in this mode with empty hands.</summary>
     [DataField]
     public WGStanceRing Ring = WGStanceRing.None;
