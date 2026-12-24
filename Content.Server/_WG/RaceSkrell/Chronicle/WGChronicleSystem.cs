@@ -58,12 +58,23 @@ public sealed partial class WGChronicleSystem : EntitySystem
     /// <summary>Each character's pages this round, by profile.</summary>
     private readonly Dictionary<int, WGChronicle> _chronicles = new();
 
+    /// <summary>Pages staff removed this round, which a load that began before may still bring.</summary>
+    private readonly HashSet<int> _removed = new();
+
+    /// <summary>Whether a keeper has said anything since this was last cleared.</summary>
+    private bool _spoke;
+
     /// <inheritdoc/>
     public override void Initialize()
     {
         base.Initialize();
         SubscribeLocalEvent<PlayerSpawnCompleteEvent>(OnSpawned);
-        SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => _chronicles.Clear());
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(_ =>
+        {
+            _chronicles.Clear();
+            _removed.Clear();
+        });
+        SubscribeLocalEvent<WGChronicleKeeperComponent, EntitySpokeEvent>((_, _, _) => _spoke = true);
         SubscribeLocalEvent<WGChronicleComponent, AfterInteractEvent>(OnAfterInteract);
         SubscribeLocalEvent<WGChronicleKeeperComponent, WGAskAcceptedEvent>(OnSignAccepted);
         Subs.BuiEvents<WGChronicleComponent>(WGChronicleUiKey.Key, subs =>
@@ -118,7 +129,7 @@ public sealed partial class WGChronicleSystem : EntitySystem
             var today = pages.FirstOrDefault(page => page.RoundId == _ticker.RoundId);
             _chronicles[profile] = new WGChronicle(profile, user)
             {
-                Pages = pages.Select(ToPage).ToList(),
+                Pages = ToPages(pages),
                 Today = today?.Id,
                 Written = today != null,
             };
@@ -232,6 +243,12 @@ public sealed partial class WGChronicleSystem : EntitySystem
     private void Tell(EntityUid user, LocId text)
     {
         _popup.PopupEntity(Loc.GetString(text), user, user);
+    }
+
+    /// <summary>What the database gave, without the pages that were removed since.</summary>
+    private List<WGChroniclePage> ToPages(List<WolfgateChronicleEntry> entries)
+    {
+        return entries.Where(entry => !_removed.Contains(entry.Id)).Select(ToPage).ToList();
     }
 
     private static WGChroniclePage ToPage(WolfgateChronicleEntry entry)

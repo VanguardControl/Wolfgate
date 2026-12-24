@@ -2,19 +2,21 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Content.Server._WG.RaceSkrell.Chronicle;
+using Content.Shared._WG.RaceSkrell.Chronicle;
 using Microsoft.EntityFrameworkCore;
 
 namespace Content.Server.Database;
 
 public abstract partial class ServerDbBase
 {
-    /// <summary>A character's chronicle, newest page first.</summary>
+    /// <summary>The pages a character's chronicle keeps, newest first.</summary>
     public async Task<List<WolfgateChronicleEntry>> GetChronicleAsync(int profileId, CancellationToken cancel = default)
     {
         await using var db = await GetDb(cancel);
         return await db.DbContext.WolfgateChronicleEntry.AsNoTracking()
             .Where(e => e.ProfileId == profileId)
             .OrderByDescending(e => e.Id)
+            .Take(WGChronicleRules.MaxEntries)
             .ToListAsync(cancel);
     }
 

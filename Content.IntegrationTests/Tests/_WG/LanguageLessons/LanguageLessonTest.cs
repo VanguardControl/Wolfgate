@@ -4,6 +4,7 @@ using Content.Server._EinsteinEngines.Language;
 using Content.Server._WG.LanguageLessons;
 using Content.Server._WG.PlayerAsk;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._WG.LanguageLessons;
 
@@ -88,6 +89,66 @@ public sealed class LanguageLessonTest
             server.PlayerMan.SetAttachedEntity(pair.Player, null);
         });
 
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task AnotherPlayerInTheBodyGetsNothingFromTheLesson()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var lessons = entMan.System<WGLanguageLessonSystem>();
+        var other = await server.AddDummySession("other");
+
+        EntityUid pupil = default;
+        await server.WaitAssertion(() =>
+        {
+            pupil = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
+            var teacher = entMan.SpawnAttachedTo("MobReptilian", map.GridCoords.Offset(new Vector2(1f, 0f)));
+            VacuumProof.Protect(entMan, pupil);
+            VacuumProof.Protect(entMan, teacher);
+            server.PlayerMan.SetAttachedEntity(pair.Player, pupil);
+
+            var rules = entMan.GetComponent<WGLanguageLearnerComponent>(pupil).Rules;
+            rules.Length = TimeSpan.FromSeconds(1);
+            Assert.That(lessons.TryRequest(pupil, pupil, teacher, Language, rules), Is.True);
+            Assert.That(entMan.System<WGPlayerAskSystem>().TryAccept(teacher, Alert), Is.True);
+            server.PlayerMan.SetAttachedEntity(pair.Player, null);
+            server.PlayerMan.SetAttachedEntity(other, pupil);
+        });
+        await pair.RunSeconds(1.5f);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.HasComponent<WGLessonComponent>(pupil), Is.False, "the lesson goes on for someone else");
+            Assert.That(lessons.GetRecord(pupil), Is.Null, "someone else got the credit");
+            server.PlayerMan.SetAttachedEntity(other, null);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Nothing begins a lesson again after a wait, so rules can't ask for both.</summary>
+    [Test]
+    public async Task LessonsThatGoOnHaveNoWaitBetweenThem()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        await server.WaitAssertion(() =>
+        {
+            var factory = server.ResolveDependency<IComponentFactory>();
+            Assert.Multiple(() =>
+            {
+                foreach (var proto in server.ProtoMan.EnumeratePrototypes<EntityPrototype>())
+                {
+                    var rules = proto.TryComp<WGLanguageTutorComponent>(out var tutor, factory) ? tutor.Rules
+                        : proto.TryComp<WGLanguageLearnerComponent>(out var learner, factory) ? learner.Rules
+                        : null;
+                    Assert.That(rules is { GoesOn: true } && rules.Spacing > TimeSpan.Zero, Is.False, proto.ID);
+                }
+            });
+        });
         await pair.CleanReturnAsync();
     }
 

@@ -4,9 +4,9 @@ using Content.Server.EntityEffects.EffectConditions;
 using Content.Server.EntityEffects.Effects;
 using Content.Shared.Atmos;
 using Content.Shared.Body.Components;
+using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.Reagent;
 using Content.Shared.EntityEffects;
-using Content.Shared.FixedPoint;
 
 namespace Content.Server.Body.Systems;
 
@@ -30,8 +30,8 @@ public sealed partial class RespiratorSystem
     }
 
     /// <summary>
-    /// Whether one breath of this gas feeds the body and does it no harm. Unlike <see cref="CanMetabolizeGas"/> it lets
-    /// pass what is too little to hurt, such as the carbon dioxide everyone breathes out.
+    /// Whether one breath of this gas feeds the body and does it no harm. Unlike <see cref="CanMetabolizeGas"/>, which counts
+    /// all the gas it is given, it lets pass what is too little to hurt, such as the carbon dioxide everyone breathes out.
     /// </summary>
     public bool WgIsGoodBreath(Entity<RespiratorComponent?> ent, GasMixture gas)
     {
@@ -42,10 +42,9 @@ public sealed partial class RespiratorSystem
         if (organs.Count == 0)
             return false;
 
-        // One lung's share of a breath, as CanMetabolizeGas takes it.
-        var share = 1f / organs.Count;
+        // One lung's share of one breath out of the room, as Inhale takes it.
         gas = new GasMixture(gas);
-        gas.Multiply(MathF.Min(share * gas.Volume / Atmospherics.BreathVolume, share));
+        gas.Multiply(MathF.Min(1f, Atmospherics.BreathVolume / gas.Volume) / organs.Count);
         var solution = _lungSystem.GasToReagent(gas);
 
         var saturation = 0f;
@@ -62,7 +61,7 @@ public sealed partial class RespiratorSystem
 
                 foreach (var effect in entry.Effects)
                 {
-                    if (!WgActsAt(effect, organ.Owner, quantity))
+                    if (!WgActsOn(effect, organ.Owner, solution, id.Prototype))
                         continue;
 
                     if (effect is HealthChange health && health.Damage.AnyPositive())
@@ -77,8 +76,8 @@ public sealed partial class RespiratorSystem
         return saturation > ent.Comp.UpdateInterval.TotalSeconds;
     }
 
-    /// <summary>Whether an effect works on this lung at this amount of its own reagent.</summary>
-    private bool WgActsAt(EntityEffect effect, EntityUid lung, FixedPoint2 quantity)
+    /// <summary>Whether an effect of this reagent works on this lung, given everything in the breath.</summary>
+    private bool WgActsOn(EntityEffect effect, EntityUid lung, Solution breath, string reagent)
     {
         if (effect.Conditions == null)
             return true;
@@ -88,7 +87,11 @@ public sealed partial class RespiratorSystem
             if (condition is OrganType organ && !organ.Condition(lung, EntityManager))
                 return false;
 
-            if (condition is ReagentThreshold { Reagent: null } threshold && (quantity < threshold.Min || quantity > threshold.Max))
+            if (condition is not ReagentThreshold threshold)
+                continue;
+
+            var quantity = breath.GetEffectiveQuantity(threshold.Reagent ?? reagent);
+            if (quantity < threshold.Min || quantity > threshold.Max)
                 return false;
         }
 

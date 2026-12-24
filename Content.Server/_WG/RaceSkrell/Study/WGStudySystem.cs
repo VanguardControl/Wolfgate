@@ -187,15 +187,12 @@ public sealed partial class WGStudySystem : EntitySystem
         if (_found.TryGetValue(key, out var known))
             return known;
 
-        // Marked first, so parents that go in a circle end here.
-        _found[key] = null;
-        var note = _listed.GetValueOrDefault(key);
-        if (note == null && _prototypes.TryIndex<EntityPrototype>(entity, out var proto) && proto.Parents is { } parents)
+        // Parents by their ids, nearest first, since an abstract one can't be indexed. Loading refuses any that go in a circle.
+        if (!_listed.TryGetValue(key, out var note))
         {
-            foreach (var parent in parents)
+            foreach (var (parent, _) in _prototypes.EnumerateAllParents<EntityPrototype>(entity))
             {
-                note = Resolve(field, parent);
-                if (note != null)
+                if (_listed.TryGetValue((field, parent), out note))
                     break;
             }
         }

@@ -299,6 +299,7 @@ public sealed partial class WGLanguageLessonSystem : EntitySystem
     private void SetLesson(EntityUid pupil, EntityUid teacher, ProtoId<LanguagePrototype> language, WGLessonRules rules)
     {
         var lesson = EnsureComp<WGLessonComponent>(pupil);
+        lesson.Player = GetPlayer(pupil);
         lesson.Teacher = teacher;
         lesson.Language = language;
         lesson.Rules = rules;
@@ -309,16 +310,17 @@ public sealed partial class WGLanguageLessonSystem : EntitySystem
     {
         var teacher = ent.Comp.Teacher;
         if (!_transform.InRange(Transform(teacher).Coordinates, ent.Comp.TeacherAt, TeacherShift)
-            || !_blocker.CanConsciouslyPerformAction(teacher) || !AreSeated(ent, teacher, ent.Comp.Rules))
+            || !_blocker.CanConsciouslyPerformAction(teacher) || !AreSeated(ent, teacher, ent.Comp.Rules)
+            || GetPlayer(ent) is { } now && now != ent.Comp.Player)
             args.Cancel();
     }
 
     private void OnLessonEnded(Entity<WGLessonComponent> ent, ref WGLessonDoAfterEvent args)
     {
-        var (teacher, language, rules) = (ent.Comp.Teacher, ent.Comp.Language, ent.Comp.Rules);
+        var (teacher, language, rules, began) = (ent.Comp.Teacher, ent.Comp.Language, ent.Comp.Rules, ent.Comp.Player);
         RemComp<WGLessonComponent>(ent);
 
-        if (args.Cancelled || GetPlayer(ent) is not { } player)
+        if (args.Cancelled || GetPlayer(ent) is not { } player || player != began)
         {
             var stopped = Loc.GetString(rules.GoesOn ? "wg-lesson-paused" : "wg-lesson-stopped");
             _popup.PopupEntity(stopped, ent, ent);
