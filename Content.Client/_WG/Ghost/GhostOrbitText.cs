@@ -123,7 +123,7 @@ public sealed class GhostOrbitText : Control
         var height = font.GetHeight(UIScale) / UIScale;
 
         // A pixel more, or rounding could cut a text that has just enough room.
-        return new Vector2(Natural && _text.Length > 0 ? (Width(_text, font) + 1f) / UIScale : 0f, height);
+        return new Vector2(Natural && _text.Length > 0 ? (TextWidth(_text, font) + 1f) / UIScale : 0f, height);
     }
 
     protected override void Draw(DrawingHandleScreen handle)
@@ -138,8 +138,8 @@ public sealed class GhostOrbitText : Control
         if (_shownFor != wanted)
         {
             _shownFor = wanted;
-            _shown = Fit(_text, PixelSize.X, rune => Width(rune, font), _keepsEnd);
-            _shownWidth = Width(_shown, font);
+            _shown = Fit(_text, PixelSize.X, rune => TextWidth(rune, font), _keepsEnd);
+            _shownWidth = TextWidth(_shown, font);
             if (MouseFilter == MouseFilterMode.Pass)
                 ToolTip = _shown == _text ? null : _text;
         }
@@ -148,18 +148,18 @@ public sealed class GhostOrbitText : Control
         handle.DrawString(font, new Vector2(left, (PixelSize.Y - font.GetHeight(UIScale)) / 2f), _shown, UIScale, FontColorOverride);
     }
 
-    private float Width(string text, Font font)
+    private float TextWidth(string text, Font font)
     {
         var width = 0f;
         foreach (var rune in text.EnumerateRunes())
         {
-            width += Width(rune, font);
+            width += TextWidth(rune, font);
         }
 
         return width;
     }
 
-    private float Width(Rune rune, Font font) => font.GetCharMetrics(rune, UIScale)?.Advance ?? 0f;
+    private float TextWidth(Rune rune, Font font) => font.GetCharMetrics(rune, UIScale)?.Advance ?? 0f;
 
     private Font ActualFont()
     {

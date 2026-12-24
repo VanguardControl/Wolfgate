@@ -52,7 +52,7 @@ public sealed class GhostPlacesTest
             Mark("Hideout", "NorthPole");
             entities.EnsureComponent<CompanyComponent>(maps["Navy Yard"].Grid).CompanyName = "TSF";
             entities.EnsureComponent<WGLatticeAnchorStationComponent>(maps["Anchor"].Grid);
-            metadata.SetEntityName(entities.SpawnEntity("PlanetEntity", new EntityCoordinates(maps["World"].Map, 200f, 200f)), "World");
+            metadata.SetEntityName(entities.SpawnAttachedTo("PlanetEntity", new EntityCoordinates(maps["World"].Map, 200f, 200f)), "World");
 
             var places = Places(isAdmin: false);
             string? Section(string name) => places.Single(place => place.Name == name).Section?.Id;
