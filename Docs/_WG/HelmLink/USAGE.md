@@ -20,7 +20,7 @@ through its cameras. The body stays in the chair and can do nothing meanwhile. T
 
    ![The helm's right-click menu, with Plug into the Ship](plug-in-menu.png)
 
-3. If you don't have leave yet, every owner of the ship who is in the round gets an alert. One of them clicks it within a minute.
+3. If you don't have leave yet, every owner of the ship who is in the round gets an alert, and a line in chat that says what they would allow. One of them clicks the alert within a minute.
 
    ![The alert a ship's owner gets](owner-alert.png)
 
@@ -38,7 +38,7 @@ be on the same ship and in sight of a camera or the helm.
 | Doors | Click to open or close | The ID card you wear |
 | Bolts | Right-click: Drop the Bolts, Raise the Bolts | The ID card you wear. A door set to Sealed stays as it is |
 | Air alarms | Click for the window | The ID card you wear |
-| APCs | Click for the window | Nobody's: you can read it and change nothing |
+| APCs | Click for the window | None needed. You can read it and change nothing |
 | Lights | Right-click: Switch On, Switch Off | None needed |
 | Loudspeakers | Talk aloud. It also comes from the speaker nearest to your view | None needed. Whispers stay at your body |
 

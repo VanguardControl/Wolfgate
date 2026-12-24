@@ -16,6 +16,7 @@ using Content.Shared._WG.ShipAccess;
 using Content.Shared.Access;
 using Content.Shared.Access.Systems;
 using Content.Shared.ActionBlocker;
+using Content.Shared.APC;
 using Content.Shared.Buckle;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
@@ -29,6 +30,7 @@ using Content.Shared.Silicons.StationAi;
 using Content.Shared.StationAi;
 using Content.Shared.Stunnable;
 using Content.Shared.Verbs;
+using Content.Shared.Wires;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
 using Robust.Shared.Player;
@@ -269,6 +271,35 @@ public sealed class HelmLinkTest : WolfmedGameTest
             if (SEntMan.TryGetComponent(door, out ForensicsComponent? traces))
                 Assert.That(traces.Fingerprints.Concat(traces.Fibers), Is.Empty, "it left prints on a door it never touched.");
         });
+    }
+
+    /// <summary>A click opens an APC's window to read. Its breaker, its wires and anything else sent to it are refused.</summary>
+    [Test]
+    public async Task ApcIsReadOnlyTest()
+    {
+        await StartLinked();
+        await Server.WaitAssertion(() =>
+        {
+            var apc = Beside("APCBasic", 2f);
+            var ui = SEntMan.System<SharedUserInterfaceSystem>();
+            SEntMan.System<SharedInteractionSystem>().UserInteraction(Pilot, SEntMan.GetComponent<TransformComponent>(apc).Coordinates, apc);
+            Assert.That(ui.IsUiOpen(apc, ApcUiKey.Key, Pilot), Is.True, "the window stays shut.");
+
+            Assert.That(Refused(apc, ApcUiKey.Key, new OpenBoundInterfaceMessage()), Is.False);
+            Assert.That(Refused(apc, ApcUiKey.Key, new ApcToggleMainBreakerMessage()), Is.True, "it works the breaker.");
+            Assert.That(Refused(apc, WiresUiKey.Key, new OpenBoundInterfaceMessage()), Is.True, "it looks at the wires.");
+
+            ui.CloseUi(apc, ApcUiKey.Key, Pilot);
+            Assert.That(ui.IsUiOpen(apc, ApcUiKey.Key, Pilot), Is.False);
+        });
+    }
+
+    /// <summary>Whether a window's message from the pilot is turned away, asked as the engine asks it.</summary>
+    private bool Refused(EntityUid target, Enum key, BoundUserInterfaceMessage message)
+    {
+        var attempt = new BoundUserInterfaceMessageAttempt(Pilot, target, key, message);
+        SEntMan.EventBus.RaiseEvent(EventSource.Local, ref attempt);
+        return attempt.Cancelled;
     }
 
     /// <summary>A stunned body works nothing, and is offered nothing.</summary>

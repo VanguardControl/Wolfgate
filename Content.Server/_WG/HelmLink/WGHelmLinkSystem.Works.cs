@@ -6,6 +6,7 @@ using Content.Shared._WG.HelmLink;
 using Content.Shared._WG.ShipAccess;
 using Content.Shared._WG.ShipPa;
 using Content.Shared.Administration;
+using Content.Shared.APC;
 using Content.Shared.Chat;
 using Content.Shared.Cuffs.Components;
 using Content.Shared.Database;
@@ -62,11 +63,17 @@ public sealed partial class WGHelmLinkSystem
                && _interaction.InRangeUnobstructed(pilot, target);
     }
 
-    /// <summary>The windows it opens are an air alarm's, which checks its card itself, and an APC's, which it can only read.</summary>
+    /// <summary>
+    /// The windows it opens are an air alarm's, which checks its card itself, and an APC's, which it can only read. Opening a window is a
+    /// message too, so an APC takes that one for its power window and no other. Closing one is never asked about.
+    /// </summary>
     private void OnWindowMessage(ref BoundUserInterfaceMessageAttempt args)
     {
-        if (HasComp<WGHelmLinkComponent>(args.Actor)
-            && (!MayTouch(args.Actor, args.Target) || HasComp<ApcComponent>(args.Target)))
+        if (!HasComp<WGHelmLinkComponent>(args.Actor))
+            return;
+
+        var reading = args.Message is OpenBoundInterfaceMessage && args.UiKey is ApcUiKey;
+        if (!MayTouch(args.Actor, args.Target) || HasComp<ApcComponent>(args.Target) && !reading)
             args.Cancel();
     }
 

@@ -3,6 +3,7 @@ using Content.Server._WG.ShipPa;
 using Content.Server._WG.Synthetics;
 using Content.Server._WG.Wolfmed.Life;
 using Content.Server.Administration.Logs;
+using Content.Server.Chat.Managers;
 using Content.Server.Chat.Systems;
 using Content.Server.Power.EntitySystems;
 using Content.Server.Shuttles.Components;
@@ -76,6 +77,7 @@ public sealed partial class WGHelmLinkSystem : SharedWGHelmLinkSystem
     [Dependency] private BatterySystem _battery = default!;
     [Dependency] private ChatSystem _chat = default!;
     [Dependency] private IAdminLogManager _adminLog = default!;
+    [Dependency] private IChatManager _chatManager = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private ISharedPlayerManager _players = default!;
     [Dependency] private MobStateSystem _mobState = default!;

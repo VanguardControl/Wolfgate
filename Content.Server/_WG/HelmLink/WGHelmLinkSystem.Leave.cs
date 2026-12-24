@@ -65,7 +65,11 @@ public sealed partial class WGHelmLinkSystem
                 continue;
 
             asked = true;
-            _popup.PopupEntity(Loc.GetString("wg-helm-ask", ("pilot", Identity.Entity(pilot, EntityManager)), ("ship", Name(ship))), owner, owner, PopupType.Large);
+
+            // The popup is short enough not to run under the alert it points to. Chat has the whole of it.
+            var who = Identity.Entity(pilot, EntityManager);
+            RaiseNetworkEvent(new PopupEntityEvent(Loc.GetString("wg-helm-ask", ("pilot", who)), PopupType.Large, GetNetEntity(owner)) { WgInChat = true }, owner);
+            _chatManager.DispatchServerMessage(session, Loc.GetString("wg-helm-ask-chat", ("pilot", who), ("ship", Name(ship))));
         }
 
         if (asked)

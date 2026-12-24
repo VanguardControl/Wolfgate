@@ -11,7 +11,8 @@ wg-helm-verb-unbolt = Raise the Bolts
 wg-helm-verb-light-on = Switch On
 wg-helm-verb-light-off = Switch Off
 
-wg-helm-ask = { CAPITALIZE(THE($pilot)) } asks for leave to plug into the helm of { $ship } and work its doors, air and lights. Click the alert to allow it for this shift.
+wg-helm-ask = { CAPITALIZE(THE($pilot)) } asks to plug into your helm. Click the alert.
+wg-helm-ask-chat = { CAPITALIZE(THE($pilot)) } asks for leave to plug into the helm of { $ship } and work its doors, air and lights. Click the alert to allow it for this shift.
 wg-helm-ask-sent = You ask the ship's owner for leave.
 wg-helm-ask-none = This ship's owner isn't around to give you leave, or hasn't answered yet.
 wg-helm-ask-yes = The ship's owner gives you leave. Plug in when you're ready.
