@@ -5,11 +5,11 @@ chat-language-WGSkrellian-name = Skrellian
 ent-WGSkrellianTranslator = skrellian translator
     .desc = Translates speech between Skrellian and Andromeda Standard.
 
-wg-skrell-emote-name-curl = Curl head-tails (amused)
-wg-skrell-emote-name-droop = Droop head-tails (sad)
-wg-skrell-emote-name-lift = Lift head-tails (curious)
-wg-skrell-emote-name-wrap = Wrap head-tails (worried)
-wg-skrell-emote-name-flick = Flick head-tails (impatient)
+wg-skrell-emote-name-curl = Curl Head-Tails (Amused)
+wg-skrell-emote-name-droop = Droop Head-Tails (Sad)
+wg-skrell-emote-name-lift = Lift Head-Tails (Curious)
+wg-skrell-emote-name-wrap = Wrap Head-Tails (Worried)
+wg-skrell-emote-name-flick = Flick Head-Tails (Impatient)
 
 wg-skrell-emote-curl = curls { POSS-ADJ($entity) } head-tails in amusement.
 wg-skrell-emote-droop = lets { POSS-ADJ($entity) } head-tails droop in sorrow.

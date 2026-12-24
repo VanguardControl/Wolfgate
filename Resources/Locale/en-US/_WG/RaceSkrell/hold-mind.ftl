@@ -1,7 +1,7 @@
 ent-WGActionHoldTheMind = Hold the Mind
     .desc = Lay a hand on the head of someone who is down. While you hold on, their brain runs out of air at a fifth of the usual speed, and the two of you can speak with +q. It heals nothing. 60 water a minute, 5 minutes at most, then 5 minutes of rest. If they die in your hold, it knocks you down.
 
-wg-hold-mind-alert-name = Holding a mind
+wg-hold-mind-alert-name = Holding a Mind
 wg-hold-mind-alert-desc = Their brain runs out of air at a fifth of the usual speed until the time is up. Stay close, walk, and keep a hand free. Start a line with +q to speak to them. Click to let go.
 
 wg-hold-mind-start = You lay a hand on {THE($patient)}'s head and hold on.
