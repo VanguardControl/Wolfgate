@@ -1,5 +1,7 @@
+using System.Linq;
 using Content.Server.Spawners.Components;
 using Content.Shared._NF.Shipyard.Components;
+using Content.Shared._WG.Traders;
 using Content.Shared.Buckle;
 using Content.Shared.Ghost;
 using Content.Shared.Hands.EntitySystems;
@@ -28,24 +30,33 @@ public sealed partial class ShipyardSystem
     private static readonly EntProtoId ShiftEndHost = "WGShiftEndShipyardHost";
 
     /// <summary>
-    /// The main station's shipyard console, if it has one: the main station is the one hosting the sector's services,
-    /// so a point of interest's console is never picked.
+    /// The main station's shipyard, if it has one: its console, else the dealer who sells that console's ships. The main
+    /// station is the one hosting the sector's services, so a point of interest's shipyard is never picked.
     /// </summary>
-    public EntityUid? FindShiftEndConsole()
+    public EntityUid? FindShiftEndShipyard()
     {
         var query = EntityQueryEnumerator<ShipyardConsoleComponent, MetaDataComponent>();
         while (query.MoveNext(out var uid, out _, out var meta))
         {
-            if (meta.EntityPrototype?.ID == ShiftEndConsole.Id
-                && _station.GetOwningStation(uid) is { } station
-                && TryComp<Content.Server._NF.SectorServices.StationSectorServiceHostComponent>(station, out var host)
-                && host.SectorUid.Valid)
-            {
+            if (meta.EntityPrototype?.ID == ShiftEndConsole.Id && OnMainStation(uid))
                 return uid;
-            }
+        }
+
+        var dealers = EntityQueryEnumerator<TraderShipyardComponent>();
+        while (dealers.MoveNext(out var uid, out var dealer))
+        {
+            if (dealer.Consoles.Any(listing => listing.Console == ShiftEndConsole) && OnMainStation(uid))
+                return uid;
         }
 
         return null;
+    }
+
+    private bool OnMainStation(EntityUid uid)
+    {
+        return _station.GetOwningStation(uid) is { } station
+               && TryComp<Content.Server._NF.SectorServices.StationSectorServiceHostComponent>(station, out var host)
+               && host.SectorUid.Valid;
     }
 
     /// <summary>
@@ -61,15 +72,20 @@ public sealed partial class ShipyardSystem
         if (!_idSystem.TryFindIdCard(player, out var idCard) || !TryGetDeedShip(idCard, out shuttle))
             return false;
 
-        if (FindShiftEndConsole() is not { } console || !TryComp<ShipyardConsoleComponent>(console, out var comp))
+        // The rates come off the prototype, as the stand-in's do: a dealer has a console on him only while he sells.
+        if (FindShiftEndShipyard() == null
+            || !_prototypeManager.Index(ShiftEndConsole).TryComp<ShipyardConsoleComponent>(out var rates, _wgComponentFactory))
+        {
             return false;
+        }
 
         voucher = CompOrNull<ShuttleDeedComponent>(idCard)?.PurchasedWithVoucher == true;
         if (voucher)
             return true;
 
         var appraisal = _wgShipServices.ResaleValue(shuttle, WGShownAppraisal(shuttle));
-        quote = WGLessBroken(shuttle, CalculateShipResaleValue((console, comp), appraisal));
+        var resale = rates.IgnoreBaseSaleRate ? appraisal : (int) (_baseSaleRate * appraisal);
+        quote = WGLessBroken(shuttle, resale - CalculateTotalSalesTax(rates, resale));
         return true;
     }
 
@@ -87,7 +103,7 @@ public sealed partial class ShipyardSystem
             return false;
         }
 
-        if (FindShiftEndConsole() is not { } console)
+        if (FindShiftEndShipyard() is not { } shipyard)
         {
             refusal = Loc.GetString("wg-shift-end-no-shipyard");
             return false;
@@ -113,7 +129,7 @@ public sealed partial class ShipyardSystem
             return false;
         }
 
-        var host = SpawnAttachedTo(ShiftEndHost, Transform(console).Coordinates);
+        var host = SpawnAttachedTo(ShiftEndHost, Transform(shipyard).Coordinates);
         try
         {
             if (!TryHostConsole(host, ShiftEndConsole, out var uiKey))
@@ -137,7 +153,7 @@ public sealed partial class ShipyardSystem
                 return false;
             }
 
-            EvacuateForSale(shuttle, ArrivalPoint(console));
+            EvacuateForSale(shuttle, ArrivalPoint(shipyard));
 
             var sold = TryHostedSell(host, player, uiKey, card, out refusal);
 
@@ -169,10 +185,10 @@ public sealed partial class ShipyardSystem
         _wgShiftEndHands.PickupOrDrop(player, card);
     }
 
-    /// <summary>Where people taken off a sold ship arrive: a latejoin spawn on the console's station, else the console.</summary>
-    private EntityCoordinates ArrivalPoint(EntityUid console)
+    /// <summary>Where people taken off a sold ship arrive: a latejoin spawn on the shipyard's station, else the shipyard.</summary>
+    private EntityCoordinates ArrivalPoint(EntityUid shipyard)
     {
-        var station = _station.GetOwningStation(console);
+        var station = _station.GetOwningStation(shipyard);
         var spots = new List<EntityCoordinates>();
         var query = EntityQueryEnumerator<SpawnPointComponent, TransformComponent>();
         while (query.MoveNext(out var uid, out var spawn, out var xform))
@@ -181,7 +197,7 @@ public sealed partial class ShipyardSystem
                 spots.Add(xform.Coordinates);
         }
 
-        return spots.Count > 0 ? _wgShiftEndRandom.Pick(spots) : Transform(console).Coordinates;
+        return spots.Count > 0 ? _wgShiftEndRandom.Pick(spots) : Transform(shipyard).Coordinates;
     }
 
     /// <summary>Moves everyone aboard a ship, alive or dead, to a point off it, out of any locker or seat they are in.</summary>
