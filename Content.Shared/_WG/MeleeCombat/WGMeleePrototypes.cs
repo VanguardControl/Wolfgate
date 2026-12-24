@@ -248,6 +248,13 @@ public sealed partial class WGMeleeModePrototype : IPrototype
     [DataField]
     public float ThrowDistance;
 
+    /// <summary>
+    /// Whether the heavy attack key winds this blow up with bare hands. Without it that key shoves, and the mode's heavy
+    /// blow is out of a player's reach.
+    /// </summary>
+    [DataField]
+    public bool BareHanded;
+
     [DataField]
     public float ClashMultiplier = 1f;
 

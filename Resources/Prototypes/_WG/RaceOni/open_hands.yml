@@ -6,6 +6,7 @@
   color: "#e8a15c"
   mark: Strike
   heavyOnly: true
+  bareHanded: true
   damageMultiplier: 0.5
   staminaMultiplier: 2
   throwDistance: 3

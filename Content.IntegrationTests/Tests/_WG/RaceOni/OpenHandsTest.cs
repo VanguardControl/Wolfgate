@@ -3,6 +3,7 @@ using System.Numerics;
 using Content.IntegrationTests.Pair;
 using Content.Server._WG.RaceOni.OpenHands;
 using Content.Shared._WG.MeleeCombat;
+using Content.Shared._WG.Wolfmed.Wounds;
 using Content.Shared.CombatMode;
 using Content.Shared.Damage;
 using Content.Shared.Hands.EntitySystems;
@@ -75,7 +76,10 @@ public sealed class OpenHandsTest
         {
             var melee = rig.Entities.System<SharedMeleeWeaponSystem>();
             float Punch(EntityUid uid) => melee.GetDamage(uid, uid).GetTotal().Float();
-            Assert.That(Punch(rig.Oni), Is.EqualTo(15f).Within(0.05f));
+            Assert.That(Punch(rig.Oni), Is.EqualTo(11f).Within(0.05f));
+            // Strikes open a concussion at 0.8 of the usual line.
+            var line = pair.Server.ProtoMan.Index<WolfmedWoundRulePrototype>("WGWolfmedRuleConcussion").MinDamage.Float();
+            Assert.That(Punch(rig.Oni), Is.LessThan(line * 0.8f), "a light punch to the head knocks people down");
             Assert.That(rig.Combat.Stat(rig.Oni, rig.Oni, WGMeleeStat.UnarmedGuardMultiplier), Is.EqualTo(1f));
             Assert.That(rig.Combat.Stat(rig.Target, rig.Target, WGMeleeStat.UnarmedGuardMultiplier), Is.EqualTo(2f), "changed it for a Human");
 

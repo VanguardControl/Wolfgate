@@ -8,6 +8,12 @@ public sealed partial class WGMeleeCombatSystem
 {
     [Dependency] private WGOpenHandsSystem _openHands = default!;
 
+    /// <summary>Whether a body's bare hands wind up a heavy blow now, where others shove.</summary>
+    public bool FistsWindUp(EntityUid uid)
+    {
+        return HasComp<WGMeleeCombatantComponent>(uid) && CurrentMode(uid, uid).BareHanded;
+    }
+
     /// <summary>The first of a weapon's modes that doesn't throw.</summary>
     private WGMeleeModePrototype OrdinaryMode(IReadOnlyList<ProtoId<WGMeleeModePrototype>> modes)
     {

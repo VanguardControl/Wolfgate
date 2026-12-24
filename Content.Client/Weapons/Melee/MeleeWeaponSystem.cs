@@ -156,7 +156,7 @@ public sealed partial class MeleeWeaponSystem : SharedMeleeWeaponSystem
         if (altDown == BoundKeyState.Down)
         {
             // If it's an unarmed attack then do a disarm
-            if (weapon.AltDisarm && weaponUid == userOverride)
+            if (WGShoves(userOverride, weaponUid, weapon)) // WOLFGATE(RaceOni): some fists wind up a heavy blow instead
             {
                 EntityUid? target = null;
 
