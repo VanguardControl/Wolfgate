@@ -1,8 +1,10 @@
 #nullable enable
 using Content.Server._WG.RaceOni.OpenHands;
 using Content.Shared._WG.MeleeCombat;
+using Content.Shared._WG.Modsuits.Modules;
 using Content.Shared._WG.RaceOni.Kata;
 using Content.Shared.ActionBlocker;
+using Content.Shared.CombatMode.Pacification;
 using Content.Shared.Damage;
 using Content.Shared.Standing;
 using Content.Shared.Storage.EntitySystems;
@@ -149,6 +151,13 @@ public sealed class KataTest : OniClientTest
             Assert.That(Combat.TryRaiseGuard((guarding, SEntMan.GetComponent<WGMeleeCombatantComponent>(guarding)), false), Is.True);
             kata.Step(SPlayer, WGKataStep.Heavy, open);
             kata.Step(SPlayer, WGKataStep.Light, open);
+
+            SEntMan.EnsureComponent<PacifiedComponent>(SPlayer);
+            Assert.That(kata.CanFinish(SPlayer, WGKataStep.Dodge, null), Is.False, "pacified and still at it");
+            SEntMan.RemoveComponent<PacifiedComponent>(SPlayer);
+            SEntMan.EnsureComponent<ModShoveBlockerActiveComponent>(open);
+            Assert.That(kata.CanFinish(SPlayer, WGKataStep.Dodge, null), Is.False, "swept someone who can't be shoved");
+            SEntMan.RemoveComponent<ModShoveBlockerActiveComponent>(open);
             Assert.That(kata.TryFinish(SPlayer, WGKataStep.Dodge), Is.True);
         });
         await RunTicks(3);

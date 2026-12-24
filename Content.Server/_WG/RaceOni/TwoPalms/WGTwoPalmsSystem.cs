@@ -53,6 +53,7 @@ public sealed partial class WGTwoPalmsSystem : EntitySystem
     [Dependency] private StandingStateSystem _standing = default!;
     [Dependency] private ThrowingSystem _throwing = default!;
     [Dependency] private WGMeleeCombatSystem _melee = default!;
+    [Dependency] private WGMoveRulesSystem _rules = default!;
     [Dependency] private WGOpenHandsSystem _open = default!;
 
     private static readonly ProtoId<DamageTypePrototype> Heat = "Heat";
@@ -153,7 +154,7 @@ public sealed partial class WGTwoPalmsSystem : EntitySystem
     private bool CanBeCaught(EntityUid uid, EntityUid attacker, EntityUid weapon)
     {
         if (!TryComp<MeleeWeaponComponent>(weapon, out var melee) || HasComp<GunComponent>(weapon) || HasComp<UnremoveableComponent>(weapon)
-            || HasComp<WGPalmLockComponent>(attacker))
+            || HasComp<WGPalmLockComponent>(attacker) || !_rules.MayLayHandsOn(uid, attacker))
             return false;
 
         var range = _melee.SwingRange(attacker, weapon, melee.Range) + 0.3f;

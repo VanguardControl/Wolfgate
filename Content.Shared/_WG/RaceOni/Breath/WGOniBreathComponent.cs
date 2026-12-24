@@ -50,6 +50,14 @@ public sealed partial class WGOniBreathComponent : Component
     [DataField]
     public float CompanyComfort = 10f;
 
+    /// <summary>How long until sitting with them does the same person good again.</summary>
+    [DataField]
+    public TimeSpan CompanyWait = TimeSpan.FromMinutes(10);
+
+    /// <summary>Those who were calmed lately, and until when that lasts. Getting up doesn't change it.</summary>
+    [ViewVariables]
+    public Dictionary<EntityUid, TimeSpan> Calmed = new();
+
     [DataField]
     public EntProtoId SitAction = "WGActionSitStill";
 
@@ -103,10 +111,6 @@ public sealed partial class WGSittingStillComponent : Component
     /// <summary>Those who keep them company: since when, and where they stay.</summary>
     [ViewVariables]
     public Dictionary<EntityUid, (TimeSpan Since, Vector2 Spot)> Company = new();
-
-    /// <summary>Those who were calmed already.</summary>
-    [ViewVariables]
-    public HashSet<EntityUid> Calmed = new();
 }
 
 /// <summary>Raised on an Oni when the number of breaths they have changes, on the server and on clients.</summary>

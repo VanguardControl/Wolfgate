@@ -226,6 +226,7 @@ public sealed partial class WGSittingStillSystem : EntitySystem
     private void OnRejuvenate(Entity<WGOniBreathComponent> ent, ref RejuvenateEvent args)
     {
         _breath.EndWait(ent);
+        ent.Comp.Calmed.Clear();
     }
 
     #endregion
@@ -241,9 +242,15 @@ public sealed partial class WGSittingStillSystem : EntitySystem
             ent.Comp.Company.Remove(gone);
         }
 
+        foreach (var (uid, until) in breath.Calmed)
+        {
+            if (now >= until)
+                breath.Calmed.Remove(uid);
+        }
+
         foreach (var other in near)
         {
-            if (other.Owner == ent.Owner || !_mobState.IsAlive(other) || _combat.IsInCombatMode(other) || ent.Comp.Calmed.Contains(other))
+            if (other.Owner == ent.Owner || !_mobState.IsAlive(other) || _combat.IsInCombatMode(other) || breath.Calmed.ContainsKey(other))
             {
                 ent.Comp.Company.Remove(other);
                 continue;
@@ -261,7 +268,7 @@ public sealed partial class WGSittingStillSystem : EntitySystem
                 continue;
 
             ent.Comp.Company.Remove(other);
-            ent.Comp.Calmed.Add(other);
+            breath.Calmed[other] = now + breath.CompanyWait;
             foreach (var effect in Shaking)
             {
                 _status.TryRemoveStatusEffect(other, effect);

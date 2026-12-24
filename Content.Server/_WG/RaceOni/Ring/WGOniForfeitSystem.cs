@@ -132,8 +132,9 @@ public sealed partial class WGOniForfeitSystem : EntitySystem
             return;
         }
 
-        var here = _transform.GetMapCoordinates(ent);
-        if (ent.Comp.CarriedTo is { } last && last.MapId == here.MapId)
+        // On the grid's own floor, so a ship under way walks nobody anywhere. On another grid the count goes on from there.
+        var here = _transform.GetMoverCoordinates(ent);
+        if (ent.Comp.CarriedTo is { } last && last.EntityId == here.EntityId)
             ent.Comp.CarryLeft -= MathF.Min((here.Position - last.Position).Length(), MaxStep);
 
         ent.Comp.CarriedTo = here;

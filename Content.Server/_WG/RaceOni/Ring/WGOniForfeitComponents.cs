@@ -37,12 +37,12 @@ public sealed partial class WGOniForfeitOwedComponent : Component
     [ViewVariables]
     public TimeSpan MarkTime;
 
-    /// <summary>How far they still have to carry the winner, and where they last did.</summary>
+    /// <summary>How far they still have to carry the winner, and where on the floor under them they last did.</summary>
     [ViewVariables]
     public float CarryLeft;
 
     [ViewVariables]
-    public MapCoordinates? CarriedTo;
+    public EntityCoordinates? CarriedTo;
 }
 
 /// <summary>Someone who won in the ring and is owed a forfeit.</summary>

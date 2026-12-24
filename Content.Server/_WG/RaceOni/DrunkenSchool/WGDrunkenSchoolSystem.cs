@@ -26,6 +26,7 @@ public sealed partial class WGDrunkenSchoolSystem : EntitySystem
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private StandingStateSystem _standing = default!;
     [Dependency] private WGKataSystem _kata = default!;
+    [Dependency] private WGMoveRulesSystem _rules = default!;
     [Dependency] private WGPersonMoveSystem _move = default!;
 
     /// <summary>How long someone tripped is safe from the next trip or sweep.</summary>
@@ -82,7 +83,7 @@ public sealed partial class WGDrunkenSchoolSystem : EntitySystem
 
         // One try for every fall, whoever it was on.
         RemComp<WGFellFlatComponent>(ent);
-        if (!_kata.IsFair(target, WGKataKind.Sweep) || TryComp<WGMeleeCombatantComponent>(target, out var fighter) && fighter.Guarding
+        if (!_kata.IsFair(target, WGKataKind.Sweep) || !_rules.MayLayHandsOn(ent, target) || TryComp<WGMeleeCombatantComponent>(target, out var fighter) && fighter.Guarding
             || !_stun.TryKnockdown(target, ent.Comp.TripTime, true))
         {
             _popup.PopupEntity(Loc.GetString("wg-oni-drunken-miss", ("target", Identity.Entity(target, EntityManager))), ent, ent);

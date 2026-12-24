@@ -241,7 +241,9 @@ public sealed partial class WGMeleeCombatSystem
         var cost = heavy || !HasComp<WGMeleeCombatantComponent>(attacker)
             ? damage * Stat(defender, defense, WGMeleeStat.GuardStaminaRatio)
             : LightCost(attacker, weapon) * Stat(defender, defense, WGMeleeStat.LightGuardShare);
-        cost *= mode.GuardDrainMultiplier;
+        // Light punches are the same in every school (RaceOni).
+        if (heavy || !mode.BareHanded)
+            cost *= mode.GuardDrainMultiplier;
         if (defense == defender || HasComp<GunComponent>(defense))
             cost *= Stat(defender, defense, WGMeleeStat.UnarmedGuardMultiplier);
         if (IsVulnerable(defender))

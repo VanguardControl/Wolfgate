@@ -90,13 +90,17 @@ left open is filled with Mountain and River. With anything in either hand only P
   can't dodge. A xeno's tackle still works on them.
 - River catches the arm when the Oni parries a light blow: the attacker is held, and turned past to the other side if there is
   room. Its heavy blow throws whoever is held, the way the Oni faces, for 20 stamina. It does nothing without somebody held.
-- Bell winds up in a second, takes twice what a guard usually pays and can't be deflected. It does half damage to a body.
+- Bell's heavy blow winds up in a second, takes twice what a guard usually pays and can't be deflected. It does half damage to a body. Light punches
+  are the same in every school.
 - `WGStanceOverlay` draws the ring on the floor: corners, a wave or a bell's mouth.
 
 `WGPersonMoveSystem` moves people for every part of this module. It settles where they stop before they leave: short of the
 first solid thing on three lines a body wide, and short of the last floor before space, a chasm or lava. Whoever slides past
 that spot is put back on it. For 6 seconds nobody can move them again, by any of these moves (`WGMovedAsideComponent`, on the one
-who was moved). `WGMoveRulesSystem` says who can be moved, on the server and on clients: nobody cuffed, asleep, critical, Downed or
+who was moved). `WGMoveRulesSystem` says who can be moved, on the server and on clients. Its
+`MayLayHandsOn` comes first and is what a sweep, a trip and two palms ask too: an ordinary shove and an ordinary blow by that
+Oni on that person would both have to go through. So nothing works by a pacified Oni, or on someone whose stance or suit refuses
+shoves. Someone cuffed can be shoved, so they can be swept and tripped too. Moving someone has more rules: nobody cuffed, asleep, critical, Downed or
 carried, nobody in someone else's grip, and nobody at all by a pacified Oni. A catch counts as a move too, and only the same
 Oni's throw can follow it. Nobody is moved in zero gravity, out of a seat, or at more than 1.5 times the Oni's weight. Someone who isn't
 in a fight (`WGMeleeCombatSystem.IsFighting`) is pushed one tile at most and never thrown.
@@ -178,7 +182,8 @@ nothing else: `Count(uid)`, and `TrySpend(uid, count)`, which takes all of them 
   knockdown is over. It does nothing for a body that is stunned or too hurt to stand.
 - Thunder Clap, with empty hands: puts out burning people, things and tiles within 3 tiles and clears smoke, not through walls.
   Foam stays.
-- Whoever stays put beside a sitting Oni for a minute, out of combat mode, stops shaking and stuttering and gets 10 comfort.
+- Whoever stays put beside a sitting Oni for a minute, out of combat mode, stops shaking and stuttering and gets 10 comfort. It
+  does the same person good again after 10 minutes, whether or not the Oni got up in between.
 - `Tools/_WG/RaceOni/signs.py` draws the flame, the ripples and the kata dots.
 
 ## Club and war bow
@@ -187,11 +192,11 @@ Both are in the construction menu for an Oni only (`WGOniArmsComponent`). Only a
 
 | | Made from | Blunt in two hands |
 |---|---|---|
-| Wooden kanabo | 4 planks | 14 |
-| Banded kanabo | the wooden one and 5 steel | 20 |
-| Studded kanabo | the banded one and 2 plasteel | 27 |
+| Wooden kanabo | 4 planks | 15.4 |
+| Banded kanabo | the wooden one and 5 steel | 22 |
+| Studded kanabo | the banded one and 2 plasteel | 29.7 |
 
-- In one hand each does 12. They swing 0.75 times a second and reach 1.75. They go on the back or in a deposit box and in no other bag.
+- That is what an Oni hits for, with the tenth they do more in melee. In anyone else's single hand each does 12. They swing 0.75 times a second and reach 1.75. They go on the back or in a deposit box and in no other bag.
 - The war bow takes 15 planks and 5 cloth, shoots once every 1.7 seconds and has no spread. It gives an arrow 1.6 times its
   damage for that one shot (`WGWarArrowComponent`).
 - Nothing takes them apart again, and they sell for less than what goes into them.

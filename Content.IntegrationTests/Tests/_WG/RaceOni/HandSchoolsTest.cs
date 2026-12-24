@@ -1,6 +1,7 @@
 #nullable enable
 using Content.Server._WG.RaceOni.OpenHands;
 using Content.Shared._WG.MeleeCombat;
+using Content.Shared._WG.Modsuits.Modules;
 using Content.Shared._NF.Cloning;
 using Content.Shared._WG.RaceOni.Kata;
 using Content.Shared._WG.RaceOni.OpenHands;
@@ -176,10 +177,17 @@ public sealed class HandSchoolsTest : OniClientTest
             var cuffs = SEntMan.SpawnAttachedTo("Handcuffs", Beside(1f));
             Assert.That(SEntMan.System<SharedCuffableSystem>().TryAddNewCuffs(target, other, cuffs), Is.True);
             Assert.That(rules.CanMove(SPlayer, target), Is.False, "freed a prisoner");
+            Assert.That(rules.MayLayHandsOn(SPlayer, target), Is.True, "an ordinary shove works on them");
 
             SEntMan.EnsureComponent<PacifiedComponent>(SPlayer);
             Assert.That(rules.CanMove(SPlayer, other), Is.False, "pacified and still at it");
+            Assert.That(rules.MayLayHandsOn(SPlayer, target), Is.False);
             SEntMan.RemoveComponent<PacifiedComponent>(SPlayer);
+
+            SEntMan.EnsureComponent<ModShoveBlockerActiveComponent>(other);
+            Assert.That(rules.CanMove(SPlayer, other), Is.False, "moved someone who can't be shoved");
+            SEntMan.RemoveComponent<ModShoveBlockerActiveComponent>(other);
+            Assert.That(rules.CanMove(SPlayer, other), Is.True);
 
             SEntMan.System<MobStateSystem>().ChangeMobState(other, MobState.Critical);
             Assert.That(rules.CanMove(SPlayer, other), Is.False, "moved a patient");
@@ -238,15 +246,16 @@ public sealed class HandSchoolsTest : OniClientTest
         await Server.WaitAssertion(() =>
         {
             SEntMan.System<WGHandSchoolsSystem>().Learn(SPlayer, "WGMeleeModeBell");
-            float Pay(string mode)
+            float Pay(string mode, bool heavy = true)
             {
                 Assert.That(Combat.SetFistMode(SPlayer, mode), Is.True);
                 var stamina = SEntMan.GetComponent<Content.Shared.Damage.Components.StaminaComponent>(target);
+                stamina.StaminaDamage = 0f;
                 var before = stamina.StaminaDamage;
-                Fighter(SPlayer).Releasing = true;
+                Fighter(SPlayer).Releasing = heavy;
                 Combat.TryRaiseGuard((target, Fighter(target)), false);
                 var spent = stamina.StaminaDamage;
-                Assert.That(Combat.TryDefend(SPlayer, target, SPlayer, SEntMan.GetComponent<MeleeWeaponComponent>(SPlayer), true), Is.True);
+                Assert.That(Combat.TryDefend(SPlayer, target, SPlayer, SEntMan.GetComponent<MeleeWeaponComponent>(SPlayer), heavy), Is.True);
                 Fighter(SPlayer).Releasing = false;
                 Assert.That(spent, Is.GreaterThanOrEqualTo(before));
                 return stamina.StaminaDamage - spent;
@@ -254,6 +263,9 @@ public sealed class HandSchoolsTest : OniClientTest
 
             var usual = Pay("WGMeleeModePlainHands");
             Assert.That(Pay("WGMeleeModeBell"), Is.EqualTo(usual * 2f).Within(0.5f));
+            var light = Pay("WGMeleeModePlainHands", false);
+            Assert.That(light, Is.GreaterThan(0f));
+            Assert.That(Pay("WGMeleeModeBell", false), Is.EqualTo(light).Within(0.1f), "a light punch isn't the same in every school");
 
             // A guard raised just in time turns other heavy blows aside, not this one.
             Combat.LowerGuard(target);

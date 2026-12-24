@@ -4,7 +4,6 @@ using System.Numerics;
 using Content.Shared._WG.MeleeCombat;
 using Content.Shared._WG.RaceOni.OpenHands;
 using Content.Shared._WG.Traits.Effects;
-using Content.Shared.CombatMode.Pacification;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Interaction;
@@ -227,7 +226,7 @@ public sealed partial class WGKataSystem : EntitySystem
     {
         due = null;
         if (!TryComp(uid, out kata) || kata.Steps.Count != 2 || _timing.CurTime - kata.LastStep > kata.StepTime
-            || HasComp<PacifiedComponent>(uid) || target != null && kata.Target != target || !_hands.HasEmptyHands(uid)
+            || target != null && kata.Target != target || !_hands.HasEmptyHands(uid)
             || TryComp<StaminaComponent>(uid, out var stamina) && stamina.StaminaDamage + kata.Cost >= stamina.CritThreshold)
             return false;
 
@@ -285,7 +284,7 @@ public sealed partial class WGKataSystem : EntitySystem
     {
         foreach (var other in _lookup.GetEntitiesInRange<MobStateComponent>(Transform(ent).Coordinates, ent.Comp.SweepRange))
         {
-            if (other.Owner == ent.Owner || _standing.IsDown(other) || !IsFair(other, WGKataKind.Sweep)
+            if (other.Owner == ent.Owner || _standing.IsDown(other) || !IsFair(other, WGKataKind.Sweep) || !_rules.MayLayHandsOn(ent, other)
                 || TryComp<WGMeleeCombatantComponent>(other, out var fighter) && fighter.Guarding
                 || !_interaction.InRangeUnobstructed(ent.Owner, other.Owner, ent.Comp.SweepRange + 0.5f))
                 continue;

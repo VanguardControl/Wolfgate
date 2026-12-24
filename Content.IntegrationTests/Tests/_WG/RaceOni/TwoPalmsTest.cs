@@ -4,6 +4,7 @@ using Content.Shared._WG.MeleeCombat;
 using Content.Shared._WG.RaceOni.TwoPalms;
 using Content.Shared.ActionBlocker;
 using Content.Shared.CombatMode;
+using Content.Shared.CombatMode.Pacification;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Systems;
@@ -108,6 +109,19 @@ public sealed class TwoPalmsTest : OniClientTest
         {
             Assert.That(SEntMan.HasComponent<WGPalmLockComponent>(attacker), Is.False);
             Assert.That(Combat.HeldWeapon(SPlayer), Is.EqualTo(sword), "walked off with it");
+        });
+    }
+
+    [Test]
+    public async Task ThePacifiedCatchNothing()
+    {
+        var (attacker, sword) = await Attacker();
+        await Server.WaitPost(() => SEntMan.EnsureComponent<PacifiedComponent>(SPlayer));
+        await TapAt(attacker, sword, 0.8f);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.HasComponent<WGPalmLockComponent>(SPlayer), Is.False);
+            Assert.That(Combat.HeldWeapon(attacker), Is.EqualTo(sword));
         });
     }
 

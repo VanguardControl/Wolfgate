@@ -6,6 +6,7 @@ using Content.Shared._WG.MeleeCombat;
 using Content.Shared._WG.RaceOni.Horns;
 using Content.Shared._WG.RaceOni.Tripod;
 using Content.Shared._WG.RMCCore.Tackle;
+using Content.Shared.ActionBlocker;
 using Content.Shared.CombatMode.Pacification;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
@@ -38,6 +39,7 @@ namespace Content.Server._WG.RaceOni.Horns;
 /// </summary>
 public sealed partial class WGHornsSystem : EntitySystem
 {
+    [Dependency] private ActionBlockerSystem _blocker = default!;
     [Dependency] private ActionsSystem _actions = default!;
     [Dependency] private DamageableSystem _damage = default!;
     [Dependency] private EntityLookupSystem _lookup = default!;
@@ -142,7 +144,8 @@ public sealed partial class WGHornsSystem : EntitySystem
         var way = _transform.GetWorldRotation(ent).ToWorldVec();
         var length = 0f;
         var reason = !_strength.CanKeep(ent) || _strength.IsCarriedOrPulled(ent) || HasComp<WGHornsStuckComponent>(ent)
-                     || HasComp<WGChargingComponent>(ent) || HasComp<WGPlantedComponent>(ent) || !_strength.CanBegin(ent, 0f, out _, freed: 2) ? "wg-oni-refuse-out"
+                     || HasComp<WGChargingComponent>(ent) || HasComp<WGPlantedComponent>(ent) || !_strength.CanBegin(ent, 0f, out _, freed: 2)
+                     || !_blocker.CanAttack(ent, disarm: true) && !HasComp<PacifiedComponent>(ent) ? "wg-oni-refuse-out"
             : _timing.CurTime < ent.Comp.Ready ? "wg-oni-horns-wait"
             : HasComp<PacifiedComponent>(ent) ? "wg-oni-horns-peace"
             : _gravity.IsWeightless(ent.Owner) || (length = _move.Room(ent, here, way, ent.Comp.Distance, out _)) < Shortest ? "wg-oni-horns-no-room"

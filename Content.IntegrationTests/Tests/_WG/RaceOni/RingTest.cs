@@ -6,6 +6,7 @@ using System.Numerics;
 using Content.Server._WG.PlayerAsk;
 using Content.Server._WG.RaceOni.OpenHands;
 using Content.Server._WG.RaceOni.Ring;
+using Content.Server.Carrying;
 using Content.Shared._WG.MeleeCombat;
 using Content.Shared._WG.RaceOni.Ring;
 using Content.Shared.Bed.Sleep;
@@ -315,6 +316,45 @@ public sealed class RingTest
             Assert.That(entMan.HasComponent<WGOniBoutComponent>(two), Is.False, "they protect each other for good");
             Assert.That(server.System<WGOniRingSystem>().TryCall(one, two, WGOniForfeit.Serve), Is.False, "the same two again at once");
         });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task ACarryIsWalkedNotFlown()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var (map, oni, human) = await Setup(pair, "MobHuman");
+        var transform = server.System<SharedTransformSystem>();
+        var whole = 0f;
+        await server.WaitAssertion(() =>
+        {
+            var rules = entMan.GetComponent<WGOniRingFighterComponent>(oni);
+            whole = rules.CarryDistance;
+            server.System<WGOniForfeitSystem>().Owe(human, oni, WGOniForfeit.Carry, rules);
+            entMan.EnsureComponent<CarryingComponent>(oni).Carried = human;
+        });
+        await pair.RunTicksSync(5);
+
+        // The ship moves, they stand still.
+        for (var i = 0; i < 20; i++)
+        {
+            await server.WaitPost(() => transform.SetWorldPosition(map.Grid.Owner, transform.GetWorldPosition(map.Grid.Owner) + new Vector2(1f, 0f)));
+            await pair.RunTicksSync(1);
+        }
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.TryGetComponent<WGOniForfeitOwedComponent>(oni, out var owed), Is.True, "the ship paid it");
+            Assert.That(owed!.CarriedTo, Is.Not.Null, "nobody is being carried");
+            Assert.That(owed.CarryLeft, Is.EqualTo(whole).Within(0.2f));
+            transform.SetCoordinates(oni, OniTestFloor.At(map, 1));
+        });
+        await pair.RunTicksSync(3);
+        await server.WaitAssertion(() =>
+            Assert.That(entMan.GetComponent<WGOniForfeitOwedComponent>(oni).CarryLeft, Is.EqualTo(whole - 1f).Within(0.2f), "a step doesn't count"));
 
         await pair.CleanReturnAsync();
     }

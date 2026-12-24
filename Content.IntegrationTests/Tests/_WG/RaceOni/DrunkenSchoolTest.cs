@@ -1,7 +1,9 @@
 #nullable enable
+using Content.Server._WG.RaceOni.DrunkenSchool;
 using Content.Shared._WG.MeleeCombat;
 using Content.Shared._WG.RaceOni.DrunkenSchool;
 using Content.Shared._WG.RaceOni.OpenHands;
+using Content.Shared.CombatMode.Pacification;
 using Content.Shared.Damage;
 using Content.Shared.Standing;
 using Robust.Shared.GameObjects;
@@ -96,6 +98,22 @@ public sealed class DrunkenSchoolTest : OniClientTest
         {
             Assert.That(SEntMan.System<StandingStateSystem>().IsDown(target), Is.True, "the click did nothing");
             Assert.That(SEntMan.HasComponent<WGFellFlatComponent>(SPlayer), Is.False, "a second one for free");
+        });
+    }
+
+    [Test]
+    public async Task ThePacifiedTripNobody()
+    {
+        await GetDrunk();
+        var target = await Person(1f);
+        await Tap(WGMeleeKeys.WGMeleeDodge);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.HasComponent<WGFellFlatComponent>(SPlayer), Is.True);
+            SEntMan.EnsureComponent<PacifiedComponent>(SPlayer);
+            var trip = SEntMan.System<WGDrunkenSchoolSystem>();
+            Assert.That(trip.TryTrip((SPlayer, SEntMan.GetComponent<WGFellFlatComponent>(SPlayer))), Is.False);
+            Assert.That(SEntMan.System<StandingStateSystem>().IsDown(target), Is.False, "tripped them all the same");
         });
     }
 }

@@ -231,6 +231,19 @@ public sealed class BreathTest
         {
             Assert.That(entMan.Deleted(smoke), Is.True, "the smoke stayed");
             Assert.That(server.System<StatusEffectsSystem>().HasStatusEffect(human, "Jitter"), Is.False, "still shaking");
+
+            // Getting up and sitting down again doesn't make it work a second time.
+            var sitting = server.System<WGSittingStillSystem>();
+            sitting.GetUp(oni);
+            server.System<SharedJitteringSystem>().DoJitter(human, TimeSpan.FromMinutes(5), true);
+            Assert.That(sitting.TrySit(Oni(entMan, oni)), Is.True);
+        });
+        await pair.RunSeconds(5f);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.HasComponent<WGSittingStillComponent>(oni), Is.True, "didn't stay down");
+            Assert.That(server.System<StatusEffectsSystem>().HasStatusEffect(human, "Jitter"), Is.True, "calmed again at once");
         });
 
         await pair.CleanReturnAsync();
