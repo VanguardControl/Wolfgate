@@ -1,4 +1,4 @@
-wg-dwarf-forge-category = Work the forge
+wg-dwarf-forge-category = Work the Forge
 wg-dwarf-forge-verb = { $good } ({ $amount } { $metal })
 wg-dwarf-forge-steel = steel
 wg-dwarf-forge-silver = silver

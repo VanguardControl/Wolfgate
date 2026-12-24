@@ -1,4 +1,4 @@
-wg-dwarf-mark-verb = Strike your mark
+wg-dwarf-mark-verb = Strike Your Mark
 wg-dwarf-mark-verb-message = Weld your name, { $name }, into your own work. It can't be changed or taken off.
 wg-dwarf-mark-unlit = You need a lit welder in your hand.
 wg-dwarf-mark-hidden = Your mark is your real name, and nobody here can see that it's yours.

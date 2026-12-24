@@ -1,4 +1,4 @@
-wg-dwarf-knock-verb = Sound the rock
+wg-dwarf-knock-verb = Sound the Rock
 wg-dwarf-knock-verb-message = Knock on it and listen for a vein farther off than you can see.
 wg-dwarf-knock-wait = Your ears still ring from the last knock.
 wg-dwarf-knock-hand = Knock with a pickaxe or your bare knuckles.
