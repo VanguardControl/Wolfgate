@@ -341,7 +341,7 @@ public sealed class WGLiveEventSourcesTest
             var prey = Ship(pair, map.MapId, new Vector2(100f, 0f), "Sparrow");
             var raider = Ship(pair, map.MapId, new Vector2(200f, 0f), "Hawk");
             var boarder = entMan.SpawnAttachedTo("MobHuman", new EntityCoordinates(prey, 1.5f, 1.5f));
-            var encounter = entMan.SpawnEntity(null, MapCoordinates.Nullspace);
+            var encounter = entMan.Spawn(null, MapCoordinates.Nullspace);
             var state = new WGEncounterShipState { Grid = raider, Boarded = prey, RaidEnds = TimeSpan.MaxValue };
             state.BoardingParty[boarder] = null;
             entMan.AddComponent<WGEncounterComponent>(encounter).Ships["raider"] = state;
