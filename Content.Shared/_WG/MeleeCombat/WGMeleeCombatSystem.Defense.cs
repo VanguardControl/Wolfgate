@@ -349,7 +349,8 @@ public sealed partial class WGMeleeCombatSystem
         RaiseLocalEvent(target, ref landed);
 
         // Past the commit point the heavy keeps coming: the blow still hurts, but only an early read stops it.
-        if (defender is { WindupWeapon: { } windup } && !Committed(target, defender, windup))
+        // So does one with a breath behind it (RaceOni).
+        if (defender is { WindupWeapon: { } windup } && !Committed(target, defender, windup) && !_breath.IsSteady(target))
         {
             EndWindup((target, defender));
             Wind(target, Stat(target, windup, WGMeleeStat.InterruptStamina), attacker, weapon);

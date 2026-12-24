@@ -1,9 +1,7 @@
 #nullable enable
 using System.Numerics;
-using Content.Server._WG.RaceOni.StandBehind;
 using Content.Shared._WG.MeleeCombat;
 using Content.Shared._WG.RaceOni.StandBehind;
-using Content.Shared._WG.RMCCore.Tackle;
 using Content.Shared.CombatMode;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
@@ -12,7 +10,7 @@ using Robust.Shared.GameObjects;
 
 namespace Content.IntegrationTests.Tests._WG.RaceOni;
 
-/// <summary>An Oni's guard covers the one person behind it, at its own price, and a great breath is lost to any hit.</summary>
+/// <summary>An Oni's guard covers the one person behind it, at its own price.</summary>
 [TestFixture]
 [TestOf(typeof(WGGuardianComponent))]
 public sealed class StandBehindTest
@@ -114,95 +112,6 @@ public sealed class StandBehindTest
             combat.TryDefend(near, oni, near, entMan.GetComponent<MeleeWeaponComponent>(near), false);
             Assert.That(entMan.GetComponent<WGMeleeCombatantComponent>(oni).Guarding, Is.True);
             Assert.That(combat.Covers(guardian, attacker, near), Is.False, "covered an enemy");
-        });
-
-        await pair.CleanReturnAsync();
-    }
-
-    [TestCase(false)]
-    [TestCase(true)]
-    public async Task AShoveEndsAGreatBreath(bool tackle)
-    {
-        await using var pair = await PoolManager.GetServerClient();
-        var server = pair.Server;
-        var entMan = server.EntMan;
-        var map = await OniTestFloor.Lay(pair);
-
-        EntityUid oni = default, shover = default;
-        await server.WaitPost(() =>
-        {
-            oni = OniTestFloor.Body(entMan, "MobOni", OniTestFloor.At(map, 0));
-            shover = OniTestFloor.Body(entMan, "MobHuman", OniTestFloor.At(map, 1));
-            if (!tackle)
-                return;
-
-            entMan.EnsureComponent<TackleComponent>(shover);
-            entMan.EnsureComponent<TackleableComponent>(oni);
-        });
-        await pair.RunTicksSync(5);
-
-        await server.WaitAssertion(() =>
-        {
-            var breath = entMan.GetComponent<WGGreatBreathComponent>(oni);
-            server.System<StaminaSystem>().TakeStaminaDamage(oni, 60f, visual: false);
-            Assert.That(server.System<WGGreatBreathSystem>().TryBreathe((oni, breath)), Is.True);
-            Assert.That(breath.Breath, Is.Not.Null);
-            server.System<SharedCombatModeSystem>().SetInCombatMode(shover, true);
-            server.System<SharedMeleeWeaponSystem>().AttemptDisarmAttack(shover, shover, entMan.GetComponent<MeleeWeaponComponent>(shover), oni);
-            Assert.That(breath.Breath, Is.Null, "breathed on through it");
-        });
-
-        await pair.CleanReturnAsync();
-    }
-
-    [Test]
-    public async Task AGreatBreathGivesStaminaUnlessHit()
-    {
-        await using var pair = await PoolManager.GetServerClient();
-        var server = pair.Server;
-        var entMan = server.EntMan;
-        var map = await OniTestFloor.Lay(pair);
-        var system = server.System<WGGreatBreathSystem>();
-        var combat = server.System<WGMeleeCombatSystem>();
-        var stamina = server.System<StaminaSystem>();
-
-        EntityUid breather = default, other = default, hit = default, human = default;
-        float Spent(EntityUid uid) => entMan.GetComponent<StaminaComponent>(uid).StaminaDamage;
-        Entity<WGGreatBreathComponent> Oni(EntityUid uid) => (uid, entMan.GetComponent<WGGreatBreathComponent>(uid));
-        await server.WaitPost(() =>
-        {
-            breather = OniTestFloor.Body(entMan, "MobOni", OniTestFloor.At(map, -2));
-            other = OniTestFloor.Body(entMan, "MobOni", OniTestFloor.At(map, 0));
-            hit = OniTestFloor.Body(entMan, "MobOni", OniTestFloor.At(map, 2));
-            human = OniTestFloor.Body(entMan, "MobHuman", OniTestFloor.At(map, 3));
-        });
-        await pair.RunTicksSync(5);
-
-        await server.WaitAssertion(() =>
-        {
-            Assert.That(system.TryBreathe(Oni(breather)), Is.False, "took a breath with a full bar");
-            foreach (var uid in new[] { breather, other, hit })
-            {
-                stamina.TakeStaminaDamage(uid, 90f, visual: false);
-            }
-
-            Assert.That(system.TryBreathe(Oni(breather)), Is.True);
-            Assert.That(system.TryBreathe(Oni(hit)), Is.True);
-        });
-        await pair.RunSeconds(1f);
-        await server.WaitAssertion(() =>
-        {
-            Assert.That(Spent(breather), Is.EqualTo(Spent(other)).Within(1f), "it paid early");
-            combat.TryDefend(human, hit, human, entMan.GetComponent<MeleeWeaponComponent>(human), false);
-        });
-        await pair.RunSeconds(1.5f);
-
-        await server.WaitAssertion(() =>
-        {
-            Assert.That(Spent(other) - Spent(breather), Is.EqualTo(40f).Within(2f));
-            Assert.That(Spent(hit), Is.GreaterThan(Spent(breather) + 30f), "a hit didn't end it");
-            Assert.That(system.TryBreathe(Oni(hit)), Is.False, "the wait didn't start");
-            Assert.That(system.TryBreathe(Oni(breather)), Is.False);
         });
 
         await pair.CleanReturnAsync();

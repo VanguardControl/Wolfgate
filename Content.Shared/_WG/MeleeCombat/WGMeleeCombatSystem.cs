@@ -396,6 +396,7 @@ public sealed partial class WGMeleeCombatSystem : EntitySystem
                     combatant.Releasing = true;
                     combatant.ReleasedAt = now;
                     EndWindup((attacker, combatant));
+                    _breath.EndSteady(attacker);
                     if (!_gravity.IsWeightless(attacker))
                     {
                         var lunge = Stat(attacker, weapon, WGMeleeStat.HeavyLungeDistance);

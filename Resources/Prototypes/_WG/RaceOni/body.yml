@@ -12,7 +12,7 @@
   - type: WGMeleeModes
     modes: [ WGMeleeModeThrow, WGMeleeModeBlunt ]
   - type: WGGuardian
-  - type: WGGreatBreath
+  - type: WGOniBreath
   - type: WGOniArms
   - type: WGSakeDrinker
   - type: WGSakeHost

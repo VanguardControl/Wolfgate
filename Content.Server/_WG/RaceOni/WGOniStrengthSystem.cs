@@ -9,6 +9,7 @@ using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Hands.Components;
 using Content.Shared.Mobs.Systems;
+using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Standing;
 
 namespace Content.Server._WG.RaceOni;
@@ -50,6 +51,18 @@ public sealed partial class WGOniStrengthSystem : EntitySystem
     public bool CanKeep(EntityUid uid)
     {
         return _mobState.IsAlive(uid) && !_standing.IsDown(uid) && _blocker.CanInteract(uid, null);
+    }
+
+    /// <summary>Whether someone is on the floor.</summary>
+    public bool IsDown(EntityUid uid)
+    {
+        return _standing.IsDown(uid);
+    }
+
+    /// <summary>Whether someone is in another's arms, on their back or on their leash.</summary>
+    public bool IsCarriedOrPulled(EntityUid uid)
+    {
+        return HasComp<BeingCarriedComponent>(uid) || TryComp<PullableComponent>(uid, out var pullable) && pullable.Puller != null;
     }
 
     /// <summary>Spends stamina on a feat, stopping short of a collapse. Returns false when there is none left to spend.</summary>
