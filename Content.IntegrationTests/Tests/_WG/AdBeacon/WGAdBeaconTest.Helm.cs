@@ -21,6 +21,7 @@ using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Client.UserInterface.CustomControls;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Input;
 using Robust.Shared.Localization;
 using Robust.Shared.Map;
 using Robust.Shared.Player;
@@ -198,15 +199,11 @@ public sealed partial class WGAdBeaconTest
         await Server.WaitPost(() => SEntMan.GetComponent<ApcPowerReceiverComponent>(_helm).Powered = false);
         await Server.WaitAssertion(() =>
         {
-            var advert = new WGAdvert(_ship, _beacon, Text, true);
             var channel = SEntMan.System<WGHelmBroadcastSystem>();
-            var reached = new HashSet<ICommonSession>();
-            channel.GetReached(advert, _target, reached);
-            Assert.That(reached, Is.Empty, "a dead helm counted as able to show an advert.");
+            Assert.That(channel.Reaches(_target), Is.False, "a dead helm counted as able to show an advert.");
 
             SEntMan.GetComponent<ApcPowerReceiverComponent>(_helm).Powered = true;
-            channel.GetReached(advert, _target, reached);
-            Assert.That(reached, Has.Count.EqualTo(1), "the helm was refused with power, so the test proves nothing.");
+            Assert.That(channel.Reaches(_target), "the helm was refused with power, so the test proves nothing.");
         });
     }
 
@@ -496,6 +493,17 @@ public sealed partial class WGAdBeaconTest
             key.SetConsole(ClientHelm());
             Assert.That(key.Text, Is.EqualTo(Loc.GetString(caption)));
         });
+    }
+
+    private async Task Click(Control control)
+    {
+        foreach (var state in new[] { BoundKeyState.Down, BoundKeyState.Up })
+        {
+            var position = new ScreenCoordinates(control.GlobalPixelPosition + control.PixelSize / 2, control.Window?.Id ?? default);
+            var click = new GUIBoundKeyEventArgs(EngineKeyFunctions.UIClick, state, position, true, control.Size / 2, control.PixelSize / 2);
+            await Client.DoGuiEvent(control, click);
+            await RunTicksSync(1);
+        }
     }
 
     private static T Find<T>(Control root, string name) where T : Control

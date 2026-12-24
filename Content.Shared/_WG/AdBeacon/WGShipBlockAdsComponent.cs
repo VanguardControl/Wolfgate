@@ -3,7 +3,7 @@ using Robust.Shared.Serialization;
 
 namespace Content.Shared._WG.AdBeacon;
 
-/// <summary>A ship whose helms get no adverts, until its time is up. PDAs have their own setting.</summary>
+/// <summary>A ship whose helms get no adverts, until its time is up.</summary>
 [RegisterComponent, NetworkedComponent, UnsavedComponent]
 public sealed partial class WGShipBlockAdsComponent : Component
 {

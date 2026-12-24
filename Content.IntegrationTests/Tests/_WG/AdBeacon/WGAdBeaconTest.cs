@@ -27,7 +27,6 @@ using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Maths;
-using Robust.Shared.Player;
 
 namespace Content.IntegrationTests.Tests._WG.AdBeacon;
 
@@ -71,8 +70,7 @@ public sealed partial class WGAdBeaconTest : GameTest
     private static readonly Vector2 OnTheEdge = new(560f, 0f);
     private static readonly Vector2 Far = new(900f, 0f);
 
-    private readonly RecordingChannel<EntityUid> _ships = new();
-    private readonly RecordingChannel<ICommonSession> _people = new();
+    private readonly RecordingChannel _ships = new();
 
     private TestMapData _map = default!;
     private EntityUid _ship;
@@ -84,13 +82,9 @@ public sealed partial class WGAdBeaconTest : GameTest
     private WGAdBeaconSystem Ads => SEntMan.System<WGAdBeaconSystem>();
 
     [TearDown]
-    public async Task RestoreChannels()
+    public async Task RestoreChannel()
     {
-        await Server.WaitPost(() =>
-        {
-            Ads.ShipChannel = SEntMan.System<WGHelmBroadcastSystem>();
-            Ads.PeopleChannel = SEntMan.System<WGPdaAdvertSystem>();
-        });
+        await Server.WaitPost(() => Ads.ShipChannel = SEntMan.System<WGHelmBroadcastSystem>());
     }
 
     [Test]
@@ -171,8 +165,6 @@ public sealed partial class WGAdBeaconTest : GameTest
         await AssertPlays(0, "a ship with Block Ads on got the advert.");
         await AssertCash(Cash);
 
-        // The pilot's own setting is for their PDA.
-        await OverrideCVar(Side.Client, WGAdBeaconCVars.BlockAds, true);
         await Server.WaitPost(() => SwitchShipBlockAds(false));
         await RunSeconds(OneCheck);
         await AssertPlays(1, "the advert did not play once the ship's Block Ads was off.");
@@ -244,7 +236,6 @@ public sealed partial class WGAdBeaconTest : GameTest
     {
         const float gap = 8f;
         await SetupPilotedShip(Far);
-        await ForgetEarlierTests();
         await OverrideCVar(Side.Server, WGAdBeaconCVars.RecipientGap, gap);
         await Server.WaitPost(() =>
         {
@@ -291,17 +282,6 @@ public sealed partial class WGAdBeaconTest : GameTest
         await Server.WaitPost(() => SEntMan.GetComponent<WGAdBeaconComponent>(_beacon).ShipRange = 2000f);
         await RunSeconds(OneCheck);
         await AssertPlays(1, "a ship in range did not get the advert.");
-        await AssertCash(Cash - price);
-    }
-
-    [TestCase(20f, Price)]
-    [TestCase(150f, 29)]
-    public async Task APersonCostsWhatTheirDistanceDoes(float distance, int price)
-    {
-        await SetupPerson(new Vector2(distance, 0f));
-        await Server.WaitPost(() => SEntMan.GetComponent<WGAdBeaconComponent>(_beacon).PeopleRange = 200f);
-        await RunSeconds(OneCheck);
-        Assert.That(_people.Delivered, Has.Count.EqualTo(1), "a person in range did not get the advert.");
         await AssertCash(Cash - price);
     }
 
@@ -448,28 +428,18 @@ public sealed partial class WGAdBeaconTest : GameTest
     }
 
     [Test]
-    public async Task ANewBodyKeepsThePersonsCooldown()
+    public async Task TheAdvertisingShipIsNotCharged()
     {
-        await SetupPerson(new Vector2(20f, 0f));
-        await RunSeconds(OneCheck);
-        Assert.That(_people.Delivered, Has.Count.EqualTo(1), "a person in range did not get the advert.");
-        await AssertCash(Cash - Price);
-
-        await AttachNewBody(new EntityCoordinates(_map.MapUid, new Vector2(200f, 0f)));
-        await RunSeconds(OneCheck);
-        await AttachNewBody(new EntityCoordinates(_map.MapUid, new Vector2(20f, 0f)));
-        await RunSeconds(OneCheck);
-        Assert.That(_people.Delivered, Has.Count.EqualTo(1), "a new body reset the player's cooldown.");
-    }
-
-    [Test]
-    public async Task NobodyAboardTheAdvertisingShipIsCharged()
-    {
-        await SetupPerson(new Vector2(20f, 0f));
+        await SetupPilotedShip(Far);
         await AttachNewBody(new EntityCoordinates(_ship, new Vector2(1.5f, 1.5f)));
-        _people.Delivered.Clear();
-        await RunSeconds(Cooldown + OneCheck);
-        Assert.That(_people.Delivered, Is.Empty, "somebody aboard the advertising ship got its advert.");
+        await Server.WaitPost(() =>
+        {
+            _helm = SpawnHelm(_ship);
+            TakeHelm();
+        });
+        await RunSeconds(OneCheck);
+        await AssertPlays(0, "a ship got its own advert.");
+        await AssertCash(Cash);
     }
 
     private async Task SetupPilotedShip(Vector2 position, int cash = Cash)
@@ -488,21 +458,12 @@ public sealed partial class WGAdBeaconTest : GameTest
         });
     }
 
-    private async Task SetupPerson(Vector2 position)
-    {
-        await SetupAdvertiser(Cash);
-        await AttachNewBody(new EntityCoordinates(_map.MapUid, position));
-        await Server.WaitPost(() => Ads.PeopleChannel = _people);
-    }
-
     private async Task SetupAdvertiser(int cash)
     {
         Assert.That(ServerSession, Is.Not.Null, "This test needs a connected pair.");
         await OverrideCVar(Side.Server, WGAdBeaconCVars.Cooldown, Cooldown);
         await OverrideCVar(Side.Server, WGAdBeaconCVars.RecipientGap, 0f);
         _map = await WolfmedGameTest.CreateTestMap(Pair);
-        _ships.Players = ship => Ads.GetAdPilots().Where(pilot => pilot.Ship == ship).Select(pilot => pilot.Session);
-        _people.Players = person => new[] { person };
         await Server.WaitPost(() =>
         {
             _ship = SpawnShip(Vector2.Zero);
@@ -594,22 +555,19 @@ public sealed partial class WGAdBeaconTest : GameTest
             Is.EqualTo(expected), "the beacon paid the wrong amount."));
     }
 
-    private sealed class RecordingChannel<T> : IWGAdChannel<T>
+    private sealed class RecordingChannel : IWGAdChannel
     {
-        public readonly List<(WGAdvert Advert, T Recipient)> Delivered = new();
+        public readonly List<(WGAdvert Advert, EntityUid Ship)> Delivered = new();
         public bool Reachable = true;
 
-        public Func<T, IEnumerable<ICommonSession>> Players = default!;
-
-        public void GetReached(WGAdvert advert, T recipient, HashSet<ICommonSession> reached)
+        public bool Reaches(EntityUid ship)
         {
-            if (Reachable)
-                reached.UnionWith(Players(recipient));
+            return Reachable;
         }
 
-        public void Deliver(WGAdvert advert, T recipient)
+        public void Deliver(WGAdvert advert, EntityUid ship)
         {
-            Delivered.Add((advert, recipient));
+            Delivered.Add((advert, ship));
         }
     }
 }

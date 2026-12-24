@@ -15,13 +15,11 @@ using Robust.Shared.Utility;
 
 namespace Content.Server._WG.AdBeacon;
 
-/// <summary>Decides who gets a beacon's advert, when and for how much, and hands it to a delivery channel.</summary>
+/// <summary>Decides which ships get a beacon's advert, when and for how much, and hands it to a delivery channel.</summary>
 public sealed partial class WGAdBeaconSystem : EntitySystem
 {
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IConfigurationManager _cfg = default!;
-    [Dependency] private INetConfigurationManager _netCfg = default!;
-    [Dependency] private ISharedPlayerManager _players = default!;
     [Dependency] private SharedCreditReceiverSystem _cash = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private ShuttleConsoleSystem _consoles = default!;
@@ -30,20 +28,16 @@ public sealed partial class WGAdBeaconSystem : EntitySystem
     private static readonly TimeSpan CheckInterval = TimeSpan.FromSeconds(2);
 
     private readonly Dictionary<EntityUid, WGAdvertiserState> _advertisers = new();
-    private readonly Dictionary<WGAdRecipient, TimeSpan> _lastReceived = new();
+    private readonly Dictionary<EntityUid, TimeSpan> _lastReceived = new();
 
     private readonly Dictionary<EntityUid, Entity<WGAdBeaconComponent>> _running = new();
     private readonly HashSet<EntityUid> _flownShips = new();
-    private readonly HashSet<ICommonSession> _reached = new();
     private TimeSpan _nextCheck;
     private TimeSpan _cooldown;
     private TimeSpan _recipientGap;
 
     /// <summary>Delivers to ships. Without one, no ship is charged.</summary>
-    public IWGAdChannel<EntityUid>? ShipChannel;
-
-    /// <summary>Delivers to people. Without one, nobody is charged.</summary>
-    public IWGAdChannel<ICommonSession>? PeopleChannel;
+    public IWGAdChannel? ShipChannel;
 
     public override void Initialize()
     {
@@ -100,12 +94,6 @@ public sealed partial class WGAdBeaconSystem : EntitySystem
         return _playerShips.IsStation(grid) ? beacon : grid;
     }
 
-    /// <summary>Whether a player has Block Ads on for their PDA.</summary>
-    public bool BlocksAds(ICommonSession session)
-    {
-        return _netCfg.GetClientCVar(session.Channel, WGAdBeaconCVars.BlockAds);
-    }
-
     private void Check()
     {
         var now = _timing.CurTime;
@@ -120,11 +108,7 @@ public sealed partial class WGAdBeaconSystem : EntitySystem
         FindFlownShips();
         foreach (var (advertiser, beacon) in _running)
         {
-            if ((beacon.Comp.Audience & WGAdAudience.Ships) != 0)
-                PlayToShips(advertiser, beacon, now);
-
-            if ((beacon.Comp.Audience & WGAdAudience.People) != 0)
-                PlayToPeople(advertiser, beacon, now);
+            PlayToShips(advertiser, beacon, now);
         }
     }
 
@@ -149,14 +133,11 @@ public sealed partial class WGAdBeaconSystem : EntitySystem
             if (!_running.TryAdd(advertiser, (uid, beacon)))
                 continue;
 
-            var state = _advertisers.GetOrNew(advertiser);
-            state.BeaconPosition = xform.Coordinates;
-            state.ShipRange = ClampShipRange(beacon.ShipRange);
-            state.PeopleRange = ClampPeopleRange(beacon.PeopleRange);
+            _advertisers.GetOrNew(advertiser).ShipRange = ClampShipRange(beacon.ShipRange);
         }
     }
 
-    /// <summary>Follows known recipients in and out of range, even while the beacon is off.</summary>
+    /// <summary>Follows known ships in and out of range, even while the beacon is off.</summary>
     private void UpdateVisits(TimeSpan now)
     {
         var leaveMultiplier = _cfg.GetCVar(WGAdBeaconCVars.LeaveMultiplier);
@@ -169,18 +150,17 @@ public sealed partial class WGAdBeaconSystem : EntitySystem
                 continue;
             }
 
-            foreach (var (recipient, visit) in state.Visits)
+            foreach (var (ship, visit) in state.Visits)
             {
-                var range = recipient.IsShip ? state.ShipRange : state.PeopleRange;
-                var distance = GetDistance(advertiser, state, recipient);
+                var distance = GetDistance(advertiser, ship);
 
-                if (visit.InRange && !(distance <= range * leaveMultiplier))
+                if (visit.InRange && !(distance <= state.ShipRange * leaveMultiplier))
                     visit.Leave();
-                else if (!visit.InRange && distance <= range)
+                else if (!visit.InRange && distance <= state.ShipRange)
                     visit.Return(now, _cooldown);
 
                 if (!visit.InRange && !visit.OnCooldown(now, _cooldown))
-                    state.Visits.Remove(recipient);
+                    state.Visits.Remove(ship);
             }
 
             if (state.Visits.Count == 0 && !_running.ContainsKey(advertiser))
@@ -190,10 +170,10 @@ public sealed partial class WGAdBeaconSystem : EntitySystem
 
     private void ForgetOldDeliveries(TimeSpan now)
     {
-        foreach (var recipient in _lastReceived.Keys)
+        foreach (var ship in _lastReceived.Keys)
         {
-            if (!ReceivedRecently(recipient, now))
-                _lastReceived.Remove(recipient);
+            if (!ReceivedRecently(ship, now))
+                _lastReceived.Remove(ship);
         }
     }
 
@@ -241,143 +221,71 @@ public sealed partial class WGAdBeaconSystem : EntitySystem
 
     private void PlayToShips(EntityUid advertiser, Entity<WGAdBeaconComponent> beacon, TimeSpan now)
     {
-        if (ShipChannel is not { } channel)
+        if (ShipChannel is not { } channel || Transform(beacon).GridUid is not { } ownGrid)
             return;
 
         var state = _advertisers[advertiser];
-        var rates = WGAdRates.ForShips(_cfg);
-        var ownGrid = Transform(beacon).GridUid;
+        var advert = new WGAdvert(ownGrid, beacon, beacon.Comp.Text, beacon.Comp.ShowShip);
 
-        foreach (var target in _flownShips)
+        foreach (var ship in _flownShips)
         {
-            if (target == ownGrid || IsCloaked(target))
+            if (ship == ownGrid || IsCloaked(ship))
                 continue;
 
-            if (!TryPlay(advertiser, state, beacon, WGAdRecipient.ForShip(target), target, channel, rates, now))
+            if (!TryPlay(advertiser, state, beacon, advert, ship, channel, now))
                 return;
         }
     }
 
-    private void PlayToPeople(EntityUid advertiser, Entity<WGAdBeaconComponent> beacon, TimeSpan now)
-    {
-        if (PeopleChannel is not { } channel)
-            return;
-
-        var state = _advertisers[advertiser];
-        var rates = WGAdRates.ForPeople(_cfg);
-        var ownShip = Transform(beacon).GridUid is { } own && !_playerShips.IsStation(own) ? own : (EntityUid?) null;
-
-        foreach (var session in _players.Sessions)
-        {
-            if (session.AttachedEntity is not { } body || TerminatingOrDeleted(body))
-                continue;
-
-            // Paying for someone aboard a cloaked ship would give the ship away too.
-            var grid = Transform(body).GridUid;
-            if (grid != null && grid == ownShip || grid is { } aboard && IsCloaked(aboard) || BlocksAds(session))
-                continue;
-
-            if (!TryPlay(advertiser, state, beacon, WGAdRecipient.ForPlayer(session.UserId), session, channel, rates, now))
-                return;
-        }
-    }
-
-    /// <summary>Plays the advert to one recipient if it is due and paid for. False once the beacon can't pay.</summary>
-    private bool TryPlay<TRecipient>(
+    /// <summary>Plays the advert to one ship if it is due and paid for. False once the beacon can't pay.</summary>
+    private bool TryPlay(
         EntityUid advertiser,
         WGAdvertiserState state,
         Entity<WGAdBeaconComponent> beacon,
-        WGAdRecipient recipient,
-        TRecipient target,
-        IWGAdChannel<TRecipient> channel,
-        WGAdRates rates,
+        WGAdvert advert,
+        EntityUid ship,
+        IWGAdChannel channel,
         TimeSpan now)
     {
         if (!CanAfford(beacon))
             return false;
 
-        var range = recipient.IsShip ? state.ShipRange : state.PeopleRange;
-        if (GetDistance(advertiser, state, recipient) is not { } distance)
+        if (GetDistance(advertiser, ship) is not { } distance)
             return true;
 
-        if (!state.Visits.TryGetValue(recipient, out var visit))
+        if (!state.Visits.TryGetValue(ship, out var visit))
         {
-            if (!(distance <= range))
+            if (!(distance <= state.ShipRange))
                 return true;
 
             visit = new WGAdVisit();
-            state.Visits.Add(recipient, visit);
+            state.Visits.Add(ship, visit);
         }
 
-        if (!visit.IsDue || ReceivedRecently(recipient, now))
+        if (!visit.IsDue || ReceivedRecently(ship, now) || !channel.Reaches(ship))
             return true;
 
-        if (Transform(beacon).GridUid is not { } grid)
-            return true;
-
-        var advert = new WGAdvert(grid, beacon, beacon.Comp.Text, beacon.Comp.ShowShip);
-        _reached.Clear();
-        channel.GetReached(advert, target, _reached);
-        if (!AnyoneDue(state, now))
-            return true;
-
-        // A visit lasts a little past the range, but nobody costs more than the price at the range.
-        var price = WGAdPricing.Price(beacon.Comp.Text, Math.Min(distance, range), rates);
+        // A visit lasts a little past the range, but no ship costs more than the price at the range.
+        var price = WGAdPricing.Price(advert.Text, Math.Min(distance, state.ShipRange), WGAdRates.Read(_cfg));
         if (price > 0 && !_cash.TryCashPayment(beacon, price, out _))
             return false;
 
-        Record(state, recipient, now);
-        foreach (var player in _reached)
-        {
-            Record(state, WGAdRecipient.ForPlayer(player.UserId), now);
-        }
-
+        visit.Play(now);
+        _lastReceived[ship] = now;
         _sending.Add(beacon);
-        channel.Deliver(advert, target);
+        channel.Deliver(advert, ship);
         return true;
     }
 
-    /// <summary>Whether any player the advert would reach hasn't just had one, at a helm or on their PDA.</summary>
-    private bool AnyoneDue(WGAdvertiserState state, TimeSpan now)
-    {
-        foreach (var player in _reached)
-        {
-            var recipient = WGAdRecipient.ForPlayer(player.UserId);
-            var onCooldown = state.Visits.TryGetValue(recipient, out var visit) && visit.OnCooldown(now, _cooldown);
-            if (!onCooldown && !ReceivedRecently(recipient, now))
-                return true;
-        }
-
-        return false;
-    }
-
-    private void Record(WGAdvertiserState state, WGAdRecipient recipient, TimeSpan now)
-    {
-        state.Visits.GetOrNew(recipient).Play(now);
-        _lastReceived[recipient] = now;
-    }
-
-    /// <summary>Whether the cash covers the most this beacon can charge for one recipient.</summary>
+    /// <summary>Whether the cash covers the most this beacon can charge for one ship.</summary>
     private bool CanAfford(Entity<WGAdBeaconComponent> beacon)
     {
-        return _cash.GetCashBalance(beacon) >= GetTopPrice(beacon);
+        return _cash.GetCashBalance(beacon) >= WGAdPricing.Price(beacon.Comp.Text, beacon.Comp.ShipRange, WGAdRates.Read(_cfg));
     }
 
-    private int GetTopPrice(WGAdBeaconComponent beacon)
+    private bool ReceivedRecently(EntityUid ship, TimeSpan now)
     {
-        var ships = (beacon.Audience & WGAdAudience.Ships) != 0
-            ? WGAdPricing.Price(beacon.Text, beacon.ShipRange, WGAdRates.ForShips(_cfg))
-            : 0;
-        var people = (beacon.Audience & WGAdAudience.People) != 0
-            ? WGAdPricing.Price(beacon.Text, beacon.PeopleRange, WGAdRates.ForPeople(_cfg))
-            : 0;
-
-        return Math.Max(ships, people);
-    }
-
-    private bool ReceivedRecently(WGAdRecipient recipient, TimeSpan now)
-    {
-        return _lastReceived.TryGetValue(recipient, out var last) && now - last < _recipientGap;
+        return _lastReceived.TryGetValue(ship, out var last) && now - last < _recipientGap;
     }
 
     private bool IsCloaked(EntityUid grid)
@@ -385,27 +293,17 @@ public sealed partial class WGAdBeaconSystem : EntitySystem
         return TryComp<IFFComponent>(grid, out var iff) && (iff.Flags & IFFFlags.Hide) != 0;
     }
 
-    /// <summary>Metres from an advertiser to a ship, or from its beacon to a person. Null if on another map or gone.</summary>
-    private float? GetDistance(EntityUid advertiser, WGAdvertiserState state, WGAdRecipient recipient)
+    /// <summary>Metres from an advertiser to a ship. Null if on another map or gone.</summary>
+    private float? GetDistance(EntityUid advertiser, EntityUid ship)
     {
-        EntityUid target;
-        if (recipient.IsShip)
-            target = recipient.Ship;
-        else if (_players.TryGetSessionById(recipient.Player, out var session) && session.AttachedEntity is { } body)
-            target = body;
-        else
-            return null;
-
-        if (TerminatingOrDeleted(target))
+        if (TerminatingOrDeleted(ship))
             return null;
 
         var map = Transform(advertiser).MapID;
-        if (map == MapId.Nullspace || Transform(target).MapID != map)
+        if (map == MapId.Nullspace || Transform(ship).MapID != map)
             return null;
 
-        return recipient.IsShip
-            ? Vector2.Distance(GetCentre(advertiser), GetCentre(target))
-            : Vector2.Distance(_transform.ToMapCoordinates(state.BeaconPosition).Position, _transform.GetWorldPosition(target));
+        return Vector2.Distance(GetCentre(advertiser), GetCentre(ship));
     }
 
     /// <summary>A grid's middle, or where anything else is.</summary>

@@ -43,9 +43,7 @@ public sealed partial class WGAdBeaconSystem
         }
 
         beacon.Comp.Text = settings.Text;
-        beacon.Comp.Audience = settings.Audience;
         beacon.Comp.ShipRange = settings.ShipRange;
-        beacon.Comp.PeopleRange = settings.PeopleRange;
         beacon.Comp.ShowShip = settings.ShowShip;
 
         if (settings.Text.Length == 0)
@@ -86,13 +84,10 @@ public sealed partial class WGAdBeaconSystem
 
     private WGAdBeaconSettings Clean(WGAdBeaconSettings settings)
     {
-        var audience = settings.Audience & WGAdAudience.Both;
         return settings with
         {
             Text = CleanText(settings.Text),
-            Audience = audience == 0 ? WGAdAudience.Both : audience,
             ShipRange = ClampShipRange(settings.ShipRange),
-            PeopleRange = ClampPeopleRange(settings.PeopleRange),
         };
     }
 
@@ -112,17 +107,8 @@ public sealed partial class WGAdBeaconSystem
 
     private int ClampShipRange(float range)
     {
-        return ClampRange(range, _cfg.GetCVar(WGAdBeaconCVars.ShipRange), _cfg.GetCVar(WGAdBeaconCVars.ShipRangeMax));
-    }
-
-    private int ClampPeopleRange(float range)
-    {
-        return ClampRange(range, _cfg.GetCVar(WGAdBeaconCVars.PeopleRange), _cfg.GetCVar(WGAdBeaconCVars.PeopleRangeMax));
-    }
-
-    private static int ClampRange(float range, float min, float max)
-    {
-        return (int) Math.Clamp(range, min, Math.Max(min, max));
+        var min = _cfg.GetCVar(WGAdBeaconCVars.ShipRange);
+        return (int) Math.Clamp(range, min, Math.Max(min, _cfg.GetCVar(WGAdBeaconCVars.ShipRangeMax)));
     }
 
     private WGAdBeaconStatus GetStatus(Entity<WGAdBeaconComponent> beacon)
@@ -143,9 +129,7 @@ public sealed partial class WGAdBeaconSystem
     {
         var settings = Clean(new WGAdBeaconSettings(
             beacon.Comp.Text,
-            beacon.Comp.Audience,
             (int) beacon.Comp.ShipRange,
-            (int) beacon.Comp.PeopleRange,
             beacon.Comp.ShowShip));
 
         var state = new WGAdBeaconState(settings, beacon.Comp.Enabled, GetStatus(beacon));

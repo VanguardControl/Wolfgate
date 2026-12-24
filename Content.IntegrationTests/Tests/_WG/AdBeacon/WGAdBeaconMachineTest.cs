@@ -42,7 +42,7 @@ public sealed class WGAdBeaconMachineTest
     private const string Board = "WGAdBeaconMachineCircuitboard";
     private const int Cash = 1000;
 
-    private static readonly WGAdBeaconSettings Advert = new("Burgers! 500 thay each", WGAdAudience.Ships, 800, 200, true);
+    private static readonly WGAdBeaconSettings Advert = new("Burgers! 500 thay each", 800, true);
 
     [Test]
     public async Task ABoarderRewritesTheAdvertAndTakesTheCash()
@@ -196,14 +196,12 @@ public sealed class WGAdBeaconMachineTest
             var person = SpawnPerson(entMan, map);
 
             var text = " Two\nlines " + new string('x', 500);
-            Send(entMan, beacon, person, new WGAdBeaconSaveMessage(new WGAdBeaconSettings(text, 0, int.MaxValue, -5, false)));
+            Send(entMan, beacon, person, new WGAdBeaconSaveMessage(new WGAdBeaconSettings(text, int.MaxValue, false)));
             Assert.Multiple(() =>
             {
                 Assert.That(beacon.Comp.Text, Does.StartWith("Two lines x"));
                 Assert.That(beacon.Comp.Text, Has.Length.EqualTo(WGAdBeaconCVars.MaxTextLength.DefaultValue));
-                Assert.That(beacon.Comp.Audience, Is.EqualTo(WGAdAudience.Both));
                 Assert.That(beacon.Comp.ShipRange, Is.EqualTo(WGAdBeaconCVars.ShipRangeMax.DefaultValue));
-                Assert.That(beacon.Comp.PeopleRange, Is.EqualTo(WGAdBeaconCVars.PeopleRange.DefaultValue));
             });
 
             Send(entMan, beacon, person, new WGAdBeaconSaveMessage(Advert with { ShipRange = 1 }));
@@ -303,56 +301,19 @@ public sealed class WGAdBeaconMachineTest
             window.OnSwitch += switched.Add;
 
             var text = window.FindControl<TextEdit>("TextInput");
-            var defaults = new WGAdBeaconSettings("Burgers! 500 thay each", WGAdAudience.Both, 500, 100, false);
+            var defaults = new WGAdBeaconSettings("Burgers! 500 thay each", 500, false);
             window.UpdateState(new WGAdBeaconState(defaults, false, WGAdBeaconStatus.Off));
             Assert.That(Rope.Collapse(text.TextRope), Is.EqualTo(defaults.Text));
             Assert.That(window.FindControl<Label>("ShipPriceLabel").Text, Does.Contain("19"));
-            Assert.That(window.FindControl<Label>("PeoplePriceLabel").Text, Does.Contain("19"));
 
             window.FindControl<SpinBox>("ShipRangeInput").Value = 3000;
             Assert.That(window.FindControl<Label>("ShipPriceLabel").Text, Does.Contain("19 to 57"), "the price did not follow an edit.");
             Assert.That(window.FindControl<Label>("ShipPriceLabel").ToolTip, Is.Not.Null);
-            Assert.That(window.FindControl<Label>("PeoplePriceLabel").Text, Does.Not.Contain(" to "));
 
             window.UpdateState(new WGAdBeaconState(defaults, false, WGAdBeaconStatus.NoPower));
             Assert.That(window.FindControl<SpinBox>("ShipRangeInput").Value, Is.EqualTo(3000), "an update threw away an unsaved edit.");
             Assert.That(saved, Is.Empty);
             Assert.That(switched, Is.Empty);
-            window.Orphan();
-        });
-
-        await pair.CleanReturnAsync();
-    }
-
-    [Test]
-    [TestCase(WGAdAudience.Both, true, true)]
-    [TestCase(WGAdAudience.Ships, true, false)]
-    [TestCase(WGAdAudience.People, false, true)]
-    public async Task TheWindowShowsOnlyTheAudiencesSettings(WGAdAudience audience, bool ships, bool people)
-    {
-        await using var pair = await PoolManager.GetServerClient();
-
-        await pair.Client.WaitAssertion(() =>
-        {
-            var window = new WGAdBeaconWindow();
-            var settings = new WGAdBeaconSettings("Burgers! 500 thay each", audience, 500, 100, false);
-            window.UpdateState(new WGAdBeaconState(settings, false, WGAdBeaconStatus.Off));
-
-            Assert.Multiple(() =>
-            {
-                foreach (var name in new[] { "ShipRangeLabel", "ShipRangeInput", "ShipPriceLabel" })
-                {
-                    Assert.That(window.FindControl<Control>(name).Visible, Is.EqualTo(ships), name);
-                }
-
-                foreach (var name in new[] { "PeopleRangeLabel", "PeopleRangeInput", "PeoplePriceLabel" })
-                {
-                    Assert.That(window.FindControl<Control>(name).Visible, Is.EqualTo(people), name);
-                }
-
-                Assert.That(window.FindControl<Label>("ShipPriceLabel").Text, Does.Contain("19"));
-                Assert.That(window.FindControl<Label>("PeoplePriceLabel").Text, Does.Contain("19"));
-            });
             window.Orphan();
         });
 
@@ -440,9 +401,7 @@ public sealed class WGAdBeaconMachineTest
         var beacon = DrydockTest.SpawnAnchored(pair, ship, Beacon, new Vector2i(1, 1));
         var comp = entMan.GetComponent<WGAdBeaconComponent>(beacon);
         comp.Text = Advert.Text;
-        comp.Audience = Advert.Audience;
         comp.ShipRange = Advert.ShipRange;
-        comp.PeopleRange = Advert.PeopleRange;
         comp.ShowShip = Advert.ShowShip;
         var cash = entMan.SpawnAttachedTo("SpaceCash1000", new EntityCoordinates(ship, new Vector2(0.5f, 0.5f)));
         var slot = entMan.GetComponent<CreditReceiverComponent>(beacon).CashSlotName;
@@ -468,9 +427,7 @@ public sealed class WGAdBeaconMachineTest
         Assert.Multiple(() =>
         {
             Assert.That(beacon.Text, Is.EqualTo(Advert.Text));
-            Assert.That(beacon.Audience, Is.EqualTo(Advert.Audience));
             Assert.That(beacon.ShipRange, Is.EqualTo(Advert.ShipRange));
-            Assert.That(beacon.PeopleRange, Is.EqualTo(Advert.PeopleRange));
             Assert.That(beacon.ShowShip, Is.EqualTo(Advert.ShowShip));
         });
     }

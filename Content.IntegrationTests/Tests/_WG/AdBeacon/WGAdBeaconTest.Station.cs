@@ -14,28 +14,33 @@ namespace Content.IntegrationTests.Tests._WG.AdBeacon;
 public sealed partial class WGAdBeaconTest
 {
     [Test]
-    public async Task OnlyAStationBeaconReachesPeopleOnItsOwnGrid([Values] bool boughtShip)
+    public async Task ABoughtShipAdvertisesAsAShip([Values] bool boughtShip)
     {
-        await SetupStation(boughtShip);
-        await RunSeconds(OneCheck);
+        await SetupAdvertiser(Cash);
+        await Server.WaitAssertion(() =>
+        {
+            MakeStation();
+            if (boughtShip)
+                SEntMan.AddComponent<ShuttleDeedComponent>(_ship);
 
-        // A bought ship is a station too, but its deed makes it a ship.
-        Assert.That(_people.Delivered, Has.Count.EqualTo(boughtShip ? 0 : 1));
-        await AssertCash(boughtShip ? Cash : Cash - Price);
+            // A bought ship is a station too, but its deed makes it a ship.
+            Assert.That(Ads.GetAdvertiser(_ship, _beacon), Is.EqualTo(boughtShip ? _ship : _beacon));
+        });
     }
 
     [Test]
     public async Task ShopsOnAStationAdvertiseSeparately()
     {
-        await SetupStation();
+        await SetupPilotedShip(Near);
+        await Server.WaitPost(MakeStation);
         await RunSeconds(OneCheck);
-        Assert.That(_people.Delivered, Has.Count.EqualTo(1), "the first shop's advert did not play.");
+        await AssertPlays(1, "the first shop's advert did not play.");
 
         await Server.WaitPost(() => SpawnBeacon(_ship));
         await RunSeconds(OneCheck);
-        Assert.That(_people.Delivered.Select(play => play.Advert.Beacon).Distinct().Count(), Is.EqualTo(2),
-            "the second shop's advert waited for the first shop's cooldown.");
-        Assert.That(_people.Delivered, Has.Count.EqualTo(2), "a shop's advert played twice to somebody who stayed.");
+        await AssertPlays(2, "the second shop's advert waited for the first shop's cooldown.");
+        Assert.That(_ships.Delivered.Select(play => play.Advert.Beacon).Distinct().Count(), Is.EqualTo(2),
+            "a shop's advert played twice to a ship that stayed.");
         await AssertCash(Cash - Price);
     }
 
@@ -60,31 +65,14 @@ public sealed partial class WGAdBeaconTest
     [Test]
     public async Task AStationsAdvertGivesTheBeaconsPosition()
     {
-        await SetupPdaChannel(ship: "Central");
+        await SetupPilotedShip(Near);
         await Server.WaitAssertion(() =>
         {
             MakeStation();
-            // The beacon stands half a metre along each axis, enough to round differently from the station.
-            SEntMan.System<SharedTransformSystem>().SetWorldPosition(_ship, new Vector2(10.2f, -4.8f));
-            WearPda();
+            SEntMan.System<WGHelmBroadcastSystem>().Deliver(new WGAdvert(_ship, _beacon, Text, true), _target);
+            Assert.That(Broadcasts().Single().Ship!.Value.Position,
+                Is.EqualTo(SEntMan.System<SharedTransformSystem>().GetWorldPosition(_beacon)));
         });
-        await RunSeconds(OneCheck);
-
-        await AssertAdverts(1, "the advert did not arrive.");
-        Assert.That(await LastAdvert(), Does.Contain("Central (11, -4)"));
-    }
-
-    private async Task SetupStation(bool boughtShip = false)
-    {
-        await SetupAdvertiser(Cash);
-        await Server.WaitPost(() =>
-        {
-            MakeStation();
-            if (boughtShip)
-                SEntMan.AddComponent<ShuttleDeedComponent>(_ship);
-        });
-        await AttachNewBody(new EntityCoordinates(_ship, new Vector2(1.5f, 1.5f)));
-        await Server.WaitPost(() => Ads.PeopleChannel = _people);
     }
 
     private void MakeStation()

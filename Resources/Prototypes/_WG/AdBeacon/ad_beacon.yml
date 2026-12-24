@@ -2,7 +2,7 @@
   parent: [ BaseMachinePowered, ConstructibleMachine ]
   id: WGAdBeacon
   name: ad beacon
-  description: An ADV-1 advertisement array that sends your offers to nearby ships and PDAs. Runs on thalers.
+  description: An ADV-1 advertisement array that sends your offers to nearby ships. Runs on thalers.
   components:
   - type: Sprite
     sprite: _WG/AdBeacon/ad_beacon.rsi

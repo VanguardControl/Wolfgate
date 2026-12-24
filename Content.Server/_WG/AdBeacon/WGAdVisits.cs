@@ -1,20 +1,14 @@
-using Robust.Shared.Map;
-using Robust.Shared.Network;
-
 namespace Content.Server._WG.AdBeacon;
 
-/// <summary>Everyone one advertiser, a ship or a station's beacon, has reached.</summary>
+/// <summary>Every ship one advertiser, a ship or a station's beacon, has reached.</summary>
 internal sealed class WGAdvertiserState
 {
-    public readonly Dictionary<WGAdRecipient, WGAdVisit> Visits = new();
-
-    public EntityCoordinates BeaconPosition;
+    public readonly Dictionary<EntityUid, WGAdVisit> Visits = new();
 
     public float ShipRange;
-    public float PeopleRange;
 }
 
-/// <summary>One recipient's current or last stay in range of an advertiser.</summary>
+/// <summary>One ship's current or last stay in range of an advertiser.</summary>
 internal sealed class WGAdVisit
 {
     public bool InRange { get; private set; } = true;
@@ -46,21 +40,5 @@ internal sealed class WGAdVisit
     public bool OnCooldown(TimeSpan now, TimeSpan cooldown)
     {
         return _lastPlayed is { } last && now - last < cooldown;
-    }
-}
-
-/// <summary>A ship by its grid, or a player by account so that a new body changes nothing.</summary>
-internal readonly record struct WGAdRecipient(EntityUid Ship, NetUserId Player)
-{
-    public bool IsShip => Ship.IsValid();
-
-    public static WGAdRecipient ForShip(EntityUid ship)
-    {
-        return new WGAdRecipient(ship, default);
-    }
-
-    public static WGAdRecipient ForPlayer(NetUserId player)
-    {
-        return new WGAdRecipient(EntityUid.Invalid, player);
     }
 }

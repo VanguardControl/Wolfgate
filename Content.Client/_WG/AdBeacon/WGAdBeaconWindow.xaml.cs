@@ -17,7 +17,6 @@ public sealed partial class WGAdBeaconWindow : FancyWindow
     [Dependency] private IConfigurationManager _cfg = default!;
 
     private const int ShipRangeStep = 100;
-    private const int PeopleRangeStep = 10;
 
     private static readonly Color GoodColor = Color.FromHex("#70d070");
     private static readonly Color BadColor = Color.FromHex("#ff6060");
@@ -39,20 +38,13 @@ public sealed partial class WGAdBeaconWindow : FancyWindow
         IoCManager.InjectDependencies(this);
 
         TextInput.Placeholder = new Rope.Leaf(Loc.GetString("wg-ad-beacon-text-placeholder"));
-        AudienceSelect.AddItem(Loc.GetString("wg-ad-beacon-audience-both"), (int) WGAdAudience.Both);
-        AudienceSelect.AddItem(Loc.GetString("wg-ad-beacon-audience-ships"), (int) WGAdAudience.Ships);
-        AudienceSelect.AddItem(Loc.GetString("wg-ad-beacon-audience-people"), (int) WGAdAudience.People);
-        SetupRange(ShipRangeInput, WGAdBeaconCVars.ShipRangeMax, ShipRangeStep);
-        SetupRange(PeopleRangeInput, WGAdBeaconCVars.PeopleRangeMax, PeopleRangeStep);
+
+        // This runs on every keystroke, so a higher minimum would block typing.
+        ShipRangeInput.IsValid = value => value >= 1 && value <= (int) _cfg.GetCVar(WGAdBeaconCVars.ShipRangeMax);
+        ShipRangeInput.SetButtons(new List<int> { -ShipRangeStep }, new List<int> { ShipRangeStep });
 
         TextInput.OnTextChanged += _ => OnEdited();
-        AudienceSelect.OnItemSelected += args =>
-        {
-            AudienceSelect.SelectId(args.Id);
-            OnEdited();
-        };
         ShipRangeInput.ValueChanged += _ => OnEdited();
-        PeopleRangeInput.ValueChanged += _ => OnEdited();
         ShowShipCheck.OnToggled += _ => OnEdited();
 
         SaveButton.OnPressed += _ => Save();
@@ -86,18 +78,11 @@ public sealed partial class WGAdBeaconWindow : FancyWindow
         RefreshButtons();
     }
 
-    private void SetupRange(SpinBox input, CVarDef<float> max, int step)
-    {
-        // This runs on every keystroke, so a higher minimum would block typing.
-        input.IsValid = value => value >= 1 && value <= (int) _cfg.GetCVar(max);
-        input.SetButtons(new List<int> { -step }, new List<int> { step });
-    }
-
     /// <summary>Stops the minus button at the least range. The input only stops it at 1.</summary>
-    private void LimitMinusButton(SpinBox input, CVarDef<float> min, int step)
+    private void LimitMinusButton()
     {
-        var minus = input.Children.OfType<Button>().First();
-        minus.Disabled = input.Value - step < (int) _cfg.GetCVar(min);
+        var minus = ShipRangeInput.Children.OfType<Button>().First();
+        minus.Disabled = ShipRangeInput.Value - ShipRangeStep < (int) _cfg.GetCVar(WGAdBeaconCVars.ShipRange);
     }
 
     private void ShowSettings(WGAdBeaconSettings settings)
@@ -108,9 +93,7 @@ public sealed partial class WGAdBeaconWindow : FancyWindow
             TextInput.TextRope = new Rope.Leaf(settings.Text);
         }
 
-        AudienceSelect.SelectId((int) settings.Audience);
         ShipRangeInput.OverrideValue(settings.ShipRange);
-        PeopleRangeInput.OverrideValue(settings.PeopleRange);
         ShowShipCheck.Pressed = settings.ShowShip;
     }
 
@@ -118,9 +101,7 @@ public sealed partial class WGAdBeaconWindow : FancyWindow
     {
         return new WGAdBeaconSettings(
             Rope.Collapse(TextInput.TextRope),
-            (WGAdAudience) AudienceSelect.SelectedId,
             ShipRangeInput.Value,
-            PeopleRangeInput.Value,
             ShowShipCheck.Pressed);
     }
 
@@ -156,12 +137,7 @@ public sealed partial class WGAdBeaconWindow : FancyWindow
         LengthLabel.Text = Loc.GetString("wg-ad-beacon-length", ("length", settings.Text.Length), ("limit", limit));
         LengthLabel.FontColorOverride = settings.Text.Length > limit ? BadColor : null;
 
-        ShowAudience(settings.Audience);
-
-        ShowPrice(ShipPriceLabel, "wg-ad-beacon-price-ship", "wg-ad-beacon-price-ship-tooltip",
-            settings.Text, settings.ShipRange, WGAdRates.ForShips(_cfg));
-        ShowPrice(PeoplePriceLabel, "wg-ad-beacon-price-person", "wg-ad-beacon-price-person-tooltip",
-            settings.Text, settings.PeopleRange, WGAdRates.ForPeople(_cfg));
+        ShowPrice(settings.Text, settings.ShipRange);
         RefreshButtons();
 
         if (_state is not { } state)
@@ -177,37 +153,23 @@ public sealed partial class WGAdBeaconWindow : FancyWindow
         SwitchButton.Text = Loc.GetString(state.Enabled ? "wg-ad-beacon-switch-off" : "wg-ad-beacon-switch-on");
     }
 
-    /// <summary>Shows what one recipient costs, from the closest to one at the set range.</summary>
-    private static void ShowPrice(Label label, LocId line, LocId tooltip, string text, int range, WGAdRates rates)
+    /// <summary>Shows what one ship costs, from the closest to one at the set range.</summary>
+    private void ShowPrice(string text, int range)
     {
+        var rates = WGAdRates.Read(_cfg);
         var low = WGAdPricing.Price(text, 0f, rates);
         var high = WGAdPricing.Price(text, range, rates);
-        label.Text = low == high
-            ? Loc.GetString(line, ("price", low))
-            : Loc.GetString(line, ("price", Loc.GetString("wg-ad-beacon-price-spread", ("low", low), ("high", high))));
-        label.ToolTip = low == high ? null : Loc.GetString(tooltip);
-    }
-
-    /// <summary>Hides the settings that do nothing for the chosen audience.</summary>
-    private void ShowAudience(WGAdAudience audience)
-    {
-        var ships = (audience & WGAdAudience.Ships) != 0;
-        ShipRangeLabel.Visible = ships;
-        ShipRangeInput.Visible = ships;
-        ShipPriceLabel.Visible = ships;
-
-        var people = (audience & WGAdAudience.People) != 0;
-        PeopleRangeLabel.Visible = people;
-        PeopleRangeInput.Visible = people;
-        PeoplePriceLabel.Visible = people;
+        ShipPriceLabel.Text = low == high
+            ? Loc.GetString("wg-ad-beacon-price-ship", ("price", low))
+            : Loc.GetString("wg-ad-beacon-price-ship", ("price", Loc.GetString("wg-ad-beacon-price-spread", ("low", low), ("high", high))));
+        ShipPriceLabel.ToolTip = low == high ? null : Loc.GetString("wg-ad-beacon-price-ship-tooltip");
     }
 
     private void RefreshButtons()
     {
         var fits = Rope.CalcTotalLength(TextInput.TextRope) <= _cfg.GetCVar(WGAdBeaconCVars.MaxTextLength);
         SaveButton.Disabled = !_edited || !fits;
-        LimitMinusButton(ShipRangeInput, WGAdBeaconCVars.ShipRange, ShipRangeStep);
-        LimitMinusButton(PeopleRangeInput, WGAdBeaconCVars.PeopleRange, PeopleRangeStep);
+        LimitMinusButton();
         var empty = _shownCash is null or 0;
         var off = _state is not { Enabled: true };
         SwitchButton.Disabled = _state == null || off && (!fits || empty);

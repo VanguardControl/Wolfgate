@@ -18,13 +18,11 @@ public enum WGAdBeaconStatus : byte
     OutOfFunds,
 }
 
-/// <summary>Everything the operator sets apart from the on/off switch. Ranges are in whole metres.</summary>
+/// <summary>Everything the operator sets apart from the on/off switch. The range is in whole metres.</summary>
 [Serializable, NetSerializable]
 public readonly record struct WGAdBeaconSettings(
     string Text,
-    WGAdAudience Audience,
     int ShipRange,
-    int PeopleRange,
     bool ShowShip);
 
 /// <summary>What the window shows, apart from the cash, which the client reads from the machine.</summary>

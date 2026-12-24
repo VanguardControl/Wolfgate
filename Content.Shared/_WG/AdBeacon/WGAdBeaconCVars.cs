@@ -34,42 +34,22 @@ public sealed class WGAdBeaconCVars
     public static readonly CVarDef<float> ShipRangeMax =
         CVarDef.Create("wg.ad_beacon.ship_range_max", 3000f, CVar.SERVER | CVar.REPLICATED);
 
-    /// <summary>Metres an advert reaches people at the base price, and the least it can be set to.</summary>
-    public static readonly CVarDef<float> PeopleRange =
-        CVarDef.Create("wg.ad_beacon.people_range", 100f, CVar.SERVER | CVar.REPLICATED);
-
-    /// <summary>Farthest an advert can reach people, in metres.</summary>
-    public static readonly CVarDef<float> PeopleRangeMax =
-        CVarDef.Create("wg.ad_beacon.people_range_max", 200f, CVar.SERVER | CVar.REPLICATED);
-
     /// <summary>Price multiplier at the farthest ship range. It rises evenly from 1 at the base range.</summary>
     public static readonly CVarDef<float> ShipRangeMultiplierMax =
         CVarDef.Create("wg.ad_beacon.ship_range_multiplier_max", 3f, CVar.SERVER | CVar.REPLICATED);
 
-    /// <summary>Price multiplier at the farthest people range. It rises evenly from 1 at the base range.</summary>
-    public static readonly CVarDef<float> PeopleRangeMultiplierMax =
-        CVarDef.Create("wg.ad_beacon.people_range_multiplier_max", 2f, CVar.SERVER | CVar.REPLICATED);
-
-    /// <summary>Seconds before a ship's advert can reach the same recipient again.</summary>
+    /// <summary>Seconds before an advertiser can reach the same ship again.</summary>
     public static readonly CVarDef<float> Cooldown =
         CVarDef.Create("wg.ad_beacon.cooldown", 900f, CVar.SERVER | CVar.REPLICATED);
 
-    /// <summary>Seconds a recipient gets between adverts from all beacons together.</summary>
+    /// <summary>Seconds a ship gets between adverts from all beacons together.</summary>
     public static readonly CVarDef<float> RecipientGap =
         CVarDef.Create("wg.ad_beacon.recipient_gap", 60f, CVar.SERVER | CVar.REPLICATED);
 
-    /// <summary>How far out a recipient has to go to count as having left, as a multiple of the range.</summary>
+    /// <summary>How far out a ship has to go to count as having left, as a multiple of the range.</summary>
     public static readonly CVarDef<float> LeaveMultiplier =
         CVarDef.Create("wg.ad_beacon.leave_multiplier", 1.25f, CVar.SERVER | CVar.REPLICATED);
 
-    /// <summary>Whether this player gets no adverts on their PDA. Helms go by the ship's own switch.</summary>
-    public static readonly CVarDef<bool> BlockAds =
-        CVarDef.Create("wg.ad_beacon.block_ads", false, CVar.CLIENT | CVar.REPLICATED | CVar.ARCHIVE);
-
-    /// <summary>How long Block Ads stays on, for a player or a ship.</summary>
+    /// <summary>How long Block Ads stays on.</summary>
     public static readonly TimeSpan BlockAdsDuration = TimeSpan.FromHours(2);
-
-    /// <summary>When Block Ads switches itself off, in Unix seconds. 0 while it is off.</summary>
-    public static readonly CVarDef<long> BlockAdsUntil =
-        CVarDef.Create("wg.ad_beacon.block_ads_until", 0L, CVar.CLIENTONLY | CVar.ARCHIVE);
 }

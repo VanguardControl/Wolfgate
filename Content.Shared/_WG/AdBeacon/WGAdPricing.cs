@@ -2,10 +2,10 @@ using Robust.Shared.Configuration;
 
 namespace Content.Shared._WG.AdBeacon;
 
-/// <summary>The price of reaching one ship or person.</summary>
+/// <summary>The price of reaching one ship.</summary>
 public static class WGAdPricing
 {
-    /// <summary>Thalers for one recipient, rounded up.</summary>
+    /// <summary>Thalers for one ship, rounded up.</summary>
     public static int Price(string text, float range, WGAdRates rates)
     {
         var price = TextPrice(text, rates) * RangeMultiplier(range, rates);
@@ -44,7 +44,7 @@ public static class WGAdPricing
     }
 }
 
-/// <summary>The rates behind a price for one audience.</summary>
+/// <summary>The rates behind a price.</summary>
 public readonly record struct WGAdRates(
     float PerCharacter,
     int BaseCharacters,
@@ -53,38 +53,15 @@ public readonly record struct WGAdRates(
     float MaxRange,
     float MaxRangeMultiplier)
 {
-    /// <summary>The current rates for reaching ships.</summary>
-    public static WGAdRates ForShips(IConfigurationManager cfg)
-    {
-        return Read(
-            cfg,
-            WGAdBeaconCVars.ShipRange,
-            WGAdBeaconCVars.ShipRangeMax,
-            WGAdBeaconCVars.ShipRangeMultiplierMax);
-    }
-
-    /// <summary>The current rates for reaching people.</summary>
-    public static WGAdRates ForPeople(IConfigurationManager cfg)
-    {
-        return Read(
-            cfg,
-            WGAdBeaconCVars.PeopleRange,
-            WGAdBeaconCVars.PeopleRangeMax,
-            WGAdBeaconCVars.PeopleRangeMultiplierMax);
-    }
-
-    private static WGAdRates Read(
-        IConfigurationManager cfg,
-        CVarDef<float> baseRange,
-        CVarDef<float> maxRange,
-        CVarDef<float> maxRangeMultiplier)
+    /// <summary>The current rates.</summary>
+    public static WGAdRates Read(IConfigurationManager cfg)
     {
         return new WGAdRates(
             cfg.GetCVar(WGAdBeaconCVars.PricePerCharacter),
             cfg.GetCVar(WGAdBeaconCVars.BaseCharacters),
             cfg.GetCVar(WGAdBeaconCVars.PricePerExtraCharacter),
-            cfg.GetCVar(baseRange),
-            cfg.GetCVar(maxRange),
-            cfg.GetCVar(maxRangeMultiplier));
+            cfg.GetCVar(WGAdBeaconCVars.ShipRange),
+            cfg.GetCVar(WGAdBeaconCVars.ShipRangeMax),
+            cfg.GetCVar(WGAdBeaconCVars.ShipRangeMultiplierMax));
     }
 }

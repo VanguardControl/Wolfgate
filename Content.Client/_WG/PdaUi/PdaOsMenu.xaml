@@ -47,9 +47,6 @@
                     <ui:PdaSettingsRow Name="NotificationsButton" Access="Public"
                                       Title="{Loc 'pda-ui-notifications-title'}"
                                       Description="{Loc 'pda-ui-notifications-description'}"/>
-                    <ui:PdaSettingsRow Name="BlockAdsButton" Access="Public"
-                                      Title="{Loc 'wg-ad-block-ads'}"
-                                      Description="{Loc 'wg-ad-block-ads-description'}"/>
                 </ui:PdaSection>
                 <ui:PdaSection Title="{Loc 'pda-ui-section-uplink'}">
                     <ui:PdaSettingsRow Name="ShowUplinkButton" Access="Public" Visible="False"

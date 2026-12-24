@@ -13,7 +13,7 @@ using Robust.Shared.Timing;
 namespace Content.Server._WG.AdBeacon;
 
 /// <summary>Shows ships' adverts at the helm as broadcasts, which leave the console free to be hailed.</summary>
-public sealed partial class WGHelmBroadcastSystem : EntitySystem, IWGAdChannel<EntityUid>
+public sealed partial class WGHelmBroadcastSystem : EntitySystem, IWGAdChannel
 {
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private HailingSystem _hailing = default!;
@@ -53,13 +53,15 @@ public sealed partial class WGHelmBroadcastSystem : EntitySystem, IWGAdChannel<E
         }
     }
 
-    public void GetReached(WGAdvert advert, EntityUid ship, HashSet<ICommonSession> reached)
+    public bool Reaches(EntityUid ship)
     {
         foreach (var pilot in _ads.GetAdPilots())
         {
             if (Receives(pilot, ship))
-                reached.Add(pilot.Session);
+                return true;
         }
+
+        return false;
     }
 
     public void Deliver(WGAdvert advert, EntityUid ship)
