@@ -41,7 +41,7 @@
 
   ## Paired Friend
 
-  Right-click someone and choose Ask to pair. If they agree, you feel how they are while you are on the same ship or ground and within 40 tiles.
+  Right-click someone and choose Ask to Pair. If they agree, you feel how they are while you are on the same ship or ground and within 40 tiles.
 
   - A heart shows if they are well, hurt or down. When they go down, an arrow shows which way they are.
   - When that happens your visor glitches, and you are slow for 3 seconds.
