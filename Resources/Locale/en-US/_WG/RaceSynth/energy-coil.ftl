@@ -1,8 +1,8 @@
-wg-coil-verb-fill = Charge your coil
+wg-coil-verb-fill = Charge Your Coil
 wg-coil-verb-fill-message = Draw up to 5,000 from this APC into your energy coil. Takes 4 seconds.
-wg-coil-verb-feed = Run on your coil
+wg-coil-verb-feed = Run on Your Coil
 wg-coil-verb-feed-message = Keep a free hand on this machine and it runs on your coil. It stops when you let go or move.
-wg-coil-verb-give = Charge from your coil
+wg-coil-verb-give = Charge from Your Coil
 wg-coil-verb-give-message = Move charge from your energy coil into this. Takes 4 seconds. Weapons take half of what you spend, one a minute.
 
 wg-coil-level = Your coil holds { $charge } of { $max }.
