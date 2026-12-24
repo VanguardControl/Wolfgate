@@ -20,6 +20,19 @@
     size: Small
   - type: Openable
     closeable: false
+  # Leaves no broken bottle, which would sell for more than the whole one.
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 5
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: GlassBreak
+      - !type:SpillBehavior { }
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
   - type: PhysicalComposition
     materialComposition:
       Glass: 10

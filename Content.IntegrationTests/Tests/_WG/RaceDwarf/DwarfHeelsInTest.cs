@@ -115,16 +115,17 @@ public sealed class DwarfHeelsInTest : WolfmedGameTest
     public async Task AWelderRepairIsAJob()
     {
         var map = await SetUpJob("Welder");
-        EntityUid railing = default;
+        EntityUid window = default;
         await Server.WaitAssertion(() =>
         {
             SEntMan.DeleteEntity(_wall);
-            railing = SEntMan.SpawnAtPosition("Railing", At(map, 1));
+            // Most structures take only a nanite applicator. A window takes a welder.
+            window = SEntMan.SpawnAtPosition("Window", At(map, 1));
             var blunt = new DamageSpecifier(SProtoMan.Index<DamageTypePrototype>("Blunt"), 5);
-            SEntMan.System<DamageableSystem>().TryChangeDamage(railing, blunt, true);
-            Assert.That(SEntMan.GetComponent<DamageableComponent>(railing).TotalDamage.Float(), Is.GreaterThan(0f), "Precondition: it is whole.");
+            SEntMan.System<DamageableSystem>().TryChangeDamage(window, blunt, true);
+            Assert.That(SEntMan.GetComponent<DamageableComponent>(window).TotalDamage.Float(), Is.GreaterThan(0f), "Precondition: it is whole.");
             Heels.Toggle(Ent());
-            UseOn(railing);
+            UseOn(window);
         });
         await RunTicksSync(3);
         await Server.WaitAssertion(() =>
@@ -135,7 +136,7 @@ public sealed class DwarfHeelsInTest : WolfmedGameTest
         await RunSeconds(5);
         await Server.WaitAssertion(() =>
         {
-            Assert.That(SEntMan.GetComponent<DamageableComponent>(railing).TotalDamage.Float(), Is.Zero, "the hit broke the repair.");
+            Assert.That(SEntMan.GetComponent<DamageableComponent>(window).TotalDamage.Float(), Is.Zero, "the hit broke the repair.");
             Assert.That(Rooted, Is.False);
         });
     }

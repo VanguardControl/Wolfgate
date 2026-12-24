@@ -1,5 +1,5 @@
 # What a dwarf can hammer out at a forge (WGForgeWorkSystem). Every piece is worth less than the metal in it, sold or
-# recycled, and the tools are the printed ones in all but price. No weapons, armour or ammunition.
+# recycled, and no less than what it recycles into. The tools are the printed ones in all but price. No weapons, armour or ammunition.
 
 # The hot metal on the forge. Only drawn; the hammer is used on the forge itself. WGForgeGlowSystem sets its colour.
 - type: entity
@@ -76,7 +76,7 @@
     materialComposition:
       Steel: 50
   - type: StaticPrice
-    price: 1
+    price: 3
 
 - type: entity
   parent: DrinkMugMetal
@@ -91,7 +91,7 @@
     materialComposition:
       Silver: 50
   - type: StaticPrice
-    price: 1
+    price: 8
 
 - type: entity
   parent: BaseItem
@@ -110,7 +110,7 @@
     materialComposition:
       Steel: 50
   - type: StaticPrice
-    price: 1
+    price: 3
 
 - type: entity
   parent: BaseItem
@@ -135,7 +135,7 @@
     materialComposition:
       Steel: 100
   - type: StaticPrice
-    price: 1
+    price: 6
 
 - type: entity
   parent: Wrench
@@ -146,7 +146,7 @@
     materialComposition:
       Steel: 50
   - type: StaticPrice
-    price: 1
+    price: 3
 
 - type: entity
   parent: Screwdriver
@@ -157,7 +157,7 @@
     materialComposition:
       Steel: 50
   - type: StaticPrice
-    price: 1
+    price: 3
 
 - type: entity
   parent: Wirecutter
@@ -168,4 +168,4 @@
     materialComposition:
       Steel: 50
   - type: StaticPrice
-    price: 1
+    price: 3

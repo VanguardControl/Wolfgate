@@ -97,7 +97,15 @@ public sealed class DwarfMakersMarkTest : WolfmedGameTest
             SEntMan.EnsureComponent<LatheProducingComponent>(lathe).Actor = dwarf;
             SEntMan.System<LatheSystem>().FinishProducing(lathe);
 
-            var wrench = SEntMan.EntityQuery<MetaDataComponent>().Single(meta => meta.EntityPrototype?.ID == "Wrench").Owner;
+            var wrench = EntityUid.Invalid;
+            var things = SEntMan.EntityQueryEnumerator<MetaDataComponent>();
+            while (things.MoveNext(out var uid, out var meta))
+            {
+                if (meta.EntityPrototype?.ID == "Wrench")
+                    wrench = uid;
+            }
+
+            Assert.That(wrench.IsValid(), Is.True, "Precondition: nothing was printed.");
             Assert.That(Marks.CanMark(Ent(dwarf), wrench), Is.True);
             Assert.That(Marks.CanMark(Ent(other), wrench), Is.False);
             Assert.That(SEntMan.HasComponent<WGMakersMarkComponent>(wrench), Is.False, "the print was tagged.");
@@ -161,18 +169,20 @@ public sealed class DwarfMakersMarkTest : WolfmedGameTest
     public async Task AMarkOutlastsASave()
     {
         var map = await CreateTestMap();
-        EntityUid dwarf = default, wrench = default;
+        EntityUid dwarf = default, wrench = default, welder = default;
         await Server.WaitAssertion(() =>
         {
             Lay(SEntMan, map, -3, 3);
             dwarf = SEntMan.SpawnAtPosition("MobDwarf", At(map, 0));
             wrench = SEntMan.SpawnAtPosition("Wrench", At(map, 1));
-            var welder = SEntMan.SpawnAtPosition("Welder", At(map, 0));
+            welder = SEntMan.SpawnAtPosition("Welder", At(map, 0));
             Assert.That(SEntMan.System<SharedHandsSystem>().TryPickupAnyHand(dwarf, welder), Is.True);
             Assert.That(SEntMan.System<ItemToggleSystem>().TryActivate(welder), Is.True);
             Marks.Note(Ent(dwarf), wrench);
-            Assert.That(Marks.TryStrike(Ent(dwarf), wrench, welder), Is.True);
         });
+        // A new body shows its name to others from its first update on.
+        await RunSeconds(1);
+        await Server.WaitAssertion(() => Assert.That(Marks.TryStrike(Ent(dwarf), wrench, welder), Is.True));
         await RunSeconds(6);
 
         await Server.WaitAssertion(() =>
