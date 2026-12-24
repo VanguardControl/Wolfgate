@@ -19,6 +19,8 @@ public sealed partial class WGLegacyLanguageSystem : EntitySystem
         SubscribeLocalEvent<LanguageKnowledgeComponent, ComponentStartup>(OnKnowledgeStartup);
         SubscribeLocalEvent<LanguageSpeakerComponent, ComponentStartup>(OnSpeakerStartup);
         SubscribeLocalEvent<HandheldTranslatorComponent, ComponentStartup>(OnTranslatorStartup);
+        SubscribeLocalEvent<IntrinsicTranslatorComponent, ComponentStartup>(OnTranslatorStartup);
+        SubscribeLocalEvent<TranslatorImplantComponent, ComponentStartup>(OnTranslatorStartup);
         SubscribeLocalEvent<TapeCassetteComponent, ComponentStartup>(OnTapeStartup);
     }
 
@@ -36,7 +38,7 @@ public sealed partial class WGLegacyLanguageSystem : EntitySystem
         ent.Comp.CurrentLanguage = Translate(ent.Comp.CurrentLanguage);
     }
 
-    private void OnTranslatorStartup(Entity<HandheldTranslatorComponent> ent, ref ComponentStartup args)
+    private void OnTranslatorStartup<T>(Entity<T> ent, ref ComponentStartup args) where T : BaseTranslatorComponent
     {
         Translate(ent.Comp.SpokenLanguages);
         Translate(ent.Comp.UnderstoodLanguages);

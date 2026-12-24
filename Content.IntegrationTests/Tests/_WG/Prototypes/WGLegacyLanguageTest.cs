@@ -6,6 +6,7 @@ using Content.Server._WG.Prototypes;
 using Content.Shared._DV.TapeRecorder;
 using Content.Shared._DV.TapeRecorder.Components;
 using Content.Shared._EinsteinEngines.Language;
+using Content.Shared._EinsteinEngines.Language.Components;
 using Content.Shared._EinsteinEngines.Language.Components.Translators;
 using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.GameObjects;
@@ -90,12 +91,16 @@ public sealed class WGLegacyLanguageTest
             {
                 RequiredLanguages = new List<ProtoId<LanguagePrototype>> { Old },
             };
+            var intrinsic = new IntrinsicTranslatorComponent { SpokenLanguages = new List<ProtoId<LanguagePrototype>> { Basic, Old } };
+            var implant = new TranslatorImplantComponent { UnderstoodLanguages = new List<ProtoId<LanguagePrototype>> { Basic, Old } };
             var tape = new TapeCassetteComponent();
 #pragma warning disable RA0002 // What a save made before the languages were merged holds.
             tape.RecordedData.Add(new TapeCassetteRecordedMessage(0f, "MAIA", "Robotic", "beep") { Language = Old });
 #pragma warning restore RA0002
             entMan.AddComponent(saved, knowledge);
             entMan.AddComponent(saved, translator);
+            entMan.AddComponent(saved, intrinsic);
+            entMan.AddComponent(saved, implant);
             entMan.AddComponent(saved, tape);
 
             Assert.Multiple(() =>
@@ -103,6 +108,8 @@ public sealed class WGLegacyLanguageTest
                 Assert.That(knowledge.SpokenLanguages, Is.EqualTo(Both), "a language is there twice");
                 Assert.That(knowledge.UnderstoodLanguages, Is.EqualTo(Both));
                 Assert.That(translator.RequiredLanguages, Is.EqualTo(new[] { Machine }));
+                Assert.That(intrinsic.SpokenLanguages, Is.EqualTo(Both));
+                Assert.That(implant.UnderstoodLanguages, Is.EqualTo(Both));
                 Assert.That(tape.RecordedData[0].Language, Is.EqualTo(Machine.Id));
             });
         });
