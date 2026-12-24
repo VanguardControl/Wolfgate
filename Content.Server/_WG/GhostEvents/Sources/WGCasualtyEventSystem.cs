@@ -171,17 +171,29 @@ public sealed partial class WGCasualtyEventSystem : EntitySystem
             }
 
             var dead = _mobState.IsDead(patient);
-            if (!dead && !_mobState.IsCritical(patient) || !IsPlayers(patient) || _people.Unseen(patient))
+            if (!dead && !_mobState.IsCritical(patient) || !IsPlayers(patient))
+            {
+                _events.End(OperationKey(patient));
+                continue;
+            }
+
+            if (_people.Unseen(patient))
                 continue;
 
             var detail = Loc.GetString(dead ? "wg-live-event-operation-detail-dead" : "wg-live-event-operation-detail-critical",
                 ("name", Identity.Name(patient, EntityManager)));
-            _people.Report(Transform(patient).GridUid, $"operation:{patient}", patient, "wg-live-event-operation", detail, WGLiveEventUrgency.Notable, lasts);
+            _people.Report(Transform(patient).GridUid, OperationKey(patient), patient, "wg-live-event-operation", detail, WGLiveEventUrgency.Notable, lasts);
         }
 
         foreach (var patient in _over)
         {
+            _events.End(OperationKey(patient));
             _patients.Remove(patient);
         }
+    }
+
+    private static string OperationKey(EntityUid patient)
+    {
+        return $"operation:{patient}";
     }
 }
