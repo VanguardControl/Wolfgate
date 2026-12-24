@@ -78,6 +78,9 @@ public sealed partial class WGCoreUploadSystem
 
     private LocId? CoreRefusal(EntityUid body, ICommonSession session, Entity<WGCoreHostComponent> core)
     {
+        if (core.Comp.Barred)
+            return "wg-core-refuse-closed";
+
         var xform = Transform(core);
         if (!xform.Anchored || xform.GridUid is not { } grid)
             return "wg-core-refuse-loose";

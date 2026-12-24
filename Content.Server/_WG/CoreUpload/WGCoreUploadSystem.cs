@@ -92,7 +92,7 @@ public sealed partial class WGCoreUploadSystem : EntitySystem
             return;
         }
 
-        if (!IsMachine(user))
+        if (ent.Comp.Barred || !IsMachine(user))
             return;
 
         args.Verbs.Add(new InteractionVerb

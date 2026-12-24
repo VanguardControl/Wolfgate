@@ -42,4 +42,5 @@ wg-core-refuse-no-body = That body can't be woken. It is dead, or has lost its b
 wg-core-refuse-reach = Your body is out of reach. It has to be on this ship.
 wg-core-body-dead = Your body has died! You can't go back to it until someone revives it.
 wg-core-body-back = Your body is alive again.
+wg-core-body-taken = Another mind or brain has your body now! You are still in the core.
 wg-core-body-gone = Your body has been destroyed! You are still in the core.

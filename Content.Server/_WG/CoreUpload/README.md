@@ -8,7 +8,7 @@ Core. It takes 10 seconds beside it. Return to My Body takes 10 more.
 - Cyborgs with a brain, and any body with the Synthetic biotype: IPCs, Synths, Protogens and others. Not a cyborg an AI is out in, a body
   on loan, or a Protogen of flesh.
 - A core with `WGCoreHost`: ship cores, and those of the TSFMC and the PDV for their own people (`company`). Hostile cores and the admin
-  ship's don't have it.
+  ship's don't have it, and the Cent-Sec core is `barred`.
 - The rules of the core's ghost role apply: bans from the Station AI and Ship AI jobs, hours of play and whitelist (`.Rules`). A closed core
   takes only the ship's owner. So does one with the ship's deed in it. A core kept for the crew, or raffled to ghosts, takes nobody.
 - On a ship with a registered owner, the owner has to give leave (`.Leave`), once a shift. It is not the helm's leave, as an AI can fly
@@ -29,12 +29,13 @@ Core. It takes 10 seconds beside it. Return to My Body takes 10 more.
 |---|---|
 | Return to My Body, or Leave Core | The body, if it lives, has its brain, and is on the same grid or a cyborg within reach |
 | The body dies or is destroyed | Stays in the core, and is told |
-| The core is destroyed | The body, dead or alive, or its loose brain. Without either, a ghost |
+| Another brain or mind is put into the body | Stays in the core, and is told. The body is the newcomer's from then on, and only the mind's own brain is left to it |
+| The core is destroyed | The body, dead or alive, or its own brain, in whatever empty body that is. Without either, a ghost |
 | The core is unbolted, or an intellicard takes the brain | A living body, wherever it is. Otherwise it stays where it is |
 | The ship is sold | A living body. Otherwise the round ends, as for any AI |
 | `/ghost` | A ghost. The body is left as any abandoned one |
 
-An AI out in a cyborg when its core is destroyed goes to its living body, or keeps the cyborg without one.
+An AI out in a cyborg when its core is destroyed or sold goes to its living body, or keeps the cyborg without one.
 
 A core nobody can stand beside can't be used. It needs a tile in reach with nothing in between.
 
@@ -82,5 +83,6 @@ Tests: `CoreUploadTest`.
 - [`Resources/Prototypes/_Mono/Entities/Mobs/Player/silicon.yml`](../../../Resources/Prototypes/_Mono/Entities/Mobs/Player/silicon.yml)
   - a machine person can move in
   - one of its own machine people can move in
+  - Cent-Sec keeps its core to itself
 
 <!-- WOLFGATE-GENERATED END -->

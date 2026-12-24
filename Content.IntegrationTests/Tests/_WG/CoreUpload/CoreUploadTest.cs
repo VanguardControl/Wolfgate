@@ -4,12 +4,14 @@ using Content.IntegrationTests.Fixtures.Attributes;
 using Content.IntegrationTests.Tests._WG.Cyborgs;
 using Content.IntegrationTests.Tests._WG.RaceSlime;
 using Content.IntegrationTests.Tests._WG.Wolfmed;
+using Content.Server._CorvaxNext.Silicons.Borgs;
 using Content.Server._NF.CryoSleep;
 using Content.Server._NF.Shipyard.Systems;
 using Content.Server._WG.CoreUpload;
 using Content.Server._WG.Cyborgs;
 using Content.Server._WG.PlayerAsk;
 using Content.Server._WG.ShipAi;
+using Content.Server._WG.Shipyard;
 using Content.Server.Ghost;
 using Content.Server.Silicons.Laws;
 using Content.Server.Storage.EntitySystems;
@@ -25,6 +27,8 @@ using Content.Shared.Mind;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
+using Content.Shared.PowerCell;
+using Content.Shared.Silicons.Borgs.Components;
 using Content.Shared.Silicons.StationAi;
 using Content.Shared.Standing;
 using Robust.Shared.Containers;
@@ -304,6 +308,66 @@ public sealed class CoreUploadTest : WolfmedGameTest
         });
     }
 
+    /// <summary>A sale brings someone home who is out in a cyborg, and doesn't leave them in it.</summary>
+    [Test]
+    public async Task SaleWhileInCyborgTest()
+    {
+        await Start("MobIPC");
+        await MoveIn();
+        await Server.WaitAssertion(() =>
+        {
+            var driven = SEntMan.SpawnAttachedTo("WGAiCoreTestBorg", At(0f, 2f));
+            SEntMan.System<AiRemoteControlSystem>().AiTakeControl(_brain, driven);
+            Assert.That(Player.AttachedEntity, Is.EqualTo(driven), "Precondition: the AI is out in the cyborg.");
+
+            var sold = new ShipSoldEvent(Ship, _core, Ship, 0);
+            SEntMan.EventBus.RaiseEvent(EventSource.Local, ref sold);
+            AssertHome();
+            Assert.That(Minds.TryGetMind(driven, out _, out _), Is.False);
+            Assert.That(SEntMan.GetComponent<AiRemoteControllerComponent>(driven).AiHolder, Is.Null);
+        });
+    }
+
+    /// <summary>A cyborg that gets another player's brain is theirs. The first mind keeps the core, and its own loose brain after that.</summary>
+    [Test]
+    public async Task BodyGetsAnotherBrainTest()
+    {
+        await Start(Cyborg);
+        await MoveIn();
+        await Server.WaitAssertion(() =>
+        {
+            var containers = SEntMan.System<SharedContainerSystem>();
+            var slot = containers.GetContainer(_body, SEntMan.GetComponent<BorgChassisComponent>(_body).BrainContainerId);
+            var old = Mind.Comp.BodyBrain!.Value;
+            Assert.That(containers.Remove(old, slot), Is.True);
+
+            var other = SEntMan.SpawnAttachedTo("PositronicBrain", At(0f, 2f));
+            var stranger = Minds.CreateMind(null, "Stranger");
+            Minds.TransferTo(stranger, other);
+            Assert.That(containers.Insert(other, slot), Is.True);
+
+            Assert.That(Minds.TryGetMind(_body, out var now, out _), Is.True);
+            Assert.That(now, Is.EqualTo(stranger.Owner));
+            Assert.That(SEntMan.HasComponent<WGEmptyBodyComponent>(_body), Is.False, "the new mind's body still counts as empty.");
+            Assert.That(SEntMan.GetComponent<PowerCellDrawComponent>(_body).Enabled, Is.True, "the new mind's body is switched off.");
+            Assert.That(Player.AttachedEntity, Is.EqualTo(_brain));
+            Assert.That(Uploads.TryStartReturn(Mind), Is.False);
+
+            SEntMan.DeleteEntity(_core);
+            Assert.That(Player.AttachedEntity, Is.EqualTo(old), "the first mind didn't get its own brain back.");
+            Assert.That(Minds.TryGetMind(_body, out now, out _) && now == stranger.Owner, Is.True, "the new mind was thrown out.");
+            Assert.That(SEntMan.GetComponent<PowerCellDrawComponent>(_body).Enabled, Is.True);
+        });
+    }
+
+    /// <summary>The Cent-Sec core is made from the ship core, and takes nobody all the same.</summary>
+    [Test]
+    public async Task CentSecCoreTest()
+    {
+        await Start("MobIPC", "PlayerStationAiSecurity");
+        await Server.WaitAssertion(() => Assert.That(Refused(), Is.EqualTo("wg-core-refuse-closed")));
+    }
+
     /// <summary>Ghosting out of the core gives up both. The body is nobody's after that, and the core opens to ghosts.</summary>
     [Test]
     public async Task GhostingTest()
@@ -313,7 +377,8 @@ public sealed class CoreUploadTest : WolfmedGameTest
         await Server.WaitAssertion(() =>
         {
             Assert.That(Minds.TryGetMind(Player, out var mindId, out var mind), Is.True);
-            Assert.That(SEntMan.System<GhostSystem>().OnGhostAttempt(mindId, true, forced: true, mind: mind), Is.True);
+            Assert.That(SEntMan.System<GhostSystem>().OnGhostAttempt(mindId, true, viaCommand: true, mind: mind), Is.True);
+            Assert.That(mind!.OwnedEntity, Is.Not.EqualTo(_brain), "the ghost still holds the core.");
         });
         await RunSeconds(2);
         await Server.WaitAssertion(() =>

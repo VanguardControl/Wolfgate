@@ -782,6 +782,8 @@
   parent: PlayerStationAiVessel
   suffix: Ghost Role, Security
   components:
+  - type: WGCoreHost # WOLFGATE(CoreUpload): Cent-Sec keeps its core to itself
+    barred: true
   - type: ContainerComp
     proto: AiHeldSec
 

@@ -371,6 +371,9 @@ public sealed partial class WGAiSellUpSystem : EntitySystem
             else
             {
                 // At once: its core stands in the sold hull for some ticks yet, and an AI that went back in would go with it.
+                // Someone who moved into it and is out in a cyborg goes to their own living body instead.
+                if (brain != _shipyard.SellingAi)
+                    _uploads.TryComeHome(brain, "wg-core-home-sold");
                 _coreLoss.LetGo(brain);
                 if (HasComp<WGShipAiBrainComponent>(brain) || brain == _shipyard.SellingAi)
                     used.Add((core, brain));

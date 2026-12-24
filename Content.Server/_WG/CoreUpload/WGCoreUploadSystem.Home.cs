@@ -10,6 +10,7 @@ using Content.Shared.Database;
 using Content.Shared.DoAfter;
 using Content.Shared.Examine;
 using Content.Shared.Mind;
+using Content.Shared.Mind.Components;
 using Content.Shared.Mobs;
 using Content.Shared.Popups;
 using Content.Shared.Silicons.Borgs.Components;
@@ -50,11 +51,14 @@ public sealed partial class WGCoreUploadSystem
         SubscribeLocalEvent<WGEmptyBodyComponent, ExaminedEvent>(OnBodyExamined);
         SubscribeLocalEvent<WGEmptyBodyComponent, StandAttemptEvent>(OnBodyStand);
         SubscribeLocalEvent<WGEmptyBodyComponent, MobStateChangedEvent>(OnBodyState);
+        SubscribeLocalEvent<WGEmptyBodyComponent, MindAddedMessage>(OnBodyTaken);
         SubscribeLocalEvent<WGEmptyBodyComponent, EntityTerminatingEvent>(OnBodyLost, before: BeforeLoss);
         SubscribeLocalEvent<WGEmptyBodyComponent, ComponentShutdown>(OnBodyShutdown);
     }
 
-    /// <summary>Once a second, lets go of the body of a mind that left the core some other way, as by ghosting.</summary>
+    /// <summary>
+    /// Once a second, lets go of the body of a mind that left the core some other way, as by ghosting, and of a body with another brain in it.
+    /// </summary>
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
@@ -71,6 +75,8 @@ public sealed partial class WGCoreUploadSystem
         {
             if (!IsAway(ent))
                 RemComp(ent, ent.Comp);
+            else if (ent.Comp.Body is { } body && !TerminatingOrDeleted(body) && !HasBrain(body, ent.Comp.BodyBrain) && BrainOf(body) != null)
+                GiveUpBody(ent, body);
         }
     }
 
@@ -210,7 +216,16 @@ public sealed partial class WGCoreUploadSystem
         if (comp.Body is { } body && !TerminatingOrDeleted(body) && HasBrain(body, comp.BodyBrain))
             return body;
 
-        return comp.BodyBrain is { } brain && !TerminatingOrDeleted(brain) && !_mind.TryGetMind(brain, out _, out _) ? brain : null;
+        if (comp.BodyBrain is not { } brain || TerminatingOrDeleted(brain))
+            return null;
+
+        // The brain may sit in another body by now. Nobody else is put out of theirs.
+        var holder = CompOrNull<OrganComponent>(brain)?.Body;
+        if (holder == null && _containers.TryGetContainingContainer(brain, out var slot) && HasComp<BorgChassisComponent>(slot.Owner))
+            holder = slot.Owner;
+
+        var home = holder ?? brain;
+        return TerminatingOrDeleted(home) || HasComp<WGEmptyBodyComponent>(home) || _mind.TryGetMind(home, out _, out _) ? null : home;
     }
 
     #endregion
@@ -325,11 +340,32 @@ public sealed partial class WGCoreUploadSystem
         if (!TryComp(ent.Comp.Brain, out WGCoreMindComponent? comp) || TerminatingOrDeleted(ent.Comp.Brain))
             return;
 
-        comp.Body = null;
-        _actions.RemoveAction(ent.Comp.Brain, comp.Action);
-        comp.Action = null;
-        TellMind(comp, "wg-core-body-gone");
-        _adminLog.Add(LogType.Mind, LogImpact.Medium, $"{ToPrettyString(ent.Comp.Brain):player} lost the body they had left for an AI core");
+        LoseBody((ent.Comp.Brain, comp), "wg-core-body-gone");
+    }
+
+    /// <summary>Someone else's mind came into the body, as with a brain that was put in or by an admin.</summary>
+    private void OnBodyTaken(Entity<WGEmptyBodyComponent> ent, ref MindAddedMessage args)
+    {
+        if (TryComp(ent.Comp.Brain, out WGCoreMindComponent? comp) && comp.Body == ent.Owner)
+            GiveUpBody((ent.Comp.Brain, comp), ent);
+        else
+            RemComp(ent, ent.Comp);
+    }
+
+    /// <summary>The body belongs to another brain or mind now, and is a body like any other. The mind in the core keeps its own brain.</summary>
+    private void GiveUpBody(Entity<WGCoreMindComponent> ent, EntityUid body)
+    {
+        LoseBody(ent, "wg-core-body-taken");
+        RemComp<WGEmptyBodyComponent>(body);
+    }
+
+    private void LoseBody(Entity<WGCoreMindComponent> ent, LocId text)
+    {
+        ent.Comp.Body = null;
+        _actions.RemoveAction(ent.Owner, ent.Comp.Action);
+        ent.Comp.Action = null;
+        TellMind(ent.Comp, text);
+        _adminLog.Add(LogType.Mind, LogImpact.Medium, $"{ToPrettyString(ent.Owner):player} lost the body they had left for an AI core");
     }
 
     /// <summary>Tells the player in chat as well, as they look somewhere else.</summary>
@@ -347,12 +383,12 @@ public sealed partial class WGCoreUploadSystem
         if (TerminatingOrDeleted(ent))
             return;
 
-        _mind.WgShowExamineInfo(ent, ent.Comp.ShowedMind);
+        _mind.WgShowExamineInfo(ent.Owner, ent.Comp.ShowedMind);
         if (ent.Comp.Linked)
             RemComp<WGAiRemoteLinkComponent>(ent);
 
         // A mind that comes back switches the cyborg on again.
-        if (HasComp<BorgChassisComponent>(ent))
+        if (HasComp<BorgChassisComponent>(ent) && !_mind.TryGetMind(ent, out _, out _))
             _powerCell.SetDrawEnabled(ent.Owner, false);
 
         if (ent.Comp.Downed && !_buckle.IsBuckled(ent))

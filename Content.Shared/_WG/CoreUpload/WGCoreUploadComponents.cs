@@ -14,6 +14,10 @@ public sealed partial class WGCoreHostComponent : Component
     [DataField]
     public ProtoId<CompanyPrototype>? Company;
 
+    /// <summary>Takes nobody. For a core that inherits this from one that does.</summary>
+    [DataField]
+    public bool Barred;
+
     /// <summary>How long moving in takes, beside the core.</summary>
     [DataField]
     public TimeSpan MoveTime = TimeSpan.FromSeconds(10);
