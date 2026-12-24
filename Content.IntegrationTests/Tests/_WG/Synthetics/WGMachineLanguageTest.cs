@@ -24,7 +24,8 @@ public sealed class WGMachineLanguageTest
     private static readonly string[] Machines =
     {
         "MobIPC", "MobSynth", "MobProtogen", "BorgChassisGeneric", "StationAiBrain", "PositronicBrain", "MMI",
-        "OrganSynthBrain", "PersonalAI", "MobMedibot", "PassengerPDA", "VendingMachineCola",
+        "OrganSynthBrain", "PersonalAI", "SyndicatePersonalAI", "PotatoAI", "MobMedibot", "MobCleanBot", "MobSupplyBot",
+        "PassengerPDA", "VendingMachineCola",
     };
 
     [Test]

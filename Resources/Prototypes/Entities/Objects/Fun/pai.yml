@@ -76,6 +76,7 @@
       components:
         - SecretStash
   # Einstein Engines - Language begin
+  - type: LanguageSpeaker # WOLFGATE(Synthetics): without it a pAI's languages do nothing until a player is in it
   - type: LanguageKnowledge
     speaks:
     - TauCetiBasic # Add individual languages so they can speak in said language for privacy.
