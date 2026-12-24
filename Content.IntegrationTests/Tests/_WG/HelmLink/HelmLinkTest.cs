@@ -16,6 +16,7 @@ using Content.Shared._WG.ShipAccess;
 using Content.Shared.Access;
 using Content.Shared.Access.Systems;
 using Content.Shared.ActionBlocker;
+using Content.Shared.APC;
 using Content.Shared.Buckle;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
@@ -29,6 +30,7 @@ using Content.Shared.Silicons.StationAi;
 using Content.Shared.StationAi;
 using Content.Shared.Stunnable;
 using Content.Shared.Verbs;
+using Content.Shared.Wires;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
 using Robust.Shared.Player;
@@ -66,11 +68,18 @@ public sealed class HelmLinkTest : WolfmedGameTest
     private EntityUid Beside(string prototype, float x = 1f) =>
         SEntMan.SpawnAttachedTo(prototype, Map.GridCoords.Offset(new Vector2(0.5f + x, 0.5f)));
 
-    /// <summary>A powered airlock with no access of its own, in line with the body.</summary>
-    private EntityUid Door(float y)
+    /// <summary>An airlock with no access of its own, in line with the body. It has power from the tick after it needs none.</summary>
+    private async Task<EntityUid> Door(float y)
     {
-        var door = SEntMan.SpawnAttachedTo("Airlock", Map.GridCoords.Offset(new Vector2(0.5f, 0.5f + y)));
-        SEntMan.System<PowerReceiverSystem>().SetNeedsPower(door, false);
+        EntityUid door = default;
+        await Server.WaitPost(() =>
+        {
+            door = SEntMan.SpawnAttachedTo("Airlock", Map.GridCoords.Offset(new Vector2(0.5f, 0.5f + y)));
+            SEntMan.System<PowerReceiverSystem>().SetNeedsPower(door, false);
+        });
+        await RunTicksSync(5);
+        await Server.WaitAssertion(() =>
+            Assert.That(SEntMan.System<PowerReceiverSystem>().IsPowered(door), Is.True, "Precondition: the door has power."));
         return door;
     }
 
@@ -234,13 +243,13 @@ public sealed class HelmLinkTest : WolfmedGameTest
     public async Task DoorsReadTheCardTest()
     {
         await StartLinked();
+        var open = await Door(2f);
+        var closed = await Door(-2f);
         await Server.WaitAssertion(() =>
         {
-            var open = Door(2f);
             Assert.That(Links.TryBolt(Link, open, true), Is.True);
             Assert.That(SEntMan.GetComponent<DoorBoltComponent>(open).BoltsDown, Is.True);
 
-            var closed = Door(-2f);
             var readers = SEntMan.System<AccessReaderSystem>();
             Assert.That(readers.GetMainAccessReader(closed, out var reader), Is.True);
             readers.SetAccesses(reader!.Value, reader.Value.Comp, new List<ProtoId<AccessLevelPrototype>> { Captain });
@@ -256,12 +265,9 @@ public sealed class HelmLinkTest : WolfmedGameTest
     public async Task ClickOpensADoorTest()
     {
         await StartLinked("MobProtogen");
-        EntityUid door = default;
-        await Server.WaitPost(() =>
-        {
-            door = Door(2f);
-            SEntMan.System<SharedInteractionSystem>().UserInteraction(Pilot, SEntMan.GetComponent<TransformComponent>(door).Coordinates, door);
-        });
+        var door = await Door(2f);
+        await Server.WaitPost(() => SEntMan.System<SharedInteractionSystem>()
+            .UserInteraction(Pilot, SEntMan.GetComponent<TransformComponent>(door).Coordinates, door));
         await RunSeconds(1);
         await Server.WaitAssertion(() =>
         {
@@ -271,14 +277,43 @@ public sealed class HelmLinkTest : WolfmedGameTest
         });
     }
 
+    /// <summary>A click opens an APC's window to read. Its breaker, its wires and anything else sent to it are refused.</summary>
+    [Test]
+    public async Task ApcIsReadOnlyTest()
+    {
+        await StartLinked();
+        await Server.WaitAssertion(() =>
+        {
+            var apc = Beside("APCBasic", 2f);
+            var ui = SEntMan.System<SharedUserInterfaceSystem>();
+            SEntMan.System<SharedInteractionSystem>().UserInteraction(Pilot, SEntMan.GetComponent<TransformComponent>(apc).Coordinates, apc);
+            Assert.That(ui.IsUiOpen(apc, ApcUiKey.Key, Pilot), Is.True, "the window stays shut.");
+
+            Assert.That(Refused(apc, ApcUiKey.Key, new OpenBoundInterfaceMessage()), Is.False);
+            Assert.That(Refused(apc, ApcUiKey.Key, new ApcToggleMainBreakerMessage()), Is.True, "it works the breaker.");
+            Assert.That(Refused(apc, WiresUiKey.Key, new OpenBoundInterfaceMessage()), Is.True, "it looks at the wires.");
+
+            ui.CloseUi(apc, ApcUiKey.Key, Pilot);
+            Assert.That(ui.IsUiOpen(apc, ApcUiKey.Key, Pilot), Is.False);
+        });
+    }
+
+    /// <summary>Whether a window's message from the pilot is turned away, asked as the engine asks it.</summary>
+    private bool Refused(EntityUid target, Enum key, BoundUserInterfaceMessage message)
+    {
+        var attempt = new BoundUserInterfaceMessageAttempt(Pilot, target, key, message);
+        SEntMan.EventBus.RaiseEvent(EventSource.Local, ref attempt);
+        return attempt.Cancelled;
+    }
+
     /// <summary>A stunned body works nothing, and is offered nothing.</summary>
     [Test]
     public async Task StunnedWorksNothingTest()
     {
         await StartLinked();
+        var door = await Door(2f);
         await Server.WaitAssertion(() =>
         {
-            var door = Door(2f);
             SEntMan.System<SharedStunSystem>().TryStun(Pilot, TimeSpan.FromSeconds(5), true);
             Assert.That(Links.TryBolt(Link, door, true), Is.False);
             Assert.That(SEntMan.GetComponent<DoorBoltComponent>(door).BoltsDown, Is.False);

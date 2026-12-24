@@ -46,7 +46,7 @@ public sealed partial class WGSynthSoftwareSystem
     /// <summary>Each running program adds to the draw; Brownout then takes most of the whole off while the body is still.</summary>
     private void RefreshDraw(EntityUid body, Entity<WGSynthCoreComponent> core)
     {
-        var running = core.Comp.Running.Count(program => _prototypes.Index(program).Draws);
+        var running = core.Comp.Active.Count(program => _prototypes.Index(program).Draws);
         var share = 1f + core.Comp.ProgramDraw * running;
         if (TryComp<WGBrownoutComponent>(body, out var brownout) && brownout.Still)
             share *= brownout.Share;

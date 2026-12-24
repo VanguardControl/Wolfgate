@@ -108,7 +108,7 @@ public sealed class SoftwareTest : SynthGameTest
             Assert.That(Software.TryStartLoad(Memory, Batch), Is.True);
         });
         await RunSeconds(4);
-        await Server.WaitAssertion(() => Assert.That(Core.Running, Is.Empty, "it loaded in under 5 seconds."));
+        await Server.WaitAssertion(() => Assert.That(Core.Active, Is.Empty, "it loaded in under 5 seconds."));
         await RunSeconds(2);
         await Server.WaitAssertion(() =>
         {
@@ -120,7 +120,7 @@ public sealed class SoftwareTest : SynthGameTest
             Assert.That(Software.Run(Memory, Brownout), Is.False, "five blocks went into four.");
 
             SEntMan.System<WGChassisPanelSystem>().FinishReboot(Synth);
-            Assert.That(Core.Running, Is.Empty);
+            Assert.That(Core.Active, Is.Empty);
             Assert.That(SEntMan.HasComponent<WGBatchComponent>(Synth), Is.False);
             Assert.That(SEntMan.HasComponent<WGTwoHandsComponent>(Synth), Is.False);
             Assert.That(DrawShare, Is.EqualTo(1f).Within(0.001f));

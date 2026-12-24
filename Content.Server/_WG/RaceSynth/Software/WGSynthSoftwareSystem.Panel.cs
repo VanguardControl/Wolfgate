@@ -145,7 +145,7 @@ public sealed partial class WGSynthSoftwareSystem
                 Name = Loc.GetString(program.Name),
                 Description = Loc.GetString(program.Description),
                 Blocks = program.Blocks,
-                Running = core.Comp.Running.Contains(id),
+                Running = core.Comp.Active.Contains(id),
                 Fits = used + program.Blocks <= core.Comp.Blocks,
                 Offered = body.Comp.Offer == id,
                 Refusal = refusal is { } why ? Loc.GetString(why.Label) : string.Empty,

@@ -102,7 +102,9 @@ public sealed class EnergyCoilTest : SynthGameTest
             // Used up and filled by an ordinary charger, it sells for its charge again.
             Batteries.SetCharge(cell, 0f);
             Batteries.SetCharge(cell, 720f);
-            Assert.That(SEntMan.System<PricingSystem>().GetPrice(cell), Is.EqualTo(price + 0.072).Within(0.01), "an ordinary charge is discounted.");
+            var worth = 720f * SEntMan.GetComponent<BatteryComponent>(cell).PricePerJoule;
+            Assert.That(worth, Is.GreaterThan(1f), "Precondition: a full cell is worth something.");
+            Assert.That(SEntMan.System<PricingSystem>().GetPrice(cell), Is.EqualTo(price + worth).Within(0.01), "an ordinary charge is discounted.");
             Assert.That(Coils.TryStartGive(Body, cell), Is.False, "a full cell takes more.");
         });
     }

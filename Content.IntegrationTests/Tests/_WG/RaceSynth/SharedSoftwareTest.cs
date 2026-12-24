@@ -99,7 +99,7 @@ public sealed class SharedSoftwareTest : WolfmedGameTest
             Assert.That(SEntMan.GetComponent<SiliconComponent>(_body).WgDrawShare, Is.EqualTo(1f).Within(0.001f));
 
             Assert.That(bodies.InsertOrgan(torso, core, "posbrain"), Is.True);
-            Assert.That(Core.Running, Is.Empty);
+            Assert.That(Core.Active, Is.Empty);
             Assert.That(Core.Library.Any(id => id.Id == Batch), Is.True, "the brain forgot it.");
         });
     }
@@ -172,7 +172,7 @@ public sealed class SharedSoftwareTest : WolfmedGameTest
         await RunSeconds(12);
         await Server.WaitAssertion(() =>
         {
-            Assert.That(Core.Running, Is.Empty, "it runs on an empty stomach.");
+            Assert.That(Core.Active, Is.Empty, "it runs on an empty stomach.");
             Assert.That(SEntMan.HasComponent<WGBatchComponent>(_body), Is.False);
             Assert.That(Software.TryStartLoad(Memory(_body), Batch), Is.False);
         });

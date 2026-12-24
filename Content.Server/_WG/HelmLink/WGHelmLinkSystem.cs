@@ -3,6 +3,7 @@ using Content.Server._WG.ShipPa;
 using Content.Server._WG.Synthetics;
 using Content.Server._WG.Wolfmed.Life;
 using Content.Server.Administration.Logs;
+using Content.Server.Chat.Managers;
 using Content.Server.Chat.Systems;
 using Content.Server.Power.EntitySystems;
 using Content.Server.Shuttles.Components;
@@ -76,6 +77,7 @@ public sealed partial class WGHelmLinkSystem : SharedWGHelmLinkSystem
     [Dependency] private BatterySystem _battery = default!;
     [Dependency] private ChatSystem _chat = default!;
     [Dependency] private IAdminLogManager _adminLog = default!;
+    [Dependency] private IChatManager _chatManager = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private ISharedPlayerManager _players = default!;
     [Dependency] private MobStateSystem _mobState = default!;
@@ -548,8 +550,9 @@ public sealed partial class WGHelmLinkSystem : SharedWGHelmLinkSystem
         if (Transform(pilot.Comp.Helm).GridUid is { } ship && _access.IsOwner(user, ship))
             TakeLeave(pilot, ship);
 
+        // The pilot gets a line of their own as the link ends.
         _popup.PopupEntity(Loc.GetString("wg-helm-pulled", ("user", Identity.Entity(user, EntityManager)), ("pilot", Identity.Entity(pilot, EntityManager))),
-            pilot, PopupType.MediumCaution);
+            pilot, Filter.PvsExcept(pilot), true, PopupType.MediumCaution);
         _adminLog.Add(LogType.Action, LogImpact.Medium, $"{ToPrettyString(user):player} pulled the helm cable of {ToPrettyString(pilot):target}");
         Unplug(pilot, WGHelmEnd.Pulled);
     }
