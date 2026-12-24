@@ -177,7 +177,7 @@ public sealed partial class WGDockingTubeLight
     [DataField]
     public Color Color = Color.White;
 
-    /// <summary>Whether it takes the ship's radar colour, times its own.</summary>
+    /// <summary>Whether it leans towards the ship's radar colour.</summary>
     [DataField]
     public bool ShipColor;
 
@@ -187,7 +187,7 @@ public sealed partial class WGDockingTubeLight
     [DataField]
     public float Energy = 1f;
 
-    /// <summary>Time from one flash to the next, or zero for a steady light.</summary>
+    /// <summary>Time from one flash to the next, or zero for a steady light. Between flashes it dims but stays on.</summary>
     [DataField]
     public TimeSpan Blink;
 }

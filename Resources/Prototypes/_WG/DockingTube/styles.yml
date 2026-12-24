@@ -43,7 +43,7 @@
     - when: [ Strained, Leaking ]
       color: "#ff3020"
       radius: 3.5
-      energy: 2
+      energy: 3
       blink: 0.5
     - when: [ Torn ]
       color: "#ff3020"
@@ -114,12 +114,12 @@
     lights:
     - when: [ Moving, Filling, Out ]
       shipColor: true
-      radius: 1.8
-      energy: 0.8
+      radius: 2.5
+      energy: 2
     - when: [ Strained, Leaking ]
       color: "#ff3020"
-      radius: 2
-      energy: 1
+      radius: 2.5
+      energy: 2.5
       blink: 0.5
   port:
     layers:
@@ -140,12 +140,12 @@
       blink: 0.8
     - when: [ Out ]
       shipColor: true
-      radius: 2.5
-      energy: 1.2
+      radius: 3
+      energy: 2.5
     - when: [ Strained, Leaking ]
       color: "#ff3020"
       radius: 3.5
-      energy: 2
+      energy: 3
       blink: 0.5
   stepSound:
     path: /Audio/Misc/zip.ogg

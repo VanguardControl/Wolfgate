@@ -19,6 +19,12 @@ public sealed partial class WGDockingTubeVisualizerSystem : EntitySystem
     /// <summary>Time between two looks at whether a ship's colour has changed, in seconds.</summary>
     private const float ColorTime = 0.5f;
 
+    /// <summary>How bright a flashing light stays between two flashes.</summary>
+    private const float LeastFlash = 0.35f;
+
+    /// <summary>How much of a ship's colour its lights take. Lit in its own full colour, a tinted sprite goes dark.</summary>
+    private const float LightTint = 0.45f;
+
     private float _untilColor;
 
     public override void Initialize()
@@ -71,11 +77,14 @@ public sealed partial class WGDockingTubeVisualizerSystem : EntitySystem
         }
     }
 
-    /// <summary>How bright a flashing light is now, from 0 to 1: on for the first half of its time, then fading.</summary>
+    /// <summary>
+    /// How bright a flashing light is now: full for the first half of its time, then fading. It never goes out, as it may be
+    /// the only light in the passage.
+    /// </summary>
     private float Flash(WGDockingTubeLight light)
     {
         var time = _timing.RealTime.TotalSeconds / light.Blink.TotalSeconds % 1d;
-        return time < 0.5d ? 1f : MathF.Max(0f, 1f - (float) (time - 0.5d) * 5f);
+        return time < 0.5d ? 1f : MathF.Max(LeastFlash, 1f - (float) (time - 0.5d) * 5f);
     }
 
     private void Draw(Entity<WGDockingTubeVisualsComponent> ent)
@@ -160,7 +169,7 @@ public sealed partial class WGDockingTubeVisualizerSystem : EntitySystem
         if (drawn.Light is not { } lit)
             return;
 
-        _lights.SetColor(uid, lit.ShipColor ? lit.Color * drawn.Color : lit.Color, point);
+        _lights.SetColor(uid, lit.ShipColor ? lit.Color * Color.InterpolateBetween(Color.White, drawn.Color, LightTint) : lit.Color, point);
         _lights.SetRadius(uid, lit.Radius, point);
         _lights.SetEnergy(uid, lit.Energy, point);
     }

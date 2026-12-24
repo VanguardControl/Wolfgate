@@ -98,11 +98,12 @@ fields in `WGDockingTubeStylePrototype`). The code names no sprite, light or sou
 - `when` limits a layer or a light to some looks: `Stowed`, `Moving`, `Filling`, `Out`, `Strained` (a load over 60 % of what
   it holds), `Leaking` (torn, in its last seconds) and `Torn` (the hatch until it is welded). Without it the layer always
   shows. A stretched wall, a torn hatch or a blinking lamp is a layer with a `when`; an animated state blinks by itself.
-- `shipColor: true` multiplies a layer or a light by the ship's radar colour. Draw those parts in light greys. Dark colours are
+- `shipColor: true` multiplies a layer by the ship's radar colour, and tints a light with some of it. Draw those parts in light greys. Dark colours are
   brightened, and whites and greys lean towards `fallbackColor`, which also stands in for ships that hide their colour
   on radar.
 - `layer` takes what any sprite layer does (`sprite`, `state`, `color`, `shader: unshaded`, `offset`, `rotation`).
-- A piece has one light at a time, the first in its list that fits; `blink` makes it flash.
+- A piece has one light at a time, the first in its list that fits; `blink` makes it flash. Space is dark, so the
+  passage is only as visible as its lights and `shader: unshaded` layers make it.
 - `floor` is a tile nothing else uses, with `deconstructTools: []`. Every style's floor counts as passage floor.
 - Sounds: `stepSound`, `denySound`, `strainSound`, `tearSound`, and the loops `moveSound`, `leakSound` and `alarmSound`. They have to
   be mono, or they play at full volume everywhere.
