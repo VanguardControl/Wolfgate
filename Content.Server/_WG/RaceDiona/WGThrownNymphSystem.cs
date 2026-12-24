@@ -199,7 +199,7 @@ public sealed partial class WGThrownNymphSystem : EntitySystem
 
                 args.Verbs.Add(new Verb
                 {
-                    Text = Loc.GetString($"wg-diona-nymph-part-{part.ToString().ToLowerInvariant()}"),
+                    Text = Loc.GetString($"wg-diona-nymph-part-{part.ToString().ToLowerInvariant()}.menu"),
                     Message = Loc.GetString($"wg-diona-throw-message-{part.ToString().ToLowerInvariant()}"),
                     Category = category,
                     Act = () => TryPluck(ent, part),

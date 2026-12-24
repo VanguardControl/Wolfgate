@@ -223,7 +223,7 @@ public sealed partial class WGSentNymphSystem : EntitySystem
 
             args.Verbs.Add(new Verb
             {
-                Text = PartName(part),
+                Text = Loc.GetString($"wg-diona-nymph-part-{part.ToString().ToLowerInvariant()}.menu"),
                 Message = Loc.GetString($"wg-diona-nymph-message-{part.ToString().ToLowerInvariant()}"),
                 Category = category,
                 Act = () => TrySend(ent, part),

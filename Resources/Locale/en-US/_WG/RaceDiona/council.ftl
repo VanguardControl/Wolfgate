@@ -3,25 +3,25 @@ ent-WGCouncilSeat = mind in a Diona
     .desc = One of several.
 ent-WGCouncilOwnSeat = mind in a Diona
     .desc = One of several.
-ent-WGActionCouncilAloud = Speak through the mouth
+ent-WGActionCouncilAloud = Speak Through the Mouth
     .desc = Your next words come out of the mouth for everyone to hear, under your own name. Use it again to talk inside the head.
-ent-WGActionCouncilWindow = Your seat
+ent-WGActionCouncilWindow = Your Seat
     .desc = See what you have been offered, and answer.
-ent-WGActionCouncilTakeBack = Take your body back
+ent-WGActionCouncilTakeBack = Take Your Body Back
     .desc = You are back in charge at once.
 
 wg-diona-council-name-stomach = the Stomach of { $body }
 wg-diona-council-name-lungs = the Lungs of { $body }
 wg-diona-council-name-head = the Head of { $body }
 
-wg-diona-council-role-name = A mind in a Diona
+wg-diona-council-role-name = A Mind in a Diona
 wg-diona-council-role-description = Share the body of { $body }. You see and hear what it does, and talk inside its head or through its mouth. You can't move it, unless it is handed to you.
 wg-diona-council-role-rules =
     You know what this Diona knows, and nothing you saw as a ghost or in another life.
     The one who has the body can hush you or send you away at any time.
     You can't join if you died in the last 30 minutes.
 
-wg-diona-council-verb = Your council
+wg-diona-council-verb = Your Council
 wg-diona-council-verb-message = Open seats in your body for ghosts, and hand it to one of them.
 wg-diona-council-joined = Another mind stirs in you: { $name }.
 wg-diona-council-left = One of you has fallen silent: { $name }.
@@ -48,7 +48,7 @@ wg-diona-council-refuse-banned = That player may not have the work this body doe
 
 wg-diona-council-offered = You are offered the body. Open your seat's window to answer.
 wg-diona-council-declined = Your council didn't take the body.
-wg-diona-council-lent-lender = You sit back. Use Take your body back at any moment.
+wg-diona-council-lent-lender = You sit back. Use Take Your Body Back at any moment.
 wg-diona-council-lent-borrower = The body is yours for now. Its owner's money, boxes, messages and papers are shut to you. Your council's window gives it back.
 wg-diona-council-back = You are back in your body.
 wg-diona-council-back-time = The time is over. You are back in your body.
@@ -64,7 +64,7 @@ wg-diona-borrowed-refuse-item = ID cards, PDAs and deposit boxes stay where they
 wg-diona-borrowed-refuse-cryo = This body isn't yours to put away.
 
 # The window of whoever has the body.
-wg-diona-council-title = Your council
+wg-diona-council-title = Your Council
 wg-diona-council-intro = You are several minds. Open a seat and a ghost can take it. It sees and hears what you do, and it can't move your body or read your messages.
 wg-diona-council-part-stomach = The Stomach
 wg-diona-council-part-lungs = The Lungs
@@ -75,28 +75,28 @@ wg-diona-council-status-former = the one whose body this is
 wg-diona-council-button-open = Open
 wg-diona-council-button-empty = Empty
 wg-diona-council-button-hush = Hush
-wg-diona-council-button-unhush = Let it speak
-wg-diona-council-button-walk = Walks the nymph
+wg-diona-council-button-unhush = Let It Speak
+wg-diona-council-button-walk = Walks the Nymph
 wg-diona-council-button-walk-tooltip = When you send this nymph out, the mind in it walks it, and you stay in your body.
-wg-diona-council-button-inward = Speak to the council only
-wg-diona-council-button-outward = Speak aloud
-wg-diona-council-hand-title = Hand over the body
+wg-diona-council-button-inward = Speak to the Council Only
+wg-diona-council-button-outward = Speak Aloud
+wg-diona-council-hand-title = Hand Over the Body
 wg-diona-council-hand-intro = Whoever has it moves it, talks with its mouth and uses what it carries. They can't use your bank, deposit boxes, papers or PDA, or sell a ship. They have your ID card, so they can open your doors and fly your ship.
-wg-diona-council-hand-minutes = Lend for { $minutes } minutes
-wg-diona-council-hand-open = Lend until I take it back
-wg-diona-council-hand-good = Give it for good
+wg-diona-council-hand-minutes = Lend for { $minutes } Minutes
+wg-diona-council-hand-open = Lend Until I Take It Back
+wg-diona-council-hand-good = Give It for Good
 wg-diona-council-hand-good-warning = They have this body for the rest of the round. You sit in their seat. You can't take it back: only they can let you back in. Your job and your goals stay with you, and you can't work, bank or sell your ship from a seat.
 wg-diona-council-hand-asked = You have asked, and wait for an answer.
 wg-diona-council-borrower-intro = This body is lent to you. Its owner sits in you, sees all of it, and can take it back at any moment.
-wg-diona-council-borrower-back = Give it back
+wg-diona-council-borrower-back = Give It Back
 
 # The window of a seat.
-wg-diona-council-seat-title = Your seat
+wg-diona-council-seat-title = Your Seat
 wg-diona-council-seat-nothing = You sit in { $body }. When you are offered the body, you answer here.
 wg-diona-council-seat-lent = You are offered the body of { $body } for { $minutes } minutes. Its owner can take it back at any moment.
 wg-diona-council-seat-lent-open = You are offered the body of { $body } until its owner takes it back, which can be at any moment.
 wg-diona-council-seat-given = You are offered the body of { $body } for the rest of the round.
-wg-diona-council-seat-yes = Take it
-wg-diona-council-seat-no = Leave it
+wg-diona-council-seat-yes = Take It
+wg-diona-council-seat-no = Leave It
 wg-diona-council-seat-given-warning = You play this character for the rest of the round, and answer for what it does. The player who had it sits in your seat, and only you can let them back. You can't use its bank, boxes or messages, or pass the body on to a third player.
-wg-diona-council-seat-back = Take your body back
+wg-diona-council-seat-back = Take Your Body Back

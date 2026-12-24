@@ -1,19 +1,21 @@
 # Send one out (WGSentNymphSystem).
-ent-WGActionShutEyes = Through its eyes
+ent-WGActionShutEyes = Through Its Eyes
     .desc = Shut your eyes and look through the nymph you sent out. Right-click yourself to send one. Your body stands where it is and can't defend itself.
-ent-WGActionOpenEyes = Open your own eyes
+ent-WGActionOpenEyes = Open Your Own Eyes
     .desc = Go back to your body. The nymph waits where it is.
-ent-WGActionNymphDrop = Drop it
+ent-WGActionNymphDrop = Drop It
     .desc = Put down what the nymph carries.
 
 wg-diona-nymph-part-stomach = the stomach
+    .menu = The Stomach
 wg-diona-nymph-part-lungs = the lungs
-wg-diona-nymph-verbs = Send out a nymph
+    .menu = The Lungs
+wg-diona-nymph-verbs = Send Out a Nymph
 wg-diona-nymph-message-stomach = It takes 10 seconds of standing still. You can't eat or drink until it is back.
 wg-diona-nymph-message-lungs = It takes 10 seconds of standing still. You tire twice as fast until it is back.
-wg-diona-nymph-verb-take = Take your nymph back
-wg-diona-nymph-verb-climb = Climb back in
-wg-diona-nymph-verb-carry = Carry it
+wg-diona-nymph-verb-take = Take Your Nymph Back
+wg-diona-nymph-verb-climb = Climb Back In
+wg-diona-nymph-verb-carry = Carry It
 
 wg-diona-nymph-send-start = Something in you lets go. Stand still.
 wg-diona-nymph-sent = A nymph climbs down out of { THE($user) }.

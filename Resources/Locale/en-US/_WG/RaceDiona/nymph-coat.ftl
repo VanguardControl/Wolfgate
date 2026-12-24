@@ -1,9 +1,9 @@
 # Three nymphs in a coat (WGNymphCoatSystem).
-ent-WGActionWearCoat = Get into the coat
+ent-WGActionWearCoat = Get into the Coat
     .desc = Pick a long coat that lies on the floor, with two other nymphs beside you. In 5 seconds the three of you are a person, more or less.
-ent-WGActionLeaveCoat = Climb out of the coat
+ent-WGActionLeaveCoat = Climb Out of the Coat
     .desc = All three of you climb down.
-ent-WGActionOpenLegs = Let ghosts be the legs
+ent-WGActionOpenLegs = Let Ghosts Be the Legs
     .desc = Ghosts can take the two nymphs below you. They can talk and climb out, and they leave when the coat does.
 
 wg-diona-coat-ask-alert-name = Get into a coat?
@@ -21,7 +21,7 @@ wg-diona-coat-voice-middle = { $coat } (a voice at the belt)
 wg-diona-coat-voice-legs = { $coat } (a voice at the hem)
 
 wg-diona-coat-examine = [color=#7FB04A]There are too many feet under that coat.[/color]
-wg-diona-coat-verb-open = Open the coat
+wg-diona-coat-verb-open = Open the Coat
 wg-diona-coat-verb-open-message = Takes 3 seconds. You and everyone near see who is in there.
 wg-diona-coat-opening = { CAPITALIZE(THE($user)) } { CONJUGATE-BASIC($user, "take", "takes") } hold of { THE($coat) } and { CONJUGATE-BASIC($user, "unbutton", "unbuttons") } it.
 wg-diona-coat-opened = Three nymphs stand on each other's heads in there. They blink.
@@ -29,8 +29,8 @@ wg-diona-coat-fall = The coat falls open, and three nymphs roll out of it!
 
 wg-diona-coat-legs-open = The hem is up. Ghosts can take the nymphs below you.
 wg-diona-coat-legs-taken = There is nobody below you to let a ghost into.
-wg-diona-coat-role-middle = the middle of a coat
-wg-diona-coat-role-legs = the legs of a coat
+wg-diona-coat-role-middle = The Middle of a Coat
+wg-diona-coat-role-legs = The Legs of a Coat
 wg-diona-coat-role-desc = Three nymphs stand on each other's heads in a coat and pass for a person. You are one of the lower two. You can talk and complain, but the one on top does the walking.
 wg-diona-coat-role-rules = You are with the nymph on top. You know what it knows, and nothing you saw as a ghost. You leave when the coat comes apart.
 

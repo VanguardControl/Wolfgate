@@ -48,7 +48,7 @@
 
   ## Taking Root
 
-  Use Take root on soil, on soft planet ground or in an empty planter, in bright light. It takes 5 seconds.
+  Use Take Root on soil, on soft planet ground or in an empty planter, in bright light. It takes 5 seconds.
 
   - You can't walk, but you can talk and use your hands.
   - In the light you slowly gain food and water, and mend 1 point of bruises or cuts every 10 seconds. It never mends burns, and nothing mends while you bleed.
@@ -78,7 +78,7 @@
 
   ## The Root Road
 
-  Use Plant a cutting on a world's open soil, away from ships and buildings. It costs sap and water and grows into a tree in 10 minutes. You can have four.
+  Use Plant a Cutting on a world's open soil, away from ships and buildings. It costs sap and water and grows into a tree in 10 minutes. You can have four.
 
   - Right-click one of your trees to travel to another on the same world. You sink for 15 seconds, then the far tree shakes for 5 before you rise.
   - Any hit stops you, and you can't start within 30 seconds of being hurt. The road rests for 3 minutes after each trip.
@@ -119,7 +119,7 @@
 
   ## Three Nymphs In A Coat
 
-  You died, came apart, and have to wait 10 minutes for a body. Find a long coat meanwhile, such as a trench coat or a lab coat, and lay it on the floor with your other two nymphs beside you. Use Get into the coat on it. In 5 seconds you are a person, more or less.
+  You died, came apart, and have to wait 10 minutes for a body. Find a long coat meanwhile, such as a trench coat or a lab coat, and lay it on the floor with your other two nymphs beside you. Use Get into the Coat on it. In 5 seconds you are a person, more or less.
 
   - You walk, talk and have one hand for one small or normal thing. An ID card in the hand opens doors as always. You can wear a soft hat. You can't run, climb, throw, shoot or fight, and you can't inject, cuff or search anyone.
   - Your name is the coat's. Up close people see that there are too many feet, anyone can open the coat in 3 seconds, and a scanner says nymph.
@@ -160,7 +160,7 @@
 
   ## Becoming The Room
 
-  Use Become the room to let your vines run over the floor, the tables and the walls, a tile a second, up to 40 tiles within 5 of you.
+  Use Become the Room to let your vines run over the floor, the tables and the walls, a tile a second, up to 40 tiles within 5 of you.
 
   - Your hands reach everything the vines touch, as long as you see it and no wall, door or window is in between. Use machines, open doors that would open for you, pick things up and set them down across the room.
   - You can't reach people, what they carry, or anything at all in combat mode. You can pat them on the head.
@@ -171,7 +171,7 @@
 
   ## Your Council
 
-  You are several minds, and two of them can be other players. Right-click yourself and open Your council to open a seat. Ghosts can then take it.
+  You are several minds, and two of them can be other players. Right-click yourself and open Your Council to open a seat. Ghosts can then take it.
 
   - A mind in a seat sees and hears what you do. It talks inside your head, or out loud through your mouth under its own name.
   - You can hush a seat for 5 minutes or empty it at any time. You can also speak to your council alone.
@@ -181,7 +181,7 @@
   You can hand the body itself to one of them.
 
   - Lend it for a time, or until you take it back. You sit in a seat, see everything, and can take it back at any moment. It comes back by itself if either of you loses connection or the body is failing.
-  - Give it for good. They have it for the rest of the round, you sit in their seat, and only they can let you back. They can't pass it on to anyone else or send you away.
+  - Give It for Good. They have it for the rest of the round, you sit in their seat, and only they can let you back. They can't pass it on to anyone else or send you away.
   - Whoever has your body can't use your bank, deposit boxes, papers or PDA, sell your ship, deal with traders, or put the body in cryosleep. They can't take off your ID card or PDA either.
   - They do have your ID card on them, so they can open your doors and fly your ship.
   - The body consents only to what both of you do, and to nothing while one of you is disconnected.

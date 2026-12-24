@@ -5,7 +5,7 @@ wg-diona-crowd-post-none = no post
 wg-diona-crowd-post-branch = branch
 wg-diona-crowd-post-bark = bark
 wg-diona-crowd-post-nurse = nurse
-wg-diona-crowd-verbs = Post your nymphs
+wg-diona-crowd-verbs = Post Your Nymphs
 wg-diona-crowd-verb-post = Nymph { $number }: { $from } to { $to }
 wg-diona-crowd-message-branch = A third hand, which holds one more thing. You can have one branch.
 wg-diona-crowd-message-bark = Takes 35 points of blows, cuts and shots for you, and then drops off, and is no use as bark for 10 minutes. It does nothing against fire.
@@ -14,7 +14,7 @@ wg-diona-crowd-refuse-broken = That one is broken. It can be bark again in { $mi
 wg-diona-crowd-posted = Nymph { $number } is your { $post } now.
 wg-diona-crowd-bark-off = The bark of { THE($user) } breaks, and a nymph drops off!
 wg-diona-crowd-shaken = Fire! Every extra nymph lets go of you.
-wg-diona-crowd-verb-take = Take it back in
+wg-diona-crowd-verb-take = Take It Back In
 wg-diona-crowd-taken = A nymph climbs back into { THE($user) }.
 wg-diona-crowd-examine = More than one body should hold is bound up in there: { $count } extra { $count ->
     [one] nymph
@@ -23,7 +23,7 @@ wg-diona-crowd-examine = More than one body should hold is bound up in there: { 
 wg-diona-crowd-examine-bud = The next nymph is { $percent }% grown.
 
 # A nurse (WGNurseNymphSystem).
-wg-diona-nurse-verb = Send them a nurse
+wg-diona-nurse-verb = Send Them a Nurse
 wg-diona-nurse-verb-message = Your nymph holds their bleeding wounds shut for 10 minutes. It doesn't close them.
 wg-diona-nurse-refuse = They aren't bleeding, or a nymph is on them already.
 wg-diona-nurse-on = A nymph climbs from { THE($user) } onto { THE($target) } and holds on tight.

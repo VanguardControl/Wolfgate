@@ -12,13 +12,13 @@ wg-diona-heart-ask-alert-desc = A Diona wants to plant a heart root here. It clo
 wg-diona-heart-ask = { CAPITALIZE(THE($user)) } asks to plant a heart root in your ship. Click the alert to agree.
 wg-diona-heart-ask-self = You ask the owner, and wait.
 
-wg-diona-heart-verb-plant = Plant a heart root
+wg-diona-heart-verb-plant = Plant a Heart Root
 wg-diona-heart-verb-plant-message = Roots a piece of you in the deck where you stand. The ship's owner has to agree. You can have one.
-wg-diona-heart-verb-lead = Lead your roots here
+wg-diona-heart-verb-lead = Lead Your Roots Here
 wg-diona-heart-verb-lead-message = Your heart root grows toward where you stand.
-wg-diona-heart-verb-wither = Let your heart root die
+wg-diona-heart-verb-wither = Let Your Heart Root Die
 wg-diona-heart-verb-wither-message = All of its wood withers within 5 minutes, and the floors and walls it grew go too.
-wg-diona-heart-verb-cut = Pull it up
+wg-diona-heart-verb-cut = Pull It Up
 wg-diona-heart-verb-cut-message = Your roots stay off this tile until you lead them here. A floor or wall they grew here withers in 5 minutes.
 
 wg-diona-heart-refuse-ship = A heart root needs the deck of someone's ship.

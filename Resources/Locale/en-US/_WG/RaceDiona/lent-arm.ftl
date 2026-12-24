@@ -1,15 +1,15 @@
 # Lend an arm (WGLendArmSystem).
-ent-WGActionArmWave = Arm: wave
+ent-WGActionArmWave = Arm: Wave
     .desc = The arm you lent waves. All six share a 10 second wait.
-ent-WGActionArmPoint = Arm: point
+ent-WGActionArmPoint = Arm: Point
     .desc = The arm you lent points at whoever is nearest to its wearer.
-ent-WGActionArmThumbsUp = Arm: thumbs up
+ent-WGActionArmThumbsUp = Arm: Thumbs Up
     .desc = The arm you lent gives a thumbs up.
-ent-WGActionArmTap = Arm: tap
+ent-WGActionArmTap = Arm: Tap
     .desc = The arm you lent taps its wearer on the shoulder.
-ent-WGActionArmHold = Arm: hold on tight
+ent-WGActionArmHold = Arm: Hold on Tight
     .desc = The arm you lent won't let go of what it holds for 5 seconds. Not around a fight.
-ent-WGActionArmLetGo = Arm: let go
+ent-WGActionArmLetGo = Arm: Let Go
     .desc = The arm you lent drops what it holds. Not around a fight.
 
 wg-diona-arm-ask-alert-name = Take a wooden arm?
@@ -17,13 +17,13 @@ wg-diona-arm-ask-alert-desc = A Diona offers you one of its arms. The hand works
 wg-diona-arm-ask = { CAPITALIZE(THE($user)) } offers you an arm. Read the alert, and click it to agree.
 wg-diona-arm-ask-self = You offer your arm, and wait.
 
-wg-diona-arm-verb-offer = Lend them an arm
+wg-diona-arm-verb-offer = Lend Them an Arm
 wg-diona-arm-verb-offer-message = One of your arms takes hold where they lost theirs. You have one hand until it comes back.
-wg-diona-arm-verb-end-lender = Call your arm home
-wg-diona-arm-verb-end-wearer = Give the wooden arm back
-wg-diona-arm-verb-slap = Slap the wooden arm
+wg-diona-arm-verb-end-lender = Call Your Arm Home
+wg-diona-arm-verb-end-wearer = Give the Wooden Arm Back
+wg-diona-arm-verb-slap = Slap the Wooden Arm
 wg-diona-arm-verb-slap-message = It behaves for the next 5 minutes.
-wg-diona-arm-verb-take = Take your arm back
+wg-diona-arm-verb-take = Take Your Arm Back
 
 wg-diona-arm-refuse-fit = None of your arms would fit there. It has to be your own wood, with nothing fitted in it.
 wg-diona-arm-refuse-asked = They can't answer now.

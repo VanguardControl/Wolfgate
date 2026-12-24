@@ -1,17 +1,17 @@
 # Throw a nymph (WGThrownNymphSystem).
-wg-diona-throw-verbs = Pluck a nymph
-wg-diona-throw-verb-extra = an extra nymph
+wg-diona-throw-verbs = Pluck a Nymph
+wg-diona-throw-verb-extra = An Extra Nymph
 wg-diona-throw-message-stomach = You hold it in your hand and can throw it. You can't eat or drink until it is back.
 wg-diona-throw-message-lungs = You hold it in your hand and can throw it. You tire twice as fast until it is back.
 wg-diona-throw-message-extra = You hold it in your hand and can throw it. It leaves its post.
-wg-diona-throw-verb-forget = Give up your nymph
+wg-diona-throw-verb-forget = Give Up Your Nymph
 wg-diona-throw-verb-forget-message = The nymph that is out dies, wherever it is. If it was your stomach or your lungs, you are stunned and need 20 minutes of bright light to grow another.
-wg-diona-throw-verb-fetch = Tell it to fetch
-wg-diona-throw-verb-cling = Tell it to cling
-wg-diona-throw-verb-pet = Pet it
-wg-diona-throw-verb-grab = Grab it
+wg-diona-throw-verb-fetch = Tell It to Fetch
+wg-diona-throw-verb-cling = Tell It to Cling
+wg-diona-throw-verb-pet = Pet It
+wg-diona-throw-verb-grab = Grab It
 wg-diona-throw-verb-grab-message = It drops what it carries, and you have a nymph.
-wg-diona-throw-verb-pull = Pull the nymph off
+wg-diona-throw-verb-pull = Pull the Nymph Off
 wg-diona-throw-verb-pull-message = Takes a second. With a free hand you keep hold of it.
 
 wg-diona-throw-plucked = { CAPITALIZE(THE($user)) } { CONJUGATE-BASIC($user, "pluck", "plucks") } a nymph off { REFLEXIVE($user) }. It waves its legs.
@@ -42,5 +42,5 @@ wg-diona-throw-examine-fetch = It looks round for something to fetch.
 wg-diona-throw-examine-cling = It looks at the nearest leg.
 wg-diona-throw-examine-leg = [color=#7FB04A]A nymph hangs on { POSS-ADJ($user) } leg.[/color]
 
-wg-diona-throw-alert-name = Nymph on your leg
+wg-diona-throw-alert-name = Nymph on Your Leg
 wg-diona-throw-alert-desc = It slows you down for up to 15 seconds. Click to pull it off. Anyone near can do it for you.

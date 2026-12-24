@@ -1,5 +1,5 @@
 # Four seasons (WGSeasonSystem).
-wg-diona-season-verbs = Turn the season
+wg-diona-season-verbs = Turn the Season
 wg-diona-season-verb-spring = Spring
 wg-diona-season-verb-summer = Summer
 wg-diona-season-verb-autumn = Autumn
@@ -30,7 +30,7 @@ ent-WGLeafHeap = heap of dry leaves
     .desc = Dropped by a Diona in autumn. Dig it into a plant's soil, or feed a campfire with it for ten minutes.
 wg-diona-leaves-fall = A heap of your leaves comes down.
 
-wg-diona-sap-verb = Tap their sap
+wg-diona-sap-verb = Tap Their Sap
 wg-diona-sap-verb-message = Asks them first. One tap closes one bleeding wound.
 wg-diona-sap-none = There is no sap to tap.
 wg-diona-sap-low = They have too little sap left to give.

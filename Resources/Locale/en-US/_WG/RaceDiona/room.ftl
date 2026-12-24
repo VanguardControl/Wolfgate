@@ -1,5 +1,5 @@
 # Become the room (WGRoomSystem).
-ent-WGActionBecomeRoom = Become the room
+ent-WGActionBecomeRoom = Become the Room
     .desc = Stand still and let your vines run over everything around you. Your hands reach whatever they touch. Use it again to pull them back in.
 ent-WGRoomVine = flowering vines
     .desc = They all run back to one Diona, and they are part of it. They are easy to cut, and they burn.
@@ -21,6 +21,6 @@ wg-diona-room-pull-in = You begin to gather yourself.
 wg-diona-room-in = The vines run back into { THE($user) }.
 wg-diona-room-withered = The vines wither all at once!
 wg-diona-room-step = Someone steps here.
-wg-diona-room-verb-pat = Pat them with a vine
+wg-diona-room-verb-pat = Pat Them with a Vine
 wg-diona-room-pat = A vine reaches up and pats { THE($target) } on the head.
 wg-diona-room-examine = { CAPITALIZE(POSS-ADJ($user)) } vines run all over the place.

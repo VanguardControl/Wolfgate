@@ -1,5 +1,5 @@
 # The root road (WGRootRoadSystem).
-ent-WGActionPlantCutting = Plant a cutting
+ent-WGActionPlantCutting = Plant a Cutting
     .desc = Set a cutting of yourself in a world's open soil. It takes 10 seconds, some of your sap and water, and 10 minutes to grow into a tree of your root road. You can have four.
 ent-WGRootCutting = root cutting
     .desc = A slip of living wood, set in the ground on purpose.
@@ -30,9 +30,9 @@ wg-diona-road-shake = { CAPITALIZE(THE($tree)) } shakes and creaks! Something is
 wg-diona-road-gone = { CAPITALIZE(THE($user)) } is gone into the ground.
 wg-diona-road-rise = { CAPITALIZE(THE($user)) } rises out of the ground.
 
-wg-diona-road-verbs = Go by root road
+wg-diona-road-verbs = Go by Root Road
 wg-diona-road-verb-travel-message = It takes 20 seconds, and any hit stops it. You take what you wear and carry, and nobody else. The road then rests for 3 minutes.
-wg-diona-road-verb-wither = Let it wither
+wg-diona-road-verb-wither = Let It Wither
 wg-diona-road-verb-wither-message = The tree goes at once, and you can plant another.
 wg-diona-road-verb-knock = Knock
 wg-diona-road-verb-knock-message = Whoever this tree belongs to hears what you say beside it for the next 15 seconds, and nobody else.
