@@ -123,6 +123,16 @@ public sealed partial class SiliconLawSystem : SharedSiliconLawSystem
             return;
         // WOLFGATE END
 
+        // WOLFGATE(ShipAi) START: split out, so that an open window follows a change of laws
+        WgShowLaws(uid);
+    }
+
+    private void WgShowLaws(EntityUid uid)
+    {
+        if (!_userInterface.IsUiOpen(uid, SiliconLawsUiKey.Key))
+            return;
+
+        // WOLFGATE END
         TryComp(uid, out IntrinsicRadioTransmitterComponent? intrinsicRadio);
         HashSet<string>? radioChannels = null;
         if (intrinsicRadio != null)
@@ -133,7 +143,7 @@ public sealed partial class SiliconLawSystem : SharedSiliconLawSystem
         }
 
         var state = new SiliconLawBuiState(GetLaws(uid).Laws, radioChannels);
-        _userInterface.SetUiState(args.Entity, SiliconLawsUiKey.Key, state);
+        _userInterface.SetUiState(uid, SiliconLawsUiKey.Key, state); // WOLFGATE(ShipAi): was args.Entity, the same one
     }
 
     private void OnPlayerSpawnComplete(EntityUid uid, SiliconLawBoundComponent component, PlayerSpawnCompleteEvent args)
@@ -276,6 +286,7 @@ public sealed partial class SiliconLawSystem : SharedSiliconLawSystem
     public override void NotifyLawsChanged(EntityUid uid, SoundSpecifier? cue = null)
     {
         base.NotifyLawsChanged(uid, cue);
+        WgShowLaws(uid); // WOLFGATE(ShipAi): an open window shows the new laws
 
         if (!TryComp<ActorComponent>(uid, out var actor))
             return;
@@ -321,6 +332,10 @@ public sealed partial class SiliconLawSystem : SharedSiliconLawSystem
         component.Lawset.Laws = newLaws;
         if (!silent) // AiRemoteControl - silent
             NotifyLawsChanged(target, cue);
+        // WOLFGATE(ShipAi) START: a silent change still shows in an open window
+        else
+            WgShowLaws(target);
+        // WOLFGATE END
     }
 
     protected override void OnUpdaterInsert(Entity<SiliconLawUpdaterComponent> ent, ref EntInsertedIntoContainerMessage args)
