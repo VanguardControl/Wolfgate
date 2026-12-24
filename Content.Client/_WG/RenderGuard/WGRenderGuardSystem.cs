@@ -16,15 +16,21 @@ public sealed partial class WGRenderGuardSystem : EntitySystem
     [Dependency] private SpriteSystem _sprite = default!;
 
     /// <summary>How long to wait after a search that found nothing to repair.</summary>
-    private static readonly TimeSpan RetryInterval = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan SearchInterval = TimeSpan.FromSeconds(0.5);
 
+    /// <summary>How often to log that a search found nothing.</summary>
+    private static readonly TimeSpan LogInterval = TimeSpan.FromSeconds(10);
+
+    private WGRenderGuardOverlay _overlay = default!;
     private TimeSpan _nextSearch;
+    private TimeSpan _nextLog;
     private readonly List<string> _brokenPasses = new();
 
     public override void Initialize()
     {
         base.Initialize();
-        _overlays.AddOverlay(new WGRenderGuardOverlay(this));
+        SubscribeLocalEvent<SpriteComponent, ComponentShutdown>(OnSpriteShutdown);
+        _overlays.AddOverlay(_overlay = new WGRenderGuardOverlay(this));
     }
 
     public override void Shutdown()
@@ -42,12 +48,37 @@ public sealed partial class WGRenderGuardSystem : EntitySystem
         var repaired = Repair();
         if (repaired.Count == 0)
         {
-            _nextSearch = _timing.RealTime + RetryInterval;
+            _nextSearch = _timing.RealTime + SearchInterval;
+            if (_timing.RealTime < _nextLog)
+                return;
+
+            _nextLog = _timing.RealTime + LogInterval;
             Log.Error("The last frame stopped while sprites were drawn, and none was found that can't be.");
             return;
         }
 
         Log.Error($"The last frame stopped while sprites were drawn. Repaired: {string.Join("; ", repaired)}.");
+    }
+
+    /// <summary>
+    /// A sprite deleted between a failed frame and the next is still in the engine's list, where no search finds it, so
+    /// whatever could throw comes off it as it goes.
+    /// </summary>
+    private void OnSpriteShutdown(Entity<SpriteComponent> ent, ref ComponentShutdown args)
+    {
+        if (!_overlay.Failed)
+            return;
+
+        _sprite.ClearPostShaders(ent.Comp);
+        foreach (var spriteLayer in ent.Comp.AllLayers)
+        {
+            if (spriteLayer is not SpriteComponent.Layer layer)
+                continue;
+
+            layer.Shader = null;
+            layer.ShaderPrototype = null;
+            layer.CopyToShaderParameters = null;
+        }
     }
 
     /// <summary>Takes off every sprite what would throw as it is drawn, and says what that was.</summary>

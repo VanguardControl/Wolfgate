@@ -16,6 +16,9 @@ public sealed class WGRenderGuardOverlay : Overlay
     /// <summary>The viewports whose sprites are being drawn.</summary>
     private readonly HashSet<long> _drawing = new();
 
+    /// <summary>Between frames, whether a viewport's last one stopped while its sprites were drawn.</summary>
+    public bool Failed => _drawing.Count > 0;
+
     public WGRenderGuardOverlay(WGRenderGuardSystem guard)
     {
         _guard = guard;

@@ -11,6 +11,10 @@ every later frame, even after its entity is deleted. Clients run the stock engin
 - `WGRenderGuardSystem.Repair` then goes through the client's sprites, before the next frame draws them. It takes off
   shader passes with a missing or disposed shader, clears disposed shaders off layers and hides mask layers (displacement
   maps, erase masks) whose target layer is gone. The player loses a frame or two.
+- A sprite deleted between the failed frame and the next can't be found by then, so its shaders and masks come off as it
+  shuts down.
+- A sprite that throws for any other reason isn't repaired. The search runs again every half second and says so in the
+  log every ten.
 - What it repaired goes to the client log as an error, which bug reports carry. Fix the system that left the sprite
   that way.
 
