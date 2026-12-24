@@ -85,7 +85,7 @@ public sealed partial class WGChargingComponent : Component
 
     /// <summary>Whether they are running, and until when at most.</summary>
     [ViewVariables]
-    public bool Running;
+    public bool UnderWay;
 
     [ViewVariables, AutoPausedField]
     public TimeSpan Ends;

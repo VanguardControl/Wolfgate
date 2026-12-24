@@ -71,7 +71,7 @@ public sealed class HornsTest : OniClientTest
         // They dodge to the side, as a player holding a movement key does.
         await Server.WaitAssertion(() =>
         {
-            Assert.That(SEntMan.GetComponent<WGChargingComponent>(SPlayer).Running, Is.True);
+            Assert.That(SEntMan.GetComponent<WGChargingComponent>(SPlayer).UnderWay, Is.True);
             SEntMan.System<SharedMoverController>().SetWishDir((target, SEntMan.GetComponent<InputMoverComponent>(target)), new Vector2(0f, 1f));
             Assert.That(SEntMan.System<WGMeleeCombatSystem>().TryDodge(target), Is.True);
         });

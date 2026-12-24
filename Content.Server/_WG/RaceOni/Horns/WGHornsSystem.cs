@@ -110,7 +110,7 @@ public sealed partial class WGHornsSystem : EntitySystem
         var charging = EntityQueryEnumerator<WGChargingComponent, WGHornsComponent>();
         while (charging.MoveNext(out var uid, out var charge, out var horns))
         {
-            if (charge.Running)
+            if (charge.UnderWay)
                 Run((uid, horns), charge, now);
             else if (!_strength.CanKeep(uid) || _strength.IsCarriedOrPulled(uid) || HasComp<PacifiedComponent>(uid) || HasMoved(uid, charge))
                 RemComp<WGChargingComponent>(uid);
@@ -193,7 +193,7 @@ public sealed partial class WGHornsSystem : EntitySystem
     {
         // A door may have shut in the meantime, or a floor gone.
         var length = MathF.Min(charge.Length, _move.Room(ent, _transform.GetMapCoordinates(ent), charge.Way, charge.Length, out _));
-        charge.Running = true;
+        charge.UnderWay = true;
         charge.Ends = now + TimeSpan.FromSeconds(length / ent.Comp.Speed + 0.1f);
         charge.Length = length;
         Dirty(ent, charge);
