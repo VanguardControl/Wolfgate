@@ -22,7 +22,7 @@ public sealed partial class CharacterStudioWindow
     public Action? OnBodyShown;
 
     /// <summary>The body the dolls wear, or null for the species' own.</summary>
-    public BodyRigData? ShownBody => _localBody;
+    public BodyRigData? DollBody => _localBody;
 
     private bool SpeciesHasVisor =>
         _character != null && WGVisorCode.HasVisor(_character.Species, _proto, _entMan.ComponentFactory);

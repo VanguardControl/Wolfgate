@@ -196,8 +196,8 @@ public sealed partial class HumanoidProfileEditor
             var skin = Profile.Appearance.SkinColor;
             var eyes = Profile.Appearance.EyeColor;
             // Each edit in the studio makes another body, so the same one has the same picture.
-            if (!ReferenceEquals(made.Rig, studio.ShownBody) || made.Skin != skin || made.Eyes != eyes)
-                made = (studio.ShownBody, skin, eyes, WGVisorBody.Of(studio.ShownBody, skin, eyes));
+            if (!ReferenceEquals(made.Rig, studio.DollBody) || made.Skin != skin || made.Eyes != eyes)
+                made = (studio.DollBody, skin, eyes, WGVisorBody.Of(studio.DollBody, skin, eyes));
 
             var body = made.Body;
             var on = made.Rig == null ? WGVisorBase.Head : body == null ? WGVisorBase.None : WGVisorBase.Part;
