@@ -75,15 +75,28 @@ guard, dodge, swing or pull, and their gun spread factor is 1.5 where it was 4. 
 With both hands empty a punch does 11 where it did 5.5, the Oni's own tenth included, and a bare guard costs the same as one with a weapon. A grip on
 somebody counts as empty. Gloves that are a weapon don't.
 
-- The heavy blow is `WGMeleeModeThrow`: half damage, 20 stamina, and nothing at all against someone who stands, isn't exposed
-  and isn't in the thrower's grip (`WGMeleeCombatSystem.NoGrip`). A dodge or a raised guard stops it like any blow. The mode key
-  switches to the ordinary Strike, and with anything in either hand the heavy blow is a Strike anyway.
-- `WGPersonThrowSystem` settles where the target lands before they leave the ground: at most 3 tiles, short of the first solid
-  thing on three lines a body wide, and short of the last floor before space, a chasm or lava. Whoever slides past that spot
-  is put back on it. Something solid in the way deals 10 Blunt.
-- The target lies on their back for 1.5 seconds and is no longer exposed, so they can guard. For 6 seconds nobody can throw
-  them again (`WGThrownDownComponent`, on the target).
-- Nobody is thrown in zero gravity, out of a seat, or when they weigh more than 1.5 times the thrower.
+
+### Schools
+
+`WGHandSchoolsComponent` holds the round of modes the attack mode key goes through with both hands empty: Plain Hands and two of
+Mountain, River and Bell (`open_hands.yml`). A player picks theirs as traits, two points in a category of their own. What is
+left open is filled with Mountain and River. With anything in either hand only Plain Hands is left.
+
+- Right-click with bare hands shoves. Only a mode with `bareHanded` winds up a heavy blow on that key
+  (`WGMeleeCombatSystem.FistsWindUp`, read by the client's melee system).
+- A change of stance takes a second. Until then there is no ring, no heavy blow and nothing else the school gives.
+- Mountain pushes someone back 2 tiles on their feet, guard or no guard, and does no damage. A shove on the Oni fails, and they
+  can't dodge. A xeno's tackle still works on them.
+- River catches the arm when the Oni parries a light blow: the attacker is held, and turned past to the other side if there is
+  room. Its heavy blow throws whoever is held, the way the Oni faces, for 20 stamina. It does nothing without somebody held.
+- Bell winds up in a second, takes twice what a guard usually pays and can't be deflected. It does half damage to a body.
+- `WGStanceOverlay` draws the ring on the floor: corners, a wave or a bell's mouth.
+
+`WGPersonMoveSystem` moves people for every part of this module. It settles where they stop before they leave: short of the
+first solid thing on three lines a body wide, and short of the last floor before space, a chasm or lava. Whoever slides past
+that spot is put back on it. For 6 seconds nobody can move them again, by any of these moves (`WGMovedAsideComponent`, on the one
+who was moved). Nobody is moved in zero gravity, out of a seat, or at more than 1.5 times the Oni's weight. Someone who isn't
+in a fight (`WGMeleeCombatSystem.IsFighting`) is pushed one tile at most and never thrown.
 
 ## Stand behind me
 
@@ -175,8 +188,9 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 - [`Content.Server/_WG/RaceOni/OneArm/CarryingSystem.OneArm.cs`](OneArm/CarryingSystem.OneArm.cs)
 - [`Content.Server/_WG/RaceOni/OneArm/WGOneArmCarrySystem.cs`](OneArm/WGOneArmCarrySystem.cs)
 - [`Content.Server/_WG/RaceOni/OneArm/WGOnOneArmComponent.cs`](OneArm/WGOnOneArmComponent.cs)
-- [`Content.Server/_WG/RaceOni/OpenHands/WGPersonThrowSystem.cs`](OpenHands/WGPersonThrowSystem.cs)
-- [`Content.Server/_WG/RaceOni/OpenHands/WGThrownDownComponent.cs`](OpenHands/WGThrownDownComponent.cs)
+- [`Content.Server/_WG/RaceOni/OpenHands/WGMovedAsideComponent.cs`](OpenHands/WGMovedAsideComponent.cs)
+- [`Content.Server/_WG/RaceOni/OpenHands/WGPersonMoveSystem.cs`](OpenHands/WGPersonMoveSystem.cs)
+- [`Content.Server/_WG/RaceOni/OpenHands/WGSchoolMovesSystem.cs`](OpenHands/WGSchoolMovesSystem.cs)
 - [`Content.Server/_WG/RaceOni/SharedGourd/WGGourdComponents.cs`](SharedGourd/WGGourdComponents.cs)
 - [`Content.Server/_WG/RaceOni/SharedGourd/WGSakeSystem.cs`](SharedGourd/WGSakeSystem.cs)
 - [`Content.Server/_WG/RaceOni/SharedGourd/WGSharedGourdSystem.cs`](SharedGourd/WGSharedGourdSystem.cs)
@@ -207,6 +221,8 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 - [`Content.Shared/_WG/RaceOni/HoldDoor/WGHoldingDoorComponent.cs`](../../../Content.Shared/_WG/RaceOni/HoldDoor/WGHoldingDoorComponent.cs)
 - [`Content.Shared/_WG/RaceOni/HoldDoor/WGRaiseDoorDoAfterEvent.cs`](../../../Content.Shared/_WG/RaceOni/HoldDoor/WGRaiseDoorDoAfterEvent.cs)
 - [`Content.Shared/_WG/RaceOni/OneArm/WGOneArmCarrierComponent.cs`](../../../Content.Shared/_WG/RaceOni/OneArm/WGOneArmCarrierComponent.cs)
+- [`Content.Shared/_WG/RaceOni/OpenHands/WGHandSchoolsComponent.cs`](../../../Content.Shared/_WG/RaceOni/OpenHands/WGHandSchoolsComponent.cs)
+- [`Content.Shared/_WG/RaceOni/OpenHands/WGHandSchoolsSystem.cs`](../../../Content.Shared/_WG/RaceOni/OpenHands/WGHandSchoolsSystem.cs)
 - [`Content.Shared/_WG/RaceOni/OpenHands/WGMeleeCombatSystem.OpenHands.cs`](../../../Content.Shared/_WG/RaceOni/OpenHands/WGMeleeCombatSystem.OpenHands.cs)
 - [`Content.Shared/_WG/RaceOni/OpenHands/WGOpenHandsComponent.cs`](../../../Content.Shared/_WG/RaceOni/OpenHands/WGOpenHandsComponent.cs)
 - [`Content.Shared/_WG/RaceOni/OpenHands/WGOpenHandsSystem.cs`](../../../Content.Shared/_WG/RaceOni/OpenHands/WGOpenHandsSystem.cs)
@@ -233,8 +249,10 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 - [`Content.Client/_WG/RaceOni/MeleeWeaponSystem.Fists.cs`](../../../Content.Client/_WG/RaceOni/MeleeWeaponSystem.Fists.cs)
 - [`Content.Client/_WG/RaceOni/WGArmWrestleUiSystem.cs`](../../../Content.Client/_WG/RaceOni/WGArmWrestleUiSystem.cs)
 - [`Content.Client/_WG/RaceOni/WGArmWrestleWindow.cs`](../../../Content.Client/_WG/RaceOni/WGArmWrestleWindow.cs)
+- [`Content.Client/_WG/RaceOni/WGFloorInk.cs`](../../../Content.Client/_WG/RaceOni/WGFloorInk.cs)
 - [`Content.Client/_WG/RaceOni/WGOniBreathVisualsSystem.cs`](../../../Content.Client/_WG/RaceOni/WGOniBreathVisualsSystem.cs)
 - [`Content.Client/_WG/RaceOni/WGShoulderedVisualsSystem.cs`](../../../Content.Client/_WG/RaceOni/WGShoulderedVisualsSystem.cs)
+- [`Content.Client/_WG/RaceOni/WGStanceOverlay.cs`](../../../Content.Client/_WG/RaceOni/WGStanceOverlay.cs)
 - [`Content.Client/_WG/RaceOni/WGTripodVisualsSystem.cs`](../../../Content.Client/_WG/RaceOni/WGTripodVisualsSystem.cs)
 
 ### Integration tests
@@ -242,7 +260,7 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/ArmWrestleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/ArmWrestleTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/BreathTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/BreathTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/FeastTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/FeastTest.cs)
-- [`Content.IntegrationTests/Tests/_WG/RaceOni/FistsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/FistsTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/RaceOni/HandSchoolsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/HandSchoolsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/HoldDoorTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/HoldDoorTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/OneArmCarryTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/OneArmCarryTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/OniClientTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/OniClientTest.cs)
@@ -262,6 +280,7 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 - [`Resources/Prototypes/_WG/RaceOni/feast.yml`](../../../Resources/Prototypes/_WG/RaceOni/feast.yml)
 - [`Resources/Prototypes/_WG/RaceOni/gourd.yml`](../../../Resources/Prototypes/_WG/RaceOni/gourd.yml)
 - [`Resources/Prototypes/_WG/RaceOni/open_hands.yml`](../../../Resources/Prototypes/_WG/RaceOni/open_hands.yml)
+- [`Resources/Prototypes/_WG/RaceOni/traits.yml`](../../../Resources/Prototypes/_WG/RaceOni/traits.yml)
 - [`Resources/Prototypes/_WG/RaceOni/tripod.yml`](../../../Resources/Prototypes/_WG/RaceOni/tripod.yml)
 - [`Resources/Prototypes/_WG/RaceOni/weapons.yml`](../../../Resources/Prototypes/_WG/RaceOni/weapons.yml)
 

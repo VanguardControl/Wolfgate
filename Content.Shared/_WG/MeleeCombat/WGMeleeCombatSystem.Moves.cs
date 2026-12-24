@@ -37,6 +37,9 @@ public sealed partial class WGMeleeCombatSystem
             !CanFight(user) || IsAttackLocked(user) || melee.NextAttack > _timing.CurTime)
             return false;
 
+        if (weapon == user && !CanUseSchool(user))
+            return false;
+
         // A blow the weapon would refuse on release, such as an unwielded two-hander's, isn't wound up or paid for.
         var attempt = new AttemptMeleeEvent(user);
         RaiseLocalEvent(weapon, ref attempt);
@@ -255,7 +258,7 @@ public sealed partial class WGMeleeCombatSystem
         // A body reeling from a parry, deflection, clash or feint can't slip away from the punish, and a committed
         // heavy can't be dodge-cancelled.
         var now = _timing.CurTime;
-        if (now < combatant.NextDodge || IsAttackLocked(uid) ||
+        if (now < combatant.NextDodge || IsAttackLocked(uid) || Stance(uid)?.Rooted == true ||
             combatant.WindupWeapon is { } windup && Committed(uid, combatant, windup))
         {
             NotReady(uid);
@@ -310,6 +313,10 @@ public sealed partial class WGMeleeCombatSystem
     {
         if (TryComp<WGMeleeModesComponent>(weapon, out var own) && own.Modes.Count > 0)
             return own.Modes;
+
+        // The schools a pair of empty hands was taught (RaceOni).
+        if (weapon == user && TryComp<WGHandSchoolsComponent>(user, out var schools) && schools.Modes.Count > 0)
+            return schools.Modes;
 
         var tuning = TryComp<WGMeleeCombatantComponent>(user, out var combatant) ? combatant.Tuning : DefaultTuning;
         if (!_proto.TryIndex(tuning, out var proto))
@@ -384,7 +391,7 @@ public sealed partial class WGMeleeCombatSystem
         if (!_proto.TryIndex(modes[Math.Clamp(index, 0, modes.Count - 1)], out var mode))
             return NoMode;
 
-        return mode.ThrowDistance > 0f && !_openHands.HasEmptyHands(user) ? OrdinaryMode(modes) : mode;
+        return mode.BareHanded && !_openHands.HasEmptyHands(user) ? OrdinaryMode(modes) : mode;
     }
 
     /// <summary>Names a weapon's current attack mode and its others on examine.</summary>
@@ -440,6 +447,8 @@ public sealed partial class WGMeleeCombatSystem
         var own = EnsureComp<WGMeleeModesComponent>(weapon);
         own.Index = (own.Index + 1) % modes.Count;
         Dirty(weapon, own);
+        if (weapon == uid)
+            ChangeStance(uid);
 
         if (_proto.TryIndex(modes[own.Index], out var mode))
         {

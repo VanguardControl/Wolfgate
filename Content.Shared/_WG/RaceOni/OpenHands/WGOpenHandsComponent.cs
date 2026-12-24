@@ -19,10 +19,6 @@ public sealed partial class WGOpenHandsComponent : Component
     [DataField]
     public TimeSpan DownTime = TimeSpan.FromSeconds(1.5);
 
-    /// <summary>How long a thrown person can't be thrown again, by anyone.</summary>
-    [DataField]
-    public TimeSpan Mercy = TimeSpan.FromSeconds(6);
-
     /// <summary>Blunt damage from being thrown into a wall.</summary>
     [DataField]
     public float WallDamage = 10f;
@@ -30,6 +26,14 @@ public sealed partial class WGOpenHandsComponent : Component
     /// <summary>How fast a thrown person flies, in tiles a second.</summary>
     [DataField]
     public float Speed = 9f;
+
+    /// <summary>How fast someone pushed walks back, in tiles a second.</summary>
+    [DataField]
+    public float PushSpeed = 4.5f;
+
+    /// <summary>How far a push moves someone who isn't in a fight, in tiles.</summary>
+    [DataField]
+    public float GentlePush = 1f;
 
     /// <summary>The heaviest body that can be thrown, in times the thrower's own mass.</summary>
     [DataField]

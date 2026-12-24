@@ -9,8 +9,7 @@
   - type: WGTripod
   - type: WGHeavyGunner
   - type: WGOpenHands
-  - type: WGMeleeModes
-    modes: [ WGMeleeModeThrow, WGMeleeModeBlunt ]
+  - type: WGHandSchools
   - type: WGGuardian
   - type: WGOniBreath
   - type: WGOniArms

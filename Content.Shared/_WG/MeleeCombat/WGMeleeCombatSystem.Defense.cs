@@ -1,6 +1,5 @@
 using Content.Shared.Damage.Components;
 using Content.Shared.Mobs.Components;
-using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Movement.Systems;
 using Content.Shared.Popups;
 using Content.Shared.Weapons.Melee;
@@ -211,7 +210,11 @@ public sealed partial class WGMeleeCombatSystem
         }
 
         if (HoldGuard(attacker, weapon, (target, defender), defense, cost))
+        {
+            var guarded = new WGMeleeGuardedEvent(attacker, weapon, heavy, mode);
+            RaiseLocalEvent(target, ref guarded);
             return true;
+        }
 
         // The guard gave way: the blow lands and leaves the body open.
         Land(attacker, target, weapon, defender, mode, damage, heavy);
@@ -262,18 +265,10 @@ public sealed partial class WGMeleeCombatSystem
         return false;
     }
 
-    /// <summary>
-    /// Whether a throwing blow finds nothing to hold: its target stands, isn't exposed and isn't in the attacker's grip.
-    /// Such a blow does nothing.
-    /// </summary>
+    /// <summary>Whether a throwing blow finds nothing to hold: its target isn't in the attacker's grip. Such a blow does nothing.</summary>
     private bool NoGrip(EntityUid attacker, EntityUid target, WGMeleeModePrototype mode, bool heavy)
     {
-        if (!heavy || mode.ThrowDistance <= 0f || IsExposed(target) || _standing.IsDown(target) || !HasComp<MobStateComponent>(target)
-            || TryComp<PullerComponent>(attacker, out var puller) && puller.Pulling == target)
-            return false;
-
-        _popup.PopupPredicted(Loc.GetString("wg-melee-no-grip", ("target", target)), target, attacker, PopupType.Small);
-        return true;
+        return heavy && mode.ThrowDistance > 0f && HasComp<MobStateComponent>(target) && Held(attacker) != target;
     }
 
     /// <summary>
@@ -345,7 +340,7 @@ public sealed partial class WGMeleeCombatSystem
         if (!heavy && TryComp<WGMeleeCombatantComponent>(attacker, out var striker))
             striker.LightLanded = true;
 
-        var landed = new WGMeleeLandedEvent(attacker, weapon, heavy, heavy ? mode.ThrowDistance : 0f);
+        var landed = new WGMeleeLandedEvent(attacker, weapon, heavy, mode);
         RaiseLocalEvent(target, ref landed);
 
         // Past the commit point the heavy keeps coming: the blow still hurts, but only an early read stops it.
@@ -386,6 +381,8 @@ public sealed partial class WGMeleeCombatSystem
         _stamina.TakeStaminaDamage(defender, -(Stat(defender, defense, WGMeleeStat.ParryStaminaRefund) +
                                                Stat(defender, defense, WGMeleeStat.GuardRaiseCost)), visual: false);
         TurnAside(attacker, weapon, defender, defense, WGMeleeEffect.Parried, "wg-melee-parried");
+        var parried = new WGMeleeParriedEvent(attacker, weapon);
+        RaiseLocalEvent(defender, ref parried);
     }
 
     /// <summary>

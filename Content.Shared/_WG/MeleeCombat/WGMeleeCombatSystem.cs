@@ -397,6 +397,8 @@ public sealed partial class WGMeleeCombatSystem : EntitySystem
                     combatant.ReleasedAt = now;
                     EndWindup((attacker, combatant));
                     _breath.EndSteady(attacker);
+                    var released = new WGMeleeHeavyReleasedEvent(weapon, CurrentMode(attacker, weapon));
+                    RaiseLocalEvent(attacker, ref released);
                     if (!_gravity.IsWeightless(attacker))
                     {
                         var lunge = Stat(attacker, weapon, WGMeleeStat.HeavyLungeDistance);
@@ -408,8 +410,8 @@ public sealed partial class WGMeleeCombatSystem : EntitySystem
                 }
 
                 // A second blade following up a released heavy lands as one too.
-                if (!fromInput && HasComp<ActiveMultihitComponent>(weapon) && combatant.ReleasedAt is { } released &&
-                    now - released <= FollowUpWindow)
+                if (!fromInput && HasComp<ActiveMultihitComponent>(weapon) && combatant.ReleasedAt is { } last &&
+                    now - last <= FollowUpWindow)
                     combatant.Releasing = true;
 
                 // Guns that club with their alt key swing at once.

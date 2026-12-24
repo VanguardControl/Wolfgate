@@ -1,18 +1,14 @@
 using System.Numerics;
-using Content.Server.Administration.Logs;
 using Content.Server.Tiles;
-using Content.Shared._WG.MeleeCombat;
 using Content.Shared._WG.RaceOni.OpenHands;
 using Content.Shared.Buckle.Components;
 using Content.Shared.Chasm;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
-using Content.Shared.Database;
 using Content.Shared.FixedPoint;
 using Content.Shared.Gravity;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Maps;
-using Content.Shared.Mobs.Components;
 using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Movement.Pulling.Systems;
 using Content.Shared.Physics;
@@ -31,14 +27,13 @@ using Robust.Shared.Timing;
 namespace Content.Server._WG.RaceOni.OpenHands;
 
 /// <summary>
-/// The throw at the end of a heavy blow with empty hands. Where someone lands is settled before they leave the ground:
-/// at most the mode's distance, short of anything solid, and never off a deck, into a chasm or onto lava. The wait before
-/// the next throw is on the one thrown.
+/// Puts people somewhere else, for every move of an Oni's that does. Where someone stops is settled before they leave their
+/// spot: short of anything solid, and never off a deck, into a chasm or onto lava. The wait before anyone can do it to them
+/// again is on the one who was moved.
 /// </summary>
-public sealed partial class WGPersonThrowSystem : EntitySystem
+public sealed partial class WGPersonMoveSystem : EntitySystem
 {
     [Dependency] private DamageableSystem _damage = default!;
-    [Dependency] private IAdminLogManager _adminLog = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private PullingSystem _pulling = default!;
@@ -50,10 +45,11 @@ public sealed partial class WGPersonThrowSystem : EntitySystem
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private ThrowingSystem _throwing = default!;
     [Dependency] private TurfSystem _turf = default!;
-    [Dependency] private WGMeleeCombatSystem _melee = default!;
-    [Dependency] private WGOpenHandsSystem _open = default!;
 
     private static readonly ProtoId<DamageTypePrototype> Blunt = "Blunt";
+
+    /// <summary>How long nobody can move the same person again.</summary>
+    public static readonly TimeSpan Mercy = TimeSpan.FromSeconds(6);
 
     /// <summary>Half the width of the lane that has to be clear, and how far short of a wall a body stops, in tiles.</summary>
     private const float LaneWidth = 0.3f;
@@ -62,121 +58,97 @@ public sealed partial class WGPersonThrowSystem : EntitySystem
     /// <summary>The steps in which the floor along the way is looked at, in tiles.</summary>
     private const float Step = 0.25f;
 
-    /// <summary>A flight shorter than this just puts them down where they are.</summary>
+    /// <summary>A way shorter than this leaves them where they are.</summary>
     private const float Shortest = 0.3f;
-
-    /// <summary>Throws waiting for the blow that starts them to finish.</summary>
-    private readonly List<(EntityUid Thrower, EntityUid Target, float Distance)> _waiting = new();
 
     /// <inheritdoc/>
     public override void Initialize()
     {
         base.Initialize();
-        SubscribeLocalEvent<MobStateComponent, WGMeleeLandedEvent>(OnLanded);
-        SubscribeLocalEvent<WGThrownDownComponent, RejuvenateEvent>(OnRejuvenate);
+        SubscribeLocalEvent<WGMovedAsideComponent, RejuvenateEvent>(OnRejuvenate);
     }
 
     /// <inheritdoc/>
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
-        if (_waiting.Count > 0)
-        {
-            foreach (var (thrower, target, distance) in _waiting.ToArray())
-            {
-                if (!TerminatingOrDeleted(thrower) && !TerminatingOrDeleted(target) && TryComp<WGOpenHandsComponent>(thrower, out var hands))
-                    TryThrow((thrower, hands), target, distance);
-            }
-
-            _waiting.Clear();
-        }
-
         var now = _timing.CurTime;
-        var query = EntityQueryEnumerator<WGThrownDownComponent>();
-        while (query.MoveNext(out var uid, out var thrown))
+        var query = EntityQueryEnumerator<WGMovedAsideComponent>();
+        while (query.MoveNext(out var uid, out var moved))
         {
-            if (thrown.From != null && (now >= thrown.Lands || !HasComp<ThrownItemComponent>(uid)))
-                Land((uid, thrown));
+            if (moved.From != null && (now >= moved.Lands || !HasComp<ThrownItemComponent>(uid)))
+                Land((uid, moved));
 
-            if (thrown.From == null && now >= thrown.Until)
-                RemCompDeferred<WGThrownDownComponent>(uid);
+            if (moved.From == null && now >= moved.Until)
+                RemCompDeferred<WGMovedAsideComponent>(uid);
         }
     }
 
-    private void OnLanded(Entity<MobStateComponent> ent, ref WGMeleeLandedEvent args)
+    /// <summary>Whether someone was moved a moment ago, by anyone, and is left alone for now.</summary>
+    public bool IsSpared(EntityUid uid)
     {
-        // Bare hands only: the mode comes with the fists, so the weapon is the thrower.
-        if (args.ThrowDistance > 0f && args.Weapon == args.Attacker && CanThrow(args.Attacker, ent))
-            _waiting.Add((args.Attacker, ent.Owner, args.ThrowDistance));
+        return TryComp<WGMovedAsideComponent>(uid, out var moved) && _timing.CurTime < moved.Until;
     }
 
-    /// <summary>Whether someone's empty hands can throw this body now: it is open or in their grip, and wasn't thrown just now.</summary>
-    public bool CanThrow(EntityUid thrower, EntityUid target)
+    /// <summary>Notes that someone was just put somewhere else.</summary>
+    public void Spare(EntityUid uid, EntityUid by)
     {
-        if (!TryComp<WGOpenHandsComponent>(thrower, out var hands) || !_open.HasEmptyHands(thrower))
-            return false;
-
-        if (!_melee.IsExposed(target) && CompOrNull<PullerComponent>(thrower)?.Pulling != target)
-            return false;
-
-        if (TryComp<WGThrownDownComponent>(target, out var thrown) && _timing.CurTime < thrown.Until)
-            return false;
-
-        return !Transform(target).Anchored && !(TryComp<BuckleComponent>(target, out var buckle) && buckle.Buckled)
-               && !_gravity.IsWeightless(target) && !_gravity.IsWeightless(thrower)
-               && TryComp<PhysicsComponent>(thrower, out var own) && TryComp<PhysicsComponent>(target, out var body)
-               && body.BodyType is BodyType.Dynamic or BodyType.KinematicController && body.Mass <= own.Mass * hands.MaxMass;
+        var moved = EnsureComp<WGMovedAsideComponent>(uid);
+        moved.Until = _timing.CurTime + Mercy;
+        moved.By = by;
     }
 
-    /// <summary>Throws someone away from the thrower, as far as there is room.</summary>
-    public bool TryThrow(Entity<WGOpenHandsComponent> ent, EntityUid target, float distance)
+    /// <summary>Whether this body can be moved by that one now: it stands or lies free, isn't too heavy and wasn't moved just now.</summary>
+    public bool CanMove(EntityUid by, EntityUid target)
     {
-        if (!CanThrow(ent, target))
-            return false;
+        var heaviest = CompOrNull<WGOpenHandsComponent>(by)?.MaxMass ?? 1f;
+        return by != target && !IsSpared(target) && !Transform(target).Anchored
+               && !(TryComp<BuckleComponent>(target, out var buckle) && buckle.Buckled)
+               && !_gravity.IsWeightless(target) && !_gravity.IsWeightless(by)
+               && TryComp<PhysicsComponent>(by, out var own) && TryComp<PhysicsComponent>(target, out var body)
+               && body.BodyType is BodyType.Dynamic or BodyType.KinematicController && body.Mass <= own.Mass * heaviest;
+    }
 
-        var here = _transform.GetMapCoordinates(target);
-        var way = here.Position - _transform.GetWorldPosition(ent);
-        if (way.LengthSquared() < 0.0001f)
-            way = _transform.GetWorldRotation(ent).ToWorldVec();
+    /// <summary>
+    /// Sends someone off, as far as there is room. With a <paramref name="down"/> time they land on their back, without
+    /// one they stay on their feet.
+    /// </summary>
+    public bool TrySend(EntityUid by, EntityUid target, Vector2 way, float distance, float speed, TimeSpan? down = null, float wallDamage = 0f)
+    {
+        if (!CanMove(by, target) || way.LengthSquared() < 0.0001f)
+            return false;
 
         way = Vector2.Normalize(way);
+        var here = _transform.GetMapCoordinates(target);
         var length = Room(target, here, way, distance, out var wall);
-
         if (TryComp<PullableComponent>(target, out var pullable) && pullable.Puller != null)
             _pulling.TryStopPull(target, pullable);
 
-        var now = _timing.CurTime;
-        var thrown = EnsureComp<WGThrownDownComponent>(target);
-        thrown.Until = now + ent.Comp.Mercy;
-        thrown.Thrower = ent;
-        thrown.WallDamage = wall ? ent.Comp.WallDamage : 0f;
-        thrown.From = _transform.GetMoverCoordinates(target);
-        thrown.Spot = _transform.ToCoordinates(thrown.From.Value.EntityId, new MapCoordinates(here.Position + way * length, here.MapId));
-        thrown.Lands = now + TimeSpan.FromSeconds(length / ent.Comp.Speed + 0.1f);
-
-        // On their back, but no longer open: they can guard from the floor.
-        _stun.TryKnockdown(target, ent.Comp.DownTime, true);
-        _melee.EndExposure(target);
-        _popup.PopupEntity(Loc.GetString("wg-oni-throw", ("user", Identity.Entity(ent, EntityManager)), ("target", Identity.Entity(target, EntityManager))),
-            target, PopupType.MediumCaution);
-        _adminLog.Add(LogType.Throw, LogImpact.Low, $"{ToPrettyString(ent.Owner):player} threw {ToPrettyString(target):target} with their hands");
+        Spare(target, by);
+        var moved = Comp<WGMovedAsideComponent>(target);
+        moved.WallDamage = wall ? wallDamage : 0f;
+        moved.From = _transform.GetMoverCoordinates(target);
+        moved.Spot = _transform.ToCoordinates(moved.From.Value.EntityId, new MapCoordinates(here.Position + way * length, here.MapId));
+        moved.Lands = _timing.CurTime + TimeSpan.FromSeconds(length / speed + 0.1f);
+        if (down is { } time)
+            _stun.TryKnockdown(target, time, true);
 
         if (length < Shortest)
         {
-            thrown.Spot = thrown.From.Value;
-            Land((target, thrown));
+            moved.Spot = moved.From.Value;
+            Land((target, moved));
             return true;
         }
 
-        _throwing.TryThrow(target, way * length, ent.Comp.Speed, ent, pushbackRatio: 0f, recoil: false, doSpin: false);
+        _throwing.TryThrow(target, way * length, speed, by, pushbackRatio: 0f, recoil: false, playSound: down != null, doSpin: false);
         return true;
     }
 
     /// <summary>
-    /// How far a body can fly from here before something solid, a drop or a burning floor, and whether it was something
+    /// How far a body can go from here before something solid, a drop or a burning floor, and whether it is something
     /// solid that stops it.
     /// </summary>
-    private float Room(EntityUid target, MapCoordinates from, Vector2 way, float distance, out bool wall)
+    public float Room(EntityUid target, MapCoordinates from, Vector2 way, float distance, out bool wall)
     {
         wall = false;
         var room = distance;
@@ -227,8 +199,16 @@ public sealed partial class WGPersonThrowSystem : EntitySystem
         return true;
     }
 
-    /// <summary>Ends a flight: whoever slid past their spot is put back on it, and a wall hurts.</summary>
-    private void Land(Entity<WGThrownDownComponent> ent)
+    /// <summary>Whether a body has floor to stand on at a spot, and nothing solid between here and there.</summary>
+    public bool IsClear(EntityUid target, MapCoordinates from, MapCoordinates to)
+    {
+        var way = to.Position - from.Position;
+        var distance = way.Length();
+        return from.MapId == to.MapId && (distance < 0.05f || Room(target, from, way / distance, distance, out _) >= distance - 0.01f);
+    }
+
+    /// <summary>Ends someone's way: whoever slid past their spot is put back on it, and something solid hurts.</summary>
+    private void Land(Entity<WGMovedAsideComponent> ent)
     {
         if (ent.Comp.From is not { } from)
             return;
@@ -249,11 +229,11 @@ public sealed partial class WGPersonThrowSystem : EntitySystem
             return;
 
         var hurt = new DamageSpecifier(_proto.Index(Blunt), FixedPoint2.New(ent.Comp.WallDamage));
-        _damage.TryChangeDamage(ent.Owner, hurt, origin: Exists(ent.Comp.Thrower) ? ent.Comp.Thrower : null);
+        _damage.TryChangeDamage(ent.Owner, hurt, origin: Exists(ent.Comp.By) ? ent.Comp.By : null);
         _popup.PopupEntity(Loc.GetString("wg-oni-throw-wall", ("target", Identity.Entity(ent, EntityManager))), ent, PopupType.MediumCaution);
     }
 
-    private void OnRejuvenate(Entity<WGThrownDownComponent> ent, ref RejuvenateEvent args)
+    private void OnRejuvenate(Entity<WGMovedAsideComponent> ent, ref RejuvenateEvent args)
     {
         ent.Comp.Until = TimeSpan.Zero;
     }
