@@ -38,20 +38,27 @@
 
   ## Chassis Fittings
 
-  A Synth has working parts no other machine person has: three in the chest, and a core that runs programs. They are on the [color=yellow]FITTINGS[/color] tab of the chassis panel, and none of them works in another body.
+  Synths and IPCs carry three working parts in the chest that no other machine person has: a spare bay, an energy coil and a converter. A Synth's core also runs programs. They are on the [color=yellow]FITTINGS[/color] tab of the chassis panel.
+
+  A Synth's parts don't fit an IPC, and an IPC's don't fit a Synth. The exosuit fabricator prints both kinds. None of them works in any other body, a synthetic one included.
 
   <Box>
     <GuideEntityEmbed Entity="WGSynthSpareCradle"/>
     <GuideEntityEmbed Entity="OrganSynthKidneys"/>
     <GuideEntityEmbed Entity="OrganSynthStomach"/>
   </Box>
+  <Box>
+    <GuideEntityEmbed Entity="WGIpcSpareCradle"/>
+    <GuideEntityEmbed Entity="WGOrganIpcEnergyCoil"/>
+    <GuideEntityEmbed Entity="WGOrganIpcConverter"/>
+  </Box>
 
   ### Spare Bay
 
-  - The SPARE slot holds a red brick. Open the bay, pull the brick and seat a [color=yellow]spare bay cradle[/color] from the exosuit fabricator, then use one cyborg module on yourself.
+  - The SPARE slot holds a red brick in a Synth and a blanking plate in an IPC. Open the bay, pull it and seat your kind of [color=yellow]cradle[/color] from the exosuit fabricator, then use one cyborg module on yourself.
   - [color=yellow]Fold Tools[/color] brings the module's tools out on extra hands and leaves your own two free. The drop key folds them in.
-  - Only work modules fit. Sheets, cable, bandages and bags stay in the module: a Synth carries those by hand.
-  - Tools draw 1 charge a second while out, so a standard cell lasts under 9 minutes.
+  - Only work modules fit. Sheets, cable, bandages and bags stay in the module: you carry those by hand.
+  - Tools draw 1 charge a second while out, so a standard cell lasts a Synth under 9 minutes and an IPC about 7.
   - They fold in when you are cuffed, stunned, shoved, down or put inside something, and when the bay opens. An EMP [color=red]locks them in for 30 seconds[/color].
 
   ### Energy Coil
@@ -71,6 +78,8 @@
   - A hit on your torso with the bay open [color=red]spills the store[/color]. So does pulling the converter.
 
   ### Software
+
+  Only a Synth's core runs programs.
 
   <Box>
     <GuideEntityEmbed Entity="WGProgramStickBatch"/>

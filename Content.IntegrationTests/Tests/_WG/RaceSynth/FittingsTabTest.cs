@@ -60,12 +60,14 @@ public sealed class FittingsTabTest : GameTest
             Assert.That((sent[0] as WGProgramLoadMessage)?.Program, Is.EqualTo("WGProgramBatch"));
             Assert.That((sent[1] as WGProgramCloseMessage)?.Program, Is.EqualTo("WGProgramBrownout"));
 
-            // An empty chest still draws, and offers nothing.
+            // An empty chest still draws, and offers nothing. Without a Synth's core, as in an IPC, there is no software.
+            Assert.That(panel.HasSoftware, Is.True);
             panel.Update(new WGChassisPanelState { Synth = new WGSynthPanelState() });
             Assert.That(panel.SpareFoldControl.Disabled, Is.True);
             Assert.That(panel.CoilToCellControl.Disabled, Is.True);
             Assert.That(panel.PrintControls, Is.Empty);
             Assert.That(panel.ProgramControls, Is.Empty);
+            Assert.That(panel.HasSoftware, Is.False);
         });
 
         await Client.WaitPost(() => window!.Teardown());

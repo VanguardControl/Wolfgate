@@ -8,7 +8,7 @@ using static Content.Client._WG.Wolfmed.Autodoc.AutodocStyle;
 
 namespace Content.Client._WG.Synthetics;
 
-/// <summary>The core's section: its memory, a row for each program in the library, and what other Synths offer.</summary>
+/// <summary>The section for a Synth's core: its memory, a row for each program in the library, and what other Synths offer.</summary>
 public sealed partial class WGChassisPanelWindow
 {
     private const int MemoryGaugeWidth = 12;
@@ -20,16 +20,21 @@ public sealed partial class WGChassisPanelWindow
     private Label _heatLimb = default!;
     private Label _copying = default!;
     private Label _offersHeading = default!;
+    private BoxContainer _software = default!;
     private BoxContainer _programHost = default!;
     private BoxContainer _offerHost = default!;
     private Button _heatNext = default!;
     private Button _copyStop = default!;
 
+    /// <summary>Whether the section shows at all.</summary>
+    public bool HasSoftware => _software.Visible;
+
     /// <summary>The library's load and close buttons, in the order the state listed the programs.</summary>
     public IEnumerable<BaseButton> ProgramControls => _programRows.Select(row => row.Toggle);
 
-    partial void BuildSoftware(BoxContainer host)
+    partial void BuildSoftware(BoxContainer tab)
     {
+        var host = _software = RowHost(tab);
         host.AddChild(Heading(Loc.GetString("wg-software-ui-heading")));
         _memory = FittingLine(host, bold: true);
         _memory.ToolTip = Wrap(Loc.GetString("wg-software-ui-tip-memory"));
@@ -50,19 +55,17 @@ public sealed partial class WGChassisPanelWindow
 
     partial void UpdateSoftware(WGSynthPanelState state)
     {
+        // Only a Synth's core runs programs: an IPC has the other fittings and no such section.
         var software = state.Software;
+        _software.Visible = software != null;
         SyncPrograms(software);
         SyncOffers(software);
-        _memoryState.Visible = software != null;
-        _heatLimb.Visible = _heatNext.Visible = software?.HeatLimb != null;
-        _copying.Visible = _copyStop.Visible = software != null && software.Copying.Length > 0;
-        _offersHeading.Visible = software != null && software.Offers.Count > 0;
         if (software == null)
-        {
-            _memory.Text = Loc.GetString("wg-software-ui-none");
-            _memory.FontColorOverride = AmberDim;
             return;
-        }
+
+        _heatLimb.Visible = _heatNext.Visible = software.HeatLimb != null;
+        _copying.Visible = _copyStop.Visible = software.Copying.Length > 0;
+        _offersHeading.Visible = software.Offers.Count > 0;
 
         var share = software.Blocks > 0 ? software.Used / (float) software.Blocks : 0f;
         _memory.Text = Loc.GetString("wg-software-ui-memory",

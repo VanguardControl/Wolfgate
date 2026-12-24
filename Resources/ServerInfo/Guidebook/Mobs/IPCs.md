@@ -39,6 +39,10 @@
   - [color=yellow]Isolating a limb:[/color] the panel can cut the servos and sensors in an arm, hand, leg or foot. The limb stops hurting and stops working until you restore it. Damage to it still counts.
   - [color=yellow]Overclocking:[/color] you move about a quarter faster, but you drain power several times as fast and heat up. Keep it on and you throw sparks and short out your limbs. It won't start on low power.
 
+  ## Chassis Fittings
+
+  Your chest holds a [color=yellow]spare bay[/color] for one cyborg module, an [color=yellow]energy coil[/color] you fill at an APC and spend by touch, and a [color=yellow]converter[/color] that breaks scrap down and prints simple things. They run on your power cell and are on the FITTINGS tab of the chassis panel. The [Synth page](Synth) explains all three. The converter is no stomach: you still don't eat.
+
   ## Plugging Into a Ship
 
   With leave from a ship's owner, you can buckle into a chair beside the helm, right-click the helm and [color=yellow]plug in[/color] to work the ship's doors, air and lights through its cameras. It takes 0.35 charge a second on top of your own draw, so a standard cell lasts 12 minutes. The Synth page explains the rest.

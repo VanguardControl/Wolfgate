@@ -41,7 +41,6 @@ wg-software-alert-name = Program Request
 wg-software-alert-desc = Another Synth asks for a copy of the program you offer. Click to send it over Trinary, or leave it alone to say no.
 
 wg-software-ui-heading = SOFTWARE
-wg-software-ui-none = NO SYNTH CORE FITTED
 wg-software-ui-memory = MEMORY { $gauge } { $used } OF { $max } BLOCKS
 wg-software-ui-tip-memory = A program takes 5 seconds to load. Each one but Brownout adds a quarter to your draw. A reboot closes them all. You find more on data sticks: use one in your hand to read it in.
 wg-software-ui-loading = LOADING { $program }: { $seconds } S

@@ -10,7 +10,7 @@ using static Content.Client._WG.Wolfmed.Autodoc.AutodocStyle;
 namespace Content.Client._WG.Synthetics;
 
 /// <summary>
-/// The FITTINGS tab: the parts only the Synth species has. It is added with the first state that has any, so no other
+/// The FITTINGS tab: the parts only a Synth or an IPC has. It is added with the first state that has any, so no other
 /// chassis shows it. Each part builds and fills its own section in its own file.
 /// </summary>
 public sealed partial class WGChassisPanelWindow
@@ -26,7 +26,7 @@ public sealed partial class WGChassisPanelWindow
     /// <summary>Whether the panel has the tab.</summary>
     public bool HasFittings => _fittingsScroll != null;
 
-    partial void BuildSoftware(BoxContainer host);
+    partial void BuildSoftware(BoxContainer tab);
     partial void BuildSpareBay(BoxContainer host);
     partial void BuildCoil(BoxContainer host);
     partial void BuildConverter(BoxContainer host);
