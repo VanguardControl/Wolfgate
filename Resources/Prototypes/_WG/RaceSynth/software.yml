@@ -91,7 +91,7 @@
 - type: entity
   parent: WGProgramStickBase
   id: WGProgramStickTwoHands
-  name: Two hands program stick
+  name: Two Hands program stick
   description: A data stick for the core of a Synth. The label says TWO HANDS.
   components:
   - type: Sprite
@@ -109,7 +109,7 @@
 - type: entity
   parent: WGProgramStickBase
   id: WGProgramStickHeatRouting
-  name: Heat routing program stick
+  name: Heat Routing program stick
   description: A data stick for the core of a Synth. The label says HEAT ROUTING.
   components:
   - type: Sprite

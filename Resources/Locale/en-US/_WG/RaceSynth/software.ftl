@@ -1,8 +1,8 @@
 wg-program-batch = Batch
 wg-program-batch-desc = Do one job with a tool and you do it again on the next matching thing beside you, up to 12 times. You pay for each one. It stops when you move, are hit or put the tool away. Building, welding and mending only.
-wg-program-two-hands = Two hands
+wg-program-two-hands = Two Hands
 wg-program-two-hands-desc = Start a job in one hand, swap hands and start another. Both take half as long again. Building, welding and mending only, and never in combat mode.
-wg-program-heat-routing = Heat routing
+wg-program-heat-routing = Heat Routing
 wg-program-heat-routing-desc = Overclock heat goes into an arm or leg you pick and not your chest. Once that limb is red hot its servos burn out, and the heat goes to your chest again. If the heat into it stops for any reason, no limb takes more for 3 minutes.
 wg-program-brownout = Brownout
 wg-program-brownout-desc = You draw a quarter of your power while you stay still.
@@ -37,7 +37,7 @@ wg-software-copy-sent = Your copy got through.
 wg-software-copy-stopped = The copy was stopped.
 wg-software-copy-lost = The link is gone, and the copy with it.
 
-wg-software-alert-name = Program request
+wg-software-alert-name = Program Request
 wg-software-alert-desc = Another Synth asks for a copy of the program you offer. Click to send it over Trinary, or leave it alone to say no.
 
 wg-software-ui-heading = SOFTWARE

@@ -1,6 +1,6 @@
-wg-converter-verb-feed = Feed to your converter
+wg-converter-verb-feed = Feed to Your Converter
 wg-converter-verb-feed-message = Break this down for its metal, glass and plastic. You keep 70% of it.
-wg-converter-verb-learn = Learn its pattern
+wg-converter-verb-learn = Learn Its Pattern
 wg-converter-verb-learn-message = Hold this for 10 seconds and you can print it from your chassis panel for the rest of the shift.
 
 wg-converter-examine = It remembers { $patterns } of { $max } patterns.
