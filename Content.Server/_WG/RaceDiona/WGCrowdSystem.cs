@@ -424,6 +424,20 @@ public sealed partial class WGCrowdSystem : EntitySystem
         return true;
     }
 
+    /// <summary>Lets an extra nymph out of the body, one without a post if there is one.</summary>
+    public bool TryLetGo(Entity<WGCrowdComponent> ent, out EntityUid nymph)
+    {
+        nymph = default;
+        if (ent.Comp.Extras.Count == 0)
+            return false;
+
+        var extra = ent.Comp.Extras.FirstOrDefault(spare => spare.Post == WGNymphPost.None) ?? ent.Comp.Extras[^1];
+        ent.Comp.Extras.Remove(extra);
+        Refresh(ent);
+        nymph = LetGo(ent, extra);
+        return true;
+    }
+
     private void OnExamined(Entity<WGCrowdComponent> ent, ref ExaminedEvent args)
     {
         if (ent.Comp.Count == 0 && args.Examiner != ent.Owner || args.Examiner != ent.Owner && Identity.Name(ent, EntityManager) != Name(ent))
@@ -446,24 +460,8 @@ public sealed partial class WGCrowdSystem : EntitySystem
         var spare = Comp<WGSpareNymphComponent>(nymph);
         spare.Belongs = OwnerKey(diona);
         spare.Was = was;
-        // Part of someone: it can't grow a body for itself, and it goes nowhere it isn't sent.
-        RemComp<ReformComponent>(nymph);
-        RemComp<HTNComponent>(nymph);
+        MakePart(nymph);
         return nymph;
-    }
-
-    /// <summary>Lets an extra nymph out of the body, one without a post if there is one.</summary>
-    public bool TryLetGo(Entity<WGCrowdComponent> ent, out EntityUid nymph)
-    {
-        nymph = default;
-        if (ent.Comp.Extras.Count == 0)
-            return false;
-
-        var extra = ent.Comp.Extras.FirstOrDefault(spare => spare.Post == WGNymphPost.None) ?? ent.Comp.Extras[^1];
-        ent.Comp.Extras.Remove(extra);
-        Refresh(ent);
-        nymph = LetGo(ent, extra);
-        return true;
     }
 
     /// <summary>Has a nymph walk back to its Diona, and climb in when it gets there.</summary>
@@ -472,30 +470,26 @@ public sealed partial class WGCrowdSystem : EntitySystem
         if (!TryComp<WGSpareNymphComponent>(nymph, out var spare) || HomeOf(spare) is not { } home)
             return;
 
+        ComeRightUp(nymph);
+
         spare.GoingHome = true;
         WalkTo(nymph, home);
     }
 
-    /// <summary>Has a nymph walk up to someone, near enough to climb in.</summary>
+    /// <summary>Makes a nymph a part of someone: it can't grow a body for itself, and it goes nowhere it isn't sent.</summary>
+    public void MakePart(EntityUid nymph)
+    {
+        RemComp<ReformComponent>(nymph);
+        RemComp<HTNComponent>(nymph);
+    }
+
+    /// <summary>Has a nymph walk to someone and stay near them.</summary>
     public void WalkTo(EntityUid nymph, EntityUid target)
     {
         var htn = EnsureComp<HTNComponent>(nymph);
         htn.RootTask = new HTNCompoundTask { Task = "FollowCompound" };
         _npc.SetBlackboard(nymph, NPCBlackboard.FollowTarget, new EntityCoordinates(target, Vector2.Zero), htn);
-        // An escort stops 3 tiles short, which is no use here.
-        _npc.SetBlackboard(nymph, "FollowRange", ClimbRange * 0.8f, htn);
-        _npc.SetBlackboard(nymph, "FollowCloseRange", ClimbRange * 0.6f, htn);
         _npc.WakeNPC(nymph, htn);
-    }
-
-    /// <summary>Has a nymph stay where it is again.</summary>
-    public void StopWalking(EntityUid nymph)
-    {
-        if (!TryComp<HTNComponent>(nymph, out var htn))
-            return;
-
-        _npc.SleepNPC(nymph, htn);
-        RemComp<HTNComponent>(nymph);
     }
 
     private void ShakeLoose(Entity<WGCrowdComponent> ent)
@@ -516,6 +510,24 @@ public sealed partial class WGCrowdSystem : EntitySystem
     {
         if (ent.Comp.Extras.Count > 0)
             ShakeLoose(ent);
+    }
+
+    /// <summary>Has a nymph that follows someone come near enough to climb in. An escort stops 3 tiles short.</summary>
+    public void ComeRightUp(EntityUid nymph)
+    {
+        var htn = EnsureComp<HTNComponent>(nymph);
+        _npc.SetBlackboard(nymph, "FollowRange", ClimbRange * 0.8f, htn);
+        _npc.SetBlackboard(nymph, "FollowCloseRange", ClimbRange * 0.6f, htn);
+    }
+
+    /// <summary>Has a nymph stay where it is again.</summary>
+    public void StopWalking(EntityUid nymph)
+    {
+        if (!TryComp<HTNComponent>(nymph, out var htn))
+            return;
+
+        _npc.SleepNPC(nymph, htn);
+        RemComp<HTNComponent>(nymph);
     }
 
     /// <summary>When the body comes apart its extra nymphs are siblings of the other three, wherever they are.</summary>

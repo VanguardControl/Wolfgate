@@ -7,22 +7,30 @@ using Content.Server._EinsteinEngines.Language;
 using Content.Server._WG.PlayerAsk;
 using Content.Server._WG.RaceDiona;
 using Content.Server.Body.Systems;
+using Content.Server.Ghost.Roles.Components;
 using Content.Server.Hands.Systems;
 using Content.Server.Mind;
 using Content.Shared._WG.RaceDiona;
-using Content.Shared.Actions.Events;
+using Content.Shared.ActionBlocker;
 using Content.Shared.Chat;
+using Content.Shared.CombatMode;
 using Content.Shared.Damage;
+using Content.Shared.Ghost;
 using Content.Shared.Gravity;
 using Content.Shared.Inventory;
 using Content.Shared.Mind;
+using Content.Shared.Mind.Components;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
+using Content.Shared.Strip;
+using Content.Shared.Strip.Components;
 using Content.Shared.Stunnable;
+using Content.Shared.Weapons.Melee;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Physics.Systems;
+using Robust.Shared.Player;
 
 namespace Content.IntegrationTests.Tests._WG.RaceDiona;
 
@@ -61,7 +69,24 @@ public sealed class NymphCoatTest
             entMan.DeleteEntity(crate);
             Assert.That(hands.TryPickupAnyHand(body, pen), Is.True);
 
-            entMan.EventBus.RaiseLocalEvent(body, new DisarmAttemptEvent(body, body));
+            var blocker = entMan.System<ActionBlockerSystem>();
+            Assert.That(hands.ThrowHeldItem(body, new EntityCoordinates(spot.EntityId, spot.X, spot.Y + 2f)), Is.False, "threw the pen");
+            foreach (var tool in new[] { "Handcuffs", "Syringe", "Implanter" })
+            {
+                var item = entMan.SpawnAttachedTo(tool, spot);
+                Assert.That(blocker.CanUseHeldEntity(body, item), Is.False, $"works a {tool}");
+                entMan.DeleteEntity(item);
+            }
+
+            Assert.That(blocker.CanUseHeldEntity(body, pen), Is.True, "can't even use a pen");
+
+            // A real shove. Most of them only fail to disarm, and this has to come down all the same.
+            var human = entMan.SpawnAttachedTo("MobHuman", new EntityCoordinates(spot.EntityId, spot.X + 1f, spot.Y));
+            DionaTestKit.Protect(entMan, human);
+            Assert.That(entMan.System<SharedStrippableSystem>().TryOpenStrippingUi(body, (human, entMan.GetComponent<StrippableComponent>(human)), true), Is.False,
+                "goes through pockets");
+            entMan.System<SharedCombatModeSystem>().SetInCombatMode(human, true);
+            Assert.That(entMan.System<SharedMeleeWeaponSystem>().AttemptDisarmAttack(human, human, entMan.GetComponent<MeleeWeaponComponent>(human), body), Is.True);
         });
         await pair.RunTicksSync(3);
 
@@ -73,6 +98,96 @@ public sealed class NymphCoatTest
             Assert.That(entMan.HasComponent<StunnedComponent>(head), Is.True, "not dazed");
             entMan.DeleteEntity(mind);
         });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A friend can hand it a pen through the strip menu, and no duffel bag.</summary>
+    [Test]
+    public async Task IsHandedNothingBig()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var hands = entMan.System<HandsSystem>();
+        var (head, _, mind) = await Split(pair);
+        var (body, _) = await Dress(pair, head, mind);
+        EntityUid human = default;
+
+        async Task<bool> Hand(string prototype)
+        {
+            EntityUid item = default;
+            await server.WaitAssertion(() =>
+            {
+                item = entMan.SpawnAttachedTo(prototype, entMan.GetComponent<TransformComponent>(human).Coordinates);
+                Assert.That(hands.TryPickupAnyHand(human, item), Is.True);
+                entMan.EventBus.RaiseLocalEvent(body, new StrippingSlotButtonPressed(WGNymphCoatComponent.Sleeve, true) { Actor = human });
+            });
+            await pair.RunSeconds(5);
+
+            var taken = false;
+            await server.WaitPost(() =>
+            {
+                taken = hands.IsHolding(body, item);
+                entMan.DeleteEntity(item);
+            });
+            return taken;
+        }
+
+        await server.WaitPost(() =>
+        {
+            // Side by side, so that they don't push each other about.
+            var spot = entMan.GetComponent<TransformComponent>(body).Coordinates;
+            human = entMan.SpawnAttachedTo("MobHuman", new EntityCoordinates(spot.EntityId, spot.X + 1f, spot.Y));
+            DionaTestKit.Protect(entMan, human);
+            entMan.System<SharedGravitySystem>().RefreshWeightless(human);
+        });
+
+        Assert.That(await Hand("ClothingBackpackDuffel"), Is.False, "was handed a bag full");
+        Assert.That(await Hand("Pen"), Is.True, "can't be handed a pen");
+        await server.WaitPost(() => entMan.DeleteEntity(mind));
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A ghost takes the legs, and is a ghost again once the coat is empty, so the nymph can be gathered.</summary>
+    [Test]
+    public async Task GhostsLeaveWithTheCoat()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var (head, others, mind) = await Split(pair);
+        var (body, _) = await Dress(pair, head, mind);
+        var guest = await server.AddDummySession();
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.HasComponent<GhostTakeoverAvailableComponent>(others[0]), Is.False, "open to ghosts without being asked");
+            entMan.EventBus.RaiseLocalEvent(body, new WGOpenLegsActionEvent());
+            Assert.That(others.All(nymph => entMan.HasComponent<GhostTakeoverAvailableComponent>(nymph)), Is.True);
+
+            var take = new TakeGhostRoleEvent(guest);
+            entMan.EventBus.RaiseLocalEvent(others[0], ref take);
+            Assert.That(take.TookRole, Is.True);
+            Assert.That(guest.AttachedEntity, Is.EqualTo(others[0]));
+        });
+        await pair.RunTicksSync(3);
+        await server.WaitPost(() => entMan.EventBus.RaiseLocalEvent(body, new WGLeaveCoatActionEvent()));
+        await pair.RunTicksSync(3);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.Deleted(body), Is.True);
+            Assert.That(entMan.HasComponent<GhostComponent>(guest.AttachedEntity), Is.True, "the guest is no ghost");
+            foreach (var nymph in others)
+            {
+                Assert.That(entMan.HasComponent<ActorComponent>(nymph), Is.False);
+                Assert.That(entMan.HasComponent<GhostRoleComponent>(nymph), Is.False, "still on offer");
+                Assert.That(entMan.GetComponent<MindContainerComponent>(nymph).HasMind, Is.False, "nobody could gather it");
+            }
+
+            entMan.DeleteEntity(mind);
+        });
+        await server.RemoveAllDummySessions();
         await pair.CleanReturnAsync();
     }
 
@@ -241,10 +356,7 @@ public sealed class NymphCoatTest
         await server.WaitPost(() =>
         {
             DionaTestKit.LayFloor(entMan, server.ResolveDependency<ITileDefinitionManager>(), map.Grid, "Plating");
-            var gravity = entMan.EnsureComponent<GravityComponent>(map.Grid);
-            gravity.Enabled = true;
-            gravity.Inherent = true;
-            entMan.Dirty(map.Grid.Owner, gravity);
+            DionaTestKit.AddGravity(entMan, map.Grid);
 
             diona = entMan.SpawnAttachedTo("MobDiona", DionaTestKit.At(map.Grid, 3, 3));
             DionaTestKit.Protect(entMan, diona);

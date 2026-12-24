@@ -28,6 +28,7 @@ wg-diona-throw-clung = The nymph wraps itself round { POSS-ADJ($user) } leg and 
 wg-diona-throw-pulled-off = { CAPITALIZE(THE($user)) } { CONJUGATE-BASIC($user, "pull", "pulls") } the nymph off.
 wg-diona-throw-grabbed = { CAPITALIZE(THE($user)) } { CONJUGATE-BASIC($user, "grab", "grabs") } a nymph off the floor.
 
+wg-diona-throw-free = The nymph wriggles free.
 wg-diona-throw-nothing = The nymph finds nothing it wants.
 wg-diona-throw-no-hat = The nymph finds no hat it can take.
 wg-diona-throw-no-leg = The nymph can't get a hold there.

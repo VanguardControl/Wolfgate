@@ -114,6 +114,7 @@ public sealed partial class WGThrownNymphSystem : EntitySystem
         SubscribeLocalEvent<WGNymphErrandComponent, GetVerbsEvent<InteractionVerb>>(OnErrandVerbs);
         SubscribeLocalEvent<WGNymphErrandComponent, MobStateChangedEvent>(OnErrandMobState);
         SubscribeLocalEvent<WGNymphErrandComponent, EntityTerminatingEvent>(OnErrandGone);
+        SubscribeLocalEvent<WGNymphLoadComponent, EntRemovedFromContainerMessage>(OnUnloaded);
 
         SubscribeLocalEvent<WGClungToComponent, GetVerbsEvent<InteractionVerb>>(OnLegVerbs);
         SubscribeLocalEvent<WGClungToComponent, WGPullOffNymphAlertEvent>(OnLegAlert);
@@ -151,7 +152,7 @@ public sealed partial class WGThrownNymphSystem : EntitySystem
         while (legs.MoveNext(out var uid, out var leg))
         {
             if (now >= leg.Until || Paused(uid) || !_mobState.IsAlive(uid) || _containers.IsEntityInContainer(uid)
-                || TerminatingOrDeleted(leg.Nymph) || !_mobState.IsAlive(leg.Nymph)
+                || TerminatingOrDeleted(leg.Nymph) || !_mobState.IsAlive(leg.Nymph) || !IsPartOf(leg.Nymph, leg.Diona)
                 || TryComp<FlammableComponent>(uid, out var fire) && fire.OnFire)
             {
                 LetGo((uid, leg), null);
@@ -408,7 +409,7 @@ public sealed partial class WGThrownNymphSystem : EntitySystem
     {
         ent.Comp.Thrown = true;
         ent.Comp.Thrower = args.User;
-        ent.Comp.From = _transform.GetMapCoordinates(ent);
+        ent.Comp.From = _transform.GetMoverCoordinates(ent);
         ent.Comp.Hit = null;
         ent.Comp.SettledBy = null;
     }
@@ -418,6 +419,16 @@ public sealed partial class WGThrownNymphSystem : EntitySystem
         // What follows moves things about, which can't be done in the middle of a collision.
         if (ent.Comp.Thrown && IsPerson(args.Target))
             ent.Comp.Hit ??= args.Target;
+    }
+
+    /// <summary>
+    /// Whether a nymph is still a part of that Diona. Once the body has come apart it is one of the three left of it, and
+    /// has to be out on the floor for its player to be whole again.
+    /// </summary>
+    private bool IsPartOf(EntityUid nymph, EntityUid diona)
+    {
+        return !TerminatingOrDeleted(diona) && HasComp<WGNymphThrowerComponent>(diona)
+               && (!HasComp<WGSentNymphComponent>(nymph) || CompOrNull<WGNymphSenderComponent>(diona)?.Out == nymph);
     }
 
     /// <summary>Watches a nymph that is an item: it gets out where it comes to rest, and not before.</summary>
@@ -431,6 +442,18 @@ public sealed partial class WGThrownNymphSystem : EntitySystem
             || !inside.Contains(ent.Comp.Nymph))
         {
             QueueDel(ent);
+            return;
+        }
+
+        if (!IsPartOf(ent.Comp.Nymph, ent.Comp.Diona))
+        {
+            // Out of the hand, the bag or the locker, whoever has it.
+            var nymph = ent.Comp.Nymph;
+            if (!Unwrap(ent, _transform.GetMoverCoordinates(ent)))
+                return;
+
+            _popup.PopupEntity(Loc.GetString("wg-diona-throw-free"), nymph, PopupType.Medium);
+            _crowd.SendHome(nymph);
             return;
         }
 
@@ -462,12 +485,8 @@ public sealed partial class WGThrownNymphSystem : EntitySystem
         if (!Unwrap(ent, where) || !_mobState.IsAlive(held.Nymph))
             return;
 
-        if (TerminatingOrDeleted(held.Diona) || !TryComp<WGNymphThrowerComponent>(held.Diona, out var thrower))
-        {
-            // Whoever it was part of may be in another body by now.
-            _crowd.SendHome(held.Nymph);
+        if (!TryComp<WGNymphThrowerComponent>(held.Diona, out var thrower))
             return;
-        }
 
         if (held.Thrown && Perform(held, (held.Diona, thrower), where) && held.Order == WGNymphOrder.Cling)
             return;
@@ -479,9 +498,8 @@ public sealed partial class WGThrownNymphSystem : EntitySystem
     private bool Perform(WGHeldNymphComponent held, Entity<WGNymphThrowerComponent> diona, EntityCoordinates where)
     {
         var nymph = held.Nymph;
-        var landed = _transform.ToMapCoordinates(where);
-        // A throw may slide on a little.
-        if (landed.MapId != held.From.MapId || Vector2.Distance(landed.Position, held.From.Position) > diona.Comp.Range + 0.5f)
+        // Measured from where the thrower's floor is now. A throw may slide on a little.
+        if (!held.From.IsValid(EntityManager) || !_transform.InRange(where, held.From, diona.Comp.Range + 0.5f))
         {
             _popup.PopupEntity(Loc.GetString("wg-diona-throw-too-far"), nymph);
             return false;
@@ -556,7 +574,7 @@ public sealed partial class WGThrownNymphSystem : EntitySystem
                && !HasComp<ArmorComponent>(hat) && !HasComp<PressureProtectionComponent>(hat) && !HasComp<IdentityBlockerComponent>(hat)
                && !HasComp<IngestionBlockerComponent>(hat)
                && !HasComp<BreathToolComponent>(hat) && !HasComp<EyeProtectionComponent>(hat) && !HasComp<FlashImmunityComponent>(hat)
-               && !HasComp<AttachedClothingComponent>(hat) && !HasComp<UnremoveableComponent>(hat) && !IsWeapon(hat) && !_caches.HoldsSomeone(hat);
+               && !HasComp<AttachedClothingComponent>(hat) && !HasComp<UnremoveableComponent>(hat) && !IsWeapon(hat) && !_sent.HoldsCard(hat) && !_caches.HoldsSomeone(hat);
     }
 
     private bool IsWeapon(EntityUid item)
@@ -575,10 +593,11 @@ public sealed partial class WGThrownNymphSystem : EntitySystem
         return true;
     }
 
-    private void Unload(EntityUid nymph)
+    /// <summary>However it came to let go of the thing, it is no longer drawn with it.</summary>
+    private void OnUnloaded(Entity<WGNymphLoadComponent> ent, ref EntRemovedFromContainerMessage args)
     {
-        _sent.DropCarried(nymph);
-        RemComp<WGNymphLoadComponent>(nymph);
+        if (args.Container.ID == WGSentNymphComponent.Mouth && !TerminatingOrDeleted(ent))
+            RemComp<WGNymphLoadComponent>(ent);
     }
 
     #endregion
@@ -587,13 +606,21 @@ public sealed partial class WGThrownNymphSystem : EntitySystem
 
     private void GoHome(EntityUid nymph, EntityUid diona, WGNymphOrder order)
     {
-        if (TerminatingOrDeleted(nymph) || TerminatingOrDeleted(diona) || !TryComp<WGNymphThrowerComponent>(diona, out var thrower))
+        if (TerminatingOrDeleted(nymph))
             return;
+
+        if (!IsPartOf(nymph, diona) || !TryComp<WGNymphThrowerComponent>(diona, out var thrower))
+        {
+            // Whoever it was part of may be in another body by now.
+            _crowd.SendHome(nymph);
+            return;
+        }
 
         var errand = EnsureComp<WGNymphErrandComponent>(nymph);
         errand.Diona = diona;
         errand.Order = order;
         errand.Until = _timing.CurTime + thrower.WalkTime;
+        _crowd.ComeRightUp(nymph);
         _crowd.WalkTo(nymph, diona);
     }
 
@@ -602,7 +629,7 @@ public sealed partial class WGThrownNymphSystem : EntitySystem
         if (!HasComp<WGNymphErrandComponent>(nymph))
             return;
 
-        Unload(nymph);
+        _sent.DropCarried(nymph);
         _crowd.StopWalking(nymph);
         RemComp<WGNymphErrandComponent>(nymph);
     }
@@ -613,17 +640,21 @@ public sealed partial class WGThrownNymphSystem : EntitySystem
         if (TerminatingOrDeleted(ent) || !_mobState.IsAlive(ent))
             return;
 
+        if (!IsPartOf(ent, diona))
+        {
+            EndErrand(ent);
+            _crowd.SendHome(ent);
+            return;
+        }
+
         // Bagged, or on somebody's arm.
         var xform = Transform(ent);
         if (_containers.IsEntityInContainer(ent) || xform.ParentUid != xform.GridUid && xform.ParentUid != xform.MapUid)
             return;
 
-        if (TerminatingOrDeleted(diona) || now >= ent.Comp.Until)
+        if (now >= ent.Comp.Until)
         {
             EndErrand(ent);
-            if (TerminatingOrDeleted(diona))
-                return;
-
             _popup.PopupEntity(Loc.GetString("wg-diona-throw-lost-way"), diona, diona, PopupType.MediumCaution);
             return;
         }
@@ -697,7 +728,7 @@ public sealed partial class WGThrownNymphSystem : EntitySystem
     private void OnErrandMobState(Entity<WGNymphErrandComponent> ent, ref MobStateChangedEvent args)
     {
         if (args.NewMobState != MobState.Alive)
-            Unload(ent);
+            _sent.DropCarried(ent);
     }
 
     /// <summary>Whatever becomes of the nymph, what it ran off with isn't its own.</summary>

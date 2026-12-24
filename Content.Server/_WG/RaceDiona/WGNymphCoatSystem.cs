@@ -15,7 +15,9 @@ using Content.Shared.Actions.Events;
 using Content.Shared.Alert;
 using Content.Shared.Atmos.Components;
 using Content.Shared.Chat;
+using Content.Shared.Chemistry.Components;
 using Content.Shared.Clothing.Components;
+using Content.Shared.Cuffs.Components;
 using Content.Shared.Damage;
 using Content.Shared.Database;
 using Content.Shared.DoAfter;
@@ -23,6 +25,7 @@ using Content.Shared.Examine;
 using Content.Shared.Hands.Components;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.IdentityManagement;
+using Content.Shared.Implants.Components;
 using Content.Shared.Interaction;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Inventory;
@@ -121,6 +124,9 @@ public sealed partial class WGNymphCoatSystem : EntitySystem
         SubscribeLocalEvent<WGNymphCoatComponent, IsEquippingAttemptEvent>(OnEquip);
         SubscribeLocalEvent<WGNymphCoatComponent, AttackAttemptEvent>(OnAttack);
         SubscribeLocalEvent<WGNymphCoatComponent, ShotAttemptedEvent>(OnShoot);
+        SubscribeLocalEvent<WGNymphCoatComponent, ThrowAttemptEvent>(OnThrow);
+        SubscribeLocalEvent<WGNymphCoatComponent, UseAttemptEvent>(OnUse);
+        SubscribeLocalEvent<WGNymphCoatComponent, ContainerIsInsertingAttemptEvent>(OnInserting);
 
         // Every way the stack can end. Update looks for fire, containers and a nymph that is gone.
         SubscribeLocalEvent<WGNymphCoatComponent, DisarmAttemptEvent>(OnShoved);
@@ -542,11 +548,23 @@ public sealed partial class WGNymphCoatSystem : EntitySystem
 
     private void OnPickup(Entity<WGNymphCoatComponent> ent, ref PickupAttemptEvent args)
     {
-        if (TryComp<ItemComponent>(args.Item, out var item) && _items.GetSizePrototype(item.Size) <= _items.GetSizePrototype(ent.Comp.MaxSize))
+        if (FitsHand(ent, args.Item))
             return;
 
         args.Cancel();
         _popup.PopupEntity(Loc.GetString("wg-diona-coat-refuse-size"), ent, ent);
+    }
+
+    private bool FitsHand(Entity<WGNymphCoatComponent> ent, EntityUid uid)
+    {
+        return TryComp<ItemComponent>(uid, out var item) && _items.GetSizePrototype(item.Size) <= _items.GetSizePrototype(ent.Comp.MaxSize);
+    }
+
+    /// <summary>A friend can hand it no more than it can pick up. The strip menu asks nothing else.</summary>
+    private void OnInserting(Entity<WGNymphCoatComponent> ent, ref ContainerIsInsertingAttemptEvent args)
+    {
+        if (args.Container.ID == WGNymphCoatComponent.Sleeve && !FitsHand(ent, args.EntityUid))
+            args.Cancel();
     }
 
     /// <summary>A hat, and no more than a hat. The coat itself is put on past this.</summary>
@@ -564,6 +582,23 @@ public sealed partial class WGNymphCoatSystem : EntitySystem
     private void OnShoot(Entity<WGNymphCoatComponent> ent, ref ShotAttemptedEvent args)
     {
         args.Cancel();
+    }
+
+    private void OnThrow(Entity<WGNymphCoatComponent> ent, ref ThrowAttemptEvent args)
+    {
+        args.Cancel();
+        _popup.PopupEntity(Loc.GetString("wg-diona-coat-refuse-deft"), ent, ent);
+    }
+
+    /// <summary>Needles and cuffs want a steadier hand. Going through someone's pockets is out already: it has no strip menu.</summary>
+    private void OnUse(Entity<WGNymphCoatComponent> ent, ref UseAttemptEvent args)
+    {
+        if (!HasComp<InjectorComponent>(args.Used) && !HasComp<HyposprayComponent>(args.Used) && !HasComp<ImplanterComponent>(args.Used)
+            && !HasComp<HandcuffComponent>(args.Used))
+            return;
+
+        args.Cancel();
+        _popup.PopupEntity(Loc.GetString("wg-diona-coat-refuse-deft"), ent, ent);
     }
 
     private void OnPockets(Entity<WGWornByNymphsComponent> ent, ref ContainerIsInsertingAttemptEvent args)

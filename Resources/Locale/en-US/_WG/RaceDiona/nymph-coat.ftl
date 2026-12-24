@@ -38,5 +38,6 @@ wg-diona-coat-refuse-now = You can't get into a coat now.
 wg-diona-coat-refuse-coat = That won't hide three of you. Find a long coat.
 wg-diona-coat-refuse-floor = The coat has to lie on the floor beside you.
 wg-diona-coat-refuse-others = You need two more nymphs on the floor within 2 tiles: your own, or ones whose player agrees.
+wg-diona-coat-refuse-deft = A hand on the end of three nymphs isn't deft enough for that.
 wg-diona-coat-refuse-size = That is too big for one small hand.
 wg-diona-coat-refuse-reform = There is no room in here. Climb out of the coat first.

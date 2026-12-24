@@ -76,7 +76,8 @@ A Diona plucks its stomach, its lungs or an extra nymph in one second, tells it 
 
 - In a hand it is an item, `WGHeldNymph`, with the animal itself in a container inside. The part is out as with Send one out, so
   what its absence and its loss cost is kept in one place (`LetOut`, `Lose`). The item watches where it is: in any container it
-  stays an item, and on the ground the animal gets out and the item is gone.
+  stays an item, and on the ground the animal gets out and the item is gone. Once its Diona is gone or has come apart it gets out
+  of anything, or off a leg, to where it can be gathered. A deposit box hands it back, as it isn't saved.
 - It acts once a thrown item has stopped sliding, or as soon as it hits a person. The order counts whoever threw it, up to 6 tiles.
 - Fetch: the nearest small loose thing within a tile, or the hat of the person it hit. `IsSoftHat` refuses all that armours,
   seals, hides the face or guards the eyes. IDs, PDAs, weapons and anything with a creature in it are refused as well.
@@ -100,7 +101,8 @@ is made from one counts too.
 - The picture is three nymphs one above the other, then the coat's and the hat's own worn pictures from its two inventory slots.
 - It is named after the coat's prototype, so a name written on the coat is never borrowed. The feet show in the details range, a
   health analyzer reads the head nymph (`WGScanTargetEvent`), and anyone can open the coat in three seconds.
-- One hand without a body part, for things up to Normal. The pockets are emptied first and stay shut. An ID in the hand works as
+- One hand without a body part, for things up to Normal, handed over or picked up. It throws nothing, and injectors, hyposprays,
+  implanters and cuffs don't work in it. It has no `Stripping`, so it can't go through anyone's pockets. The pockets are emptied first and stay shut. An ID in the hand works as
   held IDs do.
 - A nymph speaks only its own tongue. The coat speaks the common one as well, and whatever the Diona knew. So do the two below,
   under a voice from the belt or the hem, and their chirping accent is put aside until they are out.

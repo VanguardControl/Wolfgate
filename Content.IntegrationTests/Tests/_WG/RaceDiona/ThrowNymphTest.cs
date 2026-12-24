@@ -1,16 +1,27 @@
 #nullable enable
+using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using Content.IntegrationTests.Pair;
 using Content.Server._WG.RaceDiona;
+using Content.Server.Body.Systems;
 using Content.Server.Hands.Systems;
 using Content.Shared._WG.RaceDiona;
+using Content.Shared._WG.SafetyDepositBox;
+using Content.Shared._WG.SafetyDepositBox.Components;
 using Content.Shared.Gravity;
 using Content.Shared.Inventory;
+using Content.Shared.Mobs;
+using Content.Shared.Mobs.Systems;
 using Content.Shared.Movement.Components;
+using Content.Shared.Storage;
+using Content.Shared.Storage.EntitySystems;
 using Content.Shared.Stunnable;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
+using Robust.Shared.Physics;
+using Robust.Shared.Physics.Systems;
 
 namespace Content.IntegrationTests.Tests._WG.RaceDiona;
 
@@ -31,8 +42,10 @@ public sealed class ThrowNymphTest
     clingTime: 2
 ";
 
-    [Test]
-    public async Task FetchesAndComesHome()
+    /// <summary>A throw across a deck is as long on a ship under way as on one at rest.</summary>
+    [TestCase(0f, TestName = "FetchesAndComesHome")]
+    [TestCase(20f, TestName = "FetchesOnAShipUnderWay")]
+    public async Task Fetches(float speed)
     {
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
@@ -40,10 +53,20 @@ public sealed class ThrowNymphTest
         var (diona, held, nymph) = await Pluck(pair);
         EntityUid pen = default;
         EntityCoordinates home = default;
+        var transform = entMan.System<SharedTransformSystem>();
+        var start = Vector2.Zero;
 
         await server.WaitAssertion(() =>
         {
             home = entMan.GetComponent<TransformComponent>(diona).Coordinates;
+            if (speed > 0f)
+            {
+                var physics = entMan.System<SharedPhysicsSystem>();
+                physics.SetBodyType(home.EntityId, BodyType.Dynamic);
+                physics.SetLinearVelocity(home.EntityId, new Vector2(speed, 0f));
+            }
+
+            start = transform.GetWorldPosition(home.EntityId);
             Assert.That(entMan.GetComponent<WGNymphSenderComponent>(diona).Out, Is.EqualTo(nymph), "its stomach is still in there");
             Assert.That(entMan.System<WGThrownNymphSystem>().TryPluck(diona, WGNymphPart.Lungs), Is.False, "plucked a second");
 
@@ -56,9 +79,10 @@ public sealed class ThrowNymphTest
         await server.WaitAssertion(() =>
         {
             Assert.That(entMan.Deleted(held), Is.True, "the thrown thing is still there");
+            Assert.That(Vector2.Distance(transform.GetWorldPosition(home.EntityId), start) > 7f, Is.EqualTo(speed > 0f), "the ship did otherwise");
             // It may be home by now. If not, the walk is the pathfinder's business.
             if (!entMan.Deleted(nymph))
-                entMan.System<SharedTransformSystem>().SetCoordinates(nymph, new EntityCoordinates(home.EntityId, home.X, home.Y + 0.8f));
+                transform.SetCoordinates(nymph, new EntityCoordinates(home.EntityId, home.X, home.Y + 0.8f));
         });
         await pair.RunSeconds(1);
 
@@ -100,9 +124,143 @@ public sealed class ThrowNymphTest
             Assert.That(thrown.TryTakeHat(nymph, human, diona), Is.True);
             Assert.That(inventory.TryGetSlotEntity(human, "head", out _), Is.False);
             Assert.That(entMan.GetComponent<WGNymphLoadComponent>(nymph).Item?.Id, Is.EqualTo("ClothingHeadHatTophat"), "nobody can see the hat");
+            entMan.EventBus.RaiseLocalEvent(nymph, new WGNymphDropActionEvent());
+            Assert.That(entMan.HasComponent<WGNymphLoadComponent>(nymph), Is.False, "still drawn with a hat it dropped");
 
             Assert.That(thrown.IsSoftHat(entMan.SpawnAttachedTo("ClothingHeadHatWelding", spot), "Normal"), Is.False);
             entMan.DeleteEntity(held);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>What a throw at a person does: the hat goes home with the nymph, or the nymph stays on the leg.</summary>
+    [TestCase(WGNymphOrder.Fetch)]
+    [TestCase(WGNymphOrder.Cling)]
+    public async Task ThrownAtAPerson(WGNymphOrder order)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var inventory = entMan.System<InventorySystem>();
+        var (diona, held, nymph) = await Pluck(pair);
+        EntityUid human = default;
+        EntityUid hat = default;
+        EntityCoordinates home = default;
+
+        await server.WaitAssertion(() =>
+        {
+            home = entMan.GetComponent<TransformComponent>(diona).Coordinates;
+            var there = new EntityCoordinates(home.EntityId, home.X, home.Y + 3f);
+            human = entMan.SpawnAttachedTo("MobHuman", there);
+            DionaTestKit.Protect(entMan, human);
+            entMan.System<SharedGravitySystem>().RefreshWeightless(human);
+            hat = entMan.SpawnAttachedTo("ClothingHeadHatTophat", there);
+            Assert.That(inventory.TryEquip(human, hat, "head", silent: true, force: true), Is.True);
+
+            entMan.System<WGThrownNymphSystem>().SetOrder((held, entMan.GetComponent<WGHeldNymphComponent>(held)), order);
+            Assert.That(entMan.System<HandsSystem>().ThrowHeldItem(diona, there), Is.True);
+        });
+        await pair.RunSeconds(0.8f);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.Deleted(held), Is.True, "the thrown thing is still there");
+            Assert.That(entMan.HasComponent<WGClungToComponent>(human), Is.EqualTo(order == WGNymphOrder.Cling));
+            Assert.That(inventory.TryGetSlotEntity(human, "head", out _), Is.EqualTo(order == WGNymphOrder.Cling), "did the other trick");
+            if (order == WGNymphOrder.Fetch && !entMan.Deleted(nymph))
+                entMan.System<SharedTransformSystem>().SetCoordinates(nymph, new EntityCoordinates(home.EntityId, home.X, home.Y + 0.8f));
+        });
+        if (order == WGNymphOrder.Fetch)
+        {
+            await pair.RunSeconds(1);
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(entMan.Deleted(nymph), Is.True, "didn't climb back in");
+                Assert.That(entMan.System<HandsSystem>().IsHolding(diona.Owner, hat), Is.True, "came back without the hat");
+            });
+        }
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Its Diona comes apart while somebody has it. It is one of the three then, and has to be out to be gathered.</summary>
+    [TestCase(true, TestName = "GetsOutOfABagWhenItsDionaIsGone")]
+    [TestCase(false, TestName = "GetsOffALegWhenItsDionaIsGone")]
+    public async Task FreeOnceItsDionaIsGone(bool bagged)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var (diona, held, nymph) = await Pluck(pair);
+        EntityUid human = default;
+
+        await server.WaitAssertion(() =>
+        {
+            var spot = entMan.GetComponent<TransformComponent>(diona).Coordinates;
+            human = entMan.SpawnAttachedTo("MobHuman", spot);
+            DionaTestKit.Protect(entMan, human);
+            if (bagged)
+            {
+                var bag = entMan.SpawnAttachedTo("ClothingBackpack", spot);
+                Assert.That(entMan.System<SharedStorageSystem>().Insert(bag, held, out _, playSound: false), Is.True);
+            }
+            else
+            {
+                Assert.That(entMan.System<WGThrownNymphSystem>().TryCling(nymph, human, diona), Is.True);
+            }
+        });
+        await pair.RunTicksSync(5);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.System<SharedContainerSystem>().IsEntityInContainer(nymph), Is.True);
+            entMan.System<MobStateSystem>().ChangeMobState(diona, MobState.Dead);
+            entMan.System<BodySystem>().GibBody(diona, gibOrgans: true);
+        });
+        await pair.RunSeconds(0.6f);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.Deleted(nymph), Is.False);
+            Assert.That(entMan.System<SharedContainerSystem>().IsEntityInContainer(nymph), Is.False, "wrapped for good");
+            Assert.That(entMan.GetComponent<WGGestaltNymphComponent>(nymph).Body, Is.EqualTo(diona.Owner), "none of the three");
+            Assert.That(entMan.Deleted(held), Is.True);
+            Assert.That(entMan.HasComponent<WGClungToComponent>(human), Is.False);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>No ID card by way of a box, and no nymph into a deposit box by way of a bag.</summary>
+    [Test]
+    public async Task LooksIntoBags()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var storage = entMan.System<SharedStorageSystem>();
+        var (diona, held, _) = await Pluck(pair);
+
+        await server.WaitAssertion(() =>
+        {
+            var sent = entMan.System<WGSentNymphSystem>();
+            var spot = entMan.GetComponent<TransformComponent>(diona).Coordinates;
+            var outer = entMan.SpawnAttachedTo("ClothingBackpack", spot);
+            var inner = entMan.SpawnAttachedTo("BoxCardboard", spot);
+            Assert.That(storage.Insert(outer, inner, out _, playSound: false), Is.True);
+            Assert.That(sent.IsSmallAndLoose(outer, "Ginormous"), Is.True);
+            Assert.That(storage.Insert(inner, entMan.SpawnAttachedTo("PassengerIDCard", spot), out _, playSound: false), Is.True);
+            Assert.That(sent.IsSmallAndLoose(outer, "Ginormous"), Is.False, "fetched a card in a box in a bag");
+
+            var deposit = entMan.SpawnAttachedTo("SafetyDepositBoxLarge", spot);
+            Assert.That(storage.CanInsert(deposit, held, out _), Is.False);
+            var bag = entMan.SpawnAttachedTo("ClothingBackpack", spot);
+            Assert.That(storage.Insert(bag, held, out _, playSound: false), Is.True);
+            Assert.That(storage.Insert(deposit, bag, out _, playSound: false), Is.True);
+            var refused = new List<EntityUid>();
+            entMan.System<SafetyDepositAllowListSystem>().FindRefused(
+                (deposit, entMan.GetComponent<StorageComponent>(deposit), entMan.GetComponent<SafetyDepositAllowListComponent>(deposit)),
+                refused, new Dictionary<EntityUid, int>());
+            Assert.That(refused, Is.EquivalentTo(new[] { held }), "the nymph isn't handed back whole");
         });
         await pair.CleanReturnAsync();
     }
@@ -185,10 +343,7 @@ public sealed class ThrowNymphTest
         await server.WaitAssertion(() =>
         {
             DionaTestKit.LayFloor(entMan, server.ResolveDependency<ITileDefinitionManager>(), map.Grid, "Plating");
-            var gravity = entMan.EnsureComponent<GravityComponent>(map.Grid);
-            gravity.Enabled = true;
-            gravity.Inherent = true;
-            entMan.Dirty(map.Grid.Owner, gravity);
+            DionaTestKit.AddGravity(entMan, map.Grid);
 
             var body = entMan.SpawnAttachedTo("WGTestDionaThrower", DionaTestKit.At(map.Grid, 3, 1));
             DionaTestKit.Protect(entMan, body);

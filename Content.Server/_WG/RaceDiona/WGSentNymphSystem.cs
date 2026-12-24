@@ -286,21 +286,6 @@ public sealed partial class WGSentNymphSystem : EntitySystem
                && !(TryComp<BuckleComponent>(uid, out var buckle) && buckle.Buckled);
     }
 
-    private void OnSent(Entity<WGNymphSenderComponent> ent, ref WGSendNymphDoAfterEvent args)
-    {
-        if (args.Handled || args.Cancelled)
-            return;
-
-        args.Handled = true;
-        if (!_body.CanAct(ent) || !CanSend(ent, args.Part))
-            return;
-
-        var nymph = LetOut(ent, args.Part);
-        _popup.PopupEntity(Loc.GetString("wg-diona-nymph-sent", ("user", Identity.Entity(ent, EntityManager))), ent, PopupType.Medium);
-        _adminLog.Add(LogType.Action, LogImpact.Low, $"{ToPrettyString(ent):player} sent out {ToPrettyString(nymph):entity}");
-        TryLook(ent);
-    }
-
     /// <summary>Makes the nymph a part climbs down as. Check <see cref="CanLetOut"/> first.</summary>
     public EntityUid LetOut(Entity<WGNymphSenderComponent> ent, WGNymphPart part)
     {
@@ -328,6 +313,22 @@ public sealed partial class WGSentNymphSystem : EntitySystem
             _damageable.TryChangeDamage(nymph, hurt.Damage, ignoreResistances: true, interruptsDoAfters: false);
 
         return nymph;
+    }
+
+    private void OnSent(Entity<WGNymphSenderComponent> ent, ref WGSendNymphDoAfterEvent args)
+    {
+        if (args.Handled || args.Cancelled)
+            return;
+
+        args.Handled = true;
+        if (!_body.CanAct(ent) || !CanSend(ent, args.Part))
+            return;
+
+        var nymph = LetOut(ent, args.Part);
+
+        _popup.PopupEntity(Loc.GetString("wg-diona-nymph-sent", ("user", Identity.Entity(ent, EntityManager))), ent, PopupType.Medium);
+        _adminLog.Add(LogType.Action, LogImpact.Low, $"{ToPrettyString(ent):player} sent out {ToPrettyString(nymph):entity}");
+        TryLook(ent);
     }
 
     private bool CanClimbBack(Entity<WGNymphSenderComponent> ent, EntityUid nymph)
@@ -661,8 +662,23 @@ public sealed partial class WGSentNymphSystem : EntitySystem
     {
         return TryComp<ItemComponent>(item, out var comp) && _items.GetSizePrototype(comp.Size) <= _items.GetSizePrototype(size)
                && !Transform(item).Anchored && !_containers.IsEntityInContainer(item)
-               && !HasComp<IdCardComponent>(item) && !HasComp<PdaComponent>(item) && !HasComp<OrganComponent>(item) && !HasComp<BodyPartComponent>(item)
-               && !_caches.HoldsSomeone(item);
+               && !HasComp<OrganComponent>(item) && !HasComp<BodyPartComponent>(item) && !HoldsCard(item) && !_caches.HoldsSomeone(item);
+    }
+
+    /// <summary>Whether something is an ID card or a PDA, or has one anywhere in it, as a wallet does.</summary>
+    public bool HoldsCard(EntityUid item)
+    {
+        if (HasComp<IdCardComponent>(item) || HasComp<PdaComponent>(item))
+            return true;
+
+        var children = Transform(item).ChildEnumerator;
+        while (children.MoveNext(out var child))
+        {
+            if (HoldsCard(child))
+                return true;
+        }
+
+        return false;
     }
 
     /// <summary>Picks one small thing up from the ground.</summary>

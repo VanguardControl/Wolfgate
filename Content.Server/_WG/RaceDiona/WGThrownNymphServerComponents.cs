@@ -75,8 +75,9 @@ public sealed partial class WGHeldNymphComponent : Component
     [ViewVariables]
     public EntityUid? Thrower;
 
+    /// <summary>On the ship or the ground it was thrown from, so that a ship under way doesn't add to the throw.</summary>
     [ViewVariables]
-    public MapCoordinates From;
+    public EntityCoordinates From;
 
     [ViewVariables]
     public EntityUid? Hit;

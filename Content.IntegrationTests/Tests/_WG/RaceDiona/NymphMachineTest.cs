@@ -8,6 +8,7 @@ using Content.Shared.Disposal.Components;
 using Content.Shared.Disposal.Unit;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Stunnable;
+using Content.Shared.Verbs;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -36,7 +37,6 @@ public sealed class NymphMachineTest
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
         var entMan = server.EntMan;
-        var machines = entMan.System<WGNymphMachineSystem>();
         var (nymph, machine) = await Climb(pair, "VendingMachineSnack");
         EntityUid pen = default;
         EntityUid human = default;
@@ -63,8 +63,7 @@ public sealed class NymphMachineTest
 
             human = entMan.SpawnAttachedTo("MobHuman", entMan.GetComponent<TransformComponent>(pen).Coordinates);
             DionaTestKit.Protect(entMan, human);
-            var haunted = (machine, entMan.GetComponent<WGHauntedMachineComponent>(machine));
-            Assert.That(machines.TryShake(human, haunted), Is.True);
+            DionaTestKit.Click<Verb>(entMan, human, machine, "wg-diona-machine-verb-shake");
         });
         await pair.RunSeconds(1);
 
@@ -151,8 +150,7 @@ public sealed class NymphMachineTest
             machine = entMan.SpawnAttachedTo(prototype, DionaTestKit.At(map.Grid, 3, 3));
             nymph = entMan.SpawnAttachedTo("WGTestMachineNymph", DionaTestKit.At(map.Grid, 3, 2));
             DionaTestKit.Protect(entMan, nymph);
-            var climber = (nymph, entMan.GetComponent<WGMachineClimberComponent>(nymph));
-            Assert.That(entMan.System<WGNymphMachineSystem>().TryClimb(climber, machine), Is.True);
+            DionaTestKit.Click<InnateVerb>(entMan, nymph, machine, "wg-diona-machine-verb-climb");
         });
         await pair.RunSeconds(1);
 
