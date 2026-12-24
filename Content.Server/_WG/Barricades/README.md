@@ -40,6 +40,7 @@ Entry points: `BarricadeSystem` (placement, sandbags, entrenching tool), `Shared
 ### Server
 
 - [`Content.Server/_WG/Barricades/BarbedSystem.cs`](BarbedSystem.cs)
+- [`Content.Server/_WG/Barricades/NPCSteeringSystem.Barricades.cs`](NPCSteeringSystem.Barricades.cs)
 
 ### Shared
 
@@ -69,6 +70,7 @@ Entry points: `BarricadeSystem` (placement, sandbags, entrenching tool), `Shared
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/Barricades/BarricadeDrawDepthTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Barricades/BarricadeDrawDepthTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Barricades/BarricadeShutOutTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Barricades/BarricadeShutOutTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Barricades/BarricadeUpgradeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Barricades/BarricadeUpgradeTest.cs)
 
 ### Prototypes
@@ -126,6 +128,7 @@ Entry points: `BarricadeSystem` (placement, sandbags, entrenching tool), `Shared
   - keep a body-only layer visible at zero damage
   - opt-in zero state
   - showZeroState sets {prefix}_0 below instead of hiding the layer
+- [`Content.Server/NPC/Systems/NPCSteeringSystem.Obstacles.cs`](../../NPC/Systems/NPCSteeringSystem.Obstacles.cs): a folding barricade is no door to xenos and the Remade
 - [`Content.Shared/Weapons/Melee/SharedMeleeWeaponSystem.cs`](../../../Content.Shared/Weapons/Melee/SharedMeleeWeaponSystem.cs)
   - melee hits on barricades in the way
   - a barricade facing the attacker can take the hit instead of the target behind it
