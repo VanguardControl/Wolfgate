@@ -297,7 +297,7 @@ public sealed partial class WGRootRoadSystem : EntitySystem
         if (!_body.CanAct(ent) || !Allow(ent, WhyNotPlant(ent, out var ground, out var tile)))
             return;
 
-        _bloodstream.TryModifyBloodLevel(ent, -ent.Comp.SapCost);
+        _body.SpendSap(ent, ent.Comp.SapCost);
         if (TryComp<ThirstComponent>(ent, out var thirst))
             _thirst.ModifyThirst(ent, thirst, -ent.Comp.ThirstCost);
 

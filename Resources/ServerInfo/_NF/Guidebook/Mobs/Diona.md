@@ -124,3 +124,14 @@
   - The wearer can slap the arm, and it behaves for 5 minutes. Either of you can end the loan with a right-click.
   - It comes home as a nymph with 30 health. If you are far away, someone has to carry it to you.
   - Fire hurts it twice, and weed killer makes it drop off. If it is destroyed, yours needs 20 minutes of bright light to grow back. If you die, it withers after 10 minutes.
+
+  ## Becoming The Room
+
+  Use Become the room to let your vines run over the floor, the tables and the walls, a tile a second, up to 40 tiles within 5 of you.
+
+  - Your hands reach everything the vines touch, as long as you see it. Use machines, open doors that would open for you, pick things up and set them down across the room.
+  - You can't reach people, what they carry, or anything at all in combat mode. You can pat them on the head.
+  - You feel it when someone steps on you.
+  - You can't move. Use it again to pull the vines in, which takes 10 seconds and gives you the sap back.
+  - Each tile cut or burned costs a unit of sap and 1 damage. Fire and weed killer run along the vines to you, and three hits on your body make all of it wither.
+  - On someone else's ship an owner aboard has to agree. You can't start within 30 seconds of being hurt.

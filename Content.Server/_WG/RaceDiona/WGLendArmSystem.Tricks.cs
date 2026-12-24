@@ -162,7 +162,7 @@ public sealed partial class WGLendArmSystem
         foreach (var (part, comp) in _parts.GetBodyPartChildren(arm))
         {
             if (comp.PartType == BodyPartType.Hand && _parts.GetParentPartAndSlotOrNull(part) is { } place
-                && hands.Hands.TryGetValue(SharedBodySystem.GetPartSlotContainerId(place.Slot), out var hand))
+                && _hands.TryGetHand(wearer, SharedBodySystem.GetPartSlotContainerId(place.Slot), out var hand, hands))
                 return hand;
         }
 

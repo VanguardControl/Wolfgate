@@ -4,6 +4,21 @@ What Dionae can do that other races can't. Each part is a component on `MobDiona
 them too. `WGDionaBodySystem` holds what they share: whether the body is free to act, and whether it stands in bright light,
 which is the light that makes sap come back faster.
 
+## Become the room
+
+A Diona stands still and lets vines run out of it, a tile a second, up to 40 within 5 tiles. Its hands reach what they touch.
+
+- Reach is `InRangeOverrideEvent`, answered by the shared `WGRoomReachSystem` for whoever has `WGRoomComponent` and nobody else, so clicks,
+  verbs, windows and do-afters all follow it. The target has to lie on a vine tile and in sight.
+- It handles things and nobody: a person, dead or alive, and whatever is on them stays out of reach, and so does everything in combat mode,
+  or with something sticky or an emag in hand. Access rules stay as they are. It can pat people, which is a verb of its own.
+- It can't walk, climb, sit down, drag or get into anything. Being moved, downed or cuffed makes all of it wither.
+- Vines cover walls and don't run through them. They need a floor.
+- Each tile holds a unit of sap, which comes back when it is pulled in (ten seconds). A tile that is lost costs its sap and 1 damage.
+  Fire and weed killer run along the vines to the body. Three hits on the body end it.
+- Things it picks up and puts down across the room are seen sliding there. It feels every step on its vines, without a name.
+- On a ship with a deed that isn't its own, an owner aboard has to agree.
+
 ## Lend an arm
 
 A Diona with two arms offers one to someone who lost theirs. They read what it can do to them and agree through `PlayerAsk`, and in
@@ -174,6 +189,8 @@ costs 66 hunger and 120 thirst, spread over the time, and stops growing rather t
 - [`Content.Server/_WG/RaceDiona/WGLendArmSystem.Tricks.cs`](WGLendArmSystem.Tricks.cs)
 - [`Content.Server/_WG/RaceDiona/WGLentArmComponents.cs`](WGLentArmComponents.cs)
 - [`Content.Server/_WG/RaceDiona/WGNurseNymphSystem.cs`](WGNurseNymphSystem.cs)
+- [`Content.Server/_WG/RaceDiona/WGRoomComponents.cs`](WGRoomComponents.cs)
+- [`Content.Server/_WG/RaceDiona/WGRoomSystem.cs`](WGRoomSystem.cs)
 - [`Content.Server/_WG/RaceDiona/WGRootedPlanterSystem.cs`](WGRootedPlanterSystem.cs)
 - [`Content.Server/_WG/RaceDiona/WGRootRoadComponents.cs`](WGRootRoadComponents.cs)
 - [`Content.Server/_WG/RaceDiona/WGRootRoadSystem.cs`](WGRootRoadSystem.cs)
@@ -193,6 +210,8 @@ costs 66 hunger and 120 thirst, spread over the time, and stops growing rather t
 - [`Content.Shared/_WG/RaceDiona/WGLentArmEvents.cs`](../../../Content.Shared/_WG/RaceDiona/WGLentArmEvents.cs)
 - [`Content.Shared/_WG/RaceDiona/WGPickFruitDoAfterEvent.cs`](../../../Content.Shared/_WG/RaceDiona/WGPickFruitDoAfterEvent.cs)
 - [`Content.Shared/_WG/RaceDiona/WGReformEvents.cs`](../../../Content.Shared/_WG/RaceDiona/WGReformEvents.cs)
+- [`Content.Shared/_WG/RaceDiona/WGRoomComponent.cs`](../../../Content.Shared/_WG/RaceDiona/WGRoomComponent.cs)
+- [`Content.Shared/_WG/RaceDiona/WGRoomReachSystem.cs`](../../../Content.Shared/_WG/RaceDiona/WGRoomReachSystem.cs)
 - [`Content.Shared/_WG/RaceDiona/WGRootedComponent.cs`](../../../Content.Shared/_WG/RaceDiona/WGRootedComponent.cs)
 - [`Content.Shared/_WG/RaceDiona/WGRootedMovementSystem.cs`](../../../Content.Shared/_WG/RaceDiona/WGRootedMovementSystem.cs)
 - [`Content.Shared/_WG/RaceDiona/WGRootEvents.cs`](../../../Content.Shared/_WG/RaceDiona/WGRootEvents.cs)
@@ -205,6 +224,7 @@ costs 66 hunger and 120 thirst, spread over the time, and stops growing rather t
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/RaceDiona/BearFruitTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/BearFruitTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/RaceDiona/BecomeRoomTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/BecomeRoomTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceDiona/CrowdTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/CrowdTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceDiona/DionaTestKit.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/DionaTestKit.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceDiona/GatherNymphsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/GatherNymphsTest.cs)
@@ -220,6 +240,7 @@ costs 66 hunger and 120 thirst, spread over the time, and stops growing rather t
 - [`Resources/Prototypes/_WG/RaceDiona/crowd.yml`](../../../Resources/Prototypes/_WG/RaceDiona/crowd.yml)
 - [`Resources/Prototypes/_WG/RaceDiona/heart_root.yml`](../../../Resources/Prototypes/_WG/RaceDiona/heart_root.yml)
 - [`Resources/Prototypes/_WG/RaceDiona/lent_arm.yml`](../../../Resources/Prototypes/_WG/RaceDiona/lent_arm.yml)
+- [`Resources/Prototypes/_WG/RaceDiona/room.yml`](../../../Resources/Prototypes/_WG/RaceDiona/room.yml)
 - [`Resources/Prototypes/_WG/RaceDiona/root_road.yml`](../../../Resources/Prototypes/_WG/RaceDiona/root_road.yml)
 - [`Resources/Prototypes/_WG/RaceDiona/roots.yml`](../../../Resources/Prototypes/_WG/RaceDiona/roots.yml)
 - [`Resources/Prototypes/_WG/RaceDiona/seasons.yml`](../../../Resources/Prototypes/_WG/RaceDiona/seasons.yml)
@@ -232,6 +253,7 @@ costs 66 hunger and 120 thirst, spread over the time, and stops growing rather t
 - [`Resources/Locale/en-US/_WG/RaceDiona/heart-root.ftl`](../../../Resources/Locale/en-US/_WG/RaceDiona/heart-root.ftl)
 - [`Resources/Locale/en-US/_WG/RaceDiona/lent-arm.ftl`](../../../Resources/Locale/en-US/_WG/RaceDiona/lent-arm.ftl)
 - [`Resources/Locale/en-US/_WG/RaceDiona/nymphs.ftl`](../../../Resources/Locale/en-US/_WG/RaceDiona/nymphs.ftl)
+- [`Resources/Locale/en-US/_WG/RaceDiona/room.ftl`](../../../Resources/Locale/en-US/_WG/RaceDiona/room.ftl)
 - [`Resources/Locale/en-US/_WG/RaceDiona/root-road.ftl`](../../../Resources/Locale/en-US/_WG/RaceDiona/root-road.ftl)
 - [`Resources/Locale/en-US/_WG/RaceDiona/roots.ftl`](../../../Resources/Locale/en-US/_WG/RaceDiona/roots.ftl)
 - [`Resources/Locale/en-US/_WG/RaceDiona/seasons.ftl`](../../../Resources/Locale/en-US/_WG/RaceDiona/seasons.ftl)

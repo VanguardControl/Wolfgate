@@ -183,21 +183,28 @@ public sealed partial class WGHeartRootSystem : EntitySystem
         if (_access.IsOwner(ent, ship))
             return StartPlanting(ent);
 
+        if (OwnerAboard(ship) is not { } owner)
+            return Allow(ent, "wg-diona-heart-refuse-owner");
+
+        if (!_ask.TryAsk(ent, owner, AskAlert, ent.Comp.AskTime))
+            return Allow(ent, "wg-diona-heart-refuse-asked");
+
+        EnsureComp<WGHeartAskerComponent>(ent).Ship = ship;
+        _popup.PopupEntity(Loc.GetString("wg-diona-heart-ask", ("user", Identity.Entity(ent, EntityManager))), owner, owner, PopupType.Medium);
+        _popup.PopupEntity(Loc.GetString("wg-diona-heart-ask-self"), ent, ent);
+        return true;
+    }
+
+    /// <summary>A player on a ship who owns it, to be asked about it.</summary>
+    public EntityUid? OwnerAboard(EntityUid ship)
+    {
         foreach (var session in _players.Sessions)
         {
-            if (session.AttachedEntity is not { } owner || Transform(owner).GridUid != ship.Owner || !_access.IsOwner(owner, ship))
-                continue;
-
-            if (!_ask.TryAsk(ent, owner, AskAlert, ent.Comp.AskTime))
-                return Allow(ent, "wg-diona-heart-refuse-asked");
-
-            EnsureComp<WGHeartAskerComponent>(ent).Ship = ship;
-            _popup.PopupEntity(Loc.GetString("wg-diona-heart-ask", ("user", Identity.Entity(ent, EntityManager))), owner, owner, PopupType.Medium);
-            _popup.PopupEntity(Loc.GetString("wg-diona-heart-ask-self"), ent, ent);
-            return true;
+            if (session.AttachedEntity is { } owner && Transform(owner).GridUid == ship && _access.IsOwner(owner, ship))
+                return owner;
         }
 
-        return Allow(ent, "wg-diona-heart-refuse-owner");
+        return null;
     }
 
     private void OnAccepted(Entity<WGHeartAskerComponent> ent, ref WGAskAcceptedEvent args)
