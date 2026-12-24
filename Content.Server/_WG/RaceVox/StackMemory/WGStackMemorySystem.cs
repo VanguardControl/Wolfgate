@@ -1,4 +1,5 @@
 using Content.Server.Chat.Systems;
+using Content.Server.Radio.EntitySystems;
 using Content.Shared._Shitmed.Body.Organ;
 using Content.Shared._WG.RMCCore.Deafness;
 using Content.Shared.Bed.Sleep;
@@ -36,7 +37,8 @@ public sealed partial class WGStackMemorySystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
-        SubscribeLocalEvent<EntitySpokeEvent>(OnSpoke);
+        // Ahead of the headsets, which clear the channel of a line they send on.
+        SubscribeLocalEvent<EntitySpokeEvent>(OnSpoke, before: new[] { typeof(HeadsetSystem), typeof(RadioSystem) });
         SubscribeLocalEvent<MobStateChangedEvent>(OnMobStateChanged);
         SubscribeLocalEvent<PlayerAttachedEvent>(OnPlayerAttached);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
