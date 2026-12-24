@@ -11,6 +11,7 @@ using Content.Server._WG.Synthetics;
 using Content.Server.Chat.Systems;
 using Content.Server.Radio;
 using Content.Server.Radio.EntitySystems;
+using Content.Shared._HL.Silicons.Synths.Battery;
 using Content.Shared._Mono.Radio;
 using Content.Shared.Chat;
 using Content.Shared.Inventory;
@@ -275,7 +276,14 @@ public sealed class PatchThroughHeadsetTest(string host) : PatchThroughTestBase
     {
         await SpawnThree();
         var before = 0f;
-        await Server.WaitPost(() => before = Power());
+        await Server.WaitPost(() =>
+        {
+            // A Synth's own draw would hide a line that costs nothing.
+            if (SEntMan.TryGetComponent(_ipc, out SynthBatteryComponent? own))
+                own.DrawRate = 0f;
+
+            before = Power();
+        });
         await OpenLine();
         await Server.WaitAssertion(() =>
         {

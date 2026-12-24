@@ -94,6 +94,7 @@ public sealed class TrinaryTest : WolfmedGameTest
             Load(human, "Human", WGBiotype.Synthetic);
             Assert.That(IsOn(human), Is.True);
             Assert.That(Has(human, "Traffic"), Is.True, "it took the place of shortband.");
+            Assert.That(Has(human, SharedChatSystem.CommonChannel), Is.True, "it took the place of the common channel.");
             Load(human, "Human", WGBiotype.Organic);
             Assert.That(IsOn(human), Is.False, "a body of flesh kept it.");
 

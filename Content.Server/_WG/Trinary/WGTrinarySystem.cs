@@ -3,7 +3,6 @@ using Content.Shared._WG.Trinary;
 using Content.Shared.Humanoid.Prototypes;
 using Content.Shared.Radio;
 using Content.Shared.Radio.Components;
-using Content.Shared.Radio.EntitySystems;
 using Robust.Shared.Prototypes;
 
 namespace Content.Server._WG.Trinary;
@@ -15,7 +14,6 @@ namespace Content.Server._WG.Trinary;
 /// </summary>
 public sealed partial class WGTrinarySystem : EntitySystem
 {
-    [Dependency] private EncryptionKeySystem _keys = default!;
     [Dependency] private IPrototypeManager _prototypes = default!;
 
     public static readonly ProtoId<RadioChannelPrototype> Channel = "Trinary";
@@ -62,9 +60,10 @@ public sealed partial class WGTrinarySystem : EntitySystem
             transmitter.Channels.Clear();
         }
 
-        // Where the body holds keys of its own, they decide the channels each time one goes in or out.
+        // Where the body holds keys of its own, they decide the channels each time one goes in or out. Asking for that now
+        // would take channels away that came from elsewhere, such as the common one of a Synthetic body.
         if (TryComp<EncryptionKeyHolderComponent>(body, out var holder) && holder.WgBuiltInChannels.Add(Channel))
-            _keys.UpdateChannels(body, holder);
+            holder.Channels.Add(Channel);
 
         transmitter.Channels.Add(Channel);
         active.Channels.Add(Channel);
@@ -77,7 +76,7 @@ public sealed partial class WGTrinarySystem : EntitySystem
 
         var hasKeys = TryComp<EncryptionKeyHolderComponent>(body, out var holder);
         if (hasKeys && holder!.WgBuiltInChannels.Remove(Channel))
-            _keys.UpdateChannels(body, holder);
+            holder.Channels.Remove(Channel);
 
         if (TryComp<IntrinsicRadioTransmitterComponent>(body, out var transmitter))
         {
