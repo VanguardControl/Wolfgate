@@ -1,7 +1,7 @@
 - type: entity
   id: WGActionOniSpan
   name: Hands Across the Gap
-  description: Stand on the edge of your ship and take hold of one that drifts beside it, no more than 2.5 tiles off. For 45 seconds you are the docking clamp. People click you, or your hand on the other hull, and you hand them across. It tires you, and a touch of the engines breaks your grip. Use it again to let go.
+  description: Stand on the edge of your ship and take hold of one that drifts beside it, no more than 2.5 tiles off. For about 40 seconds you are the docking clamp. People click you, or your hand on the other hull, and you hand them across. It tires you, and a touch of the engines breaks your grip. Use it again to let go.
   categories: [ HideSpawnMenu ]
   components:
   - type: InstantAction
