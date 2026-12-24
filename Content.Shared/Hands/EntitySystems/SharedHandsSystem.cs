@@ -264,6 +264,9 @@ public abstract partial class SharedHandsSystem
         if (hand == null)
         {
             handComp.ActiveHand = null;
+            // WOLFGATE(Cyborgs) START: let systems sync to the new active hand
+            RaiseLocalEvent(uid, new ActiveHandChangedEvent(uid, null));
+            // WOLFGATE END
             return true;
         }
 
@@ -273,6 +276,9 @@ public abstract partial class SharedHandsSystem
         if (hand.HeldEntity != null)
             RaiseLocalEvent(hand.HeldEntity.Value, new HandSelectedEvent(uid));
 
+        // WOLFGATE(Cyborgs) START: let systems sync to the new active hand
+        RaiseLocalEvent(uid, new ActiveHandChangedEvent(uid, hand.Name));
+        // WOLFGATE END
         Dirty(uid, handComp);
         return true;
     }

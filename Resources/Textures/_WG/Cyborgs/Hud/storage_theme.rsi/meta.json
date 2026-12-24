@@ -1,0 +1,254 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Storage UI states (storage_cell, storage_corner_*, storage_close, storage_up, storage_rowjoin_*) taken from tgstation/NovaSector: https://github.com/NovaSector/NovaSector/blob/987e22df42e43c9793622708ed1ccb9967cff1fa/icons/hud/screen_midnight.dmi, screen_retro.dmi, screen_plasmafire.dmi, screen_slimecore.dmi, screen_operative.dmi, screen_clockwork.dmi, screen_glass.dmi, screen_trasenknox.dmi and screen_detective.dmi; converted to RSI for Wolfgate.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "midnight_cell"
+    },
+    {
+      "name": "midnight_corner_topleft"
+    },
+    {
+      "name": "midnight_corner_topright"
+    },
+    {
+      "name": "midnight_corner_bottomleft"
+    },
+    {
+      "name": "midnight_corner_bottomright"
+    },
+    {
+      "name": "midnight_close"
+    },
+    {
+      "name": "midnight_up"
+    },
+    {
+      "name": "midnight_rowjoin_left"
+    },
+    {
+      "name": "midnight_rowjoin_right"
+    },
+    {
+      "name": "retro_cell"
+    },
+    {
+      "name": "retro_corner_topleft"
+    },
+    {
+      "name": "retro_corner_topright"
+    },
+    {
+      "name": "retro_corner_bottomleft"
+    },
+    {
+      "name": "retro_corner_bottomright"
+    },
+    {
+      "name": "retro_close"
+    },
+    {
+      "name": "retro_up"
+    },
+    {
+      "name": "retro_rowjoin_left"
+    },
+    {
+      "name": "retro_rowjoin_right"
+    },
+    {
+      "name": "plasmafire_cell"
+    },
+    {
+      "name": "plasmafire_corner_topleft"
+    },
+    {
+      "name": "plasmafire_corner_topright"
+    },
+    {
+      "name": "plasmafire_corner_bottomleft"
+    },
+    {
+      "name": "plasmafire_corner_bottomright"
+    },
+    {
+      "name": "plasmafire_close"
+    },
+    {
+      "name": "plasmafire_up"
+    },
+    {
+      "name": "plasmafire_rowjoin_left"
+    },
+    {
+      "name": "plasmafire_rowjoin_right"
+    },
+    {
+      "name": "slimecore_cell"
+    },
+    {
+      "name": "slimecore_corner_topleft"
+    },
+    {
+      "name": "slimecore_corner_topright"
+    },
+    {
+      "name": "slimecore_corner_bottomleft"
+    },
+    {
+      "name": "slimecore_corner_bottomright"
+    },
+    {
+      "name": "slimecore_close"
+    },
+    {
+      "name": "slimecore_up"
+    },
+    {
+      "name": "slimecore_rowjoin_left"
+    },
+    {
+      "name": "slimecore_rowjoin_right"
+    },
+    {
+      "name": "operative_cell"
+    },
+    {
+      "name": "operative_corner_topleft"
+    },
+    {
+      "name": "operative_corner_topright"
+    },
+    {
+      "name": "operative_corner_bottomleft"
+    },
+    {
+      "name": "operative_corner_bottomright"
+    },
+    {
+      "name": "operative_close"
+    },
+    {
+      "name": "operative_up"
+    },
+    {
+      "name": "operative_rowjoin_left"
+    },
+    {
+      "name": "operative_rowjoin_right"
+    },
+    {
+      "name": "clockwork_cell"
+    },
+    {
+      "name": "clockwork_corner_topleft"
+    },
+    {
+      "name": "clockwork_corner_topright"
+    },
+    {
+      "name": "clockwork_corner_bottomleft"
+    },
+    {
+      "name": "clockwork_corner_bottomright"
+    },
+    {
+      "name": "clockwork_close"
+    },
+    {
+      "name": "clockwork_up"
+    },
+    {
+      "name": "clockwork_rowjoin_left"
+    },
+    {
+      "name": "clockwork_rowjoin_right"
+    },
+    {
+      "name": "glass_cell"
+    },
+    {
+      "name": "glass_corner_topleft"
+    },
+    {
+      "name": "glass_corner_topright"
+    },
+    {
+      "name": "glass_corner_bottomleft"
+    },
+    {
+      "name": "glass_corner_bottomright"
+    },
+    {
+      "name": "glass_close"
+    },
+    {
+      "name": "glass_up"
+    },
+    {
+      "name": "glass_rowjoin_left"
+    },
+    {
+      "name": "glass_rowjoin_right"
+    },
+    {
+      "name": "trasenknox_cell"
+    },
+    {
+      "name": "trasenknox_corner_topleft"
+    },
+    {
+      "name": "trasenknox_corner_topright"
+    },
+    {
+      "name": "trasenknox_corner_bottomleft"
+    },
+    {
+      "name": "trasenknox_corner_bottomright"
+    },
+    {
+      "name": "trasenknox_close"
+    },
+    {
+      "name": "trasenknox_up"
+    },
+    {
+      "name": "trasenknox_rowjoin_left"
+    },
+    {
+      "name": "trasenknox_rowjoin_right"
+    },
+    {
+      "name": "detective_cell"
+    },
+    {
+      "name": "detective_corner_topleft"
+    },
+    {
+      "name": "detective_corner_topright"
+    },
+    {
+      "name": "detective_corner_bottomleft"
+    },
+    {
+      "name": "detective_corner_bottomright"
+    },
+    {
+      "name": "detective_close"
+    },
+    {
+      "name": "detective_up"
+    },
+    {
+      "name": "detective_rowjoin_left"
+    },
+    {
+      "name": "detective_rowjoin_right"
+    }
+  ]
+}

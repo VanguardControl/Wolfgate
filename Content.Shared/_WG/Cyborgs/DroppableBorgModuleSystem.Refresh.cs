@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.Shared._NF.Interaction.Components;
+using Content.Shared.Hands.Components;
 using Robust.Shared.Containers;
 using Robust.Shared.Prototypes;
 
@@ -26,11 +27,24 @@ public sealed partial class DroppableBorgModuleSystem
 
         foreach (var item in items.ContainedEntities)
         {
-            var placeholder = WgPlaceholder(item);
-            var id = CompOrNull<HandPlaceholderComponent>(placeholder)?.Prototype;
-            if (ent.Comp.Items.Find(slot => slot.Id == id) is { } hand)
-                _placeholder.WgUpdate(placeholder, hand);
+            WgUpdateHand(ent, item);
         }
+
+        foreach (var held in WgEquippedItems(ent.Owner))
+        {
+            WgUpdateHand(ent, held);
+        }
+    }
+
+    private void WgUpdateHand(Entity<DroppableBorgModuleComponent> ent, EntityUid item)
+    {
+        var placeholder = WgPlaceholder(item);
+        if (placeholder == item && !HasComp<HandPlaceholderComponent>(item) && !HasComp<HandPlaceholderRemoveableComponent>(item))
+            return;
+
+        var id = CompOrNull<HandPlaceholderComponent>(placeholder)?.Prototype;
+        if (ent.Comp.Items.Find(slot => slot.Id == id) is { } hand)
+            _placeholder.WgUpdate(placeholder, hand);
     }
 
     /// <summary>
@@ -78,7 +92,8 @@ public sealed partial class DroppableBorgModuleSystem
     /// <summary>Stows an empty hand for each destroyed item, and a new item for each hand the module never had.</summary>
     private void WgTopUp(Entity<DroppableBorgModuleComponent> ent, BaseContainer items)
     {
-        if (items.ContainedEntities.Count >= ent.Comp.Items.Count)
+        var equipped = WgEquippedItems(ent.Owner);
+        if (items.ContainedEntities.Count + equipped.Count >= ent.Comp.Items.Count)
             return;
 
         // A destroyed item leaves its empty hand waiting in the module.
@@ -89,14 +104,24 @@ public sealed partial class DroppableBorgModuleSystem
             waiting.Remove(WgPlaceholder(item));
         }
 
+        foreach (var item in equipped)
+        {
+            waiting.Remove(WgPlaceholder(item));
+        }
+
         foreach (var placeholder in waiting)
         {
             _container.Insert(placeholder, items, force: true);
         }
 
-        // Any hand still missing was never filled. A placeholder names the hand it belongs to.
+        // Any hand still missing was never filled. A placeholder (or equipped item) names the hand it belongs to.
         var filled = new List<EntProtoId?>();
         foreach (var item in items.ContainedEntities)
+        {
+            filled.Add(CompOrNull<HandPlaceholderComponent>(WgPlaceholder(item))?.Prototype);
+        }
+
+        foreach (var item in equipped)
         {
             filled.Add(CompOrNull<HandPlaceholderComponent>(WgPlaceholder(item))?.Prototype);
         }
@@ -106,6 +131,29 @@ public sealed partial class DroppableBorgModuleSystem
             if (!filled.Remove(slot.Id) && TrySpawnInContainer(slot.Id, ent, ent.Comp.ContainerId, out var item))
                 _placeholder.SpawnPlaceholder(placeholders, item.Value, slot.Id, slot.Whitelist);
         }
+    }
+
+    /// <summary>The module's items currently equipped in the hands of the chassis holding it.</summary>
+    private List<EntityUid> WgEquippedItems(EntityUid module)
+    {
+        var result = new List<EntityUid>();
+        if (!_container.TryGetContainingContainer(module, out var moduleContainer))
+            return result;
+
+        var chassis = moduleContainer.Owner;
+        if (!TryComp<HandsComponent>(chassis, out var hands))
+            return result;
+
+        foreach (var hand in hands.Hands.Values)
+        {
+            if (hand.HeldEntity is not { } held || TerminatingOrDeleted(held))
+                continue;
+
+            if (_placeholder.WgGetPlaceholderSource(held) == module)
+                result.Add(held);
+        }
+
+        return result;
     }
 
     /// <summary>The placeholder of a stowed item's hand, or the item itself when it is one: an empty hand.</summary>

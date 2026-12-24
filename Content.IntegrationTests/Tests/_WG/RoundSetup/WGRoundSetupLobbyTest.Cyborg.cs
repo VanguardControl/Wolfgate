@@ -5,6 +5,7 @@ using Content.Server.Preferences.Managers;
 using Content.Server.Voting.Managers;
 using Content.Server.Silicons.Borgs;
 using Content.Shared._NF.Shipyard.Components;
+using Content.Shared._WG.CCVar;
 using Content.Shared._WG.Cyborgs;
 using Content.Shared._WG.RoundSetup;
 using Content.Shared._WG.ShipAccess;
@@ -62,6 +63,8 @@ public sealed partial class WGRoundSetupLobbyTest
             Assert.That(state.Jobs.Select(job => job.Id), Does.Contain("Borg"), "A ship crew should offer the cyborg job.");
             await Request(pair, new(WGRoundSetupAction.SelectVessel) { LobbyId = id, Vessel = "Guppy" });
             await Request(pair, new(WGRoundSetupAction.SelectJob) { LobbyId = id, Job = "Borg" });
+            await pair.Client.WaitPost(() => pair.Client.CfgMan.SetCVar(WolfgateCVars.BorgSs13Mode, true));
+            await pair.RunTicksSync(5);
             state = await Request(pair, new(WGRoundSetupAction.ConfirmJoin) { LobbyId = id });
             Assert.That(OwnLobby(state).Started, Is.True, state.Message);
             EntityUid card = default;
@@ -97,11 +100,17 @@ public sealed partial class WGRoundSetupLobbyTest
                     cards++;
                 Assert.That(cards, Is.EqualTo(1), "The gripper module's blank card should give way to the issued one.");
                 var borgs = server.System<BorgSystem>();
+                Assert.That(server.System<WGBorgIdCardSystem>().TryGetCard(body, out var issued) && issued == card, Is.True,
+                    "The issued card should be carried by the gripper module.");
                 var gripper = em.GetComponent<BorgChassisComponent>(body).ModuleContainer.ContainedEntities
                     .Single(module => em.GetComponent<MetaDataComponent>(module).EntityPrototype?.ID == "WGBorgModuleGripper");
-                borgs.UnselectModule(body);
-                borgs.SelectModule(body, gripper);
-                Assert.That(server.System<SharedHandsSystem>().EnumerateHeld(body), Does.Contain(card), "The issued card should be in the gripper module's hand.");
+                borgs.RefreshModuleTray(body);
+                var entry = borgs.GetTrayItems(body).Single(e =>
+                    e.Module == gripper && e.Prototype == "WGBorgIdCard" && e.Droppable);
+                Assert.That(borgs.TrySelectTrayItem(body, entry.Module, entry.Index, entry.Droppable, entry.Item), Is.True,
+                    "The cyborg could not select its issued card from the tray.");
+                Assert.That(server.System<SharedHandsSystem>().EnumerateHeld(body), Does.Contain(card),
+                    "The issued card should be in a module slot hand.");
                 borgs.UnselectModule(body);
                 Assert.That(server.System<WGBorgIdCardSystem>().TryGetCard(body, out var stowed) && stowed == card, Is.True,
                     "The issued card should stow with the gripper module.");
@@ -115,6 +124,7 @@ public sealed partial class WGRoundSetupLobbyTest
                 server.System<SharedMindSystem>().WipeMind(owner.ContentData()?.Mind);
             });
             await pair.RunTicksSync(5);
+            await pair.Client.WaitPost(() => pair.Client.CfgMan.SetCVar(WolfgateCVars.BorgSs13Mode, false));
             await server.WaitPost(() =>
             {
                 ticker.RestartRound();

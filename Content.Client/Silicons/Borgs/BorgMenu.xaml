@@ -1,4 +1,4 @@
-﻿<controls:FancyWindow xmlns="https://spacestation14.io"
+<controls:FancyWindow xmlns="https://spacestation14.io"
                       xmlns:gfx="clr-namespace:Robust.Client.Graphics;assembly=Robust.Client"
                       xmlns:controls="clr-namespace:Content.Client.UserInterface.Controls"
                       xmlns:customControls="clr-namespace:Content.Client.Administration.UI.CustomControls"
@@ -53,6 +53,12 @@
                            Margin="5"/>
                 </BoxContainer>
             </PanelContainer>
+            <!-- WOLFGATE(Cyborgs) START: installed upgrades -->
+            <Label Name="UpgradeLabel" Text="{Loc 'wg-borg-ui-upgrades-label'}" Margin="0 8 0 4"/>
+            <ScrollContainer Name="UpgradeScroll" MinHeight="55" HScrollEnabled="False" HorizontalExpand="True">
+                <BoxContainer Orientation="Vertical" HorizontalExpand="True" Name="UpgradeContainer" RectClipContent="True"/>
+            </ScrollContainer>
+            <!-- WOLFGATE END -->
         </BoxContainer>
     </BoxContainer>
 </controls:FancyWindow>

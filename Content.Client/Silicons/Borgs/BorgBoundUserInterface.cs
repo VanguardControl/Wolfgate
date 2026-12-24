@@ -41,6 +41,12 @@ public sealed class BorgBoundUserInterface : BoundUserInterface
         {
             SendMessage(new BorgRemoveModuleBuiMessage(EntMan.GetNetEntity(module)));
         };
+
+        // WOLFGATE(Cyborgs): upgrade removal
+        _menu.RemoveUpgradeButtonPressed += upgrade =>
+        {
+            SendMessage(new BorgRemoveUpgradeBuiMessage(upgrade));
+        };
     }
 
     protected override void UpdateState(BoundUserInterfaceState state)

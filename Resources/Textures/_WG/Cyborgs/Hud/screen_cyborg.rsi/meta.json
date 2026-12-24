@@ -1,0 +1,161 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Taken from tgstation icons/hud/screen_cyborg.dmi, via NovaSector commit 987e22df42e43c9793622708ed1ccb9967cff1fa (https://github.com/NovaSector/NovaSector/blob/987e22df42e43c9793622708ed1ccb9967cff1fa/icons/hud/screen_cyborg.dmi); states engineer, medical, janitor, miner, service, standard, security, malf, inv1-3, inv1-3 +a/+b, template, store and panel converted to RSI for Wolfgate.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "engineer",
+      "delays": [
+        [
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.3,
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    {
+      "name": "medical",
+      "delays": [
+        [
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.3,
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    {
+      "name": "janitor",
+      "delays": [
+        [
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    {
+      "name": "miner",
+      "delays": [
+        [
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.3,
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    {
+      "name": "service",
+      "delays": [
+        [
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.3,
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    {
+      "name": "standard",
+      "delays": [
+        [
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.3,
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    {
+      "name": "security",
+      "delays": [
+        [
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.3,
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    {
+      "name": "malf",
+      "delays": [
+        [
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.3,
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    {
+      "name": "inv1"
+    },
+    {
+      "name": "inv2"
+    },
+    {
+      "name": "inv3"
+    },
+    {
+      "name": "inv1-active"
+    },
+    {
+      "name": "inv2-active"
+    },
+    {
+      "name": "inv3-active"
+    },
+    {
+      "name": "inv1-broken"
+    },
+    {
+      "name": "inv2-broken"
+    },
+    {
+      "name": "inv3-broken"
+    },
+    {
+      "name": "template"
+    },
+    {
+      "name": "store"
+    },
+    {
+      "name": "panel"
+    }
+  ]
+}

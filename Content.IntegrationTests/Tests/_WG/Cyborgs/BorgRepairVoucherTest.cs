@@ -49,6 +49,8 @@ public sealed class BorgRepairVoucherTest
             var coords = new EntityCoordinates(map.Grid.Owner, 0.5f, 0.5f);
             borg = entMan.SpawnAttachedTo(Borg, coords);
             containers.Insert(entMan.SpawnAttachedTo(Cell, coords), containers.GetContainer(borg, "cell_slot"), force: true);
+            entMan.EnsureComponent<WGBorgSs13ModeComponent>(borg).Enabled = true;
+            borgs.WgInitializeSs13Mode(borg);
 
             // A cyborg only selects modules with a player in it.
             minds.WipeMind(session.ContentData()?.Mind);
@@ -65,6 +67,11 @@ public sealed class BorgRepairVoucherTest
             borgs.UnselectModule(borg);
             var gripper = modules.Single(m => Proto(m) == Gripper);
             borgs.SelectModule(borg, gripper);
+            borgs.RefreshModuleTray(borg);
+            var entry = entMan.GetComponent<BorgModuleTrayComponent>(borg).Entries
+                .First(e => e.Module == gripper && e.Prototype == Gripped && e.Droppable);
+            Assert.That(borgs.TrySelectTrayItem(borg, entry.Module, entry.Index, entry.Droppable, entry.Item),
+                "The cyborg could not select its gripper slot.");
 
             var cell = hands.EnumerateHeld(borg).Single(held => Proto(held) == Gripped);
             Assert.That(hands.TryDrop(borg, cell), "The cyborg could not empty its gripper hand.");

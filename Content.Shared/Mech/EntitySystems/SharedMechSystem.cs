@@ -25,6 +25,8 @@ using Robust.Shared.Timing;
 // Goobstation Change
 using Content.Shared.CCVar;
 using Content.Shared._Goobstation.CCVars;
+using Content.Shared._NF.Interaction.Components; // WOLFGATE(Cyborgs)
+using Content.Shared._WG.Cyborgs; // WOLFGATE(Cyborgs)
 using Content.Shared.Emag.Systems;
 using Content.Shared.Weapons.Ranged.Events;
 using Content.Shared.Hands.Components;
@@ -468,25 +470,76 @@ public abstract partial class SharedMechSystem : EntitySystem
     private void BlockHands(EntityUid uid, EntityUid mech, HandsComponent handsComponent)
     {
         var freeHands = 0;
-        foreach (var hand in _hands.EnumerateHands(uid, handsComponent))
+        var takeAll = WgBlocksAll(uid); // WOLFGATE(BodyRig): a mech takes every hand of a custom body
+        // WOLFGATE(Cyborgs) START: count empty module slots first, so a third slot's tool is not dropped needlessly
+        if (WGBorgMode.IsSs13(EntityManager, uid))
         {
-            if (hand.HeldEntity == null)
+            if (!takeAll)
             {
-                freeHands++;
-                continue;
+                foreach (var hand in handsComponent.Hands.Values)
+                {
+                    if (hand.HeldEntity == null || HasComp<HandPlaceholderComponent>(hand.HeldEntity))
+                        freeHands++;
+                }
             }
 
-            // Is this entity removable? (they might have handcuffs on)
-            if (HasComp<UnremoveableComponent>(hand.HeldEntity) && hand.HeldEntity != mech)
-                continue;
+            if (takeAll || freeHands < 2)
+            {
+                foreach (var hand in _hands.EnumerateHands(uid, handsComponent))
+                {
+                    if (hand.HeldEntity == null)
+                    {
+                        if (!takeAll)
+                            continue;
+                        freeHands++;
+                        continue;
+                    }
 
-            // WOLFGATE(Cyborgs): a cyborg's empty gripper hand counts as freed, but can't be dropped and logged an error
-            if (_hands.CanDropHeld(uid, hand, false))
-                _hands.DoDrop(uid, hand, true, handsComponent);
-            freeHands++;
-            if (freeHands == 2 && !WgBlocksAll(uid)) // WOLFGATE(BodyRig): a mech takes every hand of a custom body
-                break;
+                    // An empty gripper hand is already counted as free, above.
+                    if (HasComp<HandPlaceholderComponent>(hand.HeldEntity))
+                    {
+                        if (!takeAll)
+                            continue;
+                        freeHands++;
+                        continue;
+                    }
+
+                    // Is this entity removable? (they might have handcuffs on)
+                    if (HasComp<UnremoveableComponent>(hand.HeldEntity) && hand.HeldEntity != mech)
+                        continue;
+
+                    // WOLFGATE(Cyborgs): a cyborg's empty gripper hand counts as freed, but can't be dropped and logged an error
+                    if (_hands.CanDropHeld(uid, hand, false))
+                        _hands.DoDrop(uid, hand, true, handsComponent);
+                    freeHands++;
+                    if (freeHands == 2 && !takeAll)
+                        break;
+                }
+            }
         }
+        else
+        {
+            foreach (var hand in _hands.EnumerateHands(uid, handsComponent))
+            {
+                if (hand.HeldEntity == null)
+                {
+                    freeHands++;
+                    continue;
+                }
+
+                // Is this entity removable? (they might have handcuffs on)
+                if (HasComp<UnremoveableComponent>(hand.HeldEntity) && hand.HeldEntity != mech)
+                    continue;
+
+                // WOLFGATE(Cyborgs): a cyborg's empty gripper hand counts as freed, but can't be dropped and logged an error
+                if (_hands.CanDropHeld(uid, hand, false))
+                    _hands.DoDrop(uid, hand, true, handsComponent);
+                freeHands++;
+                if (freeHands == 2 && !WgBlocksAll(uid))
+                    break;
+            }
+        }
+        // WOLFGATE END
         if (_virtualItem.TrySpawnVirtualItemInHand(mech, uid, out var virtItem1))
             EnsureComp<UnremoveableComponent>(virtItem1.Value);
 

@@ -1,0 +1,23 @@
+wg-borg-ui-upgrades-label = Upgrades
+wg-borg-ui-tray-tooltip = Load { $name } into a module slot.
+wg-borg-ui-tray-tooltip-stack = Load { $name } x{ $count } into a module slot.
+wg-borg-ui-tray-tooltip-stack-refill = Load { $name } x{ $count } (refills from cell) into a module slot.
+wg-borg-ui-tray-unavailable = { $name } (not in module storage)
+wg-borg-ui-slot-empty = Slot { $slot}: Empty
+wg-borg-ui-slot-tooltip = Slot { $slot}: { $name } (click to make active)
+wg-borg-ui-slot-tooltip-stack = Slot { $slot}: { $name } x{ $count } (click to make active)
+wg-borg-ui-slot-tooltip-stack-refill = Slot { $slot}: { $name } x{ $count } (refills from cell) (click to make active)
+wg-borg-ui-slot-missing = Slot { $slot}: { $name } (item dropped)
+wg-borg-ui-upgrade-remove = { $name } (remove)
+wg-borg-install-upgrade-verb = Install upgrade
+wg-borg-tray-full = All three module slots are occupied. Store one first.
+wg-borg-upgrade-dead = The cyborg is dead; the upgrade will not function.
+wg-borg-upgrade-incompatible = This upgrade does not fit this cyborg model.
+wg-borg-upgrade-duplicate = This upgrade is already installed.
+wg-borg-upgrade-no-module = No compatible module is installed for this upgrade.
+wg-borg-hud-tray-tooltip = Module storage. Click to open or close the equipment tray.
+wg-borg-hud-tray-empty = No equipment in the module tray.
+wg-borg-hud-store-tooltip = Store the active module item back in its module.
+wg-borg-hud-pda-tooltip = Modular interface (PDA).
+wg-borg-hud-tray-close-tooltip = Close module storage.
+

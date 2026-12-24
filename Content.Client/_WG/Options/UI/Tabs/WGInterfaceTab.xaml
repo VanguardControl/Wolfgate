@@ -7,6 +7,8 @@
                 <Label Text="{Loc 'ui-options-wg-interface'}" StyleClasses="LabelKeyText"/>
                 <ui:OptionDropDown Name="DropDownWolfgateStyle" Title="{Loc 'ui-options-wg-ui-style'}" />
                 <CheckBox Name="WindowPopoutCheckBox" Text="{Loc 'ui-options-wg-window-popout'}" />
+                <Label Text="{Loc 'ui-options-wg-cyborg'}" StyleClasses="LabelKeyText"/>
+                <CheckBox Name="BorgSs13ModeCheckBox" Text="{Loc 'ui-options-wg-borg-ss13-mode'}" ToolTip="{Loc 'ui-options-wg-borg-ss13-mode-tooltip'}" />
                 <CheckBox Name="DetailedExamineCheckBox" Text="{Loc 'ui-options-detailed-examine'}" />
                 <CheckBox Name="ShowNewbieTagCheckBox" Text="{Loc 'wg-newbie-option-show-tag'}" />
                 <CheckBox Name="HideRoundEndNameCheckBox" Text="{Loc 'wg-round-end-name-option'}" ToolTip="{Loc 'wg-round-end-name-option-tooltip'}" />

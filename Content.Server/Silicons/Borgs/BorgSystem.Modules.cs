@@ -23,6 +23,11 @@ public sealed partial class BorgSystem
         SubscribeLocalEvent<ItemBorgModuleComponent, ComponentStartup>(OnProvideItemStartup);
         SubscribeLocalEvent<ItemBorgModuleComponent, BorgModuleSelectedEvent>(OnItemModuleSelected);
         SubscribeLocalEvent<ItemBorgModuleComponent, BorgModuleUnselectedEvent>(OnItemModuleUnselected);
+
+        // WOLFGATE(Cyborgs) START: SS13-style module tray and upgrades
+        InitializeModuleTray();
+        InitializeUpgrades();
+        // WOLFGATE END
     }
 
     private void OnModuleGotInserted(EntityUid uid, BorgModuleComponent component, EntGotInsertedIntoContainerMessage args)
@@ -60,15 +65,22 @@ public sealed partial class BorgSystem
     {
         var chassis = args.ChassisEnt;
 
-        if (_actions.AddAction(chassis, ref component.ModuleSwapActionEntity, out var action, component.ModuleSwapActionId, uid))
+        // WOLFGATE(Cyborgs) START: the SS13 HUD module slots replace the stock action-bar swap buttons
+        if (WgIsSs13Mode(chassis))
+        {
+            WgRemoveModuleSwapAction(chassis, component);
+        }
+        else if (_actions.AddAction(chassis, ref component.ModuleSwapActionEntity, out var action, component.ModuleSwapActionId, uid))
         {
             if(TryComp<BorgModuleIconComponent>(uid, out var moduleIconComp))
             {
                 action.Icon = moduleIconComp.Icon;
             };
             action.EntityIcon = uid;
+            action.AutoPopulate = true; // WOLFGATE(Cyborgs): a module moved back to a stock cyborg gets its action bar button
             Dirty(component.ModuleSwapActionEntity.Value, action);
         }
+        // WOLFGATE END
 
         if (!TryComp(chassis, out BorgChassisComponent? chassisComp))
             return;
@@ -151,6 +163,7 @@ public sealed partial class BorgSystem
         WgSelectFirstTool(chassis, moduleUid); // WOLFGATE(Cyborgs): start on a tool, not on an empty gripper hand
         chassisComp.SelectedModule = moduleUid;
         Dirty(chassis, chassisComp);
+        WgOnModuleSelected(chassis, moduleUid); // WOLFGATE(Cyborgs): refresh the module tray and UI
     }
 
     /// <summary>
@@ -167,22 +180,33 @@ public sealed partial class BorgSystem
         if (chassisComp.SelectedModule == null)
             return;
 
+        var previous = chassisComp.SelectedModule;
         var ev = new BorgModuleUnselectedEvent(chassis);
-        RaiseLocalEvent(chassisComp.SelectedModule.Value, ref ev);
+        RaiseLocalEvent(previous.Value, ref ev);
         chassisComp.SelectedModule = null;
         Dirty(chassis, chassisComp);
+        WgOnModuleUnselected(chassis, previous); // WOLFGATE(Cyborgs): clear the tray selection
     }
 
+    // WOLFGATE(Cyborgs) START: module equipment stays in the module's storage until selected in the tray
     private void OnItemModuleSelected(EntityUid uid, ItemBorgModuleComponent component, ref BorgModuleSelectedEvent args)
     {
-        ProvideItems(args.Chassis, uid, component: component);
+        if (WgIsSs13Mode(args.Chassis))
+            WgOnItemModuleSelected(args.Chassis, uid, component);
+        else
+            ProvideItems(args.Chassis, uid, component: component);
     }
 
     private void OnItemModuleUnselected(EntityUid uid, ItemBorgModuleComponent component, ref BorgModuleUnselectedEvent args)
     {
-        RemoveProvidedItems(args.Chassis, uid, component: component);
+        if (WgIsSs13Mode(args.Chassis))
+            WgOnItemModuleUnselected(args.Chassis, uid, component);
+        else
+            RemoveProvidedItems(args.Chassis, uid, component: component);
     }
+    // WOLFGATE END
 
+    // WOLFGATE(Cyborgs) START: stock per-module hands for cyborgs spawned without the SS13 mode
     private void ProvideItems(EntityUid chassis, EntityUid uid, BorgChassisComponent? chassisComponent = null, ItemBorgModuleComponent? component = null)
     {
         if (!Resolve(chassis, ref chassisComponent) || !Resolve(uid, ref component))
@@ -262,6 +286,7 @@ public sealed partial class BorgSystem
         }
         component.ProvidedItems.Clear();
     }
+    // WOLFGATE END
 
     /// <summary>
     /// Checks if a given module can be inserted into a borg
@@ -382,8 +407,10 @@ public sealed partial class BorgSystem
             return;
 
         moduleComponent.InstalledEntity = uid;
+        WgOnModulePreInstalled(uid, module, component, moduleComponent); // WOLFGATE(Cyborgs): capture base equipment before upgrades
         var ev = new BorgModuleInstalledEvent(uid);
         RaiseLocalEvent(module, ref ev);
+        WgOnModulePostInstalled(uid, module, component, moduleComponent); // WOLFGATE(Cyborgs): apply upgrades and fill the tray
     }
 
     /// <summary>
@@ -400,6 +427,7 @@ public sealed partial class BorgSystem
         moduleComponent.InstalledEntity = null;
         var ev = new BorgModuleUninstalledEvent(uid);
         RaiseLocalEvent(module, ref ev);
+        WgOnModuleUninstalled(uid, module, component, moduleComponent); // WOLFGATE(Cyborgs): restore original equipment and refresh the tray
     }
 
     /// <summary>

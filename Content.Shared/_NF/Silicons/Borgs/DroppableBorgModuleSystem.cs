@@ -1,7 +1,8 @@
 using Content.Shared._NF.Interaction.Systems;
-using Content.Shared.Hands.Components;
-using Content.Shared.Hands.EntitySystems;
-using Content.Shared.Interaction;
+using Content.Shared._WG.Cyborgs; // WOLFGATE(Cyborgs)
+using Content.Shared.Hands.Components; // WOLFGATE(Cyborgs)
+using Content.Shared.Hands.EntitySystems; // WOLFGATE(Cyborgs)
+using Content.Shared.Interaction; // WOLFGATE(Cyborgs)
 using Content.Shared.Popups;
 using Content.Shared.Silicons.Borgs.Components;
 using Robust.Shared.Containers;
@@ -14,8 +15,8 @@ public sealed partial class DroppableBorgModuleSystem : EntitySystem
 {
     [Dependency] private HandPlaceholderSystem _placeholder = default!;
     [Dependency] private SharedContainerSystem _container = default!;
-    [Dependency] private SharedHandsSystem _hands = default!;
-    [Dependency] private SharedInteractionSystem _interaction = default!;
+    [Dependency] private SharedHandsSystem _hands = default!; // WOLFGATE(Cyborgs)
+    [Dependency] private SharedInteractionSystem _interaction = default!; // WOLFGATE(Cyborgs)
     [Dependency] private SharedPopupSystem _popup = default!;
 
     public override void Initialize()
@@ -70,9 +71,16 @@ public sealed partial class DroppableBorgModuleSystem : EntitySystem
         }
     }
 
+    // WOLFGATE(Cyborgs) START: stock per-module hands unless the cyborg spawned in the SS13 mode
     private void OnModuleSelected(Entity<DroppableBorgModuleComponent> ent, ref BorgModuleSelectedEvent args)
     {
         var chassis = args.Chassis;
+        if (WGBorgMode.IsSs13(EntityManager, chassis))
+        {
+            WgRefresh(ent, chassis);
+            return;
+        }
+
         if (!TryComp<HandsComponent>(chassis, out var hands))
             return;
 
@@ -103,6 +111,12 @@ public sealed partial class DroppableBorgModuleSystem : EntitySystem
 
     private void OnModuleUnselected(Entity<DroppableBorgModuleComponent> ent, ref BorgModuleUnselectedEvent args)
     {
+        if (WGBorgMode.IsSs13(EntityManager, args.Chassis))
+        {
+            // The server tray stows the module's slotted items before refreshing; do not duplicate them here.
+            return;
+        }
+
         var chassis = args.Chassis;
         if (!TryComp<HandsComponent>(chassis, out var hands))
             return;
@@ -148,6 +162,7 @@ public sealed partial class DroppableBorgModuleSystem : EntitySystem
     {
         return $"nf-{uid}-item-{i}";
     }
+    // WOLFGATE END
 }
 
 /// <summary>

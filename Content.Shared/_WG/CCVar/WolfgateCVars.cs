@@ -17,6 +17,13 @@ public sealed class WolfgateCVars
         CVarDef.Create("wg.ui_style", "WolfgateRetro", CVar.CLIENTONLY | CVar.ARCHIVE);
 
     /// <summary>
+    /// Whether a newly spawned cyborg uses the SS13-style module tray, HUD, upgrades and wireless machinery.
+    /// Read once when a player takes a cyborg chassis; changing it applies on the next spawn. Off keeps the stock behavior.
+    /// </summary>
+    public static readonly CVarDef<bool> BorgSs13Mode =
+        CVarDef.Create("wg.borg_ss13_mode", false, CVar.CLIENT | CVar.REPLICATED | CVar.ARCHIVE);
+
+    /// <summary>
     /// Enters the cockpit by itself when the shuttle console is opened while buckled into a seat.
     /// </summary>
     public static readonly CVarDef<bool> CockpitAutoEnter =

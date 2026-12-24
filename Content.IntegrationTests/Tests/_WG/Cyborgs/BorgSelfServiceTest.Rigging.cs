@@ -43,6 +43,7 @@ public sealed partial class BorgSelfServiceTest
             var physics = entMan.System<SharedPhysicsSystem>();
             var borg = SpawnBorg(entMan, map);
             var module = Select(entMan, borg, Gripper);
+            Equip(entMan, borg, Gripper, Gripped, droppable: true);
             Assert.That(hands.TryDrop(borg, Held(entMan, borg, Gripped)));
 
             var harpoon = entMan.SpawnAttachedTo(harpoonProto, map.GridCoords);
@@ -85,6 +86,7 @@ public sealed partial class BorgSelfServiceTest
             mech = entMan.SpawnAttachedTo(Mech, SecondTile(entMan, map));
             borg = SpawnBorg(entMan, map);
             module = Select(entMan, borg, Gripper);
+            Equip(entMan, borg, Gripper, Gripped, droppable: true);
             Assert.That(hands.TryDrop(borg, Held(entMan, borg, Gripped)));
 
             gear = entMan.SpawnAttachedTo(MechDrill, map.GridCoords);
@@ -129,6 +131,7 @@ public sealed partial class BorgSelfServiceTest
             far = entMan.SpawnAttachedTo(AnchorEye, SecondTile(entMan, map));
             borg = SpawnBorg(entMan, map);
             module = Select(entMan, borg, Gripper);
+            Equip(entMan, borg, Gripper, Material, droppable: true);
             Assert.That(hands.TryDrop(borg, Held(entMan, borg, Material)));
 
             coil = entMan.SpawnAttachedTo(RopeCoil, map.GridCoords);
@@ -150,7 +153,10 @@ public sealed partial class BorgSelfServiceTest
             Assert.That(CountRope(entMan), Is.EqualTo(full));
 
             entMan.System<BorgSystem>().SelectModule(borg, module);
+            Equip(entMan, borg, Gripper, Material, droppable: true);
+            Assert.That(hands.IsHolding(borg, coil), "The put-away rope coil did not come back to its hand.");
             Use(entMan, borg, coil, near);
+            Assert.That(hands.IsHolding(borg, coil), "Using the rope coil dropped it.");
             Assert.That(hands.TryDrop(borg, coil));
             Assert.That(entMan.HasComponent<RopeCarrierComponent>(borg), Is.False, "Putting the coil down left a loose end.");
             Grip(entMan, borg, coil);
@@ -201,11 +207,13 @@ public sealed partial class BorgSelfServiceTest
             var hands = entMan.System<SharedHandsSystem>();
             borg = SpawnBorg(entMan, map);
             module = Select(entMan, borg, Gripper);
+            Equip(entMan, borg, Gripper, Gripped, droppable: true);
             Assert.That(hands.TryDrop(borg, Held(entMan, borg, Gripped)));
             var installer = entMan.SpawnAttachedTo(Installer, map.GridCoords);
             Grip(entMan, borg, installer);
             Assert.That(hands.IsHolding(borg, installer), "The gripper hand should take a tether installer.");
 
+            Equip(entMan, borg, Gripper, Material, droppable: true);
             var steel = Held(entMan, borg, Material);
             entMan.System<StackSystem>().SetCount(steel, 5);
             Use(entMan, borg, steel, installer);
@@ -243,7 +251,15 @@ public sealed partial class BorgSelfServiceTest
 
     private static void AssertGripperHands(IEntityManager entMan, EntityUid borg, EntityUid module)
     {
-        var count = entMan.GetComponent<DroppableBorgModuleComponent>(module).Items.Count;
-        Assert.That(GripperHands(entMan, borg), Is.EqualTo(count), "The cyborg lost a gripper hand.");
+        var tray = entMan.GetComponent<Content.Shared._WG.Cyborgs.BorgModuleTrayComponent>(borg);
+        var selected = 0;
+        for (var i = 0; i < tray.Slots.Count; i++)
+        {
+            if (tray.SlotModules[i] == module && tray.SlotDroppable[i])
+                selected++;
+        }
+
+        Assert.That(selected, Is.GreaterThan(0), "The cyborg has no selected gripper slot.");
+        Assert.That(GripperHands(entMan, borg), Is.GreaterThanOrEqualTo(selected), "The cyborg lost a gripper hand.");
     }
 }

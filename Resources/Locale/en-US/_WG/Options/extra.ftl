@@ -1,6 +1,9 @@
 # Settings on the Wolfgate tabs of the options window
 ui-options-wg-interface = Interface
 ui-options-wg-window-popout = Show the Pop-Out Button on Windows
+ui-options-wg-cyborg = Cyborg
+ui-options-wg-borg-ss13-mode = SS13-Style Cyborg HUD and Module Tray
+ui-options-wg-borg-ss13-mode-tooltip = Uses the SS13 module tray, HUD, upgrades and wireless machinery when you spawn as a cyborg. Changing this applies after respawning.
 ui-options-wg-effects = Effects
 ui-options-wg-heat-haze = Heat Haze Over Hot Air
 ui-options-wg-heat-haze-strength = Heat Haze Strength

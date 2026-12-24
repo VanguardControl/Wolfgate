@@ -1,0 +1,137 @@
+- type: entity
+  id: BaseBorgUpgrade
+  parent: BaseItem
+  name: borg upgrade
+  description: A chip that modifies an installed cyborg module's equipment.
+  abstract: true
+  components:
+  - type: Item
+    storedRotation: -90
+  - type: Sprite
+    sprite: Objects/Specific/Robotics/borgmodule.rsi
+    layers:
+    - state: generic
+    - state: icon-tools
+  - type: StaticPrice
+    price: 100
+  - type: GuideHelp
+    guides:
+    - Cyborgs
+    - Robotics
+
+# Mining upgrades
+- type: entity
+  parent: BaseBorgUpgrade
+  id: BorgUpgradeDiamondDrill
+  name: mining cyborg diamond drill
+  description: Replaces the mining module's drill with a diamond drill and removes the shovel.
+  components:
+  - type: BorgUpgrade
+    models:
+    - mining
+    targetModules:
+    - BorgModuleMining
+    itemsToReplace:
+    - from: MiningDrill
+      to: MiningDrillDiamond
+    itemsToRemove:
+    - id: Shovel
+
+- type: entity
+  parent: BaseBorgUpgrade
+  id: BorgUpgradeSoh
+  name: mining cyborg satchel of holding
+  description: Replaces the mining module's ore satchel with a satchel of holding.
+  components:
+  - type: BorgUpgrade
+    models:
+    - mining
+    targetModules:
+    - BorgModuleMining
+    itemsToReplace:
+    - from: OreBag
+      to: OreBagOfHolding
+
+# Janitor upgrades
+- type: entity
+  parent: BaseBorgUpgrade
+  id: BorgUpgradeAmop
+  name: janitor cyborg advanced mop
+  description: Replaces the cleaning module's mop with an advanced mop.
+  components:
+  - type: BorgUpgrade
+    models:
+    - janitor
+    targetModules:
+    - BorgModuleCleaning
+    itemsToReplace:
+    - from: MopItem
+      to: AdvMopItem
+
+- type: entity
+  parent: BaseBorgUpgrade
+  id: BorgUpgradeTboh
+  name: janitor cyborg bluespace trash bag
+  description: Replaces the cleaning module's trash bag with a bluespace trash bag.
+  components:
+  - type: BorgUpgrade
+    models:
+    - janitor
+    targetModules:
+    - BorgModuleCleaning
+    itemsToReplace:
+    - from: TrashBag
+      to: TrashBagBlue
+
+# Medical upgrades
+- type: entity
+  parent: BaseBorgUpgrade
+  id: BorgUpgradeSurgeryTools
+  name: cyborg surgical tools upgrade
+  description: Replaces the surgery module's basic tools with advanced surgical tools.
+  components:
+  - type: BorgUpgrade
+    models:
+    - medical
+    targetModules:
+    - BorgModuleSurgery
+    itemsToReplace:
+    - from: Scalpel
+      to: EnergyScalpel
+    - from: Cautery
+      to: EnergyCautery
+    - from: Retractor
+      to: AdvancedRetractor
+
+- type: entity
+  parent: BaseBorgUpgrade
+  id: BorgUpgradeBeakerStorage
+  name: beaker storage apparatus
+  description: Adds another beaker hand to the advanced treatment module.
+  components:
+  - type: BorgUpgrade
+    models:
+    - medical
+    targetModules:
+    - BorgModuleAdvancedTreatment
+    allowDuplicateItems: true
+    itemsToAdd:
+    - id: Beaker
+      droppable: true
+      whitelist:
+        tags:
+        - GlassBeaker
+
+# General upgrades
+- type: entity
+  parent: BaseBorgUpgrade
+  id: BorgUpgradeWelder
+  name: cyborg experimental welder
+  description: Replaces the tool module's industrial welder with an experimental welder.
+  components:
+  - type: BorgUpgrade
+    targetModules:
+    - BorgModuleTool
+    itemsToReplace:
+    - from: WelderIndustrial
+      to: WelderExperimental

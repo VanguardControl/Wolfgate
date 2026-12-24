@@ -64,6 +64,11 @@
         map: ["enum.StorageFillLayers.Fill"]
   - type: Item
     heldPrefix: blue
+  # WOLFGATE(Cyborgs) START: the bluespace trash bag doubles the trash bag's storage grid like SS13's
+  - type: Storage
+    grid:
+    - 0,0,11,7
+  # WOLFGATE END
   - type: StorageFillVisualizer
     fillBaseName: blue-icon
 

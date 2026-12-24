@@ -320,6 +320,22 @@ namespace Content.Shared.Hands
         public EntityUid Sender { get; }
     }
 
+    // WOLFGATE(Cyborgs) START: systems that track the active hand, such as the module tray HUD, listen for this
+    /// <summary>Raised directed on a user after its active hand changes.</summary>
+    public sealed class ActiveHandChangedEvent : EntityEventArgs
+    {
+        public ActiveHandChangedEvent(EntityUid user, string? handName)
+        {
+            User = user;
+            HandName = handName;
+        }
+
+        public EntityUid User { get; }
+
+        public string? HandName { get; }
+    }
+    // WOLFGATE END
+
     [ByRefEvent]
     public sealed class HeldRelayedEvent<TEvent> : EntityEventArgs
     {

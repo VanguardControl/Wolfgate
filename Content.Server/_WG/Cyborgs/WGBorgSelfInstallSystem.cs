@@ -46,7 +46,7 @@ public sealed partial class WGBorgSelfInstallSystem : EntitySystem
 
     private void OnInteractUsing(Entity<BorgChassisComponent> ent, ref InteractUsingEvent args)
     {
-        if (args.Handled || args.User != ent.Owner || !Installable(args.Used))
+        if (args.Handled || args.User != ent.Owner || !Installable(args.Used, ent.Owner))
             return;
 
         args.Handled = true;
@@ -65,7 +65,11 @@ public sealed partial class WGBorgSelfInstallSystem : EntitySystem
 
     private void AddVerb(EntityUid item, ref GetVerbsEvent<InteractionVerb> args)
     {
-        if (!args.CanAccess || !args.CanInteract || !HasComp<BorgChassisComponent>(args.User) || !InReach(args.User, item))
+        if (!args.CanAccess ||
+            !args.CanInteract ||
+            !HasComp<BorgChassisComponent>(args.User) ||
+            !Installable(item, args.User) ||
+            !InReach(args.User, item))
             return;
 
         var user = args.User;
@@ -82,7 +86,9 @@ public sealed partial class WGBorgSelfInstallSystem : EntitySystem
     /// <summary>Starts fitting a module or cell the cyborg holds, or that lies next to it, into its own chassis.</summary>
     public bool TryStart(EntityUid borg, EntityUid item)
     {
-        if (!TryComp<BorgChassisComponent>(borg, out var chassis) || !Installable(item) || !InReach(borg, item))
+        if (!TryComp<BorgChassisComponent>(borg, out var chassis) ||
+            !Installable(item, borg) ||
+            !InReach(borg, item))
             return false;
 
         if (!PanelOpen(borg))
@@ -93,6 +99,9 @@ public sealed partial class WGBorgSelfInstallSystem : EntitySystem
 
         // Says why when it doesn't fit.
         if (HasComp<BorgModuleComponent>(item) && !_borg.CanInsertModule(borg, item, chassis, user: borg))
+            return false;
+
+        if (HasComp<BorgUpgradeComponent>(item) && !_borg.CanInstallUpgrade(borg, item, borg, popup: true))
             return false;
 
         return _doAfter.TryStartDoAfter(new DoAfterArgs(EntityManager, borg, InstallTime,
@@ -110,6 +119,16 @@ public sealed partial class WGBorgSelfInstallSystem : EntitySystem
             return;
 
         args.Handled = true;
+        if (HasComp<BorgUpgradeComponent>(item))
+        {
+            if (!_borg.WgIsSs13Mode(ent.Owner))
+                return;
+
+            if (_borg.TryInstallUpgrade(ent, item, ent, checkPanel: true, popup: true))
+                _borg.UpdateUI(ent, ent.Comp);
+            return;
+        }
+
         var installed = HasComp<BorgModuleComponent>(item) ? InstallModule(ent, item) : InstallCell(ent, item);
         if (!installed)
             return;
@@ -140,9 +159,11 @@ public sealed partial class WGBorgSelfInstallSystem : EntitySystem
         return _slots.TryInsert(borg, slot, cell, null);
     }
 
-    private bool Installable(EntityUid item)
+    private bool Installable(EntityUid item, EntityUid? borg = null)
     {
-        return HasComp<BorgModuleComponent>(item) || HasComp<PowerCellComponent>(item);
+        return HasComp<BorgModuleComponent>(item) ||
+               HasComp<PowerCellComponent>(item) ||
+               (borg is { } target && _borg.WgIsSs13Mode(target) && HasComp<BorgUpgradeComponent>(item));
     }
 
     private bool PanelOpen(EntityUid borg)

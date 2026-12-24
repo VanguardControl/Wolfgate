@@ -107,6 +107,9 @@ public sealed partial class BorgSystem
         }
 
         var state = new BorgBuiState(chargePercent, hasBattery);
+        WgPopulateBorgUi(uid, component, state); // WOLFGATE(Cyborgs): tray, slots and upgrades
+        if (state.WgSs13Mode)
+            WgPublishHudState(uid, state); // WOLFGATE(Cyborgs): publish the module HUD state
         _ui.SetUiState(uid, BorgUiKey.Key, state);
     }
 }

@@ -24,8 +24,8 @@ using Robust.Shared.Prototypes;
 namespace Content.IntegrationTests.Tests._WG.Cyborgs;
 
 /// <summary>
-/// A cyborg's built-in PDA has a vagrant's apps and an action to open it, and its NanoChat reads the cyborg's issued ID
-/// card, held or stowed, so it can message a PDA and be messaged back. Its player can open it on the client.
+/// A cyborg's built-in PDA has a vagrant's apps and opens from its HUD button, and its NanoChat reads the cyborg's
+/// issued ID card, held or stowed, so it can message a PDA and be messaged back. Its player can open it on the client.
 /// </summary>
 [TestFixture]
 public sealed class BorgPdaTest
@@ -76,7 +76,7 @@ public sealed class BorgPdaTest
 
             var intrinsic = entMan.GetComponent<IntrinsicUIComponent>(borg);
             Assert.That(intrinsic.UIs.TryGetValue(PdaUiKey.Key, out var entry) && entry.ToggleActionEntity is { Valid: true },
-                "The cyborg has no action to open its PDA.");
+                "The stock cyborg has no action to open its PDA.");
             Assert.That(entMan.GetComponent<PdaComponent>(borg).OwnerName, Is.EqualTo(entMan.GetComponent<MetaDataComponent>(borg).EntityName));
 
             // The gripper module puts the cyborg's ID card in hand.

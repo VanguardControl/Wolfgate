@@ -40,4 +40,12 @@ public sealed partial class HotbarGui : UIWidget
         StatusPanelLeft.Visible = left;
         StatusPanelRight.Visible = right;
     }
+
+    // WOLFGATE(Cyborgs) START: the cyborg's SS13-style module HUD replaces the stock hand hotbar
+    /// <summary>Hides the stock hand slots and status panels while a cyborg module HUD is shown.</summary>
+    public void WgSetBorgHud(bool borg)
+    {
+        Hotbar.Visible = !borg;
+    }
+    // WOLFGATE END
 }

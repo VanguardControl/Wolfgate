@@ -1,4 +1,5 @@
 using Content.Shared._NF.Interaction.Components;
+using Content.Shared._WG.Cyborgs; // WOLFGATE(Cyborgs)
 using Content.Shared.Hands.Components;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
@@ -99,12 +100,20 @@ public sealed partial class HandPlaceholderSystem : EntitySystem
 
         // stop tests failing
         if (TerminatingOrDeleted(placeholder))
+        {
+            // WOLFGATE(Cyborgs) START: the tray refreshes after the swap, not mid-transaction
+            RaiseLocalEvent(owner, new WgHandPlaceholderSwappedEvent(ent.Owner, placeholder));
+            // WOLFGATE END
             return;
+        }
 
         SetEnabled(placeholder, false);
         var succeeded = _container.Insert(placeholder, container, force: true);
         DebugTools.Assert(succeeded, $"Failed to insert placeholder {ToPrettyString(placeholder)} of {ToPrettyString(ent)} into container of {ToPrettyString(owner)}");
         SetEnabled(placeholder, true); // prevent dropping it now that it's in hand
+        // WOLFGATE(Cyborgs) START: the tray refreshes once the placeholder swap is complete
+        RaiseLocalEvent(owner, new WgHandPlaceholderSwappedEvent(ent.Owner, placeholder));
+        // WOLFGATE END
     }
 
     private void OnEntityRemovedFromContainer(Entity<HandPlaceholderRemoveableComponent> ent, ref EntGotRemovedFromContainerMessage args)
@@ -121,6 +130,16 @@ public sealed partial class HandPlaceholderSystem : EntitySystem
     {
         if (args.Handled || !args.CanReach || args.Target is not { } target)
             return;
+
+        // WOLFGATE(Cyborgs) START: a cyborg's empty gripper activates a remote machine instead of trying to grab it
+        var wgEv = new WgHandPlaceholderRangedInteractEvent(ent, args);
+        RaiseLocalEvent(args.User, ref wgEv);
+        if (wgEv.Handled)
+        {
+            args.Handled = true;
+            return;
+        }
+        // WOLFGATE END
 
         args.Handled = true;
         TryToPickUpTarget(ent, target, args.User);
