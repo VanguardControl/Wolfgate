@@ -32,6 +32,12 @@ public sealed class GhostOrbitFilter
     public void ClearButtons()
     {
         HideGone = false;
+        ClearPicks();
+    }
+
+    /// <summary>Lets go of the picked factions, statuses and places, some of which only an admin's list may have.</summary>
+    public void ClearPicks()
+    {
         Factions.Clear();
         Statuses.Clear();
         Places.Clear();

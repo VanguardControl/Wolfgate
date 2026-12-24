@@ -403,9 +403,9 @@ public sealed class GhostOrbitModel
                 return RowsIn(groups, IsAlive);
         }
 
-        // A search is one tour across every group it left.
+        // A search is one tour across all it found: people, ships and events alike.
         if (Filter.Searching)
-            return RowsIn(groups, places ? IsPlace : IsPerson);
+            return Found(groups);
 
         // The group they were picked from. Failing that the one they are in, which for a person is not the events.
         var candidates = groups.Where(group => group.Key == TourGroup)
@@ -421,6 +421,26 @@ public sealed class GhostOrbitModel
         // From a ship, the next ship. From somebody alone in their group, everybody.
         var hulls = groups.Where(group => group.Jump.Valid).Select(group => group.Jump).ToList();
         return hulls.Contains(from) ? hulls : RowsIn(groups, places ? IsPlace : IsPerson);
+    }
+
+    /// <summary>
+    /// Everything a search found, as it is listed. A header counts when its ship passes the search and the filters itself, and
+    /// not when it is only there for whoever is aboard.
+    /// </summary>
+    private List<NetEntity> Found(List<GhostOrbitGroup> groups)
+    {
+        var found = new List<NetEntity>();
+        foreach (var group in groups)
+        {
+            if (group.Key == GhostOrbitGroup.Pinned)
+                continue;
+
+            if (group.Jump.Valid && _byEntity.TryGetValue(group.Jump, out var hull) && Passes(hull, Haystack(hull)))
+                found.Add(group.Jump);
+            found.AddRange(group.Rows.Select(row => row.Entity));
+        }
+
+        return found.Distinct().ToList();
     }
 
     private static List<NetEntity> RowsIn(List<GhostOrbitGroup> groups, Func<GhostOrbitTarget, bool> which)

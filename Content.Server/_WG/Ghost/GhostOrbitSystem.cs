@@ -136,7 +136,8 @@ public sealed partial class GhostOrbitSystem : EntitySystem
 
     /// <summary>
     /// What <see cref="Build"/> gives the viewer, from one list shared by every ghost of the same kind for
-    /// <see cref="WGGhostOrbitCVars.ShareSeconds"/>. A shared list leaves out only the viewer, as a fresh one would.
+    /// <see cref="WGGhostOrbitCVars.ShareSeconds"/>. A shared list leaves out only the viewer, as a fresh one would. What is
+    /// happening is looked up for every answer: it is few rows, and a ship that hides may be in none of them any more.
     /// </summary>
     private OrbitList SharedList(EntityUid viewer, bool isAdmin, bool npcs)
     {
@@ -153,9 +154,10 @@ public sealed partial class GhostOrbitSystem : EntitySystem
 
         var self = GetNetEntity(viewer);
         var copy = new List<GhostOrbitTarget>(list.Targets.Count);
+        AddInterests(copy, new HashSet<EntityUid> { viewer }, isAdmin);
         foreach (var target in list.Targets)
         {
-            if (target.Entity != self)
+            if (target.Entity != self && target.Category != GhostOrbitCategory.Interest)
                 copy.Add(target);
         }
 

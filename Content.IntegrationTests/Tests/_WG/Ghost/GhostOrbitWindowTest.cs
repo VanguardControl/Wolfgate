@@ -258,7 +258,20 @@ public sealed class GhostOrbitWindowTest : InteractionTest
             await RunTicks(10);
             Assert.That(requests.OfType<GhostOrbitWarpEvent>().Select(warp => warp.Target), Is.EqualTo(new[] { Doctor }),
                 "The step is taken once the new list is there.");
-        }
+
+            // Somebody picked by hand meanwhile is the newer choice.
+            requests.Clear();
+            await Client.WaitPost(() =>
+            {
+                var orbit = CEntMan.System<GhostOrbitSystem>();
+                typeof(GhostOrbitSystem).GetField("_listedAt", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(orbit, TimeSpan.FromHours(-1));
+                orbit.Step(1);
+                orbit.Orbit(Captain);
+                Send(Doctor);
+            });
+            await RunTicks(10);
+            Assert.That(requests.OfType<GhostOrbitWarpEvent>().Select(warp => warp.Target), Is.EqualTo(new[] { Captain }),
+                "The step overruled a newer choice.");        }
         finally
         {
             await Server.WaitPost(() => SEntMan.EntityNetManager!.ReceivedSystemMessage -= Capture);

@@ -206,6 +206,41 @@ public sealed class GhostOrbitModelTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>With a search on, Next goes through all it found, ships with nobody aboard and events included.</summary>
+    [Test]
+    public async Task NextFollowsTheSearch()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        await pair.Client.WaitAssertion(() =>
+        {
+            NetEntity one = new(50), two = new(51), fight = new(52), other = new(53);
+            var list = List();
+            list.Targets.AddRange(new GhostOrbitTarget[]
+            {
+                new() { Entity = one, Name = "Kestrel A", Category = GhostOrbitCategory.Ship, Hull = one },
+                new() { Entity = two, Name = "Kestrel B", Category = GhostOrbitCategory.Ship, Hull = two },
+                new() { Entity = fight, Name = "Ship Fight", Detail = "Kestrel A against Dust Runner", Category = GhostOrbitCategory.Interest },
+                new() { Entity = other, Name = "Kestrel Moon", Category = GhostOrbitCategory.Alive, Hull = Far },
+            });
+            var model = new GhostOrbitModel();
+            model.Set(list);
+            model.Filter.SetSearch("kestrel");
+
+            var groups = model.Build();
+            var visited = new List<NetEntity>();
+            var at = one;
+            do
+            {
+                visited.Add(at);
+                at = model.Step(groups, at, 1, GhostMenuNext.ThisGroup)!.Value;
+            } while (at != one && visited.Count < 10);
+
+            Assert.That(visited, Is.EquivalentTo(new[] { one, two, fight, other }), "Dust Runner only heads the list of who is aboard.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>What an ordinary ghost's search finds is always something their list shows without it.</summary>
     [Test]
     public async Task ASearchFindsOnlyWhatTheListShows()
@@ -347,6 +382,8 @@ public sealed class GhostOrbitModelTest
             Assert.That(clientAdmins.IsActive(), Is.True, "The client never heard it is an admin.");
             Receive();
             Assert.That(Model().Targets, Is.Not.Empty);
+            Model().Filter.Places.Add("Hideout");
+            Model().Filter.HideGone = true;
         });
 
         await server.WaitPost(() => admins.DeAdmin(session));
@@ -355,6 +392,9 @@ public sealed class GhostOrbitModelTest
         await client.WaitAssertion(() =>
         {
             Assert.That(Model().Targets, Is.Empty, "The admin's list outlived the powers.");
+            Assert.That(Model().Filter.Count, Is.Zero, "A filter by a place only admins know would empty the list.");
+            Assert.That(Model().Filter.HideGone, Is.True, "Hiding the dead is anybody's.");
+            Model().Filter.ClearButtons();
             Receive();
             Assert.That(Model().Targets, Is.Empty, "A late admin list was taken in.");
         });

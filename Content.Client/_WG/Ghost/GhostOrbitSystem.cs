@@ -122,8 +122,10 @@ public sealed partial class GhostOrbitSystem : EntitySystem
         RaiseNetworkEvent(new GhostOrbitWatchRequestEvent(Watched));
     }
 
+    /// <summary>Orbits a target, in place of a step still waiting for its list.</summary>
     public void Orbit(NetEntity target)
     {
+        _pendingStep = 0;
         RaiseNetworkEvent(new GhostOrbitWarpEvent(target));
     }
 
@@ -229,6 +231,7 @@ public sealed partial class GhostOrbitSystem : EntitySystem
         {
             Watched = now;
             Watching = true;
+            _pendingStep = 0;
             WatchedTarget = Model.TryGet(now, out var known) ? known : null;
             WatchedHull = WatchedTarget is { } target ? Model.AboardOf(target) : null;
             _watchedByAdmin = Model.Admin;
@@ -306,6 +309,7 @@ public sealed partial class GhostOrbitSystem : EntitySystem
             return;
 
         Model.Clear();
+        Model.Filter.ClearPicks();
         _listedAt = null;
         WatchedTarget = null;
         WatchedHull = null;
