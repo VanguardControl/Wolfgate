@@ -297,6 +297,41 @@ public sealed class WGCrewMedicTest
         await scene.Pair.CleanReturnAsync();
     }
 
+    /// <summary>A trader's medic, whose own faction fights nobody much, still leaves a downed raider lying (report 2721).</summary>
+    [Test]
+    public async Task RaidersAreLeftWhereTheyLie()
+    {
+        var scene = await Setup();
+        var server = scene.Pair.Server;
+        var entMan = server.EntMan;
+        var factions = entMan.System<NpcFactionSystem>();
+        EntityUid raider = default;
+        await server.WaitPost(() =>
+        {
+            factions.ClearFactions(scene.Medic.Owner);
+            factions.AddFaction(scene.Medic.Owner, "WGCrew");
+            raider = entMan.System<WGCrewSystem>().SpawnCrewman("WGCrewDeckhand", scene.Corner, "raidertest")!.Value;
+            entMan.System<NPCSystem>().SleepNPC(raider, entMan.GetComponent<HTNComponent>(raider));
+            factions.ClearFactions(raider);
+            factions.AddFaction(raider, "PirateNF");
+            var torso = Part(entMan, raider, BodyPartType.Torso);
+            Assert.That(entMan.System<WoundDamageRoutingSystem>().TryApplyPartDamage(raider, torso, Blunt(110)), Is.True);
+        });
+
+        await scene.Pair.RunTicksSync(90);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(scene.Medic.Comp.Patient, Is.Null, "The medic treats a raider.");
+            factions.ClearFactions(raider);
+            factions.AddFaction(raider, "WGCrew");
+        });
+
+        await scene.Pair.RunTicksSync(90);
+        await server.WaitAssertion(() =>
+            Assert.That(scene.Medic.Comp.Patient, Is.EqualTo(raider), "A crewman of another peaceful crew gets no care."));
+        await scene.Pair.CleanReturnAsync();
+    }
+
     [Test]
     public async Task BadlyHurtAreTakenToABed()
     {
