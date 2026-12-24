@@ -82,6 +82,19 @@ wg-ghost-orbit-search-planetpoi = site poi
 wg-ghost-orbit-search-ship = ship
 wg-ghost-orbit-search-npc = npc
 
+wg-ghost-orbit-wide-tooltip = Switch between the dock and a wide table of everybody
+wg-ghost-orbit-column-character = Character
+wg-ghost-orbit-column-username = Username
+wg-ghost-orbit-column-job = Job
+wg-ghost-orbit-column-faction = Faction
+wg-ghost-orbit-column-ship = Ship
+wg-ghost-orbit-column-place = Place
+wg-ghost-orbit-column-health = Health
+wg-ghost-orbit-column-playtime = Playtime
+wg-ghost-orbit-column-ascending = {$column} ▲
+wg-ghost-orbit-column-descending = {$column} ▼
+wg-ghost-orbit-owns-tooltip = {$name}, who owns {$ship}
+
 wg-ghost-orbit-owner = Owner
 wg-ghost-orbit-ship-owner = Owner: {$owner}
 wg-ghost-orbit-mark-antagonist = Antag

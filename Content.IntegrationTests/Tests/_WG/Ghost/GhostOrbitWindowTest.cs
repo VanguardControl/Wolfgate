@@ -77,6 +77,24 @@ public sealed class GhostOrbitWindowTest : InteractionTest
         });
     }
 
+    /// <summary>The Wide view lists people only and sorts by its headings, a second time the other way round.</summary>
+    [Test]
+    public async Task TheTableSorts()
+    {
+        var window = await OpenWithList(0.5f);
+        await Client.WaitAssertion(() =>
+        {
+            window.SetWide(true);
+            window.Render();
+            Assert.That(window.Table.Shown.Select(person => person.Entity), Is.EqualTo(new[] { Doctor, Captain }), "By name to begin with, without the ship.");
+            window.Table.SortBy(GhostOrbitTable.Column.Health);
+            Assert.That(window.Table.Shown.First().Entity, Is.EqualTo(Captain), "The worst hurt first.");
+            window.Table.SortBy(GhostOrbitTable.Column.Health);
+            Assert.That(window.Table.Shown.First().Entity, Is.EqualTo(Doctor), "Again turns it round.");
+            window.Close();
+        });
+    }
+
     private GhostOrbitSection Hull(GhostOrbitWindow window) => window.List.Sections.Single(section => section.Key == $"hull:{Ship}");
 
     private async Task<GhostOrbitWindow> OpenWithList(float damage)

@@ -187,7 +187,8 @@ public sealed class GhostOrbitRow : BoxContainer
 /// The clickable line of a row in the list or the table. A picked one gets the new-era rail on the skin's raised panel, where
 /// all of its text can still be read.
 /// </summary>
-public sealed class GhostOrbitRowButton : ContainerButton
+[Virtual]
+public class GhostOrbitRowButton : ContainerButton
 {
     private readonly GhostOrbitLook? _look;
     private bool _picked;
