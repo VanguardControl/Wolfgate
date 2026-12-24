@@ -101,7 +101,7 @@ public sealed partial class WGSkrellLastThoughtsSystem : EntitySystem
     private void OnSpoke(EntitySpokeEvent args)
     {
         if (args.Channel != null || !args.Language.SpeechOverride.RequireSpeech || !HasComp<MobStateComponent>(args.Source)
-            || EntityManager.Count<WGSkrellThoughtReaderComponent>() == 0)
+            || Count<WGSkrellThoughtReaderComponent>() == 0)
             return;
 
         var range = args.IsWhisper ? ChatSystem.WhisperClearRange : ChatSystem.VoiceRange;
@@ -163,7 +163,7 @@ public sealed partial class WGSkrellLastThoughtsSystem : EntitySystem
         }
 
         // Someone with a face of their own, whether or not the player is still there. No critters.
-        if (!HasComp<HumanoidAppearanceComponent>(body) || EntityManager.Count<WGSkrellThoughtReaderComponent>() == 0)
+        if (!HasComp<HumanoidAppearanceComponent>(body) || Count<WGSkrellThoughtReaderComponent>() == 0)
             return;
 
         // Most people are out cold for minutes before they die, and hear nothing then. What they had when they went down is
