@@ -37,7 +37,7 @@
 
   ## Up on a Perch
 
-  While you fly, right-click a locker, a closet, a vending machine or a boulder next to you and choose Land on top. It needs a planet's open sky over it, or an open level in a building.
+  While you fly, right-click a locker, a closet, a vending machine or a boulder next to you and choose Land on Top. It needs a planet's open sky over it, or an open level in a building.
 
   - You catch your breath up there at the usual rate. You can talk, sing, look around and fire a one-handed gun. You can't walk, swing, throw or fire a two-handed gun, and you are no harder to hit.
   - Toggle flight takes off again at once. A movement key gets you down on the side you came from. You can't land from over water or lava unless you just flew over a safe floor next to the perch.
@@ -45,7 +45,7 @@
 
   ## Learning Sounds
 
-  Right-click something that makes a noise and choose Learn its sound. Listen next to it for 3 seconds and you can make that sound for the rest of the round.
+  Right-click something that makes a noise and choose Learn Its Sound. Listen next to it for 3 seconds and you can make that sound for the rest of the round.
 
   - Airlocks, vending machines, kitchen machines, kettles, toilets, bells, horns and most tame animals can be learned. Guns, bombs, alarms, announcements and xenonids can't.
   - You hold 6 sounds. Right-click yourself to make one or to forget one.
@@ -53,7 +53,7 @@
 
   ## Say It Back
 
-  The Say it back action repeats the last thing someone near you said, in their voice.
+  The Say It Back action repeats the last thing someone near you said, in their voice.
 
   - It has to be a line of up to 80 characters, said aloud within 7 tiles in the last 2 minutes, in a language you understand, with no wall between you. Whispers and radio don't count.
   - Chat shows it under the name you speak with, and says that you repeat someone. It never says who. Radios and recorders don't pick it up.
@@ -61,7 +61,7 @@
 
   ## Riding the Wind
 
-  Use Ride the wind while you fly in a storm's wind. Rain alone doesn't blow hard enough.
+  Use Ride the Wind while you fly in a storm's wind. Rain alone doesn't blow hard enough.
 
   - Hovering costs no stamina while it holds you, but you don't get any back.
   - You drift with the wind at up to half of walking speed, and have to fly against it to stay put.
@@ -69,7 +69,7 @@
 
   ## Lullaby
 
-  Play a song, keep your hands empty, right-click someone who lies down within 2 tiles and choose Sing them a lullaby. They have to agree.
+  Play a song, keep your hands empty, right-click someone who lies down within 2 tiles and choose Sing Them a Lullaby. They have to agree.
 
   - The song takes a fifth off their pain while it lasts. It heals nothing, and the pain comes back when it ends.
   - After 10 seconds they can click to fall asleep. Any hit wakes them.

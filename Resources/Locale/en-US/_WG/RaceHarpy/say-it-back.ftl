@@ -1,4 +1,4 @@
-ent-WGActionSayItBack = Say it back
+ent-WGActionSayItBack = Say It Back
     .desc = Repeat the last thing someone near you said, in their voice. It has to be a line of up to 80 characters from the last two minutes, said aloud with nothing between you. Everyone sees that you repeat it.
 
 # "repeats" stands inside the bubble's header too, so the line never passes for the words of whoever the name belongs to

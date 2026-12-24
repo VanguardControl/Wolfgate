@@ -1,4 +1,4 @@
-wg-harpy-lullaby-verb = Sing them a lullaby
+wg-harpy-lullaby-verb = Sing Them a Lullaby
 wg-harpy-lullaby-verb-message = Asks them first. You have to be playing a song, with nothing in your hands, and they have to lie down within two tiles. It dulls their pain while it lasts, and after ten seconds they can fall asleep. It ends if either of you moves or is hit.
 wg-harpy-lullaby-ask = { CAPITALIZE(THE($user)) } wants to sing you a lullaby. Click the note to agree.
 wg-harpy-lullaby-ask-self = You hum to { THE($target) } and wait for a nod.

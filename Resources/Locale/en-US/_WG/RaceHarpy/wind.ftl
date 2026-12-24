@@ -1,4 +1,4 @@
-ent-WGActionRideWind = Ride the wind
+ent-WGActionRideWind = Ride the Wind
     .desc = Let a planet's wind hold you up while you fly. Hovering costs no stamina, but the wind carries you along and you have to fly against it to stay put. It takes a storm's wind, open sky and light clothing, and any hit brings you down.
 
 wg-harpy-wind-start = You spread your wings, and the wind takes your weight.

@@ -126,7 +126,7 @@ public sealed partial class WGRepertoireSystem : EntitySystem
             if (!_prototypes.TryIndex(id, out var sound))
                 continue;
 
-            var name = Loc.GetString(sound.Name);
+            var name = Loc.GetString($"{sound.Name.Id}.menu");
             verbs.Add(new InnateVerb { Text = name, Category = make, Act = () => TryMake(ent, id) });
             verbs.Add(new InnateVerb { Text = name, Category = forget, Act = () => Forget(ent, id) });
         }
