@@ -30,7 +30,7 @@ public sealed partial class IdExaminableSystem : EntitySystem
         {
             Act = () =>
             {
-                var markup = FormattedMessage.FromMarkupOrThrow(info);
+                var markup = FormattedMessage.FromMarkupPermissive(info); // WOLFGATE: a card's name and job title are typed by players
 
                 _examineSystem.SendExamineTooltip(args.User, uid, markup, false, false);
             },
