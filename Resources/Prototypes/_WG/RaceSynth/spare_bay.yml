@@ -78,6 +78,7 @@
   components:
   - type: Organ
     slotId: sparebay
+
 - type: latheRecipe
   parent: BaseRoboticsRecipe
   id: WGSynthSpareCradle
