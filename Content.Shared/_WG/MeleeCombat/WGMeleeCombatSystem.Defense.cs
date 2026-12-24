@@ -129,7 +129,8 @@ public sealed partial class WGMeleeCombatSystem
 
         if (!TryComp<WGMeleeCombatantComponent>(target, out var defender))
         {
-            if (NoGrip(attacker, target, mode, heavy) || TryCover(attacker, target, weapon, mode, damage, heavy))
+            if (NoGrip(attacker, target, mode, heavy) || TryCover(attacker, target, weapon, mode, damage, heavy)
+                || KataTakesBlow(attacker, target, weapon, heavy))
                 return true;
 
             Land(attacker, target, weapon, null, mode, damage, heavy);
@@ -148,6 +149,7 @@ public sealed partial class WGMeleeCombatSystem
                 _stamina.TakeStaminaDamage(target, -Stat(target, defense, WGMeleeStat.DodgeEvadeRefund), visual: false);
             }
 
+            _kata.Clear(attacker);
             // An evasion shows as the dodge's afterimage, so it strikes no sparks.
             _popup.PopupPredicted(Loc.GetString("wg-melee-evaded", ("target", target)), target, attacker,
                 PopupType.Small);
@@ -174,7 +176,8 @@ public sealed partial class WGMeleeCombatSystem
 
         if (!defender.Guarding || IsExposed(target) || !Faces(target, attacker, arc))
         {
-            if (NoGrip(attacker, target, mode, heavy) || TryCover(attacker, target, weapon, mode, damage, heavy))
+            if (NoGrip(attacker, target, mode, heavy) || TryCover(attacker, target, weapon, mode, damage, heavy)
+                || KataTakesBlow(attacker, target, weapon, heavy))
                 return true;
 
             Land(attacker, target, weapon, defender, mode, damage, heavy);
@@ -342,6 +345,7 @@ public sealed partial class WGMeleeCombatSystem
 
         var landed = new WGMeleeLandedEvent(attacker, weapon, heavy, mode);
         RaiseLocalEvent(target, ref landed);
+        KataBlow(attacker, target, weapon, heavy);
 
         // Past the commit point the heavy keeps coming: the blow still hurts, but only an early read stops it.
         // So does one with a breath behind it (RaceOni).
@@ -381,6 +385,8 @@ public sealed partial class WGMeleeCombatSystem
         _stamina.TakeStaminaDamage(defender, -(Stat(defender, defense, WGMeleeStat.ParryStaminaRefund) +
                                                Stat(defender, defense, WGMeleeStat.GuardRaiseCost)), visual: false);
         TurnAside(attacker, weapon, defender, defense, WGMeleeEffect.Parried, "wg-melee-parried");
+        _kata.Clear(attacker);
+        _kata.Step(defender, WGKataStep.Parry, attacker);
         var parried = new WGMeleeParriedEvent(attacker, weapon);
         RaiseLocalEvent(defender, ref parried);
     }

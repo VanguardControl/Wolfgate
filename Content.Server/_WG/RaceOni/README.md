@@ -98,6 +98,25 @@ that spot is put back on it. For 6 seconds nobody can move them again, by any of
 who was moved). Nobody is moved in zero gravity, out of a seat, or at more than 1.5 times the Oni's weight. Someone who isn't
 in a fight (`WGMeleeCombatSystem.IsFighting`) is pushed one tile at most and never thrown.
 
+## Kata
+
+Three moves in order, each within 4 seconds of the last, with both hands empty. The third becomes something else. A character
+knows three of four, picked as traits like the schools.
+
+| Kata | Steps | End |
+|---|---|---|
+| Put Away | light, light, heavy key | into the open locker or crate behind them, which shuts and opens again from the inside after a second |
+| Change Places | light, dodge, light | the two swap spots |
+| Hang Up the Coat | parry, light, heavy key | on the wall behind them for 3 seconds; they can shoot and guard, and each press of a movement key takes 0.25 seconds off |
+| Sweep | heavy, light, dodge | everyone standing within 1.25 tiles without a guard up sits down for a second |
+
+- `WGMeleeCombatSystem.Kata.cs` reports landed blows, parries and dodges to `WGKataSystem`. That runs on the server and on the
+  client that made the move, so the dots over the head light up at once. `WGKataMovesSystem` does the end on the server.
+- The last step costs 15 stamina and does no damage. If it can't be done here, the key or the blow does what it always does.
+- A parry, a dodge that slips the blow, 4 seconds or a move on someone else clears the steps.
+- It only ends on someone in a fight or holding a weapon, never twice in 30 seconds with the same kata, and the first three
+  also wait out the 6 seconds after any other move that puts people somewhere else.
+
 ## Horns first
 
 The Horns First action: a second with the head down, then up to 7 tiles straight ahead for 30 stamina, once every 20 seconds.
@@ -197,6 +216,7 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 - [`Content.Server/_WG/RaceOni/HoldDoor/WGDoorComingDownComponent.cs`](HoldDoor/WGDoorComingDownComponent.cs)
 - [`Content.Server/_WG/RaceOni/HoldDoor/WGHoldDoorSystem.cs`](HoldDoor/WGHoldDoorSystem.cs)
 - [`Content.Server/_WG/RaceOni/Horns/WGHornsSystem.cs`](Horns/WGHornsSystem.cs)
+- [`Content.Server/_WG/RaceOni/Kata/WGKataMovesSystem.cs`](Kata/WGKataMovesSystem.cs)
 - [`Content.Server/_WG/RaceOni/OneArm/CarryingSystem.OneArm.cs`](OneArm/CarryingSystem.OneArm.cs)
 - [`Content.Server/_WG/RaceOni/OneArm/WGOneArmCarrySystem.cs`](OneArm/WGOneArmCarrySystem.cs)
 - [`Content.Server/_WG/RaceOni/OneArm/WGOnOneArmComponent.cs`](OneArm/WGOnOneArmComponent.cs)
@@ -234,6 +254,10 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 - [`Content.Shared/_WG/RaceOni/HoldDoor/WGRaiseDoorDoAfterEvent.cs`](../../../Content.Shared/_WG/RaceOni/HoldDoor/WGRaiseDoorDoAfterEvent.cs)
 - [`Content.Shared/_WG/RaceOni/Horns/WGHornsComponents.cs`](../../../Content.Shared/_WG/RaceOni/Horns/WGHornsComponents.cs)
 - [`Content.Shared/_WG/RaceOni/Horns/WGHornsRulesSystem.cs`](../../../Content.Shared/_WG/RaceOni/Horns/WGHornsRulesSystem.cs)
+- [`Content.Shared/_WG/RaceOni/Kata/WGHungUpRulesSystem.cs`](../../../Content.Shared/_WG/RaceOni/Kata/WGHungUpRulesSystem.cs)
+- [`Content.Shared/_WG/RaceOni/Kata/WGKataComponents.cs`](../../../Content.Shared/_WG/RaceOni/Kata/WGKataComponents.cs)
+- [`Content.Shared/_WG/RaceOni/Kata/WGKataSystem.cs`](../../../Content.Shared/_WG/RaceOni/Kata/WGKataSystem.cs)
+- [`Content.Shared/_WG/RaceOni/Kata/WGMeleeCombatSystem.Kata.cs`](../../../Content.Shared/_WG/RaceOni/Kata/WGMeleeCombatSystem.Kata.cs)
 - [`Content.Shared/_WG/RaceOni/OneArm/WGOneArmCarrierComponent.cs`](../../../Content.Shared/_WG/RaceOni/OneArm/WGOneArmCarrierComponent.cs)
 - [`Content.Shared/_WG/RaceOni/OpenHands/WGHandSchoolsComponent.cs`](../../../Content.Shared/_WG/RaceOni/OpenHands/WGHandSchoolsComponent.cs)
 - [`Content.Shared/_WG/RaceOni/OpenHands/WGHandSchoolsSystem.cs`](../../../Content.Shared/_WG/RaceOni/OpenHands/WGHandSchoolsSystem.cs)
@@ -265,6 +289,7 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 - [`Content.Client/_WG/RaceOni/WGArmWrestleWindow.cs`](../../../Content.Client/_WG/RaceOni/WGArmWrestleWindow.cs)
 - [`Content.Client/_WG/RaceOni/WGChargeLaneOverlay.cs`](../../../Content.Client/_WG/RaceOni/WGChargeLaneOverlay.cs)
 - [`Content.Client/_WG/RaceOni/WGFloorInk.cs`](../../../Content.Client/_WG/RaceOni/WGFloorInk.cs)
+- [`Content.Client/_WG/RaceOni/WGKataVisualsSystem.cs`](../../../Content.Client/_WG/RaceOni/WGKataVisualsSystem.cs)
 - [`Content.Client/_WG/RaceOni/WGOniBreathVisualsSystem.cs`](../../../Content.Client/_WG/RaceOni/WGOniBreathVisualsSystem.cs)
 - [`Content.Client/_WG/RaceOni/WGShoulderedVisualsSystem.cs`](../../../Content.Client/_WG/RaceOni/WGShoulderedVisualsSystem.cs)
 - [`Content.Client/_WG/RaceOni/WGStanceOverlay.cs`](../../../Content.Client/_WG/RaceOni/WGStanceOverlay.cs)
@@ -278,6 +303,7 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/HandSchoolsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/HandSchoolsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/HoldDoorTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/HoldDoorTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/HornsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/HornsTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/RaceOni/KataTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/KataTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/OneArmCarryTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/OneArmCarryTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/OniClientTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/OniClientTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/OniTestFloor.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/OniTestFloor.cs)
@@ -310,6 +336,7 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 - [`Resources/Locale/en-US/_WG/RaceOni/gourd.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/gourd.ftl)
 - [`Resources/Locale/en-US/_WG/RaceOni/hold-door.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/hold-door.ftl)
 - [`Resources/Locale/en-US/_WG/RaceOni/horns.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/horns.ftl)
+- [`Resources/Locale/en-US/_WG/RaceOni/kata.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/kata.ftl)
 - [`Resources/Locale/en-US/_WG/RaceOni/one-arm.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/one-arm.ftl)
 - [`Resources/Locale/en-US/_WG/RaceOni/open-hands.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/open-hands.ftl)
 - [`Resources/Locale/en-US/_WG/RaceOni/shoulder-load.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/shoulder-load.ftl)
@@ -326,7 +353,9 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 
 ## Non-modular edits
 
-- [`Content.Client/Weapons/Melee/MeleeWeaponSystem.cs`](../../../Content.Client/Weapons/Melee/MeleeWeaponSystem.cs): some fists wind up a heavy blow instead
+- [`Content.Client/Weapons/Melee/MeleeWeaponSystem.cs`](../../../Content.Client/Weapons/Melee/MeleeWeaponSystem.cs)
+  - the last step of a kata takes the key
+  - some fists wind up a heavy blow instead
 - [`Content.Server/_EE/Carrying/CarryingSystem.cs`](../../_EE/Carrying/CarryingSystem.cs): a carry on one arm by choice is slower
 - [`Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml`](../../../Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml): a gourd of sake for Oni
 - [`Resources/Prototypes/Loadouts/loadout_groups.yml`](../../../Resources/Prototypes/Loadouts/loadout_groups.yml): a gourd of sake for Oni

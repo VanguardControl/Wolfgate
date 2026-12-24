@@ -42,3 +42,60 @@
   effects:
   - !type:WGLearnSchoolEffect
     school: WGMeleeModeBell
+
+- type: traitCategory
+  id: WGOniKata
+  name: wg-trait-category-oni-kata
+  maxTraitPoints: 3
+
+- type: trait
+  id: WGKataPutAway
+  name: trait-wg-kata-put-away-name
+  description: trait-wg-kata-put-away-desc
+  category: WGOniKata
+  cost: 1
+  conditions:
+  - !type:IsSpeciesCondition
+    species: Oni
+  effects:
+  - !type:WGLearnKataEffect
+    kata: PutAway
+
+- type: trait
+  id: WGKataChangePlaces
+  name: trait-wg-kata-change-places-name
+  description: trait-wg-kata-change-places-desc
+  category: WGOniKata
+  cost: 1
+  conditions:
+  - !type:IsSpeciesCondition
+    species: Oni
+  effects:
+  - !type:WGLearnKataEffect
+    kata: ChangePlaces
+
+- type: trait
+  id: WGKataHangUp
+  name: trait-wg-kata-hang-up-name
+  description: trait-wg-kata-hang-up-desc
+  category: WGOniKata
+  cost: 1
+  conditions:
+  - !type:IsSpeciesCondition
+    species: Oni
+  effects:
+  - !type:WGLearnKataEffect
+    kata: HangUp
+
+- type: trait
+  id: WGKataSweep
+  name: trait-wg-kata-sweep-name
+  description: trait-wg-kata-sweep-desc
+  category: WGOniKata
+  cost: 1
+  conditions:
+  - !type:IsSpeciesCondition
+    species: Oni
+  effects:
+  - !type:WGLearnKataEffect
+    kata: Sweep

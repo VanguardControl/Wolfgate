@@ -282,6 +282,7 @@ public sealed partial class WGMeleeCombatSystem
         _stamina.TakeStaminaDamage(uid, cost, visual: false, immediate: false);
         EndWindup((uid, combatant));
         LowerGuard((uid, combatant));
+        KataDodge(uid);
 
         // With gravity, dash in the wish direction; in zero-G, slip in place for the evade window without free thrust.
         if (!_gravity.IsWeightless(uid))

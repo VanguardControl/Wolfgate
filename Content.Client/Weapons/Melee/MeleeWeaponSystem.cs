@@ -155,6 +155,9 @@ public sealed partial class MeleeWeaponSystem : SharedMeleeWeaponSystem
         // Heavy attack.
         if (altDown == BoundKeyState.Down)
         {
+            if (WGEndsKata(userOverride, weaponUid)) // WOLFGATE(RaceOni): the last step of a kata takes the key
+                return;
+
             // If it's an unarmed attack then do a disarm
             if (WGShoves(userOverride, weaponUid, weapon)) // WOLFGATE(RaceOni): some fists wind up a heavy blow instead
             {
