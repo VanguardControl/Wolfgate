@@ -593,6 +593,10 @@ public sealed class WGLiveEventSourcesTest
             entMan.System<MobStateSystem>().ChangeMobState(patient, MobState.Critical);
             Sample(pair);
             Assert.That(Rows(pair, "wg-live-event-operation").Single().Target, Is.EqualTo(patient));
+
+            entMan.System<MobStateSystem>().ChangeMobState(patient, MobState.Alive);
+            Sample(pair);
+            Assert.That(Rows(pair, "wg-live-event-operation"), Is.Empty, "A patient who has recovered is still listed as critical.");
             entMan.System<SharedDoAfterSystem>().Cancel(id);
         });
 

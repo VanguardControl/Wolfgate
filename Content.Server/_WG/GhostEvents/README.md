@@ -30,6 +30,7 @@ Ghosts can come back to life, so an event tells only what a ghost would see by o
 
 `WGLivePeopleSystem.Hidden` is the check for all of it. `Active` applies it again to the target and to whatever else the
 line names (`WGLiveEvent.Other`), before the caps, so something that hides between two looks is off the list at once.
+A count in a line is as of the last look.
 
 ## Events
 
