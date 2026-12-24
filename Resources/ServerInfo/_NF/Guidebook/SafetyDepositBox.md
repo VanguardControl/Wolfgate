@@ -88,6 +88,8 @@ A box takes ordinary items that fit its grid and its size limit: Small boxes hol
 
 Civilian cyborg modules are fine too; weapon, munitions, military and faction ones are not. A module is stored whole, so its hands have to be empty or hold what they came with. Put down everything else first, such as a used ID card or a cell you picked up. Whatever a module has used up stays used up.
 
+A cyborg handles its own boxes with the two loose hands of its gripper module. A box it buys or withdraws goes in one of them, or on the floor if neither is free. Hold the box in one hand and use the other to put things in and take them out. The gripper can also pick up a hand labeler to name the box.
+
 [color=#ff6600]The box refuses these:[/color]
   <SafetyDepositRefusedEmbed/>
 

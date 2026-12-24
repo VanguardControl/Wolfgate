@@ -6,6 +6,7 @@ using Content.Server.Explosion.EntitySystems;
 using Content.Server.Hands.Systems;
 using Content.Server.PowerCell;
 using Content.Shared._CorvaxNext.Silicons.Borgs.Components;
+using Content.Shared._NF.Interaction.Systems; // WOLFGATE(Cyborgs)
 using Content.Shared.UserInterface;
 using Content.Shared.Access;
 using Content.Shared.Access.Components;
@@ -65,6 +66,7 @@ public sealed partial class BorgSystem : SharedBorgSystem
     [Dependency] private SharedContainerSystem _container = default!;
     [Dependency] private EntityWhitelistSystem _whitelistSystem = default!;
     [Dependency] private AccessSystem _access = default!; // Frontier
+    [Dependency] private HandPlaceholderSystem _wgPlaceholders = default!; // WOLFGATE(Cyborgs)
 
     [Dependency] private ISharedPlayerManager _player = default!;
 

@@ -629,7 +629,9 @@ namespace Content.Shared.Containers.ItemSlots
             if (!TryEject(uid, slot, user, out var item, excludeUserAudio))
                 return false;
 
-            if (user != null)
+            // WOLFGATE(Cyborgs): a cyborg has no bare hand, so the item goes in a gripper hand that takes it
+            // if (user != null)
+            if (user != null && !_wgPlaceholders.WgTryPickup(user.Value, item.Value))
                 _handsSystem.PickupOrDrop(user.Value, item.Value);
 
             return true;

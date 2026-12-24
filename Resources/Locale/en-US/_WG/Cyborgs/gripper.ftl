@@ -9,3 +9,6 @@ wg-borg-hand-flatpacks = flatpacks
 wg-borg-hand-cyborg-parts = cyborg parts and brains
 wg-borg-hand-implanter = an implanter
 wg-borg-hand-munitions = ship ammunition
+
+# A click on a stored item that no empty gripper hand takes.
+wg-borg-no-hand-takes = You have no empty hand that takes {THE($item)}.

@@ -14,7 +14,7 @@ It also covers player AI cores; see **Station AI** below.
   uses no spare slot. Its four droppable hands take loose items (two hands with the same list), anything that stacks, and
   an ID card. The loose list holds power cells, tanks and fuel, flatpacks, vouchers, vehicle keys and heavy vehicle
   licences, cyborg modules, reactor parts, PDA cartridges, ship harpoons, mech equipment, tether installers, vehicle
-  ammo boxes, wheels, repair kits and beacons, and anything that opens in hand (presents, drone data recorders). Coils of rope and power cord are stacks. To let a
+  ammo boxes, wheels, repair kits and beacons, safety deposit boxes and hand labelers, and anything that opens in hand (presents, drone data recorders). Coils of rope and power cord are stacks. To let a
   cyborg do one more job, add the item's component to both loose lists. What is stuck fast, such as a harpoon in a hull,
   has to be pried loose before a gripper takes it. Two-handed gear goes in one hand, so
   `WGBorgMechGearSystem` stops a cyborg swinging or firing mech equipment it carries; gear fitted to a mech still works
@@ -34,6 +34,9 @@ It also covers player AI cores; see **Station AI** below.
 - **Swapping in a slot**: a cyborg that puts an item into a full slot, such as a magazine into a loaded turret, takes the old
   one in a gripper hand that fits it, or puts it down (`HandPlaceholderSystem.WgTakeSwapped`, from `ItemSlotsSystem`). It has
   no bare hand, so the old item used to stay in the slot and the new one fell to the floor.
+- **Taking things out**: what a cyborg ejects from a slot (`ItemSlotsSystem.TryEjectToHands`), takes out of an open storage
+  (`WgTakeStored`, from `SharedStorageSystem`) or removes from a chassis as a module goes in an empty gripper hand that takes
+  it. A safety deposit box bought, withdrawn or reclaimed does too (`SafetyDepositBoxSystem.GiveBox`).
 - **Flight**: the fire extinguisher and jetpack modules carry the GPS module's items and open on the extinguisher or
   jetpack (`wgOpenFirst`). Types that start with a jetpack don't also start with the GPS module.
 - **Fitting itself**: `WGBorgSelfInstallSystem` lets a cyborg put a module or power cell into its own chassis, by using a
@@ -381,6 +384,7 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
 - [`Content.Server/Silicons/Borgs/BorgSystem.Modules.cs`](../../Silicons/Borgs/BorgSystem.Modules.cs)
   - start on a tool, not on an empty gripper hand
   - a module from an older ship save can hold items it no longer lists
+- [`Content.Server/Silicons/Borgs/BorgSystem.Ui.cs`](../../Silicons/Borgs/BorgSystem.Ui.cs): a cyborg takes its own module out into a gripper hand
 - [`Content.Server/Silicons/StationAi/StationAiSystem.cs`](../../Silicons/StationAi/StationAiSystem.cs): a core whose hologram or eye was deleted no longer breaks every IC message
 - [`Content.Server/Station/Systems/StationSpawningSystem.cs`](../../Station/Systems/StationSpawningSystem.cs): the hat picked in the cyborg's loadout
 - [`Content.Server/Station/Systems/StationSystem.cs`](../../Station/Systems/StationSystem.cs): a client is told which grids share a station
@@ -408,7 +412,9 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
   - a hand for something the module doesn't hand out
   - a module from an older ship save can lack items or hands, and the loop below threw on it
 - [`Content.Shared/_Shitmed/Surgery/SharedSurgerySystem.cs`](../../../Content.Shared/_Shitmed/Surgery/SharedSurgerySystem.cs): a surgeon who moved or was interrupted isn't trying an invalid surgery
-- [`Content.Shared/Containers/ItemSlot/ItemSlotsSystem.cs`](../../../Content.Shared/Containers/ItemSlot/ItemSlotsSystem.cs): a cyborg has no bare hand for the old item, which then kept the new one out
+- [`Content.Shared/Containers/ItemSlot/ItemSlotsSystem.cs`](../../../Content.Shared/Containers/ItemSlot/ItemSlotsSystem.cs)
+  - a cyborg has no bare hand for the old item, which then kept the new one out
+  - a cyborg has no bare hand, so the item goes in a gripper hand that takes it
 - [`Content.Shared/Flash/SharedFlashSystem.cs`](../../../Content.Shared/Flash/SharedFlashSystem.cs): a cyborg's gripper carries flashes to build cyborgs with, not to blind people
 - [`Content.Shared/Mech/EntitySystems/SharedMechSystem.cs`](../../../Content.Shared/Mech/EntitySystems/SharedMechSystem.cs): a cyborg's empty gripper hand counts as freed, but can't be dropped and logged an error
 - [`Content.Shared/Preferences/HumanoidCharacterProfile.cs`](../../../Content.Shared/Preferences/HumanoidCharacterProfile.cs)
@@ -425,6 +431,7 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
 - [`Content.Shared/Silicons/StationAi/StationAiWhitelistComponent.cs`](../../../Content.Shared/Silicons/StationAi/StationAiWhitelistComponent.cs): a console that works on other ships or moves money
 - [`Content.Shared/Station/Components/StationMemberComponent.cs`](../../../Content.Shared/Station/Components/StationMemberComponent.cs): a client is told which grids share a station
 - [`Content.Shared/Storage/EntitySystems/DumpableSystem.cs`](../../../Content.Shared/Storage/EntitySystems/DumpableSystem.cs): only a carried container needs a hand, so borgs can dump structures and crates
+- [`Content.Shared/Storage/EntitySystems/SharedStorageSystem.cs`](../../../Content.Shared/Storage/EntitySystems/SharedStorageSystem.cs): a cyborg takes an item out with any empty gripper hand that fits it
 - [`Resources/Maps/_Mono/POI/camelot.yml`](../../../Resources/Maps/_Mono/POI/camelot.yml): Mapped Viper Group cyborg spawns beside the other Viper spawns.
 - [`Resources/Maps/_Mono/Test/dev_map.yml`](../../../Resources/Maps/_Mono/Test/dev_map.yml): Added a VG cyborg spawn point to the MonoDev test map.
 - [`Resources/Prototypes/_DV/Voice/speech_emotes.yml`](../../../Resources/Prototypes/_DV/Voice/speech_emotes.yml)

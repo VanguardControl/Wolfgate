@@ -40,7 +40,7 @@
   </Box>
   Cyborgs do not have hands, and therefore cannot pick things up like most other players. Instead, their equipment is provided by various [color=#a4885c]modules[/color]. Every cyborg type starts with its own specific set of modules, but additional modules can be inserted as upgrades. These additional modules can be printed at the [color=#a4885c]Exosuit Fabricator[/color].
 
-  The [color=#a4885c]gripper module[/color] has four hands that can pick things up and put them down. Two take power cells, cyborg modules, tanks and fuel, reactor parts, flatpacks, PDA cartridges, mech equipment, ship harpoons, tether installers, vehicle keys, licences and parts such as wheels and ammo boxes, and presents and other sealed loot. One takes anything that stacks, such as sheets, machine parts, cash, and coils of rope, tow cable and power cord. One holds an ID card, which opens doors even while the module is put away. An empty hand shows what it takes.
+  The [color=#a4885c]gripper module[/color] has four hands that can pick things up and put them down. Two take power cells, cyborg modules, tanks and fuel, reactor parts, flatpacks, PDA cartridges, mech equipment, ship harpoons, tether installers, vehicle keys, licences and parts such as wheels and ammo boxes, safety deposit boxes, hand labelers, and presents and other sealed loot. One takes anything that stacks, such as sheets, machine parts, cash, and coils of rope, tow cable and power cord. One holds an ID card, which opens doors even while the module is put away. An empty hand shows what it takes.
 
   Engineering cyborgs also have a [color=#a4885c]construction module[/color]. Its steel, glass, plastic and rods refill from the power cell. It has hands for a circuit board, floor tiles, a flatpack, cyborg parts and brains, a beaker and a construction bag, and an RPED for machine parts. Alt-click the RPED or the bag to empty it onto the floor, which takes a moment.
 
@@ -50,7 +50,7 @@
 
   A cyborg can also build another one. The construction module's hand for cyborg parts takes the limbs, the flashes, a brain, and the network device that lets an AI use the chassis. The cable and tool modules do the wiring and the screws, and the gripper fits the power cell and extra modules. To work on a finished chassis, unlock it and open its panel, then close and lock it again. An AI driving a cyborg can fit a brain, but not a network device.
 
-  Civilian modules can be kept in a [textlink="safety deposit box" link="SafetyDepositBox"].
+  Civilian modules can be kept in a [textlink="safety deposit box" link="SafetyDepositBox"]. Hold the box in one loose gripper hand and the module in the other.
 
   [color=#a4885c]Generic[/color] modules add versatility. They can be fitted into any chassis, granting useful tools such as crowbars, GPS, and the ability to interact with cables. **The generic cyborg chassis can fit up to seven additional modules.**
   <Box>
