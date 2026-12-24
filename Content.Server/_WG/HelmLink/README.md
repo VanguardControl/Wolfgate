@@ -71,6 +71,10 @@ Tests: `HelmLinkTest`.
 
 ### Docs
 
+- [`Docs/_WG/HelmLink/being-the-ship.png`](../../../Docs/_WG/HelmLink/being-the-ship.png)
+- [`Docs/_WG/HelmLink/body-in-chair.png`](../../../Docs/_WG/HelmLink/body-in-chair.png)
+- [`Docs/_WG/HelmLink/owner-alert.png`](../../../Docs/_WG/HelmLink/owner-alert.png)
+- [`Docs/_WG/HelmLink/plug-in-menu.png`](../../../Docs/_WG/HelmLink/plug-in-menu.png)
 - [`Docs/_WG/HelmLink/USAGE.md`](../../../Docs/_WG/HelmLink/USAGE.md)
 
 ## Non-modular edits
