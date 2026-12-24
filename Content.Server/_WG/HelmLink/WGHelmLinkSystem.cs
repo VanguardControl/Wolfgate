@@ -550,8 +550,9 @@ public sealed partial class WGHelmLinkSystem : SharedWGHelmLinkSystem
         if (Transform(pilot.Comp.Helm).GridUid is { } ship && _access.IsOwner(user, ship))
             TakeLeave(pilot, ship);
 
+        // The pilot gets a line of their own as the link ends.
         _popup.PopupEntity(Loc.GetString("wg-helm-pulled", ("user", Identity.Entity(user, EntityManager)), ("pilot", Identity.Entity(pilot, EntityManager))),
-            pilot, PopupType.MediumCaution);
+            pilot, Filter.PvsExcept(pilot), true, PopupType.MediumCaution);
         _adminLog.Add(LogType.Action, LogImpact.Medium, $"{ToPrettyString(user):player} pulled the helm cable of {ToPrettyString(pilot):target}");
         Unplug(pilot, WGHelmEnd.Pulled);
     }

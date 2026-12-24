@@ -68,11 +68,18 @@ public sealed class HelmLinkTest : WolfmedGameTest
     private EntityUid Beside(string prototype, float x = 1f) =>
         SEntMan.SpawnAttachedTo(prototype, Map.GridCoords.Offset(new Vector2(0.5f + x, 0.5f)));
 
-    /// <summary>A powered airlock with no access of its own, in line with the body.</summary>
-    private EntityUid Door(float y)
+    /// <summary>An airlock with no access of its own, in line with the body. It has power from the tick after it needs none.</summary>
+    private async Task<EntityUid> Door(float y)
     {
-        var door = SEntMan.SpawnAttachedTo("Airlock", Map.GridCoords.Offset(new Vector2(0.5f, 0.5f + y)));
-        SEntMan.System<PowerReceiverSystem>().SetNeedsPower(door, false);
+        EntityUid door = default;
+        await Server.WaitPost(() =>
+        {
+            door = SEntMan.SpawnAttachedTo("Airlock", Map.GridCoords.Offset(new Vector2(0.5f, 0.5f + y)));
+            SEntMan.System<PowerReceiverSystem>().SetNeedsPower(door, false);
+        });
+        await RunTicksSync(5);
+        await Server.WaitAssertion(() =>
+            Assert.That(SEntMan.System<PowerReceiverSystem>().IsPowered(door), Is.True, "Precondition: the door has power."));
         return door;
     }
 
@@ -236,13 +243,13 @@ public sealed class HelmLinkTest : WolfmedGameTest
     public async Task DoorsReadTheCardTest()
     {
         await StartLinked();
+        var open = await Door(2f);
+        var closed = await Door(-2f);
         await Server.WaitAssertion(() =>
         {
-            var open = Door(2f);
             Assert.That(Links.TryBolt(Link, open, true), Is.True);
             Assert.That(SEntMan.GetComponent<DoorBoltComponent>(open).BoltsDown, Is.True);
 
-            var closed = Door(-2f);
             var readers = SEntMan.System<AccessReaderSystem>();
             Assert.That(readers.GetMainAccessReader(closed, out var reader), Is.True);
             readers.SetAccesses(reader!.Value, reader.Value.Comp, new List<ProtoId<AccessLevelPrototype>> { Captain });
@@ -258,12 +265,9 @@ public sealed class HelmLinkTest : WolfmedGameTest
     public async Task ClickOpensADoorTest()
     {
         await StartLinked("MobProtogen");
-        EntityUid door = default;
-        await Server.WaitPost(() =>
-        {
-            door = Door(2f);
-            SEntMan.System<SharedInteractionSystem>().UserInteraction(Pilot, SEntMan.GetComponent<TransformComponent>(door).Coordinates, door);
-        });
+        var door = await Door(2f);
+        await Server.WaitPost(() => SEntMan.System<SharedInteractionSystem>()
+            .UserInteraction(Pilot, SEntMan.GetComponent<TransformComponent>(door).Coordinates, door));
         await RunSeconds(1);
         await Server.WaitAssertion(() =>
         {
@@ -307,9 +311,9 @@ public sealed class HelmLinkTest : WolfmedGameTest
     public async Task StunnedWorksNothingTest()
     {
         await StartLinked();
+        var door = await Door(2f);
         await Server.WaitAssertion(() =>
         {
-            var door = Door(2f);
             SEntMan.System<SharedStunSystem>().TryStun(Pilot, TimeSpan.FromSeconds(5), true);
             Assert.That(Links.TryBolt(Link, door, true), Is.False);
             Assert.That(SEntMan.GetComponent<DoorBoltComponent>(door).BoltsDown, Is.False);

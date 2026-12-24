@@ -143,7 +143,9 @@ public sealed partial class WGSpareBaySystem
             _hands.AddHand(ent, name, HandLocation.Middle, hands);
             tools.Hands[name] = item;
             _containers.Remove(item, items.ProvidedContainer, reparent: false, force: true);
-            if (_hands.TryGetHand(ent, name, out var hand, hands))
+
+            // Asked first, as the hands log an error over an item that refuses, such as a lubed one.
+            if (_hands.TryGetHand(ent, name, out var hand, hands) && hand.Container is { } slot && _containers.CanInsert(item, slot))
                 _hands.DoPickup(ent, hand, item, hands);
 
             if (hand?.HeldEntity == item)

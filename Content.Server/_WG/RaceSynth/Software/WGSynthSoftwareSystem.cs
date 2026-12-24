@@ -100,7 +100,7 @@ public sealed partial class WGSynthSoftwareSystem : EntitySystem
     {
         if (TerminatingOrDeleted(args.OldBody) || !TryComp(args.OldBody, out WGSynthMemoryComponent? memory) || memory.Core != ent.Owner)
         {
-            ent.Comp.Running.Clear();
+            ent.Comp.Active.Clear();
             return;
         }
 
@@ -127,7 +127,7 @@ public sealed partial class WGSynthSoftwareSystem : EntitySystem
             || preferences.SelectedCharacter is not HumanoidCharacterProfile saved || saved.Name != args.Profile.Name)
             return;
 
-        core.Comp.Owner = args.Player.UserId;
+        core.Comp.Player = args.Player.UserId;
         core.Comp.Slot = preferences.SelectedCharacterIndex;
         core.Comp.Character = saved.Name;
         foreach (var flag in saved.Flags)
@@ -148,7 +148,7 @@ public sealed partial class WGSynthSoftwareSystem : EntitySystem
             return false;
 
         core.Comp.Library.Add(program);
-        if (core.Comp.Owner is { } owner && TryComp<ActorComponent>(body, out var actor) && actor.PlayerSession.UserId == owner)
+        if (core.Comp.Player is { } owner && TryComp<ActorComponent>(body, out var actor) && actor.PlayerSession.UserId == owner)
             _profiles.WgAddFlag(owner, core.Comp.Slot, core.Comp.Character, FlagPrefix + program.Id);
 
         _panel.PushState(body);
@@ -170,10 +170,10 @@ public sealed partial class WGSynthSoftwareSystem : EntitySystem
     {
         StopLoading(body);
         StopTrade(body);
-        foreach (var program in core.Comp.Running)
+        foreach (var program in core.Comp.Active)
             EntityManager.RemoveComponents(body, _prototypes.Index(program).Components);
 
-        core.Comp.Running.Clear();
+        core.Comp.Active.Clear();
         RefreshDraw(body, core);
     }
 
@@ -190,7 +190,7 @@ public sealed partial class WGSynthSoftwareSystem : EntitySystem
         }
     }
 
-    public int UsedBlocks(WGSynthCoreComponent core) => core.Running.Sum(program => _prototypes.Index(program).Blocks);
+    public int UsedBlocks(WGSynthCoreComponent core) => core.Active.Sum(program => _prototypes.Index(program).Blocks);
 
     private void OnLoadMessage(Entity<WGSynthMemoryComponent> ent, ref WGProgramLoadMessage args)
     {
@@ -236,7 +236,7 @@ public sealed partial class WGSynthSoftwareSystem : EntitySystem
 
     private bool CanLoad(EntityUid body, Entity<WGSynthCoreComponent> core, string id)
     {
-        if (!core.Comp.Library.Contains(id) || core.Comp.Running.Contains(id) || !_prototypes.TryIndex<WGSynthProgramPrototype>(id, out var program))
+        if (!core.Comp.Library.Contains(id) || core.Comp.Active.Contains(id) || !_prototypes.TryIndex<WGSynthProgramPrototype>(id, out var program))
             return false;
 
         if (UsedBlocks(core) + program.Blocks <= core.Comp.Blocks)
@@ -262,7 +262,7 @@ public sealed partial class WGSynthSoftwareSystem : EntitySystem
             return false;
 
         var program = _prototypes.Index<WGSynthProgramPrototype>(id);
-        core.Comp.Running.Add(id);
+        core.Comp.Active.Add(id);
         EntityManager.AddComponents(body, program.Components);
         _programs.Started(body);
         RefreshDraw(body, core);
@@ -273,7 +273,7 @@ public sealed partial class WGSynthSoftwareSystem : EntitySystem
     /// <summary>Takes a program out of memory.</summary>
     public bool Close(Entity<WGSynthMemoryComponent> body, string id)
     {
-        if (!TryGetCore(body, out var core) || !core.Comp.Running.Remove(id))
+        if (!TryGetCore(body, out var core) || !core.Comp.Active.Remove(id))
             return false;
 
         var program = _prototypes.Index<WGSynthProgramPrototype>(id);
@@ -290,7 +290,7 @@ public sealed partial class WGSynthSoftwareSystem : EntitySystem
         if (!TryComp<SynthBatteryComponent>(body, out var battery))
             return;
 
-        var share = 1f + core.Comp.ProgramDraw * core.Comp.Running.Count(program => _prototypes.Index(program).Draws);
+        var share = 1f + core.Comp.ProgramDraw * core.Comp.Active.Count(program => _prototypes.Index(program).Draws);
         if (TryComp<WGBrownoutComponent>(body, out var brownout) && brownout.Still)
             share *= brownout.Share;
 
@@ -402,7 +402,7 @@ public sealed partial class WGSynthSoftwareSystem : EntitySystem
                 Name = Loc.GetString(program.Name),
                 Description = Loc.GetString(program.Description),
                 Blocks = program.Blocks,
-                Running = core.Comp.Running.Contains(id),
+                Running = core.Comp.Active.Contains(id),
                 Fits = used + program.Blocks <= core.Comp.Blocks,
                 Offered = ent.Comp.Offer == id,
             });
