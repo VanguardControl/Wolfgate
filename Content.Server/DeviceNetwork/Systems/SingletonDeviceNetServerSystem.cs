@@ -21,6 +21,7 @@ public sealed partial class SingletonDeviceNetServerSystem : EntitySystem
     {
         base.Initialize();
         SubscribeLocalEvent<SingletonDeviceNetServerComponent, PowerChangedEvent>(OnPowerChanged);
+        SubscribeLocalEvent<SingletonDeviceNetServerComponent, EntityPausedEvent>(OnPaused); // WOLFGATE(SuitSensors): a server asleep with its base
     }
 
     /// <summary>
@@ -106,6 +107,14 @@ public sealed partial class SingletonDeviceNetServerSystem : EntitySystem
         if (!args.Powered && component.Active)
             DisconnectServer(uid, component);
     }
+
+    // WOLFGATE(SuitSensors) START: a server asleep with its base hands over, or suits linked to it are never shown
+    private void OnPaused(EntityUid uid, SingletonDeviceNetServerComponent component, ref EntityPausedEvent args)
+    {
+        if (component.Active)
+            DisconnectServer(uid, component);
+    }
+    // WOLFGATE END
 
     private void ConnectServer(EntityUid uid, SingletonDeviceNetServerComponent? server = null, DeviceNetworkComponent? device = null)
     {
