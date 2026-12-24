@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Content.Server._WG.Encounters.Components;
@@ -200,7 +201,11 @@ public sealed partial class WGEncounterTest
                 new MapCoordinates(at + new Vector2(-1500f, 0f), MapData.MapId), out encounter), Is.True);
         });
         WGEncounterShipState Hunter() => SEntMan.GetComponent<WGEncounterComponent>(encounter).Ships["boarder"];
-        await WaitUntilServer(() => Hunter().Prey == prey.Grid, 900);
+        await WaitUntilServer(() => Hunter().Prey == prey.Grid, 900, State);
+
+        // A ship that docks before the pilot has his order to dock with it is an intruder: he casts off and circles it.
+        var security = Server.System<WGCrewSecuritySystem>();
+        await WaitUntilServer(() => security.IsOutboundDock(Hunter().Grid, Hunter().Group, prey.Grid), 300, State);
 
         await Server.WaitAssertion(() =>
         {
@@ -227,8 +232,9 @@ public sealed partial class WGEncounterTest
             transform.SetWorldPosition(prey.Grid, transform.GetWorldPosition(port.Owner) + outward * 6f);
             docking.Dock(port, (prey.Dock, SEntMan.GetComponent<DockingComponent>(prey.Dock)));
             Assert.That(docking.AreGridsDocked(Hunter().Grid, prey.Grid), Is.True);
+            Assert.That(security.IsHostileDockingTarget(Hunter().Grid, Hunter().Group, prey.Grid), Is.False, "Its crew take their own prey for an intruder.");
         });
-        await WaitUntilServer(() => Hunter().RaidEnds != null, 600);
+        await WaitUntilServer(() => Hunter().RaidEnds != null, 600, State);
 
         await Server.WaitAssertion(() =>
         {
@@ -240,7 +246,7 @@ public sealed partial class WGEncounterTest
 
             TagNewbieShip(prey.Grid);
         });
-        await WaitUntilServer(() => Hunter().Prey == null, 300);
+        await WaitUntilServer(() => Hunter().Prey == null, 300, State);
         await Server.WaitAssertion(() =>
         {
             Assert.That(Hunter().RaidEnds, Is.Null, "The raid is over.");
@@ -250,6 +256,27 @@ public sealed partial class WGEncounterTest
             Assert.That(orders.Select(order => order.Kind), Does.Not.Contain(WGCrewObjectiveKind.Loot));
         });
         await EndNewbieScene(encounter, prey.Grid);
+        return;
+
+        string State()
+        {
+            var hunter = Hunter();
+            var pilots = new List<string>();
+            var crew = SEntMan.EntityQueryEnumerator<WGCrewComponent, WGPilotDutyComponent>();
+            while (crew.MoveNext(out _, out var member, out var pilot))
+            {
+                if (member.Group == hunter.Group && member.Duty == WGCrewDuties.Pilot)
+                    pilots.Add($"{pilot.Orders}, at helm {pilot.AtHelm}, docked {pilot.Docked}");
+            }
+
+            return $"prey {hunter.Prey} of {prey.Grid}, docked with it {Server.System<DockingSystem>().AreGridsDocked(hunter.Grid, prey.Grid)}, "
+                + $"boarded {hunter.Boarded}, raid ends {hunter.RaidEnds}, "
+                + $"resolved {SEntMan.GetComponent<WGEncounterComponent>(encounter).Resolution}, "
+                + $"queue {Server.System<WGCrewObjectiveSystem>().QueueStatus(hunter.Grid, hunter.Group)}, "
+                + $"alerted {Server.System<WGCrewAlertSystem>().IsAlerted(hunter.Grid, hunter.Group)}, "
+                + $"takes it for an intruder {Server.System<WGCrewSecuritySystem>().IsHostileDockingTarget(hunter.Grid, hunter.Group, prey.Grid)}, "
+                + $"pilots: {string.Join("; ", pilots)}";
+        }
     }
 
     /// <summary>
