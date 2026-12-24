@@ -24,7 +24,7 @@ The five gestures are emotes in the mob's `allowedEmotes`. Three have the Skrell
 ## A life of study
 
 Five free traits under Quirks, for Skrell only, each closing the other four. The trait is saved with the character like any other
-and adds `WGStudiedComponent` with one `WGStudyField`. `WGStudySystem` adds the Look closely verb: 3 seconds, within 2 tiles.
+and adds `WGStudiedComponent` with one `WGStudyField`. `WGStudySystem` adds the Look Closely verb: 3 seconds, within 2 tiles.
 
 - A `wgStudyNote` names a field, a text and the entities it is about. Everything that inherits from a listed entity has the note
   too, unless a closer one is listed. A history note can also name a lore book page, which opens on the client.
@@ -165,6 +165,7 @@ Tests: `DeepWellTest`, `QuietCircleTest`, `SecondSkinTest`, `HoldMindTest`, `Las
 - [`Content.Server/_WG/RaceSkrell/HoldMind/WGSkrellHoldMindSystem.cs`](HoldMind/WGSkrellHoldMindSystem.cs)
 - [`Content.Server/_WG/RaceSkrell/LastThoughts/WGSkrellLastThoughtsComponents.cs`](LastThoughts/WGSkrellLastThoughtsComponents.cs)
 - [`Content.Server/_WG/RaceSkrell/LastThoughts/WGSkrellLastThoughtsSystem.cs`](LastThoughts/WGSkrellLastThoughtsSystem.cs)
+- [`Content.Server/_WG/RaceSkrell/LongBreath/ChatSystem.LongBreath.cs`](LongBreath/ChatSystem.LongBreath.cs)
 - [`Content.Server/_WG/RaceSkrell/LongBreath/WGLongBreathComponent.cs`](LongBreath/WGLongBreathComponent.cs)
 - [`Content.Server/_WG/RaceSkrell/LongBreath/WGLongBreathSystem.cs`](LongBreath/WGLongBreathSystem.cs)
 - [`Content.Server/_WG/RaceSkrell/Mind/WGSkrellMindComponent.cs`](Mind/WGSkrellMindComponent.cs)
@@ -253,7 +254,9 @@ Tests: `DeepWellTest`, `QuietCircleTest`, `SecondSkinTest`, `HoldMindTest`, `Las
   - the pages of a Skrell's chronicle
   - a character's chronicle goes with the character, one page a round
   - the book a Skrell keeps from round to round
-- [`Content.Server/Chat/Systems/ChatSystem.cs`](../../Chat/Systems/ChatSystem.cs): goes only to the few in a Skrell's circle, before "lol" becomes a laugh everyone sees
+- [`Content.Server/Chat/Systems/ChatSystem.cs`](../../Chat/Systems/ChatSystem.cs)
+  - goes only to the few in a Skrell's circle, before "lol" becomes a laugh everyone sees
+  - the check knows the language of the line, which was _actionBlocker.CanSpeak(source)
 - [`Content.Server/Forensics/Systems/ForensicsSystem.cs`](../../Forensics/Systems/ForensicsSystem.cs): and a Skrell's mucus, which everyone can see
 - [`Resources/Prototypes/_DV/Entities/Mobs/Species/skrell.yml`](../../../Resources/Prototypes/_DV/Entities/Mobs/Species/skrell.yml)
   - what only a Skrell can do

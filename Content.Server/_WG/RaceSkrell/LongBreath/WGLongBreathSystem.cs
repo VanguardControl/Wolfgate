@@ -22,6 +22,7 @@ namespace Content.Server._WG.RaceSkrell.LongBreath;
 /// </summary>
 public sealed partial class WGLongBreathSystem : EntitySystem
 {
+    [Dependency] private ChatSystem _chat = default!;
     [Dependency] private InternalsSystem _internals = default!;
     [Dependency] private LanguageSystem _language = default!;
     [Dependency] private MobStateSystem _mobState = default!;
@@ -52,10 +53,10 @@ public sealed partial class WGLongBreathSystem : EntitySystem
             breath.Store = breath.Capacity;
     }
 
-    // Sign language needs no breath, and neither does a word in a quiet circle.
+    // Sign language needs no breath, be it the selected language or that of this one line, and neither does a word in a quiet circle.
     private void OnSpeakAttempt(Entity<WGLongBreathComponent> ent, ref SpeakAttemptEvent args)
     {
-        if (!_breath.IsHolding(ent) || _circle.Thinking == ent.Owner || !_language.GetLanguage(ent.Owner).SpeechOverride.RequireSpeech)
+        if (!_breath.IsHolding(ent) || _circle.Thinking == ent.Owner || !(_chat.WgLineLanguage ?? _language.GetLanguage(ent.Owner)).SpeechOverride.RequireSpeech)
             return;
 
         _popup.PopupEntity(Loc.GetString("wg-long-breath-silent"), ent, ent);

@@ -12,6 +12,6 @@ wg-study-stars-asteroid = An asteroid is what is left over from making planets. 
 wg-study-stars-ice = Much of the water on warm worlds came from ice like this, carried in by comets.
 wg-study-stars-basalt = Basalt is lava that cooled in the open. The dark plains on most moons are made of it.
 wg-study-stars-singularity = Kyphrus went the same way, though nobody saw it happen. You are looking at the one kind of thing in the sky that keeps what it takes.
-wg-study-stars-solar = These only drink light that falls straight on them, so a crew keeps turning them after the sun. The shadow of a hull is enough to starve one.
+wg-study-stars-solar = These drink best with the sun straight on them, so a crew keeps turning them after it. A hull in the way costs them light, and a roof takes all of it.
 wg-study-stars-scanner = This finds things by their mass, so a dark ship shows as well as a bright one. Charts were drawn by starlight before it.
 wg-study-stars-helm = Pilots still say port and starboard. The words come from wooden ships that steered with an oar over one side.

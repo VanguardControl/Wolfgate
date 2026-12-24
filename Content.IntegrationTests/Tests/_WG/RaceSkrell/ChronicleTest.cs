@@ -1,6 +1,7 @@
 #nullable enable
 using System.Collections.Generic;
 using System.Linq;
+using Content.Client._WG.RaceSkrell.Chronicle;
 using Content.Server._WG.PlayerAsk;
 using Content.Server._WG.RaceSkrell.Chronicle;
 using Content.Server.Database;
@@ -12,6 +13,8 @@ using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Inventory;
 using Content.Shared.Mind;
 using Content.Shared.Preferences;
+using Robust.Client.UserInterface;
+using Robust.Client.UserInterface.Controls;
 using Robust.Shared.GameObjects;
 
 namespace Content.IntegrationTests.Tests._WG.RaceSkrell;
@@ -259,6 +262,47 @@ public sealed class ChronicleTest
             Assert.That(ui.TryGetUiState<BoundUserInterfaceState>(book, WGChronicleUiKey.Key, out _), Is.False);
         });
         await pair.CleanReturnAsync();
+    }
+
+    /// <summary>To the server the book stays open while its reader is away, and their client makes a new window when they return.</summary>
+    [Test]
+    public async Task AReaderWhoComesBackFindsThePages()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await SkrellTestKit.Deck(pair);
+        EntityUid keeper = default;
+
+        await server.WaitAssertion(() =>
+        {
+            keeper = SkrellTestKit.PlaceSafe(entMan, map, SkrellTestKit.Skrell, 1, 1);
+            var pages = new List<WolfgateChronicleEntry> { new() { Id = 1, ProfileId = 1000, RoundId = -1, Text = "an old page" } };
+            var book = entMan.System<WGChronicleSystem>().Give(keeper, pair.Player!.UserId, 1000, pages)!.Value;
+            server.PlayerMan.SetAttachedEntity(pair.Player, keeper);
+            Assert.That(entMan.System<SharedHandsSystem>().TryPickupAnyHand(keeper, book, checkActionBlocker: false), Is.True);
+            entMan.System<SharedUserInterfaceSystem>().OpenUi(book, WGChronicleUiKey.Key, keeper);
+        });
+        await pair.RunTicksSync(20);
+        Assert.That(Shown(), Is.True, "the window doesn't show the page");
+
+        await server.WaitPost(() => server.PlayerMan.SetAttachedEntity(pair.Player, null));
+        await pair.RunTicksSync(20);
+        await server.WaitPost(() => server.PlayerMan.SetAttachedEntity(pair.Player, keeper));
+        await pair.RunTicksSync(20);
+        Assert.That(Shown(), Is.True, "the window is empty after coming back");
+        await pair.CleanReturnAsync();
+
+        bool Shown()
+        {
+            return pair.Client.ResolveDependency<IUserInterfaceManager>().WindowRoot.Children.OfType<WGChronicleWindow>()
+                .Any(window => window.IsOpen && Texts(window).Any(text => text.Contains("an old page")));
+        }
+
+        static IEnumerable<string> Texts(Control control)
+        {
+            return control.Children.SelectMany(Texts).Concat(control is RichTextLabel label ? new[] { label.GetMessage() ?? string.Empty } : Array.Empty<string>());
+        }
     }
 
     [Test]
