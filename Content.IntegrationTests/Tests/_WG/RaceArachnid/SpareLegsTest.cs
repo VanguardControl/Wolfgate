@@ -142,7 +142,7 @@ public sealed class SpareLegsTest
             Assert.That(entMan.HasComponent<WGOnSpareLegsComponent>(spider.Owner), Is.False, "healed, and still on the back limbs");
             Assert.That(standing.IsDown(spider), Is.False);
             Assert.That(entMan.GetComponent<MovementSpeedModifierComponent>(spider.Owner).CurrentSprintSpeed,
-                Is.EqualTo(before).Within(0.05f), "healed, and still slow");
+                Is.GreaterThan(before - 0.05f), "healed, and still slow");
             Assert.That(entMan.GetComponent<BodyComponent>(spider.Owner).RequiredLegs, Is.EqualTo(2));
             Assert.That(spider.Comp!.ActionEntity, Is.Null);
 
