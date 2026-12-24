@@ -251,6 +251,47 @@ public sealed class MachineVisorTest : WolfmedGameTest
         await Server.WaitAssertion(() => Assert.That(Shown(ipc), Is.Null));
     }
 
+    /// <summary>
+    /// The wheel has moods where there is a screen to hold them on, and pictures for the species' own head. A custom body
+    /// without a screen has neither.
+    /// </summary>
+    [Test]
+    public async Task TheWheelOffersOnlyWhatShows()
+    {
+        await Client.WaitAssertion(() =>
+        {
+            var prototypes = Client.ResolveDependency<IPrototypeManager>();
+            var start = WGVisorCode.Clean(VisorOf(prototypes, Ipc).Start, prototypes);
+            Assert.That(Offered(Doll(Profile("IPC", start, null))), Is.EqualTo((true, true)));
+            Assert.That(Offered(Doll(Profile("IPC", string.Empty, Smile))), Is.EqualTo((false, true)), "moods without a screen made for them.");
+            Assert.That(Offered(Doll(Profile("IPC", start, BareHead))), Is.EqualTo((false, true)), "moods on a head without a screen.");
+
+            var bodies = CEntMan.System<ClientBodyRigSystem>();
+            var doll = Doll(Profile("IPC", start, null));
+            var rig = bodies.Template("IPC", CEntMan.GetComponent<HumanoidAppearanceComponent>(doll).Sex, doll)!.Clone();
+            CEntMan.DeleteEntity(doll);
+            var bare = rig.Clone();
+            WGVisorParts.Set(bare, 0, false);
+            foreach (var (body, moods) in new[] { (rig, true), (bare, false) })
+            {
+                doll = Doll(Profile("IPC", start, null));
+                var key = bodies.RegisterLocal(body);
+                CEntMan.GetComponent<HumanoidAppearanceComponent>(doll).BodyRig = key;
+                bodies.Refresh(doll);
+                Assert.That(bodies.IsWorn(doll), Is.True, "the doll doesn't wear the body.");
+                Assert.That(Offered(doll), Is.EqualTo((moods, false)), "on a custom body.");
+                bodies.ForgetLocal(key);
+            }
+        });
+
+        (bool Moods, bool Pictures) Offered(EntityUid doll)
+        {
+            var (moods, groups) = CEntMan.System<Client._WG.RaceIpc.WGLiveScreenSystem>().Offered(doll);
+            CEntMan.DeleteEntity(doll);
+            return (moods.Count > 0, groups.Count > 0);
+        }
+    }
+
     /// <summary>An IPC of flesh keeps the look its player made, and gets the plain wheel of moods.</summary>
     [Test]
     public async Task FleshHoldsMoodsWithoutAChassis()

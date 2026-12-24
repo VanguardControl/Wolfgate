@@ -136,7 +136,7 @@ public sealed partial class HumanoidProfileEditor
     private WGVisorHeadPrototype? VisorHead()
     {
         return VisorOf() is { } visor
-            && WGVisorHeads.Find(visor, Profile!.Appearance.Markings) is { } id
+            && WGVisorHeads.Find(visor, Profile!, _prototypeManager) is { } id
             && _prototypeManager.TryIndex(id, out var head)
                 ? head
                 : null;

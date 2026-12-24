@@ -159,8 +159,14 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
     /// <summary>Holds a mood on the visor, or lets go of it with null.</summary>
     public bool TryHold(Entity<WGProtogenVisorComponent> ent, ProtoId<WGVisorMoodPrototype>? mood)
     {
-        if (!CanHold(ent) || _ready.Refuses(ent))
+        if (_ready.Refuses(ent))
             return false;
+
+        if (!CanHold(ent))
+        {
+            _ready.Tell(ent, "wg-visor-none", WGVisorHeads.Name(ent.Comp.Kind));
+            return false;
+        }
 
         // The mood already held can be picked again to end a laugh early.
         if (mood == ent.Comp.Mood && !IsReacting(ent) || mood is { } wanted && (!_prototypes.TryIndex(wanted, out var proto) || proto.Name == null))

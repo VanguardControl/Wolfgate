@@ -75,7 +75,9 @@ free text and no drawing by hand.
   monitor, by marking. Any other head has nothing to show it on, and the editor says so. The glass of every monitor is five pixels wide
   and high, so the parts of a face are closer together there (`spread`). It starts as an amber tube with lines. A mask leaves it in
   sight and a helmet hides it, as with the screen marking.
-- **Change Screen** has the moods on its wheel, so an IPC has no second action. `WGLiveScreenSystem` in `RaceIpc` keeps the pictures. A mood
+- **The head in the editor** is the one the character spawns with. The profile of an IPC whose player never picked a chassis has none, so
+  `WGVisorHeads.Find` adds the default first, as the body does.
+- **Change Screen** has the moods on its wheel, so an IPC has no second action. It leaves them out where there is no screen to show them. `WGLiveScreenSystem` in `RaceIpc` keeps the pictures. A mood
   and a picture take each other's place and share the wait. A reboot, low charge and a shutdown come in through
   `WGVisorLookEvent.Status` as moods of their own (`status`, no name and no label), over everything else.
 - **Protogens only**: the night watch, the ramsticks and the paired friend are on `WGProtogenBody`, so their effects are too.

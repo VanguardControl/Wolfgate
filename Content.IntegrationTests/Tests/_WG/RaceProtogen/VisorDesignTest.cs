@@ -452,7 +452,24 @@ public sealed class VisorDesignTest : WolfmedGameTest
                 var start = WGVisorCode.VisorOf(species, prototypes, CEntMan.ComponentFactory)!.Start;
                 var fresh = WGVisorCode.Read(start, prototypes) ?? new WGVisorDesign();
                 Assert.That(editor.Profile!.Visor, Is.EqualTo(WGVisorCode.Write(fresh, prototypes)), species);
+                CheckHead(visors, true, $"a new {species}");
             }
+
+            // The window beside the studio looks for the same head.
+            var controller = Client.ResolveDependency<IUserInterfaceManager>().GetUIController<CharacterStudioUIController>();
+            var studio = controller.OpenBody(() => editor.Profile, _ => { }, null)!;
+            controller.EditVisor!(studio);
+            CheckHead(Client.ResolveDependency<IUserInterfaceManager>().WindowRoot.Children.OfType<WGVisorWindow>().Single().Editor, true, "the window");
+            studio.Release();
+            studio.Close();
+
+            // A head that was picked and is no monitor.
+            var ipc = HumanoidCharacterProfile.DefaultWithSpecies("IPC");
+            var markings = ipc.Appearance.Markings.Append(new Marking("CyberLimbsMarkingMorpheusHeadAlt", 1)).ToList();
+            editor.SetProfile(ipc.WithCharacterAppearance(ipc.Appearance.WithMarkings(markings)), null);
+            CheckHead(Within(editor).OfType<WGVisorEditor>().Single(), false, "a bare head");
+            editor.SetProfile(ipc, null);
+            Toggle(OwnBox(Within(editor).OfType<WGVisorEditor>().Single()), true);
 
             // The animation of a mood stays with that mood.
             var tabOfIpc = Within(editor).OfType<WGVisorEditor>().Single();
@@ -554,6 +571,14 @@ public sealed class VisorDesignTest : WolfmedGameTest
             Assert.That(editor.Profile!.Visor, Is.EqualTo(WGVisorCode.Write(new WGVisorDesign(), Client.ResolveDependency<IPrototypeManager>())),
                 "the last character's visor came along.");
         });
+    }
+
+    /// <summary>Whether an editor shows the head of the character, or says that it has no screen.</summary>
+    private static void CheckHead(WGVisorEditor editor, bool there, string what)
+    {
+        var note = Within(editor).OfType<RichTextLabel>().Single(label => label.Name == "VisorNote").GetMessage();
+        Assert.That(note?.Contains("This head has no screen"), Is.EqualTo(!there), $"the note of {what}: {note}");
+        Assert.That(Within(editor).OfType<WGVisorView>().Single().Visible, Is.EqualTo(there), $"the preview of {what}");
     }
 
     private static CheckBox OwnBox(WGVisorEditor editor)

@@ -227,6 +227,22 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
             && WGVisorHeads.Find(visor, humanoid) != null;
     }
 
+    /// <summary>
+    /// Whether a body has a visor to hold a mood on. Where it is optional its player has to have made one, and the head or the
+    /// custom body it wears needs a place for it.
+    /// </summary>
+    public bool CanHold(EntityUid uid)
+    {
+        if (!TryComp<WGProtogenVisorComponent>(uid, out var visor))
+            return false;
+
+        return !visor.Optional
+            || IsOnHead(uid)
+            || _bodies.IsWorn(uid)
+                && CompOrNull<HumanoidAppearanceComponent>(uid) is { Visor.Length: > 0 }
+                && _bodies.TryGetVisor(uid, true, out _);
+    }
+
     private void OnVisorMoved(Entity<WGProtogenVisorComponent> ent, ref BodyRigVisorMovedEvent args)
     {
         // It has all its layers since its markings were last put on, as others go through them while they turn a body.

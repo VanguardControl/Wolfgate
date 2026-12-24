@@ -107,7 +107,7 @@ public sealed partial class WGVisorEditor : BoxContainer
         _view = new WGVisorView { HorizontalAlignment = HAlignment.Center };
         _own = new CheckBox { Name = "OwnVisor", Text = Loc.GetString("wg-visor-own", _kind), ToolTip = Loc.GetString("wg-visor-own-tooltip", _kind), HorizontalExpand = true };
         _own.OnToggled += args => SwitchOwn(args.Pressed);
-        _note = new RichTextLabel { HorizontalExpand = true };
+        _note = new RichTextLabel { Name = "VisorNote", HorizontalExpand = true };
 
         _reset = new WGWarnButton { Text = Loc.GetString("wg-visor-reset"), Warning = Loc.GetString("wg-visor-reset-warning") };
         _reset.OnConfirmed += _ => Restart();

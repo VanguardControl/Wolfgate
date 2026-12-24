@@ -7,6 +7,10 @@ wg-protogen-visor-angry = Angry
 wg-protogen-visor-blank = Blank
 wg-protogen-visor-own = Your Own Colors
 wg-visor-own-face = Your Own Face
+wg-visor-none = { $kind ->
+    [screen] You have no screen to show a mood on.
+    *[visor] You have no visor to show a mood on.
+}
 wg-protogen-visor-soon = Your { $kind ->
     [screen] screen
     *[visor] visor

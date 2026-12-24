@@ -5,6 +5,7 @@ using Content.Shared._WG.RaceIpc;
 using Content.Shared._WG.RaceProtogen.Visor;
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
+using Content.Shared.Popups;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Client.Input;
@@ -25,6 +26,7 @@ public sealed partial class WGLiveScreenSystem : SharedWGLiveScreenSystem
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IInputManager _input = default!;
     [Dependency] private IPlayerManager _player = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SpriteSystem _sprite = default!;
     [Dependency] private WGProtogenVisorSystem _visors = default!;
 
@@ -111,6 +113,19 @@ public sealed partial class WGLiveScreenSystem : SharedWGLiveScreenSystem
             : Color.InterpolateBetween(own, Color.White, (FaultBrightness - brightness) / (1f - brightness)).WithAlpha(1f);
     }
 
+    /// <summary>
+    /// What the wheel has for a body: moods for a screen the player made, where it wears one, and pictures for the glass of a
+    /// monitor head. Nothing for a custom body without a screen.
+    /// </summary>
+    public (List<WGVisorMoodPrototype> Moods, List<WGIpcScreenGroupPrototype> Groups) Offered(EntityUid uid)
+    {
+        var moods = _visors.CanHold(uid) ? _visors.Moods() : new List<WGVisorMoodPrototype>();
+        var groups = CompOrNull<HumanoidAppearanceComponent>(uid)?.BodyRig == null
+            ? Prototypes.EnumeratePrototypes<WGIpcScreenGroupPrototype>().OrderBy(group => group.Order).ToList()
+            : new List<WGIpcScreenGroupPrototype>();
+        return (moods, groups);
+    }
+
     private void OnOpenWheel(Entity<WGLiveScreenComponent> ent, ref WGLiveScreenActionEvent args)
     {
         if (ent.Owner != _player.LocalEntity || !_timing.IsFirstTimePredicted)
@@ -118,12 +133,13 @@ public sealed partial class WGLiveScreenSystem : SharedWGLiveScreenSystem
 
         _wheel?.Close();
 
-        // Moods are for a screen the player made, and pictures for the glass of a monitor head.
-        var body = CompOrNull<HumanoidAppearanceComponent>(ent);
-        var moods = body is { Visor.Length: > 0 } && HasComp<WGProtogenVisorComponent>(ent) ? _visors.Moods() : new List<WGVisorMoodPrototype>();
-        var groups = body?.BodyRig == null
-            ? Prototypes.EnumeratePrototypes<WGIpcScreenGroupPrototype>().OrderBy(group => group.Order).ToList()
-            : new List<WGIpcScreenGroupPrototype>();
+        var (moods, groups) = Offered(ent);
+        if (moods.Count + groups.Count == 0)
+        {
+            _popup.PopupEntity(Loc.GetString("wg-ipc-screen-none"), ent, ent);
+            return;
+        }
+
         var wheel = new WGLiveScreenWheel(moods, groups, Prototypes, _sprite, FindScreen(ent)?.MarkingId);
         wheel.OnPicked += face => RaiseNetworkEvent(new WGPickScreenMessage { Face = face });
         wheel.OnMoodPicked += mood => RaiseNetworkEvent(new WGPickVisorMoodMessage { Mood = mood });
