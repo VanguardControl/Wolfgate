@@ -72,12 +72,10 @@ public sealed partial class WGEncounterTest
             Hit(one, prey);
         });
         await WaitUntilServer(() => tactics.FocusOf(one) == prey, 600);
-        // The ship can't tell it is outranged before a gunner at a console has measured its guns, tried every ten seconds.
-        await WaitUntilServer(() => SEntMan.EntityQuery<WGGunnerDutyComponent, TransformComponent>()
-            .Any(gunner => gunner.Item2.GridUid == one && gunner.Item1.Reach < float.MaxValue), 1800);
+        // The ship can't tell it is outranged until a gunner has reached the console and measured its guns.
+        await WaitUntilServer(() => GunsMeasured(one), 900, () => Describe(one));
         await Server.WaitAssertion(() =>
         {
-            Hit(one, prey); // The wait may have outlasted the memory of the first.
             var now = Server.ResolveDependency<IGameTiming>().CurTime;
             void Step(int seconds)
             {
@@ -100,6 +98,45 @@ public sealed partial class WGEncounterTest
             SEntMan.DeleteEntity(prey);
         });
         await RunTicks(10);
+    }
+
+    /// <summary>Whether a gunner aboard has measured how far the ship's guns carry.</summary>
+    private bool GunsMeasured(EntityUid ship)
+    {
+        var gunners = SEntMan.EntityQueryEnumerator<WGGunnerDutyComponent, TransformComponent>();
+        while (gunners.MoveNext(out _, out var duty, out var xform))
+        {
+            if (xform.GridUid == ship && duty.Reach < float.MaxValue)
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>What a ship, its pilots and its gunners are doing, for a failed wait.</summary>
+    private string Describe(EntityUid ship)
+    {
+        var tactics = Server.System<WGShipTacticsSystem>();
+        var alerts = Server.System<WGCrewAlertSystem>();
+        var text = $"ship {ship}: pack of {tactics.PackOf(ship).Count}, focus {tactics.FocusOf(ship)}, quarry {tactics.QuarryOf(ship)}, "
+            + $"play {tactics.PlayOf(ship)}, role {tactics.RoleOf(ship)}, stance {tactics.StanceOf(ship)}";
+        var crews = SEntMan.EntityQueryEnumerator<WGCrewComponent, TransformComponent>();
+        while (crews.MoveNext(out var uid, out var crew, out var xform))
+        {
+            if (xform.GridUid != ship)
+                continue;
+
+            if (SEntMan.TryGetComponent(uid, out WGPilotDutyComponent? pilot))
+            {
+                text += $"\n  pilot {uid}: {crew.Duty}, at helm {pilot.AtHelm}, orders {pilot.Orders} {pilot.OrbitKind} round {pilot.LoiterCenter?.EntityId}, "
+                    + $"told {pilot.FocusTarget}, hostile ships {string.Join(", ", alerts.GetHostileShips(ship, crew.Group))}";
+            }
+
+            if (SEntMan.TryGetComponent(uid, out WGGunnerDutyComponent? gunner))
+                text += $"\n  gunner {uid}: {crew.Duty}, at console {gunner.AtConsole}, reach {gunner.Reach}";
+        }
+
+        return text;
     }
 
     /// <summary>A pack busy with one vessel sends one ship after another that shoots at it from far off; the rest fight on, and it stays one pack in formation or not.</summary>
@@ -146,7 +183,8 @@ public sealed partial class WGEncounterTest
         await WaitUntilServer(() => tactics.PackOf(ships[0]).Count == 3 && tactics.FocusOf(ships[0]) == near, 900);
         await Server.WaitAssertion(() => Hit(ships[0], far));
         await WaitUntilServer(() => ships.Any(ship => tactics.QuarryOf(ship) == far)
-            && SEntMan.EntityQuery<WGPilotDutyComponent>().Any(duty => duty.FocusTarget == far && duty.LoiterCenter?.EntityId == far), 900);
+            && SEntMan.EntityQuery<WGPilotDutyComponent>().Any(duty => duty.FocusTarget == far && duty.LoiterCenter?.EntityId == far), 900,
+            () => $"near {near}, far {far}\n{string.Join('\n', ships.Select(Describe))}");
         await Server.WaitAssertion(() =>
         {
             Assert.That(ships.Count(ship => tactics.QuarryOf(ship) == far), Is.EqualTo(1), "One ship goes.");
