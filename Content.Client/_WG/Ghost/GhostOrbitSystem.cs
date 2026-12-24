@@ -34,6 +34,9 @@ public sealed partial class GhostOrbitSystem : EntitySystem
     /// <summary>How often a folded menu asks about the one target it shows.</summary>
     private static readonly TimeSpan WatchInterval = TimeSpan.FromSeconds(2);
 
+    /// <summary>How old a list Next and Previous may go by. An open menu's is never older; a folded one's soon is.</summary>
+    private static readonly TimeSpan FreshList = TimeSpan.FromSeconds(6);
+
     private const string PlayerPanelCommand = "playerpanel";
 
     /// <summary>Everything the menu shows, kept while the window is closed.</summary>
@@ -42,7 +45,9 @@ public sealed partial class GhostOrbitSystem : EntitySystem
     private readonly Dictionary<NetEntity, float> _damage = new();
     private readonly Dictionary<NetEntity, TimeSpan> _hurtAt = new();
     private TimeSpan _nextWatch;
+    private TimeSpan? _listedAt;
     private int _pendingStep;
+    private TimeSpan _pendingSince;
 
     /// <summary>Raised for every list the server sends.</summary>
     public event Action<GhostOrbitTargetsEvent>? TargetsReceived;
@@ -81,14 +86,14 @@ public sealed partial class GhostOrbitSystem : EntitySystem
         _admin.AdminStatusUpdated -= OnAdminStatus;
     }
 
-    /// <summary>Asks for the whole list, with the NPCs or the notices this ghost missed when they are wanted.</summary>
-    public void RequestTargets(bool npcs = false, bool notices = false)
+    /// <summary>Asks for the whole list, with the NPCs when they are wanted.</summary>
+    public void RequestTargets(bool npcs = false)
     {
         EntityManager.System<Content.Client._WG.NpcCrew.WGCrewUiDiagnosticsSystem>().Request("ghost");
-        RaiseNetworkEvent(new GhostOrbitRequestEvent { Npcs = npcs, Notices = notices });
+        RaiseNetworkEvent(new GhostOrbitRequestEvent { Npcs = npcs });
     }
 
-    /// <summary>Asks about the watched target alone, for a menu that isn't showing the list.</summary>
+    /// <summary>Asks about the watched target alone, for a bar that no list keeps up to date.</summary>
     public void RequestWatched()
     {
         if (!Watched.Valid || _timing.RealTime < _nextWatch)
@@ -103,13 +108,17 @@ public sealed partial class GhostOrbitSystem : EntitySystem
         RaiseNetworkEvent(new GhostOrbitWarpEvent(target));
     }
 
-    /// <summary>Orbits whoever comes next or before in the tour the player picked. Asks for a list first if there is none.</summary>
+    /// <summary>
+    /// Orbits whoever comes next or before in the tour the player picked. With no list, or one from before the menu was
+    /// folded up or closed, it asks for a new one and steps when that comes: whoever was next may be gone.
+    /// </summary>
     public void Step(int step)
     {
-        if (Model.Targets.Count == 0)
+        if (_listedAt is not { } at || _timing.RealTime - at > FreshList)
         {
             _pendingStep = step;
-            RequestTargets();
+            _pendingSince = _timing.RealTime;
+            RequestTargets(Model.NpcsListed);
             return;
         }
 
@@ -224,6 +233,7 @@ public sealed partial class GhostOrbitSystem : EntitySystem
 
         NoteDamage(ev.Targets);
         Model.Set(ev);
+        _listedAt = _timing.RealTime;
         if (Model.TryGet(Watched, out var target))
         {
             WatchedTarget = target;
@@ -233,21 +243,28 @@ public sealed partial class GhostOrbitSystem : EntitySystem
         TargetsReceived?.Invoke(ev);
         Changed?.Invoke();
 
-        if (_pendingStep == 0 || Model.Targets.Count == 0)
+        if (_pendingStep == 0)
             return;
 
         var step = _pendingStep;
         _pendingStep = 0;
-        Step(step);
+
+        // An answer this late is to some other question.
+        if (_timing.RealTime - _pendingSince <= FreshList)
+            Step(step);
     }
 
     private void OnWatch(GhostOrbitWatchEvent ev)
     {
-        if (ev.Entity != Watched || ev.Admin && !_admin.IsActive() || ev.Target is not { } target)
+        if (ev.Entity != Watched || ev.Admin && !_admin.IsActive())
             return;
 
-        WatchedTarget = target;
+        WatchedTarget = ev.Target;
         WatchedHull = ev.Hull;
+
+        // Nothing to go back to, so there is no last one either.
+        if (ev.Target == null && !Watching)
+            Watched = NetEntity.Invalid;
         Changed?.Invoke();
     }
 
@@ -264,6 +281,7 @@ public sealed partial class GhostOrbitSystem : EntitySystem
             return;
 
         Model.Clear();
+        _listedAt = null;
         WatchedTarget = null;
         _nextWatch = TimeSpan.Zero;
         Changed?.Invoke();
@@ -275,6 +293,7 @@ public sealed partial class GhostOrbitSystem : EntitySystem
         _damage.Clear();
         _hurtAt.Clear();
         _pendingStep = 0;
+        _listedAt = null;
         Watched = NetEntity.Invalid;
         Watching = false;
         WatchedTarget = null;

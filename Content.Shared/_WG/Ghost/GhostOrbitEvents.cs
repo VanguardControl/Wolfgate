@@ -132,9 +132,6 @@ public sealed class GhostOrbitRequestEvent : EntityEventArgs
 {
     /// <summary>List NPCs too. Without it the answer only counts them.</summary>
     public bool Npcs;
-
-    /// <summary>Send the ghost notices of the last few minutes as well.</summary>
-    public bool Notices;
 }
 
 [Serializable, NetSerializable]
@@ -156,7 +153,7 @@ public sealed class GhostOrbitTargetsEvent(List<GhostOrbitTarget> targets, int b
     /// <summary>Whether this is an admin's list, with usernames and the rest.</summary>
     public bool Admin;
 
-    /// <summary>Notices sent before this ghost could see them, oldest first, when they were asked for.</summary>
+    /// <summary>The notices of the last few minutes whose source is still there, oldest first.</summary>
     public List<GhostNoticeEvent> Notices = new();
 }
 

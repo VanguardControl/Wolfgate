@@ -213,7 +213,12 @@ public sealed class GhostOrbitLook
     {
         return target.Category switch
         {
-            GhostOrbitCategory.Interest => target.Urgency == WGLiveEventUrgency.Urgent ? "triangle-exclamation" : "bell",
+            GhostOrbitCategory.Interest => target.Urgency switch
+            {
+                WGLiveEventUrgency.Urgent => "triangle-exclamation",
+                WGLiveEventUrgency.Notable => "circle-exclamation",
+                _ => "bell",
+            },
             GhostOrbitCategory.Ship => "anchor",
             GhostOrbitCategory.Location or GhostOrbitCategory.PlanetPoi => "house",
             GhostOrbitCategory.Ghost => "ghost",

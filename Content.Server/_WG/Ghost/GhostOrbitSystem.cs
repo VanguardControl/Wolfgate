@@ -112,10 +112,8 @@ public sealed partial class GhostOrbitSystem : EntitySystem
             Npcs = list.Npcs,
             NpcsListed = msg.Npcs,
             Admin = isAdmin,
+            Notices = _notices.Missed(),
         };
-        if (msg.Notices)
-            reply.Notices = _notices.Missed();
-
         RaiseNetworkEvent(reply, args.SenderSession.Channel);
     }
 

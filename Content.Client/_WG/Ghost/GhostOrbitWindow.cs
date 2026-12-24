@@ -128,6 +128,7 @@ public sealed partial class GhostOrbitWindow : BaseWindow
         _orbit.Changed += OnChanged;
         _orbit.OrbitStarted += OnOrbitStarted;
         _cfg.OnValueChanged(WGGhostMenuCVars.AfterWarp, OnSettingChanged);
+        _cfg.OnValueChanged(WGGhostMenuCVars.KeepOpen, OnKeepOpenChanged);
         _cfg.OnValueChanged(WolfgateCVars.UiStyle, OnSkinChanged);
     }
 
@@ -142,6 +143,7 @@ public sealed partial class GhostOrbitWindow : BaseWindow
         orbit.Changed -= OnChanged;
         orbit.OrbitStarted -= OnOrbitStarted;
         _cfg.UnsubValueChanged(WGGhostMenuCVars.AfterWarp, OnSettingChanged);
+        _cfg.UnsubValueChanged(WGGhostMenuCVars.KeepOpen, OnKeepOpenChanged);
         _cfg.UnsubValueChanged(WolfgateCVars.UiStyle, OnSkinChanged);
     }
 
@@ -156,7 +158,7 @@ public sealed partial class GhostOrbitWindow : BaseWindow
         _orbit?.Measure();
         _settle = true;
         _dirty = true;
-        RequestTargets(notices: true);
+        RequestTargets();
         _search.GrabKeyboardFocus();
     }
 
@@ -299,6 +301,8 @@ public sealed partial class GhostOrbitWindow : BaseWindow
         _dirty = true;
     }
 
+    private void OnKeepOpenChanged(bool value) => _dirty = true;
+
     private void OnSkinChanged(string skin)
     {
         BuildContents();
@@ -317,10 +321,10 @@ public sealed partial class GhostOrbitWindow : BaseWindow
         _dirty = true;
     }
 
-    private void RequestTargets(bool notices = false)
+    private void RequestTargets()
     {
         _nextRefresh = _timing.RealTime + RefreshInterval;
-        _orbit?.RequestTargets(WantsNpcs(), notices);
+        _orbit?.RequestTargets(WantsNpcs());
     }
 
     /// <summary>NPCs come when their group is open or a search might mean one.</summary>
@@ -351,6 +355,7 @@ public sealed partial class GhostOrbitWindow : BaseWindow
         GhostOrbitLook.Set(_alive, Loc.GetString("wg-ghost-orbit-alive", ("count", _targets.Count(GhostOrbitModel.IsAlive))));
         _search.PlaceHolder = Loc.GetString(model.Admin ? "wg-ghost-orbit-search-admin" : "wg-ghost-orbit-search");
         _keepOpen.Visible = AfterWarp == GhostMenuAfterWarp.FoldUp;
+        ShowKeepOpen(look);
         foreach (var (grouping, key) in _groupings)
         {
             key.Pressed = model.Grouping == grouping;
@@ -505,8 +510,11 @@ public sealed partial class GhostOrbitWindow : BaseWindow
             return;
 
         var target = (_wide ? _table.Picked : _list.Picked) ?? (orbit.Model.Filter.Searching ? orbit.Model.BestMatch(orbit.Model.Build()) : null);
-        if (target is { } found)
-            orbit.Orbit(found.Entity);
+        if (target is not { } found)
+            return;
+
+        orbit.Model.TourGroup = _wide ? null : _list.PickedGroup;
+        orbit.Orbit(found.Entity);
     }
 
     private void Refresh()
@@ -549,10 +557,14 @@ public sealed partial class GhostOrbitWindow : BaseWindow
         column.AddChild(readout);
         _list = new GhostOrbitList(look, orbit);
         _list.Chosen += target => orbit.Orbit(target);
-        _list.NpcsWanted += () => RequestTargets();
+        _list.NpcsWanted += RequestTargets;
         readout.AddChild(_list);
         _table = new GhostOrbitTable(look, orbit) { Visible = _wide };
-        _table.Chosen += target => orbit.Orbit(target);
+        _table.Chosen += target =>
+        {
+            orbit.Model.TourGroup = null;
+            orbit.Orbit(target);
+        };
         _list.Visible = !_wide;
         readout.AddChild(_table);
 
@@ -616,13 +628,11 @@ public sealed partial class GhostOrbitWindow : BaseWindow
     {
         _cfg.SetCVar(WGGhostMenuCVars.KeepOpen, !_cfg.GetCVar(WGGhostMenuCVars.KeepOpen));
         _cfg.SaveToFile();
-        ShowKeepOpen();
     }
 
-    private void ShowKeepOpen()
+    private void ShowKeepOpen(GhostOrbitLook look)
     {
-        if (_look is { } look)
-            _keepOpen.StyleBoxOverride = _cfg.GetCVar(WGGhostMenuCVars.KeepOpen) ? look.KeyOn : look.KeyOff;
+        _keepOpen.StyleBoxOverride = _cfg.GetCVar(WGGhostMenuCVars.KeepOpen) ? look.KeyOn : look.KeyOff;
     }
 
     private void BuildTools(GhostOrbitLook look, BoxContainer column)
@@ -667,6 +677,5 @@ public sealed partial class GhostOrbitWindow : BaseWindow
 
         _settings = GhostOrbitLook.Down();
         tools.AddChild(_settings);
-        ShowKeepOpen();
     }
 }

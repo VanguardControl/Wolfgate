@@ -39,6 +39,9 @@ public sealed class GhostOrbitList : ScrollContainer
     /// <summary>The row picked with a click or the arrow keys, or null.</summary>
     public GhostOrbitTarget? Picked => PickedRow()?.Target;
 
+    /// <summary>The key of the group the picked row is in, or null.</summary>
+    public string? PickedGroup => _picked?.Group;
+
     /// <summary>Whether the NPCs are unfolded.</summary>
     public static bool NpcsOpen => !Shut.Contains(GhostOrbitGroup.Npcs);
 
@@ -88,7 +91,7 @@ public sealed class GhostOrbitList : ScrollContainer
                 section = new GhostOrbitSection(_look, _orbit, group);
                 section.Folded += Fold;
                 section.RowPressed += Press;
-                section.Jumped += target => Chosen?.Invoke(target);
+                section.Jumped += target => Choose(target, null);
                 _byKey[group.Key] = section;
                 _sections.AddChild(section);
             }
@@ -167,7 +170,13 @@ public sealed class GhostOrbitList : ScrollContainer
         Again();
 
         if (!same || _orbit.Watched != row.Target.Entity || !_orbit.Watching)
-            Chosen?.Invoke(row.Target.Entity);
+            Choose(row.Target.Entity, section.Key);
+    }
+
+    private void Choose(NetEntity target, string? group)
+    {
+        _orbit.Model.TourGroup = group;
+        Chosen?.Invoke(target);
     }
 
     private GhostOrbitRow? PickedRow()

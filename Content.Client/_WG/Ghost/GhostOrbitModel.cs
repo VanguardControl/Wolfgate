@@ -21,6 +21,9 @@ public sealed class GhostOrbitModel
     public readonly GhostOrbitFilter Filter = new();
     public GhostMenuGrouping Grouping;
 
+    /// <summary>The key of the group the ghost last picked somebody from, for Next and Previous, or null.</summary>
+    public string? TourGroup;
+
     /// <summary>Pinned targets and the ones orbited last, newest first. They last for the round.</summary>
     public readonly List<NetEntity> Pins = new();
     public readonly List<NetEntity> Recent = new();
@@ -77,6 +80,8 @@ public sealed class GhostOrbitModel
             _haystacks.Add(Haystack(target));
         }
 
+        // The server leaves out what is old or gone, so its notices replace the ones here.
+        _notices.Clear();
         foreach (var notice in ev.Notices)
         {
             AddNotice(notice);
@@ -87,7 +92,6 @@ public sealed class GhostOrbitModel
     public void Clear()
     {
         Set(new GhostOrbitTargetsEvent(new List<GhostOrbitTarget>()));
-        _notices.Clear();
         _distances.Clear();
     }
 
@@ -97,6 +101,7 @@ public sealed class GhostOrbitModel
         Clear();
         Pins.Clear();
         Recent.Clear();
+        TourGroup = null;
         Filter.ClearButtons();
         _origin = MapCoordinates.Nullspace;
     }
@@ -326,13 +331,14 @@ public sealed class GhostOrbitModel
         if (Filter.Searching)
             return PeopleIn(groups, IsPerson);
 
-        foreach (var group in groups)
+        // The group they were picked from. Failing that the one they are in, which for a person is not the events.
+        var candidates = groups.Where(group => group.Key == TourGroup)
+            .Concat(groups.Where(group => group.Key is not (GhostOrbitGroup.Pinned or GhostOrbitGroup.Events)))
+            .Concat(groups.Where(group => group.Key == GhostOrbitGroup.Events && !_byEntity.ContainsKey(from)));
+        foreach (var group in candidates)
         {
-            if (group.Key == GhostOrbitGroup.Pinned || group.Rows.All(row => row.Entity != from))
-                continue;
-
             var rows = group.Rows.Select(row => row.Entity).Distinct().ToList();
-            if (rows.Count > 1)
+            if (rows.Count > 1 && rows.Contains(from))
                 return rows;
         }
 

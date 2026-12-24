@@ -70,6 +70,36 @@ public sealed class GhostOrbitModelTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>
+    /// This Group is the group of the row that was clicked. Somebody with a live event of their own is toured with their
+    /// ship, unless it was the event that was clicked.
+    /// </summary>
+    [Test]
+    public async Task ThisGroupIsWhereTheClickWas()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        await pair.Client.WaitAssertion(() =>
+        {
+            var warhead = new NetEntity(8);
+            var list = List();
+            list.Targets.Insert(0, new GhostOrbitTarget { Entity = Vera, Name = "On the Operating Table", Category = GhostOrbitCategory.Interest });
+            list.Targets.Insert(1, new GhostOrbitTarget { Entity = warhead, Name = "Warhead", Category = GhostOrbitCategory.Interest });
+            var model = new GhostOrbitModel();
+            model.Set(list);
+            var groups = model.Build();
+
+            Assert.That(model.Step(groups, Vera, 1, GhostMenuNext.ThisGroup), Is.EqualTo(Dax), "With no click to go by, her ship is her group.");
+            Assert.That(model.Step(groups, warhead, 1, GhostMenuNext.ThisGroup), Is.EqualTo(Vera), "What is only an event is toured with the events.");
+
+            model.TourGroup = GhostOrbitGroup.Events;
+            Assert.That(model.Step(groups, Vera, 1, GhostMenuNext.ThisGroup), Is.EqualTo(warhead), "Her event was clicked.");
+            model.TourGroup = $"hull:{Near}";
+            Assert.That(model.Step(groups, Vera, 1, GhostMenuNext.ThisGroup), Is.EqualTo(Dax), "She was clicked aboard her ship.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>Under the pointer nothing moves: what is there stays put and what is new goes last.</summary>
     [Test]
     public void AFrozenOrderKeepsItsPlaces()

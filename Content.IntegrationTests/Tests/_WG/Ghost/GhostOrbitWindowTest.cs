@@ -1,4 +1,6 @@
 #nullable enable
+using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -93,6 +95,49 @@ public sealed class GhostOrbitWindowTest : InteractionTest
             Assert.That(window.Table.Shown.First().Entity, Is.EqualTo(Doctor), "Again turns it round.");
             window.Close();
         });
+    }
+
+    /// <summary>
+    /// Next on a menu that has been folded up for a while asks for a new list first, and goes by that: whoever was next in
+    /// the old one may be gone.
+    /// </summary>
+    [Test]
+    public async Task NextAsksForAFreshList()
+    {
+        var requests = new ConcurrentQueue<object>();
+        void Capture(object? sender, object request) => requests.Enqueue(request);
+
+        await Client.WaitPost(() =>
+        {
+            Send(Captain, Doctor);
+            typeof(GhostOrbitSystem).GetField("_listedAt", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .SetValue(CEntMan.System<GhostOrbitSystem>(), TimeSpan.FromHours(-1));
+        });
+        await Server.WaitPost(() => SEntMan.EntityNetManager!.ReceivedSystemMessage += Capture);
+        try
+        {
+            await Client.WaitPost(() => CEntMan.System<GhostOrbitSystem>().Step(1));
+            await RunTicks(10);
+            Assert.That(requests.OfType<GhostOrbitRequestEvent>(), Is.Not.Empty, "An old list has to be asked for again.");
+            Assert.That(requests.OfType<GhostOrbitWarpEvent>(), Is.Empty, "Nobody is orbited by the old list.");
+
+            // The captain is gone from the new one.
+            await Client.WaitPost(() => Send(Doctor));
+            await RunTicks(10);
+            Assert.That(requests.OfType<GhostOrbitWarpEvent>().Select(warp => warp.Target), Is.EqualTo(new[] { Doctor }),
+                "The step is taken once the new list is there.");
+        }
+        finally
+        {
+            await Server.WaitPost(() => SEntMan.EntityNetManager!.ReceivedSystemMessage -= Capture);
+        }
+
+        void Send(params NetEntity[] people)
+        {
+            var list = people.Select(person => new GhostOrbitTarget { Entity = person, Name = $"Person {person}", Category = GhostOrbitCategory.Alive }).ToList();
+            typeof(GhostOrbitSystem).GetMethod("OnTargets", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .Invoke(CEntMan.System<GhostOrbitSystem>(), new object[] { new GhostOrbitTargetsEvent(list) });
+        }
     }
 
     private GhostOrbitSection Hull(GhostOrbitWindow window) => window.List.Sections.Single(section => section.Key == $"hull:{Ship}");

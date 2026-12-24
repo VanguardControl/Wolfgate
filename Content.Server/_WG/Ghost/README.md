@@ -29,7 +29,8 @@ name on the deed.
 **What the list holds.** `GhostOrbitTarget` is one entry. A ship is one entry by its grid, whatever warp points it carries;
 a station or outpost is a `GhostOrbitSite`, and somebody afloat or on a planet's ground is in neither. NPCs are only
 counted until a menu asks for them, by opening their group or with a search of three letters. A folded menu asks about the
-one target it shows every 2 s (`GhostOrbitWatchRequestEvent`) and gets no list.
+one target it shows every 2 s (`GhostOrbitWatchRequestEvent`) and gets no list, except for Next and Previous, which don't go
+by one older than 6 s. An open menu asks the same way about a target its list doesn't have.
 
 **Ghost hearing.** The hearing toggle on a ghost's action bar is saved on the player's client (`wg.ghost.hear_all`, also
 "Hear Everyone While a Ghost" in Options > Wolfgate > Chat) and `WGGhostHearingSystem` applies it to each new ghost they

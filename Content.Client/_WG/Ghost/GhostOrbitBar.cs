@@ -24,7 +24,7 @@ public sealed class GhostOrbitBar : PanelContainer
     private readonly Button _pin;
     private readonly Button _fold;
 
-    /// <summary>The list is on show and keeps the watched target up to date. Otherwise the bar asks about it alone.</summary>
+    /// <summary>The list is on show and keeps a target it has up to date. The bar asks about any other alone.</summary>
     public bool ListShown { get; set; }
 
     /// <summary>Raised by the button that folds the menu up or opens it.</summary>
@@ -110,7 +110,8 @@ public sealed class GhostOrbitBar : PanelContainer
     {
         base.FrameUpdate(args);
 
-        if (!ListShown && VisibleInTree)
+        // The list has no NPCs while their group is shut, nor everything a chat link can lead to.
+        if (VisibleInTree && (!ListShown || !_orbit.Model.TryGet(_orbit.Watched, out _)))
             _orbit.RequestWatched();
     }
 
