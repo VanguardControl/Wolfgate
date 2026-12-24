@@ -46,7 +46,7 @@
 
   Engineering and salvage cyborgs, and the cyborgs AI ships carry, start with a [color=#a4885c]munitions module[/color]. Its two hands take ship magazines, missiles, torpedoes and shells, to load a gun or an ammo loader. Any other cyborg can have one printed. The medical cyborg's [color=#a4885c]treatment module[/color] has a hand for an implanter.
 
-  A cyborg can fit a module or a power cell into itself. Unlock the chassis, open its panel with a screwdriver, then use the held item on yourself, or right-click one lying next to you and choose [color=#a4885c]Install in yourself[/color]. It takes five seconds of standing still. A new power cell takes the place of the old one, which ends up in a gripper hand if one is free.
+  A cyborg can fit a module or a power cell into itself. Unlock the chassis, open its panel with a screwdriver, then use the held item on yourself, or right-click one lying next to you and choose [color=#a4885c]Install in Yourself[/color]. It takes five seconds of standing still. A new power cell takes the place of the old one, which ends up in a gripper hand if one is free.
 
   A cyborg can also build another one. The construction module's hand for cyborg parts takes the limbs, the flashes, a brain, and the network device that lets an AI use the chassis. The cable and tool modules do the wiring and the screws, and the gripper fits the power cell and extra modules. To work on a finished chassis, unlock it and open its panel, then close and lock it again. An AI driving a cyborg can fit a brain, but not a network device.
 
