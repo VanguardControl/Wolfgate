@@ -298,6 +298,26 @@ public sealed class ThrowMeTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>A friend whose thrower is gone, however that came about, is free again.</summary>
+    [Test]
+    public async Task NobodyStaysUpWithoutAThrower()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var (_, oni, human) = await Setup(pair, 5);
+        await server.WaitPost(() =>
+        {
+            entMan.AddComponent<WGOniLiftedComponent>(human).Thrower = oni;
+            entMan.DeleteEntity(oni);
+        });
+        await pair.RunTicksSync(3);
+
+        await server.WaitAssertion(() => Assert.That(entMan.HasComponent<WGOniLiftedComponent>(human), Is.False, "held up by nobody"));
+
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>Coming down near the spot puts them on it, but not from afar and not through a wall.</summary>
     [TestCase(1.9f, false, true)]
     [TestCase(1.9f, true, false)]

@@ -279,6 +279,50 @@ public sealed class SpanTest
         bool Pass() => server.System<WGOniSpanSystem>().TryPass((oni, entMan.GetComponent<WGOniSpanComponent>(oni)), human, oni);
     }
 
+    /// <summary>An Oni who goes with the other ship leaves whoever they drag behind, and stays while they do a feat with someone.</summary>
+    [Test]
+    public async Task GoingAlongTakesNobodyElse()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var (near, far) = await Hulls(pair, 2f);
+        var system = server.System<WGOniSpanSystem>();
+        var feats = server.System<WGOniFeatSystem>();
+        EntityUid oni = default, human = default;
+        await server.WaitPost(() =>
+        {
+            oni = OniTestFloor.Body(entMan, "MobOni", new EntityCoordinates(near, 2.5f, 1.5f));
+            human = OniTestFloor.Body(entMan, "MobHuman", new EntityCoordinates(near, 1.5f, 1.5f));
+        });
+        await pair.RunTicksSync(5);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(system.TrySpan((oni, entMan.GetComponent<WGOniSpannerComponent>(oni))), Is.True);
+            system.End((oni, entMan.GetComponent<WGOniSpanComponent>(oni)), "wg-oni-span-torn", choice: true);
+
+            // As when they hold a friend over their head.
+            Assert.That(feats.TryBegin(oni, rooted: true, partner: human), Is.True);
+            entMan.EventBus.RaiseLocalEvent(oni, new WGOniOtherHullAlertEvent());
+            Assert.That(entMan.GetComponent<TransformComponent>(oni).GridUid, Is.EqualTo(near), "went along in the middle of a feat");
+            feats.End(oni);
+
+            Assert.That(server.System<PullingSystem>().TryStartPull(oni, human), Is.True);
+            entMan.EventBus.RaiseLocalEvent(oni, new WGOniOtherHullAlertEvent());
+            Assert.That(entMan.GetComponent<TransformComponent>(oni).GridUid, Is.EqualTo(far), "never got across");
+            Assert.That(entMan.GetComponent<PullerComponent>(oni).Pulling, Is.Null, "still drags them");
+        });
+        await pair.RunSeconds(1f);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.GetComponent<TransformComponent>(human).GridUid, Is.EqualTo(near), "dragged someone over the gap");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>Ships that were let go of have 30 seconds to leave, whichever Oni reaches for them.</summary>
     [Test]
     public async Task ALooseShipHasTimeToLeave()

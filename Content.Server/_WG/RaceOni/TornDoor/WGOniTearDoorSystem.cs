@@ -142,6 +142,8 @@ public sealed partial class WGOniTearDoorSystem : EntitySystem
         comp.Look = MetaData(door).EntityPrototype?.ID;
         Dirty(torn, comp);
         EnsureComp<WGOniDoorlessComponent>(door).Door = torn;
+        // There is nothing left to come down, if someone held it up before.
+        RemComp<WGDoorComingDownComponent>(door);
         _doors.StartOpening(door);
 
         _audio.PlayPvs(ent.Comp.TearSound, door);

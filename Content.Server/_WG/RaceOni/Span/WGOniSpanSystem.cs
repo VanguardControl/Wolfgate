@@ -475,10 +475,17 @@ public sealed partial class WGOniSpanSystem : EntitySystem
             return;
 
         args.Handled = true;
+        // Nobody goes along who didn't agree to it. They can be put down and the alert clicked again.
+        if (HasComp<WGOniFeatComponent>(ent) || _strength.HasPassenger(ent))
+        {
+            _popup.PopupEntity(Loc.GetString("wg-oni-refuse-busy"), ent, ent);
+            return;
+        }
+
         var spot = ent.Comp.Spot;
         var inTime = _timing.CurTime < ent.Comp.Until;
         EndChoice(ent, spanner);
-        if (!inTime || !spot.IsValid(EntityManager) || !_strength.CanKeep(ent) || _strength.IsHeldByOthers(ent) || _strength.HasPassenger(ent))
+        if (!inTime || !spot.IsValid(EntityManager) || !_strength.CanKeep(ent) || _strength.IsHeldByOthers(ent))
             return;
 
         var here = _transform.GetMapCoordinates(ent);
@@ -488,6 +495,11 @@ public sealed partial class WGOniSpanSystem : EntitySystem
             _popup.PopupEntity(Loc.GetString("wg-oni-span-too-far"), ent, ent);
             return;
         }
+
+        // Whoever or whatever they drag stays on this side, or they stay with it.
+        if (CompOrNull<PullerComponent>(ent)?.Pulling is { } dragged && TryComp<PullableComponent>(dragged, out var pullable)
+            && !_pulling.TryStopPull(dragged, pullable))
+            return;
 
         _transform.SetCoordinates(ent, spot);
         _physics.SetLinearVelocity(ent, Vector2.Zero);

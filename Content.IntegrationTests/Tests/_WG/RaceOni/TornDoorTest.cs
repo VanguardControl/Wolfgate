@@ -2,6 +2,7 @@
 using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Pair;
+using Content.Server._WG.RaceOni.HoldDoor;
 using Content.Server._WG.RaceOni.TornDoor;
 using Content.Server.Weapons.Ranged.Systems;
 using Content.Shared._Mono;
@@ -230,6 +231,31 @@ public sealed class TornDoorTest
         });
         await pair.RunSeconds(2f);
         await server.WaitAssertion(() => Assert.That(entMan.GetComponent<DoorComponent>(airlock).State, Is.EqualTo(DoorState.Closed), "the mended door won't shut"));
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A door that was on its way down when it was torn out leaves a frame that stays open.</summary>
+    [Test]
+    public async Task AFrameNeverTriesToShut()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var (_, oni, airlock) = await Setup(pair);
+
+        await server.WaitAssertion(() =>
+        {
+            entMan.EnsureComponent<WGDoorComingDownComponent>(airlock);
+            Assert.That(server.System<WGOniTearDoorSystem>().TryTear((oni, entMan.GetComponent<WGOniDoorTearerComponent>(oni)), airlock), Is.True);
+        });
+        await pair.RunSeconds(1.5f);
+
+        for (var i = 0; i < 40; i++)
+        {
+            await pair.RunTicksSync(1);
+            await server.WaitAssertion(() => Assert.That(entMan.GetComponent<DoorComponent>(airlock).State, Is.EqualTo(DoorState.Open), "an empty frame moved"));
+        }
 
         await pair.CleanReturnAsync();
     }

@@ -103,7 +103,7 @@ public sealed partial class WGOniThrowSystem : EntitySystem
         var lifted = EntityQueryEnumerator<WGOniLiftedComponent>();
         while (lifted.MoveNext(out var uid, out var comp))
         {
-            if (Paused(comp.Thrower) || CompOrNull<WGOniLiftingComponent>(comp.Thrower)?.Friend != uid)
+            if (TerminatingOrDeleted(comp.Thrower) || Paused(comp.Thrower) || CompOrNull<WGOniLiftingComponent>(comp.Thrower)?.Friend != uid)
                 SetFree(uid);
         }
     }
