@@ -187,19 +187,9 @@ public sealed partial class WGSpareBaySystem
             return;
 
         ent.Comp.Folding = true;
-        ItemBorgModuleComponent? module = null;
-        if (!TerminatingOrDeleted(ent.Comp.Module))
-            TryComp(ent.Comp.Module, out module);
-
         foreach (var (hand, item) in ent.Comp.Hands)
         {
-            if (!TerminatingOrDeleted(item))
-            {
-                RemComp<UnremoveableComponent>(item);
-                if (module == null || !_containers.Insert(item, module.ProvidedContainer, force: true))
-                    QueueDel(item);
-            }
-
+            Stow(ent.Comp.Module, item);
             _hands.RemoveHand(ent, hand);
         }
 
@@ -209,6 +199,18 @@ public sealed partial class WGSpareBaySystem
         _actions.SetToggled(bay.Action, false);
         if (TryComp(bay.Cradle, out WGSpareCradleComponent? cradle))
             _audio.PlayPvs(cradle.FoldSound, ent);
+    }
+
+    /// <summary>Puts a tool back in its module from wherever it is. Without a module there is nothing it belongs to.</summary>
+    private void Stow(EntityUid module, EntityUid tool)
+    {
+        if (TerminatingOrDeleted(tool))
+            return;
+
+        RemComp<UnremoveableComponent>(tool);
+        if (TerminatingOrDeleted(module) || !TryComp(module, out ItemBorgModuleComponent? items) ||
+            !_containers.Insert(tool, items.ProvidedContainer, force: true))
+            QueueDel(tool);
     }
 
     private void OnBayToggled(Entity<WGSpareToolsOutComponent> ent, ref WGChassisBayToggledEvent args) => Fold(ent);
@@ -333,7 +335,7 @@ public sealed partial class WGSpareBaySystem
         }
     }
 
-    /// <summary>Takes off each extra hand whose tool is gone, so it never becomes a spare hand.</summary>
+    /// <summary>Takes off each extra hand whose tool has left it, so it never becomes a spare hand. A tool that slipped goes back in its module.</summary>
     private void DropLostHands(Entity<WGSpareToolsOutComponent> ent)
     {
         ent.Comp.Stale = false;
@@ -343,6 +345,7 @@ public sealed partial class WGSpareBaySystem
                 continue;
 
             ent.Comp.Hands.Remove(name);
+            Stow(ent.Comp.Module, item);
             _hands.RemoveHand(ent, name);
         }
 

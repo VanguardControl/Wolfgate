@@ -14,8 +14,8 @@ or anyone who has a Synth organ sewn in gets none of it. The parts show on the F
     hidden pocket. The RCD and construction modules are left out because they make hull material out of nothing.
   - `WGSpareToolsOut` is on the body only while tools are out. Every way out removes it, and its shutdown puts each tool back in its
     module and takes the hands off: death, gibbing, the bay opening, the module or cradle leaving, polymorph, cryosleep, going into
-    any container, cuffs, a stun or a fall, a shove, an EMP, a flat cell, losing the last hand, the player leaving. A tool that is lost
-    takes its hand with it. Tools are `Unremoveable` while out.
+    any container, cuffs, a stun or a fall, a shove, an EMP, a flat cell, losing the last hand, the player leaving. A tool that
+    slips its hand goes back in the module, and the hand goes with it. Tools are `Unremoveable` while out.
   - The tools a module holds are the ones a cyborg would find in it (`BorgSystem.WgStowedItems`). They add nothing to its price.
 - **Energy coil** (`EnergyCoil`, `energy_coil.yml`): a tank for 20,000 charge. It is no `Battery`, so chargers, drinkers, prices and
   magazines don't see it, and it is empty whenever it is out of a body.
@@ -38,7 +38,7 @@ or anyone who has a Synth organ sewn in gets none of it. The parts show on the F
   - Items with any other material in them are refused rather than ruined, and so are containers with something or some liquid in them, ID cards, PDAs, organs and
     objectives.
   - A printed item carries `WGSynthPrinted`: no price (a charged cell included), no cargo sale, no material, food or
-    reagents to get back out of it, and no shards when it breaks. That holds for the item as it is: printed cable that is laid and cut is
+    reagents to get back out of it, and no shards when it breaks. One that comes filled, as a fire extinguisher does, can be used and refilled and not poured out. That holds for the item as it is: printed cable that is laid and cut is
     ordinary cable, for more material than it is worth.
     Printed stacks never merge with others (`SharedStackSystem.WgKeptApart`), and what is split off one is marked too.
   - The store tips out as sheets when the Synth is gibbed, when the converter is pulled, and on a torso hit with the bay open.
