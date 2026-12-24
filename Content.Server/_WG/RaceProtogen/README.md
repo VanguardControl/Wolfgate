@@ -207,7 +207,7 @@ Tests: `VisorTest`, `VisorDrawTest`, `VisorDesignTest`, `VisorBodyTest`, `Machin
 - [`Resources/Prototypes/_HL/Entities/Mobs/Player/synth.yml`](../../../Resources/Prototypes/_HL/Entities/Mobs/Player/synth.yml): a visor its player can make
 - [`Resources/Prototypes/_HL/Entities/Mobs/Species/synth.yml`](../../../Resources/Prototypes/_HL/Entities/Mobs/Species/synth.yml): the visor its player made shows in the creator
 - [`Resources/Prototypes/_Mono/Body/Organs/protogen.yml`](../../../Resources/Prototypes/_Mono/Body/Organs/protogen.yml): takes ramsticks as well as everything else
-- [`Resources/Prototypes/_Mono/Entities/Mobs/Player/protogen.yml`](../../../Resources/Prototypes/_Mono/Entities/Mobs/Player/protogen.yml): the visor and the rest of what only a Protogen can do
+- [`Resources/Prototypes/_Mono/Entities/Mobs/Player/protogen.yml`](../../../Resources/Prototypes/_Mono/Entities/Mobs/Player/protogen.yml): the visor and the rest of what only a Protogen can do; WGMachineBody is shared with IPCs and Synths
 - [`Resources/Prototypes/_Mono/Entities/Mobs/Species/protogen.yml`](../../../Resources/Prototypes/_Mono/Entities/Mobs/Species/protogen.yml): the creator's doll shows its visor
 - [`Resources/Prototypes/Entities/Structures/Machines/lathe.yml`](../../../Resources/Prototypes/Entities/Structures/Machines/lathe.yml): ramstick snacks
 
