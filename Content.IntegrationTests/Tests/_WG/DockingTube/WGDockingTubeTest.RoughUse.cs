@@ -282,7 +282,7 @@ public sealed partial class WGDockingTubeTest
         await server.WaitAssertion(() =>
         {
             Assert.That(ship.Tube.Comp.State, Is.EqualTo(WGDockingTubeState.Stowed));
-            Assert.That(second.Comp.Sections, Has.Count.EqualTo(4));
+            Assert.That(second.Comp!.Sections, Has.Count.EqualTo(4));
             Assert.That(second.Comp.Torn, Is.False);
             AssertNoLeftovers(server);
             Assert.That(tubes.TryRetract(second), Is.True);
