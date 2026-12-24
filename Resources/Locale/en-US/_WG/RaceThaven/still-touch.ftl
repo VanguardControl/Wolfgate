@@ -15,5 +15,5 @@ wg-thaven-touch-calm = Your pain goes quiet. The wounds are still there.
 wg-thaven-touch-done = You take on a little of what { THE($person) } { CONJUGATE-BASIC($person, "feel", "feels") }.
 wg-thaven-touch-faded = The calm wears off.
 
-wg-thaven-touch-alert-name = A still touch
+wg-thaven-touch-alert-name = A Still Touch
 wg-thaven-touch-alert-desc = A Thaven offers to hold you still and quiet your pain for two minutes. Click to agree, then don't move.

@@ -21,7 +21,7 @@ wg-thaven-oath-offer-words = { $carver } offers you an oath: "{ $words }" Click 
 wg-thaven-oath-missed = The mark can't be set now.
 wg-thaven-oath-sworn = { CAPITALIZE(THE($carver)) } and { THE($marker) } set their marks on a stone.
 
-wg-thaven-oath-alert-name = An oath
+wg-thaven-oath-alert-name = An Oath
 wg-thaven-oath-alert-desc = Someone holds out a stone with a promise on it. The words are in your chat. Click to set your mark beside theirs, or leave it.
 
 wg-thaven-mood-oath-name = An Oath
