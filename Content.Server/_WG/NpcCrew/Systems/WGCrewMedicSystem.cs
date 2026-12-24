@@ -1194,12 +1194,13 @@ public sealed partial class WGCrewMedicSystem : EntitySystem, IMobJob
 
     /// <summary>
     /// Whether the patient is an NPC whose side fights the medic's. Traders have no quarrel with Reavers, but Reavers have
-    /// one with them. A corpse carried off its ship is no longer crew, so this goes by its brain.
+    /// one with them. Only the sides count: what one patient holds against this medic is no reason to leave a peaceful
+    /// crew's hurt lying. A corpse carried off its ship is no longer crew, so this goes by its brain.
     /// </summary>
     private bool FromRaiders(EntityUid medic, EntityUid patient)
     {
         return HasComp<HTNComponent>(patient) && !HasComp<Robust.Shared.Player.ActorComponent>(patient)
-            && _weapons.IsEnemy(patient, medic);
+            && _weapons.IsFactionEnemy(patient, medic);
     }
 
     private bool SurgeonOnDuty(EntityUid home)
