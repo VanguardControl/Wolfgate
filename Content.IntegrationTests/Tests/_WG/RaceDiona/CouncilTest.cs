@@ -23,8 +23,10 @@ using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Roles;
 using Content.Shared.UserInterface;
+using Content.Shared.Verbs;
 using Robust.Shared.Enums;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Localization;
 using Robust.Shared.Map;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
@@ -321,6 +323,42 @@ public sealed class CouncilTest
             Assert.That(On(entMan, server.ProtoMan, diona), Is.Zero, "an empty body consents");
         });
         await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The nymphs of a body go with it: a borrower can throw one and not give it up, and one that is out comes home to whoever has the body for good.</summary>
+    [Test]
+    public async Task NymphsGoWithTheBody()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { DummyTicker = false, Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var council = entMan.System<WGCouncilSystem>();
+        var table = await Sit(pair);
+        var diona = table.Diona;
+
+        await server.WaitAssertion(() =>
+        {
+            var seat = diona.Comp.Seats[WGNymphPart.Stomach];
+            var nymph = entMan.System<WGSentNymphSystem>().LetOut((diona, entMan.GetComponent<WGNymphSenderComponent>(diona)), WGNymphPart.Lungs);
+            Assert.That(CanGiveUp(entMan, diona), Is.True);
+            Assert.That(council.Lend(diona, seat, null), Is.True);
+            Assert.That(CanGiveUp(entMan, diona), Is.False, "a borrower can give up the owner's lungs");
+            Assert.That(council.IsHandedOver(nymph), Is.True);
+            Send(entMan, diona, new WGGiveBodyBackMessage(), WGCouncilUiKey.Body);
+
+            var extra = entMan.SpawnAttachedTo("OrganDionaNymphStomach", entMan.GetComponent<TransformComponent>(diona).Coordinates);
+            var spare = entMan.EnsureComponent<WGSpareNymphComponent>(extra);
+            spare.Belongs = table.OwnerMind;
+            council.GiveForGood(diona, (seat, entMan.GetComponent<WGCouncilSeatComponent>(seat)));
+            Assert.That(spare.Belongs, Is.EqualTo(entMan.System<MindSystem>().GetMind(diona)), "an extra nymph has nobody to come home to");
+            Assert.That(CanGiveUp(entMan, diona), Is.True);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    private static bool CanGiveUp(IEntityManager entMan, EntityUid diona)
+    {
+        return entMan.System<SharedVerbSystem>().GetLocalVerbs(diona, diona, typeof(Verb)).Any(verb => verb.Text == Loc.GetString("wg-diona-throw-verb-forget"));
     }
 
     /// <summary>A lent Diona that comes apart is its owner's: the head that remembers it carries no mark, and neither does what grows from it.</summary>

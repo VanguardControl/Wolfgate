@@ -32,6 +32,8 @@ A Diona opens a seat for its stomach and one for its lungs, and ghosts take them
   augments are saved to the owner, and can't be cut out meanwhile (`WGOperationAttemptEvent`). The ID card, the PDA and any bag with one or a deposit box in it
   stay on the body. The ID card still opens doors, and still flies the owner's ship.
 - Nobody becomes an antagonist in a lent body or in a seat (`IsHandedOver`).
+- Its nymphs go with the body. A borrower can send, pluck and throw them, and can't give one up. When the body is given for good, extra
+  nymphs that are out come home to the new one (`WGCrowdSystem.PassOn`).
 - Consent is the stricter of all its players (`Strictest`): the owner, whoever's mind it has and whoever is in it. That also holds while the owner
   borrows it back. One who has left the server consents to nothing, and so does a borrowed body nobody is in. It is worked out again
   whenever one of them changes a setting, leaves or comes back.

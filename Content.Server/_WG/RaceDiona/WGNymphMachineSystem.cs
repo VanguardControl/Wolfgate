@@ -360,11 +360,19 @@ public sealed partial class WGNymphMachineSystem : EntitySystem
         args.Handled = true;
         var nymph = ent.Comp.Nymph;
         if (!TryComp<WGInMachineComponent>(nymph, out var inside) || !TryComp<WGMachineClimberComponent>(nymph, out var climber)
-            || !TryGetOut((nymph, inside), _transform.GetMoverCoordinates(args.User)))
+            || !TryGetOut((nymph, inside), LandingOf((nymph, inside), args.User)))
             return;
 
         _stun.TryParalyze(nymph, climber.Daze, true);
         _adminLog.Add(LogType.Action, LogImpact.Low, $"{ToPrettyString(args.User):player} shook {ToPrettyString(nymph):entity} out of {ToPrettyString(ent):entity}");
+    }
+
+    /// <summary>At the feet of whoever shook the machine, or in front of it if they did that with their vines from across the room.</summary>
+    private EntityCoordinates LandingOf(Entity<WGInMachineComponent> nymph, EntityUid user)
+    {
+        return _transform.InRange(Transform(user).Coordinates, Transform(nymph.Comp.Machine).Coordinates, SharedInteractionSystem.InteractionRange + 0.5f)
+            ? _transform.GetMoverCoordinates(user)
+            : DoorOf(nymph);
     }
 
     private void OnExamined(Entity<WGHauntedMachineComponent> ent, ref ExaminedEvent args)

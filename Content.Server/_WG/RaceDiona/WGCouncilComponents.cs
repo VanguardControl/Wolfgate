@@ -71,6 +71,10 @@ public sealed partial class WGCouncilComponent : Component
     [ViewVariables]
     public bool Orphaned;
 
+    /// <summary>The mind that left it so.</summary>
+    [ViewVariables]
+    public EntityUid LeftBy;
+
     /// <summary>An offer of the body that hasn't been answered.</summary>
     [ViewVariables]
     public WGNymphPart? OfferedTo;

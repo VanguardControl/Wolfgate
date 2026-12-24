@@ -169,6 +169,17 @@ public sealed partial class WGCrowdSystem : EntitySystem
         return _mind.TryGetMind(diona, out var mindId, out _) ? mindId : diona;
     }
 
+    /// <summary>A body has another mind for good, and its nymphs that are outside go by the mind they come home to.</summary>
+    public void PassOn(EntityUid from, EntityUid to)
+    {
+        var query = AllEntityQuery<WGSpareNymphComponent>();
+        while (query.MoveNext(out _, out var spare))
+        {
+            if (spare.Belongs == from)
+                spare.Belongs = to;
+        }
+    }
+
     /// <summary>The living nymphs of a body that are outside it.</summary>
     private List<EntityUid> SparesOf(EntityUid diona)
     {

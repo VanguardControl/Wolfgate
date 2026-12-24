@@ -603,6 +603,7 @@ public sealed partial class WGLendArmSystem : EntitySystem
             return;
 
         comp.Walking = true;
+        _crowd.ComeRightUp(nymph);
         _crowd.WalkTo(nymph, arm.Comp.Lender);
     }
 

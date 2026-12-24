@@ -303,6 +303,7 @@ public sealed partial class WGCouncilSystem
         if (ent.Comp.Orphaned)
             return;
 
+        _crowd.PassOn(ent.Comp.LeftBy, formerId);
         Forget(ent, former);
         QueueDel(former);
         Settle(ent);
@@ -361,6 +362,7 @@ public sealed partial class WGCouncilSystem
         _mind.TransferTo(newId, ent, mind: next);
         _moving = false;
         ent.Comp.Orphaned = false;
+        _crowd.PassOn(oldId, newId);
         next.CharacterName = Name(ent);
         Dirty(newId, next);
 
@@ -384,7 +386,10 @@ public sealed partial class WGCouncilSystem
     {
         // Not now: a mind is on its way somewhere.
         if (!_moving && ent.Comp.Former != null && !TerminatingOrDeleted(ent))
+        {
             ent.Comp.Orphaned = true;
+            ent.Comp.LeftBy = args.Mind.Owner;
+        }
     }
 
     #endregion

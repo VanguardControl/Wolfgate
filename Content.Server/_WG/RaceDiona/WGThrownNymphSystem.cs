@@ -176,6 +176,9 @@ public sealed partial class WGThrownNymphSystem : EntitySystem
 
         if (OutOf(ent) is { } nymph)
         {
+            if (IsOnLoan(ent))
+                return;
+
             args.Verbs.Add(new Verb
             {
                 Text = Loc.GetString("wg-diona-throw-verb-forget"),
@@ -274,10 +277,16 @@ public sealed partial class WGThrownNymphSystem : EntitySystem
         _adminLog.Add(LogType.Action, LogImpact.Low, $"{ToPrettyString(ent):player} plucked {ToPrettyString(nymph):entity}");
     }
 
+    /// <summary>Whether someone has the body for a time only. Its nymphs aren't theirs to give up.</summary>
+    private bool IsOnLoan(EntityUid diona)
+    {
+        return HasComp<WGBorrowedBodyComponent>(diona) && CompOrNull<WGCouncilComponent>(diona)?.LenderSeat != null;
+    }
+
     /// <summary>The Diona gives up on a nymph it can't get back. It dies, wherever it is, with what that costs.</summary>
     private void Forget(Entity<WGNymphThrowerComponent> ent, EntityUid nymph)
     {
-        if (OutOf(ent) != nymph || !_body.CanAct(ent))
+        if (OutOf(ent) != nymph || IsOnLoan(ent) || !_body.CanAct(ent))
             return;
 
         _adminLog.Add(LogType.Action, LogImpact.Low, $"{ToPrettyString(ent):player} gave up {ToPrettyString(nymph):entity}");

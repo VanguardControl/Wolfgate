@@ -67,6 +67,7 @@ public sealed partial class WGCouncilSystem : EntitySystem
     [Dependency] private SharedRoleSystem _roles = default!;
     [Dependency] private UserInterfaceSystem _ui = default!;
     [Dependency] private WGBorrowedBodySystem _borrowed = default!;
+    [Dependency] private WGCrowdSystem _crowd = default!;
     [Dependency] private WGDionaBodySystem _body = default!;
     [Dependency] private WGSentNymphSystem _sent = default!;
 
@@ -258,7 +259,14 @@ public sealed partial class WGCouncilSystem : EntitySystem
     /// <summary>Whether a player is in a body that isn't theirs alone, or sits in someone's: not one to be made an antagonist.</summary>
     public bool IsHandedOver(EntityUid uid)
     {
-        return HasComp<WGCouncilSeatComponent>(uid) || HasComp<WGWalkedNymphComponent>(uid) || HasComp<WGBorrowedBodyComponent>(uid) || CompOrNull<WGCouncilComponent>(uid)?.LenderSeat != null;
+        if (HasComp<WGWalkedNymphComponent>(uid))
+            return true;
+
+        // Looking through a nymph, they are still whoever's body they left standing.
+        if (TryComp<WGSentNymphComponent>(uid, out var nymph) && HasComp<WGCouncilComponent>(nymph.Body))
+            uid = nymph.Body;
+
+        return HasComp<WGCouncilSeatComponent>(uid) || HasComp<WGBorrowedBodyComponent>(uid) || CompOrNull<WGCouncilComponent>(uid)?.LenderSeat != null;
     }
 
     private bool FoughtLately(Entity<WGCouncilComponent> ent)
@@ -366,8 +374,8 @@ public sealed partial class WGCouncilSystem : EntitySystem
         if (args.NewMobState != MobState.Dead)
             return;
 
-        // Whoever has the body, and whoever it belongs to if they are only out of it.
-        if (TryComp<ActorComponent>(args.Target, out var actor))
+        // Whoever lived in it, there or only out of it. A nymph someone looks through, or a coat of three, is no life of theirs.
+        if (TryComp<ActorComponent>(args.Target, out var actor) && !OwnsAnother(actor.PlayerSession.UserId, args.Target))
             _deaths[actor.PlayerSession.UserId] = _timing.CurTime;
         if (_mind.TryGetMind(args.Target, out _, out var mind) && mind.UserId is { } user)
             _deaths[user] = _timing.CurTime;
@@ -380,9 +388,15 @@ public sealed partial class WGCouncilSystem : EntitySystem
 
     private void OnAnyoneLeft(PlayerDetachedEvent args)
     {
-        // Someone who only had it on loan leaves no life behind.
-        if (!_moving && HasComp<MobStateComponent>(args.Entity) && !_mobState.IsDead(args.Entity) && !IsHandedOver(args.Entity))
+        // Someone who only had it on loan, or only looked through it, leaves no life behind.
+        if (!_moving && !OwnsAnother(args.Player.UserId, args.Entity) && HasComp<MobStateComponent>(args.Entity) && !_mobState.IsDead(args.Entity) && !IsHandedOver(args.Entity))
             _lastPlayers[args.Entity] = args.Player.UserId;
+    }
+
+    /// <summary>Whether a player's mind belongs to another body than the one they are in.</summary>
+    private bool OwnsAnother(NetUserId user, EntityUid uid)
+    {
+        return _mind.TryGetMind(user, out _, out var mind) && mind.OwnedEntity is { } own && own != uid;
     }
 
     /// <summary>A mind left its seat by itself, as a ghost or for another body.</summary>
