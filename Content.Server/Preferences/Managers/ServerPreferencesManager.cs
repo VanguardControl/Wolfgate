@@ -466,7 +466,11 @@ namespace Content.Server.Preferences.Managers
             var prefs = await _db.GetPlayerPreferencesAsync(userId, cancel);
             if (prefs is null)
             {
-                return await _db.InitPrefsAsync(userId, HumanoidCharacterProfile.Random(), cancel);
+                // WOLFGATE(Savings) START: the character a new account starts with is marked too
+                // return await _db.InitPrefsAsync(userId, HumanoidCharacterProfile.Random(), cancel);
+                var first = HumanoidCharacterProfile.Random().WithPersistentData([Content.Server._WG.Savings.WGStartingMoney.Mark()], [], []);
+                return await _db.InitPrefsAsync(userId, first, cancel);
+                // WOLFGATE END
             }
 
             return prefs;

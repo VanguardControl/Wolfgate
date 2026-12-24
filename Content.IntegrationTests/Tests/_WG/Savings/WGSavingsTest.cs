@@ -114,13 +114,20 @@ public sealed class WGSavingsTest
 
         await server.WaitPost(() =>
         {
-            // The first count only notes the body; each one after it is a step.
-            savingsSys.CountPlay();
-            while (WGStartingMoney.Minutes - WGStartingMoney.Left(bench.Profile()) < minutesPlayed)
+            // Minutes as a dead body don't count.
+            var mobs = server.EntMan.System<MobStateSystem>();
+            mobs.ChangeMobState(bench.Body, MobState.Dead);
+            for (var i = 0; i < WGStartingMoney.Minutes; i++)
             {
-                var left = WGStartingMoney.Left(bench.Profile());
-                savingsSys.CountPlay();
-                Assert.That(WGStartingMoney.Left(bench.Profile()), Is.LessThan(left), "A step of play wasn't counted.");
+                savingsSys.CountMinute();
+            }
+
+            Assert.That(WGStartingMoney.Left(bench.Profile()), Is.EqualTo(WGStartingMoney.Minutes), "Time as a dead body was counted.");
+            mobs.ChangeMobState(bench.Body, MobState.Alive);
+
+            for (var i = 0; i < minutesPlayed; i++)
+            {
+                savingsSys.CountMinute();
             }
 
             savingsSys.RemoteTransfer(bench.Body, amount, true);

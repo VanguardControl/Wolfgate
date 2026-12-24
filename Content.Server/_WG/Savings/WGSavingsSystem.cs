@@ -255,7 +255,6 @@ public sealed partial class WGSavingsSystem : EntitySystem
     private void OnCleanup(RoundRestartCleanupEvent ev)
     {
         _moved.Clear();
-        _playing.Clear();
         _firstSpawn.Clear();
         _cryoAt.Clear();
     }
