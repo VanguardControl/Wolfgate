@@ -28,6 +28,7 @@
   placement:
     mode: SnapgridCenter
   components:
+    - type: WGMousehole # WOLFGATE(RaceFelinid): something small to catch
     - type: ApcPowerReceiver
     - type: ExtensionCableReceiver
     - type: DeviceNetwork
@@ -92,6 +93,7 @@
   placement:
     mode: SnapgridCenter
   components:
+    - type: WGMousehole # WOLFGATE(RaceFelinid): something small to catch
     - type: SubFloorHide
       visibleLayers:
       - enum.SubfloorLayers.FirstLayer
@@ -125,6 +127,7 @@
   placement:
     mode: SnapgridCenter
   components:
+    - type: WGMousehole # WOLFGATE(RaceFelinid): something small to catch
     - type: ApcPowerReceiver
     - type: ExtensionCableReceiver
     - type: DeviceNetwork

@@ -711,6 +711,7 @@ namespace Content.Client.Lobby.UI
             InitializeCustomMarkings(); // WOLFGATE(CustomMarkings)
             InitializeMarkingGlow(); // WOLFGATE(MarkingGlow)
             InitializeCompanyCard(); // WOLFGATE(Companies)
+            InitializeClosedTraits(); // WOLFGATE(Traits)
             InitializeMismatchedParts(); // WOLFGATE(Species)
             InitializeBiotype(); // WOLFGATE(Biotype)
             InitializeLostTraits(); // WOLFGATE(Biotype)
@@ -2137,6 +2138,7 @@ namespace Content.Client.Lobby.UI
             ForgetLostTraits(); // WOLFGATE(Biotype): the notice goes with the editor
             StopEmoteVoicePreview(); // WOLFGATE(EmoteVoices): a closed editor stops its voice preview
             CloseVoiceColor(); // WOLFGATE(ChatFormatting): the picker goes with the editor
+            ForgetClosedTraits(); // WOLFGATE(Traits): the notice goes with the editor
         }
 
         private void SetAge(int newAge)
@@ -2261,8 +2263,8 @@ namespace Content.Client.Lobby.UI
 
                 if (trait.SpeciesBlacklist.Contains(species) || WGBiotypeGates.TraitBlocked(trait, Profile, _prototypeManager)) // WOLFGATE(Biotype): a listed biotype drops the trait like a listed species
                     toRemove.Add(traitId);
-                // WOLFGATE(Traits) START: a saved trait the character's conditions no longer allow is dropped
-                else if (!TraitConditionUi.AllMet(trait, species.Id, _prototypeManager))
+                // WOLFGATE(Traits) START: a saved trait that is retired, or that the character's conditions no longer allow, is dropped
+                else if (trait.Retired || !TraitConditionUi.AllMet(trait, species.Id, _prototypeManager))
                     toRemove.Add(traitId);
                 // WOLFGATE END
             }
@@ -2271,6 +2273,8 @@ namespace Content.Client.Lobby.UI
             {
                 Profile = Profile.WithoutTraitPreference(traitId, _prototypeManager);
             }
+
+            NoteClosedTraits(toRemove); // WOLFGATE(Traits): says why a trait the saved character still had is gone
 
             if (toRemove.Count > 0)
                 SetDirty();

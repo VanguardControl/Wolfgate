@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Content.Server._NF.Shipyard.Systems;
 using Content.Server._WG.Performance;
 using Content.Server._WG.Proteans;
+using Content.Server._WG.RaceArachnid;
 using Robust.Shared.Serialization.Markdown.Mapping;
 using Content.Server.Shuttles.Systems;
 using Content.Server.Station.Systems;
@@ -361,12 +362,12 @@ public sealed partial class UsedShipMarketSystem : EntitySystem
     }
 
     /// <summary>
-    /// Whether an entity is aboard only for a moment: a playing sound or a timed effect. Every
+    /// Whether an entity is aboard only for a moment: a playing sound, a timed effect or an Arachnid's web. Every
     /// humming computer parents an unsavable audio stream to the grid, and nobody can carry one off.
     /// </summary>
     private bool IsTransient(EntityUid uid)
     {
-        return HasComp<AudioComponent>(uid) || HasComp<TimedDespawnComponent>(uid);
+        return HasComp<AudioComponent>(uid) || HasComp<TimedDespawnComponent>(uid) || HasComp<WGSilkWebComponent>(uid);
     }
 
     #endregion
