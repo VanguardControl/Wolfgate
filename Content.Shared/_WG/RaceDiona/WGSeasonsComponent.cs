@@ -34,10 +34,10 @@ public sealed partial class WGSeasonsComponent : Component, ITransferredByClonin
 
     /// <summary>How long turning takes, standing still, and how long a season then has to be kept.</summary>
     [DataField]
-    public TimeSpan TurnTime = TimeSpan.FromMinutes(3);
+    public TimeSpan TurnTime = TimeSpan.FromSeconds(30);
 
     [DataField]
-    public TimeSpan KeepTime = TimeSpan.FromMinutes(20);
+    public TimeSpan KeepTime = TimeSpan.FromMinutes(10);
 
     [DataField]
     public TimeSpan CanTurnAt;

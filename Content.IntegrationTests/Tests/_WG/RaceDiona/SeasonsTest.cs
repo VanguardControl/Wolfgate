@@ -81,6 +81,50 @@ public sealed class SeasonsTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>
+    /// How long turning takes and lasts, and that neither running away into another season nor a new body gets round it: the first leaves of an
+    /// autumn fall a full wait after the turn, however often one comes back to it, and a clone keeps the time its body had left.
+    /// </summary>
+    [Test]
+    public async Task HoppingGainsNothing()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var seasons = entMan.System<WGSeasonSystem>();
+
+        Entity<WGSeasonsComponent> diona = default;
+        await server.WaitAssertion(() =>
+        {
+            var plain = entMan.SpawnAttachedTo("MobDiona", map.GridCoords);
+            var times = entMan.GetComponent<WGSeasonsComponent>(plain);
+            Assert.That(times.TurnTime, Is.EqualTo(TimeSpan.FromSeconds(30)));
+            Assert.That(times.KeepTime, Is.EqualTo(TimeSpan.FromMinutes(10)));
+            entMan.DeleteEntity(plain);
+
+            DionaTestKit.LayFloor(entMan, server.ResolveDependency<ITileDefinitionManager>(), map.Grid, "Plating");
+            diona = Place(entMan, map.Grid);
+            seasons.SetSeason(diona, WGSeason.Winter);
+            var cloning = entMan.System<GeneticCloningSystem>();
+            var record = cloning.Snapshot(diona, EntityUid.Invalid);
+            var clone = cloning.Grow(record, server.ProtoMan.Index(record.Species), map.MapCoords);
+            Assert.That(entMan.GetComponent<WGSeasonsComponent>(clone).CanTurnAt, Is.EqualTo(diona.Comp!.CanTurnAt), "a new body may turn at once");
+            entMan.DeleteEntity(clone);
+        });
+
+        for (var i = 0; i < 4; i++)
+        {
+            await server.WaitPost(() => seasons.SetSeason(diona, WGSeason.Autumn));
+            await pair.RunSeconds(1);
+            await server.WaitPost(() => seasons.SetSeason(diona, WGSeason.Spring));
+            await pair.RunSeconds(0.5f);
+        }
+
+        await server.WaitAssertion(() => Assert.That(entMan.EntityQuery<WGLeafHeapComponent>(true), Is.Empty, "short autumns add up to a heap of leaves"));
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>Turning through the year and cloning in the middle of it leaves the body as it was.</summary>
     [Test]
     public async Task NothingDrifts()

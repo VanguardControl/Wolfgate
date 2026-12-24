@@ -10,10 +10,10 @@ wg-diona-season-message-autumn = You drop a heap of leaves every 5 minutes, for 
 wg-diona-season-message-winter = Cold does nothing to you and heat hurts you less. You are a fifth slower and bear no fruit. Nothing mends by itself, not even your sap: only medicine and treatment help.
 
 wg-diona-season-wait = You turned not long ago. You have to keep this season for { $minutes } more min.
-wg-diona-season-start-spring = Your sap begins to rise. Stand still for 3 minutes.
-wg-diona-season-start-summer = Your leaves turn to the light. Stand still for 3 minutes.
-wg-diona-season-start-autumn = Your leaves begin to dry. Stand still for 3 minutes.
-wg-diona-season-start-winter = Your bark begins to close. Stand still for 3 minutes.
+wg-diona-season-start-spring = Your sap begins to rise. Stand still for 30 seconds.
+wg-diona-season-start-summer = Your leaves turn to the light. Stand still for 30 seconds.
+wg-diona-season-start-autumn = Your leaves begin to dry. Stand still for 30 seconds.
+wg-diona-season-start-winter = Your bark begins to close. Stand still for 30 seconds.
 wg-diona-season-turned = The colour of { POSS-ADJ($user) } leaves has turned.
 wg-diona-season-sun-in = The sun is on your leaves. You need nothing else.
 wg-diona-season-sun-out = You are out of the light.
