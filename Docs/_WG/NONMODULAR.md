@@ -256,6 +256,7 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
   - a freed tile is never scheduled earlier than the current iteration.
   - a blocker never clears earlier than the current iteration.
 - [`Content.Server/Explosion/EntitySystems/TriggerSystem.cs`](../../Content.Server/Explosion/EntitySystems/TriggerSystem.cs): restore the licence header removed by Kill Spdx
+- [`Content.Server/GameTicking/GameTicker.Player.cs`](../../Content.Server/GameTicking/GameTicker.Player.cs): a player who joins before the first round has its number has no round to be listed in yet
 - [`Content.Server/GameTicking/GameTicker.Spawning.cs`](../../Content.Server/GameTicking/GameTicker.Spawning.cs): OwO accent removed
 - [`Content.Server/Gateway/Systems/GatewaySystem.cs`](../../Content.Server/Gateway/Systems/GatewaySystem.cs)
   - unlink gateways pointing at a deleted destination
@@ -790,7 +791,6 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
   - PDV pack, tighter PDV pod coordinates
 - [`Resources/Prototypes/_NF/Stacks/Materials/crystals.yml`](../../Resources/Prototypes/_NF/Stacks/Materials/crystals.yml): the UN fleet's credit; the faction rewrite never calls the TSF the Federation
 - [`Resources/Prototypes/_Shitmed/Body/Organs/cybernetic.yml`](../../Resources/Prototypes/_Shitmed/Body/Organs/cybernetic.yml): priced as a printed part, not the 4500 harvested organ it inherits
-- [`Resources/Prototypes/_Shitmed/Entities/Objects/Devices/Circuitboards/Machine/production.yml`](../../Resources/Prototypes/_Shitmed/Entities/Objects/Devices/Circuitboards/Machine/production.yml): a machine part under stackRequirements can't be inserted; the frame reads parts from requirements
 - [`Resources/Prototypes/_StarLight/Entities/Mobs/Species/felionoid.yml`](../../Resources/Prototypes/_StarLight/Entities/Mobs/Species/felionoid.yml): OwO accent removed
 - [`Resources/Prototypes/Actions/types.yml`](../../Resources/Prototypes/Actions/types.yml): no falling asleep while critical or dead
 - [`Resources/Prototypes/Atmospherics/gases.yml`](../../Resources/Prototypes/Atmospherics/gases.yml): a tritium is worth the same as frezon or as nitrium, 10 -> 5 (Mono 1\<10)
