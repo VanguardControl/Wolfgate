@@ -25,21 +25,28 @@ public sealed partial class RMCResistKeybindSystem : EntitySystem
 
         CommandBinds.Builder
             .Bind(CMKeyFunctions.RMCResist,
-                InputCmdHandler.FromDelegate(session =>
-                    {
-                        if (session?.AttachedEntity is not { } ent)
-                            return;
-
-                        foreach (var alertId in ResistAlerts)
-                        {
-                            if (!_alerts.IsShowingAlert(ent, alertId))
-                                continue;
-
-                            _alerts.AlertClicked(alertId);
-                        }
-                    },
-                    handle: true))
+                new PointerInputCmdHandler((session, _, _) => session?.AttachedEntity is { } ent && Resist(ent),
+                    outsidePrediction: true))
             .Register<RMCResistKeybindSystem>();
+    }
+
+    /// <summary>
+    /// Clicks every alert there is something to resist for. False when there is none, so another action on the same key
+    /// still gets the press.
+    /// </summary>
+    private bool Resist(EntityUid ent)
+    {
+        var resisted = false;
+        foreach (var alertId in ResistAlerts)
+        {
+            if (!_alerts.IsShowingAlert(ent, alertId))
+                continue;
+
+            _alerts.AlertClicked(alertId);
+            resisted = true;
+        }
+
+        return resisted;
     }
 
     public override void Shutdown()
