@@ -1,6 +1,7 @@
 using Content.Client.Alerts;
 using Content.Shared._WG.RMCCore.Input;
 using Content.Shared.Alert;
+using Robust.Client.GameObjects;
 using Robust.Shared.Input.Binding;
 using Robust.Shared.Prototypes;
 
@@ -9,6 +10,7 @@ namespace Content.Client._WG.Xenonids.Mobs;
 public sealed partial class RMCResistKeybindSystem : EntitySystem
 {
     [Dependency] private ClientAlertsSystem _alerts = default!;
+    [Dependency] private InputSystem _input = default!;
 
     private static readonly ProtoId<AlertPrototype>[] ResistAlerts =
     [
@@ -25,7 +27,8 @@ public sealed partial class RMCResistKeybindSystem : EntitySystem
 
         CommandBinds.Builder
             .Bind(CMKeyFunctions.RMCResist,
-                new PointerInputCmdHandler((session, _, _) => session?.AttachedEntity is { } ent && Resist(ent),
+                // A press that was let through is run again while predicting, and must not click an alert that came since.
+                new PointerInputCmdHandler((session, _, _) => !_input.Predicted && session?.AttachedEntity is { } ent && Resist(ent),
                     outsidePrediction: true))
             .Register<RMCResistKeybindSystem>();
     }
