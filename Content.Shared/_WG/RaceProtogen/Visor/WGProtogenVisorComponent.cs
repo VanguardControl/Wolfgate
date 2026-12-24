@@ -1,6 +1,7 @@
 using Content.Shared.Actions;
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
+using Content.Shared.Inventory;
 using Robust.Shared.GameStates;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization;
@@ -47,9 +48,13 @@ public sealed partial class WGProtogenVisorComponent : Component
     [DataField]
     public Dictionary<ProtoId<MarkingPrototype>, ProtoId<WGVisorHeadPrototype>> Heads = new();
 
-    /// <summary>The layer it is drawn above, and hidden with.</summary>
+    /// <summary>The layer it is drawn above. It is hidden with the snout, as what covers a face does that.</summary>
     [DataField]
     public HumanoidVisualLayers Layer = HumanoidVisualLayers.Snout;
+
+    /// <summary>Where something has to be worn to cover it.</summary>
+    [DataField]
+    public SlotFlags CoveredBy = SlotFlags.All;
 
     /// <summary>The markings it is drawn above.</summary>
     [DataField]
@@ -100,6 +105,10 @@ public sealed partial class WGProtogenVisorComponent : Component
 
     [ViewVariables]
     public TimeSpan ReactionUntil;
+
+    /// <summary>Whether what is worn over the face hides the visor by now, for one that is optional.</summary>
+    [ViewVariables]
+    public bool Hides;
 
     /// <summary>When another mood can be held.</summary>
     [ViewVariables]

@@ -1,13 +1,16 @@
 using Content.Server._WG.BodyRig;
 using Content.Server.Chat.Systems;
+using Content.Shared._Shitmed.Body.Part;
 using Content.Shared._WG.BodyRig;
 using Content.Shared._WG.RaceProtogen.Visor;
 using Content.Shared._WG.Stealth;
 using Content.Shared.Actions;
 using Content.Shared.Bed.Sleep;
 using Content.Shared.Body.Part;
+using Content.Shared.Clothing.EntitySystems;
 using Content.Shared.Examine;
 using Content.Shared.Humanoid;
+using Content.Shared.Humanoid.Markings;
 using Content.Shared.IdentityManagement;
 using Content.Shared.IdentityManagement.Components;
 using Content.Shared.Inventory;
@@ -26,6 +29,7 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPrototypeManager _prototypes = default!;
     [Dependency] private BodyRigSystem _bodies = default!;
+    [Dependency] private HideLayerClothingSystem _hiding = default!;
     [Dependency] private InventorySystem _inventory = default!;
     [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private SharedActionsSystem _actions = default!;
@@ -113,7 +117,12 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
             || !TryComp<HumanoidAppearanceComponent>(ent, out var humanoid))
             return;
 
-        if (humanoid.Visor.Length == 0 || humanoid.BodyRig != null || WGVisorHeads.Find(ent.Comp, humanoid) is not { } head)
+        // The head can have taken its markings along by now.
+        var markings = new List<List<Marking>>(humanoid.MarkingSet.Markings.Values);
+        if (TryComp<BodyPartAppearanceComponent>(part, out var look))
+            markings.AddRange(look.Markings.Values);
+
+        if (humanoid.Visor.Length == 0 || humanoid.BodyRig != null || WGVisorHeads.Find(ent.Comp, markings) is not { } head)
         {
             RemComp<WGSeveredVisorComponent>(part);
             return;
@@ -124,7 +133,7 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
         severed.Head = head;
         severed.Mood = ent.Comp.DarkMood;
         severed.Markings.Clear();
-        foreach (var worn in humanoid.MarkingSet.Markings.Values)
+        foreach (var worn in markings)
         {
             foreach (var marking in worn)
             {
@@ -227,17 +236,17 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
         if (_bodies.BodyOf(uid) is { } rig && WGVisorParts.Find(rig) is >= 0 and var part)
             return IsVisible(uid, rig, part);
 
-        var layer = LayerOf(uid);
         if (TryComp<HumanoidAppearanceComponent>(uid, out var humanoid)
-            && (humanoid.HiddenLayers.ContainsKey(layer) || humanoid.PermanentlyHidden.Contains(layer)))
+            && TryComp<WGProtogenVisorComponent>(uid, out var visor)
+            && WGVisorHeads.IsCovered(visor, humanoid))
             return false;
 
         return !HidesFace(uid);
     }
 
-    private HumanoidVisualLayers LayerOf(EntityUid uid)
+    private SlotFlags CoveredBy(EntityUid uid)
     {
-        return CompOrNull<WGProtogenVisorComponent>(uid)?.Layer ?? HumanoidVisualLayers.Snout;
+        return CompOrNull<WGProtogenVisorComponent>(uid)?.CoveredBy ?? SlotFlags.All;
     }
 
     /// <summary>Whether anyone can see the visor of a custom body: by where on it that is, and gone with its part.</summary>
@@ -245,7 +254,7 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
     {
         if (!TryComp<HumanoidAppearanceComponent>(uid, out var humanoid)
             || !BodyRigRules.Showing(rig, humanoid.BodyRigPresent)[part]
-            || WGVisorParts.IsUnderHeadgear(rig, part, humanoid, LayerOf(uid)))
+            || WGVisorParts.IsUnderHeadgear(rig, part, humanoid, CoveredBy(uid)))
             return false;
 
         if (WGVisorParts.IsOnFace(rig, part))
@@ -278,6 +287,14 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
     public void Refresh(Entity<WGProtogenVisorComponent> ent)
     {
         UpdateAction(ent);
+        if (ent.Comp.Optional
+            && TryComp<HumanoidAppearanceComponent>(ent, out var humanoid)
+            && ent.Comp.Hides != humanoid.Visor.Length > 0)
+        {
+            ent.Comp.Hides = !ent.Comp.Hides;
+            _hiding.WgHideAgain(ent);
+        }
+
         var (shown, effect) = Look(ent);
         if (shown == ent.Comp.Shown && effect == ent.Comp.Effect || _timing.CurTime < ent.Comp.NextLook)
             return;

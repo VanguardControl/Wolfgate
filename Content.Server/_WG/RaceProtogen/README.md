@@ -74,7 +74,9 @@ free text and no drawing by hand.
 - **An IPC** has a screen (`WGVisorKind.Screen`, which the strings get as `$kind`). `heads` names the seven chassis heads that are a
   monitor, by marking. Any other head has nothing to show it on, and the editor says so. The glass of every monitor is five pixels wide
   and high, so the parts of a face are closer together there (`spread`). It starts as an amber tube with lines. A mask leaves it in
-  sight and a helmet hides it, as with the screen marking.
+  sight, and so does an open helmet. A helmet that closes over the face hides it.
+- **Covered** goes by the snout layer (`WGVisorHeads.IsCovered`), as what closes over a face hides that. Neither machine species hides its
+  snout, so `HideLayerClothingSystem` does it only for one whose player made a visor.
 - **The head in the editor** is the one the character spawns with. The profile of an IPC whose player never picked a chassis has none, so
   `WGVisorHeads.Find` adds the default first, as the body does.
 - **Change Screen** has the moods on its wheel, so an IPC has no second action. It leaves them out where there is no screen to show them. `WGLiveScreenSystem` in `RaceIpc` keeps the pictures. A mood
@@ -128,6 +130,7 @@ Tests: `VisorTest`, `VisorDrawTest`, `VisorDesignTest`, `VisorBodyTest`, `Machin
 
 ### Shared
 
+- [`Content.Shared/_WG/RaceProtogen/Visor/HideLayerClothingSystem.Visor.cs`](../../../Content.Shared/_WG/RaceProtogen/Visor/HideLayerClothingSystem.Visor.cs)
 - [`Content.Shared/_WG/RaceProtogen/Visor/HumanoidAppearanceComponent.Visor.cs`](../../../Content.Shared/_WG/RaceProtogen/Visor/HumanoidAppearanceComponent.Visor.cs)
 - [`Content.Shared/_WG/RaceProtogen/Visor/HumanoidCharacterProfile.Visor.cs`](../../../Content.Shared/_WG/RaceProtogen/Visor/HumanoidCharacterProfile.Visor.cs)
 - [`Content.Shared/_WG/RaceProtogen/Visor/WGProtogenVisorComponent.cs`](../../../Content.Shared/_WG/RaceProtogen/Visor/WGProtogenVisorComponent.cs)
@@ -200,6 +203,7 @@ Tests: `VisorTest`, `VisorDrawTest`, `VisorDesignTest`, `VisorBodyTest`, `Machin
   - another head of an IPC can have a screen or none
 - [`Content.Server/Bed/BedSystem.cs`](../../Bed/BedSystem.cs): a Protogen that leaves its sensors awake gives up the sleep bonus
 - [`Content.Server/Database/ServerDbBase.cs`](../../Database/ServerDbBase.cs): a visor the player made goes there too
+- [`Content.Shared/Clothing/EntitySystems/HideLayerClothingSystem.cs`](../../../Content.Shared/Clothing/EntitySystems/HideLayerClothingSystem.cs): a visor its player made is covered with the snout
 - [`Content.Shared/Humanoid/SharedHumanoidAppearanceSystem.cs`](../../../Content.Shared/Humanoid/SharedHumanoidAppearanceSystem.cs)
   - copies wear the same visor
   - the visor the player made

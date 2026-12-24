@@ -148,12 +148,32 @@ public sealed class MachineVisorTest : WolfmedGameTest
         {
             Assert.That(SEntMan.GetComponent<WGProtogenVisorComponent>(synth).Shown, Is.Null, "a mood was sent through a gas mask.");
             Assert.That(SEntMan.System<InventorySystem>().TryUnequip(synth, "mask", silent: true, force: true), Is.True);
-            SEntMan.System<SharedHumanoidAppearanceSystem>().LoadProfile(synth, HumanoidCharacterProfile.DefaultWithSpecies("Synth"));
+            SEntMan.System<SharedHumanoidAppearanceSystem>().LoadProfile(synth, Profile("Synth", string.Empty, null));
         });
         await RunSeconds(1.5f);
         Assert.That(await Look(synth, marking), Is.EqualTo((true, false, false)), "the marking didn't come back.");
         await Server.WaitAssertion(() =>
             Assert.That(SEntMan.GetComponent<WGProtogenVisorComponent>(synth).ActionEntity, Is.Null, "the wheel stayed."));
+    }
+
+    /// <summary>A character is dressed before its looks are loaded, so a helmet that was there first has to hide the visor too.</summary>
+    [Test]
+    public async Task AHelmetWornFromTheStartHidesIt([Values("IPC", "Synth")] string species)
+    {
+        var map = await CreateTestMap();
+        EntityUid body = default;
+        await Server.WaitAssertion(() =>
+        {
+            body = Spawn(map, species, string.Empty);
+            var helmet = SEntMan.SpawnAttachedTo("ClothingHeadHelmetEVA", map.GridCoords);
+            Assert.That(SEntMan.System<InventorySystem>().TryEquip(body, helmet, "head", silent: true, force: true), Is.True);
+            SEntMan.System<SharedHumanoidAppearanceSystem>().LoadProfile(body, Profile(species, Start(species), null));
+        });
+        await RunSeconds(1.5f);
+        Assert.That((await Look(body, null)).Own, Is.False, "it shows through the helmet.");
+        await Server.WaitAssertion(() => Assert.That(SEntMan.System<InventorySystem>().TryUnequip(body, "head", silent: true, force: true), Is.True));
+        await RunSeconds(1.5f);
+        Assert.That((await Look(body, null)).Own, Is.True, "it didn't come back.");
     }
 
     /// <summary>Moods and pictures make room for each other, and what is wrong with the chassis goes over both.</summary>
@@ -409,7 +429,10 @@ public sealed class MachineVisorTest : WolfmedGameTest
 
     private static HumanoidCharacterProfile Profile(string species, string code, string? marking)
     {
-        var profile = HumanoidCharacterProfile.DefaultWithSpecies(species).WithVisor(code);
+        // With the markings a new character of the species has.
+        var profile = HumanoidCharacterProfile.DefaultWithSpecies(species)
+            .WithCharacterAppearance(HumanoidCharacterAppearance.DefaultWithSpecies(species))
+            .WithVisor(code);
         return marking == null
             ? profile
             : profile.WithCharacterAppearance(profile.Appearance.WithMarkings(profile.Appearance.Markings.Append(new Marking(marking, 1)).ToList()));

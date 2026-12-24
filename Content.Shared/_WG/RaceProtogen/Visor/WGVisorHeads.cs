@@ -1,5 +1,6 @@
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
+using Content.Shared.Inventory;
 using Content.Shared.Preferences;
 using Robust.Shared.Prototypes;
 
@@ -11,16 +12,7 @@ public static class WGVisorHeads
     /// <summary>The head of a body, or null for one that has nothing to show a visor on.</summary>
     public static ProtoId<WGVisorHeadPrototype>? Find(WGProtogenVisorComponent visor, HumanoidAppearanceComponent humanoid)
     {
-        if (visor.Heads.Count == 0)
-            return visor.Head;
-
-        foreach (var worn in humanoid.MarkingSet.Markings.Values)
-        {
-            if (Find(visor, worn) is { } head)
-                return head;
-        }
-
-        return null;
+        return Find(visor, humanoid.MarkingSet.Markings.Values);
     }
 
     /// <summary>
@@ -63,6 +55,37 @@ public static class WGVisorHeads
         }
 
         return null;
+    }
+
+    /// <summary>The head among the markings of a body or of a part that came off it.</summary>
+    public static ProtoId<WGVisorHeadPrototype>? Find(WGProtogenVisorComponent visor, IEnumerable<List<Marking>> markings)
+    {
+        if (visor.Heads.Count == 0)
+            return visor.Head;
+
+        foreach (var worn in markings)
+        {
+            if (Find(visor, worn) is { } head)
+                return head;
+        }
+
+        return null;
+    }
+
+    /// <summary>Whether what a body wears goes over the visor on its own head.</summary>
+    public static bool IsCovered(WGProtogenVisorComponent visor, HumanoidAppearanceComponent humanoid)
+    {
+        return humanoid.PermanentlyHidden.Contains(HumanoidVisualLayers.Snout)
+            || humanoid.HiddenLayers.TryGetValue(HumanoidVisualLayers.Snout, out var slots) && (slots & visor.CoveredBy) != SlotFlags.NONE;
+    }
+
+    /// <summary>
+    /// Whether clothing hides a layer for the sake of the visor. Machines don't hide their snout, so this goes only for one
+    /// whose player made a visor, and the others look as they did.
+    /// </summary>
+    public static bool HidesLayer(WGProtogenVisorComponent? visor, HumanoidAppearanceComponent humanoid, HumanoidVisualLayers layer)
+    {
+        return visor is { Optional: true } && layer == HumanoidVisualLayers.Snout && humanoid.Visor.Length > 0;
     }
 
     /// <summary>Whether a visor the player made takes the place of a marking.</summary>

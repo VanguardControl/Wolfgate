@@ -10,7 +10,8 @@
     action: null
     layer: HeadSide
     above: [ HeadSide ]
-    # A mask leaves the glass in sight.
+    # A mask and an open helmet leave the glass in sight.
+    coveredBy: HEAD
     hiddenWithFace: false
     # The heads that are a monitor. The others have nothing to show a face on.
     heads:

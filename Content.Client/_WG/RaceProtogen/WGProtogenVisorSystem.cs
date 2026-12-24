@@ -295,7 +295,7 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
 
         WGVisorSprite? own = null;
         if (place.Cut != null
-            && !WGVisorParts.IsUnderHeadgear(place.Variant.Rig, place.Part, humanoid, visor.Layer)
+            && !WGVisorParts.IsUnderHeadgear(place.Variant.Rig, place.Part, humanoid, visor.CoveredBy)
             && _prototypes.TryIndex(visor.Shown ?? visor.RestMood, out var mood))
         {
             var ready = _sprites.OnBody(humanoid.Visor, mood, place.Cut, _still, visor.Effect != WGVisorEffect.None, IsClientSide(uid), out var made);
@@ -372,7 +372,7 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
     private void DrawOwn(Entity<WGProtogenVisorComponent, HumanoidAppearanceComponent, SpriteComponent> body, WGVisorSprite own)
     {
         var (uid, visor, humanoid, sprite) = body;
-        var shown = !humanoid.HiddenLayers.ContainsKey(visor.Layer) && !humanoid.PermanentlyHidden.Contains(visor.Layer);
+        var shown = !WGVisorHeads.IsCovered(visor, humanoid);
         var above = _sprite.LayerMapTryGet((uid, sprite), visor.Layer, out var index, false) ? index : -1;
         var reports = visor.Shown is { } mood && _prototypes.TryIndex(mood, out var proper) && proper.Status;
         var color = Color.White;
