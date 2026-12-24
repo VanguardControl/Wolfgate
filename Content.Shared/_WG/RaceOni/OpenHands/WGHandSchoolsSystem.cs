@@ -47,6 +47,19 @@ public sealed partial class WGHandSchoolsSystem : EntitySystem
         Refresh((uid, schools));
     }
 
+    /// <summary>Opens the hidden school to someone, or takes it away again. Whoever stood in it is back to plain hands.</summary>
+    public void SetDrunk(EntityUid uid, bool drunk)
+    {
+        if (!TryComp<WGHandSchoolsComponent>(uid, out var schools) || schools.Drunk == drunk)
+            return;
+
+        var stood = _melee.CurrentMode(uid, uid).ID == schools.Hidden.Id;
+        schools.Drunk = drunk;
+        Refresh((uid, schools));
+        if (stood)
+            _melee.SetFistMode(uid, schools.Plain);
+    }
+
     /// <summary>Those picked first, and the usual ones for whatever is left open.</summary>
     private void Refresh(Entity<WGHandSchoolsComponent> ent)
     {
@@ -57,6 +70,9 @@ public sealed partial class WGHandSchoolsSystem : EntitySystem
             if (modes.Count <= ent.Comp.Max && !modes.Contains(school))
                 modes.Add(school);
         }
+
+        if (ent.Comp.Drunk)
+            modes.Add(ent.Comp.Hidden);
 
         ent.Comp.Modes = modes;
         Dirty(ent);

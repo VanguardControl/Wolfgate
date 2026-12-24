@@ -1,5 +1,6 @@
 using Content.Server._WG.WolfChem.Narcotics;
 using Content.Shared._WG.RaceOni.Aim;
+using Content.Shared._WG.RaceOni.OpenHands;
 using Content.Shared._WG.RaceOni.SharedGourd;
 using Content.Shared._WG.WolfChem.Narcotics;
 using Content.Shared._WG.Wolfmed.Reagents;
@@ -20,6 +21,7 @@ public sealed partial class WGSakeSystem : EntitySystem
     [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private WGAlcoholSystem _alcohol = default!;
+    [Dependency] private WGHandSchoolsSystem _schools = default!;
     [Dependency] private WGOniAimSystem _aim = default!;
     [Dependency] private WolfmedPainReliefSystem _relief = default!;
 
@@ -91,6 +93,7 @@ public sealed partial class WGSakeSystem : EntitySystem
 
             Dirty(ent);
             _aim.Refresh(ent);
+            _schools.SetDrunk(ent, drunk);
             _popup.PopupEntity(Loc.GetString(drunk ? "wg-oni-sake-drunk" : "wg-oni-sake-wears-off"), ent, ent, PopupType.Medium);
         }
 
@@ -115,6 +118,7 @@ public sealed partial class WGSakeSystem : EntitySystem
 
     private void OnRejuvenate(Entity<WGSakeStateComponent> ent, ref RejuvenateEvent args)
     {
+        _schools.SetDrunk(ent, false);
         RemComp<WGSakeStateComponent>(ent);
     }
 }

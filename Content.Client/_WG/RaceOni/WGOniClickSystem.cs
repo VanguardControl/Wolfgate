@@ -1,3 +1,4 @@
+using Content.Shared._WG.RaceOni.DrunkenSchool;
 using Content.Shared._WG.RaceOni.TwoPalms;
 using Robust.Client.GameObjects;
 using Robust.Client.Player;
@@ -28,7 +29,7 @@ public sealed partial class WGOniClickSystem : EntitySystem
         var down = _input.CmdStates.GetState(EngineKeyFunctions.Use) == BoundKeyState.Down;
         var pressed = down && !_down;
         _down = down;
-        if (pressed && _player.LocalEntity is { } uid && HasComp<WGPalmLockComponent>(uid))
+        if (pressed && _player.LocalEntity is { } uid && (HasComp<WGPalmLockComponent>(uid) || HasComp<WGFellFlatComponent>(uid)))
             RaiseNetworkEvent(new WGOniClickEvent());
     }
 }
