@@ -6,17 +6,9 @@ namespace Content.Shared._WG.AdBeacon;
 [CVarDefs]
 public sealed class WGAdBeaconCVars
 {
-    /// <summary>Thalers for each base character, whitespace not counted, before the range multiplier.</summary>
-    public static readonly CVarDef<float> PricePerCharacter =
-        CVarDef.Create("wg.ad_beacon.price_per_character", 1f, CVar.SERVER | CVar.REPLICATED);
-
-    /// <summary>Characters an advert gets at the base price. Any after these cost the extra price.</summary>
-    public static readonly CVarDef<int> BaseCharacters =
-        CVarDef.Create("wg.ad_beacon.base_characters", 50, CVar.SERVER | CVar.REPLICATED);
-
-    /// <summary>Thalers for each character past the base ones.</summary>
-    public static readonly CVarDef<float> PricePerExtraCharacter =
-        CVarDef.Create("wg.ad_beacon.price_per_extra_character", 5f, CVar.SERVER | CVar.REPLICATED);
+    /// <summary>Thalers for each ship that gets an advert.</summary>
+    public static readonly CVarDef<int> Price =
+        CVarDef.Create("wg.ad_beacon.price", 500, CVar.SERVER | CVar.REPLICATED);
 
     /// <summary>Most thalers a beacon holds.</summary>
     public static readonly CVarDef<int> MaxCash =
@@ -26,17 +18,13 @@ public sealed class WGAdBeaconCVars
     public static readonly CVarDef<int> MaxTextLength =
         CVarDef.Create("wg.ad_beacon.max_text_length", 200, CVar.SERVER | CVar.REPLICATED);
 
-    /// <summary>Metres an advert reaches ships at the base price, and the least it can be set to.</summary>
+    /// <summary>Least range an advert can be set to, in metres. New beacons start with it.</summary>
     public static readonly CVarDef<float> ShipRange =
         CVarDef.Create("wg.ad_beacon.ship_range", 500f, CVar.SERVER | CVar.REPLICATED);
 
     /// <summary>Farthest an advert can reach ships, in metres.</summary>
     public static readonly CVarDef<float> ShipRangeMax =
         CVarDef.Create("wg.ad_beacon.ship_range_max", 3000f, CVar.SERVER | CVar.REPLICATED);
-
-    /// <summary>Price multiplier at the farthest ship range. It rises evenly from 1 at the base range.</summary>
-    public static readonly CVarDef<float> ShipRangeMultiplierMax =
-        CVarDef.Create("wg.ad_beacon.ship_range_multiplier_max", 3f, CVar.SERVER | CVar.REPLICATED);
 
     /// <summary>Seconds before an advertiser can reach the same ship again.</summary>
     public static readonly CVarDef<float> Cooldown =

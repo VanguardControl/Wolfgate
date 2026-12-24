@@ -21,11 +21,11 @@ Each change of text is admin logged with its author. Selling the ship clears the
 before the used lot copies the ship. The cash stays in the machine.
 
 The shared `WGAdBeaconCashSystem` adds deposits together, up to `wg.ad_beacon.max_cash`. A beacon can't be switched on
-empty. The price depends on how far away the ship is, up to the price at the set range. A beacon with less cash than
-that top price stays on and shows it is out of funds. It sends nothing until there is enough, then carries on by itself.
+empty. Each ship that gets the advert costs a flat 500 thalers. A beacon with less cash than that stays on and shows
+it is out of funds. It sends nothing until there is enough, then carries on by itself.
 
-The range is 500 to 3,000 m. The least range is also the distance up to which the price stays at its lowest. The window
-lets a lower number be typed, and the server raises it on saving.
+The range is 500 to 3,000 m and doesn't change the price. The window lets a lower number be typed, and the server raises
+it on saving.
 
 The screen shows whether the beacon is off, on, out of funds or without power, and waves leave the aerial for about two
 seconds after an advert goes out. `WGAdBeaconSystem.Visuals.cs` picks what it shows. The sprite is by Mal (vinylspiders
@@ -55,7 +55,6 @@ Entry points:
   whatever the box says.
 - `WGAdBeaconSystem.GetAdPilots` lists the players flying ships from helms without Block Ads on.
 - The client `WGHelmBroadcastSystem` gives the broadcasts this player may see, and the one to show on the key and strip.
-- `WGAdPricing.Price` with `WGAdRates.Read` gives the price at a distance, on the server and the client.
 
 Tuning is in `WGAdBeaconCVars` (`wg.ad_beacon.*`).
 
@@ -81,7 +80,6 @@ Tuning is in `WGAdBeaconCVars` (`wg.ad_beacon.*`).
 - [`Content.Shared/_WG/AdBeacon/WGAdBeaconCVars.cs`](../../../Content.Shared/_WG/AdBeacon/WGAdBeaconCVars.cs)
 - [`Content.Shared/_WG/AdBeacon/WGAdBeaconUi.cs`](../../../Content.Shared/_WG/AdBeacon/WGAdBeaconUi.cs)
 - [`Content.Shared/_WG/AdBeacon/WGAdBeaconVisuals.cs`](../../../Content.Shared/_WG/AdBeacon/WGAdBeaconVisuals.cs)
-- [`Content.Shared/_WG/AdBeacon/WGAdPricing.cs`](../../../Content.Shared/_WG/AdBeacon/WGAdPricing.cs)
 - [`Content.Shared/_WG/AdBeacon/WGHelmBroadcastsComponent.cs`](../../../Content.Shared/_WG/AdBeacon/WGHelmBroadcastsComponent.cs)
 - [`Content.Shared/_WG/AdBeacon/WGShipBlockAdsComponent.cs`](../../../Content.Shared/_WG/AdBeacon/WGShipBlockAdsComponent.cs)
 
@@ -103,10 +101,6 @@ Tuning is in `WGAdBeaconCVars` (`wg.ad_beacon.*`).
 - [`Content.IntegrationTests/Tests/_WG/AdBeacon/WGAdBeaconTest.Helm.cs`](../../../Content.IntegrationTests/Tests/_WG/AdBeacon/WGAdBeaconTest.Helm.cs)
 - [`Content.IntegrationTests/Tests/_WG/AdBeacon/WGAdBeaconTest.Station.cs`](../../../Content.IntegrationTests/Tests/_WG/AdBeacon/WGAdBeaconTest.Station.cs)
 - [`Content.IntegrationTests/Tests/_WG/AdBeacon/WGAdBeaconTest.Visuals.cs`](../../../Content.IntegrationTests/Tests/_WG/AdBeacon/WGAdBeaconTest.Visuals.cs)
-
-### Unit tests
-
-- [`Content.Tests/_WG/AdBeacon/WGAdPricingTest.cs`](../../../Content.Tests/_WG/AdBeacon/WGAdPricingTest.cs)
 
 ### Prototypes
 

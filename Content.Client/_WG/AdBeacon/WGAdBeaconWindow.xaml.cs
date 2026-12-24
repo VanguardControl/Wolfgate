@@ -10,7 +10,7 @@ using Robust.Shared.Utility;
 
 namespace Content.Client._WG.AdBeacon;
 
-/// <summary>Edits a beacon's advert, showing its price as the operator types.</summary>
+/// <summary>Edits a beacon's advert.</summary>
 [GenerateTypedNameReferences]
 public sealed partial class WGAdBeaconWindow : FancyWindow
 {
@@ -137,7 +137,7 @@ public sealed partial class WGAdBeaconWindow : FancyWindow
         LengthLabel.Text = Loc.GetString("wg-ad-beacon-length", ("length", settings.Text.Length), ("limit", limit));
         LengthLabel.FontColorOverride = settings.Text.Length > limit ? BadColor : null;
 
-        ShowPrice(settings.Text, settings.ShipRange);
+        ShipPriceLabel.Text = Loc.GetString("wg-ad-beacon-price-ship", ("price", _cfg.GetCVar(WGAdBeaconCVars.Price)));
         RefreshButtons();
 
         if (_state is not { } state)
@@ -151,18 +151,6 @@ public sealed partial class WGAdBeaconWindow : FancyWindow
             _ => BadColor,
         };
         SwitchButton.Text = Loc.GetString(state.Enabled ? "wg-ad-beacon-switch-off" : "wg-ad-beacon-switch-on");
-    }
-
-    /// <summary>Shows what one ship costs, from the closest to one at the set range.</summary>
-    private void ShowPrice(string text, int range)
-    {
-        var rates = WGAdRates.Read(_cfg);
-        var low = WGAdPricing.Price(text, 0f, rates);
-        var high = WGAdPricing.Price(text, range, rates);
-        ShipPriceLabel.Text = low == high
-            ? Loc.GetString("wg-ad-beacon-price-ship", ("price", low))
-            : Loc.GetString("wg-ad-beacon-price-ship", ("price", Loc.GetString("wg-ad-beacon-price-spread", ("low", low), ("high", high))));
-        ShipPriceLabel.ToolTip = low == high ? null : Loc.GetString("wg-ad-beacon-price-ship-tooltip");
     }
 
     private void RefreshButtons()

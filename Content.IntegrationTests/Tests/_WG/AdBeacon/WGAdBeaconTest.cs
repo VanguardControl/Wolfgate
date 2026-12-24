@@ -59,8 +59,8 @@ public sealed partial class WGAdBeaconTest : GameTest
 ";
 
     private const string Text = "Burgers! 500 thay each";
-    private const int Price = 19;
-    private const int Cash = 1000;
+    private const int Price = 500;
+    private const int Cash = 10000;
 
     // Longer than the system's two seconds between checks.
     private const float OneCheck = 2.5f;
@@ -274,26 +274,14 @@ public sealed partial class WGAdBeaconTest : GameTest
         await AssertCash(Cash - Price);
     }
 
-    [TestCase(300f, Price)]
-    [TestCase(1000f, 27)]
-    public async Task AShipCostsWhatItsDistanceDoes(float distance, int price)
+    [Test]
+    public async Task EveryShipCostsTheSame([Values(300f, 1000f)] float distance)
     {
         await SetupPilotedShip(new Vector2(distance, 0f));
         await Server.WaitPost(() => SEntMan.GetComponent<WGAdBeaconComponent>(_beacon).ShipRange = 2000f);
         await RunSeconds(OneCheck);
         await AssertPlays(1, "a ship in range did not get the advert.");
-        await AssertCash(Cash - price);
-    }
-
-    [TestCase(41, 0)]
-    [TestCase(42, 1)]
-    public async Task ABeaconNeedsItsTopPriceEvenForACloseShip(int cash, int plays)
-    {
-        await SetupPilotedShip(Near, cash);
-        await Server.WaitPost(() => SEntMan.GetComponent<WGAdBeaconComponent>(_beacon).ShipRange = 2000f);
-        await RunSeconds(OneCheck);
-        await AssertPlays(plays, "the beacon did not go by the price at its range.");
-        await AssertCash(cash - plays * Price);
+        await AssertCash(Cash - Price);
     }
 
     [Test]

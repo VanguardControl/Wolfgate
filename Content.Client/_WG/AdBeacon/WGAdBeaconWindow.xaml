@@ -15,7 +15,7 @@
         </GridContainer>
         <CheckBox Name="ShowShipCheck" Text="{Loc 'wg-ad-beacon-show-ship'}"/>
         <PanelContainer StyleClasses="LowDivider"/>
-        <Label Name="ShipPriceLabel" MouseFilter="Pass"/>
+        <Label Name="ShipPriceLabel"/>
         <BoxContainer Orientation="Horizontal">
             <Label Name="CashLabel" HorizontalExpand="True"/>
             <Button Name="WithdrawButton" Text="{Loc 'wg-ad-beacon-withdraw'}"/>

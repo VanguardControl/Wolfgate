@@ -24,12 +24,7 @@ You can buy the ad beacon as a flatpack, or construct one using a board printed 
 
 ## Pricing
 
-Thalers are paid for each ship that receives the ad.
-
-- The first 50 characters cost 1 thaler each, then 5 each after that.
-- The price is the same up to 500 m, then rises with distance, up to 3 times as much at 3,000 m.
-
-For example, "Burgers! 500 thalers each" costs 22 thalers for a ship within 500 m, 31 at 1,000 m and 49 at 2,000 m.
+Each ship that receives your ad costs 500 thalers, no matter how long the ad is or how far away the ship is.
 
 ## Who Gets It
 

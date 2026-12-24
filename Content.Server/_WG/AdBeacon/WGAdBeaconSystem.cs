@@ -265,8 +265,7 @@ public sealed partial class WGAdBeaconSystem : EntitySystem
         if (!visit.IsDue || ReceivedRecently(ship, now) || !channel.Reaches(ship))
             return true;
 
-        // A visit lasts a little past the range, but no ship costs more than the price at the range.
-        var price = WGAdPricing.Price(advert.Text, Math.Min(distance, state.ShipRange), WGAdRates.Read(_cfg));
+        var price = _cfg.GetCVar(WGAdBeaconCVars.Price);
         if (price > 0 && !_cash.TryCashPayment(beacon, price, out _))
             return false;
 
@@ -277,10 +276,10 @@ public sealed partial class WGAdBeaconSystem : EntitySystem
         return true;
     }
 
-    /// <summary>Whether the cash covers the most this beacon can charge for one ship.</summary>
-    private bool CanAfford(Entity<WGAdBeaconComponent> beacon)
+    /// <summary>Whether the cash covers one ship.</summary>
+    private bool CanAfford(EntityUid beacon)
     {
-        return _cash.GetCashBalance(beacon) >= WGAdPricing.Price(beacon.Comp.Text, beacon.Comp.ShipRange, WGAdRates.Read(_cfg));
+        return _cash.GetCashBalance(beacon) >= _cfg.GetCVar(WGAdBeaconCVars.Price);
     }
 
     private bool ReceivedRecently(EntityUid ship, TimeSpan now)

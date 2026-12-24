@@ -10,8 +10,6 @@ wg-ad-beacon-ship-range = Max Range (m)
 wg-ad-beacon-show-ship = Show Ship Name and Coordinates
 
 wg-ad-beacon-price-ship = Price per Ship: {$price} thalers
-wg-ad-beacon-price-spread = {$low} to {$high}
-wg-ad-beacon-price-ship-tooltip = Closer ships cost less.
 wg-ad-beacon-cash = Cash: {$cash} / {$limit} thalers
 wg-ad-beacon-withdraw = Withdraw
 wg-ad-beacon-save = Save
