@@ -3,6 +3,7 @@ using Content.Shared._Goobstation.Weapons.Multihit;
 using Content.Shared._Mono.Claws;
 using Content.Shared._Onyx.Wounds;
 using Content.Shared._WG.CharacterSize;
+using Content.Shared._WG.RaceOni.Feats;
 using Content.Shared._WG.RaceOni.Tripod;
 using Content.Shared._WG.Wolfmed.Wounds;
 using Content.Shared.CombatMode;
@@ -766,12 +767,13 @@ public sealed partial class WGMeleeCombatSystem : EntitySystem
 
     /// <summary>
     /// Whether a body can guard and parry: alive, unstunned and in combat mode, standing or not, so a floored fighter
-    /// can turn blows aside and finish standing. One planted as a gun mount (RaceOni) can't.
+    /// can turn blows aside and finish standing. One planted as a gun mount, or in a feat of
+    /// strength (RaceOni), can't.
     /// </summary>
     public bool CanGuard(EntityUid uid)
     {
         return _mobState.IsAlive(uid) && !HasComp<StunnedComponent>(uid) && !HasComp<WGPlantedComponent>(uid)
-               && _combatMode.IsInCombatMode(uid);
+               && !HasComp<WGOniFeatComponent>(uid) && _combatMode.IsInCombatMode(uid);
     }
 
     /// <summary>The melee weapon a body holds, or the body itself when it fights with its fists.</summary>

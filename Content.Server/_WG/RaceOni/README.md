@@ -158,6 +158,10 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 - [`Content.Server/_WG/RaceOni/Feast/WGFeastSystem.cs`](Feast/WGFeastSystem.cs)
 - [`Content.Server/_WG/RaceOni/HoldDoor/WGDoorComingDownComponent.cs`](HoldDoor/WGDoorComingDownComponent.cs)
 - [`Content.Server/_WG/RaceOni/HoldDoor/WGHoldDoorSystem.cs`](HoldDoor/WGHoldDoorSystem.cs)
+- [`Content.Server/_WG/RaceOni/HoldOn/AtmosphereSystem.HoldOn.cs`](HoldOn/AtmosphereSystem.HoldOn.cs)
+- [`Content.Server/_WG/RaceOni/HoldOn/ShuttleSystem.HoldOn.cs`](HoldOn/ShuttleSystem.HoldOn.cs)
+- [`Content.Server/_WG/RaceOni/HoldOn/WGHoldOnSystem.cs`](HoldOn/WGHoldOnSystem.cs)
+- [`Content.Server/_WG/RaceOni/HoldOn/WGOniAnchoredComponent.cs`](HoldOn/WGOniAnchoredComponent.cs)
 - [`Content.Server/_WG/RaceOni/OneArm/CarryingSystem.OneArm.cs`](OneArm/CarryingSystem.OneArm.cs)
 - [`Content.Server/_WG/RaceOni/OneArm/WGOneArmCarrySystem.cs`](OneArm/WGOneArmCarrySystem.cs)
 - [`Content.Server/_WG/RaceOni/OneArm/WGOnOneArmComponent.cs`](OneArm/WGOnOneArmComponent.cs)
@@ -184,11 +188,14 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 - [`Content.Shared/_WG/RaceOni/Challenge/WGArmWrestlingSystem.cs`](../../../Content.Shared/_WG/RaceOni/Challenge/WGArmWrestlingSystem.cs)
 - [`Content.Shared/_WG/RaceOni/Feast/WGFeastHostComponent.cs`](../../../Content.Shared/_WG/RaceOni/Feast/WGFeastHostComponent.cs)
 - [`Content.Shared/_WG/RaceOni/Feast/WGStuffedSystem.cs`](../../../Content.Shared/_WG/RaceOni/Feast/WGStuffedSystem.cs)
+- [`Content.Shared/_WG/RaceOni/Feats/WGOniFeatComponent.cs`](../../../Content.Shared/_WG/RaceOni/Feats/WGOniFeatComponent.cs)
+- [`Content.Shared/_WG/RaceOni/Feats/WGOniFeatSystem.cs`](../../../Content.Shared/_WG/RaceOni/Feats/WGOniFeatSystem.cs)
 - [`Content.Shared/_WG/RaceOni/HoldDoor/WGDoorHolderComponent.cs`](../../../Content.Shared/_WG/RaceOni/HoldDoor/WGDoorHolderComponent.cs)
 - [`Content.Shared/_WG/RaceOni/HoldDoor/WGHeldDoorComponent.cs`](../../../Content.Shared/_WG/RaceOni/HoldDoor/WGHeldDoorComponent.cs)
 - [`Content.Shared/_WG/RaceOni/HoldDoor/WGHeldDoorSystem.cs`](../../../Content.Shared/_WG/RaceOni/HoldDoor/WGHeldDoorSystem.cs)
 - [`Content.Shared/_WG/RaceOni/HoldDoor/WGHoldingDoorComponent.cs`](../../../Content.Shared/_WG/RaceOni/HoldDoor/WGHoldingDoorComponent.cs)
 - [`Content.Shared/_WG/RaceOni/HoldDoor/WGRaiseDoorDoAfterEvent.cs`](../../../Content.Shared/_WG/RaceOni/HoldDoor/WGRaiseDoorDoAfterEvent.cs)
+- [`Content.Shared/_WG/RaceOni/HoldOn/WGOniAnchorComponent.cs`](../../../Content.Shared/_WG/RaceOni/HoldOn/WGOniAnchorComponent.cs)
 - [`Content.Shared/_WG/RaceOni/OneArm/WGOneArmCarrierComponent.cs`](../../../Content.Shared/_WG/RaceOni/OneArm/WGOneArmCarrierComponent.cs)
 - [`Content.Shared/_WG/RaceOni/OpenHands/WGMeleeCombatSystem.OpenHands.cs`](../../../Content.Shared/_WG/RaceOni/OpenHands/WGMeleeCombatSystem.OpenHands.cs)
 - [`Content.Shared/_WG/RaceOni/OpenHands/WGOpenHandsComponent.cs`](../../../Content.Shared/_WG/RaceOni/OpenHands/WGOpenHandsComponent.cs)
@@ -216,6 +223,7 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 
 - [`Content.Client/_WG/RaceOni/WGArmWrestleUiSystem.cs`](../../../Content.Client/_WG/RaceOni/WGArmWrestleUiSystem.cs)
 - [`Content.Client/_WG/RaceOni/WGArmWrestleWindow.cs`](../../../Content.Client/_WG/RaceOni/WGArmWrestleWindow.cs)
+- [`Content.Client/_WG/RaceOni/WGOniFeatSignSystem.cs`](../../../Content.Client/_WG/RaceOni/WGOniFeatSignSystem.cs)
 - [`Content.Client/_WG/RaceOni/WGShoulderedVisualsSystem.cs`](../../../Content.Client/_WG/RaceOni/WGShoulderedVisualsSystem.cs)
 - [`Content.Client/_WG/RaceOni/WGTripodVisualsSystem.cs`](../../../Content.Client/_WG/RaceOni/WGTripodVisualsSystem.cs)
 
@@ -224,7 +232,9 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/ArmWrestleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/ArmWrestleTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/FeastTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/FeastTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/HoldDoorTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/HoldDoorTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/RaceOni/HoldOnTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/HoldOnTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/OneArmCarryTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/OneArmCarryTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/RaceOni/OniTestClient.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/OniTestClient.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/OniTestFloor.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/OniTestFloor.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/OniWeaponsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/OniWeaponsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/OpenHandsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/OpenHandsTest.cs)
@@ -238,7 +248,9 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 - [`Resources/Prototypes/_WG/RaceOni/body.yml`](../../../Resources/Prototypes/_WG/RaceOni/body.yml)
 - [`Resources/Prototypes/_WG/RaceOni/challenge.yml`](../../../Resources/Prototypes/_WG/RaceOni/challenge.yml)
 - [`Resources/Prototypes/_WG/RaceOni/feast.yml`](../../../Resources/Prototypes/_WG/RaceOni/feast.yml)
+- [`Resources/Prototypes/_WG/RaceOni/feats.yml`](../../../Resources/Prototypes/_WG/RaceOni/feats.yml)
 - [`Resources/Prototypes/_WG/RaceOni/gourd.yml`](../../../Resources/Prototypes/_WG/RaceOni/gourd.yml)
+- [`Resources/Prototypes/_WG/RaceOni/hold_on.yml`](../../../Resources/Prototypes/_WG/RaceOni/hold_on.yml)
 - [`Resources/Prototypes/_WG/RaceOni/open_hands.yml`](../../../Resources/Prototypes/_WG/RaceOni/open_hands.yml)
 - [`Resources/Prototypes/_WG/RaceOni/stand_behind.yml`](../../../Resources/Prototypes/_WG/RaceOni/stand_behind.yml)
 - [`Resources/Prototypes/_WG/RaceOni/tripod.yml`](../../../Resources/Prototypes/_WG/RaceOni/tripod.yml)
@@ -251,6 +263,7 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 - [`Resources/Locale/en-US/_WG/RaceOni/general.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/general.ftl)
 - [`Resources/Locale/en-US/_WG/RaceOni/gourd.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/gourd.ftl)
 - [`Resources/Locale/en-US/_WG/RaceOni/hold-door.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/hold-door.ftl)
+- [`Resources/Locale/en-US/_WG/RaceOni/hold-on.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/hold-on.ftl)
 - [`Resources/Locale/en-US/_WG/RaceOni/one-arm.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/one-arm.ftl)
 - [`Resources/Locale/en-US/_WG/RaceOni/open-hands.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/open-hands.ftl)
 - [`Resources/Locale/en-US/_WG/RaceOni/shoulder-load.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/shoulder-load.ftl)
@@ -261,6 +274,11 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 ## Non-modular edits
 
 - [`Content.Server/_EE/Carrying/CarryingSystem.cs`](../../_EE/Carrying/CarryingSystem.cs): a carry on one arm by choice is slower
+- [`Content.Server/Atmos/EntitySystems/AtmosphereSystem.HighPressureDelta.cs`](../../Atmos/EntitySystems/AtmosphereSystem.HighPressureDelta.cs): an Oni with a grip on the deck holds their group against the wind
+- [`Content.Server/Shuttles/Systems/ShuttleSystem.FasterThanLight.cs`](../../Shuttles/Systems/ShuttleSystem.FasterThanLight.cs): an Oni's group keeps its feet
+- [`Content.Server/Shuttles/Systems/ShuttleSystem.Impact.cs`](../../Shuttles/Systems/ShuttleSystem.Impact.cs)
+  - an Oni with a grip on the deck keeps their group in place
+  - hurt by the crash, but not thrown
 - [`Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml`](../../../Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml): a gourd of sake for Oni
 - [`Resources/Prototypes/Loadouts/loadout_groups.yml`](../../../Resources/Prototypes/Loadouts/loadout_groups.yml): a gourd of sake for Oni
 - [`Resources/Prototypes/Nyanotrasen/Entities/Mobs/Species/oni.yml`](../../../Resources/Prototypes/Nyanotrasen/Entities/Mobs/Species/oni.yml): carrying crates and people, holding doors

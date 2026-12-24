@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Content.Server.Carrying;
 using Content.Shared._WG.CharacterSize;
+using Content.Shared._WG.RaceOni.Feats;
 using Content.Shared._WG.RaceOni.HoldDoor;
 using Content.Shared._WG.RaceOni.ShoulderLoad;
 using Content.Shared.ActionBlocker;
@@ -34,6 +35,7 @@ public sealed partial class WGOniStrengthSystem : EntitySystem
         if (!CanKeep(uid))
             reason = "wg-oni-refuse-out";
         else if (HasComp<WGShoulderingComponent>(uid) || HasComp<WGHoldingDoorComponent>(uid) || HasComp<CarryingComponent>(uid)
+                 || HasComp<WGOniFeatComponent>(uid)
                  || HasComp<BeingCarriedComponent>(uid) || HasComp<WGShoulderRideComponent>(uid)
                  || TryComp<BuckleComponent>(uid, out var buckle) && buckle.Buckled)
             reason = "wg-oni-refuse-busy";

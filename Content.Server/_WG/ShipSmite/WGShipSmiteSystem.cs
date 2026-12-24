@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using Content.Server._NF.Shuttles.Components;
 using Content.Server._WG.Encounters.Components;
+using Content.Server._WG.RaceOni.HoldOn;
 using Content.Server._WG.ShipAdmin;
 using Content.Server.Administration.Logs;
 using Content.Server.Administration.Managers;
@@ -54,6 +55,7 @@ public sealed partial class WGShipSmiteSystem : EntitySystem
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private ShuttleSystem _shuttle = default!;
     [Dependency] private ThrowingSystem _throwing = default!;
+    [Dependency] private WGHoldOnSystem _holdOn = default!;
     [Dependency] private WGShipAdminSystem _ships = default!;
 
     private const int Pulses = 6;
@@ -287,7 +289,8 @@ public sealed partial class WGShipSmiteSystem : EntitySystem
     private void Throw(Entity<MapGridComponent> ship, EntityUid uid, Angle direction)
     {
         // It may have been picked up, buckled in or deleted since the pulse began.
-        if (TerminatingOrDeleted(uid) || !_physicsQuery.TryComp(uid, out var body) || !IsLoose(uid, body, ship))
+        if (TerminatingOrDeleted(uid) || !_physicsQuery.TryComp(uid, out var body) || !IsLoose(uid, body, ship)
+            || _holdOn.TryEndure(uid, WGShipJolt.Crash))
             return;
 
         var from = Transform(uid).LocalPosition;
