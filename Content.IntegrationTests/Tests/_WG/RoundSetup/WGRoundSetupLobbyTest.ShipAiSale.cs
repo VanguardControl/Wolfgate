@@ -185,6 +185,14 @@ public sealed partial class WGRoundSetupLobbyTest
                 {
                     server.CfgMan.SetCVar(MonoCVars.DepositEnabled, true);
                 }
+
+                em.RemoveComponent<BankAccountComponent>(ai);
+                var unknown = loc.GetString("wg-ship-ai-sell-no-account");
+                Assert.That(sales.TrySell(ai, helm, out refusal), Is.False, "The helm sold the ship of an AI without an account.");
+                Assert.That(refusal, Is.EqualTo(unknown));
+                Assert.That(sales.TryShiftEndSell(ai, ai, out refusal), Is.False, "The panel sold the ship of an AI without an account.");
+                Assert.That(refusal, Is.EqualTo(unknown));
+                Assert.That(server.System<WGShipAccessSystem>().IsOwner(ai, ship), Is.True, "The AI should keep its ship.");
             });
         });
     }

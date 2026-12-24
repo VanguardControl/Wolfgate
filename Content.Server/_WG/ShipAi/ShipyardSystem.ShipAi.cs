@@ -29,7 +29,7 @@ public sealed partial class ShipyardSystem
     public EntityUid? SellingAi => _wgSellingAi;
 
     /// <summary>What the running sale has paid the AI.</summary>
-    private int _wgAiPaid;
+    private int? _wgAiPaid;
 
     /// <summary>
     /// The shipyard console that pays most for the ship, among those at the station it is docked to that a person with the
@@ -111,16 +111,16 @@ public sealed partial class ShipyardSystem
     /// Runs the console's sale for an AI. Once it is sold the card is used up. If the sale is turned down, the card goes back
     /// into the core and the refusal is the console's own reason.
     /// </summary>
-    public bool TryAiSell(EntityUid ai, EntityUid card, EntityUid console, out int paid, out string? refusal) =>
+    public bool TryAiSell(EntityUid ai, EntityUid card, EntityUid console, out int? paid, out string? refusal) =>
         TryAiSell(ai, card, console, AiSaleHost, out paid, out refusal);
 
     /// <summary>
     /// The shift-end panel's sale for an AI: the main station's shipyard buys the ship wherever it is, and everyone else
     /// aboard is moved to that station first.
     /// </summary>
-    public bool TryShiftEndAiSell(EntityUid ai, EntityUid card, out int paid, out string? refusal)
+    public bool TryShiftEndAiSell(EntityUid ai, EntityUid card, out int? paid, out string? refusal)
     {
-        paid = 0;
+        paid = null;
         refusal = null;
         if (_wgSellingAi != null || !CanShiftEndSell(card, out var ship, out var console, out refusal))
             return false;
@@ -129,9 +129,9 @@ public sealed partial class ShipyardSystem
         return TryAiSell(ai, card, console, ShiftEndHost, out paid, out refusal);
     }
 
-    private bool TryAiSell(EntityUid ai, EntityUid card, EntityUid console, EntProtoId hostProto, out int paid, out string? refusal)
+    private bool TryAiSell(EntityUid ai, EntityUid card, EntityUid console, EntProtoId hostProto, out int? paid, out string? refusal)
     {
-        paid = 0;
+        paid = null;
         refusal = null;
         if (_wgSellingAi != null || MetaData(console).EntityPrototype?.ID is not { } proto ||
             !_wgShiftEndContainers.TryGetContainingContainer(card, out var core))
@@ -145,7 +145,7 @@ public sealed partial class ShipyardSystem
                 return false;
 
             _wgSellingAi = ai;
-            _wgAiPaid = 0;
+            _wgAiPaid = null;
             sold = TryHostedSell(host, ai, uiKey, card, out refusal);
             paid = _wgAiPaid;
             return sold;

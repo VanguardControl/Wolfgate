@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using Content.Server._CorvaxNext.Silicons.Borgs;
+using Content.Server._NF.Bank;
 using Content.Server._NF.CryoSleep;
 using Content.Server._NF.Shipyard.Systems;
 using Content.Server._WG.AiCores;
@@ -14,6 +15,7 @@ using Content.Server.Shuttles.Components;
 using Content.Server.Station.Systems;
 using Content.Shared._Mono.CCVar;
 using Content.Shared._NF.Bank;
+using Content.Shared._NF.Bank.Components;
 using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._WG.ShipAi;
 using Content.Shared.Containers;
@@ -41,6 +43,7 @@ public sealed record WGAiSaleOffer(EntityUid Ship, EntityUid Card, EntityUid Con
 /// </summary>
 public sealed partial class WGAiSellUpSystem : EntitySystem
 {
+    [Dependency] private BankSystem _bank = default!;
     [Dependency] private EuiManager _eui = default!;
     [Dependency] private GhostSystem _ghost = default!;
     [Dependency] private IChatManager _chat = default!;
@@ -177,7 +180,7 @@ public sealed partial class WGAiSellUpSystem : EntitySystem
     /// </summary>
     public bool TryShiftEndSell(EntityUid body, EntityUid ai, out string? refusal)
     {
-        if (!CanBePaid(out refusal))
+        if (!CanBePaid(ai, out refusal))
             return false;
 
         refusal = Loc.GetString("wg-ship-ai-sell-refused");
@@ -209,10 +212,19 @@ public sealed partial class WGAiSellUpSystem : EntitySystem
         return true;
     }
 
-    /// <summary>Whether the bank takes deposits. Without them a sale would take the ship and pay the AI nothing.</summary>
-    private bool CanBePaid([NotNullWhen(false)] out string? refusal)
+    /// <summary>
+    /// Whether the bank takes deposits and knows the AI's account. Otherwise a sale would take the ship and pay the AI
+    /// nothing.
+    /// </summary>
+    private bool CanBePaid(EntityUid ai, [NotNullWhen(false)] out string? refusal)
     {
-        refusal = _cfg.GetCVar(MonoCVars.DepositEnabled) ? null : Loc.GetString("wg-ship-ai-sell-no-deposits");
+        refusal = null;
+        if (!_cfg.GetCVar(MonoCVars.DepositEnabled))
+            refusal = Loc.GetString("wg-ship-ai-sell-no-deposits");
+        else if (!HasComp<BankAccountComponent>(ai) || !TryComp<ActorComponent>(_stationAi.WGBodyOf(ai), out var actor)
+                 || !_bank.TryGetBalance(actor.PlayerSession, out _))
+            refusal = Loc.GetString("wg-ship-ai-sell-no-account");
+
         return refusal == null;
     }
 
@@ -268,7 +280,7 @@ public sealed partial class WGAiSellUpSystem : EntitySystem
             return false;
         }
 
-        if (!CanBePaid(out refusal))
+        if (!CanBePaid(ai, out refusal))
             return false;
 
         if (!_shipyard.TryGetAiSaleConsole(ai, card, ship, out var console, out var station, out var price, out var blocked))
@@ -308,13 +320,20 @@ public sealed partial class WGAiSellUpSystem : EntitySystem
         return true;
     }
 
-    /// <summary>Ends the round of an AI that was paid for its ship, and tells its player what it got.</summary>
-    private void Finish(ICommonSession session, EntityUid ai, EntityUid console, string ship, string station, int paid)
+    /// <summary>Ends the round of an AI whose ship is sold, and tells its player what it got: null if the bank turned the money away.</summary>
+    private void Finish(ICommonSession session, EntityUid ai, EntityUid console, string ship, string station, int? paid)
     {
         LeaveRound(ai, console);
         QueueDel(ai);
+        if (paid is not { } price)
+        {
+            Log.Error($"The bank turned away what {session} was due for the ship {ship}.");
+            _chat.DispatchServerMessage(session, Loc.GetString("wg-ship-ai-sell-unpaid", ("ship", ship), ("station", station)));
+            return;
+        }
+
         _chat.DispatchServerMessage(session, Loc.GetString("wg-ship-ai-sell-done", ("ship", ship), ("station", station),
-            ("price", BankSystemExtensions.ToSpesoString(paid))));
+            ("price", BankSystemExtensions.ToSpesoString(price))));
     }
 
     /// <summary>Makes an AI's player a ghost, as leaving by cryo would, with its shorter wait to respawn. Returns the ghost.</summary>
