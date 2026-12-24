@@ -7,10 +7,9 @@ no telecom server, `:]`. No headset or key has it.
   them: in the prototype for those three species (`WGTrinaryBody`), and put on or taken off by `WGTrinarySystem` each time a
   profile's biotype and species are settled on a mob (`WGBiotypeSettledEvent`). Where the body holds encryption keys, the channel goes
   in the holder's built-in channels, so it stays when the keys are cut out.
-- **Cyborgs and AIs**: the channel is a built-in channel of the cyborg's key slots, and one more on the lists of the AI cores. An AI out in a
+- **Cyborgs and AIs**, of every faction, Syndicate, Remnants and xenoborgs included: the channel is a built-in channel of the cyborg's key slots, and one more on the lists of the AI cores. An AI out in a
   cyborg brings its own channels, as before.
-- **Left out**: Syndicate and Remnant cyborgs and AI cores and all xenoborgs, which are at war with everyone else on it, and AIs on an
-  intellicard, MMIs, pAIs, bots and vending machines.
+- **Left out**: AIs on an intellicard, MMIs, pAIs, bots and vending machines.
 
 `RadioSystem.WgFirstTime` sends a player each radio line once, however many of their radios are on the channel: a headset and a
 body both have shortband. The chat box lists the channel from `WGTrinary`, since a body converted in play has its channels on
@@ -46,13 +45,8 @@ Tests: `TrinaryTest`, and `BorgRadioKeysTest` for the cyborg's key slots.
   - not again after the radio in their body
   - the noise once too
 - [`Content.Server/Radio/EntitySystems/RadioSystem.cs`](../../Radio/EntitySystems/RadioSystem.cs): not again after their headset
-- [`Resources/Prototypes/_Mono/Entities/Mobs/Cyborgs/base_borg_chassis.yml`](../../../Resources/Prototypes/_Mono/Entities/Mobs/Cyborgs/base_borg_chassis.yml): not for those at war with every other machine
-- [`Resources/Prototypes/_Mono/Entities/Mobs/Player/silicon.yml`](../../../Resources/Prototypes/_Mono/Entities/Mobs/Player/silicon.yml)
-  - not for those at war with every other machine
-  - the machines' channel
-- [`Resources/Prototypes/Entities/Mobs/Cyborgs/base_borg_chassis.yml`](../../../Resources/Prototypes/Entities/Mobs/Cyborgs/base_borg_chassis.yml)
-  - the machines' channel
-  - not for those at war with every other machine
+- [`Resources/Prototypes/_Mono/Entities/Mobs/Player/silicon.yml`](../../../Resources/Prototypes/_Mono/Entities/Mobs/Player/silicon.yml): the machines' channel
+- [`Resources/Prototypes/Entities/Mobs/Cyborgs/base_borg_chassis.yml`](../../../Resources/Prototypes/Entities/Mobs/Cyborgs/base_borg_chassis.yml): the machines' channel
 - [`Resources/Prototypes/Entities/Mobs/Player/silicon.yml`](../../../Resources/Prototypes/Entities/Mobs/Player/silicon.yml): the machines' channel
 
 <!-- WOLFGATE-GENERATED END -->

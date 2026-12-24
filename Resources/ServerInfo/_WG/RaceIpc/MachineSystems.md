@@ -7,7 +7,7 @@
   [color=#1fb0ff]Trinary[/color] ([color=#1fb0ff]:\][/color]) is the machines' own radio channel. It needs no headset, no key and no telecom server, and it reaches everywhere.
 
   - Every IPC, Synth and Protogen has it, and so does anyone with the Synthetic biotype, whatever their species.
-  - Most cyborgs and ship AIs are on it too. Syndicate cyborgs and xenoborgs aren't.
+  - Every cyborg and ship AI is on it too, xenoborgs and other hostile machines included. Mind what you say.
 
   ## Give a Reading
 

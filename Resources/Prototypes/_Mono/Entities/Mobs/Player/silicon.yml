@@ -185,8 +185,6 @@
     - SyndicateAgent
   - type: AccessReader
     access: [["SyndicateAgent"], ["NuclearOperative"]]
-  - type: EncryptionKeyHolder # WOLFGATE(Trinary): not for those at war with every other machine
-    wgBuiltInChannels: []
   - type: IntrinsicRadioTransmitter
     channels:
     - Common
@@ -441,11 +439,13 @@
     - Common
     - Remnants
     - Traffic
+    - Trinary # WOLFGATE(Trinary): the machines' channel
   - type: ActiveRadio
     channels:
     - Common
     - Remnants
     - Traffic
+    - Trinary # WOLFGATE(Trinary): the machines' channel
   - type: CollectiveMind
     channels:
     - Binary
@@ -1008,12 +1008,14 @@
     - Traffic
     - Xenoborg
     - Mothership
+    - Trinary # WOLFGATE(Trinary): the machines' channel
   - type: ActiveRadio
     channels:
     - Common
     - Traffic
     - Xenoborg
     - Mothership
+    - Trinary # WOLFGATE(Trinary): the machines' channel
   - type: CollectiveMind
     channels:
     - Binary

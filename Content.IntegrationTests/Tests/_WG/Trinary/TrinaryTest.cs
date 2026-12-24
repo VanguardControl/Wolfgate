@@ -109,40 +109,50 @@ public sealed class TrinaryTest : WolfmedGameTest
         });
     }
 
+    /// <summary>Cyborgs and AI cores of every side are on it, next to the channels they had.</summary>
     [Test]
-    public async Task HostileMachinesAreLeftOut()
+    public async Task CyborgsAndAisOfEverySide()
     {
         var map = await CreateTestMap();
 
         await Server.WaitAssertion(() =>
         {
-            foreach (var borg in new[] { "BorgChassisGeneric", "TSFBorgChassisEngineer", "PDVBorgChassisEngineer" })
-            {
-                Assert.That(IsOn(SEntMan.SpawnAttachedTo(borg, map.GridCoords)), Is.True, borg);
-            }
-
-            foreach (var borg in new[] { "BorgChassisSyndicateAssault", "XenoborgChassisEngineer", "BorgChassisRedacted" })
-            {
-                Assert.That(IsOn(SEntMan.SpawnAttachedTo(borg, map.GridCoords)), Is.False, borg);
-            }
-
-            foreach (var (ai, on) in new[]
+            foreach (var (borg, own) in new[]
                      {
-                         ("AiHeld", true),
-                         ("AiHeldVessel", true),
-                         ("AiHeldTSFMC", true),
-                         ("AiHeldPDV", true),
-                         ("AiHeldSec", true),
-                         ("AiHeldXenoborg", false),
-                         ("AiHeldRedacted", false),
+                         ("BorgChassisGeneric", "Science"),
+                         ("TSFBorgChassisEngineer", "Traffic"),
+                         ("PDVBorgChassisEngineer", "Traffic"),
+                         ("BorgChassisSyndicateAssault", "Syndicate"),
+                         ("BorgChassisRedacted", "Remnants"),
+                         ("XenoborgChassisEngineer", "Xenoborg"),
+                     })
+            {
+                var uid = SEntMan.SpawnAttachedTo(borg, map.GridCoords);
+                Assert.That(IsOn(uid), Is.True, borg);
+                Assert.That(Has(uid, own), Is.True, $"{borg} lost {own}.");
+            }
+
+            foreach (var (ai, own) in new[]
+                     {
+                         ("AiHeld", "Command"),
+                         ("AiHeldVessel", "Traffic"),
+                         ("AiHeldTSFMC", "Nfsd"),
+                         ("AiHeldPDV", "Freelance"),
+                         ("AiHeldSec", "Security"),
+                         ("AiHeldXenoborg", "Mothership"),
+                         ("AiHeldRedacted", "Remnants"),
                      })
             {
                 var proto = SProtoMan.Index<EntityPrototype>(ai);
                 Assert.That(proto.TryComp<ActiveRadioComponent>(out var receiver, SEntMan.ComponentFactory), Is.True);
-                Assert.That(receiver!.Channels.Any(channel => channel.Id == Channel), Is.EqualTo(on), ai);
+                Assert.That(receiver!.Channels.Select(channel => channel.Id), Is.SupersetOf(new[] { Channel, own }), ai);
                 Assert.That(proto.TryComp<IntrinsicRadioTransmitterComponent>(out var transmitter, SEntMan.ComponentFactory), Is.True);
-                Assert.That(transmitter!.Channels.Any(channel => channel.Id == Channel), Is.EqualTo(on), ai);
+                Assert.That(transmitter!.Channels.Select(channel => channel.Id), Is.SupersetOf(new[] { Channel, own }), ai);
             }
+
+            // An AI on an intellicard only listens to the common channel, as before.
+            Assert.That(SProtoMan.Index<EntityPrototype>("AiHeldIntellicard").TryComp<ActiveRadioComponent>(out var card, SEntMan.ComponentFactory), Is.True);
+            Assert.That(card!.Channels.Any(channel => channel.Id == Channel), Is.False);
         });
     }
 

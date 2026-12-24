@@ -281,10 +281,6 @@
     - Xenoborg
   - type: AccessReader
     access: [["Xenoborg"]]
-  # WOLFGATE(Trinary) START: not for those at war with every other machine
-  - type: EncryptionKeyHolder
-    wgBuiltInChannels: []
-  # WOLFGATE END
   - type: ShowElectrocutionHUD
   - type: IntrinsicRadioTransmitter
     channels:

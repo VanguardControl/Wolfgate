@@ -531,8 +531,6 @@
     - SyndicateAgent
   - type: AccessReader
     access: [["SyndicateAgent"], ["NuclearOperative"]]
-  - type: EncryptionKeyHolder # WOLFGATE(Trinary): not for those at war with every other machine
-    wgBuiltInChannels: []
   - type: SiliconLawProvider
     laws: SyndicateStatic
     subverted: true
