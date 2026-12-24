@@ -9,6 +9,7 @@ using Content.Server._WG.Encounters.Systems;
 using Content.Server._WG.NpcCrew.Systems;
 using Content.Server._WG.ReaverCampaign.Components;
 using Content.Server._WG.ReaverCampaign.Systems;
+using Content.Shared._WG.Newbie;
 using Content.Shared._WG.NpcCrew;
 using Content.Shared._WG.SectorControl;
 using Robust.Shared.GameObjects;
@@ -89,6 +90,55 @@ public sealed class WGReaverRaidTest : WGReaverTestBase
             Assert.That(campaign.TryLaunchRaid(), Is.False);
             Assert.That(Raids(), Has.Count.EqualTo(1));
         });
+    }
+
+    /// <summary>A new player's ship is raided by the pack, with guns, and never by boarders; without the tag boarders come too.</summary>
+    [Test]
+    public async Task BoardersAreNotSentAtANewbieShip()
+    {
+        await StartCampaign();
+        EntityUid target = default;
+        await Server.WaitAssertion(() =>
+        {
+            FoundAt(Home);
+            target = SpawnGrid(CentreOf(Home.Neighbour(1)) + new Vector2(0f, 1500f), "Test Hauler");
+            Board(target);
+        });
+
+        for (var i = 0; i < 8; i++)
+            Assert.That(await Launch(true), Is.EqualTo(Pack), "A new player's ship was sent boarders.");
+
+        var boarded = false;
+        for (var i = 0; i < 20 && !boarded; i++)
+            boarded = await Launch(false) == Boarders;
+
+        Assert.That(boarded, Is.True, "Precondition: an untagged ship is sent boarders.");
+        return;
+
+        // One raid at the ship, ended at once, and the ship's time off after it forgotten.
+        async Task<string> Launch(bool tagged)
+        {
+            var kind = string.Empty;
+            await Server.WaitAssertion(() =>
+            {
+                // Set each time: the ship has no new owner, so the refresh takes the tag off again.
+                if (tagged)
+                    SEntMan.EnsureComponent<WGNewbieShipComponent>(target);
+                else
+                    SEntMan.RemoveComponent<WGNewbieShipComponent>(target);
+
+                var campaign = Server.System<WGReaverCampaignSystem>();
+                Assert.That(campaign.TryLaunchRaid(), Is.True);
+                var raid = Raids().Single();
+                Assert.That(SEntMan.GetComponent<WGReaverRaidComponent>(raid).Target, Is.EqualTo(target));
+                kind = SEntMan.GetComponent<WGEncounterComponent>(raid).Prototype.Id;
+                Server.System<WGEncounterSystem>().End(raid);
+                campaign.State()!.Raided.Remove(target);
+            });
+            // The raid's hull is gone before the next one needs clear space.
+            await RunTicks(5);
+            return kind;
+        }
     }
 
     /// <summary>Every third raid goes for a station, prowling round it; a core station only from the fourth tier, and a raided one is left alone.</summary>

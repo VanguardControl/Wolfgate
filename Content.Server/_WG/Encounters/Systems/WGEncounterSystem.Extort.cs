@@ -602,12 +602,15 @@ public sealed partial class WGEncounterSystem
         });
     }
 
-    /// <summary>Its mark, if it is still there to go for and not berthed at a station.</summary>
+    /// <summary>
+    /// Its mark, if it is still there to go for, not berthed at a station and not a new player's ship. Boarding is all an
+    /// extorter threatens, so it makes no demand of a ship it can't board.
+    /// </summary>
     private bool ExtortMark(WGEncounterShipState ship, WGExtortState extort, out EntityUid mark)
     {
         mark = extort.Mark ?? default;
         return extort.Mark != null && !TerminatingOrDeleted(mark) && Transform(mark).MapID == Transform(ship.Grid).MapID
-               && !DockedAtStation(mark) && !_stealth.ShipUnseen(mark);
+               && !DockedAtStation(mark) && !_stealth.ShipUnseen(mark) && !_newbies.IsNewbieShip(mark);
     }
 
     private string ExtortMarkName(WGExtortState extort)

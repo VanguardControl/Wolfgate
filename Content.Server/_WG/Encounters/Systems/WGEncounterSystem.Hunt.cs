@@ -79,6 +79,18 @@ public sealed partial class WGEncounterSystem
             status = _objectives.QueueStatus(ship.Grid, ship.Group);
         }
 
+        // A prey that turns out to be a new player's is let go before anyone boards it. One whose raid is flown is only
+        // being left behind, and that goes on.
+        if (ship.Prey is { } newcomer && SparesNewbie(ship, newcomer)
+            && (ship.Boarded != newcomer || CurrentOrder(ship) == WGCrewObjectiveKind.Loot))
+        {
+            CallOffRun(ship, newcomer);
+            if (!free)
+                return false;
+
+            status = _objectives.QueueStatus(ship.Grid, ship.Group);
+        }
+
         if (ship.Prey is { } docked && !TerminatingOrDeleted(docked) && _docking.AreGridsDocked(ship.Grid, docked))
         {
             Raid(ship, docked);
@@ -161,12 +173,19 @@ public sealed partial class WGEncounterSystem
                 return false;
 
             hunt.Misses = 0;
-            ship.Prey = NearestCrewedShip(ship.Grid, neutral: ship.NeutralCompanies);
+            ship.Prey = NearestCrewedShip(ship.Grid, neutral: ship.NeutralCompanies, boarding: true);
             if (ship.Prey is not { } found)
                 return true;
 
             prey = found;
             status = null;
+        }
+
+        // Asked again as the order to dock is given: a raid broken off above may have left nobody aboard.
+        if (status is null or "dock-failed" or "target-lost" && SparesNewbie(ship, prey))
+        {
+            CallOffRun(ship, prey);
+            return free;
         }
 
         // No orders yet, or the last run at the prey failed or lost it: go again.
@@ -175,6 +194,29 @@ public sealed partial class WGEncounterSystem
             return false;
 
         return true;
+    }
+
+    /// <summary>
+    /// Whether a ship is a new player's that this one may not board. Once its crew are aboard the tag changes nothing,
+    /// or a ship could shake off a raid by changing pilots.
+    /// </summary>
+    private bool SparesNewbie(WGEncounterShipState ship, EntityUid prey)
+    {
+        return _newbies.IsNewbieShip(prey) && ship.RaidEnds == null && !PartyAboard(ship, prey);
+    }
+
+    /// <summary>Drops a prey and holds, casting off first if already docked with it.</summary>
+    private void CallOffRun(WGEncounterShipState ship, EntityUid prey)
+    {
+        Log.Info($"Encounter ship {ToPrettyString(ship.Grid)} lets {ToPrettyString(prey)} go: it is a new player's ship.");
+        ship.Prey = null;
+        HuntRecordFor(ship.Grid).Misses = 0;
+        var queue = new List<WGCrewObjective>();
+        if (_docking.AreGridsDocked(ship.Grid, prey))
+            queue.Add(new WGCrewObjective { Kind = WGCrewObjectiveKind.Undock });
+
+        queue.Add(new WGCrewObjective { Kind = WGCrewObjectiveKind.Hold });
+        _objectives.SetQueue(ship.Grid, ship.Group, queue);
     }
 
     /// <summary>Orders a raid on a ship: dock and loot it, stay a while, cast off and fly clear.</summary>
@@ -278,9 +320,12 @@ public sealed partial class WGEncounterSystem
     /// <summary>Whether any of the ship's crew are alive aboard the ship it boarded.</summary>
     private bool PartyAboard(WGEncounterShipState ship)
     {
-        if (ship.Boarded is not { } prey || TerminatingOrDeleted(prey))
-            return false;
+        return ship.Boarded is { } prey && !TerminatingOrDeleted(prey) && PartyAboard(ship, prey);
+    }
 
+    /// <summary>Whether any of the ship's crew are alive aboard another ship.</summary>
+    private bool PartyAboard(WGEncounterShipState ship, EntityUid prey)
+    {
         var crew = EntityQueryEnumerator<WGCrewComponent, TransformComponent>();
         while (crew.MoveNext(out var uid, out var member, out var xform))
         {
@@ -446,10 +491,10 @@ public sealed partial class WGEncounterSystem
     /// <summary>
     /// The nearest ship on the same map with a living player aboard, within <paramref name="range"/>: not part of an
     /// encounter, not a station or outpost or docked to one, not one this hunter has given up on and none of
-    /// <paramref name="except"/>.
+    /// <paramref name="except"/>. With <paramref name="boarding"/>, nor a new player's ship.
     /// </summary>
     private EntityUid? NearestCrewedShip(EntityUid hunter, float range = float.MaxValue, ICollection<EntityUid>? except = null,
-        List<string>? neutral = null)
+        List<string>? neutral = null, bool boarding = false)
     {
         var shunned = _huntRecords.TryGetValue(hunter, out var hunt) ? hunt.Shunned : null;
         var here = _transform.GetMapCoordinates(hunter);
@@ -461,6 +506,7 @@ public sealed partial class WGEncounterSystem
             if (xform.GridUid is not { } grid || grid == hunter || xform.MapID != here.MapId
                 || HasComp<GhostComponent>(uid) || _mobs.IsDead(uid) || HasComp<WGEncounterGridComponent>(grid)
                 || !_playerShips.IsPlayerShip(grid)
+                || boarding && _newbies.IsNewbieShip(grid)
                 || DockedAtStation(grid)
                 || _stealth.ShipUnseen(grid)
                 || shunned != null && shunned.Contains(grid)
