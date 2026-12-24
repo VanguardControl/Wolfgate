@@ -6,6 +6,7 @@ using Content.Shared.GameTicking;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Mind;
 using Content.Shared.Mobs;
+using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Timing;
@@ -37,6 +38,7 @@ public sealed partial class WGCasualtyEventSystem : EntitySystem
     private readonly Dictionary<EntityUid, (EntityUid Ship, TimeSpan At)> _dead = new();
     private readonly Dictionary<EntityUid, TimeSpan> _patients = new();
     private readonly Dictionary<EntityUid, int> _deaths = new();
+    private readonly HashSet<EntityUid> _living = new();
     private readonly List<EntityUid> _over = new();
 
     public override void Initialize()
@@ -95,12 +97,36 @@ public sealed partial class WGCasualtyEventSystem : EntitySystem
 
         foreach (var (ship, deaths) in _deaths)
         {
-            if (deaths < DeathsAboard || _people.CountAboard(ship) != 1)
+            if (deaths < DeathsAboard || _people.CountAboard(ship) != 1 || !OneLeft(ship))
                 continue;
 
             var detail = Loc.GetString("wg-live-event-last-alive-detail", ("ship", _people.GridName(ship)), ("count", deaths));
             _people.Report(ship, $"last-alive:{ship}", ship, "wg-live-event-last-alive", detail, WGLiveEventUrgency.Urgent, lasts);
         }
+    }
+
+    /// <summary>
+    /// Whether no more than one player's body aboard is alive, those whose players are disconnected or ghosting counted
+    /// in. It goes through the round's minds, and only for a ship players have died on.
+    /// </summary>
+    private bool OneLeft(EntityUid ship)
+    {
+        _living.Clear();
+        foreach (var person in _people.People)
+        {
+            if (person.Grid == ship)
+                _living.Add(person.Uid);
+        }
+
+        var minds = AllEntityQuery<MindComponent>();
+        while (minds.MoveNext(out var mind))
+        {
+            if (mind.UserId != null && mind.OwnedEntity is { } body && !TerminatingOrDeleted(body) && Transform(body).GridUid == ship
+                && HasComp<MobStateComponent>(body) && !_mobState.IsDead(body))
+                _living.Add(body);
+        }
+
+        return _living.Count <= 1;
     }
 
     /// <summary>Notes whoever is under the knife: only bodies with a do-after running are looked at, not every mob.</summary>
@@ -111,7 +137,8 @@ public sealed partial class WGCasualtyEventSystem : EntitySystem
         {
             foreach (var doAfter in doAfters.DoAfters.Values)
             {
-                if (!doAfter.Cancelled && !doAfter.Completed && doAfter.Args.Event is SurgeryDoAfterEvent && doAfter.Args.Target is { } patient)
+                // The step is raised at the patient; its target is the body part.
+                if (!doAfter.Cancelled && !doAfter.Completed && doAfter.Args.Event is SurgeryDoAfterEvent && doAfter.Args.EventTarget is { } patient)
                     _patients[patient] = now;
             }
         }

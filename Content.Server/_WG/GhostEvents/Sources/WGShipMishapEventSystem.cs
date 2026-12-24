@@ -35,13 +35,14 @@ public sealed partial class WGShipMishapEventSystem : EntitySystem
             return;
 
         var speed = (int) args.ClosingSpeed;
-        var detail = _people.IsVessel(other)
+        var named = _people.IsVessel(other);
+        var detail = named
             ? Loc.GetString("wg-live-event-crash-detail-ships", ("ship", _people.GridName(ship)), ("other", _people.GridName(other)), ("speed", speed))
             : Loc.GetString("wg-live-event-crash-detail", ("ship", _people.GridName(ship)), ("speed", speed));
 
         // One row for the pair, whichever of them reports the blow.
         var key = $"crash:{Math.Min(ship.Id, other.Id)}-{Math.Max(ship.Id, other.Id)}";
-        _people.Report(ship, key, ship, "wg-live-event-crash", detail, WGLiveEventUrgency.Notable, CrashLasts);
+        _people.Report(ship, key, ship, "wg-live-event-crash", detail, WGLiveEventUrgency.Notable, CrashLasts, named ? other : null);
     }
 
     private void OnSample(ref WGLiveEventSampleEvent args)

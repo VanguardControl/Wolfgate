@@ -39,7 +39,7 @@ public sealed partial class WGHazardEventSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
-        SubscribeLocalEvent<WGLiveEventSampleEvent>(OnSample);
+        SubscribeLocalEvent<WGLiveEventSampleEvent>(OnSample, after: [typeof(WGShipFightEventSystem)]);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => _hot.Clear());
     }
 

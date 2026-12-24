@@ -20,9 +20,10 @@ public sealed partial class WGLivePeopleSystem
 
     /// <summary>
     /// Reports an event aboard a grid. A cloaked ship gives nothing away, and what happens at a station whose own warp
-    /// is for admins only is for them only too.
+    /// is for admins only is for them only too, as is an event whose line names such a station as <paramref name="other"/>.
     /// </summary>
-    public void Report(EntityUid? grid, string key, EntityUid target, LocId title, string? detail, WGLiveEventUrgency urgency, TimeSpan lasts)
+    public void Report(EntityUid? grid, string key, EntityUid target, LocId title, string? detail, WGLiveEventUrgency urgency, TimeSpan lasts,
+        EntityUid? other = null)
     {
         if (grid is { } hull && Cloaked(hull))
         {
@@ -30,7 +31,7 @@ public sealed partial class WGLivePeopleSystem
             return;
         }
 
-        _events.Report(key, new WGLiveEvent(target, title, detail, urgency, _timing.CurTime, AdminPlace(grid)), lasts);
+        _events.Report(key, new WGLiveEvent(target, title, detail, urgency, _timing.CurTime, AdminPlace(grid) || AdminPlace(other)), lasts);
     }
 
     /// <summary>Whether a ship hides from radar altogether.</summary>

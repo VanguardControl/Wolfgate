@@ -58,7 +58,7 @@ public sealed partial class WGCloseCombatEventSystem : EntitySystem
     {
         base.Initialize();
         SubscribeLocalEvent<ActorComponent, DamageChangedEvent>(OnDamaged);
-        SubscribeLocalEvent<WGLiveEventSampleEvent>(OnSample);
+        SubscribeLocalEvent<WGLiveEventSampleEvent>(OnSample, after: [typeof(WGBoardingEventSystem)]);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => _skirmishes.Clear());
         Subs.CVar(_cfg, WGLiveEventCVars.CombatHits, value => _minHits = value, true);
         Subs.CVar(_cfg, WGLiveEventCVars.CombatSeconds, value => _quiet = TimeSpan.FromSeconds(value), true);
