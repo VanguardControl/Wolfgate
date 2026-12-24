@@ -87,6 +87,29 @@ A Diona plucks its stomach, its lungs or an extra nymph in one second, tells it 
   deleted on the way, it drops what it carries.
 - Giving it up kills it, for a Diona whose nymph is in a bag it can't reach.
 
+## Three nymphs in a coat
+
+After the body has come apart, the head uses an action on a long coat on the floor, with two others within two tiles, and five
+seconds later they walk off as one short stranger (`WGNymphCoatSystem`). `coats` on `WGCoatWearer` lists the coats, and whatever
+is made from one counts too.
+
+- The stack is a mob of its own, `WGNymphCoat`, with the three nymphs whole in a container. The head's player only visits it, so
+  their mind never leaves the head nymph and the wait for a new body runs on.
+- The others are the Diona's own that nobody plays, or ones whose player agreed through `PlayerAsk`. That yes is the player's, for
+  thirty seconds. A second press goes on without whoever hasn't answered.
+- The picture is three nymphs one above the other, then the coat's and the hat's own worn pictures from its two inventory slots.
+- It is named after the coat's prototype, so a name written on the coat is never borrowed. The feet show in the details range, a
+  health analyzer reads the head nymph (`WGScanTargetEvent`), and anyone can open the coat in three seconds.
+- One hand without a body part, for things up to Normal. The pockets are emptied first and stay shut. An ID in the hand works as
+  held IDs do.
+- A nymph speaks only its own tongue. The coat speaks the common one as well, and whatever the Diona knew. So do the two below,
+  under a voice from the belt or the hem, and their chirping accent is put aside until they are out.
+- The head can let ghosts take the two below. They are sent back to being ghosts when it ends, because a played nymph can't be
+  gathered.
+- It ends on a shove (the attempt), a thrown thing, damage, a stun, a knockdown (slips, jumps and crashes), fire, any
+  container, the coat coming off, a nymph dying, the player leaving, and its own deletion. All of these go through `ComeApart`, in
+  the next tick or at once on deletion: items, coat and nymphs come out, and the damage is split three ways.
+
 ## The gestalt grows
 
 In bright light, neither hungry nor thirsty, a Diona buds an extra nymph every 25 minutes, or every 15 while rooted, up to three.
@@ -184,6 +207,8 @@ costs 66 hunger and 120 thirst, spread over the time, and stops growing rather t
 - [`Content.Server/_WG/RaceDiona/WGHeartRootSystem.cs`](WGHeartRootSystem.cs)
 - [`Content.Server/_WG/RaceDiona/WGHeartRootSystem.Harm.cs`](WGHeartRootSystem.Harm.cs)
 - [`Content.Server/_WG/RaceDiona/WGNurseNymphSystem.cs`](WGNurseNymphSystem.cs)
+- [`Content.Server/_WG/RaceDiona/WGNymphCoatComponents.cs`](WGNymphCoatComponents.cs)
+- [`Content.Server/_WG/RaceDiona/WGNymphCoatSystem.cs`](WGNymphCoatSystem.cs)
 - [`Content.Server/_WG/RaceDiona/WGNymphMachineComponents.cs`](WGNymphMachineComponents.cs)
 - [`Content.Server/_WG/RaceDiona/WGNymphMachineSystem.cs`](WGNymphMachineSystem.cs)
 - [`Content.Server/_WG/RaceDiona/WGRootedPlanterSystem.cs`](WGRootedPlanterSystem.cs)
@@ -204,6 +229,7 @@ costs 66 hunger and 120 thirst, spread over the time, and stops growing rather t
 
 - [`Content.Shared/_WG/RaceDiona/WGCrowdComponent.cs`](../../../Content.Shared/_WG/RaceDiona/WGCrowdComponent.cs)
 - [`Content.Shared/_WG/RaceDiona/WGGestaltNymphComponent.cs`](../../../Content.Shared/_WG/RaceDiona/WGGestaltNymphComponent.cs)
+- [`Content.Shared/_WG/RaceDiona/WGNymphCoatEvents.cs`](../../../Content.Shared/_WG/RaceDiona/WGNymphCoatEvents.cs)
 - [`Content.Shared/_WG/RaceDiona/WGNymphMachineEvents.cs`](../../../Content.Shared/_WG/RaceDiona/WGNymphMachineEvents.cs)
 - [`Content.Shared/_WG/RaceDiona/WGPickFruitDoAfterEvent.cs`](../../../Content.Shared/_WG/RaceDiona/WGPickFruitDoAfterEvent.cs)
 - [`Content.Shared/_WG/RaceDiona/WGReformEvents.cs`](../../../Content.Shared/_WG/RaceDiona/WGReformEvents.cs)
@@ -228,6 +254,7 @@ costs 66 hunger and 120 thirst, spread over the time, and stops growing rather t
 - [`Content.IntegrationTests/Tests/_WG/RaceDiona/DionaTestKit.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/DionaTestKit.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceDiona/GatherNymphsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/GatherNymphsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceDiona/HeartRootTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/HeartRootTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/RaceDiona/NymphCoatTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/NymphCoatTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceDiona/NymphMachineTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/NymphMachineTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceDiona/RootRoadTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/RootRoadTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceDiona/SeasonsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/SeasonsTest.cs)
@@ -239,6 +266,7 @@ costs 66 hunger and 120 thirst, spread over the time, and stops growing rather t
 
 - [`Resources/Prototypes/_WG/RaceDiona/crowd.yml`](../../../Resources/Prototypes/_WG/RaceDiona/crowd.yml)
 - [`Resources/Prototypes/_WG/RaceDiona/heart_root.yml`](../../../Resources/Prototypes/_WG/RaceDiona/heart_root.yml)
+- [`Resources/Prototypes/_WG/RaceDiona/nymph_coat.yml`](../../../Resources/Prototypes/_WG/RaceDiona/nymph_coat.yml)
 - [`Resources/Prototypes/_WG/RaceDiona/nymph_machine.yml`](../../../Resources/Prototypes/_WG/RaceDiona/nymph_machine.yml)
 - [`Resources/Prototypes/_WG/RaceDiona/root_road.yml`](../../../Resources/Prototypes/_WG/RaceDiona/root_road.yml)
 - [`Resources/Prototypes/_WG/RaceDiona/roots.yml`](../../../Resources/Prototypes/_WG/RaceDiona/roots.yml)
@@ -251,6 +279,7 @@ costs 66 hunger and 120 thirst, spread over the time, and stops growing rather t
 - [`Resources/Locale/en-US/_WG/RaceDiona/crowd.ftl`](../../../Resources/Locale/en-US/_WG/RaceDiona/crowd.ftl)
 - [`Resources/Locale/en-US/_WG/RaceDiona/fruit.ftl`](../../../Resources/Locale/en-US/_WG/RaceDiona/fruit.ftl)
 - [`Resources/Locale/en-US/_WG/RaceDiona/heart-root.ftl`](../../../Resources/Locale/en-US/_WG/RaceDiona/heart-root.ftl)
+- [`Resources/Locale/en-US/_WG/RaceDiona/nymph-coat.ftl`](../../../Resources/Locale/en-US/_WG/RaceDiona/nymph-coat.ftl)
 - [`Resources/Locale/en-US/_WG/RaceDiona/nymph-machine.ftl`](../../../Resources/Locale/en-US/_WG/RaceDiona/nymph-machine.ftl)
 - [`Resources/Locale/en-US/_WG/RaceDiona/nymphs.ftl`](../../../Resources/Locale/en-US/_WG/RaceDiona/nymphs.ftl)
 - [`Resources/Locale/en-US/_WG/RaceDiona/root-road.ftl`](../../../Resources/Locale/en-US/_WG/RaceDiona/root-road.ftl)
@@ -267,11 +296,14 @@ costs 66 hunger and 120 thirst, spread over the time, and stops growing rather t
 - [`Content.Server/Body/Systems/BloodstreamSystem.cs`](../../Body/Systems/BloodstreamSystem.cs): a Diona's sap doesn't come back by itself in winter
 - [`Content.Server/Botany/Systems/PlantHolderSystem.cs`](../../Botany/Systems/PlantHolderSystem.cs): a planter a Diona stands in has refused the seeds already
 - [`Content.Server/Cargo/Systems/CargoSystem.Bounty.cs`](../../Cargo/Systems/CargoSystem.Bounty.cs): fruit a Diona bore is worth nothing
+- [`Content.Server/Medical/HealthAnalyzerSystem.cs`](../../Medical/HealthAnalyzerSystem.cs): three nymphs in a coat are read as the nymph on top
 - [`Content.Server/Species/Systems/NymphSystem.cs`](../../Species/Systems/NymphSystem.cs): the nymph remembers which body it came from
 - [`Content.Shared/Species/Systems/ReformSystem.cs`](../../../Content.Shared/Species/Systems/ReformSystem.cs)
   - a nymph of a split Diona may be told to fetch the others first
   - with its own nymphs beside it, a Diona gets its own body back
-- [`Resources/Prototypes/Body/Organs/diona.yml`](../../../Resources/Prototypes/Body/Organs/diona.yml): knows the body it came from
+- [`Resources/Prototypes/Body/Organs/diona.yml`](../../../Resources/Prototypes/Body/Organs/diona.yml)
+  - can get into a long coat with two others
+  - knows the body it came from
 - [`Resources/Prototypes/Entities/Mobs/Player/diona.yml`](../../../Resources/Prototypes/Entities/Mobs/Player/diona.yml): what only a Diona can do
 
 <!-- WOLFGATE-GENERATED END -->

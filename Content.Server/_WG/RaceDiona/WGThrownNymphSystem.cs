@@ -423,6 +423,10 @@ public sealed partial class WGThrownNymphSystem : EntitySystem
     /// <summary>Watches a nymph that is an item: it gets out where it comes to rest, and not before.</summary>
     private void Follow(Entity<WGHeldNymphComponent> ent, TimeSpan now)
     {
+        // An admin's empty one stays what it is.
+        if (!ent.Comp.Nymph.IsValid())
+            return;
+
         if (TerminatingOrDeleted(ent.Comp.Nymph) || !_containers.TryGetContainer(ent, WGHeldNymphComponent.Container, out var inside)
             || !inside.Contains(ent.Comp.Nymph))
         {
