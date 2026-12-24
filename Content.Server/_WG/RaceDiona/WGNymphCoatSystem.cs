@@ -5,6 +5,7 @@ using Content.Server.Administration.Logs;
 using Content.Server.Cargo.Components;
 using Content.Server.Ghost.Roles.Components;
 using Content.Server.Mind;
+using Content.Server.NPC.HTN;
 using Content.Server.Speech.Components;
 using Content.Shared._EinsteinEngines.Language;
 using Content.Shared._EinsteinEngines.Language.Events;
@@ -59,6 +60,7 @@ namespace Content.Server._WG.RaceDiona;
 public sealed partial class WGNymphCoatSystem : EntitySystem
 {
     [Dependency] private DamageableSystem _damageable = default!;
+    [Dependency] private HTNSystem _htn = default!;
     [Dependency] private IAdminLogManager _adminLog = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private InventorySystem _inventory = default!;
@@ -160,6 +162,13 @@ public sealed partial class WGNymphCoatSystem : EntitySystem
             if (comp.Falling)
                 ComeApart((uid, comp));
         }
+
+        var waiting = EntityQueryEnumerator<WGWaitingForCoatComponent>();
+        while (waiting.MoveNext(out var uid, out var comp))
+        {
+            if (_timing.CurTime >= comp.Until)
+                StopWaiting(uid);
+        }
     }
 
     #region Getting in
@@ -210,7 +219,7 @@ public sealed partial class WGNymphCoatSystem : EntitySystem
         }
 
         if (enough)
-            return StartWearing(ent, coat);
+            return StartWearing(ent, coat, agreed.Concat(own));
 
         _popup.PopupEntity(Loc.GetString("wg-diona-coat-refuse-others"), ent, ent);
         return false;
@@ -228,10 +237,10 @@ public sealed partial class WGNymphCoatSystem : EntitySystem
 
         FindOthers(ent, ent.Comp.Reach, out var own, out var agreed, out _);
         if (own.Count + agreed.Count >= Needed)
-            StartWearing(ent, ent.Comp.Coat);
+            StartWearing(ent, ent.Comp.Coat, agreed.Concat(own));
     }
 
-    private bool StartWearing(Entity<WGCoatWearerComponent> ent, EntityUid coat)
+    private bool StartWearing(Entity<WGCoatWearerComponent> ent, EntityUid coat, IEnumerable<EntityUid> others)
     {
         if (!_doAfter.TryStartDoAfter(new DoAfterArgs(EntityManager, ent, ent.Comp.WearTime, new WGWearCoatDoAfterEvent(), ent, target: coat)
             {
@@ -242,8 +251,29 @@ public sealed partial class WGNymphCoatSystem : EntitySystem
             }))
             return false;
 
+        // One that nobody plays would wander off before the coat is on.
+        foreach (var nymph in others)
+        {
+            if (!TryComp<HTNComponent>(nymph, out var htn))
+                continue;
+
+            var waiting = EnsureComp<WGWaitingForCoatComponent>(nymph);
+            waiting.Head = ent;
+            waiting.Until = _timing.CurTime + ent.Comp.WearTime + TimeSpan.FromSeconds(1);
+            _htn.SetHTNEnabled((nymph, htn), false);
+        }
+
         _popup.PopupEntity(Loc.GetString("wg-diona-coat-start", ("coat", coat)), coat, PopupType.Medium);
         return true;
+    }
+
+    /// <summary>Gives a nymph its own will back.</summary>
+    private void StopWaiting(EntityUid nymph)
+    {
+        if (TryComp<HTNComponent>(nymph, out var htn))
+            _htn.SetHTNEnabled((nymph, htn), true);
+
+        RemCompDeferred<WGWaitingForCoatComponent>(nymph);
     }
 
     private bool CanWear(EntityUid head, EntityUid coat)
@@ -314,6 +344,13 @@ public sealed partial class WGNymphCoatSystem : EntitySystem
 
     private void OnWorn(Entity<WGCoatWearerComponent> ent, ref WGWearCoatDoAfterEvent args)
     {
+        var waiting = EntityQueryEnumerator<WGWaitingForCoatComponent>();
+        while (waiting.MoveNext(out var nymph, out var comp))
+        {
+            if (comp.Head == ent.Owner)
+                StopWaiting(nymph);
+        }
+
         if (args.Handled || args.Cancelled || args.Target is not { } coat)
             return;
 

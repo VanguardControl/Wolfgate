@@ -164,7 +164,7 @@ A Diona plucks its stomach, its lungs or an extra nymph in one second, tells it 
 ## Three nymphs in a coat
 
 After the body has come apart, the head uses an action on a long coat on the floor, with two others within two tiles, and five
-seconds later they walk off as one short stranger (`WGNymphCoatSystem`). `coats` on `WGCoatWearer` lists the coats, and whatever
+seconds later they walk off as one short stranger (`WGNymphCoatSystem`). The two wait where they are meanwhile (`WGWaitingForCoat`). `coats` on `WGCoatWearer` lists the coats, and whatever
 is made from one counts too.
 
 - The stack is a mob of its own, `WGNymphCoat`, with the three nymphs whole in a container. The head's player only visits it, so

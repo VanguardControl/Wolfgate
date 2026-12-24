@@ -327,7 +327,7 @@ public sealed class NymphCoatTest
         return (body, coat);
     }
 
-    /// <summary>Puts the three side by side and still.</summary>
+    /// <summary>Puts the three side by side and still, with the head in the middle.</summary>
     private static async Task Gather(TestPair pair, EntityUid head, List<EntityUid> others)
     {
         var server = pair.Server;
@@ -336,7 +336,7 @@ public sealed class NymphCoatTest
         {
             var grid = entMan.GetComponent<TransformComponent>(head).GridUid!.Value;
             var x = 2;
-            foreach (var nymph in others.Append(head))
+            foreach (var nymph in new[] { others[0], head, others[1] })
             {
                 entMan.System<SharedTransformSystem>().SetCoordinates(nymph, DionaTestKit.At(grid, x++, 3));
                 entMan.System<SharedPhysicsSystem>().SetLinearVelocity(nymph, Vector2.Zero);

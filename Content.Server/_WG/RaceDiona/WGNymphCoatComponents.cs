@@ -133,6 +133,18 @@ public sealed partial class WGInCoatComponent : Component
     public EntityUid? LeaveActionEntity;
 }
 
+/// <summary>A nymph that waits beside the head instead of wandering off, while the head gets the coat on.</summary>
+[RegisterComponent, UnsavedComponent, Access(typeof(WGNymphCoatSystem))]
+public sealed partial class WGWaitingForCoatComponent : Component
+{
+    [ViewVariables]
+    public EntityUid Head;
+
+    /// <summary>When it stops waiting, whatever became of the head.</summary>
+    [ViewVariables]
+    public TimeSpan Until;
+}
+
 /// <summary>A coat with nymphs in it, and so no room in its pockets.</summary>
 [RegisterComponent, UnsavedComponent]
 public sealed partial class WGWornByNymphsComponent : Component;
