@@ -27,7 +27,11 @@ public sealed class WolfmedGhostScanTest : WolfmedGameTest
             patient = SEntMan.SpawnAttachedTo("MobHuman", map.GridCoords);
             ghost = SEntMan.SpawnAttachedTo("MobObserver", map.GridCoords.Offset(new System.Numerics.Vector2(40f, 0f)));
             SEntMan.System<HealthAnalyzerSystem>().GhostScan(ghost, patient);
-            Assert.That(SEntMan.System<UserInterfaceSystem>().IsUiOpen(ghost, HealthAnalyzerUiKey.Key, ghost));
+            var ui = SEntMan.System<UserInterfaceSystem>();
+            Assert.That(ui.IsUiOpen(ghost, HealthAnalyzerUiKey.Key, ghost));
+
+            ui.OpenUi(ghost, HealthAnalyzerUiKey.Key, patient);
+            Assert.That(ui.IsUiOpen(ghost, HealthAnalyzerUiKey.Key, patient), Is.False, "someone else can use a ghost's scan.");
         });
 
         await RunSeconds(3);
