@@ -14522,3 +14522,73 @@ Entries:
   id: 100877
   time: '2026-12-24T10:26:45.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1354
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        Avali dishes can be chilled in a fridge, in a freezer or on snow. Eaten
+        cold, they keep an Avali's body where its blood recovers for 5 minutes.
+        Everyone else gets brain freeze.
+    - type: Add
+      message: >-
+        Avali can take the person they carry into their nanite shell, which
+        holds that person's bleeding. Someone awake has to accept, and can walk
+        out at any time.
+    - type: Add
+      message: >-
+        Feathers from two to four people can be woven into a pack braid to wear.
+        Everyone in it has to agree and is named on it, and friends without
+        feathers can be given a place.
+    - type: Add
+      message: >-
+        Avali can glide. With the new action on beforehand, a fall or a tired
+        flight becomes a slow slide forward and down. A hit folds their wings.
+    - type: Add
+      message: >-
+        Avali can shut their eyes and listen. Running feet, voices and machines
+        nearby show as ripples, even around a corner.
+  id: 100878
+  time: '2026-12-24T11:14:31.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1350
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        Rodentia can stuff small things in their cheeks. Full cheeks bulge and
+        make them mumble, and a search through the strip window finds
+        everything.
+    - type: Add
+      message: >-
+        Rodentia can craft a nest that hides six small items and is as
+        comfortable as sitting by a hearth, with room for friends.
+    - type: Add
+      message: >-
+        Rodentia can squeak an alarm. Everyone within 15 tiles hears it, and
+        those who understand Squeakish see where it came from.
+    - type: Add
+      message: >-
+        Rodentia with empty hands and nothing on their back can go under tables
+        while they sneak, without lying down.
+    - type: Fix
+      message: Rodentia can't climb while they sneak, as was always intended.
+  id: 100879
+  time: '2026-12-24T12:31:42.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1361
+- author: FurmanSak
+  changes:
+    - type: Fix
+      message: >-
+        The autopilot no longer flies ships into parked ships and asteroids it
+        should steer round. The Tetsu-kuzu was hit worst.
+  id: 100880
+  time: '2026-12-24T13:31:56.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1329
+- author: FurmanSak
+  changes:
+    - type: Fix
+      message: >-
+        Leaving cryo with bioaugments no longer drains your whole stem cell
+        reserve and kills you.
+  id: 100881
+  time: '2026-12-24T15:04:14.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1326
