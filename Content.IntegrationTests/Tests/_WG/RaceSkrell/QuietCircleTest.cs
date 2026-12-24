@@ -49,7 +49,7 @@ public sealed class QuietCircleTest
             bystander = SkrellTestKit.PlaceSafe(entMan, map, "MobHuman", 1, 2);
             var minds = entMan.System<SharedMindSystem>();
             minds.WipeMind(pair.Player!.ContentData()?.Mind);
-            minds.TransferTo(minds.CreateMind(pair.Player.UserId).Owner, skrell);
+            minds.TransferTo(minds.CreateMind(pair.Player!.UserId).Owner, skrell);
             server.PlayerMan.SetAttachedEntity(friend, human);
             server.PlayerMan.SetAttachedEntity(stranger, bystander);
             SkrellTestKit.SetWater(entMan, skrell, 600f);
