@@ -76,6 +76,7 @@ Tests: `LongBreathTest`, `SkrellianTongueTest`, `StudyTest`, `TutorTest`, `Chron
 - [`Content.Server/_WG/RaceSkrell/Chronicle/WGChronicleSystem.cs`](Chronicle/WGChronicleSystem.cs)
 - [`Content.Server/_WG/RaceSkrell/Chronicle/WGChronicleSystem.Signing.cs`](Chronicle/WGChronicleSystem.Signing.cs)
 - [`Content.Server/_WG/RaceSkrell/Chronicle/WGChronicleSystem.Writing.cs`](Chronicle/WGChronicleSystem.Writing.cs)
+- [`Content.Server/_WG/RaceSkrell/LongBreath/ChatSystem.LongBreath.cs`](LongBreath/ChatSystem.LongBreath.cs)
 - [`Content.Server/_WG/RaceSkrell/LongBreath/WGLongBreathComponent.cs`](LongBreath/WGLongBreathComponent.cs)
 - [`Content.Server/_WG/RaceSkrell/LongBreath/WGLongBreathSystem.cs`](LongBreath/WGLongBreathSystem.cs)
 - [`Content.Server/_WG/RaceSkrell/Study/WGStudySystem.cs`](Study/WGStudySystem.cs)
@@ -137,6 +138,7 @@ Tests: `LongBreathTest`, `SkrellianTongueTest`, `StudyTest`, `TutorTest`, `Chron
   - the pages of a Skrell's chronicle
   - a character's chronicle goes with the character, one page a round
   - the book a Skrell keeps from round to round
+- [`Content.Server/Chat/Systems/ChatSystem.cs`](../../Chat/Systems/ChatSystem.cs): the check knows the language of the line, which was _actionBlocker.CanSpeak(source)
 - [`Resources/Prototypes/_DV/Entities/Mobs/Species/skrell.yml`](../../../Resources/Prototypes/_DV/Entities/Mobs/Species/skrell.yml)
   - what only a Skrell can do
   - their own language
