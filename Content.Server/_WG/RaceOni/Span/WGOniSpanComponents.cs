@@ -51,6 +51,14 @@ public sealed partial class WGOniGripComponent : Component
     public EntityUid Holder;
 }
 
+/// <summary>A ship an Oni held a moment ago. Nobody can take hold of it again until <see cref="Until"/>.</summary>
+[RegisterComponent, UnsavedComponent]
+public sealed partial class WGOniLooseHullComponent : Component
+{
+    [ViewVariables]
+    public TimeSpan Until;
+}
+
 /// <summary>An Oni whose grip broke, with a moment left to go with the other hull.</summary>
 [RegisterComponent]
 public sealed partial class WGOniOtherHullComponent : Component

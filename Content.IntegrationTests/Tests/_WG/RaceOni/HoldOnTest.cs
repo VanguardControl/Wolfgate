@@ -3,11 +3,14 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Content.Server._WG.RaceOni.HoldOn;
+using Content.Server.Atmos.Components;
 using Content.Server.Shuttles.Components;
+using Content.Server.Shuttles.Systems;
 using Content.Shared._WG.RaceOni.Breath;
 using Content.Shared._WG.RaceOni.Feats;
 using Content.Shared._WG.RaceOni.HoldOn;
 using Content.Shared.ActionBlocker;
+using Content.Shared.Atmos;
 using Content.Shared.CombatMode;
 using Content.Shared.Damage.Components;
 using Content.Shared.Gravity;
@@ -204,6 +207,79 @@ public sealed class HoldOnTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>A gale over the whole deck carries off whoever holds on to nothing.</summary>
+    [Test]
+    public async Task WindMovesNobodyWhoHoldsOn()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var (map, oni, friend, loner) = await Group(pair);
+        var grid = map.Grid.Owner;
+        await server.WaitPost(() => entMan.EnsureComponent<GridAtmosphereComponent>(grid));
+        await pair.RunTicksSync(30);
+        await Anchor(pair, oni, friend);
+
+        var from = Vector2.Zero;
+        await server.WaitPost(() => from = Spot(entMan, loner));
+        var carried = false;
+        for (var i = 0; i < 120 && !carried; i++)
+        {
+            await server.WaitPost(() =>
+            {
+                // What a breach does to a tile, on all of them, until the wind is worked out next.
+#pragma warning disable RA0002
+                var air = entMan.GetComponent<GridAtmosphereComponent>(grid);
+                foreach (var tile in air.Tiles.Values)
+                {
+                    tile.PressureDifference = 20000f;
+                    tile.PressureDirection = AtmosDirection.East;
+                    air.HighPressureDelta.Add(tile);
+                }
+#pragma warning restore RA0002
+            });
+            await pair.RunTicksSync(1);
+            await server.WaitPost(() => carried = (Spot(entMan, loner) - from).Length() > 0.5f);
+        }
+
+        Assert.That(carried, Is.True, "the wind moved nobody, so this proves nothing");
+        await StillThere(pair, oni, friend);
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The ship jumps. The one with nobody to hold on to goes down.</summary>
+    [Test]
+    public async Task AJumpKnocksNobodyDownWhoHoldsOn()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var target = await pair.CreateTestMap();
+        var (map, oni, friend, loner) = await Group(pair);
+        var standing = server.System<StandingStateSystem>();
+        await Anchor(pair, oni, friend);
+
+        await server.WaitAssertion(() =>
+        {
+            var shuttles = server.System<ShuttleSystem>();
+            var ship = map.Grid.Owner;
+            Assert.That(shuttles.TryAddFTLDestination(target.MapId, true, out _), Is.True);
+            shuttles.FTLToCoordinates(ship, entMan.EnsureComponent<ShuttleComponent>(ship), new EntityCoordinates(target.MapUid, new Vector2(50f, 50f)), Angle.Zero,
+                startupTime: 0.5f, hyperspaceTime: shuttles.DefaultArrivalTime + 2f);
+        });
+
+        var fell = false;
+        for (var i = 0; i < 180 && !fell; i++)
+        {
+            await pair.RunTicksSync(1);
+            await server.WaitPost(() => fell = standing.IsDown(loner));
+        }
+
+        Assert.That(fell, Is.True, "the jump knocked nobody down, so this proves nothing");
+        await StillThere(pair, oni, friend);
+        await pair.CleanReturnAsync();
+    }
+
     [Test]
     public async Task PaysPerPersonUntilItGivesOut()
     {
@@ -293,6 +369,58 @@ public sealed class HoldOnTest
         });
 
         await pair.CleanReturnAsync();
+    }
+
+    /// <summary>An Oni, a friend beside them and someone on their own, on a floor with gravity.</summary>
+    private static async Task<(TestMapData Map, EntityUid Oni, EntityUid Friend, EntityUid Loner)> Group(TestPair pair)
+    {
+        var server = pair.Server;
+        var map = await OniTestFloor.Lay(pair);
+        await OniTestFloor.Ground(pair, map);
+        EntityUid oni = default, friend = default, loner = default;
+        await server.WaitPost(() =>
+        {
+            oni = OniTestFloor.Body(server.EntMan, "MobOni", OniTestFloor.At(map, 0));
+            friend = OniTestFloor.Body(server.EntMan, "MobHuman", OniTestFloor.At(map, 1));
+            loner = OniTestFloor.Body(server.EntMan, "MobHuman", OniTestFloor.At(map, -3, 1));
+        });
+        await pair.RunTicksSync(5);
+        return (map, oni, friend, loner);
+    }
+
+    private static async Task Anchor(TestPair pair, EntityUid oni, EntityUid friend)
+    {
+        var entMan = pair.Server.EntMan;
+        await pair.Server.WaitAssertion(() =>
+        {
+            var system = entMan.System<WGHoldOnSystem>();
+            Assert.That(system.TryAnchor((oni, entMan.GetComponent<WGOniAnchorComponent>(oni))), Is.True);
+            Assert.That(system.TryCling((oni, entMan.GetComponent<WGOniAnchoredComponent>(oni)), friend), Is.True);
+        });
+    }
+
+    /// <summary>Both kept their feet, their places and their grip, and the Oni paid once for the two of them.</summary>
+    private static async Task StillThere(TestPair pair, EntityUid oni, EntityUid friend)
+    {
+        var entMan = pair.Server.EntMan;
+        await pair.Server.WaitAssertion(() =>
+        {
+            var standing = entMan.System<StandingStateSystem>();
+            Assert.Multiple(() =>
+            {
+                Assert.That(standing.IsDown(oni), Is.False);
+                Assert.That(standing.IsDown(friend), Is.False, "fell while holding on");
+                Assert.That(entMan.HasComponent<WGOniClingingComponent>(friend), Is.True, "lost their grip");
+                Assert.That((Spot(entMan, oni) - new Vector2(0.5f, 0.5f)).Length(), Is.LessThan(0.3f), "the Oni moved");
+                Assert.That((Spot(entMan, friend) - new Vector2(1.5f, 0.5f)).Length(), Is.LessThan(0.3f), "the friend moved");
+                Assert.That(entMan.GetComponent<StaminaComponent>(oni).StaminaDamage, Is.InRange(20f, 31f), "one jolt, two people, 15 each");
+            });
+        });
+    }
+
+    private static Vector2 Spot(IEntityManager entMan, EntityUid uid)
+    {
+        return entMan.GetComponent<TransformComponent>(uid).LocalPosition;
     }
 
     /// <summary>A long deck with a wall round it, free to move and with gravity.</summary>

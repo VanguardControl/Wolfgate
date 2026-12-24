@@ -139,7 +139,7 @@
 
   - You bow, a bell rings, and for up to 90 seconds blows between you two cost stamina and leave no wounds. Step out, fall or run dry and you lose.
   - Both of you need empty hands, boxing gloves or shinai. Against anyone but another Oni you keep one hand behind your back: light attacks only, no shoves, no schools and no kata.
-  - Everything else is as real as ever. A blow from anyone outside, a real weapon in hand or horns end the bout, and the ring says whose fault it was.
+  - Everything else is as real as ever. A blow, a shot or a push from anyone outside, a stun, a real weapon in hand or horns end the bout, and nobody has lost it.
   - The loser can refuse to pay. Then people see that for 10 minutes. A title lasts 10 minutes too, and its wearer can put it down.
   - The same two wait 10 minutes for the next one.
 
@@ -148,11 +148,11 @@
   - They fly up to 10 tiles over tables, railings and people, never through walls or doors. A dotted line shows everyone where they land.
   - It costs a breath, or 40 stamina without one. A shove or a heavy attack on you makes you drop them.
   - Over open space the line is red, and they have to agree once more. They are told whether their suit is sealed and their air is on.
-  - They can't shoot until a second after they land, and can fly again after a minute.
+  - They can't shoot until a second after they land, and can fly again after a minute. Nobody flies with someone or a crate on them.
 
   [bold]The Door Comes Too.[/bold] Right-click an airlock without power, bolts or welds and tear the door out. It takes 6 seconds, a breath and 30 stamina, and the whole deck hears it.
 
-  - The door stops blows and shots from the front until it has taken 200 damage. Lasers wear it down faster. You walk at half speed, and it swings round slowly.
+  - The door stops blows and shots from the front until it has taken 200 damage, disablers and batons too. Lasers wear it down faster. You walk at half speed, and it swings round slowly.
   - Your right mouse button shoves whoever stands in front of you back a tile.
   - Drop it and it stands as low cover. You shoot over it from right behind. Thrown things pass over it.
   - The frame stands open until the door is back. You or anyone beside it puts it back in 10 seconds, or makes a new one from 5 steel.
@@ -160,7 +160,7 @@
 
   [bold]Hands Across the Gap.[/bold] Stand on the edge of your ship and take hold of another that lies still beside it, no more than 2.5 tiles off. For up to 45 seconds you are the docking clamp.
 
-  - People click you, or your hand on the other hull, and are across in a second. A crate they drag comes along if there is room. People have to click for themselves.
+  - People click you, or your hand on the other hull, and are across in a second. A crate they drag comes along if there is room. People have to click for themselves, so nobody goes over in your arms, on your back or in what you drag.
   - It costs 3 stamina a second, and more while the ships pull apart. From full stamina that is about 40 seconds.
-  - A touch of the engines on either ship breaks your grip. Then you have 4 seconds to go with the other one.
-  - It opens no doors, and at least one of the two ships has to be small.
+  - A touch of the engines on either ship breaks your grip. Then you have 4 seconds to go with the other one. No Oni can take hold of either again for 30 seconds.
+  - It opens no doors, and at least one of the two ships has to be small. Stations and depots are out of bounds.

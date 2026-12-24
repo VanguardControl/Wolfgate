@@ -21,8 +21,9 @@ wg-oni-span-no-hull = You need a ship's deck under your feet, right at its edge.
 wg-oni-span-no-other = No other ship is near enough with a free spot to stand on. The gap can be 2.5 tiles.
 wg-oni-span-moving = The ships have to lie still beside each other, with their engines off.
 wg-oni-span-protected = You can't hold on to this station.
+wg-oni-span-loose = One of these ships got out of an Oni's hands less than 30 seconds ago. Give it time to get clear.
 wg-oni-span-heavy = Both ships are too heavy for you.
-wg-oni-span-no-pass = You can't be handed across now. The way has to be free, and whatever you drag needs room. People have to ask for themselves.
+wg-oni-span-no-pass = You can't be handed across now. The way has to be free, and whatever you drag needs room. People have to ask for themselves, so nobody can be in your arms, on your back or in what you drag.
 
 wg-oni-span-alert-name = A ship in each hand
 wg-oni-span-alert-desc = You hold two ships together. It costs 3 stamina a second, and more while they pull apart. Click to let go.

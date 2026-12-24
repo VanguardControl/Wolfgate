@@ -1,10 +1,10 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
+using Content.Server._WG.RaceOni.ShoulderLoad;
 using Content.Server._WG.Tether;
 using Content.Server.Actions;
 using Content.Server.Hands.Systems;
 using Content.Server.Shuttles.Components;
-using Content.Shared._Mono;
 using Content.Shared._WG.RaceOni.Feats;
 using Content.Shared._WG.RaceOni.Span;
 using Content.Shared._WG.Tether;
@@ -58,8 +58,12 @@ public sealed partial class WGOniSpanSystem : EntitySystem
     [Dependency] private TurfSystem _turf = default!;
     [Dependency] private WGOniFeatSystem _feats = default!;
     [Dependency] private WGOniStrengthSystem _strength = default!;
+    [Dependency] private WGShoulderLoadSystem _loads = default!;
 
     private static readonly TimeSpan Second = TimeSpan.FromSeconds(1);
+
+    /// <summary>How long nobody can take hold of a ship that was let go of or got loose.</summary>
+    private static readonly TimeSpan LooseTime = TimeSpan.FromSeconds(30);
 
     /// <summary>From the middle of an edge tile to the edge, on both sides, in tiles.</summary>
     private const float Edges = 1f;
@@ -112,6 +116,13 @@ public sealed partial class WGOniSpanSystem : EntitySystem
         {
             if (now >= choice.Until)
                 EndChoice(uid, spanner);
+        }
+
+        var loose = EntityQueryEnumerator<WGOniLooseHullComponent>();
+        while (loose.MoveNext(out var uid, out var comp))
+        {
+            if (now >= comp.Until)
+                RemCompDeferred<WGOniLooseHullComponent>(uid);
         }
 
         // A hand on a hull whose owner is gone lets go by itself.
@@ -262,9 +273,15 @@ public sealed partial class WGOniSpanSystem : EntitySystem
             return false;
         }
 
-        if (IsProtected(near) || IsProtected(found.Hull))
+        if (_strength.IsProtectedHull(near) || _strength.IsProtectedHull(found.Hull))
         {
             reason = "wg-oni-span-protected";
+            return false;
+        }
+
+        if (IsLoose(near) || IsLoose(found.Hull))
+        {
+            reason = "wg-oni-span-loose";
             return false;
         }
 
@@ -286,10 +303,10 @@ public sealed partial class WGOniSpanSystem : EntitySystem
         return true;
     }
 
-    /// <summary>A station that protects what stands on it is not for holding on to.</summary>
-    private bool IsProtected(EntityUid hull)
+    /// <summary>Whether a hull got out of an Oni's hands a moment ago.</summary>
+    private bool IsLoose(EntityUid hull)
     {
-        return HasComp<GridGodModeComponent>(hull) || HasComp<GridRaiderComponent>(hull);
+        return TryComp<WGOniLooseHullComponent>(hull, out var loose) && _timing.CurTime < loose.Until;
     }
 
     /// <summary>A hull that can't be moved at all weighs more than anything.</summary>
@@ -412,6 +429,13 @@ public sealed partial class WGOniSpanSystem : EntitySystem
         if (Exists(span.Rope))
             _ropes.BreakRope(span.Rope);
 
+        // Either ship may have been the one that wanted to leave.
+        if (span.Rope.IsValid())
+        {
+            Loosen(span.Near);
+            Loosen(span.Far);
+        }
+
         if (TerminatingOrDeleted(ent))
             return;
 
@@ -432,6 +456,12 @@ public sealed partial class WGOniSpanSystem : EntitySystem
         _alerts.ShowAlert(ent, spanner.ChoiceAlert, cooldown: (now, other.Until));
     }
 
+    private void Loosen(EntityUid hull)
+    {
+        if (!TerminatingOrDeleted(hull))
+            EnsureComp<WGOniLooseHullComponent>(hull).Until = _timing.CurTime + LooseTime;
+    }
+
     private void EndChoice(EntityUid uid, WGOniSpannerComponent spanner)
     {
         RemComp<WGOniOtherHullComponent>(uid);
@@ -448,7 +478,7 @@ public sealed partial class WGOniSpanSystem : EntitySystem
         var spot = ent.Comp.Spot;
         var inTime = _timing.CurTime < ent.Comp.Until;
         EndChoice(ent, spanner);
-        if (!inTime || !spot.IsValid(EntityManager) || !_strength.CanKeep(ent) || _strength.IsHeldByOthers(ent))
+        if (!inTime || !spot.IsValid(EntityManager) || !_strength.CanKeep(ent) || _strength.IsHeldByOthers(ent) || _strength.HasPassenger(ent))
             return;
 
         var here = _transform.GetMapCoordinates(ent);
@@ -596,7 +626,8 @@ public sealed partial class WGOniSpanSystem : EntitySystem
     {
         spot = null;
         loadSpot = null;
-        if (user == ent.Owner || !HasComp<MobStateComponent>(user) || HasComp<WGOniFeatComponent>(user) || !_strength.CanKeep(user) || _strength.IsHeldByOthers(user))
+        if (user == ent.Owner || !HasComp<MobStateComponent>(user) || HasComp<WGOniFeatComponent>(user) || !_strength.CanKeep(user) || _strength.IsHeldByOthers(user)
+            || _strength.HasPassenger(user))
             return false;
 
         // By the hull they are on, and for someone who floats between by the hand they took.
@@ -611,8 +642,8 @@ public sealed partial class WGOniSpanSystem : EntitySystem
 
         if (CompOrNull<PullerComponent>(user)?.Pulling is { } load)
         {
-            // Nobody is taken across who didn't ask for it themselves.
-            if (Transform(load).Anchored || HasComp<MobStateComponent>(load) || Beside(to) is not { } beside)
+            // Nobody is taken across who didn't ask for it themselves, on wheels or in a box either.
+            if (Transform(load).Anchored || HasComp<MobStateComponent>(load) || _strength.IsSatOn(load) || _loads.HasSomeoneInside(load) || Beside(to) is not { } beside)
                 return false;
 
             loadSpot = beside;

@@ -3,7 +3,6 @@ using Content.Server._WG.RaceOni.HoldDoor;
 using Content.Server._WG.StationProtection;
 using Content.Server.Administration.Logs;
 using Content.Server.Shuttles.Components;
-using Content.Shared._Mono;
 using Content.Shared._Mono.NoDeconstruct;
 using Content.Shared._WG.RaceOni.Breath;
 using Content.Shared._WG.RaceOni.HoldDoor;
@@ -182,9 +181,8 @@ public sealed partial class WGOniTearDoorSystem : EntitySystem
     /// <summary>A station that protects what stands on it, or a door that something protects by itself.</summary>
     private bool IsProtected(EntityUid door)
     {
-        var grid = Transform(door).GridUid;
         return HasComp<GodmodeComponent>(door) || HasComp<NoDeconstructComponent>(door) || HasComp<WGStationProtectedComponent>(door)
-               || HasComp<GridGodModeComponent>(grid) || HasComp<GridRaiderComponent>(grid);
+               || _strength.IsProtectedHull(Transform(door).GridUid);
     }
 
     private bool IsWide(EntityUid door)

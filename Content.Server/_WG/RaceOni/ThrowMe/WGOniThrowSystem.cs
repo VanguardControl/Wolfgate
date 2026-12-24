@@ -16,6 +16,8 @@ using Content.Shared.IdentityManagement;
 using Content.Shared.Interaction;
 using Content.Shared.Inventory.VirtualItem;
 using Content.Shared.Mobs.Systems;
+using Content.Shared.Movement.Pulling.Components;
+using Content.Shared.Movement.Pulling.Systems;
 using Content.Shared.Popups;
 using Content.Shared.Verbs;
 using Robust.Shared.Audio.Systems;
@@ -38,6 +40,7 @@ public sealed partial class WGOniThrowSystem : EntitySystem
     [Dependency] private AlertsSystem _alerts = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private MobStateSystem _mobState = default!;
+    [Dependency] private PullingSystem _pulling = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
     [Dependency] private SharedInteractionSystem _interaction = default!;
@@ -147,9 +150,15 @@ public sealed partial class WGOniThrowSystem : EntitySystem
             return false;
         }
 
+        if (!_ask.TryAsk(ent, friend, ent.Comp.Offer, ent.Comp.OfferTime))
+        {
+            _popup.PopupEntity(Loc.GetString("wg-oni-throw-asked", ("target", Identity.Entity(friend, EntityManager))), ent, ent);
+            return false;
+        }
+
         _popup.PopupEntity(Loc.GetString("wg-oni-throw-offered", ("user", Identity.Entity(ent, EntityManager)), ("target", Identity.Entity(friend, EntityManager))),
             ent, PopupType.Medium);
-        return _ask.TryAsk(ent, friend, ent.Comp.Offer, ent.Comp.OfferTime);
+        return true;
     }
 
     /// <summary>Someone asks an Oni beside them to throw them.</summary>
@@ -162,10 +171,16 @@ public sealed partial class WGOniThrowSystem : EntitySystem
             return false;
         }
 
+        if (!_ask.TryAsk(friend, ent, ent.Comp.Wish, ent.Comp.OfferTime))
+        {
+            _popup.PopupEntity(Loc.GetString("wg-oni-throw-asked", ("target", Identity.Entity(ent, EntityManager))), friend, friend);
+            return false;
+        }
+
         EnsureComp<WGOniThrowWishComponent>(friend).Thrower = ent;
         _popup.PopupEntity(Loc.GetString("wg-oni-throw-wished", ("user", Identity.Entity(friend, EntityManager)), ("target", Identity.Entity(ent, EntityManager))),
             friend, PopupType.Medium);
-        return _ask.TryAsk(friend, ent, ent.Comp.Wish, ent.Comp.OfferTime);
+        return true;
     }
 
     private void OnFriendAnswered(Entity<WGOniThrowerComponent> ent, ref WGAskAcceptedEvent args)
@@ -246,6 +261,10 @@ public sealed partial class WGOniThrowSystem : EntitySystem
             return;
         }
 
+        // Whoever or whatever they dragged stays behind.
+        if (CompOrNull<PullerComponent>(friend)?.Pulling is { } dragged && TryComp<PullableComponent>(dragged, out var pullable))
+            _pulling.TryStopPull(dragged, pullable);
+
         // On the Oni's own spot, which is free for a body to be on.
         _transform.SetCoordinates(friend, Transform(ent).Coordinates);
         AddComp<WGOniLiftedComponent>(friend).Thrower = ent;
@@ -279,6 +298,9 @@ public sealed partial class WGOniThrowSystem : EntitySystem
             || !_interaction.InRangeUnobstructed(thrower, friend, CompOrNull<WGOniThrowerComponent>(thrower)?.Reach ?? 0f))
             return "wg-oni-throw-refuse-friend";
 
+        if (_strength.HasPassenger(friend))
+            return "wg-oni-throw-refuse-load";
+
         if (_flight.IsTired(friend))
             return "wg-oni-throw-refuse-again";
 
@@ -300,7 +322,7 @@ public sealed partial class WGOniThrowSystem : EntitySystem
     {
         var friend = ent.Comp.Friend;
         return now < ent.Comp.DownAt && _strength.CanKeep(ent) && !_strength.IsHeldByOthers(ent) && IsWilling(friend) && !_strength.IsHeldByOthers(friend)
-               && _rules.CanMove(ent, friend) && HasComp<WGOniLiftedComponent>(friend) && Transform(friend).MapUid == Transform(ent).MapUid;
+               && !_strength.HasPassenger(friend) && _rules.CanMove(ent, friend) && HasComp<WGOniLiftedComponent>(friend) && Transform(friend).MapUid == Transform(ent).MapUid;
     }
 
     /// <summary>The friend stands where the Oni stands again, and both are free.</summary>
@@ -517,11 +539,18 @@ public sealed partial class WGOniThrowSystem : EntitySystem
     private void Warn(Entity<WGOniLiftingComponent> ent, WGOniThrowerComponent thrower)
     {
         var dressed = _flight.IsSealed(ent.Comp.Friend);
+        if (!_ask.TryAsk(ent, ent.Comp.Friend, dressed ? thrower.SpaceSealed : thrower.SpaceBare, thrower.WarnTime))
+        {
+            // They let the same question run out a moment ago.
+            ent.Comp.Released = false;
+            _popup.PopupEntity(Loc.GetString("wg-oni-throw-space-no"), ent, ent);
+            return;
+        }
+
         ent.Comp.Asking = _timing.CurTime + thrower.WarnTime;
         ent.Comp.DownAt = _timing.CurTime + thrower.HoldTime;
         _popup.PopupEntity(Loc.GetString("wg-oni-throw-space-asked"), ent, ent);
         _popup.PopupEntity(Loc.GetString(dressed ? "wg-oni-throw-space-sealed" : "wg-oni-throw-space-bare"), ent.Comp.Friend, ent.Comp.Friend, PopupType.LargeCaution);
-        _ask.TryAsk(ent, ent.Comp.Friend, dressed ? thrower.SpaceSealed : thrower.SpaceBare, thrower.WarnTime);
     }
 
     private void Withdraw(Entity<WGOniLiftingComponent> ent)

@@ -188,8 +188,11 @@ public sealed partial class WGKataMovesSystem : EntitySystem
     {
         foreach (var other in _kata.Swept(ent).ToArray())
         {
-            if (_stun.TryKnockdown(other, ent.Comp.SweepTime, true))
-                _kata.Catch(other, WGKataKind.Sweep, ent.Comp.Mercy);
+            if (!_stun.TryKnockdown(other, ent.Comp.SweepTime, true))
+                continue;
+
+            _kata.Catch(other, WGKataKind.Sweep, ent.Comp.Mercy);
+            _move.Tell(other, ent);
         }
 
         _audio.PlayPvs(Whoosh, ent);

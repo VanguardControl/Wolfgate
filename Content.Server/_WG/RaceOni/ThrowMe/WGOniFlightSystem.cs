@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Linq;
 using System.Numerics;
 using Content.Server.Administration.Logs;
 using Content.Server.Atmos.Components;
@@ -58,8 +59,8 @@ public sealed partial class WGOniFlightSystem : EntitySystem
     /// <summary>A throw shorter than this isn't one.</summary>
     private const float Shortest = 1f;
 
-    /// <summary>Someone who came down this near to their spot is put on it, in tiles.</summary>
-    private const float Near = 1f;
+    /// <summary>Someone who came down this near to their spot, with nothing in between, is put on it. In tiles.</summary>
+    private const float Near = 2f;
 
     /// <summary>What a body flies over: tables, railings and whatever else is no higher.</summary>
     private const int Low = (int) (CollisionGroup.MidImpassable | CollisionGroup.LowImpassable);
@@ -230,7 +231,6 @@ public sealed partial class WGOniFlightSystem : EntitySystem
         var now = _timing.CurTime;
         var flown = EnsureComp<WGOniFlownComponent>(friend);
         flown.Flying = true;
-        flown.Way = way / length;
         flown.Dizzy = rules.Dizzy;
         flown.Rested = now + rules.Rest;
         flown.Lands = now + TimeSpan.FromSeconds(length / rules.Speed + 0.1f);
@@ -288,14 +288,23 @@ public sealed partial class WGOniFlightSystem : EntitySystem
         if (here.MapId != end.MapId)
             return;
 
-        // Whoever slid past or came down beside their spot is put on it. Whoever was stopped on the way stays there.
-        var off = here.Position - end.Position;
-        if (off.Length() <= Near || Vector2.Dot(off, ent.Comp.Way) > 0f)
+        // Whoever slid past or came down beside their spot is put on it. Whoever was stopped on the way, or is beyond a wall
+        // from it, stays where they are.
+        if ((here.Position - end.Position).Length() <= Near && IsOpen(ent, here, end))
             _transform.SetCoordinates(ent, spot);
 
         _physics.SetLinearVelocity(ent, Vector2.Zero);
         if (_combat.IsInCombatMode(ent) && TryComp<WGMeleeCombatantComponent>(ent, out var fighter) && _melee.TryRaiseGuard((ent.Owner, fighter), parry: false))
             ent.Comp.GuardUntil = now + GuardTime;
+    }
+
+    /// <summary>Whether nothing as high as a door or a wall is between two spots.</summary>
+    private bool IsOpen(EntityUid uid, MapCoordinates from, MapCoordinates to)
+    {
+        var way = to.Position - from.Position;
+        var length = way.Length();
+        return length < 0.01f
+               || !_physics.IntersectRay(from.MapId, new CollisionRay(from.Position, way / length, (int) CollisionGroup.FlyingMobMask), length, uid).Any();
     }
 
     private void OnShutdown(Entity<WGOniFlownComponent> ent, ref ComponentShutdown args)

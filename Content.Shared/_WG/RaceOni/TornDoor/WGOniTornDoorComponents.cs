@@ -116,6 +116,10 @@ public sealed partial class WGOniTornDoorComponent : Component
     /// <summary>What it stops while it is carried.</summary>
     [DataField]
     public HashSet<ProtoId<DamageTypePrototype>> Stops = new() { "Blunt", "Slash", "Piercing", "Heat" };
+
+    /// <summary>The damage it takes for each point of stamina a shot would have cost its bearer.</summary>
+    [DataField]
+    public float StaminaWear = 0.5f;
 }
 
 /// <summary>

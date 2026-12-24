@@ -1,14 +1,20 @@
 #nullable enable
 using Content.IntegrationTests.Pair;
 using Content.IntegrationTests.Tests._WG.RaceCanine;
+using System.Collections.Generic;
+using System.Numerics;
 using Content.Server._WG.PlayerAsk;
+using Content.Server._WG.RaceOni.OpenHands;
 using Content.Server._WG.RaceOni.Ring;
 using Content.Shared._WG.MeleeCombat;
 using Content.Shared._WG.RaceOni.Ring;
+using Content.Shared.Bed.Sleep;
 using Content.Shared.CombatMode;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
+using Content.Shared.Damage.Systems;
 using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Stunnable;
 using Content.Shared.Verbs;
 using Content.Shared.Weapons.Melee;
 using Robust.Shared.GameObjects;
@@ -102,6 +108,115 @@ public sealed class RingTest
             var before = Hurt(entMan, human);
             Punch(entMan, oni, human);
             Assert.That(Hurt(entMan, human), Is.GreaterThan(before), "the ring still protects after it was called off");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>What anyone else does to a fighter never decides a bout, whether it wounds or not.</summary>
+    [TestCase("tired")]
+    [TestCase("stunned")]
+    [TestCase("asleep")]
+    [TestCase("pushed")]
+    public async Task NobodyLosesByAnOutsider(string how)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var (map, oni, human) = await Setup(pair, "MobHuman");
+        await Fight(pair, oni, human);
+
+        await server.WaitAssertion(() =>
+        {
+            var third = OniTestFloor.Body(entMan, "MobOni", OniTestFloor.At(map, 2));
+            switch (how)
+            {
+                case "tired":
+                    server.System<StaminaSystem>().TakeStaminaDamage(human, 500f, source: third);
+                    break;
+                case "stunned":
+                    Assert.That(server.System<SharedStunSystem>().TryParalyze(human, TimeSpan.FromSeconds(3), true), Is.True);
+                    break;
+                case "asleep":
+                    Assert.That(server.System<SleepingSystem>().TrySleeping(human), Is.True);
+                    break;
+                default:
+                    Assert.That(server.System<WGPersonMoveSystem>().TrySend(third, human, new Vector2(0f, -1f), 1f, 4.5f), Is.True);
+                    break;
+            }
+
+            Assert.That(entMan.HasComponent<WGOniBoutComponent>(human), Is.False, "the bout went on");
+        });
+        await pair.RunTicksSync(5);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.Multiple(() =>
+            {
+                Assert.That(entMan.HasComponent<WGOniBoutComponent>(oni), Is.False);
+                Assert.That(entMan.HasComponent<WGOniForfeitOwedComponent>(human), Is.False, "they lost by it");
+                Assert.That(entMan.HasComponent<WGOniForfeitDueComponent>(oni), Is.False, "somebody won by it");
+            });
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A heavy blow between two Oni tires as a light one does, and leaves no wound either.</summary>
+    [Test]
+    public async Task AHeavyBlowLeavesNoWound()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var (_, one, two) = await Setup(pair, "MobOni");
+        await Fight(pair, one, two);
+
+        await server.WaitAssertion(() =>
+        {
+            entMan.System<SharedCombatModeSystem>().SetInCombatMode(one, true);
+            OniTestFloor.Face(entMan, one, true);
+            var fists = entMan.GetComponent<MeleeWeaponComponent>(one);
+            fists.NextAttack = server.Timing.CurTime;
+            Assert.That(server.System<WGMeleeCombatSystem>().TryStartWindup(one, one), Is.True);
+            entMan.GetComponent<WGMeleeCombatantComponent>(one).WindupEnd = server.Timing.CurTime;
+
+            var tired = entMan.GetComponent<StaminaComponent>(two).StaminaDamage;
+            var at = entMan.GetComponent<TransformComponent>(two).Coordinates;
+            Assert.That(server.System<SharedMeleeWeaponSystem>().AttemptHeavyAttack(one, one, fists, new List<EntityUid> { two }, at), Is.True, "no swing was made");
+            Assert.Multiple(() =>
+            {
+                Assert.That(Hurt(entMan, two), Is.Zero, "a wound in the ring");
+                Assert.That(entMan.GetComponent<StaminaComponent>(two).StaminaDamage, Is.GreaterThan(tired), "the blow never landed");
+                Assert.That(entMan.HasComponent<WGOniBoutComponent>(two), Is.True, "it called the bout off");
+            });
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A call nobody answers can't be made over and over.</summary>
+    [Test]
+    public async Task AnUnansweredCallHasToWait()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var (_, oni, human) = await Setup(pair, "MobHuman");
+        var ring = server.System<WGOniRingSystem>();
+
+        await server.WaitAssertion(() =>
+        {
+            entMan.GetComponent<WGOniRingFighterComponent>(oni).OfferTime = TimeSpan.FromSeconds(0.3);
+            Assert.That(ring.TryCall(oni, human, WGOniForfeit.Carry), Is.True);
+        });
+        await pair.RunSeconds(1.2f);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.HasComponent<WGOniRingCallerComponent>(oni), Is.False, "the call never ran out");
+            Assert.That(ring.TryCall(oni, human, WGOniForfeit.Title), Is.False, "called the same one again at once");
+            Assert.That(ring.TryCall(human, oni, WGOniForfeit.Carry), Is.True, "the other one can't call either");
         });
 
         await pair.CleanReturnAsync();

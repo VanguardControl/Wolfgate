@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Server._WG.RaceOni.OpenHands;
 using Content.Shared._WG.MeleeCombat;
 using Content.Shared._WG.RaceOni.DrunkenSchool;
 using Content.Shared._WG.RaceOni.Kata;
@@ -25,6 +26,7 @@ public sealed partial class WGDrunkenSchoolSystem : EntitySystem
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private StandingStateSystem _standing = default!;
     [Dependency] private WGKataSystem _kata = default!;
+    [Dependency] private WGPersonMoveSystem _move = default!;
 
     /// <summary>How long someone tripped is safe from the next trip or sweep.</summary>
     private static readonly TimeSpan Mercy = TimeSpan.FromSeconds(30);
@@ -88,6 +90,7 @@ public sealed partial class WGDrunkenSchoolSystem : EntitySystem
         }
 
         _kata.Catch(target, WGKataKind.Sweep, Mercy);
+        _move.Tell(target, ent);
         _popup.PopupEntity(Loc.GetString("wg-oni-drunken-trip", ("user", Identity.Entity(ent, EntityManager)), ("target", Identity.Entity(target, EntityManager))),
             target, PopupType.MediumCaution);
         return true;

@@ -1,5 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Content.Server.Carrying;
+using Content.Server.Worldgen.Components.GC;
+using Content.Shared._Mono;
 using Content.Shared._WG.CharacterSize;
 using Content.Shared._WG.RaceOni.Feats;
 using Content.Shared._WG.RaceOni.HoldDoor;
@@ -13,6 +15,7 @@ using Content.Shared.IdentityManagement;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Standing;
+using Content.Shared.Tiles;
 using Robust.Shared.Containers;
 
 namespace Content.Server._WG.RaceOni;
@@ -74,6 +77,31 @@ public sealed partial class WGOniStrengthSystem : EntitySystem
     public bool IsHeldByOthers(EntityUid uid)
     {
         return IsCarriedOrPulled(uid) || _containers.IsEntityInContainer(uid) || TryComp<BuckleComponent>(uid, out var buckle) && buckle.Buckled;
+    }
+
+    /// <summary>
+    /// Whether someone has a person in their arms or on their shoulders, or a crate on one. Whoever they carry has a say of
+    /// their own in where they go.
+    /// </summary>
+    public bool HasPassenger(EntityUid uid)
+    {
+        return HasComp<CarryingComponent>(uid) || HasComp<WGShoulderingComponent>(uid) || IsSatOn(uid);
+    }
+
+    /// <summary>Whether someone is buckled to a body or a thing.</summary>
+    public bool IsSatOn(EntityUid uid)
+    {
+        return TryComp<StrapComponent>(uid, out var strap) && strap.BuckledEntities.Count > 0;
+    }
+
+    /// <summary>
+    /// Whether a hull is a station, an outpost or a depot that protects what stands on it. Wrecks and rocks, which the world
+    /// clears away by itself, carry the same mark against artifacts and aren't meant by it.
+    /// </summary>
+    public bool IsProtectedHull(EntityUid? hull)
+    {
+        return HasComp<GridGodModeComponent>(hull) || HasComp<GridRaiderComponent>(hull)
+               || HasComp<ProtectedGridComponent>(hull) && !HasComp<GCAbleObjectComponent>(hull);
     }
 
     /// <summary>Whether someone goes by their own name, so that what others are told about them gives no covered face away.</summary>

@@ -147,10 +147,6 @@ public sealed partial class WGOniFlownComponent : Component
     [ViewVariables, AutoPausedField]
     public TimeSpan Lands;
 
-    /// <summary>The way they flew off.</summary>
-    [ViewVariables]
-    public Vector2 Way;
-
     /// <summary>Where they land. Null when nothing is there to land on.</summary>
     [ViewVariables]
     public EntityCoordinates? Spot;

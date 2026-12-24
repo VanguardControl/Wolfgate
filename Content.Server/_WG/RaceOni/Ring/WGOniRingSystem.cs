@@ -1,16 +1,19 @@
 using System.Linq;
 using Content.Server._WG.PlayerAsk;
+using Content.Server._WG.RaceOni.OpenHands;
 using Content.Server.Carrying;
 using Content.Server.Chat.Systems;
 using Content.Shared._WG.MeleeCombat;
 using Content.Shared._WG.RaceOni.Feats;
 using Content.Shared._WG.RaceOni.Ring;
 using Content.Shared._WG.RMCCore.Tackle;
+using Content.Shared.Bed.Sleep;
 using Content.Shared.Buckle.Components;
 using Content.Shared.Chat;
 using Content.Shared.CombatMode.Pacification;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
+using Content.Shared.Damage.Systems;
 using Content.Shared.DoAfter;
 using Content.Shared.GameTicking;
 using Content.Shared.Gravity;
@@ -24,8 +27,11 @@ using Content.Shared.Mind;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Popups;
+using Content.Shared.Projectiles;
 using Content.Shared.Rejuvenate;
 using Content.Shared.Standing;
+using Content.Shared.Stunnable;
+using Content.Shared.Throwing;
 using Content.Shared.Verbs;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Map.Components;
@@ -71,6 +77,9 @@ public sealed partial class WGOniRingSystem : EntitySystem
     /// <summary>Until when two players who finished a bout can't have another, whoever of them won.</summary>
     private readonly Dictionary<(NetUserId First, NetUserId Second), TimeSpan> _settled = new();
 
+    /// <summary>Until when a caller whose call went unanswered can't call the same body again.</summary>
+    private readonly Dictionary<(EntityUid Caller, EntityUid Target), TimeSpan> _called = new();
+
     private VerbCategory _category = default!;
 
     /// <summary>Two people in a ring, the kind of training weapon they agreed to by holding it, and what the loser owes.</summary>
@@ -87,6 +96,10 @@ public sealed partial class WGOniRingSystem : EntitySystem
         SubscribeLocalEvent<WGOniRingCallerComponent, WGAskAcceptedEvent>(OnAccepted);
         SubscribeLocalEvent<WGOniRingFighterComponent, RejuvenateEvent>(OnRejuvenate);
         SubscribeLocalEvent<WGOniBoutComponent, DamageChangedEvent>(OnDamaged);
+        SubscribeLocalEvent<WGOniBoutComponent, BeforeStaminaDamageEvent>(OnTired);
+        SubscribeLocalEvent<WGOniBoutComponent, StunnedEvent>(OnStunned);
+        SubscribeLocalEvent<WGOniBoutComponent, SleepStateChangedEvent>(OnSleep);
+        SubscribeLocalEvent<WGOniBoutComponent, WGPersonMovedEvent>(OnMoved);
         SubscribeLocalEvent<WGOniBoutComponent, CMDisarmEvent>(OnShoved);
         SubscribeLocalEvent<WGOniBoutComponent, PlayerDetachedEvent>(OnDetached);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
@@ -124,6 +137,7 @@ public sealed partial class WGOniRingSystem : EntitySystem
     {
         _bouts.Clear();
         _settled.Clear();
+        _called.Clear();
     }
 
     #region Calling
@@ -207,8 +221,8 @@ public sealed partial class WGOniRingSystem : EntitySystem
         if (!_doAfter.TryStartDoAfter(args))
             return false;
 
-        _popup.PopupEntity(Loc.GetString("wg-oni-ring-drawing", ("user", Identity.Entity(caller, EntityManager)), ("target", Identity.Entity(target, EntityManager))),
-            caller, PopupType.Medium);
+        // Only the call itself is for everyone, or the start of one could be shown over and over.
+        _popup.PopupEntity(Loc.GetString("wg-oni-ring-drawing", ("target", Identity.Entity(target, EntityManager))), caller, caller);
         return true;
     }
 
@@ -223,6 +237,9 @@ public sealed partial class WGOniRingSystem : EntitySystem
 
         if (Transform(caller).GridUid is not { } grid || !HasComp<MapGridComponent>(grid) || _gravity.IsWeightless(caller))
             return "wg-oni-ring-no-floor";
+
+        if (_called.TryGetValue((caller, target), out var until) && _timing.CurTime < until)
+            return "wg-oni-ring-called-already";
 
         // That they know each other is only said of a face that shows.
         return IsSpared(caller, target) && _strength.IsPlain(target) ? "wg-oni-ring-spared" : null;
@@ -240,18 +257,32 @@ public sealed partial class WGOniRingSystem : EntitySystem
         Call(ent, target, args.Forfeit, rules);
     }
 
-    /// <summary>Puts the ring on the floor and asks. Whatever keeps the other one from hearing it is not told to the caller.</summary>
+    /// <summary>
+    /// Asks, and puts the ring on the floor. What keeps the other one from hearing it is not told to the caller, and nobody
+    /// else sees a call that was never heard.
+    /// </summary>
     private void Call(EntityUid caller, EntityUid target, WGOniForfeit forfeit, WGOniRingFighterComponent rules)
     {
+        var now = _timing.CurTime;
+        foreach (var pair in _called.Where(entry => now >= entry.Value).Select(entry => entry.Key).ToArray())
+        {
+            _called.Remove(pair);
+        }
+
+        _called[(caller, target)] = now + rules.OfferTime + rules.CallWait;
+        if (IsSpared(caller, target) || !_ask.TryAsk(caller, target, rules.Offers[forfeit], rules.OfferTime))
+        {
+            _popup.PopupEntity(Loc.GetString("wg-oni-ring-unheard", ("target", Identity.Entity(target, EntityManager))), caller, caller);
+            return;
+        }
+
         var call = EnsureComp<WGOniRingCallerComponent>(caller);
         call.Ring = SpawnAttachedTo(rules.Ring, _transform.GetMoverCoordinates(caller));
         call.Asked = target;
         call.Forfeit = forfeit;
-        call.Until = _timing.CurTime + rules.OfferTime;
+        call.Until = now + rules.OfferTime;
         _popup.PopupEntity(Loc.GetString("wg-oni-ring-called", ("user", Identity.Entity(caller, EntityManager)), ("target", Identity.Entity(target, EntityManager)),
             ("forfeit", forfeit.ToString())), caller, PopupType.Large);
-        if (!IsSpared(caller, target))
-            _ask.TryAsk(caller, target, rules.Offers[forfeit], rules.OfferTime);
     }
 
     private void OnAccepted(Entity<WGOniRingCallerComponent> ent, ref WGAskAcceptedEvent args)
@@ -261,6 +292,7 @@ public sealed partial class WGOniRingSystem : EntitySystem
 
         var (ring, forfeit) = (ent.Comp.Ring, ent.Comp.Forfeit);
         RemComp<WGOniRingCallerComponent>(ent);
+        _called.Remove((ent, args.Asked));
         if (TryBegin(ent, args.Asked, ring, forfeit, out var reason))
             return;
 
@@ -489,11 +521,57 @@ public sealed partial class WGOniRingSystem : EntitySystem
             Interfere(ent, origin, origin == ent.Comp.Opponent ? "wg-oni-ring-real-blow" : "wg-oni-ring-outsider");
     }
 
+    /// <summary>
+    /// Stamina that someone else takes ends a bout as a wound does, and so does whatever the opponent takes it with that has
+    /// no place in a ring. Nobody's name is on what a fighter spends themselves.
+    /// </summary>
+    private void OnTired(Entity<WGOniBoutComponent> ent, ref BeforeStaminaDamageEvent args)
+    {
+        if (args.Value <= 0f || (args.Source ?? args.With) is not { } what)
+            return;
+
+        var who = CompOrNull<ProjectileComponent>(what)?.Shooter ?? CompOrNull<ThrownItemComponent>(what)?.Thrower ?? what;
+        if (TerminatingOrDeleted(who))
+            who = what;
+
+        if (who == ent.Owner)
+            return;
+
+        if (who != ent.Comp.Opponent)
+            Interfere(ent, who, "wg-oni-ring-outsider");
+        else if (what != who || args.With is { } tool && tool != who && !HasComp<WGOniTrainingWeaponComponent>(tool) && !HasComp<VirtualItemComponent>(tool))
+            Interfere(ent, who, "wg-oni-ring-armed");
+        else
+            ent.Comp.TiredByOpponent = _timing.CurTime;
+    }
+
+    /// <summary>A stun is no way to lose, unless the opponent's own shove or blow brought it on.</summary>
+    private void OnStunned(Entity<WGOniBoutComponent> ent, ref StunnedEvent args)
+    {
+        if (_timing.CurTime != ent.Comp.TiredByOpponent && Find(ent) is { } bout)
+            CallOff(bout, Loc.GetString("wg-oni-ring-off"));
+    }
+
+    private void OnSleep(Entity<WGOniBoutComponent> ent, ref SleepStateChangedEvent args)
+    {
+        if (args.FellAsleep && Find(ent) is { } bout)
+            CallOff(bout, Loc.GetString("wg-oni-ring-off"));
+    }
+
+    /// <summary>A push, a throw or a sweep from outside doesn't put anyone out of the ring.</summary>
+    private void OnMoved(Entity<WGOniBoutComponent> ent, ref WGPersonMovedEvent args)
+    {
+        if (args.By != ent.Comp.Opponent)
+            Interfere(ent, args.By, "wg-oni-ring-outsider");
+    }
+
     /// <summary>Every shove asks this first, a tackle or not.</summary>
     private void OnShoved(Entity<WGOniBoutComponent> ent, ref CMDisarmEvent args)
     {
         if (args.User != ent.Comp.Opponent)
             Interfere(ent, args.User, "wg-oni-ring-outsider");
+        else
+            ent.Comp.TiredByOpponent = _timing.CurTime;
     }
 
     private void OnDetached(Entity<WGOniBoutComponent> ent, ref PlayerDetachedEvent args)
@@ -539,6 +617,11 @@ public sealed partial class WGOniRingSystem : EntitySystem
 
     private void OnRejuvenate(Entity<WGOniRingFighterComponent> ent, ref RejuvenateEvent args)
     {
+        foreach (var call in _called.Keys.Where(call => call.Caller == ent.Owner || call.Target == ent.Owner).ToArray())
+        {
+            _called.Remove(call);
+        }
+
         if (UserOf(ent) is not { } user)
             return;
 

@@ -44,6 +44,10 @@ public sealed partial class WGOniRingFighterComponent : Component
     [DataField]
     public TimeSpan OfferTime = TimeSpan.FromSeconds(20);
 
+    /// <summary>How long after a call went unanswered the same caller waits before they call the same person again.</summary>
+    [DataField]
+    public TimeSpan CallWait = TimeSpan.FromMinutes(1);
+
     /// <summary>The time between the bows and the bell, to get into the ring.</summary>
     [DataField]
     public TimeSpan BowTime = TimeSpan.FromSeconds(4);
@@ -109,6 +113,10 @@ public sealed partial class WGOniBoutComponent : Component
     /// <summary>One hand behind the back: light blows only, for an Oni whose opponent isn't one.</summary>
     [ViewVariables, AutoNetworkedField]
     public bool Handicapped;
+
+    /// <summary>When the opponent last cost them stamina, so that a stun that follows from it counts. Only the server knows.</summary>
+    [ViewVariables]
+    public TimeSpan TiredByOpponent;
 
     /// <summary>When this goes away, once the bout is decided. Only the server knows.</summary>
     [ViewVariables]

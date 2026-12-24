@@ -1,7 +1,9 @@
 #nullable enable
+using System.Numerics;
 using Content.IntegrationTests.Pair;
 using Content.Server._WG.PlayerAsk;
 using Content.Server._WG.RaceOni.ThrowMe;
+using Content.Server.Carrying;
 using Content.Shared._WG.RaceOni.Breath;
 using Content.Shared._WG.RaceOni.Feats;
 using Content.Shared._WG.RaceOni.ThrowMe;
@@ -267,6 +269,72 @@ public sealed class ThrowMeTest
         });
         await pair.RunSeconds(1.2f);
         await server.WaitAssertion(() => Assert.That(MayShoot(entMan, human, gun), Is.True, "never shoots again"));
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Whoever they carry never agreed to it, so they aren't lifted, and are put down if it happens later.</summary>
+    [Test]
+    public async Task NobodyFliesWithAPassenger()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var (map, oni, human) = await Setup(pair, 5);
+        EntityUid passenger = default;
+        await server.WaitAssertion(() =>
+        {
+            passenger = OniTestFloor.Body(entMan, "MobHuman", OniTestFloor.At(map, -2));
+            entMan.AddComponent<CarryingComponent>(human).Carried = passenger;
+            Assert.That(server.System<WGOniThrowSystem>().TryOffer((oni, entMan.GetComponent<WGOniThrowerComponent>(oni)), human), Is.False);
+            entMan.RemoveComponent<CarryingComponent>(human);
+        });
+
+        await Lift(pair, oni, human);
+        await server.WaitPost(() => entMan.AddComponent<CarryingComponent>(human).Carried = passenger);
+        await pair.RunTicksSync(2);
+        await server.WaitAssertion(() => Assert.That(entMan.HasComponent<WGOniLiftingComponent>(oni), Is.False, "held up two people"));
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Coming down near the spot puts them on it, but not from afar and not through a wall.</summary>
+    [TestCase(1.9f, false, true)]
+    [TestCase(1.9f, true, false)]
+    [TestCase(3f, false, false)]
+    public async Task TheLandingOnlySnapsCloseBy(float off, bool wall, bool snaps)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var (map, oni, human) = await Setup(pair, 14);
+        var flight = server.System<WGOniFlightSystem>();
+        var transform = server.System<SharedTransformSystem>();
+        var spot = OniTestFloor.At(map, 7);
+        var down = spot.Offset(new Vector2(off, 0f));
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(flight.TryPlan(oni, human, transform.GetMapCoordinates(oni), transform.ToMapCoordinates(spot), 10f, out var plan), Is.True);
+            flight.Launch(oni, human, plan!.Value, entMan.GetComponent<WGOniThrowerComponent>(oni));
+            if (wall)
+                entMan.SpawnAttachedTo("WallSolid", OniTestFloor.At(map, 8));
+        });
+        await pair.RunTicksSync(2);
+
+        await server.WaitPost(() =>
+        {
+            transform.SetCoordinates(human, down);
+            entMan.GetComponent<WGOniFlownComponent>(human).Lands = server.Timing.CurTime;
+        });
+        await pair.RunTicksSync(2);
+
+        await server.WaitAssertion(() =>
+        {
+            var at = entMan.GetComponent<TransformComponent>(human).LocalPosition;
+            Assert.That(entMan.GetComponent<WGOniFlownComponent>(human).Flying, Is.False);
+            Assert.That((at - (snaps ? spot : down).Position).Length(), Is.LessThan(0.6f), $"came down at {at}");
+        });
 
         await pair.CleanReturnAsync();
     }

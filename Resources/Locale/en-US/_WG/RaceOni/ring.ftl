@@ -5,7 +5,7 @@ wg-oni-ring-verb-serve = Loser serves the winner a drink
 wg-oni-ring-verb-title = Winner takes a title
 wg-oni-ring-verb-desc = Draw a ring and fight for up to 90 seconds. Blows between you two cost stamina and leave no wounds. Step out, fall or run dry and you lose. Both of you need empty hands or the same training weapon.
 
-wg-oni-ring-drawing = { CAPITALIZE(THE($user)) } { CONJUGATE-BASIC($user, "draw", "draws") } a ring on the floor and { CONJUGATE-BASIC($user, "look", "looks") } at { THE($target) }.
+wg-oni-ring-drawing = You begin to draw a ring for yourself and { THE($target) }.
 wg-oni-ring-called = { $forfeit ->
     [Carry] { CAPITALIZE(THE($user)) } { CONJUGATE-BASIC($user, "call", "calls") } { THE($target) } into the ring! The loser carries the winner around the room.
     [Serve] { CAPITALIZE(THE($user)) } { CONJUGATE-BASIC($user, "call", "calls") } { THE($target) } into the ring! The loser serves the winner a drink.
@@ -27,6 +27,8 @@ wg-oni-ring-outsider = { CAPITALIZE(THE($user)) } got in the way. The bout is of
 
 # Why there is no bout.
 wg-oni-ring-busy = You have a ring drawn already.
+wg-oni-ring-called-already = You called { THE($target) } a moment ago. Give it a minute.
+wg-oni-ring-unheard = { CAPITALIZE(THE($target)) } { CONJUGATE-BASIC($target, "take", "takes") } no notice.
 wg-oni-ring-unfit = You need to be on your feet and fresh, with nothing in your hands but a training weapon.
 wg-oni-ring-no-floor = There is no floor here to draw on.
 wg-oni-ring-spared = You were in the ring with { THE($target) } a while ago. Give it time.

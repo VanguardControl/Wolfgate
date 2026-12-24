@@ -241,8 +241,9 @@ body is only ever in one feat. The client draws its sign over the head (`WGOniFe
 
 An action takes hold of the deck in a second. Up to three people click the Oni and hang on, and let go with their alert.
 
-- `WGHoldOnSystem.TryEndure` is asked by whatever moves people on a deck: crashes, FTL jumps, planet hops, hard landings, ship
-  smites and space wind. The first of a group that a jolt reaches pays for all: 15 stamina a person, the Oni counted, else a breath.
+- `WGHoldOnSystem.TryEndure` is asked by whatever moves people on a deck: crashes, FTL jumps, planet hops, hard landings and
+  space wind. The first of a group that a jolt reaches pays for all: 15 stamina a person, the Oni counted, else a breath.
+- The admin ship smite doesn't ask. It throws them like anyone else.
 - A crash is paid for a second at a time and wind for five. A bump too light to knock anyone down is free.
 - Damage is never stopped, and nothing else that moves people asks.
 
@@ -253,7 +254,9 @@ up to 90 seconds.
 
 - `WGMeleeCombatSystem.TryBoutBlow` takes a blow that got past every defence, before the melee system does anything with it, if it
   comes from the opponent with bare hands or a `WGOniTrainingWeapon`. It costs what a guard would pay. Nothing else is touched.
-- `DamageChangedEvent` with anybody's name on it, a shove by an outsider, an outsider's grip or anything else in hand calls it off.
+- `DamageChangedEvent` with anybody's name on it, an outsider's shove, grip, push or stamina damage, a stun that didn't follow from the
+  opponent's own blow or shove, sleep, or anything else in hand calls it off.
+- A call that nobody answers can't be repeated on the same person for a minute. Others only see a call that was heard.
 - The blows of the two stay harmless for 2 seconds after it is decided, and not at all after it is called off.
 - An Oni against anyone else is `Handicapped`: light blows only, no shove, no school and no kata.
 - The wait of 10 minutes is kept by player, and only told to a caller whose opponent shows their own face.
@@ -266,7 +269,9 @@ up to 90 seconds.
 `WGOniThrowSystem` asks, lifts and aims. `WGOniFlightSystem` works out the way and flies it.
 
 - The client sends where the right mouse button points. The server works out the landing every tick and shows it to everyone.
-- The way stops short of anything a flying body can't pass, and ends on a tile with a floor, room and no chasm or lava.
+- The way stops short of anything a flying body can't pass, and ends on a tile with a floor, room and no chasm or lava. Whoever comes
+  down within 2 tiles of it, with nothing in between, is put on it.
+- Someone who carries a person or a crate can't be lifted. What they drag stays behind.
 - In the air the body loses `MidImpassable` and `LowImpassable` from its masks, never more, and gets them back on landing or when
   `WGOniFlownComponent` goes.
 - Over any tile without a floor, or to a deck without gravity, the friend is asked again, with a word on their suit and air.
@@ -278,11 +283,12 @@ access and wires. So ship records and saves are unchanged. The component isn't s
 stored and called back has its door.
 
 - What a crowbar can't open can't be torn out (`WGHoldDoorSystem.Refusal`). Nor can docking ports, doors wider than a tile,
-  anything with godmode or `NoDeconstruct`, and anything on a grid with `GridGodMode` or `GridRaider`. Both ends are logged.
+  anything with godmode or `NoDeconstruct`, and anything on a grid with `GridGodMode`, `GridRaider` or `ProtectedGrid`. Wrecks and
+  rocks (`GCAbleObject`) carry the last one too and are fair game. Both ends are logged.
 - The torn door fits only its own frame, is worth nothing and leaves nothing behind when it breaks. Steel makes a new one, and then
   the old one fits nowhere.
 - `WGOniDoorBearerSystem` moves damage that comes from the front 90 degrees into the door. Damage with no direction, such as a blast
-  or burning ground, passes it by.
+  or burning ground, passes it by. Stamina damage from shots, batons and thrown things goes the same way, at half a point of damage each.
 - On the floor it faces one edge of its tile. `WGOniTornDoorRulesSystem` lets thrown things over, and the shots of whoever is right
   behind it.
 
@@ -295,7 +301,9 @@ them: it does nothing until the hulls part, then pulls with less than a small sh
   gap grows by 0.8 tiles, after 45 seconds, or when the stamina is gone.
 - Handing across moves a person by `SetCoordinates`, so both legs of the way are checked for a body first, at the start and at the end.
 - At 3 stamina a second a rested Oni lasts about 40 seconds, so the stamina runs out before the 45 second limit does.
-- Of the two hulls the lighter can weigh 2500 at most.
+- Of the two hulls the lighter can weigh 2500 at most. Neither can be a protected station or depot; a wreck can.
+- Both hulls can't be held again by any Oni for 30 seconds (`WGOniLooseHullComponent`).
+- Nobody crosses who didn't click for themselves: not in someone's arms, on their back, or in or on what they drag.
 <!-- WOLFGATE-GENERATED START -->
 <!-- Generated by python Tools/_WG/Ci/modules.py --write. Don't edit by hand. -->
 
@@ -447,6 +455,7 @@ them: it does nothing until the hulls part, then pulls with less than a small sh
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/OniTestFloor.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/OniTestFloor.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/OniWeaponsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/OniWeaponsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/OpenHandsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/OpenHandsTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/RaceOni/OrbitEntryTest.HoldOn.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/OrbitEntryTest.HoldOn.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/RingTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/RingTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/SharedGourdTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/SharedGourdTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/ShoulderLoadTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/ShoulderLoadTest.cs)

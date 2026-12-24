@@ -17,6 +17,7 @@ using Content.Shared.Hands.Components;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
 using Content.Shared.Power.EntitySystems;
+using Content.Shared.Tiles;
 using Content.Shared.Verbs;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Input;
@@ -156,6 +157,11 @@ public sealed class TornDoorTest
             Assert.That(system.CanTear(Tearer(), airlock, out _), Is.False, "it cost no breath");
             server.System<WGOniBreathSystem>().TryGather((oni, breath));
 
+            entMan.EnsureComponent<ProtectedGridComponent>(map.Grid.Owner);
+            Assert.That(system.CanTear(Tearer(), airlock, out _), Is.False, "took a depot apart");
+            entMan.RemoveComponent<ProtectedGridComponent>(map.Grid.Owner);
+            Assert.That(system.CanTear(Tearer(), airlock, out _), Is.True);
+
             entMan.EnsureComponent<GridRaiderComponent>(map.Grid.Owner);
             Assert.That(system.CanTear(Tearer(), airlock, out _), Is.False, "took a protected station apart");
             Assert.That(system.TryTear(Tearer(), airlock), Is.False);
@@ -250,6 +256,60 @@ public sealed class TornDoorTest
             Assert.That(entMan.GetComponent<HandsComponent>(oni).CountFreeHands(), Is.EqualTo(2));
             Assert.That(entMan.HasComponent<WGOniDoorlessComponent>(airlock), Is.True);
             Assert.That(Hurt(entMan, oni), Is.Zero);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A disabler bolt from the front wears the door, and one from behind tires the Oni.</summary>
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task ItStopsDisablersFromTheFront(bool front)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var (map, oni, airlock) = await Setup(pair);
+        EntityUid door = default;
+        var tired = 0f;
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(server.System<WGOniTearDoorSystem>().TryTear((oni, entMan.GetComponent<WGOniDoorTearerComponent>(oni)), airlock), Is.True);
+            door = entMan.GetComponent<WGOniDoorBearerComponent>(oni).Door;
+        });
+        // Until the frame stands open, it would stop the bolt by itself.
+        await pair.RunSeconds(1.5f);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.GetComponent<DoorComponent>(airlock).State, Is.EqualTo(DoorState.Open));
+            // Tearing it out tired them already.
+            entMan.GetComponent<StaminaComponent>(oni).StaminaDamage = 0f;
+            var side = front ? 1 : -2;
+            var shooter = OniTestFloor.Body(entMan, "MobHuman", OniTestFloor.At(map, front ? 3 : -3));
+            var bolt = entMan.SpawnAttachedTo("BulletDisabler", OniTestFloor.At(map, side));
+            server.System<GunSystem>().ShootProjectile(bolt, new Vector2(front ? -1f : 1f, 0f), Vector2.Zero, null, shooter);
+        });
+
+        for (var i = 0; i < 20; i++)
+        {
+            await pair.RunTicksSync(1);
+            await server.WaitPost(() => tired = MathF.Max(tired, entMan.GetComponent<StaminaComponent>(oni).StaminaDamage));
+        }
+
+        await server.WaitAssertion(() =>
+        {
+            if (front)
+            {
+                Assert.That(tired, Is.Zero, "the bolt went through the door");
+                Assert.That(Hurt(entMan, door), Is.GreaterThan(15f), "the door took no wear");
+            }
+            else
+            {
+                Assert.That(tired, Is.GreaterThan(20f), "the door covers their back, or the bolt never hit");
+                Assert.That(Hurt(entMan, door), Is.Zero);
+            }
         });
 
         await pair.CleanReturnAsync();

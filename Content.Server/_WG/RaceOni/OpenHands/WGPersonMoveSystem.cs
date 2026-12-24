@@ -24,6 +24,10 @@ using Robust.Shared.Timing;
 
 namespace Content.Server._WG.RaceOni.OpenHands;
 
+/// <summary>Raised on someone whom an Oni's move puts somewhere else or on the floor.</summary>
+[ByRefEvent]
+public readonly record struct WGPersonMovedEvent(EntityUid By);
+
 /// <summary>
 /// Puts people somewhere else, for every move of an Oni's that does. Where someone stops is settled before they leave their
 /// spot: short of anything solid, and never off a deck, into a chasm or onto lava. The wait before anyone can do it to them
@@ -91,6 +95,14 @@ public sealed partial class WGPersonMoveSystem : EntitySystem
         moved.By = by;
         moved.CaughtBy = caught ? by : null;
         Dirty(uid, moved);
+        Tell(uid, by);
+    }
+
+    /// <summary>Lets others know whose doing it is that someone was moved or taken off their feet.</summary>
+    public void Tell(EntityUid uid, EntityUid by)
+    {
+        var ev = new WGPersonMovedEvent(by);
+        RaiseLocalEvent(uid, ref ev);
     }
 
     /// <summary>

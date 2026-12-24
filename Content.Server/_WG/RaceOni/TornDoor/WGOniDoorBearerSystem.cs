@@ -6,6 +6,8 @@ using Content.Shared._WG.RaceOni.Feats;
 using Content.Shared._WG.RaceOni.TornDoor;
 using Content.Shared.CombatMode;
 using Content.Shared.Damage;
+using Content.Shared.Damage.Prototypes;
+using Content.Shared.Damage.Systems;
 using Content.Shared.DoAfter;
 using Content.Shared.FixedPoint;
 using Content.Shared.Hands;
@@ -15,11 +17,14 @@ using Content.Shared.Inventory.VirtualItem;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Movement.Systems;
 using Content.Shared.Popups;
+using Content.Shared.Projectiles;
+using Content.Shared.Throwing;
 using Content.Shared.Verbs;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Containers;
 using Robust.Shared.Map;
 using Robust.Shared.Player;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
 
@@ -48,6 +53,8 @@ public sealed partial class WGOniDoorBearerSystem : EntitySystem
     [Dependency] private WGOniStrengthSystem _strength = default!;
     [Dependency] private WGPersonMoveSystem _move = default!;
 
+    private static readonly ProtoId<DamageTypePrototype> Blunt = "Blunt";
+
     private static readonly SpriteSpecifier VerbIcon =
         new SpriteSpecifier.Texture(new ResPath("/Textures/_WG/FontAwesome/Solid/shield-halved.svg.192dpi.png"));
 
@@ -59,6 +66,7 @@ public sealed partial class WGOniDoorBearerSystem : EntitySystem
         SubscribeLocalEvent<WGOniDoorTearerComponent, WGOniLiftDoorDoAfterEvent>(OnLifted);
         SubscribeLocalEvent<WGOniDoorTearerComponent, WGOniShoveDoorDoAfterEvent>(OnShoveDone);
         SubscribeLocalEvent<WGOniDoorBearerComponent, DamageModifyEvent>(OnDamaged);
+        SubscribeLocalEvent<WGOniDoorBearerComponent, BeforeStaminaDamageEvent>(OnTired);
         SubscribeLocalEvent<WGOniDoorBearerComponent, VirtualItemDeletedEvent>(OnHandFreed);
         SubscribeLocalEvent<WGOniDoorBearerComponent, EntRemovedFromContainerMessage>(OnRemoved);
         SubscribeLocalEvent<WGOniDoorBearerComponent, DisarmedEvent>(OnDisarmed, before: new[] { typeof(HandsSystem) });
@@ -294,6 +302,24 @@ public sealed partial class WGOniDoorBearerSystem : EntitySystem
 
         args.Damage = left;
         _damage.TryChangeDamage(ent.Comp.Door, taken, origin: args.Origin);
+    }
+
+    /// <summary>
+    /// What tires instead of wounding, such as a disabler or a stun baton, goes into the door too and wears it down. A shove
+    /// names no tool, and the bearer's own strain names nobody.
+    /// </summary>
+    private void OnTired(Entity<WGOniDoorBearerComponent> ent, ref BeforeStaminaDamageEvent args)
+    {
+        if (args.Cancelled || args.Value <= 0f || args.Source is not { } source || source == ent.Owner
+            || args.With == null && !HasComp<ProjectileComponent>(source) && !HasComp<ThrownItemComponent>(source)
+            || !TryComp<WGOniTornDoorComponent>(ent.Comp.Door, out var door) || !TryComp<WGOniDoorTearerComponent>(ent, out var tearer)
+            || _melee.IncomingDirection(ent, args.With ?? source, source) is not { } from || !Covers(ent, from, tearer.Arc))
+            return;
+
+        var wear = new DamageSpecifier();
+        wear.DamageDict[Blunt] = FixedPoint2.New(args.Value * door.StaminaWear);
+        args.Cancelled = true;
+        _damage.TryChangeDamage(ent.Comp.Door, wear, origin: source);
     }
 
     private static bool Covers(Entity<WGOniDoorBearerComponent> ent, Vector2 from, float arc)

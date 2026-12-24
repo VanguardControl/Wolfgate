@@ -3,14 +3,19 @@ using System.Collections.Generic;
 using System.Numerics;
 using Content.IntegrationTests.Pair;
 using Content.Server._WG.RaceOni.Span;
+using Content.Server.Carrying;
 using Content.Server.Shuttles.Components;
+using Content.Server.Worldgen.Components.GC;
 using Content.Shared._WG.RaceOni.Feats;
 using Content.Shared._WG.RaceOni.Span;
 using Content.Shared._WG.Tether;
+using Content.Shared.Buckle;
 using Content.Shared.Gravity;
 using Content.Shared.Hands.Components;
 using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Movement.Pulling.Systems;
+using Content.Shared.Storage.EntitySystems;
+using Content.Shared.Tiles;
 using Content.Shared.Verbs;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -142,6 +147,17 @@ public sealed class SpanTest
             Assert.That(system.CanSpan(Spanner(), out _, out _, out _), Is.False, "held a ship of any weight");
             Spanner().Comp.MaxMass = heaviest;
 
+            foreach (var hull in new[] { near, far })
+            {
+                entMan.EnsureComponent<ProtectedGridComponent>(hull);
+                Assert.That(system.CanSpan(Spanner(), out _, out _, out _), Is.False, "held on to a depot");
+                // A wreck carries the same mark, and may be held.
+                var junk = entMan.AddComponent<GCAbleObjectComponent>(hull);
+                Assert.That(system.CanSpan(Spanner(), out reason, out _, out _), Is.True, reason);
+                entMan.RemoveComponent(hull, junk);
+                entMan.RemoveComponent<ProtectedGridComponent>(hull);
+            }
+
             var physics = server.System<SharedPhysicsSystem>();
             physics.SetLinearVelocity(far, new Vector2(0f, 2f));
             Assert.That(system.CanSpan(Spanner(), out _, out _, out _), Is.False, "caught a ship going past");
@@ -186,8 +202,13 @@ public sealed class SpanTest
         for (var i = 0; i < 20; i++)
         {
             await pair.RunSeconds(0.5f);
-            await server.WaitPost(() =>
+            await server.WaitAssertion(() =>
             {
+                // Without the arms between them any two hulls are calm.
+                Assert.That(entMan.TryGetComponent<WGOniSpanComponent>(oni, out var span), Is.True,
+                    $"lost the ships after {(i + 1) / 2f} seconds, {Gap(entMan, near, far)} tiles apart");
+                Assert.That(entMan.EntityExists(span!.Grip), Is.True, "no hand on the far hull");
+                Assert.That(entMan.HasComponent<RopeComponent>(span.Rope), Is.True, "no arms between them");
                 foreach (var hull in new[] { near, far })
                 {
                     var body = entMan.GetComponent<PhysicsComponent>(hull);
@@ -197,6 +218,101 @@ public sealed class SpanTest
         }
 
         Assert.That(fastest, Is.LessThan(1.2f), "the arms flung the hulls about");
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Whoever would be taken along without asking keeps the one who asked from crossing.</summary>
+    [TestCase("arms")]
+    [TestCase("bed")]
+    [TestCase("locker")]
+    [TestCase("bag")]
+    public async Task NobodyCrossesUnasked(string how)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var (near, _) = await Hulls(pair, 2f);
+        EntityUid oni = default, human = default, patient = default, load = default;
+        await server.WaitPost(() =>
+        {
+            oni = OniTestFloor.Body(entMan, "MobOni", new EntityCoordinates(near, 2.5f, 1.5f));
+            human = OniTestFloor.Body(entMan, "MobHuman", new EntityCoordinates(near, 1.5f, 1.5f));
+            patient = OniTestFloor.Body(entMan, "MobHuman", new EntityCoordinates(near, 1.5f, 0.5f));
+            if (how != "arms")
+                load = entMan.SpawnAttachedTo(how switch { "bed" => "RollerBed", "locker" => "LockerSteel", _ => "BodyBag" }, new EntityCoordinates(near, 1.5f, 0.5f));
+        });
+        await pair.RunTicksSync(5);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(server.System<WGOniSpanSystem>().TrySpan((oni, entMan.GetComponent<WGOniSpannerComponent>(oni))), Is.True);
+            Assert.That(Pass(), Is.True, "can't cross alone");
+        });
+        await pair.RunSeconds(1.5f);
+        await server.WaitPost(() => entMan.System<SharedTransformSystem>().SetCoordinates(human, new EntityCoordinates(near, 1.5f, 1.5f)));
+        await pair.RunTicksSync(5);
+
+        await server.WaitAssertion(() =>
+        {
+            switch (how)
+            {
+                case "arms":
+                    // Whether a Human can lift this one isn't what this is about.
+                    entMan.AddComponent<CarryingComponent>(human).Carried = patient;
+                    break;
+                case "bed":
+                    Assert.That(server.System<SharedBuckleSystem>().TryBuckle(patient, patient, load, popup: false), Is.True);
+                    break;
+                default:
+                    Assert.That(server.System<SharedEntityStorageSystem>().Insert(patient, load), Is.True);
+                    break;
+            }
+
+            if (how != "arms")
+                Assert.That(server.System<PullingSystem>().TryStartPull(human, load), Is.True);
+
+            Assert.That(Pass(), Is.False, "took someone along who never asked");
+        });
+
+        await pair.CleanReturnAsync();
+
+        bool Pass() => server.System<WGOniSpanSystem>().TryPass((oni, entMan.GetComponent<WGOniSpanComponent>(oni)), human, oni);
+    }
+
+    /// <summary>Ships that were let go of have 30 seconds to leave, whichever Oni reaches for them.</summary>
+    [Test]
+    public async Task ALooseShipHasTimeToLeave()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var (near, far) = await Hulls(pair, 2f);
+        var system = server.System<WGOniSpanSystem>();
+        EntityUid oni = default, other = default;
+        Entity<WGOniSpannerComponent> Spanner(EntityUid uid) => (uid, entMan.GetComponent<WGOniSpannerComponent>(uid));
+        await server.WaitPost(() =>
+        {
+            oni = OniTestFloor.Body(entMan, "MobOni", new EntityCoordinates(near, 2.5f, 1.5f));
+            other = OniTestFloor.Body(entMan, "MobOni", new EntityCoordinates(far, 0.5f, 0.5f));
+        });
+        await pair.RunTicksSync(5);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(system.CanSpan(Spanner(other), out var reason, out _, out _), Is.True, reason);
+            Assert.That(system.TrySpan(Spanner(oni)), Is.True);
+            system.End((oni, entMan.GetComponent<WGOniSpanComponent>(oni)), "wg-oni-span-off");
+            Assert.That(system.CanSpan(Spanner(oni), out _, out _, out _), Is.False, "caught it again at once");
+            Assert.That(system.CanSpan(Spanner(other), out reason, out _, out _), Is.False, "another Oni caught it at once");
+            Assert.That(reason, Is.EqualTo("wg-oni-span-loose"));
+
+            entMan.GetComponent<WGOniLooseHullComponent>(near).Until = server.Timing.CurTime;
+            entMan.GetComponent<WGOniLooseHullComponent>(far).Until = server.Timing.CurTime;
+        });
+        await pair.RunTicksSync(3);
+
+        await server.WaitAssertion(() => Assert.That(system.CanSpan(Spanner(other), out var reason, out _, out _), Is.True, reason));
+
         await pair.CleanReturnAsync();
     }
 

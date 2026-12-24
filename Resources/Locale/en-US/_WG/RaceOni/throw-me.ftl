@@ -22,6 +22,8 @@ wg-oni-throw-space-bare = This throw leads over open space! You have NO sealed s
 # Why it doesn't work.
 wg-oni-throw-no-room = There is no room to land there.
 wg-oni-throw-refuse-friend = { CAPITALIZE(THE($target)) } can't be lifted now. They have to stand right there, awake and free.
+wg-oni-throw-refuse-load = { CAPITALIZE(THE($target)) } can't be thrown with someone or a crate on { POSS-ADJ($target) } back or in { POSS-ADJ($target) } arms.
+wg-oni-throw-asked = Give { THE($target) } a moment to answer.
 wg-oni-throw-refuse-again = { CAPITALIZE(THE($target)) } flew less than a minute ago.
 wg-oni-throw-refuse-heavy = { CAPITALIZE(THE($target)) } { CONJUGATE-BE($target) } too heavy.
 
