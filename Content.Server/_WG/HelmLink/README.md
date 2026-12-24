@@ -2,6 +2,7 @@
 
 A machine body buckled in beside a ship's helm runs a cable from its neck into it and works the ship: doors, bolts, air, lights and
 loudspeakers, through the ship's cameras. The body stays helpless in the chair and anyone can pull the cable.
+How to use it, for players and staff, is in the [usage guide](../../../Docs/_WG/HelmLink/USAGE.md).
 
 ## Who can
 
@@ -67,6 +68,10 @@ Tests: `HelmLinkTest`.
 ### Localization
 
 - [`Resources/Locale/en-US/_WG/HelmLink/helm-link.ftl`](../../../Resources/Locale/en-US/_WG/HelmLink/helm-link.ftl)
+
+### Docs
+
+- [`Docs/_WG/HelmLink/USAGE.md`](../../../Docs/_WG/HelmLink/USAGE.md)
 
 ## Non-modular edits
 
