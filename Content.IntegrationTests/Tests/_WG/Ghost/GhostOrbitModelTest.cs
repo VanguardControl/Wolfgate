@@ -9,6 +9,7 @@ using Content.Server.Administration.Managers;
 using Content.Shared._WG.Ghost;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
+using Robust.Shared.Maths;
 
 namespace Content.IntegrationTests.Tests._WG.Ghost;
 
@@ -150,8 +151,15 @@ public sealed class GhostOrbitModelTest
             Assert.That(model.BestMatch(model.Build(GhostMenuTab.People))?.Entity, Is.EqualTo(Vera));
             model.Filter.SetSearch("disk");
             Assert.That(model.Build().Single().Rows.Single().Entity, Is.EqualTo(disk), "The disk can be searched for.");
+
+            // A named spot in a station is no row in the list, so only an admin's search turns it up.
             model.Filter.SetSearch("the bar");
-            Assert.That(model.Build().Single().Rows.Single().Entity, Is.EqualTo(bar), "So can a named spot in a station.");
+            Assert.That(model.Build(), Is.Empty, "A ghost found what their list doesn't show.");
+            Assert.That(model.Hits(GhostMenuTab.Places), Is.Zero);
+            list.Admin = true;
+            model.Set(list);
+            Assert.That(model.Build().Single().Rows.Single().Entity, Is.EqualTo(bar), "An admin can find all.");
+            Assert.That(model.Hits(GhostMenuTab.Places), Is.EqualTo(1));
 
             model.Reset();
             Assert.That(model.Tab, Is.EqualTo(GhostMenuTab.People), "The tab lasts for the round.");
@@ -196,6 +204,71 @@ public sealed class GhostOrbitModelTest
         });
 
         await pair.CleanReturnAsync();
+    }
+
+    /// <summary>What an ordinary ghost's search finds is always something their list shows without it.</summary>
+    [Test]
+    public async Task ASearchFindsOnlyWhatTheListShows()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        await pair.Client.WaitAssertion(() =>
+        {
+            NetEntity core = new(40), bomb = new(41);
+            var list = List();
+            list.Targets.Add(new GhostOrbitTarget { Entity = core, Name = "Reality anchor: Quiet Outpost", Category = GhostOrbitCategory.Location, Hull = Station });
+            list.Targets.Add(new GhostOrbitTarget { Entity = bomb, Name = "nuclear bomb", Category = GhostOrbitCategory.Object, Hull = Station, Section = "WGGhostPlacesObjects" });
+            var model = new GhostOrbitModel
+            {
+                Sections = pair.Client.ProtoMan.EnumeratePrototypes<WGGhostPlacesPrototype>().OrderBy(section => section.Order).ToList(),
+            };
+            model.Set(list);
+
+            foreach (var tab in new[] { GhostMenuTab.People, GhostMenuTab.Places })
+            {
+                model.Filter.SetSearch(string.Empty);
+                var shown = Entities(tab);
+                foreach (var search in new[] { "reality", "nuclear", "outpost", "tsf", "a", "o" })
+                {
+                    model.Filter.SetSearch(search);
+                    Assert.That(Entities(tab), Is.SubsetOf(shown), $"\"{search}\" finds more in {tab} than the list shows.");
+                }
+            }
+
+            model.Filter.SetSearch("nuclear");
+            Assert.That(Entities(GhostMenuTab.Places), Is.EquivalentTo(new[] { bomb }), "The bomb is one of the objects.");
+
+            HashSet<NetEntity> Entities(GhostMenuTab tab)
+            {
+                return model.Build(tab).SelectMany(group => group.Rows.Select(row => row.Entity).Append(group.Jump)).Where(entity => entity.Valid).ToHashSet();
+            }
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The menu stays under the top bar and over the ghost buttons, where it reaches them.</summary>
+    [Test]
+    public void TheMenuCoversNoButtons()
+    {
+        var bar = new UIBox2(10, 10, 690, 80);
+        var buttons = new UIBox2(355, 845, 925, 880);
+        Assert.That(GhostOrbitRoom.Between(bar, buttons, 960, 74, 348), Is.EqualTo((86f, 839f)));
+
+        // On a wide screen the row of buttons starts past the dock, and the table still reaches it.
+        buttons = new UIBox2(675, 965, 1245, 1000);
+        Assert.That(GhostOrbitRoom.Between(bar, buttons, 1080, 74, 348), Is.EqualTo((86f, 1074f)));
+        Assert.That(GhostOrbitRoom.Between(bar, buttons, 1080, 74, 900), Is.EqualTo((86f, 959f)));
+        Assert.That(GhostOrbitRoom.Between(null, null, 1080, 74, 348), Is.EqualTo((6f, 1074f)));
+    }
+
+    /// <summary>Text that doesn't fit ends in an ellipsis, and text that does is left alone.</summary>
+    [Test]
+    public void LongTextIsCutWithAnEllipsis()
+    {
+        Assert.That(GhostOrbitText.Fit("Marrow Lark", 11, _ => 1f), Is.EqualTo("Marrow Lark"));
+        Assert.That(GhostOrbitText.Fit("Marrow Lark", 10, _ => 1f), Is.EqualTo("Marrow La…"));
+        Assert.That(GhostOrbitText.Fit("Marrow Lark", 8, _ => 1f), Is.EqualTo("Marrow…"), "No space before the ellipsis.");
+        Assert.That(GhostOrbitText.Fit("Marrow Lark", 0, _ => 1f), Is.EqualTo("…"));
     }
 
     /// <summary>Under the pointer nothing moves: what is there stays put and what is new goes last.</summary>

@@ -49,6 +49,9 @@ public sealed class GhostOrbitModel
 
     /// <summary>Each target by entity, events left out, and what the search looks through, in the order of <see cref="Targets"/>.</summary>
     private readonly Dictionary<NetEntity, GhostOrbitTarget> _byEntity = new();
+
+    /// <summary>The first listed ship of each owner.</summary>
+    private readonly Dictionary<NetEntity, GhostOrbitTarget> _ownedShips = new();
     private readonly List<string> _haystacks = new();
     private readonly List<GhostOrbitTarget> _notices = new();
 
@@ -78,12 +81,15 @@ public sealed class GhostOrbitModel
         _measureNext = false;
 
         _byEntity.Clear();
+        _ownedShips.Clear();
         _aboard.Clear();
         _inPlace.Clear();
         foreach (var target in Targets)
         {
             if (target.Category != GhostOrbitCategory.Interest)
                 _byEntity[target.Entity] = target;
+            if (target.Category == GhostOrbitCategory.Ship && target.Owner.Valid)
+                _ownedShips.TryAdd(target.Owner, target);
             if (!IsPerson(target))
                 continue;
 
@@ -172,6 +178,15 @@ public sealed class GhostOrbitModel
     /// <summary>Whether a warp point only says again what its place is called.</summary>
     private bool Repeats(GhostOrbitTarget point) => point.Category == GhostOrbitCategory.Location && HullName(point.Hull) == point.Name;
 
+    /// <summary>
+    /// Whether a target may be a row of its own. A named point of a place is one only in an admin's search: nobody else is
+    /// to find what their list doesn't show.
+    /// </summary>
+    private bool HasRow(GhostOrbitTarget target)
+    {
+        return target.Category != GhostOrbitCategory.Location || Admin && Filter.Searching && !Repeats(target);
+    }
+
     /// <summary>The named warp points of a place, by name, without the one that only repeats its own.</summary>
     public List<GhostOrbitTarget> PointsOf(GhostOrbitTarget place)
     {
@@ -180,17 +195,8 @@ public sealed class GhostOrbitModel
             .ToList();
     }
 
-    /// <summary>The listed ship whose owner a target is, other than the one it is aboard.</summary>
-    public GhostOrbitTarget? OwnedShip(GhostOrbitTarget target)
-    {
-        foreach (var ship in Targets)
-        {
-            if (ship.Category == GhostOrbitCategory.Ship && ship.Owner.Valid && ship.Owner == target.Entity)
-                return ship;
-        }
-
-        return null;
-    }
+    /// <summary>The listed ship whose owner a target is, or null.</summary>
+    public GhostOrbitTarget? OwnedShip(GhostOrbitTarget target) => _ownedShips.TryGetValue(target.Entity, out var ship) ? ship : null;
 
     /// <summary>Puts a target at the head of the recent ones.</summary>
     public void Remember(NetEntity entity)
@@ -304,7 +310,7 @@ public sealed class GhostOrbitModel
         for (var i = 0; i < Targets.Count; i++)
         {
             var target = Targets[i];
-            if (target.Category != GhostOrbitCategory.Interest && IsPlace(target) == (tab == GhostMenuTab.Places) && Shown(i) && !Repeats(target))
+            if (target.Category != GhostOrbitCategory.Interest && IsPlace(target) == (tab == GhostMenuTab.Places) && Shown(i) && HasRow(target))
                 hits++;
         }
 
@@ -560,8 +566,8 @@ public sealed class GhostOrbitModel
     }
 
     /// <summary>
-    /// The Places tab: a group for each section, its places by name, and a faction's together. A named point of a place shows
-    /// only when a search finds it; the place's own row leads to it otherwise.
+    /// The Places tab: a group for each section, its places by name, and a faction's together. A named point of a place is
+    /// a button in the place's opened row, and a row only in an admin's search.
     /// </summary>
     private void AddSections(List<GhostOrbitGroup> groups)
     {
@@ -576,7 +582,7 @@ public sealed class GhostOrbitModel
             for (var i = 0; i < Targets.Count; i++)
             {
                 var target = Targets[i];
-                if (!IsPlace(target) || !Shown(i) || target.Category == GhostOrbitCategory.Location && (!Filter.Searching || Repeats(target)))
+                if (!IsPlace(target) || !Shown(i) || !HasRow(target))
                     continue;
 
                 // A point goes where its place is.

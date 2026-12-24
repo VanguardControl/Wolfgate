@@ -1,7 +1,8 @@
 # Ghost
 
 The ghost menu, in place of the upstream ghost warp window: a dock at the left edge that lists everything a ghost can
-follow or warp to and leaves the game in view beside it. It can be dragged, and remembers where.
+follow or warp to and leaves the game in view beside it. It stands under the top bar
+and over the ghost buttons (`GhostOrbitRoom`), can be dragged, and remembers where.
 
 - **Tabs.** People & Ships has everybody, their ships, the live events, ghosts and NPCs. Places has the sector's stations,
   worlds and the like, a section for each kind. Pins and recent targets show in the tab they belong to, Next and Previous stay
@@ -12,7 +13,8 @@ follow or warp to and leaves the game in view beside it. It can be dragged, and 
   worked out when the menu opens, on a regroup and on Refresh, since following somebody would reorder the list all the
   time. Above the groups are the live events, with the notices of the last ten minutes, and pinned and recent targets.
   Below them are ghosts and NPCs, both folded.
-- **Search and filters.** One search looks through both tabs, and each tab says how many it found. Every word has to match something about a target: name, job, ship, faction or its tag, place,
+- **Search and filters.** One search looks through both tabs, and each tab says how many it found. It finds only what the list
+  shows; an admin's also finds the named warp points inside a place. Every word has to match something about a target: name, job, ship, faction or its tag, place,
   status, or username for an admin. Enter takes the best match, the arrow keys move and Escape closes. Buttons for
   faction, status and place combine.
 - **Rows.** A click warps and opens the row: health, ship, place, faction, who is watching, and buttons for their ship and
@@ -20,7 +22,7 @@ follow or warp to and leaves the game in view beside it. It can be dragged, and 
   kept from one update to the next, and nothing moves while the pointer is on the list.
 - **Now Watching.** A bar with whom the ghost orbits, Next, Previous, their ship and a pin. When the orbit ends it keeps
   the name, with Resume. After a warp the menu stays open (the default) or folds up into the bar; or the bar has a place of
-  its own at the bottom of the screen. That and what Next goes through are behind the menu's gear and in Options >
+  its own above the ghost buttons. That and what Next goes through are behind the menu's gear and in Options >
   Wolfgate > Interface.
 - **Wide.** The table button turns the dock into a table of everybody that sorts by any column. Places keep their list.
 
@@ -136,11 +138,13 @@ The lines show in the client console and in the launcher's `logs/client.stdout.l
 - [`Content.Client/_WG/Ghost/GhostOrbitList.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitList.cs)
 - [`Content.Client/_WG/Ghost/GhostOrbitLook.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitLook.cs)
 - [`Content.Client/_WG/Ghost/GhostOrbitModel.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitModel.cs)
+- [`Content.Client/_WG/Ghost/GhostOrbitRoom.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitRoom.cs)
 - [`Content.Client/_WG/Ghost/GhostOrbitRow.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitRow.cs)
 - [`Content.Client/_WG/Ghost/GhostOrbitSection.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitSection.cs)
 - [`Content.Client/_WG/Ghost/GhostOrbitSettings.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitSettings.cs)
 - [`Content.Client/_WG/Ghost/GhostOrbitSystem.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitSystem.cs)
 - [`Content.Client/_WG/Ghost/GhostOrbitTable.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitTable.cs)
+- [`Content.Client/_WG/Ghost/GhostOrbitText.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitText.cs)
 - [`Content.Client/_WG/Ghost/GhostOrbitWindow.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitWindow.cs)
 - [`Content.Client/_WG/Ghost/WGGhostHearingSystem.cs`](../../../Content.Client/_WG/Ghost/WGGhostHearingSystem.cs)
 
@@ -173,6 +177,7 @@ The lines show in the client console and in the launcher's `logs/client.stdout.l
 
 ## Non-modular edits
 
+- [`Content.Client/UserInterface/BoundKeyHelpers.cs`](../../../Content.Client/UserInterface/BoundKeyHelpers.cs): most names are the key itself, such as "0", which has no string to look up and logged a warning
 - [`Content.Client/UserInterface/Systems/Chat/ChatUIController.cs`](../../../Content.Client/UserInterface/Systems/Chat/ChatUIController.cs): orbit link for ghosts
 - [`Content.Client/UserInterface/Systems/Ghost/GhostUIController.cs`](../../../Content.Client/UserInterface/Systems/Ghost/GhostUIController.cs)
   - GhostOrbitWindow fetches its own targets through GhostOrbitSystem.

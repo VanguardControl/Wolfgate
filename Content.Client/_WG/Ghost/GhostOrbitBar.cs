@@ -1,3 +1,4 @@
+using Content.Client._WG.FontAwesome;
 using Content.Shared._WG.Ghost;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
@@ -14,10 +15,11 @@ public sealed class GhostOrbitBar : PanelContainer
     private readonly GhostOrbitLook _look;
     private readonly GhostOrbitSystem _orbit;
     private readonly Label _caption;
-    private readonly Label _name;
+    private readonly GhostOrbitText _name;
+    private readonly Label _owner;
     private readonly Label _percent;
     private readonly GhostOrbitTag _tag;
-    private readonly Label _about;
+    private readonly GhostOrbitText _about;
     private readonly Label _username;
     private readonly ProgressBar _health;
     private readonly Button _resume;
@@ -45,15 +47,22 @@ public sealed class GhostOrbitBar : PanelContainer
         var top = GhostOrbitLook.Across(8);
         column.AddChild(top);
         _caption = GhostOrbitLook.Text(skin.NewEra);
-        _name = GhostOrbitLook.Text(skin.Text, look.Title, clip: true);
+        _name = GhostOrbitLook.Fitted(skin.Text, look.Title, tip: true);
+        _name.Natural = true;
+        _owner = WGFontAwesome.Label("star", 8);
+        _owner.FontColorOverride = skin.Accent;
+        _owner.MouseFilter = MouseFilterMode.Pass;
+        var names = new GhostOrbitNameLine();
+        names.AddChild(_name);
+        names.AddChild(_owner);
         _percent = GhostOrbitLook.Text(skin.Text, look.Mono);
         top.AddChild(_caption);
-        top.AddChild(_name);
+        top.AddChild(names);
         top.AddChild(_percent);
 
         var second = GhostOrbitLook.Across(8);
         column.AddChild(second);
-        _about = GhostOrbitLook.Text(skin.TextMuted, clip: true);
+        _about = GhostOrbitLook.Fitted(skin.TextMuted, tip: true);
         _username = GhostOrbitLook.Text(skin.Staff, look.Mono);
         _tag = new GhostOrbitTag(look);
         second.AddChild(_tag);
@@ -86,7 +95,10 @@ public sealed class GhostOrbitBar : PanelContainer
         var watching = _orbit.Watching;
         GhostOrbitLook.Set(_caption, Loc.GetString(watching ? "wg-ghost-orbit-now-watching" : "wg-ghost-orbit-last"));
         _caption.FontColorOverride = watching ? _look.Skin.NewEra : _look.Skin.TextMuted;
-        GhostOrbitLook.Set(_name, target?.Name ?? _orbit.WatchedName());
+        _name.Text = target?.Name ?? _orbit.WatchedName();
+        var own = target is { } owner ? _orbit.Model.OwnedShip(owner) : null;
+        _owner.Visible = own != null;
+        _owner.ToolTip = own is { } ship ? Loc.GetString("wg-ghost-orbit-owns-tooltip", ("name", _name.Text), ("ship", ship.Name)) : null;
 
         var person = target is { } known && GhostOrbitModel.IsPerson(known);
         var damage = person ? target?.Damage : null;
@@ -96,7 +108,7 @@ public sealed class GhostOrbitBar : PanelContainer
             GhostOrbitLook.Set(_percent, Loc.GetString("wg-ghost-orbit-percent", ("percent", (int) MathF.Round((1 - lost) * 100))));
 
         _tag.Set(target?.FactionTag, target?.FactionColor);
-        GhostOrbitLook.Set(_about, target is { } shown ? About(shown, person) : string.Empty);
+        _about.Text = target is { } shown ? About(shown, person) : string.Empty;
         _username.Visible = target?.Username != null;
         GhostOrbitLook.Set(_username, target?.Username ?? string.Empty);
 

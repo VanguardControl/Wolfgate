@@ -269,7 +269,7 @@ public sealed class GhostOrbitTable : BoxContainer
     {
         private readonly GhostOrbitLook _look;
         private readonly GhostOrbitSystem _orbit;
-        private readonly Dictionary<Column, Label> _cells = new();
+        private readonly Dictionary<Column, GhostOrbitText> _cells = new();
         private readonly Label _star;
         private readonly Label _antagonist;
         private readonly GhostOrbitTag _tag;
@@ -295,9 +295,8 @@ public sealed class GhostOrbitTable : BoxContainer
                 if (forAdmins && !admin)
                     continue;
 
-                var cell = GhostOrbitLook.Across(4);
-                cell.HorizontalExpand = true;
-                cell.SizeFlagsStretchRatio = share;
+                // The margin keeps what is at the end of a cell off the next column.
+                var cell = new GhostOrbitNameLine { SizeFlagsStretchRatio = share, Margin = new Thickness(0, 0, 8, 0) };
                 line.AddChild(cell);
                 if (column == Column.Faction)
                 {
@@ -306,7 +305,8 @@ public sealed class GhostOrbitTable : BoxContainer
                 }
 
                 var font = column is Column.Username or Column.Health or Column.Playtime ? look.Mono : null;
-                var text = GhostOrbitLook.Text(forAdmins ? look.Skin.Staff : look.Skin.Text, font, clip: true);
+                var text = GhostOrbitLook.Fitted(forAdmins ? look.Skin.Staff : look.Skin.Text, font);
+                text.Natural = true;
                 cell.AddChild(text);
                 _cells[column] = text;
                 if (column != Column.Character)
@@ -340,7 +340,10 @@ public sealed class GhostOrbitTable : BoxContainer
             Edge = _look.Edge(target);
             _star.Visible = own != null;
             _antagonist.Visible = target.Antagonist;
-            ToolTip = own is { } ship ? Loc.GetString("wg-ghost-orbit-owns-tooltip", ("name", target.Name), ("ship", ship.Name)) : target.Name;
+
+            // What a narrow column cuts can be read here.
+            var name = own is { } ship ? Loc.GetString("wg-ghost-orbit-owns-tooltip", ("name", target.Name), ("ship", ship.Name)) : target.Name;
+            ToolTip = string.Join("\n", new[] { name, target.Username, target.Detail, _orbit.Model.HullName(target.Hull) }.Where(text => !string.IsNullOrEmpty(text)));
         }
 
         private void Say(Column column, string text, Color? color = null)
@@ -348,9 +351,9 @@ public sealed class GhostOrbitTable : BoxContainer
             if (!_cells.TryGetValue(column, out var cell))
                 return;
 
-            GhostOrbitLook.Set(cell, text);
-            if (color != null)
-                cell.FontColorOverride = color;
+            cell.Text = text;
+            if (color is { } shade)
+                cell.FontColorOverride = shade;
         }
     }
 }

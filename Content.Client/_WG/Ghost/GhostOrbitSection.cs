@@ -15,14 +15,14 @@ public sealed class GhostOrbitSection : BoxContainer
     private readonly GhostOrbitSystem _orbit;
     private readonly ContainerButton _header;
     private readonly Label _chevron;
-    private readonly Label _title;
+    private readonly GhostOrbitText _title;
     private readonly GhostOrbitTag _tag;
     private readonly Label _count;
     private readonly ContainerButton _jump;
     private readonly GhostOrbitRowButton _owner;
-    private readonly Label _ownerName;
+    private readonly GhostOrbitText _ownerName;
     private readonly Label _ownerUsername;
-    private readonly Label _ownerWhere;
+    private readonly GhostOrbitText _ownerWhere;
     private readonly BoxContainer _body;
     private readonly Dictionary<GhostOrbitRowKey, GhostOrbitRow> _rows = new();
     private bool? _shownOpen;
@@ -62,7 +62,7 @@ public sealed class GhostOrbitSection : BoxContainer
         var plate = GhostOrbitLook.Across();
         _header.AddChild(plate);
         _chevron = new Label { FontColorOverride = skin.Text, MinWidth = 10 };
-        _title = GhostOrbitLook.Text(skin.Text, look.Heading, clip: true);
+        _title = GhostOrbitLook.Fitted(skin.Text, look.Heading);
         _tag = new GhostOrbitTag(look);
         _count = GhostOrbitLook.Text(skin.Text, look.Mono);
         _jump = look.IconKey("location-arrow", Loc.GetString("wg-ghost-orbit-jump-tooltip"), () => Jumped?.Invoke(_group.Jump));
@@ -86,12 +86,12 @@ public sealed class GhostOrbitSection : BoxContainer
         star.FontColorOverride = skin.TextMuted;
         star.MinWidth = 18;
         line.AddChild(star);
-        _ownerName = GhostOrbitLook.Text(skin.TextMuted, clip: true);
+        _ownerName = GhostOrbitLook.Fitted(skin.TextMuted);
         _ownerName.SizeFlagsStretchRatio = 3;
         _ownerUsername = GhostOrbitLook.Text(skin.Staff, look.Mono);
-        _ownerWhere = GhostOrbitLook.Text(skin.TextMuted, clip: true);
+        _ownerWhere = GhostOrbitLook.Fitted(skin.TextMuted);
         _ownerWhere.SizeFlagsStretchRatio = 2;
-        _ownerWhere.Align = Label.AlignMode.Right;
+        _ownerWhere.Right = true;
         line.AddChild(_ownerName);
         line.AddChild(_ownerUsername);
         line.AddChild(_ownerWhere);
@@ -123,7 +123,7 @@ public sealed class GhostOrbitSection : BoxContainer
             WGFontAwesome.SetIcon(_chevron, open ? "chevron-down" : "chevron-right", 9);
         }
 
-        GhostOrbitLook.Set(_title, group.Title);
+        _title.Text = group.Title;
         _header.ToolTip = group.Title;
         _title.FontColorOverride = _look.HeaderText(group);
         Paint(_hovered);
@@ -173,7 +173,7 @@ public sealed class GhostOrbitSection : BoxContainer
                 row.SetPositionInParent(i);
 
             var isPicked = picked == key;
-            row.Update(targets[key], group.Owner.Valid && key.Entity == group.Owner, isPicked, isPicked && expanded);
+            row.Update(targets[key], isPicked, isPicked && expanded);
         }
     }
 
@@ -183,10 +183,10 @@ public sealed class GhostOrbitSection : BoxContainer
         if (!_owner.Visible)
             return;
 
-        GhostOrbitLook.Set(_ownerName, Loc.GetString("wg-ghost-orbit-ship-owner", ("owner", group.OwnerName!)));
+        _ownerName.Text = Loc.GetString("wg-ghost-orbit-ship-owner", ("owner", group.OwnerName!));
         _ownerUsername.Visible = group.OwnerUsername != null;
         GhostOrbitLook.Set(_ownerUsername, group.OwnerUsername ?? string.Empty);
-        GhostOrbitLook.Set(_ownerWhere, group.OwnerWhere ?? string.Empty);
+        _ownerWhere.Text = group.OwnerWhere ?? string.Empty;
         _owner.Disabled = !group.Owner.Valid;
         _owner.ToolTip = Loc.GetString(group.Owner.Valid ? "wg-ghost-orbit-owner-tooltip" : "wg-ghost-orbit-owner-unknown-tooltip");
     }

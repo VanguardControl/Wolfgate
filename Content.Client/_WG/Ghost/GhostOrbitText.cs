@@ -1,0 +1,184 @@
+using System.Numerics;
+using System.Text;
+using Robust.Client.Graphics;
+using Robust.Client.UserInterface;
+using Robust.Client.UserInterface.Controls;
+
+namespace Content.Client._WG.Ghost;
+
+/// <summary>A line of text in the ghost menu that ends in an ellipsis when it doesn't fit.</summary>
+public sealed class GhostOrbitText : Control
+{
+    private const string Ellipsis = "…";
+
+    private string _text = string.Empty;
+    private string _shown = string.Empty;
+    private float _shownWidth;
+    private (Font? Font, float Scale, int Width) _shownFor;
+
+    public Font? FontOverride;
+    public Color FontColorOverride = Color.White;
+
+    /// <summary>Stands at the right end of its room.</summary>
+    public bool Right;
+
+    /// <summary>Asks for the width of its text. Otherwise it asks for none and takes what it is given.</summary>
+    public bool Natural;
+
+    /// <summary>Has a tooltip with all of the text while that is cut. A control in a button leaves the tooltip to the button.</summary>
+    public bool TipWhenCut
+    {
+        init => MouseFilter = value ? MouseFilterMode.Pass : MouseFilterMode.Ignore;
+    }
+
+    public string Text
+    {
+        get => _text;
+        set
+        {
+            if (_text == value)
+                return;
+
+            _text = value;
+            _shownFor = default;
+            if (Natural)
+                InvalidateMeasure();
+        }
+    }
+
+    public GhostOrbitText()
+    {
+        VerticalAlignment = VAlignment.Center;
+    }
+
+    /// <summary>As much of a text as fits a width, with an ellipsis for the rest.</summary>
+    public static string Fit(string text, float width, Func<Rune, float> measure)
+    {
+        var whole = 0f;
+        foreach (var rune in text.EnumerateRunes())
+        {
+            whole += measure(rune);
+        }
+
+        if (whole <= width)
+            return text;
+
+        var room = width - measure(new Rune(Ellipsis[0]));
+        var used = 0f;
+        var fitted = new StringBuilder();
+        foreach (var rune in text.EnumerateRunes())
+        {
+            used += measure(rune);
+            if (used > room)
+                break;
+
+            fitted.Append(rune.ToString());
+        }
+
+        return string.Concat(fitted.ToString().TrimEnd(), Ellipsis);
+    }
+
+    protected override Vector2 MeasureOverride(Vector2 availableSize)
+    {
+        var font = ActualFont();
+        var height = font.GetHeight(UIScale) / UIScale;
+
+        // A pixel more, or rounding could cut a text that has just enough room.
+        return new Vector2(Natural && _text.Length > 0 ? (Width(_text, font) + 1f) / UIScale : 0f, height);
+    }
+
+    protected override void Draw(DrawingHandleScreen handle)
+    {
+        base.Draw(handle);
+
+        if (_text.Length == 0)
+            return;
+
+        var font = ActualFont();
+        var wanted = (font, UIScale, PixelSize.X);
+        if (_shownFor != wanted)
+        {
+            _shownFor = wanted;
+            _shown = Fit(_text, PixelSize.X, rune => Width(rune, font));
+            _shownWidth = Width(_shown, font);
+            if (MouseFilter == MouseFilterMode.Pass)
+                ToolTip = _shown == _text ? null : _text;
+        }
+
+        var left = Right ? MathF.Max(0f, PixelSize.X - _shownWidth) : 0f;
+        handle.DrawString(font, new Vector2(left, (PixelSize.Y - font.GetHeight(UIScale)) / 2f), _shown, UIScale, FontColorOverride);
+    }
+
+    private float Width(string text, Font font)
+    {
+        var width = 0f;
+        foreach (var rune in text.EnumerateRunes())
+        {
+            width += Width(rune, font);
+        }
+
+        return width;
+    }
+
+    private float Width(Rune rune, Font font) => font.GetCharMetrics(rune, UIScale)?.Advance ?? 0f;
+
+    private Font ActualFont()
+    {
+        if (FontOverride is { } font)
+            return font;
+
+        return TryGetStyleProperty<Font>(Label.StylePropertyFont, out var styled) ? styled : UserInterfaceManager.ThemeDefaults.LabelFont;
+    }
+}
+
+/// <summary>
+/// A name with its marks right behind it. The first child gives way when there isn't room for all of them, so a mark is never
+/// pushed out or into what comes next.
+/// </summary>
+public sealed class GhostOrbitNameLine : Control
+{
+    private const float Gap = 5;
+
+    public GhostOrbitNameLine()
+    {
+        HorizontalExpand = true;
+    }
+
+    protected override Vector2 MeasureOverride(Vector2 availableSize)
+    {
+        var height = 0f;
+        foreach (var child in Children)
+        {
+            child.Measure(availableSize);
+            if (child.Visible)
+                height = MathF.Max(height, child.DesiredSize.Y);
+        }
+
+        return new Vector2(0f, height);
+    }
+
+    protected override Vector2 ArrangeOverride(Vector2 finalSize)
+    {
+        var marks = 0f;
+        for (var i = 1; i < ChildCount; i++)
+        {
+            var mark = GetChild(i);
+            if (mark.Visible)
+                marks += mark.DesiredSize.X + Gap;
+        }
+
+        var left = 0f;
+        for (var i = 0; i < ChildCount; i++)
+        {
+            var child = GetChild(i);
+            if (!child.Visible)
+                continue;
+
+            var width = i == 0 ? MathF.Min(child.DesiredSize.X, MathF.Max(0f, finalSize.X - marks)) : child.DesiredSize.X;
+            child.Arrange(UIBox2.FromDimensions(new Vector2(left, 0f), new Vector2(width, finalSize.Y)));
+            left += width + Gap;
+        }
+
+        return finalSize;
+    }
+}

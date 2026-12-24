@@ -117,7 +117,6 @@ wg-ghost-orbit-column-ascending = {$column} ▲
 wg-ghost-orbit-column-descending = {$column} ▼
 wg-ghost-orbit-owns-tooltip = {$name}, who owns {$ship}
 
-wg-ghost-orbit-owner = Owner
 wg-ghost-orbit-ship-owner = Owner: {$owner}
 wg-ghost-orbit-mark-antagonist = Antag
 wg-ghost-orbit-mark-hurt = Hurt
@@ -142,6 +141,11 @@ wg-ghost-orbit-hours = {$hours} h
 wg-ghost-orbit-ago-now = just now
 wg-ghost-orbit-ago-minutes = {$minutes} min ago
 wg-ghost-orbit-ago-hours = {$hours} h ago
+
+# The same across from the name of an event, where there is little room.
+wg-ghost-orbit-age-now = now
+wg-ghost-orbit-age-minutes = {$minutes} min
+wg-ghost-orbit-age-hours = {$hours} h
 
 wg-ghost-orbit-go-ship = Go to Ship
 wg-ghost-orbit-go-site = Go to Place

@@ -1,3 +1,4 @@
+using System.Numerics;
 using Content.Client._WG.Stylesheets;
 using Content.Client.UserInterface.Systems.Ghost.Widgets;
 using Content.Shared._WG.CCVar;
@@ -21,13 +22,14 @@ public sealed partial class GhostOrbitBarSystem : EntitySystem
     [Dependency] private IPlayerManager _player = default!;
     [Dependency] private IUserInterfaceManager _ui = default!;
 
-    /// <summary>The bar's width, and how far it stays off the bottom, clear of the ghost buttons.</summary>
+    /// <summary>The bar's width, and how far it stays off the bottom while there are no ghost buttons to stand on.</summary>
     private const float Width = 440;
-    private const float Bottom = 72;
+    private const float Bottom = 120;
 
     private GhostOrbitBar? _bar;
     private bool _separate;
     private bool _dirty;
+    private Vector2 _place;
 
     /// <summary>The bar while it is on screen.</summary>
     public GhostOrbitBar? Bar => _bar is { Parent: not null } ? _bar : null;
@@ -60,6 +62,7 @@ public sealed partial class GhostOrbitBarSystem : EntitySystem
         if (Bar == null)
             Raise();
 
+        Place();
         var window = Window();
         var shown = window is { IsOpen: true };
         if (_bar is not { } bar || !_dirty && bar.ListShown == shown)
@@ -86,9 +89,28 @@ public sealed partial class GhostOrbitBarSystem : EntitySystem
         LayoutContainer.SetAnchorPreset(_bar, LayoutContainer.LayoutPreset.CenterBottom);
         LayoutContainer.SetGrowHorizontal(_bar, LayoutContainer.GrowDirection.Both);
         LayoutContainer.SetGrowVertical(_bar, LayoutContainer.GrowDirection.Begin);
-        LayoutContainer.SetMarginTop(_bar, -Bottom);
-        LayoutContainer.SetMarginBottom(_bar, -Bottom);
+        _place = Vector2.Zero;
         _dirty = true;
+    }
+
+    /// <summary>Puts the bar over the middle of the ghost buttons, wherever the screen has them now.</summary>
+    private void Place()
+    {
+        if (_bar is not { } bar)
+            return;
+
+        var room = _ui.PopupRoot.Size;
+        var place = GhostOrbitRoom.Buttons(_ui) is { } buttons
+            ? new Vector2(buttons.Center.X - room.X / 2f, buttons.Top - GhostOrbitRoom.Gap - room.Y)
+            : new Vector2(0f, -Bottom);
+        if (place == _place)
+            return;
+
+        _place = place;
+        LayoutContainer.SetMarginLeft(bar, place.X);
+        LayoutContainer.SetMarginRight(bar, place.X);
+        LayoutContainer.SetMarginTop(bar, place.Y);
+        LayoutContainer.SetMarginBottom(bar, place.Y);
     }
 
     private void Drop()

@@ -16,7 +16,6 @@ using Content.Shared._WG.Lattice;
 using Content.Shared._WG.NpcCrew;
 using Content.Shared._WG.Planets;
 using Content.Shared._WG.SectorControl;
-using Content.Shared.Pinpointer;
 using Content.Shared.Roles;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Physics.Components;
@@ -393,12 +392,11 @@ public sealed partial class GhostOrbitSystem
         }
     }
     /// <summary>
-    /// Whether a warp point is a thing in the world and not a marker or a beacon that names a spot. The Lattice puts one on
-    /// each anchor core, which stands for its station.
+    /// Whether a warp point is a thing in the world, such as a bomb, and not a marker that names a spot. The Lattice puts one
+    /// on each anchor core, which stands for its station.
     /// </summary>
     private bool IsObject(EntityUid uid)
     {
-        return HasComp<PhysicsComponent>(uid) && !HasComp<NavMapBeaconComponent>(uid) && !HasComp<WGLatticeAnchorComponent>(uid)
-            && !HasComp<MapGridComponent>(uid);
+        return HasComp<PhysicsComponent>(uid) && !HasComp<WGLatticeAnchorComponent>(uid) && !HasComp<MapGridComponent>(uid);
     }
 }

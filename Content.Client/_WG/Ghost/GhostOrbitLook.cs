@@ -104,18 +104,17 @@ public sealed class GhostOrbitLook
         return box;
     }
 
-    /// <summary>A line of text. Clipped text takes what room there is and asks for none.</summary>
-    public static Label Text(Color color, Font? font = null, bool clip = false)
+    /// <summary>A line of text that always shows whole.</summary>
+    public static Label Text(Color color, Font? font = null)
     {
-        return new Label
-        {
-            FontColorOverride = color,
-            FontOverride = font,
-            ClipText = clip,
-            HorizontalExpand = clip,
-        };
+        return new Label { FontColorOverride = color, FontOverride = font };
     }
 
+    /// <summary>A line of text that takes what room there is, asks for none and is cut with an ellipsis.</summary>
+    public static GhostOrbitText Fitted(Color color, Font? font = null, bool tip = false)
+    {
+        return new GhostOrbitText { FontColorOverride = color, FontOverride = font, HorizontalExpand = true, TipWhenCut = tip };
+    }
     /// <summary>Changes a label only when it says something else, so an update that brings nothing new costs no layout.</summary>
     public static void Set(Label label, string text)
     {
@@ -350,16 +349,20 @@ public sealed class GhostOrbitLook
     }
 
     /// <summary>How long ago something began, in the largest unit that fits.</summary>
-    public static string Ago(TimeSpan since)
+    public static string Ago(TimeSpan since) => Since(since, "wg-ghost-orbit-ago");
+
+    /// <summary>The same in as few letters as a row has room for.</summary>
+    public static string Age(TimeSpan since) => Since(since, "wg-ghost-orbit-age");
+
+    private static string Since(TimeSpan since, string name)
     {
         if (since.TotalMinutes < 1)
-            return Loc.GetString("wg-ghost-orbit-ago-now");
+            return Loc.GetString($"{name}-now");
 
         return since.TotalHours < 1
-            ? Loc.GetString("wg-ghost-orbit-ago-minutes", ("minutes", (int) since.TotalMinutes))
-            : Loc.GetString("wg-ghost-orbit-ago-hours", ("hours", (int) since.TotalHours));
+            ? Loc.GetString($"{name}-minutes", ("minutes", (int) since.TotalMinutes))
+            : Loc.GetString($"{name}-hours", ("hours", (int) since.TotalHours));
     }
-
     /// <summary>How far off something is, in metres or whole kilometres.</summary>
     public static string Distance(float metres)
     {

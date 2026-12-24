@@ -14,20 +14,25 @@ namespace Content.Client._WG.Ghost;
 /// </summary>
 public sealed class GhostOrbitRow : BoxContainer
 {
+    /// <summary>The most room a job gets beside a name.</summary>
+    private const float DetailWidth = 140;
+
     private readonly GhostOrbitLook _look;
     private readonly GhostOrbitSystem _orbit;
     private readonly GhostOrbitRowButton _button;
     private readonly TextureRect _icon;
     private readonly Label _glyph;
-    private readonly Label _name;
+    private readonly GhostOrbitText _name;
     private readonly Label _owner;
     private readonly Label _antagonist;
     private readonly Label _hurt;
     private readonly Label _urgency;
-    private readonly Label _detail;
+    private readonly GhostOrbitText _detail;
     private readonly Label _tag;
-    private readonly Label _username;
-    private readonly Label _about;
+    private readonly GhostOrbitText _username;
+    private readonly GhostOrbitText _about;
+    private readonly BoxContainer _present;
+    private readonly Label _people;
     private readonly BoxContainer _watched;
     private readonly Label _watchers;
     private readonly ProgressBar _health;
@@ -66,15 +71,18 @@ public sealed class GhostOrbitRow : BoxContainer
         picture.AddChild(_glyph);
         line.AddChild(picture);
 
-        var names = GhostOrbitLook.Down();
-        names.HorizontalExpand = true;
-        names.SizeFlagsStretchRatio = 3;
-        names.VerticalAlignment = VAlignment.Center;
-        line.AddChild(names);
+        // Under the first line there is room from the icon to the edge.
+        var lines = GhostOrbitLook.Down();
+        lines.HorizontalExpand = true;
+        lines.VerticalAlignment = VAlignment.Center;
+        line.AddChild(lines);
+        var top = GhostOrbitLook.Across();
+        lines.AddChild(top);
 
-        var top = GhostOrbitLook.Across(4);
-        names.AddChild(top);
-        _name = GhostOrbitLook.Text(skin.Text, clip: true);
+        var names = new GhostOrbitNameLine();
+        top.AddChild(names);
+        _name = GhostOrbitLook.Fitted(skin.Text);
+        _name.Natural = true;
         _owner = WGFontAwesome.Label("star", 8);
         _owner.FontColorOverride = skin.Accent;
         _antagonist = GhostOrbitLook.Text(skin.Staff, look.Mono);
@@ -82,43 +90,53 @@ public sealed class GhostOrbitRow : BoxContainer
         _hurt = GhostOrbitLook.Text(skin.Danger, look.Mono);
         _hurt.Text = Loc.GetString("wg-ghost-orbit-mark-hurt");
         _urgency = new Label();
-        top.AddChild(_name);
-        top.AddChild(_owner);
-        top.AddChild(_antagonist);
-        top.AddChild(_hurt);
-        top.AddChild(_urgency);
+        names.AddChild(_name);
+        names.AddChild(_owner);
+        names.AddChild(_antagonist);
+        names.AddChild(_hurt);
+        names.AddChild(_urgency);
 
-        _username = GhostOrbitLook.Text(skin.Staff, look.Mono, clip: true);
-        names.AddChild(_username);
-        _about = GhostOrbitLook.Text(skin.TextMuted, clip: true);
-        names.AddChild(_about);
+        _username = GhostOrbitLook.Fitted(skin.Staff, look.Mono);
+        lines.AddChild(_username);
+        _about = GhostOrbitLook.Fitted(skin.TextMuted);
+        lines.AddChild(_about);
 
-        _detail = GhostOrbitLook.Text(skin.TextMuted, clip: true);
-        _detail.Align = Label.AlignMode.Right;
-        _detail.SizeFlagsStretchRatio = 2;
-        line.AddChild(_detail);
+        (_present, _people) = Counted("users", skin.TextMuted);
+        top.AddChild(_present);
+
+        _detail = GhostOrbitLook.Fitted(skin.TextMuted);
+        _detail.HorizontalExpand = false;
+        _detail.Natural = true;
+        _detail.Right = true;
+        _detail.MaxWidth = DetailWidth;
+        top.AddChild(_detail);
 
         _tag = GhostOrbitLook.Text(skin.Text, look.Mono);
-        line.AddChild(_tag);
+        top.AddChild(_tag);
 
-        _watched = GhostOrbitLook.Across(3);
-        var eye = WGFontAwesome.Label("eye", 8);
-        eye.FontColorOverride = skin.NewEra;
-        _watchers = GhostOrbitLook.Text(skin.NewEra, look.Mono);
-        _watched.AddChild(eye);
-        _watched.AddChild(_watchers);
-        line.AddChild(_watched);
+        (_watched, _watchers) = Counted("eye", skin.NewEra);
+        top.AddChild(_watched);
 
         _health = look.HealthBar(34);
-        line.AddChild(_health);
+        top.AddChild(_health);
     }
 
+    /// <summary>A small icon with a number beside it.</summary>
+    private (BoxContainer Box, Label Number) Counted(string icon, Color color)
+    {
+        var box = GhostOrbitLook.Across(3);
+        var picture = WGFontAwesome.Label(icon, 8);
+        picture.FontColorOverride = color;
+        var number = GhostOrbitLook.Text(color, _look.Mono);
+        box.AddChild(picture);
+        box.AddChild(number);
+        return (box, number);
+    }
     /// <summary>Shows a target as it is now.</summary>
     /// <param name="target">What the row is about; the same entity for the life of the row.</param>
-    /// <param name="owner">Whether they own the ship the row is under.</param>
     /// <param name="picked">Whether this is the row picked with a click or the arrow keys.</param>
     /// <param name="open">Whether the row is unfolded.</param>
-    public void Update(GhostOrbitTarget target, bool owner, bool picked, bool open)
+    public void Update(GhostOrbitTarget target, bool picked, bool open)
     {
         Target = target;
         var skin = _look.Skin;
@@ -139,21 +157,24 @@ public sealed class GhostOrbitRow : BoxContainer
 
         var person = GhostOrbitModel.IsPerson(target);
         var alive = !person || GhostOrbitModel.IsAlive(target);
-        GhostOrbitLook.Set(_name, target.Name);
+        _name.Text = target.Name;
         _name.FontColorOverride = alive ? skin.Text : skin.TextMuted;
-        _owner.Visible = owner;
+        _owner.Visible = _orbit.Model.OwnedShip(target) != null;
         _antagonist.Visible = target.Antagonist;
         _hurt.Visible = person && alive && _orbit.JustHurt(target.Entity);
         ShowUrgency(target);
 
         _username.Visible = target.Username != null;
-        GhostOrbitLook.Set(_username, target.Username ?? string.Empty);
+        _username.Text = target.Username ?? string.Empty;
 
-        // Across from its name there is no room for what an event is about.
         _about.Visible = target.Category == GhostOrbitCategory.Interest && !string.IsNullOrEmpty(target.Detail);
-        GhostOrbitLook.Set(_about, _about.Visible ? target.Detail! : string.Empty);
+        _about.Text = _about.Visible ? target.Detail! : string.Empty;
 
-        GhostOrbitLook.Set(_detail, Detail(target, owner));
+        _detail.Text = Detail(target);
+        _detail.Visible = _detail.Text.Length > 0;
+        var people = GhostOrbitModel.IsPlace(target) ? _orbit.Model.PeopleAt(target) : 0;
+        _present.Visible = people > 0;
+        GhostOrbitLook.Set(_people, people.ToString());
         _detail.FontColorOverride = person ? _look.StatusColor(target) : skin.TextMuted;
         // The letters beside the edge's colour.
         _tag.Visible = target.FactionTag != null;
@@ -198,14 +219,12 @@ public sealed class GhostOrbitRow : BoxContainer
         WGFontAwesome.SetIcon(_urgency, name, 9);
     }
 
-    /// <summary>What stands across from the name: a status that isn't plain alive, else the job; how many are at a place and how far it is.</summary>
-    private string Detail(GhostOrbitTarget target, bool owner)
+    /// <summary>What stands across from the name: a status that isn't plain alive, else the job; how far a place is; how old an event.</summary>
+    private string Detail(GhostOrbitTarget target)
     {
         var parts = new List<string>(3);
         if (GhostOrbitModel.IsPerson(target) && target.Category is not (GhostOrbitCategory.Alive or GhostOrbitCategory.Xenonid))
             parts.Add(GhostOrbitModel.Status(target));
-        else if (owner)
-            parts.Add(Loc.GetString("wg-ghost-orbit-owner"));
         else if (target.Category == GhostOrbitCategory.Ship && target.OwnerName != null)
             parts.Add(target.OwnerName);
         else if (!string.IsNullOrEmpty(target.Detail) && target.Category != GhostOrbitCategory.Interest)
@@ -213,23 +232,22 @@ public sealed class GhostOrbitRow : BoxContainer
         else if (target.AdminOnly)
             parts.Add(Loc.GetString("wg-ghost-orbit-tag-admin"));
 
-        if (GhostOrbitModel.IsPlace(target))
-        {
-            if (_orbit.Model.PeopleAt(target) is var people and > 0)
-                parts.Add(Loc.GetString("wg-ghost-orbit-people", ("count", people)));
-            if (_orbit.Model.DistanceTo(target) is { } metres)
-                parts.Add(GhostOrbitLook.Distance(metres));
-        }
-
+        if (GhostOrbitModel.IsPlace(target) && _orbit.Model.DistanceTo(target) is { } metres)
+            parts.Add(GhostOrbitLook.Distance(metres));
         if (target.StartedAt is { } started)
-            parts.Add(GhostOrbitLook.Ago(_orbit.Since(started)));
+            parts.Add(GhostOrbitLook.Age(_orbit.Since(started)));
 
         return string.Join(" · ", parts);
     }
-
-    private static string Tip(GhostOrbitTarget target)
+    /// <summary>The whole of what the row may have had to cut.</summary>
+    private string Tip(GhostOrbitTarget target)
     {
-        var lines = new List<string> { target.Name };
+        var lines = new List<string>
+        {
+            _orbit.Model.OwnedShip(target) is { } ship
+                ? Loc.GetString("wg-ghost-orbit-owns-tooltip", ("name", target.Name), ("ship", ship.Name))
+                : target.Name,
+        };
         if (!string.IsNullOrEmpty(target.Detail))
             lines.Add(target.Detail);
         if (GhostOrbitModel.IsPerson(target))
@@ -238,6 +256,8 @@ public sealed class GhostOrbitRow : BoxContainer
             lines.Add(target.Faction);
         if (target.Damage is { } damage)
             lines.Add(Loc.GetString("wg-ghost-orbit-tooltip-health", ("percent", (int) MathF.Round((1 - damage) * 100))));
+        if (GhostOrbitModel.IsPlace(target) && _orbit.Model.PeopleAt(target) is var people and > 0)
+            lines.Add(Loc.GetString("wg-ghost-orbit-people", ("count", people)));
         if (target.Followers > 0)
             lines.Add(Loc.GetString("wg-ghost-orbit-tooltip-followers", ("count", target.Followers)));
 

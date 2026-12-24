@@ -31,11 +31,9 @@ public sealed partial class GhostOrbitWindow : BaseWindow
     /// <summary>A search this short would fetch every NPC for nothing.</summary>
     private const int NpcSearchLength = 3;
 
-    /// <summary>The dock's width, and its place clear of the top bar, the action buttons and the ghost buttons.</summary>
+    /// <summary>The dock's width, and its place beside the action buttons.</summary>
     private const float DockWidth = 348;
     private const float DockLeft = 74;
-    private const float DockTop = 56;
-    private const float DockBottom = 64;
     private const float MinDockHeight = 320;
     private const float WideWidth = 900;
     private const float EdgeSize = 6;
@@ -69,6 +67,9 @@ public sealed partial class GhostOrbitWindow : BaseWindow
     private string? _filterSignature;
     private float _dockHeight = MinDockHeight;
     private Vector2? _grabbed;
+
+    /// <summary>The screen and the space on it the dock was last fitted to, once it has been docked.</summary>
+    private (Vector2 Room, float Top, float Bottom)? _fitted;
     private bool _folded;
     private bool _wide;
     private bool _dirty;
@@ -172,6 +173,9 @@ public sealed partial class GhostOrbitWindow : BaseWindow
         if (!_folded && _timing.RealTime >= _nextRefresh)
             RequestTargets();
 
+        if (_fitted is { } fitted && _grabbed == null)
+            Refit(fitted);
+
         if (_dirty)
             Render();
     }
@@ -227,21 +231,70 @@ public sealed partial class GhostOrbitWindow : BaseWindow
         }
 
         var room = UserInterfaceManager.WindowRoot.Size;
-        _dockHeight = MathF.Max(MinDockHeight, room.Y - DockTop - DockBottom);
-        SetSize = new Vector2(DockWidth, _dockHeight);
-
         var x = _cfg.GetCVar(WGGhostMenuCVars.DockX);
         var y = _cfg.GetCVar(WGGhostMenuCVars.DockY);
-        var spot = x < 0f || y < 0f ? new Vector2(DockLeft, DockTop) : new Vector2(x, y);
+        var dragged = x >= 0f && y >= 0f;
 
         // A place saved on a bigger screen still has to be on this one.
-        spot = Vector2.Clamp(spot, Vector2.Zero, Vector2.Max(room - new Vector2(DockWidth, MinDockHeight), Vector2.Zero));
-        if (spot.Y > DockTop)
-            SetHeight = _dockHeight = MathF.Max(MinDockHeight, MathF.Min(_dockHeight, room.Y - spot.Y));
+        var left = Math.Clamp(dragged ? x : DockLeft, 0f, MathF.Max(0f, room.X - DockWidth));
+        var (top, bottom) = Fit(left, DockWidth);
+        if (dragged)
+            top = Math.Clamp(y, 0f, MathF.Max(0f, room.Y - MinDockHeight));
 
-        LayoutContainer.SetPosition(this, spot);
+        _dockHeight = MathF.Max(MinDockHeight, bottom - top);
+        SetSize = new Vector2(DockWidth, _folded ? float.NaN : _dockHeight);
+        LayoutContainer.SetPosition(this, new Vector2(left, top));
     }
 
+    /// <summary>Makes room for the table, off the top bar and the ghost buttons it now reaches.</summary>
+    private void Widen()
+    {
+        var room = UserInterfaceManager.WindowRoot.Size;
+        var width = MathF.Max(DockWidth, MathF.Min(WideWidth, room.X));
+        var left = Math.Clamp(Position.X, 0f, MathF.Max(0f, room.X - width));
+        var (top, bottom) = Fit(left, width);
+        top = Math.Clamp(Position.Y, top, MathF.Max(top, room.Y - MinDockHeight));
+        SetSize = new Vector2(width, MathF.Max(MinDockHeight, MathF.Min(_dockHeight, bottom - top)));
+        LayoutContainer.SetPosition(this, new Vector2(left, top));
+    }
+
+    /// <summary>The space for a menu of some width at some place across, which it then keeps to.</summary>
+    private (float Top, float Bottom) Fit(float left, float width)
+    {
+        var (room, top, bottom) = Space(left, width);
+        _fitted = (room, top, bottom);
+        return (top, bottom);
+    }
+
+    private (Vector2 Room, float Top, float Bottom) Space(float left, float width)
+    {
+        var room = UserInterfaceManager.WindowRoot.Size;
+        var (top, bottom) = GhostOrbitRoom.Between(GhostOrbitRoom.TopBar(UserInterfaceManager), GhostOrbitRoom.Buttons(UserInterfaceManager), room.Y, left, width);
+        return (room, top, bottom);
+    }
+
+    /// <summary>
+    /// Fits the menu again when the game window changed or something came up where it stands. It doesn't grow with the space:
+    /// the countdown on the Respawn button makes the row of ghost buttons wider and narrower all the time.
+    /// </summary>
+    private void Refit((Vector2 Room, float Top, float Bottom) fitted)
+    {
+        var now = Space(Position.X, SetWidth);
+        if (now.Room == fitted.Room && now.Top <= fitted.Top + 0.5f && now.Bottom >= fitted.Bottom - 0.5f)
+            return;
+
+        if (_wide)
+            Widen();
+        else if (now.Room != fitted.Room || now.Top > Position.Y && _cfg.GetCVar(WGGhostMenuCVars.DockY) < 0f)
+            Place();
+        else
+        {
+            _fitted = now;
+            _dockHeight = MathF.Max(MinDockHeight, MathF.Min(_dockHeight, now.Bottom - Position.Y));
+            if (!_folded)
+                SetHeight = _dockHeight;
+        }
+    }
     /// <summary>Folds the menu up into its bar, or opens it out again.</summary>
     private void Fold(bool folded)
     {
@@ -280,9 +333,7 @@ public sealed partial class GhostOrbitWindow : BaseWindow
             return;
         }
 
-        var room = UserInterfaceManager.WindowRoot.Size;
-        SetWidth = MathF.Max(DockWidth, MathF.Min(WideWidth, room.X));
-        LayoutContainer.SetPosition(this, new Vector2(Math.Clamp(Position.X, 0f, MathF.Max(0f, room.X - SetWidth)), Position.Y));
+        Widen();
     }
 
     /// <summary>Whether the table shows: it is of people, so the places keep their list however wide the menu is.</summary>
@@ -644,7 +695,7 @@ public sealed partial class GhostOrbitWindow : BaseWindow
         _plate = row;
         plate.AddChild(row);
 
-        var title = GhostOrbitLook.Text(look.Skin.Accent, look.Title, clip: true);
+        var title = GhostOrbitLook.Fitted(look.Skin.Accent, look.Title);
         title.Text = Loc.GetString("wg-ghost-orbit-title");
         row.AddChild(title);
         _alive = GhostOrbitLook.Text(look.Skin.TextMuted, look.Mono);

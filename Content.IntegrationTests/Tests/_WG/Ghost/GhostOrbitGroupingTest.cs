@@ -65,7 +65,8 @@ public sealed class GhostOrbitGroupingTest
                 .Any(t => t.Entity == entities.GetNetEntity(uid) && t.Category == GhostOrbitCategory.Interest);
 
             var nuke = entities.SpawnAttachedTo("NuclearBomb", map.GridCoords);
-            Assert.That(Listed(nuke), Is.False, "A nuke sitting idle is not listed.");
+            Assert.That(Listed(nuke), Is.False, "A nuke sitting idle is no event.");
+            Assert.That(orbit.BuildTarget(nuke, isAdmin: false)?.Category, Is.EqualTo(GhostOrbitCategory.Object), "It is a thing, and no spot in its station.");
             var nukes = entities.System<NukeSystem>();
             nukes.ArmBomb(nuke);
             Assert.That(entities.GetComponent<NukeComponent>(nuke).Status, Is.EqualTo(NukeStatus.ARMED));

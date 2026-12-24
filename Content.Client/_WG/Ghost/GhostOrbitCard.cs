@@ -16,7 +16,7 @@ public sealed class GhostOrbitCard : PanelContainer
     };
 
     private readonly GhostOrbitSystem _orbit;
-    private readonly Dictionary<string, (Control Line, Label Value)> _lines = new();
+    private readonly Dictionary<string, (Control Line, GhostOrbitText Value)> _lines = new();
     private readonly Button _hull;
     private readonly Button _own;
     private readonly Button _pin;
@@ -42,7 +42,7 @@ public sealed class GhostOrbitCard : PanelContainer
             var name = GhostOrbitLook.Text(look.Skin.TextMuted);
             name.Text = Loc.GetString($"wg-ghost-orbit-fact-{fact}");
             name.MinWidth = NameWidth;
-            var value = GhostOrbitLook.Text(fact == "playtime" ? look.Skin.Staff : look.Skin.Text, clip: true);
+            var value = GhostOrbitLook.Fitted(fact == "playtime" ? look.Skin.Staff : look.Skin.Text, tip: true);
             line.AddChild(name);
             line.AddChild(value);
             facts.AddChild(line);
@@ -122,8 +122,8 @@ public sealed class GhostOrbitCard : PanelContainer
     /// <summary>Fills in a fact, or hides its line when there is nothing to say.</summary>
     private void Say(string fact, string? value)
     {
-        var (line, label) = _lines[fact];
+        var (line, text) = _lines[fact];
         line.Visible = !string.IsNullOrEmpty(value);
-        GhostOrbitLook.Set(label, value ?? string.Empty);
+        text.Text = value ?? string.Empty;
     }
 }
