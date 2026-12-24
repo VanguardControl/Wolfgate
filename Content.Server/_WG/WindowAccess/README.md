@@ -16,7 +16,7 @@ Who may use each window:
 | Window | Who |
 |---|---|
 | Chassis panel | the body, and a mechanic linked by multitool until their window closes (`WGChassisPanelSystem.MayUse`) |
-| Gunnery console | whoever passes `MayOpen`; each shot, aim and refresh also asks a ghost or an AI whether it can interact (`FireControlSystem.WGMayWork`) |
+| Gunnery console | whoever passes `MayOpen`; each shot, aim and refresh also asks whether the actor can interact, so a stunned, cuffed or dead gunner is refused (`FireControlSystem.WGMayWork`) |
 | Silicon laws, Thaven moods | the body they belong to |
 | Dialogs (`DialogSystem`) | whoever the dialog was opened for |
 | Photo gallery | the AI it belongs to, or whoever holds the camera |

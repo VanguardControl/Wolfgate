@@ -1,8 +1,6 @@
 using Content.Shared._Mono.FireControl;
 using Content.Shared._WG.WindowAccess;
 using Content.Shared.ActionBlocker;
-using Content.Shared.Ghost;
-using Content.Shared.Silicons.StationAi;
 
 namespace Content.Server._Mono.FireControl;
 
@@ -22,12 +20,11 @@ public sealed partial class FireControlSystem
     }
 
     /// <summary>
-    /// Whether an actor with the gunnery window open may work the guns. Asked for every shot and cursor move:
-    /// <see cref="WGAdmit"/> has checked everyone on opening, so only spectators and AIs are asked again.
+    /// Whether an actor with the gunnery window open may work the guns: not while stunned, cuffed, dead or only watching.
+    /// Asked for every shot and cursor move, as all of that can change with the window open.
     /// </summary>
     internal bool WGMayWork(EntityUid console, EntityUid actor)
     {
-        return !HasComp<GhostComponent>(actor) && !HasComp<StationAiHeldComponent>(actor) ||
-               _wgBlocker.CanInteract(actor, console);
+        return _wgBlocker.CanInteract(actor, console);
     }
 }

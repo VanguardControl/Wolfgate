@@ -17,6 +17,7 @@ using Content.Shared._WG.WindowAccess;
 using Content.Shared.DoAfter;
 using Content.Shared.Preferences;
 using Content.Shared.Silicons.Laws.Components;
+using Content.Shared.Stunnable;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
@@ -160,6 +161,13 @@ public sealed class WGWindowAccessTest
         await Attach(gunner);
         await Send(pair, near, key, Fire(near));
         await AssertTaken(near, gunner, "the gunner beside it");
+
+        // The window is still up, but a stunned gunner can't shoot.
+        await server.WaitAssertion(() =>
+            Assert.That(entMan.System<SharedStunSystem>().TryStun(gunner, TimeSpan.FromMinutes(1), true), Is.True));
+        await Attach(gunner);
+        await Send(pair, near, key, Fire(near));
+        await server.WaitAssertion(() => Assert.That(Fired(near), Is.False, "The console took an order from a stunned gunner."));
 
         // An AI works what its cameras cover.
         await server.WaitAssertion(() => Assert.That(server.System<WGAiSystemsMenuSystem>().TryOpen(brain, near), Is.True,
