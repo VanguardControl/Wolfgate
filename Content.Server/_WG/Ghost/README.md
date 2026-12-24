@@ -69,18 +69,28 @@ The lines show in the client console and in the launcher's `logs/client.stdout.l
 - [`Content.Shared/_WG/Ghost/GhostOrbitDiagnosticsCVars.cs`](../../../Content.Shared/_WG/Ghost/GhostOrbitDiagnosticsCVars.cs)
 - [`Content.Shared/_WG/Ghost/GhostOrbitEvents.cs`](../../../Content.Shared/_WG/Ghost/GhostOrbitEvents.cs)
 - [`Content.Shared/_WG/Ghost/WGGhostHearing.cs`](../../../Content.Shared/_WG/Ghost/WGGhostHearing.cs)
+- [`Content.Shared/_WG/Ghost/WGGhostMenu.cs`](../../../Content.Shared/_WG/Ghost/WGGhostMenu.cs)
 - [`Content.Shared/_WG/Ghost/WGLiveEventUrgency.cs`](../../../Content.Shared/_WG/Ghost/WGLiveEventUrgency.cs)
 
 ### Client
 
 - [`Content.Client/_WG/Ghost/GhostNoticeChip.cs`](../../../Content.Client/_WG/Ghost/GhostNoticeChip.cs)
 - [`Content.Client/_WG/Ghost/GhostNoticeSystem.cs`](../../../Content.Client/_WG/Ghost/GhostNoticeSystem.cs)
+- [`Content.Client/_WG/Ghost/GhostOrbitBar.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitBar.cs)
+- [`Content.Client/_WG/Ghost/GhostOrbitBarSystem.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitBarSystem.cs)
+- [`Content.Client/_WG/Ghost/GhostOrbitCard.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitCard.cs)
 - [`Content.Client/_WG/Ghost/GhostOrbitDiagnosticsSystem.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitDiagnosticsSystem.cs)
+- [`Content.Client/_WG/Ghost/GhostOrbitFilter.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitFilter.cs)
+- [`Content.Client/_WG/Ghost/GhostOrbitGroup.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitGroup.cs)
 - [`Content.Client/_WG/Ghost/GhostOrbitLinkTag.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitLinkTag.cs)
+- [`Content.Client/_WG/Ghost/GhostOrbitList.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitList.cs)
+- [`Content.Client/_WG/Ghost/GhostOrbitLook.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitLook.cs)
+- [`Content.Client/_WG/Ghost/GhostOrbitModel.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitModel.cs)
+- [`Content.Client/_WG/Ghost/GhostOrbitRow.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitRow.cs)
+- [`Content.Client/_WG/Ghost/GhostOrbitSection.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitSection.cs)
+- [`Content.Client/_WG/Ghost/GhostOrbitSettings.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitSettings.cs)
 - [`Content.Client/_WG/Ghost/GhostOrbitSystem.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitSystem.cs)
-- [`Content.Client/_WG/Ghost/GhostOrbitTile.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitTile.cs)
-- [`Content.Client/_WG/Ghost/GhostOrbitWindow.xaml`](../../../Content.Client/_WG/Ghost/GhostOrbitWindow.xaml)
-- [`Content.Client/_WG/Ghost/GhostOrbitWindow.xaml.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitWindow.xaml.cs)
+- [`Content.Client/_WG/Ghost/GhostOrbitWindow.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitWindow.cs)
 - [`Content.Client/_WG/Ghost/WGGhostHearingSystem.cs`](../../../Content.Client/_WG/Ghost/WGGhostHearingSystem.cs)
 
 ### Integration tests
@@ -90,6 +100,7 @@ The lines show in the client console and in the launcher's `logs/client.stdout.l
 - [`Content.IntegrationTests/Tests/_WG/Ghost/GhostOrbitConsoleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ghost/GhostOrbitConsoleTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Ghost/GhostOrbitGroupingTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ghost/GhostOrbitGroupingTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Ghost/GhostOrbitListTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ghost/GhostOrbitListTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Ghost/GhostOrbitModelTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ghost/GhostOrbitModelTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Ghost/GhostOrbitNullspaceTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ghost/GhostOrbitNullspaceTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Ghost/GhostOrbitShareTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ghost/GhostOrbitShareTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Ghost/GhostOrbitWindowTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ghost/GhostOrbitWindowTest.cs)
@@ -100,6 +111,7 @@ The lines show in the client console and in the launcher's `logs/client.stdout.l
 ### Localization
 
 - [`Resources/Locale/en-US/_WG/Ghost/ghost-hearing.ftl`](../../../Resources/Locale/en-US/_WG/Ghost/ghost-hearing.ftl)
+- [`Resources/Locale/en-US/_WG/Ghost/ghost-menu.ftl`](../../../Resources/Locale/en-US/_WG/Ghost/ghost-menu.ftl)
 - [`Resources/Locale/en-US/_WG/Ghost/ghost-notice.ftl`](../../../Resources/Locale/en-US/_WG/Ghost/ghost-notice.ftl)
 - [`Resources/Locale/en-US/_WG/Ghost/ghost-orbit.ftl`](../../../Resources/Locale/en-US/_WG/Ghost/ghost-orbit.ftl)
 
@@ -111,6 +123,7 @@ The lines show in the client console and in the launcher's `logs/client.stdout.l
   - GhostOrbitWindow sends its own orbit requests, no WarpClicked
   - orbit window has no WarpClicked; also unsubscribe the ghostnado button
   - the orbit window requests its targets when it opens
+  - the menu docks where the player left it
 - [`Content.Client/UserInterface/Systems/Ghost/Widgets/GhostGui.xaml.cs`](../../../Content.Client/UserInterface/Systems/Ghost/Widgets/GhostGui.xaml.cs): orbit menu replaces GhostTargetWindow
 - [`Content.IntegrationTests/PoolManager.Cvars.cs`](../../../Content.IntegrationTests/PoolManager.Cvars.cs): tests read the orbit list right after changing the world
 - [`Content.Server/Ghost/GhostSystem.cs`](../../Ghost/GhostSystem.cs): the player's client saves the choice for their next ghost

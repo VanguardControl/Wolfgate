@@ -1,0 +1,151 @@
+#nullable enable
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using System.Reflection;
+using Content.Client._WG.Ghost;
+using Content.Client.Administration.Managers;
+using Content.Server.Administration.Managers;
+using Content.Shared._WG.Ghost;
+using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
+
+namespace Content.IntegrationTests.Tests._WG.Ghost;
+
+/// <summary>How the ghost menu groups, searches, orders and steps through its list, and what it drops when an admin steps down.</summary>
+[TestFixture]
+[TestOf(typeof(GhostOrbitModel))]
+public sealed class GhostOrbitModelTest
+{
+    private static readonly MapId Here = new(1);
+    private static readonly MapId Elsewhere = new(2);
+    private static readonly NetEntity Near = new(1);
+    private static readonly NetEntity Far = new(2);
+    private static readonly NetEntity Station = new(3);
+    private static readonly NetEntity Vera = new(4);
+    private static readonly NetEntity Dax = new(5);
+    private static readonly NetEntity Kit = new(6);
+    private static readonly NetEntity Walker = new(7);
+
+    [Test]
+    public async Task GroupsSearchesAndSteps()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        await pair.Client.WaitAssertion(() =>
+        {
+            var model = new GhostOrbitModel();
+            model.Measure(new MapCoordinates(Vector2.Zero, Here));
+            model.Set(List());
+
+            var groups = model.Build();
+            Assert.That(groups.Select(group => group.Title).Take(3), Is.EqualTo(new[] { "Marrow Lark", "Dust Runner", "Quiet Outpost" }),
+                "What is near comes first, then what is on another map.");
+            Assert.That(groups[0].Rows.Select(row => row.Entity), Is.EqualTo(new[] { Vera, Dax }), "The owner comes first.");
+            Assert.That(groups[0].OwnerAboard, Is.True);
+            Assert.That(groups[1].OwnerAboard, Is.False);
+            Assert.That(groups[1].OwnerWhere, Is.EqualTo("Quiet Outpost"), "An owner elsewhere is pointed at, not listed twice.");
+            Assert.That(groups.SelectMany(group => group.Rows).Count(row => row.Entity == Kit), Is.EqualTo(1));
+            Assert.That(groups.Any(group => group.Rows.Any(row => row.Entity == Walker) && !group.Jump.Valid), Is.True, "Somebody on foot is under their place.");
+
+            // Every word has to match, whichever field it is in.
+            model.Filter.SetSearch("tsf crit");
+            Assert.That(model.People().Select(person => person.Entity), Is.EqualTo(new[] { Dax }));
+            model.Filter.SetSearch("mossy");
+            Assert.That(model.BestMatch(model.Build())?.Entity, Is.EqualTo(Kit), "An admin's list is searched by username.");
+            model.Filter.SetSearch("vera");
+            Assert.That(model.BestMatch(model.Build())?.Entity, Is.EqualTo(Vera), "The person beats the ship that carries their name.");
+            model.Filter.SetSearch(string.Empty);
+
+            model.Filter.Statuses.Add(GhostOrbitCategory.Critical);
+            Assert.That(model.People().Select(person => person.Entity), Is.EqualTo(new[] { Dax }));
+            model.Filter.ClearButtons();
+
+            groups = model.Build();
+            Assert.That(model.Step(groups, Vera, 1, GhostMenuNext.ThisGroup), Is.EqualTo(Dax), "Next goes through the group.");
+            Assert.That(model.Step(groups, Dax, 1, GhostMenuNext.ThisGroup), Is.EqualTo(Vera), "And round again.");
+            Assert.That(model.Step(groups, Near, 1, GhostMenuNext.ThisGroup), Is.EqualTo(Far), "From a ship it goes to the next ship.");
+            Assert.That(model.Step(groups, Vera, 1, GhostMenuNext.MostWatched), Is.EqualTo(Kit), "The most watched are a tour of their own.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Under the pointer nothing moves: what is there stays put and what is new goes last.</summary>
+    [Test]
+    public void AFrozenOrderKeepsItsPlaces()
+    {
+        var shown = new List<string> { "b", "a", "c" };
+        Assert.That(GhostOrbitModel.KeepOrder(shown, new List<string> { "a", "d", "b" }, frozen: true), Is.EqualTo(new[] { "b", "a", "d" }));
+        Assert.That(GhostOrbitModel.KeepOrder(shown, new List<string> { "a", "d", "b" }, frozen: false), Is.EqualTo(new[] { "a", "d", "b" }));
+    }
+
+    /// <summary>Giving up admin powers takes the usernames with them, and a list still on its way is not taken in.</summary>
+    [Test]
+    public async Task SteppingDownDropsTheAdminList()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var client = pair.Client;
+        var admins = server.ResolveDependency<IAdminManager>();
+        var clientAdmins = client.ResolveDependency<IClientAdminManager>();
+        var session = pair.Player!;
+
+        await server.WaitPost(() =>
+        {
+            if (admins.IsAdmin(session, includeDeAdmin: true))
+                admins.ReAdmin(session);
+            else
+                admins.PromoteHost(session);
+        });
+        await pair.RunTicksSync(10);
+
+        await client.WaitAssertion(() =>
+        {
+            Assert.That(clientAdmins.IsActive(), Is.True, "The client never heard it is an admin.");
+            Receive();
+            Assert.That(Model().Targets, Is.Not.Empty);
+        });
+
+        await server.WaitPost(() => admins.DeAdmin(session));
+        await pair.RunTicksSync(10);
+
+        await client.WaitAssertion(() =>
+        {
+            Assert.That(Model().Targets, Is.Empty, "The admin's list outlived the powers.");
+            Receive();
+            Assert.That(Model().Targets, Is.Empty, "A late admin list was taken in.");
+        });
+
+        await pair.CleanReturnAsync();
+        return;
+
+        GhostOrbitModel Model() => client.System<GhostOrbitSystem>().Model;
+
+        void Receive()
+        {
+            var list = List();
+            list.Admin = true;
+            typeof(GhostOrbitSystem).GetMethod("OnTargets", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .Invoke(client.System<GhostOrbitSystem>(), new object[] { list });
+        }
+    }
+
+    private static GhostOrbitTargetsEvent List()
+    {
+        return new GhostOrbitTargetsEvent(new List<GhostOrbitTarget>
+        {
+            new() { Entity = Far, Name = "Dust Runner", Category = GhostOrbitCategory.Ship, Hull = Far, Map = Here, Position = new Vector2(900, 0), Place = "Sector", OwnerName = "Kit Moss", Owner = Kit },
+            new() { Entity = Near, Name = "Marrow Lark", Category = GhostOrbitCategory.Ship, Hull = Near, Map = Here, Position = new Vector2(20, 0), Place = "Sector", FactionTag = "TSF", OwnerName = "Vera Holt", Owner = Vera },
+            new() { Entity = Dax, Name = "Dax Orrin", Category = GhostOrbitCategory.Critical, Hull = Near, Map = Here, Place = "Sector", FactionTag = "TSF", Followers = 1 },
+            new() { Entity = Vera, Name = "Vera Holt", Category = GhostOrbitCategory.Alive, Hull = Near, Map = Here, Place = "Sector", FactionTag = "TSF", Followers = 4 },
+            new() { Entity = Kit, Name = "Kit Moss", Username = "mossy.kit", Category = GhostOrbitCategory.Alive, Hull = Station, Map = Elsewhere, Place = "Vesta", PlaceOrder = 1, Followers = 2 },
+            new() { Entity = Walker, Name = "Bo Tan", Category = GhostOrbitCategory.Alive, Map = Elsewhere, Place = "Vesta", PlaceOrder = 1 },
+        })
+        {
+            Sites = new List<GhostOrbitSite>
+            {
+                new() { Grid = Station, Name = "Quiet Outpost", Map = Elsewhere, Place = "Vesta", PlaceOrder = 1 },
+            },
+        };
+    }
+}

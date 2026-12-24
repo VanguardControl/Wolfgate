@@ -1,0 +1,13 @@
+wg-ghost-menu-options-section = Ghost Menu
+wg-ghost-menu-after-warp = After a Warp
+wg-ghost-menu-after-warp-stay-open = Stay Open
+wg-ghost-menu-after-warp-fold-up = Fold Up into the Bar
+wg-ghost-menu-after-warp-separate-bar = Separate Bar
+wg-ghost-menu-after-warp-tooltip = What the ghost menu does once you orbit somebody. A separate bar sits at the bottom of the screen, whether the menu is open or not.
+wg-ghost-menu-next = Next and Previous
+wg-ghost-menu-next-this-group = This Group
+wg-ghost-menu-next-most-watched = Most Watched
+wg-ghost-menu-next-everyone-alive = Everyone Alive
+wg-ghost-menu-next-tooltip = Whom the arrows on the Now Watching bar go through. This Group follows the group or search you came from.
+wg-ghost-menu-keep-open = Keep It Open When It Would Fold Up
+wg-ghost-menu-reset-place = Put Back at the Left

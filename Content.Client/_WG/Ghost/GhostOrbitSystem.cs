@@ -1,24 +1,84 @@
+using Content.Client.Administration.Managers;
 using Content.Shared._WG.Ghost;
 using Content.Shared.Chat;
+using Content.Shared.Follower.Components;
+using Content.Shared.GameTicking;
 using Content.Shared.Ghost;
+using Robust.Client.Console;
 using Robust.Client.Player;
+using Robust.Shared.Configuration;
+using Robust.Shared.Map;
+using Robust.Shared.Timing;
 
 namespace Content.Client._WG.Ghost;
 
 /// <summary>
-/// Network side of the ghost orbit menu, plus the orbit links in chat.
+/// The ghost menu's side of the network and what it remembers between openings: the list, whom the ghost is watching, pins
+/// and recent targets. Also the orbit links in chat.
 /// </summary>
 public sealed partial class GhostOrbitSystem : EntitySystem
 {
+    [Dependency] private IClientAdminManager _admin = default!;
+    [Dependency] private IClientConsoleHost _console = default!;
+    [Dependency] private IConfigurationManager _cfg = default!;
+    [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPlayerManager _player = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
 
+    /// <summary>How long somebody who lost health is marked as just hurt.</summary>
+    private static readonly TimeSpan HurtTime = TimeSpan.FromSeconds(30);
+
+    /// <summary>The smallest drop in health that counts as hurt, so bleeding and hunger don't light the list up.</summary>
+    private const float HurtDrop = 0.04f;
+
+    /// <summary>How often a folded menu asks about the one target it shows.</summary>
+    private static readonly TimeSpan WatchInterval = TimeSpan.FromSeconds(2);
+
+    private const string PlayerPanelCommand = "playerpanel";
+
+    /// <summary>Everything the menu shows, kept while the window is closed.</summary>
+    public readonly GhostOrbitModel Model = new();
+
+    private readonly Dictionary<NetEntity, float> _damage = new();
+    private readonly Dictionary<NetEntity, TimeSpan> _hurtAt = new();
+    private TimeSpan _nextWatch;
+    private int _pendingStep;
+
+    /// <summary>Raised for every list the server sends.</summary>
     public event Action<GhostOrbitTargetsEvent>? TargetsReceived;
+
+    /// <summary>The list, the watched target, a pin or a notice changed, or the list was dropped.</summary>
+    public event Action? Changed;
+
+    /// <summary>The ghost began to orbit something, however it was asked to.</summary>
+    public event Action? OrbitStarted;
+
+    /// <summary>What the ghost orbits, or orbited last. Invalid before the first orbit of the round.</summary>
+    public NetEntity Watched { get; private set; }
+
+    /// <summary>The ghost still orbits <see cref="Watched"/>.</summary>
+    public bool Watching { get; private set; }
+
+    /// <summary>What is known of <see cref="Watched"/>, and the ship or site it is aboard.</summary>
+    public GhostOrbitTarget? WatchedTarget { get; private set; }
+    public string? WatchedHull { get; private set; }
 
     public override void Initialize()
     {
         base.Initialize();
 
-        SubscribeNetworkEvent<GhostOrbitTargetsEvent>(ev => TargetsReceived?.Invoke(ev));
+        SubscribeNetworkEvent<GhostOrbitTargetsEvent>(OnTargets);
+        SubscribeNetworkEvent<GhostOrbitWatchEvent>(OnWatch);
+        SubscribeNetworkEvent<GhostNoticeEvent>(OnNotice);
+        SubscribeNetworkEvent<RoundRestartCleanupEvent>(_ => Reset());
+        Subs.CVar(_cfg, WGGhostMenuCVars.Grouping, value => Model.Grouping = (GhostMenuGrouping) value, true);
+        _admin.AdminStatusUpdated += OnAdminStatus;
+    }
+
+    public override void Shutdown()
+    {
+        base.Shutdown();
+        _admin.AdminStatusUpdated -= OnAdminStatus;
     }
 
     /// <summary>Asks for the whole list, with the NPCs or the notices this ghost missed when they are wanted.</summary>
@@ -28,9 +88,84 @@ public sealed partial class GhostOrbitSystem : EntitySystem
         RaiseNetworkEvent(new GhostOrbitRequestEvent { Npcs = npcs, Notices = notices });
     }
 
+    /// <summary>Asks about the watched target alone, for a menu that isn't showing the list.</summary>
+    public void RequestWatched()
+    {
+        if (!Watched.Valid || _timing.RealTime < _nextWatch)
+            return;
+
+        _nextWatch = _timing.RealTime + WatchInterval;
+        RaiseNetworkEvent(new GhostOrbitWatchRequestEvent(Watched));
+    }
+
     public void Orbit(NetEntity target)
     {
         RaiseNetworkEvent(new GhostOrbitWarpEvent(target));
+    }
+
+    /// <summary>Orbits whoever comes next or before in the tour the player picked. Asks for a list first if there is none.</summary>
+    public void Step(int step)
+    {
+        if (Model.Targets.Count == 0)
+        {
+            _pendingStep = step;
+            RequestTargets();
+            return;
+        }
+
+        var mode = (GhostMenuNext) _cfg.GetCVar(WGGhostMenuCVars.Next);
+        if (Model.Step(Model.Build(), Watched, step, mode) is { } next)
+            Orbit(next);
+    }
+
+    /// <summary>The ship the watched target is aboard, or its owner's when it is a ship.</summary>
+    public NetEntity WatchedLink()
+    {
+        if (WatchedTarget is not { } target)
+            return NetEntity.Invalid;
+
+        return target.Category == GhostOrbitCategory.Ship ? target.Owner : target.Hull;
+    }
+
+    /// <summary>A name for the watched target before the server has said anything of it.</summary>
+    public string WatchedName()
+    {
+        return TryGetEntity(Watched, out var uid) && TryComp(uid, out MetaDataComponent? meta) ? meta.EntityName : string.Empty;
+    }
+
+    public bool CanOpenPlayerPanel() => _admin.CanCommand(PlayerPanelCommand);
+
+    /// <summary>Opens the player panel on whoever plays a target.</summary>
+    public void OpenPlayerPanel(GhostOrbitTarget target)
+    {
+        if (target.Username is { } username && CanOpenPlayerPanel())
+            _console.ExecuteCommand($"{PlayerPanelCommand} \"{username}\"");
+    }
+
+    public void TogglePin(NetEntity entity)
+    {
+        Model.TogglePin(entity);
+        Changed?.Invoke();
+    }
+
+    /// <summary>Whether a target lost health within the last half minute, by the lists this client was sent.</summary>
+    public bool JustHurt(NetEntity entity)
+    {
+        return _hurtAt.TryGetValue(entity, out var at) && _timing.RealTime - at < HurtTime;
+    }
+
+    /// <summary>Works out what is near again, from where the ghost is now.</summary>
+    public void Measure()
+    {
+        if (_player.LocalEntity is { } local && Exists(local))
+            Model.Measure(_transform.GetMapCoordinates(local));
+    }
+
+    /// <summary>Game time since something began.</summary>
+    public TimeSpan Since(TimeSpan started)
+    {
+        var since = _timing.CurTime - started;
+        return since < TimeSpan.Zero ? TimeSpan.Zero : since;
     }
 
     /// <summary>
@@ -47,5 +182,116 @@ public sealed partial class GhostOrbitSystem : EntitySystem
             return;
 
         msg.WrappedMessage = $"[{GhostOrbitLinkTag.TagName}={msg.SenderEntity.Id}/] {msg.WrappedMessage}";
+    }
+
+    public override void FrameUpdate(float frameTime)
+    {
+        base.FrameUpdate(frameTime);
+
+        // The follow is the server's word, so an orbit from chat, a notice or a verb shows here too.
+        var now = NetEntity.Invalid;
+        if (_player.LocalEntity is { } local && HasComp<GhostComponent>(local) && TryComp<FollowerComponent>(local, out var follower)
+            && TryGetNetEntity(follower.Following, out var following))
+            now = following.Value;
+
+        if (now.Valid && now != Watched)
+        {
+            Watched = now;
+            Watching = true;
+            WatchedTarget = Model.TryGet(now, out var known) ? known : null;
+            WatchedHull = WatchedTarget is { } target ? Model.HullName(target.Hull) : null;
+            _nextWatch = TimeSpan.Zero;
+            Model.Remember(now);
+            OrbitStarted?.Invoke();
+            Changed?.Invoke();
+            return;
+        }
+
+        if (now.Valid == Watching)
+            return;
+
+        Watching = now.Valid;
+        if (Watching)
+            OrbitStarted?.Invoke();
+        Changed?.Invoke();
+    }
+
+    private void OnTargets(GhostOrbitTargetsEvent ev)
+    {
+        // An admin's list still on its way when they gave their powers up.
+        if (ev.Admin && !_admin.IsActive())
+            return;
+
+        NoteDamage(ev.Targets);
+        Model.Set(ev);
+        if (Model.TryGet(Watched, out var target))
+        {
+            WatchedTarget = target;
+            WatchedHull = Model.HullName(target.Hull);
+        }
+
+        TargetsReceived?.Invoke(ev);
+        Changed?.Invoke();
+
+        if (_pendingStep == 0 || Model.Targets.Count == 0)
+            return;
+
+        var step = _pendingStep;
+        _pendingStep = 0;
+        Step(step);
+    }
+
+    private void OnWatch(GhostOrbitWatchEvent ev)
+    {
+        if (ev.Entity != Watched || ev.Admin && !_admin.IsActive() || ev.Target is not { } target)
+            return;
+
+        WatchedTarget = target;
+        WatchedHull = ev.Hull;
+        Changed?.Invoke();
+    }
+
+    private void OnNotice(GhostNoticeEvent ev)
+    {
+        Model.AddNotice(ev);
+        Changed?.Invoke();
+    }
+
+    /// <summary>Usernames and the rest leave with the powers.</summary>
+    private void OnAdminStatus()
+    {
+        if (_admin.IsActive() || !Model.Admin && WatchedTarget?.Username == null)
+            return;
+
+        Model.Clear();
+        WatchedTarget = null;
+        _nextWatch = TimeSpan.Zero;
+        Changed?.Invoke();
+    }
+
+    private void Reset()
+    {
+        Model.Reset();
+        _damage.Clear();
+        _hurtAt.Clear();
+        _pendingStep = 0;
+        Watched = NetEntity.Invalid;
+        Watching = false;
+        WatchedTarget = null;
+        WatchedHull = null;
+        Changed?.Invoke();
+    }
+
+    private void NoteDamage(List<GhostOrbitTarget> targets)
+    {
+        foreach (var target in targets)
+        {
+            if (target.Damage is not { } damage || !GhostOrbitModel.IsPerson(target))
+                continue;
+
+            if (_damage.TryGetValue(target.Entity, out var before) && damage - before >= HurtDrop)
+                _hurtAt[target.Entity] = _timing.RealTime;
+            _damage[target.Entity] = damage;
+        }
     }
 }

@@ -5,118 +5,108 @@ using System.Reflection;
 using Content.Client._WG.Ghost;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared._WG.Ghost;
-using Robust.Client.UserInterface;
-using Robust.Client.UserInterface.Controls;
 using Robust.Shared.GameObjects;
 
 namespace Content.IntegrationTests.Tests._WG.Ghost;
 
 /// <summary>
-/// The window keeps its view and its folded sections in static fields, which every client in the process shares, so
-/// this runs with nothing else. Side by side, one test's switch to the Place view renamed the other's section between
-/// two rebuilds and the fold was lost.
+/// The dock keeps its folded groups in a static field, which every client in the process shares, so this runs with nothing
+/// else.
 /// </summary>
 [NonParallelizable]
 public sealed class GhostOrbitWindowTest : InteractionTest
 {
-    /// <summary>A click on a section's header folds it, another opens it again, and a refresh keeps it as it was left.</summary>
+    private static readonly NetEntity Ship = new(900001);
+    private static readonly NetEntity Captain = new(900002);
+    private static readonly NetEntity Doctor = new(900003);
+
+    /// <summary>
+    /// A new list changes the rows there are instead of making new ones, so a tooltip or a press on one survives it, and a
+    /// click on a group's header folds it until the next.
+    /// </summary>
     [Test]
-    public async Task SectionsFoldAndStayFolded()
+    public async Task RowsAndFoldsSurviveAnUpdate()
     {
-        GhostOrbitWindow window = default!;
-        var receive = typeof(GhostOrbitWindow).GetMethod("OnTargetsReceived", BindingFlags.Instance | BindingFlags.NonPublic)!;
-        List<GhostOrbitTarget> Targets(int followers) => new()
+        var window = await OpenWithList(0.1f);
+        GhostOrbitRow row = default!;
+        await Client.WaitAssertion(() =>
         {
-            new GhostOrbitTarget { Entity = Player, Name = "Somebody", Category = GhostOrbitCategory.Alive, Followers = followers },
-            new GhostOrbitTarget { Entity = Player, Name = "A ship", Category = GhostOrbitCategory.Ship },
-        };
-
-        await Client.WaitPost(() =>
-        {
-            window = new GhostOrbitWindow();
-            window.OpenCentered();
-            receive.Invoke(window, new object[] { new GhostOrbitTargetsEvent(Targets(0)) });
+            var section = Hull(window);
+            Assert.That(section.Rows.Select(shown => shown.Target.Entity), Is.EqualTo(new[] { Captain, Doctor }), "The owner comes first.");
+            row = section.Rows.First();
         });
-        await RunTicks(5);
 
-        (ContainerButton Header, Control Body) Section(int index)
+        await Receive(window, 0.6f);
+        await Client.WaitAssertion(() =>
         {
-            var root = window.FindControl<BoxContainer>("Sections").GetChild(index);
-            return ((ContainerButton) root.GetChild(0), root.GetChild(1));
-        }
+            var section = Hull(window);
+            Assert.That(section.Rows.First(), Is.SameAs(row), "An update has to keep the row's control.");
+            Assert.That(row.Target.Damage, Is.EqualTo(0.6f), "The kept row has to show the new health.");
+            Assert.That(CEntMan.System<GhostOrbitSystem>().JustHurt(Captain), Is.True, "Losing half their health marks somebody as hurt.");
+            Assert.That(CEntMan.System<GhostOrbitSystem>().JustHurt(Doctor), Is.False);
+        });
 
-        await Client.WaitAssertion(() => Assert.That(Section(0).Body.Visible, Is.True));
-        await ClickControl(Section(0).Header);
+        await ClickControl(Hull(window).Header);
         await RunTicks(2);
-        await Client.WaitAssertion(() => Assert.That(Section(0).Body.Visible, Is.False, "A click folds the section."));
+        await Receive(window, 0.7f);
+        await Client.WaitAssertion(() => Assert.That(Hull(window).Open, Is.False, "A click folds the group, and an update leaves it folded."));
 
-        await Client.WaitPost(() => receive.Invoke(window, new object[] { new GhostOrbitTargetsEvent(Targets(1)) }));
-        await RunTicks(2);
-        await Client.WaitAssertion(() => Assert.That(Section(0).Body.Visible, Is.False, "A refresh leaves it folded."));
-
-        await ClickControl(Section(0).Header);
+        await ClickControl(Hull(window).Header);
         await RunTicks(2);
         await Client.WaitAssertion(() =>
         {
-            Assert.That(Section(0).Body.Visible, Is.True, "Another click opens it.");
+            Assert.That(Hull(window).Open, Is.True, "Another click opens it.");
             window.Close();
         });
     }
 
-    /// <summary>
-    /// The Faction view puts players and ships under their faction, the unaligned last; the Place view puts everything
-    /// under where it is, the sector first; the Status view puts all players under alive, critical, SSD or dead.
-    /// </summary>
+    /// <summary>The arrow keys pick rows, and Enter without one takes the best match of the search.</summary>
     [Test]
-    public async Task ViewsGroupByFactionAndByPlace()
+    public async Task ArrowsPickRows()
+    {
+        var window = await OpenWithList(0f);
+        await Client.WaitAssertion(() =>
+        {
+            window.List.Move(1);
+            Assert.That(window.List.Picked?.Entity, Is.EqualTo(Captain));
+            window.List.Move(1);
+            Assert.That(window.List.Picked?.Entity, Is.EqualTo(Doctor));
+            window.List.Move(1);
+            Assert.That(window.List.Picked?.Entity, Is.EqualTo(Doctor), "The last row is the last.");
+            window.Close();
+        });
+    }
+
+    private GhostOrbitSection Hull(GhostOrbitWindow window) => window.List.Sections.Single(section => section.Key == $"hull:{Ship}");
+
+    private async Task<GhostOrbitWindow> OpenWithList(float damage)
     {
         GhostOrbitWindow window = default!;
-        var receive = typeof(GhostOrbitWindow).GetMethod("OnTargetsReceived", BindingFlags.Instance | BindingFlags.NonPublic)!;
-        var targets = new List<GhostOrbitTarget>
-        {
-            new() { Entity = Player, Name = "Free trader", Category = GhostOrbitCategory.Alive, Place = "Asclepiu", PlaceOrder = 1 },
-            new() { Entity = Player, Name = "Marine", Category = GhostOrbitCategory.Alive, Faction = "Trans-Solarian Federation", Place = "Sector" },
-            new() { Entity = Player, Name = "Frigate", Category = GhostOrbitCategory.Ship, Faction = "Trans-Solarian Federation", Place = "Sector" },
-            new() { Entity = Player, Name = "Fallen marine", Category = GhostOrbitCategory.Dead, Faction = "Trans-Solarian Federation", Place = "Sector" },
-        };
-
-        List<string> Titles() => window.FindControl<BoxContainer>("Sections").Children
-            .Select(root => ((Label) ((BoxContainer) ((ContainerButton) root.GetChild(0)).GetChild(0)).GetChild(1)).Text ?? string.Empty)
-            .ToList();
-
         await Client.WaitPost(() =>
         {
             window = new GhostOrbitWindow();
-            window.OpenCentered();
-            window.FindControl<Button>("FactionViewButton").Pressed = true;
-            typeof(GhostOrbitWindow).GetMethod("SetView", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(window, new object[] { GhostOrbitWindow.GhostOrbitView.Faction });
-            receive.Invoke(window, new object[] { new GhostOrbitTargetsEvent(targets) });
+            window.OpenDocked();
+        });
+        await Receive(window, damage);
+        await RunTicks(5);
+        return window;
+    }
+
+    /// <summary>Hands the client a list as if the server had sent it. The player is no ghost, so the server sends none.</summary>
+    private async Task Receive(GhostOrbitWindow window, float damage)
+    {
+        await Client.WaitPost(() =>
+        {
+            var list = new List<GhostOrbitTarget>
+            {
+                new() { Entity = Ship, Name = "Marrow Lark", Category = GhostOrbitCategory.Ship, Hull = Ship, OwnerName = "Vera Holt", Owner = Captain },
+                new() { Entity = Doctor, Name = "Ilya Ro", Category = GhostOrbitCategory.Alive, Hull = Ship, Damage = 0f },
+                new() { Entity = Captain, Name = "Vera Holt", Category = GhostOrbitCategory.Alive, Hull = Ship, Damage = damage },
+            };
+            typeof(GhostOrbitSystem).GetMethod("OnTargets", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .Invoke(CEntMan.System<GhostOrbitSystem>(), new object[] { new GhostOrbitTargetsEvent(list) });
+            window.Render();
         });
         await RunTicks(2);
-
-        await Client.WaitAssertion(() =>
-        {
-            var titles = Titles();
-            Assert.That(titles, Has.Count.EqualTo(2), string.Join(", ", titles));
-            Assert.That(titles[0], Does.Contain("Trans-Solarian Federation"), "A faction comes before the unaligned.");
-            Assert.That(titles[1], Does.Contain("Independent"));
-
-            typeof(GhostOrbitWindow).GetMethod("SetView", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(window, new object[] { GhostOrbitWindow.GhostOrbitView.Place });
-            titles = Titles();
-            Assert.That(titles, Has.Count.EqualTo(2), string.Join(", ", titles));
-            Assert.That(titles[0], Does.Contain("Sector"), "The sector comes before the worlds.");
-            Assert.That(titles[1], Does.Contain("Asclepiu"));
-
-            typeof(GhostOrbitWindow).GetMethod("SetView", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(window, new object[] { GhostOrbitWindow.GhostOrbitView.Status });
-            titles = Titles();
-            Assert.That(titles, Has.Count.EqualTo(3), string.Join(", ", titles));
-            Assert.That(titles[0], Does.Contain("Alive"), "Every living player is in one section, whatever their faction.");
-            Assert.That(titles[1], Does.Contain("Dead"));
-            Assert.That(titles[2], Does.Contain("Ships"));
-
-            // Leave the session's view as players start with it.
-            typeof(GhostOrbitWindow).GetMethod("SetView", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(window, new object[] { GhostOrbitWindow.GhostOrbitView.Faction });
-            window.Close();
-        });
     }
 }
