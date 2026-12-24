@@ -3,7 +3,7 @@ ent-WGActionDigIn = Dig In
 ent-WGBurrow = burrow
     .desc = A mound of fresh earth with a hole in it, wide enough to crawl into. A shovel or a hard blow would open it.
 
-wg-chitinid-burrow-alert-name = Someone wants into your burrow
+wg-chitinid-burrow-alert-name = Someone Wants into Your Burrow
 wg-chitinid-burrow-alert-desc = Click to let them in. They can then come and go while the burrow stands. Leave it to say no.
 
 wg-chitinid-burrow-hands = You need an empty hand to dig.
