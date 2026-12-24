@@ -11,8 +11,10 @@ using Content.Shared._WG.RaceDiona;
 using Content.Shared.Body.Part;
 using Content.Shared.Body.Systems;
 using Content.Shared.Damage;
+using Content.Shared.GameTicking;
 using Content.Shared.Hands.Components;
 using Content.Shared.Humanoid;
+using Content.Shared.Preferences;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 
@@ -118,6 +120,45 @@ public sealed class CrowdTest
             Assert.That(Spares(entMan), Has.Count.EqualTo(3));
             Assert.That(entMan.GetComponent<HandsComponent>(diona).Count, Is.EqualTo(2));
             Assert.That(entMan.GetComponent<HumanoidAppearanceComponent>(diona).Height, Is.EqualTo(height).Within(0.0001f), "the size drifted");
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A character joins with one nymph, once: not in a second body that round, and a clone has none.</summary>
+    [Test]
+    public async Task StartsTheShiftWithOne()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var station = entMan.Spawn(null, MapCoordinates.Nullspace);
+            var profile = HumanoidCharacterProfile.DefaultWithSpecies("Diona");
+            var first = entMan.SpawnAttachedTo("MobDiona", map.GridCoords);
+            var height = entMan.GetComponent<HumanoidAppearanceComponent>(first).Height;
+            Assert.That(entMan.GetComponent<WGCrowdComponent>(first).Extras, Is.Empty, "any Diona has one, and not only who joins");
+            Join(first, 1);
+            Assert.That(entMan.GetComponent<WGCrowdComponent>(first).Extras, Has.Count.EqualTo(1));
+            Assert.That(entMan.GetComponent<WGCrowdComponent>(first).Count, Is.EqualTo(1), "it slows nobody down");
+            Assert.That(entMan.GetComponent<HumanoidAppearanceComponent>(first).Height, Is.EqualTo(height * 1.08f).Within(0.01f));
+
+            var cloning = entMan.System<GeneticCloningSystem>();
+            var record = cloning.Snapshot(first, EntityUid.Invalid);
+            var clone = cloning.Grow(record, server.ProtoMan.Index(record.Species), map.MapCoords);
+            Assert.That(entMan.GetComponent<WGCrowdComponent>(clone).Extras, Is.Empty);
+
+            var second = entMan.SpawnAttachedTo("MobDiona", map.GridCoords);
+            Join(second, 2);
+            Assert.That(entMan.GetComponent<WGCrowdComponent>(second).Extras, Is.Empty, "joining again gives another");
+            return;
+
+            void Join(EntityUid mob, int order)
+            {
+                entMan.EventBus.RaiseLocalEvent(mob, new PlayerSpawnCompleteEvent(mob, pair.Player!, null, true, true, order, station, profile), true);
+            }
         });
         await pair.CleanReturnAsync();
     }

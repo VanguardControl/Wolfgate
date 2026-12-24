@@ -1,4 +1,5 @@
 # The gestalt grows (WGCrowdSystem).
+wg-diona-crowd-start = You start with one extra nymph. It makes you larger, slower and hungrier. Right-click yourself to give it a post, or to pluck it and throw it.
 wg-diona-crowd-budded = Another nymph has budded in you. You stand taller. Right-click yourself to give it a post.
 wg-diona-crowd-post-none = no post
 wg-diona-crowd-post-branch = branch

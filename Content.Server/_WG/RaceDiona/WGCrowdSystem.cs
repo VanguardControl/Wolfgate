@@ -3,9 +3,12 @@ using System.Numerics;
 using Content.Server._WG.BodyRig;
 using Content.Server._WG.CharacterSize;
 using Content.Server.Body.Components;
+using Content.Server.Chat.Managers;
 using Content.Server.NPC;
 using Content.Server.NPC.HTN;
 using Content.Server.NPC.Systems;
+using Content.Server.Preferences.Managers;
+using Content.Server.Traits;
 using Content.Shared._WG.RaceDiona;
 using Content.Shared.Atmos;
 using Content.Shared.Atmos.Components;
@@ -13,6 +16,7 @@ using Content.Shared.Damage;
 using Content.Shared.DoAfter;
 using Content.Shared.Examine;
 using Content.Shared.FixedPoint;
+using Content.Shared.GameTicking;
 using Content.Shared.Hands.Components;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Humanoid;
@@ -30,6 +34,7 @@ using Content.Shared.Stunnable;
 using Content.Shared.Verbs;
 using Robust.Shared.Containers;
 using Robust.Shared.Map;
+using Robust.Shared.Network;
 using Robust.Shared.Player;
 using Robust.Shared.Timing;
 
@@ -44,7 +49,9 @@ public sealed partial class WGCrowdSystem : EntitySystem
     [Dependency] private BodyRigSystem _bodyRig = default!;
     [Dependency] private CharacterSizeSystem _size = default!;
     [Dependency] private HungerSystem _hunger = default!;
+    [Dependency] private IChatManager _chat = default!;
     [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private IServerPreferencesManager _preferences = default!;
     [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private MovementSpeedModifierSystem _speed = default!;
     [Dependency] private NPCSystem _npc = default!;
@@ -71,6 +78,9 @@ public sealed partial class WGCrowdSystem : EntitySystem
     private static readonly TimeSpan CheckEvery = TimeSpan.FromSeconds(1);
     private TimeSpan _nextCheck;
 
+    /// <summary>The characters that have had the nymph they start with this round, by player and character slot.</summary>
+    private readonly HashSet<(NetUserId User, int Slot)> _started = new();
+
     /// <summary>Bodies whose bark broke. Bodies aren't resized in the middle of a hit.</summary>
     private readonly HashSet<EntityUid> _broken = new();
 
@@ -86,6 +96,9 @@ public sealed partial class WGCrowdSystem : EntitySystem
         SubscribeLocalEvent<WGCrowdComponent, BeforeGibbedEvent>(OnBeforeGibbed);
         SubscribeLocalEvent<WGCrowdComponent, ExaminedEvent>(OnExamined);
         SubscribeLocalEvent<WGSpareNymphComponent, GetVerbsEvent<Verb>>(OnSpareVerbs);
+        // After traits, which may change the body whose size this goes by.
+        SubscribeLocalEvent<PlayerSpawnCompleteEvent>(OnSpawned, after: [typeof(TraitSystem)]);
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => _started.Clear());
     }
 
     /// <summary>A clone was given the size of a crowd that it isn't.</summary>
@@ -128,6 +141,25 @@ public sealed partial class WGCrowdSystem : EntitySystem
     }
 
     #region Growing
+
+    /// <summary>
+    /// A character starts the shift with one nymph grown, once a round. Clones and reformed bodies don't spawn this way, and neither does
+    /// whoever wakes from cryosleep, but a character left behind can join again.
+    /// </summary>
+    private void OnSpawned(PlayerSpawnCompleteEvent args)
+    {
+        if (!TryComp<WGCrowdComponent>(args.Mob, out var crowd))
+            return;
+
+        // Which character is picked can't change while its player is in the round.
+        var slot = _preferences.GetPreferencesOrNull(args.Player.UserId)?.SelectedCharacterIndex ?? 0;
+        if (!HasRoom((args.Mob, crowd)) || !_started.Add((args.Player.UserId, slot)))
+            return;
+
+        crowd.Extras.Add(new WGCrowdNymph());
+        Refresh((args.Mob, crowd));
+        _chat.DispatchServerMessage(args.Player, Loc.GetString("wg-diona-crowd-start"));
+    }
 
     /// <summary>An interval of a crowd's life: what the extra ones eat, and what the next one grows.</summary>
     private void Live(Entity<WGCrowdComponent> ent)
