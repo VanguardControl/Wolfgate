@@ -8,9 +8,9 @@ public sealed partial class WGAdBeaconComponent : Component
     [DataField]
     public string Text = string.Empty;
 
-    /// <summary>Metres the advert reaches ships.</summary>
+    /// <summary>Metres the advert reaches ships, never less than <c>wg.ad_beacon.ship_range</c>.</summary>
     [DataField]
-    public float ShipRange = WGAdBeaconCVars.ShipRange.DefaultValue;
+    public float ShipRange;
 
     /// <summary>Whether the advert carries the ship's name and coordinates.</summary>
     [DataField]
