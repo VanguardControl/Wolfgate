@@ -12,7 +12,7 @@ ent-WGSkrellDreamBloom = dream flowers
     .desc = They opened a moment ago.
 
 wg-shared-dream-place = a shared dream
-wg-shared-dream-alert-name = A dream beside you
+wg-shared-dream-alert-name = A Dream Beside You
 wg-shared-dream-alert-desc = Someone who sleeps near you shares their dream. You can walk and talk there while your body sleeps on. The others see your own face and name. If anyone touches or hurts your body, you are back in it at once. Click to step in, or sleep on.
 
 wg-shared-dream-open-others = {CAPITALIZE(THE($skrell))} lies back, and a small light opens above {OBJECT($skrell)}.

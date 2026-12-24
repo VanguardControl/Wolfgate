@@ -1,7 +1,7 @@
 ent-WGActionSecondSkin = Second Skin
     .desc = Spread a thick, clear mucus on yourself, or on someone who agrees. For 3 minutes it takes a quarter off blows and cuts until it has soaked up 60 damage, puts flames out faster, and hands slide off it. It doesn't stop bullets, and electric shocks hurt more. 120 water, once every 5 minutes.
 
-wg-second-skin-ask-name = Second skin
+wg-second-skin-ask-name = Second Skin
 wg-second-skin-ask-desc = Someone offers to coat you in a thick, clear mucus. For 3 minutes it softens blows and cuts and puts flames out faster, and nobody can drag you by hand. Electric shocks hurt more, and armor rubs it off. Click to agree, or ignore it.
 
 wg-second-skin-ask-self = You offer {THE($friend)} a coat of mucus and wait.

@@ -1,4 +1,4 @@
-wg-trait-group-study = A life of study
+wg-trait-group-study = A Life of Study
 
 trait-wg-study-medicine-name = A Century of Medicine
 trait-wg-study-medicine-desc = Look closely at a body for 3 seconds and you can name the wounds that show, without a scanner. You also know the history of a doctor's tools. You can have studied one field.
@@ -11,7 +11,7 @@ trait-wg-study-machines-desc = Look closely at a machine for 3 seconds and you k
 trait-wg-study-history-name = A Century of History
 trait-wg-study-history-desc = Look closely at a relic, a uniform or an old weapon for 3 seconds and you know who made it. If the lore book has a page on them, it opens there. You can have studied one field.
 
-wg-study-verb = Look closely
+wg-study-verb = Look Closely
 wg-study-verb-desc = Take 3 seconds to look at this with a scholar's eye.
 wg-study-cant = You can't look closely at anything right now.
 wg-study-far = You need to be closer to see it well.

@@ -4,7 +4,7 @@ ent-WGActionQuietCircle = The Quiet Circle
 wg-quiet-circle-name = Quiet Circle
 wg-quiet-circle-wrap = [bold]\[Quiet Circle\] {$name}[/bold]: {$message}
 
-wg-quiet-circle-ask-name = Join minds
+wg-quiet-circle-ask-name = Join Minds
 wg-quiet-circle-ask-desc = Someone touches your forehead and wants to join minds. Everyone in the circle can speak to the others without a sound. Your thoughts stay your own. Click to agree, or ignore it.
 wg-quiet-circle-alert-name = Quiet Circle
 wg-quiet-circle-alert-desc = You are in a quiet circle. Start a line with +q to speak to the others without a sound. They have to be on the same ship or ground, within 100 tiles of the Skrell. Click to leave.

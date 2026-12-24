@@ -12,7 +12,7 @@ ent-WGSkrellRelicAnswerLight = turning light
     .desc = Something in there is about to give way.
 
 wg-centuries-window-title = Centuries Deep
-wg-centuries-window-insights = What you have lived through
+wg-centuries-window-insights = What You Have Lived Through
 wg-centuries-window-none = Nothing yet. Go and see something.
 wg-centuries-window-open = { $count ->
         [one] You can deepen one power now.

@@ -1,5 +1,5 @@
-wg-relic-verb-listen = Listen to a sealed part
-wg-relic-verb-answer = Answer a lock
+wg-relic-verb-listen = Listen to a Sealed Part
+wg-relic-verb-answer = Answer a Lock
 wg-relic-verb-part = Part {$part}
 
 wg-relic-listen-start = You put your hand on it and listen.
