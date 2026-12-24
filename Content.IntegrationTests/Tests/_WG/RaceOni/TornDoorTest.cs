@@ -136,7 +136,19 @@ public sealed class TornDoorTest
         {
             Assert.That(entMan.GetComponent<AirlockComponent>(airlock).Powered, Is.False, "the test airlock kept its power");
             Assert.That(system.CanTear(Tearer(), airlock, out _), Is.False, "tore out a bolted door");
-            server.System<SharedDoorSystem>().SetBoltsDown((airlock, entMan.GetComponent<DoorBoltComponent>(airlock)), false);
+            // The bolts only move with power.
+            power.SetNeedsPower(airlock, false);
+        });
+        await pair.RunSeconds(1f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(server.System<SharedDoorSystem>().TrySetBoltDown((airlock, entMan.GetComponent<DoorBoltComponent>(airlock)), false), Is.True);
+            power.SetNeedsPower(airlock, true);
+        });
+        await pair.RunSeconds(1f);
+
+        await server.WaitAssertion(() =>
+        {
             Assert.That(system.CanTear(Tearer(), airlock, out var reason), Is.True, reason);
 
             var breath = entMan.GetComponent<WGOniBreathComponent>(oni);
@@ -266,7 +278,7 @@ public sealed class TornDoorTest
         {
             Assert.That(entMan.GetComponent<TransformComponent>(door).Anchored, Is.True);
             var shooter = OniTestFloor.Body(entMan, "MobHuman", OniTestFloor.At(map, fromBehind ? 0 : 3));
-            var bullet = entMan.SpawnAttachedTo("BulletRifle", OniTestFloor.At(map, fromBehind ? 0 : 2));
+            var bullet = entMan.SpawnAttachedTo("BulletMinigun", OniTestFloor.At(map, fromBehind ? 0 : 2));
             server.System<GunSystem>().ShootProjectile(bullet, new Vector2(fromBehind ? 1f : -1f, 0f), Vector2.Zero, null, shooter);
         });
         await pair.RunSeconds(0.5f);

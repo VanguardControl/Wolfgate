@@ -1,0 +1,250 @@
+#nullable enable
+using System.Collections.Generic;
+using System.Numerics;
+using Content.IntegrationTests.Pair;
+using Content.Server._WG.RaceOni.Span;
+using Content.Server.Shuttles.Components;
+using Content.Shared._WG.RaceOni.Feats;
+using Content.Shared._WG.RaceOni.Span;
+using Content.Shared._WG.Tether;
+using Content.Shared.Gravity;
+using Content.Shared.Hands.Components;
+using Content.Shared.Movement.Pulling.Components;
+using Content.Shared.Movement.Pulling.Systems;
+using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
+using Robust.Shared.Maths;
+using Robust.Shared.Physics;
+using Robust.Shared.Physics.Components;
+using Robust.Shared.Physics.Systems;
+
+namespace Content.IntegrationTests.Tests._WG.RaceOni;
+
+/// <summary>An Oni holds two drifting hulls together for a while, hands people over the gap, and lets go when an engine starts.</summary>
+[TestFixture]
+[TestOf(typeof(WGOniSpanSystem))]
+public sealed class SpanTest
+{
+    /// <summary>The Oni's player takes hold, an engine breaks the grip, and they go with the other ship.</summary>
+    [Test]
+    public async Task ThePlayerHoldsUntilAnEngineStarts()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var (near, far) = await Hulls(pair, 2f);
+        EntityUid oni = default;
+        await server.WaitPost(() => oni = OniTestFloor.Body(entMan, "MobOni", new EntityCoordinates(near, 2.5f, 1.5f)));
+        await OniTestClient.Enter(pair, oni);
+
+        await OniTestClient.Act<WGOniSpanActionEvent>(pair);
+        await server.WaitAssertion(() => Assert.That(entMan.HasComponent<WGOniSpanComponent>(oni), Is.False, "it took no time"));
+        await pair.RunSeconds(3f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.TryGetComponent<WGOniSpanComponent>(oni, out var span), Is.True, "never took hold");
+            Assert.That(span!.Far, Is.EqualTo(far));
+            Assert.That(entMan.GetComponent<HandsComponent>(oni).CountFreeHands(), Is.Zero);
+            // Drifting apart, slowly.
+            server.System<SharedPhysicsSystem>().SetLinearVelocity(far, new Vector2(0.4f, 0f));
+        });
+        await pair.RunSeconds(6f);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.HasComponent<WGOniSpanComponent>(oni), Is.True, "a slow drift tore the ships away");
+            Assert.That(Gap(entMan, near, far), Is.LessThan(3.4f), "the arms held nothing");
+            entMan.GetComponent<ShuttleComponent>(far).ThrustDirections = DirectionFlag.East;
+        });
+        await pair.RunTicksSync(3);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.HasComponent<WGOniSpanComponent>(oni), Is.False, "held on to a ship under power");
+            Assert.That(entMan.HasComponent<WGOniFeatComponent>(oni), Is.False);
+            Assert.That(entMan.EntityQuery<RopeComponent>(), Is.Empty, "the arms are still there");
+            Assert.That(entMan.GetComponent<TransformComponent>(oni).GridUid, Is.EqualTo(near));
+        });
+
+        await OniTestClient.ClickAlert(pair, "WGOniOtherHull");
+        await server.WaitAssertion(() => Assert.That(entMan.GetComponent<TransformComponent>(oni).GridUid, Is.EqualTo(far), "can't go with the other ship"));
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A player clicks the Oni to get over, with a crate, and the hand on the other hull to get back.</summary>
+    [Test]
+    public async Task APlayerIsHandedAcrossAndBack()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var (near, far) = await Hulls(pair, 2f);
+        EntityUid oni = default, human = default, crate = default;
+        await server.WaitPost(() =>
+        {
+            oni = OniTestFloor.Body(entMan, "MobOni", new EntityCoordinates(near, 2.5f, 1.5f));
+            human = OniTestFloor.Body(entMan, "MobHuman", new EntityCoordinates(near, 1.5f, 1.5f));
+            crate = entMan.SpawnAttachedTo("CrateGenericSteel", new EntityCoordinates(near, 1.5f, 0.5f));
+        });
+        await OniTestClient.Enter(pair, human);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(server.System<WGOniSpanSystem>().TrySpan((oni, entMan.GetComponent<WGOniSpannerComponent>(oni))), Is.True);
+            Assert.That(server.System<PullingSystem>().TryStartPull(human, crate), Is.True);
+        });
+        await pair.RunTicksSync(10);
+
+        await OniTestClient.Click(pair, oni);
+        await pair.RunSeconds(1.5f);
+        EntityUid grip = default;
+        await server.WaitAssertion(() =>
+        {
+            Assert.Multiple(() =>
+            {
+                Assert.That(entMan.GetComponent<TransformComponent>(human).GridUid, Is.EqualTo(far), "never got across");
+                Assert.That(entMan.GetComponent<TransformComponent>(crate).GridUid, Is.EqualTo(far), "left their crate behind");
+                Assert.That(entMan.GetComponent<PullerComponent>(human).Pulling, Is.EqualTo(crate));
+            });
+            grip = entMan.GetComponent<WGOniSpanComponent>(oni).Grip;
+        });
+
+        await OniTestClient.Click(pair, grip);
+        await pair.RunSeconds(1.5f);
+        await server.WaitAssertion(() => Assert.That(entMan.GetComponent<TransformComponent>(human).GridUid, Is.EqualTo(near), "never got back"));
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A wall over there, a gap too wide, a moving ship or a heavy one: each is refused.</summary>
+    [Test]
+    public async Task RefusesWhatItCannotHold()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var (near, far) = await Hulls(pair, 2f);
+        var system = server.System<WGOniSpanSystem>();
+        var transform = server.System<SharedTransformSystem>();
+        EntityUid oni = default;
+        Entity<WGOniSpannerComponent> Spanner() => (oni, entMan.GetComponent<WGOniSpannerComponent>(oni));
+        await server.WaitPost(() => oni = OniTestFloor.Body(entMan, "MobOni", new EntityCoordinates(near, 2.5f, 1.5f)));
+        await pair.RunTicksSync(5);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(system.CanSpan(Spanner(), out var reason, out _, out _), Is.True, reason);
+
+            var heaviest = Spanner().Comp.MaxMass;
+            Spanner().Comp.MaxMass = 0.01f;
+            Assert.That(system.CanSpan(Spanner(), out _, out _, out _), Is.False, "held a ship of any weight");
+            Spanner().Comp.MaxMass = heaviest;
+
+            var physics = server.System<SharedPhysicsSystem>();
+            physics.SetLinearVelocity(far, new Vector2(0f, 2f));
+            Assert.That(system.CanSpan(Spanner(), out _, out _, out _), Is.False, "caught a ship going past");
+            physics.SetLinearVelocity(far, Vector2.Zero);
+
+            var there = transform.GetWorldPosition(far);
+            transform.SetWorldPosition(far, there + new Vector2(1.2f, 0f));
+            Assert.That(system.CanSpan(Spanner(), out _, out _, out _), Is.False, "reached too far");
+            transform.SetWorldPosition(far, there);
+
+            for (var y = 0; y < 3; y++)
+            {
+                entMan.SpawnAttachedTo("WallSolid", new EntityCoordinates(far, 0.5f, y + 0.5f));
+            }
+        });
+        await pair.RunTicksSync(3);
+        await server.WaitAssertion(() => Assert.That(system.CanSpan(Spanner(), out _, out _, out _), Is.False, "reached through a wall"));
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A hull that turns and drifts on the end of the arms never picks up speed from them.</summary>
+    [Test]
+    public async Task AHeldPairStaysCalm()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var (near, far) = await Hulls(pair, 2f);
+        EntityUid oni = default;
+        await server.WaitPost(() => oni = OniTestFloor.Body(entMan, "MobOni", new EntityCoordinates(near, 2.5f, 1.5f)));
+        await pair.RunTicksSync(5);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(server.System<WGOniSpanSystem>().TrySpan((oni, entMan.GetComponent<WGOniSpannerComponent>(oni))), Is.True);
+            var physics = server.System<SharedPhysicsSystem>();
+            physics.SetLinearVelocity(far, new Vector2(0.4f, 0.2f));
+            physics.SetAngularVelocity(far, 0.1f);
+        });
+
+        var fastest = 0f;
+        for (var i = 0; i < 20; i++)
+        {
+            await pair.RunSeconds(0.5f);
+            await server.WaitPost(() =>
+            {
+                foreach (var hull in new[] { near, far })
+                {
+                    var body = entMan.GetComponent<PhysicsComponent>(hull);
+                    fastest = MathF.Max(fastest, MathF.Max(body.LinearVelocity.Length(), MathF.Abs(body.AngularVelocity)));
+                }
+            });
+        }
+
+        Assert.That(fastest, Is.LessThan(1.2f), "the arms flung the hulls about");
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The space between the facing edges of the two hulls.</summary>
+    private static float Gap(IEntityManager entMan, EntityUid near, EntityUid far)
+    {
+        var transform = entMan.System<SharedTransformSystem>();
+        var one = transform.ToMapCoordinates(new EntityCoordinates(near, 3f, 1.5f)).Position;
+        var two = transform.ToMapCoordinates(new EntityCoordinates(far, 0f, 1.5f)).Position;
+        return (two - one).Length();
+    }
+
+    /// <summary>Two free hulls of three by three tiles, the second this far to the east of the first.</summary>
+    private static async Task<(EntityUid Near, EntityUid Far)> Hulls(TestPair pair, float gap)
+    {
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        EntityUid near = default, far = default;
+        await server.WaitPost(() =>
+        {
+            near = Hull(server.EntMan, map, new Vector2(100f, 100f));
+            far = Hull(server.EntMan, map, new Vector2(103f + gap, 100f));
+        });
+        await pair.RunTicksSync(5);
+        return (near, far);
+    }
+
+    private static EntityUid Hull(IEntityManager entMan, TestMapData map, Vector2 at)
+    {
+        var maps = entMan.System<SharedMapSystem>();
+        var grid = maps.CreateGridEntity(map.MapId);
+        entMan.System<SharedTransformSystem>().SetWorldPosition(grid, at);
+        var tiles = new List<(Vector2i, Tile)>();
+        for (var x = 0; x < 3; x++)
+        {
+            for (var y = 0; y < 3; y++)
+            {
+                tiles.Add((new Vector2i(x, y), map.Tile.Tile));
+            }
+        }
+
+        maps.SetTiles(grid, grid.Comp, tiles);
+        var gravity = entMan.EnsureComponent<GravityComponent>(grid);
+        gravity.Enabled = true;
+        gravity.Inherent = true;
+        entMan.EnsureComponent<ShuttleComponent>(grid);
+        var physics = entMan.System<SharedPhysicsSystem>();
+        var body = entMan.GetComponent<PhysicsComponent>(grid);
+        physics.SetBodyType(grid, BodyType.Dynamic, body: body);
+        physics.SetLinearDamping(grid, body, 0f);
+        physics.SetAngularDamping(grid, body, 0f);
+        return grid;
+    }
+}
