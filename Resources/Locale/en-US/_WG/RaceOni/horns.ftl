@@ -1,6 +1,7 @@
 # A charge with the head down.
 wg-oni-horns-wait = Your head is still ringing.
 wg-oni-horns-no-room = There's no room to run that way.
+wg-oni-horns-peace = You can't bring yourself to hurt anyone.
 wg-oni-horns-lower = { CAPITALIZE(THE($user)) } { CONJUGATE-BASIC($user, "lower", "lowers") } { POSS-ADJ($user) } head!
 wg-oni-horns-catch = { CAPITALIZE(THE($user)) } { CONJUGATE-BASIC($user, "take", "takes") } { THE($target) } on { POSS-ADJ($user) } horns!
 wg-oni-horns-dodged = { CAPITALIZE(THE($target)) } { CONJUGATE-BASIC($target, "step", "steps") } aside!

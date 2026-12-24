@@ -8,7 +8,9 @@ using Content.Server.Body.Components;
 using Content.Shared.Actions;
 using Content.Shared.Atmos;
 using Content.Shared.CombatMode;
+using Content.Shared.DoAfter;
 using Content.Shared.Gravity;
+using Content.Shared.Hands.Components;
 using Robust.Client.Graphics;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Input;
@@ -36,6 +38,7 @@ public abstract class OniClientTest : InteractionTest
     public override async Task Setup()
     {
         await base.Setup();
+        await GiveBackTheOtherHand();
         await Server.WaitPost(() =>
         {
             for (var x = -Reach; x <= Reach; x++)
@@ -64,6 +67,24 @@ public abstract class OniClientTest : InteractionTest
         });
         await Aim(true);
         await RunTicks(15);
+    }
+
+    /// <summary>The base takes a hand off its player. An Oni needs both, so it gets a whole body in place of that one.</summary>
+    private async Task GiveBackTheOtherHand()
+    {
+        await Server.WaitPost(() =>
+        {
+            var old = SPlayer;
+            SPlayer = SEntMan.SpawnAttachedTo(PlayerPrototype, SEntMan.GetCoordinates(PlayerCoords));
+            Player = SEntMan.GetNetEntity(SPlayer);
+            Server.PlayerMan.SetAttachedEntity(ServerSession, SPlayer);
+            Hands = SEntMan.GetComponent<HandsComponent>(SPlayer);
+            DoAfters = SEntMan.GetComponent<DoAfterComponent>(SPlayer);
+            SEntMan.DeleteEntity(old);
+        });
+        await RunTicks(5);
+        CPlayer = ToClient(Player);
+        Assert.That(Hands.Count, Is.EqualTo(2));
     }
 
     /// <summary>A spot on the strip, some tiles east of where the Oni starts.</summary>

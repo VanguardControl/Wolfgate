@@ -1,8 +1,12 @@
 #nullable enable
+using System.Numerics;
 using Content.Shared._WG.MeleeCombat;
 using Content.Shared._WG.RaceOni.TwoPalms;
 using Content.Shared.ActionBlocker;
+using Content.Shared.CombatMode;
 using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Movement.Components;
+using Content.Shared.Movement.Systems;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Input;
 
@@ -81,6 +85,29 @@ public sealed class TwoPalmsTest : OniClientTest
         {
             Assert.That(Combat.HeldWeapon(SPlayer), Is.EqualTo(SPlayer));
             Assert.That(X(sword), Is.LessThan(-1f));
+        });
+    }
+
+    [Test]
+    public async Task NoKeyIsAWayOut()
+    {
+        var (attacker, sword) = await Attacker();
+        await TapAt(attacker, sword, 0.8f);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.HasComponent<WGPalmLockComponent>(attacker), Is.True, "never caught it");
+            SEntMan.System<SharedMoverController>().SetWishDir((attacker, SEntMan.GetComponent<InputMoverComponent>(attacker)), new Vector2(0f, 1f));
+            Assert.That(Combat.TryDodge(attacker), Is.False, "dodged out of it");
+            var fighter = SEntMan.GetComponent<WGMeleeCombatantComponent>(attacker);
+            Assert.That(Combat.TryRaiseGuard((attacker, fighter)), Is.False);
+            Assert.That(Combat.TryStartWindup(attacker, sword), Is.False);
+            SEntMan.System<SharedCombatModeSystem>().SetInCombatMode(attacker, false);
+        });
+        await RunTicks(3);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.HasComponent<WGPalmLockComponent>(attacker), Is.False);
+            Assert.That(Combat.HeldWeapon(SPlayer), Is.EqualTo(sword), "walked off with it");
         });
     }
 

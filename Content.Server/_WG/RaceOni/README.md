@@ -25,8 +25,8 @@ front of them, and a click on free floor within 1.5 tiles puts it there.
 - It comes down on a shove, 15 damage in one tick (`WolfmedBodyHitEvent`), falling, cuffs, a seat, spent stamina, leaving
   the body or disconnecting, and before a gib.
 - A carrier who goes into a container, a cryopod or another body, or is deleted, leaves it where they last stood. So does
-  one moved more than 4 tiles or to another map in one tick: portals, teleporters and vehicle hatches break a drag, so
-  they don't take a crate either. Stairs and falls between levels do (`CEZLevelMapMoveEvent`), and so does a ship's jump.
+  one who enters a portal, or is moved more than 4 tiles or to another map in one tick: portals, teleporters and vehicle
+  hatches break a drag, so they don't take a crate either. Stairs and falls between levels do (`CEZLevelMapMoveEvent`), and so does a ship's jump.
 - Cargo weight counts for the ship as before, because the crate is still on the grid.
 - The client draws the crate's own sprite higher and over the carrier (`WGShoulderedVisualsSystem`).
 
@@ -96,7 +96,9 @@ left open is filled with Mountain and River. With anything in either hand only P
 `WGPersonMoveSystem` moves people for every part of this module. It settles where they stop before they leave: short of the
 first solid thing on three lines a body wide, and short of the last floor before space, a chasm or lava. Whoever slides past
 that spot is put back on it. For 6 seconds nobody can move them again, by any of these moves (`WGMovedAsideComponent`, on the one
-who was moved). Nobody is moved in zero gravity, out of a seat, or at more than 1.5 times the Oni's weight. Someone who isn't
+who was moved). `WGMoveRulesSystem` says who can be moved, on the server and on clients: nobody cuffed, asleep, critical, Downed or
+carried, nobody in someone else's grip, and nobody at all by a pacified Oni. A catch counts as a move too, and only the same
+Oni's throw can follow it. Nobody is moved in zero gravity, out of a seat, or at more than 1.5 times the Oni's weight. Someone who isn't
 in a fight (`WGMeleeCombatSystem.IsFighting`) is pushed one tile at most and never thrown.
 
 ## Kata
@@ -115,6 +117,7 @@ knows three of four, picked as traits like the schools.
   client that made the move, so the dots over the head light up at once. `WGKataMovesSystem` does the end on the server.
 - The last step costs 15 stamina and does no damage. If it can't be done here, the key or the blow does what it always does.
 - A parry, a dodge that slips the blow, 4 seconds or a move on someone else clears the steps.
+- Put Away and Hang Up the Coat need the target within 1.5 tiles, with a clear way.
 - It only ends on someone in a fight or holding a weapon, never twice in 30 seconds with the same kata, and the first three
   also wait out the 6 seconds after any other move that puts people somewhere else.
 
@@ -126,6 +129,7 @@ ordinary guard, which a feint catches as it always does.
 
 - Both are locked (`WGPalmLockComponent`) for up to 3 seconds and pull by clicking. A pull is worth more with more stamina left. A
   lead of 8 pulls ends it early. Someone without a player pulls five times a second.
+- Leaving combat mode or lying down loses the pull. Neither can dodge, guard or wind up meanwhile.
 - Won, the weapon goes to the Oni's hand, and a second tap within 2 seconds tosses it 2 tiles behind them. Lost, or parted by
   anyone's blow, it stays where it is. It costs 15 stamina and has a wait of 10 seconds.
 - Guns, fists and weapons that can't be taken off their owner can't be caught. A weapon that does heat burns each palm for 5.
@@ -145,6 +149,7 @@ The Horns First action: a second with the head down, then up to 7 tiles straight
 
 - The lane is settled when the head goes down, and everyone sees exactly that lane (`WGChargeLaneOverlay`). It ends short of
   space, chasms and lava. The Oni can't turn, strike or shoot until it is over.
+- Only someone whose middle is within the painted lane, with nothing in between, is hit. A pacified Oni can't charge.
 - The first person in combat mode in the lane takes 12 Blunt and is sent ahead of the horns to the end, on their feet. A dodge
   slips it. Someone who isn't fighting is moved one tile to the side.
 - With something solid at the end the horns are stuck (`WGHornsStuckComponent`): 3 seconds in place and exposed. Someone behind
@@ -172,6 +177,7 @@ nothing else: `Count(uid)`, and `TrySpend(uid, count)`, which takes all of them 
 - Let a Breath Go, once every 6 seconds: on their feet, no hit breaks the next heavy blow within 8 seconds. On the floor, a
   knockdown is over. It does nothing for a body that is stunned or too hurt to stand.
 - Thunder Clap, with empty hands: puts out burning people, things and tiles within 3 tiles and clears smoke, not through walls.
+  Foam stays.
 - Whoever stays put beside a sitting Oni for a minute, out of combat mode, stops shaking and stuttering and gets 10 comfort.
 - `Tools/_WG/RaceOni/signs.py` draws the flame, the ripples and the kata dots.
 
@@ -224,6 +230,71 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 - The host then walks at 90% speed for 5 minutes. It ends when the table goes, or when the host leaves or can't go on.
 - Only dishes with `WGMealComponent` count, so packaged food doesn't, and neither do soups and cups.
 
+## Feats for the crew
+
+`WGOniFeatComponent` is on everyone who takes part in one of these, on either side. It keeps them from fighting, shooting,
+throwing and using things, optionally from walking, and lets them click one partner. `WGOniFeatSystem` runs on both sides, and a
+body is only ever in one feat. The client draws its sign over the head (`WGOniFeatSignSystem`). The components of all five are on
+`WGOniFeatBody` (`feats.yml`), a parent of `WGOniBody`.
+
+### Hold on (`HoldOn`)
+
+An action takes hold of the deck in a second. Up to three people click the Oni and hang on, and let go with their alert.
+
+- `WGHoldOnSystem.TryEndure` is asked by whatever moves people on a deck: crashes, FTL jumps, planet hops, hard landings, ship
+  smites and space wind. The first of a group that a jolt reaches pays for all: 15 stamina a person, the Oni counted, else a breath.
+- A crash is paid for a second at a time and wind for five. A bump too light to knock anyone down is free.
+- Damage is never stopped, and nothing else that moves people asks.
+
+### The ring (`Ring`)
+
+A call draws the ring (3 seconds) and asks through `PlayerAsk`, with one alert for each forfeit. Then come the bows, the bell and
+up to 90 seconds.
+
+- `WGMeleeCombatSystem.TryBoutBlow` takes a blow that got past every defence, before the melee system does anything with it, if it
+  comes from the opponent with bare hands or a `WGOniTrainingWeapon`. It costs what a guard would pay. Nothing else is touched.
+- `DamageChangedEvent` with anybody's name on it, a shove by an outsider, an outsider's grip or anything else in hand calls it off.
+- The blows of the two stay harmless for 2 seconds after it is decided, and not at all after it is called off.
+- An Oni against anyone else is `Handicapped`: light blows only, no shove, no school and no kata.
+- The wait of 10 minutes is kept by player, and only told to a caller whose opponent shows their own face.
+- `WGOniForfeitSystem` has what is owed. A title goes through the rules of `JobContractor` titles and
+  `wg.custom_items.blocked_words`, is logged, and can be taken off by its wearer (alert) or an admin (right-click). A title and the
+  mark of a refusal don't show on someone who hides who they are.
+
+### Throw me (`ThrowMe`)
+
+`WGOniThrowSystem` asks, lifts and aims. `WGOniFlightSystem` works out the way and flies it.
+
+- The client sends where the right mouse button points. The server works out the landing every tick and shows it to everyone.
+- The way stops short of anything a flying body can't pass, and ends on a tile with a floor, room and no chasm or lava.
+- In the air the body loses `MidImpassable` and `LowImpassable` from its masks, never more, and gets them back on landing or when
+  `WGOniFlownComponent` goes.
+- Over any tile without a floor, or to a deck without gravity, the friend is asked again, with a word on their suit and air.
+
+### The door comes too (`TornDoor`)
+
+The airlock never leaves. It gets `WGOniDoorlessComponent`, which cancels `BeforeDoorClosedEvent`, and stays anchored with its name,
+access and wires. So ship records and saves are unchanged. The component isn't saved, and neither is `WGOniTornDoor`: a ship that is
+stored and called back has its door.
+
+- What a crowbar can't open can't be torn out (`WGHoldDoorSystem.Refusal`). Nor can docking ports, doors wider than a tile,
+  anything with godmode or `NoDeconstruct`, and anything on a grid with `GridGodMode` or `GridRaider`. Both ends are logged.
+- The torn door fits only its own frame, is worth nothing and leaves nothing behind when it breaks. Steel makes a new one, and then
+  the old one fits nowhere.
+- `WGOniDoorBearerSystem` moves damage that comes from the front 90 degrees into the door. Damage with no direction, such as a blast
+  or burning ground, passes it by.
+- On the floor it faces one edge of its tile. `WGOniTornDoorRulesSystem` lets thrown things over, and the shots of whoever is right
+  behind it.
+
+### Across the gap (`Span`)
+
+An Oni on the edge of one grid takes hold of the nearest free tile of another. A `WGOniArms` rope from the Tether module joins
+them: it does nothing until the hulls part, then pulls with less than a small shuttle's engines.
+
+- It ends when either ship thrusts, turns under power or jumps, when they pass each other faster than 1.5 tiles a second, when the
+  gap grows by 0.8 tiles, after 45 seconds, or when the stamina is gone.
+- Handing across moves a person by `SetCoordinates`, so both legs of the way are checked for a body first, at the start and at the end.
+- Of the two hulls the lighter can weigh 2500 at most.
 <!-- WOLFGATE-GENERATED START -->
 <!-- Generated by python Tools/_WG/Ci/modules.py --write. Don't edit by hand. -->
 
@@ -247,7 +318,6 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 - [`Content.Server/_WG/RaceOni/OneArm/CarryingSystem.OneArm.cs`](OneArm/CarryingSystem.OneArm.cs)
 - [`Content.Server/_WG/RaceOni/OneArm/WGOneArmCarrySystem.cs`](OneArm/WGOneArmCarrySystem.cs)
 - [`Content.Server/_WG/RaceOni/OneArm/WGOnOneArmComponent.cs`](OneArm/WGOnOneArmComponent.cs)
-- [`Content.Server/_WG/RaceOni/OpenHands/WGMovedAsideComponent.cs`](OpenHands/WGMovedAsideComponent.cs)
 - [`Content.Server/_WG/RaceOni/OpenHands/WGPersonMoveSystem.cs`](OpenHands/WGPersonMoveSystem.cs)
 - [`Content.Server/_WG/RaceOni/OpenHands/WGSchoolMovesSystem.cs`](OpenHands/WGSchoolMovesSystem.cs)
 - [`Content.Server/_WG/RaceOni/Ring/WGOniForfeitComponents.cs`](Ring/WGOniForfeitComponents.cs)
@@ -304,6 +374,8 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 - [`Content.Shared/_WG/RaceOni/OpenHands/WGHandSchoolsComponent.cs`](../../../Content.Shared/_WG/RaceOni/OpenHands/WGHandSchoolsComponent.cs)
 - [`Content.Shared/_WG/RaceOni/OpenHands/WGHandSchoolsSystem.cs`](../../../Content.Shared/_WG/RaceOni/OpenHands/WGHandSchoolsSystem.cs)
 - [`Content.Shared/_WG/RaceOni/OpenHands/WGMeleeCombatSystem.OpenHands.cs`](../../../Content.Shared/_WG/RaceOni/OpenHands/WGMeleeCombatSystem.OpenHands.cs)
+- [`Content.Shared/_WG/RaceOni/OpenHands/WGMovedAsideComponent.cs`](../../../Content.Shared/_WG/RaceOni/OpenHands/WGMovedAsideComponent.cs)
+- [`Content.Shared/_WG/RaceOni/OpenHands/WGMoveRulesSystem.cs`](../../../Content.Shared/_WG/RaceOni/OpenHands/WGMoveRulesSystem.cs)
 - [`Content.Shared/_WG/RaceOni/OpenHands/WGOpenHandsComponent.cs`](../../../Content.Shared/_WG/RaceOni/OpenHands/WGOpenHandsComponent.cs)
 - [`Content.Shared/_WG/RaceOni/OpenHands/WGOpenHandsSystem.cs`](../../../Content.Shared/_WG/RaceOni/OpenHands/WGOpenHandsSystem.cs)
 - [`Content.Shared/_WG/RaceOni/Ring/WGMeleeCombatSystem.Ring.cs`](../../../Content.Shared/_WG/RaceOni/Ring/WGMeleeCombatSystem.Ring.cs)
@@ -312,6 +384,7 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 - [`Content.Shared/_WG/RaceOni/SharedGourd/WGGourdSakeEffect.cs`](../../../Content.Shared/_WG/RaceOni/SharedGourd/WGGourdSakeEffect.cs)
 - [`Content.Shared/_WG/RaceOni/SharedGourd/WGSakeRulesSystem.cs`](../../../Content.Shared/_WG/RaceOni/SharedGourd/WGSakeRulesSystem.cs)
 - [`Content.Shared/_WG/RaceOni/SharedGourd/WGSakeStateComponent.cs`](../../../Content.Shared/_WG/RaceOni/SharedGourd/WGSakeStateComponent.cs)
+- [`Content.Shared/_WG/RaceOni/ShoulderLoad/WGLeavingThroughPortalEvent.cs`](../../../Content.Shared/_WG/RaceOni/ShoulderLoad/WGLeavingThroughPortalEvent.cs)
 - [`Content.Shared/_WG/RaceOni/ShoulderLoad/WGShoulderedComponent.cs`](../../../Content.Shared/_WG/RaceOni/ShoulderLoad/WGShoulderedComponent.cs)
 - [`Content.Shared/_WG/RaceOni/ShoulderLoad/WGShoulderingComponent.cs`](../../../Content.Shared/_WG/RaceOni/ShoulderLoad/WGShoulderingComponent.cs)
 - [`Content.Shared/_WG/RaceOni/ShoulderLoad/WGShoulderLiftDoAfterEvent.cs`](../../../Content.Shared/_WG/RaceOni/ShoulderLoad/WGShoulderLiftDoAfterEvent.cs)
@@ -444,6 +517,7 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 - [`Content.Server/Shuttles/Systems/ShuttleSystem.Impact.cs`](../../Shuttles/Systems/ShuttleSystem.Impact.cs)
   - an Oni with a grip on the deck keeps their group in place
   - hurt by the crash, but not thrown
+- [`Content.Shared/Teleportation/Systems/SharedPortalSystem.cs`](../../../Content.Shared/Teleportation/Systems/SharedPortalSystem.cs): a crate on a shoulder stays behind
 - [`Content.Shared/Weapons/Melee/SharedMeleeWeaponSystem.cs`](../../../Content.Shared/Weapons/Melee/SharedMeleeWeaponSystem.cs): blows in a ring leave no wounds
 - [`Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml`](../../../Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml): a gourd of sake for Oni
 - [`Resources/Prototypes/Entities/Clothing/Hands/gloves.yml`](../../../Resources/Prototypes/Entities/Clothing/Hands/gloves.yml): can be taken into a ring

@@ -38,9 +38,9 @@ public sealed partial class WGHornsComponent : Component
     [DataField]
     public float Damage = 12f;
 
-    /// <summary>How near the horns someone has to be to be caught, in tiles.</summary>
+    /// <summary>How far ahead of them the horns catch someone, in tiles.</summary>
     [DataField]
-    public float Reach = 0.8f;
+    public float Reach = 1.1f;
 
     /// <summary>How long the horns stay in a wall, and how much longer someone holding on makes it.</summary>
     [DataField]
@@ -63,6 +63,9 @@ public sealed partial class WGHornsComponent : Component
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState, AutoGenerateComponentPause]
 public sealed partial class WGChargingComponent : Component
 {
+    /// <summary>Half the width of the lane, in tiles, as it is drawn and as it hits.</summary>
+    public const float HalfWidth = 0.42f;
+
     /// <summary>Where the lane starts, which way it goes in the world and how long it is, in tiles.</summary>
     [ViewVariables, AutoNetworkedField]
     public EntityCoordinates Start;

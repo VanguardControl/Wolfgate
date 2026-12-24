@@ -11,15 +11,15 @@
 
   ## Benefits
   - Takes 15% less Blunt, Slash and Piercing damage.
-  - Due to their big size, they can easily carry, shove and pull any other morphotypes.
-  - They are harder to shove.
+  - Deals 10% more damage in melee, fists included.
+  - Due to their weight, they can easily carry any other morphotypes. They shove and pull no better than anyone else.
   - A quarter more stamina than Humans, and it recovers a little faster out of a fight.
-  - They have an easier time prying open doors, taking around 50% less time than other species.
+  - They have an easier time prying open doors, taking around 40% less time than other species.
 
   ## Drawbacks
   - They catch their breath slower in a melee fight.
   - Their accuracy with guns is terrible.
-  - They are harder to carry and pull.
+  - They are harder to carry.
   - They are bigger than Humans, making them easier to hit.
 
   ## Feats of Strength
@@ -58,7 +58,7 @@
 
   Pick your two under Oni Schools in the traits. If you pick none, you know Mountain and River.
 
-  Nobody can be pushed, thrown or otherwise moved twice in 6 seconds. Someone who isn't in a fight is only pushed one tile out of the way.
+  Nobody can be pushed, thrown or otherwise moved twice in 6 seconds. Someone who isn't in a fight is only pushed one tile out of the way. You can't move anyone who is cuffed, asleep, badly hurt or in someone else's grip.
 
   ## Kata
 
@@ -66,7 +66,7 @@
 
   - [bold]Put Away.[/bold] Light, light, then heavy attack with an open locker or crate behind them. In they go. They can push it open after a second.
   - [bold]Change Places.[/bold] Light, dodge, light. You swap spots.
-  - [bold]Hang Up the Coat.[/bold] Parry, light, then heavy attack with a wall behind them. They hang by the collar for 3 seconds. They can still shoot and guard, and tapping the movement keys gets them down sooner.
+  - [bold]Hang Up the Coat.[/bold] Parry, light, then heavy attack with a wall behind them. They hang by the collar for 3 seconds. They can still shoot and guard, and tapping the movement keys gets them down sooner. It doesn't work in River, where the parry already caught them.
   - [bold]Sweep.[/bold] A school's heavy attack, light, dodge. Everyone standing close by without a guard up sits down for a second.
 
   The last step costs 15 stamina and does no damage. A parry, a dodge that slips your blow or too long a pause clears the dots. The same kata doesn't work on the same person twice in 30 seconds.
@@ -89,7 +89,7 @@
   - A dodge slips it. So does stepping out of the lane.
   - With a wall at the end your horns are stuck for 3 seconds, and you are open to every blow. Someone behind you can hold you there 2 seconds longer.
 
-  [bold]Between Two Palms.[/bold] Tap guard in the last moment of a heavy attack with a weapon, and you catch the blade. Now you both click as fast as you can for up to 3 seconds. If you win, the weapon is yours, and a second tap tosses it behind you.
+  [bold]Between Two Palms.[/bold] Tap guard in the last moment of a heavy attack with a weapon, and you catch the blade. Now you both click as fast as you can for up to 3 seconds. Whoever leaves combat mode or lies down loses. If you win, the weapon is yours, and a second tap tosses it behind you.
 
   - Too early is only a guard, and a feint punishes that. Too late, and the blow lands.
   - It costs 15 stamina, and you can try again after 10 seconds. An energy blade burns your hands.
@@ -124,3 +124,43 @@
   [bold]Call them out.[/bold] Right-click someone beside you to challenge them to arm wrestle. Hold the mouse button to keep your grip in the green band. It tires you both, and the winner gets a little comfort. Then the two of you wait 10 minutes for the next one.
 
   [bold]Call a Feast.[/bold] Call it beside a table, once every 30 minutes. For 3 minutes, home-cooked dishes finished within 4 tiles last half as long again, for up to 6 guests. You have to finish two dishes yourself, and then you are 10% slower for 5 minutes.
+
+  ## For Your Crew
+
+  Everyone near sees these coming. Whoever takes part, you included, can't fight, shoot or use anything meanwhile.
+
+  [bold]Hold On to Me.[/bold] Take hold of the deck with both hands, which takes a second. Up to three people beside you click you and hang on.
+
+  - A crash, a jump or rushing air then moves none of you. It hurts as much as ever.
+  - Each jolt costs 15 stamina for you and for everyone who hangs on. When you have none left, a breath pays for one. After that you all go.
+  - They let go with a click on their alert, you with the action or yours. A shove makes you lose your grip.
+
+  [bold]The Ring.[/bold] Right-click someone to draw a ring on the floor and call them into it. Anyone can call an Oni too. Pick what the loser owes: a ride around the room, a drink, or a title the winner chooses.
+
+  - You bow, a bell rings, and for up to 90 seconds blows between you two cost stamina and leave no wounds. Step out, fall or run dry and you lose.
+  - Both of you need empty hands, boxing gloves or shinai. Against anyone but another Oni you keep one hand behind your back: light attacks only, no shoves, no schools and no kata.
+  - Everything else is as real as ever. A blow from anyone outside, a real weapon in hand or horns end the bout, and the ring says whose fault it was.
+  - The loser can refuse to pay. Then people see that for 10 minutes. A title lasts 10 minutes too, and its wearer can put it down.
+  - The same two wait 10 minutes for the next one.
+
+  [bold]Throw Me.[/bold] Offer someone beside you a throw, or let them ask you. When both agree you lift them in 2 seconds. Hold the right mouse button to aim for a second, and let go.
+
+  - They fly up to 10 tiles over tables, railings and people, never through walls or doors. A dotted line shows everyone where they land.
+  - It costs a breath, or 40 stamina without one. A shove or a heavy attack on you makes you drop them.
+  - Over open space the line is red, and they have to agree once more. They are told whether their suit is sealed and their air is on.
+  - They can't shoot until a second after they land, and can fly again after a minute.
+
+  [bold]The Door Comes Too.[/bold] Right-click an airlock without power, bolts or welds and tear the door out. It takes 6 seconds, a breath and 30 stamina, and the whole deck hears it.
+
+  - The door stops blows and shots from the front until it has taken 200 damage. Lasers and fire wear it down faster. You walk at half speed, and it swings round slowly.
+  - Your right mouse button shoves whoever stands in front of you back a tile.
+  - Drop it and it stands as low cover. You shoot over it from right behind. Thrown things pass over it.
+  - The frame stands open until the door is back. You or anyone beside it puts it back in 10 seconds, or makes a new one from 5 steel.
+  - Docking ports, double doors, blast doors and protected stations are out of bounds.
+
+  [bold]Hands Across the Gap.[/bold] Stand on the edge of your ship and take hold of another that lies still beside it, no more than 2.5 tiles off. For up to 45 seconds you are the docking clamp.
+
+  - People click you, or your hand on the other hull, and are across in a second. What they drag comes along if there is room.
+  - It costs 3 stamina a second, and more while the ships pull apart. From full stamina that is about 40 seconds.
+  - A touch of the engines on either ship breaks your grip. Then you have 4 seconds to go with the other one.
+  - It opens no doors, and at least one of the two ships has to be small.

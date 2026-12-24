@@ -6,6 +6,7 @@ using Content.Shared._WG.MeleeCombat;
 using Content.Shared._WG.RaceOni.Horns;
 using Content.Shared._WG.RaceOni.Tripod;
 using Content.Shared._WG.RMCCore.Tackle;
+using Content.Shared.CombatMode.Pacification;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Prototypes;
@@ -23,6 +24,7 @@ using Content.Shared.Rejuvenate;
 using Content.Shared.Standing;
 using Content.Shared.Throwing;
 using Robust.Shared.Audio.Systems;
+using Robust.Shared.Containers;
 using Robust.Shared.Map;
 using Robust.Shared.Physics.Systems;
 using Robust.Shared.Prototypes;
@@ -44,7 +46,9 @@ public sealed partial class WGHornsSystem : EntitySystem
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private SharedContainerSystem _containers = default!;
     [Dependency] private SharedGravitySystem _gravity = default!;
+    [Dependency] private SharedInteractionSystem _interaction = default!;
     [Dependency] private SharedPhysicsSystem _physics = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
@@ -106,7 +110,7 @@ public sealed partial class WGHornsSystem : EntitySystem
         {
             if (charge.Running)
                 Run((uid, horns), charge, now);
-            else if (!_strength.CanKeep(uid) || _strength.IsCarriedOrPulled(uid) || HasMoved(uid, charge))
+            else if (!_strength.CanKeep(uid) || _strength.IsCarriedOrPulled(uid) || HasComp<PacifiedComponent>(uid) || HasMoved(uid, charge))
                 RemComp<WGChargingComponent>(uid);
             else if (now >= charge.Goes)
                 Go((uid, horns), charge, now);
@@ -140,7 +144,8 @@ public sealed partial class WGHornsSystem : EntitySystem
         var reason = !_strength.CanKeep(ent) || _strength.IsCarriedOrPulled(ent) || HasComp<WGHornsStuckComponent>(ent)
                      || HasComp<WGChargingComponent>(ent) || HasComp<WGPlantedComponent>(ent) || !_strength.CanBegin(ent, 0f, out _, freed: 2) ? "wg-oni-refuse-out"
             : _timing.CurTime < ent.Comp.Ready ? "wg-oni-horns-wait"
-            : _gravity.IsWeightless(ent) || (length = _move.Room(ent, here, way, ent.Comp.Distance, out _)) < Shortest ? "wg-oni-horns-no-room"
+            : HasComp<PacifiedComponent>(ent) ? "wg-oni-horns-peace"
+            : _gravity.IsWeightless(ent.Owner) || (length = _move.Room(ent, here, way, ent.Comp.Distance, out _)) < Shortest ? "wg-oni-horns-no-room"
             : TryComp<StaminaComponent>(ent, out var pool) && pool.CritThreshold - pool.StaminaDamage <= ent.Comp.Stamina ? "wg-oni-refuse-tired"
             : null;
         if (reason != null)
@@ -208,15 +213,25 @@ public sealed partial class WGHornsSystem : EntitySystem
             return;
 
         _ahead.Clear();
-        _lookup.GetEntitiesInRange(new MapCoordinates(here.Position + charge.Way * 0.5f, here.MapId), ent.Comp.Reach, _ahead);
+        _lookup.GetEntitiesInRange(here, ent.Comp.Reach, _ahead);
         foreach (var other in _ahead)
         {
-            if (other.Owner == ent.Owner || _mobState.IsDead(other) || _standing.IsDown(other) || !charge.Passed.Add(other))
+            if (other.Owner == ent.Owner || _mobState.IsDead(other) || _standing.IsDown(other) || !IsInLane(ent, charge, other, here)
+                || !charge.Passed.Add(other))
                 continue;
 
             if (Meet(ent, charge, other, charge.Length - gone))
                 return;
         }
+    }
+
+    /// <summary>Whether someone stands ahead of the horns, within the lane as it is painted and with nothing in between.</summary>
+    private bool IsInLane(Entity<WGHornsComponent> ent, WGChargingComponent charge, EntityUid other, MapCoordinates here)
+    {
+        var offset = _transform.GetWorldPosition(other) - here.Position;
+        return Vector2.Dot(offset, charge.Way) >= 0f && !_containers.IsEntityInContainer(other)
+               && MathF.Abs(Vector2.Dot(offset, new Vector2(-charge.Way.Y, charge.Way.X))) <= WGChargingComponent.HalfWidth
+               && _interaction.InRangeUnobstructed(ent.Owner, other, ent.Comp.Reach);
     }
 
     /// <summary>What happens to someone in the lane. True if they are on the horns now.</summary>

@@ -1,3 +1,4 @@
+using Content.Shared._WG.RaceOni.Kata;
 using Content.Shared._WG.RaceOni.TwoPalms;
 using Content.Shared.Damage.Components;
 using Content.Shared.Mobs.Components;
@@ -45,7 +46,7 @@ public sealed partial class WGMeleeCombatSystem
     public bool TryRaiseGuard(Entity<WGMeleeCombatantComponent> ent, bool parry = true)
     {
         var (uid, combatant) = ent;
-        if (combatant.Guarding || combatant.WindupWeapon != null || !CanGuard(uid) || IsExposed(uid))
+        if (combatant.Guarding || combatant.WindupWeapon != null || HasComp<WGPalmLockComponent>(uid) || !CanGuard(uid) || IsExposed(uid))
             return false;
 
         var now = _timing.CurTime;

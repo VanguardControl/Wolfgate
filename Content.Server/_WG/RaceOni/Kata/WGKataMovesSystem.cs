@@ -58,7 +58,6 @@ public sealed partial class WGKataMovesSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
-        SubscribeLocalEvent<WGKataComponent, WGKataAttemptEvent>(OnAttempt);
         SubscribeLocalEvent<WGKataComponent, WGKataFinishedEvent>(OnFinished);
         SubscribeLocalEvent<WGKataCaughtComponent, RejuvenateEvent>(OnRejuvenate);
         SubscribeLocalEvent<WGHungUpComponent, MoveInputEvent>(OnWriggle);
@@ -86,13 +85,6 @@ public sealed partial class WGKataMovesSystem : EntitySystem
             RemComp<WGHungUpComponent>(uid);
             _popup.PopupEntity(Loc.GetString("wg-oni-kata-down", ("target", Identity.Entity(uid, EntityManager))), uid);
         }
-    }
-
-    /// <summary>Three of the four put someone somewhere else, and nobody has that done to them twice in a row.</summary>
-    private void OnAttempt(Entity<WGKataComponent> ent, ref WGKataAttemptEvent args)
-    {
-        if (args.Target is { } target && !_move.CanMove(ent, target))
-            args.Cancelled = true;
     }
 
     private void OnFinished(Entity<WGKataComponent> ent, ref WGKataFinishedEvent args)

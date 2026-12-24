@@ -1,3 +1,4 @@
+using Content.Shared._NF.Cloning;
 using Robust.Shared.GameStates;
 using Robust.Shared.Map;
 using Robust.Shared.Serialization;
@@ -36,7 +37,7 @@ public enum WGKataKind : byte
 
 /// <summary>The kata someone knows by heart, and how far into one they are.</summary>
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState(true), AutoGenerateComponentPause]
-public sealed partial class WGKataComponent : Component
+public sealed partial class WGKataComponent : Component, ITransferredByCloning
 {
     /// <summary>Those someone who picked none knows.</summary>
     [DataField]
@@ -113,7 +114,10 @@ public sealed partial class WGHungUpComponent : Component
 [ByRefEvent]
 public readonly record struct WGKataChangedEvent(int Steps);
 
-/// <summary>Raised on a body before the last step of a kata is paid for. Cancel it if it can't be done to this target.</summary>
+/// <summary>
+/// Raised on a body to ask whether it can end this kata now, on the server and on clients. Cancel it to leave the key or
+/// the blow what it always is.
+/// </summary>
 [ByRefEvent]
 public record struct WGKataAttemptEvent(WGKataKind Kind, EntityUid? Target, bool Cancelled = false);
 

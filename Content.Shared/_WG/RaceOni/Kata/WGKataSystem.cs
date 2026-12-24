@@ -4,6 +4,7 @@ using System.Numerics;
 using Content.Shared._WG.MeleeCombat;
 using Content.Shared._WG.RaceOni.OpenHands;
 using Content.Shared._WG.Traits.Effects;
+using Content.Shared.CombatMode.Pacification;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Interaction;
@@ -53,12 +54,16 @@ public sealed partial class WGKataSystem : EntitySystem
     [Dependency] private StandingStateSystem _standing = default!;
     [Dependency] private TagSystem _tags = default!;
     [Dependency] private WGMeleeCombatSystem _melee = default!;
+    [Dependency] private WGMoveRulesSystem _rules = default!;
     [Dependency] private WGOpenHandsSystem _hands = default!;
 
     private static readonly ProtoId<TagPrototype> WallTag = "Wall";
 
     /// <summary>How far apart two can be to change places, in tiles.</summary>
     private const float SwapRange = 2.5f;
+
+    /// <summary>How near someone has to be to be taken hold of, in tiles.</summary>
+    private const float ArmRange = 1.5f;
 
     /// <inheritdoc/>
     public override void Initialize()
@@ -201,11 +206,6 @@ public sealed partial class WGKataSystem : EntitySystem
         var kind = due.Value;
         // A sweep is for everyone around, the others for the one they began with.
         var whom = kind == WGKataKind.Sweep ? null : kata.Target;
-        var attempt = new WGKataAttemptEvent(kind, whom);
-        RaiseLocalEvent(uid, ref attempt);
-        if (attempt.Cancelled)
-            return false;
-
         _stamina.TakeStaminaDamage(uid, kata.Cost, visual: false, immediate: false);
         if (whom is { } one)
             Catch(one, kind, kata.Mercy);
@@ -227,7 +227,7 @@ public sealed partial class WGKataSystem : EntitySystem
     {
         due = null;
         if (!TryComp(uid, out kata) || kata.Steps.Count != 2 || _timing.CurTime - kata.LastStep > kata.StepTime
-            || target != null && kata.Target != target || !_hands.HasEmptyHands(uid)
+            || HasComp<PacifiedComponent>(uid) || target != null && kata.Target != target || !_hands.HasEmptyHands(uid)
             || TryComp<StaminaComponent>(uid, out var stamina) && stamina.StaminaDamage + kata.Cost >= stamina.CritThreshold)
             return false;
 
@@ -240,6 +240,11 @@ public sealed partial class WGKataSystem : EntitySystem
             if (kind == WGKataKind.Sweep ? !Swept((uid, kata)).Any() : kata.Target is not { } one || !CanDo((uid, kata), kind, one))
                 return false;
 
+            var attempt = new WGKataAttemptEvent(kind, kind == WGKataKind.Sweep ? null : kata.Target);
+            RaiseLocalEvent(uid, ref attempt);
+            if (attempt.Cancelled)
+                return false;
+
             due = kind;
             return true;
         }
@@ -249,14 +254,17 @@ public sealed partial class WGKataSystem : EntitySystem
 
     private bool CanDo(Entity<WGKataComponent> ent, WGKataKind kind, EntityUid target)
     {
-        if (!IsFair(target, kind) || _standing.IsDown(target))
+        // The hands have to reach them, and it has to be someone they may move at all.
+        var reach = kind == WGKataKind.ChangePlaces ? SwapRange : ArmRange;
+        if (!IsFair(target, kind) || _standing.IsDown(target) || !_rules.CanMove(ent, target)
+            || !_interaction.InRangeUnobstructed(ent.Owner, target, reach))
             return false;
 
         return kind switch
         {
             WGKataKind.PutAway => LockerBehind(ent, target) != null,
             WGKataKind.HangUp => WallBehind(ent, target) != null,
-            _ => _interaction.InRangeUnobstructed(ent.Owner, target, SwapRange),
+            _ => true,
         };
     }
 
