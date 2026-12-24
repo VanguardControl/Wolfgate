@@ -37,6 +37,9 @@ public sealed partial class WGShipFightEventSystem : EntitySystem
         public int Hits;
         public TimeSpan Last;
 
+        /// <summary>Whether ordinary ghosts were last shown nothing of it: all its ships are cloaked, or its row is for admins.</summary>
+        public bool Secret;
+
         /// <summary>The ship to orbit, kept while it is in the fight.</summary>
         public EntityUid Target;
 
@@ -62,10 +65,10 @@ public sealed partial class WGShipFightEventSystem : EntitySystem
         Subs.CVar(_cfg, WGLiveEventCVars.ShipFightSeconds, value => _quiet = TimeSpan.FromSeconds(value), true);
     }
 
-    /// <summary>Whether a ship is in a fight that is listed.</summary>
+    /// <summary>Whether a ship is in a fight that is listed for every ghost, so it needs no other row.</summary>
     public bool IsFighting(EntityUid ship)
     {
-        return _byShip.TryGetValue(ship, out var fight) && fight.Hits >= _minHits;
+        return _byShip.TryGetValue(ship, out var fight) && fight.Hits >= _minHits && !fight.Secret;
     }
 
     private void OnHullHit(ref WGCrewHullHitEvent args)
@@ -144,8 +147,17 @@ public sealed partial class WGShipFightEventSystem : EntitySystem
                 continue;
             }
 
-            if (fight.Hits >= _minHits && PickTarget(fight))
+            if (fight.Hits < _minHits)
+                continue;
+
+            if (PickTarget(fight))
+            {
                 Report(fight, args.Lasts);
+                continue;
+            }
+
+            fight.Secret = true;
+            _events.End(fight.Key);
         }
     }
 
@@ -166,15 +178,19 @@ public sealed partial class WGShipFightEventSystem : EntitySystem
         }
     }
 
-    /// <summary>Keeps the ship to orbit, or takes one that was hit, with players aboard for choice. Never a cloaked one.</summary>
+    /// <summary>
+    /// Keeps the ship to orbit, or takes one that was hit, with players aboard for choice. Never a cloaked one, and a
+    /// station whose warp is for admins only when there is nothing else.
+    /// </summary>
     private bool PickTarget(Fight fight)
     {
-        if (fight.Ships.ContainsKey(fight.Target) && !_people.Cloaked(fight.Target))
+        if (fight.Ships.ContainsKey(fight.Target) && !_people.Hidden(fight.Target) && !_people.AdminPlace(fight.Target))
             return true;
 
         fight.Target = fight.Ships.Keys
-            .Where(ship => !_people.Cloaked(ship))
-            .OrderByDescending(ship => _people.CountAboard(ship) > 0)
+            .Where(ship => !_people.Hidden(ship))
+            .OrderBy(ship => _people.AdminPlace(ship))
+            .ThenByDescending(ship => _people.CountAboard(ship) > 0)
             .ThenByDescending(ship => fight.Struck.Contains(ship))
             .ThenBy(ship => ship.Id)
             .FirstOrDefault();
@@ -184,18 +200,28 @@ public sealed partial class WGShipFightEventSystem : EntitySystem
     private void Report(Fight fight, TimeSpan lasts)
     {
         var target = fight.Target;
-        var others = fight.Ships.Keys.Where(ship => ship != target).OrderBy(ship => _people.AdminPlace(ship)).ThenBy(ship => ship.Id).ToList();
+        var others = fight.Ships.Keys
+            .Where(ship => ship != target)
+            .OrderBy(ship => _people.Hidden(ship))
+            .ThenBy(ship => _people.AdminPlace(ship))
+            .ThenBy(ship => ship.Id)
+            .ToList();
+        EntityUid? other = others.Count > 0 ? others[0] : null;
+        fight.Secret = _people.AdminPlace(target) || _people.AdminPlace(other);
+
+        // The line counts no cloaked ship, and no admins' station unless the row is for them.
+        var more = others.Skip(1).Count(ship => !_people.Hidden(ship) && (fight.Secret || !_people.AdminPlace(ship)));
         var oneSided = fight.Struck.Count == 1 && fight.Struck.Contains(target);
-        var title = fight.Struck.Any(IsStronghold) ? "wg-live-event-stronghold"
+        var title = fight.Struck.Any(ship => !_people.Hidden(ship) && IsStronghold(ship)) ? "wg-live-event-stronghold"
             : oneSided ? "wg-live-event-ship-under-fire"
             : "wg-live-event-ship-fight";
-        var ship = _people.GridName(target);
-        var detail = others.Count == 0
-            ? ship
+        var name = _people.GridName(target);
+        var detail = other is not { } against
+            ? name
             : Loc.GetString(oneSided ? "wg-live-event-ship-under-fire-detail" : "wg-live-event-ship-fight-detail",
-                ("ship", ship), ("other", _people.GridName(others[0])), ("more", others.Count - 1));
-        var urgency = fight.Ships.Keys.Any(other => _people.CountAboard(other) > 0) ? WGLiveEventUrgency.Urgent : WGLiveEventUrgency.Notable;
-        _people.Report(target, fight.Key, target, title, detail, WGLiveEventKind.Fight, urgency, lasts, others.Count > 0 ? others[0] : null);
+                ("ship", name), ("other", _people.GridName(against)), ("more", more));
+        var urgency = fight.Ships.Keys.Any(ship => _people.CountAboard(ship) > 0) ? WGLiveEventUrgency.Urgent : WGLiveEventUrgency.Notable;
+        _people.Report(target, fight.Key, target, title, detail, WGLiveEventKind.Fight, urgency, lasts, other);
     }
 
     /// <summary>Whether a ship belongs to a Reaver stronghold, an ADS node or the dreadnought.</summary>

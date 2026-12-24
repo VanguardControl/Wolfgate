@@ -125,6 +125,8 @@ public sealed partial class WGCloseCombatEventSystem : EntitySystem
             }
 
             skirmish.Listed = skirmish.Hits >= _minHits && Report(skirmish, args.Lasts);
+            if (!skirmish.Listed)
+                _events.End(skirmish.Key);
         }
     }
 
@@ -149,7 +151,7 @@ public sealed partial class WGCloseCombatEventSystem : EntitySystem
     /// </summary>
     private bool Report(Skirmish skirmish, TimeSpan lasts)
     {
-        var seen = skirmish.Fighters.Keys.Where(fighter => !_people.Unseen(fighter)).ToList();
+        var seen = skirmish.Fighters.Keys.Where(fighter => !_people.Hidden(fighter)).ToList();
         if (seen.Count < 2)
             return false;
 

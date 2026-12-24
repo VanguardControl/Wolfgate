@@ -1,6 +1,8 @@
 using System.Linq;
 using Content.Server._WG.GhostEvents;
 using Content.Shared._WG.GhostEvents;
+using Content.Shared.Stealth;
+using Content.Shared.Stealth.Components;
 using Robust.Shared.GameObjects;
 
 namespace Content.IntegrationTests.Tests._WG.GhostEvents;
@@ -140,6 +142,50 @@ public sealed class WGLiveEventRegistryTest
                 Assert.That(Mine(events, target), Is.Empty, "An ordinary ghost is shown an admin-only event.");
                 Assert.That(events.Active(true).Count(ev => ev.Target == target), Is.EqualTo(1));
             });
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Something that hides after it was reported is off the list at once, and leaves its place to the rest.</summary>
+    [Test]
+    public async Task WhatHasHiddenSinceItsReportIsNotListed()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var events = server.System<WGLiveEventSystem>();
+        var stealth = entMan.System<SharedStealthSystem>();
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var hider = entMan.SpawnAttachedTo(null, map.GridCoords);
+            var seen = entMan.SpawnAttachedTo(null, map.GridCoords);
+            var now = server.Timing.CurTime;
+            var minute = TimeSpan.FromMinutes(1);
+            for (var i = 0; i < events.PerKind; i++)
+                events.Report($"hide:{i}", Event(hider, "hider", now, WGLiveEventUrgency.Urgent), minute);
+
+            events.Report("hide:seen", Event(seen, "seen", now), minute);
+            events.Report("names:1", Event(seen, "names the hider", now) with { Other = hider }, minute);
+            Assert.Multiple(() =>
+            {
+                Assert.That(Mine(events, hider), Has.Length.EqualTo(events.PerKind));
+                Assert.That(Mine(events, seen).Select(ev => ev.Detail), Is.EqualTo(new[] { "names the hider" }));
+            });
+
+            entMan.EnsureComponent<StealthComponent>(hider);
+            stealth.SetVisibility(hider, -1f);
+            Assert.Multiple(() =>
+            {
+                Assert.That(Mine(events, hider), Is.Empty, "A ghost is led to somebody who has hidden.");
+                Assert.That(Mine(events, seen).Select(ev => ev.Detail), Is.EqualTo(new[] { "seen" }),
+                    "A line still names somebody who has hidden, or their rows crowd out one in plain sight.");
+            });
+
+            stealth.SetVisibility(hider, 1f);
+            Assert.That(Mine(events, hider), Has.Length.EqualTo(events.PerKind), "Back in sight, an event that goes on is listed again.");
         });
 
         await pair.CleanReturnAsync();

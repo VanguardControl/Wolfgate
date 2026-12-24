@@ -83,11 +83,15 @@ public sealed partial class WGCasualtyEventSystem : EntitySystem
         _over.Clear();
         foreach (var (body, (ship, at)) in _dead)
         {
-            // A body carried off, or buried in space, is no longer aboard with them.
             if (TerminatingOrDeleted(body) || TerminatingOrDeleted(ship) || now - at > DeathMemory)
+            {
                 _over.Add(body);
-            else if (Transform(body).GridUid == ship)
-                _deaths[ship] = _deaths.GetValueOrDefault(ship) + 1;
+                continue;
+            }
+
+            // A body carried off, or buried in space, is no longer aboard with them, and one that stealth hides isn't told of.
+            var counts = Transform(body).GridUid == ship && !_people.Unseen(body);
+            _deaths[ship] = _deaths.GetValueOrDefault(ship) + (counts ? 1 : 0);
         }
 
         foreach (var body in _over)
@@ -97,11 +101,15 @@ public sealed partial class WGCasualtyEventSystem : EntitySystem
 
         foreach (var (ship, deaths) in _deaths)
         {
+            var key = $"last-alive:{ship}";
             if (deaths < DeathsAboard || _people.CountAboard(ship) != 1 || !OneLeft(ship))
+            {
+                _events.End(key);
                 continue;
+            }
 
             var detail = Loc.GetString("wg-live-event-last-alive-detail", ("ship", _people.GridName(ship)), ("count", deaths));
-            _people.Report(ship, $"last-alive:{ship}", ship, "wg-live-event-last-alive", detail, WGLiveEventKind.Casualty, WGLiveEventUrgency.Urgent, lasts);
+            _people.Report(ship, key, ship, "wg-live-event-last-alive", detail, WGLiveEventKind.Casualty, WGLiveEventUrgency.Urgent, lasts);
         }
     }
 

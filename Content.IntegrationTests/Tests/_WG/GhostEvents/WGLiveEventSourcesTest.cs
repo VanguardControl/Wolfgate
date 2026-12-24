@@ -31,6 +31,8 @@ using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Shuttles.Components;
 using Content.Shared.Shuttles.Systems;
+using Content.Shared.Stealth;
+using Content.Shared.Stealth.Components;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
@@ -96,6 +98,21 @@ public sealed class WGLiveEventSourcesTest
                 Assert.That(row.Target, Is.EqualTo(hawk), "A ghost is led to a cloaked ship.");
                 Assert.That(row.Detail, Does.Not.Contain("Sparrow"), "A cloaked ship is named.");
             });
+
+            // Neither does it count among the ships in the line.
+            var crow = Ship(pair, map.MapId, new Vector2(400f, 0f), "Crow");
+            Shoot(entMan, hawk, crow);
+            Sample(pair);
+            Assert.That(Rows(pair, "wg-live-event-ship-fight").Single().Detail, Does.Contain("Crow").And.Not.Contain("more"), "A cloaked ship is counted.");
+
+            // With no ship in plain sight left the row ends, so that one uncloaking brings back no stale line.
+            Cloak(entMan, hawk);
+            Cloak(entMan, crow);
+            Sample(pair);
+            Cloak(entMan, hawk, false);
+            Assert.That(Rows(pair, "wg-live-event-ship-fight"), Is.Empty, "The row of a fight between cloaked ships was left standing.");
+            Sample(pair);
+            Assert.That(Rows(pair, "wg-live-event-ship-fight").Single().Target, Is.EqualTo(hawk));
 
             server.CfgMan.SetCVar(WGLiveEventCVars.ShipFightSeconds, 1f);
         });
@@ -239,6 +256,66 @@ public sealed class WGLiveEventSourcesTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>With room for one of a kind, neither a cloaked ship nor an admins' station takes it from what all may see.</summary>
+    [Test]
+    public async Task HiddenPlacesCrowdOutNothing()
+    {
+        await using var pair = await PoolManager.GetServerClient(CrowdSettings);
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var others = await server.AddDummySessions(2);
+        var perKind = server.CfgMan.GetCVar(WGLiveEventCVars.PerKind);
+        var stationPeople = server.CfgMan.GetCVar(WGLiveEventCVars.StationPeople);
+
+        await server.WaitAssertion(() =>
+        {
+            var secret = Ship(pair, map.MapId, new Vector2(100f, 0f), "Secret Outpost", deed: false);
+            entMan.EnsureComponent<WGTradeStationComponent>(secret).Id = "NorthPole";
+            var open = Ship(pair, map.MapId, new Vector2(200f, 0f), "Outpost", deed: false);
+            entMan.EnsureComponent<WGTradeStationComponent>(open);
+            var cloaked = Ship(pair, map.MapId, new Vector2(300f, 0f), "Sparrow");
+            Cloak(entMan, cloaked);
+
+            foreach (var session in others)
+                Body(pair, session, new EntityCoordinates(secret, 1.5f, 1.5f));
+
+            Body(pair, pair.Player!, new EntityCoordinates(open, 1.5f, 1.5f));
+            Anomaly(cloaked, 0.9f);
+            Anomaly(secret, 0.8f);
+            var mild = Anomaly(open, 0.3f);
+
+            try
+            {
+                server.CfgMan.SetCVar(WGLiveEventCVars.PerKind, 1);
+                server.CfgMan.SetCVar(WGLiveEventCVars.StationPeople, 1);
+                Sample(pair);
+                Assert.Multiple(() =>
+                {
+                    Assert.That(Rows(pair, "wg-live-event-station").Select(row => row.Target), Is.EqualTo(new[] { open }),
+                        "A busier station for admins only took the place of the one all may see.");
+                    Assert.That(Rows(pair, "wg-live-event-anomaly").Select(row => row.Target), Is.EqualTo(new[] { mild }),
+                        "Worse anomalies out of sight took the place of the one all may see.");
+                });
+            }
+            finally
+            {
+                server.CfgMan.SetCVar(WGLiveEventCVars.PerKind, perKind);
+                server.CfgMan.SetCVar(WGLiveEventCVars.StationPeople, stationPeople);
+            }
+        });
+
+        await pair.CleanReturnAsync();
+        return;
+
+        EntityUid Anomaly(EntityUid grid, float severity)
+        {
+            var anomaly = entMan.SpawnAttachedTo("AnomalyPyroclastic", new EntityCoordinates(grid, 3.5f, 3.5f));
+            entMan.System<SharedAnomalySystem>().ChangeAnomalySeverity(anomaly, severity - entMan.GetComponent<AnomalyComponent>(anomaly).Severity);
+            return anomaly;
+        }
+    }
+
     [Test]
     public async Task HurtingPlayersIsCloseCombatButSurgeryIsNot()
     {
@@ -277,6 +354,16 @@ public sealed class WGLiveEventSourcesTest
                 Assert.That(new[] { victim, attacker }, Does.Contain(row.Target));
                 Assert.That(row.Detail, Does.StartWith("2 ").And.Contain("Sparrow"));
             });
+
+            // Whoever ducks into a cloaked ship is out of the count, which leaves nobody to fight.
+            var cloaked = Ship(pair, map.MapId, new Vector2(110f, 0f), "Hawk");
+            Cloak(entMan, cloaked);
+            entMan.System<SharedTransformSystem>().SetCoordinates(attacker, new EntityCoordinates(cloaked, 1.5f, 1.5f));
+            Sample(pair);
+            Assert.That(Rows(pair, "wg-live-event-combat"), Is.Empty, "A fighter aboard a cloaked ship is counted.");
+            Cloak(entMan, cloaked, false);
+            Sample(pair);
+            Assert.That(Rows(pair, "wg-live-event-combat"), Has.Count.EqualTo(1));
         });
 
         await pair.CleanReturnAsync();
@@ -319,6 +406,14 @@ public sealed class WGLiveEventSourcesTest
                 Assert.That(row.Target, Is.EqualTo(ship));
                 Assert.That(row.Detail, Does.Contain("1 boarder"));
             });
+
+            // The crew raises no second alarm over a boarder, so one who hides has to be remembered.
+            Hide(entMan, boarder);
+            Sample(pair);
+            Assert.That(Rows(pair, "wg-live-event-boarding"), Is.Empty, "A stealthed boarder is counted.");
+            Hide(entMan, boarder, false);
+            Sample(pair);
+            Assert.That(Rows(pair, "wg-live-event-boarding").Single().Detail, Does.Contain("1 boarder"), "A boarder who hid for a while was forgotten.");
 
             var cleared = new WGCrewAlertClearedEvent(ship, "test");
             entMan.EventBus.RaiseLocalEvent(ship, ref cleared, true);
@@ -429,9 +524,11 @@ public sealed class WGLiveEventSourcesTest
             var mobs = entMan.System<MobStateSystem>();
             var ship = Ship(pair, map.MapId, new Vector2(100f, 0f), "Sparrow");
             Body(pair, pair.Player!, new EntityCoordinates(ship, 1.5f, 1.5f));
+            var dead = new List<EntityUid>();
             for (var i = 0; i < others.Length; i++)
             {
                 var body = entMan.SpawnAttachedTo("MobHuman", new EntityCoordinates(ship, 2.5f, 1.5f));
+                dead.Add(body);
                 minds.TransferTo(minds.CreateMind(others[i].UserId), body);
                 mobs.ChangeMobState(body, MobState.Dead);
                 Sample(pair);
@@ -444,6 +541,13 @@ public sealed class WGLiveEventSourcesTest
                 Assert.That(row.Target, Is.EqualTo(ship));
                 Assert.That(row.Detail, Does.Contain("Sparrow").And.Contain("2 dead"));
             });
+
+            Hide(entMan, dead[0]);
+            Sample(pair);
+            Assert.That(Rows(pair, "wg-live-event-last-alive"), Is.Empty, "A stealthed body is counted among the dead.");
+            Hide(entMan, dead[0], false);
+            Sample(pair);
+            Assert.That(Rows(pair, "wg-live-event-last-alive").Single().Detail, Does.Contain("2 dead"), "A body back in sight no longer counts.");
             server.System<WGLiveEventSystem>().End($"last-alive:{ship}");
 
             // Alive with nobody at the keys, they are still a survivor.
@@ -671,6 +775,11 @@ public sealed class WGLiveEventSourcesTest
                 Assert.That(crash.Detail, Does.Contain("Sparrow").And.Contain("Hawk"));
             });
 
+            // A crash stays up for a minute, and the other ship can cloak in the meantime.
+            Cloak(entMan, hawk);
+            Assert.That(Rows(pair, "wg-live-event-crash"), Is.Empty, "A ship that has cloaked is still named in the crash.");
+            Cloak(entMan, hawk, false);
+
             var console = entMan.SpawnAttachedTo(null, map.GridCoords);
             var job = entMan.EnsureComponent<WGDrydockJobComponent>(console);
             job.Ship = hawk;
@@ -757,6 +866,21 @@ public sealed class WGLiveEventSourcesTest
             entMan.EnsureComponent<ShuttleDeedComponent>(grid.Owner);
 
         return grid.Owner;
+    }
+
+    private static void Cloak(IEntityManager entMan, EntityUid ship, bool cloaked = true)
+    {
+        var shuttles = entMan.System<SharedShuttleSystem>();
+        if (cloaked)
+            shuttles.AddIFFFlag(ship, IFFFlags.Hide);
+        else
+            shuttles.RemoveIFFFlag(ship, IFFFlags.Hide);
+    }
+
+    private static void Hide(IEntityManager entMan, EntityUid body, bool hidden = true)
+    {
+        entMan.EnsureComponent<StealthComponent>(body);
+        entMan.System<SharedStealthSystem>().SetVisibility(body, hidden ? -1f : 1f);
     }
 
     private static void Shoot(IEntityManager entMan, EntityUid victim, EntityUid attacker)

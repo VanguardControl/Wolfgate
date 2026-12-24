@@ -21,10 +21,15 @@ rules below.
 Ghosts can come back to life, so an event tells only what a ghost would see by orbiting there.
 
 - No usernames, roles, factions or antagonists. A name is the one others see (`Identity.Name`), and a fight names nobody.
-- A cloaked ship (`IFFFlags.Hide`) is never a target, and whoever is aboard it is not counted. In a fight it is "an
-  unidentified ship", as is one that hides its label.
+- A cloaked ship (`IFFFlags.Hide`) is never a target, and neither it nor whoever is aboard it is counted. Where a line
+  needs another ship it is "an unidentified ship", as is one that hides its label.
 - A stealthed body is not counted, named or offered as a target.
 - An event at a point of interest whose warp is for admins (`hideWarp`), or one that names it, is `AdminOnly`.
+- What is hidden never takes a place on the list from what isn't. A source that reports only the first few picks them with
+  `WGLivePeopleSystem.Shortlist`, which skips the hidden and counts admins' stations apart.
+
+`WGLivePeopleSystem.Hidden` is the check for all of it. `Active` applies it again to the target and to whatever else the
+line names (`WGLiveEvent.Other`), before the caps, so something that hides between two looks is off the list at once.
 
 ## Events
 

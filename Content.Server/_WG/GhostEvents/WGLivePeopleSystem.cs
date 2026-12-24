@@ -106,6 +106,12 @@ public sealed partial class WGLivePeopleSystem : EntitySystem
         return TryComp<StealthComponent>(uid, out var stealth) && _stealth.GetVisibility(uid, stealth) < SeenAt;
     }
 
+    /// <summary>Whether a ghost may not be told of something: a stealthed body, a cloaked ship, or anything aboard one.</summary>
+    public bool Hidden(EntityUid uid)
+    {
+        return Unseen(uid) || Cloaked(uid) || TryComp(uid, out TransformComponent? xform) && xform.GridUid is { } grid && Cloaked(grid);
+    }
+
     private void Look()
     {
         Forget();
@@ -116,7 +122,7 @@ public sealed partial class WGLivePeopleSystem : EntitySystem
                 continue;
 
             var xform = Transform(uid);
-            if (xform.MapUid is not { } map || Paused(uid) || Unseen(uid) || xform.GridUid is { } hull && Cloaked(hull))
+            if (xform.MapUid is not { } map || Paused(uid) || Hidden(uid))
                 continue;
 
             var person = new WGLivePerson(uid, xform.GridUid, map, _transform.GetWorldPosition(xform), PlaceOf(xform));

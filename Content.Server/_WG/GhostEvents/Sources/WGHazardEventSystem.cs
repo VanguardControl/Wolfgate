@@ -16,7 +16,6 @@ namespace Content.Server._WG.GhostEvents.Sources;
 public sealed partial class WGHazardEventSystem : EntitySystem
 {
     [Dependency] private AtmosphereSystem _atmos = default!;
-    [Dependency] private WGLiveEventSystem _events = default!;
     [Dependency] private WGLivePeopleSystem _people = default!;
     [Dependency] private WGShipFightEventSystem _fights = default!;
 
@@ -60,7 +59,8 @@ public sealed partial class WGHazardEventSystem : EntitySystem
             _anomalies.Add(((uid, anomaly), HasComp<AnomalySupercriticalComponent>(uid) ? 1f : Math.Clamp(anomaly.Severity, 0f, 1f)));
         }
 
-        foreach (var (anomaly, severity) in _anomalies.OrderByDescending(found => found.Severity).ThenBy(found => found.Anomaly.Owner.Id).Take(_events.PerKind))
+        var worst = _anomalies.OrderByDescending(found => found.Severity).ThenBy(found => found.Anomaly.Owner.Id);
+        foreach (var (anomaly, severity) in _people.Shortlist(worst, found => found.Anomaly.Owner))
         {
             var urgency = severity >= UrgentSeverity ? WGLiveEventUrgency.Urgent
                 : severity >= NotableSeverity ? WGLiveEventUrgency.Notable
@@ -132,7 +132,7 @@ public sealed partial class WGHazardEventSystem : EntitySystem
         foreach (var (maw, victims) in _caught)
         {
             var detail = Loc.GetString("wg-live-event-sand-maw-detail", ("count", victims.Count), ("name", Identity.Name(victims[0], EntityManager)));
-            _people.Report(null, $"sand-maw:{maw}", maw, "wg-live-event-sand-maw", detail, WGLiveEventKind.Casualty, WGLiveEventUrgency.Urgent, lasts);
+            _people.Report(null, $"sand-maw:{maw}", maw, "wg-live-event-sand-maw", detail, WGLiveEventKind.Casualty, WGLiveEventUrgency.Urgent, lasts, victims[0]);
         }
     }
 }
