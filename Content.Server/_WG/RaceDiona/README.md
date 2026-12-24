@@ -4,6 +4,30 @@ What Dionae can do that other races can't. Each part is a component on `MobDiona
 them too. `WGDionaBodySystem` holds what they share: whether the body is free to act, and whether it stands in bright light,
 which is the light that makes sap come back faster.
 
+## The council
+
+A Diona opens a seat for its stomach and one for its lungs, and ghosts take them from the ghost role list (`WGCouncilSystem`).
+
+- A seat is an entity in a container in the body (`WGCouncilSeat`), so its mind sees and hears from there. It touches nothing and opens nothing.
+- What it says stays inside the head (`CheckTargetedSpeechEvent`), or comes out of the mouth under its own name and voice, if the body can speak.
+  It doesn't hear the body's radio. The Diona can also speak to its council alone, hush a seat for five minutes or empty it.
+- No seat opens within five minutes of being hurt, and nobody who died in the last 30 minutes gets one.
+- A seat can be set to walk its nymph: `WGNymphSentEvent` then puts that mind in it and leaves the Diona in its body.
+- When the body dies or comes apart, its seats are emptied, and the minds in them are ghosts again.
+
+### Handing the body over
+
+- **For a time** both minds only visit (`MindSystem.Visit`): the owner a seat of their own, the borrower the body. The body stays the owner's, and with
+  it the job, the goals, play time and whatever goes by mind. `EndLoan` puts both back, whatever ends it: the time, either of them, a lost connection of
+  either, a ghost command, an admin, a body that is failing, the round's end, or a mind moved for any other reason.
+- **For good** the two minds trade places, after both have confirmed. If the new one leaves the body as a ghost, it goes back to the one who gave it.
+- It can't be done in cuffs, down, within five minutes of being hurt, out in a nymph, by an antagonist, or to someone who died in the last 30 minutes or is
+  banned from the body's job. Its own player can always have it back.
+- `WGBorrowedBodyComponent` marks a body that its owner doesn't play, and a clone made of it. `WGBorrowedBodySystem` then takes the bank account
+  off it (which also closes the shift end panel), shuts the consoles in `WGCouncilComponent.Personal` and PDAs, and keeps it out of cryosleep.
+  Signing, answering for a ship, and saving items and flags to a profile are refused where they happen. The owner's paid augments are saved to the owner.
+- Consent is the stricter of all its players (`Strictest`). One who has left the server consents to nothing.
+
 ## Become the room
 
 A Diona stands still and lets vines run out of it, a tile a second, up to 40 within 5 tiles. Its hands reach what they touch.
@@ -176,6 +200,10 @@ costs 66 hunger and 120 thirst, spread over the time, and stops growing rather t
 ### Server
 
 - [`Content.Server/_WG/RaceDiona/PointingSystem.WGLentArm.cs`](PointingSystem.WGLentArm.cs)
+- [`Content.Server/_WG/RaceDiona/WGBorrowedBodySystem.cs`](WGBorrowedBodySystem.cs)
+- [`Content.Server/_WG/RaceDiona/WGCouncilComponents.cs`](WGCouncilComponents.cs)
+- [`Content.Server/_WG/RaceDiona/WGCouncilSystem.cs`](WGCouncilSystem.cs)
+- [`Content.Server/_WG/RaceDiona/WGCouncilSystem.Handover.cs`](WGCouncilSystem.Handover.cs)
 - [`Content.Server/_WG/RaceDiona/WGCrowdSystem.cs`](WGCrowdSystem.cs)
 - [`Content.Server/_WG/RaceDiona/WGDionaBodySystem.cs`](WGDionaBodySystem.cs)
 - [`Content.Server/_WG/RaceDiona/WGFruitComponents.cs`](WGFruitComponents.cs)
@@ -205,6 +233,8 @@ costs 66 hunger and 120 thirst, spread over the time, and stops growing rather t
 
 ### Shared
 
+- [`Content.Shared/_WG/RaceDiona/WGBorrowedBodyComponent.cs`](../../../Content.Shared/_WG/RaceDiona/WGBorrowedBodyComponent.cs)
+- [`Content.Shared/_WG/RaceDiona/WGCouncilUi.cs`](../../../Content.Shared/_WG/RaceDiona/WGCouncilUi.cs)
 - [`Content.Shared/_WG/RaceDiona/WGCrowdComponent.cs`](../../../Content.Shared/_WG/RaceDiona/WGCrowdComponent.cs)
 - [`Content.Shared/_WG/RaceDiona/WGGestaltNymphComponent.cs`](../../../Content.Shared/_WG/RaceDiona/WGGestaltNymphComponent.cs)
 - [`Content.Shared/_WG/RaceDiona/WGLentArmEvents.cs`](../../../Content.Shared/_WG/RaceDiona/WGLentArmEvents.cs)
@@ -221,10 +251,16 @@ costs 66 hunger and 120 thirst, spread over the time, and stops growing rather t
 - [`Content.Shared/_WG/RaceDiona/WGSeasonSpeedSystem.cs`](../../../Content.Shared/_WG/RaceDiona/WGSeasonSpeedSystem.cs)
 - [`Content.Shared/_WG/RaceDiona/WGSentNymphEvents.cs`](../../../Content.Shared/_WG/RaceDiona/WGSentNymphEvents.cs)
 
+### Client
+
+- [`Content.Client/_WG/RaceDiona/WGCouncilBoundUserInterface.cs`](../../../Content.Client/_WG/RaceDiona/WGCouncilBoundUserInterface.cs)
+- [`Content.Client/_WG/RaceDiona/WGCouncilWindow.cs`](../../../Content.Client/_WG/RaceDiona/WGCouncilWindow.cs)
+
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/RaceDiona/BearFruitTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/BearFruitTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceDiona/BecomeRoomTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/BecomeRoomTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/RaceDiona/CouncilTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/CouncilTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceDiona/CrowdTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/CrowdTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceDiona/DionaTestKit.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/DionaTestKit.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceDiona/GatherNymphsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/GatherNymphsTest.cs)
@@ -237,6 +273,7 @@ costs 66 hunger and 120 thirst, spread over the time, and stops growing rather t
 
 ### Prototypes
 
+- [`Resources/Prototypes/_WG/RaceDiona/council.yml`](../../../Resources/Prototypes/_WG/RaceDiona/council.yml)
 - [`Resources/Prototypes/_WG/RaceDiona/crowd.yml`](../../../Resources/Prototypes/_WG/RaceDiona/crowd.yml)
 - [`Resources/Prototypes/_WG/RaceDiona/heart_root.yml`](../../../Resources/Prototypes/_WG/RaceDiona/heart_root.yml)
 - [`Resources/Prototypes/_WG/RaceDiona/lent_arm.yml`](../../../Resources/Prototypes/_WG/RaceDiona/lent_arm.yml)
@@ -248,6 +285,7 @@ costs 66 hunger and 120 thirst, spread over the time, and stops growing rather t
 
 ### Localization
 
+- [`Resources/Locale/en-US/_WG/RaceDiona/council.ftl`](../../../Resources/Locale/en-US/_WG/RaceDiona/council.ftl)
 - [`Resources/Locale/en-US/_WG/RaceDiona/crowd.ftl`](../../../Resources/Locale/en-US/_WG/RaceDiona/crowd.ftl)
 - [`Resources/Locale/en-US/_WG/RaceDiona/fruit.ftl`](../../../Resources/Locale/en-US/_WG/RaceDiona/fruit.ftl)
 - [`Resources/Locale/en-US/_WG/RaceDiona/heart-root.ftl`](../../../Resources/Locale/en-US/_WG/RaceDiona/heart-root.ftl)
@@ -261,13 +299,19 @@ costs 66 hunger and 120 thirst, spread over the time, and stops growing rather t
 
 ## Non-modular edits
 
+- [`Content.Server/_Common/Consent/ConsentSystem.cs`](../../_Common/Consent/ConsentSystem.cs)
+  - a body lent to another player consents only to what both of them do
+  - the stricter of both players on a lent body
 - [`Content.Server/_Mono/Cloning/GeneticCloningSystem.cs`](../../_Mono/Cloning/GeneticCloningSystem.cs): a Diona that gathered its nymphs has a body, wherever its player is now
+- [`Content.Server/_Mono/Persistence/PersistentProfileSystem.Flags.cs`](../../_Mono/Persistence/PersistentProfileSystem.Flags.cs): what is on a body lent to someone isn't saved to the character of who has it
 - [`Content.Server/Administration/Commands/AGhostCommand.cs`](../../Administration/Commands/AGhostCommand.cs): a mind out in something else, such as a nymph, leaves it first, or the visit is refused
 - [`Content.Server/Bed/BedSystem.cs`](../../Bed/BedSystem.cs): a Diona in winter doesn't mend in a bed
 - [`Content.Server/Body/Systems/BloodstreamSystem.cs`](../../Body/Systems/BloodstreamSystem.cs): a Diona's sap doesn't come back by itself in winter
 - [`Content.Server/Botany/Systems/PlantHolderSystem.cs`](../../Botany/Systems/PlantHolderSystem.cs): a planter a Diona stands in has refused the seeds already
 - [`Content.Server/Cargo/Systems/CargoSystem.Bounty.cs`](../../Cargo/Systems/CargoSystem.Bounty.cs): fruit a Diona bore is worth nothing
+- [`Content.Server/PDA/PdaSystem.cs`](../../PDA/PdaSystem.cs): it rings, and whoever has the body on loan doesn't read what came for its owner
 - [`Content.Server/Species/Systems/NymphSystem.cs`](../../Species/Systems/NymphSystem.cs): the nymph remembers which body it came from
+- [`Content.Shared/Paper/PaperSystem.cs`](../../../Content.Shared/Paper/PaperSystem.cs): nobody signs with the name of a body that is lent to them
 - [`Content.Shared/Species/Systems/ReformSystem.cs`](../../../Content.Shared/Species/Systems/ReformSystem.cs)
   - a nymph of a split Diona may be told to fetch the others first
   - with its own nymphs beside it, a Diona gets its own body back

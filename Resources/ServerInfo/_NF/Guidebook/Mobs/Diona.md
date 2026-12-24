@@ -135,3 +135,19 @@
   - You can't move. Use it again to pull the vines in, which takes 10 seconds and gives you the sap back.
   - Each tile cut or burned costs a unit of sap and 1 damage. Fire and weed killer run along the vines to you, and three hits on your body make all of it wither.
   - On someone else's ship an owner aboard has to agree. You can't start within 30 seconds of being hurt.
+
+  ## Your Council
+
+  You are several minds, and two of them can be other players. Right-click yourself and open Your council to open a seat. Ghosts can then take it.
+
+  - A mind in a seat sees and hears what you do. It talks inside your head, or out loud through your mouth under its own name.
+  - You can hush a seat for 5 minutes or empty it at any time. You can also speak to your council alone.
+  - A mind can walk the nymph it belongs to when you send that out, while you stay in your body.
+  - Seats don't open within 5 minutes of being hurt, and nobody who died in the last 30 minutes can take one. If you die, they are ghosts again.
+
+  You can hand the body itself to one of them.
+
+  - Lend it for a time, or until you take it back. You sit in a seat, see everything, and can take it back at any moment. It comes back by itself if either of you loses connection or the body is failing.
+  - Give it for good. They have it for the rest of the round, you sit in their seat, and only they can let you back.
+  - Whoever has your body can't use your bank, deposit boxes, ships, papers or PDA, and can't put it in cryosleep.
+  - The body consents only to what both of you do.

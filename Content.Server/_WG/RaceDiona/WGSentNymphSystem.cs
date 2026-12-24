@@ -313,7 +313,10 @@ public sealed partial class WGSentNymphSystem : EntitySystem
 
         _popup.PopupEntity(Loc.GetString("wg-diona-nymph-sent", ("user", Identity.Entity(ent, EntityManager))), ent, PopupType.Medium);
         _adminLog.Add(LogType.Action, LogImpact.Low, $"{ToPrettyString(ent):player} sent out {ToPrettyString(nymph):entity}");
-        TryLook(ent);
+        var sent = new WGNymphSentEvent(nymph, args.Part);
+        RaiseLocalEvent(ent, ref sent);
+        if (!sent.Handled)
+            TryLook(ent);
     }
 
     private bool CanClimbBack(Entity<WGNymphSenderComponent> ent, EntityUid nymph)
@@ -329,6 +332,8 @@ public sealed partial class WGSentNymphSystem : EntitySystem
             return false;
 
         ComeBack(ent, null);
+        var recall = new WGNymphRecallEvent(nymph);
+        RaiseLocalEvent(ent, ref recall);
         if (IsPlayed(nymph))
         {
             _popup.PopupEntity(Loc.GetString("wg-diona-nymph-refuse-played"), ent, ent);
@@ -475,6 +480,12 @@ public sealed partial class WGSentNymphSystem : EntitySystem
             return "wg-diona-nymph-refuse-played";
 
         return InReach(ent, nymph) ? null : "wg-diona-nymph-refuse-far";
+    }
+
+    /// <summary>Whether a nymph that someone else walks is still near enough to its body.</summary>
+    public bool IsInReach(EntityUid body, EntityUid nymph)
+    {
+        return TryComp<WGNymphSenderComponent>(body, out var sender) && InReach((body, sender), nymph);
     }
 
     /// <summary>Whether a nymph is alive on the same map as its body, or the same world, and not too far off.</summary>

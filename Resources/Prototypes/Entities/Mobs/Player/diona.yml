@@ -38,6 +38,30 @@
     - type: WGCrowd
     - type: WGHeartPlanter
     - type: WGRoomMaker
+    - type: WGCouncil
+      personal:
+        components:
+        - BankATM
+        - StationBankATM
+        - SafetyDepositConsole
+        - ShipyardConsole
+        - TraderShipyard
+        - TraderUsedShips
+        - Trader
+        - CargoOrderConsole
+        - CargoPalletConsole
+        - ContrabandPalletConsole
+        - GasSaleConsole
+        - MarketConsole
+        - PirateBountyConsole
+        - IdCardConsole
+        - Pda
+        - NanoChatCard
+        - WGContractBoard
+        - WGShipConsole
+        - WGTradeVendor
+        - WGVehicleShop
+        - WGDrydockConsole
     - type: WGArmLender
       actions:
       - WGActionArmWave
