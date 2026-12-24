@@ -63,12 +63,13 @@
 
   - Common food crops only, and one graft at a time.
   - It costs about a third of a full stomach and a fifth of your water. It waits while you are hungry, thirsty or in the dark.
+  - Ripe fruit hangs in your branches for all to see, unless a helmet covers it.
   - Right-click yourself to pick the fruit, to let others pick it, or to shed the graft.
   - Fire and death destroy it. The fruit and its slices have no seeds and sell for nothing.
 
   ## The Seasons
 
-  Right-click yourself to turn to spring, summer, autumn or winter. Turning takes 3 minutes, and you keep a season for at least 20.
+  Right-click yourself to turn to spring, summer, autumn or winter. Turning takes 30 seconds, and you keep a season for at least 10 minutes.
 
   - Spring: others can ask to tap your sap, which closes one bleeding wound.
   - Summer: in bright light you are faster and never get hungry or thirsty, but heat hurts you more.
@@ -128,7 +129,7 @@
 
   ## A Bigger Gestalt
 
-  In bright light, with food and water, you bud an extra nymph every 25 minutes, or every 15 while rooted. You can have three.
+  You start the shift with one extra nymph. In bright light, with food and water, you bud another every 25 minutes, or every 15 while rooted. You can have three.
 
   - Each makes you taller, 5% slower and half again as hungry.
   - Right-click yourself to give each a post. A branch is a third hand. Bark takes 35 damage of blows, cuts and shots for you, then drops off and needs 10 minutes to heal before it can be bark again.

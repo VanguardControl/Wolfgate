@@ -53,6 +53,7 @@ public sealed partial class WGFruitSystem : EntitySystem
         SubscribeLocalEvent<WGFruitBearerComponent, InteractUsingEvent>(OnInteractUsing);
         SubscribeLocalEvent<WGFruitBearerComponent, GetVerbsEvent<Verb>>(OnGetVerbs);
         SubscribeLocalEvent<WGFruitBearerComponent, WGPickFruitDoAfterEvent>(OnPicked);
+        SubscribeLocalEvent<WGGraftComponent, ComponentShutdown>(OnGraftGone);
         SubscribeLocalEvent<WGGraftComponent, ExaminedEvent>(OnExamined);
         SubscribeLocalEvent<WGGraftComponent, MobStateChangedEvent>(OnMobState);
         SubscribeLocalEvent<WGGraftComponent, ExtinguishedEvent>(OnExtinguished);
@@ -118,7 +119,20 @@ public sealed partial class WGFruitSystem : EntitySystem
             return;
 
         graft.Ripe = _random.Next(ent.Comp.MinFruit, ent.Comp.MaxFruit + 1);
+        Hang(ent, graft);
         _popup.PopupEntity(Loc.GetString("wg-diona-fruit-ripe", ("fruit", FruitName(graft.Crop))), ent, ent, PopupType.Medium);
+    }
+
+    /// <summary>Has as many fruit drawn on the body as there are to pick.</summary>
+    private void Hang(EntityUid uid, WGGraftComponent graft)
+    {
+        if (!_prototypes.TryIndex(graft.Crop, out var crop) || crop.ProductPrototypes.Count == 0)
+            return;
+
+        var hanging = EnsureComp<WGHangingFruitComponent>(uid);
+        hanging.Fruit = crop.ProductPrototypes[0];
+        hanging.Count = graft.Ripe;
+        Dirty(uid, hanging);
     }
 
     private void OnInteractUsing(Entity<WGFruitBearerComponent> ent, ref InteractUsingEvent args)
@@ -181,6 +195,13 @@ public sealed partial class WGFruitSystem : EntitySystem
             return;
 
         _popup.PopupEntity(Loc.GetString(message), uid, uid, PopupType.MediumCaution);
+    }
+
+    /// <summary>Picked bare, shed, burned or withered: whatever took the graft, nothing hangs there any more.</summary>
+    private void OnGraftGone(Entity<WGGraftComponent> ent, ref ComponentShutdown args)
+    {
+        if (!TerminatingOrDeleted(ent))
+            RemComp<WGHangingFruitComponent>(ent);
     }
 
     private void OnMobState(Entity<WGGraftComponent> ent, ref MobStateChangedEvent args)
@@ -319,6 +340,8 @@ public sealed partial class WGFruitSystem : EntitySystem
         graft.Ripe--;
         if (graft.Ripe <= 0)
             RemComp<WGGraftComponent>(ent);
+        else
+            Hang(ent, graft);
 
         var fruit = SpawnAtPosition(_random.Pick(crop.ProductPrototypes), Transform(args.User).Coordinates);
         MarkBorne(fruit);
