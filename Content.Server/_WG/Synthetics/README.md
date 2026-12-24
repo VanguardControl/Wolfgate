@@ -179,6 +179,7 @@ the character's profile. Nothing keys on a species or a mob prototype.
   - lego limbs, chassis amputation thresholds; WGWolfmedPartIpcFoot must stay FIRST
 - [`Resources/Prototypes/_HL/Body/Prototypes/synth.yml`](../../../Resources/Prototypes/_HL/Body/Prototypes/synth.yml): soaks up radiation instead of the body
 - [`Resources/Prototypes/_HL/Entities/Mobs/Species/synth.yml`](../../../Resources/Prototypes/_HL/Entities/Mobs/Species/synth.yml): low fluid stutters under the Downed line, as on the IPC, not under 90%
+- [`Resources/Prototypes/_Mono/Entities/Mobs/Cyborgs/base_borg_chassis.yml`](../../../Resources/Prototypes/_Mono/Entities/Mobs/Cyborgs/base_borg_chassis.yml): every machine speaks one language
 - [`Resources/Prototypes/_Mono/Entities/Mobs/Player/protogen.yml`](../../../Resources/Prototypes/_Mono/Entities/Mobs/Player/protogen.yml): every machine speaks one language, whatever its limbs are
 - [`Resources/Prototypes/_Mono/Reagents/letoferol.yml`](../../../Resources/Prototypes/_Mono/Reagents/letoferol.yml): a synthetic chassis takes it too, shorting out while flesh grows over the frame
 - [`Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml`](../../../Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml): a synthetic body's box, in place of the breather ones
