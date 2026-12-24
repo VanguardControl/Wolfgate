@@ -489,6 +489,7 @@ The schools reuse the Fishing module's sea bass and sunfish from Paragon Moon an
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/Liquids/AnimalSwimTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Liquids/AnimalSwimTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Liquids/BasinTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Liquids/BasinTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Liquids/BloodContactTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Liquids/BloodContactTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Liquids/ChemicalProjectorTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Liquids/ChemicalProjectorTest.cs)
