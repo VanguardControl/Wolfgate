@@ -225,7 +225,6 @@ public sealed class TrinaryTest : WolfmedGameTest
 [RegisterComponent]
 public sealed partial class WGTrinaryProbeComponent : Component
 {
-    [ViewVariables]
     public int Heard;
 }
 
