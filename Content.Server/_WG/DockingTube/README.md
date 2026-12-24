@@ -71,8 +71,8 @@ about 20 and a 60 by 120 tile one about 47 (`TurnLimit`, capped by `maxTearAngle
 The way the hulls lie then is taken as the dock's rest, since ships dock up to 15 degrees askew and are pressed flush. The
 rest then follows them by up to half a degree a second (`easeAngle`), as large hulls take a minute to press flush.
 
-**Damage.** 20 piercing, slash and structural, 15 heat and 10 blunt come off every hit. A pistol, a knife or a laser does
-nothing. A 7.62 rifle takes about 8 hits on one tile, a .50 round, an anti-materiel rifle, any ship gun and any explosive one.
+**Damage.** 20 piercing, slash and structural, 15 heat and 10 blunt come off every hit. A pistol, a knife or a
+light laser does nothing, and a stronger laser leaves a few points a hit (3.5 of the retro blaster's 22 heat). A 7.62 rifle takes about 8 hits on one tile, a .50 round, an anti-materiel rifle, any ship gun and any explosive one.
 
 Nothing runs while it is in, or out and not docked. Docked, it is looked at twice a second, and not at all while both ships
 are at rest in the physics engine.
@@ -178,12 +178,14 @@ load, tears, and comes in only once the grip is gone. `WGDockingTubeCastOffEvent
 ### Localization
 
 - [`Resources/Locale/en-US/_WG/DockingTube/docking-tube.ftl`](../../../Resources/Locale/en-US/_WG/DockingTube/docking-tube.ftl)
+- [`Resources/Locale/en-US/_WG/DockingTube/entities.ftl`](../../../Resources/Locale/en-US/_WG/DockingTube/entities.ftl)
 
 ## Non-modular edits
 
 - [`Content.Server/Shuttles/Systems/DockingSystem.Shuttle.cs`](../../Shuttles/Systems/DockingSystem.Shuttle.cs): autopilots, NPC pilots and jumps leave docking tubes alone; a pilot docks with one by hand
 - [`Content.Server/Shuttles/Systems/ShuttleSystem.FasterThanLight.cs`](../../Shuttles/Systems/ShuttleSystem.FasterThanLight.cs): a jump rips docking tubes off before the ships move, so whoever is in one stays here
 - [`Content.Shared/_Mono/ShipRepair/SharedShipRepairSystem.cs`](../../../Content.Shared/_Mono/ShipRepair/SharedShipRepairSystem.cs): an extended docking tube is no part of the hull to rebuild
+- [`Content.Shared/_Mono/ShipRepair/SharedShipRepairSystem.Tool.cs`](../../../Content.Shared/_Mono/ShipRepair/SharedShipRepairSystem.Tool.cs): there is nothing to rebuild under a passage
 - [`Resources/Prototypes/_Mono/Catalogs/VendingMachines/Inventories/flatpackvendpremium.yml`](../../../Resources/Prototypes/_Mono/Catalogs/VendingMachines/Inventories/flatpackvendpremium.yml): the docking umbilicals are off-the-shelf fittings
 - [`Resources/Prototypes/_NF/Catalog/VendingMachines/Inventories/flatpackvend.yml`](../../../Resources/Prototypes/_NF/Catalog/VendingMachines/Inventories/flatpackvend.yml): the docking umbilicals are off-the-shelf fittings
 - [`Resources/Prototypes/Recipes/Lathes/Packs/science.yml`](../../../Resources/Prototypes/Recipes/Lathes/Packs/science.yml): the docking umbilicals can be built by hand

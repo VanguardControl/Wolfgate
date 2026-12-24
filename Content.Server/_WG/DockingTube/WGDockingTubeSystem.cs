@@ -9,6 +9,7 @@ using Content.Shared._WG.ShipAccess;
 using Content.Shared.Construction.Components;
 using Content.Shared.Database;
 using Content.Shared.DeviceLinking.Events;
+using Content.Shared.Doors;
 using Content.Shared.Doors.Components;
 using Content.Shared.Doors.Systems;
 using Content.Shared.Examine;
@@ -71,6 +72,8 @@ public sealed partial class WGDockingTubeSystem : EntitySystem
         SubscribeLocalEvent<WGDockingTubeComponent, RejuvenateEvent>(OnRejuvenate);
         SubscribeLocalEvent<WGDockingTubePartComponent, DockEvent>(OnDocked);
         SubscribeLocalEvent<WGDockingTubePartComponent, UndockEvent>(OnUndocked);
+        SubscribeLocalEvent<WGDockingTubeComponent, DoorStateChangedEvent>(OnHatchMoved);
+        SubscribeLocalEvent<WGDockingTubePartComponent, DoorStateChangedEvent>(OnPortMoved);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
         InitializeTearing();
     }
@@ -259,6 +262,7 @@ public sealed partial class WGDockingTubeSystem : EntitySystem
 
         if (!this.IsPowered(ent, EntityManager))
         {
+            LetGo(ent);
             StopLoops(ent);
             return;
         }
@@ -341,7 +345,6 @@ public sealed partial class WGDockingTubeSystem : EntitySystem
     /// <summary>Ends the passage where it is, as it can't go on.</summary>
     private void StopShort(Entity<WGDockingTubeComponent> ent, Mount mount, string blocker)
     {
-        LetGo(ent);
         if (ent.Comp.Sections.Count == 0)
         {
             SetState(ent, WGDockingTubeState.Stowed);
@@ -358,7 +361,6 @@ public sealed partial class WGDockingTubeSystem : EntitySystem
     private void Close(Entity<WGDockingTubeComponent> ent, Mount mount)
     {
         var comp = ent.Comp;
-        comp.Pushes = 0;
         comp.Emptied = false;
         comp.HullBeside = CountHullBeside(mount, comp.Sections.Count);
         comp.PulsesLeft = comp.FillPulses;
@@ -448,7 +450,6 @@ public sealed partial class WGDockingTubeSystem : EntitySystem
         else if (comp.State is WGDockingTubeState.Extending or WGDockingTubeState.Retracting && TryGetMount(tube, out var mount))
         {
             // The port is there while it moves, so a pilot can catch it on the way. It stays at the length it has then.
-            LetGo((tube, comp));
             Close((tube, comp), mount);
         }
     }

@@ -475,6 +475,7 @@ public sealed partial class WGBoardingTubeSystem : EntitySystem
     /// <summary>Says why something wasn't done. Always false.</summary>
     private bool Refuse(EntityUid tube, EntityUid? user, string reason)
     {
+        Log.Info($"ZREFUSE {reason}");
         if (user is { } asking)
             _popup.PopupEntity(reason, tube, asking, PopupType.MediumCaution);
         else

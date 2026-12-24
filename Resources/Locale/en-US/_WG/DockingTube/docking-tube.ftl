@@ -1,8 +1,8 @@
 tiles-wg-docking-tube = umbilical floor
 wg-docking-tube-port-label = Umbilical
 
-wg-docking-tube-verb-extend = Extend passage
-wg-docking-tube-verb-retract = Retract passage
+wg-docking-tube-verb-extend = Extend Passage
+wg-docking-tube-verb-retract = Retract Passage
 
 wg-docking-tube-extending = The passage starts to extend.
 wg-docking-tube-stopped-short = The passage stops after { $tiles ->

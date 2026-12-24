@@ -15,6 +15,7 @@ using Content.Shared._Crescent.Hardpoints;
 using Content.Shared._Mono.Company;
 using Content.Shared._Mono.ShipRepair.Components;
 using Content.Shared._NF.Shipyard.Components;
+using Content.Shared._WG.DockingTube;
 using Content.Shared._WG.Drydock;
 using Content.Shared._WG.NpcCrew;
 using Content.Shared.Access.Systems;
@@ -47,6 +48,7 @@ public sealed partial class WGDrydockSystem
     [Dependency] private SharedContainerSystem _container = default!;
     [Dependency] private SharedIdCardSystem _idCards = default!;
     [Dependency] private ShipyardSystem _shipyard = default!;
+    [Dependency] private WGDockingTubeStyleSystem _dockingTubeStyles = default!;
     [Dependency] private WGDockingTubeSystem _dockingTubes = default!;
 
     /// <summary>Flatpack that hardware stripped off a hull comes out in.</summary>
@@ -579,7 +581,9 @@ public sealed partial class WGDrydockSystem
         var tiles = _map.GetAllTiles(ship, grid);
         while (tiles.MoveNext(out var tile))
         {
-            AddTileYield(ship, grid, tile.Value.GridIndices, pay, total);
+            // A docking tube's passage is torn off before the break, so it is no part of the price.
+            if (!_dockingTubeStyles.IsFloor(tile.Value.Tile))
+                AddTileYield(ship, grid, tile.Value.GridIndices, pay, total);
         }
 
         AddLooseWallMountYield(ship, grid, pay, total);

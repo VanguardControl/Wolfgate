@@ -122,8 +122,6 @@
 - type: entity
   parent: WGDockingTubeBase
   id: WGDockingTube
-  name: docking umbilical
-  description: A hatch with a folded passage behind it. Bolt it into the hull facing space, and it runs out up to four tiles with a docking port at the front. Flying off while docked tears it.
   components:
   - type: Machine
     board: WGDockingTubeMachineCircuitboard
@@ -132,8 +130,6 @@
 - type: entity
   parent: WGDockingTubeBase
   id: WGDockingTubeLong
-  name: long docking umbilical
-  description: A hatch with a long folded passage behind it. Bolt it into the hull facing space, and it runs out up to eight tiles with a docking port at the front. It tears sooner than the short one when the ships turn.
   components:
   - type: WGDockingTube
     reach: 8
@@ -146,8 +142,6 @@
 - type: entity
   parent: BaseMachineCircuitboard
   id: WGDockingTubeMachineCircuitboard
-  name: docking umbilical machine board
-  description: A machine printed circuit board for a docking umbilical.
   components:
   - type: Sprite
     state: engineering
@@ -163,8 +157,6 @@
 - type: entity
   parent: BaseMachineCircuitboard
   id: WGDockingTubeLongMachineCircuitboard
-  name: long docking umbilical machine board
-  description: A machine printed circuit board for a long docking umbilical.
   components:
   - type: Sprite
     state: engineering
@@ -180,8 +172,6 @@
 - type: entity
   parent: BaseNFFlatpack
   id: WGFlatpackDockingTube
-  name: docking umbilical flatpack
-  description: A flatpack used for constructing a docking umbilical.
   components:
   - type: Flatpack
     entity: WGDockingTube
@@ -195,8 +185,6 @@
 - type: entity
   parent: BaseNFFlatpack
   id: WGFlatpackDockingTubeLong
-  name: long docking umbilical flatpack
-  description: A flatpack used for constructing a long docking umbilical.
   components:
   - type: Flatpack
     entity: WGDockingTubeLong
@@ -226,8 +214,6 @@
 # A tile of the passage: two thin walls along its sides. It is worth nothing, leaves nothing and can't be taken apart.
 - type: entity
   id: WGDockingTubeSection
-  name: umbilical passage
-  description: A thin folding wall with space on the other side. It would not take much to tear it.
   categories: [ HideSpawnMenu ]
   save: false
   placement:
@@ -291,8 +277,6 @@
 # The docking port at the passage's front. It opens only when docked, or by hand from a passage that is tearing.
 - type: entity
   id: WGDockingTubePort
-  name: umbilical docking port
-  description: The docking port at the front of a docking umbilical.
   categories: [ HideSpawnMenu ]
   save: false
   placement:

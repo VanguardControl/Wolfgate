@@ -5,6 +5,7 @@ using System.Numerics;
 using Content.IntegrationTests.Pair;
 using Content.IntegrationTests.Tests._WG.ShipAccess;
 using Content.Server._WG.DockingTube;
+using Content.Server._WG.Drydock;
 using Content.Server.Atmos.Components;
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.Power.Components;
@@ -15,6 +16,7 @@ using Content.Server._WG.ShipAccess;
 using Content.Shared._WG.ShipAccess;
 using Content.Shared.Shuttles.BUIStates;
 using Content.Shared._WG.DockingTube;
+using Content.Shared._WG.Drydock;
 using Content.Shared.Atmos;
 using Content.Shared.Doors.Components;
 using Content.Shared.Doors.Systems;
@@ -28,6 +30,7 @@ using Robust.Shared.Localization;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Maths;
+using Robust.Shared.Physics.Components;
 using Robust.Shared.Physics.Systems;
 using Robust.UnitTesting;
 
@@ -807,5 +810,178 @@ public sealed partial class WGDockingTubeTest
 
             return (sections, ports);
         }
+    }
+
+    /// <summary>
+    /// An end that can't shut as the passage tears, with someone standing in it, shuts once they are out of it. After that it
+    /// stays as whoever is inside leaves it.
+    /// </summary>
+    [Test]
+    public async Task ATornPassageShutsAnEndThatWasHeldOpen()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var doors = server.System<SharedDoorSystem>();
+        var xforms = server.System<SharedTransformSystem>();
+        var map = await pair.CreateTestMap();
+        var ship = await MakeShip(pair, map.MapId, new Vector2(100, 100), Angle.Zero);
+        await Extend(pair, ship);
+        (EntityUid Grid, EntityUid Dock) deck = default;
+        await server.WaitPost(() => deck = Deck(server, ship.Grid, new Vector2(3f, -5.1f)));
+        await Join(pair, ship, deck.Dock);
+        await server.WaitPost(() => doors.TryOpen(ship.Tube));
+        await pair.RunSeconds(2);
+        var ends = new[] { ship.Tube.Owner, ship.Tube.Comp.FittedPort!.Value };
+        var people = new List<EntityUid>();
+        await server.WaitAssertion(() =>
+        {
+            foreach (var end in ends)
+            {
+                Assert.That(entMan.GetComponent<DoorComponent>(end).State, Is.EqualTo(DoorState.Open), "Precondition: both ends stand open.");
+                people.Add(entMan.SpawnAttachedTo("MobHuman", entMan.GetComponent<TransformComponent>(end).Coordinates));
+            }
+        });
+        await pair.RunTicksSync(5);
+        await server.WaitPost(() =>
+        {
+            ship.Tube.Comp.LeakTime = TimeSpan.FromSeconds(12);
+            entMan.DeleteEntity(ship.Tube.Comp.Sections[1]);
+        });
+        await pair.RunSeconds(2);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(ship.Tube.Comp.State, Is.EqualTo(WGDockingTubeState.Leaking));
+            Assert.That(entMan.GetComponent<DoorComponent>(ship.Tube).State, Is.EqualTo(DoorState.Open), "Precondition: someone holds the hatch open.");
+            foreach (var person in people)
+                xforms.SetCoordinates(person, At(ship.Grid, new Vector2i(3, -2)));
+        });
+        await pair.RunSeconds(2.5f);
+        await server.WaitAssertion(() =>
+        {
+            foreach (var end in ends)
+            {
+                Assert.That(entMan.GetComponent<DoorComponent>(end).State, Is.EqualTo(DoorState.Closed), $"{entMan.ToPrettyString(end)} never shut.");
+                Assert.That(doors.TryOpen(end), Is.True, "They can't open it again.");
+            }
+        });
+        await pair.RunSeconds(3);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(ship.Tube.Comp.State, Is.EqualTo(WGDockingTubeState.Leaking));
+            foreach (var end in ends)
+                Assert.That(entMan.GetComponent<DoorComponent>(end).State, Is.EqualTo(DoorState.Open), $"{entMan.ToPrettyString(end)} was shut on them.");
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// An empty passage that comes in for a jump is stopped, by someone in it or in its hatch. They have the same warning and
+    /// the same seconds as if they had been there from the start, and if they leave in time it comes in after all.
+    /// </summary>
+    [TestCase(-3, false)]
+    [TestCase(0, false)]
+    [TestCase(-3, true)]
+    public async Task StoppedComingInForAJumpItLeaksFirst(int tile, bool leaves)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var ship = await MakeShip(pair, map.MapId, new Vector2(100, 100), Angle.Zero);
+        await Extend(pair, ship);
+        await server.WaitPost(() =>
+        {
+            server.System<SharedDoorSystem>().TryOpen(ship.Tube);
+        });
+        await pair.RunSeconds(2);
+        await server.WaitPost(() => server.System<ShuttleSystem>().FTLToCoordinates(ship.Grid, entMan.GetComponent<ShuttleComponent>(ship.Grid),
+            new EntityCoordinates(map.MapUid, new Vector2(3000, 3000)), Angle.Zero, 20f, 5f));
+        await pair.RunTicksSync(3);
+        EntityUid person = default;
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(ship.Tube.Comp.State, Is.EqualTo(WGDockingTubeState.Retracting), "Precondition: it started to come in.");
+            person = entMan.SpawnAttachedTo("MobHuman", At(ship.Grid, new Vector2i(3, tile)));
+        });
+        await pair.RunSeconds(6);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(ship.Tube.Comp.State, Is.EqualTo(WGDockingTubeState.Out), "Precondition: they stopped it.");
+            if (leaves)
+                server.System<SharedTransformSystem>().SetCoordinates(person, At(ship.Grid, new Vector2i(3, 3)));
+        });
+        await pair.RunSeconds(10);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.GetComponent<FTLComponent>(ship.Grid).State, Is.EqualTo(FTLState.Starting), "Precondition: the ship hasn't gone yet.");
+            Assert.That(ship.Tube.Comp.State, Is.EqualTo(leaves ? WGDockingTubeState.Stowed : WGDockingTubeState.Leaking));
+            Assert.That(ship.Tube.Comp.Torn, Is.EqualTo(!leaves));
+        });
+        await pair.RunSeconds(5);
+        await server.WaitAssertion(() => AssertNoLeftovers(server));
+        await pair.RunSeconds(8);
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>What it slides aside gets its own speed back when the passage stops before it has got anywhere.</summary>
+    [TestCase("retracted")]
+    [TestCase("unpowered")]
+    [TestCase("refused")]
+    public async Task StoppingLetsGoOfWhatItPushes(string how)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var ship = await MakeShip(pair, map.MapId, new Vector2(100, 100), Angle.Zero, air: false);
+        EntityUid crate = default;
+        await server.WaitPost(() =>
+        {
+            crate = entMan.Spawn("CrateGenericSteel", new MapCoordinates(new Vector2(103.45f, 99.5f), map.MapId));
+            server.System<WGDockingTubeSystem>().TryExtend(ship.Tube);
+        });
+        await pair.RunTicksSync(3);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(ship.Tube.Comp.Pushed.Keys, Does.Contain(crate), "Precondition: it pushes the crate.");
+            Assert.That(entMan.GetComponent<PhysicsComponent>(crate).LinearVelocity.Length(), Is.GreaterThan(1f));
+            if (how == "retracted")
+                Assert.That(server.System<WGDockingTubeSystem>().TryRetract(ship.Tube), Is.True);
+            else if (how == "unpowered")
+                Power(entMan, ship.Tube, false);
+            else
+                ship.Tube.Comp.Torn = true;
+        });
+        await pair.RunSeconds(0.5f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(ship.Tube.Comp.Sections, Is.Empty, "Precondition: it stopped before the first tile.");
+            Assert.That(ship.Tube.Comp.Pushed, Is.Empty);
+            Assert.That(entMan.GetComponent<PhysicsComponent>(crate).LinearVelocity.Length(), Is.LessThan(0.1f), "The crate is sent off.");
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>What a drydock offers for breaking a ship doesn't count the floor of a passage that is out.</summary>
+    [Test]
+    public async Task ABreakQuoteLeavesThePassageOut()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var ship = await MakeShip(pair, map.MapId, new Vector2(100, 100), Angle.Zero, air: false);
+        Dictionary<string, int> stowed = new();
+        WGDrydockMaterialPaymentComponent pay = default!;
+        await server.WaitAssertion(() =>
+        {
+            pay = entMan.GetComponent<WGDrydockMaterialPaymentComponent>(entMan.Spawn("WGComputerMobileDrydock", new MapCoordinates(-50, -50, map.MapId)));
+            stowed = server.System<WGDrydockSystem>().BreakPreview(ship.Grid, pay);
+            Assert.That(pay.BreakTileYield, Is.Not.Empty, "Precondition: a tile pays something.");
+        });
+        await Extend(pair, ship);
+        await server.WaitAssertion(() => Assert.That(server.System<WGDrydockSystem>().BreakPreview(ship.Grid, pay), Is.EquivalentTo(stowed)));
+        await pair.CleanReturnAsync();
     }
 }
