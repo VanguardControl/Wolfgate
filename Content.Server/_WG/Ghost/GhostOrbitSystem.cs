@@ -226,6 +226,7 @@ public sealed partial class GhostOrbitSystem : EntitySystem
 
         return null;
     }
+
     private void OnWarp(GhostOrbitWarpEvent msg, EntitySessionEventArgs args)
     {
         if (args.SenderSession.AttachedEntity is not { Valid: true } ghost || !_ghostQuery.HasComp(ghost))
@@ -524,6 +525,7 @@ public sealed partial class GhostOrbitSystem : EntitySystem
             SetAccount(ref target, ownership.OwnerUserId, null);
         return target;
     }
+
     /// <summary>One entry per planetary site, by its real name, for every ghost.</summary>
     private void AddPlanetPois(List<GhostOrbitTarget> targets, HashSet<EntityUid> seen, bool isAdmin)
     {

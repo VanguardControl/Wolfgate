@@ -1,18 +1,35 @@
 # Ghost
 
-The ghost orbit menu, in place of the upstream ghost warp window: a searchable list of everything a ghost can follow or
-warp to, in three views the ghost switches between (the choice lasts the session):
+The ghost menu, in place of the upstream ghost warp window: a dock at the left edge that lists everything a ghost can
+follow or warp to and leaves the game in view beside it. It can be dragged, and remembers where.
 
-- **By faction** (the default): players and ships under the faction they fly for, by their company's family (so the
-  Federation's navy, civilians and high command are one faction), the unaligned last as Independent. Within a faction,
-  players alive first, then critical, SSD and dead, then its ships; each tile keeps its status colour. After the
-  factions: xenonids, stations and planetary sites, live events, then NPCs and ghosts, both folded. Admins also get
-  antagonists on top.
-- **By place**: everything under where it is: the sector first, then each world (surface, caves and orbit together),
-  then anything in transit. Within a place, its stations and sites, live events, ships, then players by status. NPCs
-  and ghosts keep their own folded sections.
-- **By status**: every player in one list whatever their faction, under alive, critical, SSD or dead, then xenonids and
-  ships, then the rest as in the faction view.
+- **Groups.** By ship or site (the default), by faction, or by status. A ship's group names its owner, with a way to them
+  when they are elsewhere, and lists who is aboard, the owner first. The groups nearest the ghost come first; distances are
+  worked out when the menu opens, on a regroup and on Refresh, since following somebody would reorder the list all the
+  time. Above the groups are the live events, with the notices of the last ten minutes, and pinned and recent targets.
+  Below them are ghosts and NPCs, both folded.
+- **Search and filters.** Every word has to match something about a target: name, job, ship, faction or its tag, place,
+  status, or username for an admin. Enter takes the best match, the arrow keys move and Escape closes. Buttons for
+  faction, status and place combine.
+- **Rows.** A click warps and opens the row: health, ship, place, faction, who is watching, and buttons for their ship and
+  a pin. "Hurt" marks somebody whose health fell within the last half minute, by the lists the client was sent. Rows are
+  kept from one update to the next, and nothing moves while the pointer is on the list.
+- **Now Watching.** A bar with whom the ghost orbits, Next, Previous, their ship and a pin. When the orbit ends it keeps
+  the name, with Resume. After a warp the menu stays open (the default) or folds up into the bar; or the bar has a place of
+  its own at the bottom of the screen. That and what Next goes through are behind the menu's gear and in Options >
+  Wolfgate > Interface.
+- **Wide.** The table button turns the dock into a table of everybody that sorts by any column.
+
+**Admins** also get usernames under the names, also for the dead and the disconnected, with playtime, an antagonist mark, a
+Player Panel button, other admins' ghosts and admin-only warp points. The server puts these in the list for active admins
+only, and the client drops that list when they step down. Everybody else's list never has them. It also never links a ship
+to its owner by account, which would show that two characters are one player: their link needs a listed character with the
+name on the deed.
+
+**What the list holds.** `GhostOrbitTarget` is one entry. A ship is one entry by its grid, whatever warp points it carries;
+a station or outpost is a `GhostOrbitSite`, and somebody afloat or on a planet's ground is in neither. NPCs are only
+counted until a menu asks for them, by opening their group or with a search of three letters. A folded menu asks about the
+one target it shows every 2 s (`GhostOrbitWatchRequestEvent`) and gets no list.
 
 **Ghost hearing.** The hearing toggle on a ghost's action bar is saved on the player's client (`wg.ghost.hear_all`, also
 "Hear Everyone While a Ghost" in Options > Wolfgate > Chat) and `WGGhostHearingSystem` applies it to each new ghost they
@@ -22,7 +39,7 @@ Live events are the game loop's own first: warheads (with their arming state), p
 Scions (with their stage) and the Choir's flesh ships. Then singularities, tesla balls, rifts and anything with
 `GhostInterestComponent`; a nuke only while armed, and its disk only when it lies loose or someone carries it. Last come
 the events the `GhostEvents` module finds: ship fights, sites with people at them, anomalies, boardings and more. The
-faction and status views show the most urgent first (`GhostOrbitTarget.Urgency`), then the newest (`StartedAt`). For
+most urgent come first (`GhostOrbitTarget.Urgency`), then the newest (`StartedAt`). For
 ghosts, chat and radio messages also carry a link that orbits their sender.
 
 **Ghost notices**, after SS13's ghost alerts: when something worth watching happens, every ghost gets a chip down the
@@ -30,16 +47,23 @@ right of the screen (the source's sprite, a heading, a line and a draining bar, 
 orbits the source; right-click dismisses a chip. Sent for a parasite infection and a larva bursting, the Choir's song
 offered, answered or turning someone Remade, a corpse offered at a Scion's Tap, a Scion climbing a stage, a flesh ship
 launched at an anchor, a drop beacon planted, a warhead armed or counting down, and a primary anchor falling. The same
-notice about the same source is held back for 20 s. Other systems call `GhostNoticeSystem.Notify`.
+notice about the same source is held back for 20 s. A notice sent while nobody is a ghost is kept, so whoever dies next
+finds it in the menu. Other systems call `GhostNoticeSystem.Notify`.
 
-The server builds the target list once per `wg.ghost.orbit_share_seconds` (4) for ordinary ghosts and once for admins,
-and gives each ghost that list without themselves, since a build walks every mob in the world.
+The server builds a list at most once per `wg.ghost.orbit_share_seconds` (4) for ordinary ghosts and once for admins, each
+with or without NPCs, and gives each ghost that list without themselves, since a build walks every mob in the world.
 
-Entry points: `GhostOrbitWindow` and the client `GhostOrbitSystem` (the menu and the chat links), the server
-`GhostOrbitSystem` (target list and orbit requests) with `GhostOrbitSystem.Grouping.cs` (faction, place and which events
-are live), `GhostOrbitSystem.GameMode.cs` (the game loop's events), `GhostOrbitSystem.LiveEvents.cs` (the rows of the
-`GhostEvents` module), `GhostInterestComponent`, and the server and client
-`GhostNoticeSystem` with `GhostNoticeChip`.
+Entry points. Client: `GhostOrbitSystem` (requests, whom the ghost watches, chat links), `GhostOrbitModel` (grouping,
+search, order and tours, with no controls in it), `GhostOrbitWindow` (the dock), `GhostOrbitList` and `GhostOrbitTable`,
+`GhostOrbitBar` with `GhostOrbitBarSystem` for the separate one, and `GhostOrbitLook` (fonts, boxes and colours of the
+skin). Server: `GhostOrbitSystem` (the list and orbit requests) with `GhostOrbitSystem.Grouping.cs` (faction, place, hull,
+owners, accounts and which events are live), `GhostOrbitSystem.GameMode.cs` (the game loop's events) and
+`GhostOrbitSystem.LiveEvents.cs` (the rows of the `GhostEvents` module). Then `GhostInterestComponent`, and the server and
+client `GhostNoticeSystem` with `GhostNoticeChip`.
+
+**Look.** In Wolfgate Retro the casing and the readout are old equipment, with one chipped corner and one key off another
+machine, and the bar, the selection and an opened row are new glass clamped onto it (`WolfgateSkin.NewEra`). Wolfgate is new
+throughout. The casing art comes from the `Stylesheets` texture generator.
 
 **Orbit diagnostics.** To find out why a ghost's orbit ends, the ghost's player runs `cvar wg.ghost.orbit_diagnostics true`
 in the client console before orbiting; the cvar is not saved, so it resets on restart. The client
