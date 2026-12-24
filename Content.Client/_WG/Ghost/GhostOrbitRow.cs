@@ -9,8 +9,8 @@ namespace Content.Client._WG.Ghost;
 
 /// <summary>
 /// One line of the ghost menu: an edge in the colour of whose or what it is, icon, name, what is worth knowing at a glance,
-/// a faction's letters, how many are watching and a health bar; for an admin the username under the name. The picked row opens into a
-/// <see cref="GhostOrbitCard"/>. Updates change it in place.
+/// a faction's letters, how many are watching and a health bar. Under the name come an admin's username or what an event is
+/// about. The picked row opens into a <see cref="GhostOrbitCard"/>. Updates change it in place.
 /// </summary>
 public sealed class GhostOrbitRow : BoxContainer
 {
@@ -27,6 +27,7 @@ public sealed class GhostOrbitRow : BoxContainer
     private readonly Label _detail;
     private readonly Label _tag;
     private readonly Label _username;
+    private readonly Label _about;
     private readonly BoxContainer _watched;
     private readonly Label _watchers;
     private readonly ProgressBar _health;
@@ -89,6 +90,8 @@ public sealed class GhostOrbitRow : BoxContainer
 
         _username = GhostOrbitLook.Text(skin.Staff, look.Mono, clip: true);
         names.AddChild(_username);
+        _about = GhostOrbitLook.Text(skin.TextMuted, clip: true);
+        names.AddChild(_about);
 
         _detail = GhostOrbitLook.Text(skin.TextMuted, clip: true);
         _detail.Align = Label.AlignMode.Right;
@@ -146,6 +149,10 @@ public sealed class GhostOrbitRow : BoxContainer
         _username.Visible = target.Username != null;
         GhostOrbitLook.Set(_username, target.Username ?? string.Empty);
 
+        // Across from its name there is no room for what an event is about.
+        _about.Visible = target.Category == GhostOrbitCategory.Interest && !string.IsNullOrEmpty(target.Detail);
+        GhostOrbitLook.Set(_about, _about.Visible ? target.Detail! : string.Empty);
+
         GhostOrbitLook.Set(_detail, Detail(target, owner));
         _detail.FontColorOverride = person ? _look.StatusColor(target) : skin.TextMuted;
         // The letters beside the edge's colour.
@@ -201,7 +208,7 @@ public sealed class GhostOrbitRow : BoxContainer
             parts.Add(Loc.GetString("wg-ghost-orbit-owner"));
         else if (target.Category == GhostOrbitCategory.Ship && target.OwnerName != null)
             parts.Add(target.OwnerName);
-        else if (!string.IsNullOrEmpty(target.Detail))
+        else if (!string.IsNullOrEmpty(target.Detail) && target.Category != GhostOrbitCategory.Interest)
             parts.Add(target.Detail);
         else if (target.AdminOnly)
             parts.Add(Loc.GetString("wg-ghost-orbit-tag-admin"));
