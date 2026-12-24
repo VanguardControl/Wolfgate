@@ -335,6 +335,8 @@ public sealed partial class ChatSystem : SharedChatSystem
         if (desiredType == InGameICChatType.Speak && HasComp<Content.Shared._WG.Proteans.WGProteanFoldedComponent>(source))
             desiredType = InGameICChatType.Whisper;
         // WOLFGATE END
+        if (desiredType == InGameICChatType.Speak && WgVoiceIsQuiet(source, language)) // WOLFGATE(Speech): a speaker who can only whisper, such as a Vox with its throat shut
+            desiredType = InGameICChatType.Whisper; // WOLFGATE(Speech)
         // Otherwise, send whatever type.
         switch (desiredType)
         {
