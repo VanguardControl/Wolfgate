@@ -5,6 +5,7 @@ using System.Numerics;
 using Content.IntegrationTests.Pair;
 using Content.IntegrationTests.Tests._WG.DockingTube;
 using Content.Server._Mono.ShipRepair;
+using Content.Server._NF.Shipyard.Systems;
 using Content.Server._WG.BoardingTube;
 using Content.Server._WG.DockingTube;
 using Content.Server._WG.SafeZones;
@@ -153,10 +154,11 @@ public sealed class WGBoardingTubeTest
         var air = 0f;
         await server.WaitPost(() =>
         {
-            entMan.SpawnAttachedTo("WGShipPaSpeaker", At(scene.Other, new Vector2i(1, 1)));
+            WGDockingTubeTest.Power(entMan, entMan.SpawnAttachedTo("WGWallmountShipPaSpeaker", At(scene.Other, new Vector2i(1, 1))), true);
             server.System<ShipRepairSystem>().GenerateRepairData(scene.Other);
             air = AirIn(server, scene.Other);
         });
+        await pair.RunTicksSync(20);
         Assert.That(air, Is.GreaterThan(1000f), "Precondition: the other ship has air.");
         await Latch(pair, scene);
         await server.WaitAssertion(() =>
@@ -339,7 +341,7 @@ public sealed class WGBoardingTubeTest
     [TestCase(1.4f, 0f, "WallSolid", null)]
     [TestCase(0.6f, 20f, "WallSolid", null)]
     [TestCase(0.05f, 0f, "Window", 25)]
-    [TestCase(0.6f, 12f, "WallReinforced", 45)]
+    [TestCase(0.6f, 12f, "WallReinforced", 38)]
     public async Task ReachAndToughness(float gap, float skew, string wall, int? seconds)
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
@@ -384,6 +386,9 @@ public sealed class WGBoardingTubeTest
     [TestCase("own", true)]
     [TestCase("split", true)]
     [TestCase("tile", true)]
+    [TestCase("saved", true)]
+    [TestCase("broken up", false)]
+    [TestCase("own jumps", true)]
     public async Task LosingEitherEndIsCleanedUp(string what, bool open)
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
@@ -409,6 +414,17 @@ public sealed class WGBoardingTubeTest
                 case "own":
                     entMan.DeleteEntity(scene.Ship.Grid);
                     break;
+                case "saved":
+                    Assert.That(server.System<ShipyardSystem>().TrySaveShip(scene.Ship.Grid, out var data), Is.True);
+                    Assert.That(data, Does.Not.Contain("WGBoardingTubeHead").And.Not.Contain("WGDockingTubeSection"));
+                    break;
+                case "broken up":
+                    server.System<WGDockingTubeSystem>().TearAll(scene.Ship.Grid);
+                    break;
+                case "own jumps":
+                    server.System<ShuttleSystem>().FTLToCoordinates(scene.Ship.Grid, entMan.GetComponent<ShuttleComponent>(scene.Ship.Grid),
+                        new EntityCoordinates(entMan.GetComponent<TransformComponent>(scene.Ship.Grid).MapUid!.Value, new Vector2(3000, 3000)), Angle.Zero, 8f, 30f);
+                    break;
                 case "tile":
                     maps.SetTile(scene.Other, Wall, Tile.Empty);
                     break;
@@ -421,11 +437,68 @@ public sealed class WGBoardingTubeTest
         await server.WaitAssertion(() =>
         {
             Assert.That(entMan.EntityQuery<WGBoardingMarkComponent>(true), what == "split" && scene.Tube.Comp1.Phase == WGBoardingPhase.Open ? Has.Exactly(1).Items : Is.Empty);
-            if (what is "target" or "tile")
+            if (what is not ("tube" or "own" or "split"))
                 Assert.That(scene.Tube.Comp1.Phase, Is.EqualTo(WGBoardingPhase.None));
-            if (what is "tube" or "own")
+            if (what is "own jumps")
+                Assert.That(entMan.HasComponent<FTLComponent>(scene.Other), Is.False, "The other ship was carried along.");
+            if (what is not ("target" or "split"))
                 Assert.That(entMan.TryGetComponent<JointComponent>(scene.Other, out var joints) && joints.JointCount > 0, Is.False);
             AssertNoLeftovers(server);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A second tube finds the ship taken, and left alone for a while once the first has let go.</summary>
+    [Test]
+    public async Task OneTubeAtATimeAndThenARest()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var scene = await Build(pair);
+        await CutThrough(pair, scene);
+
+        // From the other side: its passage goes north and ends a little under the ship's stern.
+        var map = entMan.GetComponent<TransformComponent>(scene.Other).MapID;
+        var bottom = Vector2.Zero;
+        await server.WaitPost(() => bottom = Vector2.Transform(Vector2.Zero, server.System<SharedTransformSystem>().GetWorldMatrix(scene.Other)));
+        var second = await MakeShip(pair, map, bottom - new Vector2(0, 11.6f), Angle.Zero, Direction.North, air: false, proto: "WGBoardingTube");
+        await Extend(pair, second);
+        await server.WaitAssertion(() =>
+        {
+            var boarding = server.System<WGBoardingTubeSystem>();
+            Entity<WGBoardingTubeComponent, WGDockingTubeComponent> tube = (second.Tube, entMan.GetComponent<WGBoardingTubeComponent>(second.Tube), second.Tube.Comp);
+            Assert.That(boarding.TryLatch(tube), Is.False, "Two tubes hold one ship.");
+            boarding.LetGo(scene.Tube);
+            Assert.That(boarding.TryLatch(tube), Is.False, "The next one bites at once.");
+            entMan.RemoveComponent<WGBoardingRestComponent>(scene.Other);
+            Assert.That(boarding.TryLatch(tube), Is.True, "Precondition: nothing else is in its way.");
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Someone walks from the passage through the hole into the other ship.</summary>
+    [Test]
+    public async Task BoardersCanWalkThrough()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var scene = await Build(pair, skew: 5f, aside: 0.2f);
+        await CutThrough(pair, scene);
+        EntityUid person = default;
+        await server.WaitPost(() => person = entMan.SpawnAttachedTo("MobHuman", At(scene.Ship.Grid, new Vector2i(3, -3))));
+        for (var i = 0; i < 60; i++)
+        {
+            await server.WaitPost(() => server.System<SharedPhysicsSystem>().SetLinearVelocity(person, new Vector2(0, -3)));
+            await pair.RunTicksSync(1);
+        }
+
+        await server.WaitAssertion(() =>
+        {
+            var xform = entMan.GetComponent<TransformComponent>(person);
+            Assert.That(xform.GridUid, Is.EqualTo(scene.Other.Owner), "They didn't get aboard.");
+            Assert.That(xform.LocalPosition.Y, Is.LessThan(6f), "They are stuck in the hole.");
         });
         await pair.CleanReturnAsync();
     }

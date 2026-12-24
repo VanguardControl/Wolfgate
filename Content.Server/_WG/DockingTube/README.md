@@ -137,6 +137,7 @@ load, tears, and comes in only once the grip is gone. `WGDockingTubeCastOffEvent
 
 - [`Content.Server/_WG/DockingTube/DockingSystem.DockingTube.cs`](DockingSystem.DockingTube.cs)
 - [`Content.Server/_WG/DockingTube/WGDockingTubeActiveComponent.cs`](WGDockingTubeActiveComponent.cs)
+- [`Content.Server/_WG/DockingTube/WGDockingTubeCastOffEvent.cs`](WGDockingTubeCastOffEvent.cs)
 - [`Content.Server/_WG/DockingTube/WGDockingTubeComponent.cs`](WGDockingTubeComponent.cs)
 - [`Content.Server/_WG/DockingTube/WGDockingTubePartComponent.cs`](WGDockingTubePartComponent.cs)
 - [`Content.Server/_WG/DockingTube/WGDockingTubeSystem.Air.cs`](WGDockingTubeSystem.Air.cs)

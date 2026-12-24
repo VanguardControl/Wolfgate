@@ -322,8 +322,9 @@ public sealed partial class WGDockingTubeSystem
     /// <summary>What holds the passage to the other ship: its port's dock, or a grip.</summary>
     private WeldJoint? HoldingJoint(WGDockingTubeComponent comp)
     {
-        if (comp.Grip != null)
-            return comp.Grip;
+        // Whoever set a grip on a ship that is gone may not have heard of it yet.
+        if (comp.Grip is { } grip)
+            return TerminatingOrDeleted(grip.BodyAUid) || TerminatingOrDeleted(grip.BodyBUid) ? null : grip;
 
         return comp.FittedPort is { } port ? CompOrNull<DockingComponent>(port)?.DockJoint as WeldJoint : null;
     }

@@ -69,6 +69,7 @@ public sealed partial class WGBoardingTubeSystem : EntitySystem
         SubscribeLocalEvent<WGBoardingTubeComponent, GetVerbsEvent<AlternativeVerb>>(OnGetVerbs);
         SubscribeLocalEvent<WGBoardingTubeComponent, ExaminedEvent>(OnExamined);
         SubscribeLocalEvent<WGBoardingTubeComponent, WGDockingTubeCastOffEvent>(OnCastOff);
+        SubscribeLocalEvent<WGBoardingTubeComponent, EntityTerminatingEvent>(OnTubeGone);
         SubscribeLocalEvent<WGBoardingMarkComponent, InteractUsingEvent>(OnMarkInteractUsing);
         SubscribeLocalEvent<WGBoardingMarkComponent, WGBoardingPryDoAfterEvent>(OnPried);
         SubscribeLocalEvent<WGBoardingMarkComponent, ExaminedEvent>(OnMarkExamined);
@@ -82,6 +83,12 @@ public sealed partial class WGBoardingTubeSystem : EntitySystem
         var query = EntityQueryEnumerator<WGBoardingTubeActiveComponent, WGBoardingTubeComponent, WGDockingTubeComponent>();
         while (query.MoveNext(out var uid, out _, out var comp, out var tube))
         {
+            if (TerminatingOrDeleted(comp.Target))
+            {
+                Drop((uid, comp, tube));
+                continue;
+            }
+
             if (comp.Phase == WGBoardingPhase.Latching)
                 PullIn((uid, comp, tube), now);
 
@@ -400,6 +407,14 @@ public sealed partial class WGBoardingTubeSystem : EntitySystem
             Drop((ent, ent.Comp, tube));
     }
 
+    /// <summary>However a housing goes, with its ship or without, what it has done to the other ship is taken off.</summary>
+    private void OnTubeGone(Entity<WGBoardingTubeComponent> ent, ref EntityTerminatingEvent args)
+    {
+        if (TryComp<WGDockingTubeComponent>(ent, out var tube))
+            Drop((ent, ent.Comp, tube));
+    }
+
+    /// <summary>Lets go and clears up after itself on both ships.</summary>
     private void Drop(Entity<WGBoardingTubeComponent, WGDockingTubeComponent> ent)
     {
         var (uid, comp, tube) = ent;
@@ -420,8 +435,20 @@ public sealed partial class WGBoardingTubeSystem : EntitySystem
             _stasis.Unpin(target, PinReason(uid));
         }
 
+        comp.Mark = null;
+        comp.Wall = null;
+        comp.Target = null;
+        comp.AwaySince = null;
+        comp.Seen.Clear();
         if (Transform(uid).GridUid is { } own)
             _stasis.Unpin(own, PinReason(uid));
+
+        if (TerminatingOrDeleted(uid))
+        {
+            tube.Grip = null;
+            tube.GripGrid = null;
+            return;
+        }
 
         if (tube.FittedPort is { } head && !TerminatingOrDeleted(head) && TryComp<DoorComponent>(head, out var door))
         {
@@ -430,11 +457,6 @@ public sealed partial class WGBoardingTubeSystem : EntitySystem
                 _doors.TryClose(head, door);
         }
 
-        comp.Mark = null;
-        comp.Wall = null;
-        comp.Target = null;
-        comp.AwaySince = null;
-        comp.Seen.Clear();
         RemCompDeferred<WGBoardingTubeActiveComponent>(uid);
         _tubes.SetGrip((uid, tube), null, null);
     }
@@ -475,7 +497,6 @@ public sealed partial class WGBoardingTubeSystem : EntitySystem
     /// <summary>Says why something wasn't done. Always false.</summary>
     private bool Refuse(EntityUid tube, EntityUid? user, string reason)
     {
-        Log.Info($"ZREFUSE {reason}");
         if (user is { } asking)
             _popup.PopupEntity(reason, tube, asking, PopupType.MediumCaution);
         else

@@ -151,9 +151,13 @@ public sealed partial class WGBoardingTubeSystem
                 if (hull.Owner == own)
                     continue;
 
+                // A hull counts as hit from a little way off.
                 var local = Vector2.Transform(point, _transform.GetInvWorldMatrix(hull));
-                return Inspect(comp, hull, new Vector2i((int) MathF.Floor(local.X), (int) MathF.Floor(local.Y)),
-                    (-_transform.GetWorldRotation(hull)).RotateVec(-way), out spot);
+                var tile = new Vector2i((int) MathF.Floor(local.X), (int) MathF.Floor(local.Y));
+                if (!_maps.TryGetTile(hull.Comp, tile, out var floor) || floor.IsEmpty)
+                    continue;
+
+                return Inspect(comp, hull, tile, (-_transform.GetWorldRotation(hull)).RotateVec(-way), out spot);
             }
         }
 
