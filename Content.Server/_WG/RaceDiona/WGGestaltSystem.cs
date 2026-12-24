@@ -103,6 +103,9 @@ public sealed partial class WGGestaltSystem : EntitySystem
 
     private void OnReformAttempt(Entity<WGGestaltNymphComponent> ent, ref WGReformAttemptEvent args)
     {
+        if (args.Cancelled)
+            return;
+
         if (!TryComp<WGGestaltMemoryComponent>(ent, out var memory) || !IsOwnMind(ent, memory))
         {
             _popup.PopupEntity(Loc.GetString("wg-diona-gather-stranger"), ent, ent);

@@ -424,6 +424,20 @@ public sealed partial class WGCrowdSystem : EntitySystem
         return true;
     }
 
+    /// <summary>Lets an extra nymph out of the body, one without a post if there is one.</summary>
+    public bool TryLetGo(Entity<WGCrowdComponent> ent, out EntityUid nymph)
+    {
+        nymph = default;
+        if (ent.Comp.Extras.Count == 0)
+            return false;
+
+        var extra = ent.Comp.Extras.FirstOrDefault(spare => spare.Post == WGNymphPost.None) ?? ent.Comp.Extras[^1];
+        ent.Comp.Extras.Remove(extra);
+        Refresh(ent);
+        nymph = LetGo(ent, extra);
+        return true;
+    }
+
     private void OnExamined(Entity<WGCrowdComponent> ent, ref ExaminedEvent args)
     {
         if (ent.Comp.Count == 0 && args.Examiner != ent.Owner || args.Examiner != ent.Owner && Identity.Name(ent, EntityManager) != Name(ent))
@@ -455,6 +469,8 @@ public sealed partial class WGCrowdSystem : EntitySystem
     {
         if (!TryComp<WGSpareNymphComponent>(nymph, out var spare) || HomeOf(spare) is not { } home)
             return;
+
+        ComeRightUp(nymph);
 
         spare.GoingHome = true;
         WalkTo(nymph, home);
@@ -494,6 +510,24 @@ public sealed partial class WGCrowdSystem : EntitySystem
     {
         if (ent.Comp.Extras.Count > 0)
             ShakeLoose(ent);
+    }
+
+    /// <summary>Has a nymph that follows someone come near enough to climb in. An escort stops 3 tiles short.</summary>
+    public void ComeRightUp(EntityUid nymph)
+    {
+        var htn = EnsureComp<HTNComponent>(nymph);
+        _npc.SetBlackboard(nymph, "FollowRange", ClimbRange * 0.8f, htn);
+        _npc.SetBlackboard(nymph, "FollowCloseRange", ClimbRange * 0.6f, htn);
+    }
+
+    /// <summary>Has a nymph stay where it is again.</summary>
+    public void StopWalking(EntityUid nymph)
+    {
+        if (!TryComp<HTNComponent>(nymph, out var htn))
+            return;
+
+        _npc.SleepNPC(nymph, htn);
+        RemComp<HTNComponent>(nymph);
     }
 
     /// <summary>When the body comes apart its extra nymphs are siblings of the other three, wherever they are.</summary>

@@ -35,6 +35,7 @@
     - type: WGSeasonGift
     - type: WGRootRoad
     - type: WGNymphSender
+    - type: WGNymphThrower
     - type: WGCrowd
     - type: WGHeartPlanter
     - type: WGRoomMaker

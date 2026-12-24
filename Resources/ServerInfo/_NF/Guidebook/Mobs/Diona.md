@@ -95,6 +95,37 @@
   - Without your stomach you can't eat or drink. Without your lungs you tire twice as fast.
   - If it dies you are stunned for 5 seconds and need 20 minutes of bright light to grow another.
 
+  ## Something In The Machine
+
+  Walk a nymph you sent out up to a vending machine, a jukebox, an arcade cabinet, a toilet or a disposal unit and right-click it to climb inside. It takes 5 seconds, and everyone near sees it go in.
+
+  - You see and hear the room, and everything you say is said by the machine. The chat adds that something rustles inside.
+  - You can rattle the machine, and push out the one small thing the nymph carried in. You can't touch what the machine sells.
+  - Anyone can shake the machine with an empty hand for 2 seconds. Then the nymph falls out, dazed for 3 seconds.
+  - Up close the machine shows leaves in its slot, and the nymph still chirps once a minute.
+  - In a toilet or a disposal unit it goes wherever the next flush goes.
+
+  ## Throwing A Nymph
+
+  Right-click yourself to pluck your stomach, your lungs or an extra nymph. You hold it in your hand. Use it there to tell it to fetch or to cling, then throw it, or give it to a friend to throw.
+
+  - Fetch: it grabs a small loose thing up to 6 tiles away and runs back to you with it. Throw it at a person and it takes their hat. It leaves helmets, masks, ID cards, weapons and pockets alone.
+  - Cling: it wraps itself round someone's leg for up to 15 seconds. They walk 25% slower until anyone pulls it off, which takes a second.
+  - It does one trick a minute, and nobody gets it on their leg twice in 3 minutes.
+  - Anyone can snatch it, pet it, or put it in a bag and name a price. It gets away as soon as it touches the floor.
+  - While your stomach is out you can't eat or drink, and while your lungs are out you tire twice as fast. If either dies you are stunned for 5 seconds and need 20 minutes of bright light. An extra nymph costs you none of that.
+  - If you can't get it back, right-click yourself to give it up. That counts as losing it.
+
+  ## Three Nymphs In A Coat
+
+  You died, came apart, and have to wait 10 minutes for a body. Find a long coat meanwhile, such as a trench coat or a lab coat, and lay it on the floor with your other two nymphs beside you. Use Get into the coat on it. In 5 seconds you are a person, more or less.
+
+  - You walk, talk and have one hand for one small or normal thing. An ID card in the hand opens doors as always. You can wear a soft hat. You can't run, climb, throw, shoot or fight, and you can't inject, cuff or search anyone.
+  - Your name is the coat's. Up close people see that there are too many feet, anyone can open the coat in 3 seconds, and a scanner says nymph.
+  - Any shove, hit, slip, fire or jump of the ship brings you down. All three of you roll out, dazed for 3 seconds, and share the damage.
+  - A nymph that another player is in can come along if they agree. You can also let ghosts be your middle and your legs. They can talk, and any of them can climb out.
+  - The 10 minutes run on. Climb out before you reform.
+
   ## A Bigger Gestalt
 
   In bright light, with food and water, you bud an extra nymph every 25 minutes, or every 15 while rooted. You can have three.
