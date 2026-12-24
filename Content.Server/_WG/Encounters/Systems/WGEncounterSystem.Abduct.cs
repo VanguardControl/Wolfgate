@@ -515,6 +515,7 @@ public sealed partial class WGEncounterSystem
         }
 
         ship.Boarded = mark;
+        ship.Landed = null;
         var crew = EntityQueryEnumerator<WGCrewComponent>();
         while (crew.MoveNext(out var uid, out var member))
         {
@@ -546,6 +547,18 @@ public sealed partial class WGEncounterSystem
         }
 
         var retaking = abduct.RansomEnds != null;
+        if (!retaking && abduct.Mark is { } boarded && !TerminatingOrDeleted(boarded))
+        {
+            NoteLanding(ship, boarded);
+            // A new player's ship nobody has reached yet is let go. Someone already on its own deck is not boarding.
+            var caught = abduct.Prisoner is { } loose && !TerminatingOrDeleted(loose) && Transform(loose).GridUid == ship.Grid;
+            if (!caught && SparesNewbie(ship, boarded, true))
+            {
+                AbductFail(encounter, key, ship, abduct);
+                return;
+            }
+        }
+
         if (_timing.CurTime - abduct.PhaseSince > AbductGrabTime || AbductGrabbers(ship).Count == 0 && !AbductFreeHands(ship))
         {
             AbductFail(encounter, key, ship, abduct);

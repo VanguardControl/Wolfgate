@@ -9,9 +9,11 @@ using Content.Server._WG.Encounters.Systems;
 using Content.Server._WG.NpcCrew.Systems;
 using Content.Server._WG.ReaverCampaign.Components;
 using Content.Server._WG.ReaverCampaign.Systems;
+using Content.Shared._WG.CCVar;
 using Content.Shared._WG.Newbie;
 using Content.Shared._WG.NpcCrew;
 using Content.Shared._WG.SectorControl;
+using Robust.Shared.Configuration;
 using Robust.Shared.GameObjects;
 
 namespace Content.IntegrationTests.Tests._WG.ReaverCampaign;
@@ -92,53 +94,83 @@ public sealed class WGReaverRaidTest : WGReaverTestBase
         });
     }
 
-    /// <summary>A new player's ship is raided by the pack, with guns, and never by boarders; without the tag boarders come too.</summary>
+    private const string BoardersPreset = "WGTestReaverBoardersPreset";
+
+    // A campaign with nothing but boarders to send, so what goes at a ship is not left to chance.
+    [TestPrototypes]
+    private const string BoardersPrototypes = @"
+- type: wgEncounterPreset
+  id: WGTestReaverBoardersPreset
+  name: wg-encounter-preset-standard
+  votable: false
+
+- type: wgReaverCampaign
+  id: WGTestReaverBoardersCampaign
+  preset: WGTestReaverBoardersPreset
+  faction: WGSectorFactionReavers
+  firstStrongholdDelay: 30m
+  regroupDelay: 30m
+  spreadInterval: 30m
+  foundInterval: 30m
+  maxStrongholds: 3
+  patrols: [ 0 ]
+  intercepts: [ 0 ]
+  strongholdBounty: [ 5000, 6000, 7000, 8000, 9000, 10000 ]
+  patrolBounty: 2000
+  stronghold: WGTestReaverStronghold
+  reinforcementInterval: 30m
+  maxLevelByTier: [ 0, 1, 2, 2, 3, 4 ]
+  reinforcements: [ WGTestReaverReinforcement, WGTestReaverReinforcement, WGTestReaverReinforcement, WGTestReaverReinforcement ]
+  citadel: WGTestReaverCitadel
+  patrol: WGTestReaverPatrol
+  raidPack: WGTestReaverBoarders
+  raidBoarders: WGTestReaverBoarders
+  raidStation: WGTestReaverStationRaid
+";
+
+    /// <summary>A new player's ship may be sent the pack, with its guns, and not the boarders; without the tag it may be sent either.</summary>
+    [Test]
+    public async Task ANewbieShipIsRaidedByThePackAlone()
+    {
+        await StartCampaign();
+        await Server.WaitAssertion(() =>
+        {
+            var campaign = Server.System<WGReaverCampaignSystem>();
+            FoundAt(Home);
+            var target = SpawnGrid(CentreOf(Home.Neighbour(1)) + new Vector2(0f, 1500f), "Test Hauler");
+            Board(target);
+            Assert.That(campaign.RaidKinds(campaign.Campaign!, target).Select(kind => kind.ID), Is.EqualTo(new[] { Pack, Boarders }));
+
+            SEntMan.EnsureComponent<WGNewbieShipComponent>(target);
+            Assert.That(campaign.RaidKinds(campaign.Campaign!, target).Select(kind => kind.ID), Is.EqualTo(new[] { Pack }));
+            Assert.That(campaign.TryLaunchRaid(), Is.True, "The pack still comes for a new player's ship.");
+            Assert.That(SEntMan.GetComponent<WGEncounterComponent>(Raids().Single()).Prototype.Id, Is.EqualTo(Pack));
+        });
+    }
+
+    /// <summary>With only boarders to send, no raid goes at a new player's ship, and one does at the same ship without the tag.</summary>
     [Test]
     public async Task BoardersAreNotSentAtANewbieShip()
     {
         await StartCampaign();
-        EntityUid target = default;
+        await Server.WaitPost(() => Server.ResolveDependency<IConfigurationManager>().SetCVar(EncountersCVars.Preset, BoardersPreset));
         await Server.WaitAssertion(() =>
         {
+            var campaign = Server.System<WGReaverCampaignSystem>();
+            Assert.That(campaign.Campaign?.ID, Is.EqualTo("WGTestReaverBoardersCampaign"));
             FoundAt(Home);
-            target = SpawnGrid(CentreOf(Home.Neighbour(1)) + new Vector2(0f, 1500f), "Test Hauler");
+            var target = SpawnGrid(CentreOf(Home.Neighbour(1)) + new Vector2(0f, 1500f), "Test Hauler");
             Board(target);
+            SEntMan.EnsureComponent<WGNewbieShipComponent>(target);
+            Assert.That(campaign.TryLaunchRaid(), Is.False, "Boarders were sent at a new player's ship.");
+            Assert.That(Raids(), Is.Empty);
+
+            SEntMan.RemoveComponent<WGNewbieShipComponent>(target);
+            Assert.That(campaign.TryLaunchRaid(), Is.True);
+            var encounter = SEntMan.GetComponent<WGEncounterComponent>(Raids().Single());
+            Assert.That(encounter.Prototype.Id, Is.EqualTo(Boarders));
+            Assert.That(encounter.Ships["boarder"].Prey, Is.EqualTo(target));
         });
-
-        for (var i = 0; i < 8; i++)
-            Assert.That(await Launch(true), Is.EqualTo(Pack), "A new player's ship was sent boarders.");
-
-        var boarded = false;
-        for (var i = 0; i < 20 && !boarded; i++)
-            boarded = await Launch(false) == Boarders;
-
-        Assert.That(boarded, Is.True, "Precondition: an untagged ship is sent boarders.");
-        return;
-
-        // One raid at the ship, ended at once, and the ship's time off after it forgotten.
-        async Task<string> Launch(bool tagged)
-        {
-            var kind = string.Empty;
-            await Server.WaitAssertion(() =>
-            {
-                // Set each time: the ship has no new owner, so the refresh takes the tag off again.
-                if (tagged)
-                    SEntMan.EnsureComponent<WGNewbieShipComponent>(target);
-                else
-                    SEntMan.RemoveComponent<WGNewbieShipComponent>(target);
-
-                var campaign = Server.System<WGReaverCampaignSystem>();
-                Assert.That(campaign.TryLaunchRaid(), Is.True);
-                var raid = Raids().Single();
-                Assert.That(SEntMan.GetComponent<WGReaverRaidComponent>(raid).Target, Is.EqualTo(target));
-                kind = SEntMan.GetComponent<WGEncounterComponent>(raid).Prototype.Id;
-                Server.System<WGEncounterSystem>().End(raid);
-                campaign.State()!.Raided.Remove(target);
-            });
-            // The raid's hull is gone before the next one needs clear space.
-            await RunTicks(5);
-            return kind;
-        }
     }
 
     /// <summary>Every third raid goes for a station, prowling round it; a core station only from the fourth tier, and a raided one is left alone.</summary>

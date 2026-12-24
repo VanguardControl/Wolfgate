@@ -214,9 +214,10 @@ patrol already on it lets it go when it berths. A hull boarders stole from the R
 
 A new player's ship (`WGNewbieSystem.IsNewbieShip`, "(L)" on radar) is never boarded. Hunters, extorters and abductors
 pass it over, and Reaver boarders and the pirates after a Scion are not sent at it. One that gets the tag before anyone is
-aboard is let go: the ship casts off if it has docked, and looks for another. With crew already aboard the tag changes
-nothing. An extorter threatens only boarding, so it makes no demand of a new player's ship either. Guns, zones and `@player`
-objectives treat it like any other ship. An admin's Extort or Board order at one is refused.
+aboard is let go: guards on their way over are called back, and the ship casts off if it has docked and looks for another.
+Once any of the crew has crossed (`Landed`), the tag changes nothing. An extorter threatens only boarding, so it makes no
+demand of a new player's ship either, and takes no toll from one. Guns, zones and `@player` objectives treat it like any
+other ship. An admin's Extort or Board order at one is refused.
 
 Boarders and extorters are stealth ships (`stealth: true`): their IFF label is off for good, so a scope shows an
 unknown contact, and their encounter never comes onto the sector markers unless an admin reveals it. Every hunting

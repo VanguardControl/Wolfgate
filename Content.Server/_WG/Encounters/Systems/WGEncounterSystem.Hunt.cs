@@ -81,8 +81,8 @@ public sealed partial class WGEncounterSystem
 
         // A prey that turns out to be a new player's is let go before anyone boards it. One whose raid is flown is only
         // being left behind, and that goes on.
-        if (ship.Prey is { } newcomer && SparesNewbie(ship, newcomer)
-            && (ship.Boarded != newcomer || CurrentOrder(ship) == WGCrewObjectiveKind.Loot))
+        if (ship.Prey is { } newcomer && SparesNewbie(ship, newcomer, ship.RaidEnds != null)
+            && (ship.Boarded != newcomer || CurrentOrder(ship) is WGCrewObjectiveKind.Loot or WGCrewObjectiveKind.Hold))
         {
             CallOffRun(ship, newcomer);
             if (!free)
@@ -182,7 +182,7 @@ public sealed partial class WGEncounterSystem
         }
 
         // Asked again as the order to dock is given: a raid broken off above may have left nobody aboard.
-        if (status is null or "dock-failed" or "target-lost" && SparesNewbie(ship, prey))
+        if (status is null or "dock-failed" or "target-lost" && SparesNewbie(ship, prey, ship.RaidEnds != null))
         {
             CallOffRun(ship, prey);
             return free;
@@ -198,19 +198,40 @@ public sealed partial class WGEncounterSystem
 
     /// <summary>
     /// Whether a ship is a new player's that this one may not board. Once its crew are aboard the tag changes nothing,
-    /// or a ship could shake off a raid by changing pilots.
+    /// or a ship could shake off a raid by changing pilots. While <paramref name="raiding"/>, having been aboard counts:
+    /// hands carrying loot home don't end it.
     /// </summary>
-    private bool SparesNewbie(WGEncounterShipState ship, EntityUid prey)
+    private bool SparesNewbie(WGEncounterShipState ship, EntityUid prey, bool raiding = false)
     {
-        return _newbies.IsNewbieShip(prey) && ship.RaidEnds == null && !PartyAboard(ship, prey);
+        return _newbies.IsNewbieShip(prey) && !(raiding && ship.Landed == prey) && !PartyAboard(ship, prey);
     }
 
-    /// <summary>Drops a prey and holds, casting off first if already docked with it.</summary>
+    /// <summary>Remembers that the crew have reached the ship they board.</summary>
+    private void NoteLanding(WGEncounterShipState ship, EntityUid prey)
+    {
+        if (ship.Landed != prey && PartyAboard(ship, prey))
+            ship.Landed = prey;
+    }
+
+    /// <summary>Drops a prey and holds, calling back guards on their way over and casting off first if docked with it.</summary>
     private void CallOffRun(WGEncounterShipState ship, EntityUid prey)
     {
         Log.Info($"Encounter ship {ToPrettyString(ship.Grid)} lets {ToPrettyString(prey)} go: it is a new player's ship.");
         ship.Prey = null;
         HuntRecordFor(ship.Grid).Misses = 0;
+        if (ship.RaidEnds != null)
+        {
+            RecallBoardingParty(ship);
+            ship.RaidEnds = null;
+            ship.Boarded = null;
+            var crew = EntityQueryEnumerator<WGCrewComponent>();
+            while (crew.MoveNext(out var member))
+            {
+                if (member.Group == ship.Group)
+                    member.Pursues = true;
+            }
+        }
+
         var queue = new List<WGCrewObjective>();
         if (_docking.AreGridsDocked(ship.Grid, prey))
             queue.Add(new WGCrewObjective { Kind = WGCrewObjectiveKind.Undock });
@@ -243,6 +264,7 @@ public sealed partial class WGEncounterSystem
         {
             ship.RaidEnds = RaidLooting;
             ship.Boarded = prey;
+            ship.Landed = null;
             HuntRecordFor(ship.Grid).Misses = 0;
             // They are here to steal, not to clear the ship: nobody goes looking for a fight.
             var raiders = EntityQueryEnumerator<WGCrewComponent>();
@@ -258,9 +280,11 @@ public sealed partial class WGEncounterSystem
             }
 
             SendBoardingParty(ship, prey);
+            NoteLanding(ship, prey);
             return;
         }
 
+        NoteLanding(ship, prey);
         if (ship.RaidEnds == RaidLooting)
         {
             if (CurrentOrder(ship) != WGCrewObjectiveKind.Loot)
