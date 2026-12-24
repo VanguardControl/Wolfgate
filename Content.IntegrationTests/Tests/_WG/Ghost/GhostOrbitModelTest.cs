@@ -279,7 +279,10 @@ public sealed class GhostOrbitModelTest
         Assert.That(GhostOrbitRoom.Beside(column, 74), Is.EqualTo(74f));
         Assert.That(GhostOrbitRoom.Beside(new UIBox2(10, 100, 138, 420), 74), Is.EqualTo(144f));
 
-        var slots = new UIBox2(10, 10, 618, 74);
+        // Nine slots in a row, each a box of its own.
+        var slots = GhostOrbitRoom.Around(Enumerable.Range(0, 9).Select(i => (UIBox2?) UIBox2.FromDimensions(10 + i * 68, 10, 64, 64)).Append(null));
+        Assert.That(slots, Is.EqualTo(new UIBox2(10, 10, 618, 74)));
+        Assert.That(GhostOrbitRoom.Around(new UIBox2?[] { null }), Is.Null);
         var panelBar = new UIBox2(757, 10, 1270, 80);
         Assert.That(GhostOrbitRoom.Beside(slots, 74), Is.EqualTo(74f));
         Assert.That(GhostOrbitRoom.Between(panelBar, null, 960, 74, 348, actions: slots), Is.EqualTo((80f, 954f)));

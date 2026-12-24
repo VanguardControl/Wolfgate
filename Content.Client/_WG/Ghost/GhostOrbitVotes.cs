@@ -24,19 +24,8 @@ public sealed class GhostOrbitVotes(IUserInterfaceManager ui)
         // A vote that ended or was put up anew leaves the tree.
         _lifted.RemoveAll(lifted => lifted.Vote.Parent != ui.PopupRoot);
 
-        UIBox2? space = null;
-        foreach (var shown in Standing().Select(vote => GhostOrbitRoom.Shown(vote)).Concat(_lifted.Select(lifted => (UIBox2?) lifted.Box)))
-        {
-            // One that came up this frame has no place yet.
-            if (shown is not { } box)
-                continue;
-
-            space = space is { } known
-                ? new UIBox2(MathF.Min(known.Left, box.Left), MathF.Min(known.Top, box.Top), MathF.Max(known.Right, box.Right), MathF.Max(known.Bottom, box.Bottom))
-                : box;
-        }
-
-        return space;
+        // One that came up this frame has no place yet and doesn't count.
+        return GhostOrbitRoom.Around(Standing().Select(vote => GhostOrbitRoom.Shown(vote)).Concat(_lifted.Select(lifted => (UIBox2?) lifted.Box)));
     }
 
     /// <summary>Puts every vote over the windows, where it stands.</summary>

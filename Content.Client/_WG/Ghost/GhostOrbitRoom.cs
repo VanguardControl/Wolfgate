@@ -24,7 +24,28 @@ public static class GhostOrbitRoom
     public static UIBox2? TopBar(IUserInterfaceManager ui) => Shown(ui.GetActiveUIWidgetOrNull<GameTopMenuBar>());
 
     /// <summary>The action buttons: a column on the left, or a row along the top with the chat in a panel of its own.</summary>
-    public static UIBox2? Actions(IUserInterfaceManager ui) => Shown(ui.GetActiveUIWidgetOrNull<ActionsBar>()?.ActionsContainer);
+    public static UIBox2? Actions(IUserInterfaceManager ui)
+    {
+        // The container is held to the width of one button, and a row of them runs out of it.
+        return Around(ui.GetActiveUIWidgetOrNull<ActionsBar>()?.ActionsContainer.GetButtons().Select(button => Shown(button)));
+    }
+
+    /// <summary>The box around all of the boxes there are, or null for none.</summary>
+    public static UIBox2? Around(IEnumerable<UIBox2?>? boxes)
+    {
+        UIBox2? around = null;
+        foreach (var known in boxes ?? Enumerable.Empty<UIBox2?>())
+        {
+            if (known is not { } box)
+                continue;
+
+            around = around is { } all
+                ? new UIBox2(MathF.Min(all.Left, box.Left), MathF.Min(all.Top, box.Top), MathF.Max(all.Right, box.Right), MathF.Max(all.Bottom, box.Bottom))
+                : box;
+        }
+
+        return around;
+    }
 
     public static UIBox2? Chat(IUserInterfaceManager ui) => Shown((ui.ActiveScreen as InGameScreen)?.ChatBox);
 
