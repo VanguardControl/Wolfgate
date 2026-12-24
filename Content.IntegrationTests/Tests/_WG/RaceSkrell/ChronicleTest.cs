@@ -122,6 +122,10 @@ public sealed class ChronicleTest
         {
             Assert.That(chronicles.TryWrite(keeper, book, "a second page"), Is.False, "two pages in one round");
 
+            var page = chronicles.GetChronicle(book.Owner)!.Pages[0].Id;
+            Assert.That(chronicles.TryReadAloud(keeper, book, page), Is.True, "the page wasn't said");
+            Assert.That(chronicles.TryReadAloud(keeper, book, page), Is.False, "no wait between readings");
+
             // What others see is what is signed.
             var inventory = entMan.System<InventorySystem>();
             Assert.That(inventory.TryEquip(signer, entMan.SpawnAttachedTo("ClothingBalaclavaSkiMaskBlack", map.GridCoords), "balaclava", silent: true, force: true));
@@ -174,6 +178,10 @@ public sealed class ChronicleTest
 
             // A second arrival of the same character finds the book it has.
             Assert.That(chronicles.Give(keeper, user, profile, new List<WolfgateChronicleEntry>()), Is.Null, "there are two copies in one round");
+
+            // Pages whose loading began before the removal still hold it.
+            var late = chronicles.Give(signer, user, profile + 1000, stored)!.Value;
+            Assert.That(chronicles.GetChronicle(late)!.Pages.Select(page => page.Text), Is.EqualTo(new[] { "an old page" }), "a removed page came back");
         });
 
         await pair.CleanReturnAsync();

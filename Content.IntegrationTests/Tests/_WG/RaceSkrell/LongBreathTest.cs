@@ -3,6 +3,7 @@ using System;
 using Content.Server._WG.HeldBreath;
 using Content.Server._WG.RaceSkrell.LongBreath;
 using Content.Server.Body.Components;
+using Content.Server.Body.Systems;
 using Content.Shared._WG.Liquids;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Atmos;
@@ -92,6 +93,38 @@ public sealed class LongBreathTest
             Assert.That(entMan.HasComponent<SlowedDownComponent>(skrell), Is.False, "it stays winded");
             Assert.That(breath.Store, Is.InRange(6f, 20f), "10 seconds of good air should give about 15 back");
             Assert.That(held.TryHold((skrell, breath)), Is.False, "it began without a full breath");
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>What counts is one breath out of the room, not all the air in it.</summary>
+    [Test]
+    public async Task GoodAirIsJudgedByTheBreath()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await SkrellTestKit.Deck(pair);
+
+        await server.WaitAssertion(() =>
+        {
+            var skrell = SkrellTestKit.Place(entMan, map, SkrellTestKit.Skrell, 1, 1);
+            Assert.That(IsGood(Atmospherics.OxygenMolesStandard), Is.True, "normal air isn't good enough");
+            Assert.That(IsGood(Atmospherics.OxygenMolesStandard, Gas.CarbonDioxide, 0.5f), Is.True, "what people breathe out spoils a room");
+            Assert.That(IsGood(Atmospherics.OxygenMolesStandard, Gas.Frezon, 0.5f), Is.True, "a trace of a gas hurts like a breath of it");
+            Assert.That(IsGood(Atmospherics.OxygenMolesStandard, Gas.Frezon, 20f), Is.False, "a gas that names itself in its threshold is let pass");
+            Assert.That(IsGood(1f), Is.False, "a breath with next to no oxygen in it fills the lungs");
+
+            bool IsGood(float oxygen, Gas? other = null, float amount = 0f)
+            {
+                var air = new GasMixture(Atmospherics.CellVolume) { Temperature = Atmospherics.T20C };
+                air.AdjustMoles(Gas.Oxygen, oxygen);
+                air.AdjustMoles(Gas.Nitrogen, Atmospherics.MolesCellStandard - oxygen);
+                if (other is { } gas)
+                    air.AdjustMoles(gas, amount);
+
+                return entMan.System<RespiratorSystem>().WgIsGoodBreath((skrell, null), air);
+            }
         });
         await pair.CleanReturnAsync();
     }

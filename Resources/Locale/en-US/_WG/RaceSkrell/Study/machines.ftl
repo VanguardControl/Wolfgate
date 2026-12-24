@@ -1,5 +1,5 @@
 wg-study-machines-ame = An antimatter engine holds its fuel in a magnetic bottle, since nothing solid can. The first ones had a crew who drew lots for the watch.
-wg-study-machines-singularity = The first engineers who tried this called it the kettle. It heats a room so that something else can make power from it.
+wg-study-machines-singularity = The first engineers who tried this called it the kettle, and stood well back. The power comes from its radiation, caught by collectors set around it.
 wg-study-machines-teg = This makes power from one hot pipe beside one cold one. The idea is older than electric light.
 wg-study-machines-rtg = It is a warm lump of metal and some wire, with no moving parts. Probes ran on these for longer than their builders lived.
 wg-study-machines-portable = Portable generators were built for camps and field hospitals. That is why the filler cap is on the outside.

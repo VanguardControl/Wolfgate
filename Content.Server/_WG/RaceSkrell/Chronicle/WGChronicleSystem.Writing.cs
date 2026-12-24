@@ -20,7 +20,9 @@ public sealed partial class WGChronicleSystem
 
     private void OnWrite(Entity<WGChronicleComponent> ent, ref WGChronicleWriteMessage args)
     {
-        TryWrite(args.Actor, ent, args.Text);
+        // The writer's window waits for an answer before it can be typed in again.
+        if (!TryWrite(args.Actor, ent, args.Text))
+            _ui.ServerSendUiMessage(ent.Owner, WGChronicleUiKey.Key, MakePages(ent), args.Actor);
     }
 
     /// <summary>
@@ -122,7 +124,7 @@ public sealed partial class WGChronicleSystem
     {
         var stored = await _db.GetChronicleAsync(chronicle.ProfileId);
         var today = stored.FirstOrDefault(page => page.RoundId == round);
-        chronicle.Pages = stored.Select(ToPage).ToList();
+        chronicle.Pages = ToPages(stored);
         chronicle.Today = today?.Id;
         chronicle.Refused = today?.Text != text;
         if (chronicle.Refused)
@@ -157,9 +159,14 @@ public sealed partial class WGChronicleSystem
         if (!_blocker.CanSpeak(reader))
             return false;
 
-        chronicle.NextReading = _timing.CurTime + ReadingWait;
+        // Chat may still turn it away, such as for its rate limit, and says so itself. Then there is nothing to wait for.
+        _spoke = false;
         _chat.TrySendInGameICMessage(reader, found.Text, InGameICChatType.Speak, ChatTransmitRange.Normal,
             player: actor.PlayerSession, checkRadioPrefix: false);
+        if (!_spoke)
+            return false;
+
+        chronicle.NextReading = _timing.CurTime + ReadingWait;
         return true;
     }
 
@@ -174,6 +181,8 @@ public sealed partial class WGChronicleSystem
     {
         if (await _db.DeleteChronicleEntryAsync(id) is not { } removed)
             return false;
+
+        _removed.Add(id);
 
         _adminLog.Add(LogType.Chat, LogImpact.Medium, $"{admin} removed chronicle page {id} of profile {removed.ProfileId}: {removed.Text}");
         if (_chronicles.TryGetValue(removed.ProfileId, out var chronicle))

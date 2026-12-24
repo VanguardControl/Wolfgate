@@ -108,6 +108,11 @@ public sealed class StudyTest
             Assert.That(study.Describe(historian, banner).Lore, Is.EqualTo("WGAsf"), "no page of the lore book opens");
             Assert.That(study.IsSubject(WGStudyField.History, ore), Is.False);
             Assert.That(study.GetNote(WGStudyField.Stars, ore)?.ID, Is.EqualTo("WGStudyStarsGold"), "a kind of ore has no note from its parent");
+            // Both reach their note through a parent that is abstract.
+            var rock = SkrellTestKit.Place(entMan, map, "AsteroidRockBluespace", 3, 3);
+            var carp = SkrellTestKit.Place(entMan, map, "MobCarp", 5, 3);
+            Assert.That(study.GetNote(WGStudyField.Stars, rock)?.ID, Is.EqualTo("WGStudyStarsAsteroid"));
+            Assert.That(study.GetNote(WGStudyField.Life, carp), Is.Not.Null);
             Assert.That(study.TryLook(historian, ore), Is.False, "a historian knows geology");
             Assert.That(study.TryLook(historian, far), Is.False, "it works across the room");
             Assert.That(study.TryLook(historian, banner), Is.True);

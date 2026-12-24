@@ -1,5 +1,6 @@
 using Content.Shared._EinsteinEngines.Language;
 using Robust.Shared.Map;
+using Robust.Shared.Network;
 using Robust.Shared.Prototypes;
 
 namespace Content.Server._WG.LanguageLessons;
@@ -41,6 +42,10 @@ public sealed partial class WGLessonRequestComponent : Component
 [RegisterComponent, Access(typeof(WGLanguageLessonSystem))]
 public sealed partial class WGLessonComponent : Component
 {
+    /// <summary>The player who began it. Another one in the same body gets nothing from it.</summary>
+    [ViewVariables]
+    public NetUserId? Player;
+
     [ViewVariables]
     public EntityUid Teacher;
 
