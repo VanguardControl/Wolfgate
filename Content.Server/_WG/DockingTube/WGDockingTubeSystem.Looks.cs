@@ -8,6 +8,10 @@ public sealed partial class WGDockingTubeSystem
 {
     private void SetState(Entity<WGDockingTubeComponent> ent, WGDockingTubeState state)
     {
+        // Whatever it was pushing aside gets its own speed back, however the pushing ended.
+        if (state != WGDockingTubeState.Extending)
+            LetGo(ent);
+
         ent.Comp.State = state;
         Dress(ent);
         StopLoops(ent);

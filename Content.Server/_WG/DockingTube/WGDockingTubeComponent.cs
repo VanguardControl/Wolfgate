@@ -185,6 +185,14 @@ public sealed partial class WGDockingTubeComponent : Component
     [ViewVariables]
     public bool Settled;
 
+    /// <summary>Whether the hatch still has to shut once since the passage tore.</summary>
+    [ViewVariables]
+    public bool HatchToShut;
+
+    /// <summary>Whether the port still has to.</summary>
+    [ViewVariables]
+    public bool PortToShut;
+
     /// <summary>Looks in a row that found it overloaded.</summary>
     [ViewVariables]
     public int Overloads;

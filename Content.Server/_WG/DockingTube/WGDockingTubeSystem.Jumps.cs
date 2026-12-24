@@ -12,10 +12,22 @@ public sealed partial class WGDockingTubeSystem
     /// <summary>Ships whose drive has just begun to spool, looked at on the next update when the jump is set up.</summary>
     private readonly HashSet<EntityUid> _spooling = new();
 
-    /// <summary>Passages that couldn't come in for a jump, each with the ship that is jumping.</summary>
-    private readonly Dictionary<EntityUid, EntityUid> _jumping = new();
+    /// <summary>Passages of ships about to jump, watched until each is stowed or torn.</summary>
+    private readonly Dictionary<EntityUid, Jump> _jumping = new();
 
     private readonly List<EntityUid> _settled = new();
+
+    private sealed class Jump(EntityUid ship)
+    {
+        /// <summary>The ship whose drive spools up.</summary>
+        public readonly EntityUid Ship = ship;
+
+        /// <summary>It has been asked to come in.</summary>
+        public bool Tried;
+
+        /// <summary>Those inside know that it can't.</summary>
+        public bool Warned;
+    }
 
     /// <summary>
     /// Clears every passage of the ships about to jump together, and any other ship's passage docked to one of them, while
@@ -63,34 +75,42 @@ public sealed partial class WGDockingTubeSystem
 
             foreach (var tube in JumpingWith(ship))
             {
-                if (tube.Comp.State is not WGDockingTubeState.Leaking and not WGDockingTubeState.Retracting && !ComeIn(tube))
-                {
-                    Warn(tube, "wg-docking-tube-warn-jump");
-                    _jumping[tube] = ship;
-                }
+                _jumping[tube] = new Jump(ship);
             }
         }
 
         _spooling.Clear();
         _settled.Clear();
-        foreach (var (uid, ship) in _jumping)
+        foreach (var (uid, jump) in _jumping)
         {
-            if (!TryComp<WGDockingTubeComponent>(uid, out var comp) || !_out.Contains(uid)
-                || comp.State is WGDockingTubeState.Leaking or WGDockingTubeState.Retracting
-                || TerminatingOrDeleted(ship) || !IsSpooling(ship, out var left))
+            if (!TryComp<WGDockingTubeComponent>(uid, out var comp) || !_out.Contains(uid) || comp.State == WGDockingTubeState.Leaking
+                || TerminatingOrDeleted(jump.Ship) || !IsSpooling(jump.Ship, out var left))
             {
                 _settled.Add(uid);
                 continue;
             }
 
+            // On its way in. If something stops it, it is asked again, or those who got in are warned.
+            if (comp.State == WGDockingTubeState.Retracting)
+            {
+                jump.Tried = true;
+                jump.Warned = false;
+                continue;
+            }
+
+            if ((!jump.Tried || left > comp.LeakTime) && ComeIn((uid, comp)))
+                continue;
+
+            jump.Tried = true;
             if (left <= comp.LeakTime)
             {
                 _settled.Add(uid);
                 Tear((uid, comp), "wg-docking-tube-torn-jump");
             }
-            else if (ComeIn((uid, comp)))
+            else if (!jump.Warned)
             {
-                _settled.Add(uid);
+                jump.Warned = true;
+                Warn((uid, comp), "wg-docking-tube-warn-jump");
             }
         }
 
@@ -121,7 +141,13 @@ public sealed partial class WGDockingTubeSystem
             return false;
 
         _hatches.SetLocked(ent, true);
-        TryShut(ent);
+        if (!TryShut(ent))
+        {
+            // Someone holds the hatch open. Asked again for as long as the drive spools.
+            _hatches.SetLocked(ent, ent.Comp.State != WGDockingTubeState.Out);
+            return false;
+        }
+
         SetState(ent, WGDockingTubeState.Retracting);
         Activate(ent, TimeSpan.Zero);
         Say(ent, Loc.GetString("wg-docking-tube-jump-in"));

@@ -43,9 +43,8 @@ public sealed partial class WGDockingTubeSystem
     /// <summary>Takes the air in the passage into the housing, up to one full passage of it. The rest is lost to space.</summary>
     private void TakeAirBack(WGDockingTubeComponent comp, Mount mount)
     {
-        if (!TryGetTanks(mount, comp.Sections.Count))
-            return;
-
+        // One tile that can't be drained doesn't cost the air of the others.
+        TryGetTanks(mount, comp.Sections.Count);
         foreach (var tank in _tanks)
         {
             _atmos.Merge(comp.Reserve, tank.RemoveRatio(1f));
@@ -70,20 +69,21 @@ public sealed partial class WGDockingTubeSystem
         return TryGetTanks(mount, length) ? AveragePressure() : 0f;
     }
 
-    /// <summary>Collects the passage's tile mixtures. False until atmospherics has caught up with all of them.</summary>
+    /// <summary>
+    /// Collects the passage's tile mixtures. False until atmospherics has caught up with all of them; those it has are
+    /// collected all the same.
+    /// </summary>
     private bool TryGetTanks(Mount mount, int length)
     {
         _tanks.Clear();
         var map = Transform(mount.Grid).MapUid;
         for (var i = 1; i <= length; i++)
         {
-            if (_atmos.GetTileMixture(mount.Grid, map, mount.Tile(i), true) is not { Immutable: false } tank)
-                return false;
-
-            _tanks.Add(tank);
+            if (_atmos.GetTileMixture(mount.Grid, map, mount.Tile(i), true) is { Immutable: false } tank)
+                _tanks.Add(tank);
         }
 
-        return _tanks.Count > 0;
+        return length > 0 && _tanks.Count == length;
     }
 
     private float AveragePressure()

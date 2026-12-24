@@ -53,7 +53,10 @@ public sealed partial class WGDockingTubeVisualizerSystem : EntitySystem
         var query = AllEntityQuery<WGDockingTubeVisualsComponent>();
         while (query.MoveNext(out var uid, out var comp))
         {
-            RemComp<WGDockingTubeDrawnComponent>(uid);
+            // Built anew, but still knowing which layers to take down first.
+            if (TryComp<WGDockingTubeDrawnComponent>(uid, out var drawn))
+                drawn.Piece = null;
+
             Draw((uid, comp));
         }
     }

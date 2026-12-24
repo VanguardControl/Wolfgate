@@ -3,6 +3,8 @@ using Content.Server._WG.Planets.Hop;
 using Content.Server.Shuttles.Components;
 using Content.Server.Shuttles.Systems;
 using Content.Shared.Database;
+using Content.Shared.Doors;
+using Content.Shared.Doors.Components;
 using Content.Shared.Interaction;
 using Content.Shared.Popups;
 using Content.Shared.Shuttles.Components;
@@ -443,20 +445,44 @@ public sealed partial class WGDockingTubeSystem
             return;
 
         AnnounceTear(ent, message);
-        LetGo(ent);
         comp.Torn = true;
         comp.Strained = false;
         comp.LeakUntil = _timing.CurTime + comp.LeakTime;
         SetState(ent, WGDockingTubeState.Leaking);
         UndockPort(comp);
         _hatches.SetLocked(ent, false);
-        TryShut(ent);
-        if (comp.FittedPort is { } port && !TerminatingOrDeleted(port))
-            TryShut(port);
-
+        comp.HatchToShut = !IsShut(ent);
+        comp.PortToShut = comp.FittedPort is { } port && !TerminatingOrDeleted(port) && !IsShut(port);
+        ShutEnds(ent);
         Activate(ent, TimeSpan.Zero);
         var text = Loc.GetString("wg-docking-tube-leaking", ("seconds", (int) comp.LeakTime.TotalSeconds));
         TellInside(ent, text);
+    }
+
+    /// <summary>
+    /// Shuts the ends of a torn passage that haven't been shut yet: one can still be opening, or have someone in it. An end
+    /// that has shut once is left to whoever opens it by hand.
+    /// </summary>
+    private void ShutEnds(Entity<WGDockingTubeComponent> ent)
+    {
+        if (ent.Comp.HatchToShut)
+            TryShut(ent);
+
+        if (ent.Comp.PortToShut && ent.Comp.FittedPort is { } port && !TerminatingOrDeleted(port))
+            TryShut(port);
+    }
+
+    private void OnHatchMoved(Entity<WGDockingTubeComponent> ent, ref DoorStateChangedEvent args)
+    {
+        if (args.State == DoorState.Closed)
+            ent.Comp.HatchToShut = false;
+    }
+
+    private void OnPortMoved(Entity<WGDockingTubePartComponent> ent, ref DoorStateChangedEvent args)
+    {
+        if (args.State == DoorState.Closed && ent.Comp.Tube is { } tube && TryComp<WGDockingTubeComponent>(tube, out var comp)
+            && comp.FittedPort == ent.Owner)
+            comp.PortToShut = false;
     }
 
     /// <summary>Lets some of a torn passage's air out to space, so that it is empty as it goes.</summary>
@@ -471,9 +497,8 @@ public sealed partial class WGDockingTubeSystem
         }
 
         comp.NextStep = _timing.CurTime + (left < comp.WatchTime ? left : comp.WatchTime);
-        if (!TryGetTanks(mount, comp.Sections.Count))
-            return;
-
+        ShutEnds(ent);
+        TryGetTanks(mount, comp.Sections.Count);
         var share = (float) Math.Min(1d, comp.WatchTime / left);
         foreach (var tank in _tanks)
         {
@@ -583,7 +608,6 @@ public sealed partial class WGDockingTubeSystem
     {
         var comp = ent.Comp;
         UndockPort(comp);
-        LetGo(ent);
 
         var grids = new HashSet<EntityUid>();
         if (Transform(ent).GridUid is { } own)
@@ -595,6 +619,8 @@ public sealed partial class WGDockingTubeSystem
         comp.Strained = false;
         comp.Overloads = 0;
         comp.Emptied = false;
+        comp.HatchToShut = false;
+        comp.PortToShut = false;
         _out.Remove(ent);
         SetState(ent, WGDockingTubeState.Stowed);
 
