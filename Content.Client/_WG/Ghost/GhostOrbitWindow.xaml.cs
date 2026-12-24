@@ -40,7 +40,7 @@ public sealed partial class GhostOrbitWindow : FancyWindow
     /// <summary>The sections of the status view, in order.</summary>
     private static readonly GhostOrbitCategory[] StatusOrder =
     {
-        GhostOrbitCategory.Antagonist, GhostOrbitCategory.Alive, GhostOrbitCategory.Critical, GhostOrbitCategory.Disconnected,
+        GhostOrbitCategory.Alive, GhostOrbitCategory.Critical, GhostOrbitCategory.Disconnected,
         GhostOrbitCategory.Dead, GhostOrbitCategory.Xenonid, GhostOrbitCategory.Ship,
     };
 
@@ -122,7 +122,7 @@ public sealed partial class GhostOrbitWindow : FancyWindow
     private void RequestTargets()
     {
         _nextRefresh = _timing.RealTime + RefreshInterval;
-        _entMan.System<GhostOrbitSystem>().RequestTargets();
+        _entMan.System<GhostOrbitSystem>().RequestTargets(npcs: true);
     }
 
     private void OnTargetsReceived(GhostOrbitTargetsEvent ev)
@@ -168,13 +168,10 @@ public sealed partial class GhostOrbitWindow : FancyWindow
 
     /// <summary>
     /// Players and ships under the faction they fly for, the unaligned last; then xenonids, places, live events, NPCs
-    /// and ghosts. Admins keep antagonists on top.
+    /// and ghosts.
     /// </summary>
     private IEnumerable<SectionPlan> FactionView(WolfgateSkin skin)
     {
-        var antagonists = _targets.Where(t => t.Category == GhostOrbitCategory.Antagonist).ToList();
-        if (antagonists.Count > 0)
-            yield return Fixed(GhostOrbitCategory.Antagonist, antagonists, skin);
 
         var independent = Loc.GetString("wg-ghost-orbit-faction-independent");
         var members = _targets.Where(t => t.Category is GhostOrbitCategory.Alive or GhostOrbitCategory.Critical
@@ -200,7 +197,7 @@ public sealed partial class GhostOrbitWindow : FancyWindow
 
     /// <summary>
     /// Every player under their status: alive, critical, SSD, then dead. Xenonids and ships follow, then the rest as in
-    /// the faction view. Admins keep antagonists on top.
+    /// the faction view.
     /// </summary>
     private IEnumerable<SectionPlan> StatusView(WolfgateSkin skin)
     {
@@ -295,7 +292,7 @@ public sealed partial class GhostOrbitWindow : FancyWindow
     /// <summary>Players alive first, then critical, SSD and dead; ships after them.</summary>
     private static int StatusRank(GhostOrbitTarget target) => target.Category switch
     {
-        GhostOrbitCategory.Antagonist or GhostOrbitCategory.Alive => 0,
+        GhostOrbitCategory.Alive => 0,
         GhostOrbitCategory.Critical => 1,
         GhostOrbitCategory.Xenonid => 2,
         GhostOrbitCategory.Disconnected => 3,
@@ -396,7 +393,7 @@ public sealed partial class GhostOrbitWindow : FancyWindow
         int Count(GhostOrbitCategory category) => _targets.Count(t => t.Category == category);
 
         SummaryLabel.Text = Loc.GetString("wg-ghost-orbit-summary",
-            ("players", Count(GhostOrbitCategory.Alive) + Count(GhostOrbitCategory.Critical) + Count(GhostOrbitCategory.Antagonist) + Count(GhostOrbitCategory.Xenonid)),
+            ("players", Count(GhostOrbitCategory.Alive) + Count(GhostOrbitCategory.Critical) + Count(GhostOrbitCategory.Xenonid)),
             ("ssd", Count(GhostOrbitCategory.Disconnected)),
             ("dead", Count(GhostOrbitCategory.Dead)),
             ("ghosts", Count(GhostOrbitCategory.Ghost)),
@@ -432,7 +429,6 @@ public sealed partial class GhostOrbitWindow : FancyWindow
         return category switch
         {
             GhostOrbitCategory.Interest => skin.Accent,
-            GhostOrbitCategory.Antagonist => skin.Danger,
             GhostOrbitCategory.Critical => Color.FromHex("#FF8A3D"),
             GhostOrbitCategory.Alive => skin.Good,
             GhostOrbitCategory.Xenonid => Color.FromHex("#3CCFCF"),

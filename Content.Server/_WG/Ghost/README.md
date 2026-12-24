@@ -69,6 +69,7 @@ The lines show in the client console and in the launcher's `logs/client.stdout.l
 - [`Content.Shared/_WG/Ghost/GhostOrbitDiagnosticsCVars.cs`](../../../Content.Shared/_WG/Ghost/GhostOrbitDiagnosticsCVars.cs)
 - [`Content.Shared/_WG/Ghost/GhostOrbitEvents.cs`](../../../Content.Shared/_WG/Ghost/GhostOrbitEvents.cs)
 - [`Content.Shared/_WG/Ghost/WGGhostHearing.cs`](../../../Content.Shared/_WG/Ghost/WGGhostHearing.cs)
+- [`Content.Shared/_WG/Ghost/WGLiveEventUrgency.cs`](../../../Content.Shared/_WG/Ghost/WGLiveEventUrgency.cs)
 
 ### Client
 
@@ -88,6 +89,7 @@ The lines show in the client console and in the launcher's `logs/client.stdout.l
 - [`Content.IntegrationTests/Tests/_WG/Ghost/GhostNoticeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ghost/GhostNoticeTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Ghost/GhostOrbitConsoleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ghost/GhostOrbitConsoleTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Ghost/GhostOrbitGroupingTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ghost/GhostOrbitGroupingTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Ghost/GhostOrbitListTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ghost/GhostOrbitListTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Ghost/GhostOrbitNullspaceTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ghost/GhostOrbitNullspaceTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Ghost/GhostOrbitShareTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ghost/GhostOrbitShareTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Ghost/GhostOrbitWindowTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ghost/GhostOrbitWindowTest.cs)

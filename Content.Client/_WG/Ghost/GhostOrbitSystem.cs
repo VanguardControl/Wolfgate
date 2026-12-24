@@ -21,10 +21,11 @@ public sealed partial class GhostOrbitSystem : EntitySystem
         SubscribeNetworkEvent<GhostOrbitTargetsEvent>(ev => TargetsReceived?.Invoke(ev));
     }
 
-    public void RequestTargets()
+    /// <summary>Asks for the whole list, with the NPCs or the notices this ghost missed when they are wanted.</summary>
+    public void RequestTargets(bool npcs = false, bool notices = false)
     {
         EntityManager.System<Content.Client._WG.NpcCrew.WGCrewUiDiagnosticsSystem>().Request("ghost");
-        RaiseNetworkEvent(new GhostOrbitRequestEvent());
+        RaiseNetworkEvent(new GhostOrbitRequestEvent { Npcs = npcs, Notices = notices });
     }
 
     public void Orbit(NetEntity target)

@@ -1,4 +1,7 @@
+using System.Numerics;
+using Content.Shared._WG.GhostEvents;
 using Content.Shared.StatusIcon;
+using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization;
 
@@ -11,7 +14,6 @@ namespace Content.Shared._WG.Ghost;
 public enum GhostOrbitCategory : byte
 {
     Interest,
-    Antagonist,
     Critical,
     Alive,
     Xenonid,
@@ -57,27 +59,83 @@ public record struct GhostOrbitTarget
     /// <summary>Only listed because the viewer is an admin (admin warp points, admin ghosts).</summary>
     public bool AdminOnly;
 
-    /// <summary>Sort rank inside the section, lowest first. Only the Xenonids section uses it.</summary>
+    /// <summary>Sort rank among the xenonids, lowest first. Nothing else uses it.</summary>
     public int Order;
 
     /// <summary>The faction of a player or ship, by its company's family, or null for none.</summary>
     public string? Faction;
 
-    /// <summary>The faction's colour, for its section in the Faction view.</summary>
+    /// <summary>The faction's own colour, for its mark.</summary>
     public Color? FactionColor;
 
-    /// <summary>Where the target is: the sector, a world, or in transit. For the Place view.</summary>
+    /// <summary>A few letters for the faction, shown with its colour.</summary>
+    public string? FactionTag;
+
+    /// <summary>Where the target is: the sector, a world, or in transit.</summary>
     public string? Place;
 
     /// <summary>Sort rank of <see cref="Place"/>: the sector first, then worlds, then transit and the rest.</summary>
     public int PlaceOrder;
+
+    /// <summary>
+    /// The ship or site it is aboard, by grid; a ship's own grid for a ship. Invalid for anything afloat or on a planet's
+    /// ground. A ship is listed as a target of its own, a site in <see cref="GhostOrbitTargetsEvent.Sites"/>.
+    /// </summary>
+    public NetEntity Hull;
+
+    /// <summary>The map it is on and where on it, to the metre, so the client can tell what is near.</summary>
+    public MapId Map;
+    public Vector2 Position;
+
+    /// <summary>A ship's owner as its deed names them.</summary>
+    public string? OwnerName;
+
+    /// <summary>
+    /// A ship's owner among the listed targets, or invalid. Admins get whoever plays on the owner's account; everybody
+    /// else only a listed character with the name on the deed, since the account would tie two characters together.
+    /// </summary>
+    public NetEntity Owner;
+
+    /// <summary>How pressing a live event is. Only live events use it.</summary>
+    public WGLiveEventUrgency Urgency;
+
+    /// <summary>When a live event began, in game time.</summary>
+    public TimeSpan? StartedAt;
+
+    /// <summary>The account playing the target, or owning a ship. Only in an admin's list.</summary>
+    public string? Username;
+
+    /// <summary>That account's playtime. Only in an admin's list.</summary>
+    public TimeSpan? Playtime;
+
+    /// <summary>Whether the player is an antagonist. Only in an admin's list.</summary>
+    public bool Antagonist;
+}
+
+/// <summary>A station, outpost or other hull that is nobody's ship, with something listed aboard.</summary>
+[Serializable, NetSerializable]
+public record struct GhostOrbitSite
+{
+    public NetEntity Grid;
+    public string Name;
+    public string? Place;
+    public int PlaceOrder;
+    public MapId Map;
+    public Vector2 Position;
 }
 
 /// <summary>
 /// Client asks for everything it can orbit. Answered with <see cref="GhostOrbitTargetsEvent"/>.
 /// </summary>
 [Serializable, NetSerializable]
-public sealed class GhostOrbitRequestEvent : EntityEventArgs;
+public sealed class GhostOrbitRequestEvent : EntityEventArgs
+{
+    /// <summary>List NPCs too. Without it the answer only counts them.</summary>
+    public bool Npcs;
+
+    /// <summary>Send the ghost notices of the last few minutes as well.</summary>
+    public bool Notices;
+}
 
 [Serializable, NetSerializable]
 public sealed class GhostOrbitTargetsEvent(List<GhostOrbitTarget> targets, int burrowedLarva = 0) : EntityEventArgs
@@ -86,6 +144,20 @@ public sealed class GhostOrbitTargetsEvent(List<GhostOrbitTarget> targets, int b
 
     /// <summary>Burrowed larva waiting across all hives.</summary>
     public int BurrowedLarva = burrowedLarva;
+
+    public List<GhostOrbitSite> Sites = new();
+
+    /// <summary>How many NPCs there are, listed or not.</summary>
+    public int Npcs;
+
+    /// <summary>Whether <see cref="Targets"/> has the NPCs in it.</summary>
+    public bool NpcsListed;
+
+    /// <summary>Whether this is an admin's list, with usernames and the rest.</summary>
+    public bool Admin;
+
+    /// <summary>Notices sent before this ghost could see them, oldest first, when they were asked for.</summary>
+    public List<GhostNoticeEvent> Notices = new();
 }
 
 /// <summary>
@@ -95,4 +167,26 @@ public sealed class GhostOrbitTargetsEvent(List<GhostOrbitTarget> targets, int b
 public sealed class GhostOrbitWarpEvent(NetEntity target) : EntityEventArgs
 {
     public NetEntity Target = target;
+}
+
+/// <summary>Client asks about one target, for a menu folded up to its bar. Answered with <see cref="GhostOrbitWatchEvent"/>.</summary>
+[Serializable, NetSerializable]
+public sealed class GhostOrbitWatchRequestEvent(NetEntity target) : EntityEventArgs
+{
+    public NetEntity Target = target;
+}
+
+[Serializable, NetSerializable]
+public sealed class GhostOrbitWatchEvent(NetEntity entity, GhostOrbitTarget? target, string? hull, bool admin) : EntityEventArgs
+{
+    public NetEntity Entity = entity;
+
+    /// <summary>The target as the list would have it, or null when the viewer can't orbit it.</summary>
+    public GhostOrbitTarget? Target = target;
+
+    /// <summary>The name of the ship or site it is aboard.</summary>
+    public string? Hull = hull;
+
+    /// <summary>Whether <see cref="Target"/> comes from an admin's list.</summary>
+    public bool Admin = admin;
 }
