@@ -15,7 +15,9 @@ A Diona opens a seat for its stomach and one for its lungs, and ghosts take them
 - No seat opens within five minutes of being hurt, and nobody who died in the last 30 minutes gets one. A body that dies after its player
   has left it counts as that player's death.
 - A seat can be set to walk its nymph: `WGNymphSentEvent` then puts that mind in it and leaves the Diona in its body.
-- When the body dies or comes apart, its seats are emptied, and the minds in them are ghosts again.
+- When the body dies, comes apart or goes into cryosleep (`WGCryoStoringEvent`), its seats are emptied, and the minds in them are ghosts again.
+- Both windows answer only to the entity they are on (`IsOwn`, and `BoundUserInterfaceMessageAttempt` for opening them). They follow the usual
+  interaction rules, so the body's window doesn't work in cuffs or while stunned. The owner's own action to take a lent body back always does.
 
 ### Handing the body over
 
@@ -29,8 +31,8 @@ A Diona opens a seat for its stomach and one for its lungs, and ghosts take them
 - `WGBorrowedBodyComponent` marks a body that its owner doesn't play, and a clone made of it. `WGBorrowedBodySystem` then takes the bank account
   off it (which also closes the shift end panel), shuts the consoles in `WGCouncilComponent.Personal` and PDAs, and keeps it out of cryosleep.
   Signing, answering for a ship, trading with a trader, and saving items and flags to a profile are refused where they happen. The owner's paid
-  augments are saved to the owner, and can't be cut out meanwhile (`WGOperationAttemptEvent`). The ID card, the PDA and any bag with one or a deposit box in it
-  stay on the body. The ID card still opens doors, and still flies the owner's ship.
+  augments are saved to the owner, and can't be cut out meanwhile (`WGOperationAttemptEvent`). Whoever plays the body can't take off the ID card, the PDA or any bag
+  with one or a deposit box in it. Others strip it as usual. The ID card still opens doors, and still flies the owner's ship.
 - Nobody becomes an antagonist in a lent body or in a seat (`IsHandedOver`).
 - Its nymphs go with the body. A borrower can send, pluck and throw them, and can't give one up. When the body is given for good, extra
   nymphs that are out come home to the new one (`WGCrowdSystem.PassOn`).
@@ -399,6 +401,12 @@ costs 66 hunger and 120 thirst, spread over the time, and stops growing rather t
   - the stricter of both players on a lent body
 - [`Content.Server/_Mono/Cloning/GeneticCloningSystem.cs`](../../_Mono/Cloning/GeneticCloningSystem.cs): a Diona that gathered its nymphs has a body, wherever its player is now
 - [`Content.Server/_Mono/Persistence/PersistentProfileSystem.Flags.cs`](../../_Mono/Persistence/PersistentProfileSystem.Flags.cs): what is on a body lent to someone isn't saved to the character of who has it
+- [`Content.Server/_NF/CryoSleep/CryoSleepSystem.cs`](../../_NF/CryoSleep/CryoSleepSystem.cs)
+  - minds in its own seats are put out when it is stored
+  - whoever sits in a Diona's body is put out of it before it is stored
+- [`Content.Server/_NF/Shipyard/Systems/ShipyardSystem.Consoles.cs`](../../_NF/Shipyard/Systems/ShipyardSystem.Consoles.cs)
+  - asked about a body that goes into cryosleep
+  - a mind in this body's own seat is put out when it is stored
 - [`Content.Server/_NF/StationEvents/EventSystems/LinkedLifecycleGridSystem.cs`](../../_NF/StationEvents/EventSystems/LinkedLifecycleGridSystem.cs): a mind in a Diona's seat goes where the body goes, not out of it
 - [`Content.Server/Administration/Commands/AGhostCommand.cs`](../../Administration/Commands/AGhostCommand.cs): a mind out in something else, such as a nymph, leaves it first, or the visit is refused
 - [`Content.Server/Antag/AntagSelectionSystem.cs`](../../Antag/AntagSelectionSystem.cs): nobody is made an antagonist in a body that is lent, or in a seat inside one

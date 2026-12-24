@@ -176,7 +176,7 @@
   - A mind in a seat sees and hears what you do. It talks inside your head, or out loud through your mouth under its own name.
   - You can hush a seat for 5 minutes or empty it at any time. You can also speak to your council alone.
   - A mind can walk the nymph it belongs to when you send that out, while you stay in your body.
-  - Seats don't open within 5 minutes of being hurt, and nobody who died in the last 30 minutes can take one. If you die, they are ghosts again.
+  - Seats don't open within 5 minutes of being hurt, and nobody who died in the last 30 minutes can take one. If you die or go into cryosleep, they are ghosts again.
 
   You can hand the body itself to one of them.
 

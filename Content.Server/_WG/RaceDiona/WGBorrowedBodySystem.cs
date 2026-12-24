@@ -234,9 +234,10 @@ public sealed partial class WGBorrowedBodySystem : EntitySystem
             && containers.Containers.Values.Any(container => container.ContainedEntities.Any(Carries));
     }
 
+    /// <summary>Only for whoever plays the body. Others strip it as they would any.</summary>
     private void OnUnequipping(Entity<WGBorrowedBodyComponent> ent, ref IsUnequippingAttemptEvent args)
     {
-        if (args.UnEquipTarget != ent.Owner)
+        if (args.UnEquipTarget != ent.Owner || args.Unequipee != ent.Owner)
             return;
 
         // What hangs on a jumpsuit comes off with it.
@@ -296,10 +297,16 @@ public sealed partial class WGBorrowedBodySystem : EntitySystem
         _popup.PopupEntity(Loc.GetString("wg-diona-borrowed-refuse-console"), ent, ent);
     }
 
+    /// <summary>Whether something puts people away in cryosleep.</summary>
+    public bool IsCryo(EntityUid uid)
+    {
+        return HasComp<CryoSleepComponent>(uid) || HasComp<CryostorageComponent>(uid);
+    }
+
     /// <summary>Cryosleep takes a character out of the round, which is for its own player to decide.</summary>
     private void OnInsertAttempt(Entity<WGBorrowedBodyComponent> ent, ref ContainerGettingInsertedAttemptEvent args)
     {
-        if (!HasComp<CryoSleepComponent>(args.Container.Owner) && !HasComp<CryostorageComponent>(args.Container.Owner))
+        if (!IsCryo(args.Container.Owner))
             return;
 
         args.Cancel();

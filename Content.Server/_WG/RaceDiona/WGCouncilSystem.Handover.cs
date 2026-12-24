@@ -9,6 +9,7 @@ using Content.Shared.Mind;
 using Content.Shared.Mind.Components;
 using Content.Shared.Mobs;
 using Content.Shared.Popups;
+using Robust.Shared.Containers;
 using Robust.Shared.Enums;
 using Robust.Shared.Player;
 
@@ -26,6 +27,7 @@ public sealed partial class WGCouncilSystem
         SubscribeLocalEvent<WGCouncilComponent, MindUnvisitedMessage>(OnBodyUnvisited);
         SubscribeLocalEvent<WGCouncilComponent, MindRemovedMessage>(OnBodyLeft);
         SubscribeLocalEvent<WGCouncilComponent, MobStateChangedEvent>(OnBodyState);
+        SubscribeLocalEvent<WGCouncilComponent, ContainerGettingInsertedAttemptEvent>(OnBodyInserted);
         // Ahead of the snapshot a gibbed Diona is remembered by, which is to be of its owner's body.
         SubscribeLocalEvent<WGCouncilComponent, BeforeGibbedEvent>(OnBodyGibbed, before: [typeof(WGGestaltSystem)]);
         // Ahead of the mind system, which would leave each player in whatever they are visiting.
@@ -51,7 +53,7 @@ public sealed partial class WGCouncilSystem
 
     private void OnOffer(Entity<WGCouncilComponent> ent, ref WGOfferBodyMessage args)
     {
-        if (!args.ForGood && !ent.Comp.Times.Contains(args.Minutes) || !ent.Comp.Seats.TryGetValue(args.Part, out var uid)
+        if (!IsOwn(ent, args) || !args.ForGood && !ent.Comp.Times.Contains(args.Minutes) || !ent.Comp.Seats.TryGetValue(args.Part, out var uid)
             || !TryComp<WGCouncilSeatComponent>(uid, out var seat))
             return;
 
@@ -73,7 +75,7 @@ public sealed partial class WGCouncilSystem
 
     private void OnAnswer(Entity<WGCouncilSeatComponent> ent, ref WGAnswerOfferMessage args)
     {
-        if (args.Actor != ent.Owner || !TryComp<WGCouncilComponent>(ent.Comp.Body, out var council) || council.OfferedTo == null || council.OfferedTo != ent.Comp.Part)
+        if (!IsOwn(ent, args) || !TryComp<WGCouncilComponent>(ent.Comp.Body, out var council) || council.OfferedTo == null || council.OfferedTo != ent.Comp.Part)
             return;
 
         var body = new Entity<WGCouncilComponent>(ent.Comp.Body, council);
@@ -313,12 +315,13 @@ public sealed partial class WGCouncilSystem
 
     private void OnGiveBack(Entity<WGCouncilComponent> ent, ref WGGiveBodyBackMessage args)
     {
-        EndLoan(ent, null);
+        if (IsOwn(ent, args))
+            EndLoan(ent, null);
     }
 
     private void OnTakeBack(Entity<WGCouncilSeatComponent> ent, ref WGTakeBodyBackMessage args)
     {
-        if (args.Actor == ent.Owner)
+        if (IsOwn(ent, args))
             TakeBack(ent);
     }
 
@@ -419,6 +422,16 @@ public sealed partial class WGCouncilSystem
         EndLoan(ent, "wg-diona-council-back-hurt");
         if (args.NewMobState == MobState.Dead)
             EmptyAll(ent);
+    }
+
+    /// <summary>No lent body goes into cryosleep, also not one its own player has borrowed back. WGBorrowedBodySystem sees to the rest.</summary>
+    private void OnBodyInserted(Entity<WGCouncilComponent> ent, ref ContainerGettingInsertedAttemptEvent args)
+    {
+        if (ent.Comp.LenderSeat == null || HasComp<WGBorrowedBodyComponent>(ent) || !_borrowed.IsCryo(args.Container.Owner))
+            return;
+
+        args.Cancel();
+        _popup.PopupEntity(Loc.GetString("wg-diona-borrowed-refuse-cryo"), ent, ent);
     }
 
     private void OnBodyGibbed(Entity<WGCouncilComponent> ent, ref BeforeGibbedEvent args)

@@ -130,6 +130,10 @@ public sealed partial class WGWalkedNymphComponent : Component
     public EntityUid Seat;
 }
 
+/// <summary>Raised on a body that is about to be put away in cryosleep, while it and everyone in it are still where they were.</summary>
+[ByRefEvent]
+public readonly record struct WGCryoStoringEvent;
+
 /// <summary>Raised on a Diona when a nymph has climbed down. Handled, somebody else than its player walks it.</summary>
 [ByRefEvent]
 public record struct WGNymphSentEvent(EntityUid Nymph, WGNymphPart Part, bool Handled = false);

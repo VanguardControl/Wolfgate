@@ -96,6 +96,7 @@ public sealed partial class WGCouncilSystem : EntitySystem
         SubscribeLocalEvent<WGCouncilComponent, WGNymphSentEvent>(OnNymphSent);
         SubscribeLocalEvent<WGCouncilComponent, WGNymphRecallEvent>(OnNymphRecalled);
         SubscribeLocalEvent<WGCouncilComponent, BoundUserInterfaceMessageAttempt>(OnBodyMessage);
+        SubscribeLocalEvent<WGCouncilComponent, WGCryoStoringEvent>(OnCryoStoring);
         Subs.BuiEvents<WGCouncilComponent>(WGCouncilUiKey.Body, subs =>
         {
             subs.Event<WGSeatOrderMessage>(OnSeatOrder);
@@ -104,6 +105,7 @@ public sealed partial class WGCouncilSystem : EntitySystem
             subs.Event<WGGiveBodyBackMessage>(OnGiveBack);
         });
 
+        SubscribeLocalEvent<WGCouncilSeatComponent, BoundUserInterfaceMessageAttempt>(OnSeatMessage);
         SubscribeLocalEvent<WGCouncilSeatComponent, TakeGhostRoleEvent>(OnSeatTaken);
         SubscribeLocalEvent<WGCouncilSeatComponent, MindRemovedMessage>(OnSeatLeft);
         SubscribeLocalEvent<WGCouncilSeatComponent, CheckTargetedSpeechEvent>(OnSeatSpeech);
@@ -130,7 +132,7 @@ public sealed partial class WGCouncilSystem : EntitySystem
 
     private void OnMapInit(Entity<WGCouncilComponent> ent, ref MapInitEvent args)
     {
-        _ui.SetUi(ent.Owner, WGCouncilUiKey.Body, new InterfaceData("WGCouncilBoundUserInterface", requireInputValidation: false));
+        _ui.SetUi(ent.Owner, WGCouncilUiKey.Body, new InterfaceData("WGCouncilBoundUserInterface"));
     }
 
     /// <inheritdoc/>
@@ -171,7 +173,7 @@ public sealed partial class WGCouncilSystem : EntitySystem
 
     private void OnGetVerbs(Entity<WGCouncilComponent> ent, ref GetVerbsEvent<Verb> args)
     {
-        if (args.User != ent.Owner)
+        if (args.User != ent.Owner || !args.CanInteract)
             return;
 
         args.Verbs.Add(new Verb
@@ -186,17 +188,30 @@ public sealed partial class WGCouncilSystem : EntitySystem
         });
     }
 
-    /// <summary>The window is for whoever has the body, and nobody who only sees it.</summary>
+    /// <summary>The window is for whoever has the body, and nobody else can open it or send anything through it.</summary>
     private void OnBodyMessage(Entity<WGCouncilComponent> ent, ref BoundUserInterfaceMessageAttempt args)
     {
         if (args.UiKey is WGCouncilUiKey.Body && args.Actor != ent.Owner)
             args.Cancel();
     }
 
+    /// <summary>So is the window of a seat.</summary>
+    private void OnSeatMessage(Entity<WGCouncilSeatComponent> ent, ref BoundUserInterfaceMessageAttempt args)
+    {
+        if (args.UiKey is WGCouncilUiKey.Seat && args.Actor != ent.Owner)
+            args.Cancel();
+    }
+
+    /// <summary>Whether a message comes from the one whose window it is. Every handler of both windows asks this first.</summary>
+    private static bool IsOwn(EntityUid uid, BoundUserInterfaceMessage args)
+    {
+        return args.Actor == uid;
+    }
+
     private void OnSeatOrder(Entity<WGCouncilComponent> ent, ref WGSeatOrderMessage args)
     {
         // Someone who has the body for a time doesn't run its council.
-        if (ent.Comp.LenderSeat != null || !Parts.Contains(args.Part))
+        if (!IsOwn(ent, args) || ent.Comp.LenderSeat != null || !Parts.Contains(args.Part))
             return;
 
         var seat = ent.Comp.Seats.TryGetValue(args.Part, out var uid) && TryComp<WGCouncilSeatComponent>(uid, out var comp)
@@ -304,7 +319,7 @@ public sealed partial class WGCouncilSystem : EntitySystem
             _actions.AddAction(seat, action);
         }
 
-        _ui.SetUi(seat, WGCouncilUiKey.Seat, new InterfaceData("WGCouncilSeatBoundUserInterface", requireInputValidation: false));
+        _ui.SetUi(seat, WGCouncilUiKey.Seat, new InterfaceData("WGCouncilSeatBoundUserInterface"));
         return (seat, comp);
     }
 
@@ -344,6 +359,13 @@ public sealed partial class WGCouncilSystem : EntitySystem
             if (TryComp<WGCouncilSeatComponent>(uid, out var seat))
                 Empty(ent, (uid, seat));
         }
+    }
+
+    /// <summary>Nobody is put away with someone else's body: the seats are emptied first, and closed to ghosts.</summary>
+    private void OnCryoStoring(Entity<WGCouncilComponent> ent, ref WGCryoStoringEvent args)
+    {
+        EndLoan(ent, null);
+        EmptyAll(ent);
     }
 
     private void OnSeatTaken(Entity<WGCouncilSeatComponent> ent, ref TakeGhostRoleEvent args)
@@ -440,6 +462,9 @@ public sealed partial class WGCouncilSystem : EntitySystem
 
     private void OnSpeakInward(Entity<WGCouncilComponent> ent, ref WGSpeakInwardMessage args)
     {
+        if (!IsOwn(ent, args))
+            return;
+
         ent.Comp.Inward = !ent.Comp.Inward;
         _popup.PopupEntity(Loc.GetString(ent.Comp.Inward ? "wg-diona-council-inward" : "wg-diona-council-outward"), ent, ent);
         UpdateWindow(ent);

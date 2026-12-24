@@ -1,6 +1,7 @@
 #nullable enable
 using System.Linq;
 using Content.IntegrationTests.Pair;
+using Content.Server._NF.CryoSleep;
 using Content.Server._WG.RaceDiona;
 using Content.Server.Administration.Managers;
 using Content.Server.Body.Systems;
@@ -18,10 +19,12 @@ using Content.Shared.Damage;
 using Content.Shared.Database;
 using Content.Shared.Ghost;
 using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Inventory;
 using Content.Shared.Mind;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Roles;
+using Content.Shared.Strip.Components;
 using Content.Shared.UserInterface;
 using Content.Shared.Verbs;
 using Robust.Shared.Enums;
@@ -201,6 +204,150 @@ public sealed class CouncilTest
             hurt.DamageDict["Blunt"] = 5;
             entMan.System<DamageableSystem>().TryChangeDamage(diona, hurt, ignoreResistances: true);
             Assert.That(council.WhyNotHandOver(diona, seat, false), Is.EqualTo("wg-diona-council-refuse-fight"));
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// A real client sends all there is to send for a body that isn't its own, from a seat in it and from beside it, and none of it does
+    /// anything. The same way, what is its own to send works.
+    /// </summary>
+    [Test]
+    public async Task OnlyTheBodyRunsItsCouncil()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { DummyTicker = false, Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var council = entMan.System<WGCouncilSystem>();
+        var ui = entMan.System<SharedUserInterfaceSystem>();
+        var minds = entMan.System<MindSystem>();
+        // The connected player is the guest here.
+        var table = await Sit(pair, swap: true);
+        var diona = table.Diona;
+        var seat = diona.Comp.Seats[WGNymphPart.Stomach];
+        await pair.RunTicksSync(10);
+
+        await SendAll();
+        await Untouched(seat);
+
+        // What is its own to answer goes through, and so does giving the body back while it has it.
+        await server.WaitAssertion(() =>
+        {
+            Offer(entMan, diona, 5, false);
+            Assert.That(diona.Comp.OfferedTo, Is.EqualTo(WGNymphPart.Stomach));
+        });
+        await FromClient(pair, seat, WGCouncilUiKey.Seat, new OpenBoundInterfaceMessage(), new WGAnswerOfferMessage(true));
+        await server.WaitAssertion(() => Assert.That(table.Other.AttachedEntity, Is.EqualTo(diona.Owner), "the test's messages don't arrive"));
+
+        // The owner's seat isn't the borrower's to use either.
+        await FromClient(pair, diona.Comp.LenderSeat!.Value, WGCouncilUiKey.Seat, new OpenBoundInterfaceMessage(), new WGTakeBodyBackMessage());
+        await server.WaitAssertion(() => Assert.That(table.Other.AttachedEntity, Is.EqualTo(diona.Owner)));
+        await FromClient(pair, diona, WGCouncilUiKey.Body, new OpenBoundInterfaceMessage(), new WGGiveBodyBackMessage());
+        await Untouched(seat);
+
+        // Somebody who only stands there.
+        EntityUid human = default;
+        await server.WaitAssertion(() =>
+        {
+            human = entMan.SpawnAttachedTo("MobHuman", entMan.GetComponent<TransformComponent>(diona).Coordinates);
+            DionaTestKit.Protect(entMan, human);
+            minds.TransferTo(minds.GetMind(seat)!.Value, human);
+        });
+        await pair.RunTicksSync(10);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(table.Other.AttachedEntity, Is.EqualTo(human));
+            Assert.That(council.TryOpenSeat(diona, WGNymphPart.Stomach), Is.True);
+        });
+        await SendAll();
+        await Untouched(human);
+        await pair.CleanReturnAsync();
+        return;
+
+        async Task SendAll()
+        {
+            await FromClient(pair, diona, WGCouncilUiKey.Body,
+                new OpenBoundInterfaceMessage(),
+                new WGSeatOrderMessage(WGNymphPart.Lungs, WGSeatOrder.Open),
+                new WGSeatOrderMessage(WGNymphPart.Stomach, WGSeatOrder.Hush),
+                new WGSeatOrderMessage(WGNymphPart.Stomach, WGSeatOrder.Walk),
+                new WGSpeakInwardMessage(),
+                new WGOfferBodyMessage(WGNymphPart.Stomach, 0, true),
+                new WGGiveBodyBackMessage(),
+                new WGSeatOrderMessage(WGNymphPart.Stomach, WGSeatOrder.Empty));
+        }
+
+        async Task Untouched(EntityUid guest)
+        {
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(ui.IsUiOpen(diona.Owner, WGCouncilUiKey.Body, guest), Is.False, "opened somebody else's window");
+                Assert.That(table.Owner.AttachedEntity, Is.EqualTo(diona.Owner));
+                Assert.That(table.Other.AttachedEntity, Is.EqualTo(guest));
+                Assert.That(diona.Comp.Seats.Keys, Is.EquivalentTo(new[] { WGNymphPart.Stomach }));
+                Assert.That(diona.Comp.OfferedTo, Is.Null);
+                Assert.That(diona.Comp.LenderSeat, Is.Null);
+                Assert.That(diona.Comp.Inward, Is.False);
+                var comp = entMan.GetComponent<WGCouncilSeatComponent>(diona.Comp.Seats[WGNymphPart.Stomach]);
+                Assert.That(comp.HushedUntil, Is.EqualTo(TimeSpan.Zero));
+                Assert.That(comp.Walks, Is.False);
+            });
+        }
+    }
+
+    /// <summary>Whoever plays a borrowed body can't take its card off. Anyone else can, as with any body, alive or dead.</summary>
+    [Test]
+    public async Task OthersCanStripABorrowedBody()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { DummyTicker = false, Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var inventory = entMan.System<InventorySystem>();
+        var table = await Sit(pair);
+        var diona = table.Diona;
+
+        await server.WaitAssertion(() =>
+        {
+            var at = entMan.GetComponent<TransformComponent>(diona).Coordinates;
+            var officer = entMan.SpawnAttachedTo("MobHuman", at);
+            entMan.EnsureComponent<StrippingComponent>(officer);
+            Assert.That(inventory.TryEquip(diona, entMan.SpawnAttachedTo("PassengerIDCard", at), "id", force: true), Is.True);
+            Assert.That(inventory.CanUnequip(diona, diona, "id", out var own), Is.True, own);
+            var seat = diona.Comp.Seats[WGNymphPart.Stomach];
+            entMan.System<WGCouncilSystem>().GiveForGood(diona, (seat, entMan.GetComponent<WGCouncilSeatComponent>(seat)));
+
+            Assert.That(inventory.CanUnequip(diona, diona, "id", out _), Is.False, "whoever plays it can take the card off");
+            Assert.That(inventory.CanUnequip(officer, diona, "id", out var alive), Is.True, alive);
+            entMan.System<MobStateSystem>().ChangeMobState(diona, MobState.Dead);
+            Assert.That(inventory.CanUnequip(officer, diona, "id", out var dead), Is.True, dead);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A Diona with company goes into cryosleep, and its company doesn't.</summary>
+    [Test]
+    public async Task CryosleepTakesOnlyTheBody()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { DummyTicker = false, Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var cryo = entMan.System<CryoSleepSystem>();
+        var table = await Sit(pair);
+        var diona = table.Diona;
+
+        await server.WaitAssertion(() =>
+        {
+            var xform = entMan.GetComponent<TransformComponent>(diona);
+            var map = xform.MapID;
+            var pod = entMan.SpawnAttachedTo("MachineCryoSleepPod", xform.Coordinates);
+            Assert.That(cryo.InsertBody(diona, entMan.GetComponent<CryoSleepComponent>(pod), false), Is.True, "refused for the mind in its seat");
+            Assert.That(diona.Comp.Seats, Has.Count.EqualTo(1), "lost its seat before it was stored");
+
+            cryo.CryoStoreBody(diona, pod);
+            Assert.That(xform.MapID, Is.Not.EqualTo(map), "it wasn't stored");
+            Assert.That(diona.Comp.Seats, Is.Empty);
+            Assert.That(entMan.HasComponent<GhostComponent>(table.Other.AttachedEntity), Is.True);
+            Assert.That(entMan.GetComponent<TransformComponent>(table.Other.AttachedEntity!.Value).MapID, Is.EqualTo(map), "a guest was put away with it");
         });
         await pair.CleanReturnAsync();
     }
@@ -402,6 +549,21 @@ public sealed class CouncilTest
         return session;
     }
 
+    /// <summary>What a client puts on the wire for a window, whether or not it has that window open.</summary>
+    private static async Task FromClient(TestPair pair, EntityUid uid, WGCouncilUiKey key, params BoundUserInterfaceMessage[] messages)
+    {
+        var target = pair.Server.EntMan.GetNetEntity(uid);
+        var wrap = typeof(BoundUserInterfaceMessage).Assembly.GetType("Robust.Shared.GameObjects.BoundUIWrapMessage", true)!;
+        await pair.Client.WaitPost(() =>
+        {
+            foreach (var message in messages)
+            {
+                pair.Client.EntMan.EntityNetManager!.SendSystemNetworkMessage((EntityEventArgs) Activator.CreateInstance(wrap, target, message, key)!);
+            }
+        });
+        await pair.RunTicksSync(10);
+    }
+
     private static int On(IEntityManager entMan, IPrototypeManager prototypes, EntityUid body)
     {
         var consent = entMan.System<SharedConsentSystem>();
@@ -410,9 +572,11 @@ public sealed class CouncilTest
 
     private static void Send<T>(IEntityManager entMan, EntityUid uid, T message, WGCouncilUiKey key) where T : BoundUserInterfaceMessage
     {
+        // Through the same checks as what a client sends, and as the one whose window it is.
+        var ui = entMan.System<SharedUserInterfaceSystem>();
+        ui.OpenUi(uid, key, uid);
         message.Actor = uid;
-        message.UiKey = key;
-        entMan.EventBus.RaiseLocalEvent(uid, message);
+        ui.RaiseUiMessage(uid, key, message);
     }
 
     private static void Offer(IEntityManager entMan, EntityUid diona, int minutes, bool forGood)
