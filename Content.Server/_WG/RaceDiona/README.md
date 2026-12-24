@@ -69,6 +69,24 @@ A nymph that was sent out climbs into a vending machine, a jukebox, an arcade ca
   rubbish. It can't get into one that is about to flush. Other machines hold it in a container of ours.
 - `EntGotRemovedFromContainerMessage` ends it whatever the way out was. A machine that is destroyed drops the nymph first.
 
+## Throw a nymph
+
+A Diona plucks its stomach, its lungs or an extra nymph in one second, tells it to fetch or to cling, and it is thrown
+(`WGThrownNymphSystem`).
+
+- In a hand it is an item, `WGHeldNymph`, with the animal itself in a container inside. The part is out as with Send one out, so
+  what its absence and its loss cost is kept in one place (`LetOut`, `Lose`). The item watches where it is: in any container it
+  stays an item, and on the ground the animal gets out and the item is gone.
+- It acts once a thrown item has stopped sliding, or as soon as it hits a person. The order counts whoever threw it, up to 6 tiles.
+- Fetch: the nearest small loose thing within a tile, or the hat of the person it hit. `IsSoftHat` refuses all that armours,
+  seals, hides the face or guards the eyes. IDs, PDAs, weapons and anything with a creature in it are refused as well.
+- Cling: 15 seconds in a container on the person that shows its contents, so it is drawn over them and over a cloak. They are 25%
+  slower. Anyone pulls it off in a second and has it in hand. Fire, a locker, death and cryosleep end it too.
+- One trick a minute for each Diona, and three minutes before the same person can have one on the leg again, whoever threw it.
+- Homeward it walks for two minutes at most (`WGNymphErrandComponent`), hands over what it has and climbs in. Killed, grabbed or
+  deleted on the way, it drops what it carries.
+- Giving it up kills it, for a Diona whose nymph is in a bag it can't reach.
+
 ## The gestalt grows
 
 In bright light, neither hungry nor thirsty, a Diona buds an extra nymph every 25 minutes, or every 15 while rooted, up to three.
@@ -179,6 +197,8 @@ costs 66 hunger and 120 thirst, spread over the time, and stops growing rather t
 - [`Content.Server/_WG/RaceDiona/WGSpareNymphComponents.cs`](WGSpareNymphComponents.cs)
 - [`Content.Server/_WG/RaceDiona/WGTakeRootComponent.cs`](WGTakeRootComponent.cs)
 - [`Content.Server/_WG/RaceDiona/WGTakeRootSystem.cs`](WGTakeRootSystem.cs)
+- [`Content.Server/_WG/RaceDiona/WGThrownNymphServerComponents.cs`](WGThrownNymphServerComponents.cs)
+- [`Content.Server/_WG/RaceDiona/WGThrownNymphSystem.cs`](WGThrownNymphSystem.cs)
 
 ### Shared
 
@@ -195,6 +215,11 @@ costs 66 hunger and 120 thirst, spread over the time, and stops growing rather t
 - [`Content.Shared/_WG/RaceDiona/WGSeasonsComponent.cs`](../../../Content.Shared/_WG/RaceDiona/WGSeasonsComponent.cs)
 - [`Content.Shared/_WG/RaceDiona/WGSeasonSpeedSystem.cs`](../../../Content.Shared/_WG/RaceDiona/WGSeasonSpeedSystem.cs)
 - [`Content.Shared/_WG/RaceDiona/WGSentNymphEvents.cs`](../../../Content.Shared/_WG/RaceDiona/WGSentNymphEvents.cs)
+- [`Content.Shared/_WG/RaceDiona/WGThrownNymphComponents.cs`](../../../Content.Shared/_WG/RaceDiona/WGThrownNymphComponents.cs)
+
+### Client
+
+- [`Content.Client/_WG/RaceDiona/WGNymphLoadVisualsSystem.cs`](../../../Content.Client/_WG/RaceDiona/WGNymphLoadVisualsSystem.cs)
 
 ### Integration tests
 
@@ -208,6 +233,7 @@ costs 66 hunger and 120 thirst, spread over the time, and stops growing rather t
 - [`Content.IntegrationTests/Tests/_WG/RaceDiona/SeasonsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/SeasonsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceDiona/SendNymphTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/SendNymphTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceDiona/TakeRootTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/TakeRootTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/RaceDiona/ThrowNymphTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/ThrowNymphTest.cs)
 
 ### Prototypes
 
@@ -218,6 +244,7 @@ costs 66 hunger and 120 thirst, spread over the time, and stops growing rather t
 - [`Resources/Prototypes/_WG/RaceDiona/roots.yml`](../../../Resources/Prototypes/_WG/RaceDiona/roots.yml)
 - [`Resources/Prototypes/_WG/RaceDiona/seasons.yml`](../../../Resources/Prototypes/_WG/RaceDiona/seasons.yml)
 - [`Resources/Prototypes/_WG/RaceDiona/sent_nymph.yml`](../../../Resources/Prototypes/_WG/RaceDiona/sent_nymph.yml)
+- [`Resources/Prototypes/_WG/RaceDiona/thrown_nymph.yml`](../../../Resources/Prototypes/_WG/RaceDiona/thrown_nymph.yml)
 
 ### Localization
 
@@ -230,6 +257,7 @@ costs 66 hunger and 120 thirst, spread over the time, and stops growing rather t
 - [`Resources/Locale/en-US/_WG/RaceDiona/roots.ftl`](../../../Resources/Locale/en-US/_WG/RaceDiona/roots.ftl)
 - [`Resources/Locale/en-US/_WG/RaceDiona/seasons.ftl`](../../../Resources/Locale/en-US/_WG/RaceDiona/seasons.ftl)
 - [`Resources/Locale/en-US/_WG/RaceDiona/sent-nymph.ftl`](../../../Resources/Locale/en-US/_WG/RaceDiona/sent-nymph.ftl)
+- [`Resources/Locale/en-US/_WG/RaceDiona/thrown-nymph.ftl`](../../../Resources/Locale/en-US/_WG/RaceDiona/thrown-nymph.ftl)
 
 ## Non-modular edits
 

@@ -452,6 +452,20 @@ public sealed partial class WGCrowdSystem : EntitySystem
         return nymph;
     }
 
+    /// <summary>Lets an extra nymph out of the body, one without a post if there is one.</summary>
+    public bool TryLetGo(Entity<WGCrowdComponent> ent, out EntityUid nymph)
+    {
+        nymph = default;
+        if (ent.Comp.Extras.Count == 0)
+            return false;
+
+        var extra = ent.Comp.Extras.FirstOrDefault(spare => spare.Post == WGNymphPost.None) ?? ent.Comp.Extras[^1];
+        ent.Comp.Extras.Remove(extra);
+        Refresh(ent);
+        nymph = LetGo(ent, extra);
+        return true;
+    }
+
     /// <summary>Has a nymph walk back to its Diona, and climb in when it gets there.</summary>
     public void SendHome(EntityUid nymph)
     {
@@ -459,10 +473,29 @@ public sealed partial class WGCrowdSystem : EntitySystem
             return;
 
         spare.GoingHome = true;
+        WalkTo(nymph, home);
+    }
+
+    /// <summary>Has a nymph walk up to someone, near enough to climb in.</summary>
+    public void WalkTo(EntityUid nymph, EntityUid target)
+    {
         var htn = EnsureComp<HTNComponent>(nymph);
         htn.RootTask = new HTNCompoundTask { Task = "FollowCompound" };
-        _npc.SetBlackboard(nymph, NPCBlackboard.FollowTarget, new EntityCoordinates(home, Vector2.Zero), htn);
+        _npc.SetBlackboard(nymph, NPCBlackboard.FollowTarget, new EntityCoordinates(target, Vector2.Zero), htn);
+        // An escort stops 3 tiles short, which is no use here.
+        _npc.SetBlackboard(nymph, "FollowRange", ClimbRange * 0.8f, htn);
+        _npc.SetBlackboard(nymph, "FollowCloseRange", ClimbRange * 0.6f, htn);
         _npc.WakeNPC(nymph, htn);
+    }
+
+    /// <summary>Has a nymph stay where it is again.</summary>
+    public void StopWalking(EntityUid nymph)
+    {
+        if (!TryComp<HTNComponent>(nymph, out var htn))
+            return;
+
+        _npc.SleepNPC(nymph, htn);
+        RemComp<HTNComponent>(nymph);
     }
 
     private void ShakeLoose(Entity<WGCrowdComponent> ent)

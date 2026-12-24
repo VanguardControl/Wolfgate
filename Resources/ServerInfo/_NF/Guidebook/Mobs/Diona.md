@@ -105,6 +105,17 @@
   - Up close the machine shows leaves in its slot, and the nymph still chirps once a minute.
   - In a toilet or a disposal unit it goes wherever the next flush goes.
 
+  ## Throwing A Nymph
+
+  Right-click yourself to pluck your stomach, your lungs or an extra nymph. You hold it in your hand. Use it there to tell it to fetch or to cling, then throw it, or give it to a friend to throw.
+
+  - Fetch: it grabs a small loose thing up to 6 tiles away and runs back to you with it. Throw it at a person and it takes their hat. It leaves helmets, masks, ID cards, weapons and pockets alone.
+  - Cling: it wraps itself round someone's leg for up to 15 seconds. They walk 25% slower until anyone pulls it off, which takes a second.
+  - It does one trick a minute, and nobody gets it on their leg twice in 3 minutes.
+  - Anyone can snatch it, pet it, or put it in a bag and name a price. It gets away as soon as it touches the floor.
+  - Until it is back you can't eat or drink, or you tire twice as fast. If it dies you are stunned for 5 seconds and need 20 minutes of bright light.
+  - If you can't get it back, right-click yourself to give it up. That counts as losing it.
+
   ## A Bigger Gestalt
 
   In bright light, with food and water, you bud an extra nymph every 25 minutes, or every 15 while rooted. You can have three.

@@ -42,6 +42,7 @@ using Content.Shared.Verbs;
 using Robust.Shared.Containers;
 using Robust.Shared.Physics.Systems;
 using Robust.Shared.Player;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 
 namespace Content.Server._WG.RaceDiona;
@@ -260,9 +261,15 @@ public sealed partial class WGSentNymphSystem : EntitySystem
         return _bodies.GetBodyOrgans(body).Any(organ => TryComp<NymphComponent>(organ.Id, out var nymph) && PartOf(nymph.EntityPrototype.Id) == part);
     }
 
+    /// <summary>Whether a part can leave the body as a nymph: it is there, and no other is out.</summary>
+    public bool CanLetOut(Entity<WGNymphSenderComponent> ent, WGNymphPart part)
+    {
+        return ent.Comp.Out == null && Has(ent.Comp, part) && HasOrgan(ent, part);
+    }
+
     private bool CanSend(Entity<WGNymphSenderComponent> ent, WGNymphPart part)
     {
-        if (ent.Comp.Out == null && Has(ent.Comp, part) && HasOrgan(ent, part) && IsLeftAlone(ent))
+        if (CanLetOut(ent, part) && IsLeftAlone(ent))
             return true;
 
         _popup.PopupEntity(Loc.GetString("wg-diona-nymph-refuse-send"), ent, ent);
@@ -288,11 +295,20 @@ public sealed partial class WGSentNymphSystem : EntitySystem
         if (!_body.CanAct(ent) || !CanSend(ent, args.Part))
             return;
 
+        var nymph = LetOut(ent, args.Part);
+        _popup.PopupEntity(Loc.GetString("wg-diona-nymph-sent", ("user", Identity.Entity(ent, EntityManager))), ent, PopupType.Medium);
+        _adminLog.Add(LogType.Action, LogImpact.Low, $"{ToPrettyString(ent):player} sent out {ToPrettyString(nymph):entity}");
+        TryLook(ent);
+    }
+
+    /// <summary>Makes the nymph a part climbs down as. Check <see cref="CanLetOut"/> first.</summary>
+    public EntityUid LetOut(Entity<WGNymphSenderComponent> ent, WGNymphPart part)
+    {
         var nymph = SpawnAtPosition(ent.Comp.Nymph, Transform(ent).Coordinates);
         var comp = Comp<WGSentNymphComponent>(nymph);
         comp.Body = ent;
         ent.Comp.Out = nymph;
-        ent.Comp.OutPart = args.Part;
+        ent.Comp.OutPart = part;
 
         // It has no will of its own, and it is a part of someone: it can't grow a body for itself.
         RemComp<HTNComponent>(nymph);
@@ -308,12 +324,10 @@ public sealed partial class WGSentNymphSystem : EntitySystem
             _language.UpdateEntityLanguages(nymph);
         }
 
-        if (ent.Comp.Hurt.Remove(args.Part, out var hurt) && _timing.CurTime < hurt.Until)
+        if (ent.Comp.Hurt.Remove(part, out var hurt) && _timing.CurTime < hurt.Until)
             _damageable.TryChangeDamage(nymph, hurt.Damage, ignoreResistances: true, interruptsDoAfters: false);
 
-        _popup.PopupEntity(Loc.GetString("wg-diona-nymph-sent", ("user", Identity.Entity(ent, EntityManager))), ent, PopupType.Medium);
-        _adminLog.Add(LogType.Action, LogImpact.Low, $"{ToPrettyString(ent):player} sent out {ToPrettyString(nymph):entity}");
-        TryLook(ent);
+        return nymph;
     }
 
     private bool CanClimbBack(Entity<WGNymphSenderComponent> ent, EntityUid nymph)
@@ -637,11 +651,16 @@ public sealed partial class WGSentNymphSystem : EntitySystem
         });
     }
 
-    /// <summary>Small loose things only: nobody, no part of anybody, and nothing that opens doors.</summary>
     private bool CanCarry(Entity<WGSentNymphComponent> ent, EntityUid item)
     {
-        return TryComp<ItemComponent>(item, out var comp) && _items.GetSizePrototype(comp.Size) <= _items.GetSizePrototype(ent.Comp.MaxSize)
-               && !Transform(item).Anchored && !_containers.IsEntityInContainer(item) && !_containers.IsEntityInContainer(ent)
+        return !_containers.IsEntityInContainer(ent) && IsSmallAndLoose(item, ent.Comp.MaxSize);
+    }
+
+    /// <summary>Small loose things only: nobody, no part of anybody, and nothing that opens doors.</summary>
+    public bool IsSmallAndLoose(EntityUid item, ProtoId<ItemSizePrototype> size)
+    {
+        return TryComp<ItemComponent>(item, out var comp) && _items.GetSizePrototype(comp.Size) <= _items.GetSizePrototype(size)
+               && !Transform(item).Anchored && !_containers.IsEntityInContainer(item)
                && !HasComp<IdCardComponent>(item) && !HasComp<PdaComponent>(item) && !HasComp<OrganComponent>(item) && !HasComp<BodyPartComponent>(item)
                && !_caches.HoldsSomeone(item);
     }
