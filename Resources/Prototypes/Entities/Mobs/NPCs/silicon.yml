@@ -115,10 +115,10 @@
   - type: LanguageKnowledge # Einstein Engines - Languages # Goob moved to MobRobotic since it is parent for MobSiliconBase
     speaks:
     - TauCetiBasic
-    - RobotTalk
+    - Machine
     understands:
     - TauCetiBasic
-    - RobotTalk
+    - Machine
 
 - type: entity
   parent: [ MobSiliconBase, BaseVehicle]
