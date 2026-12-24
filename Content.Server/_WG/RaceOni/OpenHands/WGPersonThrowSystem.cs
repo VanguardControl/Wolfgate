@@ -3,6 +3,7 @@ using Content.Server.Administration.Logs;
 using Content.Server.Tiles;
 using Content.Shared._WG.MeleeCombat;
 using Content.Shared._WG.RaceOni.OpenHands;
+using Content.Shared._WG.RaceOni.Ring;
 using Content.Shared.Buckle.Components;
 using Content.Shared.Chasm;
 using Content.Shared.Damage;
@@ -51,6 +52,7 @@ public sealed partial class WGPersonThrowSystem : EntitySystem
     [Dependency] private ThrowingSystem _throwing = default!;
     [Dependency] private TurfSystem _turf = default!;
     [Dependency] private WGMeleeCombatSystem _melee = default!;
+    [Dependency] private WGOniRingRulesSystem _ring = default!;
     [Dependency] private WGOpenHandsSystem _open = default!;
 
     private static readonly ProtoId<DamageTypePrototype> Blunt = "Blunt";
@@ -149,7 +151,7 @@ public sealed partial class WGPersonThrowSystem : EntitySystem
         var thrown = EnsureComp<WGThrownDownComponent>(target);
         thrown.Until = now + ent.Comp.Mercy;
         thrown.Thrower = ent;
-        thrown.WallDamage = wall ? ent.Comp.WallDamage : 0f;
+        thrown.WallDamage = wall && !_ring.AreOpponents(ent, target) ? ent.Comp.WallDamage : 0f;
         thrown.From = _transform.GetMoverCoordinates(target);
         thrown.Spot = _transform.ToCoordinates(thrown.From.Value.EntityId, new MapCoordinates(here.Position + way * length, here.MapId));
         thrown.Lands = now + TimeSpan.FromSeconds(length / ent.Comp.Speed + 0.1f);

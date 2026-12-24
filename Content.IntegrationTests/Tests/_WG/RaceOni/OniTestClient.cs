@@ -87,7 +87,7 @@ public static class OniTestClient
         });
 
         var net = pair.Server.EntMan.GetNetEntity(target);
-        var asked = new T { Text = found!.Text, Icon = found.Icon, Priority = found.Priority };
+        var asked = new T { Text = found!.Text, Icon = found.Icon, Priority = found.Priority, Category = found.Category };
         await pair.Client.WaitPost(() => pair.Client.EntMan.RaisePredictiveEvent(new ExecuteVerbEvent(net, asked)));
         await pair.RunTicksSync(5);
     }

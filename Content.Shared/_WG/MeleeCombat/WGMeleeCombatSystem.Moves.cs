@@ -34,7 +34,7 @@ public sealed partial class WGMeleeCombatSystem
     {
         if (!TryComp<WGMeleeCombatantComponent>(user, out var combatant) || combatant.WindupWeapon != null ||
             !_melee.TryGetWeapon(user, out var held, out var melee) || held != weapon ||
-            !CanFight(user) || IsAttackLocked(user) || melee.NextAttack > _timing.CurTime)
+            !CanFight(user) || IsAttackLocked(user) || melee.NextAttack > _timing.CurTime || KeepsToLightBlows(user))
             return false;
 
         // A blow the weapon would refuse on release, such as an unwielded two-hander's, isn't wound up or paid for.

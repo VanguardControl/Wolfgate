@@ -167,6 +167,9 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 - [`Content.Server/_WG/RaceOni/OneArm/WGOnOneArmComponent.cs`](OneArm/WGOnOneArmComponent.cs)
 - [`Content.Server/_WG/RaceOni/OpenHands/WGPersonThrowSystem.cs`](OpenHands/WGPersonThrowSystem.cs)
 - [`Content.Server/_WG/RaceOni/OpenHands/WGThrownDownComponent.cs`](OpenHands/WGThrownDownComponent.cs)
+- [`Content.Server/_WG/RaceOni/Ring/WGOniForfeitComponents.cs`](Ring/WGOniForfeitComponents.cs)
+- [`Content.Server/_WG/RaceOni/Ring/WGOniForfeitSystem.cs`](Ring/WGOniForfeitSystem.cs)
+- [`Content.Server/_WG/RaceOni/Ring/WGOniRingSystem.cs`](Ring/WGOniRingSystem.cs)
 - [`Content.Server/_WG/RaceOni/SharedGourd/WGGourdComponents.cs`](SharedGourd/WGGourdComponents.cs)
 - [`Content.Server/_WG/RaceOni/SharedGourd/WGSakeSystem.cs`](SharedGourd/WGSakeSystem.cs)
 - [`Content.Server/_WG/RaceOni/SharedGourd/WGSharedGourdSystem.cs`](SharedGourd/WGSharedGourdSystem.cs)
@@ -200,6 +203,9 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 - [`Content.Shared/_WG/RaceOni/OpenHands/WGMeleeCombatSystem.OpenHands.cs`](../../../Content.Shared/_WG/RaceOni/OpenHands/WGMeleeCombatSystem.OpenHands.cs)
 - [`Content.Shared/_WG/RaceOni/OpenHands/WGOpenHandsComponent.cs`](../../../Content.Shared/_WG/RaceOni/OpenHands/WGOpenHandsComponent.cs)
 - [`Content.Shared/_WG/RaceOni/OpenHands/WGOpenHandsSystem.cs`](../../../Content.Shared/_WG/RaceOni/OpenHands/WGOpenHandsSystem.cs)
+- [`Content.Shared/_WG/RaceOni/Ring/WGMeleeCombatSystem.Ring.cs`](../../../Content.Shared/_WG/RaceOni/Ring/WGMeleeCombatSystem.Ring.cs)
+- [`Content.Shared/_WG/RaceOni/Ring/WGOniRingComponents.cs`](../../../Content.Shared/_WG/RaceOni/Ring/WGOniRingComponents.cs)
+- [`Content.Shared/_WG/RaceOni/Ring/WGOniRingRulesSystem.cs`](../../../Content.Shared/_WG/RaceOni/Ring/WGOniRingRulesSystem.cs)
 - [`Content.Shared/_WG/RaceOni/SharedGourd/WGGourdSakeEffect.cs`](../../../Content.Shared/_WG/RaceOni/SharedGourd/WGGourdSakeEffect.cs)
 - [`Content.Shared/_WG/RaceOni/SharedGourd/WGSakeRulesSystem.cs`](../../../Content.Shared/_WG/RaceOni/SharedGourd/WGSakeRulesSystem.cs)
 - [`Content.Shared/_WG/RaceOni/SharedGourd/WGSakeStateComponent.cs`](../../../Content.Shared/_WG/RaceOni/SharedGourd/WGSakeStateComponent.cs)
@@ -224,6 +230,8 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 - [`Content.Client/_WG/RaceOni/WGArmWrestleUiSystem.cs`](../../../Content.Client/_WG/RaceOni/WGArmWrestleUiSystem.cs)
 - [`Content.Client/_WG/RaceOni/WGArmWrestleWindow.cs`](../../../Content.Client/_WG/RaceOni/WGArmWrestleWindow.cs)
 - [`Content.Client/_WG/RaceOni/WGOniFeatSignSystem.cs`](../../../Content.Client/_WG/RaceOni/WGOniFeatSignSystem.cs)
+- [`Content.Client/_WG/RaceOni/WGOniRingOverlay.cs`](../../../Content.Client/_WG/RaceOni/WGOniRingOverlay.cs)
+- [`Content.Client/_WG/RaceOni/WGOniRingOverlaySystem.cs`](../../../Content.Client/_WG/RaceOni/WGOniRingOverlaySystem.cs)
 - [`Content.Client/_WG/RaceOni/WGShoulderedVisualsSystem.cs`](../../../Content.Client/_WG/RaceOni/WGShoulderedVisualsSystem.cs)
 - [`Content.Client/_WG/RaceOni/WGTripodVisualsSystem.cs`](../../../Content.Client/_WG/RaceOni/WGTripodVisualsSystem.cs)
 
@@ -238,6 +246,7 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/OniTestFloor.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/OniTestFloor.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/OniWeaponsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/OniWeaponsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/OpenHandsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/OpenHandsTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/RaceOni/RingTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/RingTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/SharedGourdTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/SharedGourdTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/ShoulderLoadTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/ShoulderLoadTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/StandBehindTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/StandBehindTest.cs)
@@ -252,6 +261,7 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 - [`Resources/Prototypes/_WG/RaceOni/gourd.yml`](../../../Resources/Prototypes/_WG/RaceOni/gourd.yml)
 - [`Resources/Prototypes/_WG/RaceOni/hold_on.yml`](../../../Resources/Prototypes/_WG/RaceOni/hold_on.yml)
 - [`Resources/Prototypes/_WG/RaceOni/open_hands.yml`](../../../Resources/Prototypes/_WG/RaceOni/open_hands.yml)
+- [`Resources/Prototypes/_WG/RaceOni/ring.yml`](../../../Resources/Prototypes/_WG/RaceOni/ring.yml)
 - [`Resources/Prototypes/_WG/RaceOni/stand_behind.yml`](../../../Resources/Prototypes/_WG/RaceOni/stand_behind.yml)
 - [`Resources/Prototypes/_WG/RaceOni/tripod.yml`](../../../Resources/Prototypes/_WG/RaceOni/tripod.yml)
 - [`Resources/Prototypes/_WG/RaceOni/weapons.yml`](../../../Resources/Prototypes/_WG/RaceOni/weapons.yml)
@@ -266,6 +276,7 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 - [`Resources/Locale/en-US/_WG/RaceOni/hold-on.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/hold-on.ftl)
 - [`Resources/Locale/en-US/_WG/RaceOni/one-arm.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/one-arm.ftl)
 - [`Resources/Locale/en-US/_WG/RaceOni/open-hands.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/open-hands.ftl)
+- [`Resources/Locale/en-US/_WG/RaceOni/ring.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/ring.ftl)
 - [`Resources/Locale/en-US/_WG/RaceOni/shoulder-load.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/shoulder-load.ftl)
 - [`Resources/Locale/en-US/_WG/RaceOni/stand-behind.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/stand-behind.ftl)
 - [`Resources/Locale/en-US/_WG/RaceOni/tripod.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/tripod.ftl)
@@ -279,8 +290,11 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 - [`Content.Server/Shuttles/Systems/ShuttleSystem.Impact.cs`](../../Shuttles/Systems/ShuttleSystem.Impact.cs)
   - an Oni with a grip on the deck keeps their group in place
   - hurt by the crash, but not thrown
+- [`Content.Shared/Weapons/Melee/SharedMeleeWeaponSystem.cs`](../../../Content.Shared/Weapons/Melee/SharedMeleeWeaponSystem.cs): blows in a ring leave no wounds
 - [`Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml`](../../../Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml): a gourd of sake for Oni
+- [`Resources/Prototypes/Entities/Clothing/Hands/gloves.yml`](../../../Resources/Prototypes/Entities/Clothing/Hands/gloves.yml): can be taken into a ring
 - [`Resources/Prototypes/Loadouts/loadout_groups.yml`](../../../Resources/Prototypes/Loadouts/loadout_groups.yml): a gourd of sake for Oni
 - [`Resources/Prototypes/Nyanotrasen/Entities/Mobs/Species/oni.yml`](../../../Resources/Prototypes/Nyanotrasen/Entities/Mobs/Species/oni.yml): carrying crates and people, holding doors
+- [`Resources/Prototypes/Nyanotrasen/Entities/Objects/Weapons/Melee/blunt.yml`](../../../Resources/Prototypes/Nyanotrasen/Entities/Objects/Weapons/Melee/blunt.yml): can be taken into a ring
 
 <!-- WOLFGATE-GENERATED END -->
