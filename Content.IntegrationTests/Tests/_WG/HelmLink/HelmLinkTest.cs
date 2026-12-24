@@ -68,7 +68,7 @@ public sealed class HelmLinkTest : WolfmedGameTest
     private EntityUid Beside(string prototype, float x = 1f) =>
         SEntMan.SpawnAttachedTo(prototype, Map.GridCoords.Offset(new Vector2(0.5f + x, 0.5f)));
 
-    /// <summary>An airlock with no access of its own, in line with the body. It has power from the tick after it needs none.</summary>
+    /// <summary>An airlock with no access of its own, in line with the body. Power is handed out once a second, so it waits for that.</summary>
     private async Task<EntityUid> Door(float y)
     {
         EntityUid door = default;
@@ -77,9 +77,15 @@ public sealed class HelmLinkTest : WolfmedGameTest
             door = SEntMan.SpawnAttachedTo("Airlock", Map.GridCoords.Offset(new Vector2(0.5f, 0.5f + y)));
             SEntMan.System<PowerReceiverSystem>().SetNeedsPower(door, false);
         });
-        await RunTicksSync(5);
+        var powered = false;
+        for (var waited = 0; waited < 90 && !powered; waited += 5)
+        {
+            await RunTicksSync(5);
+            await Server.WaitPost(() => powered = SEntMan.System<PowerReceiverSystem>().IsPowered(door));
+        }
+
         await Server.WaitAssertion(() =>
-            Assert.That(SEntMan.System<PowerReceiverSystem>().IsPowered(door), Is.True, "Precondition: the door has power."));
+            Assert.That(powered, Is.True, "Precondition: the door has power."));
         return door;
     }
 
