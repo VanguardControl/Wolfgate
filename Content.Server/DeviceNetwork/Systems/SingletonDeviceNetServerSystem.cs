@@ -1,4 +1,4 @@
-﻿using System.Diagnostics.CodeAnalysis;
+using System.Diagnostics.CodeAnalysis;
 using Content.Server.DeviceNetwork.Components;
 using Content.Server.Medical.CrewMonitoring;
 using Content.Server.Station.Systems;
@@ -111,7 +111,8 @@ public sealed partial class SingletonDeviceNetServerSystem : EntitySystem
     // WOLFGATE(SuitSensors) START: a server asleep with its base hands over, or suits linked to it are never shown
     private void OnPaused(EntityUid uid, SingletonDeviceNetServerComponent component, ref EntityPausedEvent args)
     {
-        if (component.Active)
+        // One on a map that isn't running yet has nothing to hand over.
+        if (component.Active && LifeStage(uid) >= EntityLifeStage.MapInitialized)
             DisconnectServer(uid, component);
     }
     // WOLFGATE END
