@@ -98,6 +98,17 @@ that spot is put back on it. For 6 seconds nobody can move them again, by any of
 who was moved). Nobody is moved in zero gravity, out of a seat, or at more than 1.5 times the Oni's weight. Someone who isn't
 in a fight (`WGMeleeCombatSystem.IsFighting`) is pushed one tile at most and never thrown.
 
+## Horns first
+
+The Horns First action: a second with the head down, then up to 7 tiles straight ahead for 30 stamina, once every 20 seconds.
+
+- The lane is settled when the head goes down, and everyone sees exactly that lane (`WGChargeLaneOverlay`). It ends short of
+  space, chasms and lava. The Oni can't turn, strike or shoot until it is over.
+- The first person in combat mode in the lane takes 12 Blunt and is sent ahead of the horns to the end, on their feet. A dodge
+  slips it. Someone who isn't fighting is moved one tile to the side.
+- With something solid at the end the horns are stuck (`WGHornsStuckComponent`): 3 seconds in place and exposed. Someone behind
+  the Oni can hold them 2 seconds longer, once, with a click of an empty hand or a shove.
+
 ## Stand behind me
 
 `WGGuardianComponent` lets a raised guard cover the nearest person behind it, up to 1.25 tiles from middle to middle. A blow
@@ -185,6 +196,7 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 - [`Content.Server/_WG/RaceOni/Feast/WGFeastSystem.cs`](Feast/WGFeastSystem.cs)
 - [`Content.Server/_WG/RaceOni/HoldDoor/WGDoorComingDownComponent.cs`](HoldDoor/WGDoorComingDownComponent.cs)
 - [`Content.Server/_WG/RaceOni/HoldDoor/WGHoldDoorSystem.cs`](HoldDoor/WGHoldDoorSystem.cs)
+- [`Content.Server/_WG/RaceOni/Horns/WGHornsSystem.cs`](Horns/WGHornsSystem.cs)
 - [`Content.Server/_WG/RaceOni/OneArm/CarryingSystem.OneArm.cs`](OneArm/CarryingSystem.OneArm.cs)
 - [`Content.Server/_WG/RaceOni/OneArm/WGOneArmCarrySystem.cs`](OneArm/WGOneArmCarrySystem.cs)
 - [`Content.Server/_WG/RaceOni/OneArm/WGOnOneArmComponent.cs`](OneArm/WGOnOneArmComponent.cs)
@@ -220,6 +232,8 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 - [`Content.Shared/_WG/RaceOni/HoldDoor/WGHeldDoorSystem.cs`](../../../Content.Shared/_WG/RaceOni/HoldDoor/WGHeldDoorSystem.cs)
 - [`Content.Shared/_WG/RaceOni/HoldDoor/WGHoldingDoorComponent.cs`](../../../Content.Shared/_WG/RaceOni/HoldDoor/WGHoldingDoorComponent.cs)
 - [`Content.Shared/_WG/RaceOni/HoldDoor/WGRaiseDoorDoAfterEvent.cs`](../../../Content.Shared/_WG/RaceOni/HoldDoor/WGRaiseDoorDoAfterEvent.cs)
+- [`Content.Shared/_WG/RaceOni/Horns/WGHornsComponents.cs`](../../../Content.Shared/_WG/RaceOni/Horns/WGHornsComponents.cs)
+- [`Content.Shared/_WG/RaceOni/Horns/WGHornsRulesSystem.cs`](../../../Content.Shared/_WG/RaceOni/Horns/WGHornsRulesSystem.cs)
 - [`Content.Shared/_WG/RaceOni/OneArm/WGOneArmCarrierComponent.cs`](../../../Content.Shared/_WG/RaceOni/OneArm/WGOneArmCarrierComponent.cs)
 - [`Content.Shared/_WG/RaceOni/OpenHands/WGHandSchoolsComponent.cs`](../../../Content.Shared/_WG/RaceOni/OpenHands/WGHandSchoolsComponent.cs)
 - [`Content.Shared/_WG/RaceOni/OpenHands/WGHandSchoolsSystem.cs`](../../../Content.Shared/_WG/RaceOni/OpenHands/WGHandSchoolsSystem.cs)
@@ -249,6 +263,7 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 - [`Content.Client/_WG/RaceOni/MeleeWeaponSystem.Fists.cs`](../../../Content.Client/_WG/RaceOni/MeleeWeaponSystem.Fists.cs)
 - [`Content.Client/_WG/RaceOni/WGArmWrestleUiSystem.cs`](../../../Content.Client/_WG/RaceOni/WGArmWrestleUiSystem.cs)
 - [`Content.Client/_WG/RaceOni/WGArmWrestleWindow.cs`](../../../Content.Client/_WG/RaceOni/WGArmWrestleWindow.cs)
+- [`Content.Client/_WG/RaceOni/WGChargeLaneOverlay.cs`](../../../Content.Client/_WG/RaceOni/WGChargeLaneOverlay.cs)
 - [`Content.Client/_WG/RaceOni/WGFloorInk.cs`](../../../Content.Client/_WG/RaceOni/WGFloorInk.cs)
 - [`Content.Client/_WG/RaceOni/WGOniBreathVisualsSystem.cs`](../../../Content.Client/_WG/RaceOni/WGOniBreathVisualsSystem.cs)
 - [`Content.Client/_WG/RaceOni/WGShoulderedVisualsSystem.cs`](../../../Content.Client/_WG/RaceOni/WGShoulderedVisualsSystem.cs)
@@ -262,6 +277,7 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/FeastTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/FeastTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/HandSchoolsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/HandSchoolsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/HoldDoorTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/HoldDoorTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/RaceOni/HornsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/HornsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/OneArmCarryTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/OneArmCarryTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/OniClientTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/OniClientTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/OniTestFloor.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/OniTestFloor.cs)
@@ -279,6 +295,7 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 - [`Resources/Prototypes/_WG/RaceOni/challenge.yml`](../../../Resources/Prototypes/_WG/RaceOni/challenge.yml)
 - [`Resources/Prototypes/_WG/RaceOni/feast.yml`](../../../Resources/Prototypes/_WG/RaceOni/feast.yml)
 - [`Resources/Prototypes/_WG/RaceOni/gourd.yml`](../../../Resources/Prototypes/_WG/RaceOni/gourd.yml)
+- [`Resources/Prototypes/_WG/RaceOni/horns.yml`](../../../Resources/Prototypes/_WG/RaceOni/horns.yml)
 - [`Resources/Prototypes/_WG/RaceOni/open_hands.yml`](../../../Resources/Prototypes/_WG/RaceOni/open_hands.yml)
 - [`Resources/Prototypes/_WG/RaceOni/traits.yml`](../../../Resources/Prototypes/_WG/RaceOni/traits.yml)
 - [`Resources/Prototypes/_WG/RaceOni/tripod.yml`](../../../Resources/Prototypes/_WG/RaceOni/tripod.yml)
@@ -292,6 +309,7 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 - [`Resources/Locale/en-US/_WG/RaceOni/general.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/general.ftl)
 - [`Resources/Locale/en-US/_WG/RaceOni/gourd.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/gourd.ftl)
 - [`Resources/Locale/en-US/_WG/RaceOni/hold-door.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/hold-door.ftl)
+- [`Resources/Locale/en-US/_WG/RaceOni/horns.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/horns.ftl)
 - [`Resources/Locale/en-US/_WG/RaceOni/one-arm.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/one-arm.ftl)
 - [`Resources/Locale/en-US/_WG/RaceOni/open-hands.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/open-hands.ftl)
 - [`Resources/Locale/en-US/_WG/RaceOni/shoulder-load.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/shoulder-load.ftl)

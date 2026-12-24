@@ -5,6 +5,7 @@ using Content.IntegrationTests.Tests.Interaction;
 using Content.Server.Atmos.Components;
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.Body.Components;
+using Content.Shared.Actions;
 using Content.Shared.Atmos;
 using Content.Shared.CombatMode;
 using Content.Shared.Gravity;
@@ -99,6 +100,15 @@ public abstract class OniClientTest : InteractionTest
         await RunTicks(ticks);
         await SetKey(key, BoundKeyState.Up, TargetCoords, NetEntity.Invalid);
         await RunTicks(1);
+    }
+
+    /// <summary>Uses one of the Oni's actions, as a click on its button does.</summary>
+    protected async Task Use(EntityUid? action)
+    {
+        Assert.That(action, Is.Not.Null, "the Oni has no such action");
+        var net = SEntMan.GetNetEntity(action!.Value);
+        await Client.WaitPost(() => CEntMan.RaisePredictiveEvent(new RequestPerformActionEvent(net)));
+        await RunTicks(5);
     }
 
     /// <summary>
