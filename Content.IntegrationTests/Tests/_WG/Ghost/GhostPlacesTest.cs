@@ -5,10 +5,10 @@ using System.Linq;
 using Content.Server._NF.GameRule;
 using Content.Server._WG.Ghost;
 using Content.Server._WG.TradeGoods.Components;
-using Content.Server.Maps;
 using Content.Shared._Mono.Company;
 using Content.Shared._WG.Ghost;
 using Content.Shared._WG.Lattice;
+using Content.Shared.Maps;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 
