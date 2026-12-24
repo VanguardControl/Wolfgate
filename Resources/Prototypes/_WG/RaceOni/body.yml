@@ -10,10 +10,11 @@
   - type: WGTripod
   - type: WGHeavyGunner
   - type: WGOpenHands
-  - type: WGMeleeModes
-    modes: [ WGMeleeModeThrow, WGMeleeModeBlunt ]
+  - type: WGHandSchools
+  - type: WGHorns
+  - type: WGKata
   - type: WGGuardian
-  - type: WGGreatBreath
+  - type: WGOniBreath
   - type: WGOniArms
   - type: WGSakeDrinker
   - type: WGSakeHost

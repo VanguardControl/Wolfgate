@@ -34,8 +34,8 @@ Keys are in the human context (options, "Melee combat"), in combat mode only:
   thresholds for their wounds: Slash for arteries and tendons, Stab for deep bleeds, Strike for concussions and
   dislocations. Slash hits a little harder, and Sunder (`heavyOnly: true`) leaves light swings untouched while making
   heavy blows weak against flesh but strong against armour and guards, and undeflectable. A mode with `minItemSize`
-  (Sunder) is left out of a weapon's auto modes when it's smaller and not wieldable. One with `throwDistance` (an Oni's
-  empty hands, `RaceOni`) throws whoever it lands on and does nothing to someone up, unexposed and not in the attacker's grip.
+  (Sunder) is left out of a weapon's auto modes when it's smaller and not wieldable. One with `bareHanded` (an Oni's
+  schools, `RaceOni`) takes two empty hands and winds up on the heavy key, where bare hands otherwise shove.
   `WGMeleeLandedEvent` tells a body that a blow got past its defences.
 - A light blow that lands, on a body or anything else, costs nothing and leaves the chain alone (`Land` sets
   `LightLanded`). One that misses, or that an evasion, guard or parry stops, costs `LightStaminaCost` plus

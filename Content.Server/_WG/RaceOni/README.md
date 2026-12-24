@@ -72,18 +72,61 @@ guard, dodge, swing or pull, and their gun spread factor is 1.5 where it was 4. 
 
 ## Open hands
 
-With both hands empty a punch does 15 where it did 5.5, the Oni's own tenth included, and a bare guard costs the same as one with a weapon. A grip on
+With both hands empty a punch does 11 where it did 5.5, the Oni's own tenth included, and a bare guard costs the same as one with a weapon. A grip on
 somebody counts as empty. Gloves that are a weapon don't.
 
-- The heavy blow is `WGMeleeModeThrow`: half damage, 20 stamina, and nothing at all against someone who stands, isn't exposed
-  and isn't in the thrower's grip (`WGMeleeCombatSystem.NoGrip`). A dodge or a raised guard stops it like any blow. The mode key
-  switches to the ordinary Strike, and with anything in either hand the heavy blow is a Strike anyway.
-- `WGPersonThrowSystem` settles where the target lands before they leave the ground: at most 3 tiles, short of the first solid
-  thing on three lines a body wide, and short of the last floor before space, a chasm or lava. Whoever slides past that spot
-  is put back on it. Something solid in the way deals 10 Blunt.
-- The target lies on their back for 1.5 seconds and is no longer exposed, so they can guard. For 6 seconds nobody can throw
-  them again (`WGThrownDownComponent`, on the target).
-- Nobody is thrown in zero gravity, out of a seat, or when they weigh more than 1.5 times the thrower.
+
+### Schools
+
+`WGHandSchoolsComponent` holds the round of modes the attack mode key goes through with both hands empty: Plain Hands and two of
+Mountain, River and Bell (`open_hands.yml`). A player picks theirs as traits, two points in a category of their own. What is
+left open is filled with Mountain and River. With anything in either hand only Plain Hands is left.
+
+- Right-click with bare hands shoves. Only a mode with `bareHanded` winds up a heavy blow on that key
+  (`WGMeleeCombatSystem.FistsWindUp`, read by the client's melee system).
+- A change of stance takes a second. Until then there is no ring, no heavy blow and nothing else the school gives.
+- Mountain pushes someone back 2 tiles on their feet, guard or no guard, and does no damage. A shove on the Oni fails, and they
+  can't dodge. A xeno's tackle still works on them.
+- River catches the arm when the Oni parries a light blow: the attacker is held, and turned past to the other side if there is
+  room. Its heavy blow throws whoever is held, the way the Oni faces, for 20 stamina. It does nothing without somebody held.
+- Bell winds up in a second, takes twice what a guard usually pays and can't be deflected. It does half damage to a body.
+- `WGStanceOverlay` draws the ring on the floor: corners, a wave or a bell's mouth.
+
+`WGPersonMoveSystem` moves people for every part of this module. It settles where they stop before they leave: short of the
+first solid thing on three lines a body wide, and short of the last floor before space, a chasm or lava. Whoever slides past
+that spot is put back on it. For 6 seconds nobody can move them again, by any of these moves (`WGMovedAsideComponent`, on the one
+who was moved). Nobody is moved in zero gravity, out of a seat, or at more than 1.5 times the Oni's weight. Someone who isn't
+in a fight (`WGMeleeCombatSystem.IsFighting`) is pushed one tile at most and never thrown.
+
+## Kata
+
+Three moves in order, each within 4 seconds of the last, with both hands empty. The third becomes something else. A character
+knows three of four, picked as traits like the schools.
+
+| Kata | Steps | End |
+|---|---|---|
+| Put Away | light, light, heavy key | into the open locker or crate behind them, which shuts and opens again from the inside after a second |
+| Change Places | light, dodge, light | the two swap spots |
+| Hang Up the Coat | parry, light, heavy key | on the wall behind them for 3 seconds; they can shoot and guard, and each press of a movement key takes 0.25 seconds off |
+| Sweep | heavy, light, dodge | everyone standing within 1.25 tiles without a guard up sits down for a second |
+
+- `WGMeleeCombatSystem.Kata.cs` reports landed blows, parries and dodges to `WGKataSystem`. That runs on the server and on the
+  client that made the move, so the dots over the head light up at once. `WGKataMovesSystem` does the end on the server.
+- The last step costs 15 stamina and does no damage. If it can't be done here, the key or the blow does what it always does.
+- A parry, a dodge that slips the blow, 4 seconds or a move on someone else clears the steps.
+- It only ends on someone in a fight or holding a weapon, never twice in 30 seconds with the same kata, and the first three
+  also wait out the 6 seconds after any other move that puts people somewhere else.
+
+## Horns first
+
+The Horns First action: a second with the head down, then up to 7 tiles straight ahead for 30 stamina, once every 20 seconds.
+
+- The lane is settled when the head goes down, and everyone sees exactly that lane (`WGChargeLaneOverlay`). It ends short of
+  space, chasms and lava. The Oni can't turn, strike or shoot until it is over.
+- The first person in combat mode in the lane takes 12 Blunt and is sent ahead of the horns to the end, on their feet. A dodge
+  slips it. Someone who isn't fighting is moved one tile to the side.
+- With something solid at the end the horns are stuck (`WGHornsStuckComponent`): 3 seconds in place and exposed. Someone behind
+  the Oni can hold them 2 seconds longer, once, with a click of an empty hand or a shove.
 
 ## Stand behind me
 
@@ -95,8 +138,20 @@ that person's own guard doesn't meet is stopped by the Oni's, if the Oni faces t
 - No parry comes of it. When the guard breaks, both are exposed and the blow lands.
 - It stops melee only. Shots and thrown things are up to a shield.
 
-Great Breath gives 40 stamina after 2 seconds of standing still with the guard down. Everyone near hears and reads it. A
-hit, a shove, a step, a swing or a raised guard ends it, and the 45 seconds run from its start either way.
+## Breath
+
+`WGOniBreathComponent` counts the breaths an Oni has gathered, up to 3. Other feats use two calls on `WGOniBreathSystem` and
+nothing else: `Count(uid)`, and `TrySpend(uid, count)`, which takes all of them or none. Both are safe for any body.
+`WGOniBreathChangedEvent` is raised on the Oni whenever the number changes.
+
+- The Sit Still action (`WGSittingStillSystem`) puts combat mode off and gathers one every 8 seconds. A hit, a shove, a tackle
+  or a step ends it and the breath under way is lost. None comes while the Oni is drunk at all.
+- They fade 10 minutes after the last was gathered. A flame over the shoulders shows each one.
+- Let a Breath Go, once every 6 seconds: on their feet, no hit breaks the next heavy blow within 8 seconds. On the floor, a
+  knockdown is over. It does nothing for a body that is stunned or too hurt to stand.
+- Thunder Clap, with empty hands: puts out burning people, things and tiles within 3 tiles and clears smoke, not through walls.
+- Whoever stays put beside a sitting Oni for a minute, out of combat mode, stops shaking and stuttering and gets 10 comfort.
+- `Tools/_WG/RaceOni/signs.py` draws the flame, the ripples and the kata dots.
 
 ## Club and war bow
 
@@ -154,6 +209,8 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 
 ### Server
 
+- [`Content.Server/_WG/RaceOni/Breath/WGLetBreathGoSystem.cs`](Breath/WGLetBreathGoSystem.cs)
+- [`Content.Server/_WG/RaceOni/Breath/WGSittingStillSystem.cs`](Breath/WGSittingStillSystem.cs)
 - [`Content.Server/_WG/RaceOni/Challenge/WGArmWrestleSystem.cs`](Challenge/WGArmWrestleSystem.cs)
 - [`Content.Server/_WG/RaceOni/Feast/WGFeastSystem.cs`](Feast/WGFeastSystem.cs)
 - [`Content.Server/_WG/RaceOni/HoldDoor/WGDoorComingDownComponent.cs`](HoldDoor/WGDoorComingDownComponent.cs)
@@ -162,11 +219,14 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 - [`Content.Server/_WG/RaceOni/HoldOn/ShuttleSystem.HoldOn.cs`](HoldOn/ShuttleSystem.HoldOn.cs)
 - [`Content.Server/_WG/RaceOni/HoldOn/WGHoldOnSystem.cs`](HoldOn/WGHoldOnSystem.cs)
 - [`Content.Server/_WG/RaceOni/HoldOn/WGOniAnchoredComponent.cs`](HoldOn/WGOniAnchoredComponent.cs)
+- [`Content.Server/_WG/RaceOni/Horns/WGHornsSystem.cs`](Horns/WGHornsSystem.cs)
+- [`Content.Server/_WG/RaceOni/Kata/WGKataMovesSystem.cs`](Kata/WGKataMovesSystem.cs)
 - [`Content.Server/_WG/RaceOni/OneArm/CarryingSystem.OneArm.cs`](OneArm/CarryingSystem.OneArm.cs)
 - [`Content.Server/_WG/RaceOni/OneArm/WGOneArmCarrySystem.cs`](OneArm/WGOneArmCarrySystem.cs)
 - [`Content.Server/_WG/RaceOni/OneArm/WGOnOneArmComponent.cs`](OneArm/WGOnOneArmComponent.cs)
-- [`Content.Server/_WG/RaceOni/OpenHands/WGPersonThrowSystem.cs`](OpenHands/WGPersonThrowSystem.cs)
-- [`Content.Server/_WG/RaceOni/OpenHands/WGThrownDownComponent.cs`](OpenHands/WGThrownDownComponent.cs)
+- [`Content.Server/_WG/RaceOni/OpenHands/WGMovedAsideComponent.cs`](OpenHands/WGMovedAsideComponent.cs)
+- [`Content.Server/_WG/RaceOni/OpenHands/WGPersonMoveSystem.cs`](OpenHands/WGPersonMoveSystem.cs)
+- [`Content.Server/_WG/RaceOni/OpenHands/WGSchoolMovesSystem.cs`](OpenHands/WGSchoolMovesSystem.cs)
 - [`Content.Server/_WG/RaceOni/Ring/WGOniForfeitComponents.cs`](Ring/WGOniForfeitComponents.cs)
 - [`Content.Server/_WG/RaceOni/Ring/WGOniForfeitSystem.cs`](Ring/WGOniForfeitSystem.cs)
 - [`Content.Server/_WG/RaceOni/Ring/WGOniRingSystem.cs`](Ring/WGOniRingSystem.cs)
@@ -175,7 +235,6 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 - [`Content.Server/_WG/RaceOni/SharedGourd/WGSharedGourdSystem.cs`](SharedGourd/WGSharedGourdSystem.cs)
 - [`Content.Server/_WG/RaceOni/ShoulderLoad/WGShoulderLoadSystem.cs`](ShoulderLoad/WGShoulderLoadSystem.cs)
 - [`Content.Server/_WG/RaceOni/ShoulderLoad/WGShoulderLoadSystem.Drops.cs`](ShoulderLoad/WGShoulderLoadSystem.Drops.cs)
-- [`Content.Server/_WG/RaceOni/StandBehind/WGGreatBreathSystem.cs`](StandBehind/WGGreatBreathSystem.cs)
 - [`Content.Server/_WG/RaceOni/StandBehind/WGGrudgeSystem.cs`](StandBehind/WGGrudgeSystem.cs)
 - [`Content.Server/_WG/RaceOni/Tripod/WGTripodSystem.cs`](Tripod/WGTripodSystem.cs)
 - [`Content.Server/_WG/RaceOni/Weapons/WGOniClubWorkSystem.cs`](Weapons/WGOniClubWorkSystem.cs)
@@ -186,6 +245,10 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 
 - [`Content.Shared/_WG/RaceOni/Aim/WGOniAimComponent.cs`](../../../Content.Shared/_WG/RaceOni/Aim/WGOniAimComponent.cs)
 - [`Content.Shared/_WG/RaceOni/Aim/WGOniAimSystem.cs`](../../../Content.Shared/_WG/RaceOni/Aim/WGOniAimSystem.cs)
+- [`Content.Shared/_WG/RaceOni/Breath/WGMeleeCombatSystem.Steady.cs`](../../../Content.Shared/_WG/RaceOni/Breath/WGMeleeCombatSystem.Steady.cs)
+- [`Content.Shared/_WG/RaceOni/Breath/WGOniBreathComponent.cs`](../../../Content.Shared/_WG/RaceOni/Breath/WGOniBreathComponent.cs)
+- [`Content.Shared/_WG/RaceOni/Breath/WGOniBreathSystem.cs`](../../../Content.Shared/_WG/RaceOni/Breath/WGOniBreathSystem.cs)
+- [`Content.Shared/_WG/RaceOni/Breath/WGSittingRulesSystem.cs`](../../../Content.Shared/_WG/RaceOni/Breath/WGSittingRulesSystem.cs)
 - [`Content.Shared/_WG/RaceOni/Challenge/WGArmWrestlerComponent.cs`](../../../Content.Shared/_WG/RaceOni/Challenge/WGArmWrestlerComponent.cs)
 - [`Content.Shared/_WG/RaceOni/Challenge/WGArmWrestlingComponent.cs`](../../../Content.Shared/_WG/RaceOni/Challenge/WGArmWrestlingComponent.cs)
 - [`Content.Shared/_WG/RaceOni/Challenge/WGArmWrestlingSystem.cs`](../../../Content.Shared/_WG/RaceOni/Challenge/WGArmWrestlingSystem.cs)
@@ -199,7 +262,15 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 - [`Content.Shared/_WG/RaceOni/HoldDoor/WGHoldingDoorComponent.cs`](../../../Content.Shared/_WG/RaceOni/HoldDoor/WGHoldingDoorComponent.cs)
 - [`Content.Shared/_WG/RaceOni/HoldDoor/WGRaiseDoorDoAfterEvent.cs`](../../../Content.Shared/_WG/RaceOni/HoldDoor/WGRaiseDoorDoAfterEvent.cs)
 - [`Content.Shared/_WG/RaceOni/HoldOn/WGOniAnchorComponent.cs`](../../../Content.Shared/_WG/RaceOni/HoldOn/WGOniAnchorComponent.cs)
+- [`Content.Shared/_WG/RaceOni/Horns/WGHornsComponents.cs`](../../../Content.Shared/_WG/RaceOni/Horns/WGHornsComponents.cs)
+- [`Content.Shared/_WG/RaceOni/Horns/WGHornsRulesSystem.cs`](../../../Content.Shared/_WG/RaceOni/Horns/WGHornsRulesSystem.cs)
+- [`Content.Shared/_WG/RaceOni/Kata/WGHungUpRulesSystem.cs`](../../../Content.Shared/_WG/RaceOni/Kata/WGHungUpRulesSystem.cs)
+- [`Content.Shared/_WG/RaceOni/Kata/WGKataComponents.cs`](../../../Content.Shared/_WG/RaceOni/Kata/WGKataComponents.cs)
+- [`Content.Shared/_WG/RaceOni/Kata/WGKataSystem.cs`](../../../Content.Shared/_WG/RaceOni/Kata/WGKataSystem.cs)
+- [`Content.Shared/_WG/RaceOni/Kata/WGMeleeCombatSystem.Kata.cs`](../../../Content.Shared/_WG/RaceOni/Kata/WGMeleeCombatSystem.Kata.cs)
 - [`Content.Shared/_WG/RaceOni/OneArm/WGOneArmCarrierComponent.cs`](../../../Content.Shared/_WG/RaceOni/OneArm/WGOneArmCarrierComponent.cs)
+- [`Content.Shared/_WG/RaceOni/OpenHands/WGHandSchoolsComponent.cs`](../../../Content.Shared/_WG/RaceOni/OpenHands/WGHandSchoolsComponent.cs)
+- [`Content.Shared/_WG/RaceOni/OpenHands/WGHandSchoolsSystem.cs`](../../../Content.Shared/_WG/RaceOni/OpenHands/WGHandSchoolsSystem.cs)
 - [`Content.Shared/_WG/RaceOni/OpenHands/WGMeleeCombatSystem.OpenHands.cs`](../../../Content.Shared/_WG/RaceOni/OpenHands/WGMeleeCombatSystem.OpenHands.cs)
 - [`Content.Shared/_WG/RaceOni/OpenHands/WGOpenHandsComponent.cs`](../../../Content.Shared/_WG/RaceOni/OpenHands/WGOpenHandsComponent.cs)
 - [`Content.Shared/_WG/RaceOni/OpenHands/WGOpenHandsSystem.cs`](../../../Content.Shared/_WG/RaceOni/OpenHands/WGOpenHandsSystem.cs)
@@ -214,7 +285,6 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 - [`Content.Shared/_WG/RaceOni/ShoulderLoad/WGShoulderLiftDoAfterEvent.cs`](../../../Content.Shared/_WG/RaceOni/ShoulderLoad/WGShoulderLiftDoAfterEvent.cs)
 - [`Content.Shared/_WG/RaceOni/ShoulderLoad/WGShoulderLifterComponent.cs`](../../../Content.Shared/_WG/RaceOni/ShoulderLoad/WGShoulderLifterComponent.cs)
 - [`Content.Shared/_WG/RaceOni/ShoulderLoad/WGShoulderRulesSystem.cs`](../../../Content.Shared/_WG/RaceOni/ShoulderLoad/WGShoulderRulesSystem.cs)
-- [`Content.Shared/_WG/RaceOni/StandBehind/WGGreatBreathComponents.cs`](../../../Content.Shared/_WG/RaceOni/StandBehind/WGGreatBreathComponents.cs)
 - [`Content.Shared/_WG/RaceOni/StandBehind/WGGuardianComponent.cs`](../../../Content.Shared/_WG/RaceOni/StandBehind/WGGuardianComponent.cs)
 - [`Content.Shared/_WG/RaceOni/StandBehind/WGMeleeCombatSystem.Cover.cs`](../../../Content.Shared/_WG/RaceOni/StandBehind/WGMeleeCombatSystem.Cover.cs)
 - [`Content.Shared/_WG/RaceOni/Tripod/WGPlantedComponent.cs`](../../../Content.Shared/_WG/RaceOni/Tripod/WGPlantedComponent.cs)
@@ -227,21 +297,32 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 
 ### Client
 
+- [`Content.Client/_WG/RaceOni/MeleeWeaponSystem.Fists.cs`](../../../Content.Client/_WG/RaceOni/MeleeWeaponSystem.Fists.cs)
 - [`Content.Client/_WG/RaceOni/WGArmWrestleUiSystem.cs`](../../../Content.Client/_WG/RaceOni/WGArmWrestleUiSystem.cs)
 - [`Content.Client/_WG/RaceOni/WGArmWrestleWindow.cs`](../../../Content.Client/_WG/RaceOni/WGArmWrestleWindow.cs)
+- [`Content.Client/_WG/RaceOni/WGChargeLaneOverlay.cs`](../../../Content.Client/_WG/RaceOni/WGChargeLaneOverlay.cs)
+- [`Content.Client/_WG/RaceOni/WGFloorInk.cs`](../../../Content.Client/_WG/RaceOni/WGFloorInk.cs)
+- [`Content.Client/_WG/RaceOni/WGKataVisualsSystem.cs`](../../../Content.Client/_WG/RaceOni/WGKataVisualsSystem.cs)
+- [`Content.Client/_WG/RaceOni/WGOniBreathVisualsSystem.cs`](../../../Content.Client/_WG/RaceOni/WGOniBreathVisualsSystem.cs)
 - [`Content.Client/_WG/RaceOni/WGOniFeatSignSystem.cs`](../../../Content.Client/_WG/RaceOni/WGOniFeatSignSystem.cs)
 - [`Content.Client/_WG/RaceOni/WGOniRingOverlay.cs`](../../../Content.Client/_WG/RaceOni/WGOniRingOverlay.cs)
 - [`Content.Client/_WG/RaceOni/WGOniRingOverlaySystem.cs`](../../../Content.Client/_WG/RaceOni/WGOniRingOverlaySystem.cs)
 - [`Content.Client/_WG/RaceOni/WGShoulderedVisualsSystem.cs`](../../../Content.Client/_WG/RaceOni/WGShoulderedVisualsSystem.cs)
+- [`Content.Client/_WG/RaceOni/WGStanceOverlay.cs`](../../../Content.Client/_WG/RaceOni/WGStanceOverlay.cs)
 - [`Content.Client/_WG/RaceOni/WGTripodVisualsSystem.cs`](../../../Content.Client/_WG/RaceOni/WGTripodVisualsSystem.cs)
 
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/ArmWrestleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/ArmWrestleTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/RaceOni/BreathTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/BreathTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/FeastTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/FeastTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/RaceOni/HandSchoolsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/HandSchoolsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/HoldDoorTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/HoldDoorTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/HoldOnTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/HoldOnTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/RaceOni/HornsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/HornsTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/RaceOni/KataTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/KataTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/OneArmCarryTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/OneArmCarryTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/RaceOni/OniClientTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/OniClientTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/OniTestClient.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/OniTestClient.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/OniTestFloor.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/OniTestFloor.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/OniWeaponsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/OniWeaponsTest.cs)
@@ -255,35 +336,50 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 ### Prototypes
 
 - [`Resources/Prototypes/_WG/RaceOni/body.yml`](../../../Resources/Prototypes/_WG/RaceOni/body.yml)
+- [`Resources/Prototypes/_WG/RaceOni/breath.yml`](../../../Resources/Prototypes/_WG/RaceOni/breath.yml)
 - [`Resources/Prototypes/_WG/RaceOni/challenge.yml`](../../../Resources/Prototypes/_WG/RaceOni/challenge.yml)
 - [`Resources/Prototypes/_WG/RaceOni/feast.yml`](../../../Resources/Prototypes/_WG/RaceOni/feast.yml)
 - [`Resources/Prototypes/_WG/RaceOni/feats.yml`](../../../Resources/Prototypes/_WG/RaceOni/feats.yml)
 - [`Resources/Prototypes/_WG/RaceOni/gourd.yml`](../../../Resources/Prototypes/_WG/RaceOni/gourd.yml)
 - [`Resources/Prototypes/_WG/RaceOni/hold_on.yml`](../../../Resources/Prototypes/_WG/RaceOni/hold_on.yml)
+- [`Resources/Prototypes/_WG/RaceOni/horns.yml`](../../../Resources/Prototypes/_WG/RaceOni/horns.yml)
 - [`Resources/Prototypes/_WG/RaceOni/open_hands.yml`](../../../Resources/Prototypes/_WG/RaceOni/open_hands.yml)
 - [`Resources/Prototypes/_WG/RaceOni/ring.yml`](../../../Resources/Prototypes/_WG/RaceOni/ring.yml)
-- [`Resources/Prototypes/_WG/RaceOni/stand_behind.yml`](../../../Resources/Prototypes/_WG/RaceOni/stand_behind.yml)
+- [`Resources/Prototypes/_WG/RaceOni/traits.yml`](../../../Resources/Prototypes/_WG/RaceOni/traits.yml)
 - [`Resources/Prototypes/_WG/RaceOni/tripod.yml`](../../../Resources/Prototypes/_WG/RaceOni/tripod.yml)
 - [`Resources/Prototypes/_WG/RaceOni/weapons.yml`](../../../Resources/Prototypes/_WG/RaceOni/weapons.yml)
 
 ### Localization
 
+- [`Resources/Locale/en-US/_WG/RaceOni/breath.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/breath.ftl)
 - [`Resources/Locale/en-US/_WG/RaceOni/challenge.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/challenge.ftl)
 - [`Resources/Locale/en-US/_WG/RaceOni/feast.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/feast.ftl)
 - [`Resources/Locale/en-US/_WG/RaceOni/general.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/general.ftl)
 - [`Resources/Locale/en-US/_WG/RaceOni/gourd.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/gourd.ftl)
 - [`Resources/Locale/en-US/_WG/RaceOni/hold-door.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/hold-door.ftl)
 - [`Resources/Locale/en-US/_WG/RaceOni/hold-on.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/hold-on.ftl)
+- [`Resources/Locale/en-US/_WG/RaceOni/horns.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/horns.ftl)
+- [`Resources/Locale/en-US/_WG/RaceOni/kata.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/kata.ftl)
 - [`Resources/Locale/en-US/_WG/RaceOni/one-arm.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/one-arm.ftl)
 - [`Resources/Locale/en-US/_WG/RaceOni/open-hands.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/open-hands.ftl)
 - [`Resources/Locale/en-US/_WG/RaceOni/ring.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/ring.ftl)
 - [`Resources/Locale/en-US/_WG/RaceOni/shoulder-load.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/shoulder-load.ftl)
-- [`Resources/Locale/en-US/_WG/RaceOni/stand-behind.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/stand-behind.ftl)
 - [`Resources/Locale/en-US/_WG/RaceOni/tripod.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/tripod.ftl)
 - [`Resources/Locale/en-US/_WG/RaceOni/weapons.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/weapons.ftl)
 
+### Textures
+
+- [`Resources/Textures/_WG/RaceOni/signs.rsi/`](../../../Resources/Textures/_WG/RaceOni/signs.rsi/)
+
+### Tools
+
+- [`Tools/_WG/RaceOni/signs.py`](../../../Tools/_WG/RaceOni/signs.py)
+
 ## Non-modular edits
 
+- [`Content.Client/Weapons/Melee/MeleeWeaponSystem.cs`](../../../Content.Client/Weapons/Melee/MeleeWeaponSystem.cs)
+  - the last step of a kata takes the key
+  - some fists wind up a heavy blow instead
 - [`Content.Server/_EE/Carrying/CarryingSystem.cs`](../../_EE/Carrying/CarryingSystem.cs): a carry on one arm by choice is slower
 - [`Content.Server/Atmos/EntitySystems/AtmosphereSystem.HighPressureDelta.cs`](../../Atmos/EntitySystems/AtmosphereSystem.HighPressureDelta.cs): an Oni with a grip on the deck holds their group against the wind
 - [`Content.Server/Shuttles/Systems/ShuttleSystem.FasterThanLight.cs`](../../Shuttles/Systems/ShuttleSystem.FasterThanLight.cs): an Oni's group keeps its feet

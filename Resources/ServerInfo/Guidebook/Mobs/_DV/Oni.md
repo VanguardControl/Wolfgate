@@ -47,7 +47,7 @@
 
   ## In a Fight
 
-  [bold]Empty hands.[/bold] With both hands empty your punch does 15 and your guard costs no more than one with a weapon.
+  [bold]Empty hands.[/bold] With both hands empty your punch does 11 and your guard costs no more than one with a weapon.
 
   - Your heavy attack throws someone who is exposed, or whom you are pulling, up to 3 tiles. They land on their back for 1.5 seconds. Something solid in the way hurts them more.
   - It costs 20 stamina. It does nothing to someone on their feet who isn't exposed, and a dodge or a raised guard stops it.
@@ -55,7 +55,7 @@
 
   [bold]Stand behind me.[/bold] While you hold guard, the nearest person within a tile behind you is covered from blows in front of you. You pay stamina for every blow. If your guard breaks, you are both open. It doesn't stop bullets, and it doesn't cover animals or anyone you traded blows with in the last minute.
 
-  [bold]Great Breath.[/bold] Stand still for 2 seconds with your guard down and win back 40 stamina, once every 45 seconds. Everyone near hears it, and any hit ends it.
+  [bold]Sit Still.[/bold] Sit down cross-legged and gather a breath every 8 seconds, up to three. Each shows as a flame over your shoulders. A hit, a shove or a step ends it.
 
   [bold]Plant Feet.[/bold] With a long gun in both hands, plant your feet to bring its kick down from four times to one and a half.
 
