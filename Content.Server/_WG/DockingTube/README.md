@@ -94,9 +94,11 @@ fields in `WGDockingTubeStylePrototype`). The code names no sprite, light or sou
 | `section` | any | a tile of the passage, walls along both sides, open to the north and south |
 | `end` | any, may be left out | the last tile, where the port stands |
 | `port` | one with `door: true` | as the hatch |
+| `cut` | any, boarding tubes only | drawn on the wall it cuts, to be seen from inside: **south** is into the other ship |
+| `collar` | any, boarding tubes only | the frame in the hole: **south** is out of the other ship |
 
-- `when` limits a layer or a light to some looks: `Stowed`, `Moving`, `Filling`, `Out`, `Strained` (a load over 60 % of what
-  it holds), `Leaking` (torn, in its last seconds) and `Torn` (the hatch until it is welded). Without it the layer always
+- `when` limits a layer or a light to some looks: `Stowed`, `Moving`, `Filling`, `Out`, `Cutting` (a boarding tube at
+  work), `Strained` (a load over 60 % of what it holds), `Leaking` (torn, in its last seconds) and `Torn` (the hatch until it is welded). Without it the layer always
   shows. A stretched wall, a torn hatch or a blinking lamp is a layer with a `when`; an animated state blinks by itself.
 - `shipColor: true` multiplies a layer by the ship's radar colour, and tints a light with some of it. Draw those parts in light greys. Dark colours are
   brightened, and whites and greys lean towards `fallbackColor`, which also stands in for ships that hide their colour
@@ -105,10 +107,17 @@ fields in `WGDockingTubeStylePrototype`). The code names no sprite, light or sou
 - A piece has one light at a time, the first in its list that fits; `blink` makes it flash. Space is dark, so the
   passage is only as visible as its lights and `shader: unshaded` layers make it.
 - `floor` is a tile nothing else uses, with `deconstructTools: []`. Every style's floor counts as passage floor.
-- Sounds: `stepSound`, `denySound`, `strainSound`, `tearSound`, and the loops `moveSound`, `leakSound` and `alarmSound`. They have to
+- Sounds: `stepSound`, `denySound`, `strainSound`, `tearSound`, and the loops `moveSound`, `leakSound` and `alarmSound`. A
+  boarding tube adds `clampSound`, `breachSound`, and the loops `cutSound` and `klaxonSound`. They have to
   be mono, or they play at full volume everywhere.
 
 `EveryStyleIsComplete` fails a style that names a sprite, state, sound, effect or floor that doesn't exist.
+
+## Another kind of end
+
+`SetGrip` gives the end of a passage a weld joint of the caller's own in place of a dock. It then counts as docked: it is watched for
+load, tears, and comes in only once the grip is gone. `WGDockingTubeCastOffEvent` on the housing tells the caller to let go. The
+`BoardingTube` module uses this.
 
 ## Saves, drydocks and splits
 

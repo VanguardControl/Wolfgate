@@ -210,6 +210,9 @@ public sealed partial class WGDockingTubeSystem : EntitySystem
         if (!TryGetMount(ent, out var mount))
             return Loc.GetString("wg-docking-tube-refuse-unbolted");
 
+        if (ent.Comp.Grip != null)
+            return Loc.GetString("wg-docking-tube-refuse-grip");
+
         if (IsDocked(ent.Comp))
             return Loc.GetString("wg-docking-tube-refuse-docked");
 
@@ -574,7 +577,7 @@ public sealed partial class WGDockingTubeSystem : EntitySystem
 
     private bool IsDocked(WGDockingTubeComponent comp)
     {
-        return comp.FittedPort is { } port && TryComp<DockingComponent>(port, out var docking) && docking.Docked;
+        return comp.Grip != null || comp.FittedPort is { } port && TryComp<DockingComponent>(port, out var docking) && docking.Docked;
     }
 
     private bool IsShut(EntityUid door)

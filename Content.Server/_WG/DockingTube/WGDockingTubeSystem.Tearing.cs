@@ -79,6 +79,9 @@ public sealed partial class WGDockingTubeSystem
 
     private EntityUid? DockedGrid(WGDockingTubeComponent comp)
     {
+        if (comp.GripGrid is { } held)
+            return held;
+
         return comp.FittedPort is { } port && TryComp<DockingComponent>(port, out var docking) && docking.DockedWith is { } with
             ? Transform(with).GridUid
             : null;
@@ -87,7 +90,8 @@ public sealed partial class WGDockingTubeSystem
     private void OnHopAttempt(ref WGPlanetHopAttemptEvent args)
     {
         var ship = args.Uid;
-        if (args.Cancelled || OutOn(uid => uid == ship, true).Count == 0)
+        // One that has a grip on it is left behind and doesn't keep it here.
+        if (args.Cancelled || OutOn(uid => uid == ship, true).All(tube => tube.Comp.GripGrid == ship))
             return;
 
         args.Cancelled = true;
@@ -164,7 +168,7 @@ public sealed partial class WGDockingTubeSystem
         {
             AnnounceTear(ent, "wg-docking-tube-torn-hit");
             Burst(ent);
-            UndockPort(ent.Comp);
+            CastOff(ent);
         }
 
         LetGo(ent);
@@ -265,13 +269,13 @@ public sealed partial class WGDockingTubeSystem
     {
         var comp = ent.Comp;
         comp.NextStep = _timing.CurTime + comp.WatchTime;
-        if (comp.FittedPort is not { } port || !TryComp<DockingComponent>(port, out var docking))
+        if (comp.FittedPort is not { } port)
         {
             _checkAll = true;
             return;
         }
 
-        if (!docking.Docked)
+        if (!IsDocked(comp))
         {
             comp.Overloads = 0;
             SetStrained(ent, false);
@@ -284,14 +288,15 @@ public sealed partial class WGDockingTubeSystem
         if (_timing.CurTime < comp.WatchFrom)
             return;
 
+        var joint = HoldingJoint(comp);
         if (!comp.Settled)
         {
-            Settle(docking);
+            Settle(joint);
             comp.Settled = true;
             return;
         }
 
-        var load = Load(comp, docking);
+        var load = Load(comp, joint);
         SetStrained(ent, load >= comp.CreakShare);
         if (comp.Strained && _timing.CurTime >= comp.NextCreak)
         {
@@ -302,7 +307,7 @@ public sealed partial class WGDockingTubeSystem
         if (load < 1f)
         {
             comp.Overloads = 0;
-            Ease(comp, docking);
+            Ease(comp, joint);
             return;
         }
 
@@ -310,6 +315,44 @@ public sealed partial class WGDockingTubeSystem
             Tear(ent, "wg-docking-tube-torn-pull");
         else if (comp.Overloads == 1)
             Warn(ent, "wg-docking-tube-warn-pull");
+    }
+
+    /// <summary>What holds the passage to the other ship: its port's dock, or a grip.</summary>
+    private WeldJoint? HoldingJoint(WGDockingTubeComponent comp)
+    {
+        if (comp.Grip != null)
+            return comp.Grip;
+
+        return comp.FittedPort is { } port ? CompOrNull<DockingComponent>(port)?.DockJoint as WeldJoint : null;
+    }
+
+    /// <summary>
+    /// Gives the end of a passage a grip on another hull, watched for load like a dock from a while on. Whoever gives it one
+    /// takes it off again when <see cref="WGDockingTubeCastOffEvent"/> says so.
+    /// </summary>
+    public void SetGrip(Entity<WGDockingTubeComponent> ent, WeldJoint? joint, EntityUid? grid, TimeSpan settle = default)
+    {
+        var comp = ent.Comp;
+        comp.Grip = joint;
+        comp.GripGrid = grid;
+        comp.Cutting &= joint != null;
+        comp.Overloads = 0;
+        comp.Strained = false;
+        comp.Settled = false;
+        comp.WatchFrom = _timing.CurTime + settle;
+        Dress(ent);
+        if (comp.State == WGDockingTubeState.Out)
+            Activate(ent, comp.WatchTime);
+    }
+
+    /// <summary>Has the passage drawn as cutting, or no longer so.</summary>
+    public void SetCutting(Entity<WGDockingTubeComponent> ent, bool cutting)
+    {
+        if (ent.Comp.Cutting == cutting)
+            return;
+
+        ent.Comp.Cutting = cutting;
+        Dress(ent);
     }
 
     private void SetStrained(Entity<WGDockingTubeComponent> ent, bool strained)
@@ -322,9 +365,9 @@ public sealed partial class WGDockingTubeSystem
     }
 
     /// <summary>The load on a dock as a share of what the passage holds: the pull or the turn, whichever is worse.</summary>
-    private float Load(WGDockingTubeComponent comp, DockingComponent docking)
+    private float Load(WGDockingTubeComponent comp, WeldJoint? joint)
     {
-        if (docking.DockJoint is not WeldJoint joint
+        if (joint == null
             || !TryComp<PhysicsComponent>(joint.BodyAUid, out var bodyA)
             || !TryComp<PhysicsComponent>(joint.BodyBUid, out var bodyB)
             || !bodyA.Awake && !bodyB.Awake)
@@ -355,16 +398,16 @@ public sealed partial class WGDockingTubeSystem
     /// Takes how the two hulls lie now as the dock's rest. Ships dock up to 15 degrees askew and are then pressed flush,
     /// which would leave the dock's spring loaded for as long as they stay.
     /// </summary>
-    private void Settle(DockingComponent docking)
+    private void Settle(WeldJoint? joint)
     {
-        if (docking.DockJoint is WeldJoint joint)
+        if (joint != null)
             joint.ReferenceAngle = (float) Turn(joint);
     }
 
     /// <summary>Moves the dock's rest a little towards how the two hulls lie now.</summary>
-    private void Ease(WGDockingTubeComponent comp, DockingComponent docking)
+    private void Ease(WGDockingTubeComponent comp, WeldJoint? joint)
     {
-        if (docking.DockJoint is not WeldJoint joint)
+        if (joint == null)
             return;
 
         var most = MathHelper.DegreesToRadians(comp.EaseAngle);
@@ -436,7 +479,7 @@ public sealed partial class WGDockingTubeSystem
     /// Tears the passage: it casts off, shuts at both ends and leaks. Whoever is inside has a few seconds to open the hatch
     /// or the port by hand before it goes.
     /// </summary>
-    private void Tear(Entity<WGDockingTubeComponent> ent, string message)
+    public void Tear(Entity<WGDockingTubeComponent> ent, string message)
     {
         var comp = ent.Comp;
         if (!_out.Contains(ent) || comp.State == WGDockingTubeState.Leaking)
@@ -448,7 +491,7 @@ public sealed partial class WGDockingTubeSystem
         comp.Strained = false;
         comp.LeakUntil = _timing.CurTime + comp.LeakTime;
         SetState(ent, WGDockingTubeState.Leaking);
-        UndockPort(comp);
+        CastOff(ent);
         _hatches.SetLocked(ent, false);
         TryShut(ent);
         if (comp.FittedPort is { } port && !TerminatingOrDeleted(port))
@@ -534,6 +577,18 @@ public sealed partial class WGDockingTubeSystem
         _adminLog.Add(LogType.Action, LogImpact.Medium, $"{ToPrettyString(ent):tube} was torn off ({message})");
     }
 
+    /// <summary>Lets go of the other ship, by whatever it is held.</summary>
+    private void CastOff(Entity<WGDockingTubeComponent> ent)
+    {
+        if (ent.Comp.Grip != null)
+        {
+            var ev = new WGDockingTubeCastOffEvent();
+            RaiseLocalEvent(ent, ref ev);
+        }
+
+        UndockPort(ent.Comp);
+    }
+
     private void UndockPort(WGDockingTubeComponent comp)
     {
         if (comp.FittedPort is { } port && TryComp<DockingComponent>(port, out var docking))
@@ -582,7 +637,7 @@ public sealed partial class WGDockingTubeSystem
     private void Dismantle(Entity<WGDockingTubeComponent> ent)
     {
         var comp = ent.Comp;
-        UndockPort(comp);
+        CastOff(ent);
         LetGo(ent);
 
         var grids = new HashSet<EntityUid>();

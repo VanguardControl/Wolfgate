@@ -2,6 +2,7 @@ using System.Numerics;
 using Content.Shared._WG.DockingTube;
 using Content.Shared.Atmos;
 using Content.Shared.DeviceLinking;
+using Robust.Shared.Physics.Dynamics.Joints;
 using Robust.Shared.Prototypes;
 
 namespace Content.Server._WG.DockingTube;
@@ -184,6 +185,21 @@ public sealed partial class WGDockingTubeComponent : Component
     /// <summary>Whether the dock has been set to rest as the two ships came to lie, after <see cref="DockGrace"/>.</summary>
     [ViewVariables]
     public bool Settled;
+
+    /// <summary>
+    /// What holds its end to another hull when that isn't a dock, as with a boarding tube's clamp. It counts as docked, and
+    /// tears the same way.
+    /// </summary>
+    [ViewVariables]
+    public WeldJoint? Grip;
+
+    /// <summary>The hull it has a grip on.</summary>
+    [ViewVariables]
+    public EntityUid? GripGrid;
+
+    /// <summary>Whether it is cutting into that hull, for its style.</summary>
+    [ViewVariables]
+    public bool Cutting;
 
     /// <summary>Looks in a row that found it overloaded.</summary>
     [ViewVariables]

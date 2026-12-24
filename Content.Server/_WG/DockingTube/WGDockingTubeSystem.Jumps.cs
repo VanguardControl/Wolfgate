@@ -29,7 +29,7 @@ public sealed partial class WGDockingTubeSystem
         foreach (var tube in JumpingWith(ship))
         {
             _jumping.Remove(tube);
-            if (tube.Comp.State != WGDockingTubeState.Leaking && this.IsPowered(tube, EntityManager) && IsEmpty(tube))
+            if (tube.Comp.State != WGDockingTubeState.Leaking && tube.Comp.GripGrid != ship && this.IsPowered(tube, EntityManager) && IsEmpty(tube))
                 Stow(tube);
             else
                 TearOff(tube, "wg-docking-tube-torn-jump");
@@ -63,6 +63,14 @@ public sealed partial class WGDockingTubeSystem
 
             foreach (var tube in JumpingWith(ship))
             {
+                // One that holds on to a ship against its will doesn't let go because that ship means to leave.
+                if (tube.Comp.GripGrid == ship)
+                {
+                    Warn(tube, "wg-docking-tube-warn-jump");
+                    _jumping[tube] = ship;
+                    continue;
+                }
+
                 if (tube.Comp.State is not WGDockingTubeState.Leaking and not WGDockingTubeState.Retracting && !ComeIn(tube))
                 {
                     Warn(tube, "wg-docking-tube-warn-jump");
@@ -88,7 +96,7 @@ public sealed partial class WGDockingTubeSystem
                 _settled.Add(uid);
                 Tear((uid, comp), "wg-docking-tube-torn-jump");
             }
-            else if (ComeIn((uid, comp)))
+            else if (comp.GripGrid != ship && ComeIn((uid, comp)))
             {
                 _settled.Add(uid);
             }
@@ -116,7 +124,7 @@ public sealed partial class WGDockingTubeSystem
         if (!this.IsPowered(ent, EntityManager) || !IsEmpty(ent))
             return false;
 
-        UndockPort(ent.Comp);
+        CastOff(ent);
         if (RetractRefusal(ent) != null)
             return false;
 

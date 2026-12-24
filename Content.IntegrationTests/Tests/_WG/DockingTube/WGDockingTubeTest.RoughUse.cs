@@ -58,10 +58,10 @@ public sealed partial class WGDockingTubeTest
         }
     }
 
-    private sealed record Ship(Entity<MapGridComponent> Grid, Entity<WGDockingTubeComponent> Tube, Vector2i Out);
+    internal sealed record Ship(Entity<MapGridComponent> Grid, Entity<WGDockingTubeComponent> Tube, Vector2i Out);
 
     /// <summary>A walled room full of air anywhere on a map, turned any way, with its housing in any wall.</summary>
-    private static async Task<Ship> MakeShip(TestPair pair, MapId map, Vector2 at, Angle turn, Direction side = Direction.South,
+    internal static async Task<Ship> MakeShip(TestPair pair, MapId map, Vector2 at, Angle turn, Direction side = Direction.South,
         int edge = Edge, bool air = true, string proto = "WGDockingTube")
     {
         var server = pair.Server;
@@ -148,7 +148,7 @@ public sealed partial class WGDockingTubeTest
     }
 
     /// <summary>Turns a hull's dampers off, so it keeps the speed and spin it is given.</summary>
-    private static void Drift(RobustIntegrationTest.ServerIntegrationInstance server, EntityUid grid, Vector2 speed, float degrees = 0f)
+    internal static void Drift(RobustIntegrationTest.ServerIntegrationInstance server, EntityUid grid, Vector2 speed, float degrees = 0f)
     {
         server.EntMan.GetComponent<ShuttleComponent>(grid).DampingModifier = 0f;
         var physics = server.System<SharedPhysicsSystem>();
@@ -157,7 +157,7 @@ public sealed partial class WGDockingTubeTest
         physics.SetAngularVelocity(grid, MathHelper.DegreesToRadians(degrees));
     }
 
-    private static void Power(IEntityManager entMan, EntityUid uid, bool on)
+    internal static void Power(IEntityManager entMan, EntityUid uid, bool on)
     {
         var power = entMan.GetComponent<ApcPowerReceiverComponent>(uid);
         power.NeedsPower = !on;
@@ -166,7 +166,7 @@ public sealed partial class WGDockingTubeTest
 
     private static Entity<DockingComponent> Dock(IEntityManager entMan, EntityUid uid) => (uid, entMan.GetComponent<DockingComponent>(uid));
 
-    private static async Task Extend(TestPair pair, Ship ship)
+    internal static async Task Extend(TestPair pair, Ship ship)
     {
         await pair.Server.WaitAssertion(() => Assert.That(pair.Server.System<WGDockingTubeSystem>().TryExtend(ship.Tube), Is.True, "It won't extend."));
         for (var i = 0; i < 60 && ship.Tube.Comp.State != WGDockingTubeState.Out; i++)
@@ -187,7 +187,7 @@ public sealed partial class WGDockingTubeTest
     }
 
     /// <summary>No passage floor or piece anywhere without a tube that owns it.</summary>
-    private static void AssertNoLeftovers(RobustIntegrationTest.ServerIntegrationInstance server)
+    internal static void AssertNoLeftovers(RobustIntegrationTest.ServerIntegrationInstance server)
     {
         var entMan = server.EntMan;
         var maps = server.System<SharedMapSystem>();
