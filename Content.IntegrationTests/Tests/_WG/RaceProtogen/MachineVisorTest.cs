@@ -28,6 +28,7 @@ using Robust.Shared.IoC;
 using Robust.Shared.Maths;
 using Robust.Shared.Prototypes;
 using ClientBodyRigSystem = Content.Client._WG.BodyRig.BodyRigSystem;
+using ClientScreenSystem = Content.Client._WG.RaceIpc.WGLiveScreenSystem;
 using ServerVisorSystem = Content.Server._WG.RaceProtogen.Visor.WGProtogenVisorSystem;
 
 namespace Content.IntegrationTests.Tests._WG.RaceProtogen;
@@ -286,7 +287,7 @@ public sealed class MachineVisorTest : WolfmedGameTest
 
         (bool Moods, bool Pictures) Offered(EntityUid doll)
         {
-            var (moods, groups) = CEntMan.System<Client._WG.RaceIpc.WGLiveScreenSystem>().Offered(doll);
+            var (moods, groups) = CEntMan.System<ClientScreenSystem>().Offered(doll);
             CEntMan.DeleteEntity(doll);
             return (moods.Count > 0, groups.Count > 0);
         }
