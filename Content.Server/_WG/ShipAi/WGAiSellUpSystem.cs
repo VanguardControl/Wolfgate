@@ -6,6 +6,7 @@ using Content.Server._NF.CryoSleep;
 using Content.Server._NF.Shipyard.Systems;
 using Content.Server._WG.AiCores;
 using Content.Server._WG.Companies;
+using Content.Server._WG.CoreUpload;
 using Content.Server._WG.Cyborgs;
 using Content.Server._WG.Shipyard;
 using Content.Server.Chat.Managers;
@@ -60,6 +61,7 @@ public sealed partial class WGAiSellUpSystem : EntitySystem
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private StationSystem _station = default!;
     [Dependency] private WGBorgRadioKeysServerSystem _radioKeys = default!;
+    [Dependency] private WGCoreUploadSystem _uploads = default!;
 
     /// <summary>How long a player waits between two quotes, and between two attempts to sell. Each appraises the whole ship.</summary>
     private static readonly TimeSpan AnswerInterval = TimeSpan.FromSeconds(2);
@@ -340,7 +342,8 @@ public sealed partial class WGAiSellUpSystem : EntitySystem
     /// <summary>Makes an AI's player a ghost, as leaving by cryo would, with its shorter wait to respawn. Returns the ghost.</summary>
     private EntityUid? LeaveRound(EntityUid ai, EntityUid console)
     {
-        if (!_mind.TryGetMind(ai, out var mindId, out var mind))
+        // Someone who moved into the core has a body to go back to, and their round goes on.
+        if (_uploads.TryComeHome(ai, "wg-core-home-sold") || !_mind.TryGetMind(ai, out var mindId, out var mind))
             return null;
 
         RaiseLocalEvent(ai, new CryosleepBeforeMindRemovedEvent(console, mind.UserId));
