@@ -17,9 +17,9 @@ namespace Content.IntegrationTests.Tests._WG.Ghost;
 [TestOf(typeof(GhostOrbitSystem))]
 public sealed class GhostOrbitListTest
 {
-    /// <summary>A hull with a deed is one ship however many warp points it has; a hull without one is a site.</summary>
+    /// <summary>A hull with a deed is one ship however many warp points it has; a hull without one is a place.</summary>
     [Test]
-    public async Task AShipIsOneEntryAndAStationIsNone()
+    public async Task AShipIsOneEntryAndSoIsAStation()
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
         var server = pair.Server;
@@ -50,7 +50,10 @@ public sealed class GhostOrbitListTest
             Assert.That(targets.Single(t => t.Entity == entities.GetNetEntity(body)).Hull, Is.EqualTo(entities.GetNetEntity(ship)),
                 "Somebody aboard is listed with the ship.");
             Assert.That(targets.Any(t => t.Category == GhostOrbitCategory.Location && t.Hull == entities.GetNetEntity(station)), Is.True,
-                "A station's warp point is listed with its site.");
+                "A station's warp point is listed with its place.");
+            Assert.That(targets.Count(t => t.Category == GhostOrbitCategory.Place && t.Entity == entities.GetNetEntity(station)), Is.EqualTo(1),
+                "The station itself is one place, with nobody there.");
+            Assert.That(targets.Any(t => t.Category == GhostOrbitCategory.Place && t.Entity == entities.GetNetEntity(ship)), Is.False, "A ship is no place.");
         });
 
         await pair.CleanReturnAsync();

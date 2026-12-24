@@ -12,7 +12,7 @@ public sealed class GhostOrbitCard : PanelContainer
     /// <summary>The facts in the order they are read. Those with nothing to say are hidden.</summary>
     private static readonly string[] Facts =
     {
-        "status", "health", "job", "event", "aboard", "place", "faction", "owner", "owns", "started", "watching", "playtime",
+        "status", "health", "job", "event", "aboard", "people", "place", "faction", "owner", "owns", "started", "watching", "playtime",
     };
 
     private readonly GhostOrbitSystem _orbit;
@@ -21,6 +21,8 @@ public sealed class GhostOrbitCard : PanelContainer
     private readonly Button _own;
     private readonly Button _pin;
     private readonly Button _panel;
+    private readonly WrapContainer _points;
+    private string _pointNames = string.Empty;
     private GhostOrbitTarget _target;
 
     public GhostOrbitCard(GhostOrbitLook look, GhostOrbitSystem orbit)
@@ -57,6 +59,9 @@ public sealed class GhostOrbitCard : PanelContainer
         keys.AddChild(_own);
         keys.AddChild(_pin);
         keys.AddChild(_panel);
+
+        _points = GhostOrbitLook.Wrap();
+        column.AddChild(_points);
     }
 
     public void Update(GhostOrbitTarget target)
@@ -73,7 +78,8 @@ public sealed class GhostOrbitCard : PanelContainer
             : null);
         Say("job", person ? target.Detail : null);
         Say("event", person ? null : target.Detail);
-        Say("aboard", isShip ? null : model.HullName(target.Hull));
+        Say("aboard", isShip ? null : model.AboardOf(target));
+        Say("people", GhostOrbitModel.IsPlace(target) && model.PeopleAt(target) is var people and > 0 ? people.ToString() : null);
         Say("place", target.Place);
         Say("faction", target.Faction);
         Say("owner", target.OwnerName);
@@ -82,11 +88,29 @@ public sealed class GhostOrbitCard : PanelContainer
         Say("watching", target.Followers.ToString());
         Say("playtime", target.Playtime is { } played ? Loc.GetString("wg-ghost-orbit-hours", ("hours", (int) played.TotalHours)) : null);
 
-        _hull.Visible = target.Hull.Valid && !isShip;
-        GhostOrbitLook.Set(_hull.Label, Loc.GetString(model.TryGet(target.Hull, out _) ? "wg-ghost-orbit-go-ship" : "wg-ghost-orbit-go-site"));
+        _hull.Visible = target.Hull.Valid && target.Hull != target.Entity;
+        GhostOrbitLook.Set(_hull.Label, Loc.GetString(model.IsShip(target.Hull) ? "wg-ghost-orbit-go-ship" : "wg-ghost-orbit-go-site"));
         _own.Visible = own is { } other && other.Entity != target.Hull;
         GhostOrbitLook.Set(_pin.Label, Loc.GetString(model.Pins.Contains(target.Entity) ? "wg-ghost-orbit-unpin" : "wg-ghost-orbit-pin"));
         _panel.Visible = target.Username != null && _orbit.CanOpenPlayerPanel();
+        ShowPoints(target.Category == GhostOrbitCategory.Place ? model.PointsOf(target) : new List<GhostOrbitTarget>());
+    }
+
+    /// <summary>A button for each named spot in a place, made anew only when those change.</summary>
+    private void ShowPoints(List<GhostOrbitTarget> points)
+    {
+        _points.Visible = points.Count > 0;
+        var names = string.Join("\n", points.ConvertAll(point => $"{point.Entity} {point.Name}"));
+        if (names == _pointNames)
+            return;
+
+        _pointNames = names;
+        _points.RemoveAllChildren();
+        foreach (var point in points)
+        {
+            var spot = point.Entity;
+            _points.AddChild(GhostOrbitLook.Key(point.Name, () => _orbit.Orbit(spot)));
+        }
     }
 
     private void GoToOwn()

@@ -108,7 +108,6 @@ public sealed partial class GhostOrbitSystem : EntitySystem
         EntityManager.System<Content.Server._WG.NpcCrew.Systems.WGCrewUiDiagnosticsSystem>().Reply("ghost", args.SenderSession, list.Targets.Count);
         var reply = new GhostOrbitTargetsEvent(list.Targets, burrowedLarva: _hives.GetBurrowedLarva())
         {
-            Sites = list.Sites,
             Npcs = list.Npcs,
             NpcsListed = msg.Npcs,
             Admin = isAdmin,
@@ -125,7 +124,7 @@ public sealed partial class GhostOrbitSystem : EntitySystem
 
         var isAdmin = _admin.IsAdmin(viewer);
         GhostOrbitTarget? target = TryGetEntity(msg.Target, out var uid) ? BuildTarget(uid.Value, isAdmin) : null;
-        var hull = target is { Hull.Valid: true } known && TryGetEntity(known.Hull, out var grid) ? HullName(grid.Value) : null;
+        var hull = target is { Hull.Valid: true } known && known.Hull != known.Entity && TryGetEntity(known.Hull, out var grid) ? HullName(grid.Value) : null;
         RaiseNetworkEvent(new GhostOrbitWatchEvent(msg.Target, target, hull, isAdmin), args.SenderSession.Channel);
     }
 
@@ -160,7 +159,7 @@ public sealed partial class GhostOrbitSystem : EntitySystem
                 copy.Add(target);
         }
 
-        return new OrbitList(copy, list.Sites, list.Npcs, list.At);
+        return new OrbitList(copy, list.Npcs, list.At);
     }
 
     /// <summary>Everything the viewer can orbit, each with its faction, place and hull for the menu's groups.</summary>
@@ -183,8 +182,10 @@ public sealed partial class GhostOrbitSystem : EntitySystem
         AddShips(targets, seen, isAdmin);
         AddPlanetPois(targets, seen, isAdmin);
         AddWarpPoints(targets, seen, isAdmin);
+        AddHeldPlaces(targets, seen, isAdmin);
+        AddPlaces(targets, seen, isAdmin);
         LinkOwners(targets, isAdmin);
-        return new OrbitList(targets, TakeSites(), npcCount, _timing.CurTime);
+        return new OrbitList(targets, npcCount, _timing.CurTime);
     }
 
     /// <summary>One entity as the list would have it, without walking the world. Null when the viewer can't orbit it.</summary>
@@ -208,8 +209,9 @@ public sealed partial class GhostOrbitSystem : EntitySystem
         if (IsShip(uid))
             return isAdmin || !HullHidden(uid) ? ShipTarget(uid, xform, isAdmin) : null;
 
-        // Anything else is as the last list had it.
+        // Anything else is as the last list had it, as itself before as what is happening with it.
         var net = GetNetEntity(uid);
+        GhostOrbitTarget? happening = null;
         foreach (var slot in new[] { isAdmin ? 1 : 0, isAdmin ? 3 : 2 })
         {
             if (_shared[slot] is not { } list)
@@ -217,12 +219,19 @@ public sealed partial class GhostOrbitSystem : EntitySystem
 
             foreach (var target in list.Targets)
             {
-                if (target.Entity == net)
+                if (target.Entity != net)
+                    continue;
+                if (target.Category != GhostOrbitCategory.Interest)
                     return target;
+
+                happening ??= target;
             }
         }
 
-        return null;
+        if (happening == null && HasComp<MapGridComponent>(uid) && !HasComp<MapComponent>(uid) && (isAdmin || !HullHidden(uid) && !_people.Cloaked(uid)))
+            return PlaceTarget(uid, xform, isAdmin);
+
+        return happening;
     }
 
     private void OnWarp(GhostOrbitWarpEvent msg, EntitySessionEventArgs args)
@@ -304,7 +313,6 @@ public sealed partial class GhostOrbitSystem : EntitySystem
         AddInterest<SingularityComponent>(targets, seen, isAdmin, "wg-ghost-orbit-interest-singularity");
         AddInterest<TeslaEnergyBallComponent>(targets, seen, isAdmin, "wg-ghost-orbit-interest-tesla");
         AddInterest<NukeComponent>(targets, seen, isAdmin, "wg-ghost-orbit-interest-nuke");
-        AddInterest<NukeDiskComponent>(targets, seen, isAdmin, "wg-ghost-orbit-interest-disk");
         AddInterest<DragonRiftComponent>(targets, seen, isAdmin, "wg-ghost-orbit-interest-rift");
         AddLiveEvents(targets, isAdmin);
     }
@@ -328,6 +336,7 @@ public sealed partial class GhostOrbitSystem : EntitySystem
                 Prototype = meta.EntityPrototype?.ID,
                 Followers = CountFollowers(uid, isAdmin),
                 Urgency = InterestUrgency(uid),
+                Kind = InterestKind(uid),
             };
             SetPlace(ref target, xform);
             SetHull(ref target, xform.GridUid, isAdmin);
@@ -547,33 +556,11 @@ public sealed partial class GhostOrbitSystem : EntitySystem
                 Entity = GetNetEntity(uid),
                 Name = Loc.GetString(signal.Name),
                 Category = GhostOrbitCategory.PlanetPoi,
+                Section = SectionOf(WGGhostPlaceKind.PlanetSite),
                 Detail = xform.MapUid is { } map ? worlds.GetValueOrDefault(map) : null,
                 Followers = CountFollowers(uid, isAdmin),
             };
             SetPlace(ref target, xform);
-            targets.Add(target);
-        }
-    }
-
-    private void AddWarpPoints(List<GhostOrbitTarget> targets, HashSet<EntityUid> seen, bool isAdmin)
-    {
-        var query = AllEntityQuery<WarpPointComponent, TransformComponent, MetaDataComponent>();
-        while (query.MoveNext(out var uid, out var warp, out var xform, out var meta))
-        {
-            // A ship is listed by its hull.
-            if ((warp.AdminOnly && !isAdmin) || xform.GridUid is { } grid && IsShip(grid) || !Listable(uid, xform, meta) || !seen.Add(uid))
-                continue;
-
-            var target = new GhostOrbitTarget
-            {
-                Entity = GetNetEntity(uid),
-                Name = warp.Location ?? meta.EntityName,
-                Category = GhostOrbitCategory.Location,
-                Followers = CountFollowers(uid, isAdmin),
-                AdminOnly = warp.AdminOnly,
-            };
-            SetPlace(ref target, xform);
-            SetHull(ref target, xform.GridUid, isAdmin);
             targets.Add(target);
         }
     }
@@ -611,6 +598,6 @@ public sealed partial class GhostOrbitSystem : EntitySystem
         return count;
     }
 
-    /// <summary>One built list: the targets, the sites they are at, how many NPCs there are and when it was built.</summary>
-    private sealed record OrbitList(List<GhostOrbitTarget> Targets, List<GhostOrbitSite> Sites, int Npcs, TimeSpan At);
+    /// <summary>One built list: the targets, how many NPCs there are and when it was built.</summary>
+    private sealed record OrbitList(List<GhostOrbitTarget> Targets, int Npcs, TimeSpan At);
 }

@@ -331,10 +331,11 @@ public sealed class GhostOrbitTable : BoxContainer
             Say(Column.Health, well && target.Damage is { } damage
                 ? Loc.GetString("wg-ghost-orbit-percent", ("percent", (int) MathF.Round((1 - damage) * 100)))
                 : GhostOrbitModel.Status(target),
-                target.Category == GhostOrbitCategory.Critical ? skin.Danger : alive ? skin.Text : skin.TextMuted);
+                well ? target.Damage is { } hurt ? _look.HealthColor(hurt) : skin.Text : _look.StatusColor(target));
             Say(Column.Playtime, target.Playtime is { } played ? Loc.GetString("wg-ghost-orbit-hours", ("hours", (int) played.TotalHours)) : string.Empty);
 
-            _tag.Set(GhostOrbitModel.Tag(target), target.FactionColor, skin.EdgeLight);
+            _tag.Set(GhostOrbitModel.Tag(target), target.FactionColor);
+            Edge = _look.Edge(target);
             _star.Visible = own != null;
             _antagonist.Visible = target.Antagonist;
             ToolTip = own is { } ship ? Loc.GetString("wg-ghost-orbit-owns-tooltip", ("name", target.Name), ("ship", ship.Name)) : target.Name;

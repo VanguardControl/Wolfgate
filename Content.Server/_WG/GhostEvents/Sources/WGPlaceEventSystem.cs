@@ -97,7 +97,7 @@ public sealed partial class WGPlaceEventSystem : EntitySystem
     private void Report(EntityUid? grid, string key, EntityUid target, LocId title, string detail, TimeSpan lasts)
     {
         _rows.Add(key);
-        _people.Report(grid, key, target, title, detail, WGLiveEventUrgency.Quiet, lasts);
+        _people.Report(grid, key, target, title, detail, WGLiveEventKind.Crowd, WGLiveEventUrgency.Quiet, lasts);
     }
 
     private void ReportPlace(EntityUid? grid, string kind, EntityUid place, LocId title, int count, TimeSpan lasts)

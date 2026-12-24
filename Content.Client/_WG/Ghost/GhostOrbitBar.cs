@@ -16,6 +16,7 @@ public sealed class GhostOrbitBar : PanelContainer
     private readonly Label _caption;
     private readonly Label _name;
     private readonly Label _percent;
+    private readonly GhostOrbitTag _tag;
     private readonly Label _about;
     private readonly Label _username;
     private readonly ProgressBar _health;
@@ -54,6 +55,8 @@ public sealed class GhostOrbitBar : PanelContainer
         column.AddChild(second);
         _about = GhostOrbitLook.Text(skin.TextMuted, clip: true);
         _username = GhostOrbitLook.Text(skin.Staff, look.Mono);
+        _tag = new GhostOrbitTag(look);
+        second.AddChild(_tag);
         second.AddChild(_about);
         second.AddChild(_username);
 
@@ -92,6 +95,7 @@ public sealed class GhostOrbitBar : PanelContainer
         if (damage is { } lost)
             GhostOrbitLook.Set(_percent, Loc.GetString("wg-ghost-orbit-percent", ("percent", (int) MathF.Round((1 - lost) * 100))));
 
+        _tag.Set(target?.FactionTag, target?.FactionColor);
         GhostOrbitLook.Set(_about, target is { } shown ? About(shown, person) : string.Empty);
         _username.Visible = target?.Username != null;
         GhostOrbitLook.Set(_username, target?.Username ?? string.Empty);
@@ -99,7 +103,7 @@ public sealed class GhostOrbitBar : PanelContainer
         _resume.Visible = !watching;
         _link.Visible = _orbit.WatchedLink().Valid;
         GhostOrbitLook.Set(_link.Label, Loc.GetString(target?.Category == GhostOrbitCategory.Ship ? "wg-ghost-orbit-go-owner"
-            : target is { } aboard && _orbit.Model.TryGet(aboard.Hull, out _) ? "wg-ghost-orbit-go-ship"
+            : target is { } aboard && _orbit.Model.IsShip(aboard.Hull) ? "wg-ghost-orbit-go-ship"
             : "wg-ghost-orbit-go-site"));
         GhostOrbitLook.Set(_pin.Label, Loc.GetString(_orbit.Model.Pins.Contains(_orbit.Watched) ? "wg-ghost-orbit-unpin" : "wg-ghost-orbit-pin"));
         _fold.Visible = fold != null;

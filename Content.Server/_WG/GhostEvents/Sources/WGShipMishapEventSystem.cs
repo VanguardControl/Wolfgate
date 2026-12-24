@@ -42,7 +42,7 @@ public sealed partial class WGShipMishapEventSystem : EntitySystem
 
         // One row for the pair, whichever of them reports the blow.
         var key = $"crash:{Math.Min(ship.Id, other.Id)}-{Math.Max(ship.Id, other.Id)}";
-        _people.Report(ship, key, ship, "wg-live-event-crash", detail, WGLiveEventUrgency.Notable, CrashLasts, named ? other : null);
+        _people.Report(ship, key, ship, "wg-live-event-crash", detail, WGLiveEventKind.Hazard, WGLiveEventUrgency.Notable, CrashLasts, named ? other : null);
     }
 
     private void OnSample(ref WGLiveEventSampleEvent args)
@@ -55,7 +55,7 @@ public sealed partial class WGShipMishapEventSystem : EntitySystem
 
             var detail = Loc.GetString("wg-live-event-shipbreaking-detail",
                 ("ship", _people.GridName(job.Ship)), ("percent", Math.Clamp(job.Done * 100 / job.Total, 0, 100)));
-            _people.Report(job.Ship, $"shipbreaking:{job.Ship}", job.Ship, "wg-live-event-shipbreaking", detail, WGLiveEventUrgency.Quiet, args.Lasts);
+            _people.Report(job.Ship, $"shipbreaking:{job.Ship}", job.Ship, "wg-live-event-shipbreaking", detail, WGLiveEventKind.Hazard, WGLiveEventUrgency.Quiet, args.Lasts);
         }
     }
 }

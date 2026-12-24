@@ -16,6 +16,9 @@ public sealed class GhostOrbitList : ScrollContainer
     /// <summary>Folded groups by key, kept for the whole client session. Ghosts and NPCs start folded.</summary>
     private static readonly HashSet<string> Shut = new() { GhostOrbitGroup.Ghosts, GhostOrbitGroup.Npcs };
 
+    /// <summary>Groups that start folded and have been seen, so that one the player opened stays open.</summary>
+    private static readonly HashSet<string> Met = new();
+
     private readonly GhostOrbitLook _look;
     private readonly GhostOrbitSystem _orbit;
     private readonly BoxContainer _sections;
@@ -27,7 +30,7 @@ public sealed class GhostOrbitList : ScrollContainer
     private (string Group, GhostOrbitRowKey Row)? _picked;
     private bool _expanded;
 
-    /// <summary>Raised when a target is clicked, or a header's button to its ship, site or owner.</summary>
+    /// <summary>Raised when a target is clicked, or a header's button to its ship, place or owner.</summary>
     public event Action<NetEntity>? Chosen;
 
     /// <summary>Raised when the NPCs are unfolded and have to be asked for.</summary>
@@ -76,6 +79,12 @@ public sealed class GhostOrbitList : ScrollContainer
         _held = frozen;
 
         var byKey = groups.ToDictionary(group => group.Key);
+        foreach (var group in groups)
+        {
+            if (group.Folded && Met.Add(group.Key))
+                Shut.Add(group.Key);
+        }
+
         foreach (var key in _byKey.Keys.Where(key => !byKey.ContainsKey(key)).ToList())
         {
             _sections.RemoveChild(_byKey[key]);

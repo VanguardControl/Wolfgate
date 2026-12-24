@@ -5,9 +5,17 @@ using Robust.Shared.Map;
 
 namespace Content.Client._WG.Ghost;
 
+/// <summary>The ghost menu's tabs.</summary>
+public enum GhostMenuTab : byte
+{
+    /// <summary>People and ships, with what is happening to them.</summary>
+    People,
+    Places,
+}
+
 /// <summary>
-/// What the ghost menu knows and how it is grouped, apart from any control: the last list, the search and filters, pins and
-/// recent targets, and how far each ship and site is.
+/// What the ghost menu knows and how it is grouped, apart from any control: the last list, the tab in use, the search and
+/// filters, pins and recent targets, and how far each ship and place is.
 /// </summary>
 public sealed class GhostOrbitModel
 {
@@ -21,6 +29,12 @@ public sealed class GhostOrbitModel
     public readonly GhostOrbitFilter Filter = new();
     public GhostMenuGrouping Grouping;
 
+    /// <summary>The tab in use. It lasts for the round.</summary>
+    public GhostMenuTab Tab;
+
+    /// <summary>The sections of the Places tab, in order.</summary>
+    public IReadOnlyList<WGGhostPlacesPrototype> Sections = Array.Empty<WGGhostPlacesPrototype>();
+
     /// <summary>The key of the group the ghost last picked somebody from, for Next and Previous, or null.</summary>
     public string? TourGroup;
 
@@ -33,12 +47,14 @@ public sealed class GhostOrbitModel
     public bool NpcsListed { get; private set; }
     public bool Admin { get; private set; }
 
-    private readonly Dictionary<NetEntity, GhostOrbitSite> _sites = new();
-
     /// <summary>Each target by entity, events left out, and what the search looks through, in the order of <see cref="Targets"/>.</summary>
     private readonly Dictionary<NetEntity, GhostOrbitTarget> _byEntity = new();
     private readonly List<string> _haystacks = new();
     private readonly List<GhostOrbitTarget> _notices = new();
+
+    /// <summary>How many people are aboard each hull, and in or over each world.</summary>
+    private readonly Dictionary<NetEntity, int> _aboard = new();
+    private readonly Dictionary<string, int> _inPlace = new();
 
     /// <summary>Distances as last measured. Following somebody would reorder the list all the time otherwise.</summary>
     private readonly Dictionary<NetEntity, float?> _distances = new();
@@ -61,17 +77,20 @@ public sealed class GhostOrbitModel
             _distances.Clear();
         _measureNext = false;
 
-        _sites.Clear();
-        foreach (var site in ev.Sites)
-        {
-            _sites[site.Grid] = site;
-        }
-
         _byEntity.Clear();
+        _aboard.Clear();
+        _inPlace.Clear();
         foreach (var target in Targets)
         {
             if (target.Category != GhostOrbitCategory.Interest)
                 _byEntity[target.Entity] = target;
+            if (!IsPerson(target))
+                continue;
+
+            if (target.Hull.Valid)
+                _aboard[target.Hull] = _aboard.GetValueOrDefault(target.Hull) + 1;
+            if (target.Place != null)
+                _inPlace[target.Place] = _inPlace.GetValueOrDefault(target.Place) + 1;
         }
 
         _haystacks.Clear();
@@ -102,6 +121,7 @@ public sealed class GhostOrbitModel
         Pins.Clear();
         Recent.Clear();
         TourGroup = null;
+        Tab = GhostMenuTab.People;
         Filter.ClearButtons();
         _origin = MapCoordinates.Nullspace;
     }
@@ -126,21 +146,38 @@ public sealed class GhostOrbitModel
 
     public bool TryGet(NetEntity entity, out GhostOrbitTarget target) => _byEntity.TryGetValue(entity, out target);
 
-    /// <summary>The name of a listed ship or site, or null.</summary>
+    /// <summary>The name of a listed ship or place, or null.</summary>
     public string? HullName(NetEntity hull)
     {
-        if (!hull.Valid)
-            return null;
-        if (_sites.TryGetValue(hull, out var site))
-            return site.Name;
-
-        return _byEntity.TryGetValue(hull, out var ship) ? ship.Name : null;
+        return hull.Valid && _byEntity.TryGetValue(hull, out var known) ? known.Name : null;
     }
 
-    /// <summary>Where a target is: the ship or site it is aboard, else its place.</summary>
-    public string Where(GhostOrbitTarget target)
+    public bool IsShip(NetEntity entity) => _byEntity.TryGetValue(entity, out var known) && known.Category == GhostOrbitCategory.Ship;
+
+    /// <summary>The name of the ship or place a target is aboard, or null for one that is a hull itself.</summary>
+    public string? AboardOf(GhostOrbitTarget target) => target.Hull == target.Entity ? null : HullName(target.Hull);
+
+    /// <summary>Where a target is: the ship or station it is aboard, else its place.</summary>
+    public string Where(GhostOrbitTarget target) => AboardOf(target) ?? PlaceName(target.Place);
+
+    /// <summary>How many people are at a place: aboard a hull, or in and over a world.</summary>
+    public int PeopleAt(GhostOrbitTarget place)
     {
-        return (target.Category == GhostOrbitCategory.Ship ? null : HullName(target.Hull)) ?? PlaceName(target.Place);
+        if (place.Hull.Valid && place.Hull == place.Entity)
+            return _aboard.GetValueOrDefault(place.Hull);
+
+        return place.Category == GhostOrbitCategory.Place ? _inPlace.GetValueOrDefault(place.Name) : 0;
+    }
+
+    /// <summary>Whether a warp point only says again what its place is called.</summary>
+    private bool Repeats(GhostOrbitTarget point) => point.Category == GhostOrbitCategory.Location && HullName(point.Hull) == point.Name;
+
+    /// <summary>The named warp points of a place, by name, without the one that only repeats its own.</summary>
+    public List<GhostOrbitTarget> PointsOf(GhostOrbitTarget place)
+    {
+        return Targets.Where(point => point.Category == GhostOrbitCategory.Location && point.Hull == place.Entity && !Repeats(point))
+            .OrderBy(point => point.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
     }
 
     /// <summary>The listed ship whose owner a target is, other than the one it is aboard.</summary>
@@ -185,6 +222,13 @@ public sealed class GhostOrbitModel
             or GhostOrbitCategory.Disconnected or GhostOrbitCategory.Dead;
     }
 
+    /// <summary>Whether a target is one of the Places tab's.</summary>
+    public static bool IsPlace(GhostOrbitTarget target)
+    {
+        return target.Category is GhostOrbitCategory.Place or GhostOrbitCategory.Location or GhostOrbitCategory.PlanetPoi
+            or GhostOrbitCategory.Object;
+    }
+
     public static bool IsAlive(GhostOrbitTarget target)
     {
         return !target.Disconnected && target.Category is GhostOrbitCategory.Alive or GhostOrbitCategory.Critical or GhostOrbitCategory.Xenonid;
@@ -218,12 +262,22 @@ public sealed class GhostOrbitModel
         return people;
     }
 
-    /// <summary>The menu's sections in order, with only what the search and the filters leave.</summary>
-    public List<GhostOrbitGroup> Build()
+    /// <summary>The sections of the tab in use, in order.</summary>
+    public List<GhostOrbitGroup> Build() => Build(Tab);
+
+    /// <summary>A tab's sections in order, with only what the search and the filters leave.</summary>
+    public List<GhostOrbitGroup> Build(GhostMenuTab tab)
     {
         var groups = new List<GhostOrbitGroup>();
+        if (tab == GhostMenuTab.Places)
+        {
+            AddPinned(groups, places: true);
+            AddSections(groups);
+            return groups;
+        }
+
         AddEvents(groups);
-        AddPinned(groups);
+        AddPinned(groups, places: false);
 
         switch (Grouping)
         {
@@ -238,11 +292,30 @@ public sealed class GhostOrbitModel
                 break;
         }
 
-        AddCategory(groups, GhostOrbitGroup.Ghosts, GhostOrbitCategory.Ghost);
+        AddCategory(groups, GhostOrbitGroup.Ghosts, GhostOrbitCategory.Ghost, WGGhostHue.Blue);
         AddNpcs(groups);
         return groups;
     }
 
+    /// <summary>How many targets a search leaves in a tab.</summary>
+    public int Hits(GhostMenuTab tab)
+    {
+        var hits = tab == GhostMenuTab.People && Filter.Count == 0
+            ? _notices.Count(notice => Filter.Matches($"{notice.Name} {notice.Detail}".ToLowerInvariant()))
+            : 0;
+        for (var i = 0; i < Targets.Count; i++)
+        {
+            var target = Targets[i];
+            if (IsPlace(target) != (tab == GhostMenuTab.Places) || !Shown(i) || Repeats(target))
+                continue;
+
+            // The filter buttons put the events away.
+            if (target.Category != GhostOrbitCategory.Interest || Filter.Count == 0)
+                hits++;
+        }
+
+        return hits;
+    }
     /// <summary>
     /// The row the search most likely means: a name that is or starts with it, then a name or username with a word that
     /// does, then anything else that matched; the living before the dead.
@@ -314,22 +387,23 @@ public sealed class GhostOrbitModel
 
     private List<NetEntity> Tour(List<GhostOrbitGroup> groups, NetEntity from, GhostMenuNext mode)
     {
+        var places = Tab == GhostMenuTab.Places;
         switch (mode)
         {
             case GhostMenuNext.MostWatched:
-                return Targets.Where(t => t.Category is not (GhostOrbitCategory.Location or GhostOrbitCategory.PlanetPoi or GhostOrbitCategory.Ghost))
+                return Targets.Where(t => IsPlace(t) == places && t.Category is not (GhostOrbitCategory.Location or GhostOrbitCategory.Ghost))
                     .OrderByDescending(t => t.Followers)
                     .ThenBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase)
                     .Select(t => t.Entity)
                     .Distinct()
                     .ToList();
-            case GhostMenuNext.EveryoneAlive:
-                return PeopleIn(groups, IsAlive);
+            case GhostMenuNext.EveryoneAlive when !places:
+                return RowsIn(groups, IsAlive);
         }
 
         // A search is one tour across every group it left.
         if (Filter.Searching)
-            return PeopleIn(groups, IsPerson);
+            return RowsIn(groups, places ? IsPlace : IsPerson);
 
         // The group they were picked from. Failing that the one they are in, which for a person is not the events.
         var candidates = groups.Where(group => group.Key == TourGroup)
@@ -344,10 +418,10 @@ public sealed class GhostOrbitModel
 
         // From a ship, the next ship. From somebody alone in their group, everybody.
         var hulls = groups.Where(group => group.Jump.Valid).Select(group => group.Jump).ToList();
-        return hulls.Contains(from) ? hulls : PeopleIn(groups, IsPerson);
+        return hulls.Contains(from) ? hulls : RowsIn(groups, places ? IsPlace : IsPerson);
     }
 
-    private static List<NetEntity> PeopleIn(List<GhostOrbitGroup> groups, Func<GhostOrbitTarget, bool> which)
+    private static List<NetEntity> RowsIn(List<GhostOrbitGroup> groups, Func<GhostOrbitTarget, bool> which)
     {
         return groups.Where(group => group.Key != GhostOrbitGroup.Pinned)
             .SelectMany(group => group.Rows)
@@ -386,7 +460,13 @@ public sealed class GhostOrbitModel
     private bool Shown(int index)
     {
         var target = Targets[index];
-        return Filter.Matches(_haystacks[index]) && Filter.Allows(target, Tag(target), PlaceName(target.Place));
+        return Filter.Matches(_haystacks[index]) && Filter.Allows(target, Tag(target), WorldOf(target));
+    }
+
+    /// <summary>The place a target's filter button is for. A world is its own; its body hangs in the sector.</summary>
+    public static string WorldOf(GhostOrbitTarget target)
+    {
+        return PlaceName(target.Category == GhostOrbitCategory.Place && !target.Hull.Valid ? target.Name : target.Place);
     }
 
     private string Haystack(GhostOrbitTarget target)
@@ -402,8 +482,10 @@ public sealed class GhostOrbitModel
         Add(HullName(target.Hull));
         Add(target.OwnerName);
         Add(target.Username);
-        if (IsPerson(target) || target.Category == GhostOrbitCategory.Ship)
+        if (IsPerson(target) || target.Category == GhostOrbitCategory.Ship || target.FactionTag != null)
             words.Add(Tag(target));
+        if (target.Section is { } id && Sections.FirstOrDefault(known => known.ID == id.Id) is { } section)
+            words.Add(Loc.GetString(section.Name));
 
         return string.Join(' ', words).ToLowerInvariant();
 
@@ -419,7 +501,7 @@ public sealed class GhostOrbitModel
         if (Filter.Count > 0)
             return;
 
-        var group = new GhostOrbitGroup(GhostOrbitGroup.Events, Loc.GetString("wg-ghost-orbit-group-events"));
+        var group = new GhostOrbitGroup(GhostOrbitGroup.Events, Loc.GetString("wg-ghost-orbit-group-events")) { Hue = WGGhostHue.Orange };
         for (var i = 0; i < Targets.Count; i++)
         {
             if (Targets[i].Category == GhostOrbitCategory.Interest && Filter.Matches(_haystacks[i]))
@@ -442,15 +524,17 @@ public sealed class GhostOrbitModel
         AddCounted(groups, group);
     }
 
-    private void AddPinned(List<GhostOrbitGroup> groups)
+    /// <summary>What is pinned and what was orbited last, each in the tab it belongs to.</summary>
+    private void AddPinned(List<GhostOrbitGroup> groups, bool places)
     {
-        if (Filter.Narrowed)
+        // Hiding the dead leaves the places as they are.
+        if (places ? Filter.Searching || Filter.Count > 0 : Filter.Narrowed)
             return;
 
-        var group = new GhostOrbitGroup(GhostOrbitGroup.Pinned, Loc.GetString("wg-ghost-orbit-group-pinned"));
+        var group = new GhostOrbitGroup(GhostOrbitGroup.Pinned, Loc.GetString("wg-ghost-orbit-group-pinned")) { Hue = WGGhostHue.Yellow };
         foreach (var entity in Pins)
         {
-            if (_byEntity.TryGetValue(entity, out var target))
+            if (_byEntity.TryGetValue(entity, out var target) && IsPlace(target) == places)
                 group.Rows.Add(target);
         }
 
@@ -459,7 +543,7 @@ public sealed class GhostOrbitModel
         {
             if (recent >= RecentShown)
                 break;
-            if (Pins.Contains(entity) || !_byEntity.TryGetValue(entity, out var target))
+            if (Pins.Contains(entity) || !_byEntity.TryGetValue(entity, out var target) || IsPlace(target) != places)
                 continue;
 
             group.Rows.Add(target);
@@ -469,14 +553,49 @@ public sealed class GhostOrbitModel
         AddCounted(groups, group);
     }
 
-    /// <summary>A group for each ship and site, nearest first, then one for everybody afloat or on foot in each place.</summary>
+    /// <summary>
+    /// The Places tab: a group for each section, its places by name, and a faction's together. A named point of a place shows
+    /// only when a search finds it; the place's own row leads to it otherwise.
+    /// </summary>
+    private void AddSections(List<GhostOrbitGroup> groups)
+    {
+        foreach (var section in Sections)
+        {
+            var group = new GhostOrbitGroup($"{GhostOrbitGroup.Section}{section.ID}", Loc.GetString(section.Name))
+            {
+                Hue = section.Hue,
+                Folded = section.Folded,
+            };
+            var rows = new List<GhostOrbitTarget>();
+            for (var i = 0; i < Targets.Count; i++)
+            {
+                var target = Targets[i];
+                if (!IsPlace(target) || !Shown(i) || target.Category == GhostOrbitCategory.Location && (!Filter.Searching || Repeats(target)))
+                    continue;
+
+                // A point goes where its place is.
+                var of = target.Category == GhostOrbitCategory.Location && _byEntity.TryGetValue(target.Hull, out var place) ? place.Section : target.Section;
+                if (of?.Id == section.ID)
+                    rows.Add(target);
+            }
+
+            group.Rows.AddRange(rows.OrderBy(row => section.Kind == WGGhostPlaceKind.Faction ? row.Faction ?? string.Empty : string.Empty, StringComparer.CurrentCultureIgnoreCase)
+                .ThenBy(row => row.Name, StringComparer.CurrentCultureIgnoreCase));
+            AddCounted(groups, group);
+        }
+    }
+
+    /// <summary>
+    /// A group for each ship, and for each other hull with people aboard, nearest first; then one for everybody afloat or on
+    /// foot in each place.
+    /// </summary>
     private void AddHulls(List<GhostOrbitGroup> groups)
     {
         var hulls = new Dictionary<string, GhostOrbitGroup>();
         for (var i = 0; i < Targets.Count; i++)
         {
             var target = Targets[i];
-            if (target.Category is GhostOrbitCategory.Ghost or GhostOrbitCategory.Npc or GhostOrbitCategory.Interest || !Shown(i))
+            if (!IsPerson(target) && target.Category != GhostOrbitCategory.Ship || !Shown(i))
                 continue;
 
             var group = HullGroup(hulls, target);
@@ -484,8 +603,7 @@ public sealed class GhostOrbitModel
                 continue;
 
             group.Rows.Add(target);
-            if (IsPerson(target))
-                group.Count++;
+            group.Count++;
         }
 
         foreach (var group in hulls.Values)
@@ -505,7 +623,7 @@ public sealed class GhostOrbitModel
     private GhostOrbitGroup HullGroup(Dictionary<string, GhostOrbitGroup> hulls, GhostOrbitTarget target)
     {
         var place = PlaceName(target.Place);
-        var known = target.Hull.Valid && (_sites.ContainsKey(target.Hull) || _byEntity.ContainsKey(target.Hull));
+        var known = target.Hull.Valid && _byEntity.ContainsKey(target.Hull);
         var key = known ? $"hull:{target.Hull}" : $"place:{place}";
         if (hulls.TryGetValue(key, out var group))
             return group;
@@ -515,35 +633,28 @@ public sealed class GhostOrbitModel
             // Afloat or on foot. As near as the ghost's own map, after every hull there is a distance to.
             group = new GhostOrbitGroup(key, Loc.GetString("wg-ghost-orbit-group-on-foot", ("place", place)))
             {
+                Hue = WGGhostHue.Teal,
                 Place = place,
                 PlaceOrder = target.PlaceOrder,
                 Distance = target.Map == _origin.MapId && target.Map != MapId.Nullspace ? float.MaxValue : null,
             };
         }
-        else if (_sites.TryGetValue(target.Hull, out var site))
-        {
-            group = new GhostOrbitGroup(key, site.Name)
-            {
-                Place = PlaceName(site.Place),
-                PlaceOrder = site.PlaceOrder,
-                Jump = site.Grid,
-                Distance = DistanceTo(site.Grid, site.Map, site.Position),
-            };
-        }
         else
         {
-            var ship = _byEntity[target.Hull];
-            group = new GhostOrbitGroup(key, ship.Name)
+            var hull = _byEntity[target.Hull];
+            var ship = hull.Category == GhostOrbitCategory.Ship;
+            group = new GhostOrbitGroup(key, hull.Name)
             {
-                Place = PlaceName(ship.Place),
-                PlaceOrder = ship.PlaceOrder,
-                Jump = ship.Entity,
-                Tag = Tag(ship),
-                TagColor = ship.FactionColor,
-                OwnerName = ship.OwnerName,
-                OwnerUsername = ship.Username,
-                Owner = ship.Owner,
-                Distance = DistanceTo(ship.Entity, ship.Map, ship.Position),
+                Hue = Sections.FirstOrDefault(section => section.ID == hull.Section?.Id)?.Hue ?? WGGhostHue.None,
+                Place = PlaceName(hull.Place),
+                PlaceOrder = hull.PlaceOrder,
+                Jump = hull.Entity,
+                Tag = ship ? Tag(hull) : hull.FactionTag,
+                TagColor = hull.FactionColor,
+                OwnerName = hull.OwnerName,
+                OwnerUsername = ship ? hull.Username : null,
+                Owner = hull.Owner,
+                Distance = DistanceTo(hull),
             };
         }
 
@@ -564,17 +675,10 @@ public sealed class GhostOrbitModel
             .ToList();
         group.Rows.Clear();
         group.Rows.AddRange(rows);
-
-        // The header already goes to a site's only warp point.
-        var points = rows.Where(row => row.Category == GhostOrbitCategory.Location).ToList();
-        if (points.Count == 0 || !group.Jump.Valid)
-            return;
-
-        group.Jump = points[0].Entity;
-        if (points.Count == 1)
-            group.Rows.Remove(points[0]);
     }
 
+    /// <summary>Metres to a target from where the list was last measured, or null when it is on another map.</summary>
+    public float? DistanceTo(GhostOrbitTarget target) => DistanceTo(target.Entity, target.Map, target.Position);
     private float? DistanceTo(NetEntity hull, MapId map, Vector2 position)
     {
         if (_distances.TryGetValue(hull, out var known))
@@ -610,32 +714,30 @@ public sealed class GhostOrbitModel
             groups.Add(group);
         }
 
-        AddCategory(groups, "xenonid", GhostOrbitCategory.Xenonid);
-        AddCategory(groups, "places", GhostOrbitCategory.Location, GhostOrbitCategory.PlanetPoi);
+        AddCategory(groups, "xenonid", GhostOrbitCategory.Xenonid, WGGhostHue.Teal);
     }
 
     private void AddStatuses(List<GhostOrbitGroup> groups)
     {
-        AddCategory(groups, "alive", GhostOrbitCategory.Alive);
-        AddCategory(groups, "critical", GhostOrbitCategory.Critical);
-        AddCategory(groups, "disconnected", GhostOrbitCategory.Disconnected);
-        AddCategory(groups, "dead", GhostOrbitCategory.Dead);
-        AddCategory(groups, "xenonid", GhostOrbitCategory.Xenonid);
-        AddCategory(groups, "ship", GhostOrbitCategory.Ship);
-        AddCategory(groups, "places", GhostOrbitCategory.Location, GhostOrbitCategory.PlanetPoi);
+        AddCategory(groups, "alive", GhostOrbitCategory.Alive, WGGhostHue.Green);
+        AddCategory(groups, "critical", GhostOrbitCategory.Critical, WGGhostHue.Red);
+        AddCategory(groups, "disconnected", GhostOrbitCategory.Disconnected, WGGhostHue.Violet);
+        AddCategory(groups, "dead", GhostOrbitCategory.Dead, WGGhostHue.None);
+        AddCategory(groups, "xenonid", GhostOrbitCategory.Xenonid, WGGhostHue.Teal);
+        AddCategory(groups, "ship", GhostOrbitCategory.Ship, WGGhostHue.Yellow);
     }
 
-    private void AddCategory(List<GhostOrbitGroup> groups, string key, GhostOrbitCategory category, GhostOrbitCategory? also = null)
+    private void AddCategory(List<GhostOrbitGroup> groups, string key, GhostOrbitCategory category, WGGhostHue hue)
     {
         var rows = new List<GhostOrbitTarget>();
         for (var i = 0; i < Targets.Count; i++)
         {
-            if ((Targets[i].Category == category || Targets[i].Category == also) && Shown(i))
+            if (Targets[i].Category == category && Shown(i))
                 rows.Add(Targets[i]);
         }
 
         // Queen and king first, then by tier; everything else has no order of its own.
-        var group = new GhostOrbitGroup(key, Loc.GetString($"wg-ghost-orbit-category-{category.ToString().ToLowerInvariant()}"));
+        var group = new GhostOrbitGroup(key, Loc.GetString($"wg-ghost-orbit-category-{category.ToString().ToLowerInvariant()}")) { Hue = hue };
         group.Rows.AddRange(rows.OrderBy(row => row.Order).ThenBy(row => row.Name, StringComparer.CurrentCultureIgnoreCase));
         if (category == GhostOrbitCategory.Xenonid && _burrowedLarva > 0)
             group.Note = Loc.GetString("wg-ghost-orbit-xenonid-larva", ("count", _burrowedLarva));

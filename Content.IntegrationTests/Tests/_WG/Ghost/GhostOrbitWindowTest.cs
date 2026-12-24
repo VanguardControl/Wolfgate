@@ -21,6 +21,7 @@ public sealed class GhostOrbitWindowTest : InteractionTest
     private static readonly NetEntity Ship = new(900001);
     private static readonly NetEntity Captain = new(900002);
     private static readonly NetEntity Doctor = new(900003);
+    private static readonly NetEntity Outpost = new(900004);
 
     /// <summary>
     /// A new list changes the rows there are instead of making new ones, so a tooltip or a press on one survives it, and a
@@ -97,6 +98,26 @@ public sealed class GhostOrbitWindowTest : InteractionTest
         });
     }
 
+    /// <summary>A search counts what it finds in each tab, and a tab shows only its own.</summary>
+    [Test]
+    public async Task TabsShowTheirOwn()
+    {
+        var window = await OpenWithList(0f);
+        await Client.WaitAssertion(() =>
+        {
+            CEntMan.System<GhostOrbitSystem>().Model.Filter.SetSearch("vera");
+            window.Render();
+            Assert.That(window.TabButton(GhostMenuTab.People).Caption, Does.Contain("(2)"), "The captain, and the ship by its owner.");
+            Assert.That(window.TabButton(GhostMenuTab.Places).Caption, Does.Contain("(1)"));
+
+            window.SetTab(GhostMenuTab.Places);
+            window.Render();
+            Assert.That(window.List.Sections.SelectMany(section => section.Rows).Select(row => row.Target.Entity), Is.EqualTo(new[] { Outpost }));
+            window.SetTab(GhostMenuTab.People);
+            window.Close();
+        });
+    }
+
     /// <summary>
     /// Next on a menu that has been folded up for a while asks for a new list first, and goes by that: whoever was next in
     /// the old one may be gone.
@@ -165,6 +186,7 @@ public sealed class GhostOrbitWindowTest : InteractionTest
                 new() { Entity = Ship, Name = "Marrow Lark", Category = GhostOrbitCategory.Ship, Hull = Ship, OwnerName = "Vera Holt", Owner = Captain },
                 new() { Entity = Doctor, Name = "Ilya Ro", Category = GhostOrbitCategory.Alive, Hull = Ship, Damage = 0f },
                 new() { Entity = Captain, Name = "Vera Holt", Category = GhostOrbitCategory.Alive, Hull = Ship, Damage = damage },
+                new() { Entity = Outpost, Name = "Vera Station", Category = GhostOrbitCategory.Place, Hull = Outpost, Section = "WGGhostPlacesStations" },
             };
             typeof(GhostOrbitSystem).GetMethod("OnTargets", BindingFlags.Instance | BindingFlags.NonPublic)!
                 .Invoke(CEntMan.System<GhostOrbitSystem>(), new object[] { new GhostOrbitTargetsEvent(list) });

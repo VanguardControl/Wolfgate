@@ -4,6 +4,22 @@ wg-ghost-orbit-search-admin = Search names, usernames, jobs, ships...
 wg-ghost-orbit-alive = {$count} alive
 wg-ghost-orbit-waiting = Asking who is out there...
 wg-ghost-orbit-nobody = Nothing here matches.
+wg-ghost-orbit-other-tab = Nothing here matches. {$tab} has {$count}.
+
+wg-ghost-orbit-tab-people = People & Ships
+wg-ghost-orbit-tab-people-tooltip = Everybody, their ships and what is happening now
+wg-ghost-orbit-tab-places = Places
+wg-ghost-orbit-tab-places-tooltip = Stations, outposts, anchors and planets
+wg-ghost-orbit-tab-hits = {$tab} ({$count})
+
+wg-ghost-orbit-places-caelestinus = Caelestinus
+wg-ghost-orbit-places-factions = Factions
+wg-ghost-orbit-places-anchors = Nodes & Anchors
+wg-ghost-orbit-places-planets = Planets
+wg-ghost-orbit-places-stations = Stations & Outposts
+wg-ghost-orbit-places-sites = Planet Sites
+wg-ghost-orbit-places-other = Wrecks & Elsewhere
+wg-ghost-orbit-places-objects = Objects
 
 wg-ghost-orbit-by-hull = Ship
 wg-ghost-orbit-by-faction = Faction
@@ -26,6 +42,11 @@ wg-ghost-orbit-group-pinned = Pinned & Recent
 wg-ghost-orbit-group-on-foot = {$place}, Off Ship
 wg-ghost-orbit-npcs-more = {$count} more, search to find them
 wg-ghost-orbit-distance = {$metres} m
+wg-ghost-orbit-distance-km = {$km} km
+wg-ghost-orbit-people = {$count ->
+    [one] 1 person
+   *[other] {$count} people
+}
 
 wg-ghost-orbit-faction-independent = Independent
 wg-ghost-orbit-faction-tsf = United Nations Trans-Solar Federation
@@ -59,7 +80,6 @@ wg-ghost-orbit-category-critical = Critical
 wg-ghost-orbit-category-disconnected = SSD
 wg-ghost-orbit-category-dead = Dead
 wg-ghost-orbit-category-ship = Ships
-wg-ghost-orbit-category-location = Stations & Sites
 wg-ghost-orbit-category-ghost = Ghosts
 wg-ghost-orbit-category-npc = NPCs
 
@@ -77,8 +97,10 @@ wg-ghost-orbit-search-xenonid = xenonid xeno alive
 wg-ghost-orbit-search-disconnected = disconnected ssd catatonic
 wg-ghost-orbit-search-dead = dead body
 wg-ghost-orbit-search-ghost = ghost
-wg-ghost-orbit-search-location = station site
-wg-ghost-orbit-search-planetpoi = site poi
+wg-ghost-orbit-search-place = place station site
+wg-ghost-orbit-search-location = place station site
+wg-ghost-orbit-search-planetpoi = place site poi
+wg-ghost-orbit-search-object = object
 wg-ghost-orbit-search-ship = ship
 wg-ghost-orbit-search-npc = npc
 
@@ -107,6 +129,7 @@ wg-ghost-orbit-fact-health = Health
 wg-ghost-orbit-fact-job = Job
 wg-ghost-orbit-fact-event = About
 wg-ghost-orbit-fact-aboard = Aboard
+wg-ghost-orbit-fact-people = People
 wg-ghost-orbit-fact-place = Place
 wg-ghost-orbit-fact-faction = Faction
 wg-ghost-orbit-fact-owner = Owner
@@ -121,7 +144,7 @@ wg-ghost-orbit-ago-minutes = {$minutes} min ago
 wg-ghost-orbit-ago-hours = {$hours} h ago
 
 wg-ghost-orbit-go-ship = Go to Ship
-wg-ghost-orbit-go-site = Go to Site
+wg-ghost-orbit-go-site = Go to Place
 wg-ghost-orbit-go-own = Go to Their Ship
 wg-ghost-orbit-go-owner = Go to Owner
 wg-ghost-orbit-pin = Pin
@@ -148,11 +171,9 @@ wg-ghost-orbit-chat-link-tooltip = Orbit the speaker
 wg-ghost-orbit-interest-singularity = Singularity
 wg-ghost-orbit-interest-tesla = Tesla ball
 wg-ghost-orbit-interest-nuke = Nuclear device
-wg-ghost-orbit-interest-disk = Nuke disk
 wg-ghost-orbit-interest-rift = Dragon rift
 
 wg-ghost-orbit-interest-warhead = Warhead
-wg-ghost-orbit-interest-warhead-safe = Warhead, safe
 wg-ghost-orbit-interest-warhead-armed = Warhead, armed
 wg-ghost-orbit-interest-warhead-countdown = Warhead, counting down
 wg-ghost-orbit-interest-warhead-final = Warhead, final seconds

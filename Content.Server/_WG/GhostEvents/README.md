@@ -78,6 +78,7 @@ reads the venting rooms.
 
 ### Shared
 
+- [`Content.Shared/_WG/GhostEvents/WGLiveEventKind.cs`](../../../Content.Shared/_WG/GhostEvents/WGLiveEventKind.cs)
 - [`Content.Shared/_WG/GhostEvents/WGLiveEventUrgency.cs`](../../../Content.Shared/_WG/GhostEvents/WGLiveEventUrgency.cs)
 
 ### Integration tests

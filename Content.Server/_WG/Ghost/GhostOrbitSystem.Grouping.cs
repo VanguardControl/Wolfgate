@@ -2,34 +2,30 @@ using System.Linq;
 using System.Numerics;
 using Content.Server._WG.Ordnance;
 using Content.Server._WG.Planets;
+using Content.Server._WG.Remade.Monolith;
 using Content.Server.Administration.Systems;
 using Content.Server.GameTicking;
 using Content.Server.Nuke;
-using Content.Server.Station.Systems;
-using Content.Server.Warps;
 using Content.Shared._CE.ZLevels.Core.Components;
 using Content.Shared._Mono.Company;
 using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._WG.Ghost;
 using Content.Shared._WG.NpcCrew;
 using Content.Shared._WG.Planets;
-using Content.Shared.Mobs.Components;
+using Content.Shared._WG.Remade;
+using Content.Shared._WG.Warheads;
 using Content.Shared.Nuke;
 using Content.Shared.Shuttles.Components;
-using Robust.Server.Containers;
-using Robust.Shared.Map.Components;
 using Robust.Shared.Network;
 
 namespace Content.Server._WG.Ghost;
 
-// The faction, place and hull each target is listed under, for the menu's groups.
+// The faction and place each target is listed under, its account, and which events are live.
 public sealed partial class GhostOrbitSystem
 {
     [Dependency] private AdminSystem _accountInfo = default!;
-    [Dependency] private ContainerSystem _containers = default!;
     [Dependency] private GameTicker _ticker = default!;
     [Dependency] private GhostNoticeSystem _notices = default!;
-    [Dependency] private StationSystem _station = default!;
 
     /// <summary>How old the caches below may be when one target is built on its own.</summary>
     private static readonly TimeSpan GroupingAge = TimeSpan.FromSeconds(10);
@@ -45,12 +41,6 @@ public sealed partial class GhostOrbitSystem
     /// <summary>Each world's orbit map, so an orbiting target is listed under its world.</summary>
     private readonly Dictionary<EntityUid, string> _orbitWorlds = new();
 
-    /// <summary>Each site with something listed aboard, or null for a hull with no name to list it by.</summary>
-    private readonly Dictionary<EntityUid, GhostOrbitSite?> _sites = new();
-
-    /// <summary>Hulls whose every warp point is for admins only.</summary>
-    private readonly HashSet<EntityUid> _hiddenHulls = new();
-
     /// <summary>The listed target of each account, for an admin's owner links.</summary>
     private readonly Dictionary<NetUserId, GhostOrbitTarget> _accounts = new();
 
@@ -62,9 +52,8 @@ public sealed partial class GhostOrbitSystem
         _groupedAt = _timing.CurTime;
         _places.Clear();
         _orbitWorlds.Clear();
-        _sites.Clear();
         _accounts.Clear();
-        NoteHiddenHulls();
+        BeginPlaces();
         var bodies = AllEntityQuery<WGSectorPlanetComponent, MetaDataComponent>();
         while (bodies.MoveNext(out _, out var body, out var meta))
         {
@@ -76,16 +65,20 @@ public sealed partial class GhostOrbitSystem
     /// <summary>Fills in a target's faction from the company of the entity or grid that carries one.</summary>
     private void SetFaction(ref GhostOrbitTarget target, EntityUid? holder)
     {
-        if (!TryComp<CompanyComponent>(holder, out var company))
-            return;
+        if (TryComp<CompanyComponent>(holder, out var company))
+            SetCompany(ref target, company.CompanyName);
+    }
 
-        var family = WGCompanyFamily.Of(company.CompanyName);
+    /// <summary>Fills in the faction a company belongs to: its name, tag and colour.</summary>
+    private void SetCompany(ref GhostOrbitTarget target, string? company)
+    {
+        var family = WGCompanyFamily.Of(company);
         if (family.Length == 0)
             return;
 
         // A family's own id names it when it is a company (TSF, PDV); otherwise the company itself does.
         var source = _proto.TryIndex<CompanyPrototype>(family, out var root) ? root
-            : _proto.TryIndex<CompanyPrototype>(company.CompanyName, out var own) ? own
+            : _proto.TryIndex<CompanyPrototype>(company ?? family, out var own) ? own
             : null;
         target.Faction = Loc.TryGetString($"wg-ghost-orbit-faction-{family.ToLowerInvariant()}", out var named)
             ? named
@@ -142,8 +135,8 @@ public sealed partial class GhostOrbitSystem
     }
 
     /// <summary>
-    /// Whether a point of interest is worth listing now: a nuke only while armed, the disk only out loose or in someone's
-    /// hands or pockets, a drop beacon only once planted. The rest always are.
+    /// Whether something is happening with a point of interest, or it is only there: a nuke or a warhead only while armed, a
+    /// drop beacon once planted, a Scion once it sings. A singularity, a tesla ball, a rift or a flesh ship always is.
     /// </summary>
     private bool InterestActive(EntityUid uid)
     {
@@ -153,13 +146,10 @@ public sealed partial class GhostOrbitSystem
         if (TryComp<WGOrdnanceBeaconComponent>(uid, out var beacon))
             return beacon.LandsAt != null;
 
-        if (HasComp<NukeDiskComponent>(uid))
-        {
-            return !_containers.TryGetOuterContainer(uid, Transform(uid), out var outer)
-                   || HasComp<MobStateComponent>(outer.Owner);
-        }
+        if (TryComp<WGWarheadComponent>(uid, out var warhead))
+            return warhead.State != WGWarheadState.Safe;
 
-        return true;
+        return !TryComp<WGMonolithComponent>(uid, out var scion) || scion.Stage != WGMonolithStage.Quiet;
     }
 
     /// <summary>Renews the caches for a target built on its own, unless a list was built just now.</summary>
@@ -167,102 +157,6 @@ public sealed partial class GhostOrbitSystem
     {
         if (_groupedAt is not { } at || _timing.CurTime < at || _timing.CurTime - at > GroupingAge)
             BeginGrouping();
-    }
-
-    private void NoteHiddenHulls()
-    {
-        _hiddenHulls.Clear();
-        var open = new HashSet<EntityUid>();
-        var warps = AllEntityQuery<WarpPointComponent, TransformComponent>();
-        while (warps.MoveNext(out _, out var warp, out var xform))
-        {
-            if (xform.GridUid is not { } grid)
-                continue;
-
-            if (warp.AdminOnly)
-                _hiddenHulls.Add(grid);
-            else
-                open.Add(grid);
-        }
-
-        _hiddenHulls.ExceptWith(open);
-    }
-
-    private bool HullHidden(EntityUid grid) => _hiddenHulls.Contains(grid);
-
-    /// <summary>Whether a grid is somebody's ship. A station, an outpost or a planet's ground is a site instead.</summary>
-    private bool IsShip(EntityUid grid)
-    {
-        return HasComp<MapGridComponent>(grid) && !HasComp<MapComponent>(grid)
-            && (HasComp<ShuttleDeedComponent>(grid) || HasComp<ShipOwnershipComponent>(grid));
-    }
-
-    /// <summary>
-    /// Fills in the ship or site a target is aboard, and notes the site. Ordinary ghosts aren't told of a hull only
-    /// admins may warp to.
-    /// </summary>
-    private void SetHull(ref GhostOrbitTarget target, EntityUid? grid, bool isAdmin)
-    {
-        if (grid is not { } hull || HasComp<MapComponent>(hull) || !isAdmin && HullHidden(hull))
-            return;
-
-        if (!IsShip(hull) && NoteSite(hull) == null)
-            return;
-
-        target.Hull = GetNetEntity(hull);
-    }
-
-    private GhostOrbitSite? NoteSite(EntityUid grid)
-    {
-        if (_sites.TryGetValue(grid, out var known))
-            return known;
-
-        GhostOrbitSite? site = null;
-        var name = HullName(grid);
-        if (!string.IsNullOrWhiteSpace(name))
-        {
-            var xform = Transform(grid);
-            var place = new GhostOrbitTarget();
-            SetPlace(ref place, xform);
-            site = new GhostOrbitSite
-            {
-                Grid = GetNetEntity(grid),
-                Name = name,
-                Place = place.Place,
-                PlaceOrder = place.PlaceOrder,
-                Map = place.Map,
-                Position = HullCentre(grid, xform),
-            };
-        }
-
-        _sites[grid] = site;
-        return site;
-    }
-
-    /// <summary>A hull's name: a ship's own, or the station a site belongs to.</summary>
-    private string HullName(EntityUid grid)
-    {
-        return !IsShip(grid) && _station.GetOwningStation(grid) is { } station ? Name(station) : Name(grid);
-    }
-
-    private List<GhostOrbitSite> TakeSites()
-    {
-        var sites = new List<GhostOrbitSite>();
-        foreach (var site in _sites.Values)
-        {
-            if (site is { } known)
-                sites.Add(known);
-        }
-
-        return sites;
-    }
-
-    /// <summary>The middle of a hull, whose origin can lie off it.</summary>
-    private Vector2 HullCentre(EntityUid grid, TransformComponent xform)
-    {
-        return TryComp<MapGridComponent>(grid, out var comp)
-            ? Rounded(Vector2.Transform(comp.LocalAABB.Center, _transform.GetWorldMatrix(xform)))
-            : Rounded(_transform.GetWorldPosition(xform));
     }
 
     private static Vector2 Rounded(Vector2 position) => new(MathF.Round(position.X), MathF.Round(position.Y));

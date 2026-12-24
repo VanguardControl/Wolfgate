@@ -14,8 +14,8 @@ using Robust.Shared.Timing;
 namespace Content.Client._WG.Ghost;
 
 /// <summary>
-/// The ghost menu: a slim dock at the left edge that lists everything a ghost can orbit under the ship or site it is at, by
-/// faction or by status, with one search box and filter buttons. The Now Watching bar sits on top of it.
+/// The ghost menu: a slim dock at the left edge with a tab for people and ships, listed by ship, faction or status, and one
+/// for the sector's places. Both share one search box and the filter buttons. The Now Watching bar sits on top of it.
 /// </summary>
 public sealed partial class GhostOrbitWindow : BaseWindow
 {
@@ -58,6 +58,7 @@ public sealed partial class GhostOrbitWindow : BaseWindow
     private ContainerButton _keepOpen = default!;
     private LineEdit _search = default!;
     private readonly Dictionary<GhostMenuGrouping, Button> _groupings = new();
+    private readonly Dictionary<GhostMenuTab, GhostOrbitTabButton> _tabs = new();
     private Button _hideGone = default!;
     private Button _filters = default!;
     private WrapContainer _filterKeys = default!;
@@ -91,6 +92,8 @@ public sealed partial class GhostOrbitWindow : BaseWindow
     public GhostOrbitBar Bar => _bar;
 
     public LineEdit SearchBar => _search;
+
+    public GhostOrbitTabButton TabButton(GhostMenuTab tab) => _tabs[tab];
 
     public GhostOrbitWindow()
     {
@@ -271,8 +274,6 @@ public sealed partial class GhostOrbitWindow : BaseWindow
             return;
 
         _wide = wide;
-        _list.Visible = !wide;
-        _table.Visible = wide;
         Narrow();
         if (!wide)
         {
@@ -283,6 +284,19 @@ public sealed partial class GhostOrbitWindow : BaseWindow
         var room = UserInterfaceManager.WindowRoot.Size;
         SetWidth = MathF.Max(DockWidth, MathF.Min(WideWidth, room.X));
         LayoutContainer.SetPosition(this, new Vector2(Math.Clamp(Position.X, 0f, MathF.Max(0f, room.X - SetWidth)), Position.Y));
+    }
+
+    /// <summary>Whether the table shows: it is of people, so the places keep their list however wide the menu is.</summary>
+    private bool TableShown => _wide && _orbit?.Model.Tab != GhostMenuTab.Places;
+
+    /// <summary>Goes to a tab. The search and the filters go with it.</summary>
+    public void SetTab(GhostMenuTab tab)
+    {
+        if (_orbit is not { } orbit || orbit.Model.Tab == tab)
+            return;
+
+        orbit.Model.Tab = tab;
+        Narrow();
     }
 
     private GhostMenuAfterWarp AfterWarp => (GhostMenuAfterWarp) _cfg.GetCVar(WGGhostMenuCVars.AfterWarp);
@@ -356,8 +370,11 @@ public sealed partial class GhostOrbitWindow : BaseWindow
         _search.PlaceHolder = Loc.GetString(model.Admin ? "wg-ghost-orbit-search-admin" : "wg-ghost-orbit-search");
         _keepOpen.Visible = AfterWarp == GhostMenuAfterWarp.FoldUp;
         ShowKeepOpen(look);
+        ShowTabs(model);
+        var places = model.Tab == GhostMenuTab.Places;
         foreach (var (grouping, key) in _groupings)
         {
+            key.Visible = !places;
             key.Pressed = model.Grouping == grouping;
         }
 
@@ -365,15 +382,45 @@ public sealed partial class GhostOrbitWindow : BaseWindow
         if (look.Worn)
             _groupings[GhostMenuGrouping.Faction].ModulateSelfOverride = model.Grouping == GhostMenuGrouping.Faction ? null : look.OddKey;
 
+        _hideGone.Visible = !places;
         _hideGone.Pressed = model.Filter.HideGone;
         ShowFilters(model);
 
-        var empty = model.Targets.Count == 0 ? "wg-ghost-orbit-waiting" : "wg-ghost-orbit-nobody";
-        if (_wide)
-            _table.Show(_settle, Loc.GetString(empty));
+        var empty = Empty(model);
+        _list.Visible = !TableShown;
+        _table.Visible = TableShown;
+        if (TableShown)
+            _table.Show(_settle, empty);
         else
-            _list.Show(model.Build(), model.Filter.Searching, _settle, Loc.GetString(empty));
+            _list.Show(model.Build(), model.Filter.Searching, _settle, empty);
         _settle = model.Targets.Count == 0 && _settle;
+    }
+
+    private static GhostMenuTab Other(GhostMenuTab tab) => tab == GhostMenuTab.Places ? GhostMenuTab.People : GhostMenuTab.Places;
+
+    private static string TabName(GhostMenuTab tab) => Loc.GetString($"wg-ghost-orbit-tab-{tab.ToString().ToLowerInvariant()}");
+
+    /// <summary>The tabs, each with what a search found in it.</summary>
+    private void ShowTabs(GhostOrbitModel model)
+    {
+        foreach (var (tab, key) in _tabs)
+        {
+            key.Set(model.Filter.Searching
+                ? Loc.GetString("wg-ghost-orbit-tab-hits", ("tab", TabName(tab)), ("count", model.Hits(tab)))
+                : TabName(tab), model.Tab == tab);
+        }
+    }
+
+    /// <summary>What an empty list says: what it waits for, or that the search found something in the other tab.</summary>
+    private static string Empty(GhostOrbitModel model)
+    {
+        if (model.Targets.Count == 0)
+            return Loc.GetString("wg-ghost-orbit-waiting");
+
+        var other = Other(model.Tab);
+        return model.Filter.Searching && model.Hits(other) is var hits and > 0
+            ? Loc.GetString("wg-ghost-orbit-other-tab", ("tab", TabName(other)), ("count", hits))
+            : Loc.GetString("wg-ghost-orbit-nobody");
     }
 
     /// <summary>The filter buttons for the factions, statuses and places there are, made anew only when those change.</summary>
@@ -394,14 +441,15 @@ public sealed partial class GhostOrbitWindow : BaseWindow
         var places = new SortedSet<string>(filter.Places, StringComparer.CurrentCultureIgnoreCase);
         foreach (var target in model.Targets)
         {
-            if (!GhostOrbitModel.IsPerson(target) && target.Category != GhostOrbitCategory.Ship)
+            if (model.Tab == GhostMenuTab.Places ? !GhostOrbitModel.IsPlace(target) : !GhostOrbitModel.IsPerson(target) && target.Category != GhostOrbitCategory.Ship)
                 continue;
 
             tags.Add(GhostOrbitModel.Tag(target));
-            places.Add(GhostOrbitModel.PlaceName(target.Place));
+            places.Add(GhostOrbitModel.WorldOf(target));
         }
 
-        var signature = string.Join("\n", tags.Concat(places).Append(filter.Count > 0 ? "clear" : string.Empty));
+        var statuses = model.Tab == GhostMenuTab.Places ? filter.Statuses.ToArray() : Statuses;
+        var signature = string.Join("\n", tags.Concat(places).Append(string.Join(" ", statuses)).Append(filter.Count > 0 ? "clear" : string.Empty));
         if (signature != _filterSignature)
         {
             _filterSignature = signature;
@@ -412,7 +460,7 @@ public sealed partial class GhostOrbitWindow : BaseWindow
                 AddFilter(tag, filter.Factions, tag);
             }
 
-            foreach (var status in Statuses)
+            foreach (var status in statuses)
             {
                 AddFilter(Loc.GetString($"wg-ghost-orbit-status-{status.ToString().ToLowerInvariant()}"), filter.Statuses, status);
             }
@@ -460,7 +508,7 @@ public sealed partial class GhostOrbitWindow : BaseWindow
 
     private void MovePicked(int step)
     {
-        if (_wide)
+        if (TableShown)
             _table.Move(step);
         else
             _list.Move(step);
@@ -509,11 +557,14 @@ public sealed partial class GhostOrbitWindow : BaseWindow
         if (_orbit is not { } orbit)
             return;
 
-        var target = (_wide ? _table.Picked : _list.Picked) ?? (orbit.Model.Filter.Searching ? orbit.Model.BestMatch(orbit.Model.Build()) : null);
+        // With nothing in this tab, what the other one has is what was meant.
+        var model = orbit.Model;
+        var target = (TableShown ? _table.Picked : _list.Picked)
+            ?? (model.Filter.Searching ? model.BestMatch(model.Build()) ?? model.BestMatch(model.Build(Other(model.Tab))) : null);
         if (target is not { } found)
             return;
 
-        orbit.Model.TourGroup = _wide ? null : _list.PickedGroup;
+        model.TourGroup = TableShown ? null : _list.PickedGroup;
         orbit.Orbit(found.Entity);
     }
 
@@ -534,6 +585,7 @@ public sealed partial class GhostOrbitWindow : BaseWindow
         SetHeight = _dockHeight;
         _filterSignature = null;
         _groupings.Clear();
+        _tabs.Clear();
         RemoveAllChildren();
 
         var stack = GhostOrbitLook.Down(3);
@@ -552,6 +604,7 @@ public sealed partial class GhostOrbitWindow : BaseWindow
         casing.AddChild(column);
         BuildPlate(look, column);
         BuildTools(look, column);
+        BuildTabs(look, column);
 
         var readout = new PanelContainer { PanelOverride = look.Readout, VerticalExpand = true, Margin = new Thickness(2, 0) };
         column.AddChild(readout);
@@ -559,17 +612,32 @@ public sealed partial class GhostOrbitWindow : BaseWindow
         _list.Chosen += target => orbit.Orbit(target);
         _list.NpcsWanted += RequestTargets;
         readout.AddChild(_list);
-        _table = new GhostOrbitTable(look, orbit) { Visible = _wide };
+        _table = new GhostOrbitTable(look, orbit) { Visible = TableShown };
         _table.Chosen += target =>
         {
             orbit.Model.TourGroup = null;
             orbit.Orbit(target);
         };
-        _list.Visible = !_wide;
+        _list.Visible = !TableShown;
         readout.AddChild(_table);
 
         _search.Text = search;
         orbit.Model.Filter.SetSearch(search);
+    }
+
+    /// <summary>The tabs stand on the readout, and the one in use is part of it.</summary>
+    private void BuildTabs(GhostOrbitLook look, BoxContainer column)
+    {
+        var row = GhostOrbitLook.Across(3);
+        row.Margin = new Thickness(2, 0);
+        column.AddChild(row);
+        foreach (var (tab, icon) in new[] { (GhostMenuTab.People, "users"), (GhostMenuTab.Places, "map-location-dot") })
+        {
+            var key = new GhostOrbitTabButton(look, icon) { ToolTip = Loc.GetString($"wg-ghost-orbit-tab-{tab.ToString().ToLowerInvariant()}-tooltip") };
+            key.OnPressed += _ => SetTab(tab);
+            _tabs[tab] = key;
+            row.AddChild(key);
+        }
     }
 
     private void BuildPlate(GhostOrbitLook look, BoxContainer column)

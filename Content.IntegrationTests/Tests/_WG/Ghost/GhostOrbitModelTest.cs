@@ -100,6 +100,66 @@ public sealed class GhostOrbitModelTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>
+    /// The Places tab has a section for each kind of place, and the people's tab none. A search looks through both and says
+    /// how much each has.
+    /// </summary>
+    [Test]
+    public async Task PlacesHaveATabOfTheirOwn()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        await pair.Client.WaitAssertion(() =>
+        {
+            NetEntity central = new(20), fortress = new(21), lab = new(22), anchor = new(23), planet = new(24), disk = new(25), bar = new(26);
+            var list = List();
+            list.Targets.InsertRange(0, new GhostOrbitTarget[]
+            {
+                new() { Entity = disk, Name = "nuclear authentication disk", Category = GhostOrbitCategory.Object, Section = "WGGhostPlacesObjects" },
+                new() { Entity = planet, Name = "Vesta", Category = GhostOrbitCategory.Place, Place = "Sector", Section = "WGGhostPlacesPlanets" },
+                new() { Entity = anchor, Name = "Anchor Station", Category = GhostOrbitCategory.Place, Hull = anchor, Section = "WGGhostPlacesAnchors" },
+                new() { Entity = lab, Name = "Aster Lab", Category = GhostOrbitCategory.Place, Hull = lab, Faction = "Zeta Union", FactionTag = "ZU", Section = "WGGhostPlacesFactions" },
+                new() { Entity = fortress, Name = "Vera Fortress", Category = GhostOrbitCategory.Place, Hull = fortress, Faction = "Alpha League", FactionTag = "AL", Section = "WGGhostPlacesFactions" },
+                new() { Entity = central, Name = "Central", Category = GhostOrbitCategory.Place, Hull = central, Section = "WGGhostPlacesCaelestinus" },
+                new() { Entity = bar, Name = "The Bar", Category = GhostOrbitCategory.Location, Hull = central },
+            });
+            var model = new GhostOrbitModel
+            {
+                Sections = pair.Client.ProtoMan.EnumeratePrototypes<WGGhostPlacesPrototype>().OrderBy(section => section.Order).ToList(),
+            };
+            model.Set(list);
+
+            Assert.That(model.Build().SelectMany(group => group.Rows).Any(GhostOrbitModel.IsPlace), Is.False, "The people's tab repeats the places.");
+            Assert.That(model.Build().Any(group => group.Jump == central), Is.False, "A station with nobody there is a group of its own.");
+            Assert.That(model.Build().Single(group => group.Jump == Station).Rows.Single().Entity, Is.EqualTo(Kit), "Whoever is on a station is under it.");
+
+            model.Tab = GhostMenuTab.Places;
+            var groups = model.Build();
+            var rows = groups.SelectMany(group => group.Rows).ToList();
+            Assert.That(rows.Select(row => row.Entity), Is.EqualTo(new[] { central, fortress, lab, anchor, planet, Station, disk }),
+                "The sections in order, a faction's places together.");
+            Assert.That(model.PeopleAt(rows.Single(row => row.Entity == Station)), Is.EqualTo(1));
+            Assert.That(model.PeopleAt(rows.Single(row => row.Entity == planet)), Is.EqualTo(2), "A world counts who is on it.");
+            Assert.That(model.PointsOf(rows.Single(row => row.Entity == central)).Single().Entity, Is.EqualTo(bar));
+            Assert.That(model.Step(groups, fortress, 1, GhostMenuNext.ThisGroup), Is.EqualTo(lab), "Next stays within the section.");
+            Assert.That(model.Step(groups, central, 1, GhostMenuNext.EveryoneAlive), Is.EqualTo(fortress), "And within the tab.");
+
+            model.Filter.SetSearch("vera");
+            Assert.That(model.Hits(GhostMenuTab.Places), Is.EqualTo(1));
+            Assert.That(model.Hits(GhostMenuTab.People), Is.GreaterThan(0));
+            Assert.That(model.BestMatch(model.Build(GhostMenuTab.Places))?.Entity, Is.EqualTo(fortress));
+            Assert.That(model.BestMatch(model.Build(GhostMenuTab.People))?.Entity, Is.EqualTo(Vera));
+            model.Filter.SetSearch("disk");
+            Assert.That(model.Build().Single().Rows.Single().Entity, Is.EqualTo(disk), "The disk can be searched for.");
+            model.Filter.SetSearch("the bar");
+            Assert.That(model.Build().Single().Rows.Single().Entity, Is.EqualTo(bar), "So can a named spot in a station.");
+
+            model.Reset();
+            Assert.That(model.Tab, Is.EqualTo(GhostMenuTab.People), "The tab lasts for the round.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>Under the pointer nothing moves: what is there stays put and what is new goes last.</summary>
     [Test]
     public void AFrozenOrderKeepsItsPlaces()
@@ -170,12 +230,7 @@ public sealed class GhostOrbitModelTest
             new() { Entity = Vera, Name = "Vera Holt", Category = GhostOrbitCategory.Alive, Hull = Near, Map = Here, Place = "Sector", FactionTag = "TSF", Followers = 4 },
             new() { Entity = Kit, Name = "Kit Moss", Username = "mossy.kit", Category = GhostOrbitCategory.Alive, Hull = Station, Map = Elsewhere, Place = "Vesta", PlaceOrder = 1, Followers = 2 },
             new() { Entity = Walker, Name = "Bo Tan", Category = GhostOrbitCategory.Alive, Map = Elsewhere, Place = "Vesta", PlaceOrder = 1 },
-        })
-        {
-            Sites = new List<GhostOrbitSite>
-            {
-                new() { Grid = Station, Name = "Quiet Outpost", Map = Elsewhere, Place = "Vesta", PlaceOrder = 1 },
-            },
-        };
+            new() { Entity = Station, Name = "Quiet Outpost", Category = GhostOrbitCategory.Place, Hull = Station, Map = Elsewhere, Place = "Vesta", PlaceOrder = 1, Section = "WGGhostPlacesStations" },
+        });
     }
 }

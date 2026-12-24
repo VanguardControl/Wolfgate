@@ -1,3 +1,4 @@
+using System.Linq;
 using Content.Client.Administration.Managers;
 using Content.Shared._WG.Ghost;
 using Content.Shared.Chat;
@@ -8,6 +9,7 @@ using Robust.Client.Console;
 using Robust.Client.Player;
 using Robust.Shared.Configuration;
 using Robust.Shared.Map;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 
 namespace Content.Client._WG.Ghost;
@@ -23,6 +25,7 @@ public sealed partial class GhostOrbitSystem : EntitySystem
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPlayerManager _player = default!;
+    [Dependency] private IPrototypeManager _prototypes = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
 
     /// <summary>How long somebody who lost health is marked as just hurt.</summary>
@@ -64,7 +67,7 @@ public sealed partial class GhostOrbitSystem : EntitySystem
     /// <summary>The ghost still orbits <see cref="Watched"/>.</summary>
     public bool Watching { get; private set; }
 
-    /// <summary>What is known of <see cref="Watched"/>, and the ship or site it is aboard.</summary>
+    /// <summary>What is known of <see cref="Watched"/>, and the ship or place it is aboard.</summary>
     public GhostOrbitTarget? WatchedTarget { get; private set; }
     public string? WatchedHull { get; private set; }
 
@@ -77,13 +80,26 @@ public sealed partial class GhostOrbitSystem : EntitySystem
         SubscribeNetworkEvent<GhostNoticeEvent>(OnNotice);
         SubscribeNetworkEvent<RoundRestartCleanupEvent>(_ => Reset());
         Subs.CVar(_cfg, WGGhostMenuCVars.Grouping, value => Model.Grouping = (GhostMenuGrouping) value, true);
+        SubscribeLocalEvent<PrototypesReloadedEventArgs>(OnPrototypesReloaded);
         _admin.AdminStatusUpdated += OnAdminStatus;
+        ReadSections();
     }
 
     public override void Shutdown()
     {
         base.Shutdown();
         _admin.AdminStatusUpdated -= OnAdminStatus;
+    }
+
+    private void OnPrototypesReloaded(PrototypesReloadedEventArgs args)
+    {
+        if (args.WasModified<WGGhostPlacesPrototype>())
+            ReadSections();
+    }
+
+    private void ReadSections()
+    {
+        Model.Sections = _prototypes.EnumeratePrototypes<WGGhostPlacesPrototype>().OrderBy(section => section.Order).ThenBy(section => section.ID, StringComparer.Ordinal).ToList();
     }
 
     /// <summary>Asks for the whole list, with the NPCs when they are wanted.</summary>
@@ -133,7 +149,10 @@ public sealed partial class GhostOrbitSystem : EntitySystem
         if (WatchedTarget is not { } target)
             return NetEntity.Invalid;
 
-        return target.Category == GhostOrbitCategory.Ship ? target.Owner : target.Hull;
+        if (target.Category == GhostOrbitCategory.Ship)
+            return target.Owner;
+
+        return target.Hull == target.Entity ? NetEntity.Invalid : target.Hull;
     }
 
     /// <summary>A name for the watched target before the server has said anything of it.</summary>
@@ -208,7 +227,7 @@ public sealed partial class GhostOrbitSystem : EntitySystem
             Watched = now;
             Watching = true;
             WatchedTarget = Model.TryGet(now, out var known) ? known : null;
-            WatchedHull = WatchedTarget is { } target ? Model.HullName(target.Hull) : null;
+            WatchedHull = WatchedTarget is { } target ? Model.AboardOf(target) : null;
             _nextWatch = TimeSpan.Zero;
             Model.Remember(now);
             OrbitStarted?.Invoke();
@@ -237,7 +256,7 @@ public sealed partial class GhostOrbitSystem : EntitySystem
         if (Model.TryGet(Watched, out var target))
         {
             WatchedTarget = target;
-            WatchedHull = Model.HullName(target.Hull);
+            WatchedHull = Model.AboardOf(target);
         }
 
         TargetsReceived?.Invoke(ev);

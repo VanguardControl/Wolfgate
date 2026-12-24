@@ -49,12 +49,14 @@ public sealed class GhostOrbitFilter
         return true;
     }
 
-    /// <summary>Whether the filter buttons let a target through. Statuses only ask about people.</summary>
+    /// <summary>Whether the filter buttons let a target through. Statuses only ask about people, and leave places alone.</summary>
     public bool Allows(GhostOrbitTarget target, string factionTag, string place)
     {
         if (Factions.Count > 0 && !Factions.Contains(factionTag) || Places.Count > 0 && !Places.Contains(place))
             return false;
 
+        if (GhostOrbitModel.IsPlace(target))
+            return true;
         if (!GhostOrbitModel.IsPerson(target))
             return Statuses.Count == 0;
 

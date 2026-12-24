@@ -1,5 +1,7 @@
 using Content.Server._WG.GhostEvents;
 using Content.Server._WG.Ordnance;
+using Content.Server._WG.Remade.Monolith;
+using Content.Server._WG.Remade.Siege;
 using Content.Server.Dragon;
 using Content.Server.Nuke;
 using Content.Server.Tesla.Components;
@@ -40,6 +42,7 @@ public sealed partial class GhostOrbitSystem
                 Followers = CountFollowers(ev.Target, isAdmin),
                 AdminOnly = ev.AdminOnly,
                 Urgency = ev.Urgency,
+                Kind = ev.Kind,
                 StartedAt = ev.Started,
             };
             SetPlace(ref target, xform);
@@ -50,15 +53,25 @@ public sealed partial class GhostOrbitSystem
     /// <summary>How urgent a point of interest listed by its component is.</summary>
     private WGLiveEventUrgency InterestUrgency(EntityUid uid)
     {
-        if (TryComp<WGWarheadComponent>(uid, out var warhead))
-            return warhead.State == WGWarheadState.Safe ? WGLiveEventUrgency.Quiet : WGLiveEventUrgency.Urgent;
-
-        // Both are listed only once they are armed or planted.
-        if (HasComp<NukeComponent>(uid) || HasComp<WGOrdnanceBeaconComponent>(uid))
+        // Listed only once they are armed or planted.
+        if (HasComp<WGWarheadComponent>(uid) || HasComp<NukeComponent>(uid) || HasComp<WGOrdnanceBeaconComponent>(uid))
             return WGLiveEventUrgency.Urgent;
 
         return HasComp<SingularityComponent>(uid) || HasComp<TeslaEnergyBallComponent>(uid) || HasComp<DragonRiftComponent>(uid)
             ? WGLiveEventUrgency.Notable
             : WGLiveEventUrgency.Quiet;
+    }
+
+    /// <summary>What sort of thing a point of interest listed by its component is.</summary>
+    private WGLiveEventKind InterestKind(EntityUid uid)
+    {
+        if (HasComp<WGWarheadComponent>(uid) || HasComp<NukeComponent>(uid) || HasComp<WGOrdnanceBeaconComponent>(uid))
+            return WGLiveEventKind.Nuclear;
+        if (HasComp<SingularityComponent>(uid) || HasComp<TeslaEnergyBallComponent>(uid))
+            return WGLiveEventKind.Hazard;
+        if (HasComp<DragonRiftComponent>(uid) || HasComp<WGMonolithComponent>(uid) || HasComp<WGNecroticShipComponent>(uid))
+            return WGLiveEventKind.Uncanny;
+
+        return WGLiveEventKind.Other;
     }
 }

@@ -3,12 +3,16 @@
 The ghost menu, in place of the upstream ghost warp window: a dock at the left edge that lists everything a ghost can
 follow or warp to and leaves the game in view beside it. It can be dragged, and remembers where.
 
-- **Groups.** By ship or site (the default), by faction, or by status. A ship's group names its owner, with a way to them
+- **Tabs.** People & Ships has everybody, their ships, the live events, ghosts and NPCs. Places has the sector's stations,
+  worlds and the like, a section for each kind. Pins and recent targets show in the tab they belong to, Next and Previous stay
+  in the tab in use, and the menu remembers that tab for the round.
+- **Groups.** By ship or station (the default), by faction, or by status. A station is a group here only while somebody is on
+  it. A ship's group names its owner, with a way to them
   when they are elsewhere, and lists who is aboard, the owner first. The groups nearest the ghost come first; distances are
   worked out when the menu opens, on a regroup and on Refresh, since following somebody would reorder the list all the
   time. Above the groups are the live events, with the notices of the last ten minutes, and pinned and recent targets.
   Below them are ghosts and NPCs, both folded.
-- **Search and filters.** Every word has to match something about a target: name, job, ship, faction or its tag, place,
+- **Search and filters.** One search looks through both tabs, and each tab says how many it found. Every word has to match something about a target: name, job, ship, faction or its tag, place,
   status, or username for an admin. Enter takes the best match, the arrow keys move and Escape closes. Buttons for
   faction, status and place combine.
 - **Rows.** A click warps and opens the row: health, ship, place, faction, who is watching, and buttons for their ship and
@@ -18,7 +22,7 @@ follow or warp to and leaves the game in view beside it. It can be dragged, and 
   the name, with Resume. After a warp the menu stays open (the default) or folds up into the bar; or the bar has a place of
   its own at the bottom of the screen. That and what Next goes through are behind the menu's gear and in Options >
   Wolfgate > Interface.
-- **Wide.** The table button turns the dock into a table of everybody that sorts by any column.
+- **Wide.** The table button turns the dock into a table of everybody that sorts by any column. Places keep their list.
 
 **Admins** also get usernames under the names, also for the dead and the disconnected, with playtime, an antagonist mark, a
 Player Panel button, other admins' ghosts and admin-only warp points. The server puts these in the list for active admins
@@ -26,8 +30,17 @@ only, and the client drops that list when they step down. Everybody else's list 
 to its owner by account, which would show that two characters are one player: their link needs a listed character with the
 name on the deed.
 
-**What the list holds.** `GhostOrbitTarget` is one entry. A ship is one entry by its grid, whatever warp points it carries;
-a station or outpost is a `GhostOrbitSite`, and somebody afloat or on a planet's ground is in neither. NPCs are only
+**Places.** The sections and their order are `wgGhostPlaces` prototypes (`Resources/Prototypes/_WG/Ghost/places.yml`):
+Caelestinus, factions, nodes and anchors, planets, stations and outposts, planet sites, wrecks, then objects. A place sorts
+itself by what it is (`WGGhostPlaceKind`). It is a faction's when its grid carries a company or most of the jobs it offers
+belong to one, so a new faction station needs no entry. Name a point of interest or game map under `stations` only when it
+belongs in another section, as Caelestinus Central and Zeta Node do, and under `companies` when its jobs point at the wrong
+company, as Freeport Camelot's do. What holds the sector's cells for a faction, an ADS node or a Reaver stronghold, is with the
+anchors. A place whose warp points are all for admins, or whose point of interest hides its warp, is in an admin's list only.
+
+**What the list holds.** `GhostOrbitTarget` is one entry. A ship is one entry by its grid, whatever warp points it carries, and
+so is a place. A named warp point in a place goes with it: the opened row has a button for each. Somebody afloat or on a
+planet's ground is aboard neither. NPCs are only
 counted until a menu asks for them, by opening their group or with a search of three letters. A folded menu asks about the
 one target it shows every 2 s (`GhostOrbitWatchRequestEvent`) and gets no list, except for Next and Previous, which don't go
 by one older than 6 s. An open menu asks the same way about a target its list doesn't have.
@@ -36,9 +49,10 @@ by one older than 6 s. An open menu asks the same way about a target its list do
 "Hear Everyone While a Ghost" in Options > Wolfgate > Chat) and `WGGhostHearingSystem` applies it to each new ghost they
 get, admin ghosts included.
 
-Live events are the game loop's own first: warheads (with their arming state), planted nuclear drop beacons, Monolith
-Scions (with their stage) and the Choir's flesh ships. Then singularities, tesla balls, rifts and anything with
-`GhostInterestComponent`; a nuke only while armed, and its disk only when it lies loose or someone carries it. Last come
+Live events are things that are happening, not things that exist. The game loop's own come first: armed warheads, planted nuclear drop beacons, Monolith
+Scions once they sing (with their stage) and the Choir's flesh ships. Then armed nukes, singularities, tesla balls, rifts and
+anything with `GhostInterestComponent`. A safe warhead, an idle nuke, a quiet Scion and the nuclear disk are under Objects in
+Places instead. Last come
 the events the `GhostEvents` module finds: ship fights, sites with people at them, anomalies, boardings and more. The
 most urgent come first (`GhostOrbitTarget.Urgency`), then the newest (`StartedAt`). For
 ghosts, chat and radio messages also carry a link that orbits their sender.
@@ -57,14 +71,20 @@ with or without NPCs, and gives each ghost that list without themselves, since a
 Entry points. Client: `GhostOrbitSystem` (requests, whom the ghost watches, chat links), `GhostOrbitModel` (grouping,
 search, order and tours, with no controls in it), `GhostOrbitWindow` (the dock), `GhostOrbitList` and `GhostOrbitTable`,
 `GhostOrbitBar` with `GhostOrbitBarSystem` for the separate one, and `GhostOrbitLook` (fonts, boxes and colours of the
-skin). Server: `GhostOrbitSystem` (the list and orbit requests) with `GhostOrbitSystem.Grouping.cs` (faction, place, hull,
-owners, accounts and which events are live), `GhostOrbitSystem.GameMode.cs` (the game loop's events) and
+skin). Server: `GhostOrbitSystem` (the list and orbit requests) with `GhostOrbitSystem.Grouping.cs` (faction, place,
+owners, accounts and which events are live), `GhostOrbitSystem.Places.cs` (hulls, places and their sections), `GhostOrbitSystem.GameMode.cs` (the game loop's events) and
 `GhostOrbitSystem.LiveEvents.cs` (the rows of the `GhostEvents` module). Then `GhostInterestComponent`, and the server and
 client `GhostNoticeSystem` with `GhostNoticeChip`.
 
 **Look.** In Wolfgate Retro the casing and the readout are old equipment, with one chipped corner and one key off another
 machine, and the bar, the selection and an opened row are new glass clamped onto it (`WolfgateSkin.NewEra`). Wolfgate is new
 throughout. The casing art comes from the `Stylesheets` texture generator.
+
+Colour comes in four families, and each has a word or an icon with it. A company's own colour says whose something is: on the
+header of its ship or station, down the edge of a row, and in its tag. The skin's `Spectrum`, seven washed-out hues in Retro and
+seven neon ones in Wolfgate, says what kind of thing it is: live events by `WGLiveEventKind`, sections of places, statuses.
+Good to danger is health. The new-era accent is what the player picked. `GhostOrbitLook` holds all of them, lightens a company
+colour that is too dark to see (`Mark`), and never writes text in one.
 
 **Orbit diagnostics.** To find out why a ghost's orbit ends, the ghost's player runs `cvar wg.ghost.orbit_diagnostics true`
 in the client console before orbiting; the cvar is not saved, so it resets on restart. The client
@@ -88,6 +108,7 @@ The lines show in the client console and in the launcher's `logs/client.stdout.l
 - [`Content.Server/_WG/Ghost/GhostOrbitSystem.GameMode.cs`](GhostOrbitSystem.GameMode.cs)
 - [`Content.Server/_WG/Ghost/GhostOrbitSystem.Grouping.cs`](GhostOrbitSystem.Grouping.cs)
 - [`Content.Server/_WG/Ghost/GhostOrbitSystem.LiveEvents.cs`](GhostOrbitSystem.LiveEvents.cs)
+- [`Content.Server/_WG/Ghost/GhostOrbitSystem.Places.cs`](GhostOrbitSystem.Places.cs)
 - [`Content.Server/_WG/Ghost/WGGhostHearingSystem.cs`](WGGhostHearingSystem.cs)
 
 ### Shared
@@ -99,6 +120,7 @@ The lines show in the client console and in the launcher's `logs/client.stdout.l
 - [`Content.Shared/_WG/Ghost/GhostOrbitEvents.cs`](../../../Content.Shared/_WG/Ghost/GhostOrbitEvents.cs)
 - [`Content.Shared/_WG/Ghost/WGGhostHearing.cs`](../../../Content.Shared/_WG/Ghost/WGGhostHearing.cs)
 - [`Content.Shared/_WG/Ghost/WGGhostMenu.cs`](../../../Content.Shared/_WG/Ghost/WGGhostMenu.cs)
+- [`Content.Shared/_WG/Ghost/WGGhostPlacesPrototype.cs`](../../../Content.Shared/_WG/Ghost/WGGhostPlacesPrototype.cs)
 
 ### Client
 
@@ -133,9 +155,14 @@ The lines show in the client console and in the launcher's `logs/client.stdout.l
 - [`Content.IntegrationTests/Tests/_WG/Ghost/GhostOrbitNullspaceTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ghost/GhostOrbitNullspaceTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Ghost/GhostOrbitShareTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ghost/GhostOrbitShareTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Ghost/GhostOrbitWindowTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ghost/GhostOrbitWindowTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Ghost/GhostPlacesTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ghost/GhostPlacesTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Ghost/GhostPlanetPoiTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ghost/GhostPlanetPoiTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Ghost/GhostRoleRemovalTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ghost/GhostRoleRemovalTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Ghost/PdaActivationTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ghost/PdaActivationTest.cs)
+
+### Prototypes
+
+- [`Resources/Prototypes/_WG/Ghost/places.yml`](../../../Resources/Prototypes/_WG/Ghost/places.yml)
 
 ### Localization
 

@@ -16,7 +16,8 @@ public readonly record struct WGLiveEvent(
     string? Detail,
     WGLiveEventUrgency Urgency,
     TimeSpan Started,
-    bool AdminOnly = false);
+    bool AdminOnly = false,
+    WGLiveEventKind Kind = WGLiveEventKind.Other);
 
 /// <summary>
 /// What is worth watching now. Any system reports an event under a key of its own, written as kind, colon and the rest

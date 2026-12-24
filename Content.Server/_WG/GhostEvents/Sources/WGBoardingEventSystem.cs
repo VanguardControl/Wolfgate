@@ -141,7 +141,7 @@ public sealed partial class WGBoardingEventSystem : EntitySystem
     private void Report(EntityUid ship, string detail, TimeSpan lasts, EntityUid? other = null)
     {
         if (_reported.Add(ship))
-            _people.Report(ship, Key(ship), ship, "wg-live-event-boarding", detail, WGLiveEventUrgency.Urgent, lasts, other);
+            _people.Report(ship, Key(ship), ship, "wg-live-event-boarding", detail, WGLiveEventKind.Fight, WGLiveEventUrgency.Urgent, lasts, other);
     }
 
     private static string Key(EntityUid ship)

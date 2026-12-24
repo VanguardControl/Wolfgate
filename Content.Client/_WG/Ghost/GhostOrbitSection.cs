@@ -6,7 +6,7 @@ using Robust.Client.UserInterface.Controls;
 namespace Content.Client._WG.Ghost;
 
 /// <summary>
-/// One group of the ghost menu: a printed plate that folds it, with a button to the ship or site itself, the owner when they
+/// One group of the ghost menu: a printed plate that folds it, with a button to the ship or place itself, the owner when they
 /// are elsewhere, and its rows. Rows are kept by target, so an update never swaps one out from under the pointer.
 /// </summary>
 public sealed class GhostOrbitSection : BoxContainer
@@ -26,6 +26,7 @@ public sealed class GhostOrbitSection : BoxContainer
     private readonly BoxContainer _body;
     private readonly Dictionary<GhostOrbitRowKey, GhostOrbitRow> _rows = new();
     private bool? _shownOpen;
+    private bool _hovered;
     private GhostOrbitGroup _group;
 
     /// <summary>Raised when the header is clicked.</summary>
@@ -34,7 +35,7 @@ public sealed class GhostOrbitSection : BoxContainer
     /// <summary>Raised when a row is clicked.</summary>
     public event Action<GhostOrbitSection, GhostOrbitRow>? RowPressed;
 
-    /// <summary>Raised to warp to the group's ship or site, or to its owner.</summary>
+    /// <summary>Raised to warp to the group's ship or place, or to its owner.</summary>
     public event Action<NetEntity>? Jumped;
 
     public string Key => _group.Key;
@@ -52,18 +53,18 @@ public sealed class GhostOrbitSection : BoxContainer
         Orientation = LayoutOrientation.Vertical;
         var skin = look.Skin;
 
-        _header = new ContainerButton { StyleBoxOverride = look.Header, MinHeight = 26 };
+        _header = new ContainerButton { StyleBoxOverride = look.HeaderBox(group, false), MinHeight = 26 };
         _header.OnPressed += _ => Folded?.Invoke(this);
-        _header.OnMouseEntered += _ => _header.StyleBoxOverride = look.HeaderHover;
-        _header.OnMouseExited += _ => _header.StyleBoxOverride = look.Header;
+        _header.OnMouseEntered += _ => Paint(true);
+        _header.OnMouseExited += _ => Paint(false);
         AddChild(_header);
 
         var plate = GhostOrbitLook.Across();
         _header.AddChild(plate);
-        _chevron = new Label { FontColorOverride = skin.TextMuted, MinWidth = 10 };
+        _chevron = new Label { FontColorOverride = skin.Text, MinWidth = 10 };
         _title = GhostOrbitLook.Text(skin.Text, look.Heading, clip: true);
         _tag = new GhostOrbitTag(look);
-        _count = GhostOrbitLook.Text(skin.TextMuted, look.Mono);
+        _count = GhostOrbitLook.Text(skin.Text, look.Mono);
         _jump = look.IconKey("location-arrow", Loc.GetString("wg-ghost-orbit-jump-tooltip"), () => Jumped?.Invoke(_group.Jump));
         plate.AddChild(_chevron);
         plate.AddChild(_title);
@@ -99,6 +100,12 @@ public sealed class GhostOrbitSection : BoxContainer
         AddChild(_body);
     }
 
+    private void Paint(bool hovered)
+    {
+        _hovered = hovered;
+        _header.StyleBoxOverride = _look.HeaderBox(_group, hovered);
+    }
+
     public GhostOrbitRow? Row(GhostOrbitRowKey key) => _rows.GetValueOrDefault(key);
 
     /// <summary>Shows a group as it is now.</summary>
@@ -118,7 +125,9 @@ public sealed class GhostOrbitSection : BoxContainer
 
         GhostOrbitLook.Set(_title, group.Title);
         _header.ToolTip = group.Title;
-        _tag.Set(group.Tag, group.TagColor, _look.Skin.EdgeLight);
+        _title.FontColorOverride = _look.HeaderText(group);
+        Paint(_hovered);
+        _tag.Set(group.Tag, group.TagColor);
         GhostOrbitLook.Set(_count, Count(group));
         _jump.Visible = group.Jump.Valid;
         ShowOwner(group, open);
@@ -186,7 +195,7 @@ public sealed class GhostOrbitSection : BoxContainer
     {
         var parts = new List<string> { group.Count.ToString() };
         if (group.Distance is { } metres and < float.MaxValue)
-            parts.Add(Loc.GetString("wg-ghost-orbit-distance", ("metres", (int) metres)));
+            parts.Add(GhostOrbitLook.Distance(metres));
         if (group.Note != null)
             parts.Add(group.Note);
 

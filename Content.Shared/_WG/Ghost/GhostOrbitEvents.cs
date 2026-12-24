@@ -20,8 +20,18 @@ public enum GhostOrbitCategory : byte
     Disconnected,
     Dead,
     Ghost,
+
+    /// <summary>A station, a wreck, a world or an anchor: one entry, whatever warp points it has.</summary>
+    Place,
+
+    /// <summary>A named warp point in a <see cref="Place"/>.</summary>
     Location,
+
+    /// <summary>A site on the ground of a world.</summary>
     PlanetPoi,
+
+    /// <summary>A thing with a warp of its own, such as a vehicle or the nuclear disk.</summary>
+    Object,
     Ship,
     Npc,
 }
@@ -78,10 +88,13 @@ public record struct GhostOrbitTarget
     public int PlaceOrder;
 
     /// <summary>
-    /// The ship or site it is aboard, by grid; a ship's own grid for a ship. Invalid for anything afloat or on a planet's
-    /// ground. A ship is listed as a target of its own, a site in <see cref="GhostOrbitTargetsEvent.Sites"/>.
+    /// The ship or place it is aboard, by grid; its own grid for a ship or a place. Invalid for anything afloat or on a
+    /// planet's ground. Every hull named here is a target of its own.
     /// </summary>
     public NetEntity Hull;
+
+    /// <summary>The section of the Places tab a place or an object is in.</summary>
+    public ProtoId<WGGhostPlacesPrototype>? Section;
 
     /// <summary>The map it is on and where on it, to the metre, so the client can tell what is near.</summary>
     public MapId Map;
@@ -99,6 +112,9 @@ public record struct GhostOrbitTarget
     /// <summary>How pressing a live event is. Only live events use it.</summary>
     public WGLiveEventUrgency Urgency;
 
+    /// <summary>What sort of thing a live event is.</summary>
+    public WGLiveEventKind Kind;
+
     /// <summary>When a live event began, in game time.</summary>
     public TimeSpan? StartedAt;
 
@@ -110,18 +126,6 @@ public record struct GhostOrbitTarget
 
     /// <summary>Whether the player is an antagonist. Only in an admin's list.</summary>
     public bool Antagonist;
-}
-
-/// <summary>A station, outpost or other hull that is nobody's ship, with something listed aboard.</summary>
-[Serializable, NetSerializable]
-public record struct GhostOrbitSite
-{
-    public NetEntity Grid;
-    public string Name;
-    public string? Place;
-    public int PlaceOrder;
-    public MapId Map;
-    public Vector2 Position;
 }
 
 /// <summary>
@@ -141,8 +145,6 @@ public sealed class GhostOrbitTargetsEvent(List<GhostOrbitTarget> targets, int b
 
     /// <summary>Burrowed larva waiting across all hives.</summary>
     public int BurrowedLarva = burrowedLarva;
-
-    public List<GhostOrbitSite> Sites = new();
 
     /// <summary>How many NPCs there are, listed or not.</summary>
     public int Npcs;

@@ -195,7 +195,7 @@ public sealed partial class WGShipFightEventSystem : EntitySystem
             : Loc.GetString(oneSided ? "wg-live-event-ship-under-fire-detail" : "wg-live-event-ship-fight-detail",
                 ("ship", ship), ("other", _people.GridName(others[0])), ("more", others.Count - 1));
         var urgency = fight.Ships.Keys.Any(other => _people.CountAboard(other) > 0) ? WGLiveEventUrgency.Urgent : WGLiveEventUrgency.Notable;
-        _people.Report(target, fight.Key, target, title, detail, urgency, lasts, others.Count > 0 ? others[0] : null);
+        _people.Report(target, fight.Key, target, title, detail, WGLiveEventKind.Fight, urgency, lasts, others.Count > 0 ? others[0] : null);
     }
 
     /// <summary>Whether a ship belongs to a Reaver stronghold, an ADS node or the dreadnought.</summary>

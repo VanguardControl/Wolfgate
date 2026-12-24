@@ -101,7 +101,7 @@ public sealed partial class WGCasualtyEventSystem : EntitySystem
                 continue;
 
             var detail = Loc.GetString("wg-live-event-last-alive-detail", ("ship", _people.GridName(ship)), ("count", deaths));
-            _people.Report(ship, $"last-alive:{ship}", ship, "wg-live-event-last-alive", detail, WGLiveEventUrgency.Urgent, lasts);
+            _people.Report(ship, $"last-alive:{ship}", ship, "wg-live-event-last-alive", detail, WGLiveEventKind.Casualty, WGLiveEventUrgency.Urgent, lasts);
         }
     }
 
@@ -168,7 +168,7 @@ public sealed partial class WGCasualtyEventSystem : EntitySystem
 
             var detail = Loc.GetString(dead ? "wg-live-event-operation-detail-dead" : "wg-live-event-operation-detail-critical",
                 ("name", Identity.Name(patient, EntityManager)));
-            _people.Report(Transform(patient).GridUid, $"operation:{patient}", patient, "wg-live-event-operation", detail, WGLiveEventUrgency.Notable, lasts);
+            _people.Report(Transform(patient).GridUid, $"operation:{patient}", patient, "wg-live-event-operation", detail, WGLiveEventKind.Casualty, WGLiveEventUrgency.Notable, lasts);
         }
 
         foreach (var patient in _over)

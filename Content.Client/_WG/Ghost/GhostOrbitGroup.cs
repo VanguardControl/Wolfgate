@@ -19,6 +19,9 @@ public sealed class GhostOrbitGroup(string key, string title)
     public const string Ghosts = "ghosts";
     public const string Npcs = "npcs";
 
+    /// <summary>What the key of a section of the Places tab starts with.</summary>
+    public const string Section = "section:";
+
     /// <summary>Tells the group apart from the others across updates, for folding and for keeping its rows.</summary>
     public readonly string Key = key;
     public readonly string Title = title;
@@ -27,6 +30,12 @@ public sealed class GhostOrbitGroup(string key, string title)
     /// <summary>The faction's tag and colour, for a ship or a faction.</summary>
     public string? Tag;
     public Color? TagColor;
+
+    /// <summary>The colour of its kind, for a group that is no company's.</summary>
+    public WGGhostHue Hue;
+
+    /// <summary>Whether it starts folded.</summary>
+    public bool Folded;
 
     /// <summary>How many the header counts: people for a ship or site, else rows.</summary>
     public int Count;

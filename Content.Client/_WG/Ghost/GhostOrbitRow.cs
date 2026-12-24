@@ -1,14 +1,16 @@
 using System.Numerics;
 using Content.Client._WG.FontAwesome;
 using Content.Shared._WG.Ghost;
+using Content.Shared._WG.GhostEvents;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 
 namespace Content.Client._WG.Ghost;
 
 /// <summary>
-/// One line of the ghost menu: icon, name, what is worth knowing at a glance, and a health bar; for an admin the username
-/// under the name. The picked row opens into a <see cref="GhostOrbitCard"/>. Updates change it in place.
+/// One line of the ghost menu: an edge in the colour of whose or what it is, icon, name, what is worth knowing at a glance,
+/// a faction's letters, how many are watching and a health bar; for an admin the username under the name. The picked row opens into a
+/// <see cref="GhostOrbitCard"/>. Updates change it in place.
 /// </summary>
 public sealed class GhostOrbitRow : BoxContainer
 {
@@ -21,11 +23,16 @@ public sealed class GhostOrbitRow : BoxContainer
     private readonly Label _owner;
     private readonly Label _antagonist;
     private readonly Label _hurt;
+    private readonly Label _urgency;
     private readonly Label _detail;
+    private readonly Label _tag;
     private readonly Label _username;
+    private readonly BoxContainer _watched;
+    private readonly Label _watchers;
     private readonly ProgressBar _health;
     private GhostOrbitCard? _card;
     private string _glyphName = string.Empty;
+    private string _urgencyName = string.Empty;
 
     /// <summary>Raised when the row is clicked.</summary>
     public event Action<GhostOrbitRow>? Pressed;
@@ -53,7 +60,7 @@ public sealed class GhostOrbitRow : BoxContainer
 
         var picture = new Control { SetSize = new Vector2(18, 18), VerticalAlignment = VAlignment.Center };
         _icon = new TextureRect { Stretch = TextureRect.StretchMode.KeepAspectCentered, SetSize = new Vector2(18, 18) };
-        _glyph = new Label { HorizontalAlignment = HAlignment.Center, FontColorOverride = skin.Accent };
+        _glyph = new Label { HorizontalAlignment = HAlignment.Center };
         picture.AddChild(_icon);
         picture.AddChild(_glyph);
         line.AddChild(picture);
@@ -73,10 +80,12 @@ public sealed class GhostOrbitRow : BoxContainer
         _antagonist.Text = Loc.GetString("wg-ghost-orbit-mark-antagonist");
         _hurt = GhostOrbitLook.Text(skin.Danger, look.Mono);
         _hurt.Text = Loc.GetString("wg-ghost-orbit-mark-hurt");
+        _urgency = new Label();
         top.AddChild(_name);
         top.AddChild(_owner);
         top.AddChild(_antagonist);
         top.AddChild(_hurt);
+        top.AddChild(_urgency);
 
         _username = GhostOrbitLook.Text(skin.Staff, look.Mono, clip: true);
         names.AddChild(_username);
@@ -85,6 +94,17 @@ public sealed class GhostOrbitRow : BoxContainer
         _detail.Align = Label.AlignMode.Right;
         _detail.SizeFlagsStretchRatio = 2;
         line.AddChild(_detail);
+
+        _tag = GhostOrbitLook.Text(skin.Text, look.Mono);
+        line.AddChild(_tag);
+
+        _watched = GhostOrbitLook.Across(3);
+        var eye = WGFontAwesome.Label("eye", 8);
+        eye.FontColorOverride = skin.NewEra;
+        _watchers = GhostOrbitLook.Text(skin.NewEra, look.Mono);
+        _watched.AddChild(eye);
+        _watched.AddChild(_watchers);
+        line.AddChild(_watched);
 
         _health = look.HealthBar(34);
         line.AddChild(_health);
@@ -99,19 +119,20 @@ public sealed class GhostOrbitRow : BoxContainer
     {
         Target = target;
         var skin = _look.Skin;
+        var edge = _look.Edge(target);
         var icon = _look.Icon(target);
         _icon.Texture = icon;
         _icon.Visible = icon != null;
         _glyph.Visible = icon == null;
-        var glyph = GhostOrbitLook.Glyph(target);
+        var glyph = _look.Glyph(target);
         if (icon == null && glyph != _glyphName)
         {
             _glyphName = glyph;
             WGFontAwesome.SetIcon(_glyph, glyph, 11);
         }
 
-        if (target.Category == GhostOrbitCategory.Interest)
-            _glyph.FontColorOverride = _look.UrgencyColor(target.Urgency);
+        // Soft edges are for rows with no colour of their own; an icon has to show.
+        _glyph.FontColorOverride = edge == skin.EdgeSoft ? skin.Accent : edge;
 
         var person = GhostOrbitModel.IsPerson(target);
         var alive = !person || GhostOrbitModel.IsAlive(target);
@@ -120,14 +141,21 @@ public sealed class GhostOrbitRow : BoxContainer
         _owner.Visible = owner;
         _antagonist.Visible = target.Antagonist;
         _hurt.Visible = person && alive && _orbit.JustHurt(target.Entity);
+        ShowUrgency(target);
 
         _username.Visible = target.Username != null;
         GhostOrbitLook.Set(_username, target.Username ?? string.Empty);
 
         GhostOrbitLook.Set(_detail, Detail(target, owner));
-        _detail.FontColorOverride = target.Category == GhostOrbitCategory.Critical ? skin.Danger : skin.TextMuted;
+        _detail.FontColorOverride = person ? _look.StatusColor(target) : skin.TextMuted;
+        // The letters beside the edge's colour.
+        _tag.Visible = target.FactionTag != null;
+        GhostOrbitLook.Set(_tag, target.FactionTag ?? string.Empty);
+        _watched.Visible = target.Followers > 0;
+        GhostOrbitLook.Set(_watchers, target.Followers.ToString());
         _look.SetHealth(_health, person ? target.Damage : null);
         _button.ToolTip = Tip(target);
+        _button.Edge = edge;
         _button.Picked = picked;
 
         if (open && _card == null)
@@ -144,7 +172,26 @@ public sealed class GhostOrbitRow : BoxContainer
             _card.Update(target);
     }
 
-    /// <summary>What stands across from the name: a status that isn't plain alive, else the job, then who is watching.</summary>
+    /// <summary>The mark of an event that can't wait. Its icon says what kind it is, this how pressing.</summary>
+    private void ShowUrgency(GhostOrbitTarget target)
+    {
+        var name = target.Category != GhostOrbitCategory.Interest ? string.Empty
+            : target.Urgency == WGLiveEventUrgency.Urgent ? "triangle-exclamation"
+            : target.Urgency == WGLiveEventUrgency.Notable ? "circle-exclamation"
+            : string.Empty;
+        _urgency.Visible = name.Length > 0;
+        if (name.Length == 0)
+            return;
+
+        _urgency.FontColorOverride = target.Urgency == WGLiveEventUrgency.Urgent ? _look.Skin.Danger : _look.Skin.Caution;
+        if (name == _urgencyName)
+            return;
+
+        _urgencyName = name;
+        WGFontAwesome.SetIcon(_urgency, name, 9);
+    }
+
+    /// <summary>What stands across from the name: a status that isn't plain alive, else the job; how many are at a place and how far it is.</summary>
     private string Detail(GhostOrbitTarget target, bool owner)
     {
         var parts = new List<string>(3);
@@ -159,10 +206,16 @@ public sealed class GhostOrbitRow : BoxContainer
         else if (target.AdminOnly)
             parts.Add(Loc.GetString("wg-ghost-orbit-tag-admin"));
 
+        if (GhostOrbitModel.IsPlace(target))
+        {
+            if (_orbit.Model.PeopleAt(target) is var people and > 0)
+                parts.Add(Loc.GetString("wg-ghost-orbit-people", ("count", people)));
+            if (_orbit.Model.DistanceTo(target) is { } metres)
+                parts.Add(GhostOrbitLook.Distance(metres));
+        }
+
         if (target.StartedAt is { } started)
             parts.Add(GhostOrbitLook.Ago(_orbit.Since(started)));
-        if (target.Followers > 0)
-            parts.Add(target.Followers.ToString());
 
         return string.Join(" · ", parts);
     }
@@ -174,6 +227,8 @@ public sealed class GhostOrbitRow : BoxContainer
             lines.Add(target.Detail);
         if (GhostOrbitModel.IsPerson(target))
             lines.Add(GhostOrbitModel.Status(target));
+        if (!string.IsNullOrEmpty(target.Faction))
+            lines.Add(target.Faction);
         if (target.Damage is { } damage)
             lines.Add(Loc.GetString("wg-ghost-orbit-tooltip-health", ("percent", (int) MathF.Round((1 - damage) * 100))));
         if (target.Followers > 0)
@@ -184,14 +239,15 @@ public sealed class GhostOrbitRow : BoxContainer
 }
 
 /// <summary>
-/// The clickable line of a row in the list or the table. A picked one gets the new-era rail on the skin's raised panel, where
-/// all of its text can still be read.
+/// The clickable line of a row in the list or the table, with a coloured edge. A picked one becomes a piece of new-era glass,
+/// where all of its text can still be read.
 /// </summary>
 [Virtual]
 public class GhostOrbitRowButton : ContainerButton
 {
     private readonly GhostOrbitLook? _look;
     private bool _picked;
+    private Color _edge;
 
     public bool Picked
     {
@@ -206,9 +262,24 @@ public class GhostOrbitRowButton : ContainerButton
         }
     }
 
+    /// <summary>The colour down the row's left side while it isn't picked.</summary>
+    public Color Edge
+    {
+        get => _edge;
+        set
+        {
+            if (_edge == value)
+                return;
+
+            _edge = value;
+            DrawModeChanged();
+        }
+    }
+
     public GhostOrbitRowButton(GhostOrbitLook look)
     {
         _look = look;
+        _edge = look.Skin.EdgeSoft;
         DrawModeChanged();
     }
 
@@ -220,6 +291,6 @@ public class GhostOrbitRowButton : ContainerButton
         if (_look == null)
             return;
 
-        StyleBoxOverride = _picked ? _look.RowPicked : DrawMode is DrawModeEnum.Normal or DrawModeEnum.Disabled ? _look.Row : _look.RowHover;
+        StyleBoxOverride = _picked ? _look.RowPicked : _look.RowBox(_edge, DrawMode is not (DrawModeEnum.Normal or DrawModeEnum.Disabled));
     }
 }
