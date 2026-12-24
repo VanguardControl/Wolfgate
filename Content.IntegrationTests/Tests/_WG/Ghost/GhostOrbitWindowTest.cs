@@ -5,6 +5,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using Content.Client._WG.Ghost;
+using Content.Client.UserInterface.Screens;
+using Content.Client.Voting;
+using Content.Client.Voting.UI;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared._WG.Ghost;
 using Robust.Shared.GameObjects;
@@ -114,6 +117,64 @@ public sealed class GhostOrbitWindowTest : InteractionTest
             window.Render();
             Assert.That(window.List.Sections.SelectMany(section => section.Rows).Select(row => row.Target.Entity), Is.EqualTo(new[] { Outpost }));
             window.SetTab(GhostMenuTab.People);
+            window.Close();
+        });
+    }
+
+    /// <summary>The dock makes way for a vote and comes back after it. One the player put over a vote stays, and the vote goes on top.</summary>
+    [Test]
+    public async Task AVoteStaysInView()
+    {
+        var window = await OpenWithList(0f);
+        VotePopup vote = default!;
+        var before = 0f;
+        await Client.WaitAssertion(() =>
+        {
+            before = window.Position.Y;
+            vote = new VotePopup(new VoteManager.ActiveVote(1) { Entries = Array.Empty<VoteManager.VoteEntry>(), EndTime = TimeSpan.FromHours(10) });
+            ((DefaultGameScreen) UiMan.ActiveScreen!).VoteMenu.AddChild(vote);
+        });
+        await RunTicks(10);
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(window.Position.Y, Is.GreaterThanOrEqualTo(vote.GlobalRect.Bottom), "The dock covers the vote.");
+            Assert.That(vote.Parent, Is.Not.EqualTo(UiMan.PopupRoot), "There was room beside the vote.");
+
+            // As if the player had dropped the dock over it.
+            Client.CfgMan.SetCVar(WGGhostMenuCVars.DockX, vote.GlobalPosition.X);
+            Client.CfgMan.SetCVar(WGGhostMenuCVars.DockY, vote.GlobalPosition.Y);
+            window.Close();
+            window.OpenDocked();
+        });
+        try
+        {
+            await RunTicks(10);
+            await Client.WaitAssertion(() =>
+            {
+                Assert.That(window.GlobalRect.Intersects(vote.GlobalRect), Is.True, "The dock left the place the player gave it.");
+                Assert.That(vote.Parent, Is.EqualTo(UiMan.PopupRoot), "The vote is under the dock.");
+            });
+        }
+        finally
+        {
+            await Client.WaitPost(() =>
+            {
+                Client.CfgMan.SetCVar(WGGhostMenuCVars.DockX, -1f);
+                Client.CfgMan.SetCVar(WGGhostMenuCVars.DockY, -1f);
+                window.Close();
+            });
+        }
+
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(vote.Parent, Is.Not.Null.And.Not.EqualTo(UiMan.PopupRoot), "The vote goes back when the menu closes.");
+            vote.Orphan();
+            window.OpenDocked();
+        });
+        await RunTicks(10);
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(window.Position.Y, Is.EqualTo(before).Within(1f), "The dock doesn't come back up after the vote.");
             window.Close();
         });
     }

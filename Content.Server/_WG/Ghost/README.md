@@ -3,6 +3,8 @@
 The ghost menu, in place of the upstream ghost warp window: a dock at the left edge that lists everything a ghost can
 follow or warp to and leaves the game in view beside it. It stands under the top bar
 and over the ghost buttons (`GhostOrbitRoom`), can be dragged, and remembers where.
+A running vote stays in view: the dock starts under it, or the vote goes over a dock that was dragged there or has no room below
+(`GhostOrbitVotes`).
 
 - **Tabs.** People & Ships has everybody, their ships, the live events, ghosts and NPCs. Places has the sector's stations,
   worlds and the like, a section for each kind. Pins and recent targets show in the tab they belong to, Next and Previous stay
@@ -145,6 +147,7 @@ The lines show in the client console and in the launcher's `logs/client.stdout.l
 - [`Content.Client/_WG/Ghost/GhostOrbitSystem.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitSystem.cs)
 - [`Content.Client/_WG/Ghost/GhostOrbitTable.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitTable.cs)
 - [`Content.Client/_WG/Ghost/GhostOrbitText.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitText.cs)
+- [`Content.Client/_WG/Ghost/GhostOrbitVotes.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitVotes.cs)
 - [`Content.Client/_WG/Ghost/GhostOrbitWindow.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitWindow.cs)
 - [`Content.Client/_WG/Ghost/WGGhostHearingSystem.cs`](../../../Content.Client/_WG/Ghost/WGGhostHearingSystem.cs)
 

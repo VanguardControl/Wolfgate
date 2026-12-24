@@ -259,6 +259,13 @@ public sealed class GhostOrbitModelTest
         Assert.That(GhostOrbitRoom.Between(bar, buttons, 1080, 74, 348), Is.EqualTo((86f, 1074f)));
         Assert.That(GhostOrbitRoom.Between(bar, buttons, 1080, 74, 900), Is.EqualTo((86f, 959f)));
         Assert.That(GhostOrbitRoom.Between(null, null, 1080, 74, 348), Is.EqualTo((6f, 1074f)));
+
+        // It starts under a vote as well, unless that leaves too little or the vote is off to the side.
+        buttons = new UIBox2(355, 845, 925, 880);
+        var vote = new UIBox2(84, 100, 444, 235);
+        Assert.That(GhostOrbitRoom.Between(bar, buttons, 960, 74, 348, vote, 320), Is.EqualTo((241f, 839f)));
+        Assert.That(GhostOrbitRoom.Between(bar, buttons, 960, 74, 348, vote, 600), Is.EqualTo((86f, 839f)));
+        Assert.That(GhostOrbitRoom.Between(bar, buttons, 960, 500, 348, vote, 320), Is.EqualTo((86f, 839f)));
     }
 
     /// <summary>Text that doesn't fit ends in an ellipsis, and text that does is left alone.</summary>
