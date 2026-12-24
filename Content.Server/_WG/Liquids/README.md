@@ -22,6 +22,7 @@ The same spot disappears from both views until it regrows five minutes later.
 Examine yourself for depth, temperature, current direction and visible oil or acid.
 A swim stroke takes 0.45 seconds plus 0.15 seconds per metre, up to 1.65 seconds.
 A rested human can tread water for about a minute or hold their breath for about 20 seconds.
+Creatures nobody plays don't tire at the surface, so an animal that wanders into the sea doesn't drown.
 Feroxi breathe underwater through their gills, swim 15% faster and spend half the stamina treading water.
 Their `WGSwimAffinity` stacks with fins and armour. Swimming speed is capped at normal land speed.
 Fins multiply surface and underwater speed by 1.55, divide stroke time by 1.55 and reduce effort by 35%.
