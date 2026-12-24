@@ -216,7 +216,7 @@ public sealed partial class WGDockingTubeSystem
         _portsChanged = true;
     }
 
-    /// <summary>Moves the port to another tile of the passage. It is never docked then.</summary>
+    /// <summary>Moves the port on to a tile just laid. It is never docked then.</summary>
     private void MovePort(Entity<WGDockingTubeComponent> ent, Mount mount, int index)
     {
         if (ent.Comp.FittedPort is not { } port || TerminatingOrDeleted(port))
@@ -237,19 +237,23 @@ public sealed partial class WGDockingTubeSystem
         return part;
     }
 
-    /// <summary>Takes up the last tile, with the port moved in to the one before it, or gone with the first.</summary>
+    /// <summary>Takes up the last tile. The port is then on the one before it, if there is one.</summary>
     private void RemoveLastSection(Entity<WGDockingTubeComponent> ent, Mount mount)
     {
         var index = ent.Comp.Sections.Count;
-        if (index > 1)
-        {
-            MovePort(ent, mount, index - 1);
-            _styles.SetPiece(ent.Comp.Sections[index - 2], WGDockingTubePiece.End);
-        }
-        else if (ent.Comp.FittedPort is { } port)
+
+        // A new port rather than the old one moved: a client can hear that the floor under it is gone before it hears of a
+        // move, and an anchored entity can't be brought back from that.
+        if (ent.Comp.FittedPort is { } port)
         {
             ent.Comp.FittedPort = null;
             Del(port);
+        }
+
+        if (index > 1)
+        {
+            ent.Comp.FittedPort = SpawnPart(ent, mount, index - 1, ent.Comp.Port, WGDockingTubePiece.Port);
+            _styles.SetPiece(ent.Comp.Sections[index - 2], WGDockingTubePiece.End);
         }
 
         var section = ent.Comp.Sections[index - 1];

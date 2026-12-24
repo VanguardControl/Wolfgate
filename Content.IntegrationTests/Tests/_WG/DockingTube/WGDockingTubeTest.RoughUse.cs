@@ -772,6 +772,13 @@ public sealed partial class WGDockingTubeTest
             Assert.That(client.EntMan.GetComponent<WGDockingHatchComponent>(net).Locked, Is.False);
         });
 
+        // In and out again in view.
+        await server.WaitAssertion(() => Assert.That(server.System<WGDockingTubeSystem>().TryRetract(ship.Tube), Is.True));
+        await pair.RunSeconds(7);
+        await client.WaitAssertion(() => Assert.That(Seen(), Is.EqualTo((0, 0)), "The client keeps a passage that came in."));
+        await Extend(pair, ship);
+        await pair.RunTicksSync(30);
+
         // It tears while they are out of view.
         await server.WaitPost(() => server.System<SharedTransformSystem>().SetCoordinates(person, new EntityCoordinates(map.MapUid, new Vector2(3000, 3000))));
         await pair.RunTicksSync(60);
