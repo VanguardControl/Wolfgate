@@ -1,8 +1,8 @@
 # Tearing the door out of a dead airlock and taking it along.
-wg-oni-torn-verb = Tear it out
+wg-oni-torn-verb = Tear It Out
 wg-oni-torn-verb-desc = Take the door out of its frame and carry it. It takes 6 seconds, a breath and 30 stamina, and the whole deck hears it. The door stops blows and shots from the front until it breaks. Only an airlock without power, bolts or welds.
-wg-oni-torn-verb-lift = Pick the door up
-wg-oni-torn-verb-mend = Put the door back
+wg-oni-torn-verb-lift = Pick the Door Up
+wg-oni-torn-verb-mend = Put the Door Back
 wg-oni-torn-start = { CAPITALIZE(THE($user)) } { CONJUGATE-BASIC($user, "dig", "digs") } { POSS-ADJ($user) } fingers into { THE($door) }. Metal screams!
 wg-oni-torn-out = { CAPITALIZE(THE($user)) } { CONJUGATE-BASIC($user, "tear", "tears") } the door out of { THE($door) }!
 wg-oni-torn-down = { CAPITALIZE(THE($user)) } { CONJUGATE-BASIC($user, "slam", "slams") } the door down as cover.

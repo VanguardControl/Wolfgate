@@ -9,7 +9,7 @@ wg-oni-span-torn = The ships tear out of { POSS-ADJ($user) } hands!
 wg-oni-span-other = { CAPITALIZE(THE($user)) } { CONJUGATE-BASIC($user, "go", "goes") } with the other ship.
 wg-oni-span-too-far = The other ship is out of reach.
 wg-oni-span-passed = { CAPITALIZE(THE($user)) } { CONJUGATE-BASIC($user, "hand", "hands") } { THE($target) } across.
-wg-oni-span-verb-pass = Be handed across
+wg-oni-span-verb-pass = Be Handed Across
 wg-oni-span-verb-pass-desc = It takes a second. Whatever you drag comes along if there is room for it.
 wg-oni-span-examine = { CAPITALIZE(SUBJECT($user)) } { CONJUGATE-BASIC($user, "hold", "holds") } two ships together, for { $seconds } more { $seconds ->
     [one] second
@@ -25,7 +25,7 @@ wg-oni-span-loose = One of these ships got out of an Oni's hands less than 30 se
 wg-oni-span-heavy = Both ships are too heavy for you.
 wg-oni-span-no-pass = You can't be handed across now. The way has to be free, and whatever you drag needs room. People have to ask for themselves, so nobody can be in your arms, on your back or in what you drag.
 
-wg-oni-span-alert-name = A ship in each hand
+wg-oni-span-alert-name = A Ship in Each Hand
 wg-oni-span-alert-desc = You hold two ships together. It costs 3 stamina a second, and more while they pull apart. Click to let go.
 wg-oni-span-choice-name = Which ship?
 wg-oni-span-choice-desc = Your grip broke. You are still on the ship you stood on. Click within 4 seconds to go with the other one.

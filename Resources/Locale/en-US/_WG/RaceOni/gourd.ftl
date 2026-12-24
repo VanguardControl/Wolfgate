@@ -13,7 +13,7 @@ wg-oni-sake-drunk = The sake has hold of you. The pain is a long way off, and so
 wg-oni-sake-wears-off = The sake wears off. You won't catch your breath in a fight for a while.
 
 # Drinking together.
-wg-oni-gourd-verb = Pour a cup of sake
+wg-oni-gourd-verb = Pour a Cup of Sake
 wg-oni-gourd-verb-desc = Drink together for a minute. For the next 30 minutes, each of you feels it when the other goes down.
 wg-oni-gourd-cannot = You can't pour now. Hold a gourd with some sake in it, and leave combat mode.
 wg-oni-gourd-full = You are drinking with as many as one gourd serves.
@@ -24,7 +24,7 @@ wg-oni-gourd-start = { CAPITALIZE(THE($user)) } { CONJUGATE-BASIC($user, "pour",
 wg-oni-gourd-spilled = The cup is spilled.
 wg-oni-gourd-done = { CAPITALIZE(THE($user)) } and { THE($target) } have drunk together.
 wg-oni-gourd-fell = Someone you drank with is down!
-wg-oni-gourd-verb-leave = Forget the sake you shared
+wg-oni-gourd-verb-leave = Forget the Sake You Shared
 wg-oni-gourd-left = You think no more of it.
-wg-oni-gourd-alert-name = A cup of sake
+wg-oni-gourd-alert-name = A Cup of Sake
 wg-oni-gourd-alert-desc = An Oni offers you a cup. Stay close and peaceful for a minute to drink together. For 30 minutes after that, each of you feels it when the other goes down. Click to take it.

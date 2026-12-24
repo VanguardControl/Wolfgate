@@ -1,7 +1,7 @@
 # An Oni throws a friend who agreed to it.
-wg-oni-throw-verb-offer = Offer to throw them
+wg-oni-throw-verb-offer = Offer to Throw Them
 wg-oni-throw-verb-offer-desc = They have 15 seconds to accept. You lift them in 2 seconds, then hold the right mouse button to aim and let go to throw. It costs a breath, or 40 stamina.
-wg-oni-throw-verb-wish = Ask them to throw you
+wg-oni-throw-verb-wish = Ask Them to Throw You
 wg-oni-throw-verb-wish-desc = They have 15 seconds to accept. You fly up to 10 tiles, over tables, railings and people. You can't shoot until a second after you land.
 
 wg-oni-throw-offered = { CAPITALIZE(THE($user)) } { CONJUGATE-BASIC($user, "offer", "offers") } { THE($target) } a throw.
@@ -27,14 +27,14 @@ wg-oni-throw-asked = Give { THE($target) } a moment to answer.
 wg-oni-throw-refuse-again = { CAPITALIZE(THE($target)) } flew less than a minute ago.
 wg-oni-throw-refuse-heavy = { CAPITALIZE(THE($target)) } { CONJUGATE-BE($target) } too heavy.
 
-wg-oni-throw-alert-offer-name = A throw
+wg-oni-throw-alert-offer-name = A Throw
 wg-oni-throw-alert-offer-desc = An Oni offers to throw you up to 10 tiles, over tables, railings and people. Click to be lifted. You see where you will land, and you can get down until you fly. You can't shoot until a second after you land.
-wg-oni-throw-alert-wish-name = Someone wants to fly
+wg-oni-throw-alert-wish-name = Someone Wants to Fly
 wg-oni-throw-alert-wish-desc = Someone beside you asks to be thrown. Click to lift them. Then hold the right mouse button to aim, and let go to throw.
-wg-oni-throw-alert-space-name = Into open space
+wg-oni-throw-alert-space-name = Into Open Space
 wg-oni-throw-alert-space-sealed = The way leads over open space. You keep going until you touch something. Your suit is sealed and your air is on. Click to fly anyway.
 wg-oni-throw-alert-space-bare = The way leads over open space. You keep going until you touch something. You have NO sealed suit with running air. Click to fly anyway.
-wg-oni-throw-alert-lifting-name = Holding a friend
+wg-oni-throw-alert-lifting-name = Holding a Friend
 wg-oni-throw-alert-lifting-desc = Hold the right mouse button to aim and let go to throw. A shove or a heavy blow makes you drop them. Click to put them down.
-wg-oni-throw-alert-lifted-name = Held overhead
+wg-oni-throw-alert-lifted-name = Held Overhead
 wg-oni-throw-alert-lifted-desc = The dotted line shows where you will land. Click to get down.

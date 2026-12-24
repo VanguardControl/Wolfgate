@@ -1,6 +1,6 @@
 - type: entity
   id: WGActionOniHoldOn
-  name: Hold On to Me
+  name: Hold on to Me
   description: Take hold of the deck with both hands. Up to three people beside you can click you and hang on. A crash, a jump or rushing air then moves none of you, for 15 stamina a person each time, or a breath once you have none left. Nobody in it can walk, fight or use anything. Use it again to let go.
   categories: [ HideSpawnMenu ]
   components:

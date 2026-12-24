@@ -1,8 +1,8 @@
 # A ring on the floor, two people, a bell, and what the loser owes.
-wg-oni-ring-verbs = Call into the ring
-wg-oni-ring-verb-carry = Loser carries the winner
-wg-oni-ring-verb-serve = Loser serves the winner a drink
-wg-oni-ring-verb-title = Winner takes a title
+wg-oni-ring-verbs = Call into the Ring
+wg-oni-ring-verb-carry = Loser Carries the Winner
+wg-oni-ring-verb-serve = Loser Serves the Winner a Drink
+wg-oni-ring-verb-title = Winner Takes a Title
 wg-oni-ring-verb-desc = Draw a ring and fight for up to 90 seconds. Blows between you two cost stamina and leave no wounds. Step out, fall or run dry and you lose. Both of you need empty hands or the same training weapon.
 
 wg-oni-ring-drawing = You begin to draw a ring for yourself and { THE($target) }.
@@ -35,7 +35,7 @@ wg-oni-ring-spared = You were in the ring with { THE($target) } a while ago. Giv
 wg-oni-ring-too-late = You can't fight in the ring now.
 wg-oni-ring-uneven = You both need empty hands, or the same kind of training weapon.
 
-wg-oni-ring-alert-name = Called into the ring
+wg-oni-ring-alert-name = Called into the Ring
 wg-oni-ring-alert-carry = Click to accept. Blows in the ring cost stamina and leave no wounds. Step out, fall or run dry and you lose. The loser carries the winner once around the room. Leaving this costs nothing.
 wg-oni-ring-alert-serve = Click to accept. Blows in the ring cost stamina and leave no wounds. Step out, fall or run dry and you lose. The loser serves the winner a drink. Leaving this costs nothing.
 wg-oni-ring-alert-title = Click to accept. Blows in the ring cost stamina and leave no wounds. Step out, fall or run dry and you lose. The winner takes a title of their choice, which people see for 10 minutes. Leaving this costs nothing.
@@ -54,19 +54,19 @@ wg-oni-forfeit-due = { $forfeit ->
 wg-oni-forfeit-settled = { CAPITALIZE(THE($user)) } { CONJUGATE-HAVE($user) } paid up. { CAPITALIZE(THE($target)) } { CONJUGATE-BASIC($target, "call", "calls") } it even.
 wg-oni-forfeit-refused = { CAPITALIZE(THE($user)) } { CONJUGATE-BASIC($user, "refuse", "refuses") } to pay { THE($target) } what { SUBJECT($user) } lost!
 wg-oni-forfeit-refused-examine = { CAPITALIZE(SUBJECT($user)) } lost in the ring and wouldn't pay up.
-wg-oni-forfeit-alert-name = You owe a forfeit
+wg-oni-forfeit-alert-name = You Owe a Forfeit
 wg-oni-forfeit-alert-desc = You lost in the ring. Pay what you agreed to. Click to refuse. Nothing makes you pay, but for 10 minutes people see that you wouldn't.
-wg-oni-due-alert-name = You are owed a forfeit
+wg-oni-due-alert-name = You Are Owed a Forfeit
 wg-oni-due-alert-desc = You won in the ring. Click when you are satisfied, or to choose your title.
 
 # A title from the ring.
-wg-oni-title-window = Your title
+wg-oni-title-window = Your Title
 wg-oni-title-prompt = What should they call you for 10 minutes?
 wg-oni-title-taken = From now on it's "{ $title }" for { THE($user) }!
 wg-oni-title-dropped = You put down your title.
 wg-oni-title-empty = A title needs letters.
 wg-oni-title-not-owed = Nobody owes you a title now.
 wg-oni-title-examine = { CAPITALIZE(SUBJECT($user)) } won the title "{ $title }" in the ring.
-wg-oni-title-verb-remove = Remove the title "{ $title }"
-wg-oni-title-alert-name = A title from the ring
+wg-oni-title-verb-remove = Remove the Title "{ $title }"
+wg-oni-title-alert-name = A Title from the Ring
 wg-oni-title-alert-desc = People see the title you won when they look at you. It fades 10 minutes after you took it. Click to put it down.

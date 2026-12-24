@@ -34,7 +34,7 @@
   - A shove, a hard hit or a fall knocks it off. Portals and vehicle hatches leave it behind.
   - You can't lift one that is open, anchored, very heavy, or part of a contract or bulk order, or one with somebody in it.
 
-  [bold]Carry on one arm.[/bold] Someone of about human size fits on one arm, which keeps your other hand free. You walk
+  [bold]Carry on One Arm.[/bold] Someone of about human size fits on one arm, which keeps your other hand free. You walk
   10% slower than with both.
 
   [bold]Hold a door.[/bold] Get under a fire shutter or an airlock without power and hold it up while the others run through.
@@ -129,7 +129,7 @@
 
   Everyone near sees these coming. Whoever takes part, you included, can't fight, shoot or use anything meanwhile.
 
-  [bold]Hold On to Me.[/bold] Take hold of the deck with both hands, which takes a second. Up to three people beside you click you and hang on.
+  [bold]Hold on to Me.[/bold] Take hold of the deck with both hands, which takes a second. Up to three people beside you click you and hang on.
 
   - A crash, a jump or rushing air then moves none of you. It hurts as much as ever.
   - Each jolt costs 15 stamina for you and for everyone who hangs on. When you have none left, a breath pays for one. After that you all go.
