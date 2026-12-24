@@ -160,6 +160,44 @@ public sealed class GhostOrbitModelTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>The filters go by the status a row shows, Enter never takes what they leave out, and a tab counts the rows it has.</summary>
+    [Test]
+    public async Task FiltersHoldForEnterAndTheCount()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        await pair.Client.WaitAssertion(() =>
+        {
+            NetEntity ship = new(30), drone = new(31), warhead = new(32);
+            var list = List();
+            list.Targets.AddRange(new GhostOrbitTarget[]
+            {
+                new() { Entity = ship, Name = "Dax", Category = GhostOrbitCategory.Ship, Hull = ship },
+                new() { Entity = new NetEntity(33), Name = "Dax Hurt", Category = GhostOrbitCategory.Critical, Hull = ship },
+                new() { Entity = drone, Name = "Drone", Category = GhostOrbitCategory.Xenonid, Disconnected = true },
+                new() { Entity = warhead, Name = "Tactical Warhead", Detail = "Warhead, armed", Category = GhostOrbitCategory.Interest },
+            });
+            var model = new GhostOrbitModel();
+            model.Set(list);
+
+            model.Filter.Statuses.Add(GhostOrbitCategory.Disconnected);
+            Assert.That(model.People().Select(person => person.Entity), Is.EqualTo(new[] { drone }), "A disconnected xenonid is disconnected.");
+            model.Filter.ClearButtons();
+
+            model.Filter.SetSearch("dax");
+            Assert.That(model.BestMatch(model.Build())?.Entity, Is.EqualTo(ship), "A ship is found by its own name.");
+            model.Filter.Statuses.Add(GhostOrbitCategory.Critical);
+            Assert.That(model.BestMatch(model.Build())?.Category, Is.EqualTo(GhostOrbitCategory.Critical), "Enter took a ship the filter leaves out.");
+            model.Filter.ClearButtons();
+
+            model.AddNotice(new GhostNoticeEvent { Source = warhead, Title = "Warhead Armed", Text = "A warhead has been armed." });
+            model.Filter.SetSearch("armed");
+            Assert.That(model.Hits(GhostMenuTab.People), Is.EqualTo(model.Build().Sum(group => group.Rows.Count)), "The tab counts a notice that has no row.");
+            Assert.That(model.Hits(GhostMenuTab.People), Is.EqualTo(1));
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>Under the pointer nothing moves: what is there stays put and what is new goes last.</summary>
     [Test]
     public void AFrozenOrderKeepsItsPlaces()
@@ -204,6 +242,28 @@ public sealed class GhostOrbitModelTest
             Assert.That(Model().Targets, Is.Empty, "The admin's list outlived the powers.");
             Receive();
             Assert.That(Model().Targets, Is.Empty, "A late admin list was taken in.");
+        });
+
+        // What the bar was told of a hidden place has no username in it to go by, and no list came with it.
+        await server.WaitPost(() => admins.ReAdmin(session));
+        await pair.RunTicksSync(10);
+        await client.WaitAssertion(() =>
+        {
+            var orbit = client.System<GhostOrbitSystem>();
+            typeof(GhostOrbitSystem).GetProperty(nameof(GhostOrbitSystem.Watched))!.SetValue(orbit, Station);
+            var hidden = new GhostOrbitTarget { Entity = Station, Name = "Hideout", Category = GhostOrbitCategory.Place, AdminOnly = true };
+            typeof(GhostOrbitSystem).GetMethod("OnWatch", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .Invoke(orbit, new object[] { new GhostOrbitWatchEvent(Station, hidden, "Hideout", true) });
+            Assert.That(orbit.WatchedTarget?.Name, Is.EqualTo("Hideout"));
+        });
+
+        await server.WaitPost(() => admins.DeAdmin(session));
+        await pair.RunTicksSync(10);
+        await client.WaitAssertion(() =>
+        {
+            var orbit = client.System<GhostOrbitSystem>();
+            Assert.That(orbit.WatchedTarget, Is.Null, "The bar still knows the hidden place.");
+            Assert.That(orbit.WatchedHull, Is.Null);
         });
 
         await pair.CleanReturnAsync();

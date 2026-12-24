@@ -63,6 +63,7 @@ public sealed class GhostOrbitFilter
         if (HideGone && (target.Category == GhostOrbitCategory.Dead || target.Disconnected))
             return false;
 
-        return Statuses.Count == 0 || Statuses.Contains(target.Category);
+        // By the status the row shows: a disconnected xenonid is disconnected.
+        return Statuses.Count == 0 || Statuses.Contains(target.Disconnected ? GhostOrbitCategory.Disconnected : target.Category);
     }
 }

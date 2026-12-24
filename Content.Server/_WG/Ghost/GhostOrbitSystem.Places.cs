@@ -2,6 +2,7 @@ using System.Linq;
 using System.Numerics;
 using Content.Server._WG.Encounters.Components;
 using Content.Server._WG.GhostEvents;
+using Content.Server._WG.PlanetPois;
 using Content.Server._WG.Remade.Monolith;
 using Content.Server._WG.SectorControl.Components;
 using Content.Server._WG.TradeGoods.Components;
@@ -278,74 +279,119 @@ public sealed partial class GhostOrbitSystem
         var query = AllEntityQuery<WarpPointComponent, TransformComponent, MetaDataComponent>();
         while (query.MoveNext(out var uid, out var warp, out var xform, out var meta))
         {
-            var isObject = IsObject(uid);
-
-            // A ship's own points are its hull; what is parked on it is not.
-            if (warp.AdminOnly && !isAdmin || !isObject && xform.GridUid is { } grid && (IsShip(grid) || !isAdmin && HullHidden(grid)))
-                continue;
-            if (!Listable(uid, xform, meta) || !seen.Add(uid))
-                continue;
-
-            var target = new GhostOrbitTarget
-            {
-                Entity = GetNetEntity(uid),
-                Name = warp.Location ?? meta.EntityName,
-                Prototype = meta.EntityPrototype?.ID,
-                Followers = CountFollowers(uid, isAdmin),
-                AdminOnly = warp.AdminOnly,
-            };
-            SetPlace(ref target, xform);
-            SetHull(ref target, xform.GridUid, isAdmin);
-
-            if (meta.EntityPrototype is { } prototype && _sectionByEntity.TryGetValue(prototype.ID, out var named))
-            {
-                target.Category = GhostOrbitCategory.Place;
-                target.Section = named.ID;
-            }
-            else if (isObject)
-            {
-                target.Category = GhostOrbitCategory.Object;
-                target.Section = SectionOf(WGGhostPlaceKind.Object);
-            }
-            else if (target.Hull.Valid)
-                target.Category = GhostOrbitCategory.Location;
-            else
-            {
-                target.Category = GhostOrbitCategory.Place;
-                target.Section = SectionOf(OnGround(xform) ? WGGhostPlaceKind.PlanetSite : WGGhostPlaceKind.Other);
-            }
-
-            targets.Add(target);
+            if (WarpTarget(uid, warp, xform, meta, isAdmin) is { } target && seen.Add(uid))
+                targets.Add(target);
         }
 
-        AddQuietScions(targets, seen, isAdmin);
-    }
-
-    /// <summary>A Scion that isn't singing yet is no event, but can still be found.</summary>
-    private void AddQuietScions(List<GhostOrbitTarget> targets, HashSet<EntityUid> seen, bool isAdmin)
-    {
-        var query = AllEntityQuery<WGMonolithComponent, TransformComponent, MetaDataComponent>();
-        while (query.MoveNext(out var uid, out _, out var xform, out var meta))
+        // One that isn't singing yet is no event, but can still be found.
+        var scions = AllEntityQuery<WGMonolithComponent, TransformComponent, MetaDataComponent>();
+        while (scions.MoveNext(out var uid, out _, out var xform, out var meta))
         {
-            if (InterestActive(uid) || !Listable(uid, xform, meta) || !seen.Add(uid))
-                continue;
-
-            var target = new GhostOrbitTarget
-            {
-                Entity = GetNetEntity(uid),
-                Name = meta.EntityName,
-                Category = GhostOrbitCategory.Object,
-                Detail = GameModeDetail(uid),
-                Prototype = meta.EntityPrototype?.ID,
-                Followers = CountFollowers(uid, isAdmin),
-                Section = SectionOf(WGGhostPlaceKind.Object),
-            };
-            SetPlace(ref target, xform);
-            SetHull(ref target, xform.GridUid, isAdmin);
-            targets.Add(target);
+            if (!InterestActive(uid) && Listable(uid, xform, meta) && seen.Add(uid))
+                targets.Add(ScionTarget(uid, xform, meta, isAdmin));
         }
     }
 
+    /// <summary>A warp point as the place, spot or thing it is. Null when it isn't listed for this viewer.</summary>
+    private GhostOrbitTarget? WarpTarget(EntityUid uid, WarpPointComponent warp, TransformComponent xform, MetaDataComponent meta, bool isAdmin)
+    {
+        var isObject = IsObject(uid);
+
+        // A ship's own points are its hull; what is parked on it is not.
+        if (warp.AdminOnly && !isAdmin || !isObject && xform.GridUid is { } grid && (IsShip(grid) || !isAdmin && HullHidden(grid)))
+            return null;
+        if (!Listable(uid, xform, meta))
+            return null;
+
+        var target = new GhostOrbitTarget
+        {
+            Entity = GetNetEntity(uid),
+            Name = warp.Location ?? meta.EntityName,
+            Prototype = meta.EntityPrototype?.ID,
+            Followers = CountFollowers(uid, isAdmin),
+            AdminOnly = warp.AdminOnly,
+        };
+        SetPlace(ref target, xform);
+        SetHull(ref target, xform.GridUid, isAdmin);
+
+        if (meta.EntityPrototype is { } prototype && _sectionByEntity.TryGetValue(prototype.ID, out var named))
+        {
+            target.Category = GhostOrbitCategory.Place;
+            target.Section = named.ID;
+        }
+        else if (isObject)
+        {
+            target.Category = GhostOrbitCategory.Object;
+            target.Section = SectionOf(WGGhostPlaceKind.Object);
+        }
+        else if (target.Hull.Valid)
+            target.Category = GhostOrbitCategory.Location;
+        else
+        {
+            target.Category = GhostOrbitCategory.Place;
+            target.Section = SectionOf(OnGround(xform) ? WGGhostPlaceKind.PlanetSite : WGGhostPlaceKind.Other);
+        }
+
+        return target;
+    }
+
+    /// <summary>A quiet Scion, listed as a thing.</summary>
+    private GhostOrbitTarget ScionTarget(EntityUid uid, TransformComponent xform, MetaDataComponent meta, bool isAdmin)
+    {
+        var target = new GhostOrbitTarget
+        {
+            Entity = GetNetEntity(uid),
+            Name = meta.EntityName,
+            Category = GhostOrbitCategory.Object,
+            Detail = GameModeDetail(uid),
+            Prototype = meta.EntityPrototype?.ID,
+            Followers = CountFollowers(uid, isAdmin),
+            Section = SectionOf(WGGhostPlaceKind.Object),
+        };
+        SetPlace(ref target, xform);
+        SetHull(ref target, xform.GridUid, isAdmin);
+        return target;
+    }
+
+    /// <summary>
+    /// A place, a thing or an event as it is now, for a menu that watches it. As itself before as what is happening with it.
+    /// Only the few lists it could be in are gone through.
+    /// </summary>
+    private GhostOrbitTarget? OtherTarget(EntityUid uid, TransformComponent xform, bool isAdmin)
+    {
+        var meta = MetaData(uid);
+        if (TryComp<WarpPointComponent>(uid, out var warp) && WarpTarget(uid, warp, xform, meta, isAdmin) is { } point)
+            return point;
+        if (HasComp<WGMonolithComponent>(uid) && !InterestActive(uid))
+            return ScionTarget(uid, xform, meta, isAdmin);
+
+        var rows = new List<GhostOrbitTarget>();
+        if (HasComp<WGPoiSignalComponent>(uid))
+            AddPlanetPois(rows, new HashSet<EntityUid>(), isAdmin);
+        else if (HasComp<WGEncounterComponent>(uid) || HasComp<WGEncounterGridComponent>(uid))
+            AddHeldPlaces(rows, new HashSet<EntityUid>(), isAdmin);
+        if (Find() is { } listed)
+            return listed;
+
+        if (HasComp<MapGridComponent>(uid) && !HasComp<MapComponent>(uid) && !string.IsNullOrWhiteSpace(HullName(uid))
+            && (isAdmin || !HullHidden(uid) && !_people.Cloaked(uid)))
+            return PlaceTarget(uid, xform, isAdmin);
+
+        AddInterests(rows, new HashSet<EntityUid>(), isAdmin);
+        return Find();
+
+        GhostOrbitTarget? Find()
+        {
+            var net = GetNetEntity(uid);
+            foreach (var row in rows)
+            {
+                if (row.Entity == net)
+                    return row;
+            }
+
+            return null;
+        }
+    }
     /// <summary>
     /// Whether a warp point is a thing in the world and not a marker or a beacon that names a spot. The Lattice puts one on
     /// each anchor core, which stands for its station.

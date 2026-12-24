@@ -130,7 +130,12 @@ public sealed class GhostOrbitListTest
             entities.EnsureComponent<ShuttleDeedComponent>(ship).ShuttleOwner = "First Character";
 #pragma warning restore RA0002
 
-            GhostOrbitTarget Ship(bool admin) => orbit.BuildTargets(EntityUid.Invalid, admin).Single(t => t.Entity == entities.GetNetEntity(ship));
+            GhostOrbitTarget Ship(bool admin)
+            {
+                var listed = orbit.BuildTargets(EntityUid.Invalid, admin).Single(t => t.Entity == entities.GetNetEntity(ship));
+                Assert.That(orbit.BuildTarget(ship, admin)!.Value.Owner, Is.EqualTo(listed.Owner), "The folded menu's answer has another owner than the list.");
+                return listed;
+            }
 
             Assert.That(Ship(false).OwnerName, Is.EqualTo("First Character"));
             Assert.That(Ship(false).Owner.Valid, Is.False, "The link would show that two characters are one player.");
@@ -141,6 +146,38 @@ public sealed class GhostOrbitListTest
 
             names.SetEntityName(Play(entities, null, entities.SpawnAttachedTo("MobHuman", map.GridCoords)), "First Character");
             Assert.That(Ship(false).Owner, Is.EqualTo(entities.GetNetEntity(body)), "An NPC of the same name doesn't count.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A folded menu hears where its target is now, not where it was when a list was last built.</summary>
+    [Test]
+    public async Task AWatchedThingIsWhereItIsNow()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entities = server.EntMan;
+        var orbit = server.System<GhostOrbitSystem>();
+        var map = await pair.CreateTestMap();
+        var elsewhere = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            foreach (var (grid, name) in new[] { (map.Grid.Owner, "Marrow Lark"), (elsewhere.Grid.Owner, "Dust Runner") })
+            {
+                entities.EnsureComponent<ShuttleDeedComponent>(grid);
+                entities.System<MetaDataSystem>().SetEntityName(grid, name);
+            }
+
+            var disk = entities.SpawnAttachedTo("NukeDisk", map.GridCoords);
+            orbit.SharedTargets(EntityUid.Invalid, isAdmin: false);
+            Assert.That(orbit.BuildTarget(disk, isAdmin: false)?.Hull, Is.EqualTo(entities.GetNetEntity(map.Grid.Owner)));
+
+            entities.System<SharedTransformSystem>().SetCoordinates(disk, elsewhere.GridCoords);
+            var now = orbit.BuildTarget(disk, isAdmin: false);
+            Assert.That(now?.Hull, Is.EqualTo(entities.GetNetEntity(elsewhere.Grid.Owner)), "The answer came from the old list.");
+            Assert.That(now?.Category, Is.EqualTo(GhostOrbitCategory.Object));
         });
 
         await pair.CleanReturnAsync();

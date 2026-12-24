@@ -49,7 +49,6 @@ public sealed partial class GhostOrbitWindow : BaseWindow
 
     private GhostOrbitLook? _look;
     private GhostOrbitSystem? _orbit;
-    private List<GhostOrbitTarget> _targets = new();
 
     private GhostOrbitBar _bar = default!;
     private Control _casing = default!;
@@ -329,11 +328,7 @@ public sealed partial class GhostOrbitWindow : BaseWindow
         _entMan.System<Content.Client._WG.NpcCrew.WGCrewUiDiagnosticsSystem>().DisplayGhost(ev.Targets.Count, IsOpen);
     }
 
-    private void OnChanged()
-    {
-        _targets = _orbit?.Model.Targets ?? new List<GhostOrbitTarget>();
-        _dirty = true;
-    }
+    private void OnChanged() => _dirty = true;
 
     private void RequestTargets()
     {
@@ -366,7 +361,7 @@ public sealed partial class GhostOrbitWindow : BaseWindow
         if (_folded)
             return;
 
-        GhostOrbitLook.Set(_alive, Loc.GetString("wg-ghost-orbit-alive", ("count", _targets.Count(GhostOrbitModel.IsAlive))));
+        GhostOrbitLook.Set(_alive, Loc.GetString("wg-ghost-orbit-alive", ("count", model.Targets.Count(GhostOrbitModel.IsAlive))));
         _search.PlaceHolder = Loc.GetString(model.Admin ? "wg-ghost-orbit-search-admin" : "wg-ghost-orbit-search");
         _keepOpen.Visible = AfterWarp == GhostMenuAfterWarp.FoldUp;
         ShowKeepOpen(look);
@@ -504,6 +499,7 @@ public sealed partial class GhostOrbitWindow : BaseWindow
         _list.Unpick();
         _list.SetScrollValue(Vector2.Zero);
         _table.Unpick();
+        _table.ScrollToTop();
     }
 
     private void MovePicked(int step)

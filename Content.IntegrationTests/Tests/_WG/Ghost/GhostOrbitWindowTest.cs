@@ -118,6 +118,34 @@ public sealed class GhostOrbitWindowTest : InteractionTest
         });
     }
 
+    /// <summary>The settings behind the gear follow the same settings in the options.</summary>
+    [Test]
+    public async Task SettingsFollowTheOptions()
+    {
+        await Client.WaitAssertion(() =>
+        {
+            var cfg = Client.CfgMan;
+            var before = cfg.GetCVar(WGGhostMenuCVars.AfterWarp);
+            var settings = new GhostOrbitSettings(new GhostOrbitLook(CEntMan), cfg, () => { });
+            try
+            {
+                UiMan.RootControl.AddChild(settings);
+                cfg.SetCVar(WGGhostMenuCVars.AfterWarp, (int) GhostMenuAfterWarp.FoldUp);
+                Assert.That(settings.AfterWarp.SelectedId, Is.EqualTo((int) GhostMenuAfterWarp.FoldUp));
+
+                settings.Orphan();
+                cfg.SetCVar(WGGhostMenuCVars.AfterWarp, (int) GhostMenuAfterWarp.StayOpen);
+                UiMan.RootControl.AddChild(settings);
+                Assert.That(settings.AfterWarp.SelectedId, Is.EqualTo((int) GhostMenuAfterWarp.StayOpen), "A change made while the menu was closed is missed.");
+            }
+            finally
+            {
+                settings.Orphan();
+                cfg.SetCVar(WGGhostMenuCVars.AfterWarp, before);
+            }
+        });
+    }
+
     /// <summary>
     /// Next on a menu that has been folded up for a while asks for a new list first, and goes by that: whoever was next in
     /// the old one may be gone.

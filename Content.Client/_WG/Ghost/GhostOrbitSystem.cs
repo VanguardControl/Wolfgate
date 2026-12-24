@@ -71,6 +71,9 @@ public sealed partial class GhostOrbitSystem : EntitySystem
     public GhostOrbitTarget? WatchedTarget { get; private set; }
     public string? WatchedHull { get; private set; }
 
+    /// <summary>What is known of the watched target came from an admin's list or an admin's answer.</summary>
+    private bool _watchedByAdmin;
+
     public override void Initialize()
     {
         base.Initialize();
@@ -228,6 +231,7 @@ public sealed partial class GhostOrbitSystem : EntitySystem
             Watching = true;
             WatchedTarget = Model.TryGet(now, out var known) ? known : null;
             WatchedHull = WatchedTarget is { } target ? Model.AboardOf(target) : null;
+            _watchedByAdmin = Model.Admin;
             _nextWatch = TimeSpan.Zero;
             Model.Remember(now);
             OrbitStarted?.Invoke();
@@ -257,6 +261,7 @@ public sealed partial class GhostOrbitSystem : EntitySystem
         {
             WatchedTarget = target;
             WatchedHull = Model.AboardOf(target);
+            _watchedByAdmin = ev.Admin;
         }
 
         TargetsReceived?.Invoke(ev);
@@ -280,6 +285,7 @@ public sealed partial class GhostOrbitSystem : EntitySystem
 
         WatchedTarget = ev.Target;
         WatchedHull = ev.Hull;
+        _watchedByAdmin = ev.Admin;
 
         // Nothing to go back to, so there is no last one either.
         if (ev.Target == null && !Watching)
@@ -293,15 +299,17 @@ public sealed partial class GhostOrbitSystem : EntitySystem
         Changed?.Invoke();
     }
 
-    /// <summary>Usernames and the rest leave with the powers.</summary>
+    /// <summary>What only an admin may know leaves with the powers: usernames, hidden places and the rest.</summary>
     private void OnAdminStatus()
     {
-        if (_admin.IsActive() || !Model.Admin && WatchedTarget?.Username == null)
+        if (_admin.IsActive() || !Model.Admin && !_watchedByAdmin)
             return;
 
         Model.Clear();
         _listedAt = null;
         WatchedTarget = null;
+        WatchedHull = null;
+        _watchedByAdmin = false;
         _nextWatch = TimeSpan.Zero;
         Changed?.Invoke();
     }
@@ -317,6 +325,7 @@ public sealed partial class GhostOrbitSystem : EntitySystem
         Watching = false;
         WatchedTarget = null;
         WatchedHull = null;
+        _watchedByAdmin = false;
         Changed?.Invoke();
     }
 

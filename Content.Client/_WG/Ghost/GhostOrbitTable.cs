@@ -145,7 +145,7 @@ public sealed class GhostOrbitTable : BoxContainer
         }
 
         Show(settle: true, _empty.Text ?? string.Empty);
-        _scroll.SetScrollValue(Vector2.Zero);
+        ScrollToTop();
     }
 
     /// <summary>Moves the picked row up or down, without warping to it.</summary>
@@ -165,6 +165,8 @@ public sealed class GhostOrbitTable : BoxContainer
         else if (top + row.Height > _scroll.Height)
             _scroll.SetScrollValue(new Vector2(0f, _scroll.VScroll + top + row.Height - _scroll.Height));
     }
+
+    public void ScrollToTop() => _scroll.SetScrollValue(Vector2.Zero);
 
     /// <summary>Lets go of the picked row.</summary>
     public void Unpick() => Pick(NetEntity.Invalid);

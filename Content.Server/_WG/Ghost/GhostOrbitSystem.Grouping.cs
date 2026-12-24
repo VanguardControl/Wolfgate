@@ -14,9 +14,14 @@ using Content.Shared._WG.NpcCrew;
 using Content.Shared._WG.Planets;
 using Content.Shared._WG.Remade;
 using Content.Shared._WG.Warheads;
+using Content.Shared._WG.Xenonids;
+using Content.Shared.Mind;
+using Content.Shared.Mind.Components;
+using Content.Shared.Mobs.Components;
 using Content.Shared.Nuke;
 using Content.Shared.Shuttles.Components;
 using Robust.Shared.Network;
+using Robust.Shared.Player;
 
 namespace Content.Server._WG.Ghost;
 
@@ -210,6 +215,38 @@ public sealed partial class GhostOrbitSystem
 
             targets[i] = ship;
         }
+    }
+
+    /// <summary>
+    /// Points one ship at its owner by the rules of <see cref="LinkOwners"/>, which need every player: a name two of them
+    /// share links to neither.
+    /// </summary>
+    private GhostOrbitTarget LinkOwner(GhostOrbitTarget ship, bool isAdmin)
+    {
+        _accounts.Clear();
+        var targets = new List<GhostOrbitTarget>();
+        var seen = new HashSet<EntityUid>();
+        var query = EntityQueryEnumerator<MindContainerComponent, MobStateComponent, TransformComponent, MetaDataComponent>();
+        while (query.MoveNext(out var uid, out var container, out var mobState, out var xform, out var meta))
+        {
+            if (container.Mind == null && !HasComp<ActorComponent>(uid) || _ghostQuery.HasComp(uid) || !Listable(uid, xform, meta))
+                continue;
+
+            var mind = CompOrNull<MindComponent>(container.Mind);
+            if (MobCategory(uid, mobState, mind, CompOrNull<XenoComponent>(uid)) is not { } category || category == GhostOrbitCategory.Npc)
+                continue;
+
+            seen.Add(uid);
+            var target = new GhostOrbitTarget { Entity = GetNetEntity(uid), Name = meta.EntityName, Category = category };
+            if (isAdmin && mind?.UserId is { } user)
+                NoteAccount(user, target);
+            targets.Add(target);
+        }
+
+        AddSessions(targets, seen, isAdmin);
+        targets.Add(ship);
+        LinkOwners(targets, isAdmin);
+        return targets[^1];
     }
 
     private static bool IsLivingPlayer(GhostOrbitCategory category)

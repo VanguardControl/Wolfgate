@@ -188,7 +188,7 @@ public sealed partial class GhostOrbitSystem : EntitySystem
         return new OrbitList(targets, npcCount, _timing.CurTime);
     }
 
-    /// <summary>One entity as the list would have it, without walking the world. Null when the viewer can't orbit it.</summary>
+    /// <summary>One entity as the list would have it now, without building the list. Null when the viewer can't orbit it.</summary>
     public GhostOrbitTarget? BuildTarget(EntityUid uid, bool isAdmin)
     {
         if (!TryComp(uid, out TransformComponent? xform) || !Listable(uid, xform, MetaData(uid)))
@@ -207,31 +207,9 @@ public sealed partial class GhostOrbitSystem : EntitySystem
         }
 
         if (IsShip(uid))
-            return isAdmin || !HullHidden(uid) ? ShipTarget(uid, xform, isAdmin) : null;
+            return isAdmin || !HullHidden(uid) ? LinkOwner(ShipTarget(uid, xform, isAdmin), isAdmin) : null;
 
-        // Anything else is as the last list had it, as itself before as what is happening with it.
-        var net = GetNetEntity(uid);
-        GhostOrbitTarget? happening = null;
-        foreach (var slot in new[] { isAdmin ? 1 : 0, isAdmin ? 3 : 2 })
-        {
-            if (_shared[slot] is not { } list)
-                continue;
-
-            foreach (var target in list.Targets)
-            {
-                if (target.Entity != net)
-                    continue;
-                if (target.Category != GhostOrbitCategory.Interest)
-                    return target;
-
-                happening ??= target;
-            }
-        }
-
-        if (happening == null && HasComp<MapGridComponent>(uid) && !HasComp<MapComponent>(uid) && (isAdmin || !HullHidden(uid) && !_people.Cloaked(uid)))
-            return PlaceTarget(uid, xform, isAdmin);
-
-        return happening;
+        return OtherTarget(uid, xform, isAdmin);
     }
 
     private void OnWarp(GhostOrbitWarpEvent msg, EntitySessionEventArgs args)

@@ -300,22 +300,17 @@ public sealed class GhostOrbitModel
     /// <summary>How many targets a search leaves in a tab.</summary>
     public int Hits(GhostMenuTab tab)
     {
-        var hits = tab == GhostMenuTab.People && Filter.Count == 0
-            ? _notices.Count(notice => Filter.Matches($"{notice.Name} {notice.Detail}".ToLowerInvariant()))
-            : 0;
+        var hits = tab == GhostMenuTab.People ? EventRows().Count : 0;
         for (var i = 0; i < Targets.Count; i++)
         {
             var target = Targets[i];
-            if (IsPlace(target) != (tab == GhostMenuTab.Places) || !Shown(i) || Repeats(target))
-                continue;
-
-            // The filter buttons put the events away.
-            if (target.Category != GhostOrbitCategory.Interest || Filter.Count == 0)
+            if (target.Category != GhostOrbitCategory.Interest && IsPlace(target) == (tab == GhostMenuTab.Places) && Shown(i) && !Repeats(target))
                 hits++;
         }
 
         return hits;
     }
+
     /// <summary>
     /// The row the search most likely means: a name that is or starts with it, then a name or username with a word that
     /// does, then anything else that matched; the living before the dead.
@@ -335,8 +330,9 @@ public sealed class GhostOrbitModel
                 Consider(row);
             }
 
-            // A ship with nobody aboard has a header and no row.
-            if (group.Jump.Valid && _byEntity.TryGetValue(group.Jump, out var hull))
+            // A ship with nobody aboard has a header and no row. The header of one the search or the filters leave out is only
+            // there for whoever is aboard.
+            if (group.Jump.Valid && _byEntity.TryGetValue(group.Jump, out var hull) && Passes(hull, Haystack(hull)))
                 Consider(hull);
         }
 
@@ -459,8 +455,13 @@ public sealed class GhostOrbitModel
 
     private bool Shown(int index)
     {
-        var target = Targets[index];
-        return Filter.Matches(_haystacks[index]) && Filter.Allows(target, Tag(target), WorldOf(target));
+        return Passes(Targets[index], _haystacks[index]);
+    }
+
+    /// <summary>Whether the search and the filters leave a target.</summary>
+    private bool Passes(GhostOrbitTarget target, string haystack)
+    {
+        return Filter.Matches(haystack) && Filter.Allows(target, Tag(target), WorldOf(target));
     }
 
     /// <summary>The place a target's filter button is for. A world is its own; its body hangs in the sector.</summary>
@@ -496,31 +497,36 @@ public sealed class GhostOrbitModel
         }
     }
 
-    private void AddEvents(List<GhostOrbitGroup> groups)
+    /// <summary>What is happening that the search leaves. The filter buttons put all of it away.</summary>
+    private List<GhostOrbitTarget> EventRows()
     {
+        var rows = new List<GhostOrbitTarget>();
         if (Filter.Count > 0)
-            return;
+            return rows;
 
-        var group = new GhostOrbitGroup(GhostOrbitGroup.Events, Loc.GetString("wg-ghost-orbit-group-events")) { Hue = WGGhostHue.Orange };
         for (var i = 0; i < Targets.Count; i++)
         {
             if (Targets[i].Category == GhostOrbitCategory.Interest && Filter.Matches(_haystacks[i]))
-                group.Rows.Add(Targets[i]);
+                rows.Add(Targets[i]);
         }
 
         // A notice about something still listed as an event says nothing new.
         foreach (var notice in _notices)
         {
-            if (group.Rows.All(row => row.Entity != notice.Entity) && Filter.Matches($"{notice.Name} {notice.Detail}".ToLowerInvariant()))
-                group.Rows.Add(notice);
+            if (rows.All(row => row.Entity != notice.Entity) && Filter.Matches($"{notice.Name} {notice.Detail}".ToLowerInvariant()))
+                rows.Add(notice);
         }
 
-        var ordered = group.Rows.OrderByDescending(row => row.Urgency)
+        return rows;
+    }
+
+    private void AddEvents(List<GhostOrbitGroup> groups)
+    {
+        var group = new GhostOrbitGroup(GhostOrbitGroup.Events, Loc.GetString("wg-ghost-orbit-group-events")) { Hue = WGGhostHue.Orange };
+        group.Rows.AddRange(EventRows()
+            .OrderByDescending(row => row.Urgency)
             .ThenByDescending(row => row.StartedAt ?? TimeSpan.Zero)
-            .ThenBy(row => row.Name, StringComparer.CurrentCultureIgnoreCase)
-            .ToList();
-        group.Rows.Clear();
-        group.Rows.AddRange(ordered);
+            .ThenBy(row => row.Name, StringComparer.CurrentCultureIgnoreCase));
         AddCounted(groups, group);
     }
 
