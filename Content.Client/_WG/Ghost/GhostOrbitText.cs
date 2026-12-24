@@ -14,6 +14,7 @@ public sealed class GhostOrbitText : Control
     private string _text = string.Empty;
     private string _shown = string.Empty;
     private float _shownWidth;
+    private bool _keepsEnd;
     private (Font? Font, float Scale, int Width) _shownFor;
 
     public Font? FontOverride;
@@ -24,6 +25,20 @@ public sealed class GhostOrbitText : Control
 
     /// <summary>Asks for the width of its text. Otherwise it asks for none and takes what it is given.</summary>
     public bool Natural;
+
+    /// <summary>Gives up its middle and not its end when it doesn't fit, for names that differ only at the end.</summary>
+    public bool KeepsEnd
+    {
+        get => _keepsEnd;
+        set
+        {
+            if (_keepsEnd == value)
+                return;
+
+            _keepsEnd = value;
+            _shownFor = default;
+        }
+    }
 
     /// <summary>Has a tooltip with all of the text while that is cut. A control in a button leaves the tooltip to the button.</summary>
     public bool TipWhenCut
@@ -51,12 +66,17 @@ public sealed class GhostOrbitText : Control
         VerticalAlignment = VAlignment.Center;
     }
 
-    /// <summary>As much of a text as fits a width, with an ellipsis for the rest.</summary>
-    public static string Fit(string text, float width, Func<Rune, float> measure)
+    /// <summary>
+    /// As much of a text as fits a width, with an ellipsis for the rest: its beginning, or a little of that and as much of
+    /// its end as there is room for.
+    /// </summary>
+    public static string Fit(string text, float width, Func<Rune, float> measure, bool keepsEnd = false)
     {
+        var runes = new List<Rune>();
         var whole = 0f;
         foreach (var rune in text.EnumerateRunes())
         {
+            runes.Add(rune);
             whole += measure(rune);
         }
 
@@ -64,20 +84,39 @@ public sealed class GhostOrbitText : Control
             return text;
 
         var room = width - measure(new Rune(Ellipsis[0]));
-        var used = 0f;
-        var fitted = new StringBuilder();
-        foreach (var rune in text.EnumerateRunes())
-        {
-            used += measure(rune);
-            if (used > room)
-                break;
+        var head = Take(runes, keepsEnd ? room / 3f : room, measure, out var used);
+        if (!keepsEnd)
+            return string.Concat(head.TrimEnd(), Ellipsis);
 
-            fitted.Append(rune.ToString());
+        var first = runes.Count;
+        for (var left = room - used; first > 0; first--)
+        {
+            left -= measure(runes[first - 1]);
+            if (left < 0f)
+                break;
         }
 
-        return string.Concat(fitted.ToString().TrimEnd(), Ellipsis);
+        var tail = Take(runes.GetRange(first, runes.Count - first), room, measure, out _);
+        return string.Concat(head.TrimEnd(), Ellipsis, tail.TrimStart());
     }
 
+    /// <summary>The characters from the start that fit a width.</summary>
+    private static string Take(List<Rune> runes, float width, Func<Rune, float> measure, out float used)
+    {
+        used = 0f;
+        var taken = new StringBuilder();
+        foreach (var rune in runes)
+        {
+            var next = measure(rune);
+            if (used + next > width)
+                break;
+
+            used += next;
+            taken.Append(rune.ToString());
+        }
+
+        return taken.ToString();
+    }
     protected override Vector2 MeasureOverride(Vector2 availableSize)
     {
         var font = ActualFont();
@@ -99,7 +138,7 @@ public sealed class GhostOrbitText : Control
         if (_shownFor != wanted)
         {
             _shownFor = wanted;
-            _shown = Fit(_text, PixelSize.X, rune => Width(rune, font));
+            _shown = Fit(_text, PixelSize.X, rune => Width(rune, font), _keepsEnd);
             _shownWidth = Width(_shown, font);
             if (MouseFilter == MouseFilterMode.Pass)
                 ToolTip = _shown == _text ? null : _text;

@@ -3,6 +3,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using System.Reflection;
 using Content.Client._WG.Ghost;
 using Content.Client.UserInterface.Screens;
@@ -10,6 +11,7 @@ using Content.Client.Voting;
 using Content.Client.Voting.UI;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared._WG.Ghost;
+using Robust.Client.UserInterface.Controls;
 using Robust.Shared.GameObjects;
 
 namespace Content.IntegrationTests.Tests._WG.Ghost;
@@ -117,6 +119,26 @@ public sealed class GhostOrbitWindowTest : InteractionTest
             window.Render();
             Assert.That(window.List.Sections.SelectMany(section => section.Rows).Select(row => row.Target.Entity), Is.EqualTo(new[] { Outpost }));
             window.SetTab(GhostMenuTab.People);
+            window.Close();
+        });
+    }
+
+    /// <summary>Whatever shoves the dock, as a resized screen or a new skin does, it goes back to its place.</summary>
+    [Test]
+    public async Task TheDockGoesBackToItsPlace()
+    {
+        var window = await OpenWithList(0f);
+        await RunTicks(5);
+        var place = default(Vector2);
+        await Client.WaitPost(() =>
+        {
+            place = window.Position;
+            LayoutContainer.SetPosition(window, place + new Vector2(0f, 150f));
+        });
+        await RunTicks(5);
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(Vector2.Distance(window.Position, place), Is.LessThan(1f), "The dock stayed where it was shoved.");
             window.Close();
         });
     }

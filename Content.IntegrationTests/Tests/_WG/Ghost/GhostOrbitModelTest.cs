@@ -268,6 +268,33 @@ public sealed class GhostOrbitModelTest
         Assert.That(GhostOrbitRoom.Between(bar, buttons, 960, 500, 348, vote, 320), Is.EqualTo((86f, 839f)));
     }
 
+    /// <summary>With the chat in a panel of its own the action buttons are a row along the top, and the table stops at the chat.</summary>
+    [Test]
+    public void TheMenuKeepsClearOfActionsBarAndChat()
+    {
+        // A column beside the dock is in nobody's way until it needs a second one.
+        var column = new UIBox2(10, 100, 74, 706);
+        var topBar = new UIBox2(10, 10, 690, 80);
+        Assert.That(GhostOrbitRoom.Between(topBar, null, 960, 74, 348, actions: column), Is.EqualTo((86f, 954f)));
+        Assert.That(GhostOrbitRoom.Beside(column, 74), Is.EqualTo(74f));
+        Assert.That(GhostOrbitRoom.Beside(new UIBox2(10, 100, 138, 420), 74), Is.EqualTo(144f));
+
+        var slots = new UIBox2(10, 10, 618, 74);
+        var panelBar = new UIBox2(757, 10, 1270, 80);
+        Assert.That(GhostOrbitRoom.Beside(slots, 74), Is.EqualTo(74f));
+        Assert.That(GhostOrbitRoom.Between(panelBar, null, 960, 74, 348, actions: slots), Is.EqualTo((80f, 954f)));
+
+        // The separate bar is kept clear of while enough is left, and not for a sliver.
+        var bar = new UIBox2(153, 735, 593, 839);
+        Assert.That(GhostOrbitRoom.Between(panelBar, null, 960, 74, 348, least: 320, actions: slots, bar: bar), Is.EqualTo((80f, 729f)));
+        Assert.That(GhostOrbitRoom.Between(panelBar, null, 960, 74, 348, least: 700, actions: slots, bar: bar), Is.EqualTo((80f, 954f)));
+        Assert.That(GhostOrbitRoom.Between(null, null, 960, 74, 348, bar: new UIBox2(420, 735, 860, 839)), Is.EqualTo((6f, 954f)));
+
+        Assert.That(GhostOrbitRoom.Wide(new UIBox2(805, 10, 1270, 235), topBar, 74, 900), Is.EqualTo(725f));
+        Assert.That(GhostOrbitRoom.Wide(new UIBox2(1445, 10, 1910, 235), topBar, 74, 900), Is.EqualTo(900f));
+        Assert.That(GhostOrbitRoom.Wide(new UIBox2(500, 10, 900, 235), topBar, 74, 900), Is.EqualTo(560f), "The table has to be of some use.");
+    }
+
     /// <summary>Text that doesn't fit ends in an ellipsis, and text that does is left alone.</summary>
     [Test]
     public void LongTextIsCutWithAnEllipsis()
@@ -276,6 +303,11 @@ public sealed class GhostOrbitModelTest
         Assert.That(GhostOrbitText.Fit("Marrow Lark", 10, _ => 1f), Is.EqualTo("Marrow La…"));
         Assert.That(GhostOrbitText.Fit("Marrow Lark", 8, _ => 1f), Is.EqualTo("Marrow…"), "No space before the ellipsis.");
         Assert.That(GhostOrbitText.Fit("Marrow Lark", 0, _ => 1f), Is.EqualTo("…"));
+
+        // Names that differ at the end keep it.
+        Assert.That(GhostOrbitText.Fit("Reality anchor: Gamma", 12, _ => 1f, keepsEnd: true), Is.EqualTo("Rea…r: Gamma"));
+        Assert.That(GhostOrbitText.Fit("Reality anchor: Gamma", 21, _ => 1f, keepsEnd: true), Is.EqualTo("Reality anchor: Gamma"));
+        Assert.That(GhostOrbitText.Fit("Reality anchor: Gamma", 0, _ => 1f, keepsEnd: true), Is.EqualTo("…"));
     }
 
     /// <summary>Under the pointer nothing moves: what is there stays put and what is new goes last.</summary>

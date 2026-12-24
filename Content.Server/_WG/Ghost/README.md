@@ -1,8 +1,8 @@
 # Ghost
 
 The ghost menu, in place of the upstream ghost warp window: a dock at the left edge that lists everything a ghost can
-follow or warp to and leaves the game in view beside it. It stands under the top bar
-and over the ghost buttons (`GhostOrbitRoom`), can be dragged, and remembers where.
+follow or warp to and leaves the game in view beside it. It keeps clear of
+the top bar, the action buttons, the ghost buttons and the separate bar (`GhostOrbitRoom`), can be dragged, and remembers where.
 A running vote stays in view: the dock starts under it, or the vote goes over a dock that was dragged there or has no room below
 (`GhostOrbitVotes`).
 
@@ -27,6 +27,7 @@ A running vote stays in view: the dock starts under it, or the vote goes over a 
   its own above the ghost buttons. That and what Next goes through are behind the menu's gear and in Options >
   Wolfgate > Interface.
 - **Wide.** The table button turns the dock into a table of everybody that sorts by any column. Places keep their list.
+  It is as wide as the chat leaves room for.
 
 **Admins** also get usernames under the names, also for the dead and the disconnected, with playtime, an antagonist mark, a
 Player Panel button, other admins' ghosts and admin-only warp points. The server puts these in the list for active admins

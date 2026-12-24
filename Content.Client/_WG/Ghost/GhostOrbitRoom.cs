@@ -1,39 +1,83 @@
 using System.Linq;
-using System.Numerics;
+using Content.Client.UserInterface.Screens;
+using Content.Client.UserInterface.Systems.Actions.Widgets;
 using Content.Client.UserInterface.Systems.Ghost.Widgets;
 using Content.Client.UserInterface.Systems.MenuBar.Widgets;
 using Robust.Client.UserInterface;
 
 namespace Content.Client._WG.Ghost;
 
-/// <summary>Where the ghost menu and its bar fit on the screen without covering the top bar, a vote or the ghost buttons.</summary>
+/// <summary>Where the ghost menu and its bar fit on the screen without covering what a ghost has to see or click.</summary>
 public static class GhostOrbitRoom
 {
     /// <summary>How far the menu stays off what it must not cover.</summary>
     public const float Gap = 6;
 
+    /// <summary>An overlap this small across is no reason to make way.</summary>
+    private const float Touch = 8;
+
+    /// <summary>The width of the dock, and the least the table is any use with.</summary>
+    public const float DockWidth = 348;
+    private const float LeastWide = 560;
+
     /// <summary>The menu buttons along the top, or null when there are none on screen.</summary>
     public static UIBox2? TopBar(IUserInterfaceManager ui) => Shown(ui.GetActiveUIWidgetOrNull<GameTopMenuBar>());
+
+    /// <summary>The action buttons: a column on the left, or a row along the top with the chat in a panel of its own.</summary>
+    public static UIBox2? Actions(IUserInterfaceManager ui) => Shown(ui.GetActiveUIWidgetOrNull<ActionsBar>()?.ActionsContainer);
+
+    public static UIBox2? Chat(IUserInterfaceManager ui) => Shown((ui.ActiveScreen as InGameScreen)?.ChatBox);
 
     /// <summary>Return to Body, Ghost Warp and the buttons beside them, or null when they aren't on screen.</summary>
     public static UIBox2? Buttons(IUserInterfaceManager ui) => Shown(ui.GetActiveUIWidgetOrNull<GhostGui>()?.Children.FirstOrDefault());
 
+    /// <summary>Whether a window of some width at some place across reaches a box.</summary>
+    public static bool Meets(UIBox2 box, float left, float width) => box.Left + Touch < left + width && box.Right - Touch > left;
+
+    /// <summary>The place across for the dock: where it wants to be, or past the action buttons when those take up more columns.</summary>
+    public static float Beside(UIBox2? actions, float left)
+    {
+        return actions is { } box && box.Height >= box.Width && box.Right - Touch > left ? box.Right + Gap : left;
+    }
+
     /// <summary>
-    /// The top and bottom of the space a window of some width has at some place across: under the top bar and any votes, and
-    /// over the ghost buttons, each only where the window would reach it. Votes don't count when they would leave less than
-    /// <paramref name="least"/>.
+    /// The width for the table: as wide as it wants to be, or up to a chat or top bar on its right. It only covers them when
+    /// it would be no use beside them.
+    /// </summary>
+    public static float Wide(UIBox2? chat, UIBox2? topBar, float left, float width)
+    {
+        var right = left + width;
+        foreach (var beside in new[] { chat, topBar })
+        {
+            if (beside is { } box && box.Left > left + DockWidth)
+                right = MathF.Min(right, box.Left - Gap);
+        }
+
+        return MathF.Max(MathF.Min(LeastWide, width), right - left);
+    }
+
+    /// <summary>
+    /// The top and bottom of the space a window of some width has at some place across: under the top bar, a row of action
+    /// buttons and any votes, and over the ghost buttons and the separate bar, each only where the window would reach it.
+    /// Votes and the bar don't count when they would leave less than <paramref name="least"/>.
     /// </summary>
     public static (float Top, float Bottom) Between(UIBox2? topBar, UIBox2? buttons, float height, float left, float width,
-        UIBox2? votes = null, float least = 0f)
+        UIBox2? votes = null, float least = 0f, UIBox2? actions = null, UIBox2? bar = null)
     {
-        var top = topBar is { } bar && Meets(bar) ? bar.Bottom + Gap : Gap;
-        var bottom = buttons is { } row && Meets(row) ? row.Top - Gap : height - Gap;
-        if (votes is { } polls && Meets(polls) && bottom - polls.Bottom - Gap >= least)
+        var top = Gap;
+        foreach (var above in new[] { topBar, actions is { } slots && slots.Width > slots.Height ? actions : null })
+        {
+            if (above is { } box && Meets(box, left, width))
+                top = MathF.Max(top, box.Bottom + Gap);
+        }
+
+        var bottom = buttons is { } row && Meets(row, left, width) ? row.Top - Gap : height - Gap;
+        if (bar is { } watching && Meets(watching, left, width) && watching.Top - Gap - top >= least)
+            bottom = MathF.Min(bottom, watching.Top - Gap);
+        if (votes is { } polls && Meets(polls, left, width) && bottom - polls.Bottom - Gap >= least)
             top = MathF.Max(top, polls.Bottom + Gap);
 
         return (top, bottom);
-
-        bool Meets(UIBox2 box) => box.Left < left + width && box.Right > left;
     }
 
     /// <summary>Where a control is, or null when it isn't on screen or has no place there yet.</summary>

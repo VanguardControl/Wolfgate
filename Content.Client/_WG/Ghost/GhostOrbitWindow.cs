@@ -32,11 +32,17 @@ public sealed partial class GhostOrbitWindow : BaseWindow
     private const int NpcSearchLength = 3;
 
     /// <summary>The dock's width, and its place beside the action buttons.</summary>
-    private const float DockWidth = 348;
+    private const float DockWidth = GhostOrbitRoom.DockWidth;
     private const float DockLeft = 74;
     private const float MinDockHeight = 320;
     private const float WideWidth = 900;
     private const float EdgeSize = 6;
+
+    /// <summary>
+    /// How much further the ghost buttons are taken to reach once the menu keeps clear of them. The countdown on the Respawn
+    /// button makes their row wider and narrower all the time.
+    /// </summary>
+    private const float ButtonSlack = 32;
 
     /// <summary>The statuses there are filter buttons for.</summary>
     private static readonly GhostOrbitCategory[] Statuses =
@@ -47,6 +53,7 @@ public sealed partial class GhostOrbitWindow : BaseWindow
 
     private GhostOrbitLook? _look;
     private GhostOrbitSystem? _orbit;
+    private GhostOrbitBarSystem? _barSystem;
 
     private GhostOrbitBar _bar = default!;
     private Control _casing = default!;
@@ -68,8 +75,9 @@ public sealed partial class GhostOrbitWindow : BaseWindow
     private float _dockHeight = MinDockHeight;
     private Vector2? _grabbed;
 
-    /// <summary>The screen and the space on it the dock was last fitted to, once it has been docked.</summary>
-    private (Vector2 Room, float Top, float Bottom)? _fitted;
+    /// <summary>Where the menu was last put, and for which size of the screen. Null until it has been docked.</summary>
+    private Spot? _spot;
+    private bool _overButtons;
 
     /// <summary>The size the player pulled the dock to since it was opened, if they did.</summary>
     private Vector2? _pulled;
@@ -144,6 +152,7 @@ public sealed partial class GhostOrbitWindow : BaseWindow
         base.EnteredTree();
 
         _orbit = _entMan.System<GhostOrbitSystem>();
+        _barSystem = _entMan.System<GhostOrbitBarSystem>();
         _orbit.TargetsReceived += OnTargetsReceived;
         _orbit.Changed += OnChanged;
         _orbit.OrbitStarted += OnOrbitStarted;
@@ -192,8 +201,8 @@ public sealed partial class GhostOrbitWindow : BaseWindow
         if (!_folded && _timing.RealTime >= _nextRefresh)
             RequestTargets();
 
-        if (_fitted is { } fitted && _grabbed == null)
-            Refit(fitted);
+        if (_grabbed == null)
+            Settle();
         KeepVotesClear();
 
         if (_dirty)
@@ -230,19 +239,22 @@ public sealed partial class GhostOrbitWindow : BaseWindow
             return;
 
         _grabbed = null;
-        if (!_folded && !_wide && Vector2.Distance(Size, _grabbedSize) >= 1f)
-        {
-            _pulled = Size;
-            _dockHeight = Size.Y;
-        }
+        var moved = Vector2.Distance(Position, from) >= 1f;
 
-        if (Vector2.Distance(Position, from) < 1f)
+        // It keeps the size it was dropped with, but for what it must not cover.
+        if (!_folded && !_wide && (moved || Vector2.Distance(Size, _grabbedSize) >= 1f))
+            _pulled = Size;
+        if (!moved)
             return;
 
         // Only the dock has a place of its own to go back to.
-        _wideMoved |= _wide;
         if (_wide)
+        {
+            _wideMoved = true;
+            if (_spot is { } spot)
+                _spot = spot with { Left = Position.X, Top = Position.Y };
             return;
+        }
 
         _cfg.SetCVar(WGGhostMenuCVars.DockX, MathF.Max(0f, Position.X));
         _cfg.SetCVar(WGGhostMenuCVars.DockY, MathF.Max(0f, Position.Y));
@@ -258,81 +270,83 @@ public sealed partial class GhostOrbitWindow : BaseWindow
             return;
         }
 
-        var room = UserInterfaceManager.WindowRoot.Size;
-        var width = _pulled?.X ?? DockWidth;
+        Put(Find());
+    }
+
+    /// <summary>Where the menu goes on the screen as it is now, and how large it is there.</summary>
+    private Spot Find()
+    {
+        var ui = UserInterfaceManager;
+        var room = ui.WindowRoot.Size;
+        var topBar = GhostOrbitRoom.TopBar(ui);
+        var actions = GhostOrbitRoom.Actions(ui);
         var dragged = Dragged;
+        var moved = _wide && _wideMoved ? _spot : null;
 
         // A place saved on a bigger screen still has to be on this one.
-        var left = Math.Clamp(dragged ? _cfg.GetCVar(WGGhostMenuCVars.DockX) : DockLeft, 0f, MathF.Max(0f, room.X - width));
-        var (top, bottom) = Fit(left, width);
-        if (dragged)
-            top = Math.Clamp(_cfg.GetCVar(WGGhostMenuCVars.DockY), 0f, MathF.Max(0f, room.Y - MinDockHeight));
+        var left = moved?.Left ?? (dragged ? _cfg.GetCVar(WGGhostMenuCVars.DockX) : GhostOrbitRoom.Beside(actions, DockLeft));
+        var width = _wide
+            ? GhostOrbitRoom.Wide(GhostOrbitRoom.Chat(ui), topBar, left, MathF.Max(DockWidth, MathF.Min(WideWidth, room.X)))
+            : _pulled?.X ?? DockWidth;
+        left = Math.Clamp(left, 0f, MathF.Max(0f, room.X - width));
 
-        _dockHeight = MathF.Max(MinDockHeight, MathF.Min(_pulled?.Y ?? float.MaxValue, bottom - top));
-        SetSize = new Vector2(width, _folded ? float.NaN : _dockHeight);
-        LayoutContainer.SetPosition(this, new Vector2(left, top));
-    }
-
-    /// <summary>Makes room for the table, off the top bar, the votes and the ghost buttons it now reaches.</summary>
-    private void Widen()
-    {
-        var room = UserInterfaceManager.WindowRoot.Size;
-        var width = MathF.Max(DockWidth, MathF.Min(WideWidth, room.X));
-        var left = Math.Clamp(Position.X, 0f, MathF.Max(0f, room.X - width));
-        var (top, bottom) = Fit(left, width);
-        if (_wideMoved)
-            top = Math.Clamp(Position.Y, 0f, MathF.Max(0f, room.Y - MinDockHeight));
-        else if (Dragged)
-            top = Math.Clamp(_cfg.GetCVar(WGGhostMenuCVars.DockY), top, MathF.Max(top, room.Y - MinDockHeight));
-
-        SetSize = new Vector2(width, MathF.Max(MinDockHeight, bottom - top));
-        LayoutContainer.SetPosition(this, new Vector2(left, top));
-    }
-
-    /// <summary>The space for a menu of some width at some place across, which it then keeps to.</summary>
-    private (float Top, float Bottom) Fit(float left, float width)
-    {
-        var (room, top, bottom) = Space(left, width);
-        _fitted = (room, top, bottom);
-        return (top, bottom);
-    }
-
-    private (Vector2 Room, float Top, float Bottom) Space(float left, float width)
-    {
-        var room = UserInterfaceManager.WindowRoot.Size;
-        var ui = UserInterfaceManager;
+        var buttons = GhostOrbitRoom.Buttons(ui);
+        if (_overButtons && buttons is { } row)
+            buttons = new UIBox2(row.Left - ButtonSlack, row.Top, row.Right + ButtonSlack, row.Bottom);
+        _overButtons = buttons is { } known && GhostOrbitRoom.Meets(known, left, width);
 
         // A menu the player put somewhere makes no way for a vote.
-        var votes = Dragged || _wide && _wideMoved ? null : _votes.Space();
-        var (top, bottom) = GhostOrbitRoom.Between(GhostOrbitRoom.TopBar(ui), GhostOrbitRoom.Buttons(ui), room.Y, left, width, votes, MinDockHeight);
-        return (room, top, bottom);
+        var votes = dragged || moved != null ? null : _votes.Space();
+        var bar = GhostOrbitRoom.Shown(_barSystem?.Bar);
+        var (top, bottom) = GhostOrbitRoom.Between(topBar, buttons, room.Y, left, width, votes, MinDockHeight, actions, bar);
+        var lowest = MathF.Max(0f, room.Y - (_folded ? Size.Y : MinDockHeight));
+        if (moved is { } dropped)
+            top = Math.Clamp(dropped.Top, 0f, lowest);
+        else if (dragged)
+            top = Math.Clamp(_cfg.GetCVar(WGGhostMenuCVars.DockY), _wide ? MathF.Min(top, lowest) : 0f, lowest);
+
+        var height = MathF.Max(MinDockHeight, bottom - top);
+        if (!_wide && _pulled is { } pulled)
+            height = MathF.Min(height, pulled.Y);
+
+        return new Spot(room, left, top, width, height);
+    }
+
+    private void Put(Spot spot)
+    {
+        _spot = spot;
+        _dockHeight = spot.Height;
+        SetSize = new Vector2(spot.Width, _folded ? float.NaN : spot.Height);
+        LayoutContainer.SetPosition(this, new Vector2(spot.Left, spot.Top));
     }
 
     /// <summary>
-    /// Fits the menu again when the game window changed, or when a vote or anything else came up where it stands or went away
-    /// over it. It doesn't grow downwards: the countdown on the Respawn button makes the row of ghost buttons wider and
-    /// narrower all the time.
+    /// Puts the menu where it belongs whenever that changes: with the game window, or with a vote or anything else that comes
+    /// up or goes away. A window moves by itself when the screen is resized, in steps while the layout settles, so its place
+    /// is checked as well.
     /// </summary>
-    private void Refit((Vector2 Room, float Top, float Bottom) fitted)
+    private void Settle()
     {
-        var now = Space(Position.X, SetWidth);
-        var moved = MathF.Abs(now.Top - fitted.Top) > 0.5f;
-        if (now.Room == fitted.Room && !moved && now.Bottom >= fitted.Bottom - 0.5f)
+        if (_spot is not { } spot)
             return;
 
-        if (_wide)
-            Widen();
-        else if (now.Room != fitted.Room || moved && !Dragged)
-            Place();
-        else
-        {
-            _fitted = now;
-            _dockHeight = MathF.Max(MinDockHeight, MathF.Min(_dockHeight, now.Bottom - Position.Y));
-            if (!_folded)
-                SetHeight = _dockHeight;
-        }
+        var now = Find();
+        if (!now.Near(spot))
+            Put(now);
+        else if (Vector2.Distance(Position, new Vector2(spot.Left, spot.Top)) > 1f)
+            LayoutContainer.SetPosition(this, new Vector2(spot.Left, spot.Top));
     }
 
+    /// <summary>A place on a screen of some size.</summary>
+    private readonly record struct Spot(Vector2 Room, float Left, float Top, float Width, float Height)
+    {
+        public bool Near(Spot other)
+        {
+            return Room == other.Room && Close(Left, other.Left) && Close(Top, other.Top) && Close(Width, other.Width) && Close(Height, other.Height);
+        }
+
+        private static bool Close(float one, float other) => MathF.Abs(one - other) <= 0.5f;
+    }
     /// <summary>A vote the menu covers, because the player put it there or there is no room under it, goes over the menu.</summary>
     private void KeepVotesClear()
     {
@@ -374,13 +388,7 @@ public sealed partial class GhostOrbitWindow : BaseWindow
         _wide = wide;
         _wideMoved = false;
         Narrow();
-        if (!wide)
-        {
-            Place();
-            return;
-        }
-
-        Widen();
+        Put(Find());
     }
 
     /// <summary>Whether the table shows: it is of people, so the places keep their list however wide the menu is.</summary>

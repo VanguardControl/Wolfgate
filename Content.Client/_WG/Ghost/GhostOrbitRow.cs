@@ -158,6 +158,8 @@ public sealed class GhostOrbitRow : BoxContainer
         var person = GhostOrbitModel.IsPerson(target);
         var alive = !person || GhostOrbitModel.IsAlive(target);
         _name.Text = target.Name;
+        // Named points all start alike: "Reality anchor: ...".
+        _name.KeepsEnd = target.Category == GhostOrbitCategory.Location;
         _name.FontColorOverride = alive ? skin.Text : skin.TextMuted;
         _owner.Visible = _orbit.Model.OwnedShip(target) != null;
         _antagonist.Visible = target.Antagonist;
