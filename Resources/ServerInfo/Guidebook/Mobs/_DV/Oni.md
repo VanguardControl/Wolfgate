@@ -152,7 +152,7 @@
 
   [bold]The Door Comes Too.[/bold] Right-click an airlock without power, bolts or welds and tear the door out. It takes 6 seconds, a breath and 30 stamina, and the whole deck hears it.
 
-  - The door stops blows and shots from the front until it has taken 200 damage. Lasers and fire wear it down faster. You walk at half speed, and it swings round slowly.
+  - The door stops blows and shots from the front until it has taken 200 damage. Lasers wear it down faster. You walk at half speed, and it swings round slowly.
   - Your right mouse button shoves whoever stands in front of you back a tile.
   - Drop it and it stands as low cover. You shoot over it from right behind. Thrown things pass over it.
   - The frame stands open until the door is back. You or anyone beside it puts it back in 10 seconds, or makes a new one from 5 steel.
