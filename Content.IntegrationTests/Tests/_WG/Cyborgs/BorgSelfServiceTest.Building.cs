@@ -70,11 +70,12 @@ public sealed partial class BorgSelfServiceTest
                 Assert.That(containers.TryGetContainingContainer((part, null, null), out var slot) && slot.Owner == built, $"The cyborg can't fit {proto}.");
             }
 
-            Select(entMan, borg, Construction);
+            var module = Select(entMan, borg, Construction);
             var mind = entMan.SpawnAttachedTo(brain, map.GridCoords);
             Grip(entMan, borg, mind);
             UseHeld(entMan, borg, mind, built);
             Assert.That(chassis.BrainEntity, Is.EqualTo(mind), $"The cyborg can't fit {brain}.");
+            Assert.That(entMan.GetComponent<BorgChassisComponent>(borg).SelectedModule, Is.EqualTo(module), $"Fitting {brain} shut the builder down.");
             Assert.That(entMan.HasComponent<AiRemoteControllerComponent>(built), Is.EqualTo(brain == NetworkDevice));
 
             Select(entMan, borg, Tool);
@@ -112,7 +113,7 @@ public sealed partial class BorgSelfServiceTest
             entMan.System<LockSystem>().Unlock(built, null);
             Assert.That(entMan.System<SharedWiresSystem>().TogglePanel(built, entMan.GetComponent<WiresPanelComponent>(built), true));
 
-            Select(entMan, borg, Construction);
+            var module = Select(entMan, borg, Construction);
             var device = entMan.SpawnAttachedTo(NetworkDevice, map.GridCoords);
             Grip(entMan, borg, device);
             Assert.That(hands.IsHolding(borg, device), "A cyborg with a mind of its own can't take a network device.");
@@ -125,6 +126,7 @@ public sealed partial class BorgSelfServiceTest
             UseHeld(entMan, borg, device, built);
             Assert.That(chassis.BrainEntity, Is.Null, "An AI fitted a network device.");
             Assert.That(hands.TryDrop(borg, device), "The AI can't put the network device down.");
+            Assert.That(entMan.GetComponent<BorgChassisComponent>(borg).SelectedModule, Is.EqualTo(module), "Putting the network device down shut the cyborg down.");
             Grip(entMan, borg, device);
             Assert.That(hands.IsHolding(borg, device), Is.False, "An AI picked up a network device.");
 

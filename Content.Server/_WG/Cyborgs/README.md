@@ -374,6 +374,7 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
 - [`Content.Server/Database/ServerDbBase.cs`](../../Database/ServerDbBase.cs)
 - [`Content.Server/Ghost/Roles/GhostRoleSystem.cs`](../../Ghost/Roles/GhostRoleSystem.cs): the winner taking the role already removed it, and removing it again logs a warning
 - [`Content.Server/Silicons/Borgs/BorgSystem.cs`](../../Silicons/Borgs/BorgSystem.cs)
+  - only its own device; one let go from a gripper hand shut the cyborg down mid-drop and cost it the hand
   - the charge changes every tick with the headlight on
   - an empty cell raises this on every failed draw
   - a merge leftover switched on every module even without a charged cell

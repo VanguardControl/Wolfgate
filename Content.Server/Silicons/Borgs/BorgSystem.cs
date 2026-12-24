@@ -199,7 +199,10 @@ public sealed partial class BorgSystem : SharedBorgSystem
         }
 
         // Corvax-Next-AiRemoteControl-Start
-        if (HasComp<AiRemoteBrainComponent>(args.Entity))
+        // WOLFGATE(Cyborgs) START: only its own device; one let go from a gripper hand shut the cyborg down mid-drop and cost it the hand
+        // if (HasComp<AiRemoteBrainComponent>(args.Entity))
+        if (args.Container == component.BrainContainer && HasComp<AiRemoteBrainComponent>(args.Entity))
+        // WOLFGATE END
         {
             BorgDeactivate(uid, component);
             RemComp<AiRemoteControllerComponent>(uid);
