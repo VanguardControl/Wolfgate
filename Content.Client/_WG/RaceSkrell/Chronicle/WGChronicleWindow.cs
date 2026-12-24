@@ -63,7 +63,13 @@ public sealed class WGChronicleWindow : DefaultWindow
             Text = Loc.GetString("wg-chronicle-write"),
             Warning = Loc.GetString("wg-chronicle-write-warning"),
         };
-        _write.OnConfirmed += _ => WritePressed?.Invoke(Rope.Collapse(_text.TextRope));
+        _write.OnConfirmed += _ =>
+        {
+            // What is typed after the page is sent would go with it once it is stored.
+            _saving = true;
+            RefreshButton();
+            WritePressed?.Invoke(Rope.Collapse(_text.TextRope));
+        };
 
         _writing = new BoxContainer
         {
@@ -160,6 +166,7 @@ public sealed class WGChronicleWindow : DefaultWindow
 
     private void RefreshButton()
     {
+        _text.Editable = !_saving;
         var length = _text.TextLength;
         _count.Text = Loc.GetString("wg-chronicle-count", ("count", length), ("max", WGChronicleRules.MaxText));
         _write.Disabled = _saving || _written || length is 0 or > WGChronicleRules.MaxText;

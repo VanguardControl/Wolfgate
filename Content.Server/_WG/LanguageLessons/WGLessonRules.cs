@@ -44,7 +44,10 @@ public sealed partial class WGLessonRules
     [DataField]
     public bool Seated;
 
-    /// <summary>Whether the next lesson begins by itself, until the language is learned or one of the two gets up.</summary>
+    /// <summary>
+    /// Whether the next lesson begins by itself, until the language is learned or one of the two gets up. Only without
+    /// <see cref="Spacing"/>: nothing starts a lesson again after a wait.
+    /// </summary>
     [DataField]
     public bool GoesOn;
 
