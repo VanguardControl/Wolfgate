@@ -285,6 +285,8 @@ public sealed class ShoulderLoadTest
                     var end = entMan.SpawnAttachedTo("PortalRed", OniTestFloor.At(map, 3));
                     Assert.That(server.System<LinkedEntitySystem>().TryLink(way, end), Is.True);
                     server.System<SharedTransformSystem>().SetCoordinates(oni, OniTestFloor.At(map, 1));
+                    // A body at rest touches nothing. One that walks in is awake.
+                    server.System<SharedPhysicsSystem>().WakeBody(oni);
                     break;
                 case "worn out":
                     entMan.GetComponent<StaminaComponent>(oni).StaminaDamage = 124.5f;
@@ -296,9 +298,9 @@ public sealed class ShoulderLoadTest
         await server.WaitAssertion(() =>
         {
             Assert.That(entMan.EntityExists(crate), Is.True, "the crate is gone");
-            AssertOnFloor(entMan, map, oni, crate);
             if (how == "portal")
                 Assert.That(entMan.GetComponent<TransformComponent>(oni).LocalPosition.X, Is.EqualTo(OniTestFloor.At(map, 3).X).Within(0.6f), "Precondition: it didn't go through.");
+            AssertOnFloor(entMan, map, oni, crate);
             Assert.That(entMan.GetComponent<EntityStorageComponent>(crate).Contents.ContainedEntities.Single(), Is.EqualTo(tool));
         });
 
