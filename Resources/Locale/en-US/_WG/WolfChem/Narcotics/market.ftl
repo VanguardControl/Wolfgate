@@ -26,4 +26,4 @@ wg-narcotics-tip-who-unknown = someone nobody could describe
 # The warrant customs posts on a seller who sold past the hot line. The bounty board is the one place they are named.
 wg-narcotics-warrant-customs = Customs
 wg-narcotics-warrant = Sold { $goods } at { $place }.
-wg-narcotics-warrant-paid = Customs warrant on { $name } claimed. { wg-currency-sign }{ $amount } paid to you.
+wg-narcotics-warrant-paid = Customs warrant on { $name } claimed. { $amount } thlr paid to you.

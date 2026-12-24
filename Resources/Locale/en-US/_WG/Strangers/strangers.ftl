@@ -3,7 +3,7 @@ wg-stranger-hail-title = { $name } wants a word
 wg-stranger-hail-talk = Talk
 wg-stranger-hail-ignore = Ignore
 wg-stranger-dialogue-close = Leave
-wg-stranger-option-cost = { $text } ({ wg-currency-sign }{ $cost })
+wg-stranger-option-cost = { $text } ({ $cost } thlr)
 
 wg-stranger-dealer-hail = Hey, got a light?
 wg-stranger-dealer-pitch = Thought you might be looking for a smoke. I'm selling.

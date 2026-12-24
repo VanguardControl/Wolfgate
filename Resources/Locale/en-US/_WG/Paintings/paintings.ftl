@@ -66,8 +66,8 @@ wg-art-app-unavailable = The catalogue is loading. Try again shortly.
 wg-art-app-none = No paintings found.
 wg-art-app-none-mine = You have no paintings in the catalogue. Scan a finished painting to add it.
 wg-art-app-entry = by {$artist}, {$width}x{$height}
-wg-art-app-order = Order ({ wg-currency-sign }{ $price })
-wg-art-app-order-confirm = Pay { wg-currency-sign }{ $price }?
+wg-art-app-order = Order ({$price} thlr)
+wg-art-app-order-confirm = Pay {$price} thlr?
 wg-art-app-remove = Remove
 wg-art-app-remove-confirm = Remove it?
 
@@ -86,8 +86,8 @@ wg-art-app-order-gone = That painting is no longer in the catalogue.
 wg-art-app-order-no-mail = There is no mail service to deliver a print.
 wg-art-app-order-no-recipient = Mail can't find you. Carry an ID card with your name on it.
 wg-art-app-order-no-teleporter = No mail teleporter can reach you.
-wg-art-app-order-funds = You can't afford a print. It costs { wg-currency-sign }{ $price }.
-wg-art-app-ordered = A print of "{$title}" is ordered for { wg-currency-sign }{ $price }. It comes with the next mail delivery.
+wg-art-app-order-funds = You can't afford a print. It costs {$price} thlr.
+wg-art-app-ordered = A print of "{$title}" is ordered for {$price} thlr. It comes with the next mail delivery.
 
 ## Admin command
 
