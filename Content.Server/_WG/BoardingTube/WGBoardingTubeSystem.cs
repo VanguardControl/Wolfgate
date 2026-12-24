@@ -355,7 +355,10 @@ public sealed partial class WGBoardingTubeSystem : EntitySystem
 
         var style = _styles.GetStyle(uid);
         _audio.PlayPvs(style.BreachSound, comp.Mark.Value);
-        _popup.PopupEntity(Loc.GetString("wg-boarding-tube-through"), uid, PopupType.Medium);
+        // Only the boarders' own ship hears that the way is clear; the other crew has its alarm.
+        if (Transform(uid).GridUid is { } own)
+            _popup.PopupEntity(Loc.GetString("wg-boarding-tube-through"), uid, Filter.Empty().AddInGrid(own, EntityManager), true, PopupType.Medium);
+
         StopAlarm(target);
         Announce(target, Loc.GetString("wg-boarding-tube-pa-open", ("side", SideName(comp.Outside))));
         FlagHelms(target, Loc.GetString("wg-boarding-tube-helm-open", ("side", SideName(comp.Outside))));

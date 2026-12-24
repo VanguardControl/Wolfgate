@@ -42,9 +42,9 @@ wg-boarding-tube-mark-pry = A crowbar gets it off from this side.
 
 # Over the speakers and at the helms of the ship it latches on to.
 wg-boarding-tube-pa = Hull breach! A boarding tube has latched on to {$side}. It is through in {$seconds} seconds. Pry it off, shoot it or pull away.
-wg-boarding-tube-pa-open = Boarders! {$side} is cut open.
+wg-boarding-tube-pa-open = Boarders! { CAPITALIZE($side) } is cut open.
 wg-boarding-tube-helm = A boarding tube is cutting into {$side}!
-wg-boarding-tube-helm-open = {$side} is cut open!
+wg-boarding-tube-helm-open = { CAPITALIZE($side) } is cut open!
 wg-boarding-tube-side-bow = the bow
 wg-boarding-tube-side-stern = the stern
 wg-boarding-tube-side-port = the port side

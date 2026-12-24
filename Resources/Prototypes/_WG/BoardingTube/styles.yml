@@ -173,11 +173,22 @@
     - layer:
         sprite: Structures/Doors/Airlocks/Standard/shuttle-syndicate.rsi
         state: open
+    - layer:
+        sprite: Structures/Wallmounts/Lighting/strobe_light.rsi
+        state: glow
+        color: "#ff3020"
+        shader: unshaded
+        rotation: -90
+    - layer:
+        sprite: Structures/Wallmounts/Lighting/strobe_light.rsi
+        state: glow
+        color: "#ff3020"
+        shader: unshaded
+        rotation: 90
     lights:
-    - color: "#ff3020"
-      radius: 3
-      energy: 1.5
-      blink: 1
+    - color: "#ff7060"
+      radius: 3.5
+      energy: 3.5
   stepSound:
     path: /Audio/Misc/zip.ogg
     params:
