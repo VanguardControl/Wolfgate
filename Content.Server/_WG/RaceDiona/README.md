@@ -4,6 +4,23 @@ What Dionae can do that other races can't. Each part is a component on `MobDiona
 them too. `WGDionaBodySystem` holds what they share: whether the body is free to act, and whether it stands in bright light,
 which is the light that makes sap come back faster.
 
+## Lend an arm
+
+A Diona with two arms offers one to someone who lost theirs. They read what it can do to them and agree through `PlayerAsk`, and in
+ten seconds it is on their stump.
+
+- The arm is one entity all along: on the Diona, on its wearer (`WGArmWearer`), or inside the `WGArmNymph` that carries it home. So its
+  look, its wounds and what is fitted in it stay with it, and there is never a second one.
+- It goes only where an arm was before (`WGSyntheticLimbSystem.TryFindSocket`), so custom bodies work too.
+- Six tricks share a ten second wait: wave, point at whoever is nearest to the wearer, thumbs up, tap, hold on for five seconds and
+  let go. They work on the same ship or world. The last two are refused for 30 seconds after the wearer was hurt, and a hurt ends a hold.
+  Everyone near reads that the arm did it. Each use is in the admin log.
+- The wearer can slap it, which stops it for five minutes. Either of them ends the loan from the right-click menu.
+- However it comes off (a surgeon, weed killer, its wearer's end or cryosleep), it turns into a nymph on the next look. That walks home from
+  within 15 tiles, or can be carried, and becomes the arm again.
+- Fire hurts the arm a second time. If the arm or its nymph is destroyed, a new one grows in 20 minutes of bright light. If the Diona dies
+  or is gone, the arm withers after ten minutes.
+
 ## Four seasons
 
 A Diona turns its body to spring, summer, autumn or winter from its own right-click menu: three minutes of standing still, and
@@ -143,6 +160,7 @@ costs 66 hunger and 120 thirst, spread over the time, and stops growing rather t
 
 ### Server
 
+- [`Content.Server/_WG/RaceDiona/PointingSystem.WGLentArm.cs`](PointingSystem.WGLentArm.cs)
 - [`Content.Server/_WG/RaceDiona/WGCrowdSystem.cs`](WGCrowdSystem.cs)
 - [`Content.Server/_WG/RaceDiona/WGDionaBodySystem.cs`](WGDionaBodySystem.cs)
 - [`Content.Server/_WG/RaceDiona/WGFruitComponents.cs`](WGFruitComponents.cs)
@@ -152,6 +170,9 @@ costs 66 hunger and 120 thirst, spread over the time, and stops growing rather t
 - [`Content.Server/_WG/RaceDiona/WGHeartRootComponents.cs`](WGHeartRootComponents.cs)
 - [`Content.Server/_WG/RaceDiona/WGHeartRootSystem.cs`](WGHeartRootSystem.cs)
 - [`Content.Server/_WG/RaceDiona/WGHeartRootSystem.Harm.cs`](WGHeartRootSystem.Harm.cs)
+- [`Content.Server/_WG/RaceDiona/WGLendArmSystem.cs`](WGLendArmSystem.cs)
+- [`Content.Server/_WG/RaceDiona/WGLendArmSystem.Tricks.cs`](WGLendArmSystem.Tricks.cs)
+- [`Content.Server/_WG/RaceDiona/WGLentArmComponents.cs`](WGLentArmComponents.cs)
 - [`Content.Server/_WG/RaceDiona/WGNurseNymphSystem.cs`](WGNurseNymphSystem.cs)
 - [`Content.Server/_WG/RaceDiona/WGRootedPlanterSystem.cs`](WGRootedPlanterSystem.cs)
 - [`Content.Server/_WG/RaceDiona/WGRootRoadComponents.cs`](WGRootRoadComponents.cs)
@@ -169,6 +190,7 @@ costs 66 hunger and 120 thirst, spread over the time, and stops growing rather t
 
 - [`Content.Shared/_WG/RaceDiona/WGCrowdComponent.cs`](../../../Content.Shared/_WG/RaceDiona/WGCrowdComponent.cs)
 - [`Content.Shared/_WG/RaceDiona/WGGestaltNymphComponent.cs`](../../../Content.Shared/_WG/RaceDiona/WGGestaltNymphComponent.cs)
+- [`Content.Shared/_WG/RaceDiona/WGLentArmEvents.cs`](../../../Content.Shared/_WG/RaceDiona/WGLentArmEvents.cs)
 - [`Content.Shared/_WG/RaceDiona/WGPickFruitDoAfterEvent.cs`](../../../Content.Shared/_WG/RaceDiona/WGPickFruitDoAfterEvent.cs)
 - [`Content.Shared/_WG/RaceDiona/WGReformEvents.cs`](../../../Content.Shared/_WG/RaceDiona/WGReformEvents.cs)
 - [`Content.Shared/_WG/RaceDiona/WGRootedComponent.cs`](../../../Content.Shared/_WG/RaceDiona/WGRootedComponent.cs)
@@ -187,6 +209,7 @@ costs 66 hunger and 120 thirst, spread over the time, and stops growing rather t
 - [`Content.IntegrationTests/Tests/_WG/RaceDiona/DionaTestKit.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/DionaTestKit.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceDiona/GatherNymphsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/GatherNymphsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceDiona/HeartRootTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/HeartRootTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/RaceDiona/LendArmTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/LendArmTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceDiona/RootRoadTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/RootRoadTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceDiona/SeasonsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/SeasonsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceDiona/SendNymphTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/SendNymphTest.cs)
@@ -196,6 +219,7 @@ costs 66 hunger and 120 thirst, spread over the time, and stops growing rather t
 
 - [`Resources/Prototypes/_WG/RaceDiona/crowd.yml`](../../../Resources/Prototypes/_WG/RaceDiona/crowd.yml)
 - [`Resources/Prototypes/_WG/RaceDiona/heart_root.yml`](../../../Resources/Prototypes/_WG/RaceDiona/heart_root.yml)
+- [`Resources/Prototypes/_WG/RaceDiona/lent_arm.yml`](../../../Resources/Prototypes/_WG/RaceDiona/lent_arm.yml)
 - [`Resources/Prototypes/_WG/RaceDiona/root_road.yml`](../../../Resources/Prototypes/_WG/RaceDiona/root_road.yml)
 - [`Resources/Prototypes/_WG/RaceDiona/roots.yml`](../../../Resources/Prototypes/_WG/RaceDiona/roots.yml)
 - [`Resources/Prototypes/_WG/RaceDiona/seasons.yml`](../../../Resources/Prototypes/_WG/RaceDiona/seasons.yml)
@@ -206,6 +230,7 @@ costs 66 hunger and 120 thirst, spread over the time, and stops growing rather t
 - [`Resources/Locale/en-US/_WG/RaceDiona/crowd.ftl`](../../../Resources/Locale/en-US/_WG/RaceDiona/crowd.ftl)
 - [`Resources/Locale/en-US/_WG/RaceDiona/fruit.ftl`](../../../Resources/Locale/en-US/_WG/RaceDiona/fruit.ftl)
 - [`Resources/Locale/en-US/_WG/RaceDiona/heart-root.ftl`](../../../Resources/Locale/en-US/_WG/RaceDiona/heart-root.ftl)
+- [`Resources/Locale/en-US/_WG/RaceDiona/lent-arm.ftl`](../../../Resources/Locale/en-US/_WG/RaceDiona/lent-arm.ftl)
 - [`Resources/Locale/en-US/_WG/RaceDiona/nymphs.ftl`](../../../Resources/Locale/en-US/_WG/RaceDiona/nymphs.ftl)
 - [`Resources/Locale/en-US/_WG/RaceDiona/root-road.ftl`](../../../Resources/Locale/en-US/_WG/RaceDiona/root-road.ftl)
 - [`Resources/Locale/en-US/_WG/RaceDiona/roots.ftl`](../../../Resources/Locale/en-US/_WG/RaceDiona/roots.ftl)

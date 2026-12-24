@@ -114,3 +114,13 @@
   - Give it 20 units of water every 10 minutes and light on a third of its tiles. Without them it stops, and then dies back.
   - Feed it produce or wood to mend it. Pull it up where you don't want it.
   - It burns, and weed killer or a welder clears it. If the heart dies, all of it withers within 5 minutes, floors and walls too.
+
+  ## Lending An Arm
+
+  Right-click someone who has lost an arm to offer them one of yours. If they agree it takes hold in 10 seconds, and you have one hand until it comes back.
+
+  - You still move it. You get six buttons: wave, point, thumbs up, tap, hold on tight for 5 seconds, and let go. They share a 10 second wait, and need you on the same ship or world.
+  - Hold on and let go don't work for 30 seconds after the wearer was hurt.
+  - The wearer can slap the arm, and it behaves for 5 minutes. Either of you can end the loan with a right-click.
+  - It comes home as a nymph with 30 health. If you are far away, someone has to carry it to you.
+  - Fire hurts it twice, and weed killer makes it drop off. If it is destroyed, yours needs 20 minutes of bright light to grow back. If you die, it withers after 10 minutes.

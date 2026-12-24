@@ -37,6 +37,20 @@
     - type: WGNymphSender
     - type: WGCrowd
     - type: WGHeartPlanter
+    - type: WGArmLender
+      actions:
+      - WGActionArmWave
+      - WGActionArmPoint
+      - WGActionArmThumbsUp
+      - WGActionArmTap
+      - WGActionArmHold
+      - WGActionArmLetGo
+      newArms:
+        Left: LeftArmDiona
+        Right: RightArmDiona
+      newHands:
+        Left: LeftHandDiona
+        Right: RightHandDiona
     - type: WGFruitBearer
       crops:
       - apple

@@ -446,9 +446,7 @@ public sealed partial class WGCrowdSystem : EntitySystem
         var spare = Comp<WGSpareNymphComponent>(nymph);
         spare.Belongs = OwnerKey(diona);
         spare.Was = was;
-        // Part of someone: it can't grow a body for itself, and it goes nowhere it isn't sent.
-        RemComp<ReformComponent>(nymph);
-        RemComp<HTNComponent>(nymph);
+        MakePart(nymph);
         return nymph;
     }
 
@@ -459,9 +457,22 @@ public sealed partial class WGCrowdSystem : EntitySystem
             return;
 
         spare.GoingHome = true;
+        WalkTo(nymph, home);
+    }
+
+    /// <summary>Makes a nymph a part of someone: it can't grow a body for itself, and it goes nowhere it isn't sent.</summary>
+    public void MakePart(EntityUid nymph)
+    {
+        RemComp<ReformComponent>(nymph);
+        RemComp<HTNComponent>(nymph);
+    }
+
+    /// <summary>Has a nymph walk to someone and stay near them.</summary>
+    public void WalkTo(EntityUid nymph, EntityUid target)
+    {
         var htn = EnsureComp<HTNComponent>(nymph);
         htn.RootTask = new HTNCompoundTask { Task = "FollowCompound" };
-        _npc.SetBlackboard(nymph, NPCBlackboard.FollowTarget, new EntityCoordinates(home, Vector2.Zero), htn);
+        _npc.SetBlackboard(nymph, NPCBlackboard.FollowTarget, new EntityCoordinates(target, Vector2.Zero), htn);
         _npc.WakeNPC(nymph, htn);
     }
 
