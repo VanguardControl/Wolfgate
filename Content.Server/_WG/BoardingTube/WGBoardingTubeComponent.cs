@@ -55,6 +55,10 @@ public sealed partial class WGBoardingTubeComponent : Component
     [DataField]
     public float CutHealth = 1800f;
 
+    /// <summary>Most walls it goes through one behind the other. Windows only count alone.</summary>
+    [DataField]
+    public int MostWalls = 2;
+
     /// <summary>Longest any wall takes.</summary>
     [DataField]
     public TimeSpan MostCutTime = TimeSpan.FromSeconds(45);
@@ -88,16 +92,30 @@ public sealed partial class WGBoardingTubeComponent : Component
     [ViewVariables]
     public EntityUid? Wall;
 
-    /// <summary>The tile of that wall on its ship, and the way from it into space.</summary>
+    /// <summary>The tile of the outermost wall on its ship, and the way from it into space.</summary>
     [ViewVariables]
     public Vector2i Tile;
 
     [ViewVariables]
     public Vector2i Outside;
 
-    /// <summary>What marks the spot on the inside: the cut, then the collar.</summary>
+    /// <summary>How many walls there are to cut, and how many are gone.</summary>
+    [ViewVariables]
+    public int Walls = 1;
+
+    [ViewVariables]
+    public int Through;
+
+    /// <summary>The tile of the innermost wall: the same one if there is only one.</summary>
+    public Vector2i InnerTile => Tile - Outside * (Walls - 1);
+
+    /// <summary>What marks the spot on the inside of the innermost wall: the cut, then the collar.</summary>
     [ViewVariables]
     public EntityUid? Mark;
+
+    /// <summary>What seals the hole in the outer of two walls.</summary>
+    [ViewVariables]
+    public EntityUid? Sleeve;
 
     /// <summary>Where on the other hull it took hold and how that hull lay, and where and how it ends up.</summary>
     [ViewVariables]
@@ -112,6 +130,10 @@ public sealed partial class WGBoardingTubeComponent : Component
 
     [ViewVariables]
     public TimeSpan Need;
+
+    /// <summary>The part of it that goes into the outermost wall.</summary>
+    [ViewVariables]
+    public TimeSpan First;
 
     [AutoPausedField]
     public TimeSpan LatchedAt;

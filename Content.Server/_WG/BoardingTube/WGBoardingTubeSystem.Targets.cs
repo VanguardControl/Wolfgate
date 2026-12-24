@@ -30,7 +30,7 @@ public sealed partial class WGBoardingTubeSystem
     private List<Entity<MapGridComponent>> _hit = new();
 
     /// <summary>A place on another hull to cut.</summary>
-    private readonly record struct Spot(EntityUid Grid, EntityUid Wall, Vector2i Tile, Vector2i Outside, float Health);
+    private readonly record struct Spot(EntityUid Grid, EntityUid Wall, Vector2i Tile, Vector2i Outside, int Walls, TimeSpan First, TimeSpan Need);
 
     /// <summary>Why this ship can't latch on to anything now, or null.</summary>
     private string? OwnRefusal(EntityUid tube, EntityUid own)
@@ -134,11 +134,38 @@ public sealed partial class WGBoardingTubeSystem
         if (parts.Count == 0)
             return Loc.GetString("wg-boarding-tube-refuse-no-wall");
 
-        if (!_maps.TryGetTile(hull.Comp, tile - outside, out var behind) || behind.IsEmpty || IsWalled(hull, tile - outside))
-            return Loc.GetString("wg-boarding-tube-refuse-thick");
+        var first = CutTime(comp, health);
+        var inner = tile - outside;
+        if (Behind(hull, inner, 1) is not { } blocked)
+        {
+            spot = new Spot(hull, parts[0], tile, outside, 1, first, first);
+            return null;
+        }
 
-        spot = new Spot(hull, parts[0], tile, outside, health);
+        // A second wall right behind the first, and nothing else, is cut as well.
+        if (comp.MostWalls < 2 || !_tags.HasTag(parts[0], WallTag))
+            return blocked;
+
+        var second = FindWall(hull, inner, out var innerHealth, out _);
+        if (second.Count == 0 || !_tags.HasTag(second[0], WallTag))
+            return blocked;
+
+        if (Behind(hull, inner - outside, 2) is { } further)
+            return further;
+
+        spot = new Spot(hull, parts[0], tile, outside, 2, first, first + CutTime(comp, innerHealth));
         return null;
+    }
+
+    /// <summary>Why nobody could step on to the tile behind the walls, or null.</summary>
+    private string? Behind(Entity<MapGridComponent> hull, Vector2i tile, int walls)
+    {
+        if (!_maps.TryGetTile(hull.Comp, tile, out var floor) || floor.IsEmpty)
+            return Loc.GetString("wg-boarding-tube-refuse-floor", ("walls", walls));
+
+        return InTheWay(hull, tile) is { } thing
+            ? Loc.GetString("wg-boarding-tube-refuse-behind", ("walls", walls), ("thing", thing))
+            : null;
     }
 
     /// <summary>
@@ -183,16 +210,16 @@ public sealed partial class WGBoardingTubeSystem
         return walled ? parts : new List<EntityUid>();
     }
 
-    /// <summary>Whether something nobody gets past stands on a tile: a wall, a window or a machine, but not a door or a table.</summary>
-    private bool IsWalled(Entity<MapGridComponent> hull, Vector2i tile)
+    /// <summary>Something nobody gets past on a tile: a wall, a window or a machine, but not a door or a table. Null for none.</summary>
+    private EntityUid? InTheWay(Entity<MapGridComponent> hull, Vector2i tile)
     {
         foreach (var uid in _maps.GetAnchoredEntities(hull.Owner, hull.Comp, tile))
         {
             if (TryComp<PhysicsComponent>(uid, out var body) && body is { CanCollide: true, Hard: true }
                 && (body.CollisionLayer & (int) (CollisionGroup.Impassable | CollisionGroup.LowImpassable)) != 0)
-                return true;
+                return uid;
         }
 
-        return false;
+        return null;
     }
 }

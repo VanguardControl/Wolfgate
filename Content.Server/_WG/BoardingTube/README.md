@@ -8,7 +8,7 @@ its end a grip on a hull where the other models have a docking port.
 
 Bolt it into the hull facing space, power it, extend it from the hatch menu and bring the end within 1.2 tiles of a
 wall or window of the other ship, square to it. "Latch onto Hull and Cut" draws the gap closed for 3 seconds and cuts
-for 25, or up to 45 through tougher walls. The wall then goes, a collar takes its place and holds the air in, and the
+for 25, or up to 45 through tougher walls. Two walls right behind each other take the time of both, see "Two walls". The wall then goes, a collar takes its place and holds the air in, and the
 door in the head opens. "Let Go of Ship" ends it at any time. The hole stays and is open to space once the collar is
 gone. The passage comes in only after it has let go.
 
@@ -16,7 +16,8 @@ It refuses:
 
 - stations, protected and fixed hulls, planets, and any ship docked to one of those, and works from none of them;
 - a ship docked to the boarder, and ships that move at over 1 m/s or 3 degrees a second to each other;
-- doors, walls that can't be destroyed, and walls with another wall, a machine or no floor behind them;
+- doors, walls that can't be destroyed, and walls with a third wall, a window, a machine or no floor behind them. It says what is
+  there;
 - a boarder that hides itself from radar. A target that hides can be boarded, and the boarder takes on nothing of its radar
   status, as the grip is no dock;
 - a safe zone. The attempt is an offence there (`WGSafeZoneSystem.RefusesBoarding`): a warning, then the beam;
@@ -26,6 +27,18 @@ It refuses:
 
 It takes empty ships too, and wakes one in stasis. A shield doesn't stop it: the field only meets ship weapons, so the
 passage, the head and people go through it.
+
+## Two walls
+
+The warning gives the time of both. The outer wall goes after its share. Its sleeve seals that tile, sides included, and the end
+of the passage stays shut. The glowing cut and the crowbar's place are on the inside of the inner wall all along. When that
+goes too, a liner takes its place and both tiles are open.
+
+- A tube that comes off halfway leaves a niche with the inner wall whole, and no air is lost. The niche can't be used again: there
+  is no wall at the end of the passage any more.
+- A wall that is replaced meanwhile is cut for as long as the new one takes, with the work done so far kept. One that is gone is
+  passed at once. If a door, a machine or a wall that can't be cut stands there instead, the head lets go.
+- A window is only ever cut alone.
 
 ## What the other ship can do
 

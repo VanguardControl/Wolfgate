@@ -7,6 +7,8 @@ wg-boarding-tube-verb-let-go = Let Go of Ship
 
 wg-boarding-tube-latching = The cutting head latches on.
 wg-boarding-tube-cutting = The cutting head starts to cut.
+wg-boarding-tube-outer = The outer wall is through. The head goes on into the next.
+wg-boarding-tube-blocked = The cutting head lets go. Something it can't cut stands behind the wall now.
 wg-boarding-tube-through = The hull is open. The way in is clear.
 wg-boarding-tube-released = The cutting head lets go.
 wg-boarding-tube-prying = Someone pries at the boarding clamp!
@@ -20,7 +22,14 @@ wg-boarding-tube-refuse-askew = That hull isn't square to the cutting head.
 wg-boarding-tube-refuse-no-wall = There is no wall or window to cut there.
 wg-boarding-tube-refuse-door = That is a door. The head only cuts walls and windows.
 wg-boarding-tube-refuse-hard = That wall is too hard to cut.
-wg-boarding-tube-refuse-thick = Behind that wall is another wall, a machine or no floor.
+wg-boarding-tube-refuse-floor = There is no floor behind { $walls ->
+    [one] that wall
+   *[other] those two walls
+}.
+wg-boarding-tube-refuse-behind = Behind { $walls ->
+    [one] that wall
+   *[other] those two walls
+} is { INDEFINITE($thing) } { $thing }.
 wg-boarding-tube-refuse-zone = Not in a safe zone. The station has seen you try.
 wg-boarding-tube-refuse-protected = That ship is protected, docked to a station or fixed in place.
 wg-boarding-tube-refuse-docked = That ship is docked to yours.

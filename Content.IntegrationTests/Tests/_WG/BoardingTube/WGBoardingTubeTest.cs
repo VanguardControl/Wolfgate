@@ -64,11 +64,18 @@ public sealed class WGBoardingTubeTest
         LetGo,
     }
 
+    public enum Stage
+    {
+        Cutting,
+        BetweenTwoWalls,
+        Open,
+    }
+
     private sealed record Scene(Ship Ship, Entity<WGBoardingTubeComponent, WGDockingTubeComponent> Tube, Entity<MapGridComponent> Other);
 
     /// <summary>A ship with its boarding tube out, and another a little off its end with a wall square to it.</summary>
     private static async Task<Scene> Build(TestPair pair, float gap = 0.6f, float skew = 0f, string wall = "WallSolid", float aside = 0f,
-        bool shield = false)
+        bool shield = false, string? second = null)
     {
         var server = pair.Server;
         var entMan = server.EntMan;
@@ -97,6 +104,8 @@ public sealed class WGBoardingTubeTest
                     entMan.SpawnAttachedTo(tile == Wall ? wall : "WallSolid", At(other, tile));
             }
 
+            if (second != null)
+                entMan.SpawnAttachedTo(second, At(other, Inside));
             entMan.EnsureComponent<GridAtmosphereComponent>(other);
         });
         await server.WaitRunTicks(30);
@@ -105,7 +114,7 @@ public sealed class WGBoardingTubeTest
             for (var x = 1; x < 6; x++)
             {
                 for (var y = 1; y < 6; y++)
-                    server.System<AtmosphereSystem>().GetTileMixture(other.Owner, null, new Vector2i(x, y), true)!.AdjustMoles(Gas.Nitrogen, Atmospherics.MolesCellStandard);
+                    server.System<AtmosphereSystem>().GetTileMixture(other.Owner, null, new Vector2i(x, y), true)?.AdjustMoles(Gas.Nitrogen, Atmospherics.MolesCellStandard);
             }
         });
         if (shield)
@@ -148,6 +157,21 @@ public sealed class WGBoardingTubeTest
         });
         await pair.RunSeconds(2);
         Assert.That(scene.Tube.Comp1.Phase, Is.EqualTo(WGBoardingPhase.Open));
+    }
+
+    /// <summary>Latches on to a hull of two walls and gets through the outer one.</summary>
+    private static async Task CutOuter(TestPair pair, Scene scene)
+    {
+        await Latch(pair, scene);
+        await pair.RunSeconds(4);
+        await pair.Server.WaitAssertion(() =>
+        {
+            Assert.That(scene.Tube.Comp1.Walls, Is.EqualTo(2));
+            scene.Tube.Comp1.Done = scene.Tube.Comp1.First;
+        });
+        await pair.RunSeconds(1);
+        Assert.That(scene.Tube.Comp1.Through, Is.EqualTo(1), "The outer wall still stands.");
+        Assert.That(scene.Tube.Comp1.Phase, Is.EqualTo(WGBoardingPhase.Cutting));
     }
 
     private static List<EntityUid> WallsOn(IEntityManager entMan, Entity<MapGridComponent> grid, Vector2i tile)
@@ -238,24 +262,31 @@ public sealed class WGBoardingTubeTest
 
     /// <summary>What the crew of the other ship, or of this one, can do about it, while it cuts and once it is through.</summary>
     [Test]
-    public async Task ItCanBeBeaten([Values] Counter counter, [Values] bool open)
+    public async Task ItCanBeBeaten([Values] Counter counter, [Values] Stage stage)
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
         var server = pair.Server;
         var entMan = server.EntMan;
-        var scene = await Build(pair);
-        if (open)
+        var scene = await Build(pair, second: stage == Stage.BetweenTwoWalls ? "WallSolid" : null);
+        switch (stage)
         {
-            await CutThrough(pair, scene);
-        }
-        else
-        {
-            await Latch(pair, scene);
-            await pair.RunSeconds(5);
+            case Stage.Open:
+                await CutThrough(pair, scene);
+                break;
+            case Stage.BetweenTwoWalls:
+                await CutOuter(pair, scene);
+                break;
+            default:
+                await Latch(pair, scene);
+                await pair.RunSeconds(5);
+                break;
         }
 
         var tube = scene.Tube;
         var mark = tube.Comp1.Mark!.Value;
+        var from = stage == Stage.BetweenTwoWalls ? Inside - new Vector2i(0, 1) : Inside;
+        var air = 0f;
+        await server.WaitPost(() => air = AirIn(server, scene.Other));
         var away = await pair.CreateTestMap();
         EntityUid person = default;
         await server.WaitAssertion(() =>
@@ -278,8 +309,8 @@ public sealed class WGBoardingTubeTest
                         new EntityCoordinates(away.MapUid, new Vector2(300, 300)), Angle.Zero, 8f, 6f);
                     break;
                 case Counter.Pry:
-                    person = entMan.SpawnAttachedTo("MobHuman", At(scene.Other, Inside));
-                    var crowbar = entMan.SpawnAttachedTo("Crowbar", At(scene.Other, Inside));
+                    person = entMan.SpawnAttachedTo("MobHuman", At(scene.Other, from));
+                    var crowbar = entMan.SpawnAttachedTo("Crowbar", At(scene.Other, from));
                     server.System<Content.Shared.Hands.EntitySystems.SharedHandsSystem>().TryPickupAnyHand(person, crowbar, checkActionBlocker: false);
                     Assert.That(server.System<SharedInteractionSystem>().InRangeUnobstructed(person, mark), Is.True, "They can't reach the clamp.");
                     server.System<SharedInteractionSystem>().InteractUsing(person, crowbar, mark, entMan.GetComponent<TransformComponent>(mark).Coordinates);
@@ -304,7 +335,15 @@ public sealed class WGBoardingTubeTest
             Assert.That(tube.Comp2.Grip, Is.Null);
             Assert.That(tube.Comp2.Torn, Is.EqualTo(counter != Counter.LetGo));
             Assert.That(entMan.EntityExists(mark), Is.False);
-            Assert.That(WallsOn(entMan, scene.Other, Wall), open ? Is.Empty : Is.Not.Empty);
+            Assert.That(WallsOn(entMan, scene.Other, Wall), stage == Stage.Cutting ? Is.Not.Empty : Is.Empty);
+            Assert.That(entMan.EntityQuery<WGBoardingMarkComponent>(true), Is.Empty);
+            if (stage == Stage.BetweenTwoWalls)
+            {
+                Assert.That(WallsOn(entMan, scene.Other, Inside), Is.Not.Empty, "The inner wall went as well.");
+                if (counter != Counter.Jump)
+                    Assert.That(AirIn(server, scene.Other), Is.GreaterThan(air * 0.95f), "Air gets out through the inner wall.");
+            }
+
             Assert.That(entMan.HasComponent<WGBoardingRestComponent>(scene.Other), Is.True);
             Assert.That(entMan.TryGetComponent<JointComponent>(scene.Other, out var joints) && joints.JointCount > 0, Is.False, "The ships are still joined.");
             AssertNoLeftovers(server);
@@ -343,7 +382,20 @@ public sealed class WGBoardingTubeTest
             Refused("hiding", () => server.System<ShuttleSystem>().AddIFFFlag(scene.Ship.Grid, IFFFlags.Hide), () => server.System<ShuttleSystem>().RemoveIFFFlag(scene.Ship.Grid, IFFFlags.Hide));
 
             EntityUid thing = default;
-            Refused("a second wall", () => thing = entMan.SpawnAttachedTo("WallSolid", At(other, Inside)), () => entMan.DeleteEntity(thing));
+            foreach (var id in new[] { "Window", "WallPlastitaniumIndestructible" })
+            {
+                Refused($"{id} behind", () => thing = entMan.SpawnAttachedTo(id, At(other, Inside)), () => entMan.DeleteEntity(thing));
+            }
+
+            var further = Inside - new Vector2i(0, 1);
+            var second = entMan.SpawnAttachedTo("WallSolid", At(other, Inside));
+            foreach (var id in new[] { "WallSolid", "Window", "Autolathe" })
+            {
+                Refused($"{id} behind two walls", () => thing = entMan.SpawnAttachedTo(id, At(other, further)), () => entMan.DeleteEntity(thing));
+            }
+
+            Refused("no floor behind two walls", () => maps.SetTile(other, further, Tile.Empty), () => maps.SetTile(other, further, new Tile(1)));
+            entMan.DeleteEntity(second);
             Refused("a machine behind", () => thing = entMan.SpawnAttachedTo("Autolathe", At(other, Inside)), () => entMan.DeleteEntity(thing));
             Refused("no floor behind", () => maps.SetTile(other, Inside, Tile.Empty), () => maps.SetTile(other, Inside, new Tile(1)));
             foreach (var id in new[] { "AirlockShuttle", "WallPlastitaniumIndestructible", null })
@@ -379,6 +431,136 @@ public sealed class WGBoardingTubeTest
             Assert.That(pair.Server.System<WGBoardingTubeSystem>().TryLatch(scene.Tube), Is.EqualTo(seconds != null));
             if (seconds is { } time)
                 Assert.That(scene.Tube.Comp1.Need.TotalSeconds, Is.EqualTo(time).Within(1));
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// Two walls take the time of both. The outer one goes first and no air is lost at any point, until the tube lets go of a
+    /// hole that is open right through.
+    /// </summary>
+    [Test]
+    public async Task CutsThroughTwoWalls()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var scene = await Build(pair, gap: 0.9f, skew: 6f, aside: 0.3f, second: "WallSolid");
+        var comp = scene.Tube.Comp1;
+        var air = 0f;
+        await server.WaitPost(() =>
+        {
+            server.System<ShipRepairSystem>().GenerateRepairData(scene.Other);
+            air = AirIn(server, scene.Other);
+        });
+        Assert.That(air, Is.GreaterThan(1000f), "Precondition: the other ship has air.");
+        await CutOuter(pair, scene);
+        await pair.RunSeconds(5);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(comp.Need, Is.EqualTo(TimeSpan.FromSeconds(50)));
+            Assert.That(WallsOn(entMan, scene.Other, Wall), Is.Empty);
+            Assert.That(WallsOn(entMan, scene.Other, Inside), Is.Not.Empty);
+            Assert.That(entMan.GetComponent<TransformComponent>(comp.Mark!.Value).LocalPosition, Is.EqualTo(new Vector2(Inside.X + 0.5f, Inside.Y + 0.5f)), "The cut isn't on the inner wall.");
+            Assert.That(entMan.GetComponent<DoorComponent>(scene.Tube.Comp2.FittedPort!.Value).State, Is.EqualTo(DoorState.Closed));
+            Assert.That(AirIn(server, scene.Other), Is.GreaterThan(air * 0.95f));
+            comp.Done = comp.Need;
+        });
+        await pair.RunSeconds(5);
+        EntityUid person = default;
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(comp.Phase, Is.EqualTo(WGBoardingPhase.Open));
+            Assert.That(WallsOn(entMan, scene.Other, Inside), Is.Empty);
+            Assert.That(entMan.EntityQuery<WGBoardingMarkComponent>(true), Has.Exactly(2).Items);
+            Assert.That(AirIn(server, scene.Other), Is.GreaterThan(air * 0.95f), "The hole lets the air out while the tube seals it.");
+            person = entMan.SpawnAttachedTo("MobHuman", At(scene.Ship.Grid, new Vector2i(3, -3)));
+        });
+        for (var i = 0; i < 75; i++)
+        {
+            await server.WaitPost(() => server.System<SharedPhysicsSystem>().SetLinearVelocity(person, new Vector2(0, -3)));
+            await pair.RunTicksSync(1);
+        }
+
+        await server.WaitAssertion(() =>
+        {
+            var xform = entMan.GetComponent<TransformComponent>(person);
+            Assert.That(xform.GridUid, Is.EqualTo(scene.Other.Owner), "They didn't get aboard.");
+            Assert.That(xform.LocalPosition.Y, Is.LessThan(5f), "They are stuck in the hole.");
+            server.System<WGBoardingTubeSystem>().LetGo(scene.Tube);
+        });
+        await pair.RunSeconds(10);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.EntityQuery<WGBoardingMarkComponent>(true), Is.Empty);
+            Assert.That(WallsOn(entMan, scene.Other, Wall).Concat(WallsOn(entMan, scene.Other, Inside)), Is.Empty);
+            Assert.That(AirIn(server, scene.Other), Is.LessThan(air * 0.8f), "The hole is sealed by nothing.");
+            var parts = entMan.GetComponent<ShipRepairDataComponent>(scene.Other).Chunks.Values.SelectMany(chunk => chunk.Entities.Values).ToList();
+            foreach (var at in new[] { new Vector2(3.5f, 6.5f), new Vector2(3.5f, 5.5f) })
+            {
+                var wall = parts.Single(part => part.LocalPosition == at);
+                Assert.That(entMan.EntityExists(entMan.GetEntity(wall.OriginalEntity!.Value)), Is.False, "A repair device takes a wall for still there.");
+            }
+
+            AssertNoLeftovers(server);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>What becomes of the cut when the crew takes a wall away or puts something else there before its turn or during it.</summary>
+    [TestCase("outer", null, WGBoardingPhase.Cutting, 50)]
+    [TestCase("outer", "WallReinforced", WGBoardingPhase.Cutting, 63)]
+    [TestCase("outer", "AirlockShuttle", WGBoardingPhase.None, 0)]
+    [TestCase("inner", null, WGBoardingPhase.Open, 0)]
+    [TestCase("inner", "WallReinforced", WGBoardingPhase.Cutting, 63)]
+    [TestCase("inner", "AirlockShuttle", WGBoardingPhase.None, 0)]
+    [TestCase("inner", "Autolathe", WGBoardingPhase.None, 0)]
+    [TestCase("inner", "WallPlastitaniumIndestructible", WGBoardingPhase.None, 0)]
+    [TestCase("inner early", null, WGBoardingPhase.Open, 0)]
+    [TestCase("inner early", "Autolathe", WGBoardingPhase.None, 0)]
+    public async Task AWallChangesMeanwhile(string which, string? becomes, WGBoardingPhase phase, int seconds)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var scene = await Build(pair, second: "WallSolid");
+        var comp = scene.Tube.Comp1;
+        if (which == "inner")
+        {
+            await CutOuter(pair, scene);
+        }
+        else
+        {
+            await Latch(pair, scene);
+            await pair.RunSeconds(5);
+        }
+
+        var tile = which == "outer" ? Wall : Inside;
+        await server.WaitPost(() =>
+        {
+            entMan.DeleteEntity(WallsOn(entMan, scene.Other, tile).Single());
+            if (becomes != null)
+                entMan.SpawnAttachedTo(becomes, At(scene.Other, tile));
+            if (which == "inner early")
+                comp.Done = comp.First;
+        });
+        await pair.RunSeconds(2);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(comp.Phase, Is.EqualTo(phase));
+            Assert.That(scene.Tube.Comp2.Torn, Is.False);
+            if (phase == WGBoardingPhase.Cutting)
+            {
+                Assert.That(comp.Need.TotalSeconds, Is.EqualTo(seconds).Within(1));
+                Assert.That(comp.Through, Is.EqualTo(which == "inner" || becomes == null ? 1 : 0));
+                Assert.That(comp.Done, Is.GreaterThanOrEqualTo(comp.Through == 1 ? comp.First : TimeSpan.FromSeconds(1)), "Work already done is lost.");
+            }
+            else if (phase == WGBoardingPhase.None)
+            {
+                Assert.That(entMan.EntityQuery<WGBoardingMarkComponent>(true), Is.Empty);
+                Assert.That(WallsOn(entMan, scene.Other, tile), Is.Not.Empty, "It took what it can't cut.");
+                Assert.That(entMan.HasComponent<WGBoardingRestComponent>(scene.Other), Is.True);
+            }
         });
         await pair.CleanReturnAsync();
     }

@@ -24,12 +24,14 @@ using Robust.Shared.Physics.Components;
 using Robust.Shared.Physics.Dynamics.Joints;
 using Robust.Shared.Physics.Systems;
 using Robust.Shared.Player;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 
 namespace Content.Server._WG.BoardingTube;
 
 /// <summary>
-/// Boarding tubes: a docking tube whose end latches on to the bare hull of another ship and cuts a hole a tile wide in it.
+/// Boarding tubes: a docking tube whose end latches on to the bare hull of another ship and cuts a hole a tile wide in it,
+/// through up to two walls.
 /// The grip is a joint of its own and no dock, so the two ships never jump as one. The ship it holds can shoot the passage,
 /// fly off, jump or pry the clamp off from inside; the passage then tears like any other.
 /// </summary>
@@ -186,7 +188,10 @@ public sealed partial class WGBoardingTubeSystem : EntitySystem
         comp.Tile = spot.Tile;
         comp.Outside = spot.Outside;
         comp.Done = TimeSpan.Zero;
-        comp.Need = CutTime(comp, spot.Health);
+        comp.Walls = spot.Walls;
+        comp.Through = 0;
+        comp.First = spot.First;
+        comp.Need = spot.Need;
         comp.LatchedAt = now;
         comp.NextLook = now + comp.LookTime;
         comp.NextNotice = now;
@@ -213,7 +218,7 @@ public sealed partial class WGBoardingTubeSystem : EntitySystem
             joint.Damping = damping;
         }
 
-        comp.Mark = SpawnMark(uid, spot.Grid, comp, WGDockingTubePiece.Cut);
+        comp.Mark = SpawnMark(uid, spot.Grid, comp, comp.InnerTile, WGDockingTubePiece.Cut, "WGBoardingTubeCut");
         EnsureComp<WGBoardingTubeActiveComponent>(uid);
         _tubes.SetGrip((uid, tube), joint, spot.Grid, comp.LatchTime + SettleTime);
         _stasis.Pin(spot.Grid, PinReason(uid));
@@ -236,12 +241,11 @@ public sealed partial class WGBoardingTubeSystem : EntitySystem
         return time < comp.MostCutTime ? time : comp.MostCutTime;
     }
 
-    private EntityUid SpawnMark(EntityUid tube, EntityUid grid, WGBoardingTubeComponent comp, WGDockingTubePiece piece)
+    private EntityUid SpawnMark(EntityUid tube, EntityUid grid, WGBoardingTubeComponent comp, Vector2i tile, WGDockingTubePiece piece, EntProtoId proto)
     {
-        var proto = piece == WGDockingTubePiece.Collar ? "WGBoardingTubeCollar" : "WGBoardingTubeCut";
         // The cut faces into the ship, the collar out of it.
         var way = piece == WGDockingTubePiece.Collar ? (Vector2) comp.Outside : -(Vector2) comp.Outside;
-        var mark = SpawnAttachedTo(proto, new EntityCoordinates(grid, (Vector2) comp.Tile + new Vector2(0.5f, 0.5f)), rotation: way.ToWorldAngle());
+        var mark = SpawnAttachedTo(proto, new EntityCoordinates(grid, (Vector2) tile + new Vector2(0.5f, 0.5f)), rotation: way.ToWorldAngle());
         EnsureComp<WGBoardingMarkComponent>(mark).Tube = tube;
         _styles.Fit(mark, tube, piece);
         return mark;
@@ -289,7 +293,9 @@ public sealed partial class WGBoardingTubeSystem : EntitySystem
         // A hull cut in two between the clamp and the rest of the joint, or the wall's own floor shot away.
         if (comp.Mark is not { } mark || TerminatingOrDeleted(mark) || Transform(mark).GridUid != target
             || tube.Grip?.BodyAUid != Transform(uid).GridUid || !TryComp<MapGridComponent>(target, out var grid)
-            || !_maps.TryGetTile(grid, comp.Tile, out var tile) || tile.IsEmpty)
+            || !_maps.TryGetTile(grid, comp.Tile, out var tile) || tile.IsEmpty
+            || !_maps.TryGetTile(grid, comp.InnerTile, out var innerTile) || innerTile.IsEmpty
+            || comp.Sleeve is { } sleeve && (TerminatingOrDeleted(sleeve) || Transform(sleeve).GridUid != target))
         {
             _tubes.Tear((uid, tube), "wg-docking-tube-torn-hit");
             return;
@@ -312,7 +318,10 @@ public sealed partial class WGBoardingTubeSystem : EntitySystem
 
         if (TerminatingOrDeleted(comp.Wall))
         {
-            Breach(ent, target);
+            if (comp.Walls == 1)
+                Breach(ent, target);
+            else
+                TakeOn(ent, (target, grid));
             return;
         }
 
@@ -320,8 +329,84 @@ public sealed partial class WGBoardingTubeSystem : EntitySystem
             return;
 
         comp.Done += comp.LookTime;
-        if (comp.Done >= comp.Need)
+        if (comp.Through + 1 < comp.Walls)
+        {
+            if (comp.Done >= comp.First)
+                OpenOuter(ent, (target, grid));
+        }
+        else if (comp.Done >= comp.Need)
+        {
             Breach(ent, target);
+        }
+    }
+
+    /// <summary>
+    /// The outer of two walls is through: a sleeve takes its place, the end of the passage stays shut and the cut goes on into
+    /// the inner one, which still holds the air.
+    /// </summary>
+    private void OpenOuter(Entity<WGBoardingTubeComponent, WGDockingTubeComponent> ent, Entity<MapGridComponent> target)
+    {
+        var (uid, comp, _) = ent;
+        var sleeve = SpawnMark(uid, target, comp, comp.Tile, WGDockingTubePiece.Collar, "WGBoardingTubeSleeve");
+        comp.Sleeve = sleeve;
+        foreach (var part in FindWall(target, comp.Tile, out _, out _))
+        {
+            Del(part);
+        }
+
+        comp.Through = 1;
+        if (comp.Done < comp.First)
+            comp.Done = comp.First;
+
+        _styles.SetLook(sleeve, WGDockingTubeLook.Out);
+        _audio.PlayPvs(_styles.GetStyle(uid).BreachSound, sleeve);
+        TellBoarders(uid, "wg-boarding-tube-outer");
+        _adminLog.Add(LogType.Action, LogImpact.Medium, $"{ToPrettyString(uid):tube} cut through the outer wall of {ToPrettyString(target.Owner):target}");
+        TakeOn(ent, target);
+    }
+
+    /// <summary>
+    /// Finds what there is to cut now in the wall that is next, as either of two may be gone or another by then. Work done
+    /// stays done. It lets go when something stands there that it can't cut.
+    /// </summary>
+    private void TakeOn(Entity<WGBoardingTubeComponent, WGDockingTubeComponent> ent, Entity<MapGridComponent> target)
+    {
+        var (uid, comp, _) = ent;
+        var outer = comp.Through == 0;
+        var tile = outer ? comp.Tile : comp.InnerTile;
+        var parts = FindWall(target, tile, out var health, out var refusal);
+        if (parts.Count > 0)
+        {
+            var time = CutTime(comp, health);
+            comp.Wall = parts[0];
+            comp.Need = outer ? comp.Need - comp.First + time : comp.First + time;
+            if (outer)
+                comp.First = time;
+            return;
+        }
+
+        if (refusal != null || InTheWay(target, tile) != null)
+        {
+            _popup.PopupEntity(Loc.GetString("wg-boarding-tube-blocked"), uid, PopupType.MediumCaution);
+            _audio.PlayPvs(_styles.GetStyle(uid).DenySound, uid);
+            _adminLog.Add(LogType.Action, LogImpact.Medium, $"{ToPrettyString(uid):tube} let go of {ToPrettyString(target.Owner):target}: something else stands in the way");
+            Drop(ent);
+        }
+        else if (outer)
+        {
+            OpenOuter(ent, target);
+        }
+        else
+        {
+            Breach(ent, target);
+        }
+    }
+
+    /// <summary>Shows a popup at the tube to the people on its own ship. The other crew has its alarm.</summary>
+    private void TellBoarders(EntityUid tube, LocId message)
+    {
+        if (Transform(tube).GridUid is { } own)
+            _popup.PopupEntity(Loc.GetString(message), tube, Filter.Empty().AddInGrid(own, EntityManager), true, PopupType.Medium);
     }
 
     /// <summary>The wall is through: it goes, the collar takes its place and the end of the passage opens on to it.</summary>
@@ -333,8 +418,8 @@ public sealed partial class WGBoardingTubeSystem : EntitySystem
 
         // The collar first, so the air never finds the hole open.
         var cut = comp.Mark;
-        comp.Mark = SpawnMark(uid, target, comp, WGDockingTubePiece.Collar);
-        foreach (var part in FindWall((target, grid), comp.Tile, out _, out _))
+        comp.Mark = SpawnMark(uid, target, comp, comp.InnerTile, WGDockingTubePiece.Collar, comp.Walls == 1 ? "WGBoardingTubeCollar" : "WGBoardingTubeLiner");
+        foreach (var part in FindWall((target, grid), comp.InnerTile, out _, out _))
         {
             Del(part);
         }
@@ -344,6 +429,7 @@ public sealed partial class WGBoardingTubeSystem : EntitySystem
 
         comp.Phase = WGBoardingPhase.Open;
         comp.Wall = null;
+        comp.Through = comp.Walls;
         _tubes.SetCutting((uid, tube), false);
         _styles.SetLook(comp.Mark.Value, WGDockingTubeLook.Out);
         if (TryComp<DoorComponent>(head, out var door))
@@ -355,10 +441,7 @@ public sealed partial class WGBoardingTubeSystem : EntitySystem
 
         var style = _styles.GetStyle(uid);
         _audio.PlayPvs(style.BreachSound, comp.Mark.Value);
-        // Only the boarders' own ship hears that the way is clear; the other crew has its alarm.
-        if (Transform(uid).GridUid is { } own)
-            _popup.PopupEntity(Loc.GetString("wg-boarding-tube-through"), uid, Filter.Empty().AddInGrid(own, EntityManager), true, PopupType.Medium);
-
+        TellBoarders(uid, "wg-boarding-tube-through");
         StopAlarm(target);
         Announce(target, Loc.GetString("wg-boarding-tube-pa-open", ("side", SideName(comp.Outside))));
         FlagHelms(target, Loc.GetString("wg-boarding-tube-helm-open", ("side", SideName(comp.Outside))));
@@ -368,10 +451,13 @@ public sealed partial class WGBoardingTubeSystem : EntitySystem
     /// <summary>Logs every player who comes through the hole, once.</summary>
     private void WatchHole(Entity<WGBoardingTubeComponent, WGDockingTubeComponent> ent, Entity<MapGridComponent> target)
     {
-        foreach (var uid in _lookup.GetLocalEntitiesIntersecting(target, ent.Comp1.Tile, 0f, LookupFlags.Uncontained, target.Comp))
+        for (var i = 0; i < ent.Comp1.Walls; i++)
         {
-            if (HasComp<ActorComponent>(uid) && ent.Comp1.Seen.Add(uid))
-                _adminLog.Add(LogType.Action, LogImpact.Medium, $"{ToPrettyString(uid):player} is in the hole {ToPrettyString(ent.Owner):tube} cut in {ToPrettyString(target.Owner):target}");
+            foreach (var uid in _lookup.GetLocalEntitiesIntersecting(target, ent.Comp1.Tile - ent.Comp1.Outside * i, 0f, LookupFlags.Uncontained, target.Comp))
+            {
+                if (HasComp<ActorComponent>(uid) && ent.Comp1.Seen.Add(uid))
+                    _adminLog.Add(LogType.Action, LogImpact.Medium, $"{ToPrettyString(uid):player} is in the hole {ToPrettyString(ent.Owner):tube} cut in {ToPrettyString(target.Owner):target}");
+            }
         }
     }
 
@@ -414,6 +500,9 @@ public sealed partial class WGBoardingTubeSystem : EntitySystem
         if (comp.Mark is { } mark && !TerminatingOrDeleted(mark))
             Del(mark);
 
+        if (comp.Sleeve is { } sleeve && !TerminatingOrDeleted(sleeve))
+            Del(sleeve);
+
         if (comp.Target is { } target && !TerminatingOrDeleted(target))
         {
             EnsureComp<WGBoardingRestComponent>(target).Until = _timing.CurTime + comp.Rest;
@@ -422,6 +511,7 @@ public sealed partial class WGBoardingTubeSystem : EntitySystem
         }
 
         comp.Mark = null;
+        comp.Sleeve = null;
         comp.Wall = null;
         comp.Target = null;
         comp.Seen.Clear();

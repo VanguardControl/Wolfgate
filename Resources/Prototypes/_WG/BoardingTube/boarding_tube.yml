@@ -173,3 +173,32 @@
     airBlockedDirection:
     - South
   - type: WGBoardingMark
+
+# In the hole in the outer of two walls. It closes the sides as well, where the hull may have nothing beside it.
+- type: entity
+  parent: WGBoardingTubeCollar
+  id: WGBoardingTubeSleeve
+  categories: [ HideSpawnMenu ]
+  save: false
+  components:
+  - type: Airtight
+    fixVacuum: true
+    noAirWhenFullyAirBlocked: false
+    airBlockedDirection:
+    - South
+    - East
+    - West
+
+# In the hole in the inner one, open to the sleeve.
+- type: entity
+  parent: WGBoardingTubeCollar
+  id: WGBoardingTubeLiner
+  categories: [ HideSpawnMenu ]
+  save: false
+  components:
+  - type: Airtight
+    fixVacuum: true
+    noAirWhenFullyAirBlocked: false
+    airBlockedDirection:
+    - East
+    - West
