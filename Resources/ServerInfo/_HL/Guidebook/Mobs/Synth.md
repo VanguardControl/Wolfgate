@@ -20,7 +20,8 @@
   - They receive [color=#8147ff]40% more Shock damage[/color], [color=#B9BF93]25% less Blunt damage[/color], [color=#B9BF93]10% less Slash damage[/color], [color=#ffa500]5% more Piercing damage[/color], [color=#B9BF93]15% less Heat damage[/color], [color=#1e90ff]40% less Cold damage[/color], and [color=#B9BF93]20% less Radiation damage[/color].
   - Attacks do a Synth [color=#B9BF93]no Poison damage[/color], but poison it [color=red]swallows[/color] still hurts. It is [color=#C8FF75]not immune to Cellular damage[/color].
   - Vacuum [color=red]hurts[/color] a Synth. They don't need air, but low pressure deals Blunt damage without a pressure suit.
-  - They have a built-in radio on the [color=#1fb0ff]Trinary[/color] channel, which only Synths have.
+  - They have a built-in radio on [color=#1fb0ff]Trinary[/color] ([color=#1fb0ff]:\][/color]), the channel all machine people share.
+  - They can give readings, offer someone a line on their headset, keep a service record and fit limb kits: see [Machine Systems](WGMachineSystems).
   - EMPs are [color=red]dangerous[/color] but not lethal, capable of [color=yellow]completely depleting their internal battery[/color], and they also cause temporary movement impairment and blindness.
 
   <Box>
@@ -36,3 +37,36 @@
   - Nanites function as the most effective means of treatment for Synth injuries, despite a [color=red]dangerous OD at >10.5 units[/color], and can be [color=yellow]created via chemistry[/color] using an [color=yellow]electrolysis[/color] machine. [color=red]Warning! Nanites are incredibly lethal to organic species and should be handled with extreme caution![/color]
   - Nanite fuel is a different reagent. It powers [color=yellow]nanite applicators[/color], repairs nothing when swallowed and [color=red]poisons whoever drinks it[/color], Synths included.
 
+  ## Chassis Fittings
+
+  A Synth's chest holds three working parts no other machine person has. They are on the [color=yellow]FITTINGS[/color] tab of the chassis panel, and none of them works in another body.
+
+  <Box>
+    <GuideEntityEmbed Entity="WGSynthSpareCradle"/>
+    <GuideEntityEmbed Entity="OrganSynthKidneys"/>
+    <GuideEntityEmbed Entity="OrganSynthStomach"/>
+  </Box>
+
+  ### Spare Bay
+
+  - The SPARE slot holds a red brick. Open the bay, pull the brick and seat a [color=yellow]spare bay cradle[/color] from the exosuit fabricator, then use one cyborg module on yourself.
+  - [color=yellow]Fold Tools[/color] brings the module's tools out on extra hands and leaves your own two free. The drop key folds them in.
+  - Only work modules fit. Sheets, cable, bandages and bags stay in the module: a Synth carries those by hand.
+  - Tools draw 1 charge a second while out, so a standard cell lasts under 9 minutes.
+  - They fold in when you are cuffed, stunned, shoved, down or put inside something, and when the bay opens. An EMP [color=red]locks them in for 30 seconds[/color].
+
+  ### Energy Coil
+
+  - The coil holds [color=yellow]20,000[/color] charge. Right-click an APC to draw 5,000 in 4 seconds. It comes out of that ship's power.
+  - Right-click a machine with no power and keep a free hand on it: it runs on your coil until you let go, move or are hurt. A console takes about 200 a second and an airlock 20. Anything over 1,000, every thruster and every ship weapon refuses.
+  - Right-click a tool, a suit, a cell, a cyborg or another machine person to charge it. The panel moves charge to your own cell.
+  - Weapons, and cells and magazines made for them, take half of what you spend, one a minute.
+  - Above half full the coil hums and glows. Shock then hurts [color=red]twice as much[/color], and an EMP or a pulled coil dumps the charge into you: 4 seconds stunned and two limbs shorted.
+
+  ### Converter
+
+  - Right-click sheets, iron ore, quartz, scrap or broken gear to feed it. You keep 70% of the metal, glass and plastic, up to 30 sheets. Every 10 sheets slow you by 3%.
+  - Hold a plain tool, light, cable or machine part and right-click it to learn it in 10 seconds. You remember 12 patterns for the shift, and they stay in the converter.
+  - Print from the panel for 40 charge and the usual material. You can walk and not run while it prints.
+  - What you print can't be sold as it is, and your converter won't take it back.
+  - A hit on your torso with the bay open [color=red]spills the store[/color]. So does pulling the converter.

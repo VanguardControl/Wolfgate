@@ -15,6 +15,7 @@ public sealed class LanguageLessonTest
 {
     private const string Alert = "WGLanguageLesson";
     private const string Language = "Draconic";
+    private const string OtherLanguage = "Canilunzt";
 
     [Test]
     public async Task ThreeLessonsTeachOneLanguage()
@@ -100,7 +101,32 @@ public sealed class LanguageLessonTest
         var entMan = server.EntMan;
         var map = await pair.CreateTestMap();
         var lessons = entMan.System<WGLanguageLessonSystem>();
+        var languages = entMan.System<LanguageSystem>();
+        var ask = entMan.System<WGPlayerAskSystem>();
         var other = await server.AddDummySession("other");
+
+        // The other player is one lesson short of a language of their own, so a lesson too many would show.
+        EntityUid student = default, vulpkanin = default;
+        await server.WaitPost(() =>
+        {
+            student = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
+            vulpkanin = entMan.SpawnAttachedTo("MobVulpkanin", map.GridCoords.Offset(new Vector2(1f, 0f)));
+            VacuumProof.Protect(entMan, student);
+            VacuumProof.Protect(entMan, vulpkanin);
+            server.PlayerMan.SetAttachedEntity(other, student);
+        });
+        for (var i = 0; i < 2; i++)
+        {
+            await server.WaitAssertion(() =>
+            {
+                var rules = entMan.GetComponent<WGLanguageLearnerComponent>(student).Rules;
+                rules.Length = TimeSpan.FromSeconds(1);
+                rules.Spacing = TimeSpan.Zero;
+                Assert.That(lessons.TryRequest(student, student, vulpkanin, OtherLanguage, rules), Is.True);
+                Assert.That(ask.TryAccept(vulpkanin, Alert), Is.True);
+            });
+            await pair.RunSeconds(1.5f);
+        }
 
         EntityUid pupil = default;
         await server.WaitAssertion(() =>
@@ -114,7 +140,8 @@ public sealed class LanguageLessonTest
             var rules = entMan.GetComponent<WGLanguageLearnerComponent>(pupil).Rules;
             rules.Length = TimeSpan.FromSeconds(1);
             Assert.That(lessons.TryRequest(pupil, pupil, teacher, Language, rules), Is.True);
-            Assert.That(entMan.System<WGPlayerAskSystem>().TryAccept(teacher, Alert), Is.True);
+            Assert.That(ask.TryAccept(teacher, Alert), Is.True);
+            Assert.That(lessons.GetRecord(student)?.Lessons, Is.EqualTo(2));
             server.PlayerMan.SetAttachedEntity(pair.Player, null);
             server.PlayerMan.SetAttachedEntity(other, pupil);
         });
@@ -123,7 +150,14 @@ public sealed class LanguageLessonTest
         await server.WaitAssertion(() =>
         {
             Assert.That(entMan.HasComponent<WGLessonComponent>(pupil), Is.False, "the lesson goes on for someone else");
-            Assert.That(lessons.GetRecord(pupil), Is.Null, "someone else got the credit");
+            var record = lessons.GetRecord(pupil);
+            Assert.That(record.Language.Id, Is.EqualTo(OtherLanguage));
+            Assert.That(record.Lessons, Is.EqualTo(2), "someone else got the credit");
+            Assert.That(record.Progress, Is.EqualTo(2f / 3f).Within(0.001f));
+            Assert.That(record.Learned, Is.False);
+            Assert.That(entMan.HasComponent<WGTaughtLanguageComponent>(pupil), Is.False);
+            Assert.That(languages.CanUnderstand(pupil, Language), Is.False);
+            Assert.That(languages.CanUnderstand(pupil, OtherLanguage), Is.False);
             server.PlayerMan.SetAttachedEntity(other, null);
         });
         await pair.CleanReturnAsync();
@@ -142,12 +176,14 @@ public sealed class LanguageLessonTest
             {
                 foreach (var proto in server.ProtoMan.EnumeratePrototypes<EntityPrototype>())
                 {
-                    var rules = proto.TryComp<WGLanguageTutorComponent>(out var tutor, factory) ? tutor.Rules
-                        : proto.TryComp<WGLanguageLearnerComponent>(out var learner, factory) ? learner.Rules
-                        : null;
-                    Assert.That(rules is { GoesOn: true } && rules.Spacing > TimeSpan.Zero, Is.False, proto.ID);
+                    if (proto.TryComp<WGLanguageTutorComponent>(out var tutor, factory))
+                        Assert.That(GoesOnAfterAWait(tutor.Rules), Is.False, $"{proto.ID} as a tutor");
+                    if (proto.TryComp<WGLanguageLearnerComponent>(out var learner, factory))
+                        Assert.That(GoesOnAfterAWait(learner.Rules), Is.False, $"{proto.ID} as a learner");
                 }
             });
+
+            static bool GoesOnAfterAWait(WGLessonRules rules) => rules.GoesOn && rules.Spacing > TimeSpan.Zero;
         });
         await pair.CleanReturnAsync();
     }

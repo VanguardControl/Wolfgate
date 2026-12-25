@@ -139,6 +139,11 @@ the Starlight License and others. `Docs/_WG/Contributing/AI_POLICY.md` applies t
   a brief `//` only where the intent isn't obvious. No narrative or restating comments.
 - Dependencies: `[Dependency] private X _x = default!;`, without `readonly`, in a `partial` class.
 - Every player-facing string goes through Fluent in `Resources/Locale/en-US/_WG`. No hard-coded text.
+- Title Case for anything a player clicks or reads as a name: verbs and their categories, action and alert names,
+  buttons, tabs, window titles, section headers, option, trait and dropdown names ("Point at Location"). Popups,
+  tooltips, examine lines, placeholders and prompts are sentences, and item names stay lower case. A string used both
+  as a menu entry and inside a sentence gets a `.menu` attribute for the entry. The full rule is "Player-facing text"
+  in `Wolfgate Guidelines.md`.
 - Generic or simple UI icons come from the shared Font Awesome Free set (module `FontAwesome`), not new sprites:
   `WGFontAwesome.Label(name)` for a font glyph, or where a texture is needed the PNGs in
   `Resources/Textures/_WG/FontAwesome/<Style>` (`WGFontAwesome.Sprite`/`Texture`, or
@@ -152,6 +157,12 @@ the Starlight License and others. `Docs/_WG/Contributing/AI_POLICY.md` applies t
   density.
 - A button whose action can't be undone is a `WGWarnButton` with a short label and the consequence in `Warning`,
   not a `ConfirmButton` with long `ConfirmationText` ("Buttons that can't be undone" in `Wolfgate Guidelines.md`).
+
+## Art direction
+
+Read `Docs/_WG/ArtDirection/README.md` before designing a window, a sprite, a ship or a map. It holds Aphelion's Global Art
+and Style Guidance: old-era cassette futurism as the base, new-era cyberpunk fitted on top. Windows take their colours,
+fonts and textures from the active `WolfgateSkin`, never from hex values of their own, and work in both skins.
 
 ## Engine traps
 

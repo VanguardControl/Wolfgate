@@ -32,8 +32,9 @@ public sealed partial class WGSkrellLastThoughtsComponent : Component
     [ViewVariables]
     public WGDeathFeel Feel;
 
+    /// <summary>Whether a Skrell has heard them already.</summary>
     [ViewVariables]
-    public bool Read;
+    public bool Heard;
 }
 
 /// <summary>One line, and how the voice sounded. No text if they didn't understand it.</summary>

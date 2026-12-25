@@ -103,7 +103,7 @@ public sealed partial class WGSkrellLastThoughtsSystem : EntitySystem
     private void OnSpoke(EntitySpokeEvent args)
     {
         if (args.Channel != null || !args.Language.SpeechOverride.RequireSpeech || !HasComp<MobStateComponent>(args.Source)
-            || EntityManager.Count<WGSkrellThoughtReaderComponent>() == 0)
+            || Count<WGSkrellThoughtReaderComponent>() == 0)
             return;
 
         var range = args.IsWhisper ? ChatSystem.WhisperClearRange : ChatSystem.VoiceRange;
@@ -165,7 +165,7 @@ public sealed partial class WGSkrellLastThoughtsSystem : EntitySystem
         }
 
         // Someone with a face of their own, whether or not the player is still there. No critters.
-        if (!HasComp<HumanoidAppearanceComponent>(body) || EntityManager.Count<WGSkrellThoughtReaderComponent>() == 0)
+        if (!HasComp<HumanoidAppearanceComponent>(body) || Count<WGSkrellThoughtReaderComponent>() == 0)
             return;
 
         // Most people are out cold for minutes before they die, and hear nothing then. What they had when they went down is
@@ -175,7 +175,7 @@ public sealed partial class WGSkrellLastThoughtsSystem : EntitySystem
             Forget();
             var fresh = EnsureComp<WGSkrellLastThoughtsComponent>(body);
             fresh.Until = null;
-            fresh.Read = false;
+            fresh.Heard = false;
             fresh.Lines = _heard.Where(line => line.Hearers.Contains(body)).TakeLast(MostLines).Select(line => Recall(body, line)).ToList();
         }
 
@@ -362,7 +362,7 @@ public sealed partial class WGSkrellLastThoughtsSystem : EntitySystem
         TryComp<WGSkrellLastThoughtsComponent>(target, out var thoughts);
         if (reason == null && (thoughts?.Until is not { } until || _timing.CurTime >= until))
             reason = Loc.GetString("wg-last-thoughts-silence");
-        else if (reason == null && thoughts!.Read)
+        else if (reason == null && thoughts!.Heard)
             reason = Loc.GetString("wg-last-thoughts-read");
 
         if (reason != null)
@@ -378,7 +378,7 @@ public sealed partial class WGSkrellLastThoughtsSystem : EntitySystem
     /// <summary>Tells the Skrell alone what is left, and makes it feel the end.</summary>
     private void Hear(Entity<WGSkrellThoughtReaderComponent> ent, EntityUid body, WGSkrellLastThoughtsComponent thoughts)
     {
-        thoughts.Read = true;
+        thoughts.Heard = true;
         if (TryComp<ActorComponent>(ent, out var actor))
         {
             Tell(actor.PlayerSession, Loc.GetString(thoughts.Lines.Count > 0 ? "wg-last-thoughts-header" : "wg-last-thoughts-quiet"));

@@ -139,6 +139,10 @@ namespace Content.Server.Preferences.Managers
                 return;
 
             var curPrefs = prefsData.Prefs!;
+            // WOLFGATE(Traits) START: a client can keep a trait its species was barred from later, not add it
+            if (!authoritative && profile is HumanoidCharacterProfile wgKeeper)
+                profile = Content.Shared._WG.Traits.WGClosedTraits.WithoutNew(wgKeeper, slot, curPrefs.Characters, _protos);
+            // WOLFGATE END
             var session = _playerManager.GetSessionById(userId);
 
             // WOLFGATE(Biotype) START: a client can keep a trait its biotype was barred from later, not add it
@@ -171,7 +175,7 @@ namespace Content.Server.Preferences.Managers
                 else
                     profile = humanoid
                         .WithBankBalance(HumanoidCharacterProfile.DefaultBalance)
-                        .WithPersistentData([], [], []); // Mono
+                        .WithPersistentData([Content.Server._WG.Savings.WGStartingMoney.Mark()], [], []); // Mono // WOLFGATE(Savings): a new character is marked until it has been played
             }
 
             // WOLFGATE(Augments) START: a client save can't unlock augments; new priced ones are bought from the bank here
@@ -462,7 +466,11 @@ namespace Content.Server.Preferences.Managers
             var prefs = await _db.GetPlayerPreferencesAsync(userId, cancel);
             if (prefs is null)
             {
-                return await _db.InitPrefsAsync(userId, HumanoidCharacterProfile.Random(), cancel);
+                // WOLFGATE(Savings) START: the character a new account starts with is marked too
+                // return await _db.InitPrefsAsync(userId, HumanoidCharacterProfile.Random(), cancel);
+                var first = HumanoidCharacterProfile.Random().WithPersistentData([Content.Server._WG.Savings.WGStartingMoney.Mark()], [], []);
+                return await _db.InitPrefsAsync(userId, first, cancel);
+                // WOLFGATE END
             }
 
             return prefs;

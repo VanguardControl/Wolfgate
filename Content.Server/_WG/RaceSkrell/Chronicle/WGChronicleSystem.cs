@@ -69,6 +69,7 @@ public sealed partial class WGChronicleSystem : EntitySystem
     {
         base.Initialize();
         SubscribeLocalEvent<PlayerSpawnCompleteEvent>(OnSpawned);
+        SubscribeLocalEvent<PlayerAttachedEvent>(OnPlayerAttached);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(_ =>
         {
             _chronicles.Clear();
@@ -199,6 +200,16 @@ public sealed partial class WGChronicleSystem : EntitySystem
     private void OnClosed(Entity<WGChronicleComponent> ent, ref BoundUIClosedEvent args)
     {
         ent.Comp.Answered.Remove(args.Actor);
+    }
+
+    // Someone who comes back to a body gets a new window for a book that was open all the while, and it asks again.
+    private void OnPlayerAttached(PlayerAttachedEvent args)
+    {
+        var books = EntityQueryEnumerator<WGChronicleComponent>();
+        while (books.MoveNext(out var book))
+        {
+            book.Answered.Remove(args.Entity);
+        }
     }
 
     // The pages sent at the opening can arrive before a window that the server opened.

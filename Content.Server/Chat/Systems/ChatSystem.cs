@@ -292,6 +292,8 @@ public sealed partial class ChatSystem : SharedChatSystem
         // Mono Change: Is this being sent direct
         var targetEv = new CheckTargetedSpeechEvent();
         RaiseLocalEvent(source, targetEv);
+        if (targetEv.WgSilenced) // WOLFGATE(RaceDiona): a hushed mind isn't heard inside the head or out of it
+            return;
 
         if (targetEv.Targets.Count > 0 && !targetEv.ChatTypeIgnore.Contains(desiredType))
         {
@@ -329,6 +331,8 @@ public sealed partial class ChatSystem : SharedChatSystem
         }
 
         if (desiredType == InGameICChatType.Speak && WgSpeechMuffledByVacuum(source, language)) // WOLFGATE(Speech): thin air only carries a whisper
+            desiredType = InGameICChatType.Whisper; // WOLFGATE(Speech)
+        if (desiredType == InGameICChatType.Speak && WgVoiceIsQuiet(source, language)) // WOLFGATE(Speech): a speaker who can only whisper, such as a Vox with its throat shut
             desiredType = InGameICChatType.Whisper; // WOLFGATE(Speech)
         // Otherwise, send whatever type.
         switch (desiredType)
@@ -613,7 +617,8 @@ public sealed partial class ChatSystem : SharedChatSystem
         bool ignoreActionBlocker = false
         )
     {
-        if (!_actionBlocker.CanSpeak(source) && !ignoreActionBlocker && WgRefuseSpeech(source)) // WOLFGATE(ChatInput): the sender's client puts the text back
+        // WOLFGATE(RaceSkrell): the check knows the language of the line, which was _actionBlocker.CanSpeak(source)
+        if (!WgCanSpeak(source, language) && !ignoreActionBlocker && WgRefuseSpeech(source)) // WOLFGATE(ChatInput): the sender's client puts the text back
             return;
 
         WgBeginSpeechAction(source, ref originalMessage, hideLog); // WOLFGATE(EmoteSpeech): an action typed before the words takes the verb's place
@@ -718,7 +723,8 @@ public sealed partial class ChatSystem : SharedChatSystem
         bool ignoreActionBlocker = false
         )
     {
-        if (!_actionBlocker.CanSpeak(source) && !ignoreActionBlocker && WgRefuseSpeech(source)) // WOLFGATE(ChatInput): the sender's client puts the text back
+        // WOLFGATE(RaceSkrell): the check knows the language of the line, which was _actionBlocker.CanSpeak(source)
+        if (!WgCanSpeak(source, language) && !ignoreActionBlocker && WgRefuseSpeech(source)) // WOLFGATE(ChatInput): the sender's client puts the text back
             return;
 
         var prefix = _language.GetLanguageFromPrefix(source, ref originalMessage, out var parsed, true); // Starlight: Language prefixes
@@ -782,7 +788,7 @@ public sealed partial class ChatSystem : SharedChatSystem
             // Wrapped message is the result wrapped in an "x says y" string
             string result, wrappedMessage;
             var wgNamed = wgOwnVoice; // WOLFGATE(ChatPortraits): no headshot on a whisper from someone unknown
-            if (data.Range <= WhisperClearRange)
+            if (data.Range <= WhisperClearRange || data.Observer) // WOLFGATE(Ghost): a ghost that hears all heard fragments from 2 to 5 m, and every word from further
             {
                 // Scenario 1: the listener can clearly understand the message
                 result = perceivedMessage;
@@ -1436,6 +1442,7 @@ public sealed class CheckTargetedSpeechEvent : EntityEventArgs
 {
     public List<InGameICChatType> ChatTypeIgnore = new();
     public List<EntityUid> Targets = new();
+    public bool WgSilenced; // WOLFGATE(RaceDiona): the line goes nowhere
 }
 
 /// <summary>

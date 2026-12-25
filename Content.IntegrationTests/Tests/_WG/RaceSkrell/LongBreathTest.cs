@@ -1,5 +1,8 @@
 #nullable enable
 using System;
+using System.Linq;
+using Content.Client.UserInterface.Systems.Chat;
+using Content.Server._EinsteinEngines.Language;
 using Content.Server._WG.HeldBreath;
 using Content.Server._WG.RaceSkrell.LongBreath;
 using Content.Server.Body.Components;
@@ -8,7 +11,9 @@ using Content.Shared._WG.Liquids;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Atmos;
 using Content.Shared.Damage.Systems;
+using Content.Shared.Mind;
 using Content.Shared.Stunnable;
+using Robust.Client.UserInterface;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
@@ -95,6 +100,45 @@ public sealed class LongBreathTest
             Assert.That(held.TryHold((skrell, breath)), Is.False, "it began without a full breath");
         });
         await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The language of the line decides, not the one selected: signs get through, and nothing said aloud does.</summary>
+    [Test]
+    public async Task SignsNeedNoBreath()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var languages = entMan.System<LanguageSystem>();
+        var map = await SkrellTestKit.Deck(pair);
+        EntityUid skrell = default;
+
+        await server.WaitAssertion(() =>
+        {
+            SkrellTestKit.SetAir(entMan, map, Atmospherics.OxygenMolesStandard);
+            skrell = SkrellTestKit.Place(entMan, map, SkrellTestKit.Skrell, 1, 1);
+            languages.AddLanguage(skrell, "Sign");
+            var minds = entMan.System<SharedMindSystem>();
+            minds.TransferTo(minds.GetOrCreateMind(pair.Player!.UserId), skrell);
+            Assert.That(entMan.System<WGHeldBreathSystem>().TryHold((skrell, entMan.GetComponent<WGHeldBreathComponent>(skrell))), Is.True);
+        });
+        await pair.RunTicksSync(10);
+
+        Assert.That(await Hear("plain"), Is.False, "it speaks on a held breath");
+        Assert.That(await Hear("^sig signed"), Is.True, "a line in sign language is refused");
+        await server.WaitPost(() => languages.SetLanguage(skrell, "Sign"));
+        Assert.That(await Hear("selected"), Is.True, "sign language is refused");
+        Assert.That(await Hear("^skr aloud"), Is.False, "it speaks on a held breath with sign language selected");
+        await server.WaitPost(() => server.PlayerMan.SetAttachedEntity(pair.Player, null));
+        await pair.CleanReturnAsync();
+
+        async Task<bool> Hear(string line)
+        {
+            await pair.WaitClientCommand($"say \"{line}\"", 20);
+            var word = line.Split(' ')[^1][1..];
+            var chat = pair.Client.ResolveDependency<IUserInterfaceManager>().GetUIController<ChatUIController>();
+            return chat.History.Any(entry => entry.Msg.Message.Contains(word));
+        }
     }
 
     /// <summary>What counts is one breath out of the room, not all the air in it.</summary>

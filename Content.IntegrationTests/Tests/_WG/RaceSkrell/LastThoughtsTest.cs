@@ -71,7 +71,7 @@ public sealed class LastThoughtsTest
         await server.WaitAssertion(() =>
         {
             var thoughts = entMan.GetComponent<WGSkrellLastThoughtsComponent>(victim);
-            Assert.That(thoughts.Read, Is.True, "nothing was heard");
+            Assert.That(thoughts.Heard, Is.True, "nothing was heard");
             Assert.That(thoughts.Lines, Is.Empty, "the lines stay after they were heard");
             Assert.That(SkrellTestKit.Water(entMan, skrell), Is.EqualTo(498f).Within(3f));
             server.PlayerMan.SetAttachedEntity(player, null);

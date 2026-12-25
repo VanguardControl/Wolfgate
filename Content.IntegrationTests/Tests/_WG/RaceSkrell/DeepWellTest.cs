@@ -83,7 +83,9 @@ public sealed class DeepWellTest
 
                 entMan.AddComponent<SleepingComponent>(skrell);
                 Assert.That(minds.CanUse(skrell, power, out _, out _), Is.False, $"{power} works on a sleeper");
-                entMan.RemoveComponent<SleepingComponent>(skrell);
+                // Taking the component off would leave the body knocked down: only waking gets it back up.
+                Assert.That(entMan.System<SleepingSystem>().TryWaking(skrell), Is.True);
+                Assert.That(minds.CanUse(skrell, power, out _, out why), Is.True, $"{power} after waking: {why}");
                 SkrellTestKit.Cuff(entMan, map, skrell);
                 Assert.That(minds.CanUse(skrell, power, out _, out _), Is.False, $"{power} works in cuffs");
                 SkrellTestKit.Uncuff(entMan, skrell);
