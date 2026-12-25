@@ -132,17 +132,16 @@ public sealed partial class WGCaptainSystem : EntitySystem
     public void TakeOver(EntityUid pilot, EntityUid grid, string group, List<EntityUid> former)
     {
         SavedCourse? left = null;
-        var overridden = false;
         foreach (var old in former)
         {
             _evading.Remove(old);
             if (_courses.Remove(old, out var course))
                 left = course with { Captain = course.Captain == old ? pilot : course.Captain };
-            overridden |= _overridden.Remove((grid, group, old));
         }
 
-        // Orders given since the attack began stand for the new pilot as they did for the old one.
-        if (overridden)
+        // Orders given since the attack began stand for the new pilot as they did for the old one, who may be gone by now.
+        if (_overridden.RemoveWhere(entry => entry.Grid == grid && entry.Group == group
+                && (former.Contains(entry.Pilot) || TerminatingOrDeleted(entry.Pilot))) > 0)
         {
             _overridden.Add((grid, group, pilot));
             return;

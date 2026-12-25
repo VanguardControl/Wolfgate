@@ -136,7 +136,8 @@ public sealed partial class WGEncounterTest
         await Server.WaitAssertion(() =>
         {
             var duty = SEntMan.GetComponent<WGPilotDutyComponent>(PilotOf(one)!.Value);
-            Assert.That(duty.OrbitKind, Is.EqualTo(WGCrewObjectiveKind.Attack), "The new pilot holds still under fire.");
+            Assert.That(duty.ResumeOrder ?? duty.Orders, Is.EqualTo(WGPilotOrder.Loiter), "The new pilot holds still under fire.");
+            Assert.That(duty.OrbitKind, Is.EqualTo(WGCrewObjectiveKind.Attack));
             Assert.That(duty.LoiterCenter?.EntityId, Is.EqualTo(prey), "The new pilot isn't after the attacker.");
             Server.System<WGEncounterSystem>().End(encounter);
             SEntMan.DeleteEntity(prey);
