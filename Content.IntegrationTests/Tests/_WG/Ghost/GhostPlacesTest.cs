@@ -113,7 +113,7 @@ public sealed class GhostPlacesTest
                     entities.EnsureComponent<WGTradeStationComponent>(grid).Id = grid == hidden ? "NorthPole" : "SomewhereNew";
             }
 
-            var encounter = entities.SpawnEntity(null, MapCoordinates.Nullspace);
+            var encounter = entities.Spawn(null, MapCoordinates.Nullspace);
             entities.EnsureComponent<WGEncounterComponent>(encounter).Hidden = true;
             entities.EnsureComponent<WGEncounterGridComponent>(kept).Encounter = encounter;
             entities.System<SharedShuttleSystem>().AddIFFFlag(cloaked, IFFFlags.Hide);
