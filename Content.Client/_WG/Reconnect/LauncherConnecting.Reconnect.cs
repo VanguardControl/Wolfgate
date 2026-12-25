@@ -33,14 +33,22 @@ public sealed partial class LauncherConnecting
         Rejoin.Stop();
     }
 
-    /// <summary>The Stop button: also breaks off a try that is still looking for the server.</summary>
+    /// <summary>The Stop button: also breaks off a try that is under way.</summary>
     public void StopRejoinAndTry()
     {
         StopRejoin();
+        if (_clientNetManager.ClientConnectState == ClientConnectionState.NotConnecting)
+            return;
 
-        // In its other states the engine drops an attempt without a word, which would leave this screen waiting.
-        if (_clientNetManager.ClientConnectState == ClientConnectionState.EstablishingConnection)
-            _baseClient.DisconnectFromServer(Loc.GetString("reconnect-stopped-reason"));
+        var reason = Loc.GetString("reconnect-stopped-reason");
+        _baseClient.DisconnectFromServer(reason);
+
+        // The engine reports only some broken off attempts as failed, and the others would leave this page waiting.
+        if (CurrentPage != Page.Connecting)
+            return;
+
+        ConnectFailReason = Explanation(JoinFault.Cancelled, reason, null);
+        CurrentPage = Page.ConnectFailed;
     }
 
     /// <summary>A failed attempt in plain words, with its code and the original text.</summary>
