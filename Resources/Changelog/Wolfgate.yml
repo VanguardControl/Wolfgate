@@ -14953,3 +14953,78 @@ Entries:
   id: 100896
   time: '2026-12-24T22:39:20.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1363
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        The ghost menu's Live Events now list ship fights, busy sites and
+        stations, gatherings, boardings, close combat, crashes, reactors about
+        to melt and more, the most urgent first.
+    - type: Tweak
+      message: >-
+        Anomalies in the ghost menu show how close they are to going
+        supercritical.
+  id: 100897
+  time: '2026-12-25T00:31:35.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1406
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        Munitions cyborg module, with two hands for ship magazines, missiles,
+        torpedoes and shells. Engineering, salvage and AI ship cyborgs start
+        with it.
+    - type: Add
+      message: >-
+        The treatment cyborg module can hold an implanter, and the construction
+        module can hold a flatpack.
+    - type: Add
+      message: >-
+        Cyborgs can build other cyborgs. The construction module has a hand for
+        cyborg parts, brains and the AI network device, which a cyborg driven by
+        an AI can't use.
+    - type: Add
+      message: >-
+        Safety deposit boxes take civilian cyborg modules that hold only what
+        they came with.
+    - type: Fix
+      message: >-
+        Cyborgs can pick up, fill, label and store safety deposit boxes with
+        their gripper hands.
+    - type: Tweak
+      message: >-
+        Emptying an RPED takes a moment, as with a construction bag, and people
+        can do it too.
+    - type: Fix
+      message: >-
+        A cyborg that swaps its own power cell keeps the old one in hand if a
+        hand is free.
+    - type: Fix
+      message: Cyborgs can swap the magazine of a loaded turret.
+  id: 100898
+  time: '2026-12-25T00:47:10.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1411
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        IPCs with a monitor head can make their own screen in the character
+        creator, with a face for every mood. Change Screen then has moods on its
+        wheel.
+    - type: Add
+      message: Synths can turn on a visor of their own in the character creator.
+    - type: Add
+      message: >-
+        Visors and screens can be made of glass, nanites, an old tube, a lamp
+        matrix or a hologram.
+    - type: Add
+      message: >-
+        The idle animation of a visor has a speed and a strength, and each mood
+        can have its own animation.
+    - type: Fix
+      message: >-
+        Flat mouths and other thin shapes no longer vanish from a visor in some
+        moods.
+  id: 100899
+  time: '2026-12-25T00:58:03.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1416
