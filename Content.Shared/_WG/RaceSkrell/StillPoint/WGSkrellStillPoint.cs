@@ -46,10 +46,11 @@ public sealed partial class WGSkrellIdleHandsSystem : EntitySystem
         args.Cancelled = true;
     }
 
-    private void OnAttempt(EntityUid uid, WGSkrellHoldingStillComponent component, CancellableEntityEventArgs args)
-    {
-        args.Cancel();
-    }
+    private void OnAttempt(Entity<WGSkrellHoldingStillComponent> ent, ref UseAttemptEvent args) => args.Cancel();
+
+    private void OnAttempt(Entity<WGSkrellHoldingStillComponent> ent, ref AttackAttemptEvent args) => args.Cancel();
+
+    private void OnAttempt(Entity<WGSkrellHoldingStillComponent> ent, ref ThrowAttemptEvent args) => args.Cancel();
 
     private void OnShotAttempt(Entity<WGSkrellHoldingStillComponent> ent, ref ShotAttemptedEvent args)
     {

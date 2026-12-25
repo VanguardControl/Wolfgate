@@ -13,7 +13,9 @@
     drawdepth: Mobs
     noRot: true
     layers:
+    # The anatomy anchors every humanoid list has. A figure has no body, so nothing is ever drawn on them.
     - map: [ "enum.HumanoidVisualLayers.TailBehind" ]
+    - map: [ "enum.GenitalVisualLayers.Behind" ]
     - map: [ "enum.HumanoidVisualLayers.Chest" ]
     - map: [ "enum.HumanoidVisualLayers.Head" ]
     - map: [ "enum.HumanoidVisualLayers.Snout" ]
@@ -22,6 +24,7 @@
     - map: [ "enum.HumanoidVisualLayers.LArm" ]
     - map: [ "enum.HumanoidVisualLayers.RLeg" ]
     - map: [ "enum.HumanoidVisualLayers.LLeg" ]
+    - map: [ "enum.HumanoidVisualLayers.Genital" ]
     - map: [ "enum.HumanoidVisualLayers.UndergarmentTop" ]
     - map: [ "enum.HumanoidVisualLayers.UndergarmentBottom" ]
     - map: ["enum.HumanoidVisualLayers.LFoot"]
@@ -37,9 +40,11 @@
       state: body-overlay-2
       visible: false
     - map: [ "gloves" ]
+    - map: [ "enum.GenitalVisualLayers.Under" ]
     - map: [ "shoes" ]
     - map: [ "ears" ]
     - map: [ "outerClothing" ]
+    - map: [ "enum.GenitalVisualLayers.Over" ]
     - map: [ "eyes" ]
     - map: [ "belt" ]
     - map: [ "id" ]

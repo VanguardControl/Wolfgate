@@ -4,7 +4,7 @@ using Content.Server._WG.RaceSkrell.Dream;
 using Content.Server.Ghost;
 using Content.Shared.Bed.Sleep;
 using Content.Shared.Damage;
-using Content.Shared.Damage.Components;
+using Content.Shared.Damage.Systems;
 using Content.Shared.Ghost;
 using Content.Shared.Mind;
 using Content.Shared.Players;
@@ -62,7 +62,8 @@ public sealed class SharedDreamTest
             Assert.That(host.Garden, Has.Count.EqualTo(1), "the guest left nothing");
 
             // Anything that hurts the body takes the player back to it at once.
-            entMan.RemoveComponent<GodmodeComponent>(human);
+            // The limbs are protected apart from the body, and a blow lands on a limb.
+            entMan.System<SharedGodmodeSystem>().DisableGodmode(human);
             entMan.System<DamageableSystem>().TryChangeDamage(human, new DamageSpecifier { DamageDict = { ["Blunt"] = 5 } }, true);
             Assert.That(guest.AttachedEntity, Is.EqualTo(human), "the player learns nothing of the blow");
             Assert.That(entMan.HasComponent<WGSkrellDreamerComponent>(human), Is.False);
@@ -94,6 +95,7 @@ public sealed class SharedDreamTest
         var second = await server.AddDummySession("second");
 
         EntityUid skrell = default, one = default, two = default;
+        EntityUid? garden = null;
         await server.WaitAssertion(() =>
         {
             skrell = Player(entMan, map, pair.Player!, SkrellTestKit.Skrell, 1);
@@ -113,6 +115,8 @@ public sealed class SharedDreamTest
                 Assert.That(dreams.TryJoin((guest, entMan.GetComponent<WGSkrellDreamInvitedComponent>(guest))), Is.True);
             }
 
+            garden = entMan.GetComponent<WGSkrellDreamHostComponent>(skrell).Map;
+            Assert.That(garden, Is.Not.Null);
             entMan.DeleteEntity(one);
             Assert.That(entMan.HasComponent<WGSkrellDreamSelfComponent>(first.AttachedEntity), Is.False, "a player whose body is gone stays in the figure");
 
@@ -124,6 +128,7 @@ public sealed class SharedDreamTest
         await server.WaitAssertion(() =>
         {
             Assert.That(entMan.Count<WGSkrellDreamSelfComponent>(), Is.Zero, "a figure is left");
+            Assert.That(entMan.EntityExists(garden), Is.False, "the garden outlives the Skrell");
         });
         await pair.CleanReturnAsync();
     }
