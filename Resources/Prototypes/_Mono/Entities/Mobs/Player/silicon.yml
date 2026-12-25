@@ -235,11 +235,11 @@
   - type: LanguageKnowledge
     speaks:
     - TauCetiBasic
-    - RobotTalk
+    - Machine
     - Azaziba
     understands:
     - TauCetiBasic
-    - RobotTalk
+    - Machine
     - Azaziba
   - type: BorgChassis
     maxModules: 10
@@ -405,12 +405,12 @@
   - type: LanguageKnowledge
     speaks:
     - TauCetiBasic
-    - RobotTalk
+    - Machine
     - Draconic
     - Azaziba
     understands:
     - TauCetiBasic
-    - RobotTalk
+    - Machine
     - Draconic
     - Azaziba
   - type: Access
@@ -453,12 +453,12 @@
   - type: LanguageKnowledge
     speaks:
     - TauCetiBasic
-    - RobotTalk
+    - Machine
     - Draconic
     - Azaziba
     understands:
     - TauCetiBasic
-    - RobotTalk
+    - Machine
     - Draconic
     - Azaziba
 
@@ -594,11 +594,11 @@
   - type: LanguageKnowledge
     speaks:
     - TauCetiBasic
-    - RobotTalk
+    - Machine
     - SolCommon
     understands:
     - TauCetiBasic
-    - RobotTalk
+    - Machine
     - SolCommon
   - type: Access
     tags:
@@ -695,11 +695,11 @@
   - type: LanguageKnowledge
     speaks:
     - TauCetiBasic
-    - RobotTalk
+    - Machine
     - Freespeak
     understands:
     - TauCetiBasic
-    - RobotTalk
+    - Machine
     - Freespeak
   - type: Access
     tags:
@@ -999,10 +999,10 @@
   - type: LanguageKnowledge
     speaks:
     - TauCetiBasic
-    - RobotTalk
+    - Machine
     understands:
     - TauCetiBasic
-    - RobotTalk
+    - Machine
 
 - type: entity
   id: AiHeldXenoborg
