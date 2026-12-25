@@ -30,7 +30,8 @@ answer from the server: a kick, a ban, a full server, too many tries, a wrong ve
 after leaving on purpose or a ghost kick. The tries only start over after a session of two minutes.
 
 **Leftover windows.** Windows from the lobby or the game are hidden while the connect screen is up after a session, whatever
-they are, and come back with their contents when the player is in again. Windows popped out onto the desktop stay. A
+they are, and come back with their contents when the player is in again. Those that close themselves at the end of a
+session, such as admin help and the character editor of a round, are gone as before. Windows popped out onto the desktop stay. A
 relaunch starts a new process that can't tell it was part of a rejoin, so the lobby greets the player as on any launch.
 
 It needs the launcher's connect screen, so a client started without the launcher doesn't rejoin.

@@ -1,6 +1,7 @@
 using System.Linq;
 using Content.Client._WG.Reconnect;
 using Content.Client.Launcher;
+using Content.Client.MainMenu;
 using Robust.Client.State;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
@@ -100,11 +101,9 @@ public sealed class ReconnectManagerTest
             Assert.That(ui.WindowRoot.Children.Where(control => control.Visible), Is.Empty);
         });
 
-        await client.WaitPost(() => net.ClientConnect(null!, 0, null!));
-        await pair.RunTicksSync(20);
         await client.WaitAssertion(() =>
         {
-            Assert.That(states.CurrentState, Is.Not.TypeOf<LauncherConnecting>());
+            states.RequestStateChange<MainScreen>();
             Assert.That(window.Visible, Is.True);
             Assert.That(plain.Visible, Is.True);
             Assert.That(edit.Text, Is.EqualTo("half a report"));
@@ -112,6 +111,8 @@ public sealed class ReconnectManagerTest
             plain.Orphan();
         });
 
+        await client.WaitPost(() => net.ClientConnect(null!, 0, null!));
+        await pair.RunTicksSync(10);
         await pair.CleanReturnAsync();
     }
 

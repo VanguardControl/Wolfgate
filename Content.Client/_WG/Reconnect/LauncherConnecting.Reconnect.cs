@@ -46,8 +46,8 @@ public sealed partial class LauncherConnecting
     }
 
     /// <summary>
-    /// Hides every window left over from the session, so that this screen can be seen and used. They come back with
-    /// what was typed in them once the player is in again.
+    /// Hides every window the end of the session left open, so that this screen can be seen and used. They come back
+    /// with what was typed in them once the player is in again.
     /// </summary>
     private void HideLeftoverWindows()
     {
