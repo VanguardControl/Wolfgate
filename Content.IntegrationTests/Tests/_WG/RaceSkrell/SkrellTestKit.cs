@@ -74,7 +74,9 @@ public static class SkrellTestKit
 
     public static void Cuff(IEntityManager entMan, TestMapData map, EntityUid uid)
     {
-        var cuffs = Place(entMan, map, "Handcuffs", 0, 0);
+        // Cuffs only go on from within reach.
+        var where = entMan.GetComponent<TransformComponent>(uid).LocalPosition;
+        var cuffs = entMan.SpawnAttachedTo("Handcuffs", new EntityCoordinates(map.Grid.Owner, where));
         Assert.That(entMan.System<SharedCuffableSystem>().TryAddNewCuffs(uid, uid, cuffs), Is.True);
     }
 
