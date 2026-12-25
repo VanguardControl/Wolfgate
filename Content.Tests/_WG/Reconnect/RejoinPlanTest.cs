@@ -73,6 +73,22 @@ public sealed class RejoinPlanTest
     }
 
     [Test]
+    public void APlayerInAHurryUsesUpATry()
+    {
+        var plan = new RejoinPlan();
+        Assert.That(plan.Hurry(Sec(0)), Is.False, "there is nothing to hurry");
+
+        plan.Lost(RejoinCause.Restart, Sec(0), 1);
+        Assert.That(plan.Hurry(Sec(1)), Is.True);
+        Assert.That(plan.Update(Sec(1)), Is.EqualTo(RejoinStep.Connect));
+        Assert.That(plan.Hurry(Sec(2)), Is.False, "a try is already running");
+
+        plan.Failed(true, false, Sec(16), 0);
+        Assert.That(plan.Active, Is.True);
+        Assert.That(plan.Tries, Is.EqualTo(1));
+    }
+
+    [Test]
     public void StopEndsThePlan()
     {
         var plan = new RejoinPlan();

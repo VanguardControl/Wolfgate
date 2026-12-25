@@ -20,13 +20,18 @@ screen counts down, shows the number of the try and has a Stop button.
 | A lost connection | 4 | 3, 10, 25 and 45 s | twice that |
 | A server shutdown | 10 | 20 s, growing to 60 s | twice that |
 
-The pause is random between the two. A restarted server has a new key and turns the old client away; the plan then waits
+The pause is random between the two, and Retry ends it at once. Each try that gets no answer takes 15 s, so the tries
+after a shutdown last between 10 and 18 minutes. A restarted server has a new key and turns the old client away; the plan then waits
 another 2 to 20 s and relaunches the game through the launcher, which also fetches an update. Outside such a plan the
 relaunch comes at once.
 
-The plan ends when the player presses Stop or any other button for joining, when the tries run out, and on every other
+The plan ends when the player presses Stop, when the tries run out, and on every other
 answer from the server: a kick, a ban, a full server, too many tries, a wrong version or a second login. It never starts
 after leaving on purpose or a ghost kick. The tries only start over after a session of two minutes.
+
+**Leftover windows.** Windows from the lobby or the game are hidden while the connect screen is up after a session, whatever
+they are, and come back with their contents when the player is in again. Windows popped out onto the desktop stay. A
+relaunch starts a new process that can't tell it was part of a rejoin, so the lobby greets the player as on any launch.
 
 It needs the launcher's connect screen, so a client started without the launcher doesn't rejoin.
 
@@ -67,12 +72,16 @@ It needs the launcher's connect screen, so a client started without the launcher
 - [`Content.Client/IoC/ClientContentIoC.cs`](../../../Content.Client/IoC/ClientContentIoC.cs): plans the way back after a lost connection
 - [`Content.Client/Launcher/LauncherConnecting.cs`](../../../Content.Client/Launcher/LauncherConnecting.cs)
   - in plain words, with a code
+  - what was open before is back once this screen is gone
   - the plan for rejoining relaunches in its own time
   - in plain words, with a code; was args.Reason
+  - the lobby's and the game's windows would cover this screen
 - [`Content.Client/Launcher/LauncherConnectingGui.xaml.cs`](../../../Content.Client/Launcher/LauncherConnectingGui.xaml.cs)
   - the countdown to rejoining and its Stop button
-  - the player's own try ends the planned ones
-  - a timer for the engine's refusal of too many tries
+  - during a pause this makes the planned step at once
+  - a timer for the engine's refusal of too many tries, and whose wait it is
+  - one timer at a time
+  - whole seconds
   - show the plan for rejoining and take its next step
 - [`Content.Server/Connection/ConnectionManager.cs`](../../../Content.Server/Connection/ConnectionManager.cs): for the code the player sees
 

@@ -117,6 +117,17 @@ public sealed class RejoinPlan
         _dueAt = null;
     }
 
+    /// <summary>Ends the running pause: the player doesn't want to wait. The step still counts as one of the tries.</summary>
+    /// <returns>False when there is no pause to end.</returns>
+    public bool Hurry(TimeSpan now)
+    {
+        if (Remaining(now) == null)
+            return false;
+
+        _dueAt = now;
+        return true;
+    }
+
     /// <summary>What to do now. Returns each step once.</summary>
     public RejoinStep Update(TimeSpan now)
     {

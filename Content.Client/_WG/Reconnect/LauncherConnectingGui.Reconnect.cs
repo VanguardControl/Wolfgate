@@ -11,6 +11,16 @@ public sealed partial class LauncherConnectingGui
     private BoxContainer _rejoinBox = default!;
     private Label _rejoinStatus = default!;
     private Button _rejoinStop = default!;
+    private bool _serverAsksToWait;
+
+    /// <summary>
+    /// The screen's own pause before a relaunch stays out of the way of the plan's countdown. A wait the server asked
+    /// for doesn't.
+    /// </summary>
+    private bool HidesOwnWait => _state.Rejoin.Active && !_serverAsksToWait;
+
+    /// <summary>Whether the button leads to the launcher. While the plan still looks for the server it is a try.</summary>
+    private bool OffersRelaunch => !_state.Rejoin.Active || _state.Rejoin.Relaunching;
 
     private void InitReconnect()
     {

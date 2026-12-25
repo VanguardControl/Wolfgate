@@ -1,4 +1,5 @@
 reconnect-stop = Stop
+reconnect-wait = Please Wait: { $seconds } s
 reconnect-stopped-reason = Stopped by the player.
 reconnect-waiting-LostLine = Connection lost. Rejoining in { $seconds } s, try { $try } of { $total }.
 reconnect-waiting-Restart = The server is restarting. Rejoining in { $seconds } s, try { $try } of { $total }.

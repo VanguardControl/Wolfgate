@@ -77,7 +77,12 @@ namespace Content.Client.Launcher
         // Just button, there's only one at once anyways :)
         private void ReconnectButtonPressed(BaseButton.ButtonEventArgs args)
         {
-            _state.StopRejoin(); // WOLFGATE(Reconnect): the player's own try ends the planned ones
+            // WOLFGATE(Reconnect) START: during a pause this makes the planned step at once
+            if (_state.RejoinNow())
+                return;
+
+            _state.StopRejoin();
+            // WOLFGATE END
             if (_redial)
             {
                 // Redial shouldn't fail, but if it does, try a reconnect (maybe we're being run from debug)
@@ -137,11 +142,13 @@ namespace Content.Client.Launcher
                 {
                     _waitTime = RedialWaitTimeSeconds;
                 }
-                // WOLFGATE(Reconnect) START: a timer for the engine's refusal of too many tries
+                // WOLFGATE(Reconnect) START: a timer for the engine's refusal of too many tries, and whose wait it is
                 else if (JoinFaults.AskedToWait(reason.Reason) is { } wait)
                 {
                     _waitTime = (float) wait.TotalSeconds;
                 }
+
+                _serverAsksToWait = reason.Message.Int32Of("delay") != null || JoinFaults.AskedToWait(reason.Reason) != null;
                 // WOLFGATE END
 
             }
@@ -181,10 +188,12 @@ namespace Content.Client.Launcher
                 : ReconnectButton;
 
             _waitTime -= args.DeltaSeconds;
-            if (_waitTime <= 0)
+            // if (_waitTime <= 0)
+            if (_waitTime <= 0 || HidesOwnWait) // WOLFGATE(Reconnect): one timer at a time
             {
                 button.Disabled = false;
-                var key = _redial
+                // var key = _redial
+                var key = _redial && OffersRelaunch // WOLFGATE(Reconnect)
                     ? "connecting-redial"
                     : _state.CurrentPage == LauncherConnecting.Page.ConnectFailed
                         ? "connecting-reconnect"
@@ -195,7 +204,8 @@ namespace Content.Client.Launcher
             else
             {
                 button.Disabled = true;
-                button.Text = Loc.GetString("connecting-redial-wait", ("time", _waitTime.ToString("00.000")));
+                // button.Text = Loc.GetString("connecting-redial-wait", ("time", _waitTime.ToString("00.000")));
+                button.Text = Loc.GetString("reconnect-wait", ("seconds", (int) Math.Ceiling(_waitTime))); // WOLFGATE(Reconnect): whole seconds
             }
 
             UpdateReconnect(); // WOLFGATE(Reconnect): show the plan for rejoining and take its next step

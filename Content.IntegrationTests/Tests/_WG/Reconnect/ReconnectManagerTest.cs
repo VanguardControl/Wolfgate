@@ -2,6 +2,9 @@ using System.Linq;
 using Content.Client._WG.Reconnect;
 using Content.Client.Launcher;
 using Robust.Client.State;
+using Robust.Client.UserInterface;
+using Robust.Client.UserInterface.Controls;
+using Robust.Client.UserInterface.CustomControls;
 using Robust.Shared.Localization;
 using Robust.Shared.Network;
 
@@ -62,6 +65,53 @@ public sealed class ReconnectManagerTest
 
         await client.WaitPost(() => net.ClientConnect(null!, 0, null!));
         await pair.RunTicksSync(10);
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task LeftoverWindowsDontCoverTheScreen()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var client = pair.Client;
+        var net = client.ResolveDependency<IClientNetManager>();
+        var states = client.ResolveDependency<IStateManager>();
+        var ui = client.ResolveDependency<IUserInterfaceManager>();
+
+        DefaultWindow window = default!;
+        LineEdit edit = default!;
+        Control plain = default!;
+        await client.WaitPost(() =>
+        {
+            window = new DefaultWindow();
+            edit = new LineEdit { Text = "half a report" };
+            window.Contents.AddChild(edit);
+            window.OpenCentered();
+
+            // The rules popup and the survey chip are no windows but sit among them.
+            plain = new Control();
+            ui.WindowRoot.AddChild(plain);
+        });
+
+        await pair.Server.WaitPost(() => pair.Server.PlayerMan.Sessions.Single().Channel.Disconnect("Connection timed out"));
+        await pair.RunTicksSync(10);
+        await client.WaitAssertion(() =>
+        {
+            states.RequestStateChange<LauncherConnecting>().SetDisconnected();
+            Assert.That(ui.WindowRoot.Children.Where(control => control.Visible), Is.Empty);
+        });
+
+        await client.WaitPost(() => net.ClientConnect(null!, 0, null!));
+        await pair.RunTicksSync(20);
+        await client.WaitAssertion(() =>
+        {
+            Assert.That(states.CurrentState, Is.Not.TypeOf<LauncherConnecting>());
+            Assert.That(window.Visible, Is.True);
+            Assert.That(plain.Visible, Is.True);
+            Assert.That(edit.Text, Is.EqualTo("half a report"));
+            window.Close();
+            plain.Orphan();
+        });
+
         await pair.CleanReturnAsync();
     }
 

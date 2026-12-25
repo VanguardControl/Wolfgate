@@ -1,4 +1,7 @@
+using System.Collections.Generic;
 using Content.Client._WG.Reconnect;
+using Robust.Client.UserInterface;
+using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Localization;
 using Robust.Shared.Network;
 
@@ -8,11 +11,20 @@ public sealed partial class LauncherConnecting
 {
     [Dependency] private ReconnectManager _reconnect = default!;
 
+    private readonly List<Control> _leftovers = new();
+    private bool _hideAgain;
+
     public RejoinPlan Rejoin => _reconnect.Plan;
 
     /// <summary>Takes the next step of the plan once it is due.</summary>
     public void UpdateRejoin()
     {
+        if (_hideAgain)
+        {
+            _hideAgain = false;
+            HideLeftovers();
+        }
+
         if (!CanReconnectJoin)
             return;
 
@@ -25,6 +37,59 @@ public sealed partial class LauncherConnecting
                 Redial();
                 break;
         }
+    }
+
+    /// <summary>Takes the planned step now, if one is waiting for its time.</summary>
+    public bool RejoinNow()
+    {
+        return CanReconnectJoin && Rejoin.Hurry(JoinNow);
+    }
+
+    /// <summary>
+    /// Hides every window left over from the session, so that this screen can be seen and used. They come back with
+    /// what was typed in them once the player is in again.
+    /// </summary>
+    private void HideLeftoverWindows()
+    {
+        HideLeftovers();
+
+        // This screen opens in the middle of the disconnect, and what is told of it later can still open a window.
+        _hideAgain = true;
+    }
+
+    private void HideLeftovers()
+    {
+        var hidden = false;
+        foreach (var control in new List<Control>(_userInterfaceManager.WindowRoot.Children))
+        {
+            if (!control.Visible)
+                continue;
+
+            control.Visible = false;
+            _leftovers.Add(control);
+            hidden = true;
+        }
+
+        // Open menus belong to what was just hidden.
+        foreach (var control in new List<Control>(_userInterfaceManager.ModalRoot.Children))
+        {
+            if (control is Popup popup)
+                popup.Close();
+        }
+
+        // Typing would go on in a field nobody can see.
+        if (hidden)
+            _userInterfaceManager.ReleaseKeyboardFocus();
+    }
+
+    private void ShowLeftoverWindows()
+    {
+        foreach (var control in _leftovers)
+        {
+            control.Visible = true;
+        }
+
+        _leftovers.Clear();
     }
 
     /// <summary>The player takes over: no more tries by themselves.</summary>

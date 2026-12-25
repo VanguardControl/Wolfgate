@@ -77,6 +77,7 @@ namespace Content.Client.Launcher
             _clientNetManager.ConnectFailed -= OnConnectFailed;
             _clientNetManager.ClientConnectStateChanged -= OnConnectStateChanged;
             StopJoinProgress(); // WOLFGATE(JoinProgress): this screen closing is the end of the join
+            ShowLeftoverWindows(); // WOLFGATE(Reconnect): what was open before is back once this screen is gone
         }
 
         private void OnConnectFailed(object? _, NetConnectFailArgs args)
@@ -136,6 +137,7 @@ namespace Content.Client.Launcher
         public void SetDisconnected()
         {
             CurrentPage = Page.Disconnected;
+            HideLeftoverWindows(); // WOLFGATE(Reconnect): the lobby's and the game's windows would cover this screen
         }
 
         public enum Page : byte

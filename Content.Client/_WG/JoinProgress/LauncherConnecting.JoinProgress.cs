@@ -52,7 +52,9 @@ public sealed partial class LauncherConnecting
         _joinProgress.TransferModeReceived += OnJoinTransferMode;
         ConnectFailed += OnJoinConnectFailed;
 
-        OnJoinConnectState(_clientNetManager.ClientConnectState);
+        // After a session this screen opens while the old connection is still closing, which is no attempt to join.
+        if (_clientNetManager.ClientConnectState != ClientConnectionState.Connected)
+            OnJoinConnectState(_clientNetManager.ClientConnectState);
     }
 
     private void StopJoinProgress()
