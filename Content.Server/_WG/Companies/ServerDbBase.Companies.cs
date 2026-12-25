@@ -33,8 +33,10 @@ public abstract partial class ServerDbBase
             .Select(a => new WGStoredApplication(a.CompanyId, a.ProfileId, a.RankId, a.Message, a.Profile.Preference.UserId,
                 a.Profile.CharacterName, a.Profile.Slot))
             .ToListAsync(cancel);
+        var notices = await ctx.WolfgateCompanyNotice.AsNoTracking().OrderByDescending(n => n.Id).ToListAsync(cancel);
         return companies.Select(c => new WGStoredCompany(c, members.Where(m => m.CompanyId == c.Id).ToList(), ledgers[c.Id],
-            licences.Where(l => l.CompanyId == c.Id).ToList(), applications.Where(a => a.CompanyId == c.Id).ToList())).ToList();
+            licences.Where(l => l.CompanyId == c.Id).ToList(), applications.Where(a => a.CompanyId == c.Id).ToList(),
+            notices.Where(n => n.CompanyId == c.Id).ToList())).ToList();
     }
 
     public async Task<Dictionary<int, int>> GetProfileIdsAsync(Guid userId, CancellationToken cancel = default)
@@ -156,6 +158,25 @@ public abstract partial class ServerDbBase
             return;
         ctx.WolfgateCompanyApplication.RemoveRange(rows);
         await ctx.SaveChangesAsync(cancel);
+    }
+
+    /// <summary>Adds a staff warning or lock reason and returns its id.</summary>
+    public async Task<int> AddCompanyNoticeAsync(WolfgateCompanyNotice notice, CancellationToken cancel = default)
+    {
+        await using var db = await GetDb(cancel);
+        db.DbContext.WolfgateCompanyNotice.Add(notice);
+        await db.DbContext.SaveChangesAsync(cancel);
+        return notice.Id;
+    }
+
+    public async Task AcknowledgeCompanyNoticeAsync(int id, DateTime time, CancellationToken cancel = default)
+    {
+        await using var db = await GetDb(cancel);
+        var notice = await db.DbContext.WolfgateCompanyNotice.SingleOrDefaultAsync(n => n.Id == id, cancel);
+        if (notice == null)
+            return;
+        notice.AcknowledgedAt = time;
+        await db.DbContext.SaveChangesAsync(cancel);
     }
 
     /// <summary>Writes a company's logo and art lock.</summary>

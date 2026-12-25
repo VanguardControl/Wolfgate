@@ -22,6 +22,8 @@ public partial interface IServerDbManager
     Task SetCompanyPrivateAsync(int id, bool hidden, CancellationToken cancel = default);
     Task SaveCompanyApplicationAsync(int companyId, int profileId, int? rankId, string message, CancellationToken cancel = default);
     Task DeleteCompanyApplicationsAsync(int profileId, int? companyId, CancellationToken cancel = default);
+    Task<int> AddCompanyNoticeAsync(WolfgateCompanyNotice notice, CancellationToken cancel = default);
+    Task AcknowledgeCompanyNoticeAsync(int id, DateTime time, CancellationToken cancel = default);
     Task<int> AddCompanyLicenceAsync(WolfgateCompanyLicence licence, CancellationToken cancel = default);
     Task DeleteCompanyLicenceAsync(int id, CancellationToken cancel = default);
     Task SetCompanyLicenceNameAsync(int id, string name, CancellationToken cancel = default);
@@ -74,6 +76,18 @@ public sealed partial class ServerDbManager
     {
         DbWriteOpsMetric.Inc();
         return RunDbCommand(() => _db.SetCompanyArtAsync(id, logo, version, locked, cancel));
+    }
+
+    public Task<int> AddCompanyNoticeAsync(WolfgateCompanyNotice notice, CancellationToken cancel = default)
+    {
+        DbWriteOpsMetric.Inc();
+        return RunDbCommand(() => _db.AddCompanyNoticeAsync(notice, cancel));
+    }
+
+    public Task AcknowledgeCompanyNoticeAsync(int id, DateTime time, CancellationToken cancel = default)
+    {
+        DbWriteOpsMetric.Inc();
+        return RunDbCommand(() => _db.AcknowledgeCompanyNoticeAsync(id, time, cancel));
     }
 
     public Task<int> AddCompanyLicenceAsync(WolfgateCompanyLicence licence, CancellationToken cancel = default)

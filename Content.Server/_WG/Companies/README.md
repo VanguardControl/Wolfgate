@@ -149,6 +149,14 @@ a deleted owner's company passes to the highest-ranked member at the next round 
 The Mono company on a character profile no longer applies at spawn; jobs still set gameplay factions. The selectable
 flavour companies are commented out of `_Mono/companies.yml`.
 
+**Staff control.** `WGCompanySystem.Staff` holds what staff can do to a company, used by the SSymphony panel through
+`/symphony/companies/action` (the [Symphony module](../../Symphony/README.md)). A locked company (`Frozen`, also set by
+`companyfreeze`) moves no money, takes no new members and can't be changed or disbanded; members can still leave and join
+the round. A warning is told to online members, reminds the owner when they connect, and stays on the Overview tab until
+the owner acknowledges it. Warnings and lock reasons are rows in `wolfgate_company_notice`. A payout goes from the
+account to members' banks, online or not, and works on a locked company. Players see "Staff" in the ledger; the admin
+log has the name.
+
 `WGCompanySystem` keeps every company in memory and writes each change through to the database (the `WolfgateCompany*`
 tables via `ServerDbBase.Companies`); it reloads at each round restart once pending writes land. Admin commands:
 `companylist`, `companyinfo`, `companyledger`, `companyfreeze`, `companyadjust`, `companyrename`, `companytransfer`,
@@ -176,6 +184,7 @@ tables via `ServerDbBase.Companies`); it reloads at each round restart once pend
 - [`Content.Server/_WG/Companies/WGCompanySystem.Payroll.cs`](WGCompanySystem.Payroll.cs)
 - [`Content.Server/_WG/Companies/WGCompanySystem.Report.cs`](WGCompanySystem.Report.cs)
 - [`Content.Server/_WG/Companies/WGCompanySystem.Requests.cs`](WGCompanySystem.Requests.cs)
+- [`Content.Server/_WG/Companies/WGCompanySystem.Staff.cs`](WGCompanySystem.Staff.cs)
 - [`Content.Server/_WG/Companies/WGStoredCompany.cs`](WGStoredCompany.cs)
 
 ### Shared
@@ -220,6 +229,7 @@ tables via `ServerDbBase.Companies`); it reloads at each round restart once pend
 - [`Content.IntegrationTests/Tests/_WG/Companies/WGCompanyTest.Identity.cs`](../../../Content.IntegrationTests/Tests/_WG/Companies/WGCompanyTest.Identity.cs)
 - [`Content.IntegrationTests/Tests/_WG/Companies/WGCompanyTest.Payroll.cs`](../../../Content.IntegrationTests/Tests/_WG/Companies/WGCompanyTest.Payroll.cs)
 - [`Content.IntegrationTests/Tests/_WG/Companies/WGCompanyTest.RankTree.cs`](../../../Content.IntegrationTests/Tests/_WG/Companies/WGCompanyTest.RankTree.cs)
+- [`Content.IntegrationTests/Tests/_WG/Companies/WGCompanyTest.Staff.cs`](../../../Content.IntegrationTests/Tests/_WG/Companies/WGCompanyTest.Staff.cs)
 
 ### Unit tests
 
