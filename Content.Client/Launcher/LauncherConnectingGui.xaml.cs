@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Client._WG.Reconnect; // WOLFGATE(Reconnect)
 using Content.Client.Stylesheets;
 using Content.Shared.CCVar;
 using Content.Shared.Dataset;
@@ -42,6 +43,7 @@ namespace Content.Client.Launcher
             RobustXamlLoader.Load(this);
             InitSymphony(); // WOLFGATE(Symphony): Symphony, the Link Discord buttons, built in LauncherConnectingGui.Symphony.cs
             InitJoinProgress(); // WOLFGATE(JoinProgress): stage, download and stuck warning controls
+            InitReconnect(); // WOLFGATE(Reconnect): the countdown to rejoining and its Stop button
 
             LayoutContainer.SetAnchorPreset(this, LayoutContainer.LayoutPreset.Wide);
 
@@ -75,6 +77,7 @@ namespace Content.Client.Launcher
         // Just button, there's only one at once anyways :)
         private void ReconnectButtonPressed(BaseButton.ButtonEventArgs args)
         {
+            _state.StopRejoin(); // WOLFGATE(Reconnect): the player's own try ends the planned ones
             if (_redial)
             {
                 // Redial shouldn't fail, but if it does, try a reconnect (maybe we're being run from debug)
@@ -134,6 +137,12 @@ namespace Content.Client.Launcher
                 {
                     _waitTime = RedialWaitTimeSeconds;
                 }
+                // WOLFGATE(Reconnect) START: a timer for the engine's refusal of too many tries
+                else if (JoinFaults.AskedToWait(reason.Reason) is { } wait)
+                {
+                    _waitTime = (float) wait.TotalSeconds;
+                }
+                // WOLFGATE END
 
             }
 
@@ -189,6 +198,7 @@ namespace Content.Client.Launcher
                 button.Text = Loc.GetString("connecting-redial-wait", ("time", _waitTime.ToString("00.000")));
             }
 
+            UpdateReconnect(); // WOLFGATE(Reconnect): show the plan for rejoining and take its next step
             UpdateJoinProgress(args); // WOLFGATE(JoinProgress): refresh the console after the button text is set
         }
 

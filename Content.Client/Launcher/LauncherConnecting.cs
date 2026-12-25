@@ -38,7 +38,7 @@ namespace Content.Client.Launcher
             }
         }
 
-        public string? LastDisconnectReason => _baseClient.LastDisconnectReason;
+        public string? LastDisconnectReason => ExplainEnd(_baseClient.LastDisconnectReason); // WOLFGATE(Reconnect): in plain words, with a code
 
         public Page CurrentPage
         {
@@ -81,13 +81,14 @@ namespace Content.Client.Launcher
 
         private void OnConnectFailed(object? _, NetConnectFailArgs args)
         {
-            if (args.RedialFlag)
+            // if (args.RedialFlag)
+            if (args.RedialFlag && !Rejoin.Active) // WOLFGATE(Reconnect): the plan for rejoining relaunches in its own time
             {
                 // We've just *attempted* to connect and we've been told we need to redial, so do it.
                 // Result deliberately discarded.
                 Redial();
             }
-            ConnectFailReason = args.Reason;
+            ConnectFailReason = ExplainFailure(args); // WOLFGATE(Reconnect): in plain words, with a code; was args.Reason
             CurrentPage = Page.ConnectFailed;
             ConnectFailed?.Invoke(args);
         }

@@ -76,6 +76,7 @@ public sealed partial class LauncherConnecting
     /// <summary>Drops a hung connection and starts over. The engine has no other way out of a stuck handshake.</summary>
     public void ReconnectJoin()
     {
+        StopRejoin();
         if (_clientNetManager.ClientConnectState != ClientConnectionState.NotConnecting)
         {
             JoinTracker.AddLog(Loc.GetString("join-console-log-reconnect"), JoinNow);
