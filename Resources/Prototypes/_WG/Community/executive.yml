@@ -5,7 +5,7 @@
   parent: BaseVessel
   name: 'DME Executive'
   description: 'The DME Executive is a cargo vessel repurposed into being a kitschy monstrosity of a yacht. Commonly called "The McMansion of the Sky", it comes with a fully stocked bar, pool with complete faux-beach, a fully functional kitchen, a library, one master bedroom, and a modest cargo hold. Much to the joy of the Ashfall Reavers, it does not come with any weapons or defensive countermeasures.'
-  price: 95000 # appraised at 70802
+  price: 120000 # appraised at 119000
   category: Medium # 343 tiles
   group: Shipyard
   shuttlePath: /SharedMaps/_WG/Community/executive.yml
