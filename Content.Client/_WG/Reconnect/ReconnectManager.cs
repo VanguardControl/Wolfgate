@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Content.Shared._WG.Reconnect;
 using Robust.Client;
+using Robust.Client.Console;
 using Robust.Shared.Network;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
@@ -15,6 +16,7 @@ public sealed partial class ReconnectManager
 {
     [Dependency] private IClientNetManager _net = default!;
     [Dependency] private IBaseClient _client = default!;
+    [Dependency] private IClientConsoleHost _console = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IRobustRandom _random = default!;
 
@@ -23,6 +25,12 @@ public sealed partial class ReconnectManager
 
     public RejoinPlan Plan { get; } = new();
 
+    /// <summary>
+    /// What the player had typed to staff when the session ended: the form for a new ticket and the chat line. Their
+    /// window is thrown away with the session and takes this back when it is opened again.
+    /// </summary>
+    public (string Form, string Line) AHelpDraft { get; set; } = (string.Empty, string.Empty);
+
     public void Initialize()
     {
         _net.Disconnect += OnDisconnect;
@@ -30,6 +38,13 @@ public sealed partial class ReconnectManager
         _net.Connected += (_, _) => _stayOut = false;
         _net.ClientConnectStateChanged += OnConnectState;
         _client.RunLevelChanged += OnRunLevelChanged;
+
+        // During a pause there is no connection whose end would tell of this.
+        _console.AnyCommandExecuted += (_, name, _, _) =>
+        {
+            if (name == "disconnect")
+                Plan.Stop();
+        };
     }
 
     /// <summary>The next loss of connection is meant, so don't come back from it.</summary>
@@ -65,7 +80,8 @@ public sealed partial class ReconnectManager
     {
         var fault = Explain(args, out _);
 
-        // Only what a dead line or a server still starting looks like. Any answer from the server ends the plan.
+        // Only what a dead line or a server still starting looks like. Any answer from the server ends the plan. The
+        // file channel opens after the login, so its loss always comes through OnDisconnect.
         var again = fault is JoinFault.NoAnswer
             or JoinFault.NoAnswerManyTries
             or JoinFault.AddressNotFound

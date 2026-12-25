@@ -18,7 +18,7 @@ reconnect-explained =
     Details: { $reason }
 
 reconnect-fault-NoAnswer = The server did not answer. It may be down or restarting, or your network may be blocking the game. Try again in a minute.
-reconnect-fault-NoAnswerManyTries = The server did not answer. It ignores an address that connects too often, and you have tried many times in the last few minutes. Wait five minutes, then try once.
+reconnect-fault-NoAnswerManyTries = The server did not answer. It ignores a network that connects too often, and you have tried many times in the last few minutes. Leave it alone for a while. Every further try makes the wait longer, and so do other players on your network.
 reconnect-fault-AddressNotFound = Your computer could not look up the server's address. Check your internet connection.
 reconnect-fault-TooManyTries = You connected too many times in a row. Wait until the timer ends. Trying sooner makes the wait longer.
 reconnect-fault-TooManyFromNetwork = Too many players are connected from your network. Someone on it has to leave first.

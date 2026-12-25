@@ -34,7 +34,9 @@ public sealed partial class LauncherConnecting
                 RetryConnect();
                 break;
             case RejoinStep.Relaunch:
-                Redial();
+                // The plan is over by now, so a failure here ends on this screen with its reason and doesn't come back.
+                if (!Redial())
+                    RetryConnect();
                 break;
         }
     }

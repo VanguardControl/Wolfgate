@@ -1,13 +1,17 @@
+using System.Collections.Generic;
 using System.Linq;
+using Content.Client._WG.AHelpTickets;
 using Content.Client._WG.Reconnect;
 using Content.Client.Launcher;
 using Content.Client.MainMenu;
+using Robust.Client.Console;
 using Robust.Client.State;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Client.UserInterface.CustomControls;
 using Robust.Shared.Localization;
 using Robust.Shared.Network;
+using Robust.Shared.Utility;
 
 namespace Content.IntegrationTests.Tests._WG.Reconnect;
 
@@ -67,6 +71,73 @@ public sealed class ReconnectManagerTest
         await client.WaitPost(() => net.ClientConnect(null!, 0, null!));
         await pair.RunTicksSync(10);
         await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task TheDisconnectCommandEndsThePlanDuringAPause()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var client = pair.Client;
+        var plan = client.ResolveDependency<ReconnectManager>().Plan;
+        var net = client.ResolveDependency<IClientNetManager>();
+        var console = client.ResolveDependency<IClientConsoleHost>();
+
+        await pair.Server.WaitPost(() => pair.Server.PlayerMan.Sessions.Single().Channel.Disconnect("Connection timed out"));
+        await pair.RunTicksSync(10);
+        Assert.That(plan.Active, Is.True);
+
+        await client.WaitPost(() => console.ExecuteCommand("disconnect"));
+        Assert.That(plan.Active, Is.False);
+
+        await client.WaitPost(() => net.ClientConnect(null!, 0, null!));
+        await pair.RunTicksSync(10);
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task TextTypedToStaffOutlivesTheSession()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var client = pair.Client;
+        var ui = client.ResolveDependency<IUserInterfaceManager>();
+        var user = client.ResolveDependency<IClientNetManager>().ServerChannel!.UserId;
+
+        await client.WaitAssertion(() =>
+        {
+            // The end of a session disposes the window's handler, and the next session makes a new one.
+            var before = new WGPlayerAHelpUIHandler(user);
+            before.Open(user, false);
+            Form().TextRope = new Rope.Leaf("I am stuck in");
+            Line().Text = "and also";
+            before.Dispose();
+
+            var after = new WGPlayerAHelpUIHandler(user);
+            after.Open(user, false);
+            Assert.That(Rope.Collapse(Form().TextRope), Is.EqualTo("I am stuck in"));
+            Assert.That(Line().Text, Is.EqualTo("and also"));
+
+            // Leaves no draft behind for the next test on this client.
+            Form().TextRope = new Rope.Leaf(string.Empty);
+            Line().Text = string.Empty;
+            after.Dispose();
+        });
+
+        await pair.CleanReturnAsync();
+
+        TextEdit Form() => Inside(ui.WindowRoot).OfType<TextEdit>().Single();
+        LineEdit Line() => Inside(ui.WindowRoot).OfType<WGAHelpChatPanel>().Single().Input;
+    }
+
+    private static IEnumerable<Control> Inside(Control root)
+    {
+        foreach (var child in root.Children)
+        {
+            yield return child;
+            foreach (var inner in Inside(child))
+            {
+                yield return inner;
+            }
+        }
     }
 
     [Test]

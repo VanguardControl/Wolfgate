@@ -117,7 +117,7 @@ public sealed class RejoinPlan
         _dueAt = null;
     }
 
-    /// <summary>Ends the running pause: the player doesn't want to wait. The step still counts as one of the tries.</summary>
+    /// <summary>Ends the running pause: the player doesn't want to wait. A try made this way counts like any other.</summary>
     /// <returns>False when there is no pause to end.</returns>
     public bool Hurry(TimeSpan now)
     {

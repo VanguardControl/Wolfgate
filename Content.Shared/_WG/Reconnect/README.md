@@ -3,14 +3,14 @@
 What the connect screen does when a connection fails or ends: it says why in plain words, and after a loss it goes back
 in by itself.
 
-**Plain reasons.** `JoinFaults` recognizes the engine's and the server's texts. The screen shows a sentence, a code such as
-`WG-NO-ANSWER` and the original text under Details; Copy Message copies all three. A refusal by one of the server's checks,
-and any text the list doesn't know, is shown as written. A refusal's code names the check (`WG-REFUSED-WHITELIST`), which
-the server sends as `ReconnectKeys.Refusal`. All codes are in `JoinFaults.Codes`.
+**Plain reasons.** `JoinFaults` recognizes the engine's and the server's texts. The screen shows a sentence, a code such
+as `WG-NO-ANSWER` and the original text under Details; Copy Message copies all three. A refusal by one of the server's
+checks, and any text the list doesn't know, is shown as written. A refusal's code names the check
+(`WG-REFUSED-WHITELIST`), which the server sends as `ReconnectKeys.Refusal`. All codes are in `JoinFaults.Codes`.
 
-**Too many tries.** The engine refuses an address that connects too often. The screen shows how long it asks the player to
-wait and holds the Retry button until then. Past twice the limit the engine stops answering, so silence after five of the
-player's own tries in five minutes says that this may be the reason.
+**Too many tries.** The engine refuses an address that connects too often. The screen shows how long it asks the player
+to wait and holds the Retry button until then. Past twice the limit the engine stops answering, so silence after five of
+the player's own tries in five minutes says that this may be the reason.
 
 **Rejoining.** `ReconnectManager` starts a `RejoinPlan` after a timeout, a broken file channel or a server shutdown. The
 screen counts down, shows the number of the try and has a Stop button.
@@ -20,19 +20,22 @@ screen counts down, shows the number of the try and has a Stop button.
 | A lost connection | 4 | 3, 10, 25 and 45 s | twice that |
 | A server shutdown | 10 | 20 s, growing to 60 s | twice that |
 
-The pause is random between the two, and Retry ends it at once. Each try that gets no answer takes 15 s, so the tries
-after a shutdown last between 10 and 18 minutes. A restarted server has a new key and turns the old client away; the plan then waits
-another 2 to 20 s and relaunches the game through the launcher, which also fetches an update. Outside such a plan the
-relaunch comes at once.
+The pause is random between the two, and Retry ends it at once. With the default network settings and no skipped pause,
+the tries after a shutdown last 10 to 18 minutes. A restarted server has a new key and turns the old client away; the
+plan then waits another 2 to 20 s and relaunches the game through the launcher, which also fetches an update. Outside
+such a plan the relaunch comes at once.
 
-The plan ends when the player presses Stop, when the tries run out, and on every other
-answer from the server: a kick, a ban, a full server, too many tries, a wrong version or a second login. It never starts
-after leaving on purpose or a ghost kick. The tries only start over after a session of two minutes.
+The plan ends when the player presses Stop, when the tries run out, and on every other answer from the server: a kick, a
+ban, a full server, too many tries, a wrong version or a second login. It never starts after leaving on purpose or a
+ghost kick. The tries start over after a session of two minutes, after Stop, and when a lost connection is followed by a
+shutdown or the other way round.
 
-**Leftover windows.** Windows from the lobby or the game are hidden while the connect screen is up after a session, whatever
-they are, and come back with their contents when the player is in again. Those that close themselves at the end of a
-session, such as admin help and the character editor of a round, are gone as before. Windows popped out onto the desktop stay. A
-relaunch starts a new process that can't tell it was part of a rejoin, so the lobby greets the player as on any launch.
+**Leftover windows.** Windows from the lobby or the game are hidden while the connect screen is up after a session,
+whatever they are, and come back with their contents when the player is in again. Those that close themselves at the end
+of a session, such as the character editor of a round, are gone as before. A player's admin help window is one of them,
+but the text in it is kept until the window is opened again. A relaunch loses all of it. Windows popped out onto the
+desktop stay. A relaunch starts a new process that can't tell it was part of a rejoin, so the lobby greets the player as
+on any launch.
 
 It needs the launcher's connect screen, so a client started without the launcher doesn't rejoin.
 
