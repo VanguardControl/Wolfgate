@@ -337,7 +337,6 @@ Tests: `CenturiesDeepTest`, `SharedDreamTest`, `HearRelicTest`, `StillPointTest`
   - a character's chronicle goes with the character, one page a round
   - the book a Skrell keeps from round to round
 - [`Content.Server/Administration/Commands/AGhostCommand.cs`](../../Administration/Commands/AGhostCommand.cs): out of a shared dream first, as a mind visits one thing at a time
-- [`Content.Server/Chat/Systems/ChatSystem.cs`](../../Chat/Systems/ChatSystem.cs): goes only to the few in a Skrell's circle, before "lol" becomes a laugh everyone sees
 - [`Content.Server/Chat/Systems/ChatSystem.cs`](../../Chat/Systems/ChatSystem.cs)
   - goes only to the few in a Skrell's circle, before "lol" becomes a laugh everyone sees
   - the check knows the language of the line, which was _actionBlocker.CanSpeak(source)
