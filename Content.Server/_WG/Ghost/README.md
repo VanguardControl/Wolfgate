@@ -41,7 +41,8 @@ itself by what it is (`WGGhostPlaceKind`). It is a faction's when its grid carri
 belong to one, so a new faction station needs no entry. Name a point of interest or game map under `stations` only when it
 belongs in another section, as Caelestinus Central and Zeta Node do, and under `companies` when its jobs point at the wrong
 company, as Freeport Camelot's do. What holds the sector's cells for a faction, an ADS node or a Reaver stronghold, is with the
-anchors. A place whose warp points are all for admins, or whose point of interest hides its warp, is in an admin's list only.
+anchors. A place whose warp points are all for admins, or whose point of interest hides its warp, is in an admin's list only. So is an encounter
+kept off the map. A folded menu's answer about one target goes by the same rules as the list (`HullHidden`).
 
 **What the list holds.** `GhostOrbitTarget` is one entry. A ship is one entry by its grid, whatever warp points it carries, and
 so is a place. A named warp point in a place goes with it: the opened row has a button for each. Somebody afloat or on a
@@ -54,10 +55,10 @@ by one older than 6 s. An open menu asks the same way about a target its list do
 "Hear Everyone While a Ghost" in Options > Wolfgate > Chat) and `WGGhostHearingSystem` applies it to each new ghost they
 get, admin ghosts included.
 
-Live events are things that are happening, not things that exist. The game loop's own come first: armed warheads, planted nuclear drop beacons, Monolith
-Scions once they sing (with their stage) and the Choir's flesh ships. Then armed nukes, singularities, tesla balls, rifts and
+Live events are things that are happening, not things that exist. They include the game loop's own: armed warheads, planted nuclear drop beacons, Monolith
+Scions once they sing (with their stage) and the Choir's flesh ships; armed nukes, singularities, tesla balls, rifts and
 anything with `GhostInterestComponent`. A safe warhead, an idle nuke, a quiet Scion and the nuclear disk are under Objects in
-Places instead. Last come
+Places instead. The others are
 the events the `GhostEvents` module finds: ship fights, sites with people at them, anomalies, boardings and more. The
 most urgent come first (`GhostOrbitTarget.Urgency`), then the newest (`StartedAt`). For
 ghosts, chat and radio messages also carry a link that orbits their sender.
@@ -67,8 +68,8 @@ right of the screen (the source's sprite, a heading, a line and a draining bar, 
 orbits the source; right-click dismisses a chip. Sent for a parasite infection and a larva bursting, the Choir's song
 offered, answered or turning someone Remade, a corpse offered at a Scion's Tap, a Scion climbing a stage, a flesh ship
 launched at an anchor, a drop beacon planted, a warhead armed or counting down, and a primary anchor falling. The same
-notice about the same source is held back for 20 s. A notice sent while nobody is a ghost is kept, so whoever dies next
-finds it in the menu. Other systems call `GhostNoticeSystem.Notify`.
+notice about the same source is held back for 20 s. The server keeps the last 32
+notices, and the menu shows a new ghost those of the last ten minutes whose source still exists. Other systems call `GhostNoticeSystem.Notify`.
 
 The server builds a list at most once per `wg.ghost.orbit_share_seconds` (4) for ordinary ghosts and once for admins, each
 with or without NPCs, and gives each ghost that list without themselves, since a build walks every mob in the world.

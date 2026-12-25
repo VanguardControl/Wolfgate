@@ -84,8 +84,17 @@ public sealed partial class GhostOrbitSystem
         }
     }
 
-    /// <summary>Whether ordinary ghosts have no warp to a hull: every warp point on it is for admins, or its point of interest says so.</summary>
-    private bool HullHidden(EntityUid grid) => _hiddenHulls.Contains(grid) || _people.AdminPlace(grid);
+    /// <summary>
+    /// Whether a hull is for admins only: every warp point on it is, its point of interest says so, or it belongs to an
+    /// encounter that is kept off the map. So is a cloaked one that is nobody's ship. Every way to tell a ghost of a hull
+    /// asks here.
+    /// </summary>
+    private bool HullHidden(EntityUid grid)
+    {
+        return _hiddenHulls.Contains(grid) || _people.AdminPlace(grid)
+            || TryComp<WGEncounterGridComponent>(grid, out var marker) && TryComp<WGEncounterComponent>(marker.Encounter, out var encounter) && encounter.Hidden
+            || !IsShip(grid) && _people.Cloaked(grid);
+    }
 
     /// <summary>Whether a grid is somebody's ship. A station, an outpost or a planet's ground is a place instead.</summary>
     private bool IsShip(EntityUid grid)
@@ -138,14 +147,16 @@ public sealed partial class GhostOrbitSystem
         var query = AllEntityQuery<MapGridComponent, TransformComponent, MetaDataComponent>();
         while (query.MoveNext(out var uid, out _, out var xform, out var meta))
         {
-            if (HasComp<MapComponent>(uid) || !_visited.Contains(uid) && !IsPublicPlace(uid, xform) || IsShip(uid) || !Listable(uid, xform, meta))
-                continue;
-
-            if (!isAdmin && HullHidden(uid) || string.IsNullOrWhiteSpace(HullName(uid)) || !seen.Add(uid))
-                continue;
-
-            targets.Add(PlaceTarget(uid, xform, isAdmin));
+            if ((_visited.Contains(uid) || IsPublicPlace(uid, xform)) && MayBePlace(uid, xform, meta, isAdmin) && seen.Add(uid))
+                targets.Add(PlaceTarget(uid, xform, isAdmin));
         }
+    }
+
+    /// <summary>Whether a grid can be listed as a place for this viewer, once there is a reason to.</summary>
+    private bool MayBePlace(EntityUid uid, TransformComponent xform, MetaDataComponent meta, bool isAdmin)
+    {
+        return HasComp<MapGridComponent>(uid) && !HasComp<MapComponent>(uid) && !IsShip(uid) && Listable(uid, xform, meta)
+            && (isAdmin || !HullHidden(uid)) && !string.IsNullOrWhiteSpace(HullName(uid));
     }
 
     /// <summary>Whether a place is listed with nobody there. One on a world's ground needs an open warp point for that.</summary>
@@ -372,8 +383,8 @@ public sealed partial class GhostOrbitSystem
         if (Find() is { } listed)
             return listed;
 
-        if (HasComp<MapGridComponent>(uid) && !HasComp<MapComponent>(uid) && !string.IsNullOrWhiteSpace(HullName(uid))
-            && (isAdmin || !HullHidden(uid) && !_people.Cloaked(uid)))
+        // A hull that is only listed for who is aboard is one only while the list has it.
+        if (MayBePlace(uid, xform, meta, isAdmin) && (IsPublicPlace(uid, xform) || InList(uid, isAdmin)))
             return PlaceTarget(uid, xform, isAdmin);
 
         AddInterests(rows, new HashSet<EntityUid>(), isAdmin);
@@ -391,6 +402,19 @@ public sealed partial class GhostOrbitSystem
             return null;
         }
     }
+
+    private bool InList(EntityUid uid, bool isAdmin)
+    {
+        var net = GetNetEntity(uid);
+        foreach (var target in SharedList(EntityUid.Invalid, isAdmin, npcs: false).Targets)
+        {
+            if (target.Entity == net && target.Category == GhostOrbitCategory.Place)
+                return true;
+        }
+
+        return false;
+    }
+
     /// <summary>
     /// Whether a warp point is a thing in the world, such as a bomb, and not a marker that names a spot. The Lattice puts one
     /// on each anchor core, which stands for its station.

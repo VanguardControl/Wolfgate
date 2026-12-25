@@ -661,8 +661,15 @@ public sealed partial class GhostOrbitWindow : BaseWindow
 
         // With nothing in this tab, what the other one has is what was meant.
         var model = orbit.Model;
-        var target = (TableShown ? _table.Picked : _list.Picked)
-            ?? (model.Filter.Searching ? model.BestMatch(model.Build()) ?? model.BestMatch(model.Build(Other(model.Tab))) : null);
+        var target = (TableShown ? _table.Picked : _list.Picked) ?? (model.Filter.Searching ? model.BestMatch(model.Build()) : null);
+        if (target == null && model.Filter.Searching)
+        {
+            // Next and Previous go on from there, so the menu goes there too.
+            target = model.BestMatch(model.Build(Other(model.Tab)));
+            if (target != null)
+                SetTab(Other(model.Tab));
+        }
+
         if (target is not { } found)
             return;
 

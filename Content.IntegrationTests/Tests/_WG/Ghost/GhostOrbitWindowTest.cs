@@ -123,6 +123,27 @@ public sealed class GhostOrbitWindowTest : InteractionTest
         });
     }
 
+    /// <summary>Enter on a search that only the other tab answers goes to that tab, where Next and Previous go on.</summary>
+    [Test]
+    public async Task EnterFollowsTheSearchToItsTab()
+    {
+        var window = await OpenWithList(0f);
+        await Client.WaitAssertion(() =>
+        {
+            var model = CEntMan.System<GhostOrbitSystem>().Model;
+            var enter = typeof(GhostOrbitWindow).GetMethod("OnSearchEntered", BindingFlags.Instance | BindingFlags.NonPublic)!;
+            model.Filter.SetSearch("ilya");
+            enter.Invoke(window, null);
+            Assert.That(model.Tab, Is.EqualTo(GhostMenuTab.People));
+
+            model.Filter.SetSearch("vera station");
+            enter.Invoke(window, null);
+            Assert.That(model.Tab, Is.EqualTo(GhostMenuTab.Places));
+            window.SetTab(GhostMenuTab.People);
+            window.Close();
+        });
+    }
+
     /// <summary>Whatever shoves the dock, as a resized screen or a new skin does, it goes back to its place.</summary>
     [Test]
     public async Task TheDockGoesBackToItsPlace()

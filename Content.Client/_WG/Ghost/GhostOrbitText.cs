@@ -63,6 +63,8 @@ public sealed class GhostOrbitText : Control
 
     public GhostOrbitText()
     {
+        // Even the ellipsis can be wider than what room is left.
+        RectClipContent = true;
         VerticalAlignment = VAlignment.Center;
     }
 

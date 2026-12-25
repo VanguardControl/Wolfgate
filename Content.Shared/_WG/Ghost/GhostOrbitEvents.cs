@@ -168,6 +168,13 @@ public sealed class GhostOrbitWarpEvent(NetEntity target) : EntityEventArgs
     public NetEntity Target = target;
 }
 
+/// <summary>Tells a ghost's client that it was put down at a target that isn't followed, such as a planet's site.</summary>
+[Serializable, NetSerializable]
+public sealed class GhostOrbitArrivedEvent(NetEntity target) : EntityEventArgs
+{
+    public NetEntity Target = target;
+}
+
 /// <summary>Client asks about one target, for a menu folded up to its bar. Answered with <see cref="GhostOrbitWatchEvent"/>.</summary>
 [Serializable, NetSerializable]
 public sealed class GhostOrbitWatchRequestEvent(NetEntity target) : EntityEventArgs

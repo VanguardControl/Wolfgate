@@ -3,11 +3,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Content.Server._NF.GameRule;
+using Content.Server._WG.Encounters.Components;
 using Content.Server._WG.Ghost;
 using Content.Server._WG.TradeGoods.Components;
 using Content.Shared._Mono.Company;
 using Content.Shared._WG.Ghost;
 using Content.Shared._WG.Lattice;
+using Content.Shared.Shuttles.Components;
+using Content.Shared.Shuttles.Systems;
 using Content.Shared.Maps;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -86,6 +89,51 @@ public sealed class GhostPlacesTest
         {
             return orbit.BuildTargets(EntityUid.Invalid, isAdmin).Where(target => target.Category == GhostOrbitCategory.Place).ToList();
         }
+    }
+
+    /// <summary>What the menu is told of one place is what the list has of it: nothing, when the list leaves it out.</summary>
+    [Test]
+    public async Task ASingleAnswerFollowsTheList()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entities = server.EntMan;
+        var orbit = server.System<GhostOrbitSystem>();
+        var grids = new List<EntityUid>();
+        for (var i = 0; i < 5; i++)
+            grids.Add((await pair.CreateTestMap()).Grid.Owner);
+
+        await server.WaitAssertion(() =>
+        {
+            var (open, bare, kept, cloaked, hidden) = (grids[0], grids[1], grids[2], grids[3], grids[4]);
+            foreach (var grid in grids)
+            {
+                entities.System<MetaDataSystem>().SetEntityName(grid, $"Hull {grid}");
+                if (grid != bare)
+                    entities.EnsureComponent<WGTradeStationComponent>(grid).Id = grid == hidden ? "NorthPole" : "SomewhereNew";
+            }
+
+            var encounter = entities.SpawnEntity(null, MapCoordinates.Nullspace);
+            entities.EnsureComponent<WGEncounterComponent>(encounter).Hidden = true;
+            entities.EnsureComponent<WGEncounterGridComponent>(kept).Encounter = encounter;
+            entities.System<SharedShuttleSystem>().AddIFFFlag(cloaked, IFFFlags.Hide);
+
+            foreach (var isAdmin in new[] { false, true })
+            {
+                var listed = orbit.BuildTargets(EntityUid.Invalid, isAdmin).Select(target => target.Entity).ToHashSet();
+                foreach (var grid in grids)
+                {
+                    var expected = grid == open || isAdmin && grid != bare;
+                    Assert.That(listed.Contains(entities.GetNetEntity(grid)), Is.EqualTo(expected), $"The list, grid {grids.IndexOf(grid)}, admin {isAdmin}.");
+                    Assert.That(orbit.BuildTarget(grid, isAdmin) != null, Is.EqualTo(expected), $"The answer, grid {grids.IndexOf(grid)}, admin {isAdmin}.");
+                }
+            }
+
+            entities.RemoveComponent<WGEncounterGridComponent>(kept);
+            entities.DeleteEntity(encounter);
+        });
+
+        await pair.CleanReturnAsync();
     }
 
     /// <summary>Every station a section names exists, and every kind of place has one section.</summary>

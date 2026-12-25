@@ -207,9 +207,9 @@ public sealed partial class GhostOrbitSystem
             if (ship.Category != GhostOrbitCategory.Ship)
                 continue;
 
-            if (isAdmin && TryGetEntity(ship.Entity, out var grid) && TryComp<ShipOwnershipComponent>(grid, out var ownership)
-                && _accounts.TryGetValue(ownership.OwnerUserId, out var player))
-                ship.Owner = player.Entity;
+            // With the account known, somebody else of the same name is not the owner.
+            if (isAdmin && TryGetEntity(ship.Entity, out var grid) && TryComp<ShipOwnershipComponent>(grid, out var ownership))
+                ship.Owner = _accounts.TryGetValue(ownership.OwnerUserId, out var player) ? player.Entity : NetEntity.Invalid;
             else if (ship.OwnerName is { } name && byName.TryGetValue(name, out var named))
                 ship.Owner = named;
 

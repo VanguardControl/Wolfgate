@@ -204,8 +204,8 @@ public sealed partial class GhostOrbitSystem : EntitySystem
             return null;
 
         RefreshGrouping();
-        if (TryComp<ActorComponent>(uid, out var actor) && !HasComp<MobStateComponent>(uid))
-            return SessionTarget(actor.PlayerSession, uid, isAdmin);
+        if (_ghostQuery.HasComp(uid) || !HasComp<MobStateComponent>(uid) && HasComp<ActorComponent>(uid))
+            return TryComp<ActorComponent>(uid, out var actor) ? SessionTarget(actor.PlayerSession, uid, isAdmin) : null;
 
         if (TryComp<MobStateComponent>(uid, out var mobState))
         {
@@ -242,16 +242,14 @@ public sealed partial class GhostOrbitSystem : EntitySystem
                 return;
 
             _adminLog.Add(LogType.GhostWarp, $"{ToPrettyString(ghost)} ghost warped to {ToPrettyString(target)}");
-            var ghostXform = Transform(ghost);
-            _transform.SetCoordinates(ghost, ghostXform, new EntityCoordinates(signal.Ground, new Vector2(signal.Origin.X + 0.5f, signal.Origin.Y + 0.5f)));
-            _transform.AttachToGridOrMap(ghost, ghostXform);
-            if (TryComp<PhysicsComponent>(ghost, out var ghostPhysics))
-                _physics.SetLinearVelocity(ghost, Vector2.Zero, body: ghostPhysics);
+            Teleport(ghost, new EntityCoordinates(signal.Ground, new Vector2(signal.Origin.X + 0.5f, signal.Origin.Y + 0.5f)), msg.Target, args.SenderSession);
             return;
         }
 
         TryComp<WarpPointComponent>(target, out var warp);
-        if (!isAdmin && (warp is { AdminOnly: true } || (_ghostQuery.HasComp(target) && _admin.IsAdmin(target))))
+        RefreshGrouping();
+        if (!isAdmin && (warp is { AdminOnly: true } || (_ghostQuery.HasComp(target) && _admin.IsAdmin(target))
+                || !Listable(target, Transform(target), MetaData(target)) || HasComp<MapGridComponent>(target) && HullHidden(target)))
         {
             _adminLog.Add(LogType.Action, LogImpact.Medium, $"{ToPrettyString(ghost):player} tried to orbit admin-only {ToPrettyString(target)}");
             return;
@@ -269,13 +267,23 @@ public sealed partial class GhostOrbitSystem : EntitySystem
             return;
         }
 
+        Teleport(ghost, Transform(target).Coordinates, msg.Target, args.SenderSession);
+    }
+
+    /// <summary>Puts a ghost down at a target that isn't followed, and tells its client, which has no follow to see it by.</summary>
+    private void Teleport(EntityUid ghost, EntityCoordinates coordinates, NetEntity target, ICommonSession session)
+    {
+        // It would go on counting as an orbit of whatever the ghost left.
+        if (TryComp<FollowerComponent>(ghost, out var follower))
+            _follower.StopFollowingEntity(ghost, follower.Following, deparent: false);
+
         var xform = Transform(ghost);
-        _transform.SetCoordinates(ghost, xform, Transform(target).Coordinates);
+        _transform.SetCoordinates(ghost, xform, coordinates);
         _transform.AttachToGridOrMap(ghost, xform);
         if (TryComp<PhysicsComponent>(ghost, out var physics))
             _physics.SetLinearVelocity(ghost, Vector2.Zero, body: physics);
+        RaiseNetworkEvent(new GhostOrbitArrivedEvent(target), session.Channel);
     }
-
     /// <summary>
     /// Radio chat is sent without a source so listeners can't unmask voices. Ghosts get a copy that names the
     /// speaker, which gives them an orbit link in chat.

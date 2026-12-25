@@ -74,12 +74,16 @@ public sealed partial class GhostOrbitSystem : EntitySystem
     /// <summary>What is known of the watched target came from an admin's list or an admin's answer.</summary>
     private bool _watchedByAdmin;
 
+    /// <summary>What the ghost orbited before it was put down elsewhere, until the end of that orbit is heard of too.</summary>
+    private NetEntity _left;
+
     public override void Initialize()
     {
         base.Initialize();
 
         SubscribeNetworkEvent<GhostOrbitTargetsEvent>(OnTargets);
         SubscribeNetworkEvent<GhostOrbitWatchEvent>(OnWatch);
+        SubscribeNetworkEvent<GhostOrbitArrivedEvent>(OnArrived);
         SubscribeNetworkEvent<GhostNoticeEvent>(OnNotice);
         SubscribeNetworkEvent<RoundRestartCleanupEvent>(_ => Reset());
         Subs.CVar(_cfg, WGGhostMenuCVars.Grouping, value => Model.Grouping = (GhostMenuGrouping) value, true);
@@ -126,6 +130,8 @@ public sealed partial class GhostOrbitSystem : EntitySystem
     public void Orbit(NetEntity target)
     {
         _pendingStep = 0;
+        if (target == _left)
+            _left = NetEntity.Invalid;
         RaiseNetworkEvent(new GhostOrbitWarpEvent(target));
     }
 
@@ -227,18 +233,14 @@ public sealed partial class GhostOrbitSystem : EntitySystem
             && TryGetNetEntity(follower.Following, out var following))
             now = following.Value;
 
+        if (now.Valid && now == _left)
+            now = NetEntity.Invalid;
+        else
+            _left = NetEntity.Invalid;
+
         if (now.Valid && now != Watched)
         {
-            Watched = now;
-            Watching = true;
-            _pendingStep = 0;
-            WatchedTarget = Model.TryGet(now, out var known) ? known : null;
-            WatchedHull = WatchedTarget is { } target ? Model.AboardOf(target) : null;
-            _watchedByAdmin = Model.Admin;
-            _nextWatch = TimeSpan.Zero;
-            Model.Remember(now);
-            OrbitStarted?.Invoke();
-            Changed?.Invoke();
+            Watch(now, true);
             return;
         }
 
@@ -248,6 +250,27 @@ public sealed partial class GhostOrbitSystem : EntitySystem
         Watching = now.Valid;
         if (Watching)
             OrbitStarted?.Invoke();
+        Changed?.Invoke();
+    }
+
+    /// <summary>A target that isn't followed was reached: it is the last one, with nothing to orbit.</summary>
+    private void OnArrived(GhostOrbitArrivedEvent ev)
+    {
+        _left = Watching ? Watched : NetEntity.Invalid;
+        Watch(ev.Target, false);
+    }
+
+    private void Watch(NetEntity entity, bool watching)
+    {
+        Watched = entity;
+        Watching = watching;
+        _pendingStep = 0;
+        WatchedTarget = Model.TryGet(entity, out var known) ? known : null;
+        WatchedHull = WatchedTarget is { } target ? Model.AboardOf(target) : null;
+        _watchedByAdmin = Model.Admin;
+        _nextWatch = TimeSpan.Zero;
+        Model.Remember(entity);
+        OrbitStarted?.Invoke();
         Changed?.Invoke();
     }
 
@@ -325,6 +348,7 @@ public sealed partial class GhostOrbitSystem : EntitySystem
         _hurtAt.Clear();
         _pendingStep = 0;
         _listedAt = null;
+        _left = NetEntity.Invalid;
         Watched = NetEntity.Invalid;
         Watching = false;
         WatchedTarget = null;

@@ -9,6 +9,7 @@ using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
 using Robust.Shared.Enums;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Network;
 using Robust.Shared.Player;
 
 namespace Content.IntegrationTests.Tests._WG.Ghost;
@@ -152,6 +153,9 @@ public sealed class GhostOrbitListTest
 
             names.SetEntityName(Play(entities, null, entities.SpawnAttachedTo("MobHuman", map.GridCoords)), "First Character");
             Assert.That(Ship(false).Owner, Is.EqualTo(entities.GetNetEntity(body)), "An NPC of the same name doesn't count.");
+
+            entities.GetComponent<ShipOwnershipComponent>(ship).OwnerUserId = new NetUserId(System.Guid.NewGuid());
+            Assert.That(Ship(true).Owner.Valid, Is.False, "An admin is shown somebody else of the owner's name.");
         });
 
         await pair.CleanReturnAsync();
