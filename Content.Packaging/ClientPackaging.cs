@@ -10,6 +10,12 @@ namespace Content.Packaging;
 
 public static class ClientPackaging
 {
+    // WOLFGATE(Ci) START: the client download leaves its debug files out; the server package keeps them
+    private const string SymbolsFolder = "ClientSymbols";
+
+    private static readonly string[] ClientAssemblies = ["Content.Client", "Content.Shared", "Content.Shared.Database"];
+    // WOLFGATE END
+
     /// <summary>
     /// Be advised this can be called from server packaging during a HybridACZ build.
     /// </summary>
@@ -45,18 +51,53 @@ public static class ClientPackaging
             using var zip = new ZipArchive(zipFile, ZipArchiveMode.Update);
             var writer = new AssetPassZipWriter(zip);
 
-            await WriteResources("", writer, logger, default);
+            await WriteResources("", writer, logger, default, includeSymbols: false); // WOLFGATE(Ci)
             await writer.FinishedTask;
         }
 
         logger.Info($"Finished packaging client in {sw.Elapsed}");
+
+        // WOLFGATE(Ci) START: sizes for the log, and the debug files for server packages made before the client
+        logger.Info($"SS14.Client.zip: {new FileInfo(Path.Combine("release", "SS14.Client.zip")).Length} bytes");
+
+        foreach (var serverZip in Directory.EnumerateFiles("release", "SS14.Server_*.zip"))
+        {
+            WriteSymbols(serverZip, logger);
+        }
+        // WOLFGATE END
     }
+
+    // WOLFGATE(Ci) START: keep the client's debug files in the server package of the same build
+    /// <summary>
+    /// Puts the packaged client's .pdb files into a server package, in a folder the server doesn't read.
+    /// </summary>
+    public static void WriteSymbols(string serverZip, IPackageLogger logger)
+    {
+        var entries = ClientAssemblies.Select(assembly => $"{SymbolsFolder}/{assembly}.pdb").ToHashSet();
+
+        using (var zip = ZipFile.Open(serverZip, ZipArchiveMode.Update))
+        {
+            foreach (var entry in entries)
+            {
+                zip.GetEntry(entry)?.Delete();
+                zip.CreateEntryFromFile(Path.Combine("bin", "Content.Client", Path.GetFileName(entry)), entry);
+            }
+        }
+
+        // Compressed sizes are only known once the archive is written.
+        using var written = ZipFile.OpenRead(serverZip);
+        var symbols = written.Entries.Where(e => entries.Contains(e.FullName)).ToList();
+        logger.Info($"Kept {symbols.Count} client debug files in {Path.GetFileName(serverZip)}: " +
+                    $"{symbols.Sum(e => e.Length)} bytes, {symbols.Sum(e => e.CompressedLength)} zipped");
+    }
+    // WOLFGATE END
 
     public static async Task WriteResources(
         string contentDir,
         AssetPass pass,
         IPackageLogger logger,
-        CancellationToken cancel)
+        CancellationToken cancel,
+        bool includeSymbols = true) // WOLFGATE(Ci): a dev server's client keeps its debug files
     {
         var graph = new RobustClientAssetGraph();
         pass.Dependencies.Add(new AssetPassDependency(graph.Output.Name));
@@ -67,7 +108,16 @@ public static class ClientPackaging
         };
         dropSvgPass.AddDependency(graph.Input).AddBefore(graph.PresetPasses);
 
-        AssetGraph.CalculateGraph([pass, dropSvgPass, ..graph.AllPasses], logger);
+        // WOLFGATE(Ci) START: leave the debug files out of the client download
+        var dropSymbolsPass = new AssetPassFilterDrop(f => !includeSymbols && f.Path.EndsWith(".pdb"))
+        {
+            Name = "DropSymbolsPass",
+        };
+        dropSymbolsPass.AddDependency(graph.Input).AddBefore(graph.PresetPasses);
+
+        // AssetGraph.CalculateGraph([pass, dropSvgPass, ..graph.AllPasses], logger);
+        AssetGraph.CalculateGraph([pass, dropSvgPass, dropSymbolsPass, ..graph.AllPasses], logger);
+        // WOLFGATE END
 
         var inputPass = graph.Input;
 
@@ -75,7 +125,7 @@ public static class ClientPackaging
             inputPass,
             contentDir,
             "Content.Client",
-            new[] { "Content.Client", "Content.Shared", "Content.Shared.Database" },
+            ClientAssemblies, // WOLFGATE(Ci): was the same three names written out
             cancel: cancel);
 
         // WOLFGATE(GameHub): game data under GameData reaches players through the in-game download
