@@ -22,6 +22,10 @@ public partial interface IServerDbManager
     Task SetCompanyPrivateAsync(int id, bool hidden, CancellationToken cancel = default);
     Task SaveCompanyApplicationAsync(int companyId, int profileId, int? rankId, string message, CancellationToken cancel = default);
     Task DeleteCompanyApplicationsAsync(int profileId, int? companyId, CancellationToken cancel = default);
+    Task<bool> SetCompanyFrozenAsync(int id, bool frozen, WolfgateCompanyNotice? notice, CancellationToken cancel = default);
+    Task SetCompanyBalanceAsync(int id, long balance, CancellationToken cancel = default);
+    /// <summary>Saves a payment to a character with the company's debit, in order with the player's other character saves.</summary>
+    Task<bool> PayFromCompanyAsync(WolfgateCompanyLedger entry, WGVgPayment payment, int profileId, CancellationToken cancel = default);
     Task<int> AddCompanyNoticeAsync(WolfgateCompanyNotice notice, CancellationToken cancel = default);
     Task AcknowledgeCompanyNoticeAsync(int id, DateTime time, CancellationToken cancel = default);
     Task<int> AddCompanyLicenceAsync(WolfgateCompanyLicence licence, CancellationToken cancel = default);
@@ -76,6 +80,27 @@ public sealed partial class ServerDbManager
     {
         DbWriteOpsMetric.Inc();
         return RunDbCommand(() => _db.SetCompanyArtAsync(id, logo, version, locked, cancel));
+    }
+
+    public Task<bool> SetCompanyFrozenAsync(int id, bool frozen, WolfgateCompanyNotice? notice, CancellationToken cancel = default)
+    {
+        DbWriteOpsMetric.Inc();
+        return RunDbCommand(() => _db.SetCompanyFrozenAsync(id, frozen, notice, cancel));
+    }
+
+    public Task SetCompanyBalanceAsync(int id, long balance, CancellationToken cancel = default)
+    {
+        DbWriteOpsMetric.Inc();
+        return RunDbCommand(() => _db.SetCompanyBalanceAsync(id, balance, cancel));
+    }
+
+    public async Task<bool> PayFromCompanyAsync(WolfgateCompanyLedger entry, WGVgPayment payment, int profileId, CancellationToken cancel = default)
+    {
+        DbWriteOpsMetric.Inc();
+        var paid = false;
+        await _wgProfileWrites.Run(payment.User,
+            async () => paid = await RunDbCommand(() => _db.PayFromCompanyAsync(entry, payment, profileId, cancel)));
+        return paid;
     }
 
     public Task<int> AddCompanyNoticeAsync(WolfgateCompanyNotice notice, CancellationToken cancel = default)

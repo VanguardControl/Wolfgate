@@ -102,6 +102,26 @@ public sealed partial class WGCompanyTest
             await Run(() => companies.Reload());
             await server.WaitAssertion(() => Assert.That(companies.GetBalance(own.Id), Is.EqualTo(200), "The balance is saved."));
 
+            // Two payouts at once to someone offline both land.
+            var small = new[] { new WGCompanyStaffPayout(bo, 50) };
+            var both = await Staff(() => Task.WhenAll(companies.StaffDisburse(own.Id, small, 0, "First", "Test"),
+                companies.StaffDisburse(own.Id, small, 0, "Second", "Test")));
+            Assert.That(both.Select(result => result.Outcome), Is.All.EqualTo(WGCompanyStaffOutcome.Done));
+            stored = await Staff(() => db.GetPlayerPreferencesAsync(memberUser, default));
+            Assert.That(((HumanoidCharacterProfile) stored!.Characters[memberSlot]).BankBalance, Is.EqualTo(700));
+
+            // A payment that isn't saved leaves the account alone: the slot no longer holds the member's character.
+            var held = await Staff(() => db.GetProfileIdsAsync(memberUser.UserId));
+            Assert.That(held[memberSlot], Is.EqualTo(bo));
+            await Run(() => db.SaveCharacterSlotAsync(memberUser, null, memberSlot));
+            await Run(() => db.SaveCharacterSlotAsync(memberUser, stored.Characters[memberSlot], memberSlot));
+            Assert.That((await Staff(() => companies.StaffDisburse(own.Id, small, 0, "Replaced", "Test"))).Outcome,
+                Is.EqualTo(WGCompanyStaffOutcome.Unpaid));
+            stored = await Staff(() => db.GetPlayerPreferencesAsync(memberUser, default));
+            Assert.That(((HumanoidCharacterProfile) stored!.Characters[memberSlot]).BankBalance, Is.EqualTo(700));
+            await Run(() => companies.Reload());
+            await server.WaitAssertion(() => Assert.That(companies.GetBalance(own.Id), Is.EqualTo(100)));
+
             Assert.That(await Staff(() => companies.StaffDisband(own.Id, false, "Closed", "Test")), Is.EqualTo(WGCompanyStaffOutcome.HasBalance));
             Assert.That(await Staff(() => companies.StaffDisband(own.Id, true, "Closed", "Test")), Is.EqualTo(WGCompanyStaffOutcome.Done));
             await Run(() => companies.Reload());

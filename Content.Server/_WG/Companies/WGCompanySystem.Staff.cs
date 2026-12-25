@@ -1,10 +1,10 @@
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Content.Server.Database;
-using Content.Shared._NF.Bank.Components;
-using Content.Shared._WG.BankLedger;
 using Content.Shared._WG.Companies;
-using Content.Shared.Preferences;
+using Robust.Shared.Enums;
+using Robust.Shared.Network;
 using Robust.Shared.Player;
 
 namespace Content.Server._WG.Companies;
@@ -23,37 +23,47 @@ public sealed record WGCompanyStaffPaid(int ProfileId, string Name, int Amount, 
 
 public sealed partial class WGCompanySystem
 {
-    /// <summary>Staff payouts still going out; a reload waits for them.</summary>
-    private int _staffPayouts;
+    /// <summary>Staff actions running or waiting their turn; a reload waits for them.</summary>
+    private int _staffActions;
+    /// <summary>Staff actions run one at a time, so each works on what the last one saved.</summary>
+    private readonly SemaphoreSlim _staffTurn = new(1, 1);
+    /// <summary>Players who connected during a reload and still have to be reminded of warnings.</summary>
+    private readonly HashSet<NetUserId> _remindLater = new();
 
     /// <summary>Whether staff have locked the company.</summary>
     public bool? IsFrozen(int id) => _companies.TryGetValue(id, out var company) ? company.Frozen : null;
 
     /// <summary>
     /// Locks or unlocks a company: while locked no money moves and members can't change, join or disband it. A lock's
-    /// reason is shown to its members.
+    /// reason is saved with it and shown to its members.
     /// </summary>
-    public async Task<WGCompanyStaffOutcome> StaffLock(int id, bool locked, string reason, string staff)
+    public Task<WGCompanyStaffOutcome> StaffLock(int id, bool locked, string reason, string staff) => InTurn(async () =>
     {
         if (!Loaded)
             return WGCompanyStaffOutcome.Loading;
         if (locked && !WGCompanyPolicy.TryNormalizeNotice(reason, out reason))
             return WGCompanyStaffOutcome.Invalid;
-        if (!SetFrozen(id, locked))
+        if (!_companies.TryGetValue(id, out var company))
             return WGCompanyStaffOutcome.Missing;
-        var name = _companies[id].Name;
-        LogStaff(staff, $"{(locked ? "locked" : "unlocked")} company {name} ({id}){(locked ? $": {reason}" : "")}");
-        if (!locked)
-        {
-            TellMembers(id, Loc.GetString("wg-company-unlocked-message", ("company", name)));
-            return WGCompanyStaffOutcome.Done;
-        }
-        TellMembers(id, Loc.GetString("wg-company-locked-message", ("company", name), ("reason", reason)));
-        return await AddNotice(id, WGCompanyNoticeKind.Lock, reason, staff);
-    }
+        var notice = locked ? Notice(id, WGCompanyNoticeKind.Lock, reason, staff) : null;
+        if (!await _db.SetCompanyFrozenAsync(id, locked, notice))
+            return WGCompanyStaffOutcome.Missing;
+        company.Frozen = locked;
+        if (notice != null)
+            company.Notices.Insert(0, notice);
+        // An edit made during that save carried the old state with it, so it is saved again behind it.
+        await SettleWrites();
+        PersistCompany(company);
+        LogStaff(staff, $"{(locked ? "locked" : "unlocked")} company {company.Name} ({id}){(locked ? $": {reason}" : "")}");
+        TellMembers(id, locked
+            ? Loc.GetString("wg-company-locked-message", ("company", company.Name), ("reason", reason))
+            : Loc.GetString("wg-company-unlocked-message", ("company", company.Name)));
+        Touch(company);
+        return WGCompanyStaffOutcome.Done;
+    });
 
     /// <summary>Warns a company: online members are told now, and it stays in the Company window until the owner acknowledges it.</summary>
-    public async Task<WGCompanyStaffOutcome> StaffWarn(int id, string text, string staff)
+    public Task<WGCompanyStaffOutcome> StaffWarn(int id, string text, string staff) => InTurn(async () =>
     {
         if (!Loaded)
             return WGCompanyStaffOutcome.Loading;
@@ -61,20 +71,21 @@ public sealed partial class WGCompanySystem
             return WGCompanyStaffOutcome.Invalid;
         if (!_companies.TryGetValue(id, out var company))
             return WGCompanyStaffOutcome.Missing;
-        var outcome = await AddNotice(id, WGCompanyNoticeKind.Warning, text, staff);
-        if (outcome != WGCompanyStaffOutcome.Done)
-            return outcome;
+        var notice = Notice(id, WGCompanyNoticeKind.Warning, text, staff);
+        notice.Id = await _db.AddCompanyNoticeAsync(notice);
+        company.Notices.Insert(0, notice);
         LogStaff(staff, $"warned company {company.Name} ({id}): {text}");
         TellMembers(id, Loc.GetString("wg-company-warned-message", ("company", company.Name), ("text", text)));
-        return outcome;
-    }
+        Touch(company);
+        return WGCompanyStaffOutcome.Done;
+    });
 
     /// <summary>
     /// Pays members from the account, online or not, and takes <paramref name="remove"/> out of the game. Works while
-    /// locked. A share the bank refuses goes back to the account.
+    /// locked. A share that can't be paid stays in the account.
     /// </summary>
-    public async Task<(WGCompanyStaffOutcome Outcome, List<WGCompanyStaffPaid> Paid)> StaffDisburse(int id,
-        IReadOnlyList<WGCompanyStaffPayout> payouts, long remove, string reason, string staff)
+    public Task<(WGCompanyStaffOutcome Outcome, List<WGCompanyStaffPaid> Paid)> StaffDisburse(int id,
+        IReadOnlyList<WGCompanyStaffPayout> payouts, long remove, string reason, string staff) => InTurn(async () =>
     {
         var paid = new List<WGCompanyStaffPaid>();
         if (!Loaded)
@@ -91,61 +102,42 @@ public sealed partial class WGCompanySystem
         if (remove > company.Balance || payouts.Sum(payout => (long) payout.Amount) > company.Balance - remove)
             return (WGCompanyStaffOutcome.Overdraw, paid);
 
-        var actor = Loc.GetString("wg-company-staff-actor");
-        _staffPayouts++;
-        try
+        if (remove > 0)
         {
-            if (remove > 0)
-            {
-                Transact(company, WGCompanyLedgerKind.AdminAdjust, -remove, null, actor, reason, ignoreFrozen: true);
-                LogStaff(staff, $"removed {remove} from company {company.Name} ({id}): {reason}");
-                await SettleWrites();
-            }
-            foreach (var payout in payouts)
-            {
-                // Gone since the last share was paid: a member who left, or a company disbanded meanwhile.
-                if (!company.Members.TryGetValue(payout.ProfileId, out var member) || _companies.GetValueOrDefault(id) != company ||
-                    !Transact(company, WGCompanyLedgerKind.Payment, -payout.Amount, null, actor, $"{member.Name}: {reason}", ignoreFrozen: true))
+            if (!await StaffTransact(company, WGCompanyLedgerKind.AdminAdjust, remove, reason, async entry =>
                 {
-                    paid.Add(new WGCompanyStaffPaid(payout.ProfileId, string.Empty, payout.Amount, false));
-                    continue;
-                }
-                var landed = false;
-                try
-                {
-                    landed = await StaffPay(company, member, payout.Amount);
-                }
-                catch (Exception e)
-                {
-                    _log.Error($"Could not pay {payout.Amount} from company {id} to profile {payout.ProfileId}: {e}");
-                }
-                if (!landed)
-                {
-                    Transact(company, WGCompanyLedgerKind.Payment, payout.Amount, null, actor,
-                        Loc.GetString("wg-company-payroll-returned-note"), ignoreFrozen: true);
-                }
-                else if (_players.TryGetSessionById(member.User, out var session))
-                {
-                    _chat.DispatchServerMessage(session, Loc.GetString("wg-company-staff-paid-message", ("company", company.Name),
-                        ("amount", payout.Amount), ("name", member.Name), ("reason", reason)));
-                }
-                LogStaff(staff, $"{(landed ? "paid" : "could not pay")} {payout.Amount} from company {company.Name} ({id}) to {member.Name} ({member.User}): {reason}");
-                paid.Add(new WGCompanyStaffPaid(payout.ProfileId, member.Name, payout.Amount, landed));
-                await SettleWrites();
-            }
+                    await _db.RecordCompanyTransactionAsync(entry);
+                    return true;
+                }))
+                throw new InvalidOperationException($"Could not remove {remove} from company {id}.");
+            LogStaff(staff, $"removed {remove} from company {company.Name} ({id}): {reason}");
         }
-        finally
+        foreach (var payout in payouts)
         {
-            _staffPayouts--;
+            // Gone since the last share was paid.
+            if (!company.Members.TryGetValue(payout.ProfileId, out var member))
+            {
+                paid.Add(new WGCompanyStaffPaid(payout.ProfileId, string.Empty, payout.Amount, false));
+                continue;
+            }
+            var landed = await StaffTransact(company, WGCompanyLedgerKind.Payment, payout.Amount, $"{member.Name}: {reason}",
+                entry => _bank.PayFromCompany(member.User, member.Slot, member.Profile, payout.Amount, entry, company.Name));
+            if (landed && _players.TryGetSessionById(member.User, out var session))
+            {
+                _chat.DispatchServerMessage(session, Loc.GetString("wg-company-staff-paid-message", ("company", company.Name),
+                    ("amount", payout.Amount), ("name", member.Name), ("reason", reason)));
+            }
+            LogStaff(staff, $"{(landed ? "paid" : "could not pay")} {payout.Amount} from company {company.Name} ({id}) to {member.Name} ({member.User}): {reason}");
+            paid.Add(new WGCompanyStaffPaid(payout.ProfileId, member.Name, payout.Amount, landed));
         }
         Touch(company);
         return (paid.All(share => share.Paid) ? WGCompanyStaffOutcome.Done : WGCompanyStaffOutcome.Unpaid, paid);
-    }
+    });
 
     /// <summary>Deletes a company. One with money left is refused unless <paramref name="forfeit"/> says to delete that too.</summary>
-    public async Task<WGCompanyStaffOutcome> StaffDisband(int id, bool forfeit, string reason, string staff)
+    public Task<WGCompanyStaffOutcome> StaffDisband(int id, bool forfeit, string reason, string staff) => InTurn(async () =>
     {
-        if (!Loaded || _staffPayouts > 0)
+        if (!Loaded)
             return WGCompanyStaffOutcome.Loading;
         if (!WGCompanyPolicy.TryNormalizeNotice(reason, out reason))
             return WGCompanyStaffOutcome.Invalid;
@@ -153,73 +145,130 @@ public sealed partial class WGCompanySystem
             return WGCompanyStaffOutcome.Missing;
         if (company.Balance > 0 && !forfeit)
             return WGCompanyStaffOutcome.HasBalance;
+        // Locked until it is gone, so no money comes in after that check.
+        var frozen = company.Frozen;
+        company.Frozen = true;
+        try
+        {
+            await SettleWrites();
+            await _db.DeleteCompanyAsync(id);
+        }
+        catch
+        {
+            company.Frozen = frozen;
+            PersistCompany(company);
+            throw;
+        }
         LogStaff(staff, $"deleted company {company.Name} ({id}) with a balance of {company.Balance}: {reason}");
         TellMembers(id, Loc.GetString("wg-company-deleted-message", ("company", company.Name), ("reason", reason)));
         AdminDisband(id);
-        await SettleWrites();
         return WGCompanyStaffOutcome.Done;
-    }
+    });
 
-    /// <summary>Deposits into a member's bank, through their session or straight to their saved character.</summary>
-    private async Task<bool> StaffPay(Company company, Member member, int amount)
+    /// <summary>Runs a staff action once the ones before it are done.</summary>
+    private async Task<T> InTurn<T>(Func<Task<T>> action)
     {
-        // The slot may hold another character by now, when the member's own was deleted this round.
-        var ids = await _db.GetProfileIdsAsync(member.User.UserId);
-        if (!ids.TryGetValue(member.Slot, out var current) || current != member.Profile)
-            return false;
-        if (!_players.TryGetSessionById(member.User, out _))
+        _staffActions++;
+        try
         {
-            if (await _db.GetPlayerPreferencesAsync(member.User, default) is not { } stored)
-                return false;
-            // They may have connected during that read; the session then holds the balance.
-            if (!_players.TryGetSessionById(member.User, out _))
+            await _staffTurn.WaitAsync();
+            try
             {
-                if (_preferences.TryGetCachedPreferences(member.User, out var cached))
-                    stored = cached;
-                if (stored.Characters.GetValueOrDefault(member.Slot) is not HumanoidCharacterProfile offline)
-                    return false;
-                Task<bool> deposit;
-                using (_bankLedger.Reason(WGBankLedgerKind.Company, company.Name))
-                    deposit = _bank.TryBankDepositOffline(member.User, stored, offline, amount);
-                return await deposit;
+                return await action();
+            }
+            finally
+            {
+                _staffTurn.Release();
             }
         }
-        // Refused while their characters are still loading, which would overwrite it.
-        if (!_players.TryGetSessionById(member.User, out var session) || _preferences.GetPreferencesOrNull(member.User) is not { } prefs ||
-            prefs.Characters.GetValueOrDefault(member.Slot) is not HumanoidCharacterProfile profile)
-            return false;
-        using var ledgerReason = _bankLedger.Reason(WGBankLedgerKind.Company, company.Name);
-        return prefs.SelectedCharacterIndex == member.Slot && session.AttachedEntity is { } body && HasComp<BankAccountComponent>(body)
-            ? _bank.TryBankDeposit(body, amount, false)
-            : _bank.TryBankDeposit(session, prefs, profile, amount, out _);
+        finally
+        {
+            _staffActions--;
+        }
     }
 
-    /// <summary>Waits for the writes started so far, so each balance is saved before the next.</summary>
+    /// <summary>
+    /// Takes money out of the account with a save that says whether it landed. The amount is held back during the save
+    /// and returned if it fails.
+    /// </summary>
+    private async Task<bool> StaffTransact(Company company, WGCompanyLedgerKind kind, long amount, string note,
+        Func<WolfgateCompanyLedger, Task<bool>> save)
+    {
+        await SettleWrites();
+        if (_companies.GetValueOrDefault(company.Id) != company || company.Balance < amount)
+            return false;
+        company.Balance -= amount;
+        var newest = company.Ledger.FirstOrDefault();
+        var entry = LedgerEntry(company, kind, -amount, null, Loc.GetString("wg-company-staff-actor"), note);
+        var saved = false;
+        try
+        {
+            saved = await save(entry);
+        }
+        catch (Exception e)
+        {
+            _log.Error($"Could not take {amount} from company {company.Id}: {e}");
+        }
+        var overlapped = company.Ledger.FirstOrDefault() != newest;
+        if (saved)
+            AddToLedger(company, entry);
+        else
+            company.Balance += amount;
+        if (overlapped)
+            await SaveBalance(company);
+        return saved;
+    }
+
+    /// <summary>Saves the balance again after overlapping transactions, whose rows may have landed in either order.</summary>
+    private async Task SaveBalance(Company company)
+    {
+        try
+        {
+            for (var attempt = 0; attempt < 5; attempt++)
+            {
+                await SettleWrites();
+                var balance = company.Balance;
+                await _db.SetCompanyBalanceAsync(company.Id, balance);
+                if (company.Balance == balance)
+                    return;
+            }
+        }
+        catch (Exception e)
+        {
+            _log.Error($"Could not save the balance of company {company.Id}: {e}");
+        }
+    }
+
+    /// <summary>Waits for the writes started so far.</summary>
     private Task SettleWrites() => Task.WhenAll(_pendingWrites.ToArray());
 
-    private async Task<WGCompanyStaffOutcome> AddNotice(int id, WGCompanyNoticeKind kind, string text, string staff)
+    private static WolfgateCompanyNotice Notice(int id, WGCompanyNoticeKind kind, string text, string staff) => new()
     {
-        var notice = new WolfgateCompanyNotice
-        {
-            CompanyId = id, Kind = (int) kind, Time = DateTime.UtcNow, Text = text, Staff = staff.Length > 64 ? staff[..64] : staff,
-        };
-        notice.Id = await _db.AddCompanyNoticeAsync(notice);
-        if (!_companies.TryGetValue(id, out var company))
-            return WGCompanyStaffOutcome.Missing;
-        // A reload during the save has read it already.
-        if (company.Notices.All(shown => shown.Id != notice.Id))
-            company.Notices.Insert(0, notice);
-        Touch(company);
-        return WGCompanyStaffOutcome.Done;
-    }
+        CompanyId = id, Kind = (int) kind, Time = DateTime.UtcNow, Text = text, Staff = staff.Length > 64 ? staff[..64] : staff,
+    };
 
     private string? AcknowledgeNotice(Company company, int id)
     {
         if (company.Notices.FirstOrDefault(row => row.Id == id) is not { AcknowledgedAt: null } notice)
             return "wg-company-error-denied";
         notice.AcknowledgedAt = DateTime.UtcNow;
-        Track(_db.AcknowledgeCompanyNoticeAsync(id, notice.AcknowledgedAt.Value));
+        Track(SaveAcknowledgement(company, notice, notice.AcknowledgedAt.Value));
         return null;
+    }
+
+    /// <summary>Saves an acknowledgement; if that fails the warning comes back.</summary>
+    private async Task SaveAcknowledgement(Company company, WolfgateCompanyNotice notice, DateTime time)
+    {
+        try
+        {
+            await _db.AcknowledgeCompanyNoticeAsync(notice.Id, time);
+        }
+        catch
+        {
+            notice.AcknowledgedAt = null;
+            Touch(company);
+            throw;
+        }
     }
 
     /// <summary>What members see: warnings the owner hasn't acknowledged, and why the company is locked.</summary>
@@ -249,9 +298,26 @@ public sealed partial class WGCompanySystem
     private async Task RefreshAndRemind(ICommonSession session)
     {
         await RefreshProfileIds(session.UserId);
-        if (!Loaded)
-            return;
-        foreach (var company in _companies.Values.ToArray())
+        if (Loaded)
+            Remind(session);
+        else if (session.Status == SessionStatus.InGame)
+            _remindLater.Add(session.UserId);
+    }
+
+    /// <summary>Reminds everyone who connected while companies were loading.</summary>
+    private void RemindWaiting()
+    {
+        foreach (var user in _remindLater)
+        {
+            if (_players.TryGetSessionById(user, out var session))
+                Remind(session);
+        }
+        _remindLater.Clear();
+    }
+
+    private void Remind(ICommonSession session)
+    {
+        foreach (var company in _companies.Values)
         {
             if (!company.Members.TryGetValue(company.Owner, out var owner) || owner.User != session.UserId)
                 continue;

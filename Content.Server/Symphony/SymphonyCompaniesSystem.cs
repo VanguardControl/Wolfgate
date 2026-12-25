@@ -26,17 +26,15 @@ public sealed partial class SymphonyCompaniesSystem : EntitySystem
     /// <summary>POST runs one action on one company.</summary>
     public const string ActionPath = "/symphony/companies/action";
 
-    /// <summary>How many finished requests are remembered, so one sent twice isn't paid twice.</summary>
-    private const int Remembered = 200;
-
     [Dependency] private IStatusHost _statusHost = default!;
     [Dependency] private ITaskManager _tasks = default!;
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private WGCompanySystem _companies = default!;
 
-    /// <summary>The answer to each request by its id. Main thread only.</summary>
+    /// <summary>
+    /// The answer to each request by its id, kept until the server restarts so none is ever paid twice. Main thread only.
+    /// </summary>
     private readonly Dictionary<string, Task<Answer>> _answers = new();
-    private readonly Queue<string> _answered = new();
 
     private sealed record Answer(HttpStatusCode Status, string? Error, string? Message, long Balance, bool Locked, List<WGCompanyStaffPaid> Paid);
 
@@ -86,6 +84,7 @@ public sealed partial class SymphonyCompaniesSystem : EntitySystem
         {
             Log.Error($"Company action {body.Action} on {body.Id} failed: {e}");
             answer = Refuse(HttpStatusCode.InternalServerError, "failed", "The game failed partway. Check the company before trying again.");
+            answer = await _tasks.OnMainThread(() => WithState(body.Id, answer));
         }
 
         await Respond(context, answer);
@@ -99,9 +98,6 @@ public sealed partial class SymphonyCompaniesSystem : EntitySystem
             return earlier;
         var answer = Run(body);
         _answers[body.RequestId!] = answer;
-        _answered.Enqueue(body.RequestId!);
-        if (_answered.Count > Remembered)
-            _answers.Remove(_answered.Dequeue());
         return answer;
     }
 
@@ -140,13 +136,13 @@ public sealed partial class SymphonyCompaniesSystem : EntitySystem
             WGCompanyStaffOutcome.HasBalance => Refuse(HttpStatusCode.Conflict, "has_balance", "The account still holds money."),
             _ => null,
         };
-        var balance = _companies.GetBalance(id) ?? 0;
-        var locked = _companies.IsFrozen(id) ?? false;
         // A payout that only partly landed is an answer, not a refusal: the panel shows who wasn't paid.
-        return refusal is { } refused
-            ? refused with { Balance = balance, Locked = locked }
-            : new Answer(HttpStatusCode.OK, null, null, balance, locked, paid);
+        return WithState(id, refusal ?? new Answer(HttpStatusCode.OK, null, null, 0, false, paid));
     }
+
+    /// <summary>The answer with the company's balance and lock as they are now. Main thread only.</summary>
+    private Answer WithState(int id, Answer answer) =>
+        answer with { Balance = _companies.GetBalance(id) ?? 0, Locked = _companies.IsFrozen(id) ?? false };
 
     private static Answer Refuse(HttpStatusCode status, string error, string message) =>
         new(status, error, message, 0, false, new List<WGCompanyStaffPaid>());

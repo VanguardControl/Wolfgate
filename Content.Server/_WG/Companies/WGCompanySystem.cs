@@ -161,8 +161,8 @@ public sealed partial class WGCompanySystem : EntitySystem
     public async Task Reload()
     {
         Loaded = false;
-        // A staff payout still paying members works on the companies in memory, so it finishes first.
-        while (_staffPayouts > 0)
+        // A staff action works on the companies in memory, so it finishes first.
+        while (_staffActions > 0)
             await Task.Delay(50);
         await Task.WhenAll(_pendingWrites.ToArray());
         _pendingWrites.Clear();
@@ -238,6 +238,7 @@ public sealed partial class WGCompanySystem : EntitySystem
         Loaded = true;
         foreach (var session in _players.Sessions)
             SendState(session);
+        RemindWaiting();
     }
 
     /// <summary>A deleted owner passes the company to the highest-ranked member; an empty company is disbanded.</summary>
@@ -349,6 +350,7 @@ public sealed partial class WGCompanySystem : EntitySystem
             _profileIds.Remove(args.Session.UserId);
             _nextRequest.Remove(args.Session.UserId);
             _nextProfileRefresh.Remove(args.Session.UserId);
+            _remindLater.Remove(args.Session.UserId);
         }
     }
 
@@ -535,22 +537,33 @@ public sealed partial class WGCompanySystem : EntitySystem
     {
         if (company.Frozen && !ignoreFrozen || company.Balance + amount < 0)
             return false;
-        CountTransaction(company, kind, amount);
         company.Balance += amount;
-        var entry = new WolfgateCompanyLedger
-        {
-            CompanyId = company.Id, Time = DateTime.UtcNow, Kind = (int) kind, Amount = amount, BalanceAfter = company.Balance,
-            ActorProfileId = actor, ActorName = actorName.Length > 64 ? actorName[..64] : actorName,
-            Note = note.Length > 128 ? note[..128] : note,
-        };
+        var entry = LedgerEntry(company, kind, amount, actor, actorName, note);
+        AddToLedger(company, entry);
+        Track(_db.RecordCompanyTransactionAsync(entry));
+        return true;
+    }
+
+    /// <summary>The row for a change the balance already carries.</summary>
+    private static WolfgateCompanyLedger LedgerEntry(Company company, WGCompanyLedgerKind kind, long amount, int? actor, string actorName,
+        string note) => new()
+    {
+        CompanyId = company.Id, Time = DateTime.UtcNow, Kind = (int) kind, Amount = amount, BalanceAfter = company.Balance,
+        ActorProfileId = actor, ActorName = actorName.Length > 64 ? actorName[..64] : actorName,
+        Note = note.Length > 128 ? note[..128] : note,
+    };
+
+    /// <summary>Puts a row in the cached ledger, the round's figures and the logs.</summary>
+    private void AddToLedger(Company company, WolfgateCompanyLedger entry)
+    {
+        var kind = (WGCompanyLedgerKind) entry.Kind;
+        CountTransaction(company, kind, entry.Amount);
         company.Ledger.Insert(0, entry);
         _economyDump.Company(company.Id, company.Name, entry);
         if (company.Ledger.Count > WGStoredCompany.LedgerCache)
             company.Ledger.RemoveAt(company.Ledger.Count - 1);
-        Track(_db.RecordCompanyTransactionAsync(entry));
         _adminLog.Add(Shared.Database.LogType.Action, Shared.Database.LogImpact.Low,
-            $"Company {company.Name} ({company.Id}) {kind} {amount:+#;-#;0} by {actorName}, balance {company.Balance}{(note.Length > 0 ? $": {note}" : "")}");
-        return true;
+            $"Company {company.Name} ({company.Id}) {kind} {entry.Amount:+#;-#;0} by {entry.ActorName}, balance {entry.BalanceAfter}{(entry.Note.Length > 0 ? $": {entry.Note}" : "")}");
     }
 
     private void RemoveCompany(Company company)

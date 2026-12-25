@@ -160,6 +160,53 @@ public abstract partial class ServerDbBase
         await ctx.SaveChangesAsync(cancel);
     }
 
+    /// <summary>Locks or unlocks a company and adds the lock's reason, in one save. False when it doesn't exist.</summary>
+    public async Task<bool> SetCompanyFrozenAsync(int id, bool frozen, WolfgateCompanyNotice? notice, CancellationToken cancel = default)
+    {
+        await using var db = await GetDb(cancel);
+        var company = await db.DbContext.WolfgateCompany.SingleOrDefaultAsync(c => c.Id == id, cancel);
+        if (company == null)
+            return false;
+        company.Frozen = frozen;
+        if (notice != null)
+            db.DbContext.WolfgateCompanyNotice.Add(notice);
+        await db.DbContext.SaveChangesAsync(cancel);
+        return true;
+    }
+
+    /// <summary>Sets the balance alone, after transactions that overlapped.</summary>
+    public async Task SetCompanyBalanceAsync(int id, long balance, CancellationToken cancel = default)
+    {
+        await using var db = await GetDb(cancel);
+        var company = await db.DbContext.WolfgateCompany.SingleOrDefaultAsync(c => c.Id == id, cancel);
+        if (company == null)
+            return;
+        company.Balance = balance;
+        await db.DbContext.SaveChangesAsync(cancel);
+    }
+
+    /// <summary>
+    /// Saves a payment out of a company, its ledger row and the character's new balance together. False, with nothing
+    /// saved, when the company is gone, the slot holds another character or its balance isn't the expected one.
+    /// </summary>
+    public async Task<bool> PayFromCompanyAsync(WolfgateCompanyLedger entry, WGVgPayment payment, int profileId, CancellationToken cancel = default)
+    {
+        await using var db = await GetDb(cancel);
+        var ctx = db.DbContext;
+        var company = await ctx.WolfgateCompany.SingleOrDefaultAsync(c => c.Id == entry.CompanyId, cancel);
+        var profile = await ctx.Profile.SingleOrDefaultAsync(p => p.Id == profileId && p.Slot == payment.Slot &&
+                                                                  p.Preference.UserId == payment.User.UserId, cancel);
+        if (company == null || profile == null || payment.Expected is { } expected && profile.BankBalance != expected ||
+            payment.Delta > int.MaxValue - profile.BankBalance)
+            return false;
+        profile.BankBalance += payment.Delta;
+        company.Balance = entry.BalanceAfter;
+        ctx.WolfgateCompanyLedger.Add(entry);
+        await ctx.SaveChangesAsync(cancel);
+        payment.Balance = profile.BankBalance;
+        return true;
+    }
+
     /// <summary>Adds a staff warning or lock reason and returns its id.</summary>
     public async Task<int> AddCompanyNoticeAsync(WolfgateCompanyNotice notice, CancellationToken cancel = default)
     {

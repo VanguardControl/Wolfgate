@@ -43,8 +43,8 @@ The hooks for the SSymphony panel. It is the one module outside `_WG`: its files
   `{"id", "action": "lock|unlock|warn|disburse|delete", "request_id", "reason", "actor", "payouts":
   [{"profile_id", "amount"}], "remove", "forfeit"}`. `disburse` pays the listed members, online or not, and takes `remove`
   out of the game; `delete` refuses a company with money left (409 `has_balance`) unless `forfeit` is true. The answer
-  has `balance`, `locked` and `payouts`, each with whether it was `paid`; a share the bank refused is back in the account.
-  The same `request_id` sent again gets the first answer and does nothing. Refusals are `{ "error", "message" }`: 400
+  has `balance`, `locked` and `payouts`, each with whether it was `paid`; a share that could not be paid stays in the account.
+  The same `request_id` sent again gets the first answer and does nothing, until the server restarts. Refusals are `{ "error", "message" }`: 400
   `bad_request` or `invalid`, 404 `not_found`, 409 `loading`, `not_member`, `overdraw` or `has_balance`, 500 `failed`.
 - Log investigation (contract version 22): `GET /symphony/investigate/meta` names every log type and impact and lists
   the investigator's categories with their types, and `POST /symphony/investigate/report` builds one of the
