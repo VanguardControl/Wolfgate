@@ -58,7 +58,12 @@ public static class ClientPackaging
         logger.Info($"Finished packaging client in {sw.Elapsed}");
 
         // WOLFGATE(Ci) START: sizes for the log, and the debug files for server packages made before the client
-        logger.Info($"SS14.Client.zip: {new FileInfo(Path.Combine("release", "SS14.Client.zip")).Length} bytes");
+        var clientZip = Path.Combine("release", "SS14.Client.zip");
+        using (var written = ZipFile.OpenRead(clientZip))
+        {
+            logger.Info($"SS14.Client.zip: {new FileInfo(clientZip).Length} bytes, " +
+                        $"{written.Entries.Count(e => e.Name.EndsWith(".pdb"))} debug files");
+        }
 
         foreach (var serverZip in Directory.EnumerateFiles("release", "SS14.Server_*.zip"))
         {
@@ -80,7 +85,13 @@ public static class ClientPackaging
             foreach (var entry in entries)
             {
                 zip.GetEntry(entry)?.Delete();
-                zip.CreateEntryFromFile(Path.Combine("bin", "Content.Client", Path.GetFileName(entry)), entry);
+
+                // Builds packaged with --skip-build may have none.
+                var source = Path.Combine("bin", "Content.Client", Path.GetFileName(entry));
+                if (File.Exists(source))
+                    zip.CreateEntryFromFile(source, entry);
+                else
+                    logger.Warning($"No {source} to keep in {Path.GetFileName(serverZip)}");
             }
         }
 
