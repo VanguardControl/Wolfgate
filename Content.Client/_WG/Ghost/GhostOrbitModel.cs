@@ -319,9 +319,9 @@ public sealed class GhostOrbitModel
 
     /// <summary>
     /// The row the search most likely means: a name that is or starts with it, then a name or username with a word that
-    /// does, then anything else that matched; the living before the dead.
+    /// does, then anything else that matched; the living before the dead. The table has only people to pick from.
     /// </summary>
-    public GhostOrbitTarget? BestMatch(List<GhostOrbitGroup> groups)
+    public GhostOrbitTarget? BestMatch(List<GhostOrbitGroup> groups, bool peopleOnly = false)
     {
         GhostOrbitTarget? best = null;
         var bestScore = int.MaxValue;
@@ -338,7 +338,7 @@ public sealed class GhostOrbitModel
 
             // A ship with nobody aboard has a header and no row. The header of one the search or the filters leave out is only
             // there for whoever is aboard.
-            if (group.Jump.Valid && _byEntity.TryGetValue(group.Jump, out var hull) && Passes(hull, Haystack(hull)))
+            if (!peopleOnly && group.Jump.Valid && _byEntity.TryGetValue(group.Jump, out var hull) && Passes(hull, Haystack(hull)))
                 Consider(hull);
         }
 
@@ -346,6 +346,9 @@ public sealed class GhostOrbitModel
 
         void Consider(GhostOrbitTarget target)
         {
+            if (peopleOnly && !IsPerson(target))
+                return;
+
             var score = Score(target, query);
             if (score >= bestScore)
                 return;

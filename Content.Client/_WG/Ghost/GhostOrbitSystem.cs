@@ -77,6 +77,9 @@ public sealed partial class GhostOrbitSystem : EntitySystem
     /// <summary>What the ghost orbited before it was put down elsewhere, until the end of that orbit is heard of too.</summary>
     private NetEntity _left;
 
+    /// <summary>What this client last asked to orbit.</summary>
+    private NetEntity _asked;
+
     public override void Initialize()
     {
         base.Initialize();
@@ -130,6 +133,7 @@ public sealed partial class GhostOrbitSystem : EntitySystem
     public void Orbit(NetEntity target)
     {
         _pendingStep = 0;
+        _asked = target;
         if (target == _left)
             _left = NetEntity.Invalid;
         RaiseNetworkEvent(new GhostOrbitWarpEvent(target));
@@ -256,7 +260,8 @@ public sealed partial class GhostOrbitSystem : EntitySystem
     /// <summary>A target that isn't followed was reached: it is the last one, with nothing to orbit.</summary>
     private void OnArrived(GhostOrbitArrivedEvent ev)
     {
-        _left = Watching ? Watched : NetEntity.Invalid;
+        // Asked to go back since, the ghost orbits it again or is about to.
+        _left = Watching && Watched != _asked ? Watched : NetEntity.Invalid;
         Watch(ev.Target, false);
     }
 
@@ -349,6 +354,7 @@ public sealed partial class GhostOrbitSystem : EntitySystem
         _pendingStep = 0;
         _listedAt = null;
         _left = NetEntity.Invalid;
+        _asked = NetEntity.Invalid;
         Watched = NetEntity.Invalid;
         Watching = false;
         WatchedTarget = null;

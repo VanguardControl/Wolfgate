@@ -10,6 +10,7 @@ using Content.Client.UserInterface.Screens;
 using Content.Client.Voting;
 using Content.Client.Voting.UI;
 using Content.IntegrationTests.Tests.Interaction;
+using Content.Shared._WG.CCVar;
 using Content.Shared._WG.Ghost;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.GameObjects;
@@ -141,6 +142,72 @@ public sealed class GhostOrbitWindowTest : InteractionTest
             Assert.That(model.Tab, Is.EqualTo(GhostMenuTab.Places));
             window.SetTab(GhostMenuTab.People);
             window.Close();
+        });
+    }
+
+    /// <summary>In the table, Enter takes somebody it shows and never a ship.</summary>
+    [Test]
+    public async Task EnterInTheTableTakesAPerson()
+    {
+        var window = await OpenWithList(0f);
+        await Client.WaitAssertion(() =>
+        {
+            var model = CEntMan.System<GhostOrbitSystem>().Model;
+            model.Filter.SetSearch("marrow");
+            Assert.That(model.BestMatch(model.Build())?.Entity, Is.EqualTo(Ship));
+            window.SetWide(true);
+            window.Render();
+            var best = model.BestMatch(model.Build(), peopleOnly: true)?.Entity;
+            Assert.That(window.Table.Shown.Select(person => (NetEntity?) person.Entity), Does.Contain(best));
+            window.Close();
+        });
+    }
+
+    /// <summary>A new skin leaves a folded menu folded, and a dock pulled wider than the screen ends at its edge.</summary>
+    [Test]
+    public async Task TheDockKeepsItsState()
+    {
+        var window = await OpenWithList(0f);
+        await Client.WaitAssertion(() =>
+        {
+            var skin = Client.CfgMan.GetCVar(WolfgateCVars.UiStyle);
+            typeof(GhostOrbitWindow).GetMethod("Fold", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(window, new object[] { true });
+            typeof(GhostOrbitWindow).GetMethod("OnSkinChanged", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(window, new object[] { skin });
+            Assert.That(window.Folded, Is.True, "A new skin unfolded the menu.");
+            typeof(GhostOrbitWindow).GetMethod("Fold", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(window, new object[] { false });
+            Set("_pulled", new Vector2(UiMan.WindowRoot.Size.X + 200f, 500f));
+        });
+        await RunTicks(5);
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(window.Position.X + window.Size.X, Is.LessThanOrEqualTo(UiMan.WindowRoot.Size.X + 1f), "The dock runs off the screen.");
+            window.Close();
+        });
+
+        void Set(string field, object value) => typeof(GhostOrbitWindow).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(window, value);
+    }
+
+    /// <summary>Asked to go back before a warp elsewhere is confirmed, the menu goes back too.</summary>
+    [Test]
+    public async Task GoingBackBeforeArriving()
+    {
+        await Client.WaitAssertion(() =>
+        {
+            var orbit = CEntMan.System<GhostOrbitSystem>();
+            Private("Watch", Captain, true);
+            orbit.Orbit(Outpost);
+            Private("OnArrived", new GhostOrbitArrivedEvent(Outpost));
+            Assert.That(Left(), Is.EqualTo(Captain), "The orbit it left is still heard of for a moment.");
+
+            Private("Watch", Captain, true);
+            orbit.Orbit(Outpost);
+            orbit.Orbit(Captain);
+            Private("OnArrived", new GhostOrbitArrivedEvent(Outpost));
+            Assert.That(Left(), Is.EqualTo(NetEntity.Invalid), "The orbit it went back to is taken for the one it left.");
+
+            void Private(string name, params object[] args) =>
+                typeof(GhostOrbitSystem).GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(orbit, args);
+            NetEntity Left() => (NetEntity) typeof(GhostOrbitSystem).GetField("_left", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(orbit)!;
         });
     }
 

@@ -54,6 +54,7 @@ public sealed partial class GhostOrbitWindow : BaseWindow
     private GhostOrbitLook? _look;
     private GhostOrbitSystem? _orbit;
     private GhostOrbitBarSystem? _barSystem;
+    private GhostOrbitSystem? _madeFor;
 
     private GhostOrbitBar _bar = default!;
     private Control _casing = default!;
@@ -167,6 +168,9 @@ public sealed partial class GhostOrbitWindow : BaseWindow
 
         _votes.Lower();
 
+        // Closed in the middle of a drag, it never hears of its end.
+        _grabbed = null;
+
         if (_orbit is not { } orbit)
             return;
 
@@ -182,7 +186,8 @@ public sealed partial class GhostOrbitWindow : BaseWindow
     {
         base.Opened();
 
-        if (_look == null || _look.Skin != WolfgateSkins.Get(_cfg.GetCVar(WolfgateCVars.UiStyle)))
+        // The window outlives a connection, and the systems its contents were made for do not.
+        if (_look == null || _madeFor != _orbit || _look.Skin != WolfgateSkins.Get(_cfg.GetCVar(WolfgateCVars.UiStyle)))
             BuildContents();
 
         Fold(false);
@@ -287,7 +292,7 @@ public sealed partial class GhostOrbitWindow : BaseWindow
         var left = moved?.Left ?? (dragged ? _cfg.GetCVar(WGGhostMenuCVars.DockX) : GhostOrbitRoom.Beside(actions, DockLeft));
         var width = _wide
             ? GhostOrbitRoom.Wide(GhostOrbitRoom.Chat(ui), topBar, left, MathF.Max(DockWidth, MathF.Min(WideWidth, room.X)))
-            : _pulled?.X ?? DockWidth;
+            : MathF.Min(_pulled?.X ?? DockWidth, MathF.Max(MinSize.X, room.X));
         left = Math.Clamp(left, 0f, MathF.Max(0f, room.X - width));
 
         var buttons = GhostOrbitRoom.Buttons(ui);
@@ -347,6 +352,7 @@ public sealed partial class GhostOrbitWindow : BaseWindow
 
         private static bool Close(float one, float other) => MathF.Abs(one - other) <= 0.5f;
     }
+
     /// <summary>A vote the menu covers, because the player put it there or there is no room under it, goes over the menu.</summary>
     private void KeepVotesClear()
     {
@@ -355,6 +361,7 @@ public sealed partial class GhostOrbitWindow : BaseWindow
         else if (_votes.Lifted)
             _votes.Lower();
     }
+
     /// <summary>Folds the menu up into its bar, or opens it out again.</summary>
     private void Fold(bool folded)
     {
@@ -422,9 +429,17 @@ public sealed partial class GhostOrbitWindow : BaseWindow
 
     private void OnKeepOpenChanged(bool value) => _dirty = true;
 
+    /// <summary>Builds the menu anew in the new skin, as it was.</summary>
     private void OnSkinChanged(string skin)
     {
+        var folded = _folded;
+        var settings = _settings.ChildCount > 0;
         BuildContents();
+        if (settings)
+            ToggleSettings();
+        if (folded)
+            Fold(true);
+
         _settle = true;
         _dirty = true;
     }
@@ -661,7 +676,7 @@ public sealed partial class GhostOrbitWindow : BaseWindow
 
         // With nothing in this tab, what the other one has is what was meant.
         var model = orbit.Model;
-        var target = (TableShown ? _table.Picked : _list.Picked) ?? (model.Filter.Searching ? model.BestMatch(model.Build()) : null);
+        var target = (TableShown ? _table.Picked : _list.Picked) ?? (model.Filter.Searching ? model.BestMatch(model.Build(), TableShown) : null);
         if (target == null && model.Filter.Searching)
         {
             // Next and Previous go on from there, so the menu goes there too.
@@ -689,7 +704,9 @@ public sealed partial class GhostOrbitWindow : BaseWindow
         var orbit = _entMan.System<GhostOrbitSystem>();
         var look = new GhostOrbitLook(_entMan);
         var search = _look == null ? string.Empty : _search.Text;
+        var table = _look == null ? null : _table;
         _look = look;
+        _madeFor = orbit;
         _folded = false;
         SetHeight = _dockHeight;
         _filterSignature = null;
@@ -722,6 +739,8 @@ public sealed partial class GhostOrbitWindow : BaseWindow
         _list.NpcsWanted += RequestTargets;
         readout.AddChild(_list);
         _table = new GhostOrbitTable(look, orbit) { Visible = TableShown };
+        if (table != null)
+            _table.SortLike(table);
         _table.Chosen += target =>
         {
             orbit.Model.TourGroup = null;

@@ -166,6 +166,9 @@ public sealed class GhostOrbitTable : BoxContainer
             _scroll.SetScrollValue(new Vector2(0f, _scroll.VScroll + top + row.Height - _scroll.Height));
     }
 
+    /// <summary>Takes over the order of the table this one stands in for.</summary>
+    public void SortLike(GhostOrbitTable other) => (_sort, _descending) = (other._sort, other._descending);
+
     public void ScrollToTop() => _scroll.SetScrollValue(Vector2.Zero);
 
     /// <summary>Lets go of the picked row.</summary>
