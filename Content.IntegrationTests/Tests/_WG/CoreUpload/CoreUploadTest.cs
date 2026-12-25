@@ -51,6 +51,9 @@ public sealed class CoreUploadTest : WolfmedGameTest
     // Connected: a player's bans and hours are only known once they have joined.
     public override PoolSettings PoolSettings => new() { Connected = true, Dirty = true };
 
+    /// <summary>With a round running: before one, a mind whose entity is deleted gets no ghost.</summary>
+    private static PoolSettings PsInRound => new() { Connected = true, Dirty = true, DummyTicker = false };
+
     private TestMapData _map = default!;
     private EntityUid _body;
     private EntityUid _core;
@@ -239,6 +242,7 @@ public sealed class CoreUploadTest : WolfmedGameTest
 
     /// <summary>The mind stays in the core when its body dies or is destroyed. Losing the core after that makes it a ghost.</summary>
     [Test]
+    [PairConfig(nameof(PsInRound))]
     public async Task BodyLostTest()
     {
         await Start(Cyborg);
@@ -253,6 +257,11 @@ public sealed class CoreUploadTest : WolfmedGameTest
             SEntMan.DeleteEntity(_body);
             Assert.That(Player.AttachedEntity, Is.EqualTo(_brain), "the mind went with the body.");
             Assert.That(Mind.Comp.Body, Is.Null);
+        });
+        await RunSeconds(2);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Player.AttachedEntity, Is.EqualTo(_brain), "the mind didn't stay in the core.");
             SEntMan.DeleteEntity(_core);
         });
         await RunSeconds(1);
