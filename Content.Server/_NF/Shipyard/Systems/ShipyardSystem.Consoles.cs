@@ -667,7 +667,11 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
             else
             {
                 using (_wgLedger.Reason(Content.Shared._WG.BankLedger.WGBankLedgerKind.ShipSale)) // WOLFGATE(BankLedger): the deposit is a ship sale
-                _bank.TryBankDeposit(player, bill);
+                // WOLFGATE(ShipAi) START: an AI selling its ship is told what it got
+                // _bank.TryBankDeposit(player, bill);
+                if (_bank.TryBankDeposit(player, bill) || bill == 0)
+                    _wgAiPaid = bill;
+                // WOLFGATE END
                 PlayConfirmSound(player, uid, component);
             } // Mono end
         }
@@ -916,15 +920,23 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
     /// <param name="mobQuery">A query to get the MobState from an entity</param>
     /// <param name="xformQuery">A query to get the transform component of an entity</param>
     /// <returns>The name of the sapient being if one was found, null otherwise.</returns>
-    public string? FoundOrganics(EntityUid uid, EntityQuery<MobStateComponent> mobQuery, EntityQuery<TransformComponent> xformQuery)
+    public string? FoundOrganics(EntityUid uid, EntityQuery<MobStateComponent> mobQuery, EntityQuery<TransformComponent> xformQuery,
+        bool wgStoring = false) // WOLFGATE(RaceDiona): asked about a body that goes into cryosleep
     {
         var xform = xformQuery.GetComponent(uid);
         var childEnumerator = xform.ChildEnumerator;
 
         while (childEnumerator.MoveNext(out var child))
         {
+            if (wgStoring && HasComp<Content.Server._WG.RaceDiona.WGCouncilSeatComponent>(child)) // WOLFGATE(RaceDiona): a mind in this body's own seat is put out when it is stored
+                continue;
+
             // Ghosts don't stop a ship sale.
             if (HasComp<GhostComponent>(child))
+                continue;
+
+            // WOLFGATE(ShipAi): an AI selling its own ship is aboard it
+            if (child == _wgSellingAi)
                 continue;
 
             // Check if we have a player entity that's either still around or alive and may come back

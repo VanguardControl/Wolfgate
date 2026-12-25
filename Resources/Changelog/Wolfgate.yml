@@ -14522,3 +14522,563 @@ Entries:
   id: 100877
   time: '2026-12-24T10:26:45.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1354
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        Avali dishes can be chilled in a fridge, in a freezer or on snow. Eaten
+        cold, they keep an Avali's body where its blood recovers for 5 minutes.
+        Everyone else gets brain freeze.
+    - type: Add
+      message: >-
+        Avali can take the person they carry into their nanite shell, which
+        holds that person's bleeding. Someone awake has to accept, and can walk
+        out at any time.
+    - type: Add
+      message: >-
+        Feathers from two to four people can be woven into a pack braid to wear.
+        Everyone in it has to agree and is named on it, and friends without
+        feathers can be given a place.
+    - type: Add
+      message: >-
+        Avali can glide. With the new action on beforehand, a fall or a tired
+        flight becomes a slow slide forward and down. A hit folds their wings.
+    - type: Add
+      message: >-
+        Avali can shut their eyes and listen. Running feet, voices and machines
+        nearby show as ripples, even around a corner.
+  id: 100878
+  time: '2026-12-24T11:14:31.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1350
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        Rodentia can stuff small things in their cheeks. Full cheeks bulge and
+        make them mumble, and a search through the strip window finds
+        everything.
+    - type: Add
+      message: >-
+        Rodentia can craft a nest that hides six small items and is as
+        comfortable as sitting by a hearth, with room for friends.
+    - type: Add
+      message: >-
+        Rodentia can squeak an alarm. Everyone within 15 tiles hears it, and
+        those who understand Squeakish see where it came from.
+    - type: Add
+      message: >-
+        Rodentia with empty hands and nothing on their back can go under tables
+        while they sneak, without lying down.
+    - type: Fix
+      message: Rodentia can't climb while they sneak, as was always intended.
+  id: 100879
+  time: '2026-12-24T12:31:42.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1361
+- author: FurmanSak
+  changes:
+    - type: Fix
+      message: >-
+        The autopilot no longer flies ships into parked ships and asteroids it
+        should steer round. The Tetsu-kuzu was hit worst.
+  id: 100880
+  time: '2026-12-24T13:31:56.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1329
+- author: FurmanSak
+  changes:
+    - type: Fix
+      message: >-
+        Leaving cryo with bioaugments no longer drains your whole stem cell
+        reserve and kills you.
+  id: 100881
+  time: '2026-12-24T15:04:14.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1326
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: Live rounds emptied from a revolver no longer vanish.
+    - type: Fix
+      message: Magnet bags skip items that don't fit and pick up the rest.
+    - type: Fix
+      message: Muggers can't pull the core or modules out of a MODsuit.
+    - type: Fix
+      message: >-
+        NPC medics no longer revive Reavers and other NPCs hostile to their
+        crew.
+    - type: Fix
+      message: The Remade can't open folding barricades. They climb or break them.
+    - type: Fix
+      message: Wild xenonids no longer get stuck in front of folding barricades.
+    - type: Fix
+      message: Blueprints for wall lights are drawn on the wall.
+    - type: Fix
+      message: >-
+        Blood and other stains no longer make things brighter on some graphics
+        cards.
+    - type: Fix
+      message: >-
+        Energy shields and holograms are no longer too bright on those graphics
+        cards.
+    - type: Fix
+      message: All heels sound like heels.
+    - type: Fix
+      message: The clown spider in Camelot's kitchen can break out.
+    - type: Tweak
+      message: >-
+        Safety deposit consoles say what a small box takes, and messages about
+        refused items are readable.
+  id: 100882
+  time: '2026-12-24T15:24:28.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1398
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: >-
+        Shields, drives and ammo loaders rebuilt on an encounter ship are locked
+        to that ship.
+    - type: Fix
+      message: The shift-end panel can sell your ship again.
+    - type: Fix
+      message: An AI keeps crew comms when it returns to its core.
+    - type: Fix
+      message: Energy shield emitters recharge after being kept in a deposit box.
+    - type: Fix
+      message: >-
+        Anomaly vessels make no points while their anomaly is asleep on an empty
+        planet site.
+    - type: Tweak
+      message: >-
+        Drydock jobs start with the cranes that have power instead of needing
+        all of them.
+    - type: Fix
+      message: TSFMC-locked APCs can be repaired.
+    - type: Fix
+      message: The Comet's salvage bay door is bolted down and powered.
+    - type: Fix
+      message: One loose firelock each on the Buran and the Executive is bolted down.
+  id: 100883
+  time: '2026-12-24T15:51:25.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1395
+- author: NEWSUI
+  changes:
+    - type: Add
+      message: >-
+        Added the Horseshoe Crab, a small salvage ship with an AI core. You can
+        start the round as its AI.
+  id: 100884
+  time: '2026-12-24T16:27:45.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1400
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        Oni can heave a closed crate or locker onto their shoulder and carry it
+        over railings. It is slow and tiring, and a shove knocks it off.
+    - type: Add
+      message: >-
+        Oni can choose to carry someone of about human size on one arm, which
+        leaves the other hand free.
+    - type: Add
+      message: >-
+        Oni can hold up a fire shutter or an airlock without power so others can
+        run through. It lasts about 40 seconds.
+  id: 100885
+  time: '2026-12-24T16:35:28.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1357
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        A Diona that reforms with both of its other nymphs beside it comes back
+        with its own name and look.
+    - type: Add
+      message: >-
+        Dionae can take root in soil or an empty planter. In bright light they
+        feed, drink and slowly mend there, but fire and weed killer hurt them
+        twice as much.
+    - type: Add
+      message: >-
+        Dionae can swallow the seeds of common food crops and bear two or three
+        of the fruit after 20 minutes in bright light.
+  id: 100886
+  time: '2026-12-24T17:05:57.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1373
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        Dwarves get 25% more ore from veins they break with a tool in their own
+        hands.
+    - type: Add
+      message: >-
+        Dwarves can knock on natural rock to hear which way the nearest vein out
+        of sight lies.
+    - type: Add
+      message: >-
+        Brewing kegs make stone ale from iron, silver or gold ore and a glass
+        bottle. It does a Dwarf good and makes anyone else spit grit.
+    - type: Add
+      message: >-
+        Dwarves can weld their name into metal things they built, printed or
+        forged in the last five minutes.
+    - type: Add
+      message: >-
+        Dwarves can hammer tankards, nameplates, door knockers and hand tools at
+        a forge.
+    - type: Add
+      message: >-
+        Dwarves can dig their heels in, so that hits and shoves can't break
+        their next building, mining or repair job.
+    - type: Tweak
+      message: Lathes keep a separate batch for each person who queues the same recipe.
+  id: 100887
+  time: '2026-12-24T17:31:58.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1375
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: >-
+        The game no longer breaks for new players who have the welcome window
+        open when the round restarts.
+    - type: Fix
+      message: Protogens are told when a friend can't be asked to pair.
+    - type: Fix
+      message: A Protogen can end a laugh by picking its mood again.
+  id: 100888
+  time: '2026-12-24T18:19:32.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1405
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        Oni learn two of three schools of fighting with empty hands, and three
+        kata. Pick them as traits, and change stance with the attack mode key.
+    - type: Add
+      message: Oni can sit still to gather breath and spend it on their feats.
+    - type: Add
+      message: >-
+        Oni can charge with their horns and catch a heavy attack between their
+        palms.
+    - type: Add
+      message: >-
+        Oni can craft a kanabo and a war bow that nobody else can use in both
+        hands.
+    - type: Add
+      message: >-
+        An Oni's guard covers one person close behind them, and an Oni can plant
+        their feet to steady a long gun, their own or a friend's.
+    - type: Add
+      message: >-
+        Up to three people can hang on to an Oni through a crash, a jump or a
+        venting room.
+    - type: Add
+      message: >-
+        Oni can throw a friend who agrees to it, tear out a dead airlock's door
+        as a shield, and hold two drifting ships together to hand people across.
+    - type: Add
+      message: >-
+        Oni can settle things in a ring without wounds, and the loser owes a
+        ride, a drink or a title. Anyone can call an Oni.
+    - type: Add
+      message: Oni can share a sake gourd, arm wrestle and call a feast.
+    - type: Tweak
+      message: >-
+        An Oni's bare punch does 11 damage, up from 5.5, and their bare guard
+        costs less.
+    - type: Tweak
+      message: A machine gun in both hands slows Oni half as much as before.
+  id: 100889
+  time: '2026-12-24T18:59:38.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1392
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: >-
+        Lifting something bloody or wet with a fulton no longer blacks out the
+        screens of everyone nearby.
+    - type: Fix
+      message: Things lifted by a fulton can be seen flying off again.
+    - type: Fix
+      message: >-
+        A single object the game can't draw no longer leaves your screen black
+        until you restart.
+    - type: Fix
+      message: Crates with square brackets on their paper label can be examined.
+    - type: Fix
+      message: Names and job titles on ID cards show square brackets as typed.
+  id: 100891
+  time: '2026-12-24T20:26:56.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1394
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: >-
+        A Ship AI can sell its ship from the helm at Caelestinus Central. The
+        used ship salesman buys it.
+  id: 100892
+  time: '2026-12-24T20:32:29.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1409
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        A nymph that a Diona sent out can climb into a vending machine, a
+        jukebox, an arcade cabinet, a toilet or a disposal unit and talk as the
+        machine. Shake it to get the nymph out.
+    - type: Add
+      message: >-
+        Dionae can pluck a nymph and throw it to fetch a small thing or a hat,
+        or to cling to somebody's leg.
+    - type: Add
+      message: >-
+        After a Diona has come apart, its three nymphs can get into a long coat
+        and pass for a person, badly.
+    - type: Add
+      message: >-
+        Dionae can lend an arm to someone who lost theirs, and still wave, point
+        and grab with it.
+    - type: Add
+      message: >-
+        Dionae can spread their vines over a room and use everything the vines
+        touch.
+    - type: Add
+      message: >-
+        Dionae can open seats in their body for ghosts, who talk inside their
+        head or through their mouth.
+    - type: Add
+      message: >-
+        Dionae can lend their body to a mind in one of those seats, or give it
+        away for the rest of the round.
+    - type: Fix
+      message: A Diona's nurse nymph walks all the way home.
+    - type: Add
+      message: >-
+        Dionae can turn to spring, summer, autumn or winter. Each season gives
+        them something and costs them something.
+    - type: Add
+      message: >-
+        Dionae can plant cuttings on a world and travel between the grown trees.
+        Knock on one to talk to its owner.
+    - type: Add
+      message: >-
+        Dionae can send out their stomach or lungs as a nymph and see, hear and
+        speak through it.
+    - type: Add
+      message: >-
+        Dionae start the shift with one extra nymph and bud up to three in
+        bright light, which can be a third hand, bark or a nurse for someone who
+        bleeds.
+    - type: Add
+      message: Ripe fruit hangs in a Diona's branches for everyone to see.
+    - type: Add
+      message: >-
+        Dionae can plant a heart root in a ship whose owner agrees. It closes
+        holes in the hull and freshens the air for as long as it has water and
+        light.
+  id: 100893
+  time: '2026-12-24T21:05:51.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1393
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: >-
+        Crew monitors no longer lose people whose suits were linked to a server
+        on an empty base.
+    - type: Fix
+      message: The lobby tells you when a crew can't be joined because it has no ship.
+    - type: Fix
+      message: >-
+        An examine window you close stays closed when the server is slow to
+        answer.
+    - type: Tweak
+      message: Clicking an ability in the actions window uses it.
+    - type: Fix
+      message: >-
+        The PDA no longer moves across the screen when you reopen it with
+        Contracts running.
+    - type: Fix
+      message: >-
+        Mentor Help suggests guidebook pages that fit your question, and no
+        longer offers lore pages.
+    - type: Fix
+      message: TSF engineer hours count toward the enlisted ranks.
+    - type: Fix
+      message: >-
+        Ghosts that hear everything hear whispers in full from a few metres
+        away.
+  id: 100894
+  time: '2026-12-24T21:14:49.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1397
+- author: ImogenOC
+  changes:
+    - type: Tweak
+      message: >-
+        A new character's starting money stays in its bank until the character
+        has been played for an hour.
+  id: 100895
+  time: '2026-12-24T22:38:04.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1417
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        Harpies can land on lockers, vending machines and boulders under open
+        sky, rest there, and take off again at once.
+    - type: Add
+      message: >-
+        Harpies can learn up to six harmless sounds by listening to what makes
+        them, and make them for the rest of the round.
+    - type: Add
+      message: >-
+        Harpies can repeat the last thing someone near them said, in that voice.
+        Chat says that they repeat it.
+    - type: Add
+      message: >-
+        Harpies can ride a storm's wind on planets. Hovering costs no stamina,
+        but the wind carries them along.
+    - type: Add
+      message: >-
+        Harpies can sing a lullaby to someone who agrees. It dulls their pain
+        while it lasts and can send them to sleep.
+  id: 100896
+  time: '2026-12-24T22:39:20.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1363
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        The ghost menu's Live Events now list ship fights, busy sites and
+        stations, gatherings, boardings, close combat, crashes, reactors about
+        to melt and more, the most urgent first.
+    - type: Tweak
+      message: >-
+        Anomalies in the ghost menu show how close they are to going
+        supercritical.
+  id: 100897
+  time: '2026-12-25T00:31:35.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1406
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        Munitions cyborg module, with two hands for ship magazines, missiles,
+        torpedoes and shells. Engineering, salvage and AI ship cyborgs start
+        with it.
+    - type: Add
+      message: >-
+        The treatment cyborg module can hold an implanter, and the construction
+        module can hold a flatpack.
+    - type: Add
+      message: >-
+        Cyborgs can build other cyborgs. The construction module has a hand for
+        cyborg parts, brains and the AI network device, which a cyborg driven by
+        an AI can't use.
+    - type: Add
+      message: >-
+        Safety deposit boxes take civilian cyborg modules that hold only what
+        they came with.
+    - type: Fix
+      message: >-
+        Cyborgs can pick up, fill, label and store safety deposit boxes with
+        their gripper hands.
+    - type: Tweak
+      message: >-
+        Emptying an RPED takes a moment, as with a construction bag, and people
+        can do it too.
+    - type: Fix
+      message: >-
+        A cyborg that swaps its own power cell keeps the old one in hand if a
+        hand is free.
+    - type: Fix
+      message: Cyborgs can swap the magazine of a loaded turret.
+  id: 100898
+  time: '2026-12-25T00:47:10.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1411
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        IPCs with a monitor head can make their own screen in the character
+        creator, with a face for every mood. Change Screen then has moods on its
+        wheel.
+    - type: Add
+      message: Synths can turn on a visor of their own in the character creator.
+    - type: Add
+      message: >-
+        Visors and screens can be made of glass, nanites, an old tube, a lamp
+        matrix or a hologram.
+    - type: Add
+      message: >-
+        The idle animation of a visor has a speed and a strength, and each mood
+        can have its own animation.
+    - type: Fix
+      message: >-
+        Flat mouths and other thin shapes no longer vanish from a visor in some
+        moods.
+  id: 100899
+  time: '2026-12-25T00:58:03.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1416
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        A Synth's core runs programs from four blocks of memory. Load them from
+        the FITTINGS tab. You start with Brownout, which cuts your draw to a
+        quarter while you stay still.
+    - type: Add
+      message: >-
+        Program sticks for Synths. Batch repeats a job on the next matching
+        thing beside you, Two Hands runs a job in each hand, and Heat Routing
+        sends overclock heat into a limb. Your library stays with your character
+        between rounds.
+    - type: Add
+      message: Synths can give each other copies of programs over Trinary.
+    - type: Add
+      message: >-
+        Synths, IPCs, Protogens and anyone with a synthetic body can plug into a
+        ship's helm with the owner's leave and work its doors, air, lights and
+        loudspeakers through its cameras. Anyone can pull the cable. IPCs pay in
+        charge, and Protogens come back dazed.
+  id: 100900
+  time: '2026-12-25T01:59:54.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1412
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        Skrell can join minds with up to three people who agree. All of them can
+        speak without a sound, whatever languages they know.
+    - type: Add
+      message: >-
+        Skrell can spread a coat of mucus on themselves or a willing friend. It
+        softens blows, puts flames out faster and is hard to grip.
+    - type: Add
+      message: >-
+        Skrell can hold a dying person's mind, so that their brain runs out of
+        air at a fifth of the usual speed.
+    - type: Add
+      message: Skrell can hear the last thoughts of someone who died a short while ago.
+    - type: Tweak
+      message: >-
+        Skrell hold half as much water again and lose it at half the speed.
+        Their new powers are paid for with it.
+    - type: Tweak
+      message: >-
+        Overheating hurts Skrell no more than a human, and they take less extra
+        blunt and slash damage than before.
+  id: 100901
+  time: '2026-12-25T02:01:53.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1413
+- author: ImogenOC
+  changes:
+    - type: Tweak
+      message: >-
+        Binary and Encoded Audio are now one language, the Encoded Audio
+        Language. Cyborgs, AIs, pAIs, bots, IPCs and Synths all speak it, and
+        ^rob still picks it.
+    - type: Add
+      message: >-
+        Protogens and every character with a Synthetic body speak and understand
+        the Encoded Audio Language.
+  id: 100902
+  time: '2026-12-25T02:04:41.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1414
