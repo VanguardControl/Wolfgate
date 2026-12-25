@@ -94,7 +94,14 @@ public sealed partial class GhostOrbitSystem : EntitySystem
         SubscribeNetworkEvent<GhostOrbitWarpEvent>(OnWarp);
         SubscribeNetworkEvent<GhostOrbitWatchRequestEvent>(OnWatchRequest);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => Array.Clear(_shared));
-        Subs.CVar(_cfg, WGGhostOrbitCVars.ShareSeconds, value => _shareSeconds = value, true);
+        Subs.CVar(_cfg, WGGhostOrbitCVars.ShareSeconds, OnShareSeconds, true);
+    }
+
+    /// <summary>A list built under the old setting isn't kept for the new one.</summary>
+    private void OnShareSeconds(float value)
+    {
+        _shareSeconds = value;
+        Array.Clear(_shared);
     }
 
     private void OnRequest(GhostOrbitRequestEvent msg, EntitySessionEventArgs args)

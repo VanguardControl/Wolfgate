@@ -7,6 +7,7 @@ using Content.Shared._WG.Ghost;
 using Content.Shared.Mind;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
+using Robust.Shared.Enums;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Player;
 
@@ -70,6 +71,11 @@ public sealed class GhostOrbitListTest
         var map = await pair.CreateTestMap();
         var fallen = await server.AddDummySession("ghost-list-fallen");
         var away = await server.AddDummySession("ghost-list-away");
+
+        // A session joins the game a little after it connects, which would put one that left again back into its body.
+        for (var i = 0; i < 100 && (fallen.Status != SessionStatus.InGame || away.Status != SessionStatus.InGame); i++)
+            await pair.RunTicksSync(1);
+        Assert.That(away.Status, Is.EqualTo(SessionStatus.InGame), "The player never joined the game.");
 
         EntityUid corpse = default, sleeper = default;
         await server.WaitPost(() =>
