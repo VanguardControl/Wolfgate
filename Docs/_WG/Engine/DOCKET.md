@@ -66,6 +66,14 @@ reaches players at the next engine bump.
 - **Wanted:** merge v299.2.3 (Lupine#31) and move the gitlink. The server then reports engine 299.2.3, a stock release.
 - **In content:** nothing changes.
 
+## Client: upstream's security release 299.2.4
+
+- **Where:** upstream tag `v299.2.4`.
+- **Evidence:** the launcher manifest marks 299.2.0 to 299.2.3 insecure and sends their players to 299.2.4.
+- **Wanted:** merge v299.2.4 (Lupine#32) and move the gitlink. The server then reports engine 299.2.4, a stock release.
+- **In content:** a client can no longer save `.wad`, `.dsg`, `.sta` or `.nv` files, so game downloads, Doom saves and the
+  MAME cabinet's saves use new names and still read the old ones.
+
 ## Client: the tile atlas is close to 2048 pixels tall
 
 - **Where:** `Robust.Client/Map/ClydeTileDefinitionManager.cs`, which packs every tile into one texture.
