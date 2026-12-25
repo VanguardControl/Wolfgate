@@ -153,8 +153,9 @@ public sealed partial class WGGameDataManager
         if (data.Exists(path) || !data.Exists(old) || !data.TryReadAllText(oldVersion, out var version))
             return;
 
-        data.Rename(old, path);
+        // The version goes first, so a move cut short is picked up again next time.
         data.WriteAllText(VersionPath(path), version);
+        data.Rename(old, path);
         data.Delete(oldVersion);
     }
 
