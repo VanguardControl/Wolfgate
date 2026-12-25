@@ -28,6 +28,7 @@ Core. It takes 10 seconds beside it. Return to My Body takes 10 more.
 | What happens | Where the mind goes |
 |---|---|
 | Return to My Body, or Leave Core | The body, if it lives, has its brain, and is on the same grid or a cyborg within reach |
+| Leave Core with no such body | A ghost, after a yes, as for any AI |
 | The body dies or is destroyed | Stays in the core, and is told |
 | Another brain or mind is put into the body | Stays in the core, and is told. The body is the newcomer's from then on, and only the mind's own brain is left to it |
 | The core is destroyed | The body, dead or alive, or its own brain, in whatever empty body that is. Without either, a ghost |

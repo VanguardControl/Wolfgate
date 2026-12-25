@@ -20,6 +20,7 @@ using Content.Shared._Mono.Company;
 using Content.Shared._WG.Biotype;
 using Content.Shared._WG.CoreUpload;
 using Content.Shared._WG.ShipAccess;
+using Content.Shared.Bed.Cryostorage;
 using Content.Shared.CCVar;
 using Content.Shared.Ghost;
 using Content.Shared.Humanoid.Prototypes;
@@ -307,6 +308,11 @@ public sealed class CoreUploadTest : WolfmedGameTest
             var pod = SEntMan.SpawnAttachedTo("MachineCryoSleepPod", At(0f, 2f));
             Assert.That(SEntMan.System<CryoSleepSystem>().InsertBody(_body, SEntMan.GetComponent<CryoSleepComponent>(pod), false), Is.False);
 
+            var storage = SEntMan.SpawnAttachedTo("CryogenicSleepUnit", At(0f, 2f));
+            var containers = SEntMan.System<SharedContainerSystem>();
+            var bed = containers.GetContainer(storage, SEntMan.GetComponent<CryostorageComponent>(storage).ContainerId);
+            Assert.That(containers.Insert(_body, bed), Is.False, "the body went into cryostorage without its mind.");
+
             var locker = SEntMan.SpawnAttachedTo("LockerSteel", At(0f, -1f));
             Assert.That(SEntMan.System<EntityStorageSystem>().Insert(_body, locker), Is.True, "Precondition: the body fits the locker.");
             var found = SEntMan.System<ShipyardSystem>().FoundOrganics(locker, SEntMan.GetEntityQuery<MobStateComponent>(), SEntMan.GetEntityQuery<TransformComponent>());
@@ -314,6 +320,21 @@ public sealed class CoreUploadTest : WolfmedGameTest
 
             SEntMan.System<WGAiSellUpSystem>().GhostAi(_brain, _core, At(0f));
             AssertHome();
+        });
+    }
+
+    /// <summary>A body carried off the ship is out of reach, and doesn't keep its mind from leaving the core another way.</summary>
+    [Test]
+    public async Task BodyOutOfReachTest()
+    {
+        await Start("MobIPC");
+        await MoveIn();
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Uploads.CanReturn(Mind), Is.True);
+            SEntMan.System<SharedTransformSystem>().SetCoordinates(_body, new EntityCoordinates(_map.MapUid, new Vector2(200f, 200f)));
+            Assert.That(Uploads.HasLivingBody(_brain), Is.True, "Precondition: the body is alive.");
+            Assert.That(Uploads.CanReturn(Mind), Is.False);
         });
     }
 

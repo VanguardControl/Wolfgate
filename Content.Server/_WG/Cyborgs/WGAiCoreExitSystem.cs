@@ -46,8 +46,8 @@ public sealed partial class WGAiCoreExitSystem : EntitySystem
 
         args.Handled = true;
 
-        // Someone with a body to go back to leaves the core for that, and not the round.
-        if (_uploads.HasLivingBody(ent) && TryComp(ent, out WGCoreMindComponent? moved))
+        // Someone with a body in reach leaves the core for that, and not the round.
+        if (TryComp(ent, out WGCoreMindComponent? moved) && _uploads.CanReturn((ent, moved)))
         {
             _uploads.TryStartReturn((ent, moved));
             return;

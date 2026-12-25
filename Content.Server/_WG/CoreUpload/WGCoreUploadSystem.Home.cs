@@ -5,6 +5,7 @@ using Content.Server._WG.Cyborgs;
 using Content.Server.Mind;
 using Content.Shared._CorvaxNext.Silicons.Borgs.Components;
 using Content.Shared._WG.CoreUpload;
+using Content.Shared.Bed.Cryostorage;
 using Content.Shared.Body.Organ;
 using Content.Shared.Database;
 using Content.Shared.DoAfter;
@@ -50,6 +51,7 @@ public sealed partial class WGCoreUploadSystem
 
         SubscribeLocalEvent<WGEmptyBodyComponent, ExaminedEvent>(OnBodyExamined);
         SubscribeLocalEvent<WGEmptyBodyComponent, StandAttemptEvent>(OnBodyStand);
+        SubscribeLocalEvent<WGEmptyBodyComponent, ContainerGettingInsertedAttemptEvent>(OnBodyInserted);
         SubscribeLocalEvent<WGEmptyBodyComponent, MobStateChangedEvent>(OnBodyState);
         SubscribeLocalEvent<WGEmptyBodyComponent, MindAddedMessage>(OnBodyTaken);
         SubscribeLocalEvent<WGEmptyBodyComponent, EntityTerminatingEvent>(OnBodyLost, before: BeforeLoss);
@@ -162,6 +164,12 @@ public sealed partial class WGCoreUploadSystem
     public bool HasLivingBody(EntityUid brain)
     {
         return TryComp(brain, out WGCoreMindComponent? comp) && IsAway((brain, comp)) && CanLiveIn(comp.Body);
+    }
+
+    /// <summary>Whether someone in a core can go back to their body from where they are.</summary>
+    public bool CanReturn(Entity<WGCoreMindComponent> ent)
+    {
+        return IsAway(ent) && ReturnRefusal(ent) == null;
     }
 
     /// <summary>Puts someone in a core back into their living body at once, wherever it is. False when there is none.</summary>
@@ -319,6 +327,13 @@ public sealed partial class WGCoreUploadSystem
     private void OnBodyStand(Entity<WGEmptyBodyComponent> ent, ref StandAttemptEvent args)
     {
         if (ent.Comp.LifeStage <= ComponentLifeStage.Running)
+            args.Cancel();
+    }
+
+    /// <summary>Cryostorage would put the body on a paused map, out of its mind's reach.</summary>
+    private void OnBodyInserted(Entity<WGEmptyBodyComponent> ent, ref ContainerGettingInsertedAttemptEvent args)
+    {
+        if (HasComp<CryostorageComponent>(args.Container.Owner))
             args.Cancel();
     }
 
