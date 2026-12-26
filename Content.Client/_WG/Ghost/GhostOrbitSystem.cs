@@ -134,7 +134,7 @@ public sealed partial class GhostOrbitSystem : EntitySystem
 
     private void ReadFactions()
     {
-        Model.Factions = GhostOrbitFactions.WithJobs(_prototypes);
+        Model.Factions = GhostOrbitFactions.WithJobs(_prototypes, Loc);
     }
 
     /// <summary>Asks for the whole list, with the NPCs when they are wanted.</summary>

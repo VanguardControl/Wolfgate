@@ -2,6 +2,7 @@ using System.Linq;
 using Content.Shared._Mono.Company;
 using Content.Shared._WG.NpcCrew;
 using Content.Shared.Roles;
+using Robust.Shared.Localization;
 using Robust.Shared.Prototypes;
 
 namespace Content.Shared._WG.Ghost;
@@ -19,7 +20,7 @@ public static class GhostOrbitFactions
     private static readonly HashSet<string> Covert = new() { "Underground", "WGUnderground" };
 
     /// <summary>The faction a company belongs to, or null for no company.</summary>
-    public static GhostOrbitFaction? Of(IPrototypeManager prototypes, string? company)
+    public static GhostOrbitFaction? Of(IPrototypeManager prototypes, ILocalizationManager loc, string? company)
     {
         var family = WGCompanyFamily.Of(company);
         if (family.Length == 0)
@@ -29,13 +30,13 @@ public static class GhostOrbitFactions
         var source = prototypes.TryIndex<CompanyPrototype>(family, out var root) ? root
             : prototypes.TryIndex<CompanyPrototype>(company ?? family, out var own) ? own
             : null;
-        var name = Loc.TryGetString($"wg-ghost-orbit-faction-{family.ToLowerInvariant()}", out var named) ? named : source?.Name ?? family;
-        var tag = Loc.TryGetString($"wg-ghost-orbit-tag-{family.ToLowerInvariant()}", out var letters) ? letters : ShortTag(name);
+        var name = loc.TryGetString($"wg-ghost-orbit-faction-{family.ToLowerInvariant()}", out var named) ? named : source?.Name ?? family;
+        var tag = loc.TryGetString($"wg-ghost-orbit-tag-{family.ToLowerInvariant()}", out var letters) ? letters : ShortTag(name);
         return new GhostOrbitFaction(tag, name, source?.Color);
     }
 
     /// <summary>Every faction that a job belongs to and that players may know of, by its letters.</summary>
-    public static List<GhostOrbitFaction> WithJobs(IPrototypeManager prototypes)
+    public static List<GhostOrbitFaction> WithJobs(IPrototypeManager prototypes, ILocalizationManager loc)
     {
         var companies = new Dictionary<string, string>();
         foreach (var job in prototypes.EnumeratePrototypes<JobPrototype>().OrderBy(job => job.ID, StringComparer.Ordinal))
@@ -48,7 +49,7 @@ public static class GhostOrbitFactions
         var factions = new List<GhostOrbitFaction>();
         foreach (var company in companies.Values)
         {
-            if (Of(prototypes, company) is { } faction)
+            if (Of(prototypes, loc, company) is { } faction)
                 factions.Add(faction);
         }
 

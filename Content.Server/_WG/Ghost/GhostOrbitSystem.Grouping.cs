@@ -75,7 +75,7 @@ public sealed partial class GhostOrbitSystem
     /// <summary>Fills in the faction a company belongs to: its name, tag and colour.</summary>
     private void SetCompany(ref GhostOrbitTarget target, string? company)
     {
-        if (GhostOrbitFactions.Of(_proto, company) is { } faction)
+        if (GhostOrbitFactions.Of(_proto, Loc, company) is { } faction)
             (target.Faction, target.FactionTag, target.FactionColor) = (faction.Name, faction.Tag, faction.Color);
     }
 
