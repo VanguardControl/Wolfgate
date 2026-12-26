@@ -36,7 +36,7 @@ public sealed partial class WGIpcReadySystem : EntitySystem
         if (TerminatingOrDeleted(args.Mob) || !TryComp<WGProtogenVisorComponent>(args.Mob, out var visor) || visor.Kind != WGVisorKind.Screen)
             return;
 
-        EntProtoId? action = HasComp<WGLiveScreenComponent>(args.Mob) ? null : MoodAction;
+        EntProtoId? action = HasComp<WGLiveScreenComponent>(args.Mob) ? (EntProtoId?) null : MoodAction;
         if (visor.Action != action)
             _visors.SetAction((args.Mob, visor), action);
     }
