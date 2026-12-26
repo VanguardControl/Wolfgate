@@ -114,6 +114,8 @@
         Slash: 0.8
         Piercing: 0.8
         Heat: 0.8
+  - type: StaminaDamageResistance
+    coefficient: 0.5
 
 - type: entity
   save: false
@@ -136,6 +138,8 @@
         Slash: 0.525
         Piercing: 0.525
         Heat: 0.525
+  - type: StaminaDamageResistance
+    coefficient: 0.2
 
 - type: entity
   save: false

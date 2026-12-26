@@ -47,10 +47,20 @@ public sealed class WGBalanceClassesTest
                 {
                     Assert.That(loc.HasString(group.Name), $"{group.ID} has no name");
                     Assert.That(group.Situations.Keys.All(s => prototypes.HasIndex(s)), $"{group.ID} names an unknown situation");
+                    Assert.That(group.Screen.All(group.Situations.ContainsKey), $"{group.ID} screens in a situation it isn't measured in");
                     Assert.That(group.Situations.Values.All(s => s > 0f), $"{group.ID} needs a time above 0 for each situation");
                     Assert.That(group.Bands.Prepend(group.Floor), Is.Ordered.Ascending, $"{group.ID}'s bands go up");
                     Assert.That(group.Bands, Has.Count.EqualTo(4), $"{group.ID} makes five classes");
                     Assert.That(group.Relevant.Overlaps(group.Ignored), Is.False, $"{group.ID} both counts and ignores a component");
+                }
+
+                foreach (var entry in prototypes.EnumeratePrototypes<WGBalanceEntryPrototype>())
+                {
+                    Assert.That(entry.Items.Count + entry.Parents.Count, Is.GreaterThan(0), $"{entry.ID} is about nothing");
+                    foreach (var id in entry.Items.Select(i => i.Id).Concat(entry.Parents))
+                    {
+                        Assert.That(prototypes.HasMapping<EntityPrototype>(id), $"{entry.ID} names {id}, which is gone");
+                    }
                 }
 
                 var seen = new HashSet<string>();
@@ -58,7 +68,8 @@ public sealed class WGBalanceClassesTest
                 {
                     var classes = prototypes.Index(result.Group).Bands.Count + 1;
                     Assert.That(result.Class, Is.InRange(WGBalanceMath.NotAWeapon, classes), result.ID);
-                    foreach (var item in result.Items)
+                    Assert.That(result.Items.Count + result.NotWeapons.Count, Is.GreaterThan(0), $"{result.ID} stands for nothing");
+                    foreach (var item in result.Items.Concat(result.NotWeapons))
                     {
                         Assert.That(prototypes.HasIndex<EntityPrototype>(item),
                             $"{item} is gone. Take it off {result.ID} in results.yml, or run the arena again.");
@@ -85,7 +96,7 @@ public sealed class WGBalanceClassesTest
         Assert.That(subjects, Has.Count.EqualTo(2));
 
         var rows = await WGBalanceArenaTest.Measure(pair, subjects, 20, repeats: 3);
-        WGBalanceReport.Grade(rows, new Dictionary<string, int>());
+        WGBalanceReport.Grade(rows, new Dictionary<string, int>(), new HashSet<string>());
         foreach (var row in rows)
         {
             TestContext.Out.WriteLine(WGBalanceReport.Line(row));

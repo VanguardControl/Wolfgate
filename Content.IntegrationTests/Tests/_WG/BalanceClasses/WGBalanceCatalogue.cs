@@ -25,6 +25,12 @@ public sealed class WGBalanceSubject
     public required EntProtoId Fighter;
     public WGBalanceByHand ByHand;
 
+    /// <summary>Those of <see cref="Items"/> that a person said are no weapons.</summary>
+    public readonly HashSet<EntProtoId> NotWeapons = new();
+
+    /// <summary>Whether anything in it is a weapon, whatever it measures at.</summary>
+    public bool HasWeapon => NotWeapons.Count < Items.Count;
+
     /// <summary>The item that stands for the others in the arena.</summary>
     public EntProtoId First => Items[0];
 
@@ -45,13 +51,15 @@ public sealed class WGBalanceCatalogue
     private static readonly HashSet<string> BodyComponents =
     [
         "Armor", "ArmorThickness", "Bloodstream", "Body", "Damageable", "Destructible", "Fixtures", "MeleeReceivedMultiplier",
-        "MobThresholds", "Stamina", "WGMeleeCombatant", "WGMeleeStatModifiers", "WoundHost",
+        "MobThresholds", "Stamina", "StaminaDamageResistance", "WGMeleeCombatant", "WGMeleeStatModifiers", "WoundHost",
     ];
 
     private readonly TestPair _pair;
     private readonly IPrototypeManager _prototypes;
     private readonly IComponentFactory _factory;
     private readonly Dictionary<(string Group, string Id), (string Text, HashSet<string> Named)> _texts = new();
+
+    private Dictionary<string, bool>? _notWeapons;
 
     /// <summary>Components that are in neither list of their group, with an item that has each.</summary>
     public readonly SortedDictionary<string, string> Unknown = new(StringComparer.Ordinal);
@@ -99,7 +107,38 @@ public sealed class WGBalanceCatalogue
             });
         }
 
+        foreach (var subject in alike.Values)
+        {
+            subject.NotWeapons.UnionWith(subject.Items.Where(i => IsNotAWeapon(i)));
+        }
+
         return alike.Values.OrderBy(s => s.First.Id, StringComparer.Ordinal).ToList();
+    }
+
+    /// <summary>Whether a person said so of the item or, failing that, of its nearest parent.</summary>
+    private bool IsNotAWeapon(string item)
+    {
+        if (_notWeapons == null)
+        {
+            _notWeapons = new Dictionary<string, bool>();
+            foreach (var entry in _prototypes.EnumeratePrototypes<WGBalanceEntryPrototype>())
+            {
+                if (entry.NotAWeapon is not { } verdict)
+                    continue;
+                foreach (var id in entry.Items.Select(i => i.Id).Concat(entry.Parents))
+                {
+                    _notWeapons[id] = verdict;
+                }
+            }
+        }
+
+        foreach (var (id, _) in _prototypes.EnumerateAllParents<EntityPrototype>(item, includeSelf: true))
+        {
+            if (_notWeapons.TryGetValue(id, out var verdict))
+                return verdict;
+        }
+
+        return false;
     }
 
     private bool Belongs(WGBalanceGroupPrototype group, EntityPrototype proto)
@@ -156,17 +195,20 @@ public sealed class WGBalanceCatalogue
 
         var text = new StringBuilder();
         var named = new HashSet<string>();
+        var here = _prototypes.Index<EntityPrototype>(id).Components;
+        var also = group.RelevantWith.Where(r => here.ContainsKey(r.Key)).SelectMany(r => r.Value).ToHashSet();
         if (_prototypes.TryGetMapping(typeof(EntityPrototype), id, out var mapping) &&
             mapping.TryGet<SequenceDataNode>("components", out var components))
         {
             foreach (var (name, component) in components.OfType<MappingDataNode>()
                          .Select(c => (Name: ((ValueDataNode) c["type"]).Value, c)).OrderBy(c => c.Name, StringComparer.Ordinal))
             {
-                if (group.Ignored.Contains(name))
+                if (group.Ignored.Contains(name) && !also.Contains(name))
                     continue;
-                if (!group.Relevant.Contains(name))
+                if (!group.Relevant.Contains(name) && !also.Contains(name))
                     Unknown.TryAdd(name, id);
-                Write(component, text, named, group.IgnoredFields);
+                // Only what matters leads on to more: what an item is made of or turns into is not its ammunition.
+                Write(component, text, group.Relevant.Contains(name) ? named : null, group.IgnoredFields);
                 text.AppendLine();
             }
         }

@@ -26,6 +26,7 @@ using Content.Shared.Item.ItemToggle.Components;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
+using Content.Shared.Timing;
 using Content.Shared.Weapons.Melee;
 using Content.Shared.Weapons.Ranged;
 using Content.Shared.Weapons.Ranged.Components;
@@ -55,11 +56,14 @@ public sealed class WGBalanceFight
     public WGBalanceStyle Style;
     public int Repeat;
 
-    /// <summary>Seconds until the last target was down, worked out from <see cref="Share"/> if it never was.</summary>
+    /// <summary>
+    /// Seconds until the last target was down in any way, a knockout by stamina included. If it never was, worked out from
+    /// how far it got.
+    /// </summary>
     public float Seconds;
 
-    /// <summary>How far it got by the time limit, from 0 to 1.</summary>
-    public float Share;
+    /// <summary>The same by injury alone. The fight goes on after a knockout to find out.</summary>
+    public float InjurySeconds;
 
     /// <summary>Swings or shots that came off.</summary>
     public int Attacks;
@@ -117,6 +121,7 @@ public sealed class WGBalanceArena
     private readonly SharedCombatModeSystem _combatMode;
     private readonly SharedContainerSystem _containers;
     private readonly InventorySystem _inventory;
+    private readonly UseDelaySystem _delays;
     private readonly ItemToggleSystem _toggle;
     private readonly MobStateSystem _mobState;
     private readonly MobThresholdSystem _thresholds;
@@ -143,6 +148,7 @@ public sealed class WGBalanceArena
         _combatMode = server.System<SharedCombatModeSystem>();
         _containers = server.System<SharedContainerSystem>();
         _inventory = server.System<InventorySystem>();
+        _delays = server.System<UseDelaySystem>();
         _toggle = server.System<ItemToggleSystem>();
         _mobState = server.System<MobStateSystem>();
         _thresholds = server.System<MobThresholdSystem>();
@@ -390,6 +396,9 @@ public sealed class WGBalanceArena
         var heat = _entities.TryGetComponent<GunOverheatComponent>(lane.Weapon, out var old) ? old.Heat : 0f;
         _entities.DeleteEntity(lane.Weapon);
         lane.Weapon = _entities.SpawnAttachedTo(fight.Subject.First, At(lane, 0, 0));
+        // A pipe comes laid.
+        if (_entities.GetComponent<TransformComponent>(lane.Weapon) is { Anchored: true } laid)
+            _transform.Unanchor(lane.Weapon, laid);
         // The magazine is new, the barrel isn't.
         if (_entities.TryGetComponent<GunOverheatComponent>(lane.Weapon, out var barrel))
             barrel.Heat = heat;
@@ -481,6 +490,7 @@ public sealed class WGBalanceArena
         lane.Stage = Stage.Empty;
         lane.ReloadedAt = null;
         lane.NextClick = default;
+        lane.NextRack = default;
         lane.Racking = false;
     }
 
@@ -500,8 +510,8 @@ public sealed class WGBalanceArena
 
     #region Fighting
 
-    /// <summary>The first target still up, or the last one.</summary>
-    private Target Next(Lane lane) => lane.Targets.Find(t => !t.Down) ?? lane.Targets[^1];
+    /// <summary>The first target still up, then the first only knocked out.</summary>
+    private Target Next(Lane lane) => lane.Targets.Find(t => !t.Down) ?? lane.Targets.Find(t => !t.Injured) ?? lane.Targets[^1];
 
     private void Face(Lane lane)
     {
@@ -515,14 +525,11 @@ public sealed class WGBalanceArena
         Hold(lane.Fighter, At(lane, 0, 0));
         foreach (var target in lane.Targets)
         {
-            if (!target.Down && !fight.Situation.Wall)
+            if (!target.Injured && !fight.Situation.Wall)
                 Hold(target.Uid, target.Spot);
         }
 
         Face(lane);
-        if (_entities.Deleted(lane.Weapon) && fight.Subject.Group.Use == WGBalanceUse.Melee)
-            throw new InvalidOperationException("broke");
-
         if (fight.Subject.Group.Use == WGBalanceUse.Melee)
             Swing(lane, fight);
         else
@@ -597,6 +604,11 @@ public sealed class WGBalanceArena
 
         if (lane.Racking)
         {
+            // Some take a while between two pulls, a musket's rod 8 s. A reload hands over a new gun, so the wait is kept here.
+            if (now < lane.NextRack)
+                return;
+            if (_delays.TryGetDelayInfo(weapon, out var delay))
+                lane.NextRack = now + delay.Length;
             _interaction.UseInHandInteraction(lane.Fighter, weapon, checkUseDelay: false);
             lane.Racking = false;
             lane.NextClick = now + TimeSpan.FromSeconds(ClickSeconds);
@@ -642,8 +654,19 @@ public sealed class WGBalanceArena
     {
         var ammo = new GetAmmoCountEvent();
         _entities.EventBus.RaiseLocalEvent(weapon, ref ammo);
-        return ammo.Count == 0 && ammo.Capacity > 0 && !Bottomless(weapon) &&
-               (!_containers.TryGetContainer(weapon, "gun_magazine", out var slot) || !slot.ContainedEntities.Any(Bottomless));
+        return ammo.Capacity > 0 && Rounds(weapon) == 0;
+    }
+
+    /// <summary>Rounds left in a gun and its magazine.</summary>
+    private int Rounds(EntityUid weapon)
+    {
+        if (_entities.Deleted(weapon))
+            return 0;
+        if (Bottomless(weapon) || _containers.TryGetContainer(weapon, "gun_magazine", out var slot) && slot.ContainedEntities.Any(Bottomless))
+            return int.MaxValue;
+        var ammo = new GetAmmoCountEvent();
+        _entities.EventBus.RaiseLocalEvent(weapon, ref ammo);
+        return ammo.Count;
     }
 
     private bool Bottomless(EntityUid uid)
@@ -676,52 +699,67 @@ public sealed class WGBalanceArena
         var took = (float) (_timing.CurTime - lane.Since).TotalSeconds;
         foreach (var target in lane.Targets)
         {
-            if (target.Down)
+            if (target.Injured)
                 continue;
-            var share = Progress(target.Uid);
-            target.Share = MathF.Max(target.Share, share);
-            target.Down = share >= 1f;
+            var (any, injury) = Progress(target.Uid);
+            target.Share = MathF.Max(target.Share, any);
+            target.InjuryShare = MathF.Max(target.InjuryShare, injury);
+            target.Down |= any >= 1f;
+            target.Injured = injury >= 1f;
         }
 
-        if (lane.Targets.TrueForAll(t => t.Down))
+        // Judged a tick after the blow that did it.
+        var landed = MathF.Max(took - (float) _timing.TickPeriod.TotalSeconds, 0f) + Reaction;
+        if (fight.Seconds <= 0f && lane.Targets.TrueForAll(t => t.Down))
+            fight.Seconds = landed;
+        if (lane.Targets.TrueForAll(t => t.Injured))
         {
-            fight.Share = 1f;
-            // Judged a tick after the blow that did it.
-            fight.Seconds = MathF.Max(took - (float) _timing.TickPeriod.TotalSeconds, 0f) + Reaction;
+            fight.InjurySeconds = landed;
             return true;
         }
 
         if (fight.Attacks == 0 && took > SilentSeconds)
         {
-            fight.Fault = "never got off a single attack";
+            fight.Fault = Rounds(lane.Weapon) == 0 ? NoAmmunition : "never got off a single attack";
             return true;
         }
 
-        if (took < fight.Situation.TimeLimit)
+        // A bottle or a dart is used up by its own blow: that was all it had in it.
+        var gone = fight.Subject.Group.Use == WGBalanceUse.Melee && _entities.Deleted(lane.Weapon);
+        if (took < fight.Situation.TimeLimit && !gone)
             return false;
 
-        fight.Share = Math.Clamp(lane.Targets.Average(t => MathF.Min(t.Share, 1f)), LeastShare, 0.99f);
-        fight.Seconds = (took + Reaction) / fight.Share;
+        if (fight.Seconds <= 0f)
+            fight.Seconds = Projected(fight, lane.Targets.Average(t => t.Share));
+        fight.InjurySeconds = Projected(fight, lane.Targets.Average(t => t.InjuryShare));
         return true;
     }
 
-    /// <summary>How far a target is from standing to down, 1 being down.</summary>
-    private float Progress(EntityUid uid)
+    /// <summary>The seconds a target would have lasted, going by how far it was from falling at the time limit.</summary>
+    private static float Projected(WGBalanceFight fight, float share)
+    {
+        return (fight.Situation.TimeLimit + Reaction) / Math.Clamp(share, LeastShare, 0.99f);
+    }
+
+    /// <summary>How far a target is from standing to down, 1 being down: in any way, and by injury alone.</summary>
+    private (float Any, float Injury) Progress(EntityUid uid)
     {
         if (_entities.Deleted(uid))
-            return 1f;
+            return (1f, 1f);
 
-        var tired = 0f;
-        if (_entities.TryGetComponent<StaminaComponent>(uid, out var stamina))
-        {
-            if (stamina.Critical)
-                return 1f;
-            tired = MathF.Min(stamina.StaminaDamage / stamina.CritThreshold, 0.99f);
-        }
+        var injury = Injury(uid);
+        if (!_entities.TryGetComponent<StaminaComponent>(uid, out var stamina))
+            return (injury, injury);
 
+        var tired = stamina.Critical ? 1f : MathF.Min(stamina.StaminaDamage / stamina.CritThreshold, 0.99f);
+        return (MathF.Max(tired, injury), injury);
+    }
+
+    private float Injury(EntityUid uid)
+    {
         // People go down by pain, trauma or blood. DownLevel is the worst of those against its own line.
         if (_entities.TryGetComponent<WolfmedConsciousnessComponent>(uid, out var mind))
-            return mind.State != WolfmedConsciousness.Up ? 1f : MathF.Max(tired, MathF.Min(mind.DownLevel, 0.99f));
+            return mind.State != WolfmedConsciousness.Up ? 1f : MathF.Min(mind.DownLevel, 0.99f);
 
         var damage = _entities.GetComponent<DamageableComponent>(uid).TotalDamage.Float();
         if (!_entities.HasComponent<MobStateComponent>(uid))
@@ -730,8 +768,8 @@ public sealed class WGBalanceArena
         if (!_mobState.IsAlive(uid))
             return 1f;
         return _thresholds.TryGetIncapThreshold(uid, out var line) && line > 0
-            ? MathF.Max(tired, MathF.Min(damage / line.Value.Float(), 0.99f))
-            : tired;
+            ? MathF.Min(damage / line.Value.Float(), 0.99f)
+            : 0f;
     }
 
     /// <summary>What the arena's wall takes, as in <c>arena.yml</c>.</summary>
@@ -751,7 +789,9 @@ public sealed class WGBalanceArena
         public EntityUid Uid;
         public EntityCoordinates Spot;
         public float Share;
+        public float InjuryShare;
         public bool Down;
+        public bool Injured;
     }
 
     private sealed class Lane
@@ -768,6 +808,7 @@ public sealed class WGBalanceArena
         public TimeSpan Since;
         public TimeSpan LastShot;
         public TimeSpan NextClick;
+        public TimeSpan NextRack;
         public TimeSpan? ReloadedAt;
         public bool Racking;
         public int Seed;

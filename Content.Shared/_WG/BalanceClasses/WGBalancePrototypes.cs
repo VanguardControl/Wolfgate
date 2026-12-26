@@ -23,7 +23,7 @@ public enum WGBalanceByHand : byte
     Sprays,
     /// <summary>It comes without ammunition.</summary>
     NoAmmunition,
-    /// <summary>It heals, ties up, moves or marks somebody instead of hurting them.</summary>
+    /// <summary>It injects, binds, moves or changes somebody instead of hurting them.</summary>
     Special,
     /// <summary>The arena's fighter could not get it to work.</summary>
     WouldNotWork,
@@ -62,6 +62,10 @@ public sealed partial class WGBalanceGroupPrototype : IPrototype
     [DataField(required: true)]
     public Dictionary<ProtoId<WGBalanceSituationPrototype>, float> Situations = new();
 
+    /// <summary>The situations fought first. An item far below the floor in all of these is spared the others.</summary>
+    [DataField]
+    public HashSet<ProtoId<WGBalanceSituationPrototype>> Screen = new();
+
     /// <summary>Strength below which an item is Not a Weapon and gets no class.</summary>
     [DataField(required: true)]
     public float Floor;
@@ -69,6 +73,12 @@ public sealed partial class WGBalanceGroupPrototype : IPrototype
     /// <summary>The strength at which class 2 begins, then class 3, and so on. Changed only by hand.</summary>
     [DataField(required: true)]
     public List<float> Bands = new();
+
+    /// <summary>
+    /// Whether knocking a target out by its stamina counts as bringing it down. If not, only injury does.
+    /// </summary>
+    [DataField]
+    public bool KnockoutsCount = true;
 
     /// <summary>How far past an edge an item has to be to leave the class it had, as a share of the edge.</summary>
     [DataField]
@@ -101,6 +111,10 @@ public sealed partial class WGBalanceGroupPrototype : IPrototype
     /// <summary>Components that change how an item fights.</summary>
     [DataField]
     public HashSet<string> Relevant = new();
+
+    /// <summary>Components that count only on an item that has another one too: what is in a bottle matters if it injects.</summary>
+    [DataField]
+    public Dictionary<string, HashSet<string>> RelevantWith = new();
 
     /// <summary>Components that do not: looks, sounds, prices. Any component in neither list counts and is reported.</summary>
     [DataField]
@@ -172,7 +186,7 @@ public sealed partial class WGBalanceSituationPrototype : IPrototype
     public float TimeLimit = 30f;
 }
 
-/// <summary>What a person decided about an item.</summary>
+/// <summary>What a person decided about one or more items.</summary>
 [Prototype("wgBalanceEntry")]
 public sealed partial class WGBalanceEntryPrototype : IPrototype
 {
@@ -180,8 +194,22 @@ public sealed partial class WGBalanceEntryPrototype : IPrototype
     [IdDataField]
     public string ID { get; private set; } = default!;
 
-    [DataField(required: true)]
-    public EntProtoId Item;
+    [DataField]
+    public List<EntProtoId> Items = new();
+
+    /// <summary>
+    /// Prototypes, abstract ones too, whose children this holds for. What is said about an item itself, or about a nearer
+    /// parent, comes before it.
+    /// </summary>
+    [DataField]
+    public List<string> Parents = new();
+
+    /// <summary>
+    /// True for a tool, container or piece of furniture that hits hard but is nobody's weapon: it keeps its numbers and
+    /// gets no class. False makes an exception from a parent.
+    /// </summary>
+    [DataField]
+    public bool? NotAWeapon;
 
     /// <summary>The class it should have. None leaves it in the class it measures at.</summary>
     [DataField]
@@ -211,9 +239,13 @@ public sealed partial class WGBalanceResultPrototype : IPrototype
     [DataField(required: true)]
     public ProtoId<WGBalanceGroupPrototype> Group;
 
-    /// <summary>Every item this row stands for.</summary>
-    [DataField(required: true)]
+    /// <summary>Every weapon this row stands for.</summary>
+    [DataField]
     public List<EntProtoId> Items = new();
+
+    /// <summary>Items that fight the same, but that a person said are no weapons. The class isn't theirs.</summary>
+    [DataField]
+    public List<EntProtoId> NotWeapons = new();
 
     /// <summary>Changes when the item, its ammunition or the rules of the arena do.</summary>
     [DataField]
@@ -225,6 +257,16 @@ public sealed partial class WGBalanceResultPrototype : IPrototype
     /// </summary>
     [DataField]
     public Dictionary<ProtoId<WGBalanceSituationPrototype>, float> Seconds = new();
+
+    /// <summary>
+    /// The same by injury alone, only for situations where a knockout by stamina came first.
+    /// </summary>
+    [DataField]
+    public Dictionary<ProtoId<WGBalanceSituationPrototype>, float> InjurySeconds = new();
+
+    /// <summary>Whether it does best by knocking its target out.</summary>
+    [DataField]
+    public bool Stuns;
 
     [DataField]
     public float Strength;

@@ -57,6 +57,20 @@ public sealed class WGBalanceMathTest
     }
 
     [Test]
+    public void KnockoutsCountOnlyIfTheGroupSaysSo()
+    {
+        var group = Group();
+        var any = new Dictionary<ProtoId<WGBalanceSituationPrototype>, float> { ["Near"] = 1f, ["Far"] = 10f };
+        var injury = new Dictionary<ProtoId<WGBalanceSituationPrototype>, float> { ["Near"] = 8f };
+        Assert.That(WGBalanceMath.Stuns(group, any, injury), Is.True);
+        Assert.That(WGBalanceMath.Counted(group, any, injury)["Near"], Is.EqualTo(1f));
+        group.KnockoutsCount = false;
+        Assert.That(WGBalanceMath.Counted(group, any, injury)["Near"], Is.EqualTo(8f));
+        Assert.That(WGBalanceMath.Counted(group, any, injury)["Far"], Is.EqualTo(10f));
+        Assert.That(WGBalanceMath.Stuns(group, any, new Dictionary<ProtoId<WGBalanceSituationPrototype>, float>()), Is.False);
+    }
+
+    [Test]
     public void OutclassedMeansSlowerEverywhere()
     {
         var slow = new Dictionary<ProtoId<WGBalanceSituationPrototype>, float> { ["Near"] = 5f, ["Far"] = 9f, ["Wall"] = 200f };

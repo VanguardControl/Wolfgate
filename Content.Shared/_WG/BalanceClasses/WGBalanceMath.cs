@@ -17,6 +17,30 @@ public static class WGBalanceMath
         return seconds > 0f ? reference / seconds : 0f;
     }
 
+    /// <summary>The seconds a group judges by: with knockouts, or by injury alone.</summary>
+    public static Dictionary<ProtoId<WGBalanceSituationPrototype>, float> Counted(
+        WGBalanceGroupPrototype group,
+        IReadOnlyDictionary<ProtoId<WGBalanceSituationPrototype>, float> seconds,
+        IReadOnlyDictionary<ProtoId<WGBalanceSituationPrototype>, float> injurySeconds)
+    {
+        var counted = new Dictionary<ProtoId<WGBalanceSituationPrototype>, float>();
+        foreach (var (situation, any) in seconds)
+        {
+            counted[situation] = !group.KnockoutsCount && injurySeconds.TryGetValue(situation, out var injury) ? injury : any;
+        }
+
+        return counted;
+    }
+
+    /// <summary>Whether an item does best, knockouts counted, in a situation that it wins by one.</summary>
+    public static bool Stuns(
+        WGBalanceGroupPrototype group,
+        IReadOnlyDictionary<ProtoId<WGBalanceSituationPrototype>, float> seconds,
+        IReadOnlyDictionary<ProtoId<WGBalanceSituationPrototype>, float> injurySeconds)
+    {
+        return Strength(group, seconds).BestAt is { } best && injurySeconds.ContainsKey(best);
+    }
+
     /// <summary>An item's strength, the mean of its best situations, and the one it is best at.</summary>
     public static (float Strength, ProtoId<WGBalanceSituationPrototype>? BestAt) Strength(
         WGBalanceGroupPrototype group,
