@@ -33,6 +33,12 @@ public sealed class WGVerbMenuTest : InteractionTest
 
     private const string Block = "WGVerbMenuTestBlock";
 
+    /// <summary>
+    /// How long a late row takes no press. Compare a deadline with the time before the verbs were added, and set it by hand
+    /// for a press: on a busy machine the real wait can be over by the next line.
+    /// </summary>
+    private static readonly TimeSpan LateDelay = TimeSpan.FromSeconds(0.25);
+
     [TestPrototypes]
     private const string Prototypes = @"
 - type: entity
@@ -154,24 +160,20 @@ public sealed class WGVerbMenuTest : InteractionTest
             });
             await OpenOnHuman();
 
-            var ready = TimeSpan.Zero;
             await Client.WaitAssertion(() =>
             {
+                var since = CTiming.RealTime;
                 Verbs.AddServerVerbs(new List<Verb> { Late("late quick", act: () => ran++) }, Verbs.OpenMenu!);
-                Press(Top.Quick[0]);
-                Assert.That(ran, Is.Zero, "A quick button took a press at once.");
+                var button = Top.Quick[0];
+                Assert.That(button.ReadyAt, Is.GreaterThanOrEqualTo(since + LateDelay), "The button got no wait.");
+
+                button.ReadyAt = TimeSpan.MaxValue;
+                Press(button);
+                Assert.That(ran, Is.Zero, "A quick button took a press before its time.");
                 Assert.That(Verbs.OpenMenu is { Visible: true }, "The press closed the menu.");
-                ready = Top.Quick[0].ReadyAt;
-            });
 
-            while (CTiming.RealTime < ready)
-            {
-                await Task.Delay(20);
-            }
-
-            await Client.WaitAssertion(() =>
-            {
-                Press(Top.Quick[0]);
+                button.ReadyAt = CTiming.RealTime;
+                Press(button);
                 Assert.That(ran, Is.EqualTo(1), "The quick button doesn't run its verb after the wait.");
             });
         }
@@ -425,6 +427,7 @@ public sealed class WGVerbMenuTest : InteractionTest
                 var tricks = Opener("early trick").SubMenu!;
                 Top.Search.SetText("late", true);
 
+                var since = CTiming.RealTime;
                 Verbs.AddServerVerbs(new List<Verb>
                 {
                     Late("late insert", VerbCategory.Insert),
@@ -435,25 +438,29 @@ public sealed class WGVerbMenuTest : InteractionTest
 
                 Assert.Multiple(() =>
                 {
-                    Assert.That(Waits(insert.MenuBody, "late insert"), "A verb added to a submenu took a press at once.");
-                    Assert.That(Waits(tricks.MenuBody, "late trick"), "A verb added to the tricks took a press at once.");
-                    Assert.That(Waits(menu.MenuBody, "late plain"), "A verb added to the menu took a press at once.");
-                    Assert.That(Waits(menu.Results, "late plain"), "A verb added to a search took a press at once.");
+                    Assert.That(Waits(insert.MenuBody, "late insert", since), "A verb added to a submenu took a press at once.");
+                    Assert.That(Waits(tricks.MenuBody, "late trick", since), "A verb added to the tricks took a press at once.");
+                    Assert.That(Waits(menu.MenuBody, "late plain", since), "A verb added to the menu took a press at once.");
+                    Assert.That(Waits(menu.Results, "late plain", since), "A verb added to a search took a press at once.");
                     Assert.That(Top.Quick[0].Verb?.Text, Is.EqualTo("late quick"));
-                    Assert.That(Top.Quick[0].ReadyAt, Is.GreaterThan(CTiming.RealTime), "A quick button took a press at once.");
+                    Assert.That(Top.Quick[0].ReadyAt, Is.GreaterThanOrEqualTo(since + LateDelay), "A quick button took a press at once.");
                 });
 
                 // Filled again from nothing, as when the client knew no verbs.
                 Context.WgClear(menu.MenuBody);
+                since = CTiming.RealTime;
                 Verbs.AddServerVerbs(new List<Verb> { Late("late refill") }, menu);
-                Assert.That(Waits(menu.MenuBody, "late refill"), "A menu filled from nothing took a press at once.");
+                Assert.That(Waits(menu.MenuBody, "late refill", since), "A menu filled from nothing took a press at once.");
 
                 // Enter waits as well, and the player's own typing makes rows that don't.
                 Top.Search.SetText("nothing has this", true);
                 Verbs.AddServerVerbs(new List<Verb> { Late("nothing has this but one", act: () => ran += 100) }, menu);
+                var row = Row(menu.Results, "nothing has this but one");
+                row.WgReadyAt = TimeSpan.MaxValue;
                 Verbs.WgPressKey(Keyboard.Key.Down);
+                Assert.That(row.KeySelected, "The late result can't be reached with the arrows.");
                 Verbs.WgPressKey(Keyboard.Key.Return);
-                Assert.That(ran, Is.Zero, "Enter ran an action that only just arrived.");
+                Assert.That(ran, Is.Zero, "Enter ran an action before its time.");
 
                 Top.Search.SetText("late plain", true);
                 Press(Row(menu.Results, "late plain"));
@@ -469,7 +476,7 @@ public sealed class WGVerbMenuTest : InteractionTest
             });
         }
 
-        bool Waits(Control list, string text) => Row(list, text).WgReadyAt > CTiming.RealTime;
+        bool Waits(Control list, string text, TimeSpan since) => Row(list, text).WgReadyAt >= since + LateDelay;
     }
 
     /// <summary>Only smites that hurt nobody and are easily undone run without a question.</summary>
@@ -553,12 +560,15 @@ public sealed class WGVerbMenuTest : InteractionTest
         await Client.WaitAssertion(() =>
         {
             var menu = Verbs.OpenMenu!;
+            var since = CTiming.RealTime;
             Verbs.AddServerVerbs(new List<Verb> { Late("late zebra", act: () => ran++) }, menu);
             var row = menu.MenuBody.Children.OfType<VerbMenuElement>().Single(row => row.Verb?.Text == "late zebra");
+            Assert.That(row.WgReadyAt, Is.GreaterThanOrEqualTo(since + LateDelay), "The row got no wait.");
+            row.WgReadyAt = TimeSpan.MaxValue;
             Press(row);
-            Assert.That(ran, Is.Zero, "A row that only just appeared took a press.");
+            Assert.That(ran, Is.Zero, "A row took a press before its time.");
 
-            row.WgReadyAt = default;
+            row.WgReadyAt = CTiming.RealTime;
             Press(row);
             Assert.That(ran, Is.EqualTo(1));
         });
