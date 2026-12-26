@@ -174,7 +174,7 @@ public sealed partial class WGCyborgModuleSystem : EntitySystem
         if (replaced is { } removed)
             _containers.Remove(removed, chassis.Comp.ModuleContainer, force: true);
 
-        var added = Spawn(module.Module, Transform(chassis).Coordinates);
+        var added = SpawnAtPosition(module.Module, Transform(chassis).Coordinates);
         if (_borg.CanInsertModule(chassis, added, chassis.Comp))
         {
             _borg.InsertModule(chassis, added);

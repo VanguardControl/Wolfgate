@@ -143,7 +143,6 @@ public sealed class CyborgModuleRulesTest
             Assert.That(buttons.Count(button => button.ToggleMode && button.Pressed), Is.EqualTo(2), "Two owned modules are switched on.");
             Assert.That(buttons.Count(button => button.ToolTip == Loc.GetString("wg-cyborg-modules-up-tooltip")), Is.EqualTo(2));
             Assert.That(order, Is.Null);
-            editor.Dispose();
         });
 
         await pair.CleanReturnAsync();
