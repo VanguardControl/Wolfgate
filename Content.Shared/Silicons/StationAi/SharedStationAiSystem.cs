@@ -484,6 +484,7 @@ public abstract partial class SharedStationAiSystem : EntitySystem
         {
             _eye.SetDrawFov(user, false, eyeComp);
             _eye.SetTarget(user, ent.Comp.RemoteEntity.Value, eyeComp);
+            WGSetNearView(user); // WOLFGATE(AiCoreCell): out of a core without an eye, less was sent
         }
 
         // WOLFGATE(Cyborgs) START: the eye and the hologram go by the AI's name

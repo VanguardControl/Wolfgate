@@ -1,3 +1,4 @@
+using Content.Shared._WG.AiCoreCell;
 using Content.Shared.Construction.Components;
 using Content.Shared.Movement.Components;
 
@@ -40,5 +41,13 @@ public abstract partial class SharedStationAiSystem
 
         _eye.SetTarget(ai, null, view);
         _eye.SetDrawFov(ai, true, view);
+        WGSetNearView(ai);
+    }
+
+    /// <summary>Has the server send an AI that looks out of its core little of what is round it, and one that sleeps next to nothing.</summary>
+    public void WGSetNearView(EntityUid ai)
+    {
+        var scale = !WGLooksFromCore(ai) ? 1f : HasComp<WGAiAsleepComponent>(ai) ? 0.1f : 0.4f;
+        _eye.SetPvsScale(ai, scale);
     }
 }

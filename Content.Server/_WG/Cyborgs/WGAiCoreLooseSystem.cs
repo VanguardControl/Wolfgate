@@ -34,7 +34,7 @@ public sealed partial class WGAiCoreLooseSystem : EntitySystem
 
         if (!args.Anchored)
             Loosen((ent.Owner, core));
-        else if (!TryComp<ApcPowerReceiverComponent>(ent, out var power) || !power.NeedsPower || power.Powered)
+        else if (!TryComp<ApcPowerReceiverComponent>(ent, out var power) || !power.PowerDisabled && (!power.NeedsPower || power.Powered))
             _stationAi.WGRestoreEye((ent.Owner, core));
     }
 
