@@ -172,7 +172,7 @@ itself, the gripper, carried mech gear, harpoon guns, rope and anchor eyes, modu
   with the ship or drone it was over is replaced at the core. A client drops an eye it hasn't been sent for five minutes
   (`net.pvs_evict_seconds`), such as during a long feed, and gets it back as a new entity; the system sends the movement
   relay again as the AI returns to it, or the client stops predicting the eye and it snaps about. The eye isn't saved with a ship, and neither is anything that
-  points at it (`WGAiSaveSystem`), so the core of a used ship gets a new one.
+  points at it (`WGAiSaveSystem`), so the core of a used ship gets a new one. The eye isn't an entry in its own AI's right-click menu (`WGAiOwnEyeSystem`).
 - **A loose core** (`WGAiCoreLooseSystem`): unbolting a core takes its eye away and ends what the AI was doing through the
   ship: the helm, a camera feed, a hologram and its open windows. It then looks out of the core itself, 3.5 tiles far
   (`WGNearSight`) with walls in the way, on any ship or in space, and works nothing. An AI out in a cyborg stays there, and can
@@ -299,6 +299,7 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
 - [`Content.Shared/_WG/Cyborgs/WGAiEyeComponent.cs`](../../../Content.Shared/_WG/Cyborgs/WGAiEyeComponent.cs)
 - [`Content.Shared/_WG/Cyborgs/WGAiHologramActionEvent.cs`](../../../Content.Shared/_WG/Cyborgs/WGAiHologramActionEvent.cs)
 - [`Content.Shared/_WG/Cyborgs/WGAiLeaveEuiState.cs`](../../../Content.Shared/_WG/Cyborgs/WGAiLeaveEuiState.cs)
+- [`Content.Shared/_WG/Cyborgs/WGAiOwnEyeSystem.cs`](../../../Content.Shared/_WG/Cyborgs/WGAiOwnEyeSystem.cs)
 - [`Content.Shared/_WG/Cyborgs/WGAiSystemsUi.cs`](../../../Content.Shared/_WG/Cyborgs/WGAiSystemsUi.cs)
 - [`Content.Shared/_WG/Cyborgs/WGBorgCartridgeSlotSystem.cs`](../../../Content.Shared/_WG/Cyborgs/WGBorgCartridgeSlotSystem.cs)
 - [`Content.Shared/_WG/Cyborgs/WGBorgIdCardComponent.cs`](../../../Content.Shared/_WG/Cyborgs/WGBorgIdCardComponent.cs)
