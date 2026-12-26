@@ -240,11 +240,18 @@ public sealed partial class WGTidyMagnetSystem
 
         var facts = new TidyFacts(kinds, (float) _pricing.GetPrice(item));
         var lasers = LasersOn(magnet);
+        var trash = false;
         foreach (var rule in rules.Rules)
         {
-            // With the laser off, its rules are passed over and a later one decides.
-            if (rule.Action == WGTidyAction.Laser && !lasers || !Fits(rule, item, ref facts))
+            if (!Fits(rule, item, ref facts))
                 continue;
+
+            // With the laser off, its rules are passed over and a later one decides. It is still trash.
+            if (rule.Action == WGTidyAction.Laser && !lasers)
+            {
+                trash = true;
+                continue;
+            }
 
             var mayDispose = rule.Action switch
             {
@@ -252,10 +259,25 @@ public sealed partial class WGTidyMagnetSystem
                 WGTidyAction.Pile => rule.Overflow,
                 _ => true,
             };
-            return new WGTidyVerdict(rule.Action, mayDispose, facts.Price);
+            if (rule.Action != WGTidyAction.Pile || !mayDispose || trash || IsPriced(item, facts.Price))
+                return new WGTidyVerdict(rule.Action, mayDispose, facts.Price);
+
+            // Nobody knows what it is worth, so it stays, or if the rules let it go, goes after everything with a price.
+            return new WGTidyVerdict(rule.Action, rules.UnpricedOverflow, float.MaxValue);
         }
 
         return leave;
+    }
+
+    /// <summary>
+    /// Whether anything says what an item is worth. A price of 0 counts only if the item's own price component says 0 for
+    /// selling and buying; else it is 0 because nothing sets it, or because something forbids selling it.
+    /// </summary>
+    private bool IsPriced(EntityUid item, float price)
+    {
+        return price > 0f ||
+               TryComp<StaticPriceComponent>(item, out var fixedPrice) && fixedPrice is { Price: <= 0, VendPrice: <= 0 } ||
+               TryComp<StackPriceComponent>(item, out var stackPrice) && stackPrice is { Price: <= 0, VendPrice: <= 0 };
     }
 
     /// <summary>Whether an item meets every condition of a rule. What takes long to find out is asked last, and once.</summary>

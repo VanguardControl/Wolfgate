@@ -18,6 +18,8 @@
 # magnet's WGTidyMagnet component.
 - type: wgTidyMagnetRules
   id: WGTidyMagnetRules
+  # Whether a full pile may send away things nothing gives a price, after all the priced ones.
+  unpricedOverflow: false
   rules:
   # These have the Trash tag, but get used again: crockery, foam darts and the empty cases of homemade bombs.
   - action: Pile
@@ -89,7 +91,7 @@
     overflow: false
     holdsItems: true
 
-  # The rest may go when the pile is full, the cheapest first, up to this price.
+  # The rest may go when the pile is full, the cheapest first, up to this price. Unpriced things: see unpricedOverflow.
   - action: Pile
     maxPrice: 250
 

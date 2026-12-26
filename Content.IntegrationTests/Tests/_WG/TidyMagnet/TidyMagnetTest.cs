@@ -40,6 +40,11 @@ public sealed class TidyMagnetTest
   - action: Leave
     kinds: Materials
   - action: Pile
+- type: wgTidyMagnetRules
+  id: WGTidyMagnetTestUnpricedRules
+  unpricedOverflow: true
+  rules:
+  - action: Pile
 ";
 
     private static readonly Vector2 ShipPos = new(300f, 0f);
@@ -641,9 +646,9 @@ public sealed class TidyMagnetTest
                 pile.Add(Drop(pair, grid, Clothes, Front.X + 0.5f, Front.Y + 0.5f));
             }
 
-            pile.Add(Drop(pair, grid, "Paper", Front.X + 0.5f, Front.Y + 0.5f));
+            pile.Add(Drop(pair, grid, "SheetSteel1", Front.X + 0.5f, Front.Y + 0.5f));
             Assert.That(system.Judge(magnet, pile[^1]).Price, Is.LessThan(system.Judge(magnet, pile[0]).Price),
-                "This test needs paper to be worth less than clothes.");
+                "This test needs a steel sheet to be worth less than clothes.");
         });
         await pair.Server.WaitRunTicks(600);
 
@@ -705,6 +710,60 @@ public sealed class TidyMagnetTest
         await Settle(pair);
 
         await pair.Server.WaitAssertion(() => Assert.That(magnet.Comp.Status, Is.EqualTo(WGTidyMagnetStatus.NoDisposal)));
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A price of 0 because nothing sets one is not a price of 0 on purpose.</summary>
+    [Test]
+    public async Task UnpricedItemsAreNotTheCheapest()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var map = await pair.CreateTestMap();
+        var system = pair.Server.System<WGTidyMagnetSystem>();
+        EntityUid grid = default, unit = default, demag = default, clothes = default, shard = default, first = default, second = default, third = default;
+        Entity<WGTidyMagnetComponent> magnet = default;
+        await pair.Server.WaitAssertion(() =>
+        {
+            (grid, magnet) = Station(pair, map.MapId);
+            magnet.Comp.Settings.PileLimit = 3;
+            unit = Unit(pair, grid);
+            demag = Drop(pair, grid, "Demag", Front.X + 0.5f, Front.Y + 0.5f);
+            clothes = Drop(pair, grid, Clothes, Front.X + 0.5f, Front.Y + 0.5f);
+            shard = Drop(pair, grid, "ShardGlass", Front.X + 0.5f, Front.Y + 0.5f);
+            Assert.That(system.Judge(magnet, demag).MayDispose, Is.False, "Nothing gives a demag a price.");
+            Assert.That(system.Judge(magnet, shard), Is.EqualTo(new WGTidyVerdict(WGTidyAction.Pile, true, 0f)),
+                "A shard's price is 0 on purpose.");
+            // Unpriced as well, so the pile ends up with nothing that may go.
+            first = Drop(pair, grid, "Demag", 7.5f, 7.5f);
+        });
+        await Settle(pair);
+
+        await pair.Server.WaitAssertion(() =>
+        {
+            Assert.That(Inside(pair, unit), Is.EquivalentTo(new[] { shard }), "The item priced at 0 should go first.");
+            Assert.That(IsAt(pair, grid, first, Front), Is.True);
+            second = Drop(pair, grid, "Demag", 7.5f, 7.5f);
+        });
+        await Settle(pair);
+
+        await pair.Server.WaitAssertion(() =>
+        {
+            Assert.That(Inside(pair, unit), Is.EquivalentTo(new[] { shard, clothes }), "Then the one with a price.");
+            Assert.That(IsAt(pair, grid, second, Front), Is.True);
+            third = Drop(pair, grid, "Demag", 7.5f, 7.5f);
+        });
+        await Settle(pair);
+
+        await pair.Server.WaitAssertion(() =>
+        {
+            Assert.That(Inside(pair, unit), Has.Count.EqualTo(2), "Nothing unpriced should go.");
+            Assert.That(TileOf(pair, third), Is.EqualTo(new Vector2i(7, 7)));
+            Assert.That(magnet.Comp.Status, Is.EqualTo(WGTidyMagnetStatus.PileKept), "A pile of unpriced things is full for good.");
+
+            magnet.Comp.Rules = "WGTidyMagnetTestUnpricedRules";
+            Assert.That(system.Judge(magnet, demag).MayDispose, Is.True, "The rules can let unpriced things go.");
+            Assert.That(system.Judge(magnet, demag).Price, Is.GreaterThan(system.Judge(magnet, clothes).Price), "They go last.");
+        });
         await pair.CleanReturnAsync();
     }
 

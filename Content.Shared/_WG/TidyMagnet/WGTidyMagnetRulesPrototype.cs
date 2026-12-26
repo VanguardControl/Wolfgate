@@ -29,6 +29,13 @@ public sealed partial class WGTidyMagnetRulesPrototype : IPrototype
 
     [DataField(required: true)]
     public List<WGTidyRule> Rules = new();
+
+    /// <summary>
+    /// Whether a full pile may send away things nothing gives a price, once nothing priced is left to send. Trash and what
+    /// a rule sends straight to disposal go either way.
+    /// </summary>
+    [DataField]
+    public bool UnpricedOverflow;
 }
 
 /// <summary>One rule: it fits an item that meets every condition it names.</summary>

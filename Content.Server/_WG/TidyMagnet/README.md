@@ -30,6 +30,7 @@ the red laser's beam, a smoke puff and the laser gun's shot. All are named in
 | Setting | Where | Default (station / ship) | What it does |
 |---|---|---|---|
 | Rules | `rules.yml`, named by `rules` on the component | `WGTidyMagnetRules` | What happens to which item: Leave, Pile, Dispose or Laser |
+| Unpriced things | `unpricedOverflow` in `rules.yml` | no | Whether a full pile may send away things nothing gives a price, after all the priced ones |
 | Switched On, Start by Itself | window | on / off | Works without being told to |
 | Reach; Shape and its four sides | window | 6 m / 30 m, circle | The area it clears |
 | Through Walls | window | off / always | Takes what it can't see |
@@ -73,8 +74,9 @@ clients draw the arc from one component state, and no ore magnet or second tidy 
 share a target: they share the count of its pile, so together they never pass the limit.
 
 A pile is counted once per scan and the number kept up to date in between, so for a few seconds it doesn't know what people
-put there or took away. What people put on it counts at once, but goes to disposal only after the lying time. Nothing leaves
-the pile while somebody stands within `peopleRange` of it.
+put there or took away. What people put on it counts at once, but goes to disposal only after the lying time. An
+item nothing gives a price, such as a demag or a sheet of paper, stays on the pile: its worth is unknown, not nothing. Only a
+price component that says 0 means 0. Nothing leaves the pile while somebody stands within `peopleRange` of it.
 
 `KindsOf` sorts items for the "What to Take" list and the rules. An item can be several kinds, such as an envelope, which is a paper and
 trash, and is only taken if all of them are on. Trash is whatever a trash bag picks up, sealed boxes and bottles included.
