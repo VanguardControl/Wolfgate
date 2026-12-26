@@ -15,8 +15,8 @@ public sealed class WolfgateSpeciesCard : ContainerButton
 {
     public const float CardWidth = 296f;
 
-    /// <summary>The height of a card, unless its summary needs more.</summary>
-    public const float CardHeight = 124f;
+    /// <summary>The height of a card, unless its summary needs more. Four lines fit at every UI scale from 0.5.</summary>
+    public const float CardHeight = 132f;
 
     private const float PreviewSize = 72f;
     private const float Padding = 12f;
