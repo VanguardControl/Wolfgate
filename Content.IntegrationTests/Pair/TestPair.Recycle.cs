@@ -1,6 +1,7 @@
 #nullable enable
 using System.IO;
 using System.Linq;
+using Content.Client.UserInterface.Systems.Chat; // WOLFGATE: the chat history is cleared on return
 using Content.Server.GameTicking;
 using Content.Server.GameTicking.Presets; // WOLFGATE: the preset reset on recycle
 using Content.Server.Preferences.Managers;
@@ -23,6 +24,7 @@ public sealed partial class TestPair
         await base.Cleanup();
         await ResetModifiedPreferences();
         await CloseClientWindows(); // WOLFGATE: a window left open covers the next test's UI
+        await ClearClientChat(); // WOLFGATE: a full history drops its oldest lines in the middle of a later test
     }
 
     // WOLFGATE START: the pooled client keeps its windows across tests, and one left open intercepts the next test's clicks
@@ -38,6 +40,18 @@ public sealed partial class TestPair
             {
                 window.Close();
             }
+        });
+    }
+    // WOLFGATE END
+
+    // WOLFGATE START: many tests count chat lines from where the history stood, which only holds while none are trimmed
+    private async Task ClearClientChat()
+    {
+        await Client.WaitPost(() =>
+        {
+            var chat = Client.ResolveDependency<IUserInterfaceManager>().GetUIController<ChatUIController>();
+            chat.History.Clear();
+            chat.Repopulate();
         });
     }
     // WOLFGATE END
