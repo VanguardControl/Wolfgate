@@ -356,6 +356,65 @@ public sealed class GhostOrbitWindowTest : InteractionTest
         GhostOrbitRow Row(NetEntity planet) => window.List.Sections.SelectMany(section => section.Rows).Single(row => row.Target.Entity == planet);
     }
 
+    /// <summary>With more NPCs than are listed, the heading still has its whole name; the rest is told of on a line of its own while the group is open.</summary>
+    [Test]
+    public async Task AGroupKeepsItsNameBesideANote()
+    {
+        const int npcs = GhostOrbitModel.MaxNpcRows + 35;
+        var window = await OpenWithList(0f);
+        await Client.WaitAssertion(() =>
+        {
+            var list = Enumerable.Range(0, npcs)
+                .Select(i => new GhostOrbitTarget { Entity = new NetEntity(910000 + i), Name = $"Carp {i}", Category = GhostOrbitCategory.Npc }).ToList();
+            typeof(GhostOrbitSystem).GetMethod("OnTargets", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .Invoke(CEntMan.System<GhostOrbitSystem>(), new object[] { new GhostOrbitTargetsEvent(list) { Npcs = npcs, NpcsListed = true } });
+            window.Render();
+            if (Npcs().Open)
+                Fold();
+        });
+        await RunTicks(5);
+        await Client.WaitAssertion(() =>
+        {
+            Check(false);
+            Fold();
+        });
+        try
+        {
+            await RunTicks(5);
+            await Client.WaitAssertion(() =>
+            {
+                Check(true);
+                Assert.That(Npcs().Rows.Count(), Is.EqualTo(GhostOrbitModel.MaxNpcRows));
+            });
+        }
+        finally
+        {
+            await Client.WaitPost(Fold);
+        }
+
+        await RunTicks(5);
+        await Client.WaitAssertion(() =>
+        {
+            Check(false);
+            window.Close();
+        });
+
+        GhostOrbitSection Npcs() => window.List.Sections.Single(section => section.Key == GhostOrbitGroup.Npcs);
+
+        void Fold() => typeof(GhostOrbitList).GetMethod("Fold", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(window.List, new object[] { Npcs() });
+
+        void Check(bool open)
+        {
+            var section = Npcs();
+            Assert.That(section.Open, Is.EqualTo(open));
+            Assert.That(section.Title.Text, Is.Not.Empty);
+            Assert.That(section.Title.Width, Is.GreaterThanOrEqualTo(section.Title.WholeWidth), "The name of the group is cut.");
+            Assert.That(section.Note != null, Is.EqualTo(open), "The note is there only while the group is open.");
+            if (open)
+                Assert.That(section.Note, Does.Contain("35"));
+        }
+    }
+
     /// <summary>One button folds every section of a tab, which a new list leaves as it is, and opens them all again. A search is no time for it.</summary>
     [Test]
     public async Task EverySectionFoldsAtOnce()
