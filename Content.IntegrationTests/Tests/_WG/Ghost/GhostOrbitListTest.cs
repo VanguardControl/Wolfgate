@@ -63,7 +63,7 @@ public sealed class GhostOrbitListTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>An admin finds dead and disconnected players by account; nobody else's list has a trace of one.</summary>
+    /// <summary>Everybody's list has the dead and the disconnected. An admin finds them by account; nobody else's list has a trace of one.</summary>
     [Test]
     public async Task OnlyAdminsGetAccounts()
     {
@@ -102,7 +102,10 @@ public sealed class GhostOrbitListTest
             Assert.That(gone.Entity, Is.EqualTo(entities.GetNetEntity(sleeper)));
             Assert.That(gone.Disconnected, Is.True);
 
-            foreach (var target in orbit.BuildTargets(EntityUid.Invalid, isAdmin: false))
+            var ordinary = orbit.BuildTargets(EntityUid.Invalid, isAdmin: false);
+            Assert.That(ordinary.Single(t => t.Entity == entities.GetNetEntity(corpse)).Category, Is.EqualTo(GhostOrbitCategory.Dead));
+            Assert.That(ordinary.Single(t => t.Entity == entities.GetNetEntity(sleeper)).Category, Is.EqualTo(GhostOrbitCategory.Disconnected));
+            foreach (var target in ordinary)
             {
                 Assert.That(target.Username, Is.Null, $"{target.Name} carries a username.");
                 Assert.That(target.Playtime, Is.Null, $"{target.Name} carries a playtime.");

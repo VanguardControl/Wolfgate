@@ -276,7 +276,7 @@ public sealed class GhostOrbitWindowTest : InteractionTest
                 var status = window.DropDown(GhostOrbitFilterKind.Status);
                 status.Open();
                 Assert.That(status.IsOpen, Is.True);
-                Assert.That(status.Options.Select(option => (option.Key, option.Count)), Is.EqualTo(new[] { ("Alive", 2) }));
+                Assert.That(status.Options.Select(option => (option.Key, option.Count)), Is.EqualTo(new[] { ("Alive", 2), ("Critical", 0), ("Disconnected", 0), ("Dead", 0) }));
 
                 filter.Toggle(GhostOrbitFilterKind.Status, "Alive");
                 filter.Toggle(GhostOrbitFilterKind.Status, "Dead");
