@@ -341,6 +341,7 @@
     - NFScienceBoardsStatic # Frontier
     - NFServiceBoardsStatic # Frontier
     - NFSalvageBoardsStatic # Frontier
+    - WGAdBeaconBoardsStatic # WOLFGATE(AdBeacon): ad beacon board
     dynamicPacks:
     - MonoCloningBoards # Mono
     - MonoEconomyLatheBoards # Mono
