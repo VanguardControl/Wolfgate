@@ -19,6 +19,17 @@ Small fixes for hot spots found in live server profiles, kept as narrow hooks in
   (`WorldControllerSystem.WGUnloadGrace`), and a GC queue's `minAge` holds entities that long before deleting them
   (`GCQueueSystem.WGMinAge`; `WGAsteroids` waits 60 s). A ship that comes back within the grace keeps the asteroid
   fields around it instead of unloading and respawning them.
+- Lit lights are filed by grid and square (`WGLightIndexSystem`), renewed every `wg.perf.light_index_seconds` (1; 0
+  looks everything up). The light on a light-sensitive body or shadekin, and on a mob a numob looks for, walked every
+  wall, cable and pocket within ten metres. A light switched on or spawned counts at once.
+- NPC walks: the bodies near a walking NPC are kept for `wg.npc.steer_lookup_ticks` (4; 1 looks every tick) or half a
+  metre (`NPCSteeringSystem.WGNearby`). How each one lies against the NPC is still worked out every tick.
+- Navmesh on idle grids: `PathfindingSystem.WGIdleGrids` walks only the grids with dirty chunks, and leaves one with no
+  awake NPC aboard until `wg.pathfinding.idle_build_seconds` (5; 0 rebuilds as upstream does) have passed with no other
+  change. An NPC coming aboard or a path asked for to, from or across it has it rebuilt first.
+- NPC searches: a search passes over a ship with none of the factions it is after aboard (`NpcFactionSystem.WGIndex`),
+  and one for food or puddles that found nothing waits `wg.npc.empty_search_far_scale` (4) times longer with no player
+  within 18 metres.
 - Light sounds (`WGLightSoundSystem`): upstream spawns, networks and deletes one entity for every sound, about
   270 a second on a full live server and more than anything else it makes. Footsteps, gunshots, casings, projectile
   hits, melee swings, gun recharges, emotes and speech go out as one message to the players in range instead, each
@@ -562,8 +573,11 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
 - [`Content.Server/_WG/Performance/NavMapSystem.WGPlanetLayers.cs`](NavMapSystem.WGPlanetLayers.cs)
 - [`Content.Server/_WG/Performance/NavMapSystem.WGRemoved.cs`](NavMapSystem.WGRemoved.cs)
 - [`Content.Server/_WG/Performance/NPCRetaliationSystem.WGLapse.cs`](NPCRetaliationSystem.WGLapse.cs)
+- [`Content.Server/_WG/Performance/NPCSteeringComponent.WGNearby.cs`](NPCSteeringComponent.WGNearby.cs)
+- [`Content.Server/_WG/Performance/NPCSteeringSystem.WGNearby.cs`](NPCSteeringSystem.WGNearby.cs)
 - [`Content.Server/_WG/Performance/NPCUtilitySystem.WGEmptySearch.cs`](NPCUtilitySystem.WGEmptySearch.cs)
 - [`Content.Server/_WG/Performance/PathfindingSystem.WGBuild.cs`](PathfindingSystem.WGBuild.cs)
+- [`Content.Server/_WG/Performance/PathfindingSystem.WGIdleGrids.cs`](PathfindingSystem.WGIdleGrids.cs)
 - [`Content.Server/_WG/Performance/PathfindingSystem.WGSlice.cs`](PathfindingSystem.WGSlice.cs)
 - [`Content.Server/_WG/Performance/PowerMonitoringConsoleSystem.WGSplit.cs`](PowerMonitoringConsoleSystem.WGSplit.cs)
 - [`Content.Server/_WG/Performance/RadarBlipSystem.WGBolted.cs`](RadarBlipSystem.WGBolted.cs)
@@ -598,6 +612,7 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
 - [`Content.Server/_WG/Performance/WGGridFileReader.cs`](WGGridFileReader.cs)
 - [`Content.Server/_WG/Performance/WGJamSleepSystem.cs`](WGJamSleepSystem.cs)
 - [`Content.Server/_WG/Performance/WGJobTitleIndexSystem.cs`](WGJobTitleIndexSystem.cs)
+- [`Content.Server/_WG/Performance/WGLightIndexSystem.cs`](WGLightIndexSystem.cs)
 - [`Content.Server/_WG/Performance/WGLightSoundSystem.cs`](WGLightSoundSystem.cs)
 - [`Content.Server/_WG/Performance/WGNetDispatchWatchSystem.cs`](WGNetDispatchWatchSystem.cs)
 - [`Content.Server/_WG/Performance/WGNpcSearchSystem.cs`](WGNpcSearchSystem.cs)
@@ -682,6 +697,7 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGIgnitionExposeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGIgnitionExposeTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGIgnitionLitTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGIgnitionLitTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGJamSleepTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGJamSleepTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Performance/WGLightIndexTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGLightIndexTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGLightSoundTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGLightSoundTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGMetabolizerQueueTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGMetabolizerQueueTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGMigrationCacheTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGMigrationCacheTest.cs)
@@ -768,6 +784,7 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
 - [`Content.IntegrationTests/PoolManager.Cvars.cs`](../../../Content.IntegrationTests/PoolManager.Cvars.cs)
   - test grids have nobody near and expect full-speed atmos
   - purchase tests check the ship the moment they buy it
+  - tests read a navmesh with no NPC near it soon after changing it
   - tests check a removed hull is gone the tick it goes; spread deletion has its own tests
 - [`Content.IntegrationTests/Tests/Gravity/WeightlessStatusTests.cs`](../../../Content.IntegrationTests/Tests/Gravity/WeightlessStatusTests.cs)
   - weightlessness now refreshes half a second after gravity changes
@@ -879,7 +896,11 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
   - an organ that just failed is handled next tick, not at the next timed scan
 - [`Content.Server/_Onyx/Wounds/WoundBleedingSystem.cs`](../../_Onyx/Wounds/WoundBleedingSystem.cs): clotting deadlines are checked four times a second, not every tick
 - [`Content.Server/_Starlight/Shadekin/ShadekinSystem.cs`](../../_Starlight/Shadekin/ShadekinSystem.cs)
+  - finds lights without walking everything in range
+  - reused by GetLightExposure
   - for the range test below
+  - the lookup walked every wall, cable and pocket within 10 m for its lights
+  - was lightQuery
   - cheap tests first, and no occlusion ray to a light whose radius can't reach
 - [`Content.Server/Administration/Logs/AdminLogManager.Cache.cs`](../../Administration/Logs/AdminLogManager.Cache.cs)
   - forget dropped rounds that left the cache queue
@@ -1040,11 +1061,15 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
 - [`Content.Server/NPC/Pathfinding/GridPathfindingChunk.cs`](../../NPC/Pathfinding/GridPathfindingChunk.cs): a bit for each tile whose polygons the rebuild under way replaced
 - [`Content.Server/NPC/Pathfinding/PathfindingSystem.cs`](../../NPC/Pathfinding/PathfindingSystem.cs)
   - how many chunks this tick may build
+  - grids NPCs or paths need are not put off
   - requests waiting for a grid leave the tick's places to the others
   - requests on a grid still being built wait for it
 - [`Content.Server/NPC/Pathfinding/PathfindingSystem.Grid.cs`](../../NPC/Pathfinding/PathfindingSystem.Grid.cs)
   - aggregate pre-reject in OnMoveEvent
   - how chunks are dirtied and built
+  - how long a grid nobody walks on waits
+  - only the grids with something to rebuild, not every rock and ship on the server
+  - a grid with no NPC aboard and no path asked for waits until it settles
   - counts rebuilds
   - a single chunk, the usual case, is built in place
   - a single chunk is cleared in place
@@ -1055,6 +1080,7 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
   - the body's aggregate layer, mask and hard bound every fixture's, so skip the fixture walk
   - that is the grid it is on now, so a deleted wall stayed in the mesh until an item fell nearby
   - no NPC walks a mining rock, and building its nav chunks cost ~2.6 ms per new rock grid
+  - UpdateGrid looks only at these
   - wizden#44340, tile entities carry their fixtures
   - one lookup for the whole chunk, sorted by tile
   - was a lookup a tile, 64 a chunk
@@ -1071,9 +1097,15 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
   - expired grudges are dropped every eighth tick
   - most NPCs remember nobody
 - [`Content.Server/NPC/Systems/NPCSteeringSystem.Context.cs`](../../NPC/Systems/NPCSteeringSystem.Context.cs)
-  - Separation runs next, uses this lookup and returns it to the pool
-  - CollisionAvoidance's lookup, on its way to Separation
+  - keeps the bodies near
+  - looked up every few ticks, not every one
+  - Separation runs next and uses this list
+  - CollisionAvoidance's list, on its way to Separation
   - the wider avoidance lookup holds all of this one; its static bodies have no velocity, so the loop skips them
+  - the list is reused by the next NPC
+- [`Content.Server/NPC/Systems/NPCSteeringSystem.cs`](../../NPC/Systems/NPCSteeringSystem.cs)
+  - how long a walking NPC keeps the bodies near it
+  - steering keeps the bodies near
 - [`Content.Server/NPC/Systems/NPCSystem.cs`](../../NPC/Systems/NPCSystem.cs)
   - replaced by a snapshot pass spread over ~60 ticks
   - see above
