@@ -411,21 +411,17 @@ public sealed class GhostOrbitLook
     /// <summary>The width of the dock: for each column of entries, and for larger text.</summary>
     public float DockWidth => (GhostOrbitRoom.DockWidth + (Columns - 1) * 300f) * MathF.Max(1f, (1f + TextScale) / 2f);
 
-    /// <summary>How long ago something began, in the largest unit that fits.</summary>
-    public static string Ago(TimeSpan since) => Since(since, "wg-ghost-orbit-ago");
-
-    /// <summary>The same in as few letters as a row has room for.</summary>
-    public static string Age(TimeSpan since) => Since(since, "wg-ghost-orbit-age");
-
-    private static string Since(TimeSpan since, string name)
+    /// <summary>How long ago something began, in the largest unit that fits and in as few letters as a row has room for.</summary>
+    public static string Age(TimeSpan since)
     {
         if (since.TotalMinutes < 1)
-            return Loc.GetString($"{name}-now");
+            return Loc.GetString("wg-ghost-orbit-age-now");
 
         return since.TotalHours < 1
-            ? Loc.GetString($"{name}-minutes", ("minutes", (int) since.TotalMinutes))
-            : Loc.GetString($"{name}-hours", ("hours", (int) since.TotalHours));
+            ? Loc.GetString("wg-ghost-orbit-age-minutes", ("minutes", (int) since.TotalMinutes))
+            : Loc.GetString("wg-ghost-orbit-age-hours", ("hours", (int) since.TotalHours));
     }
+
     /// <summary>A sum in thalers.</summary>
     public static string Money(int thalers) => Loc.GetString("wg-ghost-orbit-money", ("amount", thalers.ToString("N0")));
 

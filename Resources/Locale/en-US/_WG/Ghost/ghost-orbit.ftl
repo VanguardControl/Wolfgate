@@ -150,11 +150,8 @@ wg-ghost-orbit-fact-balance = Balance
 wg-ghost-orbit-money = Þ{$amount}
 wg-ghost-orbit-percent = {$percent}%
 wg-ghost-orbit-hours = {$hours} h
-wg-ghost-orbit-ago-now = just now
-wg-ghost-orbit-ago-minutes = {$minutes} min ago
-wg-ghost-orbit-ago-hours = {$hours} h ago
 
-# The same across from the name of an event, where there is little room.
+# How old an event is, across from its name, where there is little room.
 wg-ghost-orbit-age-now = now
 wg-ghost-orbit-age-minutes = {$minutes} min
 wg-ghost-orbit-age-hours = {$hours} h
