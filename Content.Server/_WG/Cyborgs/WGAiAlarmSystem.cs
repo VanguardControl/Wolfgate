@@ -510,6 +510,21 @@ public sealed partial class WGAiAlarmSystem : EntitySystem
             _menu.UpdateAlarms(ai);
     }
 
+    /// <summary>
+    /// Raises an alarm nothing on the ship is behind. It has no place, says one of whatever it is, and doesn't wait for the
+    /// quiet time. False for an AI that has no board yet.
+    /// </summary>
+    public bool WGFalseAlarm(EntityUid ai, WGAiAlarmKind kind, ICommonSession session)
+    {
+        if (!TryComp<WGAiAlarmsComponent>(ai, out var comp))
+            return false;
+
+        Raise(comp, kind, null);
+        comp.Waiting[kind].Next = TimeSpan.Zero;
+        Speak((ai, comp), session);
+        return true;
+    }
+
     private static string Line(WGAiAlarmsComponent.Alarm alarm)
     {
         return alarm.Kind switch

@@ -1,0 +1,208 @@
+#nullable enable
+using System.Linq;
+using System.Numerics;
+using Content.IntegrationTests.Tests._WG.Cyborgs;
+using Content.Server._WG.AiCockpit;
+using Content.Server._WG.AiStaff;
+using Content.Server._WG.Cyborgs;
+using Content.Server.Power.EntitySystems;
+using Content.Server.Shuttles.Components;
+using Content.Server.Shuttles.Systems;
+using Content.Shared._WG.AiCockpit;
+using Content.Shared._WG.Cyborgs;
+using Content.Shared.Movement.Components;
+using Content.Shared.Shuttles.Components;
+using Content.Shared.Silicons.StationAi;
+using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
+using Robust.Shared.Maths;
+
+namespace Content.IntegrationTests.Tests._WG.AiCockpit;
+
+/// <summary>The help an AI has at hand: why a click is refused, Find, the free eye at the helm, and what staff can send it.</summary>
+[TestFixture]
+public sealed class WGAiCockpitTest
+{
+    private const string Console = "ComputerGunneryConsole";
+
+    [Test]
+    public async Task RefusalsSayWhyTest()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var answers = entMan.System<WGAiAnswerSystem>();
+        var power = entMan.System<PowerReceiverSystem>();
+
+        EntityUid brain = default, console = default, drydock = default, crate = default, theirs = default;
+        await server.WaitPost(() =>
+        {
+            Floor(entMan, map, 40);
+            brain = WGAiTestHelpers.SpawnAi(entMan, At(map, 0.5f));
+            console = entMan.SpawnAttachedTo(Console, At(map, 3.5f));
+            drydock = entMan.SpawnAttachedTo("WGComputerMobileDrydock", At(map, 32.5f));
+            crate = entMan.SpawnAttachedTo("CrateGenericSteel", At(map, 5.5f));
+
+            var maps = entMan.System<SharedMapSystem>();
+            var other = maps.CreateGridEntity(map.MapId);
+            entMan.System<SharedTransformSystem>().SetCoordinates(other, new EntityCoordinates(map.MapUid, new Vector2(0f, 20f)));
+            maps.SetTile(other.Owner, other.Comp, Vector2i.Zero, map.Tile.Tile);
+            theirs = entMan.SpawnAttachedTo(Console, new EntityCoordinates(other.Owner, new Vector2(0.5f, 0.5f)));
+            power.SetNeedsPower(console, false);
+            power.SetNeedsPower(drydock, false);
+        });
+        await pair.RunTicksSync(60);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(answers.WhyNot(brain, console), Is.Null, "A click that works is refused in words.");
+            Assert.That(answers.WhyNot(brain, crate), Is.EqualTo(WGAiRefusal.NeedsHands));
+            Assert.That(answers.WhyNot(brain, drydock), Is.EqualTo(WGAiRefusal.NoCamera));
+            Assert.That(answers.WhyNot(brain, theirs), Is.EqualTo(WGAiRefusal.OtherShip));
+
+            entMan.System<SharedStationAiSystem>().SetWhitelistEnabled((console, entMan.GetComponent<StationAiWhitelistComponent>(console)), false);
+            Assert.That(answers.WhyNot(brain, console), Is.EqualTo(WGAiRefusal.WireCut));
+            entMan.System<SharedStationAiSystem>().SetWhitelistEnabled((console, entMan.GetComponent<StationAiWhitelistComponent>(console)), true);
+            power.SetNeedsPower(console, true);
+        });
+        await pair.RunTicksSync(60);
+        await server.WaitAssertion(() => Assert.That(answers.WhyNot(brain, console), Is.EqualTo(WGAiRefusal.NoPower)));
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Find lists machines that report, and people only while a camera shows them. Picking one moves the view.</summary>
+    [Test]
+    public async Task FindTest()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var find = entMan.System<WGAiFindSystem>();
+        var transforms = entMan.System<SharedTransformSystem>();
+
+        EntityUid brain = default, console = default, person = default;
+        await server.WaitPost(() =>
+        {
+            Floor(entMan, map, 40);
+            brain = WGAiTestHelpers.SpawnAi(entMan, At(map, 0.5f));
+            console = entMan.SpawnAttachedTo(Console, At(map, 30.5f));
+            entMan.System<PowerReceiverSystem>().SetNeedsPower(console, false);
+            person = entMan.SpawnAttachedTo("MobHuman", At(map, 3.5f));
+            entMan.System<MetaDataSystem>().SetEntityName(person, "Zebediah Quill");
+            server.PlayerMan.SetAttachedEntity(pair.Player!, brain);
+        });
+        await pair.RunSeconds(3f);
+
+        await server.WaitAssertion(() =>
+        {
+            var machine = find.Find(brain, "computer").Single(place => place.Target == console);
+            Assert.That(find.GoTo(brain, machine), Is.True);
+            Assert.That(View(), Is.EqualTo(30.5f).Within(0.01f), "Find didn't move the view to the console.");
+
+            var quill = find.Find(brain, "quill").Single();
+            Assert.That(quill.Kind, Is.EqualTo(WGAiFoundKind.Person));
+            transforms.SetCoordinates(person, At(map, 20.5f));
+            Assert.That(find.GoTo(brain, quill), Is.False, "Find follows somebody who has left the cameras.");
+            Assert.That(find.Find(brain, "quill"), Is.Empty, "Find names somebody no camera shows.");
+        });
+
+        await server.WaitPost(() => server.PlayerMan.SetAttachedEntity(pair.Player!, null));
+        await pair.CleanReturnAsync();
+        return;
+
+        float View()
+        {
+            Assert.That(entMan.System<SharedStationAiSystem>().TryGetCore(brain, out var core), Is.True);
+            return entMan.GetComponent<TransformComponent>(core.Comp!.RemoteEntity!.Value).LocalPosition.X;
+        }
+    }
+
+    /// <summary>The key gives an AI at the helm its view back, letting go pins it, and leaving the helm frees it for good.</summary>
+    [Test]
+    public async Task FreeEyeTest()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var free = entMan.System<WGAiFreeEyeSystem>();
+        var helms = entMan.System<ShuttleConsoleSystem>();
+
+        await server.WaitAssertion(() =>
+        {
+            Floor(entMan, map, 10);
+            var brain = WGAiTestHelpers.SpawnAi(entMan, At(map, 0.5f));
+            var helm = entMan.SpawnAttachedTo("ComputerShuttle", At(map, 3.5f));
+            Assert.That(free.Free(brain), Is.False, "The key does something away from the helm.");
+
+            entMan.EnsureComponent<PilotComponent>(brain);
+            helms.AddPilot(helm, brain, entMan.GetComponent<ShuttleConsoleComponent>(helm));
+            Assert.That(entMan.HasComponent<RelayInputMoverComponent>(brain), Is.False, "Precondition: the helm pins the view.");
+
+            entMan.GetComponent<PilotComponent>(brain).HeldButtons = ShuttleButtons.StrafeUp;
+            Assert.That(free.Free(brain), Is.True);
+            Assert.That(entMan.HasComponent<RelayInputMoverComponent>(brain), Is.True, "The view is still pinned.");
+            Assert.That(entMan.GetComponent<InputMoverComponent>(brain).CanMove, Is.True);
+            Assert.That(entMan.GetComponent<PilotComponent>(brain).HeldButtons, Is.EqualTo(ShuttleButtons.None), "The ship is still being steered.");
+
+            free.Pin(brain);
+            Assert.That(entMan.HasComponent<RelayInputMoverComponent>(brain), Is.False);
+            Assert.That(entMan.GetComponent<InputMoverComponent>(brain).CanMove, Is.False);
+
+            Assert.That(free.Free(brain), Is.True);
+            helms.RemovePilot(brain);
+            Assert.That(entMan.HasComponent<RelayInputMoverComponent>(brain), Is.True, "Leaving the helm with the key down lost the view.");
+            Assert.That(entMan.GetComponent<InputMoverComponent>(brain).CanMove, Is.True);
+
+            server.CfgMan.SetCVar(AiCockpitCVars.FreeEye, false);
+            Assert.That(free.Free(brain), Is.False);
+            server.CfgMan.SetCVar(AiCockpitCVars.FreeEye, true);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A false reading lands on the board of an AI with a player, and nothing reaches one without.</summary>
+    [Test]
+    public async Task StaffTest()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var staff = entMan.System<WGAiStaffSystem>();
+
+        await server.WaitAssertion(() =>
+        {
+            Floor(entMan, map, 10);
+            var brain = WGAiTestHelpers.SpawnAi(entMan, At(map, 0.5f));
+            Assert.That(staff.Speak(brain, "ADS", "Hello."), Is.False, "Staff spoke to an AI nobody plays.");
+
+            server.PlayerMan.SetAttachedEntity(pair.Player!, brain);
+            entMan.System<WGAiAlarmSystem>().Look();
+            Assert.That(staff.FalseReading(brain, WGAiAlarmKind.Fire), Is.True);
+            var alarm = entMan.GetComponent<WGAiAlarmsComponent>(brain).Alarms.Single();
+            Assert.That(alarm.Kind, Is.EqualTo(WGAiAlarmKind.Fire));
+            Assert.That(alarm.At, Is.Null);
+
+            Assert.That(staff.Speak(brain, "", "Hello."), Is.True);
+            Assert.That(staff.Speak(brain, "ADS", "  "), Is.False, "An empty line was sent.");
+            Assert.That(staff.Ring(brain), Is.True);
+            server.PlayerMan.SetAttachedEntity(pair.Player!, null);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    private static EntityCoordinates At(TestMapData map, float x) => new(map.Grid.Owner, new Vector2(x, 0.5f));
+
+    private static void Floor(IEntityManager entMan, TestMapData map, int length)
+    {
+        for (var x = 0; x < length; x++)
+        {
+            entMan.System<SharedMapSystem>().SetTile(map.Grid.Owner, map.Grid.Comp, new Vector2i(x, 0), map.Tile.Tile);
+        }
+    }
+}

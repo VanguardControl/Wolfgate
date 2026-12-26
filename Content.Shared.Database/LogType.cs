@@ -550,4 +550,9 @@ public enum LogType
     /// <summary>Powder Toy creations shared to the gallery, deleted, removed and restored.</summary>
     WGPowderToy = 12498,
     // WOLFGATE END
+
+    // WOLFGATE(AiStaff) START: what AIs do to doors and air, and what staff do to AIs
+    /// <summary>An AI bolted, shocked or forced a door or changed an air alarm, or staff played with an AI.</summary>
+    WGShipAi = 12499,
+    // WOLFGATE END
 }

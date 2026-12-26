@@ -298,7 +298,7 @@ public sealed partial class AirAlarmSystem : EntitySystem
                 addr = netConn.Address;
             }
 
-            _adminLogger.Add(LogType.AtmosDeviceSetting, LogImpact.Medium, $"{ToPrettyString(args.Actor)} changed {ToPrettyString(uid)} mode to {args.Mode}");
+            _adminLogger.Add(WgLogType(args.Actor), LogImpact.Medium, $"{ToPrettyString(args.Actor):player} changed {ToPrettyString(uid)} mode to {args.Mode}"); // WOLFGATE(AiStaff): an AI's venting is logged with the rest it does
             SetMode(uid, addr, args.Mode, false);
         }
         else
@@ -311,7 +311,7 @@ public sealed partial class AirAlarmSystem : EntitySystem
     {
         component.AutoMode = args.Enabled;
 
-        _adminLogger.Add(LogType.AtmosDeviceSetting, LogImpact.Medium, $"{ToPrettyString(args.Actor)} changed {ToPrettyString(uid)} auto mode to {args.Enabled}");
+        _adminLogger.Add(WgLogType(args.Actor), LogImpact.Medium, $"{ToPrettyString(args.Actor):player} changed {ToPrettyString(uid)} auto mode to {args.Enabled}"); // WOLFGATE(AiStaff)
         UpdateUI(uid, component);
     }
 
@@ -337,7 +337,7 @@ public sealed partial class AirAlarmSystem : EntitySystem
         if (AccessCheck(uid, args.Actor, component)
             && _deviceList.ExistsInDeviceList(uid, args.Address))
         {
-            _adminLogger.Add(LogType.AtmosDeviceSetting, LogImpact.Medium, $"{ToPrettyString(args.Actor)} changed {args.Address} settings using {ToPrettyString(uid)}");
+            _adminLogger.Add(WgLogType(args.Actor), LogImpact.Medium, $"{ToPrettyString(args.Actor):player} changed {args.Address} settings using {ToPrettyString(uid)}"); // WOLFGATE(AiStaff)
 
             SetDeviceData(uid, args.Address, args.Data);
         }
