@@ -1000,9 +1000,6 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
   - the same first match, from a map instead of localising every job
   - walk the players, not every entity's metadata to find them
   - the same first match, from a map instead of localising every job per player
-- [`Content.Server/DeviceLinking/Systems/AutoLinkSystem.cs`](../../DeviceLinking/Systems/AutoLinkSystem.cs)
-  - a loaded grid is map-initialised while paused, which hid every receiver on it from this query
-  - links the mapper saved stay as they are; linking the defaults would replace them
 - [`Content.Server/Explosion/EntitySystems/ExplosionSystem.Processing.cs`](../../Explosion/EntitySystems/ExplosionSystem.Processing.cs)
   - the bullet-sized blasts count against the same per-tick budget
   - restarted above, before the bullet-sized blasts
