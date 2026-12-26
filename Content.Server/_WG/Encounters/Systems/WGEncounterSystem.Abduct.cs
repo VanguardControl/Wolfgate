@@ -11,6 +11,7 @@ using Content.Shared._WG.Encounters;
 using Content.Shared._WG.Hailing;
 using Content.Shared._WG.NpcCrew;
 using Content.Shared.Access.Components;
+using Content.Shared.Cuffs.Components;
 using Content.Shared.Database;
 using Content.Shared.Doors.Components;
 using Content.Shared.Ghost;
@@ -256,7 +257,7 @@ public sealed partial class WGEncounterSystem
             if (aboard)
                 AbductRelease(ship, abduct, true);
         }
-        else if (aboard || AbductCaptives(ship.Grid).Count > 0)
+        else if (aboard || AbductPlayers(ship.Grid).Count > 0)
             return;
 
         AbductEndTruce(abduct);
@@ -420,8 +421,14 @@ public sealed partial class WGEncounterSystem
         return best;
     }
 
-    /// <summary>The living, connected players standing on a grid.</summary>
+    /// <summary>The players on a grid whom its hands could cuff, which leaves out AIs in their cores and cyborgs.</summary>
     private List<EntityUid> AbductCaptives(EntityUid grid)
+    {
+        return AbductPlayers(grid).Where(uid => HasComp<CuffableComponent>(uid)).ToList();
+    }
+
+    /// <summary>The living, connected players standing on a grid.</summary>
+    private List<EntityUid> AbductPlayers(EntityUid grid)
     {
         var found = new List<EntityUid>();
         var players = EntityQueryEnumerator<ActorComponent, TransformComponent>();

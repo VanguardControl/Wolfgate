@@ -93,14 +93,14 @@ public sealed partial class SiliconLawSystem : SharedSiliconLawSystem
 
     private void OnLawProviderMindAdded(Entity<SiliconLawProviderComponent> ent, ref MindAddedMessage args)
     {
-        if (!ent.Comp.Subverted)
+        if (!WGSubverted(ent)) // WOLFGATE(Cyborgs): a cyborg an AI drives is as subverted as that AI
             return;
         EnsureSubvertedSiliconRole(args.Mind);
     }
 
     private void OnLawProviderMindRemoved(Entity<SiliconLawProviderComponent> ent, ref MindRemovedMessage args)
     {
-        if (!ent.Comp.Subverted)
+        if (!WGSubverted(ent) || WGStaysAi(ent, args.Mind)) // WOLFGATE(Cyborgs): an AI going out to its cyborg or back keeps its role
             return;
         RemoveSubvertedSiliconRole(args.Mind);
 

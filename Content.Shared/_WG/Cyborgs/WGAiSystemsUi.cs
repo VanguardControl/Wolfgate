@@ -42,7 +42,27 @@ public sealed class WGAiSystemsState : BoundUserInterfaceState
     public List<WGAiAlarmEntry> Alarms = new();
 
     public bool Muted;
+
+    /// <summary>The name of the ship, without its number, if the AI owns it and can rename it.</summary>
+    public string? ShipName;
+
+    /// <summary>Whether the AI can leave its core from here.</summary>
+    public bool CanLeave;
+
+    /// <summary>Whether the core stays empty for the round once the AI has left.</summary>
+    public bool CoreStaysEmpty;
 }
+
+/// <summary>Renames the ship the AI owns.</summary>
+[Serializable, NetSerializable]
+public sealed class WGAiRenameShipMessage(string name) : BoundUserInterfaceMessage
+{
+    public string Name = name;
+}
+
+/// <summary>Leaves the core. The window has asked first.</summary>
+[Serializable, NetSerializable]
+public sealed class WGAiLeaveCoreMessage : BoundUserInterfaceMessage;
 
 /// <summary>Opens a console from the menu.</summary>
 [Serializable, NetSerializable]
