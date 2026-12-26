@@ -19,6 +19,7 @@ using Robust.Shared.Enums;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Physics;
 using Robust.Shared.Player;
+using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Cockpit;
 
@@ -36,6 +37,7 @@ public sealed partial class WGCockpitGunnerySystem : EntitySystem
     [Dependency] private PowerReceiverSystem _power = default!;
     [Dependency] private SharedMapSystem _map = default!;
     [Dependency] private StationAiVisionSystem _aiVision = default!;
+    [Dependency] private IGameTiming _timing = default!;
     private readonly Dictionary<EntityUid, Session> _sessions = new();
     private float _accumulator;
 
@@ -213,9 +215,34 @@ public sealed partial class WGCockpitGunnerySystem : EntitySystem
                 _aiVision.IsAccessible((ship, broadphase, grid), _map.LocalToTile(ship, grid, transform.Coordinates), fastPath: true);
         }
 
-        return _interaction.IsAccessible(actor, target) &&
-            _interaction.InRangeUnobstructed(actor, target, transform.Coordinates, transform.LocalRotation);
+        // The pilot sits still at a console that doesn't move, so the ray between them is cast again only when one has
+        // moved or the last is a second old. Every shot and cursor move of a pilot asks for two.
+        var from = Transform(actor);
+        var now = _timing.CurTime;
+        if (_reach.TryGetValue((actor, target), out var known) && now < known.Until &&
+            known.ActorParent == from.ParentUid && known.ActorPosition == from.LocalPosition &&
+            known.TargetParent == transform.ParentUid && known.TargetPosition == transform.LocalPosition)
+            return true;
+
+        if (!_interaction.IsAccessible(actor, target) ||
+            !_interaction.InRangeUnobstructed(actor, target, transform.Coordinates, transform.LocalRotation))
+            return false;
+
+        if (_reach.Count > MaxReach)
+            _reach.Clear();
+
+        _reach[(actor, target)] = new Reach(now + ReachMemory, from.ParentUid, from.LocalPosition, transform.ParentUid,
+            transform.LocalPosition);
+        return true;
     }
+
+    /// <summary>Where a pilot and a console in its reach stood when that was last worked out.</summary>
+    private readonly record struct Reach(TimeSpan Until, EntityUid ActorParent, Vector2 ActorPosition, EntityUid TargetParent,
+        Vector2 TargetPosition);
+
+    private static readonly TimeSpan ReachMemory = TimeSpan.FromSeconds(1);
+    private const int MaxReach = 256;
+    private readonly Dictionary<(EntityUid Actor, EntityUid Target), Reach> _reach = new();
 
     private EntityUid? FindConsole(EntityUid actor, EntityUid helm)
     {
