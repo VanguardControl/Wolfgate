@@ -1,5 +1,6 @@
 using System.Numerics;
 using Content.Shared._CE.ZLevels.Core.Components;
+using Content.Shared._WG.Caverns;
 using Content.Shared._WG.CCVar;
 using Content.Shared._WG.Planets;
 using Content.Shared.Parallax.Biomes;
@@ -144,13 +145,15 @@ public sealed partial class BiomeSystem
     /// side each way, twice what a client is sent. Read after <see cref="WgNoteBodyLoader"/>.
     /// </summary>
     // Only someone standing on the ground itself: a hull's riders load the ground it comes down on, and one in a saddle
-    // outruns a smaller area.
+    // outruns a smaller area. Never in a cavern: its animals appear 24 to 64 m off, only on ground that is loaded, and
+    // where they may is known only once it is. A surface is laid out whole beforehand.
     private Box2? WgBodyLoadArea(EntityUid body, TransformComponent xform)
     {
         if (!(_wgBodyReach > 0f)
             || xform.MapUid is not { } map
             || xform.ParentUid != map
-            || !HasComp<WGPlanetLayerComponent>(map))
+            || !HasComp<WGPlanetLayerComponent>(map)
+            || HasComp<WGCavernLayerComponent>(map))
             return null;
 
         var scale = TryComp<EyeComponent>(body, out var eye) ? eye.PvsScale : 1f;

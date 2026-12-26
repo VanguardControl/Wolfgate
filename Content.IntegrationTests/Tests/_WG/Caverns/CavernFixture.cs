@@ -84,7 +84,7 @@ public static class CavernFixture
         {
             pair.Server.CfgMan.SetCVar(PlanetCVars.PlanetNetworks, true);
             pair.Server.CfgMan.SetCVar(PlanetCVars.TerrainLoadBudget, 0f);
-            // Tests count on the whole load area; the one about a body's smaller one turns it back on.
+            // Tests count on the whole load area at once; CavernWalkTest runs with what a server ships with.
             pair.Server.CfgMan.SetCVar(PlanetCVars.TerrainLoadReach, 0f);
             pair.Server.CfgMan.SetCVar(PlanetCVars.Bounds, false);
             pair.Server.CfgMan.SetCVar(PlanetCVars.Preload, false);

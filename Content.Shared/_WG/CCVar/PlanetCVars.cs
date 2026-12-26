@@ -155,23 +155,25 @@ public sealed class PlanetCVars
         CVarDef.Create("wg.planet_terrain_unload_idle", 60f, CVar.SERVERONLY);
 
     /// <summary>
-    /// Tiles each way that a player on foot on a planet layer loads, never less than what their client is sent and a
-    /// chunk more, nor more than the full area. Zero loads the full area, <c>net.pvs_range</c> rounded up to a chunk
-    /// each way. Someone aboard a hull and every eye load the full area.
+    /// Tiles each way that a player on foot on a planet's surface loads, never less than what their client is sent and
+    /// a chunk more, nor more than the full area. Zero loads the full area, <c>net.pvs_range</c> rounded up to a chunk
+    /// each way. Someone in a cavern, where animals only appear on loaded ground, someone aboard a hull and every eye
+    /// on a surface load the full area.
     /// </summary>
     public static readonly CVarDef<float> TerrainLoadReach =
         CVarDef.Create("wg.planet_terrain_load_reach", 24f, CVar.SERVERONLY);
 
     /// <summary>
-    /// Seconds the corpse of a wild animal lies with nobody within 96 m before it is deleted. One that was moved, or
-    /// has an item in it that it did not come with, stays. Zero keeps every corpse.
+    /// Seconds the corpse of a wild animal lies with nobody within 96 m before it is deleted; a body whose player has
+    /// left counts as somebody. One that was moved, lies on or beside a built floor, or has an item in it that it did
+    /// not come with, stays. Zero keeps every corpse.
     /// </summary>
     public static readonly CVarDef<float> CorpseRetire =
         CVarDef.Create("wg.planet_corpse_retire", 900f, CVar.SERVERONLY);
 
     /// <summary>
-    /// Seconds a puddle lies on bare planet ground with nobody within 48 m before it is deleted. One in a site or
-    /// beside a built floor stays. Zero keeps every puddle.
+    /// Seconds a puddle lies on bare planet ground with nobody within 48 m, or watching from there through a camera or
+    /// an AI's eye, before it is deleted. One in a site or beside a built floor stays. Zero keeps every puddle.
     /// </summary>
     public static readonly CVarDef<float> PuddleRetire =
         CVarDef.Create("wg.planet_puddle_retire", 600f, CVar.SERVERONLY);
