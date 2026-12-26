@@ -28,6 +28,7 @@ public sealed class HullSweepTest
         var stasis = server.System<WGGridStasisSystem>();
         var sweep = server.System<WGHullSweepSystem>();
         var map = await pair.CreateTestMap();
+        var swept = sweep.Swept;
         EntityUid nobodys = default, touched = default, deeded = default, bought = default;
 
         await server.WaitPost(() =>
@@ -66,10 +67,27 @@ public sealed class HullSweepTest
             await server.WaitRunTicks(pair.SecondsToTicks(2f));
             await server.WaitAssertion(() => Assert.That(entMan.Deleted(nobodys), Is.False, "A hull went with the sweep off."));
 
-            // A second asleep is long enough now.
+            // A second asleep is long enough now. A dry run lists what would go and deletes nothing.
             await server.WaitPost(() =>
             {
+                Assert.That(server.CfgMan.GetCVar(WGCleanupCVars.HullSweepDryRun), Is.True, "The sweep doesn't start as a dry run.");
                 server.CfgMan.SetCVar(WGCleanupCVars.HullSweepAfter, 1f / 60f);
+                sweep.SweepNow();
+            });
+            await server.WaitRunTicks(30);
+            await server.WaitAssertion(() =>
+            {
+                Assert.Multiple(() =>
+                {
+                    Assert.That(entMan.Deleted(nobodys), Is.False, "A dry run deleted a hull.");
+                    Assert.That(sweep.Swept, Is.EqualTo(swept), "A dry run counted a hull as deleted.");
+                    Assert.That(sweep.WouldSweep.Keys, Is.EquivalentTo(new[] { nobodys }), "The dry run listed the wrong hulls.");
+                });
+            });
+
+            await server.WaitPost(() =>
+            {
+                server.CfgMan.SetCVar(WGCleanupCVars.HullSweepDryRun, false);
                 sweep.SweepNow();
             });
 

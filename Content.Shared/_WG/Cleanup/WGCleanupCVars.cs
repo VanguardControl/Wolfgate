@@ -54,6 +54,13 @@ public sealed class WGCleanupCVars
         CVarDef.Create("wg.cleanup.hull_sweep_minutes", 30f, CVar.SERVERONLY);
 
     /// <summary>
+    /// Whether the hull sweep only logs what it would delete: each hull once, and a total every ten minutes. Off, it
+    /// deletes them.
+    /// </summary>
+    public static readonly CVarDef<bool> HullSweepDryRun =
+        CVarDef.Create("wg.cleanup.hull_sweep_dry_run", true, CVar.SERVERONLY);
+
+    /// <summary>
     /// Metres from such a hull within which anyone, ghosts and cameras too, keeps it: as far as a ship's radar shows.
     /// Zero or less keeps every hull.
     /// </summary>

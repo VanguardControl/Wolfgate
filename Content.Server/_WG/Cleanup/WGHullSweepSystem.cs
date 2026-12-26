@@ -30,6 +30,7 @@ using Content.Shared._WG.TradeGoods;
 using Content.Shared._WG.Vehicles.Core;
 using Content.Shared._WG.Waypoints;
 using Content.Shared.Bed.Cryostorage;
+using Content.Shared.GameTicking;
 using Content.Shared.Ghost;
 using Content.Shared.Mind;
 using Content.Shared.Mind.Components;
@@ -51,6 +52,7 @@ namespace Content.Server._WG.Cleanup;
 /// Grid cleanup leaves one alone for its worth, its power or a shown label, so they stay for the round.
 /// </summary>
 /// <remarks>
+/// By default it only logs what it would delete (<see cref="WGCleanupCVars.HullSweepDryRun"/>).
 /// Anything unclear keeps the hull: a player only has to have come within reach of it once. What is kept is counted by
 /// reason in the log.
 /// </remarks>
@@ -87,7 +89,6 @@ public sealed partial class WGHullSweepSystem : EntitySystem
     private List<Entity<MapGridComponent>> _near = new();
     private TimeSpan _nextTouch;
     private TimeSpan _nextPass;
-    private TimeSpan _nextReport;
     private float _wait;
     private float _range;
 
@@ -99,7 +100,9 @@ public sealed partial class WGHullSweepSystem : EntitySystem
         base.Initialize();
         Subs.CVar(_cfg, WGCleanupCVars.HullSweepAfter, value => _wait = value, true);
         Subs.CVar(_cfg, WGCleanupCVars.HullSweepRange, value => _range = value, true);
+        Subs.CVar(_cfg, WGCleanupCVars.HullSweepDryRun, OnDryRun, true);
         SubscribeLocalEvent<PostGridSplitEvent>(OnPostSplit);
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
     }
 
     /// <summary>Lists the hulls that are due on the next update; for tests and admins.</summary>
@@ -130,11 +133,9 @@ public sealed partial class WGHullSweepSystem : EntitySystem
             NoteTouched();
         }
 
+        // Off, it takes nothing, but still reports on encounter ships.
         if (!(_wait > 0f))
-        {
             _candidates.Clear();
-            return;
-        }
 
         // One hull a tick: judging one walks everything on it.
         if (_candidates.TryDequeue(out var grid))
@@ -148,6 +149,9 @@ public sealed partial class WGHullSweepSystem : EntitySystem
 
         _nextPass = now + PassEvery;
         Report(now);
+        if (!(_wait > 0f))
+            return;
+
         foreach (var (uid, rec) in _stasis.Grids)
         {
             if (IsDue(rec, now) && !_notBefore.ContainsKey(uid))
@@ -212,15 +216,20 @@ public sealed partial class WGHullSweepSystem : EntitySystem
 
         if (KeepReason(grid, out var aboard) is { } reason)
         {
+            _would.Remove(grid);
             var (hulls, asleep) = _kept.GetValueOrDefault(reason);
             _kept[reason] = (hulls + 1, asleep + rec.Paused.Count);
             _notBefore[grid] = _timing.CurTime + JudgeAgainAfter;
             return;
         }
 
-        var idle = (_timing.CurTime - rec.IdleSince!.Value).TotalMinutes;
-        Log.Info($"Deleting the hull {ToPrettyString(grid)} at {_transform.GetMapCoordinates(grid)} with {aboard} entities: "
-                 + $"nobody's, never boarded, asleep with nobody near for {idle:0} minutes and nobody within {_range:0} m.");
+        if (_dryRun)
+        {
+            NoteDryRun(grid, aboard, rec);
+            return;
+        }
+
+        Log.Info($"Deleting {Describe(grid, aboard, rec)}.");
 
         // Leaving the map resets every paused flag, so what stasis recorded no longer holds.
         _stasis.Forget(grid);
@@ -366,32 +375,5 @@ public sealed partial class WGHullSweepSystem : EntitySystem
         var map = Transform(grid).MapID;
         var bounds = _lookup.GetWorldAABB(grid).Enlarged(_range);
         return _stasis.Viewers.Any(viewer => viewer.MapId == map && bounds.Contains(viewer.Position));
-    }
-
-    /// <summary>Logs what the sweep has kept since the last time, by reason, and lets go of waits that are over.</summary>
-    private void Report(TimeSpan now)
-    {
-        _lapsed.Clear();
-        foreach (var (grid, until) in _notBefore)
-        {
-            if (now >= until || TerminatingOrDeleted(grid))
-                _lapsed.Add(grid);
-        }
-
-        foreach (var grid in _lapsed)
-        {
-            _notBefore.Remove(grid);
-        }
-
-        if (now < _nextReport)
-            return;
-
-        _nextReport = now + JudgeAgainAfter;
-        if (_kept.Count == 0)
-            return;
-
-        Log.Info("Hulls asleep for long that had to stay: "
-                 + string.Join("; ", _kept.Select(pair => $"{pair.Value.Hulls} ({pair.Value.Asleep} things asleep) {pair.Key}")));
-        _kept.Clear();
     }
 }

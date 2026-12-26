@@ -33,8 +33,11 @@ Keeps Mono's cleanup systems (`Content.Server/_Mono/Cleanup`) safe and cheap at 
   has been on or within 8 m of (`WGHullTouchedComponent`, which pieces that break off inherit), nor one with a deed, a
   banner, a dock in use, a living NPC crew, a body someone played, a cryo pod, a ghost role, a warp point, or anything
   bought, traded, lent or deeded aboard, nor a station, a point of interest, a world chunk's own wreck or part of a
-  running encounter, contract, event or game rule. Each one deleted is logged with why, and every ten minutes the log
-  counts the hulls it had to keep by reason.
+  running encounter, contract, event or game rule. With `wg.cleanup.hull_sweep_dry_run` on, the default, it deletes
+  nothing and logs each hull it would delete once, with a total every ten minutes that also says how many of them
+  somebody came back to. Read a round of that before turning it off. Each hull deleted is logged with why. Every ten
+  minutes the log also counts the hulls it had to keep by reason, and the ships of unfinished encounters that stand
+  asleep, with their entities and the longest idle time.
 
 `CleanupRadiusTest`, `CleanupPlayerSnapshotTest`, `GridCleanupOwnerTest`, `GridCleanupFieldTest`, `HullSweepTest` and `CleanupCVarTest` cover it.
 
@@ -51,6 +54,7 @@ started with.
 | `wg.cleanup.space_interval` | 600 | Time between space passes, each of which walks every entity with physics. Zero or less turns them off; impact sweeps stay. |
 | `wg.cleanup.keep_field_debris` | true | Grid cleanup leaves the asteroids and wrecks a world chunk owns to the chunk, which deletes them when it unloads. |
 | `wg.cleanup.hull_sweep_minutes` | 30 | How long a wreck that is nobody's must have been asleep before it is deleted. Zero or less: never. Does nothing with `wg.stasis.enabled` off. |
+| `wg.cleanup.hull_sweep_dry_run` | true | Only log what the hull sweep would delete. |
 | `wg.cleanup.hull_sweep_range` | 3072 | Anyone this close, ghosts and cameras too, keeps such a wreck. Zero or less keeps them all. |
 | `mono.cleanup.debug` | false | Every system starts a pass each 15 s, and a grid pass still counts as a whole `grid_interval`, so grid timers run 20 times fast at the defaults. For testing; on a live server set the intervals instead. |
 | `mono.cleanup.log` | true | An info line per deleted entity; for space junk, only with `wg.cleanup.space_log` on too. The count at the end of a pass is always logged. |
@@ -86,6 +90,7 @@ the ramming was, wherever the ship is by then.
 - [`Content.Server/_WG/Cleanup/SpaceCleanupSystem.Fast.cs`](SpaceCleanupSystem.Fast.cs)
 - [`Content.Server/_WG/Cleanup/SpaceCleanupSystem.Walls.cs`](SpaceCleanupSystem.Walls.cs)
 - [`Content.Server/_WG/Cleanup/WGHullSweepSystem.cs`](WGHullSweepSystem.cs)
+- [`Content.Server/_WG/Cleanup/WGHullSweepSystem.Report.cs`](WGHullSweepSystem.Report.cs)
 - [`Content.Server/_WG/Cleanup/WGHullTouchedComponent.cs`](WGHullTouchedComponent.cs)
 
 ### Shared
