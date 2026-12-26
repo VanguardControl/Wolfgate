@@ -89,6 +89,7 @@ public sealed partial class ShipStatusSystem : EntitySystem
     {
         base.Initialize();
         SubscribeLocalEvent<GridSplitEvent>(OnHullSplit);
+        SubscribeLocalEvent<AnchorStateChangedEvent>(OnPartAnchored);
         InitializeHullConstruction();
 
         Subs.BuiEvents<ShuttleConsoleComponent>(ShuttleConsoleUiKey.Key, subs =>
