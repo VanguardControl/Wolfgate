@@ -61,6 +61,7 @@ using Content.Shared._WG.Voice; // WOLFGATE(Voice)
 using Content.Shared._WG.Genitals; // WOLFGATE(Genitals)
 using Content.Shared._WG.Genitals.Migration; // WOLFGATE(Genitals)
 using Content.Shared._WG.Genitals.Profile; // WOLFGATE(Genitals)
+using Content.Shared._WG.InnateOrgans; // WOLFGATE(InnateOrgans)
 using Content.Shared._WG.LegStyle; // WOLFGATE(LegStyle)
 using Content.Shared._WG.Traits; // WOLFGATE(Traits)
 using Content.Shared._WG.Traits.Conditions; // WOLFGATE(Traits)
@@ -318,6 +319,7 @@ namespace Content.Shared.Preferences
             Biotype = other.Biotype; // WOLFGATE(Biotype)
             Augments = new(other.Augments); // WOLFGATE(Augments)
             AugmentImplants = new(other.AugmentImplants); // WOLFGATE(Augments)
+            InnateOrgans = new(other.InnateOrgans); // WOLFGATE(InnateOrgans)
             AugmentUnlocks = new(other.AugmentUnlocks); // WOLFGATE(Augments)
             AugmentFound = new(other.AugmentFound); // WOLFGATE(Augments)
             AugmentSales = new(other.AugmentSales); // WOLFGATE(Augments)
@@ -376,6 +378,7 @@ namespace Content.Shared.Preferences
             Biotype = other.Biotype; // WOLFGATE(Biotype)
             Augments = new(other.Augments); // WOLFGATE(Augments)
             AugmentImplants = new(other.AugmentImplants); // WOLFGATE(Augments)
+            InnateOrgans = new(other.InnateOrgans); // WOLFGATE(InnateOrgans)
             AugmentUnlocks = new(other.AugmentUnlocks); // WOLFGATE(Augments)
             AugmentFound = new(other.AugmentFound); // WOLFGATE(Augments)
             AugmentSales = new(other.AugmentSales); // WOLFGATE(Augments)
@@ -742,6 +745,7 @@ namespace Content.Shared.Preferences
             if (Visor != other.Visor) return false; // WOLFGATE(RaceProtogen)
             if (Biotype != other.Biotype) return false; // WOLFGATE(Biotype)
             if (!AugmentsEqual(other)) return false; // WOLFGATE(Augments)
+            if (!WGOrganPick.Same(InnateOrgans, other.InnateOrgans)) return false; // WOLFGATE(InnateOrgans)
             if (ChatFont != other.ChatFont) return false; // WOLFGATE(ChatFont)
             if (VoiceColor != other.VoiceColor) return false; // WOLFGATE(ChatFormatting)
             if (TypingIndicator != other.TypingIndicator) return false; // WOLFGATE(TypingBubble)
@@ -1000,7 +1004,8 @@ namespace Content.Shared.Preferences
 
             _traitPreferences.Clear();
             _traitPreferences.UnionWith(GetValidTraits(traits, prototypeManager));
-            EnsureBloodChemistryValid(prototypeManager); // WOLFGATE(BloodChemistry): after the biotype and traits, which can rule a pick out
+            EnsureInnateOrgansValid(prototypeManager, collection.Resolve<IComponentFactory>(), configManager); // WOLFGATE(InnateOrgans): after the augments and traits that fill organ slots, before the loadouts that go by the lungs
+            EnsureBloodChemistryValid(prototypeManager); // WOLFGATE(BloodChemistry): after the biotype and organs, which can rule a pick out
 
             // Checks prototypes exist for all loadouts and dump / set to default if not.
             var toRemove = new ValueList<string>();
@@ -1148,6 +1153,7 @@ namespace Content.Shared.Preferences
             hashCode.Add((int) LegStance); // WOLFGATE(LegStyle)
             hashCode.Add((int) Biotype); // WOLFGATE(Biotype)
             hashCode.Add(Augments.Count); // WOLFGATE(Augments)
+            hashCode.Add(InnateOrgans.Count); // WOLFGATE(InnateOrgans)
             hashCode.Add(ChatFont); // WOLFGATE(ChatFont)
             hashCode.Add(VoiceColor); // WOLFGATE(ChatFormatting)
             hashCode.Add(TypingIndicator); // WOLFGATE(TypingBubble)
