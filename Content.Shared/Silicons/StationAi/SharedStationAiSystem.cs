@@ -470,6 +470,11 @@ public abstract partial class SharedStationAiSystem : EntitySystem
             _eye.SetTarget(user, ent.Comp.RemoteEntity.Value, eyeComp);
         }
 
+        // WOLFGATE(Cyborgs) START: the eye and the hologram go by the AI's name
+        if (_net.IsServer)
+            _metadata.SetEntityName(ent.Comp.RemoteEntity.Value, MetaData(user).EntityName);
+        // WOLFGATE END
+
         _mover.SetRelay(user, ent.Comp.RemoteEntity.Value);
     }
 

@@ -127,8 +127,9 @@ itself, the gripper, carried mech gear, harpoon guns, rope and anchor eyes, modu
   A core kept for a crew's AI opening (`WGAiCoreReserved`, module ShipAi) stays closed while it is kept.
   A core on an NPC encounter hull (`WGNoGhostRolesComponent` on the grid) is never reopened; one rebuilt there by a
   ship repair loses its ghost role as it spawns (`WGNoGhostRolesSystem`), and the check takes off any left over.
-- **Leaving a core** (`WGAiCoreExitSystem`): every ship and faction AI has a Leave Core action, which asks first and then
-  ghosts the player. They can't return to that mind, but once the core is open to ghosts again they can take its ghost
+- **Leaving a core** (`WGAiCoreExitSystem`, `WGAiLeaveCore`): every ship and faction AI can leave from its Ship Systems
+  window. One that came by a ghost role also has a Leave Core action; one that started as its ship's AI hasn't. Both ask
+  first and then ghost the player. They can't return to that mind, but once the core is open to ghosts again they can take its ghost
   role like anyone else, as a new character.
 - **Sight and reach** (`SharedStationAiSystem.WGSight`, `StationAiVisionSystem.WGOtherWalls`): `WGSees` answers whether an
   AI sees a tile, by its ship's cameras or by a hologram that sees farther than they do. The walls and shut doors of a
@@ -141,9 +142,11 @@ itself, the gripper, carried mech gear, harpoon guns, rope and anchor eyes, modu
 - **Closing a core** (`WGAiCoreExitSystem`): a ship's owner can right-click an AI core aboard and close it to ghosts
   (`WGAiCoreClosedComponent`) or open it again. An AI already in a closed core stays until it leaves.
 - **Names**: a player who takes an AI ghost role is named after the Cyborg name in their selected character's
-  loadout (character editor, Jobs tab, Cyborg's loadout button), if they set one; otherwise the core keeps its
-  themed random name. The Station AI job and its loadout are hidden from the editor, so the cyborg name stands in.
-  The brain, its mind and the core are all renamed.
+  loadout (character editor, Jobs tab, Cyborg's loadout button), if they set one; otherwise the core keeps the name it
+  has. The Station AI job and its loadout are hidden from the editor, so the cyborg name stands in. A player who starts as
+  their ship's AI is named the same way. `WGAiNameSystem` keeps an AI to one name: renaming its core, its brain or the
+  cyborg it is out in renames all of them, its eye or hologram, its mind, and the deed card and crew record in its core. An
+  AI that takes over a cyborg leaves the cyborg its name until one of them is renamed.
 - **Off-grid borgs** (`WGAiRemoteLinkSystem`): an AI can still only take control of networked borgs on its core's
   grid, but every borg it controls is linked to it (`WGAiRemoteLinkComponent`). It can list and reconnect to a
   linked borg anywhere on the same map, on any layer of the same planet, and between space and a planet whose comms are
@@ -246,6 +249,7 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
 - [`Content.Server/_WG/Cyborgs/WGAiDoorSystem.cs`](WGAiDoorSystem.cs)
 - [`Content.Server/_WG/Cyborgs/WGAiEyeSystem.cs`](WGAiEyeSystem.cs)
 - [`Content.Server/_WG/Cyborgs/WGAiHologramSystem.cs`](WGAiHologramSystem.cs)
+- [`Content.Server/_WG/Cyborgs/WGAiNameSystem.cs`](WGAiNameSystem.cs)
 - [`Content.Server/_WG/Cyborgs/WGAiOverwatchEyeComponent.cs`](WGAiOverwatchEyeComponent.cs)
 - [`Content.Server/_WG/Cyborgs/WGAiOverwatchSystem.cs`](WGAiOverwatchSystem.cs)
 - [`Content.Server/_WG/Cyborgs/WGAiRemoteLinkComponent.cs`](WGAiRemoteLinkComponent.cs)
@@ -281,6 +285,7 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
 - [`Content.Shared/_WG/Cyborgs/StationAiVisionSystem.WGOtherWalls.cs`](../../../Content.Shared/_WG/Cyborgs/StationAiVisionSystem.WGOtherWalls.cs)
 - [`Content.Shared/_WG/Cyborgs/WGAiEyeComponent.cs`](../../../Content.Shared/_WG/Cyborgs/WGAiEyeComponent.cs)
 - [`Content.Shared/_WG/Cyborgs/WGAiHologramActionEvent.cs`](../../../Content.Shared/_WG/Cyborgs/WGAiHologramActionEvent.cs)
+- [`Content.Shared/_WG/Cyborgs/WGAiLeaveCoreComponent.cs`](../../../Content.Shared/_WG/Cyborgs/WGAiLeaveCoreComponent.cs)
 - [`Content.Shared/_WG/Cyborgs/WGAiSystemsUi.cs`](../../../Content.Shared/_WG/Cyborgs/WGAiSystemsUi.cs)
 - [`Content.Shared/_WG/Cyborgs/WGBorgCartridgeSlotSystem.cs`](../../../Content.Shared/_WG/Cyborgs/WGBorgCartridgeSlotSystem.cs)
 - [`Content.Shared/_WG/Cyborgs/WGBorgIdCardComponent.cs`](../../../Content.Shared/_WG/Cyborgs/WGBorgIdCardComponent.cs)
@@ -455,6 +460,7 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
   - a hologram clicks as far as it sees; WGSees also holds the lock on the vision's one set of buffers
   - a hologram deleted with its grid or drone sends the new eye to the core instead of throwing
   - the core hears when its eye is deleted
+  - the eye and the hologram go by the AI's name
   - a cut AI wire also takes away the window an AI has open
 - [`Content.Shared/Silicons/StationAi/SharedStationAiSystem.Held.cs`](../../../Content.Shared/Silicons/StationAi/SharedStationAiSystem.Held.cs)
   - door menu commands are the AI's
