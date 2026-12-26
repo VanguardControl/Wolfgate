@@ -180,6 +180,9 @@ public sealed class GhostOrbitNameLine : Control
 {
     private const float Gap = 5;
 
+    /// <summary>The width that all of it takes, as last measured.</summary>
+    public float NaturalWidth { get; private set; }
+
     public GhostOrbitNameLine()
     {
         HorizontalExpand = true;
@@ -188,13 +191,18 @@ public sealed class GhostOrbitNameLine : Control
     protected override Vector2 MeasureOverride(Vector2 availableSize)
     {
         var height = 0f;
+        var width = 0f;
         foreach (var child in Children)
         {
             child.Measure(availableSize);
-            if (child.Visible)
-                height = MathF.Max(height, child.DesiredSize.Y);
+            if (!child.Visible)
+                continue;
+
+            height = MathF.Max(height, child.DesiredSize.Y);
+            width += child.DesiredSize.X + Gap;
         }
 
+        NaturalWidth = MathF.Max(0f, width - Gap);
         return new Vector2(0f, height);
     }
 

@@ -111,11 +111,14 @@ public sealed class GhostOrbitModel
         {
             AddNotice(notice);
         }
+
+        CheckHeld();
     }
 
     /// <summary>Forgets the list, and with it everything only an admin may know.</summary>
     public void Clear()
     {
+        Held = null;
         Set(new GhostOrbitTargetsEvent(new List<GhostOrbitTarget>()));
         _distances.Clear();
     }
@@ -526,6 +529,46 @@ public sealed class GhostOrbitModel
         }
     }
 
+    /// <summary>The event the player is looking at. Once it is over it stays in the list, marked as over, until they let go of it.</summary>
+    public GhostOrbitTarget? Held { get; private set; }
+
+    /// <summary>Whether <see cref="Held"/> is over: neither the last list nor a notice has it any more.</summary>
+    public bool HeldIsOver { get; private set; }
+
+    /// <summary>Keeps an event in the list, or lets go of the one kept.</summary>
+    public void Hold(GhostOrbitTarget? target)
+    {
+        Held = target is { Category: GhostOrbitCategory.Interest } ? target : null;
+        CheckHeld();
+    }
+
+    /// <summary>Whether a row is the held event after its end.</summary>
+    public bool IsOver(GhostOrbitTarget target)
+    {
+        return HeldIsOver && Held is { } held && target.Category == GhostOrbitCategory.Interest
+            && GhostOrbitRowKey.Of(target) == GhostOrbitRowKey.Of(held);
+    }
+
+    /// <summary>Takes the held event over as the list has it now, or notes that it is over.</summary>
+    private void CheckHeld()
+    {
+        HeldIsOver = false;
+        if (Held is not { } held)
+            return;
+
+        var key = GhostOrbitRowKey.Of(held);
+        foreach (var target in Targets.Concat(_notices))
+        {
+            if (target.Category != GhostOrbitCategory.Interest || GhostOrbitRowKey.Of(target) != key)
+                continue;
+
+            Held = target;
+            return;
+        }
+
+        HeldIsOver = true;
+    }
+
     /// <summary>What is happening that the search leaves. The filter buttons put all of it away.</summary>
     private List<GhostOrbitTarget> EventRows()
     {
@@ -546,6 +589,9 @@ public sealed class GhostOrbitModel
                 rows.Add(notice);
         }
 
+        if (HeldIsOver && Held is { } held && Filter.Matches(Haystack(held)))
+            rows.Add(held);
+
         return rows;
     }
 
@@ -553,7 +599,8 @@ public sealed class GhostOrbitModel
     {
         var group = new GhostOrbitGroup(GhostOrbitGroup.Events, Loc.GetString("wg-ghost-orbit-group-events")) { Hue = WGGhostHue.Orange };
         group.Rows.AddRange(EventRows()
-            .OrderByDescending(row => row.Urgency)
+            .OrderBy(IsOver)
+            .ThenByDescending(row => row.Urgency)
             .ThenByDescending(row => row.StartedAt ?? TimeSpan.Zero)
             .ThenBy(row => row.Name, StringComparer.CurrentCultureIgnoreCase));
         AddCounted(groups, group);
@@ -706,6 +753,7 @@ public sealed class GhostOrbitModel
 
         var rows = group.Rows.OrderBy(row => row.Entity != group.Owner)
             .ThenBy(Rank)
+            .ThenBy(row => row.Order)
             .ThenBy(row => row.Name, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
         group.Rows.Clear();
@@ -745,7 +793,7 @@ public sealed class GhostOrbitModel
                 TagColor = first.FactionColor,
                 Count = faction.Count(IsPerson),
             };
-            group.Rows.AddRange(faction.OrderBy(Rank).ThenBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase));
+            group.Rows.AddRange(faction.OrderBy(t => t.Category == GhostOrbitCategory.Ship).ThenBy(t => t.Order).ThenBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase));
             groups.Add(group);
         }
 
@@ -771,7 +819,7 @@ public sealed class GhostOrbitModel
                 rows.Add(Targets[i]);
         }
 
-        // Queen and king first, then by tier; everything else has no order of its own.
+        // By rank among the crew or the hive; everything else has no order of its own.
         var group = new GhostOrbitGroup(key, Loc.GetString($"wg-ghost-orbit-category-{category.ToString().ToLowerInvariant()}")) { Hue = hue };
         group.Rows.AddRange(rows.OrderBy(row => row.Order).ThenBy(row => row.Name, StringComparer.CurrentCultureIgnoreCase));
         if (category == GhostOrbitCategory.Xenonid && _burrowedLarva > 0)

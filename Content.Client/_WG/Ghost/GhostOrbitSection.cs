@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.Client._WG.FontAwesome;
+using Content.Client._WG.ShipAdmin;
 using Content.Shared._WG.Ghost;
 using Robust.Client.UserInterface.Controls;
 
@@ -19,11 +20,14 @@ public sealed class GhostOrbitSection : BoxContainer
     private readonly GhostOrbitTag _tag;
     private readonly Label _count;
     private readonly ContainerButton _jump;
+    private readonly ProgressBar _condition;
+    private readonly WGShipAdminCompass _compass;
+    private GhostOrbitTarget? _hull;
     private readonly GhostOrbitRowButton _owner;
     private readonly GhostOrbitText _ownerName;
     private readonly Label _ownerUsername;
     private readonly GhostOrbitText _ownerWhere;
-    private readonly BoxContainer _body;
+    private readonly GhostOrbitColumns _body;
     private readonly Dictionary<GhostOrbitRowKey, GhostOrbitRow> _rows = new();
     private bool? _shownOpen;
     private bool _hovered;
@@ -62,14 +66,18 @@ public sealed class GhostOrbitSection : BoxContainer
         var plate = GhostOrbitLook.Across();
         _header.AddChild(plate);
         _chevron = new Label { FontColorOverride = skin.Text, MinWidth = 10 };
-        _title = GhostOrbitLook.Fitted(skin.Text, look.Heading);
+        _title = look.Fitted(skin.Text, look.Heading);
         _tag = new GhostOrbitTag(look);
-        _count = GhostOrbitLook.Text(skin.Text, look.Mono);
+        _count = look.Text(skin.Text, look.Mono);
         _jump = look.IconKey("location-arrow", Loc.GetString("wg-ghost-orbit-jump-tooltip"), () => Jumped?.Invoke(_group.Jump));
         plate.AddChild(_chevron);
         plate.AddChild(_title);
         plate.AddChild(_tag);
+        _condition = look.HealthBar(34);
+        plate.AddChild(_condition);
         plate.AddChild(_count);
+        _compass = new WGShipAdminCompass { Colour = skin.Text };
+        plate.AddChild(_compass);
         plate.AddChild(_jump);
 
         _owner = new GhostOrbitRowButton(look) { MinHeight = 22 };
@@ -82,22 +90,39 @@ public sealed class GhostOrbitSection : BoxContainer
 
         var line = GhostOrbitLook.Across();
         _owner.AddChild(line);
-        var star = WGFontAwesome.Label("star", 8);
+        var star = WGFontAwesome.Label("star", look.Scaled(10));
         star.FontColorOverride = skin.TextMuted;
         star.MinWidth = 18;
         line.AddChild(star);
-        _ownerName = GhostOrbitLook.Fitted(skin.TextMuted);
+        _ownerName = look.Fitted(skin.TextMuted);
         _ownerName.SizeFlagsStretchRatio = 3;
-        _ownerUsername = GhostOrbitLook.Text(skin.Staff, look.Mono);
-        _ownerWhere = GhostOrbitLook.Fitted(skin.TextMuted);
+        _ownerUsername = look.Text(skin.Staff, look.Mono);
+        _ownerWhere = look.Fitted(skin.TextMuted);
         _ownerWhere.SizeFlagsStretchRatio = 2;
         _ownerWhere.Right = true;
         line.AddChild(_ownerName);
         line.AddChild(_ownerUsername);
         line.AddChild(_ownerWhere);
 
-        _body = GhostOrbitLook.Down();
+        _body = new GhostOrbitColumns(look.Columns);
         AddChild(_body);
+    }
+
+    /// <summary>Points the arrows of the rows that are in view, by how far down the screen those start and end.</summary>
+    public void Aim(GhostOrbitView? view, float top, float bottom)
+    {
+        if (_hull is { } hull)
+            _orbit.Aim(_compass, hull, view);
+        if (!Open)
+            return;
+
+        var body = _body.GlobalPosition.Y;
+        foreach (var child in _body.Children)
+        {
+            var from = body + child.Position.Y;
+            if (from < bottom && from + child.Height > top && child is GhostOrbitRow row)
+                row.Aim(view);
+        }
     }
 
     private void Paint(bool hovered)
@@ -120,7 +145,7 @@ public sealed class GhostOrbitSection : BoxContainer
         if (_shownOpen != open)
         {
             _shownOpen = open;
-            WGFontAwesome.SetIcon(_chevron, open ? "chevron-down" : "chevron-right", 9);
+            WGFontAwesome.SetIcon(_chevron, open ? "chevron-down" : "chevron-right", _look.Scaled(11));
         }
 
         _title.Text = group.Title;
@@ -130,6 +155,9 @@ public sealed class GhostOrbitSection : BoxContainer
         _tag.Set(group.Tag, group.TagColor);
         GhostOrbitLook.Set(_count, Count(group));
         _jump.Visible = group.Jump.Valid;
+        _hull = _orbit.Model.TryGet(group.Jump, out var hull) ? hull : null;
+        _compass.Visible = _hull != null;
+        _look.SetHealth(_condition, _hull?.Condition is { } whole ? 1f - whole : null);
         ShowOwner(group, open);
 
         _body.Visible = open;
@@ -172,7 +200,7 @@ public sealed class GhostOrbitSection : BoxContainer
             GhostOrbitLook.MoveTo(row, i);
 
             var isPicked = picked == key;
-            row.Update(targets[key], isPicked, isPicked && expanded);
+            row.Update(targets[key], isPicked, isPicked && expanded, group.Jump.Valid && targets[key].Hull == group.Jump);
         }
     }
 

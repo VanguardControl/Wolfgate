@@ -46,24 +46,24 @@ public sealed class GhostOrbitBar : PanelContainer
 
         var top = GhostOrbitLook.Across(8);
         column.AddChild(top);
-        _caption = GhostOrbitLook.Text(skin.NewEra);
-        _name = GhostOrbitLook.Fitted(skin.Text, look.Title, tip: true);
+        _caption = look.Text(skin.NewEra);
+        _name = look.Fitted(skin.Text, look.Title, tip: true);
         _name.Natural = true;
-        _owner = WGFontAwesome.Label("star", 8);
+        _owner = WGFontAwesome.Label("star", look.Scaled(10));
         _owner.FontColorOverride = skin.Accent;
         _owner.MouseFilter = MouseFilterMode.Pass;
         var names = new GhostOrbitNameLine();
         names.AddChild(_name);
         names.AddChild(_owner);
-        _percent = GhostOrbitLook.Text(skin.Text, look.Mono);
+        _percent = look.Text(skin.Text, look.Mono);
         top.AddChild(_caption);
         top.AddChild(names);
         top.AddChild(_percent);
 
         var second = GhostOrbitLook.Across(8);
         column.AddChild(second);
-        _about = GhostOrbitLook.Fitted(skin.TextMuted, tip: true);
-        _username = GhostOrbitLook.Text(skin.Staff, look.Mono);
+        _about = look.Fitted(skin.TextMuted, tip: true);
+        _username = look.Text(skin.Staff, look.Mono);
         _tag = new GhostOrbitTag(look);
         second.AddChild(_tag);
         second.AddChild(_about);
@@ -77,10 +77,10 @@ public sealed class GhostOrbitBar : PanelContainer
         column.AddChild(keys);
         keys.AddChild(look.IconKey("chevron-left", Loc.GetString("wg-ghost-orbit-previous-tooltip"), () => _orbit.Step(-1)));
         keys.AddChild(look.IconKey("chevron-right", Loc.GetString("wg-ghost-orbit-next-tooltip"), () => _orbit.Step(1)));
-        _resume = GhostOrbitLook.Key(Loc.GetString("wg-ghost-orbit-resume"), () => _orbit.Orbit(_orbit.Watched));
-        _link = GhostOrbitLook.Key(string.Empty, GoToLink);
-        _pin = GhostOrbitLook.Key(string.Empty, () => _orbit.TogglePin(_orbit.Watched));
-        _fold = GhostOrbitLook.Key(string.Empty, () => Folded?.Invoke());
+        _resume = look.Key(Loc.GetString("wg-ghost-orbit-resume"), () => _orbit.Orbit(_orbit.Watched));
+        _link = look.Key(string.Empty, GoToLink);
+        _pin = look.Key(string.Empty, () => _orbit.TogglePin(_orbit.Watched));
+        _fold = look.Key(string.Empty, () => Folded?.Invoke());
         keys.AddChild(_resume);
         keys.AddChild(_link);
         keys.AddChild(_pin);

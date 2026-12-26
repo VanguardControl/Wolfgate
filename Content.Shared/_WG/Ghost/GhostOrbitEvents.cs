@@ -69,7 +69,7 @@ public record struct GhostOrbitTarget
     /// <summary>Only listed because the viewer is an admin (admin warp points, admin ghosts).</summary>
     public bool AdminOnly;
 
-    /// <summary>Sort rank among the xenonids, lowest first. Nothing else uses it.</summary>
+    /// <summary>Rank among the crew or the xenonids, lowest first. Nothing else uses it.</summary>
     public int Order;
 
     /// <summary>The faction of a player or ship, by its company's family, or null for none.</summary>
@@ -100,6 +100,9 @@ public record struct GhostOrbitTarget
     public MapId Map;
     public Vector2 Position;
 
+    /// <summary>How whole a ship is, 0 to 1, or null when nobody has worked it out.</summary>
+    public float? Condition;
+
     /// <summary>A ship's owner as its deed names them.</summary>
     public string? OwnerName;
 
@@ -123,6 +126,9 @@ public record struct GhostOrbitTarget
 
     /// <summary>That account's playtime. Only in an admin's list.</summary>
     public TimeSpan? Playtime;
+
+    /// <summary>What the character has in the bank, in thalers. Only in an admin's list.</summary>
+    public int? Balance;
 
     /// <summary>Whether the player is an antagonist. Only in an admin's list.</summary>
     public bool Antagonist;

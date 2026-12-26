@@ -15,7 +15,7 @@ namespace Content.Client._WG.Ghost;
 
 /// <summary>
 /// The ghost menu: a slim dock at the left edge with a tab for people and ships, listed by ship, faction or status, and one
-/// for the sector's places. Both share one search box and the filter buttons. The Now Watching bar sits on top of it.
+/// for the sector's places. Both share one search box and the filter buttons. The Now Watching bar sits at the foot of it.
 /// </summary>
 public sealed partial class GhostOrbitWindow : BaseWindow
 {
@@ -32,7 +32,7 @@ public sealed partial class GhostOrbitWindow : BaseWindow
     private const int NpcSearchLength = 3;
 
     /// <summary>The dock's width, and its place beside the action buttons.</summary>
-    private const float DockWidth = GhostOrbitRoom.DockWidth;
+    private float DockWidth => _look?.DockWidth ?? GhostOrbitRoom.DockWidth;
     private const float DockLeft = 74;
     private const float MinDockHeight = 320;
     private const float WideWidth = 900;
@@ -68,6 +68,11 @@ public sealed partial class GhostOrbitWindow : BaseWindow
     private Button _filters = default!;
     private WrapContainer _filterKeys = default!;
     private Control _settings = default!;
+    private ContainerButton _wideKey = default!;
+    private ContainerButton _watchKey = default!;
+    private ContainerButton _pingKey = default!;
+    private Control _observing = default!;
+    private GhostOrbitText _observed = default!;
     private GhostOrbitList _list = default!;
     private GhostOrbitTable _table = default!;
 
@@ -88,6 +93,9 @@ public sealed partial class GhostOrbitWindow : BaseWindow
 
     /// <summary>The player moved the table since it was opened up.</summary>
     private bool _wideMoved;
+
+    /// <summary>Where the player dragged the menu to while it was folded up into its bar.</summary>
+    private Vector2? _barAt;
 
     private readonly GhostOrbitVotes _votes;
 
@@ -112,7 +120,7 @@ public sealed partial class GhostOrbitWindow : BaseWindow
     /// <summary>The table of the Wide view, once the menu has been opened.</summary>
     public GhostOrbitTable Table => _table;
 
-    /// <summary>The bar on top of the dock, once the menu has been opened.</summary>
+    /// <summary>The bar at the foot of the dock, once the menu has been opened.</summary>
     public GhostOrbitBar Bar => _bar;
 
     public LineEdit SearchBar => _search;
@@ -136,6 +144,10 @@ public sealed partial class GhostOrbitWindow : BaseWindow
     /// <summary>Opens the menu where the player left it, or unfolds it.</summary>
     public void OpenDocked()
     {
+        // One left open over a lost connection still has what belonged to that.
+        if (IsOpen && _madeFor != _entMan.System<GhostOrbitSystem>())
+            Close();
+
         if (IsOpen)
         {
             Fold(false);
@@ -160,6 +172,12 @@ public sealed partial class GhostOrbitWindow : BaseWindow
         _cfg.OnValueChanged(WGGhostMenuCVars.AfterWarp, OnSettingChanged);
         _cfg.OnValueChanged(WGGhostMenuCVars.KeepOpen, OnKeepOpenChanged);
         _cfg.OnValueChanged(WolfgateCVars.UiStyle, OnSkinChanged);
+        _orbit.Observer.Changed += OnChanged;
+        _cfg.OnValueChanged(WGGhostMenuCVars.TextScale, OnTextScaleChanged);
+        _cfg.OnValueChanged(WGGhostMenuCVars.IconSize, OnSizeChanged);
+        _cfg.OnValueChanged(WGGhostMenuCVars.Spacing, OnSizeChanged);
+        _cfg.OnValueChanged(WGGhostMenuCVars.ListColumns, OnColumnsChanged);
+        _cfg.OnValueChanged(WGGhostMenuCVars.TableColumns, OnTableColumnsChanged);
     }
 
     protected override void ExitedTree()
@@ -180,6 +198,12 @@ public sealed partial class GhostOrbitWindow : BaseWindow
         _cfg.UnsubValueChanged(WGGhostMenuCVars.AfterWarp, OnSettingChanged);
         _cfg.UnsubValueChanged(WGGhostMenuCVars.KeepOpen, OnKeepOpenChanged);
         _cfg.UnsubValueChanged(WolfgateCVars.UiStyle, OnSkinChanged);
+        orbit.Observer.Changed -= OnChanged;
+        _cfg.UnsubValueChanged(WGGhostMenuCVars.TextScale, OnTextScaleChanged);
+        _cfg.UnsubValueChanged(WGGhostMenuCVars.IconSize, OnSizeChanged);
+        _cfg.UnsubValueChanged(WGGhostMenuCVars.Spacing, OnSizeChanged);
+        _cfg.UnsubValueChanged(WGGhostMenuCVars.ListColumns, OnColumnsChanged);
+        _cfg.UnsubValueChanged(WGGhostMenuCVars.TableColumns, OnTableColumnsChanged);
     }
 
     protected override void Opened()
@@ -261,8 +285,16 @@ public sealed partial class GhostOrbitWindow : BaseWindow
             return;
         }
 
+        // Folded up, only the bar at its foot is there. It stays where it is dropped, and the menu opens over it.
+        var top = Position.Y;
+        if (_folded)
+        {
+            _barAt = Position;
+            top -= _dockHeight - Size.Y;
+        }
+
         _cfg.SetCVar(WGGhostMenuCVars.DockX, MathF.Max(0f, Position.X));
-        _cfg.SetCVar(WGGhostMenuCVars.DockY, MathF.Max(0f, Position.Y));
+        _cfg.SetCVar(WGGhostMenuCVars.DockY, MathF.Max(0f, top));
         _cfg.SaveToFile();
     }
 
@@ -290,8 +322,8 @@ public sealed partial class GhostOrbitWindow : BaseWindow
 
         // A place saved on a bigger screen still has to be on this one.
         var left = moved?.Left ?? (dragged ? _cfg.GetCVar(WGGhostMenuCVars.DockX) : GhostOrbitRoom.Beside(actions, DockLeft));
-        var width = _wide
-            ? GhostOrbitRoom.Wide(GhostOrbitRoom.Chat(ui), topBar, left, MathF.Max(DockWidth, MathF.Min(WideWidth, room.X)))
+        var width = _wide || _pulled == null && _look is { Columns: > 1 }
+            ? GhostOrbitRoom.Wide(GhostOrbitRoom.Chat(ui), topBar, left, MathF.Min(_wide ? MathF.Max(WideWidth, DockWidth) : DockWidth, room.X))
             : MathF.Min(_pulled?.X ?? DockWidth, MathF.Max(MinSize.X, room.X));
         left = Math.Clamp(left, 0f, MathF.Max(0f, room.X - width));
 
@@ -304,7 +336,7 @@ public sealed partial class GhostOrbitWindow : BaseWindow
         var votes = dragged || moved != null ? null : _votes.Space();
         var bar = GhostOrbitRoom.Shown(_barSystem?.Bar);
         var (top, bottom) = GhostOrbitRoom.Between(topBar, buttons, room.Y, left, width, votes, MinDockHeight, actions, bar);
-        var lowest = MathF.Max(0f, room.Y - (_folded ? Size.Y : MinDockHeight));
+        var lowest = MathF.Max(0f, room.Y - MinDockHeight);
         if (moved is { } dropped)
             top = Math.Clamp(dropped.Top, 0f, lowest);
         else if (dragged)
@@ -314,7 +346,15 @@ public sealed partial class GhostOrbitWindow : BaseWindow
         if (!_wide && _pulled is { } pulled)
             height = MathF.Min(height, pulled.Y);
 
-        return new Spot(room, left, top, width, height);
+        if (!_folded)
+            return new Spot(room, left, top, width, height);
+
+        // The bar stays at the foot of where the menu was.
+        var barHeight = _bar.DesiredSize.Y;
+        if (_barAt is { } at)
+            return new Spot(room, Math.Clamp(at.X, 0f, MathF.Max(0f, room.X - width)), Math.Clamp(at.Y, 0f, MathF.Max(0f, room.Y - barHeight)), width, height);
+
+        return new Spot(room, left, top + MathF.Max(0f, height - barHeight), width, height);
     }
 
     private void Put(Spot spot)
@@ -373,6 +413,7 @@ public sealed partial class GhostOrbitWindow : BaseWindow
             SetWide(false);
 
         _folded = folded;
+        _barAt = null;
         _casing.Visible = !folded;
         // The window branding draws its mark over this row whether or not the casing shows.
         _plate.Visible = !folded;
@@ -389,7 +430,8 @@ public sealed partial class GhostOrbitWindow : BaseWindow
     /// <summary>Widens the dock into the table, or takes it back to its place.</summary>
     public void SetWide(bool wide)
     {
-        if (_wide == wide)
+        // Entries side by side and a table don't go together.
+        if (_wide == wide || wide && _look is { Columns: > 1 })
             return;
 
         _wide = wide;
@@ -429,17 +471,43 @@ public sealed partial class GhostOrbitWindow : BaseWindow
 
     private void OnKeepOpenChanged(bool value) => _dirty = true;
 
-    /// <summary>Builds the menu anew in the new skin, as it was.</summary>
-    private void OnSkinChanged(string skin)
+    private void OnTextScaleChanged(float value) => Rebuild(newSkin: false);
+
+    private void OnSizeChanged(int value) => Rebuild(newSkin: false);
+
+    private void OnColumnsChanged(int value)
+    {
+        // A width for one column is none for three.
+        _pulled = null;
+        if (value > 1)
+            SetWide(false);
+        Rebuild(newSkin: false);
+    }
+
+    private void OnTableColumnsChanged(string value)
+    {
+        _settle = true;
+        _dirty = true;
+    }
+
+    private void OnSkinChanged(string skin) => Rebuild(newSkin: true);
+
+    /// <summary>Builds the menu anew in another skin or size, as it was.</summary>
+    private void Rebuild(bool newSkin)
     {
         var folded = _folded;
-        var settings = _settings.ChildCount > 0;
+        var settings = _settings.ChildCount > 0 ? _settings.GetChild(0) : null;
+
+        // The settings themselves stay, since the player may be in the middle of them.
+        if (!newSkin)
+            _settings.RemoveAllChildren();
         BuildContents();
-        if (settings)
+        if (settings != null && newSkin)
             ToggleSettings();
+        else if (settings != null)
+            _settings.AddChild(settings);
         if (folded)
             Fold(true);
-
         _settle = true;
         _dirty = true;
     }
@@ -587,7 +655,7 @@ public sealed partial class GhostOrbitWindow : BaseWindow
             }
 
             if (filter.Count > 0)
-                _filterKeys.AddChild(GhostOrbitLook.Key(Loc.GetString("wg-ghost-orbit-filters-clear"), () =>
+                _filterKeys.AddChild(look.Key(Loc.GetString("wg-ghost-orbit-filters-clear"), () =>
                 {
                     filter.ClearButtons();
                     Narrow();
@@ -602,7 +670,7 @@ public sealed partial class GhostOrbitWindow : BaseWindow
 
     private void AddFilter<T>(string caption, HashSet<T> set, T value)
     {
-        var key = GhostOrbitLook.Key(caption, () =>
+        var key = look.Key(caption, () =>
         {
             if (!set.Remove(value))
                 set.Add(value);
@@ -776,10 +844,10 @@ public sealed partial class GhostOrbitWindow : BaseWindow
         _plate = row;
         plate.AddChild(row);
 
-        var title = GhostOrbitLook.Fitted(look.Skin.Accent, look.Title);
+        var title = look.Fitted(look.Skin.Accent, look.Title);
         title.Text = Loc.GetString("wg-ghost-orbit-title");
         row.AddChild(title);
-        _alive = GhostOrbitLook.Text(look.Skin.TextMuted, look.Mono);
+        _alive = look.Text(look.Skin.TextMuted, look.Mono);
         _alive.Margin = new Thickness(0, 0, 4, 0);
         row.AddChild(_alive);
 
@@ -848,12 +916,12 @@ public sealed partial class GhostOrbitWindow : BaseWindow
         tools.AddChild(keys);
         foreach (var grouping in new[] { GhostMenuGrouping.Hull, GhostMenuGrouping.Faction, GhostMenuGrouping.Status })
         {
-            var key = GhostOrbitLook.Key(Loc.GetString($"wg-ghost-orbit-by-{grouping.ToString().ToLowerInvariant()}"), () => SetGrouping(grouping), toggle: true);
+            var key = look.Key(Loc.GetString($"wg-ghost-orbit-by-{grouping.ToString().ToLowerInvariant()}"), () => SetGrouping(grouping), toggle: true);
             _groupings[grouping] = key;
             keys.AddChild(key);
         }
 
-        _hideGone = GhostOrbitLook.Key(Loc.GetString("wg-ghost-orbit-hide-gone"), () =>
+        _hideGone = look.Key(Loc.GetString("wg-ghost-orbit-hide-gone"), () =>
         {
             if (_orbit is not { } orbit)
                 return;
@@ -862,7 +930,7 @@ public sealed partial class GhostOrbitWindow : BaseWindow
             Narrow();
         }, toggle: true);
         keys.AddChild(_hideGone);
-        _filters = GhostOrbitLook.Key(Loc.GetString("wg-ghost-orbit-filters"), () =>
+        _filters = look.Key(Loc.GetString("wg-ghost-orbit-filters"), () =>
         {
             _cfg.SetCVar(WGGhostMenuCVars.ShowFilters, !_cfg.GetCVar(WGGhostMenuCVars.ShowFilters));
             _dirty = true;

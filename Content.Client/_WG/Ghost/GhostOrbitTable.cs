@@ -4,51 +4,30 @@ using Content.Client._WG.FontAwesome;
 using Content.Shared._WG.Ghost;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
+using Robust.Shared.Configuration;
 using Robust.Shared.Timing;
 
 namespace Content.Client._WG.Ghost;
 
 /// <summary>
-/// The ghost menu's Wide view: everybody in one table that sorts by any column. Admins get usernames and playtimes in it. Like
-/// the list, it keeps its rows and moves none of them under the pointer.
+/// The ghost menu's Wide view: everybody in one table that sorts by any column. The player picks its columns, and
+/// drags their headings to reorder them. Staff have more to pick from. Like the list, it keeps its rows and moves none of them
+/// under the pointer.
 /// </summary>
 public sealed class GhostOrbitTable : BoxContainer
 {
-    public enum Column : byte
-    {
-        Character,
-        Username,
-        Job,
-        Faction,
-        Ship,
-        Place,
-        Health,
-        Playtime,
-    }
-
-    /// <summary>The columns in order, with the share of the width each gets.</summary>
-    private static readonly (Column Column, float Share, bool Admin)[] Columns =
-    {
-        (Column.Character, 150, false),
-        (Column.Username, 120, true),
-        (Column.Job, 120, false),
-        (Column.Faction, 64, false),
-        (Column.Ship, 150, false),
-        (Column.Place, 90, false),
-        (Column.Health, 76, false),
-        (Column.Playtime, 76, true),
-    };
-
     private readonly GhostOrbitLook _look;
     private readonly GhostOrbitSystem _orbit;
     private readonly BoxContainer _headings;
     private readonly ScrollContainer _scroll;
     private readonly BoxContainer _body;
     private readonly Label _empty;
-    private readonly Dictionary<Column, Button> _keys = new();
+    private readonly Dictionary<GhostOrbitColumn, GhostOrbitHeading> _keys = new();
+    private readonly IConfigurationManager _cfg;
+    private string? _setting;
     private readonly Dictionary<NetEntity, Row> _rows = new();
     private bool? _admin;
-    private Column _sort = Column.Character;
+    private GhostOrbitColumn _sort = GhostOrbitColumn.Character;
     private bool _descending;
     private bool _held;
     private NetEntity _picked;
@@ -69,6 +48,7 @@ public sealed class GhostOrbitTable : BoxContainer
     {
         _look = look;
         _orbit = orbit;
+        _cfg = IoCManager.Resolve<IConfigurationManager>();
         Orientation = LayoutOrientation.Vertical;
         VerticalExpand = true;
         HorizontalExpand = true;
@@ -83,7 +63,7 @@ public sealed class GhostOrbitTable : BoxContainer
         _scroll.AddChild(column);
         _body = GhostOrbitLook.Down();
         column.AddChild(_body);
-        _empty = GhostOrbitLook.Text(look.Skin.TextMuted);
+        _empty = look.Text(look.Skin.TextMuted);
         _empty.Margin = new Thickness(12, 10);
         _empty.Visible = false;
         column.AddChild(_empty);
@@ -95,8 +75,9 @@ public sealed class GhostOrbitTable : BoxContainer
     public void Show(bool settle, string empty)
     {
         var model = _orbit.Model;
-        if (_admin != model.Admin)
-            BuildHeadings(model.Admin);
+        var setting = _cfg.GetCVar(WGGhostMenuCVars.TableColumns);
+        if (_admin != model.Admin || _setting != setting)
+            BuildHeadings(model.Admin, setting);
 
         var frozen = !settle && PointerInside();
         _held = frozen;
@@ -120,7 +101,7 @@ public sealed class GhostOrbitTable : BoxContainer
             var entity = order[i];
             if (!_rows.TryGetValue(entity, out var row))
             {
-                row = new Row(_look, _orbit, model.Admin);
+                row = new Row(_look, _orbit, _keys.Keys);
                 row.OnPressed += _ => Press(entity);
                 _rows[entity] = row;
                 _body.AddChild(row);
@@ -137,8 +118,11 @@ public sealed class GhostOrbitTable : BoxContainer
     }
 
     /// <summary>Sorts by a column, and the other way round when it already does.</summary>
-    public void SortBy(Column column)
+    public void SortBy(GhostOrbitColumn column)
     {
+        if (column == GhostOrbitColumn.Actions)
+            return;
+
         _descending = _sort == column && !_descending;
         _sort = column;
         foreach (var (of, key) in _keys)
@@ -199,41 +183,82 @@ public sealed class GhostOrbitTable : BoxContainer
         }
     }
 
-    /// <summary>The headings for an admin's table or anybody else's. The rows have other cells then, so they go.</summary>
-    private void BuildHeadings(bool admin)
+    /// <summary>The headings the player picked, of those they may have. The rows have other cells then, so they go.</summary>
+    private void BuildHeadings(bool admin, string setting)
     {
         _admin = admin;
+        _setting = setting;
         _headings.RemoveAllChildren();
         _keys.Clear();
         _body.RemoveAllChildren();
         _rows.Clear();
-        if (!admin && _sort is Column.Username or Column.Playtime)
-            _sort = Column.Character;
-
-        foreach (var (column, share, forAdmins) in Columns)
+        foreach (var column in GhostOrbitTableColumns.Parse(setting))
         {
-            if (forAdmins && !admin)
+            if (!admin && GhostOrbitTableColumns.Staff(column))
                 continue;
 
-            var key = GhostOrbitLook.Key(string.Empty, () => SortBy(column));
-            key.ClipText = true;
-            key.HorizontalExpand = true;
-            key.SizeFlagsStretchRatio = share;
+            var key = new GhostOrbitHeading(_look, column);
+            key.Sorted += SortBy;
+            key.Dragged += Mark;
+            key.Dropped += Drop;
             _keys[column] = key;
             _headings.AddChild(key);
+        }
+
+        if (!_keys.ContainsKey(_sort))
+            (_sort, _descending) = (GhostOrbitColumn.Character, false);
+        foreach (var (column, key) in _keys)
+        {
             Caption(key, column);
         }
     }
 
-    private void Caption(Button key, Column column)
+    /// <summary>The heading a dragged one would go before at some place across the screen, or null for the end.</summary>
+    private GhostOrbitHeading? HeadingAt(float x)
     {
-        var name = Loc.GetString($"wg-ghost-orbit-column-{column.ToString().ToLowerInvariant()}");
+        foreach (var child in _headings.Children)
+        {
+            if (child is GhostOrbitHeading heading && x < heading.GlobalPosition.X + heading.Width / 2f)
+                return heading;
+        }
+
+        return null;
+    }
+
+    private void Mark(GhostOrbitHeading dragged, float x)
+    {
+        var at = HeadingAt(x);
+        foreach (var heading in _keys.Values)
+        {
+            heading.Mark = heading == at ? GhostOrbitHeading.Side.Left
+                : at == null && heading.GetPositionInParent() == _headings.ChildCount - 1 ? GhostOrbitHeading.Side.Right
+                : GhostOrbitHeading.Side.None;
+        }
+    }
+
+    private void Drop(GhostOrbitHeading dragged, float x)
+    {
+        var before = HeadingAt(x)?.Column;
+        foreach (var heading in _keys.Values)
+        {
+            heading.Mark = GhostOrbitHeading.Side.None;
+        }
+
+        var columns = GhostOrbitTableColumns.Parse(_setting ?? string.Empty);
+        GhostOrbitTableColumns.Move(columns, dragged.Column, before);
+        _cfg.SetCVar(WGGhostMenuCVars.TableColumns, GhostOrbitTableColumns.Write(columns));
+        _cfg.SaveToFile();
+        Show(settle: true, _empty.Text ?? string.Empty);
+    }
+    private void Caption(GhostOrbitHeading key, GhostOrbitColumn column)
+    {
+        var name = GhostOrbitTableColumns.Name(column);
         var sorted = column == _sort;
         GhostOrbitLook.Set(key.Label, sorted
             ? Loc.GetString(_descending ? "wg-ghost-orbit-column-descending" : "wg-ghost-orbit-column-ascending", ("column", name))
             : name);
         key.Label.FontColorOverride = sorted ? _look.Skin.Accent : null;
-        key.ToolTip = name;
+        key.ToolTip = Loc.GetString(column == GhostOrbitColumn.Actions ? "wg-ghost-orbit-heading-tooltip-fixed" : "wg-ghost-orbit-heading-tooltip", ("column", name));
     }
 
     private List<GhostOrbitTarget> Sorted(List<GhostOrbitTarget> people)
@@ -241,13 +266,16 @@ public sealed class GhostOrbitTable : BoxContainer
         var words = StringComparer.CurrentCultureIgnoreCase;
         var ordered = _sort switch
         {
-            Column.Health => Order(people, person => person.Damage is { } damage ? 1f - damage : 1f, Comparer<float>.Default),
-            Column.Playtime => Order(people, person => person.Playtime ?? TimeSpan.Zero, Comparer<TimeSpan>.Default),
-            Column.Username => Order(people, person => person.Username ?? string.Empty, words),
-            Column.Job => Order(people, person => person.Detail ?? string.Empty, words),
-            Column.Faction => Order(people, person => GhostOrbitModel.Tag(person), words),
-            Column.Ship => Order(people, person => _orbit.Model.HullName(person.Hull) ?? string.Empty, words),
-            Column.Place => Order(people, person => GhostOrbitModel.PlaceName(person.Place), words),
+            GhostOrbitColumn.Health => Order(people, person => person.Damage is { } damage ? 1f - damage : 1f, Comparer<float>.Default),
+            GhostOrbitColumn.Playtime => Order(people, person => person.Playtime ?? TimeSpan.Zero, Comparer<TimeSpan>.Default),
+            GhostOrbitColumn.Balance => Order(people, person => person.Balance ?? 0, Comparer<int>.Default),
+            GhostOrbitColumn.Watching => Order(people, person => person.Followers, Comparer<int>.Default),
+            GhostOrbitColumn.Distance => Order(people, person => _orbit.Model.DistanceTo(person) ?? float.MaxValue, Comparer<float>.Default),
+            GhostOrbitColumn.Username => Order(people, person => person.Username ?? string.Empty, words),
+            GhostOrbitColumn.Job => Order(people, person => person.Detail ?? string.Empty, words),
+            GhostOrbitColumn.Faction => Order(people, person => GhostOrbitModel.Tag(person), words),
+            GhostOrbitColumn.Ship => Order(people, person => _orbit.Model.HullName(person.Hull) ?? string.Empty, words),
+            GhostOrbitColumn.Place => Order(people, person => GhostOrbitModel.PlaceName(person.Place), words),
             _ => Order(people, person => person.Name, words),
         };
         return ordered.ThenBy(person => person.Name, words).ToList();
@@ -274,52 +302,69 @@ public sealed class GhostOrbitTable : BoxContainer
     {
         private readonly GhostOrbitLook _look;
         private readonly GhostOrbitSystem _orbit;
-        private readonly Dictionary<Column, GhostOrbitText> _cells = new();
+        private readonly Dictionary<GhostOrbitColumn, GhostOrbitText> _cells = new();
         private readonly Label _star;
         private readonly Label _antagonist;
         private readonly GhostOrbitTag _tag;
 
         public GhostOrbitTarget Target { get; private set; }
 
-        public Row(GhostOrbitLook look, GhostOrbitSystem orbit, bool admin) : base(look)
+        public Row(GhostOrbitLook look, GhostOrbitSystem orbit, IEnumerable<GhostOrbitColumn> columns) : base(look)
         {
             _look = look;
             _orbit = orbit;
-            MinHeight = 22;
             var line = GhostOrbitLook.Across(2);
             AddChild(line);
 
-            _star = WGFontAwesome.Label("star", 8);
+            _star = WGFontAwesome.Label("star", look.Scaled(10));
             _star.FontColorOverride = look.Skin.Accent;
-            _antagonist = GhostOrbitLook.Text(look.Skin.Staff, look.Mono);
+            _antagonist = look.Text(look.Skin.Staff, look.Mono);
             _antagonist.Text = Loc.GetString("wg-ghost-orbit-mark-antagonist");
             _tag = new GhostOrbitTag(look);
 
-            foreach (var (column, share, forAdmins) in Columns)
+            foreach (var column in columns)
             {
-                if (forAdmins && !admin)
-                    continue;
+                var staff = GhostOrbitTableColumns.Staff(column);
 
                 // The margin keeps what is at the end of a cell off the next column.
-                var cell = new GhostOrbitNameLine { SizeFlagsStretchRatio = share, Margin = new Thickness(0, 0, 8, 0) };
+                var cell = new GhostOrbitNameLine { SizeFlagsStretchRatio = GhostOrbitTableColumns.Share(column), Margin = new Thickness(0, 0, 8, 0) };
                 line.AddChild(cell);
-                if (column == Column.Faction)
+                if (column == GhostOrbitColumn.Faction)
                 {
                     cell.AddChild(_tag);
                     continue;
                 }
 
-                var font = column is Column.Username or Column.Health or Column.Playtime ? look.Mono : null;
-                var text = GhostOrbitLook.Fitted(forAdmins ? look.Skin.Staff : look.Skin.Text, font);
+                if (column == GhostOrbitColumn.Actions)
+                {
+                    cell.AddChild(Actions());
+                    continue;
+                }
+
+                var font = column is GhostOrbitColumn.Character or GhostOrbitColumn.Job or GhostOrbitColumn.Ship or GhostOrbitColumn.Place ? null : look.Mono;
+                var text = look.Fitted(staff ? look.Skin.Staff : look.Skin.Text, font);
                 text.Natural = true;
                 cell.AddChild(text);
                 _cells[column] = text;
-                if (column != Column.Character)
+                if (column != GhostOrbitColumn.Character)
                     continue;
 
                 cell.AddChild(_star);
                 cell.AddChild(_antagonist);
             }
+        }
+
+        /// <summary>The admin tools there are commands for, each as an icon. One the admin may not use is left out.</summary>
+        private BoxContainer Actions()
+        {
+            var keys = GhostOrbitLook.Across(2);
+            if (_orbit.CanOpenPlayerPanel())
+                keys.AddChild(_look.IconKey("id-card", Loc.GetString("wg-ghost-orbit-player-panel"), () => _orbit.OpenPlayerPanel(Target)));
+            if (_orbit.CanDo(GhostOrbitSystem.NotesCommand))
+                keys.AddChild(_look.IconKey("note-sticky", Loc.GetString("wg-ghost-orbit-notes"), () => _orbit.Do(GhostOrbitSystem.NotesCommand, Target)));
+            if (_orbit.CanAhelp())
+                keys.AddChild(_look.IconKey("comment", Loc.GetString("wg-ghost-orbit-ahelp"), () => _orbit.OpenAhelp(Target)));
+            return keys;
         }
 
         public void Update(GhostOrbitTarget target)
@@ -330,16 +375,19 @@ public sealed class GhostOrbitTable : BoxContainer
             var well = alive && target.Category != GhostOrbitCategory.Critical;
             var own = _orbit.Model.OwnedShip(target);
 
-            Say(Column.Character, target.Name, alive ? skin.Text : skin.TextMuted);
-            Say(Column.Username, target.Username ?? string.Empty);
-            Say(Column.Job, target.Detail ?? string.Empty);
-            Say(Column.Ship, _orbit.Model.HullName(target.Hull) ?? string.Empty);
-            Say(Column.Place, GhostOrbitModel.PlaceName(target.Place));
-            Say(Column.Health, well && target.Damage is { } damage
+            Say(GhostOrbitColumn.Character, target.Name, alive ? skin.Text : skin.TextMuted);
+            Say(GhostOrbitColumn.Username, target.Username ?? string.Empty);
+            Say(GhostOrbitColumn.Job, target.Detail ?? string.Empty);
+            Say(GhostOrbitColumn.Ship, _orbit.Model.HullName(target.Hull) ?? string.Empty);
+            Say(GhostOrbitColumn.Place, GhostOrbitModel.PlaceName(target.Place));
+            Say(GhostOrbitColumn.Distance, _orbit.Model.DistanceTo(target) is { } metres ? GhostOrbitLook.Distance(metres) : string.Empty);
+            Say(GhostOrbitColumn.Watching, target.Followers > 0 ? target.Followers.ToString() : string.Empty);
+            Say(GhostOrbitColumn.Balance, target.Balance is { } balance ? GhostOrbitLook.Money(balance) : string.Empty);
+            Say(GhostOrbitColumn.Health, well && target.Damage is { } damage
                 ? Loc.GetString("wg-ghost-orbit-percent", ("percent", (int) MathF.Round((1 - damage) * 100)))
                 : GhostOrbitModel.Status(target),
                 well ? target.Damage is { } hurt ? _look.HealthColor(hurt) : skin.Text : _look.StatusColor(target));
-            Say(Column.Playtime, target.Playtime is { } played ? Loc.GetString("wg-ghost-orbit-hours", ("hours", (int) played.TotalHours)) : string.Empty);
+            Say(GhostOrbitColumn.Playtime, target.Playtime is { } played ? Loc.GetString("wg-ghost-orbit-hours", ("hours", (int) played.TotalHours)) : string.Empty);
 
             _tag.Set(GhostOrbitModel.Tag(target), target.FactionColor);
             Edge = _look.Edge(target);
@@ -351,7 +399,7 @@ public sealed class GhostOrbitTable : BoxContainer
             ToolTip = string.Join("\n", new[] { name, target.Username, target.Detail, _orbit.Model.HullName(target.Hull) }.Where(text => !string.IsNullOrEmpty(text)));
         }
 
-        private void Say(Column column, string text, Color? color = null)
+        private void Say(GhostOrbitColumn column, string text, Color? color = null)
         {
             if (!_cells.TryGetValue(column, out var cell))
                 return;

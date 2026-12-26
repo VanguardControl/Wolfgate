@@ -413,6 +413,9 @@ public sealed partial class GhostOrbitSystem : EntitySystem
         {
             detail = job.LocalizedName;
             icon = job.Icon;
+
+            // As on a crew manifest: the weightiest job first.
+            order = -job.RealDisplayWeight;
         }
 
         var target = new GhostOrbitTarget
@@ -519,6 +522,7 @@ public sealed partial class GhostOrbitSystem : EntitySystem
             AdminOnly = HullHidden(uid),
             Hull = GetNetEntity(uid),
             OwnerName = CompOrNull<ShuttleDeedComponent>(uid)?.ShuttleOwner,
+            Condition = ShipCondition(uid),
         };
         SetFaction(ref target, uid);
         SetPlace(ref target, xform);

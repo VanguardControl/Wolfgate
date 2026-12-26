@@ -60,7 +60,7 @@ public sealed class GhostOrbitList : ScrollContainer
         AddChild(column);
         _sections = GhostOrbitLook.Down();
         column.AddChild(_sections);
-        _empty = GhostOrbitLook.Text(look.Skin.TextMuted);
+        _empty = look.Text(look.Skin.TextMuted);
         _empty.Margin = new Thickness(12, 10);
         _empty.Visible = false;
         column.AddChild(_empty);
@@ -138,6 +138,7 @@ public sealed class GhostOrbitList : ScrollContainer
     {
         _picked = null;
         _expanded = false;
+        _orbit.Hold(null);
     }
 
     protected override void FrameUpdate(FrameEventArgs args)
@@ -147,6 +148,16 @@ public sealed class GhostOrbitList : ScrollContainer
         // Whatever waited for the pointer to leave can move now.
         if (_held && !PointerInside())
             Again();
+
+        var view = _orbit.View();
+        var top = GlobalPosition.Y;
+        var bottom = top + Height;
+        foreach (var child in _sections.Children)
+        {
+            var from = child.GlobalPosition.Y;
+            if (from < bottom && from + child.Height > top && child is GhostOrbitSection section)
+                section.Aim(view, top, bottom);
+        }
     }
 
     private void Again() => Show(_groups, _searching, settle: false, _empty.Text ?? string.Empty);
@@ -174,7 +185,12 @@ public sealed class GhostOrbitList : ScrollContainer
         var same = _picked == key;
         _expanded = !same || !_expanded;
         _picked = key;
+        _orbit.Hold(row.Target);
         Again();
+
+        // One that is over is only looked at: there may be nothing there any more.
+        if (_orbit.Model.IsOver(row.Target))
+            return;
 
         if (!same || _orbit.Watched != row.Target.Entity || !_orbit.Watching)
             Choose(row.Target.Entity, section.Key);

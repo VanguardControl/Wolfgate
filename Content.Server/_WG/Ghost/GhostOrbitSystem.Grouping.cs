@@ -175,6 +175,7 @@ public sealed partial class GhostOrbitSystem
         var info = _accountInfo.GetCachedPlayerInfo(id);
         target.Username = info?.Username ?? (_player.TryGetPlayerData(id, out var data) ? data.UserName : null);
         target.Playtime = info?.OverallPlaytime;
+        target.Balance = mindId != null ? info?.Balance : null;
         target.Antagonist = mindId != null && _roles.MindIsAntagonist(mindId);
     }
 

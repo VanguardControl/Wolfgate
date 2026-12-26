@@ -1,6 +1,9 @@
 using System.Linq;
+using Content.Client._WG.GhostEvents;
 using Content.Client.Administration.Managers;
+using Content.Client.Administration.Systems;
 using Content.Shared._WG.Ghost;
+using Content.Shared.Administration;
 using Content.Shared.Chat;
 using Content.Shared.Follower.Components;
 using Content.Shared.GameTicking;
@@ -27,6 +30,7 @@ public sealed partial class GhostOrbitSystem : EntitySystem
     [Dependency] private IPlayerManager _player = default!;
     [Dependency] private IPrototypeManager _prototypes = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private WGGhostWatchSystem _observer = default!;
 
     /// <summary>How long somebody who lost health is marked as just hurt.</summary>
     private static readonly TimeSpan HurtTime = TimeSpan.FromSeconds(30);
@@ -40,7 +44,8 @@ public sealed partial class GhostOrbitSystem : EntitySystem
     /// <summary>How old a list Next and Previous may go by. An open menu's is never older; a folded one's soon is.</summary>
     private static readonly TimeSpan FreshList = TimeSpan.FromSeconds(6);
 
-    private const string PlayerPanelCommand = "playerpanel";
+    public const string PlayerPanelCommand = "playerpanel";
+    public const string NotesCommand = "adminnotes";
 
     /// <summary>Everything the menu shows, kept while the window is closed.</summary>
     public readonly GhostOrbitModel Model = new();
@@ -57,6 +62,12 @@ public sealed partial class GhostOrbitSystem : EntitySystem
 
     /// <summary>The list, the watched target, a pin or a notice changed, or the list was dropped.</summary>
     public event Action? Changed;
+
+    /// <summary>The player asked to orbit something.</summary>
+    public event Action? OrbitedByHand;
+
+    /// <summary>Pings, and the auto-observer.</summary>
+    public WGGhostWatchSystem Observer => _observer;
 
     /// <summary>The ghost began to orbit something, however it was asked to.</summary>
     public event Action? OrbitStarted;
@@ -99,6 +110,7 @@ public sealed partial class GhostOrbitSystem : EntitySystem
     {
         base.Shutdown();
         _admin.AdminStatusUpdated -= OnAdminStatus;
+        ClearOutline();
     }
 
     private void OnPrototypesReloaded(PrototypesReloadedEventArgs args)
@@ -130,8 +142,12 @@ public sealed partial class GhostOrbitSystem : EntitySystem
     }
 
     /// <summary>Orbits a target, in place of a step still waiting for its list.</summary>
-    public void Orbit(NetEntity target)
+    /// <param name="byHand">The player asked for it, and not the auto-observer.</param>
+    public void Orbit(NetEntity target, bool byHand = true)
     {
+        if (byHand)
+            OrbitedByHand?.Invoke();
+
         _pendingStep = 0;
         _asked = target;
         if (target == _left)
@@ -145,6 +161,7 @@ public sealed partial class GhostOrbitSystem : EntitySystem
     /// </summary>
     public void Step(int step)
     {
+        OrbitedByHand?.Invoke();
         if (_listedAt is not { } at || _timing.RealTime - at > FreshList)
         {
             _pendingStep = step;
@@ -178,11 +195,45 @@ public sealed partial class GhostOrbitSystem : EntitySystem
 
     public bool CanOpenPlayerPanel() => _admin.CanCommand(PlayerPanelCommand);
 
+    /// <summary>Whether the admin tools of an entry are there: each is a command, with its own permission.</summary>
+    public bool CanDo(string command) => _admin.CanCommand(command);
+
+    /// <summary>Runs an admin command on whoever plays a target.</summary>
+    public void Do(string command, GhostOrbitTarget target)
+    {
+        if (target.Username is { } username && CanDo(command))
+            _console.ExecuteCommand($"{command} \"{username}\"");
+    }
+
+    public bool CanAhelp() => _admin.HasFlag(AdminFlags.Adminhelp);
+
+    /// <summary>Opens the admin help window on whoever plays a target.</summary>
+    public void OpenAhelp(GhostOrbitTarget target)
+    {
+        foreach (var info in EntityManager.System<AdminSystem>().PlayerList)
+        {
+            if (info.Username != target.Username)
+                continue;
+
+            _console.ExecuteCommand($"openahelp \"{info.SessionId}\"");
+            return;
+        }
+    }
+
     /// <summary>Opens the player panel on whoever plays a target.</summary>
     public void OpenPlayerPanel(GhostOrbitTarget target)
     {
         if (target.Username is { } username && CanOpenPlayerPanel())
             _console.ExecuteCommand($"{PlayerPanelCommand} \"{username}\"");
+    }
+
+    /// <summary>Keeps an event in the list while the player looks at it, or lets go of the last one.</summary>
+    public void Hold(GhostOrbitTarget? target)
+    {
+        var over = Model.HeldIsOver;
+        Model.Hold(target);
+        if (over && !Model.HeldIsOver)
+            Changed?.Invoke();
     }
 
     public void TogglePin(NetEntity entity)
@@ -230,6 +281,9 @@ public sealed partial class GhostOrbitSystem : EntitySystem
     public override void FrameUpdate(float frameTime)
     {
         base.FrameUpdate(frameTime);
+
+        if (_pointedAt.Valid || _outlined != null)
+            UpdateOutline();
 
         // The follow is the server's word, so an orbit from chat, a notice or a verb shows here too.
         var now = NetEntity.Invalid;

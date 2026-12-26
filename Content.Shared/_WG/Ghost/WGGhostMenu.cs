@@ -50,6 +50,26 @@ public sealed class WGGhostMenuCVars
     public static readonly CVarDef<bool> ShowFilters =
         CVarDef.Create("wg.ghost_menu.show_filters", true, CVar.CLIENTONLY | CVar.ARCHIVE);
 
+    /// <summary>How large the menu's text is, as a share of its default size.</summary>
+    public static readonly CVarDef<float> TextScale =
+        CVarDef.Create("wg.ghost_menu.text_scale", 1f, CVar.CLIENTONLY | CVar.ARCHIVE);
+
+    /// <summary>How large the icon of an entry is, in virtual pixels.</summary>
+    public static readonly CVarDef<int> IconSize =
+        CVarDef.Create("wg.ghost_menu.icon_size", 28, CVar.CLIENTONLY | CVar.ARCHIVE);
+
+    /// <summary>The space over and under the text of an entry, in virtual pixels.</summary>
+    public static readonly CVarDef<int> Spacing =
+        CVarDef.Create("wg.ghost_menu.spacing", 3, CVar.CLIENTONLY | CVar.ARCHIVE);
+
+    /// <summary>How many entries of the list stand side by side. The wide table is only there with one.</summary>
+    public static readonly CVarDef<int> ListColumns =
+        CVarDef.Create("wg.ghost_menu.list_columns", 1, CVar.CLIENTONLY | CVar.ARCHIVE);
+
+    /// <summary>The columns of the wide table in order, by name, split by commas. Empty for the default ones.</summary>
+    public static readonly CVarDef<string> TableColumns =
+        CVarDef.Create("wg.ghost_menu.table_columns", string.Empty, CVar.CLIENTONLY | CVar.ARCHIVE);
+
     /// <summary>Where the dock was dragged to, in virtual pixels. Below 0 is its place at the left edge.</summary>
     public static readonly CVarDef<float> DockX =
         CVarDef.Create("wg.ghost_menu.dock_x", -1f, CVar.CLIENTONLY | CVar.ARCHIVE);

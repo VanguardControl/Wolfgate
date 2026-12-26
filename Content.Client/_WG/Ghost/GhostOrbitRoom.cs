@@ -17,7 +17,7 @@ public static class GhostOrbitRoom
     private const float Touch = 8;
 
     /// <summary>The width of the dock, and the least the table is any use with.</summary>
-    public const float DockWidth = 348;
+    public const float DockWidth = 380;
     private const float LeastWide = 560;
 
     /// <summary>The menu buttons along the top, or null when there are none on screen.</summary>

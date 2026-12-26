@@ -2,6 +2,7 @@ using System.Numerics;
 using Content.Client._WG.FontAwesome;
 using Content.Client._WG.Stylesheets;
 using Content.Client.Resources;
+using Content.Client.Stylesheets;
 using Content.Shared._WG.CCVar;
 using Content.Shared._WG.Ghost;
 using Content.Shared._WG.GhostEvents;
@@ -28,13 +29,29 @@ public sealed class GhostOrbitLook
     private const float CompanyWash = 0.22f;
     private const float HoverWash = 0.06f;
 
+    /// <summary>The limits of the player's settings.</summary>
+    public const float MinTextScale = 0.7f;
+    public const float MaxTextScale = 1.6f;
+    public const int MinIcon = 16;
+    public const int MaxIcon = 48;
+    public const int MaxSpacing = 12;
+    public const int MaxColumns = 3;
+
     /// <summary>The least contrast a coloured mark has with the readout.</summary>
     private const float MarkContrast = 3f;
 
     public readonly WolfgateSkin Skin;
 
+    /// <summary>The player's settings: how much larger than usual text is, and the icon, spacing and columns of the entries.</summary>
+    public readonly float TextScale;
+    public readonly int IconSize;
+    public readonly int Spacing;
+    public readonly int Columns;
+
     public readonly Font Title;
     public readonly Font Heading;
+    public readonly Font Body;
+    public readonly Font KeyFont;
     public readonly Font Mono;
 
     public readonly StyleBox Casing;
@@ -43,6 +60,10 @@ public sealed class GhostOrbitLook
     public readonly StyleBox Readout;
     public readonly StyleBox RowPicked;
     public readonly StyleBox Glass;
+
+    /// <summary>A picked entry with all that is unfolded from it, and the lines inside it.</summary>
+    public readonly StyleBox RowBlock;
+    public readonly StyleBox RowInBlock;
 
     /// <summary>A tab that isn't in use, one under the pointer, and the one in use, which is part of the readout below it.</summary>
     public readonly StyleBox Tab;
@@ -72,11 +93,18 @@ public sealed class GhostOrbitLook
         var cache = IoCManager.Resolve<IResourceCache>();
         _prototypes = IoCManager.Resolve<IPrototypeManager>();
         _sprite = entities.System<SpriteSystem>();
-        Skin = WolfgateSkins.Get(IoCManager.Resolve<IConfigurationManager>().GetCVar(WolfgateCVars.UiStyle));
+        var cfg = IoCManager.Resolve<IConfigurationManager>();
+        Skin = WolfgateSkins.Get(cfg.GetCVar(WolfgateCVars.UiStyle));
+        TextScale = Math.Clamp(cfg.GetCVar(WGGhostMenuCVars.TextScale), MinTextScale, MaxTextScale);
+        IconSize = Math.Clamp(cfg.GetCVar(WGGhostMenuCVars.IconSize), MinIcon, MaxIcon);
+        Spacing = Math.Clamp(cfg.GetCVar(WGGhostMenuCVars.Spacing), 0, MaxSpacing);
+        Columns = Math.Clamp(cfg.GetCVar(WGGhostMenuCVars.ListColumns), 1, MaxColumns);
 
-        Title = cache.GetFont(Skin.DisplayFonts, 14);
-        Heading = cache.GetFont(Skin.DisplayFonts, 12);
-        Mono = cache.GetFont(Skin.MonoFonts, 9);
+        Title = cache.GetFont(Skin.DisplayFonts, Scaled(15));
+        Heading = cache.GetFont(Skin.DisplayFonts, Scaled(14));
+        Body = cache.NotoStack(size: Scaled(13));
+        KeyFont = cache.NotoStack(size: Scaled(11));
+        Mono = cache.GetFont(Skin.MonoFonts, Scaled(11));
 
         // The chipped corner takes up 16 pixels of the texture.
         var casing = new StyleBoxTexture { Texture = cache.GetTexture(Skin.TexturePath + "casing.png") };
@@ -87,7 +115,9 @@ public sealed class GhostOrbitLook
 
         Plate = Flat(Skin.GlassRaised, Skin.Edge, new Thickness(0, 0, 0, 1), 8, 4);
         Readout = Flat(Skin.Ink, Skin.EdgeSoft, new Thickness(1), 0, 0);
-        RowPicked = Flat(Skin.NewEraGlass, Skin.NewEra, new Thickness(3, 1, 1, 1), 8, 2);
+        RowPicked = Flat(Skin.NewEraGlass, Skin.NewEra, new Thickness(3, 1, 1, 1), 8, Spacing);
+        RowBlock = Flat(Skin.NewEraGlass, Skin.NewEra, new Thickness(3, 1, 1, 1), 0, 0);
+        RowInBlock = Flat(Color.Transparent, Color.Transparent, new Thickness(3, 0, 0, 0), 8, Spacing);
         Glass = Flat(Skin.NewEraGlass, Skin.NewEra, new Thickness(1), 9, 6);
         Tab = Flat(Skin.GlassRaised, Skin.Edge, new Thickness(1, 1, 1, 0), 8, 5);
         TabHover = Flat(Skin.GlassLight, Skin.EdgeLight, new Thickness(1, 1, 1, 0), 8, 5);
@@ -104,16 +134,19 @@ public sealed class GhostOrbitLook
         return box;
     }
 
+    /// <summary>A size of text or of an icon in it at the player's scale.</summary>
+    public int Scaled(int size) => Math.Max(6, (int) MathF.Round(size * TextScale));
+
     /// <summary>A line of text that always shows whole.</summary>
-    public static Label Text(Color color, Font? font = null)
+    public Label Text(Color color, Font? font = null)
     {
-        return new Label { FontColorOverride = color, FontOverride = font };
+        return new Label { FontColorOverride = color, FontOverride = font ?? Body };
     }
 
     /// <summary>A line of text that takes what room there is, asks for none and is cut with an ellipsis.</summary>
-    public static GhostOrbitText Fitted(Color color, Font? font = null, bool tip = false)
+    public GhostOrbitText Fitted(Color color, Font? font = null, bool tip = false)
     {
-        return new GhostOrbitText { FontColorOverride = color, FontOverride = font, HorizontalExpand = true, TipWhenCut = tip };
+        return new GhostOrbitText { FontColorOverride = color, FontOverride = font ?? Body, HorizontalExpand = true, TipWhenCut = tip };
     }
     /// <summary>
     /// Gives a control its place among its siblings. The engine changes the order without laying the parent out again, so by
@@ -153,10 +186,11 @@ public sealed class GhostOrbitLook
     }
 
     /// <summary>A small button with a caption.</summary>
-    public static Button Key(string text, Action pressed, string? tooltip = null, bool toggle = false)
+    public Button Key(string text, Action pressed, string? tooltip = null, bool toggle = false)
     {
         var key = new Button { Text = text, ToolTip = tooltip, ToggleMode = toggle };
         key.AddStyleClass("ButtonSmall");
+        key.Label.FontOverride = KeyFont;
         key.OnPressed += _ => pressed();
         return key;
     }
@@ -164,7 +198,7 @@ public sealed class GhostOrbitLook
     /// <summary>A button with nothing but an icon on it, whose tooltip says what it does.</summary>
     public ContainerButton IconKey(string icon, string tooltip, Action pressed)
     {
-        var label = WGFontAwesome.Label(icon, 10);
+        var label = WGFontAwesome.Label(icon, Scaled(13));
         label.FontColorOverride = Skin.TextMuted;
         var key = new ContainerButton
         {
@@ -187,7 +221,7 @@ public sealed class GhostOrbitLook
             MinValue = 0f,
             MaxValue = 1f,
             MinWidth = width,
-            SetHeight = 6,
+            SetHeight = 8,
             VerticalAlignment = Control.VAlignment.Center,
             BackgroundStyleBoxOverride = new StyleBoxFlat(Skin.EdgeSoft),
             ForegroundStyleBoxOverride = new StyleBoxFlat(Skin.Good),
@@ -272,7 +306,7 @@ public sealed class GhostOrbitLook
         if (_rows.TryGetValue((edge, hover), out var known))
             return known;
 
-        var box = Flat(hover ? Skin.GlassRaised : Color.Transparent, edge, new Thickness(3, 0, 0, 0), 8, 2);
+        var box = Flat(hover ? Skin.GlassRaised : Color.Transparent, edge, new Thickness(3, 0, 0, 0), 8, Spacing);
         _rows[(edge, hover)] = box;
         return box;
     }
@@ -319,6 +353,7 @@ public sealed class GhostOrbitLook
             WGLiveEventKind.Casualty => WGGhostHue.Green,
             WGLiveEventKind.Uncanny => WGGhostHue.Violet,
             WGLiveEventKind.Crowd => WGGhostHue.Blue,
+            WGLiveEventKind.Ping => WGGhostHue.Teal,
             _ => WGGhostHue.None,
         });
     }
@@ -351,6 +386,7 @@ public sealed class GhostOrbitLook
                 WGLiveEventKind.Casualty => "heart-pulse",
                 WGLiveEventKind.Uncanny => "hurricane",
                 WGLiveEventKind.Crowd => "users",
+                WGLiveEventKind.Ping => "bullhorn",
                 _ => "bell",
             },
             GhostOrbitCategory.Ship => "shuttle-space",
@@ -360,6 +396,9 @@ public sealed class GhostOrbitLook
             _ => Section(target)?.Icon ?? "user",
         };
     }
+
+    /// <summary>The width of the dock: for each column of entries, and for larger text.</summary>
+    public float DockWidth => (GhostOrbitRoom.DockWidth + (Columns - 1) * 300f) * MathF.Max(1f, (1f + TextScale) / 2f);
 
     /// <summary>How long ago something began, in the largest unit that fits.</summary>
     public static string Ago(TimeSpan since) => Since(since, "wg-ghost-orbit-ago");
@@ -376,6 +415,9 @@ public sealed class GhostOrbitLook
             ? Loc.GetString($"{name}-minutes", ("minutes", (int) since.TotalMinutes))
             : Loc.GetString($"{name}-hours", ("hours", (int) since.TotalHours));
     }
+    /// <summary>A sum in thalers.</summary>
+    public static string Money(int thalers) => Loc.GetString("wg-ghost-orbit-money", ("amount", thalers.ToString("N0")));
+
     /// <summary>How far off something is, in metres or whole kilometres.</summary>
     public static string Distance(float metres)
     {
@@ -399,8 +441,8 @@ public sealed class GhostOrbitTag : BoxContainer
         SeparationOverride = 3;
         VerticalAlignment = VAlignment.Center;
         _strip = new StyleBoxFlat(look.Skin.EdgeLight);
-        AddChild(new PanelContainer { PanelOverride = _strip, SetSize = new Vector2(4, 11), VerticalAlignment = VAlignment.Center });
-        _text = GhostOrbitLook.Text(look.Skin.Text, look.Mono);
+        AddChild(new PanelContainer { PanelOverride = _strip, SetSize = new Vector2(4, look.Scaled(13)), VerticalAlignment = VAlignment.Center });
+        _text = look.Text(look.Skin.Text, look.Mono);
         AddChild(_text);
     }
 
@@ -430,8 +472,8 @@ public sealed class GhostOrbitTabButton : ContainerButton
         var line = GhostOrbitLook.Across(6);
         line.HorizontalAlignment = HAlignment.Center;
         AddChild(line);
-        _icon = WGFontAwesome.Label(icon, 11);
-        _text = GhostOrbitLook.Text(look.Skin.Text, look.Heading);
+        _icon = WGFontAwesome.Label(icon, look.Scaled(13));
+        _text = look.Text(look.Skin.Text, look.Heading);
         line.AddChild(_icon);
         line.AddChild(_text);
         Paint();
