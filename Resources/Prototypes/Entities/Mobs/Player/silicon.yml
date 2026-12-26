@@ -460,6 +460,11 @@
   - type: PowerCellSlot
     cellSlotId: cell_slot
     fitsInCharger: false
+  - type: ContainerContainer
+    containers:
+      station_ai_mind_slot: !type:ContainerSlot
+        showEnts: True # Load-bearing, as on AiHolder, which this replaces
+      cell_slot: !type:ContainerSlot
   - type: ItemSlots
     slots:
       cell_slot:

@@ -64,8 +64,15 @@ public sealed class WGStationSalaryTest
         {
             var station = server.EntMan.Spawn();
             Assert.That(salaries.SalaryFor("Deputy", station)?.ID, Is.EqualTo("Deputy"));
-            Assert.That(salaries.SalaryFor("TsfBorg", station)?.Wage, Is.EqualTo(salaries.SalaryFor("TsfInfantry", station)?.Wage), "TSF cyborgs earn what the infantry does.");
-            Assert.That(salaries.SalaryFor("PdvBorg", station)?.Wage, Is.EqualTo(salaries.SalaryFor("PdvInfantry", station)?.Wage), "PDV cyborgs earn what the infantry does.");
+            int Wage(string job)
+            {
+                var salary = salaries.SalaryFor(job, station);
+                Assert.That(salary, Is.Not.Null, $"{job} earns nothing.");
+                return salary.Wage;
+            }
+
+            Assert.That(Wage("TsfBorg"), Is.EqualTo(Wage("TsfInfantry")), "TSF cyborgs earn what the infantry does.");
+            Assert.That(Wage("PdvBorg"), Is.EqualTo(Wage("PdvInfantry")), "PDV cyborgs earn what the infantry does.");
             Assert.That(salaries.SalaryFor("Contractor", station), Is.Null);
             Assert.That(salaries.SalaryFor(null, station), Is.Null);
             var ship = server.EntMan.Spawn();

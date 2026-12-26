@@ -26,7 +26,7 @@ public sealed partial class RadialSelectorMenuBUI(EntityUid owner, Enum uiKey)
         base.Open();
         _menu.OnClose += Close;
 
-        WGWheelPlacement.Open(_menu);
+        WGWheelPlacement.Open(_menu, Owner);
     }
 
     protected override void UpdateState(BoundUserInterfaceState state)

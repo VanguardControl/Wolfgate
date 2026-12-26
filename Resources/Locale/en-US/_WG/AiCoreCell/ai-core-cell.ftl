@@ -17,6 +17,7 @@ wg-ai-core-awake = Your core has power again.
 wg-ai-core-sleep-title = No Power
 wg-ai-core-sleep-hear = You hear what is said beside your core, and can answer in a few words.
 wg-ai-core-sleep-wake = Power or a charged cell wakes you.
+wg-ai-core-sleep-leave = To leave the core, right-click the middle of the screen and pick Leave Core.
 
 wg-ai-core-no-access = Only the faction this core belongs to can unwrench it.
 wg-ai-core-unwrenching = { $user } is unwrenching your core! Switch your floor bolts on to stop it.

@@ -27,6 +27,8 @@ public sealed partial class StationAiSystem
 
     protected override void WGStartShock(EntityUid ai, EntityUid door) => _wgShock.Start(ai, door);
 
+    protected override void WGStopShock(EntityUid door) => _wgShock.Stop(door);
+
     protected override void WGLogDoorChange(EntityUid ai, EntityUid door, WGDoorState before, WGDoorState after)
     {
         _wgAdminLog.Add(LogType.WGShipAi, LogImpact.Low,
