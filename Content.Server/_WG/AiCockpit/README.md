@@ -7,7 +7,8 @@ Small helps for an AI at its controls. Each has a switch, all on.
   somebody the AI isn't shown ([AiSight](../AiSight/README.md)) gets no answer. A locked helm has a line of its own.
 - **Find** (`WGAiFindSystem`, `wg.ai.find`): an action opens a search line. It finds rooms on the ship's nav map, machines
   that report to the AI, by their name or a word for their kind, and people by the name they show while a camera shows them.
-  Picking one moves the view there and draws a line along the way. One search each half second.
+  Each row has the nearest room name and the distance from the AI's view, nearest first, and machines of one name by one room
+  share a row that leads to the nearest. Picking one moves the view there and draws a line along the way. One search each half second.
 - **Free eye at the helm** (`WGAiFreeEyeSystem`, `wg.ai.free_eye`): the helm pins an AI's view. While it holds H (Free Eye at
   the Helm in the controls), its movement keys steer the view again and the ship's are let go of. It needs the helm's own
   view, not a hull camera.

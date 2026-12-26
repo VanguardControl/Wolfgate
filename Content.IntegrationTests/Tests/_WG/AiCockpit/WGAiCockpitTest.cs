@@ -151,7 +151,7 @@ public sealed class WGAiCockpitTest
         var find = entMan.System<WGAiFindSystem>();
         var transforms = entMan.System<SharedTransformSystem>();
 
-        EntityUid brain = default, console = default, person = default;
+        EntityUid brain = default, console = default, person = default, second = default;
         await server.WaitPost(() =>
         {
             Floor(entMan, map, 40);
@@ -167,6 +167,7 @@ public sealed class WGAiCockpitTest
         await server.WaitAssertion(() =>
         {
             var machine = find.Find(brain, "computer").Single(place => place.Target == console);
+            Assert.That(machine.Distance, Is.GreaterThan(25f), "The distance isn't from the AI's view.");
             Assert.That(find.GoTo(brain, machine), Is.True);
             Assert.That(View(), Is.EqualTo(30.5f).Within(0.01f), "Find didn't move the view to the console.");
 
@@ -175,16 +176,31 @@ public sealed class WGAiCockpitTest
             transforms.SetCoordinates(person, At(map, 20.5f));
             Assert.That(find.GoTo(brain, quill), Is.False, "Find follows somebody who has left the cameras.");
             Assert.That(find.Find(brain, "quill"), Is.Empty, "Find names somebody no camera shows.");
+
+            // Another of the same name, by no named room either, nearer to the view than the first.
+            Assert.That(find.GoTo(brain, machine), Is.True);
+            transforms.SetCoordinates(Eye(), At(map, 25.5f));
+            second = entMan.SpawnAttachedTo(Console, At(map, 26.5f));
+            entMan.System<PowerReceiverSystem>().SetNeedsPower(second, false);
+        });
+        await pair.RunSeconds(3f);
+        await server.WaitAssertion(() =>
+        {
+            var both = find.Find(brain, entMan.GetComponent<MetaDataComponent>(console).EntityName).Single();
+            Assert.That(both.Count, Is.EqualTo(2), "Two of one name in one place have two rows.");
+            Assert.That(both.Target, Is.EqualTo(second), "The row doesn't lead to the nearest.");
         });
 
         await server.WaitPost(() => server.PlayerMan.SetAttachedEntity(pair.Player!, null));
         await pair.CleanReturnAsync();
         return;
 
-        float View()
+        float View() => entMan.GetComponent<TransformComponent>(Eye()).LocalPosition.X;
+
+        EntityUid Eye()
         {
             Assert.That(entMan.System<SharedStationAiSystem>().TryGetCore(brain, out var core), Is.True);
-            return entMan.GetComponent<TransformComponent>(core.Comp!.RemoteEntity!.Value).LocalPosition.X;
+            return core.Comp!.RemoteEntity!.Value;
         }
     }
 

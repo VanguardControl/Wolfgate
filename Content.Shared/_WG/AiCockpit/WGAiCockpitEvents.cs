@@ -71,8 +71,9 @@ public enum WGAiFoundKind : byte
     Machine,
 }
 
+/// <summary>A row of Find: the room it is nearest to if the ship has names for them, how far from the AI's view, and how many there are.</summary>
 [Serializable, NetSerializable]
-public readonly record struct WGAiFound(WGAiFoundKind Kind, string Name);
+public readonly record struct WGAiFound(WGAiFoundKind Kind, string Name, string? Near, int Distance, int Count);
 
 [Serializable, NetSerializable]
 public sealed class WGAiFindState(string text, List<WGAiFound> found) : BoundUserInterfaceState

@@ -21,7 +21,7 @@ public sealed class WGAiFindWindow : FancyWindow
     public WGAiFindWindow()
     {
         Title = Loc.GetString("wg-ai-find-title");
-        SetSize = new Vector2(360, 420);
+        SetSize = new Vector2(460, 420);
         MinSize = new Vector2(280, 240);
 
         var root = new BoxContainer
@@ -82,9 +82,26 @@ public sealed class WGAiFindWindow : FancyWindow
             icon.MinWidth = 24;
             row.AddChild(icon);
 
-            var go = new Button { Text = found.Name, HorizontalExpand = true, ClipText = true, Margin = new Thickness(0, 1) };
+            var name = found.Count > 1
+                ? Loc.GetString("wg-ai-find-many", ("name", found.Name), ("count", found.Count))
+                : found.Name;
+            var go = new Button { Text = name, HorizontalExpand = true, ClipText = true, Margin = new Thickness(0, 1) };
             go.OnPressed += _ => OnSend?.Invoke(new WGAiGoToMessage(index));
             row.AddChild(go);
+
+            var where = found.Near is { } near
+                ? Loc.GetString("wg-ai-find-near", ("place", near), ("distance", found.Distance))
+                : Loc.GetString("wg-ai-find-distance", ("distance", found.Distance));
+            row.AddChild(new Label
+            {
+                Text = where,
+                ToolTip = where,
+                MouseFilter = MouseFilterMode.Pass,
+                HorizontalExpand = true,
+                ClipText = true,
+                Margin = new Thickness(6, 0, 0, 0),
+                StyleClasses = { "LabelSubText" },
+            });
             _found.AddChild(row);
         }
     }

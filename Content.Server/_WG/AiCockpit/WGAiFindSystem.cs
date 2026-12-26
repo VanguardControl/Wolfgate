@@ -50,8 +50,12 @@ public sealed partial class WGAiFindSystem : EntitySystem
         public List<Place> Places = new();
     }
 
-    /// <summary>Something found. A room has a place, anything else is looked for again when it is picked.</summary>
-    public readonly record struct Place(WGAiFoundKind Kind, string Name, EntityUid? Target, Vector2 At);
+    /// <summary>
+    /// Something found, and where on the ship it was then. Anything but a room is looked for again when it is picked. Machines of
+    /// one name by one room are one, the nearest of them.
+    /// </summary>
+    public readonly record struct Place(
+        WGAiFoundKind Kind, string Name, EntityUid? Target, Vector2 At, string? Near = null, float Distance = 0f, int Count = 1);
 
     public override void Initialize()
     {
@@ -119,7 +123,8 @@ public sealed partial class WGAiFindSystem : EntitySystem
 
         search.Places = text.Length == 0 ? new List<Place>() : Find(ent, text);
         _ui.SetUiState(ent.Owner, WGAiFindUiKey.Key,
-            new WGAiFindState(text, search.Places.Select(place => new WGAiFound(place.Kind, place.Name)).ToList()));
+            new WGAiFindState(text, search.Places.Select(place =>
+                new WGAiFound(place.Kind, place.Name, place.Near, (int) MathF.Round(place.Distance), place.Count)).ToList()));
     }
 
     private void OnGoTo(Entity<StationAiHeldComponent> ent, ref WGAiGoToMessage args)
@@ -135,19 +140,22 @@ public sealed partial class WGAiFindSystem : EntitySystem
             _popup.PopupCursor(Loc.GetString("wg-ai-find-gone"), ent, PopupType.MediumCaution);
     }
 
-    /// <summary>What on an AI's ship goes by a text: rooms first, then people a camera shows, then machines.</summary>
+    /// <summary>What on an AI's ship goes by a text: rooms first, then people a camera shows, then machines, each nearest first.</summary>
     public List<Place> Find(EntityUid ai, string text)
     {
         var found = new List<Place>();
         if (_stationAi.WGLooksFromCore(ai) || Transform(ai).GridUid is not { } ship)
             return found;
 
-        if (TryComp<NavMapComponent>(ship, out var plan))
+        var toShip = _transform.GetInvWorldMatrix(ship);
+        var view = PositionOf(TryGetEye(ai, out var eye) ? eye : ai);
+        var plan = CompOrNull<NavMapComponent>(ship);
+        if (plan != null)
         {
             foreach (var beacon in plan.Beacons.Values)
             {
                 if (Matches(beacon.Text, text))
-                    found.Add(new Place(WGAiFoundKind.Room, beacon.Text, null, beacon.Position));
+                    found.Add(new Place(WGAiFoundKind.Room, beacon.Text, null, beacon.Position, null, Vector2.Distance(beacon.Position, view)));
             }
         }
 
@@ -160,21 +168,67 @@ public sealed partial class WGAiFindSystem : EntitySystem
 
             var name = Identity.Name(uid, EntityManager, ai);
             if (Matches(name, text) && IsShown(ai, uid))
-                found.Add(new Place(WGAiFoundKind.Person, name, uid, default));
+                Add(WGAiFoundKind.Person, name, uid);
         }
 
         foreach (var (uid, kind) in _sight.Reporting(ship))
         {
             var name = Name(uid);
             if (Matches(name, text) || Matches(Loc.GetString($"wg-ai-find-words-{kind.ToString().ToLowerInvariant()}"), text))
-                found.Add(new Place(WGAiFoundKind.Machine, name, uid, default));
+                Add(WGAiFoundKind.Machine, name, uid);
         }
 
+        // People stay apart, as two can go by one name.
         return found
+            .OrderBy(place => place.Distance)
+            .GroupBy(place => (place.Kind, place.Name, place.Near, Alone: place.Kind == WGAiFoundKind.Machine ? null : (object) place))
+            .Select(same => same.First() with { Count = same.Count() })
             .OrderBy(place => place.Kind)
-            .ThenBy(place => place.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(place => place.Distance)
             .Take(MaxFound)
             .ToList();
+
+        Vector2 PositionOf(EntityUid uid) => Vector2.Transform(_transform.GetWorldPosition(uid), toShip);
+
+        void Add(WGAiFoundKind kind, string name, EntityUid uid)
+        {
+            var at = PositionOf(uid);
+            found.Add(new Place(kind, name, uid, at, NearestRoom(plan, at), Vector2.Distance(at, view)));
+        }
+    }
+
+    /// <summary>The name on a ship's plan nearest to a spot on it, or null if it has none.</summary>
+    private static string? NearestRoom(NavMapComponent? plan, Vector2 at)
+    {
+        string? nearest = null;
+        var best = float.MaxValue;
+        if (plan == null)
+            return null;
+
+        foreach (var beacon in plan.Beacons.Values)
+        {
+            var distance = Vector2.DistanceSquared(beacon.Position, at);
+            if (distance >= best || string.IsNullOrWhiteSpace(beacon.Text))
+                continue;
+
+            best = distance;
+            nearest = beacon.Text;
+        }
+
+        return nearest;
+    }
+
+    /// <summary>The eye an AI looks round with.</summary>
+    private bool TryGetEye(EntityUid ai, out EntityUid eye)
+    {
+        eye = default;
+        if (!_stationAi.TryGetCore(ai, out var core)
+            || core.Comp is not { Remote: true, RemoteEntity: { } remote }
+            || TerminatingOrDeleted(remote))
+            return false;
+
+        eye = remote;
+        return true;
     }
 
     /// <summary>Moves an AI's view to something it found. False if that has gone out of sight, or the AI isn't looking round.</summary>
@@ -195,9 +249,7 @@ public sealed partial class WGAiFindSystem : EntitySystem
             to = _transform.WithEntityId(Transform(target).Coordinates, ship).Position;
         }
 
-        if (!_stationAi.TryGetCore(ai, out var core)
-            || core.Comp is not { Remote: true, RemoteEntity: { } eye }
-            || TerminatingOrDeleted(eye))
+        if (!TryGetEye(ai, out var eye))
             return false;
 
         // A body camera feed would keep the view where it is.
