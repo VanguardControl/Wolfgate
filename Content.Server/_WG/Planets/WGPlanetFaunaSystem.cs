@@ -59,6 +59,7 @@ public sealed partial class WGPlanetFaunaSystem : EntitySystem
         SubscribeLocalEvent<WGPlanetFaunaSpawnerComponent, MapInitEvent>(OnMapInit);
         SubscribeLocalEvent<WGPlanetWildlifeComponent, DamageChangedEvent>(OnDamage);
         SubscribeLocalEvent<WGPlanetWildlifeComponent, EntParentChangedMessage>(OnParentChanged);
+        InitializeCorpses();
     }
 
     private void OnDamage(Entity<WGPlanetWildlifeComponent> ent, ref DamageChangedEvent args)
@@ -70,7 +71,10 @@ public sealed partial class WGPlanetFaunaSystem : EntitySystem
     private void OnParentChanged(Entity<WGPlanetWildlifeComponent> ent, ref EntParentChangedMessage args)
     {
         if (args.Transform.ParentUid != ent.Comp.Ground)
+        {
             ent.Comp.Protected = true;
+            ent.Comp.Taken = true;
+        }
     }
 
     private void OnMapInit(Entity<WGPlanetFaunaSpawnerComponent> ent, ref MapInitEvent args)
@@ -158,6 +162,7 @@ public sealed partial class WGPlanetFaunaSystem : EntitySystem
             if (TerminatingOrDeleted(uid) || !TryComp<MobStateComponent>(uid, out var state) || state.CurrentState == MobState.Dead)
             {
                 _expired.Add(uid);
+                NoteCorpse(uid, ground);
                 continue;
             }
             var wildlife = Comp<WGPlanetWildlifeComponent>(uid);
@@ -178,6 +183,7 @@ public sealed partial class WGPlanetFaunaSystem : EntitySystem
         }
         foreach (var uid in _expired)
             _living.Remove(uid);
+        RetireCorpses(observers);
         foreach (var key in new List<(EntityUid, Vector2i)>(_sites.Keys))
             if (TerminatingOrDeleted(key.Item1) ||
                 _sites[key].Source is { } source &&
