@@ -44,7 +44,7 @@ public sealed class ParallelSightTest
             var walls = new List<EntityUid>();
             for (var i = 0; i < Walls; i++)
             {
-                walls.Add(entMan.SpawnEntity("WGTestParallelSightWall", Spot(map.MapId, i, 0)));
+                walls.Add(entMan.Spawn("WGTestParallelSightWall", Spot(map.MapId, i, 0)));
             }
 
             for (var round = 1; round <= Rounds; round++)
