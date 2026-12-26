@@ -35,8 +35,8 @@ public sealed class CyborgModulePageLayoutTest
     private const float ShortPage = 250;
 
     /// <summary>
-    /// The page's blocks keep clear of each other and inside the page, with everything in them, and three modules and the
-    /// whole bill are in view without scrolling.
+    /// The page's blocks keep clear of each other and inside the page, with everything in them, and three modules, the
+    /// whole bill and how a module is lost are in view without scrolling.
     /// </summary>
     [TestCase(1f)]
     [TestCase(1.25f)]
@@ -159,6 +159,10 @@ public sealed class CyborgModulePageLayoutTest
 
         InsideDown(bill, page, context);
         Assert.That(Contents(bill).OfType<Label>().Any(label => label.Text == Loc.GetString("wg-augments-bill-total")), $"{context}: the bill has no total.");
+
+        var rule = Descendants(editor).Single(control => control.VisibleInTree && control.Name == "LossRule");
+        Assert.That(rule.Height, Is.GreaterThan(10), $"{context}: how a module is lost isn't shown.");
+        InsideDown(rule, page, context);
 
         var scroll = Descendants(editor).Single(control => control.Name == "ModuleScroll");
         var cards = Descendants(scroll).Where(control => control.Name == "ModuleCard").Take(3).ToList();

@@ -99,6 +99,7 @@ public sealed partial class WGCyborgModuleEditor : BoxContainer
 
         var intro = Loc.GetString("wg-cyborg-modules-intro", ("percent", WGAugmentRules.RefundPercent));
         _intro = _theme.Wrapped(intro, _theme.Muted);
+        _intro.Name = "LossRule";
         _rules = WGFontAwesome.Label("circle-info", 14);
         _rules.ToolTip = intro;
         _rules.MouseFilter = MouseFilterMode.Pass;
@@ -199,11 +200,15 @@ public sealed partial class WGCyborgModuleEditor : BoxContainer
         _barShort = _theme.Label(Loc.GetString("wg-cyborg-modules-short-brief"), _theme.Bad, small: true);
         _barShort.ToolTip = Loc.GetString("wg-cyborg-modules-short");
         _barShort.MouseFilter = MouseFilterMode.Pass;
+        var rule = _theme.Wrapped(Loc.GetString("wg-cyborg-modules-loss-rule", ("percent", WGAugmentRules.RefundPercent)), _theme.Muted);
+        rule.Name = "LossRule";
+        rule.ToolTip = intro;
+        rule.MouseFilter = MouseFilterMode.Pass;
         _bar = Panel(new BoxContainer
         {
             Orientation = LayoutOrientation.Vertical,
             SeparationOverride = 3,
-            Children = { _barShort, _barLine },
+            Children = { rule, _barShort, _barLine },
         }, "BillBar");
 
         Lay();
@@ -237,7 +242,7 @@ public sealed partial class WGCyborgModuleEditor : BoxContainer
 
     /// <summary>
     /// Places the blocks: the shop beside the start modules and the bill, or the shop with the start modules under its cards
-    /// and the bill as a bar at the foot. The rules move to a tooltip there.
+    /// and the bill as a bar at the foot. There the bar says how a module is lost, and the rest of the rules is a tooltip.
     /// </summary>
     private void Lay()
     {
