@@ -390,7 +390,7 @@ public sealed class PlayerPanelTest
         var clientLevel = pair.ClientLogHandler.FailureLevel;
         pair.ServerLogHandler.FailureLevel = LogLevel.Fatal; // The failures are logged as errors.
         pair.ClientLogHandler.FailureLevel = LogLevel.Fatal; // The test's section has no client half.
-        WGPlayerPanelEui panel = null!;
+        Content.Server._WG.PlayerPanel.WGPlayerPanelEui panel = null!;
 
         await server.WaitPost(() =>
         {
