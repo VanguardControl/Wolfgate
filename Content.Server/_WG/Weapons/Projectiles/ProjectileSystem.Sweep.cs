@@ -305,7 +305,8 @@ public sealed partial class ProjectileSystem
         var map = mapUid.Value;
         var world = velocity + frameVelocity;
         var bounds = Box2.FromTwoPoints(from.Position, from.Position + world * frameTime)
-            .Enlarged(_wgMaxLinVelocity * frameTime);
+            .Enlarged(_wgMaxLinVelocity * frameTime)
+            .ExtendToContain(from.Position + velocity * frameTime); // the frame's own ray, off a parent past the limit
         WgFindGrids(map, from, bounds);
 
         // A shield stands off its hull, so a round can reach the shield before the hull is in range.
@@ -357,7 +358,8 @@ public sealed partial class ProjectileSystem
         if (speed <= 0f)
             return;
 
-        // What is on a grid is in the grid's own trees; its shield is on the map.
+        // What is on a grid is in the grid's own trees; its shield is on the map. The grid's tile fixtures are in no tree:
+        // the engine keeps grids out of them, so no ray or round ever meets bare floor.
         var cast = new WgCast(_wgCastHits, uid, mask, velocity / speed, speed, speed * frameTime);
         var onMap = grid == map;
         if (onMap || _wgShieldedGrids.Contains(grid))
