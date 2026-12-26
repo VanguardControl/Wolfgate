@@ -130,18 +130,35 @@ public sealed partial class WGCompanySystem
         Touch(company);
     }
 
-    /// <summary>Civilian designs plus the company-only Mercenary and Mieyo designs, cheapest first.</summary>
-    private WGCompanyLicenceOffer[] LicenceOffers(Company company)
+    /// <summary>How long the list of designs on offer is kept; every member's window asks for it on every change.</summary>
+    private static readonly TimeSpan OffersKept = TimeSpan.FromSeconds(10);
+
+    private readonly List<(string Id, WGCompanyLicenceOffer Offer)> _offers = new();
+    private TimeSpan _offersUntil;
+
+    /// <summary>
+    /// Civilian designs plus the company-only Mercenary and Mieyo designs, cheapest first, less those the company has.
+    /// A purchase asks for a <paramref name="fresh"/> list.
+    /// </summary>
+    private WGCompanyLicenceOffer[] LicenceOffers(Company company, bool fresh = false)
     {
-        var civilian = _shipScenarios.GetVessels().Where(vessel => _shipScenarios.IsVesselAvailable(vessel.Id))
-            .Select(vessel => (vessel.Id, vessel.Name, vessel.Price));
-        var special = _prototypes.EnumeratePrototypes<VesselPrototype>()
-            .Where(vessel => !vessel.Abstract && vessel.Purchasable && vessel.Price > 0 && WGCompanyPolicy.CompanyVesselAccess.Contains(vessel.Access))
-            .Select(vessel => (vessel.ID, vessel.Name, vessel.Price));
-        return civilian.Concat(special).DistinctBy(vessel => vessel.Item1)
-            .Where(vessel => company.Licences.All(licence => licence.Vessel != vessel.Item1))
-            .OrderBy(vessel => vessel.Price).ThenBy(vessel => vessel.Name)
-            .Select(vessel => new WGCompanyLicenceOffer(vessel.Item1, vessel.Name, WGCompanyPolicy.LicencePrice(vessel.Price))).ToArray();
+        var now = _timing.RealTime;
+        if (fresh || now >= _offersUntil)
+        {
+            _offersUntil = now + OffersKept;
+            _offers.Clear();
+            var civilian = _shipScenarios.GetVessels().Where(vessel => _shipScenarios.IsVesselAvailable(vessel.Id))
+                .Select(vessel => (vessel.Id, vessel.Name, vessel.Price));
+            var special = _prototypes.EnumeratePrototypes<VesselPrototype>()
+                .Where(vessel => !vessel.Abstract && vessel.Purchasable && vessel.Price > 0 && WGCompanyPolicy.CompanyVesselAccess.Contains(vessel.Access))
+                .Select(vessel => (vessel.ID, vessel.Name, vessel.Price));
+            _offers.AddRange(civilian.Concat(special).DistinctBy(vessel => vessel.Item1)
+                .OrderBy(vessel => vessel.Price).ThenBy(vessel => vessel.Name)
+                .Select(vessel => (vessel.Item1, new WGCompanyLicenceOffer(vessel.Item1, vessel.Name, WGCompanyPolicy.LicencePrice(vessel.Price)))));
+        }
+
+        return _offers.Where(entry => company.Licences.All(licence => licence.Vessel != entry.Id))
+            .Select(entry => entry.Offer).ToArray();
     }
 
     private string? BuyLicence(Company company, Member buyer, string? vessel, out string? success)
@@ -151,7 +168,7 @@ public sealed partial class WGCompanySystem
             return "wg-company-error-licences-full";
         if (PlayerCount(company) < WGCompanyPolicy.MinimumFleetMembers)
             return "wg-company-error-fleet-members";
-        if (vessel == null || LicenceOffers(company).FirstOrDefault(offer => offer.Vessel == vessel) is not { } offer)
+        if (vessel == null || LicenceOffers(company, fresh: true).FirstOrDefault(offer => offer.Vessel == vessel) is not { } offer)
             return "wg-company-error-licence";
         if (company.Frozen)
             return "wg-company-error-frozen";
