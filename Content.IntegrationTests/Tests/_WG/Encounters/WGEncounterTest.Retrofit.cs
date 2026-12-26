@@ -14,6 +14,7 @@ using Content.Shared._WG.Encounters;
 using Content.Shared._WG.NpcCrew;
 using Content.Shared.Decals;
 using Content.Shared.Maps;
+using Robust.Shared.Audio.Components;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
@@ -303,7 +304,7 @@ public sealed partial class WGEncounterTest
 
     /// <summary>
     /// What a hull is made of: its tiles, its decals and the prototypes anchored or standing on it, counted. Loose litter
-    /// is left out, since it can be knocked about or eaten by a machine between ticks.
+    /// is left out, since it can be knocked about or eaten by a machine between ticks, and so are sounds playing just then.
     /// </summary>
     private List<string> Signature(EntityUid grid, WGPirateRetrofitPrototype retrofit)
     {
@@ -320,7 +321,7 @@ public sealed partial class WGEncounterTest
         while (children.MoveNext(out var child))
         {
             var id = SEntMan.GetComponent<MetaDataComponent>(child).EntityPrototype?.ID ?? "?";
-            if (retrofit.Litter.Contains(id))
+            if (retrofit.Litter.Contains(id) || SEntMan.HasComponent<AudioComponent>(child))
                 continue;
 
             protos[id] = protos.GetValueOrDefault(id) + 1;

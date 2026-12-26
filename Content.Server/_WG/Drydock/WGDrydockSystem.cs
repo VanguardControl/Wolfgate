@@ -676,6 +676,16 @@ public sealed partial class WGDrydockSystem : EntitySystem
     /// </summary>
     private void RefreshOpenConsoles(TimeSpan curTime)
     {
+        foreach (var changed in _craneChanged)
+        {
+            _craneChanged.Remove(changed);
+            if (TerminatingOrDeleted(changed) || !TryComp<WGDrydockConsoleComponent>(changed, out var changedComp))
+                break;
+
+            UpdateUi(changed, changedComp);
+            return;
+        }
+
         if (curTime < _nextConsoleRefresh)
             return;
 
