@@ -6,7 +6,6 @@ using System.Numerics;
 using Content.Client._WG.Ghost;
 using Content.IntegrationTests.Tests._WG.Contracts;
 using Content.IntegrationTests.Tests._WG.Cyborgs;
-using Content.Server._WG.Ghost;
 using Content.Server.Database;
 using Content.Server.GameTicking;
 using Content.Server.Preferences.Managers;
@@ -28,6 +27,8 @@ using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
 using Robust.Shared.Player;
+using ClientOrbit = Content.Client._WG.Ghost.GhostOrbitSystem;
+using GhostOrbitSystem = Content.Server._WG.Ghost.GhostOrbitSystem;
 
 namespace Content.IntegrationTests.Tests._WG.Ghost;
 
@@ -41,7 +42,8 @@ public sealed class GhostOrbitFactionTest
     /// <summary>
     /// Report 2904. For every faction that has a job: somebody who joins the round with one, a ship that flies for it and a
     /// station that offers it carry the faction's tag, and its entry in the filter of their tab leaves them and nobody else's.
-    /// The factions come from the job prototypes, so a new one is checked without an entry here.
+    /// With nobody there it has the same entry with a 0, which holds when it is picked. The factions come from the job
+    /// prototypes, so a new one is checked without an entry here.
     /// </summary>
     [Test]
     public async Task EveryFactionWithAJobIsInTheFilter()
@@ -143,8 +145,41 @@ public sealed class GhostOrbitFactionTest
 
             await pair.Client.WaitAssertion(() =>
             {
-                var model = new GhostOrbitModel { Grouping = GhostMenuGrouping.Faction, Sections = Sections() };
+                var model = new GhostOrbitModel
+                {
+                    Grouping = GhostMenuGrouping.Faction,
+                    Sections = Sections(),
+                    Factions = pair.Client.System<ClientOrbit>().Model.Factions,
+                };
+                var tags = families.Select(family => Tag(people[family])).ToArray();
+                Assert.That(model.Factions.Select(faction => faction.Tag), Is.EquivalentTo(tags), "The client lists other factions than there are jobs for.");
+
+                // Nobody is there yet but somebody of no faction.
+                model.Set(new GhostOrbitTargetsEvent(new List<GhostOrbitTarget> { new() { Entity = new NetEntity(999999), Name = "Nobody", Category = GhostOrbitCategory.Alive } }));
+                var before = new Dictionary<GhostMenuTab, Dictionary<string, GhostOrbitOption>>();
+                foreach (var tab in Enum.GetValues<GhostMenuTab>())
+                {
+                    model.Tab = tab;
+                    before[tab] = model.Options(GhostOrbitFilterKind.Faction).Where(option => tags.Contains(option.Key)).ToDictionary(option => option.Key);
+                    Assert.That(before[tab].Keys, Is.EquivalentTo(tags), $"{tab} leaves out factions with nobody in them.");
+                    Assert.That(before[tab].Values.All(option => option is { Count: 0, Dimmed: true, Picked: false }), Is.True);
+                }
+
+                Assert.That(model.Build(GhostMenuTab.People).SelectMany(group => group.Rows).Count(), Is.EqualTo(1), "A faction with nobody in it is a group.");
+                Assert.That(model.Build(GhostMenuTab.People), Has.Count.EqualTo(1));
+
+                // An empty one can be picked, and fills by itself.
+                model.Tab = GhostMenuTab.People;
+                model.Filter.Toggle(GhostOrbitFilterKind.Faction, "MMC");
+                Assert.That(model.Build(), Is.Empty);
+                Assert.That(model.AbsentFactions(), Is.EqualTo("MMC"));
+                Assert.That(model.Options(GhostOrbitFilterKind.Faction).Single(option => option.Key == "MMC"), Is.EqualTo(before[GhostMenuTab.People]["MMC"] with { Picked = true }));
+
                 model.Set(new GhostOrbitTargetsEvent(targets));
+                Assert.That(model.Filter.Factions, Is.EqualTo(new[] { "MMC" }), "The pick was lost when somebody came.");
+                Assert.That(model.People().Select(person => person.Entity), Is.EqualTo(new[] { people["MMC"] }));
+                Assert.That(model.AbsentFactions(), Is.Null);
+                model.Filter.Clear();
                 var ours = people.Values.Append(hokkaido).Concat(ships.Values.Concat(stations.Values).Select(uid => entities.GetNetEntity(uid))).ToHashSet();
                 Assert.Multiple(() =>
                 {
@@ -161,7 +196,9 @@ public sealed class GhostOrbitFactionTest
                 {
                     var tag = Tag(people[family]);
                     model.Tab = tab;
-                    Assert.That(model.Options(GhostOrbitFilterKind.Faction).Select(option => option.Key), Does.Contain(tag), $"{tab} has no entry for {family}.");
+                    var entry = model.Options(GhostOrbitFilterKind.Faction).Single(option => option.Key == tag);
+                    Assert.That(entry.Count, Is.GreaterThanOrEqualTo(expected.Length), $"{tab} doesn't count all of {family}.");
+                    Assert.That(entry with { Count = 0, Dimmed = true }, Is.EqualTo(before[tab][tag]), $"The entry of {family} changed when somebody joined.");
                     model.Filter.Toggle(GhostOrbitFilterKind.Faction, tag);
                     var rows = model.Build().SelectMany(group => group.Rows).Where(row => row.Category != GhostOrbitCategory.Interest).ToList();
                     Assert.That(rows.Select(row => row.Entity).Where(ours.Contains), Is.EquivalentTo(expected), $"The pick of {family} in {tab} leaves the wrong ones.");

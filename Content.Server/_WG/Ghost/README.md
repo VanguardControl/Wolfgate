@@ -25,7 +25,9 @@ A running vote stays in view: the dock starts under it, or the vote goes over a 
   status, or username for an admin. Enter takes the best match, the arrow keys move and Escape closes. Three
   drop-downs, Faction, Status and Where (Places has no Status), each take several picks and combine. An entry says how many rows it
   would leave next to the search and the other two (`GhostOrbitModel.Options`, worked out only while the list is open and
-  something changed). A ghost or an NPC is of no faction.
+  something changed). A ghost or an NPC is of no faction. Every faction that a job belongs to is in the Faction list, dimmed and with
+  a 0 while there is nobody of it to show; it can be picked and waits for the first. Those without a job, and the unaligned, are
+  listed only while somebody of them is. Both sides take a faction's name, letters and colour from `GhostOrbitFactions`.
 - **Rows.** A click warps and unfolds the row itself: ship, place and faction where the row doesn't say them already, and
   buttons for their ship, a pin and a ping. An arrow at the end of each row points at its target; the arrows are aimed every
   frame, but only those in view, and without laying anything out again. A narrow dock cuts the job before the name. A ship its
@@ -162,6 +164,7 @@ The lines show in the client console and in the launcher's `logs/client.stdout.l
 - [`Content.Shared/_WG/Ghost/GhostNoticeEvents.cs`](../../../Content.Shared/_WG/Ghost/GhostNoticeEvents.cs)
 - [`Content.Shared/_WG/Ghost/GhostOrbitDiagnosticsCVars.cs`](../../../Content.Shared/_WG/Ghost/GhostOrbitDiagnosticsCVars.cs)
 - [`Content.Shared/_WG/Ghost/GhostOrbitEvents.cs`](../../../Content.Shared/_WG/Ghost/GhostOrbitEvents.cs)
+- [`Content.Shared/_WG/Ghost/GhostOrbitFactions.cs`](../../../Content.Shared/_WG/Ghost/GhostOrbitFactions.cs)
 - [`Content.Shared/_WG/Ghost/WGGhostHearing.cs`](../../../Content.Shared/_WG/Ghost/WGGhostHearing.cs)
 - [`Content.Shared/_WG/Ghost/WGGhostMenu.cs`](../../../Content.Shared/_WG/Ghost/WGGhostMenu.cs)
 - [`Content.Shared/_WG/Ghost/WGGhostPlacesPrototype.cs`](../../../Content.Shared/_WG/Ghost/WGGhostPlacesPrototype.cs)

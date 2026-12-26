@@ -692,8 +692,11 @@ public sealed partial class GhostOrbitWindow : BaseWindow, IWGPopoutTitle
             return Loc.GetString("wg-ghost-orbit-waiting");
 
         var other = Other(model.Tab);
-        return model.Filter.Searching && model.Hits(other) is var hits and > 0
-            ? Loc.GetString("wg-ghost-orbit-other-tab", ("tab", TabName(other)), ("count", hits))
+        if (model.Filter.Searching && model.Hits(other) is var hits and > 0)
+            return Loc.GetString("wg-ghost-orbit-other-tab", ("tab", TabName(other)), ("count", hits));
+
+        return model.AbsentFactions() is { } absent
+            ? Loc.GetString(model.Tab == GhostMenuTab.Places ? "wg-ghost-orbit-no-place-of" : "wg-ghost-orbit-nobody-of", ("faction", absent))
             : Loc.GetString("wg-ghost-orbit-nobody");
     }
 
