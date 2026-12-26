@@ -284,6 +284,7 @@ public sealed partial class GhostOrbitSystem : EntitySystem
 
         if (_pointedAt.Valid || _outlined != null)
             UpdateOutline();
+        UpdateVerbs();
 
         // The follow is the server's word, so an orbit from chat, a notice or a verb shows here too.
         var now = NetEntity.Invalid;

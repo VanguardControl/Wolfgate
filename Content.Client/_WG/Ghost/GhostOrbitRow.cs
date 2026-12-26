@@ -67,6 +67,7 @@ public sealed class GhostOrbitRow : PanelContainer
 
         _button = new GhostOrbitRowButton(look);
         _button.OnPressed += _ => Pressed?.Invoke(this);
+        _button.OnKeyBindDown += args => _orbit.OnEntryKey(Target.Entity, args);
         _button.OnMouseEntered += _ => _orbit.PointAt(Target.Entity);
         _button.OnMouseExited += _ => _orbit.StopPointingAt(Target.Entity);
         _parts.AddChild(_button);
@@ -418,6 +419,7 @@ public sealed class GhostOrbitShipLine : BoxContainer
         Margin = new Thickness(look.IconSize + 6, 0, 0, 0);
         _button = new GhostOrbitRowButton(look) { HorizontalExpand = true, Inside = true };
         _button.OnPressed += _ => _orbit.Orbit(Target.Entity);
+        _button.OnKeyBindDown += args => _orbit.OnEntryKey(Target.Entity, args);
         AddChild(_button);
 
         var line = GhostOrbitLook.Across();

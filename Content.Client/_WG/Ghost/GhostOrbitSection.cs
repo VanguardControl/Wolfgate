@@ -59,6 +59,7 @@ public sealed class GhostOrbitSection : BoxContainer
 
         _header = new ContainerButton { StyleBoxOverride = look.HeaderBox(group, false), MinHeight = 26 };
         _header.OnPressed += _ => Folded?.Invoke(this);
+        _header.OnKeyBindDown += args => _orbit.OnEntryKey(_group.Jump, args);
         _header.OnMouseEntered += _ => Paint(true);
         _header.OnMouseExited += _ => Paint(false);
         AddChild(_header);
@@ -86,6 +87,7 @@ public sealed class GhostOrbitSection : BoxContainer
             if (_group.Owner.Valid)
                 Jumped?.Invoke(_group.Owner);
         };
+        _owner.OnKeyBindDown += args => _orbit.OnEntryKey(_group.Owner, args);
         AddChild(_owner);
 
         var line = GhostOrbitLook.Across();
