@@ -21,7 +21,7 @@ public sealed class WGAiFindWindow : FancyWindow
     public WGAiFindWindow()
     {
         Title = Loc.GetString("wg-ai-find-title");
-        SetSize = new Vector2(460, 420);
+        SetSize = new Vector2(560, 420);
         MinSize = new Vector2(280, 240);
 
         var root = new BoxContainer
@@ -85,22 +85,29 @@ public sealed class WGAiFindWindow : FancyWindow
             var name = found.Count > 1
                 ? Loc.GetString("wg-ai-find-many", ("name", found.Name), ("count", found.Count))
                 : found.Name;
-            var go = new Button { Text = name, HorizontalExpand = true, ClipText = true, Margin = new Thickness(0, 1) };
+            var go = new ContainerButton
+            {
+                ToolTip = name,
+                HorizontalExpand = true,
+                SizeFlagsStretchRatio = 3,
+                Margin = new Thickness(0, 1),
+            };
+            go.AddStyleClass(ContainerButton.StyleClassButton);
+            go.AddChild(new WGAiFindLine(name));
             go.OnPressed += _ => OnSend?.Invoke(new WGAiGoToMessage(index));
             row.AddChild(go);
 
             var where = found.Near is { } near
                 ? Loc.GetString("wg-ai-find-near", ("place", near), ("distance", found.Distance))
                 : Loc.GetString("wg-ai-find-distance", ("distance", found.Distance));
-            row.AddChild(new Label
+            row.AddChild(new WGAiFindLine(where, "LabelSubText")
             {
-                Text = where,
                 ToolTip = where,
                 MouseFilter = MouseFilterMode.Pass,
                 HorizontalExpand = true,
-                ClipText = true,
+                SizeFlagsStretchRatio = 2,
+                VerticalAlignment = VAlignment.Center,
                 Margin = new Thickness(6, 0, 0, 0),
-                StyleClasses = { "LabelSubText" },
             });
             _found.AddChild(row);
         }

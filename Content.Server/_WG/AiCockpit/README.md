@@ -43,6 +43,7 @@ Tests: `WGAiCockpitTest`.
 - [`Content.Client/_WG/AiCockpit/WGAiAnswerSystem.cs`](../../../Content.Client/_WG/AiCockpit/WGAiAnswerSystem.cs)
 - [`Content.Client/_WG/AiCockpit/WGAiCockpitOverlay.cs`](../../../Content.Client/_WG/AiCockpit/WGAiCockpitOverlay.cs)
 - [`Content.Client/_WG/AiCockpit/WGAiFindBoundUserInterface.cs`](../../../Content.Client/_WG/AiCockpit/WGAiFindBoundUserInterface.cs)
+- [`Content.Client/_WG/AiCockpit/WGAiFindLine.cs`](../../../Content.Client/_WG/AiCockpit/WGAiFindLine.cs)
 - [`Content.Client/_WG/AiCockpit/WGAiFindWindow.cs`](../../../Content.Client/_WG/AiCockpit/WGAiFindWindow.cs)
 - [`Content.Client/_WG/AiCockpit/WGAiFreeEyeSystem.cs`](../../../Content.Client/_WG/AiCockpit/WGAiFreeEyeSystem.cs)
 

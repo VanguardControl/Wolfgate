@@ -1,4 +1,5 @@
 #nullable enable
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Tests._WG.Cyborgs;
@@ -16,10 +17,13 @@ using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Systems;
 using Content.Shared.Shuttles.Components;
 using Content.Shared.Silicons.StationAi;
+using Robust.Client.UserInterface;
+using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
+using WGAiFindWindow = Content.Client._WG.AiCockpit.WGAiFindWindow;
 
 namespace Content.IntegrationTests.Tests._WG.AiCockpit;
 
@@ -204,6 +208,63 @@ public sealed class WGAiCockpitTest
             Assert.That(entMan.System<SharedStationAiSystem>().TryGetCore(brain, out var core), Is.True);
             return core.Comp!.RemoteEntity!.Value;
         }
+    }
+
+    /// <summary>A name in Find starts at its first letter, ends in an ellipsis where it doesn't fit, and is whole in the tooltip.</summary>
+    [Test]
+    public async Task FindRowsKeepTheStartOfNamesTest()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        await pair.Client.WaitAssertion(() =>
+        {
+            const string records = "station records computer";
+            var names = new[] { "APC", records, "long-range advanced crew monitoring and cargo request computer of the port side" };
+            using var window = new WGAiFindWindow();
+            window.UpdateState(new WGAiFindState("computer",
+                names.Select(name => new WGAiFound(WGAiFoundKind.Machine, name, "Engineering Storage", 12, 1)).ToList()));
+
+            var usual = window.SetSize;
+            var small = window.MinSize;
+            Assert.That(Shown(window, usual, names)[records], Is.EqualTo(records), "The window is too narrow for a usual name.");
+            Assert.That(Shown(window, small, names)[names[2]], Does.EndWith("…"), "Precondition: the longest name doesn't fit.");
+        });
+        await pair.CleanReturnAsync();
+        return;
+
+        static Dictionary<string, string> Shown(Control window, Vector2 size, string[] names)
+        {
+            window.SetSize = size;
+            window.Measure(size);
+            window.Arrange(UIBox2.FromDimensions(Vector2.Zero, size));
+
+            var shown = new Dictionary<string, string>();
+            foreach (var button in Below(window).OfType<ContainerButton>())
+            {
+                if (button.ToolTip is not { } name || !names.Contains(name))
+                    continue;
+
+                var label = Below(button).OfType<Label>().Single();
+                var text = label.Text!;
+                shown[name] = text;
+                if (text != name)
+                {
+                    Assert.That(text, Does.EndWith("…"));
+                    Assert.That(name, Does.StartWith(text[..^1]), "A name doesn't start at its first letter.");
+                }
+
+                // A label wider than its place is cut on both sides, or at its end without a sign of it.
+                var place = label.Size.X;
+                label.ClipText = false;
+                label.Measure(new Vector2(float.PositiveInfinity, float.PositiveInfinity));
+                Assert.That(label.DesiredSize.X, Is.GreaterThan(0f).And.LessThanOrEqualTo(place + 0.5f), $"\"{text}\" is cut.");
+                label.ClipText = true;
+            }
+
+            Assert.That(shown.Keys, Is.EquivalentTo(names), "A row has no tooltip with its whole name.");
+            return shown;
+        }
+
+        static IEnumerable<Control> Below(Control parent) => parent.Children.SelectMany(child => Below(child).Prepend(child));
     }
 
     /// <summary>The key gives an AI at the helm its view back, letting go pins it, and leaving the helm frees it for good.</summary>
