@@ -96,13 +96,15 @@ A verb without an entry shows under the heading of its class; one with a categor
 - [`Content.Client/_WG/VerbMenu/VerbMenuUIController.Quick.cs`](../../../Content.Client/_WG/VerbMenu/VerbMenuUIController.Quick.cs)
 - [`Content.Client/_WG/VerbMenu/VerbMenuUIController.Search.cs`](../../../Content.Client/_WG/VerbMenu/VerbMenuUIController.Search.cs)
 - [`Content.Client/_WG/VerbMenu/VerbSystem.VerbMenu.cs`](../../../Content.Client/_WG/VerbMenu/VerbSystem.VerbMenu.cs)
+- [`Content.Client/_WG/VerbMenu/WGInterfaceTab.VerbMenu.cs`](../../../Content.Client/_WG/VerbMenu/WGInterfaceTab.VerbMenu.cs)
 - [`Content.Client/_WG/VerbMenu/WGVerbMenuHeading.cs`](../../../Content.Client/_WG/VerbMenu/WGVerbMenuHeading.cs)
 - [`Content.Client/_WG/VerbMenu/WGVerbMenuSystem.cs`](../../../Content.Client/_WG/VerbMenu/WGVerbMenuSystem.cs)
+- [`Content.Client/_WG/VerbMenu/WGVerbMenuSystem.Quick.cs`](../../../Content.Client/_WG/VerbMenu/WGVerbMenuSystem.Quick.cs)
 - [`Content.Client/_WG/VerbMenu/WGVerbMenuTop.cs`](../../../Content.Client/_WG/VerbMenu/WGVerbMenuTop.cs)
 - [`Content.Client/_WG/VerbMenu/WGVerbQuickButton.cs`](../../../Content.Client/_WG/VerbMenu/WGVerbQuickButton.cs)
 - [`Content.Client/_WG/VerbMenu/WGVerbQuickRow.cs`](../../../Content.Client/_WG/VerbMenu/WGVerbQuickRow.cs)
 - [`Content.Client/_WG/VerbMenu/WGVerbQuickRows.cs`](../../../Content.Client/_WG/VerbMenu/WGVerbQuickRows.cs)
-- [`Content.Client/_WG/VerbMenu/WGVerbQuickText.cs`](../../../Content.Client/_WG/VerbMenu/WGVerbQuickText.cs)
+- [`Content.Client/_WG/VerbMenu/WGVerbQuickWindow.cs`](../../../Content.Client/_WG/VerbMenu/WGVerbQuickWindow.cs)
 
 ### Integration tests
 
@@ -120,9 +122,11 @@ A verb without an entry shows under the heading of its class; one with a categor
 
 ## Non-modular edits
 
+- [`Content.Client/ContextMenu/UI/ContextMenuElement.xaml`](../../../Content.Client/ContextMenu/UI/ContextMenuElement.xaml): the text stands left in a row that is wider than it, with HorizontalAlignment
 - [`Content.Client/ContextMenu/UI/ContextMenuElement.xaml.cs`](../../../Content.Client/ContextMenu/UI/ContextMenuElement.xaml.cs)
   - a sub-menu can be made when it is first asked for
   - sub-menus made on demand, and rows picked with the keyboard
+  - as wide as its menu
   - or if the keyboard picked it
   - an element without a sub-menu loses the look too, once the keyboard has moved on
 - [`Content.Client/ContextMenu/UI/ContextMenuPopup.xaml`](../../../Content.Client/ContextMenu/UI/ContextMenuPopup.xaml): room above the scrolling list for the header, the quick row and the search
