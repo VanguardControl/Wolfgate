@@ -53,8 +53,8 @@ namespace Content.Server._WG.Cleanup;
 /// </summary>
 /// <remarks>
 /// By default it only logs what it would delete (<see cref="WGCleanupCVars.HullSweepDryRun"/>).
-/// Anything unclear keeps the hull: a player only has to have come within reach of it once. What is kept is counted by
-/// reason in the log.
+/// Anything unclear keeps the hull: a player only has to have come within reach of it, towed it or docked to it once. What
+/// is kept is counted by reason in the log.
 /// </remarks>
 public sealed partial class WGHullSweepSystem : EntitySystem
 {
@@ -74,7 +74,7 @@ public sealed partial class WGHullSweepSystem : EntitySystem
     private static readonly TimeSpan TouchEvery = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan PassEvery = TimeSpan.FromSeconds(30);
 
-    /// <summary>How long a hull that had to stay is left before it is judged again, and how often the reasons are logged.</summary>
+    /// <summary>How long a hull that had to stay is left before it is judged again, unless someone was in range, and how often the reasons are logged.</summary>
     private static readonly TimeSpan JudgeAgainAfter = TimeSpan.FromMinutes(10);
 
     private readonly Queue<EntityUid> _candidates = new();
@@ -86,6 +86,8 @@ public sealed partial class WGHullSweepSystem : EntitySystem
     /// <summary>Per reason: the hulls that stayed since the last report, and how much stasis has paused on them.</summary>
     private readonly Dictionary<string, (int Hulls, int Asleep)> _kept = new();
     private readonly List<EntityUid> _tree = new();
+    private const string SomeoneInRange = "someone in range";
+    private bool _saidOff;
     private List<Entity<MapGridComponent>> _near = new();
     private TimeSpan _nextTouch;
     private TimeSpan _nextPass;
@@ -116,13 +118,19 @@ public sealed partial class WGHullSweepSystem : EntitySystem
     private void OnPostSplit(ref PostGridSplitEvent args)
     {
         if (HasComp<WGHullTouchedComponent>(args.OldGrid)
-            || HasComp<ShuttleDeedComponent>(args.OldGrid)
-            || HasComp<ShipOwnershipComponent>(args.OldGrid)
             || HasComp<StationMemberComponent>(args.OldGrid)
-            || HasComp<WGCompanyShipComponent>(args.OldGrid)
-            || HasComp<WGCompanyHangarShipComponent>(args.OldGrid)
-            || HasComp<WGContractLoanerComponent>(args.OldGrid))
+            || IsOwned(args.OldGrid))
             MarkTouched(args.Grid);
+    }
+
+    /// <summary>Whether a ship is a player's or a company's, bought or lent.</summary>
+    private bool IsOwned(EntityUid grid)
+    {
+        return HasComp<ShuttleDeedComponent>(grid)
+               || HasComp<ShipOwnershipComponent>(grid)
+               || HasComp<WGCompanyShipComponent>(grid)
+               || HasComp<WGCompanyHangarShipComponent>(grid)
+               || HasComp<WGContractLoanerComponent>(grid);
     }
 
     public override void Update(float frameTime)
@@ -135,6 +143,14 @@ public sealed partial class WGHullSweepSystem : EntitySystem
         {
             _nextTouch = now + TouchEvery;
             NoteTouched();
+        }
+
+        // Said once, as with stasis off no hull is ever asleep and the log would just stay empty.
+        if (!_saidOff)
+        {
+            _saidOff = true;
+            if (_wait > 0f && !_stasis.Enabled)
+                Log.Info($"The hull sweep and its dry run find nothing while grid stasis is off: they need {WGStasisCVars.Enabled.Name}, and {WGStasisCVars.NpcShips.Name} for NPC ships.");
         }
 
         // Off, it takes nothing, but still reports on encounter ships.
@@ -229,7 +245,9 @@ public sealed partial class WGHullSweepSystem : EntitySystem
             _would.Remove(grid);
             var (hulls, asleep) = _kept.GetValueOrDefault(reason);
             _kept[reason] = (hulls + 1, asleep + rec.Paused.Count);
-            _notBefore[grid] = _timing.CurTime + JudgeAgainAfter;
+
+            // Whoever is about may be on their way to it, so it waits its whole time again, not just until the next look.
+            _notBefore[grid] = _timing.CurTime + (reason == SomeoneInRange ? TimeSpan.FromMinutes(_wait) : JudgeAgainAfter);
             return;
         }
 
@@ -265,11 +283,7 @@ public sealed partial class WGHullSweepSystem : EntitySystem
             || HasComp<WGWaypointsComponent>(grid))
             return "a player has been there";
 
-        if (HasComp<ShuttleDeedComponent>(grid)
-            || HasComp<ShipOwnershipComponent>(grid)
-            || HasComp<WGCompanyShipComponent>(grid)
-            || HasComp<WGCompanyHangarShipComponent>(grid)
-            || HasComp<WGContractLoanerComponent>(grid)
+        if (IsOwned(grid)
             || HasComp<WGSalvagedShipComponent>(grid)
             || TryComp<ClaimableGridComponent>(grid, out var claimable) && claimable.Claimed)
             return "owned or a station";
@@ -299,7 +313,7 @@ public sealed partial class WGHullSweepSystem : EntitySystem
         }
 
         if (IsSomeoneInRange(grid))
-            return "someone in range";
+            return SomeoneInRange;
 
         _tree.Clear();
         _tree.Add(grid);

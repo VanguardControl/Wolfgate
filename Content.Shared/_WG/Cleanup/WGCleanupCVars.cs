@@ -52,7 +52,7 @@ public sealed class WGCleanupCVars
     /// <summary>
     /// Minutes a wreck or derelict must have been asleep in grid stasis with nobody near before it is deleted for good,
     /// if it is nobody's and no player has come within reach of it. Zero or less keeps them all, and so does stasis
-    /// being off.
+    /// being off (wg.stasis.enabled, and wg.stasis.npc_ships for NPC ships).
     /// </summary>
     public static readonly CVarDef<float> HullSweepAfter =
         CVarDef.Create("wg.cleanup.hull_sweep_minutes", 30f, CVar.SERVERONLY);
@@ -65,8 +65,8 @@ public sealed class WGCleanupCVars
         CVarDef.Create("wg.cleanup.hull_sweep_dry_run", true, CVar.SERVERONLY);
 
     /// <summary>
-    /// Metres from such a hull within which anyone, ghosts and cameras too, keeps it: as far as a ship's radar shows.
-    /// Zero or less keeps every hull.
+    /// Metres from such a hull within which anyone, ghosts and cameras too, keeps it and starts its wait again: as far as
+    /// a ship's radar shows. Zero or less keeps every hull.
     /// </summary>
     public static readonly CVarDef<float> HullSweepRange =
         CVarDef.Create("wg.cleanup.hull_sweep_range", 3072f, CVar.SERVERONLY);

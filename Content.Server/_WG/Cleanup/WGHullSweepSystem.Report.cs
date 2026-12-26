@@ -13,8 +13,14 @@ public sealed partial class WGHullSweepSystem
     /// <summary>Hulls a dry run would delete, as last judged, and how many entities each holds.</summary>
     private readonly Dictionary<EntityUid, int> _would = new();
 
-    /// <summary>Every hull a dry run has logged, so each is logged once.</summary>
-    private readonly HashSet<EntityUid> _listed = new();
+    /// <summary>
+    /// Every hull a dry run has logged, once each: how many entities it held then, and how often it had gone into stasis.
+    /// These are what the sweep would have deleted, whatever became of them since.
+    /// </summary>
+    private readonly Dictionary<EntityUid, (int Entities, int Cycles)> _listed = new();
+
+    /// <summary>Those of <see cref="_listed"/> that have woken since.</summary>
+    private readonly HashSet<EntityUid> _woken = new();
 
     private bool _dryRun;
     private TimeSpan _nextReport;
@@ -36,6 +42,7 @@ public sealed partial class WGHullSweepSystem
 
         _would.Clear();
         _listed.Clear();
+        _woken.Clear();
     }
 
     private void OnRoundRestart(RoundRestartCleanupEvent args)
@@ -45,6 +52,7 @@ public sealed partial class WGHullSweepSystem
         _kept.Clear();
         _would.Clear();
         _listed.Clear();
+        _woken.Clear();
         _adminStays.Clear();
     }
 
@@ -78,7 +86,7 @@ public sealed partial class WGHullSweepSystem
     {
         _would[grid] = aboard;
         _notBefore[grid] = _timing.CurTime + JudgeAgainAfter;
-        if (_listed.Add(grid))
+        if (_listed.TryAdd(grid, (aboard, rec.Cycles)))
             Log.Info($"Dry run: would delete {Describe(grid, aboard, rec)}.");
     }
 
@@ -104,7 +112,7 @@ public sealed partial class WGHullSweepSystem
         ReportEncounterShips(now);
 
         if (_dryRun && _listed.Count > 0)
-            ReportDryRun(now);
+            ReportDryRun();
 
         if (_kept.Count == 0)
             return;
@@ -114,31 +122,39 @@ public sealed partial class WGHullSweepSystem
         _kept.Clear();
     }
 
-    /// <summary>Logs the dry run's total. One that woke again is a hull somebody came back to, which the sweep would have cost them.</summary>
-    private void ReportDryRun(TimeSpan now)
+    /// <summary>Logs the dry run's total. One that woke is a hull somebody came back to, which the sweep would have cost them.</summary>
+    private void ReportDryRun()
     {
-        _lapsed.Clear();
-        foreach (var grid in _would.Keys)
-        {
-            if (TerminatingOrDeleted(grid) || !_stasis.Grids.TryGetValue(grid, out var rec) || !IsDue(rec, now))
-                _lapsed.Add(grid);
-        }
-
-        foreach (var grid in _lapsed)
-        {
-            _would.Remove(grid);
-        }
-
-        var gone = _listed.Count(grid => TerminatingOrDeleted(grid));
-        Log.Info($"Dry run: would have deleted {_would.Count} hulls still there, with {_would.Values.Sum()} entities. "
-                 + $"Listed so far: {_listed.Count}; no longer due, as after someone came near: {_listed.Count - _would.Count - gone}; deleted by something else: {gone}.");
+        var (hulls, entities, woken, gone) = DryRunTotals();
+        Log.Info($"Dry run: would have deleted {hulls} hulls so far, with {entities} entities. "
+                 + $"Came back to since, as they woke: {woken}; deleted by something else: {gone}.");
     }
 
-    /// <summary>Logs how many ships of unfinished encounters stand asleep, how much they hold and how long the longest has.</summary>
+    /// <summary>
+    /// What the dry run would have deleted since it began: how many hulls with how many entities, and how many of those
+    /// have woken or were deleted by something else since.
+    /// </summary>
+    public (int Hulls, int Entities, int Woken, int Gone) DryRunTotals()
+    {
+        var entities = 0;
+        var gone = 0;
+        foreach (var (grid, listed) in _listed)
+        {
+            entities += listed.Entities;
+            if (TerminatingOrDeleted(grid))
+                gone++;
+            else if (_stasis.Grids.TryGetValue(grid, out var rec) && (rec.State != WGGridStasisState.Paused || rec.Cycles != listed.Cycles))
+                _woken.Add(grid);
+        }
+
+        return (_listed.Count, entities, _woken.Count, gone);
+    }
+
+    /// <summary>Logs how many ships of unfinished encounters stand asleep, how much is paused on them and how long the longest has.</summary>
     private void ReportEncounterShips(TimeSpan now)
     {
         var ships = 0;
-        var entities = 0;
+        var asleep = 0;
         var longest = TimeSpan.Zero;
         foreach (var (grid, rec) in _stasis.Grids)
         {
@@ -150,30 +166,14 @@ public sealed partial class WGHullSweepSystem
                 || encounter.Resolution != null)
                 continue;
 
+            // Stasis has counted what it paused; walking every ship for the rest would take a tick of its own.
             ships++;
-            entities += CountAboard(grid);
+            asleep += rec.Paused.Count;
             if (now - since > longest)
                 longest = now - since;
         }
 
         if (ships > 0)
-            Log.Info($"Ships of unfinished encounters asleep with nobody near: {ships}, with {entities} entities, the longest for {longest.TotalMinutes:0} minutes.");
-    }
-
-    /// <summary>Everything on a grid and in it.</summary>
-    private int CountAboard(EntityUid grid)
-    {
-        _tree.Clear();
-        _tree.Add(grid);
-        for (var i = 0; i < _tree.Count; i++)
-        {
-            var children = Transform(_tree[i]).ChildEnumerator;
-            while (children.MoveNext(out var child))
-            {
-                _tree.Add(child);
-            }
-        }
-
-        return _tree.Count - 1;
+            Log.Info($"Ships of unfinished encounters asleep with nobody near: {ships} ({asleep} things asleep), the longest for {longest.TotalMinutes:0} minutes.");
     }
 }

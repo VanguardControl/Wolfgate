@@ -1,5 +1,9 @@
 using Content.Server.Administration.Managers;
+using Content.Server._WG.Encounters.Components;
+using Content.Server._WG.NpcCrew.Components;
 using Content.Server.NPC.HTN;
+using Content.Server.Shuttles.Events;
+using Content.Shared._NF.Shipyard.Components;
 using Content.Shared.Ghost;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Item;
@@ -13,7 +17,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Cleanup;
 
-/// <summary>Marks the hulls staff made or worked on, and those something came aboard from elsewhere.</summary>
+/// <summary>Marks the hulls staff made or worked on, those something came aboard from elsewhere, and those a player's ship docked to.</summary>
 public sealed partial class WGHullSweepSystem
 {
     [Dependency] private IAdminManager _admins = default!;
@@ -39,6 +43,7 @@ public sealed partial class WGHullSweepSystem
         SubscribeLocalEvent<PlacementTileEvent>(OnPlacedTiles);
         SubscribeLocalEvent<GhostComponent, ContactInteractionEvent>(OnGhostContact);
         SubscribeLocalEvent<EntParentChangedMessage>(OnParentChanged);
+        SubscribeLocalEvent<DockEvent>(OnDock);
         _console.AnyCommandExecuted += OnCommand;
     }
 
@@ -53,6 +58,31 @@ public sealed partial class WGHullSweepSystem
     {
         if (!_touchedQuery.HasComp(grid) && !TerminatingOrDeleted(grid))
             EnsureComp<WGHullTouchedComponent>(grid);
+    }
+
+    /// <summary>Marks both hulls of a docking a player ordered from a helm, whoever the ships belong to and wherever that player is.</summary>
+    public void MarkDocked(EntityUid? ship, EntityUid? target)
+    {
+        if (ship is not { } a || target is not { } b)
+            return;
+
+        MarkTouched(a);
+        MarkTouched(b);
+    }
+
+    /// <summary>
+    /// Marks both hulls when an owned ship docks by any other way, such as a jump. An NPC ship's docking marks nothing, as
+    /// the event doesn't say which of the two came to the other.
+    /// </summary>
+    private void OnDock(DockEvent args)
+    {
+        if (!IsNpcShip(args.GridAUid) && !IsNpcShip(args.GridBUid) && (IsOwned(args.GridAUid) || IsOwned(args.GridBUid)))
+            MarkDocked(args.GridAUid, args.GridBUid);
+    }
+
+    private bool IsNpcShip(EntityUid grid)
+    {
+        return (HasComp<WGEncounterGridComponent>(grid) || HasComp<WGCrewShipProfileComponent>(grid)) && !HasComp<ShuttleDeedComponent>(grid);
     }
 
     /// <summary>Raised just before a command runs, so what it loads comes later in the same tick.</summary>

@@ -33,15 +33,22 @@ Keeps Mono's cleanup systems (`Content.Server/_Mono/Cleanup`) safe and cheap at 
   `WGHullTouchedComponent`, nor one with a deed, a
   banner, a dock in use, a living NPC crew, a body someone played, a cryo pod, a ghost role, a warp point, or anything
   bought, traded, lent or deeded aboard, nor a station, a point of interest, a world chunk's own wreck or part of a
-  running encounter, contract, event or game rule. With `wg.cleanup.hull_sweep_dry_run` on, the default, it deletes
-  nothing and logs each hull it would delete once, with a total every ten minutes that also says how many of them
-  somebody came back to. Read a round of that before turning it off. Each hull deleted is logged with why. Every ten
-  minutes the log also counts the hulls it had to keep by reason, and the ships of unfinished encounters that stand
-  asleep, with their entities and the longest idle time. The mark (`WGHullSweepSystem.Touch.cs`) stays for the round. A
-  hull gets it when a player's body comes on it or within 8 m; when an item, or something that can be dragged, comes to
-  lie on it from off the hull; when staff spawn it, load it with a console command or edit it with the placement tools;
-  when an admin ghost uses something on it or stays on it for 20 s; and when it breaks off a marked, deeded, company,
-  lent or station hull. Code that makes a hull for somebody calls `MarkTouched`.
+  running encounter, contract, event or game rule. When somebody is in range as it looks, the hull's whole wait starts
+  again; a hull kept for another reason is looked at again after ten minutes.
+- The sweep and its dry run need grid stasis, which finds the sleeping hulls: `wg.stasis.enabled`, and
+  `wg.stasis.npc_ships` for NPC ships, whose wrecks count as theirs until somebody claims them. Both are off by default.
+  With the first off nothing is swept or listed, and one line in the log at server start says so.
+- With `wg.cleanup.hull_sweep_dry_run` on, the default, it deletes nothing and logs each hull it would delete once, with a
+  total every ten minutes: every hull listed so far, which is what the sweep would have deleted, and how many of those have
+  woken since because somebody came back. Read a round of that before turning it off. Each hull deleted is logged with
+  why. Every ten minutes the log also counts the hulls it had to keep by reason, and the ships of unfinished encounters
+  that stand asleep, with how much is paused on them and the longest idle time.
+- The mark (`WGHullSweepSystem.Touch.cs`) stays for the round. A hull gets it when a player's body comes on it or within
+  8 m; when a player's tractor beam holds it; when a player docks a ship to it from a helm or by autopilot, or an owned
+  ship docks to it any other way; when an item, or something that can be dragged, comes to lie on it from off the hull;
+  when staff spawn it, load it with a console command or edit it with the placement tools; when an admin ghost uses
+  something on it or stays on it for 20 s; and when it breaks off a marked, deeded, company, lent or station hull. An NPC
+  ship docking to a hull doesn't mark it. Code that makes a hull for somebody calls `MarkTouched`.
 
 `CleanupRadiusTest`, `CleanupPlayerSnapshotTest`, `GridCleanupOwnerTest`, `GridCleanupFieldTest`, `HullSweepTest` and `CleanupCVarTest` cover it.
 
@@ -58,9 +65,9 @@ started with.
 | `wg.cleanup.space_interval` | 600 | Time between space passes, each of which walks everything loose in space or on a grid. Zero or less turns them off; impact sweeps stay. |
 | `wg.cleanup.walk_budget_ms` | 1.5 | Milliseconds a tick may spend on that walk. 0 does it in one tick. |
 | `wg.cleanup.keep_field_debris` | true | Grid cleanup leaves the asteroids and wrecks a world chunk owns to the chunk, which deletes them when it unloads. |
-| `wg.cleanup.hull_sweep_minutes` | 30 | How long a wreck that is nobody's must have been asleep before it is deleted. Zero or less: never. Does nothing with `wg.stasis.enabled` off. |
+| `wg.cleanup.hull_sweep_minutes` | 30 | How long a wreck that is nobody's must have been asleep before it is deleted. Zero or less: never. Does nothing with `wg.stasis.enabled` off, nor to NPC ships with `wg.stasis.npc_ships` off. |
 | `wg.cleanup.hull_sweep_dry_run` | true | Only log what the hull sweep would delete. |
-| `wg.cleanup.hull_sweep_range` | 3072 | Anyone this close, ghosts and cameras too, keeps such a wreck. Zero or less keeps them all. |
+| `wg.cleanup.hull_sweep_range` | 3072 | Anyone this close, ghosts and cameras too, keeps such a wreck and starts its wait again. Zero or less keeps them all. |
 | `mono.cleanup.debug` | false | Every system starts a pass each 15 s, and a grid pass still counts as a whole `grid_interval`, so grid timers run 20 times fast at the defaults. For testing; on a live server set the intervals instead. |
 | `mono.cleanup.log` | true | An info line per deleted entity; for space junk, only with `wg.cleanup.space_log` on too. The count at the end of a pass is always logged. |
 | `wg.cleanup.space_log` | false | A line per piece of space junk deleted. A pass deletes hundreds, and each line can make the game wait for the console. |
