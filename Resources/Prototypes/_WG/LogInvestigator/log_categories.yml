@@ -177,6 +177,7 @@
   - AdminCommands
   - WGMentor
   - WGMentorHelp
+  - WGInspector
 
 - type: wgLogCategory
   id: WGLogWolfgate
