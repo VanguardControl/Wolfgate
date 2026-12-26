@@ -115,6 +115,19 @@ public sealed class GhostOrbitLook
     {
         return new GhostOrbitText { FontColorOverride = color, FontOverride = font, HorizontalExpand = true, TipWhenCut = tip };
     }
+    /// <summary>
+    /// Gives a control its place among its siblings. The engine changes the order without laying the parent out again, so by
+    /// itself a new order isn't seen until something else changes there.
+    /// </summary>
+    public static void MoveTo(Control control, int index)
+    {
+        if (control.GetPositionInParent() == index)
+            return;
+
+        control.SetPositionInParent(index);
+        control.Parent?.InvalidateArrange();
+    }
+
     /// <summary>Changes a label only when it says something else, so an update that brings nothing new costs no layout.</summary>
     public static void Set(Label label, string text)
     {

@@ -169,8 +169,7 @@ public sealed class GhostOrbitSection : BoxContainer
                 _body.AddChild(row);
             }
 
-            if (row.GetPositionInParent() != i)
-                row.SetPositionInParent(i);
+            GhostOrbitLook.MoveTo(row, i);
 
             var isPicked = picked == key;
             row.Update(targets[key], isPicked, isPicked && expanded);

@@ -105,9 +105,7 @@ public sealed class GhostOrbitList : ScrollContainer
                 _sections.AddChild(section);
             }
 
-            if (section.GetPositionInParent() != i)
-                section.SetPositionInParent(i);
-
+            GhostOrbitLook.MoveTo(section, i);
             section.Update(group, IsOpen(group), frozen, _picked is { } picked && picked.Group == group.Key ? picked.Row : null, _expanded);
         }
 

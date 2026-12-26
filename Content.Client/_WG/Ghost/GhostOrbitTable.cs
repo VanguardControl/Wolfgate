@@ -56,6 +56,9 @@ public sealed class GhostOrbitTable : BoxContainer
     /// <summary>Raised when somebody is clicked.</summary>
     public event Action<NetEntity>? Chosen;
 
+    /// <summary>The rows, in the order they should stand in.</summary>
+    public IEnumerable<GhostOrbitRowButton> Rows => _body.Children.OfType<GhostOrbitRowButton>();
+
     /// <summary>Everybody in the table, top to bottom.</summary>
     public IEnumerable<GhostOrbitTarget> Shown => _body.Children.OfType<Row>().Select(row => row.Target);
 
@@ -123,8 +126,7 @@ public sealed class GhostOrbitTable : BoxContainer
                 _body.AddChild(row);
             }
 
-            if (row.GetPositionInParent() != i)
-                row.SetPositionInParent(i);
+            GhostOrbitLook.MoveTo(row, i);
 
             row.Update(byEntity[entity]);
             row.Picked = entity == _picked;

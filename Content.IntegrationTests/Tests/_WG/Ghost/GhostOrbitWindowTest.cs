@@ -145,6 +145,27 @@ public sealed class GhostOrbitWindowTest : InteractionTest
         });
     }
 
+    /// <summary>A new order is laid out on the screen, not only kept in the list of rows.</summary>
+    [Test]
+    public async Task SortedRowsMove()
+    {
+        var window = await OpenWithList(0.5f);
+        await Client.WaitPost(() =>
+        {
+            window.SetWide(true);
+            window.Render();
+        });
+        await RunTicks(5);
+        await Client.WaitPost(() => window.Table.SortBy(GhostOrbitTable.Column.Health));
+        await RunTicks(5);
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(window.Table.Shown.First().Entity, Is.EqualTo(Captain), "The worst hurt comes first.");
+            Assert.That(window.Table.Rows.Select(row => row.GlobalPosition.Y), Is.Ordered.Ascending, "The rows were sorted and stayed where they were.");
+            window.Close();
+        });
+    }
+
     /// <summary>In the table, Enter takes somebody it shows and never a ship.</summary>
     [Test]
     public async Task EnterInTheTableTakesAPerson()
