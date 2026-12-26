@@ -146,7 +146,9 @@ public sealed class HailScreen : Control
         }
 
         ClearHologram();
+        // Kept before anything is put on it, so that it is deleted again whatever goes wrong below.
         var hologram = _entities.Spawn(null, MapCoordinates.Nullspace);
+        _hologram = hologram;
         var sprite = _entities.EnsureComponent<SpriteComponent>(hologram);
         var sprites = _entities.System<SpriteSystem>();
         foreach (var layer in layers)
@@ -154,7 +156,6 @@ public sealed class HailScreen : Control
             sprites.AddLayer((hologram, sprite), layer, null);
         }
 
-        _hologram = hologram;
         _hologramLayers = layers;
         _view.SetEntity(hologram);
         return true;
@@ -168,7 +169,8 @@ public sealed class HailScreen : Control
         _hologram = null;
         _hologramLayers = null;
         _view.SetEntity(null);
-        if (_entities.EntityExists(hologram))
+        // It can be on its way out already, with every other entity, as the client leaves a server.
+        if (_entities.TryGetComponent(hologram, out MetaDataComponent? meta) && meta.EntityLifeStage < EntityLifeStage.Terminating)
             _entities.DeleteEntity(hologram);
     }
 

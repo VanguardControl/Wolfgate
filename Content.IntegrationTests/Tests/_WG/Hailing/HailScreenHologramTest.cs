@@ -17,7 +17,8 @@ public sealed class HailScreenHologramTest
     [Test]
     public async Task AiIsShownAsItsHologramTest()
     {
-        await using var pair = await PoolManager.GetServerClient();
+        // The client's entity systems only run once it is in the game.
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
         var client = pair.Client;
         var entMan = client.EntMan;
 
