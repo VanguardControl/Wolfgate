@@ -315,7 +315,7 @@ public sealed class WGShipBodyTest
         await server.WaitAssertion(() =>
         {
             var maps = entMan.System<SharedMapSystem>();
-            var other = server.ResolveDependency<IMapManager>().CreateGridEntity(scene.Map.MapId);
+            var other = maps.CreateGridEntity(scene.Map.MapId);
             entMan.System<SharedTransformSystem>().SetWorldPosition(other.Owner, new Vector2(100f, 0f));
             maps.SetTile(other.Owner, other.Comp, Vector2i.Zero, scene.Map.Tile.Tile);
             var theirs = entMan.SpawnAttachedTo("Poweredlight", new EntityCoordinates(other.Owner, new Vector2(0.5f, 0.5f)));
