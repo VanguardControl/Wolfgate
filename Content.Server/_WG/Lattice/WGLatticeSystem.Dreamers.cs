@@ -1,4 +1,5 @@
 using Content.Server._WG.RaceSkrell.Dream;
+using Content.Server._WG.Srom;
 
 namespace Content.Server._WG.Lattice;
 
@@ -9,11 +10,12 @@ namespace Content.Server._WG.Lattice;
 public sealed partial class WGLatticeSystem
 {
     [Dependency] private WGSkrellDreamSystem _dreams = default!;
+    [Dependency] private WGSromSystem _srom = default!;
 
     /// <summary>The body a player is really in: their own, or the one that sleeps while they walk a dream.</summary>
     private EntityUid BodyOf(EntityUid attached)
     {
-        return CompOrNull<WGSkrellDreamSelfComponent>(attached)?.Body ?? attached;
+        return CompOrNull<WGSkrellDreamSelfComponent>(attached)?.Body ?? _srom.BodyOf(attached) ?? attached;
     }
 
     /// <summary>Wakes every dreamer the shockwave goes through, so that it hits them like anyone else.</summary>
@@ -23,22 +25,37 @@ public sealed partial class WGLatticeSystem
         var dreamers = EntityQueryEnumerator<WGSkrellDreamerComponent, TransformComponent>();
         while (dreamers.MoveNext(out var uid, out _, out var xform))
         {
-            if (xform.GridUid is { } grid)
-            {
-                if (_waveGrids.Contains(grid))
-                    reached.Add(uid);
-
-                continue;
-            }
-
-            var distance = _transform.GetWorldPosition(xform).Length();
-            if (map != null && xform.MapUid == map && distance > from && distance <= front)
+            if (Reaches(xform))
                 reached.Add(uid);
         }
 
         foreach (var uid in reached)
         {
             _dreams.Wake(uid, "wg-shared-dream-hurt");
+        }
+
+        reached.Clear();
+        var sleepers = EntityQueryEnumerator<WGSromSleeperComponent, TransformComponent>();
+        while (sleepers.MoveNext(out var uid, out _, out var xform))
+        {
+            if (Reaches(xform))
+                reached.Add(uid);
+        }
+
+        foreach (var uid in reached)
+        {
+            _srom.WakeBody(uid);
+        }
+
+        return;
+
+        bool Reaches(TransformComponent xform)
+        {
+            if (xform.GridUid is { } grid)
+                return _waveGrids.Contains(grid);
+
+            var distance = _transform.GetWorldPosition(xform).Length();
+            return map != null && xform.MapUid == map && distance > from && distance <= front;
         }
     }
 }

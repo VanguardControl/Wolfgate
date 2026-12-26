@@ -6,6 +6,7 @@ using Content.Shared.Bed.Sleep;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Ghost;
+using Content.Shared.Light.Components;
 using Content.Shared.Mind;
 using Content.Shared.Players;
 using Content.Shared.SSDIndicator;
@@ -46,6 +47,7 @@ public sealed class SharedDreamTest
             Assert.That(entMan.HasComponent<SleepingComponent>(skrell), Is.True);
             Assert.That(SkrellTestKit.Water(entMan, skrell), Is.EqualTo(540f).Within(1f));
             Assert.That(entMan.HasComponent<WGSkrellDreamSelfComponent>(pair.Player!.AttachedEntity), Is.True, "the Skrell isn't in its dream");
+            Assert.That(entMan.HasComponent<ImplicitRoofComponent>(host.Ground), Is.False, "a roof keeps the garden dark");
             Assert.That(entMan.GetComponent<SSDIndicatorComponent>(skrell).IsSSD, Is.False, "the body looks like a player who left");
         });
         await pair.RunSeconds(1.5f);
