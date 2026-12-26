@@ -2,6 +2,9 @@ using System.Collections;
 using System.Reflection;
 using Content.Shared._WG.Inspector;
 using Robust.Shared.Containers;
+using Robust.Shared.Map.Components;
+using Robust.Shared.Physics;
+using Robust.Shared.Physics.Components;
 using Robust.Shared.Prototypes;
 using Robust.Shared.ViewVariables;
 
@@ -12,8 +15,24 @@ public sealed partial class WGInspectorSystem
     /// <summary>How far below a component a path may go.</summary>
     private const int MaxDepth = 8;
 
-    /// <summary>Components whose fields other systems keep in step; their card changes them instead.</summary>
-    private static readonly Type[] ReadOnlyComponents = { typeof(ContainerManagerComponent) };
+    /// <summary>
+    /// Components the engine keeps in step with its own trees, contacts and grids, and the fields of each that may still
+    /// be written. Anything else on them would break them: a transform that is its own parent stops the server.
+    /// </summary>
+    private static readonly Dictionary<Type, string[]> Guarded = new()
+    {
+        [typeof(TransformComponent)] = Array.Empty<string>(),
+        [typeof(ContainerManagerComponent)] = Array.Empty<string>(),
+        [typeof(FixturesComponent)] = Array.Empty<string>(),
+        [typeof(JointComponent)] = Array.Empty<string>(),
+        [typeof(JointRelayTargetComponent)] = Array.Empty<string>(),
+        [typeof(UserInterfaceComponent)] = Array.Empty<string>(),
+        [typeof(UserInterfaceUserComponent)] = Array.Empty<string>(),
+        [typeof(MetaDataComponent)] = new[] { "EntityName", "EntityDescription" },
+        [typeof(MapComponent)] = new[] { "LightingEnabled" },
+        [typeof(MapGridComponent)] = new[] { "CanSplit" },
+        [typeof(PhysicsComponent)] = new[] { "LinearDamping", "AngularDamping", "BodyStatus", "IgnoreGravity", "IgnorePaused" },
+    };
 
     private readonly WGInspectorMembers _members = new();
 
@@ -54,14 +73,14 @@ public sealed partial class WGInspectorSystem
     private bool TryResolve(EntityUid uid, WGInspectorPath path, out Target target)
     {
         target = default!;
-        if (path.Steps.Length is 0 or > MaxDepth
+        if (!IsSane(path)
             || !Factory.TryGetRegistration(path.Component, out var registration)
             || !EntityManager.TryGetComponent(uid, registration, out var component)
             || component.Deleted)
             return false;
 
         target = new Target { Uid = uid, Component = component, Registration = registration, Path = path };
-        var writable = !IsReadOnly(registration.Type);
+        var writable = MayChange(registration.Type, path.Steps[0]);
         object? owner = component;
         foreach (var step in path.Steps)
         {
@@ -75,9 +94,10 @@ public sealed partial class WGInspectorSystem
         return true;
     }
 
-    private static bool IsReadOnly(Type component)
+    /// <summary>Whether a field of a component, and what is below it, may be written.</summary>
+    private static bool MayChange(Type component, string member)
     {
-        return Array.IndexOf(ReadOnlyComponents, component) >= 0;
+        return !Guarded.TryGetValue(component, out var fields) || Array.IndexOf(fields, member) >= 0;
     }
 
     private bool TryStep(object owner, string step, Target target, bool writable, out Link link)
@@ -121,6 +141,9 @@ public sealed partial class WGInspectorSystem
 
         var parent = target.Last;
         var text = step[1..];
+        if (WGInspectorMembers.IsAddress(text))
+            return false;
+
         var element = ElementType(list.GetType());
         switch (step[0])
         {
@@ -280,6 +303,11 @@ public sealed partial class WGInspectorSystem
         if (handler != null && handler.Type == link.Type)
         {
             handler.Set(value);
+
+            // The engine marks a plain field itself, but not what a system does in its handler.
+            if (handler is ViewVariablesFakePath)
+                MarkDirty(target);
+
             return;
         }
 

@@ -1,6 +1,7 @@
 cmd-inspect-desc = Opens the Inspector on an entity.
 cmd-inspect-help = Usage: { $command } <entity number>
 
+wg-inspector-verb = Inspect
 wg-inspector-title = Inspector ({ $entity })
 wg-inspector-name-line = { $name } ({ $prototype })
 wg-inspector-player-panel = Player Panel
@@ -136,6 +137,7 @@ wg-inspector-refuse-entity = There is no entity { $entity }.
 wg-inspector-refuse-coordinates = Type the number of an entity to stand on, then x and y: 123, 4.5, -2
 wg-inspector-refuse-format = That can't be read as { $type }.
 wg-inspector-refuse-format-why = That can't be read as { $type }: { $why }
+wg-inspector-refuse-yaml = Anchors and aliases aren't allowed, nor more than { $max } levels.
 wg-inspector-refuse-key = The key doesn't fit. { $reason }
 wg-inspector-refuse-key-used = There is already an entry with the key "{ $key }".
 wg-inspector-refuse-component-unknown = There is no component named { $component }.

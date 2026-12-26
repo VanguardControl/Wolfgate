@@ -24,6 +24,9 @@ public sealed class WGInspectorFormat
 
     private const int MaxCounted = 10000;
 
+    /// <summary>Types that turned out to have no text form, so that they aren't tried on every refresh.</summary>
+    private readonly HashSet<Type> _withoutText = new();
+
     private readonly IEntityManager _entities;
     private readonly ISerializationManager _serialization;
 
@@ -100,7 +103,7 @@ public sealed class WGInspectorFormat
 
         text = string.Empty;
         var type = value.GetType();
-        if (!type.IsValueType)
+        if (!type.IsValueType || _withoutText.Contains(type))
             return false;
 
         if ((type.IsPrimitive || value is decimal) && value is IFormattable number)
@@ -118,17 +121,19 @@ public sealed class WGInspectorFormat
 
         try
         {
-            if (_serialization.WriteValue(type, value, true) is not ValueDataNode node)
-                return false;
-
-            text = node.Value;
-            return true;
+            if (_serialization.WriteValue(type, value, true) is ValueDataNode node)
+            {
+                text = node.Value;
+                return true;
+            }
         }
         catch (Exception)
         {
-            // No text form exists for this type.
-            return false;
+            // Nothing can write this type.
         }
+
+        _withoutText.Add(type);
+        return false;
     }
 
     /// <summary>The network id of an entity, or the invalid one if it is gone.</summary>
@@ -200,7 +205,13 @@ public sealed class WGInspectorFormat
                 break;
 
             if (pairs || count > MaxListed)
-                continue;
+            {
+                if (list is not ICollection sized)
+                    continue;
+
+                count = sized.Count;
+                break;
+            }
 
             if (item == null)
             {
@@ -221,7 +232,13 @@ public sealed class WGInspectorFormat
 
         // The order of a set says nothing and differs between server and client.
         if (list is not IList)
+        {
+            // Which ones come first differs too, so a set too long to list is compared by its size.
+            if (count > MaxListed)
+                texts.Clear();
+
             texts.Sort(StringComparer.Ordinal);
+        }
 
         var value = Shorten(pairs ? string.Empty : string.Join(", ", texts));
         value.Count = count;

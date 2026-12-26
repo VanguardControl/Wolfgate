@@ -19,14 +19,17 @@ public sealed partial class WGInspectorSystem
     private readonly List<Job> _jobs = new();
 
     /// <summary>What an entity had before a change to many, and what it was given.</summary>
-    private sealed record ManyOld(EntityUid Uid, object? Value, string Old, string New);
+    private sealed record ManyOld(EntityUid Uid, string Name, object? Value, string Old, string New);
 
     /// <summary>A change to many entities that is being written, or taken back, a few in each tick.</summary>
     private sealed class Job
     {
         public required ICommonSession User;
         public required EntityUid Anchor;
-        public required NetEntity AnchorNet;
+        public required string AnchorName;
+
+        /// <summary>The entity whose window is told how it went.</summary>
+        public required NetEntity Window;
         public required WGInspectorPath Path;
         public required string Text;
         public required bool Null;
@@ -58,7 +61,8 @@ public sealed partial class WGInspectorSystem
     /// <summary>The entities a change to many would reach, or null if there can't be one.</summary>
     public WGInspectorMany? Many(ICommonSession user, WGInspectorManyRequest request)
     {
-        if (!TryBegin(user, request.Entity, out var found, out _) || !TryResolve(found.Value, request.Path, out var target) || !IsForMany(target))
+        if (!TryBegin(user, request.Entity, out var found, out _)
+            || !TryResolve(found.Value, request.Path, out var target) || !IsForMany(target))
             return null;
 
         var many = new WGInspectorMany { Entity = request.Entity, Path = request.Path, Scope = request.Scope };
@@ -118,7 +122,10 @@ public sealed partial class WGInspectorSystem
         if (_jobs.Exists(running => running.User == user))
             return Refuse("wg-inspector-refuse-busy");
 
-        if (request.Targets.Count is 0 or > MaxMany)
+        if (request.Text is null)
+            return Refuse("wg-inspector-refuse-path");
+
+        if (request.Targets is not { Count: > 0 and <= MaxMany })
             return Refuse("wg-inspector-refuse-many-count", ("max", MaxMany));
 
         var anchor = found.Value;
@@ -134,7 +141,8 @@ public sealed partial class WGInspectorSystem
         {
             User = user,
             Anchor = anchor,
-            AnchorNet = request.Entity,
+            AnchorName = $"{ToPrettyString(anchor)}",
+            Window = request.Entity,
             Path = request.Path,
             Text = request.Text,
             Null = request.Null,
@@ -210,7 +218,7 @@ public sealed partial class WGInspectorSystem
         }
         else if (written)
         {
-            job.Written.Add(new ManyOld(uid, value, oldText, newText));
+            job.Written.Add(new ManyOld(uid, $"{ToPrettyString(uid)}", value, oldText, newText));
         }
         else
         {
@@ -236,7 +244,7 @@ public sealed partial class WGInspectorSystem
             return;
         }
 
-        job.Written.Add(new ManyOld(old.Uid, null, current, old.Old));
+        job.Written.Add(new ManyOld(old.Uid, old.Name, null, current, old.Old));
     }
 
     /// <summary>Logs a change to many, keeps it as one step to take back and tells the sender.</summary>
@@ -245,12 +253,13 @@ public sealed partial class WGInspectorSystem
         var undo = job.Undo != null;
         var action = undo ? "undo" : "set";
         var count = job.Written.Count;
+        var left = job.Undo?.Count ?? job.Targets.Count;
         var value = job.Null ? Loc.GetString("wg-inspector-none") : job.Text;
         _adminLog.Add(LogType.WGInspector, LogImpact.Extreme,
-            $"{job.User:actor} changed {job.Path.ToString():path} of {count} entities at once ({action:action}, {job.Scope:scope} of {ToPrettyString(job.Anchor):target}) to \"{value:new}\", {job.Failed} failed");
+            $"{job.User:actor} changed {job.Path.ToString():path} of {count} entities at once ({action:action}, {job.Scope:scope} of {job.AnchorName:target}) to \"{value:new}\", {job.Failed} failed, {left} not reached");
         foreach (var part in job.Written.Chunk(ManyPerLog))
         {
-            var entities = string.Join("; ", part.Select(entry => $"{ToPrettyString(entry.Uid)}: \"{entry.Old}\" to \"{entry.New}\""));
+            var entities = string.Join("; ", part.Select(entry => $"{entry.Name}: \"{entry.Old}\" to \"{entry.New}\""));
             _adminLog.Add(LogType.WGInspector, LogImpact.High, $"{job.User:actor} changed {job.Path.ToString():path} ({action:action}) of {entities:entities}");
         }
 
@@ -262,7 +271,8 @@ public sealed partial class WGInspectorSystem
                 Loc.GetString("wg-inspector-history-many", ("field", Label(job.Path)), ("count", count)),
                 before.Length == 1 ? before[0] : Loc.GetString("wg-inspector-history-many-old"),
                 value,
-                undoer => UndoMany(undoer, job, written));
+                undoer => UndoMany(undoer, job, written),
+                true);
         }
 
         if (!allowed)
@@ -273,7 +283,7 @@ public sealed partial class WGInspectorSystem
         if (job.FirstReason != null)
             text = $"{text} {job.FirstReason}";
 
-        Reply(job.User, job.AnchorNet, null, new WGInspectorOutcome(job.Failed == 0, text));
+        Reply(job.User, job.Window, null, new WGInspectorOutcome(job.Failed == 0, text));
     }
 
     private WGInspectorOutcome UndoMany(ICommonSession user, Job done, List<ManyOld> written)
@@ -285,7 +295,8 @@ public sealed partial class WGInspectorSystem
         {
             User = user,
             Anchor = done.Anchor,
-            AnchorNet = done.AnchorNet,
+            AnchorName = done.AnchorName,
+            Window = done.Window,
             Path = done.Path,
             Text = Loc.GetString("wg-inspector-history-many-old"),
             Null = false,

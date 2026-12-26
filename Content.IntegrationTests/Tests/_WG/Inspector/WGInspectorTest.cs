@@ -143,6 +143,43 @@ public sealed class WGInspectorTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>A transform is only looked at, malformed requests are refused, and an undo keeps what came after the change.</summary>
+    [Test]
+    public async Task GuardedAndMalformed()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        var (entMan, inspector, session, _) = await Setup(pair);
+        var map = await pair.CreateTestMap();
+
+        await pair.Server.WaitAssertion(() =>
+        {
+            var uid = entMan.SpawnEntity(Thing, map.GridCoords);
+            var net = entMan.GetNetEntity(uid);
+            var parent = entMan.GetComponent<TransformComponent>(uid).ParentUid;
+            var loop = new WGInspectorChangeRequest { Entity = net, Path = new WGInspectorPath("Transform", "_parent"), Text = net.ToString() };
+            Assert.That(inspector.TryChange(session, loop).Ok, Is.False, "An entity was made its own parent.");
+            Assert.That(entMan.GetComponent<TransformComponent>(uid).ParentUid, Is.EqualTo(parent));
+            var view = inspector.View(session, new WGInspectorViewRequest { Entity = net, Component = "Transform" })!;
+            Assert.That(view.Rows.Any(row => row.Editable), Is.False);
+
+            Assert.That(inspector.TryChange(session, new WGInspectorChangeRequest { Entity = net, Path = null! }).Ok, Is.False);
+            var broken = new WGInspectorViewRequest { Entity = net, Component = "Tag", Search = null!, Open = null!, Pins = new List<WGInspectorPath> { null! } };
+            Assert.That(inspector.View(session, broken)!.Rows, Is.Not.Empty);
+
+            // Another tag added after the change must survive its undo.
+            var add = new WGInspectorChangeRequest { Entity = net, Path = Tags, Op = WGInspectorOp.Add, Text = "AICoreElectronics" };
+            Assert.That(inspector.TryChange(session, add).Ok, Is.True);
+            var tags = entMan.System<TagSystem>();
+            tags.AddTag(uid, "AirAlarmElectronics");
+            Assert.That(inspector.TryUndo(session, inspector.LastChange(session)!.Value).Ok, Is.False);
+            Assert.That(tags.HasTag(uid, "AirAlarmElectronics"), Is.True);
+
+            entMan.DeleteEntity(uid);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>With Debug alone an admin sees values and changes none; without a flag there is no answer at all.</summary>
     [Test]
     public async Task FlagsAreCheckedOnEveryRequest()

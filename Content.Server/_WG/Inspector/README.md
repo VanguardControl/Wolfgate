@@ -29,7 +29,9 @@ Putting a new item into a container also needs Spawn.
 
 - The client's values are read only, through `IViewVariablesManager`, since client code may not use reflection.
   Dictionaries are compared by size, and entries of dictionaries and sets have no client value.
-- The entries of `ContainerManagerComponent` can't be edited as fields. Use its card.
+- Fields the engine keeps in step with its own trees, contacts and grids can only be looked at: all of a transform,
+  containers, fixtures, joints and user interfaces, and most of physics, maps, grids and metadata (`Guarded` in
+  `WGInspectorSystem.Path.cs`). Move an entity with the teleport commands, and change containers from their card.
 - Removing a component can't be undone. Put Back adds it again with the prototype's values.
 - Undo is kept until the round ends, 100 steps for each member of staff. A list that changed since isn't put back.
 - A change to many entities reaches at most 500, 20 in each tick, and one runs at a time for each member of staff. It is

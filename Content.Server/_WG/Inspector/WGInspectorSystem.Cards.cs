@@ -46,7 +46,8 @@ public sealed partial class WGInspectorSystem
             return refusal;
 
         var uid = found.Value;
-        if (!Factory.TryGetRegistration(request.Component, out var registration)
+        if (request is not { Component: not null, Action: not null, Target: not null, Prototype: not null, Number: not null }
+            || !Factory.TryGetRegistration(request.Component, out var registration)
             || !HasComp(uid, registration.Type)
             || !_cards.TryGetValue(registration.Name, out var card)
             || Card(uid, registration.Name) is not { } state)

@@ -15,7 +15,7 @@ public sealed partial class WGInspectorSystem
             return refusal;
 
         var uid = found.Value;
-        if (!TryResolve(uid, request.Path, out var target))
+        if (request.Text is null || request.Key is null || !TryResolve(uid, request.Path, out var target))
             return Refuse("wg-inspector-refuse-path");
 
         // The place of an entry can belong to another one by now.
@@ -242,7 +242,7 @@ public sealed partial class WGInspectorSystem
 
         var uid = target.Uid;
         var path = target.Path;
-        var after = TryResolve(uid, path, out var changed) ? _format.Format(changed.Last.Value) : default;
+        var after = TryResolve(uid, path, out var changed) && changed.Last.Value is IEnumerable now ? Copy(now) : null;
         Remember(user, uid, Label(path), old, @new, undoer => UndoEntries(undoer, uid, path, list, before, after));
         return Done(action == "add" ? "wg-inspector-done-entry-added" : "wg-inspector-done-entry-removed", ("field", Label(path)));
     }
@@ -253,15 +253,16 @@ public sealed partial class WGInspectorSystem
         WGInspectorPath path,
         IEnumerable original,
         List<object?> before,
-        WGInspectorValue after)
+        List<object?>? after)
     {
         if (TerminatingOrDeleted(uid) || !TryResolve(uid, path, out var target) || target.Last.Value is not IEnumerable list || !target.Last.EntriesWritable)
             return Refuse("wg-inspector-refuse-undo-gone");
 
         // Someone, or the game, changed it since: putting the old list back would lose that.
-        if (!WGInspectorValue.Same(_format.Format(list), after))
+        if (after == null || !SameEntries(Copy(list), after))
             return Refuse("wg-inspector-refuse-undo-changed");
 
+        var current = Show(list);
         try
         {
             switch (list)
@@ -307,8 +308,26 @@ public sealed partial class WGInspectorSystem
         }
 
         MarkDirty(target);
-        Audit(user, target, "undo", Show(after), TryResolve(uid, path, out var restored) ? Show(restored.Last.Value) : string.Empty);
+        Audit(user, target, "undo", current, TryResolve(uid, path, out var restored) ? Show(restored.Last.Value) : string.Empty);
         return Done("wg-inspector-done-undo");
+    }
+
+    /// <summary>Whether two copies of a list have the same entries in the same places.</summary>
+    private static bool SameEntries(List<object?> a, List<object?> b)
+    {
+        if (a.Count != b.Count)
+            return false;
+
+        for (var i = 0; i < a.Count; i++)
+        {
+            var same = a[i] is DictionaryEntry left && b[i] is DictionaryEntry right
+                ? Equals(left.Key, right.Key) && Equals(left.Value, right.Value)
+                : Equals(a[i], b[i]);
+            if (!same)
+                return false;
+        }
+
+        return true;
     }
 
     /// <summary>The entries of a list as they are now; of a dictionary, keys and values.</summary>
@@ -349,7 +368,7 @@ public sealed partial class WGInspectorSystem
         return Show(Text(value));
     }
 
-    private static string Show(WGInspectorValue value)
+    private string Show(WGInspectorValue value)
     {
         if (value.Null)
             return Loc.GetString("wg-inspector-none");

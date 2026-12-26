@@ -38,6 +38,12 @@ public sealed partial class WGInspectorSystem : EntitySystem
     [Dependency] private IViewVariablesManager _vvm = default!;
     [Dependency] private SharedMindSystem _mind = default!;
 
+    /// <summary>The longest name of a component, and the longest search, that is looked at.</summary>
+    private const int MaxName = 200;
+
+    /// <summary>How many values can be open at once.</summary>
+    private const int MaxOpen = 300;
+
     /// <summary>How many changes are kept for each member of staff to take back.</summary>
     private const int MaxHistory = 100;
 
@@ -56,6 +62,9 @@ public sealed partial class WGInspectorSystem : EntitySystem
         public required string Text;
         public required string Old;
         public required string New;
+
+        /// <summary>Whether it reached many entities, so that it is listed on all of them and outlives this one.</summary>
+        public bool Many;
 
         /// <summary>Takes the change back and says how it went; null if nothing can.</summary>
         public Func<ICommonSession, WGInspectorOutcome>? Undo;
@@ -86,8 +95,14 @@ public sealed partial class WGInspectorSystem : EntitySystem
 
     private void OnRoundRestart(RoundRestartCleanupEvent args)
     {
-        _history.Clear();
+        // A change that is cut off is still logged with what it reached.
+        foreach (var job in _jobs)
+        {
+            Finish(job, false);
+        }
+
         _jobs.Clear();
+        _history.Clear();
     }
 
     private void OnView(WGInspectorViewRequest request, EntitySessionEventArgs args)
@@ -103,7 +118,7 @@ public sealed partial class WGInspectorSystem : EntitySystem
 
     private void OnUndo(WGInspectorUndoRequest request, EntitySessionEventArgs args)
     {
-        Reply(args.SenderSession, request.Entity, null, TryUndo(args.SenderSession, request.Id));
+        Reply(args.SenderSession, request.Entity, null, TryUndo(args.SenderSession, request.Id, request.Entity));
     }
 
     private void OnComponent(WGInspectorComponentRequest request, EntitySessionEventArgs args)
@@ -163,12 +178,12 @@ public sealed partial class WGInspectorSystem : EntitySystem
         return false;
     }
 
-    private static WGInspectorOutcome Refuse(string message, params (string, object)[] arguments)
+    private WGInspectorOutcome Refuse(string message, params (string, object)[] arguments)
     {
         return new WGInspectorOutcome(false, Loc.GetString(message, arguments));
     }
 
-    private static WGInspectorOutcome Done(string message, params (string, object)[] arguments)
+    private WGInspectorOutcome Done(string message, params (string, object)[] arguments)
     {
         return new WGInspectorOutcome(true, Loc.GetString(message, arguments));
     }
@@ -183,7 +198,7 @@ public sealed partial class WGInspectorSystem : EntitySystem
         for (var i = changes.Count - 1; i >= 0; i--)
         {
             var change = changes[i];
-            if (change.Entity == uid)
+            if (change.Entity == uid || change.Many)
             {
                 rows.Add(new WGInspectorHistoryRow
                 {
@@ -199,7 +214,7 @@ public sealed partial class WGInspectorSystem : EntitySystem
         return rows;
     }
 
-    private void Remember(ICommonSession user, EntityUid uid, string text, string old, string @new, Func<ICommonSession, WGInspectorOutcome>? undo)
+    private void Remember(ICommonSession user, EntityUid uid, string text, string old, string @new, Func<ICommonSession, WGInspectorOutcome>? undo, bool many = false)
     {
         if (!_history.TryGetValue(user.UserId, out var changes))
             _history[user.UserId] = changes = new List<Change>();
@@ -215,11 +230,12 @@ public sealed partial class WGInspectorSystem : EntitySystem
             Old = Shorten(old),
             New = Shorten(@new),
             Undo = undo,
+            Many = many,
         });
     }
 
     /// <summary>Takes back one change of the sender's own. It leaves the list only once it worked.</summary>
-    public WGInspectorOutcome TryUndo(ICommonSession user, int id)
+    public WGInspectorOutcome TryUndo(ICommonSession user, int id, NetEntity window = default)
     {
         if (!CanChange(user))
             return CanLook(user) ? Refuse("wg-inspector-refuse-flag") : Silent;
@@ -228,8 +244,14 @@ public sealed partial class WGInspectorSystem : EntitySystem
             return Refuse("wg-inspector-refuse-undo-unknown");
 
         var outcome = undo(user);
-        if (outcome.Ok)
-            changes.Remove(found);
+        if (!outcome.Ok)
+            return outcome;
+
+        changes.Remove(found);
+
+        // One to many ends later, and tells the window it was undone from.
+        if (window.IsValid() && _jobs.Find(job => job.User == user) is { } started)
+            started.Window = window;
 
         return outcome;
     }
@@ -263,6 +285,9 @@ public sealed partial class WGInspectorSystem : EntitySystem
             return refusal;
 
         var uid = found.Value;
+        if (request.Component is null)
+            return Refuse("wg-inspector-refuse-path");
+
         if (!Factory.TryGetRegistration(request.Component, out var registration))
             return Refuse("wg-inspector-refuse-component-unknown", ("component", Shorten(request.Component)));
 
@@ -329,6 +354,19 @@ public sealed partial class WGInspectorSystem : EntitySystem
             : null;
     }
 
+    /// <summary>The paths of a request that can be used at all, up to a limit.</summary>
+    private static IEnumerable<WGInspectorPath> Sane(List<WGInspectorPath>? paths, int max)
+    {
+        return (paths ?? new List<WGInspectorPath>()).Where(IsSane).Take(max);
+    }
+
+    /// <summary>Whether a path sent by a client has all its parts, at a length that can lead somewhere.</summary>
+    private static bool IsSane(WGInspectorPath? path)
+    {
+        return path is { Component: { Length: > 0 and <= MaxName }, Steps: { Length: > 0 and <= MaxDepth } steps }
+            && Array.TrueForAll(steps, step => step is { Length: > 0 and <= WGInspectorFormat.MaxText });
+    }
+
     /// <summary>What the window shows of an entity, or null if the viewer may not look.</summary>
     public WGInspectorView? View(ICommonSession user, WGInspectorViewRequest request)
     {
@@ -359,11 +397,11 @@ public sealed partial class WGInspectorSystem : EntitySystem
         if (request.Component != null && Factory.TryGetRegistration(request.Component, out var registration)
             && EntityManager.TryGetComponent(uid, registration, out var component))
         {
-            AddRows(view.Rows, uid, registration, component, request.Open, view.CanChange);
+            AddRows(view.Rows, uid, registration, component, Sane(request.Open, MaxOpen), view.CanChange);
             view.Card = Card(uid, registration.Name);
         }
 
-        foreach (var pin in request.Pins.Take(MaxPins))
+        foreach (var pin in Sane(request.Pins, MaxPins))
         {
             if (PinRow(uid, pin, view.CanChange) is { } row)
                 view.Pins.Add(row);

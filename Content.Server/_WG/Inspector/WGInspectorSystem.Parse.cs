@@ -8,6 +8,8 @@ using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization.Markdown;
 using Robust.Shared.Serialization.Markdown.Value;
 using Robust.Shared.Utility;
+using YamlDotNet.Core;
+using YamlDotNet.Core.Events;
 using YamlDotNet.RepresentationModel;
 
 namespace Content.Server._WG.Inspector;
@@ -16,6 +18,9 @@ public sealed partial class WGInspectorSystem
 {
     /// <summary>The longest text read as a value.</summary>
     private const int MaxInput = WGInspectorFormat.MaxText;
+
+    /// <summary>How deep lists and objects may stand in each other in a text.</summary>
+    private const int MaxNesting = 16;
 
     /// <summary>
     /// Reads a text as a value of a type. Anything that doesn't fit is refused with a reason, before anything is written.
@@ -282,6 +287,12 @@ public sealed partial class WGInspectorSystem
             DataNode node = new ValueDataNode(text.Trim());
             if (!type.IsValueType)
             {
+                if (!IsPlain(text))
+                {
+                    reason = Loc.GetString("wg-inspector-refuse-yaml", ("max", MaxNesting));
+                    return false;
+                }
+
                 var stream = new YamlStream();
                 stream.Load(new StringReader(text));
                 if (stream.Documents.Count != 1)
@@ -313,6 +324,29 @@ public sealed partial class WGInspectorSystem
         value = null;
         reason = Loc.GetString("wg-inspector-refuse-format", ("type", type.Name));
         return false;
+    }
+
+    /// <summary>Whether a text has no anchors or aliases, which can grow without end, and isn't nested too deep.</summary>
+    private static bool IsPlain(string text)
+    {
+        var parser = new Parser(new StringReader(text));
+        var depth = 0;
+        while (parser.MoveNext())
+        {
+            switch (parser.Current)
+            {
+                case AnchorAlias:
+                case NodeEvent { Anchor.IsEmpty: false }:
+                    return false;
+                case MappingStart or SequenceStart when ++depth > MaxNesting:
+                    return false;
+                case MappingEnd or SequenceEnd:
+                    depth--;
+                    break;
+            }
+        }
+
+        return true;
     }
 
     /// <summary>Whether a position, size or angle has only real numbers in it. Anything else breaks physics for everyone.</summary>

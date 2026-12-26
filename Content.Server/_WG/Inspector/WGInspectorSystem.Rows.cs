@@ -16,7 +16,10 @@ public sealed partial class WGInspectorSystem
     {
         var rows = new List<WGInspectorComponentRow>();
         var original = MetaData(uid).EntityPrototype?.Components;
-        var search = request.Search.Trim();
+        var search = (request.Search ?? string.Empty).Trim();
+        if (search.Length > MaxName)
+            search = search[..MaxName];
+
         foreach (var component in AllComps(uid))
         {
             if (component.Deleted || !Factory.TryGetRegistration(component.GetType(), out var registration))
@@ -99,7 +102,7 @@ public sealed partial class WGInspectorSystem
         EntityUid uid,
         ComponentRegistration registration,
         IComponent component,
-        List<WGInspectorPath> open,
+        IEnumerable<WGInspectorPath> open,
         bool canChange)
     {
         var opened = new HashSet<string>();
@@ -113,8 +116,8 @@ public sealed partial class WGInspectorSystem
             Original(uid, registration.Name),
             new WGInspectorPath { Component = registration.Name },
             opened,
-            canChange && !IsReadOnly(registration.Type),
-            canChange && !IsReadOnly(registration.Type));
+            canChange,
+            canChange);
     }
 
     /// <summary>
@@ -142,8 +145,10 @@ public sealed partial class WGInspectorSystem
             if (value != null && _members.IsHidden(value.GetType()))
                 continue;
 
-            var canSet = writable && member.Access && member.Settable;
-            var canList = writable && member.Access && value != null && TakesChanges(value);
+            // Decided by the field of the component, for everything below it too.
+            var may = path.Steps.Length > 0 || MayChange(owner.GetType(), member.Name);
+            var canSet = may && writable && member.Access && member.Settable;
+            var canList = may && writable && member.Access && value != null && TakesChanges(value);
             var row = Describe(path.Below(member.Name), member.Name, member.Type, member, value, canSet, canList);
             object? originalValue = null;
             if (original != null && member.Data)
@@ -154,7 +159,7 @@ public sealed partial class WGInspectorSystem
             }
 
             rows.Add(row);
-            AddBelow(rows, row, value, originalValue, open, canSet, canList, allowed);
+            AddBelow(rows, row, value, originalValue, open, canSet, canList, allowed && may);
         }
     }
 
@@ -199,6 +204,9 @@ public sealed partial class WGInspectorSystem
             var twice = new HashSet<string>();
             foreach (var key in dictionary.Keys)
             {
+                if (keys.Count >= MaxEntries)
+                    break;
+
                 if (_format.TrySimple(key, out var text) && !keys.TryAdd(text, key))
                     twice.Add(text);
             }
@@ -224,9 +232,17 @@ public sealed partial class WGInspectorSystem
         }
 
         var seen = new HashSet<string>();
+        var looked = 0;
         foreach (var item in list)
         {
-            if (item != null && _format.TrySimple(item, out var text) && seen.Add(text) && !AddEntry($"={text}", string.Empty, item))
+            if (++looked > MaxEntries)
+                return;
+
+            // The text is part of the path, so an address is left out altogether.
+            if (item == null || !_format.TrySimple(item, out var text) || WGInspectorMembers.IsAddress(text) || !seen.Add(text))
+                continue;
+
+            if (!AddEntry($"={text}", string.Empty, item))
                 return;
         }
 

@@ -19,39 +19,54 @@ public sealed partial class WGInspectorSolutionCard : WGInspectorCard
 
     public override void Fill(EntityUid uid, List<WGInspectorCardLine> lines)
     {
-        foreach (var (name, entity) in Solutions(uid))
+        if (!Entities.TryGetComponent<SolutionContainerManagerComponent>(uid, out var manager))
+            return;
+
+        // Looking makes nothing: a solution still left as data is shown from its data, and made once it is changed.
+        var solutions = Sys<SharedSolutionContainerSystem>();
+        foreach (var (name, entity) in solutions.EnumerateSolutions((uid, manager), false, false))
         {
-            var solution = entity.Comp.Solution;
-            var fill = Button("fill", name, "wg-inspector-card-solution-fill", "fill-drip");
-            fill.Input = WGInspectorInput.PrototypeAndNumber;
-            fill.ProtoKind = "reagent";
-            fill.Number = Number(solution.AvailableVolume.Float());
+            if (name != null)
+                AddLines(lines, name, entity.Comp.Solution, Entities.GetNetEntity(entity.Owner));
+        }
 
-            var line = new WGInspectorCardLine
-            {
-                Text = Loc.GetString("wg-inspector-card-solution-name",
-                    ("name", name),
-                    ("volume", Number(solution.Volume.Float())),
-                    ("max", Number(solution.MaxVolume.Float()))),
-                Link = Entities.GetNetEntity(entity.Owner),
-                Buttons = { fill },
-            };
-            if (solution.Volume > FixedPoint2.Zero)
-                line.Buttons.Add(Button("empty", name, "wg-inspector-card-solution-empty", "eraser"));
+        foreach (var (name, solution) in solutions.EnumerateSolutions(manager))
+        {
+            AddLines(lines, name, solution, null);
+        }
+    }
 
-            lines.Add(line);
-            foreach (var reagent in solution.Contents)
+    private void AddLines(List<WGInspectorCardLine> lines, string name, Solution solution, NetEntity? link)
+    {
+        var fill = Button("fill", name, "wg-inspector-card-solution-fill", "fill-drip");
+        fill.Input = WGInspectorInput.PrototypeAndNumber;
+        fill.ProtoKind = "reagent";
+        fill.Number = Number(solution.AvailableVolume.Float());
+
+        var line = new WGInspectorCardLine
+        {
+            Text = Loc.GetString("wg-inspector-card-solution-name",
+                ("name", name),
+                ("volume", Number(solution.Volume.Float())),
+                ("max", Number(solution.MaxVolume.Float()))),
+            Link = link,
+            Buttons = { fill },
+        };
+        if (solution.Volume > FixedPoint2.Zero)
+            line.Buttons.Add(Button("empty", name, "wg-inspector-card-solution-empty", "eraser"));
+
+        lines.Add(line);
+        foreach (var reagent in solution.Contents)
+        {
+            var id = reagent.Reagent.Prototype;
+            lines.Add(new WGInspectorCardLine
             {
-                var id = reagent.Reagent.Prototype;
-                lines.Add(new WGInspectorCardLine
-                {
-                    Text = Loc.GetString("wg-inspector-card-solution-reagent",
-                        ("name", _prototypes.TryIndex<ReagentPrototype>(id, out var prototype) ? prototype.LocalizedName : id),
-                        ("amount", Number(reagent.Quantity.Float()))),
-                    Depth = 1,
-                    Buttons = { Button("remove", $"{name}\n{id}", "wg-inspector-card-solution-remove", "xmark") },
-                });
-            }
+                Text = Loc.GetString("wg-inspector-card-solution-reagent",
+                    ("name", _prototypes.TryIndex<ReagentPrototype>(id, out var prototype) ? prototype.LocalizedName : id),
+                    ("amount", Number(reagent.Quantity.Float()))),
+                Depth = 1,
+                Buttons = { Button("remove", $"{name}\n{id}", "wg-inspector-card-solution-remove", "xmark") },
+            });
         }
     }
 
@@ -110,34 +125,16 @@ public sealed partial class WGInspectorSolutionCard : WGInspectorCard
         return true;
     }
 
+    /// <summary>A solution by its name, made now if it was still left as data.</summary>
     private bool TryFind(EntityUid uid, string name, out Entity<SolutionComponent> solution)
     {
-        foreach (var (other, entity) in Solutions(uid))
-        {
-            if (other != name)
-                continue;
-
-            solution = entity;
-            return true;
-        }
-
         solution = default;
-        return false;
-    }
+        if (!Entities.TryGetComponent<SolutionContainerManagerComponent>(uid, out var manager)
+            || !Sys<SharedSolutionContainerSystem>().TryGetSolution((uid, manager), name, out var entity))
+            return false;
 
-    private List<(string Name, Entity<SolutionComponent> Entity)> Solutions(EntityUid uid)
-    {
-        var list = new List<(string Name, Entity<SolutionComponent> Entity)>();
-        if (!Entities.TryGetComponent<SolutionContainerManagerComponent>(uid, out var manager))
-            return list;
-
-        foreach (var (name, entity) in Sys<SharedSolutionContainerSystem>().EnumerateSolutions((uid, manager), false))
-        {
-            if (name != null)
-                list.Add((name, entity));
-        }
-
-        return list;
+        solution = entity.Value;
+        return true;
     }
 
     private static string Describe(Solution solution)
