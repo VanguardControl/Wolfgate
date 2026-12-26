@@ -218,8 +218,27 @@ public sealed class WGAiSightTest
         });
         await pair.RunTicksSync(60);
 
+        // A computer runs on for a while on the battery inside it, and reports as long as it does.
         await server.WaitAssertion(() =>
-            Assert.That(reach.InRangeAndAccessible(brain, console), Is.False, "A machine without power reports."));
+        {
+            Assert.That(power.IsPowered(console), Is.True, "Precondition: a computer has a battery of its own.");
+            Assert.That(reach.InRangeAndAccessible(brain, console), Is.True, "A computer on its own battery doesn't report.");
+            entMan.System<BatterySystem>().SetCharge(console, 0f);
+        });
+
+        var powered = true;
+        for (var i = 0; i < 60 && powered; i++)
+        {
+            await pair.RunTicksSync(1);
+            await server.WaitPost(() => powered = power.IsPowered(console));
+        }
+
+        // In the very tick it goes out, without waiting for the next reading of the ship's machines.
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(powered, Is.False, "Precondition: the console has lost its power.");
+            Assert.That(reach.InRangeAndAccessible(brain, console), Is.False, "A machine without power reports.");
+        });
         await pair.CleanReturnAsync();
     }
 
