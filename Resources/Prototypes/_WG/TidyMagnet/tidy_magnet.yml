@@ -42,6 +42,8 @@
     interfaces:
       enum.WGTidyMagnetUiKey.Key:
         type: WGTidyMagnetBoundUserInterface
+        # Staff walk off to the drop-off with the window open.
+        interactionRange: 0
   - type: Sprite
     sprite: _WG/AsteroidMining/Structures/ore_magnet.rsi
     layers: &layers

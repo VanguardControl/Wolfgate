@@ -29,6 +29,15 @@
 
   To choose the disposal unit for a full pile, use the multitool on the magnet [color=orange]twice[/color], then on the unit.
 
+  ## For Admins
+  You need the Spawn or Mapping flag. It works as an admin ghost and in a body.
+
+  - Right-click a wall and choose [color=orange]Place Tidy Magnet Here[/color] under Admin. On a floor tile, right-click yourself to use the wall beside you.
+  - Click the place things should go. The outline is green if it fits. A right-click or Escape cancels.
+  - [color=green]Set Drop-Off[/color] and [color=green]Set Disposal Unit[/color] in the window change them later.
+  - A magnet placed in a round is gone when the round ends, unless the map or ship it's on is saved.
+  - [color=orange]Remove Tidy Magnet[/color], in the same menu, deletes it and leaves its pile.
+
   ## What It Leaves Alone
   - Bodies, body parts and organs, and anything a player is in or could take over
   - Live explosives, mines, nuclear items and anything wanted for an objective

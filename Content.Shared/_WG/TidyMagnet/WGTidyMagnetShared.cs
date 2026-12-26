@@ -1,4 +1,5 @@
 using System.Numerics;
+using Robust.Shared.Map;
 using Robust.Shared.Serialization;
 
 namespace Content.Shared._WG.TidyMagnet;
@@ -67,6 +68,14 @@ public sealed partial class WGTidyMagnetSettings
     public WGTidyMagnetSettings Clone()
     {
         return (WGTidyMagnetSettings) MemberwiseClone();
+    }
+
+    /// <summary>The values in one line, for the admin log.</summary>
+    public string Describe()
+    {
+        var area = Rectangle ? $"rectangle N{North} S{South} W{West} E{East}" : $"circle {Reach} m";
+        return $"{(Enabled ? "on" : "off")}, {area}, through walls {ThroughWalls}, lying {LyingSeconds} s, wait {Wait} s, " +
+               $"still {StillSeconds} s, pile {PileLimit}, overflow {Overflow}, laser {LaserTrash}, kinds {Kinds}";
     }
 
     /// <summary>A copy with every value held to what the machine allows, or null if a number isn't one.</summary>
@@ -174,7 +183,12 @@ public sealed class WGTidyMagnetState(
     bool pass,
     string? overflow,
     bool overflowLinked,
-    bool serverSet) : BoundUserInterfaceState
+    bool serverSet,
+    Vector2? overflowSpot,
+    float targetRange,
+    bool staffOnly,
+    bool placedThisRound,
+    NetEntity? pickFor) : BoundUserInterfaceState
 {
     public readonly WGTidyMagnetSettings Settings = settings;
     public readonly WGTidyMagnetStatus Status = status;
@@ -201,6 +215,33 @@ public sealed class WGTidyMagnetState(
 
     /// <summary>Whether the server's own values stand in for some of these settings.</summary>
     public readonly bool ServerSet = serverSet;
+
+    /// <summary>Where the disposal unit is, in the grid's coordinates; null while there is none.</summary>
+    public readonly Vector2? OverflowSpot = overflowSpot;
+
+    /// <summary>The furthest the target and the disposal unit may stand from the machine, in metres.</summary>
+    public readonly float TargetRange = targetRange;
+
+    /// <summary>Whether this is a station's magnet, which staff point at things in the world.</summary>
+    public readonly bool StaffOnly = staffOnly;
+
+    /// <summary>Whether an admin placed it in this round, so it is gone with the round.</summary>
+    public readonly bool PlacedThisRound = placedThisRound;
+
+    /// <summary>The admin who just placed it, and picks its drop-off next.</summary>
+    public readonly NetEntity? PickFor = pickFor;
+}
+
+/// <summary>
+/// Staff clicked the drop-off, or with <paramref name="overflow"/> the disposal unit, in the world: a thing, or the floor
+/// at that spot if there is none.
+/// </summary>
+[Serializable, NetSerializable]
+public sealed class WGTidyMagnetPickMessage(bool overflow, NetEntity? target, NetCoordinates spot) : BoundUserInterfaceMessage
+{
+    public readonly bool Overflow = overflow;
+    public readonly NetEntity? Target = target;
+    public readonly NetCoordinates Spot = spot;
 }
 
 /// <summary>Asks to replace the magnet's settings.</summary>

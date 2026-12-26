@@ -16,6 +16,8 @@ public sealed partial class WGTidyMagnetWindow : FancyWindow
     public event Action<bool>? OnPass;
     /// <summary>Raised to drop the link to the target, or with true the link to the disposal unit.</summary>
     public event Action<bool>? OnClearTarget;
+    /// <summary>Raised to pick the target in the world, or with true the disposal unit; again to call it off.</summary>
+    public event Action<bool>? OnPick;
 
     /// <summary>The settings as they are set in the window, for the drawn area.</summary>
     public WGTidyMagnetSettings Edited { get; private set; } = new();
@@ -64,6 +66,17 @@ public sealed partial class WGTidyMagnetWindow : FancyWindow
         PassButton.OnPressed += _ => OnPass?.Invoke(State?.Pass != true);
         ClearTargetButton.OnPressed += _ => OnClearTarget?.Invoke(false);
         ClearOverflowButton.OnPressed += _ => OnClearTarget?.Invoke(true);
+        PickTargetButton.OnPressed += _ => OnPick?.Invoke(false);
+        PickUnitButton.OnPressed += _ => OnPick?.Invoke(true);
+        RoundLabel.SetMessage(Loc.GetString("wg-tidy-magnet-round-only"));
+        ShowPicking(null);
+    }
+
+    /// <summary>Shows on the buttons what is being picked: the disposal unit, the target, or nothing.</summary>
+    public void ShowPicking(bool? overflow)
+    {
+        PickTargetButton.Text = Loc.GetString(overflow == false ? "wg-tidy-magnet-pick-cancel" : "wg-tidy-magnet-pick-target");
+        PickUnitButton.Text = Loc.GetString(overflow == true ? "wg-tidy-magnet-pick-cancel" : "wg-tidy-magnet-pick-unit");
     }
 
     /// <summary>
@@ -95,7 +108,12 @@ public sealed partial class WGTidyMagnetWindow : FancyWindow
             WallsCheck.Visible = !state.Hull;
             StillRow.Visible = state.Hull;
             PassButton.Visible = state.Hull;
+            PickTargetButton.Visible = state.StaffOnly;
+            PickUnitButton.Visible = state.StaffOnly;
+            TargetHelp.Visible = !state.StaffOnly;
         }
+
+        RoundLabel.Visible = state.PlacedThisRound;
 
         var changed = first || !Same(State!.Settings, state.Settings);
         State = state;

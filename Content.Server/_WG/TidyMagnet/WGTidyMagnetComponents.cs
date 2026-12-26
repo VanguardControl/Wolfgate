@@ -79,6 +79,12 @@ public sealed partial class WGTidyMagnetComponent : Component
     [DataField] public float IdleLoad = 200f;
     [DataField] public float WorkingLoad = 4000f;
 
+    /// <summary>An admin placed it in this round. Not saved, so one that comes with a map is no longer marked.</summary>
+    public bool PlacedThisRound;
+
+    /// <summary>The admin who just placed it and is asked for its drop-off when the window opens.</summary>
+    public EntityUid? PickFor;
+
     public WGTidyMagnetStatus Status = WGTidyMagnetStatus.Off;
     public TimeSpan NextScan;
     public TimeSpan NextPickup;

@@ -4,12 +4,12 @@ Machines that pick up loose items and bring them to one place, with the ore magn
 
 - **Tidy magnet** (`WGTidyMagnet`): a wall unit for stations. It clears the floor of its own grid in a circle or a
   rectangle. Two hang by the cryotubes on Caelestinus Central, one for the hallway and the northern dressing rooms and
-  one for the southern ones. Both fill the rack at the end of that hallway. It has no board or recipe, so mappers and
-  admins place it.
+  one for the southern ones. Both fill the rack at the end of that hallway. It has no board or recipe: staff map it or
+  place it from the right-click menu.
 - **Hull tidy magnet** (`WGHullTidyMagnet`): a machine for ships. It clears the outside of its own ship into one pile.
   The board is printed at a circuit imprinter; flatpack vendors sell it ready made.
 
-Clicking a magnet opens its settings, and the window draws its area in the world. A multitool used on the magnet and then
+Clicking a magnet opens its settings. While the window is open, its area, drop-off and disposal unit are marked in the world. A multitool used on the magnet and then
 on a rack, table, crate, bag, disposal unit or floor tile links the target. With no link, things go on the tile in front.
 Only staff open or change the station unit (`staffOnly`): an active admin with the Spawn or Mapping flag, as a ghost or in a
 body. It takes no damage and can't be unanchored or taken apart. The ship unit takes whoever the ship's access list admits.
@@ -20,7 +20,8 @@ trash with a laser where it lies: empty wrappers, bottles, peels and butts.
 
 Entry points: `WGTidyMagnetSystem`, in parts: the walk, scans and holds; `Rules` (what is done with an item); `Targets`
 (where it goes and whether there is room); `Pile` (the pile and its overflow); `Laser`; `Hull` (the outside of a ship); `Ui`
-(the window and linking). `WGTidyMagnetRulesPrototype` holds the rules.
+(the window, linking and picking); `Staff` (the admin verbs). On the client, `WGTidyMagnetPickSystem` does the picking in the
+world. `WGTidyMagnetRulesPrototype` holds the rules.
 
 Every sprite and sound belongs to another part of the game: the ore magnet for both units,
 the red laser's beam, a smoke puff and the laser gun's shot. All are named in
@@ -51,6 +52,22 @@ the red laser's beam, a smoke puff and the laser gun's shot. All are named in
 A cvar at its default (0, or -1 for the two switches and the price) leaves each magnet to its own setting. Any other value is
 used in place of it on every magnet, and the window says that the server sets some values. The cvars don't change what is
 saved.
+
+## Setting One Up in a Round
+
+For admins with the Spawn or Mapping flag, as a ghost or in a body:
+
+1. Right-click a wall and choose Admin, Place Tidy Magnet Here. The magnet faces the wall's open side nearest to you. On
+   a floor tile, right-click yourself instead, and it goes on the nearest wall beside your tile.
+2. The window opens and waits for the drop-off. Click a floor tile, rack, table, crate or bag within 16 metres. The outline
+   under the pointer is green if it fits and red if not, with the reason. A right-click or Escape cancels. The magnet
+   does nothing until it has a drop-off.
+3. Press Set Disposal Unit and click a unit, or leave it at the nearest one.
+4. Change the area and times, and press Apply.
+
+Without a powered cable in reach, a magnet placed this way runs without wiring, like the contract boards. It is gone when the
+round ends, unless the map or ship it stands on is saved. Remove Tidy Magnet, in the same menu, deletes a station magnet and
+leaves its pile. Placing, removing and every change write an admin log line with who and where. The multitool works too.
 
 ## Mapping
 
@@ -113,6 +130,7 @@ Rollback: nothing of value is saved. A ship's magnet comes and goes with the sav
 - [`Content.Server/_WG/TidyMagnet/WGTidyMagnetSystem.Laser.cs`](WGTidyMagnetSystem.Laser.cs)
 - [`Content.Server/_WG/TidyMagnet/WGTidyMagnetSystem.Pile.cs`](WGTidyMagnetSystem.Pile.cs)
 - [`Content.Server/_WG/TidyMagnet/WGTidyMagnetSystem.Rules.cs`](WGTidyMagnetSystem.Rules.cs)
+- [`Content.Server/_WG/TidyMagnet/WGTidyMagnetSystem.Staff.cs`](WGTidyMagnetSystem.Staff.cs)
 - [`Content.Server/_WG/TidyMagnet/WGTidyMagnetSystem.Targets.cs`](WGTidyMagnetSystem.Targets.cs)
 - [`Content.Server/_WG/TidyMagnet/WGTidyMagnetSystem.Ui.cs`](WGTidyMagnetSystem.Ui.cs)
 
@@ -126,6 +144,7 @@ Rollback: nothing of value is saved. A ship's magnet comes and goes with the sav
 
 - [`Content.Client/_WG/TidyMagnet/WGTidyMagnetAreaOverlay.cs`](../../../Content.Client/_WG/TidyMagnet/WGTidyMagnetAreaOverlay.cs)
 - [`Content.Client/_WG/TidyMagnet/WGTidyMagnetBoundUserInterface.cs`](../../../Content.Client/_WG/TidyMagnet/WGTidyMagnetBoundUserInterface.cs)
+- [`Content.Client/_WG/TidyMagnet/WGTidyMagnetPickSystem.cs`](../../../Content.Client/_WG/TidyMagnet/WGTidyMagnetPickSystem.cs)
 - [`Content.Client/_WG/TidyMagnet/WGTidyMagnetWindow.xaml`](../../../Content.Client/_WG/TidyMagnet/WGTidyMagnetWindow.xaml)
 - [`Content.Client/_WG/TidyMagnet/WGTidyMagnetWindow.xaml.cs`](../../../Content.Client/_WG/TidyMagnet/WGTidyMagnetWindow.xaml.cs)
 

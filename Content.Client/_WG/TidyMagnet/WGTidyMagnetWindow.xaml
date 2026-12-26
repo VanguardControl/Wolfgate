@@ -7,6 +7,7 @@
         <!-- What it is doing -->
         <RichTextLabel Name="StatusLabel" HorizontalExpand="True" />
         <Label Name="ServerLabel" Text="{Loc 'wg-tidy-magnet-server-set'}" StyleClasses="LabelSubText" Visible="False" />
+        <RichTextLabel Name="RoundLabel" HorizontalExpand="True" Visible="False" />
         <BoxContainer Orientation="Horizontal" SeparationOverride="8">
             <CheckBox Name="EnabledCheck" HorizontalExpand="True" />
             <Button Name="PassButton" Visible="False" MinWidth="130" />
@@ -20,7 +21,8 @@
                     <Label Name="TargetLabel" HorizontalExpand="True" ClipText="True" />
                     <Button Name="ClearTargetButton" Text="{Loc 'wg-tidy-magnet-target-clear'}" ToolTip="{Loc 'wg-tidy-magnet-target-clear-tooltip'}" />
                 </BoxContainer>
-                <Label Text="{Loc 'wg-tidy-magnet-target-help'}" StyleClasses="LabelSubText" />
+                <Button Name="PickTargetButton" Visible="False" ToolTip="{Loc 'wg-tidy-magnet-pick-target-tooltip'}" />
+                <Label Name="TargetHelp" Text="{Loc 'wg-tidy-magnet-target-help'}" StyleClasses="LabelSubText" />
                 <BoxContainer Orientation="Horizontal" MouseFilter="Pass" ToolTip="{Loc 'wg-tidy-magnet-pile-tooltip'}">
                     <Label Text="{Loc 'wg-tidy-magnet-pile'}" HorizontalExpand="True" />
                     <SpinBox Name="PileSpin" MinWidth="140" />
@@ -30,6 +32,7 @@
                     <Label Name="UnitLabel" HorizontalExpand="True" ClipText="True" />
                     <Button Name="ClearOverflowButton" Text="{Loc 'wg-tidy-magnet-overflow-clear'}" ToolTip="{Loc 'wg-tidy-magnet-overflow-clear-tooltip'}" />
                 </BoxContainer>
+                <Button Name="PickUnitButton" Visible="False" ToolTip="{Loc 'wg-tidy-magnet-pick-unit-tooltip'}" />
 
                 <PanelContainer StyleClasses="LowDivider" Margin="0 4" />
                 <Label Text="{Loc 'wg-tidy-magnet-section-area'}" StyleClasses="LabelHeading" />

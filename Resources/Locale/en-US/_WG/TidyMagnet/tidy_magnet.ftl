@@ -77,11 +77,33 @@ wg-tidy-magnet-apply = Apply
 wg-tidy-magnet-link-start = Now use it on a rack, crate, disposal unit or floor tile.
 wg-tidy-magnet-link-overflow = Now use it on the disposal unit for a full pile's overflow.
 wg-tidy-magnet-link-no-unit = That isn't a disposal unit.
+wg-tidy-magnet-link-no-fit = Things can only go on a floor tile, rack or table, or in a crate or bag.
+wg-tidy-magnet-link-no-floor = There's no open floor there.
 wg-tidy-magnet-linked-overflow = A full pile now overflows into the { $target }.
 wg-tidy-magnet-link-cancelled = The multitool forgets the magnet.
 wg-tidy-magnet-link-other-grid = That isn't on the same ship or station as the magnet.
 wg-tidy-magnet-link-far = That's too far from the magnet. It reaches { $range } metres.
 wg-tidy-magnet-linked = The magnet now fills the { $target }.
 wg-tidy-magnet-linked-floor = The magnet now piles things here.
+
+wg-tidy-magnet-pick-target = Set Drop-Off
+wg-tidy-magnet-pick-target-tooltip = Then click a floor tile, rack, table, crate or bag in the world. Right-click or Escape cancels.
+wg-tidy-magnet-pick-unit = Set Disposal Unit
+wg-tidy-magnet-pick-unit-tooltip = Then click a disposal unit in the world. Right-click or Escape cancels.
+wg-tidy-magnet-pick-cancel = Cancel
+wg-tidy-magnet-pick-floor = This floor tile
+wg-tidy-magnet-label-area = Area
+wg-tidy-magnet-label-target = Drop-Off
+wg-tidy-magnet-label-unit = Disposal Unit
+wg-tidy-magnet-label-unit-nearest = Disposal Unit (Nearest)
+wg-tidy-magnet-round-only = An admin placed this magnet. It's gone when the round ends, unless the map or ship it's on is saved.
+
+wg-tidy-magnet-verb-place = Place Tidy Magnet Here
+wg-tidy-magnet-verb-place-message = Puts a station tidy magnet on this wall, or on the wall beside you, and lets you pick its drop-off.
+wg-tidy-magnet-verb-remove = Remove Tidy Magnet
+wg-tidy-magnet-verb-remove-message = Deletes the magnet. Its pile stays where it is.
+wg-tidy-magnet-placed = Tidy magnet placed. It runs on the cable nearby.
+wg-tidy-magnet-placed-no-power = Tidy magnet placed. There's no powered cable in reach, so it runs without one.
+wg-tidy-magnet-place-no-wall = There's no wall with open floor beside it here.
 
 guide-entry-wg-tidy-magnet = Tidy Magnets

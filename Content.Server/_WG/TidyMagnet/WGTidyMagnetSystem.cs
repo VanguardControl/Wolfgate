@@ -104,6 +104,7 @@ public sealed partial class WGTidyMagnetSystem : EntitySystem
         Subs.CVar(_cfg, WGTidyMagnetCVars.Overflow, value => _overflow = value, true);
         InitializeRules();
         InitializeUi();
+        InitializeStaff();
         // These two change what the rules say, so every verdict is given again.
         Subs.CVar(_cfg, WGTidyMagnetCVars.Laser, value =>
         {

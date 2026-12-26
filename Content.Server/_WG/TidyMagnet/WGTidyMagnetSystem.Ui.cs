@@ -4,8 +4,10 @@ using Content.Shared._WG.TidyMagnet;
 using Content.Shared.Access.Systems;
 using Content.Shared.Administration;
 using Content.Shared.Administration.Managers;
+using Content.Shared.Database;
 using Content.Shared.Examine;
 using Content.Shared.Interaction;
+using Content.Shared.Physics;
 using Content.Shared.Popups;
 using Content.Shared.Tools.Systems;
 using Content.Shared.UserInterface;
@@ -44,6 +46,8 @@ public sealed partial class WGTidyMagnetSystem
             subs.Event<WGTidyMagnetSettingsMessage>(OnSettings);
             subs.Event<WGTidyMagnetPassMessage>(OnPass);
             subs.Event<WGTidyMagnetClearTargetMessage>(OnClearTarget);
+            subs.Event<WGTidyMagnetPickMessage>(OnPick);
+            subs.Event<BoundUIClosedEvent>(OnUiClosed);
         });
     }
 
@@ -140,6 +144,7 @@ public sealed partial class WGTidyMagnetSystem
         if (MayConfigure(ent, args.Actor) && args.Settings.Clamped(ent.Comp.MaxReach) is { } settings)
         {
             ent.Comp.Settings = settings;
+            LogChange(ent, args.Actor, $"settings are now {settings.Describe()}");
             // What was readied under the old settings is looked at again.
             ent.Comp.Ready.Clear();
             ForgetVerdicts(ent.Comp);
@@ -159,6 +164,7 @@ public sealed partial class WGTidyMagnetSystem
         if (TryComp<WGHullTidyMagnetComponent>(ent, out var hull) && MayConfigure(ent, args.Actor))
         {
             hull.PassEnd = args.Start ? _timing.CurTime + hull.PassLimit : null;
+            LogChange(ent, args.Actor, args.Start ? "started a pass" : "stopped the pass");
             ent.Comp.NextScan = _timing.CurTime;
         }
 
@@ -173,6 +179,8 @@ public sealed partial class WGTidyMagnetSystem
                 SetOverflow(ent, null);
             else
                 SetTarget(ent, null, null);
+
+            LogChange(ent, args.Actor, args.Overflow ? "went back to the nearest disposal unit" : "went back to the tile in front");
         }
 
         UpdateUi(ent);
@@ -223,7 +231,12 @@ public sealed partial class WGTidyMagnetSystem
             hull?.PassEnd != null,
             unit is { } name ? Name(name) : null,
             ent.Comp.OverflowUnit != null,
-            ServerSet));
+            ServerSet,
+            unit is { } place ? Transform(place).LocalPosition : null,
+            ent.Comp.TargetRange,
+            ent.Comp.StaffOnly,
+            ent.Comp.PlacedThisRound,
+            GetNetEntity(ent.Comp.PickFor)));
     }
 
     /// <summary>
@@ -284,48 +297,103 @@ public sealed partial class WGTidyMagnetSystem
             return;
         }
 
-        var xform = Transform(machine);
-        if (!TryComp<MapGridComponent>(xform.GridUid, out var grid) ||
-            _transform.GetGrid(args.ClickLocation) != xform.GridUid)
-        {
-            _popup.PopupEntity(Loc.GetString("wg-tidy-magnet-link-other-grid"), args.User, args.User);
-            return;
-        }
-
-        var spot = _transform.WithEntityId(args.ClickLocation, xform.GridUid.Value);
-        var linked = args.Target is { } clicked && KindOfTarget(clicked) != null &&
-                     Transform(clicked).ParentUid == xform.GridUid
-            ? args.Target
-            : null;
-        var place = linked is { } uid ? Transform(uid).LocalPosition : spot.Position;
-        if ((place - xform.LocalPosition).Length() > magnet.TargetRange)
-        {
-            _popup.PopupEntity(Loc.GetString("wg-tidy-magnet-link-far", ("range", (int) magnet.TargetRange)), args.User, args.User);
-            return;
-        }
-
-        if (ent.Comp.Overflow && (linked == null || KindOfTarget(linked.Value) != TidyTargetKind.Disposal))
-        {
-            _popup.PopupEntity(Loc.GetString("wg-tidy-magnet-link-no-unit"), args.User, args.User);
-            return;
-        }
-
         if (!MayConfigure(machine, args.User))
             return;
 
-        var overflow = ent.Comp.Overflow;
-        RemComp(ent, ent.Comp);
-        if (overflow)
+        // A thing that can't be filled stands on a floor tile that can.
+        var clicked = args.Target is { } target && KindOfTarget(target) != null ? args.Target : null;
+        if (TryLink((machine, magnet), args.User, clicked, args.ClickLocation, ent.Comp.Overflow, out var message))
+            RemComp(ent, ent.Comp);
+
+        _popup.PopupEntity(message, args.User, args.User);
+    }
+
+    /// <summary>
+    /// Points a magnet's target or its overflow at a thing, or the target at the floor there. The caller has checked who
+    /// asks; everything about the place is checked here. Gives the line that says what came of it.
+    /// </summary>
+    private bool TryLink(Entity<WGTidyMagnetComponent> ent, EntityUid user, EntityUid? target, EntityCoordinates place, bool overflow,
+        out string message)
+    {
+        var xform = Transform(ent);
+        if (!place.IsValid(EntityManager) || xform.GridUid is not { } gridUid || !TryComp<MapGridComponent>(gridUid, out var grid) ||
+            _transform.GetGrid(place) != gridUid || target is { } thing && Transform(thing).ParentUid != gridUid)
         {
-            SetOverflow((machine, magnet), linked);
-            _popup.PopupEntity(Loc.GetString("wg-tidy-magnet-linked-overflow", ("target", Name(linked!.Value))), args.User, args.User);
-            return;
+            message = Loc.GetString("wg-tidy-magnet-link-other-grid");
+            return false;
         }
 
-        SetTarget((machine, magnet), linked, _map.LocalToTile(xform.GridUid.Value, grid, spot));
-        _popup.PopupEntity(linked is { } target
-                ? Loc.GetString("wg-tidy-magnet-linked", ("target", Name(target)))
-                : Loc.GetString("wg-tidy-magnet-linked-floor"),
-            args.User, args.User);
+        if (overflow && (target == null || KindOfTarget(target.Value) != TidyTargetKind.Disposal))
+        {
+            message = Loc.GetString("wg-tidy-magnet-link-no-unit");
+            return false;
+        }
+
+        var spot = _transform.WithEntityId(place, gridUid);
+        var tile = _map.LocalToTile(gridUid, grid, spot);
+        if (((target is { } there ? Transform(there).LocalPosition : spot.Position) - xform.LocalPosition).Length() > ent.Comp.TargetRange)
+        {
+            message = Loc.GetString("wg-tidy-magnet-link-far", ("range", (int) ent.Comp.TargetRange));
+            return false;
+        }
+
+        if (target == null && (!_map.TryGetTileRef(gridUid, grid, tile, out var floor) || floor.Tile.IsEmpty ||
+                               _turf.IsTileBlocked(floor, CollisionGroup.Impassable)))
+        {
+            message = Loc.GetString("wg-tidy-magnet-link-no-floor");
+            return false;
+        }
+
+        if (overflow)
+            SetOverflow(ent, target);
+        else
+            SetTarget(ent, target, tile);
+
+        var name = target is { } linked ? Name(linked) : null;
+        LogChange(ent, user, overflow ? $"set its disposal unit to {name}" : $"set its drop-off to {name ?? "the floor"} at {tile}");
+        message = overflow
+            ? Loc.GetString("wg-tidy-magnet-linked-overflow", ("target", name!))
+            : name != null
+                ? Loc.GetString("wg-tidy-magnet-linked", ("target", name))
+                : Loc.GetString("wg-tidy-magnet-linked-floor");
+        return true;
+    }
+
+    /// <summary>Takes what staff clicked in the world. The client only offers what fits, and none of that is trusted.</summary>
+    private void OnPick(Entity<WGTidyMagnetComponent> ent, ref WGTidyMagnetPickMessage args)
+    {
+        ent.Comp.PickFor = null;
+        if (!ent.Comp.StaffOnly || !MayConfigure(ent, args.Actor))
+            return;
+
+        EntityUid? target = null;
+        if (args.Target is { } net)
+        {
+            // Something that can't be filled is refused here, not taken for the floor under it.
+            if (!TryGetEntity(net, out target) || KindOfTarget(target.Value) is not { } kind ||
+                !args.Overflow && kind == TidyTargetKind.Disposal)
+            {
+                _popup.PopupCursor(Loc.GetString(args.Overflow ? "wg-tidy-magnet-link-no-unit" : "wg-tidy-magnet-link-no-fit"), args.Actor);
+                UpdateUi(ent);
+                return;
+            }
+        }
+
+        TryLink(ent, args.Actor, target, GetCoordinates(args.Spot), args.Overflow, out var message);
+        _popup.PopupCursor(message, args.Actor);
+        UpdateUi(ent);
+    }
+
+    private void OnUiClosed(Entity<WGTidyMagnetComponent> ent, ref BoundUIClosedEvent args)
+    {
+        if (ent.Comp.PickFor == args.Actor)
+            ent.Comp.PickFor = null;
+    }
+
+    /// <summary>Notes in the admin log who changed a magnet, how and where.</summary>
+    private void LogChange(EntityUid magnet, EntityUid user, string what)
+    {
+        _adminLog.Add(LogType.Action, LogImpact.Medium,
+            $"{ToPrettyString(user):player} changed {ToPrettyString(magnet):magnet} at {Transform(magnet).Coordinates}: {what}");
     }
 }
