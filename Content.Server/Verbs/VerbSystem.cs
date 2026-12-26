@@ -85,6 +85,11 @@ namespace Content.Server.Verbs
             LogVerb(verb, user, target, forced);
 
             base.ExecuteVerb(verb, user, target, forced);
+
+            // WOLFGATE(PlayerPanel) START: what staff do to a player goes on the player's timeline
+            if (Content.Server._WG.PlayerPanel.WGStaffVerbs.CategoryOf(verb) != null)
+                RaiseLocalEvent(new Content.Server._WG.PlayerPanel.WGStaffVerbEvent(user, target, verb));
+            // WOLFGATE END
         }
 
         public void LogVerb(Verb verb, EntityUid user, EntityUid target, bool forced)
