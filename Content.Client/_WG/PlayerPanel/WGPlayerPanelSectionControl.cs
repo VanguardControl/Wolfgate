@@ -20,7 +20,7 @@ public abstract class WGPlayerPanelSectionControl : BoxContainer
     /// <summary>The width of the name column of a <see cref="Line(string, string)"/>.</summary>
     private const float NameWidth = 130;
 
-    private readonly List<(BaseButton Button, string Action, string? ToolTip)> _buttons = new();
+    private readonly List<(BaseButton Button, string Section, string Action, string? ToolTip)> _buttons = new();
     private bool _built;
 
     /// <summary>The id of the server's half.</summary>
@@ -79,11 +79,10 @@ public abstract class WGPlayerPanelSectionControl : BoxContainer
             SubjectChanged();
         }
 
-        // Buttons in a list that was built again have no parent any more.
-        _buttons.RemoveAll(entry => entry.Button.Parent == null);
-        foreach (var (button, action, toolTip) in _buttons)
+        ForgetRemoved();
+        foreach (var (button, section, action, toolTip) in _buttons)
         {
-            Gate(button, action, toolTip);
+            Gate(button, section, action, toolTip);
         }
 
         ViewChanged();
@@ -93,6 +92,7 @@ public abstract class WGPlayerPanelSectionControl : BoxContainer
     public void SetData(WGPlayerPanelData data)
     {
         Show(data);
+        ForgetRemoved();
     }
 
     /// <summary>Asks the server for an action on the player that is open.</summary>
@@ -107,17 +107,17 @@ public abstract class WGPlayerPanelSectionControl : BoxContainer
         OnMessage?.Invoke(new WGPlayerPanelActionMessage(View.User, View.Slot, section, action, args, confirmed));
     }
 
-    /// <summary>Whether the viewer may run an action on what is open.</summary>
-    protected bool Allowed(string action)
+    /// <summary>Whether the viewer may run an action on what is open. It is this section's unless another is named.</summary>
+    protected bool Allowed(string action, string? section = null)
     {
-        return Info.Actions.FirstOrDefault(listed => listed.Id == action) is { Blocked: null } found
+        return Find(section ?? Id, action) is { Blocked: null } found
                && WGPlayerPanelIds.Allowed(View.ViewerFlags, found.Needs, found.Or);
     }
 
     /// <summary>Whether the viewer has this tab, for a button that leads there.</summary>
     protected bool HasTab(string tab)
     {
-        return View.Sections.Any(section => section.Id == tab && section.Tab == tab);
+        return View.Sections.Any(section => section.Id == tab && WGPlayerPanelIds.IsTab(section.Id, section.Tab));
     }
 
     protected void OpenTab(string tab)
@@ -133,17 +133,21 @@ public abstract class WGPlayerPanelSectionControl : BoxContainer
     /// </summary>
     /// <param name="icon">A Font Awesome name.</param>
     /// <param name="args">What to send with it, read when it is pressed.</param>
-    protected Button ActionButton(string action, string? icon = null, Func<WGPlayerPanelArgs?>? args = null, string? toolTip = null)
+    /// <param name="section">The section whose action it is, if that isn't this one.</param>
+    /// <param name="text">A label in place of the action's name.</param>
+    protected Button ActionButton(string action, string? icon = null, Func<WGPlayerPanelArgs?>? args = null, string? toolTip = null,
+        string? section = null, string? text = null)
     {
-        var info = Info.Actions.FirstOrDefault(listed => listed.Id == action);
+        var owner = section ?? Id;
+        var info = Find(owner, action);
         var button = MakeButton(
-            info == null ? action : Loc.GetString(info.Name),
+            text ?? (info == null ? action : Loc.GetString(info.Name)),
             info?.Warning is { } warning ? Loc.GetString(warning) : null,
-            confirmed => Run(action, args?.Invoke(), confirmed),
+            confirmed => RunFor(owner, action, args?.Invoke(), confirmed),
             icon,
             toolTip);
-        _buttons.Add((button, action, toolTip));
-        Gate(button, action, toolTip);
+        _buttons.Add((button, owner, action, toolTip));
+        Gate(button, owner, action, toolTip);
         return button;
     }
 
@@ -235,9 +239,33 @@ public abstract class WGPlayerPanelSectionControl : BoxContainer
 
     #endregion
 
-    private void Gate(BaseButton button, string action, string? toolTip)
+    /// <summary>An action as the server lists it for the viewer; null if they can't see its section.</summary>
+    private WGPlayerPanelActionInfo? Find(string section, string action)
     {
-        var info = Info.Actions.FirstOrDefault(listed => listed.Id == action);
+        var info = section == Id ? Info : View.Sections.FirstOrDefault(listed => listed.Id == section);
+        return info?.Actions.FirstOrDefault(listed => listed.Id == action);
+    }
+
+    /// <summary>Drops the buttons of a list that was built again.</summary>
+    private void ForgetRemoved()
+    {
+        _buttons.RemoveAll(entry => !IsInside(entry.Button));
+    }
+
+    private bool IsInside(Control control)
+    {
+        for (var parent = control.Parent; parent != null; parent = parent.Parent)
+        {
+            if (parent == this)
+                return true;
+        }
+
+        return false;
+    }
+
+    private void Gate(BaseButton button, string section, string action, string? toolTip)
+    {
+        var info = Find(section, action);
         if (info == null)
         {
             button.Disabled = true;

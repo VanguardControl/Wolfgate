@@ -28,6 +28,12 @@ public static class WGPlayerPanelIds
         return text.Length > MaxHandover ? text.Substring(0, MaxHandover) : text;
     }
 
+    /// <summary>Whether a section is a tab of its own. The header stands above the tabs and is never one.</summary>
+    public static bool IsTab(string id, string tab)
+    {
+        return id == tab && id != Header;
+    }
+
     /// <summary>Whether someone holding <paramref name="held"/> has all of <paramref name="needs"/>, or all of <paramref name="instead"/> if there is such a second way.</summary>
     public static bool Allowed(AdminFlags held, AdminFlags needs, AdminFlags instead = AdminFlags.None)
     {

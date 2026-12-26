@@ -102,15 +102,8 @@ public sealed partial class WGHeaderControl : WGPlayerPanelSectionControl
     private void ShowFavorites()
     {
         _favorites.RemoveAllChildren();
-        WGPlayerPanelSectionInfo? tools = null;
-        foreach (var section in View.Sections)
-        {
-            if (section.Id == WGPlayerPanelIds.Tools)
-                tools = section;
-        }
-
         _favorites.Visible = false;
-        if (_memory == null || tools == null)
+        if (_memory == null || !HasTab(WGPlayerPanelIds.Tools))
             return;
 
         foreach (var favorite in _memory.Favorites())
@@ -121,7 +114,7 @@ public sealed partial class WGHeaderControl : WGPlayerPanelSectionControl
                 favorite.Warns ? Loc.GetString("wg-player-panel-tool-warning", ("tool", favorite.Name)) : null,
                 confirmed => RunFor(WGPlayerPanelIds.Tools, "Use", new WGPlayerPanelTextArgs(key), confirmed),
                 "star");
-            button.Disabled = tools.Blocked != null;
+            button.Disabled = !Allowed("Use", WGPlayerPanelIds.Tools);
             _favorites.AddChild(button);
             _favorites.Visible = true;
         }

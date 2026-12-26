@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Content.Client._WG.PlayerPanel;
+using Content.Client._WG.PlayerPanel.Sections;
 using Content.IntegrationTests.Pair;
 using Content.Server._WG.PlayerPanel;
 using Content.Server._WG.PlayerPanel.Sections;
@@ -10,10 +11,15 @@ using Content.Server.Administration.Managers;
 using Content.Server.Database;
 using Content.Shared._WG.PlayerPanel;
 using Content.Shared.Administration;
+using Content.Shared.Atmos;
+using Content.Shared.Atmos.Components;
+using Content.Shared.Database;
+using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Mind;
 using Content.Shared.Verbs;
 using Content.Shared.Zombies;
 using Robust.Client.UserInterface;
+using Robust.Client.UserInterface.Controls;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
 using Robust.Shared.Log;
@@ -453,7 +459,6 @@ public sealed class PlayerPanelTest
         });
         var server = pair.Server;
         var panels = server.System<WGPlayerPanelSystem>();
-        var logs = server.ResolveDependency<IAdminLogManager>();
         var db = server.ResolveDependency<IServerDbManager>();
         var session = await Promote(pair);
         var user = new NetUserId(Guid.NewGuid());
@@ -467,18 +472,238 @@ public sealed class PlayerPanelTest
                 new WGPlayerPanelTextArgs("Seen twice"), false));
         });
 
-        var found = false;
-        for (var i = 0; i < 300 && !found; i++)
+        Assert.That(await IsLogged(pair, user, "Seen twice", "WGOnlyOnFile"), Is.True, "The handover is among the logs of the player it is about.");
+        await server.WaitPost(() => panels.Panels.Single().Close());
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>An action that stops with an error may have saved something, so it is in the admin log all the same.</summary>
+    [Test]
+    public async Task AnActionThatThrowsIsLogged()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings
         {
-            await pair.RunTicksSync(5);
-            await Task.Delay(5);
-            Task<List<Content.Shared.Administration.Logs.SharedAdminLog>> search = null!;
-            await server.WaitPost(() => search = logs.CurrentRoundLogs(new LogFilter { AnyPlayers = new[] { user.UserId } }));
-            found = (await search).Any(log => log.Message.Contains("Seen twice") && log.Message.Contains("WGOnlyOnFile"));
+            Connected = true,
+            Dirty = true,
+            DummyTicker = false,
+            AdminLogsEnabled = true,
+        });
+        var server = pair.Server;
+        var panels = server.System<WGPlayerPanelSystem>();
+        var session = await Promote(pair);
+        var section = new TestSection();
+        Task<WGPlayerPanelResult> run = null!;
+
+        await server.WaitPost(() =>
+        {
+            panels.Register(section);
+            run = panels.Run(session, session.UserId, null, section.Id, TestSection.Breaks);
+        });
+        await pair.RunTicksSync(5);
+        Assert.That(run.Exception?.InnerException, Is.TypeOf<InvalidOperationException>(), "The error goes on to the panel.");
+        Assert.That(await IsLogged(pair, session.UserId, $"{section.Id}/{TestSection.Breaks}", "uncertain", nameof(InvalidOperationException)), Is.True);
+
+        await server.WaitPost(() => panels.Unregister(section.Id));
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>What an action brought back isn't sent to a viewer who lost the right to it while it ran.</summary>
+    [Test]
+    public async Task RightsLostDuringAnActionKeepItsData()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var panels = server.System<WGPlayerPanelSystem>();
+        var admins = server.ResolveDependency<IAdminManager>();
+        var session = await Promote(pair);
+        var section = new TestSection();
+        var clientLevel = pair.ClientLogHandler.FailureLevel;
+        pair.ClientLogHandler.FailureLevel = LogLevel.Fatal; // The test's section has no client half.
+        Content.Server._WG.PlayerPanel.WGPlayerPanelEui panel = null!;
+        var action = new WGPlayerPanelActionMessage(session.UserId, null, section.Id, TestSection.Secret, null, false);
+        var answer = WGPlayerPanelResult.Ok("Here it is") with { Data = new WGPlayerPanelLogsData(new List<WGPlayerPanelLogEntry>()) };
+
+        await server.WaitPost(() =>
+        {
+            panels.Register(section);
+            panels.Open(session, session.UserId);
+            panel = panels.Panels.Single();
+            panel.HandleMessage(action);
+            section.Answer.SetResult(answer);
+        });
+        await pair.RunTicksSync(5);
+        var all = AdminFlags.None;
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(panel.LastResult?.Text, Is.EqualTo("Here it is"), "Precondition: it arrives with the right.");
+
+            section.Answer = new TaskCompletionSource<WGPlayerPanelResult>();
+            section.Answered = false;
+            var data = admins.GetAdminData(session)!;
+            all = data.Flags;
+            panel.HandleMessage(action);
+            data.Flags = all & ~AdminFlags.Logs;
+            section.Answer.SetResult(answer);
+        });
+        await pair.RunTicksSync(5);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(section.Answered, Is.True, "The action itself went through.");
+            Assert.That(panel.LastResult?.Text, Is.EqualTo(Words(server, "wg-player-panel-result-no-permission")));
+            admins.GetAdminData(session)!.Flags = all;
+            panels.Unregister(section.Id);
+            panel.Close();
+        });
+
+        await pair.RunTicksSync(5);
+        pair.ClientLogHandler.FailureLevel = clientLevel;
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A ban that runs out while the panel is open stops counting without another look at the database.</summary>
+    [Test]
+    public async Task ABanRunsOutWhileThePanelIsOpen()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var panels = server.System<WGPlayerPanelSystem>();
+        var admins = server.ResolveDependency<IAdminManager>();
+        var db = server.ResolveDependency<IServerDbManager>();
+        var session = await Promote(pair);
+        var now = DateTimeOffset.UtcNow;
+        var subject = new WGPlayerPanelSubject { User = new NetUserId(Guid.NewGuid()), Username = "WGBanned" };
+        var tasks = new List<Task>();
+        Task<object?> overview = null!, onRecord = null!;
+
+        await server.WaitPost(() =>
+        {
+            tasks.Add(db.AddServerBanAsync(new ServerBanDef(null, subject.User, null, null, now, now.AddHours(1), null, TimeSpan.Zero,
+                "Test", NoteSeverity.Minor, null, null)));
+            tasks.Add(db.AddServerRoleBanAsync(new ServerRoleBanDef(null, subject.User, null, null, now, now.AddHours(1), null, TimeSpan.Zero,
+                "Test", NoteSeverity.Minor, null, null, "Job:Passenger")));
+        });
+        await Task.WhenAll(tasks);
+        await server.WaitPost(() =>
+        {
+            overview = panels.Section(WGPlayerPanelIds.Overview)!.Load(At(now));
+            onRecord = panels.Section(WGPlayerPanelIds.Record)!.Load(At(now));
+        });
+        var loadedOverview = await overview;
+        var loadedRecord = await onRecord;
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(Running(now), Is.EqualTo((2, true, true)));
+            Assert.That(Running(now.AddHours(2)), Is.EqualTo((0, false, false)));
+        });
+        await pair.CleanReturnAsync();
+        return;
+
+        WGPlayerPanelRequest At(DateTimeOffset time)
+        {
+            return new WGPlayerPanelRequest(session, admins.GetAdminData(session)!.Flags, subject) { Now = time };
         }
 
-        Assert.That(found, Is.True, "The handover is among the logs of the player it is about.");
-        await server.WaitPost(() => panels.Panels.Single().Close());
+        (int Problems, bool Ban, bool RoleBan) Running(DateTimeOffset time)
+        {
+            var problems = (WGPlayerPanelOverviewData) panels.Section(WGPlayerPanelIds.Overview)!.GetData(At(time), loadedOverview)!;
+            var data = (WGPlayerPanelRecordData) panels.Section(WGPlayerPanelIds.Record)!.GetData(At(time), loadedRecord)!;
+            return (problems.Problems.Count(problem => problem.Icon == "gavel"), data.Bans!.Single().Running, data.RoleBans!.Single().Running);
+        }
+    }
+
+    /// <summary>The refill tricks fill the tanks of the player who is open, and leave the staff member's alone.</summary>
+    [Test]
+    public async Task RefillingTanksIsForTheChosenPlayer()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var panels = server.System<WGPlayerPanelSystem>();
+        var minds = server.System<SharedMindSystem>();
+        var hands = server.System<SharedHandsSystem>();
+        var map = await pair.CreateTestMap();
+        var session = await Promote(pair);
+        var player = await server.AddDummySession("WGTankTarget");
+
+        await server.WaitAssertion(() =>
+        {
+            var viewer = entMan.SpawnAttachedTo(Human, map.GridCoords);
+            server.PlayerMan.SetAttachedEntity(session, viewer);
+            var body = entMan.SpawnAttachedTo(Human, map.GridCoords);
+            minds.TransferTo(minds.GetOrCreateMind(player.UserId), body);
+            var mine = entMan.SpawnAttachedTo("OxygenTank", map.GridCoords);
+            var theirs = entMan.SpawnAttachedTo("OxygenTank", map.GridCoords);
+            Assert.That(hands.TryPickupAnyHand(viewer, mine, checkActionBlocker: false), Is.True);
+            Assert.That(hands.TryPickupAnyHand(body, theirs, checkActionBlocker: false), Is.True);
+
+            var before = entMan.GetComponent<GasTankComponent>(mine).Air.TotalMoles;
+            var tools = ((WGPlayerPanelToolsData) panels.Section(WGPlayerPanelIds.Tools)!.GetData(panels.Request(session, player.UserId)!, null)!).Tools;
+            foreach (var gas in new[] { Gas.Nitrogen, Gas.Plasma, Gas.Oxygen })
+            {
+                Assert.That(entMan.GetComponent<GasTankComponent>(theirs).Air.GetMoles(gas), Is.Zero, $"Precondition: no {gas} in the tank yet.");
+                var refill = tools.Single(tool => tool.Name == $"Refill Internals {gas}");
+                var used = panels.Run(session, player.UserId, null, WGPlayerPanelIds.Tools, WGToolsSection.Use, new WGPlayerPanelTextArgs(refill.Key)).GetAwaiter().GetResult();
+                Assert.That(used.Done, Is.True, used.Text);
+                Assert.That(entMan.GetComponent<GasTankComponent>(theirs).Air.GetMoles(gas), Is.GreaterThan(0f), $"{gas} is in the player's tank.");
+                Assert.That(entMan.GetComponent<GasTankComponent>(mine).Air.TotalMoles, Is.EqualTo(before), "The staff member's tank stays as it was.");
+            }
+        });
+
+        await server.RemoveDummySession(player);
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// The header is never a tab, even when the tab that was open is gone, and Overview's ticket button needs what the
+    /// header's AHelp needs.
+    /// </summary>
+    [Test]
+    public async Task TheHeaderIsNoTabAndSharesItsRights()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var client = pair.Client;
+        var panels = server.System<WGPlayerPanelSystem>();
+        var session = await Promote(pair);
+        WGPlayerPanelView view = null!;
+        await server.WaitPost(() => view = panels.BuildView(panels.Request(session, session.UserId)!));
+
+        await client.WaitAssertion(() =>
+        {
+            Assert.That(view.Sections.Any(section => section.Id == WGPlayerPanelIds.Header), Is.True, "Precondition: the header is among the sections.");
+            var window = new WGPlayerPanelWindow();
+            window.OpenCentered();
+            view.ViewerFlags = AdminFlags.Admin | AdminFlags.Adminhelp;
+            window.SetView(view);
+            Assert.That(window.TabIds, Does.Contain(WGPlayerPanelIds.Overview).And.Not.Contain(WGPlayerPanelIds.Header));
+            window.OpenTab(WGPlayerPanelIds.Header);
+            Assert.That(window.Tab, Is.EqualTo(WGPlayerPanelIds.Overview));
+
+            var overview = new WGPlayerPanelOverviewData();
+            overview.Problems.Add(new WGPlayerPanelProblem("comment", "A ticket", Ticket: true));
+            window.SetSection(new WGPlayerPanelSectionMessage(view.User, view.Slot, WGPlayerPanelIds.Overview, overview));
+            Assert.That(TicketButton().Disabled, Is.False);
+            view.ViewerFlags = AdminFlags.Admin;
+            window.SetView(view);
+            Assert.That(TicketButton().Disabled, Is.True, "It greys itself when the right is lost.");
+            window.SetSection(new WGPlayerPanelSectionMessage(view.User, view.Slot, WGPlayerPanelIds.Overview, overview));
+            Assert.That(TicketButton().Disabled, Is.True, "It is made grey without the right.");
+
+            view.Sections.RemoveAll(section => section.Tab == WGPlayerPanelIds.Overview);
+            window.SetView(view);
+            Assert.That(window.TabIds, Does.Contain(window.Tab), "Another tab is open in its place.");
+            window.Close();
+            return;
+
+            Button TicketButton()
+            {
+                var words = client.ResolveDependency<ILocalizationManager>().GetString("wg-player-panel-open-ticket");
+                var control = Inside(window).OfType<WGOverviewControl>().Single();
+                return Inside(control).OfType<Button>().Single(button => button.Text == words);
+            }
+        });
+
         await pair.CleanReturnAsync();
     }
 
@@ -487,8 +712,10 @@ public sealed class PlayerPanelTest
     {
         public const string Slow = "Slow";
         public const string Quick = "Quick";
+        public const string Secret = "Secret";
+        public const string Breaks = "Breaks";
 
-        public readonly TaskCompletionSource<WGPlayerPanelResult> Answer = new();
+        public TaskCompletionSource<WGPlayerPanelResult> Answer = new();
         public bool Fails;
         public bool Answered;
         public int Loads;
@@ -504,6 +731,8 @@ public sealed class PlayerPanelTest
         {
             new(Slow, "wg-player-panel-use-tool", AdminFlags.Admin),
             new(Quick, "wg-player-panel-use-tool", AdminFlags.Admin),
+            new(Secret, "wg-player-panel-use-tool", AdminFlags.Logs),
+            new(Breaks, "wg-player-panel-use-tool", AdminFlags.Admin),
         };
 
         public override Task<object?> Load(WGPlayerPanelRequest request)
@@ -518,6 +747,9 @@ public sealed class PlayerPanelTest
         {
             if (action == Quick)
                 return WGPlayerPanelResult.Ok(Quick);
+
+            if (action == Breaks)
+                throw new InvalidOperationException("The test wants this to fail.");
 
             var result = await Answer.Task;
             Answered = true;
@@ -540,6 +772,35 @@ public sealed class PlayerPanelTest
         await pair.RunTicksSync(5);
         Assert.That(admins.HasAdminFlag(session, AdminFlags.Admin), Is.True, "Precondition: the player is an admin.");
         return session;
+    }
+
+    /// <summary>Waits for a log entry about a player that has all of these words.</summary>
+    private static async Task<bool> IsLogged(TestPair pair, NetUserId user, params string[] words)
+    {
+        var logs = pair.Server.ResolveDependency<IAdminLogManager>();
+        for (var i = 0; i < 300; i++)
+        {
+            await pair.RunTicksSync(5);
+            await Task.Delay(5);
+            Task<List<Content.Shared.Administration.Logs.SharedAdminLog>> search = null!;
+            await pair.Server.WaitPost(() => search = logs.CurrentRoundLogs(new LogFilter { AnyPlayers = new[] { user.UserId } }));
+            if ((await search).Any(log => words.All(word => log.Message.Contains(word))))
+                return true;
+        }
+
+        return false;
+    }
+
+    private static IEnumerable<Control> Inside(Control control)
+    {
+        foreach (var child in control.Children)
+        {
+            yield return child;
+            foreach (var deeper in Inside(child))
+            {
+                yield return deeper;
+            }
+        }
     }
 
     private static async Task WaitFor(TestPair pair, Func<bool> done, string message)

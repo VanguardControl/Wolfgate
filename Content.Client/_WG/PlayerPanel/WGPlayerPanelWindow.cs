@@ -170,7 +170,7 @@ public sealed partial class WGPlayerPanelWindow : FancyWindow
         SetResult(true, Loc.GetString("wg-player-panel-ready"));
     }
 
-    private static bool IsTab(WGPlayerPanelSectionInfo section) => section.Id == section.Tab;
+    private static bool IsTab(WGPlayerPanelSectionInfo section) => WGPlayerPanelIds.IsTab(section.Id, section.Tab);
 
     /// <summary>Every client half there is, by reflection. Also how a test finds a section without one.</summary>
     public static IEnumerable<Type> FindControls(IReflectionManager reflection)

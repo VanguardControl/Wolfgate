@@ -269,6 +269,10 @@ public sealed partial class WGPlayerPanelEui : BaseEui
             var result = await _panels.Run(Player, msg.User, msg.Slot, msg.Section ?? string.Empty, msg.Action ?? string.Empty, msg.Args, msg.Confirmed);
             if (selection == _selection)
             {
+                // Its audit entry was written since the section asked, and rights can be taken away during that too.
+                if (result.Data != null && !StillAllowed(msg))
+                    result = WGPlayerPanelResult.Fail(Loc.GetString("wg-player-panel-result-no-permission"));
+
                 SendResult(result);
                 if (result.Data is { } data && !_closed)
                     SendMessage(new WGPlayerPanelSectionMessage(msg.User, msg.Slot, msg.Section ?? string.Empty, data));
@@ -280,6 +284,13 @@ public sealed partial class WGPlayerPanelEui : BaseEui
         {
             Failed($"{msg.Section}/{msg.Action}", e, selection == _selection);
         }
+    }
+
+    private bool StillAllowed(WGPlayerPanelActionMessage msg)
+    {
+        return _panels.Request(Player, msg.User, msg.Slot) is { } now
+               && _panels.Section(msg.Section ?? string.Empty) is { } section
+               && _panels.StillAllowed(now, section, msg.Action ?? string.Empty);
     }
 
     /// <summary>Has a section that failed tried again later, unless it isn't shown any more or was loaded anew meanwhile.</summary>

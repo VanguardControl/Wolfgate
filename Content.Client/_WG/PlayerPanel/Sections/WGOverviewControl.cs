@@ -13,20 +13,7 @@ public sealed class WGOverviewControl : WGPlayerPanelSectionControl
     private readonly BoxContainer _character = Stack();
     private readonly Label _characterHeading = Heading(Loc.GetString("wg-player-panel-heading-character"));
 
-    private readonly Button _secondChance;
-
     public override string Id => WGPlayerPanelIds.Overview;
-
-    public WGOverviewControl()
-    {
-        // The header's action, which stands here beside the other full heal as well.
-        _secondChance = MakeButton(Loc.GetString("wg-player-panel-second-chance"), null, _ => RunFor(WGPlayerPanelIds.Header, "SecondChance", null, false), "heart-pulse");
-    }
-
-    protected override void ViewChanged()
-    {
-        _secondChance.Disabled = View.Body == null || View.Slot != null;
-    }
 
     protected override void Build()
     {
@@ -46,7 +33,8 @@ public sealed class WGOverviewControl : WGPlayerPanelSectionControl
         AddChild(Heading(Loc.GetString("wg-player-panel-heading-heals")));
         AddChild(Note(Loc.GetString("wg-player-panel-heals-differ")));
         AddChild(Row(
-            _secondChance,
+            // The header's action, which stands here beside the other full heal as well.
+            ActionButton("SecondChance", "heart-pulse", section: WGPlayerPanelIds.Header),
             ActionButton("Rejuvenate", "heart-circle-bolt")));
     }
 
@@ -78,7 +66,7 @@ public sealed class WGOverviewControl : WGPlayerPanelSectionControl
         row.AddChild(text);
 
         if (problem.Ticket)
-            row.AddChild(MakeButton(Loc.GetString("wg-player-panel-open-ticket"), null, _ => RunFor(WGPlayerPanelIds.Header, "AHelp", null, false)));
+            row.AddChild(ActionButton("AHelp", section: WGPlayerPanelIds.Header, text: Loc.GetString("wg-player-panel-open-ticket")));
         else if (problem.Tab is { } tab && HasTab(tab))
             row.AddChild(MakeButton(Loc.GetString("wg-player-panel-open-tab"), null, _ => OpenTab(tab)));
 

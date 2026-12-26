@@ -136,15 +136,18 @@ wg-thirst-set = Thirst set.
   fit stays in the list and says what is missing.
 - `Allows`: a rule for who may see and use it that flags alone can't say, such as who may answer this player's ahelp.
 - `Tab`: the section whose tab it stands in. Its own id makes it a tab. `WGAssistSection` stands in Tools and
-  `WGBankLedgerSection` in Record. `Header` puts it in the header.
+  `WGBankLedgerSection` in Record. `Header` puts it in the header, which is never a tab.
 - `Order`: lower comes first. Overview is 100, Record 900, Tools 1000.
 - `Load`: the slow part, such as the database. It runs when the tab is opened and after an action, and `GetData` gets its
-  result every time. Read the game in `GetData`, not after an `await`.
+  result every time. Read the game in `GetData`, not after an `await`. Return times from `Load` and compare them with
+  `request.Now` in `GetData`, so a ban that runs out while the panel is open stops showing as running.
 - `Refreshes`: a shown section is built again every two seconds and sent if it changed. Turn that off for one that is costly
   to build; it is still loaded again when the viewer or the player changes body. One that fails is tried again three times. Another system can call `WGPlayerPanelSystem.Refresh(user, id)` when it knows better.
 - An action's `Or` holds flags that are enough by themselves, `Works` narrows it down, and `Quiet` keeps one that only opens
   something off the timeline. Text or numbers come in a class derived from `WGPlayerPanelArgs`; treat them as untrusted.
 - An action that waits asks `WGPlayerPanelSystem.StillAllowed` after the `await`, before it changes or returns anything.
+- An action that throws is logged as uncertain, since it may have saved something before.
+- On the client, `ActionButton` with `section:` is a button for another section's action, with that action's rights.
 - A result's `Data` goes to `Show` of the viewer who asked, for something too costly to load with the tab.
 - `request.Confirmed` is for warnings the section works out itself, as Tools does for each verb.
 
@@ -159,7 +162,8 @@ A section has one instance for all viewers and all players. Keep nothing about t
   disconnected), then the account and the character, then the two full heals. Shared connections are only counted, and no
   address reaches a client.
 - **Record:** the last notes, bans and role bans, whitelists, playtime, the timeline of the round and the handover note. The
-  newest 50 log entries load on a button, from the database. Notes and bans are written in the windows they have always
+  newest 50 log entries of the current round load on a button (Load Latest), from the database; Open Full Search has the
+  earlier rounds. Notes and bans are written in the windows they have always
   been written in. A part that needs a flag the viewer doesn't have says so.
 - **Tools:** every verb of the staff's categories the viewer may use on the body, by name. The list comes from the verb system,
   so a new verb is in it at once. Smites, antagonist verbs, those in `WGStaffVerbs.Harmful` and
@@ -235,6 +239,10 @@ setting on the staff member's own machine.
 - [`Content.IntegrationTests/Tests/_WG/PlayerPanel/PlayerPanelSectionsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/PlayerPanel/PlayerPanelSectionsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/PlayerPanel/PlayerPanelTest.cs`](../../../Content.IntegrationTests/Tests/_WG/PlayerPanel/PlayerPanelTest.cs)
 
+### Unit tests
+
+- [`Content.Tests/_WG/PlayerPanel/GlobalWhitelistOrderTest.cs`](../../../Content.Tests/_WG/PlayerPanel/GlobalWhitelistOrderTest.cs)
+
 ### Localization
 
 - [`Resources/Locale/en-US/_WG/PlayerPanel/player-panel.ftl`](../../../Resources/Locale/en-US/_WG/PlayerPanel/player-panel.ftl)
@@ -249,7 +257,9 @@ setting on the staff member's own machine.
   - the tabs, by the id of their section
 - [`Content.Server/Administration/Logs/AdminLogManager.Json.cs`](../../Administration/Logs/AdminLogManager.Json.cs): a log can name an account that isn't connected
 - [`Content.Server/Administration/Systems/AdminVerbSystem.cs`](../../Administration/Systems/AdminVerbSystem.cs): the client's AdminVerbSystem offers the panel, on empty bodies as well
+- [`Content.Server/Administration/Systems/AdminVerbSystem.Tools.cs`](../../Administration/Systems/AdminVerbSystem.Tools.cs): the tanks of the one it is used on, not of the staff member
 - [`Content.Server/Afk/AfkManager.cs`](../../Afk/AfkManager.cs): the module adds the idle time
+- [`Content.Server/Players/JobWhitelist/JobWhitelistManager.cs`](../../Players/JobWhitelist/JobWhitelistManager.cs): one change at a time for each player
 - [`Content.Server/Verbs/VerbSystem.cs`](../../Verbs/VerbSystem.cs): what staff do to a player goes on the player's timeline; before the verb, as Control Mob moves both of them
 - [`Content.Shared.Database/LogType.cs`](../../../Content.Shared.Database/LogType.cs): what staff do in the Player Panel
 

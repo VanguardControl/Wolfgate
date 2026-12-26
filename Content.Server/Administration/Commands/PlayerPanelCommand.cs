@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.Server._WG.PlayerPanel;
+using Content.Shared._WG.PlayerPanel;
 using Content.Shared.Administration;
 using Robust.Server.Player;
 using Robust.Shared.Console;
@@ -53,7 +54,7 @@ public sealed partial class PlayerPanelCommand : LocalizedEntityCommands
         // WOLFGATE(PlayerPanel) START: the tabs, by the id of their section
         if (args.Length == 2)
         {
-            var tabs = _panels.Sections.Where(section => section.Tab == section.Id).Select(section => section.Id).ToArray();
+            var tabs = _panels.Sections.Where(section => WGPlayerPanelIds.IsTab(section.Id, section.Tab)).Select(section => section.Id).ToArray();
             return CompletionResult.FromHintOptions(tabs, LocalizationManager.GetString("wg-player-panel-command-hint-tab"));
         }
         // WOLFGATE END

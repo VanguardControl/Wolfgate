@@ -173,7 +173,7 @@ public sealed partial class WGPlayerPanelSystem : EntitySystem
         }
 
         // A tab nobody has is left out, and the one that is open stays.
-        panel.Select(user, slot, tab != null && Section(tab) is { } wanted && wanted.Tab == wanted.Id ? tab : null);
+        panel.Select(user, slot, tab != null && Section(tab) is { } wanted && WGPlayerPanelIds.IsTab(wanted.Id, wanted.Tab) ? tab : null);
         panel.BringForward();
     }
 
@@ -363,8 +363,19 @@ public sealed partial class WGPlayerPanelSystem : EntitySystem
 
         // Read before the action, which may leave no body to name.
         var target = request.Subject.Body is { } body && !Deleted(body) ? ToPrettyString(body) : (EntityStringRepresentation?) null;
-        var result = await section.RunAsync(request, actionId, args);
-        Audit(request, section, action, target, result, await HasRecord(user));
+        WGPlayerPanelResult result;
+        try
+        {
+            result = await section.RunAsync(request, actionId, args);
+        }
+        catch (Exception e)
+        {
+            // It may have saved something before it stopped. The server log gets the error itself.
+            Audit(request, section, action, target, $"uncertain: stopped by {e.GetType().Name}, something may have changed", await HasRecord(user));
+            throw;
+        }
+
+        Audit(request, section, action, target, $"{(result.Done ? "done" : "failed")}: {result.Log ?? result.Text}", await HasRecord(user));
 
         if (result.Done && !action.Quiet)
             _history.Add(user, WGPlayerPanelMoment.Staff, Loc.GetString("wg-player-panel-moment-staff", ("staff", viewer.Name), ("action", Loc.GetString(action.Name))));
@@ -407,13 +418,13 @@ public sealed partial class WGPlayerPanelSystem : EntitySystem
     }
 
     private void Audit(WGPlayerPanelRequest request, WGPlayerPanelSection section, WGPlayerPanelAction action,
-        EntityStringRepresentation? target, WGPlayerPanelResult result, bool known)
+        EntityStringRepresentation? target, string outcome, bool known)
     {
         var impact = action.Quiet ? LogImpact.Low : action.Impact;
         // By account, so the entry is among the player's logs without a session or a body.
         object player = known ? new WGLogAccount(request.Subject.Username, request.Subject.User.UserId) : request.Subject.Username;
         var what = request.Subject.Slot is { } slot ? $"saved character {slot} of " : string.Empty;
-        var how = $"{section.Id}/{action.Id}, {(result.Done ? "done" : "failed")}: {result.Log ?? result.Text}";
+        var how = $"{section.Id}/{action.Id}, {outcome}";
         if (target is { } body)
             _adminLog.Add(LogType.WGPlayerPanel, impact, $"{request.Viewer:actor} used the Player Panel on {what}{player:player} ({body:subject}), {how}");
         else

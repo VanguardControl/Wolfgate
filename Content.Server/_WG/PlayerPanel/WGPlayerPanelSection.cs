@@ -65,6 +65,7 @@ public abstract class WGPlayerPanelSection
     /// <summary>
     /// The slow part, such as the database. Runs when the section is opened and after one of its actions, and what it
     /// returns goes to <see cref="GetData"/> each time. Don't read the game here after an await: the body may be gone.
+    /// Whether a time has passed is for GetData as well; return the time.
     /// </summary>
     public virtual Task<object?> Load(WGPlayerPanelRequest request)
     {
@@ -162,6 +163,9 @@ public sealed class WGPlayerPanelRequest(ICommonSession viewer, AdminFlags flags
 
     /// <summary>The viewer read a warning and pressed again. The frame checks it for <see cref="WGPlayerPanelAction.Warning"/>; a section with warnings of its own checks it here.</summary>
     public bool Confirmed { get; init; }
+
+    /// <summary>When it was asked. A section compares times from <see cref="WGPlayerPanelSection.Load"/> with this in <see cref="WGPlayerPanelSection.GetData"/>, since what it loaded can be hours old.</summary>
+    public DateTimeOffset Now { get; init; } = DateTimeOffset.UtcNow;
 
     /// <summary>The body in the round. Only for a section or action that works on <see cref="WGPlayerPanelWorks.Round"/>.</summary>
     public EntityUid Body => Subject.Body ?? throw new InvalidOperationException("The player has no body in the round.");

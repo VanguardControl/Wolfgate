@@ -74,6 +74,14 @@ public sealed partial class WGRecordSection : WGPlayerPanelSection
         new(SetHandover, "wg-player-panel-set-handover", AdminFlags.Admin) { Impact = LogImpact.Low },
     };
 
+    /// <summary>What the database says, and when each ban listed ends: one can run out while the tab is open.</summary>
+    private sealed class Stored
+    {
+        public readonly WGPlayerPanelRecordData Data = new();
+        public readonly List<DateTimeOffset> BanEnds = new();
+        public readonly List<DateTimeOffset> RoleBanEnds = new();
+    }
+
     public override async Task<object?> Load(WGPlayerPanelRequest request)
     {
         var user = request.Subject.User;
@@ -87,7 +95,8 @@ public sealed partial class WGRecordSection : WGPlayerPanelSection
         var global = seesBans || request.Has(AdminFlags.Whitelist) ? _db.GetWhitelistStatusAsync(user) : null;
         var jobs = request.Has(AdminFlags.Whitelist) ? _db.GetJobWhitelists(user) : null;
 
-        var data = new WGPlayerPanelRecordData();
+        var stored = new Stored();
+        var data = stored.Data;
         foreach (var time in (await playtimes).OrderByDescending(time => time.TimeSpent).Take(MaxTrackers))
         {
             data.Playtime.Add(new WGPlayerPanelPlaytime(TrackerName(time.Tracker), time.TimeSpent));
@@ -111,7 +120,8 @@ public sealed partial class WGRecordSection : WGPlayerPanelSection
             data.Bans = new List<WGPlayerPanelRecordEntry>();
             foreach (var ban in list.OrderByDescending(ban => ban.BanTime).Take(MaxEntries))
             {
-                data.Bans.Add(new WGPlayerPanelRecordEntry(ban.BanTime.UtcDateTime, ban.Reason, await NameOf(ban.BanningAdmin), Running(ban.Unban != null, ban.ExpirationTime)));
+                data.Bans.Add(new WGPlayerPanelRecordEntry(ban.BanTime.UtcDateTime, ban.Reason, await NameOf(ban.BanningAdmin), true));
+                stored.BanEnds.Add(EndOf(ban.Unban != null, ban.ExpirationTime));
             }
         }
 
@@ -129,7 +139,8 @@ public sealed partial class WGRecordSection : WGPlayerPanelSection
                     group.Key.UtcDateTime,
                     Loc.GetString("wg-player-panel-role-ban", ("roles", roles), ("reason", first.Reason)),
                     await NameOf(first.BanningAdmin),
-                    group.Any(ban => Running(ban.Unban != null, ban.ExpirationTime))));
+                    true));
+                stored.RoleBanEnds.Add(group.Max(ban => EndOf(ban.Unban != null, ban.ExpirationTime)));
             }
         }
 
@@ -139,14 +150,16 @@ public sealed partial class WGRecordSection : WGPlayerPanelSection
         if (jobs != null)
             data.JobWhitelists = (await jobs).Count;
 
-
-        return data;
+        return stored;
     }
 
     public override WGPlayerPanelData GetData(WGPlayerPanelRequest request, object? loaded)
     {
         // The database part is this viewer's own copy; the round's part is read each time.
-        var data = loaded as WGPlayerPanelRecordData ?? new WGPlayerPanelRecordData();
+        var stored = loaded as Stored ?? new Stored();
+        var data = stored.Data;
+        MarkRunning(data.Bans, stored.BanEnds, request.Now);
+        MarkRunning(data.RoleBans, stored.RoleBanEnds, request.Now);
         data.Timeline = _history.Timeline(request.Subject.User).ToList();
         var handover = _history.Handover(request.Subject.User);
         data.Handover = handover?.Text ?? string.Empty;
@@ -245,9 +258,21 @@ public sealed partial class WGRecordSection : WGPlayerPanelSection
             $"global whitelist from {!on} to {on}");
     }
 
-    private static bool Running(bool lifted, DateTimeOffset? ends)
+    /// <summary>When a ban stops counting: it already has if somebody lifted it, and never does without an end.</summary>
+    public static DateTimeOffset EndOf(bool lifted, DateTimeOffset? ends)
     {
-        return !lifted && (ends == null || ends > DateTimeOffset.UtcNow);
+        return lifted ? DateTimeOffset.MinValue : ends ?? DateTimeOffset.MaxValue;
+    }
+
+    private static void MarkRunning(List<WGPlayerPanelRecordEntry>? bans, List<DateTimeOffset> ends, DateTimeOffset now)
+    {
+        if (bans == null)
+            return;
+
+        for (var i = 0; i < bans.Count; i++)
+        {
+            bans[i] = bans[i] with { Running = ends[i] > now };
+        }
     }
 
     /// <summary>The username of the staff member behind an entry; empty for one the server made.</summary>

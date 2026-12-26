@@ -47,8 +47,11 @@ public sealed partial class WGOverviewSection : WGPlayerPanelSection
         new(Rejuvenate, "wg-player-panel-rejuvenate", AdminFlags.Debug) { Works = WGPlayerPanelWorks.Round, Impact = LogImpact.High },
     };
 
-    /// <summary>What the database says about the account. A figure is null when the viewer's flags don't cover it.</summary>
-    private sealed record Account(TimeSpan Playtime, int? Notes, int? RecentNotes, int? Bans, int? RunningBans, int? RunningRoleBans, int Shared);
+    /// <summary>
+    /// What the database says about the account: when its notes were written and when its bans end. A list is null when the
+    /// viewer's flags don't cover it.
+    /// </summary>
+    private sealed record Account(TimeSpan Playtime, List<DateTimeOffset>? Notes, List<DateTimeOffset>? BanEnds, List<DateTimeOffset>? RoleBanEnds, int Shared);
 
     public override async Task<object?> Load(WGPlayerPanelRequest request)
     {
@@ -62,7 +65,6 @@ public sealed partial class WGOverviewSection : WGPlayerPanelSection
 
         var notes = remarks == null ? null : (await remarks).OfType<AdminNoteRecord>().ToList();
         var allBans = bans == null ? null : await bans;
-        var now = DateTimeOffset.UtcNow;
 
         // Only the count goes to the client, never an address.
         var address = _player.TryGetSessionById(user, out var session)
@@ -74,12 +76,13 @@ public sealed partial class WGOverviewSection : WGPlayerPanelSection
 
         return new Account(
             (await playtimes).FirstOrDefault(time => time.Tracker == PlayTimeTrackingShared.TrackerOverall)?.TimeSpent ?? TimeSpan.Zero,
-            notes?.Count,
-            notes?.Count(note => now - note.CreatedAt < RecentNote),
-            allBans?.Count,
-            allBans?.Count(ban => ban.Unban == null && (ban.ExpirationTime == null || ban.ExpirationTime > now)),
+            notes?.Select(note => note.CreatedAt).ToList(),
+            allBans?.Select(ban => WGRecordSection.EndOf(ban.Unban != null, ban.ExpirationTime)).ToList(),
             // Banning somebody from a department makes one ban for each of its roles, all with the same time.
-            roleBans == null ? null : (await roleBans).DistinctBy(ban => ban.BanTime).Count(),
+            roleBans == null ? null : (await roleBans)
+                .GroupBy(ban => ban.BanTime)
+                .Select(group => group.Max(ban => WGRecordSection.EndOf(ban.Unban != null, ban.ExpirationTime)))
+                .ToList(),
             shared);
     }
 
@@ -88,15 +91,15 @@ public sealed partial class WGOverviewSection : WGPlayerPanelSection
         var subject = request.Subject;
         var account = loaded as Account;
         var data = new WGPlayerPanelOverviewData();
-        AddProblems(data.Problems, subject, account);
+        AddProblems(data.Problems, subject, account, request.Now);
 
         Add(data.Account, "wg-player-panel-line-username", subject.Username);
         Add(data.Account, "wg-player-panel-line-connection", Loc.GetString(subject.Session != null ? "wg-player-panel-online" : "wg-player-panel-offline"));
         if (account != null)
         {
             Add(data.Account, "wg-player-panel-line-playtime", Loc.GetString("wg-player-panel-hours", ("hours", (int) account.Playtime.TotalHours)));
-            Add(data.Account, "wg-player-panel-line-notes", account.Notes?.ToString());
-            Add(data.Account, "wg-player-panel-line-bans", account.Bans?.ToString());
+            Add(data.Account, "wg-player-panel-line-notes", account.Notes?.Count.ToString());
+            Add(data.Account, "wg-player-panel-line-bans", account.BanEnds?.Count.ToString());
             Add(data.Account, "wg-player-panel-line-shared", account.Shared.ToString());
         }
 
@@ -122,7 +125,7 @@ public sealed partial class WGOverviewSection : WGPlayerPanelSection
         return data;
     }
 
-    private void AddProblems(List<WGPlayerPanelProblem> problems, WGPlayerPanelSubject subject, Account? account)
+    private void AddProblems(List<WGPlayerPanelProblem> problems, WGPlayerPanelSubject subject, Account? account, DateTimeOffset now)
     {
         var state = _panels.StateOf(subject);
         if (subject.Body is { } body && state is WGPlayerPanelState.Hurt or WGPlayerPanelState.Critical or WGPlayerPanelState.Dead)
@@ -142,14 +145,17 @@ public sealed partial class WGOverviewSection : WGPlayerPanelSection
         if (_history.Handover(subject.User) is { } handover)
             problems.Add(new WGPlayerPanelProblem("note-sticky", Loc.GetString("wg-player-panel-problem-handover", ("by", handover.By), ("text", handover.Text)), WGPlayerPanelIds.Record));
 
-        if (account?.RunningBans > 0)
-            problems.Add(new WGPlayerPanelProblem("gavel", Loc.GetString("wg-player-panel-problem-bans", ("count", account.RunningBans.Value)), WGPlayerPanelIds.Record));
+        var bans = account?.BanEnds?.Count(end => end > now) ?? 0;
+        if (bans > 0)
+            problems.Add(new WGPlayerPanelProblem("gavel", Loc.GetString("wg-player-panel-problem-bans", ("count", bans)), WGPlayerPanelIds.Record));
 
-        if (account?.RunningRoleBans > 0)
-            problems.Add(new WGPlayerPanelProblem("gavel", Loc.GetString("wg-player-panel-problem-role-bans", ("count", account.RunningRoleBans.Value)), WGPlayerPanelIds.Record));
+        var roleBans = account?.RoleBanEnds?.Count(end => end > now) ?? 0;
+        if (roleBans > 0)
+            problems.Add(new WGPlayerPanelProblem("gavel", Loc.GetString("wg-player-panel-problem-role-bans", ("count", roleBans)), WGPlayerPanelIds.Record));
 
-        if (account?.RecentNotes > 0)
-            problems.Add(new WGPlayerPanelProblem("clipboard", Loc.GetString("wg-player-panel-problem-notes", ("count", account.RecentNotes.Value)), WGPlayerPanelIds.Record));
+        var notes = account?.Notes?.Count(written => now - written < RecentNote) ?? 0;
+        if (notes > 0)
+            problems.Add(new WGPlayerPanelProblem("clipboard", Loc.GetString("wg-player-panel-problem-notes", ("count", notes)), WGPlayerPanelIds.Record));
 
         if (subject.Session == null)
         {
