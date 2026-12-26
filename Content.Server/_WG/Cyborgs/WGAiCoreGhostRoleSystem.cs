@@ -176,6 +176,23 @@ public sealed partial class WGAiCoreGhostRoleSystem : EntitySystem
             Check();
     }
 
+    /// <summary>Whether ghosts can take an AI once its player has left.</summary>
+    public WGAiRoleAfter RoleAfter(EntityUid ai)
+    {
+        var xform = Transform(ai);
+        if (Prototype(ai) is not { } proto
+            || !proto.HasComp<GhostRoleComponent>(_factory)
+            || !proto.HasComp<GhostTakeoverAvailableComponent>(_factory)
+            || HasComp<WGAiCoreReservedComponent>(ai)
+            || xform.GridUid is { } grid && HasComp<WGNoGhostRolesComponent>(grid))
+            return WGAiRoleAfter.None;
+
+        if (HasComp<WGAiCoreClosedComponent>(xform.ParentUid))
+            return WGAiRoleAfter.Closed;
+
+        return _stationAi.TryGetCore(ai, out _) ? WGAiRoleAfter.Opens : WGAiRoleAfter.OpensLater;
+    }
+
     /// <summary>Whether this AI's mind is out controlling a borg.</summary>
     public bool IsInBorg(EntityUid ai)
     {
@@ -218,7 +235,7 @@ public sealed partial class WGAiCoreGhostRoleSystem : EntitySystem
     /// Lets go of any borg an AI ghosted out of, which would otherwise hand that player's mind back to the core on
     /// shutdown.
     /// </summary>
-    private void ReleaseBorgs(EntityUid uid)
+    public void ReleaseBorgs(EntityUid uid)
     {
         var remotes = EntityQueryEnumerator<AiRemoteControllerComponent>();
         while (remotes.MoveNext(out var borg, out var remote))
@@ -231,4 +248,18 @@ public sealed partial class WGAiCoreGhostRoleSystem : EntitySystem
             _radioKeys.RestoreAfterAi(borg);
         }
     }
+}
+
+/// <summary>What becomes of an AI's ghost role once its player has left.</summary>
+public enum WGAiRoleAfter : byte
+{
+    /// <summary>It isn't offered to ghosts.</summary>
+    None,
+    Opens,
+
+    /// <summary>It opens once the core works again.</summary>
+    OpensLater,
+
+    /// <summary>The ship's owner closed the core.</summary>
+    Closed,
 }
