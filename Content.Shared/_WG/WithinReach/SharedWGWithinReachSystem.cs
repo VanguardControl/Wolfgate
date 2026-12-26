@@ -278,7 +278,7 @@ public abstract partial class SharedWGWithinReachSystem : EntitySystem
     {
         if (item == user || TerminatingOrDeleted(item) || !TryComp<ItemComponent>(item, out var comp) ||
             TryComp<PhysicsComponent>(item, out var physics) && physics.BodyType == BodyType.Static && !comp.PickupStatic ||
-            !CanReachItem(user, item))
+            !CanReachItem(user, item) || HasComp<BorgChassisComponent>(user) && !_placeholders.WgAnyHandTakes(user, item))
             return false;
 
         if (Containers.TryGetContainingContainer((item, null, null), out var container) && !Containers.CanRemove(item, container))
@@ -321,8 +321,14 @@ public abstract partial class SharedWGWithinReachSystem : EntitySystem
         reason = null;
         if (!TryComp<StorageComponent>(storage, out var comp) || comp.Container.Contains(item) || !CanUseStorage(user, storage) ||
             !_blocker.CanInteract(user, storage) || !Interaction.WgMayUse(user, storage) ||
-            !Storage.CanInsert(storage, item, out reason, comp) || !CanTake(user, item))
+            !Storage.CanInsert(storage, item, out reason, comp))
             return false;
+
+        if (!CanTake(user, item))
+        {
+            reason = "wg-within-reach-cant-take";
+            return false;
+        }
 
         // Written before the item joins a stack and is gone.
         _adminLog.Add(LogType.Storage, LogImpact.Low,

@@ -6,6 +6,7 @@ using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared._WG.WithinReach;
 using Content.Shared.Inventory;
 using Content.Shared.Storage;
+using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using ClientReach = Content.Client._WG.WithinReach.WGWithinReachSystem;
@@ -74,6 +75,40 @@ public abstract class WGReachTestBase : InteractionTest
     maxItemSize: Normal
     grid:
     - 0,0,3,3
+
+- type: entity
+  id: WGReachTestLockedBag
+  parent: WGReachTestBag
+  components:
+  - type: Lock
+
+# The same to look at, with other things in them.
+- type: entity
+  id: WGReachTestFlask
+  parent: WGReachTestItem
+  name: reach test flask
+  components:
+  - type: SolutionContainerManager
+    solutions:
+      drink:
+        maxVol: 10
+        reagents:
+        - ReagentId: Water
+          Quantity: 10
+
+- type: entity
+  id: WGReachTestFlaskPoisoned
+  parent: WGReachTestFlask
+  components:
+  - type: SolutionContainerManager
+    solutions:
+      drink:
+        maxVol: 10
+        reagents:
+        - ReagentId: Water
+          Quantity: 5
+        - ReagentId: Toxin
+          Quantity: 5
 ";
 
     [SetUp]
@@ -121,6 +156,14 @@ public abstract class WGReachTestBase : InteractionTest
             Assert.That(Server.System<InventorySystem>().TryEquip(wearer ?? SPlayer, item, slot, silent: true, force: true), $"{prototype} in {slot}"));
         await RunTicks(5);
         return item;
+    }
+
+    /// <summary>Puts an item into a storage, whatever keeps a player from it.</summary>
+    protected async Task Stow(EntityUid item, EntityUid storage)
+    {
+        await Server.WaitAssertion(() =>
+            Assert.That(Server.System<SharedContainerSystem>().Insert(item, SEntMan.GetComponent<StorageComponent>(storage).Container)));
+        await RunTicks(5);
     }
 
     protected int Stored(EntityUid storage) => SEntMan.GetComponent<StorageComponent>(storage).Container.ContainedEntities.Count;

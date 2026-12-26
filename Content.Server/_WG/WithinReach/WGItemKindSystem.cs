@@ -32,6 +32,12 @@ public sealed partial class WGItemKindSystem : SharedWGItemKindSystem
         _answer = null;
     }
 
+    protected override void EnsureKnown()
+    {
+        if (!Known)
+            Read(int.MaxValue);
+    }
+
     protected override WGItemFacts FactsOf(EntityPrototype prototype)
     {
         var facts = WGItemFacts.None;

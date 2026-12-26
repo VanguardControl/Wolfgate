@@ -14,9 +14,10 @@ Admin" is on, which only people with admin rights see in the options. Ghosts, ad
 In the window:
 
 - A click on a row takes one thing into a free hand. Shift-click or Bag puts one into the bag, All puts in every one of
-  that row, and Take These puts in all that the search and filters leave. Take What Fits This Belt fills the worn belt.
+  that row (on a tile, the count in its corner does), and Take These puts in all that the search and filters leave. Take
+  What Fits This Belt fills the worn belt.
 - Ten things move at a time, after the wait that a bag's sweep has for them. The run goes on by itself until all are done
-  or the bag is full. Moving or being hurt stops it.
+  or the bag is full. Moving, being hurt or losing the bag stops it.
 - Picking one of the player's bags in the column turns this around: Put and Put Away send things to a rack, an open crate
   or another bag.
 - A thing can be dragged onto the floor, a hand, a bag, a crate or a place in the column. A right-click on a row opens
@@ -27,14 +28,16 @@ In the window:
 
 `WGWithinReachSystem` on the client builds the list from entities it already has, four times a second while the window is
 open and twice a second for the tab. It keeps its answers about reach until something moves. `WGReachRows` groups things
-that are the same: a different stack, charge, damage, liquid or content is another row. While the pointer is on the list
-the rows keep their places, and one whose things are gone turns grey. `WGReachList` makes controls only for the rows in
-view.
+that look the same: name, description, stack size, sprite (which shows fill levels, charge and damage) and the shots that
+examining a gun counts. The client knows more than the player should, so a poisoned drink, a pen that is a bomb or a full
+closed bag shares the row of its likes. Kinds go by name and description for the same reason. A storage the player has
+open is told apart by its contents too. While the pointer is on the list the rows keep their places, and one whose things
+are gone turns grey. `WGReachList` makes controls only for the rows in view.
 
 The client sends one kind of message, `WGReachRequestEvent`. `SharedWGWithinReachSystem` checks each item in it with
 the same methods the list is built with (sight, reach, containers, locks, stealth), then moves it with the normal pickup,
-storage and drop methods. The server runs `WGReachRunComponent` for more than one item. A request holds at most 300 items,
-and a second one during a run is ignored.
+storage and drop methods. A cyborg can move only what one of its gripper hands takes. The server runs
+`WGReachRunComponent` for more than one item. A request holds at most 300 items, and a second one during a run is ignored.
 
 `SharedWGItemKindSystem` sorts items into kinds by the rules of the Tidy Magnet, with Medical added and papers under
 Other, once for each prototype. Food and cable coils are server components, so a client asks the server once for the
@@ -56,6 +59,8 @@ shows hanging on it belongs in it too, and a belt with a whitelist goes by that.
 
 ### Shared
 
+- [`Content.Shared/_WG/WithinReach/HandPlaceholderSystem.WithinReach.cs`](../../../Content.Shared/_WG/WithinReach/HandPlaceholderSystem.WithinReach.cs)
+- [`Content.Shared/_WG/WithinReach/SharedToolSystem.WithinReach.cs`](../../../Content.Shared/_WG/WithinReach/SharedToolSystem.WithinReach.cs)
 - [`Content.Shared/_WG/WithinReach/SharedWGItemKindSystem.cs`](../../../Content.Shared/_WG/WithinReach/SharedWGItemKindSystem.cs)
 - [`Content.Shared/_WG/WithinReach/SharedWGWithinReachSystem.Belt.cs`](../../../Content.Shared/_WG/WithinReach/SharedWGWithinReachSystem.Belt.cs)
 - [`Content.Shared/_WG/WithinReach/SharedWGWithinReachSystem.cs`](../../../Content.Shared/_WG/WithinReach/SharedWGWithinReachSystem.cs)

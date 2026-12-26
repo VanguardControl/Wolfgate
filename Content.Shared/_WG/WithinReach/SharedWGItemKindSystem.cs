@@ -18,7 +18,9 @@ using Content.Shared.Paper;
 using Content.Shared.Storage;
 using Content.Shared.Tag;
 using Content.Shared.Tiles;
+using Content.Shared.Item;
 using Content.Shared.Tools.Components;
+using Content.Shared.Tools.Systems;
 using Content.Shared.Weapons.Melee;
 using Content.Shared.Weapons.Ranged.Components;
 using Robust.Shared.Prototypes;
@@ -55,12 +57,18 @@ public enum WGItemFacts : byte
 
 /// <summary>
 /// Sorts items into kinds, by the same rules as the Tidy Magnet, with Medical added and papers under Other. Worked out
-/// once for each prototype; only the Trash tag is asked of the item itself, as it comes and goes with use.
+/// once for each prototype; only the Trash tag is asked of the item itself, as it comes and goes with use. An item goes by
+/// its name and description: if several prototypes share them, such as a pen and the bomb that looks like one, it is only
+/// of the kinds that all of them are.
 /// </summary>
 public abstract partial class SharedWGItemKindSystem : EntitySystem
 {
     [Dependency] private IComponentFactory _components = default!;
+    [Dependency] private IPrototypeManager _prototypes = default!;
     [Dependency] private TagSystem _tags = default!;
+
+    /// <summary>How many prototypes are read in a tick. Reading a name takes a while, and there are many.</summary>
+    private const int ReadPerTick = 1000;
 
     private static readonly ProtoId<TagPrototype> TrashTag = "Trash";
     private static readonly ProtoId<TagPrototype> SurgeryToolTag = "SurgeryTool";
@@ -89,6 +97,18 @@ public abstract partial class SharedWGItemKindSystem : EntitySystem
     private const int WeaponDamage = 12;
 
     private readonly Dictionary<string, WGItemKinds> _kinds = new();
+    private readonly Dictionary<(string Name, string Description), WGItemKinds> _byText = new();
+    private readonly Dictionary<string, WGItemKinds> _byDescription = new();
+    private IEnumerator<EntityPrototype>? _reading;
+
+    /// <summary>Whether all prototypes are read. Until then every item is Other.</summary>
+    public bool Known { get; private set; }
+
+    /// <summary>Goes up when kinds that were given before may have changed.</summary>
+    public int Version { get; private set; }
+
+    /// <summary>Whether <see cref="FactsOf"/> has its answers.</summary>
+    protected virtual bool FactsKnown => true;
 
     public override void Initialize()
     {
@@ -101,22 +121,83 @@ public abstract partial class SharedWGItemKindSystem : EntitySystem
         ForgetKinds();
     }
 
+    public override void Update(float frameTime)
+    {
+        base.Update(frameTime);
+        if (!Known && FactsKnown)
+            Read(ReadPerTick);
+    }
+
     protected void ForgetKinds()
     {
         _kinds.Clear();
+        _byText.Clear();
+        _byDescription.Clear();
+        _reading?.Dispose();
+        _reading = null;
+        Known = false;
+        Version++;
+    }
+
+    /// <summary>Reads the texts and kinds of this many more prototypes.</summary>
+    protected void Read(int count)
+    {
+        _reading ??= _prototypes.EnumeratePrototypes<EntityPrototype>().GetEnumerator();
+        for (var i = 0; i < count; i++)
+        {
+            if (!_reading.MoveNext())
+            {
+                _reading.Dispose();
+                _reading = null;
+                Known = true;
+                Version++;
+                return;
+            }
+
+            var prototype = _reading.Current;
+            if (prototype.Abstract || !Has<ItemComponent>(prototype))
+                continue;
+
+            var kinds = KindsOf(prototype);
+            var text = (prototype.Name, prototype.Description);
+            _byText[text] = _byText.TryGetValue(text, out var known) ? known & kinds : kinds;
+            if (text.Description.Length > 0)
+                _byDescription[text.Description] = _byDescription.TryGetValue(text.Description, out known) ? known & kinds : kinds;
+        }
+    }
+
+    /// <summary>Called when kinds are asked for. The server can't answer later, so it reads the rest at once.</summary>
+    protected virtual void EnsureKnown()
+    {
     }
 
     /// <summary>What the server's components say of a prototype.</summary>
     protected abstract WGItemFacts FactsOf(EntityPrototype prototype);
 
-    /// <summary>Every kind an item is, or Other if it is none of them.</summary>
+    /// <summary>Every kind an item is as far as anybody can tell by looking, or Other if it is none of them.</summary>
     public WGItemKinds KindsOf(EntityUid item)
     {
-        var kinds = MetaData(item).EntityPrototype is { } prototype ? KindsOf(prototype) : WGItemKinds.None;
+        EnsureKnown();
+        var kinds = KindsByText(MetaData(item));
         if (_tags.HasTag(item, TrashTag))
             kinds |= WGItemKinds.Trash;
 
         return kinds == WGItemKinds.None ? WGItemKinds.Other : kinds;
+    }
+
+    /// <summary>
+    /// The kinds of what an item says it is. A label changes the name and leaves the description, and one with neither of
+    /// a prototype goes by its own prototype's.
+    /// </summary>
+    private WGItemKinds KindsByText(MetaDataComponent meta)
+    {
+        if (_byText.TryGetValue((meta.EntityName, meta.EntityDescription), out var kinds) ||
+            _byDescription.TryGetValue(meta.EntityDescription, out kinds))
+            return kinds;
+
+        return meta.EntityPrototype is { } prototype && _byText.TryGetValue((prototype.Name, prototype.Description), out kinds)
+            ? kinds
+            : WGItemKinds.None;
     }
 
     /// <summary>The kinds a prototype decides: all but Trash. None if it is none of them.</summary>
@@ -193,7 +274,7 @@ public abstract partial class SharedWGItemKindSystem : EntitySystem
 
         foreach (var quality in WorkQualities)
         {
-            if (tool.Qualities.Contains(quality))
+            if (SharedToolSystem.WgHasQuality(tool, quality))
                 return true;
         }
 

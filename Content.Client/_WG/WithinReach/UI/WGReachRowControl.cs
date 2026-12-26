@@ -14,7 +14,7 @@ public enum WGReachRowPress : byte
     Take,
     /// <summary>A click with Shift held, or the row's first button.</summary>
     Send,
-    /// <summary>The button for all things of the row.</summary>
+    /// <summary>The button for all things of the row, on a tile the count in its corner.</summary>
     SendAll,
     Menu,
     Examine,
@@ -41,7 +41,7 @@ public sealed partial class WGReachRowControl : ContainerButton
     private readonly Label _name;
     private readonly Label _count;
     private readonly Button? _one;
-    private readonly Button? _all;
+    private readonly Button _all;
     private WGReachRow? _pressed;
 
     public WGReachRow? Row { get; private set; }
@@ -72,6 +72,12 @@ public sealed partial class WGReachRowControl : ContainerButton
             _name.Align = Label.AlignMode.Center;
             _count.HorizontalAlignment = HAlignment.Right;
             _count.VerticalAlignment = VAlignment.Top;
+
+            // The count in the corner is the button for all of them, big enough to hit.
+            _all = MakeButton(WGReachRowPress.SendAll);
+            _all.HorizontalAlignment = HAlignment.Right;
+            _all.VerticalAlignment = VAlignment.Top;
+            _all.MinSize = new Vector2(30, 22);
             AddChild(new BoxContainer
             {
                 Orientation = BoxContainer.LayoutOrientation.Vertical,
@@ -79,6 +85,7 @@ public sealed partial class WGReachRowControl : ContainerButton
                 Children = { _icon, _name },
             });
             AddChild(_count);
+            AddChild(_all);
             return;
         }
 
@@ -114,19 +121,26 @@ public sealed partial class WGReachRowControl : ContainerButton
             _icon.SetEntity(_entities.EntityExists(row.Shown) ? row.Shown : (EntityUid?) null);
 
         SetText(_name, row.Key.Name);
-        SetText(_count, row.Gone ? Loc.GetString("wg-within-reach-row-gone")
-            : row.Items.Count > 1 ? Loc.GetString("wg-within-reach-row-count", ("count", row.Items.Count))
-            : string.Empty);
+        var several = row.Items.Count > 1;
+        var count = several ? Loc.GetString("wg-within-reach-row-count", ("count", row.Items.Count)) : string.Empty;
+        SetText(_count, row.Gone ? Loc.GetString("wg-within-reach-row-gone") : _one == null ? string.Empty : count);
         ToolTip = _one == null ? row.Key.Name : null;
         Modulate = row.Gone ? Color.White.WithAlpha(0.45f) : Color.White;
 
-        if (_one == null || _all == null)
+        if (_one == null)
+        {
+            _all.Visible = several;
+            _all.Disabled = send == null;
+            _all.ToolTip = Loc.GetString("wg-within-reach-row-all-tooltip", ("count", row.Items.Count));
+            if (_all.Text != count)
+                _all.Text = count;
             return;
+        }
 
         if (send != null && _one.Text != send)
             _one.Text = send;
         _one.Visible = send != null && !row.Gone;
-        _all.Visible = send != null && row.Items.Count > 1;
+        _all.Visible = send != null && several;
     }
 
     /// <summary>Sets a text only if it is another, as a label is laid out again each time.</summary>

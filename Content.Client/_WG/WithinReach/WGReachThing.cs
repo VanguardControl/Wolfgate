@@ -44,8 +44,8 @@ public sealed class WGReachPlace(WGReachPlaceId id, string name, int number)
     internal int Seen;
 }
 
-/// <summary>What makes two things the same: what they are, what they are called, and what is left of or in them.</summary>
-public readonly record struct WGReachKey(string Prototype, string Name, ulong Looks);
+/// <summary>What makes two things the same to somebody who looks at them. Nothing in it may tell more than that.</summary>
+public readonly record struct WGReachKey(string Name, string Description, ulong Looks);
 
 /// <summary>An item in reach.</summary>
 public sealed class WGReachThing(EntityUid uid)

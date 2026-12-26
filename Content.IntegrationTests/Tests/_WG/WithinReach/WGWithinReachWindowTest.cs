@@ -9,7 +9,6 @@ using Content.Client._WG.WithinReach.UI;
 using Content.Client.ContextMenu.UI;
 using Content.Client.UserInterface.Systems.Hotbar.Widgets;
 using Content.Client.UserInterface.Systems.Storage.Controls;
-using Content.Client.Verbs;
 using Content.Server.Administration.Managers;
 using Content.Shared._WG.CCVar;
 using Content.Shared._WG.WithinReach;
@@ -19,6 +18,7 @@ using Robust.Client.UserInterface.Controls;
 using Robust.Shared;
 using Robust.Shared.Configuration;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Input;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
 
@@ -34,18 +34,64 @@ public sealed class WGWithinReachWindowTest : WGReachTestBase
     private IConfigurationManager Config => Client.ResolveDependency<IConfigurationManager>();
     private WGWithinReachUIController Reach => UiMan.GetUIController<WGWithinReachUIController>();
 
+    private ContextMenuUIController Context => UiMan.GetUIController<ContextMenuUIController>();
+
+    /// <summary>Makes the player an active admin, or one who is de-adminned or no admin at all.</summary>
+    private async Task SetAdmin(bool active)
+    {
+        var admins = Server.ResolveDependency<IAdminManager>();
+        await Server.WaitPost(() =>
+        {
+            if (!active)
+            {
+                if (admins.IsAdmin(ServerSession))
+                    admins.DeAdmin(ServerSession);
+            }
+            else if (admins.IsAdmin(ServerSession, includeDeAdmin: true))
+                admins.ReAdmin(ServerSession);
+            else
+                admins.PromoteHost(ServerSession);
+        });
+        await RunTicks(10);
+    }
+
+    /// <summary>Right-clicks the pile with the key itself, and checks that either the window or the list opens.</summary>
+    private async Task RightClick(bool window, string why)
+    {
+        await SetKey(EngineKeyFunctions.UseSecondary, BoundKeyState.Down, SEntMan.GetNetCoordinates(At(0.66f, 0.1f)));
+        await Client.WaitAssertion(() => Assert.Multiple(() =>
+        {
+            Assert.That(Reach.IsOpen, Is.EqualTo(window), $"The window, for {why}");
+            Assert.That(Context.RootMenu.Visible, Is.EqualTo(!window), $"The list, for {why}");
+        }));
+        await SetKey(EngineKeyFunctions.UseSecondary, BoundKeyState.Up, SEntMan.GetNetCoordinates(At(0.66f, 0.1f)));
+        await RunTicks(3);
+    }
+
+    private async Task CloseAll()
+    {
+        await Client.WaitPost(() =>
+        {
+            Context.Close();
+            Reach.Close();
+        });
+    }
+
     /// <summary>A right-click opens the window from the set number of things on, and leaves smaller piles to the list.</summary>
     [Test]
     public async Task OpensForAPile()
     {
+        var wasAdmin = Server.ResolveDependency<IAdminManager>().IsAdmin(ServerSession);
+        await SetAdmin(false);
         await SpawnMany(Item, 7, 0.6f);
         var person = await Spawn("MobHuman", 0.6f, 0.3f);
         await RunTicks(10);
-        await Try(expected: false);
+        await RightClick(window: false, "seven things and a person");
+        await CloseAll();
 
         await Spawn(Item, 0.6f);
         await RunTicks(10);
-        await Try(expected: true);
+        await RightClick(window: true, "eight things");
         await Client.WaitAssertion(() =>
         {
             Assert.That(Reach.IsOpen);
@@ -58,20 +104,48 @@ public sealed class WGWithinReachWindowTest : WGReachTestBase
         try
         {
             await Client.WaitPost(() => Config.SetCVar(WGWithinReachCVars.Threshold, WGWithinReachCVars.Never));
-            await Try(expected: false);
+            await RightClick(window: false, "a player who never wants the window");
         }
         finally
         {
+            await CloseAll();
             await Client.WaitPost(() => Config.SetCVar(WGWithinReachCVars.Threshold, WGWithinReachCVars.Threshold.DefaultValue));
+            await SetAdmin(wasAdmin);
         }
+    }
 
-        async Task Try(bool expected)
+    /// <summary>The count on a tile sends all of its things to the bag.</summary>
+    [Test]
+    public async Task TileCountSendsTheWholeRow()
+    {
+        var bag = await Wear(Bag, "back");
+        await SpawnMany(Item, 3, 0.4f);
+        try
         {
+            await Client.WaitPost(() =>
+            {
+                Config.SetCVar(WGWithinReachCVars.View, (int) WGReachView.Tiles);
+                Reach.Open(null);
+            });
+            await RunTicks(10);
+
+            Button? count = null;
             await Client.WaitAssertion(() =>
             {
-                var at = Client.System<SharedTransformSystem>().ToMapCoordinates(CEntMan.GetCoordinates(SEntMan.GetNetCoordinates(At(0.66f, 0.1f))));
-                Assert.That(Client.System<VerbSystem>().TryGetEntityMenuEntities(at, out var entities));
-                Assert.That(Reach.TryOpenPile(entities!, at), Is.EqualTo(expected));
+                count = Descendants(Reach.Window!.Items.Shown.Single()).OfType<Button>().Single(button => button.VisibleInTree);
+                Assert.That(count.Text, Is.EqualTo("x3"));
+                Assert.That(count.Width >= 24 && count.Height >= 20, $"The count is {count.Size}, too small to hit.");
+            });
+            await ClickControl(count!);
+            await RunSeconds(1f);
+            Assert.That(Stored(bag), Is.EqualTo(3));
+        }
+        finally
+        {
+            await Client.WaitPost(() =>
+            {
+                Reach.Close();
+                Config.SetCVar(WGWithinReachCVars.View, WGWithinReachCVars.View.DefaultValue);
             });
         }
     }
@@ -83,69 +157,37 @@ public sealed class WGWithinReachWindowTest : WGReachTestBase
     [Test]
     public async Task AdminsChooseTheWindow()
     {
-        var admins = Server.ResolveDependency<IAdminManager>();
-        var wasAdmin = admins.IsAdmin(ServerSession);
-        var context = UiMan.GetUIController<ContextMenuUIController>();
+        var wasAdmin = Server.ResolveDependency<IAdminManager>().IsAdmin(ServerSession);
         await SpawnMany(Item, 9, 0.6f);
         try
         {
-            await Server.WaitPost(() =>
-            {
-                if (admins.IsAdmin(ServerSession, includeDeAdmin: true))
-                    admins.ReAdmin(ServerSession);
-                else
-                    admins.PromoteHost(ServerSession);
-            });
-            await RunTicks(10);
-            await RightClick(expected: false, "an admin with the setting off");
+            await SetAdmin(true);
+            await RightClick(window: false, "an admin with the setting off");
+            await CloseAll();
 
             await Client.WaitPost(() => Config.SetCVar(WGWithinReachCVars.ForAdmins, true));
-            await RightClick(expected: true, "an admin with the setting on");
-            await RunTicks(5);
+            await RightClick(window: true, "an admin with the setting on");
             await ClickControl(Reach.Window!.FullList);
             await Client.WaitAssertion(() =>
             {
-                Assert.That(context.RootMenu.Visible, "The list can't be opened from the window.");
-                context.Close();
-                Reach.Close();
+                Assert.That(Context.RootMenu.Visible, "The list can't be opened from the window.");
                 Config.SetCVar(WGWithinReachCVars.ForAdmins, false);
             });
+            await CloseAll();
 
-            await Server.WaitPost(() => admins.DeAdmin(ServerSession));
-            await RunTicks(10);
-            await RightClick(expected: true, "a de-adminned admin with the setting off");
+            await SetAdmin(false);
+            await RightClick(window: true, "a de-adminned admin with the setting off");
             await Client.WaitAssertion(() =>
             {
-                Reach.Close();
                 var tab = new WGInterfaceTab();
                 Assert.That(tab.FindControl<CheckBox>("WithinReachAdminCheckBox").Visible, "A de-adminned admin doesn't see the setting.");
             });
         }
         finally
         {
-            await Client.WaitPost(() =>
-            {
-                context.Close();
-                Reach.Close();
-                Config.SetCVar(WGWithinReachCVars.ForAdmins, WGWithinReachCVars.ForAdmins.DefaultValue);
-            });
-            await Server.WaitPost(() =>
-            {
-                if (wasAdmin)
-                    admins.ReAdmin(ServerSession);
-                else if (admins.IsAdmin(ServerSession))
-                    admins.DeAdmin(ServerSession);
-            });
-        }
-
-        async Task RightClick(bool expected, string who)
-        {
-            await Client.WaitAssertion(() =>
-            {
-                var at = Client.System<SharedTransformSystem>().ToMapCoordinates(CEntMan.GetCoordinates(SEntMan.GetNetCoordinates(At(0.66f, 0.1f))));
-                Assert.That(Client.System<VerbSystem>().TryGetEntityMenuEntities(at, out var entities));
-                Assert.That(Reach.OpensFor(entities!, at), Is.EqualTo(expected), who);
-            });
+            await CloseAll();
+            await Client.WaitPost(() => Config.SetCVar(WGWithinReachCVars.ForAdmins, WGWithinReachCVars.ForAdmins.DefaultValue));
+            await SetAdmin(wasAdmin);
         }
     }
 

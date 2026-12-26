@@ -3,9 +3,13 @@ using System.Collections.Generic;
 using System.Linq;
 using Content.Client._WG.WithinReach;
 using Content.Server._WG.WithinReach;
+using Content.Server.Silicons.Borgs;
 using Content.Server.Storage.EntitySystems;
+using Content.Shared._NF.Interaction.Systems;
 using Content.Shared._WG.WithinReach;
+using Content.Shared.Inventory;
 using Content.Shared.Item;
+using Content.Shared.Silicons.Borgs.Components;
 using Content.Shared.Storage;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Prototypes;
@@ -86,7 +90,10 @@ public sealed class WGWithinReachTest : WGReachTestBase
         Assert.That(Hands.ActiveHandEntity, Is.EqualTo(item));
     }
 
-    /// <summary>Nothing out of reach, behind a wall or in somebody's pocket can be had, nor does the window list it.</summary>
+    /// <summary>
+    /// A thing at the player's feet can be had. One out of reach, behind a wall, in somebody's pocket, in a bag that isn't
+    /// open or in a locked one can't, nor does the window list it.
+    /// </summary>
     [Test]
     public async Task ServerRefusesWhatIsOutOfReach()
     {
@@ -99,9 +106,26 @@ public sealed class WGWithinReachTest : WGReachTestBase
         await Spawn("WallSolid", -1f);
         var other = await Spawn("MobHuman", 0f, 0.8f);
         var pocketed = await Wear(Item, "pocket1", other);
-        await RunTicks(10);
 
-        foreach (var (item, why) in new[] { (far, "far away"), (behind, "behind a wall"), (pocketed, "in a pocket") })
+        // The same request, for something that is there to be taken.
+        var near = await Spawn(Item, 0f);
+        await RunTicks(10);
+        await Ask(WGReachAction.Hand, new[] { near });
+        Assert.That(Hands.ActiveHandEntity, Is.EqualTo(near), "Nothing can be taken this way.");
+        await Delete(near);
+
+        var shut = await Spawn(Bag, 0f);
+        var inShut = await Spawn(Item, 0f);
+        await Stow(inShut, shut);
+        var locked = await Wear("WGReachTestLockedBag", "back");
+        var inLocked = await Spawn(Item, 0f);
+        await Stow(inLocked, locked);
+
+        foreach (var (item, why) in new[]
+                 {
+                     (far, "far away"), (behind, "behind a wall"), (pocketed, "in a pocket"), (inShut, "in a bag that is shut"),
+                     (inLocked, "in a locked bag"),
+                 })
         {
             await Server.WaitAssertion(() => Assert.That(SReach.CanTake(SPlayer, item), Is.False, why));
             await Ask(WGReachAction.Hand, new[] { item });
@@ -111,7 +135,98 @@ public sealed class WGWithinReachTest : WGReachTestBase
         await Client.WaitAssertion(() =>
         {
             CReach.Refresh(CPlayer, null);
-            Assert.That(CReach.Things, Is.Empty);
+            Assert.That(CReach.Things.Select(thing => thing.Uid), Is.EqualTo(new[] { ToClient(shut) }));
+        });
+    }
+
+    /// <summary>
+    /// What only this client knows makes no row of its own: a poisoned drink, a pen that is a bomb and a bag with something
+    /// in it are listed as their likes are, and no filter finds them out.
+    /// </summary>
+    [Test]
+    public async Task RowsGiveNothingAway()
+    {
+        var kinds = Client.System<Content.Client._WG.WithinReach.WGItemKindSystem>();
+        for (var i = 0; i < 30 && !kinds.Known; i++)
+        {
+            await Client.WaitPost(() => kinds.Ask());
+            await RunTicks(10);
+        }
+
+        Assert.That(kinds.Known, "The client never learned the kinds.");
+
+        var flask = await Spawn("WGReachTestFlask", 0.3f);
+        var poisoned = await Spawn("WGReachTestFlaskPoisoned", 0.3f);
+        var pen = await Spawn("Pen", 0.4f);
+        var bomb = await Spawn("PenExploding", 0.4f);
+        var empty = await Spawn(Bag, 0.5f);
+        var full = await Spawn(Bag, 0.5f);
+        await Stow(await Spawn("Crowbar", 0f), full);
+        var wrench = await Spawn("Wrench", 0.3f);
+        await RunTicks(10);
+
+        await Client.WaitAssertion(() =>
+        {
+            CReach.Refresh(CPlayer, null);
+            Assert.Multiple(() =>
+            {
+                Assert.That(Of(poisoned).Key, Is.EqualTo(Of(flask).Key), "The poison shows.");
+                Assert.That(Of(bomb).Key, Is.EqualTo(Of(pen).Key), "The bomb has a row of its own.");
+                Assert.That(Of(bomb).Kinds, Is.EqualTo(Of(pen).Kinds), "A filter finds the bomb.");
+                Assert.That(Of(full).Key, Is.EqualTo(Of(empty).Key), "The bag tells that something is in it.");
+                Assert.That(Of(wrench).Kinds, Is.EqualTo(WGItemKinds.Tools));
+                Assert.That(Of(wrench).Key, Is.Not.EqualTo(Of(pen).Key));
+            });
+        });
+
+        WGReachThing Of(EntityUid uid) => CReach.Things.Single(thing => thing.Uid == ToClient(uid));
+    }
+
+    /// <summary>A cyborg takes, and so also stores, only what one of its gripper hands is made for.</summary>
+    [Test]
+    public async Task CyborgTakesWhatItsGrippersTake()
+    {
+        var borg = await Spawn("BorgChassisEngineer", 0f, 0.3f);
+        var cell = await Spawn("PowerCellSmall", 0f);
+        var other = await Spawn(Item, 0f);
+        await RunTicks(5);
+        await Server.WaitAssertion(() =>
+        {
+            var borgs = Server.System<BorgSystem>();
+            var module = SEntMan.GetComponent<BorgChassisComponent>(borg).ModuleContainer.ContainedEntities
+                .Single(uid => SEntMan.GetComponent<MetaDataComponent>(uid).EntityPrototype?.ID == "WGBorgModuleGripper");
+            borgs.InstallAllModules(borg);
+            borgs.UnselectModule(borg);
+            borgs.SelectModule(borg, module);
+
+            var hands = Server.System<HandPlaceholderSystem>();
+            Assert.Multiple(() =>
+            {
+                Assert.That(hands.WgAnyHandTakes(borg, cell), "No gripper takes a power cell.");
+                Assert.That(hands.WgAnyHandTakes(borg, other), Is.False, "A gripper takes anything.");
+                Assert.That(SReach.CanTake(borg, cell), "The cyborg can't take what its gripper is made for.");
+                Assert.That(SReach.CanTake(borg, other), Is.False, "The cyborg takes what no gripper of it does.");
+            });
+        });
+    }
+
+    /// <summary>A run ends with the wait it is in when the bag is gone, and doesn't go on without one.</summary>
+    [Test]
+    public async Task LosingTheBagEndsTheRun()
+    {
+        var bag = await Wear(Bag, "back");
+        var items = await SpawnMany(Item, 14, 0.5f);
+
+        await Ask(WGReachAction.Store, items, bag);
+        Assert.That(SEntMan.HasComponent<WGReachRunComponent>(SPlayer), "The run didn't start.");
+
+        await Server.WaitAssertion(() =>
+            Assert.That(Server.System<InventorySystem>().TryUnequip(SPlayer, "back", silent: true, force: true)));
+        await RunSeconds(0.9f);
+        Assert.Multiple(() =>
+        {
+            Assert.That(Stored(bag), Is.Zero);
+            Assert.That(SEntMan.HasComponent<WGReachRunComponent>(SPlayer), Is.False, "The run goes on without the bag.");
         });
     }
 

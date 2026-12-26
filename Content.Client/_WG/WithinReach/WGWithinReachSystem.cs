@@ -6,6 +6,7 @@ using Content.Shared.Mobs.Components;
 using Content.Shared.Placeable;
 using Content.Shared.Storage;
 using Robust.Client.GameObjects;
+using Robust.Client.Player;
 using Robust.Shared.Map;
 using Robust.Shared.Player;
 using Robust.Shared.Timing;
@@ -20,6 +21,7 @@ public sealed partial class WGWithinReachSystem : SharedWGWithinReachSystem
 {
     [Dependency] private EntityLookupSystem _lookup = default!;
     [Dependency] private WGItemKindSystem _kinds = default!;
+    [Dependency] private IPlayerManager _player = default!;
     [Dependency] private IGameTiming _timing = default!;
 
     /// <summary>How far a thing's middle can be from the player's and the thing still in reach.</summary>
@@ -34,7 +36,7 @@ public sealed partial class WGWithinReachSystem : SharedWGWithinReachSystem
     /// <summary>How long an answer about reach holds while nothing moves.</summary>
     private static readonly TimeSpan CheckAgain = TimeSpan.FromSeconds(1.5);
 
-    /// <summary>How often a thing's name, stack, charge and contents are looked at.</summary>
+    /// <summary>How often a thing's name and looks are looked at.</summary>
     private static readonly TimeSpan LookAgain = TimeSpan.FromSeconds(1);
 
     /// <summary>The most answers about reach that are renewed in one go. The others keep the old answer until the next.</summary>
@@ -70,7 +72,12 @@ public sealed partial class WGWithinReachSystem : SharedWGWithinReachSystem
     {
         base.Initialize();
         SubscribeLocalEvent<LocalPlayerDetachedEvent>(_ => PlayerChanged?.Invoke());
-        SubscribeLocalEvent<LocalPlayerAttachedEvent>(_ => PlayerChanged?.Invoke());
+        SubscribeLocalEvent<LocalPlayerAttachedEvent>(_ =>
+        {
+            // Asked for early, so the kinds are there by the time the window is.
+            _kinds.Ask();
+            PlayerChanged?.Invoke();
+        });
     }
 
     /// <summary>Forgets everything, for when nobody looks any more.</summary>

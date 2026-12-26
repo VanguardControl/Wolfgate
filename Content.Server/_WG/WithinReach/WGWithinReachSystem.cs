@@ -70,17 +70,22 @@ public sealed partial class WGWithinReachSystem : SharedWGWithinReachSystem
     {
         var (user, run) = ent;
         run.Batch.Clear();
+        if (!CanUseTarget(user, run))
+        {
+            Tell(user, "wg-within-reach-target-lost");
+            RemComp<WGReachRunComponent>(user);
+            return;
+        }
+
         var delay = 0f;
         var looks = 0;
-        while (run.Next < run.Items.Count && run.Batch.Count < StorageComponent.AreaPickupLimit)
+        while (looks < MaxLooks && run.Next < run.Items.Count && run.Batch.Count < StorageComponent.AreaPickupLimit)
         {
             var item = run.Items[run.Next++];
             if (!MayFit(run, item))
                 continue;
 
-            if (++looks > MaxLooks)
-                break;
-
+            looks++;
             if (!CanTake(user, item))
                 continue;
 
@@ -106,6 +111,12 @@ public sealed partial class WGWithinReachSystem : SharedWGWithinReachSystem
             RemComp<WGReachRunComponent>(user);
         else if (!run.Deleted && _doAfter.GetStatus(id) == DoAfterStatus.Running)
             run.DoAfter = id;
+    }
+
+    /// <summary>Whether the bag is still at hand, or the rack or crate still in reach and open.</summary>
+    private bool CanUseTarget(EntityUid user, WGReachRunComponent run)
+    {
+        return run.Place ? CanPlaceOn(user, run.Target) : CanUseStorage(user, run.Target);
     }
 
     /// <summary>Whether an item goes into the target at all. Asked first, as it is what most fail once a bag is full.</summary>

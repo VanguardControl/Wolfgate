@@ -6,11 +6,10 @@ namespace Content.Client._WG.WithinReach;
 /// <summary>Sorts items as the server does, once it has said what this client can't know.</summary>
 public sealed partial class WGItemKindSystem : SharedWGItemKindSystem
 {
-    private Dictionary<string, WGItemFacts> _facts = new();
+    private Dictionary<string, WGItemFacts>? _facts;
     private bool _asked;
 
-    /// <summary>Goes up when kinds that were given before may have changed.</summary>
-    public int Version { get; private set; }
+    protected override bool FactsKnown => _facts != null;
 
     public override void Initialize()
     {
@@ -32,11 +31,10 @@ public sealed partial class WGItemKindSystem : SharedWGItemKindSystem
     {
         _facts = msg.Facts;
         ForgetKinds();
-        Version++;
     }
 
     protected override WGItemFacts FactsOf(EntityPrototype prototype)
     {
-        return _facts.GetValueOrDefault(prototype.ID);
+        return _facts?.GetValueOrDefault(prototype.ID) ?? WGItemFacts.None;
     }
 }

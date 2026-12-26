@@ -37,6 +37,7 @@ wg-within-reach-row-gone = Gone
 wg-within-reach-row-bag = Bag
 wg-within-reach-row-put = Put
 wg-within-reach-row-all = All
+wg-within-reach-row-all-tooltip = Move all { $count } of them.
 wg-within-reach-closed = { $name } is closed. Open it to see what it holds.
 wg-within-reach-open = Open
 wg-within-reach-no-match = Nothing here matches.
@@ -56,6 +57,7 @@ wg-within-reach-cant-take = You can't take that.
 wg-within-reach-cant-store = That doesn't go in there.
 wg-within-reach-cant-place = You can't put that there.
 wg-within-reach-no-room = There is no more room in there.
+wg-within-reach-target-lost = You can't get at that any more, so the rest stays here.
 
 # Settings
 ui-options-function-wg-open-within-reach = Open What Is Within Reach

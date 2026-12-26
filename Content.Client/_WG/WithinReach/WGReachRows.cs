@@ -104,7 +104,7 @@ public sealed class WGReachRows
         if (order == 0)
             order = string.Compare(a.Key.Name, b.Key.Name, StringComparison.CurrentCultureIgnoreCase);
         if (order == 0)
-            order = string.CompareOrdinal(a.Key.Prototype, b.Key.Prototype);
+            order = string.CompareOrdinal(a.Key.Description, b.Key.Description);
 
         return order == 0 ? a.Key.Looks.CompareTo(b.Key.Looks) : order;
     }
