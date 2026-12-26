@@ -224,6 +224,7 @@ public sealed partial class WGCrewWorkSystem : EntitySystem, IMobJob
     [Dependency] private MobCapabilitiesSystem _capabilities = default!;
     [Dependency] private WGCrewTaskBoardSystem _board = default!;
     private readonly Dictionary<EntityUid, Job> _jobs = new();
+    private bool _tendDue;
     private readonly Dictionary<(EntityUid Grid, string Group), Skipped> _skipped = new();
     private readonly List<EntityUid> _workers = new();
     private readonly List<EntityUid> _noEva = new();
@@ -372,13 +373,29 @@ public sealed partial class WGCrewWorkSystem : EntitySystem, IMobJob
         {
             _phased = true;
             _timer = _random.NextFloat(); // random phase so the 1 Hz crew sweeps don't share a tick
+            _standingTimer = StandingEvery / 2f;
         }
+        // The three parts of a sweep each take a tick of their own.
         _timer += frameTime;
+        _standingTimer += frameTime;
+        if (_standingTimer >= StandingEvery)
+        {
+            _standingTimer = 0f;
+            UpdateStanding();
+            return;
+        }
+
+        if (_tendDue)
+        {
+            _tendDue = false;
+            TendPower();
+            return;
+        }
+
         if (_timer < 1f)
             return;
         _timer = 0;
-        TendPower();
-        UpdateStanding();
+        _tendDue = true;
         foreach (var (worker, job) in _jobs.ToArray())
         {
             if (KeepAssignment(worker, job) && Validate(worker, job))
