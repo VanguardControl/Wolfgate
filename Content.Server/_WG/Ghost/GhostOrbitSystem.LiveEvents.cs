@@ -1,3 +1,4 @@
+using System.Linq;
 using Content.Server._WG.GhostEvents;
 using Content.Server._WG.Ordnance;
 using Content.Server._WG.Remade.Monolith;
@@ -19,6 +20,9 @@ public sealed partial class GhostOrbitSystem
 {
     [Dependency] private WGLiveEventSystem _live = default!;
 
+    /// <summary>What the key of an event starts with that is listed by its component and not by the registry.</summary>
+    private const string InterestKey = "interest:";
+
     /// <summary>How long one set of rows serves every auto-observer.</summary>
     private static readonly TimeSpan WatchShare = TimeSpan.FromSeconds(2);
 
@@ -38,7 +42,7 @@ public sealed partial class GhostOrbitSystem
             if (listed.Category != GhostOrbitCategory.Interest || listed.EventKey != null)
                 continue;
 
-            listed.EventKey = $"interest:{listed.Entity}";
+            listed.EventKey = $"{InterestKey}{listed.Entity}";
             listed.Interest = WGLiveInterest.Of(listed.Urgency, listed.Kind, default, null);
             targets[i] = listed;
         }
@@ -73,8 +77,18 @@ public sealed partial class GhostOrbitSystem
         }
     }
 
-    /// <summary>What is going on, in the few words the auto-observer needs: the menu's events, without the rest of its list.</summary>
+    /// <summary>
+    /// What is going on, in the few words the auto-observer needs: the menu's events, without the rest of its list. The rows are
+    /// shared for a moment, but an event about something that has hidden since is left out of every answer.
+    /// </summary>
     public List<WGGhostWatchRow> WatchRows(bool isAdmin)
+    {
+        return SharedWatchRows(isAdmin)
+            .Where(row => row.Key.StartsWith(InterestKey, StringComparison.Ordinal) || _live.Shows(row.Key, isAdmin))
+            .ToList();
+    }
+
+    private List<WGGhostWatchRow> SharedWatchRows(bool isAdmin)
     {
         var slot = isAdmin ? 1 : 0;
         var now = _timing.CurTime;

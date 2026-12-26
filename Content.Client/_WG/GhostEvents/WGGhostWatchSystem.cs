@@ -147,7 +147,8 @@ public sealed partial class WGGhostWatchSystem : EntitySystem
 
         var picked = _picker.Pick(ev.Rows, _cfg.GetCVar(WGGhostWatchCVars.Categories), now);
         Status = picked is { } row ? Describe(row) : Loc.GetString("wg-ghost-watch-waiting");
-        if (picked is { } chosen && chosen.Entity != _asked)
+        // The list may still name the body that what it watches had before.
+        if (picked is { } chosen && chosen.Entity != _asked && !SameBody(chosen.Entity, _asked))
         {
             _before = _orbit.Watching ? _orbit.Watched : NetEntity.Invalid;
             _asked = chosen.Entity;
@@ -195,12 +196,27 @@ public sealed partial class WGGhostWatchSystem : EntitySystem
         if (!_orbit.Watching)
             return false;
 
+        // What it goes to, or was at before, changed its body and took the ghost along.
+        if (SameBody(_asked, _orbit.Watched))
+            _asked = _orbit.Watched;
+        else if (SameBody(_before, _orbit.Watched))
+            _before = _orbit.Watched;
+
         if (_orbit.Watched != _asked)
             return _orbit.Watched != _before;
 
         // Arrived: going back to the last one is the player's doing from here on.
         _before = NetEntity.Invalid;
         return false;
+    }
+
+    /// <summary>Whether two entities are bodies of the same target, which the ghost was carried from one to the other with.</summary>
+    private bool SameBody(NetEntity one, NetEntity other)
+    {
+        return one != other
+            && TryComp<WGFollowedBodiesComponent>(_player.LocalEntity, out var followed)
+            && followed.Bodies.Contains(one)
+            && followed.Bodies.Contains(other);
     }
 
     /// <summary>A click in the world is the player taking over. Never handles it.</summary>

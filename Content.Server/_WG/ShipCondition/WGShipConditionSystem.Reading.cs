@@ -61,9 +61,14 @@ public sealed partial class WGShipConditionSystem
     private int _nextChunk;
     private readonly GroupCount[] _counts = new GroupCount[Weights.Length];
 
-    /// <summary>The recorded parts of the chunk being read and the replacements already counted there.</summary>
+    /// <summary>
+    /// Whether the reading is still gathering the ship's recorded parts, chunk by chunk. No part of the record may stand in
+    /// for another, wherever aboard it was moved, so they are all known before the first is looked for.
+    /// </summary>
+    private bool _reserving;
+
+    /// <summary>All recorded parts of the ship being read, and the replacements already counted.</summary>
     private readonly HashSet<NetEntity> _claimed = new();
-    private bool _claimedReady;
 
     /// <summary>What one group adds up to over a reading.</summary>
     private struct GroupCount
@@ -95,6 +100,8 @@ public sealed partial class WGShipConditionSystem
             _chunks.Clear();
             _chunks.AddRange(data.Chunks.Keys);
             _nextChunk = 0;
+            _reserving = true;
+            _claimed.Clear();
             Array.Clear(_counts);
             _reading = ship;
             return true;
@@ -119,6 +126,12 @@ public sealed partial class WGShipConditionSystem
             return 0;
         }
 
+        if (_reserving && _nextChunk >= _chunks.Count)
+        {
+            _reserving = false;
+            _nextChunk = 0;
+        }
+
         if (_nextChunk >= _chunks.Count)
         {
             known.Value = Sum();
@@ -132,7 +145,22 @@ public sealed partial class WGShipConditionSystem
         if (!data.Chunks.TryGetValue(index, out var chunk))
             return 1;
 
+        if (_reserving)
+            return Reserve(chunk);
+
         return ReadTiles((ship, grid), known, index, chunk, data.ChunkSize) + ReadParts((ship, grid), data, chunk);
+    }
+
+    /// <summary>Notes the parts a chunk has on record.</summary>
+    private int Reserve(ShipRepairChunk chunk)
+    {
+        foreach (var spec in chunk.Entities.Values)
+        {
+            if (spec.OriginalEntity is { } original)
+                _claimed.Add(original);
+        }
+
+        return Math.Max(1, chunk.Entities.Count);
     }
 
     private int ReadTiles(Entity<MapGridComponent> ship, KnownShip known, Vector2i chunkIndex, ShipRepairChunk chunk, int size)
@@ -162,6 +190,18 @@ public sealed partial class WGShipConditionSystem
         return cost;
     }
 
+    /// <summary>The recorded tile at a place on a grid, or null if there is none.</summary>
+    private static int? StoredTile(ShipRepairDataComponent data, Vector2i index)
+    {
+        var size = data.ChunkSize;
+        var chunkIndex = new Vector2i((int) MathF.Floor(index.X / (float) size), (int) MathF.Floor(index.Y / (float) size));
+        if (!data.Chunks.TryGetValue(chunkIndex, out var chunk))
+            return null;
+
+        var at = index.X - chunkIndex.X * size + (index.Y - chunkIndex.Y * size) * size;
+        return at < chunk.Tiles.Length && chunk.Tiles[at] != Tile.Empty.TypeId ? chunk.Tiles[at] : null;
+    }
+
     /// <summary>
     /// Whether the tile still does what the recorded one did. Any closed floor does, whether a player laid another or a
     /// blast stripped it to its plating; bare lattice doesn't, unless the record has lattice there.
@@ -181,7 +221,6 @@ public sealed partial class WGShipConditionSystem
 
     private int ReadParts(Entity<MapGridComponent> ship, ShipRepairDataComponent data, ShipRepairChunk chunk)
     {
-        _claimedReady = false;
         var cost = 0;
         foreach (var spec in chunk.Entities.Values)
         {
@@ -191,26 +230,29 @@ public sealed partial class WGShipConditionSystem
 
             ref var count = ref _counts[(int) group];
             count.Recorded++;
-            if (spec.OriginalEntity is { } net
-                && TryGetEntity(net, out var original)
-                && !TerminatingOrDeleted(original.Value)
-                && TryComp(original.Value, out TransformComponent? xform)
+            var known = spec.OriginalEntity is { } net && TryGetEntity(net, out var found) && !TerminatingOrDeleted(found.Value) ? found : null;
+            if (known is { } original
+                && TryComp(original, out TransformComponent? xform)
                 && xform.GridUid == ship.Owner
                 && xform.Anchored)
             {
-                count.Remaining += HealthShare(original.Value);
+                count.Remaining += HealthShare(original);
                 // A removal that was called off, or a part an admin put back.
-                if (_takenOut.Count > 0)
-                    _takenOut.Remove(net);
+                if (_takenOut.Count > 0 && spec.OriginalEntity is { } back)
+                    _takenOut.Remove(back);
                 continue;
             }
 
             cost += MissingCost;
-            if (FindReplacement(ship, chunk, spec, group) is { } replacement)
+            if (FindReplacement(ship, spec, group) is { } replacement)
             {
                 count.Remaining += HealthShare(replacement);
                 continue;
             }
+
+            // Whether it counts as lost rests on where it is, which no event on this ship tells of.
+            if (known is { } away)
+                EnsureComp<WGShipPartAwayComponent>(away).Ships.Add(ship);
 
             // What the drydock wouldn't call missing was unbolted or carried off, which only a person does.
             if (spec.OriginalEntity is { } gone && _takenOut.Contains(gone) || !_drydock.IsMissing(ship, spec))
@@ -224,7 +266,7 @@ public sealed partial class WGShipConditionSystem
     /// A part of the same group on a missing part's tile that isn't on record itself, such as a wall built back by hand
     /// or a better engine. Each stands in for one part.
     /// </summary>
-    private EntityUid? FindReplacement(Entity<MapGridComponent> ship, ShipRepairChunk chunk, ShipRepairEntitySpecifier spec, Group group)
+    private EntityUid? FindReplacement(Entity<MapGridComponent> ship, ShipRepairEntitySpecifier spec, Group group)
     {
         var anchored = _map.GetAnchoredEntities(ship, _sections.TileOf(ship, spec.LocalPosition));
         while (anchored.MoveNext(out var uid))
@@ -233,18 +275,6 @@ public sealed partial class WGShipConditionSystem
                 || MetaData(uid.Value).EntityPrototype?.ID is not { } proto
                 || GroupOf(proto) != group)
                 continue;
-
-            if (!_claimedReady)
-            {
-                _claimed.Clear();
-                foreach (var recorded in chunk.Entities.Values)
-                {
-                    if (recorded.OriginalEntity is { } original)
-                        _claimed.Add(original);
-                }
-
-                _claimedReady = true;
-            }
 
             if (_claimed.Add(GetNetEntity(uid.Value)))
                 return uid.Value;

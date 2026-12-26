@@ -175,9 +175,12 @@ public sealed partial class GhostOrbitSystem
         var info = _accountInfo.GetCachedPlayerInfo(id);
         target.Username = info?.Username ?? (_player.TryGetPlayerData(id, out var data) ? data.UserName : null);
         target.Playtime = info?.OverallPlaytime;
-        target.Balance = mindId != null ? info?.Balance : null;
+        target.Balance = mindId != null ? KnownBalance(info?.Balance) : null;
         target.Antagonist = mindId != null && _roles.MindIsAntagonist(mindId);
     }
+
+    /// <summary>A balance as the admins' player list gives it, or null for its mark of one it couldn't find out.</summary>
+    public static int? KnownBalance(int? listed) => listed == int.MinValue ? null : listed;
 
     /// <summary>Remembers which target an account plays, a living body before a dead one.</summary>
     private void NoteAccount(NetUserId user, GhostOrbitTarget target)

@@ -129,6 +129,77 @@ public sealed class GhostOrbitModelTest
     }
 
     /// <summary>
+    /// A notice the player looks at goes on as the event the server lists for it, and other events about the same thing are
+    /// others. A notice sent again after it was over is going on once more.
+    /// </summary>
+    [Test]
+    public async Task AHeldNoticeGoesOnAsItsEvent()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        await pair.Client.WaitAssertion(() =>
+        {
+            var warhead = new NetEntity(40);
+            var notice = new GhostNoticeEvent { Source = warhead, Title = "Warhead Armed", Text = "It can go off." };
+            var boarding = new GhostOrbitTarget { Entity = warhead, Name = "Boarding", EventKey = "boarding:1", Category = GhostOrbitCategory.Interest };
+            var listed = new GhostOrbitTarget { Entity = warhead, Name = "Old Bomb", EventKey = $"interest:{warhead}", Category = GhostOrbitCategory.Interest };
+            var model = new GhostOrbitModel();
+            model.AddNotice(notice);
+            model.Hold(Events().Single());
+
+            model.Set(new GhostOrbitTargetsEvent(new List<GhostOrbitTarget> { boarding }) { Notices = new List<GhostNoticeEvent> { notice } });
+            Assert.That(Events().Select(row => row.Name), Is.EquivalentTo(new[] { "Boarding", "Warhead Armed" }), "Another event took the notice off the list.");
+            Assert.That(model.HeldIsOver, Is.False);
+
+            model.Set(new GhostOrbitTargetsEvent(new List<GhostOrbitTarget> { boarding, listed }) { Notices = new List<GhostNoticeEvent> { notice } });
+            Assert.That(model.Held?.EventKey, Is.EqualTo(listed.EventKey));
+            Assert.That(model.HeldIsOver, Is.False);
+            Assert.That(Events().Select(row => row.Name), Is.EquivalentTo(new[] { "Boarding", "Old Bomb" }));
+
+            // Over, and then the same notice again.
+            model.Hold(null);
+            model.Set(new GhostOrbitTargetsEvent(new List<GhostOrbitTarget>()) { Notices = new List<GhostNoticeEvent> { notice } });
+            model.Hold(Events().Single());
+            model.Set(new GhostOrbitTargetsEvent(new List<GhostOrbitTarget>()));
+            Assert.That(model.HeldIsOver, Is.True);
+            model.AddNotice(notice);
+            Assert.That(model.HeldIsOver, Is.False, "Sent again, it still counts as over.");
+            Assert.That(Events(), Has.Count.EqualTo(1));
+
+            List<GhostOrbitTarget> Events() => model.Build().Single(group => group.Key == GhostOrbitGroup.Events).Rows;
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>What is only an event, such as a ping at an empty spot, can be pinned like anything else.</summary>
+    [Test]
+    public async Task AnEventCanBePinned()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        await pair.Client.WaitAssertion(() =>
+        {
+            NetEntity spot = new(41), gone = new(42);
+            var model = new GhostOrbitModel();
+            model.Set(new GhostOrbitTargetsEvent(new List<GhostOrbitTarget>
+            {
+                new() { Entity = spot, Name = "Ghost Ping", EventKey = "ping:1", Category = GhostOrbitCategory.Interest },
+                new() { Entity = Vera, Name = "Close Combat", EventKey = "combat:1", Category = GhostOrbitCategory.Interest },
+                new() { Entity = Vera, Name = "Vera Holt", Category = GhostOrbitCategory.Alive },
+            }));
+            model.TogglePin(spot);
+            model.TogglePin(gone);
+            model.Remember(Vera);
+
+            var groups = model.Build();
+            Assert.That(groups.Single(group => group.Key == GhostOrbitGroup.Pinned).Rows.Select(row => row.Name), Is.EqualTo(new[] { "Ghost Ping", "Vera Holt" }),
+                "Somebody with a row of their own goes by that one.");
+            Assert.That(groups.Single(group => group.Key == GhostOrbitGroup.Events).Rows, Has.Count.EqualTo(2), "The events are as they were.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
     /// This Group is the group of the row that was clicked. Somebody with a live event of their own is toured with their
     /// ship, unless it was the event that was clicked.
     /// </summary>

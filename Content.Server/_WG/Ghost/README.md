@@ -187,6 +187,7 @@ The lines show in the client console and in the launcher's `logs/client.stdout.l
 
 ### Unit tests
 
+- [`Content.Tests/_WG/Ghost/GhostOrbitBalanceTest.cs`](../../../Content.Tests/_WG/Ghost/GhostOrbitBalanceTest.cs)
 - [`Content.Tests/_WG/Ghost/GhostOrbitLayoutTest.cs`](../../../Content.Tests/_WG/Ghost/GhostOrbitLayoutTest.cs)
 
 ### Prototypes

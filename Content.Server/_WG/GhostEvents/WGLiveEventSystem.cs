@@ -126,6 +126,16 @@ public sealed partial class WGLiveEventSystem : EntitySystem
         return active;
     }
 
+    /// <summary>Whether an event is still going on and may be told of now, whatever the caps say.</summary>
+    public bool Shows(string key, bool isAdmin)
+    {
+        return _events.TryGetValue(key, out var entry)
+            && _timing.CurTime < entry.Until
+            && !TerminatingOrDeleted(entry.Event.Target)
+            && (isAdmin || !entry.Event.AdminOnly)
+            && !Hidden(entry.Event);
+    }
+
     private bool Hidden(WGLiveEvent ev)
     {
         return _people.Hidden(ev.Target) || ev.Other is { } other && _people.Hidden(other);

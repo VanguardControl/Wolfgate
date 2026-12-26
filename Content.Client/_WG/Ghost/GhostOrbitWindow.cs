@@ -784,7 +784,8 @@ public sealed partial class GhostOrbitWindow : BaseWindow
                 SetTab(Other(model.Tab));
         }
 
-        if (target is not { } found)
+        // One that is over is only there to be looked at, as with a click.
+        if (target is not { } found || model.IsOver(found))
             return;
 
         model.TourGroup = TableShown ? null : _list.PickedGroup;

@@ -9,6 +9,7 @@ using Content.Server._WG.ShipCondition;
 using Content.Server.Construction.Completions;
 using Content.Shared._WG.ShipCondition;
 using Content.Shared._WG.ShipRepair;
+using Content.Shared._WG.Shuttles;
 using Content.Shared.Damage;
 using Robust.Shared;
 using Robust.Shared.GameObjects;
@@ -95,6 +96,42 @@ public sealed class ShipConditionTest
             SetColumn(pair, grid, Size - 1, new Tile(wood));
         });
         Assert.That((await Known(pair, grid)).Hull, Is.EqualTo(1f), "A floor of another kind is no damage.");
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A tile taken up by hand is no damage, but once it is laid again losing it is, whenever the ship is read.</summary>
+    [Test]
+    public async Task ARestoredTileCanBeLostAgain()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        EntityUid grid = map.Grid;
+        var index = new Vector2i(Size - 1, Size - 1);
+
+        await server.WaitPost(() =>
+        {
+            SetFloor(pair, grid, Size);
+            server.System<ShipRepairSystem>().GenerateRepairData(grid);
+        });
+        Assert.That((await Known(pair, grid)).Hull, Is.EqualTo(1f));
+
+        await server.WaitPost(() =>
+        {
+            var ev = new WGHullTileDeconstructedEvent(index);
+            server.EntMan.EventBus.RaiseLocalEvent(grid, ref ev);
+            SetTile(pair, grid, index, Tile.Empty);
+        });
+        Assert.That((await Known(pair, grid)).Hull, Is.EqualTo(1f), "A tile taken up by hand is a refit.");
+
+        // Both before the next reading.
+        await server.WaitPost(() =>
+        {
+            SetTile(pair, grid, index, new Tile(server.ResolveDependency<ITileDefinitionManager>()["FloorWood"].TileId));
+            SetTile(pair, grid, index, Tile.Empty);
+        });
+        Assert.That((await Known(pair, grid)).Hull, Is.EqualTo((Size * Size - 1f) / (Size * Size)).Within(0.001f), "The restored tile's loss is excused.");
 
         await pair.CleanReturnAsync();
     }
@@ -187,6 +224,72 @@ public sealed class ShipConditionTest
             Assert.That(repaired.Engines, Is.EqualTo(1f));
             Assert.That(repaired.Overall, Is.EqualTo(1f).Within(0.001f));
         });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>An engine moved to another ship is excused while it exists, and lost once it is destroyed there.</summary>
+    [Test]
+    public async Task AnEngineLostElsewhereIsLost()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        EntityUid grid = map.Grid;
+        var engines = Array.Empty<EntityUid>();
+
+        await server.WaitPost(() =>
+        {
+            SetFloor(pair, grid, Size);
+            engines = SpawnRow(pair, grid, Engine, 3, 2);
+            server.System<ShipRepairSystem>().GenerateRepairData(grid);
+        });
+        Assert.That((await Known(pair, grid)).Engines, Is.EqualTo(1f));
+
+        await server.WaitAssertion(() =>
+        {
+            EntityUid other = server.System<SharedMapSystem>().CreateGridEntity(map.MapId);
+            server.System<SharedTransformSystem>().SetWorldPosition(other, new Vector2(100, 0));
+            SetFloor(pair, other, Size);
+            MoveTo(pair, engines[0], other, new Vector2i(2, 2));
+        });
+        Assert.That((await Known(pair, grid)).Engines, Is.EqualTo(1f), "An engine carried off is a refit.");
+
+        await server.WaitPost(() => server.EntMan.DeleteEntity(engines[0]));
+        Assert.That((await Known(pair, grid)).Engines, Is.EqualTo(0.5f).Within(0.001f), "The ship wasn't read again when its engine was lost elsewhere.");
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A surviving engine is no replacement for a lost one, also when the two were recorded in different chunks.</summary>
+    [Test]
+    public async Task ASurvivorStandsInForNobody()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        EntityUid grid = map.Grid;
+
+        // The record's chunks are 5 tiles wide.
+        var lostAt = new Vector2i(0, 3);
+        var survivorAt = new Vector2i(Size - 1, 3);
+        EntityUid lost = default, survivor = default;
+
+        await server.WaitPost(() =>
+        {
+            SetFloor(pair, grid, Size);
+            lost = Spawn(pair, grid, Engine, lostAt);
+            survivor = Spawn(pair, grid, Engine, survivorAt);
+            server.System<ShipRepairSystem>().GenerateRepairData(grid);
+        });
+        Assert.That((await Known(pair, grid)).Engines, Is.EqualTo(1f));
+
+        await server.WaitAssertion(() =>
+        {
+            server.EntMan.DeleteEntity(lost);
+            MoveTo(pair, survivor, grid, lostAt);
+        });
+        Assert.That((await Known(pair, grid)).Engines, Is.EqualTo(0.5f).Within(0.001f), "One engine was counted for two.");
 
         await pair.CleanReturnAsync();
     }
@@ -391,6 +494,23 @@ public sealed class ShipConditionTest
     {
         var tiles = Enumerable.Range(0, Size).Select(y => (new Vector2i(x, y), tile)).ToList();
         pair.Server.System<SharedMapSystem>().SetTiles(grid, pair.Server.EntMan.GetComponent<MapGridComponent>(grid), tiles);
+    }
+
+    private static void SetTile(TestPair pair, EntityUid grid, Vector2i index, Tile tile)
+    {
+        pair.Server.System<SharedMapSystem>().SetTile(grid, pair.Server.EntMan.GetComponent<MapGridComponent>(grid), index, tile);
+    }
+
+    /// <summary>Unbolts a part and bolts it down somewhere else.</summary>
+    private static void MoveTo(TestPair pair, EntityUid part, EntityUid grid, Vector2i tile)
+    {
+        var transforms = pair.Server.System<SharedTransformSystem>();
+        transforms.Unanchor(part);
+        transforms.SetCoordinates(part, new EntityCoordinates(grid, tile.X + 0.5f, tile.Y + 0.5f));
+        transforms.AnchorEntity(part);
+
+        var xform = pair.Server.EntMan.GetComponent<TransformComponent>(part);
+        Assert.That(xform.Anchored && xform.GridUid == grid, Is.True, "Precondition: the part is bolted down at its new place.");
     }
 
     private static EntityUid Spawn(TestPair pair, EntityUid grid, string proto, Vector2i tile)

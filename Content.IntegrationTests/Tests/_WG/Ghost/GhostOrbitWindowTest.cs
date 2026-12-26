@@ -238,6 +238,49 @@ public sealed class GhostOrbitWindowTest : InteractionTest
         });
     }
 
+    /// <summary>Enter on an event that is over goes nowhere, as a click on it does. On one that goes on it orbits.</summary>
+    [Test]
+    public async Task EnterLeavesAnEndedEventAlone()
+    {
+        var window = await OpenWithList(0f);
+        await Client.WaitAssertion(() =>
+        {
+            var orbit = CEntMan.System<GhostOrbitSystem>();
+            var enter = typeof(GhostOrbitWindow).GetMethod("OnSearchEntered", BindingFlags.Instance | BindingFlags.NonPublic)!;
+            var asked = 0;
+            void Count() => asked++;
+            orbit.OrbitedByHand += Count;
+            try
+            {
+                Send(new GhostOrbitTarget { Entity = Outpost, Name = "Crash", EventKey = "crash:1", Category = GhostOrbitCategory.Interest });
+                window.List.Move(1);
+                Assert.That(window.List.Picked?.Name, Is.EqualTo("Crash"));
+                enter.Invoke(window, null);
+                Assert.That(asked, Is.EqualTo(1));
+
+                Send();
+                Assert.That(window.List.Picked?.Name, Is.EqualTo("Crash"), "The event the player looks at went with its end.");
+                enter.Invoke(window, null);
+                Assert.That(asked, Is.EqualTo(1), "The ghost is sent to an event that is over.");
+            }
+            finally
+            {
+                orbit.OrbitedByHand -= Count;
+                orbit.Hold(null);
+                window.Close();
+            }
+
+            void Send(params GhostOrbitTarget[] events)
+            {
+                var list = events.ToList();
+                list.Add(new GhostOrbitTarget { Entity = Captain, Name = "Vera Holt", Category = GhostOrbitCategory.Alive });
+                typeof(GhostOrbitSystem).GetMethod("OnTargets", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .Invoke(orbit, new object[] { new GhostOrbitTargetsEvent(list) });
+                window.Render();
+            }
+        });
+    }
+
     /// <summary>In the table, Enter takes somebody it shows and never a ship.</summary>
     [Test]
     public async Task EnterInTheTableTakesAPerson()

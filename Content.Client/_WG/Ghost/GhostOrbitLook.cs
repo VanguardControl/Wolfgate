@@ -102,6 +102,8 @@ public sealed class GhostOrbitLook
 
         Title = cache.GetFont(Skin.DisplayFonts, Scaled(15));
         Heading = cache.GetFont(Skin.DisplayFonts, Scaled(14));
+
+        // What both skins' stylesheet sets body text and small buttons in. MenuFonts is for large menu entries and instruments.
         Body = cache.NotoStack(size: Scaled(13));
         KeyFont = cache.NotoStack(size: Scaled(11));
         Mono = cache.GetFont(Skin.MonoFonts, Scaled(11));

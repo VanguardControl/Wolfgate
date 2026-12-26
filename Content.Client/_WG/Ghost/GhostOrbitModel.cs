@@ -50,6 +50,9 @@ public sealed class GhostOrbitModel
     /// <summary>Each target by entity, events left out, and what the search looks through, in the order of <see cref="Targets"/>.</summary>
     private readonly Dictionary<NetEntity, GhostOrbitTarget> _byEntity = new();
 
+    /// <summary>The first listed event about each entity.</summary>
+    private readonly Dictionary<NetEntity, GhostOrbitTarget> _eventAt = new();
+
     /// <summary>The first listed ship of each owner.</summary>
     private readonly Dictionary<NetEntity, GhostOrbitTarget> _ownedShips = new();
     private readonly List<string> _haystacks = new();
@@ -81,6 +84,7 @@ public sealed class GhostOrbitModel
         _measureNext = false;
 
         _byEntity.Clear();
+        _eventAt.Clear();
         _ownedShips.Clear();
         _aboard.Clear();
         _inPlace.Clear();
@@ -88,6 +92,8 @@ public sealed class GhostOrbitModel
         {
             if (target.Category != GhostOrbitCategory.Interest)
                 _byEntity[target.Entity] = target;
+            else
+                _eventAt.TryAdd(target.Entity, target);
             if (target.Category == GhostOrbitCategory.Ship && target.Owner.Valid)
                 _ownedShips.TryAdd(target.Owner, target);
             if (!IsPerson(target))
@@ -109,7 +115,7 @@ public sealed class GhostOrbitModel
         _notices.Clear();
         foreach (var notice in ev.Notices)
         {
-            AddNotice(notice);
+            InsertNotice(notice);
         }
 
         CheckHeld();
@@ -137,6 +143,12 @@ public sealed class GhostOrbitModel
 
     /// <summary>Adds a ghost notice to the live events, in place of the same one sent before.</summary>
     public void AddNotice(GhostNoticeEvent notice)
+    {
+        InsertNotice(notice);
+        CheckHeld();
+    }
+
+    private void InsertNotice(GhostNoticeEvent notice)
     {
         _notices.RemoveAll(known => known.Entity == notice.Source && known.Name == notice.Title);
         _notices.Insert(0, new GhostOrbitTarget
@@ -556,7 +568,12 @@ public sealed class GhostOrbitModel
         if (Held is not { } held)
             return;
 
-        var key = GhostOrbitRowKey.Of(held);
+        // A notice has no key. Once the server lists what it was about as an event by itself, that takes its place. Other
+        // events about it are others.
+        var listed = $"interest:{held.Entity}";
+        var key = held.EventKey == null && Targets.Any(target => target.EventKey == listed)
+            ? new GhostOrbitRowKey(held.Entity, listed)
+            : GhostOrbitRowKey.Of(held);
         foreach (var target in Targets.Concat(_notices))
         {
             if (target.Category != GhostOrbitCategory.Interest || GhostOrbitRowKey.Of(target) != key)
@@ -582,10 +599,11 @@ public sealed class GhostOrbitModel
                 rows.Add(Targets[i]);
         }
 
-        // A notice about something still listed as an event says nothing new.
+        // A notice about something still listed as an event says nothing new, unless the player is looking at it.
         foreach (var notice in _notices)
         {
-            if (rows.All(row => row.Entity != notice.Entity) && Filter.Matches($"{notice.Name} {notice.Detail}".ToLowerInvariant()))
+            var looked = !HeldIsOver && Held is { } open && GhostOrbitRowKey.Of(open) == GhostOrbitRowKey.Of(notice);
+            if ((looked || rows.All(row => row.Entity != notice.Entity)) && Filter.Matches($"{notice.Name} {notice.Detail}".ToLowerInvariant()))
                 rows.Add(notice);
         }
 
@@ -606,6 +624,12 @@ public sealed class GhostOrbitModel
         AddCounted(groups, group);
     }
 
+    /// <summary>A target by its own row, or by its event's when it has no other, as the spot of a ping has none.</summary>
+    private GhostOrbitTarget? Listed(NetEntity entity)
+    {
+        return _byEntity.TryGetValue(entity, out var target) || _eventAt.TryGetValue(entity, out target) ? target : null;
+    }
+
     /// <summary>What is pinned and what was orbited last, each in the tab it belongs to.</summary>
     private void AddPinned(List<GhostOrbitGroup> groups, bool places)
     {
@@ -616,7 +640,7 @@ public sealed class GhostOrbitModel
         var group = new GhostOrbitGroup(GhostOrbitGroup.Pinned, Loc.GetString("wg-ghost-orbit-group-pinned")) { Hue = WGGhostHue.Yellow };
         foreach (var entity in Pins)
         {
-            if (_byEntity.TryGetValue(entity, out var target) && IsPlace(target) == places)
+            if (Listed(entity) is { } target && IsPlace(target) == places)
                 group.Rows.Add(target);
         }
 
@@ -625,7 +649,7 @@ public sealed class GhostOrbitModel
         {
             if (recent >= RecentShown)
                 break;
-            if (Pins.Contains(entity) || !_byEntity.TryGetValue(entity, out var target) || IsPlace(target) != places)
+            if (Pins.Contains(entity) || Listed(entity) is not { } target || IsPlace(target) != places)
                 continue;
 
             group.Rows.Add(target);

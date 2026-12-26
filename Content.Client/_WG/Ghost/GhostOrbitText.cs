@@ -56,6 +56,10 @@ public sealed class GhostOrbitText : Control
 
             _text = value;
             _shownFor = default;
+
+            // Nothing is drawn of an empty text, and so nothing would put its last tooltip away.
+            if (value.Length == 0 && MouseFilter == MouseFilterMode.Pass)
+                ToolTip = null;
             if (Natural)
                 InvalidateMeasure();
         }

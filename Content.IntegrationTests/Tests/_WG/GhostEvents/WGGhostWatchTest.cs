@@ -3,6 +3,7 @@ using Content.Client._WG.Ghost;
 using Content.Client._WG.GhostEvents;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Server._WG.GhostEvents;
+using Content.Server.Polymorph.Systems;
 using Content.Shared._WG.GhostEvents;
 using Content.Shared.Follower;
 using Content.Shared.Follower.Components;
@@ -49,6 +50,23 @@ public sealed class WGGhostWatchTest : InteractionTest
             Assert.That(watch.Status, Is.Null);
         });
         await RunTicks(10);
+
+        // Turned into something else, what it watches takes the ghost along. Nobody asked for that.
+        await Start();
+        EntityUid mouse = default;
+        await Server.WaitPost(() => mouse = SEntMan.System<PolymorphSystem>().PolymorphEntity(scene, "Mouse")!.Value);
+        await Step();
+        await Client.WaitAssertion(() => Assert.That(watch.Active, Is.True, "A change of body was taken for the player's doing."));
+        await Server.WaitAssertion(() => Assert.That(SEntMan.GetComponent<FollowerComponent>(ghost).Following, Is.EqualTo(mouse)));
+
+        // From the new body, a follow by hand stops it as ever.
+        await Server.WaitPost(() => SEntMan.System<FollowerSystem>().StartFollowingEntity(ghost, other));
+        await Step();
+        await Client.WaitAssertion(() => Assert.That(watch.Active, Is.False, "It goes on after a follow by hand from a new body."));
+        await Server.WaitPost(() => SEntMan.System<PolymorphSystem>().Revert(mouse));
+
+        // The rows it is answered with are shared for 2 s, and the last ones were without the old body.
+        await RunSeconds(3);
 
         // By a verb, which only the follow shows.
         await Start();

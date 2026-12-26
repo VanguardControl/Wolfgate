@@ -85,6 +85,7 @@ public sealed class WGLiveEventSourcesTest
             Assert.Multiple(() =>
             {
                 Assert.That(row.Target, Is.EqualTo(sparrow), "The ship with a player aboard is the one to watch.");
+                Assert.That(row.Stakes.Ships, Is.EqualTo(2));
                 Assert.That(row.Urgency, Is.EqualTo(WGLiveEventUrgency.Urgent));
                 Assert.That(row.Detail, Does.Contain("Sparrow").And.Contain("Hawk").And.Not.Contain("Rock"), "Shooting at a rock is no part of the fight.");
             });
@@ -97,6 +98,7 @@ public sealed class WGLiveEventSourcesTest
             {
                 Assert.That(row.Target, Is.EqualTo(hawk), "A ghost is led to a cloaked ship.");
                 Assert.That(row.Detail, Does.Not.Contain("Sparrow"), "A cloaked ship is named.");
+                Assert.That(row.Stakes.Ships, Is.EqualTo(1), "A cloaked ship adds to the interest of the fight.");
             });
 
             // Neither does it count among the ships in the line.

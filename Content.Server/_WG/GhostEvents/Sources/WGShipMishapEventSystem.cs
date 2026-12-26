@@ -40,10 +40,13 @@ public sealed partial class WGShipMishapEventSystem : EntitySystem
             ? Loc.GetString("wg-live-event-crash-detail-ships", ("ship", _people.GridName(ship)), ("other", _people.GridName(other)), ("speed", speed))
             : Loc.GetString("wg-live-event-crash-detail", ("ship", _people.GridName(ship)), ("speed", speed));
 
+        // A ship that hides counts for nothing, like whoever is aboard it.
+        var both = named && !_people.Hidden(other);
+
         // One row for the pair, whichever of them reports the blow.
         var key = $"crash:{Math.Min(ship.Id, other.Id)}-{Math.Max(ship.Id, other.Id)}";
         _people.Report(ship, key, ship, "wg-live-event-crash", detail, WGLiveEventKind.Hazard, WGLiveEventUrgency.Notable, CrashLasts, named ? other : null,
-            new WGLiveEventStakes(People: _people.CountAboard(ship) + (named ? _people.CountAboard(other) : 0), Ships: named ? 2 : 1));
+            new WGLiveEventStakes(People: _people.CountAboard(ship) + (both ? _people.CountAboard(other) : 0), Ships: both ? 2 : 1));
     }
 
     private void OnSample(ref WGLiveEventSampleEvent args)

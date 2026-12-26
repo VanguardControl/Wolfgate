@@ -56,6 +56,19 @@ public sealed partial class WGGhostPingSystem : EntitySystem
             _pings.Clear();
             _next.Clear();
         });
+        Subs.CVar(_cfg, WGLiveEventCVars.Enabled, OnEnabled);
+    }
+
+    /// <summary>Without live events no ping is listed, so none may hold a place or a marker either.</summary>
+    private void OnEnabled(bool enabled)
+    {
+        if (enabled)
+            return;
+
+        foreach (var ping in _pings.ToList())
+        {
+            End(ping);
+        }
     }
 
     private void OnRequest(WGGhostPingRequestEvent msg, EntitySessionEventArgs args)
@@ -155,15 +168,17 @@ public sealed partial class WGGhostPingSystem : EntitySystem
         return HasComp<MobStateComponent>(target) ? Identity.Name(target, EntityManager) : Name(target);
     }
 
-    /// <summary>Ends pings whose target is gone or has gone where only staff may follow.</summary>
+    /// <summary>Ends pings whose target is gone, has gone where only staff may follow or is the ghost of somebody who is staff now.</summary>
     private void OnSample(ref WGLiveEventSampleEvent args)
     {
         Prune(args.Now);
-        foreach (var ping in _pings.Where(ping => !ping.AdminOnly && _orbit.SecretSpot(Transform(ping.Target).GridUid)).ToList())
+        foreach (var ping in _pings.Where(ping => !ping.AdminOnly && (StaffGhost(ping.Target) || _orbit.SecretSpot(Transform(ping.Target).GridUid))).ToList())
         {
             End(ping);
         }
     }
+
+    private bool StaffGhost(EntityUid uid) => HasComp<GhostComponent>(uid) && _admin.IsAdmin(uid);
 
     private void Prune(TimeSpan now)
     {

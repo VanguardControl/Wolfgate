@@ -78,6 +78,10 @@ public sealed class GhostOrbitList : ScrollContainer
         var frozen = !settle && PointerInside();
         _held = frozen;
 
+        // The event that is unfolded can go on under another key: a notice becomes the event it told of.
+        if (_picked is { } unfolded && unfolded.Row.Event != null && _orbit.Model.Held is { } held)
+            _picked = (unfolded.Group, GhostOrbitRowKey.Of(held));
+
         var byKey = groups.ToDictionary(group => group.Key);
         foreach (var group in groups)
         {

@@ -75,6 +75,9 @@ public sealed partial class WGShipConditionSystem : EntitySystem
         SubscribeLocalEvent<ShipRepairableComponent, WGHullDeconstructedEvent>(OnRcdRemoved);
         SubscribeLocalEvent<ShipRepairDataComponent, WGHullTileDeconstructedEvent>(OnTileRemoved);
 
+        SubscribeLocalEvent<WGShipPartAwayComponent, EntParentChangedMessage>(OnAwayMoved);
+        SubscribeLocalEvent<WGShipPartAwayComponent, EntityTerminatingEvent>(OnAwayGone);
+
         SubscribeLocalEvent<GridRemovalEvent>(OnGridRemoved);
         SubscribeLocalEvent<PrototypesReloadedEventArgs>(OnPrototypesReloaded);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
@@ -132,13 +135,49 @@ public sealed partial class WGShipConditionSystem : EntitySystem
 
     private void OnTileChanged(ref TileChangedEvent args)
     {
-        MarkChanged(args.Entity.Owner);
+        if (!_ships.TryGetValue(args.Entity.Owner, out var known))
+            return;
+
+        known.Changed = true;
+        if (known.OpenedTiles is not { Count: > 0 } opened || !TryComp<ShipRepairDataComponent>(args.Entity.Owner, out var data))
+            return;
+
+        // A floor laid again is recorded hull once more, so losing it before the next reading is damage.
+        foreach (var change in args.Changes)
+        {
+            if (opened.Contains(change.GridIndices)
+                && StoredTile(data, change.GridIndices) is { } stored
+                && IsDeck(change.NewTile.TypeId, stored))
+                opened.Remove(change.GridIndices);
+        }
     }
 
     /// <summary>Raised as a part is built, bolted down, unbolted, deleted or moved to another grid.</summary>
     private void OnAnchorChanged(ref AnchorStateChangedEvent args)
     {
         MarkChanged(args.Transform.GridUid);
+    }
+
+    /// <summary>A recorded part that isn't aboard went somewhere else, where it may count as lost or as carried off.</summary>
+    private void OnAwayMoved(Entity<WGShipPartAwayComponent> ent, ref EntParentChangedMessage args)
+    {
+        MarkRecordedBy(ent);
+    }
+
+    private void OnAwayGone(Entity<WGShipPartAwayComponent> ent, ref EntityTerminatingEvent args)
+    {
+        MarkRecordedBy(ent);
+    }
+
+    /// <summary>Marks the ships a part is on record with. Each notes itself again if it still finds the part away.</summary>
+    private void MarkRecordedBy(Entity<WGShipPartAwayComponent> part)
+    {
+        foreach (var ship in part.Comp.Ships)
+        {
+            MarkChanged(ship);
+        }
+
+        part.Comp.Ships.Clear();
     }
 
     private void OnDamageChanged(Entity<ShipRepairableComponent> ent, ref DamageChangedEvent args)

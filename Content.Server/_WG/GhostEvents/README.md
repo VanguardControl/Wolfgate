@@ -53,7 +53,7 @@ Seen by every ghost, except at a place whose warp is for admins. "Look" is one s
 | Sand Maw Attack | A maw has hold of a player | It has let go | Urgent | Tentacle grips, each look |
 | Ship Crash | A ship with a player aboard collides at 15 m/s or more, outside a listed fight | 60 s after the last blow | Notable | A few lookups a collision |
 | Shipbreaking | A drydock is breaking up a ship | The job ends | Quiet | Drydock jobs, each look |
-| Ghost Ping | A ghost pings it | 90 s later, or its target is gone or somewhere only staff may go | Notable | Nothing until a ghost pings |
+| Ghost Ping | A ghost pings it | 90 s later, or its target is gone, somewhere only staff may go or the ghost of somebody who is staff by now | Notable | Nothing until a ghost pings |
 
 One place or fight gets one row: a close combat replaces the gathering or the count of people there, and a boarding
 replaces the combat aboard. The thresholds are cvars (`WGLiveEventCVars`), and `wg.ghost.events` switches the whole thing off.
@@ -85,7 +85,10 @@ answered with those rows alone) and `WGGhostWatchPicker` chooses among the kinds
 - Quiet events only count when there is nothing else.
 
 It orbits as a click in the menu does, and stops when the player moves, clicks in the world, orbits something by hand or is no
-longer a ghost.
+longer a ghost. A polymorph takes the ghost along to the new body, which isn't the player's doing: the server notes both bodies in
+`WGFollowedBodiesComponent` on the ghost, for its own client only, and any other follow empties that.
+
+The rows are built at most every 2 s for ordinary ghosts and for staff, but every answer leaves out what has hidden since.
 
 Entry points: `WGLiveEventSystem`, `WGLivePeopleSystem` and the systems in `Sources`. `AtmosphereSystem.GhostEvents.cs`
 reads the venting rooms.
@@ -115,6 +118,7 @@ reads the venting rooms.
 
 ### Shared
 
+- [`Content.Shared/_WG/GhostEvents/WGFollowedBodiesComponent.cs`](../../../Content.Shared/_WG/GhostEvents/WGFollowedBodiesComponent.cs)
 - [`Content.Shared/_WG/GhostEvents/WGGhostWatchEvents.cs`](../../../Content.Shared/_WG/GhostEvents/WGGhostWatchEvents.cs)
 - [`Content.Shared/_WG/GhostEvents/WGLiveEventKind.cs`](../../../Content.Shared/_WG/GhostEvents/WGLiveEventKind.cs)
 - [`Content.Shared/_WG/GhostEvents/WGLiveEventUrgency.cs`](../../../Content.Shared/_WG/GhostEvents/WGLiveEventUrgency.cs)
@@ -147,6 +151,6 @@ reads the venting rooms.
 
 ## Non-modular edits
 
-None.
+- [`Content.Shared/Follower/FollowerSystem.cs`](../../../Content.Shared/Follower/FollowerSystem.cs): tells a ghost's auto-observer that this follow isn't its player's doing
 
 <!-- WOLFGATE-GENERATED END -->

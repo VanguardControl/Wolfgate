@@ -90,7 +90,7 @@ public sealed partial class GhostOrbitSystem
     private void UpdateOutline()
     {
         EntityUid? wanted = _pointedAt.Valid && TryGetEntity(_pointedAt, out var uid) && HasComp<SpriteComponent>(uid) ? uid : null;
-        if (wanted == _outlined)
+        if (wanted == _outlined && OutlineStands())
             return;
 
         ClearOutline();
@@ -105,6 +105,12 @@ public sealed partial class GhostOrbitSystem
         _outline.SetParameter("outline_width", (float) _eye.MainViewport.GetRenderScale());
         _sprites.SetPostShader((entity, sprite), new SpriteComponent.PostShaderArgs(OutlinePass, _outline));
         _outlined = entity;
+    }
+
+    /// <summary>Whether what is outlined still is. An effect that came and went, such as a cloak, takes the outline with it.</summary>
+    private bool OutlineStands()
+    {
+        return _outlined is not { } entity || TryComp<SpriteComponent>(entity, out var sprite) && _sprites.HasPostShader((entity, sprite), OutlinePass);
     }
 
     private void ClearOutline()

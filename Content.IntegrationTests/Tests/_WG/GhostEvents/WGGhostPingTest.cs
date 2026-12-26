@@ -108,6 +108,68 @@ public sealed class WGGhostPingTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>A ghost that was pinged is staff's own business once its player is staff.</summary>
+    [Test]
+    public async Task APingEndsWhenItsTargetIsAnAdminsGhost()
+    {
+        await using var pair = await PoolManager.GetServerClient(Settings);
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var sessions = await server.AddDummySessions(1);
+
+        await server.WaitAssertion(() =>
+        {
+            var target = Ghost(pair, pair.Player!, map.GridCoords, false);
+            Ghost(pair, sessions[0], map.GridCoords, false);
+            Assert.That(server.System<WGGhostPingSystem>().TryPing(sessions[0], target).Result, Is.EqualTo(WGGhostPingResult.Sent));
+            server.System<WGLivePeopleSystem>().Sample();
+            Assert.That(Rows(pair, false), Has.Length.EqualTo(1));
+
+            server.ResolveDependency<IAdminManager>().ReAdmin(pair.Player!);
+            server.System<WGLivePeopleSystem>().Sample();
+            Assert.That(Rows(pair, false), Is.Empty, "The ping gives an admin's ghost away.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>With live events switched off every ping is over, and takes no place once they are back on.</summary>
+    [Test]
+    public async Task SwitchingEventsOffEndsEveryPing()
+    {
+        await using var pair = await PoolManager.GetServerClient(Settings);
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var sessions = await server.AddDummySessions(4);
+        var spots = Array.Empty<EntityUid>();
+
+        await server.WaitAssertion(() =>
+        {
+            var pings = server.System<WGGhostPingSystem>();
+            foreach (var session in sessions)
+            {
+                Ghost(pair, session, map.GridCoords, false);
+            }
+
+            foreach (var session in sessions.Take(3))
+            {
+                Assert.That(pings.TryPing(session, null).Result, Is.EqualTo(WGGhostPingResult.Sent));
+            }
+
+            spots = Rows(pair, false).Select(row => row.Target).ToArray();
+            Assert.That(spots, Has.Length.EqualTo(3));
+            server.CfgMan.SetCVar(WGLiveEventCVars.Enabled, false);
+            server.CfgMan.SetCVar(WGLiveEventCVars.Enabled, true);
+            Assert.That(Rows(pair, false), Is.Empty);
+            Assert.That(pings.TryPing(sessions[3], null).Result, Is.EqualTo(WGGhostPingResult.Sent), "Pings that are over still take up places.");
+        });
+
+        await pair.RunTicksSync(2);
+        await server.WaitAssertion(() => Assert.That(spots.Any(entMan.EntityExists), Is.False, "The spots of the pings were left behind."));
+        await pair.CleanReturnAsync();
+    }
+
     private static WGLiveEvent[] Rows(TestPair pair, bool admin)
     {
         return pair.Server.System<WGLiveEventSystem>().Active(admin).Where(ev => ev.Kind == WGLiveEventKind.Ping).ToArray();

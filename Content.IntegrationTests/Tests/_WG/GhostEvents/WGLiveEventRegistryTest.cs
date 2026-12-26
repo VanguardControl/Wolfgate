@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Server._WG.Ghost;
 using Content.Server._WG.GhostEvents;
 using Content.Shared._WG.GhostEvents;
 using Content.Shared.Stealth;
@@ -214,6 +215,41 @@ public sealed class WGLiveEventRegistryTest
             {
                 server.CfgMan.SetCVar(WGLiveEventCVars.Enabled, true);
             }
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The rows of the auto-observers are shared for a moment, but what hides meanwhile is left out of the next answer.</summary>
+    [Test]
+    public async Task WhatHidesIsLeftOutOfSharedRows()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var events = server.System<WGLiveEventSystem>();
+        var orbit = server.System<GhostOrbitSystem>();
+        var stealth = entMan.System<SharedStealthSystem>();
+        var map = await pair.CreateTestMap();
+
+        // Whatever another test's rows were shared for is over by then.
+        await pair.RunSeconds(3);
+        await server.WaitAssertion(() =>
+        {
+            var hider = entMan.SpawnAttachedTo(null, map.GridCoords);
+            var seen = entMan.SpawnAttachedTo(null, map.GridCoords);
+            var now = server.Timing.CurTime;
+            var minute = TimeSpan.FromMinutes(1);
+            events.Report("shared-about:1", Event(hider, "about the hider", now), minute);
+            events.Report("shared-names:1", Event(seen, "names the hider", now) with { Other = hider }, minute);
+            events.Report("shared-seen:1", Event(seen, "seen", now), minute);
+            Assert.That(Keys(), Is.EquivalentTo(new[] { "shared-about:1", "shared-names:1", "shared-seen:1" }));
+
+            entMan.EnsureComponent<StealthComponent>(hider);
+            stealth.SetVisibility(hider, -1f);
+            Assert.That(Keys(), Is.EqualTo(new[] { "shared-seen:1" }), "Shared rows give away somebody who has hidden.");
+
+            string[] Keys() => orbit.WatchRows(false).Select(row => row.Key).Where(key => key.StartsWith("shared-")).ToArray();
         });
 
         await pair.CleanReturnAsync();
