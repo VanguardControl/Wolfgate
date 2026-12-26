@@ -200,7 +200,7 @@ public sealed partial class WGCyborgModuleSystem : EntitySystem
     {
         if (played.Chassis != null || !TryComp<BorgChassisComponent>(uid, out var chassis)
             || !_proto.TryIndex(CompOrNull<BorgSwitchableTypeComponent>(uid)?.SelectedBorgType, out var type)
-            || Cached(owner) is not { } profile)
+            || Cached(owner) is not { CyborgModulesFitted.Count: > 0 } profile)
             return;
 
         played.Chassis = uid;
