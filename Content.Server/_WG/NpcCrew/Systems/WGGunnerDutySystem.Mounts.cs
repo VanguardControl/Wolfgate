@@ -1,4 +1,4 @@
-using Content.Shared._Mono.FireControl;
+using Content.Server._Mono.FireControl;
 
 namespace Content.Server._WG.NpcCrew.Systems;
 
