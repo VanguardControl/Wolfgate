@@ -46,7 +46,8 @@ wg-tidy-magnet-still = Ship Still For (seconds)
 wg-tidy-magnet-still-tooltip = How long the ship has to stand still before the magnet starts by itself.
 
 wg-tidy-magnet-section-kinds = What to Take
-wg-tidy-magnet-kind-clothing = Clothing
+wg-tidy-magnet-kinds-help = Something that is two of these is only taken if both are on.
+wg-tidy-magnet-kind-clothing = Clothing and Bags
 wg-tidy-magnet-kind-trash = Trash
 wg-tidy-magnet-kind-tools = Tools
 wg-tidy-magnet-kind-weapons = Weapons and Ammo

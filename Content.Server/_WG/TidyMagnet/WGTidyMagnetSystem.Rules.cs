@@ -8,15 +8,18 @@ using Content.Server.LandMines;
 using Content.Server.Nuke;
 using Content.Server.Nutrition.Components;
 using Content.Server.Objectives.Components.Targets;
+using Content.Server.Power.Components;
 using Content.Server._NF.Shipyard.Components;
 using Content.Server._WG.Companies;
 using Content.Shared._Mono.VendingMachine;
 using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._NF.Whitelist.Components;
 using Content.Shared._WG.AsteroidMining;
+using Content.Shared._WG.Modsuits.Components;
 using Content.Shared._WG.TidyMagnet;
 using Content.Shared._WG.TradeGoods;
 using Content.Shared.Access.Components;
+using Content.Shared.Atmos.Components;
 using Content.Shared.Body.Components;
 using Content.Shared.Body.Organ;
 using Content.Shared.Body.Part;
@@ -28,6 +31,8 @@ using Content.Shared.Explosion.Components;
 using Content.Shared.Ghost;
 using Content.Shared.Humanoid;
 using Content.Shared.Interaction.Components;
+using Content.Shared.Inventory;
+using Content.Shared.Item.ItemToggle.Components;
 using Content.Shared.Materials;
 using Content.Shared.Mind.Components;
 using Content.Shared.Mobs.Components;
@@ -38,9 +43,12 @@ using Content.Shared.Paper;
 using Content.Shared.PDA;
 using Content.Shared.Placeable;
 using Content.Shared.Radio.Components;
+using Content.Shared.Storage;
 using Content.Shared.Tag;
 using Content.Shared.Throwing;
+using Content.Shared.Tiles;
 using Content.Shared.Tools.Components;
+using Content.Shared.Weapons.Melee;
 using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Whitelist;
 using Robust.Shared.Containers;
@@ -62,6 +70,21 @@ public sealed partial class WGTidyMagnetSystem
     [Dependency] private TagSystem _tag = default!;
 
     private static readonly ProtoId<TagPrototype> TrashTag = "Trash";
+    private static readonly ProtoId<TagPrototype> SurgeryToolTag = "SurgeryTool";
+
+    /// <summary>Tool qualities that make an item a tool to people.</summary>
+    private static readonly string[] WorkQualities =
+    {
+        "Anchoring", "Applicating", "Axing", "Cutting", "Digging", "Hammering", "Prying", "Pulsing", "Sawing", "Screwing",
+        "Welding",
+    };
+
+    /// <summary>Slots things are carried in rather than worn.</summary>
+    private const SlotFlags CarrySlots = SlotFlags.BACK | SlotFlags.BELT | SlotFlags.SUITSTORAGE | SlotFlags.POCKET |
+                                         SlotFlags.IDCARD | SlotFlags.WALLET;
+
+    /// <summary>Damage of a hit from which something that is no tool counts as a weapon.</summary>
+    private const int WeaponDamage = 12;
 
     /// <summary>How deep into an item's containers the checks look, such as a mouse in a bag in a duffel bag.</summary>
     private const int MaxDepth = 5;
@@ -147,37 +170,106 @@ public sealed partial class WGTidyMagnetSystem
         return true;
     }
 
-    /// <summary>Whether the magnet is set to take this item, and nothing about the item or its target forbids it.</summary>
+    /// <summary>
+    /// Whether the magnet is set to take this item, and nothing about the item or its target forbids it. An item of two
+    /// kinds is only taken if both are on.
+    /// </summary>
     private bool CanTake(WGTidyMagnetComponent magnet, EntityUid item, TidyTarget target)
     {
         // Held by an ore magnet or another tidy magnet.
         if (HasComp<WGOreMagnetPulledComponent>(item) && !magnet.Pulling.ContainsKey(item))
             return false;
 
-        if ((magnet.Settings.Kinds & KindOf(item)) == 0 || _whitelist.IsBlacklistPass(magnet.Blacklist, item) ||
+        if ((KindsOf(item) & ~magnet.Settings.Kinds) != 0 || _whitelist.IsBlacklistPass(magnet.Blacklist, item) ||
             HasComp<UnremoveableComponent>(item) || IsProtected(item, 0))
             return false;
 
         return target.Kind != TidyTargetKind.Disposal || MayDispose(magnet, item);
     }
 
-    /// <summary>The first kind that fits an item, from the plainest sign to the vaguest.</summary>
-    public WGTidyKinds KindOf(EntityUid item)
+    /// <summary>
+    /// Every kind an item is, or <see cref="WGTidyKinds.Other"/> if it is none of them. Many components sit on things
+    /// their name doesn't suit: moths can eat cloth and paper, cash and meat are materials, a rifle can be worn and a
+    /// full bottle rolls dough. Each check leaves those out, so that a kind is what its label in the window says.
+    /// </summary>
+    public WGTidyKinds KindsOf(EntityUid item)
     {
+        var kinds = WGTidyKinds.None;
         if (_tag.HasTag(item, TrashTag))
-            return WGTidyKinds.Trash;
-        if (HasComp<GunComponent>(item) || HasComp<AmmoComponent>(item) || HasComp<CartridgeAmmoComponent>(item) ||
-            HasComp<BallisticAmmoProviderComponent>(item))
-            return WGTidyKinds.Weapons;
-        if (HasComp<ClothingComponent>(item))
-            return WGTidyKinds.Clothing;
-        if (HasComp<ToolComponent>(item))
-            return WGTidyKinds.Tools;
-        if (HasComp<FoodComponent>(item) || HasComp<DrinkComponent>(item))
-            return WGTidyKinds.Food;
-        if (HasComp<PaperComponent>(item))
-            return WGTidyKinds.Papers;
-        return HasComp<MaterialComponent>(item) ? WGTidyKinds.Materials : WGTidyKinds.Other;
+            kinds |= WGTidyKinds.Trash;
+
+        var paper = HasComp<PaperComponent>(item);
+        if (paper)
+            kinds |= WGTidyKinds.Papers;
+
+        var food = HasComp<DrinkComponent>(item) ||
+                   !paper && TryComp<FoodComponent>(item, out var edible) && !edible.RequiresSpecialDigestion;
+        if (food)
+            kinds |= WGTidyKinds.Food;
+
+        var tool = IsWorkTool(item);
+        if (tool)
+            kinds |= WGTidyKinds.Tools;
+
+        if (IsWeapon(item, food, tool))
+            kinds |= WGTidyKinds.Weapons;
+
+        if (IsClothing(item))
+            kinds |= WGTidyKinds.Clothing;
+
+        if (HasComp<FloorTileComponent>(item) || HasComp<CablePlacerComponent>(item) ||
+            !food && HasComp<MaterialComponent>(item) && !HasComp<CashComponent>(item))
+            kinds |= WGTidyKinds.Materials;
+
+        return kinds == WGTidyKinds.None ? WGTidyKinds.Other : kinds;
+    }
+
+    /// <summary>Whether an item does a tool's or a surgeon's work. Slicing, rolling and honking alone don't count.</summary>
+    private bool IsWorkTool(EntityUid item)
+    {
+        if (_tag.HasTag(item, SurgeryToolTag))
+            return true;
+
+        if (!TryComp<ToolComponent>(item, out var tool))
+            return false;
+
+        foreach (var quality in WorkQualities)
+        {
+            if (_tool.HasQuality(item, quality, tool))
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Whether an item is a gun, ammunition, a grenade, or hits hard and is made for little else.</summary>
+    private bool IsWeapon(EntityUid item, bool food, bool tool)
+    {
+        if (HasComp<GunComponent>(item) || HasComp<CartridgeAmmoComponent>(item) ||
+            HasComp<BallisticAmmoProviderComponent>(item) || HasComp<OnUseTimerTriggerComponent>(item) ||
+            !food && HasComp<AmmoComponent>(item))
+            return true;
+
+        // A crowbar hurts, but it is a tool; so do toolboxes and gas tanks.
+        if (tool || HasComp<StorageComponent>(item) || HasComp<GasTankComponent>(item))
+            return false;
+
+        return TryComp<MeleeWeaponComponent>(item, out var melee) && melee.Damage.GetTotal() >= WeaponDamage ||
+               TryComp<ItemToggleMeleeWeaponComponent>(item, out var toggled) &&
+               toggled.ActivatedDamage is { } hit && hit.GetTotal() >= WeaponDamage;
+    }
+
+    /// <summary>
+    /// Whether an item is worn. What only goes on the back, belt or in a pocket counts if it is a bag or a suit, not if
+    /// it is a gun, a gas tank or a PDA. Cigarettes don't count.
+    /// </summary>
+    private bool IsClothing(EntityUid item)
+    {
+        if (!TryComp<ClothingComponent>(item, out var clothing) || HasComp<SmokableComponent>(item))
+            return false;
+
+        return (clothing.Slots & ~CarrySlots) != SlotFlags.NONE || HasComp<ModSuitComponent>(item) ||
+               HasComp<StorageComponent>(item) && !HasComp<GunComponent>(item);
     }
 
     /// <summary>

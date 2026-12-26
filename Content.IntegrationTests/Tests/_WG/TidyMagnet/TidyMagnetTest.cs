@@ -154,6 +154,8 @@ public sealed class TidyMagnetTest
 
             paper = Drop(pair, grid, "Paper", 8.5f, 5.5f);
             kept.Add((paper, new Vector2i(8, 5), "a kind it is set to leave"));
+            // Trash as well as paper, and trash is on.
+            Keep("PaperScrap", 3, 7, "something that is also a kind it is set to leave");
 
             holder = em.SpawnAttachedTo(null, new EntityCoordinates(grid, 6.5f, 7.5f));
             held = em.SpawnAttachedTo(Clothes, new EntityCoordinates(grid, 6.5f, 7.5f));
@@ -170,6 +172,85 @@ public sealed class TidyMagnetTest
 
             Assert.That(em.GetComponent<TransformComponent>(held).ParentUid, Is.EqualTo(holder),
                 "The magnet should not take an item out of whatever holds it.");
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Each kind holds what its label says, with the items whose components would mislead.</summary>
+    [Test]
+    public async Task KindsMatchTheirLabels()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var em = pair.Server.EntMan;
+        var map = await pair.CreateTestMap();
+        await pair.Server.WaitAssertion(() =>
+        {
+            var system = pair.Server.System<WGTidyMagnetSystem>();
+            var expected = new Dictionary<string, WGTidyKinds>
+            {
+                { "Paper", WGTidyKinds.Papers },
+                { "PaperScrap", WGTidyKinds.Papers | WGTidyKinds.Trash },
+                { Clothes, WGTidyKinds.Clothing },
+                { "ClothingBackpack", WGTidyKinds.Clothing },
+                { "Cigarette", WGTidyKinds.Trash },
+                { "WeaponPistolMk58", WGTidyKinds.Weapons },
+                { "WeaponSubMachineGunDrozd", WGTidyKinds.Weapons },
+                { "GrenadeFlashBang", WGTidyKinds.Weapons },
+                { "EnergySword", WGTidyKinds.Weapons },
+                { "CombatKnife", WGTidyKinds.Weapons },
+                { "Crowbar", WGTidyKinds.Tools },
+                { "Welder", WGTidyKinds.Tools },
+                { "Hemostat", WGTidyKinds.Tools },
+                { "FoodMeat", WGTidyKinds.Food },
+                { "FoodBreadPlain", WGTidyKinds.Food },
+                { "DrinkGinBottleFull", WGTidyKinds.Food },
+                { "SheetSteel1", WGTidyKinds.Materials },
+                { "CableApcStack1", WGTidyKinds.Materials },
+                { "SpaceCash100", WGTidyKinds.Other },
+                { "PassengerPDA", WGTidyKinds.Other },
+                { "OxygenTank", WGTidyKinds.Other },
+                { "Lighter", WGTidyKinds.Other },
+            };
+            Assert.Multiple(() =>
+            {
+                foreach (var (proto, kinds) in expected)
+                {
+                    var item = em.SpawnEntity(proto, map.GridCoords);
+                    Assert.That(system.KindsOf(item), Is.EqualTo(kinds), $"{proto} is filed wrongly.");
+                    em.DeleteEntity(item);
+                }
+            });
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task SwitchingAKindOffStopsAnItemAlreadyHeld()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var em = pair.Server.EntMan;
+        var map = await pair.CreateTestMap();
+        EntityUid grid = default, item = default;
+        Entity<WGTidyMagnetComponent> magnet = default;
+        await pair.Server.WaitAssertion(() =>
+        {
+            (grid, magnet) = Station(pair, map.MapId);
+            magnet.Comp.PullTimeBase = 2f;
+            item = Drop(pair, grid, "Paper", 7.5f, 7.5f);
+        });
+        await DrydockTest.RunUntil(pair, 300, 1, () => em.HasComponent<WGOreMagnetPulledComponent>(item));
+
+        await pair.Server.WaitAssertion(() =>
+        {
+            Assert.That(em.HasComponent<WGOreMagnetPulledComponent>(item), Is.True, "The magnet should hold the paper first.");
+            magnet.Comp.Settings.Kinds &= ~WGTidyKinds.Papers;
+        });
+        await Settle(pair);
+
+        await pair.Server.WaitAssertion(() =>
+        {
+            Assert.That(IsAt(pair, grid, item, new Vector2i(7, 7)), Is.True, "The paper should be let go where it lay.");
+            Assert.That(em.HasComponent<WGOreMagnetPulledComponent>(item), Is.False);
         });
         await pair.CleanReturnAsync();
     }

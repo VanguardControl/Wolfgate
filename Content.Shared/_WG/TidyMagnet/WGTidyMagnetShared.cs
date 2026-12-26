@@ -3,7 +3,7 @@ using Robust.Shared.Serialization;
 
 namespace Content.Shared._WG.TidyMagnet;
 
-/// <summary>Kinds of item a tidy magnet can be told to take. An item takes the first kind that fits it.</summary>
+/// <summary>Kinds of item a tidy magnet can be told to take. An item can be several; it is taken only if all of them are on.</summary>
 [Flags]
 public enum WGTidyKinds
 {

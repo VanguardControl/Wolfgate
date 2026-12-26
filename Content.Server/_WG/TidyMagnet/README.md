@@ -36,6 +36,9 @@ enough are readied nearest first and held one after another. A hold is the ore m
 clients draw the arc from one component state, and no ore magnet or second tidy magnet takes the same item. Magnets can
 share a target: each counts what is there again before it sets anything down, so together they never pass the limit.
 
+`KindsOf` sorts items for the "What to Take" list. An item can be several kinds, such as an envelope, which is a paper and
+trash, and is only taken if all of them are on. Trash is whatever a trash bag picks up, sealed boxes and bottles included.
+
 An item doesn't move while it is held. When the hold comes due, everything is checked again and the item is moved in one
 step. If the power fails, the machine breaks, the ship jumps or somebody picks the item up, it is still where it lay.
 

@@ -64,6 +64,7 @@
 
                 <PanelContainer StyleClasses="LowDivider" Margin="0 4" />
                 <Label Text="{Loc 'wg-tidy-magnet-section-kinds'}" StyleClasses="LabelHeading" />
+                <Label Text="{Loc 'wg-tidy-magnet-kinds-help'}" StyleClasses="LabelSubText" />
                 <GridContainer Name="KindsGrid" Columns="2" />
             </BoxContainer>
         </ScrollContainer>
