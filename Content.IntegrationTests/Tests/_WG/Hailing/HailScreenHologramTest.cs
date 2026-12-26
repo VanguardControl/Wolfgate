@@ -23,7 +23,7 @@ public sealed class HailScreenHologramTest
 
         await client.WaitAssertion(() =>
         {
-            var brain = entMan.SpawnEntity("PositronicBrain", MapCoordinates.Nullspace);
+            var brain = entMan.Spawn("PositronicBrain", MapCoordinates.Nullspace);
             var screen = new HailScreen();
             var view = screen.Children.OfType<SpriteView>().Single();
 
