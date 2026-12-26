@@ -197,7 +197,7 @@ namespace Content.Server.Pointing.EntitySystems
                     mind.CurrentEntity is not { Valid: true } ent ||
                     !TryComp(ent, out EyeComponent? eyeComp) ||
                     (eyeComp.VisibilityMask & layer) == 0 ||
-                    _wgAiSight.IsUnseen(player) && _wgAiSight.IsBlind(ent)) // WOLFGATE(AiSight): the line names whoever points
+                    _wgAiSight.IsKeptFrom(ent, player)) // WOLFGATE(AiSight): the line names whoever points
                     return false;
 
                 return _transform.GetMapCoordinates(ent).InRange(_transform.GetMapCoordinates(player), PointingRange);

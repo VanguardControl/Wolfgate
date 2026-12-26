@@ -23,7 +23,7 @@ namespace Content.Server._WG.AiSight;
 /// <summary>
 /// Keeps, for each ship with an AI looking round, what its cameras and machines see, and tells the AI's player what
 /// changed. .Machines lists the machines and opens their eyes, .People keeps people out of what is sent and turns them into
-/// shapes, .Quiet finds the quiet rooms and .Tell lights the eye the AI looks through. Without an AI awake it does nothing.
+/// shapes, .Loose does so for an AI without an eye, .Quiet finds the quiet rooms and .Tell lights the eye the AI looks through. Without an AI awake it does nothing.
 /// </summary>
 public sealed partial class WGAiSightSystem : SharedWGAiSightSystem
 {
@@ -137,6 +137,7 @@ public sealed partial class WGAiSightSystem : SharedWGAiSightSystem
         SubscribeLocalEvent<StationAiVisionComponent, ComponentStartup>(OnCameraStartup);
         SubscribeLocalEvent<StationAiWhitelistComponent, PowerChangedEvent>(OnMachinePower);
         SubscribeLocalEvent<ViewSubscriberAddedEvent>(OnViewAdded);
+        SubscribeLocalEvent<ViewSubscriberRemovedEvent>(OnViewRemoved);
         SubscribeLocalEvent<DockEvent>(args => OnBerthed(args.GridAUid, args.GridBUid));
         SubscribeLocalEvent<UndockEvent>(args => OnBerthed(args.GridAUid, args.GridBUid));
         InitializePeople();
@@ -214,6 +215,9 @@ public sealed partial class WGAiSightSystem : SharedWGAiSightSystem
             EndFeeds();
         }
 
+        if (_loose.Count > 0 && now >= _nextLoose)
+            LookFromCores();
+
         HideArrived();
         if (_ships.Count == 0)
             return;
@@ -261,11 +265,19 @@ public sealed partial class WGAiSightSystem : SharedWGAiSightSystem
     private void FindAwake()
     {
         _awake.Clear();
+        _looseNow.Clear();
         if (_machinesOn || _eyesOn)
         {
             var query = EntityQueryEnumerator<StationAiHeldComponent, ActorComponent, TransformComponent>();
             while (query.MoveNext(out var ai, out _, out var actor, out var xform))
             {
+                if (_stationAi.WGLooksFromCore(ai))
+                {
+                    if (_eyesOn)
+                        _looseNow.Add(ai);
+                    continue;
+                }
+
                 if (xform.GridUid is not { } grid || !_stationAi.TryGetCore(ai, out _))
                     continue;
 
@@ -273,6 +285,9 @@ public sealed partial class WGAiSightSystem : SharedWGAiSightSystem
                 Wake(ai, grid, actor.PlayerSession);
             }
         }
+
+        // Before anyone is let go of, so that an AI that loses its eye isn't sent everybody in between.
+        UpdateLoose();
 
         _asleep.Clear();
         foreach (var (grid, ship) in _ships)

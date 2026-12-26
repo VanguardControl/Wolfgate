@@ -34,6 +34,13 @@ public sealed partial class WGAiSightSystem
             StandIn(ai, args.View, args.Subscriber);
     }
 
+    /// <summary>An AI that loses its eye is looked after in the next tick, when all of the change is through.</summary>
+    private void OnViewRemoved(ViewSubscriberRemovedEvent args)
+    {
+        if (HasComp<WGAiEyeComponent>(args.View))
+            _nextAwake = TimeSpan.Zero;
+    }
+
     /// <summary>Swaps an AI's view of somebody whose eye sees the unseen for a stand-in on them.</summary>
     private void StandIn(EntityUid ai, EntityUid wearer, ICommonSession session)
     {

@@ -9,6 +9,7 @@ using Content.Shared.Silicons.StationAi;
 using Content.Shared.StationAi;
 using Robust.Client.Graphics;
 using Robust.Shared.Configuration;
+using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Physics;
 
@@ -98,6 +99,15 @@ public sealed partial class StationAiOverlay
         }
     }
 
+    /// <summary>Drops the picture while no camera counts, so that nothing of the old ship is drawn when one does again.</summary>
+    private void WgForgetPicture()
+    {
+        _wgKeptShip = EntityUid.Invalid;
+        _wgBurstLeft = 0f;
+        _wgWorking.Clear();
+        _visibleTiles.Clear();
+    }
+
     /// <summary>Whether a camera that worked at the last look is broken, cut off or without power. One that is only out of range isn't lost.</summary>
     private bool WgLostCamera()
     {
@@ -134,6 +144,9 @@ public sealed partial class StationAiOverlay
         sum = unchecked(sum + WgAddWalls(lookup, (ship, broadphase), area, Vector2.Zero));
 
         // The walls of a ship alongside count too, wherever it lies.
+        if (_entManager.GetComponent<TransformComponent>(ship).MapID == MapId.Nullspace)
+            return sum;
+
         var world = transform.GetWorldMatrix(ship).TransformBox(area);
         _wgShips.Clear();
         _entManager.System<SharedMapSystem>().FindGridsIntersecting(_entManager.GetComponent<TransformComponent>(ship).MapID, world, ref _wgShips, approx: true, includeMap: false);

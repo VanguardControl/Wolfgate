@@ -25,6 +25,10 @@ people as shapes where only a machine sees them. For ship and station AIs alike.
   everybody aboard is hidden, and those its cameras show come back once the ship is worked out, after 5 seconds at most.
 - **Body cameras** (`.Feeds`): one an AI watches counts as a camera of 15 tiles. The AI is subscribed to a stand-in on the
   wearer, as a watcher is sent whatever the wearer's own eye takes, round the core as well.
+- **A core without an eye** (`.Loose`): unbolted or without power, an AI looks out of its core for 3.5 tiles
+  (`SharedStationAiSystem.WGLoose`). It gets no plans, machines or shapes. People within 35 tiles of the core who aren't
+  beside it, or are behind a wall, carry the layer `WGAiFar`, which only that AI's eye doesn't take. Bolted down again, on
+  whatever ship, it starts over there. Two such cores near each other share the layer: who is beside one is sent to both.
 - **The Tell** (`.Tell`): the eye nearest to the AI's view glows (`WGAiTell`), one for each AI.
 - **Quiet rooms** (`.Quiet`): a room of up to 40 tiles with a toilet, and the smaller side (up to 150 tiles) of a door the
   ship's owner marked private from its right-click menu. No machine sees into or out of one. Cameras still do, and
@@ -50,6 +54,7 @@ Tests: `WGAiSightTest`, `WGSightMapTest`.
 - [`Content.Server/_WG/AiSight/NavMapSystem.AiSight.cs`](NavMapSystem.AiSight.cs)
 - [`Content.Server/_WG/AiSight/WGAiSightSystem.cs`](WGAiSightSystem.cs)
 - [`Content.Server/_WG/AiSight/WGAiSightSystem.Feeds.cs`](WGAiSightSystem.Feeds.cs)
+- [`Content.Server/_WG/AiSight/WGAiSightSystem.Loose.cs`](WGAiSightSystem.Loose.cs)
 - [`Content.Server/_WG/AiSight/WGAiSightSystem.Machines.cs`](WGAiSightSystem.Machines.cs)
 - [`Content.Server/_WG/AiSight/WGAiSightSystem.People.cs`](WGAiSightSystem.People.cs)
 - [`Content.Server/_WG/AiSight/WGAiSightSystem.Quiet.cs`](WGAiSightSystem.Quiet.cs)
@@ -96,11 +101,15 @@ Tests: `WGAiSightTest`, `WGSightMapTest`.
   - the picture is kept until something in it changes
   - what the ship's machines watch shows too
   - the ship's plans are drawn instead, straight to the screen
+  - no camera counts here
+  - with the plans on there is no static, only the dark
   - the ship's plans in place of the static
   - people machines see, and a camera's last half second
 - [`Content.Server/Pointing/EntitySystems/PointingSystem.cs`](../../Pointing/EntitySystems/PointingSystem.cs): the line names whoever points
 - [`Content.Server/Popups/PopupSystem.cs`](../../Popups/PopupSystem.cs): a popup on somebody can name them
-- [`Content.Shared/Eye/VisibilityFlags.cs`](../../../Content.Shared/Eye/VisibilityFlags.cs): people no camera shows; every player's eye takes it but an AI's
+- [`Content.Shared/Eye/VisibilityFlags.cs`](../../../Content.Shared/Eye/VisibilityFlags.cs)
+  - people no camera shows; every player's eye takes it but an AI's
+  - people away from an AI core without an eye; every eye takes it but that AI's
 - [`Content.Shared/Hands/EntitySystems/SharedHandsSystem.Pickup.cs`](../../../Content.Shared/Hands/EntitySystems/SharedHandsSystem.Pickup.cs): somebody an AI isn't shown is no ghost
 - [`Content.Shared/Silicons/StationAi/SharedStationAiSystem.cs`](../../../Content.Shared/Silicons/StationAi/SharedStationAiSystem.cs)
   - the window of a machine that reports to its AI stays open without a camera

@@ -181,6 +181,11 @@ public abstract partial class SharedStationAiSystem : EntitySystem
 
         args.Result = BoundUserInterfaceRangeResult.Fail;
 
+        // WOLFGATE(Cyborgs) START: a core that is unbolted or without power works nothing
+        if (WGLooksFromCore(args.Actor.Owner))
+            return;
+        // WOLFGATE END
+
         // Similar to the inrange check but more optimised so server doesn't die.
         var targetXform = Transform(args.Target);
 
@@ -218,6 +223,14 @@ public abstract partial class SharedStationAiSystem : EntitySystem
     {
         args.Handled = true;
         var targetXform = Transform(args.Target);
+
+        // WOLFGATE(Cyborgs) START: an AI looking out of its core sees a few tiles round it, on a ship or off
+        if (WGLooksFromCore(ent))
+        {
+            args.InRange = _xforms.InRange(ent.Owner, args.Target, WGNearSight);
+            return;
+        }
+        // WOLFGATE END
 
         // No cross-grid
         if (targetXform.GridUid != Transform(args.User).GridUid)
@@ -385,7 +398,8 @@ public abstract partial class SharedStationAiSystem : EntitySystem
         }
         else
         {
-            ClearEye(ent);
+            // ClearEye(ent);
+            WGLookFromCore(ent); // WOLFGATE(Cyborgs): without an eye the AI looks out of its core, not at a deleted eye
         }
     }
 
@@ -428,6 +442,9 @@ public abstract partial class SharedStationAiSystem : EntitySystem
             return false;
 
         if (ent.Comp.RemoteEntity != null)
+            return false;
+
+        if (WGIsLoose(ent)) // WOLFGATE(Cyborgs): an unbolted core sends no eye out
             return false;
 
         var proto = ent.Comp.RemoteEntityProto;
@@ -507,6 +524,11 @@ public abstract partial class SharedStationAiSystem : EntitySystem
 
         ent.Comp.Remote = true;
         SetupEye(ent);
+
+        // WOLFGATE(Cyborgs) START: put into a core without an eye, the AI looks out of it
+        if (ent.Comp.RemoteEntity == null)
+            WGLookFromCore(ent);
+        // WOLFGATE END
 
         // Just so text and the likes works properly
         _metadata.SetEntityName(ent.Owner, MetaData(args.Entity).EntityName);
