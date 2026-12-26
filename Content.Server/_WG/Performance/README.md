@@ -278,6 +278,14 @@ client messages, and 23 were whole-process freezes with no readings at all. Thes
 - `MapMigrationSystem.WGCache` keeps the parsed prototype migration files (`migration.yml` and two more, 330 KB). Every
   grid load parsed them again on the main thread, about 7 ms each (live traces, 2026-12-18). A prototype reload reads
   them again.
+- `WGGridLoadSystem` loads a grid file over several ticks: parsed on a worker, then built, started and map-initialised on
+  a paused map of its own, all loads together within `wg.perf.grid_load_budget_ms` (4) a tick. Bought ships go first;
+  encounter ships, bluespace grids and operations in space use it too. The engine's `BeginLoadGrid` and `StepLoad` do the
+  building. Code that uses `AllEntityQuery` can meet entities of a half-built grid; `EntityQueryEnumerator` skips them.
+- `SharedStorageSystem.WGFreeSpot` marks a storage's stored items on a map of its grid once per search for a free spot.
+  Pickup magnets stop at `wg.perf.magnet_budget_ms` (4) a tick and go on 3 ticks later.
+- A dungeon job places a room an entity at a time within its slice, and logs any step of 15 ms or more with the line it
+  ended at.
 - `WGGridFileReader` reads and parses a grid file on the thread pool and loads the parsed data on the main thread, as
   planet sites already did. A staged encounter hull now loads this way, waiting a few ticks for the parse instead of
   doing it in one. Contract wrecks still load in one go; round-setup ships are parsed when their leader picks them (see

@@ -39,7 +39,8 @@ started with.
 |---|---|---|
 | `wg.cleanup.grid_interval` | 300 | Time between grid passes, and what each pass adds to a grid's timer. Zero or less turns grid cleanup off. |
 | `wg.cleanup.mob_interval` | 300 | Time between mob passes. Zero or less turns mob cleanup off. |
-| `wg.cleanup.space_interval` | 600 | Time between space passes, each of which walks every entity with physics. Zero or less turns them off; impact sweeps stay. |
+| `wg.cleanup.space_interval` | 600 | Time between space passes, each of which walks everything loose in space or on a grid. Zero or less turns them off; impact sweeps stay. |
+| `wg.cleanup.walk_budget_ms` | 1.5 | Milliseconds a tick may spend on that walk. 0 does it in one tick. |
 | `wg.cleanup.keep_field_debris` | true | Grid cleanup leaves the asteroids and wrecks a world chunk owns to the chunk, which deletes them when it unloads. |
 | `mono.cleanup.debug` | false | Every system starts a pass each 15 s, and a grid pass still counts as a whole `grid_interval`, so grid timers run 20 times fast at the defaults. For testing; on a live server set the intervals instead. |
 | `mono.cleanup.log` | true | An info line per deleted entity; for space junk, only with `wg.cleanup.space_log` on too. The count at the end of a pass is always logged. |
