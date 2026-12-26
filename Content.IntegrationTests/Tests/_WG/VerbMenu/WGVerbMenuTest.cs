@@ -354,7 +354,7 @@ public sealed class WGVerbMenuTest : InteractionTest
                 await Client.WaitAssertion(() =>
                 {
                     var system = Client.System<WGVerbMenuSystem>();
-                    var ghost = CEntMan.SpawnEntity("WGVerbMenuTestGhost", CEntMan.GetComponent<TransformComponent>(CPlayer).Coordinates);
+                    var ghost = CEntMan.SpawnAtPosition("WGVerbMenuTestGhost", CEntMan.GetComponent<TransformComponent>(CPlayer).Coordinates);
                     var kind = system.TargetOf(ghost);
                     Assert.That(kind.ID, Is.EqualTo("WGVerbTargetGhost"));
                     Assert.That(system.QuickRow(kind).Contains("e:WGVerbPlayerPanel"), Is.EqualTo(staff));
