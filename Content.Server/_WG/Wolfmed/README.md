@@ -530,6 +530,7 @@ Skipped ("dirty-disposed").
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedExplosionTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedExplosionTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedFaintHeartTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedFaintHeartTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedFixtureBaseTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedFixtureBaseTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedFullHealTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedFullHealTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedGameTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedGameTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedGhostScanTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedGhostScanTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedGoreTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedGoreTest.cs)
