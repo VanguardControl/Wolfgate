@@ -136,6 +136,57 @@ public sealed class WGRadarBoltedTest
         }
     }
 
+    /// <summary>A bolted blip the server removed stays gone when the next answer says nothing about bolted blips.</summary>
+    [Test]
+    public async Task RemovedBoltedBlipsStayGone()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        var client = pair.Client;
+
+        await client.WaitAssertion(() =>
+        {
+            var system = client.System<RadarBlipsSystem>();
+            var grid = new NetEntity(900000);
+            var first = new NetEntity(900001);
+            var second = new NetEntity(900002);
+            var kept = new NetEntity(900003);
+
+            var answer = Answer();
+            answer.WGFresh = true;
+            answer.ConfigPalette.Add(new BlipConfig());
+            foreach (var uid in new[] { first, second, kept })
+            {
+                answer.WGBolted.Add(new BlipNetData(uid, new NetCoordinates(grid, Vector2.Zero), Vector2.Zero, Angle.Zero, 0, null));
+            }
+
+            Call("WGTakeBlips", answer);
+            Assert.That(Shown(), Is.EquivalentTo(new[] { first, second, kept }));
+
+            Call("WGRemoveBlips", new WGBlipRemovalBatchEvent(new List<NetEntity> { first }));
+            Call("WGTakeBlips", Answer());
+            Assert.That(Shown(), Is.EquivalentTo(new[] { second, kept }), "A blip removed in a batch came back.");
+
+            Call("RemoveBlip", new BlipRemovalEvent(second));
+            Call("WGTakeBlips", Answer());
+            Assert.That(Shown(), Is.EquivalentTo(new[] { kept }), "A blip removed by itself came back.");
+
+            var empty = Answer();
+            empty.WGFresh = true;
+            Call("WGTakeBlips", empty);
+            typeof(RadarBlipsSystem).GetField("_wgHoldsBolted", Hidden)!.SetValue(system, false);
+
+            GiveBlipsEvent Answer() => new(new List<BlipConfig>(), new List<BlipNetData>(), new List<MissileVectorNetData>(), new List<HitscanNetData>());
+
+            void Call(string method, object argument) =>
+                typeof(RadarBlipsSystem).GetMethod(method, Hidden)!.Invoke(system, new[] { argument });
+
+            List<NetEntity> Shown() =>
+                ((List<BlipNetData>) typeof(RadarBlipsSystem).GetField("_blips", Hidden)!.GetValue(system)!).Select(blip => blip.Uid).ToList();
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>Asks as the client's radar would until an answer comes, and gives the blips it then has.</summary>
     private static async Task<List<Seen>> Ask(TestPair pair, NetEntity radar, bool everything)
     {

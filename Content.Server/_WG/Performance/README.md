@@ -754,6 +754,7 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
   - lookups and colours for the missile lines, which are rebuilt on every draw frame
   - removals arrive one batch a tick
   - bolted blips are held from earlier answers
+  - the held bolted blips drop it too
   - the server sends only what changed of the bolted blips held
   - the sent coord already names its grid, so only an off-grid blip needs the query
   - one dictionary lookup per missile, not a scan of every blip per missile.
