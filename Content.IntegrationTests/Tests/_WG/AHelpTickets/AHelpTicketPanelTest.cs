@@ -3,11 +3,13 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Content.Client._WG.AHelpTickets;
+using Content.Client._WG.Stylesheets;
 using Content.Client.UserInterface.Systems.Bwoink;
 using Content.IntegrationTests.Pair;
 using Content.Server._WG.AHelpTickets;
 using Content.Server.Administration.Managers;
 using Content.Shared._WG.AHelpTickets;
+using Content.Shared._WG.CCVar;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Client.UserInterface.CustomControls;
@@ -15,6 +17,7 @@ using Robust.Shared.Localization;
 using Robust.Shared.Maths;
 using Robust.Shared.Network;
 using Robust.Shared.Prototypes;
+using Robust.UnitTesting;
 using ClientBwoinkSystem = Content.Client.Administration.Systems.BwoinkSystem;
 
 namespace Content.IntegrationTests.Tests._WG.AHelpTickets;
@@ -279,7 +282,10 @@ public sealed class AHelpTicketPanelTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>At its smallest size, the window has room for all three columns: none reaches into the next or past the edge.</summary>
+    /// <summary>
+    /// At its smallest size, the window has room for all three columns in either skin, with a player picked and with none:
+    /// no column reaches into the next or past the edge.
+    /// </summary>
     [Test]
     public async Task ColumnsFitAtTheSmallestSize()
     {
@@ -287,43 +293,60 @@ public sealed class AHelpTicketPanelTest
         var client = pair.Client;
         var ui = client.ResolveDependency<IUserInterfaceManager>();
         var player = new NetUserId(Guid.NewGuid());
+        var before = client.CfgMan.GetCVar(WolfgateCVars.UiStyle);
         await client.WaitPost(() =>
         {
             var controller = ui.GetUIController<AHelpUIController>();
             controller.EnsureUIHelper();
-            controller.Open(player);
+            controller.UIHelper!.ToggleWindow();
         });
-        await pair.RunTicksSync(5);
 
-        await client.WaitAssertion(() =>
+        foreach (var picked in new[] { false, true })
         {
-            var control = ((WGTicketAHelpUIHandler) ui.GetUIController<AHelpUIController>().UIHelper!).Control!;
-            Control root = control;
-            while (root is not DefaultWindow)
-                root = root.Parent!;
+            if (picked)
+                await client.WaitPost(() => ui.GetUIController<AHelpUIController>().Open(player));
 
-            root.SetSize = root.MinSize;
-            root.Measure(root.MinSize);
-            root.Arrange(UIBox2.FromDimensions(Vector2.Zero, root.MinSize));
-
-            // The ticket and player column is the scrolled one with the action buttons.
-            var words = client.ResolveDependency<ILocalizationManager>().GetString("wg-ahelp-history-title");
-            Control info = Inside(control).OfType<Button>().Single(button => button.Text == words);
-            while (info is not ScrollContainer)
-                info = info.Parent!;
-
-            var list = control.TicketList.Parent!;
-            var chat = control.BwoinkArea.Parent!;
-            Assert.Multiple(() =>
+            foreach (var skin in WolfgateSkins.All)
             {
-                AssertEndsBefore(list, chat.GlobalPosition.X, "The ticket list");
-                AssertEndsBefore(chat, info.GlobalPosition.X, "The chat");
-                AssertEndsBefore(info, control.GlobalPosition.X + control.Size.X, "The ticket and player column");
-            });
-        });
+                await client.WaitPost(() => client.CfgMan.SetCVar(WolfgateCVars.UiStyle, skin.Id));
+                await pair.RunTicksSync(5);
+                await client.WaitAssertion(() => AssertColumnsFit(client, ui, $"{skin.Id}, {(picked ? "a player" : "nobody")} picked"));
+            }
+        }
 
-        await client.WaitPost(() => ui.GetUIController<AHelpUIController>().UIHelper?.Close());
+        await client.WaitPost(() =>
+        {
+            client.CfgMan.SetCVar(WolfgateCVars.UiStyle, before);
+            ui.GetUIController<AHelpUIController>().UIHelper?.Close();
+        });
         await pair.CleanReturnAsync();
+    }
+
+    private static void AssertColumnsFit(RobustIntegrationTest.ClientIntegrationInstance client, IUserInterfaceManager ui, string when)
+    {
+        var control = ((WGTicketAHelpUIHandler) ui.GetUIController<AHelpUIController>().UIHelper!).Control!;
+        Control root = control;
+        while (root is not DefaultWindow)
+            root = root.Parent!;
+
+        root.SetSize = root.MinSize;
+        root.Measure(root.MinSize);
+        root.Arrange(UIBox2.FromDimensions(Vector2.Zero, root.MinSize));
+
+        // The ticket and player column is the scrolled one with the ticket's buttons.
+        var words = client.ResolveDependency<ILocalizationManager>().GetString("wg-ahelp-tickets-export");
+        Control info = Inside(control).OfType<Button>().Single(button => button.Text == words);
+        while (info is not ScrollContainer)
+            info = info.Parent!;
+
+        var list = control.TicketList.Parent!;
+        var chat = control.BwoinkArea.Parent!;
+        Assert.Multiple(() =>
+        {
+            AssertEndsBefore(list, chat.GlobalPosition.X, $"{when}: the ticket list");
+            AssertEndsBefore(chat, info.GlobalPosition.X, $"{when}: the chat");
+            AssertEndsBefore(info, control.GlobalPosition.X + control.Size.X, $"{when}: the ticket and player column");
+        });
     }
 
     /// <summary>Checks a column and each of its buttons against where the next column starts.</summary>
