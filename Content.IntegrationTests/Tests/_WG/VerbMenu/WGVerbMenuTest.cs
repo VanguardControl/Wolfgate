@@ -10,6 +10,7 @@ using Content.Client.Verbs.UI;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Server.Administration.Managers;
 using Content.Shared._WG.VerbMenu;
+using Content.Shared.Input;
 using Content.Shared.Verbs;
 using Robust.Client.Graphics;
 using Robust.Client.Input;
@@ -47,6 +48,14 @@ public sealed class WGVerbMenuTest : InteractionTest
 - type: entity
   id: WGVerbMenuTestBlock
   name: verb menu test block
+
+- type: entity
+  id: WGVerbMenuTestZebra
+  name: late zebra
+
+- type: entity
+  id: WGVerbMenuTestYak
+  name: late yak
 ";
 
     /// <summary>Opens the menu on a human and waits for the server's verbs.</summary>
@@ -212,6 +221,160 @@ public sealed class WGVerbMenuTest : InteractionTest
         {
             Assert.That(label.TryGetStyleProperty<Font>(Label.StylePropertyFont, out var font));
             return text.EnumerateRunes().Sum(rune => font!.TryGetCharMetrics(rune, label.UIScale, out var metrics) ? metrics.Advance : 0);
+        }
+    }
+
+    private EntityMenuUIController List => UiMan.GetUIController<EntityMenuUIController>();
+
+    private LineEdit? ListSearch => Context.RootMenu.Top.Children.OfType<LineEdit>().SingleOrDefault();
+
+    /// <summary>A key as the keyboard sends it, before any binding.</summary>
+    private void Type(Keyboard.Key key, bool repeat = false)
+    {
+        InputManager.KeyDown(new KeyEventArgs(key, repeat, false, false, false, false, 0));
+        InputManager.KeyUp(new KeyEventArgs(key, false, false, false, false, false, 0));
+    }
+
+    /// <summary>Typing narrows the list of things, groups included, and Escape clears the text before it closes the list.</summary>
+    [Test]
+    public async Task TypingNarrowsTheList()
+    {
+        var zebras = new[] { await SpawnTarget("WGVerbMenuTestZebra"), await SpawnTarget("WGVerbMenuTestZebra") };
+        var yak = await SpawnTarget("WGVerbMenuTestYak");
+        await Client.WaitAssertion(() =>
+        {
+            var root = Context.RootMenu;
+            List.OpenRootMenu(new List<EntityUid> { CEntMan.GetEntity(zebras[0]), CEntMan.GetEntity(zebras[1]), CEntMan.GetEntity(yak) });
+            var group = root.MenuBody.Children.OfType<EntityMenuElement>().Single(row => row.Count == 2);
+            var single = root.MenuBody.Children.OfType<EntityMenuElement>().Single(row => row.Entity == CEntMan.GetEntity(yak));
+            Assert.That(ListSearch, Is.Null, "A short list shows the field before anybody types.");
+
+            Type(Keyboard.Key.W, repeat: true);
+            Assert.That(ListSearch, Is.Null, "A key held since before the list opened typed.");
+
+            Type(Keyboard.Key.Z);
+            var field = ListSearch!;
+            Assert.That(field.Text, Is.EqualTo("z"));
+            Assert.That(UiMan.KeyboardFocused, Is.SameAs(field), "The rest of the typing would reach the game.");
+            Assert.That(group.Visible, "The search hid a group that fits.");
+            Assert.That(single.Visible, Is.False, "The search left what doesn't fit.");
+
+            // As after a click on a row, which takes the focus.
+            UiMan.ReleaseKeyboardFocus();
+            Type(Keyboard.Key.E);
+            Assert.That(field.Text, Is.EqualTo("ze"));
+            UiMan.ReleaseKeyboardFocus();
+            Type(Keyboard.Key.BackSpace);
+            Assert.That(field.Text, Is.EqualTo("z"));
+
+            Type(Keyboard.Key.Escape);
+            Assert.That(root.Visible, "Escape closed the list before the text was empty.");
+            Assert.That(field.Text, Is.Empty);
+            Assert.That(group.Visible && single.Visible, "Escape didn't bring the rows back.");
+
+            Type(Keyboard.Key.Escape);
+            Assert.That(root.Visible, Is.False, "The second Escape didn't close the list.");
+            Assert.That(root.Top.ChildCount, Is.Zero, "The field stayed in the menu.");
+            Assert.That(UiMan.KeyboardFocused, Is.Null);
+        });
+    }
+
+    /// <summary>A list long enough to scroll shows the search from the start.</summary>
+    [Test]
+    public async Task ALongListShowsItsSearch()
+    {
+        var blocks = new List<NetEntity>();
+        for (var i = 0; i <= ContextMenuPopup.MaxItemsBeforeScroll; i++)
+        {
+            blocks.Add(await SpawnTarget(Block));
+        }
+
+        await Client.WaitAssertion(() =>
+        {
+            List.OpenRootMenu(blocks.Select(block => CEntMan.GetEntity(block)).ToList());
+            Assert.That(ListSearch, Is.Not.Null);
+            Assert.That(UiMan.KeyboardFocused, Is.Null, "The field took the keyboard before anybody typed.");
+            Context.Close();
+        });
+    }
+
+    /// <summary>Ctrl and a click pick one thing after another out of a group; what was picked or is gone drops out.</summary>
+    [Test]
+    public async Task CtrlPicksWithoutClosing()
+    {
+        var bars = new List<NetEntity>();
+        for (var i = 0; i < 3; i++)
+        {
+            bars.Add(await SpawnTarget("Crowbar"));
+        }
+
+        var block = await SpawnTarget(Block);
+        var system = Client.System<Content.Client.Verbs.VerbSystem>();
+        var visibility = system.Visibility;
+        EntityMenuElement group = default!;
+        try
+        {
+            await Client.WaitAssertion(() =>
+            {
+                // The test's player can't examine, so nothing would stay listed.
+                system.Visibility = MenuVisibility.NoFov;
+                List.OpenRootMenu(bars.Append(block).Select(entity => CEntMan.GetEntity(entity)).ToList());
+                group = Context.RootMenu.MenuBody.Children.OfType<EntityMenuElement>().Single(row => row.Count == 3);
+                Context.OpenSubMenu(group);
+                Pick(bars[0]);
+            });
+            await RunTicks(15);
+            await Server.WaitAssertion(() => Assert.That(HandSys.IsHolding(SPlayer, SEntMan.GetEntity(bars[0])), "The click picked nothing up."));
+            await Client.WaitAssertion(() =>
+            {
+                Assert.That(Context.RootMenu.Visible, "The list closed.");
+                Assert.That(group.SubMenu!.Visible, "The group closed.");
+                Assert.That(Listed(bars[0]), Is.False, "What was picked is still listed.");
+                Assert.That(Listed(bars[1]) && Listed(bars[2]));
+
+                // The hand is full, so nothing happens and the row stays.
+                Pick(bars[1]);
+            });
+            await RunTicks(15);
+            await Client.WaitAssertion(() => Assert.That(Listed(bars[1]), "What wasn't picked up dropped out."));
+
+            // Down to one the group stays open, and with the last it goes.
+            await Server.WaitPost(() => SEntMan.DeleteEntity(SEntMan.GetEntity(bars[1])));
+            await RunTicks(15);
+            await Client.WaitAssertion(() =>
+            {
+                Assert.That(Listed(bars[2]));
+                Assert.That(group.SubMenu!.Visible, "The group closed with one thing left in it.");
+            });
+            await Server.WaitPost(() => SEntMan.DeleteEntity(SEntMan.GetEntity(bars[2])));
+            await RunTicks(15);
+            await Client.WaitAssertion(() =>
+            {
+                Assert.That(group.Disposed);
+                Assert.That(Context.RootMenu.Visible);
+                Assert.That(Listed(block));
+            });
+        }
+        finally
+        {
+            await Client.WaitPost(() =>
+            {
+                InputManager.KeyUp(new KeyEventArgs(Keyboard.Key.Control, false, false, false, false, false, 0));
+                system.Visibility = visibility;
+                Context.Close();
+            });
+        }
+
+        void Pick(NetEntity entity)
+        {
+            InputManager.KeyDown(new KeyEventArgs(Keyboard.Key.Control, false, false, true, false, false, 0));
+            Context.OnContextKeyEvent?.Invoke(List.Elements[CEntMan.GetEntity(entity)],
+                new GUIBoundKeyEventArgs(ContentKeyFunctions.TryPullObject, BoundKeyState.Down, default, false, default, default));
+        }
+
+        bool Listed(NetEntity entity)
+        {
+            return CEntMan.TryGetEntity(entity, out var uid) && List.Elements.TryGetValue(uid.Value, out var row) && !row.Disposed;
         }
     }
 

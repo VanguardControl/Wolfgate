@@ -1,4 +1,6 @@
 wg-verb-menu-search = Search (Tab)
+wg-verb-menu-list-search = Type to Search
+wg-verb-menu-list-none = Nothing here matches.
 wg-verb-menu-no-results = No action matches.
 wg-verb-menu-result = { $category }: { $action }
 wg-verb-menu-confirm = Confirm

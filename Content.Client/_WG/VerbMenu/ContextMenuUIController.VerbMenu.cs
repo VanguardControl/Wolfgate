@@ -22,6 +22,10 @@ public sealed partial class ContextMenuUIController
     /// <summary>Puts the root menu into the OS window the mouse is in, before it is opened.</summary>
     public void WgPlaceRootMenu()
     {
+        // A list of things can still be open in it.
+        if (RootMenu.Visible)
+            Close();
+
         WgMoveTo(RootMenu, UIManager.GetRootForMouse());
     }
 

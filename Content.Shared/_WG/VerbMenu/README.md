@@ -9,6 +9,12 @@ the client. Tab or a click starts the search; the arrow keys, Enter and Escape w
 until the search has the focus. **Compact Right-Click Menu** under Options, Wolfgate Interface, leaves out the header and
 the buttons.
 
+**The list of things** that a right-click opens narrows by name as soon as somebody types; Backspace works, and Escape
+clears the text before it closes the list. A list long enough to scroll shows the field from the start. Letters and digits
+go to the search while the list is open, so a key held before it opened goes on walking but a new one types. Ctrl and a
+click on an item picks it up and leaves the list open, also inside a group; what was picked, or put away by somebody else,
+drops out. Shift and a click examines, as in the world. `EntityMenuUIController.OpenRootMenu` opens the list.
+
 **Admins** get a block at the bottom: Player Panel (the `playerpanel` command's verb) or View Variables, a few short
 actions, then the Admin, Debug and Antag submenus and Smites & Tricks as one list by name with its own search. Every
 smite asks first, except those with `confirm: false` in `entries.yml`.
@@ -68,6 +74,7 @@ A verb without an entry shows under the heading of its class; one with a categor
 
 - [`Content.Client/_WG/VerbMenu/ContextMenuPopup.VerbMenu.cs`](../../../Content.Client/_WG/VerbMenu/ContextMenuPopup.VerbMenu.cs)
 - [`Content.Client/_WG/VerbMenu/ContextMenuUIController.VerbMenu.cs`](../../../Content.Client/_WG/VerbMenu/ContextMenuUIController.VerbMenu.cs)
+- [`Content.Client/_WG/VerbMenu/EntityMenuUIController.List.cs`](../../../Content.Client/_WG/VerbMenu/EntityMenuUIController.List.cs)
 - [`Content.Client/_WG/VerbMenu/EntityMenuUIController.VerbMenu.cs`](../../../Content.Client/_WG/VerbMenu/EntityMenuUIController.VerbMenu.cs)
 - [`Content.Client/_WG/VerbMenu/VerbMenuElement.VerbMenu.cs`](../../../Content.Client/_WG/VerbMenu/VerbMenuElement.VerbMenu.cs)
 - [`Content.Client/_WG/VerbMenu/VerbMenuUIController.Fill.cs`](../../../Content.Client/_WG/VerbMenu/VerbMenuUIController.Fill.cs)
@@ -116,11 +123,17 @@ A verb without an entry shows under the heading of its class; one with a categor
   - leaving an element doesn't make its sub-menu
   - in the OS window its menu is in
   - one way in for every list of a menu
+- [`Content.Client/ContextMenu/UI/EntityMenuElement.cs`](../../../Content.Client/ContextMenu/UI/EntityMenuElement.cs)
 - [`Content.Client/ContextMenu/UI/EntityMenuUIController.cs`](../../../Content.Client/ContextMenu/UI/EntityMenuUIController.cs)
   - takes the point the menu was asked for, which an entity stays listed for as well as for its own
+  - typing narrows the list
+  - not one the search has hidden
+  - Ctrl picks one thing after another
   - the same answer as when the menu was opened; without FOV the check was turned on here instead of off
+  - or picked up
   - something large can be in view where it was clicked and not at its middle
   - made when it is opened, not for every entity in the list
+  - a group somebody is picking from stays open
   - the last one of a group had no actions any more
 - [`Content.Client/Verbs/UI/VerbMenuUIController.cs`](../../../Content.Client/Verbs/UI/VerbMenuUIController.cs)
   - a menu opened from a popped-out window opens in that window
