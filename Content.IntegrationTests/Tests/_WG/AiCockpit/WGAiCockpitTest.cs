@@ -158,6 +158,10 @@ public sealed class WGAiCockpitTest
             brain = WGAiTestHelpers.SpawnAi(entMan, At(map, 0.5f));
             console = entMan.SpawnAttachedTo(Console, At(map, 30.5f));
             entMan.System<PowerReceiverSystem>().SetNeedsPower(console, false);
+
+            // Both stand there from the start, as a ship is searched for new machines only every 10 seconds.
+            second = entMan.SpawnAttachedTo(Console, At(map, 26.5f));
+            entMan.System<PowerReceiverSystem>().SetNeedsPower(second, false);
             person = entMan.SpawnAttachedTo("MobHuman", At(map, 3.5f));
             entMan.System<MetaDataSystem>().SetEntityName(person, "Zebediah Quill");
             server.PlayerMan.SetAttachedEntity(pair.Player!, brain);
@@ -166,10 +170,15 @@ public sealed class WGAiCockpitTest
 
         await server.WaitAssertion(() =>
         {
-            var machine = find.Find(brain, "computer").Single(place => place.Target == console);
-            Assert.That(machine.Distance, Is.GreaterThan(25f), "The distance isn't from the AI's view.");
+            var consoles = entMan.GetComponent<MetaDataComponent>(console).EntityName;
+            Assert.That(find.Find(brain, "computer").Any(place => place.Name == consoles), Is.True, "A machine isn't found by a word for its kind.");
+
+            var machine = find.Find(brain, consoles).Single();
+            Assert.That(machine.Count, Is.EqualTo(2), "Two of one name in one place don't share a row.");
+            Assert.That(machine.Target, Is.EqualTo(second), "The row doesn't lead to the nearest.");
+            Assert.That(machine.Distance, Is.GreaterThan(20f), "The distance isn't from the AI's view.");
             Assert.That(find.GoTo(brain, machine), Is.True);
-            Assert.That(View(), Is.EqualTo(30.5f).Within(0.01f), "Find didn't move the view to the console.");
+            Assert.That(View(), Is.EqualTo(26.5f).Within(0.01f), "Find didn't move the view to the console.");
 
             var quill = find.Find(brain, "quill").Single();
             Assert.That(quill.Kind, Is.EqualTo(WGAiFoundKind.Person));
@@ -177,18 +186,11 @@ public sealed class WGAiCockpitTest
             Assert.That(find.GoTo(brain, quill), Is.False, "Find follows somebody who has left the cameras.");
             Assert.That(find.Find(brain, "quill"), Is.Empty, "Find names somebody no camera shows.");
 
-            // Another of the same name, by no named room either, nearer to the view than the first.
-            Assert.That(find.GoTo(brain, machine), Is.True);
-            transforms.SetCoordinates(Eye(), At(map, 25.5f));
-            second = entMan.SpawnAttachedTo(Console, At(map, 26.5f));
-            entMan.System<PowerReceiverSystem>().SetNeedsPower(second, false);
-        });
-        await pair.RunSeconds(3f);
-        await server.WaitAssertion(() =>
-        {
-            var both = find.Find(brain, entMan.GetComponent<MetaDataComponent>(console).EntityName).Single();
-            Assert.That(both.Count, Is.EqualTo(2), "Two of one name in one place have two rows.");
-            Assert.That(both.Target, Is.EqualTo(second), "The row doesn't lead to the nearest.");
+            // From the other side the first is nearer.
+            transforms.SetCoordinates(Eye(), At(map, 35.5f));
+            var again = find.Find(brain, consoles).Single();
+            Assert.That(again.Count, Is.EqualTo(2));
+            Assert.That(again.Target, Is.EqualTo(console), "The row doesn't follow the view to the nearest.");
         });
 
         await server.WaitPost(() => server.PlayerMan.SetAttachedEntity(pair.Player!, null));
