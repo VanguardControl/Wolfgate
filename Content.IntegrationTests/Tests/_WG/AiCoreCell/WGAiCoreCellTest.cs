@@ -327,7 +327,15 @@ public sealed class WGAiCoreCellTest
             remotes.AiTakeControl(brain, borg);
             entMan.DeleteEntity(cells.CellOf(core)!.Value);
         });
-        await pair.RunSeconds(3);
+
+        // Tick by tick, as the eye goes at the next power update.
+        for (var i = 0; i < 30; i++)
+        {
+            await pair.RunTicksSync(1);
+            await server.WaitAssertion(() => WGAiTestHelpers.AssertNoDeadTargets(entMan));
+        }
+
+        await pair.RunSeconds(2);
         await server.WaitAssertion(() =>
         {
             Assert.That(entMan.HasComponent<WGAiAsleepComponent>(brain), Is.True, "Precondition: the core has no power.");
