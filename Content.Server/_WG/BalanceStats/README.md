@@ -22,8 +22,10 @@ Each row holds hits, damage after armor, targets put down and targets killed.
 - **Put down:** a body with wounds going Downed, unconscious or dead, anything else going critical or dead. The weapon that
   did the most damage to it in the 30 seconds before gets the credit, whoever held it. Somebody who gets up and falls again
   within 30 seconds was put down once.
-- **Killed:** the same rule, for the 30 seconds before death. Under Wolfmed most people die minutes after they fall, and
-  those deaths are nobody's. Go by who was put down.
+- **Killed:** a death belongs to the weapon that put the target down, however long it takes, as most people under Wolfmed die
+  minutes after they fall. Another weapon gets it if it did more damage to them on the ground than the first did in all.
+  The claim ends when they get up, are healed by staff, are revived, get a new body, or after 20 minutes. Without a claim the
+  weapon with the most damage in the last 30 seconds gets it.
 - **Left out:** self harm, executions and suicides, hits by ghosts and staff's explosions, corpses, everything after the
   round has ended, and damage that names no weapon, such as bleeding, fire, poison, falls and some special attacks of
   creatures.
@@ -65,6 +67,7 @@ Switched off, a hit costs one null check.
 
 ### Server
 
+- [`Content.Server/_WG/BalanceStats/ExecutionSystem.BalanceStats.cs`](ExecutionSystem.BalanceStats.cs)
 - [`Content.Server/_WG/BalanceStats/ExplosionSystem.BalanceStats.cs`](ExplosionSystem.BalanceStats.cs)
 - [`Content.Server/_WG/BalanceStats/ServerDbBase.BalanceStats.cs`](ServerDbBase.BalanceStats.cs)
 - [`Content.Server/_WG/BalanceStats/ServerDbManager.BalanceStats.cs`](ServerDbManager.BalanceStats.cs)
@@ -92,6 +95,7 @@ Switched off, a hit costs one null check.
   - what each weapon did in each round
   - read and rewritten by round, pruned by day
   - fight statistics by weapon, with nothing in them that names anyone
+- [`Content.Server/_DV/Execution/ExecutionSystem.cs`](../../_DV/Execution/ExecutionSystem.cs): an execution is no win for any weapon
 - [`Content.Server/Explosion/EntitySystems/ExplosionSystem.cs`](../../Explosion/EntitySystems/ExplosionSystem.cs): what exploded and whose it was, read before it is deleted
 - [`Content.Server/Explosion/EntitySystems/ExplosionSystem.Processing.cs`](../../Explosion/EntitySystems/ExplosionSystem.Processing.cs)
   - a creature's damage before the blast

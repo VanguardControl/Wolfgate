@@ -2,8 +2,10 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Numerics;
 using Content.IntegrationTests.Pair;
 using Content.IntegrationTests.Tests._WG.Wolfmed;
+using Content.Server._DV.Execution;
 using Content.Server._WG.BalanceStats;
 using Content.Server._WG.Wolfmed.Consciousness;
 using Content.Server._WG.Wolfmed.Life;
@@ -26,9 +28,12 @@ using Content.Shared.Projectiles;
 using Content.Shared.Throwing;
 using Content.Shared.Weapons.Hitscan.Events;
 using Content.Shared.Weapons.Melee;
+using Content.Shared.Weapons.Ranged.Components;
+using Content.Shared.Weapons.Ranged.Systems;
 using Robust.Shared.Configuration;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
+using Robust.Shared.Maths;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Timing;
 
@@ -106,6 +111,13 @@ public sealed class WGFightStatsTest
         return body;
     }
 
+    /// <summary>A place on the test grid's first or second tile, with floor under both.</summary>
+    private static EntityCoordinates At(IEntityManager entities, TestMapData map, int x)
+    {
+        entities.System<SharedMapSystem>().SetTile(map.Grid, new Vector2i(x, 0), map.Tile.Tile);
+        return new EntityCoordinates(map.Grid, x + 0.5f, 0.5f);
+    }
+
     private static void AssertSuitedPlayer(WGFightKey key)
     {
         Assert.Multiple(() =>
@@ -129,8 +141,8 @@ public sealed class WGFightStatsTest
 
         await server.WaitPost(() =>
         {
-            attacker = Armed(entities, map.GridCoords, Knife, out knife);
-            victim = SuitedPlayer(entities, map.GridCoords);
+            attacker = Armed(entities, At(entities, map, 0), Knife, out knife);
+            victim = SuitedPlayer(entities, At(entities, map, 1));
             entities.System<SharedCombatModeSystem>().SetInCombatMode(attacker, true);
         });
         await pair.RunTicksSync(5);
@@ -260,7 +272,7 @@ public sealed class WGFightStatsTest
         {
             stats = Fresh(pair);
             // Far from the blast.
-            var attacker = entities.SpawnAttachedTo("MobHuman", map.GridCoords.Offset(new System.Numerics.Vector2(60f, 0f)));
+            var attacker = entities.SpawnAttachedTo("MobHuman", map.GridCoords.Offset(new Vector2(60f, 0f)));
             victim = SuitedPlayer(entities, map.GridCoords);
             before = entities.GetComponent<DamageableComponent>(victim).TotalDamage.Double();
             var bomb = entities.SpawnAttachedTo(Bomb, map.GridCoords);
@@ -407,6 +419,177 @@ public sealed class WGFightStatsTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>A death belongs to the weapon that put them down, minutes later and whatever finishes them.</summary>
+    [Test]
+    public async Task DeathMinutesAfterTheFallCounts()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entities = server.EntMan;
+        var map = await WolfmedGameTest.CreateTestMap(pair);
+        WGFightStatsSystem stats = default!;
+        EntityUid attacker = default, knife = default, dummy = default, person = default;
+
+        await server.WaitPost(() =>
+        {
+            attacker = Armed(entities, map.GridCoords, Knife, out knife);
+            person = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
+            dummy = entities.SpawnAttachedTo(Dummy, map.GridCoords);
+        });
+        await pair.RunTicksSync(5);
+
+        await server.WaitPost(() =>
+        {
+            stats = Fresh(pair);
+            var damage = entities.System<DamageableSystem>();
+            damage.TryChangeDamage(dummy, Blunt(110), true, origin: attacker, tool: knife);
+            damage.TryChangeDamage(person, Blunt(5), origin: attacker, tool: knife);
+            entities.System<WolfmedConsciousnessSystem>().SetExternalPressure(person, "wg-fight-stats-test", 0.71f);
+        });
+        await server.WaitRunTicks(pair.SecondsToTicks(240));
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(stats.Tallies().Select(r => (r.Downs, r.Kills)), Is.EqualTo(new[] { (1, 0), (1, 0) }));
+            entities.System<DamageableSystem>().TryChangeDamage(dummy, Blunt(100), true);
+            Assert.That(entities.System<WolfmedLifeSystem>().Kill(person));
+        });
+        await pair.RunTicksSync(2);
+
+        await server.WaitAssertion(() =>
+        {
+            var rows = stats.Tallies();
+            Assert.That(rows.Select(r => r.Key.Target), Is.EquivalentTo(new[] { WGFightTarget.Mob, WGFightTarget.Npc }));
+            Assert.That(rows.Select(r => (r.Downs, r.Kills)), Is.EqualTo(new[] { (1, 1), (1, 1) }));
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task GettingUpEndsTheClaim()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entities = server.EntMan;
+        var map = await WolfmedGameTest.CreateTestMap(pair);
+        WGFightStatsSystem stats = default!;
+        EntityUid dummy = default;
+
+        await server.WaitPost(() =>
+        {
+            stats = Fresh(pair);
+            var attacker = Armed(entities, map.GridCoords, Knife, out var knife);
+            dummy = entities.SpawnAttachedTo(Dummy, map.GridCoords);
+            entities.System<DamageableSystem>().TryChangeDamage(dummy, Blunt(110), true, origin: attacker, tool: knife);
+        });
+        await pair.RunTicksSync(5);
+        await server.WaitAssertion(() =>
+        {
+            entities.System<DamageableSystem>().TryChangeDamage(dummy, Blunt(-60), true);
+            Assert.That(entities.GetComponent<MobStateComponent>(dummy).CurrentState, Is.EqualTo(MobState.Alive));
+        });
+        await server.WaitRunTicks(pair.SecondsToTicks(32));
+
+        await server.WaitAssertion(() =>
+        {
+            entities.System<DamageableSystem>().TryChangeDamage(dummy, Blunt(200), true);
+            Assert.That(entities.GetComponent<MobStateComponent>(dummy).CurrentState, Is.EqualTo(MobState.Dead));
+        });
+        await pair.RunTicksSync(2);
+
+        await server.WaitAssertion(() =>
+        {
+            var row = stats.Tallies().Single();
+            Assert.That((row.Downs, row.Kills), Is.EqualTo((1, 0)));
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A finishing blow by another weapon takes the kill only if it did more than the one that put them down.</summary>
+    [TestCase(110, 0, Knife)]
+    [TestCase(60, 50, "Crowbar")]
+    public async Task FinishingBlowHasToOutdoTheFall(int cut, int other, string expected)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entities = server.EntMan;
+        var map = await WolfmedGameTest.CreateTestMap(pair);
+        WGFightStatsSystem stats = default!;
+        EntityUid finisher = default, crowbar = default, dummy = default;
+
+        await server.WaitPost(() =>
+        {
+            stats = Fresh(pair);
+            var attacker = Armed(entities, map.GridCoords, Knife, out var knife);
+            finisher = Armed(entities, map.GridCoords, "Crowbar", out crowbar);
+            dummy = entities.SpawnAttachedTo(Dummy, map.GridCoords);
+            var damage = entities.System<DamageableSystem>();
+            damage.TryChangeDamage(dummy, Blunt(cut), true, origin: attacker, tool: knife);
+            if (other > 0)
+                damage.TryChangeDamage(dummy, Blunt(other), true);
+        });
+        // Long enough that only the fall ties the first weapon to the death.
+        await server.WaitRunTicks(pair.SecondsToTicks(32));
+
+        await server.WaitAssertion(() =>
+        {
+            entities.System<DamageableSystem>().TryChangeDamage(dummy, Blunt(100), true, origin: finisher, tool: crowbar);
+            Assert.That(entities.GetComponent<MobStateComponent>(dummy).CurrentState, Is.EqualTo(MobState.Dead));
+        });
+        await pair.RunTicksSync(2);
+
+        await server.WaitAssertion(() =>
+        {
+            var rows = stats.Tallies();
+            Assert.That(rows.Single(r => r.Downs > 0).Key.Weapon, Is.EqualTo(Knife));
+            Assert.That(rows.Single(r => r.Kills > 0).Key.Weapon, Is.EqualTo(expected));
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A gun execution of a target without wounds leaves the weapon that put it down without the kill.</summary>
+    [Test]
+    public async Task GunExecutionIsNobodysKill()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entities = server.EntMan;
+        var map = await WolfmedGameTest.CreateTestMap(pair);
+        WGFightStatsSystem stats = default!;
+        EntityUid executioner = default, gun = default, dummy = default;
+
+        await server.WaitPost(() =>
+        {
+            stats = Fresh(pair);
+            executioner = Armed(entities, map.GridCoords, Pistol, out gun);
+            // A pistol spawns with its bolt open and only clicks.
+            if (entities.TryGetComponent(gun, out ChamberMagazineAmmoProviderComponent? chamber))
+                entities.System<SharedGunSystem>().SetBoltClosed(gun, chamber, true);
+
+            var attacker = Armed(entities, map.GridCoords, Knife, out var knife);
+            dummy = entities.SpawnAttachedTo(Dummy, map.GridCoords);
+            entities.System<DamageableSystem>().TryChangeDamage(dummy, Blunt(150), true, origin: attacker, tool: knife);
+        });
+        // A gun just taken in hand can't fire for a moment.
+        await pair.RunSeconds(3);
+
+        await server.WaitAssertion(() =>
+            Assert.That(entities.System<ExecutionSystem>().StartConfirmedExecution((gun, entities.GetComponent<GunComponent>(gun)), dummy, executioner)));
+        await pair.RunSeconds(8);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entities.GetComponent<MobStateComponent>(dummy).CurrentState, Is.EqualTo(MobState.Dead), "The execution didn't kill.");
+            var row = stats.Tallies().Single();
+            Assert.That((row.Key.Weapon, row.Downs, row.Kills), Is.EqualTo((Knife, 1, 0)));
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
     [Test]
     public async Task CreatureBitesUnderItsOwnNameAndNobodyHurtsThemselves()
     {
@@ -418,8 +601,8 @@ public sealed class WGFightStatsTest
         await server.WaitAssertion(() =>
         {
             var stats = Fresh(pair);
-            var carp = entities.SpawnAttachedTo("MobCarp", map.GridCoords);
-            var victim = SuitedPlayer(entities, map.GridCoords);
+            var carp = entities.SpawnAttachedTo("MobCarp", At(entities, map, 0));
+            var victim = SuitedPlayer(entities, At(entities, map, 1));
             entities.System<SharedCombatModeSystem>().SetInCombatMode(carp, true);
             var bite = entities.GetComponent<MeleeWeaponComponent>(carp);
             bite.NextAttack = server.ResolveDependency<IGameTiming>().CurTime;

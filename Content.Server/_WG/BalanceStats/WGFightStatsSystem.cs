@@ -7,6 +7,7 @@ using Content.Server.Database;
 using Content.Server.GameTicking;
 using Content.Shared._Mono.Company;
 using Content.Shared._WG.BalanceStats;
+using Content.Shared._WG.Biotype;
 using Content.Shared._WG.Modsuits.Components;
 using Content.Shared._WG.Wolfmed.Consciousness;
 using Content.Shared.Damage;
@@ -15,11 +16,13 @@ using Content.Shared.GameTicking;
 using Content.Shared.Ghost;
 using Content.Shared.Humanoid;
 using Content.Shared.Inventory;
+using Content.Shared.Mind;
 using Content.Shared.Mind.Components;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
 using Content.Shared.NPC.Systems;
 using Content.Shared.Projectiles;
+using Content.Shared.Rejuvenate;
 using Content.Shared.Silicons.Borgs.Components;
 using Content.Shared.Tag;
 using Content.Shared.Throwing;
@@ -61,6 +64,9 @@ public sealed partial class WGFightStatsSystem : EntitySystem
 
     /// <summary>How far back a hit still counts towards putting somebody down.</summary>
     public static readonly TimeSpan Window = TimeSpan.FromSeconds(30);
+
+    /// <summary>How long after a fall a death still belongs to the weapon that caused the fall.</summary>
+    public static readonly TimeSpan DeathWindow = TimeSpan.FromMinutes(20);
 
     /// <summary>Hits of one row on one target this close together are remembered as one.</summary>
     private static readonly TimeSpan MergeWindow = TimeSpan.FromSeconds(1);
@@ -175,6 +181,24 @@ public sealed partial class WGFightStatsSystem : EntitySystem
 
         public Row? UseRow;
         public GameTick UseTick;
+
+        /// <summary>The weapon that put the target down, while it stays down.</summary>
+        public Row? Downer;
+        public float DownerDamage;
+        public TimeSpan FellAt;
+
+        /// <summary>Damage done to it since, by row.</summary>
+        public Dictionary<Row, float>? OnGround;
+
+        /// <summary>The mind it had when it fell.</summary>
+        public EntityUid? Mind;
+
+        public void ForgetFall()
+        {
+            Downer = null;
+            OnGround = null;
+            Mind = null;
+        }
     }
 
     public override void Initialize()
@@ -195,6 +219,8 @@ public sealed partial class WGFightStatsSystem : EntitySystem
 
         SubscribeLocalEvent<MobStateChangedEvent>(OnMobState);
         SubscribeLocalEvent<MobStateComponent, WolfmedConsciousnessChangedEvent>(OnConsciousness);
+        SubscribeLocalEvent<MobStateComponent, RejuvenateEvent>(OnRejuvenate);
+        SubscribeLocalEvent<WGBiotypeAppliedEvent>(OnBiotype);
         SubscribeLocalEvent<GameRunLevelChangedEvent>(OnRunLevel);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
         Subs.CVar(_cfg, WGBalanceStatsCVars.Stats, SetEnabled, true);
@@ -529,6 +555,11 @@ public sealed partial class WGFightStatsSystem : EntitySystem
         row.Damage += damage;
         ledger.LastHit = now;
         _dirty = true;
+        if (ledger.Downer != null)
+        {
+            ledger.OnGround ??= new Dictionary<Row, float>();
+            ledger.OnGround[row] = ledger.OnGround.GetValueOrDefault(row) + damage;
+        }
 
         var hits = CollectionsMarshal.AsSpan(ledger.Hits);
         for (var i = hits.Length - 1; i >= 0 && now - hits[i].At < MergeWindow; i--)
@@ -569,7 +600,7 @@ public sealed partial class WGFightStatsSystem : EntitySystem
         else if (args.NewMobState == MobState.Critical)
             Fell(args.Target, false);
         else
-            _down.Remove(args.Target);
+            GotUp(args.Target);
     }
 
     private void OnConsciousness(Entity<MobStateComponent> ent, ref WolfmedConsciousnessChangedEvent args)
@@ -578,9 +609,29 @@ public sealed partial class WGFightStatsSystem : EntitySystem
             return;
 
         if (args.NewState == WolfmedConsciousness.Up)
-            _down.Remove(ent);
+            GotUp(ent);
         else
             Fell(ent, false);
+    }
+
+    private void OnRejuvenate(Entity<MobStateComponent> ent, ref RejuvenateEvent args)
+    {
+        // Wolfmed sets a healed body on its feet without saying so.
+        GotUp(ent);
+    }
+
+    /// <summary>A conversion swaps the whole body, so what felled the old one is over.</summary>
+    private void OnBiotype(ref WGBiotypeAppliedEvent args)
+    {
+        if (_ledgers.TryGetValue(args.Mob, out var ledger))
+            ledger.ForgetFall();
+    }
+
+    private void GotUp(EntityUid target)
+    {
+        _down.Remove(target);
+        if (_ledgers.TryGetValue(target, out var ledger))
+            ledger.ForgetFall();
     }
 
     private void Fell(EntityUid target, bool dead)
@@ -597,53 +648,127 @@ public sealed partial class WGFightStatsSystem : EntitySystem
             _executed.Add(victim);
     }
 
-    /// <summary>Credits the falls since the last update to the weapon that did the most damage before each.</summary>
+    /// <summary>Credits the falls since the last update: who went down, and who died.</summary>
     private void SettleFalls()
     {
         foreach (var fall in _falls)
         {
-            if (_executed.Contains(fall.Target)
-                || !_ledgers.TryGetValue(fall.Target, out var ledger)
-                || Winner(ledger, fall.At) is not { } row)
+            if (_executed.Contains(fall.Target) || !_ledgers.TryGetValue(fall.Target, out var ledger))
                 continue;
 
-            // Somebody who gets up and falls again in the same fight was put down once.
-            if (fall.First && (ledger.DownedAt is not { } before || fall.At - before > Window))
+            if (fall.First)
+                PutDown(fall.Target, ledger, fall.At);
+
+            if (!fall.Dead)
+                continue;
+
+            if (Killer(fall.Target, ledger, fall.At) is { } row)
             {
-                row.Downs++;
-                ledger.DownedAt = fall.At;
-                DownCounter.WithLabels(WGFightRows.Name(row.Key.Kind), WGFightRows.Name(row.Key.Target)).Inc();
+                row.Kills++;
+                _dirty = true;
             }
 
-            if (fall.Dead)
-                row.Kills++;
-            _dirty = true;
+            // Whoever is brought back starts anew.
+            ledger.ForgetFall();
+        }
+
+        // The weapons that hurt them before don't get a death that comes of it later either.
+        foreach (var victim in _executed)
+        {
+            if (!_ledgers.TryGetValue(victim, out var ledger))
+                continue;
+
+            ledger.ForgetFall();
+            ledger.Hits.Clear();
         }
 
         _falls.Clear();
         _executed.Clear();
     }
 
+    private void PutDown(EntityUid target, Ledger ledger, TimeSpan at)
+    {
+        if (Winner(ledger, at, out var damage) is not { } row)
+            return;
+
+        // Somebody who gets up and falls again in the same fight was put down once.
+        if (ledger.DownedAt is not { } before || at - before > Window)
+        {
+            row.Downs++;
+            ledger.DownedAt = at;
+            _dirty = true;
+            DownCounter.WithLabels(WGFightRows.Name(row.Key.Kind), WGFightRows.Name(row.Key.Target)).Inc();
+        }
+
+        if (!_down.Contains(target))
+            return;
+
+        ledger.Downer = row;
+        ledger.DownerDamage = damage;
+        ledger.FellAt = at;
+        ledger.OnGround = null;
+        ledger.Mind = _minds.TryComp(target, out var mind) ? mind.Mind : null;
+    }
+
+    /// <summary>
+    /// Whose a death is: the weapon that put them down, unless another did more to them on the ground than that one did
+    /// in all. Without a fall to go by, the weapon with the most damage lately.
+    /// </summary>
+    private Row? Killer(EntityUid target, Ledger ledger, TimeSpan at)
+    {
+        if (ledger.Downer is not { } downer || at - ledger.FellAt > DeathWindow || HasNewBody(target, ledger))
+            return Winner(ledger, at, out _);
+
+        if (ledger.OnGround == null)
+            return downer;
+
+        _weaponShares.Clear();
+        _rowShares.Clear();
+        foreach (var (row, damage) in ledger.OnGround)
+        {
+            Share(row, damage);
+        }
+
+        var own = ledger.DownerDamage + _weaponShares.GetValueOrDefault(downer.Key.Weapon);
+        _weaponShares.Remove(downer.Key.Weapon);
+        return _weaponShares.Count > 0 && Best(out var most) is { } other && most > own ? other : downer;
+    }
+
+    /// <summary>Whether the player who fell has left this body for another one, a ghost aside.</summary>
+    private bool HasNewBody(EntityUid target, Ledger ledger)
+    {
+        return ledger.Mind is { } mind && TryComp<MindComponent>(mind, out var comp)
+            && comp.OwnedEntity is { } body && body != target && !_ghosts.HasComp(body);
+    }
+
     /// <summary>The weapon with the most damage in the window before a fall, as the row it did most of that in.</summary>
-    private Row? Winner(Ledger ledger, TimeSpan at)
+    private Row? Winner(Ledger ledger, TimeSpan at, out float damage)
     {
         _weaponShares.Clear();
         _rowShares.Clear();
         foreach (var hit in ledger.Hits)
         {
-            if (at - hit.At > Window)
-                continue;
-
-            var weapon = hit.Row.Key.Weapon;
-            _weaponShares[weapon] = _weaponShares.GetValueOrDefault(weapon) + hit.Damage;
-            _rowShares[hit.Row] = _rowShares.GetValueOrDefault(hit.Row) + hit.Damage;
+            if (at - hit.At <= Window)
+                Share(hit.Row, hit.Damage);
         }
 
-        if (_weaponShares.Count == 0)
-            return null;
+        damage = 0f;
+        return _weaponShares.Count == 0 ? null : Best(out damage);
+    }
 
-        var best = _weaponShares.MaxBy(pair => pair.Value).Key;
-        return _rowShares.Where(pair => pair.Key.Key.Weapon == best).MaxBy(pair => pair.Value).Key;
+    private void Share(Row row, float damage)
+    {
+        var weapon = row.Key.Weapon;
+        _weaponShares[weapon] = _weaponShares.GetValueOrDefault(weapon) + damage;
+        _rowShares[row] = _rowShares.GetValueOrDefault(row) + damage;
+    }
+
+    /// <summary>The weapon with the largest share, as its largest row. There has to be one.</summary>
+    private Row Best(out float damage)
+    {
+        var (weapon, most) = _weaponShares.MaxBy(pair => pair.Value);
+        damage = most;
+        return _rowShares.Where(pair => pair.Key.Key.Weapon == weapon).MaxBy(pair => pair.Value).Key;
     }
 
     #endregion
@@ -656,7 +781,11 @@ public sealed partial class WGFightStatsSystem : EntitySystem
         var now = _timing.CurTime;
         foreach (var (uid, ledger) in _ledgers)
         {
-            if (now - ledger.LastHit > Window)
+            if (now - ledger.LastHit <= Window)
+                continue;
+
+            // Somebody still lying where a weapon put them is remembered until their death can't be its any more.
+            if (ledger.Downer == null || now - ledger.FellAt > DeathWindow || Deleted(uid))
                 _ledgers.Remove(uid);
         }
 
