@@ -77,8 +77,8 @@ public sealed partial class WGCyborgModuleEditor : BoxContainer
     private readonly Label _barAfter;
     private readonly Label _barShort;
     private readonly Button _barConfirm;
-    private readonly StyleBox _briefCard;
-    private readonly StyleBox _briefPicked;
+    private readonly StyleBox _card;
+    private readonly StyleBox _cardPicked;
 
     private bool _sideBySide = true;
     private bool _brief;
@@ -94,8 +94,8 @@ public sealed partial class WGCyborgModuleEditor : BoxContainer
         SeparationOverride = 8;
         _types = WGCyborgModuleRules.Types(_proto, _factory);
 
-        _briefCard = Flattened(_theme.Card);
-        _briefPicked = Flattened(_theme.CardPicked);
+        _card = Flattened(_theme.Card);
+        _cardPicked = Flattened(_theme.CardPicked);
 
         var intro = Loc.GetString("wg-cyborg-modules-intro", ("percent", WGAugmentRules.RefundPercent));
         _intro = _theme.Wrapped(intro, _theme.Muted);
@@ -401,7 +401,7 @@ public sealed partial class WGCyborgModuleEditor : BoxContainer
         var card = new PanelContainer
         {
             Name = "ModuleCard",
-            PanelOverride = _brief ? fitted ? _briefPicked : _briefCard : fitted ? _theme.CardPicked : _theme.Card,
+            PanelOverride = fitted ? _cardPicked : _card,
             HorizontalExpand = true,
             Children = { new WGAugmentEntry(_theme.Icon(_icons.Of(module.Module), _brief ? BriefIcon : WGAugmentCard.IconSize), text, side) },
         };
@@ -485,7 +485,7 @@ public sealed partial class WGCyborgModuleEditor : BoxContainer
         return new Label { Text = Loc.GetString("wg-cyborg-modules-list"), StyleClasses = { StyleWolfgate.StyleClassCreatorCardTitle } };
     }
 
-    /// <summary>A card's box with less over and under its content.</summary>
+    /// <summary>A card's box with less over and under its content, so three whole cards fit in view at 1600x900.</summary>
     private static StyleBox Flattened(StyleBox box)
     {
         return new StyleBoxFlat((StyleBoxFlat) box) { ContentMarginTopOverride = 3, ContentMarginBottomOverride = 3 };
