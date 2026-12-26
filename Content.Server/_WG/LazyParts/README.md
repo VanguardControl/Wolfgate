@@ -30,6 +30,10 @@ Station do.
 - **Saved ships** keep the marker, and the parts are made when asked for after loading, whether the switches are on or off. They
   are the stock parts of the build that makes them, so a change to a board's requirements reaches machines saved before it.
   A build without this module can't read the markers: a ship saved with them would load there with empty machines.
+- **Bought ships** gain nothing on their doors from `wg.parts.lazy_boards`. Locking a ship to its owner refreshes the access of
+  every door aboard, which makes their electronics. Its computers and firelocks still wait.
+- **A singularity** gains less from a machine whose parts were never made: it takes energy for each entity it eats, and those
+  parts aren't there to be eaten.
 - **Turning it on or off** applies to what enters play from then on. Nothing that has been made is unmade, and a ship saved
   with its parts made keeps them made.
 

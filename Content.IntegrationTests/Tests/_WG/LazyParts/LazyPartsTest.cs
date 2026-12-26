@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using Content.Server._WG.Companies;
 using Content.Server._WG.Contracts;
+using Content.Server._WG.Encounters;
 using Content.Server._WG.LazyParts;
 using Content.Server._WG.NpcCrew.Components;
 using Content.Server._WG.NpcCrew.Systems;
@@ -11,6 +12,7 @@ using Content.Server.Cargo.Systems;
 using Content.Server.Construction;
 using Content.Server.Construction.Components;
 using Content.Server.Destructible;
+using Content.Server.Destructible.Thresholds;
 using Content.Server.Destructible.Thresholds.Behaviors;
 using Content.Shared._WG.Drydock;
 using Content.Shared._WG.LazyParts;
@@ -188,8 +190,9 @@ public sealed class LazyPartsTest
 
     /// <summary>
     /// Every machine, computer and fixture with parts that wait gives exactly what it would have with them made: the
-    /// same parts, the same price, and the same things on breaking it and on each way its construction graph leads on.
-    /// Anything more would be free money.
+    /// same parts, the same price, and the same things in the same places on emptying it, on each of its own damage
+    /// thresholds that empties or rebuilds it, and on each way its construction graph leads on. Anything more would be
+    /// free money.
     /// </summary>
     [Test]
     public async Task EveryMachineGivesTheSameAsMade()
@@ -283,12 +286,29 @@ public sealed class LazyPartsTest
                 || pricing.GetPriceWithVendingDiscount(lazy, map.Grid) != resale)
                 problems.Add($"{id}: was priced {price}, and {pricing.GetPrice(lazy)} with its parts made");
 
-            Compare(id, "breaking", uid => Break(destructible, uid));
-
-            // What the construction system does at the end of an edge, for each edge out of the state it is placed in.
+            // Counted while this one is still there: each comparison clears the map first.
             var edges = entMan.TryGetComponent(made, out ConstructionComponent? built)
                 ? construction.GetCurrentNode(made, built)?.Edges.Count ?? 0
                 : 0;
+            var thresholds = new List<int>();
+            if (entMan.TryGetComponent(made, out DestructibleComponent? fragile))
+            {
+                for (var i = 0; i < fragile.Thresholds.Count; i++)
+                {
+                    if (fragile.Thresholds[i].Behaviors.Any(behavior => ReachesParts(behavior) && behavior is not DoActsBehavior))
+                        thresholds.Add(i);
+                }
+            }
+
+            Compare(id, "breaking", uid => Break(destructible, uid));
+
+            foreach (var index in thresholds)
+            {
+                Compare(id, $"damage threshold {index}", uid =>
+                    RunThreshold(destructible, uid, entMan.GetComponent<DestructibleComponent>(uid).Thresholds[index]));
+            }
+
+            // What the construction system does at the end of an edge, for each edge out of the state it is placed in.
             for (var i = 0; i < edges; i++)
             {
                 var index = i;
@@ -328,17 +348,81 @@ public sealed class LazyPartsTest
         }
     }
 
+    /// <summary>The sheets a machine is built with are not cargo, whether they have been made or not; the same sheets loose are.</summary>
+    [Test]
+    public async Task SheetsInAMachineAreNotCargo()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        EntityUid made = default, lazy = default, sheets = default;
+
+        await server.WaitAssertion(() =>
+        {
+            (made, lazy) = SpawnBoth(pair, Lathe, map.GridCoords);
+            sheets = Parts(entMan, made).FirstOrDefault(part => entMan.GetComponent<MetaDataComponent>(part).EntityPrototype?.ID == "SheetGlass1");
+            Assert.That(sheets.IsValid(), Is.True, "precondition: the lathe has glass in it");
+
+            // Enough that it would show: the value is a whole number.
+            server.System<SharedStackSystem>().SetCount(sheets, 30);
+            Assert.That(CargoValue(), Is.Zero, "a machine's own parts count as cargo");
+            entMan.DeleteEntity(made);
+        });
+
+        // The value is worked out once a tick.
+        await server.WaitRunTicks(1);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(CargoValue(), Is.Zero, "a machine with its parts left as data counts as cargo");
+            sheets = entMan.SpawnAttachedTo("SheetGlass1", map.GridCoords);
+            server.System<SharedStackSystem>().SetCount(sheets, 30);
+        });
+
+        await server.WaitRunTicks(1);
+        await server.WaitAssertion(() => Assert.That(CargoValue(), Is.GreaterThan(0), "loose glass doesn't count as cargo"));
+
+        await pair.CleanReturnAsync();
+        return;
+
+        int CargoValue()
+        {
+            var ev = new WGCargoValueQueryEvent(map.Grid);
+            entMan.EventBus.RaiseEvent(EventSource.Local, ref ev);
+            return ev.Value;
+        }
+    }
+
     /// <summary>Kinds compared between ticks.</summary>
     private const int Slice = 20;
 
+    /// <summary>Drops everything a thing holds, whether its own thresholds do that or not.</summary>
     private static void Break(DestructibleSystem destructible, EntityUid uid)
     {
         new EmptyAllContainersBehaviour().Execute(uid, destructible);
     }
 
     /// <summary>
-    /// What an entity's parts and whatever an act makes of it come to, as sorted prototypes and stack sizes. Things that
-    /// were there before, contents other than parts among them, and what has no prototype, such as a solution, don't count.
+    /// Runs what one of a thing's own damage thresholds does with what is in it, in its order. What it spawns besides is
+    /// rolled at random and comes from no part, so that is left out, as are sounds and explosions.
+    /// </summary>
+    private static void RunThreshold(DestructibleSystem destructible, EntityUid uid, DamageThreshold threshold)
+    {
+        foreach (var behavior in threshold.Behaviors)
+        {
+            if (destructible.EntityManager.EntityExists(uid) && ReachesParts(behavior))
+                behavior.Execute(uid, destructible);
+        }
+    }
+
+    private static bool ReachesParts(IThresholdBehavior behavior)
+    {
+        return behavior is EmptyAllContainersBehaviour or EmptyContainersBehaviour or ChangeConstructionNodeBehavior or DoActsBehavior;
+    }
+
+    /// <summary>
+    /// What an entity's parts and whatever an act makes of it come to, as sorted prototypes and stack sizes, each with the
+    /// container it ends up in or "loose". Things that were there before, contents other than parts among them, and what has no prototype, such as a solution, don't count.
     /// </summary>
     private static List<string> Yield(IEntityManager entMan, EntityUid map, EntityUid uid, Action<EntityUid> act)
     {
@@ -353,12 +437,14 @@ public sealed class LazyPartsTest
                 entMan.System<WGLazyPartsSystem>().Make(left);
         }
 
+        var containers = entMan.System<SharedContainerSystem>();
         return Inside(entMan, map)
             .Where(found => !before.Contains(found) && !entMan.HasComponent<AudioComponent>(found))
             .Select(found => (Id: entMan.GetComponent<MetaDataComponent>(found).EntityPrototype?.ID,
-                Count: entMan.TryGetComponent(found, out StackComponent? stack) ? stack.Count : 1))
+                Count: entMan.TryGetComponent(found, out StackComponent? stack) ? stack.Count : 1,
+                Place: containers.TryGetContainingContainer((found, null, null), out var container) ? $"in {container.ID}" : "loose"))
             .Where(found => found.Id != null)
-            .Select(found => $"{found.Id} {found.Count}")
+            .Select(found => $"{found.Id} {found.Count} {found.Place}")
             .Order(StringComparer.Ordinal)
             .ToList();
     }

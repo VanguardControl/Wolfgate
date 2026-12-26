@@ -90,6 +90,49 @@ public sealed class LazySolutionsTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>With both switches off, as a server ships, everything has its solutions at once; with only the first on, cells and smokes still do.</summary>
+    [Test]
+    public async Task SwitchedOffNothingWaits()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var solutions = server.System<SharedSolutionContainerSystem>();
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(WGLazySolutionsCVars.Enabled.DefaultValue || WGLazySolutionsCVars.Items.DefaultValue, Is.False,
+                "a switch ships on, so this no longer tests what a server runs");
+            server.CfgMan.SetCVar(WGLazySolutionsCVars.Enabled, false);
+            server.CfgMan.SetCVar(WGLazySolutionsCVars.Items, false);
+            foreach (var id in Waiting)
+            {
+                var item = entMan.SpawnAttachedTo(id, map.GridCoords);
+                var comp = entMan.GetComponent<SolutionContainerManagerComponent>(item);
+                var made = Made(entMan, item);
+                Assert.That(made, Is.GreaterThan(0), $"{id} has no solution");
+                Assert.That(comp.Solutions, Is.Null.Or.Empty, $"{id} still lists solutions to make");
+                Assert.That(solutions.EnumerateSolutions(item).Count(), Is.EqualTo(made), $"{id} doesn't give the solutions it holds");
+                Assert.That(Made(entMan, item), Is.EqualTo(made), $"asking {id} for its solutions made more");
+                entMan.DeleteEntity(item);
+            }
+
+            // The second switch is for power cells and smokes alone.
+            server.CfgMan.SetCVar(WGLazySolutionsCVars.Enabled, true);
+            foreach (var (id, waits) in new[] { ("FoodApple", true), ("PowerCellSmall", false), ("Cigarette", false) })
+            {
+                var item = entMan.SpawnAttachedTo(id, map.GridCoords);
+                var name = id == "PowerCellSmall" ? "battery" : id == "Cigarette" ? "smokable" : "food";
+                var left = entMan.GetComponent<SolutionContainerManagerComponent>(item).Solutions?.ContainsKey(name) == true;
+                Assert.That(left, Is.EqualTo(waits), $"{id}'s {name}");
+                entMan.DeleteEntity(item);
+            }
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>Appraising a ship for sale, narcotics check included, makes nothing aboard.</summary>
     [Test]
     public async Task AppraisingAGridMakesNothing()
