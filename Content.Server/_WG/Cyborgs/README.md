@@ -168,6 +168,10 @@ itself, the gripper, carried mech gear, harpoon guns, rope and anchor eyes, modu
   with the ship or drone it was over is replaced at the core. A client drops an eye it hasn't been sent for five minutes
   (`net.pvs_evict_seconds`), such as during a long feed, and gets it back as a new entity; the system sends the movement
   relay again as the AI returns to it, or the client stops predicting the eye and it snaps about.
+- **A loose core** (`WGAiCoreLooseSystem`): unbolting a core takes its eye away and ends what the AI was doing through the
+  ship: the helm, a camera feed, a hologram and its open windows. It then looks out of the core itself, 3.5 tiles far
+  (`WGNearSight`) with walls in the way, on any ship or in space, and works nothing. An AI out in a cyborg stays there, and can
+  come back. Bolted down, the core gets a new eye where it stands. A core without power is treated the same.
 - **Consoles**: the drydock consoles and terminal, and the TSFMC and PDV station administration consoles, take an AI
   under the company, access and payment rules a person meets there. On a commanded ship the terminal takes only those with standing there. The mobile
   drydock console has an AI wire, and cutting one closes the window an AI has open. An AI works machines on its core's
@@ -222,7 +226,7 @@ itself, the gripper, carried mech gear, harpoon guns, rope and anchor eyes, modu
 
 `WGAiCoreTest` covers reopening, leaving and closing a core, the borg exception, the profile name, the borg link, a core
 destroyed under a borg-bound AI, the overwatch view and the chassis company. `WGAiEyeTest` covers the replaced eye, the relay
-sent again, a borg on another planet layer and the holograms, `WGAiConsoleTest` the consoles, whose hulls an AI may break
+sent again, a borg on another planet layer and the holograms, `WGAiCoreMoveTest` a core that is moved, `WGAiConsoleTest` the consoles, whose hulls an AI may break
 and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms, and `WGAiBankTest` the account.
 
 <!-- WOLFGATE-GENERATED START -->
@@ -245,6 +249,7 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
 - [`Content.Server/_WG/Cyborgs/WGAiCoreClosedComponent.cs`](WGAiCoreClosedComponent.cs)
 - [`Content.Server/_WG/Cyborgs/WGAiCoreExitSystem.cs`](WGAiCoreExitSystem.cs)
 - [`Content.Server/_WG/Cyborgs/WGAiCoreGhostRoleSystem.cs`](WGAiCoreGhostRoleSystem.cs)
+- [`Content.Server/_WG/Cyborgs/WGAiCoreLooseSystem.cs`](WGAiCoreLooseSystem.cs)
 - [`Content.Server/_WG/Cyborgs/WGAiDoorOverrideComponent.cs`](WGAiDoorOverrideComponent.cs)
 - [`Content.Server/_WG/Cyborgs/WGAiDoorSystem.cs`](WGAiDoorSystem.cs)
 - [`Content.Server/_WG/Cyborgs/WGAiEyeSystem.cs`](WGAiEyeSystem.cs)
@@ -280,6 +285,7 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
 - [`Content.Shared/_WG/Cyborgs/SharedStationAiSystem.WGBody.cs`](../../../Content.Shared/_WG/Cyborgs/SharedStationAiSystem.WGBody.cs)
 - [`Content.Shared/_WG/Cyborgs/SharedStationAiSystem.WGDoors.cs`](../../../Content.Shared/_WG/Cyborgs/SharedStationAiSystem.WGDoors.cs)
 - [`Content.Shared/_WG/Cyborgs/SharedStationAiSystem.WGEye.cs`](../../../Content.Shared/_WG/Cyborgs/SharedStationAiSystem.WGEye.cs)
+- [`Content.Shared/_WG/Cyborgs/SharedStationAiSystem.WGLoose.cs`](../../../Content.Shared/_WG/Cyborgs/SharedStationAiSystem.WGLoose.cs)
 - [`Content.Shared/_WG/Cyborgs/SharedStationAiSystem.WGReach.cs`](../../../Content.Shared/_WG/Cyborgs/SharedStationAiSystem.WGReach.cs)
 - [`Content.Shared/_WG/Cyborgs/SharedStationAiSystem.WGSight.cs`](../../../Content.Shared/_WG/Cyborgs/SharedStationAiSystem.WGSight.cs)
 - [`Content.Shared/_WG/Cyborgs/StationAiVisionSystem.WGOtherWalls.cs`](../../../Content.Shared/_WG/Cyborgs/StationAiVisionSystem.WGOtherWalls.cs)
@@ -302,6 +308,7 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
 ### Client
 
 - [`Content.Client/_WG/Cyborgs/HumanoidProfileEditor.CyborgDescription.cs`](../../../Content.Client/_WG/Cyborgs/HumanoidProfileEditor.CyborgDescription.cs)
+- [`Content.Client/_WG/Cyborgs/StationAiOverlay.Loose.cs`](../../../Content.Client/_WG/Cyborgs/StationAiOverlay.Loose.cs)
 - [`Content.Client/_WG/Cyborgs/StationAiOverlay.Overwatch.cs`](../../../Content.Client/_WG/Cyborgs/StationAiOverlay.Overwatch.cs)
 - [`Content.Client/_WG/Cyborgs/StationAiSystem.WGDoors.cs`](../../../Content.Client/_WG/Cyborgs/StationAiSystem.WGDoors.cs)
 - [`Content.Client/_WG/Cyborgs/WGAiSpotlightSystem.cs`](../../../Content.Client/_WG/Cyborgs/WGAiSpotlightSystem.cs)
@@ -332,6 +339,7 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiChatRecipientsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiChatRecipientsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiConsoleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiConsoleTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiConsoleTestSystem.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiConsoleTestSystem.cs)
+- [`Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiCoreMoveTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiCoreMoveTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiCoreTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiCoreTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiDoorTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiDoorTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiEyeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiEyeTest.cs)
@@ -383,8 +391,12 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
 - [`Content.Client/Lobby/UI/HumanoidProfileEditor.xaml`](../../../Content.Client/Lobby/UI/HumanoidProfileEditor.xaml): opens the description shown while the character plays a cyborg
 - [`Content.Client/Lobby/UI/HumanoidProfileEditor.xaml.cs`](../../../Content.Client/Lobby/UI/HumanoidProfileEditor.xaml.cs): the cyborg description follows the same setting
 - [`Content.Client/Silicons/StationAi/StationAiMenu.xaml.cs`](../../../Content.Client/Silicons/StationAi/StationAiMenu.xaml.cs): another ship's door gives an AI emergency access alone
+- [`Content.Client/Silicons/StationAi/StationAiOverlay.cs`](../../../Content.Client/Silicons/StationAi/StationAiOverlay.cs)
+  - an AI looking out of its core has none of the ship's cameras
+  - off a grid this was a black screen; now it is what is near the core, with static round it
 - [`Content.Server.Database/Model.cs`](../../../Content.Server.Database/Model.cs): what examining the character shows while they play a cyborg; empty for none.
 - [`Content.Server/_CorvaxNext/Silicons/Borgs/AiRemoteControlSystem.cs`](../../_CorvaxNext/Silicons/Borgs/AiRemoteControlSystem.cs)
+  - a core that is unbolted or without power works nothing
   - a borg the AI already controlled stays reachable off the core's grid
   - named first, so what hears the player arrive in the cyborg can tell that an AI drives it
   - lets this AI reconnect once the borg leaves the grid
@@ -458,10 +470,15 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
 - [`Content.Shared/Roles/SharedRoleSystem.cs`](../../../Content.Shared/Roles/SharedRoleSystem.cs): a subverted silicon's role comes off as its mind leaves, when the mind has no body yet or never gets one
 - [`Content.Shared/Silicons/StationAi/SharedStationAiSystem.Airlock.cs`](../../../Content.Shared/Silicons/StationAi/SharedStationAiSystem.Airlock.cs): everyone near the door hears a buzz a second before it is live
 - [`Content.Shared/Silicons/StationAi/SharedStationAiSystem.cs`](../../../Content.Shared/Silicons/StationAi/SharedStationAiSystem.cs)
+  - a core that is unbolted or without power works nothing
+  - an AI looking out of its core sees a few tiles round it, on a ship or off
   - a hologram clicks as far as it sees; WGSees also holds the lock on the vision's one set of buffers
+  - without an eye the AI looks out of its core, not at a deleted eye
   - a hologram deleted with its grid or drone sends the new eye to the core instead of throwing
+  - an unbolted core sends no eye out
   - the core hears when its eye is deleted
   - the eye and the hologram go by the AI's name
+  - put into a core without an eye, the AI looks out of it
   - a cut AI wire also takes away the window an AI has open
 - [`Content.Shared/Silicons/StationAi/SharedStationAiSystem.Held.cs`](../../../Content.Shared/Silicons/StationAi/SharedStationAiSystem.Held.cs)
   - door menu commands are the AI's
