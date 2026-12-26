@@ -39,8 +39,13 @@ public sealed class CyborgModuleOwnershipTest
   description: wg-augment-mantis-blade-desc
   slot: LeftArm
   kind: Upgrade
-  autosurgeon: AutosurgeonLeftMantisBladeMieyo
+  autosurgeon: WGTestModuleAutosurgeon
   price: 20000
+
+# One of its own: no two augments may install the same thing.
+- type: entity
+  parent: AutosurgeonLeftMantisBladeMieyo
+  id: WGTestModuleAutosurgeon
 ";
 
     private const int Slot = 0;
