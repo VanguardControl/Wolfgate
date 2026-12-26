@@ -71,7 +71,7 @@ public sealed partial class WGShipMindComponent : Component
     public readonly List<WGShushedRoom> Shushed = new();
 
     /// <summary>What was sent and may still be playing, so that a shush can end it.</summary>
-    public readonly List<WGRunningGesture> Running = new();
+    public readonly List<WGRunningGesture> Playing = new();
 
     /// <summary>A lamp that was lit when last looked, and when to look for another after none was.</summary>
     [ViewVariables]

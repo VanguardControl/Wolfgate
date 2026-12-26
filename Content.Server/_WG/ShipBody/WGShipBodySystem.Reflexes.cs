@@ -178,7 +178,7 @@ public sealed partial class WGShipBodySystem
             ShowQuiet(body, mind);
 
         // Somebody a gesture follows may have walked into a shushed room.
-        if (mind.Running.Count > 0 && (mind.Shushed.Count > 0 || now < mind.ShushedUntil))
+        if (mind.Playing.Count > 0 && (mind.Shushed.Count > 0 || now < mind.ShushedUntil))
             StopShushed(ship, mind);
 
         var breath = linked || !MovesByItself(body.Comp) || now < mind.ShushedUntil ? 0f

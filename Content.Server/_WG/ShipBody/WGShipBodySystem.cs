@@ -434,8 +434,8 @@ public sealed partial class WGShipBodySystem : EntitySystem
         Sent?.Invoke(msg, filter);
 
         var now = _timing.CurTime;
-        mind.Running.RemoveAll(running => now >= running.Until);
-        mind.Running.Add(new WGRunningGesture(msg.Id, gesture.Warning, gesture.Outside, IsWhole(gesture) ? null : msg.Place, target, person,
+        mind.Playing.RemoveAll(running => now >= running.Until);
+        mind.Playing.Add(new WGRunningGesture(msg.Id, gesture.Warning, gesture.Outside, IsWhole(gesture) ? null : msg.Place, target, person,
             now + TimeSpan.FromSeconds(gesture.Length) + LongestTurns));
         return msg.Id;
     }
@@ -460,15 +460,15 @@ public sealed partial class WGShipBodySystem : EntitySystem
     private void StopShushed(Entity<MapGridComponent> ship, WGShipMindComponent mind)
     {
         var now = _timing.CurTime;
-        mind.Running.RemoveAll(running => now >= running.Until);
-        for (var i = mind.Running.Count - 1; i >= 0; i--)
+        mind.Playing.RemoveAll(running => now >= running.Until);
+        for (var i = mind.Playing.Count - 1; i >= 0; i--)
         {
-            var running = mind.Running[i];
+            var running = mind.Playing[i];
             if (running.Warning
                 || now >= mind.ShushedUntil && !(running.Place is { } place && IsShushed(mind, Tile(ship, place), now)) && !IsShushedAt(running.Target) && !IsShushedAt(running.Person))
                 continue;
 
-            mind.Running.RemoveAt(i);
+            mind.Playing.RemoveAt(i);
             RaiseNetworkEvent(new WGShipGestureStopEvent { Id = running.Id }, Audience(ship, running.Outside));
         }
 

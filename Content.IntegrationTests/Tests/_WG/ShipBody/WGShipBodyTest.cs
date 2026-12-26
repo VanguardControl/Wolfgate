@@ -393,10 +393,10 @@ public sealed class WGShipBodyTest
                 Assert.That(body.TryGesture(scene.Ai, gesture, target), Is.EqualTo(WGGestureResult.Done), gesture);
             }
 
-            Assert.That(mind.Running.Count(running => !running.Warning), Is.GreaterThanOrEqualTo(3), "Precondition: they play.");
+            Assert.That(mind.Playing.Count(running => !running.Warning), Is.GreaterThanOrEqualTo(3), "Precondition: they play.");
             Assert.That(body.TryTouch(captain, helm, WGShipTouch.Shush), Is.True);
-            Assert.That(mind.Running.All(running => running.Warning), Is.True, "A shushed ship goes on with a gesture.");
-            Assert.That(mind.Running.Any(running => running.Warning), Is.True, "The shush ended a warning.");
+            Assert.That(mind.Playing.All(running => running.Warning), Is.True, "A shushed ship goes on with a gesture.");
+            Assert.That(mind.Playing.Any(running => running.Warning), Is.True, "The shush ended a warning.");
 
             Assert.That(body.TryTouch(crew, scene.Lamp, WGShipTouch.Speak), Is.False, "A lamp lifted the helm's shush.");
             Assert.That(body.TryGesture(scene.Ai, Nod), Is.EqualTo(WGGestureResult.Shushed));
