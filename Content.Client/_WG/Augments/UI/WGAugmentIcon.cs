@@ -184,8 +184,11 @@ public sealed partial class WGAugmentIcons
     /// <summary>The visible sprite layers of an entity as it spawns.</summary>
     public IReadOnlyList<WGAugmentIconLayer> Of(EntProtoId id)
     {
-        if (Entities.TryGetValue(id.Id, out var cached))
-            return cached;
+        lock (Entities)
+        {
+            if (Entities.TryGetValue(id.Id, out var cached))
+                return cached;
+        }
 
         var layers = new List<WGAugmentIconLayer>();
         if (_proto.HasIndex(id))
@@ -204,7 +207,11 @@ public sealed partial class WGAugmentIcons
             _entities.DeleteEntity(dummy);
         }
 
-        Entities[id.Id] = layers;
+        lock (Entities)
+        {
+            Entities[id.Id] = layers;
+        }
+
         return layers;
     }
 
