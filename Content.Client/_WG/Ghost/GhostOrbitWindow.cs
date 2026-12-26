@@ -18,8 +18,8 @@ using Robust.Shared.Timing;
 namespace Content.Client._WG.Ghost;
 
 /// <summary>
-/// The ghost menu: a slim dock at the left edge with a tab for people and ships, listed by ship, faction or status, and one
-/// for the sector's places. Both share one search box and the filter buttons. The Now Watching bar sits at the foot of it.
+/// The ghost menu: a slim dock beside the action buttons with a tab for people and ships, listed by ship, faction, status or
+/// company, and one for the sector's places. Both share one search box and the filters. The Now Watching bar sits at the foot of it.
 /// </summary>
 public sealed partial class GhostOrbitWindow : BaseWindow, IWGPopoutTitle
 {
@@ -723,6 +723,7 @@ public sealed partial class GhostOrbitWindow : BaseWindow, IWGPopoutTitle
 
         _clear.Visible = picked;
     }
+
     /// <summary>The search or a filter changed: show the new list from its top.</summary>
     private void Narrow()
     {
@@ -888,6 +889,7 @@ public sealed partial class GhostOrbitWindow : BaseWindow, IWGPopoutTitle
         var filters = _clear.DesiredSize.X + _drops.Count * (_drops.Values.Max(drop => drop.MeasureTitle()) + GhostOrbitLook.KeyGap);
         return RowEdges + MathF.Max(group, filters);
     }
+
     /// <summary>The tabs stand on the readout, and the one in use is part of it.</summary>
     private void BuildTabs(GhostOrbitLook look, BoxContainer column)
     {

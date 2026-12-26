@@ -248,9 +248,6 @@ public sealed class GhostOrbitRow : PanelContainer
             _card?.Update(target, underHull);
     }
 
-    /// <summary>The buttons to a planet's layers, or null when the row has none.</summary>
-    public GhostOrbitLayerKeys? Layers => _layers.Visible ? _layers : null;
-
     /// <summary>The line of a ship the person owns, while they are somewhere else.</summary>
     private void ShowShip(GhostOrbitTarget target)
     {

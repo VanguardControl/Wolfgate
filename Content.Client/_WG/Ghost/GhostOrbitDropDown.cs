@@ -17,7 +17,7 @@ public sealed class GhostOrbitDropDown : Button
     private const float NarrowestList = 230;
 
     /// <summary>A click on the button shuts its open list first; this soon after, it is not meant to open it again.</summary>
-    private static readonly TimeSpan SameClick = TimeSpan.FromMilliseconds(50);
+    private static readonly TimeSpan SameClick = TimeSpan.FromSeconds(0.05);
 
     private readonly GhostOrbitLook _look;
     private readonly IGameTiming _timing;
