@@ -59,7 +59,7 @@ public sealed partial class WGCyborgModuleSystem
     /// Gives a character a module and switches it on, online or not. False if it has it, the bank doesn't cover the
     /// price or the save failed. It goes in when the character next spawns as a cyborg.
     /// </summary>
-    /// <param name="charge">Whether the character pays the price.</param>
+    /// <param name="charge">Whether the character pays the price. One it doesn't pay for sells for nothing.</param>
     public async Task<bool> Give(WGAugmentOwner owner, ProtoId<WGCyborgModulePrototype> id, bool charge)
     {
         if (!_proto.TryIndex(id, out var module))
@@ -73,10 +73,11 @@ public sealed partial class WGCyborgModuleSystem
                 return null;
 
             var given = profile.WithBankBalance(profile.BankBalance - price)
-                .WithCyborgModules(profile.CyborgModules.Append(id), profile.CyborgModulesFitted.Append(id));
+                .WithCyborgModules(profile.CyborgModules.Append(id), profile.CyborgModulesFitted.Append(id),
+                    charge ? null : profile.CyborgModulesFree.Append(id));
             balance = given.BankBalance;
             return given;
-        }) && Settled(owner, module, -price, balance);
+        }, undo: true) && Record(owner, module, -price, balance);
     }
 
     /// <summary>
@@ -89,17 +90,30 @@ public sealed partial class WGCyborgModuleSystem
             return false;
 
         long balance = 0;
-        return await Edit(owner, profile =>
+        var marks = Marks(owner).Where(mark => mark.Paid.Module == id && !mark.Paid.Settled).ToList();
+        var taken = await Edit(owner, profile =>
         {
             if (!profile.CyborgModules.Contains(id))
                 return null;
 
-            Forget(owner, id);
-            var taken = profile.WithBankBalance(profile.BankBalance + refund)
+            // Worth nothing as loot from here on, whatever the save has to wait for.
+            foreach (var (_, paid) in marks)
+                paid.Settled = true;
+
+            var left = profile.WithBankBalance(profile.BankBalance + refund)
                 .WithCyborgModules(profile.CyborgModules.Where(owned => owned != id), profile.CyborgModulesFitted);
-            balance = taken.BankBalance;
-            return taken;
-        }) && Settled(owner, module, refund, balance);
+            balance = left.BankBalance;
+            return left;
+        }, undo: true);
+        if (taken)
+        {
+            Forget(owner, id);
+            return Record(owner, module, refund, balance);
+        }
+
+        foreach (var (_, paid) in marks)
+            paid.Settled = false;
+        return false;
     }
 
     /// <summary>Puts a module in a cyborg for this shift. It belongs to nobody and is worth what any module is.</summary>
@@ -140,7 +154,7 @@ public sealed partial class WGCyborgModuleSystem
     }
 
     /// <summary>Records what a change cost or paid and shows the player their balance.</summary>
-    private bool Settled(WGAugmentOwner owner, WGCyborgModulePrototype module, int amount, long balance)
+    private bool Record(WGAugmentOwner owner, WGCyborgModulePrototype module, int amount, long balance)
     {
         _ledger.Record(owner.User.UserId, owner.Slot, amount, balance, (WGBankLedgerKind.Cyberware, Loc.GetString(module.Name)));
         if (_players.TryGetSessionById(owner.User, out var session) && session.AttachedEntity is { } mob)

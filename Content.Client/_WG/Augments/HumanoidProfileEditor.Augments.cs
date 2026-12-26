@@ -66,7 +66,7 @@ public sealed partial class HumanoidProfileEditor
     private void ShowAugments(HumanoidCharacterProfile profile)
     {
         AugmentEditor.SetProfile(profile);
-        _cyborgModules.SetProfile(profile);
+        _cyborgModules.SetProfile(profile, AugmentEditor.BioCost);
     }
 
     /// <summary>

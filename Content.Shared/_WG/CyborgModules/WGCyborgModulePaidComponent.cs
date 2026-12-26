@@ -25,4 +25,15 @@ public sealed partial class WGCyborgModulePaidComponent : Component
     /// <summary>The cyborg it was fitted to.</summary>
     [ViewVariables]
     public EntityUid Chassis;
+
+    /// <summary>Whether its character got it for nothing, so it sells for no more than any module.</summary>
+    [ViewVariables]
+    public bool Free;
+
+    /// <summary>
+    /// Whether its character was saved as still owning it, at the end of the round or going into cryo. It sells for no
+    /// more than any module from then on, or it would be there twice.
+    /// </summary>
+    [ViewVariables]
+    public bool Settled;
 }

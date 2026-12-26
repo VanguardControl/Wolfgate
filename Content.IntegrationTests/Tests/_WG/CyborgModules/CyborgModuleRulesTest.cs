@@ -113,6 +113,11 @@ public sealed class CyborgModuleRulesTest
                 Assert.That(WGAugmentRules.UnlocksFromStored(stored), Is.EqualTo(WGAugmentRules.UnlocksFromStored(augments)));
                 Assert.That(WGAugmentRules.FromStored(stored), Is.Empty);
                 Assert.That(WGAugmentRules.ImplantsFromStored(stored), Is.Empty);
+                var free = WGCyborgModuleRules.AddOwnedTo(augments, modules, new[] { modules[1] });
+                Assert.That(WGCyborgModuleRules.FromStored(free), Is.EquivalentTo(modules));
+                Assert.That(WGCyborgModuleRules.FreeFromStored(free), Is.EqualTo(new[] { modules[1] }));
+                Assert.That(WGCyborgModuleRules.FreeFromStored(stored), Is.Empty);
+                Assert.That(WGAugmentRules.UnlocksFromStored(free), Is.EqualTo(WGAugmentRules.UnlocksFromStored(augments)));
                 Assert.That(WGCyborgModuleRules.AddTo(augments, new List<ProtoId<WGCyborgModulePrototype>>()), Is.EqualTo(augments));
             });
         }

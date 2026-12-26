@@ -8,6 +8,7 @@ using Content.Server._WG.Augments;
 using Content.Server._WG.CyborgModules;
 using Content.Server.Cargo.Systems;
 using Content.Server.Preferences.Managers;
+using Content.Shared._WG.Augments;
 using Content.Shared._WG.CyborgModules;
 using Content.Shared.Mind;
 using Content.Shared.Mobs;
@@ -30,8 +31,21 @@ namespace Content.IntegrationTests.Tests._WG.CyborgModules;
 [TestOf(typeof(WGCyborgModuleSystem))]
 public sealed class CyborgModuleOwnershipTest
 {
+    [TestPrototypes]
+    private const string Prototypes = @"
+- type: wgAugment
+  id: WGTestModulePricedImplant
+  name: wg-augment-mantis-blade-left
+  description: wg-augment-mantis-blade-desc
+  slot: LeftArm
+  kind: Upgrade
+  autosurgeon: AutosurgeonLeftMantisBladeMieyo
+  price: 20000
+";
+
     private const int Slot = 0;
     private const string Chassis = "PlayerBorgBattery";
+    private const string PricedImplant = "WGTestModulePricedImplant";
     private static readonly ProtoId<WGCyborgModulePrototype> Cable = "WGCyborgModuleCable";
     private static readonly ProtoId<WGCyborgModulePrototype> Surgery = "WGCyborgModuleAdvancedSurgery";
     private static readonly ProtoId<WGCyborgModulePrototype> Jetpack = "WGCyborgModuleJetpack";
@@ -105,6 +119,16 @@ public sealed class CyborgModuleOwnershipTest
         Assert.That(bench.Stored().BankBalance, Is.EqualTo(30000));
         Assert.That(bench.Stored().CyborgModules, Is.Empty);
 
+        // One given for nothing sells for nothing, whatever the client says of it. Bought again, it pays.
+        Assert.That(await bench.Run(() => bench.Modules.Give(bench.Owner, Cable, false)), Is.True);
+        var given = bench.Stored();
+        Assert.That(given.CyborgModulesFree, Is.EqualTo(new[] { Cable }));
+        await bench.Send(given.WithCyborgModules([Cable], [Cable], []).WithCyborgModuleDraft([], [], [Cable]));
+        Assert.That(bench.Stored().BankBalance, Is.EqualTo(30000), "A free module was sold for money.");
+        await bench.Send(bench.Stored().WithCyborgModuleDraft([Cable], [Cable], []));
+        await bench.Send(bench.Stored().WithCyborgModuleDraft([], [], [Cable]));
+        Assert.That(bench.Stored().BankBalance, Is.EqualTo(17500));
+
         await pair.CleanReturnAsync();
     }
 
@@ -118,9 +142,19 @@ public sealed class CyborgModuleOwnershipTest
         var containers = entMan.System<SharedContainerSystem>();
         var mobState = entMan.System<MobStateSystem>();
         var pricing = entMan.System<PricingSystem>();
+        EntityUid borg;
+        var modules = new Dictionary<ProtoId<WGCyborgModulePrototype>, EntityUid>();
+
+        // Takes a module out of its cyborg, and returns what that adds to what it sells for.
+        double Loot(ProtoId<WGCyborgModulePrototype> id)
+        {
+            var before = pricing.GetPrice(modules[id]);
+            containers.TryRemoveFromContainer(modules[id], force: true);
+            return pricing.GetPrice(modules[id]) - before;
+        }
 
         // Alive with both in it: both are kept. The surgery module took the place of the standard one.
-        var (borg, modules) = await bench.Spawn();
+        (borg, modules) = await bench.Spawn();
         await server.WaitAssertion(() =>
         {
             var inside = bench.Inside(borg);
@@ -130,16 +164,22 @@ public sealed class CyborgModuleOwnershipTest
         });
         await bench.Run(bench.Modules.SaveAll);
         Assert.That(bench.Stored().CyborgModules, Is.EquivalentTo(new[] { Cable, Surgery }), "A living cyborg lost its modules.");
-        await bench.Clean(borg);
+
+        // Saved as still owned, it is worth no more than any module, before and after its character sells it.
+        await server.WaitAssertion(() => Assert.That(Loot(Cable), Is.Zero, "A module its character keeps sells as loot too."));
+        await bench.Send(bench.Stored().WithCyborgModuleDraft([Surgery], [], [Cable]));
+        Assert.That(bench.Stored().BankBalance, Is.EqualTo(12500), "After the round the module can be sold in the lobby.");
+        await server.WaitAssertion(() => Assert.That(pricing.GetPrice(modules[Cable]), Is.LessThan(12500), "It was sold twice."));
+        await bench.Clean(borg, modules[Cable]);
+
+        // One that was free is no loot either.
+        (borg, modules) = await bench.Spawn(free: true);
+        await server.WaitAssertion(() => Assert.That(Loot(Cable), Is.Zero, "A free module sells for its price."));
+        await bench.Clean(borg, modules[Cable]);
 
         // Taken out, it sells for half its price, and is lost if it is still out at the end. The other one stays.
         (borg, modules) = await bench.Spawn();
-        await server.WaitAssertion(() =>
-        {
-            var before = pricing.GetPrice(modules[Cable]);
-            containers.TryRemoveFromContainer(modules[Cable], force: true);
-            Assert.That(pricing.GetPrice(modules[Cable]) - before, Is.EqualTo(12500).Within(1), "A stolen module should sell for half its price.");
-        });
+        await server.WaitAssertion(() => Assert.That(Loot(Cable), Is.EqualTo(12500).Within(1), "A stolen module should sell for half its price."));
         await bench.Run(bench.Modules.SaveAll);
         Assert.That(bench.Stored().CyborgModules, Is.EqualTo(new[] { Surgery }));
         Assert.That(bench.Stored().CyborgModulesFitted, Is.EqualTo(new[] { Surgery }));
@@ -157,16 +197,26 @@ public sealed class CyborgModuleOwnershipTest
         Assert.That(bench.Stored().CyborgModules, Is.EqualTo(new[] { Surgery }));
         await bench.Clean(borg, modules[Cable]);
 
-        // Outside its cyborg it can't be sold in the creator for the price it has as loot.
+        // Outside its cyborg it can't be sold in the creator this shift, and stays owned and switched on.
         (borg, modules) = await bench.Spawn();
         await server.WaitPost(() => containers.TryRemoveFromContainer(modules[Cable], force: true));
         var balance = bench.Stored().BankBalance;
         await bench.Send(bench.Stored().WithCyborgModuleDraft([Surgery], [], [Cable]));
         Assert.That(bench.Stored().BankBalance, Is.EqualTo(balance), "A stolen module was paid out.");
+        Assert.That(bench.Stored().CyborgModules, Is.EquivalentTo(new[] { Cable, Surgery }), "A sale that was refused took the module.");
+        Assert.That(bench.Stored().CyborgModulesFitted, Is.EquivalentTo(new[] { Cable, Surgery }));
         await bench.Send(bench.Stored().WithCyborgModuleDraft([], [], [Surgery]));
         Assert.That(bench.Stored().BankBalance, Is.EqualTo(balance + 50000), "The module still in the cyborg should pay half.");
-        Assert.That(bench.Stored().CyborgModules, Is.Empty);
+        Assert.That(bench.Stored().CyborgModules, Is.EqualTo(new[] { Cable }));
         await bench.Clean(borg, modules[Cable]);
+
+        // Module sales pay for augments bought in the same save.
+        await bench.Set(HumanoidCharacterProfile.DefaultWithSpecies("Human").WithBankBalance(0).WithCyborgModules([Surgery], []));
+        await bench.Send(bench.Stored().WithCyborgModuleDraft([Cable], [Cable], [Surgery])
+            .WithAugmentImplants([new WGAugmentPick(PricedImplant)]));
+        Assert.That(bench.Stored().AugmentUnlocks, Is.EqualTo(new ProtoId<WGAugmentPrototype>[] { PricedImplant }));
+        Assert.That(bench.Stored().CyborgModules, Is.EqualTo(new[] { Cable }));
+        Assert.That(bench.Stored().BankBalance, Is.EqualTo(5000));
 
         // A module bought since the cyborg got its own was never in it, so a dead cyborg only costs the others.
         (borg, modules) = await bench.Spawn();
@@ -179,16 +229,22 @@ public sealed class CyborgModuleOwnershipTest
         // Went into cryo with both: what happens to the stored body after changes nothing.
         (borg, modules) = await bench.Spawn();
         await server.WaitPost(() => entMan.EventBus.RaiseLocalEvent(borg, new CryosleepBeforeMindRemovedEvent(borg, bench.Owner.User), true));
-        await bench.Clean(borg);
+        await server.WaitAssertion(() => Assert.That(Loot(Cable), Is.Zero, "A module saved in cryo sells as loot too."));
+        await bench.Clean(borg, modules[Cable]);
         await bench.Run(bench.Modules.SaveAll);
         Assert.That(bench.Stored().CyborgModules, Is.EquivalentTo(new[] { Cable, Surgery }), "A cyborg that went into cryo lost its modules.");
 
-        // A new cyborg gets the modules, and the ones in the old body are nobody's.
+        // Dying and coming back as a cyborg gives the same modules again, and leaves none behind, in the body or out of it.
         (borg, modules) = await bench.Spawn();
+        await server.WaitPost(() =>
+        {
+            containers.TryRemoveFromContainer(modules[Cable], force: true);
+            mobState.ChangeMobState(borg, MobState.Dead);
+        });
         var (second, _) = await bench.Spawn();
         await server.WaitAssertion(() =>
         {
-            Assert.That(entMan.HasComponent<WGCyborgModulePaidComponent>(modules[Cable]), Is.False, "The module left behind can still be sold as loot.");
+            Assert.That(modules.Values.Where(entMan.EntityExists), Is.Empty, "The old cyborg's modules are still there.");
             Assert.That(bench.Modules.FittedNow(second).Count(entry => entry.Owner == bench.Owner), Is.EqualTo(2));
         });
         await bench.Clean(borg, second);
@@ -259,9 +315,10 @@ public sealed class CyborgModuleOwnershipTest
         }
 
         /// <summary>A medical cyborg the character plays, started with the cable and advanced surgery modules it owns.</summary>
-        public async Task<(EntityUid Borg, Dictionary<ProtoId<WGCyborgModulePrototype>, EntityUid> Modules)> Spawn()
+        public async Task<(EntityUid Borg, Dictionary<ProtoId<WGCyborgModulePrototype>, EntityUid> Modules)> Spawn(bool free = false)
         {
-            await Set(HumanoidCharacterProfile.DefaultWithSpecies("Human").WithBankBalance(0).WithCyborgModules([Cable, Surgery], [Cable, Surgery]));
+            await Set(HumanoidCharacterProfile.DefaultWithSpecies("Human").WithBankBalance(0)
+                .WithCyborgModules([Cable, Surgery], [Cable, Surgery], free ? [Cable, Surgery] : []));
             var entMan = _pair.Server.EntMan;
             EntityUid borg = default;
             var modules = new Dictionary<ProtoId<WGCyborgModulePrototype>, EntityUid>();

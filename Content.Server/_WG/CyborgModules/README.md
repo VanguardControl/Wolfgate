@@ -9,8 +9,9 @@ and the bill.
   clowning modules carry the tag that lets any type fit them.
 - **Buying and selling** (`ServerPreferencesManager.CyborgModules.cs`): the client sends what to buy (`CyborgModuleOrder`) and
   sell (`CyborgModuleSales`) with the profile, and the server settles both against the stored one after the augments. What is
-  owned is never bought again and what is gone never sold again, so a save that is sent twice changes nothing. A sale pays
-  half, as with augments.
+  owned is never bought again and what is gone never sold again, so a save that is sent twice changes nothing. All sales, of
+  modules and augments, come before all purchases, as the page adds them up. A sale pays half, as with augments, and nothing
+  for a module staff gave away (`CyborgModulesFree`). A module out of its cyborg, or in a dead one, can't be sold that shift.
 - **Fitting** (`WGCyborgModuleSystem`): a cyborg spawned by one of the four cyborg jobs gets the modules that are switched on
   when it picks its type, on `WGBorgSubtypeSelectedEvent`. They go in in order until the type's spare slots are full
   (`WGCyborgModuleRules.Evaluate`, which the page uses too), and the player is told which did not. AIs, the cyborgs they drive, ghost
@@ -20,11 +21,12 @@ and the bill.
   the cyborg is dead. One moved to another cyborg its owner plays counts as in place. The owner is told when a module comes
   out. A module bought or switched on after the cyborg picked its type was never in it, so it can't be lost.
 - **Theft**: outside its cyborg a marked module is worth half its price on top of what any module is worth. The thief sells or uses
-  it, but never owns it. The deposit box refuses it, and a saved ship keeps it without the mark. When the character
-  spawns as a new cyborg, the old modules lose their mark.
+  it, but never owns it. The deposit box refuses it, and a saved ship keeps it without the mark. One that was free, or whose
+  character has been saved as owning it (at the end of the round, or in cryo), is worth no more than any module. When the
+  character spawns as a new cyborg, its old modules are deleted wherever they are, so dying doesn't make modules.
 
 Rollback: covered. What is owned is stored in the profile's `augment_unlocks` column and what is switched on in
-`augments`, as `CyborgModule:` entries beside the augments, and prices go through the bank ledger as Cyberware. Changes to
+`augments`, as `CyborgModule:` entries beside the augments (`CyborgModule:<id>:Free` for one that was given), and prices go through the bank ledger as Cyberware. Changes to
 an owner's profile take their turn with the augments' (`WGAugmentSystem.QueueProfileWrite`).
 
 For staff tools, `WGCyborgModuleSystem.Api.cs` has `FittedNow`, `WhyNot`, `Give`, `Take`, `FitForShift` and `RemoveForShift`.
@@ -74,7 +76,7 @@ For staff tools, `WGCyborgModuleSystem.Api.cs` has `FittedNow`, `WhyNot`, `Give`
 - [`Content.Server/Database/ServerDbBase.cs`](../../Database/ServerDbBase.cs)
   - entries of their own beside the augments
   - entries of their own in the augment columns, which a round rollback covers
-- [`Content.Server/Preferences/Managers/ServerPreferencesManager.cs`](../../Preferences/Managers/ServerPreferencesManager.cs): bought and sold after the augments, out of what they leave
+- [`Content.Server/Preferences/Managers/ServerPreferencesManager.cs`](../../Preferences/Managers/ServerPreferencesManager.cs): modules sold pay for augments too, and modules are bought out of what is left
 - [`Content.Shared/Preferences/HumanoidCharacterProfile.cs`](../../../Content.Shared/Preferences/HumanoidCharacterProfile.cs)
 - [`Resources/Prototypes/Entities/Objects/Specific/Robotics/borg_modules.yml`](../../../Resources/Prototypes/Entities/Objects/Specific/Robotics/borg_modules.yml): any type can fit it
 

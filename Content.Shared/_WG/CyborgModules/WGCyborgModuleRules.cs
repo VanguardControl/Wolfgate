@@ -18,6 +18,9 @@ public static class WGCyborgModuleRules
     /// </summary>
     public const string Entry = "CyborgModule";
 
+    /// <summary>What follows an owned module that was given for nothing.</summary>
+    private const string FreeEntry = "Free";
+
     private const char EntrySeparator = ';';
     private const char FieldSeparator = ':';
 
@@ -33,8 +36,14 @@ public static class WGCyborgModuleRules
         "BorgChassisSelectableWGViperGroup",
     ];
 
-    /// <summary>What selling a module back pays.</summary>
+    /// <summary>What selling a module back pays, if it was paid for.</summary>
     public static int Refund(WGCyborgModulePrototype module) => module.Price * WGAugmentRules.RefundPercent / 100;
+
+    /// <summary>What a character gets for a module it owns: nothing for one it was given.</summary>
+    public static int Refund(HumanoidCharacterProfile profile, WGCyborgModulePrototype module)
+    {
+        return profile.CyborgModulesFree.Contains(module.ID) ? 0 : Refund(module);
+    }
 
     /// <summary>Every module for sale, in the order the page lists them.</summary>
     public static List<WGCyborgModulePrototype> All(IPrototypeManager proto)
@@ -151,7 +160,7 @@ public static class WGCyborgModuleRules
     public static int Net(HumanoidCharacterProfile profile, IPrototypeManager proto)
     {
         return profile.CyborgModuleOrder.Sum(id => proto.TryIndex(id, out var bought) ? bought.Price : 0)
-               - profile.CyborgModuleSales.Sum(id => proto.TryIndex(id, out var sold) ? Refund(sold) : 0);
+               - profile.CyborgModuleSales.Sum(id => proto.TryIndex(id, out var sold) ? Refund(profile, sold) : 0);
     }
 
     /// <summary>The modules of a list a client sent that exist, each once.</summary>
@@ -169,8 +178,23 @@ public static class WGCyborgModuleRules
         return string.Join(EntrySeparator, stored.Length > 0 ? entries.Prepend(stored) : entries);
     }
 
+    /// <summary>Adds the owned modules to the unlocks a profile stores, those that were given marked as free.</summary>
+    public static string AddOwnedTo(string stored,
+        IEnumerable<ProtoId<WGCyborgModulePrototype>> owned,
+        IReadOnlyCollection<ProtoId<WGCyborgModulePrototype>> free)
+    {
+        var paid = AddTo(stored, owned.Where(module => !free.Contains(module)));
+        var given = free.Select(module => Entry + ":" + module.Id + ":" + FreeEntry);
+        return string.Join(EntrySeparator, paid.Length > 0 ? given.Prepend(paid) : given);
+    }
+
     /// <summary>Reads the modules of stored augments or unlocks.</summary>
-    public static List<ProtoId<WGCyborgModulePrototype>> FromStored(string? stored)
+    public static List<ProtoId<WGCyborgModulePrototype>> FromStored(string? stored) => FromStored(stored, false);
+
+    /// <summary>Reads the owned modules that were given for nothing.</summary>
+    public static List<ProtoId<WGCyborgModulePrototype>> FreeFromStored(string? stored) => FromStored(stored, true);
+
+    private static List<ProtoId<WGCyborgModulePrototype>> FromStored(string? stored, bool freeOnly)
     {
         var modules = new List<ProtoId<WGCyborgModulePrototype>>();
         if (string.IsNullOrEmpty(stored))
@@ -179,7 +203,7 @@ public static class WGCyborgModuleRules
         foreach (var entry in stored.Split(EntrySeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
             var fields = entry.Split(FieldSeparator);
-            if (fields.Length == 2 && fields[0] == Entry)
+            if (fields.Length >= 2 && fields[0] == Entry && (!freeOnly || fields.Length > 2 && fields[2] == FreeEntry))
                 modules.Add(fields[1]);
         }
 

@@ -80,6 +80,7 @@ public sealed partial class HumanoidCharacterProfile
             BankedIchor = other.BankedIchor,
             BioOrder = new(),
             CyborgModules = new(other.CyborgModules),
+            CyborgModulesFree = new(other.CyborgModulesFree),
             CyborgModulesFitted = new(other.CyborgModulesFitted),
             CyborgModuleOrder = new(),
             CyborgModuleSales = new(),

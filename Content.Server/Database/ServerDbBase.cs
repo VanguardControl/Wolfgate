@@ -382,6 +382,7 @@ namespace Content.Server.Database
                 AugmentUnlocks = WGAugmentRules.UnlocksFromStored(profile.AugmentUnlocks), // WOLFGATE(Augments)
                 AugmentFound = WGAugmentRules.FoundFromStored(profile.AugmentUnlocks), // WOLFGATE(Augments)
                 CyborgModules = Content.Shared._WG.CyborgModules.WGCyborgModuleRules.FromStored(profile.AugmentUnlocks), // WOLFGATE(CyborgModules): entries of their own beside the augments
+                CyborgModulesFree = Content.Shared._WG.CyborgModules.WGCyborgModuleRules.FreeFromStored(profile.AugmentUnlocks), // WOLFGATE(CyborgModules)
                 CyborgModulesFitted = Content.Shared._WG.CyborgModules.WGCyborgModuleRules.FromStored(profile.Augments), // WOLFGATE(CyborgModules)
                 BloodColor = WGBloodColourRules.FromStored(profile.BloodColor), // WOLFGATE(BloodColour)
                 BloodChemistry = WGBloodChemistryRules.FromStored(profile.BloodChemistry), // WOLFGATE(BloodChemistry)
@@ -459,7 +460,7 @@ namespace Content.Server.Database
             profile.AugmentUnlocks = WGAugmentRules.ToStored(humanoid.AugmentUnlocks, humanoid.AugmentFound); // WOLFGATE(Augments)
             // WOLFGATE(CyborgModules) START: entries of their own in the augment columns, which a round rollback covers
             profile.Augments = Content.Shared._WG.CyborgModules.WGCyborgModuleRules.AddTo(profile.Augments, humanoid.CyborgModulesFitted);
-            profile.AugmentUnlocks = Content.Shared._WG.CyborgModules.WGCyborgModuleRules.AddTo(profile.AugmentUnlocks, humanoid.CyborgModules);
+            profile.AugmentUnlocks = Content.Shared._WG.CyborgModules.WGCyborgModuleRules.AddOwnedTo(profile.AugmentUnlocks, humanoid.CyborgModules, humanoid.CyborgModulesFree);
             // WOLFGATE END
             profile.BloodColor = WGBloodColourRules.ToStored(humanoid.BloodColor); // WOLFGATE(BloodColour)
             profile.BloodChemistry = WGBloodChemistryRules.ToStored(humanoid.BloodChemistry); // WOLFGATE(BloodChemistry)

@@ -63,6 +63,9 @@ public sealed partial class WGCyborgModuleSystem : EntitySystem
 
     private readonly Dictionary<WGAugmentOwner, PlayedCyborg> _played = new();
 
+    /// <summary>Modules being taken off their character, until the profile says so.</summary>
+    private readonly HashSet<(WGAugmentOwner Owner, ProtoId<WGCyborgModulePrototype> Module)> _losing = new();
+
     public override void Initialize()
     {
         base.Initialize();
@@ -90,19 +93,21 @@ public sealed partial class WGCyborgModuleSystem : EntitySystem
     }
 
     /// <summary>
-    /// Notes who plays a cyborg, whose modules go in when it picks a type. The modules of a cyborg the character left
-    /// behind are ordinary ones from then on.
+    /// Notes who plays a cyborg, whose modules go in when it picks a type. The character's modules of an earlier cyborg are
+    /// deleted wherever they are: it gets them again, and would leave a set behind with every death.
     /// </summary>
     internal void Track(EntityUid chassis, WGAugmentOwner owner)
     {
-        if (!TryComp<BorgSwitchableTypeComponent>(chassis, out var type) || type.SelectedBorgType != null
+        // After the end of the round nothing would settle them.
+        if (_ticker.RunLevel == GameRunLevel.PostRound
+            || !TryComp<BorgSwitchableTypeComponent>(chassis, out var type) || type.SelectedBorgType != null
             || HasComp<AiRemoteControllerComponent>(chassis))
             return;
 
         foreach (var (module, paid) in Marks(owner))
         {
             paid.User = null;
-            RemComp<WGCyborgModulePaidComponent>(module);
+            Del(module);
         }
 
         _played[owner] = new PlayedCyborg(chassis);
@@ -133,6 +138,7 @@ public sealed partial class WGCyborgModuleSystem : EntitySystem
                     paid.User = ent.Comp.Character.User;
                     paid.Slot = ent.Comp.Character.Slot;
                     paid.Chassis = ent;
+                    paid.Free = profile.CyborgModulesFree.Contains(module.ID);
                     played.Fitted.Add(module.ID);
                     continue;
                 }
@@ -198,16 +204,19 @@ public sealed partial class WGCyborgModuleSystem : EntitySystem
                || paid.User is { } user && _mind.TryGetMind(chassis, out _, out var mind) && mind.UserId == user;
     }
 
-    /// <summary>A bought module outside its cyborg sells for half its price on top of what any module is worth.</summary>
+    /// <summary>
+    /// A bought module outside its cyborg sells for half its price on top of what any module is worth, unless it was free or
+    /// its character has been saved as owning it.
+    /// </summary>
     private void OnPrice(Entity<WGCyborgModulePaidComponent> ent, ref PriceCalculationEvent args)
     {
-        if (!IsHome(ent, ent.Comp, out _) && _proto.TryIndex(ent.Comp.Module, out var module))
+        if (!ent.Comp.Free && !ent.Comp.Settled && !IsHome(ent, ent.Comp, out _) && _proto.TryIndex(ent.Comp.Module, out var module))
             args.Price += WGCyborgModuleRules.Refund(module);
     }
 
     private void OnRemoved(Entity<WGCyborgModulePaidComponent> ent, ref EntGotRemovedFromContainerMessage args)
     {
-        if (ent.Comp.User is not { } user || _ticker.RunLevel != GameRunLevel.InRound || TerminatingOrDeleted(ent)
+        if (ent.Comp.User is not { } user || ent.Comp.Settled || _ticker.RunLevel != GameRunLevel.InRound || TerminatingOrDeleted(ent)
             || TerminatingOrDeleted(args.Container.Owner)
             || !TryComp<BorgChassisComponent>(args.Container.Owner, out var chassis)
             || args.Container.ID != chassis.ModuleContainerId)
@@ -229,7 +238,7 @@ public sealed partial class WGCyborgModuleSystem : EntitySystem
     /// <returns>The profile save, or null if the module was nobody's or goes with its cyborg.</returns>
     internal Task? LoseDestroyed(Entity<WGCyborgModulePaidComponent> ent)
     {
-        if (ent.Comp.User is not { } user || IsHome(ent, ent.Comp, out _))
+        if (ent.Comp.User is not { } user || ent.Comp.Settled || IsHome(ent, ent.Comp, out _))
             return null;
 
         ent.Comp.User = null;
@@ -248,7 +257,12 @@ public sealed partial class WGCyborgModuleSystem : EntitySystem
     private void OnWakeUp(Entity<WGCyborgModulesComponent> ent, ref CryosleepWakeUpEvent args)
     {
         if (_played.TryGetValue(ent.Comp.Character, out var played) && played.Chassis == ent.Owner)
+        {
+            // Back in play, so what happens to its modules counts again.
             played.Asleep = false;
+            foreach (var (_, paid) in Marks(ent.Comp.Character))
+                paid.Settled = false;
+        }
     }
 
     /// <summary>Settles every cyborg in play at the end of the round. One asleep in cryo was saved going in.</summary>
@@ -276,39 +290,42 @@ public sealed partial class WGCyborgModuleSystem : EntitySystem
         foreach (var (module, paid) in Marks(owner))
         {
             if (IsHome(module, paid, out var chassis) && !TerminatingOrDeleted(chassis) && !_mobState.IsDead(chassis))
+            {
                 lost.Remove(paid.Module);
+                paid.Settled = true;
+            }
             else
+            {
                 paid.User = null;
+            }
         }
 
         return lost.Count == 0 ? null : Lose(owner, lost, "wg-cyborg-modules-lost");
     }
 
     /// <summary>
-    /// Settles the hardware of a module sold in the creator. One outside its cyborg, in a dead one or gone pays nothing:
-    /// the mark stays on it for whoever has it.
+    /// Whether a module can be sold in the creator; its hardware is an ordinary module then. One that is outside its cyborg,
+    /// in a dead one or gone can't be this shift, and its player is told so.
     /// </summary>
-    /// <returns>Whether the sale pays.</returns>
-    internal bool Sell(WGAugmentOwner owner, ProtoId<WGCyborgModulePrototype> id)
+    internal bool TrySell(WGAugmentOwner owner, ProtoId<WGCyborgModulePrototype> id)
     {
-        // One that never went into a cyborg this round has no hardware.
-        if (!_played.TryGetValue(owner, out var played) || !played.Fitted.Remove(id))
-            return true;
-
+        var played = _played.GetValueOrDefault(owner);
+        // One in cryo was saved going in. One that never went into a cyborg this round has no hardware.
+        var free = !_losing.Contains((owner, id)) && (played == null || played.Asleep || !played.Fitted.Contains(id));
         foreach (var (module, paid) in Marks(owner))
         {
-            if (paid.Module != id)
-                continue;
-
-            paid.User = null;
-            if (!IsHome(module, paid, out var chassis) || _mobState.IsDead(chassis))
-                return false;
-
-            RemComp<WGCyborgModulePaidComponent>(module);
-            return true;
+            if (paid.Module == id && !free)
+                free = IsHome(module, paid, out var chassis) && !_mobState.IsDead(chassis);
         }
 
-        return false;
+        if (!free)
+        {
+            Tell(owner, Loc.GetString("wg-cyborg-modules-not-sold", ("module", ModuleName(id))));
+            return false;
+        }
+
+        Forget(owner, id);
+        return true;
     }
 
     /// <summary>The modules in the world that are marked as a character's.</summary>
@@ -326,12 +343,15 @@ public sealed partial class WGCyborgModuleSystem : EntitySystem
     }
 
     /// <summary>Takes modules off a character, online or not, and tells its player.</summary>
-    private Task Lose(WGAugmentOwner owner, IReadOnlyCollection<ProtoId<WGCyborgModulePrototype>> modules, LocId message)
+    private async Task Lose(WGAugmentOwner owner, IReadOnlyCollection<ProtoId<WGCyborgModulePrototype>> modules, LocId message)
     {
         if (_played.TryGetValue(owner, out var played))
             played.Fitted.ExceptWith(modules);
 
-        return Edit(owner, profile =>
+        // The write may have to wait for others, and nobody may sell them meanwhile.
+        var losing = modules.Select(module => (owner, module)).ToList();
+        _losing.UnionWith(losing);
+        await Edit(owner, profile =>
         {
             var lost = profile.CyborgModules.Intersect(modules).ToList();
             if (lost.Count == 0)
@@ -341,14 +361,16 @@ public sealed partial class WGCyborgModuleSystem : EntitySystem
             Tell(owner, Loc.GetString(message, ("name", profile.Name), ("modules", string.Join(", ", lost.Select(ModuleName)))));
             return profile.WithCyborgModules(profile.CyborgModules.Except(lost), profile.CyborgModulesFitted);
         });
+        _losing.ExceptWith(losing);
     }
 
     /// <summary>
     /// Changes a character's profile, online or not, after the writes the augments queued for its player. The change is
     /// made to the profile as it is when its turn comes, so none is lost to another; null leaves it alone.
     /// </summary>
-    /// <returns>Whether it was changed. An online player's change that fails to save is stored with the next save.</returns>
-    private async Task<bool> Edit(WGAugmentOwner owner, Func<HumanoidCharacterProfile, HumanoidCharacterProfile?> edit)
+    /// <param name="undo">Whether an online player's change is taken back if it can't be saved, else the next save stores it.</param>
+    /// <returns>Whether it was changed and saved.</returns>
+    private async Task<bool> Edit(WGAugmentOwner owner, Func<HumanoidCharacterProfile, HumanoidCharacterProfile?> edit, bool undo = false)
     {
         var done = false;
         await _augments.QueueProfileWrite(owner.User, async () =>
@@ -360,8 +382,10 @@ public sealed partial class WGCyborgModuleSystem : EntitySystem
                     if (Cached(owner) is not { } cached || edit(cached) is not { } changed)
                         return;
 
+                    await (undo
+                        ? _preferences.SaveCyborgModules(owner.User, owner.Slot, changed)
+                        : _preferences.SetProfile(owner.User, owner.Slot, changed));
                     done = true;
-                    await _preferences.SetProfile(owner.User, owner.Slot, changed);
                     _preferences.ResendPreferences(owner.User);
                     return;
                 }

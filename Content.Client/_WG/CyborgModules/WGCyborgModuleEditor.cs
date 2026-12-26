@@ -46,6 +46,7 @@ public sealed partial class WGCyborgModuleEditor : BoxContainer
     private readonly Button _confirm;
 
     private HumanoidCharacterProfile? _profile;
+    private int _bioCost;
 
     public WGCyborgModuleEditor()
     {
@@ -134,8 +135,10 @@ public sealed partial class WGCyborgModuleEditor : BoxContainer
     }
 
     /// <summary>Shows a profile's modules.</summary>
-    public void SetProfile(HumanoidCharacterProfile profile)
+    /// <param name="bioCost">What the bioaugments ordered on the tab's other page cost.</param>
+    public void SetProfile(HumanoidCharacterProfile profile, int bioCost = 0)
     {
+        _bioCost = bioCost;
         _profile = profile;
         Rebuild();
     }
@@ -170,9 +173,9 @@ public sealed partial class WGCyborgModuleEditor : BoxContainer
         if (_list.ChildCount == 0)
             _list.AddChild(_theme.Label(Loc.GetString("wg-cyborg-modules-list-empty"), _theme.Faint));
 
-        // The augments on the tab's other page come out of the same account.
+        // The augments and bioaugments on the tab's other page come out of the same account.
         var net = WGCyborgModuleRules.Net(profile, _proto);
-        var after = profile.BankBalance - net - WGAugmentRules.Due(profile, _proto) + WGAugmentRules.Sold(profile, _proto).Sum(sold => sold.Refund);
+        var after = profile.BankBalance - net - _bioCost - WGAugmentRules.Due(profile, _proto) + WGAugmentRules.Sold(profile, _proto).Sum(sold => sold.Refund);
         _total.Text = Signed(net);
         _total.FontColorOverride = net > 0 ? _theme.Price : net < 0 ? _theme.Good : _theme.Text;
         _balance.Text = BankSystemExtensions.ToSpesoString(profile.BankBalance);
@@ -203,8 +206,11 @@ public sealed partial class WGCyborgModuleEditor : BoxContainer
         text.AddChild(_theme.Wrapped(FitsText(module), _theme.Faint));
         text.AddChild(_theme.Label(FitName(fit), good ? _theme.Good : _theme.Bad, small: true));
 
+        var refund = WGCyborgModuleRules.Refund(profile, module);
         var state = selling
-            ? _theme.Label(Loc.GetString("wg-cyborg-modules-selling", ("refund", BankSystemExtensions.ToSpesoString(WGCyborgModuleRules.Refund(module)))), _theme.Good, _theme.Amount)
+            ? refund > 0
+                ? _theme.Label(Loc.GetString("wg-cyborg-modules-selling", ("refund", BankSystemExtensions.ToSpesoString(refund))), _theme.Good, _theme.Amount)
+                : _theme.Label(Loc.GetString("wg-augments-no-refund"), _theme.Bad, _theme.Amount)
             : owned
                 ? _theme.Label(Loc.GetString("wg-cyborg-modules-owned"), _theme.Good, _theme.Amount)
                 : _theme.Label(BankSystemExtensions.ToSpesoString(module.Price), _theme.Price, _theme.Amount);

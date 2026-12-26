@@ -51,8 +51,7 @@ public sealed partial class HumanoidProfileEditor
 
             Profile = Profile.WithCyborgModuleDraft(fitted, order, sales);
             SetDirty();
-            AugmentEditor.SetProfile(Profile);
-            _cyborgModules.SetProfile(Profile);
+            ShowAugments(Profile);
         };
         _cyborgModules.OnConfirm += ConfirmAugments;
 

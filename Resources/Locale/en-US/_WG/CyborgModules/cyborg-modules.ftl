@@ -31,4 +31,5 @@ wg-cyborg-modules-left = Some of your modules did not go into this cyborg: {$mod
 wg-cyborg-modules-left-entry = {$module} ({$reason})
 wg-cyborg-modules-removed = Your {$module} module is out of your cyborg. Put it back before the shift ends, or you lose it.
 wg-cyborg-modules-destroyed = {$name} lost cyborg modules that were sold or destroyed: {$modules}. You can buy them again in the character creator.
+wg-cyborg-modules-not-sold = You can't sell the {$module} module this shift, because it is not in a working cyborg of yours. You still own it for now.
 wg-cyborg-modules-lost = {$name} lost cyborg modules that were not in a working cyborg: {$modules}. You can buy them again in the character creator.
