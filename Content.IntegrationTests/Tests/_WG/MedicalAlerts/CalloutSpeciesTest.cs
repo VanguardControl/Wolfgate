@@ -5,6 +5,7 @@ using Content.IntegrationTests.Tests._WG.Wolfmed;
 using Content.Server.Explosion.EntitySystems;
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Prototypes;
+using Content.Shared.Preferences;
 using Robust.Shared.Localization;
 
 namespace Content.IntegrationTests.Tests._WG.MedicalAlerts;
@@ -22,11 +23,14 @@ public sealed class CalloutSpeciesTest : GameTest
         {
             var loc = Server.ResolveDependency<ILocalizationManager>();
             var trigger = SEntMan.System<TriggerSystem>();
+            var humanoids = SEntMan.System<SharedHumanoidAppearanceSystem>();
             Assert.Multiple(() =>
             {
                 foreach (var species in SProtoMan.EnumeratePrototypes<SpeciesPrototype>().Where(s => s.RoundStart))
                 {
                     var body = SEntMan.SpawnAttachedTo(species.Prototype, map.GridCoords);
+                    // As a character spawns: a few species' bodies, such as the dwarf's, are human until they get a profile.
+                    humanoids.LoadProfile(body, HumanoidCharacterProfile.DefaultWithSpecies(species.ID));
                     var name = loc.GetString(species.Name);
                     var callout = trigger.WGCalloutSpecies(body);
                     Assert.That(callout, Is.EqualTo($" ({name})"), species.ID);

@@ -264,6 +264,7 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
 ### Shared
 
 - [`Content.Shared/_WG/Cyborgs/DroppableBorgModuleSystem.Refresh.cs`](../../../Content.Shared/_WG/Cyborgs/DroppableBorgModuleSystem.Refresh.cs)
+- [`Content.Shared/_WG/Cyborgs/HandPlaceholderSystem.Links.cs`](../../../Content.Shared/_WG/Cyborgs/HandPlaceholderSystem.Links.cs)
 - [`Content.Shared/_WG/Cyborgs/HandPlaceholderSystem.Pickup.cs`](../../../Content.Shared/_WG/Cyborgs/HandPlaceholderSystem.Pickup.cs)
 - [`Content.Shared/_WG/Cyborgs/HandPlaceholderSystem.Update.cs`](../../../Content.Shared/_WG/Cyborgs/HandPlaceholderSystem.Update.cs)
 - [`Content.Shared/_WG/Cyborgs/HumanoidCharacterProfile.CyborgDescription.cs`](../../../Content.Shared/_WG/Cyborgs/HumanoidCharacterProfile.CyborgDescription.cs)
@@ -413,6 +414,7 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
   - the mode switch now runs before the mind transfer
   - a drone being deleted has no place left to drop the eye, and off the core's grid the eye sees nothing
 - [`Content.Shared/_Goobstation/CCVars/CCVars.Goob.cs`](../../../Content.Shared/_Goobstation/CCVars/CCVars.Goob.cs): off, as it always played, since only a change to it is ever read
+- [`Content.Shared/_NF/Interaction/Components/HandPlaceholderComponent.cs`](../../../Content.Shared/_NF/Interaction/Components/HandPlaceholderComponent.cs): the item this stands in for, so that it forgets a deleted placeholder at once. Server only.
 - [`Content.Shared/_NF/Interaction/Systems/HandPlaceholderSystem.cs`](../../../Content.Shared/_NF/Interaction/Systems/HandPlaceholderSystem.cs)
   - for the state check below
   - the server's state says what the hand holds, so a client applying one swaps nothing
