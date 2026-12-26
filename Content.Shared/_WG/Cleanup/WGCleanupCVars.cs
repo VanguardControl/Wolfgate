@@ -25,11 +25,15 @@ public sealed class WGCleanupCVars
         CVarDef.Create("wg.cleanup.mob_interval", 300f, CVar.SERVERONLY);
 
     /// <summary>
-    /// Seconds between space cleanup passes, each of which walks every entity with physics. Zero or less turns the
-    /// passes off and leaves impact sweeps on.
+    /// Seconds between space cleanup passes, each of which walks everything loose in space or on a grid. Zero or less
+    /// turns the passes off and leaves impact sweeps on.
     /// </summary>
     public static readonly CVarDef<float> SpaceInterval =
         CVarDef.Create("wg.cleanup.space_interval", 600f, CVar.SERVERONLY);
+
+    /// <summary>Milliseconds a tick may spend on the walk that starts a space cleanup pass. 0 does it in one tick.</summary>
+    public static readonly CVarDef<float> WalkBudgetMs =
+        CVarDef.Create("wg.cleanup.walk_budget_ms", 1.5f, CVar.SERVERONLY);
 
     /// <summary>
     /// Whether space cleanup logs a line for each entity it deletes, on top of the count at the end of a pass. Needs
