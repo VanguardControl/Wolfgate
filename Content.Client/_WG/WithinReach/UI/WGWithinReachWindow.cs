@@ -144,7 +144,7 @@ public sealed class WGWithinReachWindow : BaseWindow
             chip.OnPressed += _ => KindPicked?.Invoke(kind);
             _kinds[kind] = chip;
             _tools.AddChild(chip);
-            _kindBox.AddItem(chip.Text, _kinds.Count);
+            _kindBox.AddItem(Loc.GetString(KindName(kind)), _kinds.Count);
         }
 
         _rail = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, HorizontalExpand = true };
