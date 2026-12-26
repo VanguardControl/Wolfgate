@@ -550,4 +550,9 @@ public enum LogType
     /// <summary>Powder Toy creations shared to the gallery, deleted, removed and restored.</summary>
     WGPowderToy = 12498,
     // WOLFGATE END
+
+    // WOLFGATE(GhostHide) START: players hidden from another player's ghost
+    /// <summary>A player hid another from their ghost, asked for that to be undone, or staff undid it.</summary>
+    WGGhostHide = 12510,
+    // WOLFGATE END
 }

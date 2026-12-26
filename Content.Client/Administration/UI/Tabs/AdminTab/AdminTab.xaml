@@ -19,6 +19,8 @@
             <cc:CommandButton Command="adminlogs" Text="{Loc admin-player-actions-window-admin-logs}"/>
             <cc:CommandButton Command="faxui" Text="{Loc admin-player-actions-window-admin-fax}"/>
             <cc:CommandButton Command="timetransferpanel" Text="{Loc admin-player-actions-window-time-transfer}"/>
+            <!-- WOLFGATE(GhostHide): the players hidden from other players' ghosts, and requests to undo that -->
+            <cc:CommandButton Command="ghosthides" Text="{Loc wg-ghost-hide-admin-button}"/>
         </GridContainer>
     </BoxContainer>
 </Control>

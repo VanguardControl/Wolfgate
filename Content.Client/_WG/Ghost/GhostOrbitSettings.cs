@@ -36,7 +36,8 @@ public sealed class GhostOrbitSettings : PanelContainer
     /// <summary>The choice of how planets stand in the Places tab.</summary>
     public readonly OptionButton Planets;
 
-    public GhostOrbitSettings(GhostOrbitLook look, IConfigurationManager cfg, Action resetPlace, bool staff = false)
+    /// <param name="hides">The list of whom the player hid, if there is one to show.</param>
+    public GhostOrbitSettings(GhostOrbitLook look, IConfigurationManager cfg, Action resetPlace, bool staff = false, Control? hides = null)
     {
         _look = look;
         _cfg = cfg;
@@ -88,6 +89,8 @@ public sealed class GhostOrbitSettings : PanelContainer
         }
 
         column.AddChild(look.Key(Loc.GetString("wg-ghost-menu-table-reset"), () => Save(WGGhostMenuCVars.TableColumns, string.Empty)));
+        if (hides != null)
+            column.AddChild(hides);
         column.AddChild(look.Key(Loc.GetString("wg-ghost-menu-reset-place"), resetPlace));
     }
 
