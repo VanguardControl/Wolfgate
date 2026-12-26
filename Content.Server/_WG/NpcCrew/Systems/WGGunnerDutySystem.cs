@@ -536,7 +536,8 @@ public sealed partial class WGGunnerDutySystem : EntitySystem, IWGCrewConsoleDut
     private float GunReach(EntityUid grid)
     {
         var reach = 0f;
-        foreach (var uid in Mounted(grid))
+        // Its callers keep the answer for ReachInterval, so it can't come from a list a gun is missing from.
+        foreach (var uid in Mounted(grid, fresh: true))
         {
             if (!TryComp<GunComponent>(uid, out var gun) || !_guns.TryNextShootPrototype((uid, gun), out var proto))
                 continue;

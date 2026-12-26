@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Content.Server._Starlight.Shadekin;
 using Content.Server._WG.Performance;
 using Robust.Server.GameObjects;
 using Robust.Shared.Containers;
@@ -21,6 +22,12 @@ public sealed class WGLightIndexTest
   components:
   - type: PointLight
     radius: 5
+
+- type: entity
+  id: WGLightIndexFloodlight
+  components:
+  - type: PointLight
+    radius: 15
 ";
 
     [Test]
@@ -84,6 +91,70 @@ public sealed class WGLightIndexTest
             Assert.That(Found(), Does.Contain(near), "A lamp someone holds isn't found.");
             entMan.DeleteEntity(dark);
             Assert.That(Found(), Does.Not.Contain(dark));
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A wide lamp in the corner of the square searched is found and lights a body there, as with a lookup.</summary>
+    [Test]
+    public async Task WideLampOnTheDiagonalCounts()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var index = server.System<WGLightIndexSystem>();
+        var map = await pair.CreateTestMap();
+        var grid = map.Grid.Owner;
+        EntityUid lamp = default, beyond = default, mob = default;
+
+        await server.WaitPost(() =>
+        {
+            mob = entMan.SpawnAttachedTo("MobHuman", new EntityCoordinates(grid, 0.5f, 0.5f));
+            lamp = entMan.SpawnAttachedTo("WGLightIndexFloodlight", new EntityCoordinates(grid, 9.5f, 9.5f));
+            beyond = entMan.SpawnAttachedTo("WGLightIndexFloodlight", new EntityCoordinates(grid, 12.5f, 0.5f));
+        });
+        await pair.RunTicksSync(60);
+
+        await server.WaitAssertion(() =>
+        {
+            var found = new List<Entity<PointLightComponent>>();
+            index.GetLights(server.System<SharedTransformSystem>().GetMapCoordinates(mob), 10f, found);
+            Assert.That(found.Select(light => light.Owner), Does.Contain(lamp));
+            Assert.That(found.Select(light => light.Owner), Does.Not.Contain(beyond));
+            Assert.That(server.System<ShadekinSystem>().GetLightExposure(mob), Is.GreaterThan(0f), "The lamp's light doesn't count.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>With the filing off no light is held on to; turned on again it finds those lit meanwhile.</summary>
+    [Test]
+    public async Task NothingIsKeptWhileTurnedOff()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var index = server.System<WGLightIndexSystem>();
+        var map = await pair.CreateTestMap();
+        EntityUid lamp = default;
+
+        await server.WaitAssertion(() =>
+        {
+            entMan.SpawnAttachedTo("WGLightIndexLamp", map.GridCoords);
+            Assert.That(index.ListedCount, Is.GreaterThan(0));
+            server.CfgMan.SetCVar(WGLightIndexCVars.MaxAge, 0f);
+            lamp = entMan.SpawnAttachedTo("WGLightIndexLamp", map.GridCoords);
+            Assert.That(index.ListedCount, Is.Zero, "Lights are held with nobody to drop the deleted ones.");
+            server.CfgMan.SetCVar(WGLightIndexCVars.MaxAge, WGLightIndexCVars.MaxAge.DefaultValue);
+        });
+        await pair.RunTicksSync(60);
+
+        await server.WaitAssertion(() =>
+        {
+            var found = new List<Entity<PointLightComponent>>();
+            index.GetLights(server.System<SharedTransformSystem>().ToMapCoordinates(map.GridCoords), 10f, found);
+            Assert.That(found.Select(light => light.Owner), Does.Contain(lamp), "A lamp lit while the filing was off is never found.");
         });
 
         await pair.CleanReturnAsync();
