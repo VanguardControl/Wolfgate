@@ -52,6 +52,15 @@ public sealed partial class WGAiSightSystem
         return _unseen.Count > 0 && TryComp(uid, out MetaDataComponent? meta) && (meta.VisibilityMask & WGAiSightLayer.Unseen) != 0;
     }
 
+    /// <summary>Whether a camera shows somebody aboard, from the kept picture. Null on a ship without an AI looking round.</summary>
+    public bool? IsShown(EntityUid person)
+    {
+        var xform = Transform(person);
+        return xform.GridUid is { } grid && _ships.TryGetValue(grid, out var ship) && ship.Ready && TryComp<MapGridComponent>(grid, out var map)
+            ? ship.Map.IsFull(_map.LocalToTile(grid, map, xform.Coordinates))
+            : null;
+    }
+
     /// <summary>Whether an AI is kept from seeing people no camera shows.</summary>
     public bool IsBlind(EntityUid viewer) => _blind.Contains(viewer);
 

@@ -1,0 +1,12 @@
+# An AI's search of its ship (WGAiFindSystem).
+- type: entity
+  id: WGActionAiFind
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    checkCanInteract: false
+    checkConsciousness: false
+    priority: -4
+    itemIconStyle: BigAction
+    icon: _WG/FontAwesome/Solid/compass.svg.192dpi.png
+    event: !type:WGAiFindActionEvent
