@@ -2,12 +2,14 @@ using System.Linq;
 using Content.Client._WG.GhostEvents;
 using Content.Client.Administration.Managers;
 using Content.Client.Administration.Systems;
+using Content.Shared._Mono.Company;
 using Content.Shared._WG.Ghost;
 using Content.Shared.Administration;
 using Content.Shared.Chat;
 using Content.Shared.Follower.Components;
 using Content.Shared.GameTicking;
 using Content.Shared.Ghost;
+using Content.Shared.Roles;
 using Robust.Client.Console;
 using Robust.Client.Player;
 using Robust.Shared.Configuration;
@@ -107,6 +109,7 @@ public sealed partial class GhostOrbitSystem : EntitySystem
         SubscribeLocalEvent<PrototypesReloadedEventArgs>(OnPrototypesReloaded);
         _admin.AdminStatusUpdated += OnAdminStatus;
         ReadSections();
+        ReadFactions();
     }
 
     public override void Shutdown()
@@ -120,11 +123,18 @@ public sealed partial class GhostOrbitSystem : EntitySystem
     {
         if (args.WasModified<WGGhostPlacesPrototype>())
             ReadSections();
+        if (args.WasModified<JobPrototype>() || args.WasModified<CompanyPrototype>())
+            ReadFactions();
     }
 
     private void ReadSections()
     {
         Model.Sections = _prototypes.EnumeratePrototypes<WGGhostPlacesPrototype>().OrderBy(section => section.Order).ThenBy(section => section.ID, StringComparer.Ordinal).ToList();
+    }
+
+    private void ReadFactions()
+    {
+        Model.Factions = GhostOrbitFactions.WithJobs(_prototypes);
     }
 
     /// <summary>Asks for the whole list, with the NPCs when they are wanted.</summary>

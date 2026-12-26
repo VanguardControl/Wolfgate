@@ -161,6 +161,9 @@ public sealed class GhostOrbitDropDown : Button
     /// <summary>One entry: a tick box, a faction's letters and colour, a name, and how many rows it would leave.</summary>
     private sealed class Entry : GhostOrbitRowButton
     {
+        /// <summary>How much is left of a faction's letters and colour with nobody of it there. They can still be read.</summary>
+        private const float DimmedTag = 0.65f;
+
         private readonly GhostOrbitLook _look;
         private readonly Label _tick;
         private readonly GhostOrbitTag _tag;
@@ -192,6 +195,8 @@ public sealed class GhostOrbitDropDown : Button
             _name.Text = option.Name;
             ToolTip = option.Name;
             GhostOrbitLook.Set(_count, option.Count.ToString());
+            _name.FontColorOverride = option.Dimmed ? _look.Skin.TextMuted : _look.Skin.Text;
+            _tag.Modulate = option.Dimmed ? Color.White.WithAlpha(DimmedTag) : Color.White;
             if (_ticked == option.Picked)
                 return;
 

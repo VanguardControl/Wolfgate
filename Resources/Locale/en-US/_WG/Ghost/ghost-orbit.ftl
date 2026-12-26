@@ -4,6 +4,8 @@ wg-ghost-orbit-search-admin = Search names, usernames, jobs, ships...
 wg-ghost-orbit-alive = {$count} alive
 wg-ghost-orbit-waiting = Asking who is out there...
 wg-ghost-orbit-nobody = Nothing here matches.
+wg-ghost-orbit-nobody-of = Nobody of {$faction} is here right now.
+wg-ghost-orbit-no-place-of = No place here belongs to {$faction}.
 wg-ghost-orbit-other-tab = Nothing here matches. {$tab} has {$count}.
 
 wg-ghost-orbit-tab-people = People & Ships

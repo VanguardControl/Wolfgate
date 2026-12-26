@@ -15,7 +15,8 @@ public enum GhostOrbitFilterKind : byte
 /// <param name="Key">What tells it apart: a faction's tag, a status or a place.</param>
 /// <param name="Name">What it is called in full.</param>
 /// <param name="Color">A faction's own colour, or null.</param>
-public readonly record struct GhostOrbitOption(string Key, string Name, Color? Color, int Count, bool Picked);
+/// <param name="Dimmed">A faction that is listed though there is nobody of it to show.</param>
+public readonly record struct GhostOrbitOption(string Key, string Name, Color? Color, int Count, bool Picked, bool Dimmed = false);
 
 /// <summary>What narrows the ghost menu: the words in the search box and the drop-downs, which all have to agree.</summary>
 public sealed class GhostOrbitFilter

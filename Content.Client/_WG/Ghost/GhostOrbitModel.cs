@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Numerics;
 using Content.Shared._WG.Ghost;
+using Content.Shared.Localizations;
 using Robust.Shared.Map;
 
 namespace Content.Client._WG.Ghost;
@@ -34,6 +35,9 @@ public sealed class GhostOrbitModel
 
     /// <summary>The sections of the Places tab, in order.</summary>
     public IReadOnlyList<WGGhostPlacesPrototype> Sections = Array.Empty<WGGhostPlacesPrototype>();
+
+    /// <summary>The factions the filter lists with nobody of them there: those a player can take a job in.</summary>
+    public IReadOnlyList<GhostOrbitFaction> Factions = Array.Empty<GhostOrbitFaction>();
 
     /// <summary>The key of the group the ghost last picked somebody from, for Next and Previous, or null.</summary>
     public string? TourGroup;
@@ -538,7 +542,8 @@ public sealed class GhostOrbitModel
 
     /// <summary>
     /// The entries of a drop-down for the tab in use, each with how many rows it would leave next to the search and the other
-    /// drop-downs. Entries without any are left out, but not one that is picked, or nobody could let go of it.
+    /// drop-downs. Entries without any are left out, but not one that is picked, or nobody could let go of it, and none of
+    /// <see cref="Factions"/>.
     /// </summary>
     public List<GhostOrbitOption> Options(GhostOrbitFilterKind kind)
     {
@@ -557,6 +562,14 @@ public sealed class GhostOrbitModel
                 found[entry.Key] = (found.GetValueOrDefault(entry.Key).Count + (counts ? 1 : 0), entry.Order, entry.Name, entry.Color);
         }
 
+        if (kind == GhostOrbitFilterKind.Faction)
+        {
+            foreach (var faction in Factions)
+            {
+                found.TryAdd(faction.Tag, (0, 0, faction.Name, faction.Color));
+            }
+        }
+
         foreach (var pick in picks)
         {
             if (!found.ContainsKey(pick))
@@ -565,8 +578,28 @@ public sealed class GhostOrbitModel
 
         return found.OrderBy(entry => entry.Value.Order)
             .ThenBy(entry => entry.Key, StringComparer.CurrentCultureIgnoreCase)
-            .Select(entry => new GhostOrbitOption(entry.Key, entry.Value.Name, entry.Value.Color, entry.Value.Count, picks.Contains(entry.Key)))
+            .Select(entry => new GhostOrbitOption(entry.Key, entry.Value.Name, entry.Value.Color, entry.Value.Count, picks.Contains(entry.Key),
+                kind == GhostOrbitFilterKind.Faction && entry.Value.Count == 0))
             .ToList();
+    }
+
+    /// <summary>
+    /// The letters of the picked factions when the tab in use has nothing of any of them, whatever else narrows it. Null when
+    /// none is picked or there is something of one.
+    /// </summary>
+    public string? AbsentFactions()
+    {
+        if (Filter.Factions.Count == 0)
+            return null;
+
+        foreach (var target in Targets)
+        {
+            if (target.Category is not (GhostOrbitCategory.Interest or GhostOrbitCategory.Npc or GhostOrbitCategory.Ghost)
+                && IsPlace(target) == (Tab == GhostMenuTab.Places) && HasRow(target) && Filter.Factions.Contains(Tag(target)))
+                return null;
+        }
+
+        return ContentLocalizationManager.FormatListToOr(Filter.Factions.OrderBy(tag => tag, StringComparer.CurrentCultureIgnoreCase).ToList());
     }
 
     /// <summary>What a target stands under in a drop-down, or null when it has no place there.</summary>

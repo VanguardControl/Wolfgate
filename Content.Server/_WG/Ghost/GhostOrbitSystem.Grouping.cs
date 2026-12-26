@@ -1,4 +1,3 @@
-using System.Linq;
 using System.Numerics;
 using Content.Server._WG.Ordnance;
 using Content.Server._WG.Planets;
@@ -10,7 +9,6 @@ using Content.Shared._CE.ZLevels.Core.Components;
 using Content.Shared._Mono.Company;
 using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._WG.Ghost;
-using Content.Shared._WG.NpcCrew;
 using Content.Shared._WG.Planets;
 using Content.Shared._WG.Remade;
 using Content.Shared._WG.Warheads;
@@ -77,29 +75,8 @@ public sealed partial class GhostOrbitSystem
     /// <summary>Fills in the faction a company belongs to: its name, tag and colour.</summary>
     private void SetCompany(ref GhostOrbitTarget target, string? company)
     {
-        var family = WGCompanyFamily.Of(company);
-        if (family.Length == 0)
-            return;
-
-        // A family's own id names it when it is a company (TSF, PDV); otherwise the company itself does.
-        var source = _proto.TryIndex<CompanyPrototype>(family, out var root) ? root
-            : _proto.TryIndex<CompanyPrototype>(company ?? family, out var own) ? own
-            : null;
-        target.Faction = Loc.TryGetString($"wg-ghost-orbit-faction-{family.ToLowerInvariant()}", out var named)
-            ? named
-            : source?.Name ?? family;
-        target.FactionColor = source?.Color;
-        target.FactionTag = Loc.TryGetString($"wg-ghost-orbit-tag-{family.ToLowerInvariant()}", out var tag)
-            ? tag
-            : ShortTag(target.Faction);
-    }
-
-    /// <summary>A tag for a faction that has none of its own: its initials, or the start of a one-word name.</summary>
-    private static string ShortTag(string name)
-    {
-        var words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        var tag = words.Length > 1 ? string.Concat(words.Take(4).Select(word => word[..1])) : name[..Math.Min(4, name.Length)];
-        return tag.ToUpperInvariant();
+        if (GhostOrbitFactions.Of(_proto, company) is { } faction)
+            (target.Faction, target.FactionTag, target.FactionColor) = (faction.Name, faction.Tag, faction.Color);
     }
 
     /// <summary>Fills in where a target is: the sector, a world (surface, caves or orbit), or in transit.</summary>
