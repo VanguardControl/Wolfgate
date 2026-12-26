@@ -119,7 +119,7 @@ public sealed partial class WGAiStaffSystem : EntitySystem
             : Loc.GetString("wg-ai-staff-line", ("name", name), ("text", text));
         Tell(player, line, VoiceColor);
         _audio.PlayGlobal(Whisper, player);
-        Log(admin, ai, $"spoke as \"{name}\": {text}");
+        Audit(admin, ai, $"spoke as \"{name}\": {text}");
         return true;
     }
 
@@ -129,7 +129,7 @@ public sealed partial class WGAiStaffSystem : EntitySystem
         if (!TryGetPlayer(ai, out var player) || !_alarms.WGFalseAlarm(ai, kind, player))
             return false;
 
-        Log(admin, ai, $"put a false {kind} reading on the board");
+        Audit(admin, ai, $"put a false {kind} reading on the board");
         return true;
     }
 
@@ -141,7 +141,7 @@ public sealed partial class WGAiStaffSystem : EntitySystem
 
         _audio.PlayGlobal(Bell, player);
         Tell(player, Loc.GetString("wg-ai-staff-bell-line"), VoiceColor);
-        Log(admin, ai, "rang the bell");
+        Audit(admin, ai, "rang the bell");
         return true;
     }
 
@@ -161,7 +161,7 @@ public sealed partial class WGAiStaffSystem : EntitySystem
         _chat.ChatMessageToOne(ChatChannel.Server, line, wrapped, default, false, player.Channel, colorOverride: color);
     }
 
-    private void Log(ICommonSession? admin, EntityUid ai, string what)
+    private void Audit(ICommonSession? admin, EntityUid ai, string what)
     {
         var who = admin?.Name ?? "Server";
         _adminLog.Add(LogType.WGShipAi, LogImpact.Medium, $"{who:actor} played with {ToPrettyString(ai):player} as staff: {what}");
