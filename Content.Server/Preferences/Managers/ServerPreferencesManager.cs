@@ -183,8 +183,12 @@ namespace Content.Server.Preferences.Managers
             var wgCharges = new List<WgAugmentCharge>(); // WOLFGATE(BankLedger): what was bought and sold back, for the ledger once it is saved
             if (!authoritative && profile is HumanoidCharacterProfile wgAugmented)
             {
+                var wgModuled = wgAugmented; // WOLFGATE(CyborgModules)
                 wgAugmentsSettled = SettleAugments(userId, slot, ref wgAugmented,
                     curPrefs.Characters.GetValueOrDefault(slot) as HumanoidCharacterProfile, wgSentBalance, wgCharges);
+                // WOLFGATE(CyborgModules): bought and sold after the augments, out of what they leave
+                wgAugmentsSettled |= SettleCyborgModules(userId, slot, wgModuled, ref wgAugmented,
+                    curPrefs.Characters.GetValueOrDefault(slot) as HumanoidCharacterProfile, wgCharges);
                 profile = wgAugmented;
             }
             // WOLFGATE END

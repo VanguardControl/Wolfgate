@@ -1,0 +1,399 @@
+using System.Linq;
+using System.Threading.Tasks;
+using Content.Server._NF.Bank;
+using Content.Server._NF.CryoSleep;
+using Content.Server._WG.Augments;
+using Content.Server._WG.BankLedger;
+using Content.Server.Cargo.Systems;
+using Content.Server.Chat.Managers;
+using Content.Server.Database;
+using Content.Server.GameTicking;
+using Content.Server.Mind;
+using Content.Server.Preferences.Managers;
+using Content.Server.Silicons.Borgs;
+using Content.Shared._CorvaxNext.Silicons.Borgs.Components;
+using Content.Shared._WG.BorgSkins;
+using Content.Shared._WG.CyborgModules;
+using Content.Shared.GameTicking;
+using Content.Shared.Mobs.Systems;
+using Content.Shared.Preferences;
+using Content.Shared.Roles;
+using Content.Shared.Silicons.Borgs;
+using Content.Shared.Silicons.Borgs.Components;
+using Robust.Server.Player;
+using Robust.Shared.Containers;
+using Robust.Shared.Prototypes;
+
+namespace Content.Server._WG.CyborgModules;
+
+/// <summary>
+/// Fits the modules a character bought to the cyborg they spawn as, once it has a type, and follows them through the
+/// shift. A module sold, destroyed, outside its cyborg at the end or in a dead one is gone from the character. Whoever
+/// takes one sells it for half its price, but never owns it.
+/// </summary>
+public sealed partial class WGCyborgModuleSystem : EntitySystem
+{
+    [Dependency] private BankSystem _bank = default!;
+    [Dependency] private BorgSystem _borg = default!;
+    [Dependency] private GameTicker _ticker = default!;
+    [Dependency] private IChatManager _chat = default!;
+    [Dependency] private IComponentFactory _factory = default!;
+    [Dependency] private IPlayerManager _players = default!;
+    [Dependency] private IPrototypeManager _proto = default!;
+    [Dependency] private IServerDbManager _db = default!;
+    [Dependency] private IServerPreferencesManager _preferences = default!;
+    [Dependency] private MindSystem _mind = default!;
+    [Dependency] private MobStateSystem _mobState = default!;
+    [Dependency] private SharedContainerSystem _containers = default!;
+    [Dependency] private WGAugmentSystem _augments = default!;
+    [Dependency] private WGBankLedgerSystem _ledger = default!;
+
+    /// <summary>The jobs whose cyborg gets its character's modules.</summary>
+    private static readonly ProtoId<JobPrototype>[] Jobs = ["Borg", "TsfBorg", "PdvBorg", "WGViperBorg"];
+
+    /// <summary>A character playing a cyborg this round, and which of its modules went in.</summary>
+    internal sealed class PlayedCyborg(EntityUid chassis)
+    {
+        public readonly EntityUid Chassis = chassis;
+        public readonly HashSet<ProtoId<WGCyborgModulePrototype>> Fitted = new();
+
+        /// <summary>In cryo: saved going in, and back in play only if it wakes.</summary>
+        public bool Asleep;
+    }
+
+    private readonly Dictionary<WGAugmentOwner, PlayedCyborg> _played = new();
+
+    public override void Initialize()
+    {
+        base.Initialize();
+
+        SubscribeLocalEvent<PlayerSpawnCompleteEvent>(OnSpawnComplete);
+        SubscribeLocalEvent<WGCyborgModulesComponent, WGBorgSubtypeSelectedEvent>(OnTypeSelected);
+        SubscribeLocalEvent<WGCyborgModulesComponent, CryosleepBeforeMindRemovedEvent>(OnCryosleep);
+        SubscribeLocalEvent<WGCyborgModulesComponent, CryosleepWakeUpEvent>(OnWakeUp);
+        SubscribeLocalEvent<WGCyborgModulePaidComponent, PriceCalculationEvent>(OnPrice);
+        SubscribeLocalEvent<WGCyborgModulePaidComponent, EntGotRemovedFromContainerMessage>(OnRemoved);
+        SubscribeLocalEvent<WGCyborgModulePaidComponent, EntityTerminatingEvent>(OnTerminating);
+        SubscribeLocalEvent<RoundEndedEvent>(_ => SaveAll());
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => _played.Clear());
+    }
+
+    private void OnSpawnComplete(PlayerSpawnCompleteEvent args)
+    {
+        // Selection is locked once a player joins, so the selected slot is the one that spawned.
+        if (args.JobId is not { } job || Jobs.All(id => id.Id != job)
+            || _preferences.GetPreferencesOrNull(args.Player.UserId) is not { SelectedCharacter: HumanoidCharacterProfile selected } prefs
+            || selected.Name != args.Profile.Name)
+            return;
+
+        Track(args.Mob, new WGAugmentOwner(args.Player.UserId, prefs.SelectedCharacterIndex));
+    }
+
+    /// <summary>
+    /// Notes who plays a cyborg, whose modules go in when it picks a type. The modules of a cyborg the character left
+    /// behind are ordinary ones from then on.
+    /// </summary>
+    internal void Track(EntityUid chassis, WGAugmentOwner owner)
+    {
+        if (!TryComp<BorgSwitchableTypeComponent>(chassis, out var type) || type.SelectedBorgType != null
+            || HasComp<AiRemoteControllerComponent>(chassis))
+            return;
+
+        foreach (var (module, paid) in Marks(owner))
+        {
+            paid.User = null;
+            RemComp<WGCyborgModulePaidComponent>(module);
+        }
+
+        _played[owner] = new PlayedCyborg(chassis);
+        EnsureComp<WGCyborgModulesComponent>(chassis).Character = owner;
+    }
+
+    // Raised once the type's own modules, slots and rules are set.
+    private void OnTypeSelected(Entity<WGCyborgModulesComponent> ent, ref WGBorgSubtypeSelectedEvent args)
+    {
+        if (ent.Comp.Fitted
+            || !_played.TryGetValue(ent.Comp.Character, out var played) || played.Chassis != ent.Owner
+            || !TryComp<BorgChassisComponent>(ent, out var chassis)
+            || !_proto.TryIndex(CompOrNull<BorgSwitchableTypeComponent>(ent)?.SelectedBorgType, out var type)
+            || Cached(ent.Comp.Character) is not { } profile)
+            return;
+
+        ent.Comp.Fitted = true;
+        var left = new List<string>();
+        foreach (var (module, fit) in WGCyborgModuleRules.Evaluate(type, profile.CyborgModulesFitted, _proto, _factory))
+        {
+            var reason = fit;
+            if (fit == WGCyborgModuleFit.Fits)
+            {
+                if (Put((ent.Owner, chassis), module) is { } fitted)
+                {
+                    var paid = EnsureComp<WGCyborgModulePaidComponent>(fitted);
+                    paid.Module = module.ID;
+                    paid.User = ent.Comp.Character.User;
+                    paid.Slot = ent.Comp.Character.Slot;
+                    paid.Chassis = ent;
+                    played.Fitted.Add(module.ID);
+                    continue;
+                }
+
+                reason = WGCyborgModuleFit.WrongType;
+            }
+
+            left.Add(Loc.GetString("wg-cyborg-modules-left-entry",
+                ("module", Loc.GetString(module.Name)),
+                ("reason", Reason(reason))));
+        }
+
+        if (left.Count > 0)
+            Tell(ent.Comp.Character, Loc.GetString("wg-cyborg-modules-left", ("modules", string.Join(", ", left))));
+    }
+
+    /// <summary>Why a module doesn't fit, in a word or two.</summary>
+    public static string Reason(WGCyborgModuleFit fit)
+    {
+        return Loc.GetString("wg-cyborg-modules-fit-" + fit.ToString().ToLowerInvariant());
+    }
+
+    /// <summary>Puts a new module in a cyborg, in place of the standard one it replaces; null if the cyborg refuses it.</summary>
+    private EntityUid? Put(Entity<BorgChassisComponent> chassis, WGCyborgModulePrototype module)
+    {
+        EntityUid? replaced = null;
+        foreach (var installed in chassis.Comp.ModuleContainer.ContainedEntities)
+        {
+            if (module.Replaces is { } old && Prototype(installed)?.ID == old.Id && !HasComp<WGCyborgModulePaidComponent>(installed))
+                replaced = installed;
+        }
+
+        if (replaced is { } removed)
+            _containers.Remove(removed, chassis.Comp.ModuleContainer, force: true);
+
+        var added = Spawn(module.Module, Transform(chassis).Coordinates);
+        if (_borg.CanInsertModule(chassis, added, chassis.Comp))
+        {
+            _borg.InsertModule(chassis, added);
+            if (replaced is { } spare)
+                Del(spare);
+            return added;
+        }
+
+        Log.Warning($"{ToPrettyString(chassis)} refused the start module {module.ID}.");
+        Del(added);
+        if (replaced is { } kept)
+            _borg.InsertModule(chassis, kept);
+        return null;
+    }
+
+    /// <summary>Whether a bought module is in the cyborg it was fitted to, or in one its owner plays.</summary>
+    private bool IsHome(EntityUid module, WGCyborgModulePaidComponent paid, out EntityUid chassis)
+    {
+        chassis = default;
+        if (!_containers.TryGetContainingContainer((module, null, null), out var container)
+            || !TryComp<BorgChassisComponent>(container.Owner, out var borg)
+            || container.ID != borg.ModuleContainerId)
+            return false;
+
+        chassis = container.Owner;
+        return chassis == paid.Chassis
+               || paid.User is { } user && _mind.TryGetMind(chassis, out _, out var mind) && mind.UserId == user;
+    }
+
+    /// <summary>A bought module outside its cyborg sells for half its price on top of what any module is worth.</summary>
+    private void OnPrice(Entity<WGCyborgModulePaidComponent> ent, ref PriceCalculationEvent args)
+    {
+        if (!IsHome(ent, ent.Comp, out _) && _proto.TryIndex(ent.Comp.Module, out var module))
+            args.Price += WGCyborgModuleRules.Refund(module);
+    }
+
+    private void OnRemoved(Entity<WGCyborgModulePaidComponent> ent, ref EntGotRemovedFromContainerMessage args)
+    {
+        if (ent.Comp.User is not { } user || _ticker.RunLevel != GameRunLevel.InRound || TerminatingOrDeleted(ent)
+            || TerminatingOrDeleted(args.Container.Owner)
+            || !TryComp<BorgChassisComponent>(args.Container.Owner, out var chassis)
+            || args.Container.ID != chassis.ModuleContainerId)
+            return;
+
+        Tell(new WGAugmentOwner(user, ent.Comp.Slot), Loc.GetString("wg-cyborg-modules-removed", ("module", ModuleName(ent.Comp.Module))));
+    }
+
+    /// <summary>
+    /// A module sold or destroyed outside its cyborg is lost at once. One that goes with its cyborg is settled at the end
+    /// of the shift, and the end of the round deletes everything.
+    /// </summary>
+    private void OnTerminating(Entity<WGCyborgModulePaidComponent> ent, ref EntityTerminatingEvent args)
+    {
+        if (_ticker.RunLevel == GameRunLevel.InRound)
+            LoseDestroyed(ent);
+    }
+
+    /// <returns>The profile save, or null if the module was nobody's or goes with its cyborg.</returns>
+    internal Task? LoseDestroyed(Entity<WGCyborgModulePaidComponent> ent)
+    {
+        if (ent.Comp.User is not { } user || IsHome(ent, ent.Comp, out _))
+            return null;
+
+        ent.Comp.User = null;
+        return Lose(new WGAugmentOwner(user, ent.Comp.Slot), [ent.Comp.Module], "wg-cyborg-modules-destroyed");
+    }
+
+    private void OnCryosleep(Entity<WGCyborgModulesComponent> ent, ref CryosleepBeforeMindRemovedEvent args)
+    {
+        if (!_played.TryGetValue(ent.Comp.Character, out var played) || played.Chassis != ent.Owner || played.Asleep)
+            return;
+
+        Save(ent.Comp.Character, played);
+        played.Asleep = true;
+    }
+
+    private void OnWakeUp(Entity<WGCyborgModulesComponent> ent, ref CryosleepWakeUpEvent args)
+    {
+        if (_played.TryGetValue(ent.Comp.Character, out var played) && played.Chassis == ent.Owner)
+            played.Asleep = false;
+    }
+
+    /// <summary>Settles every cyborg in play at the end of the round. One asleep in cryo was saved going in.</summary>
+    internal Task SaveAll()
+    {
+        var saves = new List<Task>();
+        foreach (var (owner, played) in _played.ToList())
+        {
+            if (!played.Asleep && Save(owner, played) is { } save)
+                saves.Add(save);
+        }
+
+        _played.Clear();
+        return Task.WhenAll(saves);
+    }
+
+    /// <summary>
+    /// Takes the modules off a character that aren't in its living cyborg now. One it bought or switched on after the
+    /// cyborg got its modules was never there to lose.
+    /// </summary>
+    /// <returns>The profile save, or null if nothing was lost.</returns>
+    internal Task? Save(WGAugmentOwner owner, PlayedCyborg played)
+    {
+        var lost = played.Fitted.ToHashSet();
+        foreach (var (module, paid) in Marks(owner))
+        {
+            if (IsHome(module, paid, out var chassis) && !TerminatingOrDeleted(chassis) && !_mobState.IsDead(chassis))
+                lost.Remove(paid.Module);
+            else
+                paid.User = null;
+        }
+
+        return lost.Count == 0 ? null : Lose(owner, lost, "wg-cyborg-modules-lost");
+    }
+
+    /// <summary>
+    /// Settles the hardware of a module sold in the creator. One outside its cyborg, in a dead one or gone pays nothing:
+    /// the mark stays on it for whoever has it.
+    /// </summary>
+    /// <returns>Whether the sale pays.</returns>
+    internal bool Sell(WGAugmentOwner owner, ProtoId<WGCyborgModulePrototype> id)
+    {
+        // One that never went into a cyborg this round has no hardware.
+        if (!_played.TryGetValue(owner, out var played) || !played.Fitted.Remove(id))
+            return true;
+
+        foreach (var (module, paid) in Marks(owner))
+        {
+            if (paid.Module != id)
+                continue;
+
+            paid.User = null;
+            if (!IsHome(module, paid, out var chassis) || _mobState.IsDead(chassis))
+                return false;
+
+            RemComp<WGCyborgModulePaidComponent>(module);
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>The modules in the world that are marked as a character's.</summary>
+    private List<(EntityUid Module, WGCyborgModulePaidComponent Paid)> Marks(WGAugmentOwner owner)
+    {
+        var marks = new List<(EntityUid, WGCyborgModulePaidComponent)>();
+        var query = AllEntityQuery<WGCyborgModulePaidComponent>();
+        while (query.MoveNext(out var uid, out var paid))
+        {
+            if (paid.User == owner.User && paid.Slot == owner.Slot)
+                marks.Add((uid, paid));
+        }
+
+        return marks;
+    }
+
+    /// <summary>Takes modules off a character, online or not, and tells its player.</summary>
+    private Task Lose(WGAugmentOwner owner, IReadOnlyCollection<ProtoId<WGCyborgModulePrototype>> modules, LocId message)
+    {
+        if (_played.TryGetValue(owner, out var played))
+            played.Fitted.ExceptWith(modules);
+
+        return Edit(owner, profile =>
+        {
+            var lost = profile.CyborgModules.Intersect(modules).ToList();
+            if (lost.Count == 0)
+                return null;
+
+            Log.Info($"{profile.Name} of user {owner.User} lost cyborg modules ({message}): {string.Join(", ", lost)}.");
+            Tell(owner, Loc.GetString(message, ("name", profile.Name), ("modules", string.Join(", ", lost.Select(ModuleName)))));
+            return profile.WithCyborgModules(profile.CyborgModules.Except(lost), profile.CyborgModulesFitted);
+        });
+    }
+
+    /// <summary>
+    /// Changes a character's profile, online or not, after the writes the augments queued for its player. The change is
+    /// made to the profile as it is when its turn comes, so none is lost to another; null leaves it alone.
+    /// </summary>
+    /// <returns>Whether it was changed. An online player's change that fails to save is stored with the next save.</returns>
+    private async Task<bool> Edit(WGAugmentOwner owner, Func<HumanoidCharacterProfile, HumanoidCharacterProfile?> edit)
+    {
+        var done = false;
+        await _augments.QueueProfileWrite(owner.User, async () =>
+        {
+            try
+            {
+                if (_players.TryGetSessionById(owner.User, out _) && _preferences.TryGetCachedPreferences(owner.User, out _))
+                {
+                    if (Cached(owner) is not { } cached || edit(cached) is not { } changed)
+                        return;
+
+                    done = true;
+                    await _preferences.SetProfile(owner.User, owner.Slot, changed);
+                    _preferences.ResendPreferences(owner.User);
+                    return;
+                }
+
+                var stored = await _db.GetPlayerPreferencesAsync(owner.User, default);
+                if (stored?.Characters.GetValueOrDefault(owner.Slot) is HumanoidCharacterProfile offline && edit(offline) is { } saved)
+                {
+                    await _db.SaveCharacterSlotAsync(owner.User, saved, owner.Slot);
+                    done = true;
+                }
+            }
+            catch (Exception e)
+            {
+                Log.Error($"Failed to save the cyborg modules of {owner.User}'s character {owner.Slot}: {e}");
+            }
+        });
+        return done;
+    }
+
+    private HumanoidCharacterProfile? Cached(WGAugmentOwner owner)
+    {
+        return _preferences.GetPreferencesOrNull(owner.User)?.Characters.GetValueOrDefault(owner.Slot) as HumanoidCharacterProfile;
+    }
+
+    private string ModuleName(ProtoId<WGCyborgModulePrototype> id)
+    {
+        return _proto.TryIndex(id, out var module) ? Loc.GetString(module.Name) : id.Id;
+    }
+
+    private void Tell(WGAugmentOwner owner, string message)
+    {
+        if (_players.TryGetSessionById(owner.User, out var session))
+            _chat.DispatchServerMessage(session, message);
+    }
+}
