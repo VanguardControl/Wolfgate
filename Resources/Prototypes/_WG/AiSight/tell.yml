@@ -1,0 +1,16 @@
+# What glows where an AI looks (WGAiSightSystem.Tell). One for each AI, moved from eye to eye.
+- type: entity
+  id: WGAiTell
+  name: glow
+  categories: [ HideSpawnMenu, DoNotMap ]
+  save: false
+  components:
+  - type: Tag
+    tags:
+    - HideContextMenu
+  - type: PointLight
+    radius: 1.8
+    energy: 1.4
+    softness: 1
+    color: "#62E6FF"
+    castShadows: false

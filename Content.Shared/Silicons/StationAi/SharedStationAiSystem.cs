@@ -226,8 +226,9 @@ public abstract partial class SharedStationAiSystem : EntitySystem
 
         var targetTile = Maps.LocalToTile(targetXform.GridUid.Value, grid, targetXform.Coordinates);
 
+        // WOLFGATE(AiSight): a machine that reports to its AI needs no camera, and asking it costs far less than a look
         // WOLFGATE(Cyborgs): a hologram clicks as far as it sees; WGSees also holds the lock on the vision's one set of buffers
-        args.InRange = WGSees(ent, (targetXform.GridUid.Value, broadphase, grid), targetTile);
+        args.InRange = WGReportsIn(ent, args.Target) || WGSees(ent, (targetXform.GridUid.Value, broadphase, grid), targetTile);
     }
 
 
