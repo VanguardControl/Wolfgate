@@ -8,7 +8,7 @@ public static class WGReachLayout
 {
     public const float Gap = 6f;
     public const float MinWidth = 360f;
-    public const float MinHeight = 170f;
+    public const float MinHeight = 200f;
 
     private const float TrayWidth = 690f;
     private const float TrayHeight = 280f;
