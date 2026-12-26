@@ -28,8 +28,12 @@ public sealed partial class WGAiAnswerSystem : SharedWGAiAnswerSystem
     /// </summary>
     public WGAiRefusal? WhyNot(EntityUid ai, EntityUid target)
     {
-        if (TerminatingOrDeleted(target) || _sight.IsUnseen(target))
+        if (TerminatingOrDeleted(target) || _sight.IsKeptFrom(ai, target))
             return null;
+
+        // An AI that looks out of its core works nothing, whatever it clicks.
+        if (StationAi.WGTryGetCore(ai, out var core) && StationAi.WGLooksFromCore(ai))
+            return StationAi.WGIsLoose(core.Owner) ? WGAiRefusal.CoreLoose : WGAiRefusal.NoPower;
 
         // A door beside a watched crewmate opens its menu on another ship too.
         if (!StationAi.WGDoorInReach(ai, target))

@@ -125,7 +125,7 @@ public sealed partial class WGAiFindSystem : EntitySystem
     public List<Place> Find(EntityUid ai, string text)
     {
         var found = new List<Place>();
-        if (Transform(ai).GridUid is not { } ship)
+        if (_stationAi.WGLooksFromCore(ai) || Transform(ai).GridUid is not { } ship)
             return found;
 
         if (TryComp<NavMapComponent>(ship, out var plan))
@@ -198,7 +198,7 @@ public sealed partial class WGAiFindSystem : EntitySystem
     /// <summary>Whether a camera shows an AI somebody who isn't cloaked or disguised. A shape doesn't count, as it has no name.</summary>
     private bool IsShown(EntityUid ai, EntityUid person)
     {
-        if (_sight.IsUnseen(person) || _alarms.IsHidden(person))
+        if (_sight.IsKeptFrom(ai, person) || _alarms.IsHidden(person))
             return false;
 
         return _sight.IsShown(person) ?? Transform(person).GridUid is { } ship

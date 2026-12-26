@@ -69,7 +69,14 @@ public sealed class WGAiCockpitTest
             entMan.System<BatterySystem>().SetCharge(console, 0f); // a computer runs on its own battery for a while
         });
         await pair.RunTicksSync(60);
-        await server.WaitAssertion(() => Assert.That(answers.WhyNot(brain, console), Is.EqualTo(WGAiRefusal.NoPower)));
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(answers.WhyNot(brain, console), Is.EqualTo(WGAiRefusal.NoPower));
+
+            Assert.That(entMan.System<SharedStationAiSystem>().TryGetCore(brain, out var core), Is.True);
+            entMan.System<SharedTransformSystem>().Unanchor(core.Owner);
+            Assert.That(answers.WhyNot(brain, crate), Is.EqualTo(WGAiRefusal.CoreLoose), "A loose core isn't given as the reason.");
+        });
         await pair.CleanReturnAsync();
     }
 
