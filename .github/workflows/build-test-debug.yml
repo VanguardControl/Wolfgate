@@ -2,7 +2,8 @@ name: Build & Test Debug
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # WOLFGATE(Ci): a run on main finishes, so main always has a recent complete result; merges that land meanwhile share the next run
+  cancel-in-progress: ${{ github.event_name != 'push' }}
 
 on:
   push:
@@ -47,7 +48,7 @@ jobs:
       run: dotnet build --configuration DebugOpt --no-restore /p:WarningsAsErrors=nullable /m "-flp:LogFile=build-warnings.log;WarningsOnly"
 
     - name: Upload the build's warnings
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v6
       with:
         name: build-warnings
         path: build-warnings.log
@@ -79,7 +80,7 @@ jobs:
     # Written by python Tools/_WG/Ci/shards.py from measured test times.
     - name: Read the shard plan
       id: plan
-      run: echo "shards=$(jq -c '[.shards[] | {name, where, unit}]' Tools/_WG/Ci/shards.json)" >> "$GITHUB_OUTPUT"
+      run: echo "shards=$(jq -c '[.shards[] | {name, where, unit, minutes}]' Tools/_WG/Ci/shards.json)" >> "$GITHUB_OUTPUT"
 
   # Apart from the compile job, so the tests still run when this fails.
   warnings:
@@ -88,10 +89,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - name: Checkout Master
-      uses: actions/checkout@v4.2.2
+      uses: actions/checkout@v5
 
     - name: Download the build's warnings
-      uses: actions/download-artifact@v4
+      uses: actions/download-artifact@v7
       with:
         name: build-warnings
 
@@ -200,13 +201,21 @@ jobs:
         New-Item -ItemType Directory -Force test_results | Out-Null
         $stop = "$env:RUNNER_TEMP/memory_watch.stop"
         try { Start-Process bash -ArgumentList "Tools/_WG/Ci/memory_watch.sh $stop" -NoNewWindow } catch { Write-Host "No memory watcher: $_" }
+        $watch = [Diagnostics.Stopwatch]::StartNew()
         dotnet test --no-build --configuration DebugOpt Content.IntegrationTests/Content.IntegrationTests.csproj --blame-hang-timeout 25m --blame-hang-dump-type none --results-directory "$(pwd)/test_results/blame" -- "NUnit.Where=$env:SHARD_WHERE" NUnit.AssemblySelectLimit=100000 NUnit.ConsoleOut=0 NUnit.MapWarningTo=Failed NUnit.TestOutputXml="logs" NUnit.WorkDirectory="$(pwd)/test_results"
         $code = $LASTEXITCODE
         New-Item -ItemType File -Force $stop | Out-Null
+        # The plan packs shards to equal time. One that runs far past its share has outgrown the plan.
+        $minutes = $watch.Elapsed.TotalMinutes
+        if ($minutes -gt 1.6 * [double] $env:SHARD_MINUTES) {
+          Write-Host ("::warning title=Shard plan is stale::Shard $env:SHARD_NAME took {0:n0} minutes against {1} planned. Run python Tools/_WG/Ci/shards.py and commit shards.json." -f $minutes, $env:SHARD_MINUTES)
+        }
         exit $code
       env:
         # Through the environment, so the filter's quotes never meet the shell.
         SHARD_WHERE: ${{ matrix.shard.where }}
+        SHARD_NAME: ${{ matrix.shard.name }}
+        SHARD_MINUTES: ${{ matrix.shard.minutes }}
         # WOLFGATE END
 
     - name: Archive NUnit3 test results.

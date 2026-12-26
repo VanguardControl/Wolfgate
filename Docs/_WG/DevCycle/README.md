@@ -1,0 +1,111 @@
+# DevCycle
+
+The path a change takes from a worktree to `main`, and the tools for each step. Nothing in game.
+
+- `Tools/_WG/DevCycle/preflight.py` runs the quick pull request checks on the work in a checkout, committed or not,
+  and lists the workflows the change starts.
+- `Tools/_WG/DevCycle/ci_failures.py` says why a pull request is red and whether `main` fails the same way.
+- `Tools/_WG/DevCycle/worktrees.py` lists the worktrees with their pull requests and removes the finished ones.
+
+## The cycle
+
+| Step | Do | With |
+|---|---|---|
+| 1. Start | A worktree and a branch cut from `origin/main` | `git worktree add -b <branch> <folder> origin/main` |
+| 2. Build | Only when the change needs a build or a test run | `git submodule update --init --recursive` once; `test.ps1` builds before it runs |
+| 3. Test | The tests of the modules the branch touches | `Tools/_WG/Testing/test.ps1 -Changed` |
+| 4. Check | The checks that need no build | `python Tools/_WG/DevCycle/preflight.py` |
+| 5. Push | Once, with the work finished | A draft pull request while more pushes are coming |
+| 6. Read CI | Failed tests, and whether `main` has them too | `python Tools/_WG/DevCycle/ci_failures.py <pr>` |
+| 7. Clean up | After the merge | `python Tools/_WG/DevCycle/worktrees.py --remove-merged` |
+
+## What to run for which change
+
+| Change | Locally, before pushing | CI adds |
+|---|---|---|
+| C# in a module | `test.ps1 -Changed`; a new test for new logic ([Writing tests](../Testing/WRITING_TESTS.md)) | The whole suite, new warnings, packaging |
+| Client or Shared C#, XAML | The same, then start a real client and search its log for `Sandbox violation` | The packaged client is loaded on the official engine |
+| Prototypes | A headless server, its log searched for `[ERRO]` and `[FATL]`; then the YAML linter in Release | YAML Linter, the map prototype checker, the Shipyard tests |
+| Database model or migration | `test.ps1 -Test RollbackCoverageTest` | The whole suite |
+| Sprites | `preflight.py` (clothing shapes) | RSI validator, RSI diff comment |
+| Maps and ship grids | Nothing reliable on Windows | Map schema, map prototype checker, Shipyard tests |
+| Locale, docs, tools | `preflight.py` | Wolfgate Modules |
+| A workflow | Nothing; only a run on GitHub proves it | Itself, once pushed |
+
+The YAML linter builds in Release into the same `bin/` the tests use. Never run it beside a test run, and rebuild
+DebugOpt after it.
+
+## What a push costs
+
+Each push to a ready pull request against `main` starts every workflow its paths match. For a C# change that is
+about 160 runner-minutes: one build and nine test shards, three more builds for the linter, packaging and the map
+renderer, and the Shipyard tests when prototypes changed. GitHub runs 20 jobs at a time for the organization, and
+one run of Build & Test Debug takes 11, so pushes that land together wait for each other.
+
+- Push when the work is finished and `preflight.py` passes. Commit as often as you like; push in batches.
+- Keep a pull request a draft while more pushes are coming. The build, tests, linter and packaging wait until it is
+  marked ready, and start then. Wolfgate Modules runs on drafts too.
+- A pull request whose base is not `main` gets the lints only: no build, no tests, no packaging. Its tests run when
+  it is retargeted to `main`.
+- A new push to a pull request cancels the run of the one before.
+
+## Workflows that check a pull request
+
+| Workflow | Runs for | Takes | Catches |
+|---|---|---|---|
+| Build & Test Debug | Every ready pull request to `main` | 6 min build, then 9 shards of about 10 min each | Compile errors, new warnings in Wolfgate files, unit and integration tests except Shipyard |
+| Build & Run Shipyard Tests | Ship grids, `_WG` and entity prototypes, shipyard code | 11 min | Every vessel bought and checked |
+| YAML Linter | Every ready pull request | 9 min | Prototypes that don't validate |
+| Test Packaging | C#, XAML, build files, the engine | About 6 min | Packaging, and a client the official engine refuses |
+| Build & Test Map Renderer | Client and Shared code, the renderer, the engine | 12 min | A renderer that no longer builds or draws |
+| Wolfgate Modules | Every pull request, drafts too | 2 min | Module docs, markers, clothing shapes, numob trees, the engine gitlink |
+| Map file schema validator, RGA schema validator, CRLF Check | Every ready pull request | Under 3 min each | Malformed maps and attributions, CRLF in the commit |
+| Map Prototype Checker, RSI Validator | Maps and entity prototypes; sprites | Under 2 min each | Entities a map may not hold; broken RSIs |
+
+Build & Test Debug has one summary job of the same name. It fails when any shard or the warnings check fails.
+
+## Reading a red pull request
+
+```
+python Tools/_WG/DevCycle/ci_failures.py 1452
+```
+
+It prints every failed test with its message, and one line placing it against the last complete runs on `main`:
+
+- **main fails this too**: the failure came in with a merge. It is not the pull request's. Don't change the test
+  in an unrelated pull request, and don't push to get another run. `ci_failures.py --main` names the oldest run with
+  the failure; the fix is a pull request of its own.
+- **failed on main, passes since**: merge `main` into the branch and push.
+- **passes on main**: the pull request broke it, or the test fails by chance. `ci_failures.py --flakes` lists the
+  failed tests of recent runs by how many branches they failed on. A test that fails on branches that don't touch it
+  fails by chance: fix its cause ([Writing tests](../Testing/WRITING_TESTS.md)); a rerun only hides it.
+
+A job that failed without naming a test prints its error lines instead. "The hosted runner lost communication" is the
+runner out of memory, not a test: the shard's `memory.tsv` artifact shows which test the memory grew in.
+
+A run on `main` is never cancelled part way, so `main` always has a recent complete result. Merges that land while
+one runs share the next run.
+
+## Worktrees
+
+A worktree is about 1.3 GB, and its engine checkout and a build add 3 to 6 GB. `worktrees.py` marks a worktree
+removable when its pull request is merged, it holds exactly the merged commit, nothing in it is uncommitted and its
+last commit or checkout is a day old. `--remove-merged` removes those and keeps their branches; `--dry-run` shows
+the list first.
+
+<!-- WOLFGATE-GENERATED START -->
+<!-- Generated by python Tools/_WG/Ci/modules.py --write. Don't edit by hand. -->
+
+## Files
+
+### Tools
+
+- [`Tools/_WG/DevCycle/ci_failures.py`](../../../Tools/_WG/DevCycle/ci_failures.py)
+- [`Tools/_WG/DevCycle/preflight.py`](../../../Tools/_WG/DevCycle/preflight.py)
+- [`Tools/_WG/DevCycle/worktrees.py`](../../../Tools/_WG/DevCycle/worktrees.py)
+
+## Non-modular edits
+
+None.
+
+<!-- WOLFGATE-GENERATED END -->

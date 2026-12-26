@@ -10,7 +10,9 @@ Repository tooling run by GitHub Actions; nothing in game.
   in `modules.yml` (Starlight and MPL-2.0); `mpl-2.0.txt` lists the inherited MPL-2.0 files, found from Monolith's
   SPDX headers before its #2749 removed them and the files it added after that. `modules.yml` also lists the
   modules outside `_WG` and the edits that can't hold a marker. `test_modules.py` tests `--pr-check` in throwaway
-  repositories. `.github/workflows/wg-modules.yml` runs all three on every pull request.
+  repositories. `.github/workflows/wg-modules.yml` runs all three on every pull request. `--pr-check` compares the
+  base with `HEAD`; `--head <ref>` checks another commit, which `Tools/_WG/DevCycle/preflight.py` uses to check
+  uncommitted work.
 - `test_merge.py` merges the pull requests given to a manual publish run onto the checkout before packaging, and
   records the result in `Resources/Symphony/testmerges.json` and the build's version suffix.
 - `Content.Packaging` leaves the game's `.pdb` files out of the client download and puts them in every server package
@@ -23,9 +25,15 @@ Repository tooling run by GitHub Actions; nothing in game.
 - `.github/workflows/build-test-debug.yml` builds once in its `compile` job and hands the test binaries to nine
   shards. `shards.py` plans the shards from the NUnit XML of recent runs on main and writes `shards.json`, which the
   workflow reads: test groups (`_WG.<Module>`, else the first namespace or class under `Tests`) are packed to about
-  7 minutes each, with at most a third above the average test count, since memory grows with the tests a host has
-  run. The `rest` shard runs every test no other shard names, so new modules always run. Rerun
-  `python Tools/_WG/Ci/shards.py` and commit `shards.json` when one shard runs well past the others.
+  equal time, with at most a third above the average test count, since memory grows with the tests a host has
+  run. The `rest` shard runs every test no other shard names, so new modules always run, and it grows with every
+  module added. A shard that runs past 1.6 times its planned minutes puts a "Shard plan is stale" warning on the
+  run: rerun `python Tools/_WG/Ci/shards.py` and commit `shards.json`.
+- A push to `main` never cancels the Build & Test Debug run in progress there. The run finishes, and the merges that
+  landed meanwhile share one run after it, so `main` always has a recent complete result to compare a pull request
+  with (`Tools/_WG/DevCycle/ci_failures.py`).
+- `.github/workflows/test-packaging.yml` packages the server for `win-x64`, the one platform `publish.yml` ships,
+  then the client, and loads that client on the official engine.
 - `build_warnings.py` fails a pull request whose build gives a Wolfgate file a compiler or analyzer warning it didn't have.
   The ones left over are counted by file and code in `build_warnings.json`. Fix a new warning. The one to record is
   use of a type the engine has made obsolete while upstream's own code still needs it. After clearing old ones, take
@@ -84,6 +92,7 @@ Monolith's and Wolfgate's contributors to `Resources/Credits/GitHub.txt` and kee
   - v4.1.0 runs on a Node version GitHub dropped
   - a placeholder job that took a runner and reused the main test workflow's check name
 - [`.github/workflows/build-test-debug.yml`](../../../.github/workflows/build-test-debug.yml)
+  - a run on main finishes, so main always has a recent complete result; merges that land meanwhile share the next run
   - build once and hand the test binaries and the shard plan to the shards
   - v4.2.2 runs on a Node version GitHub dropped
   - v4.1.0 runs on a Node version GitHub dropped
@@ -132,12 +141,15 @@ Monolith's and Wolfgate's contributors to `Resources/Credits/GitHub.txt` and kee
   - Wolfgate ship grids
   - v3 runs on a Node version GitHub dropped
 - [`.github/workflows/nf-shipyard-tests.yml`](../../../.github/workflows/nf-shipyard-tests.yml)
+  - a new push ends the last one's run
+  - run when a draft is marked ready, since the job skips drafts
   - Wolfgate ship grids
   - Wolfgate vessels and entity prices, which sit in module folders
   - run when this workflow changes
   - main CI skips these tests, so shipyard code and test changes run them here
   - v4.2.2 runs on a Node version GitHub dropped
   - v4.1.0 runs on a Node version GitHub dropped
+  - report failure instead of skipping when the tests fail; a skipped check counts as passed
 - [`.github/workflows/no-submodule-update.yml`](../../../.github/workflows/no-submodule-update.yml)
   - rerun when labels change so an Engine Update label clears the check
   - deliberate engine bumps carry the Engine Update label
@@ -178,6 +190,7 @@ Monolith's and Wolfgate's contributors to `Resources/Credits/GitHub.txt` and kee
   - prototype and map edits don't change packaging; build files do
   - v4.2.2 runs on a Node version GitHub dropped
   - v4.1.0 runs on a Node version GitHub dropped
+  - package the platform publish.yml ships; the other three took seven minutes a run
 - [`.github/workflows/update-credits.yml`](../../../.github/workflows/update-credits.yml)
   - was Monolith-Station/Monolith
   - the pull request step pushes a branch and opens a pull request with the built-in token

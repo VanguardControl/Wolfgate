@@ -5,11 +5,13 @@ Runs the Wolfgate test suites locally as fast as possible.
 .DESCRIPTION
 Builds once (or skips the build with -NoBuild), then runs Content.Tests and Content.IntegrationTests straight from
 bin/ with --no-build, server GC and several NUnit workers (server/client pairs). The integration suite runs as two
-test-host processes at once: EntityTest alone, and everything else. A filtered run (-Test or -Where) is a single
+test-host processes at once: EntityTest alone, and everything else. A filtered run (-Test, -Where or -Changed) is a single
 process. Results land in test_results/<name>/; each run's summary line is printed.
 
 .EXAMPLE
 Tools/_WG/Testing/test.ps1                       # build, then the whole suite (CI's set: no ShipyardTest)
+Tools/_WG/Testing/test.ps1 -Changed              # the tests of the modules this branch touches
+Tools/_WG/Testing/test.ps1 -Changed -List        # only say what -Changed would run
 Tools/_WG/Testing/test.ps1 -Test MyFixture       # one fixture or test, by name substring
 Tools/_WG/Testing/test.ps1 -Where "test =~ 'Tests[.]_WG[.]Traders[.]'" -NoBuild
 Tools/_WG/Testing/test.ps1 -Unit                  # Content.Tests only, no server start
@@ -21,9 +23,16 @@ param(
     [string] $Test,
     # A raw NUnit where-expression (https://docs.nunit.org/articles/nunit/running-tests/Test-Selection-Language.html).
     [string] $Where,
+    # The tests of the Wolfgate modules changed against -Base, committed or not, and any changed test file outside
+    # _WG. Runs as one process.
+    [switch] $Changed,
+    # What -Changed compares with.
+    [string] $Base = 'origin/main',
+    # Print what would run, then stop before the build.
+    [switch] $List,
     # NUnit workers for the main integration process, i.e. server/client pairs kept alive at once. Each pair holds
-    # 2 to 3 GB and about two cores; 8 saturated a 12700K, 12 was no faster.
-    [int] $Workers = 8,
+    # 2 to 3 GB and about two cores; 8 saturated a 12700K, 12 was no faster. 0 sizes it from this machine.
+    [int] $Workers = 0,
     # Run the integration suite as one process with -Workers workers instead of sharding it.
     [switch] $NoShards,
     # Skip dotnet build; run whatever is in bin/.
@@ -60,6 +69,77 @@ if (-not $env:DOTNET_GCHeapCount) { $env:DOTNET_GCHeapCount = '6' }
 
 # Below-normal priority, inherited by dotnet and its test hosts, so the desktop and other work stay responsive.
 (Get-Process -Id $PID).PriorityClass = 'BelowNormal'
+
+# Pairs this machine can hold: one per two logical cores and per 4 GB above the 16 GB that EntityTest's process, the
+# build and the desktop need. 8 at most, as measured; 2 at least, as CI runs.
+function Get-DefaultWorkers {
+    $gb = [math]::Round([GC]::GetGCMemoryInfo().TotalAvailableMemoryBytes / 1GB)
+    $byMemory = [math]::Floor(($gb - 16) / 4)
+    $byCores = [math]::Floor([Environment]::ProcessorCount / 2)
+    return [int] [math]::Max(2, [math]::Min(8, [math]::Min($byMemory, $byCores)))
+}
+if ($Workers -le 0) { $Workers = Get-DefaultWorkers }
+
+# The where-clause for -Changed, and which suites have anything to run for it.
+function Get-ChangedSelection {
+    $mergeBase = git -C $root merge-base $Base HEAD
+    if ($LASTEXITCODE -ne 0) { throw "no merge base with $Base; fetch it first" }
+    $files = @(git -C $root diff --name-only $mergeBase 2>$null) + @(git -C $root ls-files --others --exclude-standard)
+    $modules = @($files | ForEach-Object { if ($_ -match '(?:^|/)_WG/([^/]+)/') { $Matches[1] } } | Sort-Object -Unique)
+    # Changed test files outside _WG are picked by class name, which is the file's.
+    $fixtures = @($files | Where-Object { $_ -match '^Content\.(IntegrationTests|Tests)/' -and $_ -notmatch '/_WG/' -and $_ -match 'Tests?\.cs$' } |
+        ForEach-Object { [IO.Path]::GetFileNameWithoutExtension($_) } | Sort-Object -Unique)
+    $integration = @($modules | Where-Object { Test-Path (Join-Path $root "Content.IntegrationTests/Tests/_WG/$_") })
+    $unit = @($modules | Where-Object { Test-Path (Join-Path $root "Content.Tests/_WG/$_") })
+    $untested = @($modules | Where-Object { $_ -notin $integration -and $_ -notin $unit -and
+        (Test-Path (Join-Path $root "Content.Server/_WG/$_"), (Join-Path $root "Content.Shared/_WG/$_"), (Join-Path $root "Content.Client/_WG/$_")) -contains $true })
+    $other = @($files | Where-Object { $_ -match '\.(cs|xaml)$' -and $_ -notmatch '/_WG/' -and $_ -notmatch '^Content\.(IntegrationTests|Tests)/' })
+
+    $parts = @()
+    $tested = @($integration + $unit | Sort-Object -Unique)
+    if ($tested) { $parts += "test =~ '[.]_WG[.]($($tested -join '|'))[.]'" }
+    if ($fixtures) { $parts += "test =~ '[.]($($fixtures -join '|'))[.]'" }
+    Write-Host ("changed against {0}: {1} files, modules: {2}" -f $Base, $files.Count, $(if ($modules) { $modules -join ', ' } else { 'none' }))
+    if ($untested) { Write-Host "  no tests yet for: $($untested -join ', ')" }
+    if ($other) { Write-Host "  $($other.Count) changed code files outside _WG are not mapped to tests; pick theirs with -Test" }
+    return @{
+        Where       = $parts -join ' || '
+        Unit        = [bool] ($unit -or ($fixtures -and ($files -match '^Content\.Tests/')))
+        Integration = [bool] ($integration -or ($fixtures -and ($files -match '^Content\.IntegrationTests/')))
+    }
+}
+
+$selection = $null
+if ($Changed) {
+    $selection = Get-ChangedSelection
+    if (-not $selection.Where) {
+        Write-Host 'no tests belong to the changed files; nothing to run'
+        exit 0
+    }
+    if (-not $selection.Unit) { $Integration = $true }
+    if (-not $selection.Integration) { $Unit = $true }
+}
+
+# What each suite is filtered by. -Test is a literal substring: escape it for the regex. NUnit hands the escapes
+# through untouched and has no escape for its own string delimiter, so a quote can't be matched this way.
+$clauses = @()
+if ($Test) {
+    if ($Test.Contains("'")) { throw '-Test cannot contain a quote; use -Where with a "-delimited string' }
+    $clauses += "test =~ '$([regex]::Escape($Test))'"
+}
+if ($Where) { $clauses += "($Where)" }
+if ($selection) { $clauses += "($($selection.Where))" }
+$unitWhere = $clauses -join ' && '
+if (-not $Shipyard) { $clauses += "test !~ ShipyardTest" }
+$integrationWhere = $clauses -join ' && '
+$filtered = [bool] ($Test -or $Where -or $Changed)
+
+if ($List) {
+    Write-Host "workers: $Workers"
+    if (-not $Integration) { Write-Host "unit: $(if ($unitWhere) { $unitWhere } else { 'every test' })" }
+    if (-not $Unit) { Write-Host "integration: $(if ($integrationWhere) { $integrationWhere } else { 'every test' })$(if (-not ($NoShards -or $filtered)) { '  (EntityTest in a process of its own)' })" }
+    exit 0
+}
 
 function Invoke-Build {
     $sw = [Diagnostics.Stopwatch]::StartNew()
@@ -157,18 +237,6 @@ try {
     New-Item -ItemType Directory -Force $results | Out-Null
     if (-not $NoBuild) { Invoke-Build }
 
-    $clauses = @()
-    if ($Test) {
-        # A literal substring: escape it for the regex. NUnit hands the escapes through untouched and has no escape
-        # for its own string delimiter, so a quote can't be matched this way.
-        if ($Test.Contains("'")) { throw '-Test cannot contain a quote; use -Where with a "-delimited string' }
-        $clauses += "test =~ '$([regex]::Escape($Test))'"
-    }
-    if ($Where) { $clauses += "($Where)" }
-    $unitWhere = $clauses -join ' && '
-    if (-not $Shipyard) { $clauses += "test !~ ShipyardTest" }
-    $integrationWhere = $clauses -join ' && '
-
     $ok = $true
     $testsRun = 0
     if (-not $Integration) {
@@ -176,7 +244,7 @@ try {
     }
     if (-not $Unit) {
         $project = 'Content.IntegrationTests/Content.IntegrationTests.csproj'
-        if ($NoShards -or $Test -or $Where) {
+        if ($NoShards -or $filtered) {
             $ok = (Invoke-Suite 'integration' (Get-TestArgs $project 'integration' $integrationWhere $Workers)) -and $ok
         }
         else {
@@ -191,7 +259,7 @@ try {
         }
     }
 
-    if (($Test -or $Where) -and $testsRun -eq 0) {
+    if ($filtered -and $testsRun -eq 0) {
         # dotnet test exits 0 when a filter matches nothing; a typo in the name must not look like a pass.
         Write-Host 'no test matched the filter'
         $ok = $false

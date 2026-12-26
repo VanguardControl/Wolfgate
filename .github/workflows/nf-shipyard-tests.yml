@@ -1,7 +1,14 @@
 name: Build & Run Shipyard Tests
 
+# WOLFGATE(Ci) START: a new push ends the last one's run
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+# WOLFGATE END
+
 on:
   pull_request:
+    types: [ opened, reopened, synchronize, ready_for_review ] # WOLFGATE(Ci): run when a draft is marked ready, since the job skips drafts
     branches: [ "main" ]
     paths:
       - "Resources/SharedMaps/_Mono/Shuttles/**/*.yml" # Ship grids, Mono - set to mono files
@@ -58,7 +65,12 @@ jobs:
     name: Build & Run Shipyard Tests
     needs:
       - build
+    # WOLFGATE(Ci) START: report failure instead of skipping when the tests fail; a skipped check counts as passed
+    if: always() && github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     steps:
+      # - name: CI succeeded
+      #   run: exit 0
       - name: CI succeeded
-        run: exit 0
+        run: test "${{ needs.build.result }}" = "success"
+    # WOLFGATE END
