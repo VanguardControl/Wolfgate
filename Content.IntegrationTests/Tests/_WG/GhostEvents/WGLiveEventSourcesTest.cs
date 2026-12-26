@@ -227,6 +227,13 @@ public sealed class WGLiveEventSourcesTest
             Sample(pair);
             Assert.That(Rows(pair, "wg-live-event-station").Single().Detail, Does.Contain("Outpost").And.Contain("3 people"));
 
+            // Caelestinus Central always has people on it.
+            var id = poi.Id;
+            poi.Id = "Frontier";
+            Sample(pair);
+            Assert.That(Rows(pair, "wg-live-event-station"), Is.Empty, "Caelestinus Central is listed as busy.");
+            poi.Id = id;
+
             try
             {
                 server.CfgMan.SetCVar(WGLiveEventCVars.GatheringPeople, 3);
