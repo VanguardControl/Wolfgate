@@ -1,7 +1,9 @@
 using System.Linq;
 using Content.Server.Construction.Components;
 using Content.Server.Power.EntitySystems;
+using Content.Server._WG.ShipAi;
 using Content.Shared._WG.Cyborgs;
+using Content.Shared._WG.ShipAi;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Interaction;
 using Content.Shared.Popups;
@@ -29,6 +31,8 @@ public sealed partial class WGAiSystemsMenuSystem : EntitySystem
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private UserInterfaceSystem _ui = default!;
     [Dependency] private WGAiAlarmSystem _alarms = default!;
+    [Dependency] private WGAiCoreExitSystem _exits = default!;
+    [Dependency] private WGAiShipNameSystem _shipNames = default!;
 
     public override void Initialize()
     {
@@ -42,6 +46,8 @@ public sealed partial class WGAiSystemsMenuSystem : EntitySystem
             subs.Event<WGAiViewAlarmMessage>(OnViewAlarm);
             subs.Event<WGAiMuteAlarmsMessage>(OnMute);
             subs.Event<WGAiRefreshSystemsMessage>(OnRefresh);
+            subs.Event<WGAiRenameShipMessage>(OnRenameShip);
+            subs.Event<WGAiLeaveCoreMessage>(OnLeaveCore);
         });
     }
 
@@ -66,6 +72,22 @@ public sealed partial class WGAiSystemsMenuSystem : EntitySystem
         args.Handled = true;
         if (!_alarms.ViewLatest(ent))
             TellWhyNoView(ent);
+    }
+
+    private void OnRenameShip(Entity<StationAiHeldComponent> ent, ref WGAiRenameShipMessage args)
+    {
+        if (args.Actor != ent.Owner)
+            return;
+
+        var renamed = _shipNames.TryRename(ent, args.Name, out var answer);
+        _popup.PopupCursor(answer, ent, renamed ? PopupType.Medium : PopupType.MediumCaution);
+        UpdateAlarms(ent);
+    }
+
+    private void OnLeaveCore(Entity<StationAiHeldComponent> ent, ref WGAiLeaveCoreMessage args)
+    {
+        if (args.Actor == ent.Owner)
+            _exits.LeaveNow(ent);
     }
 
     private void OnRefresh(Entity<StationAiHeldComponent> ent, ref WGAiRefreshSystemsMessage args)
@@ -181,6 +203,9 @@ public sealed partial class WGAiSystemsMenuSystem : EntitySystem
     private void SetState(EntityUid ai, WGAiSystemsState state)
     {
         _alarms.Fill(ai, state);
+        state.ShipName = _shipNames.TryGetOwnShip(ai, out var ship) ? ship.Comp.ShuttleName : null;
+        state.CanLeave = HasComp<WGAiLeaveCoreComponent>(ai);
+        state.CoreStaysEmpty = HasComp<WGShipAiBrainComponent>(ai);
         _ui.SetUiState(ai, WGAiSystemsUiKey.Key, state);
     }
 }
