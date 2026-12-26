@@ -11,8 +11,6 @@ namespace Content.Client._WG.Modsuits.RadialSelector;
 public sealed partial class RadialSelectorMenuBUI(EntityUid owner, Enum uiKey)
     : BasedRadialSelectorMenuBUI(owner, uiKey)
 {
-
-
     private readonly RadialMenu _menu = new()
     {
         HorizontalExpand = true,
@@ -22,8 +20,6 @@ public sealed partial class RadialSelectorMenuBUI(EntityUid owner, Enum uiKey)
         BackButtonStyleClass = "RadialMenuBackButton",
         CloseButtonStyleClass = "RadialMenuCloseButton"
     };
-
-
 
     protected override void Open()
     {
