@@ -60,7 +60,7 @@
 - type: wgVerbEntry
   id: WGVerbOpenClose
   texts: [ verb-common-open, verb-common-close ]
-  icon: box-open
+  icon: door-open
 
 - type: wgVerbEntry
   id: WGVerbLock
@@ -81,7 +81,7 @@
   id: WGVerbFollow
   texts: [ verb-follow-text ]
   group: WGVerbGroupInteract
-  icon: eye
+  icon: shoe-prints
 
 - type: wgVerbEntry
   id: WGVerbUnrestrain
@@ -160,7 +160,7 @@
   id: WGVerbRejuvenate
   texts: [ rejuvenate-verb-get-data-text ]
   category: verb-categories-debug
-  icon: heart-pulse
+  icon: wand-magic-sparkles
 
 - type: wgVerbEntry
   id: WGVerbFreeze
@@ -196,7 +196,7 @@
   id: WGVerbSetOutfit
   texts: [ set-outfit-verb-get-data-text ]
   category: verb-categories-debug
-  icon: shirt
+  icon: vest
 
 - type: wgVerbEntry
   id: WGVerbEntityLogs

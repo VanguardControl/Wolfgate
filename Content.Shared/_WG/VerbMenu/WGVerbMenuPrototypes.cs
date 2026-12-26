@@ -108,6 +108,10 @@ public sealed partial class WGVerbTargetPrototype : IPrototype
     [DataField]
     public List<ProtoId<WGVerbEntryPrototype>> Quick = new();
 
+    /// <summary>The quick row staff start with, if it is another one.</summary>
+    [DataField]
+    public List<ProtoId<WGVerbEntryPrototype>> StaffQuick = new();
+
     /// <summary>The short actions at the top of the staff block, greyed when they don't apply.</summary>
     [DataField]
     public List<ProtoId<WGVerbEntryPrototype>> StaffActions = new();

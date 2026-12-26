@@ -24,6 +24,7 @@ public sealed class WGVerbMenuHeading : Control
     {
         Title = name;
         SetHeight = HeadingHeight;
+        HorizontalExpand = true;
 
         var glyph = WGFontAwesome.Label(icon, 10);
         glyph.AddStyleClass(StyleClassHeading);
@@ -34,6 +35,7 @@ public sealed class WGVerbMenuHeading : Control
         {
             Orientation = BoxContainer.LayoutOrientation.Horizontal,
             Margin = new Thickness(8, 2, 8, 0),
+            SeparationOverride = 6,
             Children =
             {
                 glyph,

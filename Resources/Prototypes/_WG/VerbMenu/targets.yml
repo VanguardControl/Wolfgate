@@ -15,6 +15,21 @@
   - WGVerbSetOutfit
 
 - type: wgVerbTarget
+  id: WGVerbTargetGhost
+  name: wg-verb-menu-target-ghost
+  order: 5
+  components: [ Ghost ]
+  quick: [ WGVerbExamine, WGVerbFollow, WGVerbPoint ]
+  staffQuick: [ WGVerbExamine, WGVerbPlayerPanel, WGVerbTeleportHere, WGVerbViewVariables ]
+  staffActions:
+  - WGVerbPlayerPanel
+  - WGVerbViewVariables
+  - WGVerbTeleportHere
+  - WGVerbMessage
+  - WGVerbEntityLogs
+  - WGVerbDelete
+
+- type: wgVerbTarget
   id: WGVerbTargetItem
   name: wg-verb-menu-target-item
   order: 10

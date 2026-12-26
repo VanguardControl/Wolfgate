@@ -19,10 +19,12 @@
                 StyleClasses="contextMenuIconLabel"
                 Visible="false"/>
         </bodyRig:BodyRigSpriteView> <!-- WOLFGATE(BodyRig) -->
+        <!-- WOLFGATE(VerbMenu): the text stands left in a row that is wider than it, with HorizontalAlignment -->
         <RichTextLabel
             Name="Label"
             MaxWidth="300"
             HorizontalExpand="True"
+            HorizontalAlignment="Left"
             VerticalAlignment="Center"
             Margin ="4 0 4 0"/>
         <TextureRect

@@ -58,6 +58,9 @@ public sealed partial class ContextMenuPopup
         }
     }
 
+    /// <summary>What the list scrolls in, for tests.</summary>
+    public ScrollContainer ListArea => Scroll;
+
     /// <summary>The list on show.</summary>
     public GridContainer ActiveBody => ShowsResults ? Results : MenuBody;
 

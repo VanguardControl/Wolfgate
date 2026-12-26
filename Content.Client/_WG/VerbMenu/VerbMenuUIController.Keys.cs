@@ -23,6 +23,9 @@ public sealed partial class VerbMenuUIController
     /// <summary>The row picked with the arrow keys.</summary>
     private ContextMenuElement? _wgSelected;
 
+    /// <summary>The quick button picked with the arrow keys. Only one of the two is set.</summary>
+    private int? _wgQuickSelected;
+
     private void WgStartKeys()
     {
         if (_wgListens)
@@ -73,6 +76,22 @@ public sealed partial class VerbMenuUIController
         // Holding Enter must not go on to confirm what it opened.
         if (repeat && key is (Key.Return or Key.NumpadEnter))
             return true;
+
+        // Left and Right go along the quick buttons once the arrows are on them.
+        if (_wgQuickSelected is { } quick && menu == OpenMenu)
+        {
+            if (key is (Key.Left or Key.Right) && (searching || !WgIsWalkKey(key)))
+            {
+                WgStepQuick(quick, key == Key.Right ? 1 : -1);
+                return true;
+            }
+
+            if (key is (Key.Return or Key.NumpadEnter) && _wgTop is { Disposed: false } top)
+            {
+                WgPressQuick(top.Quick[quick]);
+                return true;
+            }
+        }
 
         switch (key)
         {
@@ -169,6 +188,11 @@ public sealed partial class VerbMenuUIController
     {
         if (_wgSelected != null)
             _wgSelected.KeySelected = false;
+        if (_wgQuickSelected != null)
+        {
+            _wgQuickSelected = null;
+            _wgTop?.SetKeyed(null);
+        }
 
         _wgSelected = element;
         if (element == null)
@@ -178,19 +202,42 @@ public sealed partial class VerbMenuUIController
         menu.ScrollTo(element);
     }
 
-    /// <summary>Picks the next row that can be pressed, down (1) or up (-1), round the ends.</summary>
+    private void WgSelectQuick(ContextMenuPopup menu, int slot)
+    {
+        WgSelect(menu, null);
+        _wgQuickSelected = slot;
+        _wgTop?.SetKeyed(slot);
+    }
+
+    private void WgStepQuick(int slot, int step)
+    {
+        if (OpenMenu is not { } menu || WgQuickCount(menu) is not (> 0 and var count))
+            return;
+
+        WgSelectQuick(menu, (slot + step + count) % count);
+    }
+
+    /// <summary>How many quick buttons stand above a menu's rows, greyed ones included: their tooltip says why they are.</summary>
+    private int WgQuickCount(ContextMenuPopup menu)
+    {
+        return menu == OpenMenu && !menu.ShowsResults && !_wgCompact && _wgTop is { Disposed: false } top
+            ? top.Quick.Count(button => button.Visible)
+            : 0;
+    }
+
+    /// <summary>Picks the next row that can be pressed, down (1) or up (-1), round the ends by way of the quick buttons.</summary>
     private void WgSelectNext(ContextMenuPopup menu, int step)
     {
         var rows = menu.ActiveBody.Children.OfType<ContextMenuElement>().Where(row => row.Visible && !row.Disabled).ToList();
-        if (rows.Count == 0)
+        var at = _wgSelected == null ? -1 : rows.IndexOf(_wgSelected);
+        var next = at < 0 ? step > 0 ? 0 : rows.Count - 1 : at + step;
+        if ((next < 0 || next >= rows.Count) && (at >= 0 || _wgQuickSelected == null) && WgQuickCount(menu) > 0)
         {
-            WgSelect(menu, null);
+            WgSelectQuick(menu, 0);
             return;
         }
 
-        var at = _wgSelected == null ? -1 : rows.IndexOf(_wgSelected);
-        var next = at < 0 ? step > 0 ? 0 : rows.Count - 1 : (at + step + rows.Count) % rows.Count;
-        WgSelect(menu, rows[next]);
+        WgSelect(menu, rows.Count == 0 ? null : rows[(next + rows.Count) % rows.Count]);
     }
 
     private void WgPressSelected(ContextMenuElement element)
