@@ -73,6 +73,8 @@ public sealed class WGVerbMenuTest : InteractionTest
   id: WGVerbMenuTestBag
   name: late bag
   components:
+  - type: Item
+    size: Huge
   - type: Storage
     maxItemSize: Huge
     quickInsert: true
