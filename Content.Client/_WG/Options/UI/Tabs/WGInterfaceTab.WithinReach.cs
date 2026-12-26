@@ -44,12 +44,6 @@ public sealed partial class WGInterfaceTab
     }
 
     /// <summary>The menu is kept while the player comes to have admin rights or loses them, so this is asked at each opening.</summary>
-    protected override void EnteredTree()
-    {
-        base.EnteredTree();
-        WgShowAdminOption();
-    }
-
     private void WgShowAdminOption()
     {
         WithinReachAdminCheckBox.Visible = IoCManager.Resolve<IClientAdminManager>() is ClientAdminManager { WgHasRights: true };

@@ -25,5 +25,6 @@ public sealed partial class WGInterfaceTab
     {
         base.EnteredTree();
         VerbMenuQuickButton.Disabled = WgVerbMenu() == null;
+        WgShowAdminOption();
     }
 }
