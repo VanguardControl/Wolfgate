@@ -127,10 +127,12 @@ itself, the gripper, carried mech gear, harpoon guns, rope and anchor eyes, modu
   A core kept for a crew's AI opening (`WGAiCoreReserved`, module ShipAi) stays closed while it is kept.
   A core on an NPC encounter hull (`WGNoGhostRolesComponent` on the grid) is never reopened; one rebuilt there by a
   ship repair loses its ghost role as it spawns (`WGNoGhostRolesSystem`), and the check takes off any left over.
-- **Leaving a core** (`WGAiCoreExitSystem`, `WGAiLeaveCore`): every ship and faction AI can leave from its Ship Systems
-  window. One that came by a ghost role also has a Leave Core action; one that started as its ship's AI hasn't. Both ask
-  first and then ghost the player. They can't return to that mind, but once the core is open to ghosts again they can take its ghost
-  role like anyone else, as a new character.
+- **Leaving a core** (`WGAiCoreExitSystem`): an AI right-clicks its own core, or the cyborg it is out in, and picks Leave Core. A
+  window (`WGAiLeaveEui`) says what becomes of the player and of the AI's role, and its button has to be pressed twice. The entry is there in any
+  core, also a loose one or one without power: the AI looks out of such a core, so it is in the middle of the screen. A
+  player who becomes a ghost can't return to that mind, but once the core is open to ghosts again they can take its ghost
+  role like anyone else, as a new character. No action on the bar of an AI or a cyborg ends its role
+  (`WGAiLeaveTest.NoActionEndsTheRoleTest`).
 - **Sight and reach** (`SharedStationAiSystem.WGSight`, `StationAiVisionSystem.WGOtherWalls`): `WGSees` answers whether an
   AI sees a tile, by its ship's cameras or by a hologram that sees farther than they do. The walls and shut doors of a
   ship alongside block sight; only ships within the view are asked. A camera whose AI wire is cut stays dark when its
@@ -255,6 +257,7 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
 - [`Content.Server/_WG/Cyborgs/WGAiDoorSystem.cs`](WGAiDoorSystem.cs)
 - [`Content.Server/_WG/Cyborgs/WGAiEyeSystem.cs`](WGAiEyeSystem.cs)
 - [`Content.Server/_WG/Cyborgs/WGAiHologramSystem.cs`](WGAiHologramSystem.cs)
+- [`Content.Server/_WG/Cyborgs/WGAiLeaveEui.cs`](WGAiLeaveEui.cs)
 - [`Content.Server/_WG/Cyborgs/WGAiNameSystem.cs`](WGAiNameSystem.cs)
 - [`Content.Server/_WG/Cyborgs/WGAiOverwatchEyeComponent.cs`](WGAiOverwatchEyeComponent.cs)
 - [`Content.Server/_WG/Cyborgs/WGAiOverwatchSystem.cs`](WGAiOverwatchSystem.cs)
@@ -293,7 +296,7 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
 - [`Content.Shared/_WG/Cyborgs/StationAiVisionSystem.WGOtherWalls.cs`](../../../Content.Shared/_WG/Cyborgs/StationAiVisionSystem.WGOtherWalls.cs)
 - [`Content.Shared/_WG/Cyborgs/WGAiEyeComponent.cs`](../../../Content.Shared/_WG/Cyborgs/WGAiEyeComponent.cs)
 - [`Content.Shared/_WG/Cyborgs/WGAiHologramActionEvent.cs`](../../../Content.Shared/_WG/Cyborgs/WGAiHologramActionEvent.cs)
-- [`Content.Shared/_WG/Cyborgs/WGAiLeaveCoreComponent.cs`](../../../Content.Shared/_WG/Cyborgs/WGAiLeaveCoreComponent.cs)
+- [`Content.Shared/_WG/Cyborgs/WGAiLeaveEuiState.cs`](../../../Content.Shared/_WG/Cyborgs/WGAiLeaveEuiState.cs)
 - [`Content.Shared/_WG/Cyborgs/WGAiSystemsUi.cs`](../../../Content.Shared/_WG/Cyborgs/WGAiSystemsUi.cs)
 - [`Content.Shared/_WG/Cyborgs/WGBorgCartridgeSlotSystem.cs`](../../../Content.Shared/_WG/Cyborgs/WGBorgCartridgeSlotSystem.cs)
 - [`Content.Shared/_WG/Cyborgs/WGBorgIdCardComponent.cs`](../../../Content.Shared/_WG/Cyborgs/WGBorgIdCardComponent.cs)
@@ -305,7 +308,6 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
 - [`Content.Shared/_WG/Cyborgs/WGBorgRescueSystem.cs`](../../../Content.Shared/_WG/Cyborgs/WGBorgRescueSystem.cs)
 - [`Content.Shared/_WG/Cyborgs/WGBorgSelfInstallDoAfterEvent.cs`](../../../Content.Shared/_WG/Cyborgs/WGBorgSelfInstallDoAfterEvent.cs)
 - [`Content.Shared/_WG/Cyborgs/WGBorgStackRefillComponent.cs`](../../../Content.Shared/_WG/Cyborgs/WGBorgStackRefillComponent.cs)
-- [`Content.Shared/_WG/Cyborgs/WGLeaveAiCoreActionEvent.cs`](../../../Content.Shared/_WG/Cyborgs/WGLeaveAiCoreActionEvent.cs)
 
 ### Client
 
@@ -313,6 +315,8 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
 - [`Content.Client/_WG/Cyborgs/StationAiOverlay.Loose.cs`](../../../Content.Client/_WG/Cyborgs/StationAiOverlay.Loose.cs)
 - [`Content.Client/_WG/Cyborgs/StationAiOverlay.Overwatch.cs`](../../../Content.Client/_WG/Cyborgs/StationAiOverlay.Overwatch.cs)
 - [`Content.Client/_WG/Cyborgs/StationAiSystem.WGDoors.cs`](../../../Content.Client/_WG/Cyborgs/StationAiSystem.WGDoors.cs)
+- [`Content.Client/_WG/Cyborgs/WGAiLeaveEui.cs`](../../../Content.Client/_WG/Cyborgs/WGAiLeaveEui.cs)
+- [`Content.Client/_WG/Cyborgs/WGAiLeaveWindow.cs`](../../../Content.Client/_WG/Cyborgs/WGAiLeaveWindow.cs)
 - [`Content.Client/_WG/Cyborgs/WGAiSpotlightSystem.cs`](../../../Content.Client/_WG/Cyborgs/WGAiSpotlightSystem.cs)
 - [`Content.Client/_WG/Cyborgs/WGAiSystemsBoundUserInterface.cs`](../../../Content.Client/_WG/Cyborgs/WGAiSystemsBoundUserInterface.cs)
 - [`Content.Client/_WG/Cyborgs/WGAiSystemsWindow.cs`](../../../Content.Client/_WG/Cyborgs/WGAiSystemsWindow.cs)
@@ -346,6 +350,7 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiDoorTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiDoorTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiEyeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiEyeTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiFaultsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiFaultsTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiLeaveTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiLeaveTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiShipCyborgTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiShipCyborgTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiSystemsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiSystemsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiTestHelpers.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiTestHelpers.cs)
@@ -354,7 +359,6 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
 
 ### Prototypes
 
-- [`Resources/Prototypes/_WG/Cyborgs/ai_actions.yml`](../../../Resources/Prototypes/_WG/Cyborgs/ai_actions.yml)
 - [`Resources/Prototypes/_WG/Cyborgs/ai_holograms.yml`](../../../Resources/Prototypes/_WG/Cyborgs/ai_holograms.yml)
 - [`Resources/Prototypes/_WG/Cyborgs/ai_link_lathe.yml`](../../../Resources/Prototypes/_WG/Cyborgs/ai_link_lathe.yml)
 - [`Resources/Prototypes/_WG/Cyborgs/ai_ship.yml`](../../../Resources/Prototypes/_WG/Cyborgs/ai_ship.yml)
@@ -521,7 +525,6 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
   - the AI picks its hologram
   - the ship's consoles and alarms in one menu
   - moves the AI's view to the latest alarm
-  - an AI can leave the round
   - the hologram menu
   - the ship systems menu
   - the jetpack module carries its items

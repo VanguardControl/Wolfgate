@@ -1,6 +1,9 @@
 #nullable enable
+using System.Linq;
 using Content.Shared.Silicons.StationAi;
+using Content.Shared.Verbs;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Localization;
 using Robust.Shared.Map;
 
 namespace Content.IntegrationTests.Tests._WG.Cyborgs;
@@ -19,6 +22,13 @@ public static class WGAiTestHelpers
         Assert.That(entMan.System<SharedStationAiSystem>().TryGetHeld(new Entity<StationAiCoreComponent?>(core, null), out var brain),
             "The core spawned empty.");
         return brain;
+    }
+
+    /// <summary>The right-click entry on an entity with which an AI's player leaves the core, or null if this user gets none.</summary>
+    public static Verb? LeaveVerb(IEntityManager entMan, EntityUid target, EntityUid user)
+    {
+        return entMan.System<SharedVerbSystem>().GetLocalVerbs(target, user, typeof(InteractionVerb))
+            .FirstOrDefault(verb => verb.Text == Loc.GetString("wg-ai-core-leave-title"));
     }
 
     /// <summary>Nobody looks through something that is deleted.</summary>

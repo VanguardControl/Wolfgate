@@ -103,7 +103,7 @@ public sealed partial class WGRoundSetupLobbyTest
 
     /// <summary>
     /// The AI goes by its character's cyborg name everywhere, its unnamed ship gets the name a shipyard would give it, and
-    /// it can rename the ship. Leaving the core isn't on its action bar.
+    /// it can rename the ship. It leaves the core by a right-click.
     /// </summary>
     [Test]
     public async Task AiLeaderNamesItselfAndItsShip()
@@ -152,8 +152,8 @@ public sealed partial class WGRoundSetupLobbyTest
                 Assert.That(em.GetComponent<ShuttleDeedComponent>(card).ShuttleName, Is.EqualTo("Second Wind"));
                 Assert.That(Name(server.System<StationSystem>().GetOwningStation(ship)!.Value), Is.EqualTo(Name(ship)));
 
-                Assert.That(WGAiFaultsTest.HasLeaveAction(em, ai), Is.False, "Leaving the core is on the action bar of a ship's own AI.");
-                Assert.That(em.HasComponent<WGAiLeaveCoreComponent>(ai), Is.True, "A ship's own AI has no way out of its core.");
+                Assert.That(WGAiTestHelpers.LeaveVerb(em, core, ai), Is.Not.Null, "A ship's own AI has no way out of its core.");
+                Assert.That(server.System<WGAiCoreGhostRoleSystem>().RoleAfter(ai), Is.EqualTo(WGAiRoleAfter.None), "A ship's own AI is told that ghosts can take it.");
             });
         });
     }

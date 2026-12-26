@@ -370,7 +370,7 @@ public sealed class WGAiFaultsTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>An AI that came by a ghost role can leave by its action, and doesn't own the ship it is in.</summary>
+    /// <summary>An AI that came by a ghost role doesn't own the ship it is in.</summary>
     [Test]
     public async Task GhostRoleAiTest()
     {
@@ -382,20 +382,11 @@ public sealed class WGAiFaultsTest
         {
             var before = entMan.GetComponent<MetaDataComponent>(map.Grid.Owner).EntityName;
             var brain = WGAiTestHelpers.SpawnAi(entMan, map.GridCoords);
-            Assert.That(HasLeaveAction(entMan, brain), Is.True);
-
             Assert.That(entMan.System<WGAiShipNameSystem>().TryRename(brain, "Mine Now", out _), Is.False, "An AI renamed a ship it doesn't own.");
             Assert.That(entMan.GetComponent<MetaDataComponent>(map.Grid.Owner).EntityName, Is.EqualTo(before));
         });
 
         await pair.CleanReturnAsync();
-    }
-
-    /// <summary>Whether an AI has the action that leaves its core on its bar.</summary>
-    public static bool HasLeaveAction(IEntityManager entMan, EntityUid ai)
-    {
-        return entMan.GetComponent<ActionsComponent>(ai).Actions
-            .Any(action => entMan.GetComponent<MetaDataComponent>(action).EntityPrototype?.ID == "WGActionLeaveAiCore");
     }
 
     private static bool Sees(IEntityManager entMan, TestMapData map, EntityUid ai, int x, bool fastPath = false)
