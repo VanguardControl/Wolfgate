@@ -1,0 +1,6 @@
+# What people decided about single items: a given class, Leave Alone, labels, a note.
+- type: wgBalanceEntry
+  id: WGBalanceEntryMurasama
+  item: WeaponMurasama
+  leaveAlone: true
+  note: An admin's toy.
