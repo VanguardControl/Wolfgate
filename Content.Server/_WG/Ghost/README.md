@@ -55,6 +55,10 @@ only, and the client drops that list when they step down. Everybody else's list 
 to its owner by account, which would show that two characters are one player: their link needs a listed character with the
 name on the deed.
 
+**Whose somebody is.** A person's faction is the company they spawned with, whatever card they carry. Somebody without one, such as
+a cyborg that was built, goes by the ID card in their ID slot or, for a cyborg, in its hands and modules; a spare card counts
+for the job it was printed for. An AI, and a cyborg an AI is out in, goes by the ship or station of its core if there is no card.
+
 **Places.** The sections and their order are `wgGhostPlaces` prototypes (`Resources/Prototypes/_WG/Ghost/places.yml`):
 Caelestinus, factions, nodes and anchors, planets, stations and outposts, planet sites, wrecks, then objects. A place sorts
 itself by what it is (`WGGhostPlaceKind`). It is a faction's when its grid carries a company or most of the jobs it offers
@@ -143,6 +147,7 @@ The lines show in the client console and in the launcher's `logs/client.stdout.l
 - [`Content.Server/_WG/Ghost/GhostOrbitSystem.GameMode.cs`](GhostOrbitSystem.GameMode.cs)
 - [`Content.Server/_WG/Ghost/GhostOrbitSystem.Grouping.cs`](GhostOrbitSystem.Grouping.cs)
 - [`Content.Server/_WG/Ghost/GhostOrbitSystem.LiveEvents.cs`](GhostOrbitSystem.LiveEvents.cs)
+- [`Content.Server/_WG/Ghost/GhostOrbitSystem.People.cs`](GhostOrbitSystem.People.cs)
 - [`Content.Server/_WG/Ghost/GhostOrbitSystem.Places.cs`](GhostOrbitSystem.Places.cs)
 - [`Content.Server/_WG/Ghost/GhostOrbitSystem.Planets.cs`](GhostOrbitSystem.Planets.cs)
 - [`Content.Server/_WG/Ghost/WGGhostHearingSystem.cs`](WGGhostHearingSystem.cs)
@@ -194,6 +199,7 @@ The lines show in the client console and in the launcher's `logs/client.stdout.l
 - [`Content.IntegrationTests/Tests/_WG/Ghost/GhostHearingChoiceTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ghost/GhostHearingChoiceTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Ghost/GhostNoticeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ghost/GhostNoticeTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Ghost/GhostOrbitConsoleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ghost/GhostOrbitConsoleTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Ghost/GhostOrbitFactionTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ghost/GhostOrbitFactionTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Ghost/GhostOrbitGroupingTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ghost/GhostOrbitGroupingTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Ghost/GhostOrbitListTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ghost/GhostOrbitListTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Ghost/GhostOrbitModelTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ghost/GhostOrbitModelTest.cs)

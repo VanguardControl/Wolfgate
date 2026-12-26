@@ -437,7 +437,10 @@ public sealed partial class GhostOrbitSystem : EntitySystem
         };
         if (TryComp<Content.Shared._WG.Companies.WGCompanyIdComponent>(card, out var employer))
             (target.Company, target.CompanyTag) = (employer.Company, employer.Tag);
-        SetFaction(ref target, uid);
+        if (category == GhostOrbitCategory.Npc)
+            SetFaction(ref target, uid);
+        else
+            SetPersonFaction(ref target, uid, isAdmin);
         SetPlace(ref target, xform);
 
         // NPCs keep to a section of their own, so a wreck full of carp isn't a site.
@@ -493,7 +496,7 @@ public sealed partial class GhostOrbitSystem : EntitySystem
         // A ghost over a ship isn't aboard it.
         if (!isGhost)
         {
-            SetFaction(ref target, attached);
+            SetPersonFaction(ref target, attached, isAdmin);
             SetHull(ref target, xform.GridUid, isAdmin);
         }
 
