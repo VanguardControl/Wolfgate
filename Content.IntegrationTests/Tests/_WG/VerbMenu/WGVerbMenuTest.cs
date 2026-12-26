@@ -10,7 +10,9 @@ using Content.Client.Verbs.UI;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Server.Administration.Managers;
 using Content.Shared._WG.VerbMenu;
+using Content.Shared.Hands.Components;
 using Content.Shared.Input;
+using Content.Shared.Storage;
 using Content.Shared.Verbs;
 using Robust.Client.Graphics;
 using Robust.Client.Input;
@@ -56,6 +58,17 @@ public sealed class WGVerbMenuTest : InteractionTest
 - type: entity
   id: WGVerbMenuTestYak
   name: late yak
+
+- type: entity
+  parent: BaseStorageItem
+  id: WGVerbMenuTestBag
+  name: late bag
+  components:
+  - type: Storage
+    maxItemSize: Huge
+    quickInsert: true
+    grid:
+    - 0,0,9,9
 ";
 
     /// <summary>Opens the menu on a human and waits for the server's verbs.</summary>
@@ -364,18 +377,101 @@ public sealed class WGVerbMenuTest : InteractionTest
                 Context.Close();
             });
         }
+    }
 
-        void Pick(NetEntity entity)
+    /// <summary>Clicks a listed thing with Ctrl held.</summary>
+    private void Pick(NetEntity entity)
+    {
+        InputManager.KeyDown(new KeyEventArgs(Keyboard.Key.Control, false, false, true, false, false, 0));
+        Context.OnContextKeyEvent?.Invoke(List.Elements[CEntMan.GetEntity(entity)],
+            new GUIBoundKeyEventArgs(ContentKeyFunctions.TryPullObject, BoundKeyState.Down, default, false, default, default));
+    }
+
+    private bool Listed(NetEntity entity)
+    {
+        return CEntMan.TryGetEntity(entity, out var uid) && List.Elements.TryGetValue(uid.Value, out var row) && !row.Disposed;
+    }
+
+    /// <summary>Opens the list on three crowbars and Ctrl-clicks them one after another.</summary>
+    private async Task PickThreeCrowbars(Func<List<NetEntity>, Task> check)
+    {
+        var bars = new List<NetEntity>();
+        for (var i = 0; i < 3; i++)
         {
-            InputManager.KeyDown(new KeyEventArgs(Keyboard.Key.Control, false, false, true, false, false, 0));
-            Context.OnContextKeyEvent?.Invoke(List.Elements[CEntMan.GetEntity(entity)],
-                new GUIBoundKeyEventArgs(ContentKeyFunctions.TryPullObject, BoundKeyState.Down, default, false, default, default));
+            bars.Add(await SpawnTarget("Crowbar"));
         }
 
-        bool Listed(NetEntity entity)
+        var system = Client.System<Content.Client.Verbs.VerbSystem>();
+        var visibility = system.Visibility;
+        try
         {
-            return CEntMan.TryGetEntity(entity, out var uid) && List.Elements.TryGetValue(uid.Value, out var row) && !row.Disposed;
+            await Client.WaitPost(() =>
+            {
+                system.Visibility = MenuVisibility.NoFov;
+                List.OpenRootMenu(bars.Select(bar => CEntMan.GetEntity(bar)).ToList());
+            });
+            foreach (var bar in bars)
+            {
+                await Client.WaitPost(() => Pick(bar));
+                await RunSeconds(1); // a bag takes one thing after another with a short delay
+            }
+
+            await check(bars);
         }
+        finally
+        {
+            await Client.WaitPost(() =>
+            {
+                InputManager.KeyUp(new KeyEventArgs(Keyboard.Key.Control, false, false, false, false, false, 0));
+                system.Visibility = visibility;
+                Context.Close();
+            });
+        }
+    }
+
+    /// <summary>With the active hand full, the next thing goes to a free hand; without one nothing happens.</summary>
+    [Test]
+    public async Task CtrlFillsTheFreeHand()
+    {
+        await Server.WaitPost(() => HandSys.AddHand(SPlayer, "wg-test-hand", HandLocation.Left));
+        await RunTicks(5);
+        await PickThreeCrowbars(async bars =>
+        {
+            await Server.WaitAssertion(() => Assert.Multiple(() =>
+            {
+                Assert.That(HandSys.IsHolding(SPlayer, SEntMan.GetEntity(bars[0])), "The first hand is empty.");
+                Assert.That(HandSys.IsHolding(SPlayer, SEntMan.GetEntity(bars[1])), "The free hand wasn't used.");
+                Assert.That(HandSys.IsHolding(SPlayer, SEntMan.GetEntity(bars[2])), Is.False);
+            }));
+            await Client.WaitAssertion(() => Assert.Multiple(() =>
+            {
+                Assert.That(Context.RootMenu.Visible, "The list closed.");
+                Assert.That(Listed(bars[0]) || Listed(bars[1]), Is.False, "What was picked is still listed.");
+                Assert.That(Listed(bars[2]), "With no free hand the row has to stay.");
+            }));
+        });
+    }
+
+    /// <summary>A bag in the active hand takes the things up itself, although another hand is free.</summary>
+    [Test]
+    public async Task CtrlFillsABagInHand()
+    {
+        var bag = await SpawnTarget("WGVerbMenuTestBag");
+        await Server.WaitPost(() =>
+        {
+            HandSys.AddHand(SPlayer, "wg-test-hand", HandLocation.Left);
+            Assert.That(HandSys.TryPickup(SPlayer, SEntMan.GetEntity(bag), Hands.ActiveHand!.Name, checkActionBlocker: false));
+        });
+        await RunTicks(5);
+        await PickThreeCrowbars(async bars =>
+        {
+            await Server.WaitAssertion(() =>
+            {
+                var storage = SEntMan.GetComponent<StorageComponent>(SEntMan.GetEntity(bag));
+                Assert.That(storage.Container.ContainedEntities, Is.EquivalentTo(bars.Select(bar => SEntMan.GetEntity(bar))), "The bag didn't take them.");
+                Assert.That(Hands.ActiveHandEntity, Is.EqualTo(SEntMan.GetEntity(bag)), "The hand was switched.");
+            });
+        });
     }
 
     /// <summary>However often the server answers, what is on show keeps its place, headings that came late included.</summary>

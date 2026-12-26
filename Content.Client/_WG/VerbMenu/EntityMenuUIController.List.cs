@@ -1,11 +1,25 @@
 using System.Linq;
 using Content.Client._WG.VerbMenu;
+using Content.Client.Hands.Systems;
+using Content.Shared.Chemistry.Components;
+using Content.Shared.Chemistry.Components.SolutionManager;
+using Content.Shared.Containers.ItemSlots;
+using Content.Shared.Hands.Components;
 using Content.Shared.Input;
 using Content.Shared.Item;
+using Content.Shared.Stacks;
+using Content.Shared.Storage;
+using Content.Shared.Storage.EntitySystems;
+using Content.Shared.Tools.Components;
+using Content.Shared.Verbs;
+using Content.Shared.Weapons.Ranged.Components;
+using Content.Shared.Wires;
+using Robust.Client.GameObjects;
 using Robust.Client.Input;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Input;
+using Robust.Shared.Player;
 using static Robust.Client.Input.Keyboard;
 
 namespace Content.Client.ContextMenu.UI;
@@ -175,6 +189,94 @@ public sealed partial class EntityMenuUIController
         return (function == EngineKeyFunctions.Use || function == ContentKeyFunctions.TryPullObject)
             && _inputManager.IsKeyDown(Key.Control)
             && _entityManager.HasComponent<ItemComponent>(entity);
+    }
+
+    /// <summary>
+    /// Lets go of the click again. The game takes no second press of a function that is still down, and what the player lets
+    /// go of is Ctrl with a click, not this one.
+    /// </summary>
+    private static void WgRelease(InputSystem input, ICommonSession session, BoundKeyFunction function, ClientFullInputCmdMessage press)
+    {
+        input.HandleInputCommand(session, function, new ClientFullInputCmdMessage(press.Tick, press.SubTick, press.InputFunctionId)
+        {
+            State = BoundKeyState.Up,
+            Coordinates = press.Coordinates,
+            ScreenCoordinates = press.ScreenCoordinates,
+            Uid = press.Uid,
+        });
+    }
+
+    /// <summary>
+    /// Readies the hands to pick an item up. With something in the active hand that has no use for the item, it goes to a
+    /// free hand as a click on that hand does. False when there is none, so a click could do nothing.
+    /// </summary>
+    private bool WgReadyHand(EntityUid item)
+    {
+        if (_playerManager.LocalEntity is not { } player
+            || !_entityManager.TryGetComponent(player, out HandsComponent? hands)
+            || hands.ActiveHandEntity is not { } held
+            || held == item
+            || WgHasUseFor(player, held, item))
+            return true;
+
+        foreach (var name in hands.SortedHands)
+        {
+            if (!hands.Hands.TryGetValue(name, out var hand) || !hand.IsEmpty)
+                continue;
+
+            _systemManager.GetEntitySystem<HandsSystem>().UIHandClick(hands, name);
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Whether a click with one item on another does something, as far as the client can tell: a bag takes it up, stacks
+    /// merge, it goes into the other, liquid or ammunition moves over, a tool opens it, or it offers an action on it.
+    /// </summary>
+    private bool WgHasUseFor(EntityUid player, EntityUid held, EntityUid item)
+    {
+        var storage = _systemManager.GetEntitySystem<SharedStorageSystem>();
+        if (_entityManager.TryGetComponent(held, out StorageComponent? bag) && bag.QuickInsert && storage.CanInsert(held, item, out _, bag))
+            return true;
+        if (_entityManager.TryGetComponent(item, out StorageComponent? into) && into.ClickInsert && storage.CanInsert(item, held, out _, into))
+            return true;
+
+        if (_entityManager.TryGetComponent(held, out StackComponent? stack)
+            && _entityManager.TryGetComponent(item, out StackComponent? other)
+            && stack.StackTypeId == other.StackTypeId
+            && _systemManager.GetEntitySystem<SharedStackSystem>().GetAvailableSpace(stack) > 0)
+            return true;
+
+        if (_entityManager.TryGetComponent(item, out ItemSlotsComponent? slots))
+        {
+            var system = _systemManager.GetEntitySystem<ItemSlotsSystem>();
+            foreach (var slot in slots.Slots.Values)
+            {
+                if (slot.InsertOnInteract && system.CanInsert(item, held, player, slot, slot.Swap))
+                    return true;
+            }
+        }
+
+        if (_entityManager.HasComponent<SolutionContainerManagerComponent>(item)
+            && (_entityManager.HasComponent<SolutionTransferComponent>(held) || _entityManager.HasComponent<InjectorComponent>(held)))
+            return true;
+
+        if (WgFillsAmmo(held, item) || WgFillsAmmo(item, held))
+            return true;
+
+        if (_entityManager.HasComponent<ToolComponent>(held) && _entityManager.HasComponent<WiresPanelComponent>(item))
+            return true;
+
+        return _verbSystem.GetLocalVerbs(item, player, typeof(UtilityVerb)).Any(verb => !verb.Disabled);
+    }
+
+    /// <summary>Whether the first holds loose rounds and the second is rounds, or holds them too.</summary>
+    private bool WgFillsAmmo(EntityUid box, EntityUid rounds)
+    {
+        return _entityManager.HasComponent<BallisticAmmoProviderComponent>(box)
+            && (_entityManager.HasComponent<CartridgeAmmoComponent>(rounds) || _entityManager.HasComponent<BallisticAmmoProviderComponent>(rounds));
     }
 
     /// <summary>The first thing in a group that the search hasn't hidden.</summary>

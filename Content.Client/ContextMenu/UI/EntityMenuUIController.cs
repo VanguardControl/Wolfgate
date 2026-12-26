@@ -143,6 +143,12 @@ namespace Content.Client.ContextMenu.UI
 
                 // WOLFGATE(VerbMenu): Ctrl picks one thing after another
                 var keep = WgKeepsList(args.Function, entity.Value);
+                if (keep && !WgReadyHand(entity.Value))
+                {
+                    args.Handle();
+                    return;
+                }
+
                 var func = keep ? EngineKeyFunctions.Use : args.Function;
                 var funcId = _inputManager.NetworkBindMap.KeyFunctionID(func);
 
@@ -161,6 +167,8 @@ namespace Content.Client.ContextMenu.UI
                 if (session != null)
                 {
                     inputSys.HandleInputCommand(session, func, message);
+                    if (keep) // WOLFGATE(VerbMenu)
+                        WgRelease(inputSys, session, func, message);
                 }
 
                 if (!keep) // WOLFGATE(VerbMenu)

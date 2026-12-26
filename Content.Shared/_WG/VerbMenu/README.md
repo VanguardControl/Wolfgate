@@ -12,7 +12,8 @@ the buttons.
 **The list of things** that a right-click opens narrows by name as soon as somebody types; Backspace works, and Escape
 clears the text before it closes the list. A list long enough to scroll shows the field from the start. Letters and digits
 go to the search while the list is open, so a key held before it opened goes on walking but a new one types. Ctrl and a
-click on an item picks it up and leaves the list open, also inside a group; what was picked, or put away by somebody else,
+click on an item picks it up and leaves the list open, also inside a group. If the active hand has no use for the item, a
+free hand takes it, and without one nothing happens (`WgHasUseFor` says what counts as a use); what was picked, or put away by somebody else,
 drops out. Shift and a click examines, as in the world. `EntityMenuUIController.OpenRootMenu` opens the list.
 
 **Admins** get a block at the bottom: Player Panel (the `playerpanel` command's verb) or View Variables, a few short
