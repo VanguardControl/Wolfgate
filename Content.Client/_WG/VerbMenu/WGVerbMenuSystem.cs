@@ -67,7 +67,7 @@ public sealed partial class WGVerbMenuSystem : EntitySystem
         WGVerbEntryPrototype? any = null;
         foreach (var entry in entries)
         {
-            if (entry.Type != null && verb.GetType().Name != entry.Type)
+            if (entry.VerbType != null && verb.GetType().Name != entry.VerbType)
                 continue;
 
             if (entry.Category is not { } category)
@@ -82,8 +82,8 @@ public sealed partial class WGVerbMenuSystem : EntitySystem
     /// <summary>Whether a verb is the one an entry stands for, also for an entry that takes a class of verbs.</summary>
     public bool Matches(WGVerbEntryPrototype entry, Verb verb)
     {
-        var anyOfType = entry.Type != null && entry.Texts.Count == 0 && entry.Literals.Count == 0 && entry.Picture == null;
-        return anyOfType ? verb.GetType().Name == entry.Type : EntryOf(verb) == entry;
+        var anyOfType = entry.VerbType != null && entry.Texts.Count == 0 && entry.Literals.Count == 0 && entry.Picture == null;
+        return anyOfType ? verb.GetType().Name == entry.VerbType : EntryOf(verb) == entry;
     }
 
     /// <summary>The heading a verb without a category stands under.</summary>

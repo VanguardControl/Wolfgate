@@ -25,7 +25,7 @@
 - type: wgVerbEntry
   id: WGVerbStrip
   texts: [ strip-verb-get-data-text ]
-  type: Verb # there is an ExamineVerb of the same name
+  verbType: Verb # there is an ExamineVerb of the same name
   group: WGVerbGroupInteract
   icon: shirt
 
@@ -37,7 +37,7 @@
 # Whatever activating the thing does, such as opening its window.
 - type: wgVerbEntry
   id: WGVerbUse
-  type: ActivationVerb
+  verbType: ActivationVerb
   name: wg-verb-menu-entry-use
   icon: hand-pointer
 

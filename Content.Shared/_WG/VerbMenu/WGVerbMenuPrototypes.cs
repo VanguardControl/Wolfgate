@@ -64,7 +64,7 @@ public sealed partial class WGVerbEntryPrototype : IPrototype
     /// on offer, which is only for buttons.
     /// </summary>
     [DataField]
-    public string? Type;
+    public string? VerbType;
 
     [DataField]
     public ProtoId<WGVerbGroupPrototype>? Group;

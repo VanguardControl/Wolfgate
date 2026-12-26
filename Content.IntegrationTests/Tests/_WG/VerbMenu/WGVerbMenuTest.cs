@@ -423,8 +423,8 @@ public sealed class WGVerbMenuTest : InteractionTest
                 foreach (var entry in prototypes.EnumeratePrototypes<WGVerbEntryPrototype>())
                 {
                     Assert.That(entry.Icon == null || WGFontAwesome.TryGetGlyph(entry.Icon, out _), entry.ID);
-                    Assert.That(entry.Type == null || types.Contains(entry.Type), entry.ID);
-                    Assert.That(entry.Texts.Count + entry.Literals.Count > 0 || entry.Type != null || entry.Picture != null, entry.ID);
+                    Assert.That(entry.VerbType == null || types.Contains(entry.VerbType), entry.ID);
+                    Assert.That(entry.Texts.Count + entry.Literals.Count > 0 || entry.VerbType != null || entry.Picture != null, entry.ID);
                 }
 
                 foreach (var target in prototypes.EnumeratePrototypes<WGVerbTargetPrototype>())
