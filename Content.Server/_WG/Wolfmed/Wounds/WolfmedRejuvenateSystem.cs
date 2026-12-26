@@ -51,17 +51,8 @@ public sealed partial class WolfmedRejuvenateSystem : EntitySystem
 
         // Only a body carries sepsis, but the call costs nothing on a part.
         RemComp<WolfmedSepsisComponent>(target);
-        // Shocks that failed before the heal, and blood the marrow still owed for the radiation it cured.
-        RemComp<WolfmedDefibStreakComponent>(target);
-        RemComp<WolfmedMarrowLossComponent>(target);
-
-        // Lungs that had run dry keep suffocating the patient until the next breath.
-        if (TryComp(target, out RespiratorComponent? respirator))
-            _respirator.UpdateSaturation(target, respirator.MaxSaturation - respirator.Saturation, respirator);
-
-        // An arrow or a thrown knife is an entity stuck in the body, not a wound, and may still be injecting.
-        if (TryComp(target, out EmbeddedContainerComponent? embedded))
-            _projectiles.DetachAllEmbedded((target, embedded));
+        if (args.Staff)
+            ClearBodyForStaff(target);
 
         // A wound host walks its whole body; a limb healed on its own walks itself and whatever came off
         // still attached to it, which is the same set the degradation refresh below covers.
@@ -82,29 +73,60 @@ public sealed partial class WolfmedRejuvenateSystem : EntitySystem
             RemComp<WolfmedPartInfectionComponent>(part);
             // Residue keeps burning until washed off.
             RemComp<WolfmedChemicalBurnComponent>(part);
-            CloseSurgery(part);
-
-            // Damage past the cap still counted towards losing the limb to the next hit.
-            _parts.ClearOverflow(part);
-            RemComp<EmpDisabledComponent>(part);
+            RemComp<WolfmedNecrosisExcisedComponent>(part);
+            RemComp<WolfmedCoreHousingOpenComponent>(part);
 
             // Only the brain was restored before; every other organ kept its damage and its impaired band.
             foreach (var (organ, _) in _body.GetPartOrgans(part).ToArray())
             {
                 if (TryComp(organ, out WolfmedOrganComponent? health) && health.Health < health.MaxHealth)
                     _organs.SetHealth((organ, health), health.MaxHealth);
-
-                RemComp<OrganReattachedComponent>(organ);
-                RemComp<EmpDisabledComponent>(organ);
-
-                // The heal empties the blood, but a swallowed poison waits in the stomach and comes back 20 seconds later.
-                if (HasComp<StomachComponent>(organ)
-                    && _solutions.TryGetSolution(organ, StomachSystem.DefaultSolutionName, out var contents))
-                    _solutions.RemoveAllSolution(contents.Value);
             }
+
+            if (args.Staff)
+                ClearPartForStaff(part);
         }
 
         _degradation.Refresh(target);
+    }
+
+    /// <summary>
+    /// What only a heal by staff clears from the body. A heal in the game, such as a shrine's, leaves these alone.
+    /// </summary>
+    private void ClearBodyForStaff(EntityUid body)
+    {
+        // Shocks that failed before the heal, and blood the marrow still owed for the radiation it cured.
+        RemComp<WolfmedDefibStreakComponent>(body);
+        RemComp<WolfmedMarrowLossComponent>(body);
+
+        // Lungs that had run dry keep suffocating the patient until the next breath.
+        if (TryComp(body, out RespiratorComponent? respirator))
+            _respirator.UpdateSaturation(body, respirator.MaxSaturation - respirator.Saturation, respirator);
+
+        // An arrow or a thrown knife is an entity stuck in the body, not a wound, and may still be injecting.
+        if (TryComp(body, out EmbeddedContainerComponent? embedded))
+            _projectiles.DetachAllEmbedded((body, embedded));
+    }
+
+    /// <summary><see cref="ClearBodyForStaff"/> for one part and its organs.</summary>
+    private void ClearPartForStaff(EntityUid part)
+    {
+        CloseSurgery(part);
+
+        // Damage past the cap still counted towards losing the limb to the next hit.
+        _parts.ClearOverflow(part);
+        RemComp<EmpDisabledComponent>(part);
+
+        foreach (var (organ, _) in _body.GetPartOrgans(part).ToArray())
+        {
+            RemComp<OrganReattachedComponent>(organ);
+            RemComp<EmpDisabledComponent>(organ);
+
+            // The heal empties the blood, but a swallowed poison waits in the stomach and comes back 20 seconds later.
+            if (HasComp<StomachComponent>(organ)
+                && _solutions.TryGetSolution(organ, StomachSystem.DefaultSolutionName, out var contents))
+                _solutions.RemoveAllSolution(contents.Value);
+        }
     }
 
     /// <summary>
@@ -121,8 +143,6 @@ public sealed partial class WolfmedRejuvenateSystem : EntitySystem
         RemComp<RibcageOpenComponent>(part);
         RemComp<BodyPartSawedComponent>(part);
         RemComp<BodyPartReattachedComponent>(part);
-        RemComp<WolfmedNecrosisExcisedComponent>(part);
-        RemComp<WolfmedCoreHousingOpenComponent>(part);
         RemComp<WolfmedServicePanelOpenComponent>(part);
         RemComp<WolfmedSurgeryProgressComponent>(part);
     }

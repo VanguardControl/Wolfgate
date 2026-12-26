@@ -82,8 +82,10 @@ public sealed partial class WGPlayerPanelEui : BaseEui
         }
     }
 
-    /// <summary>Opens a player, or one of their saved characters. A player nobody has seen is refused.</summary>
-    public void Select(NetUserId user, int? slot = null)
+    /// <summary>
+    /// Opens a player, or one of their saved characters, on a tab if one is named. A player nobody has seen is refused.
+    /// </summary>
+    public void Select(NetUserId user, int? slot = null, string? tab = null)
     {
         if (_panels.Subject(user, slot) == null)
         {
@@ -93,13 +95,20 @@ public sealed partial class WGPlayerPanelEui : BaseEui
 
         User = user;
         Slot = slot;
+        if (tab != null)
+        {
+            // Told before the view is sent, so the window doesn't ask for the tab again.
+            _tab = tab;
+            SendMessage(new WGPlayerPanelShowTabMessage(tab));
+        }
+
         Reload();
     }
 
-    /// <summary>Brings the window forward and shows a tab, or leaves the one that is open for an empty id.</summary>
-    public void ShowTab(string tab)
+    /// <summary>Brings the window to the front, on the tab that is open.</summary>
+    public void BringForward()
     {
-        SendMessage(new WGPlayerPanelShowTabMessage(tab));
+        SendMessage(new WGPlayerPanelShowTabMessage(string.Empty));
     }
 
     /// <summary>Sends everything shown again, database parts included.</summary>
@@ -225,7 +234,11 @@ public sealed partial class WGPlayerPanelEui : BaseEui
 
         try
         {
-            SendResult(await _panels.Run(Player, msg.User, msg.Slot, msg.Section ?? string.Empty, msg.Action ?? string.Empty, msg.Args, msg.Confirmed));
+            var result = await _panels.Run(Player, msg.User, msg.Slot, msg.Section ?? string.Empty, msg.Action ?? string.Empty, msg.Args, msg.Confirmed);
+            SendResult(result);
+            if (result.Data is { } data && !_closed && msg.User == User && msg.Slot == Slot)
+                SendMessage(new WGPlayerPanelSectionMessage(msg.User, msg.Slot, msg.Section ?? string.Empty, data));
+
             Refresh();
         }
         catch (Exception e)

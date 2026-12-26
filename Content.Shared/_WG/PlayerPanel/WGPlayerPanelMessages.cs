@@ -121,7 +121,7 @@ public sealed class WGPlayerPanelViewMessage(WGPlayerPanelView view) : EuiMessag
     public readonly WGPlayerPanelView View = view;
 }
 
-/// <summary>Server to window: show this tab.</summary>
+/// <summary>Server to window: come to the front, on this tab. An empty id leaves the tab that is open. The server sends the tab itself.</summary>
 [Serializable, NetSerializable]
 public sealed class WGPlayerPanelShowTabMessage(string tab) : EuiMessageBase
 {

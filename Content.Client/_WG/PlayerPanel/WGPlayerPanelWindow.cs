@@ -268,8 +268,12 @@ public sealed partial class WGPlayerPanelWindow : FancyWindow
     public void BringTab(string tab)
     {
         MoveToFront();
-        if (tab.Length > 0)
-            OpenTab(tab);
+        if (tab.Length == 0 || tab == Tab)
+            return;
+
+        // The view that follows lays the tab out; the server is sending it already.
+        Tab = tab;
+        _scroll.SetScrollValue(Vector2.Zero);
     }
 
     private void BuildTabs(WGPlayerPanelView view)

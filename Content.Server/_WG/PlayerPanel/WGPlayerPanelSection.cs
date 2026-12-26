@@ -75,7 +75,7 @@ public abstract class WGPlayerPanelSection
         return WGPlayerPanelResult.Fail(Loc.GetString("wg-player-panel-result-unknown"));
     }
 
-    /// <summary><see cref="Run"/> for an action that has to wait. Check the subject again after an await.</summary>
+    /// <summary><see cref="Run"/> for an action that has to wait. After an await, ask <see cref="WGPlayerPanelSystem.StillAllowed"/> before changing or showing anything.</summary>
     public virtual Task<WGPlayerPanelResult> RunAsync(WGPlayerPanelRequest request, string action, WGPlayerPanelArgs? args)
     {
         return Task.FromResult(Run(request, action, args));
@@ -108,6 +108,12 @@ public sealed record WGPlayerPanelAction(string Id, LocId Name, AdminFlags Flags
 /// <param name="Log">What the admin log should add, such as the old and the new value.</param>
 public readonly record struct WGPlayerPanelResult(bool Done, string Text, string? Log = null)
 {
+    /// <summary>
+    /// Something the viewer asked for with the action, for the section's client half to show. It goes to that viewer only
+    /// and isn't sent again by itself.
+    /// </summary>
+    public WGPlayerPanelData? Data { get; init; }
+
     public static WGPlayerPanelResult Ok(string text, string? log = null) => new(true, text, log);
 
     public static WGPlayerPanelResult Fail(string text) => new(false, text);

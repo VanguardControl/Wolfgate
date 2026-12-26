@@ -76,14 +76,22 @@ public sealed class WGPlayerPanelRecordData : WGPlayerPanelData
 
     /// <summary>The whitelist for every role; null when the viewer may not see it.</summary>
     public bool? Whitelisted;
-    public int JobWhitelists;
+
+    /// <summary>How many single roles they are whitelisted for; null when the viewer may not see it.</summary>
+    public int? JobWhitelists;
 
     public List<WGPlayerPanelPlaytime> Playtime = new();
-    public List<WGPlayerPanelLogEntry>? Logs;
     public List<WGPlayerPanelTimelineEntry> Timeline = new();
 
     public string Handover = string.Empty;
     public string HandoverBy = string.Empty;
+}
+
+/// <summary>The player's latest log entries, newest first. Sent when the viewer asks for them.</summary>
+[Serializable, NetSerializable]
+public sealed class WGPlayerPanelLogsData(List<WGPlayerPanelLogEntry> logs) : WGPlayerPanelData
+{
+    public readonly List<WGPlayerPanelLogEntry> Logs = logs;
 }
 
 /// <summary>One of the verbs and smites staff may use on the player.</summary>

@@ -44,7 +44,7 @@ public sealed partial class WGOverviewSection : WGPlayerPanelSection
 
     public override IReadOnlyList<WGPlayerPanelAction> Actions { get; } = new WGPlayerPanelAction[]
     {
-        new(Rejuvenate, "wg-player-panel-rejuvenate", AdminFlags.Admin) { Works = WGPlayerPanelWorks.Round, Impact = LogImpact.High },
+        new(Rejuvenate, "wg-player-panel-rejuvenate", AdminFlags.Debug) { Works = WGPlayerPanelWorks.Round, Impact = LogImpact.High },
     };
 
     /// <summary>What the database says about the account. A figure is null when the viewer's flags don't cover it.</summary>

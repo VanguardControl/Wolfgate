@@ -179,6 +179,7 @@ public sealed class PlayerPanelSectionsTest
         await pair.CleanReturnAsync();
     }
 
+    [Reflect(false)]
     private sealed class TestSection : WGPlayerPanelSection
     {
         public const string SectionId = "WGTestSection";
@@ -211,6 +212,7 @@ public sealed class PlayerPanelSectionsTest
         }
     }
 
+    [Reflect(false)]
     private sealed class TestControl : WGPlayerPanelSectionControl
     {
         public int Shown;

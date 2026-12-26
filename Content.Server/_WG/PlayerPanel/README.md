@@ -132,6 +132,8 @@ public sealed class WGThirstControl : WGPlayerPanelSectionControl
   to build. Another system can call `WGPlayerPanelSystem.Refresh(user, id)` when it knows better.
 - An action's `Or` holds flags that are enough by themselves, `Works` narrows it down, and `Quiet` keeps one that only opens
   something off the timeline. Text or numbers come in a class derived from `WGPlayerPanelArgs`; treat them as untrusted.
+- An action that waits asks `WGPlayerPanelSystem.StillAllowed` after the `await`, before it changes or returns anything.
+- A result's `Data` goes to `Show` of the viewer who asked, for something too costly to load with the tab.
 - `request.Confirmed` is for warnings the section works out itself, as Tools does for each verb.
 
 A section has one instance for all viewers and all players. Keep nothing about them in its fields.
@@ -144,16 +146,17 @@ A section has one instance for all viewers and all players. Keep nothing about t
 - **Overview:** what is wrong first (injuries, open ticket, handover note, running bans, notes of the last two weeks,
   disconnected), then the account and the character, then the two full heals. Shared connections are only counted, and no
   address reaches a client.
-- **Record:** the last notes, bans and role bans, whitelists, playtime, the timeline of the round, the latest log entries and
-  the handover note. Notes and bans are written in the windows they have always been written in. A part that needs a flag
-  the viewer doesn't have says so.
+- **Record:** the last notes, bans and role bans, whitelists, playtime, the timeline of the round and the handover note. The
+  newest 50 log entries load on a button, from the database. Notes and bans are written in the windows they have always
+  been written in. A part that needs a flag the viewer doesn't have says so.
 - **Tools:** every verb of the staff's categories the viewer may use on the body, by name. The list comes from the verb system,
   so a new verb is in it at once. Smites and verbs that ask in the right-click menu ask here too.
 
 ## Second Chance and Rejuvenate
 
 Both end in `RejuvenateSystem.PerformRejuvenate`. Second Chance asks the player first and puts them back in the body;
-Rejuvenate heals the body as it stands. `WolfmedFullHealTest` has a test for each state that must be gone afterwards.
+Rejuvenate heals the body as it stands. `WolfmedFullHealTest` has a test for each state that must be gone afterwards. Heals in the game, such as a shrine, the Choir or a Coda bed, leave the
+stomach, an open surgery and stuck items alone (`RejuvenateEvent.WGStaff` is off for them).
 
 Three things stay as they are. A lost augment comes back as the natural limb or organ. A synth that switched itself to low
 power, or isolated a limb, stays that way, since that is the player's choice. An IV line, a ventilator and a splint
@@ -229,6 +232,7 @@ setting on the staff member's own machine.
   - a second argument names the tab
   - opens the module's panel, or turns the one that is open to this player
   - the tabs, by the id of their section
+- [`Content.Server/Administration/Systems/AdminVerbSystem.cs`](../../Administration/Systems/AdminVerbSystem.cs): the client's AdminVerbSystem offers the panel, on empty bodies as well
 - [`Content.Server/Afk/AfkManager.cs`](../../Afk/AfkManager.cs): the module adds the idle time
 - [`Content.Server/Verbs/VerbSystem.cs`](../../Verbs/VerbSystem.cs): what staff do to a player goes on the player's timeline
 - [`Content.Shared.Database/LogType.cs`](../../../Content.Shared.Database/LogType.cs): what staff do in the Player Panel

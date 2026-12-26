@@ -141,6 +141,32 @@ public sealed class WolfmedFullHealTest : WolfmedGameTest
         });
     }
 
+    /// <summary>A shrine or a Coda bed heals too, but it doesn't empty the stomach or end a surgery.</summary>
+    [Test]
+    public async Task AHealInTheGameLeavesTheStomachAndTheSurgery()
+    {
+        var map = await CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            var body = SEntMan.SpawnAttachedTo(Human, map.GridCoords);
+            var solutions = SEntMan.System<SharedSolutionContainerSystem>();
+            var stomach = SEntMan.System<SharedBodySystem>().GetBodyOrgans(body)
+                .First(organ => SEntMan.HasComponent<StomachComponent>(organ.Id)).Id;
+            Assert.That(solutions.TryGetSolution(stomach, StomachSystem.DefaultSolutionName, out var eaten, out var contents), Is.True);
+            Assert.That(solutions.TryAddReagent(eaten!.Value, Poison, FixedPoint2.New(5)), Is.True);
+            var torso = Part(body, BodyPartType.Torso);
+            SEntMan.EnsureComponent<IncisionOpenComponent>(torso);
+
+            SEntMan.System<RejuvenateSystem>().PerformRejuvenate(body, staff: false);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(contents!.Volume, Is.EqualTo(FixedPoint2.New(5)));
+                Assert.That(SEntMan.HasComponent<IncisionOpenComponent>(torso), Is.True);
+            });
+        });
+    }
+
     [Test]
     public async Task HealFillsTheBlood()
     {

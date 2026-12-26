@@ -168,8 +168,9 @@ public sealed partial class WGPlayerPanelSystem : EntitySystem
             panel.SendRoster(new WGPlayerPanelRosterMessage(true, _roster.Values.ToList(), new List<NetUserId>()));
         }
 
-        panel.Select(user, slot);
-        panel.ShowTab(tab ?? string.Empty);
+        // A tab nobody has is left out, and the one that is open stays.
+        panel.Select(user, slot, tab != null && Section(tab) is { } wanted && wanted.Tab == wanted.Id ? tab : null);
+        panel.BringForward();
     }
 
     /// <summary>Opens the panel on whoever has, or last had, a body or ghost. False if no player ever did.</summary>
@@ -366,6 +367,18 @@ public sealed partial class WGPlayerPanelSystem : EntitySystem
 
         Refresh(user, sectionId);
         return result;
+    }
+
+    /// <summary>
+    /// Whether the viewer may still run an action now. For an action that waited: rights can be taken away while the
+    /// database answers.
+    /// </summary>
+    public bool StillAllowed(WGPlayerPanelRequest request, WGPlayerPanelSection section, string actionId)
+    {
+        return Request(request.Viewer, request.Subject.User, request.Subject.Slot) is { } now
+               && Sees(section, now)
+               && section.Actions.FirstOrDefault(a => a.Id == actionId) is { } action
+               && WGPlayerPanelIds.Allowed(now.Flags, action.Flags, action.Or);
     }
 
     private void Audit(WGPlayerPanelRequest request, WGPlayerPanelSection section, WGPlayerPanelAction action,

@@ -58,17 +58,24 @@ public sealed class WGRecordControl : WGPlayerPanelSectionControl
 
         AddChild(Heading(Loc.GetString("wg-player-panel-heading-logs")));
         AddChild(_logs);
-        AddChild(Row(ActionButton("OpenLogs", "magnifying-glass")));
+        AddChild(Row(ActionButton("LoadLogs", "rotate"), ActionButton("OpenLogs", "magnifying-glass")));
     }
 
     protected override void SubjectChanged()
     {
         _handover.Text = string.Empty;
         _savedHandover = string.Empty;
+        _logs.RemoveAllChildren();
     }
 
     protected override void Show(WGPlayerPanelData data)
     {
+        if (data is WGPlayerPanelLogsData logs)
+        {
+            ShowLogs(logs.Logs);
+            return;
+        }
+
         if (data is not WGPlayerPanelRecordData record)
             return;
 
@@ -88,7 +95,8 @@ public sealed class WGRecordControl : WGPlayerPanelSectionControl
         {
             _whitelists.AddChild(Line(Loc.GetString("wg-player-panel-line-whitelist"),
                 Loc.GetString(whitelisted ? "wg-player-panel-yes" : "wg-player-panel-no")));
-            _whitelists.AddChild(Line(Loc.GetString("wg-player-panel-line-role-whitelists"), record.JobWhitelists.ToString()));
+            _whitelists.AddChild(Line(Loc.GetString("wg-player-panel-line-role-whitelists"),
+                record.JobWhitelists?.ToString() ?? Loc.GetString("wg-player-panel-hidden")));
         }
         else
         {
@@ -112,20 +120,18 @@ public sealed class WGRecordControl : WGPlayerPanelSectionControl
 
         if (record.Timeline.Count == 0)
             _timeline.AddChild(Note(Loc.GetString("wg-player-panel-none")));
+    }
 
+    /// <summary>The log entries the viewer asked for. They stay until they ask again or open somebody else.</summary>
+    private void ShowLogs(List<WGPlayerPanelLogEntry> logs)
+    {
         _logs.RemoveAllChildren();
-        if (record.Logs == null)
-        {
-            _logs.AddChild(Note(Loc.GetString("wg-player-panel-hidden")));
-            return;
-        }
-
-        foreach (var log in record.Logs)
+        foreach (var log in logs)
         {
             _logs.AddChild(Line(log.When.ToLocalTime().ToString("HH:mm:ss", CultureInfo.InvariantCulture), log.Text));
         }
 
-        if (record.Logs.Count == 0)
+        if (logs.Count == 0)
             _logs.AddChild(Note(Loc.GetString("wg-player-panel-none")));
     }
 
