@@ -26,11 +26,12 @@ public sealed partial class ConstructionSystem
 
     private void OnMachineMapInit(EntityUid uid, MachineComponent component, MapInitEvent args)
     {
-        CreateBoardAndStockParts(uid, component);
+        if (!_wgLazyParts.TryLeaveParts((uid, component))) // WOLFGATE(LazyParts): they stay data until something asks for them
+            CreateBoardAndStockParts(uid, component);
         RefreshParts(uid, component); // Frontier: get initial upgrade values
     }
 
-    private void CreateBoardAndStockParts(EntityUid uid, MachineComponent component)
+    private void CreateBoardAndStockParts(EntityUid uid, MachineComponent component, bool wgRefresh = true) // WOLFGATE(LazyParts): wgRefresh false when they were left until now
     {
         // Entity might not be initialized yet.
         var boardContainer = _container.EnsureContainer<Container>(uid, MachineFrameComponent.BoardContainerName);
@@ -97,7 +98,7 @@ public sealed partial class ConstructionSystem
         // End Frontier: keep separate lists for upgradeable parts
 
         // Mono
-        if (component.PartOverrides.Count > 0)
+        if (wgRefresh && component.PartOverrides.Count > 0) // WOLFGATE(LazyParts)
             RefreshParts(uid, component);
     }
 }

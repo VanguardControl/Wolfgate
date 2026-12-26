@@ -1,0 +1,346 @@
+#nullable enable
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Content.Server._WG.LazyParts;
+using Content.Server.Cargo.Systems;
+using Content.Server.Construction;
+using Content.Server.Construction.Components;
+using Content.Server.Destructible;
+using Content.Server.Destructible.Thresholds.Behaviors;
+using Content.Shared._WG.LazyParts;
+using Content.Shared.Access;
+using Content.Shared.Access.Components;
+using Content.Shared.Access.Systems;
+using Content.Shared.DoAfter;
+using Content.Shared.Exchanger;
+using Content.Shared.Stacks;
+using Content.Shared.StationRecords;
+using Content.Shared.Storage;
+using Robust.Server.GameStates;
+using Robust.Shared.Containers;
+using Robust.Shared.EntitySerialization.Systems;
+using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
+using Robust.Shared.Prototypes;
+
+namespace Content.IntegrationTests.Tests._WG.LazyParts;
+
+/// <summary>
+/// Parts of machines, doors and computers stay data until something asks, and are then what they always were: each test
+/// sets one left as data beside one made the old way.
+/// </summary>
+[TestFixture]
+[TestOf(typeof(WGLazyPartsSystem))]
+public sealed class LazyPartsTest
+{
+    private const string Lathe = "Autolathe";
+    private const string Door = "AirlockEngineeringLocked";
+    private const string Computer = "ComputerPowerMonitoring";
+
+    /// <summary>A machine, a door and a computer are worth the same, count the same parts and turn out the same.</summary>
+    [TestCase(Lathe)]
+    [TestCase("Protolathe")]
+    [TestCase("Gyroscope")]
+    [TestCase(Door)]
+    [TestCase("Airlock")]
+    [TestCase("Firelock")]
+    [TestCase(Computer)]
+    public async Task PartsWaitAndComeOutTheSame(string id)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var pricing = server.System<PricingSystem>();
+        var construction = server.System<ConstructionSystem>();
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var (made, lazy) = SpawnBoth(pair, id, map.GridCoords);
+            Assert.That(Contents(entMan, made), Is.Not.Empty, $"precondition: {id} has parts");
+            Assert.That(Contents(entMan, lazy), Is.Empty, $"{id} made parts nobody asked for");
+
+            Assert.That(pricing.GetPrice(lazy), Is.EqualTo(pricing.GetPrice(made)), $"{id} is priced differently");
+            Assert.That(pricing.GetPriceConditional(lazy), Is.EqualTo(pricing.GetPriceConditional(made)), $"{id} is appraised differently");
+            Assert.That(pricing.GetPriceWithVendingDiscount(lazy, map.Grid), Is.EqualTo(pricing.GetPriceWithVendingDiscount(made, map.Grid)),
+                $"{id} sells for something else");
+
+            if (entMan.HasComponent<MachineComponent>(made))
+                Assert.That(Ratings(construction, lazy), Is.EqualTo(Ratings(construction, made)), $"{id} counts other parts");
+
+            Assert.That(Contents(entMan, lazy), Is.Empty, $"looking at {id} made its parts");
+
+            server.System<WGLazyPartsSystem>().Make(lazy);
+            Assert.That(Contents(entMan, lazy), Is.EqualTo(Contents(entMan, made)), $"{id} was given other parts");
+            Assert.That(pricing.GetPrice(lazy), Is.EqualTo(pricing.GetPrice(made)), $"{id} changed its price once made");
+
+            server.System<WGLazyPartsSystem>().Make(lazy);
+            Assert.That(Contents(entMan, lazy), Is.EqualTo(Contents(entMan, made)), $"{id} was given its parts twice");
+            entMan.DeleteEntity(made);
+            entMan.DeleteEntity(lazy);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Taking a machine apart leaves a frame that holds its board and every part.</summary>
+    [Test]
+    public async Task DeconstructingGivesTheParts()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var construction = server.System<ConstructionSystem>();
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var (made, lazy) = SpawnBoth(pair, Lathe, map.GridCoords);
+            var expected = Contents(entMan, made);
+            entMan.DeleteEntity(made);
+
+            Assert.That(construction.ChangeNode(lazy, null, "machineFrame"), Is.True);
+            var frames = new List<EntityUid>();
+            var query = entMan.EntityQueryEnumerator<MachineFrameComponent>();
+            while (query.MoveNext(out var uid, out _))
+            {
+                frames.Add(uid);
+            }
+
+            Assert.That(frames, Has.Count.EqualTo(1));
+            Assert.That(Contents(entMan, frames[0]), Is.EquivalentTo(expected), "the frame lacks what the lathe was made of");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A part exchanger puts better parts in and takes the stock ones out.</summary>
+    [Test]
+    public async Task AnExchangerSwapsPartsNeverMade()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var containers = server.System<SharedContainerSystem>();
+        var construction = server.System<ConstructionSystem>();
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            server.CfgMan.SetCVar(WGLazyPartsCVars.Machines, true);
+            var lathe = entMan.SpawnAttachedTo(Lathe, map.GridCoords);
+            var bins = construction.GetAllParts(lathe).Where(part => part.Part.PartType.Id == "MatterBin").Sum(part => part.Quantity());
+            Assert.That(bins, Is.GreaterThan(0), "precondition: the lathe has matter bins");
+
+            var exchanger = entMan.SpawnAttachedTo("RPED", map.GridCoords);
+            var user = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
+            var storage = entMan.GetComponent<StorageComponent>(exchanger);
+            for (var i = 0; i < bins; i++)
+            {
+                Assert.That(containers.Insert(entMan.SpawnAttachedTo("AdvancedMatterBinStockPart", map.GridCoords), storage.Container), Is.True);
+            }
+
+            var done = new ExchangerDoAfterEvent();
+            var args = new DoAfterArgs(entMan, user, TimeSpan.Zero, done, exchanger, target: lathe, used: exchanger);
+            done.DoAfter = new Content.Shared.DoAfter.DoAfter(0, args, TimeSpan.Zero);
+            entMan.EventBus.RaiseLocalEvent(exchanger, done);
+
+            Assert.That(construction.GetAllParts(lathe).Where(part => part.Part.PartType.Id == "MatterBin").Select(part => part.Part.Rating),
+                Is.All.GreaterThan(1), "the lathe kept its stock bins");
+            Assert.That(storage.Container.ContainedEntities
+                .Where(part => entMan.GetComponent<MetaDataComponent>(part).EntityPrototype?.ID == "MatterBinStockPart")
+                .Sum(part => entMan.GetComponent<StackComponent>(part).Count), Is.EqualTo(bins), "the stock bins are gone");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A machine blown open drops its parts.</summary>
+    [Test]
+    public async Task BreakingDropsTheParts()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var (made, lazy) = SpawnBoth(pair, Lathe, map.GridCoords);
+            var expected = Contents(entMan, made).Count;
+            entMan.DeleteEntity(made);
+
+            var before = entMan.GetComponent<TransformComponent>(map.Grid).ChildCount;
+            new EmptyAllContainersBehaviour().Execute(lazy, server.System<DestructibleSystem>());
+            Assert.That(entMan.GetComponent<TransformComponent>(map.Grid).ChildCount - before, Is.EqualTo(expected),
+                "the wreck didn't drop everything it was made of");
+            Assert.That(Contents(entMan, lazy), Is.Empty);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A door whose electronics were never made lets the same people in, on the client too.</summary>
+    [Test]
+    public async Task ADoorKeepsItsAccess()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        var server = pair.Server;
+        var client = pair.Client;
+        var entMan = server.EntMan;
+        var readers = server.System<AccessReaderSystem>();
+        var map = await pair.CreateTestMap();
+        EntityUid lazy = default;
+        var nobody = Array.Empty<ProtoId<AccessLevelPrototype>>();
+        var staff = nobody;
+
+        await server.WaitAssertion(() =>
+        {
+            (var made, lazy) = SpawnBoth(pair, Door, map.GridCoords);
+            Assert.That(readers.GetMainAccessReader(made, out var electronics), Is.True);
+            Assert.That(electronics!.Value.Owner, Is.Not.EqualTo(made), "precondition: the door has electronics");
+            Assert.That(electronics.Value.Comp.AccessLists, Is.Not.Empty, "precondition: the door asks for access");
+            staff = electronics.Value.Comp.AccessLists[0].ToArray();
+            entMan.DeleteEntity(made);
+            server.System<PvsOverrideSystem>().AddGlobalOverride(lazy);
+
+            Assert.That(Opens(readers, entMan, lazy, nobody), Is.False, "anyone can open the door");
+            Assert.That(Opens(readers, entMan, lazy, staff), Is.True, "nobody can open the door");
+            Assert.That(Contents(entMan, lazy), Is.Empty, "trying the door made its electronics");
+        });
+
+        await pair.RunTicksSync(5);
+        await client.WaitAssertion(() =>
+        {
+            var seen = pair.ToClientUid(lazy);
+            var clientReaders = client.System<AccessReaderSystem>();
+            Assert.That(client.EntMan.HasComponent<WGUnmadeBoardComponent>(seen), Is.True, "the client doesn't know the electronics wait");
+            Assert.That(Opens(clientReaders, client.EntMan, seen, nobody), Is.False, "the client predicts an open door");
+            Assert.That(Opens(clientReaders, client.EntMan, seen, staff), Is.True, "the client predicts a denial");
+        });
+
+        await server.WaitAssertion(() =>
+        {
+            // Whoever wants to change the access gets the electronics to change it on.
+            Assert.That(readers.GetMainAccessReader(lazy, out var electronics), Is.True);
+            Assert.That(electronics!.Value.Owner, Is.Not.EqualTo(lazy), "the door has no electronics to write to");
+            Assert.That(entMan.HasComponent<WGUnmadeBoardComponent>(lazy), Is.False);
+            Assert.That(Opens(readers, entMan, lazy, nobody), Is.False);
+            Assert.That(Opens(readers, entMan, lazy, staff), Is.True);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A saved ship comes back with the same parts and worth, whether the switches are still on or not.</summary>
+    [Test]
+    public async Task ASavedShipKeepsItsParts([Values] bool stillOn)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var loader = server.System<MapLoaderSystem>();
+        var pricing = server.System<PricingSystem>();
+        var construction = server.System<ConstructionSystem>();
+        var map = await pair.CreateTestMap();
+        var ids = new[] { Lathe, Door, Computer };
+        var expected = new Dictionary<string, List<string>>();
+        var prices = new Dictionary<string, double>();
+        var ratings = new List<string>();
+        var yaml = string.Empty;
+
+        await server.WaitAssertion(() =>
+        {
+            foreach (var id in ids)
+            {
+                var (made, _) = SpawnBoth(pair, id, map.GridCoords);
+                expected[id] = Contents(entMan, made);
+                prices[id] = pricing.GetPrice(made);
+                if (id == Lathe)
+                    ratings = Ratings(construction, made);
+
+                entMan.DeleteEntity(made);
+            }
+
+            using var writer = new StringWriter();
+            Assert.That(loader.TrySaveGrid(map.Grid.Owner, writer), Is.True);
+            yaml = writer.ToString();
+        });
+
+        await server.WaitAssertion(() =>
+        {
+            server.CfgMan.SetCVar(WGLazyPartsCVars.Machines, stillOn);
+            server.CfgMan.SetCVar(WGLazyPartsCVars.Boards, stillOn);
+            server.System<SharedMapSystem>().CreateMap(out var loadedMap);
+            using var reader = new StringReader(yaml);
+            Assert.That(loader.TryLoadGrid(loadedMap, reader, "lazy-parts-test", out var loaded), Is.True);
+
+            var found = new Dictionary<string, EntityUid>();
+            var children = entMan.GetComponent<TransformComponent>(loaded!.Value.Owner).ChildEnumerator;
+            while (children.MoveNext(out var child))
+            {
+                if (entMan.GetComponent<MetaDataComponent>(child).EntityPrototype?.ID is { } id && ids.Contains(id))
+                    found.Add(id, child);
+            }
+
+            Assert.That(found.Keys, Is.EquivalentTo(ids));
+            Assert.That(Ratings(construction, found[Lathe]), Is.EqualTo(ratings), "the lathe came back with other parts");
+            foreach (var id in ids)
+            {
+                Assert.That(pricing.GetPrice(found[id]), Is.EqualTo(prices[id]), $"loading changed what {id} is worth");
+                server.System<WGLazyPartsSystem>().Make(found[id]);
+                Assert.That(Contents(entMan, found[id]), Is.EqualTo(expected[id]), $"{id} came back without its parts");
+            }
+
+            server.System<SharedMapSystem>().DeleteMap(loadedMap);
+            server.CfgMan.SetCVar(WGLazyPartsCVars.Machines, true);
+            server.CfgMan.SetCVar(WGLazyPartsCVars.Boards, true);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Spawns one with its parts made at once and one that leaves them, which is how the switches are left.</summary>
+    private static (EntityUid Made, EntityUid Lazy) SpawnBoth(Pair.TestPair pair, string id, EntityCoordinates coords)
+    {
+        var server = pair.Server;
+        server.CfgMan.SetCVar(WGLazyPartsCVars.Machines, false);
+        server.CfgMan.SetCVar(WGLazyPartsCVars.Boards, false);
+        var made = server.EntMan.SpawnAttachedTo(id, coords);
+        server.CfgMan.SetCVar(WGLazyPartsCVars.Machines, true);
+        server.CfgMan.SetCVar(WGLazyPartsCVars.Boards, true);
+        return (made, server.EntMan.SpawnAttachedTo(id, coords));
+    }
+
+    private static bool Opens(AccessReaderSystem readers, IEntityManager entMan, EntityUid door, ProtoId<AccessLevelPrototype>[] access)
+    {
+        return readers.IsAllowed(access, Array.Empty<StationRecordKey>(), door, entMan.GetComponent<AccessReaderComponent>(door));
+    }
+
+    /// <summary>A machine's upgradeable parts, as their kind, rating and count.</summary>
+    private static List<string> Ratings(ConstructionSystem construction, EntityUid uid)
+    {
+        return construction.GetAllParts(uid).Select(part => $"{part.Part.PartType.Id} {part.Part.Rating} {part.Quantity()}").ToList();
+    }
+
+    /// <summary>What is in the containers that hold parts, in order, with the size of each stack.</summary>
+    private static List<string> Contents(IEntityManager entMan, EntityUid uid)
+    {
+        var contents = new List<string>();
+        var containers = entMan.System<SharedContainerSystem>();
+        foreach (var name in new[] { MachineFrameComponent.BoardContainerName, MachineFrameComponent.PartContainerName, SharedWGLazyPartsSystem.BoardContainer })
+        {
+            if (!containers.TryGetContainer(uid, name, out var container))
+                continue;
+
+            foreach (var part in container.ContainedEntities)
+            {
+                var count = entMan.TryGetComponent(part, out StackComponent? stack) ? stack.Count : 1;
+                contents.Add($"{name}: {entMan.GetComponent<MetaDataComponent>(part).EntityPrototype?.ID} {count}");
+            }
+        }
+
+        return contents;
+    }
+}
