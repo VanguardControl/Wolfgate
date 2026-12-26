@@ -25,7 +25,7 @@ public sealed class WGVerbMenuTop : BoxContainer
     private readonly PanelContainer _headerPanel;
     private readonly BoxContainer _header;
     private readonly BoxContainer _edit;
-    private readonly BoxContainer _quickRow;
+    private readonly WGVerbQuickRow _quickRow;
     private readonly BodyRigSpriteView _picture;
     private readonly Label _name;
     private readonly Label _detail;
@@ -101,7 +101,7 @@ public sealed class WGVerbMenuTop : BoxContainer
         _headerPanel = new PanelContainer { StyleClasses = { StyleClassTop }, Children = { _header, _edit } };
         AddChild(_headerPanel);
 
-        _quickRow = new BoxContainer { Orientation = LayoutOrientation.Horizontal, Margin = new Thickness(1, 2) };
+        _quickRow = new WGVerbQuickRow { Margin = new Thickness(1, 2) };
         for (var i = 0; i < QuickCount; i++)
         {
             var button = new WGVerbQuickButton(i);
@@ -163,6 +163,8 @@ public sealed class WGVerbMenuTop : BoxContainer
             button.Verb = null;
             button.Asking = false;
         }
+
+        _quickRow.Forget();
     }
 
     /// <summary>Marks the button being changed, and shows what can be done with it. Null when none is.</summary>

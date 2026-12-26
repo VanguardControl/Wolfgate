@@ -10,9 +10,11 @@ using Content.IntegrationTests.Tests.Interaction;
 using Content.Server.Administration.Managers;
 using Content.Shared._WG.VerbMenu;
 using Content.Shared.Verbs;
+using Robust.Client.Graphics;
 using Robust.Client.Input;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
+using Robust.Shared;
 using Robust.Shared.Configuration;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Input;
@@ -73,6 +75,102 @@ public sealed class WGVerbMenuTest : InteractionTest
     {
         typeof(Control).GetMethod("KeyBindDown", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(button,
             new object[] { new GUIBoundKeyEventArgs(EngineKeyFunctions.Use, BoundKeyState.Down, default, false, default, default) });
+    }
+
+    /// <summary>
+    /// Every name the menu knows fits whole on a quick button, whatever stands beside it and at every usual UI scale. One
+    /// that can't ends with an ellipsis and has a tooltip.
+    /// </summary>
+    [Test]
+    public async Task QuickNamesFit()
+    {
+        const string tooLong = "An Action With A Name That Nobody Could Ever Fit On A Button Of This Menu";
+        var config = Client.ResolveDependency<IConfigurationManager>();
+        var scale = config.GetCVar(CVars.DisplayUIScale);
+        var names = new List<string>();
+        await Client.WaitPost(() =>
+        {
+            foreach (var entry in Client.ResolveDependency<IPrototypeManager>().EnumeratePrototypes<WGVerbEntryPrototype>())
+            {
+                if (entry.Name is { } name)
+                    names.Add(Loc(name));
+                names.AddRange(entry.Texts.Select(text => WGVerbMenuSystem.Title(Loc(text))));
+                names.AddRange(entry.Literals);
+            }
+        });
+        Assert.That(names, Does.Contain("Toggle Power"));
+
+        // The names that need the most room, each beside short ones, and the longest together.
+        var longest = names.Distinct().OrderByDescending(name => name.Length).Take(12).Append("Toggle Power").Append("Rejuvenate").ToList();
+        var rows = longest.Select(name => new[] { "Examine", "Use", name, "Point" }).Append(longest.Take(4).ToArray()).ToList();
+        try
+        {
+            foreach (var uiScale in new[] { 0.75f, 1f, 1.25f, 1.5f })
+            {
+                await Client.WaitPost(() => config.SetCVar(CVars.DisplayUIScale, uiScale));
+                await OpenOnHuman();
+                foreach (var row in rows)
+                {
+                    await Show(row);
+                    await Client.WaitAssertion(() => Assert.Multiple(() =>
+                    {
+                        for (var i = 0; i < row.Length; i++)
+                        {
+                            var label = Name(Top.Quick[i]);
+                            Assert.That(label.Text?.Replace('\n', ' '), Is.EqualTo(row[i]), $"At scale {uiScale}");
+                            Assert.That(Top.Quick[i].Cut, Is.False, row[i]);
+                            Assert.That(WidestLine(label), Is.GreaterThan(0).And.LessThanOrEqualTo(label.PixelSize.X), $"{row[i]} at scale {uiScale}");
+                        }
+                    }));
+                }
+
+                await Show(new[] { "Examine", "Use", "Toggle Power", "Point" });
+                await Client.WaitAssertion(() =>
+                    Assert.That(Top.Quick.Select(button => button.Position.Y).Distinct().Count(), Is.EqualTo(1), "Short names took two rows."));
+
+                await Show(new[] { "Examine", "Use", tooLong, "Point" });
+                await Client.WaitAssertion(() =>
+                {
+                    var button = Top.Quick[2];
+                    Assert.That(button.Cut);
+                    Assert.That(Name(button).Text, Does.EndWith("\u2026"));
+                    Assert.That(WidestLine(Name(button)), Is.LessThanOrEqualTo(Name(button).PixelSize.X));
+                    Assert.That(button.ToolTip, Is.EqualTo(tooLong));
+                    Context.Close();
+                });
+            }
+        }
+        finally
+        {
+            await Client.WaitPost(() =>
+            {
+                config.SetCVar(CVars.DisplayUIScale, scale);
+                Context.Close();
+            });
+        }
+
+        async Task Show(string[] row)
+        {
+            await Client.WaitPost(() =>
+            {
+                Top.ForgetVerbs();
+                for (var i = 0; i < row.Length; i++)
+                {
+                    Top.Quick[i].Display(row[i], null, null, null, null);
+                }
+            });
+            await RunTicks(3);
+        }
+
+        // The other label of a button is its icon, which has its own font.
+        Label Name(WGVerbQuickButton button) => Descendants(button).OfType<Label>().Single(label => label.HasStyleClass(WGVerbMenuTop.StyleClassSmall));
+
+        int WidestLine(Label label)
+        {
+            Assert.That(label.TryGetStyleProperty<Font>(Label.StylePropertyFont, out var font));
+            return label.Text!.Split('\n').Max(line => line.EnumerateRunes()
+                .Sum(rune => font!.TryGetCharMetrics(rune, label.UIScale, out var metrics) ? metrics.Advance : 0));
+        }
     }
 
     /// <summary>However often the server answers, what is on show keeps its place, headings that came late included.</summary>

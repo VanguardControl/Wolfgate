@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Content.Client._WG.FontAwesome;
 using Content.Shared.Verbs;
 using Robust.Client.Graphics;
@@ -12,12 +13,21 @@ public sealed class WGVerbQuickButton : ContainerButton
     public const string StyleClassQuick = "WGVerbMenuQuick";
     public const string StyleClassPicked = "WGVerbMenuQuickPicked";
 
+    /// <summary>What a button needs beside its name: its margin, border and padding, and a pixel for rounding on each side.</summary>
+    private const float Chrome = 8;
+
     private readonly BoxContainer _content;
     private readonly Label _glyph;
     private readonly Label _name;
     private readonly TextureRect _picture;
 
+    private string _text = string.Empty;
+    private string? _tooltip;
+
     public readonly int Slot;
+
+    /// <summary>Whether the name is too long to be shown whole. The tooltip has it then.</summary>
+    public bool Cut { get; private set; }
 
     /// <summary>The verb on offer, or null while there is none.</summary>
     public Verb? Verb;
@@ -32,7 +42,7 @@ public sealed class WGVerbQuickButton : ContainerButton
     {
         Slot = slot;
         HorizontalExpand = true;
-        SetHeight = 42;
+        SetHeight = 52;
         Margin = new Thickness(1, 0);
         SetOnlyStyleClass(StyleClassQuick);
 
@@ -57,7 +67,7 @@ public sealed class WGVerbQuickButton : ContainerButton
             Children =
             {
                 new Control { SetHeight = 20, Children = { _glyph, _picture } },
-                _name,
+                new Control { SetHeight = 28, Children = { _name } }, // room for two lines, whether or not it takes them
             },
         };
         AddChild(_content);
@@ -69,8 +79,8 @@ public sealed class WGVerbQuickButton : ContainerButton
         Verb = verb;
         Asking = false;
         Disabled = verb == null || verb.Disabled;
-        ToolTip = tooltip;
-        _name.Text = name;
+        _tooltip = tooltip;
+        SetText(name);
         _picture.Texture = picture;
         _picture.Visible = icon == null && picture != null;
         _glyph.Visible = !_picture.Visible;
@@ -82,10 +92,66 @@ public sealed class WGVerbQuickButton : ContainerButton
     public void Ask(string text)
     {
         Asking = true;
-        _name.Text = text;
+        SetText(text);
         WGFontAwesome.SetIcon(_glyph, "triangle-exclamation", 14);
         _glyph.Visible = true;
         _picture.Visible = false;
+    }
+
+    private void SetText(string text)
+    {
+        _text = text;
+        (Parent as WGVerbQuickRow)?.InvalidateMeasure();
+    }
+
+    /// <summary>Whether the name can be measured yet.</summary>
+    public bool HasFont()
+    {
+        return TryGetFont(out _);
+    }
+
+    /// <summary>Whether a button of this width shows its whole name.</summary>
+    public bool Fits(float width)
+    {
+        if (!TryGetFont(out var font))
+            return true;
+
+        WGVerbQuickText.Fit(_text, width - Chrome, part => TextWidth(font, part), out var cut);
+        return !cut;
+    }
+
+    /// <summary>Puts the name on the button as it fits this width.</summary>
+    public void Fit(float width)
+    {
+        var cut = false;
+        var shown = TryGetFont(out var font)
+            ? WGVerbQuickText.Fit(_text, width - Chrome, part => TextWidth(font, part), out cut)
+            : _text;
+        if (_name.Text != shown)
+            _name.Text = shown;
+
+        Cut = cut;
+        ToolTip = !cut || _tooltip?.Contains(_text) == true
+            ? _tooltip
+            : _tooltip == null ? _text : _text + "\n" + _tooltip;
+    }
+
+    /// <summary>The width of a text at the current UI scale, in virtual pixels.</summary>
+    private float TextWidth(Font font, string text)
+    {
+        var width = 0;
+        foreach (var rune in text.EnumerateRunes())
+        {
+            if (font.TryGetCharMetrics(rune, UIScale, out var metrics))
+                width += metrics.Advance;
+        }
+
+        return width / UIScale;
+    }
+
+    private bool TryGetFont([NotNullWhen(true)] out Font? font)
+    {
+        return _name.TryGetStyleProperty<Font>(Label.StylePropertyFont, out font);
     }
 
     /// <summary>Marks the button whose action is being picked.</summary>

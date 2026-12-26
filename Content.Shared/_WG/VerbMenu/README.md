@@ -45,6 +45,9 @@ A verb without an entry shows under the heading of its class; one with a categor
   doesn't lose it, and Pull and Stop Pulling are one button. An action without an entry is saved by its class, category
   and text, or by its icon when it has no text. Without its verb a button is greyed, and also when its key fits several
   verbs on offer: it never guesses.
+- **A quick button shows its whole name.** It has room for two lines; if a name needs more, the buttons stand in two rows
+  of two. That is settled when the menu opens, so a late name moves nothing. Only a name too long for that ends with an
+  ellipsis, and the tooltip then has all of it.
 - Submenus are made when they are opened (`ContextMenuElement.SubMenuFactory`). Reading `SubMenu` makes one,
   `MadeSubMenu` doesn't.
 - The menu opens in the OS window the mouse is in.
@@ -77,7 +80,9 @@ A verb without an entry shows under the heading of its class; one with a categor
 - [`Content.Client/_WG/VerbMenu/WGVerbMenuSystem.cs`](../../../Content.Client/_WG/VerbMenu/WGVerbMenuSystem.cs)
 - [`Content.Client/_WG/VerbMenu/WGVerbMenuTop.cs`](../../../Content.Client/_WG/VerbMenu/WGVerbMenuTop.cs)
 - [`Content.Client/_WG/VerbMenu/WGVerbQuickButton.cs`](../../../Content.Client/_WG/VerbMenu/WGVerbQuickButton.cs)
+- [`Content.Client/_WG/VerbMenu/WGVerbQuickRow.cs`](../../../Content.Client/_WG/VerbMenu/WGVerbQuickRow.cs)
 - [`Content.Client/_WG/VerbMenu/WGVerbQuickRows.cs`](../../../Content.Client/_WG/VerbMenu/WGVerbQuickRows.cs)
+- [`Content.Client/_WG/VerbMenu/WGVerbQuickText.cs`](../../../Content.Client/_WG/VerbMenu/WGVerbQuickText.cs)
 
 ### Integration tests
 
