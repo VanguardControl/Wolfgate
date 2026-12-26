@@ -260,6 +260,7 @@ public sealed class WGAiCoreMoveTest
         var entMan = pair.Server.EntMan;
         await pair.Server.WaitAssertion(() =>
         {
+            WGAiTestHelpers.AssertNoDeadTargets(entMan);
             Assert.That(entMan.GetComponent<StationAiCoreComponent>(core).RemoteEntity, Is.Null, $"The core still had an eye out after {when}.");
             Assert.That(entMan.GetComponent<EyeComponent>(brain).Target, Is.Null, $"The AI looked at something else after {when}.");
             Assert.That(entMan.HasComponent<RelayInputMoverComponent>(brain), Is.False);

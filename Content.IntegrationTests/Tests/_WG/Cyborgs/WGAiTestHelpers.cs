@@ -20,4 +20,14 @@ public static class WGAiTestHelpers
             "The core spawned empty.");
         return brain;
     }
+
+    /// <summary>Nobody looks through something that is deleted.</summary>
+    public static void AssertNoDeadTargets(IEntityManager entMan)
+    {
+        var eyes = entMan.AllEntityQueryEnumerator<EyeComponent>();
+        while (eyes.MoveNext(out var uid, out var eye))
+        {
+            Assert.That(eye.Target == null || entMan.EntityExists(eye.Target), Is.True, $"{entMan.ToPrettyString(uid)} looks through the deleted {eye.Target}.");
+        }
+    }
 }
