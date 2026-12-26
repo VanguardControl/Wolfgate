@@ -31,6 +31,9 @@ public sealed partial class WGShipBodySystem
     private const float BesideWay = 3f;
     private const int StepsRound = 4;
 
+    /// <summary>How long a ship without a lit lamp is taken to stay dark.</summary>
+    private static readonly TimeSpan DarkShipLook = TimeSpan.FromSeconds(5);
+
     private static readonly Vector2i[] Sides = { new(1, 0), new(-1, 0), new(0, 1), new(0, -1) };
 
     /// <summary>What was found from one tile outward, up to the walls.</summary>
@@ -256,16 +259,7 @@ public sealed partial class WGShipBodySystem
     private WGGesturePart Lead(Entity<MapGridComponent> ship, WGShipGestureEvent msg)
     {
         if (msg.Lamps == null)
-        {
-            var lamps = EntityQueryEnumerator<PoweredLightComponent, TransformComponent>();
-            while (lamps.MoveNext(out _, out var light, out var xform))
-            {
-                if (light.CurrentLit && xform.GridUid == ship.Owner)
-                    return WGGesturePart.Lamps;
-            }
-
-            return WGGesturePart.Hull;
-        }
+            return HasLitLamp(ship) ? WGGesturePart.Lamps : WGGesturePart.Hull;
 
         if (msg.Lamps.Count > 0)
             return WGGesturePart.Lamps;
@@ -274,6 +268,37 @@ public sealed partial class WGShipBodySystem
             return WGGesturePart.Doors;
 
         return msg.Screens is { Count: > 0 } ? WGGesturePart.Screens : WGGesturePart.Hull;
+    }
+
+    /// <summary>
+    /// Whether any lamp of a ship is lit. The one found last time is asked first; only when it went out are the ship's own parts gone
+    /// through, up to the first lit lamp, and in a dark ship at most every few seconds.
+    /// </summary>
+    private bool HasLitLamp(Entity<MapGridComponent> ship)
+    {
+        if (!TryComp<WGShipMindComponent>(ship, out var mind))
+            return false;
+
+        if (mind.LitLamp is { } known && !TerminatingOrDeleted(known) && Transform(known).GridUid == ship.Owner
+            && TryComp<PoweredLightComponent>(known, out var lamp) && lamp.CurrentLit)
+            return true;
+
+        mind.LitLamp = null;
+        if (_timing.CurTime < mind.NextLampLook)
+            return false;
+
+        var parts = Transform(ship).ChildEnumerator;
+        while (parts.MoveNext(out var part))
+        {
+            if (!TryComp<PoweredLightComponent>(part, out var light) || !light.CurrentLit)
+                continue;
+
+            mind.LitLamp = part;
+            return true;
+        }
+
+        mind.NextLampLook = _timing.CurTime + DarkShipLook;
+        return false;
     }
 
     /// <summary>For a thing that hangs in a wall, the tile beside it that is nearest to the view.</summary>

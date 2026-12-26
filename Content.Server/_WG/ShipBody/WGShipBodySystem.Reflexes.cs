@@ -177,6 +177,10 @@ public sealed partial class WGShipBodySystem
         if (mind.Shushed.RemoveAll(room => now >= room.Until) > 0)
             ShowQuiet(body, mind);
 
+        // Somebody a gesture follows may have walked into a shushed room.
+        if (mind.Running.Count > 0 && (mind.Shushed.Count > 0 || now < mind.ShushedUntil))
+            StopShushed(ship, mind);
+
         var breath = linked || !MovesByItself(body.Comp) || now < mind.ShushedUntil ? 0f
             : now < mind.LastHit + Fight ? FastBreath
             : now - mind.LastActive > Drowsy ? SlowBreath
@@ -342,7 +346,19 @@ public sealed partial class WGShipBodySystem
         mind.NextFlinch = now + FlinchGap;
         EndMood(uid);
         var from = Vector2.Transform(_transform.GetWorldPosition(attacker), _transform.GetInvWorldMatrix(uid));
-        Reflex((uid, grid), again ? Clench : Flinch, grid.LocalAABB.Center, from - grid.LocalAABB.Center);
+        Reflex((uid, grid), again ? Clench : Flinch, grid.LocalAABB.Center, HullSide(grid.LocalAABB, from));
+    }
+
+    /// <summary>
+    /// Which of the four sides of a hull faces a place. That is all anybody aboard is sent of an attacker, who may be cloaked: no distance
+    /// and no bearing.
+    /// </summary>
+    public static Vector2 HullSide(Box2 hull, Vector2 from)
+    {
+        var way = from - hull.Center;
+        var x = way.X / MathF.Max(1f, hull.Width);
+        var y = way.Y / MathF.Max(1f, hull.Height);
+        return MathF.Abs(x) >= MathF.Abs(y) ? new Vector2(x < 0f ? -1f : 1f, 0f) : new Vector2(0f, y < 0f ? -1f : 1f);
     }
 
     private void OnDock(DockEvent args)
@@ -384,7 +400,7 @@ public sealed partial class WGShipBodySystem
     private bool MovesByItself(WGShipBodyComponent body) => body.Reflexes && _cfg.GetCVar(WGShipBodyCVars.Reflexes);
 
     /// <summary>
-    /// Plays a gesture nobody chose. Not in a shushed place, nor when the ship's mind or the server has reflexes off. Returns its number,
+    /// Plays a gesture nobody chose. Not in a shushed place or ship, nor when the ship's mind or the server has reflexes off. Returns its number,
     /// or null when it wasn't played.
     /// </summary>
     private int? Reflex(Entity<MapGridComponent> ship, ProtoId<WGShipGesturePrototype> id, Vector2 place, Vector2 side = default, EntityUid? except = null)
@@ -392,12 +408,13 @@ public sealed partial class WGShipBodySystem
         if (!_cfg.GetCVar(WGShipBodyCVars.Enabled)
             || !TryComp<WGShipBodyComponent>(ship, out var body) || !MovesByItself(body)
             || !TryComp<WGShipMindComponent>(ship, out var mind)
-            || IsShushed(mind, Tile(ship, place), _timing.CurTime)
-            || !_prototype.TryIndex(id, out var gesture))
+            || !_prototype.TryIndex(id, out var gesture)
+            || _timing.CurTime < mind.ShushedUntil
+            || !IsWhole(gesture) && IsShushed(mind, Tile(ship, place), _timing.CurTime))
             return null;
 
         var msg = new WGShipGestureEvent { Gesture = id, Place = place, Side = side };
         FindParts(ship, gesture, msg, null, place);
-        return Send(ship, gesture, msg, except);
+        return Send(ship, mind, gesture, msg, except: except);
     }
 }

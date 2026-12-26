@@ -368,6 +368,114 @@ public sealed class WGShipBodyTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>Only a helm lifts what a helm shushed, only from aboard, and what plays ends with the shush.</summary>
+    [Test]
+    public async Task OnlyTheHelmLiftsItsShush()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var body = entMan.System<WGShipBodySystem>();
+        var scene = await Build(pair);
+        await server.WaitAssertion(() =>
+        {
+            body.Look();
+            var mind = entMan.GetComponent<WGShipMindComponent>(scene.Map.Grid.Owner);
+            var helm = entMan.SpawnAttachedTo("ComputerShuttle", scene.At(4.5f));
+            var captain = entMan.SpawnAttachedTo("MobHuman", scene.At(2.5f));
+            var crew = entMan.SpawnAttachedTo("MobHuman", scene.At(2.5f));
+            var outside = entMan.SpawnAttachedTo("MobHuman", new EntityCoordinates(scene.Map.MapUid, new Vector2(60f, 60f)));
+
+            // Each of these goes on for a while.
+            foreach (var gesture in new[] { "WGGestureFollowMe", "WGGestureStare", "WGGestureEmbrace", LookOut })
+            {
+                var target = gesture == "WGGestureFollowMe" ? helm : crew;
+                Assert.That(body.TryGesture(scene.Ai, gesture, target), Is.EqualTo(WGGestureResult.Done), gesture);
+            }
+
+            Assert.That(mind.Running.Count(running => !running.Warning), Is.GreaterThanOrEqualTo(3), "Precondition: they play.");
+            Assert.That(body.TryTouch(captain, helm, WGShipTouch.Shush), Is.True);
+            Assert.That(mind.Running.All(running => running.Warning), Is.True, "A shushed ship goes on with a gesture.");
+            Assert.That(mind.Running.Any(running => running.Warning), Is.True, "The shush ended a warning.");
+
+            Assert.That(body.TryTouch(crew, scene.Lamp, WGShipTouch.Speak), Is.False, "A lamp lifted the helm's shush.");
+            Assert.That(body.TryGesture(scene.Ai, Nod), Is.EqualTo(WGGestureResult.Shushed));
+            Assert.That(body.TryTouch(outside, helm, WGShipTouch.Speak), Is.False, "Someone outside the hull lifted the shush.");
+            Assert.That(body.TryTouch(outside, scene.Lamp, WGShipTouch.Shush), Is.False, "Someone outside the hull shushed a room.");
+            Assert.That(body.TryTouch(captain, helm, WGShipTouch.Speak), Is.True);
+            Assert.That(body.TryGesture(scene.Ai, Nod), Is.EqualTo(WGGestureResult.Done));
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Nothing outside a shushed room points into it, and asking twice for quiet leaves one entry.</summary>
+    [Test]
+    public async Task NothingPointsIntoAShushedRoom()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var body = entMan.System<WGShipBodySystem>();
+        var scene = await Build(pair);
+        await server.WaitAssertion(() =>
+        {
+            body.Look();
+            var mind = entMan.GetComponent<WGShipMindComponent>(scene.Map.Grid.Owner);
+
+            // A wall with a window across the deck, so the camera sees into the far room.
+            for (var y = -1; y < 3; y++)
+                entMan.SpawnAttachedTo("ReinforcedWindow", scene.At(5.5f, y + 0.5f));
+            var table = entMan.SpawnAttachedTo("Table", scene.At(7.5f));
+            var far = entMan.SpawnAttachedTo("Poweredlight", scene.At(8.5f));
+            var crew = entMan.SpawnAttachedTo("MobHuman", scene.At(6.5f));
+
+            Assert.That(body.TryTouch(crew, far, WGShipTouch.Shush), Is.True);
+            Assert.That(body.TryTouch(crew, far, WGShipTouch.Shush), Is.True);
+            Assert.That(mind.Shushed, Has.Count.EqualTo(1), "Asking twice for quiet left two entries.");
+
+            Assert.That(body.TryGesture(scene.Ai, "WGGesturePoint", table), Is.EqualTo(WGGestureResult.Shushed));
+            Assert.That(body.TryGesture(scene.Ai, "WGGestureFollowMe", table), Is.EqualTo(WGGestureResult.Shushed));
+            Assert.That(body.TryGesture(scene.Ai, Nod), Is.EqualTo(WGGestureResult.Done), "The shush reached the next room.");
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A gesture that was refused doesn't count towards leaving somebody alone.</summary>
+    [Test]
+    public async Task ARefusedGestureSinglesNobodyOut()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var body = entMan.System<WGShipBodySystem>();
+        var scene = await Build(pair);
+        await server.WaitAssertion(() =>
+        {
+            body.Look();
+            var mind = entMan.GetComponent<WGShipMindComponent>(scene.Map.Grid.Owner);
+            var crew = entMan.SpawnAttachedTo("MobHuman", scene.At(2.5f));
+            server.CfgMan.SetCVar(WGShipBodyCVars.Budget, 0);
+            for (var i = 0; i < WGShipBodySystem.AtOnePerson + 1; i++)
+                Assert.That(body.TryGesture(scene.Ai, "WGGestureShoo", crew), Is.EqualTo(WGGestureResult.TooSoon));
+
+            Assert.That(mind.SingledOut, Is.Empty, "Refused gestures counted.");
+            server.CfgMan.SetCVar(WGShipBodyCVars.Budget, WGShipBodyCVars.Budget.DefaultValue);
+            Assert.That(body.TryGesture(scene.Ai, "WGGestureShoo", crew), Is.EqualTo(WGGestureResult.Done));
+            Assert.That(mind.SingledOut[crew].Times, Has.Count.EqualTo(1));
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>An attacker's place is boiled down to one of four sides, however far off it is.</summary>
+    [Test]
+    public void AnAttackerIsOnlyASide()
+    {
+        var hull = new Box2(-10f, -20f, 10f, 20f);
+        Assert.That(WGShipBodySystem.HullSide(hull, new Vector2(300f, 40f)), Is.EqualTo(new Vector2(1f, 0f)));
+        Assert.That(WGShipBodySystem.HullSide(hull, new Vector2(300f, 260f)), Is.EqualTo(new Vector2(1f, 0f)));
+        Assert.That(WGShipBodySystem.HullSide(hull, new Vector2(12f, -700f)), Is.EqualTo(new Vector2(0f, -1f)));
+    }
+
     /// <summary>A knock is heard on both sides of a wall, and the ship's mind feels it and can knock the rhythm back.</summary>
     [Test]
     public async Task AKnockReachesTheShipAndTheNextRoom()

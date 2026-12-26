@@ -66,6 +66,16 @@ public sealed partial class WGShipMindComponent : Component
     /// <summary>Shushed rooms: their tiles, their parts and until when.</summary>
     public readonly List<WGShushedRoom> Shushed = new();
 
+    /// <summary>What was sent and may still be playing, so that a shush can end it.</summary>
+    public readonly List<WGRunningGesture> Running = new();
+
+    /// <summary>A lamp that was lit when last looked, and when to look for another after none was.</summary>
+    [ViewVariables]
+    public EntityUid? LitLamp;
+
+    [ViewVariables]
+    public TimeSpan NextLampLook;
+
     /// <summary>Until when the whole ship is shushed.</summary>
     [ViewVariables]
     public TimeSpan ShushedUntil;
@@ -104,6 +114,10 @@ public sealed class WGSingledOut
 }
 
 public sealed record WGShushedRoom(HashSet<Vector2i> Tiles, List<NetEntity> Parts, TimeSpan Until);
+
+/// <summary>A gesture clients may still be playing: where it is (null for one of the whole hull), what and whom it is about, and until when
+/// at the latest.</summary>
+public sealed record WGRunningGesture(int Id, bool Warning, bool Outside, Vector2? Place, EntityUid? Target, EntityUid? Person, TimeSpan Until);
 
 /// <summary>How an attempt at a gesture ended.</summary>
 public enum WGGestureResult : byte

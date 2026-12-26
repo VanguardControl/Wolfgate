@@ -39,8 +39,12 @@ public sealed partial class WGShipBodyPlayerSystem : EntitySystem
     private const int MostLamps = 64;
     private const int MostDoors = 30;
 
-    /// <summary>Seconds between two looks at which parts of a ship are in view.</summary>
+    /// <summary>Seconds between two looks for the parts of ships, and until a ship nothing asks about is forgotten.</summary>
     private const float PartsAge = 1f;
+    private const float PartsKept = 5f;
+
+    /// <summary>How far from the view a hull can be, in tiles, to breathe or show its mood.</summary>
+    private const float NearView = 20f;
 
     /// <summary>How far a breath dims the lamps.</summary>
     private const float BreathDepth = 0.03f;
@@ -50,7 +54,9 @@ public sealed partial class WGShipBodyPlayerSystem : EntitySystem
     private const float AheadReach = 2.2f;
 
     private readonly List<WGShipPlay> _plays = new();
-    private readonly Dictionary<EntityUid, WGShipPlay> _moods = new();
+
+    /// <summary>The mood of each ship as it plays here, or null for one this player doesn't want to see.</summary>
+    private readonly Dictionary<EntityUid, WGShipPlay?> _moods = new();
     private readonly Dictionary<EntityUid, ShipParts> _parts = new();
     private readonly List<EntityUid> _stale = new();
 
@@ -82,7 +88,9 @@ public sealed partial class WGShipBodyPlayerSystem : EntitySystem
         public readonly List<WGShipPart> Lamps = new();
         public readonly List<WGShipPart> Doors = new();
         public readonly List<WGShipPart> Thrusters = new();
-        public float Age = float.MaxValue;
+
+        /// <summary>Seconds since something last asked for them.</summary>
+        public float Unasked;
     }
 
     public override void Initialize()
@@ -91,10 +99,19 @@ public sealed partial class WGShipBodyPlayerSystem : EntitySystem
         SubscribeNetworkEvent<WGShipGestureEvent>(OnGesture);
         SubscribeNetworkEvent<WGShipGestureStopEvent>(OnStop);
         SubscribeLocalEvent<LocalPlayerDetachedEvent>(_ => Clear());
-        Subs.CVar(_cfg, WGShipBodyCVars.View, value => _view = (WGShipGestureView) value, true);
-        Subs.CVar(_cfg, WGShipBodyCVars.ReflexView, value => _reflexView = (WGShipReflexView) value, true);
+        Subs.CVar(_cfg, WGShipBodyCVars.View, value => { _view = (WGShipGestureView) value; StartOver(); }, true);
+        Subs.CVar(_cfg, WGShipBodyCVars.ReflexView, value => { _reflexView = (WGShipReflexView) value; StartOver(); }, true);
         Subs.CVar(_cfg, WGShipBodyCVars.Volume, value => _volume = value, true);
-        Subs.CVar(_cfg, CCVars.ReducedMotion, value => _still = value, true);
+        Subs.CVar(_cfg, CCVars.ReducedMotion, value => { _still = value; StartOver(); }, true);
+    }
+
+    /// <summary>
+    /// Ends what plays, as it was set up for the player's old settings. Moods are set up anew, and every part finds its way back by itself.
+    /// </summary>
+    private void StartOver()
+    {
+        _plays.Clear();
+        _moods.Clear();
     }
 
     public override void Shutdown()
@@ -164,6 +181,9 @@ public sealed partial class WGShipBodyPlayerSystem : EntitySystem
             play.LongestWait = MathF.Max(play.LongestWait, steps * track.Step);
         }
 
+        if (gesture.KnockBack && msg.Beats is { Count: > 0 } beats)
+            play.LongestWait = MathF.Max(play.LongestWait, beats[^1]);
+
         if (msg.Lead == WGGesturePart.Hull)
         {
             play.HullBeats = gesture.Tracks.Where(track => track.Part == WGGesturePart.Lamps)
@@ -189,6 +209,7 @@ public sealed partial class WGShipBodyPlayerSystem : EntitySystem
         base.FrameUpdate(frameTime);
         _clock += frameTime;
         BeginFrame();
+        LookForParts();
         _under = true;
         PlayBodies(frameTime);
         _under = false;
@@ -218,8 +239,8 @@ public sealed partial class WGShipBodyPlayerSystem : EntitySystem
         _stale.Clear();
         foreach (var (ship, parts) in _parts)
         {
-            parts.Age += frameTime;
-            if (TerminatingOrDeleted(ship))
+            parts.Unasked += frameTime;
+            if (TerminatingOrDeleted(ship) || parts.Unasked > PartsKept)
                 _stale.Add(ship);
         }
 
@@ -231,26 +252,32 @@ public sealed partial class WGShipBodyPlayerSystem : EntitySystem
 
         foreach (var ship in _stale)
         {
-            _moods.Remove(ship);
-            if (!TerminatingOrDeleted(ship))
-                continue;
-
-            _parts.Remove(ship);
-            _told.Remove(ship);
+            if (!TryComp<WGShipBodyComponent>(ship, out var body) || !body.Awake || body.Mood == null)
+                _moods.Remove(ship);
+            if (_parts.TryGetValue(ship, out var parts) && (TerminatingOrDeleted(ship) || parts.Unasked > PartsKept))
+                _parts.Remove(ship);
+            if (TerminatingOrDeleted(ship))
+                _told.Remove(ship);
         }
 
         var query = EntityQueryEnumerator<WGShipBodyComponent, TransformComponent>();
         while (query.MoveNext(out var ship, out var body, out var xform))
         {
-            if (!body.Awake || xform.MapID != _eye.CurrentEye.Position.MapId)
+            if (!body.Awake || xform.MapID != _eye.CurrentEye.Position.MapId || !IsNearView(ship))
                 continue;
 
             if (body.Breath > 0f && body.Reflexes && _reflexView != WGShipReflexView.Off && !_still)
                 Breathe(ship, body);
 
             if (body.Mood is { } mood)
-                PlayMood(ship, body, mood, frameTime);
+                PlayMood(ship, body, mood);
         }
+    }
+
+    private bool IsNearView(EntityUid ship)
+    {
+        return TryComp<MapGridComponent>(ship, out var grid)
+               && grid.LocalAABB.Enlarged(NearView).Contains(Vector2.Transform(_eye.CurrentEye.Position.Position, _transform.GetInvWorldMatrix(ship)));
     }
 
     private void Breathe(EntityUid ship, WGShipBodyComponent body)
@@ -267,15 +294,15 @@ public sealed partial class WGShipBodyPlayerSystem : EntitySystem
     }
 
     /// <summary>Plays the mood a ship is in from when it began, so someone who comes aboard later finds it as it is.</summary>
-    private void PlayMood(EntityUid ship, WGShipBodyComponent body, ProtoId<WGShipGesturePrototype> id, float frameTime)
+    private void PlayMood(EntityUid ship, WGShipBodyComponent body, ProtoId<WGShipGesturePrototype> id)
     {
-        if (!_moods.TryGetValue(ship, out var play) || play.Gesture.ID != id.Id || _told.GetValueOrDefault(ship) != body.MoodStart)
+        var age = MathF.Max(0f, (float) (_timing.CurTime - body.MoodStart).TotalSeconds);
+        if (!_moods.TryGetValue(ship, out var play) || _told.GetValueOrDefault(ship) != body.MoodStart)
         {
             if (!_prototype.TryIndex(id, out var gesture))
                 return;
 
             var msg = new WGShipGestureEvent { Gesture = id, Ship = GetNetEntity(ship), Place = body.MoodPlace };
-            var age = MathF.Max(0f, (float) (_timing.CurTime - body.MoodStart).TotalSeconds);
 
             // Said once, by those who were there when it began.
             if (age < 3f && _told.GetValueOrDefault(ship) != body.MoodStart)
@@ -283,14 +310,13 @@ public sealed partial class WGShipBodyPlayerSystem : EntitySystem
 
             _told[ship] = body.MoodStart;
 
-            if (MakePlay(msg, gesture, ship) is not { } made)
-                return;
-
-            made.Age = age;
-            _moods[ship] = play = made;
+            _moods[ship] = play = MakePlay(msg, gesture, ship);
         }
 
-        play.Age += frameTime;
+        if (play == null)
+            return;
+
+        play.Age = age;
         Play(play);
     }
 

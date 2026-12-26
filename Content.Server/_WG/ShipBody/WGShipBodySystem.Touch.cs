@@ -100,8 +100,13 @@ public sealed partial class WGShipBodySystem
         Add(WGShipTouch.Hold, "wg-ship-touch-hold", 6);
         Add(WGShipTouch.Lean, "wg-ship-touch-lean", 5);
         Add(WGShipTouch.Slap, "wg-ship-touch-slap", 4);
-        var quiet = IsShushed(mind, ShushTile(ship, user, target), _timing.CurTime);
-        if (HasComp<ShuttleConsoleComponent>(target))
+        // Asking for quiet is for those aboard, and only the helm speaks for the whole ship.
+        if (Transform(user).GridUid != ship.Owner)
+            return;
+
+        var helm = HasComp<ShuttleConsoleComponent>(target);
+        var quiet = helm ? _timing.CurTime < mind.ShushedUntil : IsRoomShushed(mind, ShushTile(ship, user), _timing.CurTime);
+        if (helm)
             Add(quiet ? WGShipTouch.Speak : WGShipTouch.Shush, quiet ? "wg-ship-touch-speak-ship" : "wg-ship-touch-shush-ship", 3);
         else
             Add(quiet ? WGShipTouch.Speak : WGShipTouch.Shush, quiet ? "wg-ship-touch-speak" : "wg-ship-touch-shush", 3);
@@ -183,11 +188,16 @@ public sealed partial class WGShipBodySystem
             case WGShipTouch.Lean:
                 return TryHold(ship, mind, user, target, touch, place);
             case WGShipTouch.Shush:
+                if (Transform(user).GridUid != ship.Owner)
+                    return false;
+
                 Shush(ship, mind, user, target);
                 Feel(ship, mind, user, touch, place, 4f);
                 break;
             case WGShipTouch.Speak:
-                Unshush(ship, mind, user, target);
+                if (Transform(user).GridUid != ship.Owner || !Unshush(ship, mind, user, target))
+                    return false;
+
                 Feel(ship, mind, user, touch, place, 3f);
                 break;
             default:
@@ -325,11 +335,10 @@ public sealed partial class WGShipBodySystem
             ("heat", heat < 300f ? "cold" : heat > 316f ? "hot" : "warm"));
     }
 
-    /// <summary>Which tile's room a hand on this shushes: the one the person stands in.</summary>
-    private Vector2i ShushTile(Entity<MapGridComponent> ship, EntityUid user, EntityUid target)
+    /// <summary>The tile whose room somebody aboard shushes: the one they stand on.</summary>
+    private Vector2i ShushTile(Entity<MapGridComponent> ship, EntityUid user)
     {
-        var from = Transform(user).GridUid == ship.Owner ? user : target;
-        return Tile(ship, Transform(from).LocalPosition);
+        return Tile(ship, Vector2.Transform(_transform.GetWorldPosition(user), _transform.GetInvWorldMatrix(ship.Owner)));
     }
 
     /// <summary>Keeps a room quiet for some minutes, or the whole ship when asked at a helm. Warnings still play.</summary>
@@ -344,9 +353,13 @@ public sealed partial class WGShipBodySystem
         }
         else
         {
-            var room = Read(ship, ShushTile(ship, user, target), 0, RoomTiles);
+            var tile = ShushTile(ship, user);
+            var room = Read(ship, tile, 0, RoomTiles);
             var place = Transform(target).LocalPosition;
             var parts = room.Lamps.Concat(room.DarkLamps).Concat(room.Doors).ToList();
+
+            // Asked again, the room stays quiet for longer.
+            mind.Shushed.RemoveAll(before => before.Tiles.Contains(tile));
             mind.Shushed.Add(new WGShushedRoom(room.Reached.Keys.ToHashSet(), Nearest(parts, place, MostQuiet), until));
         }
 
@@ -357,18 +370,35 @@ public sealed partial class WGShipBodySystem
             ShowQuiet((ship, body), mind);
         }
 
+        StopShushed(ship, mind);
         _popup.PopupEntity(Loc.GetString(whole ? "wg-ship-touch-shushed-ship" : "wg-ship-touch-shushed"), target, user);
     }
 
-    private void Unshush(Entity<MapGridComponent> ship, WGShipMindComponent mind, EntityUid user, EntityUid target)
+    /// <summary>
+    /// Lets a room speak again, or at the helm the ship. A helm lifts only what a helm asked for, and a room only its own. False when there is
+    /// nothing to lift.
+    /// </summary>
+    private bool Unshush(Entity<MapGridComponent> ship, WGShipMindComponent mind, EntityUid user, EntityUid target)
     {
-        var tile = ShushTile(ship, user, target);
-        mind.ShushedUntil = TimeSpan.Zero;
-        mind.Shushed.RemoveAll(room => room.Tiles.Contains(tile));
+        if (HasComp<ShuttleConsoleComponent>(target))
+        {
+            if (_timing.CurTime >= mind.ShushedUntil)
+                return false;
+
+            mind.ShushedUntil = TimeSpan.Zero;
+        }
+        else
+        {
+            var tile = ShushTile(ship, user);
+            if (mind.Shushed.RemoveAll(room => room.Tiles.Contains(tile)) == 0)
+                return false;
+        }
+
         if (TryComp<WGShipBodyComponent>(ship, out var body))
             ShowQuiet((ship, body), mind);
 
         _popup.PopupEntity(Loc.GetString("wg-ship-touch-unshushed"), target, user);
+        return true;
     }
 
     /// <summary>Tells clients which lamps and doors are to stay still.</summary>
@@ -380,6 +410,11 @@ public sealed partial class WGShipBodySystem
 
     private static bool IsShushed(WGShipMindComponent mind, Vector2i tile, TimeSpan now)
     {
-        return now < mind.ShushedUntil || mind.Shushed.Exists(room => now < room.Until && room.Tiles.Contains(tile));
+        return now < mind.ShushedUntil || IsRoomShushed(mind, tile, now);
+    }
+
+    private static bool IsRoomShushed(WGShipMindComponent mind, Vector2i tile, TimeSpan now)
+    {
+        return mind.Shushed.Exists(room => now < room.Until && room.Tiles.Contains(tile));
     }
 }

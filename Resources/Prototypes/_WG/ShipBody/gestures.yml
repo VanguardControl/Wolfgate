@@ -182,7 +182,7 @@
   group: Answers
   order: 7
   knockBack: true
-  length: 5
+  length: 2.5
   cooldown: 2
   tracks:
   - part: Lamps

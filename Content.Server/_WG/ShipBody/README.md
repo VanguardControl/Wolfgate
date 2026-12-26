@@ -8,7 +8,7 @@ it. All of it is a picture: no door opens, no lamp is switched and no air moves,
 what is under the mouse. End the Mood lets go of Sulk, Mourning and Play Dead. Reflexes switches off what the ship does by itself.
 
 **For the crew.** Right-click a wall, door, lamp or console, Touch the Ship: Knock works everywhere and is heard on both sides of a wall. Where somebody
-is the ship there are also Pat, Hold, Lean, Slap and Shush. Shushing at a helm quiets the whole ship. The ship's mind learns where a hand is and that it
+is the ship there are also Pat, Hold, Lean, Slap and Shush. Shushing at a helm quiets the whole ship until a helm lifts it, and ends what plays; only those aboard can do either. The ship's mind learns where a hand is and that it
 is, say, small and cold, never whose it is. A knock tells the knocker nothing: hearing what is behind a wall stays with the Vox (module RaceVox).
 
 **For each player.** Game Options > Wolfgate > Accessibility: Ship Gestures (Full, Slow Fades, Words Only, Off), Ship Reflexes (Full, Quiet, Off) and Write
@@ -35,6 +35,8 @@ prototype with a name, words and an icon.
 - A ship has six gestures at once and gets one back every four seconds; gestures of the whole ship cost two. Each also has a wait of its own. The third of the same in
   a row comes out half as strong. One person can be singled out three times a minute, and then not for five minutes. Warnings pass a shush, two a minute.
 - A gesture can only be about something aboard that a camera shows. The ship may lie with all of them but Waking, Sleep and Last Breath, which nobody can choose.
+- The flinch names one of the four sides of the hull and nothing else of an attacker. A gesture about a person, or of less than the whole ship, is sent only to
+  those within 30 tiles of it and to the ship's mind.
 - A reflex that would tell an AI something it can't see isn't sent to it: the purr of a hull with company in a room without a camera.
 - Reflexes answer events, and the rest is looked at once a second for ships somebody is. Other ships cost nothing.
 - Server switches: `wg.ship_body.enabled`, `.reflexes`, `.touch`, `.budget`, `.refill`, `.shush_minutes`. Gestures are logged as low impact actions.

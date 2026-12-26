@@ -68,6 +68,12 @@ public sealed partial class WGShipBodySystem : EntitySystem
     /// <summary>How far past the hull people are sent what a ship shows other ships, in tiles.</summary>
     private const float SeenFrom = 30f;
 
+    /// <summary>How far from its place a gesture is sent, in tiles, when it is about a person or takes less than the whole ship.</summary>
+    private const float SentTo = 30f;
+
+    /// <summary>The longest the parts of a gesture wait for their turns, for how long one may still be playing.</summary>
+    private static readonly TimeSpan LongestTurns = TimeSpan.FromSeconds(12);
+
     /// <summary>The number of the last performance.</summary>
     private int _id;
 
@@ -238,6 +244,10 @@ public sealed partial class WGShipBodySystem : EntitySystem
         if (!gesture.Warning && IsShushed(mind, Tile(ship, place), now))
             return WGGestureResult.Shushed;
 
+        // A way can lead into a shushed room from outside it.
+        if (!gesture.Warning && target is { } end && IsShushed(mind, Tile(ship, Transform(end).LocalPosition), now))
+            return WGGestureResult.Shushed;
+
         var msg = new WGShipGestureEvent { Gesture = gesture.ID, Place = place };
         FindParts(ship, gesture, msg, target, viewXform.LocalPosition);
         if (gesture.ID == DockKiss.Id && msg.Doors is not { Count: > 0 })
@@ -246,11 +256,15 @@ public sealed partial class WGShipBodySystem : EntitySystem
         if (!MayNow(mind, gesture, now))
             return WGGestureResult.TooSoon;
 
-        if (person is { } singled && gesture.Target == WGGestureTarget.Person && !MaySingleOut(mind, singled, now))
+        var singled = gesture.Target == WGGestureTarget.Person ? person : null;
+        if (singled is { } alone && mind.SingledOut.TryGetValue(alone, out var times) && now < times.ImmuneUntil)
             return WGGestureResult.LeaveThemBe;
 
         if (!mind.Budget.TryTake(gesture.Cost, _cfg.GetCVar(WGShipBodyCVars.Budget), _cfg.GetCVar(WGShipBodyCVars.Refill), now))
             return WGGestureResult.TooSoon;
+
+        if (singled is { } one)
+            NoteSingledOut(mind, one, now);
 
         mind.Next[gesture.ID] = now + TimeSpan.FromSeconds(gesture.Cooldown);
         mind.InARow = mind.Last?.Id == gesture.ID && now - mind.LastTime < RepeatWindow ? mind.InARow + 1 : 1;
@@ -268,7 +282,7 @@ public sealed partial class WGShipBodySystem : EntitySystem
         if (gesture.Mood)
             SetMood(body, mind, gesture, place, now);
         else
-            Send(ship, gesture, msg);
+            Send(ship, mind, gesture, msg, target, person);
 
         var subject = target is { } logged ? ToPrettyString(logged).ToString() : "nothing";
         _adminLog.Add(LogType.Action, LogImpact.Low,
@@ -309,13 +323,10 @@ public sealed partial class WGShipBodySystem : EntitySystem
     }
 
     /// <summary>Counts a gesture at one person. After a few in a minute they are left alone for a while.</summary>
-    private static bool MaySingleOut(WGShipMindComponent mind, EntityUid person, TimeSpan now)
+    private static void NoteSingledOut(WGShipMindComponent mind, EntityUid person, TimeSpan now)
     {
         if (!mind.SingledOut.TryGetValue(person, out var singled))
             mind.SingledOut[person] = singled = new WGSingledOut();
-
-        if (now < singled.ImmuneUntil)
-            return false;
 
         singled.Times.RemoveAll(time => now - time > Minute);
         singled.Times.Add(now);
@@ -324,8 +335,6 @@ public sealed partial class WGShipBodySystem : EntitySystem
             singled.ImmuneUntil = now + LeftAlone;
             singled.Times.Clear();
         }
-
-        return true;
     }
 
     /// <summary>Whether a camera shows this and it isn't shut in something or cloaked.</summary>
@@ -401,18 +410,21 @@ public sealed partial class WGShipBodySystem : EntitySystem
     }
 
     /// <summary>
-    /// Sends a gesture to those aboard, and to those near the hull if it is meant for them. <paramref name="except"/> is left out: the
-    /// ship's mind, where the gesture would tell it something it can't see.
+    /// Sends a gesture to those aboard, and to those near the hull if it is meant for them. One about a person, or of less than the whole
+    /// ship, goes only to those near it and the ship's mind, as it says where that person or fire is. <paramref name="except"/> is left
+    /// out: the ship's mind, where the gesture would tell it something it can't see.
     /// </summary>
-    private int Send(Entity<MapGridComponent> ship, WGShipGesturePrototype gesture, WGShipGestureEvent msg, EntityUid? except = null)
+    private int Send(Entity<MapGridComponent> ship, WGShipMindComponent mind, WGShipGesturePrototype gesture, WGShipGestureEvent msg,
+        EntityUid? target = null, EntityUid? person = null, EntityUid? except = null)
     {
         msg.Id = ++_id;
         msg.Ship = GetNetEntity(ship);
-        var filter = _audience.Aboard(ship);
-        if (gesture.Outside)
+        var filter = Audience(ship, gesture.Outside);
+        if (person != null || gesture.Reach != WGGestureReach.Ship)
         {
-            var middle = _transform.ToMapCoordinates(new EntityCoordinates(ship, ship.Comp.LocalAABB.Center));
-            filter.AddInRange(middle, ship.Comp.LocalAABB.Size.Length() / 2f + SeenFrom);
+            var middle = _transform.ToMapCoordinates(new EntityCoordinates(ship, msg.Place)).Position;
+            filter.RemoveWhereAttachedEntity(uid =>
+                uid != mind.Being && (_transform.GetWorldPosition(uid) - middle).LengthSquared() > SentTo * SentTo);
         }
 
         if (except is { } being && TryComp<ActorComponent>(being, out var actor))
@@ -420,6 +432,50 @@ public sealed partial class WGShipBodySystem : EntitySystem
 
         RaiseNetworkEvent(msg, filter);
         Sent?.Invoke(msg, filter);
+
+        var now = _timing.CurTime;
+        mind.Running.RemoveAll(running => now >= running.Until);
+        mind.Running.Add(new WGRunningGesture(msg.Id, gesture.Warning, gesture.Outside, IsWhole(gesture) ? null : msg.Place, target, person,
+            now + TimeSpan.FromSeconds(gesture.Length) + LongestTurns));
         return msg.Id;
+    }
+
+    /// <summary>Whether a gesture belongs to the hull and to no place in it, so that one shushed room only keeps its own lamps out of it.</summary>
+    private static bool IsWhole(WGShipGesturePrototype gesture)
+    {
+        return gesture.Reach == WGGestureReach.Ship && !gesture.Tracks.Exists(track => track.Radius > 0f);
+    }
+
+    private Filter Audience(Entity<MapGridComponent> ship, bool outside)
+    {
+        var filter = _audience.Aboard(ship);
+        if (!outside)
+            return filter;
+
+        var middle = _transform.ToMapCoordinates(new EntityCoordinates(ship, ship.Comp.LocalAABB.Center));
+        return filter.AddInRange(middle, ship.Comp.LocalAABB.Size.Length() / 2f + SeenFrom);
+    }
+
+    /// <summary>Ends every gesture but warnings that plays, or is about something, in a shushed place.</summary>
+    private void StopShushed(Entity<MapGridComponent> ship, WGShipMindComponent mind)
+    {
+        var now = _timing.CurTime;
+        mind.Running.RemoveAll(running => now >= running.Until);
+        for (var i = mind.Running.Count - 1; i >= 0; i--)
+        {
+            var running = mind.Running[i];
+            if (running.Warning
+                || now >= mind.ShushedUntil && !(running.Place is { } place && IsShushed(mind, Tile(ship, place), now)) && !IsShushedAt(running.Target) && !IsShushedAt(running.Person))
+                continue;
+
+            mind.Running.RemoveAt(i);
+            RaiseNetworkEvent(new WGShipGestureStopEvent { Id = running.Id }, Audience(ship, running.Outside));
+        }
+
+        bool IsShushedAt(EntityUid? about)
+        {
+            return about is { } uid && !TerminatingOrDeleted(uid) && Transform(uid).GridUid == ship.Owner
+                   && IsShushed(mind, Tile(ship, Transform(uid).LocalPosition), now);
+        }
     }
 }

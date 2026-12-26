@@ -46,6 +46,10 @@ public sealed partial class WGShipBodyPlayerSystem
     private readonly HashSet<EntityUid> _plumes = new();
     private readonly List<EntityUid> _done = new();
 
+    /// <summary>Which kind of part is looked for next, and when the next look begins.</summary>
+    private int _looking;
+    private double _nextLook;
+
     /// <summary>Whether what is wanted now lies under the gestures: breath and moods.</summary>
     private bool _under;
 
@@ -413,47 +417,65 @@ public sealed partial class WGShipBodyPlayerSystem
         }
     }
 
-    /// <summary>The lamps, doors and thrusters of a ship in view, looked up once a second while something wants them.</summary>
+    /// <summary>The lamps, doors and thrusters of a ship, as last looked for. A ship asked for the first time is looked at next.</summary>
     private ShipParts Parts(EntityUid ship)
     {
         if (!_parts.TryGetValue(ship, out var parts))
+        {
             _parts[ship] = parts = new ShipParts();
-
-        if (parts.Age < PartsAge)
-            return parts;
-
-        parts.Age = 0f;
-        parts.Lamps.Clear();
-        parts.Doors.Clear();
-        parts.Thrusters.Clear();
-        var view = Vector2.Transform(_eye.CurrentEye.Position.Position, _transform.GetInvWorldMatrix(ship));
-
-        var lamps = EntityQueryEnumerator<PoweredLightComponent, PointLightComponent, TransformComponent>();
-        while (lamps.MoveNext(out var uid, out _, out _, out var xform))
-        {
-            // One with a light of its own that moves is left alone.
-            if (xform.GridUid == ship && !HasComp<LightBehaviourComponent>(uid))
-                parts.Lamps.Add(new WGShipPart(uid, Place(uid, ship)));
+            _nextLook = _clock;
         }
 
-        var doors = EntityQueryEnumerator<DoorComponent, TransformComponent>();
-        while (doors.MoveNext(out var uid, out _, out var xform))
-        {
-            if (xform.GridUid == ship)
-                parts.Doors.Add(new WGShipPart(uid, Place(uid, ship)));
-        }
-
-        var thrusters = EntityQueryEnumerator<ThrusterComponent, TransformComponent>();
-        while (thrusters.MoveNext(out var uid, out _, out var xform))
-        {
-            if (xform.GridUid == ship)
-                parts.Thrusters.Add(new WGShipPart(uid, Place(uid, ship)));
-        }
-
-        Keep(parts.Lamps, view, MostLamps);
-        Keep(parts.Doors, view, MostDoors);
-        Keep(parts.Thrusters, view, MostDoors);
+        parts.Unasked = 0f;
         return parts;
+    }
+
+    /// <summary>
+    /// Goes through the lamps, doors and thrusters this client knows once a second for all ships together, one kind a frame, and sorts them by
+    /// the ship they are on.
+    /// </summary>
+    private void LookForParts()
+    {
+        switch (_looking)
+        {
+            case 0:
+                if (_parts.Count == 0 || _clock < _nextLook)
+                    return;
+
+                _nextLook = _clock + PartsAge;
+                Sort<PoweredLightComponent>(parts => parts.Lamps, MostLamps);
+                break;
+            case 1:
+                Sort<DoorComponent>(parts => parts.Doors, MostDoors);
+                break;
+            default:
+                Sort<ThrusterComponent>(parts => parts.Thrusters, MostDoors);
+                break;
+        }
+
+        _looking = (_looking + 1) % 3;
+    }
+
+    private void Sort<T>(Func<ShipParts, List<WGShipPart>> kind, int most) where T : IComponent
+    {
+        foreach (var parts in _parts.Values)
+        {
+            kind(parts).Clear();
+        }
+
+        var query = EntityQueryEnumerator<T, TransformComponent>();
+        while (query.MoveNext(out var uid, out _, out var xform))
+        {
+            // A lamp with a light of its own that moves is left alone.
+            if (xform.GridUid is { } ship && _parts.TryGetValue(ship, out var parts) && !HasComp<LightBehaviourComponent>(uid))
+                kind(parts).Add(new WGShipPart(uid, Place(uid, ship)));
+        }
+
+        foreach (var (ship, parts) in _parts)
+        {
+            if (!TerminatingOrDeleted(ship))
+                Keep(kind(parts), Vector2.Transform(_eye.CurrentEye.Position.Position, _transform.GetInvWorldMatrix(ship)), most);
+        }
     }
 
     /// <summary>Sorts parts by how near they are to the view and drops those past a limit.</summary>
