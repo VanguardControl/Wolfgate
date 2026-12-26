@@ -18,6 +18,8 @@ editor, with `TraitConditionUi` supplying condition checks and tooltip lines.
 
 The editor orders categories and splits them into subgroups (Toughness, Healing, Accents, ...) from the `wgTraitLayout` prototypes in `Resources/Prototypes/_WG/Traits/layout.yml`, keyed by category ID, so upstream trait files stay untouched. `TraitLayoutTest` fails when a trait in a grouped category is in no group. Players can sort each subgroup by name or points and hide traits they cannot take; every requirement and incompatibility is listed under the trait, in red when it blocks the current character.
 
+The Bionic Spinarette trait adds the `SpiderCraft` tag required by silk recipes alongside Sericulture. The same tag lifecycle is used by its chest autosurgeon augment; removing the component removes only the tag it added.
+
 The `Clown` and `Mime` traits are ported from Wayfarer (`a7f18f6fa85`). Players pick them in the lobby under Physical
 for 2 points each, and picking one blocks the other. Their abilities are in the Clown and Mime modules; `ClownComponent`
 marks the Clown trait. `ClownTraining` is renamed `Clown`, and both traits cost points under Physical where Wayfarer had
@@ -47,6 +49,7 @@ other open one with its control name (`WGClosedTraitWindow.NoticeName`), so two 
 
 - [`Content.Server/_WG/Traits/PlateletFactoriesSystem.Groups.cs`](PlateletFactoriesSystem.Groups.cs)
 - [`Content.Server/_WG/Traits/TraitSystem.WG.cs`](TraitSystem.WG.cs)
+- [`Content.Server/_WG/Traits/WGBionicSpinaretteSystem.cs`](WGBionicSpinaretteSystem.cs)
 
 ### Shared
 
@@ -87,6 +90,7 @@ other open one with its control name (`WGClosedTraitWindow.NoticeName`), so two 
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/Traits/BionicSpinaretteTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Traits/BionicSpinaretteTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Traits/ClownMimeTraitTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Traits/ClownMimeTraitTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Traits/SteadfastTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Traits/SteadfastTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Traits/TouchTraitTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Traits/TouchTraitTest.cs)
@@ -135,6 +139,7 @@ other open one with its control name (`WGClosedTraitWindow.NoticeName`), so two 
   - a part that is lost or switched off takes only its own damage modifiers
 - [`Content.Shared/Interaction/InteractionPopupSystem.cs`](../../../Content.Shared/Interaction/InteractionPopupSystem.cs): the Pettable and Touch Averse traits have their own lines
 - [`Content.Shared/Preferences/HumanoidCharacterProfile.cs`](../../../Content.Shared/Preferences/HumanoidCharacterProfile.cs): drop a trait whose known conditions the character does not meet
+- [`Content.Shared/Sericulture/SericultureSystem.cs`](../../../Content.Shared/Sericulture/SericultureSystem.cs): traits and autosurgeons can add Sericulture after the entity has mapped in
 - [`Content.Shared/Traits/TraitPrototype.cs`](../../../Content.Shared/Traits/TraitPrototype.cs): effect-only traits have no components list
 - [`Resources/Locale/en-US/_Mono/traits/traits.ftl`](../../../Resources/Locale/en-US/_Mono/traits/traits.ftl): renamed due to misspelling (Spinarette) - not changing the internal name to avoid the trait being deselected on existing characters
 - [`Resources/Prototypes/_EinsteinEngines/Traits/categories.yml`](../../../Resources/Prototypes/_EinsteinEngines/Traits/categories.yml): was 1; two extra languages
@@ -145,6 +150,7 @@ other open one with its control name (`WGClosedTraitWindow.NoticeName`), so two 
   - Felinids may take it; nothing on their body gives them the skill
   - removed; no-slip legs and a faster sprint for 2 points, cheaper than the same augment.
   - removed; Wolfmed doesn't read the crit threshold or the old bleeding, so these were free points.
+  - allow this trait to craft and weave spider silk
   - removed; its slow-on-damage is skipped because every species already has one, so it was free points.
   - Feeble is removed.
   - every body already has SlowOnDamage, so adding it again did nothing
