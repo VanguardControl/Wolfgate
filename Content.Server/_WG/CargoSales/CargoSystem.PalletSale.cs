@@ -1,5 +1,6 @@
 using Content.Server._WG.CargoSales;
 using Content.Server._WG.Companies;
+using Content.Server.Cargo.Components;
 using Content.Shared._NF.Bank.Components;
 using Content.Shared.Cargo;
 using Robust.Shared.Player;
