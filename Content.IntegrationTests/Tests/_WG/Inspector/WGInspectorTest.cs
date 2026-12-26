@@ -62,7 +62,7 @@ public sealed class WGInspectorTest
 
         await pair.Server.WaitAssertion(() =>
         {
-            var uid = entMan.SpawnEntity(Thing, map.GridCoords);
+            var uid = entMan.SpawnAttachedTo(Thing, map.GridCoords);
             var net = entMan.GetNetEntity(uid);
             var battery = entMan.GetComponent<BatteryComponent>(uid);
             foreach (var bad in new[] { "abc", "", "NaN", "Infinity", "1,5" })
@@ -116,7 +116,7 @@ public sealed class WGInspectorTest
 
         await pair.Server.WaitAssertion(() =>
         {
-            var uid = entMan.SpawnEntity(Thing, map.GridCoords);
+            var uid = entMan.SpawnAttachedTo(Thing, map.GridCoords);
             var net = entMan.GetNetEntity(uid);
             void Check(string entries)
             {
@@ -163,7 +163,7 @@ public sealed class WGInspectorTest
 
         await pair.Server.WaitAssertion(() =>
         {
-            var uid = entMan.SpawnEntity(Thing, map.GridCoords);
+            var uid = entMan.SpawnAttachedTo(Thing, map.GridCoords);
             var net = entMan.GetNetEntity(uid);
             var parent = entMan.GetComponent<TransformComponent>(uid).ParentUid;
             var loop = new WGInspectorChangeRequest { Entity = net, Path = new WGInspectorPath("Transform", "_parent"), Text = net.ToString() };
@@ -202,7 +202,7 @@ public sealed class WGInspectorTest
 
         await pair.Server.WaitAssertion(() =>
         {
-            var uid = entMan.SpawnEntity(Thing, map.GridCoords);
+            var uid = entMan.SpawnAttachedTo(Thing, map.GridCoords);
             var net = entMan.GetNetEntity(uid);
             var battery = entMan.GetComponent<BatteryComponent>(uid);
             var change = new WGInspectorChangeRequest { Entity = net, Path = Price, Text = "7" };
@@ -271,7 +271,7 @@ public sealed class WGInspectorTest
         {
             for (var i = 0; i < 50; i++)
             {
-                things.Add(entMan.SpawnEntity(Thing, map.GridCoords));
+                things.Add(entMan.SpawnAttachedTo(Thing, map.GridCoords));
             }
 
             var net = entMan.GetNetEntity(things[0]);
@@ -322,7 +322,7 @@ public sealed class WGInspectorTest
 
         await pair.Server.WaitAssertion(() =>
         {
-            var uid = entMan.SpawnEntity(Thing, map.GridCoords);
+            var uid = entMan.SpawnAttachedTo(Thing, map.GridCoords);
             var net = entMan.GetNetEntity(uid);
             var view = inspector.View(session, new WGInspectorViewRequest { Entity = net, Component = "Tag" })!;
             Assert.That(view.Card?.Lines.Single().Text, Is.EqualTo(WGInspectorTestCard.Line));
@@ -357,7 +357,7 @@ public sealed class WGInspectorTest
 
         await pair.Server.WaitAssertion(() =>
         {
-            var uid = entMan.SpawnEntity(Thing, map.GridCoords);
+            var uid = entMan.SpawnAttachedTo(Thing, map.GridCoords);
             var net = entMan.GetNetEntity(uid);
             Assert.That(inspector.TryChangeComponent(session, new WGInspectorComponentRequest { Entity = net, Component = "Transform" }).Ok, Is.False);
 
@@ -414,7 +414,7 @@ public sealed class WGInspectorTest
         EntityUid uid = default;
         await pair.Server.WaitAssertion(() =>
         {
-            uid = entMan.SpawnEntity(Thing, map.GridCoords);
+            uid = entMan.SpawnAttachedTo(Thing, map.GridCoords);
             var request = new WGInspectorChangeRequest { Entity = entMan.GetNetEntity(uid), Path = Price, Text = "4.25" };
             Assert.That(inspector.TryChange(session, request).Ok, Is.True);
         });
@@ -451,7 +451,7 @@ public sealed class WGInspectorTest
         NetEntity net = default;
         await pair.Server.WaitPost(() =>
         {
-            uid = entMan.SpawnEntity(Thing, map.GridCoords);
+            uid = entMan.SpawnAttachedTo(Thing, map.GridCoords);
             net = entMan.GetNetEntity(uid);
         });
         await pair.RunTicksSync(10);
