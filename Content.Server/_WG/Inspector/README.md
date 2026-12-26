@@ -150,7 +150,9 @@ public sealed class WGInspectorAngleControl : WGInspectorEditorControl
 
 ## Non-modular edits
 
-- [`Content.Client/Administration/Systems/AdminVerbSystem.cs`](../../../Content.Client/Administration/Systems/AdminVerbSystem.cs): was vv
+- [`Content.Client/Administration/Systems/AdminVerbSystem.cs`](../../../Content.Client/Administration/Systems/AdminVerbSystem.cs)
+  - was view-variables
+  - was vv
 - [`Content.Client/Bql/ToolshedVisualizeWindow.xaml.cs`](../../../Content.Client/Bql/ToolshedVisualizeWindow.xaml.cs): was vv
 - [`Content.Client/Gameplay/GameplayStateBase.cs`](../../../Content.Client/Gameplay/GameplayStateBase.cs): opens the Inspector instead of the engine's window
 - [`Content.Client/UserInterface/Systems/Admin/AdminUIController.cs`](../../../Content.Client/UserInterface/Systems/Admin/AdminUIController.cs): was vv
