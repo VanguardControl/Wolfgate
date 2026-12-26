@@ -146,7 +146,7 @@ public sealed class HailScreen : Control
         }
 
         ClearHologram();
-        var hologram = _entities.SpawnEntity(null, MapCoordinates.Nullspace);
+        var hologram = _entities.Spawn(null, MapCoordinates.Nullspace);
         var sprite = _entities.EnsureComponent<SpriteComponent>(hologram);
         var sprites = _entities.System<SpriteSystem>();
         foreach (var layer in layers)
