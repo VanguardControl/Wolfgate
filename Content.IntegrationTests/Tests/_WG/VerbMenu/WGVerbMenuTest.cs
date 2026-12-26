@@ -276,6 +276,101 @@ public sealed class WGVerbMenuTest : InteractionTest
         }
     }
 
+    /// <summary>
+    /// Every row reaches the right edge of its list, or the scrollbar, with its arrow there and its text on the left: in the
+    /// menu, a submenu, the compact menu and the list of things.
+    /// </summary>
+    [Test]
+    public async Task RowsFillTheMenu()
+    {
+        var config = Client.ResolveDependency<IConfigurationManager>();
+        var scale = config.GetCVar(CVars.DisplayUIScale);
+        var style = config.GetCVar(WolfgateCVars.UiStyle);
+        var human = await SpawnTarget("MobHuman");
+        var things = new List<NetEntity> { await SpawnTarget("WGVerbMenuTestZebra"), await SpawnTarget("WGVerbMenuTestZebra"), human };
+        try
+        {
+            foreach (var skin in WolfgateSkins.All)
+            foreach (var uiScale in new[] { 0.75f, 1f, 1.25f })
+            {
+                var where = $"at scale {uiScale} in {skin.Id}";
+                await Client.WaitPost(() =>
+                {
+                    config.SetCVar(WolfgateCVars.UiStyle, skin.Id);
+                    config.SetCVar(CVars.DisplayUIScale, uiScale);
+                });
+
+                foreach (var compact in new[] { false, true })
+                {
+                    await Client.WaitPost(() =>
+                    {
+                        config.SetCVar(WGVerbMenuCVars.Compact, compact);
+                        Verbs.OpenVerbMenu(human);
+
+                        // Enough to scroll, and a submenu with a short and a long row.
+                        var verbs = Enumerable.Range(0, 14).Select(i => Late($"late {i}")).ToList();
+                        verbs.Add(Late("a", VerbCategory.Insert));
+                        verbs.Add(Late("a longer row in the submenu", VerbCategory.Insert));
+                        Verbs.AddServerVerbs(verbs, Verbs.OpenMenu!);
+                        Context.OpenSubMenu(Opener("a longer row in the submenu"));
+                    });
+                    await RunTicks(5);
+                    await Client.WaitAssertion(() =>
+                    {
+                        Assert.Multiple(() =>
+                        {
+                            Check(Verbs.OpenMenu!, $"compact {compact} {where}");
+                            Check(Opener("a longer row in the submenu").SubMenu!, $"submenu, compact {compact} {where}");
+                        });
+                        Context.Close();
+                    });
+                }
+
+                await Client.WaitPost(() =>
+                {
+                    config.SetCVar(WGVerbMenuCVars.Compact, false);
+                    List.OpenRootMenu(things.Select(thing => CEntMan.GetEntity(thing)).ToList());
+                });
+                await RunTicks(5);
+                await Client.WaitAssertion(() =>
+                {
+                    Assert.Multiple(() => Check(Context.RootMenu, $"list {where}"));
+                    Context.Close();
+                });
+            }
+        }
+        finally
+        {
+            await Client.WaitPost(() =>
+            {
+                config.SetCVar(WGVerbMenuCVars.Compact, false);
+                config.SetCVar(WolfgateCVars.UiStyle, style);
+                config.SetCVar(CVars.DisplayUIScale, scale);
+                Context.Close();
+            });
+        }
+
+        void Check(ContextMenuPopup menu, string where)
+        {
+            var area = menu.ListArea;
+            var bar = area.Children.OfType<VScrollBar>().Single();
+            var edge = area.GlobalPosition.X + area.Width - (bar.Visible ? bar.Width : 0);
+            Assert.That(area.Width, Is.GreaterThan(50f), where);
+            foreach (var row in menu.MenuBody.Children)
+            {
+                Assert.That(row.GlobalPosition.X + row.Width + row.Margin.Right, Is.EqualTo(edge).Within(2f), $"{row.GetType().Name} {where}");
+                if (row is not ContextMenuElement element)
+                    continue;
+
+                var text = Descendants(element).OfType<RichTextLabel>().Single();
+                Assert.That(text.Position.X, Is.LessThan(ContextMenuElement.ElementHeight + 8), $"The text isn't on the left {where}");
+                var arrow = Descendants(element).OfType<TextureRect>().Single(rect => rect.HasStyleClass(ContextMenuElement.StyleClassContextMenuExpansionTexture));
+                if (arrow.Visible)
+                    Assert.That(arrow.GlobalPosition.X + arrow.Width, Is.EqualTo(element.GlobalPosition.X + element.Width).Within(6f), $"The arrow isn't at the edge {where}");
+            }
+        }
+    }
+
     private EntityMenuUIController List => UiMan.GetUIController<EntityMenuUIController>();
 
     private LineEdit? ListSearch => Context.RootMenu.Top.Children.OfType<LineEdit>().SingleOrDefault();

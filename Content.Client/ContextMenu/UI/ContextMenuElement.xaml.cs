@@ -89,6 +89,7 @@ namespace Content.Client.ContextMenu.UI
         {
             RobustXamlLoader.Load(this);
             Margin = new Thickness(ElementMargin, ElementMargin, ElementMargin, ElementMargin);
+            HorizontalExpand = true; // WOLFGATE(VerbMenu): as wide as its menu
             SetOnlyStyleClass(StyleClassContextMenuButton);
 
             if (text != null)
