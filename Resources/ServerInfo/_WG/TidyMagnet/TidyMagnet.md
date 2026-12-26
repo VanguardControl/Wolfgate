@@ -23,7 +23,7 @@
   - It never takes anything from inside a ship, near another ship, station, wreck or asteroid, or within five metres of a person or body outside.
 
   ## Choosing Where Things Go
-  Use a [color=orange]multitool[/color] on the magnet, then on a rack, table, crate, disposal unit or floor tile. Without a link it uses the floor in front of it. If the place is full, locked or gone, the magnet stops and shows a red light. Examine it to see why.
+  Use a [color=orange]multitool[/color] on the magnet, then on a rack, table, crate, disposal unit or floor tile. Without a link it uses the floor in front of it. If the place is full, locked or gone, the magnet stops and glows red. Examine it to see why.
 
   To choose the disposal unit for a full pile, use the multitool on the magnet [color=orange]twice[/color], then on the unit.
 

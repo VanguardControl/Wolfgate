@@ -45,23 +45,30 @@
       enum.WGTidyMagnetUiKey.Key:
         type: WGTidyMagnetBoundUserInterface
   - type: Sprite
-    sprite: Structures/Wallmounts/turret_controls.rsi
-    layers:
-    - state: base
+    sprite: _WG/AsteroidMining/Structures/ore_magnet.rsi
+    layers: &layers
+    # A light tint, so it isn't taken for an ore magnet.
+    - state: off
+      color: "#d5e3bd"
       map: [ "enum.WGTidyMagnetLayers.Base" ]
-    - state: safe
+    - state: glow
       shader: unshaded
       visible: false
       map: [ "enum.WGTidyMagnetLayers.Screen" ]
   - type: Appearance
   - type: GenericVisualizer
-    visuals:
+    visuals: &visuals
       enum.WGTidyMagnetVisuals.State:
+        enum.WGTidyMagnetLayers.Base:
+          Off: { state: off }
+          Idle: { state: on }
+          Working: { state: on }
+          Full: { state: on }
         enum.WGTidyMagnetLayers.Screen:
           Off: { visible: false }
-          Idle: { visible: true, state: safe }
-          Working: { visible: true, state: stun }
-          Full: { visible: true, state: lethal }
+          Idle: { visible: false }
+          Working: { visible: true, color: "#ffffff" }
+          Full: { visible: true, color: "#ff5a4a" }
   - type: Damageable
     damageContainer: StructuralInorganic
     damageModifierSet: Metallic
@@ -121,29 +128,10 @@
         type: WGTidyMagnetBoundUserInterface
   - type: Sprite
     sprite: _WG/AsteroidMining/Structures/ore_magnet.rsi
-    layers:
-    # A light tint, so it isn't taken for an ore magnet.
-    - state: off
-      color: "#d5e3bd"
-      map: [ "enum.WGTidyMagnetLayers.Base" ]
-    - state: glow
-      shader: unshaded
-      visible: false
-      map: [ "enum.WGTidyMagnetLayers.Screen" ]
+    layers: *layers
   - type: Appearance
   - type: GenericVisualizer
-    visuals:
-      enum.WGTidyMagnetVisuals.State:
-        enum.WGTidyMagnetLayers.Base:
-          Off: { state: off }
-          Idle: { state: on }
-          Working: { state: on }
-          Full: { state: on }
-        enum.WGTidyMagnetLayers.Screen:
-          Off: { visible: false }
-          Idle: { visible: false }
-          Working: { visible: true, color: "#ffffff" }
-          Full: { visible: true, color: "#ff5a4a" }
+    visuals: *visuals
   - type: Rotatable
   - type: WiresPanel
   - type: Machine

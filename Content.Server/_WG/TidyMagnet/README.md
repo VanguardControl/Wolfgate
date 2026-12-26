@@ -21,8 +21,8 @@ Entry points: `WGTidyMagnetSystem`, in parts: the walk, scans and holds; `Rules`
 (where it goes and whether there is room); `Pile` (the pile and its overflow); `Laser`; `Hull` (the outside of a ship); `Ui`
 (the window and linking). `WGTidyMagnetRulesPrototype` holds the rules.
 
-Every sprite and sound belongs to another part of the game: the turret control panel for the wall unit, the ore magnet for
-the ship unit, the red laser's beam, a smoke puff and the laser gun's shot. All are named in
+Every sprite and sound belongs to another part of the game: the ore magnet for both units,
+the red laser's beam, a smoke puff and the laser gun's shot. All are named in
 `Resources/Prototypes/_WG/TidyMagnet/tidy_magnet.yml`.
 
 ## Settings
