@@ -24,7 +24,7 @@ public sealed partial class WGLivePeopleSystem
     /// Should <paramref name="other"/> hide later, the event is held back until it is reported anew.
     /// </summary>
     public void Report(EntityUid? grid, string key, EntityUid target, LocId title, string? detail, WGLiveEventKind kind, WGLiveEventUrgency urgency,
-        TimeSpan lasts, EntityUid? other = null)
+        TimeSpan lasts, EntityUid? other = null, WGLiveEventStakes stakes = default)
     {
         if (grid is { } hull && Cloaked(hull))
         {
@@ -34,7 +34,7 @@ public sealed partial class WGLivePeopleSystem
 
         // One already hidden has no name in the line, so it needn't hold the event back.
         var named = other is { } uid && !Hidden(uid) ? other : null;
-        _events.Report(key, new WGLiveEvent(target, title, detail, urgency, _timing.CurTime, AdminPlace(grid) || AdminPlace(other), kind, named), lasts);
+        _events.Report(key, new WGLiveEvent(target, title, detail, urgency, _timing.CurTime, AdminPlace(grid) || AdminPlace(other), kind, named, stakes), lasts);
     }
 
     /// <summary>

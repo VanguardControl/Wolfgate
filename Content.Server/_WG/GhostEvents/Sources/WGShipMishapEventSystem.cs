@@ -42,7 +42,8 @@ public sealed partial class WGShipMishapEventSystem : EntitySystem
 
         // One row for the pair, whichever of them reports the blow.
         var key = $"crash:{Math.Min(ship.Id, other.Id)}-{Math.Max(ship.Id, other.Id)}";
-        _people.Report(ship, key, ship, "wg-live-event-crash", detail, WGLiveEventKind.Hazard, WGLiveEventUrgency.Notable, CrashLasts, named ? other : null);
+        _people.Report(ship, key, ship, "wg-live-event-crash", detail, WGLiveEventKind.Hazard, WGLiveEventUrgency.Notable, CrashLasts, named ? other : null,
+            new WGLiveEventStakes(People: _people.CountAboard(ship) + (named ? _people.CountAboard(other) : 0), Ships: named ? 2 : 1));
     }
 
     private void OnSample(ref WGLiveEventSampleEvent args)

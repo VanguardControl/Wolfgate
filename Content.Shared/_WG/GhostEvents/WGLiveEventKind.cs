@@ -26,4 +26,7 @@ public enum WGLiveEventKind : byte
 
     /// <summary>People together.</summary>
     Crowd,
+
+    /// <summary>A ghost asking the others to come and see. Last, since players' settings keep the numbers.</summary>
+    Ping,
 }

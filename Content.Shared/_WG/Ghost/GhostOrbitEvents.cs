@@ -118,6 +118,12 @@ public record struct GhostOrbitTarget
     /// <summary>What sort of thing a live event is.</summary>
     public WGLiveEventKind Kind;
 
+    /// <summary>The live event's key, the same while it lives.</summary>
+    public string? EventKey;
+
+    /// <summary>How much a live event is worth watching, for the auto-observer.</summary>
+    public float Interest;
+
     /// <summary>When a live event began, in game time.</summary>
     public TimeSpan? StartedAt;
 

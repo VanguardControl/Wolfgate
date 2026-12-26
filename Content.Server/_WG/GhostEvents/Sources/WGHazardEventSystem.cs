@@ -110,7 +110,8 @@ public sealed partial class WGHazardEventSystem : EntitySystem
                 continue;
 
             var detail = Loc.GetString("wg-live-event-breach-detail", ("ship", _people.GridName(grid)), ("count", _people.CountAboard(grid)));
-            _people.Report(grid, $"breach:{grid}", grid, "wg-live-event-breach", detail, WGLiveEventKind.Hazard, WGLiveEventUrgency.Notable, BreachLasts);
+            _people.Report(grid, $"breach:{grid}", grid, "wg-live-event-breach", detail, WGLiveEventKind.Hazard, WGLiveEventUrgency.Notable, BreachLasts,
+                stakes: new WGLiveEventStakes(People: _people.CountAboard(grid)));
         }
     }
 
@@ -132,7 +133,8 @@ public sealed partial class WGHazardEventSystem : EntitySystem
         foreach (var (maw, victims) in _caught)
         {
             var detail = Loc.GetString("wg-live-event-sand-maw-detail", ("count", victims.Count), ("name", Identity.Name(victims[0], EntityManager)));
-            _people.Report(null, $"sand-maw:{maw}", maw, "wg-live-event-sand-maw", detail, WGLiveEventKind.Casualty, WGLiveEventUrgency.Urgent, lasts, victims[0]);
+            _people.Report(null, $"sand-maw:{maw}", maw, "wg-live-event-sand-maw", detail, WGLiveEventKind.Casualty, WGLiveEventUrgency.Urgent, lasts, victims[0],
+                new WGLiveEventStakes(Downed: victims.Count));
         }
     }
 }
