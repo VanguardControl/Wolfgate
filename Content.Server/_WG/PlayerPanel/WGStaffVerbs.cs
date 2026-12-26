@@ -36,7 +36,7 @@ public static class WGStaffVerbs
     /// </summary>
     public static string NameOf(Verb verb)
     {
-        var name = Loc.TryGetString(verb.Text, out var found) ? found : verb.Text;
+        var name = IoCManager.Resolve<ILocalizationManager>().TryGetString(verb.Text, out var found) ? found : verb.Text;
         return name.Length > 0 && !char.IsUpper(name[0]) ? CultureInfo.InvariantCulture.TextInfo.ToTitleCase(name) : name;
     }
 
