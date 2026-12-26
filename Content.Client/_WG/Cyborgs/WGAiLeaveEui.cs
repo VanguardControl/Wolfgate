@@ -10,11 +10,12 @@ namespace Content.Client._WG.Cyborgs;
 public sealed class WGAiLeaveEui : BaseEui
 {
     private readonly WGAiLeaveWindow _window = new();
+    private int _revision;
 
     public WGAiLeaveEui()
     {
         _window.OnClose += () => SendMessage(new CloseEuiMessage());
-        _window.OnLeave += () => SendMessage(new WGAiLeaveMessage());
+        _window.OnLeave += () => SendMessage(new WGAiLeaveMessage(_revision));
     }
 
     public override void HandleState(EuiStateBase state)
@@ -22,6 +23,7 @@ public sealed class WGAiLeaveEui : BaseEui
         if (state is not WGAiLeaveEuiState leave)
             return;
 
+        _revision = leave.Revision;
         // Opened with its text in, or it would be centred on an empty window.
         _window.SetText(leave.Text);
         if (!_window.IsOpen)

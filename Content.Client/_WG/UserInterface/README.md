@@ -10,7 +10,7 @@ Client controls other Wolfgate UI is built from.
   same, so a long warning never runs out of the button. "Buttons that can't be undone" in `Wolfgate Guidelines.md`
   says when to use it.
 - `WGWheelPlacement`: `Open(wheel)` opens a radial menu that an action asked for. A click on the action's button opens it in
-  the middle of the screen, since the mouse is then on a bar at the edge; a hotkey opens it at the mouse. Give the wheel a
+  the middle of the screen, since the mouse is then on a bar at the edge; a hotkey opens it at the mouse. The last action used decides, however long the server takes. Give the wheel a
   `MinSize`, which is what keeps all of it on the screen.
 - `WolfgateNestedScrollContainer`: a vertical scroll box for use inside a scrolling page. It hands the wheel back to
   the page when it is at its top or bottom, so the page never gets stuck behind it (the marking pickers use it).
