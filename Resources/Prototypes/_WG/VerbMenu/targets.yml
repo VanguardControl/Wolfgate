@@ -1,0 +1,49 @@
+# Kinds of things to right-click. The first whose components fit counts, and the one without components takes the rest.
+
+- type: wgVerbTarget
+  id: Person
+  name: wg-verb-menu-target-person
+  order: 0
+  components: [ MobState ]
+  quick: [ WGVerbExamine, WGVerbPull, WGVerbPoint, WGVerbStrip ]
+  staffActions:
+  - WGVerbPlayerPanel
+  - WGVerbRejuvenate
+  - WGVerbFreeze
+  - WGVerbTeleportHere
+  - WGVerbMessage
+  - WGVerbSetOutfit
+
+- type: wgVerbTarget
+  id: Item
+  name: wg-verb-menu-target-item
+  order: 10
+  components: [ Item ]
+  quick: [ WGVerbPickUp, WGVerbUse, WGVerbExamine, WGVerbPoint ]
+  staffActions:
+  - WGVerbViewVariables
+  - WGVerbTeleportHere
+  - WGVerbEntityLogs
+  - WGVerbDelete
+
+- type: wgVerbTarget
+  id: Machine
+  name: wg-verb-menu-target-machine
+  order: 20
+  components: [ ActivatableUI, ApcPowerReceiver ]
+  quick: [ WGVerbExamine, WGVerbUse, WGVerbPower, WGVerbPoint ]
+  staffActions:
+  - WGVerbViewVariables
+  - WGVerbTeleportHere
+  - WGVerbEntityLogs
+  - WGVerbDelete
+
+- type: wgVerbTarget
+  id: Other
+  name: wg-verb-menu-target-other
+  quick: [ WGVerbExamine, WGVerbUse, WGVerbPull, WGVerbPoint ]
+  staffActions:
+  - WGVerbViewVariables
+  - WGVerbTeleportHere
+  - WGVerbEntityLogs
+  - WGVerbDelete

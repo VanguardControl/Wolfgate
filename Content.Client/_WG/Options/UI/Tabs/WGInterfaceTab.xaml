@@ -7,6 +7,7 @@
                 <Label Text="{Loc 'ui-options-wg-interface'}" StyleClasses="LabelKeyText"/>
                 <ui:OptionDropDown Name="DropDownWolfgateStyle" Title="{Loc 'ui-options-wg-ui-style'}" />
                 <CheckBox Name="WindowPopoutCheckBox" Text="{Loc 'ui-options-wg-window-popout'}" />
+                <CheckBox Name="VerbMenuCompactCheckBox" Text="{Loc 'ui-options-wg-verb-menu-compact'}" ToolTip="{Loc 'ui-options-wg-verb-menu-compact-tooltip'}" />
                 <CheckBox Name="DetailedExamineCheckBox" Text="{Loc 'ui-options-detailed-examine'}" />
                 <CheckBox Name="ShowNewbieTagCheckBox" Text="{Loc 'wg-newbie-option-show-tag'}" />
                 <CheckBox Name="HideRoundEndNameCheckBox" Text="{Loc 'wg-round-end-name-option'}" ToolTip="{Loc 'wg-round-end-name-option-tooltip'}" />

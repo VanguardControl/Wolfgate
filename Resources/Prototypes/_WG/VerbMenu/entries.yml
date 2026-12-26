@@ -1,0 +1,298 @@
+# Actions the right-click menu knows. An ID is what a player's own quick row is saved with, so don't rename one.
+# A verb without an entry still shows: under the heading of its class, or in the submenu of its category.
+
+- type: wgVerbEntry
+  id: WGVerbExamine
+  texts: [ examine-verb-name ]
+  category: verb-categories-examine
+  name: wg-verb-menu-entry-examine
+  icon: eye
+
+- type: wgVerbEntry
+  id: WGVerbPull
+  texts: [ pulling-verb-get-data-text, pulling-verb-get-data-text-stop-pulling ]
+  group: WGVerbGroupInteract
+  icon: hand-back-fist
+
+- type: wgVerbEntry
+  id: WGVerbPoint
+  texts: [ pointing-verb-get-data-text ]
+  name: wg-verb-menu-entry-point
+  group: WGVerbGroupInteract
+  icon: hand-point-up
+  order: 50
+
+- type: wgVerbEntry
+  id: WGVerbStrip
+  texts: [ strip-verb-get-data-text ]
+  group: WGVerbGroupInteract
+  icon: shirt
+
+- type: wgVerbEntry
+  id: WGVerbPickUp
+  texts: [ pick-up-verb-get-data-text, pick-up-verb-get-data-text-inventory ]
+  icon: hand
+
+# Whatever activating the thing does, such as opening its window.
+- type: wgVerbEntry
+  id: WGVerbUse
+  type: ActivationVerb
+  name: wg-verb-menu-entry-use
+  icon: hand-pointer
+
+- type: wgVerbEntry
+  id: WGVerbOpenWindow
+  texts: [ ui-verb-toggle-open ]
+  name: wg-verb-menu-entry-open
+  icon: table-list
+
+- type: wgVerbEntry
+  id: WGVerbPower
+  texts: [ power-switch-component-toggle-verb ]
+  icon: power-off
+
+- type: wgVerbEntry
+  id: WGVerbStorage
+  texts: [ comp-storage-verb-open-storage, comp-storage-verb-close-storage ]
+  icon: box-open
+
+- type: wgVerbEntry
+  id: WGVerbOpenClose
+  texts: [ verb-common-open, verb-common-close ]
+  icon: box-open
+
+- type: wgVerbEntry
+  id: WGVerbLock
+  texts: [ toggle-lock-verb-lock, toggle-lock-verb-unlock ]
+  icon: lock
+
+- type: wgVerbEntry
+  id: WGVerbLight
+  texts: [ verb-common-toggle-light, toggle-flashlight-verb-get-data-text ]
+  icon: lightbulb
+
+- type: wgVerbEntry
+  id: WGVerbCarry
+  texts: [ carry-verb ]
+  icon: people-arrows
+
+- type: wgVerbEntry
+  id: WGVerbFollow
+  texts: [ verb-follow-text ]
+  group: WGVerbGroupInteract
+  icon: eye
+
+- type: wgVerbEntry
+  id: WGVerbUnrestrain
+  texts: [ uncuff-verb-get-data-text ]
+  group: WGVerbGroupInteract
+  icon: handcuffs
+
+- type: wgVerbEntry
+  id: WGVerbHelp
+  texts: [ guide-help-verb ]
+  group: WGVerbGroupLook
+  icon: circle-question
+
+- type: wgVerbEntry
+  id: WGVerbCpr
+  texts: [ cpr-verb ]
+  group: WGVerbGroupMedical
+  icon: heart-pulse
+
+- type: wgVerbEntry
+  id: WGVerbStethoscope
+  texts: [ stethoscope-verb ]
+  group: WGVerbGroupMedical
+  icon: stethoscope
+
+- type: wgVerbEntry
+  id: WGVerbSurgery
+  texts: [ surgery-verb-text ]
+  group: WGVerbGroupMedical
+  icon: kit-medical
+
+- type: wgVerbEntry
+  id: WGVerbRelocateJoint
+  texts: [ wolfmed-relocate-verb ]
+  group: WGVerbGroupMedical
+  icon: bone
+
+- type: wgVerbEntry
+  id: WGVerbCauterize
+  texts: [ wolfmed-cauterize-verb ]
+  group: WGVerbGroupMedical
+  icon: fire
+
+# Staff
+
+- type: wgVerbEntry
+  id: WGVerbPlayerPanel
+  texts: [ admin-player-actions-player-panel ]
+  literals: [ Player Panel ]
+  name: wg-verb-menu-entry-player-panel
+  group: WGVerbGroupStaff
+  icon: user
+
+- type: wgVerbEntry
+  id: WGVerbViewVariables
+  texts: [ view-variables ]
+  group: WGVerbGroupStaff
+  icon: magnifying-glass
+
+- type: wgVerbEntry
+  id: WGVerbRejuvenate
+  texts: [ rejuvenate-verb-get-data-text ]
+  category: verb-categories-debug
+  icon: heart-pulse
+
+- type: wgVerbEntry
+  id: WGVerbFreeze
+  texts: [ admin-verbs-freeze, admin-verbs-unfreeze ]
+  category: verb-categories-admin
+  icon: snowflake
+
+- type: wgVerbEntry
+  id: WGVerbTeleportHere
+  texts: [ admin-verbs-teleport-here ]
+  category: verb-categories-admin
+  icon: location-dot
+
+- type: wgVerbEntry
+  id: WGVerbTeleportTo
+  texts: [ admin-verbs-teleport-to ]
+  category: verb-categories-admin
+  icon: location-arrow
+
+- type: wgVerbEntry
+  id: WGVerbMessage
+  texts: [ ahelp-verb-get-data-text ]
+  category: verb-categories-admin
+  icon: comments
+
+- type: wgVerbEntry
+  id: WGVerbSecondChance
+  texts: [ wg-admin-verbs-second-chance ]
+  category: verb-categories-admin
+  icon: heart
+
+- type: wgVerbEntry
+  id: WGVerbSetOutfit
+  texts: [ set-outfit-verb-get-data-text ]
+  category: verb-categories-debug
+  icon: shirt
+
+- type: wgVerbEntry
+  id: WGVerbEntityLogs
+  texts: [ admin-verbs-admin-logs-entity ]
+  category: verb-categories-admin
+  icon: folder-open
+
+- type: wgVerbEntry
+  id: WGVerbDelete
+  texts: [ delete-verb-get-data-text ]
+  category: verb-categories-debug
+  icon: trash
+
+# Smites that do no lasting harm. Every other smite asks first, so a new one does until it is listed here.
+- type: wgVerbEntry
+  id: WGVerbSmiteCreamPie
+  texts: [ admin-smite-creampie-name ]
+  category: verb-categories-smite
+  confirm: false
+
+- type: wgVerbEntry
+  id: WGVerbSmiteCatMaid
+  texts: [ admin-smite-maid-name ]
+  category: verb-categories-smite
+  confirm: false
+
+- type: wgVerbEntry
+  id: WGVerbSmiteCatEars
+  texts: [ admin-smite-nyanify-name ]
+  category: verb-categories-smite
+  confirm: false
+
+- type: wgVerbEntry
+  id: WGVerbSmiteKillSign
+  texts: [ admin-smite-kill-sign-name ]
+  category: verb-categories-smite
+  confirm: false
+
+- type: wgVerbEntry
+  id: WGVerbSmitePointingArrows
+  texts: [ admin-smite-anger-pointing-arrows-name ]
+  category: verb-categories-smite
+  confirm: false
+
+- type: wgVerbEntry
+  id: WGVerbSmiteBuffering
+  texts: [ admin-smite-buffering-name ]
+  category: verb-categories-smite
+  confirm: false
+
+- type: wgVerbEntry
+  id: WGVerbSmiteHeadstand
+  texts: [ admin-smite-headstand-name ]
+  category: verb-categories-smite
+  confirm: false
+
+- type: wgVerbEntry
+  id: WGVerbSmiteZoomIn
+  texts: [ admin-smite-zoom-in-name ]
+  category: verb-categories-smite
+  confirm: false
+
+- type: wgVerbEntry
+  id: WGVerbSmiteFlipEye
+  texts: [ admin-smite-flip-eye-name ]
+  category: verb-categories-smite
+  confirm: false
+
+- type: wgVerbEntry
+  id: WGVerbSmiteRunWalkSwap
+  texts: [ admin-smite-run-walk-swap-name ]
+  category: verb-categories-smite
+  confirm: false
+
+- type: wgVerbEntry
+  id: WGVerbSmiteSpeakBackwards
+  texts: [ admin-smite-speak-backwards-name ]
+  category: verb-categories-smite
+  confirm: false
+
+- type: wgVerbEntry
+  id: WGVerbSmiteDisarmProne
+  texts: [ admin-smite-disarm-prone-name ]
+  category: verb-categories-smite
+  confirm: false
+
+- type: wgVerbEntry
+  id: WGVerbSmiteSuperSpeed
+  texts: [ admin-smite-super-speed-name ]
+  category: verb-categories-smite
+  confirm: false
+
+- type: wgVerbEntry
+  id: WGVerbSmiteSuperSlip
+  texts: [ admin-smite-super-slip-name ]
+  category: verb-categories-smite
+  confirm: false
+
+- type: wgVerbEntry
+  id: WGVerbSmiteOmniAccent
+  texts: [ admin-smite-omni-accent-name ]
+  category: verb-categories-smite
+  confirm: false
+
+- type: wgVerbEntry
+  id: WGVerbSmiteCaveman
+  texts: [ admin-smite-caveman-name ]
+  category: verb-categories-smite
+  confirm: false
+
+- type: wgVerbEntry
+  id: WGVerbSmiteRemoveGravity
+  texts: [ admin-smite-remove-gravity-name ]
+  category: verb-categories-smite
+  confirm: false

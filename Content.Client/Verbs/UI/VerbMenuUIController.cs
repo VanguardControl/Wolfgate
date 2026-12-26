@@ -108,12 +108,18 @@ namespace Content.Client.Verbs.UI
 
             Close();
 
+            // WOLFGATE(VerbMenu): a menu opened from a popped-out window opens in that window
+            if (popup == null)
+                _context.WgPlaceRootMenu();
+
             var menu = popup ?? _context.RootMenu;
             menu.MenuBody.DisposeAllChildren();
 
             CurrentTarget = target;
             CurrentVerbs = _verbSystem.GetVerbs(target, user, Verb.VerbTypes, out ExtraCategories, force);
             OpenMenu = menu;
+
+            WgBegin(menu, user, force); // WOLFGATE(VerbMenu): header, quick row and search
 
             // Fill in client-side verbs.
             FillVerbPopup(menu);
@@ -129,108 +135,15 @@ namespace Content.Client.Verbs.UI
             menu.Open(box);
         }
 
-        /// <summary>
-        ///     Fill the verb pop-up using the verbs stored in <see cref="CurrentVerbs"/>
-        /// </summary>
-        private void FillVerbPopup(ContextMenuPopup popup)
-        {
-            HashSet<string> listedCategories = new();
-            var extras = new ValueList<string>(ExtraCategories.Count);
-
-            foreach (var cat in ExtraCategories)
-            {
-                extras.Add(cat.Text);
-            }
-
-            foreach (var verb in CurrentVerbs)
-            {
-                if (verb.Category == null)
-                {
-                    var element = new VerbMenuElement(verb);
-                    _context.AddElement(popup, element);
-                }
-                // Add the category if it's not an extra (this is to avoid shuffling if we're filling from server verbs response).
-                // WOLFGATE(Photography) START: nested verb categories list under their top category
-                // else if (!extras.Contains(verb.Category.Text) && listedCategories.Add(verb.Category.Text))
-                //     AddVerbCategory(verb.Category, popup);
-                else if (RootCategory(verb.Category) is var root
-                    && !extras.Contains(root.Text) && listedCategories.Add(root.Text))
-                    AddVerbCategory(root, popup);
-                // WOLFGATE END
-            }
-
-            foreach (var category in ExtraCategories)
-            {
-                if (listedCategories.Add(category.Text))
-                    AddVerbCategory(category, popup);
-            }
-
-            popup.InvalidateMeasure();
-        }
-
-        /// <summary>
-        ///     Add a verb category button to the pop-up
-        /// </summary>
-        public void AddVerbCategory(VerbCategory category, ContextMenuPopup popup)
-        {
-            // Get a list of the verbs in this category
-            List<Verb> verbsInCategory = new();
-            var drawIcons = false;
-            foreach (var verb in CurrentVerbs)
-            {
-                if (verb.Category?.Text == category.Text)
-                {
-                    verbsInCategory.Add(verb);
-                    drawIcons = drawIcons || verb.Icon != null || verb.IconEntity != null;
-                }
-            }
-
-            // WOLFGATE(Photography): keep a category whose verbs are all in nested categories
-            if (verbsInCategory.Count == 0 && !ExtraCategories.Contains(category) && !HasVerbsUnder(category))
-                return;
-
-            var style = verbsInCategory.FirstOrDefault()?.TextStyleClass ?? Verb.DefaultTextStyleClass;
-            var element = new VerbMenuElement(category, style);
-            _context.AddElement(popup, element);
-
-            // Create the pop-up that appears when hovering over this element
-            element.SubMenu = new ContextMenuPopup(_context, element);
-            foreach (var verb in verbsInCategory)
-            {
-                var subElement = new VerbMenuElement(verb)
-                {
-                    IconVisible = drawIcons,
-                    TextVisible = !category.IconsOnly
-                };
-                _context.AddElement(element.SubMenu, subElement);
-            }
-
-            AddChildCategories(category, element.SubMenu); // WOLFGATE(Photography): nested verb categories
-            element.SubMenu.MenuBody.Columns = category.Columns;
-        }
-
-        /// <summary>
-        ///     Add verbs from the server to <see cref="CurrentVerbs"/> and update the verb menu.
-        /// </summary>
-        public void AddServerVerbs(List<Verb>? verbs, ContextMenuPopup popup)
-        {
-            popup.MenuBody.DisposeAllChildren();
-
-            // Verbs may be null if the server does not think we can see the target entity. This **should** not happen.
-            if (verbs == null)
-            {
-                // remove "waiting for server..." and inform user that something went wrong.
-                _context.AddElement(popup, new ContextMenuElement(Loc.GetString("verb-system-null-server-response")));
-                return;
-            }
-
-            CurrentVerbs.UnionWith(verbs);
-            FillVerbPopup(popup);
-        }
+        // WOLFGATE(VerbMenu): the menu is filled in Content.Client/_WG/VerbMenu/VerbMenuUIController.Fill.cs and .Late.cs
 
         public void OnKeyBindDown(ContextMenuElement element, GUIBoundKeyEventArgs args)
         {
             if (args.Function != EngineKeyFunctions.Use && args.Function != ContentKeyFunctions.ActivateItemInWorld)
+                return;
+
+            // WOLFGATE(VerbMenu): picking an action for the quick row, or a row that only just came under the pointer
+            if (WgTakesPress(element, args))
                 return;
 
             if (element is not VerbMenuElement verbElement)
@@ -272,7 +185,7 @@ namespace Content.Client.Verbs.UI
             // No confirmation pop-ups in debug mode.
             ExecuteVerb(verb);
 #else
-            if (!verb.ConfirmationPopup)
+            if (!_wgVerbs.Asks(verb)) // WOLFGATE(VerbMenu): deadly smites ask first too
             {
                 ExecuteVerb(verb);
                 return;
@@ -280,7 +193,7 @@ namespace Content.Client.Verbs.UI
 
             if (verbElement.SubMenu == null)
             {
-                var popupElement = new ConfirmationMenuElement(verb, "Confirm");
+                var popupElement = new ConfirmationMenuElement(verb, Loc.GetString("wg-verb-menu-confirm")); // WOLFGATE(VerbMenu)
                 verbElement.SubMenu = new ContextMenuPopup(_context, verbElement);
                 _context.AddElement(verbElement.SubMenu, popupElement);
             }
@@ -291,11 +204,14 @@ namespace Content.Client.Verbs.UI
 
         private void Close()
         {
-            if (OpenMenu == null)
+            // WOLFGATE(VerbMenu) START: forgotten first, as closing the root menu comes back here
+            if (OpenMenu is not { } menu)
                 return;
 
-            OpenMenu.Close();
             OpenMenu = null;
+            menu.Close();
+            WgEnd(menu);
+            // WOLFGATE END
         }
 
         private void HandleVerbsResponse(VerbsResponseEvent msg)

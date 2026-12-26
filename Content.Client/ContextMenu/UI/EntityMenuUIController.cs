@@ -43,7 +43,6 @@ namespace Content.Client.ContextMenu.UI
         [Dependency] private IConfigurationManager _cfg = default!;
         [Dependency] private IGameTiming _gameTiming = default!;
         [Dependency] private IUserInterfaceManager _userInterfaceManager = default!;
-        [Dependency] private IEyeManager _eyeManager = default!;
         [Dependency] private ContextMenuUIController _context = default!;
         [Dependency] private VerbMenuUIController _verb = default!;
 
@@ -85,11 +84,17 @@ namespace Content.Client.ContextMenu.UI
         /// <summary>
         ///     Given a list of entities, sort them into groups and them to a new entity menu.
         /// </summary>
-        public void OpenRootMenu(List<EntityUid> entities)
+        // WOLFGATE(VerbMenu): takes the point the menu was asked for, which an entity stays listed for as well as for its own
+        public void OpenRootMenu(List<EntityUid> entities, MapCoordinates? at = null)
         {
             // close any old menus first.
             if (_context.RootMenu.Visible)
                 _context.Close();
+
+            // WOLFGATE(VerbMenu) START
+            _context.WgPlaceRootMenu();
+            WgRememberPoint(entities, at);
+            // WOLFGATE END
 
             var entitySpriteStates = GroupEntities(entities);
             var orderedStates = entitySpriteStates.ToList();
@@ -174,7 +179,7 @@ namespace Content.Client.ContextMenu.UI
             var coords = _xform.ToMapCoordinates(args.Coordinates);
 
             if (_verbSystem.TryGetEntityMenuEntities(coords, out var entities))
-                OpenRootMenu(entities);
+                OpenRootMenu(entities, coords); // WOLFGATE(VerbMenu)
 
             return true;
         }
@@ -195,20 +200,8 @@ namespace Content.Client.ContextMenu.UI
                 return;
 
             // Do we need to do in-range unOccluded checks?
-            var visibility = _verbSystem.Visibility;
-
-            if (!_eyeManager.CurrentEye.DrawFov)
-            {
-                visibility &= ~MenuVisibility.NoFov;
-            }
-
-            var ev = new MenuVisibilityEvent()
-            {
-                Visibility = visibility,
-            };
-
-            _entityManager.EventBus.RaiseLocalEvent(player, ref ev);
-            visibility = ev.Visibility;
+            // WOLFGATE(VerbMenu): the same answer as when the menu was opened; without FOV the check was turned on here instead of off
+            var visibility = _verbSystem.WgMenuVisibility(player, _wgOpenedAt);
 
             _entityManager.TryGetComponent(player, out ExaminerComponent? examiner);
             var xformQuery = _entityManager.GetEntityQuery<TransformComponent>();
@@ -227,8 +220,12 @@ namespace Content.Client.ContextMenu.UI
 
                 var pos = new MapCoordinates(_xform.GetWorldPosition(xform, xformQuery), xform.MapID);
 
-                if (!_examineSystem.CanExamine(player, pos, e => e == player || e == entity, entity, examiner))
+                // WOLFGATE(VerbMenu) START: something large can be in view where it was clicked and not at its middle
+                if (!_examineSystem.CanExamine(player, pos, e => e == player || e == entity, entity, examiner)
+                    && !(_wgOffsets.TryGetValue(entity, out var offset)
+                        && _examineSystem.CanExamine(player, pos.Offset(offset), e => e == player || e == entity, entity, examiner)))
                     RemoveEntity(entity);
+                // WOLFGATE END
             }
         }
 
@@ -291,9 +288,7 @@ namespace Content.Client.ContextMenu.UI
         private void AddEntityToMenu(EntityUid entity, ContextMenuPopup menu)
         {
             var element = new EntityMenuElement(entity);
-            element.SubMenu = new ContextMenuPopup(_context, element);
-            element.SubMenu.OnPopupOpen += () => _verb.OpenVerbMenu(entity, popup: element.SubMenu);
-            element.SubMenu.OnPopupHide += element.SubMenu.MenuBody.DisposeAllChildren;
+            WgAddVerbMenu(element, entity); // WOLFGATE(VerbMenu): made when it is opened, not for every entity in the list
             _context.AddElement(menu, element);
             Elements.TryAdd(entity, element);
         }
@@ -354,6 +349,7 @@ namespace Content.Client.ContextMenu.UI
                 element.Entity = entity;
                 element.SubMenu.Dispose();
                 element.SubMenu = null;
+                WgAddVerbMenu(element, entity.Value); // WOLFGATE(VerbMenu): the last one of a group had no actions any more
                 Elements[entity.Value] = element;
             }
 

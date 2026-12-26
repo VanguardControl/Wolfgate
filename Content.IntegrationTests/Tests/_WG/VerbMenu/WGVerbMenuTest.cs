@@ -1,0 +1,370 @@
+#nullable enable
+using System.Collections.Generic;
+using System.Linq;
+using Content.Client._WG.FontAwesome;
+using Content.Client._WG.VerbMenu;
+using Content.Client.ContextMenu.UI;
+using Content.Client.Verbs.UI;
+using Content.IntegrationTests.Tests.Interaction;
+using Content.Server.Administration.Managers;
+using Content.Shared._WG.VerbMenu;
+using Content.Shared.Verbs;
+using Robust.Client.Input;
+using Robust.Client.UserInterface;
+using Robust.Client.UserInterface.Controls;
+using Robust.Shared.Configuration;
+using Robust.Shared.GameObjects;
+using Robust.Shared.Input;
+using Robust.Shared.Localization;
+using Robust.Shared.Prototypes;
+
+namespace Content.IntegrationTests.Tests._WG.VerbMenu;
+
+/// <summary>The right-click menu: late verbs, search and keys, the quick row, and the staff block.</summary>
+[TestOf(typeof(WGVerbMenuSystem))]
+public sealed class WGVerbMenuTest : InteractionTest
+{
+    private VerbMenuUIController Verbs => UiMan.GetUIController<VerbMenuUIController>();
+    private ContextMenuUIController Context => UiMan.GetUIController<ContextMenuUIController>();
+    private WGVerbMenuTop Top => Verbs.OpenMenu!.Top.Children.OfType<WGVerbMenuTop>().Single();
+
+    /// <summary>Opens the menu on a human and waits for the server's verbs.</summary>
+    private async Task OpenOnHuman()
+    {
+        var target = await SpawnTarget("MobHuman");
+        await Client.WaitPost(() => Verbs.OpenVerbMenu(target));
+        await RunTicks(30);
+        await Client.WaitAssertion(() => Assert.That(Verbs.OpenMenu is { Visible: true }, "The menu isn't open."));
+    }
+
+    private static Verb Late(string text, VerbCategory? category = null, Action? act = null)
+    {
+        return new Verb { Text = text, Category = category, ClientExclusive = true, Act = act };
+    }
+
+    private void Press(ContextMenuElement element)
+    {
+        Context.OnContextKeyEvent?.Invoke(element,
+            new GUIBoundKeyEventArgs(EngineKeyFunctions.Use, BoundKeyState.Down, default, false, default, default));
+    }
+
+    /// <summary>Verbs that arrive late move no row that is on show, and go into an open submenu without closing it.</summary>
+    [Test]
+    public async Task LateVerbsKeepRowsAndAnOpenSubMenu()
+    {
+        await OpenOnHuman();
+        await Client.WaitAssertion(() =>
+        {
+            var menu = Verbs.OpenMenu!;
+            Verbs.AddServerVerbs(new List<Verb> { Late("late first", VerbCategory.Insert) }, menu);
+            var opener = menu.MenuBody.Children.OfType<VerbMenuElement>()
+                .Single(row => row.Verb == null && row.HasSubMenu
+                    && row.SubMenu!.MenuBody.Children.OfType<VerbMenuElement>().Any(child => child.Verb?.Text == "late first"));
+            Context.OpenSubMenu(opener);
+            Assert.That(opener.SubMenu!.Visible, "The submenu didn't open.");
+
+            var before = menu.MenuBody.Children.Where(child => child is not WGVerbMenuRoom).Select(child => (child, child.GetPositionInParent())).ToList();
+            Verbs.AddServerVerbs(new List<Verb>
+            {
+                Late("late second", VerbCategory.Insert),
+                Late("late plain"),
+                new InteractionVerb { Text = "late interaction" },
+            }, menu);
+
+            Assert.Multiple(() =>
+            {
+                foreach (var (child, index) in before)
+                {
+                    Assert.That(child.Parent, Is.SameAs(menu.MenuBody), "A row on show was replaced.");
+                    Assert.That(child.GetPositionInParent(), Is.EqualTo(index), "A row on show moved.");
+                }
+
+                Assert.That(opener.SubMenu!.Visible, "The open submenu was closed.");
+                Assert.That(opener.SubMenu.MenuBody.Children.OfType<VerbMenuElement>().Last().Verb?.Text, Is.EqualTo("late second"));
+                var shown = menu.MenuBody.Children.OfType<VerbMenuElement>().Select(row => row.Verb?.Text).ToList();
+                Assert.That(shown, Does.Contain("late plain"));
+                Assert.That(shown, Does.Contain("late interaction"));
+            });
+            Context.Close();
+        });
+    }
+
+    /// <summary>The next menu on the same kind of thing keeps room where the late rows were.</summary>
+    [Test]
+    public async Task TheNextMenuKeepsRoom()
+    {
+        await OpenOnHuman();
+        await Client.WaitAssertion(() =>
+        {
+            Verbs.AddServerVerbs(new List<Verb> { new InteractionVerb { Text = "late interaction" } }, Verbs.OpenMenu!);
+            var target = Verbs.CurrentTarget;
+            Verbs.OpenVerbMenu(target);
+            Assert.That(Verbs.OpenMenu!.MenuBody.Children.OfType<WGVerbMenuRoom>().Any(), "No room was kept.");
+
+            var count = Verbs.OpenMenu.MenuBody.ChildCount;
+            Verbs.AddServerVerbs(new List<Verb> { new InteractionVerb { Text = "late interaction" } }, Verbs.OpenMenu);
+            Assert.That(Verbs.OpenMenu.MenuBody.ChildCount, Is.EqualTo(count), "The late row didn't take the room.");
+            Context.Close();
+        });
+    }
+
+    /// <summary>Tab focuses the search, typing finds, Enter runs what was found, and Escape clears before it closes.</summary>
+    [Test]
+    public async Task SearchAndKeys()
+    {
+        var ran = 0;
+        await OpenOnHuman();
+        await Client.WaitAssertion(() =>
+        {
+            Verbs.AddServerVerbs(new List<Verb> { Late("late zebra", act: () => ran++), Late("other zebra", act: () => ran += 100) }, Verbs.OpenMenu!);
+            Assert.That(Verbs.WgPressKey(Keyboard.Key.W), Is.False, "A walking key was taken.");
+            Assert.That(UiMan.KeyboardFocused, Is.Null, "The menu took the focus by itself.");
+            Assert.That(Verbs.WgPressKey(Keyboard.Key.Tab), "Tab wasn't taken.");
+            var field = Top.Search;
+            Assert.That(UiMan.KeyboardFocused, Is.SameAs(field));
+
+            field.SetText("zebra", true);
+            var menu = Verbs.OpenMenu!;
+            Assert.That(menu.ShowsResults);
+            Assert.That(menu.Results.Children.OfType<VerbMenuElement>().Select(row => row.Verb?.Text), Is.EquivalentTo(new[] { "late zebra", "other zebra" }));
+
+            Assert.That(Verbs.WgPressKey(Keyboard.Key.Escape));
+            Assert.That(menu.ShowsResults, Is.False, "Escape didn't clear the search.");
+            Assert.That(menu.Visible, "Escape closed the menu before the search was empty.");
+
+            field.SetText("late z", true);
+            Assert.That(Verbs.WgPressKey(Keyboard.Key.Down));
+            Assert.That(Verbs.WgPressKey(Keyboard.Key.Return));
+            Assert.That(ran, Is.EqualTo(1), "Enter didn't run the action that was found.");
+            Assert.That(Verbs.OpenMenu, Is.Null, "The menu stayed open.");
+        });
+    }
+
+    /// <summary>A row runs its verb when it is pressed, but not in the moment it appears.</summary>
+    [Test]
+    public async Task ARowRunsItsVerb()
+    {
+        var ran = 0;
+        await OpenOnHuman();
+        await Client.WaitAssertion(() =>
+        {
+            var menu = Verbs.OpenMenu!;
+            Verbs.AddServerVerbs(new List<Verb> { Late("late zebra", act: () => ran++) }, menu);
+            var row = menu.MenuBody.Children.OfType<VerbMenuElement>().Single(row => row.Verb?.Text == "late zebra");
+            Press(row);
+            Assert.That(ran, Is.Zero, "A row that only just appeared took a press.");
+
+            row.WgReadyAt = default;
+            Press(row);
+            Assert.That(ran, Is.EqualTo(1));
+        });
+    }
+
+    /// <summary>A player's own quick button is kept for the next target of that kind, greyed where it doesn't apply, and can be reset.</summary>
+    [Test]
+    public async Task QuickRowIsKeptAndReset()
+    {
+        var config = Client.ResolveDependency<IConfigurationManager>();
+        try
+        {
+            await OpenOnHuman();
+            var button = default(WGVerbQuickButton)!;
+            await Client.WaitPost(() => button = Top.Quick[1]);
+            await ClickControl(button, EngineKeyFunctions.UIRightClick);
+            await Client.WaitAssertion(() =>
+            {
+                var ran = false;
+                Verbs.AddServerVerbs(new List<Verb> { Late("late zebra", act: () => ran = true) }, Verbs.OpenMenu!);
+                Top.Search.SetText("zebra", true);
+                Press(Verbs.OpenMenu!.Results.Children.OfType<VerbMenuElement>().Single());
+                Assert.That(ran, Is.False, "Picking an action ran it.");
+                Assert.That(Top.Quick[1].Verb?.Text, Is.EqualTo("late zebra"));
+                Assert.That(config.GetCVar(WGVerbMenuCVars.QuickRows), Does.StartWith("Person="));
+                Context.Close();
+            });
+
+            await OpenOnHuman();
+            await Client.WaitAssertion(() =>
+            {
+                Assert.That(Top.Quick[1].Verb, Is.Null);
+                Assert.That(Top.Quick[1].Disabled, "An action that isn't on offer has to be greyed.");
+                Verbs.AddServerVerbs(new List<Verb> { Late("late zebra") }, Verbs.OpenMenu!);
+                Assert.That(Top.Quick[1].Verb?.Text, Is.EqualTo("late zebra"), "The button didn't get its verb when it arrived.");
+                button = Top.Quick[1];
+            });
+
+            await ClickControl(button, EngineKeyFunctions.UIRightClick);
+            var reset = default(Control)!;
+            await Client.WaitPost(() => reset = Descendants(Top).First(control => control.ToolTip == Loc("wg-verb-menu-edit-reset")));
+            await ClickControl(reset);
+            await Client.WaitAssertion(() =>
+            {
+                Assert.That(config.GetCVar(WGVerbMenuCVars.QuickRows), Is.Empty);
+                Context.Close();
+            });
+        }
+        finally
+        {
+            await Client.WaitPost(() =>
+            {
+                config.SetCVar(WGVerbMenuCVars.QuickRows, string.Empty);
+                Context.Close();
+            });
+        }
+    }
+
+    /// <summary>Only an active admin gets the staff block.</summary>
+    [Test]
+    public async Task NoStaffBlockForAPlayer()
+    {
+        var admins = Server.ResolveDependency<IAdminManager>();
+        var wasAdmin = admins.IsAdmin(ServerSession);
+        try
+        {
+            await Server.WaitPost(() =>
+            {
+                if (admins.IsAdmin(ServerSession))
+                    admins.DeAdmin(ServerSession);
+            });
+            await RunTicks(10);
+            await OpenOnHuman();
+            await Client.WaitAssertion(() =>
+            {
+                Assert.That(HasStaffBlock(), Is.False, "A player got the staff block.");
+                Context.Close();
+            });
+
+            await Server.WaitPost(() =>
+            {
+                if (admins.IsAdmin(ServerSession, includeDeAdmin: true))
+                    admins.ReAdmin(ServerSession);
+                else
+                    admins.PromoteHost(ServerSession);
+            });
+            await RunTicks(10);
+            await OpenOnHuman();
+            await Client.WaitAssertion(() =>
+            {
+                Assert.That(HasStaffBlock(), "An admin got no staff block.");
+                Context.Close();
+            });
+        }
+        finally
+        {
+            await Server.WaitPost(() =>
+            {
+                if (!wasAdmin && admins.IsAdmin(ServerSession))
+                    admins.DeAdmin(ServerSession);
+            });
+        }
+
+        bool HasStaffBlock()
+        {
+            return Verbs.OpenMenu!.MenuBody.Children.OfType<WGVerbMenuHeading>()
+                .Any(heading => heading.Title == Loc("wg-verb-menu-group-staff"));
+        }
+    }
+
+    /// <summary>No smite shows a string key as its name, and no two tricks share one.</summary>
+    [Test]
+    public async Task SmitesHaveNames()
+    {
+        var target = await SpawnTarget("MobHuman");
+        var admins = Server.ResolveDependency<IAdminManager>();
+        var wasAdmin = admins.IsAdmin(ServerSession);
+        var verbs = new SortedSet<Verb>();
+        await Server.WaitPost(() =>
+        {
+            if (admins.IsAdmin(ServerSession, includeDeAdmin: true))
+                admins.ReAdmin(ServerSession);
+            else
+                admins.PromoteHost(ServerSession);
+
+            verbs = SEntMan.System<SharedVerbSystem>().GetLocalVerbs(SEntMan.GetEntity(target), SPlayer, typeof(Verb), force: true);
+            if (!wasAdmin)
+                admins.DeAdmin(ServerSession);
+        });
+
+        var smites = verbs.Where(verb => verb.Category?.Text == VerbCategory.Smite.Text).Select(verb => verb.Text).ToList();
+        Assert.Multiple(() =>
+        {
+            Assert.That(smites, Is.Not.Empty);
+            Assert.That(smites.Where(text => text.StartsWith("admin-")), Is.Empty);
+            Assert.That(verbs.Count(verb => verb.Text == "Redescribe"), Is.EqualTo(1));
+        });
+    }
+
+    /// <summary>What a prototype names exists: icons, components and verb classes. Each kind of target fills its quick row.</summary>
+    [Test]
+    public async Task PrototypesAreWhole()
+    {
+        await Client.WaitAssertion(() =>
+        {
+            var prototypes = Client.ResolveDependency<IPrototypeManager>();
+            var types = Verb.VerbTypes.Select(type => type.Name).ToHashSet();
+            Assert.Multiple(() =>
+            {
+                foreach (var group in prototypes.EnumeratePrototypes<WGVerbGroupPrototype>())
+                {
+                    Assert.That(WGFontAwesome.TryGetGlyph(group.Icon, out _), group.ID);
+                    Assert.That(group.Types, Is.SubsetOf(types), group.ID);
+                }
+
+                var listed = prototypes.EnumeratePrototypes<WGVerbGroupPrototype>().SelectMany(group => group.Types);
+                Assert.That(types, Is.EquivalentTo(listed), "Every verb class stands under one heading.");
+
+                foreach (var entry in prototypes.EnumeratePrototypes<WGVerbEntryPrototype>())
+                {
+                    Assert.That(entry.Icon == null || WGFontAwesome.TryGetGlyph(entry.Icon, out _), entry.ID);
+                    Assert.That(entry.Type == null || types.Contains(entry.Type), entry.ID);
+                    Assert.That(entry.Texts.Count + entry.Literals.Count > 0 || entry.Type != null, entry.ID);
+                }
+
+                foreach (var target in prototypes.EnumeratePrototypes<WGVerbTargetPrototype>())
+                {
+                    Assert.That(target.Quick, Has.Count.EqualTo(WGVerbMenuTop.QuickCount), target.ID);
+                    foreach (var component in target.Components)
+                    {
+                        Assert.That(CEntMan.ComponentFactory.TryGetRegistration(component, out _), $"{target.ID}: {component}");
+                    }
+                }
+
+                Assert.That(prototypes.EnumeratePrototypes<WGVerbTargetPrototype>().Count(target => target.Components.Count == 0), Is.EqualTo(1));
+            });
+        });
+    }
+
+    /// <summary>A saved quick row reads back as it was written, whatever is in a verb's text.</summary>
+    [Test]
+    public void QuickRowsSurviveSaving()
+    {
+        var key = $"v:Verb::{WGVerbQuickRows.Escape("50% | a;b=c:d")}";
+        var saved = WGVerbQuickRows.Write(new Dictionary<string, List<string>>
+        {
+            ["Person"] = new() { "e:WGVerbExamine", key },
+            ["Item"] = new() { "e:WGVerbUse" },
+        });
+        var read = WGVerbQuickRows.Read(saved);
+        Assert.Multiple(() =>
+        {
+            Assert.That(read["Person"], Is.EqualTo(new[] { "e:WGVerbExamine", key }));
+            Assert.That(read["Item"], Is.EqualTo(new[] { "e:WGVerbUse" }));
+            Assert.That(WGVerbQuickRows.Unescape(key.Split(':')[3]), Is.EqualTo("50% | a;b=c:d"));
+            Assert.That(WGVerbQuickRows.Read("nonsense;=;x="), Is.Empty);
+        });
+    }
+
+    private string Loc(string id) => Client.ResolveDependency<ILocalizationManager>().GetString(id);
+
+    private static IEnumerable<Control> Descendants(Control control)
+    {
+        foreach (var child in control.Children)
+        {
+            yield return child;
+            foreach (var below in Descendants(child))
+            {
+                yield return below;
+            }
+        }
+    }
+}

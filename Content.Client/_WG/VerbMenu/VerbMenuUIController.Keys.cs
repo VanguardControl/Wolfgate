@@ -1,0 +1,212 @@
+using System.Linq;
+using Content.Client.ContextMenu.UI;
+using Robust.Client.Input;
+using Robust.Client.UserInterface;
+using Robust.Shared.Input;
+using static Robust.Client.Input.Keyboard;
+
+namespace Content.Client.Verbs.UI;
+
+// The right-click menu's keys: Tab to search, arrows, Enter and Escape. They are taken before key bindings, and only while
+// a menu is open. Every other key keeps doing what it does, so a player walks on until the search has the focus.
+public sealed partial class VerbMenuUIController
+{
+    private static readonly BoundKeyFunction[] WgWalkKeys =
+    {
+        EngineKeyFunctions.MoveUp, EngineKeyFunctions.MoveDown, EngineKeyFunctions.MoveLeft, EngineKeyFunctions.MoveRight,
+    };
+
+    [Dependency] private IInputManager _wgInput = default!;
+
+    private bool _wgListens;
+
+    /// <summary>The row picked with the arrow keys.</summary>
+    private ContextMenuElement? _wgSelected;
+
+    private void WgStartKeys()
+    {
+        if (_wgListens)
+            return;
+
+        _wgListens = true;
+        _wgInput.FirstChanceOnKeyEvent += WgOnKey;
+    }
+
+    private void WgStopKeys()
+    {
+        if (!_wgListens)
+            return;
+
+        _wgListens = false;
+        _wgInput.FirstChanceOnKeyEvent -= WgOnKey;
+    }
+
+    private void WgOnKey(KeyEventArgs args, KeyEventType type)
+    {
+        if (type == KeyEventType.Up || args.Handled || args.Alt || args.Control || args.System)
+            return;
+
+        // Shift is held to walk or run, so it only matters where Shift with the key means something else.
+        if (args.Shift && args.Key is (Key.Left or Key.Right or Key.Escape))
+            return;
+
+        if (WgPressKey(args.Key))
+            args.Handle();
+    }
+
+    /// <summary>Handles a key while the menu is open. False leaves it to its binding.</summary>
+    public bool WgPressKey(Key key)
+    {
+        if (OpenMenu is not { Visible: true, Disposed: false })
+            return false;
+
+        var menu = WgActiveMenu();
+        var search = WgSearchOf(menu);
+        var focused = UIManager.KeyboardFocused;
+        var searching = focused != null && (focused == search || focused == _wgTop?.Search);
+
+        // Somebody is typing somewhere else, such as in the chat.
+        if (focused != null && !searching)
+            return false;
+
+        switch (key)
+        {
+            case Key.Tab:
+                if (search == null)
+                    return false;
+                if (focused == search)
+                    WgSelectNext(menu, 1);
+                else
+                    search.GrabKeyboardFocus();
+                return true;
+
+            case Key.Down:
+            case Key.Up:
+                if (!searching && WgIsWalkKey(key))
+                    return false;
+                WgSelectNext(menu, key == Key.Down ? 1 : -1);
+                return true;
+
+            case Key.Right:
+                if (searching && search?.Text.Length > 0 || !searching && WgIsWalkKey(key))
+                    return false;
+                if (_wgSelected is not { Disposed: false, HasSubMenu: true } opener)
+                    return false;
+                WgOpenSelected(opener);
+                return true;
+
+            case Key.Left:
+                if (searching && search?.Text.Length > 0 || !searching && WgIsWalkKey(key))
+                    return false;
+                if (menu == OpenMenu || menu.ParentElement is not { ParentMenu: { } above } parent)
+                    return false;
+                _context.CloseSubMenus(above);
+                WgSelect(above, parent);
+                return true;
+
+            case Key.Return:
+            case Key.NumpadEnter:
+                if (_wgSelected is not { Disposed: false } selected || selected.ParentMenu != menu)
+                    return searching;
+                WgPressSelected(selected);
+                return true;
+
+            case Key.Escape:
+                // Without the search it is the engine that closes the menu.
+                if (_wgEditing != null)
+                {
+                    WgEdit(null);
+                    return true;
+                }
+
+                if (!searching)
+                    return false;
+                if (search is { Text.Length: > 0 })
+                    search.SetText(string.Empty, true);
+                else
+                    _context.Close();
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>The submenu that is open furthest, or the menu itself.</summary>
+    private ContextMenuPopup WgActiveMenu()
+    {
+        if (!_context.Menus.TryPeek(out var top))
+            return OpenMenu!;
+
+        for (var menu = top; menu != null; menu = menu.ParentElement?.ParentMenu)
+        {
+            if (menu == OpenMenu)
+                return top;
+        }
+
+        return OpenMenu!;
+    }
+
+    private bool WgIsWalkKey(Key key)
+    {
+        foreach (var function in WgWalkKeys)
+        {
+            foreach (var binding in _wgInput.GetKeyBindings(function))
+            {
+                if (binding.BaseKey == key)
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void WgSelect(ContextMenuPopup menu, ContextMenuElement? element)
+    {
+        if (_wgSelected != null)
+            _wgSelected.KeySelected = false;
+
+        _wgSelected = element;
+        if (element == null)
+            return;
+
+        element.KeySelected = true;
+        menu.ScrollTo(element);
+    }
+
+    /// <summary>Picks the next row that can be pressed, down (1) or up (-1), round the ends.</summary>
+    private void WgSelectNext(ContextMenuPopup menu, int step)
+    {
+        var rows = menu.ActiveBody.Children.OfType<ContextMenuElement>().Where(row => row.Visible && !row.Disabled).ToList();
+        if (rows.Count == 0)
+        {
+            WgSelect(menu, null);
+            return;
+        }
+
+        var at = _wgSelected == null ? -1 : rows.IndexOf(_wgSelected);
+        var next = at < 0 ? step > 0 ? 0 : rows.Count - 1 : (at + step + rows.Count) % rows.Count;
+        WgSelect(menu, rows[next]);
+    }
+
+    private void WgPressSelected(ContextMenuElement element)
+    {
+        OnKeyBindDown(element, new GUIBoundKeyEventArgs(EngineKeyFunctions.Use, BoundKeyState.Down, default, false, default, default));
+
+        // It opened a submenu, or one that asks: go on in there. An action that ran has closed the menu.
+        if (OpenMenu != null && !element.Disposed && element.MadeSubMenu is { Visible: true } menu)
+        {
+            WgSelect(menu, null);
+            WgSelectNext(menu, 1);
+        }
+    }
+
+    private void WgOpenSelected(ContextMenuElement element)
+    {
+        _context.OpenSubMenu(element);
+        if (element.MadeSubMenu is { Visible: true } menu)
+        {
+            WgSelect(menu, null);
+            WgSelectNext(menu, 1);
+        }
+    }
+}

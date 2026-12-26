@@ -1,0 +1,85 @@
+# Headings of the right-click menu, top to bottom by order. A verb without an entry goes by its class, a submenu by its category.
+
+- type: wgVerbGroup
+  id: WGVerbGroupInteract
+  name: wg-verb-menu-group-interact
+  icon: hand
+  order: 0
+  types: [ InteractionVerb, UtilityVerb, InnateVerb, ActivationVerb ]
+  categories:
+  - verb-categories-insert
+  - verb-categories-eject
+  - verb-categories-buckle
+  - verb-categories-unbuckle
+  - verb-categories-split
+
+- type: wgVerbGroup
+  id: WGVerbGroupLook
+  name: wg-verb-menu-group-look
+  icon: eye
+  order: 10
+  types: [ ExamineVerb ]
+  categories:
+  - verb-categories-examine
+
+- type: wgVerbGroup
+  id: WGVerbGroupMedical
+  name: wg-verb-menu-group-medical
+  icon: kit-medical
+  order: 20
+  categories:
+  - wolfmed-tourniquet-loosen-verb
+  - wolfmed-iv-verb-category-rate
+
+- type: wgVerbGroup
+  id: WGVerbGroupEquipment
+  name: wg-verb-menu-group-equipment
+  icon: shirt
+  order: 30
+  types: [ EquipmentVerb ]
+  categories:
+  - wg-verb-category-undergarments
+  - verb-categories-set-sensor
+  - wg-camo-verb-category
+
+- type: wgVerbGroup
+  id: WGVerbGroupAdjust
+  name: wg-verb-menu-group-adjust
+  icon: sliders
+  order: 40
+  types: [ AlternativeVerb ]
+  categories:
+  - verb-categories-rotate
+  - verb-categories-adjust
+  - verb-categories-transfer
+  - verb-categories-select-type
+  - verb-categories-select-target
+  - verb-categories-switch
+  - verb-categories-power-level
+  - verb-categories-lever
+  - verb-categories-timer
+  - verb-categories-channel-select
+  - verb-categories-instrument-style
+  - verb-categories-pen
+  - wg-photo-camera-verb-settings
+
+- type: wgVerbGroup
+  id: WGVerbGroupOther
+  name: wg-verb-menu-group-other
+  icon: list
+  order: 90
+  types: [ Verb ]
+
+- type: wgVerbGroup
+  id: WGVerbGroupStaff
+  name: wg-verb-menu-group-staff
+  icon: user-gear
+  order: 100
+  staff: true
+  types: [ VvVerb ]
+  categories:
+  - verb-categories-admin
+  - verb-categories-debug
+  - verb-categories-antag
+  - verb-categories-smite
+  - verb-categories-tricks
