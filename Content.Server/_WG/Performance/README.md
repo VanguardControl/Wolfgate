@@ -1318,7 +1318,6 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
   - built once a name, not once a lookup
   - was $"solution@{name}"
   - the gas in a lung changes with every breath and no client reads it
-- [`Content.Shared/Chemistry/Reaction/ChemicalReactionSystem.cs`](../../../Content.Shared/Chemistry/Reaction/ChemicalReactionSystem.cs): went into a set nothing read, one made per call
 - [`Content.Shared/Damage/Systems/DamageableSystem.cs`](../../../Content.Shared/Damage/Systems/DamageableSystem.cs)
   - size the dictionary once instead of growing it from empty on every spawn
   - size once
