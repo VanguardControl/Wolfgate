@@ -69,12 +69,14 @@ For staff tools, `WGCyborgModuleSystem.Api.cs` has `FittedNow`, `WhyNot`, `Give`
 ### Client
 
 - [`Content.Client/_WG/CyborgModules/HumanoidProfileEditor.CyborgModules.cs`](../../../Content.Client/_WG/CyborgModules/HumanoidProfileEditor.CyborgModules.cs)
+- [`Content.Client/_WG/CyborgModules/WGCyborgModuleColumns.cs`](../../../Content.Client/_WG/CyborgModules/WGCyborgModuleColumns.cs)
 - [`Content.Client/_WG/CyborgModules/WGCyborgModuleEditor.cs`](../../../Content.Client/_WG/CyborgModules/WGCyborgModuleEditor.cs)
 
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/CyborgModules/CyborgModuleOwnershipTest.cs`](../../../Content.IntegrationTests/Tests/_WG/CyborgModules/CyborgModuleOwnershipTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/CyborgModules/CyborgModuleOwnershipTest.ShipAi.cs`](../../../Content.IntegrationTests/Tests/_WG/CyborgModules/CyborgModuleOwnershipTest.ShipAi.cs)
+- [`Content.IntegrationTests/Tests/_WG/CyborgModules/CyborgModulePageLayoutTest.cs`](../../../Content.IntegrationTests/Tests/_WG/CyborgModules/CyborgModulePageLayoutTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/CyborgModules/CyborgModuleRulesTest.cs`](../../../Content.IntegrationTests/Tests/_WG/CyborgModules/CyborgModuleRulesTest.cs)
 
 ### Prototypes

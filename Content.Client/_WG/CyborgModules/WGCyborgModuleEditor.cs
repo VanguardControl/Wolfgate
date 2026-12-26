@@ -22,7 +22,6 @@ public sealed partial class WGCyborgModuleEditor : BoxContainer
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private IComponentFactory _factory = default!;
 
-    private const float SideWidth = 310;
     private const float SmallIcon = 28;
     private const float ButtonWidth = 100;
 
@@ -57,7 +56,7 @@ public sealed partial class WGCyborgModuleEditor : BoxContainer
 
         AddChild(_theme.Wrapped(Loc.GetString("wg-cyborg-modules-intro", ("percent", WGAugmentRules.RefundPercent)), _theme.Muted));
 
-        _type = new OptionButton { ToolTip = Loc.GetString("wg-cyborg-modules-type-tooltip"), MinWidth = 200 };
+        _type = new OptionButton { ToolTip = Loc.GetString("wg-cyborg-modules-type-tooltip"), MinWidth = 150 };
         for (var i = 0; i < _types.Count; i++)
         {
             _type.AddItem(TypeName(_types[i]), i);
@@ -69,24 +68,26 @@ public sealed partial class WGCyborgModuleEditor : BoxContainer
             Rebuild();
         };
         _slots = _theme.Label(string.Empty, _theme.Muted, _theme.Heading);
-        _slots.VerticalAlignment = VAlignment.Center;
         var typeLabel = _theme.Label(Loc.GetString("wg-cyborg-modules-type"), _theme.Muted, _theme.Heading);
         typeLabel.VerticalAlignment = VAlignment.Center;
 
         _cards = new BoxContainer { Orientation = LayoutOrientation.Vertical, SeparationOverride = 4 };
+        var cards = new ScrollContainer { VerticalExpand = true, HScrollEnabled = false, Children = { _cards } };
         var shop = new BoxContainer
         {
             Orientation = LayoutOrientation.Vertical,
             SeparationOverride = 6,
             Children =
             {
-                new BoxContainer { Orientation = LayoutOrientation.Horizontal, SeparationOverride = 8, Children = { typeLabel, _type, _slots } },
+                new BoxContainer { Orientation = LayoutOrientation.Horizontal, SeparationOverride = 8, Children = { typeLabel, _type } },
+                _slots,
                 _theme.Rule(),
-                _cards,
+                cards,
             },
         };
 
         _list = new BoxContainer { Orientation = LayoutOrientation.Vertical, SeparationOverride = 2 };
+        var rows = new ScrollContainer { VerticalExpand = true, HScrollEnabled = false, Children = { _list } };
         var list = new BoxContainer
         {
             Orientation = LayoutOrientation.Vertical,
@@ -95,7 +96,7 @@ public sealed partial class WGCyborgModuleEditor : BoxContainer
             {
                 new Label { Text = Loc.GetString("wg-cyborg-modules-list"), StyleClasses = { StyleWolfgate.StyleClassCreatorCardTitle } },
                 _theme.Rule(),
-                _list,
+                rows,
             },
         };
 
@@ -114,23 +115,9 @@ public sealed partial class WGCyborgModuleEditor : BoxContainer
         _confirm.OnPressed += _ => OnConfirm?.Invoke();
         bill.AddChild(_confirm);
 
-        var shopPanel = Panel(shop);
-        shopPanel.HorizontalExpand = true;
-        AddChild(new BoxContainer
+        AddChild(new WGCyborgModuleColumns(Panel(shop, "ShopPanel"), cards, Panel(list, "ListPanel"), rows, Panel(bill, "BillPanel"))
         {
-            Orientation = LayoutOrientation.Horizontal,
-            SeparationOverride = 10,
-            Children =
-            {
-                shopPanel,
-                new BoxContainer
-                {
-                    Orientation = LayoutOrientation.Vertical,
-                    SeparationOverride = 10,
-                    SetWidth = SideWidth,
-                    Children = { Panel(list), Panel(bill) },
-                },
-            },
+            VerticalExpand = true,
         });
     }
 
@@ -215,7 +202,7 @@ public sealed partial class WGCyborgModuleEditor : BoxContainer
                 ? _theme.Label(Loc.GetString("wg-cyborg-modules-owned"), _theme.Good, _theme.Amount)
                 : _theme.Label(BankSystemExtensions.ToSpesoString(module.Price), _theme.Price, _theme.Amount);
         state.HorizontalAlignment = HAlignment.Right;
-        var buttons = new BoxContainer { Orientation = LayoutOrientation.Horizontal, HorizontalAlignment = HAlignment.Right, SeparationOverride = 4 };
+        var buttons = new BoxContainer { Orientation = LayoutOrientation.Vertical, HorizontalAlignment = HAlignment.Right, SeparationOverride = 4 };
         if (!owned)
         {
             buttons.AddChild(Act(buying ? "wg-cyborg-modules-buy-cancel" : "wg-cyborg-modules-buy", () =>
@@ -314,9 +301,9 @@ public sealed partial class WGCyborgModuleEditor : BoxContainer
         return button;
     }
 
-    private static PanelContainer Panel(Control content)
+    private static PanelContainer Panel(Control content, string name)
     {
-        return new PanelContainer { StyleClasses = { StyleWolfgate.StyleClassCreatorCard }, Children = { content } };
+        return new PanelContainer { Name = name, StyleClasses = { StyleWolfgate.StyleClassCreatorCard }, Children = { content } };
     }
 
     private Control BillRow(string label, out Label amount)
