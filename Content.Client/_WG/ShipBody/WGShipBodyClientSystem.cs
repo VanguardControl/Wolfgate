@@ -229,8 +229,10 @@ public sealed partial class WGShipBodyClientSystem : EntitySystem
         _wheel = wheel;
         if (at is { } place)
             wheel.OpenCenteredAt(place);
+        else if (_player.LocalEntity is { } self)
+            WGWheelPlacement.Open(wheel, self);
         else
-            WGWheelPlacement.Open(wheel);
+            wheel.OpenCentered();
     }
 
     private void OnTouch(WGShipTouchEvent msg)

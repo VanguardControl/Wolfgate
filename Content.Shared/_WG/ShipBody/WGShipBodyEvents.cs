@@ -1,3 +1,4 @@
+using Content.Shared._WG.Modsuits.RadialSelector;
 using System.Numerics;
 using Content.Shared.Actions;
 using Content.Shared.DoAfter;
@@ -108,4 +109,4 @@ public enum WGShipTouch : byte
 public sealed partial class WGShipHoldDoAfterEvent : SimpleDoAfterEvent;
 
 /// <summary>Opens the wheel of gestures on the owner's client.</summary>
-public sealed partial class WGShipBodyActionEvent : InstantActionEvent;
+public sealed partial class WGShipBodyActionEvent : InstantActionEvent, IWGWheelActionEvent;
