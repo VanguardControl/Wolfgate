@@ -101,6 +101,7 @@ A verb without an entry shows under the heading of its class; one with a categor
   - an element without a sub-menu loses the look too, once the keyboard has moved on
 - [`Content.Client/ContextMenu/UI/ContextMenuPopup.xaml`](../../../Content.Client/ContextMenu/UI/ContextMenuPopup.xaml): room above the scrolling list for the header, the quick row and the search
 - [`Content.Client/ContextMenu/UI/ContextMenuPopup.xaml.cs`](../../../Content.Client/ContextMenu/UI/ContextMenuPopup.xaml.cs)
+  - the pointer can rest anywhere on the menu, not only on its rows
   - the limit is on the list, so what stands above it takes none of its room
   - asking for SubMenu would make another
 - [`Content.Client/ContextMenu/UI/ContextMenuUIController.cs`](../../../Content.Client/ContextMenu/UI/ContextMenuUIController.cs)
