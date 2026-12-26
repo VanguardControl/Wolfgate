@@ -7,8 +7,10 @@ using Content.IntegrationTests.Fixtures;
 using Content.Server._WG.Wolfmed.Autodoc;
 using Content.Server.Body.Components;
 using Content.Shared._Shitmed.Body.Organ;
+using Content.Shared._Shitmed.Medical.Surgery.Steps.Parts;
 using Content.Shared._Onyx.Wounds;
 using Content.Shared._Shitmed.Targeting;
+using Content.Shared._WG.Surgery;
 using Content.Shared._WG.Wolfmed.Autodoc;
 using Content.Shared._WG.Wolfmed.Consciousness;
 using Content.Shared.ActionBlocker;
@@ -1125,6 +1127,150 @@ public sealed class WolfmedAutodocTest : WolfmedGameTest
 
             Assert.That(pod.Comp.LastLine, Is.EqualTo(locale.GetString("wolfmed-autodoc-voice-emergency-eject")),
                 "an eject with a patient open on the table was not an emergency.");
+        });
+    }
+
+    /// <summary>The cavity insert program only takes a valid insertable tray item, never one of the pod's instruments.</summary>
+    [Test]
+    public async Task CavityInsertionRequiresATrayInsertableItemTest()
+    {
+        var server = Pair.Server;
+        await server.WaitIdleAsync();
+        var entities = server.ResolveDependency<IEntityManager>();
+        var map = await CreateTestMap();
+        EntityUid body = default, torso = default, analyzer = default;
+        Entity<AutodocComponent> pod = default;
+        var internalTools = 0;
+
+        await server.WaitAssertion(() =>
+        {
+            var autodoc = entities.System<AutodocSystem>();
+            var slots = entities.System<ItemSlotsSystem>();
+            var containers = entities.System<SharedContainerSystem>();
+            body = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
+            torso = entities.System<SharedBodySystem>().GetBodyChildrenOfType(body, BodyPartType.Torso).Single().Id;
+            entities.EnsureComponent<IncisionOpenComponent>(torso);
+            entities.EnsureComponent<SkinRetractedComponent>(torso);
+            entities.EnsureComponent<BleedersClampedComponent>(torso);
+            entities.EnsureComponent<RibcageSawedComponent>(torso);
+            entities.EnsureComponent<RibcageOpenComponent>(torso);
+            entities.System<SurgicalSiteSystem>().Recalculate(torso);
+
+            pod = Pod(entities, map);
+            Assert.That(slots.TryInsert(pod.Owner, AutodocComponent.DiskSlotId,
+                entities.SpawnAttachedTo("WGAutodocProgramDiskCavity", map.GridCoords), null), Is.True,
+                "the pod did not take the cavity disk.");
+            Assert.That(autodoc.TryInsert(pod, body), Is.True);
+            Assert.That(autodoc.TryQueue(pod, "SurgeryInsertItem", TargetBodyPart.Torso), Is.True,
+                "the pod refused the cavity insert program.");
+            Assert.That(containers.TryGetContainer(pod.Owner, AutodocComponent.ToolContainerId, out var tools), Is.True);
+            internalTools = tools!.ContainedEntities.Count;
+            Assert.That(autodoc.TryStart(pod, null), Is.True);
+        });
+
+        await Pair.RunTicksSync(60);
+
+        await server.WaitAssertion(() =>
+        {
+            var slots = entities.System<ItemSlotsSystem>();
+            var containers = entities.System<SharedContainerSystem>();
+            var slotName = entities.GetComponent<BodyPartComponent>(torso).ContainerName;
+            Assert.Multiple(() =>
+            {
+                Assert.That(pod.Comp!.State, Is.EqualTo(AutodocState.Waiting),
+                    "an empty tray must make the pod wait for a cavity item.");
+                Assert.That(pod.Comp.Pending?.Kind, Is.EqualTo(AutodocRequirementKind.Item));
+                Assert.That(slots.TryGetSlot(torso, slotName, out var slot) && slot!.HasItem, Is.False,
+                    "the pod put a built-in instrument in the empty cavity.");
+                Assert.That(containers.TryGetContainer(pod.Owner, AutodocComponent.ToolContainerId, out var tools)
+                        ? tools.ContainedEntities.Count
+                        : -1,
+                    Is.EqualTo(internalTools), "a built-in instrument left the pod.");
+            });
+        });
+
+        await server.WaitAssertion(() =>
+        {
+            var slots = entities.System<ItemSlotsSystem>();
+            var crowbar = entities.SpawnAttachedTo("Crowbar", map.GridCoords);
+            Assert.That(slots.TryInsert(pod.Owner, AutodocComponent.TraySlotId, crowbar, null), Is.True,
+                "the waiting tray did not unlock.");
+        });
+
+        await Pair.RunTicksSync(10);
+
+        await server.WaitAssertion(() =>
+        {
+            var slots = entities.System<ItemSlotsSystem>();
+            var slotName = entities.GetComponent<BodyPartComponent>(torso).ContainerName;
+            Assert.Multiple(() =>
+            {
+                Assert.That(slots.GetItemOrNull(pod.Owner, AutodocComponent.TraySlotId), Is.Null,
+                    "the oversized tray item was accepted.");
+                Assert.That(pod.Comp!.State, Is.EqualTo(AutodocState.Waiting));
+                Assert.That(slots.TryGetSlot(torso, slotName, out var slot) && slot!.HasItem, Is.False,
+                    "an oversized tray item did not stop the insertion.");
+            });
+        });
+
+        await server.WaitAssertion(() =>
+        {
+            var slots = entities.System<ItemSlotsSystem>();
+            analyzer = entities.SpawnAttachedTo("HandheldHealthAnalyzer", map.GridCoords);
+            Assert.That(slots.TryInsert(pod.Owner, AutodocComponent.TraySlotId, analyzer, null), Is.True,
+                "the waiting tray refused the valid item.");
+        });
+
+        var inserted = false;
+        for (var tick = 0; tick < 60 && !inserted; tick++)
+        {
+            await Pair.RunTicksSync(1);
+            await server.WaitAssertion(() =>
+            {
+                var slots = entities.System<ItemSlotsSystem>();
+                var slotName = entities.GetComponent<BodyPartComponent>(torso).ContainerName;
+                inserted = slots.TryGetSlot(torso, slotName, out var slot) && slot!.Item == analyzer;
+            });
+        }
+
+        await server.WaitAssertion(() =>
+        {
+            var slots = entities.System<ItemSlotsSystem>();
+            var containers = entities.System<SharedContainerSystem>();
+            var slotName = entities.GetComponent<BodyPartComponent>(torso).ContainerName;
+            Assert.Multiple(() =>
+            {
+                Assert.That(inserted, Is.True, "the valid small tray item did not insert.");
+                Assert.That(slots.TryGetSlot(torso, slotName, out var slot) && slot!.Item == analyzer, Is.True);
+                Assert.That(slots.GetItemOrNull(pod.Owner, AutodocComponent.TraySlotId), Is.Null,
+                    "the inserted item stayed in the tray.");
+                Assert.That(containers.TryGetContainer(pod.Owner, AutodocComponent.ToolContainerId, out var tools)
+                        ? tools.ContainedEntities.Count
+                        : -1,
+                    Is.EqualTo(internalTools), "the pod lost an internal instrument.");
+            });
+        });
+
+        for (var tick = 0; tick < 300; tick++)
+        {
+            var done = false;
+            await Pair.RunTicksSync(1);
+            await server.WaitAssertion(() => done = pod.Comp!.State == AutodocState.Complete);
+            if (done)
+                break;
+        }
+
+        await server.WaitAssertion(() =>
+        {
+            var slots = entities.System<ItemSlotsSystem>();
+            var slotName = entities.GetComponent<BodyPartComponent>(torso).ContainerName;
+            Assert.Multiple(() =>
+            {
+                Assert.That(pod.Comp!.State, Is.EqualTo(AutodocState.Complete),
+                    "the cavity insertion procedure did not finish.");
+                Assert.That(slots.TryGetSlot(torso, slotName, out var slot) && slot!.Item == analyzer, Is.True,
+                    "completing the cavity insertion removed the inserted item.");
+            });
         });
     }
 

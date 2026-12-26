@@ -1,0 +1,500 @@
+# State-driven surgical operations. These mirror /tg/station's surgery operation datums; the heavy lifting of
+# each step is still performed by the referenced legacy step prototype.
+
+- type: surgicalOperation
+  id: WGInciseSkin
+  icon:
+    sprite: _WG/Surgery/RadialIcons.rsi
+    state: make_incision
+  name: wg-surgery-op-incise-skin
+  description: wg-surgery-op-incise-skin-desc
+  rndName: wg-surgery-op-incise-skin
+  surgery: WGSurgeryInciseSkin
+  step: WGSurgeryStepInciseSkin
+  requirePreviousSteps: false
+  time: 1.6
+  blockedStates: [SkinCut, SkinOpen]
+  priority: 0
+  flags: [Organic, NoPatient]
+  tools:
+  - component: Scalpel
+  - quality: Slicing
+    speed: 2.25
+  - anyItem: true
+    requiresSharp: true
+    speed: 3.33
+
+- type: surgicalOperation
+  id: WGRetractSkin
+  icon:
+    sprite: _WG/Surgery/RadialIcons.rsi
+    state: retract_skin
+  name: wg-surgery-op-retract-skin
+  description: wg-surgery-op-retract-skin-desc
+  surgery: WGSurgeryRetractSkin
+  step: WGSurgeryStepRetractSkin
+  requirePreviousSteps: false
+  time: 2.4
+  requiredStates: [SkinCut]
+  blockedStates: [SkinOpen]
+  priority: 1
+  flags: [Organic, NoPatient]
+  tools:
+  - component: Retractor
+  - quality: Prying
+    speed: 2.25
+  - quality: Cutting
+    speed: 2.85
+
+- type: surgicalOperation
+  id: WGClampBleeders
+  icon:
+    sprite: _WG/Surgery/RadialIcons.rsi
+    state: clamp_bleeders
+  name: wg-surgery-op-clamp-bleeders
+  description: wg-surgery-op-clamp-bleeders-desc
+  surgery: WGSurgeryClampBleeders
+  step: WGSurgeryStepClampBleeders
+  requirePreviousSteps: false
+  time: 2.4
+  requiredStates: [SkinOpen, VesselsUnclamped]
+  priority: 2
+  flags: [Organic, NoPatient, PriorityNextStep]
+  tools:
+  - component: Hemostat
+  - quality: Cutting
+    speed: 1.67
+
+- type: surgicalOperation
+  id: WGUnclampBleeders
+  icon:
+    sprite: _WG/Surgery/RadialIcons.rsi
+    state: unclamp_bleeders
+  name: wg-surgery-op-unclamp-bleeders
+  description: wg-surgery-op-unclamp-bleeders-desc
+  surgery: WGSurgeryUnclampBleeders
+  step: WGSurgeryStepUnclampBleeders
+  requirePreviousSteps: false
+  time: 2.4
+  requiredStates: [SkinOpen, VesselsClamped]
+  priority: 2
+  flags: [Organic, NoPatient]
+  tools:
+  - component: Hemostat
+  - quality: Cutting
+    speed: 1.67
+
+- type: surgicalOperation
+  id: WGSawBone
+  icon:
+    sprite: _WG/Surgery/RadialIcons.rsi
+    state: saw_bones
+  name: wg-surgery-op-saw-bone
+  description: wg-surgery-op-saw-bone-desc
+  surgery: WGSurgerySawBone
+  step: WGSurgeryStepSawBone
+  requirePreviousSteps: false
+  time: 5.4
+  requiredStates: [SkinOpen]
+  blockedStates: [BoneSawed, BoneDrilled]
+  priority: 3
+  flags: [Organic, NoPatient]
+  tools:
+  - component: BoneSaw
+  - quality: Sawing
+  - anyItem: true
+    requiresSharp: true
+    minForce: 10
+    speed: 4
+
+- type: surgicalOperation
+  id: WGDrillBone
+  icon:
+    sprite: _WG/Surgery/RadialIcons.rsi
+    state: drill_bones
+  name: wg-surgery-op-drill-bone
+  description: wg-surgery-op-drill-bone-desc
+  surgery: WGSurgeryDrillBone
+  step: WGSurgeryStepDrillBone
+  requirePreviousSteps: false
+  time: 3
+  requiredStates: [SkinOpen]
+  blockedStates: [BoneSawed, BoneDrilled]
+  priority: 3
+  flags: [Organic, NoPatient]
+  tools:
+  - component: Drill
+  - quality: Screwing
+    speed: 4
+
+- type: surgicalOperation
+  id: WGInciseOrgans
+  icon:
+    sprite: _WG/Surgery/RadialIcons.rsi
+    state: incise_organs
+  name: wg-surgery-op-incise-organs
+  description: wg-surgery-op-incise-organs-desc
+  surgery: WGSurgeryInciseOrgans
+  step: WGSurgeryStepInciseOrgans
+  requirePreviousSteps: false
+  time: 2.4
+  requiredStates: [SkinOpen]
+  blockedStates: [OrgansCut]
+  zones: [Head, Torso, Groin]
+  priority: 4
+  flags: [Organic, NoPatient]
+  tools:
+  - component: Scalpel
+  - quality: Slicing
+    speed: 1.5
+
+- type: surgicalOperation
+  id: WGClampInternalBleedersLimbs
+  icon:
+    sprite: _WG/Surgery/RadialIcons.rsi
+    state: clamp_bleeders
+  name: wg-surgery-op-clamp-internal-bleeders-limbs
+  description: wg-surgery-op-clamp-internal-bleeders-limbs-desc
+  surgery: WGSurgeryClampInternalBleeders
+  step: SurgeryStepClampInternalBleeders
+  requirePreviousSteps: false
+  time: 2
+  requiredStates: [SkinOpen]
+  blockedStates: [OrgansCut]
+  zones: [Head, LeftArm, RightArm, LeftHand, RightHand, LeftLeg, RightLeg, LeftFoot, RightFoot]
+  priority: 4
+  flags: [Organic, NoPatient]
+  tools:
+  - component: Hemostat
+  - quality: Cutting
+    speed: 1.67
+
+- type: surgicalOperation
+  id: WGOrganManipulation
+  icon:
+    sprite: _WG/Surgery/RadialIcons.rsi
+    state: base
+  name: wg-surgery-op-organ-manipulation
+  description: wg-surgery-op-organ-manipulation-desc
+  surgery: WGSurgeryOrganManipulation
+  step: SurgeryStepRemoveOrgan
+  requirePreviousSteps: false
+  time: 8
+  requiredStates: [SkinOpen, OrgansCut]
+  priority: 5
+  kind: OrganManipulation
+  bonesLockChestOrgans: true
+  tools:
+  - component: Tweezers
+  - component: Organ
+  - component: Hemostat
+    speed: 1.5
+  - quality: Prying
+    speed: 2.85
+
+- type: surgicalOperation
+  id: WGMendSkin
+  icon:
+    sprite: _WG/Surgery/RadialIcons.rsi
+    state: mend_incision
+  name: wg-surgery-op-mend-skin
+  description: wg-surgery-op-mend-skin-desc
+  surgery: WGSurgeryMendSkin
+  step: WGSurgeryStepMendSkin
+  requirePreviousSteps: false
+  storedStateOnly: true
+  time: 2.4
+  anyRequiredStates: [SkinCut, SkinOpen]
+  priority: -1
+  flags: [Organic, NoPatient, PriorityNextStep]
+  tools:
+  - component: Cautery
+  - component: WolfmedSuture
+  - quality: Welding
+    speed: 1.5
+
+- type: surgicalOperation
+  id: WGFixBones
+  icon:
+    sprite: _WG/Surgery/RadialIcons.rsi
+    state: fix_bones
+  name: wg-surgery-op-fix-bones
+  description: wg-surgery-op-fix-bones-desc
+  surgery: WGSurgeryFixBones
+  step: WGSurgeryStepFixBones
+  requirePreviousSteps: false
+  time: 4
+  requiredStates: [SkinOpen]
+  storedAnyRequiredStates: [BoneSawed, BoneDrilled]
+  priority: 6
+  flags: [Organic, NoPatient]
+  tools:
+  - component: BoneGel
+
+# Mechanical surgery ---------------------------------------------------------
+
+- type: surgicalOperation
+  id: WGUnscrewShell
+  icon:
+    sprite: _WG/Surgery/RadialIcons.rsi
+    state: unscrew_shell
+  name: wg-surgery-op-unscrew-shell
+  description: wg-surgery-op-unscrew-shell-desc
+  surgery: WGSurgeryUnscrewShell
+  step: WGSurgeryStepUnscrewShell
+  requirePreviousSteps: false
+  time: 2.4
+  blockedStates: [SkinCut, SkinOpen]
+  priority: 0
+  flags: [Mechanical, SelfOperable, NoPatient]
+  tools:
+  - quality: Screwing
+  - component: Scalpel
+    speed: 1.33
+  - anyItem: true
+    requiresSharp: true
+    speed: 10
+
+- type: surgicalOperation
+  id: WGOpenHatch
+  icon:
+    sprite: _WG/Surgery/RadialIcons.rsi
+    state: open_hatch
+  name: wg-surgery-op-open-hatch
+  description: wg-surgery-op-open-hatch-desc
+  surgery: WGSurgeryOpenHatch
+  step: WGSurgeryStepOpenHatch
+  requirePreviousSteps: false
+  time: 1
+  requiredStates: [SkinCut]
+  priority: 1
+  flags: [Mechanical, SelfOperable, NoPatient]
+  tools:
+  - hand: true
+  - quality: Prying
+
+- type: surgicalOperation
+  id: WGPrepareElectronics
+  icon:
+    sprite: _WG/Surgery/RadialIcons.rsi
+    state: prepare_electronics
+  name: wg-surgery-op-prepare-electronics
+  description: wg-surgery-op-prepare-electronics-desc
+  surgery: WGSurgeryPrepareElectronics
+  step: WGSurgeryStepPrepareElectronics
+  requirePreviousSteps: false
+  time: 2.4
+  requiredStates: [SkinOpen]
+  blockedStates: [OrgansCut]
+  priority: 4
+  flags: [Mechanical, SelfOperable, NoPatient]
+  tools:
+  - quality: Pulsing
+  - component: Hemostat
+    speed: 1.33
+
+- type: surgicalOperation
+  id: WGUnwrenchEndoskeleton
+  icon:
+    sprite: _WG/Surgery/RadialIcons.rsi
+    state: unwrench_endoskeleton
+  name: wg-surgery-op-unwrench-endoskeleton
+  description: wg-surgery-op-unwrench-endoskeleton-desc
+  surgery: WGSurgeryUnwrenchEndoskeleton
+  step: WGSurgeryStepUnwrenchEndoskeleton
+  requirePreviousSteps: false
+  time: 2.4
+  requiredStates: [SkinOpen]
+  blockedStates: [BoneSawed, BoneDrilled]
+  priority: 3
+  flags: [Mechanical, SelfOperable, NoPatient]
+  tools:
+  - quality: Anchoring
+  - component: Retractor
+    speed: 1.33
+
+- type: surgicalOperation
+  id: WGWrenchEndoskeleton
+  icon:
+    sprite: _WG/Surgery/RadialIcons.rsi
+    state: wrench_endoskeleton
+  name: wg-surgery-op-wrench-endoskeleton
+  description: wg-surgery-op-wrench-endoskeleton-desc
+  surgery: WGSurgeryWrenchEndoskeleton
+  step: WGSurgeryStepWrenchEndoskeleton
+  requirePreviousSteps: false
+  time: 2.4
+  requiredStates: [SkinOpen, BoneSawed]
+  priority: 3
+  flags: [Mechanical, SelfOperable, NoPatient]
+  tools:
+  - quality: Anchoring
+  - component: Retractor
+    speed: 1.33
+
+- type: surgicalOperation
+  id: WGScrewShell
+  icon:
+    sprite: _WG/Surgery/RadialIcons.rsi
+    state: screw_shell
+  name: wg-surgery-op-screw-shell
+  description: wg-surgery-op-screw-shell-desc
+  surgery: WGSurgeryScrewShell
+  step: WGSurgeryStepScrewShell
+  requirePreviousSteps: false
+  time: 2.4
+  anyRequiredStates: [SkinCut, SkinOpen]
+  priority: -1
+  flags: [Mechanical, SelfOperable, NoPatient, PriorityNextStep]
+  tools:
+  - quality: Screwing
+  - component: Scalpel
+    speed: 1.33
+  - anyItem: true
+    requiresSharp: true
+    speed: 10
+
+- type: surgicalOperation
+  id: WGImplantRemoval
+  icon:
+    sprite: _WG/Surgery/RadialIcons.rsi
+    state: base
+  name: wg-surgery-op-implant-removal
+  description: wg-surgery-op-implant-removal-desc
+  surgery: WGSurgeryImplantRemoval
+  step: WGSurgeryStepImplantRemoval
+  requirePreviousSteps: false
+  time: 6.4
+  requiredStates: [SkinOpen]
+  blockedStates: [VesselsUnclamped]
+  priority: 7
+  kind: ImplantRemoval
+  flags: [Locked]
+  techUnlock: WGAdvancedSurgery
+  tools:
+  - component: Hemostat
+  - quality: Prying
+    speed: 1.5
+
+# Research tend-wound upgrades. An unlocked upgrade replaces the basic tend operations of the same
+# group once an operating computer near the patient is connected to a server that researched it.
+
+- type: surgicalOperation
+  id: WGImprovedTendWoundsBrute
+  icon:
+    sprite: Objects/Specific/Medical/firstaidkits.rsi
+    state: brutekit
+  name: wg-surgery-op-improved-tend-wounds-brute
+  description: wg-surgery-op-improved-tend-wounds-brute-desc
+  surgery: WGSurgeryImprovedTendWoundsBrute
+  step: WGSurgeryStepImprovedTendBrute
+  requirePreviousSteps: false
+  anyRequiredStates: [SkinCut, SkinOpen]
+  priority: 4
+  kind: Default
+  flags: [Locked, OperatingComputerUpgrade, Looping]
+  techUnlock: WGImprovedWoundTending
+  replaces: TendWoundsBrute
+  finishProcedure: true
+  tools:
+  - component: Tending
+
+- type: surgicalOperation
+  id: WGImprovedTendWoundsBurn
+  icon:
+    sprite: Objects/Specific/Medical/firstaidkits.rsi
+    state: burnkit
+  name: wg-surgery-op-improved-tend-wounds-burn
+  description: wg-surgery-op-improved-tend-wounds-burn-desc
+  surgery: WGSurgeryImprovedTendWoundsBurn
+  step: WGSurgeryStepImprovedTendBurn
+  requirePreviousSteps: false
+  anyRequiredStates: [SkinCut, SkinOpen]
+  priority: 4
+  kind: Default
+  flags: [Locked, OperatingComputerUpgrade, Looping]
+  techUnlock: WGImprovedWoundTending
+  replaces: TendWoundsBurn
+  finishProcedure: true
+  tools:
+  - component: Tending
+
+- type: surgicalOperation
+  id: WGAdvancedTendWoundsBrute
+  icon:
+    sprite: Objects/Specific/Medical/firstaidkits.rsi
+    state: brutekit
+  name: wg-surgery-op-advanced-tend-wounds-brute
+  description: wg-surgery-op-advanced-tend-wounds-brute-desc
+  surgery: WGSurgeryAdvancedTendWoundsBrute
+  step: WGSurgeryStepAdvancedTendBrute
+  requirePreviousSteps: false
+  anyRequiredStates: [SkinCut, SkinOpen]
+  priority: 3
+  kind: Default
+  flags: [Locked, OperatingComputerUpgrade, Looping]
+  techUnlock: WGAdvancedSurgery
+  replaces: TendWoundsBrute
+  finishProcedure: true
+  tools:
+  - component: Tending
+
+- type: surgicalOperation
+  id: WGAdvancedTendWoundsBurn
+  icon:
+    sprite: Objects/Specific/Medical/firstaidkits.rsi
+    state: burnkit
+  name: wg-surgery-op-advanced-tend-wounds-burn
+  description: wg-surgery-op-advanced-tend-wounds-burn-desc
+  surgery: WGSurgeryAdvancedTendWoundsBurn
+  step: WGSurgeryStepAdvancedTendBurn
+  requirePreviousSteps: false
+  anyRequiredStates: [SkinCut, SkinOpen]
+  priority: 3
+  kind: Default
+  flags: [Locked, OperatingComputerUpgrade, Looping]
+  techUnlock: WGAdvancedSurgery
+  replaces: TendWoundsBurn
+  finishProcedure: true
+  tools:
+  - component: Tending
+
+- type: surgicalOperation
+  id: WGExperimentalTendWoundsBrute
+  icon:
+    sprite: Objects/Specific/Medical/firstaidkits.rsi
+    state: brutekit
+  name: wg-surgery-op-experimental-tend-wounds-brute
+  description: wg-surgery-op-experimental-tend-wounds-brute-desc
+  surgery: WGSurgeryExperimentalTendWoundsBrute
+  step: WGSurgeryStepExperimentalTendBrute
+  requirePreviousSteps: false
+  anyRequiredStates: [SkinCut, SkinOpen]
+  priority: 2
+  kind: Default
+  flags: [Locked, OperatingComputerUpgrade, Looping]
+  techUnlock: WGExperimentalSurgery
+  replaces: TendWoundsBrute
+  finishProcedure: true
+  tools:
+  - component: Tending
+
+- type: surgicalOperation
+  id: WGExperimentalTendWoundsBurn
+  icon:
+    sprite: Objects/Specific/Medical/firstaidkits.rsi
+    state: burnkit
+  name: wg-surgery-op-experimental-tend-wounds-burn
+  description: wg-surgery-op-experimental-tend-wounds-burn-desc
+  surgery: WGSurgeryExperimentalTendWoundsBurn
+  step: WGSurgeryStepExperimentalTendBurn
+  requirePreviousSteps: false
+  anyRequiredStates: [SkinCut, SkinOpen]
+  priority: 2
+  kind: Default
+  flags: [Locked, OperatingComputerUpgrade, Looping]
+  techUnlock: WGExperimentalSurgery
+  replaces: TendWoundsBurn
+  finishProcedure: true
+  tools:
+  - component: Tending

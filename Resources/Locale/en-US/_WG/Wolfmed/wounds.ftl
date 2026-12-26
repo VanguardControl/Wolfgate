@@ -196,6 +196,7 @@ health-analyzer-wound-no-findings-filtered = No { $category } on this patient.
 
 wolfmed-wound-name-evisceration = evisceration
 wolfmed-wound-name-chassis-breach = torn chassis
+wolfmed-wound-name-sawed-bone = sawed bone
 
 wolfmed-evisceration-popup = { CAPITALIZE(THE($target)) }'s abdomen is torn open and the contents come out!
 wolfmed-chassis-breach-popup = { CAPITALIZE(THE($target)) }'s torso plating tears open and its internals spill out!

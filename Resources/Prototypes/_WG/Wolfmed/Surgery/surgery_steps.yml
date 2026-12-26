@@ -73,6 +73,8 @@
     state: bone-gel
   - type: WolfmedSurgeryMendFractureEffect
     treatment: Mended
+  - type: WolfmedSurgeryBoneInjuryEffect
+    remove: true
   - type: WolfmedSurgeryPainEffect
     amount: 12
   - type: SurgeryStepEmoteEffect
@@ -535,6 +537,8 @@
   categories: [ HideSpawnMenu ]
   components:
   - type: SurgeryStep
+    tool:
+    - type: BoneSetter
     duration: 5
   - type: Sprite
     sprite: _Shitmed/Objects/Specific/Medical/Surgery/bonesetter.rsi
@@ -594,4 +598,148 @@
   - type: Sprite
     sprite: Objects/Tools/welder.rsi
     state: icon
+  - type: SurgeryStepEmoteEffect
+
+# Improved tend-wounds steps ---------------------------------------------------
+# Researched upgrades to the basic tend-wounds step. Faster and stronger on both damage and wounds.
+
+- type: entity
+  parent: SurgeryStepBase
+  id: WGSurgeryStepImprovedTendBrute
+  name: Repair damaged tissue (improved)
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: SurgeryStep
+    tool:
+    - type: Tending
+    duration: 0.8
+  - type: Sprite
+    sprite: _Shitmed/Objects/Specific/Medical/Surgery/hemostat.rsi
+    state: hemostat
+  - type: SurgeryTendWoundsEffect
+    damage:
+      groups:
+        Brute: -8
+    healMultiplier: 0.10
+  - type: WolfmedSurgeryTendBoost
+    strengthMultiplier: 1.4
+  - type: SurgeryRepeatableStep
+  - type: SurgeryStepEmoteEffect
+
+- type: entity
+  parent: SurgeryStepBase
+  id: WGSurgeryStepImprovedTendBurn
+  name: Repair burnt tissue (improved)
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: SurgeryStep
+    tool:
+    - type: Tending
+    duration: 0.8
+  - type: Sprite
+    sprite: _Shitmed/Objects/Specific/Medical/Surgery/hemostat.rsi
+    state: hemostat
+  - type: SurgeryTendWoundsEffect
+    mainGroup: Burn
+    damage:
+      groups:
+        Burn: -8
+    healMultiplier: 0.10
+  - type: WolfmedSurgeryTendBoost
+    strengthMultiplier: 1.4
+  - type: SurgeryRepeatableStep
+  - type: SurgeryStepEmoteEffect
+
+- type: entity
+  parent: SurgeryStepBase
+  id: WGSurgeryStepAdvancedTendBrute
+  name: Repair damaged tissue (advanced)
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: SurgeryStep
+    tool:
+    - type: Tending
+    duration: 0.6
+  - type: Sprite
+    sprite: _Shitmed/Objects/Specific/Medical/Surgery/hemostat.rsi
+    state: hemostat
+  - type: SurgeryTendWoundsEffect
+    damage:
+      groups:
+        Brute: -12
+    healMultiplier: 0.14
+  - type: WolfmedSurgeryTendBoost
+    strengthMultiplier: 1.8
+  - type: SurgeryRepeatableStep
+  - type: SurgeryStepEmoteEffect
+
+- type: entity
+  parent: SurgeryStepBase
+  id: WGSurgeryStepAdvancedTendBurn
+  name: Repair burnt tissue (advanced)
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: SurgeryStep
+    tool:
+    - type: Tending
+    duration: 0.6
+  - type: Sprite
+    sprite: _Shitmed/Objects/Specific/Medical/Surgery/hemostat.rsi
+    state: hemostat
+  - type: SurgeryTendWoundsEffect
+    mainGroup: Burn
+    damage:
+      groups:
+        Burn: -12
+    healMultiplier: 0.14
+  - type: WolfmedSurgeryTendBoost
+    strengthMultiplier: 1.8
+  - type: SurgeryRepeatableStep
+  - type: SurgeryStepEmoteEffect
+
+- type: entity
+  parent: SurgeryStepBase
+  id: WGSurgeryStepExperimentalTendBrute
+  name: Repair damaged tissue (experimental)
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: SurgeryStep
+    tool:
+    - type: Tending
+    duration: 0.45
+  - type: Sprite
+    sprite: _Shitmed/Objects/Specific/Medical/Surgery/hemostat.rsi
+    state: hemostat
+  - type: SurgeryTendWoundsEffect
+    damage:
+      groups:
+        Brute: -16
+    healMultiplier: 0.18
+  - type: WolfmedSurgeryTendBoost
+    strengthMultiplier: 2.3
+  - type: SurgeryRepeatableStep
+  - type: SurgeryStepEmoteEffect
+
+- type: entity
+  parent: SurgeryStepBase
+  id: WGSurgeryStepExperimentalTendBurn
+  name: Repair burnt tissue (experimental)
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: SurgeryStep
+    tool:
+    - type: Tending
+    duration: 0.45
+  - type: Sprite
+    sprite: _Shitmed/Objects/Specific/Medical/Surgery/hemostat.rsi
+    state: hemostat
+  - type: SurgeryTendWoundsEffect
+    mainGroup: Burn
+    damage:
+      groups:
+        Burn: -16
+    healMultiplier: 0.18
+  - type: WolfmedSurgeryTendBoost
+    strengthMultiplier: 2.3
+  - type: SurgeryRepeatableStep
   - type: SurgeryStepEmoteEffect

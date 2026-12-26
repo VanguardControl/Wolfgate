@@ -311,7 +311,6 @@ outfits on every body, and asserts that every garment comes out unchanged on the
 
 ## Non-modular edits
 
-- [`Content.Client/_Shitmed/Medical/Surgery/SurgeryBui.cs`](../../../Content.Client/_Shitmed/Medical/Surgery/SurgeryBui.cs): reattaching names the limbs that are missing
 - [`Content.Client/Administration/Systems/KillSignSystem.cs`](../../../Content.Client/Administration/Systems/KillSignSystem.cs): a custom body's canvas is larger than what is drawn on it
 - [`Content.Client/Clickable/ClickableSystem.cs`](../../../Content.Client/Clickable/ClickableSystem.cs): what is refitted to a custom body isn't drawn where its art has it
 - [`Content.Client/Clothing/ClientClothingSystem.cs`](../../../Content.Client/Clothing/ClientClothingSystem.cs)

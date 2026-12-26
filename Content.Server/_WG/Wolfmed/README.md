@@ -340,6 +340,7 @@ Skipped ("dirty-disposed").
 - [`Content.Shared/_WG/Wolfmed/Surgery/SharedSurgerySystem.Autodoc.cs`](../../../Content.Shared/_WG/Wolfmed/Surgery/SharedSurgerySystem.Autodoc.cs)
 - [`Content.Shared/_WG/Wolfmed/Surgery/SharedSurgerySystem.Tend.cs`](../../../Content.Shared/_WG/Wolfmed/Surgery/SharedSurgerySystem.Tend.cs)
 - [`Content.Shared/_WG/Wolfmed/Surgery/SharedSurgerySystem.Wolfmed.cs`](../../../Content.Shared/_WG/Wolfmed/Surgery/SharedSurgerySystem.Wolfmed.cs)
+- [`Content.Shared/_WG/Wolfmed/Surgery/WolfmedAttachmentSystem.cs`](../../../Content.Shared/_WG/Wolfmed/Surgery/WolfmedAttachmentSystem.cs)
 - [`Content.Shared/_WG/Wolfmed/Surgery/WolfmedChassisToolComponents.cs`](../../../Content.Shared/_WG/Wolfmed/Surgery/WolfmedChassisToolComponents.cs)
 - [`Content.Shared/_WG/Wolfmed/Surgery/WolfmedServoKitComponent.cs`](../../../Content.Shared/_WG/Wolfmed/Surgery/WolfmedServoKitComponent.cs)
 - [`Content.Shared/_WG/Wolfmed/Surgery/WolfmedSkinGraftComponent.cs`](../../../Content.Shared/_WG/Wolfmed/Surgery/WolfmedSkinGraftComponent.cs)
@@ -691,6 +692,7 @@ Skipped ("dirty-disposed").
 - [`Resources/Prototypes/_WG/Wolfmed/Wounds/mechanical.yml`](../../../Resources/Prototypes/_WG/Wolfmed/Wounds/mechanical.yml)
 - [`Resources/Prototypes/_WG/Wolfmed/Wounds/sfx.yml`](../../../Resources/Prototypes/_WG/Wolfmed/Wounds/sfx.yml)
 - [`Resources/Prototypes/_WG/Wolfmed/Wounds/slash_bite.yml`](../../../Resources/Prototypes/_WG/Wolfmed/Wounds/slash_bite.yml)
+- [`Resources/Prototypes/_WG/Wolfmed/Wounds/surgery.yml`](../../../Resources/Prototypes/_WG/Wolfmed/Wounds/surgery.yml)
 - [`Resources/Prototypes/_WG/Wolfmed/Wounds/treatment_procedures.yml`](../../../Resources/Prototypes/_WG/Wolfmed/Wounds/treatment_procedures.yml)
 - [`Resources/Prototypes/_WG/Wolfmed/Wounds/wound_rules.yml`](../../../Resources/Prototypes/_WG/Wolfmed/Wounds/wound_rules.yml)
 
@@ -1088,7 +1090,7 @@ Skipped ("dirty-disposed").
   - revival pass
   - 50 comes from the fixture TORSO's amputationConsequenceSeverity, i.e. the
   - DismembermentSeverities[Head] = 200; also lands on the parent.
-  - Onyx asserts `TryAttachPart Is.False` here. P4-D18 moves the block to the surgery
+  - the attach surgery stays listable on a traumatic stump; attaching it clears
 - [`Content.IntegrationTests/Tests/_Onyx/Wounds/WoundBleedingTest.cs`](../../../Content.IntegrationTests/Tests/_Onyx/Wounds/WoundBleedingTest.cs)
   - D13 moves WoundBleedingSystem to Content.Server but keeps its Onyx namespace, so no extra using.
   - BloodstreamComponent is server-only here.
@@ -1745,14 +1747,13 @@ Skipped ("dirty-disposed").
   - playtest 5, a begun procedure stays open until its closing step
   - playtest 3 SAM: a wound host lists by its wounds (HOOK 24)
   - HOOK 24 - P4-D19 wound-severity window
-  - HOOK 25 - P4-D18 untreated amputation consequence
+  - HOOK 25 - P4-D18; reattaching clears the stump wound, matching tg.
   - AUTODOC: a pod has no hands.
   - AUTODOC: an occupant lies down inside the pod.
 - [`Content.Shared/_Shitmed/Surgery/SharedSurgerySystem.Steps.cs`](../../../Content.Shared/_Shitmed/Surgery/SharedSurgerySystem.Steps.cs)
   - a machine head breathes nothing into the wound
   - a repeated step doesn't reinfect each pass
   - AUTODOC: the pod is an operating platform.
-  - playtest 3 SAM: wounds with no damage left still close
   - AUTODOC4: HOOK 27 - close the part's own wounds too
   - AUTODOC4: HOOK 26, a wound host's tend step runs until the part's wounds are closed.
 - [`Content.Shared/_Shitmed/Surgery/Tools/SurgeryToolConditionsSystem.cs`](../../../Content.Shared/_Shitmed/Surgery/Tools/SurgeryToolConditionsSystem.cs): the take-ammo event was never raised, so every gun read as empty

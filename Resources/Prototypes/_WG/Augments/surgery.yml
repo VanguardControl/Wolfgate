@@ -4,6 +4,7 @@
 - type: entity
   parent: SurgeryBase
   id: WGSurgeryExtractAugment
+  name: Extract Augment
   categories: [ HideSpawnMenu ]
   components:
   - type: Surgery
@@ -16,6 +17,7 @@
 - type: entity
   parent: SurgeryStepBase
   id: WGAugmentStepExtractUpgrade
+  name: Draw out the implant
   categories: [ HideSpawnMenu ]
   components:
   - type: SurgeryStep

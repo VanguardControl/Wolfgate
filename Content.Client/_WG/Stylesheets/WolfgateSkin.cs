@@ -42,6 +42,11 @@ public sealed class WolfgateSkin
     public required Color ButtonHovered { get; init; }
     public required Color ButtonPressed { get; init; }
     public required Color ButtonDisabled { get; init; }
+    public required Color ButtonTanDefault { get; init; }
+    public required Color ButtonTanHovered { get; init; }
+    public required Color ButtonTanPressed { get; init; }
+    public required Color ButtonTanDisabled { get; init; }
+    public required Color ButtonTanText { get; init; }
     public required Color ButtonCautionDefault { get; init; }
     public required Color ButtonCautionHovered { get; init; }
     public required Color ButtonCautionPressed { get; init; }
@@ -110,6 +115,11 @@ public static class WolfgateSkins
         ButtonHovered = Color.FromHex("#2A4157"),
         ButtonPressed = Color.FromHex("#1E4F63"),
         ButtonDisabled = Color.FromHex("#10161C"),
+        ButtonTanDefault = Color.FromHex("#B8CDD4"),
+        ButtonTanHovered = Color.FromHex("#D4E4E9"),
+        ButtonTanPressed = Color.FromHex("#8FA9B4"),
+        ButtonTanDisabled = Color.FromHex("#4A5A62"),
+        ButtonTanText = Color.FromHex("#0A0E13"),
         ButtonCautionDefault = Color.FromHex("#7A1F2B"),
         ButtonCautionHovered = Color.FromHex("#A62A3A"),
         ButtonCautionPressed = Color.FromHex("#4A121A"),
@@ -162,6 +172,11 @@ public static class WolfgateSkins
         ButtonHovered = Color.FromHex("#3D3B34"),
         ButtonPressed = Color.FromHex("#6A4A1E"),
         ButtonDisabled = Color.FromHex("#1E1D1A"),
+        ButtonTanDefault = Color.FromHex("#EAD9B0"),
+        ButtonTanHovered = Color.FromHex("#F4E6C4"),
+        ButtonTanPressed = Color.FromHex("#C9B48A"),
+        ButtonTanDisabled = Color.FromHex("#777060"),
+        ButtonTanText = Color.FromHex("#141412"),
         ButtonCautionDefault = Color.FromHex("#7A3226"),
         ButtonCautionHovered = Color.FromHex("#A3452F"),
         ButtonCautionPressed = Color.FromHex("#4E2016"),

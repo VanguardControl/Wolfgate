@@ -224,7 +224,7 @@ public sealed class AmputationConsequenceTest : GameTest
 
     /// <summary>
     /// Onyx's SurgicalHealRemovesConsequenceAndUnblocksTest, restored in WP12-9 (PLAN4 §6.2 T-SURG-AMPCONSEQ's
-    /// sibling): the amputation consequence is curable, and curing it puts the attach surgery back.
+    /// sibling): the amputation consequence is curable by surgery, while attaching a limb directly is also allowed.
     /// </summary>
     [Test]
     public async Task SurgicalHealRemovesConsequenceAndUnblocksTest()
@@ -257,9 +257,9 @@ public sealed class AmputationConsequenceTest : GameTest
             {
                 Assert.That(wounds.GetWounds((torso, woundable)).Count(w => w.Comp.Prototype == consequence),
                     Is.EqualTo(1));
-                // WOLFGATE(Wolfmed): Onyx asserts `TryAttachPart Is.False` here. P4-D18 moves the block to the surgery
-                // layer, so the equivalent assertion is that the attach surgery is not listable.
-                Assert.That(AttachCancelled(entities, attach, body, torso), Is.True);
+                // WOLFGATE(Wolfmed): the attach surgery stays listable on a traumatic stump; attaching it clears
+                // the consequence wound. The body layer also stays ungated (P4-D18).
+                Assert.That(AttachCancelled(entities, attach, body, torso), Is.False);
             });
 
             // WolfmedWoundSurgeryTest's bare step carrying the same WolfmedSurgeryTreatWoundEffect that

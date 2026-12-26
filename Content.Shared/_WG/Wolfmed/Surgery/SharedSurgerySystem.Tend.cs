@@ -16,14 +16,14 @@ public abstract partial class SharedSurgerySystem
     /// <summary>Tends a wound host's wounds with no group damage left; true when this answered the step.</summary>
     // The tend step returns before HOOK 27 unless there is damage of its group, but on a wound host chems, packs and
     // the pod's damage sync take that off while the wounds stay, and the completion check (HOOK 26) reads the wounds.
-    private bool WolfmedTendUndamaged(EntityUid body, EntityUid part, string mainGroup, string[] types)
+    private bool WolfmedTendUndamaged(EntityUid body, EntityUid part, string mainGroup, string[] types, EntityUid? step = null)
     {
         if (!HasComp<WoundHostComponent>(body) ||
             HasDamageGroup(body, types, out _) ||
             HasDamageGroup(part, types, out _))
             return false;
 
-        WolfmedTendWounds(body, part, mainGroup);
+        WolfmedTendWounds(body, part, mainGroup, step);
         return true;
     }
 }

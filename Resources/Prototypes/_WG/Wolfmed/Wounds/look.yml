@@ -535,3 +535,13 @@
   distant: true
   icon: mechanical
   colour: mechanical
+
+# Surgery: a sawed bone is hidden under closed skin. The patient feels it, and the analyzer finds it.
+- type: wolfmedWoundLook
+  id: WGWolfmedLookSawedBone
+  wound: WGWolfmedSawedBoneWound
+  visibility: None
+  selfHint: wolfmed-look-sawed-bone-self
+  hintLabel: wolfmed-look-sawed-bone-self-short
+  icon: surgery
+  colour: internal

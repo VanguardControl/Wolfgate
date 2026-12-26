@@ -1,0 +1,206 @@
+# Surgeries that exist only to carry a generic state-changing step. The state-driven engine treats each
+# step as its own operation, so these surgeries never appear in the old step window.
+
+- type: entity
+  parent: SurgeryBase
+  id: WGSurgeryInciseSkin
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Surgery
+    steps:
+    - WGSurgeryStepInciseSkin
+    - WGSurgeryStepRetractSkin
+    - WGSurgeryStepClampBleeders
+  - type: SurgeryPartPresentCondition
+
+- type: entity
+  parent: SurgeryBase
+  id: WGSurgeryRetractSkin
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Surgery
+    steps:
+    - WGSurgeryStepRetractSkin
+  - type: SurgeryPartPresentCondition
+
+- type: entity
+  parent: SurgeryBase
+  id: WGSurgeryClampBleeders
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Surgery
+    steps:
+    - WGSurgeryStepClampBleeders
+  - type: SurgeryPartPresentCondition
+
+- type: entity
+  parent: SurgeryBase
+  id: WGSurgeryUnclampBleeders
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Surgery
+    steps:
+    - WGSurgeryStepUnclampBleeders
+  - type: SurgeryPartPresentCondition
+
+- type: entity
+  parent: SurgeryBase
+  id: WGSurgerySawBone
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Surgery
+    steps:
+    - WGSurgeryStepSawBone
+  - type: SurgeryPartPresentCondition
+
+- type: entity
+  parent: SurgeryBase
+  id: WGSurgeryDrillBone
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Surgery
+    steps:
+    - WGSurgeryStepDrillBone
+  - type: SurgeryPartPresentCondition
+
+- type: entity
+  parent: SurgeryBase
+  id: WGSurgeryInciseOrgans
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Surgery
+    steps:
+    - WGSurgeryStepInciseOrgans
+  - type: SurgeryPartPresentCondition
+
+- type: entity
+  parent: SurgeryBase
+  id: WGSurgeryClampInternalBleeders
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Surgery
+    steps:
+    - SurgeryStepClampInternalBleeders
+  - type: SurgeryPartPresentCondition
+
+- type: entity
+  parent: SurgeryBase
+  id: WGSurgeryMendSkin
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Surgery
+    steps:
+    - WGSurgeryStepMendSkin
+  - type: SurgeryPartPresentCondition
+
+- type: entity
+  parent: SurgeryBase
+  id: WGSurgeryFixBones
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Surgery
+    steps:
+    - WGSurgeryStepFixBones
+  - type: SurgeryPartPresentCondition
+
+- type: entity
+  parent: SurgeryBase
+  id: WGSurgeryWidenCavity
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Surgery
+    steps:
+    - WGSurgeryStepWidenCavity
+  - type: SurgeryPartCondition
+    part: Torso
+
+- type: entity
+  parent: SurgeryBase
+  id: WGSurgeryCloseCavity
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Surgery
+    steps:
+    - WGSurgeryStepCloseCavity
+  - type: SurgeryPartCondition
+    part: Torso
+
+- type: entity
+  parent: SurgeryBase
+  id: WGSurgeryUnscrewShell
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Surgery
+    steps:
+    - WGSurgeryStepUnscrewShell
+  - type: SurgeryPartPresentCondition
+
+- type: entity
+  parent: SurgeryBase
+  id: WGSurgeryOpenHatch
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Surgery
+    steps:
+    - WGSurgeryStepOpenHatch
+  - type: SurgeryPartPresentCondition
+
+- type: entity
+  parent: SurgeryBase
+  id: WGSurgeryPrepareElectronics
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Surgery
+    steps:
+    - WGSurgeryStepPrepareElectronics
+  - type: SurgeryPartPresentCondition
+
+- type: entity
+  parent: SurgeryBase
+  id: WGSurgeryUnwrenchEndoskeleton
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Surgery
+    steps:
+    - WGSurgeryStepUnwrenchEndoskeleton
+  - type: SurgeryPartPresentCondition
+
+- type: entity
+  parent: SurgeryBase
+  id: WGSurgeryWrenchEndoskeleton
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Surgery
+    steps:
+    - WGSurgeryStepWrenchEndoskeleton
+  - type: SurgeryPartPresentCondition
+
+- type: entity
+  parent: SurgeryBase
+  id: WGSurgeryScrewShell
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Surgery
+    steps:
+    - WGSurgeryStepScrewShell
+  - type: SurgeryPartPresentCondition
+
+- type: entity
+  parent: SurgeryBase
+  id: WGSurgeryOrganManipulation
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Surgery
+    steps:
+    - SurgeryStepRemoveOrgan
+  - type: SurgeryPartPresentCondition
+
+- type: entity
+  parent: SurgeryBase
+  id: WGSurgeryImplantRemoval
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Surgery
+    steps:
+    - WGSurgeryStepImplantRemoval
+  - type: SurgeryPartPresentCondition

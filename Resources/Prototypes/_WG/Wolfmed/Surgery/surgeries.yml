@@ -491,3 +491,82 @@
     # M6: a whole core with the housing still unbolted still lists, so the weld that closes it can be reached.
     validWhile:
     - type: WolfmedCoreHousingOpen
+
+# Research surgery upgrades ---------------------------------------------------
+# Operating-computer upgrades to tend-wounds. They cover both shallow and deep wounds and replace
+# the basic tend operations while an operating computer is synced to a server with the technology.
+
+- type: entity
+  parent: SurgeryBase
+  id: WGSurgeryImprovedTendWoundsBrute
+  name: Tend Bruise Wounds (Improved)
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Surgery
+    steps:
+    - WGSurgeryStepImprovedTendBrute
+    - SurgeryStepSealTendWound
+  - type: SurgeryWoundedCondition
+
+- type: entity
+  parent: SurgeryBase
+  id: WGSurgeryImprovedTendWoundsBurn
+  name: Tend Burn Wounds (Improved)
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Surgery
+    steps:
+    - WGSurgeryStepImprovedTendBurn
+    - SurgeryStepSealTendWound
+  - type: SurgeryWoundedCondition
+    woundGroup: Burn
+
+- type: entity
+  parent: SurgeryBase
+  id: WGSurgeryAdvancedTendWoundsBrute
+  name: Tend Bruise Wounds (Advanced)
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Surgery
+    steps:
+    - WGSurgeryStepAdvancedTendBrute
+    - SurgeryStepSealTendWound
+  - type: SurgeryWoundedCondition
+
+- type: entity
+  parent: SurgeryBase
+  id: WGSurgeryAdvancedTendWoundsBurn
+  name: Tend Burn Wounds (Advanced)
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Surgery
+    steps:
+    - WGSurgeryStepAdvancedTendBurn
+    - SurgeryStepSealTendWound
+  - type: SurgeryWoundedCondition
+    woundGroup: Burn
+
+- type: entity
+  parent: SurgeryBase
+  id: WGSurgeryExperimentalTendWoundsBrute
+  name: Tend Bruise Wounds (Experimental)
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Surgery
+    steps:
+    - WGSurgeryStepExperimentalTendBrute
+    - SurgeryStepSealTendWound
+  - type: SurgeryWoundedCondition
+
+- type: entity
+  parent: SurgeryBase
+  id: WGSurgeryExperimentalTendWoundsBurn
+  name: Tend Burn Wounds (Experimental)
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Surgery
+    steps:
+    - WGSurgeryStepExperimentalTendBurn
+    - SurgeryStepSealTendWound
+  - type: SurgeryWoundedCondition
+    woundGroup: Burn

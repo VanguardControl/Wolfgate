@@ -1,6 +1,7 @@
 // WOLFGATE: HOOK 24, 25, 26 and 27 bodies. Kept out of the upstream SharedSurgerySystem files so those
 // carry only the marked call sites and gain neither a using nor a dependency line.
 
+using System.Collections.Generic;
 using System.Linq;
 using Content.Shared._Onyx.Wounds;
 using Content.Shared._Shitmed.Medical.Surgery.Conditions;
@@ -27,6 +28,53 @@ public abstract partial class SharedSurgerySystem
     [Dependency] private WolfmedWoundDamageSyncSystem _wolfmedDamageSync = default!; // WOLFGATE (AUTODOC5): HOOK 27
     [Dependency] private WolfmedWoundTraitSystem _wolfmedTraits = default!; // WOLFGATE (playtest 3 IPC 2): HOOK 24
 
+    /// <summary>The organic parts a tend-wounds pass treats together: an arm with its hand, a leg with its foot.</summary>
+    private List<EntityUid> WolfmedTendGroup(EntityUid part)
+    {
+        var parts = new List<EntityUid>();
+        if (!_wolfmedTraits.IsMechanical(part))
+            parts.Add(part);
+        if (!TryComp(part, out BodyPartComponent? bodyPart))
+            return parts;
+
+        EntityUid? linked = bodyPart.PartType switch
+        {
+            BodyPartType.Arm => WolfmedChildPart(part, BodyPartType.Hand),
+            BodyPartType.Hand => WolfmedParentPart(part, BodyPartType.Arm),
+            BodyPartType.Leg => WolfmedChildPart(part, BodyPartType.Foot),
+            BodyPartType.Foot => WolfmedParentPart(part, BodyPartType.Leg),
+            _ => null,
+        };
+
+        if (linked is { } other && other != part && !_wolfmedTraits.IsMechanical(other))
+            parts.Add(other);
+
+        return parts;
+    }
+
+    private EntityUid? WolfmedChildPart(EntityUid parent, BodyPartType type)
+    {
+        foreach (var (id, child) in _body.GetBodyPartChildren(parent))
+        {
+            if (id != parent && child.PartType == type)
+                return id;
+        }
+
+        return null;
+    }
+
+    private EntityUid? WolfmedParentPart(EntityUid part, BodyPartType type)
+    {
+        if (_body.GetParentPartOrNull(part) is { } parent &&
+            TryComp(parent, out BodyPartComponent? parentPart) &&
+            parentPart.PartType == type)
+        {
+            return parent;
+        }
+
+        return null;
+    }
+
     /// <summary>Whether a tend surgery should stay off this wound host's part (HOOK 24).</summary>
     // Upstream lists it wherever the body has any damage. On a wound host the part must carry something tending could
     // close, inside the surgery's severity window; non-hosts are unchanged. Never on a machine part, which is welded
@@ -43,7 +91,10 @@ public abstract partial class SharedSurgerySystem
         if (_wolfmedTraits.IsMechanical(part))
             return true;
 
-        var severity = _wolfmedConditions.GetTreatableGroupSeverity(part, ent.Comp.WoundGroup);
+        var severity = FixedPoint2.Zero;
+        foreach (var candidate in WolfmedTendGroup(part))
+            severity += _wolfmedConditions.GetTreatableGroupSeverity(candidate, ent.Comp.WoundGroup);
+
         if (severity <= FixedPoint2.Zero)
             return true;
 
@@ -78,19 +129,29 @@ public abstract partial class SharedSurgerySystem
         if (!HasComp<WoundHostComponent>(body))
             return null;
 
-        return _wolfmedConditions.GetTreatableGroupSeverity(part, mainGroup) > FixedPoint2.Zero;
+        foreach (var candidate in WolfmedTendGroup(part))
+        {
+            if (_wolfmedConditions.GetTreatableGroupSeverity(candidate, mainGroup) > FixedPoint2.Zero)
+                return true;
+        }
+
+        return false;
     }
 
     /// <summary>Closes the part's own wounds at a suture's strength on each tend pass (HOOK 27).</summary>
     // Damage the step removes reaches a wound only through the routing's HealingMultiplier, a tenth of it, which is
     // too slow for the surgical way to close cuts and bruises. Wounds nothing closes and wounds refusing treatment are
     // untouched, because TreatWound raises the same attempt event a dressing does.
-    private void WolfmedTendWounds(EntityUid body, EntityUid part, string mainGroup)
+    private void WolfmedTendWounds(EntityUid body, EntityUid part, string mainGroup, EntityUid? step = null)
     {
         if (!HasComp<WoundHostComponent>(body))
             return;
 
-        var strength = FixedPoint2.New(MathF.Max(0f, _wolfmedCfg.GetCVar(WolfmedCVars.SurgeryTendStrength)));
+        var multiplier = step is { } stepEnt && TryComp<WolfmedSurgeryTendBoostComponent>(stepEnt, out var boost)
+            ? MathF.Max(0f, boost.StrengthMultiplier)
+            : 1f;
+        var strength = FixedPoint2.New(MathF.Max(0f,
+            _wolfmedCfg.GetCVar(WolfmedCVars.SurgeryTendStrength) * multiplier));
         if (strength <= FixedPoint2.Zero)
             return;
 

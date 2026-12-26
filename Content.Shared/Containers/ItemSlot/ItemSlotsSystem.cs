@@ -226,7 +226,7 @@ namespace Content.Shared.Containers.ItemSlots
             string? lockedFailPopup = null;
             foreach (var slot in itemSlots.Slots.Values)
             {
-                if (!slot.InsertOnInteract)
+                if (!slot.InsertOnInteract || slot.DisableInsert) // WOLFGATE(Surgery): the torso cavity is surgery-only
                     continue;
 
                 if (CanInsert(uid, args.Used, args.User, slot, slot.Swap))
@@ -657,7 +657,8 @@ namespace Content.Shared.Containers.ItemSlots
                 foreach (var slot in itemSlots.Slots.Values)
                 {
                     // Disable slot insert if InsertOnInteract is true
-                    if (slot.InsertOnInteract || !CanInsert(uid, args.Using.Value, args.User, slot))
+                    if (slot.DisableInsert || slot.InsertOnInteract ||
+                        !CanInsert(uid, args.Using.Value, args.User, slot)) // WOLFGATE(Surgery): the torso cavity is surgery-only
                         continue;
 
                     var verbSubject = slot.Name != string.Empty
@@ -780,7 +781,8 @@ namespace Content.Shared.Containers.ItemSlots
 
             foreach (var slot in itemSlots.Slots.Values)
             {
-                if (!slot.InsertOnInteract || !CanInsert(uid, args.Using.Value, args.User, slot))
+                if (slot.DisableInsert || !slot.InsertOnInteract ||
+                    !CanInsert(uid, args.Using.Value, args.User, slot)) // WOLFGATE(Surgery): the torso cavity is surgery-only
                     continue;
 
                 var verbSubject = slot.Name != string.Empty

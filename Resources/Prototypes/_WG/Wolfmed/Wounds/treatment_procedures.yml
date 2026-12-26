@@ -1056,6 +1056,20 @@
   avoid:
   - wolfmed-treatment-avoid-wolfmed-chassis-breach-wound-1
 
+# Surgery: closing over a sawed bone does not mend it. Only bone gel clears the injury.
+- type: wolfmedTreatmentProcedure
+  id: WGWolfmedSawedBoneWound
+  summary: wolfmed-treatment-short-wolfmed-sawed-bone-wound
+  steps:
+  - text: wolfmed-treatment-step-wolfmed-sawed-bone-wound-1
+    surgery: true
+  - text: wolfmed-treatment-step-wolfmed-sawed-bone-wound-2
+    tool: BoneGel
+    surgery: true
+    done: [ SubjectGone ]
+  avoid:
+  - wolfmed-treatment-avoid-wolfmed-sawed-bone-wound-1
+
 # BRAIN: the two body-level findings. Neither is opened from a part card; the banner is the click target.
 
 - type: wolfmedTreatmentProcedure
