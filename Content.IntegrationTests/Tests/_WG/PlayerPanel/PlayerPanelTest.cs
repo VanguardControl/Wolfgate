@@ -5,16 +5,21 @@ using Content.Client._WG.PlayerPanel;
 using Content.IntegrationTests.Pair;
 using Content.Server._WG.PlayerPanel;
 using Content.Server._WG.PlayerPanel.Sections;
+using Content.Server.Administration.Logs;
 using Content.Server.Administration.Managers;
+using Content.Server.Database;
 using Content.Shared._WG.PlayerPanel;
 using Content.Shared.Administration;
 using Content.Shared.Mind;
 using Content.Shared.Verbs;
+using Content.Shared.Zombies;
 using Robust.Client.UserInterface;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
+using Robust.Shared.Log;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
+using Robust.Shared.Reflection;
 
 namespace Content.IntegrationTests.Tests._WG.PlayerPanel;
 
@@ -67,8 +72,11 @@ public sealed class PlayerPanelTest
             // A section isn't listed without its flag either.
             data.Flags = AdminFlags.Admin;
             var view = panels.BuildView(panels.Request(session, session.UserId)!);
+            data.Flags = AdminFlags.Admin | AdminFlags.Event;
+            var events = panels.BuildView(panels.Request(session, session.UserId)!);
             data.Flags = all;
-            Assert.That(view.Sections.Any(section => section.Id == "Assist"), Is.False, "Assist needs the AHelp flag as well.");
+            Assert.That(events.Sections.Any(section => section.Id == "Assist"), Is.True, "Event staff may answer this player's ahelp, so they may assist.");
+            Assert.That(view.Sections.Any(section => section.Id == "Assist"), Is.False, "Assist is for those who may answer the ahelp.");
             Assert.That(view.Sections.Any(section => section.Id == WGPlayerPanelIds.Overview), Is.True);
         });
 
@@ -210,12 +218,23 @@ public sealed class PlayerPanelTest
                 Assert.That(tools.Where(tool => tool.Name.StartsWith("admin-smite")).Select(tool => tool.Name), Is.Empty, "A smite shows the key of its name.");
                 Assert.That(tools.Any(tool => tool.Group == smites), Is.True);
                 Assert.That(tools.Where(tool => tool.Group == smites).All(tool => tool.Warns), Is.True);
-            });
+                Assert.That(tools.Where(tool => tool.Group == Words(server, "verb-categories-antag")).Select(tool => tool.Warns), Is.Not.Empty.And.All.True);
+                foreach (var harmful in new[] { "Send to test arena", "Revoke All Access", Words(server, "strip-all-verb-get-data-text") })
+                {
+                    Assert.That(tools.Where(tool => tool.Name == harmful).All(tool => tool.Warns), Is.True, $"{harmful} doesn't ask first.");
+                }
+
+                Assert.That(tools.Single(tool => tool.Name == Words(server, "strip-all-verb-get-data-text")).Warns, Is.True);
+                Assert.That(tools.Single(tool => tool.Name == Words(server, "admin-verbs-freeze")).Warns, Is.False);            });
 
             var smite = tools.First(tool => tool.Group == smites);
             var unconfirmed = panels.Run(session, player.UserId, null, WGPlayerPanelIds.Tools, WGToolsSection.Use, new WGPlayerPanelTextArgs(smite.Key)).GetAwaiter().GetResult();
             Assert.That(unconfirmed.Done, Is.False);
             Assert.That(entMan.Deleted(body), Is.False);
+            var zombie = tools.Single(tool => tool.Name == Words(server, "admin-verb-text-make-zombie"));
+            var bitten = panels.Run(session, player.UserId, null, WGPlayerPanelIds.Tools, WGToolsSection.Use, new WGPlayerPanelTextArgs(zombie.Key)).GetAwaiter().GetResult();
+            Assert.That(bitten.Done, Is.False, "The server refuses it without the second press.");
+            Assert.That(entMan.HasComponent<ZombieComponent>(body), Is.False);
 
             var freeze = tools.First(tool => tool.Name == Words(server, "admin-verbs-freeze"));
             var used = panels.Run(session, player.UserId, null, WGPlayerPanelIds.Tools, WGToolsSection.Use, new WGPlayerPanelTextArgs(freeze.Key)).GetAwaiter().GetResult();
@@ -223,6 +242,17 @@ public sealed class PlayerPanelTest
             Assert.That(entMan.HasComponent<AdminFrozenComponent>(body), Is.True);
             Assert.That(history.Timeline(player.UserId).Count(entry => entry.Kind == WGPlayerPanelMoment.Staff), Is.EqualTo(1),
                 "The verb is on the timeline once.");
+
+            // Control Mob takes the staff member out of the body they used it from.
+            var away = new Verb
+            {
+                Text = "Away",
+                Category = VerbCategory.Admin,
+                Act = () => server.PlayerMan.SetAttachedEntity(session, null),
+            };
+            server.System<SharedVerbSystem>().ExecuteVerb(away, viewer, body);
+            Assert.That(history.Timeline(player.UserId).Last().Text, Does.Contain(session.Name).And.Contain("Away"));
+            server.PlayerMan.SetAttachedEntity(session, viewer);
 
             // Smites are for the Fun flag, and the verbs check that themselves.
             var data = admins.GetAdminData(session)!;
@@ -256,8 +286,8 @@ public sealed class PlayerPanelTest
             Assert.That(history.Timeline(user)[0].Text, Is.EqualTo("1"), "The oldest entry goes first.");
 
             Assert.That(history.Handover(user), Is.Null);
-            history.SetHandover(user, new string('a', WGPlayerPanelHistorySystem.MaxHandover + 50), "Staff");
-            Assert.That(history.Handover(user)!.Text, Has.Length.EqualTo(WGPlayerPanelHistorySystem.MaxHandover));
+            history.SetHandover(user, new string('a', WGPlayerPanelIds.MaxHandover + 50), "Staff");
+            Assert.That(history.Handover(user)!.Text, Has.Length.EqualTo(WGPlayerPanelIds.MaxHandover));
             Assert.That(history.Handover(user)!.By, Is.EqualTo("Staff"));
             history.SetHandover(user, "  ", "Staff");
             Assert.That(history.Handover(user), Is.Null, "An empty note takes it off.");
@@ -310,13 +340,16 @@ public sealed class PlayerPanelTest
         var client = pair.Client;
         var map = await pair.CreateTestMap();
         var session = await Promote(pair);
-        EntityUid body = default, other = default;
+        EntityUid body = default, left = default, other = default;
+        var minds = server.System<SharedMindSystem>();
 
         await server.WaitPost(() =>
         {
             body = server.EntMan.SpawnAttachedTo(Human, map.GridCoords);
             other = server.EntMan.SpawnAttachedTo(Human, map.GridCoords);
-            server.PlayerMan.SetAttachedEntity(session, body);
+            left = server.EntMan.SpawnAttachedTo(Human, map.GridCoords);
+            server.PlayerMan.SetAttachedEntity(session, left);
+            minds.TransferTo(minds.GetOrCreateMind(session.UserId), body);
         });
         await pair.RunTicksSync(15);
 
@@ -325,16 +358,163 @@ public sealed class PlayerPanelTest
             var verbs = client.System<SharedVerbSystem>();
             var me = pair.ToClientUid(body);
             var mine = verbs.GetLocalVerbs(me, me, typeof(Verb)).OfType<VvVerb>().Select(verb => verb.Text).ToList();
+            var former = verbs.GetLocalVerbs(pair.ToClientUid(left), me, typeof(Verb)).OfType<VvVerb>().Select(verb => verb.Text).ToList();
             var theirs = verbs.GetLocalVerbs(pair.ToClientUid(other), me, typeof(Verb)).OfType<VvVerb>().Select(verb => verb.Text).ToList();
             var loc = client.ResolveDependency<ILocalizationManager>();
             Assert.Multiple(() =>
             {
                 Assert.That(mine, Is.EqualTo(new[] { loc.GetString("wg-player-panel-verb") }));
+                Assert.That(former, Is.EqualTo(new[] { loc.GetString("wg-player-panel-verb"), loc.GetString("view-variables") }),
+                    "Inspect leads to the body they are in now, so the one they left keeps View Variables.");
                 Assert.That(theirs, Is.EqualTo(new[] { loc.GetString("view-variables") }));
             });
         });
 
         await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// A section that failed is tried again, but later and not forever. An answer that comes after the viewer has moved on
+    /// to somebody else leaves the result line alone.
+    /// </summary>
+    [Test]
+    public async Task SlowAndFailingSectionsStayInTheirPlace()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var panels = server.System<WGPlayerPanelSystem>();
+        var session = await Promote(pair);
+        var other = await server.AddDummySession("WGOtherPlayer");
+        var section = new TestSection();
+        var level = pair.ServerLogHandler.FailureLevel;
+        var clientLevel = pair.ClientLogHandler.FailureLevel;
+        pair.ServerLogHandler.FailureLevel = LogLevel.Fatal; // The failures are logged as errors.
+        pair.ClientLogHandler.FailureLevel = LogLevel.Fatal; // The test's section has no client half.
+        WGPlayerPanelEui panel = null!;
+
+        await server.WaitPost(() =>
+        {
+            section.Fails = true;
+            panels.Register(section);
+            panels.Open(session, session.UserId);
+            panel = panels.Panels.Single();
+        });
+        Assert.That(section.Loads, Is.EqualTo(1));
+        await pair.RunSeconds(6);
+        Assert.That(section.Loads, Is.EqualTo(1), "Not on every refresh.");
+        section.Fails = false;
+        await pair.RunSeconds(10);
+        Assert.That(section.Loads, Is.EqualTo(2), "It is tried again.");
+        await pair.RunSeconds(4);
+        Assert.That(section.Loads, Is.EqualTo(2), "It stays loaded.");
+
+        await server.WaitPost(() =>
+        {
+            panel.HandleMessage(new WGPlayerPanelActionMessage(session.UserId, null, section.Id, TestSection.Slow, null, false));
+            panel.Select(other.UserId);
+            panel.HandleMessage(new WGPlayerPanelActionMessage(other.UserId, null, section.Id, TestSection.Quick, null, false));
+            Assert.That(panel.LastResult?.Text, Is.EqualTo(TestSection.Quick));
+            section.Answer.SetResult(WGPlayerPanelResult.Ok(TestSection.Slow));
+        });
+        await pair.RunTicksSync(5);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(section.Answered, Is.True, "The action itself went through.");
+            Assert.That(panel.LastResult?.Text, Is.EqualTo(TestSection.Quick), "The other player's line stays.");
+            panels.Unregister(section.Id);
+            panel.Close();
+        });
+
+        await pair.RunTicksSync(5);
+        pair.ServerLogHandler.FailureLevel = level;
+        pair.ClientLogHandler.FailureLevel = clientLevel;
+        await server.RemoveDummySession(other);
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>What staff do to somebody who isn't connected and has no body is among that player's logs.</summary>
+    [Test]
+    public async Task TheLogNamesADisconnectedAccount()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings
+        {
+            Connected = true,
+            Dirty = true,
+            DummyTicker = false,
+            AdminLogsEnabled = true,
+        });
+        var server = pair.Server;
+        var panels = server.System<WGPlayerPanelSystem>();
+        var logs = server.ResolveDependency<IAdminLogManager>();
+        var db = server.ResolveDependency<IServerDbManager>();
+        var session = await Promote(pair);
+        var user = new NetUserId(Guid.NewGuid());
+
+        // Known to the database only, as somebody opened by username.
+        await server.WaitPost(() => db.UpdatePlayerRecordAsync(user, "WGOnlyOnFile", System.Net.IPAddress.Loopback, null));
+        await server.WaitPost(() =>
+        {
+            panels.Open(session, user, "WGOnlyOnFile");
+            panels.Panels.Single().HandleMessage(new WGPlayerPanelActionMessage(user, null, WGPlayerPanelIds.Record, WGRecordSection.SetHandover,
+                new WGPlayerPanelTextArgs("Seen twice"), false));
+        });
+
+        var found = false;
+        for (var i = 0; i < 300 && !found; i++)
+        {
+            await pair.RunTicksSync(5);
+            await Task.Delay(5);
+            Task<List<Content.Shared.Administration.Logs.SharedAdminLog>> search = null!;
+            await server.WaitPost(() => search = logs.CurrentRoundLogs(new LogFilter { AnyPlayers = new[] { user.UserId } }));
+            found = (await search).Any(log => log.Message.Contains("Seen twice") && log.Message.Contains("WGOnlyOnFile"));
+        }
+
+        Assert.That(found, Is.True, "The handover is among the logs of the player it is about.");
+        await server.WaitPost(() => panels.Panels.Single().Close());
+        await pair.CleanReturnAsync();
+    }
+
+    [Reflect(false)]
+    private sealed class TestSection : WGPlayerPanelSection
+    {
+        public const string Slow = "Slow";
+        public const string Quick = "Quick";
+
+        public readonly TaskCompletionSource<WGPlayerPanelResult> Answer = new();
+        public bool Fails;
+        public bool Answered;
+        public int Loads;
+
+        public override string Id => "WGTestSlowSection";
+        public override string Tab => WGPlayerPanelIds.Overview;
+        public override LocId Name => "wg-player-panel-section-tools";
+        public override string Icon => "toolbox";
+        public override AdminFlags Flags => AdminFlags.Admin;
+        public override WGPlayerPanelWorks Works => WGPlayerPanelWorks.Account;
+
+        public override IReadOnlyList<WGPlayerPanelAction> Actions { get; } = new WGPlayerPanelAction[]
+        {
+            new(Slow, "wg-player-panel-use-tool", AdminFlags.Admin),
+            new(Quick, "wg-player-panel-use-tool", AdminFlags.Admin),
+        };
+
+        public override Task<object?> Load(WGPlayerPanelRequest request)
+        {
+            Loads++;
+            return Fails ? throw new InvalidOperationException("The test wants this to fail.") : base.Load(request);
+        }
+
+        public override WGPlayerPanelData? GetData(WGPlayerPanelRequest request, object? loaded) => null;
+
+        public override async Task<WGPlayerPanelResult> RunAsync(WGPlayerPanelRequest request, string action, WGPlayerPanelArgs? args)
+        {
+            if (action == Quick)
+                return WGPlayerPanelResult.Ok(Quick);
+
+            var result = await Answer.Task;
+            Answered = true;
+            return result;
+        }
     }
 
     private static async Task<ICommonSession> Promote(TestPair pair)

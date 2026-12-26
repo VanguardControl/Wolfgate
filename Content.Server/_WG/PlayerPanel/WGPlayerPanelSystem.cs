@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using Content.Server.Administration;
 using Content.Server.Administration.Logs;
 using Content.Server.Administration.Managers;
+using Content.Server.Database;
 using Content.Server.EUI;
 using Content.Server.Preferences.Managers;
 using Content.Shared._WG.PlayerPanel;
@@ -27,6 +28,7 @@ public sealed partial class WGPlayerPanelSystem : EntitySystem
     [Dependency] private IAdminLogManager _adminLog = default!;
     [Dependency] private IDynamicTypeFactory _factory = default!;
     [Dependency] private IPlayerManager _player = default!;
+    [Dependency] private IServerDbManager _db = default!;
     [Dependency] private IReflectionManager _reflection = default!;
     [Dependency] private IServerPreferencesManager _prefs = default!;
     [Dependency] private EuiManager _eui = default!;
@@ -270,7 +272,7 @@ public sealed partial class WGPlayerPanelSystem : EntitySystem
 
     private static bool Sees(WGPlayerPanelSection section, WGPlayerPanelRequest request)
     {
-        return request.Has(WGPlayerPanelIds.Base) && request.Has(section.Flags) && section.Applies(request.Subject);
+        return request.Has(WGPlayerPanelIds.Base) && request.Has(section.Flags) && section.Allows(request) && section.Applies(request.Subject);
     }
 
     private static LocId? Missing(WGPlayerPanelWorks works, WGPlayerPanelSubject subject)
@@ -361,7 +363,7 @@ public sealed partial class WGPlayerPanelSystem : EntitySystem
         // Read before the action, which may leave no body to name.
         var target = request.Subject.Body is { } body && !Deleted(body) ? ToPrettyString(body) : (EntityStringRepresentation?) null;
         var result = await section.RunAsync(request, actionId, args);
-        Audit(request, section, action, target, result);
+        Audit(request, section, action, target, result, await HasRecord(user));
 
         if (result.Done && !action.Quiet)
             _history.Add(user, WGPlayerPanelMoment.Staff, Loc.GetString("wg-player-panel-moment-staff", ("staff", viewer.Name), ("action", Loc.GetString(action.Name))));
@@ -382,16 +384,39 @@ public sealed partial class WGPlayerPanelSystem : EntitySystem
                && WGPlayerPanelIds.Allowed(now.Flags, action.Flags, action.Or);
     }
 
+    /// <summary>
+    /// Whether the database knows the player. A log that names an account it doesn't know can't be stored, and takes the
+    /// logs written with it down too. Whoever connected since the server started is known.
+    /// </summary>
+    private async Task<bool> HasRecord(NetUserId user)
+    {
+        if (_player.TryGetPlayerData(user, out _))
+            return true;
+
+        try
+        {
+            return await _db.GetPlayerRecordByUserId(user) != null;
+        }
+        catch (Exception e)
+        {
+            // The action is done already, so its log is written all the same, by name.
+            Log.Error($"Failed to look up {user} for an admin log: {e}");
+            return false;
+        }
+    }
+
     private void Audit(WGPlayerPanelRequest request, WGPlayerPanelSection section, WGPlayerPanelAction action,
-        EntityStringRepresentation? target, WGPlayerPanelResult result)
+        EntityStringRepresentation? target, WGPlayerPanelResult result, bool known)
     {
         var impact = action.Quiet ? LogImpact.Low : action.Impact;
-        var where = request.Subject.Slot is { } slot ? $"saved character {slot} of {request.Subject.Username}" : request.Subject.Username;
+        // By account, so the entry is among the player's logs without a session or a body.
+        object player = known ? new WGLogAccount(request.Subject.Username, request.Subject.User.UserId) : request.Subject.Username;
+        var what = request.Subject.Slot is { } slot ? $"saved character {slot} of " : string.Empty;
         var how = $"{section.Id}/{action.Id}, {(result.Done ? "done" : "failed")}: {result.Log ?? result.Text}";
         if (target is { } body)
-            _adminLog.Add(LogType.WGPlayerPanel, impact, $"{request.Viewer:actor} used the Player Panel on {where} ({body:subject}), {how}");
+            _adminLog.Add(LogType.WGPlayerPanel, impact, $"{request.Viewer:actor} used the Player Panel on {what}{player:player} ({body:subject}), {how}");
         else
-            _adminLog.Add(LogType.WGPlayerPanel, impact, $"{request.Viewer:actor} used the Player Panel on {where}, {how}");
+            _adminLog.Add(LogType.WGPlayerPanel, impact, $"{request.Viewer:actor} used the Player Panel on {what}{player:player}, {how}");
     }
 
     /// <summary>

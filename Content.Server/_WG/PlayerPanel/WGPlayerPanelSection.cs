@@ -55,6 +55,14 @@ public abstract class WGPlayerPanelSection
     }
 
     /// <summary>
+    /// A rule for who may see and use the section that flags alone can't say. Asked for the list and for every action.
+    /// </summary>
+    public virtual bool Allows(WGPlayerPanelRequest request)
+    {
+        return true;
+    }
+
+    /// <summary>
     /// The slow part, such as the database. Runs when the section is opened and after one of its actions, and what it
     /// returns goes to <see cref="GetData"/> each time. Don't read the game here after an await: the body may be gone.
     /// </summary>

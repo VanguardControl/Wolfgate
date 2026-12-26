@@ -22,8 +22,7 @@ public sealed partial class WGAssistSection : WGPlayerPanelSection
     public override LocId Name => "wg-ahelp-assist-section";
     public override string Icon => "hands-holding";
 
-    /// <summary>Staff who answer ahelps, as on the ticket panel.</summary>
-    public override AdminFlags Flags => AdminFlags.Admin | AdminFlags.Adminhelp;
+    public override AdminFlags Flags => AdminFlags.Admin;
 
     public override int Order => 10;
 
@@ -33,6 +32,12 @@ public sealed partial class WGAssistSection : WGPlayerPanelSection
         new(ProvideId, "wg-ahelp-assist-id", AdminFlags.Admin),
     };
 
+    /// <summary>Staff who may answer this player's ahelp, event staff among them, as on the ticket panel.</summary>
+    public override bool Allows(WGPlayerPanelRequest request)
+    {
+        return _bwoink.WGCanAnswer(request.Viewer, request.Subject.User);
+    }
+
     public override WGPlayerPanelData? GetData(WGPlayerPanelRequest request, object? loaded)
     {
         return null;
@@ -41,9 +46,6 @@ public sealed partial class WGAssistSection : WGPlayerPanelSection
     public override WGPlayerPanelResult Run(WGPlayerPanelRequest request, string action, WGPlayerPanelArgs? args)
     {
         var user = request.Subject.User;
-        if (!_bwoink.WGCanAnswer(request.Viewer, user))
-            return WGPlayerPanelResult.Fail(Loc.GetString("wg-player-panel-result-no-permission"));
-
         // Both put things in the player's hands or tell them something, so they have to be in the body.
         if (request.Subject.Session?.AttachedEntity != request.Body)
             return WGPlayerPanelResult.Fail(Loc.GetString("wg-ahelp-assist-not-in-body"));

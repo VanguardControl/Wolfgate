@@ -18,6 +18,16 @@ public static class WGPlayerPanelIds
     public const string Record = "Record";
     public const string Tools = "Tools";
 
+    /// <summary>The longest handover note that is kept.</summary>
+    public const int MaxHandover = 500;
+
+    /// <summary>A handover note as the server keeps it, so the window can tell its own note when it comes back.</summary>
+    public static string TrimHandover(string text)
+    {
+        text = text.Trim();
+        return text.Length > MaxHandover ? text.Substring(0, MaxHandover) : text;
+    }
+
     /// <summary>Whether someone holding <paramref name="held"/> has all of <paramref name="needs"/>, or all of <paramref name="instead"/> if there is such a second way.</summary>
     public static bool Allowed(AdminFlags held, AdminFlags needs, AdminFlags instead = AdminFlags.None)
     {

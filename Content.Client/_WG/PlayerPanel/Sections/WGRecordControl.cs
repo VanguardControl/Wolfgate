@@ -22,6 +22,9 @@ public sealed class WGRecordControl : WGPlayerPanelSectionControl
     /// <summary>The note the server last sent. The field only follows it while nothing else was typed.</summary>
     private string _savedHandover = string.Empty;
 
+    /// <summary>What the viewer saved and the server hasn't sent back yet, as it was typed.</summary>
+    private string? _submittedHandover;
+
     public override string Id => WGPlayerPanelIds.Record;
 
     protected override void Build()
@@ -32,7 +35,7 @@ public sealed class WGRecordControl : WGPlayerPanelSectionControl
         AddChild(Note(Loc.GetString("wg-player-panel-handover-note")));
         var handover = new BoxContainer { Orientation = LayoutOrientation.Horizontal, SeparationOverride = 4, HorizontalExpand = true };
         handover.AddChild(_handover);
-        handover.AddChild(ActionButton("SetHandover", args: () => new WGPlayerPanelTextArgs(_handover.Text)));
+        handover.AddChild(ActionButton("SetHandover", args: SubmitHandover));
         AddChild(handover);
         AddChild(_handoverBy);
 
@@ -65,6 +68,7 @@ public sealed class WGRecordControl : WGPlayerPanelSectionControl
     {
         _handover.Text = string.Empty;
         _savedHandover = string.Empty;
+        _submittedHandover = null;
         _logs.RemoveAllChildren();
     }
 
@@ -79,8 +83,13 @@ public sealed class WGRecordControl : WGPlayerPanelSectionControl
         if (data is not WGPlayerPanelRecordData record)
             return;
 
-        if (_handover.Text == _savedHandover)
+        // The viewer's own note comes back trimmed. The field takes that over too, unless they typed on after saving.
+        var saved = _submittedHandover != null && WGPlayerPanelIds.TrimHandover(_submittedHandover) == record.Handover;
+        if (_handover.Text == _savedHandover || saved && _handover.Text == _submittedHandover)
             _handover.Text = record.Handover;
+
+        if (saved)
+            _submittedHandover = null;
 
         _savedHandover = record.Handover;
         _handoverBy.Visible = record.Handover.Length > 0;
@@ -138,7 +147,13 @@ public sealed class WGRecordControl : WGPlayerPanelSectionControl
     private void SaveHandover()
     {
         if (Allowed("SetHandover"))
-            Run("SetHandover", new WGPlayerPanelTextArgs(_handover.Text));
+            Run("SetHandover", SubmitHandover());
+    }
+
+    private WGPlayerPanelArgs SubmitHandover()
+    {
+        _submittedHandover = _handover.Text;
+        return new WGPlayerPanelTextArgs(_handover.Text);
     }
 
     /// <summary>Entries with their date and author; what the viewer may not see says so.</summary>

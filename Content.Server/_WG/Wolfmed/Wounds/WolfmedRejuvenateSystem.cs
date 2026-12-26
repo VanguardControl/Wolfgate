@@ -4,6 +4,7 @@ using Content.Server.Body.Components;
 using Content.Server.Body.Systems;
 using Content.Shared._Onyx.Body.Systems;
 using Content.Shared._Onyx.Wounds;
+using Content.Shared._Shitmed.Body.Events;
 using Content.Shared._Shitmed.Medical.Surgery.Steps.Parts;
 using Content.Shared._WG.Wolfmed.Body;
 using Content.Shared._WG.Wolfmed.Surgery;
@@ -111,11 +112,18 @@ public sealed partial class WolfmedRejuvenateSystem : EntitySystem
     /// <summary><see cref="ClearBodyForStaff"/> for one part and its organs.</summary>
     private void ClearPartForStaff(EntityUid part)
     {
+        var reattached = HasComp<BodyPartReattachedComponent>(part);
         CloseSurgery(part);
 
         // Damage past the cap still counted towards losing the limb to the next hit.
         _parts.ClearOverflow(part);
         RemComp<EmpDisabledComponent>(part);
+        if (reattached)
+        {
+            // The seal step would have switched the limb back on, and finds it by the marker that is gone now.
+            var enable = new BodyPartEnableChangedEvent(true);
+            RaiseLocalEvent(part, ref enable);
+        }
 
         foreach (var (organ, _) in _body.GetPartOrgans(part).ToArray())
         {

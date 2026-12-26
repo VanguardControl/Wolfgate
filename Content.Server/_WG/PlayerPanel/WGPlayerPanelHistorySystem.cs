@@ -31,8 +31,6 @@ public sealed partial class WGPlayerPanelHistorySystem : EntitySystem
     /// <summary>Entries kept for each player; the oldest go first.</summary>
     public const int MaxEntries = 80;
 
-    public const int MaxHandover = 500;
-
     /// <summary>How often everybody's ship is compared with the last one. Movement itself raises nothing here.</summary>
     private static readonly TimeSpan ShipInterval = TimeSpan.FromSeconds(5);
 
@@ -108,10 +106,7 @@ public sealed partial class WGPlayerPanelHistorySystem : EntitySystem
     /// <summary>Replaces the note on a player; an empty one takes it off.</summary>
     public void SetHandover(NetUserId user, string text, string by)
     {
-        text = text.Trim();
-        if (text.Length > MaxHandover)
-            text = text[..MaxHandover];
-
+        text = WGPlayerPanelIds.TrimHandover(text);
         if (text.Length == 0)
             _handovers.Remove(user);
         else
@@ -143,14 +138,13 @@ public sealed partial class WGPlayerPanelHistorySystem : EntitySystem
     /// <summary>A staff verb from the right-click menu; what is done in the panel adds itself.</summary>
     private void OnStaffVerb(WGStaffVerbEvent args)
     {
-        if (!TryComp<ActorComponent>(args.User, out var actor)
-            || !_admin.HasAdminFlag(actor.PlayerSession, AdminFlags.Admin)
+        if (!_admin.HasAdminFlag(args.Staff, AdminFlags.Admin)
             || !_panels.TryGetAccount(args.Target, out var user)
-            || user == actor.PlayerSession.UserId)
+            || user == args.Staff.UserId)
             return;
 
         Add(user, WGPlayerPanelMoment.Staff, Loc.GetString("wg-player-panel-moment-staff",
-            ("staff", actor.PlayerSession.Name), ("action", WGStaffVerbs.NameOf(args.Verb))));
+            ("staff", args.Staff.Name), ("action", WGStaffVerbs.NameOf(args.Verb))));
     }
 
     private void OnRoundRestart(RoundRestartCleanupEvent ev)

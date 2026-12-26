@@ -5,6 +5,7 @@ using Content.Shared.Eui;
 using Robust.Server.GameStates;
 using Robust.Shared.Network;
 using Robust.Shared.Serialization;
+using Robust.Shared.Timing;
 
 namespace Content.Server._WG.PlayerPanel;
 
@@ -15,8 +16,15 @@ namespace Content.Server._WG.PlayerPanel;
 public sealed partial class WGPlayerPanelEui : BaseEui
 {
     [Dependency] private IEntityManager _entMan = default!;
+    [Dependency] private IGameTiming _timing = default!;
     [Dependency] private ILogManager _log = default!;
     [Dependency] private IRobustSerializer _serializer = default!;
+
+    /// <summary>
+    /// How long a section that failed waits before it is tried again, each time longer. After the last one it stays
+    /// failed until the tab is opened again.
+    /// </summary>
+    private static readonly TimeSpan[] RetryDelays = { TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(90) };
 
     private readonly WGPlayerPanelSystem _panels;
     private readonly Dictionary<string, Shown> _shown = new();
@@ -25,6 +33,13 @@ public sealed partial class WGPlayerPanelEui : BaseEui
     private byte[] _sentView = Array.Empty<byte>();
     private EntityUid? _picture;
     private bool _closed;
+
+    /// <summary>Counts the players and characters opened, so an answer that took long knows it is about an earlier one.</summary>
+    private int _selection;
+
+    /// <summary>The viewer's and the player's entities the shown sections were made for.</summary>
+    private EntityUid? _viewerEntity;
+    private EntityUid? _subjectEntity;
 
     /// <summary>The player the panel is open on; null until the first one is picked.</summary>
     public NetUserId? User { get; private set; }
@@ -93,6 +108,9 @@ public sealed partial class WGPlayerPanelEui : BaseEui
             return;
         }
 
+        if (User != user || Slot != slot)
+            _selection++;
+
         User = user;
         Slot = slot;
         if (tab != null)
@@ -141,6 +159,14 @@ public sealed partial class WGPlayerPanelEui : BaseEui
             SendMessage(new WGPlayerPanelViewMessage(view));
         }
 
+        // The verbs in Tools, for one, are for these two. Sections that don't refresh would keep the old ones.
+        if (_viewerEntity != Player.AttachedEntity || _subjectEntity != request.Subject.Body)
+        {
+            _viewerEntity = Player.AttachedEntity;
+            _subjectEntity = request.Subject.Body;
+            _shown.Clear();
+        }
+
         foreach (var info in view.Sections)
         {
             if (info.Tab != WGPlayerPanelIds.Header && info.Tab != _tab || info.Blocked != null)
@@ -155,6 +181,11 @@ public sealed partial class WGPlayerPanelEui : BaseEui
 
             if (!_shown.TryGetValue(info.Id, out var shown))
                 Load(section, request);
+            else if (shown.RetryAt is { } retry)
+            {
+                if (_timing.CurTime >= retry)
+                    Load(section, request, shown.Attempt + 1);
+            }
             else if (shown.Loaded && section.Refreshes)
                 Send(section, shown, request);
         }
@@ -167,9 +198,9 @@ public sealed partial class WGPlayerPanelEui : BaseEui
     }
 
     /// <summary>Runs the slow part of a section, then sends it, unless the panel has moved on meanwhile.</summary>
-    private async void Load(WGPlayerPanelSection section, WGPlayerPanelRequest request)
+    private async void Load(WGPlayerPanelSection section, WGPlayerPanelRequest request, int attempt = 0)
     {
-        var shown = new Shown();
+        var shown = new Shown { Attempt = attempt };
         _shown[section.Id] = shown;
         try
         {
@@ -197,7 +228,7 @@ public sealed partial class WGPlayerPanelEui : BaseEui
         }
         catch (Exception e)
         {
-            Failed(section.Id, e);
+            FailedSection(section.Id, shown, e);
         }
     }
 
@@ -211,7 +242,7 @@ public sealed partial class WGPlayerPanelEui : BaseEui
         catch (Exception e)
         {
             // One broken section must not stop the others, or the panels of other staff.
-            Failed(section.Id, e);
+            FailedSection(section.Id, shown, e);
             return;
         }
 
@@ -232,25 +263,44 @@ public sealed partial class WGPlayerPanelEui : BaseEui
             return;
         }
 
+        var selection = _selection;
         try
         {
             var result = await _panels.Run(Player, msg.User, msg.Slot, msg.Section ?? string.Empty, msg.Action ?? string.Empty, msg.Args, msg.Confirmed);
-            SendResult(result);
-            if (result.Data is { } data && !_closed && msg.User == User && msg.Slot == Slot)
-                SendMessage(new WGPlayerPanelSectionMessage(msg.User, msg.Slot, msg.Section ?? string.Empty, data));
+            if (selection == _selection)
+            {
+                SendResult(result);
+                if (result.Data is { } data && !_closed)
+                    SendMessage(new WGPlayerPanelSectionMessage(msg.User, msg.Slot, msg.Section ?? string.Empty, data));
+            }
 
             Refresh();
         }
         catch (Exception e)
         {
-            Failed($"{msg.Section}/{msg.Action}", e);
+            Failed($"{msg.Section}/{msg.Action}", e, selection == _selection);
         }
     }
 
-    private void Failed(string what, Exception e)
+    /// <summary>Has a section that failed tried again later, unless it isn't shown any more or was loaded anew meanwhile.</summary>
+    private void FailedSection(string id, Shown shown, Exception e)
+    {
+        var current = _shown.GetValueOrDefault(id) == shown;
+        if (current)
+        {
+            shown.Loaded = false;
+            shown.RetryAt = shown.Attempt < RetryDelays.Length ? _timing.CurTime + RetryDelays[shown.Attempt] : null;
+        }
+
+        Failed(id, e, current);
+    }
+
+    /// <param name="tell">Whether the viewer still has open what failed. The log gets it either way.</param>
+    private void Failed(string what, Exception e, bool tell)
     {
         _log.GetSawmill("wg.player_panel").Error($"{what} failed for {Player.Name}: {e}");
-        SendResult(WGPlayerPanelResult.Fail(Loc.GetString("wg-player-panel-result-error", ("what", what))));
+        if (tell)
+            SendResult(WGPlayerPanelResult.Fail(Loc.GetString("wg-player-panel-result-error", ("what", what))));
     }
 
     private void SendResult(WGPlayerPanelResult result)
@@ -294,5 +344,9 @@ public sealed partial class WGPlayerPanelEui : BaseEui
         public bool Loaded;
         public object? Data;
         public byte[]? Sent;
+
+        /// <summary>How often it was tried before, and when it is tried again; null unless it failed.</summary>
+        public int Attempt;
+        public TimeSpan? RetryAt;
     }
 }

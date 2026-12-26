@@ -6,6 +6,7 @@ using Content.Server.Administration.Systems;
 using Content.Server.Body.Components;
 using Content.Server.Body.Systems;
 using Content.Shared._Onyx.Wounds;
+using Content.Shared._Shitmed.Body.Events;
 using Content.Shared._Shitmed.Cybernetics;
 using Content.Shared._Shitmed.Medical.Surgery.Steps.Parts;
 using Content.Shared._WG.Wolfmed.Body;
@@ -256,6 +257,24 @@ public sealed class WolfmedFullHealTest : WolfmedGameTest
                 Assert.That(SEntMan.HasComponent<EmpDisabledComponent>(leg), Is.False);
                 Assert.That(SEntMan.GetComponent<BodyPartComponent>(leg).Body, Is.EqualTo(body), "A fitted limb stays fitted.");
             });
+        });
+    }
+
+    /// <summary>The standard surgery's last step would switch the limb on; the heal does it when it closes the surgery.</summary>
+    [Test]
+    public async Task HealSwitchesOnALimbThatWasntSealedYet()
+    {
+        var map = await CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            var body = SEntMan.SpawnAttachedTo(Human, map.GridCoords);
+            var arm = Part(body, BodyPartType.Arm, BodyPartSymmetry.Left);
+            var off = new BodyPartEnableChangedEvent(false);
+            SEntMan.EventBus.RaiseLocalEvent(arm, ref off);
+            SEntMan.EnsureComponent<BodyPartReattachedComponent>(arm);
+
+            Heal(body);
+            Assert.That(SEntMan.GetComponent<BodyPartComponent>(arm).Enabled, Is.True);
         });
     }
 

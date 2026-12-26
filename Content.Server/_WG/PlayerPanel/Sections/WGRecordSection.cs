@@ -237,16 +237,8 @@ public sealed partial class WGRecordSection : WGPlayerPanelSection
         if (whitelisted == on)
             return WGPlayerPanelResult.Fail(Loc.GetString(on ? "wg-player-panel-result-whitelisted-already" : "wg-player-panel-result-whitelisted-not", ("player", name)));
 
-        if (on)
-            _whitelists.AddGlobalWhitelist(user);
-        else
-            _whitelists.RemoveGlobalWhitelist(user);
-
-        // The manager writes in the background, and the section is read again right after this.
-        for (var tries = 0; tries < 10 && await _db.GetWhitelistStatusAsync(user) != on; tries++)
-        {
-            await Task.Delay(100);
-        }
+        if (!await _whitelists.WGSetGlobalWhitelist(user, on))
+            return WGPlayerPanelResult.Fail(Loc.GetString("wg-player-panel-result-whitelist-failed", ("player", name)));
 
         return WGPlayerPanelResult.Ok(
             Loc.GetString(on ? "wg-player-panel-result-whitelisted" : "wg-player-panel-result-unwhitelisted", ("player", name)),

@@ -116,6 +116,17 @@ public sealed class WGThirstControl : WGPlayerPanelSectionControl
 }
 ```
 
+`Resources/Locale/en-US/_WG/Thirsty/thirst-panel.ftl`
+
+```ftl
+wg-thirst-section = Thirst
+wg-thirst-value = Thirst: { $thirst }
+wg-thirst-quench = Quench
+wg-thirst-parch = Parch
+wg-thirst-parch-warning = They are dying of thirst at once.
+wg-thirst-set = Thirst set.
+```
+
 `PlayerPanelSectionsTest` fails if a section has no name, no flag or no client side, so there is nothing to add there.
 
 ### What a section can say
@@ -123,13 +134,14 @@ public sealed class WGThirstControl : WGPlayerPanelSectionControl
 - `Works`: what has to be open. `Round` is a body in the round and the default, `Saved` is a saved character, `Account` is the
   account alone. They can be combined. `request.Subject.Slot` tells a saved character from the round. A section that doesn't
   fit stays in the list and says what is missing.
+- `Allows`: a rule for who may see and use it that flags alone can't say, such as who may answer this player's ahelp.
 - `Tab`: the section whose tab it stands in. Its own id makes it a tab. `WGAssistSection` stands in Tools and
   `WGBankLedgerSection` in Record. `Header` puts it in the header.
 - `Order`: lower comes first. Overview is 100, Record 900, Tools 1000.
 - `Load`: the slow part, such as the database. It runs when the tab is opened and after an action, and `GetData` gets its
   result every time. Read the game in `GetData`, not after an `await`.
 - `Refreshes`: a shown section is built again every two seconds and sent if it changed. Turn that off for one that is costly
-  to build. Another system can call `WGPlayerPanelSystem.Refresh(user, id)` when it knows better.
+  to build; it is still loaded again when the viewer or the player changes body. One that fails is tried again three times. Another system can call `WGPlayerPanelSystem.Refresh(user, id)` when it knows better.
 - An action's `Or` holds flags that are enough by themselves, `Works` narrows it down, and `Quiet` keeps one that only opens
   something off the timeline. Text or numbers come in a class derived from `WGPlayerPanelArgs`; treat them as untrusted.
 - An action that waits asks `WGPlayerPanelSystem.StillAllowed` after the `await`, before it changes or returns anything.
@@ -150,7 +162,8 @@ A section has one instance for all viewers and all players. Keep nothing about t
   newest 50 log entries load on a button, from the database. Notes and bans are written in the windows they have always
   been written in. A part that needs a flag the viewer doesn't have says so.
 - **Tools:** every verb of the staff's categories the viewer may use on the body, by name. The list comes from the verb system,
-  so a new verb is in it at once. Smites and verbs that ask in the right-click menu ask here too.
+  so a new verb is in it at once. Smites, antagonist verbs, those in `WGStaffVerbs.Harmful` and
+  verbs that ask in the right-click menu ask here, and the server refuses them unconfirmed.
 
 ## Second Chance and Rejuvenate
 
@@ -184,10 +197,12 @@ setting on the staff member's own machine.
 ### Server
 
 - [`Content.Server/_WG/PlayerPanel/AfkManager.WGIdleTime.cs`](AfkManager.WGIdleTime.cs)
+- [`Content.Server/_WG/PlayerPanel/JobWhitelistManager.WGGlobal.cs`](JobWhitelistManager.WGGlobal.cs)
 - [`Content.Server/_WG/PlayerPanel/Sections/WGHeaderSection.cs`](Sections/WGHeaderSection.cs)
 - [`Content.Server/_WG/PlayerPanel/Sections/WGOverviewSection.cs`](Sections/WGOverviewSection.cs)
 - [`Content.Server/_WG/PlayerPanel/Sections/WGRecordSection.cs`](Sections/WGRecordSection.cs)
 - [`Content.Server/_WG/PlayerPanel/Sections/WGToolsSection.cs`](Sections/WGToolsSection.cs)
+- [`Content.Server/_WG/PlayerPanel/WGLogAccount.cs`](WGLogAccount.cs)
 - [`Content.Server/_WG/PlayerPanel/WGPlayerPanelEui.cs`](WGPlayerPanelEui.cs)
 - [`Content.Server/_WG/PlayerPanel/WGPlayerPanelHistorySystem.cs`](WGPlayerPanelHistorySystem.cs)
 - [`Content.Server/_WG/PlayerPanel/WGPlayerPanelSection.cs`](WGPlayerPanelSection.cs)
@@ -232,9 +247,10 @@ setting on the staff member's own machine.
   - a second argument names the tab
   - opens the module's panel, or turns the one that is open to this player
   - the tabs, by the id of their section
+- [`Content.Server/Administration/Logs/AdminLogManager.Json.cs`](../../Administration/Logs/AdminLogManager.Json.cs): a log can name an account that isn't connected
 - [`Content.Server/Administration/Systems/AdminVerbSystem.cs`](../../Administration/Systems/AdminVerbSystem.cs): the client's AdminVerbSystem offers the panel, on empty bodies as well
 - [`Content.Server/Afk/AfkManager.cs`](../../Afk/AfkManager.cs): the module adds the idle time
-- [`Content.Server/Verbs/VerbSystem.cs`](../../Verbs/VerbSystem.cs): what staff do to a player goes on the player's timeline
+- [`Content.Server/Verbs/VerbSystem.cs`](../../Verbs/VerbSystem.cs): what staff do to a player goes on the player's timeline; before the verb, as Control Mob moves both of them
 - [`Content.Shared.Database/LogType.cs`](../../../Content.Shared.Database/LogType.cs): what staff do in the Player Panel
 
 <!-- WOLFGATE-GENERATED END -->

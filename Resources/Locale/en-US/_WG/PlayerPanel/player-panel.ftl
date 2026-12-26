@@ -213,5 +213,6 @@ wg-player-panel-result-handover = Handover note on { $player } saved.
 wg-player-panel-result-handover-gone = Handover note on { $player } removed.
 wg-player-panel-result-whitelisted = { $player } is whitelisted for every role.
 wg-player-panel-result-unwhitelisted = { $player } isn't whitelisted for every role any more.
+wg-player-panel-result-whitelist-failed = The whitelist of { $player } couldn't be saved.
 wg-player-panel-result-whitelisted-already = { $player } is whitelisted for every role already.
 wg-player-panel-result-whitelisted-not = { $player } isn't whitelisted for every role.
