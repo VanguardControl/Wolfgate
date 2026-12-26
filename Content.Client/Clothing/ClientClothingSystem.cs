@@ -303,6 +303,7 @@ public sealed partial class ClientClothingSystem : ClothingSystem
         if (_clothingLayer.TryGetIndex((equipee, sprite), equipment, slot, inventorySlots, out var layerIndex))
             (slotLayerExists, index) = (true, layerIndex);
         // WOLFGATE END
+        var frontKey = _clothingLayer.AddFrontLayers(equipment, ev.Layers); // WOLFGATE(ClothingLayer): an item's front parts come last, from this key on
 
         // Select displacement maps
         var displacementData = inventory.Displacements.GetValueOrDefault(slot); //Default unsexed map
@@ -335,6 +336,11 @@ public sealed partial class ClientClothingSystem : ClothingSystem
                 Log.Warning($"Duplicate key for clothing visuals: {key}. Are multiple components attempting to modify the same layer? Equipment: {ToPrettyString(equipment)}");
                 continue;
             }
+
+            // WOLFGATE(ClothingLayer) START: from here on the item's front parts draw over another layer, such as the helmet
+            if (key == frontKey && _clothingLayer.TryGetFrontIndex((equipee, sprite), equipment, inventorySlots, out var frontIndex))
+                (slotLayerExists, index) = (true, frontIndex);
+            // WOLFGATE END
 
             if (slotLayerExists)
             {

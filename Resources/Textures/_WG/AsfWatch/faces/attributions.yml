@@ -1,0 +1,4 @@
+- files: ["crest.png", "folio.png", "housing.png", "keys.png", "phosphor.png"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Lantern Post watch study by ChatGPT for Oriana Faeryline. Rendered from the supplied original CSS, vector controls, ledger and blank radar field. The typefaces have their own SIL Open Font Licenses in Resources/Fonts/_WG/AsfWatch/OFL.txt."
+  source: "ASF-Watch-Dot/reference/Lantern-Watch.html"

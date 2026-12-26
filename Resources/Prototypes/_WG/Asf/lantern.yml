@@ -27,6 +27,7 @@
       gridComponents:
       - type: DeleteNearbyDrones
       components:
+      - type: WGWatchStation
       - type: StationNameSetup
         mapNameTemplate: 'ASF Lantern Post'
       - type: ExtraStationInformation

@@ -548,7 +548,8 @@ public partial class ShuttleNavControl : BaseShuttleControl // Mono
             _wgSweep -= RadarSweepPeriod;
         // WOLFGATE END
         WgSaveDisplaySettings(); // WOLFGATE(Shuttles): keep a changed radar display choice for the next radar.
-        WgUpdateWaypoints(); // WOLFGATE(Waypoints): keep the panel on the grid's current list.
+        if (WatchFace == null || _watchTools) // WOLFGATE(AsfWatch): the tools bank owns the waypoint panel.
+            WgUpdateWaypoints(); // WOLFGATE(Waypoints): keep the panel on the grid's current list.
 
         _updateAccumulator += args.DeltaSeconds;
 
@@ -630,7 +631,12 @@ public partial class ShuttleNavControl : BaseShuttleControl // Mono
     {
         base.Draw(handle);
 
-        DrawBacking(handle);
+        // WOLFGATE(AsfWatch) START: the Lantern face sits under the ordinary contacts.
+        if (WatchFace == null)
+            DrawBacking(handle);
+        else
+            WatchFace(handle);
+        // WOLFGATE END
 
         // WOLFGATE(Planets) START: a grid's map can change between BUI updates (FTL / planet layer travel).
         if (_wasPanned && _wgRadarOrigin is { } radarOrigin)
@@ -696,7 +702,8 @@ public partial class ShuttleNavControl : BaseShuttleControl // Mono
 
         DrawGrids(_grids, handle, (ourGrid != null && ourGridId.HasValue) ? (ourGridId.Value, ourGrid) : null, true);
 
-        DrawCircles(handle);
+        if (WatchFace == null) // WOLFGATE(AsfWatch): the instrument supplies calibrated rings.
+            DrawCircles(handle); // WOLFGATE(AsfWatch)
 
         DrawWgPlanetSignals(handle, worldToView, xform); // WOLFGATE(PlanetSignals): sites and other layers' vessels on a world's radar.
         DrawWgVehicleScanner(handle, worldToView); // WOLFGATE(Vehicles): a vehicle scanner marks the vehicle and its position.
@@ -713,7 +720,8 @@ public partial class ShuttleNavControl : BaseShuttleControl // Mono
         DrawWgQuickSignals(handle, worldToView, xform.MapUid); // WOLFGATE(QuickSignals): locating signals this player received.
 
         // Frontier Corvax: north line drawing
-        DrawNorthLine(handle, worldRot);
+        if (WatchFace == null) // WOLFGATE(AsfWatch): north is engraved on the dial.
+            DrawNorthLine(handle, worldRot); // WOLFGATE(AsfWatch)
 
         // Mono
         switch (_azimuthMode)
@@ -771,7 +779,8 @@ public partial class ShuttleNavControl : BaseShuttleControl // Mono
 
         Angle angle = updateRatio * Math.Tau;
         var origin = ScalePosition(-new Vector2(Offset.X, -Offset.Y));
-        handle.DrawLine(origin, origin + angle.ToVec() * ScaledMinimapRadius * 1.42f, Color.Red.WithAlpha(0.1f));
+        if (WatchFace == null) // WOLFGATE(AsfWatch): the watch uses its own luminous sweep.
+            handle.DrawLine(origin, origin + angle.ToVec() * ScaledMinimapRadius * 1.42f, Color.Red.WithAlpha(0.1f)); // WOLFGATE(AsfWatch)
 
         // Get blips
         var rawBlips = _blips.GetCurrentBlips();
@@ -854,7 +863,8 @@ public partial class ShuttleNavControl : BaseShuttleControl // Mono
         #endregion
         WgDrawTags(handle); // WOLFGATE(RadarLabels): every contact's tag, laid out together over the scope.
         DrawWgLatticeDeadZones(handle, worldToView, xform.MapUid); // WOLFGATE(Lattice): the Coda shows only as static on every scanner.
-        DrawWgCoordinateReadout(handle); // WOLFGATE(Waypoints): cursor and scanner coordinates over everything else.
+        if (WatchFace == null || _watchTools) // WOLFGATE(AsfWatch): keep the bearing display clear.
+            DrawWgCoordinateReadout(handle); // WOLFGATE(Waypoints): cursor and scanner coordinates over everything else.
     }
 
     private void DrawGrids(List<Entity<MapGridComponent>> _grids, DrawingHandleScreen handle, Entity<MapGridComponent>? ourGrid, bool renderFill)

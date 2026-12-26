@@ -1,0 +1,16 @@
+ent-WGAsfWatchConsole = ASF watch console
+    .desc = A short-range scanner with a trackball and a brass-capped stick. An amber lantern burns beside the glass.
+ent-WGAsfWatchConsoleBoard = ASF watch console board
+    .desc = A circuit board for the watch console at Lantern Post.
+ent-WGAsfWatchChartTable = ASF watch chart table
+    .desc = A two-metre plotting table with a glass display and a stylus clipped to the rail.
+ent-WGAsfWatchChartBoard = ASF watch chart table board
+    .desc = A circuit board for the ASF chart table. Leave two tiles by two clear for the table.
+ent-WGAsfWatchLogbook = ASF watch logbook
+    .desc = A purple-bound watch log. The inside cover reads “Nobody gets lost on our watch.”
+wg-asf-watch-log-light = Open Log and Light Lantern
+wg-asf-watch-log-douse = Close Log and Put Out Lantern
+wg-asf-watch-log-on = The watch has left the lantern lit.
+wg-asf-watch-log-off = The lantern clasp is dark.
+ent-WGAsfWatchPDA = ASF watch PDA
+    .desc = A spare handset for the next watch. The card slot is marked in gold.

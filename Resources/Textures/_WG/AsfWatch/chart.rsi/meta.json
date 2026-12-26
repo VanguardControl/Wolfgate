@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Lantern Post watch equipment study for Wolfgate, by ChatGPT with art direction by Oriana Faeryline. Local mapping draft, 2026. Source: Lantern-Equipment and AsfWatch export.cjs.",
+  "size": {
+    "x": 64,
+    "y": 64
+  },
+  "states": [
+    {
+      "name": "body"
+    },
+    {
+      "name": "keyboard"
+    },
+    {
+      "name": "screen",
+      "delays": [
+        [
+          0.21,
+          0.21,
+          0.21,
+          0.21,
+          0.21,
+          0.21,
+          0.21,
+          0.21
+        ]
+      ]
+    },
+    {
+      "name": "keys"
+    },
+    {
+      "name": "panel"
+    }
+  ]
+}

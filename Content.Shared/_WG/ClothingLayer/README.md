@@ -2,7 +2,7 @@
 
 SS13's rules for how worn clothing stacks, for all clothing, native and ported: which piece draws over which, and
 which pieces hide others. `ClientClothingSystem` asks `ClothingLayerSystem` where to draw each slot and whether to
-draw it at all. Most clothing needs nothing: the rules below read its art. The two components are for what the art
+draw it at all. Most clothing needs nothing: the rules below read its art. The three components are for what the art
 can't show.
 
 ## The draw order
@@ -89,6 +89,21 @@ item draws just above that layer and everything that slot is wearing, or with `b
 It is SS13's `alternate_worn_layer`. A layer the wearer doesn't have (a mannequin has no feet) leaves the item at its
 slot's place. This takes precedence over the draping rule.
 
+### `WGClothingFrontLayer`: draw one part over the head
+
+For an item that sits at its slot's place except for one part, such as the lamp on the ASF lantern pack: from behind it
+stands in front of the helmet, from every other side it's behind it. Draw that part in a second state named after the
+worn one plus `-front` (`equipped-BACKPACK-front`), with the same directions and frames. Leave the part out of the
+worn state in those directions, and leave the front state blank in the others.
+
+```yaml
+- type: WGClothingFrontLayer
+```
+
+`layer` picks another layer than `head`, and `suffix` another ending than `-front`. A glowing partner
+(`WGGlowPartnerLayers`) can have a front part too, `equipped-BACKPACK-glow-front`. The part still draws under the neck
+slots, tails and helmet attachments.
+
 ### `WGHideClothingSlots`: hide other slots
 
 While worn, the clothing in the listed slots isn't drawn. Slot names are the inventory slots: `jumpsuit`, `shoes`,
@@ -117,11 +132,12 @@ The MeridianClothing port (`Tools/_WG/MeridianClothing/port.py`) reads SS13's ow
 
 ## How it works
 
-`ClientClothingSystem` calls two methods for each slot it draws (two marked hooks):
+`ClientClothingSystem` asks the system about each slot it draws, in marked hooks:
 
 - `ClothingLayerSystem.TryGetIndex` picks where the slot's layers go. In order of precedence: the item's
   `WGClothingLayer`, the draping rule, the feet rule, and otherwise the slot's own place.
 - `ClothingLayerSystem.IsHidden` says whether anything else worn covers the slot.
+- `ClothingLayerSystem.AddFrontLayers` and `TryGetFrontIndex` add an item's front parts and pick where they go.
 
 When something that can hide is put on, taken off, opened or pulled down, the system redraws only the slots it
 covers.
@@ -134,6 +150,7 @@ covers.
 ### Shared
 
 - [`Content.Shared/_WG/ClothingLayer/ClothingShapesPrototype.cs`](ClothingShapesPrototype.cs)
+- [`Content.Shared/_WG/ClothingLayer/WGClothingFrontLayerComponent.cs`](WGClothingFrontLayerComponent.cs)
 - [`Content.Shared/_WG/ClothingLayer/WGClothingLayerComponent.cs`](WGClothingLayerComponent.cs)
 - [`Content.Shared/_WG/ClothingLayer/WGHideClothingSlotsComponent.cs`](WGHideClothingSlotsComponent.cs)
 
@@ -162,5 +179,7 @@ covers.
 - [`Content.Client/Clothing/ClientClothingSystem.cs`](../../../Content.Client/Clothing/ClientClothingSystem.cs)
   - clothing covered by other clothing isn't drawn, like SS13's flags_inv
   - an item may draw at another layer's place, like SS13's alternate_worn_layer
+  - an item's front parts come last, from this key on
+  - from here on the item's front parts draw over another layer, such as the helmet
 
 <!-- WOLFGATE-GENERATED END -->

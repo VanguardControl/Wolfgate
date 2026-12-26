@@ -29,6 +29,7 @@
     WGAsfClothingBackpack: 10
     WGAsfClothingBackpackSatchel: 10
     WGAsfClothingBackpackDuffel: 10
+    WGAsfClothingBackpackLantern: 10
     WGAsfClothingUniformService: 20
     WGAsfClothingUniformColonist: 20
     WGAsfClothingUniformResearcher: 20
@@ -37,25 +38,51 @@
     WGAsfClothingUniformFormal: 10
     WGAsfClothingUniformStarfleetJumpskirtBlack: 10
     WGAsfClothingUniformStarfleetJumpskirt: 10
+    WGAsfClothingUniformWatchWatch: 10
+    WGAsfClothingUniformDressWatch: 10
+    WGAsfClothingUniformWatchScience: 10
+    WGAsfClothingUniformDressScience: 10
+    WGAsfClothingUniformWatchRelief: 10
+    WGAsfClothingUniformDressRelief: 10
+    WGAsfClothingUniformWatchCrew: 10
+    WGAsfClothingUniformDressCrew: 10
     WGAsfClothingHeadBeret: 15
+    WGAsfClothingNeckCloakLantern: 6
+    WGAsfClothingNeckCloakLanternOpen: 6
+    WGAsfClothingNeckCloakRelay: 6
+    WGAsfClothingNeckCloakBreakwater: 6
+    WGAsfClothingNeckCloakLumia: 4
     WGAsfClothingHeadCap: 15
     WGAsfClothingHeadHat: 10
     WGAsfClothingHeadConductorCap: 10
+    WGAsfClothingHeadCapWatch: 10
+    WGAsfPropMoth: 2
     WGAsfClothingNeckCapelet: 10
     WGAsfClothingNeckCape: 10
     WGAsfClothingNeckShroudEnvoy: 10
     WGAsfClothingNeckShroudResearcher: 10
     WGMeridianClothingAccessoryPandoraHope: 10
+    WGAsfClothingNeckScarfLongestNight: 10
     WGAsfClothingOuterGreatcoat: 10
     WGAsfClothingOuterCoatLab: 10
     WGAsfClothingOuterExplorerLabcoat: 10
     WGAsfClothingOuterHaori: 10
     WGAsfClothingOuterRobe: 10
     WGAsfClothingOuterParade: 5
+    WGAsfClothingOuterCoatFirstLight: 5
+    WGAsfClothingOuterLunaDusk: 10
+    WGAsfClothingOuterLunaDawn: 10
+    WGAsfClothingOuterLunaTide: 10
+    WGAsfClothingOuterParkaLongWalk: 10
     WGAsfClothingOuterEVA: 5
     WGAsfClothingHeadEVA: 5
+    WGAsfClothingOuterLamplighter: 5
+    WGAsfClothingHeadLamplighter: 5
     WGAsfClothingShoesBoots: 20
+    WGAsfClothingShoesBootsWatch: 10
     WGAsfClothingHandsGloves: 20
+    WGAsfClothingHandsGlovesWatch: 10
+    WGAsfClothingBeltWatch: 10
     WGAsfClothingHeadset: 20
 
 - type: localizedDataset

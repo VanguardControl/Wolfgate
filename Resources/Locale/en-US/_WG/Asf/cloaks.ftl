@@ -1,0 +1,22 @@
+wg-asf-cloak-hood-toggle = Raise or Lower Hood
+
+ent-WGAsfClothingNeckCloakLantern = ASF Lantern relief cloak
+    .desc = The ASF helps. Above the clasp, a single star shines in a dark visor. The same mark is stitched between two wings on the back.
+ent-WGAsfClothingHeadHoodLantern = ASF Lantern hood
+    .desc = A smooth plate of smoked glass bears a single gold star.
+ent-WGAsfClothingNeckCloakRelay = ASF Relay research cape
+    .desc = A slant of gold braid runs from shoulder to hip. The right arm stays clear of instruments and sample trays.
+ent-WGAsfClothingHeadHoodRelay = ASF Relay hood
+    .desc = A soft hood sewn into the collar. The face stays visible.
+ent-WGAsfClothingNeckCloakBreakwater = ASF Breakwater storm cloak
+    .desc = A deep violet collar under a weather flap. Pale bands trace the hem so a survey party can keep one another in sight.
+ent-WGAsfClothingHeadHoodBreakwater = ASF Breakwater hood
+    .desc = A soft hood sewn into the collar. The face stays visible.
+ent-WGAsfClothingNeckCloakLumia = ASF Lumia wing mantle
+    .desc = Long, paired tails and a pair of golden eyespots recall the folded wings of a moth. Worn to welcome visitors.
+ent-WGAsfClothingHeadHoodLumia = ASF Lumia hood
+    .desc = A soft hood sewn into the collar. The face stays visible.
+ent-WGAsfClothingNeckCloakLanternOpen = ASF Lantern relief cloak, open hood
+    .desc = The same winged star, with an open hood for the person who greets you at the airlock.
+ent-WGAsfClothingHeadHoodLanternOpen = ASF Lantern Open hood
+    .desc = A soft hood sewn into the collar. The face stays visible.

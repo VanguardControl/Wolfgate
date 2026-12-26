@@ -31,6 +31,8 @@ public sealed class ClothingLayerTest : InteractionTest
     private const string Labcoat = "ClothingOuterCoatLab";
     private const string Henchmen = "WGMeridianClothingUnderCostumeHenchmen";
     private const string EveningGown = "WGMeridianClothingUnderDressEveninggown";
+    private const string LanternPack = "WGAsfClothingBackpackLantern";
+    private const string LanternHelmet = "WGAsfClothingHeadLamplighter";
 
     [TestCase(Jumpsuit)]
     [TestCase(Skirt)]
@@ -225,6 +227,40 @@ public sealed class ClothingLayerTest : InteractionTest
             Assert.That(sprites.LayerMapTryGet((spriteUid, sprite), HumanoidVisualLayers.FacialHair, out var beard, false), Is.True);
             Assert.That(Indices(target, "neck").Max(), Is.LessThan(Math.Min(hair, beard)), "The capelet drew over the hair.");
             Assert.That(Indices(target, "neck2").Min(), Is.GreaterThan(hair), "Other neckwear moved under the hair too.");
+        });
+    }
+
+    [TestCase("MobHuman")]
+    [TestCase("MobVox")]
+    public async Task LanternPackLampDrawsOverHelmetInEitherOrder(string mob)
+    {
+        var target = await SpawnTarget(mob);
+
+        await Equip(target, (LanternPack, "back"), (LanternHelmet, "head"));
+        await AssertLampOverHelmet(target);
+
+        await Strip(target, "back");
+        await Equip(target, (LanternPack, "back"));
+        await AssertLampOverHelmet(target);
+    }
+
+    private async Task AssertLampOverHelmet(NetEntity target)
+    {
+        await Client.WaitAssertion(() =>
+        {
+            var spriteUid = ToClient(target);
+            var sprite = CEntMan.GetComponent<SpriteComponent>(spriteUid);
+            var helmet = Indices(target, "head");
+            // A species' displacement maps are layers of the slot too.
+            var drawn = Indices(target, "back")
+                .Where(i => i >= 0 && sprite[i].RsiState.Name?.StartsWith("equipped-BACKPACK") == true)
+                .ToDictionary(i => sprite[i].RsiState.Name!);
+
+            Assert.That(drawn["equipped-BACKPACK"], Is.LessThan(helmet.Min()), "The pack itself drew over the helmet.");
+            Assert.That(drawn["equipped-BACKPACK-glow"], Is.LessThan(helmet.Min()), "The glow behind the head drew over the helmet.");
+            Assert.That(drawn["equipped-BACKPACK-front"], Is.GreaterThan(helmet.Max()), "The lamp drew under the helmet.");
+            Assert.That(drawn["equipped-BACKPACK-glow-front"], Is.GreaterThan(drawn["equipped-BACKPACK-front"]),
+                "The lamp drew over its own glow.");
         });
     }
 

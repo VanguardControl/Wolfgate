@@ -1,0 +1,15 @@
+ent-WGAsfPropMoth = Pip
+    .desc = A little ASF survey moth with a brass perch. Her antennae follow the nearest light.
+ent-WGAsfPipFlight = Pip
+    .desc = A pair of ivory wings and a tiny glass lens.
+ent-WGActionPipSurvey = Send Pip
+    .desc = Choose a clear tile within five tiles to sample its air. Use again on a nearby tile to call Pip home.
+wg-pip-blocked = Pip needs a clear flight path on this deck.
+wg-pip-rest = Pip is still folding her wings.
+wg-pip-tap = Pip gently taps your cheek with one antenna.
+wg-pip-hello = Pip flutters over to compare antennae with another survey moth.
+wg-pip-lamp = Pip circles the light once more before getting to work.
+wg-pip-back = Pip settles back onto your shoulder.
+wg-pip-no-reading = Pip couldn't get a reading.
+wg-pip-vacuum = Pip finds no measurable air.
+wg-pip-reading = Pip reports { $pressure } kPa and { $temperature } °C.

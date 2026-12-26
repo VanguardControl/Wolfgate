@@ -1,0 +1,182 @@
+# The ASF lab's room kit, R6, by OpenAI Codex (Astra) for Kiki: four floors, two padded walls, a recessed window and an
+# older deck to show through them. Floors drop ordinary steel tiles.
+- type: tile
+  id: WGEsperLabCeramic
+  parent: BaseStationTile
+  name: tiles-wg-esper-lab-ceramic
+  sprite: /Textures/_WG/Asf/Lab/Tiles/ceramic.png
+  variants: 4
+  placementVariants: [4.0, 1.0, 1.0, 1.0]
+  itemDrop: FloorTileItemSteel
+
+- type: tile
+  id: WGEsperLabService
+  parent: BaseStationTile
+  name: tiles-wg-esper-lab-service
+  sprite: /Textures/_WG/Asf/Lab/Tiles/service.png
+  variants: 4
+  placementVariants: [4.0, 1.0, 1.0, 1.0]
+  itemDrop: FloorTileItemSteel
+
+- type: tile
+  id: WGEsperLabSensitive
+  parent: BaseStationTile
+  name: tiles-wg-esper-lab-sensitive
+  sprite: /Textures/_WG/Asf/Lab/Tiles/sensitive.png
+  variants: 4
+  placementVariants: [4.0, 1.0, 1.0, 1.0]
+  itemDrop: FloorTileItemSteel
+
+- type: tile
+  id: WGEsperLabThreshold
+  parent: BaseStationTile
+  name: tiles-wg-esper-lab-threshold
+  sprite: /Textures/_WG/Asf/Lab/Tiles/threshold.png
+  variants: 4
+  placementVariants: [4.0, 1.0, 1.0, 1.0]
+  itemDrop: FloorTileItemSteel
+
+# The deck that was here before the lab: stock dirty steel, its seams moved to lie under the lab's.
+- type: tile
+  id: WGEsperLabOldDeck
+  parent: BaseStationTile
+  name: tiles-dirty-steel-floor
+  sprite: /Textures/_WG/Asf/Lab/Tiles/old_deck.png
+  itemDrop: FloorTileItemDirty
+
+- type: entity
+  parent: WallSolid
+  id: WGEsperLabWall
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/Lab/Walls/bulkhead.rsi
+  - type: Icon
+    sprite: _WG/Asf/Lab/Walls/bulkhead.rsi
+    state: full
+  - type: IconSmooth
+    key: walls
+    mode: Corners
+    base: pad
+
+- type: entity
+  parent: WallSolid
+  id: WGEsperLabWallObservation
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/Lab/Walls/observation.rsi
+  - type: Icon
+    sprite: _WG/Asf/Lab/Walls/observation.rsi
+    state: full
+  - type: IconSmooth
+    key: walls
+    mode: Corners
+    base: pad
+
+- type: entity
+  parent: ReinforcedWindow
+  id: WGEsperLabWindow
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/Lab/Windows/recessed.rsi
+    state: window-0
+  - type: Icon
+    sprite: _WG/Asf/Lab/Windows/recessed.rsi
+    state: full
+  - type: IconSmooth
+    key: walls
+    mode: Bitmask
+    base: window-
+
+# Marks for mappers. Kept off the tiles themselves so they don't repeat like wallpaper.
+- type: decal
+  id: WGEsperLabTape
+  tags: [ station, markings ]
+  sprite:
+    sprite: _WG/Asf/Lab/Floor/marks.rsi
+    state: tape
+
+- type: decal
+  id: WGEsperLabScuffs
+  tags: [ station, markings ]
+  sprite:
+    sprite: _WG/Asf/Lab/Floor/marks.rsi
+    state: scuffs
+
+- type: decal
+  id: WGEsperLabPaws
+  tags: [ station, markings ]
+  sprite:
+    sprite: _WG/Asf/Lab/Floor/marks.rsi
+    state: paws
+
+- type: decal
+  id: WGEsperLabTally
+  tags: [ station, markings ]
+  sprite:
+    sprite: _WG/Asf/Lab/Floor/marks.rsi
+    state: tally
+
+- type: decal
+  id: WGEsperLabMugRing
+  tags: [ station, markings ]
+  sprite:
+    sprite: _WG/Asf/Lab/Floor/marks.rsi
+    state: mug
+
+# New ceramic cut to fit over an older deck, on the older tile (WGEsperLabOldDeck lines up with it). The letters are the
+# sides the ceramic is on.
+- type: decal
+  id: WGEsperLabCutN
+  tags: [ station, markings ]
+  sprite:
+    sprite: _WG/Asf/Lab/Floor/marks.rsi
+    state: cut_n
+
+- type: decal
+  id: WGEsperLabCutS
+  tags: [ station, markings ]
+  sprite:
+    sprite: _WG/Asf/Lab/Floor/marks.rsi
+    state: cut_s
+
+- type: decal
+  id: WGEsperLabCutE
+  tags: [ station, markings ]
+  sprite:
+    sprite: _WG/Asf/Lab/Floor/marks.rsi
+    state: cut_e
+
+- type: decal
+  id: WGEsperLabCutW
+  tags: [ station, markings ]
+  sprite:
+    sprite: _WG/Asf/Lab/Floor/marks.rsi
+    state: cut_w
+
+- type: decal
+  id: WGEsperLabCutNE
+  tags: [ station, markings ]
+  sprite:
+    sprite: _WG/Asf/Lab/Floor/marks.rsi
+    state: cut_ne
+
+- type: decal
+  id: WGEsperLabCutNW
+  tags: [ station, markings ]
+  sprite:
+    sprite: _WG/Asf/Lab/Floor/marks.rsi
+    state: cut_nw
+
+- type: decal
+  id: WGEsperLabCutSE
+  tags: [ station, markings ]
+  sprite:
+    sprite: _WG/Asf/Lab/Floor/marks.rsi
+    state: cut_se
+
+- type: decal
+  id: WGEsperLabCutSW
+  tags: [ station, markings ]
+  sprite:
+    sprite: _WG/Asf/Lab/Floor/marks.rsi
+    state: cut_sw

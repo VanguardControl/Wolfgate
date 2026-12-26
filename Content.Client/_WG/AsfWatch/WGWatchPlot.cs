@@ -1,0 +1,332 @@
+using System.Numerics;
+using Content.Client.Shuttles.UI;
+using Content.Client._WG.SectorControl;
+using Robust.Client.Graphics;
+using Robust.Client.UserInterface;
+using Robust.Shared.Input;
+using Robust.Shared.Map;
+using Robust.Shared.Timing;
+using static Content.Client._WG.AsfWatch.WGWatchSurface;
+
+namespace Content.Client._WG.AsfWatch;
+
+/// <summary>North-up radar graticule and public sector plot. The radar itself still draws every contact.</summary>
+internal sealed class WGWatchPlot : Control
+{
+    private readonly WGSectorMapControl _publicMap = new();
+    private readonly List<WGSectorLandmarkView> _landmarks = new();
+    private readonly Font _font = Face("Mono", 9);
+    private readonly Font _large = Face("Mono", 18);
+    private readonly Texture _phosphor = Art("phosphor");
+    private readonly IGameTiming _time = IoCManager.Resolve<IGameTiming>();
+    private Vector2 _centre;
+    private Vector2? _drag;
+    private MapId _map;
+    private float _range = 16000;
+    private TimeSpan _next;
+    private float _angle = .62f;
+    private readonly Vector2[] _wedge = new Vector2[3];
+    private static readonly Vector2 Mid = new(345, 250);
+    internal ShuttleNavControl? Radar;
+    internal bool Chart, Grid = true, Names = true, Fan, Rings = true, Sweep = true, BearingLine, VariableRing;
+    internal Vector2 Cursor, Home;
+    internal readonly List<Vector2> Legs = new();
+    internal readonly List<Vector2> Marks = new();
+    internal Action? Changed;
+    internal bool Tools;
+    private float Scale => Chart ? Mid.X / _range : 246f / (Radar?.WorldRange ?? 256f);
+    private Vector2 Origin => Chart ? _centre : Home + (Radar?.Offset ?? Vector2.Zero);
+
+    public WGWatchPlot()
+    {
+        RectClipContent = true;
+        MouseFilter = MouseFilterMode.Ignore;
+    }
+
+    private static Vector2 Flip(Vector2 p) => new(p.X, -p.Y);
+    private Vector2 Pixel(Vector2 p) => Mid + Flip(p - Origin) * Scale;
+    private Vector2 World(Vector2 p) => Origin + Flip(p - Mid) / Scale;
+    internal void Zoom(float amount)
+    {
+        if (Chart)
+            _range = Math.Clamp(_range * amount, 500, 60000);
+        else
+            Radar?.WatchZoom(amount);
+    }
+
+    internal void Centre(bool focus = false)
+    {
+        if (Chart)
+        {
+            _centre = focus ? Cursor : Vector2.Zero;
+            _range = focus ? MathF.Min(_range, 5000) : Math.Clamp(MathF.Max(16000, Home.Length() * 1.7f), 500, 60000);
+        }
+        else
+            Radar?.WatchCentre();
+    }
+
+    internal void Drag(Vector2 delta, bool ball)
+    {
+        if (ball)
+        {
+            Cursor += Flip(delta) / Scale;
+            if (Chart)
+                Changed?.Invoke();
+        }
+        else if (Chart)
+            _centre += Flip(delta) / Scale;
+        else if (Radar != null)
+            Radar.TargetOffset = Radar.Offset += Flip(delta) / Scale;
+    }
+
+    internal void Pick(Vector2 p)
+    {
+        Cursor = World(p);
+        Changed?.Invoke();
+    }
+
+    internal static string PositionText(Vector2 position)
+    {
+        var brg = (int)MathF.Round(MathF.Atan2(position.X, position.Y) * 180 / MathF.PI + 360) % 360;
+        return Loc.GetString("wg-watch-position", ("bearing", brg.ToString("000")),
+            ("km", (position.Length() / 1000).ToString("0.00")));
+    }
+
+    /// <summary>A grid figure in kilometres; adding zero turns a rounded "-0" into "0".</summary>
+    private static string Axis(float metres) => (MathF.Round(metres / 1000, 2) + 0f).ToString("0.##");
+
+    internal void ReadMap(EntityUid desk)
+    {
+        var em = IoCManager.Resolve<IEntityManager>();
+        if (!em.TryGetComponent(desk, out TransformComponent? transform))
+            return;
+        if (_map != transform.MapID)
+        {
+            _map = transform.MapID;
+            Legs.Clear();
+            Marks.Clear();
+            Cursor = Home = em.System<SharedTransformSystem>().GetWorldPosition(desk);
+            Centre();
+        }
+        Home = em.System<SharedTransformSystem>().GetWorldPosition(desk);
+        if (_time.RealTime >= _next)
+        {
+            _publicMap.CollectLandmarks(_map, _landmarks);
+            _next = _time.RealTime + TimeSpan.FromSeconds(1);
+        }
+    }
+
+    protected override void KeyBindDown(GUIBoundKeyEventArgs args)
+    {
+        base.KeyBindDown(args);
+        if (args.Function == EngineKeyFunctions.UIClick)
+            Pick(args.RelativePosition);
+        else if (args.Function == EngineKeyFunctions.UIRightClick)
+            _drag = args.RelativePosition;
+        else
+            return;
+        args.Handle();
+    }
+
+    protected override void MouseMove(GUIMouseMoveEventArgs args)
+    {
+        base.MouseMove(args);
+        if (_drag is not { } previous)
+            return;
+        Drag(previous - args.RelativePosition, false);
+        _drag = args.RelativePosition;
+    }
+
+    protected override void KeyBindUp(GUIBoundKeyEventArgs args)
+    {
+        base.KeyBindUp(args);
+        _drag = null;
+    }
+
+    protected override void MouseWheel(GUIMouseWheelEventArgs args)
+    {
+        Zoom(MathF.Pow(.79f, args.Delta.Y));
+        args.Handle();
+    }
+
+    private void Line(DrawingHandleScreen h, Vector2 from, Vector2 to, Color ink) =>
+        h.DrawLine(from * UIScale, to * UIScale, ink);
+
+    private void Text(DrawingHandleScreen h, string text, float x, float y, Color ink, bool big = false) =>
+        h.DrawString(big ? _large : _font, new Vector2(x,y - (big ? 22 : 12)) * UIScale, text, UIScale, ink);
+
+    private void Cross(DrawingHandleScreen h, Vector2 pos, Color ink, int size = 8)
+    {
+        if (!Inside(pos))
+            return;
+        h.DrawCircle(pos * UIScale, size * UIScale, ink, false);
+        Line(h, pos - new Vector2(size + 4,0), pos + new Vector2(size + 4,0), ink);
+        Line(h, pos - new Vector2(0,size + 4), pos + new Vector2(0,size + 4), ink);
+    }
+
+    private static bool Inside(Vector2 p) => p.X >= -10 && p.X <= 700 && p.Y >= -10 && p.Y <= 510;
+    private static Vector2 Unit(float a) => new(MathF.Cos(a),MathF.Sin(a));
+
+    internal void Scope(DrawingHandleScreen h)
+    {
+        const float r = 216;
+        h.DrawTextureRect(_phosphor, new UIBox2(Vector2.Zero, Mid * (2 * UIScale)));
+        var mint = C("#79d4ac");
+        var faint = mint.WithAlpha(.035f);
+        for (var i = -6; i <= 6; i++)
+        {
+            var d = 54 * i;
+            Line(h,new(Mid.X+d,0),new(Mid.X+d,500),faint);
+            Line(h,new(0,Mid.Y+d),new(690,Mid.Y+d),faint);
+        }
+        if (Rings)
+            for (var i=1; i<4; i++)
+                h.DrawCircle(Mid * UIScale, i * 54 * UIScale, mint.WithAlpha(.40f),false);
+        for (var i=0; i<360; i++)
+        {
+            var dir = Unit((i-90)*MathF.PI/180);
+            var tip = Mid + dir*r;
+            Line(h,tip,tip-dir*(i%10==0 ? 8 : i%5==0 ? 5 : 2),mint.WithAlpha(i%5==0 ? .88f : .5f));
+            if (i%30!=0)
+                continue;
+            var p = Mid + dir * 231;
+            if (i%90 == 0)
+            {
+                Line(h,Mid,tip,mint.WithAlpha(.48f));
+                Text(h,L("cardinal-"+i),p.X-4,p.Y+4,C("#d9f6df"));
+            }
+            else
+            {
+                for (var j=0; j<r; j+=7)
+                    Line(h,Mid+dir*j,Mid+dir*(j+3),mint.WithAlpha(.21f));
+                Text(h,i.ToString("000"),p.X-10,p.Y+4,mint);
+            }
+        }
+        h.DrawCircle(Mid*UIScale,r*UIScale,mint.WithAlpha(.83f),false);
+        if (Sweep)
+        {
+            _angle = (float)(_time.RealTime.TotalSeconds * .62 % Math.Tau);
+            _wedge[0] = Mid * UIScale;
+            _wedge[1] = (Mid + Unit(_angle) * r) * UIScale;
+            for (var i = 1; i <= 48; i++)
+            {
+                _wedge[2] = (Mid + Unit(_angle - i * .012f) * r) * UIScale;
+                h.DrawPrimitives(DrawPrimitiveTopology.TriangleList, _wedge,
+                    new Color(54,255,145,(byte)(55 * MathF.Pow(1 - i / 49f,2))));
+                _wedge[1] = _wedge[2];
+            }
+            Line(h,Mid,Mid+Unit(_angle)*r,C("#99ffb9"));
+        }
+    }
+
+    private void ChartFace(DrawingHandleScreen h)
+    {
+        h.DrawRect(PixelSizeBox, C("#0c1e30"));
+        var blue = C("#99d2f3");
+        var gold = C(Brass);
+        var centre = Pixel(Vector2.Zero);
+        var step = 100f;
+        while (step*Scale < 78)
+            step *= step is 200 or 2000 or 20000 ? 2.5f : 2f;
+        if (Grid)
+        {
+            var dx = step*Scale;
+            for (var x = centre.X % dx; x<690; x+=dx)
+            {
+                Line(h,new(x,0),new(x,500),blue.WithAlpha(.09f));
+                if (x<635) Text(h,Axis(World(new(x,0)).X),x+4,456,blue.WithAlpha(.68f));
+            }
+            for (var y = centre.Y % dx; y<500; y+=dx)
+            {
+                Line(h,new(0,y),new(690,y),blue.WithAlpha(.09f));
+                if (y<455) Text(h,Axis(World(new(0,y)).Y),649,y-4,blue.WithAlpha(.68f));
+            }
+        }
+        if (Inside(centre))
+        {
+            Cross(h,centre,blue,4);
+            Text(h,L("origin"),centre.X+8,centre.Y-10,blue);
+        }
+        if (Fan)
+        {
+            var delta = Pixel(Cursor)-centre;
+            var a = MathF.Atan2(delta.Y,delta.X);
+            _wedge[0] = centre * UIScale;
+            _wedge[1] = (centre + Unit(a-.022f)*1600) * UIScale;
+            _wedge[2] = (centre + Unit(a+.022f)*1600) * UIScale;
+            h.DrawPrimitives(DrawPrimitiveTopology.TriangleList, _wedge, gold.WithAlpha(.065f));
+            Line(h,centre,Pixel(Cursor),gold);
+            for (var d=delta.Length()+4;d<1200;d+=12)
+                Line(h,centre+Unit(a)*d,centre+Unit(a)*(d+6),gold.WithAlpha(.64f));
+        }
+        foreach (var blip in _landmarks)
+        {
+            // A chart is a record of reported positions. Current ship locations belong on the scanner.
+            if (blip.Kind != WGSectorBlipKind.Station)
+                continue;
+            var pos = Pixel(blip.Position);
+            if (!Inside(pos))
+                continue;
+            Cross(h,pos,blue,4);
+            if (Names && Vector2.DistanceSquared(pos, Pixel(Home)) > 28*28)
+                Text(h,blip.Name,pos.X+8,pos.Y-6,blue);
+        }
+        var start = Pixel(Home);
+        Cross(h,start,C(Jade),6);
+        if (Names && Inside(start))
+            Text(h,L("lantern"),start.X+11,start.Y+18,C(Jade));
+        for (var i=0;i<Legs.Count;i++)
+        {
+            var end = Pixel(Legs[i]);
+            Line(h,start,end,gold);
+            Cross(h,end,gold,5);
+            if (Inside(end))
+                Text(h,(i+1).ToString("00"),end.X+9,end.Y+15,gold);
+            start = end;
+        }
+        for (var i=0; i<Marks.Count;i++)
+        {
+            var mark = Pixel(Marks[i]);
+            Cross(h,mark,gold);
+            if (Names && Inside(mark))
+                Text(h,L("fix")+" "+(i+1),mark.X-17,mark.Y-18,gold);
+        }
+        Text(h,L("overview"),18,27,blue);
+        Text(h,L("reports"),18,46,blue);
+        Line(h,new(14,480),new(14+step*Scale,480),blue);
+        Text(h,Loc.GetString("wg-watch-km", ("n",(step/1000).ToString("0.##"))),21+step*Scale,484,blue);
+    }
+
+    protected override void Draw(DrawingHandleScreen h)
+    {
+        if (Chart)
+            ChartFace(h);
+        else if (Radar is { } radar)
+        {
+            var mint = C(Jade);
+            Text(h,L("north"),18,26,mint);
+            Text(h,Loc.GetString("wg-watch-km", ("n",(216/Scale/1000).ToString("0.00"))),18,55,C("#dcf8e5"),true);
+            Text(h,Loc.GetString("wg-watch-ring", ("n",(54/Scale).ToString("0.#"))),18,78,mint);
+            if (!Tools)
+                Text(h,L(radar.ShowIFF ? "iff-on" : "iff-off"),590,24,mint);
+            var p = Pixel(Cursor);
+            if (BearingLine)
+                Line(h,Pixel(Home),p,C(Brass));
+            var radius = (p - Pixel(Home)).Length();
+            if (VariableRing && radius < 1100)
+                h.DrawCircle(Pixel(Home)*UIScale,radius*UIScale,C(Brass),false);
+            if (!Tools)
+            {
+                Text(h,L("cursor"),18,464,C(Brass));
+                Text(h,L("manual-pick"),18,482,mint);
+            }
+        }
+        if (Cursor != Home || Chart)
+            Cross(h,Pixel(Cursor),C(Brass));
+        if (Chart || !Tools)
+            Text(h,PositionText(Chart ? Cursor : Cursor-Home),548,480,C("#daeee6"));
+        var stripe = new Color(0,0,0,14);
+        for (var y=1;y<500;y+=4)
+            Line(h,new(0,y),new(690,y),stripe);
+    }
+}
