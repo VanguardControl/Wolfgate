@@ -19,6 +19,7 @@ namespace Content.Client._WG.Humanoid;
 public sealed partial class WolfgateSpeciesPicker : BoxContainer
 {
     [Dependency] private IEntityManager _entManager = default!;
+    [Dependency] private ILogManager _logManager = default!;
     [Dependency] private IPrototypeManager _prototypeManager = default!;
 
     /// <summary>Raised with the species id when a card is clicked.</summary>
@@ -115,10 +116,14 @@ public sealed partial class WolfgateSpeciesPicker : BoxContainer
 
     private WolfgateSpeciesCard AddCard(SpeciesPrototype species)
     {
+        var summary = Summary(species);
+        if (summary.Length == 0)
+            _logManager.GetSawmill("species").Warning($"{species.ID} has no species-summary-{species.ID.ToLowerInvariant()} string, so its card is empty.");
+
         var card = new WolfgateSpeciesCard(
             species.ID,
             DisplayName(species),
-            Summary(species),
+            summary,
             Preview(species),
             _prototypeManager.HasIndex<GuideEntryPrototype>(species.ID))
         {
