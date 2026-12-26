@@ -14,13 +14,15 @@ public sealed partial class EntityMenuUIController
     private void WgRememberPoint(List<EntityUid> entities, MapCoordinates? at)
     {
         _wgOffsets.Clear();
+        _wgParents.Clear();
         _wgOpenedAt = at ?? default;
-        if (at is not { } point)
-            return;
-
         foreach (var entity in entities)
         {
-            if (_entityManager.TryGetComponent(entity, out TransformComponent? xform) && xform.MapID == point.MapId)
+            if (!_entityManager.TryGetComponent(entity, out TransformComponent? xform))
+                continue;
+
+            _wgParents[entity] = xform.ParentUid;
+            if (at is { } point && xform.MapID == point.MapId)
                 _wgOffsets[entity] = point.Position - _xform.GetWorldPosition(xform);
         }
     }

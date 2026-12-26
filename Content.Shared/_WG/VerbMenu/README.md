@@ -9,6 +9,13 @@ the client. Tab or a click starts the search; the arrow keys, Enter and Escape w
 until the search has the focus. **Compact Right-Click Menu** under Options, Wolfgate Interface, leaves out the header and
 the buttons.
 
+**The list of things** that a right-click opens narrows by name as soon as somebody types; Backspace works, and Escape
+clears the text before it closes the list. A list long enough to scroll shows the field from the start. Letters and digits
+go to the search while the list is open, so a key held before it opened goes on walking but a new one types. Ctrl and a
+click on an item picks it up and leaves the list open, also inside a group. If the active hand has no use for the item, a
+free hand takes it, and without one nothing happens (`WgHasUseFor` says what counts as a use); what was picked, or put away by somebody else,
+drops out. Shift and a click examines, as in the world. `EntityMenuUIController.OpenRootMenu` opens the list.
+
 **Admins** get a block at the bottom: Player Panel (the `playerpanel` command's verb) or View Variables, a few short
 actions, then the Admin, Debug and Antag submenus and Smites & Tricks as one list by name with its own search. Every
 smite asks first, except those with `confirm: false` in `entries.yml`.
@@ -36,18 +43,23 @@ A verb without an entry shows under the heading of its class; one with a categor
 
 - **The verb is never changed.** The server finds a pressed verb by its text, category, priority and icon. Names and icons
   from entries are only shown.
-- **Rows don't move.** The server's verbs arrive after the menu is open. They go into room kept for them (as many rows as
-  came late the last time on that kind of entity), to the end of the last heading, or below everything else. An open
-  submenu stays open and gets its late verbs at the end. The width of the menu and its submenus is set, and once they are
-  laid out they scroll instead of being pushed from the edge of the screen. Whatever is added while the server's verbs
-  are put in ignores presses for a quarter of a second (`ContextMenuUIController.WgNewRowsReadyAt`).
+- **The order is fixed.** Headings stand by `order` in `groups.yml`. Under a heading, rows stand by the entry's `order`,
+  then as the game sorts verbs, and submenus come last. The server's verbs arrive after the menu is open and go to those
+  same places, in submenus too, so a menu looks the same however late they were. Only icons side by side (rotating) are
+  added at the end.
+- **The row under the pointer stays.** When late rows go in above it, the list scrolls or the menu moves up by as much
+  (`ContextMenuPopup.HoldRow`); it only moves if the screen has no space for that. The same goes for a row with its submenu
+  open or picked with the keyboard. Room is kept for as many rows as came late the last time on that kind of entity, so
+  mostly nothing moves at all. New rows and rows that moved ignore presses for a quarter of a second
+  (`ContextMenuUIController.WgNewRowsReadyAt`). The width of the menu and its submenus is set, and once they are laid out
+  they scroll instead of being pushed from the edge of the screen.
 - **A quick button keeps its action.** A saved button is `e:` and the ID of its entry, so new wording or another language
   doesn't lose it, and Pull and Stop Pulling are one button. An action without an entry is saved by its class, category
   and text, or by its icon when it has no text. Without its verb a button is greyed, and also when its key fits several
   verbs on offer: it never guesses.
-- **A quick button shows its whole name.** It has room for two lines; if a name needs more, the buttons stand in two rows
-  of two. That is settled when the menu opens, so a late name moves nothing. Only a name too long for that ends with an
-  ellipsis, and the tooltip then has all of it.
+- **A quick button shows its whole name.** It has room for two lines, measured from the font; if a name needs more, the
+  buttons stand in two rows of two. That is settled when the menu opens, so a late name moves nothing. Only a name too
+  long for that ends with an ellipsis, and the tooltip then has all of it.
 - Submenus are made when they are opened (`ContextMenuElement.SubMenuFactory`). Reading `SubMenu` makes one,
   `MadeSubMenu` doesn't.
 - The menu opens in the OS window the mouse is in.
@@ -68,6 +80,7 @@ A verb without an entry shows under the heading of its class; one with a categor
 
 - [`Content.Client/_WG/VerbMenu/ContextMenuPopup.VerbMenu.cs`](../../../Content.Client/_WG/VerbMenu/ContextMenuPopup.VerbMenu.cs)
 - [`Content.Client/_WG/VerbMenu/ContextMenuUIController.VerbMenu.cs`](../../../Content.Client/_WG/VerbMenu/ContextMenuUIController.VerbMenu.cs)
+- [`Content.Client/_WG/VerbMenu/EntityMenuUIController.List.cs`](../../../Content.Client/_WG/VerbMenu/EntityMenuUIController.List.cs)
 - [`Content.Client/_WG/VerbMenu/EntityMenuUIController.VerbMenu.cs`](../../../Content.Client/_WG/VerbMenu/EntityMenuUIController.VerbMenu.cs)
 - [`Content.Client/_WG/VerbMenu/VerbMenuElement.VerbMenu.cs`](../../../Content.Client/_WG/VerbMenu/VerbMenuElement.VerbMenu.cs)
 - [`Content.Client/_WG/VerbMenu/VerbMenuUIController.Fill.cs`](../../../Content.Client/_WG/VerbMenu/VerbMenuUIController.Fill.cs)
@@ -116,11 +129,17 @@ A verb without an entry shows under the heading of its class; one with a categor
   - leaving an element doesn't make its sub-menu
   - in the OS window its menu is in
   - one way in for every list of a menu
+- [`Content.Client/ContextMenu/UI/EntityMenuElement.cs`](../../../Content.Client/ContextMenu/UI/EntityMenuElement.cs)
 - [`Content.Client/ContextMenu/UI/EntityMenuUIController.cs`](../../../Content.Client/ContextMenu/UI/EntityMenuUIController.cs)
   - takes the point the menu was asked for, which an entity stays listed for as well as for its own
+  - typing narrows the list
+  - not one the search has hidden
+  - Ctrl picks one thing after another
   - the same answer as when the menu was opened; without FOV the check was turned on here instead of off
+  - or picked up
   - something large can be in view where it was clicked and not at its middle
   - made when it is opened, not for every entity in the list
+  - a group somebody is picking from stays open
   - the last one of a group had no actions any more
 - [`Content.Client/Verbs/UI/VerbMenuUIController.cs`](../../../Content.Client/Verbs/UI/VerbMenuUIController.cs)
   - a menu opened from a popped-out window opens in that window

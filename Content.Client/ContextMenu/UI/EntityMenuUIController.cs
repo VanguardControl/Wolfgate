@@ -107,6 +107,7 @@ namespace Content.Client.ContextMenu.UI
 
             var box = UIBox2.FromDimensions(_userInterfaceManager.MousePositionScaled.Position, new Vector2(1, 1));
             _context.RootMenu.Open(box);
+            WgListOpened(); // WOLFGATE(VerbMenu): typing narrows the list
         }
 
         public void OnKeyBindDown(ContextMenuElement element, GUIBoundKeyEventArgs args)
@@ -116,7 +117,7 @@ namespace Content.Client.ContextMenu.UI
 
             // get an entity associated with this element
             var entity = entityElement.Entity;
-            entity ??= GetFirstEntityOrNull(element.SubMenu);
+            entity ??= WgFirstListed(entityElement); // WOLFGATE(VerbMenu): not one the search has hidden
 
             // Deleted() automatically checks for null & existence.
             if (_entityManager.Deleted(entity))
@@ -140,7 +141,15 @@ namespace Content.Client.ContextMenu.UI
             {
                 var inputSys = _systemManager.GetEntitySystem<InputSystem>();
 
-                var func = args.Function;
+                // WOLFGATE(VerbMenu): Ctrl picks one thing after another
+                var keep = WgKeepsList(args.Function, entity.Value);
+                if (keep && !WgReadyHand(entity.Value))
+                {
+                    args.Handle();
+                    return;
+                }
+
+                var func = keep ? EngineKeyFunctions.Use : args.Function;
                 var funcId = _inputManager.NetworkBindMap.KeyFunctionID(func);
 
                 var message = new ClientFullInputCmdMessage(
@@ -158,9 +167,12 @@ namespace Content.Client.ContextMenu.UI
                 if (session != null)
                 {
                     inputSys.HandleInputCommand(session, func, message);
+                    if (keep) // WOLFGATE(VerbMenu)
+                        WgRelease(inputSys, session, func, message);
                 }
 
-                _context.Close();
+                if (!keep) // WOLFGATE(VerbMenu)
+                    _context.Close();
                 args.Handle();
             }
         }
@@ -209,7 +221,7 @@ namespace Content.Client.ContextMenu.UI
 
             foreach (var entity in Elements.Keys.ToList())
             {
-                if (!xformQuery.TryGetComponent(entity, out var xform))
+                if (!xformQuery.TryGetComponent(entity, out var xform) || WgPutAway(entity, xform)) // WOLFGATE(VerbMenu): or picked up
                 {
                     // entity was deleted
                     RemoveEntity(entity);
@@ -343,7 +355,7 @@ namespace Content.Client.ContextMenu.UI
             element.UpdateEntity(entity);
             element.UpdateCount();
 
-            if (element.Count == 1)
+            if (element.Count == 1 && !element.SubMenu.Visible) // WOLFGATE(VerbMenu): a group somebody is picking from stays open
             {
                 // There was only one entity in the sub-menu. So we will just remove the sub-menu and point directly to
                 // that entity.

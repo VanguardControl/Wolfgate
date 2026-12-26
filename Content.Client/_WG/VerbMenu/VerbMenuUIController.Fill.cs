@@ -55,13 +55,16 @@ public sealed partial class VerbMenuUIController
     /// <summary>A heading with its rows.</summary>
     private sealed class WgSection
     {
-        public WGVerbGroupPrototype? Group;
+        public WGVerbGroupPrototype Group = default!;
         public WGVerbMenuHeading Heading = default!;
 
-        /// <summary>The last control under this heading.</summary>
-        public Control Last = default!;
+        /// <summary>What the rows stand below: the heading, or the last short staff action.</summary>
+        public Control Head = default!;
 
-        /// <summary>Room for late rows that is still free.</summary>
+        /// <summary>The rows in their order.</summary>
+        public readonly List<(WgItem Item, VerbMenuElement Row)> Rows = new();
+
+        /// <summary>Room for late rows that is still free, below the rows.</summary>
         public readonly List<Control> Room = new();
     }
 
@@ -84,6 +87,7 @@ public sealed partial class VerbMenuUIController
         _wgTarget = _wgVerbs.TargetOf(uid);
 
         _wgRoomKey = string.Empty;
+        _wgLateRows.Clear();
         if (uid is { } entity)
         {
             var target = EntityManager.GetComponent<MetaDataComponent>(entity).EntityPrototype?.ID;
@@ -123,6 +127,7 @@ public sealed partial class VerbMenuUIController
         _wgSections.Clear();
         _wgCategories.Clear();
         _wgStaffRows.Clear();
+        _wgCompactRows.Clear();
         _wgAbove.Clear();
 
         if (_wgTop is { Disposed: false } top)
@@ -189,6 +194,7 @@ public sealed partial class VerbMenuUIController
         _wgSections.Clear();
         _wgCategories.Clear();
         _wgStaffRows.Clear();
+        _wgCompactRows.Clear();
         _wgAbove.Clear();
         WgBindQuick();
 
@@ -207,25 +213,27 @@ public sealed partial class VerbMenuUIController
             if (rows == null && room == 0 && !isStaffBlock)
                 continue;
 
-            var section = WgAddSection(popup, group, Loc.GetString(group.Name), group.Icon);
+            var section = WgAddSection(popup, group);
             if (isStaffBlock)
             {
                 foreach (var (entry, verb) in staffVerbs!)
                 {
-                    WgAppend(popup, section, WgMakeStaffRow(entry, verb));
+                    var row = WgMakeStaffRow(entry, verb);
+                    WgInsert(popup, row, section.Head.GetPositionInParent() + 1);
+                    section.Head = row;
                 }
             }
 
             foreach (var item in WgSort(rows))
             {
-                WgAppend(popup, section, WgMakeRow(item));
+                WgAddItem(popup, section, item);
             }
 
             section.Heading.Shown = rows != null || isStaffBlock;
             for (var i = 0; i < room; i++)
             {
                 var free = new WGVerbMenuRoom { SetHeight = ContextMenuElement.ElementHeight + 2 * ContextMenuElement.ElementMargin };
-                WgAppend(popup, section, free);
+                popup.MenuBody.AddChild(free);
                 section.Room.Add(free);
             }
         }
@@ -262,7 +270,10 @@ public sealed partial class VerbMenuUIController
 
         void AddCategory(VerbCategory category)
         {
-            if (!listed.Add(WgIsTricks(category) ? VerbCategory.Smite.Text : category.Text))
+            // Smites and tricks are one row, whichever of them comes first.
+            if (WgIsTricks(category))
+                category = VerbCategory.Smite;
+            if (!listed.Add(category.Text))
                 return;
 
             // Submenus go below the plain actions, in the order the heading lists them.
@@ -279,27 +290,78 @@ public sealed partial class VerbMenuUIController
         }
     }
 
-    /// <summary>Rows by their order; those with the same one stay in the order of the verbs.</summary>
-    private static IEnumerable<WgItem> WgSort(List<WgItem>? items)
+    /// <summary>
+    /// The fixed order under a heading, whenever a row arrives: by the entry's order, then verbs as the game sorts them and
+    /// categories by name.
+    /// </summary>
+    private static int WgCompare(WgItem a, WgItem b)
     {
-        return items?.OrderBy(item => item.Order) ?? Enumerable.Empty<WgItem>();
+        if (a.Order != b.Order)
+            return a.Order.CompareTo(b.Order);
+        if (a.Verb != null && b.Verb != null)
+            return a.Verb.CompareTo(b.Verb);
+        if (a.Category != null && b.Category != null)
+            return string.Compare(a.Category.Text, b.Category.Text, StringComparison.CurrentCulture);
+
+        return a.Verb != null ? -1 : 1;
     }
 
-    /// <summary>Adds a heading at the end of the menu.</summary>
-    private WgSection WgAddSection(ContextMenuPopup popup, WGVerbGroupPrototype? group, string name, string icon)
+    private static List<WgItem> WgSort(List<WgItem>? items)
     {
-        var heading = new WGVerbMenuHeading(name, icon);
-        popup.MenuBody.AddChild(heading);
-        var section = new WgSection { Group = group, Heading = heading, Last = heading };
-        _wgSections.Add(section);
+        var sorted = items == null ? new List<WgItem>() : new List<WgItem>(items);
+        sorted.Sort(WgCompare);
+        return sorted;
+    }
+
+    /// <summary>The place of a heading among all of them.</summary>
+    private int WgPlaceOf(WGVerbGroupPrototype group)
+    {
+        for (var i = 0; i < _wgVerbs.Groups.Count; i++)
+        {
+            if (_wgVerbs.Groups[i] == group)
+                return i;
+        }
+
+        return _wgVerbs.Groups.Count;
+    }
+
+    /// <summary>Adds a heading at its place.</summary>
+    private WgSection WgAddSection(ContextMenuPopup popup, WGVerbGroupPrototype group)
+    {
+        var heading = new WGVerbMenuHeading(Loc.GetString(group.Name), group.Icon);
+        var section = new WgSection { Group = group, Heading = heading, Head = heading };
+        var next = _wgSections.FindIndex(other => WgPlaceOf(other.Group) > WgPlaceOf(group));
+        WgInsert(popup, heading, next < 0 ? popup.MenuBody.ChildCount : _wgSections[next].Heading.GetPositionInParent());
+        _wgSections.Insert(next < 0 ? _wgSections.Count : next, section);
         return section;
     }
 
-    /// <summary>Adds a control at the end of a section.</summary>
-    private void WgAppend(ContextMenuPopup popup, WgSection section, Control control)
+    /// <summary>Adds a row at its place under a heading, and takes away the room that was kept for it.</summary>
+    private void WgAddItem(ContextMenuPopup popup, WgSection section, WgItem item)
     {
-        var index = section.Last.GetPositionInParent() + 1;
-        section.Last = control;
+        var at = section.Rows.FindIndex(other => WgCompare(item, other.Item) < 0);
+        if (at < 0)
+            at = section.Rows.Count;
+
+        var row = WgMakeRow(item);
+        var above = at == 0 ? section.Head : section.Rows[at - 1].Row;
+        WgInsert(popup, row, above.GetPositionInParent() + 1);
+        section.Rows.Insert(at, (item, row));
+        section.Heading.Shown = true;
+        if (section.Room.Count == 0)
+            return;
+
+        // Exactly as high as the room was, so nothing below moves.
+        section.Room[^1].Orphan();
+        section.Room.RemoveAt(section.Room.Count - 1);
+        row.SetHeight = ContextMenuElement.ElementHeight;
+        row.RectClipContent = true;
+        if (item.Verb is { } verb)
+            row.ToolTip ??= _wgVerbs.NameOf(verb, _wgVerbs.EntryOf(verb));
+    }
+
+    private void WgInsert(ContextMenuPopup popup, Control control, int index)
+    {
         if (control is ContextMenuElement element)
         {
             _context.WgAddElement(popup, popup.MenuBody, element, index);
@@ -424,10 +486,30 @@ public sealed partial class VerbMenuUIController
     /// <summary>Adds smites and tricks to their list, sorted by the name shown.</summary>
     private void WgAddTricks(ContextMenuPopup menu, IEnumerable<Verb> verbs)
     {
-        foreach (var verb in verbs.OrderBy(verb => _wgVerbs.NameOf(verb, _wgVerbs.EntryOf(verb)), StringComparer.CurrentCultureIgnoreCase))
+        foreach (var verb in verbs.OrderBy(NameOf, StringComparer.CurrentCultureIgnoreCase))
         {
-            _context.AddElement(menu, WgMakeVerbRow(verb));
+            WgInsertVerb(menu, verb, WgMakeVerbRow(verb), (a, b) => string.Compare(NameOf(a), NameOf(b), StringComparison.CurrentCultureIgnoreCase));
         }
+
+        string NameOf(Verb verb) => _wgVerbs.NameOf(verb, _wgVerbs.EntryOf(verb));
+    }
+
+    /// <summary>Adds a verb's row to a submenu at its place among the verbs there. Rows that open more stay below.</summary>
+    private void WgInsertVerb(ContextMenuPopup menu, Verb verb, VerbMenuElement element, Comparison<Verb> compare)
+    {
+        var index = 0;
+        for (var i = 0; i < menu.MenuBody.ChildCount; i++)
+        {
+            if (menu.MenuBody.GetChild(i) is not VerbMenuElement { Verb: { } other })
+                continue;
+
+            if (compare(verb, other) < 0)
+                break;
+
+            index = i + 1;
+        }
+
+        _context.WgAddElement(menu, menu.MenuBody, element, index);
     }
 
     /// <summary>The short staff actions for this kind of target with the verbs on offer for them.</summary>

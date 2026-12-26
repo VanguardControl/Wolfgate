@@ -1,15 +1,21 @@
 #nullable enable
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using System.Reflection;
 using Content.Client._Onyx.Medical.HealthAnalyzer;
 using Content.Client._WG.FontAwesome;
+using Content.Client._WG.Stylesheets;
 using Content.Client._WG.VerbMenu;
 using Content.Client.ContextMenu.UI;
 using Content.Client.Verbs.UI;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Server.Administration.Managers;
+using Content.Shared._WG.CCVar;
 using Content.Shared._WG.VerbMenu;
+using Content.Shared.Hands.Components;
+using Content.Shared.Input;
+using Content.Shared.Storage;
 using Content.Shared.Verbs;
 using Robust.Client.Graphics;
 using Robust.Client.Input;
@@ -47,6 +53,25 @@ public sealed class WGVerbMenuTest : InteractionTest
 - type: entity
   id: WGVerbMenuTestBlock
   name: verb menu test block
+
+- type: entity
+  id: WGVerbMenuTestZebra
+  name: late zebra
+
+- type: entity
+  id: WGVerbMenuTestYak
+  name: late yak
+
+- type: entity
+  parent: BaseStorageItem
+  id: WGVerbMenuTestBag
+  name: late bag
+  components:
+  - type: Storage
+    maxItemSize: Huge
+    quickInsert: true
+    grid:
+    - 0,0,9,9
 ";
 
     /// <summary>Opens the menu on a human and waits for the server's verbs.</summary>
@@ -79,8 +104,8 @@ public sealed class WGVerbMenuTest : InteractionTest
     }
 
     /// <summary>
-    /// Every name the menu knows fits whole on a quick button, whatever stands beside it and at every usual UI scale. One
-    /// that can't ends with an ellipsis and has a tooltip.
+    /// Every name the menu knows fits whole on a quick button, second line included, whatever stands beside it, at every
+    /// usual UI scale and in every skin. One that can't ends with an ellipsis and has a tooltip.
     /// </summary>
     [Test]
     public async Task QuickNamesFit()
@@ -88,6 +113,7 @@ public sealed class WGVerbMenuTest : InteractionTest
         const string tooLong = "An Action With A Name That Nobody Could Ever Fit On A Button Of This Menu";
         var config = Client.ResolveDependency<IConfigurationManager>();
         var scale = config.GetCVar(CVars.DisplayUIScale);
+        var style = config.GetCVar(WolfgateCVars.UiStyle);
         var names = new List<string>();
         await Client.WaitPost(() =>
         {
@@ -106,9 +132,15 @@ public sealed class WGVerbMenuTest : InteractionTest
         var rows = longest.Select(name => new[] { "Examine", "Use", name, "Point" }).Append(longest.Take(4).ToArray()).ToList();
         try
         {
+            foreach (var skin in WolfgateSkins.All)
             foreach (var uiScale in new[] { 0.75f, 1f, 1.25f, 1.5f })
             {
-                await Client.WaitPost(() => config.SetCVar(CVars.DisplayUIScale, uiScale));
+                var where = $"at scale {uiScale} in {skin.Id}";
+                await Client.WaitPost(() =>
+                {
+                    config.SetCVar(WolfgateCVars.UiStyle, skin.Id);
+                    config.SetCVar(CVars.DisplayUIScale, uiScale);
+                });
                 await OpenOnHuman();
                 foreach (var row in rows)
                 {
@@ -118,9 +150,10 @@ public sealed class WGVerbMenuTest : InteractionTest
                         for (var i = 0; i < row.Length; i++)
                         {
                             var label = Name(Top.Quick[i]);
-                            Assert.That(label.Text?.Replace('\n', ' '), Is.EqualTo(row[i]), $"At scale {uiScale}");
+                            Assert.That(label.Text?.Replace('\n', ' '), Is.EqualTo(row[i]), where);
                             Assert.That(Top.Quick[i].Cut, Is.False, row[i]);
-                            Assert.That(WidestLine(label), Is.GreaterThan(0).And.LessThanOrEqualTo(label.PixelSize.X), $"{row[i]} at scale {uiScale}");
+                            Assert.That(WidestLine(label), Is.GreaterThan(0).And.LessThanOrEqualTo(label.PixelSize.X), $"{row[i]} {where}");
+                            CheckHeight(Top.Quick[i], label, $"{row[i]} {where}");
                         }
                     }));
                 }
@@ -137,9 +170,10 @@ public sealed class WGVerbMenuTest : InteractionTest
                     Assert.That(Name(button).Text, Does.EndWith("\u2026"));
                     Assert.That(WidestLine(Name(button)), Is.LessThanOrEqualTo(Name(button).PixelSize.X));
                     Assert.That(button.ToolTip, Is.EqualTo(tooLong));
+                    Assert.Multiple(() => CheckHeight(button, Name(button), $"A cut name {where}"));
                 });
 
-                await CheckStaffHeader(uiScale);
+                await CheckStaffHeader(where);
                 await Client.WaitPost(() => Context.Close());
             }
         }
@@ -147,13 +181,31 @@ public sealed class WGVerbMenuTest : InteractionTest
         {
             await Client.WaitPost(() =>
             {
+                config.SetCVar(WolfgateCVars.UiStyle, style);
                 config.SetCVar(CVars.DisplayUIScale, scale);
                 Context.Close();
             });
         }
 
+        // All lines of the name, as high as the font draws them, inside the label and everything around it up to the row.
+        void CheckHeight(WGVerbQuickButton button, Label label, string what)
+        {
+            var lines = label.Text!.Split('\n').Length;
+            Assert.That(label.PixelSize.Y, Is.GreaterThanOrEqualTo(TextHeight(label, lines) - 1), $"{what}: the text is higher than its label.");
+
+            var top = label.GlobalPixelPosition.Y;
+            var row = button.Parent!;
+            for (var parent = label.Parent; parent != null; parent = parent.Parent)
+            {
+                Assert.That(top, Is.GreaterThanOrEqualTo(parent.GlobalPixelPosition.Y - 1), $"{what}: cut above by {parent.GetType().Name}.");
+                Assert.That(top + label.PixelSize.Y, Is.LessThanOrEqualTo(parent.GlobalPixelPosition.Y + parent.PixelSize.Y + 1), $"{what}: cut below by {parent.GetType().Name}.");
+                if (parent == row)
+                    break;
+            }
+        }
+
         // The lines staff get: all inside the header, with the number whole even beside the longest username.
-        async Task CheckStaffHeader(float uiScale)
+        async Task CheckStaffHeader(string where)
         {
             const string number = "#602150, ";
             var staff = number + new string('W', 32);
@@ -173,8 +225,9 @@ public sealed class WGVerbMenuTest : InteractionTest
                     {
                         var top = lines[i].GlobalPosition.Y;
                         var above = i == 0 ? header.GlobalPosition.Y : lines[i - 1].GlobalPosition.Y + lines[i - 1].Height;
-                        Assert.That(top, Is.GreaterThanOrEqualTo(above - 0.5f), $"Line {i} at scale {uiScale}");
-                        Assert.That(top + lines[i].Height, Is.LessThanOrEqualTo(header.GlobalPosition.Y + height + 0.5f), $"Line {i} at scale {uiScale}");
+                        Assert.That(top, Is.GreaterThanOrEqualTo(above - 0.5f), $"Line {i} {where}");
+                        Assert.That(top + lines[i].Height, Is.LessThanOrEqualTo(header.GlobalPosition.Y + height + 0.5f), $"Line {i} {where}");
+                        Assert.That(lines[i].PixelSize.Y, Is.GreaterThanOrEqualTo(TextHeight(lines[i], 1) - 1), $"Line {i} {where}");
                     }
 
                     Assert.That(TextWidth(lines[1], lines[1].Text), Is.LessThan(lines[1].PixelSize.X), "The distance is cut.");
@@ -208,6 +261,14 @@ public sealed class WGVerbMenuTest : InteractionTest
             return label.Text!.Split('\n').Max(line => TextWidth(label, line));
         }
 
+        int TextHeight(Control label, int lines)
+        {
+            Assert.That(label.TryGetStyleProperty<Font>(Label.StylePropertyFont, out var font));
+            var height = font!.GetHeight(label.UIScale) + (lines - 1) * font.GetLineHeight(label.UIScale);
+            Assert.That(height, Is.Positive);
+            return height;
+        }
+
         int TextWidth(Control label, string text)
         {
             Assert.That(label.TryGetStyleProperty<Font>(Label.StylePropertyFont, out var font));
@@ -215,76 +276,344 @@ public sealed class WGVerbMenuTest : InteractionTest
         }
     }
 
-    /// <summary>However often the server answers, what is on show keeps its place, headings that came late included.</summary>
-    [Test]
-    public async Task SeveralAnswersMoveNothing()
+    private EntityMenuUIController List => UiMan.GetUIController<EntityMenuUIController>();
+
+    private LineEdit? ListSearch => Context.RootMenu.Top.Children.OfType<LineEdit>().SingleOrDefault();
+
+    /// <summary>A key as the keyboard sends it, before any binding.</summary>
+    private void Type(Keyboard.Key key, bool repeat = false)
     {
-        await OpenOn(Block);
-        var medical = new List<Verb>();
-        await Client.WaitPost(() =>
-        {
-            foreach (var text in new[] { "cpr-verb", "stethoscope-verb", "surgery-verb-text" })
-            {
-                medical.Add(Late(Loc(text)));
-            }
-        });
+        InputManager.KeyDown(new KeyEventArgs(key, repeat, false, false, false, false, 0));
+        InputManager.KeyUp(new KeyEventArgs(key, false, false, false, false, false, 0));
+    }
 
-        await Answer(new InteractionVerb { Text = "late interaction" });
-        await Answer(medical[0], new EquipmentVerb { Text = "late equipment" });
+    /// <summary>Typing narrows the list of things, groups included, and Escape clears the text before it closes the list.</summary>
+    [Test]
+    public async Task TypingNarrowsTheList()
+    {
+        var zebras = new[] { await SpawnTarget("WGVerbMenuTestZebra"), await SpawnTarget("WGVerbMenuTestZebra") };
+        var yak = await SpawnTarget("WGVerbMenuTestYak");
         await Client.WaitAssertion(() =>
         {
-            // Two headings that both came late, one below the other: the case this is about.
-            var titles = Titles();
-            Assert.That(titles.Last(), Is.EqualTo(Loc("wg-verb-menu-group-equipment")));
-            Assert.That(titles, Does.Contain(Loc("wg-verb-menu-group-medical")));
-        });
+            var root = Context.RootMenu;
+            List.OpenRootMenu(new List<EntityUid> { CEntMan.GetEntity(zebras[0]), CEntMan.GetEntity(zebras[1]), CEntMan.GetEntity(yak) });
+            var group = root.MenuBody.Children.OfType<EntityMenuElement>().Single(row => row.Count == 2);
+            var single = root.MenuBody.Children.OfType<EntityMenuElement>().Single(row => row.Entity == CEntMan.GetEntity(yak));
+            Assert.That(ListSearch, Is.Null, "A short list shows the field before anybody types.");
 
-        await Answer(medical[1], new EquipmentVerb { Text = "late armor" });
-        await Answer(medical[2], new AlternativeVerb { Text = "late option" }, new InteractionVerb { Text = "late again" });
-        await Client.WaitAssertion(() =>
-        {
-            Assert.That(Titles().Count(title => title == Loc("wg-verb-menu-more")), Is.EqualTo(1));
-            Context.Close();
-        });
+            Type(Keyboard.Key.W, repeat: true);
+            Assert.That(ListSearch, Is.Null, "A key held since before the list opened typed.");
 
-        List<string> Titles()
+            Type(Keyboard.Key.Z);
+            var field = ListSearch!;
+            Assert.That(field.Text, Is.EqualTo("z"));
+            Assert.That(UiMan.KeyboardFocused, Is.SameAs(field), "The rest of the typing would reach the game.");
+            Assert.That(group.Visible, "The search hid a group that fits.");
+            Assert.That(single.Visible, Is.False, "The search left what doesn't fit.");
+
+            // As after a click on a row, which takes the focus.
+            UiMan.ReleaseKeyboardFocus();
+            Type(Keyboard.Key.E);
+            Assert.That(field.Text, Is.EqualTo("ze"));
+            UiMan.ReleaseKeyboardFocus();
+            Type(Keyboard.Key.BackSpace);
+            Assert.That(field.Text, Is.EqualTo("z"));
+
+            Type(Keyboard.Key.Escape);
+            Assert.That(root.Visible, "Escape closed the list before the text was empty.");
+            Assert.That(field.Text, Is.Empty);
+            Assert.That(group.Visible && single.Visible, "Escape didn't bring the rows back.");
+
+            Type(Keyboard.Key.Escape);
+            Assert.That(root.Visible, Is.False, "The second Escape didn't close the list.");
+            Assert.That(root.Top.ChildCount, Is.Zero, "The field stayed in the menu.");
+            Assert.That(UiMan.KeyboardFocused, Is.Null);
+        });
+    }
+
+    /// <summary>A list long enough to scroll shows the search from the start.</summary>
+    [Test]
+    public async Task ALongListShowsItsSearch()
+    {
+        var blocks = new List<NetEntity>();
+        for (var i = 0; i <= ContextMenuPopup.MaxItemsBeforeScroll; i++)
         {
-            return Verbs.OpenMenu!.MenuBody.Children.OfType<WGVerbMenuHeading>().Select(heading => heading.Title).ToList();
+            blocks.Add(await SpawnTarget(Block));
         }
 
-        async Task Answer(params Verb[] verbs)
+        await Client.WaitAssertion(() =>
         {
-            var before = new List<(Control Row, int Index, float Y)>();
-            await Client.WaitPost(() =>
-            {
-                var menu = Verbs.OpenMenu!;
-                before.AddRange(menu.MenuBody.Children
-                    .Where(row => row is VerbMenuElement or WGVerbMenuHeading)
-                    .Select(row => (row, row.GetPositionInParent(), row.Position.Y)));
-                Verbs.AddServerVerbs(verbs.ToList(), menu);
-            });
-            await RunTicks(5);
+            List.OpenRootMenu(blocks.Select(block => CEntMan.GetEntity(block)).ToList());
+            Assert.That(ListSearch, Is.Not.Null);
+            Assert.That(UiMan.KeyboardFocused, Is.Null, "The field took the keyboard before anybody typed.");
+            Context.Close();
+        });
+    }
+
+    /// <summary>Ctrl and a click pick one thing after another out of a group; what was picked or is gone drops out.</summary>
+    [Test]
+    public async Task CtrlPicksWithoutClosing()
+    {
+        var bars = new List<NetEntity>();
+        for (var i = 0; i < 3; i++)
+        {
+            bars.Add(await SpawnTarget("Crowbar"));
+        }
+
+        var block = await SpawnTarget(Block);
+        var system = Client.System<Content.Client.Verbs.VerbSystem>();
+        var visibility = system.Visibility;
+        EntityMenuElement group = default!;
+        try
+        {
             await Client.WaitAssertion(() =>
             {
-                var body = Verbs.OpenMenu!.MenuBody;
-                Assert.Multiple(() =>
-                {
-                    foreach (var (row, index, y) in before)
-                    {
-                        Assert.That(row.Parent, Is.SameAs(body), "A row on show was replaced.");
-                        Assert.That(row.GetPositionInParent(), Is.EqualTo(index), "A row on show has others above it now.");
-                        Assert.That(row.Position.Y, Is.EqualTo(y).Within(0.5f), "A row on show moved.");
-                    }
+                // The test's player can't examine, so nothing would stay listed.
+                system.Visibility = MenuVisibility.NoFov;
+                List.OpenRootMenu(bars.Append(block).Select(entity => CEntMan.GetEntity(entity)).ToList());
+                group = Context.RootMenu.MenuBody.Children.OfType<EntityMenuElement>().Single(row => row.Count == 3);
+                Context.OpenSubMenu(group);
+                Pick(bars[0]);
+            });
+            await RunTicks(15);
+            await Server.WaitAssertion(() => Assert.That(HandSys.IsHolding(SPlayer, SEntMan.GetEntity(bars[0])), "The click picked nothing up."));
+            await Client.WaitAssertion(() =>
+            {
+                Assert.That(Context.RootMenu.Visible, "The list closed.");
+                Assert.That(group.SubMenu!.Visible, "The group closed.");
+                Assert.That(Listed(bars[0]), Is.False, "What was picked is still listed.");
+                Assert.That(Listed(bars[1]) && Listed(bars[2]));
 
-                    foreach (var verb in verbs)
-                    {
-                        Assert.That(body.Children.OfType<VerbMenuElement>().Count(row => row.Verb == verb), Is.EqualTo(1), verb.Text);
-                    }
-                });
+                // The hand is full, so nothing happens and the row stays.
+                Pick(bars[1]);
+            });
+            await RunTicks(15);
+            await Client.WaitAssertion(() => Assert.That(Listed(bars[1]), "What wasn't picked up dropped out."));
+
+            // Down to one the group stays open, and with the last it goes.
+            await Server.WaitPost(() => SEntMan.DeleteEntity(SEntMan.GetEntity(bars[1])));
+            await RunTicks(15);
+            await Client.WaitAssertion(() =>
+            {
+                Assert.That(Listed(bars[2]));
+                Assert.That(group.SubMenu!.Visible, "The group closed with one thing left in it.");
+            });
+            await Server.WaitPost(() => SEntMan.DeleteEntity(SEntMan.GetEntity(bars[2])));
+            await RunTicks(15);
+            await Client.WaitAssertion(() =>
+            {
+                Assert.That(group.Disposed);
+                Assert.That(Context.RootMenu.Visible);
+                Assert.That(Listed(block));
+            });
+        }
+        finally
+        {
+            await Client.WaitPost(() =>
+            {
+                InputManager.KeyUp(new KeyEventArgs(Keyboard.Key.Control, false, false, false, false, false, 0));
+                system.Visibility = visibility;
+                Context.Close();
             });
         }
     }
 
+    /// <summary>Clicks a listed thing with Ctrl held.</summary>
+    private void Pick(NetEntity entity)
+    {
+        InputManager.KeyDown(new KeyEventArgs(Keyboard.Key.Control, false, false, true, false, false, 0));
+        Context.OnContextKeyEvent?.Invoke(List.Elements[CEntMan.GetEntity(entity)],
+            new GUIBoundKeyEventArgs(ContentKeyFunctions.TryPullObject, BoundKeyState.Down, default, false, default, default));
+    }
+
+    private bool Listed(NetEntity entity)
+    {
+        return CEntMan.TryGetEntity(entity, out var uid) && List.Elements.TryGetValue(uid.Value, out var row) && !row.Disposed;
+    }
+
+    /// <summary>Opens the list on three crowbars and Ctrl-clicks them one after another.</summary>
+    private async Task PickThreeCrowbars(Func<List<NetEntity>, Task> check)
+    {
+        var bars = new List<NetEntity>();
+        for (var i = 0; i < 3; i++)
+        {
+            bars.Add(await SpawnTarget("Crowbar"));
+        }
+
+        var system = Client.System<Content.Client.Verbs.VerbSystem>();
+        var visibility = system.Visibility;
+        try
+        {
+            await Client.WaitPost(() =>
+            {
+                system.Visibility = MenuVisibility.NoFov;
+                List.OpenRootMenu(bars.Select(bar => CEntMan.GetEntity(bar)).ToList());
+            });
+            foreach (var bar in bars)
+            {
+                await Client.WaitPost(() => Pick(bar));
+                await RunSeconds(1); // a bag takes one thing after another with a short delay
+            }
+
+            await check(bars);
+        }
+        finally
+        {
+            await Client.WaitPost(() =>
+            {
+                InputManager.KeyUp(new KeyEventArgs(Keyboard.Key.Control, false, false, false, false, false, 0));
+                system.Visibility = visibility;
+                Context.Close();
+            });
+        }
+    }
+
+    /// <summary>With the active hand full, the next thing goes to a free hand; without one nothing happens.</summary>
+    [Test]
+    public async Task CtrlFillsTheFreeHand()
+    {
+        await Server.WaitPost(() => HandSys.AddHand(SPlayer, "wg-test-hand", HandLocation.Left));
+        await RunTicks(5);
+        await PickThreeCrowbars(async bars =>
+        {
+            await Server.WaitAssertion(() => Assert.Multiple(() =>
+            {
+                Assert.That(HandSys.IsHolding(SPlayer, SEntMan.GetEntity(bars[0])), "The first hand is empty.");
+                Assert.That(HandSys.IsHolding(SPlayer, SEntMan.GetEntity(bars[1])), "The free hand wasn't used.");
+                Assert.That(HandSys.IsHolding(SPlayer, SEntMan.GetEntity(bars[2])), Is.False);
+            }));
+            await Client.WaitAssertion(() => Assert.Multiple(() =>
+            {
+                Assert.That(Context.RootMenu.Visible, "The list closed.");
+                Assert.That(Listed(bars[0]) || Listed(bars[1]), Is.False, "What was picked is still listed.");
+                Assert.That(Listed(bars[2]), "With no free hand the row has to stay.");
+            }));
+        });
+    }
+
+    /// <summary>A bag in the active hand takes the things up itself, although another hand is free.</summary>
+    [Test]
+    public async Task CtrlFillsABagInHand()
+    {
+        var bag = await SpawnTarget("WGVerbMenuTestBag");
+        await Server.WaitPost(() =>
+        {
+            HandSys.AddHand(SPlayer, "wg-test-hand", HandLocation.Left);
+            Assert.That(HandSys.TryPickup(SPlayer, SEntMan.GetEntity(bag), Hands.ActiveHand!.Name, checkActionBlocker: false));
+        });
+        await RunTicks(5);
+        await PickThreeCrowbars(async bars =>
+        {
+            await Server.WaitAssertion(() =>
+            {
+                var storage = SEntMan.GetComponent<StorageComponent>(SEntMan.GetEntity(bag));
+                Assert.That(storage.Container.ContainedEntities, Is.EquivalentTo(bars.Select(bar => SEntMan.GetEntity(bar))), "The bag didn't take them.");
+                Assert.That(Hands.ActiveHandEntity, Is.EqualTo(SEntMan.GetEntity(bag)), "The hand was switched.");
+            });
+        });
+    }
+
+    /// <summary>However the server's answers come, headings and rows end up in the same order, which is the groups' own.</summary>
+    [Test]
+    public async Task LateRowsTakeTheirPlaces()
+    {
+        var target = await SpawnTarget(Block);
+        var orders = new List<List<string>>();
+
+        // One by one from the bottom up, all at once, and halves.
+        foreach (var sizes in new[] { new[] { 1, 1, 1, 1, 1, 1, 1, 1 }, new[] { 8 }, new[] { 5, 3 } })
+        {
+            await Client.WaitPost(() => Verbs.OpenVerbMenu(target));
+            await RunTicks(30);
+            await Client.WaitAssertion(() =>
+            {
+                var menu = Verbs.OpenMenu!;
+                var verbs = new List<Verb>
+                {
+                    Late("late b"),
+                    Late("late a"),
+                    new AlternativeVerb { Text = "late option", Category = VerbCategory.Rotate },
+                    new AlternativeVerb { Text = "late option" },
+                    new EquipmentVerb { Text = "late equipment" },
+                    Late(Loc("cpr-verb")),
+                    new InteractionVerb { Text = "late interaction b" },
+                    new InteractionVerb { Text = "late interaction a", Priority = 5 },
+                };
+                var from = 0;
+                foreach (var size in sizes)
+                {
+                    Verbs.AddServerVerbs(verbs.GetRange(from, size), menu);
+                    from += size;
+                }
+
+                var headings = menu.MenuBody.Children.OfType<WGVerbMenuHeading>().Where(heading => heading.Shown).Select(heading => heading.Title).ToList();
+                var groups = Client.System<WGVerbMenuSystem>().Groups.Select(group => Loc(group.Name)).ToList();
+                Assert.That(headings, Is.EqualTo(groups.Where(headings.Contains)), "The headings aren't in their order.");
+                Assert.That(headings, Has.Count.GreaterThanOrEqualTo(5));
+
+                foreach (var verb in verbs.Where(verb => verb.Category == null))
+                {
+                    var shown = menu.MenuBody.Children.OfType<VerbMenuElement>().Count(row => row.Verb == verb) + Top.Quick.Count(button => button.Verb == verb);
+                    Assert.That(shown, Is.EqualTo(1), verb.Text);
+                }
+
+                orders.Add(menu.MenuBody.Children.Where(row => row is not WGVerbMenuRoom)
+                    .Select(row => row is WGVerbMenuHeading heading ? heading.Title : (row as VerbMenuElement)?.Verb?.Text ?? "a category").ToList());
+                Context.Close();
+            });
+        }
+
+        Assert.That(orders[1], Is.EqualTo(orders[0]));
+        Assert.That(orders[2], Is.EqualTo(orders[0]));
+    }
+
+    /// <summary>The row under the pointer stays where it is on the screen while rows are added above it, and takes presses.</summary>
+    [Test]
+    public async Task TheRowUnderThePointerStays()
+    {
+        await OpenOn(Block);
+        VerbMenuElement row = default!;
+        await Client.WaitPost(() =>
+        {
+            var menu = Verbs.OpenMenu!;
+            Verbs.AddServerVerbs(new List<Verb> { Late("late held") }, menu);
+            row = Row(menu.MenuBody, "late held");
+
+            // Low enough that the menu can move up.
+            PopupContainer.SetPopupOrigin(menu, new Vector2(50, menu.Parent!.Height / 2));
+        });
+        await RunTicks(5);
+
+        // A few rows, and then more than the list shows at once.
+        try
+        {
+            foreach (var count in new[] { 3, 12 })
+            {
+                var y = 0f;
+                await Client.WaitPost(() =>
+                {
+                    y = row.GlobalPosition.Y;
+                    row.WgReadyAt = default;
+                    UiMan.SetHovered(row);
+                    Verbs.AddServerVerbs(Enumerable.Range(0, count).Select(i => (Verb) new InteractionVerb { Text = $"late {count} {i}" }).ToList(), Verbs.OpenMenu!);
+                });
+                await RunTicks(5);
+                await Client.WaitAssertion(() =>
+                {
+                    Assert.That(row.GlobalPosition.Y, Is.EqualTo(y).Within(1.5f), $"{count} rows above moved it.");
+                    Assert.That(row.WgReadyAt, Is.EqualTo(default(TimeSpan)), "A row that didn't move takes no press.");
+                });
+            }
+        }
+        finally
+        {
+            await Client.WaitPost(() =>
+            {
+                UiMan.SetHovered(null);
+                Context.Close();
+            });
+        }
+    }
     /// <summary>A quick button whose verb only just arrived runs nothing, and runs it once the wait is over.</summary>
     [Test]
     public async Task AQuickButtonWaitsForALateVerb()
@@ -327,7 +656,7 @@ public sealed class WGVerbMenuTest : InteractionTest
         }
     }
 
-    /// <summary>Verbs that arrive late move no row that is on show, and go into an open submenu without closing it.</summary>
+    /// <summary>Verbs that arrive late replace no row that is on show, and go into an open submenu without closing it.</summary>
     [Test]
     public async Task LateVerbsKeepRowsAndAnOpenSubMenu()
     {
@@ -342,7 +671,7 @@ public sealed class WGVerbMenuTest : InteractionTest
             Context.OpenSubMenu(opener);
             Assert.That(opener.SubMenu!.Visible, "The submenu didn't open.");
 
-            var before = menu.MenuBody.Children.Where(child => child is not WGVerbMenuRoom).Select(child => (child, child.GetPositionInParent())).ToList();
+            var before = menu.MenuBody.Children.Where(child => child is not WGVerbMenuRoom).ToList();
             Verbs.AddServerVerbs(new List<Verb>
             {
                 Late("late second", VerbCategory.Insert),
@@ -352,12 +681,7 @@ public sealed class WGVerbMenuTest : InteractionTest
 
             Assert.Multiple(() =>
             {
-                foreach (var (child, index) in before)
-                {
-                    Assert.That(child.Parent, Is.SameAs(menu.MenuBody), "A row on show was replaced.");
-                    Assert.That(child.GetPositionInParent(), Is.EqualTo(index), "A row on show moved.");
-                }
-
+                Assert.That(menu.MenuBody.Children.Where(before.Contains), Is.EqualTo(before), "Rows on show were replaced or changed places.");
                 Assert.That(opener.SubMenu!.Visible, "The open submenu was closed.");
                 Assert.That(opener.SubMenu.MenuBody.Children.OfType<VerbMenuElement>().Last().Verb?.Text, Is.EqualTo("late second"));
                 var shown = menu.MenuBody.Children.OfType<VerbMenuElement>().Select(row => row.Verb?.Text).ToList();
@@ -387,6 +711,12 @@ public sealed class WGVerbMenuTest : InteractionTest
             Verbs.AddServerVerbs(new List<Verb> { new InteractionVerb { Text = "late interaction" } }, Verbs.OpenMenu);
             Verbs.OpenVerbMenu(target);
             Assert.That(Verbs.OpenMenu!.MenuBody.Children.OfType<WGVerbMenuRoom>().Any(), "An answer with nothing new made it forget the room.");
+
+            // Two answers count together, however small the second one is.
+            Verbs.AddServerVerbs(new List<Verb> { new InteractionVerb { Text = "late interaction" }, new EquipmentVerb { Text = "late equipment" } }, Verbs.OpenMenu);
+            Verbs.AddServerVerbs(new List<Verb> { Late("late plain") }, Verbs.OpenMenu);
+            Verbs.OpenVerbMenu(target);
+            Assert.That(Verbs.OpenMenu!.MenuBody.Children.OfType<WGVerbMenuRoom>().Count(), Is.EqualTo(3), "The second answer replaced what the first one taught.");
             Context.Close();
         });
     }

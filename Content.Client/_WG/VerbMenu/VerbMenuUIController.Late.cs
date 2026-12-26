@@ -7,8 +7,7 @@ using Robust.Client.UserInterface;
 
 namespace Content.Client.Verbs.UI;
 
-// Puts the server's verbs into the open menu. No row on show moves: late rows go into room that was kept for them, or
-// below everything else.
+// Puts the server's verbs into the open menu, each at the place it always has.
 public sealed partial class VerbMenuUIController
 {
     /// <summary>How long a late row ignores presses, for a press that was meant for what was there before.</summary>
@@ -19,6 +18,9 @@ public sealed partial class VerbMenuUIController
 
     /// <summary>How many late rows each heading got the last time, by kind of entity and viewer.</summary>
     private readonly Dictionary<string, Dictionary<string, int>> _wgRooms = new();
+
+    /// <summary>How many late rows each heading got in the open menu, over all the server's answers.</summary>
+    private readonly Dictionary<string, int> _wgLateRows = new();
 
     /// <summary>
     ///     Add verbs from the server to <see cref="CurrentVerbs"/> and to the open menu.
@@ -86,10 +88,18 @@ public sealed partial class VerbMenuUIController
         popup.InvalidateMeasure();
     }
 
+    /// <summary>
+    /// Adds late rows at their fixed places, so a menu looks the same however late the server was. The row somebody is at
+    /// stays where it is on the screen if there is space, and rows that did move take no press for a moment.
+    /// </summary>
     private void WgAddLate(ContextMenuPopup popup, List<Verb> late)
     {
+        var before = popup.RowOffsets();
+        var held = popup.RowInUse();
         var dropped = WgBindQuick();
-        WgBindStaffRows(popup, late);
+        WgBindStaffRows(popup, late, before, ref held);
+        if (_wgCompact)
+            WgAddCompactQuick(popup);
         WgAddToSubMenus(late);
 
         var items = WgCollect(late.Concat(dropped).Distinct(), Array.Empty<VerbCategory>());
@@ -99,72 +109,32 @@ public sealed partial class VerbMenuUIController
         }
 
         WgLearnRoom(items);
-
-        // First the room that was kept, and the end of the last heading: nothing stands below either.
-        // The server can answer more than once, so a heading that came late counts like any other once it is on show.
-        var last = _wgSections.Count > 0 ? _wgSections[^1] : null;
-        var left = new List<(WGVerbGroupPrototype Group, WgItem Item)>();
         foreach (var group in _wgVerbs.Groups)
         {
-            if (!items.TryGetValue(group.ID, out var rows))
+            if (!items.TryGetValue(group.ID, out var rows) || rows.Count == 0)
                 continue;
 
-            var section = _wgSections.Find(section => section.Group == group);
+            var section = _wgSections.Find(section => section.Group == group) ?? WgAddSection(popup, group);
             foreach (var item in WgSort(rows))
             {
-                if (section is { Room.Count: > 0 })
-                    WgFillRoom(popup, section, WgMakeRow(item));
-                else if (section != null && last != null && (section == last || last.Group == null))
-                    WgAppend(popup, last, WgMakeRow(item)); // without a group it is the one for more actions
-                else
-                    left.Add((group, item));
-            }
-        }
-
-        // Then new headings below, and one for what belongs under a heading further up.
-        var more = new List<WgItem>();
-        foreach (var (group, item) in left)
-        {
-            var section = _wgSections.Find(section => section.Group == group);
-            section ??= WgAddSection(popup, group, Loc.GetString(group.Name), group.Icon);
-            if (section != _wgSections[^1])
-            {
-                more.Add(item);
-                continue;
-            }
-
-            WgAppend(popup, section, WgMakeRow(item));
-        }
-
-        if (more.Count > 0)
-        {
-            var section = WgAddSection(popup, null, Loc.GetString("wg-verb-menu-more"), "ellipsis");
-            foreach (var item in more)
-            {
-                WgAppend(popup, section, WgMakeRow(item));
+                WgAddItem(popup, section, item);
             }
         }
 
         WgDropEmptyEnd(popup);
+        WgKeepStill(popup, held, before);
     }
 
-    /// <summary>Puts a row where room was kept, at exactly the height of that room.</summary>
-    private void WgFillRoom(ContextMenuPopup popup, WgSection section, VerbMenuElement element)
+    /// <summary>Holds a row in its place on the screen, and makes the rows that moved wait like late ones.</summary>
+    private void WgKeepStill(ContextMenuPopup menu, Control? held, Dictionary<Control, float> before)
     {
-        var room = section.Room[0];
-        section.Room.RemoveAt(0);
-        section.Heading.Shown = true;
-
-        element.SetHeight = ContextMenuElement.ElementHeight;
-        element.RectClipContent = true;
-        if (element.Verb is { } verb)
-            element.ToolTip ??= _wgVerbs.NameOf(verb, _wgVerbs.EntryOf(verb));
-
-        var index = room.GetPositionInParent();
-        room.Orphan();
-        _context.WgAddElement(popup, popup.MenuBody, element, index);
-        if (section.Last == room)
-            section.Last = element;
+        var after = menu.RowOffsets();
+        var up = menu.HoldRow(held, before, after);
+        foreach (var (row, was) in before)
+        {
+            if (row is ContextMenuElement element && after.TryGetValue(row, out var now) && MathF.Abs(now - was - up) > 0.5f)
+                element.WgReadyAt = _context.WgNewRowsReadyAt;
+        }
     }
 
     /// <summary>Takes away room at the very end that nothing went into. Nothing stands below it.</summary>
@@ -185,13 +155,11 @@ public sealed partial class VerbMenuUIController
         foreach (var section in _wgSections)
         {
             section.Room.RemoveAll(room => room.Parent == null);
-            if (section.Last.Parent == null)
-                section.Last = body.GetChild(body.ChildCount - 1);
         }
     }
 
-    /// <summary>Turns greyed staff actions on where they stand.</summary>
-    private void WgBindStaffRows(ContextMenuPopup popup, List<Verb> late)
+    /// <summary>Turns greyed staff actions on where they stand. The new row takes over the place of the greyed one.</summary>
+    private void WgBindStaffRows(ContextMenuPopup popup, List<Verb> late, Dictionary<Control, float> offsets, ref Control? held)
     {
         foreach (var (id, old) in _wgStaffRows.ToArray())
         {
@@ -208,10 +176,14 @@ public sealed partial class VerbMenuUIController
             _context.WgAddElement(popup, popup.MenuBody, element, old.GetPositionInParent());
             foreach (var section in _wgSections)
             {
-                if (section.Last == old)
-                    section.Last = element;
+                if (section.Head == old)
+                    section.Head = element;
             }
 
+            if (offsets.Remove(old, out var offset))
+                offsets[element] = offset;
+            if (held == old)
+                held = element;
             if (_wgSelected == old)
                 WgSelect(popup, element);
             _context.WgRemove(old);
@@ -219,7 +191,7 @@ public sealed partial class VerbMenuUIController
     }
 
     /// <summary>
-    /// Adds late verbs to the submenus that were already made, at their end. One that wasn't made yet finds them when it
+    /// Adds late verbs to the submenus that were already made, at their places. One that wasn't made yet finds them when it
     /// is, and an open one stays open.
     /// </summary>
     private void WgAddToSubMenus(List<Verb> late)
@@ -245,7 +217,10 @@ public sealed partial class VerbMenuUIController
             && _wgCategories.TryGetValue(VerbCategory.Smite.Text, out var row)
             && row.MadeSubMenu is { Disposed: false } menu)
         {
+            var before = menu.RowOffsets();
+            var held = menu.RowInUse();
             WgAddTricks(menu, tricks);
+            WgKeepStill(menu, held, before);
             WgSearchLate(menu, tricks);
         }
     }
@@ -266,8 +241,17 @@ public sealed partial class VerbMenuUIController
         // Rows added in this pass have no submenu yet, and will find their verbs by themselves.
         if (_wgCategories.TryGetValue(category.Text, out var row))
         {
-            if (known.Contains(category.Text) && row.MadeSubMenu is { Disposed: false } menu)
-                _context.AddElement(menu, WgMakeCategoryVerb(category, verb, WgDrawsIcons(category)));
+            if (!known.Contains(category.Text) || row.MadeSubMenu is not { Disposed: false } menu)
+                return;
+
+            var before = menu.RowOffsets();
+            var held = menu.RowInUse();
+            var element = WgMakeCategoryVerb(category, verb, WgDrawsIcons(category));
+            if (category.Columns > 1)
+                _context.AddElement(menu, element); // icons side by side would all shift
+            else
+                WgInsertVerb(menu, verb, element, (a, b) => a.CompareTo(b));
+            WgKeepStill(menu, held, before);
             return;
         }
 
@@ -292,13 +276,12 @@ public sealed partial class VerbMenuUIController
         if (_wgRooms.Count >= WgMaxRoomKeys && !_wgRooms.ContainsKey(_wgRoomKey))
             _wgRooms.Clear();
 
-        var room = new Dictionary<string, int>();
         foreach (var (group, rows) in items)
         {
             if (rows.Count > 0)
-                room[group] = Math.Min(rows.Count, WgMaxRoom);
+                _wgLateRows[group] = Math.Min(_wgLateRows.GetValueOrDefault(group) + rows.Count, WgMaxRoom);
         }
 
-        _wgRooms[_wgRoomKey] = room;
+        _wgRooms[_wgRoomKey] = new Dictionary<string, int>(_wgLateRows);
     }
 }
