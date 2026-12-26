@@ -94,7 +94,6 @@ Monolith's and Wolfgate's contributors to `Resources/Credits/GitHub.txt` and kee
   - v4.2.2 runs on a Node version GitHub dropped
   - v4.1.0 runs on a Node version GitHub dropped
   - v4 runs on a Node version GitHub dropped
-  - a pull request that changes what the Shipyard tests check gets them as one more shard
   - split the integration tests over nine runners; each runs one shard of the plan in shards.json
   - the compile job built once; shards unpack its binaries
   - unit tests run once, on the shard the plan gives them
