@@ -10,6 +10,7 @@ Module containing ships made by the Wolfgate community
 ### Prototypes
 
 - [`Resources/Prototypes/_WG/Community/akula.yml`](../../../Resources/Prototypes/_WG/Community/akula.yml)
+- [`Resources/Prototypes/_WG/Community/aperta.yml`](../../../Resources/Prototypes/_WG/Community/aperta.yml)
 - [`Resources/Prototypes/_WG/Community/bonita.yml`](../../../Resources/Prototypes/_WG/Community/bonita.yml)
 - [`Resources/Prototypes/_WG/Community/botania.yml`](../../../Resources/Prototypes/_WG/Community/botania.yml)
 - [`Resources/Prototypes/_WG/Community/commuter.yml`](../../../Resources/Prototypes/_WG/Community/commuter.yml)
@@ -28,6 +29,7 @@ Module containing ships made by the Wolfgate community
 ### Shared maps
 
 - [`Resources/SharedMaps/_WG/Community/akula.yml`](../../../Resources/SharedMaps/_WG/Community/akula.yml)
+- [`Resources/SharedMaps/_WG/Community/aperta.yml`](../../../Resources/SharedMaps/_WG/Community/aperta.yml)
 - [`Resources/SharedMaps/_WG/Community/bonita.yml`](../../../Resources/SharedMaps/_WG/Community/bonita.yml)
 - [`Resources/SharedMaps/_WG/Community/botania.yml`](../../../Resources/SharedMaps/_WG/Community/botania.yml)
 - [`Resources/SharedMaps/_WG/Community/commuter.yml`](../../../Resources/SharedMaps/_WG/Community/commuter.yml)
