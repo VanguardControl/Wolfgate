@@ -8,6 +8,7 @@ using Content.Server.Administration.Managers;
 using Content.Shared._WG.Inspector;
 using Content.Shared.Administration;
 using Content.Shared.Administration.Logs;
+using Content.Shared.Contraband;
 using Content.Shared.Database;
 using Content.Shared.Power.Components;
 using Content.Shared.Tag;
@@ -40,9 +41,15 @@ public sealed class WGInspectorTest
   - type: Tag
     tags:
     - AirAlarm
+  - type: Contraband
+    allowedDepartments:
+    - Medical
 ";
 
     private static readonly WGInspectorPath Price = new("Battery", nameof(BatteryComponent.PricePerJoule));
+    private static readonly WGInspectorPath Departments = new("Contraband", nameof(ContrabandComponent.AllowedDepartments));
+
+    /// <summary>Marked for View Variables as something to look at only.</summary>
     private static readonly WGInspectorPath Tags = new("Tag", nameof(TagComponent.Tags));
 
     /// <summary>Text that isn't a number, or not a real one, leaves the value alone and says why; a good one is written and undone.</summary>
@@ -111,31 +118,34 @@ public sealed class WGInspectorTest
         {
             var uid = entMan.SpawnEntity(Thing, map.GridCoords);
             var net = entMan.GetNetEntity(uid);
-            var tags = entMan.System<TagSystem>();
-            void Check(bool alarm, bool core)
+            void Check(string entries)
             {
-                Assert.That(tags.HasTag(uid, "AirAlarm"), Is.EqualTo(alarm));
-                Assert.That(tags.HasTag(uid, "AICoreElectronics"), Is.EqualTo(core));
+                Assert.That(Entries(inspector, session, net), Is.EqualTo(entries));
             }
 
-            var unknown = inspector.TryChange(session, new WGInspectorChangeRequest { Entity = net, Path = Tags, Op = WGInspectorOp.Add, Text = "WGNoSuchTag" });
-            Assert.That(unknown.Ok, Is.False, "A tag that doesn't exist was added.");
+            Check("Medical");
+            var looked = inspector.TryChange(session, new WGInspectorChangeRequest { Entity = net, Path = Tags, Op = WGInspectorOp.Add, Text = "AICoreElectronics" });
+            Assert.That(looked.Ok, Is.False, "A list that is only there to look at was changed.");
 
-            var added = inspector.TryChange(session, new WGInspectorChangeRequest { Entity = net, Path = Tags, Op = WGInspectorOp.Add, Text = "AICoreElectronics" });
+            var unknown = inspector.TryChange(session, new WGInspectorChangeRequest { Entity = net, Path = Departments, Op = WGInspectorOp.Add, Text = "WGNoSuchDepartment" });
+            Assert.That(unknown.Ok, Is.False, "A department that doesn't exist was added.");
+            Assert.That(unknown.Text, Does.Contain("WGNoSuchDepartment"), "It was refused for another reason.");
+
+            var added = inspector.TryChange(session, new WGInspectorChangeRequest { Entity = net, Path = Departments, Op = WGInspectorOp.Add, Text = "Security" });
             Assert.That(added.Ok, Is.True, added.Text);
-            Check(true, true);
+            Check("Medical, Security");
 
-            var entry = Tags.Below("=AirAlarm");
-            var stale = inspector.TryChange(session, new WGInspectorChangeRequest { Entity = net, Path = entry, Op = WGInspectorOp.Remove, Expected = "AirAlarmElectronics" });
+            var entry = Departments.Below("=Medical");
+            var stale = inspector.TryChange(session, new WGInspectorChangeRequest { Entity = net, Path = entry, Op = WGInspectorOp.Remove, Expected = "Security" });
             Assert.That(stale.Ok, Is.False, "An entry that reads differently by now was removed.");
 
-            var removed = inspector.TryChange(session, new WGInspectorChangeRequest { Entity = net, Path = entry, Op = WGInspectorOp.Remove, Expected = "AirAlarm" });
+            var removed = inspector.TryChange(session, new WGInspectorChangeRequest { Entity = net, Path = entry, Op = WGInspectorOp.Remove, Expected = "Medical" });
             Assert.That(removed.Ok, Is.True, removed.Text);
-            Check(false, true);
+            Check("Security");
 
             Assert.That(inspector.TryUndo(session, inspector.LastChange(session)!.Value).Ok, Is.True);
             Assert.That(inspector.TryUndo(session, inspector.LastChange(session)!.Value).Ok, Is.True);
-            Check(true, false);
+            Check("Medical");
 
             entMan.DeleteEntity(uid);
         });
@@ -166,13 +176,15 @@ public sealed class WGInspectorTest
             var broken = new WGInspectorViewRequest { Entity = net, Component = "Tag", Search = null!, Open = null!, Pins = new List<WGInspectorPath> { null! } };
             Assert.That(inspector.View(session, broken)!.Rows, Is.Not.Empty);
 
-            // Another tag added after the change must survive its undo.
-            var add = new WGInspectorChangeRequest { Entity = net, Path = Tags, Op = WGInspectorOp.Add, Text = "AICoreElectronics" };
+            // An entry added after the change must survive its undo.
+            var add = new WGInspectorChangeRequest { Entity = net, Path = Departments, Op = WGInspectorOp.Add, Text = "Security" };
+            var added = inspector.TryChange(session, add);
+            Assert.That(added.Ok, Is.True, added.Text);
+            var first = inspector.LastChange(session)!.Value;
+            add.Text = "Engineering";
             Assert.That(inspector.TryChange(session, add).Ok, Is.True);
-            var tags = entMan.System<TagSystem>();
-            tags.AddTag(uid, "AirAlarmElectronics");
-            Assert.That(inspector.TryUndo(session, inspector.LastChange(session)!.Value).Ok, Is.False);
-            Assert.That(tags.HasTag(uid, "AirAlarmElectronics"), Is.True);
+            Assert.That(inspector.TryUndo(session, first).Ok, Is.False);
+            Assert.That(Entries(inspector, session, net), Is.EqualTo("Engineering, Medical, Security"));
 
             entMan.DeleteEntity(uid);
         });
@@ -476,6 +488,13 @@ public sealed class WGInspectorTest
 
         await pair.Server.WaitPost(() => entMan.DeleteEntity(uid));
         await pair.CleanReturnAsync();
+    }
+
+    /// <summary>What the list of departments reads as in the window.</summary>
+    private static string? Entries(WGInspectorSystem inspector, ICommonSession session, NetEntity net)
+    {
+        var view = inspector.View(session, new WGInspectorViewRequest { Entity = net, Component = Departments.Component })!;
+        return view.Rows.Single(row => row.Path.Key == Departments.Key).Value.Text;
     }
 
     /// <summary>Makes the pair's player a host and gives what the tests work with.</summary>
