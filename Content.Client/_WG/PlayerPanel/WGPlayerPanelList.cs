@@ -260,7 +260,7 @@ public sealed class WGPlayerPanelListRow : ContainerButton
     private readonly Label _title = new() { ClipText = true, HorizontalExpand = true };
     private readonly Label _state = new();
     private readonly Label _username = new() { ClipText = true, HorizontalExpand = true, StyleClasses = { StyleBase.StyleClassLabelSubText } };
-    private readonly Label _job = new() { ClipText = true, MaxWidth = 130, StyleClasses = { StyleBase.StyleClassLabelSubText } };
+    private readonly Label _job = new() { ClipText = true, HorizontalExpand = true, Align = Label.AlignMode.Right, StyleClasses = { StyleBase.StyleClassLabelSubText } };
 
     public WGPlayerPanelRow Row { get; private set; }
 

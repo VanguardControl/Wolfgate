@@ -96,7 +96,7 @@ public sealed partial class WGPlayerPanelWindow : FancyWindow
         frame.AddChild(_picture);
         frame.AddChild(_noPicture);
 
-        _name = new Label { StyleClasses = { StyleBase.StyleClassLabelHeading }, ClipText = true };
+        _name = new Label { StyleClasses = { StyleBase.StyleClassLabelHeading } };
         _username = new Label { StyleClasses = { StyleBase.StyleClassLabelSubText } };
         _open = new Label { StyleClasses = { StyleBase.StyleClassLabelSubText }, HorizontalExpand = true, Align = Label.AlignMode.Right, ClipText = true };
         var copy = SmallButton("copy", "wg-player-panel-copy", () =>
