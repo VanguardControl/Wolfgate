@@ -39,9 +39,10 @@ namespace Content.Client.Administration.Systems
                     ClientExclusive = true,
                 });
             }
-            // Inspect opens the body the player is in, so a ghost or a body they left keeps View Variables beside the panel.
+            // Inspect opens the player's own body, so a ghost, a body they left or one they only visit keeps View Variables beside the panel.
             var wgInspects = wgPlayer && !HasComp<Content.Shared.Ghost.GhostComponent>(args.Target)
-                && TryComp<MindContainerComponent>(args.Target, out var wgMind) && wgMind.HasMind;
+                && TryComp<MindContainerComponent>(args.Target, out var wgMind) && wgMind.HasMind
+                && !_wgPlayerPanel.IsVisited(args.Target);
             // WOLFGATE END
 
             // View variables verbs

@@ -340,7 +340,8 @@ public sealed class PlayerPanelTest
         var client = pair.Client;
         var map = await pair.CreateTestMap();
         var session = await Promote(pair);
-        EntityUid body = default, left = default, other = default;
+        var guest = await server.AddDummySession("WGPanelGuest");
+        EntityUid body = default, left = default, other = default, visited = default;
         var minds = server.System<SharedMindSystem>();
 
         await server.WaitPost(() =>
@@ -350,6 +351,10 @@ public sealed class PlayerPanelTest
             left = server.EntMan.SpawnAttachedTo(Human, map.GridCoords);
             server.PlayerMan.SetAttachedEntity(session, left);
             minds.TransferTo(minds.GetOrCreateMind(session.UserId), body);
+            // Somebody else is in a body that has a mind of its own.
+            visited = server.EntMan.SpawnAttachedTo(Human, map.GridCoords);
+            minds.TransferTo(minds.CreateMind(null, "Host"), visited);
+            minds.Visit(minds.GetOrCreateMind(guest.UserId), visited);
         });
         await pair.RunTicksSync(15);
 
@@ -357,6 +362,7 @@ public sealed class PlayerPanelTest
         {
             var verbs = client.System<SharedVerbSystem>();
             var me = pair.ToClientUid(body);
+            var visitedVerbs = verbs.GetLocalVerbs(pair.ToClientUid(visited), me, typeof(Verb)).OfType<VvVerb>().Select(verb => verb.Text).ToList();
             var mine = verbs.GetLocalVerbs(me, me, typeof(Verb)).OfType<VvVerb>().Select(verb => verb.Text).ToList();
             var former = verbs.GetLocalVerbs(pair.ToClientUid(left), me, typeof(Verb)).OfType<VvVerb>().Select(verb => verb.Text).ToList();
             var theirs = verbs.GetLocalVerbs(pair.ToClientUid(other), me, typeof(Verb)).OfType<VvVerb>().Select(verb => verb.Text).ToList();
@@ -367,6 +373,8 @@ public sealed class PlayerPanelTest
                 Assert.That(former, Is.EqualTo(new[] { loc.GetString("wg-player-panel-verb"), loc.GetString("view-variables") }),
                     "Inspect leads to the body they are in now, so the one they left keeps View Variables.");
                 Assert.That(theirs, Is.EqualTo(new[] { loc.GetString("view-variables") }));
+                Assert.That(visitedVerbs, Is.EqualTo(new[] { loc.GetString("wg-player-panel-verb"), loc.GetString("view-variables") }),
+                    "Inspect leads to the visitor's own body, so the one they visit keeps View Variables.");
             });
         });
 
