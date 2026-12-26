@@ -63,7 +63,7 @@ public sealed partial class WGWithinReachSystem : SharedWGWithinReachSystem
     public int SpotCount { get; private set; }
 
     /// <summary>The number of items in reach, without those in the player's bags.</summary>
-    public int Count { get; private set; }
+    public int Total { get; private set; }
 
     /// <summary>The player's body was left or changed.</summary>
     public event Action? PlayerChanged;
@@ -87,7 +87,7 @@ public sealed partial class WGWithinReachSystem : SharedWGWithinReachSystem
         _checks.Clear();
         Things.Clear();
         Places.Clear();
-        FloorCount = SpotCount = Count = 0;
+        FloorCount = SpotCount = Total = 0;
     }
 
     /// <summary>Whether a spot is still about in reach.</summary>
@@ -106,7 +106,7 @@ public sealed partial class WGWithinReachSystem : SharedWGWithinReachSystem
     {
         _pass++;
         _rechecks = 0;
-        FloorCount = SpotCount = Count = 0;
+        FloorCount = SpotCount = Total = 0;
         Things.Clear();
         _surfaces.Clear();
         _crates.Clear();
@@ -201,7 +201,7 @@ public sealed partial class WGWithinReachSystem : SharedWGWithinReachSystem
                     SpotCount++;
             }
 
-            Count++;
+            Total++;
             if (thing.Place.Kind == WGReachPlaceKind.Floor)
                 FloorCount++;
 
@@ -237,7 +237,7 @@ public sealed partial class WGWithinReachSystem : SharedWGWithinReachSystem
 
             See(item, new WGReachPlaceId(kind, storage), kindsChanged).AtSpot = false;
             if (kind != WGReachPlaceKind.Bag)
-                Count++;
+                Total++;
         }
     }
 

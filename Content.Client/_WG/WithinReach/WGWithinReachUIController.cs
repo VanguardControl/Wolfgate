@@ -307,8 +307,8 @@ public sealed partial class WGWithinReachUIController : UIController, IOnStateEn
         if (lot is <= WGWithinReachCVars.Always or >= WGWithinReachCVars.Never)
             lot = DefaultLot;
 
-        if (_reach.Count >= lot)
-            ShowTab(_reach.Count);
+        if (_reach.Total >= lot)
+            ShowTab(_reach.Total);
         else
             HideTab();
     }
@@ -347,7 +347,7 @@ public sealed partial class WGWithinReachUIController : UIController, IOnStateEn
 
         _others.RemoveAll(uid => EntityManager.Deleted(uid));
         window.SetOthers(_others, EntityManager);
-        window.SetCount(_reach.Count);
+        window.SetCount(_reach.Total);
         window.SetView(ShowsTiles());
         window.SetPlaces(_places, _place);
         window.SetTargets(_targets, _target);
@@ -361,7 +361,7 @@ public sealed partial class WGWithinReachUIController : UIController, IOnStateEn
         _places.Clear();
         if (_spot != null)
             _places.Add((WGReachPlaceId.Spot, Loc.GetString("wg-within-reach-place-spot"), _reach.SpotCount));
-        _places.Add((WGReachPlaceId.Everything, Loc.GetString("wg-within-reach-place-everything"), _reach.Count));
+        _places.Add((WGReachPlaceId.Everything, Loc.GetString("wg-within-reach-place-everything"), _reach.Total));
         _places.Add((WGReachPlaceId.Floor, Loc.GetString("wg-within-reach-place-floor"), _reach.FloorCount));
         foreach (var place in _reach.Places)
         {
@@ -473,7 +473,7 @@ public sealed partial class WGWithinReachUIController : UIController, IOnStateEn
         var count = _place.Kind == WGReachPlaceKind.Closed ? 0 : _rows.Count;
         var send = busy ? Loc.GetString("wg-within-reach-busy")
             : Loc.GetString(_place.Kind == WGReachPlaceKind.Bag ? "wg-within-reach-put-these" : "wg-within-reach-take-these", ("count", count));
-        window.SetFoot(room, send, !busy && count > 0 && _target != null, FindBelt(user) != null, !busy && _reach.Count > 0);
+        window.SetFoot(room, send, !busy && count > 0 && _target != null, FindBelt(user) != null, !busy && _reach.Total > 0);
     }
 
     /// <summary>Whether a run of this player is going on.</summary>
