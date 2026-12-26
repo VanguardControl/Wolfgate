@@ -1,12 +1,12 @@
 using System.Linq;
 using System.Numerics;
+using Content.Client._WG.UserInterface.Wheels;
 using Content.Client.UserInterface.Systems.Chat;
 using Content.Shared._WG.HelmLink;
 using Content.Shared._WG.ShipBody;
 using Content.Shared.Chat;
 using Content.Shared.Silicons.StationAi;
 using Robust.Client.Graphics;
-using Robust.Client.Input;
 using Robust.Client.Player;
 using Robust.Client.UserInterface;
 using Robust.Shared.Audio;
@@ -26,10 +26,8 @@ namespace Content.Client._WG.ShipBody;
 /// </summary>
 public sealed partial class WGShipBodyClientSystem : EntitySystem
 {
-    [Dependency] private IClyde _display = default!;
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IGameTiming _timing = default!;
-    [Dependency] private IInputManager _input = default!;
     [Dependency] private IOverlayManager _overlays = default!;
     [Dependency] private IPlayerManager _player = default!;
     [Dependency] private IPrototypeManager _prototype = default!;
@@ -162,12 +160,12 @@ public sealed partial class WGShipBodyClientSystem : EntitySystem
         options.Add(("rotate-right", Loc.GetString("wg-ship-body-again"), false));
         options.Add(("sun", Loc.GetString("wg-ship-body-rest"), false));
         options.Add(("heart-pulse", Loc.GetString(reflexes ? "wg-ship-body-reflexes-on" : "wg-ship-body-reflexes-off"), reflexes));
-        Open(options, picked =>
+        Open(options, null, (picked, at) =>
         {
             if (picked < Groups.Length)
             {
                 var group = Groups[picked].Group;
-                OpenGestures(Gestures(gesture => gesture.Group == group), target);
+                OpenGestures(Gestures(gesture => gesture.Group == group), target, at);
             }
             else if (picked == Groups.Length)
             {
@@ -185,10 +183,10 @@ public sealed partial class WGShipBodyClientSystem : EntitySystem
         });
     }
 
-    private void OpenGestures(List<WGShipGesturePrototype> gestures, EntityUid? target)
+    private void OpenGestures(List<WGShipGesturePrototype> gestures, EntityUid? target, Vector2? at = null)
     {
         var options = gestures.Select(gesture => (gesture.Icon, Label(gesture, target), false)).ToList();
-        Open(options, picked => Ask(gestures[picked].ID, target));
+        Open(options, at, (picked, _) => Ask(gestures[picked].ID, target));
     }
 
     /// <summary>A gesture's name, with what it would be about, or what it still needs.</summary>
@@ -204,11 +202,21 @@ public sealed partial class WGShipBodyClientSystem : EntitySystem
         return gesture.Target == WGGestureTarget.Maybe ? name : Loc.GetString("wg-ship-body-needs", ("gesture", name));
     }
 
-    private void Open(List<(string Icon, string Name, bool InUse)> options, Action<int> picked)
+    /// <summary>
+    /// Opens a wheel where another stood, or else where wheels open: in the middle for a click on the action, at the mouse for a key.
+    /// <paramref name="picked"/> is given the option and where this wheel stood, as a fraction of the screen.
+    /// </summary>
+    private void Open(List<(string Icon, string Name, bool InUse)> options, Vector2? at, Action<int, Vector2?> picked)
     {
         var wheel = new WGShipBodyWheel(options);
         int? choice = null;
-        wheel.OnPicked += option => choice = option;
+        Vector2? stood = null;
+        wheel.OnPicked += option =>
+        {
+            choice = option;
+            if (wheel.Parent is { } screen)
+                stood = (wheel.Position + wheel.Size / 2f) / screen.Size;
+        };
         wheel.OnClose += () =>
         {
             if (_wheel == wheel)
@@ -216,10 +224,13 @@ public sealed partial class WGShipBodyClientSystem : EntitySystem
 
             // The next wheel opens once this one is gone.
             if (choice is { } option)
-                picked(option);
+                picked(option, stood);
         };
         _wheel = wheel;
-        wheel.OpenCenteredAt(_input.MouseScreenPosition.Position / _display.ScreenSize);
+        if (at is { } place)
+            wheel.OpenCenteredAt(place);
+        else
+            WGWheelPlacement.Open(wheel);
     }
 
     private void OnTouch(WGShipTouchEvent msg)

@@ -6,7 +6,7 @@ using Robust.Shared.Prototypes;
 namespace Content.Server._WG.ShipBody;
 
 /// <summary>On a ship with a mind in it: what the server keeps about its body. Not saved.</summary>
-[RegisterComponent, UnsavedComponent, Access(typeof(WGShipBodySystem))]
+[RegisterComponent, UnsavedComponent]
 public sealed partial class WGShipMindComponent : Component
 {
     /// <summary>The AI, or the body plugged into the helm. Null while nobody is the ship.</summary>

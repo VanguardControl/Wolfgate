@@ -433,6 +433,9 @@ public sealed class WGShipBodyTest
             Assert.That(body.TryTouch(crew, far, WGShipTouch.Shush), Is.True);
             Assert.That(mind.Shushed, Has.Count.EqualTo(1), "Asking twice for quiet left two entries.");
 
+            // With nobody in view, the way starts where the AI looks, outside the room.
+            entMan.DeleteEntity(crew);
+
             Assert.That(body.TryGesture(scene.Ai, "WGGesturePoint", table), Is.EqualTo(WGGestureResult.Shushed));
             Assert.That(body.TryGesture(scene.Ai, "WGGestureFollowMe", table), Is.EqualTo(WGGestureResult.Shushed));
             Assert.That(body.TryGesture(scene.Ai, Nod), Is.EqualTo(WGGestureResult.Done), "The shush reached the next room.");
