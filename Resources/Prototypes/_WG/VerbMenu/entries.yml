@@ -143,8 +143,8 @@
 # Staff
 - type: wgVerbEntry
   id: WGVerbPlayerPanel
-  texts: [ admin-player-actions-player-panel ]
-  literals: [ Player Panel ]
+  # By their text: the server's verb and the panel's own one have different strings, and only one of the two may be there.
+  literals: [ Open Player Panel, Player Panel ]
   name: wg-verb-menu-entry-player-panel
   group: WGVerbGroupStaff
   icon: user
