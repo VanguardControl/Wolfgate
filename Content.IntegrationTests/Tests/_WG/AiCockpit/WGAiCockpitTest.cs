@@ -66,6 +66,7 @@ public sealed class WGAiCockpitTest
             Assert.That(answers.WhyNot(brain, console), Is.EqualTo(WGAiRefusal.WireCut));
             entMan.System<SharedStationAiSystem>().SetWhitelistEnabled((console, entMan.GetComponent<StationAiWhitelistComponent>(console)), true);
             power.SetNeedsPower(console, true);
+            entMan.System<BatterySystem>().SetCharge(console, 0f); // a computer runs on its own battery for a while
         });
         await pair.RunTicksSync(60);
         await server.WaitAssertion(() => Assert.That(answers.WhyNot(brain, console), Is.EqualTo(WGAiRefusal.NoPower)));
