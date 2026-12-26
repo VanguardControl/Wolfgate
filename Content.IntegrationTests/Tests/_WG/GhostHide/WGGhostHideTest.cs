@@ -22,6 +22,7 @@ using Content.Shared.Radio;
 using Content.Shared.Radio.Components;
 using Robust.Client.GameObjects;
 using Robust.Client.UserInterface;
+using Robust.Server.Console;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Components;
 using Robust.Shared.Audio.Systems;
@@ -328,7 +329,7 @@ public sealed class WGGhostHideTest
         await server.WaitAssertion(() =>
         {
             Assert.That(admins.IsAdmin(viewer), Is.False);
-            Assert.That(admins.CanCommand(viewer, "ghosthides"), Is.False);
+            Assert.That(server.ResolveDependency<IConGroupController>().CanCommand(viewer, "ghosthides"), Is.False);
             var panel = new WGGhostHideEui();
             server.ResolveDependency<EuiManager>().OpenEui(panel, viewer);
             panel.HandleMessage(new WGGhostHideUndoMessage(new List<int> { entry.Id }));
