@@ -105,6 +105,40 @@ public sealed class WGAiEyeTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>A right-click on the core lists the core, and not the AI's own eye, which has the same name and stands over it.</summary>
+    [Test]
+    public async Task OwnEyeIsNoMenuEntryTest()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+
+        EntityUid core = default;
+        EntityUid brain = default;
+        await server.WaitPost(() =>
+        {
+            (core, brain) = SpawnAi(entMan, map.GridCoords);
+            server.PlayerMan.SetAttachedEntity(pair.Player!, brain);
+        });
+        await pair.RunSeconds(2);
+
+        EntityUid eye = default;
+        await server.WaitPost(() => eye = entMan.GetComponent<StationAiCoreComponent>(core).RemoteEntity!.Value);
+        var listed = await WGAiTestHelpers.RightClickMiddle(pair);
+        var clientCore = pair.ToClientUid(core);
+        var clientEye = pair.ToClientUid(eye);
+        await pair.Client.WaitAssertion(() =>
+        {
+            Assert.That(pair.Client.EntMan.HasComponent<WGAiEyeComponent>(clientEye), Is.True, "The client can't tell that it is an eye.");
+            Assert.That(listed, Does.Contain(clientCore), "An AI can't right-click its own core.");
+            Assert.That(listed, Does.Not.Contain(clientEye), "The AI's own eye is in its menu.");
+        });
+
+        await server.WaitPost(() => server.PlayerMan.SetAttachedEntity(pair.Player!, null));
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>
     /// A client that dropped the eye during a feed only predicts it again if the relay naming it is sent with it. The
     /// server used to send the eye alone.
