@@ -222,6 +222,22 @@ cvar or gauge so it can be checked on the test server.
   Gas and devices slow down together, so nothing overshoots, and a grid is back at full speed within 5 s of someone
   coming near. Grids with a reactor, turbine, TEG, gas extractor, gas sale point or crystallizer never slow down. Tests
   run it at 1.
+- A grid's atmos only counts up on most ticks. Whether it is paused, on a map and complete is asked when its step is due,
+  a grid where nothing changed skips the revalidate step, and the clock is read every 32 grid steps rather than on each
+  revalidate (`AtmosphereSystem.WGStepsPerLagCheck`).
+- The air leaves a body alone while it sleeps for want of a player near (`WGDormancySystem.BodySleeps`), as its breath,
+  blood and own heat regulation already stood still then. `wg.atmos.sleeping_bodies_keep_heat false` lets the air go on
+  cooling and hurting it.
+- Body upkeep from the 2026-12-26 live traces (155 players, about 1,590 bodies):
+  - `SharedBodySystem.WGKeptOrgans` keeps a body's organ list until a part or organ goes in or out, for the life tick and
+    blood regeneration. A handler of a container event should still walk the body.
+  - `PainSystem.WGRecovery` files only what hurts, by body. A body's parts recover together and its own pain is worked
+    out once a second, not once for each part.
+  - `ChemicalReactionSystem.WGPossible` checks only reactions whose reactants are all in the solution. Every change to a
+    solution used to sort all reactions of each reagent into a set and ask the container about every one.
+- A spreader that went to sleep is not queued again as well as by its waking, which left it in the queue twice. A puddle
+  over its limit with no free tile and no puddle beside it sleeps.
+- A dry drain searches for puddles only if its part of the grid holds one (`DrainSystem.WGPuddleMap`).
 - A vent or scrubber wakes its tile only in a cycle it moves gas (`wg.atmos.idle_devices_rest`). Upstream wakes it every
   cycle, so every powered one keeps atmos working on a room at rest.
 - Delta pressure no longer clears its empty damage queue every step. That took a lock each time, where a live trace put
@@ -547,6 +563,7 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
 - [`Content.Server/_WG/Performance/CEZLevelsSystem.WGGroundSample.cs`](CEZLevelsSystem.WGGroundSample.cs)
 - [`Content.Server/_WG/Performance/CrewManifestSystem.WGTickCache.cs`](CrewManifestSystem.WGTickCache.cs)
 - [`Content.Server/_WG/Performance/DockingSystem.WGPlacement.cs`](DockingSystem.WGPlacement.cs)
+- [`Content.Server/_WG/Performance/DrainSystem.WGPuddleMap.cs`](DrainSystem.WGPuddleMap.cs)
 - [`Content.Server/_WG/Performance/EntityRadiusHeaterSystem.WGSpread.cs`](EntityRadiusHeaterSystem.WGSpread.cs)
 - [`Content.Server/_WG/Performance/FireControlSystem.WGFireUi.cs`](FireControlSystem.WGFireUi.cs)
 - [`Content.Server/_WG/Performance/GasVentScrubberSystem.WGRest.cs`](GasVentScrubberSystem.WGRest.cs)
@@ -613,13 +630,18 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
 
 ### Shared
 
+- [`Content.Shared/_WG/Performance/BodyComponent.WGOrgans.cs`](../../../Content.Shared/_WG/Performance/BodyComponent.WGOrgans.cs)
 - [`Content.Shared/_WG/Performance/CESharedZLevelsSystem.WGRaised.cs`](../../../Content.Shared/_WG/Performance/CESharedZLevelsSystem.WGRaised.cs)
 - [`Content.Shared/_WG/Performance/CESharedZLevelsSystem.WGWallRegion.cs`](../../../Content.Shared/_WG/Performance/CESharedZLevelsSystem.WGWallRegion.cs)
+- [`Content.Shared/_WG/Performance/ChemicalReactionSystem.WGPossible.cs`](../../../Content.Shared/_WG/Performance/ChemicalReactionSystem.WGPossible.cs)
 - [`Content.Shared/_WG/Performance/FixtureDamageDealerSystem.WGPassSpread.cs`](../../../Content.Shared/_WG/Performance/FixtureDamageDealerSystem.WGPassSpread.cs)
 - [`Content.Shared/_WG/Performance/NavMapComponent.WGDelta.cs`](../../../Content.Shared/_WG/Performance/NavMapComponent.WGDelta.cs)
 - [`Content.Shared/_WG/Performance/NpcFactionMemberComponent.WGIndex.cs`](../../../Content.Shared/_WG/Performance/NpcFactionMemberComponent.WGIndex.cs)
 - [`Content.Shared/_WG/Performance/NpcFactionSystem.WGIndex.cs`](../../../Content.Shared/_WG/Performance/NpcFactionSystem.WGIndex.cs)
+- [`Content.Shared/_WG/Performance/PainSystem.WGRecovery.cs`](../../../Content.Shared/_WG/Performance/PainSystem.WGRecovery.cs)
+- [`Content.Shared/_WG/Performance/PassiveDamageSystem.WGPace.cs`](../../../Content.Shared/_WG/Performance/PassiveDamageSystem.WGPace.cs)
 - [`Content.Shared/_WG/Performance/RoofComponent.WGDelta.cs`](../../../Content.Shared/_WG/Performance/RoofComponent.WGDelta.cs)
+- [`Content.Shared/_WG/Performance/SharedBodySystem.WGOrgans.cs`](../../../Content.Shared/_WG/Performance/SharedBodySystem.WGOrgans.cs)
 - [`Content.Shared/_WG/Performance/SharedGravitySystem.WGRefresh.cs`](../../../Content.Shared/_WG/Performance/SharedGravitySystem.WGRefresh.cs)
 - [`Content.Shared/_WG/Performance/SharedGunSystem.WGLightSound.cs`](../../../Content.Shared/_WG/Performance/SharedGunSystem.WGLightSound.cs)
 - [`Content.Shared/_WG/Performance/SharedMoverController.WGAroundCollider.cs`](../../../Content.Shared/_WG/Performance/SharedMoverController.WGAroundCollider.cs)
@@ -667,6 +689,7 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGBeltJamTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGBeltJamTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGBluespaceGridSpreadTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGBluespaceGridSpreadTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGBodyQueueTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGBodyQueueTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Performance/WGBodyUpkeepTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGBodyUpkeepTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGBottomlessRegenTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGBottomlessRegenTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGChunkLoadSpreadTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGChunkLoadSpreadTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGCrewManifestBuildTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGCrewManifestBuildTest.cs)
@@ -930,9 +953,11 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
   - used range for the cleanup below
   - clear only the range this run used
 - [`Content.Server/Atmos/EntitySystems/AtmosphereSystem.Processing.cs`](../../Atmos/EntitySystems/AtmosphereSystem.Processing.cs)
+  - most grids have nothing changed, and reading the clock for each adds up
   - clearing takes a lock, and it is nearly always empty
   - reuse the grid atmosphere list instead of walking every grid each tick
-  - a grid nobody is near runs its atmos slower
+  - on most ticks a grid only counts up, so the checks below wait until its step is due
+  - the rest is checked above; time spent paused doesn't count
   - was AtmosTime
 - [`Content.Server/Atmos/EntitySystems/AutomaticAtmosSystem.cs`](../../Atmos/EntitySystems/AutomaticAtmosSystem.cs): unclaimed wrecks never need an atmosphere
 - [`Content.Server/Atmos/EntitySystems/BarotraumaSystem.cs`](../../Atmos/EntitySystems/BarotraumaSystem.cs)
@@ -998,8 +1023,10 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
   - each drain takes its own tick
   - each drain takes its own tick of the second, not all on one
   - an empty buffer has nothing to lose
+  - most empty drains have no puddle on their part of the grid
   - puddles are never in containers
   - a dry drain searches less often
+- [`Content.Server/Fluids/EntitySystems/PuddleSystem.cs`](../../Fluids/EntitySystems/PuddleSystem.cs): walled in and alone, it split off its overflow and took it back for ever; a wall or door that opens wakes it
 - [`Content.Server/GameTicking/Rules/GameRuleSystem.Utility.cs`](../../GameTicking/Rules/GameRuleSystem.Utility.cs): wizden#41390, was IsTileAirBlocked
 - [`Content.Server/Ghost/GhostSystem.cs`](../../Ghost/GhostSystem.cs)
   - see IsValidSpawnPosition
@@ -1168,7 +1195,9 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
   - create the grid's queues on first use
   - empty queues for a grid that just got its first spreader; no scan, so spreaders still waiting for MapInit are not queued twice
   - queue spreaders deferred from the previous pass
+  - one put to sleep earlier this tick is done, though its component goes at the tick's end
   - adding a SpreaderGrid mid-query is unsafe, so defer spreaders moving to a grid without one
+  - one that went to sleep queues itself when woken; queueing it here too left it in the queue twice
 - [`Content.Server/Station/Systems/StationJobsSystem.cs`](../../Station/Systems/StationJobsSystem.cs)
   - seconds until the job list may go out again
   - the job list goes to every player at most once a second
@@ -1278,19 +1307,26 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
 - [`Content.Shared/_Onyx/Targeting/TargetingSnapshotComponent.cs`](../../../Content.Shared/_Onyx/Targeting/TargetingSnapshotComponent.cs): not networked; a thrown item outlives its thrower and sent a deleted entity every state
 - [`Content.Shared/_Onyx/Wounds/PainSystem.cs`](../../../Content.Shared/_Onyx/Wounds/PainSystem.cs)
   - each body and part takes its second on its own tick
-  - one walk a second files everything that hurts; the three steps run in order per entity
+  - one walk a second files each body that hurts; the three steps run in order per body, its parts together
   - done in Update, one entity at a time
   - no pain reads zero whatever numbs or suppresses it
+  - new pain starts to recover without waiting for the next walk
+  - a recovering body follows once, after its last part
   - the same reading as GetPainBeforeAdrenaline(entity) since adrenaline stopped counting
+  - new relief starts to wear off without waiting for the next walk
+- [`Content.Shared/_Shitmed/BodyEffects/BodyPartEffectSystem.cs`](../../../Content.Shared/_Shitmed/BodyEffects/BodyPartEffectSystem.cs): this only puts back effects that went missing, each part every 5 s, so it needn't look every tick
+- [`Content.Shared/_Shitmed/BodyEffects/OrganEffectSystem.cs`](../../../Content.Shared/_Shitmed/BodyEffects/OrganEffectSystem.cs): this only puts back effects that went missing, each organ every 5 s, so it needn't look every tick
 - [`Content.Shared/_White/Standing/SharedLayingDownSystem.cs`](../../../Content.Shared/_White/Standing/SharedLayingDownSystem.cs): only viewers of the body need it
 - [`Content.Shared/Atmos/Consoles/Components/AtmosMonitoringConsoleComponent.cs`](../../../Content.Shared/Atmos/Consoles/Components/AtmosMonitoringConsoleComponent.cs)
   - wizden#38974, subnets carry a Color
   - wizden#38974, was string HexCode
 - [`Content.Shared/Body/Systems/LungSystem.cs`](../../../Content.Shared/Body/Systems/LungSystem.cs): nothing on a client reads the gas in a lung
+- [`Content.Shared/Body/Systems/SharedBodySystem.Body.cs`](../../../Content.Shared/Body/Systems/SharedBodySystem.Body.cs): the kept organ list is out of date
 - [`Content.Shared/Body/Systems/SharedBodySystem.cs`](../../../Content.Shared/Body/Systems/SharedBodySystem.cs)
   - every walk of a body asks for these, so they are built once
   - was PartSlotContainerIdPrefix + slotId
   - was OrganSlotContainerIdPrefix + slotId
+- [`Content.Shared/Body/Systems/SharedBodySystem.Parts.cs`](../../../Content.Shared/Body/Systems/SharedBodySystem.Parts.cs): the kept organ list is out of date
 - [`Content.Shared/CCVar/CCVars.Atmos.cs`](../../../Content.Shared/CCVar/CCVars.Atmos.cs): fewer thread-pool jobs per pass
 - [`Content.Shared/Chemistry/Components/SolutionManager/ContainedSolutionComponent.cs`](../../../Content.Shared/Chemistry/Components/SolutionManager/ContainedSolutionComponent.cs)
   - was AutoGenerateComponentState; WGDeletedRefStateSystem sends Container, which can be deleted first
@@ -1299,6 +1335,11 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
   - built once a name, not once a lookup
   - was $"solution@{name}"
   - the gas in a lung changes with every breath and no client reads it
+- [`Content.Shared/Chemistry/Reaction/ChemicalReactionSystem.cs`](../../../Content.Shared/Chemistry/Reaction/ChemicalReactionSystem.cs)
+  - filled and never read
+  - only the reactions whose reactants are all there; most solutions have none
+  - an effect may have added the reactant one was missing
+- [`Content.Shared/Damage/DamageSpecifier.cs`](../../../Content.Shared/Damage/DamageSpecifier.cs): size once
 - [`Content.Shared/Damage/Systems/DamageableSystem.cs`](../../../Content.Shared/Damage/Systems/DamageableSystem.cs)
   - size the dictionary once instead of growing it from empty on every spawn
   - size once
@@ -1306,6 +1347,7 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
   - tells whether a thud would be heard
   - a thud nobody could hear makes no sound entity
 - [`Content.Shared/Damage/Systems/PassiveDamageSystem.cs`](../../../Content.Shared/Damage/Systems/PassiveDamageSystem.cs)
+  - every third tick; WGSetNext keeps the pace of looking on every one
   - the other components are looked up only once a second's turn comes
   - most bodies' passive damage is emptied by Wolfmed and does nothing
   - healing has nothing to do on an unhurt body, unless its wounds or parts carry the damage
@@ -1375,6 +1417,7 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
 - [`Content.Shared/Storage/EntitySystems/MaterialStorageMagnetPickupSystem.cs`](../../../Content.Shared/Storage/EntitySystems/MaterialStorageMagnetPickupSystem.cs): finding what's due walks every magnet; NextScan keeps the rate
 - [`Content.Shared/Stunnable/SharedStunSystem.cs`](../../../Content.Shared/Stunnable/SharedStunSystem.cs): only viewers of the body need it
 - [`Content.Shared/Teleportation/Components/LinkedEntityComponent.cs`](../../../Content.Shared/Teleportation/Components/LinkedEntityComponent.cs): the stale-reference sweep clears deleted entities
+- [`Content.Shared/Temperature/Systems/SharedTemperatureSystem.cs`](../../../Content.Shared/Temperature/Systems/SharedTemperatureSystem.cs): every third tick, as the slowdown already waits a second and finding one walks every mover
 - [`Content.Shared/Vehicle/Components/VehicleComponent.cs`](../../../Content.Shared/Vehicle/Components/VehicleComponent.cs): the stale-reference sweep clears a deleted rider
 - [`Content.Shared/Weapons/Melee/MeleeSoundSystem.cs`](../../../Content.Shared/Weapons/Melee/MeleeSoundSystem.cs)
   - plays swings and skips unheard hits
