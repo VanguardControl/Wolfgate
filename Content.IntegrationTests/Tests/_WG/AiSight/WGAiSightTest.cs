@@ -63,8 +63,8 @@ public sealed class WGAiSightTest
         });
         await client.WaitAssertion(() =>
         {
-            Assert.That(Has(pair, person), Is.False, "The AI's client was sent somebody it sees only as a shape.");
-            Assert.That(Has(pair, item), Is.False, "The AI's client was sent a part of somebody it sees only as a shape.");
+            Assert.That(HasEntity(pair, person), Is.False, "The AI's client was sent somebody it sees only as a shape.");
+            Assert.That(HasEntity(pair, item), Is.False, "The AI's client was sent a part of somebody it sees only as a shape.");
             var shapes = client.System<ClientSight>().Shapes;
             Assert.That(shapes, Has.Count.EqualTo(1), "The door doesn't show who stands beside it.");
             Assert.That(shapes.Single().To.X, Is.EqualTo(20.5f).Within(0.1f));
@@ -74,14 +74,14 @@ public sealed class WGAiSightTest
         await Move(pair, person, At(map, 26.5f));
         await client.WaitAssertion(() =>
         {
-            Assert.That(Has(pair, person), Is.False);
+            Assert.That(HasEntity(pair, person), Is.False);
             Assert.That(client.System<ClientSight>().Shapes, Is.Empty, "A shape is still told of where nothing sees.");
         });
 
         await Move(pair, person, At(map, 3.5f));
         await client.WaitAssertion(() =>
         {
-            Assert.That(Has(pair, person), Is.True, "The core sees them and the client doesn't have them.");
+            Assert.That(HasEntity(pair, person), Is.True, "The core sees them and the client doesn't have them.");
             Assert.That(client.System<ClientSight>().Shapes, Is.Empty, "Somebody in front of a camera is still a shape.");
         });
 
@@ -127,7 +127,7 @@ public sealed class WGAiSightTest
         });
         await pair.Client.WaitAssertion(() =>
         {
-            Assert.That(Has(pair, person), Is.True, "With the sense off the AI isn't sent people as before.");
+            Assert.That(HasEntity(pair, person), Is.True, "With the sense off the AI isn't sent people as before.");
             Assert.That(pair.Client.System<ClientSight>().Chunks, Is.Empty, "The switch left watched tiles at the client.");
         });
 
@@ -218,8 +218,27 @@ public sealed class WGAiSightTest
         });
         await pair.RunTicksSync(60);
 
+        // A computer runs on for a while on the battery inside it, and reports as long as it does.
         await server.WaitAssertion(() =>
-            Assert.That(reach.InRangeAndAccessible(brain, console), Is.False, "A machine without power reports."));
+        {
+            Assert.That(power.IsPowered(console), Is.True, "Precondition: a computer has a battery of its own.");
+            Assert.That(reach.InRangeAndAccessible(brain, console), Is.True, "A computer on its own battery doesn't report.");
+            entMan.System<BatterySystem>().SetCharge(console, 0f);
+        });
+
+        var powered = true;
+        for (var i = 0; i < 60 && powered; i++)
+        {
+            await pair.RunTicksSync(1);
+            await server.WaitPost(() => powered = power.IsPowered(console));
+        }
+
+        // In the very tick it goes out, without waiting for the next reading of the ship's machines.
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(powered, Is.False, "Precondition: the console has lost its power.");
+            Assert.That(reach.InRangeAndAccessible(brain, console), Is.False, "A machine without power reports.");
+        });
         await pair.CleanReturnAsync();
     }
 
@@ -320,9 +339,9 @@ public sealed class WGAiSightTest
             Assert.That(pair.Player!.ViewSubscriptions, Does.Not.Contain(wearer), "The AI looks through the wearer's own eye."));
         await pair.Client.WaitAssertion(() =>
         {
-            Assert.That(Has(pair, wearer), Is.True, "The feed lost its wearer.");
-            Assert.That(Has(pair, mate), Is.True, "The feed doesn't show who is beside the wearer.");
-            Assert.That(Has(pair, nearCore), Is.False, "A feed let the AI see somebody by its core no camera shows.");
+            Assert.That(HasEntity(pair, wearer), Is.True, "The feed lost its wearer.");
+            Assert.That(HasEntity(pair, mate), Is.True, "The feed doesn't show who is beside the wearer.");
+            Assert.That(HasEntity(pair, nearCore), Is.False, "A feed let the AI see somebody by its core no camera shows.");
         });
 
         await server.WaitPost(() =>
@@ -625,7 +644,7 @@ public sealed class WGAiSightTest
     }
 
     /// <summary>Whether the client holds an entity in sight.</summary>
-    private static bool Has(TestPair pair, EntityUid uid)
+    private static bool HasEntity(TestPair pair, EntityUid uid)
     {
         var client = pair.Client.EntMan;
         return client.TryGetEntity(pair.Server.EntMan.GetNetEntity(uid), out var known)
