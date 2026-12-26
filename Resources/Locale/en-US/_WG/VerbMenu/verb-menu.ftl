@@ -11,6 +11,7 @@ wg-verb-menu-detail-staff = { $detail }, #{ $id }
 wg-verb-menu-detail-player = { $detail }, #{ $id }, { $player }
 
 wg-verb-menu-quick-unavailable = { $action } isn't possible here. Right-click to change this button.
+wg-verb-menu-quick-several = Several actions here go by { $action }. Pick one from the list.
 wg-verb-menu-edit-hint = Pick an action below.
 wg-verb-menu-edit-left = Move Left
 wg-verb-menu-edit-right = Move Right
@@ -34,6 +35,8 @@ wg-verb-menu-entry-examine = Examine
 wg-verb-menu-entry-point = Point
 wg-verb-menu-entry-use = Use
 wg-verb-menu-entry-open = Open
+wg-verb-menu-entry-rotate-clockwise = Rotate Clockwise
+wg-verb-menu-entry-rotate-counterclockwise = Rotate Counterclockwise
 wg-verb-menu-entry-player-panel = Player Panel
 
 ui-options-wg-verb-menu-compact = Compact Right-Click Menu

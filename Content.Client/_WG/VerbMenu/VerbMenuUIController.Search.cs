@@ -2,6 +2,7 @@ using System.Linq;
 using Content.Client._WG.VerbMenu;
 using Content.Client.ContextMenu.UI;
 using Content.Shared.Verbs;
+using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 
 namespace Content.Client.Verbs.UI;
@@ -23,11 +24,18 @@ public sealed partial class VerbMenuUIController
         return menu == OpenMenu ? _wgTop?.Search : null;
     }
 
+    /// <summary>Whether a control is one of the open menu's search fields.</summary>
+    private bool WgIsSearch(Control control)
+    {
+        return control == _wgTop?.Search || _wgSubSearches.Values.Any(search => search.Field == control);
+    }
+
     private void WgAddSubSearch(ContextMenuPopup menu, Func<Verb, bool> verbs)
     {
         var field = WGVerbMenuTop.MakeSearch();
         field.OnTextChanged += args => WgShowResults(menu, args.Text, verbs);
         menu.Top.AddChild(field);
+        _context.WgKeepOpenFrom(field);
         _wgSubSearches[menu] = (field, verbs);
     }
 
@@ -113,10 +121,9 @@ public sealed partial class VerbMenuUIController
         // Outside its submenu, "Left" alone wouldn't say that it turns the thing.
         if (verb.Category is { } category && !WgIsTricks(category) && _wgVerbs.EntryOf(verb)?.Name == null)
         {
-            var name = _wgVerbs.NameOf(verb, null);
-            element.WgSetName(name.Length == 0
+            element.WgSetName(WGVerbMenuSystem.Plain(verb.Text).Length == 0
                 ? category.Text
-                : Loc.GetString("wg-verb-menu-result", ("category", category.Text), ("action", name)));
+                : Loc.GetString("wg-verb-menu-result", ("category", category.Text), ("action", _wgVerbs.NameOf(verb, null))));
         }
 
         _context.WgAddElement(menu, menu.Results, element);

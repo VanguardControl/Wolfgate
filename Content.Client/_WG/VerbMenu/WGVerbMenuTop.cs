@@ -122,6 +122,24 @@ public sealed class WGVerbMenuTop : BoxContainer
         return new LineEdit { PlaceHolder = Loc.GetString("wg-verb-menu-search"), Margin = new Thickness(2, 2, 2, 3) };
     }
 
+    /// <summary>Everything here that the pointer can be on, this included.</summary>
+    public IEnumerable<Control> PointerControls()
+    {
+        yield return this;
+        yield return Search;
+        yield return _name;
+        foreach (var button in Quick)
+        {
+            yield return button;
+        }
+
+        foreach (var control in _edit.Children)
+        {
+            if (control is ContainerButton)
+                yield return control;
+        }
+    }
+
     /// <summary>Shows the header and quick row, or only the search.</summary>
     public void SetCompact(bool compact)
     {

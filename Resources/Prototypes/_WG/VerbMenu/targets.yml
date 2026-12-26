@@ -1,7 +1,7 @@
-# Kinds of things to right-click. The first whose components fit counts, and the one without components takes the rest.
+# Kinds of things to right-click. A player's own quick row is saved with the ID, so don't rename one. The first whose components fit counts, and the one without components takes the rest.
 
 - type: wgVerbTarget
-  id: Person
+  id: WGVerbTargetPerson
   name: wg-verb-menu-target-person
   order: 0
   components: [ MobState ]
@@ -15,7 +15,7 @@
   - WGVerbSetOutfit
 
 - type: wgVerbTarget
-  id: Item
+  id: WGVerbTargetItem
   name: wg-verb-menu-target-item
   order: 10
   components: [ Item ]
@@ -27,7 +27,7 @@
   - WGVerbDelete
 
 - type: wgVerbTarget
-  id: Machine
+  id: WGVerbTargetMachine
   name: wg-verb-menu-target-machine
   order: 20
   components: [ ActivatableUI, ApcPowerReceiver ]
@@ -39,7 +39,7 @@
   - WGVerbDelete
 
 - type: wgVerbTarget
-  id: Other
+  id: WGVerbTargetOther
   name: wg-verb-menu-target-other
   quick: [ WGVerbExamine, WGVerbUse, WGVerbPull, WGVerbPoint ]
   staffActions:

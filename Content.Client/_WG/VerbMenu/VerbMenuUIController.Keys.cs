@@ -50,12 +50,13 @@ public sealed partial class VerbMenuUIController
         if (args.Shift && args.Key is (Key.Left or Key.Right or Key.Escape))
             return;
 
-        if (WgPressKey(args.Key))
+        if (WgPressKey(args.Key, type == KeyEventType.Repeat || args.IsRepeat))
             args.Handle();
     }
 
     /// <summary>Handles a key while the menu is open. False leaves it to its binding.</summary>
-    public bool WgPressKey(Key key)
+    /// <param name="repeat">Whether the key is being held down.</param>
+    public bool WgPressKey(Key key, bool repeat = false)
     {
         if (OpenMenu is not { Visible: true, Disposed: false })
             return false;
@@ -63,11 +64,15 @@ public sealed partial class VerbMenuUIController
         var menu = WgActiveMenu();
         var search = WgSearchOf(menu);
         var focused = UIManager.KeyboardFocused;
-        var searching = focused != null && (focused == search || focused == _wgTop?.Search);
+        var searching = focused != null && WgIsSearch(focused);
 
         // Somebody is typing somewhere else, such as in the chat.
         if (focused != null && !searching)
             return false;
+
+        // Holding Enter must not go on to confirm what it opened.
+        if (repeat && key is (Key.Return or Key.NumpadEnter))
+            return true;
 
         switch (key)
         {
@@ -107,7 +112,7 @@ public sealed partial class VerbMenuUIController
             case Key.Return:
             case Key.NumpadEnter:
                 if (_wgSelected is not { Disposed: false } selected || selected.ParentMenu != menu)
-                    return searching;
+                    return searching || menu != OpenMenu;
                 WgPressSelected(selected);
                 return true;
 
@@ -193,20 +198,27 @@ public sealed partial class VerbMenuUIController
         OnKeyBindDown(element, new GUIBoundKeyEventArgs(EngineKeyFunctions.Use, BoundKeyState.Down, default, false, default, default));
 
         // It opened a submenu, or one that asks: go on in there. An action that ran has closed the menu.
-        if (OpenMenu != null && !element.Disposed && element.MadeSubMenu is { Visible: true } menu)
-        {
-            WgSelect(menu, null);
-            WgSelectNext(menu, 1);
-        }
+        if (OpenMenu != null)
+            WgEnterSubMenu(element);
     }
 
     private void WgOpenSelected(ContextMenuElement element)
     {
         _context.OpenSubMenu(element);
-        if (element.MadeSubMenu is { Visible: true } menu)
-        {
-            WgSelect(menu, null);
+        WgEnterSubMenu(element);
+    }
+
+    /// <summary>
+    /// Picks the first row of a submenu that was just opened. Not the one that confirms: that takes an arrow key first, so
+    /// a second quick Enter doesn't do it.
+    /// </summary>
+    private void WgEnterSubMenu(ContextMenuElement element)
+    {
+        if (element.Disposed || element.MadeSubMenu is not { Visible: true } menu)
+            return;
+
+        WgSelect(menu, null);
+        if (!menu.MenuBody.Children.Any(row => row is ConfirmationMenuElement))
             WgSelectNext(menu, 1);
-        }
     }
 }

@@ -3,7 +3,7 @@ using System.Text;
 namespace Content.Client._WG.VerbMenu;
 
 /// <summary>
-/// The quick rows a player changed, as saved in a cvar: <c>Person=e:WGVerbExamine|v:Verb::Pat;Item=...</c>. The part
+/// The quick rows a player changed, as saved in a cvar: <c>WGVerbTargetPerson=e:WGVerbExamine|v:Verb::Pat;...</c>. The part
 /// in front is the ID of a wgVerbTarget, then one key for each button, see <see cref="WGVerbMenuSystem.KeyOf"/>.
 /// </summary>
 public static class WGVerbQuickRows

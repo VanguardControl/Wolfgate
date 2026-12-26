@@ -42,7 +42,8 @@ A verb without an entry shows under the heading of its class; one with a categor
   instead of being pushed up from the edge of the screen. A late row ignores presses for a quarter of a second.
 - **A quick button keeps its action.** A saved button is `e:` and the ID of its entry, so new wording or another language
   doesn't lose it, and Pull and Stop Pulling are one button. An action without an entry is saved by its class, category
-  and text. Without its verb a button is greyed; once it has a verb, late ones don't replace it.
+  and text, or by its icon when it has no text. Without its verb a button is greyed, and also when its key fits several
+  verbs on offer: it never guesses.
 - Submenus are made when they are opened (`ContextMenuElement.SubMenuFactory`). Reading `SubMenu` makes one,
   `MadeSubMenu` doesn't.
 - The menu opens in the OS window the mouse is in.

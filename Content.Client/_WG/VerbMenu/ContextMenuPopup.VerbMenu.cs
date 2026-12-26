@@ -60,6 +60,14 @@ public sealed partial class ContextMenuPopup
     /// <summary>The list on show.</summary>
     public GridContainer ActiveBody => ShowsResults ? Results : MenuBody;
 
+    /// <summary>Makes the whole panel count as the menu for the pointer, headings and edges included.</summary>
+    private void WgKeepOpen()
+    {
+        MenuPanel.MouseFilter = MouseFilterMode.Stop;
+        _uiController.WgKeepOpenFrom(MenuPanel);
+        _uiController.WgKeepOpenFrom(Scroll);
+    }
+
     /// <summary>Gives the menu a set width, so a longer row doesn't widen it, or with null the width of its rows.</summary>
     public void SetFixedWidth(float? width)
     {

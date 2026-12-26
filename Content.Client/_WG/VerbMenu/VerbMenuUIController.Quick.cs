@@ -31,11 +31,15 @@ public sealed partial class VerbMenuUIController
         return keys;
     }
 
-    /// <summary>Gives each quick button its verb, if that is on offer. The buttons keep their places either way.</summary>
-    private void WgBindQuick()
+    /// <summary>
+    /// Gives each quick button its verb, if exactly one on offer fits. The buttons keep their places either way. Returns the
+    /// verbs that lost their button because a late one fits it as well, which have to be listed instead.
+    /// </summary>
+    private List<Verb> WgBindQuick()
     {
+        var dropped = new List<Verb>();
         if (_wgCompact || _wgTop is not { Disposed: false } top)
-            return;
+            return dropped;
 
         var keys = WgQuickKeys();
         for (var i = 0; i < top.Quick.Length; i++)
@@ -45,18 +49,28 @@ public sealed partial class VerbMenuUIController
             if (i >= keys.Count)
                 continue;
 
-            // Once it has a verb it keeps that one: the server's verbs must not change what a press does.
-            if (button.Verb != null)
+            // It never goes from one verb to another: the server's verbs must not change what a press does. When they make
+            // it unclear which one is meant, it is greyed.
+            var verb = _wgVerbs.Find(keys[i], CurrentVerbs, out var several);
+            if (button.Verb is { } bound)
             {
-                _wgAbove.Add(button.Verb);
-                continue;
+                if (!several)
+                {
+                    _wgAbove.Add(bound);
+                    continue;
+                }
+
+                dropped.Add(bound);
             }
 
             var (name, icon) = _wgVerbs.Describe(keys[i]);
-            var verb = _wgVerbs.Find(keys[i], CurrentVerbs);
             if (verb == null)
             {
-                button.Display(name, icon, null, null, Loc.GetString("wg-verb-menu-quick-unavailable", ("action", name)));
+                var reason = several ? "wg-verb-menu-quick-several" : "wg-verb-menu-quick-unavailable";
+                var saved = icon == null && WGVerbMenuSystem.PictureOf(keys[i]) is { } specifier
+                    ? EntityManager.System<SpriteSystem>().Frame0(specifier)
+                    : null;
+                button.Display(name, icon, saved, null, Loc.GetString(reason, ("action", name)));
                 continue;
             }
 
@@ -69,6 +83,13 @@ public sealed partial class VerbMenuUIController
         }
 
         top.SetEditing(_wgEditing);
+        dropped.RemoveAll(verb => top.Quick.Any(button => button.Verb == verb) || _wgStaffRows.Values.Any(row => row.Verb == verb));
+        foreach (var verb in dropped)
+        {
+            _wgAbove.Remove(verb);
+        }
+
+        return dropped;
     }
 
     /// <summary>The compact menu has no quick row: what is on offer of it stands at the top of the list.</summary>
@@ -76,7 +97,7 @@ public sealed partial class VerbMenuUIController
     {
         foreach (var key in WgQuickKeys())
         {
-            if (_wgVerbs.Find(key, CurrentVerbs) is { } verb && _wgAbove.Add(verb))
+            if (_wgVerbs.Find(key, CurrentVerbs, out _) is { } verb && _wgAbove.Add(verb))
                 _context.AddElement(popup, WgMakeVerbRow(verb));
         }
     }

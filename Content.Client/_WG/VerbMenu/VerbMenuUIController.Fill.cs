@@ -102,6 +102,10 @@ public sealed partial class VerbMenuUIController
             _wgTop.OnReset += WgResetQuick;
             _wgTop.OnDone += () => WgEdit(null);
             _wgTop.Search.OnTextChanged += args => WgSearch(args.Text);
+            foreach (var control in _wgTop.PointerControls())
+            {
+                _context.WgKeepOpenFrom(control);
+            }
         }
 
         _wgTop.Orphan();

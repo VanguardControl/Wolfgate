@@ -24,6 +24,26 @@ public sealed partial class ContextMenuUIController
         modals.AddChild(menu);
     }
 
+    /// <summary>
+    /// Keeps a submenu open while the pointer is on this control in it. Only entering a row did that, so a submenu closed
+    /// under a pointer that went to its search field.
+    /// </summary>
+    public void WgKeepOpenFrom(Control control)
+    {
+        control.OnMouseEntered += _ =>
+        {
+            for (var parent = control.Parent; parent != null; parent = parent.Parent)
+            {
+                if (parent is not ContextMenuPopup menu)
+                    continue;
+
+                if (Menus.TryPeek(out var top) && top == menu)
+                    CancelClose?.Cancel();
+                return;
+            }
+        };
+    }
+
     /// <summary>Adds an element to one of a menu's lists, at an index or at the end.</summary>
     public void WgAddElement(ContextMenuPopup menu, GridContainer body, ContextMenuElement element, int? index = null)
     {

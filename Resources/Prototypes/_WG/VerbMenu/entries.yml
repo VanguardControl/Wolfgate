@@ -25,6 +25,7 @@
 - type: wgVerbEntry
   id: WGVerbStrip
   texts: [ strip-verb-get-data-text ]
+  type: Verb # there is an ExamineVerb of the same name
   group: WGVerbGroupInteract
   icon: shirt
 
@@ -124,8 +125,22 @@
   group: WGVerbGroupMedical
   icon: fire
 
-# Staff
+# The verbs that rotate have no text, only an icon.
+- type: wgVerbEntry
+  id: WGVerbRotateClockwise
+  picture: /Textures/Interface/VerbIcons/rotate_cw.svg.192dpi.png
+  category: verb-categories-rotate
+  name: wg-verb-menu-entry-rotate-clockwise
+  icon: rotate-right
 
+- type: wgVerbEntry
+  id: WGVerbRotateCounterclockwise
+  picture: /Textures/Interface/VerbIcons/rotate_ccw.svg.192dpi.png
+  category: verb-categories-rotate
+  name: wg-verb-menu-entry-rotate-counterclockwise
+  icon: rotate-left
+
+# Staff
 - type: wgVerbEntry
   id: WGVerbPlayerPanel
   texts: [ admin-player-actions-player-panel ]

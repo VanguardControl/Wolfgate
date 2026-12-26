@@ -55,7 +55,14 @@ public sealed partial class WGVerbEntryPrototype : IPrototype
     [DataField]
     public LocId? Category;
 
-    /// <summary>In place of texts: the first verb of this class, such as ActivationVerb. Only for buttons.</summary>
+    /// <summary>The path of the verb's icon, for verbs that have no text, such as those that rotate.</summary>
+    [DataField]
+    public string? Picture;
+
+    /// <summary>
+    /// With texts, only verbs of this class match. Alone, such as ActivationVerb, it stands for the one verb of that class
+    /// on offer, which is only for buttons.
+    /// </summary>
     [DataField]
     public string? Type;
 

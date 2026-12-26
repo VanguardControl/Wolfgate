@@ -19,6 +19,7 @@ public sealed partial class WGVerbMenuSystem : EntitySystem
     private static readonly HashSet<string> SmallWords = new() { "a", "an", "and", "as", "at", "by", "for", "in", "of", "on", "or", "the", "to", "with" };
 
     private readonly Dictionary<string, List<WGVerbEntryPrototype>> _byText = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, List<WGVerbEntryPrototype>> _byPicture = new();
     private readonly Dictionary<string, WGVerbGroupPrototype> _byType = new();
     private readonly Dictionary<string, WGVerbGroupPrototype> _byCategory = new();
     private readonly List<WGVerbGroupPrototype> _groups = new();
@@ -51,12 +52,24 @@ public sealed partial class WGVerbMenuSystem : EntitySystem
     public WGVerbEntryPrototype? EntryOf(Verb verb)
     {
         Index();
-        if (!_byText.TryGetValue(verb.Text.Trim(), out var entries))
+        var text = verb.Text.Trim();
+        List<WGVerbEntryPrototype>? entries;
+        if (text.Length == 0)
+        {
+            if (IconKey(verb.Icon) is not { } icon || !_byPicture.TryGetValue(icon, out entries))
+                return null;
+        }
+        else if (!_byText.TryGetValue(text, out entries))
+        {
             return null;
+        }
 
         WGVerbEntryPrototype? any = null;
         foreach (var entry in entries)
         {
+            if (entry.Type != null && verb.GetType().Name != entry.Type)
+                continue;
+
             if (entry.Category is not { } category)
                 any ??= entry;
             else if (verb.Category?.Text == Loc.GetString(category))
@@ -69,7 +82,8 @@ public sealed partial class WGVerbMenuSystem : EntitySystem
     /// <summary>Whether a verb is the one an entry stands for, also for an entry that takes a class of verbs.</summary>
     public bool Matches(WGVerbEntryPrototype entry, Verb verb)
     {
-        return entry.Type != null ? verb.GetType().Name == entry.Type : EntryOf(verb) == entry;
+        var anyOfType = entry.Type != null && entry.Texts.Count == 0 && entry.Literals.Count == 0 && entry.Picture == null;
+        return anyOfType ? verb.GetType().Name == entry.Type : EntryOf(verb) == entry;
     }
 
     /// <summary>The heading a verb without a category stands under.</summary>
@@ -113,7 +127,7 @@ public sealed partial class WGVerbMenuSystem : EntitySystem
 
     /// <summary>
     /// What a quick button is saved as: <c>e:</c> and the entry's ID, or for a verb without an entry <c>v:</c> with its
-    /// class, category and text.
+    /// class, category and text. One without text has its icon as an extra part, as nothing else tells it apart.
     /// </summary>
     public string KeyOf(Verb verb)
     {
@@ -121,16 +135,63 @@ public sealed partial class WGVerbMenuSystem : EntitySystem
             return $"e:{entry.ID}";
 
         var category = WGVerbQuickRows.Escape(verb.Category?.Text ?? string.Empty);
-        return $"v:{verb.GetType().Name}:{category}:{WGVerbQuickRows.Escape(verb.Text.Trim())}";
+        var text = verb.Text.Trim();
+        return text.Length > 0
+            ? $"v:{verb.GetType().Name}:{category}:{WGVerbQuickRows.Escape(text)}"
+            : $"v:{verb.GetType().Name}:{category}::{WGVerbQuickRows.Escape(IconKey(verb.Icon) ?? string.Empty)}";
     }
 
-    /// <summary>The verb a saved key stands for among the ones on offer.</summary>
-    public Verb? Find(string key, IEnumerable<Verb> verbs)
+    /// <summary>The verb a saved key stands for among the ones on offer, or null if it fits none or several.</summary>
+    /// <param name="several">Whether it fits more than one, so that taking one would be a guess.</param>
+    public Verb? Find(string key, IEnumerable<Verb> verbs, out bool several)
     {
-        if (TryEntry(key, out var entry))
-            return verbs.FirstOrDefault(verb => Matches(entry, verb));
+        several = false;
+        TryEntry(key, out var entry);
+        Verb? found = null;
+        foreach (var verb in verbs)
+        {
+            if (entry != null ? !Matches(entry, verb) : KeyOf(verb) != key)
+                continue;
 
-        return verbs.FirstOrDefault(verb => KeyOf(verb) == key);
+            if (found != null)
+            {
+                several = true;
+                return null;
+            }
+
+            found = verb;
+        }
+
+        return found;
+    }
+
+    /// <summary>The verb's own picture, as far as a key without an entry has it.</summary>
+    public static SpriteSpecifier? PictureOf(string key)
+    {
+        var parts = key.Split(':');
+        if (parts.Length != 5 || parts[4].Length == 0)
+            return null;
+
+        var icon = WGVerbQuickRows.Unescape(parts[4]);
+        var state = icon.IndexOf('#');
+        if (icon[0] != '/')
+            return null;
+
+        return state < 0
+            ? new SpriteSpecifier.Texture(new ResPath(icon))
+            : new SpriteSpecifier.Rsi(new ResPath(icon.Substring(0, state)), icon.Substring(state + 1));
+    }
+
+    /// <summary>An icon as text: the path of a texture, or of an RSI with its state.</summary>
+    private static string? IconKey(SpriteSpecifier? icon)
+    {
+        return icon switch
+        {
+            SpriteSpecifier.Texture texture => texture.TexturePath.ToString(),
+            SpriteSpecifier.Rsi rsi => $"{rsi.RsiPath}#{rsi.RsiState}",
+            SpriteSpecifier.EntityPrototype entity => $"@{entity.EntityPrototypeId}",
+            _ => null,
+        };
     }
 
     /// <summary>The name and icon of a key whose verb isn't on offer.</summary>
@@ -146,13 +207,22 @@ public sealed partial class WGVerbMenuSystem : EntitySystem
         }
 
         var parts = key.Split(':');
-        return (parts.Length == 4 ? Title(Plain(WGVerbQuickRows.Unescape(parts[3]))) : string.Empty, null);
+        if (parts.Length < 4)
+            return (string.Empty, null);
+
+        // Without a text the category has to do.
+        var text = parts[3].Length > 0 ? parts[3] : parts[2];
+        return (Title(Plain(WGVerbQuickRows.Unescape(text))), null);
     }
 
-    /// <summary>The name the menu shows for a verb, without markup.</summary>
+    /// <summary>The name the menu shows for a verb, without markup. One without text goes by its category.</summary>
     public string NameOf(Verb verb, WGVerbEntryPrototype? entry)
     {
-        return entry?.Name is { } name ? Loc.GetString(name) : Title(Plain(verb.Text));
+        if (entry?.Name is { } name)
+            return Loc.GetString(name);
+
+        var text = Plain(verb.Text);
+        return Title(text.Length > 0 ? text : verb.Category?.Text ?? string.Empty);
     }
 
     /// <summary>Whether the menu asks before it runs a verb.</summary>
@@ -202,6 +272,7 @@ public sealed partial class WGVerbMenuSystem : EntitySystem
 
         _indexed = true;
         _byText.Clear();
+        _byPicture.Clear();
         _byType.Clear();
         _byCategory.Clear();
         _groups.Clear();
@@ -218,6 +289,9 @@ public sealed partial class WGVerbMenuSystem : EntitySystem
             {
                 AddText(text, entry);
             }
+
+            if (entry.Picture is { } picture)
+                _byPicture.GetOrNew(picture).Add(entry);
         }
 
         _groups.AddRange(_prototypes.EnumeratePrototypes<WGVerbGroupPrototype>()

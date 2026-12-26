@@ -42,6 +42,13 @@ public sealed partial class VerbMenuUIController
                 late.Add(verb);
         }
 
+        // A second answer with nothing new: there is nothing to add, and nothing to learn from it.
+        if (late.Count == 0 && _wgSections.Count > 0 && !_wgSections[0].Heading.Disposed)
+        {
+            WgDropEmptyEnd(popup);
+            return;
+        }
+
         late.Sort();
 
         // Nothing was on show, or somebody put a line of their own in: fill it as if it were opened now.
@@ -62,11 +69,11 @@ public sealed partial class VerbMenuUIController
 
     private void WgAddLate(ContextMenuPopup popup, List<Verb> late)
     {
-        WgBindQuick();
+        var dropped = WgBindQuick();
         WgBindStaffRows(popup, late);
         WgAddToSubMenus(late);
 
-        var items = WgCollect(late, Array.Empty<VerbCategory>());
+        var items = WgCollect(late.Concat(dropped).Distinct(), Array.Empty<VerbCategory>());
         foreach (var list in items.Values)
         {
             list.RemoveAll(item => item.Category != null && _wgCategories.ContainsKey(item.Category.Text));
@@ -260,7 +267,7 @@ public sealed partial class VerbMenuUIController
     /// <summary>Remembers how many rows came late, to keep room for them the next time.</summary>
     private void WgLearnRoom(Dictionary<string, List<WgItem>> items)
     {
-        if (_wgRoomKey.Length == 0)
+        if (_wgRoomKey.Length == 0 || items.Count == 0)
             return;
 
         if (_wgRooms.Count >= WgMaxRoomKeys && !_wgRooms.ContainsKey(_wgRoomKey))

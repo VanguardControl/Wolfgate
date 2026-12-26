@@ -44,6 +44,8 @@ namespace Content.Client.ContextMenu.UI
             //XAML controls are private. So defining and adding MenuBody here instead.
             Scroll.AddChild(MenuBody);
 
+            WgKeepOpen(); // WOLFGATE(VerbMenu): the pointer can rest anywhere on the menu, not only on its rows
+
             // WOLFGATE(VerbMenu) START: the limit is on the list, so what stands above it takes none of its room
             // MenuPanel.MaxHeight = MaxItemsBeforeScroll * (ContextMenuElement.ElementHeight + 2 * ContextMenuElement.ElementMargin) + styleSize.Y;
             ListHeight = MaxItemsBeforeScroll * (ContextMenuElement.ElementHeight + 2 * ContextMenuElement.ElementMargin);
