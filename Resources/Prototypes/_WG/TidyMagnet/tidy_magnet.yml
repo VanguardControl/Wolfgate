@@ -1,0 +1,157 @@
+# The station version. It has no board and no recipe: mappers and admins place it, since it works through walls on
+# things other people put down.
+- type: entity
+  id: WGTidyMagnet
+  name: tidy magnet
+  description: A magnet on a bracket that picks up whatever people leave lying about and puts it where it belongs. Use a multitool on it, then on a rack, crate, disposal unit or floor tile, to choose where that is.
+  placement:
+    mode: SnapgridCenter
+    snap:
+    - Wallmount
+  components:
+  - type: Transform
+    anchored: true
+  - type: WallMount
+  - type: Clickable
+  - type: InteractionOutline
+  - type: StationAiWhitelist
+  - type: WGTidyMagnet
+  - type: ApcPowerReceiver
+    powerLoad: 200
+  - type: ExtensionCableReceiver
+  - type: AccessReader
+    access: [["Janitor"], ["CaelestinusCommand"]]
+  - type: ActivatableUI
+    key: enum.WGTidyMagnetUiKey.Key
+  - type: ActivatableUIRequiresPower
+  - type: UserInterface
+    interfaces:
+      enum.WGTidyMagnetUiKey.Key:
+        type: WGTidyMagnetBoundUserInterface
+  - type: Sprite
+    sprite: _WG/TidyMagnet/wall.rsi
+    layers: &layers
+    - state: off
+      map: [ "enum.WGTidyMagnetLayers.Base" ]
+    - state: idle
+      shader: unshaded
+      visible: false
+      map: [ "enum.WGTidyMagnetLayers.Screen" ]
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals: &visuals
+      enum.WGTidyMagnetVisuals.State:
+        enum.WGTidyMagnetLayers.Base:
+          Off: { state: off }
+          Idle: { state: on }
+          Working: { state: on }
+          Full: { state: on }
+        enum.WGTidyMagnetLayers.Screen:
+          Off: { visible: false }
+          Idle: { visible: true, state: idle }
+          Working: { visible: true, state: working }
+          Full: { visible: true, state: full }
+  - type: Damageable
+    damageContainer: StructuralInorganic
+    damageModifierSet: Metallic
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 200
+      behaviors:
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+      - !type:PlaySoundBehavior
+        sound:
+          collection: MetalBreak
+          params:
+            volume: -4
+  - type: GuideHelp
+    guides:
+    - WGTidyMagnet
+
+# The ship version, built from a board like other ship machines.
+- type: entity
+  id: WGHullTidyMagnet
+  parent: [ BaseMachinePowered, SmallConstructibleMachine ]
+  name: hull tidy magnet
+  description: Picks loose junk off the outside of your ship and piles it up in one place. Works only while the ship stands still. Use a multitool on it, then on a rack, crate or floor tile, to choose where the pile goes.
+  components:
+  - type: WGTidyMagnet
+    maxReach: 60
+    targetRange: 60
+    maxPulls: 2
+    scanInterval: 6
+    peopleRange: 5
+    settings:
+      enabled: false
+      reach: 30
+      lyingSeconds: 30
+      wait: 2
+      throughWalls: true
+  - type: WGHullTidyMagnet
+  - type: ApcPowerReceiver
+    powerLoad: 200
+  - type: ActivatableUI
+    key: enum.WGTidyMagnetUiKey.Key
+  - type: ActivatableUIRequiresPower
+  - type: UserInterface
+    interfaces:
+      enum.WGTidyMagnetUiKey.Key:
+        type: WGTidyMagnetBoundUserInterface
+  - type: Sprite
+    sprite: _WG/TidyMagnet/hull.rsi
+    noRot: true
+    layers: *layers
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals: *visuals
+  - type: Rotatable
+  - type: WiresPanel
+  - type: Machine
+    board: WGHullTidyMagnetMachineCircuitboard
+  - type: StaticPrice
+    price: 300
+  - type: GuideHelp
+    guides:
+    - WGTidyMagnet
+
+- type: entity
+  id: WGHullTidyMagnetMachineCircuitboard
+  parent: BaseMachineCircuitboard
+  name: hull tidy magnet machine board
+  description: A machine printed circuit board for a hull tidy magnet.
+  components:
+  - type: Sprite
+    state: engineering
+  - type: MachineBoard
+    prototype: WGHullTidyMagnet
+    requirements:
+      Capacitor: 2
+      Manipulator: 2
+    stackRequirements:
+      Steel: 5
+      Cable: 5
+
+- type: latheRecipe
+  id: WGHullTidyMagnetMachineCircuitboard
+  parent: BaseGoldCircuitboardRecipe
+  result: WGHullTidyMagnetMachineCircuitboard
+
+- type: entity
+  id: WGHullTidyMagnetFlatpack
+  parent: BaseNFFlatpack
+  name: hull tidy magnet flatpack
+  description: A flatpack used for constructing a hull tidy magnet.
+  components:
+  - type: Flatpack
+    entity: WGHullTidyMagnet
+  - type: StaticPrice
+    price: 1200
+    vendPrice: 5000
+
+- type: guideEntry
+  id: WGTidyMagnet
+  name: guide-entry-wg-tidy-magnet
+  text: "/ServerInfo/_WG/TidyMagnet/TidyMagnet.md"
