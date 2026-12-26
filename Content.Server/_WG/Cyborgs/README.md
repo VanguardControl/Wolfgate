@@ -48,6 +48,7 @@ It also covers player AI cores; see **Station AI** below.
 - **One ID card**: `WGBorgIdCardComponent.Module` ties a card to its gripper module, also while it lies on a counter or in a
   console. The module makes no other while it exists, and a reissue replaces it whatever name it is stamped with
   (`WGBorgIdCardServerSystem.IsOwnCard`). A cyborg sold with its ship takes its card along, unless the card holds a deed.
+  Picking a type adds no module the chassis holds already, so no second gripper module with a card of its own.
 - **Module selection**: a module opens on its first built-in tool (`BorgSystem.FirstHand`) instead of a gripper hand.
 - **Modules from saved ships** can be older than their prototype. On select, `DroppableBorgModuleSystem.Refresh` gives a
   module its current hands, whitelists and labels, and puts down what was in a hand it lost.
@@ -225,6 +226,7 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
 ### Server
 
 - [`Content.Server/_WG/Cyborgs/AtmosphereSystem.WGAiAlarm.cs`](AtmosphereSystem.WGAiAlarm.cs)
+- [`Content.Server/_WG/Cyborgs/BorgSwitchableTypeSystem.Fitted.cs`](BorgSwitchableTypeSystem.Fitted.cs)
 - [`Content.Server/_WG/Cyborgs/BorgSystem.ChargeUi.cs`](BorgSystem.ChargeUi.cs)
 - [`Content.Server/_WG/Cyborgs/BorgSystem.FirstHand.cs`](BorgSystem.FirstHand.cs)
 - [`Content.Server/_WG/Cyborgs/BorgSystem.OldItems.cs`](BorgSystem.OldItems.cs)
@@ -312,6 +314,7 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/BorgShipPurchaseTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/BorgShipPurchaseTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/BorgSingleCardTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/BorgSingleCardTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/BorgStackRefillTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/BorgStackRefillTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Cyborgs/BuiltBorgCardTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/BuiltBorgCardTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/FactionBorgCardTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/FactionBorgCardTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiBankTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiBankTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiChatRecipientsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiChatRecipientsTest.cs)
@@ -388,6 +391,7 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
   - grants on shared trigger words bypass availability, not entity restrictions
 - [`Content.Server/Database/ServerDbBase.cs`](../../Database/ServerDbBase.cs)
 - [`Content.Server/Ghost/Roles/GhostRoleSystem.cs`](../../Ghost/Roles/GhostRoleSystem.cs): the winner taking the role already removed it, and removing it again logs a warning
+- [`Content.Server/Silicons/Borgs/BorgSwitchableTypeSystem.cs`](../../Silicons/Borgs/BorgSwitchableTypeSystem.cs): a second gripper module would bring a second ID card
 - [`Content.Server/Silicons/Borgs/BorgSystem.cs`](../../Silicons/Borgs/BorgSystem.cs)
   - only its own device; one let go from a gripper hand shut the cyborg down mid-drop and cost it the hand
   - the charge changes every tick with the headlight on
