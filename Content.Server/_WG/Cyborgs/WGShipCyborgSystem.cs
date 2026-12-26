@@ -61,11 +61,12 @@ public sealed partial class WGShipCyborgSystem : EntitySystem
             if (Prototype(module)?.ID is not { } id || priced.Contains(id))
                 continue;
 
-            EnsureComp<WGUnpricedBorgModuleComponent>(module);
+            var unpriced = EnsureComp<WGUnpricedBorgModuleComponent>(module);
             TakeOffPrice(module);
             if (chassis.SelectedModule != module)
                 continue;
 
+            unpriced.ToolsDone = true;
             // Everything in hand came with the module just now.
             foreach (var held in _hands.EnumerateHeld(ent))
                 TakeOffPrice(held);
@@ -74,6 +75,11 @@ public sealed partial class WGShipCyborgSystem : EntitySystem
 
     private void OnModuleSelected(Entity<WGUnpricedBorgModuleComponent> ent, ref BorgModuleSelectedEvent args)
     {
+        // The tools are made the first time the module is picked.
+        if (ent.Comp.ToolsDone)
+            return;
+
+        ent.Comp.ToolsDone = true;
         // Only the built-in tools: a gripper hand may hold something the cyborg picked up.
         foreach (var held in _hands.EnumerateHeld(args.Chassis))
         {

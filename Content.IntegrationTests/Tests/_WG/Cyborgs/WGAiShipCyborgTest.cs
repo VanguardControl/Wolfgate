@@ -4,6 +4,7 @@ using System.Linq;
 using Content.IntegrationTests.Pair;
 using Content.Server._CorvaxNext.Silicons.Borgs;
 using Content.Server._WG.Cyborgs;
+using Content.Server._WG.ShipCommand;
 using Content.Server.Cargo.Systems;
 using Content.Server.Ghost.Roles.Components;
 using Content.Server.PowerCell;
@@ -24,6 +25,7 @@ using Content.Shared.Radio.Components;
 using Content.Shared.Silicons.Borgs;
 using Content.Shared.Silicons.Borgs.Components;
 using Content.Shared.Silicons.StationAi;
+using Content.Shared.Storage;
 using Content.Shared.Whitelist;
 using Content.Shared.Wires;
 using Robust.Shared.Containers;
@@ -244,6 +246,41 @@ public sealed class WGAiShipCyborgTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>What a cyborg picks up with an unpriced module's tools keeps its worth.</summary>
+    [Test]
+    public async Task CollectedItemKeepsItsPriceTest()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var borgs = entMan.System<BorgSystem>();
+            var borg = entMan.SpawnAttachedTo("WGBorgAiShip", map.GridCoords);
+            PickType(server, borg, "janitor");
+            borgs.InstallAllModules(borg);
+
+            var module = entMan.GetComponent<BorgChassisComponent>(borg).ModuleContainer.ContainedEntities
+                .Single(uid => entMan.GetComponent<MetaDataComponent>(uid).EntityPrototype?.ID == "BorgModuleCleaning");
+            borgs.UnselectModule(borg);
+            borgs.SelectModule(borg, module);
+
+            var bag = entMan.System<SharedHandsSystem>().EnumerateHeld(borg).First(held => entMan.HasComponent<StorageComponent>(held));
+            var item = entMan.SpawnAttachedTo("SheetSteel1", map.GridCoords);
+            var container = entMan.System<SharedContainerSystem>().GetContainer(bag, StorageComponent.ContainerId);
+            Assert.That(entMan.System<SharedContainerSystem>().Insert(item, container), Is.True);
+
+            borgs.UnselectModule(borg);
+            borgs.SelectModule(borg, module);
+            Assert.That(entMan.HasComponent<WGBargainComponent>(item), Is.False, "What the cyborg collected lost its worth.");
+
+            entMan.DeleteEntity(borg);
+        });
+
+        await pair.CleanReturnAsync();
+    }
     /// <summary>An AI fits a network device to a new chassis with its cyborg's gripper, goes back to its core and takes the new cyborg.</summary>
     [Test]
     public async Task AiTakesCyborgItLinkedTest()
