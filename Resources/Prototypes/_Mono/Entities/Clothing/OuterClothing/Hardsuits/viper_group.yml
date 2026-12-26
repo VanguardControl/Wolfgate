@@ -45,7 +45,7 @@
       helmetattachment: ClothingHeadHelmetAttachmentBlock
   - type: StaticPrice
     price: 1500
-    vendPrice: 4000
+    vendPrice: 7500
   - type: Tag  # Mono
     tags:
     - RogueHardsuit
@@ -329,7 +329,7 @@
       helmetattachment: ClothingHeadHelmetAttachmentBlock
   - type: StaticPrice
     price: 1000
-    vendPrice: 2500
+    vendPrice: 5000
   - type: Tag  # Mono
     tags:
     - RogueHardsuit

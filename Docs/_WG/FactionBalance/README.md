@@ -37,11 +37,16 @@ Balance Rework doc.
 - [`Resources/Prototypes/_WG/FactionBalance/lockers.yml`](../../../Resources/Prototypes/_WG/FactionBalance/lockers.yml)
 - [`Resources/Prototypes/_WG/FactionBalance/supplies.yml`](../../../Resources/Prototypes/_WG/FactionBalance/supplies.yml)
 - [`Resources/Prototypes/_WG/FactionBalance/uplink.yml`](../../../Resources/Prototypes/_WG/FactionBalance/uplink.yml)
+- [`Resources/Prototypes/_WG/FactionBalance/viper_vendor.yml`](../../../Resources/Prototypes/_WG/FactionBalance/viper_vendor.yml)
 - [`Resources/Prototypes/_WG/FactionBalance/vouchers.yml`](../../../Resources/Prototypes/_WG/FactionBalance/vouchers.yml)
 
 ### Localization
 
 - [`Resources/Locale/en-US/_WG/FactionBalance/uplink.ftl`](../../../Resources/Locale/en-US/_WG/FactionBalance/uplink.ftl)
+
+### Textures
+
+- [`Resources/Textures/_WG/FactionBalance/vgvend.rsi/`](../../../Resources/Textures/_WG/FactionBalance/vgvend.rsi/)
 
 ### Tools
 

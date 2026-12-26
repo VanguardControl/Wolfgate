@@ -1,0 +1,91 @@
+# The Viper Group's requisition vendor.
+
+- type: entity
+  parent: [VendingMachineAstroVend, BaseStructureDisableAnchoring]
+  id: WGVendingMachineViper
+  name: Viper Group requisition station
+  description: Sells various Viper Group equipment.
+  suffix: POI
+  components:
+  - type: VendingMachine
+    pack: WGViperVendInventory
+    offState: off
+    brokenState: broken
+    normalState: normal-unshaded
+  - type: MarketModifier
+    mod: 5
+  - type: Advertise
+    pack: FactionUplinkAds
+  - type: Sprite
+    sprite: _WG/FactionBalance/vgvend.rsi
+    layers:
+    - state: "off"
+      map: [ "enum.VendingMachineVisualLayers.Base" ]
+    - state: "off"
+      map: [ "enum.VendingMachineVisualLayers.BaseUnshaded" ]
+      shader: unshaded
+    - state: panel
+      map: [ "enum.WiresVisualLayers.MaintenancePanel" ]
+  - type: PointLight
+    radius: 1.5
+    energy: 1.3
+    color: "#ad2b2b"
+  - type: AccessReader
+    access: [["Viper"], ["ViperCommand"]]
+
+- type: vendingMachineInventory
+  id: WGViperVendInventory
+  startingInventory:
+    # Weapons
+    WeaponRifleGestio: 4294967295
+    WeaponRiflePrometheus: 4294967295
+    WeaponRifleIroh: 4294967295
+    WeaponRifleLeeEnfield: 4294967295
+    WeaponRifleVulcanFCMC: 4294967295
+    WeaponSniperMosin: 4294967295
+    WeaponSubMachineGunAK220: 4294967295
+    WeaponSubMachineGunKnallstock: 4294967295
+    WeaponShotgunKammererPMC: 4294967295
+    WeaponShotgunHelepolis: 4294967295
+    WeaponPistolViperPMC: 4294967295
+    WeaponEnergyGunPMC: 4294967295
+    WeaponLaserPistolNF: 4294967295
+    WeaponDisablerSMGPMC: 4294967295
+    WeaponDisabler: 4294967295
+    CombatKnife: 4294967295
+    Machete: 4294967295
+    # Magazines
+    Magazine762x39mmFMJ: 4294967295 # Gestio
+    Magazine762x39mmLowCapacityFMJ: 4294967295 # Gestio
+    Magazine556x45mmFMJ: 4294967295 # Prometheus, Iroh
+    Magazine762x51mmFMJ: 4294967295 # Lee Enfield, Vulcan
+    Magazine9x19mmSubMachineGunFMJ: 4294967295 # AK-220
+    Magazine9x19mmPistolFMJ: 4294967295 # Viper, Knallstock
+    Magazine45_ACPPistolFMJ: 4294967295 # Knallstock
+    SpeedLoader762x54mmRFMJ: 4294967295 # Mosin
+    # Ammo boxes
+    AmmoBox762x51mmFMJ: 4294967295
+    AmmoBox762x54mmRFMJ: 4294967295
+    AmmoBox12_gaugeBuckshot: 4294967295
+    AmmoBox12_gaugeSlug: 4294967295
+    AmmoBox12_gaugeBeanbag: 4294967295
+    # Clothing
+    ClothingUniformJumpsuitViperGroupUniform: 4294967295
+    ClothingUniformJumpsuitViperGroupTurtleneck: 4294967295
+    ClothingNeckViperGroupMantle: 4294967295
+    ClothingHeadBPHelmetLight: 4294967295
+    ClothingHeadsetViper: 4294967295
+    ClothingHeadsetViperAlt: 4294967295
+    EncryptionKeyViper: 4294967295
+    ClothingOuterHardsuitViperGroupInitiate: 4294967295
+    ClothingOuterHardsuitViperGroupStandard: 4294967295
+    # Medical
+    Brutepack: 4294967295
+    Ointment: 4294967295
+    Gauze: 4294967295
+    EmergencyMedipen: 4294967295
+    BruteAutoInjector: 4294967295
+    BurnAutoInjector: 4294967295
+    Bloodpack: 4294967295
+    WGMedkitSyntheticFilled: 4294967295
+    JugOmnizine: 10 # Limited to 10
