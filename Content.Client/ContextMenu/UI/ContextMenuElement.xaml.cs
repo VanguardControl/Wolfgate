@@ -34,13 +34,51 @@ namespace Content.Client.ContextMenu.UI
         /// </summary>
         public ContextMenuPopup? SubMenu
         {
-            get => _subMenu;
+            // WOLFGATE(VerbMenu) START: a sub-menu can be made when it is first asked for
+            get
+            {
+                if (_subMenu == null && _subMenuFactory is { } factory && !Disposed)
+                {
+                    _subMenuFactory = null;
+                    factory();
+                }
+
+                return _subMenu;
+            }
+            // WOLFGATE END
             set
             {
                 _subMenu = value;
+                _subMenuFactory = null; // WOLFGATE(VerbMenu)
                 ExpansionIndicator.Visible = _subMenu != null;
             }
         }
+
+        // WOLFGATE(VerbMenu) START: sub-menus made on demand, and rows picked with the keyboard
+        private Action? _subMenuFactory;
+
+        /// <summary>Makes the sub-menu once it is first needed. It has to set <see cref="SubMenu"/>.</summary>
+        public Action? SubMenuFactory
+        {
+            set
+            {
+                _subMenuFactory = value;
+                ExpansionIndicator.Visible = value != null || _subMenu != null;
+            }
+        }
+
+        /// <summary>The sub-menu if it was already made. Asking for this one doesn't make it.</summary>
+        public ContextMenuPopup? MadeSubMenu => _subMenu;
+
+        /// <summary>Whether there is a sub-menu, made or not.</summary>
+        public bool HasSubMenu => _subMenu != null || _subMenuFactory != null;
+
+        /// <summary>Whether the keyboard has picked this element. It looks hovered.</summary>
+        public bool KeySelected;
+
+        /// <summary>When a press counts, in real time. Later than now for a row that was just put under the pointer.</summary>
+        public TimeSpan WgReadyAt;
+        // WOLFGATE END
 
         /// <summary>
         ///     Convenience property to set label text.
@@ -62,6 +100,7 @@ namespace Content.Client.ContextMenu.UI
             base.Dispose(disposing);
             _subMenu?.Dispose();
             _subMenu = null;
+            _subMenuFactory = null; // WOLFGATE(VerbMenu)
             ParentMenu = null;
         }
 
@@ -80,7 +119,8 @@ namespace Content.Client.ContextMenu.UI
         /// </remarks>
         protected virtual void UpdateStyle()
         {
-            if ((_subMenu?.Visible ?? false) && !HasStylePseudoClass(StylePseudoClassHover))
+            // WOLFGATE(VerbMenu): or if the keyboard picked it
+            if ((KeySelected || (_subMenu?.Visible ?? false)) && !HasStylePseudoClass(StylePseudoClassHover))
             {
                 AddStylePseudoClass(StylePseudoClassHover);
                 return;
@@ -89,7 +129,8 @@ namespace Content.Client.ContextMenu.UI
             if (DrawMode == DrawModeEnum.Hover)
                 return;
 
-            if (_subMenu?.Visible ?? true)
+            // WOLFGATE(VerbMenu): an element without a sub-menu loses the look too, once the keyboard has moved on
+            if (KeySelected || (_subMenu?.Visible ?? false))
                 return;
 
             if (HasStylePseudoClass(StylePseudoClassHover))

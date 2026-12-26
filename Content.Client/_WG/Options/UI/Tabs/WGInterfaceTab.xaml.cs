@@ -9,6 +9,7 @@ using Content.Shared._WG.Contracts;
 using Content.Shared._WG.Newbie;
 using Content.Shared._WG.RoundEndNames;
 using Content.Shared._WG.SuitSensors;
+using Content.Shared._WG.VerbMenu;
 using Content.Shared._WG.Wolfmed.CCVar;
 using Content.Shared.CCVar;
 using Content.Shared.Medical.SuitSensor;
@@ -31,6 +32,7 @@ public sealed partial class WGInterfaceTab : Control
             .ToList();
         Control.AddOptionDropDown(WolfgateCVars.UiStyle, DropDownWolfgateStyle, styles);
         Control.AddOptionCheckBox(WolfgateCVars.WindowPopout, WindowPopoutCheckBox);
+        Control.AddOptionCheckBox(WGVerbMenuCVars.Compact, VerbMenuCompactCheckBox);
         Control.AddOptionCheckBox(CCVars.DetailedExamine, DetailedExamineCheckBox);
         Control.AddOptionCheckBox(WGNewbieCVars.ShowTag, ShowNewbieTagCheckBox);
         Control.AddOptionCheckBox(WGRoundEndNameCVars.HideName, HideRoundEndNameCheckBox);

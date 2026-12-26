@@ -391,7 +391,7 @@ public sealed partial class ShuttleExternalCameraSystem : EntitySystem
         var coordinates = viewport.PixelToMap(mouse.Position);
 
         if (coordinates.MapId != MapId.Nullspace && _verbs.TryGetEntityMenuEntities(coordinates, out var entities))
-            _uiManager.GetUIController<EntityMenuUIController>().OpenRootMenu(entities);
+            _uiManager.GetUIController<EntityMenuUIController>().OpenRootMenu(entities, coordinates);
     }
 
     /// <summary>Keeps hold of the grabbed world point through viewport rotation, zoom and pointer movement.</summary>

@@ -17,7 +17,8 @@ namespace Content.Client.ContextMenu.UI
     /// <remarks>
     ///     This largely involves setting up timers to open and close sub-menus when hovering over other menu elements.
     /// </remarks>
-    public sealed class ContextMenuUIController : UIController, IOnStateEntered<GameplayState>, IOnStateExited<GameplayState>, IOnSystemChanged<CombatModeSystem>, IOnStateEntered<MappingState>, IOnStateExited<MappingState>
+    // WOLFGATE(VerbMenu): partial, for the menu in popped-out windows
+    public sealed partial class ContextMenuUIController : UIController, IOnStateEntered<GameplayState>, IOnStateExited<GameplayState>, IOnSystemChanged<CombatModeSystem>, IOnStateEntered<MappingState>, IOnStateExited<MappingState>
     {
         public static readonly TimeSpan HoverDelay = TimeSpan.FromSeconds(0.2);
 
@@ -135,11 +136,13 @@ namespace Content.Client.ContextMenu.UI
                 return;
             }
 
-            if (element.ParentMenu == topMenu || element.SubMenu == topMenu)
+            // WOLFGATE(VerbMenu) START: hovering only looks at a sub-menu that was already made
+            if (element.ParentMenu == topMenu || element.MadeSubMenu == topMenu)
                 CancelClose?.Cancel();
 
-            if (element.SubMenu == topMenu)
+            if (element.MadeSubMenu == topMenu)
                 return;
+            // WOLFGATE END
 
             // open the sub-menu after a short delay.
             CancelOpen?.Cancel();
@@ -157,7 +160,7 @@ namespace Content.Client.ContextMenu.UI
         {
             CancelOpen?.Cancel();
 
-            if (element.SubMenu == null)
+            if (!element.HasSubMenu) // WOLFGATE(VerbMenu): leaving an element doesn't make its sub-menu
                 return;
 
             CancelClose?.Cancel();
@@ -186,7 +189,7 @@ namespace Content.Client.ContextMenu.UI
             }
 
             // If This is already the top most menu, do nothing.
-            if (element.SubMenu == topMenu)
+            if (element.MadeSubMenu == topMenu) // WOLFGATE(VerbMenu)
                 return;
 
             // Was the parent menu closed or disposed before an open timer completed?
@@ -202,6 +205,8 @@ namespace Content.Client.ContextMenu.UI
 
             if (element.SubMenu == null)
                 return;
+
+            WgMoveTo(element.SubMenu, element.Root); // WOLFGATE(VerbMenu): in the OS window its menu is in
 
             // open pop-up adjacent to the parent element. We want the sub-menu elements to align with this element
             // which depends on the panel container style margins.
@@ -221,12 +226,7 @@ namespace Content.Client.ContextMenu.UI
         /// </summary>
         public void AddElement(ContextMenuPopup menu, ContextMenuElement element)
         {
-            element.OnMouseEntered += _ => OnMouseEntered(element);
-            element.OnMouseExited += _ => OnMouseExited(element);
-            element.OnKeyBindDown += args => OnKeyBindDown(element, args);
-            element.ParentMenu = menu;
-            menu.MenuBody.AddChild(element);
-            menu.InvalidateMeasure();
+            WgAddElement(menu, menu.MenuBody, element); // WOLFGATE(VerbMenu): one way in for every list of a menu
         }
 
         /// <summary>
@@ -243,6 +243,20 @@ namespace Content.Client.ContextMenu.UI
 
             menu.InvalidateMeasure();
         }
+
+        // WOLFGATE(VerbMenu) START
+        /// <summary>Empties a list, along with the sub-menus of its elements.</summary>
+        public void WgClear(Control body)
+        {
+            body.DisposeAllChildren();
+        }
+
+        /// <summary>Takes one element out for good, along with its sub-menus.</summary>
+        public void WgRemove(ContextMenuElement element)
+        {
+            element.Dispose();
+        }
+        // WOLFGATE END
 
         private void OnCombatModeUpdated(bool inCombatMode)
         {

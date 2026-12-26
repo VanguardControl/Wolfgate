@@ -110,10 +110,6 @@ Film comes in a camera film crate on every cargo console: three canisters for 50
 
 ## Non-modular edits
 
-- [`Content.Client/Verbs/UI/VerbMenuUIController.cs`](../../../Content.Client/Verbs/UI/VerbMenuUIController.cs)
-  - nested verb categories list under their top category
-  - keep a category whose verbs are all in nested categories
-  - nested verb categories
 - [`Content.Server.Database/Model.cs`](../../../Content.Server.Database/Model.cs)
   - photo images by hash
   - albums

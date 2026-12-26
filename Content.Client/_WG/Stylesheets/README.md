@@ -30,6 +30,7 @@ who never picked a style does not get the Retro skin with the Futurist HUD; a HU
 - [`Content.Client/_WG/Stylesheets/StyleWolfgate.Options.cs`](StyleWolfgate.Options.cs)
 - [`Content.Client/_WG/Stylesheets/StyleWolfgate.RoundSetup.cs`](StyleWolfgate.RoundSetup.cs)
 - [`Content.Client/_WG/Stylesheets/StyleWolfgate.Rules.cs`](StyleWolfgate.Rules.cs)
+- [`Content.Client/_WG/Stylesheets/StyleWolfgate.VerbMenu.cs`](StyleWolfgate.VerbMenu.cs)
 - [`Content.Client/_WG/Stylesheets/WolfgateSkin.cs`](WolfgateSkin.cs)
 
 ### Unit tests
