@@ -8,7 +8,8 @@ Within Reach" (not set) opens it on everything in reach, and so does an optional
 is near. The Wolfgate Interface tab in the options has the settings: where it opens (above the hands, at the pointer or
 as a drawer at the side), how many things a right-click needs (with Always and Never at the ends), list or tiles, and the
 tab. People, furniture and machines at the spot have a row of buttons on top, each with its right-click menu, and a
-button in the header opens the full list. Staff with their permissions active and ghosts always get the list.
+button in the header opens the full list. An active admin gets the list unless "Open Within Reach on Right-Click as an
+Admin" is on, which only people with admin rights see in the options. Ghosts, admin ghosts too, always get the list.
 
 In the window:
 
@@ -65,6 +66,7 @@ shows hanging on it belongs in it too, and a belt with a whitelist goes by that.
 
 ### Client
 
+- [`Content.Client/_WG/WithinReach/ClientAdminManager.WithinReach.cs`](../../../Content.Client/_WG/WithinReach/ClientAdminManager.WithinReach.cs)
 - [`Content.Client/_WG/WithinReach/StyleWolfgate.WithinReach.cs`](../../../Content.Client/_WG/WithinReach/StyleWolfgate.WithinReach.cs)
 - [`Content.Client/_WG/WithinReach/UI/WGReachIconButton.cs`](../../../Content.Client/_WG/WithinReach/UI/WGReachIconButton.cs)
 - [`Content.Client/_WG/WithinReach/UI/WGReachList.cs`](../../../Content.Client/_WG/WithinReach/UI/WGReachList.cs)

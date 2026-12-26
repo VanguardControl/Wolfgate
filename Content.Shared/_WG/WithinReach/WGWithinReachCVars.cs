@@ -37,6 +37,10 @@ public sealed class WGWithinReachCVars
     public static readonly CVarDef<int> Threshold =
         CVarDef.Create("wg.within_reach.threshold", 8, CVar.CLIENTONLY | CVar.ARCHIVE);
 
+    /// <summary>Whether an active admin's right-click opens the window as a player's does. Off, it always opens the list.</summary>
+    public static readonly CVarDef<bool> ForAdmins =
+        CVarDef.Create("wg.within_reach.for_admins", false, CVar.CLIENTONLY | CVar.ARCHIVE);
+
     /// <summary>Whether a tab above the hands says how much is in reach.</summary>
     public static readonly CVarDef<bool> CountTab =
         CVarDef.Create("wg.within_reach.count_tab", false, CVar.CLIENTONLY | CVar.ARCHIVE);

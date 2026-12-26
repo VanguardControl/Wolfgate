@@ -2,16 +2,20 @@
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using Content.Client._WG.Options.UI.Tabs;
 using Content.Client._WG.Stylesheets;
 using Content.Client._WG.WithinReach;
 using Content.Client._WG.WithinReach.UI;
+using Content.Client.ContextMenu.UI;
 using Content.Client.UserInterface.Systems.Hotbar.Widgets;
 using Content.Client.UserInterface.Systems.Storage.Controls;
 using Content.Client.Verbs;
+using Content.Server.Administration.Managers;
 using Content.Shared._WG.CCVar;
 using Content.Shared._WG.WithinReach;
 using Content.Shared.Storage.EntitySystems;
 using Robust.Client.UserInterface;
+using Robust.Client.UserInterface.Controls;
 using Robust.Shared;
 using Robust.Shared.Configuration;
 using Robust.Shared.GameObjects;
@@ -68,6 +72,79 @@ public sealed class WGWithinReachWindowTest : WGReachTestBase
                 var at = Client.System<SharedTransformSystem>().ToMapCoordinates(CEntMan.GetCoordinates(SEntMan.GetNetCoordinates(At(0.66f, 0.1f))));
                 Assert.That(Client.System<VerbSystem>().TryGetEntityMenuEntities(at, out var entities));
                 Assert.That(Reach.TryOpenPile(entities!, at), Is.EqualTo(expected));
+            });
+        }
+    }
+
+    /// <summary>
+    /// An active admin gets the list, or with their setting on the window, from which the list is one press away. The
+    /// setting shows to everybody with admin rights.
+    /// </summary>
+    [Test]
+    public async Task AdminsChooseTheWindow()
+    {
+        var admins = Server.ResolveDependency<IAdminManager>();
+        var wasAdmin = admins.IsAdmin(ServerSession);
+        var context = UiMan.GetUIController<ContextMenuUIController>();
+        await SpawnMany(Item, 9, 0.6f);
+        try
+        {
+            await Server.WaitPost(() =>
+            {
+                if (admins.IsAdmin(ServerSession, includeDeAdmin: true))
+                    admins.ReAdmin(ServerSession);
+                else
+                    admins.PromoteHost(ServerSession);
+            });
+            await RunTicks(10);
+            await RightClick(expected: false, "an admin with the setting off");
+
+            await Client.WaitPost(() => Config.SetCVar(WGWithinReachCVars.ForAdmins, true));
+            await RightClick(expected: true, "an admin with the setting on");
+            await RunTicks(5);
+            await ClickControl(Reach.Window!.FullList);
+            await Client.WaitAssertion(() =>
+            {
+                Assert.That(context.RootMenu.Visible, "The list can't be opened from the window.");
+                context.Close();
+                Reach.Close();
+                Config.SetCVar(WGWithinReachCVars.ForAdmins, false);
+            });
+
+            await Server.WaitPost(() => admins.DeAdmin(ServerSession));
+            await RunTicks(10);
+            await RightClick(expected: true, "a de-adminned admin with the setting off");
+            await Client.WaitAssertion(() =>
+            {
+                Reach.Close();
+                var tab = new WGInterfaceTab();
+                Assert.That(tab.FindControl<CheckBox>("WithinReachAdminCheckBox").Visible, "A de-adminned admin doesn't see the setting.");
+            });
+        }
+        finally
+        {
+            await Client.WaitPost(() =>
+            {
+                context.Close();
+                Reach.Close();
+                Config.SetCVar(WGWithinReachCVars.ForAdmins, WGWithinReachCVars.ForAdmins.DefaultValue);
+            });
+            await Server.WaitPost(() =>
+            {
+                if (wasAdmin)
+                    admins.ReAdmin(ServerSession);
+                else if (admins.IsAdmin(ServerSession))
+                    admins.DeAdmin(ServerSession);
+            });
+        }
+
+        async Task RightClick(bool expected, string who)
+        {
+            await Client.WaitAssertion(() =>
+            {
+                var at = Client.System<SharedTransformSystem>().ToMapCoordinates(CEntMan.GetCoordinates(SEntMan.GetNetCoordinates(At(0.66f, 0.1f))));
+                Assert.That(Client.System<VerbSystem>().TryGetEntityMenuEntities(at, out var entities));
+                Assert.That(Reach.OpensFor(entities!, at), Is.EqualTo(expected), who);
             });
         }
     }

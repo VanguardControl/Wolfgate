@@ -1,3 +1,4 @@
+using Content.Client.Administration.Managers;
 using Content.Client.Options.UI;
 using Content.Shared._WG.WithinReach;
 
@@ -38,5 +39,19 @@ public sealed partial class WGInterfaceTab
                 new((int) WGReachView.Tiles, Loc.GetString("ui-options-wg-within-reach-view-tiles")),
             });
         Control.AddOptionCheckBox(WGWithinReachCVars.CountTab, WithinReachTabCheckBox);
+        Control.AddOptionCheckBox(WGWithinReachCVars.ForAdmins, WithinReachAdminCheckBox);
+        WgShowAdminOption();
+    }
+
+    /// <summary>The menu is kept while the player comes to have admin rights or loses them, so this is asked at each opening.</summary>
+    protected override void EnteredTree()
+    {
+        base.EnteredTree();
+        WgShowAdminOption();
+    }
+
+    private void WgShowAdminOption()
+    {
+        WithinReachAdminCheckBox.Visible = IoCManager.Resolve<IClientAdminManager>() is ClientAdminManager { WgHasRights: true };
     }
 }

@@ -12,6 +12,7 @@
                 <ui:OptionSlider Name="WithinReachThresholdSlider" Title="{Loc 'ui-options-wg-within-reach-threshold'}" ToolTip="{Loc 'ui-options-wg-within-reach-threshold-tooltip'}" MouseFilter="Pass" />
                 <ui:OptionDropDown Name="WithinReachViewDropDown" Title="{Loc 'ui-options-wg-within-reach-view'}" />
                 <CheckBox Name="WithinReachTabCheckBox" Text="{Loc 'ui-options-wg-within-reach-tab'}" ToolTip="{Loc 'ui-options-wg-within-reach-tab-tooltip'}" />
+                <CheckBox Name="WithinReachAdminCheckBox" Text="{Loc 'ui-options-wg-within-reach-admin'}" ToolTip="{Loc 'ui-options-wg-within-reach-admin-tooltip'}" />
                 <CheckBox Name="DetailedExamineCheckBox" Text="{Loc 'ui-options-detailed-examine'}" />
                 <CheckBox Name="ShowNewbieTagCheckBox" Text="{Loc 'wg-newbie-option-show-tag'}" />
                 <CheckBox Name="HideRoundEndNameCheckBox" Text="{Loc 'wg-round-end-name-option'}" ToolTip="{Loc 'wg-round-end-name-option-tooltip'}" />

@@ -112,11 +112,11 @@ public sealed partial class WGWithinReachUIController : UIController, IOnStateEn
 
     /// <summary>
     /// Asked by the right-click before it opens its list: whether so much lies there that the window opened in its place.
-    /// Staff who are on duty and ghosts keep the list.
+    /// An active admin keeps the list unless they chose the window, and a ghost always does.
     /// </summary>
     public bool OpensFor(List<EntityUid> entities, MapCoordinates at)
     {
-        return !_admin.IsActive() && TryOpenPile(entities, at);
+        return (!_admin.IsActive() || _cfg.GetCVar(WGWithinReachCVars.ForAdmins)) && TryOpenPile(entities, at);
     }
 
     /// <summary>Opens the window for a spot if enough lies there in the player's reach.</summary>
