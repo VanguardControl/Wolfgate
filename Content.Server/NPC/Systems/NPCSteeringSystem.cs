@@ -117,6 +117,7 @@ public sealed partial class NPCSteeringSystem : SharedNPCSteeringSystem
             Directions[i] = new Angle(InterestRadians * i).ToVec();
         }
 
+        WgInitializeNearby(); // WOLFGATE(Performance): how long a walking NPC keeps the bodies near it
         UpdatesBefore.Add(typeof(SharedPhysicsSystem));
         Subs.CVar(_configManager, CCVars.NPCEnabled, SetNPCEnabled, true);
         Subs.CVar(_configManager, CCVars.NPCPathfinding, SetNPCPathfinding, true);
@@ -443,7 +444,7 @@ public sealed partial class NPCSteeringSystem : SharedNPCSteeringSystem
         }
 
         // Avoid static objects like walls
-        CollisionAvoidance(uid, offsetRot, worldPos, agentRadius, layer, mask, xform, danger);
+        CollisionAvoidance(uid, steering, offsetRot, worldPos, agentRadius, layer, mask, xform, danger); // WOLFGATE(Performance): steering keeps the bodies near
         DebugTools.Assert(!float.IsNaN(danger[0]));
 
         Separation(uid, offsetRot, worldPos, agentRadius, layer, mask, body, xform, danger);
