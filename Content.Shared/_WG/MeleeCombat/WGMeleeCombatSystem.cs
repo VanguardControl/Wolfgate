@@ -708,14 +708,22 @@ public sealed partial class WGMeleeCombatSystem : EntitySystem
 
     /// <summary>
     /// Whether a fighter's tired speed is looked at every tick: always on the client, and for one that is fighting or was
-    /// lately. The server looks at the rest, which is nearly every body there is, every <see cref="IdleTicks"/>.
+    /// lately, or whose stamina just changed. The server looks at the rest, which is nearly every body there is, every <see cref="IdleTicks"/>.
     /// </summary>
     private bool EveryTick(WGMeleeCombatantComponent combatant, TimeSpan now)
     {
         return _net.IsClient
+               || combatant.StaminaChanged
                || combatant.Guarding
                || combatant.WindupWeapon != null
                || now - combatant.LastExertion < RecentExertion;
+    }
+
+    /// <summary>Has a body's tired speed looked at on the next update, as when a stun baton or a drug changes its stamina.</summary>
+    public void StaminaChanged(EntityUid uid)
+    {
+        if (TryComp<WGMeleeCombatantComponent>(uid, out var combatant))
+            combatant.StaminaChanged = true;
     }
 
     public override void Update(float frameTime)
@@ -742,6 +750,7 @@ public sealed partial class WGMeleeCombatSystem : EntitySystem
             combatant.Releasing = false;
             if (EveryTick(combatant, now) || WGTickSpread.Due(uid, tick, IdleTicks))
             {
+                combatant.StaminaChanged = false;
                 UpdateWinded(uid, combatant);
                 ForgetAutoDefendSource(uid, combatant, now);
             }
