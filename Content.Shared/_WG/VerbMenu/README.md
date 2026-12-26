@@ -1,14 +1,15 @@
 # VerbMenu
 
-The right-click menu: who or what was clicked, four quick buttons, a search, and the actions under headings. It is the
+The right-click menu: who or what was clicked, quick buttons, a search, and the actions under headings. It is the
 stock context menu (`Content.Client/ContextMenu/UI`, `Content.Client/Verbs/UI`) with its contents filled by this module.
 
-**Players.** Click a row or a quick button. Right-click a quick button to change it: pick any action from the open menu,
-move the button, or reset the row. Each kind of target (Person, Item, Machine, Object) has its own four buttons, saved on
-the client. Tab or a click starts the search; the arrow keys, Enter and Escape work from the start, and walking goes on
-until the search has the focus. **Compact Right-Click Menu** under Options, Wolfgate Interface, leaves out the header and
-the buttons.
-
+**Players.** Click a row or a quick button. The quick buttons show icons; the name is in the tooltip, and on a greyed one
+the reason. The gear in the header, or **Customize Right-Click Buttons** under Options, Wolfgate Interface, opens a window
+to add, order, remove and reset them (`WGVerbQuickWindow`). Right-clicking a button changes that one: pick any action from
+the open menu, move the button, or reset the row. Each kind of target (Person, Ghost, Item, Machine, Object) has one to
+eight buttons of its own, saved on the client. Tab or a click starts the search; the arrow keys (up from the first row to
+the quick buttons), Enter and Escape work from the start, and walking goes on until the search has the focus. **Compact
+Right-Click Menu** under the same options leaves out the header and the buttons.
 **The list of things** that a right-click opens narrows by name as soon as somebody types; Backspace works, and Escape
 clears the text before it closes the list. A list long enough to scroll shows the field from the start. Letters and digits
 go to the search while the list is open, so a key held before it opened goes on walking but a new one types. Ctrl and a
@@ -27,7 +28,7 @@ No code is needed. In `Resources/Prototypes/_WG/VerbMenu`:
 - `wgVerbEntry`: an action the menu knows, found by the strings its text comes from. It gives the action an icon, a
   heading, a name, a place in its heading, or a question before it runs.
 - `wgVerbGroup`: a heading, with the verb classes and categories that stand under it without an entry.
-- `wgVerbTarget`: a kind of target by its components, with its quick row and short staff actions.
+- `wgVerbTarget`: a kind of target by its components, with its quick row (and one for staff, if it is another) and short staff actions.
 
 A verb without an entry shows under the heading of its class; one with a category shows in that category's submenu.
 
@@ -57,9 +58,15 @@ A verb without an entry shows under the heading of its class; one with a categor
   doesn't lose it, and Pull and Stop Pulling are one button. An action without an entry is saved by its class, category
   and text, or by its icon when it has no text. Without its verb a button is greyed, and also when its key fits several
   verbs on offer: it never guesses.
-- **A quick button shows its whole name.** It has room for two lines, measured from the font; if a name needs more, the
-  buttons stand in two rows of two. That is settled when the menu opens, so a late name moves nothing. Only a name too
-  long for that ends with an ellipsis, and the tooltip then has all of it.
+- **No two quick buttons of a row look the same.** A button shows its entry's icon or the verb's own picture. An action
+  without either, or whose icon is taken in that row, gets the icon of its heading or a spare one that goes by its key
+  (`WGVerbMenuSystem.LooksOf`). Give an entry an `icon` no other entry has.
+- **The quick row has one height from the start.** It goes by the number of buttons: more than fit side by side stand in two
+  rows.
+- **Staff actions are only offered to staff.** That goes for the window's list, and for the row a kind starts with
+  (`staffQuick` in `targets.yml`). The list has every entry, and the verbs without one seen since the game started.
+- **The player's panel comes first** in the staff block of whatever a player is in.
+- Rows are as wide as the menu, so the arrows of submenus stand at its edge.
 - Submenus are made when they are opened (`ContextMenuElement.SubMenuFactory`). Reading `SubMenu` makes one,
   `MadeSubMenu` doesn't.
 - The menu opens in the OS window the mouse is in.

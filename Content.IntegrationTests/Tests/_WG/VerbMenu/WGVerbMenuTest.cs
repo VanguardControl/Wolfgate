@@ -55,6 +55,12 @@ public sealed class WGVerbMenuTest : InteractionTest
   name: verb menu test block
 
 - type: entity
+  id: WGVerbMenuTestGhost
+  name: verb menu test ghost
+  components:
+  - type: Ghost
+
+- type: entity
   id: WGVerbMenuTestZebra
   name: late zebra
 
@@ -104,36 +110,298 @@ public sealed class WGVerbMenuTest : InteractionTest
     }
 
     /// <summary>
-    /// Every name the menu knows fits whole on a quick button, second line included, whatever stands beside it, at every
-    /// usual UI scale and in every skin. One that can't ends with an ellipsis and has a tooltip.
+    /// A quick button shows an icon and no text, its tooltip is there at once with the name or the reason it is greyed, and
+    /// no two buttons of a row look the same, however many there are.
     /// </summary>
     [Test]
-    public async Task QuickNamesFit()
+    public async Task QuickButtonsShowIcons()
     {
-        const string tooLong = "An Action With A Name That Nobody Could Ever Fit On A Button Of This Menu";
+        var config = Client.ResolveDependency<IConfigurationManager>();
+        try
+        {
+            await OpenOnHuman();
+            await Client.WaitAssertion(() =>
+            {
+                var system = Client.System<WGVerbMenuSystem>();
+                Assert.Multiple(() =>
+                {
+                    Assert.That(Top.Quick.Count(button => button.Visible), Is.EqualTo(4));
+                    foreach (var button in Top.Quick.Where(button => button.Visible))
+                    {
+                        Assert.That(button.TooltipDelay, Is.Zero);
+                        Assert.That(button.ToolTip, Is.Not.Empty);
+                        Assert.That(Descendants(button).OfType<Label>().All(label => label.Text!.Length <= 2), "A button shows text.");
+                        if (button.Verb == null)
+                            Assert.That(button.Disabled && button.ToolTip!.Length > 20, "A greyed button doesn't say why.");
+                    }
+                });
+
+                // Every action there is, eight at a time, with some that nobody made an icon for.
+                var plain = Enumerable.Range(0, 7).Select(i => system.KeyOf(Late($"plain {i}"))).ToList();
+                var keys = system.KnownActions().Select(action => action.Key).ToList();
+                Assert.That(keys, Has.Count.GreaterThan(15));
+                var rows = keys.Chunk(WGVerbMenuSystem.MaxQuick).Select(row => row.ToList()).Append(plain.Append("e:WGVerbExamine").ToList());
+                Assert.Multiple(() =>
+                {
+                    foreach (var row in rows)
+                    {
+                        var looks = system.LooksOf(row);
+                        Assert.That(looks, Has.Count.EqualTo(row.Count));
+                        Assert.That(looks, Is.Unique, string.Join(", ", row));
+                        Assert.That(looks.All(look => look.Picture != null || WGFontAwesome.TryGetGlyph(look.Glyph!, out _)), string.Join(", ", row));
+                    }
+                });
+
+                config.SetCVar(WGVerbMenuCVars.QuickRows, "WGVerbTargetPerson=" + string.Join("|", plain));
+            });
+
+            // Seven don't fit side by side.
+            await OpenOnHuman();
+            await RunTicks(3);
+            await Client.WaitAssertion(() =>
+            {
+                var shown = Top.Quick.Where(button => button.Visible).ToList();
+                Assert.That(shown, Has.Count.EqualTo(7));
+                Assert.That(shown.Select(button => button.Position.Y).Distinct().Count(), Is.EqualTo(2));
+                Assert.That(shown.All(button => button.Width >= 40 && button.Position.X + button.Width <= button.Parent!.Width + 0.5f));
+            });
+        }
+        finally
+        {
+            await Client.WaitPost(() =>
+            {
+                config.SetCVar(WGVerbMenuCVars.QuickRows, string.Empty);
+                Context.Close();
+            });
+        }
+    }
+
+    /// <summary>The arrow keys reach the quick buttons, light them up with their tooltip, and Enter presses them.</summary>
+    [Test]
+    public async Task ArrowsReachTheQuickButtons()
+    {
+        var config = Client.ResolveDependency<IConfigurationManager>();
+        var ran = 0;
+        try
+        {
+            await Client.WaitPost(() =>
+            {
+                var system = Client.System<WGVerbMenuSystem>();
+                config.SetCVar(WGVerbMenuCVars.QuickRows, $"WGVerbTargetPerson={system.KeyOf(Late("quick one"))}|{system.KeyOf(Late("quick two"))}");
+            });
+            await OpenOnHuman();
+            await Client.WaitAssertion(() =>
+            {
+                Verbs.AddServerVerbs(new List<Verb> { Late("quick two", act: () => ran++) }, Verbs.OpenMenu!);
+                Top.Quick[1].ReadyAt = default;
+                Verbs.WgPressKey(Keyboard.Key.Down);
+                Assert.That(Lit(), Is.Null, "The first Down didn't go to the first row.");
+                Verbs.WgPressKey(Keyboard.Key.Up);
+                Assert.That(Lit(), Is.SameAs(Top.Quick[0]), "Up from the first row didn't go to the quick buttons.");
+                Assert.That(Top.KeyedTip, Does.Contain("Quick One"), "A greyed button has no tooltip.");
+
+                Assert.That(Verbs.WgPressKey(Keyboard.Key.Right));
+                Assert.That(Lit(), Is.SameAs(Top.Quick[1]));
+                Assert.That(Top.KeyedTip, Does.Contain("Quick Two"));
+                Assert.That(Verbs.WgPressKey(Keyboard.Key.Return));
+                Assert.That(ran, Is.EqualTo(1));
+                Assert.That(Verbs.OpenMenu, Is.Null);
+            });
+        }
+        finally
+        {
+            await Client.WaitPost(() =>
+            {
+                config.SetCVar(WGVerbMenuCVars.QuickRows, string.Empty);
+                Context.Close();
+            });
+        }
+
+        WGVerbQuickButton? Lit() => Top.Quick.SingleOrDefault(button => button.HasStyleClass(WGVerbQuickButton.StyleClassPointed));
+    }
+
+    /// <summary>
+    /// The window adds, reorders, removes and resets quick buttons, saves at once, and shows the same after it was closed.
+    /// The gear in the menu opens it for what was clicked.
+    /// </summary>
+    [Test]
+    public async Task TheWindowChangesTheQuickRow()
+    {
+        var config = Client.ResolveDependency<IConfigurationManager>();
+        WGVerbMenuSystem system = default!;
+        WGVerbTargetPrototype person = default!;
+        WGVerbQuickWindow window = default!;
+        var start = new List<string>();
+        try
+        {
+            await OpenOnHuman();
+            await Client.WaitPost(() =>
+            {
+                system = Client.System<WGVerbMenuSystem>();
+                person = system.Targets.Single(target => target.ID == "WGVerbTargetPerson");
+                start = system.QuickRow(person);
+            });
+            await ClickControl(Top.Gear);
+            await Client.WaitAssertion(() =>
+            {
+                Assert.That(Verbs.OpenMenu, Is.Null, "The menu stayed open over the window.");
+                window = UiMan.WindowRoot.Children.OfType<WGVerbQuickWindow>().Single();
+                Assert.That(window.Target, Is.EqualTo(person));
+                Assert.That(Shown(), Is.EqualTo(4));
+            });
+            await RunTicks(3);
+
+            // Add one, which is picked then, and move it to the front of its neighbour.
+            await ClickControl(window.Actions["e:WGVerbCarry"]);
+            await CheckRow(start.Append("e:WGVerbCarry"));
+            await ClickControl(window.Left);
+            await CheckRow(start.Take(3).Append("e:WGVerbCarry").Append(start[3]));
+            await ClickControl(window.Remove);
+            await CheckRow(start);
+            await Client.WaitAssertion(() => Assert.That(config.GetCVar(WGVerbMenuCVars.QuickRows), Is.Empty, "The row it came with was saved as the player's own."));
+
+            await ClickControl(window.Actions["e:WGVerbLock"]);
+            await Client.WaitPost(() => window.Close());
+            await Client.WaitPost(() => window = system.OpenQuickWindow(person));
+            await RunTicks(3);
+            await CheckRow(start.Append("e:WGVerbLock"));
+
+            // The menu has it too.
+            await OpenOnHuman();
+            await Client.WaitAssertion(() =>
+            {
+                Assert.That(Top.Quick.Count(button => button.Visible), Is.EqualTo(5));
+                Context.Close();
+            });
+
+            // Up to eight, and then no more.
+            await Client.WaitPost(() => system.SetQuickRow(person, system.KnownActions().Select(action => action.Key).Take(8).ToList()));
+            await RunTicks(3);
+            await Client.WaitAssertion(() =>
+            {
+                Assert.That(Shown(), Is.EqualTo(8), "The window doesn't follow a change made elsewhere.");
+                Assert.That(window.Actions.Values.Count(action => !action.Disabled), Is.EqualTo(8));
+            });
+
+            await ClickControl(window.Reset);
+            await CheckRow(start);
+
+            // Reset All takes a second press, and every kind with it.
+            await Client.WaitAssertion(() =>
+            {
+                foreach (var target in system.Targets)
+                {
+                    system.SetQuickRow(target, new List<string> { "e:WGVerbLock" });
+                }
+            });
+            await ClickControl(window.ResetAll);
+            await Client.WaitAssertion(() =>
+            {
+                Assert.That(window.ResetAll.IsArmed);
+                Assert.That(config.GetCVar(WGVerbMenuCVars.QuickRows), Is.Not.Empty, "One press reset every row.");
+                system.ResetQuickRows();
+                Assert.That(system.Targets.All(target => !system.QuickRow(target).Contains("e:WGVerbLock")));
+                Assert.That(Shown(), Is.EqualTo(4));
+            });
+        }
+        finally
+        {
+            await Client.WaitPost(() =>
+            {
+                window?.Close();
+                config.SetCVar(WGVerbMenuCVars.QuickRows, string.Empty);
+                Context.Close();
+            });
+        }
+
+        int Shown() => window.Row.Count(button => button.Visible);
+
+        async Task CheckRow(IEnumerable<string> keys)
+        {
+            await RunTicks(1);
+            await Client.WaitAssertion(() =>
+            {
+                Assert.That(system.QuickRow(person), Is.EqualTo(keys.ToList()));
+                Assert.That(Shown(), Is.EqualTo(keys.Count()));
+            });
+        }
+    }
+
+    /// <summary>A ghost has a kind of its own, and for staff the player's panel comes first. Players are offered no staff actions.</summary>
+    [Test]
+    public async Task AGhostIsItsOwnKind()
+    {
+        var admins = Server.ResolveDependency<IAdminManager>();
+        var wasAdmin = admins.IsAdmin(ServerSession);
+        try
+        {
+            foreach (var staff in new[] { false, true })
+            {
+                await Server.WaitPost(() =>
+                {
+                    if (!staff && admins.IsAdmin(ServerSession))
+                        admins.DeAdmin(ServerSession);
+                    else if (staff && admins.IsAdmin(ServerSession, includeDeAdmin: true))
+                        admins.ReAdmin(ServerSession);
+                    else if (staff)
+                        admins.PromoteHost(ServerSession);
+                });
+                await RunTicks(10);
+
+                // Only on the client: the server doesn't show ghosts to the living.
+                await Client.WaitAssertion(() =>
+                {
+                    var system = Client.System<WGVerbMenuSystem>();
+                    var ghost = CEntMan.SpawnEntity("WGVerbMenuTestGhost", CEntMan.GetComponent<TransformComponent>(CPlayer).Coordinates);
+                    var kind = system.TargetOf(ghost);
+                    Assert.That(kind.ID, Is.EqualTo("WGVerbTargetGhost"));
+                    Assert.That(system.QuickRow(kind).Contains("e:WGVerbPlayerPanel"), Is.EqualTo(staff));
+                    Assert.That(system.KnownActions().Any(action => system.GroupOfKey(action.Key).Staff), Is.EqualTo(staff), "Staff actions are offered to the wrong people.");
+
+                    Verbs.OpenVerbMenu(ghost);
+                    var rows = Verbs.OpenMenu!.MenuBody.Children.ToList();
+                    var heading = rows.FindIndex(row => row is WGVerbMenuHeading { Title: var title } && title == Loc("wg-verb-menu-group-staff"));
+                    Assert.That(heading >= 0, Is.EqualTo(staff));
+                    if (staff)
+                    {
+                        var first = Descendants(rows[heading + 1]).OfType<RichTextLabel>().Single();
+                        Assert.That(first.GetMessage(), Does.Contain(Loc("wg-verb-menu-entry-player-panel")));
+                    }
+
+                    Context.Close();
+                    CEntMan.DeleteEntity(ghost);
+                });
+            }
+        }
+        finally
+        {
+            await Server.WaitPost(() =>
+            {
+                if (wasAdmin && !admins.IsAdmin(ServerSession))
+                    admins.ReAdmin(ServerSession);
+                else if (!wasAdmin && admins.IsAdmin(ServerSession))
+                    admins.DeAdmin(ServerSession);
+            });
+        }
+    }
+
+    /// <summary>
+    /// The header's lines are whole in every skin and at every usual UI scale, with the staff number readable beside the
+    /// longest username, and changing a quick button doesn't move what is below.
+    /// </summary>
+    [Test]
+    public async Task HeaderLinesFit()
+    {
+        const string number = "#602150, ";
+        var staff = number + new string('W', 32);
         var config = Client.ResolveDependency<IConfigurationManager>();
         var scale = config.GetCVar(CVars.DisplayUIScale);
         var style = config.GetCVar(WolfgateCVars.UiStyle);
-        var names = new List<string>();
-        await Client.WaitPost(() =>
-        {
-            foreach (var entry in Client.ResolveDependency<IPrototypeManager>().EnumeratePrototypes<WGVerbEntryPrototype>())
-            {
-                if (entry.Name is { } name)
-                    names.Add(Loc(name));
-                names.AddRange(entry.Texts.Select(text => WGVerbMenuSystem.Title(Loc(text))));
-                names.AddRange(entry.Literals);
-            }
-        });
-        Assert.That(names, Does.Contain("Toggle Power"));
-
-        // The names that need the most room, each beside short ones, and the longest together.
-        var longest = names.Distinct().OrderByDescending(name => name.Length).Take(12).Append("Toggle Power").Append("Rejuvenate").ToList();
-        var rows = longest.Select(name => new[] { "Examine", "Use", name, "Point" }).Append(longest.Take(4).ToArray()).ToList();
         try
         {
             foreach (var skin in WolfgateSkins.All)
             foreach (var uiScale in new[] { 0.75f, 1f, 1.25f, 1.5f })
+            foreach (var staffLine in new[] { null, staff })
             {
                 var where = $"at scale {uiScale} in {skin.Id}";
                 await Client.WaitPost(() =>
@@ -142,39 +410,42 @@ public sealed class WGVerbMenuTest : InteractionTest
                     config.SetCVar(CVars.DisplayUIScale, uiScale);
                 });
                 await OpenOnHuman();
-                foreach (var row in rows)
+                await Client.WaitPost(() => Top.SetTarget(CTarget, "Somebody With Quite A Long Name Indeed", "Person, 1 m away", staffLine));
+                await RunTicks(3);
+
+                var height = 0f;
+                await Client.WaitAssertion(() =>
                 {
-                    await Show(row);
-                    await Client.WaitAssertion(() => Assert.Multiple(() =>
+                    var header = Top.GetChild(0);
+                    height = header.Height;
+                    var lines = Descendants(header).OfType<EllipsisLabel>().Where(line => line.Visible).ToList();
+                    Assert.That(lines, Has.Count.EqualTo(staffLine == null ? 2 : 3));
+                    Assert.Multiple(() =>
                     {
-                        for (var i = 0; i < row.Length; i++)
+                        for (var i = 0; i < lines.Count; i++)
                         {
-                            var label = Name(Top.Quick[i]);
-                            Assert.That(label.Text?.Replace('\n', ' '), Is.EqualTo(row[i]), where);
-                            Assert.That(Top.Quick[i].Cut, Is.False, row[i]);
-                            Assert.That(WidestLine(label), Is.GreaterThan(0).And.LessThanOrEqualTo(label.PixelSize.X), $"{row[i]} {where}");
-                            CheckHeight(Top.Quick[i], label, $"{row[i]} {where}");
+                            var top = lines[i].GlobalPosition.Y;
+                            var above = i == 0 ? header.GlobalPosition.Y : lines[i - 1].GlobalPosition.Y + lines[i - 1].Height;
+                            Assert.That(top, Is.GreaterThanOrEqualTo(above - 0.5f), $"Line {i} {where}");
+                            Assert.That(top + lines[i].Height, Is.LessThanOrEqualTo(header.GlobalPosition.Y + height + 0.5f), $"Line {i} {where}");
+                            Assert.That(lines[i].PixelSize.Y, Is.GreaterThanOrEqualTo(FontOf(lines[i]).GetHeight(lines[i].UIScale) - 1), $"Line {i} {where}");
                         }
-                    }));
-                }
 
-                await Show(new[] { "Examine", "Use", "Toggle Power", "Point" });
-                await Client.WaitAssertion(() =>
-                    Assert.That(Top.Quick.Select(button => button.Position.Y).Distinct().Count(), Is.EqualTo(1), "Short names took two rows."));
+                        Assert.That(TextWidth(lines[1], lines[1].Text), Is.LessThan(lines[1].PixelSize.X), "The distance is cut.");
+                        if (staffLine == null)
+                            return;
 
-                await Show(new[] { "Examine", "Use", tooLong, "Point" });
+                        Assert.That(TextWidth(lines[2], number), Is.LessThan(lines[2].PixelSize.X / 2), "The number is cut.");
+                        Assert.That(lines[2].ToolTip, Is.EqualTo(staff));
+                    });
+                    Top.SetEditing(0);
+                });
+                await RunTicks(3);
                 await Client.WaitAssertion(() =>
                 {
-                    var button = Top.Quick[2];
-                    Assert.That(button.Cut);
-                    Assert.That(Name(button).Text, Does.EndWith("\u2026"));
-                    Assert.That(WidestLine(Name(button)), Is.LessThanOrEqualTo(Name(button).PixelSize.X));
-                    Assert.That(button.ToolTip, Is.EqualTo(tooLong));
-                    Assert.Multiple(() => CheckHeight(button, Name(button), $"A cut name {where}"));
+                    Assert.That(Top.GetChild(0).Height, Is.EqualTo(height).Within(0.5f), $"Changing a button moves the list {where}.");
+                    Context.Close();
                 });
-
-                await CheckStaffHeader(where);
-                await Client.WaitPost(() => Context.Close());
             }
         }
         finally
@@ -187,95 +458,18 @@ public sealed class WGVerbMenuTest : InteractionTest
             });
         }
 
-        // All lines of the name, as high as the font draws them, inside the label and everything around it up to the row.
-        void CheckHeight(WGVerbQuickButton button, Label label, string what)
-        {
-            var lines = label.Text!.Split('\n').Length;
-            Assert.That(label.PixelSize.Y, Is.GreaterThanOrEqualTo(TextHeight(label, lines) - 1), $"{what}: the text is higher than its label.");
-
-            var top = label.GlobalPixelPosition.Y;
-            var row = button.Parent!;
-            for (var parent = label.Parent; parent != null; parent = parent.Parent)
-            {
-                Assert.That(top, Is.GreaterThanOrEqualTo(parent.GlobalPixelPosition.Y - 1), $"{what}: cut above by {parent.GetType().Name}.");
-                Assert.That(top + label.PixelSize.Y, Is.LessThanOrEqualTo(parent.GlobalPixelPosition.Y + parent.PixelSize.Y + 1), $"{what}: cut below by {parent.GetType().Name}.");
-                if (parent == row)
-                    break;
-            }
-        }
-
-        // The lines staff get: all inside the header, with the number whole even beside the longest username.
-        async Task CheckStaffHeader(string where)
-        {
-            const string number = "#602150, ";
-            var staff = number + new string('W', 32);
-            await Client.WaitPost(() => Top.SetTarget(CTarget, "Somebody With Quite A Long Name Indeed", "Person, 1 m away", staff));
-            await RunTicks(3);
-
-            var height = 0f;
-            await Client.WaitAssertion(() =>
-            {
-                var header = Top.GetChild(0);
-                height = header.Height;
-                var lines = Descendants(header).OfType<EllipsisLabel>().ToList();
-                Assert.That(lines, Has.Count.EqualTo(3));
-                Assert.Multiple(() =>
-                {
-                    for (var i = 0; i < lines.Count; i++)
-                    {
-                        var top = lines[i].GlobalPosition.Y;
-                        var above = i == 0 ? header.GlobalPosition.Y : lines[i - 1].GlobalPosition.Y + lines[i - 1].Height;
-                        Assert.That(top, Is.GreaterThanOrEqualTo(above - 0.5f), $"Line {i} {where}");
-                        Assert.That(top + lines[i].Height, Is.LessThanOrEqualTo(header.GlobalPosition.Y + height + 0.5f), $"Line {i} {where}");
-                        Assert.That(lines[i].PixelSize.Y, Is.GreaterThanOrEqualTo(TextHeight(lines[i], 1) - 1), $"Line {i} {where}");
-                    }
-
-                    Assert.That(TextWidth(lines[1], lines[1].Text), Is.LessThan(lines[1].PixelSize.X), "The distance is cut.");
-                    Assert.That(TextWidth(lines[2], number), Is.LessThan(lines[2].PixelSize.X / 2), "The number is cut.");
-                    Assert.That(lines[2].ToolTip, Is.EqualTo(staff));
-                });
-                Top.SetEditing(0);
-            });
-            await RunTicks(3);
-            await Client.WaitAssertion(() => Assert.That(Top.GetChild(0).Height, Is.EqualTo(height).Within(0.5f), "Changing a button moves the list."));
-        }
-
-        async Task Show(string[] row)
-        {
-            await Client.WaitPost(() =>
-            {
-                Top.ForgetVerbs();
-                for (var i = 0; i < row.Length; i++)
-                {
-                    Top.Quick[i].Display(row[i], null, null, null, null);
-                }
-            });
-            await RunTicks(3);
-        }
-
-        // The other label of a button is its icon, which has its own font.
-        Label Name(WGVerbQuickButton button) => Descendants(button).OfType<Label>().Single(label => label.HasStyleClass(WGVerbMenuTop.StyleClassSmall));
-
-        int WidestLine(Label label)
-        {
-            return label.Text!.Split('\n').Max(line => TextWidth(label, line));
-        }
-
-        int TextHeight(Control label, int lines)
+        Font FontOf(Control label)
         {
             Assert.That(label.TryGetStyleProperty<Font>(Label.StylePropertyFont, out var font));
-            var height = font!.GetHeight(label.UIScale) + (lines - 1) * font.GetLineHeight(label.UIScale);
-            Assert.That(height, Is.Positive);
-            return height;
+            return font!;
         }
 
         int TextWidth(Control label, string text)
         {
-            Assert.That(label.TryGetStyleProperty<Font>(Label.StylePropertyFont, out var font));
-            return text.EnumerateRunes().Sum(rune => font!.TryGetCharMetrics(rune, label.UIScale, out var metrics) ? metrics.Advance : 0);
+            var font = FontOf(label);
+            return text.EnumerateRunes().Sum(rune => font.TryGetCharMetrics(rune, label.UIScale, out var metrics) ? metrics.Advance : 0);
         }
     }
-
     /// <summary>
     /// Every row reaches the right edge of its list, or the scrollbar, with its arrow there and its text on the left: in the
     /// menu, a submenu, the compact menu and the list of things.
@@ -364,8 +558,8 @@ public sealed class WGVerbMenuTest : InteractionTest
 
                 var text = Descendants(element).OfType<RichTextLabel>().Single();
                 Assert.That(text.Position.X, Is.LessThan(ContextMenuElement.ElementHeight + 8), $"The text isn't on the left {where}");
-                var arrow = Descendants(element).OfType<TextureRect>().Single(rect => rect.HasStyleClass(ContextMenuElement.StyleClassContextMenuExpansionTexture));
-                if (arrow.Visible)
+                var arrow = Descendants(element).OfType<TextureRect>().SingleOrDefault(rect => rect.HasStyleClass(ContextMenuElement.StyleClassContextMenuExpansionTexture));
+                if (arrow is { Visible: true })
                     Assert.That(arrow.GlobalPosition.X + arrow.Width, Is.EqualTo(element.GlobalPosition.X + element.Width).Within(6f), $"The arrow isn't at the edge {where}");
             }
         }
@@ -1301,7 +1495,8 @@ public sealed class WGVerbMenuTest : InteractionTest
 
                 foreach (var target in prototypes.EnumeratePrototypes<WGVerbTargetPrototype>())
                 {
-                    Assert.That(target.Quick, Has.Count.EqualTo(WGVerbMenuTop.QuickCount), target.ID);
+                    Assert.That(target.Quick, Has.Count.InRange(1, 4), target.ID);
+                    Assert.That(target.StaffQuick, Has.Count.LessThanOrEqualTo(4), target.ID);
                     foreach (var component in target.Components)
                     {
                         Assert.That(CEntMan.ComponentFactory.TryGetRegistration(component, out _), $"{target.ID}: {component}");

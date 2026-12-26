@@ -1,35 +1,32 @@
-using System.Diagnostics.CodeAnalysis;
 using Content.Client._WG.FontAwesome;
 using Content.Shared.Verbs;
-using Robust.Client.Graphics;
+using Robust.Client.GameObjects;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
-using Robust.Shared.Maths;
 
 namespace Content.Client._WG.VerbMenu;
 
-/// <summary>One button of the quick row. It keeps its place and name when its action isn't on offer, and is greyed.</summary>
+/// <summary>
+/// One button of the quick row: an icon, with the name in a tooltip. It keeps its place and icon when its action isn't on
+/// offer, and is greyed.
+/// </summary>
 public sealed class WGVerbQuickButton : ContainerButton
 {
     public const string StyleClassQuick = "WGVerbMenuQuick";
     public const string StyleClassPicked = "WGVerbMenuQuickPicked";
+    public const string StyleClassPointed = "WGVerbMenuQuickPointed";
 
-    /// <summary>What a button needs beside its name: its margin, border and padding, and a pixel for rounding on each side.</summary>
-    private const float Chrome = 8;
+    private const float ButtonHeight = 38;
+    private const int IconSize = 18;
 
-    private readonly BoxContainer _content;
-    private readonly Label _glyph;
-    private readonly Label _name;
-    private readonly Control _nameBox;
-    private readonly TextureRect _picture;
-
-    private string _text = string.Empty;
-    private string? _tooltip;
+    private Control? _icon;
+    private bool _hovered;
+    private bool _keyed;
 
     public readonly int Slot;
 
-    /// <summary>Whether the name is too long to be shown whole. The tooltip has it then.</summary>
-    public bool Cut { get; private set; }
+    /// <summary>What the button shows.</summary>
+    public WGVerbLook Look { get; private set; }
 
     /// <summary>The verb on offer, or null while there is none.</summary>
     public Verb? Verb;
@@ -44,134 +41,102 @@ public sealed class WGVerbQuickButton : ContainerButton
     {
         Slot = slot;
         HorizontalExpand = true;
-        Margin = new Thickness(1, 0);
+        SetHeight = ButtonHeight;
+        Margin = new Thickness(1);
+        TooltipDelay = 0;
         SetOnlyStyleClass(StyleClassQuick);
-
-        _glyph = new Label { HorizontalAlignment = HAlignment.Center, StyleClasses = { WGVerbMenuTop.StyleClassGlyph } };
-        _picture = new TextureRect
-        {
-            Stretch = TextureRect.StretchMode.KeepAspectCentered,
-            SetWidth = 18,
-            SetHeight = 18,
-            HorizontalAlignment = HAlignment.Center,
-        };
-        _name = new Label
-        {
-            ClipText = true,
-            Align = Label.AlignMode.Center,
-            StyleClasses = { WGVerbMenuTop.StyleClassSmall },
-        };
-        _nameBox = new Control { Children = { _name } };
-        _content = new BoxContainer
-        {
-            Orientation = BoxContainer.LayoutOrientation.Vertical,
-            VerticalAlignment = VAlignment.Center,
-            Children =
-            {
-                new Control { SetHeight = 20, Children = { _glyph, _picture } },
-                _nameBox,
-            },
-        };
-        AddChild(_content);
+        OnMouseEntered += _ => SetPointed(true, _keyed);
+        OnMouseExited += _ => SetPointed(false, _keyed);
     }
 
-    /// <summary>Shows an action by its name and its glyph, or else its picture.</summary>
-    public void Display(string name, string? icon, Texture? picture, Verb? verb, string? tooltip)
+    /// <summary>An icon as the menu draws it, a square of this size in points.</summary>
+    public static Control MakeIcon(WGVerbLook look, int size)
+    {
+        if (look.Picture is { } picture)
+        {
+            return new TextureRect
+            {
+                Texture = IoCManager.Resolve<IEntityManager>().System<SpriteSystem>().Frame0(picture),
+                Stretch = TextureRect.StretchMode.KeepAspectCentered,
+                SetWidth = size * 4 / 3f,
+                SetHeight = size * 4 / 3f,
+                HorizontalAlignment = HAlignment.Center,
+                VerticalAlignment = VAlignment.Center,
+            };
+        }
+
+        var glyph = WGFontAwesome.Label(look.Glyph ?? "circle-dot", size);
+        glyph.AddStyleClass(WGVerbMenuTop.StyleClassGlyph);
+        glyph.HorizontalAlignment = HAlignment.Center;
+        glyph.VerticalAlignment = VAlignment.Center;
+        return glyph;
+    }
+
+    /// <summary>Shows an action.</summary>
+    public void Display(WGVerbLook look, string tooltip, Verb? verb, bool greyed)
     {
         Verb = verb;
         Asking = false;
-        Disabled = verb == null || verb.Disabled;
-        _tooltip = tooltip;
-        SetText(name);
-        _picture.Texture = picture;
-        _picture.Visible = icon == null && picture != null;
-        _glyph.Visible = !_picture.Visible;
-        WGFontAwesome.SetIcon(_glyph, icon ?? "circle-dot", 14);
-        _content.Modulate = Disabled ? Color.White.WithAlpha(0.45f) : Color.White;
+        Disabled = greyed;
+        SetLook(look);
+        SetTip(tooltip);
     }
 
     /// <summary>Asks for a second press.</summary>
-    public void Ask(string text)
+    public void Ask(string tooltip)
     {
         Asking = true;
-        SetText(text);
-        WGFontAwesome.SetIcon(_glyph, "triangle-exclamation", 14);
-        _glyph.Visible = true;
-        _picture.Visible = false;
+        SetLook(new WGVerbLook("triangle-exclamation", null));
+        SetTip(tooltip);
     }
 
-    private void SetText(string text)
+    private void SetLook(WGVerbLook look)
     {
-        _text = text;
-        (Parent as WGVerbQuickRow)?.InvalidateMeasure();
-    }
-
-    /// <summary>Whether the name can be measured yet.</summary>
-    public bool HasFont()
-    {
-        return TryGetFont(out _);
-    }
-
-    /// <summary>Whether a button of this width shows its whole name.</summary>
-    public bool Fits(float width)
-    {
-        if (!TryGetFont(out var font))
-            return true;
-
-        WGVerbQuickText.Fit(_text, width - Chrome, part => TextWidth(font, part), out var cut);
-        return !cut;
-    }
-
-    /// <summary>Puts the name on the button as it fits this width.</summary>
-    public void Fit(float width)
-    {
-        var cut = false;
-        var shown = TryGetFont(out var font)
-            ? WGVerbQuickText.Fit(_text, width - Chrome, part => TextWidth(font, part), out cut)
-            : _text;
-        // Room for two lines, whether or not it takes them. How high they are is up to the font and the UI scale.
-        var height = font == null ? 0 : MathF.Ceiling((font.GetHeight(UIScale) + font.GetLineHeight(UIScale)) / UIScale);
-        if (_name.Text != shown || !MathHelper.CloseTo(_nameBox.MinHeight, height))
+        if (_icon == null || look != Look)
         {
-            _name.Text = shown;
-            _nameBox.MinHeight = height;
-
-            // The row measures this button next, and that only goes as deep as something has changed.
-            _nameBox.InvalidateMeasure();
-            _content.InvalidateMeasure();
-            InvalidateMeasure();
+            _icon?.Orphan();
+            _icon = MakeIcon(look, IconSize);
+            AddChild(_icon);
         }
 
-        Cut = cut;
-        ToolTip = !cut || _tooltip?.Contains(_text) == true
-            ? _tooltip
-            : _tooltip == null ? _text : _text + "\n" + _tooltip;
+        Look = look;
+        _icon.Modulate = Disabled ? Color.White.WithAlpha(0.45f) : Color.White;
     }
 
-    /// <summary>The width of a text at the current UI scale, in virtual pixels.</summary>
-    private float TextWidth(Font font, string text)
+    private void SetTip(string text)
     {
-        var width = 0;
-        foreach (var rune in text.EnumerateRunes())
-        {
-            if (font.TryGetCharMetrics(rune, UIScale, out var metrics))
-                width += metrics.Advance;
-        }
+        if (ToolTip == text)
+            return;
 
-        return width / UIScale;
-    }
-
-    private bool TryGetFont([NotNullWhen(true)] out Font? font)
-    {
-        return _name.TryGetStyleProperty<Font>(Label.StylePropertyFont, out font);
+        // One that is up already comes back with the new text.
+        ToolTip = text;
+        HideTooltip();
     }
 
     /// <summary>Marks the button whose action is being picked.</summary>
     public void SetPicked(bool picked)
     {
-        if (picked)
-            AddStyleClass(StyleClassPicked);
+        SetClass(StyleClassPicked, picked);
+    }
+
+    /// <summary>Marks the button the arrow keys are on. It looks as it does under the pointer.</summary>
+    public void SetKeyed(bool keyed)
+    {
+        SetPointed(_hovered, keyed);
+    }
+
+    private void SetPointed(bool hovered, bool keyed)
+    {
+        _hovered = hovered;
+        _keyed = keyed;
+        SetClass(StyleClassPointed, hovered || keyed);
+    }
+
+    private void SetClass(string style, bool on)
+    {
+        if (on)
+            AddStyleClass(style);
         else
-            RemoveStyleClass(StyleClassPicked);
+            RemoveStyleClass(style);
     }
 }

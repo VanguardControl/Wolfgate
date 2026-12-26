@@ -27,7 +27,7 @@ public sealed partial class StyleWolfgate
         }
 
         var normal = Quick(ButtonDefault, EdgeSoft);
-        var hover = Quick(ButtonHovered, EdgeLight);
+        var hover = Quick(ButtonHovered, Accent);
         var pressed = Quick(ButtonPressed, Accent);
         var disabled = Quick(ButtonDisabled, EdgeSoft);
 
@@ -44,6 +44,12 @@ public sealed partial class StyleWolfgate
                 .Prop(ContainerButton.StylePropertyStyleBox, pressed),
             Element<ContainerButton>().Class(WGVerbQuickButton.StyleClassQuick).Pseudo(ContainerButton.StylePseudoClassDisabled)
                 .Prop(ContainerButton.StylePropertyStyleBox, disabled),
+
+            // One the pointer or the arrow keys are on is lit up, also when it is greyed.
+            Element<ContainerButton>().Class(WGVerbQuickButton.StyleClassPointed)
+                .Prop(ContainerButton.StylePropertyStyleBox, hover),
+            Element<ContainerButton>().Class(WGVerbQuickButton.StyleClassPointed).Pseudo(ContainerButton.StylePseudoClassDisabled)
+                .Prop(ContainerButton.StylePropertyStyleBox, hover),
 
             // The button being changed looks pressed, whatever the pointer does.
             Element<ContainerButton>().Class(WGVerbQuickButton.StyleClassPicked)

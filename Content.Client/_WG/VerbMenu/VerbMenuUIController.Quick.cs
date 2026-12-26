@@ -4,13 +4,12 @@ using Content.Client.ContextMenu.UI;
 using Content.Shared._WG.VerbMenu;
 using Content.Shared.Input;
 using Content.Shared.Verbs;
-using Robust.Client.GameObjects;
 using Robust.Client.UserInterface;
 using Robust.Shared.Input;
 
 namespace Content.Client.Verbs.UI;
 
-// The quick row: four actions for each kind of target, which a player can change.
+// The quick row: up to eight actions for each kind of target, which a player can change.
 public sealed partial class VerbMenuUIController
 {
     /// <summary>The quick button whose action is being picked, or null.</summary>
@@ -19,20 +18,7 @@ public sealed partial class VerbMenuUIController
     /// <summary>The keys of the quick row that have a row in the compact menu.</summary>
     private readonly HashSet<string> _wgCompactRows = new();
 
-    /// <summary>The keys of the quick row for the open menu, left to right: the player's own, or else the ones it came with.</summary>
-    private List<string> WgQuickKeys()
-    {
-        var keys = new List<string>();
-        if (WGVerbQuickRows.Read(_wgConfig.GetCVar(WGVerbMenuCVars.QuickRows)).TryGetValue(_wgTarget.ID, out var own))
-            keys.AddRange(own.Take(WGVerbMenuTop.QuickCount));
-
-        for (var i = keys.Count; i < WGVerbMenuTop.QuickCount && i < _wgTarget.Quick.Count; i++)
-        {
-            keys.Add($"e:{_wgTarget.Quick[i].Id}");
-        }
-
-        return keys;
-    }
+    private List<string> WgQuickKeys() => _wgVerbs.QuickRow(_wgTarget);
 
     /// <summary>
     /// Gives each quick button its verb, if exactly one on offer fits. The buttons keep their places either way. Returns the
@@ -41,10 +27,12 @@ public sealed partial class VerbMenuUIController
     private List<Verb> WgBindQuick()
     {
         var dropped = new List<Verb>();
+        _wgVerbs.Remember(CurrentVerbs);
         if (_wgCompact || _wgTop is not { Disposed: false } top)
             return dropped;
 
         var keys = WgQuickKeys();
+        var looks = _wgVerbs.LooksOf(keys);
         for (var i = 0; i < top.Quick.Length; i++)
         {
             var button = top.Quick[i];
@@ -66,27 +54,22 @@ public sealed partial class VerbMenuUIController
                 dropped.Add(bound);
             }
 
-            var (name, icon) = _wgVerbs.Describe(keys[i]);
             if (verb == null)
             {
                 var reason = several ? "wg-verb-menu-quick-several" : "wg-verb-menu-quick-unavailable";
-                var saved = icon == null && WGVerbMenuSystem.PictureOf(keys[i]) is { } specifier
-                    ? EntityManager.System<SpriteSystem>().Frame0(specifier)
-                    : null;
-                button.Display(name, icon, saved, null, Loc.GetString(reason, ("action", name)));
+                button.Display(looks[i], Loc.GetString(reason, ("action", _wgVerbs.Describe(keys[i]).Name)), null, true);
                 continue;
             }
 
+            // The verb's message says more, such as why it can't be done.
             _wgAbove.Add(verb);
-            var entry = _wgVerbs.EntryOf(verb);
-            var shown = _wgVerbs.NameOf(verb, entry);
-            var picture = verb.Icon != null ? EntityManager.System<SpriteSystem>().Frame0(verb.Icon) : null;
-            icon = entry?.Icon ?? (picture == null ? icon : null);
-            button.Display(shown, icon, picture, verb, verb.Message ?? shown);
+            var name = _wgVerbs.NameOf(verb, _wgVerbs.EntryOf(verb));
+            button.Display(looks[i], string.IsNullOrEmpty(verb.Message) ? name : $"{name}\n{verb.Message}", verb, verb.Disabled);
             button.ReadyAt = _context.WgNewRowsReadyAt;
         }
 
         top.SetEditing(_wgEditing);
+        top.RefreshTip();
         dropped.RemoveAll(verb => top.Quick.Any(button => button.Verb == verb) || _wgStaffRows.Values.Any(row => row.Verb == verb));
         foreach (var verb in dropped)
         {
@@ -130,6 +113,11 @@ public sealed partial class VerbMenuUIController
             return;
 
         args.Handle();
+        WgPressQuick(button);
+    }
+
+    private void WgPressQuick(WGVerbQuickButton button)
+    {
         if (_wgEditing != null)
         {
             WgEdit(button.Slot);
@@ -141,11 +129,22 @@ public sealed partial class VerbMenuUIController
 
         if (!button.Asking && !verb.Disabled && _wgVerbs.Asks(verb))
         {
-            button.Ask(Loc.GetString("wg-verb-menu-confirm"));
+            // A double click must not be the answer.
+            button.Ask(Loc.GetString("wg-verb-menu-quick-confirm", ("action", _wgVerbs.NameOf(verb, _wgVerbs.EntryOf(verb)))));
+            button.ReadyAt = _wgTiming.RealTime + WgLateDelay;
+            _wgTop?.RefreshTip();
             return;
         }
 
         ExecuteVerb(verb);
+    }
+
+    /// <summary>Closes the menu and opens the window for the quick buttons, at the kind of thing that was clicked.</summary>
+    private void WgCustomizeQuick()
+    {
+        var target = _wgTarget;
+        _context.Close();
+        _wgVerbs.OpenQuickWindow(target);
     }
 
     /// <summary>Starts picking an action for a quick button, or with null stops.</summary>
@@ -216,14 +215,7 @@ public sealed partial class VerbMenuUIController
     /// <summary>Saves the quick row for this kind of target, or with null forgets the player's own.</summary>
     private void WgSaveQuick(List<string>? keys)
     {
-        var rows = WGVerbQuickRows.Read(_wgConfig.GetCVar(WGVerbMenuCVars.QuickRows));
-        if (keys == null)
-            rows.Remove(_wgTarget.ID);
-        else
-            rows[_wgTarget.ID] = keys;
-
-        _wgConfig.SetCVar(WGVerbMenuCVars.QuickRows, WGVerbQuickRows.Write(rows));
-        _wgConfig.SaveToFile();
+        _wgVerbs.SetQuickRow(_wgTarget, keys);
         WgRefill();
     }
 
@@ -234,7 +226,7 @@ public sealed partial class VerbMenuUIController
             return;
 
         _context.CloseSubMenus(menu);
-        _wgSelected = null;
+        WgSelect(menu, null);
         _wgTop?.Search.SetText(string.Empty, true);
         _wgTop?.SetEditing(_wgEditing);
         _wgTop?.ForgetVerbs();

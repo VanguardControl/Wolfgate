@@ -26,6 +26,8 @@ public sealed partial class VerbMenuUIController
     /// <summary>What a row needs besides its text: picture, arrow and margins.</summary>
     private const float WgRowChrome = 2 * ContextMenuElement.ElementHeight + 4 * ContextMenuElement.ElementMargin + 8;
 
+    private static readonly ProtoId<WGVerbEntryPrototype> WgPlayerPanel = "WGVerbPlayerPanel";
+
     [Dependency] private IClientAdminManager _wgAdmin = default!;
     [Dependency] private IConfigurationManager _wgConfig = default!;
     [Dependency] private IGameTiming _wgTiming = default!;
@@ -102,6 +104,7 @@ public sealed partial class VerbMenuUIController
             _wgTop.OnMove += WgMoveQuick;
             _wgTop.OnReset += WgResetQuick;
             _wgTop.OnDone += () => WgEdit(null);
+            _wgTop.OnCustomize += WgCustomizeQuick;
             _wgTop.Search.OnTextChanged += args => WgSearch(args.Text);
             foreach (var control in _wgTop.PointerControls())
             {
@@ -122,7 +125,7 @@ public sealed partial class VerbMenuUIController
     {
         WgStopKeys();
         WgForgetSearches();
-        _wgSelected = null;
+        WgSelect(menu, null);
         _wgEditing = null;
         _wgSections.Clear();
         _wgCategories.Clear();
@@ -181,10 +184,15 @@ public sealed partial class VerbMenuUIController
         if (!_wgAdmin.HasFlag(AdminFlags.Admin))
             return null;
 
-        var player = EntityManager.System<AdminSystem>().PlayerList.FirstOrDefault(info => info.NetEntity == CurrentTarget)?.Username;
-        return player == null
+        return WgTargetPlayer() is not { } player
             ? Loc.GetString("wg-verb-menu-detail-staff", ("id", CurrentTarget.ToString()))
             : Loc.GetString("wg-verb-menu-detail-player", ("id", CurrentTarget.ToString()), ("player", player));
+    }
+
+    /// <summary>The username of the player attached to the target, as far as staff are told.</summary>
+    private string? WgTargetPlayer()
+    {
+        return EntityManager.System<AdminSystem>().PlayerList.FirstOrDefault(info => info.NetEntity == CurrentTarget)?.Username;
     }
 
     /// <summary>Fills an empty menu with <see cref="CurrentVerbs"/>.</summary>
@@ -515,8 +523,16 @@ public sealed partial class VerbMenuUIController
     /// <summary>The short staff actions for this kind of target with the verbs on offer for them.</summary>
     private List<(WGVerbEntryPrototype Entry, Verb? Verb)> WgFindStaffVerbs()
     {
+        // Whatever a player is in, their panel comes first.
+        var ids = new List<ProtoId<WGVerbEntryPrototype>>(_wgTarget.StaffActions);
+        if (WgTargetPlayer() != null)
+        {
+            ids.Remove(WgPlayerPanel);
+            ids.Insert(0, WgPlayerPanel);
+        }
+
         var actions = new List<(WGVerbEntryPrototype, Verb?)>();
-        foreach (var id in _wgTarget.StaffActions)
+        foreach (var id in ids)
         {
             if (!_wgPrototypes.TryIndex(id, out var entry))
                 continue;
