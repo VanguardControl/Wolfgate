@@ -190,6 +190,14 @@ public abstract partial class SharedStationAiSystem : EntitySystem
             return;
         }
 
+        // WOLFGATE(AiSight) START: the window of a machine that reports to its AI stays open without a camera
+        if (WGReportsIn(args.Actor, args.Target))
+        {
+            args.Result = BoundUserInterfaceRangeResult.Pass;
+            return;
+        }
+        // WOLFGATE END
+
         if (!_broadphaseQuery.TryComp(targetXform.GridUid, out var broadphase) || !_gridQuery.TryComp(targetXform.GridUid, out var grid))
         {
             return;
@@ -469,6 +477,11 @@ public abstract partial class SharedStationAiSystem : EntitySystem
             _eye.SetDrawFov(user, false, eyeComp);
             _eye.SetTarget(user, ent.Comp.RemoteEntity.Value, eyeComp);
         }
+
+        // WOLFGATE(Cyborgs) START: the eye and the hologram go by the AI's name
+        if (_net.IsServer)
+            _metadata.SetEntityName(ent.Comp.RemoteEntity.Value, MetaData(user).EntityName);
+        // WOLFGATE END
 
         _mover.SetRelay(user, ent.Comp.RemoteEntity.Value);
     }

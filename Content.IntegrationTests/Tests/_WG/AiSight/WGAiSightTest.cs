@@ -223,6 +223,175 @@ public sealed class WGAiSightTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>
+    /// The window of a machine no camera shows stays open for as long as the machine reports. It closes, at the client too, when the AI
+    /// wire is cut or the power goes.
+    /// </summary>
+    [Test]
+    public async Task OpenWindowFollowsTheMachineTest()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var ui = entMan.System<SharedUserInterfaceSystem>();
+        var power = entMan.System<PowerReceiverSystem>();
+        var brain = await WakeAi(pair, map);
+
+        EntityUid door = default;
+        await server.WaitPost(() =>
+        {
+            door = entMan.SpawnAttachedTo(Door, At(map, 25.5f));
+            power.SetNeedsPower(door, false);
+        });
+        await pair.RunSeconds(2f);
+
+        await Open();
+        await pair.RunSeconds(3f);
+        await AssertOpen(true, "The door menu of a door off camera closed by itself.");
+
+        await SetWire(false);
+        await pair.RunTicksSync(10);
+        await AssertOpen(false, "Cutting the AI wire left the door menu open.");
+
+        await SetWire(true);
+        await Open();
+        await AssertOpen(true, "Mending the wire didn't let the AI back in.");
+        await server.WaitPost(() => power.SetNeedsPower(door, true));
+        await pair.RunSeconds(2f);
+        await AssertOpen(false, "The door menu outlived the door's power.");
+
+        await Finish(pair);
+        return;
+
+        async Task Open()
+        {
+            await server.WaitAssertion(() => Assert.That(ui.TryOpenUi(door, AiUi.Key, brain), Is.True));
+            await pair.RunTicksSync(10);
+        }
+
+        async Task SetWire(bool whole)
+        {
+            await server.WaitPost(() => entMan.System<SharedStationAiSystem>()
+                .SetWhitelistEnabled((door, entMan.GetComponent<StationAiWhitelistComponent>(door)), whole));
+        }
+
+        async Task AssertOpen(bool open, string message)
+        {
+            await server.WaitAssertion(() => Assert.That(ui.IsUiOpen(door, AiUi.Key, brain), Is.EqualTo(open), message));
+            await pair.Client.WaitAssertion(() =>
+            {
+                var client = pair.Client.EntMan;
+                Assert.That(client.System<SharedUserInterfaceSystem>().IsUiOpen(client.GetEntity(entMan.GetNetEntity(door)), AiUi.Key,
+                    client.GetEntity(entMan.GetNetEntity(brain))), Is.EqualTo(open), $"{message} (client)");
+            });
+        }
+    }
+
+    /// <summary>
+    /// A watched body camera shows its wearer and who is beside them, and nobody else: those round the core stay hidden though the
+    /// wearer's own eye would see them.
+    /// </summary>
+    [Test]
+    public async Task BodyCameraShowsOnlyItsOwnTest()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var eyes = entMan.System<SharedEyeSystem>();
+        await StartPvs(pair);
+        var brain = await WakeAi(pair, map, 60);
+        var wearerPlayer = await server.AddDummySession();
+
+        EntityUid wearer = default, mate = default, nearCore = default;
+        await server.WaitPost(() =>
+        {
+            wearer = entMan.SpawnAttachedTo("MobHuman", At(map, 50.5f));
+            mate = entMan.SpawnAttachedTo("MobHuman", At(map, 52.5f));
+            nearCore = entMan.SpawnAttachedTo("MobHuman", At(map, 10.5f));
+            server.PlayerMan.SetAttachedEntity(wearerPlayer, wearer);
+        });
+        await pair.RunTicksSync(40);
+        await server.WaitPost(() => eyes.SetTarget(brain, wearer));
+        await pair.RunTicksSync(60);
+
+        await server.WaitAssertion(() =>
+            Assert.That(pair.Player!.ViewSubscriptions, Does.Not.Contain(wearer), "The AI looks through the wearer's own eye."));
+        await pair.Client.WaitAssertion(() =>
+        {
+            Assert.That(Has(pair, wearer), Is.True, "The feed lost its wearer.");
+            Assert.That(Has(pair, mate), Is.True, "The feed doesn't show who is beside the wearer.");
+            Assert.That(Has(pair, nearCore), Is.False, "A feed let the AI see somebody by its core no camera shows.");
+        });
+
+        await server.WaitPost(() =>
+        {
+            Assert.That(entMan.System<SharedStationAiSystem>().TryGetCore(brain, out var core), Is.True);
+            eyes.SetTarget(brain, core.Comp!.RemoteEntity);
+        });
+        await pair.RunSeconds(2f);
+        await server.WaitAssertion(() => Assert.That(entMan.System<WGAiSightSystem>().IsUnseen(wearer), Is.True, "The wearer is shown after the feed has ended."));
+        await Finish(pair);
+    }
+
+    /// <summary>People are hidden the moment an AI begins to look round, and those its cameras show come back once the ship is worked out.</summary>
+    [Test]
+    public async Task NobodyIsShownBeforeTheShipIsReadyTest()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var sight = entMan.System<WGAiSightSystem>();
+
+        EntityUid near = default, far = default;
+        await server.WaitAssertion(() =>
+        {
+            Floor(entMan, map, 40);
+            near = entMan.SpawnAttachedTo("MobHuman", At(map, 2.5f));
+            far = entMan.SpawnAttachedTo("MobHuman", At(map, 30.5f));
+            var brain = WGAiTestHelpers.SpawnAi(entMan, At(map, 0.5f));
+            server.PlayerMan.SetAttachedEntity(pair.Player!, brain);
+            Assert.That(sight.IsBlind(brain), Is.True);
+            Assert.That(sight.IsUnseen(far), Is.True, "Somebody no camera shows is sent until the ship is worked out.");
+        });
+        await pair.RunSeconds(6f);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(sight.IsUnseen(near), Is.False, "Somebody in front of the core stayed hidden.");
+            Assert.That(sight.IsUnseen(far), Is.True);
+        });
+        await Finish(pair);
+    }
+
+    /// <summary>A hologram sees people as soon as it stands.</summary>
+    [Test]
+    public async Task HologramSeesAtOnceTest()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var brain = await WakeAi(pair, map, 60);
+        await MoveView(pair, At(map, 30.5f));
+
+        EntityUid person = default;
+        await server.WaitPost(() => person = entMan.SpawnAttachedTo("MobHuman", At(map, 40.5f)));
+        await pair.RunTicksSync(40);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.System<WGAiSightSystem>().IsUnseen(person), Is.True);
+            Assert.That(entMan.System<SharedStationAiSystem>().TryGetCore(brain, out var core), Is.True);
+            entMan.System<SharedStationAiSystem>().SwitchRemoteEntityMode(core, false);
+        });
+        await pair.RunTicksSync(5);
+        await server.WaitAssertion(() =>
+            Assert.That(entMan.System<WGAiSightSystem>().IsUnseen(person), Is.False, "A new hologram doesn't see who stands before it."));
+        await Finish(pair);
+    }
+
     /// <summary>The client is told of machines on its own ship and in what state, and of none on another.</summary>
     [Test]
     public async Task ClientLearnsOfMachinesTest()

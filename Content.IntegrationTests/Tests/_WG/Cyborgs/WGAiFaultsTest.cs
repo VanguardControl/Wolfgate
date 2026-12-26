@@ -5,11 +5,13 @@ using Content.Client.UserInterface.Systems.Chat;
 using Content.IntegrationTests.Pair;
 using Content.Server._CorvaxNext.Silicons.Borgs;
 using Content.Server._WG.Cyborgs;
+using Content.Server._WG.ShipAi;
 using Content.Server.Power.EntitySystems;
 using Content.Server.Roles;
 using Content.Server.Silicons.StationAi;
 using Content.Server.SurveillanceCamera;
 using Content.Server.Wires;
+using Content.Shared.Actions;
 using Content.Shared.Chat;
 using Content.Shared.Electrocution;
 using Content.Shared.Mind;
@@ -319,6 +321,88 @@ public sealed class WGAiFaultsTest
         });
 
         await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Whichever of an AI's core, brain and driven cyborg is renamed, all of them and its eye take the name.</summary>
+    [Test]
+    public async Task AiKeepsOneNameTest()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var meta = entMan.System<MetaDataSystem>();
+        var stationAi = entMan.System<SharedStationAiSystem>();
+        var minds = entMan.System<SharedMindSystem>();
+
+        await server.WaitAssertion(() =>
+        {
+            Floor(entMan, map, 3);
+            var brain = WGAiTestHelpers.SpawnAi(entMan, At(map, 0.5f));
+            var borg = entMan.SpawnAttachedTo("WGAiFaultsTestBorg", At(map, 2.5f));
+            EntityUid mind = minds.CreateMind(pair.Player!.UserId, "Testing Designation");
+            minds.TransferTo(mind, brain);
+            Assert.That(stationAi.TryGetCore(brain, out var core), Is.True);
+
+            string Name(EntityUid uid) => entMan.GetComponent<MetaDataComponent>(uid).EntityName;
+
+            void AssertName(string name)
+            {
+                Assert.That(Name(brain), Is.EqualTo(name), "The brain, which is who speaks, has another name.");
+                Assert.That(Name(core.Owner), Is.EqualTo(name), "The core has another name.");
+                Assert.That(Name(core.Comp!.RemoteEntity!.Value), Is.EqualTo(name), "The eye has another name.");
+                Assert.That(entMan.GetComponent<MindComponent>(mind).CharacterName, Is.EqualTo(name));
+            }
+
+            meta.SetEntityName(core.Owner, "Core Name");
+            AssertName("Core Name");
+            meta.SetEntityName(brain, "Brain Name");
+            AssertName("Brain Name");
+
+            var own = Name(borg);
+            entMan.System<AiRemoteControlSystem>().AiTakeControl(brain, borg);
+            Assert.That(Name(borg), Is.EqualTo(own), "A cyborg lost its name to the AI that took it over.");
+            meta.SetEntityName(core.Owner, "Out And About");
+            AssertName("Out And About");
+            Assert.That(Name(borg), Is.EqualTo("Out And About"));
+            meta.SetEntityName(borg, "Borg Name");
+            AssertName("Borg Name");
+
+            // Once the AI is back, the cyborg is only a cyborg.
+            entMan.System<AiRemoteControlSystem>().ReturnMindIntoAi(borg);
+            meta.SetEntityName(borg, "Spare Body");
+            AssertName("Borg Name");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>An AI that came by a ghost role can leave by its action, and doesn't own the ship it is in.</summary>
+    [Test]
+    public async Task GhostRoleAiTest()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var entMan = pair.Server.EntMan;
+        var map = await pair.CreateTestMap();
+
+        await pair.Server.WaitAssertion(() =>
+        {
+            var before = entMan.GetComponent<MetaDataComponent>(map.Grid.Owner).EntityName;
+            var brain = WGAiTestHelpers.SpawnAi(entMan, map.GridCoords);
+            Assert.That(HasLeaveAction(entMan, brain), Is.True);
+
+            Assert.That(entMan.System<WGAiShipNameSystem>().TryRename(brain, "Mine Now", out _), Is.False, "An AI renamed a ship it doesn't own.");
+            Assert.That(entMan.GetComponent<MetaDataComponent>(map.Grid.Owner).EntityName, Is.EqualTo(before));
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Whether an AI has the action that leaves its core on its bar.</summary>
+    public static bool HasLeaveAction(IEntityManager entMan, EntityUid ai)
+    {
+        return entMan.GetComponent<ActionsComponent>(ai).Actions
+            .Any(action => entMan.GetComponent<MetaDataComponent>(action).EntityPrototype?.ID == "WGActionLeaveAiCore");
     }
 
     private static bool Sees(IEntityManager entMan, TestMapData map, EntityUid ai, int x, bool fastPath = false)

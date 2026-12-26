@@ -3,6 +3,7 @@ ent-WGActionLeaveAiCore = Leave Core
 
 wg-ai-core-leave-title = Leave Core
 wg-ai-core-leave-text = You become a ghost and can't return to this AI. The core opens to other ghosts, unless the ship's owner has closed it.
+wg-ai-core-leave-text-ship = You become a ghost and can't return. The core stays empty for the rest of the shift.
 wg-ai-core-leave-accept = Leave
 wg-ai-core-leave-deny = Stay
 

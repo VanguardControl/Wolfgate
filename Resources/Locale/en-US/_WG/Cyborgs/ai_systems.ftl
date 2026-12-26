@@ -13,6 +13,13 @@ wg-ai-systems-refresh = Refresh
 wg-ai-systems-no-consoles = No console with power, a camera on it and a whole AI wire.
 wg-ai-systems-view = View
 wg-ai-systems-view-unplaced = No camera shows where this is.
+wg-ai-systems-ship-name = Ship Name
+wg-ai-systems-rename = Rename
+wg-ai-systems-renamed = The ship is now called { $ship }.
+wg-ai-systems-rename-not-owner = Only an AI that owns its ship can rename it.
+wg-ai-systems-rename-empty = Enter a name.
+wg-ai-systems-rename-long = A ship's name can have up to { $max } characters.
+wg-ai-systems-rename-failed = The ship couldn't be renamed.
 
 wg-ai-systems-alarm-breach = Venting to space, { $minutes } min ago
 wg-ai-systems-alarm-fire = Fire, { $minutes } min ago

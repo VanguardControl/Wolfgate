@@ -9,4 +9,5 @@
     priority: -10
     itemIconStyle: BigAction
     icon: _WG/FontAwesome/Solid/eject.svg.192dpi.png
+    iconColor: "#c0443a" # a white glyph hides the hotkey label
     event: !type:WGLeaveAiCoreActionEvent

@@ -5,7 +5,9 @@ using Content.Server.Administration.Logs;
 using Content.Server.EUI;
 using Content.Server.Ghost;
 using Content.Shared._WG.Cyborgs;
+using Content.Shared._WG.ShipAi;
 using Content.Shared._WG.Wolfmed.Life;
+using Content.Shared.Actions;
 using Content.Shared.Database;
 using Content.Shared.Mind;
 using Content.Shared.Popups;
@@ -25,6 +27,7 @@ public sealed partial class WGAiCoreExitSystem : EntitySystem
     [Dependency] private EuiManager _eui = default!;
     [Dependency] private GhostSystem _ghost = default!;
     [Dependency] private IAdminLogManager _adminLog = default!;
+    [Dependency] private SharedActionsSystem _actions = default!;
     [Dependency] private SharedMindSystem _mind = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private WGAiCoreGhostRoleSystem _roles = default!;
@@ -37,6 +40,31 @@ public sealed partial class WGAiCoreExitSystem : EntitySystem
 
         SubscribeLocalEvent<StationAiHeldComponent, WGLeaveAiCoreActionEvent>(OnLeaveAction);
         SubscribeLocalEvent<StationAiCoreComponent, GetVerbsEvent<InteractionVerb>>(OnCoreVerbs);
+        SubscribeLocalEvent<WGAiLeaveCoreComponent, MapInitEvent>(OnLeaveInit);
+        SubscribeLocalEvent<WGAiLeaveCoreComponent, ComponentShutdown>(OnLeaveShutdown);
+    }
+
+    private void OnLeaveInit(Entity<WGAiLeaveCoreComponent> ent, ref MapInitEvent args)
+    {
+        if (!HasComp<WGShipAiBrainComponent>(ent))
+            _actions.AddAction(ent, ref ent.Comp.ActionEntity, ent.Comp.Action);
+    }
+
+    private void OnLeaveShutdown(Entity<WGAiLeaveCoreComponent> ent, ref ComponentShutdown args)
+    {
+        _actions.RemoveAction(ent, ent.Comp.ActionEntity);
+    }
+
+    /// <summary>Takes an AI that has said yes already out of its core: to the body it came from, or out of the round.</summary>
+    public void LeaveNow(EntityUid ai)
+    {
+        if (!HasComp<WGAiLeaveCoreComponent>(ai) || !TryComp<ActorComponent>(ai, out var actor))
+            return;
+
+        if (TryComp(ai, out WGCoreMindComponent? moved) && _uploads.CanReturn((ai, moved)))
+            _uploads.TryStartReturn((ai, moved));
+        else
+            Leave(ai, actor.PlayerSession);
     }
 
     private void OnLeaveAction(Entity<StationAiHeldComponent> ent, ref WGLeaveAiCoreActionEvent args)
