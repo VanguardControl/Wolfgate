@@ -15275,3 +15275,40 @@ Entries:
   id: 100918
   time: '2026-12-26T07:42:11.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1450
+- author: Happyowl93
+  changes:
+    - type: Add
+      message: >-
+        Added an Organs tab to Character Studio, allowing you to customize your
+        internal anatomy and relocate organs.
+    - type: Add
+      message: >-
+        Added new biological abilities, including echolocation, venom glands,
+        bioluminescence, alternative breathing gases and winged flight.
+    - type: Add
+      message: Added customizable synthetic modules and physical drawbacks.
+    - type: Add
+      message: Added support for surgically removing and transplanting innate organs.
+    - type: Add
+      message: >-
+        Added a Hold Breath action and appropriate starting equipment for
+        nitrogen and plasma breathers.
+    - type: Add
+      message: >-
+        Added new opt-in organs and abilities for private interactions, along
+        with configurable egg settings and a Repeat toggle.
+    - type: Tweak
+      message: >-
+        Several existing traits are now organs. Existing characters will have
+        their selections converted automatically.
+    - type: Tweak
+      message: >-
+        Health analyzers now provide information about specialized organs and
+        unusual organ placement.
+    - type: Tweak
+      message: >-
+        Winged flight now requires functional flight muscles and cannot be used
+        while wearing a hardsuit.
+  id: 100919
+  time: '2026-12-26T13:19:57.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1376

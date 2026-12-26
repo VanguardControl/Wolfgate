@@ -237,6 +237,9 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
 - [`Content.Server/Construction/Conditions/MachineFrameComplete.cs`](../../Content.Server/Construction/Conditions/MachineFrameComplete.cs): the count still missing, not the total
 - [`Content.Server/Construction/ConstructionSystem.Interactions.cs`](../../Content.Server/Construction/ConstructionSystem.Interactions.cs): a tag or component step takes one item off a stack, not the whole stack
 - [`Content.Server/Damage/Systems/DamageOtherOnHitSystem.cs`](../../Content.Server/Damage/Systems/DamageOtherOnHitSystem.cs): restore the licence header removed by Kill Spdx
+- [`Content.Server/DeviceLinking/Systems/AutoLinkSystem.cs`](../../Content.Server/DeviceLinking/Systems/AutoLinkSystem.cs)
+  - a loaded grid is map-initialised while paused, which hid every receiver on it from this query
+  - links the mapper saved stay as they are; linking the defaults would replace them
 - [`Content.Server/DeviceLinking/Systems/SignalTimerSystem.cs`](../../Content.Server/DeviceLinking/Systems/SignalTimerSystem.cs): restore the licence header removed by Kill Spdx
 - [`Content.Server/DeviceNetwork/Systems/SingletonDeviceNetServerSystem.cs`](../../Content.Server/DeviceNetwork/Systems/SingletonDeviceNetServerSystem.cs)
   - Active defaults to true, so every server built broadcast its list before it was ever chosen
@@ -438,10 +441,6 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
   - the attempt repeats every tick while the trigger is held
 - [`Content.Shared/CCVar/CCVars.Game.cs`](../../Content.Shared/CCVar/CCVars.Game.cs): off, froze round end for 45 s at 90 players
 - [`Content.Shared/Chemistry/EntitySystems/SharedSolutionContainerSystem.cs`](../../Content.Shared/Chemistry/EntitySystems/SharedSolutionContainerSystem.cs): an emptied glass drops its last drink's sprite
-- [`Content.Shared/Climbing/Systems/ClimbSystem.cs`](../../Content.Shared/Climbing/Systems/ClimbSystem.cs)
-  - self-climbing uses one tile of reach in both the panel and drag-and-drop
-  - a moving surface can leave self-climb range during the delay
-  - cap center distance because interaction reach measures the gap between fixtures
 - [`Content.Shared/Clothing/EntitySystems/HideLayerClothingSystem.cs`](../../Content.Shared/Clothing/EntitySystems/HideLayerClothingSystem.cs)
   - a modsuit seal adds and removes this on a worn helmet, which raises no equip events
   - layers follow the component while the clothing is worn
