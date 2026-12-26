@@ -21,7 +21,7 @@ namespace Content.IntegrationTests.Tests._WG.LazySolutions;
 [TestOf(typeof(WGLazySolutionsCVars))]
 public sealed class LazySolutionsTest
 {
-    private static readonly string[] Waiting = { "SheetSteel1", "FoodApple", "FoodBreadPlain", "OrganHumanHeart", "CableApcStack1" };
+    private static readonly string[] Waiting = { "SheetSteel1", "FoodApple", "FoodBreadPlain", "OrganHumanHeart", "CableApcStack1", "PowerCellSmall", "Cigarette" };
 
     [Test]
     public async Task SolutionsWaitUntilAskedFor()
