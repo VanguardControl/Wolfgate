@@ -1,6 +1,7 @@
 #nullable enable
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using Content.Client._WG.FontAwesome;
 using Content.Client._WG.VerbMenu;
 using Content.Client.ContextMenu.UI;
@@ -30,10 +31,21 @@ public sealed class WGVerbMenuTest : InteractionTest
     private ContextMenuUIController Context => UiMan.GetUIController<ContextMenuUIController>();
     private WGVerbMenuTop Top => Verbs.OpenMenu!.Top.Children.OfType<WGVerbMenuTop>().Single();
 
+    private const string Block = "WGVerbMenuTestBlock";
+
+    [TestPrototypes]
+    private const string Prototypes = @"
+- type: entity
+  id: WGVerbMenuTestBlock
+  name: verb menu test block
+";
+
     /// <summary>Opens the menu on a human and waits for the server's verbs.</summary>
-    private async Task OpenOnHuman()
+    private Task OpenOnHuman() => OpenOn("MobHuman");
+
+    private async Task OpenOn(string prototype)
     {
-        var target = await SpawnTarget("MobHuman");
+        var target = await SpawnTarget(prototype);
         await Client.WaitPost(() => Verbs.OpenVerbMenu(target));
         await RunTicks(30);
         await Client.WaitAssertion(() => Assert.That(Verbs.OpenMenu is { Visible: true }, "The menu isn't open."));
@@ -48,6 +60,129 @@ public sealed class WGVerbMenuTest : InteractionTest
     {
         Context.OnContextKeyEvent?.Invoke(element,
             new GUIBoundKeyEventArgs(EngineKeyFunctions.Use, BoundKeyState.Down, default, false, default, default));
+    }
+
+    /// <summary>Presses a quick button at once, where clicking it with the test helpers would take ticks.</summary>
+    private static void Press(WGVerbQuickButton button)
+    {
+        typeof(Control).GetMethod("KeyBindDown", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(button,
+            new object[] { new GUIBoundKeyEventArgs(EngineKeyFunctions.Use, BoundKeyState.Down, default, false, default, default) });
+    }
+
+    /// <summary>However often the server answers, what is on show keeps its place, headings that came late included.</summary>
+    [Test]
+    public async Task SeveralAnswersMoveNothing()
+    {
+        await OpenOn(Block);
+        var medical = new List<Verb>();
+        await Client.WaitPost(() =>
+        {
+            foreach (var text in new[] { "cpr-verb", "stethoscope-verb", "surgery-verb-text" })
+            {
+                medical.Add(Late(Loc(text)));
+            }
+        });
+
+        await Answer(new InteractionVerb { Text = "late interaction" });
+        await Answer(medical[0], new EquipmentVerb { Text = "late equipment" });
+        await Client.WaitAssertion(() =>
+        {
+            // Two headings that both came late, one below the other: the case this is about.
+            var titles = Titles();
+            Assert.That(titles.Last(), Is.EqualTo(Loc("wg-verb-menu-group-equipment")));
+            Assert.That(titles, Does.Contain(Loc("wg-verb-menu-group-medical")));
+        });
+
+        await Answer(medical[1], new EquipmentVerb { Text = "late armor" });
+        await Answer(medical[2], new AlternativeVerb { Text = "late option" }, new InteractionVerb { Text = "late again" });
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(Titles().Count(title => title == Loc("wg-verb-menu-more")), Is.EqualTo(1));
+            Context.Close();
+        });
+
+        List<string> Titles()
+        {
+            return Verbs.OpenMenu!.MenuBody.Children.OfType<WGVerbMenuHeading>().Select(heading => heading.Title).ToList();
+        }
+
+        async Task Answer(params Verb[] verbs)
+        {
+            var before = new List<(Control Row, int Index, float Y)>();
+            await Client.WaitPost(() =>
+            {
+                var menu = Verbs.OpenMenu!;
+                before.AddRange(menu.MenuBody.Children
+                    .Where(row => row is VerbMenuElement or WGVerbMenuHeading)
+                    .Select(row => (row, row.GetPositionInParent(), row.Position.Y)));
+                Verbs.AddServerVerbs(verbs.ToList(), menu);
+            });
+            await RunTicks(5);
+            await Client.WaitAssertion(() =>
+            {
+                var body = Verbs.OpenMenu!.MenuBody;
+                Assert.Multiple(() =>
+                {
+                    foreach (var (row, index, y) in before)
+                    {
+                        Assert.That(row.Parent, Is.SameAs(body), "A row on show was replaced.");
+                        Assert.That(row.GetPositionInParent(), Is.EqualTo(index), "A row on show has others above it now.");
+                        Assert.That(row.Position.Y, Is.EqualTo(y).Within(0.5f), "A row on show moved.");
+                    }
+
+                    foreach (var verb in verbs)
+                    {
+                        Assert.That(body.Children.OfType<VerbMenuElement>().Count(row => row.Verb == verb), Is.EqualTo(1), verb.Text);
+                    }
+                });
+            });
+        }
+    }
+
+    /// <summary>A quick button whose verb only just arrived runs nothing, and runs it once the wait is over.</summary>
+    [Test]
+    public async Task AQuickButtonWaitsForALateVerb()
+    {
+        var config = Client.ResolveDependency<IConfigurationManager>();
+        var ran = 0;
+        try
+        {
+            await Client.WaitPost(() =>
+            {
+                var key = Client.System<WGVerbMenuSystem>().KeyOf(Late("late quick"));
+                config.SetCVar(WGVerbMenuCVars.QuickRows, $"WGVerbTargetPerson={key}");
+            });
+            await OpenOnHuman();
+
+            var ready = TimeSpan.Zero;
+            await Client.WaitAssertion(() =>
+            {
+                Verbs.AddServerVerbs(new List<Verb> { Late("late quick", act: () => ran++) }, Verbs.OpenMenu!);
+                Press(Top.Quick[0]);
+                Assert.That(ran, Is.Zero, "A quick button took a press at once.");
+                Assert.That(Verbs.OpenMenu is { Visible: true }, "The press closed the menu.");
+                ready = Top.Quick[0].ReadyAt;
+            });
+
+            while (CTiming.RealTime < ready)
+            {
+                await Task.Delay(20);
+            }
+
+            await Client.WaitAssertion(() =>
+            {
+                Press(Top.Quick[0]);
+                Assert.That(ran, Is.EqualTo(1), "The quick button doesn't run its verb after the wait.");
+            });
+        }
+        finally
+        {
+            await Client.WaitPost(() =>
+            {
+                config.SetCVar(WGVerbMenuCVars.QuickRows, string.Empty);
+                Context.Close();
+            });
+        }
     }
 
     /// <summary>Verbs that arrive late move no row that is on show, and go into an open submenu without closing it.</summary>

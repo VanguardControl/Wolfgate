@@ -63,9 +63,6 @@ public sealed partial class VerbMenuUIController
 
         /// <summary>Room for late rows that is still free.</summary>
         public readonly List<Control> Room = new();
-
-        /// <summary>Whether it was added with the server's verbs, so nobody has seen it yet.</summary>
-        public bool Late;
     }
 
     /// <summary>A row to be: a verb, or a category that opens a submenu.</summary>

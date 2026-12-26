@@ -56,8 +56,13 @@ public sealed partial class VerbMenuUIController
                 late.Add(verb);
         }
 
+        // The compact menu can have rows without a heading.
+        var shown = _wgSections.Count > 0
+            ? !_wgSections[0].Heading.Disposed
+            : popup.MenuBody.Children.Any(row => row is VerbMenuElement);
+
         // A second answer with nothing new: there is nothing to add, and nothing to learn from it.
-        if (late.Count == 0 && _wgSections.Count > 0 && !_wgSections[0].Heading.Disposed)
+        if (late.Count == 0 && shown)
         {
             WgDropEmptyEnd(popup);
             return;
@@ -66,7 +71,7 @@ public sealed partial class VerbMenuUIController
         late.Sort();
 
         // Nothing was on show, or somebody put a line of their own in: fill it as if it were opened now.
-        if (_wgSections.Count == 0 || _wgSections[0].Heading.Disposed)
+        if (!shown)
         {
             _context.WgClear(popup.MenuBody);
             FillVerbPopup(popup, keepRoom: false);
@@ -96,7 +101,8 @@ public sealed partial class VerbMenuUIController
         WgLearnRoom(items);
 
         // First the room that was kept, and the end of the last heading: nothing stands below either.
-        var last = _wgSections[^1];
+        // The server can answer more than once, so a heading that came late counts like any other once it is on show.
+        var last = _wgSections.Count > 0 ? _wgSections[^1] : null;
         var left = new List<(WGVerbGroupPrototype Group, WgItem Item)>();
         foreach (var group in _wgVerbs.Groups)
         {
@@ -108,8 +114,8 @@ public sealed partial class VerbMenuUIController
             {
                 if (section is { Room.Count: > 0 })
                     WgFillRoom(popup, section, WgMakeRow(item));
-                else if (section != null && section == last)
-                    WgAppend(popup, section, WgMakeRow(item));
+                else if (section != null && last != null && (section == last || last.Group == null))
+                    WgAppend(popup, last, WgMakeRow(item)); // without a group it is the one for more actions
                 else
                     left.Add((group, item));
             }
@@ -120,16 +126,11 @@ public sealed partial class VerbMenuUIController
         foreach (var (group, item) in left)
         {
             var section = _wgSections.Find(section => section.Group == group);
-            if (section is { Late: false })
+            section ??= WgAddSection(popup, group, Loc.GetString(group.Name), group.Icon);
+            if (section != _wgSections[^1])
             {
                 more.Add(item);
                 continue;
-            }
-
-            if (section == null)
-            {
-                section = WgAddSection(popup, group, Loc.GetString(group.Name), group.Icon);
-                section.Late = true;
             }
 
             WgAppend(popup, section, WgMakeRow(item));
@@ -138,7 +139,6 @@ public sealed partial class VerbMenuUIController
         if (more.Count > 0)
         {
             var section = WgAddSection(popup, null, Loc.GetString("wg-verb-menu-more"), "ellipsis");
-            section.Late = true;
             foreach (var item in more)
             {
                 WgAppend(popup, section, WgMakeRow(item));
@@ -147,7 +147,6 @@ public sealed partial class VerbMenuUIController
 
         WgDropEmptyEnd(popup);
     }
-
 
     /// <summary>Puts a row where room was kept, at exactly the height of that room.</summary>
     private void WgFillRoom(ContextMenuPopup popup, WgSection section, VerbMenuElement element)
