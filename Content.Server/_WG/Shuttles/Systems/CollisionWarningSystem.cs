@@ -91,9 +91,14 @@ public sealed partial class CollisionWarningSystem : EntitySystem
     private static readonly TimeSpan SlowInterval = TimeSpan.FromSeconds(1);
     private bool _slow;
 
+    /// <summary>How long the periodic sweep goes by the helms and docks it last found. Both walks are of every one there is.</summary>
+    private static readonly TimeSpan SurveyInterval = TimeSpan.FromSeconds(1);
+    private TimeSpan _nextSurvey;
+
     private EntityQuery<MapGridComponent> _gridQuery;
     private EntityQuery<PhysicsComponent> _physicsQuery;
     private EntityQuery<TransformComponent> _xformQuery;
+    private EntityQuery<ShuttleComponent> _shuttleQuery;
 
     /// <summary>Grids carrying a shuttle console, rebuilt each sweep; ships nobody flies are not warned.</summary>
     private readonly HashSet<EntityUid> _pilotedGrids = new();
@@ -125,6 +130,7 @@ public sealed partial class CollisionWarningSystem : EntitySystem
         _gridQuery = GetEntityQuery<MapGridComponent>();
         _physicsQuery = GetEntityQuery<PhysicsComponent>();
         _xformQuery = GetEntityQuery<TransformComponent>();
+        _shuttleQuery = GetEntityQuery<ShuttleComponent>();
 
         Subs.CVar(_cfg, CollisionWarningCVars.Enabled, value => _enabled = value, true);
         Subs.CVar(_cfg, CollisionWarningCVars.Lookahead, value => _lookahead = value, true);
@@ -165,14 +171,20 @@ public sealed partial class CollisionWarningSystem : EntitySystem
         var interval = TimeSpan.FromSeconds(_updateInterval);
         _nextUpdate = _timing.CurTime + (_slow && SlowInterval > interval ? SlowInterval : interval);
 
-        Sweep(true);
+        var survey = _timing.CurTime >= _nextSurvey;
+        if (survey)
+            _nextSurvey = _timing.CurTime + SurveyInterval;
+
+        Sweep(true, survey);
     }
 
     /// <summary>
     /// One pass over every ship with a helm, or only those with a player aboard, at their helm or docked to one that has.
     /// Exposed so tests can drive a sweep without waiting on the tick.
     /// </summary>
-    public void Sweep(bool crewedOnly = false)
+    /// <param name="crewedOnly">Whether to leave out ships with nobody to warn.</param>
+    /// <param name="survey">Whether to look for helms and docked ships again, or go by those last found.</param>
+    public void Sweep(bool crewedOnly = false, bool survey = true)
     {
         if (!_enabled)
         {
@@ -181,8 +193,12 @@ public sealed partial class CollisionWarningSystem : EntitySystem
         }
 
         _bounds.Clear();
-        CollectPilotedGrids();
-        CollectDockGroups();
+        if (survey)
+        {
+            CollectPilotedGrids();
+            CollectDockGroups();
+        }
+
         if (crewedOnly)
             CollectCrewedGroups();
         CollectMovers();
@@ -197,13 +213,14 @@ public sealed partial class CollisionWarningSystem : EntitySystem
             warning.Threat = null;
         }
 
-        var shuttles = EntityQueryEnumerator<ShuttleComponent, TransformComponent, PhysicsComponent>();
         var calm = true;
 
-        while (shuttles.MoveNext(out var uid, out _, out var xform, out var physics))
+        foreach (var uid in _pilotedGrids)
         {
-            if (!_pilotedGrids.Contains(uid) || crewedOnly && !_crewedGroups.Contains(DockGroup(uid))
-                || !_gridQuery.TryComp(uid, out var grid))
+            if (crewedOnly && !_crewedGroups.Contains(DockGroup(uid))
+                || !_shuttleQuery.HasComp(uid) || !_gridQuery.TryComp(uid, out var grid)
+                || !_xformQuery.TryComp(uid, out var xform) || !_physicsQuery.TryComp(uid, out var physics)
+                || Paused(uid))
                 continue;
 
             if (physics.LinearVelocity.LengthSquared() > SlowSpeed * SlowSpeed)

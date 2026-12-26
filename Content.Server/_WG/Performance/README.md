@@ -56,10 +56,13 @@ Small fixes for hot spots found in live server profiles, kept as narrow hooks in
   re-checks each nearby blip and takes its position live, so stale squares can only make a blip late, never wrong.
   Blips bolted to a grid, most of what a radar sees, are held by the client and sent again only when what the radar
   sees of that grid changes (`RadarBlipSystem.WGBolted`, `RadarBlipsSystem.WGBolted`). Which blips a radar may see is
-  worked out for every request, so nothing is shared between players or consoles.
+  worked out for each player and console, so nothing is shared between them.
   Console nav states share one walk of the docks for up to half a
   second, or until something docks or undocks (`ShuttleConsoleSystem.WGDocks`). The server answers one player's blip
   requests at most `wg.radar.max_request_hz` times a second (10); lower it under load.
+  Bolted blips are looked at once per `wg.radar.bolted_interval` seconds (0.5) for each player, and are sorted into
+  squares of their own; every other answer walks only what moves by itself. A part that is built, lost, switched or
+  newly in range shows up at most that much later. 0 looks at them for every answer.
 - Per-tick costs from the 2026-11-29 v295 peak profile (117-128 players), in ms of main thread a second:
   - Radar blip sort, 11.6: after the first walk, a sort re-checks the filed blips and moves only those that left their
     square; the paused are held back as the query did, and a queue of 4096 new blips with nobody reading forces a walk.
@@ -587,6 +590,7 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
 - [`Content.Server/_WG/Performance/MetabolizerSystem.WGDueQueue.cs`](MetabolizerSystem.WGDueQueue.cs)
 - [`Content.Server/_WG/Performance/MoverController.WGParking.cs`](MoverController.WGParking.cs)
 - [`Content.Server/_WG/Performance/MoverController.WGRest.cs`](MoverController.WGRest.cs)
+- [`Content.Server/_WG/Performance/MoverController.WGThrustFactors.cs`](MoverController.WGThrustFactors.cs)
 - [`Content.Server/_WG/Performance/NavMapSystem.WGPlanetLayers.cs`](NavMapSystem.WGPlanetLayers.cs)
 - [`Content.Server/_WG/Performance/NavMapSystem.WGRemoved.cs`](NavMapSystem.WGRemoved.cs)
 - [`Content.Server/_WG/Performance/NPCRetaliationSystem.WGLapse.cs`](NPCRetaliationSystem.WGLapse.cs)
@@ -789,6 +793,7 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
   - lookups and colours for the missile lines, which are rebuilt on every draw frame
   - removals arrive one batch a tick
   - bolted blips are held from earlier answers
+  - the held bolted blips drop it too
   - the server sends only what changed of the bolted blips held
   - the sent coord already names its grid, so only an off-grid blip needs the query
   - one dictionary lookup per missile, not a scan of every blip per missile.
@@ -861,8 +866,10 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
   - how many steering turns one area search for obstacles lasts
   - steering works every other tick and holds its input between, saving its scans
   - holds this pilot's last obstacle search
+  - the same for every direction looked at
   - this input holds for the whole turn
   - held until the next turn
+  - thrust factors are looked up once a turn
   - the area searches run every few turns; what they found is looked at again every turn
   - fills the kept set, was a new one per search
   - end of the area searches
@@ -882,8 +889,10 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
   - new blips join the cached squares before the next sort
   - removals go only to sessions that asked recently
   - the server caps how often it answers one player; the client's throttle is not enforced
+  - what is bolted to a ship is looked at twice a second, not for every answer
   - only the bolted blips this player doesn't hold yet
   - send removals only to recent radar users, none during round cleanup
+  - whether to look at bolted blips
   - missile arcs go only with blips this radar is sent
   - radars share one walk of the blips per tick and skip the squares out of reach
   - what is sent of a blip doesn't depend on who asks, so it is worked out once a tick
@@ -1155,6 +1164,7 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
   - reset idle-skip counter
   - a sleeping, input-less, player-less mover has nothing to move
   - parks idle movers and sets the skipped gauge
+  - what holds for every direction can be looked up once and passed in
   - walk the piloted shuttles, not every grid's shuttle component, each physics step
   - two lists were allocated per shuttle per tick
   - set below, once the inputs are known; idle helms let the hull sleep
