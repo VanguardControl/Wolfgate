@@ -33,7 +33,7 @@ namespace Content.Client.Administration.Systems
                 {
                     Text = Loc.GetString("view-variables"),
                     Icon = new SpriteSpecifier.Texture(new ("/Textures/Interface/VerbIcons/vv.svg.192dpi.png")),
-                    Act = () => _clientConsoleHost.ExecuteCommand($"vv {GetNetEntity(args.Target)}"),
+                    Act = () => _clientConsoleHost.ExecuteCommand($"inspect {GetNetEntity(args.Target)}"), // WOLFGATE(Inspector): was vv
                     ClientExclusive = true // opening VV window is client-side. Don't ask server to run this verb.
                 };
                 args.Verbs.Add(verb);
