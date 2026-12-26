@@ -1,5 +1,6 @@
 using Content.Shared.Stacks;
 using Content.Shared.Storage;
+using Content.Shared.Weapons.Ranged;
 using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Events;
 using Robust.Client.GameObjects;
