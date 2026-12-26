@@ -363,9 +363,19 @@ public sealed partial class WGEncounterTest
                 "Nobody is aboard to take.");
             Assert.That(abduct.Mark, Is.Null);
 
+            // Nobody can cuff an AI in its core, so it doesn't count.
+            var players = Server.ResolveDependency<Robust.Server.Player.IPlayerManager>();
+            var core = SEntMan.SpawnAttachedTo("PlayerStationAiVessel", Transform(mark, AbductorDeck));
+            Assert.That(Server.System<Content.Shared.Silicons.StationAi.SharedStationAiSystem>()
+                .TryGetHeld(new Entity<Content.Shared.Silicons.StationAi.StationAiCoreComponent?>(core, null), out var ai), Is.True);
+            players.SetAttachedEntity(ServerSession, ai, force: true);
+            Assert.That(encounters.AdminOrder((encounter, comp), "abductor", WGEncounterAdminOrder.Board, mark, null), Is.Not.Null,
+                "An abductor goes for a ship with only an AI aboard.");
+
             // The test body is bare: the player takes a real one aboard.
             body = SEntMan.SpawnAttachedTo("MobHuman", Transform(mark, AbductorDeck));
-            Server.ResolveDependency<Robust.Server.Player.IPlayerManager>().SetAttachedEntity(ServerSession, body, force: true);
+            players.SetAttachedEntity(ServerSession, body, force: true);
+            SEntMan.DeleteEntity(core);
             Assert.That(encounters.AdminOrder((encounter, comp), "abductor", WGEncounterAdminOrder.Board, mark, null), Is.Null);
             Assert.That(abduct.Mark, Is.EqualTo(mark));
             Assert.That(abduct.Phase, Is.EqualTo(WGAbductPhase.Close).Or.EqualTo(WGAbductPhase.Dock));
