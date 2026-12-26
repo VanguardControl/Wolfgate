@@ -42,7 +42,7 @@ public sealed partial class WGGhostHideSystem : EntitySystem
     /// <summary>Whom each connected player hid.</summary>
     private readonly Dictionary<NetUserId, List<WolfgateGhostHide>> _hides = new();
 
-    /// <summary>The names of the hides staff undid while a player was away, to be told once they are in the game.</summary>
+    /// <summary>The names of the hides staff undid while a player was away, to be told once the player's data is loaded.</summary>
     private readonly Dictionary<NetUserId, List<WolfgateGhostHide>> _untold = new();
 
     /// <summary>Who is hidden from whom right now, for every player whose hides are in force.</summary>
@@ -72,15 +72,14 @@ public sealed partial class WGGhostHideSystem : EntitySystem
         SubscribeLocalEvent<GhostComponent, StartedFollowingEntityEvent>(OnFollow);
         Subs.CVar(_cfg, WGGhostHideCVars.Enabled, OnEnabled, true);
         _userDb.AddOnLoadPlayer(LoadPlayer);
+        _userDb.AddOnFinishLoad(TellUndone);
         _userDb.AddOnPlayerDisconnect(Forget);
-        _player.PlayerStatusChanged += OnPlayerStatus;
         _admin.OnPermsChanged += OnPermsChanged;
     }
 
     public override void Shutdown()
     {
         base.Shutdown();
-        _player.PlayerStatusChanged -= OnPlayerStatus;
         _admin.OnPermsChanged -= OnPermsChanged;
     }
 
@@ -254,19 +253,20 @@ public sealed partial class WGGhostHideSystem : EntitySystem
         _changed.Remove(session.UserId);
     }
 
-    private async void OnPlayerStatus(object? sender, SessionStatusEventArgs args)
+    /// <summary>Tells a player of the hides staff undid while they were away. Loading only starts once they are in the game.</summary>
+    private async void TellUndone(ICommonSession session)
     {
-        if (args.NewStatus != SessionStatus.InGame || !_untold.Remove(args.Session.UserId, out var undone))
+        if (!_untold.Remove(session.UserId, out var undone))
             return;
 
-        Tell(args.Session, undone);
+        Tell(session, undone);
         try
         {
             await _db.DeleteGhostHidesAsync(undone.Select(hide => hide.Id).ToArray());
         }
         catch (Exception e)
         {
-            _log.Error($"Deleting undone hides of {args.Session.UserId} failed: {e}");
+            _log.Error($"Deleting undone hides of {session.UserId} failed: {e}");
         }
     }
 

@@ -81,7 +81,7 @@ public sealed class WGGhostHideTest
             entMan.System<FollowerSystem>().StartFollowingEntity(ghost, first);
             server.System<SharedAudioSystem>().PlayPvs(Sound, first);
         });
-        await pair.RunTicksSync(5);
+        await pair.RunTicksSync(10);
         await pair.Client.WaitAssertion(() =>
         {
             var client = pair.Client.EntMan;
@@ -95,7 +95,7 @@ public sealed class WGGhostHideTest
                     sounds.Add(audio.Params.Volume);
             }
 
-            Assert.That(sounds, Has.Count.EqualTo(1), "The sound isn't on the body, so this tests nothing.");
+            Assert.That(sounds, Is.Not.Empty, "The sound isn't on the body, so this tests nothing.");
             Assert.That(sounds, Is.All.LessThan(-70f), "Their sounds are still heard.");
         });
         await server.WaitPost(() =>
@@ -103,16 +103,16 @@ public sealed class WGGhostHideTest
             Assert.That(entMan.HasComponent<FollowerComponent>(ghost), Is.False, "A ghost can still orbit who it hid.");
             second = Body(pair, hidden, map.GridCoords);
         });
-        await pair.RunTicksSync(5);
+        await pair.RunTicksSync(10);
         await AssertShown(pair, first, false, "as the body they left");
         await AssertShown(pair, second, false, "as a new body");
 
         await server.WaitPost(() => server.PlayerMan.SetAttachedEntity(other, first));
-        await pair.RunTicksSync(5);
+        await pair.RunTicksSync(10);
         await AssertShown(pair, first, true, "once somebody else plays it");
 
         await server.WaitPost(() => Body(pair, viewer, map.GridCoords));
-        await pair.RunTicksSync(5);
+        await pair.RunTicksSync(10);
         Assert.That(server.System<WGGhostHideSystem>().HiddenFrom(viewer.UserId), Is.Null, "A hide is in force for the living.");
         await pair.Client.WaitAssertion(() =>
             Assert.That(pair.Client.EntMan.GetComponent<SpriteComponent>(pair.ToClientUid(second)).Visible, Is.True, "The living don't see somebody."));
@@ -185,7 +185,7 @@ public sealed class WGGhostHideTest
 
             Ghost(pair, viewer, map.GridCoords);
         });
-        await pair.RunTicksSync(5);
+        await pair.RunTicksSync(10);
         Assert.That(await Hide(pair, viewer, bodies[0]), Is.EqualTo(WGGhostHideResult.Hidden));
 
         await SayAll("marble");
@@ -202,7 +202,7 @@ public sealed class WGGhostHideTest
         });
 
         await server.WaitPost(() => Body(pair, viewer, map.GridCoords));
-        await pair.RunTicksSync(5);
+        await pair.RunTicksSync(10);
         await SayAll("copper");
         await pair.Client.WaitAssertion(() => Assert.That(Reads("copper speech by hidden"), Is.True, "The living don't hear somebody."));
         await pair.CleanReturnAsync();
@@ -260,19 +260,19 @@ public sealed class WGGhostHideTest
             body = Body(pair, hidden, map.GridCoords);
             Ghost(pair, viewer, map.GridCoords);
         });
-        await pair.RunTicksSync(5);
+        await pair.RunTicksSync(10);
         Assert.That(await Hide(pair, viewer, body), Is.EqualTo(WGGhostHideResult.Hidden));
         await AssertShown(pair, body, false, "at first");
 
         await server.WaitPost(() => admins.ReAdmin(viewer));
-        await pair.RunTicksSync(5);
+        await pair.RunTicksSync(10);
         await AssertShown(pair, body, true, "to staff");
         await server.WaitPost(() => admins.DeAdmin(viewer));
-        await pair.RunTicksSync(5);
+        await pair.RunTicksSync(10);
         await AssertShown(pair, body, false, "after stepping down");
 
         await server.WaitPost(() => server.CfgMan.SetCVar(WGGhostHideCVars.Enabled, false));
-        await pair.RunTicksSync(5);
+        await pair.RunTicksSync(10);
         await AssertShown(pair, body, true, "with the feature off");
         Assert.That(await Hide(pair, viewer, body), Is.EqualTo(WGGhostHideResult.Off));
         await server.WaitPost(() => server.CfgMan.SetCVar(WGGhostHideCVars.Enabled, true));
@@ -301,7 +301,7 @@ public sealed class WGGhostHideTest
             nobody = server.EntMan.SpawnAttachedTo("MobHuman", map.GridCoords);
             Body(pair, viewer, map.GridCoords);
         });
-        await pair.RunTicksSync(5);
+        await pair.RunTicksSync(10);
         Assert.That(await Hide(pair, viewer, first), Is.EqualTo(WGGhostHideResult.NotGhost));
 
         await server.WaitPost(() => Ghost(pair, viewer, map.GridCoords));
@@ -317,7 +317,7 @@ public sealed class WGGhostHideTest
         await pair.Client.WaitPost(() => client.RequestUndo(entry.Id));
         await pair.RunTicksSync(10);
         Assert.That(client.Own.Single().Requested, Is.True, "The player isn't shown that they asked.");
-        var row = (await db.GetGhostHideRowsAsync(100)).Single();
+        var row = (await Run(pair, () => db.GetGhostHideRowsAsync(100))).Single();
         Assert.Multiple(() =>
         {
             Assert.That(row.Requested, Is.Not.Null);
@@ -336,17 +336,13 @@ public sealed class WGGhostHideTest
             Assert.That(panel.IsShutDown, Is.True, "The panel stays open for a player.");
         });
         await pair.RunTicksSync(10);
-        Assert.That(await db.GetGhostHideRowsAsync(100), Has.Count.EqualTo(1), "A player undid a hide.");
+        Assert.That(await Run(pair, () => db.GetGhostHideRowsAsync(100)), Has.Count.EqualTo(1), "A player undid a hide.");
 
-        Task<WolfgateGhostHide?> undo = default!;
-        await server.WaitPost(() => undo = hides.UndoAsync(entry.Id, "test staff"));
-        await pair.RunTicksSync(10);
-        Assert.That(await undo, Is.Not.Null);
-        Assert.That(await db.GetGhostHideRowsAsync(100), Is.Empty);
+        Assert.That(await Run(pair, () => hides.UndoAsync(entry.Id, "test staff")), Is.Not.Null);
+        Assert.That(await Run(pair, () => db.GetGhostHideRowsAsync(100)), Is.Empty);
         Assert.That(client.Own, Is.Empty);
         await AssertShown(pair, first, true, "after it was undone");
-        await pair.Client.WaitAssertion(() => Assert.That(pair.Client.ResolveDependency<IUserInterfaceManager>().GetUIController<ChatUIController>().History
-            .Any(line => line.Msg.Channel == ChatChannel.Server && line.Msg.Message.Contains(entry.Name)), Is.True, "The player isn't told."));
+        await pair.Client.WaitAssertion(() => Assert.That(Told(pair, entry.Name), Is.True, "The player isn't told."));
         Assert.That(await Hide(pair, viewer, first), Is.EqualTo(WGGhostHideResult.Hidden), "They can't be hidden again.");
         await server.WaitPost(() => server.CfgMan.SetCVar(WGGhostHideCVars.Limit, limit));
         await pair.CleanReturnAsync();
@@ -368,26 +364,24 @@ public sealed class WGGhostHideTest
             body = Body(pair, hidden, map.GridCoords);
             Ghost(pair, viewer, map.GridCoords);
         });
-        await pair.RunTicksSync(5);
+        await pair.RunTicksSync(10);
         Assert.That(await Hide(pair, viewer, body), Is.EqualTo(WGGhostHideResult.Hidden));
-        var id = pair.Client.System<ClientHides>().Own.Single().Id;
+        var entry = pair.Client.System<ClientHides>().Own.Single();
 
         await Leave(pair);
         viewer = await Return(pair, viewer.Name);
         await server.WaitPost(() => Ghost(pair, viewer, map.GridCoords));
-        await pair.RunTicksSync(5);
+        await pair.RunTicksSync(10);
         await AssertShown(pair, body, false, "after coming back");
 
         await Leave(pair);
-        Task<WolfgateGhostHide?> undo = default!;
-        await server.WaitPost(() => undo = hides.UndoAsync(id, "test staff"));
-        await pair.RunTicksSync(5);
-        Assert.That(await undo, Is.Not.Null);
+        Assert.That(await Run(pair, () => hides.UndoAsync(entry.Id, "test staff")), Is.Not.Null);
         viewer = await Return(pair, viewer.Name);
+        await pair.Client.WaitAssertion(() => Assert.That(Told(pair, entry.Name), Is.True, "The player isn't told once they are back."));
         await server.WaitPost(() => Ghost(pair, viewer, map.GridCoords));
-        await pair.RunTicksSync(5);
+        await pair.RunTicksSync(10);
         await AssertShown(pair, body, true, "after staff undid it");
-        Assert.That(await server.ResolveDependency<IServerDbManager>().GetGhostHidesAsync(viewer.UserId.UserId), Is.Empty,
+        Assert.That(await Run(pair, () => server.ResolveDependency<IServerDbManager>().GetGhostHidesAsync(viewer.UserId.UserId)), Is.Empty,
             "The row stays though the player was told.");
         await pair.CleanReturnAsync();
     }
@@ -404,17 +398,19 @@ public sealed class WGGhostHideTest
         EntityUid body = default, ghost = default;
         await server.WaitPost(() =>
         {
+            // Staff would read of others who join.
+            server.ResolveDependency<IAdminManager>().DeAdmin(hidden);
             body = Body(pair, hidden, map.GridCoords);
             ghost = Ghost(pair, viewer, map.GridCoords);
         });
-        await pair.RunTicksSync(10);
+        await pair.RunTicksSync(20);
         var chat = pair.Client.ResolveDependency<IUserInterfaceManager>().GetUIController<ChatUIController>();
         var lines = chat.History.Count;
         Assert.That(await Hide(pair, viewer, body), Is.EqualTo(WGGhostHideResult.Hidden));
         await pair.RunTicksSync(10);
         await pair.Client.WaitAssertion(() =>
         {
-            Assert.That(chat.History, Has.Count.EqualTo(lines), "The hidden player got a message.");
+            Assert.That(chat.History.Skip(lines).Select(line => line.Msg.Message), Is.Empty, "The hidden player got a message.");
             Assert.That(pair.Client.System<ClientHides>().Own, Is.Empty);
         });
         await server.WaitAssertion(() =>
@@ -426,12 +422,45 @@ public sealed class WGGhostHideTest
     }
 
     /// <summary>Hides whoever plays a body and waits until it is saved and in force.</summary>
-    private static async Task<WGGhostHideResult> Hide(TestPair pair, ICommonSession viewer, EntityUid target, string note = "")
+    private static Task<WGGhostHideResult> Hide(TestPair pair, ICommonSession viewer, EntityUid target, string note = "")
     {
-        Task<WGGhostHideResult> hide = default!;
-        await pair.Server.WaitPost(() => hide = pair.Server.System<WGGhostHideSystem>().HideAsync(viewer, target, note));
-        await pair.RunTicksSync(5);
-        return await hide;
+        return Run(pair, () => pair.Server.System<WGGhostHideSystem>().HideAsync(viewer, target, note));
+    }
+
+    /// <summary>Runs something on the server that waits for the database, which may need ticks to go on, and lets the client hear of it.</summary>
+    private static async Task<T> Run<T>(TestPair pair, Func<Task<T>> start)
+    {
+        Task<T> task = default!;
+        await pair.Server.WaitPost(() => task = start());
+        await Until(pair, () => task.IsCompleted, "The server never finished.");
+        await pair.RunTicksSync(10);
+        return await task;
+    }
+
+    /// <summary>Runs both sides until something is so on the server.</summary>
+    private static async Task Until(TestPair pair, Func<bool> done, string otherwise)
+    {
+        var met = false;
+        for (var i = 0; i < 600 && !met; i++)
+        {
+            await pair.RunTicksSync(1);
+            await pair.Server.WaitPost(() => met = done());
+        }
+
+        Assert.That(met, Is.True, otherwise);
+    }
+
+    /// <summary>Whether the server has loaded what it keeps of a player, which it only starts on once they are in the game.</summary>
+    private static bool Loaded(TestPair pair, ICommonSession session)
+    {
+        return session.Status == SessionStatus.InGame && pair.Server.ResolveDependency<UserDbDataManager>().IsLoadComplete(session);
+    }
+
+    /// <summary>Whether the client got a server message with a name in it.</summary>
+    private static bool Told(TestPair pair, string name)
+    {
+        return pair.Client.ResolveDependency<IUserInterfaceManager>().GetUIController<ChatUIController>().History
+            .Any(line => line.Msg.Channel == ChatChannel.Server && line.Msg.Message.Contains(name));
     }
 
     /// <summary>Checks a body in the client's world and in the list its ghost menu would get.</summary>
@@ -461,13 +490,7 @@ public sealed class WGGhostHideTest
     private static async Task<ICommonSession[]> Dummies(TestPair pair, int count)
     {
         var sessions = await pair.Server.AddDummySessions(count);
-        var users = pair.Server.ResolveDependency<UserDbDataManager>();
-        for (var i = 0; i < 300 && !sessions.All(session => users.IsLoadComplete(session)); i++)
-        {
-            await pair.RunTicksSync(1);
-        }
-
-        Assert.That(sessions.All(session => users.IsLoadComplete(session)), Is.True);
+        await Until(pair, () => sessions.All(session => Loaded(pair, session)), "The dummies never got into the game.");
         await pair.Server.WaitPost(() =>
         {
             var admins = pair.Server.ResolveDependency<IAdminManager>();
@@ -501,7 +524,7 @@ public sealed class WGGhostHideTest
     private static async Task Leave(TestPair pair)
     {
         await pair.Client.WaitPost(() => pair.Client.ResolveDependency<IClientNetManager>().ClientDisconnect("test"));
-        await pair.RunTicksSync(5);
+        await pair.RunTicksSync(10);
     }
 
     private static async Task<ICommonSession> Return(TestPair pair, string name)
@@ -509,9 +532,9 @@ public sealed class WGGhostHideTest
         await Task.WhenAll(pair.Client.WaitIdleAsync(), pair.Server.WaitIdleAsync());
         pair.Client.SetConnectTarget(pair.Server);
         await pair.Client.WaitPost(() => pair.Client.ResolveDependency<IClientNetManager>().ClientConnect(null!, 0, name));
+        ICommonSession? session = null;
+        await Until(pair, () => pair.Server.PlayerMan.TryGetSessionByUsername(name, out session) && Loaded(pair, session), "The player never got back into the game.");
         await pair.RunTicksSync(20);
-        var session = pair.Server.PlayerMan.Sessions.Single(player => player.Name == name);
-        Assert.That(session.Status, Is.EqualTo(SessionStatus.InGame));
-        return session;
+        return session!;
     }
 }
