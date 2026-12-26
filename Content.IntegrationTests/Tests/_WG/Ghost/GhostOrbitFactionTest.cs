@@ -107,11 +107,10 @@ public sealed class GhostOrbitFactionTest
                     entities.EnsureComponent<ShuttleDeedComponent>(ships[family]);
                     entities.EnsureComponent<CompanyComponent>(ships[family]).CompanyName = job.AssignedCompany;
 
-                    stations[family] = Hull($"Station {family}", new Vector2(200f * (i + 1), 1000f));
-                    var station = entities.Spawn(null, MapCoordinates.Nullspace);
-                    entities.System<StationSystem>().AddGridToStation(station, stations[family], null, entities.EnsureComponent<Content.Shared.Station.Components.StationDataComponent>(station));
-                    entities.System<MetaDataSystem>().SetEntityName(station, $"Station {family}");
-                    entities.EnsureComponent<Content.Server.Station.Components.StationJobsComponent>(station);
+                    // The Anomalous Lab offers no job of its own, so the one given it here says whose it is.
+                    var station = ContractFlowTest.Station(server, map, new Vector2(200f * (i + 1), 1000f), "AnomalousLab");
+                    entities.System<StationSystem>().RenameStation(station, $"Station {family}", false);
+                    stations[family] = ContractFlowTest.Largest(server, station);
                     Assert.That(server.System<StationJobsSystem>().TrySetJobSlot(station, job, 2, createSlot: true), Is.True);
                     entities.SpawnAttachedTo("WarpPoint", new EntityCoordinates(stations[family], 0.5f, 0.5f));
                     ticker.MakeJoinGame(players[i], host, job.ID);
