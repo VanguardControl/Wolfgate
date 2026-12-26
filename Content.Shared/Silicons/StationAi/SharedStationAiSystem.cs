@@ -226,12 +226,8 @@ public abstract partial class SharedStationAiSystem : EntitySystem
 
         var targetTile = Maps.LocalToTile(targetXform.GridUid.Value, grid, targetXform.Coordinates);
 
-        // WOLFGATE(Performance) START: also asked while open windows are checked on several threads, and the vision has one set of buffers
-        lock (_vision)
-        {
-            args.InRange = _vision.IsAccessible((targetXform.GridUid.Value, broadphase, grid), targetTile);
-        }
-        // WOLFGATE END
+        // WOLFGATE(Cyborgs): a hologram clicks as far as it sees; WGSees also holds the lock on the vision's one set of buffers
+        args.InRange = WGSees(ent, (targetXform.GridUid.Value, broadphase, grid), targetTile);
     }
 
 
