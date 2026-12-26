@@ -27,7 +27,7 @@ species-summary-skrell = Handles heat and cold. A little soft under blows. Works
 species-summary-slimeperson = Squishy. Shrugs off blows, splits under blades. Hates cold. Holds items inside.
 species-summary-synth = Android. Fits cyborg tools, stores charge, prints parts. Shock hurts. No cloning.
 species-summary-tajaran = Furred and built for cold. Fragile. Silent on bare paws.
-species-summary-thaven = Bound by Moods you have to play out. Their hits drain stamina.
+species-summary-thaven = Live by a code of Moods, two of them yours to choose. Their hits drain stamina.
 species-summary-vox = Breathes nitrogen. Oxygen is poison. Lives on internals.
 species-summary-vulpkanin = Sharp nose, warm fur, dog colour vision. Burns a little easier.
 

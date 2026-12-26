@@ -9,5 +9,5 @@
   weights:
     ThavenMoodsYesAnd: 0.30
     ThavenMoodsNoAnd: 0.30
-    ThavenMoodsHorny: 0.30
+    # WOLFGATE(RaceThaven): the adult Moods are not in here; they need the player's own opt-in
     ThavenMoodsWildcard: 0.1

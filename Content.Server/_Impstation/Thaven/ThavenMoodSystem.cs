@@ -18,10 +18,12 @@ using Content.Server.Traits;
 using Content.Shared.CCVar;
 using Content.Shared.Chat;
 using Content.Shared.Dataset;
+using Content.Shared.Emag.Components; // WOLFGATE(RaceThaven)
 using Content.Shared.Emag.Systems;
 using Content.Shared.GameTicking;
 using Content.Shared._Impstation.Thaven;
 using Content.Shared._Impstation.Thaven.Components;
+using Content.Shared._WG.RaceThaven.Moods; // WOLFGATE(RaceThaven)
 using Content.Shared._WG.WindowAccess; // WOLFGATE(WindowAccess)
 using Content.Shared.Random;
 using Content.Shared.Random.Helpers;
@@ -32,7 +34,7 @@ using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Content.Shared._Impstation.CCVar;
 using Content.Shared.Mind;
-using Content.Shared.Mindshield.Components;
+
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Utility;
 
@@ -83,6 +85,7 @@ public sealed partial class ThavenMoodsSystem : SharedThavenMoodSystem
         SubscribeLocalEvent<ThavenMoodsBoundComponent, BoundUIOpenedEvent>(OnBoundUIOpened);
         SubscribeLocalEvent<RoundRestartCleanupEvent>((_) => NewSharedMoods());
         SubscribeLocalEvent<PlayerSpawnCompleteEvent>(OnSpawnComplete, after: new[] { typeof(TraitSystem) }); // funky
+        SubscribeLocalEvent<ThavenMoodsBoundComponent, WGMoodChosenEvent>(OnMoodChosen); // WOLFGATE(RaceThaven)
     }
 
     private void NewSharedMoods()
@@ -211,6 +214,7 @@ public sealed partial class ThavenMoodsSystem : SharedThavenMoodSystem
             return;
 
         comp.Moods.Add(mood);
+        WgMoodsChanged(uid, comp); // WOLFGATE(RaceThaven)
 
         if (notify)
             NotifyMoodChange((uid, comp));
@@ -222,10 +226,11 @@ public sealed partial class ThavenMoodsSystem : SharedThavenMoodSystem
     /// Creates a ThavenMood instance from the given ThavenMoodPrototype, and rolls
     /// its mood vars.
     /// </summary>
-    public ThavenMood RollMood(ThavenMoodPrototype proto)
+    public ThavenMood RollMood(ThavenMoodPrototype proto, ThavenMoodSource source = ThavenMoodSource.Rolled) // WOLFGATE(RaceThaven): source
     {
         var mood = new ThavenMood()
         {
+            Source = source, // WOLFGATE(RaceThaven)
             ProtoId = proto.ID,
             MoodName = proto.MoodName,
             MoodDesc = proto.MoodDesc,
@@ -284,14 +289,17 @@ public sealed partial class ThavenMoodsSystem : SharedThavenMoodSystem
         return true;
     }
 
-    public bool TryAddRandomMood(EntityUid uid, string datasetProto, ThavenMoodsBoundComponent? comp = null)
+    public bool TryAddRandomMood(EntityUid uid, string datasetProto, ThavenMoodsBoundComponent? comp = null, ThavenMoodSource source = ThavenMoodSource.Rolled) // WOLFGATE(RaceThaven): source
     {
         if (!Resolve(uid, ref comp))
             return false;
 
+        if (!WgMayRollFrom(uid, datasetProto)) // WOLFGATE(RaceThaven): no adult Mood without the player's opt-in
+            return false;
+
         if (TryPick(datasetProto, out var moodProto, GetActiveMoods(uid, comp), null, GetMindDepartment(uid))) // funky - check for job conflicts
         {
-            AddMood(uid, RollMood(moodProto), comp);
+            AddMood(uid, RollMood(moodProto, source), comp); // WOLFGATE(RaceThaven): source
             return true;
         }
 
@@ -314,6 +322,7 @@ public sealed partial class ThavenMoodsSystem : SharedThavenMoodSystem
             return;
 
         comp.Moods = moods.ToList();
+        WgMoodsChanged(uid, comp); // WOLFGATE(RaceThaven)
         if (notify)
             NotifyMoodChange((uid, comp));
 
@@ -339,6 +348,7 @@ public sealed partial class ThavenMoodsSystem : SharedThavenMoodSystem
     public void ClearMoods(Entity<ThavenMoodsBoundComponent> ent, bool notify = false)
     {
         ent.Comp.Moods = new List<ThavenMood>();
+        WgMoodsChanged(ent, ent.Comp); // WOLFGATE(RaceThaven)
         Dirty(ent);
 
         if (notify)
@@ -432,28 +442,38 @@ public sealed partial class ThavenMoodsSystem : SharedThavenMoodSystem
         */
 
         comp.Action = _actions.AddAction(uid, ActionViewMoods);
+        WgMoodsChanged(uid, comp); // WOLFGATE(RaceThaven): a clone with a wild Mood counts as emagged too
     }
 
     private void OnThavenMoodShutdown(EntityUid uid, ThavenMoodsBoundComponent comp, ref ComponentShutdown args) // WOLFGATE(EngineCompat): engine v297 raises ComponentShutdown by-ref
     {
         _actions.RemoveAction(uid, comp.Action);
+        if (!TerminatingOrDeleted(uid)) // WOLFGATE(RaceThaven): the mark of an emag goes with the Moods
+            RemComp<EmaggedComponent>(uid);
     }
 
     protected override void OnEmagged(EntityUid uid, ThavenMoodsBoundComponent comp, ref GotEmaggedEvent args)
     {
+        // WOLFGATE(RaceThaven) START: one wild Mood until it is undone; the checks are in the base, so the client agrees
         base.OnEmagged(uid, comp, ref args);
-
-        if (!HasComp<MindShieldComponent>(uid)) // funky: dont emag mindshielded thavens
-            if (HasComp<HornyMoodsTargetComponent>(uid))
-                TryAddRandomMood(uid, HornyWildcardDataset, comp);
-            else
-                TryAddRandomMood(uid, WildcardDataset, comp);
+        if (args.Handled)
+            args.Handled = WgTryAddWildMood(uid, comp);
+        // WOLFGATE END
     }
+
+    // WOLFGATE(RaceThaven) START: undoing an emag takes the wild Mood away again
+    protected override void OnUnEmagged(EntityUid uid, ThavenMoodsBoundComponent comp, ref GotUnEmaggedEvent args)
+    {
+        base.OnUnEmagged(uid, comp, ref args);
+        if (args.Handled)
+            SetMoods(uid, comp.Moods.Where(mood => mood.Source != ThavenMoodSource.Wild), comp);
+    }
+    // WOLFGATE END
 
     // Begin DeltaV: thaven mood upsets
     public void AddWildcardMood(Entity<ThavenMoodsBoundComponent> ent)
     {
-        TryAddRandomMood(ent.Owner, WildcardDataset, ent.Comp);
+        WgTryAddWildMood(ent, ent.Comp); // WOLFGATE(RaceThaven)
     }
     // End DeltaV: thaven mood upsets
 
@@ -484,22 +504,14 @@ public sealed partial class ThavenMoodsSystem : SharedThavenMoodSystem
         if (!TryComp<ThavenMoodsBoundComponent>(args.Mob, out var comp))
             return;
 
-        // double check there aren't already some moods
-        if (comp.Moods.Count >= 2)
-            return;
-
-        // "Yes, and" moods
-        if (TryPick(YesAndDataset, out var mood, GetActiveMoods(args.Mob, comp), null, GetMindDepartment(args.Mob)))
-            TryAddMood(args.Mob, mood, comp, true, false);
-
-        // "No, and" moods
-        if (TryPick(NoAndDataset, out mood, GetActiveMoods(args.Mob, comp), null, GetMindDepartment(args.Mob)))
-            TryAddMood(args.Mob, mood, comp, true, false);
+        // WOLFGATE(RaceThaven) START: fills up to two, so one that was chosen leaves room for one roll
+        FillOwnMoods((args.Mob, comp));
 
         // Hardlight "Horny" moods
-        if (HasComp<HornyMoodsTargetComponent>(args.Mob))
+        if (WgMayRollFrom(args.Mob, HornyDataset))
+        // WOLFGATE END
         {
-            if (TryPick(HornyDataset, out mood, GetActiveMoods(args.Mob, comp), null, GetMindDepartment(args.Mob)))
+            if (TryPick(HornyDataset, out var mood, GetActiveMoods(args.Mob, comp), null, GetMindDepartment(args.Mob)))
                 TryAddMood(args.Mob, mood, comp, true, false);
         }
     }

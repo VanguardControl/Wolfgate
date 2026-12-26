@@ -1,0 +1,123 @@
+- type: construction
+  name: cairn
+  id: WGThavenCairn
+  graph: WGThavenCairn
+  startNode: start
+  targetNode: cairn
+  category: construction-category-furniture
+  description: Five rocks, stacked. Sit with it for a minute to let one rolled Mood go for another. It stays where you build it.
+  icon:
+    sprite: _CP14/Structures/Flora/Rocks/rocks_small.rsi
+    state: rock3
+  objectType: Structure
+  placementMode: SnapgridCenter
+  canRotate: false
+  canBuildInImpassable: false
+  entityWhitelist:
+    components:
+    - WGCairnKeeper
+  conditions:
+  - !type:TileNotBlocked
+
+- type: constructionGraph
+  id: WGThavenCairn
+  start: start
+  graph:
+  - node: start
+    edges:
+    - to: cairn
+      completed:
+      - !type:WGNameCairn { }
+      steps:
+      - tag: RockMaterial
+        name: a rock
+        icon:
+          sprite: _Mono/Objects/Misc/desert_stone.rsi
+          state: icon
+        doAfter: 2
+      - tag: RockMaterial
+        name: a rock
+        icon:
+          sprite: _Mono/Objects/Misc/desert_stone.rsi
+          state: icon
+        doAfter: 2
+      - tag: RockMaterial
+        name: a rock
+        icon:
+          sprite: _Mono/Objects/Misc/desert_stone.rsi
+          state: icon
+        doAfter: 2
+      - tag: RockMaterial
+        name: a rock
+        icon:
+          sprite: _Mono/Objects/Misc/desert_stone.rsi
+          state: icon
+        doAfter: 2
+      - tag: RockMaterial
+        name: a rock
+        icon:
+          sprite: _Mono/Objects/Misc/desert_stone.rsi
+          state: icon
+        doAfter: 2
+
+  - node: cairn
+    entity: WGThavenCairn
+
+# It can't be moved, only knocked down.
+- type: entity
+  parent: BaseStructure
+  id: WGThavenCairn
+  components:
+  - type: Sprite
+    sprite: _CP14/Structures/Flora/Rocks/rocks_small.rsi
+    noRot: true
+    layers:
+    - state: rock3
+      map: [ "stones" ]
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeCircle
+          radius: 0.3
+        density: 100
+        mask:
+        - TableMask
+        layer:
+        - TableLayer
+  - type: Transform
+    anchored: true
+    noRot: true
+  - type: Construction
+    graph: WGThavenCairn
+    node: cairn
+  - type: Damageable
+    damageContainer: Inorganic
+    damageModifierSet: Rock
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 60
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          path: /Audio/Effects/break_stone.ogg
+          params:
+            volume: -6
+      - !type:SpawnEntitiesBehavior
+        spawn:
+          DesertStone:
+            min: 3
+            max: 5
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.WGCairnVisuals.Height:
+        stones:
+          Low: { state: rock3 }
+          Middle: { state: rock1 }
+          High: { state: rock0 }
+  - type: WGCairn

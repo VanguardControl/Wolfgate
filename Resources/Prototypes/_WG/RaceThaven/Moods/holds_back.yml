@@ -1,0 +1,108 @@
+# Moods that hold something back. Texts: Locale/en-US/_WG/RaceThaven/moods.ftl.
+- type: dataset
+  id: ThavenMoodsNoAnd
+  values:
+  - LyingBad
+  - HugBad
+  - Procrastinator
+  - HatHair
+  - Barefoot
+  - AvoidPuddles
+  - NoDragging
+  - DisapproveOfDrugs
+  - WGMoodPrivateNames
+  - AfraidDark
+  - WGMoodWasteNothing
+  - WGMoodFairPrice
+  - WGMoodAskAtTheDoor
+  - FoodRestrict
+  - WordBad
+
+- type: thavenMood
+  id: LyingBad
+  moodName: wg-thaven-mood-no-lies-name
+  moodDesc: wg-thaven-mood-no-lies-desc
+  conflicts:
+  - CompulsiveLiar
+
+- type: thavenMood
+  id: HugBad
+  moodName: wg-thaven-mood-hands-off-name
+  moodDesc: wg-thaven-mood-hands-off-desc
+  conflicts:
+  - WGMoodBothHands
+
+- type: thavenMood
+  id: Procrastinator
+  moodName: wg-thaven-mood-no-hurry-name
+  moodDesc: wg-thaven-mood-no-hurry-desc
+  conflicts:
+  - Scheduler
+
+- type: thavenMood
+  id: HatHair
+  moodName: wg-thaven-mood-bare-head-name
+  moodDesc: wg-thaven-mood-bare-head-desc
+
+- type: thavenMood
+  id: Barefoot
+  moodName: wg-thaven-mood-barefoot-name
+  moodDesc: wg-thaven-mood-barefoot-desc
+
+- type: thavenMood
+  id: AvoidPuddles
+  moodName: wg-thaven-mood-dry-feet-name
+  moodDesc: wg-thaven-mood-dry-feet-desc
+
+- type: thavenMood
+  id: NoDragging
+  moodName: wg-thaven-mood-carry-the-dead-name
+  moodDesc: wg-thaven-mood-carry-the-dead-desc
+
+- type: thavenMood
+  id: DisapproveOfDrugs
+  moodName: wg-thaven-mood-clear-head-name
+  moodDesc: wg-thaven-mood-clear-head-desc
+
+- type: thavenMood
+  id: WGMoodPrivateNames
+  moodName: wg-thaven-mood-private-names-name
+  moodDesc: wg-thaven-mood-private-names-desc
+
+- type: thavenMood
+  id: AfraidDark
+  moodName: wg-thaven-mood-afraid-of-the-dark-name
+  moodDesc: wg-thaven-mood-afraid-of-the-dark-desc
+  conflicts:
+  - CaveDweller
+
+- type: thavenMood
+  id: WGMoodWasteNothing
+  moodName: wg-thaven-mood-waste-nothing-name
+  moodDesc: wg-thaven-mood-waste-nothing-desc
+
+- type: thavenMood
+  id: WGMoodFairPrice
+  moodName: wg-thaven-mood-fair-price-name
+  moodDesc: wg-thaven-mood-fair-price-desc
+
+- type: thavenMood
+  id: WGMoodAskAtTheDoor
+  moodName: wg-thaven-mood-ask-at-the-door-name
+  moodDesc: wg-thaven-mood-ask-at-the-door-desc
+
+- type: thavenMood
+  id: FoodRestrict
+  moodName: wg-thaven-mood-not-on-my-plate-name
+  moodDesc: wg-thaven-mood-not-on-my-plate-desc
+  conflicts:
+  - Delicacy
+  moodVars:
+    food: WGThavenRefusedFoods
+
+- type: thavenMood
+  id: WordBad
+  moodName: wg-thaven-mood-unlucky-word-name
+  moodDesc: wg-thaven-mood-unlucky-word-desc
+  moodVars:
+    word: WGThavenUnluckyWords

@@ -42,7 +42,7 @@ public partial class ThavenMood
     /// Additional localized words for the <see cref="MoodDesc"/>, for things like random
     /// verbs and nouns.
     /// </summary>
-    [ViewVariables(VVAccess.ReadWrite)]
+    [DataField, ViewVariables(VVAccess.ReadWrite)] // WOLFGATE(RaceThaven): a data field, so a clone keeps its words
     public Dictionary<string, string> MoodVars = new();
 
     // begin funky
@@ -51,20 +51,22 @@ public partial class ThavenMood
     public HashSet<string> JobConflicts = new();
     // end funky
 
+    // WOLFGATE(RaceThaven) START: words from Fluent, and text written by staff as it stands without a warning in the log
     public (string, object)[] GetLocArgs()
     {
-        return MoodVars.Select(v => (v.Key, (object)v.Value)).ToArray();
+        return MoodVars.Select(v => (v.Key, (object) (Source == ThavenMoodSource.Oath ? v.Value : LocOrText(v.Value)))).ToArray();
     }
 
     public string GetLocName()
     {
-        return Loc.GetString(MoodName, GetLocArgs());
+        return LocOrText(MoodName, GetLocArgs());
     }
 
     public string GetLocDesc()
     {
-        return Loc.GetString(MoodDesc, GetLocArgs());
+        return LocOrText(MoodDesc, GetLocArgs());
     }
+    // WOLFGATE END
 }
 
 [Prototype("thavenMood")]
