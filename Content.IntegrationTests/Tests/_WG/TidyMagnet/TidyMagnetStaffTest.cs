@@ -1,23 +1,31 @@
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Pair;
 using Content.IntegrationTests.Tests._WG.AdminObserver;
 using Content.IntegrationTests.Tests._WG.Drydock;
+using Content.Server._NF.Shipyard.Systems;
+using Content.Server._WG.Shipyard;
 using Content.Server._WG.TidyMagnet;
 using Content.Server.Administration.Managers;
+using Content.Server.Power.Components;
 using Content.Shared._WG.TidyMagnet;
 using Content.Shared.Access.Components;
 using Content.Shared.Damage;
 using Content.Shared.Emag.Components;
 using Content.Shared.Emag.Systems;
 using Content.Shared.Interaction;
+using Content.Shared.Item;
+using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Silicons.StationAi;
 using Content.Shared.Verbs;
 using Robust.Server.GameObjects;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
 using Robust.Shared.Map;
+using Robust.Shared.Map.Components;
 using Robust.Shared.Maths;
+using Robust.Shared.Physics.Components;
 using Robust.Shared.Player;
 
 namespace Content.IntegrationTests.Tests._WG.TidyMagnet;
@@ -268,6 +276,106 @@ public sealed class TidyMagnetStaffTest
         {
             Assert.That(em.EntityExists(magnet), Is.False);
             Assert.That(TileOf(pair, item), Is.EqualTo(new Vector2i(7, 8)), "The pile moved.");
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task ASoldShipLeavesAStationMagnetBehind()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var em = pair.Server.EntMan;
+        var shipyard = pair.Server.System<ShipyardSystem>();
+        var map = await pair.CreateTestMap();
+        var (grid, station) = await SetUp(pair, map.MapId);
+        Task<string> copy = default;
+
+        // The copy both ways: in one go, and over ticks as a sale does it.
+        string data = null;
+        await pair.Server.WaitAssertion(() =>
+        {
+            DrydockTest.SpawnAnchored(pair, grid, "WGHullTidyMagnet", new Vector2i(2, 2));
+            Assert.That(shipyard.TrySaveShip(grid, out data), Is.True);
+            Assert.That(em.Deleted(station), Is.True);
+
+            DrydockTest.SpawnAnchored(pair, grid, "WGTidyMagnet", new Vector2i(5, 5));
+            copy = pair.Server.System<WGHullRetireSystem>().RetireWithCopy(grid, new());
+        });
+        await PoolManager.WaitUntil(pair.Server, () => em.Deleted(grid) && copy.IsCompleted, 1800);
+
+        await pair.Server.WaitAssertion(() =>
+        {
+            foreach (var saved in new[] { data, copy.GetAwaiter().GetResult() })
+            {
+                Assert.That(saved, Is.Not.Null);
+                Assert.That(shipyard.TryAddSavedShip(saved, out var ship), Is.True);
+                var magnets = new List<string>();
+                var query = em.AllEntityQueryEnumerator<WGTidyMagnetComponent, TransformComponent, MetaDataComponent>();
+                while (query.MoveNext(out _, out var xform, out var meta))
+                {
+                    if (xform.GridUid == ship)
+                        magnets.Add(meta.EntityPrototype?.ID);
+                }
+
+                Assert.That(magnets, Is.EqualTo(new[] { "WGHullTidyMagnet" }));
+                em.DeleteEntity(ship!.Value);
+            }
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task LosingItsWallOrFloorDoesNotHandItOver()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var em = pair.Server.EntMan;
+        var maps = pair.Server.System<SharedMapSystem>();
+        var map = await pair.CreateTestMap();
+        var (grid, magnet) = await SetUp(pair, map.MapId);
+        EntityUid wall = default;
+        await pair.Server.WaitPost(() => wall = DrydockTest.SpawnAnchored(pair, grid, "WallSolid", new Vector2i(5, 5)));
+        await pair.Server.WaitPost(() => em.DeleteEntity(wall));
+        await pair.RunTicksSync(5);
+        await pair.Server.WaitAssertion(() =>
+        {
+            var xform = em.GetComponent<TransformComponent>(magnet);
+            Assert.That(xform.Anchored && xform.ParentUid == grid, Is.True, "Without its wall it should stay on the floor.");
+            maps.SetTile(grid, em.GetComponent<MapGridComponent>(grid), new Vector2i(5, 5), Tile.Empty);
+        });
+        await pair.RunTicksSync(5);
+        await pair.Server.WaitAssertion(() =>
+        {
+            Assert.That(em.EntityExists(magnet), Is.True);
+            Assert.That(em.GetComponent<TransformComponent>(magnet).ParentUid, Is.Not.EqualTo(grid));
+            Assert.That(em.HasComponent<PhysicsComponent>(magnet), Is.False, "It could be pushed or pulled about.");
+            Assert.That(em.HasComponent<PullableComponent>(magnet), Is.False);
+            Assert.That(em.HasComponent<ItemComponent>(magnet), Is.False);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task TellsADeadCableFromNone()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var em = pair.Server.EntMan;
+        var system = pair.Server.System<WGTidyMagnetSystem>();
+        var map = await pair.CreateTestMap();
+        var (grid, magnet) = await SetUp(pair, map.MapId);
+        EntityUid apc = default;
+        await pair.Server.WaitAssertion(() =>
+        {
+            Assert.That(system.WiringOf(magnet), Is.EqualTo(WGTidyMagnetSystem.Wiring.None));
+            DrydockTest.SpawnAnchored(pair, grid, "CableApcExtension", new Vector2i(6, 5));
+            apc = DrydockTest.SpawnAnchored(pair, grid, "APCBasic", new Vector2i(6, 5));
+            em.GetComponent<ApcComponent>(apc).MainBreakerEnabled = false;
+        });
+        await pair.RunTicksSync(10);
+        await pair.Server.WaitAssertion(() =>
+        {
+            Assert.That(system.WiringOf(magnet), Is.EqualTo(WGTidyMagnetSystem.Wiring.Dead));
+            em.GetComponent<ApcComponent>(apc).MainBreakerEnabled = true;
+            Assert.That(system.WiringOf(magnet), Is.EqualTo(WGTidyMagnetSystem.Wiring.Live));
         });
         await pair.CleanReturnAsync();
     }

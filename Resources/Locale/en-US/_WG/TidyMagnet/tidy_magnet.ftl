@@ -96,14 +96,15 @@ wg-tidy-magnet-label-area = Area
 wg-tidy-magnet-label-target = Drop-Off
 wg-tidy-magnet-label-unit = Disposal Unit
 wg-tidy-magnet-label-unit-nearest = Disposal Unit (Nearest)
-wg-tidy-magnet-round-only = An admin placed this magnet. It's gone when the round ends, unless the map or ship it's on is saved.
+wg-tidy-magnet-round-only = An admin placed this magnet. It's gone when the round ends, unless a mapper saves the map. A sold ship doesn't keep it.
 
 wg-tidy-magnet-verb-place = Place Tidy Magnet Here
 wg-tidy-magnet-verb-place-message = Puts a station tidy magnet on this wall, or on the wall beside you, and lets you pick its drop-off.
 wg-tidy-magnet-verb-remove = Remove Tidy Magnet
 wg-tidy-magnet-verb-remove-message = Deletes the magnet. Its pile stays where it is.
 wg-tidy-magnet-placed = Tidy magnet placed. It runs on the cable nearby.
-wg-tidy-magnet-placed-no-power = Tidy magnet placed. There's no powered cable in reach, so it runs without one.
+wg-tidy-magnet-placed-no-power = Tidy magnet placed. There's no cable in reach, so it runs without one.
+wg-tidy-magnet-placed-dead = Tidy magnet placed, but the APC for the cable nearby has no power. The magnet starts when that's back.
 wg-tidy-magnet-place-no-wall = There's no wall with open floor beside it here.
 
 guide-entry-wg-tidy-magnet = Tidy Magnets

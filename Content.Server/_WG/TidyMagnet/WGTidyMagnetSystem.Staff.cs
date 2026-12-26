@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Server._WG.Shipyard;
 using Content.Server.Power.Components;
 using Content.Shared._WG.TidyMagnet;
 using Content.Shared.Database;
@@ -28,6 +29,53 @@ public sealed partial class WGTidyMagnetSystem
     private void InitializeStaff()
     {
         SubscribeLocalEvent<GetVerbsEvent<Verb>>(OnAdminVerbs);
+        SubscribeLocalEvent<WGHullCopyEvent>(OnHullCopy);
+    }
+
+    /// <summary>Keeps staff's magnets out of a ship's resale copy, or its next owner would have one nobody can break.</summary>
+    private void OnHullCopy(ref WGHullCopyEvent args)
+    {
+        var found = new List<EntityUid>();
+        // All: a sold hull waits on a paused map.
+        var query = AllEntityQuery<WGTidyMagnetComponent, TransformComponent>();
+        while (query.MoveNext(out var uid, out var magnet, out var xform))
+        {
+            if (magnet.StaffOnly && xform.GridUid == args.Grid)
+                found.Add(uid);
+        }
+
+        foreach (var uid in found)
+        {
+            Del(uid);
+        }
+    }
+
+    /// <summary>What a magnet's wiring gives it: no cable in reach, a cable whose APC is dead, or power.</summary>
+    internal enum Wiring : byte
+    {
+        None,
+        Dead,
+        Live,
+    }
+
+    /// <summary>Looks at the APCs behind the cable a machine is on. Its own power is only settled a tick after it is placed.</summary>
+    internal Wiring WiringOf(EntityUid machine)
+    {
+        if (!TryComp<ApcPowerReceiverComponent>(machine, out var receiver) || receiver.Provider is not { } provider)
+            return Wiring.None;
+
+        if (provider.Net is not { } net)
+            return Wiring.Dead;
+
+        var query = AllEntityQuery<ApcComponent, PowerNetworkBatteryComponent>();
+        while (query.MoveNext(out _, out var apc, out var battery))
+        {
+            if (ReferenceEquals(apc.Net, net) && apc.MainBreakerEnabled &&
+                (battery.NetworkBattery.CurrentStorage > 0f || battery.CurrentReceiving > 0f))
+                return Wiring.Live;
+        }
+
+        return Wiring.Dead;
     }
 
     /// <summary>
@@ -96,13 +144,18 @@ public sealed partial class WGTidyMagnetSystem
         magnet.TargetLost = true;
 
         // Like the contract boards and other fixtures staff put up, it doesn't need wiring. It uses a cable that is there.
-        var powered = TryComp<ApcPowerReceiverComponent>(uid, out var receiver) && receiver.Provider != null;
-        if (!powered && receiver != null)
+        var wiring = WiringOf(uid);
+        if (wiring == Wiring.None && TryComp<ApcPowerReceiverComponent>(uid, out var receiver))
             receiver.NeedsPower = false;
 
         _adminLog.Add(LogType.EntitySpawn, LogImpact.Medium,
             $"{ToPrettyString(user):player} placed {ToPrettyString(uid):magnet} at {Transform(uid).Coordinates}");
-        _popup.PopupCursor(Loc.GetString(powered ? "wg-tidy-magnet-placed" : "wg-tidy-magnet-placed-no-power"), user, PopupType.Medium);
+        _popup.PopupCursor(Loc.GetString(wiring switch
+        {
+            Wiring.Live => "wg-tidy-magnet-placed",
+            Wiring.Dead => "wg-tidy-magnet-placed-dead",
+            _ => "wg-tidy-magnet-placed-no-power",
+        }), user, wiring == Wiring.Dead ? PopupType.MediumCaution : PopupType.Medium);
         _ui.OpenUi(uid, WGTidyMagnetUiKey.Key, user);
         return uid;
     }

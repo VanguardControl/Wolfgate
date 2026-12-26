@@ -35,7 +35,7 @@
   - Right-click a wall and choose [color=orange]Place Tidy Magnet Here[/color] under Admin. On a floor tile, right-click yourself to use the wall beside you.
   - Click the place things should go. The outline is green if it fits. A right-click or Escape cancels.
   - [color=green]Set Drop-Off[/color] and [color=green]Set Disposal Unit[/color] in the window change them later.
-  - A magnet placed in a round is gone when the round ends, unless the map or ship it's on is saved.
+  - A magnet placed in a round is gone when the round ends, unless a mapper saves the map. A sold ship doesn't keep it.
   - [color=orange]Remove Tidy Magnet[/color], in the same menu, deletes it and leaves its pile.
 
   ## What It Leaves Alone
