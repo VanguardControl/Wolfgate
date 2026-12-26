@@ -15,6 +15,14 @@ public sealed partial class WGGunnerDutySystem
     private readonly List<EntityUid> _mounted = new();
     private TimeSpan _mountsListed = TimeSpan.MinValue;
 
+    /// <summary>A gun was bolted down or taken off since the list was made.</summary>
+    private bool _mountsStale;
+
+    private void OnGunAnchored(Entity<FireControllableComponent> ent, ref AnchorStateChangedEvent args)
+    {
+        _mountsStale = true;
+    }
+
     /// <summary>
     /// The guns bolted to a grid now, but for one mounted in the last second. Good until the next call.
     /// With <paramref name="fresh"/> that one counts too, for an answer that is kept.
@@ -23,9 +31,11 @@ public sealed partial class WGGunnerDutySystem
     {
         var now = _timing.CurTime;
         // A ship it doesn't know may have come in since, guns and all, so that has it walk again.
-        if (now >= _mountsListed + MountsInterval || now < _mountsListed || now > _mountsListed && (fresh || !_mounts.ContainsKey(grid)))
+        if (now >= _mountsListed + MountsInterval || now < _mountsListed || fresh && _mountsStale
+            || now > _mountsListed && (fresh || !_mounts.ContainsKey(grid)))
         {
             _mountsListed = now;
+            _mountsStale = false;
             foreach (var (ship, guns) in _mounts)
             {
                 if (guns.Count == 0)

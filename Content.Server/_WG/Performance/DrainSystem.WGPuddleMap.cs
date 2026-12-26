@@ -18,6 +18,9 @@ public sealed partial class DrainSystem
     private readonly HashSet<(EntityUid Grid, Vector2i Cell)> _wgPuddleCells = new();
     private TimeSpan _wgNextPuddleMap;
 
+    /// <summary>A puddle lies on no grid, where the parts can't tell, so drains search.</summary>
+    private bool _wgLoosePuddle;
+
     /// <summary>
     /// Whether a puddle may be within range of a drain, on its own grid or any other that reaches there, as of the last
     /// second. True for a drain that isn't on a grid, which then searches.
@@ -29,6 +32,8 @@ public sealed partial class DrainSystem
             return true;
 
         WGMapPuddles();
+        if (_wgLoosePuddle)
+            return true;
 
         // A metre more, as a puddle fills its tile.
         var reach = range + 1f;
@@ -69,11 +74,14 @@ public sealed partial class DrainSystem
 
         _wgNextPuddleMap = _wgTiming.CurTime + TimeSpan.FromSeconds(1);
         _wgPuddleCells.Clear();
+        _wgLoosePuddle = false;
         var query = EntityQueryEnumerator<PuddleComponent, TransformComponent>();
         while (query.MoveNext(out _, out var xform))
         {
             if (xform.GridUid is { } grid)
                 _wgPuddleCells.Add((grid, WGPuddleCellOf(xform.LocalPosition)));
+            else
+                _wgLoosePuddle = true;
         }
     }
 

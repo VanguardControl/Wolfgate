@@ -89,6 +89,7 @@ public sealed partial class WGGunnerDutySystem : EntitySystem, IWGCrewConsoleDut
         base.Initialize();
         UpdatesBefore.Add(typeof(ShipTargetingSystem));
         SubscribeLocalEvent<WGGunnerDutyComponent, ComponentShutdown>(OnDutyShutdown);
+        SubscribeLocalEvent<FireControllableComponent, AnchorStateChangedEvent>(OnGunAnchored);
     }
 
     /// <summary>A gunner that is deleted mid-duty leaves no selection or console claim behind.</summary>
