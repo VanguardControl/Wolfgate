@@ -55,7 +55,7 @@ public sealed class PlayerPanelTest
                         foreach (var flag in Bits(WGPlayerPanelIds.Base | section.Flags | action.Flags))
                         {
                             data.Flags = all & ~flag & ~action.Or;
-                            var result = panels.Run(session, session.UserId, null, section.Id, action.Id, confirmed: true).Result;
+                            var result = panels.Run(session, session.UserId, null, section.Id, action.Id, confirmed: true).GetAwaiter().GetResult();
                             data.Flags = all;
                             Assert.That(result.Done, Is.False, $"{section.Id}/{action.Id} ran without {flag}.");
                             Assert.That(result.Text, Is.EqualTo(refused), $"{section.Id}/{action.Id} without {flag}");
@@ -114,12 +114,12 @@ public sealed class PlayerPanelTest
             Assert.That(panels.TryOpen(session, body), Is.True, "The empty body leads to the player's panel.");
             Assert.That(panels.Panels.Single().User, Is.EqualTo(user));
 
-            var frozen = panels.Run(session, user, null, WGPlayerPanelIds.Header, WGHeaderSection.Freeze).Result;
+            var frozen = panels.Run(session, user, null, WGPlayerPanelIds.Header, WGHeaderSection.Freeze).GetAwaiter().GetResult();
             Assert.That(frozen.Done, Is.True, frozen.Text);
             Assert.That(entMan.HasComponent<AdminFrozenComponent>(body), Is.True);
 
             // What needs the player themselves says so instead of failing.
-            var kick = panels.Run(session, user, null, WGPlayerPanelIds.Record, WGRecordSection.Kick, confirmed: true).Result;
+            var kick = panels.Run(session, user, null, WGPlayerPanelIds.Record, WGRecordSection.Kick, confirmed: true).GetAwaiter().GetResult();
             Assert.That(kick.Done, Is.False);
         });
 
@@ -168,7 +168,7 @@ public sealed class PlayerPanelTest
         {
             Assert.That(panels.Panels, Is.Empty, "Losing the admin rights closes the panel.");
             Assert.That(panels.Request(session, session.UserId), Is.Null);
-            Assert.That(panels.Run(session, session.UserId, null, WGPlayerPanelIds.Record, WGRecordSection.OpenNotes).Result.Done, Is.False);
+            Assert.That(panels.Run(session, session.UserId, null, WGPlayerPanelIds.Record, WGRecordSection.OpenNotes).GetAwaiter().GetResult().Done, Is.False);
             panels.Open(session, session.UserId);
             Assert.That(panels.Panels, Is.Empty);
         });
@@ -213,12 +213,12 @@ public sealed class PlayerPanelTest
             });
 
             var smite = tools.First(tool => tool.Group == smites);
-            var unconfirmed = panels.Run(session, player.UserId, null, WGPlayerPanelIds.Tools, WGToolsSection.Use, new WGPlayerPanelTextArgs(smite.Key)).Result;
+            var unconfirmed = panels.Run(session, player.UserId, null, WGPlayerPanelIds.Tools, WGToolsSection.Use, new WGPlayerPanelTextArgs(smite.Key)).GetAwaiter().GetResult();
             Assert.That(unconfirmed.Done, Is.False);
             Assert.That(entMan.Deleted(body), Is.False);
 
             var freeze = tools.First(tool => tool.Name == Words(server, "admin-verbs-freeze"));
-            var used = panels.Run(session, player.UserId, null, WGPlayerPanelIds.Tools, WGToolsSection.Use, new WGPlayerPanelTextArgs(freeze.Key)).Result;
+            var used = panels.Run(session, player.UserId, null, WGPlayerPanelIds.Tools, WGToolsSection.Use, new WGPlayerPanelTextArgs(freeze.Key)).GetAwaiter().GetResult();
             Assert.That(used.Done, Is.True, used.Text);
             Assert.That(entMan.HasComponent<AdminFrozenComponent>(body), Is.True);
             Assert.That(history.Timeline(player.UserId).Count(entry => entry.Kind == WGPlayerPanelMoment.Staff), Is.EqualTo(1),

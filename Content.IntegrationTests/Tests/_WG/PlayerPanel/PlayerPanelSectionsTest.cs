@@ -126,10 +126,10 @@ public sealed class PlayerPanelSectionsTest
                 "A section that doesn't apply to the player isn't listed.");
             section.Hidden = false;
 
-            var done = panels.Run(session, session.UserId, null, section.Id, TestSection.Safe, new WGPlayerPanelTextArgs("text")).Result;
-            var asked = panels.Run(session, session.UserId, null, section.Id, TestSection.Hard).Result;
-            var hard = panels.Run(session, session.UserId, null, section.Id, TestSection.Hard, confirmed: true).Result;
-            var unknown = panels.Run(session, session.UserId, null, section.Id, "Nothing").Result;
+            var done = panels.Run(session, session.UserId, null, section.Id, TestSection.Safe, new WGPlayerPanelTextArgs("text")).GetAwaiter().GetResult();
+            var asked = panels.Run(session, session.UserId, null, section.Id, TestSection.Hard).GetAwaiter().GetResult();
+            var hard = panels.Run(session, session.UserId, null, section.Id, TestSection.Hard, confirmed: true).GetAwaiter().GetResult();
+            var unknown = panels.Run(session, session.UserId, null, section.Id, "Nothing").GetAwaiter().GetResult();
             Assert.Multiple(() =>
             {
                 Assert.That(done.Done, Is.True);
