@@ -137,7 +137,7 @@ public sealed partial class WGTidyMagnetSystem
     /// <summary>Whether a tile is floor to drop things on: no table, rack, conveyor or cargo pallet stands there.</summary>
     private bool OnBareFloor(Entity<MapGridComponent> grid, Vector2i tile)
     {
-        var anchored = _map.GetAnchoredEntitiesEnumerator(grid, grid.Comp, tile);
+        var anchored = _map.GetAnchoredEntities(grid, grid.Comp, tile);
         while (anchored.MoveNext(out var uid))
         {
             if (HasComp<PlaceableSurfaceComponent>(uid) || HasComp<ConveyorComponent>(uid) || HasComp<CargoPalletComponent>(uid))

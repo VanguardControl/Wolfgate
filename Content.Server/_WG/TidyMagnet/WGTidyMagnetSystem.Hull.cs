@@ -139,7 +139,7 @@ public sealed partial class WGTidyMagnetSystem
     /// <summary>Notes a tile that keeps space out: as a wall if items can be stuck on it from outside, else as a barrier.</summary>
     private void NoteBarrier(Entity<MapGridComponent> grid, Vector2i tile)
     {
-        var anchored = _map.GetAnchoredEntitiesEnumerator(grid, grid.Comp, tile);
+        var anchored = _map.GetAnchoredEntities(grid, grid.Comp, tile);
         while (anchored.MoveNext(out var uid))
         {
             if (!TryComp<AirtightComponent>(uid, out var airtight))
