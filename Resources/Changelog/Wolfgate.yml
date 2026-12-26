@@ -15321,3 +15321,16 @@ Entries:
   id: 100920
   time: '2026-12-26T16:20:13.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1457
+- author: Layla-Veridian
+  changes:
+    - type: Add
+      message: >-
+        Moyo swim faster and tire less in cold water, and slower in warm water.
+        Around 22 C they swim like anyone else.
+    - type: Tweak
+      message: >-
+        Seas and lakes follow their world's climate, and the sea gets colder
+        with depth. Trenches are now about 4 C.
+  id: 100921
+  time: '2026-12-26T18:22:27.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1390
