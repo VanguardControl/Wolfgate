@@ -270,7 +270,7 @@ public sealed class WGAiShipCyborgTest
             var bag = entMan.System<SharedHandsSystem>().EnumerateHeld(borg).First(held => entMan.HasComponent<StorageComponent>(held));
             var item = entMan.SpawnAttachedTo("SheetSteel1", map.GridCoords);
             var container = entMan.System<SharedContainerSystem>().GetContainer(bag, StorageComponent.ContainerId);
-            Assert.That(entMan.System<SharedContainerSystem>().Insert(item, container), Is.True);
+            Assert.That(entMan.System<SharedContainerSystem>().Insert(item, container, force: true), Is.True);
 
             borgs.UnselectModule(borg);
             borgs.SelectModule(borg, module);
