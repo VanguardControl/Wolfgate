@@ -109,7 +109,7 @@ public sealed partial class VerbMenuUIController
         menu.Top.AddChild(_wgTop);
         menu.SetFixedWidth(WgMenuWidth);
         _wgTop.SetCompact(_wgCompact);
-        _wgTop.SetTarget(uid, WgTargetName(uid, user), WgTargetDetail(uid, user));
+        _wgTop.SetTarget(uid, WgTargetName(uid, user), WgTargetDetail(uid, user), WgTargetStaffLine());
         WgStartKeys();
     }
 
@@ -153,7 +153,7 @@ public sealed partial class VerbMenuUIController
             : Loc.GetString("wg-verb-menu-out-of-view");
     }
 
-    /// <summary>The kind of target and how far it is, and for staff its number and player.</summary>
+    /// <summary>The kind of target and how far it is.</summary>
     private string WgTargetDetail(EntityUid? uid, EntityUid user)
     {
         var detail = Loc.GetString(_wgTarget.Name);
@@ -167,13 +167,19 @@ public sealed partial class VerbMenuUIController
                 detail = Loc.GetString("wg-verb-menu-detail-away", ("kind", detail), ("distance", away));
         }
 
+        return detail;
+    }
+
+    /// <summary>The target's number and player for staff, or null. The number comes first, as only the end is cut.</summary>
+    private string? WgTargetStaffLine()
+    {
         if (!_wgAdmin.HasFlag(AdminFlags.Admin))
-            return detail;
+            return null;
 
         var player = EntityManager.System<AdminSystem>().PlayerList.FirstOrDefault(info => info.NetEntity == CurrentTarget)?.Username;
         return player == null
-            ? Loc.GetString("wg-verb-menu-detail-staff", ("detail", detail), ("id", CurrentTarget.ToString()))
-            : Loc.GetString("wg-verb-menu-detail-player", ("detail", detail), ("id", CurrentTarget.ToString()), ("player", player));
+            ? Loc.GetString("wg-verb-menu-detail-staff", ("id", CurrentTarget.ToString()))
+            : Loc.GetString("wg-verb-menu-detail-player", ("id", CurrentTarget.ToString()), ("player", player));
     }
 
     /// <summary>Fills an empty menu with <see cref="CurrentVerbs"/>.</summary>

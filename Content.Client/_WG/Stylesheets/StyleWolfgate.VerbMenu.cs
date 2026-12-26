@@ -1,3 +1,4 @@
+using Content.Client._Onyx.Medical.HealthAnalyzer;
 using Content.Client._WG.VerbMenu;
 using Robust.Client.Graphics;
 using Robust.Client.UserInterface;
@@ -54,9 +55,12 @@ public sealed partial class StyleWolfgate
 
             Element<Label>().Class(WGVerbMenuTop.StyleClassGlyph)
                 .Prop(Label.StylePropertyFontColor, Accent),
-            Element<Label>().Class(WGVerbMenuTop.StyleClassName)
+            Element<EllipsisLabel>().Class(WGVerbMenuTop.StyleClassName)
                 .Prop(Label.StylePropertyFont, Display(16))
                 .Prop(Label.StylePropertyFontColor, Text),
+            Element<EllipsisLabel>().Class(WGVerbMenuTop.StyleClassSmall)
+                .Prop(Label.StylePropertyFont, Menu(10))
+                .Prop(Label.StylePropertyFontColor, TextMuted),
             Element<Label>().Class(WGVerbMenuTop.StyleClassSmall)
                 .Prop(Label.StylePropertyFont, Menu(10))
                 .Prop(Label.StylePropertyFontColor, TextMuted),

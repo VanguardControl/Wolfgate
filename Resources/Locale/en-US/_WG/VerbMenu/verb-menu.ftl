@@ -7,8 +7,8 @@ wg-verb-menu-tricks = Smites & Tricks
 
 wg-verb-menu-out-of-view = Out of View
 wg-verb-menu-detail-away = { $kind }, { $distance } m away
-wg-verb-menu-detail-staff = { $detail }, #{ $id }
-wg-verb-menu-detail-player = { $detail }, #{ $id }, { $player }
+wg-verb-menu-detail-staff = #{ $id }
+wg-verb-menu-detail-player = #{ $id }, { $player }
 
 wg-verb-menu-quick-unavailable = { $action } isn't possible here. Right-click to change this button.
 wg-verb-menu-quick-several = Several actions here go by { $action }. Pick one from the list.

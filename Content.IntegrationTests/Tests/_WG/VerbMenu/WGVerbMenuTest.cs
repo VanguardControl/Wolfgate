@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using Content.Client._Onyx.Medical.HealthAnalyzer;
 using Content.Client._WG.FontAwesome;
 using Content.Client._WG.VerbMenu;
 using Content.Client.ContextMenu.UI;
@@ -136,8 +137,10 @@ public sealed class WGVerbMenuTest : InteractionTest
                     Assert.That(Name(button).Text, Does.EndWith("\u2026"));
                     Assert.That(WidestLine(Name(button)), Is.LessThanOrEqualTo(Name(button).PixelSize.X));
                     Assert.That(button.ToolTip, Is.EqualTo(tooLong));
-                    Context.Close();
                 });
+
+                await CheckStaffHeader(uiScale);
+                await Client.WaitPost(() => Context.Close());
             }
         }
         finally
@@ -147,6 +150,41 @@ public sealed class WGVerbMenuTest : InteractionTest
                 config.SetCVar(CVars.DisplayUIScale, scale);
                 Context.Close();
             });
+        }
+
+        // The lines staff get: all inside the header, with the number whole even beside the longest username.
+        async Task CheckStaffHeader(float uiScale)
+        {
+            const string number = "#602150, ";
+            var staff = number + new string('W', 32);
+            await Client.WaitPost(() => Top.SetTarget(CTarget, "Somebody With Quite A Long Name Indeed", "Person, 1 m away", staff));
+            await RunTicks(3);
+
+            var height = 0f;
+            await Client.WaitAssertion(() =>
+            {
+                var header = Top.GetChild(0);
+                height = header.Height;
+                var lines = Descendants(header).OfType<EllipsisLabel>().ToList();
+                Assert.That(lines, Has.Count.EqualTo(3));
+                Assert.Multiple(() =>
+                {
+                    for (var i = 0; i < lines.Count; i++)
+                    {
+                        var top = lines[i].GlobalPosition.Y;
+                        var above = i == 0 ? header.GlobalPosition.Y : lines[i - 1].GlobalPosition.Y + lines[i - 1].Height;
+                        Assert.That(top, Is.GreaterThanOrEqualTo(above - 0.5f), $"Line {i} at scale {uiScale}");
+                        Assert.That(top + lines[i].Height, Is.LessThanOrEqualTo(header.GlobalPosition.Y + height + 0.5f), $"Line {i} at scale {uiScale}");
+                    }
+
+                    Assert.That(TextWidth(lines[1], lines[1].Text), Is.LessThan(lines[1].PixelSize.X), "The distance is cut.");
+                    Assert.That(TextWidth(lines[2], number), Is.LessThan(lines[2].PixelSize.X / 2), "The number is cut.");
+                    Assert.That(lines[2].ToolTip, Is.EqualTo(staff));
+                });
+                Top.SetEditing(0);
+            });
+            await RunTicks(3);
+            await Client.WaitAssertion(() => Assert.That(Top.GetChild(0).Height, Is.EqualTo(height).Within(0.5f), "Changing a button moves the list."));
         }
 
         async Task Show(string[] row)
@@ -167,9 +205,13 @@ public sealed class WGVerbMenuTest : InteractionTest
 
         int WidestLine(Label label)
         {
+            return label.Text!.Split('\n').Max(line => TextWidth(label, line));
+        }
+
+        int TextWidth(Control label, string text)
+        {
             Assert.That(label.TryGetStyleProperty<Font>(Label.StylePropertyFont, out var font));
-            return label.Text!.Split('\n').Max(line => line.EnumerateRunes()
-                .Sum(rune => font!.TryGetCharMetrics(rune, label.UIScale, out var metrics) ? metrics.Advance : 0));
+            return text.EnumerateRunes().Sum(rune => font!.TryGetCharMetrics(rune, label.UIScale, out var metrics) ? metrics.Advance : 0);
         }
     }
 

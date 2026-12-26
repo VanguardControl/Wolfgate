@@ -1,6 +1,7 @@
 using System.Numerics;
 using Content.Client._WG.BodyRig;
 using Content.Client._WG.FontAwesome;
+using Content.Client._Onyx.Medical.HealthAnalyzer;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Input;
@@ -21,14 +22,16 @@ public sealed class WGVerbMenuTop : BoxContainer
     public const int QuickCount = 4;
 
     private const float HeaderHeight = 44;
+    private const float StaffHeaderHeight = 60;
 
     private readonly PanelContainer _headerPanel;
     private readonly BoxContainer _header;
     private readonly BoxContainer _edit;
     private readonly WGVerbQuickRow _quickRow;
     private readonly BodyRigSpriteView _picture;
-    private readonly Label _name;
-    private readonly Label _detail;
+    private readonly EllipsisLabel _name;
+    private readonly EllipsisLabel _detail;
+    private readonly EllipsisLabel _staff;
 
     public readonly WGVerbQuickButton[] Quick = new WGVerbQuickButton[QuickCount];
     public readonly LineEdit Search;
@@ -56,8 +59,9 @@ public sealed class WGVerbMenuTop : BoxContainer
             OverrideDirection = Direction.South,
             Stretch = SpriteView.StretchMode.Fit,
         };
-        _name = new Label { ClipText = true, StyleClasses = { StyleClassName }, MouseFilter = MouseFilterMode.Pass };
-        _detail = new Label { ClipText = true, StyleClasses = { StyleClassSmall } };
+        _name = new EllipsisLabel { StyleClasses = { StyleClassName } };
+        _detail = new EllipsisLabel { StyleClasses = { StyleClassSmall } };
+        _staff = new EllipsisLabel { StyleClasses = { StyleClassSmall }, Visible = false };
         _header = new BoxContainer
         {
             Orientation = LayoutOrientation.Horizontal,
@@ -71,7 +75,7 @@ public sealed class WGVerbMenuTop : BoxContainer
                     HorizontalExpand = true,
                     VerticalAlignment = VAlignment.Center,
                     Margin = new Thickness(6, 0, 4, 0),
-                    Children = { _name, _detail },
+                    Children = { _name, _detail, _staff },
                 },
             },
         };
@@ -128,6 +132,8 @@ public sealed class WGVerbMenuTop : BoxContainer
         yield return this;
         yield return Search;
         yield return _name;
+        yield return _detail;
+        yield return _staff;
         foreach (var button in Quick)
         {
             yield return button;
@@ -147,12 +153,25 @@ public sealed class WGVerbMenuTop : BoxContainer
         _quickRow.Visible = !compact;
     }
 
-    public void SetTarget(EntityUid? uid, string name, string detail)
+    /// <summary>Shows who or what the menu is for.</summary>
+    /// <param name="staff">A line of its own that only staff get. The header is higher with it, from the start.</param>
+    public void SetTarget(EntityUid? uid, string name, string detail, string? staff = null)
     {
         _picture.SetEntity(uid);
-        _name.Text = name;
-        _name.ToolTip = name;
-        _detail.Text = detail;
+        SetLine(_name, name);
+        SetLine(_detail, detail);
+        SetLine(_staff, staff ?? string.Empty);
+        _staff.Visible = staff != null;
+
+        var height = staff == null ? HeaderHeight : StaffHeaderHeight;
+        _header.SetHeight = height;
+        _edit.SetHeight = height;
+    }
+
+    private static void SetLine(EllipsisLabel label, string text)
+    {
+        label.Text = text;
+        label.ToolTip = text;
     }
 
     /// <summary>Unbinds the quick buttons, for another target or another choice of actions.</summary>
