@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Content.Shared._Common.Consent;
 using Content.Shared._EinsteinEngines.Language;
 using Content.Shared._WG.Genitals.Prototypes;
+using Content.Shared._WG.InnateOrgans;
 using Content.Shared._WG.Prototypes;
 using Content.Shared._WG.ShipPa;
 using Content.Shared.HUD;
@@ -31,6 +32,7 @@ public sealed class WGLegacyPrototypeIdsTest
             Check<LanguagePrototype>(proto, WGLegacyPrototypeIds.Languages);
             Check<LatheRecipePrototype>(proto, WGLegacyPrototypeIds.LatheRecipes);
             Check<LoadoutPrototype>(proto, WGLegacyPrototypeIds.Loadouts);
+            Check<WGOrganOptionPrototype>(proto, WGLegacyPrototypeIds.OrganOptions);
             Check<ShipAlertCodePrototype>(proto, WGLegacyPrototypeIds.ShipAlertCodes);
             Check<SpeciesPrototype>(proto, WGLegacyPrototypeIds.Species);
             Check<TechnologyPrototype>(proto, WGLegacyPrototypeIds.Technologies);

@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using Content.Server._Mono.Company;
 using Content.Server._WG.EmoteVoices; // WOLFGATE(EmoteVoices)
 using Content.Server._WG.Genitals; // WOLFGATE(Genitals)
+using Content.Server._WG.InnateOrgans; // WOLFGATE(InnateOrgans)
 using Content.Server._WG.Prototypes; // WOLFGATE(Prototypes)
 using Content.Server._WG.CustomItems; // WOLFGATE(CustomItems)
 using Content.Server.Administration.Logs;
@@ -379,6 +380,7 @@ namespace Content.Server.Database
                 BioAugments = profile.Augments?.Split(';').FirstOrDefault(e => e.StartsWith("Bio:", StringComparison.Ordinal)) ?? "", // WOLFGATE(BioAugments): read the reserved mutation entry
                 Augments = WGAugmentRules.FromStored(profile.Augments), // WOLFGATE(Augments)
                 AugmentImplants = WGAugmentRules.ImplantsFromStored(profile.Augments), // WOLFGATE(Augments)
+                InnateOrgans = InnateOrganJson.Deserialize(profile.InnateOrgans, log), // WOLFGATE(InnateOrgans)
                 AugmentUnlocks = WGAugmentRules.UnlocksFromStored(profile.AugmentUnlocks), // WOLFGATE(Augments)
                 AugmentFound = WGAugmentRules.FoundFromStored(profile.AugmentUnlocks), // WOLFGATE(Augments)
                 CyborgModules = Content.Shared._WG.CyborgModules.WGCyborgModuleRules.FromStored(profile.AugmentUnlocks), // WOLFGATE(CyborgModules): entries of their own beside the augments
@@ -394,7 +396,7 @@ namespace Content.Server.Database
                 SpeechVoice = SpeechVoiceJson.FromStored(profile.SpeechVoice), // WOLFGATE(Voice)
                 ExtraEmotes = EmoteVoiceJson.ExtrasFromStored(profile.SpeechVoice), // WOLFGATE(EmoteVoices): kept in the voice settings' JSON
                 EmotePitch = EmoteVoiceJson.PitchFromStored(profile.SpeechVoice), // WOLFGATE(EmoteVoices): kept in the voice settings' JSON
-            };
+            }.WithTraitsAsOrgans(); // WOLFGATE(InnateOrgans): rows saved before some traits became organs
         }
 
         private static Profile ConvertProfiles(HumanoidCharacterProfile humanoid, int slot, Profile? profile = null)
@@ -457,6 +459,7 @@ namespace Content.Server.Database
             if (humanoid.BioAugments.Length > 0)
                 profile.Augments += (profile.Augments.Length > 0 ? ";" : "") + humanoid.BioAugments;
             // WOLFGATE END
+            profile.InnateOrgans = InnateOrganJson.Serialize(humanoid.InnateOrgans); // WOLFGATE(InnateOrgans)
             profile.AugmentUnlocks = WGAugmentRules.ToStored(humanoid.AugmentUnlocks, humanoid.AugmentFound); // WOLFGATE(Augments)
             // WOLFGATE(CyborgModules) START: entries of their own in the augment columns, which a round rollback covers
             profile.Augments = Content.Shared._WG.CyborgModules.WGCyborgModuleRules.AddTo(profile.Augments, humanoid.CyborgModulesFitted);

@@ -719,6 +719,7 @@ namespace Content.Client.Lobby.UI
             InitializeTypingBubble(); // WOLFGATE(TypingBubble)
             InitializeLegStyle(); // WOLFGATE(LegStyle)
             InitializeBodyRig(); // WOLFGATE(BodyRig)
+            InitializeInnateOrgans(); // WOLFGATE(InnateOrgans)
             InitializeAugments(); // WOLFGATE(Augments)
 
             #region Dummy
@@ -1459,6 +1460,7 @@ namespace Content.Client.Lobby.UI
             UpdateBiotype(); // WOLFGATE(Biotype)
             UpdateLegStyle(); // WOLFGATE(LegStyle)
             UpdateBodyRig(); // WOLFGATE(BodyRig)
+            UpdateInnateOrgans(); // WOLFGATE(InnateOrgans)
             UpdateAugments(); // WOLFGATE(Augments)
             UpdateChatFont(); // WOLFGATE(ChatFont)
             UpdateVoiceColor(); // WOLFGATE(ChatFormatting)
@@ -2132,6 +2134,7 @@ namespace Content.Client.Lobby.UI
             base.ExitedTree();
             UnwatchAdultFlags(); // WOLFGATE(Intimacy): release creator tab subscriptions
             UnwatchBodyRig(); // WOLFGATE(CharacterSize): stop listening for custom bodies
+            ReleaseInnateOrgans(); // WOLFGATE(InnateOrgans)
             _entManager.DeleteEntity(PreviewDummy);
             PreviewDummy = EntityUid.Invalid;
             _anatomySaveConfirm?.Close(); // WOLFGATE(Genitals): the editor left the lobby, so there is nothing left to save
