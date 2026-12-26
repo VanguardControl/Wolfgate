@@ -33,6 +33,7 @@ public sealed partial class WGInterfaceTab : Control
         Control.AddOptionDropDown(WolfgateCVars.UiStyle, DropDownWolfgateStyle, styles);
         Control.AddOptionCheckBox(WolfgateCVars.WindowPopout, WindowPopoutCheckBox);
         Control.AddOptionCheckBox(WGVerbMenuCVars.Compact, VerbMenuCompactCheckBox);
+        WgAddWithinReachOptions();
         Control.AddOptionCheckBox(CCVars.DetailedExamine, DetailedExamineCheckBox);
         Control.AddOptionCheckBox(WGNewbieCVars.ShowTag, ShowNewbieTagCheckBox);
         Control.AddOptionCheckBox(WGRoundEndNameCVars.HideName, HideRoundEndNameCheckBox);

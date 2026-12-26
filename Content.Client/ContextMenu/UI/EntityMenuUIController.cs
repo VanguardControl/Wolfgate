@@ -178,7 +178,8 @@ namespace Content.Client.ContextMenu.UI
 
             var coords = _xform.ToMapCoordinates(args.Coordinates);
 
-            if (_verbSystem.TryGetEntityMenuEntities(coords, out var entities))
+            if (_verbSystem.TryGetEntityMenuEntities(coords, out var entities)
+                && !UIManager.GetUIController<Content.Client._WG.WithinReach.WGWithinReachUIController>().OpensFor(entities, coords)) // WOLFGATE(WithinReach): a pile opens its window in place of the list
                 OpenRootMenu(entities, coords); // WOLFGATE(VerbMenu)
 
             return true;
