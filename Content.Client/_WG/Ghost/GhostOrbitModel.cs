@@ -39,6 +39,15 @@ public sealed class GhostOrbitModel
     /// <summary>The factions the filter lists with nobody of them there: those a player can take a job in.</summary>
     public IReadOnlyList<GhostOrbitFaction> Factions = Array.Empty<GhostOrbitFaction>();
 
+    /// <summary>The statuses the filter lists with nobody in them, in order.</summary>
+    private static readonly GhostOrbitCategory[] Statuses =
+    {
+        GhostOrbitCategory.Alive,
+        GhostOrbitCategory.Critical,
+        GhostOrbitCategory.Disconnected,
+        GhostOrbitCategory.Dead,
+    };
+
     /// <summary>The key of the group the ghost last picked somebody from, for Next and Previous, or null.</summary>
     public string? TourGroup;
 
@@ -543,7 +552,7 @@ public sealed class GhostOrbitModel
     /// <summary>
     /// The entries of a drop-down for the tab in use, each with how many rows it would leave next to the search and the other
     /// drop-downs. Entries without any are left out, but not one that is picked, or nobody could let go of it, and none of
-    /// <see cref="Factions"/>.
+    /// <see cref="Factions"/> or <see cref="Statuses"/>.
     /// </summary>
     public List<GhostOrbitOption> Options(GhostOrbitFilterKind kind)
     {
@@ -570,6 +579,14 @@ public sealed class GhostOrbitModel
             }
         }
 
+        if (kind == GhostOrbitFilterKind.Status && Tab == GhostMenuTab.People)
+        {
+            foreach (var status in Statuses.Select(category => category.ToString()))
+            {
+                found.TryAdd(status, (0, StatusOrder(status), StatusName(status), null));
+            }
+        }
+
         foreach (var pick in picks)
         {
             if (!found.ContainsKey(pick))
@@ -579,7 +596,7 @@ public sealed class GhostOrbitModel
         return found.OrderBy(entry => entry.Value.Order)
             .ThenBy(entry => entry.Key, StringComparer.CurrentCultureIgnoreCase)
             .Select(entry => new GhostOrbitOption(entry.Key, entry.Value.Name, entry.Value.Color, entry.Value.Count, picks.Contains(entry.Key),
-                kind == GhostOrbitFilterKind.Faction && entry.Value.Count == 0))
+                kind != GhostOrbitFilterKind.Where && entry.Value.Count == 0))
             .ToList();
     }
 

@@ -355,12 +355,12 @@ public sealed class GhostOrbitModelTest
             model.Set(list);
 
             Assert.That(Counts(GhostOrbitFilterKind.Faction), Is.EqualTo(new[] { ("IND", 3), ("TSF", 3) }), "A ghost is of no faction.");
-            Assert.That(Counts(GhostOrbitFilterKind.Status), Is.EqualTo(new[] { ("Alive", 3), ("Critical", 1) }));
+            Assert.That(Counts(GhostOrbitFilterKind.Status), Is.EqualTo(new[] { ("Alive", 3), ("Critical", 1), ("Disconnected", 0), ("Dead", 0) }));
             Assert.That(Counts(GhostOrbitFilterKind.Where), Is.EqualTo(new[] { ("Sector", 5), ("Vesta", 2) }));
 
             model.Filter.Toggle(GhostOrbitFilterKind.Faction, "TSF");
             Assert.That(Counts(GhostOrbitFilterKind.Faction), Is.EqualTo(new[] { ("IND", 3), ("TSF", 3) }), "Its own picks don't count.");
-            Assert.That(Counts(GhostOrbitFilterKind.Status), Is.EqualTo(new[] { ("Alive", 1), ("Critical", 1) }));
+            Assert.That(Counts(GhostOrbitFilterKind.Status), Is.EqualTo(new[] { ("Alive", 1), ("Critical", 1), ("Disconnected", 0), ("Dead", 0) }));
             Assert.That(Counts(GhostOrbitFilterKind.Where), Is.EqualTo(new[] { ("Sector", 3) }));
             Assert.That(model.Options(GhostOrbitFilterKind.Faction).Single(option => option.Picked).Key, Is.EqualTo("TSF"));
 
@@ -376,6 +376,42 @@ public sealed class GhostOrbitModelTest
             Assert.That(Counts(GhostOrbitFilterKind.Where), Is.EqualTo(new[] { ("Vesta", 1) }));
 
             (string, int)[] Counts(GhostOrbitFilterKind kind) => model.Options(kind).Select(option => (option.Key, option.Count)).ToArray();
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The four statuses are always in their drop-down, greyed while nobody has them, and picking one leaves those who do.</summary>
+    [Test]
+    public async Task TheDeadAndTheSsdCanBePicked()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        await pair.Client.WaitAssertion(() =>
+        {
+            NetEntity dead = new(80), away = new(81);
+            var model = new GhostOrbitModel();
+            Assert.That(Status().Select(option => (option.Name, option.Count, option.Dimmed)),
+                Is.EqualTo(new[] { ("Alive", 0, true), ("Critical", 0, true), ("SSD", 0, true), ("Dead", 0, true) }));
+
+            var list = List();
+            list.Targets.Add(new GhostOrbitTarget { Entity = dead, Name = "Ann Gone", Category = GhostOrbitCategory.Dead, Place = "Sector" });
+            list.Targets.Add(new GhostOrbitTarget { Entity = away, Name = "Bo Away", Category = GhostOrbitCategory.Disconnected, Disconnected = true, Place = "Sector" });
+            model.Set(list);
+            Assert.That(model.People().Select(person => person.Entity), Is.SupersetOf(new[] { dead, away }), "They are left out of the list.");
+            foreach (var (key, name, who) in new[] { ("Dead", "Dead", dead), ("Disconnected", "SSD", away) })
+            {
+                var option = Status().Single(entry => entry.Key == key);
+                Assert.That((option.Name, option.Count, option.Dimmed), Is.EqualTo((name, 1, false)));
+                model.Filter.Toggle(GhostOrbitFilterKind.Status, key);
+                Assert.That(model.People().Select(person => person.Entity), Is.EqualTo(new[] { who }));
+                Assert.That(model.Build().SelectMany(group => group.Rows).Select(row => row.Entity), Is.EqualTo(new[] { who }));
+                model.Filter.Clear();
+            }
+
+            model.Tab = GhostMenuTab.Places;
+            Assert.That(Status(), Is.Empty, "Places have no status.");
+
+            List<GhostOrbitOption> Status() => model.Options(GhostOrbitFilterKind.Status);
         });
 
         await pair.CleanReturnAsync();
