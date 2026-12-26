@@ -410,8 +410,9 @@ public sealed partial class WGEncounterSystem
                 break;
 
             skip.Add(candidate);
-            var aboard = AbductCaptives(candidate).Count;
-            if (aboard == 0 || aboard >= fewest)
+            // Everyone aboard counts towards the limit, but there has to be someone it can cuff.
+            var aboard = AbductPlayers(candidate).Count;
+            if (aboard >= fewest || AbductCaptives(candidate).Count == 0)
                 continue;
 
             fewest = aboard;

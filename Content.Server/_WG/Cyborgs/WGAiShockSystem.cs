@@ -11,7 +11,7 @@ namespace Content.Server._WG.Cyborgs;
 
 /// <summary>
 /// Makes a door buzz for everyone near it for <see cref="Warning"/> before an AI's shock is on. Whatever the shock needs
-/// is checked again at the end, so cutting the door's power or AI wire in time stops it.
+/// is checked again at the end, so cutting the door's power or AI wire in time stops it, and so does an AI that switches the shock off.
 /// </summary>
 public sealed partial class WGAiShockSystem : EntitySystem
 {
@@ -37,6 +37,12 @@ public sealed partial class WGAiShockSystem : EntitySystem
         warning.Ai = ai;
         warning.At = _timing.CurTime + Warning;
         _audio.PlayPvs(Buzz, door);
+    }
+
+    /// <summary>Ends the warning on a door, and with it the shock that would have come.</summary>
+    public void Stop(EntityUid door)
+    {
+        RemComp<WGAiShockWarningComponent>(door);
     }
 
     public override void Update(float frameTime)

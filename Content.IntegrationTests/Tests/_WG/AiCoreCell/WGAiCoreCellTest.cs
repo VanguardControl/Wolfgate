@@ -1,7 +1,10 @@
 #nullable enable
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Content.Client._WG.AiCoreCell;
+using Content.Client._WG.Cyborgs;
+using Content.Client.Verbs;
 using Content.IntegrationTests.Tests._WG.Cyborgs;
 using Content.IntegrationTests.Tests._WG.ShipAccess;
 using Content.Server._CorvaxNext.Silicons.Borgs;
@@ -15,6 +18,7 @@ using Content.Server.Speech;
 using Content.Shared._WG.AiCoreCell;
 using Content.Shared._WG.ShipAccess;
 using Content.Shared._WG.ShipAi;
+using Content.Shared.ActionBlocker;
 using Content.Shared.Access.Components;
 using Content.Shared.Access.Systems;
 using Content.Shared.Construction.Components;
@@ -24,10 +28,13 @@ using Content.Shared.Mind;
 using Content.Shared.Radio;
 using Content.Shared.Silicons.StationAi;
 using Content.Shared.StationRecords;
+using Content.Shared.Verbs;
 using Content.Shared.Wires;
+using Robust.Client.UserInterface;
 using Robust.Shared.Configuration;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Localization;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Maths;
@@ -129,8 +136,21 @@ public sealed class WGAiCoreCellTest
             var send = new RadioSendAttemptEvent(channel, brain, channel.Frequency);
             entMan.EventBus.RaiseLocalEvent(brain, ref send);
             Assert.That(send.Cancelled, Is.True, "An AI without power uses its radio.");
+            Assert.That(WGAiTestHelpers.LeaveVerb(entMan, core, brain), Is.Not.Null, "An AI without power is stuck in its core.");
         });
         await AssertCovered(pair, true);
+
+        // The menu finds the core under the middle of the dark screen.
+        var clientCore = pair.ToClientUid(core);
+        await pair.Client.WaitAssertion(() =>
+        {
+            var clientMan = pair.Client.EntMan;
+            var place = clientMan.System<SharedTransformSystem>().GetMapCoordinates(clientCore);
+            clientMan.System<SharedEyeSystem>().FrameUpdate(0.01f);
+            var eye = clientMan.GetComponent<EyeComponent>(pair.Client.AttachedEntity!.Value).Eye;
+            Assert.That(eye.Position.MapId, Is.EqualTo(place.MapId));
+            Assert.That((eye.Position.Position - place.Position).Length(), Is.LessThan(0.3f), "The core isn't in the middle of the screen.");
+        });
 
         await server.WaitAssertion(() =>
         {
@@ -147,6 +167,82 @@ public sealed class WGAiCoreCellTest
             Assert.That(entMan.GetComponent<EyeComponent>(brain).PvsScale, Is.EqualTo(1f));
         });
         await AssertCovered(pair, false);
+
+        await server.WaitPost(() => server.PlayerMan.SetAttachedEntity(pair.Player!, null));
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// An AI that sleeps or whose core is loose gets the core from a right-click in the middle of its screen, with Leave Core and
+    /// nothing to work it by. This goes the client's way: its menu, the server's answer, and the entry it picks.
+    /// </summary>
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task MenuOffersTheWayOutTest(bool asleep)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var client = pair.Client;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+
+        EntityUid brain = default, core = default;
+        await server.WaitPost(() =>
+        {
+            brain = WGAiTestHelpers.SpawnAi(entMan, map.GridCoords);
+            core = entMan.GetComponent<TransformComponent>(brain).ParentUid;
+            server.PlayerMan.SetAttachedEntity(pair.Player!, brain);
+        });
+        await pair.RunSeconds(2);
+        await server.WaitPost(() =>
+        {
+            if (asleep)
+                entMan.System<BatterySystem>().SetCharge(entMan.System<WGAiCoreCellSystem>().CellOf(core)!.Value, 0.1f);
+            else
+                entMan.System<SharedTransformSystem>().Unanchor(core);
+        });
+        await pair.RunSeconds(4);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.HasComponent<WGAiAsleepComponent>(brain), Is.EqualTo(asleep));
+            Assert.That(entMan.System<SharedStationAiSystem>().WGLooksFromCore(brain), Is.True);
+            Assert.That(entMan.System<ActionBlockerSystem>().CanInteract(brain, core), Is.False, "The AI can work its own core.");
+        });
+
+        var listed = await WGAiTestHelpers.RightClickMiddle(pair);
+        Assert.That(listed, Does.Contain(pair.ToClientUid(core)), "The right-click that the screen asks for finds no core.");
+
+        // Everything but looking, pointing and what staff get.
+        var types = new List<Type>
+        {
+            typeof(InteractionVerb), typeof(UtilityVerb), typeof(InnateVerb), typeof(AlternativeVerb), typeof(ActivationVerb), typeof(EquipmentVerb),
+        };
+        var verbs = client.EntMan.System<VerbSystem>();
+        var target = entMan.GetNetEntity(core);
+        var offered = new List<Verb>();
+        void OnReply(VerbsResponseEvent reply)
+        {
+            if (reply.Entity == target && reply.Verbs != null)
+                offered.AddRange(reply.Verbs);
+        }
+
+        await client.WaitPost(() =>
+        {
+            verbs.OnVerbsResponse += OnReply;
+            offered.AddRange(verbs.GetVerbs(target, client.AttachedEntity!.Value, types, out _));
+        });
+        await pair.RunTicksSync(10);
+        await client.WaitAssertion(() =>
+        {
+            verbs.OnVerbsResponse -= OnReply;
+            Assert.That(offered.Select(verb => verb.Text).Distinct(), Is.EqualTo(new[] { Loc.GetString("wg-ai-core-leave-title") }));
+            verbs.ExecuteVerb(target, offered[0]);
+        });
+        await pair.RunTicksSync(10);
+        await client.WaitAssertion(() => Assert.That(
+            client.ResolveDependency<IUserInterfaceManager>().WindowRoot.Children.OfType<WGAiLeaveWindow>().Any(window => window.IsOpen),
+            Is.True,
+            "Leave Core asks nothing."));
 
         await server.WaitPost(() => server.PlayerMan.SetAttachedEntity(pair.Player!, null));
         await pair.CleanReturnAsync();
@@ -327,7 +423,15 @@ public sealed class WGAiCoreCellTest
             remotes.AiTakeControl(brain, borg);
             entMan.DeleteEntity(cells.CellOf(core)!.Value);
         });
-        await pair.RunSeconds(3);
+
+        // Tick by tick, as the eye goes at the next power update.
+        for (var i = 0; i < 30; i++)
+        {
+            await pair.RunTicksSync(1);
+            await server.WaitAssertion(() => WGAiTestHelpers.AssertNoDeadTargets(entMan));
+        }
+
+        await pair.RunSeconds(2);
         await server.WaitAssertion(() =>
         {
             Assert.That(entMan.HasComponent<WGAiAsleepComponent>(brain), Is.True, "Precondition: the core has no power.");

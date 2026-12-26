@@ -421,6 +421,49 @@ public sealed partial class WGEncounterTest
         });
     }
 
+    /// <summary>An AI counts towards the most players a mark may have aboard, though nobody can cuff it.</summary>
+    [Test]
+    public async Task AbductorCountsAnAiAsCrew()
+    {
+        var at = new Vector2(15000f, -15000f);
+        var (encounter, ship, abduct, _) = await StartAbductor(at);
+        var others = await Server.AddDummySessions(2);
+        EntityUid mark = default;
+        string State() => RaiderState(encounter, ship, mark);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(ship.Abduct!.Config.MaxCrew, Is.EqualTo(2), "Precondition: three players are one too many.");
+            mark = PutPlayerOnGrid(at + new Vector2(0f, 2000f));
+            var deck = new EntityCoordinates(mark, new Vector2(0.5f));
+
+            // The deck is open to space, and they have to live through the whole test.
+            foreach (var player in new[] { ServerSession, others[0] })
+            {
+                var body = SEntMan.SpawnAttachedTo("MobHuman", deck);
+                Server.System<Content.Shared.Damage.Systems.SharedGodmodeSystem>().EnableGodmode(body);
+                Server.PlayerMan.SetAttachedEntity(player, body, force: true);
+            }
+
+            var core = SEntMan.SpawnAttachedTo("PlayerStationAiVessel", deck);
+            Assert.That(Server.System<Content.Shared.Silicons.StationAi.SharedStationAiSystem>()
+                .TryGetHeld(new Entity<Content.Shared.Silicons.StationAi.StationAiCoreComponent?>(core, null), out var ai), Is.True);
+            Server.PlayerMan.SetAttachedEntity(others[1], ai, force: true);
+            abduct.NextMark = TimeSpan.Zero;
+        });
+        await RunTicks(300);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(abduct.NextMark, Is.GreaterThan(TimeSpan.Zero), "Precondition: it has looked for a mark.");
+            Assert.That(abduct.Mark, Is.Null, $"It goes after a ship with more players than it takes on. {State()}");
+
+            Server.PlayerMan.SetAttachedEntity(others[0], null);
+            abduct.NextMark = TimeSpan.Zero;
+        });
+        await WaitUntilServer(() => abduct.Mark == mark, 900, State);
+        await EndNewbieScene(encounter, mark);
+        await Server.RemoveAllDummySessions();
+    }
+
     /// <summary>Show where a crew member was trying to walk and what was touching them.</summary>
     private string DescribeWalk(EntityUid mob)
     {

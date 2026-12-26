@@ -97,7 +97,7 @@ public sealed class WGAiCoreBoltsTest
             Assert.That(answer.Id, Is.EqualTo("wg-ai-core-bolts-loose"));
 
             entMan.System<SharedTransformSystem>().AnchorEntity((core.Owner, xform));
-            Assert.That(core.Comp.Bolts, Is.False, "The bolts went on by themselves.");
+            Assert.That(core.Comp!.Bolts, Is.False, "The bolts went on by themselves.");
             Assert.That(cells.TrySetBolts(core, true, out _), Is.True);
             Assert.That(cells.BoltsHold(core), Is.True);
 
@@ -199,7 +199,7 @@ public sealed class WGAiCoreBoltsTest
         {
             Assert.That(entMan.HasComponent<WGAiAsleepComponent>(brain), Is.True, "Precondition: the core has no power.");
             Switch(entMan, brain);
-            Assert.That(core.Comp.Bolts, Is.True, "An AI without power switched its bolts.");
+            Assert.That(core.Comp!.Bolts, Is.True, "An AI without power switched its bolts.");
             Assert.That(cells.TrySetBolts(core, false, out var answer), Is.False);
             Assert.That(answer.Id, Is.EqualTo("wg-ai-core-bolts-no-power"));
             Assert.That(cells.BoltsHold(core), Is.True, "The bolts let go without power.");
