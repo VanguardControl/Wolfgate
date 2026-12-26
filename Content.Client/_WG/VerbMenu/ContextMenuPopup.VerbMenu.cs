@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Numerics;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
@@ -72,6 +73,88 @@ public sealed partial class ContextMenuPopup
     public void SetFixedWidth(float? width)
     {
         MenuPanel.SetWidth = width ?? float.NaN;
+    }
+
+    /// <summary>Where each row of the list starts, from the top of the list, in virtual pixels.</summary>
+    public Dictionary<Control, float> RowOffsets()
+    {
+        var offsets = new Dictionary<Control, float>();
+        var at = 0f;
+        foreach (var row in MenuBody.Children)
+        {
+            offsets[row] = at;
+            at += RowHeight(row);
+        }
+
+        return offsets;
+    }
+
+    private float RowHeight(Control row)
+    {
+        if (!row.IsMeasureValid)
+            row.Measure(new Vector2(MenuBody.Width > 0 ? MenuBody.Width : float.PositiveInfinity, float.PositiveInfinity));
+
+        return row.Visible ? row.DesiredPixelSize.Y / UIScale : 0;
+    }
+
+    /// <summary>
+    /// The row somebody is at: under the pointer, with its submenu open, or picked with the keyboard. None while the pointer
+    /// is on another part of this menu, which has to stay where it is as well.
+    /// </summary>
+    public Control? RowInUse()
+    {
+        for (var control = UserInterfaceManager.CurrentlyHovered; control != null; control = control.Parent)
+        {
+            if (control.Parent == MenuBody)
+                return control;
+            if (control == this)
+                return null;
+        }
+
+        return MenuBody.Children.FirstOrDefault(row => row is ContextMenuElement { MadeSubMenu.Visible: true })
+            ?? MenuBody.Children.FirstOrDefault(row => row is ContextMenuElement { KeySelected: true });
+    }
+
+    /// <summary>
+    /// Keeps a row where it is on the screen after others were added above it: the list scrolls, or the menu moves up
+    /// as far as there is space.
+    /// </summary>
+    /// <returns>How far the list was moved up for it.</returns>
+    public float HoldRow(Control? row, Dictionary<Control, float> before, Dictionary<Control, float> after)
+    {
+        if (!_pinned || !Visible || ShowsResults || Parent is not PopupContainer container || row == null
+            || !before.TryGetValue(row, out var was) || !after.TryGetValue(row, out var now) || MathF.Abs(now - was) < 0.5f)
+            return 0;
+
+        var top = Position.Y;
+        var scroll = Scroll.GetScrollValue().Y;
+        var chrome = Height - Scroll.Height;
+        var content = MenuBody.Children.Sum(RowHeight);
+        var wanted = scroll + now - was;
+
+        // Scrolling moves nothing but the list, so that goes first.
+        var view = MathF.Min(content, MathF.Min(_listHeight, container.Height - top - chrome));
+        var newTop = top;
+        var newScroll = wanted;
+        if (wanted < 0 || wanted > content - view)
+        {
+            view = MathF.Min(content, MathF.Min(_listHeight, container.Height - chrome));
+            newScroll = Math.Clamp(wanted, 0, MathF.Max(0, content - view));
+            newTop = Math.Clamp(top - scroll - (now - was) + newScroll, 0, MathF.Max(0, container.Height - chrome - view));
+        }
+
+        // The list only takes a scroll position it has the length for, so it is laid out first, with all that is around it.
+        Scroll.MaxHeight = MathF.Min(_listHeight, container.Height - newTop - chrome);
+        PopupContainer.SetPopupOrigin(this, new Vector2(Position.X, newTop));
+        for (Control? control = MenuBody; control != null && control != container; control = control.Parent)
+        {
+            control.InvalidateMeasure();
+        }
+
+        Measure(container.Size);
+        Arrange(UIBox2.FromDimensions(new Vector2(Position.X, newTop), DesiredSize));
+        Scroll.VScroll = newScroll;
+        return top - scroll - (newTop - newScroll);
     }
 
     /// <summary>Scrolls as far as needed to show a row.</summary>

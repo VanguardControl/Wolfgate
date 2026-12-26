@@ -30,7 +30,14 @@ public sealed class WGVerbQuickRow : Container
         if (buttons.Count == 0 || !float.IsFinite(availableSize.X))
             return Vector2.Zero;
 
-        // Until the style is there nothing can be said about widths.
+        // The font comes with the style, which a button that was never measured doesn't have yet.
+        foreach (var button in buttons)
+        {
+            if (!button.HasFont())
+                button.Measure(availableSize);
+        }
+
+        // Without a font nothing can be said about widths.
         if (_columns == null && buttons.All(button => button.HasFont()))
             _columns = buttons.Count > 2 && buttons.Any(button => !button.Fits(availableSize.X / buttons.Count)) ? 2 : buttons.Count;
 

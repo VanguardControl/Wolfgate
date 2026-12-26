@@ -4,6 +4,7 @@ using Content.Shared.Verbs;
 using Robust.Client.Graphics;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
+using Robust.Shared.Maths;
 
 namespace Content.Client._WG.VerbMenu;
 
@@ -19,6 +20,7 @@ public sealed class WGVerbQuickButton : ContainerButton
     private readonly BoxContainer _content;
     private readonly Label _glyph;
     private readonly Label _name;
+    private readonly Control _nameBox;
     private readonly TextureRect _picture;
 
     private string _text = string.Empty;
@@ -42,7 +44,6 @@ public sealed class WGVerbQuickButton : ContainerButton
     {
         Slot = slot;
         HorizontalExpand = true;
-        SetHeight = 52;
         Margin = new Thickness(1, 0);
         SetOnlyStyleClass(StyleClassQuick);
 
@@ -60,6 +61,7 @@ public sealed class WGVerbQuickButton : ContainerButton
             Align = Label.AlignMode.Center,
             StyleClasses = { WGVerbMenuTop.StyleClassSmall },
         };
+        _nameBox = new Control { Children = { _name } };
         _content = new BoxContainer
         {
             Orientation = BoxContainer.LayoutOrientation.Vertical,
@@ -67,7 +69,7 @@ public sealed class WGVerbQuickButton : ContainerButton
             Children =
             {
                 new Control { SetHeight = 20, Children = { _glyph, _picture } },
-                new Control { SetHeight = 28, Children = { _name } }, // room for two lines, whether or not it takes them
+                _nameBox,
             },
         };
         AddChild(_content);
@@ -127,8 +129,18 @@ public sealed class WGVerbQuickButton : ContainerButton
         var shown = TryGetFont(out var font)
             ? WGVerbQuickText.Fit(_text, width - Chrome, part => TextWidth(font, part), out cut)
             : _text;
-        if (_name.Text != shown)
+        // Room for two lines, whether or not it takes them. How high they are is up to the font and the UI scale.
+        var height = font == null ? 0 : MathF.Ceiling((font.GetHeight(UIScale) + font.GetLineHeight(UIScale)) / UIScale);
+        if (_name.Text != shown || !MathHelper.CloseTo(_nameBox.MinHeight, height))
+        {
             _name.Text = shown;
+            _nameBox.MinHeight = height;
+
+            // The row measures this button next, and that only goes as deep as something has changed.
+            _nameBox.InvalidateMeasure();
+            _content.InvalidateMeasure();
+            InvalidateMeasure();
+        }
 
         Cut = cut;
         ToolTip = !cut || _tooltip?.Contains(_text) == true

@@ -1,14 +1,17 @@
 #nullable enable
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using System.Reflection;
 using Content.Client._Onyx.Medical.HealthAnalyzer;
 using Content.Client._WG.FontAwesome;
+using Content.Client._WG.Stylesheets;
 using Content.Client._WG.VerbMenu;
 using Content.Client.ContextMenu.UI;
 using Content.Client.Verbs.UI;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Server.Administration.Managers;
+using Content.Shared._WG.CCVar;
 using Content.Shared._WG.VerbMenu;
 using Content.Shared.Hands.Components;
 using Content.Shared.Input;
@@ -101,8 +104,8 @@ public sealed class WGVerbMenuTest : InteractionTest
     }
 
     /// <summary>
-    /// Every name the menu knows fits whole on a quick button, whatever stands beside it and at every usual UI scale. One
-    /// that can't ends with an ellipsis and has a tooltip.
+    /// Every name the menu knows fits whole on a quick button, second line included, whatever stands beside it, at every
+    /// usual UI scale and in every skin. One that can't ends with an ellipsis and has a tooltip.
     /// </summary>
     [Test]
     public async Task QuickNamesFit()
@@ -110,6 +113,7 @@ public sealed class WGVerbMenuTest : InteractionTest
         const string tooLong = "An Action With A Name That Nobody Could Ever Fit On A Button Of This Menu";
         var config = Client.ResolveDependency<IConfigurationManager>();
         var scale = config.GetCVar(CVars.DisplayUIScale);
+        var style = config.GetCVar(WolfgateCVars.UiStyle);
         var names = new List<string>();
         await Client.WaitPost(() =>
         {
@@ -128,9 +132,15 @@ public sealed class WGVerbMenuTest : InteractionTest
         var rows = longest.Select(name => new[] { "Examine", "Use", name, "Point" }).Append(longest.Take(4).ToArray()).ToList();
         try
         {
+            foreach (var skin in WolfgateSkins.All)
             foreach (var uiScale in new[] { 0.75f, 1f, 1.25f, 1.5f })
             {
-                await Client.WaitPost(() => config.SetCVar(CVars.DisplayUIScale, uiScale));
+                var where = $"at scale {uiScale} in {skin.Id}";
+                await Client.WaitPost(() =>
+                {
+                    config.SetCVar(WolfgateCVars.UiStyle, skin.Id);
+                    config.SetCVar(CVars.DisplayUIScale, uiScale);
+                });
                 await OpenOnHuman();
                 foreach (var row in rows)
                 {
@@ -140,9 +150,10 @@ public sealed class WGVerbMenuTest : InteractionTest
                         for (var i = 0; i < row.Length; i++)
                         {
                             var label = Name(Top.Quick[i]);
-                            Assert.That(label.Text?.Replace('\n', ' '), Is.EqualTo(row[i]), $"At scale {uiScale}");
+                            Assert.That(label.Text?.Replace('\n', ' '), Is.EqualTo(row[i]), where);
                             Assert.That(Top.Quick[i].Cut, Is.False, row[i]);
-                            Assert.That(WidestLine(label), Is.GreaterThan(0).And.LessThanOrEqualTo(label.PixelSize.X), $"{row[i]} at scale {uiScale}");
+                            Assert.That(WidestLine(label), Is.GreaterThan(0).And.LessThanOrEqualTo(label.PixelSize.X), $"{row[i]} {where}");
+                            CheckHeight(Top.Quick[i], label, $"{row[i]} {where}");
                         }
                     }));
                 }
@@ -159,9 +170,10 @@ public sealed class WGVerbMenuTest : InteractionTest
                     Assert.That(Name(button).Text, Does.EndWith("\u2026"));
                     Assert.That(WidestLine(Name(button)), Is.LessThanOrEqualTo(Name(button).PixelSize.X));
                     Assert.That(button.ToolTip, Is.EqualTo(tooLong));
+                    Assert.Multiple(() => CheckHeight(button, Name(button), $"A cut name {where}"));
                 });
 
-                await CheckStaffHeader(uiScale);
+                await CheckStaffHeader(where);
                 await Client.WaitPost(() => Context.Close());
             }
         }
@@ -169,13 +181,31 @@ public sealed class WGVerbMenuTest : InteractionTest
         {
             await Client.WaitPost(() =>
             {
+                config.SetCVar(WolfgateCVars.UiStyle, style);
                 config.SetCVar(CVars.DisplayUIScale, scale);
                 Context.Close();
             });
         }
 
+        // All lines of the name, as high as the font draws them, inside the label and everything around it up to the row.
+        void CheckHeight(WGVerbQuickButton button, Label label, string what)
+        {
+            var lines = label.Text!.Split('\n').Length;
+            Assert.That(label.PixelSize.Y, Is.GreaterThanOrEqualTo(TextHeight(label, lines) - 1), $"{what}: the text is higher than its label.");
+
+            var top = label.GlobalPixelPosition.Y;
+            var row = button.Parent!;
+            for (var parent = label.Parent; parent != null; parent = parent.Parent)
+            {
+                Assert.That(top, Is.GreaterThanOrEqualTo(parent.GlobalPixelPosition.Y - 1), $"{what}: cut above by {parent.GetType().Name}.");
+                Assert.That(top + label.PixelSize.Y, Is.LessThanOrEqualTo(parent.GlobalPixelPosition.Y + parent.PixelSize.Y + 1), $"{what}: cut below by {parent.GetType().Name}.");
+                if (parent == row)
+                    break;
+            }
+        }
+
         // The lines staff get: all inside the header, with the number whole even beside the longest username.
-        async Task CheckStaffHeader(float uiScale)
+        async Task CheckStaffHeader(string where)
         {
             const string number = "#602150, ";
             var staff = number + new string('W', 32);
@@ -195,8 +225,9 @@ public sealed class WGVerbMenuTest : InteractionTest
                     {
                         var top = lines[i].GlobalPosition.Y;
                         var above = i == 0 ? header.GlobalPosition.Y : lines[i - 1].GlobalPosition.Y + lines[i - 1].Height;
-                        Assert.That(top, Is.GreaterThanOrEqualTo(above - 0.5f), $"Line {i} at scale {uiScale}");
-                        Assert.That(top + lines[i].Height, Is.LessThanOrEqualTo(header.GlobalPosition.Y + height + 0.5f), $"Line {i} at scale {uiScale}");
+                        Assert.That(top, Is.GreaterThanOrEqualTo(above - 0.5f), $"Line {i} {where}");
+                        Assert.That(top + lines[i].Height, Is.LessThanOrEqualTo(header.GlobalPosition.Y + height + 0.5f), $"Line {i} {where}");
+                        Assert.That(lines[i].PixelSize.Y, Is.GreaterThanOrEqualTo(TextHeight(lines[i], 1) - 1), $"Line {i} {where}");
                     }
 
                     Assert.That(TextWidth(lines[1], lines[1].Text), Is.LessThan(lines[1].PixelSize.X), "The distance is cut.");
@@ -228,6 +259,14 @@ public sealed class WGVerbMenuTest : InteractionTest
         int WidestLine(Label label)
         {
             return label.Text!.Split('\n').Max(line => TextWidth(label, line));
+        }
+
+        int TextHeight(Control label, int lines)
+        {
+            Assert.That(label.TryGetStyleProperty<Font>(Label.StylePropertyFont, out var font));
+            var height = font!.GetHeight(label.UIScale) + (lines - 1) * font.GetLineHeight(label.UIScale);
+            Assert.That(height, Is.Positive);
+            return height;
         }
 
         int TextWidth(Control label, string text)
@@ -474,76 +513,107 @@ public sealed class WGVerbMenuTest : InteractionTest
         });
     }
 
-    /// <summary>However often the server answers, what is on show keeps its place, headings that came late included.</summary>
+    /// <summary>However the server's answers come, headings and rows end up in the same order, which is the groups' own.</summary>
     [Test]
-    public async Task SeveralAnswersMoveNothing()
+    public async Task LateRowsTakeTheirPlaces()
     {
-        await OpenOn(Block);
-        var medical = new List<Verb>();
-        await Client.WaitPost(() =>
-        {
-            foreach (var text in new[] { "cpr-verb", "stethoscope-verb", "surgery-verb-text" })
-            {
-                medical.Add(Late(Loc(text)));
-            }
-        });
+        var target = await SpawnTarget(Block);
+        var orders = new List<List<string>>();
 
-        await Answer(new InteractionVerb { Text = "late interaction" });
-        await Answer(medical[0], new EquipmentVerb { Text = "late equipment" });
-        await Client.WaitAssertion(() =>
+        // One by one from the bottom up, all at once, and halves.
+        foreach (var sizes in new[] { new[] { 1, 1, 1, 1, 1, 1, 1, 1 }, new[] { 8 }, new[] { 5, 3 } })
         {
-            // Two headings that both came late, one below the other: the case this is about.
-            var titles = Titles();
-            Assert.That(titles.Last(), Is.EqualTo(Loc("wg-verb-menu-group-equipment")));
-            Assert.That(titles, Does.Contain(Loc("wg-verb-menu-group-medical")));
-        });
-
-        await Answer(medical[1], new EquipmentVerb { Text = "late armor" });
-        await Answer(medical[2], new AlternativeVerb { Text = "late option" }, new InteractionVerb { Text = "late again" });
-        await Client.WaitAssertion(() =>
-        {
-            Assert.That(Titles().Count(title => title == Loc("wg-verb-menu-more")), Is.EqualTo(1));
-            Context.Close();
-        });
-
-        List<string> Titles()
-        {
-            return Verbs.OpenMenu!.MenuBody.Children.OfType<WGVerbMenuHeading>().Select(heading => heading.Title).ToList();
-        }
-
-        async Task Answer(params Verb[] verbs)
-        {
-            var before = new List<(Control Row, int Index, float Y)>();
-            await Client.WaitPost(() =>
-            {
-                var menu = Verbs.OpenMenu!;
-                before.AddRange(menu.MenuBody.Children
-                    .Where(row => row is VerbMenuElement or WGVerbMenuHeading)
-                    .Select(row => (row, row.GetPositionInParent(), row.Position.Y)));
-                Verbs.AddServerVerbs(verbs.ToList(), menu);
-            });
-            await RunTicks(5);
+            await Client.WaitPost(() => Verbs.OpenVerbMenu(target));
+            await RunTicks(30);
             await Client.WaitAssertion(() =>
             {
-                var body = Verbs.OpenMenu!.MenuBody;
-                Assert.Multiple(() =>
+                var menu = Verbs.OpenMenu!;
+                var verbs = new List<Verb>
                 {
-                    foreach (var (row, index, y) in before)
-                    {
-                        Assert.That(row.Parent, Is.SameAs(body), "A row on show was replaced.");
-                        Assert.That(row.GetPositionInParent(), Is.EqualTo(index), "A row on show has others above it now.");
-                        Assert.That(row.Position.Y, Is.EqualTo(y).Within(0.5f), "A row on show moved.");
-                    }
+                    Late("late b"),
+                    Late("late a"),
+                    new AlternativeVerb { Text = "late option", Category = VerbCategory.Rotate },
+                    new AlternativeVerb { Text = "late option" },
+                    new EquipmentVerb { Text = "late equipment" },
+                    Late(Loc("cpr-verb")),
+                    new InteractionVerb { Text = "late interaction b" },
+                    new InteractionVerb { Text = "late interaction a", Priority = 5 },
+                };
+                var from = 0;
+                foreach (var size in sizes)
+                {
+                    Verbs.AddServerVerbs(verbs.GetRange(from, size), menu);
+                    from += size;
+                }
 
-                    foreach (var verb in verbs)
-                    {
-                        Assert.That(body.Children.OfType<VerbMenuElement>().Count(row => row.Verb == verb), Is.EqualTo(1), verb.Text);
-                    }
+                var headings = menu.MenuBody.Children.OfType<WGVerbMenuHeading>().Where(heading => heading.Shown).Select(heading => heading.Title).ToList();
+                var groups = Client.System<WGVerbMenuSystem>().Groups.Select(group => Loc(group.Name)).ToList();
+                Assert.That(headings, Is.EqualTo(groups.Where(headings.Contains)), "The headings aren't in their order.");
+                Assert.That(headings, Has.Count.GreaterThanOrEqualTo(5));
+
+                foreach (var verb in verbs.Where(verb => verb.Category == null))
+                {
+                    var shown = menu.MenuBody.Children.OfType<VerbMenuElement>().Count(row => row.Verb == verb) + Top.Quick.Count(button => button.Verb == verb);
+                    Assert.That(shown, Is.EqualTo(1), verb.Text);
+                }
+
+                orders.Add(menu.MenuBody.Children.Where(row => row is not WGVerbMenuRoom)
+                    .Select(row => row is WGVerbMenuHeading heading ? heading.Title : (row as VerbMenuElement)?.Verb?.Text ?? "a category").ToList());
+                Context.Close();
+            });
+        }
+
+        Assert.That(orders[1], Is.EqualTo(orders[0]));
+        Assert.That(orders[2], Is.EqualTo(orders[0]));
+    }
+
+    /// <summary>The row under the pointer stays where it is on the screen while rows are added above it, and takes presses.</summary>
+    [Test]
+    public async Task TheRowUnderThePointerStays()
+    {
+        await OpenOn(Block);
+        VerbMenuElement row = default!;
+        await Client.WaitPost(() =>
+        {
+            var menu = Verbs.OpenMenu!;
+            Verbs.AddServerVerbs(new List<Verb> { Late("late held") }, menu);
+            row = Row(menu.MenuBody, "late held");
+
+            // Low enough that the menu can move up.
+            PopupContainer.SetPopupOrigin(menu, new Vector2(50, menu.Parent!.Height / 2));
+        });
+        await RunTicks(5);
+
+        // A few rows, and then more than the list shows at once.
+        try
+        {
+            foreach (var count in new[] { 3, 12 })
+            {
+                var y = 0f;
+                await Client.WaitPost(() =>
+                {
+                    y = row.GlobalPosition.Y;
+                    row.WgReadyAt = default;
+                    UiMan.SetHovered(row);
+                    Verbs.AddServerVerbs(Enumerable.Range(0, count).Select(i => (Verb) new InteractionVerb { Text = $"late {count} {i}" }).ToList(), Verbs.OpenMenu!);
                 });
+                await RunTicks(5);
+                await Client.WaitAssertion(() =>
+                {
+                    Assert.That(row.GlobalPosition.Y, Is.EqualTo(y).Within(1.5f), $"{count} rows above moved it.");
+                    Assert.That(row.WgReadyAt, Is.EqualTo(default(TimeSpan)), "A row that didn't move takes no press.");
+                });
+            }
+        }
+        finally
+        {
+            await Client.WaitPost(() =>
+            {
+                UiMan.SetHovered(null);
+                Context.Close();
             });
         }
     }
-
     /// <summary>A quick button whose verb only just arrived runs nothing, and runs it once the wait is over.</summary>
     [Test]
     public async Task AQuickButtonWaitsForALateVerb()
@@ -586,7 +656,7 @@ public sealed class WGVerbMenuTest : InteractionTest
         }
     }
 
-    /// <summary>Verbs that arrive late move no row that is on show, and go into an open submenu without closing it.</summary>
+    /// <summary>Verbs that arrive late replace no row that is on show, and go into an open submenu without closing it.</summary>
     [Test]
     public async Task LateVerbsKeepRowsAndAnOpenSubMenu()
     {
@@ -601,7 +671,7 @@ public sealed class WGVerbMenuTest : InteractionTest
             Context.OpenSubMenu(opener);
             Assert.That(opener.SubMenu!.Visible, "The submenu didn't open.");
 
-            var before = menu.MenuBody.Children.Where(child => child is not WGVerbMenuRoom).Select(child => (child, child.GetPositionInParent())).ToList();
+            var before = menu.MenuBody.Children.Where(child => child is not WGVerbMenuRoom).ToList();
             Verbs.AddServerVerbs(new List<Verb>
             {
                 Late("late second", VerbCategory.Insert),
@@ -611,12 +681,7 @@ public sealed class WGVerbMenuTest : InteractionTest
 
             Assert.Multiple(() =>
             {
-                foreach (var (child, index) in before)
-                {
-                    Assert.That(child.Parent, Is.SameAs(menu.MenuBody), "A row on show was replaced.");
-                    Assert.That(child.GetPositionInParent(), Is.EqualTo(index), "A row on show moved.");
-                }
-
+                Assert.That(menu.MenuBody.Children.Where(before.Contains), Is.EqualTo(before), "Rows on show were replaced or changed places.");
                 Assert.That(opener.SubMenu!.Visible, "The open submenu was closed.");
                 Assert.That(opener.SubMenu.MenuBody.Children.OfType<VerbMenuElement>().Last().Verb?.Text, Is.EqualTo("late second"));
                 var shown = menu.MenuBody.Children.OfType<VerbMenuElement>().Select(row => row.Verb?.Text).ToList();
@@ -646,6 +711,12 @@ public sealed class WGVerbMenuTest : InteractionTest
             Verbs.AddServerVerbs(new List<Verb> { new InteractionVerb { Text = "late interaction" } }, Verbs.OpenMenu);
             Verbs.OpenVerbMenu(target);
             Assert.That(Verbs.OpenMenu!.MenuBody.Children.OfType<WGVerbMenuRoom>().Any(), "An answer with nothing new made it forget the room.");
+
+            // Two answers count together, however small the second one is.
+            Verbs.AddServerVerbs(new List<Verb> { new InteractionVerb { Text = "late interaction" }, new EquipmentVerb { Text = "late equipment" } }, Verbs.OpenMenu);
+            Verbs.AddServerVerbs(new List<Verb> { Late("late plain") }, Verbs.OpenMenu);
+            Verbs.OpenVerbMenu(target);
+            Assert.That(Verbs.OpenMenu!.MenuBody.Children.OfType<WGVerbMenuRoom>().Count(), Is.EqualTo(3), "The second answer replaced what the first one taught.");
             Context.Close();
         });
     }

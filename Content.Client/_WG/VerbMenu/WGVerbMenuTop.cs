@@ -22,7 +22,6 @@ public sealed class WGVerbMenuTop : BoxContainer
     public const int QuickCount = 4;
 
     private const float HeaderHeight = 44;
-    private const float StaffHeaderHeight = 60;
 
     private readonly PanelContainer _headerPanel;
     private readonly BoxContainer _header;
@@ -65,7 +64,7 @@ public sealed class WGVerbMenuTop : BoxContainer
         _header = new BoxContainer
         {
             Orientation = LayoutOrientation.Horizontal,
-            SetHeight = HeaderHeight,
+            MinHeight = HeaderHeight,
             Children =
             {
                 _picture,
@@ -84,7 +83,7 @@ public sealed class WGVerbMenuTop : BoxContainer
         _edit = new BoxContainer
         {
             Orientation = LayoutOrientation.Horizontal,
-            SetHeight = HeaderHeight,
+            MinHeight = HeaderHeight,
             Visible = false,
             Children =
             {
@@ -162,10 +161,6 @@ public sealed class WGVerbMenuTop : BoxContainer
         SetLine(_detail, detail);
         SetLine(_staff, staff ?? string.Empty);
         _staff.Visible = staff != null;
-
-        var height = staff == null ? HeaderHeight : StaffHeaderHeight;
-        _header.SetHeight = height;
-        _edit.SetHeight = height;
     }
 
     private static void SetLine(EllipsisLabel label, string text)
@@ -189,6 +184,9 @@ public sealed class WGVerbMenuTop : BoxContainer
     /// <summary>Marks the button being changed, and shows what can be done with it. Null when none is.</summary>
     public void SetEditing(int? slot)
     {
+        if (slot != null && _header.Visible && _header.Height > 0)
+            _edit.SetHeight = _header.Height;
+
         _edit.Visible = slot != null;
         _header.Visible = slot == null;
         foreach (var button in Quick)

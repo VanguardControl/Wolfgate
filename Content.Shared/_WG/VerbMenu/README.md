@@ -43,18 +43,23 @@ A verb without an entry shows under the heading of its class; one with a categor
 
 - **The verb is never changed.** The server finds a pressed verb by its text, category, priority and icon. Names and icons
   from entries are only shown.
-- **Rows don't move.** The server's verbs arrive after the menu is open. They go into room kept for them (as many rows as
-  came late the last time on that kind of entity), to the end of the last heading, or below everything else. An open
-  submenu stays open and gets its late verbs at the end. The width of the menu and its submenus is set, and once they are
-  laid out they scroll instead of being pushed from the edge of the screen. Whatever is added while the server's verbs
-  are put in ignores presses for a quarter of a second (`ContextMenuUIController.WgNewRowsReadyAt`).
+- **The order is fixed.** Headings stand by `order` in `groups.yml`. Under a heading, rows stand by the entry's `order`,
+  then as the game sorts verbs, and submenus come last. The server's verbs arrive after the menu is open and go to those
+  same places, in submenus too, so a menu looks the same however late they were. Only icons side by side (rotating) are
+  added at the end.
+- **The row under the pointer stays.** When late rows go in above it, the list scrolls or the menu moves up by as much
+  (`ContextMenuPopup.HoldRow`); it only moves if the screen has no space for that. The same goes for a row with its submenu
+  open or picked with the keyboard. Room is kept for as many rows as came late the last time on that kind of entity, so
+  mostly nothing moves at all. New rows and rows that moved ignore presses for a quarter of a second
+  (`ContextMenuUIController.WgNewRowsReadyAt`). The width of the menu and its submenus is set, and once they are laid out
+  they scroll instead of being pushed from the edge of the screen.
 - **A quick button keeps its action.** A saved button is `e:` and the ID of its entry, so new wording or another language
   doesn't lose it, and Pull and Stop Pulling are one button. An action without an entry is saved by its class, category
   and text, or by its icon when it has no text. Without its verb a button is greyed, and also when its key fits several
   verbs on offer: it never guesses.
-- **A quick button shows its whole name.** It has room for two lines; if a name needs more, the buttons stand in two rows
-  of two. That is settled when the menu opens, so a late name moves nothing. Only a name too long for that ends with an
-  ellipsis, and the tooltip then has all of it.
+- **A quick button shows its whole name.** It has room for two lines, measured from the font; if a name needs more, the
+  buttons stand in two rows of two. That is settled when the menu opens, so a late name moves nothing. Only a name too
+  long for that ends with an ellipsis, and the tooltip then has all of it.
 - Submenus are made when they are opened (`ContextMenuElement.SubMenuFactory`). Reading `SubMenu` makes one,
   `MadeSubMenu` doesn't.
 - The menu opens in the OS window the mouse is in.

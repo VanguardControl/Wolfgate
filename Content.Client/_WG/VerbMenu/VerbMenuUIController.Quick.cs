@@ -16,6 +16,9 @@ public sealed partial class VerbMenuUIController
     /// <summary>The quick button whose action is being picked, or null.</summary>
     private int? _wgEditing;
 
+    /// <summary>The keys of the quick row that have a row in the compact menu.</summary>
+    private readonly HashSet<string> _wgCompactRows = new();
+
     /// <summary>The keys of the quick row for the open menu, left to right: the player's own, or else the ones it came with.</summary>
     private List<string> WgQuickKeys()
     {
@@ -93,13 +96,24 @@ public sealed partial class VerbMenuUIController
         return dropped;
     }
 
-    /// <summary>The compact menu has no quick row: what is on offer of it stands at the top of the list.</summary>
+    /// <summary>
+    /// The compact menu has no quick row: what is on offer of it stands at the top of the list, in the order of the buttons.
+    /// </summary>
     private void WgAddCompactQuick(ContextMenuPopup popup)
     {
-        foreach (var key in WgQuickKeys())
+        var index = 0;
+        foreach (var key in WgQuickKeys().Distinct())
         {
-            if (_wgVerbs.Find(key, CurrentVerbs, out _) is { } verb && _wgAbove.Add(verb))
-                _context.AddElement(popup, WgMakeVerbRow(verb));
+            if (!_wgCompactRows.Contains(key))
+            {
+                if (_wgVerbs.Find(key, CurrentVerbs, out _) is not { } verb || !_wgAbove.Add(verb))
+                    continue;
+
+                _context.WgAddElement(popup, popup.MenuBody, WgMakeVerbRow(verb), index);
+                _wgCompactRows.Add(key);
+            }
+
+            index++;
         }
     }
 
