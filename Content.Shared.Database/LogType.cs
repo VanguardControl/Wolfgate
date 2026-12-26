@@ -553,6 +553,6 @@ public enum LogType
 
     // WOLFGATE(AiStaff) START: what AIs do to doors and air, and what staff do to AIs
     /// <summary>An AI bolted, shocked or forced a door or changed an air alarm, or staff played with an AI.</summary>
-    WGShipAi = 12499,
+    WGShipAi = 12506,
     // WOLFGATE END
 }
