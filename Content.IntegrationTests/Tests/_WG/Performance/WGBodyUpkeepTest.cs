@@ -16,6 +16,7 @@ using Content.Shared.FixedPoint;
 using Robust.Shared.Configuration;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
+using Robust.Shared.Maths;
 
 namespace Content.IntegrationTests.Tests._WG.Performance;
 
@@ -130,20 +131,24 @@ public sealed class WGBodyUpkeepTest
 
         await server.WaitAssertion(() =>
         {
-            var corner = map.GridCoords;
-            var onGrid = entMan.SpawnAttachedTo(null, corner);
-            var inSpace = entMan.Spawn(null, new MapCoordinates(transform.ToMapCoordinates(corner).Position + new Vector2(0f, 1.5f), map.MapId));
-            var far = entMan.SpawnAttachedTo(null, corner.Offset(new Vector2(20f, 0f)));
+            // The fire needs a floor of its own: off the grid's one tile it would hang in space and stay behind.
+            server.System<SharedMapSystem>().SetTile(map.Grid.Owner, map.Grid.Comp, new Vector2i(1, 0), map.Tile.Tile);
+            var middle = map.GridCoords.Offset(new Vector2(0.5f, 0.5f));
+            var onGrid = entMan.SpawnAttachedTo(null, middle);
+            var inSpace = entMan.Spawn(null, new MapCoordinates(transform.ToMapCoordinates(middle).Position + new Vector2(0f, 1.5f), map.MapId));
+            var far = entMan.SpawnAttachedTo(null, middle.Offset(new Vector2(20f, 0f)));
             Assert.That(Near(onGrid), Is.False, "There is no fire yet.");
 
             // Made after the list of this second: it has to be found at once all the same.
-            var fire = entMan.SpawnAttachedTo("WGBodyUpkeepFire", corner.Offset(new Vector2(1f, 0f)));
+            var fire = entMan.SpawnAttachedTo("WGBodyUpkeepFire", middle.Offset(new Vector2(1f, 0f)));
+            Assert.That(entMan.GetComponent<TransformComponent>(fire).GridUid, Is.EqualTo(map.Grid.Owner), "The fire is not on the grid.");
             Assert.That(Near(onGrid), Is.True, "The fire a metre away was missed.");
             Assert.That(Near(inSpace), Is.True, "The fire on the grid next to the body was missed.");
             Assert.That(Near(far), Is.False, "A fire 19 m away warmed the body.");
 
-            // The body and the fire move as one.
+            // The body and the fire move and turn as one, within the second their list holds.
             transform.SetWorldPosition(map.Grid.Owner, new Vector2(300f, 300f));
+            transform.SetWorldRotation(map.Grid.Owner, Angle.FromDegrees(90));
             Assert.That(Near(onGrid), Is.True, "The fire was lost when its grid moved.");
             Assert.That(Near(inSpace), Is.False, "The fire left with its grid.");
 
