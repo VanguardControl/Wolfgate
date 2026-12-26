@@ -50,6 +50,7 @@ public sealed partial class SpreaderSystem : EntitySystem
     [ViewVariables] private readonly TimeSpan _maximumProcessTime = TimeSpan.FromMilliseconds(5);
 
     private static readonly ProtoId<TagPrototype> IgnoredTag = "SpreaderIgnore";
+    private static readonly ProtoId<EdgeSpreaderPrototype> WGPuddleSpreader = "Puddle"; // WOLFGATE(Performance)
 
     /// <inheritdoc/>
     public override void Initialize()
@@ -199,15 +200,16 @@ public sealed partial class SpreaderSystem : EntitySystem
             foreach (var (spreadProto, spreadQueue) in spreaderGrid.SpreadQueues)
             {
                 var spacedSpread = _prototypeSpacedSpread[spreadProto];
+                var wgPuddles = spreadProto == WGPuddleSpreader; // WOLFGATE(Performance): fires, smoke, foam and growths keep the queueing they are paced by
                 var updates = _prototypeUpdates[spreadProto];
                 var count = spreadQueue.Count;
                 for (var i = 0; i < count && updates > 0; i++)
                 {
                     var ent = spreadQueue.Dequeue();
 
-                    // WOLFGATE(Performance) START: one put to sleep earlier this tick is done, though its component goes at the tick's end
+                    // WOLFGATE(Performance) START: a puddle put to sleep earlier this tick is done, though its component goes at the tick's end
                     // if (TerminatingOrDeleted(ent) || !_activeQuery.HasComp(ent))
-                    if (TerminatingOrDeleted(ent) || !_activeQuery.TryComp(ent.Owner, out var wgActive) || wgActive.LifeStage > ComponentLifeStage.Running)
+                    if (TerminatingOrDeleted(ent) || !_activeQuery.TryComp(ent.Owner, out var wgActive) || wgPuddles && wgActive.LifeStage > ComponentLifeStage.Running)
                     // WOLFGATE END
                         continue;
 
@@ -226,8 +228,8 @@ public sealed partial class SpreaderSystem : EntitySystem
                     // try to update the specified amount of active spreaders
                     Spread(ent, (gridUid, mapGrid), xform, spacedSpread, ref updates);
 
-                    // WOLFGATE(Performance): one that went to sleep queues itself when woken; queueing it here too left it in the queue twice
-                    if (wgActive.LifeStage <= ComponentLifeStage.Running)
+                    // WOLFGATE(Performance): a puddle that went to sleep queues itself when woken; queueing it here too left it in the queue twice
+                    if (!wgPuddles || wgActive.LifeStage <= ComponentLifeStage.Running)
                     spreadQueue.Enqueue(ent); // requeue it
                 }
             }

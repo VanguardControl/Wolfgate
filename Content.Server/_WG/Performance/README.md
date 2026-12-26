@@ -249,7 +249,8 @@ cvar or gauge so it can be checked on the test server.
     out once a second, not once for each part.
   - `ChemicalReactionSystem.WGPossible` checks only reactions whose reactants are all in the solution. Every change to a
     solution used to sort all reactions of each reagent into a set and ask the container about every one.
-- A spreader that went to sleep is not queued again as well as by its waking, which left it in the queue twice. A puddle
+- A puddle that went to sleep is not queued again as well as by its waking, which left it in the queue twice and gave it
+  two turns a second. Other spreaders keep that: smoke woken in the second it slept has always spread at that pace. A puddle
   over its limit with no free tile and no puddle beside it sleeps.
 - A dry drain searches for puddles only if its part of the grid holds one (`DrainSystem.WGPuddleMap`).
 - A vent or scrubber wakes its tile only in a cycle it moves gas (`wg.atmos.idle_devices_rest`). Upstream wakes it every
@@ -748,6 +749,7 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGSharedWalkTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGSharedWalkTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGSpawnItemsPriceCacheTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGSpawnItemsPriceCacheTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGSplitConsoleMapTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGSplitConsoleMapTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Performance/WGSpreadPaceTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGSpreadPaceTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGSpreadTotalsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGSpreadTotalsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGStaleRefSweepTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGStaleRefSweepTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGStomachQueueTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGStomachQueueTest.cs)
@@ -1237,9 +1239,10 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
   - create the grid's queues on first use
   - empty queues for a grid that just got its first spreader; no scan, so spreaders still waiting for MapInit are not queued twice
   - queue spreaders deferred from the previous pass
-  - one put to sleep earlier this tick is done, though its component goes at the tick's end
+  - fires, smoke, foam and growths keep the queueing they are paced by
+  - a puddle put to sleep earlier this tick is done, though its component goes at the tick's end
   - adding a SpreaderGrid mid-query is unsafe, so defer spreaders moving to a grid without one
-  - one that went to sleep queues itself when woken; queueing it here too left it in the queue twice
+  - a puddle that went to sleep queues itself when woken; queueing it here too left it in the queue twice
 - [`Content.Server/Station/Systems/StationJobsSystem.cs`](../../Station/Systems/StationJobsSystem.cs)
   - seconds until the job list may go out again
   - the job list goes to every player at most once a second
