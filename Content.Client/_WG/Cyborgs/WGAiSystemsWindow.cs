@@ -1,6 +1,5 @@
 using System.Numerics;
 using Content.Client._WG.FontAwesome;
-using Content.Client._WG.UserInterface.Controls;
 using Content.Client.UserInterface.Controls;
 using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._WG.Cyborgs;
@@ -29,7 +28,6 @@ public sealed partial class WGAiSystemsWindow : FancyWindow
     private readonly CheckBox _mute;
     private readonly BoxContainer _ship;
     private readonly LineEdit _shipName;
-    private readonly WGWarnButton _leave;
 
     /// <summary>The ship's name as the server last gave it, so that an update doesn't undo what is being typed.</summary>
     private string? _knownName;
@@ -82,16 +80,6 @@ public sealed partial class WGAiSystemsWindow : FancyWindow
         _ship.AddChild(naming);
         _ship.Visible = false;
         root.AddChild(_ship);
-
-        _leave = new WGWarnButton
-        {
-            Text = Loc.GetString("wg-ai-core-leave-title"),
-            HorizontalAlignment = HAlignment.Right,
-            Margin = new Thickness(0, 10, 0, 0),
-            Visible = false,
-        };
-        _leave.OnConfirmed += _ => OnSend?.Invoke(new WGAiLeaveCoreMessage());
-        root.AddChild(_leave);
     }
 
     private void Rename()
@@ -110,9 +98,6 @@ public sealed partial class WGAiSystemsWindow : FancyWindow
             _knownName = state.ShipName;
             _shipName.Text = state.ShipName ?? string.Empty;
         }
-
-        _leave.Visible = state.CanLeave;
-        _leave.Warning = Loc.GetString(state.CoreStaysEmpty ? "wg-ai-core-leave-text-ship" : "wg-ai-core-leave-text");
 
         _alarms.RemoveAllChildren();
         if (state.Alarms.Count == 0)

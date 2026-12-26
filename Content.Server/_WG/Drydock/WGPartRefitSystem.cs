@@ -32,6 +32,11 @@ public sealed partial class WGPartRefitSystem : EntitySystem
     /// <summary>Part pairs already reported as missing a replacement, so each is logged once.</summary>
     private readonly HashSet<(string Part, int Rating)> _warned = new();
 
+    /// <summary>The ship whose anchored machines are held in <see cref="_held"/>, while a console's state is built.</summary>
+    private EntityUid? _heldShip;
+    private readonly List<EntityUid> _held = new();
+    private readonly HashSet<Entity<MachineComponent>> _found = new();
+
     /// <inheritdoc/>
     public override void Initialize()
     {
@@ -158,20 +163,60 @@ public sealed partial class WGPartRefitSystem : EntitySystem
             ApplyRating(args.Target, args.Effect.Ratings[args.Tier - 1]);
     }
 
+    /// <summary>
+    /// Finds a ship's machines once for all the surveys until <see cref="Release"/>. Nothing may be built or removed
+    /// aboard in between.
+    /// </summary>
+    public void Hold(EntityUid ship)
+    {
+        FindMachines(ship);
+        _heldShip = ship;
+    }
+
+    /// <summary>Forgets the machines <see cref="Hold"/> found.</summary>
+    public void Release()
+    {
+        _heldShip = null;
+        _held.Clear();
+    }
+
     /// <summary>Collects the covered machines anchored on a ship.</summary>
     private void GetMachines(EntityUid ship, WGPartRatingRefit effect, List<EntityUid> result)
     {
+        var held = _heldShip == ship;
+        if (!held)
+        {
+            _heldShip = null;
+            FindMachines(ship);
+        }
+
+        foreach (var uid in _held)
+        {
+            if (IsCovered(uid, effect))
+                result.Add(uid);
+        }
+
+        if (!held)
+            _held.Clear();
+    }
+
+    /// <summary>Lists the machines anchored on a ship in <see cref="_held"/>.</summary>
+    private void FindMachines(EntityUid ship)
+    {
+        _held.Clear();
         if (!TryComp<MapGridComponent>(ship, out var grid))
             return;
 
-        var machines = new HashSet<Entity<MachineComponent>>();
-        _lookup.GetLocalEntitiesIntersecting(ship, grid.LocalAABB, machines);
-        foreach (var ent in machines)
+        _found.Clear();
+        _lookup.GetLocalEntitiesIntersecting(ship, grid.LocalAABB, _found);
+        foreach (var ent in _found)
         {
             var xform = Transform(ent);
-            if (xform.ParentUid == ship && xform.Anchored && IsCovered(ent.Owner, effect))
-                result.Add(ent.Owner);
+            if (xform.ParentUid == ship && xform.Anchored)
+                _held.Add(ent.Owner);
         }
+
+        _found.Clear();
     }
 
     /// <summary>The tier a machine's lowest-rated part reaches on a refit line; 0 is stock.</summary>

@@ -14,9 +14,10 @@ public static class WGWheelPlacement
     /// edge, and at the mouse if a hotkey was used. The window is kept on the screen by its size, so give the wheel a
     /// <c>MinSize</c>.
     /// </summary>
-    public static void Open(RadialMenu wheel)
+    /// <param name="source">The entity the wheel is on, which is the one its action comes from.</param>
+    public static void Open(RadialMenu wheel, EntityUid source)
     {
-        if (IoCManager.Resolve<IUserInterfaceManager>().GetUIController<ActionUIController>().WgFromButton)
+        if (IoCManager.Resolve<IUserInterfaceManager>().GetUIController<ActionUIController>().WgTakeClick(source))
         {
             wheel.OpenCentered();
             return;
