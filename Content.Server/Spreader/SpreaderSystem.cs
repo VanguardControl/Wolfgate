@@ -205,7 +205,10 @@ public sealed partial class SpreaderSystem : EntitySystem
                 {
                     var ent = spreadQueue.Dequeue();
 
-                    if (TerminatingOrDeleted(ent) || !_activeQuery.HasComp(ent))
+                    // WOLFGATE(Performance) START: one put to sleep earlier this tick is done, though its component goes at the tick's end
+                    // if (TerminatingOrDeleted(ent) || !_activeQuery.HasComp(ent))
+                    if (TerminatingOrDeleted(ent) || !_activeQuery.TryComp(ent.Owner, out var wgActive) || wgActive.LifeStage > ComponentLifeStage.Running)
+                    // WOLFGATE END
                         continue;
 
                     var xform = Transform(ent);
@@ -223,6 +226,8 @@ public sealed partial class SpreaderSystem : EntitySystem
                     // try to update the specified amount of active spreaders
                     Spread(ent, (gridUid, mapGrid), xform, spacedSpread, ref updates);
 
+                    // WOLFGATE(Performance): one that went to sleep queues itself when woken; queueing it here too left it in the queue twice
+                    if (wgActive.LifeStage <= ComponentLifeStage.Running)
                     spreadQueue.Enqueue(ent); // requeue it
                 }
             }

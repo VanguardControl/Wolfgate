@@ -117,6 +117,14 @@ public sealed partial class PuddleSystem : SharedPuddleSystem
             return;
         }
 
+        // WOLFGATE(Performance) START: walled in and alone, it split off its overflow and took it back for ever; a wall or door that opens wakes it
+        if (args.NeighborFreeTiles.Count == 0 && args.Neighbors.Count == 0)
+        {
+            RemCompDeferred<ActiveEdgeSpreaderComponent>(entity);
+            return;
+        }
+        // WOLFGATE END
+
         // Overflow is the source of the overflowing liquid. This contains the excess fluid above overflow limit (20u)
         var overflow = GetOverflowSolution(entity.Owner, entity.Comp);
 
