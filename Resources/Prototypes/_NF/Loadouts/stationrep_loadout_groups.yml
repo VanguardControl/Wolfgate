@@ -16,6 +16,11 @@
   - StationRepClothingModsuitHeadOfSecurityPowerCell
   subgroups:
   - SecurityBackpack
+  # WOLFGATE(Proteans) START: the plating for a Protean, else a backpack; the overseer's hardsuit stands in for the Bulwark
+  fallbacks:
+  - StationRepClothingModsuitHeadOfSecurityPowerCell
+  - SecurityBackpack
+  # WOLFGATE END
 
 - type: loadoutGroup
   id: StationRepEars

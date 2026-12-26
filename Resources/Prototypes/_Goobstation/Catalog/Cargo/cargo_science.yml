@@ -1,9 +1,11 @@
-- type: cargoProduct
-  id: ScienceModsuitCores
-  icon:
-    sprite: _Goobstation/Objects/Specific/Robotics/modsuit_parts.rsi
-    state: mod-core-standard
-  product: CrateScienceModsuitCoresFilled
-  cost: 3000
-  category: cargoproduct-category-name-science
-  group: market
+# WOLFGATE(Modsuits) START: cargo no longer sells MOD cores
+# - type: cargoProduct
+#   id: ScienceModsuitCores
+#   icon:
+#     sprite: _Goobstation/Objects/Specific/Robotics/modsuit_parts.rsi
+#     state: mod-core-standard
+#   product: CrateScienceModsuitCoresFilled
+#   cost: 3000
+#   category: cargoproduct-category-name-science
+#   group: market
+# WOLFGATE END

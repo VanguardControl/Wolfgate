@@ -148,6 +148,10 @@ public sealed partial class NPCSystem
             return;
 
         var hasNearbyPlayer = WgStaysAwake(npcUid, htn, out var unhurried);
+        // A Protean's fetching blob, hostile cell or sludge pet is on an errand for it; it never dozes off.
+        hasNearbyPlayer |= HasComp<Content.Shared._WG.Proteans.WGProteanFetchComponent>(npcUid)
+            || HasComp<Content.Shared._WG.Proteans.WGProteanCellComponent>(npcUid)
+            || HasComp<Content.Shared._WG.Proteans.WGProteanPetComponent>(npcUid);
 
         var minDistance = htn.SleepPlayerCheckRangeOverride ?? _playerPauseDistance;
         if (htn.SleepMaxGridSpeed is { } ms

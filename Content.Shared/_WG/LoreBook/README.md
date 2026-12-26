@@ -90,6 +90,7 @@ in the upstream `_Mono` lore, factions and star system pages.
 - [`Resources/ServerInfo/_WG/LoreBook/Forbidden.md`](../../../Resources/ServerInfo/_WG/LoreBook/Forbidden.md)
 - [`Resources/ServerInfo/_WG/LoreBook/Guidebook/Factions.md`](../../../Resources/ServerInfo/_WG/LoreBook/Guidebook/Factions.md)
 - [`Resources/ServerInfo/_WG/LoreBook/Guidebook/LoreBook.md`](../../../Resources/ServerInfo/_WG/LoreBook/Guidebook/LoreBook.md)
+- [`Resources/ServerInfo/_WG/LoreBook/Peoples/Proteans.md`](../../../Resources/ServerInfo/_WG/LoreBook/Peoples/Proteans.md)
 - [`Resources/ServerInfo/_WG/LoreBook/PresentDay.md`](../../../Resources/ServerInfo/_WG/LoreBook/PresentDay.md)
 - [`Resources/ServerInfo/_WG/LoreBook/StarSystem/Carcinoma.md`](../../../Resources/ServerInfo/_WG/LoreBook/StarSystem/Carcinoma.md)
 - [`Resources/ServerInfo/_WG/LoreBook/StarSystem/Collapse.md`](../../../Resources/ServerInfo/_WG/LoreBook/StarSystem/Collapse.md)

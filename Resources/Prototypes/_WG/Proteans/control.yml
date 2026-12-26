@@ -1,0 +1,63 @@
+# A worn Protean driving its host's body: its action, which gives the body back too, the host's offer and way out, and where the host waits.
+- type: entity
+  id: ActionWGProteanControl
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    icon:
+      sprite: _WG/Proteans/actions.rsi
+      state: control
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    useDelay: 5
+    event: !type:WGProteanControlActionEvent
+
+- type: entity
+  id: ActionWGProteanOfferControl
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    icon:
+      sprite: _WG/Proteans/actions.rsi
+      state: offer
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    useDelay: 5
+    event: !type:WGProteanOfferControlActionEvent
+
+- type: entity
+  id: ActionWGProteanTakeBack
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    icon:
+      sprite: _WG/Proteans/actions.rsi
+      state: take-back
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    checkConsciousness: false
+    event: !type:WGProteanTakeBackActionEvent
+
+# The private line between the host waiting inside and the Protean driving them. Only those two hear it
+# (WGProteanWornSystem.Inside.cs), however many pairs have it at once.
+- type: collectiveMind
+  id: WGProteanInside
+  name: wg-protean-inside-name
+  keycode: 'p'
+  color: "#9fd8c4"
+
+- type: entity
+  id: WGProteanPassenger
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: WGProteanPassenger
+  - type: CollectiveMind
+    defaultChannel: WGProteanInside
+    channels:
+    - WGProteanInside
+  - type: Eye
+  - type: ContentEye
+  - type: Input
+    context: "ghost"
+  - type: Actions
+  - type: Examiner

@@ -42,6 +42,7 @@ public sealed partial class ModUtilityModuleSystem : EntitySystem
         SubscribeLocalEvent<ModJumpJetModuleComponent, ModModuleUsedEvent>(OnJumpJetUsed);
         SubscribeLocalEvent<ModJointTorsionModuleComponent, ModModuleActivatedEvent>(OnJointTorsionActivated);
         SubscribeLocalEvent<ModHatStabilizerModuleComponent, ModModuleInstalledEvent>(OnHatStabilizerInstalled);
+        SubscribeLocalEvent<ModHatStabilizerModuleComponent, ModPartsReplacedEvent>(OnHatStabilizerPartsReplaced);
         SubscribeLocalEvent<ModHatStabilizerModuleComponent, ModModuleRemovedEvent>(OnHatStabilizerRemoved);
         SubscribeLocalEvent<ModHatHolderComponent, ItemSlotInsertAttemptEvent>(OnHatInsertAttempt);
         SubscribeLocalEvent<ModHatHolderComponent, EntInsertedIntoContainerMessage>(OnHatInserted);
@@ -111,7 +112,7 @@ public sealed partial class ModUtilityModuleSystem : EntitySystem
                 continue;
 
             var moved = MathF.Min((position.Position - previous.Position).Length(), torsion.MaxTilesPerUpdate);
-            if (moved <= 0.01f || _modSuit.GetBattery(suit) is not { } battery)
+            if (moved <= 0.01f || suit.Comp.BodyPower != null || _modSuit.GetBattery(suit) is not { } battery)
                 continue;
 
             _battery.ChangeCharge(battery.AsNullable(), moved * torsion.ChargePerTile);
@@ -120,9 +121,20 @@ public sealed partial class ModUtilityModuleSystem : EntitySystem
 
     private void OnHatStabilizerInstalled(Entity<ModHatStabilizerModuleComponent> ent, ref ModModuleInstalledEvent args)
     {
+        AddHatSlot(ent, args.Suit);
+    }
+
+    /// <summary>The old helmet took its hat slot with it.</summary>
+    private void OnHatStabilizerPartsReplaced(Entity<ModHatStabilizerModuleComponent> ent, ref ModPartsReplacedEvent args)
+    {
+        AddHatSlot(ent, args.Suit);
+    }
+
+    private void AddHatSlot(Entity<ModHatStabilizerModuleComponent> ent, EntityUid suitUid)
+    {
         if (_timing.ApplyingState
-            || !TryComp<ModSuitComponent>(args.Suit, out var suit)
-            || _modSuit.GetPart((args.Suit, suit), HatSlotPart) is not { } helmet
+            || !TryComp<ModSuitComponent>(suitUid, out var suit)
+            || _modSuit.GetPart((suitUid, suit), HatSlotPart) is not { } helmet
             || HasComp<ModHatHolderComponent>(helmet))
             return;
 

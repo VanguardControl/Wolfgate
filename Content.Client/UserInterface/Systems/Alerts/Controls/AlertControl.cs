@@ -85,7 +85,8 @@ namespace Content.Client.UserInterface.Systems.Alerts.Controls
             var msg = FormattedMessage.FromMarkupOrThrow(Loc.GetString(Alert.Name, ("severity", (int) (_severity ?? 0))));
             // WOLFGATE END
             // WOLFGATE(Wolfmed): VISUALS: the severity reaches the text, so the pain HUD's hover names its band
-            var desc = FormattedMessage.FromMarkupOrThrow(Loc.GetString(Alert.Description, ("severity", (int) (_severity ?? 0))));
+            // WOLFGATE(Proteans): a Protean's one traces alert lists the traces that are running
+            var desc = FormattedMessage.FromMarkupOrThrow(WgProteanTraces() ?? Loc.GetString(Alert.Description, ("severity", (int) (_severity ?? 0))));
             return new ActionAlertTooltip(msg, desc) { Cooldown = Cooldown };
         }
 

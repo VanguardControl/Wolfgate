@@ -3,6 +3,7 @@
   name: tiles-plating
   sprite: /Textures/_WG/Resprites/Wizden/Tiles/plating.png #WOLFGATE(Resprites): Repathed
   baseTurf: Lattice
+  wgAlsoOnTurf: WGProteanPatch # WOLFGATE(Proteans): plating goes straight over a Protean's patch on a breach
   isSubfloor: true
   deconstructTools: [ Axing ] # DeltaV - The return of fireaxe prying
   deconstructTimeMultiplier: 5 # Goobstation

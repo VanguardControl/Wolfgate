@@ -1,3 +1,4 @@
+using Content.Shared._WG.Proteans;
 using Content.Shared._WG.Wolfmed.CCVar;
 using Content.Shared._WG.Wolfmed.Consciousness;
 using Content.Shared.Mobs;
@@ -18,6 +19,7 @@ public sealed partial class WolfmedExplanationCardSystem : EntitySystem
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IOverlayManager _overlays = default!;
     [Dependency] private IPlayerManager _player = default!;
+    [Dependency] private WGProteanControlledSystem _proteans = default!;
     [Dependency] private WolfmedSyntheticHudOverlaySystem _synthetic = default!;
 
     private const float FaintWhite = 0.7f;
@@ -42,12 +44,15 @@ public sealed partial class WolfmedExplanationCardSystem : EntitySystem
         _overlays.RemoveOverlay(_faint);
     }
 
-    /// <summary>True while the local player should see the card: unconscious, alive, flesh presentation.</summary>
+    /// <summary>
+    /// True while the local player should see the card: unconscious, alive, flesh presentation. A Protean driving the
+    /// body isn't the one who passed out.
+    /// </summary>
     public bool ShowsCard(EntityUid player) =>
         TryComp(player, out WolfmedConsciousnessComponent? consciousness) &&
         consciousness.State == WolfmedConsciousness.Unconscious &&
         !(TryComp(player, out MobStateComponent? mob) && mob.CurrentState == MobState.Dead) &&
-        !_synthetic.OwnsView(player);
+        !_synthetic.OwnsView(player) && !_proteans.HidesDownedView(player);
 
     public override void FrameUpdate(float frameTime)
     {

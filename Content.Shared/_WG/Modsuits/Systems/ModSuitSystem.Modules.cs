@@ -11,6 +11,26 @@ public sealed partial class ModSuitSystem
         if (ent.Comp.ModulesContainer.ContainedEntities.Count != 0)
             return;
 
+        SpawnInbuiltModules(ent);
+
+        var coords = Transform(ent).Coordinates;
+        foreach (var proto in ent.Comp.StartingModules)
+        {
+            var module = PredictedSpawnAttachedTo(proto, coords);
+            if (!TryComp<ModModuleComponent>(module, out var moduleComp) || !CanInstallModule(ent, (module, moduleComp), out _, true))
+            {
+                Log.Warning($"Starting module {proto} could not be installed into {ToPrettyString(ent)}");
+                QueueDel(module);
+                continue;
+            }
+
+            InstallModule(ent, (module, moduleComp));
+        }
+    }
+
+    /// <summary>Spawns and installs the theme's and the suit's inbuilt modules.</summary>
+    private void SpawnInbuiltModules(Entity<ModSuitComponent> ent)
+    {
         var theme = _proto.Index(ent.Comp.Theme);
         var coords = Transform(ent).Coordinates;
 
@@ -25,19 +45,6 @@ public sealed partial class ModSuitSystem
 
             moduleComp.Removable = false;
             Dirty(module, moduleComp);
-            InstallModule(ent, (module, moduleComp));
-        }
-
-        foreach (var proto in ent.Comp.StartingModules)
-        {
-            var module = PredictedSpawnAttachedTo(proto, coords);
-            if (!TryComp<ModModuleComponent>(module, out var moduleComp) || !CanInstallModule(ent, (module, moduleComp), out _, true))
-            {
-                Log.Warning($"Starting module {proto} could not be installed into {ToPrettyString(ent)}");
-                QueueDel(module);
-                continue;
-            }
-
             InstallModule(ent, (module, moduleComp));
         }
     }
@@ -141,6 +148,14 @@ public sealed partial class ModSuitSystem
         }
 
         return true;
+    }
+
+    /// <summary>Installs a module with no user and the panel shut, as a loadout fits one; false if the suit can't take it.</summary>
+    public bool TryFitModule(Entity<ModSuitComponent> ent, EntityUid moduleUid)
+    {
+        return TryComp<ModModuleComponent>(moduleUid, out var moduleComp)
+               && CanInstallModule(ent, (moduleUid, moduleComp), out _, ignorePanel: true)
+               && InstallModule(ent, (moduleUid, moduleComp));
     }
 
     private bool InstallModule(Entity<ModSuitComponent> ent, Entity<ModModuleComponent> module)
@@ -358,7 +373,7 @@ public sealed partial class ModSuitSystem
     {
         var flags = module.Comp.AllowFlags;
 
-        if ((flags & ModModuleAllowFlags.Unworn) == 0 && suit.Comp.Wearer != user)
+        if ((flags & ModModuleAllowFlags.Unworn) == 0 && !IsOperator(suit, user))
         {
             PopupFail(suit, user, "modsuit-module-not-worn");
             return false;

@@ -19,6 +19,7 @@ public sealed partial class HumanoidProfileEditor
             Profile = WGAugmentRules.Edit(Profile, augments, implants, _prototypeManager, _entManager.ComponentFactory);
             SetDirty();
             AugmentEditor.SetProfile(Profile);
+            UpdateBondedSuit();
             ReloadProfilePreview();
         };
 
@@ -78,5 +79,6 @@ public sealed partial class HumanoidProfileEditor
         }
 
         AugmentEditor.SetProfile(Profile);
+        UpdateBondedSuit();
     }
 }

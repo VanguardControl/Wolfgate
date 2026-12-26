@@ -1,0 +1,61 @@
+# The bonded Protean (WGProteanBondedSystem): a stapled Protean that lives in a harness and powers it as a plain modsuit
+# for whoever wears it. Bought in the character editor (bonded_shop.yml).
+
+# The harness. Same suit as a Protean's, a fifth hungrier, and it spawns its bonded Protean at map init.
+- type: entity
+  parent: WGProteanHarness
+  id: WGBondedHarness
+  components:
+  - type: WGProteanHarness
+    massPerJoule: 0.0002
+  - type: WGProteanBondedHarness
+
+# The Protean inside: the body only, with no plates, abilities, forms, pets or being worn. Never on the map by itself.
+- type: entity
+  save: false
+  parent: BaseMobWGProteanBody
+  id: MobWGProteanBonded
+  categories: [ HideSpawnMenu ]
+  components:
+  # A flat grey-white where a player's accent would be.
+  - type: WGProtean
+    accent: "#a9aeb4"
+  - type: WGProteanBonded
+    emotes:
+      Worn: [ Squish ]
+      TakenOff: [ Bubble ]
+      Fed: [ Squish, Bubble ]
+      Hungry: [ Sigh, Bubble ]
+      Thin: [ Gasp, Pop ]
+      Collapse: [ Pop ]
+      Reform: [ Squish ]
+      WearerHurt: [ Gasp, Squish ]
+      Vacuum: [ Gasp ]
+      Idle: [ Bubble, Squish, Sigh ]
+      Reached: [ Squish, Bubble, Sigh ]
+    withdrawnIdle: [ Sigh, Gasp ]
+    barks:
+      Worn:
+      - wg-protean-bonded-bark-worn-1
+      - wg-protean-bonded-bark-worn-2
+      Fed:
+      - wg-protean-bonded-bark-fed-1
+      - wg-protean-bonded-bark-fed-2
+      - wg-protean-bonded-bark-fed-3
+      Hungry:
+      - wg-protean-bonded-bark-hungry-1
+      - wg-protean-bonded-bark-hungry-2
+      Thin:
+      - wg-protean-bonded-bark-thin-1
+      - wg-protean-bonded-bark-thin-2
+      Reform:
+      - wg-protean-bonded-bark-reform-1
+      WearerHurt:
+      - wg-protean-bonded-bark-hurt-1
+      - wg-protean-bonded-bark-hurt-2
+      Vacuum:
+      - wg-protean-bonded-bark-vacuum-1
+      - wg-protean-bonded-bark-vacuum-2
+      Reached:
+      - wg-protean-bonded-bark-reached-1
+      - wg-protean-bonded-bark-reached-2

@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Seam mask drawn over _WG/Asf/Clothing/Head/modsuit.rsi for Wolfgate. Original: From tgstation - https://github.com/tgstation/tgstation/pull/59109, Vox modifications by 10KE, vulp version made by YERO. recoloured to the ASF palette for Wolfgate, visor added.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "equipped-HEAD",
+      "directions": 4
+    }
+  ]
+}

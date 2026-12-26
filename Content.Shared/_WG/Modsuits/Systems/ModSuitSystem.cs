@@ -19,6 +19,7 @@ using Content.Shared.Movement.Systems;
 using Content.Shared.Popups;
 using Content.Shared.Power.EntitySystems;
 using Content.Shared.PowerCell.Components;
+using Content.Shared.Storage.EntitySystems;
 using Content.Shared.Tag;
 using Content.Shared.Verbs;
 using Content.Shared.Whitelist;
@@ -81,7 +82,8 @@ public sealed partial class ModSuitSystem : EntitySystem
         SubscribeLocalEvent<ModSuitComponent, GetVerbsEvent<AlternativeVerb>>(OnGetAlternativeVerbs);
         SubscribeLocalEvent<ModSuitComponent, ModSuitToggleDoAfterEvent>(OnOtherUserToggleDoAfter);
         SubscribeLocalEvent<ModSuitComponent, AttemptChangePanelEvent>(OnAttemptChangePanel);
-        SubscribeLocalEvent<ModSuitComponent, InteractUsingEvent>(OnInteractUsing);
+        // Before storage, which would otherwise swallow a module clicked onto a suit that has both.
+        SubscribeLocalEvent<ModSuitComponent, InteractUsingEvent>(OnInteractUsing, before: new[] { typeof(SharedStorageSystem) });
         SubscribeLocalEvent<ModSuitComponent, ExaminedEvent>(OnExamined);
         SubscribeLocalEvent<ModSuitComponent, InventoryRelayedEvent<RefreshMovementSpeedModifiersEvent>>(OnSpeedRefresh);
         SubscribeLocalEvent<ModSuitComponent, InventoryRelayedEvent<DamageModifyEvent>>(OnDamageModify);
@@ -170,7 +172,10 @@ public sealed partial class ModSuitSystem : EntitySystem
         if (!TerminatingOrDeleted(ent)
             && !TerminatingOrDeleted(args.Wearer))
         {
-            if (ent.Comp.State != ModSuitState.Inactive)
+            // Taken off a wearer still sealed in it, which they have to hear about. From the server alone, as its sounds are.
+            if (ent.Comp.State == ModSuitState.Active && _net.IsServer)
+                BreakSeal(ent);
+            else if (ent.Comp.State != ModSuitState.Inactive)
                 ForceDeactivate(ent, true);
 
             RetractAllParts(ent, args.Wearer);
@@ -181,7 +186,12 @@ public sealed partial class ModSuitSystem : EntitySystem
 
     private void OnSuitUnequipAttempt(Entity<ModSuitComponent> ent, ref BeingUnequippedAttemptEvent args)
     {
-        if (ent.Comp.State == ModSuitState.Inactive)
+        if (args.Cancelled || ent.Comp.State == ModSuitState.Inactive)
+            return;
+
+        var ev = new ModSuitSealedUnequipEvent(args.Unequipee, args.UnEquipTarget);
+        RaiseLocalEvent(ent, ref ev);
+        if (ev.Allowed)
             return;
 
         args.Reason = "modsuit-deactivate-first";
@@ -203,6 +213,7 @@ public sealed partial class ModSuitSystem : EntitySystem
 
         ent.Comp.Wearer = wearer;
         ent.Comp.DeployQueue.Clear();
+        CancelSeal(ent);
         Dirty(ent);
 
         if (wearer != null)
@@ -361,15 +372,10 @@ public sealed partial class ModSuitSystem : EntitySystem
                 ("current", GetComplexity(ent)),
                 ("max", theme.ComplexityMax)));
 
-            if (GetBattery(ent) is { } battery)
-            {
-                var percent = (int) MathF.Round(GetCharge(battery) / MathF.Max(1f, battery.Comp.MaxCharge) * 100f);
+            if (GetChargePercent(ent) is { } percent)
                 args.PushMarkup(Loc.GetString("modsuit-examine-charge", ("percent", percent)));
-            }
-            else
-            {
+            else if (ent.Comp.BodyPower == null)
                 args.PushMarkup(Loc.GetString("modsuit-examine-no-core"));
-            }
 
             foreach (var module in ent.Comp.ModulesContainer.ContainedEntities)
             {

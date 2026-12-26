@@ -1,0 +1,63 @@
+# The slime's body parts and markings under a shader of its own (WGProteanVisualsSystem), and no eyes.
+- type: species
+  id: WGProtean
+  name: species-name-protean
+  roundStart: true
+  prototype: MobWGProtean
+  sprites: MobWGProteanSprites
+  defaultSkinTone: "#b8b8b8"
+  markingLimits: MobSlimeMarkingLimits
+  dollPrototype: MobWGProteanDummy
+  skinColoration: AnyColour
+  biotype: Synthetic
+  biotypeLocked: true
+
+# MobSlimeSprites without the eyes.
+- type: speciesBaseSprites
+  id: MobWGProteanSprites
+  sprites:
+    Head: MobSlimeHead
+    Hair: MobHumanoidAnyMarking
+    FacialHair: MobHumanoidAnyMarking
+    Snout: MobHumanoidAnyMarking
+    HeadSide: MobHumanoidAnyMarking
+    HeadTop: MobHumanoidAnyMarking
+    Tail: MobHumanoidAnyMarking
+    TailBehind: MobHumanoidAnyMarking
+    TailOversuit: MobHumanoidAnyMarking
+    Chest: MobSlimeTorso
+    UndergarmentTop: MobHumanoidAnyMarking
+    UndergarmentBottom: MobHumanoidAnyMarking
+    UndergarmentSocks: MobHumanoidAnyMarking
+    Genital: MobHumanoidAnyMarking
+    Penis: MobHumanoidAnyMarking
+    Breasts: MobHumanoidAnyMarking
+    LArm: MobSlimeLArm
+    RArm: MobSlimeRArm
+    LHand: MobSlimeLHand
+    RHand: MobSlimeRHand
+    LLeg: MobSlimeLLeg
+    RLeg: MobSlimeRLeg
+    LFoot: MobSlimeLFoot
+    RFoot: MobSlimeRFoot
+
+- type: speechVerb
+  id: WGProtean
+  name: wg-protean-species-name
+  speechVerbStrings:
+  - wg-protean-speech-verb
+
+- type: damageModifierSet
+  id: WGProtean
+  coefficients:
+    Blunt: 1.2
+    Slash: 1.3
+    Piercing: 1.3
+    Heat: 1.5
+    Shock: 1.5
+    Cold: 0
+    Poison: 0
+    Radiation: 0
+    Cellular: 0
+    Asphyxiation: 0
+    Bloodloss: 0

@@ -38,6 +38,8 @@ wg-law-narcotics-trafficking = Narcotics Trafficking
 wg-law-narcotics-trafficking-text = Growing, cooking, selling or carrying in bulk any controlled narcotic or neuroware build.
 wg-law-unlawful-loading = Unlawful Loading
 wg-law-unlawful-loading-text = Loading neuroware into a synthetic without its consent. Charged together with Assault where it harms them.
+wg-law-unlawful-keeping = Unlawful Keeping
+wg-law-unlawful-keeping-text = Holding a person against their will outside lawful custody, whatever they are made of, or buying or selling one.
 
 wg-law-theft = Theft
 wg-law-theft-text = Taking a person's belongings, thalers or cargo without their consent.

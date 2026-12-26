@@ -12,8 +12,10 @@ installed into the unit and spend the core's charge while they run.
   item slot, behind the wires panel.
 - **Sealing.** `ModSuitSystem` queues deployment and activation one part at a time at the theme's step
   time. A sealed part gains the components in its `ModSealedComponents` registry and shows its sealed
-  sprite through `ModSuitSealedVisuals`; unsealing reverses both. The suit must be inactive before parts
-  deploy or retract, and a suit cannot be removed while active.
+  sprite through `ModSuitSealedVisuals`; unsealing reverses both. A suit cannot be removed while active, unless
+  something allows it (`ModSuitSealedUnequipEvent`), and then its wearer gets the broken seal's alarm. Switching a suit on
+  with plates still in deploys them first and seals once they are all out (`SealAfterDeploy`), so one press does both and a suit
+  never runs with none on; a plate that can't deploy calls it off. A slot the wearer doesn't have is left out.
 - **Power.** The core is a MOD core item with its own power cell slot, so the cell can be swapped while the
   core stays bolted in. The theme and every installed module have an idle/active drain; `ModSuitSystem`
   multiplies the ported numbers by `PowerDrainScale` so they read in TG watts, and a cell takes the TG
@@ -30,8 +32,37 @@ installed into the unit and spend the core's charge while they run.
   any; only piercing protection decides which tier a chestplate is in.
 - **Interface.** `ModSuitWindow` is the older MOD Interface Panel layout: suit and user status, a charge bar,
   the DNA-lock state, cover state, a module table with per-module icons and power/complexity columns, hardware
+  rows for each part and a toggle-all control. It uses the restored `icons.rsi` icon set and sends activate,
+  deploy, toggle, pin and eject messages.
   rows for each part and a toggle-all control. It draws its icons from the shared Font Awesome textures and sends
   activate, deploy, toggle, pin and eject messages.
+- **Patterns.** A `modPattern` (players say "plate") names a theme, four parts, inbuilt modules and the
+  plating tag that teaches it. `patterns.yml` and the plate names are generated from the control units by
+  `Tools/_WG/Modsuits/patterns.py`; run it after adding or changing a control unit (`--check` reports stale
+  output), and `ModPatternTest` fails until you do. `ModSuitSystem.TryReplate` regrows an inactive, retracted
+  suit as another pattern: the old parts and inbuilt modules go, and removable modules the new theme forbids or
+  can't fit leave newest first (never storage modules) into the suit's storage or next to it. Groundwork for
+  Proteans, who grow their own plates.
+- **Body power.** A suit with `BodyPower` set runs on a body instead of a core and shows no power alert: something answers
+  `ModSuitGetBatteryEvent`, `DrainScale` converts joules to whatever that battery holds, nothing recharges it, and it
+  keeps storage of its own, which a storage module replaces while installed if it is larger. Its window goes by its
+  Protean's name, prices modules in nanomass a minute and leaves out the core, AI and MODLink rows. Proteans' harnesses are
+  the only ones.
+- **Armour.** No plate part stops more than a fifth of any damage type, boosters included
+  (`ModArmorModuleSystem.LowestCoefficient`, held by `ModPatternArmourCapTest`). The emergency response suits are exempt.
+  rows for each part and a toggle-all control. It draws its icons from the shared Font Awesome textures and sends
+  activate, deploy, toggle, pin and eject messages.
+
+- **Supply.** Suits come only from Proteans, a player's own or one bonded in a `WGBondedHarness` (Proteans module), so
+  nothing prints, sells or drops a control unit, shell, suit part or
+  core (`ModsuitLockTest`). What sold or dropped a suit hands out its plating instead, and platings and modules
+  stay in research, lathes, uplinks and shops; cargo sells four civilian platings as `WGModsuitKit`. A plating is a
+  child of `WGBaseModsuitPlating`, which adds its examine hint. The `WGModsuitPlating*` ones belong to suits that
+  were never built by hand: they have no construction graph edge, and `patterns.py` lists them in `PLATINGS`.
+  Control units stay as prototypes, since patterns are generated from them and tests build on them, but every one
+  but the bonded harness is `HideSpawnMenu`, and `Resources/migration.yml` turns each into its plating on a loaded map or ship (units with
+  no plating into the hardsuit that replaces them). Loadouts hand out platings to Proteans only, and the
+  emergency-response suit storages hold ERT hardsuits. `ProteanLockTest` holds all three.
 
 Entry points: `ModSuitComponent`, `ModModuleComponent`, `ModPartComponent`, `ModThemePrototype`,
 `ModSuitSystem` (parts, activation, power, modules, UI), the module systems under
@@ -45,8 +76,7 @@ elite, loader and mining) and the Einstein Engines emergency-response suits (Apo
 Praetorian and the engineering, janitorial, leader, medical and security Responsory suits) live in
 `Resources/Prototypes/_WG/Modsuits`. Their sprites stay in the existing `_Goobstation` modsuit RSIs, while
 the Einstein Engines suits use `_EinsteinEngines/Clothing/NanoTrasen/Modsuits`; the module icon set and the
-new themed suit RSIs were imported with their `meta.json` files. A construction kit is sold from the cargo
-console as `WGModsuitKit`, and John Wolfgate stocks the standard, microreactor and plasma cores. GoobStation's
+new themed suit RSIs were imported with their `meta.json` files. GoobStation's
 Waddle, quick-carry, restraint-assist, auto-injector and standing-up support code lives under `Support`,
 adapted to this codebase's status effect, solution and standing systems. PR 7509 added the utility,
 magnetic-harness, kinesis, recycler, projectile-dampener and shooting-assistant module families; its radial
@@ -85,6 +115,7 @@ liberation station on Caelestinus Central. It gives its wearer `ModMagneticHarne
 - [`Content.Shared/_WG/Modsuits/Components/ModPartComponent.cs`](../../../Content.Shared/_WG/Modsuits/Components/ModPartComponent.cs)
 - [`Content.Shared/_WG/Modsuits/Components/ModSealedComponentsComponent.cs`](../../../Content.Shared/_WG/Modsuits/Components/ModSealedComponentsComponent.cs)
 - [`Content.Shared/_WG/Modsuits/Components/ModSuitComponent.cs`](../../../Content.Shared/_WG/Modsuits/Components/ModSuitComponent.cs)
+- [`Content.Shared/_WG/Modsuits/ModPatternPrototype.cs`](../../../Content.Shared/_WG/Modsuits/ModPatternPrototype.cs)
 - [`Content.Shared/_WG/Modsuits/ModSuitEvents.cs`](../../../Content.Shared/_WG/Modsuits/ModSuitEvents.cs)
 - [`Content.Shared/_WG/Modsuits/ModSuitUi.cs`](../../../Content.Shared/_WG/Modsuits/ModSuitUi.cs)
 - [`Content.Shared/_WG/Modsuits/ModThemePrototype.cs`](../../../Content.Shared/_WG/Modsuits/ModThemePrototype.cs)
@@ -140,6 +171,7 @@ liberation station on Caelestinus Central. It gives its wearer `ModMagneticHarne
 - [`Content.Shared/_WG/Modsuits/Systems/ModSuitSystem.cs`](../../../Content.Shared/_WG/Modsuits/Systems/ModSuitSystem.cs)
 - [`Content.Shared/_WG/Modsuits/Systems/ModSuitSystem.Modules.cs`](../../../Content.Shared/_WG/Modsuits/Systems/ModSuitSystem.Modules.cs)
 - [`Content.Shared/_WG/Modsuits/Systems/ModSuitSystem.Parts.cs`](../../../Content.Shared/_WG/Modsuits/Systems/ModSuitSystem.Parts.cs)
+- [`Content.Shared/_WG/Modsuits/Systems/ModSuitSystem.Patterns.cs`](../../../Content.Shared/_WG/Modsuits/Systems/ModSuitSystem.Patterns.cs)
 - [`Content.Shared/_WG/Modsuits/Systems/ModSuitSystem.Power.cs`](../../../Content.Shared/_WG/Modsuits/Systems/ModSuitSystem.Power.cs)
 - [`Content.Shared/_WG/Modsuits/Systems/ModSuitSystem.Ui.cs`](../../../Content.Shared/_WG/Modsuits/Systems/ModSuitSystem.Ui.cs)
 
@@ -169,6 +201,10 @@ liberation station on Caelestinus Central. It gives its wearer `ModMagneticHarne
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/Modsuits/ModJetpackAtmosphereTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Modsuits/ModJetpackAtmosphereTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Modsuits/ModPatternArmourCapTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Modsuits/ModPatternArmourCapTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Modsuits/ModPatternTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Modsuits/ModPatternTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Modsuits/ModReplateTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Modsuits/ModReplateTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Modsuits/ModsuitLockTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Modsuits/ModsuitLockTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Modsuits/ModsuitModulesContentTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Modsuits/ModsuitModulesContentTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Modsuits/ModsuitModuleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Modsuits/ModsuitModuleTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Modsuits/ModSuitWindowTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Modsuits/ModSuitWindowTest.cs)
@@ -190,6 +226,7 @@ liberation station on Caelestinus Central. It gives its wearer `ModMagneticHarne
 - [`Resources/Prototypes/_WG/Modsuits/mod_modules.yml`](../../../Resources/Prototypes/_WG/Modsuits/mod_modules.yml)
 - [`Resources/Prototypes/_WG/Modsuits/modsuit_parts.yml`](../../../Resources/Prototypes/_WG/Modsuits/modsuit_parts.yml)
 - [`Resources/Prototypes/_WG/Modsuits/neck_harness.yml`](../../../Resources/Prototypes/_WG/Modsuits/neck_harness.yml)
+- [`Resources/Prototypes/_WG/Modsuits/patterns.yml`](../../../Resources/Prototypes/_WG/Modsuits/patterns.yml)
 - [`Resources/Prototypes/_WG/Modsuits/research.yml`](../../../Resources/Prototypes/_WG/Modsuits/research.yml)
 - [`Resources/Prototypes/_WG/Modsuits/shaders.yml`](../../../Resources/Prototypes/_WG/Modsuits/shaders.yml)
 - [`Resources/Prototypes/_WG/Modsuits/suits.yml`](../../../Resources/Prototypes/_WG/Modsuits/suits.yml)
@@ -201,6 +238,8 @@ liberation station on Caelestinus Central. It gives its wearer `ModMagneticHarne
 
 - [`Resources/Locale/en-US/_WG/Modsuits/modsuit.ftl`](../../../Resources/Locale/en-US/_WG/Modsuits/modsuit.ftl)
 - [`Resources/Locale/en-US/_WG/Modsuits/neck-harness.ftl`](../../../Resources/Locale/en-US/_WG/Modsuits/neck-harness.ftl)
+- [`Resources/Locale/en-US/_WG/Modsuits/patterns.ftl`](../../../Resources/Locale/en-US/_WG/Modsuits/patterns.ftl)
+- [`Resources/Locale/en-US/_WG/Modsuits/platings.ftl`](../../../Resources/Locale/en-US/_WG/Modsuits/platings.ftl)
 
 ### Textures
 
@@ -211,6 +250,10 @@ liberation station on Caelestinus Central. It gives its wearer `ModMagneticHarne
 
 - [`Resources/ServerInfo/_WG/Modsuits/Guidebook/Modsuits.md`](../../../Resources/ServerInfo/_WG/Modsuits/Guidebook/Modsuits.md)
 
+### Tools
+
+- [`Tools/_WG/Modsuits/patterns.py`](../../../Tools/_WG/Modsuits/patterns.py)
+
 ## Non-modular edits
 
 - [`Content.Client/Movement/Systems/JetpackSystem.cs`](../../../Content.Client/Movement/Systems/JetpackSystem.cs)
@@ -218,7 +261,9 @@ liberation station on Caelestinus Central. It gives its wearer `ModMagneticHarne
   - a MOD jetpack module sits inside the suit, so use the wearer's body for position and velocity.
 - [`Content.Server/_EE/Carrying/CarryingSystem.cs`](../../_EE/Carrying/CarryingSystem.cs): the quick-carry module shortens the pickup
 - [`Content.Server/Atmos/EntitySystems/FlammableSystem.cs`](../../Atmos/EntitySystems/FlammableSystem.cs): the plasma stabilizer module filters gas ignition.
-- [`Content.Server/Clothing/Systems/ChameleonClothingSystem.cs`](../../Clothing/Systems/ChameleonClothingSystem.cs): shared base forwards chameleon changes
+- [`Content.Server/Clothing/Systems/ChameleonClothingSystem.cs`](../../Clothing/Systems/ChameleonClothingSystem.cs)
+  - shared base forwards chameleon changes
+  - its own look is always allowed, as modsuits are hidden from the spawn menu and would get no menu
 - [`Content.Server/Movement/Systems/JetpackSystem.cs`](../../Movement/Systems/JetpackSystem.cs): the ion jetpack module burns the suit core, not a gas tank
 - [`Content.Server/Radio/EntitySystems/RadioSystem.cs`](../../Radio/EntitySystems/RadioSystem.cs)
   - glove translator
@@ -247,9 +292,22 @@ liberation station on Caelestinus Central. It gives its wearer `ModMagneticHarne
 - [`Resources/Audio/_Goobstation/Items/Modsuit/sonic_jackhammer.ogg`](../../../Resources/Audio/_Goobstation/Items/Modsuit/sonic_jackhammer.ogg): MODsuit module sounds ported from GoobStation.
 - [`Resources/Audio/_Goobstation/Machines/ErrorBeep2.wav`](../../../Resources/Audio/_Goobstation/Machines/ErrorBeep2.wav): MODsuit module sounds ported from GoobStation.
 - [`Resources/Audio/_Goobstation/Machines/MaxTempAlertCut.wav`](../../../Resources/Audio/_Goobstation/Machines/MaxTempAlertCut.wav): MODsuit module sounds ported from GoobStation.
+- [`Resources/migration.yml`](../../../Resources/migration.yml)
+  - control units became platings; was WGAsfClothingModsuitAegis
+  - control units became platings; was WGAsfClothingModsuitAegisPowerCell
+  - control units became platings; was WGAsfClothingModsuitField
+  - control units became platings; was WGAsfClothingModsuitFieldPowerCell
+  - modsuits come only from Proteans, so control units load as their platings
+- [`Resources/Prototypes/_Goobstation/Catalog/Cargo/cargo_science.yml`](../../../Resources/Prototypes/_Goobstation/Catalog/Cargo/cargo_science.yml): cargo no longer sells MOD cores
+- [`Resources/Prototypes/_Goobstation/Catalog/selectable_sets.yml`](../../../Resources/Prototypes/_Goobstation/Catalog/selectable_sets.yml): the selector offers the plating instead of the suit
 - [`Resources/Prototypes/_Goobstation/Recipes/Lathes/robotics.yml`](../../../Resources/Prototypes/_Goobstation/Recipes/Lathes/robotics.yml): MODsuit recipes moved to _WG/Modsuits.
 - [`Resources/Prototypes/_Goobstation/tags.yml`](../../../Resources/Prototypes/_Goobstation/tags.yml): MODsuit tags moved to _WG/Modsuits.
+- [`Resources/Prototypes/_Mono/Catalogs/selectable_sets.yml`](../../../Resources/Prototypes/_Mono/Catalogs/selectable_sets.yml)
+  - the selector offers the plating instead of the suit
+  - modsuits come only from Proteans, so the kit holds the plating
+- [`Resources/Prototypes/_Mono/Catalogs/uplink_catalog.yml`](../../../Resources/Prototypes/_Mono/Catalogs/uplink_catalog.yml): sells the Rogue plating, under its own name, instead of the suit
 - [`Resources/Prototypes/_Mono/Entities/Clothing/Back/modsuit.yml`](../../../Resources/Prototypes/_Mono/Entities/Clothing/Back/modsuit.yml)
+  - modsuits come only from Proteans
   - the native module system owns the suit parts
   - premade suits come with basic modules, crafted ones come empty
   - a MOD core replaces the power cell
@@ -262,22 +320,43 @@ liberation station on Caelestinus Central. It gives its wearer `ModMagneticHarne
   - the rsi only has the default and vox states, so other species drew an error sprite
   - helmet lights cannot be toggled on a worn suit; the flashlight module provides light
   - the rsi only has the default, vox and vulpkanin states, so other species drew an error sprite
+  - plates stop at most a fifth, was 0.5
 - [`Resources/Prototypes/_Mono/Entities/Clothing/OuterClothing/modsuit.yml`](../../../Resources/Prototypes/_Mono/Entities/Clothing/OuterClothing/modsuit.yml)
   - MODsuit parts use the native module system.
   - the rsi only has the default and vox states, so sealed species drew an error sprite
   - heavy MODsuit chestplates add at most 5% on top of the control unit's 5%
+  - a plate stops at most a fifth, so it adds no slowdown; was 0.95
+  - plates stop at most a fifth, was 0.5
+  - plates stop at most a fifth, was 0.4
+  - plates stop at most a fifth, was 0.75
+  - plates stop at most a fifth, was 0.45
+  - plates stop at most a fifth, was 0.3
+  - plates stop at most a fifth, was 0.55
+  - plates stop at most a fifth, was 0.35
+  - plates stop at most a fifth, was 0.525
+  - plates stop at most a fifth, was 0.2
   - light MODsuit chestplates add no slowdown; the control unit supplies the 5% cap
   - the native module system sets its own sealed appearance
   - the rsi has no resomi state, so sealed Resomi drew an error sprite
+  - plates stop at most a fifth, was 0.65
+  - plates stop at most a fifth, was 0.1
+  - plates stop at most a fifth, was 0.6
 - [`Resources/Prototypes/_Mono/Entities/Clothing/Shoes/modsuit.yml`](../../../Resources/Prototypes/_Mono/Entities/Clothing/Shoes/modsuit.yml)
   - MODsuit parts use the native module system.
   - the native module system sets its own sealed appearance
   - MODsuit boots add no slowdown; the chestplate and control unit carry the suit's cap
-- [`Resources/Prototypes/_Mono/Loadouts/MedicalDispatch/bags.yml`](../../../Resources/Prototypes/_Mono/Loadouts/MedicalDispatch/bags.yml)
-  - Adjust price for loadouts
-  - Add sanitater and standard modsuit to loadouts
+- [`Resources/Prototypes/_Mono/Loadouts/MedicalDispatch/bags.yml`](../../../Resources/Prototypes/_Mono/Loadouts/MedicalDispatch/bags.yml): Adjust price for loadouts
+- [`Resources/Prototypes/_Mono/Recipes/Lathes/clothing-modsuit.yml`](../../../Resources/Prototypes/_Mono/Recipes/Lathes/clothing-modsuit.yml): prints the plating instead of the suit
+- [`Resources/Prototypes/_Mono/Recipes/Lathes/Factions/equipment_ussp.yml`](../../../Resources/Prototypes/_Mono/Recipes/Lathes/Factions/equipment_ussp.yml): prints the plating instead of the suit
+- [`Resources/Prototypes/_Mono/Research/USSP/ussp_suits.yml`](../../../Resources/Prototypes/_Mono/Research/USSP/ussp_suits.yml): unlocks platings instead of suits
+- [`Resources/Prototypes/_NF/Catalog/Fills/Crates/expeditions_loot.yml`](../../../Resources/Prototypes/_NF/Catalog/Fills/Crates/expeditions_loot.yml): modsuits come only from Proteans, so the crate holds the hardsuit
 - [`Resources/Prototypes/_NF/Catalog/VendingMachines/Inventories/weaponryworks.yml`](../../../Resources/Prototypes/_NF/Catalog/VendingMachines/Inventories/weaponryworks.yml): the gun-catching harness for people without a modsuit
-- [`Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml`](../../../Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml): Add sanitater and standard modsuit to loadouts
+- [`Resources/Prototypes/_NF/Entities/Markers/Spawners/Random/dungeon_items_engineering.yml`](../../../Resources/Prototypes/_NF/Entities/Markers/Spawners/Random/dungeon_items_engineering.yml): modsuits come only from Proteans, so dungeons drop the plating
+- [`Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml`](../../../Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml): Add the sanitater plating to loadouts
+- [`Resources/Prototypes/_NF/Recipes/Lathes/clothing-eva.yml`](../../../Resources/Prototypes/_NF/Recipes/Lathes/clothing-eva.yml): prints the hardsuit it is named for, not the modsuit
+- [`Resources/Prototypes/_NF/Research/industrial.yml`](../../../Resources/Prototypes/_NF/Research/industrial.yml): shells, parts and cores are no longer researched
+- [`Resources/Prototypes/Catalog/Fills/Lockers/engineer.yml`](../../../Resources/Prototypes/Catalog/Fills/Lockers/engineer.yml): modsuits come only from Proteans, so lockers hold the hardsuit
+- [`Resources/Prototypes/Catalog/Fills/Lockers/suit_storage.yml`](../../../Resources/Prototypes/Catalog/Fills/Lockers/suit_storage.yml): modsuits come only from Proteans, so suit storage holds the hardsuit
 - [`Resources/Prototypes/Entities/Objects/Power/powercells.yml`](../../../Resources/Prototypes/Entities/Objects/Power/powercells.yml)
   - MODsuit cores reject medium power cages.
   - MODsuit cores reject high power cages.
@@ -285,6 +364,7 @@ liberation station on Caelestinus Central. It gives its wearer `ModMagneticHarne
   - module recipes
   - plating recipes
 - [`Resources/Prototypes/Entities/Structures/Power/chargers.yml`](../../../Resources/Prototypes/Entities/Structures/Power/chargers.yml): TG-scaled MOD cells need a high fixed rate, and this charger has no upgrades
+- [`Resources/Prototypes/Recipes/Lathes/Packs/robotics.yml`](../../../Resources/Prototypes/Recipes/Lathes/Packs/robotics.yml): shells, parts and cores are no longer printed
 - [`Resources/Textures/_EinsteinEngines/Clothing/NanoTrasen/Modsuits/`](../../../Resources/Textures/_EinsteinEngines/Clothing/NanoTrasen/Modsuits/): Einstein Engines emergency-response MODsuit sprites, ported from GoobStation along with their meta.json files.
 - [`Resources/Textures/_Goobstation/Clothing/Back/Modsuits/brigmed.rsi/`](../../../Resources/Textures/_Goobstation/Clothing/Back/Modsuits/brigmed.rsi/): MODsuit sprites ported from GoobStation.
 - [`Resources/Textures/_Goobstation/Clothing/Hands/Modsuits/brigmed.rsi/`](../../../Resources/Textures/_Goobstation/Clothing/Hands/Modsuits/brigmed.rsi/): MODsuit sprites ported from GoobStation.

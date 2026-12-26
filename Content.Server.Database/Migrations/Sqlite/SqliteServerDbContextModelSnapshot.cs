@@ -943,6 +943,43 @@ namespace Content.Server.Database.Migrations.Sqlite
                         .HasColumnType("INTEGER")
                         .HasColumnName("body_rig_underwear");
 
+                    b.Property<bool>("BondedFound")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("bonded_found");
+
+                    b.Property<string>("BondedFoundPlates")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("bonded_found_plates");
+
+                    b.Property<string>("BondedLost")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("bonded_lost");
+
+                    b.Property<string>("BondedModules")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("bonded_modules");
+
+                    b.Property<int>("BondedNeglect")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("bonded_neglect");
+
+                    b.Property<string>("BondedPlate")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("bonded_plate");
+
+                    b.Property<string>("BondedPlates")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("bonded_plates");
+
+                    b.Property<bool>("BondedSuit")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("bonded_suit");
+
                     b.Property<string>("CharacterName")
                         .IsRequired()
                         .HasColumnType("TEXT")
@@ -1070,6 +1107,18 @@ namespace Content.Server.Database.Migrations.Sqlite
                     b.Property<int>("PreferenceUnavailable")
                         .HasColumnType("INTEGER")
                         .HasColumnName("pref_unavailable");
+
+                    b.Property<string>("ProteanAccent")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("protean_accent");
+
+                    b.Property<int>("ProteanBody")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("protean_body");
+
+                    b.Property<int>("ProteanPuddle")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("protean_puddle");
 
                     b.Property<string>("ScreamVoice")
                         .IsRequired()

@@ -1,0 +1,200 @@
+- type: wgProteanDiet
+  id: WGProtean
+  materials:
+    Steel:
+      mass: 0.1
+    Glass:
+      mass: 0.05
+      trace: WGStatusEffectProteanLimber
+    Plasteel:
+      mass: 0.15
+      trace: WGStatusEffectProteanHardened
+    Silver:
+      mass: 0.05
+      trace: WGStatusEffectProteanConductive
+    Gold:
+      mass: 0.05
+      trace: WGStatusEffectProteanConductive
+    Plasma:
+      mass: 0.15
+      trace: WGStatusEffectProteanSurging
+    Uranium:
+      mass: 0.1
+      trace: WGStatusEffectProteanSustaining
+    Plastic:
+      mass: 0.02
+    Cloth:
+      mass: 0.02
+    Wood:
+      mass: 0.02
+
+- type: entity
+  id: WGProteanSlurry
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Clickable
+  - type: Transform
+    noRot: true
+  - type: Sprite
+    drawdepth: Puddles
+    layers:
+    - sprite: _WG/Proteans/spill.rsi
+      state: spill
+      color: "#9aa2acd0"
+  - type: Physics
+    bodyType: Static
+  - type: Fixtures
+    fixtures:
+      slurry:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.4,-0.4,0.4,0.4"
+        mask:
+        - ItemMask
+        layer:
+        - SlipLayer
+        hard: false
+  - type: StepTrigger
+    requiredTriggeredSpeed: 0
+    ignoreWeightless: true
+  - type: WGProteanSlurry
+
+# Traces: what a material leaves behind for ten minutes.
+- type: entity
+  parent: MobStatusEffectBase
+  id: WGStatusEffectProteanTraceBase
+  abstract: true
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: StatusEffect
+    whitelist:
+      components:
+      - WGNanomass
+  - type: WGProteanTrace
+
+- type: entity
+  parent: WGStatusEffectProteanTraceBase
+  id: WGStatusEffectProteanLimber
+  components:
+  - type: WGProteanTrace
+    name: wg-protean-trace-glass-name
+    description: wg-protean-trace-glass-desc
+    shift: 0.5
+
+- type: entity
+  parent: WGStatusEffectProteanTraceBase
+  id: WGStatusEffectProteanHardened
+  components:
+  - type: WGProteanTrace
+    name: wg-protean-trace-plasteel-name
+    description: wg-protean-trace-plasteel-desc
+    damage: 0.8
+
+- type: entity
+  parent: WGStatusEffectProteanTraceBase
+  id: WGStatusEffectProteanConductive
+  components:
+  - type: WGProteanTrace
+    name: wg-protean-trace-conductive-name
+    description: wg-protean-trace-conductive-desc
+    modules: 0.6
+
+- type: entity
+  parent: WGStatusEffectProteanTraceBase
+  id: WGStatusEffectProteanSurging
+  components:
+  - type: WGProteanTrace
+    name: wg-protean-trace-plasma-name
+    description: wg-protean-trace-plasma-desc
+    heal: 3
+    heat: 1.5
+
+- type: entity
+  parent: WGStatusEffectProteanTraceBase
+  id: WGStatusEffectProteanSustaining
+  components:
+  - type: WGProteanTrace
+    name: wg-protean-trace-uranium-name
+    description: wg-protean-trace-uranium-desc
+    upkeep: 0.5
+    glow: "#8cff8c"
+    glowRadius: 1.5
+
+- type: alert
+  id: WGProteanMass
+  icons:
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: mass0
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: mass1
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: mass2
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: mass3
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: mass4
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: mass5
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: mass6
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: mass7
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: mass8
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: mass9
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: mass10
+  name: wg-protean-mass-alert-name
+  description: wg-protean-mass-alert-desc
+  minSeverity: 0
+  maxSeverity: 10
+
+- type: alert
+  id: WGProteanMassLow
+  icons:
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: mass-low
+  name: wg-protean-mass-low-name
+  description: wg-protean-mass-low-desc
+
+# The same figure for whoever wears a Protean, bonded or not, in place of the suit's power gauge.
+- type: alert
+  id: WGProteanSuitMass
+  icons:
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: mass0
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: mass1
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: mass2
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: mass3
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: mass4
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: mass5
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: mass6
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: mass7
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: mass8
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: mass9
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: mass10
+  name: wg-protean-suit-mass-alert-name
+  description: wg-protean-suit-mass-alert-desc
+  minSeverity: 0
+  maxSeverity: 10
+
+# Every trace at once; its description lists the ones that are running (AlertControl.Proteans.cs).
+- type: alert
+  id: WGProteanTraces
+  icons:
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: traces
+  name: wg-protean-traces-alert-name
+  description: wg-protean-traces-alert-desc

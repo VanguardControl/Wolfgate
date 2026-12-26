@@ -56,7 +56,8 @@ namespace Content.Server.Bed
         private void OnUnstrapped(Entity<HealOnBuckleComponent> bed, ref UnstrappedEvent args)
         {
             _actionsSystem.RemoveAction(args.Buckle, bed.Comp.SleepAction);
-            _sleepingSystem.TryWaking(args.Buckle.Owner);
+            if (!HasComp<Content.Shared._WG.Proteans.WGProteanControlledComponent>(args.Buckle.Owner)) // WOLFGATE(Proteans): a Protean walking a sleeping host out of bed doesn't wake them
+                _sleepingSystem.TryWaking(args.Buckle.Owner);
             RemComp<HealOnBuckleHealingComponent>(bed);
         }
 

@@ -334,6 +334,7 @@ namespace Content.Client.Lobby.UI
             InitializeCombatMusic(); // WOLFGATE(CombatMusic)
             InitializeSizePercent(); // WOLFGATE(Humanoid): typed percentages for height and width
             InitializeBloodColour(); // WOLFGATE(BloodColour)
+            InitializeProteanLook(); // WOLFGATE(Proteans)
             InitializeBloodChemistry(); // WOLFGATE(BloodChemistry)
 
             #endregion Sex
@@ -1404,6 +1405,7 @@ namespace Content.Client.Lobby.UI
             SpriteView.SetEntity(PreviewDummy);
             _entManager.System<MetaDataSystem>().SetEntityName(PreviewDummy, Profile.Name);
             SetBodyRigDirection(); // WOLFGATE(BodyRig): a custom body's anchors follow the preview's facing
+            UpdateProteanPreview(); // WOLFGATE(Proteans): its dolls change with the preview
             ShowVisorMood(); // WOLFGATE(RaceProtogen): the mood being edited stays on the new doll
 
             // Check and set the dirty flag to enable the save/reset buttons as appropriate.
@@ -1475,6 +1477,7 @@ namespace Content.Client.Lobby.UI
             UpdateSpeechVoiceControls(); // WOLFGATE(Voice)
             UpdateCombatMusicControls(); // WOLFGATE(CombatMusic)
             UpdateBloodColour(); // WOLFGATE(BloodColour)
+            UpdateProteanLook(); // WOLFGATE(Proteans)
             UpdateSaveButton();
             UpdateMarkings();
             // WOLFGATE(Genitals) START: sync the anatomy tab and doll with the loaded profile
@@ -1607,6 +1610,7 @@ namespace Content.Client.Lobby.UI
                 return;
 
             _entManager.System<HumanoidAppearanceSystem>().LoadProfile(PreviewDummy, Profile);
+            UpdateProteanPreview(); // WOLFGATE(Proteans): its dolls change with the preview
 
             // Check and set the dirty flag to enable the save/reset buttons as appropriate.
             SetDirty();
@@ -2185,6 +2189,7 @@ namespace Content.Client.Lobby.UI
             UpdateLegStyle(); // WOLFGATE(LegStyle): legs the new species lacks fall back to its own
             UpdateAugments(); // WOLFGATE(Augments): augments the new species can't take are dropped
             UpdateTypingBubble(); // WOLFGATE(TypingBubble): the species' own bubble changes with it
+            UpdateProteanLook(); // WOLFGATE(Proteans): only Proteans have these controls
             UpdateBodyRigStats(); // WOLFGATE(BodyRig): a species has a size of its own
             // WOLFGATE(Humanoid) START: keep the species picker and dropdown in step, drop hair the new species lacks
             EnforceSpeciesHair();
@@ -2817,6 +2822,7 @@ namespace Content.Client.Lobby.UI
                     .WithBankBalance(oldProfile.BankBalance) // Frontier: no free money (enforce import, don't care about import)
                     .WithPersistentData(oldProfile.Flags, oldProfile.Components, oldProfile.Items); // Mono: no becoming God either
                 profile = profile.WithAugmentsOf(oldProfile); // WOLFGATE(Augments): bought augments stay like the bank, or the import would sell them back
+                profile = profile.WithBondedSuit(oldProfile.BondedSuit); // WOLFGATE(Proteans): a bought bonded suit stays too, or the import would sell it back
                 SetProfile(profile, CharacterSlot);
 
                 // WOLFGATE(Augments) START: compare with the saved slot, as kept unsaved augment picks can equal the old profile

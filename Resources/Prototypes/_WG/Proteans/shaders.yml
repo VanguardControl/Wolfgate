@@ -1,0 +1,33 @@
+# One shader a look. WGProteanVisualsSystem makes one instance for each step of damage, shared by every Protean at it.
+- type: shader
+  id: WGProteanBodyPot
+  kind: source
+  path: "/Textures/_WG/Proteans/Shaders/body_pot.swsl"
+  params:
+    hurt: 0.0
+    time: 3.0
+    glitter: 0.0
+
+- type: shader
+  id: WGProteanBodyQuicksilver
+  kind: source
+  path: "/Textures/_WG/Proteans/Shaders/body_quicksilver.swsl"
+  params:
+    hurt: 0.0
+    time: 3.0
+    glitter: 0.0
+
+- type: shader
+  id: WGProteanBodySwarm
+  kind: source
+  path: "/Textures/_WG/Proteans/Shaders/body_swarm.swsl"
+  params:
+    hurt: 0.0
+    time: 3.0
+    glitter: 0.0
+
+# Every growing plate has its own, for the moment it takes.
+- type: shader
+  id: WGProteanPlateGrow
+  kind: source
+  path: "/Textures/_WG/Proteans/Shaders/grow.swsl"

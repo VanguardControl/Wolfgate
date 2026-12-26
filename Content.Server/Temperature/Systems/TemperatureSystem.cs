@@ -145,7 +145,10 @@ public sealed partial class TemperatureSystem : EntitySystem
         if (!ignoreHeatResistance)
         {
             var ev = new ModifyChangedTemperatureEvent(heatAmount);
-            RaiseLocalEvent(uid, ev);
+            // WOLFGATE(Proteans) START: a worn Protean is as insulated as its host
+            // RaiseLocalEvent(uid, ev);
+            RaiseLocalEvent(WgProteanHeatBody(uid), ev);
+            // WOLFGATE END
             heatAmount = ev.TemperatureDelta;
         }
 

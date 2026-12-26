@@ -1,4 +1,4 @@
-# WOLFGATE(Modsuits): basic MODsuit modules sold in the uplink.
+# WOLFGATE(Modsuits): basic MODsuit modules and antagonist platings sold in the uplink.
 
 - type: listing
   id: UplinkModsuitModuleJetpack
@@ -93,5 +93,37 @@
   productEntity: ModsuitModuleJumpJet
   cost:
     Telecrystal: 10
+  categories:
+  - UplinkWearables
+
+- type: listing
+  id: WGUplinkModsuitPlatingSyndicate
+  productEntity: WGModsuitPlatingSyndicate
+  cost:
+    Telecrystal: 25
+  categories:
+  - UplinkWearables
+
+- type: listing
+  id: WGUplinkModsuitPlatingContractor
+  productEntity: WGModsuitPlatingContractor
+  cost:
+    Telecrystal: 30
+  categories:
+  - UplinkWearables
+
+- type: listing
+  id: WGUplinkModsuitPlatingElite
+  productEntity: WGModsuitPlatingElite
+  cost:
+    Telecrystal: 40
+  categories:
+  - UplinkWearables
+
+- type: listing
+  id: WGUplinkModsuitPlatingCorporate
+  productEntity: WGModsuitPlatingCorporate
+  cost:
+    Telecrystal: 40
   categories:
   - UplinkWearables

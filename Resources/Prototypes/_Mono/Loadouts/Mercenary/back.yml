@@ -31,6 +31,13 @@
 - type: loadout
   id: MercenaryClothingModsuitSecurityPowerCell # Only to CC guards
   price: 0
-  equipment:
-    back: ClothingModsuitSecurityPowerCell
+# WOLFGATE(Proteans) START: modsuits come only from Proteans, so a Protean takes the plating instead
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: WGEffectSpeciesProtean
+  inhand:
+  - ModsuitPlatingSecurity
+#  equipment:
+#    back: ClothingModsuitSecurityPowerCell
+# WOLFGATE END
 

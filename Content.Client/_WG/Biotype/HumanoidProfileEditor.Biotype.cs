@@ -80,7 +80,13 @@ public sealed partial class HumanoidProfileEditor
             grouped.Group = _wgBiotypeGroup;
         }
 
-        if (_wgBiotypeButtons.TryGetValue(WGBiotypeRules.Resolve(Profile.Biotype, species), out var button))
+        var effective = WGBiotypeRules.Resolve(Profile.Biotype, species);
+        foreach (var (biotype, other) in _wgBiotypeButtons)
+        {
+            other.Disabled = species.BiotypeLocked && biotype != effective;
+        }
+
+        if (_wgBiotypeButtons.TryGetValue(effective, out var button))
             button.Pressed = true; // the group unpresses the other
     }
 

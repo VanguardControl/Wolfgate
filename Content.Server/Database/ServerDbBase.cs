@@ -10,6 +10,7 @@ using Content.Server._Mono.Company;
 using Content.Server._WG.EmoteVoices; // WOLFGATE(EmoteVoices)
 using Content.Server._WG.Genitals; // WOLFGATE(Genitals)
 using Content.Server._WG.Prototypes; // WOLFGATE(Prototypes)
+using Content.Server._WG.Proteans; // WOLFGATE(Proteans)
 using Content.Server._WG.CustomItems; // WOLFGATE(CustomItems)
 using Content.Server.Administration.Logs;
 using Content.Server.Administration.Managers;
@@ -18,6 +19,7 @@ using Content.Shared._Mono.Company;
 using Content.Shared._WG.Augments; // WOLFGATE(Augments)
 using Content.Shared._WG.Biotype; // WOLFGATE(Biotype)
 using Content.Shared._WG.BloodColour; // WOLFGATE(BloodColour)
+using Content.Shared._WG.Proteans; // WOLFGATE(Proteans)
 using Content.Shared._WG.BloodChemistry; // WOLFGATE(BloodChemistry)
 using Content.Shared._WG.ChatFont; // WOLFGATE(ChatFont)
 using Content.Shared._WG.CombatMusic; // WOLFGATE(CombatMusic)
@@ -382,6 +384,10 @@ namespace Content.Server.Database
                 AugmentUnlocks = WGAugmentRules.UnlocksFromStored(profile.AugmentUnlocks), // WOLFGATE(Augments)
                 AugmentFound = WGAugmentRules.FoundFromStored(profile.AugmentUnlocks), // WOLFGATE(Augments)
                 BloodColor = WGBloodColourRules.FromStored(profile.BloodColor), // WOLFGATE(BloodColour)
+                ProteanAccent = WGBloodColourRules.FromStored(profile.ProteanAccent), // WOLFGATE(Proteans)
+                ProteanPuddle = (WGProteanPuddle) profile.ProteanPuddle, // WOLFGATE(Proteans)
+                ProteanBody = (WGProteanBody) profile.ProteanBody, // WOLFGATE(Proteans)
+                BondedSuit = WGBondedSuitStore.FromStored(profile), // WOLFGATE(Proteans)
                 BloodChemistry = WGBloodChemistryRules.FromStored(profile.BloodChemistry), // WOLFGATE(BloodChemistry)
                 ChatFont = WGChatFontRules.FromStored(profile.ChatFont), // WOLFGATE(ChatFont)
                 VoiceColor = profile.VoiceColor, // WOLFGATE(ChatFormatting)
@@ -456,6 +462,10 @@ namespace Content.Server.Database
             // WOLFGATE END
             profile.AugmentUnlocks = WGAugmentRules.ToStored(humanoid.AugmentUnlocks, humanoid.AugmentFound); // WOLFGATE(Augments)
             profile.BloodColor = WGBloodColourRules.ToStored(humanoid.BloodColor); // WOLFGATE(BloodColour)
+            profile.ProteanAccent = WGBloodColourRules.ToStored(humanoid.ProteanAccent); // WOLFGATE(Proteans)
+            profile.ProteanPuddle = (int) humanoid.ProteanPuddle; // WOLFGATE(Proteans)
+            profile.ProteanBody = (int) humanoid.ProteanBody; // WOLFGATE(Proteans)
+            WGBondedSuitStore.ToStored(humanoid.BondedSuit, profile); // WOLFGATE(Proteans)
             profile.BloodChemistry = WGBloodChemistryRules.ToStored(humanoid.BloodChemistry); // WOLFGATE(BloodChemistry)
             profile.ChatFont = WGChatFontRules.ToStored(humanoid.ChatFont); // WOLFGATE(ChatFont)
             profile.VoiceColor = humanoid.VoiceColor; // WOLFGATE(ChatFormatting)

@@ -342,6 +342,8 @@
                                               ToolTip="{Loc 'wg-leg-style-digitigrade-tooltip'}" Visible="False" />
                                     <!-- WOLFGATE(BloodColour): blood colour toggle and picker, filled in by HumanoidProfileEditor.BloodColour.cs -->
                                     <BoxContainer Name="BloodColourContainer" Orientation="Vertical" HorizontalExpand="True" />
+                                    <!-- WOLFGATE(Proteans): a Protean's look, accent and puddle with dolls that show them, filled in by HumanoidProfileEditor.Proteans.cs -->
+                                    <BoxContainer Name="ProteanLookContainer" Orientation="Vertical" HorizontalExpand="True" Visible="False" />
                                     <!-- WOLFGATE(BloodChemistry): blood chemistry dropdown, filled in by HumanoidProfileEditor.BloodChemistry.cs -->
                                     <BoxContainer Name="BloodChemistryContainer" Orientation="Vertical" HorizontalExpand="True" Visible="False" />
                                 </BoxContainer>
@@ -369,7 +371,8 @@
                             </BoxContainer>
                         </PanelContainer>
                         <!-- Eyes -->
-                        <PanelContainer StyleClasses="CreatorCard" HorizontalExpand="True">
+                        <!-- WOLFGATE(Proteans): named, as a Protean has no eyes to colour -->
+                        <PanelContainer Name="EyeCard" StyleClasses="CreatorCard" HorizontalExpand="True">
                             <BoxContainer Orientation="Vertical" SeparationOverride="6">
                                 <Label Text="{Loc 'humanoid-profile-editor-eyes-label'}" StyleClasses="CreatorHeading" />
                                 <humanoid:EyeColorPicker Name="EyeColorPicker" />

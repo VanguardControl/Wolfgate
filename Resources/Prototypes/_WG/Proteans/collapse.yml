@@ -1,0 +1,76 @@
+# What a collapsed Protean can do, how a rebuilt one fares, and the shimmer emote.
+- type: entity
+  id: ActionWGProteanLurch
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: WorldTargetAction
+    icon:
+      sprite: _WG/Proteans/actions.rsi
+      state: lurch
+    itemIconStyle: NoItem
+    useDelay: 5
+    checkCanAccess: false
+    checkCanInteract: false
+    range: 0
+    event: !type:WGProteanLurchActionEvent
+
+- type: entity
+  parent: WGStatusEffectProteanTraceBase
+  id: WGStatusEffectProteanFresh
+  components:
+  - type: StatusEffectAlert
+    alert: WGProteanFresh
+  - type: WGProteanTrace
+    damage: 2
+    speed: 0.6
+
+- type: alert
+  id: WGProteanFresh
+  icons:
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: fresh
+  name: wg-protean-fresh-name
+  description: wg-protean-fresh-desc
+
+# How full of the mass it needs a collapsed Protean's seed is; its clock is set by WGProteanCollapseSystem.
+- type: alert
+  id: WGProteanSeed
+  icons:
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: seed0
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: seed1
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: seed2
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: seed3
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: seed4
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: seed5
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: seed6
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: seed7
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: seed8
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: seed9
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: seed10
+  name: wg-protean-seed-alert-name
+  description: wg-protean-seed-alert-desc
+  minSeverity: 0
+  maxSeverity: 10
+
+- type: emote
+  id: WGShimmer
+  name: wg-protean-shimmer-name
+  category: General
+  available: false
+  icon: Interface/Emotes/chime.png
+  chatMessages: [ "wg-protean-shimmer-msg" ]
+  chatTriggers:
+  - shimmer
+  - shimmers
+  - shimmering
