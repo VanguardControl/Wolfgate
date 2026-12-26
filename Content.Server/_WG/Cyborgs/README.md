@@ -128,7 +128,7 @@ itself, the gripper, carried mech gear, harpoon guns, rope and anchor eyes, modu
   A core on an NPC encounter hull (`WGNoGhostRolesComponent` on the grid) is never reopened; one rebuilt there by a
   ship repair loses its ghost role as it spawns (`WGNoGhostRolesSystem`), and the check takes off any left over.
 - **Leaving a core** (`WGAiCoreExitSystem`): an AI right-clicks its own core, or the cyborg it is out in, and picks Leave Core. A
-  window (`WGAiLeaveEui`) says what becomes of the player and of the AI's role, and its button has to be pressed twice. The entry is there in any
+  window (`WGAiLeaveEui`) says what becomes of the player and of the AI's role, and its button has to be pressed twice. If the text has changed by then, the answer is refused and the new text shown. The entry is there in any
   core, also a loose one or one without power: the AI looks out of such a core, so it is in the middle of the screen. A
   player who becomes a ghost can't return to that mind, but once the core is open to ghosts again they can take its ghost
   role like anyone else, as a new character. No action on the bar of an AI or a cyborg ends its role
@@ -138,9 +138,11 @@ itself, the gripper, carried mech gear, harpoon guns, rope and anchor eyes, modu
   ship alongside block sight; only ships within the view are asked. A camera whose AI wire is cut stays dark when its
   power comes back (`SurveillanceCameraSystem.WGAiWire`).
 - **Shocking a door** (`WGAiShockSystem`): the door buzzes for everyone near it for a second before it is live. Cutting its
-  power or AI wire in that second stops it. Bolts, and switching a shock off, are instant.
-- **The subverted role** (`SiliconLawSystem.WGRemote`): a cyborg an AI drives counts as subverted only if that AI is, and the
-  role stays on the mind while the AI goes out to the cyborg and back.
+  power or AI wire in that second stops it, and so does switching the shock off. Bolts, and switching off a live shock, are instant.
+- **The subverted role** (`SiliconLawSystem.WGRemote`): a mind gets or loses the role as it comes into a silicon body, by whether
+  that body is subverted, and loses it when it leaves. A cyborg an AI drives counts as subverted only if that AI is. The role
+  stays on the mind while the AI goes out to the cyborg and back. An ion storm on the cyborg gives it until the AI is back in its core. An AI
+  that loses its core while it is out keeps the role until it leaves the cyborg.
 - **Closing a core** (`WGAiCoreExitSystem`): a ship's owner can right-click an AI core aboard and close it to ghosts
   (`WGAiCoreClosedComponent`) or open it again. An AI already in a closed core stays until it leaves.
 - **Names**: a player who takes an AI ghost role is named after the Cyborg name in their selected character's
@@ -433,8 +435,8 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
   - a module from an older ship save can hold items it no longer lists
 - [`Content.Server/Silicons/Borgs/BorgSystem.Ui.cs`](../../Silicons/Borgs/BorgSystem.Ui.cs): a cyborg takes its own module out into a gripper hand
 - [`Content.Server/Silicons/Laws/SiliconLawSystem.cs`](../../Silicons/Laws/SiliconLawSystem.cs)
-  - a cyborg an AI drives is as subverted as that AI
-  - an AI going out to its cyborg or back keeps its role
+  - the role goes by the body a mind comes into; a cyborg an AI drives is as subverted as that AI
+  - the role comes off with any silicon body, but an AI going out to its cyborg or back keeps it
 - [`Content.Server/Silicons/StationAi/AiVisionWireAction.cs`](../../Silicons/StationAi/AiVisionWireAction.cs)
   - the wire of a camera that is dark already can be cut too
   - a mended wire doesn't light up a camera without power
@@ -475,7 +477,7 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
 - [`Content.Shared/Preferences/HumanoidCharacterProfile.cs`](../../../Content.Shared/Preferences/HumanoidCharacterProfile.cs)
 - [`Content.Shared/Roles/SharedRoleSystem.cs`](../../../Content.Shared/Roles/SharedRoleSystem.cs): a subverted silicon's role comes off as its mind leaves, when the mind has no body yet or never gets one
 - [`Content.Shared/Shuttles/Systems/SharedShuttleConsoleSystem.cs`](../../../Content.Shared/Shuttles/Systems/SharedShuttleConsoleSystem.cs): the state that ends the piloting on a client also takes the pause off and sends the relay
-- [`Content.Shared/Silicons/StationAi/SharedStationAiSystem.Airlock.cs`](../../../Content.Shared/Silicons/StationAi/SharedStationAiSystem.Airlock.cs): everyone near the door hears a buzz a second before it is live
+- [`Content.Shared/Silicons/StationAi/SharedStationAiSystem.Airlock.cs`](../../../Content.Shared/Silicons/StationAi/SharedStationAiSystem.Airlock.cs): everyone near the door hears a buzz a second before it is live, and switching it off by then stops it
 - [`Content.Shared/Silicons/StationAi/SharedStationAiSystem.cs`](../../../Content.Shared/Silicons/StationAi/SharedStationAiSystem.cs)
   - a core that is unbolted or without power works nothing
   - an AI looking out of its core sees a few tiles round it, on a ship or off

@@ -7,8 +7,10 @@ namespace Content.Server.Silicons.Laws;
 public sealed partial class SiliconLawSystem
 {
     /// <summary>
-    /// Whether whoever plays this silicon is subverted. A cyborg an AI drives follows that AI's laws, so the AI is what
-    /// counts.
+    /// Whether a mind that comes into this silicon is subverted. A cyborg an AI drives takes over that AI's laws, so the AI
+    /// is what counts. The role is given or taken by this as a mind arrives, stays while it plays the body, and comes off as
+    /// it leaves for anything else than <see cref="WGStaysAi"/>. An ion storm on the cyborg meanwhile changes the laws its
+    /// player follows, so it gives the role until the AI is back in its core.
     /// </summary>
     private bool WGSubverted(Entity<SiliconLawProviderComponent> ent)
     {

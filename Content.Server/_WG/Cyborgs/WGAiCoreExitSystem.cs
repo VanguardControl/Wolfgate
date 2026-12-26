@@ -76,7 +76,7 @@ public sealed partial class WGAiCoreExitSystem : EntitySystem
             return string.Empty;
 
         if (TryComp(ai, out WGCoreMindComponent? moved) && _uploads.CanReturn((ai, moved)))
-            return Loc.GetString("wg-ai-core-leave-text-home");
+            return Loc.GetString("wg-ai-core-leave-text-home", ("seconds", (int) _uploads.ReturnTime((ai, moved)).TotalSeconds));
 
         var text = Loc.GetString(_roles.RoleAfter(ai) switch
         {

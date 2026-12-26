@@ -7,7 +7,9 @@ using Content.IntegrationTests.Pair;
 using Content.IntegrationTests.Tests._WG.CombatConsole;
 using Content.Server._CorvaxNext.Silicons.Borgs;
 using Content.Server._WG.Cyborgs;
+using Content.Server.EUI;
 using Content.Shared._CorvaxNext.Silicons.Borgs.Components;
+using Content.Shared._WG.Cyborgs;
 using Content.Shared.Actions;
 using Content.Shared.Ghost;
 using Content.Shared.Mind;
@@ -208,6 +210,45 @@ public sealed class WGAiLeaveTest
             exits.SetClosed(core, false);
             entMan.System<SharedTransformSystem>().Unanchor(core);
             Assert.That(roles.RoleAfter(brain), Is.EqualTo(WGAiRoleAfter.OpensLater));
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A yes to a text that has changed since is refused, also once the newer text is on its way to the player.</summary>
+    [Test]
+    public async Task LateYesIsRefusedTest()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var minds = entMan.System<SharedMindSystem>();
+        var exits = entMan.System<WGAiCoreExitSystem>();
+        var session = pair.Player!;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var brain = WGAiTestHelpers.SpawnAi(entMan, map.GridCoords);
+            var core = entMan.GetComponent<TransformComponent>(brain).ParentUid;
+            minds.TransferTo(minds.CreateMind(session.UserId, "Testing Designation"), brain);
+            var window = new Content.Server._WG.Cyborgs.WGAiLeaveEui(brain, exits);
+            server.ResolveDependency<EuiManager>().OpenEui(window, session);
+            WGAiLeaveEuiState Show() => (WGAiLeaveEuiState) window.GetNewState();
+
+            var first = Show();
+            Assert.That(Show().Revision, Is.EqualTo(first.Revision), "The same text counts as a new one.");
+
+            exits.SetClosed(core, true);
+            window.HandleMessage(new WGAiLeaveMessage(first.Revision));
+            Assert.That(session.AttachedEntity, Is.EqualTo(brain), "The AI left on terms that no longer hold.");
+
+            var second = Show();
+            Assert.That(second.Text, Is.Not.EqualTo(first.Text));
+            window.HandleMessage(new WGAiLeaveMessage(first.Revision));
+            Assert.That(session.AttachedEntity, Is.EqualTo(brain), "A yes to the old text counted for the new one.");
+
+            window.HandleMessage(new WGAiLeaveMessage(second.Revision));
+            Assert.That(entMan.HasComponent<GhostComponent>(session.AttachedEntity), Is.True, "The AI can't leave after the text changed.");
         });
         await pair.CleanReturnAsync();
     }
