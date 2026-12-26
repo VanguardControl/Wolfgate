@@ -1,5 +1,5 @@
   # Tidy Magnets
-  A tidy magnet picks up loose items and brings them to one place. There is one by the cryotubes on Caelestinus Central, and you can fit one to your own ship.
+  A tidy magnet picks up loose items and brings them to one place. There are two by the cryotubes on Caelestinus Central, and you can fit one to your own ship.
 
   <Box>
     <GuideEntityEmbed Entity="WGTidyMagnet"/>

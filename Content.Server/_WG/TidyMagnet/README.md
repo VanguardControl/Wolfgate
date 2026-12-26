@@ -3,8 +3,9 @@
 Machines that pick up loose items and bring them to one place, with the ore magnet's arc and flight.
 
 - **Tidy magnet** (`WGTidyMagnet`): a wall unit for stations. It clears the floor of its own grid in a circle or a
-  rectangle. One hangs by the cryotubes on Caelestinus Central and fills the rack at the end of that hallway. It has no
-  board or recipe, so mappers and admins place it.
+  rectangle. Two hang by the cryotubes on Caelestinus Central, one for the hallway and the northern dressing rooms and
+  one for the southern ones. Both fill the rack at the end of that hallway. It has no board or recipe, so mappers and
+  admins place it.
 - **Hull tidy magnet** (`WGHullTidyMagnet`): a machine for ships. It clears the outside of its own ship into one pile.
   The board is printed at a circuit imprinter; flatpack vendors sell it ready made.
 
@@ -32,7 +33,8 @@ Anything loose that was mapped on the floor in the area is moved too. Put it on 
 Every `scanInterval` a magnet that is on and powered looks up the items in its area once. It keeps where each was first
 seen and since when; moving it, or a person or body within `peopleRange`, starts the time again. Items that lay long
 enough are readied nearest first and held one after another. A hold is the ore magnet's `WGOreMagnetPulledComponent`, so
-clients draw the arc from one component state, and no ore magnet or second tidy magnet takes the same item.
+clients draw the arc from one component state, and no ore magnet or second tidy magnet takes the same item. Magnets can
+share a target: each counts what is there again before it sets anything down, so together they never pass the limit.
 
 An item doesn't move while it is held. When the hold comes due, everything is checked again and the item is moved in one
 step. If the power fails, the machine breaks, the ship jumps or somebody picks the item up, it is still where it lay.

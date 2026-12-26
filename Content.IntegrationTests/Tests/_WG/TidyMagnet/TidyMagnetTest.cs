@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Pair;
 using Content.IntegrationTests.Tests._WG.Drydock;
@@ -9,11 +10,13 @@ using Content.Shared._WG.AsteroidMining;
 using Content.Shared._WG.TidyMagnet;
 using Content.Shared.Disposal.Components;
 using Robust.Shared.Containers;
+using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Maths;
 using Robust.Shared.Physics.Systems;
+using Robust.Shared.Utility;
 
 namespace Content.IntegrationTests.Tests._WG.TidyMagnet;
 
@@ -57,10 +60,10 @@ public sealed class TidyMagnetTest
         return (grid, magnet);
     }
 
-    private static Entity<WGTidyMagnetComponent> Machine(TestPair pair, EntityUid grid, string proto)
+    private static Entity<WGTidyMagnetComponent> Machine(TestPair pair, EntityUid grid, string proto, Vector2i? tile = null)
     {
         var em = pair.Server.EntMan;
-        var uid = DrydockTest.SpawnAnchored(pair, grid, proto, new Vector2i(5, 5));
+        var uid = DrydockTest.SpawnAnchored(pair, grid, proto, tile ?? new Vector2i(5, 5));
         em.GetComponent<ApcPowerReceiverComponent>(uid).NeedsPower = false;
         var magnet = em.GetComponent<WGTidyMagnetComponent>(uid);
         magnet.Settings.LyingSeconds = 1;
@@ -463,6 +466,122 @@ public sealed class TidyMagnetTest
 
         await pair.Server.WaitAssertion(() => Assert.That(IsAt(pair, grid, item, Front), Is.True,
             "Once the person is gone and the ship stands still, the item should be collected."));
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task TwoMagnetsShareOneRackAndBothStopWhenItIsFull()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var em = pair.Server.EntMan;
+        var map = await pair.CreateTestMap();
+        var rackTile = new Vector2i(5, 2);
+        var items = new List<EntityUid>();
+        EntityUid grid = default;
+        Entity<WGTidyMagnetComponent> first = default, second = default;
+        await pair.Server.WaitAssertion(() =>
+        {
+            (grid, first) = Station(pair, map.MapId);
+            second = Machine(pair, grid, "WGTidyMagnet", new Vector2i(6, 5));
+            var rack = DrydockTest.SpawnAnchored(pair, grid, "Rack", rackTile);
+            foreach (var magnet in new[] { first, second })
+            {
+                magnet.Comp.Settings.PileLimit = 3;
+                pair.Server.System<WGTidyMagnetSystem>().SetTarget(magnet, rack, null);
+            }
+
+            // Both areas hold all of these, so the two also compete for the same items.
+            for (var i = 0; i < 5; i++)
+            {
+                items.Add(Drop(pair, grid, Clothes, 3.5f + i, 7.5f));
+            }
+        });
+        await Settle(pair);
+
+        await pair.Server.WaitAssertion(() =>
+        {
+            Assert.That(items.Count(item => IsAt(pair, grid, item, rackTile)), Is.EqualTo(3), "The rack should be filled to its limit.");
+            Assert.That(items.Count(item => IsAt(pair, grid, item, TileOf(pair, item)) && TileOf(pair, item).Y == 7), Is.EqualTo(2),
+                "The items without room should stay where they lay.");
+            Assert.That(items.Any(em.HasComponent<WGOreMagnetPulledComponent>), Is.False, "Neither magnet should still hold anything.");
+            Assert.That(first.Comp.Status, Is.EqualTo(WGTidyMagnetStatus.TargetFull));
+            Assert.That(second.Comp.Status, Is.EqualTo(WGTidyMagnetStatus.TargetFull));
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The magnets by Caelestinus' cryotubes reach every dressing room and leave the gun shop next door alone.</summary>
+    [Test]
+    public async Task CaelestinusMagnetsCoverTheDressingRoomsAndNotTheShop()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var em = server.EntMan;
+        MapId mapId = default;
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(server.System<MapLoaderSystem>().TryLoadMap(
+                new ResPath("/Maps/_Mono/Outpost/caelestinus_central.yml"), out var loaded, out _), Is.True);
+            mapId = loaded!.Value.Comp.MapId;
+            server.System<SharedMapSystem>().InitializeMap(mapId);
+        });
+        await server.WaitRunTicks(5);
+
+        await server.WaitAssertion(() =>
+        {
+            var areas = new List<Box2i>();
+            var magnets = em.AllEntityQueryEnumerator<WGTidyMagnetComponent, TransformComponent>();
+            while (magnets.MoveNext(out var uid, out var magnet, out var xform))
+            {
+                if (xform.MapID != mapId)
+                    continue;
+
+                Assert.That(em.EntityExists(magnet.Target), Is.True, $"{em.ToPrettyString(uid)} has no target.");
+                var target = em.GetComponent<TransformComponent>(magnet.Target!.Value);
+                Assert.That(em.GetComponent<MetaDataComponent>(magnet.Target.Value).EntityPrototype?.ID, Is.EqualTo("Rack"));
+                Assert.That(target.ParentUid, Is.EqualTo(xform.ParentUid));
+                Assert.That((target.LocalPosition - xform.LocalPosition).Length(), Is.LessThan(magnet.TargetRange));
+                Assert.That(em.GetComponent<ApcPowerReceiverComponent>(uid).Provider, Is.Not.Null,
+                    $"{em.ToPrettyString(uid)} is out of reach of power.");
+
+                var settings = magnet.Settings;
+                Assert.That(settings.Rectangle, Is.True);
+                var tile = xform.LocalPosition.Floored();
+                areas.Add(new Box2i(tile.X - settings.West, tile.Y - settings.South, tile.X + settings.East, tile.Y + settings.North));
+            }
+
+            Assert.That(areas, Has.Count.EqualTo(2));
+
+            // Both corners are tiles of the area, unlike in Box2i.Contains.
+            bool Covered(Vector2i tile) => areas.Any(a =>
+                tile.X >= a.Left && tile.X <= a.Right && tile.Y >= a.Bottom && tile.Y <= a.Top);
+
+            var rooms = 0;
+            var shop = 0;
+            var all = em.AllEntityQueryEnumerator<MetaDataComponent, TransformComponent>();
+            while (all.MoveNext(out _, out var meta, out var xform))
+            {
+                if (xform.MapID != mapId)
+                    continue;
+
+                var tile = xform.LocalPosition.Floored();
+                switch (meta.EntityPrototype?.ID)
+                {
+                    case "SpawnPointLatejoin":
+                        rooms++;
+                        Assert.That(Covered(tile), Is.True, $"The dressing room at {tile} is not covered.");
+                        break;
+                    case "NonLethalVendingMachine" or "LessLethalVendingMachine" or "VendingMachineAmmoPOIMercenary" or "GunSafe":
+                        shop++;
+                        Assert.That(Covered(tile), Is.False, $"The shop at {tile} is in a magnet's area.");
+                        break;
+                }
+            }
+
+            Assert.That(rooms, Is.EqualTo(5));
+            Assert.That(shop, Is.GreaterThan(0));
+            server.System<SharedMapSystem>().DeleteMap(mapId);
+        });
         await pair.CleanReturnAsync();
     }
 

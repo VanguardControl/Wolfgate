@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 12/02/2026 07:22:13
-  entityCount: 11280
+  entityCount: 11281
 maps:
 - 2838
 grids:
@@ -77155,6 +77155,21 @@ entities:
         south: 3
         west: 5
         east: 6
+        throughWalls: True
+        pileLimit: 40
+  - uid: 11402
+    components:
+    - type: Transform
+      parent: 1
+      pos: 14.5,6.5
+    - type: WGTidyMagnet
+      target: 7412
+      settings:
+        rectangle: True
+        north: 0
+        south: 2
+        west: 1
+        east: 3
         throughWalls: True
         pileLimit: 40
 - proto: WGTraderAstro
