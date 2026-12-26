@@ -2204,6 +2204,46 @@ namespace Content.Server.Database.Migrations.Sqlite
                     b.ToTable("wolfgate_character_faction", (string)null);
                 });
 
+            modelBuilder.Entity("Content.Server.Database.WolfgateChronicleEntry", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("wolfgate_chronicle_entry_id");
+
+                    b.Property<int>("ProfileId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("profile_id");
+
+                    b.Property<int>("RoundId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("round_id");
+
+                    b.Property<string>("Signatures")
+                        .IsRequired()
+                        .HasMaxLength(700)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("signatures");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("text");
+
+                    b.Property<DateTime>("Time")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("time");
+
+                    b.HasKey("Id")
+                        .HasName("PK_wolfgate_chronicle_entry");
+
+                    b.HasIndex("ProfileId", "RoundId")
+                        .IsUnique();
+
+                    b.ToTable("wolfgate_chronicle_entry", (string)null);
+                });
+
             modelBuilder.Entity("Content.Server.Database.WolfgateCompany", b =>
                 {
                     b.Property<int>("Id")
@@ -2490,6 +2530,50 @@ namespace Content.Server.Database.Migrations.Sqlite
                         .HasDatabaseName("IX_wolfgate_company_member_company_id");
 
                     b.ToTable("wolfgate_company_member", (string)null);
+                });
+
+            modelBuilder.Entity("Content.Server.Database.WolfgateCompanyNotice", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("wolfgate_company_notice_id");
+
+                    b.Property<DateTime?>("AcknowledgedAt")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("acknowledged_at");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("company_id");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Staff")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("staff");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("text");
+
+                    b.Property<DateTime>("Time")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("time");
+
+                    b.HasKey("Id")
+                        .HasName("PK_wolfgate_company_notice");
+
+                    b.HasIndex("CompanyId")
+                        .HasDatabaseName("IX_wolfgate_company_notice_company_id");
+
+                    b.ToTable("wolfgate_company_notice", (string)null);
                 });
 
             modelBuilder.Entity("Content.Server.Database.WolfgateCompanyRank", b =>
@@ -4574,6 +4658,18 @@ namespace Content.Server.Database.Migrations.Sqlite
                     b.Navigation("Profile");
                 });
 
+            modelBuilder.Entity("Content.Server.Database.WolfgateChronicleEntry", b =>
+                {
+                    b.HasOne("Content.Server.Database.Profile", "Profile")
+                        .WithMany()
+                        .HasForeignKey("ProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_wolfgate_chronicle_entry_profile_profile_id");
+
+                    b.Navigation("Profile");
+                });
+
             modelBuilder.Entity("Content.Server.Database.WolfgateCompanyApplication", b =>
                 {
                     b.HasOne("Content.Server.Database.WolfgateCompany", "Company")
@@ -4638,6 +4734,18 @@ namespace Content.Server.Database.Migrations.Sqlite
                     b.Navigation("Company");
 
                     b.Navigation("Profile");
+                });
+
+            modelBuilder.Entity("Content.Server.Database.WolfgateCompanyNotice", b =>
+                {
+                    b.HasOne("Content.Server.Database.WolfgateCompany", "Company")
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_wolfgate_company_notice_wolfgate_company_company_id");
+
+                    b.Navigation("Company");
                 });
 
             modelBuilder.Entity("Content.Server.Database.WolfgateCompanyRank", b =>

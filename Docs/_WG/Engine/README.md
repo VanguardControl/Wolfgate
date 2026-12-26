@@ -9,17 +9,19 @@ hotfix tag is merged in instead); it is not a diverging engine.
 
 Players connect with the standard SS14 launcher, which installs engines only from space-wizards' build manifest by
 the version string the server reports. Lupine never changes that string (the publish workflow reads it from
-`RobustToolbox/MSBuild/Robust.Engine.Version.props`, `299.2.2`), so clients run the unpatched upstream engine of the
+`RobustToolbox/MSBuild/Robust.Engine.Version.props`, `299.2.4`), so clients run the unpatched upstream engine of the
 same version. Every patch must
 therefore satisfy one of:
 
 - it only runs on the server (`Robust.Server`, server-only paths in `Robust.Shared`), or
 - it changes shared code without changing wire format, serialised types or the results the client predicts.
 
-Any shared API Lupine adds is for server content only. `Content.Client` compiles against the fork but runs on the stock
-engine, so a client-side reference to a Lupine-only member fails at load. A patch that needs the client (the client's
-side of the far-distance jitter, for example) needs a forked launcher and engine CDN first; that is a separate
-decision.
+Any shared API Lupine adds is for server content only. `Content.Client` and `Content.Shared` compile against the fork but
+run on the stock engine, so a reference to a Lupine-only member there fails at load. The Test Packaging workflow checks
+this with `Tools/_WG/Engine/OfficialEngineCheck`: it downloads the official client of the pinned version, following the
+manifest's redirects, runs that engine's own assembly check on the packaged client, and names each missing type or
+member. A patch that needs the client (the client's side of the far-distance jitter, for example) needs a forked
+launcher and engine CDN first; that is a separate decision.
 
 ## v299 (2026-12-16)
 
@@ -46,6 +48,13 @@ Lupine#26 merged v299.2.2 with two later server changes from upstream (#7341, #7
 client for 60 ticks instead of 20, tells a client only about deleted entities it was sent, and clients repeat their
 inputs until they are acked. It shipped with the limits on clients (Lupine#30) on 2026-12-22, without a live test first.
 
+Lupine#31 merged v299.2.3, upstream's security release. Its branch starts at the commit Wolfgate pinned before it, so the
+pinned engine leaves out Lupine#29, which has not been run with Wolfgate.
+
+Lupine#32 merged v299.2.4, a second security release, onto the same line. Its client writes only the file types listed in
+`Robust.Shared/ContentPack/WritableDirProvider.cs` (such as `.dat`, `.sav`, `.png`, `.yml`, `.zip` or no extension) to user
+data, and throws on any other. Test clients keep user data in memory and accept every name, so check a new file's extension
+against that list.
 ## Limits on clients (Lupine#30)
 
 Each has a server setting, which its description in `Robust.Shared/CVars.cs` explains; 0 turns a limit off.
@@ -149,6 +158,8 @@ partition, so those halves of the first and fourth patches are gone.
 | `log: write the console and the log file from one thread`, and a follow-up | Logging | The console handler writes and flushes under a lock that every logging thread takes, so a stuck console stopped the game thread for up to 5.3 s. A log call now queues its rendered line and one background thread writes the console and the file. A full queue drops new lines and says so in the log; fatal lines, shutdown and exit wait for the queue, 5 s at most. `log.writer_thread` (on, read at startup). `robust_log_queue_lines`, `robust_log_dropped_lines_total{reason}`, `robust_log_longest_write_seconds`. Lupine#27. |
 | `physics: don't queue a proxy that grid traversal has just replaced` | Physics | A grid moving over a loose body with two fixtures takes it aboard, which replaces its proxies while the contact search is still collecting them. The replaced one was queued and tripped `FindPairs`' collision assert on a worker. It is now skipped, as the new one is queued already. Upstream master has the same loop. Lupine#28. |
 | `upstream v299.2.2, #7341 and #7342`, with two fixes | PVS, input | See the v299 section. Acked and already held entities don't count against upstream's cap on unacked entering entities, and evictions go on the per-client deletion list. Lupine#26. |
+| `upstream v299.2.3` | Upstream release | Upstream's security release. No Lupine patch changed. Lupine#31. |
+| `upstream v299.2.4` | Upstream release | A second security release: a stricter client sandbox and a list of file types a client may save. No Lupine patch changed. Lupine#32. |
 | `net: limits on what one client can send and cost` | Network, PVS, serialization | See "Limits on clients". A throw while handling one packet, or gathering one player's view, no longer affects the others in the batch. Lupine#30. |
 
 Tests: `Robust.Server.IntegrationTests/GameStates/PvsEvictionTest.cs`, `PvsRangeLimitedGridTest.cs`, `PvsForceDeltaTest.cs`,
@@ -178,12 +189,20 @@ Tests: `Robust.Server.IntegrationTests/GameStates/PvsEvictionTest.cs`, `PvsRange
 
 ## Files
 
+### Tools
+
+- [`Tools/_WG/Engine/OfficialEngineCheck/OfficialEngineCheck.csproj`](../../../Tools/_WG/Engine/OfficialEngineCheck/OfficialEngineCheck.csproj)
+- [`Tools/_WG/Engine/OfficialEngineCheck/Program.cs`](../../../Tools/_WG/Engine/OfficialEngineCheck/Program.cs)
+
 ### Docs
 
 - [`Docs/_WG/Engine/DOCKET.md`](DOCKET.md)
 
 ## Non-modular edits
 
+- [`.github/workflows/test-packaging.yml`](../../../.github/workflows/test-packaging.yml)
+  - client code too, for the official engine check
+  - fail when the packaged client won't load on the official engine players run
 - [`.github/workflows/wg-modules.yml`](../../../.github/workflows/wg-modules.yml): fails while the engine gitlink is not a commit on the Lupine branch .gitmodules names
 - [`.gitmodules`](../../../.gitmodules): The engine submodule points at the Lupine fork (branch wolfgate/v299) instead of space-wizards.
 - [`BuildChecker/git_helper.py`](../../../BuildChecker/git_helper.py): pick up the Lupine URL in clones made before the submodule moved off space-wizards

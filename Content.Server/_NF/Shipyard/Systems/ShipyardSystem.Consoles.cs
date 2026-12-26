@@ -920,13 +920,17 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
     /// <param name="mobQuery">A query to get the MobState from an entity</param>
     /// <param name="xformQuery">A query to get the transform component of an entity</param>
     /// <returns>The name of the sapient being if one was found, null otherwise.</returns>
-    public string? FoundOrganics(EntityUid uid, EntityQuery<MobStateComponent> mobQuery, EntityQuery<TransformComponent> xformQuery)
+    public string? FoundOrganics(EntityUid uid, EntityQuery<MobStateComponent> mobQuery, EntityQuery<TransformComponent> xformQuery,
+        bool wgStoring = false) // WOLFGATE(RaceDiona): asked about a body that goes into cryosleep
     {
         var xform = xformQuery.GetComponent(uid);
         var childEnumerator = xform.ChildEnumerator;
 
         while (childEnumerator.MoveNext(out var child))
         {
+            if (wgStoring && HasComp<Content.Server._WG.RaceDiona.WGCouncilSeatComponent>(child)) // WOLFGATE(RaceDiona): a mind in this body's own seat is put out when it is stored
+                continue;
+
             // Ghosts don't stop a ship sale.
             if (HasComp<GhostComponent>(child))
                 continue;
@@ -934,6 +938,10 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
             // WOLFGATE(ShipAi): an AI selling its own ship is aboard it
             if (child == _wgSellingAi)
                 continue;
+
+            // WOLFGATE(CoreUpload): a living body whose mind is in an AI core is someone's, though nobody is in it
+            if (HasComp<Content.Server._WG.CoreUpload.WGEmptyBodyComponent>(child) && TryComp<MobStateComponent>(child, out var wgEmpty) && wgEmpty.CurrentState != Content.Shared.Mobs.MobState.Dead)
+                return Name(child);
 
             // Check if we have a player entity that's either still around or alive and may come back
             if (_player.TryGetSessionByEntity(child, out var session)

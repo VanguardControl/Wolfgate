@@ -111,6 +111,20 @@ file put back as it was. It prints the marker to add, or an `unmarked` entry wit
 - When porting from another fork, check that the systems and components it depends on exist here. HardLight
   in particular has renames and systems Wolfgate lacks.
 
+## Saving between rounds
+
+Read `Docs/_WG/Persistence/README.md` before a feature saves anything that outlives a round. The short form:
+
+- Whatever has a value for a player has to be part of the panel's round rollback before it is merged: it was paid for, earned,
+  can be sold or spent, or would be asked back from staff.
+- Prefer storage that is already covered: an entry in the character's `augments`, or a flag, item or component through
+  `PersistentProfileSystem`.
+- A new table, or a new column of `profile` or `preference`, fails `RollbackCoverageTest` until it is listed as rolled back
+  or as left alone. Rolled back needs a panel change (SSymphony) as well. If you can't make that change, say so to the owner
+  and don't list it as rolled back.
+- Move money only through the bank and company systems. A transfer needs a ledger row on both sides, else a rollback doubles it.
+- State it in the module README and in the PR, in a line that starts with "Rollback:".
+
 ## Licensing and ports
 
 Wolfgate as a whole is AGPL-3.0. `LEGAL.md` and the README's License section list the parts under MIT, MPL-2.0,
@@ -139,6 +153,11 @@ the Starlight License and others. `Docs/_WG/Contributing/AI_POLICY.md` applies t
   a brief `//` only where the intent isn't obvious. No narrative or restating comments.
 - Dependencies: `[Dependency] private X _x = default!;`, without `readonly`, in a `partial` class.
 - Every player-facing string goes through Fluent in `Resources/Locale/en-US/_WG`. No hard-coded text.
+- Title Case for anything a player clicks or reads as a name: verbs and their categories, action and alert names,
+  buttons, tabs, window titles, section headers, option, trait and dropdown names ("Point at Location"). Popups,
+  tooltips, examine lines, placeholders and prompts are sentences, and item names stay lower case. A string used both
+  as a menu entry and inside a sentence gets a `.menu` attribute for the entry. The full rule is "Player-facing text"
+  in `Wolfgate Guidelines.md`.
 - Generic or simple UI icons come from the shared Font Awesome Free set (module `FontAwesome`), not new sprites:
   `WGFontAwesome.Label(name)` for a font glyph, or where a texture is needed the PNGs in
   `Resources/Textures/_WG/FontAwesome/<Style>` (`WGFontAwesome.Sprite`/`Texture`, or
@@ -152,6 +171,12 @@ the Starlight License and others. `Docs/_WG/Contributing/AI_POLICY.md` applies t
   density.
 - A button whose action can't be undone is a `WGWarnButton` with a short label and the consequence in `Warning`,
   not a `ConfirmButton` with long `ConfirmationText` ("Buttons that can't be undone" in `Wolfgate Guidelines.md`).
+
+## Art direction
+
+Read `Docs/_WG/ArtDirection/README.md` before designing a window, a sprite, a ship or a map. It holds Aphelion's Global Art
+and Style Guidance: old-era cassette futurism as the base, new-era cyberpunk fitted on top. Windows take their colours,
+fonts and textures from the active `WolfgateSkin`, never from hex values of their own, and work in both skins.
 
 ## Engine traps
 

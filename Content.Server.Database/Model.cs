@@ -70,6 +70,7 @@ namespace Content.Server.Database
         public DbSet<WolfgateCompanyLedger> WolfgateCompanyLedger { get; set; } = null!;
         public DbSet<WolfgateCompanyLicence> WolfgateCompanyLicence { get; set; } = null!;
         public DbSet<WolfgateCompanyApplication> WolfgateCompanyApplication { get; set; } = null!;
+        public DbSet<WolfgateCompanyNotice> WolfgateCompanyNotice { get; set; } = null!;
         // WOLFGATE END
 
         public DbSet<WolfgateGameScore> WolfgateGameScore { get; set; } = null!; // WOLFGATE(GameHub): best level scores
@@ -88,6 +89,7 @@ namespace Content.Server.Database
         public DbSet<WolfgatePowderCreation> WolfgatePowderCreation { get; set; } = null!; // WOLFGATE(PowderToy): creations in the shared gallery
         public DbSet<WolfgatePowderLike> WolfgatePowderLike { get; set; } = null!; // WOLFGATE(PowderToy): each player's +1s
         public DbSet<WolfgateCharacterFaction> WolfgateCharacterFaction { get; set; } = null!; // WOLFGATE(FactionLock): per-character faction lock
+        public DbSet<WolfgateChronicleEntry> WolfgateChronicleEntry { get; set; } = null!; // WOLFGATE(RaceSkrell): the pages of a Skrell's chronicle
         public DbSet<WolfgateAdminObserver> WolfgateAdminObserver { get; set; } = null!; // WOLFGATE(AdminObserver): admins' observer settings
         // WOLFGATE(Mentors) START: the mentor roster and applications to join it
         public DbSet<WolfgateMentor> WolfgateMentor { get; set; } = null!;
@@ -650,6 +652,12 @@ namespace Content.Server.Database
             modelBuilder.Entity<WolfgateCompanyApplication>()
                 .HasIndex(a => new { a.CompanyId, a.ProfileId })
                 .IsUnique();
+
+            modelBuilder.Entity<WolfgateCompanyNotice>()
+                .HasOne(n => n.Company)
+                .WithMany()
+                .HasForeignKey(n => n.CompanyId)
+                .OnDelete(DeleteBehavior.Cascade);
             // WOLFGATE END
 
             // WOLFGATE(BankLedger) START: a character's bank history goes with the character, newest first
@@ -661,6 +669,18 @@ namespace Content.Server.Database
 
             modelBuilder.Entity<WolfgateBankLedger>()
                 .HasIndex(l => new { l.ProfileId, l.Time });
+            // WOLFGATE END
+
+            // WOLFGATE(RaceSkrell) START: a character's chronicle goes with the character, one page a round
+            modelBuilder.Entity<WolfgateChronicleEntry>()
+                .HasOne(e => e.Profile)
+                .WithMany()
+                .HasForeignKey(e => e.ProfileId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<WolfgateChronicleEntry>()
+                .HasIndex(e => new { e.ProfileId, e.RoundId })
+                .IsUnique();
             // WOLFGATE END
 
             // WOLFGATE(PowderToy) START: each creation once, and one +1 from a player, which goes with the creation
@@ -2615,6 +2635,31 @@ namespace Content.Server.Database
         public string ShipName { get; set; } = string.Empty;
     }
 
+    /// <summary>A staff warning to a company, or the reason it was locked.</summary>
+    public class WolfgateCompanyNotice
+    {
+        [Key]
+        public int Id { get; set; }
+
+        public int CompanyId { get; set; }
+        public WolfgateCompany Company { get; set; } = null!;
+
+        /// <summary>WGCompanyNoticeKind.</summary>
+        public int Kind { get; set; }
+
+        public DateTime Time { get; set; }
+
+        [Required, MaxLength(500)]
+        public string Text { get; set; } = "";
+
+        /// <summary>Who sent it, for staff; never shown to players.</summary>
+        [Required, MaxLength(64)]
+        public string Staff { get; set; } = "";
+
+        /// <summary>When the owner acknowledged it; null until then.</summary>
+        public DateTime? AcknowledgedAt { get; set; }
+    }
+
     /// <summary>A character's request to join a company, with the rank they want and why.</summary>
     public class WolfgateCompanyApplication
     {
@@ -2634,6 +2679,29 @@ namespace Content.Server.Database
         public string Message { get; set; } = "";
 
         public DateTime CreatedAt { get; set; }
+    }
+    // WOLFGATE END
+
+    // WOLFGATE(RaceSkrell) START: the book a Skrell keeps from round to round
+    /// <summary>One page of a character's chronicle, written in one round.</summary>
+    public class WolfgateChronicleEntry
+    {
+        [Key]
+        public int Id { get; set; }
+
+        public int ProfileId { get; set; }
+        public Profile Profile { get; set; } = null!;
+
+        public int RoundId { get; set; }
+
+        public DateTime Time { get; set; }
+
+        [Required, MaxLength(400)]
+        public string Text { get; set; } = "";
+
+        /// <summary>The names people signed it with, one to a line.</summary>
+        [Required, MaxLength(700)]
+        public string Signatures { get; set; } = "";
     }
     // WOLFGATE END
 
