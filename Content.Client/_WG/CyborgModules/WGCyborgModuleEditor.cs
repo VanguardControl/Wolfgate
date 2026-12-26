@@ -75,7 +75,6 @@ public sealed partial class WGCyborgModuleEditor : BoxContainer
     private readonly BoxContainer _barAmounts;
     private readonly Label _barTotal;
     private readonly Label _barAfter;
-    private readonly Label _barShort;
     private readonly Button _barConfirm;
     private readonly StyleBox _card;
     private readonly StyleBox _cardPicked;
@@ -197,9 +196,6 @@ public sealed partial class WGCyborgModuleEditor : BoxContainer
             Children = { BarAmount("wg-augments-bill-total", out _barTotal), BarAmount("wg-cyborg-modules-after", out _barAfter) },
         };
         _barLine = new BoxContainer { SeparationOverride = 6, Children = { _barAmounts, _barConfirm } };
-        _barShort = _theme.Label(Loc.GetString("wg-cyborg-modules-short-brief"), _theme.Bad, small: true);
-        _barShort.ToolTip = Loc.GetString("wg-cyborg-modules-short");
-        _barShort.MouseFilter = MouseFilterMode.Pass;
         var rule = _theme.Wrapped(Loc.GetString("wg-cyborg-modules-loss-rule", ("percent", WGAugmentRules.RefundPercent)), _theme.Muted);
         rule.Name = "LossRule";
         rule.ToolTip = intro;
@@ -208,7 +204,7 @@ public sealed partial class WGCyborgModuleEditor : BoxContainer
         {
             Orientation = LayoutOrientation.Vertical,
             SeparationOverride = 3,
-            Children = { rule, _barShort, _barLine },
+            Children = { rule, _barLine },
         }, "BillBar");
 
         Lay();
@@ -325,7 +321,9 @@ public sealed partial class WGCyborgModuleEditor : BoxContainer
         _barAfter.Text = _after.Text;
         _barAfter.FontColorOverride = _after.FontColorOverride;
         _barAfter.ToolTip = Loc.GetString("wg-cyborg-modules-after-tooltip", ("balance", _balance.Text));
-        _barShort.Visible = _short.Visible;
+        // A line of its own would push the bill out of view in the smallest window. The amount is red then.
+        if (after < 0)
+            _barAfter.ToolTip += "\n" + Loc.GetString("wg-cyborg-modules-short");
         _barConfirm.Disabled = _confirm.Disabled;
     }
 

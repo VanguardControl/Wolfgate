@@ -20,7 +20,6 @@ wg-cyborg-modules-up-tooltip = Fit this one earlier.
 wg-cyborg-modules-every-type = Fits: Every Type
 wg-cyborg-modules-types = Fits: {$types}
 wg-cyborg-modules-short = Not enough in the bank. Anything you can't pay for is dropped when you confirm.
-wg-cyborg-modules-short-brief = Not enough in the bank.
 wg-cyborg-modules-loss-rule = Modules sold, destroyed or not in your working cyborg at shift end are lost; selling one here returns {$percent}%.
 wg-cyborg-modules-after = After
 wg-cyborg-modules-after-tooltip = What is left after the purchase. Your balance now is {$balance}.
