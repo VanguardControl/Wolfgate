@@ -20,7 +20,7 @@ Small fixes for hot spots found in live server profiles, kept as narrow hooks in
   (`GCQueueSystem.WGMinAge`; `WGAsteroids` waits 60 s). A ship that comes back within the grace keeps the asteroid
   fields around it instead of unloading and respawning them.
 - Lit lights are filed by grid and square (`WGLightIndexSystem`), renewed every `wg.perf.light_index_seconds` (1; 0
-  looks everything up). The light on a light-sensitive body or shadekin, and on a mob a numob looks for, walked every
+  looks everything up), at most `wg.perf.light_index_budget_ms` (0.3) a tick. The light on a light-sensitive body or shadekin, and on a mob a numob looks for, walked every
   wall, cable and pocket within ten metres. A light switched on or spawned counts at once.
 - NPC walks: the bodies near a walking NPC are kept for `wg.npc.steer_lookup_ticks` (4; 1 looks every tick) or half a
   metre (`NPCSteeringSystem.WGNearby`). How each one lies against the NPC is still worked out every tick.

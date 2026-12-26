@@ -5,6 +5,7 @@ using Robust.Shared.Configuration;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Timing;
+using Stopwatch = System.Diagnostics.Stopwatch;
 
 namespace Content.Server._WG.Performance;
 
@@ -18,6 +19,10 @@ public sealed class WGLightIndexCVars
     /// </summary>
     public static readonly CVarDef<float> MaxAge =
         CVarDef.Create("wg.perf.light_index_seconds", 1f, CVar.SERVERONLY);
+
+    /// <summary>Most milliseconds a tick spent filing the lights afresh; what is left over waits for the next tick.</summary>
+    public static readonly CVarDef<float> Budget =
+        CVarDef.Create("wg.perf.light_index_budget_ms", 0.3f, CVar.SERVERONLY);
 }
 
 /// <summary>
@@ -41,37 +46,58 @@ public sealed partial class WGLightIndexSystem : EntitySystem
     /// <summary>How far out of range a light's middle may be, as its body can reach into range.</summary>
     private const float BodyReach = 0.5f;
 
-    private readonly Dictionary<(EntityUid Root, Vector2i Cell), List<Entity<PointLightComponent>>> _cells = new();
+    /// <summary>Lights filed between two looks at the clock.</summary>
+    private const int ClockEvery = 32;
 
-    /// <summary>Lights switched on or spawned since the last filing, which every search looks at.</summary>
-    private readonly HashSet<Entity<PointLightComponent>> _new = new();
+    /// <summary>Every light switched on since it was last found dark by a filing, which drops it.</summary>
+    private readonly List<Entity<PointLightComponent>> _lit = new();
+    private readonly HashSet<Entity<PointLightComponent>> _listed = new();
+
+    /// <summary>The filing searches read, and the one being made to take its place.</summary>
+    private Dictionary<(EntityUid Root, Vector2i Cell), List<Entity<PointLightComponent>>> _cells = new();
+    private Dictionary<(EntityUid Root, Vector2i Cell), List<Entity<PointLightComponent>>> _nextCells = new();
+
+    /// <summary>
+    /// Lights lit, spawned or given a new parent since each filing was begun, which every search looks at.
+    /// </summary>
+    private HashSet<Entity<PointLightComponent>> _new = new();
+    private HashSet<Entity<PointLightComponent>> _nextNew = new();
 
     private readonly HashSet<Entity<PointLightComponent>> _scratch = new();
     private List<Entity<MapGridComponent>> _grids = new();
     private EntityQuery<TransformComponent> _xformQuery;
     private TimeSpan _age;
-    private TimeSpan _filedAt;
-    private TimeSpan _refileAt;
+    private TimeSpan _budget;
+    private TimeSpan _nextFiling;
+    private bool _ready;
+    private bool _filing;
+    private int _index;
 
     public override void Initialize()
     {
         base.Initialize();
         _xformQuery = GetEntityQuery<TransformComponent>();
         SubscribeLocalEvent<PointLightComponent, PointLightToggleEvent>(OnToggle);
-        SubscribeLocalEvent<PointLightComponent, MapInitEvent>(OnMapInit);
+        SubscribeLocalEvent<PointLightComponent, ComponentInit>(OnInit);
+        SubscribeLocalEvent<PointLightComponent, EntParentChangedMessage>(OnParentChanged);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => Reset());
         Subs.CVar(_cfg, WGLightIndexCVars.MaxAge, value =>
         {
             _age = TimeSpan.FromSeconds(value);
             Reset();
         }, true);
+        Subs.CVar(_cfg, WGLightIndexCVars.Budget, value => _budget = TimeSpan.FromMilliseconds(value), true);
     }
 
     private void Reset()
     {
-        _refileAt = TimeSpan.Zero;
+        _nextFiling = TimeSpan.Zero;
+        _ready = false;
+        _filing = false;
         _cells.Clear();
+        _nextCells.Clear();
         _new.Clear();
+        _nextNew.Clear();
     }
 
     private void OnToggle(Entity<PointLightComponent> ent, ref PointLightToggleEvent args)
@@ -80,7 +106,13 @@ public sealed partial class WGLightIndexSystem : EntitySystem
             Note(ent);
     }
 
-    private void OnMapInit(Entity<PointLightComponent> ent, ref MapInitEvent args)
+    private void OnInit(Entity<PointLightComponent> ent, ref ComponentInit args)
+    {
+        if (ent.Comp.Enabled)
+            Note(ent);
+    }
+
+    private void OnParentChanged(Entity<PointLightComponent> ent, ref EntParentChangedMessage args)
     {
         if (ent.Comp.Enabled)
             Note(ent);
@@ -88,9 +120,58 @@ public sealed partial class WGLightIndexSystem : EntitySystem
 
     private void Note(Entity<PointLightComponent> ent)
     {
-        // With the filing out of date the next search files everything again anyway.
-        if (_age > TimeSpan.Zero && _timing.CurTime < _refileAt)
-            _new.Add(ent);
+        if (_listed.Add(ent))
+            _lit.Add(ent);
+
+        if (_age <= TimeSpan.Zero)
+            return;
+
+        _new.Add(ent);
+        _nextNew.Add(ent);
+    }
+
+    /// <summary>Files the next slice of the lights, and puts the new filing in use once it is whole.</summary>
+    public override void Update(float frameTime)
+    {
+        base.Update(frameTime);
+        if (_age <= TimeSpan.Zero)
+            return;
+
+        if (!_filing)
+        {
+            var now = _timing.CurTime;
+            if (now < _nextFiling)
+                return;
+
+            _nextFiling = now + _age;
+            BeginFiling();
+        }
+
+        var started = Stopwatch.GetTimestamp();
+        var filed = 0;
+        while (_index < _lit.Count)
+        {
+            if (++filed % ClockEvery == 0 && Stopwatch.GetElapsedTime(started) >= _budget)
+                return;
+
+            var light = _lit[_index];
+            if (light.Comp.Deleted || !light.Comp.Enabled)
+            {
+                // The last light takes its place and is looked at next.
+                _listed.Remove(light);
+                _lit[_index] = _lit[^1];
+                _lit.RemoveAt(_lit.Count - 1);
+                continue;
+            }
+
+            File(light);
+            _index++;
+        }
+
+        _filing = false;
+        _ready = true;
+        (_cells, _nextCells) = (_nextCells, _cells);
+        (_new, _nextNew) = (_nextNew, _new);
     }
 
     /// <summary>
@@ -98,7 +179,7 @@ public sealed partial class WGLightIndexSystem : EntitySystem
     /// </summary>
     public void GetLights(MapCoordinates at, float range, List<Entity<PointLightComponent>> result)
     {
-        if (_age <= TimeSpan.Zero)
+        if (_age <= TimeSpan.Zero || !_ready)
         {
             _scratch.Clear();
             _lookup.GetEntitiesInRange(at, range, _scratch, LookupFlags.All | LookupFlags.Approximate);
@@ -113,10 +194,6 @@ public sealed partial class WGLightIndexSystem : EntitySystem
 
         if (!_map.TryGetMap(at.MapId, out var map))
             return;
-
-        var now = _timing.CurTime;
-        if (now >= _refileAt || now < _filedAt)
-            Refile(now);
 
         var reach = new Vector2(range + MoveSlack, range + MoveSlack);
         _grids.Clear();
@@ -175,37 +252,34 @@ public sealed partial class WGLightIndexSystem : EntitySystem
         return new Vector2i((int) MathF.Floor(local.X / CellSize), (int) MathF.Floor(local.Y / CellSize));
     }
 
-    /// <summary>Files every switched-on light where it is.</summary>
-    private void Refile(TimeSpan now)
+    private void BeginFiling()
     {
-        _filedAt = now;
-        _refileAt = now + _age;
-        _new.Clear();
-        foreach (var (key, lights) in _cells)
+        _filing = true;
+        _index = 0;
+        _nextNew.Clear();
+        foreach (var (key, lights) in _nextCells)
         {
-            // Nothing shone here last time, so let the square go.
+            // Nothing shone here two filings ago, so let the square go.
             if (lights.Count == 0)
-                _cells.Remove(key);
+                _nextCells.Remove(key);
             else
                 lights.Clear();
         }
+    }
 
-        var query = AllEntityQuery<PointLightComponent>();
-        while (query.MoveNext(out var uid, out var light))
-        {
-            if (!light.Enabled
-                || !_xformQuery.TryGetComponent(uid, out var xform)
-                || (xform.GridUid ?? xform.MapUid) is not { } root)
-                continue;
+    /// <summary>Files one light where it is now.</summary>
+    private void File(Entity<PointLightComponent> light)
+    {
+        if (!_xformQuery.TryGetComponent(light.Owner, out var xform) || (xform.GridUid ?? xform.MapUid) is not { } root)
+            return;
 
-            var local = xform.ParentUid == root
-                ? xform.LocalPosition
-                : Vector2.Transform(_transform.GetWorldPosition(xform), _transform.GetInvWorldMatrix(root));
-            var key = (root, Cell(local));
-            if (!_cells.TryGetValue(key, out var cell))
-                _cells[key] = cell = new List<Entity<PointLightComponent>>();
+        var local = xform.ParentUid == root
+            ? xform.LocalPosition
+            : Vector2.Transform(_transform.GetWorldPosition(xform), _transform.GetInvWorldMatrix(root));
+        var key = (root, Cell(local));
+        if (!_nextCells.TryGetValue(key, out var cell))
+            _nextCells[key] = cell = new List<Entity<PointLightComponent>>();
 
-            cell.Add((uid, light));
-        }
+        cell.Add(light);
     }
 }

@@ -296,6 +296,7 @@ public sealed partial class NPCSteeringSystem : SharedNPCSteeringSystem
         };
         var curTime = _timing.CurTime;
 
+        DebugTools.Assert(options.MaxDegreeOfParallelism == 1, "_wgNearby and _wgSteerNearby are shared by every NPC, so steering has to stay on one thread."); // WOLFGATE(Performance)
         _activeSteeringCount = 0;
 
         Parallel.For(0, index, options, i =>
