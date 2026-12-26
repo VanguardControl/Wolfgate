@@ -1,9 +1,9 @@
-# The station version. It has no board and no recipe: mappers and admins place it, since it works through walls on
-# things other people put down.
+# The station version, a fixture for staff alone. It has no board, no recipe, no access list and nothing to unscrew, and
+# like the contract boards it takes no damage.
 - type: entity
   id: WGTidyMagnet
   name: tidy magnet
-  description: A magnet on a bracket that picks up whatever people leave lying about and puts it where it belongs. Use a multitool on it, then on a rack, crate, disposal unit or floor tile, to choose where that is.
+  description: A magnet on a bracket that picks up whatever people leave lying about and puts it where it belongs. The station's management sets it up.
   placement:
     mode: SnapgridCenter
     snap:
@@ -14,8 +14,8 @@
   - type: WallMount
   - type: Clickable
   - type: InteractionOutline
-  - type: StationAiWhitelist
   - type: WGTidyMagnet
+    staffOnly: true
     laserSound: &laserSound
       path: /Audio/Weapons/Guns/Gunshots/laser.ogg
       params:
@@ -35,11 +35,9 @@
   - type: ApcPowerReceiver
     powerLoad: 200
   - type: ExtensionCableReceiver
-  - type: AccessReader
-    access: [["Janitor"], ["CaelestinusCommand"]]
   - type: ActivatableUI
     key: enum.WGTidyMagnetUiKey.Key
-  - type: ActivatableUIRequiresPower
+    adminOnly: true
   - type: UserInterface
     interfaces:
       enum.WGTidyMagnetUiKey.Key:
@@ -69,22 +67,6 @@
           Idle: { visible: false }
           Working: { visible: true, color: "#ffffff" }
           Full: { visible: true, color: "#ff5a4a" }
-  - type: Damageable
-    damageContainer: StructuralInorganic
-    damageModifierSet: Metallic
-  - type: Destructible
-    thresholds:
-    - trigger:
-        !type:DamageTrigger
-        damage: 200
-      behaviors:
-      - !type:DoActsBehavior
-        acts: [ "Destruction" ]
-      - !type:PlaySoundBehavior
-        sound:
-          collection: MetalBreak
-          params:
-            volume: -4
   - type: GuideHelp
     guides:
     - WGTidyMagnet

@@ -1,5 +1,6 @@
 wg-tidy-magnet-window-title = Tidy Magnet
 wg-tidy-magnet-denied = You aren't allowed to change this.
+wg-tidy-magnet-staff-only = The station's management sets this up.
 
 wg-tidy-magnet-status-off = It's switched off.
 wg-tidy-magnet-status-nopower = It has no power.

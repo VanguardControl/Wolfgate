@@ -2,10 +2,13 @@ using Content.Server.Popups;
 using Content.Shared._WG.ShipAccess;
 using Content.Shared._WG.TidyMagnet;
 using Content.Shared.Access.Systems;
+using Content.Shared.Administration;
+using Content.Shared.Administration.Managers;
 using Content.Shared.Examine;
 using Content.Shared.Interaction;
 using Content.Shared.Popups;
 using Content.Shared.Tools.Systems;
+using Content.Shared.UserInterface;
 using Robust.Server.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
@@ -16,6 +19,7 @@ namespace Content.Server._WG.TidyMagnet;
 public sealed partial class WGTidyMagnetSystem
 {
     [Dependency] private AccessReaderSystem _access = default!;
+    [Dependency] private ISharedAdminManager _admin = default!;
     [Dependency] private PopupSystem _popup = default!;
     [Dependency] private SharedToolSystem _tool = default!;
     [Dependency] private WGShipAccessSystem _shipAccess = default!;
@@ -31,6 +35,9 @@ public sealed partial class WGTidyMagnetSystem
         SubscribeLocalEvent<WGTidyMagnetComponent, ExaminedEvent>(OnExamined);
         SubscribeLocalEvent<WGTidyMagnetComponent, InteractUsingEvent>(OnInteractUsing);
         SubscribeLocalEvent<WGTidyMagnetLinkComponent, BeforeRangedInteractEvent>(OnLinkUsed);
+        SubscribeLocalEvent<WGTidyMagnetComponent, ActivateInWorldEvent>(OnActivate);
+        SubscribeLocalEvent<WGTidyMagnetComponent, ActivatableUIOpenAttemptEvent>(OnOpenAttempt);
+        SubscribeLocalEvent<WGTidyMagnetComponent, BoundUserInterfaceMessageAttempt>(OnMessageAttempt);
         Subs.BuiEvents<WGTidyMagnetComponent>(WGTidyMagnetUiKey.Key, subs =>
         {
             subs.Event<BoundUIOpenedEvent>(OnUiOpened);
@@ -46,14 +53,56 @@ public sealed partial class WGTidyMagnetSystem
             args.PushMarkup(Loc.GetString(WGTidyMagnetText.Status(ent.Comp.Status)));
     }
 
-    /// <summary>Whether somebody may change this magnet: by its access list, and for a ship's magnet by the ship's too.</summary>
+    /// <summary>Whether somebody is staff at work: an active admin who may spawn or map.</summary>
+    private bool IsStaff(EntityUid user)
+    {
+        return _admin.HasAdminFlag(user, AdminFlags.Spawn) || _admin.HasAdminFlag(user, AdminFlags.Mapping);
+    }
+
+    /// <summary>
+    /// Whether somebody may change this magnet: staff alone for a station's, else by its access list and the ship's.
+    /// </summary>
     private bool MayConfigure(EntityUid magnet, EntityUid user)
     {
+        if (CompOrNull<WGTidyMagnetComponent>(magnet)?.StaffOnly == true)
+        {
+            if (IsStaff(user))
+                return true;
+
+            RefuseVisitor(magnet, user);
+            return false;
+        }
+
         if (_access.IsAllowed(user, magnet) && (!HasComp<WGHullTidyMagnetComponent>(magnet) || IsShipCrew(magnet, user)))
             return true;
 
         _popup.PopupEntity(Loc.GetString("wg-tidy-magnet-denied"), magnet, user, PopupType.SmallCaution);
         return false;
+    }
+
+    private void RefuseVisitor(EntityUid magnet, EntityUid user)
+    {
+        _popup.PopupEntity(Loc.GetString("wg-tidy-magnet-staff-only"), magnet, user);
+    }
+
+    /// <summary>Tells a visitor why no window opens. ActivatableUI itself says nothing.</summary>
+    private void OnActivate(Entity<WGTidyMagnetComponent> ent, ref ActivateInWorldEvent args)
+    {
+        if (ent.Comp.StaffOnly && !IsStaff(args.User))
+            RefuseVisitor(ent, args.User);
+    }
+
+    private void OnOpenAttempt(Entity<WGTidyMagnetComponent> ent, ref ActivatableUIOpenAttemptEvent args)
+    {
+        if (ent.Comp.StaffOnly && !IsStaff(args.User))
+            args.Cancel();
+    }
+
+    /// <summary>Drops whatever a client that isn't staff sends to the window, a request to open it included.</summary>
+    private void OnMessageAttempt(Entity<WGTidyMagnetComponent> ent, ref BoundUserInterfaceMessageAttempt args)
+    {
+        if (ent.Comp.StaffOnly && !IsStaff(args.Actor))
+            args.Cancel();
     }
 
     /// <summary>
@@ -76,6 +125,13 @@ public sealed partial class WGTidyMagnetSystem
 
     private void OnUiOpened(Entity<WGTidyMagnetComponent> ent, ref BoundUIOpenedEvent args)
     {
+        // However it came to be opened.
+        if (ent.Comp.StaffOnly && !IsStaff(args.Actor))
+        {
+            _ui.CloseUi(ent.Owner, WGTidyMagnetUiKey.Key, args.Actor);
+            return;
+        }
+
         UpdateUi(ent);
     }
 
@@ -207,6 +263,12 @@ public sealed partial class WGTidyMagnetSystem
 
         args.Handled = true;
         var machine = ent.Comp.Magnet;
+        if (magnet.StaffOnly && !MayConfigure(machine, args.User))
+        {
+            RemComp(ent, ent.Comp);
+            return;
+        }
+
         if (args.Target == machine)
         {
             if (!ent.Comp.Overflow)

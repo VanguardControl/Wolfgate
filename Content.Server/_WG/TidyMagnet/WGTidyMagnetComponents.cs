@@ -16,6 +16,12 @@ public sealed partial class WGTidyMagnetComponent : Component
 {
     [DataField] public WGTidyMagnetSettings Settings = new();
 
+    /// <summary>
+    /// Only an active admin with the Spawn or Mapping flag may open its window or change anything about it. No access list,
+    /// ID, emag, AI or cyborg gets round this.
+    /// </summary>
+    [DataField] public bool StaffOnly;
+
     /// <summary>The linked rack, table, disposal unit or storage.</summary>
     [DataField] public EntityUid? Target;
 

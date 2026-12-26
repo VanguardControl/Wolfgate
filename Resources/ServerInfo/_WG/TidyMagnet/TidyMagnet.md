@@ -13,6 +13,8 @@
 
   [color=orange]Real trash[/color] never gets that far: empty wrappers, bottles, cans, peels and cigarette butts are destroyed by laser where they lie. Anything sealed, filled or written on goes on the pile instead.
 
+  Only the station's management sets these up. Examine one to see what it is doing.
+
   Lost something by the cryotubes? Look on the rack at the east end of the hallway.
 
   ## On a Ship
@@ -23,7 +25,7 @@
   - It never takes anything from inside a ship, near another ship, station, wreck or asteroid, or within five metres of a person or body outside.
 
   ## Choosing Where Things Go
-  Use a [color=orange]multitool[/color] on the magnet, then on a rack, table, crate, disposal unit or floor tile. Without a link it uses the floor in front of it. If the place is full, locked or gone, the magnet stops and glows red. Examine it to see why.
+  This is for the hull tidy magnet. Use a [color=orange]multitool[/color] on the magnet, then on a rack, table, crate, disposal unit or floor tile. Without a link it uses the floor in front of it. If the place is full, locked or gone, the magnet stops and glows red. Examine it to see why.
 
   To choose the disposal unit for a full pile, use the multitool on the magnet [color=orange]twice[/color], then on the unit.
 

@@ -11,7 +11,8 @@ Machines that pick up loose items and bring them to one place, with the ore magn
 
 Clicking a magnet opens its settings, and the window draws its area in the world. A multitool used on the magnet and then
 on a rack, table, crate, bag, disposal unit or floor tile links the target. With no link, things go on the tile in front.
-The station unit takes Janitor or Caelestinus Command access; the ship unit takes whoever the ship's access list admits.
+Only staff open or change the station unit (`staffOnly`): an active admin with the Spawn or Mapping flag, as a ghost or in a
+body. It takes no damage and can't be unanchored or taken apart. The ship unit takes whoever the ship's access list admits.
 
 A full pile sends its least valuable item to a disposal unit, so the next one has room. The unit is the nearest to the pile,
 or the one linked by using the multitool on the magnet twice and then on the unit. The station unit also destroys real
@@ -130,6 +131,7 @@ Rollback: nothing of value is saved. A ship's magnet comes and goes with the sav
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/TidyMagnet/TidyMagnetStaffTest.cs`](../../../Content.IntegrationTests/Tests/_WG/TidyMagnet/TidyMagnetStaffTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/TidyMagnet/TidyMagnetTest.cs`](../../../Content.IntegrationTests/Tests/_WG/TidyMagnet/TidyMagnetTest.cs)
 
 ### Prototypes
