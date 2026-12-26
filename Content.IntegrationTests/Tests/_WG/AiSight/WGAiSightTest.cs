@@ -503,6 +503,7 @@ public sealed class WGAiSightTest
             core = entMan.GetComponent<TransformComponent>(brain).ParentUid;
             person = entMan.SpawnAttachedTo("MobHuman", At(map, 2.5f));
         });
+        await MoveView(pair, At(map, 3.5f));
         await pair.RunSeconds(2f);
         await pair.Client.WaitAssertion(() => Assert.That(Has(pair, person), Is.True, "Precondition: the core shows them."));
 
