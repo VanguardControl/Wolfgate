@@ -193,7 +193,10 @@ public sealed class GhostOrbitLook
         return new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, SeparationOverride = gap };
     }
 
-    public static WrapContainer Wrap(int gap = 4)
+    /// <summary>The gap between buttons in a row.</summary>
+    public const int KeyGap = 4;
+
+    public static WrapContainer Wrap(int gap = KeyGap)
     {
         return new WrapContainer { SeparationOverride = gap, CrossSeparationOverride = gap };
     }
@@ -411,7 +414,12 @@ public sealed class GhostOrbitLook
     }
 
     /// <summary>The width of the dock: for each column of entries, and for larger text.</summary>
-    public float DockWidth => (GhostOrbitRoom.DockWidth + (Columns - 1) * 300f) * MathF.Max(1f, (1f + TextScale) / 2f);
+    public float DockWidth => ColumnsWidth + GhostOrbitRoom.DockWidth * Widening;
+
+    /// <summary>The width of the columns of entries beside the first.</summary>
+    public float ColumnsWidth => (Columns - 1) * 300f * Widening;
+
+    private float Widening => MathF.Max(1f, (1f + TextScale) / 2f);
 
     /// <summary>How long ago something began, in the largest unit that fits and in as few letters as a row has room for.</summary>
     public static string Age(TimeSpan since)

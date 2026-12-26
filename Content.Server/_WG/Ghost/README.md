@@ -1,8 +1,11 @@
 # Ghost
 
 The ghost menu, in place of the upstream ghost warp window: a dock at the left edge that lists everything a ghost can
-follow or warp to and leaves the game in view beside it. It keeps clear of
-the top bar, the action buttons, the ghost buttons and the separate bar (`GhostOrbitRoom`), can be dragged, and remembers where.
+follow or warp to and leaves the game in view beside it. It stands right beside the action buttons, however many columns of them
+there are, and keeps clear of the top bar, the chat, the alerts, the ghost buttons, the hands and inventory of a ghost with a
+body, and the separate bar (`GhostOrbitRoom`). It follows them as they change until it is dragged, and then stays where it was put.
+It is as wide as its top row of buttons needs at the text size in use, unless it was pulled to another width. The button beside
+Close moves it into an OS window of its own (`WindowPopoutUIController`), which then sees to its place and size.
 A running vote stays in view: the dock starts under it, or the vote goes over a dock that was dragged there or has no room below
 (`GhostOrbitVotes`).
 
@@ -14,7 +17,8 @@ A running vote stays in view: the dock starts under it, or the vote goes over a 
   when they are elsewhere, and lists who is aboard, the owner first. The groups nearest the ghost come first; distances are
   worked out when the menu opens, on a regroup and on Refresh, since following somebody would reorder the list all the
   time. Above the groups are the live events, with the notices of the last ten minutes, and pinned and recent targets.
-  Below them are ghosts and NPCs, both folded.
+  Below them are ghosts and NPCs, both folded. The button at the end of the tabs folds every section of the tab, or opens them all
+  when they are all folded; a search has them open without changing that. Dead & SSD is on while those are listed.
 - **Search and filters.** One search looks through both tabs, and each tab says how many it found. It finds only what the list
   shows; an admin's also finds the named warp points inside a place. Every word has to match something about a target: name, job, ship, faction or its tag, place,
   status, or username for an admin. Enter takes the best match, the arrow keys move and Escape closes. Buttons for
@@ -33,6 +37,8 @@ A running vote stays in view: the dock starts under it, or the vote goes over a 
   Wolfgate > Interface.
 - **Wide.** The table button turns the dock into a table of everybody that sorts by any column. Places keep their list.
   It is as wide as the chat leaves room for. The settings say which columns it has, and dragging a heading moves its column.
+  Company is the player-run company on the ID, the same that anybody reads by examining it, so it is in every ghost's list; Faction
+  is the side they play for.
 - **Sizes.** Text, icons, spacing and the number of columns in the list are settings, behind the gear and in the options, and
   apply at once. With more than one column there is no wide table.
 - **Pings and the auto-observer.** The bullhorn and the binoculars beside the search box; the `GhostEvents` module does the
@@ -40,7 +46,8 @@ A running vote stays in view: the dock starts under it, or the vote goes over a 
   and why, with Stop.
 
 **Admins** also get usernames under the names, also for the dead and the disconnected, with playtime, bank balance, an antagonist mark, buttons
-for the Player Panel, notes and admin help (each only with the permission its command needs), other admins' ghosts and admin-only warp points. The server puts these in the list for active admins
+for the Player Panel, notes and admin help (each only with the permission its command needs), the usual context menu on a right click on an
+entry or a ship's header, other admins' ghosts and admin-only warp points. The server puts these in the list for active admins
 only, and the client drops that list when they step down. Everybody else's list never has them. It also never links a ship
 to its owner by account, which would show that two characters are one player: their link needs a listed character with the
 name on the deed.
@@ -160,6 +167,7 @@ The lines show in the client console and in the launcher's `logs/client.stdout.l
 - [`Content.Client/_WG/Ghost/GhostOrbitSection.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitSection.cs)
 - [`Content.Client/_WG/Ghost/GhostOrbitSettings.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitSettings.cs)
 - [`Content.Client/_WG/Ghost/GhostOrbitSystem.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitSystem.cs)
+- [`Content.Client/_WG/Ghost/GhostOrbitSystem.Verbs.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitSystem.Verbs.cs)
 - [`Content.Client/_WG/Ghost/GhostOrbitSystem.View.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitSystem.View.cs)
 - [`Content.Client/_WG/Ghost/GhostOrbitTable.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitTable.cs)
 - [`Content.Client/_WG/Ghost/GhostOrbitTableColumns.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitTableColumns.cs)

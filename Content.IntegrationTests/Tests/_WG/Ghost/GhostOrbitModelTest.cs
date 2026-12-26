@@ -443,19 +443,29 @@ public sealed class GhostOrbitModelTest
     [Test]
     public void TheMenuKeepsClearOfActionsBarAndChat()
     {
-        // A column beside the dock is in nobody's way until it needs a second one.
+        // The dock stands off the last column of buttons, however many there are, and ends before the chat.
         var column = new UIBox2(10, 100, 74, 706);
         var topBar = new UIBox2(10, 10, 690, 80);
         Assert.That(GhostOrbitRoom.Between(topBar, null, 960, 74, 348, actions: column), Is.EqualTo((86f, 954f)));
-        Assert.That(GhostOrbitRoom.Beside(column, 74), Is.EqualTo(74f));
-        Assert.That(GhostOrbitRoom.Beside(new UIBox2(10, 100, 138, 420), 74), Is.EqualTo(144f));
+        Assert.That(GhostOrbitRoom.Beside(column, 84), Is.EqualTo(84f), "It moves when the first column appears.");
+        Assert.That(GhostOrbitRoom.Beside(new UIBox2(10, 100, 138, 420), 84), Is.EqualTo(148f));
+        Assert.That(GhostOrbitRoom.Beside(new UIBox2(10, 100, 202, 420), 84), Is.EqualTo(212f));
+        Assert.That(GhostOrbitRoom.Beside(null, 84), Is.EqualTo(84f));
+        var chat = new UIBox2(500, 10, 900, 235);
+        Assert.That(GhostOrbitRoom.Short(new UIBox2?[] { chat, null }, 148, 400, 280), Is.EqualTo(346f));
+        Assert.That(GhostOrbitRoom.Short(new UIBox2?[] { chat }, 230, 400, 280), Is.EqualTo(400f), "Too little is left beside the chat.");
+
+        // An admin's ghost with a body has hands and an inventory along the bottom.
+        var foot = new UIBox2?[] { new UIBox2(5, 880, 70, 945), new UIBox2(300, 860, 700, 945), null };
+        Assert.That(GhostOrbitRoom.Between(topBar, null, 960, 148, 400, least: 320, foot: foot), Is.EqualTo((86f, 854f)));
+        Assert.That(GhostOrbitRoom.Between(topBar, null, 960, 148, 100, least: 320, foot: foot), Is.EqualTo((86f, 954f)));
 
         // Nine slots in a row, each a box of its own.
         var slots = GhostOrbitRoom.Around(Enumerable.Range(0, 9).Select(i => (UIBox2?) UIBox2.FromDimensions(10 + i * 68, 10, 64, 64)).Append(null));
         Assert.That(slots, Is.EqualTo(new UIBox2(10, 10, 618, 74)));
         Assert.That(GhostOrbitRoom.Around(new UIBox2?[] { null }), Is.Null);
         var panelBar = new UIBox2(757, 10, 1270, 80);
-        Assert.That(GhostOrbitRoom.Beside(slots, 74), Is.EqualTo(74f));
+        Assert.That(GhostOrbitRoom.Beside(slots, 84), Is.EqualTo(84f));
         Assert.That(GhostOrbitRoom.Between(panelBar, null, 960, 74, 348, actions: slots), Is.EqualTo((80f, 954f)));
 
         // The separate bar is kept clear of while enough is left, and not for a sliver.

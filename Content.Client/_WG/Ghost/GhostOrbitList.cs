@@ -123,6 +123,27 @@ public sealed class GhostOrbitList : ScrollContainer
         GhostOrbitLook.Set(_empty, empty);
     }
 
+    /// <summary>Whether every section on show is folded. A search has them open without that changing anything.</summary>
+    public bool AllFolded => _groups.Count > 0 && _groups.All(group => Shut.Contains(group.Key));
+
+    /// <summary>Folds every section on show, or opens them all when they are all folded. A search is left alone.</summary>
+    public void FoldAll()
+    {
+        if (_searching || _groups.Count == 0)
+            return;
+
+        var open = AllFolded;
+        foreach (var group in _groups)
+        {
+            if (!open)
+                Shut.Add(group.Key);
+            else if (Shut.Remove(group.Key) && group.Key == GhostOrbitGroup.Npcs)
+                NpcsWanted?.Invoke();
+        }
+
+        Again();
+    }
+
     /// <summary>Moves the picked row up or down through what is on show, without warping to it.</summary>
     public void Move(int step)
     {

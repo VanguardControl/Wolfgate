@@ -1,7 +1,10 @@
 using System.Linq;
 using Content.Client.UserInterface.Screens;
 using Content.Client.UserInterface.Systems.Actions.Widgets;
+using Content.Client.UserInterface.Systems.Alerts.Widgets;
 using Content.Client.UserInterface.Systems.Ghost.Widgets;
+using Content.Client.UserInterface.Systems.Hotbar.Widgets;
+using Content.Client.UserInterface.Systems.Inventory.Widgets;
 using Content.Client.UserInterface.Systems.MenuBar.Widgets;
 using Robust.Client.UserInterface;
 
@@ -12,6 +15,9 @@ public static class GhostOrbitRoom
 {
     /// <summary>How far the menu stays off what it must not cover.</summary>
     public const float Gap = 6;
+
+    /// <summary>How far it stands off the action buttons beside it.</summary>
+    public const float SideGap = 10;
 
     /// <summary>An overlap this small across is no reason to make way.</summary>
     private const float Touch = 8;
@@ -55,10 +61,42 @@ public static class GhostOrbitRoom
     /// <summary>Whether a window of some width at some place across reaches a box.</summary>
     public static bool Meets(UIBox2 box, float left, float width) => box.Left + Touch < left + width && box.Right - Touch > left;
 
-    /// <summary>The place across for the dock: where it wants to be, or past the action buttons when those take up more columns.</summary>
+    /// <summary>The status alerts, or null when there are none on screen.</summary>
+    public static UIBox2? Alerts(IUserInterfaceManager ui) => Shown(ui.GetActiveUIWidgetOrNull<AlertsUI>());
+
+    /// <summary>What a body has along the bottom, for a ghost that has one: its hands with what is beside them, and its inventory.</summary>
+    public static List<UIBox2?> Foot(IUserInterfaceManager ui)
+    {
+        var hotbar = ui.GetActiveUIWidgetOrNull<HotbarGui>();
+        var inventory = ui.GetActiveUIWidgetOrNull<InventoryGui>();
+        return new List<UIBox2?>
+        {
+            Shown(hotbar?.HandContainer) != null ? Shown(hotbar?.HandContainer.Parent) : null,
+            Shown(hotbar?.SingleStorageContainer),
+            Shown(inventory?.InventoryButton),
+            Shown(inventory?.InventoryHotbar),
+        };
+    }
+
+    /// <summary>
+    /// The place across for the dock: right beside the action buttons, however many columns of them there are. Without a
+    /// column there it is where one would leave it.
+    /// </summary>
     public static float Beside(UIBox2? actions, float left)
     {
-        return actions is { } box && box.Height >= box.Width && box.Right - Touch > left ? box.Right + Gap : left;
+        return actions is { } box && box.Height >= box.Width ? box.Right + SideGap : left;
+    }
+
+    /// <summary>A width that ends before whatever stands to the right, unless that leaves less than <paramref name="least"/>.</summary>
+    public static float Short(IEnumerable<UIBox2?> beside, float left, float width, float least)
+    {
+        foreach (var known in beside)
+        {
+            if (known is { } box && box.Left - Gap - left >= least)
+                width = MathF.Min(width, box.Left - Gap - left);
+        }
+
+        return width;
     }
 
     /// <summary>
@@ -80,10 +118,10 @@ public static class GhostOrbitRoom
     /// <summary>
     /// The top and bottom of the space a window of some width has at some place across: under the top bar, a row of action
     /// buttons and any votes, and over the ghost buttons and the separate bar, each only where the window would reach it.
-    /// Votes and the bar don't count when they would leave less than <paramref name="least"/>.
+    /// Votes, the bar and what else is at the foot don't count when they would leave less than <paramref name="least"/>.
     /// </summary>
     public static (float Top, float Bottom) Between(UIBox2? topBar, UIBox2? buttons, float height, float left, float width,
-        UIBox2? votes = null, float least = 0f, UIBox2? actions = null, UIBox2? bar = null)
+        UIBox2? votes = null, float least = 0f, UIBox2? actions = null, UIBox2? bar = null, IEnumerable<UIBox2?>? foot = null)
     {
         var top = Gap;
         foreach (var above in new[] { topBar, actions is { } slots && slots.Width > slots.Height ? actions : null })
@@ -95,6 +133,12 @@ public static class GhostOrbitRoom
         var bottom = buttons is { } row && Meets(row, left, width) ? row.Top - Gap : height - Gap;
         if (bar is { } watching && Meets(watching, left, width) && watching.Top - Gap - top >= least)
             bottom = MathF.Min(bottom, watching.Top - Gap);
+        foreach (var known in foot ?? Enumerable.Empty<UIBox2?>())
+        {
+            if (known is { } box && Meets(box, left, width) && box.Top - Gap - top >= least)
+                bottom = MathF.Min(bottom, box.Top - Gap);
+        }
+
         if (votes is { } polls && Meets(polls, left, width) && bottom - polls.Bottom - Gap >= least)
             top = MathF.Max(top, polls.Bottom + Gap);
 

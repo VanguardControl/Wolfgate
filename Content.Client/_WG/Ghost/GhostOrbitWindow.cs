@@ -1,8 +1,11 @@
 using System.Linq;
 using System.Numerics;
 using Content.Client._WG.Branding;
+using Content.Client._WG.FontAwesome;
 using Content.Client._WG.GhostEvents;
 using Content.Client._WG.Stylesheets;
+using Content.Client._WG.UserInterface.WindowHeader;
+using Content.Client._WG.UserInterface.WindowPopout;
 using Content.Shared._WG.CCVar;
 using Content.Shared._WG.Ghost;
 using Robust.Client.UserInterface;
@@ -18,7 +21,7 @@ namespace Content.Client._WG.Ghost;
 /// The ghost menu: a slim dock at the left edge with a tab for people and ships, listed by ship, faction or status, and one
 /// for the sector's places. Both share one search box and the filter buttons. The Now Watching bar sits at the foot of it.
 /// </summary>
-public sealed partial class GhostOrbitWindow : BaseWindow
+public sealed partial class GhostOrbitWindow : BaseWindow, IWGPopoutTitle
 {
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IEntityManager _entMan = default!;
@@ -32,9 +35,17 @@ public sealed partial class GhostOrbitWindow : BaseWindow
     /// <summary>A search this short would fetch every NPC for nothing.</summary>
     private const int NpcSearchLength = 3;
 
-    /// <summary>The dock's width, and its place beside the action buttons.</summary>
-    private float DockWidth => _look?.DockWidth ?? GhostOrbitRoom.DockWidth;
-    private const float DockLeft = 74;
+    /// <summary>The dock's width: enough for the row from Ship to Filters on one line, at whatever text size.</summary>
+    private float DockWidth => _look is { } look ? MathF.Max(look.DockWidth, look.ColumnsWidth + _rowWidth) : GhostOrbitRoom.DockWidth;
+
+    /// <summary>What stands on both sides of that row: the margins of the casing, the readout and the row.</summary>
+    private const float RowEdges = 32;
+
+    /// <summary>The dock's place while there are no action buttons to stand beside: where one column of them would leave it.</summary>
+    private const float DockLeft = 84;
+
+    /// <summary>How far the menu has to be pulled for that to be a drag and not a slip of the hand in a click.</summary>
+    private const float DragStart = 6;
     private const float MinDockHeight = 320;
     private const float WideWidth = 900;
     private const float EdgeSize = 6;
@@ -65,7 +76,11 @@ public sealed partial class GhostOrbitWindow : BaseWindow
     private LineEdit _search = default!;
     private readonly Dictionary<GhostMenuGrouping, Button> _groupings = new();
     private readonly Dictionary<GhostMenuTab, GhostOrbitTabButton> _tabs = new();
-    private Button _hideGone = default!;
+    private Button _gone = default!;
+    private ContainerButton _foldAll = default!;
+    private bool? _foldAllShown;
+    private WolfgatePopoutButton _popout = default!;
+    private float _rowWidth;
     private Button _filters = default!;
     private WrapContainer _filterKeys = default!;
     private Control _settings = default!;
@@ -86,8 +101,12 @@ public sealed partial class GhostOrbitWindow : BaseWindow
     private Spot? _spot;
     private bool _overButtons;
 
-    /// <summary>The size the player pulled the dock to since it was opened, if they did.</summary>
-    private Vector2? _pulled;
+    /// <summary>The width the player pulled the dock to, if they did, and the height since it was opened.</summary>
+    private float? _pulledWidth;
+    private float? _pulledHeight;
+
+    /// <summary>The menu was in an OS window of its own and has to be put back in its place.</summary>
+    private bool _docking;
 
     /// <summary>The size the menu had when it was grabbed.</summary>
     private Vector2 _grabbedSize;
@@ -128,6 +147,14 @@ public sealed partial class GhostOrbitWindow : BaseWindow
 
     public GhostOrbitTabButton TabButton(GhostMenuTab tab) => _tabs[tab];
 
+    /// <summary>The buttons from Ship to Filters, which stand on one line.</summary>
+    public IEnumerable<Button> TopRow => _groupings.Values.Append(_gone).Append(_filters);
+
+    public string PopoutTitle => Loc.GetString("wg-ghost-orbit-title");
+
+    /// <summary>Whether the menu is in an OS window of its own, which then sees to its place and size.</summary>
+    public bool PoppedOut => Parent is { } parent && parent != UserInterfaceManager.WindowRoot;
+
     public GhostOrbitWindow()
     {
         IoCManager.InjectDependencies(this);
@@ -157,7 +184,7 @@ public sealed partial class GhostOrbitWindow : BaseWindow
         }
 
         Open();
-        _pulled = null;
+        _pulledHeight = null;
         Place();
     }
 
@@ -179,6 +206,9 @@ public sealed partial class GhostOrbitWindow : BaseWindow
         _cfg.OnValueChanged(WGGhostMenuCVars.Spacing, OnSizeChanged);
         _cfg.OnValueChanged(WGGhostMenuCVars.ListColumns, OnColumnsChanged);
         _cfg.OnValueChanged(WGGhostMenuCVars.TableColumns, OnTableColumnsChanged);
+        _cfg.OnValueChanged(WolfgateCVars.WindowPopout, OnPopoutChanged);
+        _docking = !PoppedOut;
+        _dirty = true;
     }
 
     protected override void ExitedTree()
@@ -205,6 +235,7 @@ public sealed partial class GhostOrbitWindow : BaseWindow
         _cfg.UnsubValueChanged(WGGhostMenuCVars.Spacing, OnSizeChanged);
         _cfg.UnsubValueChanged(WGGhostMenuCVars.ListColumns, OnColumnsChanged);
         _cfg.UnsubValueChanged(WGGhostMenuCVars.TableColumns, OnTableColumnsChanged);
+        _cfg.UnsubValueChanged(WolfgateCVars.WindowPopout, OnPopoutChanged);
     }
 
     protected override void Opened()
@@ -231,9 +262,12 @@ public sealed partial class GhostOrbitWindow : BaseWindow
         if (!_folded && _timing.RealTime >= _nextRefresh)
             RequestTargets();
 
-        if (_grabbed == null)
-            Settle();
-        KeepVotesClear();
+        if (!PoppedOut)
+        {
+            if (_grabbed == null)
+                Settle();
+            KeepVotesClear();
+        }
 
         if (_dirty)
             Render();
@@ -241,6 +275,9 @@ public sealed partial class GhostOrbitWindow : BaseWindow
 
     protected override DragMode GetDragModeFor(Vector2 relativeMousePos)
     {
+        if (PoppedOut)
+            return DragMode.None;
+
         if (_folded)
             return DragMode.Move;
 
@@ -256,7 +293,7 @@ public sealed partial class GhostOrbitWindow : BaseWindow
     {
         base.KeyBindDown(args);
 
-        if (args.Function == EngineKeyFunctions.UIClick)
+        if (args.Function == EngineKeyFunctions.UIClick && !PoppedOut)
             (_grabbed, _grabbedSize) = (Position, Size);
     }
 
@@ -269,11 +306,17 @@ public sealed partial class GhostOrbitWindow : BaseWindow
             return;
 
         _grabbed = null;
-        var moved = Vector2.Distance(Position, from) >= 1f;
+        var moved = Vector2.Distance(Position, from) >= DragStart;
 
-        // It keeps the size it was dropped with, but for what it must not cover.
-        if (!_folded && !_wide && (moved || Vector2.Distance(Size, _grabbedSize) >= 1f))
-            _pulled = Size;
+        // It keeps the size it was pulled to or dropped with, but for what it must not cover.
+        if (!_folded && !_wide)
+        {
+            if (MathF.Abs(Size.X - _grabbedSize.X) >= 1f)
+                _pulledWidth = Size.X;
+            if (moved || MathF.Abs(Size.Y - _grabbedSize.Y) >= 1f)
+                _pulledHeight = Size.Y;
+        }
+
         if (!moved)
             return;
 
@@ -323,9 +366,13 @@ public sealed partial class GhostOrbitWindow : BaseWindow
 
         // A place saved on a bigger screen still has to be on this one.
         var left = moved?.Left ?? (dragged ? _cfg.GetCVar(WGGhostMenuCVars.DockX) : GhostOrbitRoom.Beside(actions, DockLeft));
-        var width = _wide || _pulled == null && _look is { Columns: > 1 }
-            ? GhostOrbitRoom.Wide(GhostOrbitRoom.Chat(ui), topBar, left, MathF.Min(_wide ? MathF.Max(WideWidth, DockWidth) : DockWidth, room.X))
-            : MathF.Min(_pulled?.X ?? DockWidth, MathF.Max(MinSize.X, room.X));
+        var chat = GhostOrbitRoom.Chat(ui);
+        var width = _wide || _pulledWidth == null && _look is { Columns: > 1 }
+            ? GhostOrbitRoom.Wide(chat, topBar, left, MathF.Min(_wide ? MathF.Max(WideWidth, DockWidth) : DockWidth, room.X))
+            : MathF.Min(_pulledWidth ?? DockWidth, MathF.Max(MinSize.X, room.X));
+        if (!_wide && !dragged && _pulledWidth == null)
+            width = GhostOrbitRoom.Short(new[] { chat, GhostOrbitRoom.Alerts(ui) }, left, width, MinSize.X);
+
         left = Math.Clamp(left, 0f, MathF.Max(0f, room.X - width));
 
         var buttons = GhostOrbitRoom.Buttons(ui);
@@ -336,7 +383,7 @@ public sealed partial class GhostOrbitWindow : BaseWindow
         // A menu the player put somewhere makes no way for a vote.
         var votes = dragged || moved != null ? null : _votes.Space();
         var bar = GhostOrbitRoom.Shown(_barSystem?.Bar);
-        var (top, bottom) = GhostOrbitRoom.Between(topBar, buttons, room.Y, left, width, votes, MinDockHeight, actions, bar);
+        var (top, bottom) = GhostOrbitRoom.Between(topBar, buttons, room.Y, left, width, votes, MinDockHeight, actions, bar, GhostOrbitRoom.Foot(ui));
         var lowest = MathF.Max(0f, room.Y - MinDockHeight);
         if (moved is { } dropped)
             top = Math.Clamp(dropped.Top, 0f, lowest);
@@ -344,8 +391,8 @@ public sealed partial class GhostOrbitWindow : BaseWindow
             top = Math.Clamp(_cfg.GetCVar(WGGhostMenuCVars.DockY), _wide ? MathF.Min(top, lowest) : 0f, lowest);
 
         var height = MathF.Max(MinDockHeight, bottom - top);
-        if (!_wide && _pulled is { } pulled)
-            height = MathF.Min(height, pulled.Y);
+        if (!_wide && _pulledHeight is { } pulled)
+            height = MathF.Min(height, pulled);
 
         if (!_folded)
             return new Spot(room, left, top, width, height);
@@ -360,6 +407,10 @@ public sealed partial class GhostOrbitWindow : BaseWindow
 
     private void Put(Spot spot)
     {
+        if (PoppedOut)
+            return;
+
+        _docking = false;
         _spot = spot;
         _dockHeight = spot.Height;
         SetSize = new Vector2(spot.Width, _folded ? float.NaN : spot.Height);
@@ -377,7 +428,7 @@ public sealed partial class GhostOrbitWindow : BaseWindow
             return;
 
         var now = Find();
-        if (!now.Near(spot))
+        if (_docking || !now.Near(spot))
             Put(now);
         else if (Vector2.Distance(Position, new Vector2(spot.Left, spot.Top)) > 1f)
             LayoutContainer.SetPosition(this, new Vector2(spot.Left, spot.Top));
@@ -418,7 +469,8 @@ public sealed partial class GhostOrbitWindow : BaseWindow
         _casing.Visible = !folded;
         // The window branding draws its mark over this row whether or not the casing shows.
         _plate.Visible = !folded;
-        SetHeight = folded ? float.NaN : _dockHeight;
+        if (!PoppedOut)
+            SetHeight = folded ? float.NaN : _dockHeight;
         _dirty = true;
         if (folded)
             return;
@@ -458,8 +510,9 @@ public sealed partial class GhostOrbitWindow : BaseWindow
 
     private void OnOrbitStarted()
     {
-        // The auto-observer warps by itself, and its line with the Stop button is in the menu.
-        if (_orbit is { Observer.Active: true })
+        // The auto-observer warps by itself, and its line with the Stop button is in the menu. In a window of its own the menu
+        // covers nothing.
+        if (_orbit is { Observer.Active: true } || PoppedOut)
             return;
 
         if (AfterWarp == GhostMenuAfterWarp.FoldUp && !_cfg.GetCVar(WGGhostMenuCVars.KeepOpen))
@@ -483,7 +536,7 @@ public sealed partial class GhostOrbitWindow : BaseWindow
     private void OnColumnsChanged(int value)
     {
         // A width for one column is none for three.
-        _pulled = null;
+        _pulledWidth = null;
         if (value > 1)
             SetWide(false);
         Rebuild(newSkin: false);
@@ -494,6 +547,8 @@ public sealed partial class GhostOrbitWindow : BaseWindow
         _settle = true;
         _dirty = true;
     }
+
+    private void OnPopoutChanged(bool value) => _dirty = true;
 
     private void OnSkinChanged(string skin) => Rebuild(newSkin: true);
 
@@ -546,7 +601,7 @@ public sealed partial class GhostOrbitWindow : BaseWindow
         _bar.ListShown = !_folded;
         if (_bar.Visible)
             _bar.Refresh(_folded ? Loc.GetString("wg-ghost-orbit-open-list")
-                : AfterWarp == GhostMenuAfterWarp.FoldUp ? Loc.GetString("wg-ghost-orbit-fold")
+                : AfterWarp == GhostMenuAfterWarp.FoldUp && !PoppedOut ? Loc.GetString("wg-ghost-orbit-fold")
                 : null);
 
         // The round ended under a folded menu, or its target went.
@@ -571,8 +626,11 @@ public sealed partial class GhostOrbitWindow : BaseWindow
         if (look.Worn)
             _groupings[GhostMenuGrouping.Faction].ModulateSelfOverride = model.Grouping == GhostMenuGrouping.Faction ? null : look.OddKey;
 
-        _hideGone.Visible = !places;
-        _hideGone.Pressed = model.Filter.HideGone;
+        _gone.Visible = !places;
+        _gone.Pressed = !model.Filter.HideGone;
+        _gone.ToolTip = Loc.GetString(model.Filter.HideGone ? "wg-ghost-orbit-show-gone-off-tooltip" : "wg-ghost-orbit-show-gone-tooltip");
+        _popout.PoppedOut = PoppedOut;
+        _popout.Visible = PoppedOut || _cfg.GetCVar(WolfgateCVars.WindowPopout);
         ShowFilters(look, model);
         ShowObserver(look, orbit.Observer);
         _wideKey.Disabled = look.Columns > 1;
@@ -593,7 +651,26 @@ public sealed partial class GhostOrbitWindow : BaseWindow
             _table.Show(_settle, empty);
         else
             _list.Show(model.Build(), model.Filter.Searching, _settle, empty);
+        ShowFoldAll(look, model.Filter.Searching);
         _settle = model.Targets.Count == 0 && _settle;
+    }
+
+    /// <summary>The button that folds or opens every section: what it would do now, and that a search leaves nothing to fold.</summary>
+    private void ShowFoldAll(GhostOrbitLook look, bool searching)
+    {
+        var open = _list.AllFolded;
+        _foldAll.Visible = !TableShown;
+        _foldAll.Disabled = searching;
+        _foldAll.Modulate = Color.White.WithAlpha(searching ? 0.4f : 1f);
+        _foldAll.ToolTip = Loc.GetString(searching ? "wg-ghost-orbit-fold-all-search-tooltip"
+            : open ? "wg-ghost-orbit-unfold-all-tooltip"
+            : "wg-ghost-orbit-fold-all-tooltip");
+        if (_foldAllShown == open)
+            return;
+
+        _foldAllShown = open;
+        if (_foldAll.GetChild(0) is Label icon)
+            WGFontAwesome.SetIcon(icon, open ? "angles-down" : "angles-up", look.Scaled(13));
     }
 
     private static GhostMenuTab Other(GhostMenuTab tab) => tab == GhostMenuTab.Places ? GhostMenuTab.People : GhostMenuTab.Places;
@@ -809,8 +886,10 @@ public sealed partial class GhostOrbitWindow : BaseWindow
         _look = look;
         _madeFor = orbit;
         _folded = false;
-        SetHeight = _dockHeight;
+        if (!PoppedOut)
+            SetHeight = _dockHeight;
         _filterSignature = null;
+        _foldAllShown = null;
         _groupings.Clear();
         _tabs.Clear();
         RemoveAllChildren();
@@ -856,6 +935,22 @@ public sealed partial class GhostOrbitWindow : BaseWindow
 
         _search.Text = search;
         orbit.Model.Filter.SetSearch(search);
+        _rowWidth = MeasureRow();
+    }
+
+    /// <summary>How wide the dock has to be for the row from Ship to Filters, with room for a count of filters behind it.</summary>
+    private float MeasureRow()
+    {
+        GhostOrbitLook.Set(_filters.Label, Loc.GetString("wg-ghost-orbit-filters-on", ("count", 9)));
+        var width = RowEdges;
+        foreach (var key in TopRow)
+        {
+            key.Measure(new Vector2(float.PositiveInfinity, float.PositiveInfinity));
+            width += key.DesiredSize.X + GhostOrbitLook.KeyGap;
+        }
+
+        GhostOrbitLook.Set(_filters.Label, Loc.GetString("wg-ghost-orbit-filters"));
+        return width;
     }
 
     /// <summary>The tabs stand on the readout, and the one in use is part of it.</summary>
@@ -871,6 +966,13 @@ public sealed partial class GhostOrbitWindow : BaseWindow
             _tabs[tab] = key;
             row.AddChild(key);
         }
+
+        _foldAll = look.IconKey("angles-up", Loc.GetString("wg-ghost-orbit-fold-all-tooltip"), () =>
+        {
+            _list.FoldAll();
+            _dirty = true;
+        });
+        row.AddChild(_foldAll);
     }
 
     private void BuildPlate(GhostOrbitLook look, BoxContainer column)
@@ -895,6 +997,10 @@ public sealed partial class GhostOrbitWindow : BaseWindow
         _keepOpen = look.IconKey("thumbtack", Loc.GetString("wg-ghost-orbit-keep-open-tooltip"), ToggleKeepOpen);
         row.AddChild(_keepOpen);
         row.AddChild(look.IconKey("gear", Loc.GetString("wg-ghost-orbit-settings-tooltip"), ToggleSettings));
+
+        _popout = new WolfgatePopoutButton { Margin = new Thickness(4, 0, 0, 0), SetSize = new Vector2(WGWindowHeaderButtons.ButtonSize, WGWindowHeaderButtons.ButtonSize) };
+        _popout.OnPressed += _ => UserInterfaceManager.GetUIController<WindowPopoutUIController>().Toggle(this);
+        row.AddChild(_popout);
 
         var close = new TextureButton { VerticalAlignment = VAlignment.Center, Margin = new Thickness(4, 0, 0, 0) };
         close.AddStyleClass(DefaultWindow.StyleClassWindowCloseButton);
@@ -922,7 +1028,8 @@ public sealed partial class GhostOrbitWindow : BaseWindow
             _cfg.SetCVar(WGGhostMenuCVars.DockX, -1f);
             _cfg.SetCVar(WGGhostMenuCVars.DockY, -1f);
             _cfg.SaveToFile();
-            _pulled = null;
+            _pulledWidth = null;
+            _pulledHeight = null;
             Place();
         }, _orbit?.Model.Admin == true));
     }
@@ -995,15 +1102,15 @@ public sealed partial class GhostOrbitWindow : BaseWindow
             keys.AddChild(key);
         }
 
-        _hideGone = look.Key(Loc.GetString("wg-ghost-orbit-hide-gone"), () =>
+        _gone = look.Key(Loc.GetString("wg-ghost-orbit-show-gone"), () =>
         {
             if (_orbit is not { } orbit)
                 return;
 
             orbit.Model.Filter.HideGone = !orbit.Model.Filter.HideGone;
             Narrow();
-        }, Loc.GetString("wg-ghost-orbit-hide-gone-tooltip"), toggle: true);
-        keys.AddChild(_hideGone);
+        }, Loc.GetString("wg-ghost-orbit-show-gone-tooltip"), toggle: true);
+        keys.AddChild(_gone);
         _filters = look.Key(Loc.GetString("wg-ghost-orbit-filters"), () =>
         {
             _cfg.SetCVar(WGGhostMenuCVars.ShowFilters, !_cfg.GetCVar(WGGhostMenuCVars.ShowFilters));

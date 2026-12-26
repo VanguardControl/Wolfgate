@@ -7,9 +7,11 @@ using System.Numerics;
 using System.Reflection;
 using Content.Client._WG.Ghost;
 using Content.Client.UserInterface.Screens;
+using Content.Client.Verbs.UI;
 using Content.Client.Voting;
 using Content.Client.Voting.UI;
 using Content.IntegrationTests.Tests.Interaction;
+using Content.Server.Administration.Managers;
 using Content.Shared._WG.CCVar;
 using Content.Shared._WG.Ghost;
 using Robust.Client.UserInterface;
@@ -216,6 +218,116 @@ public sealed class GhostOrbitWindowTest : InteractionTest
         }
     }
 
+    /// <summary>The row from Ship to Filters is on one line at any text size, until the player pulls the dock to another width.</summary>
+    [Test]
+    public async Task TheTopRowFitsOnOneLine([Values(1f, 1.4f)] float scale)
+    {
+        var window = await OpenWithList(0f);
+        try
+        {
+            await Client.WaitPost(() => Client.CfgMan.SetCVar(WGGhostMenuCVars.TextScale, scale));
+            await RunTicks(5);
+            await Client.WaitAssertion(() =>
+            {
+                var row = window.TopRow.ToList();
+                Assert.That(row, Has.Count.EqualTo(5));
+                Assert.That(row.Select(key => key.GlobalPosition.Y).Distinct().Count(), Is.EqualTo(1), "The row is broken in two.");
+                Assert.That(row.Max(key => key.GlobalPosition.X + key.Width), Is.LessThan(window.GlobalPosition.X + window.Width));
+                typeof(GhostOrbitWindow).GetField("_pulledWidth", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(window, 300f);
+            });
+            await RunTicks(5);
+            await Client.WaitPost(() =>
+            {
+                window.Close();
+                window.OpenDocked();
+            });
+            await RunTicks(5);
+            await Client.WaitAssertion(() => Assert.That(window.Width, Is.EqualTo(300f).Within(1f), "The width the player pulled was lost."));
+        }
+        finally
+        {
+            await Client.WaitPost(() =>
+            {
+                Client.CfgMan.SetCVar(WGGhostMenuCVars.TextScale, 1f);
+                window.Close();
+            });
+        }
+    }
+
+    /// <summary>One button folds every section of a tab, which a new list leaves as it is, and opens them all again. A search is no time for it.</summary>
+    [Test]
+    public async Task EverySectionFoldsAtOnce()
+    {
+        var window = await OpenWithList(0f);
+        var model = CEntMan.System<GhostOrbitSystem>().Model;
+        try
+        {
+            foreach (var tab in new[] { GhostMenuTab.People, GhostMenuTab.Places })
+            {
+                await Client.WaitAssertion(() =>
+                {
+                    window.SetTab(tab);
+                    window.Render();
+                    window.List.FoldAll();
+                    Assert.That(window.List.Sections.Any(section => section.Open), Is.False);
+                });
+                await Receive(window, 0.2f);
+                await Client.WaitAssertion(() =>
+                {
+                    Assert.That(window.List.AllFolded, Is.True, "An update opened a section.");
+                    model.Filter.SetSearch("vera");
+                    window.Render();
+                    window.List.FoldAll();
+                    Assert.That(window.List.Sections.All(section => section.Open), Is.True, "A search has to show what it found.");
+
+                    model.Filter.SetSearch(string.Empty);
+                    window.Render();
+                    Assert.That(window.List.AllFolded, Is.True, "A search opened the sections for good.");
+                    window.List.FoldAll();
+                    Assert.That(window.List.Sections.All(section => section.Open), Is.True);
+                });
+            }
+        }
+        finally
+        {
+            await Client.WaitPost(() =>
+            {
+                model.Filter.SetSearch(string.Empty);
+                window.SetTab(GhostMenuTab.People);
+                window.Close();
+            });
+        }
+    }
+
+    /// <summary>The context menu of an entry is for active admins.</summary>
+    [Test]
+    public async Task OnlyAdminsGetAContextMenu()
+    {
+        var admins = Server.ResolveDependency<IAdminManager>();
+        await Server.WaitPost(() =>
+        {
+            if (admins.IsAdmin(ServerSession))
+                admins.DeAdmin(ServerSession);
+        });
+        await RunTicks(10);
+        await Client.WaitAssertion(() =>
+        {
+            var verbs = UiMan.GetUIController<VerbMenuUIController>();
+            Assert.That(CEntMan.System<GhostOrbitSystem>().OpenVerbs(CEntMan.GetNetEntity(CPlayer)), Is.False);
+            Assert.That(verbs.OpenMenu is { Visible: true }, Is.False, "Somebody who is no admin got a menu.");
+        });
+
+        await Server.WaitPost(() => admins.ReAdmin(ServerSession));
+        await RunTicks(10);
+        await Client.WaitAssertion(() =>
+        {
+            var verbs = UiMan.GetUIController<VerbMenuUIController>();
+            Assert.That(CEntMan.System<GhostOrbitSystem>().OpenVerbs(Captain), Is.True, "An admin gets a menu for what is out of view too.");
+            Assert.That(verbs.OpenMenu?.MenuBody.ChildCount, Is.EqualTo(1), "Nothing says that the server is being asked.");
+            verbs.OpenMenu?.Close();
+        });
+    }
+
     /// <summary>A ship is on a line under its owner while they are elsewhere, and only then.</summary>
     [Test]
     public async Task AnOwnerAwayHasTheirShipBelow()
@@ -311,7 +423,7 @@ public sealed class GhostOrbitWindowTest : InteractionTest
             typeof(GhostOrbitWindow).GetMethod("OnSkinChanged", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(window, new object[] { skin });
             Assert.That(window.Folded, Is.True, "A new skin unfolded the menu.");
             typeof(GhostOrbitWindow).GetMethod("Fold", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(window, new object[] { false });
-            Set("_pulled", new Vector2(UiMan.WindowRoot.Size.X + 200f, 500f));
+            Set("_pulledWidth", UiMan.WindowRoot.Size.X + 200f);
         });
         await RunTicks(5);
         await Client.WaitAssertion(() =>
