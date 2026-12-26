@@ -1,5 +1,5 @@
 #nullable enable
-using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Content.Server._WG.Ghost;
@@ -8,7 +8,7 @@ using Content.Shared._WG.Ghost;
 using Content.Shared.Mind;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
-using Robust.Shared.Network;
+using Robust.Shared.Player;
 using static Content.IntegrationTests.Tests._WG.Planets.PlanetFixture;
 
 namespace Content.IntegrationTests.Tests._WG.Ghost;
@@ -30,6 +30,7 @@ public sealed class GhostPlanetLayersTest
         await EnableFeature(pair);
         var (layers, body, space) = await BuildOwnedStack(pair);
         EntityUid ghost = default;
+        var players = new Queue<ICommonSession>(await server.AddDummySessions(5));
 
         await server.WaitAssertion(() =>
         {
@@ -93,7 +94,7 @@ public sealed class GhostPlanetLayersTest
         {
             var minds = entMan.System<SharedMindSystem>();
             var person = entMan.SpawnAttachedTo("MobHuman", new EntityCoordinates(map, at));
-            minds.TransferTo(minds.CreateMind(new NetUserId(Guid.NewGuid())).Owner, person);
+            minds.TransferTo(minds.CreateMind(players.Dequeue().UserId).Owner, person);
         }
     }
 }
