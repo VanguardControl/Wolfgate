@@ -47,6 +47,7 @@ between players keep their own air.
 
 - [`Content.Server/_WG/Shipyard/DeviceNetworkSystem.Wolfgate.cs`](DeviceNetworkSystem.Wolfgate.cs)
 - [`Content.Server/_WG/Shipyard/PowerChargeSystem.Wolfgate.cs`](PowerChargeSystem.Wolfgate.cs)
+- [`Content.Server/_WG/Shipyard/ShipyardSystem.CyborgCards.cs`](ShipyardSystem.CyborgCards.cs)
 - [`Content.Server/_WG/Shipyard/ShipyardSystem.WolfgateDeed.cs`](ShipyardSystem.WolfgateDeed.cs)
 - [`Content.Server/_WG/Shipyard/ShipyardSystem.WolfgateOwnership.cs`](ShipyardSystem.WolfgateOwnership.cs)
 - [`Content.Server/_WG/Shipyard/ShipyardSystem.WolfgateTrader.cs`](ShipyardSystem.WolfgateTrader.cs)
@@ -195,6 +196,7 @@ between players keep their own air.
   - a sold hull waits some ticks to be taken apart, and isn't sold twice
   - last look at the grid, with its deed, before it goes. See _WG/Shipyard.
   - the hull is parked and taken apart over many ticks; this stalled the server
+  - the ID card of a cyborg sold with the ship goes with it, not to the salesman's counter
 - [`Content.Server/Spreader/SpreaderGridComponent.cs`](../../Spreader/SpreaderGridComponent.cs): the queue is rebuilt on grid init and cannot be written, so a grid with a live spreader failed to save
 - [`Content.Shared/_NF/Shipyard/Events/ShipyardConsolePurchaseMessage.cs`](../../../Content.Shared/_NF/Shipyard/Events/ShipyardConsolePurchaseMessage.cs): how warm the buyer wants its air
 - [`Content.Shared/Damage/Components/DamageableComponent.cs`](../../../Content.Shared/Damage/Components/DamageableComponent.cs): written on save so a resold ship keeps its dents

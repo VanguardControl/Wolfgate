@@ -45,6 +45,9 @@ It also covers player AI cores; see **Station AI** below.
   breaks, so it is no swap to make in a fight. A cell is swapped in one go, because without a cell the cyborg loses its
   modules and with them the hand holding the new one. The module it had out comes out again, and the old cell goes in the hand
   the new one came from, or another empty one that takes it, else on the floor.
+- **One ID card**: `WGBorgIdCardComponent.Module` ties a card to its gripper module, also while it lies on a counter or in a
+  console. The module makes no other while it exists, and a reissue replaces it whatever name it is stamped with
+  (`WGBorgIdCardServerSystem.IsOwnCard`). A cyborg sold with its ship takes its card along, unless the card holds a deed.
 - **Module selection**: a module opens on its first built-in tool (`BorgSystem.FirstHand`) instead of a gripper hand.
 - **Modules from saved ships** can be older than their prototype. On select, `DroppableBorgModuleSystem.Refresh` gives a
   module its current hands, whitelists and labels, and puts down what was in a hand it lost.
@@ -307,6 +310,7 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/BorgSelfServiceTest.Rigging.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/BorgSelfServiceTest.Rigging.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/BorgShipAccessTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/BorgShipAccessTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/BorgShipPurchaseTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/BorgShipPurchaseTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Cyborgs/BorgSingleCardTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/BorgSingleCardTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/BorgStackRefillTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/BorgStackRefillTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/FactionBorgCardTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/FactionBorgCardTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiBankTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiBankTest.cs)
@@ -417,6 +421,7 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
   - was the body of OnMapInit
   - kept for the empty hands below
   - a hand for something the module doesn't hand out
+  - the module knows its own ID card
   - a module from an older ship save can lack items or hands, and the loop below threw on it
 - [`Content.Shared/_Shitmed/Surgery/SharedSurgerySystem.cs`](../../../Content.Shared/_Shitmed/Surgery/SharedSurgerySystem.cs): a surgeon who moved or was interrupted isn't trying an invalid surgery
 - [`Content.Shared/Containers/ItemSlot/ItemSlotsSystem.cs`](../../../Content.Shared/Containers/ItemSlot/ItemSlotsSystem.cs)

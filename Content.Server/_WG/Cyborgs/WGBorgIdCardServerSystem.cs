@@ -189,6 +189,20 @@ public sealed partial class WGBorgIdCardServerSystem : EntitySystem
         return true;
     }
 
+    /// <summary>
+    /// Whether a card is this cyborg's own: it carries it, or it belongs to one of its modules and is out of its hands,
+    /// such as on a trader's counter.
+    /// </summary>
+    public bool IsOwnCard(EntityUid borg, EntityUid card)
+    {
+        if (!HasComp<BorgChassisComponent>(borg) || !TryComp<WGBorgIdCardComponent>(card, out var comp))
+            return false;
+
+        return _cards.TryGetCard(borg, out var carried) && carried == card
+            || comp.Module is { } module && _container.TryGetContainingContainer((module, null, null), out var container)
+            && container.Owner == borg;
+    }
+
     /// <summary>Whether a card holds something its player would miss: a deed, access or messages.</summary>
     private bool IsUsed(EntityUid card)
     {
@@ -206,6 +220,9 @@ public sealed partial class WGBorgIdCardServerSystem : EntitySystem
             _placeholder.SetPlaceholder(card, removeable.Placeholder);
             _placeholder.SetEnabled(card, false);
         }
+
+        if (HasComp<DroppableBorgModuleComponent>(stowed.Owner))
+            Comp<WGBorgIdCardComponent>(card).Module = stowed.Owner;
 
         _container.Insert(card, stowed, force: true);
         // Deleted now: selecting the module hands out one stowed item per hand.
@@ -239,6 +256,11 @@ public sealed partial class WGBorgIdCardServerSystem : EntitySystem
     {
         if (!HasComp<BorgChassisComponent>(args.User))
             return;
+
+        // A reissued card belongs to the module whose hand first takes it.
+        if (!Exists(ent.Comp.Module) && TryComp<HandPlaceholderRemoveableComponent>(ent, out var removeable)
+            && TryComp<HandPlaceholderComponent>(removeable.Placeholder, out var hand))
+            ent.Comp.Module = hand.Source;
 
         EnsureRecord(args.User, ent);
         // Only a card nobody owns yet, so picking up another cyborg's card doesn't take it over.
