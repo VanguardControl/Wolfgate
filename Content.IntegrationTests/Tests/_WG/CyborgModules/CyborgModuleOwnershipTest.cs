@@ -273,7 +273,7 @@ public sealed class CyborgModuleOwnershipTest
                 minds.TransferTo(minds.GetOrCreateMind(Owner.User).Owner, borg);
                 Modules.Track(borg, Owner);
                 Assert.That(Modules.FittedNow(borg), Is.Empty, "The modules went in before the cyborg had a type.");
-                entMan.EventBus.RaiseLocalEvent(borg, new BorgSelectTypeMessage("medical", "medical_default")
+                entMan.EventBus.RaiseLocalEvent(borg, new BorgSelectTypeMessage("medical", "default_medical")
                 {
                     Actor = borg,
                     UiKey = BorgSwitchableTypeUiKey.SelectBorgType,
