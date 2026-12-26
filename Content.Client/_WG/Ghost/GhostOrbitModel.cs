@@ -542,19 +542,21 @@ public sealed class GhostOrbitModel
     /// </summary>
     public List<GhostOrbitOption> Options(GhostOrbitFilterKind kind)
     {
+        var picks = Filter.Picks(kind);
         var found = new Dictionary<string, (int Count, int Order, string Name, Color? Color)>();
         for (var i = 0; i < Targets.Count; i++)
         {
             var target = Targets[i];
             if (target.Category is GhostOrbitCategory.Interest or GhostOrbitCategory.Npc || IsPlace(target) != (Tab == GhostMenuTab.Places)
-                || !HasRow(target) || !Filter.Matches(_haystacks[i]) || !Filter.Allows(target, Tag(target), WorldOf(target), kind)
-                || EntryOf(kind, target) is not { } entry)
+                || !HasRow(target) || EntryOf(kind, target) is not { } entry)
                 continue;
 
-            found[entry.Key] = (found.GetValueOrDefault(entry.Key).Count + 1, entry.Order, entry.Name, entry.Color);
+            // A picked one keeps its name, colour and place while the other filters leave none of it.
+            var counts = Filter.Matches(_haystacks[i]) && Filter.Allows(target, Tag(target), WorldOf(target), kind);
+            if (counts || picks.Contains(entry.Key))
+                found[entry.Key] = (found.GetValueOrDefault(entry.Key).Count + (counts ? 1 : 0), entry.Order, entry.Name, entry.Color);
         }
 
-        var picks = Filter.Picks(kind);
         foreach (var pick in picks)
         {
             if (!found.ContainsKey(pick))
