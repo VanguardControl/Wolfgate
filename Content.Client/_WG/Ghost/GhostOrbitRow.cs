@@ -453,7 +453,7 @@ public sealed class GhostOrbitShipLine : BoxContainer
         _look.SetHealth(_condition, 1f - ship.Condition);
         var tip = Loc.GetString("wg-ghost-orbit-ship-line-tooltip", ("ship", ship.Name));
         _button.ToolTip = ship.Condition is { } known
-            ? string.Join("\n", tip, Loc.GetString("wg-ghost-orbit-tooltip-condition", ("percent", (int) MathF.Round(known * 100))))
+            ? tip + "\n" + Loc.GetString("wg-ghost-orbit-tooltip-condition", ("percent", (int) MathF.Round(known * 100)))
             : tip;
     }
 

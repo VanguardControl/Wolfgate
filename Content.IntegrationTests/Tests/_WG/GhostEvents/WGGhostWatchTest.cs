@@ -10,6 +10,7 @@ using Content.Shared.Mind;
 using Content.Shared.Players;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Input;
+using WGGhostWatchSystem = Content.Client._WG.GhostEvents.WGGhostWatchSystem;
 
 namespace Content.IntegrationTests.Tests._WG.GhostEvents;
 
