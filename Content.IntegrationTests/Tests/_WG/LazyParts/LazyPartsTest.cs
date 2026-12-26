@@ -17,12 +17,14 @@ using Content.Shared._WG.LazyParts;
 using Content.Shared.Access;
 using Content.Shared.Access.Components;
 using Content.Shared.Access.Systems;
+using Content.Shared.Containers;
 using Content.Shared.DoAfter;
 using Content.Shared.Exchanger;
 using Content.Shared.Stacks;
 using Content.Shared.StationRecords;
 using Content.Shared.Storage;
 using Robust.Server.GameStates;
+using Robust.Shared.Audio.Components;
 using Robust.Shared.Containers;
 using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.GameObjects;
@@ -174,17 +176,213 @@ public sealed class LazyPartsTest
         await server.WaitAssertion(() =>
         {
             var (made, lazy) = SpawnBoth(pair, Lathe, map.GridCoords);
-            var expected = Contents(entMan, made).Count;
-            entMan.DeleteEntity(made);
-
-            var before = entMan.GetComponent<TransformComponent>(map.Grid).ChildCount;
-            new EmptyAllContainersBehaviour().Execute(lazy, server.System<DestructibleSystem>());
-            Assert.That(entMan.GetComponent<TransformComponent>(map.Grid).ChildCount - before, Is.EqualTo(expected),
-                "the wreck didn't drop everything it was made of");
+            var expected = Yield(entMan, map.MapUid, made, uid => Break(server.System<DestructibleSystem>(), uid));
+            var dropped = Yield(entMan, map.MapUid, lazy, uid => Break(server.System<DestructibleSystem>(), uid));
+            Assert.That(expected, Is.Not.Empty);
+            Assert.That(dropped, Is.EqualTo(expected), "the wreck didn't drop what it was made of");
             Assert.That(Contents(entMan, lazy), Is.Empty);
         });
 
         await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// Every machine, computer and fixture with parts that wait gives exactly what it would have with them made: the
+    /// same parts, the same price, and the same things on breaking it and on each way its construction graph leads on.
+    /// Anything more would be free money.
+    /// </summary>
+    [Test]
+    public async Task EveryMachineGivesTheSameAsMade()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var factory = entMan.ComponentFactory;
+        var pricing = server.System<PricingSystem>();
+        var construction = server.System<ConstructionSystem>();
+        var destructible = server.System<DestructibleSystem>();
+        var lazyParts = server.System<WGLazyPartsSystem>();
+        var map = await pair.CreateTestMap();
+        var ids = new List<string>();
+        var withParts = 0;
+        var waited = 0;
+        var problems = new List<string>();
+
+        await server.WaitPost(() =>
+        {
+            ids = server.ProtoMan.EnumeratePrototypes<EntityPrototype>()
+                .Where(proto => !proto.Abstract && !pair.IsTestPrototype(proto))
+                .Where(proto => proto.HasComp<MachineComponent>(factory)
+                    || proto.HasComp<ComputerComponent>(factory)
+                    || proto.TryComp<ContainerFillComponent>(out var fill, factory)
+                    && fill.Containers.ContainsKey(SharedWGLazyPartsSystem.BoardContainer))
+                .Select(proto => proto.ID)
+                .Order()
+                .ToList();
+        });
+
+        for (var first = 0; first < ids.Count; first += Slice)
+        {
+            var slice = ids.Skip(first).Take(Slice).ToList();
+            await server.WaitPost(() =>
+            {
+                foreach (var id in slice)
+                {
+                    try
+                    {
+                        CompareOne(id);
+                    }
+                    catch (Exception e)
+                    {
+                        problems.Add($"{id}: {e.GetType().Name}: {e.Message}");
+                    }
+
+                    Clear();
+                }
+            });
+            // Lets what was queued for deletion go.
+            await server.WaitRunTicks(1);
+        }
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(problems, Is.Empty, string.Join("\n", problems));
+            Assert.That(withParts, Is.GreaterThan(100), "hardly anything with parts was looked at");
+            Assert.That(waited, Is.GreaterThan(withParts * 9 / 10), $"only {waited} of {withParts} left their parts as data");
+        });
+
+        await pair.CleanReturnAsync();
+        return;
+
+        void CompareOne(string id)
+        {
+            var (made, lazy) = SpawnBoth(pair, id, map.GridCoords);
+            var expected = Contents(entMan, made);
+            if (expected.Count == 0)
+            {
+                Check(id, "parts", expected, Contents(entMan, lazy));
+                return;
+            }
+
+            withParts++;
+            if (entMan.HasComponent<WGUnmadePartsComponent>(lazy) || entMan.HasComponent<WGUnmadeBoardComponent>(lazy))
+            {
+                waited++;
+                if (Contents(entMan, lazy).Count > 0)
+                    problems.Add($"{id}: holds parts and still waits for them");
+            }
+
+            // The same one before and after, as what else is in it may be rolled at random.
+            var price = pricing.GetPrice(lazy);
+            var conditional = pricing.GetPriceConditional(lazy);
+            var resale = pricing.GetPriceWithVendingDiscount(lazy, map.Grid);
+            lazyParts.Make(lazy);
+            Check(id, "parts", expected, Contents(entMan, lazy));
+            if (pricing.GetPrice(lazy) != price
+                || pricing.GetPriceConditional(lazy) != conditional
+                || pricing.GetPriceWithVendingDiscount(lazy, map.Grid) != resale)
+                problems.Add($"{id}: was priced {price}, and {pricing.GetPrice(lazy)} with its parts made");
+
+            Compare(id, "breaking", uid => Break(destructible, uid));
+
+            // What the construction system does at the end of an edge, for each edge out of the state it is placed in.
+            var edges = entMan.TryGetComponent(made, out ConstructionComponent? built)
+                ? construction.GetCurrentNode(made, built)?.Edges.Count ?? 0
+                : 0;
+            for (var i = 0; i < edges; i++)
+            {
+                var index = i;
+                Compare(id, $"construction edge {index}", uid =>
+                {
+                    var edge = construction.GetCurrentNode(uid)!.Edges[index];
+                    construction.PerformActions(uid, null, edge.Completed);
+                    if (entMan.EntityExists(uid))
+                        construction.ChangeNode(uid, null, edge.Target);
+                });
+            }
+        }
+
+        void Compare(string id, string what, Action<EntityUid> act)
+        {
+            Clear();
+            var made = SpawnBoth(pair, id, map.GridCoords).Made;
+            var expected = Yield(entMan, map.MapUid, made, act);
+            Clear();
+            var lazy = SpawnBoth(pair, id, map.GridCoords).Lazy;
+            Check(id, what, expected, Yield(entMan, map.MapUid, lazy, act));
+        }
+
+        void Check(string id, string what, List<string> expected, List<string> found)
+        {
+            if (!expected.SequenceEqual(found))
+                problems.Add($"{id}, {what}: [{string.Join(", ", found)}] and not [{string.Join(", ", expected)}]");
+        }
+
+        void Clear()
+        {
+            foreach (var uid in Inside(entMan, map.MapUid))
+            {
+                if (uid != map.Grid.Owner && entMan.EntityExists(uid))
+                    entMan.DeleteEntity(uid);
+            }
+        }
+    }
+
+    /// <summary>Kinds compared between ticks.</summary>
+    private const int Slice = 20;
+
+    private static void Break(DestructibleSystem destructible, EntityUid uid)
+    {
+        new EmptyAllContainersBehaviour().Execute(uid, destructible);
+    }
+
+    /// <summary>
+    /// What an entity's parts and whatever an act makes of it come to, as sorted prototypes and stack sizes. Things that
+    /// were there before, contents other than parts among them, and what has no prototype, such as a solution, don't count.
+    /// </summary>
+    private static List<string> Yield(IEntityManager entMan, EntityUid map, EntityUid uid, Action<EntityUid> act)
+    {
+        var parts = Parts(entMan, uid).SelectMany(part => Inside(entMan, part).Append(part));
+        var before = Inside(entMan, map).Except(parts).ToHashSet();
+        act(uid);
+
+        // Parts an act left alone are still worth as much in there.
+        foreach (var left in Inside(entMan, map))
+        {
+            if (left == uid || !before.Contains(left))
+                entMan.System<WGLazyPartsSystem>().Make(left);
+        }
+
+        return Inside(entMan, map)
+            .Where(found => !before.Contains(found) && !entMan.HasComponent<AudioComponent>(found))
+            .Select(found => (Id: entMan.GetComponent<MetaDataComponent>(found).EntityPrototype?.ID,
+                Count: entMan.TryGetComponent(found, out StackComponent? stack) ? stack.Count : 1))
+            .Where(found => found.Id != null)
+            .Select(found => $"{found.Id} {found.Count}")
+            .Order(StringComparer.Ordinal)
+            .ToList();
+    }
+
+    /// <summary>Everything under an entity, containers included, but for what is on its way out.</summary>
+    private static List<EntityUid> Inside(IEntityManager entMan, EntityUid root)
+    {
+        var found = new List<EntityUid>();
+        var pending = new Stack<EntityUid>();
+        pending.Push(root);
+        while (pending.TryPop(out var parent))
+        {
+            var children = entMan.GetComponent<TransformComponent>(parent).ChildEnumerator;
+            while (children.MoveNext(out var child))
+            {
+                if (entMan.IsQueuedForDeletion(child))
+                    continue;
+
+                found.Add(child);
+                pending.Push(child);
+            }
+        }
+
+        return found;
     }
 
     /// <summary>A door whose electronics were never made lets the same people in, on the client too.</summary>
