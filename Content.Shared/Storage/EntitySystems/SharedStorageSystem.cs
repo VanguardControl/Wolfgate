@@ -1259,7 +1259,8 @@ public abstract partial class SharedStorageSystem : EntitySystem
 
         if (!CanInsert(ent, toInsert.Value, out var reason, ent.Comp))
         {
-            _popupSystem.PopupClient(Loc.GetString(reason ?? "comp-storage-cant-insert"), ent, player);
+            // WOLFGATE(SafetyDepositBox): a deposit box names what it refuses inside the item
+            _popupSystem.PopupClient(WGRefusalMessage(ent, toInsert.Value) ?? Loc.GetString(reason ?? "comp-storage-cant-insert"), ent, player);
             return false;
         }
 
@@ -1287,7 +1288,8 @@ public abstract partial class SharedStorageSystem : EntitySystem
 
         if (!Insert(uid, toInsert, out _, user: player, uid.Comp, playSound: playSound))
         {
-            _popupSystem.PopupClient(Loc.GetString("comp-storage-cant-insert"), uid, player);
+            // WOLFGATE(SafetyDepositBox): a deposit box names what it refuses inside the item
+            _popupSystem.PopupClient(WGRefusalMessage(uid, toInsert) ?? Loc.GetString("comp-storage-cant-insert"), uid, player);
             return false;
         }
         return true;
