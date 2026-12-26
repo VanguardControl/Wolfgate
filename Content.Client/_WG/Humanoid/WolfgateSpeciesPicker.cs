@@ -166,7 +166,8 @@ public sealed partial class WolfgateSpeciesPicker : BoxContainer
         return view;
     }
 
-    private static string Summary(SpeciesPrototype species)
+    /// <summary>The line on a species' card, or nothing when no <c>species-summary-</c> string has its id in lower case.</summary>
+    public static string Summary(SpeciesPrototype species)
     {
         var key = $"species-summary-{species.ID.ToLowerInvariant()}";
         return IoCManager.Resolve<ILocalizationManager>().TryGetString(key, out var summary) ? summary : string.Empty;
