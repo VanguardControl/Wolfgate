@@ -59,7 +59,7 @@ public sealed partial class GhostOrbitSystem
     /// <summary>Puts one line in place of a menu's contents.</summary>
     private void Say(ContextMenuPopup menu, string text)
     {
-        menu.MenuBody.DisposeAllChildren();
+        menu.MenuBody.RemoveAllChildren();
         _ui.GetUIController<ContextMenuUIController>().AddElement(menu, new ContextMenuElement(Loc.GetString(text)));
     }
 }
