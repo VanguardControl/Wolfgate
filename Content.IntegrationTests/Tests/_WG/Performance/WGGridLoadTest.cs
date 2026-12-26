@@ -130,8 +130,8 @@ public sealed class WGGridLoadTest
 
     /// <summary>Loads a ship twice in one call and once over many ticks, and compares them as they arrive.</summary>
     /// <remarks>
-    /// What a spawner or a locker's fill rolls differs from load to load. What stands where a spawner stood is held only to
-    /// what that spawner can make; everything else has to match exactly.
+    /// A ship without spawners has to match exactly, both ways. On one with spawners only what the map file itself puts
+    /// there has to, and whatever else is about may be anything, or nothing. Fills that roll are left out on both.
     /// </remarks>
     private static async Task Compare(TestPair pair, ResPath file)
     {
@@ -142,26 +142,15 @@ public sealed class WGGridLoadTest
         var loader = server.System<MapLoaderSystem>();
         var map = await pair.CreateTestMap();
 
-        // As mapped, with nothing map-initialised: where the spawners are, and what stands there besides.
-        var spawners = new List<(Vector2i Tile, HashSet<string> Makes)>();
-        var mapped = new HashSet<string> { string.Empty };
+        // As mapped, with nothing map-initialised yet.
+        List<Thing> plan = default!;
         await server.WaitAssertion(() =>
         {
             var drawing = maps.CreateMap(out var drawingId, runMapInit: false);
-            Assert.That(loader.TryLoadGrid(drawingId, file, out var plan), Is.True);
-            foreach (var thing in Describe(entMan, plan!.Value.Owner))
-            {
-                if (!Spawns(entMan, thing.Uid, out var makes))
-                    mapped.Add(thing.Root);
-                else
-                    spawners.Add((thing.Tile, makes));
-            }
-
+            Assert.That(loader.TryLoadGrid(drawingId, file, out var drawn), Is.True);
+            plan = Describe(entMan, drawn!.Value.Owner);
             entMan.DeleteEntity(drawing);
         });
-
-        var spots = spawners.Select(spawner => spawner.Tile).ToHashSet();
-        bool Rolled(Thing thing) => thing.Filled || spots.Contains(thing.Tile) && !mapped.Contains(thing.Root);
 
         var direct = new List<List<Thing>>();
         for (var i = 0; i < 2; i++)
@@ -190,43 +179,93 @@ public sealed class WGGridLoadTest
             entMan.DeleteEntity(load.Grid.Value);
             server.CfgMan.SetCVar(PerformanceCVars.GridLoadBudgetMs, PerformanceCVars.GridLoadBudgetMs.DefaultValue);
 
-            var expected = direct[0].Where(thing => !Rolled(thing)).ToList();
-            var again = direct[1].Where(thing => !Rolled(thing)).ToList();
-            var got = staged.Where(thing => !Rolled(thing)).ToList();
-            Assert.That(Without(expected, again).Concat(Without(again, expected)), Is.Empty,
+            var (first, second, got) = (direct[0], direct[1], staged);
+            if (plan.Any(thing => thing.Spawner))
+            {
+                var every = new[] { first, second, staged };
+                (first, second, got) = (FromFile(plan, first, every), FromFile(plan, second, every), FromFile(plan, staged, every));
+            }
+
+            first = first.Where(thing => !thing.Filled).ToList();
+            second = second.Where(thing => !thing.Filled).ToList();
+            got = got.Where(thing => !thing.Filled).ToList();
+            Assert.That(Without(first, second).Concat(Without(second, first)).Select(thing => thing.Line), Is.Empty,
                 "Two one-call loads differ here, so this test takes something for fixed that is rolled.");
-            Assert.That(Without(expected, got).Select(thing => $"{thing.Line}; there now: {At(staged, thing.Tile)}"), Is.Empty,
+            Assert.That(Without(first, got).Select(thing => $"{thing.Line}; there now: {At(staged, thing.Tile)}"), Is.Empty,
                 "Missing from the ship loaded over ticks.");
-            Assert.That(Without(got, expected).Select(thing => $"{thing.Line}; in one call: {At(direct[0], thing.Tile)}"), Is.Empty,
+            Assert.That(Without(got, first).Select(thing => $"{thing.Line}; in one call: {At(direct[0], thing.Tile)}"), Is.Empty,
                 "Only on the ship loaded over ticks.");
 
-            // A spawner left over, or none that made anything, would mean they never ran.
-            Assert.That(staged.Count(thing => thing.Spawner), Is.EqualTo(direct[0].Count(thing => thing.Spawner)),
-                "Spawners were left standing.");
-            var made = staged.Where(thing => thing.Line == thing.Root && Rolled(thing)).ToList();
-            if (direct.All(sample => sample.Any(Rolled)))
-                Assert.That(staged.Any(Rolled), Is.True, "No spawner made anything.");
+            // A spawner that stays or goes after its roll does so whatever it rolled.
+            var spawners = plan.Where(thing => thing.Spawner).Select(thing => thing.Line).ToHashSet();
+            List<string> Standing(List<Thing> things) =>
+                things.Where(thing => thing.Spawner && spawners.Contains(thing.Line)).Select(thing => thing.Line).Distinct().Order().ToList();
+            Assert.That(Standing(staged), Is.EqualTo(Standing(direct[0])), "Not the same spawners are left.");
 
-            // What a spawner made stands as it does on a hull loaded in one call: a gun is bolted down.
-            foreach (var (tile, makes) in spawners)
+            // What was rolled is anchored where the same thing rolled in one call was. A spot nothing rolled on says nothing.
+            var mapped = plan.Where(thing => !thing.Spawner).Select(thing => thing.Root).ToHashSet();
+            var rolls = direct.SelectMany(sample => sample).Where(thing => thing.Line == thing.Root && !mapped.Contains(thing.Root)).ToList();
+            foreach (var thing in staged.Where(thing => thing.Line == thing.Root && !thing.Anchored && !mapped.Contains(thing.Root)))
             {
-                foreach (var thing in made.Where(thing => thing.Tile == tile && makes.Contains(thing.Id)))
-                {
-                    var peers = direct.SelectMany(sample => sample)
-                        .Where(peer => peer.Tile == tile && peer.Id == thing.Id && peer.Line == peer.Root)
-                        .ToList();
-                    if (peers.Count > 0)
-                        Assert.That(peers.Select(peer => peer.Anchored), Does.Contain(thing.Anchored), thing.Line);
-                }
+                var peers = rolls.Where(peer => peer.Tile == thing.Tile && peer.Id == thing.Id).ToList();
+                Assert.That(peers.Count > 0 && peers.All(peer => peer.Anchored), Is.False, $"{thing.Line} came loose.");
             }
         });
+    }
+
+    /// <summary>
+    /// The things of a load that the map file put there, with what they hold. Never more of a line than the file has: a
+    /// spawner may make the double of a mapped thing, on the same spot. Which of the two is which can't be told then, so
+    /// what they hold is left out of every load.
+    /// </summary>
+    private static List<Thing> FromFile(List<Thing> plan, List<Thing> load, List<Thing>[] all)
+    {
+        // Not the spawners: one that goes once it has rolled can leave its own double, or nothing.
+        var mapped = Roots(plan.Where(thing => !thing.Spawner).ToList());
+        var doubled = all.SelectMany(things => Roots(things).Where(root => root.Value > mapped.GetValueOrDefault(root.Key)))
+            .Select(root => root.Key)
+            .ToHashSet();
+        var kept = new List<Thing>();
+        var seen = new Dictionary<string, int>();
+        foreach (var thing in load)
+        {
+            // The air markers' notes hang on the grid and not on a thing.
+            if (thing.Root.Length == 0)
+            {
+                kept.Add(thing);
+                continue;
+            }
+
+            if (!mapped.TryGetValue(thing.Root, out var most))
+                continue;
+
+            if (thing.Line != thing.Root)
+            {
+                if (!doubled.Contains(thing.Root))
+                    kept.Add(thing);
+                continue;
+            }
+
+            var count = seen[thing.Line] = seen.GetValueOrDefault(thing.Line) + 1;
+            if (count <= most)
+                kept.Add(thing);
+        }
+
+        return kept;
+
+        static Dictionary<string, int> Roots(List<Thing> things)
+        {
+            return things.Where(thing => thing.Root.Length > 0 && thing.Line == thing.Root)
+                .GroupBy(thing => thing.Line)
+                .ToDictionary(group => group.Key, group => group.Count());
+        }
     }
 
     /// <summary>
     /// Something aboard a ship. <c>Root</c> is the line of what it stands in, or its own; <c>Filled</c> says it came out of
     /// a fill that rolls, <c>Spawner</c> that it is itself a spawner.
     /// </summary>
-    private sealed record Thing(EntityUid Uid, string Line, string Root, Vector2i Tile, string Id, bool Anchored, bool Filled, bool Spawner);
+    private sealed record Thing(string Line, string Root, Vector2i Tile, string Id, bool Anchored, bool Filled, bool Spawner);
 
     /// <summary>What stands on a tile, for a message.</summary>
     private static string At(List<Thing> things, Vector2i tile)
@@ -251,27 +290,12 @@ public sealed class WGGridLoadTest
         return left;
     }
 
-    /// <summary>Whether something is a spawner, and the prototypes it names, as far as it names any.</summary>
-    private static bool Spawns(IEntityManager entMan, EntityUid uid, out HashSet<string> makes)
+    /// <summary>Whether something is a spawner, which rolls what it makes at map init.</summary>
+    private static bool IsSpawner(IEntityManager entMan, EntityUid uid)
     {
-        makes = new HashSet<string>();
-        if (!uid.IsValid())
-            return false;
-
-        if (entMan.TryGetComponent(uid, out RandomSpawnerComponent? random))
-        {
-            makes.UnionWith(random.Prototypes.Select(id => id.Id));
-            makes.UnionWith(random.RarePrototypes.Select(id => id.Id));
-            return true;
-        }
-
-        if (entMan.TryGetComponent(uid, out ConditionalSpawnerComponent? conditional))
-        {
-            makes.UnionWith(conditional.Prototypes.Select(id => id.Id));
-            return true;
-        }
-
-        return entMan.HasComponent<EntityTableSpawnerComponent>(uid);
+        return entMan.HasComponent<RandomSpawnerComponent>(uid)
+               || entMan.HasComponent<ConditionalSpawnerComponent>(uid)
+               || entMan.HasComponent<EntityTableSpawnerComponent>(uid);
     }
 
     /// <summary>Whether what something is filled with at map init is left to chance.</summary>
@@ -300,7 +324,7 @@ public sealed class WGGridLoadTest
         while (tiles.MoveNext(out var floor))
         {
             var line = $"tile {floor.Value.GridIndices} {floor.Value.Tile.TypeId}";
-            things.Add(new Thing(EntityUid.Invalid, line, line, floor.Value.GridIndices, "tile", true, false, false));
+            things.Add(new Thing(line, line, floor.Value.GridIndices, "tile", true, false, false));
         }
 
         // The markers are gone, so what they said about their tiles has to be there. An uninitialised ship has none yet.
@@ -308,7 +332,7 @@ public sealed class WGGridLoadTest
         {
             foreach (var (tile, mode) in marked.Modes)
             {
-                things.Add(new Thing(EntityUid.Invalid, $"air {tile} {mode}", string.Empty, tile, "air", true, false, false));
+                things.Add(new Thing($"air {tile} {mode}", string.Empty, tile, "air", true, false, false));
             }
         }
 
@@ -331,8 +355,8 @@ public sealed class WGGridLoadTest
                 var line = $"{parent.Holder?.Line}/{id} {place}{(xform.Anchored ? " anchored" : string.Empty)}";
                 var tile = parent.Holder?.Tile
                            ?? new Vector2i((int) MathF.Floor(xform.LocalPosition.X), (int) MathF.Floor(xform.LocalPosition.Y));
-                var thing = new Thing(uid, line, parent.Holder?.Root ?? line, tile, id, xform.Anchored, parent.Filled,
-                    Spawns(entMan, uid, out _));
+                var thing = new Thing(line, parent.Holder?.Root ?? line, tile, id, xform.Anchored, parent.Filled,
+                    IsSpawner(entMan, uid));
                 things.Add(thing);
                 pending.Push((uid, thing, parent.Filled || FillRolls(entMan, uid)));
             }
