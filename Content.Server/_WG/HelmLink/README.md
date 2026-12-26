@@ -21,7 +21,7 @@ its mob the component.
 ## How it works
 
 - The mind never leaves the body. Its eye targets a viewer (`WGHelmEye`), `StationAiOverlay` gives it an AI's camera sight and reach, and
-  `SharedWGHelmLinkSystem` cancels everything the body could do by itself. It is never `StationAiHeld`, so doors read the ID card it wears.
+  the [ship's plans](../AiSight/README.md) where no camera looks, and `SharedWGHelmLinkSystem` cancels everything the body could do by itself. It is never `StationAiHeld`, so doors read the ID card it wears.
 - It can click doors, air alarms and APCs (`MayTouch`), and has verbs for bolts and lights. APC windows are read only. No console, turret or
   gunnery is on the list. Bolts need the card to open that door, and a door set to Sealed stays as it is. Each change is in the admin log.
 - What it says aloud comes from the PA speaker nearest to its view. Whispers stay at the body.

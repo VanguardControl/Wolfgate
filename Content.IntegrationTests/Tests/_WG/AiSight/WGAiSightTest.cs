@@ -1,0 +1,475 @@
+#nullable enable
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using Content.IntegrationTests.Pair;
+using Content.IntegrationTests.Tests._WG.Cyborgs;
+using Content.Server._WG.AiSight;
+using Content.Server._WG.Cyborgs;
+using Content.Server.Power.EntitySystems;
+using Content.Shared._WG.AiSight;
+using Content.Shared.Emp;
+using Content.Shared.Eye;
+using Content.Shared.Interaction;
+using Content.Shared.Silicons.StationAi;
+using Content.Shared.Stealth;
+using Content.Shared.Stealth.Components;
+using Robust.Shared;
+using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
+using Robust.Shared.Map.Components;
+using Robust.Shared.Maths;
+using Robust.Shared.Physics;
+using ClientSight = Content.Client._WG.AiSight.WGAiSightSystem;
+
+namespace Content.IntegrationTests.Tests._WG.AiSight;
+
+/// <summary>What the server sends an AI and what it lets it click: machines without a camera, people as shapes without a name, and quiet rooms.</summary>
+[TestFixture]
+[TestOf(typeof(WGAiSightSystem))]
+public sealed class WGAiSightTest
+{
+    private const string Door = "AirlockShuttle";
+    private const string Console = "ComputerGunneryConsole";
+
+    /// <summary>
+    /// Somebody only a door sees comes to the AI's client as a number and a place, and the client is never sent the person or what
+    /// they carry. In front of a camera it is, and the shape goes.
+    /// </summary>
+    [Test]
+    public async Task ShapeHasNoIdentityTest()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var client = pair.Client;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var sight = entMan.System<WGAiSightSystem>();
+        await StartPvs(pair);
+        await WakeAi(pair, map);
+
+        EntityUid person = default, item = default;
+        await server.WaitPost(() =>
+        {
+            person = entMan.SpawnAttachedTo("MobHuman", At(map, 20.5f));
+            item = entMan.GetComponent<TransformComponent>(person).ChildEnumerator.MoveNext(out var child) ? child : person;
+        });
+        await pair.RunTicksSync(40);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(sight.IsUnseen(person), Is.True, "No camera shows them and they are sent to the AI.");
+            Assert.That(entMan.GetComponent<EyeComponent>(pair.Player!.AttachedEntity!.Value).VisibilityMask & (int) VisibilityFlags.WGAiUnseen, Is.Zero);
+        });
+        await client.WaitAssertion(() =>
+        {
+            Assert.That(Has(pair, person), Is.False, "The AI's client was sent somebody it sees only as a shape.");
+            Assert.That(Has(pair, item), Is.False, "The AI's client was sent a part of somebody it sees only as a shape.");
+            var shapes = client.System<ClientSight>().Shapes;
+            Assert.That(shapes, Has.Count.EqualTo(1), "The door doesn't show who stands beside it.");
+            Assert.That(shapes.Single().To.X, Is.EqualTo(20.5f).Within(0.1f));
+        });
+
+        // Out of the door's reach nothing is told at all.
+        await Move(pair, person, At(map, 26.5f));
+        await client.WaitAssertion(() =>
+        {
+            Assert.That(Has(pair, person), Is.False);
+            Assert.That(client.System<ClientSight>().Shapes, Is.Empty, "A shape is still told of where nothing sees.");
+        });
+
+        await Move(pair, person, At(map, 3.5f));
+        await client.WaitAssertion(() =>
+        {
+            Assert.That(Has(pair, person), Is.True, "The core sees them and the client doesn't have them.");
+            Assert.That(client.System<ClientSight>().Shapes, Is.Empty, "Somebody in front of a camera is still a shape.");
+        });
+
+        await Finish(pair);
+    }
+
+    /// <summary>Everyone but an AI looking round goes on seeing people no camera shows, and so does the AI once the sense is off.</summary>
+    [Test]
+    public async Task OthersSeeTheUnseenTest()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        await StartPvs(pair);
+        var brain = await WakeAi(pair, map);
+        var watcher = await server.AddDummySession();
+
+        EntityUid person = default, ghost = default;
+        await server.WaitPost(() =>
+        {
+            person = entMan.SpawnAttachedTo("MobHuman", At(map, 26.5f));
+            ghost = entMan.SpawnAttachedTo("MobObserver", At(map, 25.5f));
+            server.PlayerMan.SetAttachedEntity(watcher, ghost);
+        });
+        await pair.RunTicksSync(40);
+
+        await server.WaitAssertion(() =>
+        {
+            var mask = entMan.GetComponent<MetaDataComponent>(person).VisibilityMask;
+            Assert.That(mask & (int) VisibilityFlags.WGAiUnseen, Is.Not.Zero, "Precondition: the person is hidden.");
+            Assert.That(entMan.GetComponent<EyeComponent>(ghost).VisibilityMask & mask, Is.EqualTo((int) mask), "A ghost can't see somebody hidden from an AI.");
+            entMan.System<SharedEyeSystem>().RefreshVisibilityMask(ghost);
+            Assert.That(entMan.GetComponent<EyeComponent>(ghost).VisibilityMask & mask, Is.EqualTo((int) mask), "A refreshed eye lost the layer.");
+            server.CfgMan.SetCVar(AiSightCVars.Eyes, false);
+        });
+        await pair.RunTicksSync(40);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.System<WGAiSightSystem>().IsUnseen(person), Is.False, "The switch left somebody hidden.");
+            Assert.That(entMan.System<WGAiSightSystem>().IsBlind(brain), Is.False);
+        });
+        await pair.Client.WaitAssertion(() =>
+        {
+            Assert.That(Has(pair, person), Is.True, "With the sense off the AI isn't sent people as before.");
+            Assert.That(pair.Client.System<ClientSight>().Chunks, Is.Empty, "The switch left watched tiles at the client.");
+        });
+
+        await server.WaitPost(() => server.CfgMan.SetCVar(AiSightCVars.Eyes, true));
+        await Finish(pair);
+    }
+
+    /// <summary>A cloak holds against machines.</summary>
+    [Test]
+    public async Task CloakLeavesNoShapeTest()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        await WakeAi(pair, map);
+        await server.WaitPost(() =>
+        {
+            var person = entMan.SpawnAttachedTo("MobHuman", At(map, 20.5f));
+            var stealth = entMan.EnsureComponent<StealthComponent>(person);
+            entMan.System<SharedStealthSystem>().SetVisibility(person, 0f, stealth);
+        });
+        await pair.RunTicksSync(40);
+
+        await pair.Client.WaitAssertion(() => Assert.That(pair.Client.System<ClientSight>().Shapes, Is.Empty, "A machine sees through a cloak."));
+        await Finish(pair);
+    }
+
+    /// <summary>
+    /// A machine no camera shows can be clicked while it has power and a whole AI wire and no EMP holds it, on the AI's own ship. One
+    /// that asks for a camera still needs it, and the switch takes all of it away.
+    /// </summary>
+    [Test]
+    public async Task MachinesReportTest()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var power = entMan.System<PowerReceiverSystem>();
+        var reach = entMan.System<SharedInteractionSystem>();
+
+        EntityUid brain = default, console = default, drydock = default, person = default, theirs = default;
+        await server.WaitPost(() =>
+        {
+            Floor(entMan, map, 40);
+            brain = WGAiTestHelpers.SpawnAi(entMan, At(map, 0.5f));
+            console = entMan.SpawnAttachedTo(Console, At(map, 30.5f));
+            drydock = entMan.SpawnAttachedTo("WGComputerMobileDrydock", At(map, 32.5f));
+            person = entMan.SpawnAttachedTo("MobHuman", At(map, 31.5f));
+
+            var maps = entMan.System<SharedMapSystem>();
+            var other = maps.CreateGridEntity(map.MapId);
+            entMan.System<SharedTransformSystem>().SetCoordinates(other, new EntityCoordinates(map.MapUid, new Vector2(0f, 20f)));
+            maps.SetTile(other.Owner, other.Comp, Vector2i.Zero, map.Tile.Tile);
+            theirs = entMan.SpawnAttachedTo(Console, new EntityCoordinates(other.Owner, new Vector2(0.5f, 0.5f)));
+            foreach (var uid in new[] { console, drydock, theirs })
+                power.SetNeedsPower(uid, false);
+        });
+        await pair.RunTicksSync(60);
+
+        await server.WaitAssertion(() =>
+        {
+            bool Clicks(EntityUid uid) => reach.InRangeAndAccessible(brain, uid);
+            var stationAi = entMan.System<SharedStationAiSystem>();
+            var wire = (console, entMan.GetComponent<StationAiWhitelistComponent>(console));
+
+            Assert.That(Clicks(console), Is.True, "A machine with power and a whole wire doesn't report to its AI.");
+            Assert.That(entMan.System<WGAiSystemsMenuSystem>().Consoles(brain), Is.EquivalentTo(new[] { console }));
+            Assert.That(Clicks(drydock), Is.False, "A drydock console works without a camera on it.");
+            Assert.That(Clicks(person), Is.False, "An AI reaches somebody beside a machine that reports.");
+            Assert.That(Clicks(theirs), Is.False, "Another ship's machine reports to the AI.");
+
+            stationAi.SetWhitelistEnabled(wire, false);
+            Assert.That(Clicks(console), Is.False, "A cut AI wire doesn't stop the clicks.");
+            stationAi.SetWhitelistEnabled(wire, true);
+
+            entMan.EnsureComponent<EmpDisabledComponent>(console);
+            Assert.That(Clicks(console), Is.False, "A machine under an EMP reports.");
+            entMan.RemoveComponent<EmpDisabledComponent>(console);
+            Assert.That(Clicks(console), Is.True);
+
+            server.CfgMan.SetCVar(AiSightCVars.Machines, false);
+            Assert.That(Clicks(console), Is.False, "The switch is off and the machine still reports.");
+            server.CfgMan.SetCVar(AiSightCVars.Machines, true);
+
+            power.SetNeedsPower(console, true);
+        });
+        await pair.RunTicksSync(60);
+
+        await server.WaitAssertion(() =>
+            Assert.That(reach.InRangeAndAccessible(brain, console), Is.False, "A machine without power reports."));
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The client is told of machines on its own ship and in what state, and of none on another.</summary>
+    [Test]
+    public async Task ClientLearnsOfMachinesTest()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        await WakeAi(pair, map);
+
+        EntityUid door = default;
+        await server.WaitPost(() =>
+        {
+            var query = entMan.EntityQueryEnumerator<StationAiWhitelistComponent, TransformComponent>();
+            while (query.MoveNext(out var uid, out _, out var xform))
+            {
+                if (xform.GridUid == map.Grid.Owner && xform.LocalPosition.X > 20f)
+                    door = uid;
+            }
+        });
+        var net = entMan.GetNetEntity(door);
+
+        await pair.Client.WaitAssertion(() =>
+        {
+            var machines = pair.Client.System<ClientSight>().Machines;
+            Assert.That(machines.ContainsKey(net), Is.True, "The client wasn't told of a door on its ship.");
+            Assert.That(machines[net].Kind, Is.EqualTo(WGAiMachineKind.Door));
+            Assert.That(machines[net].State, Is.EqualTo(WGAiMachineState.Answers | WGAiMachineState.Works));
+        });
+
+        await server.WaitPost(() => entMan.System<SharedStationAiSystem>()
+            .SetWhitelistEnabled((door, entMan.GetComponent<StationAiWhitelistComponent>(door)), false));
+        await pair.RunTicksSync(60);
+        await pair.Client.WaitAssertion(() =>
+        {
+            Assert.That(pair.Client.System<ClientSight>().Machines[net].State, Is.EqualTo(WGAiMachineState.None), "A door with its wire cut still tells how it is.");
+            Assert.That(pair.Client.System<ClientSight>().Chunks, Is.Empty, "A door with its wire cut still watches.");
+        });
+
+        await Finish(pair);
+    }
+
+    /// <summary>The small side of a door marked private is quiet, and a room too large can't be made so.</summary>
+    [Test]
+    public async Task QuietRoomHoldsTest()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var sight = entMan.System<WGAiSightSystem>();
+        await WakeAi(pair, map, 200);
+
+        EntityUid door = default, person = default;
+        await server.WaitPost(() =>
+        {
+            // A room of three tiles behind a second door.
+            door = entMan.SpawnAttachedTo(Door, At(map, 196.5f));
+            entMan.System<PowerReceiverSystem>().SetNeedsPower(door, false);
+            person = entMan.SpawnAttachedTo("MobHuman", At(map, 197.5f));
+        });
+        await MoveView(pair, At(map, 190.5f));
+        await pair.RunSeconds(12f);
+        await pair.Client.WaitAssertion(() =>
+            Assert.That(pair.Client.System<ClientSight>().Shapes, Has.Count.EqualTo(1), "Precondition: the door shows who is behind it."));
+
+        await server.WaitAssertion(() => Assert.That(sight.SetPrivate(door, true), Is.True, "A door to a room of three tiles can't be private."));
+        await pair.RunSeconds(2f);
+        await server.WaitAssertion(() => Assert.That(sight.IsUnseen(person), Is.True, "The person in a quiet room is sent to the AI."));
+        await pair.Client.WaitAssertion(() =>
+        {
+            Assert.That(pair.Client.System<ClientSight>().Shapes, Is.Empty, "A machine sees into a quiet room.");
+            Assert.That(pair.Client.System<ClientSight>().Chunks.Values.Any(chunk => chunk.Quiet != 0), Is.True, "The plan doesn't show the quiet room.");
+        });
+
+        // In front of the same door they show again.
+        await Move(pair, person, At(map, 195.5f));
+        await pair.Client.WaitAssertion(() =>
+            Assert.That(pair.Client.System<ClientSight>().Shapes, Has.Count.EqualTo(1), "A private door sees nothing on its outer side."));
+
+        await server.WaitPost(() => server.CfgMan.SetCVar(AiSightCVars.Quiet, false));
+        await Move(pair, person, At(map, 197.5f));
+        await pair.RunSeconds(2f);
+        await pair.Client.WaitAssertion(() =>
+            Assert.That(pair.Client.System<ClientSight>().Shapes, Has.Count.EqualTo(1), "The switch is off and the room is still quiet."));
+        await server.WaitPost(() => server.CfgMan.SetCVar(AiSightCVars.Quiet, true));
+        await Finish(pair);
+    }
+
+    /// <summary>One eye near the view glows, and none with the switch off.</summary>
+    [Test]
+    public async Task TellTest()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        await WakeAi(pair, map);
+
+        float[] Glows() => entMan.EntityQuery<MetaDataComponent, TransformComponent>()
+            .Where(entry => entry.Item1.EntityPrototype?.ID == "WGAiTell")
+            .Select(entry => entry.Item2.LocalPosition.X)
+            .ToArray();
+
+        await MoveView(pair, At(map, 0.5f));
+        await server.WaitAssertion(() => Assert.That(Glows(), Is.EqualTo(new[] { 0.5f }).Within(0.5f), "The core doesn't glow while the AI looks round it."));
+        await MoveView(pair, At(map, 19.5f));
+        await server.WaitAssertion(() => Assert.That(Glows(), Is.EqualTo(new[] { 21.5f }).Within(0.5f), "The glow didn't follow the AI's view."));
+        await MoveView(pair, At(map, 33.5f));
+        await server.WaitAssertion(() => Assert.That(Glows(), Is.Empty, "Something glows where nothing sees."));
+
+        await MoveView(pair, At(map, 19.5f));
+        await server.WaitPost(() => server.CfgMan.SetCVar(AiSightCVars.Tell, false));
+        await pair.RunTicksSync(40);
+        await server.WaitAssertion(() => Assert.That(Glows(), Is.Empty, "The switch is off and an eye glows."));
+        await server.WaitPost(() => server.CfgMan.SetCVar(AiSightCVars.Tell, true));
+        await Finish(pair);
+    }
+
+    /// <summary>The kept map of a ship agrees with what clicks are checked against, walls included.</summary>
+    [Test]
+    public async Task CasterAgreesWithCamerasTest()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var entMan = pair.Server.EntMan;
+        var map = await pair.CreateTestMap();
+
+        await pair.Server.WaitAssertion(() =>
+        {
+            var grid = map.Grid.Owner;
+            var maps = entMan.System<SharedMapSystem>();
+            for (var x = -10; x <= 10; x++)
+            {
+                for (var y = -10; y <= 10; y++)
+                    maps.SetTile(grid, map.Grid.Comp, new Vector2i(x, y), map.Tile.Tile);
+            }
+
+            var walls = new HashSet<Vector2i> { new(2, 0), new(2, 1), new(2, 2), new(1, 2), new(-3, -1), new(-3, -2), new(0, -4), new(5, 5), new(-1, 3) };
+            foreach (var wall in walls)
+                entMan.SpawnAttachedTo("WallSolid", new EntityCoordinates(grid, new Vector2(wall.X + 0.5f, wall.Y + 0.5f)));
+            WGAiTestHelpers.SpawnAi(entMan, At(map, 0.5f));
+
+            var seen = new List<Vector2i>();
+            new WGSightCaster().Cast(Vector2i.Zero, 7.5f, Vector2i.Zero, true, walls.Contains, seen);
+            var known = seen.ToHashSet();
+            var vision = entMan.System<StationAiVisionSystem>();
+            Entity<BroadphaseComponent, MapGridComponent> ship = (grid, entMan.GetComponent<BroadphaseComponent>(grid), map.Grid.Comp);
+            Assert.Multiple(() =>
+            {
+                for (var x = -10; x <= 10; x++)
+                {
+                    for (var y = -10; y <= 10; y++)
+                    {
+                        var tile = new Vector2i(x, y);
+                        Assert.That(known.Contains(tile), Is.EqualTo(vision.IsAccessible(ship, tile)), $"They disagree about {tile}.");
+                    }
+                }
+            });
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>An AI, or a body at a helm, is given the plans of a ship that never had a map.</summary>
+    [Test]
+    public async Task ShipGetsItsPlansTest()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var entMan = pair.Server.EntMan;
+        var map = await pair.CreateTestMap();
+        await pair.Server.WaitAssertion(() =>
+        {
+            entMan.RemoveComponent<Content.Shared.Pinpointer.NavMapComponent>(map.Grid.Owner);
+            var body = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
+            entMan.AddComponent<StationAiOverlayComponent>(body);
+            Assert.That(entMan.HasComponent<Content.Shared.Pinpointer.NavMapComponent>(map.Grid.Owner), Is.True);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>An AI awake in its core on a long floor, with one airlock far from it at 21.5.</summary>
+    private static async Task<EntityUid> WakeAi(TestPair pair, TestMapData map, int length = 40)
+    {
+        var entMan = pair.Server.EntMan;
+        EntityUid brain = default;
+        await pair.Server.WaitPost(() =>
+        {
+            Floor(entMan, map, length);
+            var door = entMan.SpawnAttachedTo(Door, At(map, 21.5f));
+            entMan.System<PowerReceiverSystem>().SetNeedsPower(door, false);
+            brain = WGAiTestHelpers.SpawnAi(entMan, At(map, 0.5f));
+            pair.Server.PlayerMan.SetAttachedEntity(pair.Player!, brain);
+        });
+        await pair.RunTicksSync(60);
+        await MoveView(pair, At(map, 15.5f));
+        return brain;
+    }
+
+    private static async Task MoveView(TestPair pair, EntityCoordinates to)
+    {
+        var entMan = pair.Server.EntMan;
+        await pair.Server.WaitPost(() =>
+        {
+            Assert.That(entMan.System<SharedStationAiSystem>().TryGetCore(pair.Player!.AttachedEntity!.Value, out var core), Is.True);
+            entMan.System<SharedTransformSystem>().SetCoordinates(core.Comp!.RemoteEntity!.Value, to);
+        });
+        await pair.RunTicksSync(20);
+    }
+
+    private static async Task Move(TestPair pair, EntityUid person, EntityCoordinates to)
+    {
+        await pair.Server.WaitPost(() => pair.Server.System<SharedTransformSystem>().SetCoordinates(person, to));
+        await pair.RunTicksSync(40);
+    }
+
+    /// <summary>The pool runs without PVS, which sends every entity to every client whatever its layer.</summary>
+    private static async Task StartPvs(TestPair pair)
+    {
+        await pair.Server.WaitPost(() => pair.Server.CfgMan.SetCVar(CVars.NetPVS, true));
+        await pair.RunTicksSync(5);
+    }
+
+    private static async Task Finish(TestPair pair)
+    {
+        await pair.Server.WaitPost(() =>
+        {
+            pair.Server.PlayerMan.SetAttachedEntity(pair.Player!, null);
+            pair.Server.CfgMan.SetCVar(CVars.NetPVS, false);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Whether the client holds an entity in sight.</summary>
+    private static bool Has(TestPair pair, EntityUid uid)
+    {
+        var client = pair.Client.EntMan;
+        return client.TryGetEntity(pair.Server.EntMan.GetNetEntity(uid), out var known)
+            && (client.GetComponent<MetaDataComponent>(known.Value).Flags & MetaDataFlags.Detached) == 0;
+    }
+
+    private static EntityCoordinates At(TestMapData map, float x) => new(map.Grid.Owner, new Vector2(x, 0.5f));
+
+    private static void Floor(IEntityManager entMan, TestMapData map, int length)
+    {
+        for (var x = 0; x < length; x++)
+        {
+            entMan.System<SharedMapSystem>().SetTile(map.Grid.Owner, map.Grid.Comp, new Vector2i(x, 0), map.Tile.Tile);
+        }
+    }
+}
