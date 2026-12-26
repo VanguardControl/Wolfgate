@@ -34,6 +34,9 @@ public sealed partial class RadarBlipSystem
         public Vector2 Position;
         public GameTick At;
 
+        /// <summary>Set once the blip was filed anew elsewhere, so this entry no longer counts.</summary>
+        public bool Dropped;
+
         public GameTick SentAt;
         public NetEntity Net;
         public NetCoordinates Coordinates;
@@ -59,12 +62,6 @@ public sealed partial class RadarBlipSystem
     /// </summary>
     private const float WGMaxBlipSpeed = 2500f;
 
-    /// <summary>
-    /// The same for a blip bolted to a grid, which goes no faster than the grid. One that jumps further is found again
-    /// at the next sort.
-    /// </summary>
-    private const float WGMaxBoltedSpeed = 500f;
-
     /// <summary>The blips in one square of a map at the last sort, and the furthest away any of them is seen from.</summary>
     private sealed class WGCell
     {
@@ -76,20 +73,16 @@ public sealed partial class RadarBlipSystem
     }
 
     /// <summary>Blips sorted into squares, and when they last were.</summary>
-    private sealed class WGSquares(float maxSpeed)
+    private sealed class WGSquares
     {
         public readonly Dictionary<(MapId, Vector2i), WGCell> Index = new();
         public readonly List<WGCell> Cells = new();
         public int Used;
         public GameTick Sorted = GameTick.Zero;
-        public readonly float MaxSpeed = maxSpeed;
     }
 
-    /// <summary>Blips that move by themselves: rounds, missiles, mobs and loose items.</summary>
-    private readonly WGSquares _wgLoose = new(WGMaxBlipSpeed);
-
-    /// <summary>Blips bolted to a grid, most of them all. They are sorted and looked at less often.</summary>
-    private readonly WGSquares _wgFixed = new(WGMaxBoltedSpeed);
+    /// <summary>Blips that move by themselves: rounds, missiles, mobs and loose items. Bolted ones are filed by grid.</summary>
+    private readonly WGSquares _wgLoose = new();
     private readonly List<WGBlip> _wgInReach = new();
     private readonly List<WGBlip> _wgOnMap = new();
     private readonly List<Entity<RadarBlipComponent>> _wgNew = new();
@@ -130,17 +123,17 @@ public sealed partial class RadarBlipSystem
     /// Sorts every blip into squares every <see cref="WGRadarCVars.RebuildTicks"/> ticks. The squares only say roughly
     /// where to look: readers re-check each blip and take its position live (<see cref="WGTryLive"/>). The first sort
     /// walks every blip; later ones re-check the filed blips and move only those that left their square. Bolted blips
-    /// are sorted only when they are asked for, and no more often than <see cref="WGRadarCVars.BoltedInterval"/>.
+    /// are filed by grid instead and go with it (<see cref="WGFileBolted"/>).
     /// </summary>
     private void WGRefreshBlips(bool bolted = true)
     {
         if (_wgIndexBuilt)
         {
             var ticks = WGRebuildTicks();
-            if (!WGIndexFresh(_wgLoose, ticks))
+            if (!WGIndexFresh(_wgLoose.Sorted, ticks))
                 WGRefile(_wgLoose);
-            if (bolted && !WGIndexFresh(_wgFixed, Math.Max(ticks, WGBoltedTicks())))
-                WGRefile(_wgFixed);
+            if (bolted && !WGIndexFresh(_wgTidied, Math.Max(ticks, WGBoltedTicks())))
+                WGTidyBolted();
             WGFileNew();
             return;
         }
@@ -148,8 +141,10 @@ public sealed partial class RadarBlipSystem
         _wgNew.Clear();
         _wgHeld.Clear();
         _wgIndexBuilt = true;
+        _wgEntries.Clear();
+        _wgBoltedGrids.Clear();
+        _wgTidied = _wgTiming.CurTick;
         WGStartSquares(_wgLoose);
-        WGStartSquares(_wgFixed);
 
         // Disabled blips are kept, so one switched on shows up without waiting for the next sort. One not yet started
         // is left to WGOnBlipStartup, so it isn't filed twice.
@@ -212,7 +207,6 @@ public sealed partial class RadarBlipSystem
     {
         var now = _wgTiming.CurTick;
         squares.Sorted = now;
-        var bolted = squares == _wgFixed;
         for (var i = _wgHeld.Count - 1; i >= 0; i--)
         {
             var (uid, blip) = _wgHeld[i];
@@ -234,18 +228,23 @@ public sealed partial class RadarBlipSystem
             for (var i = blips.Count - 1; i >= 0; i--)
             {
                 var entry = blips[i];
-                var gone = entry.Blip.LifeStage >= ComponentLifeStage.Stopping || entry.Physics.Deleted;
+                var gone = WGGone(entry);
                 var paused = !gone && Paused(entry.Uid);
                 var position = gone || paused ? default : _xform.GetWorldPosition(entry.Xform);
                 if (gone || paused || entry.Xform.MapID != cell.Map || WGSquareOf(position) != cell.Square
-                    || WGIsBolted(entry.Xform) != bolted)
+                    || WGIsBolted(entry.Xform))
                 {
                     blips[i] = blips[^1];
                     blips.RemoveAt(blips.Count - 1);
+                    if (!gone && !paused)
+                    {
+                        _wgMoved.Add(entry);
+                        continue;
+                    }
+
+                    WGForgetEntry(entry);
                     if (paused)
                         _wgHeld.Add((entry.Uid, entry.Blip));
-                    else if (!gone)
-                        _wgMoved.Add(entry);
                     continue;
                 }
 
@@ -278,11 +277,17 @@ public sealed partial class RadarBlipSystem
         squares.Used = last;
     }
 
-    /// <summary>Puts a blip in the square it is in now.</summary>
+    /// <summary>Puts a blip in the square it is in now, or with the others bolted to its grid.</summary>
     private void WGFile(WGEntry entry)
     {
+        if (_wgEntries.TryGetValue(entry.Uid, out var filed) && filed != entry)
+            filed.Dropped = true;
+        _wgEntries[entry.Uid] = entry;
+        if (WGFileBolted(entry))
+            return;
+
         var xform = entry.Xform;
-        var squares = WGIsBolted(xform) ? _wgFixed : _wgLoose;
+        var squares = _wgLoose;
         var position = _xform.GetWorldPosition(xform);
         var square = WGSquareOf(position);
         if (!squares.Index.TryGetValue((xform.MapID, square), out var cell))
@@ -311,6 +316,12 @@ public sealed partial class RadarBlipSystem
     /// </summary>
     private void WGOnBlipStartup(Entity<RadarBlipComponent> ent, ref ComponentStartup args)
     {
+        WGQueue(ent);
+    }
+
+    /// <summary>Queues a blip to be filed by the next reader.</summary>
+    private void WGQueue(Entity<RadarBlipComponent> ent)
+    {
         // Before the first walk there is nothing to add to. With nobody reading for long, the queue would only pile up
         // shells long gone, so the index is dropped and the next reader walks every blip again.
         if (!_wgIndexBuilt)
@@ -338,10 +349,10 @@ public sealed partial class RadarBlipSystem
         _wgNew.Clear();
     }
 
-    private bool WGIndexFresh(WGSquares squares, int ticks)
+    private bool WGIndexFresh(GameTick sorted, int ticks)
     {
         var now = _wgTiming.CurTick;
-        return squares.Sorted != GameTick.Zero && now >= squares.Sorted && now.Value - squares.Sorted.Value < ticks;
+        return sorted != GameTick.Zero && now >= sorted && now.Value - sorted.Value < ticks;
     }
 
     /// <summary>
@@ -352,8 +363,7 @@ public sealed partial class RadarBlipSystem
     {
         var entry = entries[index];
         live = default;
-        if (entry.Blip.LifeStage >= ComponentLifeStage.Stopping || entry.Physics.Deleted || !entry.Blip.Enabled
-            || entry.Xform.MapID != map)
+        if (WGGone(entry) || !entry.Blip.Enabled || entry.Xform.MapID != map)
             return false;
 
         var now = _wgTiming.CurTick;
@@ -373,7 +383,7 @@ public sealed partial class RadarBlipSystem
         WGRefreshBlips();
         _wgOnMap.Clear();
         WGAddOnMap(_wgLoose, map);
-        WGAddOnMap(_wgFixed, map);
+        WGAddBoltedOnMap(map);
         return _wgOnMap;
     }
 
@@ -407,7 +417,7 @@ public sealed partial class RadarBlipSystem
         _wgInReach.Clear();
         WGAddInReach(_wgLoose, map);
         if (bolted)
-            WGAddInReach(_wgFixed, map);
+            WGAddBoltedInReach(map);
 
         return _wgInReach;
     }
@@ -415,11 +425,11 @@ public sealed partial class RadarBlipSystem
     private void WGAddInReach(WGSquares squares, MapId map)
     {
         // How far a blip may have left its square since the sort.
-        var drift = squares.MaxSpeed * (float) ((_wgTiming.CurTick.Value - squares.Sorted.Value) * _wgTiming.TickPeriod.TotalSeconds);
+        var drift = WGMaxBlipSpeed * (float) ((_wgTiming.CurTick.Value - squares.Sorted.Value) * _wgTiming.TickPeriod.TotalSeconds);
         for (var i = 0; i < squares.Used; i++)
         {
             var cell = squares.Cells[i];
-            if (cell.Map != map || !WGCellInReach(cell, drift))
+            if (cell.Map != map || !WGBoxInReach(cell.Bounds, cell.MaxRange + drift))
                 continue;
 
             for (var j = 0; j < cell.Blips.Count; j++)
@@ -431,14 +441,13 @@ public sealed partial class RadarBlipSystem
         }
     }
 
-    /// <summary>Whether any source is close enough to the square, grown by drift, to see its furthest-seen blip.</summary>
-    private bool WGCellInReach(WGCell cell, float drift)
+    /// <summary>Whether any source is within reach of a box.</summary>
+    private bool WGBoxInReach(Box2 box, float reach)
     {
-        var reach = cell.MaxRange + drift;
         var squared = reach * reach;
         foreach (var source in _wgSourcePositions)
         {
-            var nearest = Vector2.Clamp(source, cell.Bounds.BottomLeft, cell.Bounds.TopRight);
+            var nearest = Vector2.Clamp(source, box.BottomLeft, box.TopRight);
             if ((source - nearest).LengthSquared() < squared)
                 return true;
         }

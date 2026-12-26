@@ -60,9 +60,11 @@ Small fixes for hot spots found in live server profiles, kept as narrow hooks in
   Console nav states share one walk of the docks for up to half a
   second, or until something docks or undocks (`ShuttleConsoleSystem.WGDocks`). The server answers one player's blip
   requests at most `wg.radar.max_request_hz` times a second (10); lower it under load.
-  Bolted blips are looked at once per `wg.radar.bolted_interval` seconds (0.5) for each player, and are sorted into
-  squares of their own; every other answer walks only what moves by itself. A part that is built, lost, switched or
-  newly in range shows up at most that much later. 0 looks at them for every answer.
+  Bolted blips are looked at once per `wg.radar.bolted_interval` seconds (0.5) for each player, and are filed by grid
+  (`RadarBlipSystem.WGFixed`), so they are never sorted and a ship that jumps or changes map has them with it; every
+  other answer walks only what moves by itself. A part that is built, lost, switched or newly in range shows up at most
+  that much later. One that is bolted down or comes loose is filed anew before the next answer. 0 looks at bolted
+  blips for every answer.
 - Per-tick costs from the 2026-11-29 v295 peak profile (117-128 players), in ms of main thread a second:
   - Radar blip sort, 11.6: after the first walk, a sort re-checks the filed blips and moves only those that left their
     square; the paused are held back as the query did, and a queue of 4096 new blips with nobody reading forces a walk.
@@ -607,6 +609,7 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
 - [`Content.Server/_WG/Performance/PuddleSystem.WGEnclosed.cs`](PuddleSystem.WGEnclosed.cs)
 - [`Content.Server/_WG/Performance/RadarBlipSystem.WGBolted.cs`](RadarBlipSystem.WGBolted.cs)
 - [`Content.Server/_WG/Performance/RadarBlipSystem.WGCache.cs`](RadarBlipSystem.WGCache.cs)
+- [`Content.Server/_WG/Performance/RadarBlipSystem.WGFixed.cs`](RadarBlipSystem.WGFixed.cs)
 - [`Content.Server/_WG/Performance/RadarBlipSystem.WGReport.cs`](RadarBlipSystem.WGReport.cs)
 - [`Content.Server/_WG/Performance/RadiationSystem.WGMaps.cs`](RadiationSystem.WGMaps.cs)
 - [`Content.Server/_WG/Performance/RespiratorSystem.WGDueQueue.cs`](RespiratorSystem.WGDueQueue.cs)
@@ -745,6 +748,7 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGPlayerRestTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGPlayerRestTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGPreferencesRefreshTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGPreferencesRefreshTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGRadarBoltedTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGRadarBoltedTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Performance/WGRadarFixedTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGRadarFixedTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGRadarRebuildTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGRadarRebuildTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGRadarReportTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGRadarReportTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGRadarRequestTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGRadarRequestTest.cs)
@@ -895,6 +899,7 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
   - see above
 - [`Content.Server/_Mono/Radar/RadarBlipSystem.cs`](../../_Mono/Radar/RadarBlipSystem.cs)
   - new blips join the cached squares before the next sort
+  - a blip bolted down or come loose is filed anew at once
   - removals go only to sessions that asked recently
   - the server caps how often it answers one player; the client's throttle is not enforced
   - what is bolted to a ship is looked at twice a second, not for every answer

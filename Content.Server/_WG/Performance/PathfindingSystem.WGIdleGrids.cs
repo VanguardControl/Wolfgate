@@ -1,5 +1,6 @@
 using Content.Shared.NPC;
 using Robust.Shared.Configuration;
+using Robust.Shared.Map;
 
 namespace Content.Server.NPC.Pathfinding;
 
@@ -39,6 +40,9 @@ public sealed partial class PathfindingSystem
     /// <summary>Grids a path was asked for on, and until when that counts.</summary>
     private readonly Dictionary<EntityUid, TimeSpan> _wgAsked = new();
 
+    /// <summary>Grids whose joined grids were asked for, until when that holds and the portals made by then.</summary>
+    private readonly Dictionary<EntityUid, (TimeSpan Until, int Portals)> _wgWalked = new();
+
     private TimeSpan _wgIdleBuild;
 
     private void WgInitializeIdleGrids()
@@ -69,6 +73,12 @@ public sealed partial class PathfindingSystem
                 if (now >= until)
                     _wgAsked.Remove(grid);
             }
+
+            foreach (var (grid, walked) in _wgWalked)
+            {
+                if (now >= walked.Until)
+                    _wgWalked.Remove(grid);
+            }
         }
 
         foreach (var request in _pathRequests)
@@ -78,27 +88,70 @@ public sealed partial class PathfindingSystem
 
             var from = _transform.GetGrid(request.Start);
             WgAsk(from, now);
-            if (request is not AStarPathRequest astar || _transform.GetGrid(astar.End) is not { } to || to == from)
-                continue;
+            if (request is AStarPathRequest astar)
+                WgAsk(_transform.GetGrid(astar.End), now);
 
-            WgAsk(to, now);
             if (from is not { } start)
                 continue;
 
-            // The way there may cross any grid joined to the first.
-            _wgJoined.Clear();
-            _wgJoined.Add(start);
-            for (var i = 0; i < _wgJoined.Count; i++)
-            {
+            if (request is BFSPathRequest bfs)
+                WgAskWithin(start, _transform.ToMapCoordinates(request.Start, logError: false), bfs.ExpansionLimit + 1, now);
+            else
+                WgAskOnTheWay(start, now);
+        }
+    }
+
+    /// <summary>
+    /// Asks for the joined grids a path from a grid can pass through, even one that ends where it began. A grid with a
+    /// single portal is a dead end, so a ship docked at one airlock is left alone. Worked out once in half the time an
+    /// asked grid counts, or again when anything docks.
+    /// </summary>
+    private void WgAskOnTheWay(EntityUid start, TimeSpan now)
+    {
+        if (_wgWalked.TryGetValue(start, out var walked) && now < walked.Until && walked.Portals == _portalIndex)
+            return;
+
+        _wgWalked[start] = (now + WgAskedFor / 2, _portalIndex);
+        _wgJoined.Clear();
+        _wgJoined.Add(start);
+        for (var i = 0; i < _wgJoined.Count; i++)
+        {
+            if (!TryComp<GridPathfindingComponent>(_wgJoined[i], out var comp))
+                continue;
+
+            if (comp.PortalLookup.Count > 1)
                 WgAsk(_wgJoined[i], now);
-                if (!TryComp<GridPathfindingComponent>(_wgJoined[i], out var comp))
+
+            foreach (var portal in comp.PortalLookup.Keys)
+            {
+                WgJoin(portal.CoordinatesA);
+                WgJoin(portal.CoordinatesB);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Asks for the joined grids a random walk can come to: it takes any way it finds, dead ends too, but no more steps
+    /// than <paramref name="range"/>, each a tile at most.
+    /// </summary>
+    private void WgAskWithin(EntityUid start, MapCoordinates at, float range, TimeSpan now)
+    {
+        _wgJoined.Clear();
+        _wgJoined.Add(start);
+        for (var i = 0; i < _wgJoined.Count; i++)
+        {
+            WgAsk(_wgJoined[i], now);
+            if (!TryComp<GridPathfindingComponent>(_wgJoined[i], out var comp))
+                continue;
+
+            foreach (var portal in comp.PortalLookup.Keys)
+            {
+                var side = _transform.ToMapCoordinates(portal.CoordinatesA, logError: false);
+                if (side.MapId != at.MapId || (side.Position - at.Position).LengthSquared() > range * range)
                     continue;
 
-                foreach (var portal in comp.PortalLookup.Keys)
-                {
-                    WgJoin(portal.CoordinatesA);
-                    WgJoin(portal.CoordinatesB);
-                }
+                WgJoin(portal.CoordinatesA);
+                WgJoin(portal.CoordinatesB);
             }
         }
     }

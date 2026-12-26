@@ -83,8 +83,11 @@ public sealed partial class WGLightIndexSystem : EntitySystem
         SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => Reset());
         Subs.CVar(_cfg, WGLightIndexCVars.MaxAge, value =>
         {
+            var filed = _age > TimeSpan.Zero;
             _age = TimeSpan.FromSeconds(value);
             Reset();
+            if (filed != _age > TimeSpan.Zero)
+                ListLit();
         }, true);
         Subs.CVar(_cfg, WGLightIndexCVars.Budget, value => _budget = TimeSpan.FromMilliseconds(value), true);
     }
@@ -98,6 +101,22 @@ public sealed partial class WGLightIndexSystem : EntitySystem
         _nextCells.Clear();
         _new.Clear();
         _nextNew.Clear();
+    }
+
+    /// <summary>Lists the lights that are on, or none while nothing is filed and nobody would drop the deleted ones.</summary>
+    private void ListLit()
+    {
+        _lit.Clear();
+        _listed.Clear();
+        if (_age <= TimeSpan.Zero)
+            return;
+
+        var query = AllEntityQuery<PointLightComponent>();
+        while (query.MoveNext(out var uid, out var light))
+        {
+            if (light.Enabled)
+                Note((uid, light));
+        }
     }
 
     private void OnToggle(Entity<PointLightComponent> ent, ref PointLightToggleEvent args)
@@ -120,11 +139,11 @@ public sealed partial class WGLightIndexSystem : EntitySystem
 
     private void Note(Entity<PointLightComponent> ent)
     {
-        if (_listed.Add(ent))
-            _lit.Add(ent);
-
         if (_age <= TimeSpan.Zero)
             return;
+
+        if (_listed.Add(ent))
+            _lit.Add(ent);
 
         _new.Add(ent);
         _nextNew.Add(ent);
@@ -175,7 +194,7 @@ public sealed partial class WGLightIndexSystem : EntitySystem
     }
 
     /// <summary>
-    /// Adds the switched-on lights within range of a point, carried and shut-away ones included. Each is listed once.
+    /// Adds the switched-on lights in the square of the range round a point, carried and shut-away ones included. Each is listed once.
     /// </summary>
     public void GetLights(MapCoordinates at, float range, List<Entity<PointLightComponent>> result)
     {
@@ -244,8 +263,22 @@ public sealed partial class WGLightIndexSystem : EntitySystem
             return false;
 
         var reach = range + BodyReach;
-        return (_transform.GetWorldPosition(xform) - at.Position).LengthSquared() <= reach * reach;
+        var offset = _transform.GetWorldPosition(xform) - at.Position;
+        var apart = offset.LengthSquared();
+        if (apart <= reach * reach)
+            return true;
+
+        // An approximate lookup searches the square round the point in the frame of what the light stands on, and a wide
+        // lamp in its corner shines on the point too.
+        if (apart > 2f * reach * reach || (xform.GridUid ?? xform.MapUid) is not { } root)
+            return false;
+
+        var local = Vector2.Abs((-_transform.GetWorldRotation(root)).RotateVec(offset));
+        return local.X <= reach && local.Y <= reach;
     }
+
+    /// <summary>How many lights are listed for filing, for tests.</summary>
+    internal int ListedCount => _lit.Count;
 
     private static Vector2i Cell(Vector2 local)
     {

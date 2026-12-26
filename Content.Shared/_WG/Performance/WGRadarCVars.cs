@@ -29,7 +29,7 @@ public sealed class WGRadarCVars
 
     /// <summary>
     /// Seconds between looks at the blips bolted to ships, for each player, clamped to 0-5. A client holds them and moves
-    /// them with their ship, so only a part that is built, lost, switched or newly in range shows up this much later. 0
+    /// them with their ship, so only a part or ship that is built, lost, switched or newly in range shows up this much later. 0
     /// looks at them for every answer.
     /// </summary>
     public static readonly CVarDef<float> BoltedInterval =

@@ -91,6 +91,18 @@ public sealed class WGRadarBoltedTest
         await server.WaitPost(() => xforms.SetWorldPosition(other, new Vector2(9000f, 0f)));
         Assert.That(await Check(ourRadar, "After a ship left"), Is.EquivalentTo(new[] { Net(plain) }));
 
+        // One that comes loose is sent as it moves, and the copy the client held goes in the same answer.
+        EntityUid loosened = default;
+        await server.WaitPost(() =>
+        {
+            server.CfgMan.SetCVar(WGRadarCVars.BoltedInterval, 5f);
+            loosened = Blip(map.Grid, new Vector2i(1, 3), Color.White);
+        });
+        Assert.That((await Ask(pair, Net(ourRadar), true)).Select(blip => blip.Uid), Does.Contain(Net(loosened)));
+        await server.WaitPost(() => xforms.Unanchor(loosened));
+        Assert.That((await Ask(pair, Net(ourRadar), false)).Select(blip => blip.Uid), Has.Exactly(1).EqualTo(Net(loosened)));
+        await server.WaitPost(() => entMan.DeleteEntity(loosened));
+
         // With an interval, a client that holds nothing is still answered in full, and any other once it has passed.
         await server.WaitPost(() => server.CfgMan.SetCVar(WGRadarCVars.BoltedInterval, 5f));
         await Ask(pair, Net(ourRadar), true);

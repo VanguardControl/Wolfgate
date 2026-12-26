@@ -36,7 +36,8 @@ public sealed partial class NPCSteeringSystem
     }
 
     /// <summary>
-    /// The bodies whose bounds come within the radius of an NPC and that it could collide with. Good until the next call.
+    /// The bodies whose bounds come into the square of the radius round an NPC and that it could collide with. Good until
+    /// the next call.
     /// </summary>
     private List<EntityUid> WgBodiesNear(EntityUid uid, NPCSteeringComponent steering, TransformComponent xform,
         Vector2 worldPos, float radius, int layer, int mask)
@@ -78,20 +79,28 @@ public sealed partial class NPCSteeringSystem
         _wgNearby.Clear();
         foreach (var (ent, bounds) in steering.WgNearby)
         {
-            Vector2 offset;
-            if (bounds is { } box)
-            {
-                offset = box.ClosestPoint(xform.LocalPosition) - xform.LocalPosition;
-            }
-            else
+            var box = bounds;
+            if (box == null)
             {
                 if (!_xformQuery.TryGetComponent(ent, out var other) || other.MapID != xform.MapID)
                     continue;
 
-                offset = _lookup.GetWorldAABB(ent, other).ClosestPoint(worldPos) - worldPos;
+                if (other.ParentUid != xform.ParentUid)
+                {
+                    // On other ground, whose square lies at another angle, so it gets the circle round any such square.
+                    var apart = _lookup.GetWorldAABB(ent, other).ClosestPoint(worldPos) - worldPos;
+                    if (apart.LengthSquared() <= 2f * radius * radius)
+                        _wgNearby.Add(ent);
+
+                    continue;
+                }
+
+                box = _lookup.GetAABBNoContainer(ent, other.LocalPosition, other.LocalRotation);
             }
 
-            if (offset.LengthSquared() <= radius * radius)
+            // The square an approximate lookup searches, corners included; how near the bodies come is measured after.
+            var offset = Vector2.Abs(box.Value.ClosestPoint(xform.LocalPosition) - xform.LocalPosition);
+            if (offset.X <= radius && offset.Y <= radius)
                 _wgNearby.Add(ent);
         }
 

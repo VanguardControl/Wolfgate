@@ -80,6 +80,14 @@ public sealed partial class MobEvaGearSystem : EntitySystem
 
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
         SubscribeLocalEvent<MobEvaGearComponent, MobEvaCheckEvent>(OnAirCheck);
+        SubscribeLocalEvent<ActiveNPCComponent, ComponentInit>(OnWake);
+    }
+
+    /// <summary>A mob that wakes has its magboots and jetpack checked on the next walk, not when its asleep check was due.</summary>
+    private void OnWake(Entity<ActiveNPCComponent> ent, ref ComponentInit args)
+    {
+        if (TryComp<MobEvaGearComponent>(ent, out var gear))
+            gear.NextToggle = TimeSpan.Zero;
     }
 
     /// <summary>Switches the mob's jetpack off. A dead mob loses its traits, so this runs as the trait goes.</summary>

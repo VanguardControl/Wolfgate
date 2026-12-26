@@ -19,6 +19,9 @@ public sealed partial class ShipStatusSystem
     {
         public TimeSpan Listed;
 
+        /// <summary>Set when something on the grid was bolted down or came loose since it was listed.</summary>
+        public bool Stale;
+
         /// <summary>How many things were on the grid when it was listed.</summary>
         public int Children;
 
@@ -27,16 +30,17 @@ public sealed partial class ShipStatusSystem
 
     /// <summary>
     /// The parts of a grid that can be damaged. Listed again when asked to, when the number of things on the grid has
-    /// changed, when a part is gone, or when the list is old. A part can have gone or come loose since.
+    /// changed, when a part is gone or something was bolted down, or when the list is old.
     /// </summary>
     private List<HullPart> PartsOf(EntityUid grid, TransformComponent gridXform, bool relist)
     {
         if (!_gridParts.TryGetValue(grid, out var known))
             _gridParts[grid] = known = new HullParts();
-        else if (!relist && known.Children == gridXform.ChildCount && _timing.CurTime - known.Listed < PartsLifetime
+        else if (!relist && !known.Stale && known.Children == gridXform.ChildCount && _timing.CurTime - known.Listed < PartsLifetime
                  && !AnyGone(known.Parts))
             return known.Parts;
 
+        known.Stale = false;
         known.Listed = _timing.CurTime;
         known.Children = gridXform.ChildCount;
         known.Parts.Clear();
@@ -55,6 +59,13 @@ public sealed partial class ShipStatusSystem
         }
 
         return known.Parts;
+    }
+
+    // Bolting down what already lay aboard leaves as many things there as before.
+    private void OnPartAnchored(ref AnchorStateChangedEvent args)
+    {
+        if (_gridParts.Count > 0 && args.Transform.GridUid is { } grid && _gridParts.TryGetValue(grid, out var known))
+            known.Stale = true;
     }
 
     // A wall broken down to its girder leaves as many things aboard as before.

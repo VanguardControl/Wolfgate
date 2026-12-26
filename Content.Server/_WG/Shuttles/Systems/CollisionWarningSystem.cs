@@ -100,8 +100,8 @@ public sealed partial class CollisionWarningSystem : EntitySystem
     private EntityQuery<TransformComponent> _xformQuery;
     private EntityQuery<ShuttleComponent> _shuttleQuery;
 
-    /// <summary>Grids carrying a shuttle console, rebuilt each sweep; ships nobody flies are not warned.</summary>
-    private readonly HashSet<EntityUid> _pilotedGrids = new();
+    /// <summary>Grids carrying a shuttle console, each with one of them, as last surveyed; ships nobody flies are not warned.</summary>
+    private readonly Dictionary<EntityUid, EntityUid> _pilotedGrids = new();
 
     /// <summary>Docked groups with a player aboard or at a helm, rebuilt each sweep; nobody hears an empty ship's alarm.</summary>
     private readonly HashSet<EntityUid> _crewedGroups = new();
@@ -193,7 +193,7 @@ public sealed partial class CollisionWarningSystem : EntitySystem
         }
 
         _bounds.Clear();
-        if (survey)
+        if (survey || AnyHelmGone())
         {
             CollectPilotedGrids();
             CollectDockGroups();
@@ -215,7 +215,7 @@ public sealed partial class CollisionWarningSystem : EntitySystem
 
         var calm = true;
 
-        foreach (var uid in _pilotedGrids)
+        foreach (var uid in _pilotedGrids.Keys)
         {
             if (crewedOnly && !_crewedGroups.Contains(DockGroup(uid))
                 || !_shuttleQuery.HasComp(uid) || !_gridQuery.TryComp(uid, out var grid)
@@ -632,11 +632,23 @@ public sealed partial class CollisionWarningSystem : EntitySystem
 
         var consoles = EntityQueryEnumerator<ShuttleConsoleComponent, TransformComponent>();
 
-        while (consoles.MoveNext(out _, out _, out var xform))
+        while (consoles.MoveNext(out var uid, out _, out var xform))
         {
             if (xform.GridUid is { } grid)
-                _pilotedGrids.Add(grid);
+                _pilotedGrids[grid] = uid;
         }
+    }
+
+    /// <summary>Whether a helm of the last survey was lost or left its ship, so its alarm doesn't sound on without it.</summary>
+    private bool AnyHelmGone()
+    {
+        foreach (var (grid, helm) in _pilotedGrids)
+        {
+            if (!_xformQuery.TryComp(helm, out var xform) || xform.GridUid != grid || !HasComp<ShuttleConsoleComponent>(helm))
+                return true;
+        }
+
+        return false;
     }
 
     /// <summary>Finds the docked groups with a player aboard or at a helm. A ship docked to nothing is its own group.</summary>
