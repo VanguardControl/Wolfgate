@@ -74,6 +74,7 @@ namespace Content.Server.Database
         // WOLFGATE END
 
         public DbSet<WolfgateGameScore> WolfgateGameScore { get; set; } = null!; // WOLFGATE(GameHub): best level scores
+        public DbSet<WolfgateGhostHide> WolfgateGhostHide { get; set; } = null!; // WOLFGATE(GhostHide): whom players hid from their own ghost
         public DbSet<WolfgateBankLedger> WolfgateBankLedger { get; set; } = null!; // WOLFGATE(BankLedger): each character's bank history
         public DbSet<WolfgateContractStanding> WolfgateContractStanding { get; set; } = null!; // WOLFGATE(Contracts): standing with contractors
         public DbSet<WolfgateContractStory> WolfgateContractStory { get; set; } = null!; // WOLFGATE(Contracts): how far each character is through each story
@@ -658,6 +659,12 @@ namespace Content.Server.Database
                 .WithMany()
                 .HasForeignKey(n => n.CompanyId)
                 .OnDelete(DeleteBehavior.Cascade);
+            // WOLFGATE END
+
+            // WOLFGATE(GhostHide) START: a player hides another once
+            modelBuilder.Entity<WolfgateGhostHide>()
+                .HasIndex(h => new { h.PlayerUserId, h.HiddenUserId })
+                .IsUnique();
             // WOLFGATE END
 
             // WOLFGATE(BankLedger) START: a character's bank history goes with the character, newest first
@@ -2513,6 +2520,39 @@ namespace Content.Server.Database
         public string Note { get; set; } = "";
     }
 
+    // WOLFGATE END
+
+    // WOLFGATE(GhostHide) START: whom players hid from their own ghost
+    /// <summary>One player hidden from another player's ghost until staff undo it.</summary>
+    public class WolfgateGhostHide
+    {
+        [Key]
+        public int Id { get; set; }
+
+        /// <summary>Who hid them.</summary>
+        public Guid PlayerUserId { get; set; }
+
+        public Guid HiddenUserId { get; set; }
+
+        /// <summary>The character of each at the time.</summary>
+        [Required, MaxLength(128)]
+        public string PlayerCharacter { get; set; } = "";
+
+        [Required, MaxLength(128)]
+        public string HiddenCharacter { get; set; } = "";
+
+        /// <summary>What the player wrote for staff, or empty.</summary>
+        [Required, MaxLength(300)]
+        public string Note { get; set; } = "";
+
+        public DateTime CreatedAt { get; set; }
+
+        /// <summary>When the player asked staff to undo it, or null.</summary>
+        public DateTime? RequestedAt { get; set; }
+
+        /// <summary>When staff undid it while the player was away. The row goes once the player is told.</summary>
+        public DateTime? UndoneAt { get; set; }
+    }
     // WOLFGATE END
 
     // WOLFGATE(BankLedger) START: one movement of credits in or out of a character's bank account
