@@ -79,7 +79,8 @@ public sealed class CyborgModulePageLayoutTest
                 Assert.That(editor.UIScale, Is.EqualTo(scale).Within(0.01f));
                 Assert.Multiple(() =>
                 {
-                    foreach (var window in Windows)
+                    // Up and down again: at 1600 wide the shop is offered the width it had at 1280 in the other layout.
+                    foreach (var window in Windows.Concat(Enumerable.Reverse(Windows)))
                     {
                         var size = window / scale;
                         lobby.Measure(size);

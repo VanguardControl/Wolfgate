@@ -96,17 +96,20 @@ public sealed class WGCyborgModuleColumns : Container
     }
 
     /// <summary>Lets a list scroll by itself, or takes all the height it needs.</summary>
-    private static void SetScrolls(ScrollContainer scroll, bool scrolls, float minHeight)
+    private void SetScrolls(ScrollContainer scroll, bool scrolls, float minHeight)
     {
-        // The setters ask for a new layout, so they are only used on a change.
-        if (scroll.VScrollEnabled != scrolls)
-        {
-            scroll.ReturnMeasure = !scrolls;
-            scroll.VScrollEnabled = scrolls;
-        }
-
         var min = scrolls ? minHeight : 0;
-        if (scroll.MinHeight != min)
-            scroll.MinHeight = min;
+        if (scroll.VScrollEnabled == scrolls && scroll.MinHeight == min)
+            return;
+
+        scroll.ReturnMeasure = !scrolls;
+        scroll.VScrollEnabled = scrolls;
+        scroll.MinHeight = min;
+
+        // A panel offered the same width as in the other layout would keep its old height, so all of them measure again.
+        for (Control? control = scroll; control != null && control != this; control = control.Parent)
+        {
+            control.InvalidateMeasure();
+        }
     }
 }
