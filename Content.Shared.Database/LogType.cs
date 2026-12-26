@@ -550,4 +550,9 @@ public enum LogType
     /// <summary>Powder Toy creations shared to the gallery, deleted, removed and restored.</summary>
     WGPowderToy = 12498,
     // WOLFGATE END
+
+    // WOLFGATE(Inspector) START: changes made from the Inspector
+    /// <summary>Staff changed a component's value, or a component, from the Inspector.</summary>
+    WGInspector = 12505,
+    // WOLFGATE END
 }
