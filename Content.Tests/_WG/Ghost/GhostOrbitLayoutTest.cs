@@ -28,6 +28,8 @@ public sealed class GhostOrbitLayoutTest
         var usual = GhostOrbitTableColumns.Parse(string.Empty);
         Assert.That(usual, Does.Contain(GhostOrbitColumn.Character));
         Assert.That(usual, Does.Contain(GhostOrbitColumn.Job));
+        Assert.That(usual, Does.Contain(GhostOrbitColumn.Company));
+        Assert.That(GhostOrbitTableColumns.Staff(GhostOrbitColumn.Company), Is.False, "A company can be read off an ID by every ghost.");
         Assert.That(usual, Does.Not.Contain(GhostOrbitColumn.Balance), "The extra columns are for those who ask for them.");
         Assert.That(GhostOrbitTableColumns.Parse(GhostOrbitTableColumns.Write(usual)), Is.EqualTo(usual));
 

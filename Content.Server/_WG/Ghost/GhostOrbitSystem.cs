@@ -433,6 +433,8 @@ public sealed partial class GhostOrbitSystem : EntitySystem
             Disconnected = mind?.UserId != null && !dead && !HasComp<ActorComponent>(uid),
             Order = order,
         };
+        if (TryComp<Content.Shared._WG.Companies.WGCompanyIdComponent>(card, out var employer))
+            (target.Company, target.CompanyTag) = (employer.Company, employer.Tag);
         SetFaction(ref target, uid);
         SetPlace(ref target, xform);
 

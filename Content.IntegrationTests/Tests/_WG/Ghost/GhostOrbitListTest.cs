@@ -3,7 +3,9 @@ using System.Linq;
 using Content.Server._WG.Ghost;
 using Content.Server.Warps;
 using Content.Shared._NF.Shipyard.Components;
+using Content.Shared._WG.Companies;
 using Content.Shared._WG.Ghost;
+using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Mind;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
@@ -111,6 +113,48 @@ public sealed class GhostOrbitListTest
 
             Assert.That(orbit.BuildTarget(corpse, isAdmin: true)!.Value.Username, Is.EqualTo(fallen.Name));
             Assert.That(orbit.BuildTarget(corpse, isAdmin: false)!.Value.Username, Is.Null, "The folded menu's answer keeps it back too.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// The player-run company is the one on the ID, which any ghost can read by examining it. Without such an ID there is none,
+    /// for an admin either.
+    /// </summary>
+    [Test]
+    public async Task TheCompanyIsTheOneOnTheId()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entities = server.EntMan;
+        var orbit = server.System<GhostOrbitSystem>();
+        var map = await pair.CreateTestMap();
+        var session = await server.AddDummySession("ghost-list-member");
+        for (var i = 0; i < 100 && session.Status != SessionStatus.InGame; i++)
+            await pair.RunTicksSync(1);
+
+        await server.WaitAssertion(() =>
+        {
+            var member = Play(entities, session, entities.SpawnAttachedTo("MobHuman", map.GridCoords));
+            foreach (var isAdmin in new[] { false, true })
+            {
+                Assert.That(Listed(isAdmin).Company, Is.Null);
+                Assert.That(Listed(isAdmin).CompanyTag, Is.Null);
+            }
+
+            var card = entities.SpawnAttachedTo("PassengerIDCard", map.GridCoords);
+            var marker = entities.EnsureComponent<WGCompanyIdComponent>(card);
+            marker.Company = "Marrow Freight";
+            marker.Tag = "MRW";
+            Assert.That(server.System<SharedHandsSystem>().TryPickupAnyHand(member, card), Is.True, "Precondition: the ID is in hand.");
+            foreach (var isAdmin in new[] { false, true })
+            {
+                Assert.That(Listed(isAdmin).Company, Is.EqualTo("Marrow Freight"));
+                Assert.That(Listed(isAdmin).CompanyTag, Is.EqualTo("MRW"));
+            }
+
+            GhostOrbitTarget Listed(bool isAdmin) => orbit.BuildTargets(EntityUid.Invalid, isAdmin).Single(target => target.Entity == entities.GetNetEntity(member));
         });
 
         await pair.CleanReturnAsync();

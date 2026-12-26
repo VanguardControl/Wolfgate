@@ -8,7 +8,7 @@ namespace Content.Client._WG.Ghost;
 public sealed class GhostOrbitCard : BoxContainer
 {
     /// <summary>The facts in the order they are read. Those with nothing to say are hidden.</summary>
-    private static readonly string[] Facts = { "aboard", "place", "faction", "playtime", "balance" };
+    private static readonly string[] Facts = { "aboard", "place", "faction", "company", "playtime", "balance" };
 
     private readonly GhostOrbitLook _look;
     private readonly GhostOrbitSystem _orbit;
@@ -74,6 +74,7 @@ public sealed class GhostOrbitCard : BoxContainer
         Say("aboard", aboard);
         Say("place", target.Place == target.Name ? null : target.Place);
         Say("faction", target.Faction);
+        Say("company", target.Company);
         Say("playtime", target.Playtime is { } played ? Loc.GetString("wg-ghost-orbit-hours", ("hours", (int) played.TotalHours)) : null);
         Say("balance", target.Balance is { } balance ? GhostOrbitLook.Money(balance) : null);
 

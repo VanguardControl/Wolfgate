@@ -524,6 +524,8 @@ public sealed class GhostOrbitModel
         };
         Add(target.Detail);
         Add(target.Faction);
+        Add(target.Company);
+        Add(target.CompanyTag);
         Add(HullName(target.Hull));
         Add(target.OwnerName);
         Add(target.Username);

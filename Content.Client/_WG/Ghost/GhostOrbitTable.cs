@@ -278,6 +278,7 @@ public sealed class GhostOrbitTable : BoxContainer
             GhostOrbitColumn.Username => Order(people, person => person.Username ?? string.Empty, words),
             GhostOrbitColumn.Job => Order(people, person => person.Detail ?? string.Empty, words),
             GhostOrbitColumn.Faction => Order(people, person => GhostOrbitModel.Tag(person), words),
+            GhostOrbitColumn.Company => Order(people, person => person.CompanyTag ?? string.Empty, words),
             GhostOrbitColumn.Ship => Order(people, person => _orbit.Model.HullName(person.Hull) ?? string.Empty, words),
             GhostOrbitColumn.Place => Order(people, person => GhostOrbitModel.PlaceName(person.Place), words),
             _ => Order(people, person => person.Name, words),
@@ -319,6 +320,7 @@ public sealed class GhostOrbitTable : BoxContainer
             _orbit = orbit;
             OnMouseEntered += _ => _orbit.PointAt(Target.Entity);
             OnMouseExited += _ => _orbit.StopPointingAt(Target.Entity);
+            OnKeyBindDown += args => _orbit.OnEntryKey(Target.Entity, args);
             var line = GhostOrbitLook.Across(2);
             AddChild(line);
 
@@ -390,6 +392,7 @@ public sealed class GhostOrbitTable : BoxContainer
             Say(GhostOrbitColumn.Character, target.Name, alive ? skin.Text : skin.TextMuted);
             Say(GhostOrbitColumn.Username, target.Username ?? string.Empty);
             Say(GhostOrbitColumn.Job, target.Detail ?? string.Empty);
+            Say(GhostOrbitColumn.Company, target.CompanyTag ?? string.Empty);
             Say(GhostOrbitColumn.Ship, _orbit.Model.HullName(target.Hull) ?? string.Empty);
             Say(GhostOrbitColumn.Place, GhostOrbitModel.PlaceName(target.Place));
             Say(GhostOrbitColumn.Distance, _orbit.Model.DistanceTo(target) is { } metres ? GhostOrbitLook.Distance(metres) : string.Empty);
@@ -408,7 +411,7 @@ public sealed class GhostOrbitTable : BoxContainer
 
             // What a narrow column cuts can be read here.
             var name = own is { } ship ? Loc.GetString("wg-ghost-orbit-owns-tooltip", ("name", target.Name), ("ship", ship.Name)) : target.Name;
-            ToolTip = string.Join("\n", new[] { name, target.Username, target.Detail, _orbit.Model.HullName(target.Hull) }.Where(text => !string.IsNullOrEmpty(text)));
+            ToolTip = string.Join("\n", new[] { name, target.Username, target.Detail, target.Company, _orbit.Model.HullName(target.Hull) }.Where(text => !string.IsNullOrEmpty(text)));
         }
 
         private void Say(GhostOrbitColumn column, string text, Color? color = null)

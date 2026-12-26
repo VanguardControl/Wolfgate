@@ -57,6 +57,10 @@ public record struct GhostOrbitTarget
     /// <summary>The company rank whose custom job icon replaces <see cref="JobIcon"/>, or 0.</summary>
     public int CompanyRank;
 
+    /// <summary>The player-run company on the target's ID and its tag, as anybody reads them by examining it. Null for none.</summary>
+    public string? Company;
+    public string? CompanyTag;
+
     /// <summary>Damage as a fraction of the dead threshold, 0 to 1. Null when the target has no health.</summary>
     public float? Damage;
 
