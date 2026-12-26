@@ -1,0 +1,61 @@
+using Content.Shared.DoAfter;
+using Robust.Shared.Map;
+using Robust.Shared.Serialization;
+
+namespace Content.Shared._WG.WithinReach;
+
+/// <summary>What a player asks for in the Within Reach window.</summary>
+[Serializable, NetSerializable]
+public enum WGReachAction : byte
+{
+    /// <summary>Takes the first item into a hand.</summary>
+    Hand,
+    /// <summary>Puts the items into the target, a storage.</summary>
+    Store,
+    /// <summary>Puts those of the items that belong in the target, a worn belt, into it.</summary>
+    Fill,
+    /// <summary>Puts the items onto the target, a rack or an open crate.</summary>
+    Place,
+    /// <summary>Puts the first item down at a point.</summary>
+    Drop,
+    /// <summary>Opens the target.</summary>
+    Open,
+}
+
+/// <summary>The one request of the Within Reach window. The server checks everything in it.</summary>
+[Serializable, NetSerializable]
+public sealed class WGReachRequestEvent : EntityEventArgs
+{
+    /// <summary>The most items one request may name.</summary>
+    public const int MaxItems = 300;
+
+    public readonly WGReachAction Action;
+    public readonly List<NetEntity> Items;
+    public readonly NetEntity? Target;
+    public readonly string? Hand;
+    public readonly NetCoordinates? At;
+
+    public WGReachRequestEvent(WGReachAction action, List<NetEntity> items, NetEntity? target = null, string? hand = null, NetCoordinates? at = null)
+    {
+        Action = action;
+        Items = items;
+        Target = target;
+        Hand = hand;
+        At = at;
+    }
+}
+
+/// <summary>The wait before a run moves its next ten items.</summary>
+[Serializable, NetSerializable]
+public sealed partial class WGReachRunDoAfterEvent : SimpleDoAfterEvent;
+
+/// <summary>Asks for what only the server knows of the kinds of items.</summary>
+[Serializable, NetSerializable]
+public sealed class WGItemFactsRequestEvent : EntityEventArgs;
+
+/// <summary>What only the server knows of the kinds of items, by prototype.</summary>
+[Serializable, NetSerializable]
+public sealed class WGItemFactsEvent(Dictionary<string, WGItemFacts> facts) : EntityEventArgs
+{
+    public readonly Dictionary<string, WGItemFacts> Facts = facts;
+}
