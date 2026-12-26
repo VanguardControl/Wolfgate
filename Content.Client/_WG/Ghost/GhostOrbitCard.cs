@@ -20,6 +20,8 @@ public sealed class GhostOrbitCard : BoxContainer
     private readonly Button _notes;
     private readonly Button _ahelp;
     private readonly WrapContainer _points;
+    private readonly BoxContainer _layers;
+    private readonly Dictionary<GhostPlanetLayer, (GhostOrbitRowButton Line, Label People)> _layerLines = new();
     private string _pointNames = string.Empty;
     private GhostOrbitTarget _target;
 
@@ -30,6 +32,9 @@ public sealed class GhostOrbitCard : BoxContainer
         Orientation = LayoutOrientation.Vertical;
         SeparationOverride = 6;
         Margin = new Thickness(look.IconSize + 17, 2, 8, 8);
+
+        _layers = GhostOrbitLook.Down();
+        AddChild(_layers);
 
         var facts = GhostOrbitLook.Down(1);
         AddChild(facts);
@@ -71,6 +76,7 @@ public sealed class GhostOrbitCard : BoxContainer
         var model = _orbit.Model;
         var aboard = underHull ? null : model.AboardOf(target);
 
+        ShowLayers(target);
         Say("aboard", aboard);
         Say("place", target.Place == target.Name ? null : target.Place);
         Say("faction", target.Faction);
@@ -87,6 +93,36 @@ public sealed class GhostOrbitCard : BoxContainer
         _notes.Visible = player && _orbit.CanDo(GhostOrbitSystem.NotesCommand);
         _ahelp.Visible = player && _orbit.CanAhelp();
         ShowPoints(target.Category == GhostOrbitCategory.Place ? model.PointsOf(target) : new List<GhostOrbitTarget>());
+    }
+
+    /// <summary>The lines to a planet's layers that are there, for a planet that opens into them.</summary>
+    public IEnumerable<GhostPlanetLayer> Layers => _layers.Visible ? _layerLines.Keys : Array.Empty<GhostPlanetLayer>();
+
+    /// <summary>A line for each layer of a planet with how many people are there, when the player wants planets to open into lines.</summary>
+    private void ShowLayers(GhostOrbitTarget target)
+    {
+        _layers.Visible = _orbit.OpensToLines(target);
+        if (!_layers.Visible || target.Planet is not { } planet)
+            return;
+
+        foreach (var layer in GhostOrbitModel.LayersOf(planet))
+        {
+            if (!_layerLines.TryGetValue(layer, out var line))
+            {
+                line = (new GhostOrbitRowButton(_look), _look.Text(_look.Skin.TextMuted));
+                line.Line.OnPressed += _ => _orbit.GoTo(_target.Entity, layer);
+                var across = GhostOrbitLook.Across();
+                line.Line.AddChild(across);
+                var name = _look.Fitted(_look.Skin.Text);
+                name.Text = GhostOrbitModel.LayerName(layer);
+                across.AddChild(name);
+                across.AddChild(line.People);
+                _layerLines[layer] = line;
+                _layers.AddChild(line.Line);
+            }
+
+            GhostOrbitLook.Set(line.People, Loc.GetString("wg-ghost-orbit-people", ("count", planet.At(layer))));
+        }
     }
 
     /// <summary>A button for each named spot in a place, made anew only when those change.</summary>

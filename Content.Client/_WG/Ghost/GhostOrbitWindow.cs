@@ -35,10 +35,10 @@ public sealed partial class GhostOrbitWindow : BaseWindow, IWGPopoutTitle
     /// <summary>A search this short would fetch every NPC for nothing.</summary>
     private const int NpcSearchLength = 3;
 
-    /// <summary>The dock's width: enough for the row from Ship to Filters on one line, at whatever text size.</summary>
+    /// <summary>The dock's width: enough for the Group By row and the drop-downs on one line each, at whatever text size.</summary>
     private float DockWidth => _look is { } look ? MathF.Max(look.DockWidth, look.ColumnsWidth + _rowWidth) : GhostOrbitRoom.DockWidth;
 
-    /// <summary>What stands on both sides of that row: the margins of the casing, the readout and the row.</summary>
+    /// <summary>What stands on both sides of those rows: the margins of the casing, the readout and the row.</summary>
     private const float RowEdges = 32;
 
     /// <summary>The dock's place while there are no action buttons to stand beside: where one column of them would leave it.</summary>
@@ -56,13 +56,6 @@ public sealed partial class GhostOrbitWindow : BaseWindow, IWGPopoutTitle
     /// </summary>
     private const float ButtonSlack = 32;
 
-    /// <summary>The statuses there are filter buttons for.</summary>
-    private static readonly GhostOrbitCategory[] Statuses =
-    {
-        GhostOrbitCategory.Alive, GhostOrbitCategory.Critical, GhostOrbitCategory.Disconnected, GhostOrbitCategory.Dead,
-        GhostOrbitCategory.Xenonid,
-    };
-
     private GhostOrbitLook? _look;
     private GhostOrbitSystem? _orbit;
     private GhostOrbitBarSystem? _barSystem;
@@ -76,13 +69,14 @@ public sealed partial class GhostOrbitWindow : BaseWindow, IWGPopoutTitle
     private LineEdit _search = default!;
     private readonly Dictionary<GhostMenuGrouping, Button> _groupings = new();
     private readonly Dictionary<GhostMenuTab, GhostOrbitTabButton> _tabs = new();
-    private Button _gone = default!;
     private ContainerButton _foldAll = default!;
     private bool? _foldAllShown;
     private WolfgatePopoutButton _popout = default!;
     private float _rowWidth;
-    private Button _filters = default!;
-    private WrapContainer _filterKeys = default!;
+    private readonly Dictionary<GhostOrbitFilterKind, GhostOrbitDropDown> _drops = new();
+    private Label _groupBy = default!;
+    private Control _groupRow = default!;
+    private ContainerButton _clear = default!;
     private Control _settings = default!;
     private ContainerButton _wideKey = default!;
     private ContainerButton _watchKey = default!;
@@ -92,8 +86,6 @@ public sealed partial class GhostOrbitWindow : BaseWindow, IWGPopoutTitle
     private GhostOrbitList _list = default!;
     private GhostOrbitTable _table = default!;
 
-    private readonly List<(Button Key, Func<bool> On)> _filterStates = new();
-    private string? _filterSignature;
     private float _dockHeight = MinDockHeight;
     private Vector2? _grabbed;
 
@@ -147,8 +139,11 @@ public sealed partial class GhostOrbitWindow : BaseWindow, IWGPopoutTitle
 
     public GhostOrbitTabButton TabButton(GhostMenuTab tab) => _tabs[tab];
 
-    /// <summary>The buttons from Ship to Filters, which stand on one line.</summary>
-    public IEnumerable<Button> TopRow => _groupings.Values.Append(_gone).Append(_filters);
+    /// <summary>The row that groups the list, its label first, and the row of drop-downs. Each stands on one line.</summary>
+    public IEnumerable<Control> GroupRow => _groupings.Values.Prepend<Control>(_groupBy);
+    public IEnumerable<GhostOrbitDropDown> FilterRow => _drops.Values;
+
+    public GhostOrbitDropDown DropDown(GhostOrbitFilterKind kind) => _drops[kind];
 
     public string PopoutTitle => Loc.GetString("wg-ghost-orbit-title");
 
@@ -198,6 +193,7 @@ public sealed partial class GhostOrbitWindow : BaseWindow, IWGPopoutTitle
         _orbit.Changed += OnChanged;
         _orbit.OrbitStarted += OnOrbitStarted;
         _cfg.OnValueChanged(WGGhostMenuCVars.AfterWarp, OnSettingChanged);
+        _cfg.OnValueChanged(WGGhostMenuCVars.Planets, OnPlanetsChanged);
         _cfg.OnValueChanged(WGGhostMenuCVars.KeepOpen, OnKeepOpenChanged);
         _cfg.OnValueChanged(WolfgateCVars.UiStyle, OnSkinChanged);
         _orbit.Observer.Changed += OnChanged;
@@ -227,6 +223,7 @@ public sealed partial class GhostOrbitWindow : BaseWindow, IWGPopoutTitle
         orbit.Changed -= OnChanged;
         orbit.OrbitStarted -= OnOrbitStarted;
         _cfg.UnsubValueChanged(WGGhostMenuCVars.AfterWarp, OnSettingChanged);
+        _cfg.UnsubValueChanged(WGGhostMenuCVars.Planets, OnPlanetsChanged);
         _cfg.UnsubValueChanged(WGGhostMenuCVars.KeepOpen, OnKeepOpenChanged);
         _cfg.UnsubValueChanged(WolfgateCVars.UiStyle, OnSkinChanged);
         orbit.Observer.Changed -= OnChanged;
@@ -550,6 +547,8 @@ public sealed partial class GhostOrbitWindow : BaseWindow, IWGPopoutTitle
 
     private void OnPopoutChanged(bool value) => _dirty = true;
 
+    private void OnPlanetsChanged(int value) => _dirty = true;
+
     private void OnSkinChanged(string skin) => Rebuild(newSkin: true);
 
     /// <summary>Builds the menu anew in another skin or size, as it was.</summary>
@@ -616,9 +615,9 @@ public sealed partial class GhostOrbitWindow : BaseWindow, IWGPopoutTitle
         ShowKeepOpen(look);
         ShowTabs(model);
         var places = model.Tab == GhostMenuTab.Places;
+        _groupRow.Visible = !places;
         foreach (var (grouping, key) in _groupings)
         {
-            key.Visible = !places;
             key.Pressed = model.Grouping == grouping;
         }
 
@@ -626,12 +625,9 @@ public sealed partial class GhostOrbitWindow : BaseWindow, IWGPopoutTitle
         if (look.Worn)
             _groupings[GhostMenuGrouping.Faction].ModulateSelfOverride = model.Grouping == GhostMenuGrouping.Faction ? null : look.OddKey;
 
-        _gone.Visible = !places;
-        _gone.Pressed = !model.Filter.HideGone;
-        _gone.ToolTip = Loc.GetString(model.Filter.HideGone ? "wg-ghost-orbit-show-gone-off-tooltip" : "wg-ghost-orbit-show-gone-tooltip");
         _popout.PoppedOut = PoppedOut;
         _popout.Visible = PoppedOut || _cfg.GetCVar(WolfgateCVars.WindowPopout);
-        ShowFilters(look, model);
+        ShowFilters(model);
         ShowObserver(look, orbit.Observer);
         _wideKey.Disabled = look.Columns > 1;
         _wideKey.Modulate = Color.White.WithAlpha(look.Columns > 1 ? 0.4f : 1f);
@@ -710,84 +706,23 @@ public sealed partial class GhostOrbitWindow : BaseWindow, IWGPopoutTitle
         _pingKey.Modulate = Color.White.WithAlpha(observer.CanPing ? 1f : 0.4f);
     }
 
-    /// <summary>The filter buttons for the factions, statuses and places there are, made anew only when those change.</summary>
-    private void ShowFilters(GhostOrbitLook look, GhostOrbitModel model)
+    /// <summary>What each drop-down has picked, and the entries of the one that is open. Places have no status.</summary>
+    private void ShowFilters(GhostOrbitModel model)
     {
-        var filter = model.Filter;
-        var open = _cfg.GetCVar(WGGhostMenuCVars.ShowFilters);
-        _filters.Pressed = open;
-        GhostOrbitLook.Set(_filters.Label, filter.Count > 0
-            ? Loc.GetString("wg-ghost-orbit-filters-on", ("count", filter.Count))
-            : Loc.GetString("wg-ghost-orbit-filters"));
-        _filterKeys.Visible = open;
-        if (!open)
-            return;
-
-        // A filter that is on stays on show when the last of its kind is gone, or nobody could turn it off.
-        var names = new Dictionary<string, string>();
-        var tags = new SortedSet<string>(filter.Factions, StringComparer.CurrentCultureIgnoreCase);
-        var places = new SortedSet<string>(filter.Places, StringComparer.CurrentCultureIgnoreCase);
-        foreach (var target in model.Targets)
+        var picked = false;
+        foreach (var (kind, drop) in _drops)
         {
-            if (model.Tab == GhostMenuTab.Places ? !GhostOrbitModel.IsPlace(target) : !GhostOrbitModel.IsPerson(target) && target.Category != GhostOrbitCategory.Ship)
-                continue;
-
-            var letters = GhostOrbitModel.Tag(target);
-            tags.Add(letters);
-            names[letters] = target.Faction ?? Loc.GetString("wg-ghost-orbit-faction-independent");
-            places.Add(GhostOrbitModel.WorldOf(target));
+            drop.Visible = kind != GhostOrbitFilterKind.Status || model.Tab == GhostMenuTab.People;
+            var picks = model.Filter.Picks(kind);
+            picks.Sort(StringComparer.CurrentCultureIgnoreCase);
+            drop.Say(kind == GhostOrbitFilterKind.Status ? picks.ConvertAll(GhostOrbitModel.StatusName) : picks);
+            picked |= drop.Visible && picks.Count > 0;
+            if (drop.IsOpen)
+                drop.Show(model.Options(kind));
         }
 
-        var statuses = model.Tab == GhostMenuTab.Places ? filter.Statuses.ToArray() : Statuses;
-        var signature = string.Join("\n", tags.Concat(places).Append(string.Join(" ", statuses)).Append(filter.Count > 0 ? "clear" : string.Empty));
-        if (signature != _filterSignature)
-        {
-            _filterSignature = signature;
-            _filterKeys.RemoveAllChildren();
-            _filterStates.Clear();
-            foreach (var tag in tags)
-            {
-                AddFilter(look, tag, filter.Factions, tag, "faction", names.GetValueOrDefault(tag, tag));
-            }
-
-            foreach (var status in statuses)
-            {
-                var name = Loc.GetString($"wg-ghost-orbit-status-{status.ToString().ToLowerInvariant()}");
-                AddFilter(look, name, filter.Statuses, status, "status", name);
-            }
-
-            foreach (var place in places)
-            {
-                AddFilter(look, place, filter.Places, place, "place", place);
-            }
-
-            if (filter.Count > 0)
-                _filterKeys.AddChild(look.Key(Loc.GetString("wg-ghost-orbit-filters-clear"), () =>
-                {
-                    filter.ClearButtons();
-                    Narrow();
-                }, Loc.GetString("wg-ghost-orbit-filters-clear-tooltip")));
-        }
-
-        foreach (var (key, on) in _filterStates)
-        {
-            key.Pressed = on();
-        }
+        _clear.Visible = picked;
     }
-
-    /// <param name="kind">What it filters by, and so what its tooltip says.</param>
-    private void AddFilter<T>(GhostOrbitLook look, string caption, HashSet<T> set, T value, string kind, string name)
-    {
-        var key = look.Key(caption, () =>
-        {
-            if (!set.Remove(value))
-                set.Add(value);
-            Narrow();
-        }, Loc.GetString($"wg-ghost-orbit-filter-{kind}-tooltip", ("name", name)), toggle: true);
-        _filterKeys.AddChild(key);
-        _filterStates.Add((key, () => set.Contains(value)));
-    }
-
     /// <summary>The search or a filter changed: show the new list from its top.</summary>
     private void Narrow()
     {
@@ -867,7 +802,7 @@ public sealed partial class GhostOrbitWindow : BaseWindow, IWGPopoutTitle
 
         model.TourGroup = TableShown ? null : _list.PickedGroup;
         orbit.Hold(found);
-        orbit.Orbit(found.Entity);
+        orbit.Visit(found.Entity);
     }
 
     private void Refresh()
@@ -888,9 +823,9 @@ public sealed partial class GhostOrbitWindow : BaseWindow, IWGPopoutTitle
         _folded = false;
         if (!PoppedOut)
             SetHeight = _dockHeight;
-        _filterSignature = null;
         _foldAllShown = null;
         _groupings.Clear();
+        _drops.Clear();
         _tabs.Clear();
         RemoveAllChildren();
 
@@ -918,7 +853,7 @@ public sealed partial class GhostOrbitWindow : BaseWindow, IWGPopoutTitle
         readout.AddChild(inside);
         BuildFilters(look, inside);
         _list = new GhostOrbitList(look, orbit);
-        _list.Chosen += target => orbit.Orbit(target);
+        _list.Chosen += target => orbit.Visit(target);
         _list.NpcsWanted += RequestTargets;
         inside.AddChild(_list);
         _table = new GhostOrbitTable(look, orbit) { Visible = TableShown };
@@ -938,21 +873,21 @@ public sealed partial class GhostOrbitWindow : BaseWindow, IWGPopoutTitle
         _rowWidth = MeasureRow();
     }
 
-    /// <summary>How wide the dock has to be for the row from Ship to Filters, with room for a count of filters behind it.</summary>
+    /// <summary>How wide the dock has to be for the wider of its two rows of buttons, with room for the button that clears the filters.</summary>
     private float MeasureRow()
     {
-        GhostOrbitLook.Set(_filters.Label, Loc.GetString("wg-ghost-orbit-filters-on", ("count", 9)));
-        var width = RowEdges;
-        foreach (var key in TopRow)
+        var group = 0f;
+        foreach (var control in GroupRow)
         {
-            key.Measure(new Vector2(float.PositiveInfinity, float.PositiveInfinity));
-            width += key.DesiredSize.X + GhostOrbitLook.KeyGap;
+            control.Measure(new Vector2(float.PositiveInfinity, float.PositiveInfinity));
+            group += control.DesiredSize.X + GhostOrbitLook.KeyGap;
         }
 
-        GhostOrbitLook.Set(_filters.Label, Loc.GetString("wg-ghost-orbit-filters"));
-        return width;
+        // The drop-downs are all as wide as each other.
+        _clear.Measure(new Vector2(float.PositiveInfinity, float.PositiveInfinity));
+        var filters = _clear.DesiredSize.X + _drops.Count * (_drops.Values.Max(drop => drop.MeasureTitle()) + GhostOrbitLook.KeyGap);
+        return RowEdges + MathF.Max(group, filters);
     }
-
     /// <summary>The tabs stand on the readout, and the one in use is part of it.</summary>
     private void BuildTabs(GhostOrbitLook look, BoxContainer column)
     {
@@ -1086,15 +1021,20 @@ public sealed partial class GhostOrbitWindow : BaseWindow, IWGPopoutTitle
             orbit.Observer.Start();
     }
 
-    /// <summary>The grouping and filter buttons, under the tabs and part of the one in use.</summary>
+    /// <summary>The Group By row and the drop-downs, under the tabs and part of the one in use.</summary>
     private void BuildFilters(GhostOrbitLook look, BoxContainer column)
     {
         var tools = GhostOrbitLook.Down(5);
         tools.Margin = new Thickness(6);
         column.AddChild(tools);
         var keys = GhostOrbitLook.Wrap();
+        _groupRow = keys;
         tools.AddChild(keys);
-        foreach (var grouping in new[] { GhostMenuGrouping.Hull, GhostMenuGrouping.Faction, GhostMenuGrouping.Status })
+        _groupBy = look.Text(look.Skin.TextMuted, look.KeyFont);
+        _groupBy.Text = Loc.GetString("wg-ghost-orbit-by");
+        _groupBy.VerticalAlignment = VAlignment.Center;
+        keys.AddChild(_groupBy);
+        foreach (var grouping in new[] { GhostMenuGrouping.Hull, GhostMenuGrouping.Faction, GhostMenuGrouping.Status, GhostMenuGrouping.Company })
         {
             var key = look.Key(Loc.GetString($"wg-ghost-orbit-by-{grouping.ToString().ToLowerInvariant()}"), () => SetGrouping(grouping),
                 Loc.GetString($"wg-ghost-orbit-by-{grouping.ToString().ToLowerInvariant()}-tooltip"), toggle: true);
@@ -1102,23 +1042,31 @@ public sealed partial class GhostOrbitWindow : BaseWindow, IWGPopoutTitle
             keys.AddChild(key);
         }
 
-        _gone = look.Key(Loc.GetString("wg-ghost-orbit-show-gone"), () =>
+        var row = GhostOrbitLook.Across(GhostOrbitLook.KeyGap);
+        tools.AddChild(row);
+        foreach (var kind in Enum.GetValues<GhostOrbitFilterKind>())
         {
-            if (_orbit is not { } orbit)
-                return;
+            var name = $"wg-ghost-orbit-filter-{kind.ToString().ToLowerInvariant()}";
+            var drop = new GhostOrbitDropDown(look, Loc.GetString(name), Loc.GetString($"{name}-tooltip"));
+            drop.Opening += () =>
+            {
+                if (_orbit is { } orbit)
+                    drop.Show(orbit.Model.Options(kind));
+            };
+            drop.Ticked += key =>
+            {
+                _orbit?.Model.Filter.Toggle(kind, key);
+                Narrow();
+            };
+            _drops[kind] = drop;
+            row.AddChild(drop);
+        }
 
-            orbit.Model.Filter.HideGone = !orbit.Model.Filter.HideGone;
+        _clear = look.IconKey("xmark", Loc.GetString("wg-ghost-orbit-filters-clear-tooltip"), () =>
+        {
+            _orbit?.Model.Filter.Clear();
             Narrow();
-        }, Loc.GetString("wg-ghost-orbit-show-gone-tooltip"), toggle: true);
-        keys.AddChild(_gone);
-        _filters = look.Key(Loc.GetString("wg-ghost-orbit-filters"), () =>
-        {
-            _cfg.SetCVar(WGGhostMenuCVars.ShowFilters, !_cfg.GetCVar(WGGhostMenuCVars.ShowFilters));
-            _dirty = true;
-        }, Loc.GetString("wg-ghost-orbit-filters-tooltip"), toggle: true);
-        keys.AddChild(_filters);
-
-        _filterKeys = GhostOrbitLook.Wrap();
-        tools.AddChild(_filterKeys);
+        });
+        row.AddChild(_clear);
     }
 }

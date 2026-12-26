@@ -13,6 +13,7 @@ public sealed class GhostOrbitSettings : PanelContainer
 {
     /// <summary>The choices of a setting in order, by the name each has in the locale file.</summary>
     public static readonly string[] AfterWarpNames = { "stay-open", "fold-up", "separate-bar" };
+    public static readonly string[] PlanetNames = { "buttons", "lines" };
     public static readonly string[] NextNames = { "this-group", "most-watched", "everyone-alive" };
 
     private const float TallestPanel = 320;
@@ -31,6 +32,9 @@ public sealed class GhostOrbitSettings : PanelContainer
 
     /// <summary>The choice of what Next and Previous go through.</summary>
     public readonly OptionButton Next;
+
+    /// <summary>The choice of how planets stand in the Places tab.</summary>
+    public readonly OptionButton Planets;
 
     public GhostOrbitSettings(GhostOrbitLook look, IConfigurationManager cfg, Action resetPlace, bool staff = false)
     {
@@ -54,6 +58,7 @@ public sealed class GhostOrbitSettings : PanelContainer
 
         AfterWarp = Choice(column, WGGhostMenuCVars.AfterWarp, "wg-ghost-menu-after-warp", AfterWarpNames);
         Next = Choice(column, WGGhostMenuCVars.Next, "wg-ghost-menu-next", NextNames);
+        Planets = Choice(column, WGGhostMenuCVars.Planets, "wg-ghost-menu-planets", PlanetNames);
 
         Caption(column, "wg-ghost-menu-watch-kinds");
         Note(column, "wg-ghost-menu-watch-kinds-note");
@@ -92,6 +97,7 @@ public sealed class GhostOrbitSettings : PanelContainer
         base.EnteredTree();
         _cfg.OnValueChanged(WGGhostMenuCVars.AfterWarp, OnAfterWarp, true);
         _cfg.OnValueChanged(WGGhostMenuCVars.Next, OnNext, true);
+        _cfg.OnValueChanged(WGGhostMenuCVars.Planets, OnPlanets, true);
         _cfg.OnValueChanged(WGGhostMenuCVars.TableColumns, OnTableColumns, true);
         _cfg.OnValueChanged(WGGhostWatchCVars.Categories, OnKinds, true);
         _cfg.OnValueChanged(WGGhostMenuCVars.TextScale, OnTextScale);
@@ -106,6 +112,7 @@ public sealed class GhostOrbitSettings : PanelContainer
         base.ExitedTree();
         _cfg.UnsubValueChanged(WGGhostMenuCVars.AfterWarp, OnAfterWarp);
         _cfg.UnsubValueChanged(WGGhostMenuCVars.Next, OnNext);
+        _cfg.UnsubValueChanged(WGGhostMenuCVars.Planets, OnPlanets);
         _cfg.UnsubValueChanged(WGGhostMenuCVars.TableColumns, OnTableColumns);
         _cfg.UnsubValueChanged(WGGhostWatchCVars.Categories, OnKinds);
         _cfg.UnsubValueChanged(WGGhostMenuCVars.TextScale, OnTextScale);
@@ -117,6 +124,8 @@ public sealed class GhostOrbitSettings : PanelContainer
     private void OnAfterWarp(int value) => AfterWarp.TrySelectId(value);
 
     private void OnNext(int value) => Next.TrySelectId(value);
+
+    private void OnPlanets(int value) => Planets.TrySelectId(value);
 
     private void OnTextScale(float value) => ShowSteps();
 

@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Numerics;
 using Content.Client._WG.FontAwesome;
 using Content.Client._WG.ShipAdmin;
@@ -35,6 +36,7 @@ public sealed class GhostOrbitRow : PanelContainer
     private readonly BoxContainer _watched;
     private readonly Label _watchers;
     private readonly ProgressBar _health;
+    private readonly GhostOrbitLayerKeys _layers;
     private readonly WGShipAdminCompass _compass;
     private readonly GhostOrbitTopLine _top;
     private readonly BoxContainer _parts;
@@ -51,6 +53,9 @@ public sealed class GhostOrbitRow : PanelContainer
 
     /// <summary>What is unfolded from the row, or null while it is shut.</summary>
     public GhostOrbitCard? Card => _reveal is { Open: true } ? _card : null;
+
+    /// <summary>The buttons to a planet's layers, or null when the row has none.</summary>
+    public GhostOrbitLayerKeys? Layers => _layers.Visible ? _layers : null;
 
     /// <summary>The line of a ship the person owns and isn't aboard, or null for none.</summary>
     public GhostOrbitShipLine? Ship => _ship is { Visible: true } ? _ship : null;
@@ -123,6 +128,8 @@ public sealed class GhostOrbitRow : PanelContainer
         _top.AddLeading(_tag);
         _health = look.HealthBar(34);
         _top.AddChild(_health);
+        _layers = new GhostOrbitLayerKeys(look, orbit);
+        _top.AddChild(_layers);
         _compass = new WGShipAdminCompass { Colour = skin.Accent };
         _top.AddChild(_compass);
     }
@@ -205,9 +212,15 @@ public sealed class GhostOrbitRow : PanelContainer
             _top.InvalidateArrange();
         }
 
-        _detail.Text = Detail(target);
+        // The buttons say how many people are where, and take the room a distance would.
+        var buttons = target.Planet != null && !_orbit.OpensToLines(target);
+        _layers.Visible = buttons;
+        if (buttons)
+            _layers.Update(target);
+
+        _detail.Text = buttons ? string.Empty : Detail(target);
         _detail.Visible = _detail.Text.Length > 0;
-        var people = GhostOrbitModel.IsPlace(target) ? _orbit.Model.PeopleAt(target) : 0;
+        var people = GhostOrbitModel.IsPlace(target) && !buttons ? _orbit.Model.PeopleAt(target) : 0;
         _present.Visible = people > 0;
         GhostOrbitLook.Set(_people, people.ToString());
         _detail.FontColorOverride = person ? _look.StatusColor(target) : skin.TextMuted;
@@ -234,6 +247,9 @@ public sealed class GhostOrbitRow : PanelContainer
         if (open)
             _card?.Update(target, underHull);
     }
+
+    /// <summary>The buttons to a planet's layers, or null when the row has none.</summary>
+    public GhostOrbitLayerKeys? Layers => _layers.Visible ? _layers : null;
 
     /// <summary>The line of a ship the person owns, while they are somewhere else.</summary>
     private void ShowShip(GhostOrbitTarget target)
@@ -314,6 +330,13 @@ public sealed class GhostOrbitRow : PanelContainer
             lines.Add(target.Faction);
         if (target.Damage is { } damage)
             lines.Add(Loc.GetString("wg-ghost-orbit-tooltip-health", ("percent", (int) MathF.Round((1 - damage) * 100))));
+        if (target.Planet is { } planet && !_orbit.OpensToLines(target))
+        {
+            lines.Add(Loc.GetString("wg-ghost-orbit-planet-tooltip", ("layer", GhostOrbitModel.LayerName(GhostOrbitModel.Busiest(planet)))));
+            if (_orbit.Model.DistanceTo(target) is { } metres)
+                lines.Add(GhostOrbitLook.Distance(metres));
+        }
+
         if (target.Condition is { } whole)
             lines.Add(Loc.GetString("wg-ghost-orbit-tooltip-condition", ("percent", (int) MathF.Round(whole * 100))));
         if (GhostOrbitModel.IsPlace(target) && _orbit.Model.PeopleAt(target) is var people and > 0)
@@ -460,4 +483,57 @@ public sealed class GhostOrbitShipLine : BoxContainer
     }
 
     public void Aim(GhostOrbitView? view) => _orbit.Aim(_compass, Target, view);
+}
+
+/// <summary>A button for each layer of a planet, with how many people are there when anybody is.</summary>
+public sealed class GhostOrbitLayerKeys : BoxContainer
+{
+    private readonly GhostOrbitLook _look;
+    private readonly GhostOrbitSystem _orbit;
+    private readonly Dictionary<GhostPlanetLayer, Button> _keys = new();
+    private NetEntity _planet;
+
+    /// <summary>The buttons to the layers there are.</summary>
+    public IEnumerable<(GhostPlanetLayer Layer, Button Key)> Keys => _keys.Where(pair => pair.Value.Visible).Select(pair => (pair.Key, pair.Value));
+
+    public GhostOrbitLayerKeys(GhostOrbitLook look, GhostOrbitSystem orbit)
+    {
+        _look = look;
+        _orbit = orbit;
+        SeparationOverride = 3;
+        Visible = false;
+        VerticalAlignment = VAlignment.Center;
+    }
+
+    public void Update(GhostOrbitTarget target)
+    {
+        if (target.Planet is not { } planet)
+            return;
+
+        _planet = target.Entity;
+        var layers = GhostOrbitModel.LayersOf(planet);
+        foreach (var (layer, key) in _keys)
+        {
+            key.Visible = layers.Contains(layer);
+        }
+
+        foreach (var layer in layers)
+        {
+            var name = GhostOrbitModel.LayerName(layer);
+            if (!_keys.TryGetValue(layer, out var key))
+            {
+                key = _look.Key(name, () => _orbit.GoTo(_planet, layer));
+                _keys[layer] = key;
+                AddChild(key);
+            }
+
+            var people = planet.At(layer);
+            GhostOrbitLook.Set(key.Label, people > 0 ? Loc.GetString("wg-ghost-orbit-layer-people", ("layer", name), ("count", people)) : name);
+            key.ToolTip = string.Join("\n", new[]
+            {
+                Loc.GetString("wg-ghost-orbit-layer-tooltip", ("layer", name), ("planet", target.Name)),
+                Loc.GetString("wg-ghost-orbit-people", ("count", people)),
+            });
+        }
+    }
 }

@@ -137,7 +137,7 @@ public sealed class GhostOrbitModel
         Recent.Clear();
         TourGroup = null;
         Tab = GhostMenuTab.People;
-        Filter.ClearButtons();
+        Filter.Clear();
         _origin = MapCoordinates.Nullspace;
     }
 
@@ -184,11 +184,36 @@ public sealed class GhostOrbitModel
     /// <summary>How many people are at a place: aboard a hull, or in and over a world.</summary>
     public int PeopleAt(GhostOrbitTarget place)
     {
+        if (place.Planet is { } planet)
+            return planet.Space + planet.Orbit + planet.Planetside;
         if (place.Hull.Valid && place.Hull == place.Entity)
             return _aboard.GetValueOrDefault(place.Hull);
 
         return place.Category == GhostOrbitCategory.Place ? _inPlace.GetValueOrDefault(place.Name) : 0;
     }
+
+    /// <summary>The layers of a planet the viewer may go to.</summary>
+    public static GhostPlanetLayer[] LayersOf(GhostPlanetPeople planet)
+    {
+        return planet.Surface
+            ? new[] { GhostPlanetLayer.Space, GhostPlanetLayer.Orbit, GhostPlanetLayer.Planetside }
+            : new[] { GhostPlanetLayer.Space };
+    }
+
+    /// <summary>The layer of a planet with the most people, or space when nobody is at any.</summary>
+    public static GhostPlanetLayer Busiest(GhostPlanetPeople planet)
+    {
+        var busiest = GhostPlanetLayer.Space;
+        foreach (var layer in LayersOf(planet))
+        {
+            if (planet.At(layer) > planet.At(busiest))
+                busiest = layer;
+        }
+
+        return busiest;
+    }
+
+    public static string LayerName(GhostPlanetLayer layer) => Loc.GetString($"wg-ghost-orbit-layer-{layer.ToString().ToLowerInvariant()}");
 
     /// <summary>Whether a warp point only says again what its place is called.</summary>
     private bool Repeats(GhostOrbitTarget point) => point.Category == GhostOrbitCategory.Location && HullName(point.Hull) == point.Name;
@@ -307,6 +332,9 @@ public sealed class GhostOrbitModel
                 break;
             case GhostMenuGrouping.Status:
                 AddStatuses(groups);
+                break;
+            case GhostMenuGrouping.Company:
+                AddCompanies(groups);
                 break;
             default:
                 AddHulls(groups);
@@ -508,7 +536,70 @@ public sealed class GhostOrbitModel
         return Filter.Matches(haystack) && Filter.Allows(target, Tag(target), WorldOf(target));
     }
 
-    /// <summary>The place a target's filter button is for. A world is its own; its body hangs in the sector.</summary>
+    /// <summary>
+    /// The entries of a drop-down for the tab in use, each with how many rows it would leave next to the search and the other
+    /// drop-downs. Entries without any are left out, but not one that is picked, or nobody could let go of it.
+    /// </summary>
+    public List<GhostOrbitOption> Options(GhostOrbitFilterKind kind)
+    {
+        var found = new Dictionary<string, (int Count, int Order, string Name, Color? Color)>();
+        for (var i = 0; i < Targets.Count; i++)
+        {
+            var target = Targets[i];
+            if (target.Category is GhostOrbitCategory.Interest or GhostOrbitCategory.Npc || IsPlace(target) != (Tab == GhostMenuTab.Places)
+                || !HasRow(target) || !Filter.Matches(_haystacks[i]) || !Filter.Allows(target, Tag(target), WorldOf(target), kind)
+                || EntryOf(kind, target) is not { } entry)
+                continue;
+
+            found[entry.Key] = (found.GetValueOrDefault(entry.Key).Count + 1, entry.Order, entry.Name, entry.Color);
+        }
+
+        var picks = Filter.Picks(kind);
+        foreach (var pick in picks)
+        {
+            if (!found.ContainsKey(pick))
+                found[pick] = (0, StatusOrder(pick), kind == GhostOrbitFilterKind.Status ? StatusName(pick) : pick, null);
+        }
+
+        return found.OrderBy(entry => entry.Value.Order)
+            .ThenBy(entry => entry.Key, StringComparer.CurrentCultureIgnoreCase)
+            .Select(entry => new GhostOrbitOption(entry.Key, entry.Value.Name, entry.Value.Color, entry.Value.Count, picks.Contains(entry.Key)))
+            .ToList();
+    }
+
+    /// <summary>What a target stands under in a drop-down, or null when it has no place there.</summary>
+    private static (string Key, int Order, string Name, Color? Color)? EntryOf(GhostOrbitFilterKind kind, GhostOrbitTarget target)
+    {
+        switch (kind)
+        {
+            case GhostOrbitFilterKind.Faction:
+                return target.Category == GhostOrbitCategory.Ghost ? null
+                    : (Tag(target), 0, target.Faction ?? Loc.GetString("wg-ghost-orbit-faction-independent"), target.FactionColor);
+            case GhostOrbitFilterKind.Status:
+                var status = GhostOrbitFilter.StatusOf(target).ToString();
+                return IsPerson(target) ? (status, StatusOrder(status), StatusName(status), null) : null;
+            default:
+                // A planet's body hangs in the sector, and stands with the worlds.
+                var where = WorldOf(target);
+                return (where, target.Planet != null ? 1 : target.PlaceOrder, where, null);
+        }
+    }
+
+    public static string StatusName(string status) => Loc.GetString($"wg-ghost-orbit-status-{status.ToLowerInvariant()}");
+
+    private static int StatusOrder(string status)
+    {
+        return status switch
+        {
+            nameof(GhostOrbitCategory.Alive) => 0,
+            nameof(GhostOrbitCategory.Critical) => 1,
+            nameof(GhostOrbitCategory.Disconnected) => 2,
+            nameof(GhostOrbitCategory.Dead) => 3,
+            _ => 4,
+        };
+    }
+
+    /// <summary>The place a target is filtered by. A world is its own; its body hangs in the sector.</summary>
     public static string WorldOf(GhostOrbitTarget target)
     {
         return PlaceName(target.Category == GhostOrbitCategory.Place && !target.Hull.Valid ? target.Name : target.Place);
@@ -531,6 +622,8 @@ public sealed class GhostOrbitModel
         Add(target.Username);
         if (IsPerson(target) || target.Category == GhostOrbitCategory.Ship || target.FactionTag != null)
             words.Add(Tag(target));
+        if (target.Planet is { } planet)
+            words.AddRange(LayersOf(planet).Select(LayerName));
         if (target.Section is { } id && Sections.FirstOrDefault(known => known.ID == id.Id) is { } section)
             words.Add(Loc.GetString(section.Name));
 
@@ -593,7 +686,7 @@ public sealed class GhostOrbitModel
         HeldIsOver = true;
     }
 
-    /// <summary>What is happening that the search leaves. The filter buttons put all of it away.</summary>
+    /// <summary>What is happening that the search leaves. A pick in a drop-down puts all of it away.</summary>
     private List<GhostOrbitTarget> EventRows()
     {
         var rows = new List<GhostOrbitTarget>();
@@ -640,8 +733,8 @@ public sealed class GhostOrbitModel
     /// <summary>What is pinned and what was orbited last, each in the tab it belongs to.</summary>
     private void AddPinned(List<GhostOrbitGroup> groups, bool places)
     {
-        // Hiding the dead leaves the places as they are.
-        if (places ? Filter.Searching || Filter.Count > 0 : Filter.Narrowed)
+        // Statuses leave the places as they are.
+        if (Filter.Searching || (places ? Filter.Factions.Count + Filter.Places.Count : Filter.Count) > 0)
             return;
 
         var group = new GhostOrbitGroup(GhostOrbitGroup.Pinned, Loc.GetString("wg-ghost-orbit-group-pinned")) { Hue = WGGhostHue.Yellow };
@@ -831,6 +924,46 @@ public sealed class GhostOrbitModel
         AddCategory(groups, "xenonid", GhostOrbitCategory.Xenonid, WGGhostHue.Teal);
     }
 
+    /// <summary>
+    /// By the player-run company on somebody's ID. A ship goes with its owner's, where the list says whose it is. Whoever has
+    /// none comes last.
+    /// </summary>
+    private void AddCompanies(List<GhostOrbitGroup> groups)
+    {
+        var members = new List<(GhostOrbitTarget Target, string Tag, string Name)>();
+        for (var i = 0; i < Targets.Count; i++)
+        {
+            var target = Targets[i];
+            if ((!IsPerson(target) || target.Category == GhostOrbitCategory.Xenonid) && target.Category != GhostOrbitCategory.Ship || !Shown(i))
+                continue;
+
+            var of = target;
+            if (target.Category == GhostOrbitCategory.Ship && target.Owner.Valid && _byEntity.TryGetValue(target.Owner, out var owner))
+                of = owner;
+            members.Add((target, of.CompanyTag ?? string.Empty, of.Company ?? string.Empty));
+        }
+
+        foreach (var company in members.GroupBy(member => member.Tag)
+                     .OrderBy(g => g.Key.Length == 0)
+                     .ThenBy(g => g.First().Name, StringComparer.CurrentCultureIgnoreCase))
+        {
+            var none = company.Key.Length == 0;
+            var group = new GhostOrbitGroup($"company:{company.Key}", none ? Loc.GetString("wg-ghost-orbit-no-company") : company.First().Name)
+            {
+                Tag = none ? null : company.Key,
+                Hue = none ? WGGhostHue.None : WGGhostHue.Violet,
+                Count = company.Count(member => IsPerson(member.Target)),
+            };
+            group.Rows.AddRange(company.Select(member => member.Target)
+                .OrderBy(t => t.Category == GhostOrbitCategory.Ship)
+                .ThenBy(t => t.Order)
+                .ThenBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase));
+            groups.Add(group);
+        }
+
+        AddCategory(groups, "xenonid", GhostOrbitCategory.Xenonid, WGGhostHue.Teal);
+    }
+
     private void AddStatuses(List<GhostOrbitGroup> groups)
     {
         AddCategory(groups, "alive", GhostOrbitCategory.Alive, WGGhostHue.Green);
@@ -861,7 +994,7 @@ public sealed class GhostOrbitModel
     /// <summary>The NPCs: a count until somebody opens the group or searches, and never more rows than are any use.</summary>
     private void AddNpcs(List<GhostOrbitGroup> groups)
     {
-        if (Npcs == 0 || Filter.Narrowed && !Filter.Searching)
+        if (Npcs == 0 || Filter.Count > 0 && !Filter.Searching)
             return;
 
         var group = new GhostOrbitGroup(GhostOrbitGroup.Npcs, Loc.GetString("wg-ghost-orbit-category-npc"));

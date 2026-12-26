@@ -59,7 +59,7 @@ public sealed class GhostOrbitModelTest
 
             model.Filter.Statuses.Add(GhostOrbitCategory.Critical);
             Assert.That(model.People().Select(person => person.Entity), Is.EqualTo(new[] { Dax }));
-            model.Filter.ClearButtons();
+            model.Filter.Clear();
 
             groups = model.Build();
             Assert.That(model.Step(groups, Vera, 1, GhostMenuNext.ThisGroup), Is.EqualTo(Dax), "Next goes through the group.");
@@ -325,13 +325,13 @@ public sealed class GhostOrbitModelTest
 
             model.Filter.Statuses.Add(GhostOrbitCategory.Disconnected);
             Assert.That(model.People().Select(person => person.Entity), Is.EqualTo(new[] { drone }), "A disconnected xenonid is disconnected.");
-            model.Filter.ClearButtons();
+            model.Filter.Clear();
 
             model.Filter.SetSearch("dax");
             Assert.That(model.BestMatch(model.Build())?.Entity, Is.EqualTo(ship), "A ship is found by its own name.");
             model.Filter.Statuses.Add(GhostOrbitCategory.Critical);
             Assert.That(model.BestMatch(model.Build())?.Category, Is.EqualTo(GhostOrbitCategory.Critical), "Enter took a ship the filter leaves out.");
-            model.Filter.ClearButtons();
+            model.Filter.Clear();
 
             model.AddNotice(new GhostNoticeEvent { Source = warhead, Title = "Warhead Armed", Text = "A warhead has been armed." });
             model.Filter.SetSearch("armed");
@@ -340,6 +340,84 @@ public sealed class GhostOrbitModelTest
         });
 
         await pair.CleanReturnAsync();
+    }
+
+    /// <summary>An entry of a drop-down counts the rows it would leave next to the search and the other drop-downs, whatever is picked in its own.</summary>
+    [Test]
+    public async Task DropDownsCountWhatTheyWouldLeave()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        await pair.Client.WaitAssertion(() =>
+        {
+            var list = List();
+            list.Targets.Add(new GhostOrbitTarget { Entity = new NetEntity(60), Name = "Some Ghost", Category = GhostOrbitCategory.Ghost, Place = "Sector" });
+            var model = new GhostOrbitModel();
+            model.Set(list);
+
+            Assert.That(Counts(GhostOrbitFilterKind.Faction), Is.EqualTo(new[] { ("IND", 3), ("TSF", 3) }), "A ghost is of no faction.");
+            Assert.That(Counts(GhostOrbitFilterKind.Status), Is.EqualTo(new[] { ("Alive", 3), ("Critical", 1) }));
+            Assert.That(Counts(GhostOrbitFilterKind.Where), Is.EqualTo(new[] { ("Sector", 5), ("Vesta", 2) }));
+
+            model.Filter.Toggle(GhostOrbitFilterKind.Faction, "TSF");
+            Assert.That(Counts(GhostOrbitFilterKind.Faction), Is.EqualTo(new[] { ("IND", 3), ("TSF", 3) }), "Its own picks don't count.");
+            Assert.That(Counts(GhostOrbitFilterKind.Status), Is.EqualTo(new[] { ("Alive", 1), ("Critical", 1) }));
+            Assert.That(Counts(GhostOrbitFilterKind.Where), Is.EqualTo(new[] { ("Sector", 3) }));
+            Assert.That(model.Options(GhostOrbitFilterKind.Faction).Single(option => option.Picked).Key, Is.EqualTo("TSF"));
+
+            // What is picked stays, or nobody could let go of it.
+            model.Filter.Toggle(GhostOrbitFilterKind.Where, "Vesta");
+            Assert.That(Counts(GhostOrbitFilterKind.Faction), Is.EqualTo(new[] { ("IND", 2), ("TSF", 0) }));
+            Assert.That(model.People(), Is.Empty);
+            model.Filter.Toggle(GhostOrbitFilterKind.Faction, "TSF");
+            Assert.That(model.People(), Has.Count.EqualTo(2));
+
+            model.Filter.Clear();
+            model.Tab = GhostMenuTab.Places;
+            Assert.That(Counts(GhostOrbitFilterKind.Where), Is.EqualTo(new[] { ("Vesta", 1) }));
+
+            (string, int)[] Counts(GhostOrbitFilterKind kind) => model.Options(kind).Select(option => (option.Key, option.Count)).ToArray();
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>People stand under their player company, a ship under its owner's, and the rest under none at the end.</summary>
+    [Test]
+    public async Task CompaniesAreGroups()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        await pair.Client.WaitAssertion(() =>
+        {
+            NetEntity boss = new(70), hand = new(71), loner = new(72), ship = new(73), stray = new(74);
+            var list = new List<GhostOrbitTarget>
+            {
+                new() { Entity = loner, Name = "Abe Lin", Category = GhostOrbitCategory.Alive },
+                new() { Entity = hand, Name = "Zed Poe", Category = GhostOrbitCategory.Alive, Company = "Marrow Freight", CompanyTag = "MRW" },
+                new() { Entity = boss, Name = "Moe Vance", Category = GhostOrbitCategory.Dead, Company = "Marrow Freight", CompanyTag = "MRW" },
+                new() { Entity = ship, Name = "Aardvark", Category = GhostOrbitCategory.Ship, Hull = ship, Owner = boss, OwnerName = "Moe Vance" },
+                new() { Entity = stray, Name = "Stray", Category = GhostOrbitCategory.Ship, Hull = stray, OwnerName = "Zed Poe" },
+            };
+            var model = new GhostOrbitModel { Grouping = GhostMenuGrouping.Company };
+            model.Set(new GhostOrbitTargetsEvent(list));
+            var groups = model.Build();
+            Assert.That(groups.Select(group => group.Title), Is.EqualTo(new[] { "Marrow Freight", "No Company" }));
+            Assert.That(groups[0].Tag, Is.EqualTo("MRW"));
+            Assert.That(groups[0].Rows.Select(row => row.Entity), Is.EqualTo(new[] { boss, hand, ship }));
+            Assert.That(groups[1].Rows.Select(row => row.Entity), Is.EqualTo(new[] { loner, stray }), "The list doesn't say whose the ship is.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A click on a planet goes where most people are, and to its space when nobody is anywhere or the rest is not for the viewer.</summary>
+    [Test]
+    public void APlanetLeadsToItsBusiestLayer()
+    {
+        Assert.That(GhostOrbitModel.Busiest(new GhostPlanetPeople { Surface = true }), Is.EqualTo(GhostPlanetLayer.Space));
+        Assert.That(GhostOrbitModel.Busiest(new GhostPlanetPeople { Surface = true, Space = 1, Orbit = 2 }), Is.EqualTo(GhostPlanetLayer.Orbit));
+        Assert.That(GhostOrbitModel.Busiest(new GhostPlanetPeople { Surface = true, Space = 3, Orbit = 2, Planetside = 9 }), Is.EqualTo(GhostPlanetLayer.Planetside));
+        Assert.That(GhostOrbitModel.Busiest(new GhostPlanetPeople { Surface = true, Space = 2, Planetside = 2 }), Is.EqualTo(GhostPlanetLayer.Space));
+        Assert.That(GhostOrbitModel.LayersOf(new GhostPlanetPeople { Space = 3 }), Is.EqualTo(new[] { GhostPlanetLayer.Space }));
     }
 
     /// <summary>With a search on, Next goes through all it found, ships with nobody aboard and events included.</summary>
@@ -529,7 +607,6 @@ public sealed class GhostOrbitModelTest
             Receive();
             Assert.That(Model().Targets, Is.Not.Empty);
             Model().Filter.Places.Add("Hideout");
-            Model().Filter.HideGone = true;
         });
 
         await server.WaitPost(() => admins.DeAdmin(session));
@@ -539,8 +616,6 @@ public sealed class GhostOrbitModelTest
         {
             Assert.That(Model().Targets, Is.Empty, "The admin's list outlived the powers.");
             Assert.That(Model().Filter.Count, Is.Zero, "A filter by a place only admins know would empty the list.");
-            Assert.That(Model().Filter.HideGone, Is.True, "Hiding the dead is anybody's.");
-            Model().Filter.ClearButtons();
             Receive();
             Assert.That(Model().Targets, Is.Empty, "A late admin list was taken in.");
         });

@@ -1,15 +1,27 @@
+using System.Linq;
 using Content.Shared._WG.Ghost;
 
 namespace Content.Client._WG.Ghost;
 
-/// <summary>What narrows the ghost menu: the words in the search box and the filter buttons, which all have to agree.</summary>
+/// <summary>What a drop-down of the ghost menu filters by.</summary>
+public enum GhostOrbitFilterKind : byte
+{
+    Faction,
+    Status,
+    Where,
+}
+
+/// <summary>One entry of a drop-down, with how many rows it would leave.</summary>
+/// <param name="Key">What tells it apart: a faction's tag, a status or a place.</param>
+/// <param name="Name">What it is called in full.</param>
+/// <param name="Color">A faction's own colour, or null.</param>
+public readonly record struct GhostOrbitOption(string Key, string Name, Color? Color, int Count, bool Picked);
+
+/// <summary>What narrows the ghost menu: the words in the search box and the drop-downs, which all have to agree.</summary>
 public sealed class GhostOrbitFilter
 {
     /// <summary>The search in lower case, one word each.</summary>
     public string[] Words = Array.Empty<string>();
-
-    /// <summary>Leaves out the dead and the disconnected.</summary>
-    public bool HideGone;
 
     /// <summary>Faction tags, statuses and places to keep. An empty set keeps everything.</summary>
     public readonly HashSet<string> Factions = new();
@@ -18,29 +30,48 @@ public sealed class GhostOrbitFilter
 
     public bool Searching => Words.Length > 0;
 
-    /// <summary>How many filter buttons are on.</summary>
+    /// <summary>How many entries of the drop-downs are picked.</summary>
     public int Count => Factions.Count + Statuses.Count + Places.Count;
 
-    public bool Narrowed => Searching || HideGone || Count > 0;
+    public bool Narrowed => Searching || Count > 0;
 
     public void SetSearch(string text)
     {
         Words = text.ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries);
     }
 
-    /// <summary>Turns every filter button off. The search stays.</summary>
-    public void ClearButtons()
-    {
-        HideGone = false;
-        ClearPicks();
-    }
-
-    /// <summary>Lets go of the picked factions, statuses and places, some of which only an admin's list may have.</summary>
-    public void ClearPicks()
+    /// <summary>Lets go of every pick. The search stays.</summary>
+    public void Clear()
     {
         Factions.Clear();
         Statuses.Clear();
         Places.Clear();
+    }
+
+    /// <summary>The keys picked in a drop-down.</summary>
+    public List<string> Picks(GhostOrbitFilterKind kind)
+    {
+        return kind switch
+        {
+            GhostOrbitFilterKind.Faction => Factions.ToList(),
+            GhostOrbitFilterKind.Status => Statuses.Select(status => status.ToString()).ToList(),
+            _ => Places.ToList(),
+        };
+    }
+
+    /// <summary>Picks an entry of a drop-down, or lets go of it.</summary>
+    public void Toggle(GhostOrbitFilterKind kind, string key)
+    {
+        if (kind == GhostOrbitFilterKind.Status)
+        {
+            if (Enum.TryParse<GhostOrbitCategory>(key, out var status) && !Statuses.Remove(status))
+                Statuses.Add(status);
+            return;
+        }
+
+        var set = kind == GhostOrbitFilterKind.Faction ? Factions : Places;
+        if (!set.Remove(key))
+            set.Add(key);
     }
 
     /// <summary>Whether every word of the search is somewhere in the text.</summary>
@@ -55,21 +86,27 @@ public sealed class GhostOrbitFilter
         return true;
     }
 
-    /// <summary>Whether the filter buttons let a target through. Statuses only ask about people, and leave places alone.</summary>
-    public bool Allows(GhostOrbitTarget target, string factionTag, string place)
+    /// <summary>
+    /// Whether the drop-downs let a target through. Statuses only ask about people, and leave places alone. A ghost or an NPC
+    /// is of no faction, and not of the unaligned either.
+    /// </summary>
+    /// <param name="but">A drop-down to leave out of it, for counting its own entries.</param>
+    public bool Allows(GhostOrbitTarget target, string factionTag, string place, GhostOrbitFilterKind? but = null)
     {
-        if (Factions.Count > 0 && !Factions.Contains(factionTag) || Places.Count > 0 && !Places.Contains(place))
+        if (but != GhostOrbitFilterKind.Where && Places.Count > 0 && !Places.Contains(place))
             return false;
-
-        if (GhostOrbitModel.IsPlace(target))
+        if (but != GhostOrbitFilterKind.Faction && Factions.Count > 0
+            && (target.Category is GhostOrbitCategory.Ghost or GhostOrbitCategory.Npc || !Factions.Contains(factionTag)))
+            return false;
+        if (but == GhostOrbitFilterKind.Status || Statuses.Count == 0 || GhostOrbitModel.IsPlace(target))
             return true;
-        if (!GhostOrbitModel.IsPerson(target))
-            return Statuses.Count == 0;
 
-        if (HideGone && (target.Category == GhostOrbitCategory.Dead || target.Disconnected))
-            return false;
+        return GhostOrbitModel.IsPerson(target) && Statuses.Contains(StatusOf(target));
+    }
 
-        // By the status the row shows: a disconnected xenonid is disconnected.
-        return Statuses.Count == 0 || Statuses.Contains(target.Disconnected ? GhostOrbitCategory.Disconnected : target.Category);
+    /// <summary>The status a row shows: a disconnected xenonid is disconnected.</summary>
+    public static GhostOrbitCategory StatusOf(GhostOrbitTarget target)
+    {
+        return target.Disconnected ? GhostOrbitCategory.Disconnected : target.Category;
     }
 }

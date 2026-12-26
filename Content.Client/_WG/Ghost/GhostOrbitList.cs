@@ -221,8 +221,8 @@ public sealed class GhostOrbitList : ScrollContainer
         _orbit.Hold(_expanded ? row.Target : null);
         Again();
 
-        // One that is over is only looked at: there may be nothing there any more.
-        if (over)
+        // One that is over is only looked at: there may be nothing there any more. A planet can open into its layers instead.
+        if (over || _orbit.OpensToLines(row.Target))
             return;
 
         if (!same || _orbit.Watched != row.Target.Entity || !_orbit.Watching)

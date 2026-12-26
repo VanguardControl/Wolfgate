@@ -9,6 +9,10 @@ wg-ghost-menu-next-this-group = This Group
 wg-ghost-menu-next-most-watched = Most Watched
 wg-ghost-menu-next-everyone-alive = Everyone Alive
 wg-ghost-menu-next-tooltip = Whom the arrows on the Now Watching bar go through. This Group follows the group or search you came from.
+wg-ghost-menu-planets = Planets
+wg-ghost-menu-planets-buttons = Buttons
+wg-ghost-menu-planets-lines = Opens to Lines
+wg-ghost-menu-planets-tooltip = Whether a planet has a button for each layer, or a click opens a line for each layer.
 wg-ghost-menu-keep-open = Keep It Open When It Would Fold Up
 wg-ghost-menu-reset-place = Put Back at the Left
 

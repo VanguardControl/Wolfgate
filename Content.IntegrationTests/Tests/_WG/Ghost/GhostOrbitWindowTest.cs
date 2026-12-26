@@ -218,9 +218,9 @@ public sealed class GhostOrbitWindowTest : InteractionTest
         }
     }
 
-    /// <summary>The row from Ship to Filters is on one line at any text size, until the player pulls the dock to another width.</summary>
+    /// <summary>The Group By row and the drop-downs are on one line each at any text size, until the player pulls the dock to another width.</summary>
     [Test]
-    public async Task TheTopRowFitsOnOneLine([Values(1f, 1.4f)] float scale)
+    public async Task TheTopRowsFitOnOneLine([Values(1f, 1.4f)] float scale)
     {
         var window = await OpenWithList(0f);
         try
@@ -229,10 +229,19 @@ public sealed class GhostOrbitWindowTest : InteractionTest
             await RunTicks(5);
             await Client.WaitAssertion(() =>
             {
-                var row = window.TopRow.ToList();
-                Assert.That(row, Has.Count.EqualTo(5));
-                Assert.That(row.Select(key => key.GlobalPosition.Y).Distinct().Count(), Is.EqualTo(1), "The row is broken in two.");
-                Assert.That(row.Max(key => key.GlobalPosition.X + key.Width), Is.LessThan(window.GlobalPosition.X + window.Width));
+                var group = window.GroupRow.Skip(1).ToList();
+                Assert.That(group, Has.Count.EqualTo(4));
+                Assert.That(group.Select(key => key.GlobalPosition.Y).Distinct().Count(), Is.EqualTo(1), "The Group By row is broken in two.");
+                Assert.That(group.Max(key => key.GlobalPosition.X + key.Width), Is.LessThan(window.GlobalPosition.X + window.Width));
+
+                var drops = window.FilterRow.ToList();
+                Assert.That(drops, Has.Count.EqualTo(3));
+                foreach (var drop in drops)
+                {
+                    Assert.That(drop.Width, Is.GreaterThanOrEqualTo(drop.MeasureTitle() - 1f), $"{drop.Caption} is cut.");
+                }
+
+                Assert.That(drops.Max(drop => drop.GlobalPosition.X + drop.Width), Is.LessThan(window.GlobalPosition.X + window.Width));
                 typeof(GhostOrbitWindow).GetField("_pulledWidth", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(window, 300f);
             });
             await RunTicks(5);
@@ -252,6 +261,99 @@ public sealed class GhostOrbitWindowTest : InteractionTest
                 window.Close();
             });
         }
+    }
+
+    /// <summary>A drop-down stays open while entries are ticked, says what is picked, and has no place for statuses among the places.</summary>
+    [Test]
+    public async Task ADropDownStaysOpen()
+    {
+        var window = await OpenWithList(0f);
+        var filter = CEntMan.System<GhostOrbitSystem>().Model.Filter;
+        try
+        {
+            await Client.WaitAssertion(() =>
+            {
+                var status = window.DropDown(GhostOrbitFilterKind.Status);
+                status.Open();
+                Assert.That(status.IsOpen, Is.True);
+                Assert.That(status.Options.Select(option => (option.Key, option.Count)), Is.EqualTo(new[] { ("Alive", 2) }));
+
+                filter.Toggle(GhostOrbitFilterKind.Status, "Alive");
+                filter.Toggle(GhostOrbitFilterKind.Status, "Dead");
+                window.Render();
+                Assert.That(status.IsOpen, Is.True, "Ticking an entry shut the list.");
+                Assert.That(status.Caption, Is.EqualTo("Alive, Dead"));
+                Assert.That(status.Options.Count(option => option.Picked), Is.EqualTo(2));
+
+                window.SetTab(GhostMenuTab.Places);
+                window.Render();
+                Assert.That(status.Visible, Is.False);
+                window.Close();
+                Assert.That(status.IsOpen, Is.False, "The list outlived the menu.");
+            });
+        }
+        finally
+        {
+            await Client.WaitPost(() =>
+            {
+                filter.Clear();
+                CEntMan.System<GhostOrbitSystem>().Model.Tab = GhostMenuTab.People;
+                window.Close();
+            });
+        }
+    }
+
+    /// <summary>A planet has a button for each layer, or opens into a line for each, by the player's setting. Without its own map there is only space.</summary>
+    [Test]
+    public async Task PlanetsFollowTheSetting()
+    {
+        var window = await OpenWithList(0f);
+        NetEntity verda = new(900010), neris = new(900011);
+        try
+        {
+            await Client.WaitAssertion(() =>
+            {
+                var orbit = CEntMan.System<GhostOrbitSystem>();
+                var list = new List<GhostOrbitTarget>
+                {
+                    new() { Entity = verda, Name = "Verda", Category = GhostOrbitCategory.Place, Place = "Sector", Section = "WGGhostPlacesPlanets",
+                        Planet = new GhostPlanetPeople { Surface = true, Space = 1, Planetside = 4 } },
+                    new() { Entity = neris, Name = "Neris", Category = GhostOrbitCategory.Place, Place = "Sector", Section = "WGGhostPlacesPlanets",
+                        Planet = new GhostPlanetPeople { Space = 2 } },
+                };
+                typeof(GhostOrbitSystem).GetMethod("OnTargets", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .Invoke(orbit, new object[] { new GhostOrbitTargetsEvent(list) });
+                window.SetTab(GhostMenuTab.Places);
+                window.Render();
+                Assert.That(Row(verda).Layers?.Keys.Select(key => key.Layer), Is.EqualTo(new[] { GhostPlanetLayer.Space, GhostPlanetLayer.Orbit, GhostPlanetLayer.Planetside }));
+                Assert.That(Row(verda).Layers?.Keys.Last().Key.Text, Does.Contain("4"));
+                Assert.That(Row(neris).Layers?.Keys.Select(key => key.Layer), Is.EqualTo(new[] { GhostPlanetLayer.Space }));
+
+                Client.CfgMan.SetCVar(WGGhostMenuCVars.Planets, (int) GhostMenuPlanets.Lines);
+                window.Render();
+                Assert.That(Row(verda).Layers, Is.Null);
+
+                var asked = 0;
+                void Count() => asked++;
+                orbit.OrbitedByHand += Count;
+                typeof(GhostOrbitList).GetMethod("Press", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .Invoke(window.List, new object[] { window.List.Sections.Single(), Row(verda) });
+                orbit.OrbitedByHand -= Count;
+                Assert.That(asked, Is.Zero, "Opening a planet sent the ghost there.");
+                Assert.That(Row(verda).Card?.Layers.Count(), Is.EqualTo(3));
+            });
+        }
+        finally
+        {
+            await Client.WaitPost(() =>
+            {
+                Client.CfgMan.SetCVar(WGGhostMenuCVars.Planets, (int) GhostMenuPlanets.Buttons);
+                window.SetTab(GhostMenuTab.People);
+                window.Close();
+            });
+        }
+
+        GhostOrbitRow Row(NetEntity planet) => window.List.Sections.SelectMany(section => section.Rows).Single(row => row.Target.Entity == planet);
     }
 
     /// <summary>One button folds every section of a tab, which a new list leaves as it is, and opens them all again. A search is no time for it.</summary>

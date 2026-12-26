@@ -15,6 +15,7 @@ public sealed class GhostOrbitText : Control
     private string _shown = string.Empty;
     private float _shownWidth;
     private bool _keepsEnd;
+    private string? _instead;
     private (Font? Font, float Scale, int Width) _shownFor;
 
     public Font? FontOverride;
@@ -25,6 +26,20 @@ public sealed class GhostOrbitText : Control
 
     /// <summary>Asks for the width of its text. Otherwise it asks for none and takes what it is given.</summary>
     public bool Natural;
+
+    /// <summary>What to show in place of a text that doesn't fit, rather than a part of it. Null for the part.</summary>
+    public string? Instead
+    {
+        get => _instead;
+        set
+        {
+            if (_instead == value)
+                return;
+
+            _instead = value;
+            _shownFor = default;
+        }
+    }
 
     /// <summary>Gives up its middle and not its end when it doesn't fit, for names that differ only at the end.</summary>
     public bool KeepsEnd
@@ -146,6 +161,8 @@ public sealed class GhostOrbitText : Control
         {
             _shownFor = wanted;
             _shown = Fit(_text, PixelSize.X, rune => TextWidth(rune, font), _keepsEnd);
+            if (_shown != _text && _instead != null)
+                _shown = Fit(_instead, PixelSize.X, rune => TextWidth(rune, font));
             _shownWidth = TextWidth(_shown, font);
             if (MouseFilter == MouseFilterMode.Pass)
                 ToolTip = _shown == _text ? null : _text;

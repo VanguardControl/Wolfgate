@@ -18,6 +18,8 @@ public sealed partial class WGInterfaceTab
         Control.AddOptionCheckBox(WGGhostMenuCVars.KeepOpen, GhostMenuKeepOpenCheckBox);
         Control.AddOptionDropDown(WGGhostMenuCVars.Next, GhostMenuNextDropDown,
             WgGhostMenuChoices("wg-ghost-menu-next", GhostOrbitSettings.NextNames));
+        Control.AddOptionDropDown(WGGhostMenuCVars.Planets, GhostMenuPlanetsDropDown,
+            WgGhostMenuChoices("wg-ghost-menu-planets", GhostOrbitSettings.PlanetNames));
     }
 
     private static List<OptionDropDownCVar<int>.ValueOption> WgGhostMenuChoices(string name, string[] choices)

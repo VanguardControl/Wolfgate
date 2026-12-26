@@ -91,6 +91,9 @@ public sealed partial class GhostOrbitSystem : EntitySystem
     /// <summary>What this client last asked to orbit.</summary>
     private NetEntity _asked;
 
+    /// <summary>That was a layer of a planet's own map, where nothing is orbited.</summary>
+    private bool _askedLayer;
+
     public override void Initialize()
     {
         base.Initialize();
@@ -150,9 +153,41 @@ public sealed partial class GhostOrbitSystem : EntitySystem
 
         _pendingStep = 0;
         _asked = target;
+        _askedLayer = false;
         if (target == _left)
             _left = NetEntity.Invalid;
         RaiseNetworkEvent(new GhostOrbitWarpEvent(target));
+    }
+
+    /// <summary>Goes to a target as a click on its name does: to a planet where most people are, and orbits anything else.</summary>
+    public void Visit(NetEntity target)
+    {
+        if (Model.TryGet(target, out var known) && known.Planet is { } planet)
+            GoTo(target, GhostOrbitModel.Busiest(planet));
+        else
+            Orbit(target);
+    }
+
+    /// <summary>Goes to a layer of a planet. Its space is the planet itself, which is orbited; the others are only gone to.</summary>
+    public void GoTo(NetEntity planet, GhostPlanetLayer layer)
+    {
+        if (layer == GhostPlanetLayer.Space)
+        {
+            Orbit(planet);
+            return;
+        }
+
+        OrbitedByHand?.Invoke();
+        _pendingStep = 0;
+        _asked = planet;
+        _askedLayer = true;
+        RaiseNetworkEvent(new GhostOrbitLayerEvent(planet, layer));
+    }
+
+    /// <summary>Whether a click on a planet opens a line for each of its layers, by the player's setting.</summary>
+    public bool OpensToLines(GhostOrbitTarget target)
+    {
+        return target.Planet is { Surface: true } && (GhostMenuPlanets) _cfg.GetCVar(WGGhostMenuCVars.Planets) == GhostMenuPlanets.Lines;
     }
 
     /// <summary>
@@ -172,7 +207,7 @@ public sealed partial class GhostOrbitSystem : EntitySystem
 
         var mode = (GhostMenuNext) _cfg.GetCVar(WGGhostMenuCVars.Next);
         if (Model.Step(Model.Build(), Watched, step, mode) is { } next)
-            Orbit(next);
+            Visit(next);
     }
 
     /// <summary>The ship the watched target is aboard, or its owner's when it is a ship.</summary>
@@ -315,8 +350,8 @@ public sealed partial class GhostOrbitSystem : EntitySystem
     /// <summary>A target that isn't followed was reached: it is the last one, with nothing to orbit.</summary>
     private void OnArrived(GhostOrbitArrivedEvent ev)
     {
-        // Asked to go back since, the ghost orbits it again or is about to.
-        _left = Watching && Watched != _asked ? Watched : NetEntity.Invalid;
+        // Asked to go back since, the ghost orbits it again or is about to. Gone to a planet's ground, it orbits the planet no more.
+        _left = Watching && (Watched != _asked || _askedLayer) ? Watched : NetEntity.Invalid;
         Watch(ev.Target, false);
     }
 
@@ -392,7 +427,7 @@ public sealed partial class GhostOrbitSystem : EntitySystem
             return;
 
         Model.Clear();
-        Model.Filter.ClearPicks();
+        Model.Filter.Clear();
         _listedAt = null;
         WatchedTarget = null;
         WatchedHull = null;

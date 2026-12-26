@@ -34,6 +34,7 @@
                 <ui:OptionDropDown Name="GhostMenuAfterWarpDropDown" Title="{Loc 'wg-ghost-menu-after-warp'}" ToolTip="{Loc 'wg-ghost-menu-after-warp-tooltip'}" MouseFilter="Pass" />
                 <CheckBox Name="GhostMenuKeepOpenCheckBox" Text="{Loc 'wg-ghost-menu-keep-open'}" />
                 <ui:OptionDropDown Name="GhostMenuNextDropDown" Title="{Loc 'wg-ghost-menu-next'}" ToolTip="{Loc 'wg-ghost-menu-next-tooltip'}" MouseFilter="Pass" />
+                <ui:OptionDropDown Name="GhostMenuPlanetsDropDown" Title="{Loc 'wg-ghost-menu-planets'}" ToolTip="{Loc 'wg-ghost-menu-planets-tooltip'}" MouseFilter="Pass" />
                 <Label Text="{Loc 'ui-options-wg-medical'}" StyleClasses="LabelKeyText"/>
                 <ui:OptionDropDown Name="SuitSensorsDropDown" Title="{Loc 'wg-suit-sensors-option'}" ToolTip="{Loc 'wg-suit-sensors-option-tooltip'}" MouseFilter="Pass" />
                 <CheckBox Name="CritHeartbeatCheckBox" Text="{Loc 'ui-options-wg-crit-heartbeat'}" />
