@@ -86,9 +86,20 @@ function Get-ChangedSelection {
     if ($LASTEXITCODE -ne 0) { throw "no merge base with $Base; fetch it first" }
     $files = @(git -C $root diff --name-only $mergeBase 2>$null) + @(git -C $root ls-files --others --exclude-standard)
     $modules = @($files | ForEach-Object { if ($_ -match '(?:^|/)_WG/([^/]+)/') { $Matches[1] } } | Sort-Object -Unique)
-    # Changed test files outside _WG are picked by class name, which is the file's.
-    $fixtures = @($files | Where-Object { $_ -match '^Content\.(IntegrationTests|Tests)/' -and $_ -notmatch '/_WG/' -and $_ -match 'Tests?\.cs$' } |
-        ForEach-Object { [IO.Path]::GetFileNameWithoutExtension($_) } | Sort-Object -Unique)
+    # A changed test file outside _WG is picked by the classes it declares, in their namespace. Its name says
+    # neither: RestartRoundTest.cs declares RestartRoundNowTest, and WallConstruction.cs is a fixture too.
+    $fixtures = @(); $changedUnit = $false; $changedIntegration = $false
+    foreach ($file in $files) {
+        if ($file -notmatch '^(Content\.IntegrationTests/Tests|Content\.Tests)/.*\.cs$' -or $file -match '/_WG/') { continue }
+        $path = Join-Path $root $file
+        if (-not (Test-Path $path)) { continue }   # deleted by the change
+        $text = Get-Content $path -Raw
+        if ($text -notmatch '(?m)^\s*namespace\s+([\w.]+)') { continue }
+        $namespace = $Matches[1]
+        foreach ($class in [regex]::Matches($text, '\bclass\s+(\w+)')) { $fixtures += "$namespace.$($class.Groups[1].Value)" }
+        if ($file -match '^Content\.Tests/') { $changedUnit = $true } else { $changedIntegration = $true }
+    }
+    $fixtures = @($fixtures | Sort-Object -Unique)
     # A module's test folder is picked by what its files declare, not by its name: some folders hold partial classes
     # of a fixture that lives in another module's namespace.
     $own = @(); $strays = @(); $integration = @(); $unit = @()
@@ -112,20 +123,21 @@ function Get-ChangedSelection {
     $strays = @($strays | Sort-Object -Unique)
     $untested = @($modules | Where-Object { $_ -notin $integration -and $_ -notin $unit -and
         (Test-Path (Join-Path $root "Content.Server/_WG/$_"), (Join-Path $root "Content.Shared/_WG/$_"), (Join-Path $root "Content.Client/_WG/$_")) -contains $true })
-    $other = @($files | Where-Object { $_ -match '\.(cs|xaml)$' -and $_ -notmatch '/_WG/' -and $_ -notmatch '^Content\.(IntegrationTests|Tests)/' })
+    # Game code outside _WG, and the test harness itself, belong to no test this can name.
+    $other = @($files | Where-Object { $_ -match '\.(cs|xaml)$' -and $_ -notmatch '/_WG/' -and $_ -notmatch '^(Content\.IntegrationTests/Tests|Content\.Tests)/' })
 
     $parts = @()
     if ($own) { $parts += "test =~ '[.]_WG[.]($($own -join '|'))[.]'" }
-    if ($strays) { $parts += "test =~ '^($(($strays | ForEach-Object { $_ -replace '[.]', '[.]' }) -join '|'))[.]'" }
-    if ($fixtures) { $parts += "test =~ '[.]($($fixtures -join '|'))[.]'" }
+    $declared = @($strays + $fixtures | Sort-Object -Unique)
+    if ($declared) { $parts += "test =~ '^($(($declared | ForEach-Object { $_ -replace '[.]', '[.]' }) -join '|'))[.]'" }
     Write-Host ("changed against {0}: {1} files, modules: {2}" -f $Base, $files.Count, $(if ($modules) { $modules -join ', ' } else { 'none' }))
     if ($untested) { Write-Host "  no tests yet for: $($untested -join ', ')" }
-    if ($other) { Write-Host "  $($other.Count) changed code files outside _WG are not mapped to tests; pick theirs with -Test" }
+    if ($other) { Write-Host "  $($other.Count) changed code files outside _WG or in the test harness are not mapped to tests; pick theirs with -Test" }
     return @{
         Other       = $other.Count
         Where       = $parts -join ' || '
-        Unit        = [bool] ($unit -or ($fixtures -and ($files -match '^Content\.Tests/')))
-        Integration = [bool] ($integration -or ($fixtures -and ($files -match '^Content\.IntegrationTests/')))
+        Unit        = [bool] ($unit -or $changedUnit)
+        Integration = [bool] ($integration -or $changedIntegration)
     }
 }
 
@@ -287,7 +299,7 @@ try {
 
     if ($selection -and $selection.Other) {
         # A pass here says nothing about the code -Changed could not map.
-        Write-Host "partial: $($selection.Other) changed code files outside _WG had no tests picked for them"
+        Write-Host "partial: $($selection.Other) changed code files outside _WG or in the test harness had no tests picked for them"
     }
     if (-not $ok) { exit 1 }
 }

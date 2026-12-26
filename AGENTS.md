@@ -229,8 +229,9 @@ checks and what a push costs.
 - Push finished work, in batches. Each push to a ready PR against `main` runs every workflow its paths match, about
   160 runner-minutes for a C# change, and every open PR shares the organization's 20 runner jobs. Keep a PR a draft
   while more pushes are coming: the build, tests, linter and packaging start when it is marked ready.
-- A PR whose base is not `main` gets the lints only: no build, tests or packaging. Retargeting it to `main` starts
-  no run either; push a commit to start one. Tests Ran fails on it until then.
+- Build & Test Debug and Test Packaging run only for a PR whose base is `main`, `staging` or `stable`. A PR stacked
+  on another branch gets the YAML Linter and the other lints, with no tests and no packaging. Retargeting it to
+  `main` starts no run either; push a commit to start one. Tests Ran fails on it until then.
 - Fill in `.github/PULL_REQUEST_TEMPLATE.md`, including a `:cl:` changelog for player-facing changes.
 - Read CI results from the PR's checks, not from local re-runs. `python Tools/_WG/DevCycle/ci_failures.py <pr>`
   prints the failed tests and whether `main` fails them the same way. A failure `main` has with the same message is

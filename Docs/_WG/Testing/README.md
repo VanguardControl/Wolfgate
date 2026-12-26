@@ -16,9 +16,9 @@ Tools/_WG/Testing/test.ps1 -Workers 4          # fewer server/client pairs on a 
 ```
 
 `-Changed` compares the working tree, committed or not, with `origin/main` (or `-Base`). It runs the tests under
-`Tests/_WG/<Module>` and `Content.Tests/_WG/<Module>` of every module with a changed file, and any changed test file
-outside `_WG`. It names the changed modules that have no tests, and says when changed code outside `_WG` has no
-tests it can pick.
+`Tests/_WG/<Module>` and `Content.Tests/_WG/<Module>` of every module with a changed file, and the fixtures any
+changed test file outside `_WG` declares. It names the changed modules that have no tests, and says when changed
+code outside `_WG`, or in the test harness, has no tests it can pick.
 
 Why each piece is there, with the measurements behind it:
 

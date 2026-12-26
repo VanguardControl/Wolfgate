@@ -79,7 +79,8 @@ def matches(path: str, patterns: list[str]) -> bool:
 
 def snapshot() -> str:
     """A commit of the working tree as it stands, untracked files included, made without touching the index."""
-    if not git("status", "--porcelain").strip():
+    # A user's settings can hide untracked files from git status; git add below takes them either way.
+    if not git("-c", "status.showUntrackedFiles=all", "status", "--porcelain").strip():
         return "HEAD"
     index = Path(git("rev-parse", "--git-path", "index").strip())
     index = index if index.is_absolute() else REPO / index

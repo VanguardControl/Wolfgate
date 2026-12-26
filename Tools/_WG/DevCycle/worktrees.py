@@ -3,8 +3,8 @@
 
 Every agent session works in a worktree of its own, about 1.3 GB each before a build. This lists them with their
 branch, pull request and idle time, and marks the ones that are safe to remove: the pull request
-is merged, the worktree holds exactly the merged commit, nothing in it is uncommitted, and nothing has touched it
-for a day.
+is merged, the worktree holds exactly the merged commit, nothing in it is uncommitted, it has no checked-out
+submodule, and nothing has touched it for a day.
 
     python Tools/_WG/DevCycle/worktrees.py                             the list
     python Tools/_WG/DevCycle/worktrees.py --remove-merged --dry-run   what would be removed
@@ -12,6 +12,11 @@ for a day.
     python Tools/_WG/DevCycle/worktrees.py --idle-hours 72             ask for three idle days instead of one
 
 Needs the GitHub CLI (gh). A removed worktree's build output goes with it; its branch and its commits stay.
+
+Nothing is ever removed by force. Git itself refuses a worktree that has gained a file since it was checked, and
+this asks it to look past any setting that hides files. A worktree with a checked-out submodule is kept: the
+submodule's stashes and local branches live inside the worktree's own git folder and would go with it. Remove
+such a worktree by hand once the submodule holds nothing of its own.
 """
 from __future__ import annotations
 
@@ -28,6 +33,9 @@ from pathlib import Path
 GH_REPO = "VanguardControl/Wolfgate"
 REPO = Path(__file__).resolve().parents[3]
 REFLOG_TIME = re.compile(r"> (\d+) [+-]\d{4}\t")
+# A user's settings can hide untracked files, and a submodule's changes, from git status and from git worktree
+# remove's own check. This overrides them.
+SEE_ALL = ("-c", "status.showUntrackedFiles=all")
 
 
 @dataclass
@@ -40,6 +48,7 @@ class Worktree:
     dirty: int = 0
     idle_hours: float = 0.0
     built: bool = False
+    submodule: bool = False
     pr: dict | None = None
     keep: str = ""
 
@@ -86,6 +95,9 @@ def inspect(tree: Worktree) -> None:
     code, git_dir = run("git", "rev-parse", "--absolute-git-dir", cwd=tree.path)
     if code != 0:
         return
+    # A checked-out submodule keeps its git data, stashes and local branches included, in the worktree's own folder.
+    modules = Path(git_dir.strip()) / "modules"
+    tree.submodule = modules.is_dir() and any(modules.iterdir())
     # The time of the last commit, checkout or reset, from the reflog's last entry. File times don't serve: a git
     # status rewrites the index and a gc rewrites the reflog.
     log = Path(git_dir.strip()) / "logs/HEAD"
@@ -96,8 +108,9 @@ def inspect(tree: Worktree) -> None:
 
 
 def count_dirty(tree: Worktree) -> None:
-    """Uncommitted and untracked files, submodules included. Slow, so only run on a worktree that may go."""
-    code, out = run("git", "--no-optional-locks", "status", "--porcelain", cwd=tree.path)
+    """Uncommitted and untracked files, whatever the user's settings hide. Slow, so only run on a worktree that may go."""
+    code, out = run("git", *SEE_ALL, "--no-optional-locks", "status", "--porcelain", "--ignore-submodules=none",
+                    cwd=tree.path)
     tree.dirty = len(out.splitlines()) if code == 0 else -1
 
 
@@ -118,6 +131,8 @@ def reason_to_keep(tree: Worktree, current: Path, main: Path, idle_hours: float)
         return f"pull request is {tree.pr['state'].lower()}"
     if tree.head != tree.pr["headRefOid"]:
         return "holds commits the merged pull request doesn't"
+    if tree.submodule:
+        return "has a checked-out submodule, whose own stashes and branches would go with it"
     if tree.idle_hours < idle_hours:
         return f"last commit or checkout {tree.idle_hours:.0f} h ago"
     if tree.dirty:
@@ -126,11 +141,13 @@ def reason_to_keep(tree: Worktree, current: Path, main: Path, idle_hours: float)
 
 
 def remove(tree: Worktree) -> str:
-    """Removes a worktree already found clean; returns the error, or nothing."""
-    code, out = run("git", "worktree", "remove", str(tree.path))
-    if code != 0 and "submodule" in out:
-        # Git refuses a worktree with a submodule unless forced. The status above covered the submodule too.
-        code, out = run("git", "worktree", "remove", "--force", str(tree.path))
+    """Removes a clean worktree, never by force; returns why it was kept, or nothing."""
+    # Looked at again now: another session may have written to it since the list was made.
+    count_dirty(tree)
+    if tree.dirty:
+        return "files appeared in it since it was listed" if tree.dirty > 0 else "git status failed"
+    # Git checks once more as it removes, and refuses a worktree with modified or untracked files.
+    code, out = run("git", *SEE_ALL, "worktree", "remove", str(tree.path))
     return "" if code == 0 else out.strip().splitlines()[-1]
 
 
@@ -173,9 +190,7 @@ def main() -> int:
             continue
         error = remove(tree)
         failed += bool(error)
-        print(f"removed {tree.path}" if not error else f"could not remove {tree.path}: {error}")
-    if not args.dry_run:
-        run("git", "worktree", "prune")
+        print(f"removed {tree.path}" if not error else f"kept {tree.path}: {error}")
     return 1 if failed else 0
 
 
