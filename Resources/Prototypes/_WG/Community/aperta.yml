@@ -4,7 +4,7 @@
   id: WGAperta
   parent: BaseVessel
   name: 'HI Aperta'
-  description: 'A recommissioned world builder. The Aperta was once the staple of Heedless Imperative''s fleet sales. Now, here in the Collossus it''s ghosts serve as a benchmark in cost saving and service excellence. With the refitted drydock, dual AK570s, and mining laser it''s once again ready to work! This one even saved it''s Z-Pinch!'
+  description: 'A recommissioned world builder. The Aperta was once the staple of Heedless Imperative''s fleet sales. Now, here in the Collossus it''s ghosts serve as a benchmark in cost saving and service excellence. With the refitted drydock, dual AK570s, and restored mining laser it''s once again ready to work! This one even saved it''s Z-Pinch!'
   price: 108506 # appraised at 90422
   category: Medium # 244 tiles
   group: Shipyard
