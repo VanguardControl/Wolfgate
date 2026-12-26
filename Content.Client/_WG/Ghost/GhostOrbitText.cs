@@ -80,6 +80,9 @@ public sealed class GhostOrbitText : Control
         }
     }
 
+    /// <summary>The width that all of the text takes.</summary>
+    public float WholeWidth => TextWidth(_text, ActualFont()) / UIScale;
+
     public GhostOrbitText()
     {
         // Even the ellipsis can be wider than what room is left.

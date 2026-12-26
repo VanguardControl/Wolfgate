@@ -40,7 +40,7 @@ public sealed class GhostOrbitGroup(string key, string title)
     /// <summary>How many the header counts: people for a ship or site, else rows.</summary>
     public int Count;
 
-    /// <summary>More after the count, such as the larva still burrowed.</summary>
+    /// <summary>A line under the header while the group is open, such as how many more there are than its rows.</summary>
     public string? Note;
 
     /// <summary>What the header's button warps to, or invalid for none.</summary>

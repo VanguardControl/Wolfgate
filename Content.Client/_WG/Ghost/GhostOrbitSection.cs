@@ -19,6 +19,7 @@ public sealed class GhostOrbitSection : BoxContainer
     private readonly GhostOrbitText _title;
     private readonly GhostOrbitTag _tag;
     private readonly Label _count;
+    private readonly GhostOrbitText _note;
     private readonly ContainerButton _jump;
     private readonly ProgressBar _condition;
     private readonly WGShipAdminCompass _compass;
@@ -45,6 +46,10 @@ public sealed class GhostOrbitSection : BoxContainer
     public string Key => _group.Key;
     public ContainerButton Header => _header;
     public bool Open => _body.Visible;
+    public GhostOrbitText Title => _title;
+
+    /// <summary>What the line under the header says, or null while there is none.</summary>
+    public string? Note => _note.Visible ? _note.Text : null;
 
     /// <summary>The rows as they stand, top to bottom.</summary>
     public IEnumerable<GhostOrbitRow> Rows => _body.Children.OfType<GhostOrbitRow>();
@@ -80,6 +85,11 @@ public sealed class GhostOrbitSection : BoxContainer
         _compass = new WGShipAdminCompass { Colour = skin.Text };
         plate.AddChild(_compass);
         plate.AddChild(_jump);
+
+        // On a line of its own: after the count it would take the room of the name.
+        _note = look.Fitted(skin.TextMuted, tip: true);
+        _note.Margin = new Thickness(12, 2);
+        AddChild(_note);
 
         _owner = new GhostOrbitRowButton(look) { MinHeight = 22 };
         _owner.OnPressed += _ =>
@@ -160,6 +170,8 @@ public sealed class GhostOrbitSection : BoxContainer
         _hull = _orbit.Model.TryGet(group.Jump, out var hull) ? hull : null;
         _compass.Visible = _hull != null;
         _look.SetHealth(_condition, 1f - _hull?.Condition);
+        _note.Visible = open && group.Note != null;
+        _note.Text = group.Note ?? string.Empty;
         ShowOwner(group, open);
 
         _body.Visible = open;
@@ -225,8 +237,6 @@ public sealed class GhostOrbitSection : BoxContainer
         var parts = new List<string> { group.Count.ToString() };
         if (group.Distance is { } metres and < float.MaxValue)
             parts.Add(GhostOrbitLook.Distance(metres));
-        if (group.Note != null)
-            parts.Add(group.Note);
 
         return string.Join(" · ", parts);
     }
