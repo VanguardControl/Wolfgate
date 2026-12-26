@@ -135,21 +135,21 @@ public sealed partial class WGPlanetFaunaSystem : EntitySystem
         {
             if (session.AttachedEntity is not { } uid || !TryComp(uid, out TransformComponent? xform))
                 continue;
-            AddObserver(xform);
+            AddObserver(xform, _observers);
             if (xform.MapUid is { } ground && HasComp<BiomeComponent>(ground))
                 _visitors.Add(_transform.WithEntityId(xform.Coordinates, ground));
             // Orbital/atmospheric viewers protect animals they can see, but never seed surface encounters.
             foreach (var view in session.ViewSubscriptions)
                 if (TryComp(view, out TransformComponent? eye))
-                    AddObserver(eye);
+                    AddObserver(eye, _observers);
         }
         RefreshPopulation(_observers, _visitors);
     }
 
-    private void AddObserver(TransformComponent xform)
+    private void AddObserver(TransformComponent xform, List<EntityCoordinates> to)
     {
         if (xform.MapUid is { } ground && HasComp<BiomeComponent>(ground))
-            _observers.Add(_transform.WithEntityId(xform.Coordinates, ground));
+            to.Add(_transform.WithEntityId(xform.Coordinates, ground));
     }
 
     /// <summary>One bounded ecology pass. Coordinates are surface-local observer positions.</summary>

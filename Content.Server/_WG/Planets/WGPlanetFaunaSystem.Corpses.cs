@@ -1,11 +1,15 @@
+using Content.Server.Atmos.EntitySystems;
 using Content.Shared._WG.CCVar;
+using Content.Shared._WG.Vehicles.Core;
 using Content.Shared.Item;
+using Content.Shared.Mind;
 using Content.Shared.Mind.Components;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Movement.Pulling.Events;
 using Robust.Shared.Configuration;
 using Robust.Shared.Map;
+using Robust.Shared.Map.Components;
 
 namespace Content.Server._WG.Planets;
 
@@ -16,8 +20,10 @@ namespace Content.Server._WG.Planets;
 public sealed partial class WGPlanetFaunaSystem
 {
     [Dependency] private IConfigurationManager _cfg = default!;
+    [Dependency] private AtmosphereSystem _atmos = default!;
+    [Dependency] private SharedMapSystem _map = default!;
 
-    /// <summary>Metres from the nearest observer within which a corpse stays, as for a living animal.</summary>
+    /// <summary>Metres from the nearest observer or body with a mind within which a corpse stays, as for a living animal.</summary>
     private const float CorpseRange = 96f;
 
     /// <summary>Most corpses deleted in one pass, five seconds apart.</summary>
@@ -29,6 +35,9 @@ public sealed partial class WGPlanetFaunaSystem
     /// <summary>Dead wild animals and the ground each was born on.</summary>
     private readonly Dictionary<EntityUid, EntityUid> _corpses = new();
     private readonly List<EntityUid> _corpsesGone = new();
+
+    /// <summary>Where on planet ground the bodies with a mind are, their players connected or not.</summary>
+    private readonly List<EntityCoordinates> _minded = new();
     private float _corpseRetire;
 
     private void InitializeCorpses()
@@ -57,6 +66,7 @@ public sealed partial class WGPlanetFaunaSystem
     private void RetireCorpses(IReadOnlyList<EntityCoordinates> observers)
     {
         _corpsesGone.Clear();
+        FindMinded();
         var retired = 0;
 
         foreach (var (uid, ground) in _corpses)
@@ -74,7 +84,10 @@ public sealed partial class WGPlanetFaunaSystem
             }
 
             var xform = Transform(uid);
-            if (xform.ParentUid != ground || _corpseRetire <= 0f || NearObserver(xform.Coordinates, observers, CorpseRange))
+            if (xform.ParentUid != ground
+                || _corpseRetire <= 0f
+                || NearObserver(xform.Coordinates, observers, CorpseRange)
+                || NearObserver(xform.Coordinates, _minded, CorpseRange))
             {
                 wildlife.LastNearby = _timing.CurTime;
                 continue;
@@ -82,6 +95,13 @@ public sealed partial class WGPlanetFaunaSystem
 
             if (retired >= CorpsesPerPass || (_timing.CurTime - wildlife.LastNearby).TotalSeconds < _corpseRetire)
                 continue;
+
+            // In a camp or a house somebody built: looked at again after another wait, as the floor may go.
+            if (OnBuiltFloor(ground, xform.Coordinates))
+            {
+                wildlife.LastNearby = _timing.CurTime;
+                continue;
+            }
 
             _corpsesGone.Add(uid);
             if (HoldsForeign(uid, MetaData(uid).CreationTick.Value))
@@ -96,6 +116,37 @@ public sealed partial class WGPlanetFaunaSystem
         {
             _corpses.Remove(uid);
         }
+    }
+
+    /// <summary>Lists the bodies with a mind that are on planet ground; one in a vehicle's cabin is where the vehicle is.</summary>
+    private void FindMinded()
+    {
+        _minded.Clear();
+        if (_corpses.Count == 0 || _corpseRetire <= 0f)
+            return;
+
+        var minds = AllEntityQuery<MindComponent>();
+        while (minds.MoveNext(out _, out var mind))
+        {
+            if (mind.OwnedEntity is not { } body)
+                continue;
+
+            if (TryComp<VehicleInteriorOccupantComponent>(body, out var occupant) && Exists(occupant.Vehicle))
+                body = occupant.Vehicle;
+
+            if (TryComp(body, out TransformComponent? xform))
+                AddObserver(xform, _minded);
+        }
+    }
+
+    /// <summary>Whether a spot of planet ground is on or right beside a floor somebody built.</summary>
+    private bool OnBuiltFloor(EntityUid ground, EntityCoordinates spot)
+    {
+        if (!TryComp<MapGridComponent>(ground, out var grid))
+            return false;
+
+        var tile = _map.LocalToTile(ground, grid, spot);
+        return _atmos.WgHasBuiltTile(ground, tile - Vector2i.One, tile + Vector2i.One);
     }
 
     /// <summary>Whether anything in or on an entity is an item it was not spawned with, or has a mind.</summary>

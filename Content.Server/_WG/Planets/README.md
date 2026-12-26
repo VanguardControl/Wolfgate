@@ -76,9 +76,11 @@ board from the circuit imprinter; one on Caelestinus Central) lists a world's we
 three hours, exact for the next change and vaguer further out.
 
 The corpse of a wild animal goes after `wg.planet_corpse_retire` seconds (900) with nobody within 96 m, unless someone
-dragged it, it left its ground or it holds an item it wasn't born with (`WGPlanetFaunaSystem.Corpses.cs`). A puddle on bare
-ground goes after `wg.planet_puddle_retire` seconds (600) with nobody within 48 m, unless it lies in a site or beside a built
-floor (`WGPlanetPuddleSystem`). Zero turns either off; both log what they delete.
+dragged it, it left its ground, it lies on or beside a built floor or it holds an item it wasn't born with
+(`WGPlanetFaunaSystem.Corpses.cs`). A body whose player has left counts as somebody. A puddle on bare ground goes after
+`wg.planet_puddle_retire` seconds (600) with nobody within 48 m, in person or through a camera or an AI's eye, unless it lies
+in a site or beside a built floor (`WGPlanetPuddleSystem`). Zero turns either off. The log names each corpse and counts the
+puddles.
 
 Verda has wildlife and forage of its own (`Prototypes/_WG/Planets/Life/verda.yml` and `verda_mobs.yml`). Each region's
 biome layer places its own `WGFaunaVerda*` spawner: meadows and woods get mutated deer herds that bolt from anyone close
@@ -107,8 +109,9 @@ rock comes back. `BiomeSystem.WGLoad` puts off the far part of a planet load are
 the next passes, so an arrival or a flight does not load it all in one tick. Round a player's body only the 16-tile
 block it stands in and the blocks within `wg.planet_terrain_load_now_pad` (2) tiles load at once; the six by six chunks
 round it, `wg.planet_terrain_load_now_ring` 2, was thirty-six chunks in a pass, over a tenth of a second in a cavern.
-Someone on foot loads `wg.planet_terrain_load_reach` (24) tiles each way, or what their client is sent and a chunk more if
-that is further; riders, hulls and eyes load the full 32. Unloaded ground is still ground to z-physics (`WgUnloadedGround`), so a body that lands on it does not fall. A hull that sets down flattens what is
+Someone on foot on a surface loads `wg.planet_terrain_load_reach` (24) tiles each way, or what their client is sent and a
+chunk more if that is further; riders, hulls and eyes load the full 32. So does someone on foot in a cavern, because cave
+animals only appear on loaded ground 24 to 64 m away. Unloaded ground is still ground to z-physics (`WgUnloadedGround`), so a body that lands on it does not fall. A hull that sets down flattens what is
 under it as an FTL arrival does, breaks the trees and rock it would rest against (`WgClearLandingObstacles`), and
 hurts a mob under it and shoves it clear instead of gibbing it (`ShuttleSystem.WGSetDown`). Only walls, windows and doors hold a landing off; trees, rocks, furniture, machines, tables and grilles under the footprint are flattened (`WGLandingSurveySystem.IsCrushable`). A ship holding just above the ground warns its pilot as they leave the helm, and everyone by an outer door as it opens, that it hasn't landed (`WGHoverWarningSystem`). A hull is kept inside a world's circle by the middle of its bounds, not its origin, on every layer including orbit: it is pushed back in the last tiles and put back inside, docked grids and all, if it reaches the circle. One entering orbit from further out comes in over the edge on its own side, or further in if another ship is parked there. Every layer of a network has a name (`WGPlanetLayerNameSystem`) and the shuttle map labels sector space, surfaces and levels (`WGMapLabelSystem`).
 Every world is a circle (`radius` on its `wgPlanetSurface`, 256 tiles unless the prototype or `wg.planet_radius` says
