@@ -227,7 +227,7 @@ public abstract partial class SharedStationAiSystem : EntitySystem
         // WOLFGATE(Cyborgs) START: an AI looking out of its core sees a few tiles round it, on a ship or off
         if (WGLooksFromCore(ent))
         {
-            args.InRange = _xforms.InRange(ent.Owner, args.Target, WGNearSight);
+            args.InRange = !WGSleeps(ent) && _xforms.InRange(ent.Owner, args.Target, WGNearSight); // WOLFGATE(AiSight): one that sleeps sees nothing
             return;
         }
         // WOLFGATE END
