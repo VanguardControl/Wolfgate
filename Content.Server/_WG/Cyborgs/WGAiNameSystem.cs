@@ -1,3 +1,4 @@
+using Content.Server.StationRecords;
 using Content.Server.StationRecords.Systems;
 using Content.Shared._CorvaxNext.Silicons.Borgs.Components;
 using Content.Shared._WG.ShipAi;
@@ -87,6 +88,7 @@ public sealed partial class WGAiNameSystem : EntitySystem
         _idCard.TryChangeFullName(card, name);
         if (TryComp<StationRecordKeyStorageComponent>(card, out var storage)
             && storage.Key is { } key
+            && HasComp<StationRecordsComponent>(key.OriginStation) // the station can be gone, and asking then logs an error
             && _records.TryGetRecord<GeneralStationRecord>(key, out var record))
         {
             record.Name = name;
