@@ -4,6 +4,7 @@ using Content.Server.Power.EntitySystems;
 using Content.Shared._WG.Cyborgs;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Interaction;
+using Content.Shared.Popups;
 using Content.Shared.Power.Components;
 using Content.Shared.Silicons.StationAi;
 using Content.Shared.UserInterface;
@@ -25,6 +26,7 @@ public sealed partial class WGAiSystemsMenuSystem : EntitySystem
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private PowerReceiverSystem _power = default!;
     [Dependency] private SharedInteractionSystem _interaction = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private UserInterfaceSystem _ui = default!;
     [Dependency] private WGAiAlarmSystem _alarms = default!;
 
@@ -62,7 +64,8 @@ public sealed partial class WGAiSystemsMenuSystem : EntitySystem
     private void OnViewLatest(Entity<StationAiHeldComponent> ent, ref WGAiViewAlarmActionEvent args)
     {
         args.Handled = true;
-        _alarms.ViewLatest(ent);
+        if (!_alarms.ViewLatest(ent))
+            TellWhyNoView(ent);
     }
 
     private void OnRefresh(Entity<StationAiHeldComponent> ent, ref WGAiRefreshSystemsMessage args)
@@ -82,8 +85,13 @@ public sealed partial class WGAiSystemsMenuSystem : EntitySystem
 
     private void OnViewAlarm(Entity<StationAiHeldComponent> ent, ref WGAiViewAlarmMessage args)
     {
-        if (args.Actor == ent.Owner)
-            _alarms.View(ent, args.Id);
+        if (args.Actor == ent.Owner && !_alarms.View(ent, args.Id))
+            TellWhyNoView(ent);
+    }
+
+    private void TellWhyNoView(EntityUid ai)
+    {
+        _popup.PopupCursor(Loc.GetString(_alarms.WhyNoView(ai)), ai, PopupType.MediumCaution);
     }
 
     private void OnOpenConsole(Entity<StationAiHeldComponent> ent, ref WGAiOpenConsoleMessage args)

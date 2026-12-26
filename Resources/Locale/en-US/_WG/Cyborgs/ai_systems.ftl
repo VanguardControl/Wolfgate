@@ -43,3 +43,9 @@ wg-ai-alarm-boarding-unseen = Ship alarm: { $count ->
        *[other] { $count } strangers have come aboard. No camera shows them.
     }
 wg-ai-alarm-boarding-shown = Ship alarm: a camera shows a stranger who came aboard unseen.
+
+wg-ai-alarm-no-view-holopad = You are on a holopad. Jump to your core first.
+wg-ai-alarm-no-view-unplaced = No alarm has a known place.
+wg-ai-alarm-no-view-now = Your view can't go there now.
+
+wg-ai-helm-locked = The helm is locked. Someone with the ship's deed has to unlock it.
