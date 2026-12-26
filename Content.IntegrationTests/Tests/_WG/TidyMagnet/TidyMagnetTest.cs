@@ -215,7 +215,7 @@ public sealed class TidyMagnetTest
             {
                 foreach (var (proto, kinds) in expected)
                 {
-                    var item = em.SpawnEntity(proto, map.GridCoords);
+                    var item = em.SpawnAtPosition(proto, map.GridCoords);
                     Assert.That(system.KindsOf(item), Is.EqualTo(kinds), $"{proto} is filed wrongly.");
                     em.DeleteEntity(item);
                 }
