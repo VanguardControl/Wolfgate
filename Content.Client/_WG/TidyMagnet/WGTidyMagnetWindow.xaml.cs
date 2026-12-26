@@ -14,7 +14,8 @@ public sealed partial class WGTidyMagnetWindow : FancyWindow
 {
     public event Action<WGTidyMagnetSettings>? OnApply;
     public event Action<bool>? OnPass;
-    public event Action? OnClearTarget;
+    /// <summary>Raised to drop the link to the target, or with true the link to the disposal unit.</summary>
+    public event Action<bool>? OnClearTarget;
 
     /// <summary>The settings as they are set in the window, for the drawn area.</summary>
     public WGTidyMagnetSettings Edited { get; private set; } = new();
@@ -50,16 +51,19 @@ public sealed partial class WGTidyMagnetWindow : FancyWindow
             _kinds.Add((kind, box));
         }
 
-        Limit(PileSpin, 60);
+        Limit(PileSpin, WGTidyMagnetSettings.MaxPile);
         Limit(LyingSpin, 600);
         Limit(WaitSpin, 60);
         Limit(StillSpin, 600);
 
         EnabledCheck.OnToggled += _ => Edit();
         WallsCheck.OnToggled += _ => Edit();
+        LaserCheck.OnToggled += _ => Edit();
+        OverflowCheck.OnToggled += _ => Edit();
         ApplyButton.OnPressed += _ => OnApply?.Invoke(Edited.Clone());
         PassButton.OnPressed += _ => OnPass?.Invoke(State?.Pass != true);
-        ClearTargetButton.OnPressed += _ => OnClearTarget?.Invoke();
+        ClearTargetButton.OnPressed += _ => OnClearTarget?.Invoke(false);
+        ClearOverflowButton.OnPressed += _ => OnClearTarget?.Invoke(true);
     }
 
     /// <summary>
@@ -100,6 +104,12 @@ public sealed partial class WGTidyMagnetWindow : FancyWindow
         TargetLabel.Text = state.TargetSpot == null
             ? Loc.GetString("wg-tidy-magnet-target-none")
             : state.Target ?? Loc.GetString("wg-tidy-magnet-target-floor");
+        UnitLabel.Text = state.Overflow == null
+            ? Loc.GetString("wg-tidy-magnet-overflow-none")
+            : Loc.GetString(state.OverflowLinked ? "wg-tidy-magnet-overflow-linked" : "wg-tidy-magnet-overflow-nearest",
+                ("target", state.Overflow));
+        ClearOverflowButton.Disabled = !state.OverflowLinked;
+        ServerLabel.Visible = state.ServerSet;
 
         // After a refused change the machine still has the old settings, so Apply stays lit.
         if (changed)
@@ -118,6 +128,8 @@ public sealed partial class WGTidyMagnetWindow : FancyWindow
         WestSpin.Value = settings.West;
         EastSpin.Value = settings.East;
         WallsCheck.Pressed = settings.ThroughWalls;
+        LaserCheck.Pressed = settings.LaserTrash;
+        OverflowCheck.Pressed = settings.Overflow;
         LyingSpin.Value = settings.LyingSeconds;
         WaitSpin.Value = (int) settings.Wait;
         PileSpin.Value = settings.PileLimit;
@@ -154,6 +166,8 @@ public sealed partial class WGTidyMagnetWindow : FancyWindow
             West = WestSpin.Value,
             East = EastSpin.Value,
             ThroughWalls = WallsCheck.Pressed,
+            LaserTrash = LaserCheck.Pressed,
+            Overflow = OverflowCheck.Pressed,
             LyingSeconds = LyingSpin.Value,
             Wait = WaitSpin.Value,
             PileLimit = PileSpin.Value,
@@ -173,6 +187,7 @@ public sealed partial class WGTidyMagnetWindow : FancyWindow
         return a.Enabled == b.Enabled && a.Rectangle == b.Rectangle && (int) a.Reach == (int) b.Reach &&
                a.North == b.North && a.South == b.South && a.West == b.West && a.East == b.East &&
                a.ThroughWalls == b.ThroughWalls && a.LyingSeconds == b.LyingSeconds && (int) a.Wait == (int) b.Wait &&
-               a.PileLimit == b.PileLimit && a.StillSeconds == b.StillSeconds && a.Kinds == b.Kinds;
+               a.PileLimit == b.PileLimit && a.StillSeconds == b.StillSeconds && a.Kinds == b.Kinds &&
+               a.LaserTrash == b.LaserTrash && a.Overflow == b.Overflow;
     }
 }

@@ -50,10 +50,19 @@ public sealed partial class WGTidyMagnetSettings
     [DataField] public float Wait = 2f;
 
     /// <summary>Items on the target's tile at which a rack, table or floor spot counts as full.</summary>
-    [DataField] public int PileLimit = 30;
+    [DataField] public int PileLimit = MaxPile;
+
+    /// <summary>Destroys what the rules call real trash where it lies, instead of piling it up.</summary>
+    [DataField] public bool LaserTrash = true;
+
+    /// <summary>Sends the least valuable item of a full pile to a disposal unit, so the next one has room.</summary>
+    [DataField] public bool Overflow = true;
 
     /// <summary>Seconds a ship has to stand still before its magnet starts by itself.</summary>
     [DataField] public int StillSeconds = 60;
+
+    /// <summary>The largest pile a magnet can be set to.</summary>
+    public const int MaxPile = 200;
 
     public WGTidyMagnetSettings Clone()
     {
@@ -76,7 +85,7 @@ public sealed partial class WGTidyMagnetSettings
         copy.LyingSeconds = Math.Clamp(LyingSeconds, 10, 600);
         copy.Kinds = Kinds & WGTidyKinds.All;
         copy.Wait = Math.Clamp(Wait, 1f, 60f);
-        copy.PileLimit = Math.Clamp(PileLimit, 1, 60);
+        copy.PileLimit = Math.Clamp(PileLimit, 1, MaxPile);
         copy.StillSeconds = Math.Clamp(StillSeconds, 10, 600);
         return copy;
     }
@@ -101,6 +110,12 @@ public enum WGTidyMagnetStatus : byte
     ShipMoving,
     /// <summary>The ship is on a planet, where nothing outside it is adrift.</summary>
     NotInSpace,
+    /// <summary>The pile is full, and nothing on it may go down a disposal unit.</summary>
+    PileKept,
+    /// <summary>The pile is full, and there is no disposal unit with room for the overflow.</summary>
+    NoDisposal,
+    /// <summary>The pile is full, and somebody stands beside it.</summary>
+    PileWatched,
 }
 
 /// <summary>Fluent keys that follow from a magnet's state.</summary>
@@ -156,7 +171,10 @@ public sealed class WGTidyMagnetState(
     Vector2? targetSpot,
     float maxReach,
     bool hull,
-    bool pass) : BoundUserInterfaceState
+    bool pass,
+    string? overflow,
+    bool overflowLinked,
+    bool serverSet) : BoundUserInterfaceState
 {
     public readonly WGTidyMagnetSettings Settings = settings;
     public readonly WGTidyMagnetStatus Status = status;
@@ -174,6 +192,15 @@ public sealed class WGTidyMagnetState(
 
     /// <summary>Whether a pass started by hand is running.</summary>
     public readonly bool Pass = pass;
+
+    /// <summary>Name of the disposal unit a full pile overflows into; null while there is none.</summary>
+    public readonly string? Overflow = overflow;
+
+    /// <summary>Whether that unit was linked, rather than being the nearest.</summary>
+    public readonly bool OverflowLinked = overflowLinked;
+
+    /// <summary>Whether the server's own values stand in for some of these settings.</summary>
+    public readonly bool ServerSet = serverSet;
 }
 
 /// <summary>Asks to replace the magnet's settings.</summary>
@@ -190,6 +217,12 @@ public sealed class WGTidyMagnetPassMessage(bool start) : BoundUserInterfaceMess
     public readonly bool Start = start;
 }
 
-/// <summary>Asks to drop the linked target and use the floor in front of the machine.</summary>
+/// <summary>
+/// Asks to drop the linked target and use the floor in front of the machine, or to drop the linked overflow and use the
+/// nearest disposal unit.
+/// </summary>
 [Serializable, NetSerializable]
-public sealed class WGTidyMagnetClearTargetMessage : BoundUserInterfaceMessage;
+public sealed class WGTidyMagnetClearTargetMessage(bool overflow) : BoundUserInterfaceMessage
+{
+    public readonly bool Overflow = overflow;
+}

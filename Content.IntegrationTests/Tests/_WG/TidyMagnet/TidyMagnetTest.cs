@@ -9,6 +9,7 @@ using Content.Server.Power.EntitySystems;
 using Content.Shared._WG.AsteroidMining;
 using Content.Shared._WG.TidyMagnet;
 using Content.Shared.Disposal.Components;
+using Content.Shared.Paper;
 using Robust.Shared.Containers;
 using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.GameObjects;
@@ -26,6 +27,20 @@ public sealed class TidyMagnetTest
 {
     private const string Clothes = "ClothingUniformJumpsuitColorGrey";
     private const string Trash = "TrashBananaPeel";
+
+    [TestPrototypes]
+    private const string Prototypes = @"
+- type: wgTidyMagnetRules
+  id: WGTidyMagnetTestRules
+  rules:
+  - action: Dispose
+    whitelist:
+      tags:
+      - Trash
+  - action: Leave
+    kinds: Materials
+  - action: Pile
+";
 
     private static readonly Vector2 ShipPos = new(300f, 0f);
 
@@ -347,6 +362,7 @@ public sealed class TidyMagnetTest
         {
             (grid, magnet) = Station(pair, map.MapId);
             magnet.Comp.Settings.PileLimit = 1;
+            magnet.Comp.Settings.Overflow = false;
             rack = DrydockTest.SpawnAnchored(pair, grid, "Rack", new Vector2i(5, 2));
             Drop(pair, grid, Clothes, 5.5f, 2.5f);
             item = Drop(pair, grid, Clothes, 7.5f, 7.5f);
@@ -388,6 +404,7 @@ public sealed class TidyMagnetTest
         await pair.Server.WaitAssertion(() =>
         {
             var (grid, magnet) = Station(pair, map.MapId);
+            magnet.Comp.Settings.LaserTrash = false;
             unit = DrydockTest.SpawnAnchored(pair, grid, "DisposalUnit", new Vector2i(5, 2));
             // It would flush what it gets and take it out of sight.
             em.GetComponent<DisposalUnitComponent>(unit).AutomaticEngage = false;
@@ -568,6 +585,7 @@ public sealed class TidyMagnetTest
             foreach (var magnet in new[] { first, second })
             {
                 magnet.Comp.Settings.PileLimit = 3;
+                magnet.Comp.Settings.Overflow = false;
                 pair.Server.System<WGTidyMagnetSystem>().SetTarget(magnet, rack, null);
             }
 
@@ -588,6 +606,276 @@ public sealed class TidyMagnetTest
             Assert.That(first.Comp.Status, Is.EqualTo(WGTidyMagnetStatus.TargetFull));
             Assert.That(second.Comp.Status, Is.EqualTo(WGTidyMagnetStatus.TargetFull));
         });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A disposal unit at 5, 0 that keeps what it gets, so the tests can look into it.</summary>
+    private static EntityUid Unit(TestPair pair, EntityUid grid)
+    {
+        var unit = DrydockTest.SpawnAnchored(pair, grid, "DisposalUnit", new Vector2i(5, 0));
+        pair.Server.EntMan.GetComponent<DisposalUnitComponent>(unit).AutomaticEngage = false;
+        return unit;
+    }
+
+    private static IReadOnlyList<EntityUid> Inside(TestPair pair, EntityUid unit)
+    {
+        return pair.Server.EntMan.GetComponent<DisposalUnitComponent>(unit).Container.ContainedEntities;
+    }
+
+    [Test]
+    public async Task TwoHundredFitAndTheNextSendsTheCheapestAway()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var map = await pair.CreateTestMap();
+        var system = pair.Server.System<WGTidyMagnetSystem>();
+        var pile = new List<EntityUid>();
+        EntityUid grid = default, unit = default, late = default;
+        Entity<WGTidyMagnetComponent> magnet = default;
+        await pair.Server.WaitAssertion(() =>
+        {
+            (grid, magnet) = Station(pair, map.MapId);
+            Assert.That(magnet.Comp.Settings.PileLimit, Is.EqualTo(200));
+            unit = Unit(pair, grid);
+            for (var i = 0; i < 199; i++)
+            {
+                pile.Add(Drop(pair, grid, Clothes, Front.X + 0.5f, Front.Y + 0.5f));
+            }
+
+            pile.Add(Drop(pair, grid, "Paper", Front.X + 0.5f, Front.Y + 0.5f));
+            Assert.That(system.Judge(magnet, pile[^1]).Price, Is.LessThan(system.Judge(magnet, pile[0]).Price),
+                "This test needs paper to be worth less than clothes.");
+        });
+        await pair.Server.WaitRunTicks(600);
+
+        var before = 0;
+        await pair.Server.WaitAssertion(() =>
+        {
+            Assert.That(pile.All(item => IsAt(pair, grid, item, Front)), Is.True, "Two hundred items should fit.");
+            before = system.Lookups;
+        });
+        await Settle(pair);
+
+        await pair.Server.WaitAssertion(() =>
+        {
+            // Twenty scans at the most, of three lookups each. One for every item would be thousands.
+            Assert.That(system.Lookups - before, Is.LessThan(70), "A full pile should not be looked up item by item.");
+            late = Drop(pair, grid, Clothes, 8.5f, 7.5f);
+        });
+        await Settle(pair);
+
+        await pair.Server.WaitAssertion(() =>
+        {
+            Assert.That(IsAt(pair, grid, late, Front), Is.True, "The next item should still reach the pile.");
+            Assert.That(Inside(pair, unit), Is.EquivalentTo(new[] { pile[^1] }), "Only the cheapest should go to disposal.");
+            Assert.That(pile.Count(item => IsAt(pair, grid, item, Front)), Is.EqualTo(199));
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task FullPileOfKeptItemsReportsIt()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var map = await pair.CreateTestMap();
+        var kept = new List<EntityUid>();
+        EntityUid grid = default, unit = default, item = default;
+        Entity<WGTidyMagnetComponent> magnet = default;
+        await pair.Server.WaitAssertion(() =>
+        {
+            (grid, magnet) = Station(pair, map.MapId);
+            magnet.Comp.Settings.PileLimit = 4;
+            unit = Unit(pair, grid);
+            foreach (var proto in new[] { "PassengerIDCard", "PassengerPDA", "SpaceCash100", "NukeDisk" })
+            {
+                kept.Add(Drop(pair, grid, proto, Front.X + 0.5f, Front.Y + 0.5f));
+            }
+
+            item = Drop(pair, grid, Clothes, 7.5f, 7.5f);
+        });
+        await Settle(pair);
+
+        await pair.Server.WaitAssertion(() =>
+        {
+            Assert.That(Inside(pair, unit), Is.Empty, "None of these may go down a disposal unit.");
+            Assert.That(kept.All(uid => IsAt(pair, grid, uid, Front)), Is.True);
+            Assert.That(TileOf(pair, item), Is.EqualTo(new Vector2i(7, 7)));
+            Assert.That(magnet.Comp.Status, Is.EqualTo(WGTidyMagnetStatus.PileKept));
+            pair.Server.EntMan.DeleteEntity(unit);
+        });
+        await Settle(pair);
+
+        await pair.Server.WaitAssertion(() => Assert.That(magnet.Comp.Status, Is.EqualTo(WGTidyMagnetStatus.NoDisposal)));
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task LaserDestroysRealTrashAndNothingElse()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var em = pair.Server.EntMan;
+        var map = await pair.CreateTestMap();
+        var gone = new List<EntityUid>();
+        var spared = new List<(EntityUid Uid, string Why)>();
+        EntityUid beside = default;
+        await pair.Server.WaitAssertion(() =>
+        {
+            var (grid, _) = Station(pair, map.MapId);
+            gone.Add(Drop(pair, grid, Trash, 2.5f, 5.5f));
+            gone.Add(Drop(pair, grid, "DrinkColaCanEmpty", 3.5f, 7.5f));
+            gone.Add(Drop(pair, grid, "CigaretteSpent", 5.5f, 8.5f));
+
+            spared.Add((Drop(pair, grid, "DrinkColaCan", 4.5f, 7.5f), "a sealed can"));
+            spared.Add((Drop(pair, grid, "Cigarette", 6.5f, 7.5f), "a cigarette nobody smoked"));
+            spared.Add((Drop(pair, grid, "FoodPlate", 7.5f, 6.5f), "a plate"));
+            spared.Add((Drop(pair, grid, "BoxCardboard", 7.5f, 5.5f), "a box"));
+
+            var note = Drop(pair, grid, "PaperScrap", 7.5f, 4.5f);
+            pair.Server.System<PaperSystem>().SetContent((note, em.GetComponent<PaperComponent>(note)), "Meet me at the bar");
+            spared.Add((note, "a written note"));
+
+            var containers = pair.Server.System<SharedContainerSystem>();
+            var bag = Drop(pair, grid, Trash, 3.5f, 4.5f);
+            var inside = em.SpawnAttachedTo(Trash, em.GetComponent<TransformComponent>(bag).Coordinates);
+            Assert.That(containers.Insert(inside, containers.EnsureContainer<Container>(bag, "test")), Is.True);
+            spared.Add((bag, "trash with something in it"));
+
+            beside = Drop(pair, grid, Trash, 9.5f, 8.5f);
+            Drop(pair, grid, "MobHuman", 10.5f, 9.5f);
+        });
+        await pair.Server.WaitRunTicks(600);
+
+        await pair.Server.WaitAssertion(() =>
+        {
+            Assert.That(gone.Where(em.EntityExists), Is.Empty, "Real trash should be destroyed.");
+            foreach (var (uid, why) in spared)
+            {
+                Assert.That(em.EntityExists(uid), Is.True, $"The laser should spare {why}.");
+            }
+
+            Assert.That(em.EntityExists(beside), Is.True, "The laser should not fire beside a person.");
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [TestCase(false, -1)]
+    [TestCase(true, 0)]
+    public async Task LaserCanBeSwitchedOffInTheWindowAndByTheServer(bool window, int server)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var map = await pair.CreateTestMap();
+        EntityUid grid = default, trash = default;
+        await pair.Server.WaitPost(() =>
+        {
+            pair.Server.CfgMan.SetCVar(WGTidyMagnetCVars.Laser, server);
+            (grid, var magnet) = Station(pair, map.MapId);
+            magnet.Comp.Settings.LaserTrash = window;
+            trash = Drop(pair, grid, Trash, 7.5f, 7.5f);
+        });
+        await Settle(pair);
+
+        await pair.Server.WaitAssertion(() =>
+        {
+            pair.Server.CfgMan.SetCVar(WGTidyMagnetCVars.Laser, WGTidyMagnetCVars.Laser.DefaultValue);
+            Assert.That(IsAt(pair, grid, trash, Front), Is.True, "Without the laser, trash should go on the pile.");
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task ServerValuesStandInForTheWindow()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var map = await pair.CreateTestMap();
+        EntityUid grid = default, item = default;
+        Entity<WGTidyMagnetComponent> magnet = default;
+        await pair.Server.WaitPost(() =>
+        {
+            pair.Server.CfgMan.SetCVar(WGTidyMagnetCVars.PileLimit, 1);
+            pair.Server.CfgMan.SetCVar(WGTidyMagnetCVars.Overflow, 0);
+            (grid, magnet) = Station(pair, map.MapId);
+            Unit(pair, grid);
+            Drop(pair, grid, Clothes, Front.X + 0.5f, Front.Y + 0.5f);
+            item = Drop(pair, grid, Clothes, 7.5f, 7.5f);
+        });
+        await Settle(pair);
+
+        await pair.Server.WaitAssertion(() =>
+        {
+            pair.Server.CfgMan.SetCVar(WGTidyMagnetCVars.PileLimit, WGTidyMagnetCVars.PileLimit.DefaultValue);
+            pair.Server.CfgMan.SetCVar(WGTidyMagnetCVars.Overflow, WGTidyMagnetCVars.Overflow.DefaultValue);
+            Assert.That(TileOf(pair, item), Is.EqualTo(new Vector2i(7, 7)), "The server's limit should hold.");
+            Assert.That(magnet.Comp.Status, Is.EqualTo(WGTidyMagnetStatus.TargetFull));
+        });
+        await Settle(pair);
+
+        await pair.Server.WaitAssertion(() => Assert.That(IsAt(pair, grid, item, Front), Is.True,
+            "At their defaults, the server's values should leave the magnet to its own."));
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task RulesDecideWhatHappens()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var map = await pair.CreateTestMap();
+        EntityUid grid = default, unit = default, trash = default, sheet = default, clothes = default;
+        await pair.Server.WaitPost(() =>
+        {
+            (grid, var magnet) = Station(pair, map.MapId);
+            magnet.Comp.Rules = "WGTidyMagnetTestRules";
+            unit = Unit(pair, grid);
+            trash = Drop(pair, grid, Trash, 7.5f, 7.5f);
+            sheet = Drop(pair, grid, "SheetSteel1", 3.5f, 7.5f);
+            clothes = Drop(pair, grid, Clothes, 8.5f, 5.5f);
+        });
+        await Settle(pair);
+
+        await pair.Server.WaitAssertion(() =>
+        {
+            Assert.That(Inside(pair, unit), Is.EquivalentTo(new[] { trash }), "Dispose should go straight to the unit.");
+            Assert.That(TileOf(pair, sheet), Is.EqualTo(new Vector2i(3, 7)), "Leave should leave it.");
+            Assert.That(IsAt(pair, grid, clothes, Front), Is.True, "Pile should bring it to the target.");
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// Not a check: prints what a station magnet costs with 200 items on its pile and 100 lying around it. The goal is
+    /// under 0.05 ms a tick on average and no walk over 1 ms.
+    /// </summary>
+    [Test, Explicit]
+    public async Task BenchmarkFullPile()
+    {
+        const int ticks = 3000;
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var map = await pair.CreateTestMap();
+        var system = pair.Server.System<WGTidyMagnetSystem>();
+        var walks = new List<double>();
+        await pair.Server.WaitPost(() =>
+        {
+            var (grid, magnet) = Station(pair, map.MapId);
+            // The prototype's own timing, and items that are always waiting.
+            magnet.Comp.ScanInterval = TimeSpan.FromSeconds(5);
+            magnet.Comp.Settings.LyingSeconds = 600;
+            magnet.Comp.Settings.Reach = 7f;
+            for (var i = 0; i < 200; i++)
+            {
+                Drop(pair, grid, i % 2 == 0 ? Clothes : "Paper", Front.X + 0.5f, Front.Y + 0.5f);
+            }
+
+            for (var i = 0; i < 100; i++)
+            {
+                Drop(pair, grid, Clothes, i % 10 + 0.5f, 6.5f + i / 10 % 5);
+            }
+        });
+        await pair.Server.WaitRunTicks(1500);
+        await pair.Server.WaitPost(() => system.Timed = time => walks.Add(time.TotalMilliseconds));
+        await pair.Server.WaitRunTicks(ticks);
+        await pair.Server.WaitPost(() => system.Timed = null);
+
+        walks.Sort();
+        await TestContext.Out.WriteLineAsync($"{walks.Count} walks in {ticks} ticks: {walks.Sum() / ticks:F4} ms a tick, " +
+                                             $"longest walk {walks[^1]:F3} ms, 99th percentile {walks[walks.Count * 99 / 100]:F3} ms");
         await pair.CleanReturnAsync();
     }
 
@@ -622,6 +910,8 @@ public sealed class TidyMagnetTest
                 Assert.That(em.GetComponent<MetaDataComponent>(magnet.Target.Value).EntityPrototype?.ID, Is.EqualTo("Rack"));
                 Assert.That(target.ParentUid, Is.EqualTo(xform.ParentUid));
                 Assert.That((target.LocalPosition - xform.LocalPosition).Length(), Is.LessThan(magnet.TargetRange));
+                Assert.That(magnet.Settings.PileLimit, Is.EqualTo(200));
+                Assert.That(HasUnitNear(em, xform, magnet.TargetRange), Is.True, $"{em.ToPrettyString(uid)} has no disposal unit in reach.");
                 Assert.That(em.GetComponent<ApcPowerReceiverComponent>(uid).Provider, Is.Not.Null,
                     $"{em.ToPrettyString(uid)} is out of reach of power.");
 
@@ -666,6 +956,18 @@ public sealed class TidyMagnetTest
         await pair.CleanReturnAsync();
     }
 
+    private static bool HasUnitNear(IEntityManager em, TransformComponent magnet, float range)
+    {
+        var units = em.AllEntityQueryEnumerator<DisposalUnitComponent, TransformComponent>();
+        while (units.MoveNext(out _, out var xform))
+        {
+            if (xform.ParentUid == magnet.ParentUid && (xform.LocalPosition - magnet.LocalPosition).Length() <= range)
+                return true;
+        }
+
+        return false;
+    }
+
     [Test]
     public void SettingsAreHeldToTheirLimits()
     {
@@ -679,7 +981,7 @@ public sealed class TidyMagnetTest
             Assert.That(held.North, Is.EqualTo(12));
             Assert.That(held.LyingSeconds, Is.EqualTo(10));
             Assert.That(held.Wait, Is.EqualTo(1f));
-            Assert.That(held.PileLimit, Is.EqualTo(60));
+            Assert.That(held.PileLimit, Is.EqualTo(200));
             Assert.That(new WGTidyMagnetSettings { Reach = float.NaN }.Clamped(12f), Is.Null);
         });
     }

@@ -21,7 +21,7 @@ public sealed partial class WGTidyMagnetBoundUserInterface(EntityUid owner, Enum
         _window = this.CreateWindow<WGTidyMagnetWindow>();
         _window.OnApply += settings => SendMessage(new WGTidyMagnetSettingsMessage(settings));
         _window.OnPass += start => SendMessage(new WGTidyMagnetPassMessage(start));
-        _window.OnClearTarget += () => SendMessage(new WGTidyMagnetClearTargetMessage());
+        _window.OnClearTarget += overflow => SendMessage(new WGTidyMagnetClearTargetMessage(overflow));
 
         _overlay = new WGTidyMagnetAreaOverlay(EntMan, Owner, _window);
         _overlays.AddOverlay(_overlay);

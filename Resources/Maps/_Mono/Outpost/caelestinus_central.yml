@@ -77156,7 +77156,6 @@ entities:
         west: 5
         east: 6
         throughWalls: True
-        pileLimit: 40
   - uid: 11402
     components:
     - type: Transform
@@ -77171,7 +77170,6 @@ entities:
         west: 1
         east: 3
         throughWalls: True
-        pileLimit: 40
 - proto: WGTraderAstro
   entities:
   - uid: 10000

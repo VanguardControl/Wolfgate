@@ -1,38 +1,35 @@
 using System.Numerics;
-using Content.Server._Mono.Cleanup;
 using Content.Server.Cargo.Components;
 using Content.Server.Cargo.Systems;
 using Content.Server.Explosion.Components;
 using Content.Server.Ghost.Roles.Components;
 using Content.Server.LandMines;
+using Content.Server.Light.Components;
 using Content.Server.Nuke;
 using Content.Server.Nutrition.Components;
 using Content.Server.Objectives.Components.Targets;
 using Content.Server.Power.Components;
-using Content.Server._NF.Shipyard.Components;
-using Content.Server._WG.Companies;
-using Content.Shared._Mono.VendingMachine;
-using Content.Shared._NF.Shipyard.Components;
-using Content.Shared._NF.Whitelist.Components;
 using Content.Shared._WG.AsteroidMining;
 using Content.Shared._WG.Modsuits.Components;
 using Content.Shared._WG.TidyMagnet;
-using Content.Shared._WG.TradeGoods;
-using Content.Shared.Access.Components;
 using Content.Shared.Atmos.Components;
 using Content.Shared.Body.Components;
 using Content.Shared.Body.Organ;
 using Content.Shared.Body.Part;
 using Content.Shared.Cargo.Components;
+using Content.Shared.Chemistry.Components;
+using Content.Shared.Chemistry.Components.SolutionManager;
+using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Clothing.Components;
-using Content.Shared.Contraband;
 using Content.Shared.Conveyor;
 using Content.Shared.Explosion.Components;
 using Content.Shared.Ghost;
 using Content.Shared.Humanoid;
+using Content.Shared.IgnitionSource.Components;
 using Content.Shared.Interaction.Components;
 using Content.Shared.Inventory;
 using Content.Shared.Item.ItemToggle.Components;
+using Content.Shared.Light.Components;
 using Content.Shared.Materials;
 using Content.Shared.Mind.Components;
 using Content.Shared.Mobs.Components;
@@ -40,9 +37,8 @@ using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Nuke;
 using Content.Shared.Nutrition.Components;
 using Content.Shared.Paper;
-using Content.Shared.PDA;
 using Content.Shared.Placeable;
-using Content.Shared.Radio.Components;
+using Content.Shared.Smoking;
 using Content.Shared.Storage;
 using Content.Shared.Tag;
 using Content.Shared.Throwing;
@@ -61,12 +57,13 @@ using Robust.Shared.Prototypes;
 
 namespace Content.Server._WG.TidyMagnet;
 
-/// <summary>What a tidy magnet may take: where it lies, what it is, and who is near it.</summary>
+/// <summary>What a tidy magnet does with an item: where it lies, what it is, what the rules say, and who is near it.</summary>
 public sealed partial class WGTidyMagnetSystem
 {
     [Dependency] private EntityWhitelistSystem _whitelist = default!;
     [Dependency] private PricingSystem _pricing = default!;
-    [Dependency] private SpaceCleanupSystem _cleanup = default!;
+    [Dependency] private IPrototypeManager _prototypes = default!;
+    [Dependency] private SharedSolutionContainerSystem _solutions = default!;
     [Dependency] private TagSystem _tag = default!;
 
     private static readonly ProtoId<TagPrototype> TrashTag = "Trash";
@@ -92,13 +89,61 @@ public sealed partial class WGTidyMagnetSystem
     private readonly HashSet<Entity<HumanoidAppearanceComponent>> _bodies = new();
     private readonly List<MapCoordinates> _people = new();
 
+    /// <summary>Tiles looked at since the last scan, and whether they are floor to drop things on.</summary>
+    private readonly Dictionary<(EntityUid Grid, Vector2i Tile), bool> _bareFloors = new();
+
+    /// <summary>The kinds a prototype decides: all but Trash, whose tag comes and goes as things are used up.</summary>
+    private readonly Dictionary<string, WGTidyKinds> _kinds = new();
+
     private EntityQuery<PhysicsComponent> _physicsQuery;
     private EntityQuery<PullableComponent> _pullableQuery;
+    private EntityQuery<SolutionComponent> _solutionQuery;
+    private EntityQuery<TransformComponent> _xformQuery;
 
     private void InitializeRules()
     {
         _physicsQuery = GetEntityQuery<PhysicsComponent>();
         _pullableQuery = GetEntityQuery<PullableComponent>();
+        _solutionQuery = GetEntityQuery<SolutionComponent>();
+        _xformQuery = GetEntityQuery<TransformComponent>();
+        SubscribeLocalEvent<PrototypesReloadedEventArgs>(OnPrototypesReloaded);
+    }
+
+    private void OnPrototypesReloaded(PrototypesReloadedEventArgs args)
+    {
+        _kinds.Clear();
+        ForgetVerdicts();
+    }
+
+    /// <summary>Has every magnet put every item to its rules again, after something changed what they say.</summary>
+    private void ForgetVerdicts()
+    {
+        var query = AllEntityQuery<WGTidyMagnetComponent>();
+        while (query.MoveNext(out var magnet))
+        {
+            ForgetVerdicts(magnet);
+        }
+
+        foreach (var pile in _piles.Values)
+        {
+            ForgetVerdicts(pile);
+        }
+    }
+
+    private static void ForgetVerdicts(WGTidyMagnetComponent magnet)
+    {
+        foreach (var seen in magnet.Seen.Values)
+        {
+            seen.Verdict = null;
+        }
+    }
+
+    private static void ForgetVerdicts(WGTidyPile pile)
+    {
+        foreach (var seen in pile.Items.Values)
+        {
+            seen.Verdict = null;
+        }
     }
 
     /// <summary>The radius that takes in the whole area, in metres.</summary>
@@ -121,7 +166,14 @@ public sealed partial class WGTidyMagnetSystem
     {
         position = default;
         var (_, magnet, xform) = ent;
-        var itemXform = Transform(item);
+        if (!_xformQuery.TryComp(item, out var itemXform))
+            return false;
+
+        // What is on the target already is where it belongs. First, since a full pile is most of what a scan finds.
+        var onGrid = itemXform.ParentUid == grid.Owner;
+        if (onGrid && itemXform.LocalPosition.Floored() == target.Tile)
+            return false;
+
         if (itemXform.Anchored || itemXform.MapID != xform.MapID ||
             !_physicsQuery.TryComp(item, out var physics) || physics.BodyStatus != BodyStatus.OnGround ||
             physics.BodyType == BodyType.Static ||
@@ -129,7 +181,6 @@ public sealed partial class WGTidyMagnetSystem
             HasComp<ThrownItemComponent>(item) || HasComp<JointComponent>(item))
             return false;
 
-        var onGrid = itemXform.ParentUid == grid.Owner;
         if (!onGrid && (hull == null || itemXform.ParentUid != xform.MapUid))
             return false;
 
@@ -150,15 +201,19 @@ public sealed partial class WGTidyMagnetSystem
             return false;
         }
 
-        // What is on the target already is where it belongs.
-        if (onGrid && tile == target.Tile)
-            return false;
-
         return hull == null ? OnBareFloor(grid, tile) : IsOutside(hull, grid, item, onGrid, tile, position);
     }
 
     /// <summary>Whether a tile is floor to drop things on: no table, rack, conveyor or cargo pallet stands there.</summary>
     private bool OnBareFloor(Entity<MapGridComponent> grid, Vector2i tile)
+    {
+        if (!_bareFloors.TryGetValue((grid, tile), out var bare))
+            _bareFloors[(grid, tile)] = bare = FindBareFloor(grid, tile);
+
+        return bare;
+    }
+
+    private bool FindBareFloor(Entity<MapGridComponent> grid, Vector2i tile)
     {
         var anchored = _map.GetAnchoredEntities(grid, grid.Comp, tile);
         while (anchored.MoveNext(out var uid))
@@ -171,20 +226,149 @@ public sealed partial class WGTidyMagnetSystem
     }
 
     /// <summary>
-    /// Whether the magnet is set to take this item, and nothing about the item or its target forbids it. An item of two
-    /// kinds is only taken if both are on.
+    /// What the magnet's settings and rules make of an item. An item of two kinds is only taken if both are on in the
+    /// window, and no rule reaches the items <see cref="IsProtected"/> names.
     /// </summary>
-    private bool CanTake(WGTidyMagnetComponent magnet, EntityUid item, TidyTarget target)
+    internal WGTidyVerdict Judge(WGTidyMagnetComponent magnet, EntityUid item)
     {
-        // Held by an ore magnet or another tidy magnet.
-        if (HasComp<WGOreMagnetPulledComponent>(item) && !magnet.Pulling.ContainsKey(item))
+        var leave = new WGTidyVerdict(WGTidyAction.Leave, false, 0f);
+        var kinds = CachedKinds(item);
+        if ((kinds & ~magnet.Settings.Kinds) != 0 || _whitelist.IsBlacklistPass(magnet.Blacklist, item) ||
+            HasComp<UnremoveableComponent>(item) || IsProtected(item, 0) ||
+            !_prototypes.TryIndex(magnet.Rules, out var rules))
+            return leave;
+
+        var facts = new TidyFacts(kinds, (float) _pricing.GetPrice(item));
+        var lasers = LasersOn(magnet);
+        foreach (var rule in rules.Rules)
+        {
+            // With the laser off, its rules are passed over and a later one decides.
+            if (rule.Action == WGTidyAction.Laser && !lasers || !Fits(rule, item, ref facts))
+                continue;
+
+            var mayDispose = rule.Action switch
+            {
+                WGTidyAction.Leave => false,
+                WGTidyAction.Pile => rule.Overflow,
+                _ => true,
+            };
+            return new WGTidyVerdict(rule.Action, mayDispose, facts.Price);
+        }
+
+        return leave;
+    }
+
+    /// <summary>Whether an item meets every condition of a rule. What takes long to find out is asked last, and once.</summary>
+    private bool Fits(WGTidyRule rule, EntityUid item, ref TidyFacts facts)
+    {
+        if (rule.Kinds != WGTidyKinds.None && (facts.Kinds & rule.Kinds) == 0 ||
+            rule.OnlyKinds != WGTidyKinds.None && (facts.Kinds & ~rule.OnlyKinds) != 0)
             return false;
 
-        if ((KindsOf(item) & ~magnet.Settings.Kinds) != 0 || _whitelist.IsBlacklistPass(magnet.Blacklist, item) ||
-            HasComp<UnremoveableComponent>(item) || IsProtected(item, 0))
+        // Not a price that says anything, so no limit is met.
+        var maxPrice = rule.Action == WGTidyAction.Laser && _laserMaxPrice >= 0f ? _laserMaxPrice : rule.MaxPrice;
+        if (rule.MinPrice is { } min && !(facts.Price >= min) || maxPrice is { } max && !(facts.Price <= max))
             return false;
 
-        return target.Kind != TidyTargetKind.Disposal || MayDispose(magnet, item);
+        if (rule.Prototypes != null && (Prototype(item)?.ID is not { } id || !rule.Prototypes.Contains(id)))
+            return false;
+
+        if (rule.Whitelist != null && !_whitelist.IsValid(rule.Whitelist, item) ||
+            rule.Blacklist != null && _whitelist.IsValid(rule.Blacklist, item))
+            return false;
+
+        if (rule.HoldsItems is { } holds && holds != (facts.HoldsItems ??= HoldsItems(item)))
+            return false;
+
+        return rule.UsedUp is not { } used || used == (facts.UsedUp ??= IsUsedUp(item));
+    }
+
+    /// <summary>
+    /// Whether the magnet may take an item it has a verdict on: not held by another magnet, and allowed down the disposal
+    /// unit if that is the target.
+    /// </summary>
+    private bool Wanted(WGTidyMagnetComponent magnet, EntityUid item, WGTidyVerdict verdict, TidyTarget target)
+    {
+        if (verdict.Action == WGTidyAction.Leave ||
+            HasComp<WGOreMagnetPulledComponent>(item) && !magnet.Pulling.ContainsKey(item))
+            return false;
+
+        return verdict.Action == WGTidyAction.Laser || target.Kind != TidyTargetKind.Disposal || verdict.MayDispose;
+    }
+
+    /// <summary>Whether there are other items inside an item. Its liquids are entities too, and don't count.</summary>
+    private bool HoldsItems(EntityUid item)
+    {
+        if (!TryComp<ContainerManagerComponent>(item, out var containers))
+            return false;
+
+        foreach (var container in _container.GetAllContainers(item, containers))
+        {
+            foreach (var contained in container.ContainedEntities)
+            {
+                if (!_solutionQuery.HasComp(contained))
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Whether nothing is left of an item but its shell: no items, liquid or rounds inside, not sealed, not written on,
+    /// no light left in it, not still to be smoked or struck.
+    /// </summary>
+    private bool IsUsedUp(EntityUid item)
+    {
+        if (HoldsItems(item) ||
+            TryComp<OpenableComponent>(item, out var openable) && !openable.Opened ||
+            TryComp<PaperComponent>(item, out var paper) && (paper.Content.Length > 0 || paper.StampedBy.Count > 0) ||
+            TryComp<BallisticAmmoProviderComponent>(item, out var rounds) && rounds.Count > 0 ||
+            TryComp<CartridgeAmmoComponent>(item, out var cartridge) && !cartridge.Spent ||
+            TryComp<SmokableComponent>(item, out var smoke) && smoke.State != SmokableState.Burnt ||
+            TryComp<MatchstickComponent>(item, out var match) && match.State != SmokableState.Burnt ||
+            TryComp<ExpendableLightComponent>(item, out var light) && light.CurrentState != ExpendableLightState.Dead)
+            return false;
+
+        if (!TryComp<SolutionContainerManagerComponent>(item, out var solutions))
+            return true;
+
+        // Wrappers and butts have a taste for the species that can eat them, which is nothing to anybody else.
+        var taste = TryComp<FoodComponent>(item, out var food) && food.RequiresSpecialDigestion ? food.Solution : null;
+        foreach (var (name, solution) in _solutions.EnumerateSolutions(solutions))
+        {
+            if (name != taste && solution.Volume > 0)
+                return false;
+        }
+
+        // The ones not made yet were just read as data, so none has to be made for this.
+        foreach (var (name, solution) in _solutions.EnumerateSolutions((item, solutions), wgMake: false))
+        {
+            if (name != taste && solution.Comp.Solution.Volume > 0)
+                return false;
+        }
+
+        return true;
+    }
+
+    /// <summary><see cref="KindsOf"/>, worked out once for each prototype.</summary>
+    private WGTidyKinds CachedKinds(EntityUid item)
+    {
+        if (Prototype(item)?.ID is not { } id)
+            return KindsOf(item);
+
+        if (!_kinds.TryGetValue(id, out var kinds))
+            _kinds[id] = kinds = FixedKinds(item);
+
+        return WithTrash(item, kinds);
+    }
+
+    private WGTidyKinds WithTrash(EntityUid item, WGTidyKinds kinds)
+    {
+        if (_tag.HasTag(item, TrashTag))
+            kinds |= WGTidyKinds.Trash;
+
+        return kinds == WGTidyKinds.None ? WGTidyKinds.Other : kinds;
     }
 
     /// <summary>
@@ -194,10 +378,12 @@ public sealed partial class WGTidyMagnetSystem
     /// </summary>
     public WGTidyKinds KindsOf(EntityUid item)
     {
-        var kinds = WGTidyKinds.None;
-        if (_tag.HasTag(item, TrashTag))
-            kinds |= WGTidyKinds.Trash;
+        return WithTrash(item, FixedKinds(item));
+    }
 
+    private WGTidyKinds FixedKinds(EntityUid item)
+    {
+        var kinds = WGTidyKinds.None;
         var paper = HasComp<PaperComponent>(item);
         if (paper)
             kinds |= WGTidyKinds.Papers;
@@ -221,7 +407,7 @@ public sealed partial class WGTidyMagnetSystem
             !food && HasComp<MaterialComponent>(item) && !HasComp<CashComponent>(item))
             kinds |= WGTidyKinds.Materials;
 
-        return kinds == WGTidyKinds.None ? WGTidyKinds.Other : kinds;
+        return kinds;
     }
 
     /// <summary>Whether an item does a tool's or a surgeon's work. Slicing, rolling and honking alone don't count.</summary>
@@ -308,32 +494,6 @@ public sealed partial class WGTidyMagnetSystem
     }
 
     /// <summary>
-    /// Whether an item may go down a disposal unit: no identity, money, deed or voucher, nothing a faction or company
-    /// owns or a player bought, nothing with something in it, and nothing dear.
-    /// </summary>
-    private bool MayDispose(WGTidyMagnetComponent magnet, EntityUid item)
-    {
-        if (HasComp<IdCardComponent>(item) || HasComp<PdaComponent>(item) || HasComp<ShuttleDeedComponent>(item) ||
-            HasComp<CashComponent>(item) || HasComp<ShipyardVoucherComponent>(item) ||
-            HasComp<NFShipyardVoucherComponent>(item) || HasComp<EncryptionKeyComponent>(item) ||
-            HasComp<ContrabandComponent>(item) || HasComp<WGCompanyPropertyComponent>(item) ||
-            HasComp<VendingMachinePurchaseComponent>(item) || HasComp<WGTradeOriginComponent>(item) ||
-            _cleanup.WGKept(item))
-            return false;
-
-        if (TryComp<ContainerManagerComponent>(item, out var containers))
-        {
-            foreach (var container in _container.GetAllContainers(item, containers))
-            {
-                if (container.ContainedEntities.Count > 0)
-                    return false;
-            }
-        }
-
-        return _pricing.GetPrice(item) <= magnet.DisposalMaxPrice;
-    }
-
-    /// <summary>
     /// Lists the people in range: anyone a player is in, and every body with a face, so the belongings of the dead and
     /// of the disconnected are left beside them. For a ship's magnet, only the ones outside.
     /// </summary>
@@ -352,6 +512,7 @@ public sealed partial class WGTidyMagnetSystem
         }
 
         _bodies.Clear();
+        Lookups++;
         _lookup.GetEntitiesInRange(origin, range, _bodies, LookupFlags.Dynamic | LookupFlags.Sundries | LookupFlags.Approximate);
         foreach (var (uid, _) in _bodies)
         {
@@ -363,7 +524,11 @@ public sealed partial class WGTidyMagnetSystem
     /// <summary>Whether one of the people last gathered is within range of an item.</summary>
     private bool NearPeople(EntityUid item, float range)
     {
-        var position = _transform.GetMapCoordinates(item).Position;
+        return _people.Count > 0 && NearPeople(_transform.GetMapCoordinates(item).Position, range);
+    }
+
+    private bool NearPeople(Vector2 position, float range)
+    {
         foreach (var person in _people)
         {
             if ((person.Position - position).LengthSquared() <= range * range)
@@ -371,5 +536,14 @@ public sealed partial class WGTidyMagnetSystem
         }
 
         return false;
+    }
+
+    /// <summary>What has been found out about an item while the rules are read.</summary>
+    private struct TidyFacts(WGTidyKinds kinds, float price)
+    {
+        public readonly WGTidyKinds Kinds = kinds;
+        public readonly float Price = price;
+        public bool? HoldsItems;
+        public bool? UsedUp;
     }
 }

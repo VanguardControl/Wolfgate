@@ -86,6 +86,12 @@ public sealed partial class WGTidyMagnetSystem
             ent.Comp.Settings = settings;
             // What was readied under the old settings is looked at again.
             ent.Comp.Ready.Clear();
+            ForgetVerdicts(ent.Comp);
+            foreach (var pile in _piles.Values)
+            {
+                ForgetVerdicts(pile);
+            }
+
             ent.Comp.NextScan = _timing.CurTime;
         }
 
@@ -106,8 +112,21 @@ public sealed partial class WGTidyMagnetSystem
     private void OnClearTarget(Entity<WGTidyMagnetComponent> ent, ref WGTidyMagnetClearTargetMessage args)
     {
         if (MayConfigure(ent, args.Actor))
-            SetTarget(ent, null, null);
+        {
+            if (args.Overflow)
+                SetOverflow(ent, null);
+            else
+                SetTarget(ent, null, null);
+        }
 
+        UpdateUi(ent);
+    }
+
+    /// <summary>Links the disposal unit a full pile overflows into, or with null goes back to the nearest one.</summary>
+    public void SetOverflow(Entity<WGTidyMagnetComponent> ent, EntityUid? unit)
+    {
+        ent.Comp.OverflowUnit = unit;
+        ent.Comp.NextUnitSearch = TimeSpan.Zero;
         UpdateUi(ent);
     }
 
@@ -117,6 +136,8 @@ public sealed partial class WGTidyMagnetSystem
         ent.Comp.Target = target;
         ent.Comp.TargetTile = target == null ? tile : null;
         ent.Comp.TargetLost = false;
+        ent.Comp.NearestUnit = null;
+        ent.Comp.NextUnitSearch = TimeSpan.Zero;
         ReleaseAll(ent.Comp);
         ent.Comp.Ready.Clear();
         ent.Comp.NextScan = _timing.CurTime;
@@ -133,6 +154,9 @@ public sealed partial class WGTidyMagnetSystem
         var found = TryComp<MapGridComponent>(xform.GridUid, out var grid) &&
                     FindTarget((ent.Owner, ent.Comp, xform), (xform.GridUid.Value, grid), out target);
         var hull = CompOrNull<WGHullTidyMagnetComponent>(ent);
+        var unit = found && target.Kind is TidyTargetKind.Floor or TidyTargetKind.Surface
+            ? FindUnit((ent.Owner, ent.Comp, xform), (xform.GridUid!.Value, grid!), target, _timing.CurTime)
+            : null;
         _ui.SetUiState(ent.Owner, WGTidyMagnetUiKey.Key, new WGTidyMagnetState(
             ent.Comp.Settings.Clone(),
             ent.Comp.Status,
@@ -140,10 +164,16 @@ public sealed partial class WGTidyMagnetSystem
             found ? target.Coordinates.Position : null,
             ent.Comp.MaxReach,
             hull != null,
-            hull?.PassEnd != null));
+            hull?.PassEnd != null,
+            unit is { } name ? Name(name) : null,
+            ent.Comp.OverflowUnit != null,
+            ServerSet));
     }
 
-    /// <summary>A multitool used on a magnet remembers it for the next click.</summary>
+    /// <summary>
+    /// A multitool used on a magnet remembers it, and the next click links the target. Used on it again, the next click
+    /// links the disposal unit for the overflow; a third time, it forgets the magnet.
+    /// </summary>
     private void OnInteractUsing(Entity<WGTidyMagnetComponent> ent, ref InteractUsingEvent args)
     {
         if (args.Handled || !_tool.HasQuality(args.Used, LinkQuality))
@@ -156,6 +186,7 @@ public sealed partial class WGTidyMagnetSystem
         var link = EnsureComp<WGTidyMagnetLinkComponent>(args.Used);
         link.Magnet = ent;
         link.Expires = _timing.CurTime + LinkTime;
+        link.Overflow = false;
         _popup.PopupEntity(Loc.GetString("wg-tidy-magnet-link-start"), ent, args.User);
     }
 
@@ -176,9 +207,16 @@ public sealed partial class WGTidyMagnetSystem
 
         args.Handled = true;
         var machine = ent.Comp.Magnet;
-        // Used on the magnet a second time, it forgets the magnet.
         if (args.Target == machine)
         {
+            if (!ent.Comp.Overflow)
+            {
+                ent.Comp.Overflow = true;
+                ent.Comp.Expires = _timing.CurTime + LinkTime;
+                _popup.PopupEntity(Loc.GetString("wg-tidy-magnet-link-overflow"), machine, args.User);
+                return;
+            }
+
             RemComp(ent, ent.Comp);
             _popup.PopupEntity(Loc.GetString("wg-tidy-magnet-link-cancelled"), machine, args.User);
             return;
@@ -204,10 +242,24 @@ public sealed partial class WGTidyMagnetSystem
             return;
         }
 
+        if (ent.Comp.Overflow && (linked == null || KindOfTarget(linked.Value) != TidyTargetKind.Disposal))
+        {
+            _popup.PopupEntity(Loc.GetString("wg-tidy-magnet-link-no-unit"), args.User, args.User);
+            return;
+        }
+
         if (!MayConfigure(machine, args.User))
             return;
 
+        var overflow = ent.Comp.Overflow;
         RemComp(ent, ent.Comp);
+        if (overflow)
+        {
+            SetOverflow((machine, magnet), linked);
+            _popup.PopupEntity(Loc.GetString("wg-tidy-magnet-linked-overflow", ("target", Name(linked!.Value))), args.User, args.User);
+            return;
+        }
+
         SetTarget((machine, magnet), linked, _map.LocalToTile(xform.GridUid.Value, grid, spot));
         _popup.PopupEntity(linked is { } target
                 ? Loc.GetString("wg-tidy-magnet-linked", ("target", Name(target)))

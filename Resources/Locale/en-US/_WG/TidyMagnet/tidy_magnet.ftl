@@ -7,6 +7,9 @@ wg-tidy-magnet-status-ready = Ready. It starts when you press Clear the Hull.
 wg-tidy-magnet-status-idle = Nothing to pick up.
 wg-tidy-magnet-status-working = It's moving things.
 wg-tidy-magnet-status-targetfull = [color=orange]It stopped: there's no room left where it puts things.[/color]
+wg-tidy-magnet-status-pilekept = [color=orange]It stopped: the pile is full, and nothing on it may go down a disposal unit.[/color]
+wg-tidy-magnet-status-nodisposal = [color=orange]It stopped: the pile is full, and no disposal unit in reach has room.[/color]
+wg-tidy-magnet-status-pilewatched = The pile is full. It waits until nobody stands beside it.
 wg-tidy-magnet-status-targetgone = [color=orange]It stopped: the place it puts things is gone or blocked. Link it again with a multitool.[/color]
 wg-tidy-magnet-status-targetlocked = [color=orange]It stopped: what it puts things in is locked.[/color]
 wg-tidy-magnet-status-shipmoving = Waiting for the ship to stand still.
@@ -25,6 +28,13 @@ wg-tidy-magnet-target-clear = Use the Tile in Front
 wg-tidy-magnet-target-clear-tooltip = Forgets the linked place and piles things on the floor in front of the machine.
 wg-tidy-magnet-pile = Largest Pile (items)
 wg-tidy-magnet-pile-tooltip = A rack, table or floor tile with this many items on it counts as full.
+wg-tidy-magnet-overflow = Send Overflow to Disposal
+wg-tidy-magnet-overflow-tooltip = When the pile is full, its least valuable item goes to a disposal unit to make room. IDs, cash, bought things and anything dear stay.
+wg-tidy-magnet-overflow-linked = Overflow: { $target }
+wg-tidy-magnet-overflow-nearest = Overflow: { $target } (nearest)
+wg-tidy-magnet-overflow-none = Overflow: no unit in reach
+wg-tidy-magnet-overflow-clear = Use the Nearest
+wg-tidy-magnet-overflow-clear-tooltip = Forgets the linked disposal unit. To link one, use a multitool on the magnet twice, then on the unit.
 
 wg-tidy-magnet-section-area = Area
 wg-tidy-magnet-shape = Shape
@@ -56,10 +66,17 @@ wg-tidy-magnet-kind-papers = Papers
 wg-tidy-magnet-kind-materials = Materials
 wg-tidy-magnet-kind-other = Everything Else
 
+wg-tidy-magnet-laser = Laser Trash
+wg-tidy-magnet-laser-tooltip = Destroys empty wrappers, bottles and other real trash where it lies. Off, they go on the pile.
+
+wg-tidy-magnet-server-set = The server sets some of these values itself right now.
 wg-tidy-magnet-preview = The outline in the world shows the area.
 wg-tidy-magnet-apply = Apply
 
 wg-tidy-magnet-link-start = Now use it on a rack, crate, disposal unit or floor tile.
+wg-tidy-magnet-link-overflow = Now use it on the disposal unit for a full pile's overflow.
+wg-tidy-magnet-link-no-unit = That isn't a disposal unit.
+wg-tidy-magnet-linked-overflow = A full pile now overflows into the { $target }.
 wg-tidy-magnet-link-cancelled = The multitool forgets the magnet.
 wg-tidy-magnet-link-other-grid = That isn't on the same ship or station as the magnet.
 wg-tidy-magnet-link-far = That's too far from the magnet. It reaches { $range } metres.

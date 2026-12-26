@@ -16,6 +16,22 @@
   - type: InteractionOutline
   - type: StationAiWhitelist
   - type: WGTidyMagnet
+    laserSound: &laserSound
+      path: /Audio/Weapons/Guns/Gunshots/laser.ogg
+      params:
+        volume: -4
+        variation: 0.08
+        maxDistance: 8
+    laserMuzzle: &laserMuzzle
+      sprite: Objects/Weapons/Guns/Projectiles/projectiles.rsi
+      state: muzzle_laser
+    laserBeam: &laserBeam
+      sprite: Objects/Weapons/Guns/Projectiles/projectiles.rsi
+      state: beam
+    laserHit: &laserHit
+      sprite: Objects/Weapons/Guns/Projectiles/projectiles.rsi
+      state: impact_laser
+    laserPuff: WGTidyMagnetPuff
   - type: ApcPowerReceiver
     powerLoad: 200
   - type: ExtensionCableReceiver
@@ -29,28 +45,23 @@
       enum.WGTidyMagnetUiKey.Key:
         type: WGTidyMagnetBoundUserInterface
   - type: Sprite
-    sprite: _WG/TidyMagnet/wall.rsi
-    layers: &layers
-    - state: off
+    sprite: Structures/Wallmounts/turret_controls.rsi
+    layers:
+    - state: base
       map: [ "enum.WGTidyMagnetLayers.Base" ]
-    - state: idle
+    - state: safe
       shader: unshaded
       visible: false
       map: [ "enum.WGTidyMagnetLayers.Screen" ]
   - type: Appearance
   - type: GenericVisualizer
-    visuals: &visuals
+    visuals:
       enum.WGTidyMagnetVisuals.State:
-        enum.WGTidyMagnetLayers.Base:
-          Off: { state: off }
-          Idle: { state: on }
-          Working: { state: on }
-          Full: { state: on }
         enum.WGTidyMagnetLayers.Screen:
           Off: { visible: false }
-          Idle: { visible: true, state: idle }
-          Working: { visible: true, state: working }
-          Full: { visible: true, state: full }
+          Idle: { visible: true, state: safe }
+          Working: { visible: true, state: stun }
+          Full: { visible: true, state: lethal }
   - type: Damageable
     damageContainer: StructuralInorganic
     damageModifierSet: Metallic
@@ -90,6 +101,14 @@
       lyingSeconds: 30
       wait: 2
       throughWalls: true
+      pileLimit: 30
+      laserTrash: false
+      overflow: false
+    laserSound: *laserSound
+    laserMuzzle: *laserMuzzle
+    laserBeam: *laserBeam
+    laserHit: *laserHit
+    laserPuff: WGTidyMagnetPuff
   - type: WGHullTidyMagnet
   - type: ApcPowerReceiver
     powerLoad: 200
@@ -101,12 +120,30 @@
       enum.WGTidyMagnetUiKey.Key:
         type: WGTidyMagnetBoundUserInterface
   - type: Sprite
-    sprite: _WG/TidyMagnet/hull.rsi
-    noRot: true
-    layers: *layers
+    sprite: _WG/AsteroidMining/Structures/ore_magnet.rsi
+    layers:
+    # A light tint, so it isn't taken for an ore magnet.
+    - state: off
+      color: "#d5e3bd"
+      map: [ "enum.WGTidyMagnetLayers.Base" ]
+    - state: glow
+      shader: unshaded
+      visible: false
+      map: [ "enum.WGTidyMagnetLayers.Screen" ]
   - type: Appearance
   - type: GenericVisualizer
-    visuals: *visuals
+    visuals:
+      enum.WGTidyMagnetVisuals.State:
+        enum.WGTidyMagnetLayers.Base:
+          Off: { state: off }
+          Idle: { state: on }
+          Working: { state: on }
+          Full: { state: on }
+        enum.WGTidyMagnetLayers.Screen:
+          Off: { visible: false }
+          Idle: { visible: false }
+          Working: { visible: true, color: "#ffffff" }
+          Full: { visible: true, color: "#ff5a4a" }
   - type: Rotatable
   - type: WiresPanel
   - type: Machine
@@ -150,6 +187,28 @@
   - type: StaticPrice
     price: 1200
     vendPrice: 5000
+
+# What is left over the spot for a moment when the laser destroys something. Clients spawn it themselves.
+- type: entity
+  id: WGTidyMagnetPuff
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: TimedDespawn
+    lifetime: 0.8
+  - type: Sprite
+    drawdepth: Effects
+    noRot: true
+    scale: 0.6, 0.6
+    layers:
+    - sprite: _WG/Fauna/Mobs/Shiptest/smoke.rsi
+      state: smoke
+      color: "#5a524d"
+      map: [ "enum.EffectLayers.Unshaded" ]
+  - type: EffectVisuals
+  - type: AnimationPlayer
+  - type: Tag
+    tags:
+    - HideContextMenu
 
 - type: guideEntry
   id: WGTidyMagnet

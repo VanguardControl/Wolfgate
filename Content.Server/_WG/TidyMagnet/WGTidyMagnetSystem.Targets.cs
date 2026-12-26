@@ -3,7 +3,6 @@ using Content.Server.Disposal.Unit;
 using Content.Server.Storage.Components;
 using Content.Server.Storage.EntitySystems;
 using Content.Shared._WG.TidyMagnet;
-using Content.Shared.Database;
 using Content.Shared.Disposal.Components;
 using Content.Shared.Item;
 using Content.Shared.Lock;
@@ -32,14 +31,12 @@ public sealed partial class WGTidyMagnetSystem
     /// <summary>How far from the middle of its tile an item is set down, in metres.</summary>
     private const float PileSpread = 0.2f;
 
-    private readonly HashSet<Entity<ItemComponent>> _pile = new();
-
     /// <summary>
     /// Finds the target and checks it can take anything at all. Returns what is wrong with it, or null. Without a link
     /// the target is the floor in front of the machine.
     /// </summary>
     private WGTidyMagnetStatus? CheckTarget(Entity<WGTidyMagnetComponent, TransformComponent> ent, Entity<MapGridComponent> grid,
-        out TidyTarget target)
+        TimeSpan now, out TidyTarget target)
     {
         var magnet = ent.Comp1;
         if (!FindTarget(ent, grid, out target))
@@ -54,7 +51,14 @@ public sealed partial class WGTidyMagnetSystem
              _turf.IsTileBlocked(floor, CollisionGroup.Impassable)))
             return WGTidyMagnetStatus.TargetGone;
 
-        return IsFull(magnet, target) ? WGTidyMagnetStatus.TargetFull : null;
+        // A full pile isn't the end: trash is still destroyed, and the overflow makes room.
+        if (target.Kind is TidyTargetKind.Floor or TidyTargetKind.Surface)
+        {
+            target = target with { Pile = PileAt(grid, target.Tile, now) };
+            return null;
+        }
+
+        return IsFull(target) ? WGTidyMagnetStatus.TargetFull : null;
     }
 
     /// <summary>Finds the target. A linked one that was destroyed, picked up or taken off the grid is lost for good.</summary>
@@ -109,8 +113,8 @@ public sealed partial class WGTidyMagnetSystem
         return HasComp<PlaceableSurfaceComponent>(uid) ? TidyTargetKind.Surface : null;
     }
 
-    /// <summary>Whether the target has no room for anything more, counting what is on its way.</summary>
-    private bool IsFull(WGTidyMagnetComponent magnet, TidyTarget target)
+    /// <summary>Whether a container has no room for anything more.</summary>
+    private bool IsFull(TidyTarget target)
     {
         switch (target.Kind)
         {
@@ -123,25 +127,8 @@ public sealed partial class WGTidyMagnetSystem
                 var storage = Comp<StorageComponent>(target.Uid!.Value);
                 return _storage.GetCumulativeItemAreas((target.Uid.Value, storage)) >= storage.Grid.GetArea();
             default:
-                return PileCount(target) >= magnet.Settings.PileLimit;
+                return false;
         }
-    }
-
-    /// <summary>Items lying on the target's tile.</summary>
-    private int PileCount(TidyTarget target)
-    {
-        _pile.Clear();
-        _lookup.GetEntitiesInRange(_transform.ToMapCoordinates(target.Coordinates), 1f, _pile,
-            LookupFlags.Dynamic | LookupFlags.Sundries | LookupFlags.Approximate);
-        var count = 0;
-        foreach (var (item, _) in _pile)
-        {
-            var xform = Transform(item);
-            if (xform.ParentUid == target.Coordinates.EntityId && !xform.Anchored && xform.LocalPosition.Floored() == target.Tile)
-                count++;
-        }
-
-        return count;
     }
 
     /// <summary>Whether the target can take this item now, with the ones already on their way.</summary>
@@ -171,19 +158,19 @@ public sealed partial class WGTidyMagnetSystem
                     : TidyRoom.Full;
 
             default:
-                return PileCount(target) + coming >= magnet.Settings.PileLimit ? TidyRoom.Full : TidyRoom.Fits;
+                return target.Pile is { } pile && PileIsFull(magnet, pile) ? TidyRoom.Full : TidyRoom.Fits;
         }
     }
 
     /// <summary>Moves an item to the target in one step and shows it flying there.</summary>
-    private void Deliver(Entity<WGTidyMagnetComponent, TransformComponent> ent, TidyTarget target, EntityUid item)
+    private void Deliver(Entity<WGTidyMagnetComponent, TransformComponent> ent, TidyTarget target, EntityUid item,
+        WGTidyVerdict verdict, TimeSpan now)
     {
         var xform = Transform(item);
         var grid = target.Coordinates.EntityId;
         var from = _transform.ToCoordinates(grid, _transform.GetMapCoordinates(item, xform));
         var rotation = xform.LocalRotation;
-        var name = ToPrettyString(item);
-        var place = target.Uid is { } uid ? ToPrettyString(uid).ToString() : target.Coordinates.ToString();
+        var prototype = PrototypeOf(item);
 
         switch (target.Kind)
         {
@@ -209,10 +196,19 @@ public sealed partial class WGTidyMagnetSystem
                 _transform.SetCoordinates((item, xform, MetaData(item)), spot, Angle.Zero);
                 _physics.SetLinearVelocity(item, Vector2.Zero);
                 _physics.SetAngularVelocity(item, 0f);
+                // It has lain long enough on the floor, so it needn't again on the pile.
+                if (target.Pile is { } pile)
+                    pile.Items[item] = new WGTidySeen
+                    {
+                        Position = xform.LocalPosition,
+                        Since = now - LyingTime(ent.Comp1),
+                        Scan = pile.Scan,
+                        Verdict = verdict,
+                    };
                 break;
         }
 
-        _adminLog.Add(LogType.Action, LogImpact.Low, $"{ToPrettyString(ent.Owner):magnet} moved {name} to {place}");
+        Note(ent.Comp1, target.Kind == TidyTargetKind.Disposal ? WGTidyDeed.Disposed : WGTidyDeed.Moved, prototype, now);
         // A stack that joined another is gone, and there is nothing left to show.
         if (!TerminatingOrDeleted(item))
             _storage.PlayPickupAnimation(item, from, target.Coordinates, rotation);
@@ -236,5 +232,6 @@ public sealed partial class WGTidyMagnetSystem
     }
 
     /// <summary>A target found for one walk.</summary>
-    private readonly record struct TidyTarget(TidyTargetKind Kind, EntityUid? Uid, Vector2i Tile, EntityCoordinates Coordinates);
+    private readonly record struct TidyTarget(TidyTargetKind Kind, EntityUid? Uid, Vector2i Tile, EntityCoordinates Coordinates,
+        WGTidyPile? Pile = null);
 }

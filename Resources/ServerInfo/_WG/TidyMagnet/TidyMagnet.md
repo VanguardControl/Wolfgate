@@ -9,6 +9,10 @@
   ## On a Station
   An item that lies on the floor of its area for a minute is brought to the rack, crate or disposal unit the magnet is linked to. The minute starts again while somebody stands within two metres, so what you put down beside you stays there.
 
+  The pile holds 200 items. When it is full, the least valuable one goes down the nearest disposal unit to make room.
+
+  [color=orange]Real trash[/color] never gets that far: empty wrappers, bottles, cans, peels and cigarette butts are destroyed by laser where they lie. Anything sealed, filled or written on goes on the pile instead.
+
   Lost something by the cryotubes? Look on the rack at the east end of the hallway.
 
   ## On a Ship
@@ -19,11 +23,13 @@
   - It never takes anything from inside a ship, near another ship, station, wreck or asteroid, or within five metres of a person or body outside.
 
   ## Choosing Where Things Go
-  Use a [color=orange]multitool[/color] on the magnet, then on a rack, table, crate, disposal unit or floor tile. Without a link it uses the floor in front of it. If the place is full, locked or gone, the magnet stops and its screen shows a red cross.
+  Use a [color=orange]multitool[/color] on the magnet, then on a rack, table, crate, disposal unit or floor tile. Without a link it uses the floor in front of it. If the place is full, locked or gone, the magnet stops and shows a red light. Examine it to see why.
+
+  To choose the disposal unit for a full pile, use the multitool on the magnet [color=orange]twice[/color], then on the unit.
 
   ## What It Leaves Alone
   - Bodies, body parts and organs, and anything a player is in or could take over
   - Live explosives, mines, nuclear items and anything wanted for an objective
   - Anything held, dragged, bolted down, or lying on a table or conveyor
 
-  A magnet that fills a disposal unit also leaves ID cards, PDAs, deeds, cash, contraband, anything bought from a vendor, anything with something inside, and anything worth over 250 thalers.
+  A magnet never puts these down a disposal unit: ID cards, PDAs, deeds, cash, contraband, anything bought from a vendor, anything with something inside, and anything worth over 250 thalers.
