@@ -45,7 +45,11 @@ public abstract class WGReachTestBase : InteractionTest
   - type: GravityAffected
   - type: UserInterface
   - type: Examiner
+  - type: Sprite
+    sprite: Objects/Specific/Chemistry/syringe.rsi
+    state: syringe_base0
   - type: Inventory
+  - type: InventorySlots
   - type: ContainerContainer
 
 - type: entity
@@ -145,7 +149,7 @@ public abstract class WGReachTestBase : InteractionTest
                 made.Add(SEntMan.SpawnAtPosition(prototype, At(x + i % 5 * 0.04f, i % 7 * 0.04f)));
             }
         });
-        await RunTicks(20);
+        await RunTicks(10);
         return made;
     }
 

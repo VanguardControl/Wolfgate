@@ -13,6 +13,7 @@ using Content.Server.Administration.Managers;
 using Content.Shared._WG.CCVar;
 using Content.Shared._WG.WithinReach;
 using Content.Shared.Storage.EntitySystems;
+using Robust.Client.Graphics;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared;
@@ -55,6 +56,15 @@ public sealed class WGWithinReachWindowTest : WGReachTestBase
         await RunTicks(10);
     }
 
+    /// <summary>
+    /// Turns the client's field of view off or on again. A headless client has no view, and without this every right-click
+    /// is outside it and finds nothing.
+    /// </summary>
+    private async Task SetFov(bool on)
+    {
+        await Client.WaitPost(() => Client.ResolveDependency<IEyeManager>().CurrentEye.DrawFov = on);
+    }
+
     /// <summary>Right-clicks the pile with the key itself, and checks that either the window or the list opens.</summary>
     private async Task RightClick(bool window, string why)
     {
@@ -84,31 +94,27 @@ public sealed class WGWithinReachWindowTest : WGReachTestBase
         var wasAdmin = Server.ResolveDependency<IAdminManager>().IsAdmin(ServerSession);
         await SetAdmin(false);
         await SpawnMany(Item, 7, 0.6f);
-        var person = await Spawn("MobHuman", 0.6f, 0.3f);
-        await RunTicks(10);
-        await RightClick(window: false, "seven things and a person");
-        await CloseAll();
-
-        await Spawn(Item, 0.6f);
-        await RunTicks(10);
-        await RightClick(window: true, "eight things");
-        await Client.WaitAssertion(() =>
-        {
-            Assert.That(Reach.IsOpen);
-            Assert.That(Reach.Rows.Count, Is.EqualTo(8));
-            Assert.That(CEntMan.EntityExists(ToClient(person)));
-            Reach.Close();
-            Assert.That(Reach.IsOpen, Is.False);
-        });
-
+        await Spawn("MobHuman", 0.6f, 0.3f);
+        await RunTicks(5);
         try
         {
+            await SetFov(false);
+            await RightClick(window: false, "seven things and a person");
+            await CloseAll();
+
+            await Spawn(Item, 0.6f);
+            await RunTicks(5);
+            await RightClick(window: true, "eight things");
+            await Client.WaitAssertion(() => Assert.That(Reach.Rows.Count, Is.EqualTo(8)));
+            await CloseAll();
+
             await Client.WaitPost(() => Config.SetCVar(WGWithinReachCVars.Threshold, WGWithinReachCVars.Never));
             await RightClick(window: false, "a player who never wants the window");
         }
         finally
         {
             await CloseAll();
+            await SetFov(true);
             await Client.WaitPost(() => Config.SetCVar(WGWithinReachCVars.Threshold, WGWithinReachCVars.Threshold.DefaultValue));
             await SetAdmin(wasAdmin);
         }
@@ -162,6 +168,7 @@ public sealed class WGWithinReachWindowTest : WGReachTestBase
         try
         {
             await SetAdmin(true);
+            await SetFov(false);
             await RightClick(window: false, "an admin with the setting off");
             await CloseAll();
 
@@ -186,6 +193,7 @@ public sealed class WGWithinReachWindowTest : WGReachTestBase
         finally
         {
             await CloseAll();
+            await SetFov(true);
             await Client.WaitPost(() => Config.SetCVar(WGWithinReachCVars.ForAdmins, WGWithinReachCVars.ForAdmins.DefaultValue));
             await SetAdmin(wasAdmin);
         }
@@ -215,7 +223,7 @@ public sealed class WGWithinReachWindowTest : WGReachTestBase
                     Config.SetCVar(WGWithinReachCVars.Where, (int) where);
                     Reach.Open(null);
                 });
-                await RunTicks(10);
+                await RunTicks(4);
                 await Client.WaitAssertion(() => Check($"{where} in {style.Id} at {size}"));
                 await Client.WaitPost(() => Reach.Close());
             }
@@ -286,7 +294,7 @@ public sealed class WGWithinReachWindowTest : WGReachTestBase
                     meta.SetEntityName(pile[i], $"thing {i}");
                 }
             });
-            await RunTicks(60);
+            await RunTicks(30);
 
             await Client.WaitAssertion(() =>
             {

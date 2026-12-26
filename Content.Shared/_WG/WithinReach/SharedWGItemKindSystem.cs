@@ -67,8 +67,8 @@ public abstract partial class SharedWGItemKindSystem : EntitySystem
     [Dependency] private IPrototypeManager _prototypes = default!;
     [Dependency] private TagSystem _tags = default!;
 
-    /// <summary>How many prototypes are read in a tick. Reading a name takes a while, and there are many.</summary>
-    private const int ReadPerTick = 1000;
+    /// <summary>How many prototypes are read in a tick, so that no tick is long.</summary>
+    private const int ReadPerTick = 500;
 
     private static readonly ProtoId<TagPrototype> TrashTag = "Trash";
     private static readonly ProtoId<TagPrototype> SurgeryToolTag = "SurgeryTool";
@@ -159,7 +159,7 @@ public abstract partial class SharedWGItemKindSystem : EntitySystem
                 continue;
 
             var kinds = KindsOf(prototype);
-            var text = (prototype.Name, prototype.Description);
+            var text = TextOf(prototype);
             _byText[text] = _byText.TryGetValue(text, out var known) ? known & kinds : kinds;
             if (text.Description.Length > 0)
                 _byDescription[text.Description] = _byDescription.TryGetValue(text.Description, out known) ? known & kinds : kinds;
@@ -186,6 +186,15 @@ public abstract partial class SharedWGItemKindSystem : EntitySystem
     }
 
     /// <summary>
+    /// The name and description a prototype is written with. The localized ones are the same for nearly all, and working
+    /// them out for every item stalls the game for seconds.
+    /// </summary>
+    private static (string Name, string Description) TextOf(EntityPrototype prototype)
+    {
+        return (prototype.SetName ?? string.Empty, prototype.SetDesc ?? string.Empty);
+    }
+
+    /// <summary>
     /// The kinds of what an item says it is. A label changes the name and leaves the description, and one with neither of
     /// a prototype goes by its own prototype's.
     /// </summary>
@@ -195,7 +204,7 @@ public abstract partial class SharedWGItemKindSystem : EntitySystem
             _byDescription.TryGetValue(meta.EntityDescription, out kinds))
             return kinds;
 
-        return meta.EntityPrototype is { } prototype && _byText.TryGetValue((prototype.Name, prototype.Description), out kinds)
+        return meta.EntityPrototype is { } prototype && _byText.TryGetValue(TextOf(prototype), out kinds)
             ? kinds
             : WGItemKinds.None;
     }

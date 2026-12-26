@@ -287,7 +287,7 @@ public sealed class WGWithinReachTest : WGReachTestBase
         await RunTicks(5);
 
         await Ask(WGReachAction.Place, items, rack);
-        await RunSeconds(3f);
+        await RunSeconds(2f);
         Assert.That(Stored(bag), Is.Zero);
 
         await Client.WaitAssertion(() =>
@@ -309,7 +309,7 @@ public sealed class WGWithinReachTest : WGReachTestBase
         await RunTicks(5);
 
         await Ask(WGReachAction.Fill, new[] { other, wrench, crowbar }, belt);
-        await RunSeconds(3f);
+        await RunSeconds(1.5f);
         await Server.WaitAssertion(() => Assert.That(SEntMan.GetComponent<StorageComponent>(belt).Container.ContainedEntities,
             Is.EquivalentTo(new[] { wrench, crowbar })));
     }

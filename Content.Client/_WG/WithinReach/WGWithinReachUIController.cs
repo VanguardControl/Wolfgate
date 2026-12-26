@@ -143,7 +143,9 @@ public sealed partial class WGWithinReachUIController : UIController, IOnStateEn
         _others.Clear();
         _others.AddRange(entities.Where(uid => uid != user && !EntityManager.HasComponent<ItemComponent>(uid)));
         Open(spot);
-        return true;
+
+        // If the window shut again at once, the right-click still gets its list.
+        return IsOpen;
     }
 
     public void Toggle()
