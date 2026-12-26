@@ -1,0 +1,135 @@
+#nullable enable
+using System.Collections.Generic;
+using System.Numerics;
+using Content.IntegrationTests.Pair;
+using Content.Server._WG.Performance;
+using Content.Shared._WG.CCVar;
+using Robust.Shared.EntitySerialization.Systems;
+using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
+using Robust.Shared.Utility;
+
+namespace Content.IntegrationTests.Tests._WG.Performance;
+
+/// <summary>A grid loaded over many ticks comes out as one loaded in a single call, and one given up leaves nothing.</summary>
+[TestFixture]
+[TestOf(typeof(WGGridLoadSystem))]
+public sealed class WGGridLoadTest
+{
+    private static readonly ResPath Hull = new("/SharedMaps/_WG/Shipyard/Shuttles/Mieyo/dredger.yml");
+
+    [Test]
+    public async Task LoadsOverTicksAndLandsWhole()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var loads = server.System<WGGridLoadSystem>();
+        var map = await pair.CreateTestMap();
+
+        var expected = 0;
+        WGGridLoad load = default!;
+        await server.WaitAssertion(() =>
+        {
+            server.CfgMan.SetCVar(PerformanceCVars.GridLoadBudgetMs, 0.5f);
+            Assert.That(server.System<MapLoaderSystem>().TryLoadGrid(map.MapId, Hull, out var direct, offset: new Vector2(500f, 0f)), Is.True);
+            expected = entMan.GetComponent<TransformComponent>(direct!.Value.Owner).ChildCount;
+            entMan.DeleteEntity(direct.Value.Owner);
+            load = loads.Begin(Hull);
+        });
+
+        await Finish(pair, load);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(load.State, Is.EqualTo(WGGridLoadState.Done));
+            Assert.That(load.Ticks, Is.GreaterThan(5), "The load was not spread over ticks.");
+            var grid = load.Grid!.Value;
+            var holding = entMan.GetComponent<TransformComponent>(grid).MapUid!.Value;
+            Assert.That(entMan.GetComponent<MetaDataComponent>(grid).EntityPaused, Is.True, "It should wait on a paused map.");
+
+            Assert.That(loads.Place(load, new EntityCoordinates(map.MapUid, new Vector2(1000f, 0f))), Is.True);
+            Assert.That(entMan.Deleted(holding), Is.True, "The map it was built on was left behind.");
+            Assert.That(entMan.GetComponent<TransformComponent>(grid).MapUid, Is.EqualTo(map.MapUid));
+            Assert.That(entMan.GetComponent<TransformComponent>(grid).ChildCount, Is.EqualTo(expected));
+
+            foreach (var uid in Aboard(entMan, grid))
+            {
+                var meta = entMan.GetComponent<MetaDataComponent>(uid);
+                Assert.That(meta.EntityLifeStage, Is.EqualTo(EntityLifeStage.MapInitialized), entMan.ToPrettyString(uid).ToString());
+                Assert.That(meta.EntityPaused, Is.False, entMan.ToPrettyString(uid).ToString());
+            }
+
+            entMan.DeleteEntity(grid);
+            server.CfgMan.SetCVar(PerformanceCVars.GridLoadBudgetMs, PerformanceCVars.GridLoadBudgetMs.DefaultValue);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task GivenUpLoadLeavesNothing()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var loads = server.System<WGGridLoadSystem>();
+
+        var before = 0;
+        WGGridLoad load = default!;
+        await server.WaitPost(() =>
+        {
+            server.CfgMan.SetCVar(PerformanceCVars.GridLoadBudgetMs, 0.1f);
+            before = entMan.EntityCount;
+            load = loads.Begin(Hull);
+        });
+
+        for (var i = 0; i < 2000 && load.State != WGGridLoadState.Building; i++)
+        {
+            await Task.Delay(1);
+            await pair.RunTicksSync(1);
+        }
+
+        await pair.RunTicksSync(5);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(load.State, Is.EqualTo(WGGridLoadState.Building), "The load never got under way, or finished too soon to give up.");
+            Assert.That(entMan.EntityCount, Is.GreaterThan(before));
+            loads.Abort(load);
+            Assert.That(load.State, Is.EqualTo(WGGridLoadState.Failed));
+            Assert.That(loads.Pending, Is.Zero);
+            Assert.That(entMan.EntityCount, Is.EqualTo(before), "A load given up left entities behind.");
+            server.CfgMan.SetCVar(PerformanceCVars.GridLoadBudgetMs, PerformanceCVars.GridLoadBudgetMs.DefaultValue);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    // The file is parsed on the thread pool, in real time, so the ticks can't run ahead of it.
+    private static async Task Finish(TestPair pair, WGGridLoad load)
+    {
+        for (var i = 0; i < 20000 && !load.Finished; i++)
+        {
+            if (load.State == WGGridLoadState.Reading)
+                await Task.Delay(1);
+            await pair.RunTicksSync(1);
+        }
+    }
+
+    private static List<EntityUid> Aboard(IEntityManager entMan, EntityUid grid)
+    {
+        var found = new List<EntityUid>();
+        var pending = new Stack<EntityUid>();
+        pending.Push(grid);
+        while (pending.TryPop(out var parent))
+        {
+            var children = entMan.GetComponent<TransformComponent>(parent).ChildEnumerator;
+            while (children.MoveNext(out var child))
+            {
+                found.Add(child);
+                pending.Push(child);
+            }
+        }
+
+        return found;
+    }
+}

@@ -237,17 +237,13 @@ namespace Content.Shared.Chemistry.Reaction
         /// </summary>
         private bool ProcessReactions(Entity<SolutionComponent> soln, SortedSet<ReactionPrototype> reactions, ReactionMixerComponent? mixerComponent)
         {
-            HashSet<ReactionPrototype> toRemove = new();
             List<string>? products = null;
 
             // attempt to perform any applicable reaction
             foreach (var reaction in reactions)
             {
                 if (!CanReact(soln, reaction, mixerComponent, out var unitReactions))
-                {
-                    toRemove.Add(reaction);
-                    continue;
-                }
+                    continue; // WOLFGATE(Performance): went into a set nothing read, one made per call
 
                 products = PerformReaction(soln, reaction, unitReactions);
                 break;

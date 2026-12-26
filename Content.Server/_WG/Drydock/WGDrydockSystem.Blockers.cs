@@ -53,7 +53,9 @@ public sealed partial class WGDrydockSystem
         var consoles = EntityQueryEnumerator<WGDrydockConsoleComponent>();
         while (consoles.MoveNext(out var console, out var comp))
         {
-            UpdateUi(console, comp);
+            // A closed console catches up when opened.
+            if (_ui.IsUiOpen(console, WGDrydockConsoleUiKey.Key))
+                comp.NextRefresh = curTime;
         }
     }
 
