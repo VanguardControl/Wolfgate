@@ -1,6 +1,7 @@
 #nullable enable
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using Content.Client._WG.AHelpTickets;
 using Content.Client.UserInterface.Systems.Bwoink;
 using Content.IntegrationTests.Pair;
@@ -8,7 +9,10 @@ using Content.Server._WG.AHelpTickets;
 using Content.Server.Administration.Managers;
 using Content.Shared._WG.AHelpTickets;
 using Robust.Client.UserInterface;
+using Robust.Client.UserInterface.Controls;
+using Robust.Client.UserInterface.CustomControls;
 using Robust.Shared.Localization;
+using Robust.Shared.Maths;
 using Robust.Shared.Network;
 using Robust.Shared.Prototypes;
 using ClientBwoinkSystem = Content.Client.Administration.Systems.BwoinkSystem;
@@ -273,6 +277,73 @@ public sealed class AHelpTicketPanelTest
         clientBwoink.OnBwoinkTextMessageRecieved -= onReceived;
         await server.WaitPost(() => admins.ReAdmin(session));
         await pair.CleanReturnAsync();
+    }
+
+    /// <summary>At its smallest size, the window has room for all three columns: none reaches into the next or past the edge.</summary>
+    [Test]
+    public async Task ColumnsFitAtTheSmallestSize()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var client = pair.Client;
+        var ui = client.ResolveDependency<IUserInterfaceManager>();
+        var player = new NetUserId(Guid.NewGuid());
+        await client.WaitPost(() =>
+        {
+            var controller = ui.GetUIController<AHelpUIController>();
+            controller.EnsureUIHelper();
+            controller.Open(player);
+        });
+        await pair.RunTicksSync(5);
+
+        await client.WaitAssertion(() =>
+        {
+            var control = ((WGTicketAHelpUIHandler) ui.GetUIController<AHelpUIController>().UIHelper!).Control!;
+            Control root = control;
+            while (root is not DefaultWindow)
+                root = root.Parent!;
+
+            root.SetSize = root.MinSize;
+            root.Measure(root.MinSize);
+            root.Arrange(UIBox2.FromDimensions(Vector2.Zero, root.MinSize));
+
+            // The ticket and player column is the scrolled one with the action buttons.
+            var words = client.ResolveDependency<ILocalizationManager>().GetString("wg-ahelp-history-title");
+            Control info = Inside(control).OfType<Button>().Single(button => button.Text == words);
+            while (info is not ScrollContainer)
+                info = info.Parent!;
+
+            var list = control.TicketList.Parent!;
+            var chat = control.BwoinkArea.Parent!;
+            Assert.Multiple(() =>
+            {
+                AssertEndsBefore(list, chat.GlobalPosition.X, "The ticket list");
+                AssertEndsBefore(chat, info.GlobalPosition.X, "The chat");
+                AssertEndsBefore(info, control.GlobalPosition.X + control.Size.X, "The ticket and player column");
+            });
+        });
+
+        await client.WaitPost(() => ui.GetUIController<AHelpUIController>().UIHelper?.Close());
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Checks a column and each of its buttons against where the next column starts.</summary>
+    private static void AssertEndsBefore(Control column, float limit, string what)
+    {
+        Assert.That(column.GlobalPosition.X + column.Size.X, Is.LessThanOrEqualTo(limit + 1f), $"{what} is too wide.");
+        foreach (var button in Inside(column).OfType<ContainerButton>().Where(button => button.VisibleInTree))
+        {
+            Assert.That(button.GlobalPosition.X + button.Size.X, Is.LessThanOrEqualTo(limit + 1f), $"{what}: {(button as Button)?.Text ?? button.Name} is cut off.");
+        }
+    }
+
+    private static IEnumerable<Control> Inside(Control control)
+    {
+        foreach (var child in control.Children)
+        {
+            yield return child;
+            foreach (var deeper in Inside(child))
+                yield return deeper;
+        }
     }
 
     private static async Task WaitFor(TestPair pair, Func<bool> condition, string what)
