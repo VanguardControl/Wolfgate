@@ -1,6 +1,7 @@
 using Content.Server._WG.AiSight;
 using Content.Server.Power.EntitySystems;
 using Content.Shared._WG.AiCockpit;
+using Content.Shared._WG.AiCoreCell;
 using Content.Shared.Interaction;
 using Content.Shared.Lock;
 using Content.Shared.Power.Components;
@@ -23,12 +24,12 @@ public sealed partial class WGAiAnswerSystem : SharedWGAiAnswerSystem
     }
 
     /// <summary>
-    /// Why a click of an AI on something does nothing, or null if it does something, or if the AI isn't to know that the thing
-    /// is there.
+    /// Why a click of an AI on something does nothing, or null if it does something, or if the AI sleeps or isn't to know that
+    /// the thing is there.
     /// </summary>
     public WGAiRefusal? WhyNot(EntityUid ai, EntityUid target)
     {
-        if (TerminatingOrDeleted(target) || _sight.IsKeptFrom(ai, target))
+        if (TerminatingOrDeleted(target) || HasComp<WGAiAsleepComponent>(ai) || _sight.IsKeptFrom(ai, target))
             return null;
 
         // An AI that looks out of its core works nothing, whatever it clicks.

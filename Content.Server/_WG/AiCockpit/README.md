@@ -3,7 +3,7 @@
 Small helps for an AI at its controls. Each has a switch, all on.
 
 - **The ship answers back** (`WGAiAnswerSystem`, `wg.ai.answers`): a click an AI is refused writes the reason above the thing
-  for a second and a half: Needs Hands, No Camera, Wire Cut, No Power, Locked, Another Ship, Core Not Bolted. A click on
+  for a second and a half: Needs Hands, No Camera, Wire Cut, No Power, Locked, Another Ship, Core Loose. A click on
   somebody the AI isn't shown ([AiSight](../AiSight/README.md)) gets no answer. A locked helm has a line of its own.
 - **Find** (`WGAiFindSystem`, `wg.ai.find`): an action opens a search line. It finds rooms on the ship's nav map, machines
   that report to the AI, by their name or a word for their kind, and people by the name they show while a camera shows them.
@@ -11,6 +11,8 @@ Small helps for an AI at its controls. Each has a switch, all on.
 - **Free eye at the helm** (`WGAiFreeEyeSystem`, `wg.ai.free_eye`): the helm pins an AI's view. While it holds H (Free Eye at
   the Helm in the controls), its movement keys steer the view again and the ship's are let go of. It needs the helm's own
   view, not a hull camera.
+
+An AI that sleeps, as its core has no power ([AiCoreCell](../AiCoreCell/README.md)), has none of the three, and Find closes.
 
 Nothing is saved.
 

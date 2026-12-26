@@ -9,6 +9,7 @@ using Content.Shared._ES.TileFires;
 using Content.Shared._Mono.Company;
 using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._Rat.Overwatch;
+using Content.Shared._WG.AiCoreCell;
 using Content.Shared._WG.Cyborgs;
 using Content.Shared._WG.NpcCrew;
 using Content.Shared._WG.RMCCore.Stealth;
@@ -512,11 +513,12 @@ public sealed partial class WGAiAlarmSystem : EntitySystem
 
     /// <summary>
     /// Raises an alarm nothing on the ship is behind. It has no place, says one of whatever it is, and doesn't wait for the
-    /// quiet time. False for an AI that has no board yet.
+    /// quiet time. False for an AI that has no board yet, or
+    /// sleeps.
     /// </summary>
     public bool WGFalseAlarm(EntityUid ai, WGAiAlarmKind kind, ICommonSession session)
     {
-        if (!TryComp<WGAiAlarmsComponent>(ai, out var comp))
+        if (HasComp<WGAiAsleepComponent>(ai) || !TryComp<WGAiAlarmsComponent>(ai, out var comp))
             return false;
 
         Raise(comp, kind, null);

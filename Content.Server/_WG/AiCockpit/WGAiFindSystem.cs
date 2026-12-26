@@ -4,6 +4,7 @@ using Content.Server._WG.AiSight;
 using Content.Server._WG.Cyborgs;
 using Content.Shared._Rat.Overwatch;
 using Content.Shared._WG.AiCockpit;
+using Content.Shared._WG.AiCoreCell;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Pinpointer;
@@ -56,6 +57,7 @@ public sealed partial class WGAiFindSystem : EntitySystem
     {
         base.Initialize();
         SubscribeLocalEvent<StationAiHeldComponent, WGAiFindActionEvent>(OnAction);
+        SubscribeLocalEvent<WGAiAsleepComponent, ComponentStartup>(OnAsleep);
         Subs.BuiEvents<StationAiHeldComponent>(WGAiFindUiKey.Key, subs =>
         {
             subs.Event<WGAiFindMessage>(OnFind);
@@ -76,10 +78,22 @@ public sealed partial class WGAiFindSystem : EntitySystem
             return;
         }
 
+        if (_stationAi.WGLooksFromCore(ent))
+        {
+            _popup.PopupCursor(Loc.GetString("wg-ai-find-no-ship"), ent, PopupType.MediumCaution);
+            return;
+        }
+
         if (!_ui.TryToggleUi(ent.Owner, WGAiFindUiKey.Key, ent.Owner))
             return;
 
         _ui.SetUiState(ent.Owner, WGAiFindUiKey.Key, new WGAiFindState(string.Empty, new List<WGAiFound>()));
+    }
+
+    /// <summary>An AI that falls asleep has nothing left to search.</summary>
+    private void OnAsleep(Entity<WGAiAsleepComponent> ent, ref ComponentStartup args)
+    {
+        _ui.CloseUi(ent.Owner, WGAiFindUiKey.Key);
     }
 
     private void OnClosed(Entity<StationAiHeldComponent> ent, ref BoundUIClosedEvent args)

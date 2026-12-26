@@ -18,6 +18,7 @@ public sealed partial class WGAiFreeEyeSystem : EntitySystem
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private MoverController _mover = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private SharedStationAiSystem _stationAi = default!;
 
     public override void Initialize()
     {
@@ -41,6 +42,7 @@ public sealed partial class WGAiFreeEyeSystem : EntitySystem
     {
         if (!_cfg.GetCVar(AiCockpitCVars.FreeEye)
             || !HasComp<StationAiHeldComponent>(ai)
+            || _stationAi.WGLooksFromCore(ai)
             || CompOrNull<PilotComponent>(ai)?.Console == null
             || CompOrNull<ShuttleCameraComponent>(ai) is { View: not ShuttleCameraView.Helm }
             || !TryComp<PausedPilotingRelayComponent>(ai, out var paused)

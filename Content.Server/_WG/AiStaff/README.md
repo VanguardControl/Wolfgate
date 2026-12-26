@@ -4,7 +4,7 @@ What staff can do to an AI, and the log of what AIs do. Right-click an AI's core
 (`WGAiStaffSystem`):
 
 - **Voice in the Wires** writes a line to that AI alone, under any name or none.
-- **False Reading** raises a breach, fire, power or boarding alarm on its board with nothing behind it.
+- **False Reading** raises a breach, fire, power or boarding alarm on its board with nothing behind it, unless it sleeps.
 - **Ring Its Bell** plays a bell to it with nobody there.
 
 All of it goes to the admin log group `WGShipAi`, along with every bolt, shock and emergency access an AI sets and every

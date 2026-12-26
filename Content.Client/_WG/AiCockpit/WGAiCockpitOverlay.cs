@@ -1,8 +1,10 @@
 using System.Numerics;
 using Content.Client._WG.Stylesheets;
 using Content.Client.Stylesheets;
+using Content.Shared._WG.AiCoreCell;
 using Content.Shared._WG.CCVar;
 using Robust.Client.Graphics;
+using Robust.Client.Player;
 using Robust.Client.ResourceManagement;
 using Robust.Client.UserInterface;
 using Robust.Shared.Configuration;
@@ -18,6 +20,7 @@ public sealed partial class WGAiCockpitOverlay : Overlay
     [Dependency] private IEntityManager _entities = default!;
     [Dependency] private IEyeManager _eye = default!;
     [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private IPlayerManager _player = default!;
     [Dependency] private IResourceCache _resources = default!;
     [Dependency] private IUserInterfaceManager _ui = default!;
 
@@ -41,6 +44,9 @@ public sealed partial class WGAiCockpitOverlay : Overlay
 
     protected override bool BeforeDraw(in OverlayDrawArgs args)
     {
+        if (_entities.HasComponent<WGAiAsleepComponent>(_player.LocalEntity))
+            return false;
+
         return args.Space == OverlaySpace.WorldSpace ? _answers.Trail != null : _answers.Refusals.Count > 0;
     }
 

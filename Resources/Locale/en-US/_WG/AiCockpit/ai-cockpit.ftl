@@ -7,6 +7,7 @@ wg-ai-find-search = Search
 wg-ai-find-none = Nothing on this ship goes by that.
 wg-ai-find-gone = Your view can't go there now.
 wg-ai-find-off = Find is switched off.
+wg-ai-find-no-ship = Find searches your ship. Your core has to be wrenched down and have power.
 
 # Other words each kind of machine is found by.
 wg-ai-find-words-other = machine
@@ -30,7 +31,7 @@ wg-ai-refusal-wirecut = Wire Cut
 wg-ai-refusal-nopower = No Power
 wg-ai-refusal-locked = Locked
 wg-ai-refusal-othership = Another Ship
-wg-ai-refusal-coreloose = Core Not Bolted
+wg-ai-refusal-coreloose = Core Loose
 
 wg-ai-free-eye-camera = Switch the helm back to your own view first.
 ui-options-function-wg-ai-free-eye = Free Eye at the Helm (Hold)

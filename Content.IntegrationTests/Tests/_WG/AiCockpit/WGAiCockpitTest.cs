@@ -3,17 +3,20 @@ using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Tests._WG.Cyborgs;
 using Content.Server._WG.AiCockpit;
+using Content.Server._WG.AiCoreCell;
 using Content.Server._WG.AiStaff;
 using Content.Server._WG.Cyborgs;
 using Content.Server.Power.EntitySystems;
 using Content.Server.Shuttles.Components;
 using Content.Server.Shuttles.Systems;
 using Content.Shared._WG.AiCockpit;
+using Content.Shared._WG.AiCoreCell;
 using Content.Shared._WG.Cyborgs;
 using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Systems;
 using Content.Shared.Shuttles.Components;
 using Content.Shared.Silicons.StationAi;
+using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
@@ -76,6 +79,63 @@ public sealed class WGAiCockpitTest
             Assert.That(entMan.System<SharedStationAiSystem>().TryGetCore(brain, out var core), Is.True);
             entMan.System<SharedTransformSystem>().Unanchor(core.Owner);
             Assert.That(answers.WhyNot(brain, crate), Is.EqualTo(WGAiRefusal.CoreLoose), "A loose core isn't given as the reason.");
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>An AI without power finds nothing, gets no answer to a click and no false alarm, until it has power again.</summary>
+    [Test]
+    public async Task AsleepAiHasNoHelpTest()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var answers = entMan.System<WGAiAnswerSystem>();
+        var cells = entMan.System<WGAiCoreCellSystem>();
+        var find = entMan.System<WGAiFindSystem>();
+        var staff = entMan.System<WGAiStaffSystem>();
+        var ui = entMan.System<SharedUserInterfaceSystem>();
+
+        EntityUid brain = default, core = default, crate = default;
+        WGAiFindSystem.Place machine = default;
+        await server.WaitPost(() =>
+        {
+            Floor(entMan, map, 10);
+            brain = WGAiTestHelpers.SpawnAi(entMan, At(map, 0.5f));
+            core = entMan.GetComponent<TransformComponent>(brain).ParentUid;
+            crate = entMan.SpawnAttachedTo("CrateGenericSteel", At(map, 5.5f));
+            entMan.System<PowerReceiverSystem>().SetNeedsPower(entMan.SpawnAttachedTo(Console, At(map, 3.5f)), false);
+            server.PlayerMan.SetAttachedEntity(pair.Player!, brain);
+        });
+        await pair.RunSeconds(3f);
+        await server.WaitAssertion(() =>
+        {
+            entMan.System<WGAiAlarmSystem>().Look();
+            machine = find.Find(brain, "computer").First();
+            Assert.That(ui.TryOpenUi(brain, WGAiFindUiKey.Key, brain), Is.True);
+            entMan.DeleteEntity(cells.CellOf(core)!.Value);
+        });
+        await pair.RunSeconds(3f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.HasComponent<WGAiAsleepComponent>(brain), Is.True, "Precondition: the AI sleeps.");
+            Assert.That(ui.IsUiOpen(brain, WGAiFindUiKey.Key), Is.False, "Find stays open over the sleep screen.");
+            Assert.That(find.Find(brain, "computer"), Is.Empty);
+            Assert.That(find.GoTo(brain, machine), Is.False);
+            Assert.That(answers.WhyNot(brain, crate), Is.Null, "An AI that sleeps is told about something it clicks.");
+            Assert.That(staff.FalseReading(brain, WGAiAlarmKind.Fire), Is.False, "An alarm reached an AI that sleeps.");
+
+            var containers = entMan.System<SharedContainerSystem>();
+            var cell = entMan.SpawnAttachedTo("PowerCellHyper", At(map, 1.5f));
+            Assert.That(containers.Insert(cell, containers.GetContainer(core, WGAiCoreCellComponent.Slot)), Is.True);
+        });
+        await pair.RunSeconds(3f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(find.Find(brain, "computer"), Is.Not.Empty, "Find didn't come back with the power.");
+            Assert.That(answers.WhyNot(brain, crate), Is.EqualTo(WGAiRefusal.NeedsHands));
+            server.PlayerMan.SetAttachedEntity(pair.Player!, null);
         });
         await pair.CleanReturnAsync();
     }
