@@ -1354,23 +1354,8 @@ public abstract partial class SharedStorageSystem : EntitySystem
             }
         }
 
-        for (var y = storageBounding.Bottom; y <= storageBounding.Top; y++)
-        {
-            for (var x = storageBounding.Left; x <= storageBounding.Right; x++)
-            {
-                for (var angle = startAngle; angle <= Angle.FromDegrees(360 - startAngle); angle += Math.PI / 2f)
-                {
-                    var location = new ItemStorageLocation(angle, (x, y));
-                    if (ItemFitsInGridLocation(itemEnt, storageEnt, location))
-                    {
-                        storageLocation = location;
-                        return true;
-                    }
-                }
-            }
-        }
-
-        return false;
+        // WOLFGATE(Performance): the same spots in the same order, with the stored items marked once and not asked about every square
+        return WGFindFreeSpot((storageEnt.Owner, storageEnt.Comp), (itemEnt.Owner, itemEnt.Comp), storageBounding, startAngle, out storageLocation);
     }
 
     /// <summary>
