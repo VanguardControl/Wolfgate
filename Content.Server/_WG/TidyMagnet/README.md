@@ -75,8 +75,9 @@ share a target: they share the count of its pile, so together they never pass th
 
 A pile is counted once per scan and the number kept up to date in between, so for a few seconds it doesn't know what people
 put there or took away. What people put on it counts at once, but goes to disposal only after the lying time. An
-item nothing gives a price, such as a demag or a sheet of paper, stays on the pile: its worth is unknown, not nothing. Only a
-price component that says 0 means 0. Nothing leaves the pile while somebody stands within `peopleRange` of it.
+item nothing gives a price, such as a demag or a written note, stays on the pile: its worth is unknown, not nothing. Only a
+price component that says 0 means 0, or a rule with `unpricedIsZero`: blank paper, loose playing cards, floor tiles and
+empty magazines. Nothing leaves the pile while somebody stands within `peopleRange` of it.
 
 `KindsOf` sorts items for the "What to Take" list and the rules. An item can be several kinds, such as an envelope, which is a paper and
 trash, and is only taken if all of them are on. Trash is whatever a trash bag picks up, sealed boxes and bottles included.

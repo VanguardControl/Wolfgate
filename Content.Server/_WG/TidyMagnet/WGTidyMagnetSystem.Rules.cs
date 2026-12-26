@@ -259,7 +259,7 @@ public sealed partial class WGTidyMagnetSystem
                 WGTidyAction.Pile => rule.Overflow,
                 _ => true,
             };
-            if (rule.Action != WGTidyAction.Pile || !mayDispose || trash || IsPriced(item, facts.Price))
+            if (rule.Action != WGTidyAction.Pile || !mayDispose || trash || rule.UnpricedIsZero || IsPriced(item, facts.Price))
                 return new WGTidyVerdict(rule.Action, mayDispose, facts.Price);
 
             // Nobody knows what it is worth, so it stays, or if the rules let it go, goes after everything with a price.
@@ -355,8 +355,10 @@ public sealed partial class WGTidyMagnetSystem
         if (!TryComp<SolutionContainerManagerComponent>(item, out var solutions))
             return true;
 
-        // Wrappers and butts have a taste for the species that can eat them, which is nothing to anybody else.
-        var taste = TryComp<FoodComponent>(item, out var food) && food.RequiresSpecialDigestion ? food.Solution : null;
+        // Wrappers, butts and paper have a taste for the species that can eat them, which is nothing to anybody else.
+        var taste = TryComp<FoodComponent>(item, out var food) && (food.RequiresSpecialDigestion || HasComp<PaperComponent>(item))
+            ? food.Solution
+            : null;
         foreach (var (name, solution) in _solutions.EnumerateSolutions(solutions))
         {
             if (name != taste && solution.Volume > 0)

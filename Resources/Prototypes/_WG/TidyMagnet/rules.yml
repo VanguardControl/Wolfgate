@@ -4,6 +4,7 @@
 #   action      Leave: it stays where it lies. Pile: it goes to the magnet's target.
 #               Dispose: straight into the disposal unit. Laser: destroyed on the spot.
 #   overflow    for Pile: whether a full pile may send it to the disposal unit (default true)
+#   unpricedIsZero  for Pile: without a price, it counts as worth 0 and goes first (default false)
 #   whitelist   tags or components of which it has one; blacklist: of which it has none
 #   prototypes  it is one of these
 #   kinds       it is of one of these kinds; onlyKinds: it is of no other kind (Clothing, Trash, Tools, Weapons, Food,
@@ -90,6 +91,43 @@
   - action: Pile
     overflow: false
     holdsItems: true
+
+  # Without a price, but worth nothing to anybody, so these go first. maxPrice keeps everything with a price out of here.
+  # Blank paper: nothing written and no stamp.
+  - action: Pile
+    unpricedIsZero: true
+    whitelist:
+      components:
+      - Paper
+    blacklist:
+      components:
+      - Blueprint
+      - NukeCodePaper
+      - TraitorCodePaper
+    usedUp: true
+    maxPrice: 0
+
+  # Playing cards outside a deck or hand, and floor tiles.
+  - action: Pile
+    unpricedIsZero: true
+    whitelist:
+      components:
+      - Card
+      - FloorTile
+    maxPrice: 0
+
+  # Empty magazines and ammunition boxes.
+  - action: Pile
+    unpricedIsZero: true
+    whitelist:
+      components:
+      - BallisticAmmoProvider
+    blacklist:
+      components:
+      - Gun
+      - Clothing
+    usedUp: true
+    maxPrice: 0
 
   # The rest may go when the pile is full, the cheapest first, up to this price. Unpriced things: see unpricedOverflow.
   - action: Pile

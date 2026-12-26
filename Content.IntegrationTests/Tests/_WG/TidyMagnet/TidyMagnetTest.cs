@@ -720,12 +720,14 @@ public sealed class TidyMagnetTest
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
         var map = await pair.CreateTestMap();
         var system = pair.Server.System<WGTidyMagnetSystem>();
-        EntityUid grid = default, unit = default, demag = default, clothes = default, shard = default, first = default, second = default, third = default;
+        EntityUid grid = default, unit = default, demag = default, clothes = default, shard = default, second = default, third = default;
+        EntityUid blank = default, note = default;
+        var first = new List<EntityUid>();
         Entity<WGTidyMagnetComponent> magnet = default;
         await pair.Server.WaitAssertion(() =>
         {
             (grid, magnet) = Station(pair, map.MapId);
-            magnet.Comp.Settings.PileLimit = 3;
+            magnet.Comp.Settings.PileLimit = 5;
             unit = Unit(pair, grid);
             demag = Drop(pair, grid, "Demag", Front.X + 0.5f, Front.Y + 0.5f);
             clothes = Drop(pair, grid, Clothes, Front.X + 0.5f, Front.Y + 0.5f);
@@ -733,22 +735,37 @@ public sealed class TidyMagnetTest
             Assert.That(system.Judge(magnet, demag).MayDispose, Is.False, "Nothing gives a demag a price.");
             Assert.That(system.Judge(magnet, shard), Is.EqualTo(new WGTidyVerdict(WGTidyAction.Pile, true, 0f)),
                 "A shard's price is 0 on purpose.");
+
+            // The rules name some unpriced things that are worth nothing.
+            blank = Drop(pair, grid, "Paper", Front.X + 0.5f, Front.Y + 0.5f);
+            note = Drop(pair, grid, "Paper", Front.X + 0.5f, Front.Y + 0.5f);
+            pair.Server.System<PaperSystem>().SetContent((note, pair.Server.EntMan.GetComponent<PaperComponent>(note)), "Meet me at the bar");
+            Assert.That(system.Judge(magnet, note).MayDispose, Is.False, "A written note should stay.");
+            foreach (var proto in new[] { "Paper", "CardSc2OfClubsBlack", "FloorTileItemSteel", "Magazine45_ACPPistolEmpty" })
+            {
+                var item = Drop(pair, grid, proto, 0.5f, 11.5f);
+                Assert.That(system.Judge(magnet, item), Is.EqualTo(new WGTidyVerdict(WGTidyAction.Pile, true, 0f)),
+                    $"{proto} should count as worth nothing.");
+                pair.Server.EntMan.DeleteEntity(item);
+            }
+
             // Unpriced as well, so the pile ends up with nothing that may go.
-            first = Drop(pair, grid, "Demag", 7.5f, 7.5f);
+            first.Add(Drop(pair, grid, "Demag", 7.5f, 7.5f));
+            first.Add(Drop(pair, grid, "Demag", 6.5f, 7.5f));
         });
-        await Settle(pair);
+        await pair.Server.WaitRunTicks(600);
 
         await pair.Server.WaitAssertion(() =>
         {
-            Assert.That(Inside(pair, unit), Is.EquivalentTo(new[] { shard }), "The item priced at 0 should go first.");
-            Assert.That(IsAt(pair, grid, first, Front), Is.True);
+            Assert.That(Inside(pair, unit), Is.EquivalentTo(new[] { shard, blank }), "What is worth 0 should go first.");
+            Assert.That(first.All(item => IsAt(pair, grid, item, Front)), Is.True);
             second = Drop(pair, grid, "Demag", 7.5f, 7.5f);
         });
         await Settle(pair);
 
         await pair.Server.WaitAssertion(() =>
         {
-            Assert.That(Inside(pair, unit), Is.EquivalentTo(new[] { shard, clothes }), "Then the one with a price.");
+            Assert.That(Inside(pair, unit), Is.EquivalentTo(new[] { shard, blank, clothes }), "Then the one with a price.");
             Assert.That(IsAt(pair, grid, second, Front), Is.True);
             third = Drop(pair, grid, "Demag", 7.5f, 7.5f);
         });
@@ -756,7 +773,8 @@ public sealed class TidyMagnetTest
 
         await pair.Server.WaitAssertion(() =>
         {
-            Assert.That(Inside(pair, unit), Has.Count.EqualTo(2), "Nothing unpriced should go.");
+            Assert.That(Inside(pair, unit), Has.Count.EqualTo(3), "No other unpriced thing should go.");
+            Assert.That(IsAt(pair, grid, note, Front), Is.True, "The written note should still be there.");
             Assert.That(TileOf(pair, third), Is.EqualTo(new Vector2i(7, 7)));
             Assert.That(magnet.Comp.Status, Is.EqualTo(WGTidyMagnetStatus.PileKept), "A pile of unpriced things is full for good.");
 

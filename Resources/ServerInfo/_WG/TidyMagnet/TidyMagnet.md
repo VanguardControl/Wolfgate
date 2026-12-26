@@ -32,4 +32,4 @@
   - Live explosives, mines, nuclear items and anything wanted for an objective
   - Anything held, dragged, bolted down, or lying on a table or conveyor
 
-  A magnet never puts these down a disposal unit: ID cards, PDAs, deeds, cash, contraband, anything bought from a vendor, anything with something inside, anything nobody has put a price on, and anything worth over 250 thalers.
+  A magnet never puts these down a disposal unit: ID cards, PDAs, deeds, cash, contraband, anything bought from a vendor, anything with something inside, most things nobody has put a price on, and anything worth over 250 thalers.

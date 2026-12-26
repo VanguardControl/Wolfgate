@@ -49,6 +49,10 @@ public sealed partial class WGTidyRule
     [DataField]
     public bool Overflow = true;
 
+    /// <summary>For Pile: an item nothing gives a price counts as worth 0, whatever unpricedOverflow says.</summary>
+    [DataField]
+    public bool UnpricedIsZero;
+
     /// <summary>Tags or components of which the item has one.</summary>
     [DataField]
     public EntityWhitelist? Whitelist;
