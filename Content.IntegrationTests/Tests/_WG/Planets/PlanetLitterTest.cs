@@ -1,11 +1,13 @@
 #nullable enable
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Tests._WG.Caverns;
 using Content.Server._WG.Planets;
 using Content.Server.Fluids.EntitySystems;
 using Content.Shared._WG.CCVar;
 using Content.Shared.Chemistry.Components;
+using Content.Shared.Maps;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
 using Robust.Shared.GameObjects;
@@ -111,7 +113,7 @@ public sealed class PlanetLitterTest
         var floor = new Vector2i(240, 40);
         EntityUid wild = default, indoors = default;
 
-        await CavernFixture.LoadChunks(pair, ground, bare, bare);
+        await CavernFixture.LoadChunks(pair, ground, bare, bare + new Vector2i(23, 23));
         await CavernFixture.LoadChunks(pair, ground, floor, floor);
         await LayTiles(pair, ground, floor - new Vector2i(2, 2), floor + new Vector2i(2, 2));
         await server.WaitRunTicks(pair.SecondsToTicks(2f));
@@ -120,8 +122,28 @@ public sealed class PlanetLitterTest
         {
             server.CfgMan.SetCVar(PlanetCVars.PuddleRetire, 1f);
             var spills = server.System<PuddleSystem>();
-            Assert.That(spills.TrySpillAt(new EntityCoordinates(ground, CavernFixture.TileCentre(bare)), new Solution("Slime", 10), out wild, false), Is.True);
-            Assert.That(spills.TrySpillAt(new EntityCoordinates(ground, CavernFixture.TileCentre(floor)), new Solution("Slime", 10), out indoors, false), Is.True);
+
+            // Dry ground with nothing on it, whatever this world grows here.
+            var maps = server.System<SharedMapSystem>();
+            var grid = em.GetComponent<MapGridComponent>(ground);
+            var tiles = server.ResolveDependency<ITileDefinitionManager>();
+            Vector2i? dry = null;
+            for (var x = 0; x < 24 && dry == null; x++)
+            for (var y = 0; y < 24 && dry == null; y++)
+            {
+                var index = bare + new Vector2i(x, y);
+                if (maps.TryGetTileRef(ground, grid, index, out var tile)
+                    && !tile.Tile.IsEmpty
+                    && tiles[tile.Tile.TypeId] is ContentTileDefinition { WGLiquidDepth: <= 0, WGBedDepth: <= 0, WGBasinDepth: <= 0 }
+                    && !maps.GetAnchoredEntities(ground, grid, index).Any())
+                    dry = index;
+            }
+
+            Assert.That(dry, Is.Not.Null, "Precondition: no dry, empty ground here.");
+            bare = dry!.Value;
+            // Blood, as TrySpillAt answers false for a reagent that spills through its own tile reaction, such as slime.
+            Assert.That(spills.TrySpillAt(new EntityCoordinates(ground, CavernFixture.TileCentre(bare)), new Solution("Blood", 10), out wild, false), Is.True);
+            Assert.That(spills.TrySpillAt(new EntityCoordinates(ground, CavernFixture.TileCentre(floor)), new Solution("Blood", 10), out indoors, false), Is.True);
             puddles.Sweep();
         });
 
