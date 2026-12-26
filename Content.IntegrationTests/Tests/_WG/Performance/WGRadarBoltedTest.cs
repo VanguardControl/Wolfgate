@@ -39,12 +39,14 @@ public sealed class WGRadarBoltedTest
         var xforms = server.System<SharedTransformSystem>();
         var pvs = server.System<PvsOverrideSystem>();
         var before = server.CfgMan.GetCVar(WGRadarCVars.MaxRequestHz);
+        var interval = server.CfgMan.GetCVar(WGRadarCVars.BoltedInterval);
         var map = await pair.CreateTestMap();
 
         EntityUid other = default, ourRadar = default, theirRadar = default, secret = default, plain = default, turned = default;
         await server.WaitPost(() =>
         {
             server.CfgMan.SetCVar(WGRadarCVars.MaxRequestHz, 30f);
+            server.CfgMan.SetCVar(WGRadarCVars.BoltedInterval, 0f);
             other = maps.CreateGridEntity(map.MapId).Owner;
             DrydockTest.SetFloor(pair, map.Grid, 5);
             DrydockTest.SetFloor(pair, other, 5);
@@ -89,10 +91,22 @@ public sealed class WGRadarBoltedTest
         await server.WaitPost(() => xforms.SetWorldPosition(other, new Vector2(9000f, 0f)));
         Assert.That(await Check(ourRadar, "After a ship left"), Is.EquivalentTo(new[] { Net(plain) }));
 
+        // With an interval, a client that holds nothing is still answered in full, and any other once it has passed.
+        await server.WaitPost(() => server.CfgMan.SetCVar(WGRadarCVars.BoltedInterval, 5f));
+        await Ask(pair, Net(ourRadar), true);
+        await server.WaitPost(() => entMan.GetComponent<RadarBlipComponent>(plain).Enabled = false);
+        Assert.That((await Ask(pair, Net(ourRadar), true)).Select(blip => blip.Uid), Does.Not.Contain(Net(plain)),
+            "A client that asks for everything waits for no interval.");
+        await pair.RunTicksSync(5 * server.Timing.TickRate + 1);
+        await server.WaitPost(() => entMan.GetComponent<RadarBlipComponent>(plain).Enabled = true);
+        Assert.That((await Ask(pair, Net(ourRadar), false)).Select(blip => blip.Uid), Does.Contain(Net(plain)),
+            "The interval passed and the bolted blips were not looked at again.");
+
         await server.WaitPost(() =>
         {
             entMan.DeleteEntity(other);
             server.CfgMan.SetCVar(WGRadarCVars.MaxRequestHz, before);
+            server.CfgMan.SetCVar(WGRadarCVars.BoltedInterval, interval);
         });
         await pair.CleanReturnAsync();
 
