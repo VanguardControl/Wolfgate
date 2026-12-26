@@ -9,8 +9,6 @@ namespace Content.Client.Verbs.UI;
 
 public sealed partial class VerbMenuElement
 {
-    /// <summary>When a press counts, in real time. Later than now for a row that was just put under the pointer.</summary>
-    public TimeSpan WgReadyAt;
 
     /// <summary>A row without a verb: an action that isn't on offer, or the opener of a submenu of its own.</summary>
     public VerbMenuElement(string name, string? icon) : base(string.Empty)

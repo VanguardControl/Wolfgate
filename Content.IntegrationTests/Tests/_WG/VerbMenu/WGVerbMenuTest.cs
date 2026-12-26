@@ -209,6 +209,168 @@ public sealed class WGVerbMenuTest : InteractionTest
         });
     }
 
+    /// <summary>A long late verb doesn't widen an open submenu, which would move it near the edge of the screen.</summary>
+    [Test]
+    public async Task ALongLateVerbKeepsTheWidth()
+    {
+        await OpenOnHuman();
+        VerbMenuElement opener = default!;
+        await Client.WaitPost(() =>
+        {
+            Verbs.AddServerVerbs(new List<Verb> { Late("a", VerbCategory.Insert) }, Verbs.OpenMenu!);
+            opener = Opener("a");
+            Context.OpenSubMenu(opener);
+        });
+        await RunTicks(5);
+
+        var width = 0f;
+        await Client.WaitPost(() =>
+        {
+            width = opener.SubMenu!.Width;
+            Verbs.AddServerVerbs(new List<Verb> { Late("a late verb with a name that is a good deal longer than the menu is wide", VerbCategory.Insert) }, Verbs.OpenMenu!);
+        });
+        await RunTicks(5);
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(width, Is.GreaterThan(0f));
+            Assert.That(opener.SubMenu!.Width, Is.EqualTo(width).Within(0.5f));
+            Context.Close();
+        });
+    }
+
+    /// <summary>Entering an open submenu with the keyboard calls off the closing that the pointer started.</summary>
+    [Test]
+    public async Task KeyboardKeepsASubMenuOpen()
+    {
+        await OpenOnHuman();
+        await Client.WaitAssertion(() =>
+        {
+            Verbs.AddServerVerbs(new List<Verb> { Late("late zebra", VerbCategory.Insert) }, Verbs.OpenMenu!);
+            var opener = Opener("late zebra");
+            for (var i = 0; i < 100 && !opener.KeySelected; i++)
+                Verbs.WgPressKey(Keyboard.Key.Down);
+            Assert.That(opener.KeySelected, "The row can't be reached with the arrows.");
+
+            Context.OpenSubMenu(opener);
+            try
+            {
+                UiMan.SetHovered(opener);
+                UiMan.SetHovered(null);
+                Assert.That(Verbs.WgPressKey(Keyboard.Key.Right));
+                Client.ResolveDependency<ITimerManager>().UpdateTimers(new FrameEventArgs(0.21f));
+                Assert.That(opener.SubMenu!.Visible, "The submenu closed after the keyboard went into it.");
+            }
+            finally
+            {
+                UiMan.SetHovered(null);
+                Context.Close();
+            }
+        });
+    }
+
+    /// <summary>However a late verb gets into the menu, it takes no press at first. What the player searches for does at once.</summary>
+    [Test]
+    public async Task EveryLateVerbWaits()
+    {
+        var config = Client.ResolveDependency<IConfigurationManager>();
+        var ran = 0;
+        try
+        {
+            await Client.WaitPost(() =>
+            {
+                var key = Client.System<WGVerbMenuSystem>().KeyOf(Late("late quick"));
+                config.SetCVar(WGVerbMenuCVars.QuickRows, $"WGVerbTargetPerson={key}");
+            });
+            await OpenOnHuman();
+            await Client.WaitAssertion(() =>
+            {
+                var menu = Verbs.OpenMenu!;
+                Verbs.AddServerVerbs(new List<Verb> { Late("early insert", VerbCategory.Insert), Late("early trick", VerbCategory.Tricks) }, menu);
+                var insert = Opener("early insert").SubMenu!;
+                var tricks = Opener("early trick").SubMenu!;
+                Top.Search.SetText("late", true);
+
+                Verbs.AddServerVerbs(new List<Verb>
+                {
+                    Late("late insert", VerbCategory.Insert),
+                    Late("late trick", VerbCategory.Tricks),
+                    Late("late plain", act: () => ran++),
+                    Late("late quick"),
+                }, menu);
+
+                Assert.Multiple(() =>
+                {
+                    Assert.That(Waits(insert.MenuBody, "late insert"), "A verb added to a submenu took a press at once.");
+                    Assert.That(Waits(tricks.MenuBody, "late trick"), "A verb added to the tricks took a press at once.");
+                    Assert.That(Waits(menu.MenuBody, "late plain"), "A verb added to the menu took a press at once.");
+                    Assert.That(Waits(menu.Results, "late plain"), "A verb added to a search took a press at once.");
+                    Assert.That(Top.Quick[0].Verb?.Text, Is.EqualTo("late quick"));
+                    Assert.That(Top.Quick[0].ReadyAt, Is.GreaterThan(CTiming.RealTime), "A quick button took a press at once.");
+                });
+
+                // Filled again from nothing, as when the client knew no verbs.
+                Context.WgClear(menu.MenuBody);
+                Verbs.AddServerVerbs(new List<Verb> { Late("late refill") }, menu);
+                Assert.That(Waits(menu.MenuBody, "late refill"), "A menu filled from nothing took a press at once.");
+
+                // Enter waits as well, and the player's own typing makes rows that don't.
+                Top.Search.SetText("nothing has this", true);
+                Verbs.AddServerVerbs(new List<Verb> { Late("nothing has this but one", act: () => ran += 100) }, menu);
+                Verbs.WgPressKey(Keyboard.Key.Down);
+                Verbs.WgPressKey(Keyboard.Key.Return);
+                Assert.That(ran, Is.Zero, "Enter ran an action that only just arrived.");
+
+                Top.Search.SetText("late plain", true);
+                Press(Row(menu.Results, "late plain"));
+                Assert.That(ran, Is.EqualTo(1), "A search the player typed has to answer at once.");
+            });
+        }
+        finally
+        {
+            await Client.WaitPost(() =>
+            {
+                config.SetCVar(WGVerbMenuCVars.QuickRows, string.Empty);
+                Context.Close();
+            });
+        }
+
+        bool Waits(Control list, string text) => Row(list, text).WgReadyAt > CTiming.RealTime;
+    }
+
+    /// <summary>Only smites that hurt nobody and are easily undone run without a question.</summary>
+    [Test]
+    public async Task SmitesAsk()
+    {
+        await Client.WaitAssertion(() =>
+        {
+            var system = Client.System<WGVerbMenuSystem>();
+            var entries = Client.ResolveDependency<IPrototypeManager>().EnumeratePrototypes<WGVerbEntryPrototype>();
+            Assert.Multiple(() =>
+            {
+                Assert.That(entries.Where(entry => entry.Confirm == false).Select(entry => entry.ID), Is.EquivalentTo(new[]
+                {
+                    "WGVerbSmiteCreamPie", "WGVerbSmiteZoomIn", "WGVerbSmiteFlipEye", "WGVerbSmiteRunWalkSwap",
+                }));
+                Assert.That(system.Asks(Smite("admin-smite-caveman-name")));
+                Assert.That(system.Asks(Smite("admin-smite-creampie-name")), Is.False);
+            });
+        });
+
+        Verb Smite(string name) => new() { Text = Loc(name).ToLowerInvariant(), Category = VerbCategory.Smite };
+    }
+
+    /// <summary>The row that opens the submenu with a verb in it.</summary>
+    private VerbMenuElement Opener(string text)
+    {
+        return Verbs.OpenMenu!.MenuBody.Children.OfType<VerbMenuElement>().Single(row => row.Verb == null && row.HasSubMenu
+            && row.SubMenu!.MenuBody.Children.OfType<VerbMenuElement>().Any(child => child.Verb?.Text == text));
+    }
+
+    private static VerbMenuElement Row(Control list, string text)
+    {
+        return list.Children.OfType<VerbMenuElement>().Single(row => row.Verb?.Text == text);
+    }
+
     /// <summary>Verbs that differ only by icon keep their own keys, and a key that fits several verbs fits none.</summary>
     [Test]
     public async Task VerbsWithoutTextNeverSwap()

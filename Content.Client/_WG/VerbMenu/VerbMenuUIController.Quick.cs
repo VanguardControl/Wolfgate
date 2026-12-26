@@ -80,6 +80,7 @@ public sealed partial class VerbMenuUIController
             var picture = verb.Icon != null ? EntityManager.System<SpriteSystem>().Frame0(verb.Icon) : null;
             icon = entry?.Icon ?? (picture == null ? icon : null);
             button.Display(shown, icon, picture, verb, verb.Message ?? shown);
+            button.ReadyAt = _context.WgNewRowsReadyAt;
         }
 
         top.SetEditing(_wgEditing);
@@ -121,7 +122,7 @@ public sealed partial class VerbMenuUIController
             return;
         }
 
-        if (button.Verb is not { } verb)
+        if (button.Verb is not { } verb || button.ReadyAt > _wgTiming.RealTime)
             return;
 
         if (!button.Asking && !verb.Disabled && _wgVerbs.Asks(verb))
@@ -146,7 +147,7 @@ public sealed partial class VerbMenuUIController
     /// </summary>
     private bool WgTakesPress(ContextMenuElement element, GUIBoundKeyEventArgs args)
     {
-        if (element is VerbMenuElement row && row.WgReadyAt > _wgTiming.RealTime)
+        if (element.WgReadyAt > _wgTiming.RealTime)
         {
             args.Handle();
             return true;

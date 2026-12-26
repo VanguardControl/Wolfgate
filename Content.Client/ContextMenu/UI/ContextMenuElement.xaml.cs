@@ -75,6 +75,9 @@ namespace Content.Client.ContextMenu.UI
 
         /// <summary>Whether the keyboard has picked this element. It looks hovered.</summary>
         public bool KeySelected;
+
+        /// <summary>When a press counts, in real time. Later than now for a row that was just put under the pointer.</summary>
+        public TimeSpan WgReadyAt;
         // WOLFGATE END
 
         /// <summary>

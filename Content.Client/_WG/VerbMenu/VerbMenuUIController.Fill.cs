@@ -358,6 +358,12 @@ public sealed partial class VerbMenuUIController
 
         AddChildCategories(category, menu);
         menu.MenuBody.Columns = category.Columns;
+
+        // The width late verbs will need is there from the start: a menu that widens near the edge of the screen moves.
+        if (category.IconsOnly)
+            menu.MenuBody.MinWidth = category.Columns * (ContextMenuElement.ElementHeight + 2 * ContextMenuElement.ElementMargin);
+        else
+            menu.SetFixedWidth(WgMenuWidth);
     }
 
     /// <summary>Adds a row that opens a category to a menu.</summary>

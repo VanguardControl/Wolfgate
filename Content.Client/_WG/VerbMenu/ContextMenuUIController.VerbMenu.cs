@@ -6,6 +6,19 @@ namespace Content.Client.ContextMenu.UI;
 
 public sealed partial class ContextMenuUIController
 {
+    /// <summary>
+    /// When rows added now start to take presses, in real time. Set while late rows are added, so none misses it; zero
+    /// otherwise, which is at once.
+    /// </summary>
+    public TimeSpan WgNewRowsReadyAt;
+
+    /// <summary>Calls off what the pointer has started: a submenu that is about to open, or to close.</summary>
+    public void WgCancelTimers()
+    {
+        CancelOpen?.Cancel();
+        CancelClose?.Cancel();
+    }
+
     /// <summary>Puts the root menu into the OS window the mouse is in, before it is opened.</summary>
     public void WgPlaceRootMenu()
     {
@@ -51,6 +64,7 @@ public sealed partial class ContextMenuUIController
         element.OnMouseExited += _ => OnMouseExited(element);
         element.OnKeyBindDown += args => OnKeyBindDown(element, args);
         element.ParentMenu = menu;
+        element.WgReadyAt = WgNewRowsReadyAt;
         body.AddChild(element);
         if (index is { } position && position < body.ChildCount - 1)
             element.SetPositionInParent(position);

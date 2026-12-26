@@ -210,46 +210,11 @@
   category: verb-categories-debug
   icon: trash
 
-# Smites that do no lasting harm. Every other smite asks first, so a new one does until it is listed here.
+# Smites that hurt nobody and are undone by washing, by the player's own keys or by the same smite again.
+# Every other smite asks first, so a new one does until it is listed here.
 - type: wgVerbEntry
   id: WGVerbSmiteCreamPie
   texts: [ admin-smite-creampie-name ]
-  category: verb-categories-smite
-  confirm: false
-
-- type: wgVerbEntry
-  id: WGVerbSmiteCatMaid
-  texts: [ admin-smite-maid-name ]
-  category: verb-categories-smite
-  confirm: false
-
-- type: wgVerbEntry
-  id: WGVerbSmiteCatEars
-  texts: [ admin-smite-nyanify-name ]
-  category: verb-categories-smite
-  confirm: false
-
-- type: wgVerbEntry
-  id: WGVerbSmiteKillSign
-  texts: [ admin-smite-kill-sign-name ]
-  category: verb-categories-smite
-  confirm: false
-
-- type: wgVerbEntry
-  id: WGVerbSmitePointingArrows
-  texts: [ admin-smite-anger-pointing-arrows-name ]
-  category: verb-categories-smite
-  confirm: false
-
-- type: wgVerbEntry
-  id: WGVerbSmiteBuffering
-  texts: [ admin-smite-buffering-name ]
-  category: verb-categories-smite
-  confirm: false
-
-- type: wgVerbEntry
-  id: WGVerbSmiteHeadstand
-  texts: [ admin-smite-headstand-name ]
   category: verb-categories-smite
   confirm: false
 
@@ -268,47 +233,5 @@
 - type: wgVerbEntry
   id: WGVerbSmiteRunWalkSwap
   texts: [ admin-smite-run-walk-swap-name ]
-  category: verb-categories-smite
-  confirm: false
-
-- type: wgVerbEntry
-  id: WGVerbSmiteSpeakBackwards
-  texts: [ admin-smite-speak-backwards-name ]
-  category: verb-categories-smite
-  confirm: false
-
-- type: wgVerbEntry
-  id: WGVerbSmiteDisarmProne
-  texts: [ admin-smite-disarm-prone-name ]
-  category: verb-categories-smite
-  confirm: false
-
-- type: wgVerbEntry
-  id: WGVerbSmiteSuperSpeed
-  texts: [ admin-smite-super-speed-name ]
-  category: verb-categories-smite
-  confirm: false
-
-- type: wgVerbEntry
-  id: WGVerbSmiteSuperSlip
-  texts: [ admin-smite-super-slip-name ]
-  category: verb-categories-smite
-  confirm: false
-
-- type: wgVerbEntry
-  id: WGVerbSmiteOmniAccent
-  texts: [ admin-smite-omni-accent-name ]
-  category: verb-categories-smite
-  confirm: false
-
-- type: wgVerbEntry
-  id: WGVerbSmiteCaveman
-  texts: [ admin-smite-caveman-name ]
-  category: verb-categories-smite
-  confirm: false
-
-- type: wgVerbEntry
-  id: WGVerbSmiteRemoveGravity
-  texts: [ admin-smite-remove-gravity-name ]
   category: verb-categories-smite
   confirm: false

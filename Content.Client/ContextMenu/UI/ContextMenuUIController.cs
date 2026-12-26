@@ -226,12 +226,7 @@ namespace Content.Client.ContextMenu.UI
         /// </summary>
         public void AddElement(ContextMenuPopup menu, ContextMenuElement element)
         {
-            element.OnMouseEntered += _ => OnMouseEntered(element);
-            element.OnMouseExited += _ => OnMouseExited(element);
-            element.OnKeyBindDown += args => OnKeyBindDown(element, args);
-            element.ParentMenu = menu;
-            menu.MenuBody.AddChild(element);
-            menu.InvalidateMeasure();
+            WgAddElement(menu, menu.MenuBody, element); // WOLFGATE(VerbMenu): one way in for every list of a menu
         }
 
         /// <summary>

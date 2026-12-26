@@ -25,6 +25,20 @@ public sealed partial class VerbMenuUIController
     /// </summary>
     public void AddServerVerbs(List<Verb>? verbs, ContextMenuPopup popup)
     {
+        // Set for whatever gets added below, by whichever way, so no late row takes a press meant for something else.
+        _context.WgNewRowsReadyAt = _wgTiming.RealTime + WgLateDelay;
+        try
+        {
+            WgAddServerVerbs(verbs, popup);
+        }
+        finally
+        {
+            _context.WgNewRowsReadyAt = TimeSpan.Zero;
+        }
+    }
+
+    private void WgAddServerVerbs(List<Verb>? verbs, ContextMenuPopup popup)
+    {
         // Verbs may be null if the server does not think we can see the target entity. This **should** not happen.
         if (verbs == null)
         {
@@ -93,9 +107,9 @@ public sealed partial class VerbMenuUIController
             foreach (var item in WgSort(rows))
             {
                 if (section is { Room.Count: > 0 })
-                    WgFillRoom(popup, section, WgMakeLateRow(item));
+                    WgFillRoom(popup, section, WgMakeRow(item));
                 else if (section != null && section == last)
-                    WgAppend(popup, section, WgMakeLateRow(item));
+                    WgAppend(popup, section, WgMakeRow(item));
                 else
                     left.Add((group, item));
             }
@@ -118,7 +132,7 @@ public sealed partial class VerbMenuUIController
                 section.Late = true;
             }
 
-            WgAppend(popup, section, WgMakeLateRow(item));
+            WgAppend(popup, section, WgMakeRow(item));
         }
 
         if (more.Count > 0)
@@ -127,19 +141,13 @@ public sealed partial class VerbMenuUIController
             section.Late = true;
             foreach (var item in more)
             {
-                WgAppend(popup, section, WgMakeLateRow(item));
+                WgAppend(popup, section, WgMakeRow(item));
             }
         }
 
         WgDropEmptyEnd(popup);
     }
 
-    private VerbMenuElement WgMakeLateRow(WgItem item)
-    {
-        var element = WgMakeRow(item);
-        element.WgReadyAt = _wgTiming.RealTime + WgLateDelay;
-        return element;
-    }
 
     /// <summary>Puts a row where room was kept, at exactly the height of that room.</summary>
     private void WgFillRoom(ContextMenuPopup popup, WgSection section, VerbMenuElement element)
@@ -224,6 +232,7 @@ public sealed partial class VerbMenuUIController
             if (verb.Category == null)
                 continue;
 
+            WgDelayOnlyVerb(verb.Category);
             if (WgIsTrick(verb))
             {
                 tricks.Add(verb);
@@ -239,6 +248,17 @@ public sealed partial class VerbMenuUIController
         {
             WgAddTricks(menu, tricks);
             WgSearchLate(menu, tricks);
+        }
+    }
+
+    /// <summary>Pressing a category with one verb runs that verb, so a late one that is alone in it delays the category too.</summary>
+    private void WgDelayOnlyVerb(VerbCategory category)
+    {
+        var tricks = WgIsTricks(category);
+        if (_wgCategories.TryGetValue(category.Text, out var row)
+            && CurrentVerbs.Count(verb => tricks ? WgIsTrick(verb) : verb.Category?.Text == category.Text) == 1)
+        {
+            row.WgReadyAt = _context.WgNewRowsReadyAt;
         }
     }
 

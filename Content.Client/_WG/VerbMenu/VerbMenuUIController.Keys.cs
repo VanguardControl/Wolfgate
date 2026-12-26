@@ -217,6 +217,8 @@ public sealed partial class VerbMenuUIController
         if (element.Disposed || element.MadeSubMenu is not { Visible: true } menu)
             return;
 
+        // The pointer may have just left the row this belongs to, or rest on another one.
+        _context.WgCancelTimers();
         WgSelect(menu, null);
         if (!menu.MenuBody.Children.Any(row => row is ConfirmationMenuElement))
             WgSelectNext(menu, 1);

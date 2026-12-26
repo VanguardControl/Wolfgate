@@ -38,8 +38,9 @@ A verb without an entry shows under the heading of its class; one with a categor
   from entries are only shown.
 - **Rows don't move.** The server's verbs arrive after the menu is open. They go into room kept for them (as many rows as
   came late the last time on that kind of entity), to the end of the last heading, or below everything else. An open
-  submenu stays open and gets its late verbs at the end. The menu's width is set, and once it is laid out it scrolls
-  instead of being pushed up from the edge of the screen. A late row ignores presses for a quarter of a second.
+  submenu stays open and gets its late verbs at the end. The width of the menu and its submenus is set, and once they are
+  laid out they scroll instead of being pushed from the edge of the screen. Whatever is added while the server's verbs
+  are put in ignores presses for a quarter of a second (`ContextMenuUIController.WgNewRowsReadyAt`).
 - **A quick button keeps its action.** A saved button is `e:` and the ID of its entry, so new wording or another language
   doesn't lose it, and Pull and Stop Pulling are one button. An action without an entry is saved by its class, category
   and text, or by its icon when it has no text. Without its verb a button is greyed, and also when its key fits several
@@ -109,6 +110,7 @@ A verb without an entry shows under the heading of its class; one with a categor
   - hovering only looks at a sub-menu that was already made
   - leaving an element doesn't make its sub-menu
   - in the OS window its menu is in
+  - one way in for every list of a menu
 - [`Content.Client/ContextMenu/UI/EntityMenuUIController.cs`](../../../Content.Client/ContextMenu/UI/EntityMenuUIController.cs)
   - takes the point the menu was asked for, which an entity stays listed for as well as for its own
   - the same answer as when the menu was opened; without FOV the check was turned on here instead of off

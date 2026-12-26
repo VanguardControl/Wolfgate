@@ -22,6 +22,9 @@ public sealed class WGVerbQuickButton : ContainerButton
     /// <summary>The verb on offer, or null while there is none.</summary>
     public Verb? Verb;
 
+    /// <summary>When a press counts, in real time. Later than now for a verb that only just arrived.</summary>
+    public TimeSpan ReadyAt;
+
     /// <summary>Whether the next press runs a verb that is asked about first.</summary>
     public bool Asking;
 
