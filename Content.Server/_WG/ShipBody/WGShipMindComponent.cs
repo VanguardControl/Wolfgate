@@ -31,6 +31,10 @@ public sealed partial class WGShipMindComponent : Component
     [ViewVariables]
     public TimeSpan LastThere;
 
+    /// <summary>Whether the ship has yet to fall asleep after its mind left.</summary>
+    [ViewVariables]
+    public bool StillAwake;
+
     /// <summary>When the ship's mind last did anything, and where it looked then.</summary>
     [ViewVariables]
     public TimeSpan LastActive;

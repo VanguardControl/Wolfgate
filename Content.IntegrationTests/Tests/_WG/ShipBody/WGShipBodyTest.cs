@@ -96,7 +96,7 @@ public sealed class WGShipBodyTest
                         Assert.That(WGFontAwesome.TryGetGlyph(gesture.Icon, out _), Is.True, $"{gesture.ID} has no icon {gesture.Icon}.");
                     }
 
-                    foreach (var track in gesture.Tracks.Where(track => track.Part <= WGGesturePart.Target))
+                    foreach (var track in gesture.Tracks.Where(entry => entry.Part <= WGGesturePart.Target))
                     {
                         CheckTrack(gesture, track);
                     }

@@ -265,7 +265,7 @@ public sealed partial class WGShipBodyPlayerSystem
             if (_glows.ContainsKey(uid) || !InView(uid))
                 continue;
 
-            var light = Spawn(GlowId, new EntityCoordinates(uid, Vector2.Zero));
+            var light = SpawnAttachedTo(GlowId, new EntityCoordinates(uid, Vector2.Zero));
             _glows[uid] = new HeldGlow { Light = light, Color = want.Color };
         }
 
