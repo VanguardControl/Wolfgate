@@ -29,7 +29,7 @@ namespace Content.IntegrationTests.Tests._WG.CyborgModules;
 /// </summary>
 [TestFixture]
 [TestOf(typeof(WGCyborgModuleSystem))]
-public sealed class CyborgModuleOwnershipTest
+public sealed partial class CyborgModuleOwnershipTest
 {
     [TestPrototypes]
     private const string Prototypes = @"
@@ -261,6 +261,9 @@ public sealed class CyborgModuleOwnershipTest
     private sealed class Bench
     {
         private TestPair _pair = default!;
+
+        public Robust.Shared.Map.EntityCoordinates Coords => _coords;
+        public EntityUid Grid => _map;
         private IServerPreferencesManager _prefs = default!;
         private EntityUid _map;
         private Robust.Shared.Map.EntityCoordinates _coords;

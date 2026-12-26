@@ -1,6 +1,6 @@
 wg-cyborg-modules-page-augments = Augments
 wg-cyborg-modules-page = Cyborg Modules
-wg-cyborg-modules-intro = Modules your character starts with when they play a cyborg. You pay once and keep them. They go in when the cyborg picks its type, in the order of the list, until its spare slots are full. A module is lost if it is sold or destroyed, if it is not in your cyborg at the end of the shift, or if the cyborg is dead then. Selling one here returns {$percent}% of its price.
+wg-cyborg-modules-intro = Your character starts with these modules when they play a cyborg. If they start as the AI of a ship, the modules go into that ship's cyborg. You pay once and keep them. They go in when the cyborg picks its type, in the order of the list, until its spare slots are full. You lose a module if it is sold or destroyed, or if it is not in your cyborg at the end of the shift. You lose them all if your cyborg is dead or someone else is in it then. Selling one here returns {$percent}% of its price.
 wg-cyborg-modules-type = Show for
 wg-cyborg-modules-type-tooltip = The page shows what fits this type. Your character can pick any type in the shift.
 wg-cyborg-modules-slots = Spare Slots ({$used}/{$slots})
@@ -29,7 +29,8 @@ wg-cyborg-modules-fit-noslot = No Spare Slot
 
 wg-cyborg-modules-left = Some of your modules did not go into this cyborg: {$modules}. You still own them.
 wg-cyborg-modules-left-entry = {$module} ({$reason})
+wg-cyborg-modules-spent = Your start modules are already in a cyborg this shift, so this character gets no second set.
 wg-cyborg-modules-removed = Your {$module} module is out of your cyborg. Put it back before the shift ends, or you lose it.
 wg-cyborg-modules-destroyed = {$name} lost cyborg modules that were sold or destroyed: {$modules}. You can buy them again in the character creator.
 wg-cyborg-modules-not-sold = You can't sell the {$module} module this shift, because it is not in a working cyborg of yours. You still own it for now.
-wg-cyborg-modules-lost = {$name} lost cyborg modules that were not in a working cyborg: {$modules}. You can buy them again in the character creator.
+wg-cyborg-modules-lost = {$name} lost cyborg modules that were not in a working cyborg of theirs: {$modules}. You can buy them again in the character creator.
