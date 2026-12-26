@@ -156,7 +156,7 @@ public sealed partial class WGCyborgModuleSystem : EntitySystem
     }
 
     /// <summary>Why a module doesn't fit, in a word or two.</summary>
-    public static string Reason(WGCyborgModuleFit fit)
+    public string Reason(WGCyborgModuleFit fit)
     {
         return Loc.GetString("wg-cyborg-modules-fit-" + fit.ToString().ToLowerInvariant());
     }
