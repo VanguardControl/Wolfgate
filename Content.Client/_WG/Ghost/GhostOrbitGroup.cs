@@ -7,7 +7,7 @@ public readonly record struct GhostOrbitRowKey(NetEntity Entity, string? Event)
 {
     public static GhostOrbitRowKey Of(GhostOrbitTarget target)
     {
-        return new GhostOrbitRowKey(target.Entity, target.Category == GhostOrbitCategory.Interest ? target.Name : null);
+        return new GhostOrbitRowKey(target.Entity, target.Category == GhostOrbitCategory.Interest ? target.EventKey ?? target.Name : null);
     }
 }
 

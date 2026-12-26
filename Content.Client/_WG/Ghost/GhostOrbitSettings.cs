@@ -19,10 +19,12 @@ public sealed class GhostOrbitSettings : PanelContainer
 
     private readonly GhostOrbitLook _look;
     private readonly IConfigurationManager _cfg;
-    private readonly bool _staff;
     private readonly Dictionary<GhostOrbitColumn, Button> _columns = new();
     private readonly Dictionary<WGLiveEventKind, Button> _kinds = new();
     private readonly List<(Label Value, Func<string> Read)> _steps = new();
+
+    /// <summary>Whether it was made for an admin, who has more columns to pick from.</summary>
+    public readonly bool Staff;
 
     /// <summary>The choice of what happens after a warp.</summary>
     public readonly OptionButton AfterWarp;
@@ -34,7 +36,7 @@ public sealed class GhostOrbitSettings : PanelContainer
     {
         _look = look;
         _cfg = cfg;
-        _staff = staff;
+        Staff = staff;
         PanelOverride = look.Glass;
         var scroll = new ScrollContainer { HScrollEnabled = false, ReturnMeasure = true, MaxHeight = TallestPanel, HorizontalExpand = true };
         AddChild(scroll);
@@ -83,9 +85,6 @@ public sealed class GhostOrbitSettings : PanelContainer
         column.AddChild(look.Key(Loc.GetString("wg-ghost-menu-table-reset"), () => Save(WGGhostMenuCVars.TableColumns, string.Empty)));
         column.AddChild(look.Key(Loc.GetString("wg-ghost-menu-reset-place"), resetPlace));
     }
-
-    /// <summary>Whether it was made for an admin, who has more columns to pick from.</summary>
-    public bool Staff => _staff;
 
     /// <summary>Shows the settings as they are, also when the options change them.</summary>
     protected override void EnteredTree()

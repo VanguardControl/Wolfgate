@@ -116,10 +116,10 @@ public sealed class GhostOrbitRow : PanelContainer
 
         (_present, _people) = Counted("users", skin.TextMuted);
         _top.AddLeading(_present);
-        _tag = look.Text(skin.Text, look.Mono);
-        _top.AddLeading(_tag);
         (_watched, _watchers) = Counted("eye", skin.NewEra);
         _top.AddLeading(_watched);
+        _tag = look.Text(skin.Text, look.Mono);
+        _top.AddLeading(_tag);
         _health = look.HealthBar(34);
         _top.AddChild(_health);
         _compass = new WGShipAdminCompass { Colour = skin.Accent };
@@ -141,6 +141,7 @@ public sealed class GhostOrbitRow : PanelContainer
         if (_ship is { Visible: true } ship)
             ship.Aim(view);
     }
+
     /// <summary>A small icon with a number beside it.</summary>
     private (BoxContainer Box, Label Number) Counted(string icon, Color color)
     {
@@ -194,9 +195,12 @@ public sealed class GhostOrbitRow : PanelContainer
 
         _about.Visible = target.Category == GhostOrbitCategory.Interest && !string.IsNullOrEmpty(target.Detail);
         _about.Text = _about.Visible ? target.Detail! : string.Empty;
-        if (_top.KeepRemark == person)
+
+        // How far a place is or how old an event matters as much as its name. A job or a ship's owner gives way to the name.
+        var keep = !person && target.Category != GhostOrbitCategory.Ship;
+        if (_top.KeepRemark != keep)
         {
-            _top.KeepRemark = !person;
+            _top.KeepRemark = keep;
             _top.InvalidateArrange();
         }
 
@@ -211,7 +215,7 @@ public sealed class GhostOrbitRow : PanelContainer
         GhostOrbitLook.Set(_tag, target.FactionTag ?? string.Empty);
         _watched.Visible = target.Followers > 0;
         GhostOrbitLook.Set(_watchers, target.Followers.ToString());
-        _look.SetHealth(_health, person ? target.Damage : target.Condition is { } whole ? 1f - whole : null);
+        _look.SetHealth(_health, person ? target.Damage : 1f - target.Condition);
         _button.ToolTip = Tip(target);
         _button.Edge = edge;
         _button.Inside = picked;
@@ -249,6 +253,7 @@ public sealed class GhostOrbitRow : PanelContainer
         if (away && ship is { } shown)
             _ship.Update(shown);
     }
+
     /// <summary>The mark of an event that can't wait. Its icon says what kind it is, this how pressing.</summary>
     private void ShowUrgency(GhostOrbitTarget target)
     {
@@ -445,7 +450,7 @@ public sealed class GhostOrbitShipLine : BoxContainer
         _name.Text = ship.Name;
         _distance.Text = _orbit.Model.DistanceTo(ship) is { } metres ? GhostOrbitLook.Distance(metres) : string.Empty;
         _distance.Visible = _distance.Text.Length > 0;
-        _look.SetHealth(_condition, ship.Condition is { } whole ? 1f - whole : null);
+        _look.SetHealth(_condition, 1f - ship.Condition);
         var tip = Loc.GetString("wg-ghost-orbit-ship-line-tooltip", ("ship", ship.Name));
         _button.ToolTip = ship.Condition is { } known
             ? string.Join("\n", tip, Loc.GetString("wg-ghost-orbit-tooltip-condition", ("percent", (int) MathF.Round(known * 100))))

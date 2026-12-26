@@ -156,7 +156,7 @@ public sealed class GhostOrbitBar : PanelContainer
     }
 }
 
-/// <summary>The clamps that hold the bar on the casing under it, drawn over the join. The futurist skin's are clear.</summary>
+/// <summary>The clamps that hold the bar on the casing over it, drawn over the join. The futurist skin's are clear.</summary>
 public sealed class GhostOrbitClamps : Control
 {
     private const float Inset = 18;
@@ -184,10 +184,10 @@ public sealed class GhostOrbitClamps : Control
         var width = clamp.Width * UIScale;
         var height = clamp.Height * UIScale;
         var origin = GlobalPixelPosition;
-        var upper = _upper.GlobalPixelRect;
-        var join = (upper.Bottom + _lower.GlobalPixelPosition.Y) / 2f - origin.Y;
-        var left = upper.Left - origin.X + Inset * UIScale;
-        var right = upper.Right - origin.X - Inset * UIScale - width;
+        var lower = _lower.GlobalPixelRect;
+        var join = (_upper.GlobalPixelRect.Bottom + lower.Top) / 2f - origin.Y;
+        var left = lower.Left - origin.X + Inset * UIScale;
+        var right = lower.Right - origin.X - Inset * UIScale - width;
         foreach (var x in new[] { left, right })
         {
             handle.DrawTextureRect(clamp, UIBox2.FromDimensions(x, join - height / 2f, width, height));

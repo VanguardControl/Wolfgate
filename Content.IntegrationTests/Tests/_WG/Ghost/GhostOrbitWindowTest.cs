@@ -12,6 +12,7 @@ using Content.Client.Voting.UI;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared._WG.CCVar;
 using Content.Shared._WG.Ghost;
+using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.GameObjects;
 
@@ -96,9 +97,9 @@ public sealed class GhostOrbitWindowTest : InteractionTest
             window.SetWide(true);
             window.Render();
             Assert.That(window.Table.Shown.Select(person => person.Entity), Is.EqualTo(new[] { Doctor, Captain }), "By name to begin with, without the ship.");
-            window.Table.SortBy(GhostOrbitTable.Column.Health);
+            window.Table.SortBy(GhostOrbitColumn.Health);
             Assert.That(window.Table.Shown.First().Entity, Is.EqualTo(Captain), "The worst hurt first.");
-            window.Table.SortBy(GhostOrbitTable.Column.Health);
+            window.Table.SortBy(GhostOrbitColumn.Health);
             Assert.That(window.Table.Shown.First().Entity, Is.EqualTo(Doctor), "Again turns it round.");
             window.Close();
         });
@@ -156,12 +157,83 @@ public sealed class GhostOrbitWindowTest : InteractionTest
             window.Render();
         });
         await RunTicks(5);
-        await Client.WaitPost(() => window.Table.SortBy(GhostOrbitTable.Column.Health));
+        await Client.WaitPost(() => window.Table.SortBy(GhostOrbitColumn.Health));
         await RunTicks(5);
         await Client.WaitAssertion(() =>
         {
             Assert.That(window.Table.Shown.First().Entity, Is.EqualTo(Captain), "The worst hurt comes first.");
             Assert.That(window.Table.Rows.Select(row => row.GlobalPosition.Y), Is.Ordered.Ascending, "The rows were sorted and stayed where they were.");
+            window.Close();
+        });
+    }
+
+    /// <summary>
+    /// With entries side by side there is no wide table, the entries do stand side by side, and a new size keeps the settings
+    /// open. Columns of the table that only staff may have stay away from anybody else.
+    /// </summary>
+    [Test]
+    public async Task SizesAndColumns()
+    {
+        var window = await OpenWithList(0f);
+        try
+        {
+            await Client.WaitAssertion(() =>
+            {
+                Client.CfgMan.SetCVar(WGGhostMenuCVars.TableColumns, "character,balance,health,job");
+                window.SetWide(true);
+                window.Render();
+                var headings = window.Table.Headings.Select(heading => heading.Column);
+                Assert.That(headings, Is.EqualTo(new[] { GhostOrbitColumn.Character, GhostOrbitColumn.Health, GhostOrbitColumn.Job }));
+                window.SetWide(false);
+
+                typeof(GhostOrbitWindow).GetMethod("ToggleSettings", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(window, null);
+                Client.CfgMan.SetCVar(WGGhostMenuCVars.TextScale, 1.2f);
+                var settings = (Control) typeof(GhostOrbitWindow).GetField("_settings", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
+                Assert.That(settings.ChildCount, Is.EqualTo(1), "A new text size shut the settings.");
+
+                Client.CfgMan.SetCVar(WGGhostMenuCVars.ListColumns, 2);
+                window.SetWide(true);
+                window.Render();
+                Assert.That(window.List.Visible, Is.True, "The table opened with two columns in the list.");
+            });
+            await RunTicks(5);
+            await Client.WaitAssertion(() =>
+            {
+                var rows = Hull(window).Rows.ToList();
+                Assert.That(rows[1].GlobalPosition.Y, Is.EqualTo(rows[0].GlobalPosition.Y).Within(0.5f));
+                Assert.That(rows[1].GlobalPosition.X, Is.GreaterThan(rows[0].GlobalPosition.X));
+            });
+        }
+        finally
+        {
+            await Client.WaitPost(() =>
+            {
+                Client.CfgMan.SetCVar(WGGhostMenuCVars.TableColumns, string.Empty);
+                Client.CfgMan.SetCVar(WGGhostMenuCVars.TextScale, 1f);
+                Client.CfgMan.SetCVar(WGGhostMenuCVars.ListColumns, 1);
+                window.Close();
+            });
+        }
+    }
+
+    /// <summary>A ship is on a line under its owner while they are elsewhere, and only then.</summary>
+    [Test]
+    public async Task AnOwnerAwayHasTheirShipBelow()
+    {
+        var window = await OpenWithList(0f);
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(Hull(window).Rows.All(row => row.Ship == null), Is.True, "The owner is aboard.");
+            var list = new List<GhostOrbitTarget>
+            {
+                new() { Entity = Ship, Name = "Marrow Lark", Category = GhostOrbitCategory.Ship, Hull = Ship, OwnerName = "Vera Holt", Owner = Captain, Condition = 0.5f },
+                new() { Entity = Captain, Name = "Vera Holt", Category = GhostOrbitCategory.Alive, Damage = 0f },
+            };
+            typeof(GhostOrbitSystem).GetMethod("OnTargets", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .Invoke(CEntMan.System<GhostOrbitSystem>(), new object[] { new GhostOrbitTargetsEvent(list) });
+            window.Render();
+            var captain = window.List.Sections.SelectMany(section => section.Rows).First(row => row.Target.Entity == Captain);
+            Assert.That(captain.Ship?.Target.Entity, Is.EqualTo(Ship));
             window.Close();
         });
     }
@@ -380,7 +452,8 @@ public sealed class GhostOrbitWindowTest : InteractionTest
             });
             await RunTicks(10);
             Assert.That(requests.OfType<GhostOrbitWarpEvent>().Select(warp => warp.Target), Is.EqualTo(new[] { Captain }),
-                "The step overruled a newer choice.");        }
+                "The step overruled a newer choice.");
+        }
         finally
         {
             await Server.WaitPost(() => SEntMan.EntityNetManager!.ReceivedSystemMessage -= Capture);

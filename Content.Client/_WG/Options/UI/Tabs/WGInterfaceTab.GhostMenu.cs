@@ -9,6 +9,10 @@ public sealed partial class WGInterfaceTab
 {
     private void WgAddGhostMenuOptions()
     {
+        Control.AddOptionPercentSlider(WGGhostMenuCVars.TextScale, GhostMenuTextSlider, GhostOrbitLook.MinTextScale, GhostOrbitLook.MaxTextScale);
+        Control.AddOptionSlider(WGGhostMenuCVars.IconSize, GhostMenuIconSlider, GhostOrbitLook.MinIcon, GhostOrbitLook.MaxIcon);
+        Control.AddOptionSlider(WGGhostMenuCVars.Spacing, GhostMenuSpacingSlider, 0, GhostOrbitLook.MaxSpacing);
+        Control.AddOptionSlider(WGGhostMenuCVars.ListColumns, GhostMenuColumnsSlider, 1, GhostOrbitLook.MaxColumns);
         Control.AddOptionDropDown(WGGhostMenuCVars.AfterWarp, GhostMenuAfterWarpDropDown,
             WgGhostMenuChoices("wg-ghost-menu-after-warp", GhostOrbitSettings.AfterWarpNames));
         Control.AddOptionCheckBox(WGGhostMenuCVars.KeepOpen, GhostMenuKeepOpenCheckBox);

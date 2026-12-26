@@ -104,6 +104,7 @@ public sealed class GhostOrbitListTest
             {
                 Assert.That(target.Username, Is.Null, $"{target.Name} carries a username.");
                 Assert.That(target.Playtime, Is.Null, $"{target.Name} carries a playtime.");
+                Assert.That(target.Balance, Is.Null, $"{target.Name} carries a bank balance.");
                 Assert.That(target.Antagonist, Is.False, $"{target.Name} is marked as an antagonist.");
                 Assert.That(target.AdminOnly, Is.False, $"{target.Name} is for admins only.");
             }

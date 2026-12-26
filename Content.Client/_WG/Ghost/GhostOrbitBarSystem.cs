@@ -40,6 +40,7 @@ public sealed partial class GhostOrbitBarSystem : EntitySystem
         _orbit.Changed += OnChanged;
         Subs.CVar(_cfg, WGGhostMenuCVars.AfterWarp, OnAfterWarp, true);
         Subs.CVar(_cfg, WolfgateCVars.UiStyle, OnSkin);
+        Subs.CVar(_cfg, WGGhostMenuCVars.TextScale, _ => Drop());
     }
 
     public override void Shutdown()

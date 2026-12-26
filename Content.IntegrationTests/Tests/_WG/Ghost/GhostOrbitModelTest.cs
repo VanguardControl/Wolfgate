@@ -71,6 +71,63 @@ public sealed class GhostOrbitModelTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>A faction's people stand by rank and then by name, hurt or not, with its ships after them.</summary>
+    [Test]
+    public async Task FactionsGoByRank()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        await pair.Client.WaitAssertion(() =>
+        {
+            NetEntity sheriff = new(30), zed = new(31), abe = new(32), ship = new(33);
+            var list = new List<GhostOrbitTarget>
+            {
+                new() { Entity = ship, Name = "Aardvark", Category = GhostOrbitCategory.Ship, Hull = ship, Faction = "Alpha League", FactionTag = "AL" },
+                new() { Entity = zed, Name = "Zed Poe", Category = GhostOrbitCategory.Alive, Order = -10, Faction = "Alpha League", FactionTag = "AL" },
+                new() { Entity = abe, Name = "Abe Lin", Category = GhostOrbitCategory.Alive, Order = -10, Faction = "Alpha League", FactionTag = "AL" },
+                new() { Entity = sheriff, Name = "Moe Vance", Category = GhostOrbitCategory.Dead, Order = -70, Faction = "Alpha League", FactionTag = "AL" },
+            };
+            var model = new GhostOrbitModel { Grouping = GhostMenuGrouping.Faction };
+            model.Set(new GhostOrbitTargetsEvent(list));
+            var group = model.Build().First(shown => shown.Rows.Any(row => row.Entity == zed));
+            Assert.That(group.Rows.Select(row => row.Entity), Is.EqualTo(new[] { sheriff, abe, zed, ship }));
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>An event the player looks at stays in the list after its end, last and marked as over, until they let go of it.</summary>
+    [Test]
+    public async Task AHeldEventOutlivesItsEnd()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        await pair.Client.WaitAssertion(() =>
+        {
+            var fight = new GhostOrbitTarget { Entity = Vera, Name = "Ship Fight", EventKey = "fight:1", Category = GhostOrbitCategory.Interest };
+            var other = new GhostOrbitTarget { Entity = Dax, Name = "Gathering", EventKey = "crowd:1", Category = GhostOrbitCategory.Interest };
+            var model = new GhostOrbitModel();
+            model.Set(new GhostOrbitTargetsEvent(new List<GhostOrbitTarget> { fight, other }));
+            model.Hold(fight);
+
+            var renamed = fight;
+            renamed.Name = "Bigger Ship Fight";
+            model.Set(new GhostOrbitTargetsEvent(new List<GhostOrbitTarget> { renamed, other }));
+            Assert.That(model.HeldIsOver, Is.False, "It only has another name.");
+
+            model.Set(new GhostOrbitTargetsEvent(new List<GhostOrbitTarget> { other }));
+            var rows = Events();
+            Assert.That(rows.Select(row => row.Name), Is.EqualTo(new[] { "Gathering", "Bigger Ship Fight" }));
+            Assert.That(model.IsOver(rows[1]), Is.True);
+            Assert.That(model.IsOver(rows[0]), Is.False);
+
+            model.Hold(null);
+            Assert.That(Events().Select(row => row.Name), Is.EqualTo(new[] { "Gathering" }), "Let go of, it leaves the list.");
+
+            List<GhostOrbitTarget> Events() => model.Build().Single(group => group.Key == GhostOrbitGroup.Events).Rows;
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>
     /// This Group is the group of the row that was clicked. Somebody with a live event of their own is toured with their
     /// ship, unless it was the event that was clicked.

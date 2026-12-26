@@ -157,7 +157,7 @@ public sealed class GhostOrbitSection : BoxContainer
         _jump.Visible = group.Jump.Valid;
         _hull = _orbit.Model.TryGet(group.Jump, out var hull) ? hull : null;
         _compass.Visible = _hull != null;
-        _look.SetHealth(_condition, _hull?.Condition is { } whole ? 1f - whole : null);
+        _look.SetHealth(_condition, 1f - _hull?.Condition);
         ShowOwner(group, open);
 
         _body.Visible = open;

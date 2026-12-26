@@ -19,18 +19,28 @@ A running vote stays in view: the dock starts under it, or the vote goes over a 
   shows; an admin's also finds the named warp points inside a place. Every word has to match something about a target: name, job, ship, faction or its tag, place,
   status, or username for an admin. Enter takes the best match, the arrow keys move and Escape closes. Buttons for
   faction, status and place combine.
-- **Rows.** A click warps and opens the row: health, ship, place, faction, who is watching, and buttons for their ship and
-  a pin. "Hurt" marks somebody whose health fell within the last half minute, by the lists the client was sent. Rows are
+- **Rows.** A click warps and unfolds the row itself: ship, place and faction where the row doesn't say them already, and
+  buttons for their ship, a pin and a ping. An arrow at the end of each row points at its target; the arrows are aimed every
+  frame, but only those in view, and without laying anything out again. A narrow dock cuts the job before the name. A ship its
+  owner isn't aboard stands on a line under them, with a bar for how whole it is (`ShipCondition` module). By faction, people
+  go by job weight as on a crew manifest, then by name. The pointer on an entry outlines its target in the ghost's own view,
+  only on the client and only if it is there to see. "Hurt" marks somebody whose health fell within the last half minute, by the lists the client was sent. Rows are
   kept from one update to the next, and nothing moves while the pointer is on the list.
-- **Now Watching.** A bar with whom the ghost orbits, Next, Previous, their ship and a pin. When the orbit ends it keeps
+- **Happening Now.** An event the player clicked stays after its end, marked as over, until they pick something else or fold it.
+- **Now Watching.** A bar at the foot of the dock with whom the ghost orbits, Next, Previous, their ship and a pin. When the orbit ends it keeps
   the name, with Resume. After a warp the menu stays open (the default) or folds up into the bar; or the bar has a place of
   its own above the ghost buttons. That and what Next goes through are behind the menu's gear and in Options >
   Wolfgate > Interface.
 - **Wide.** The table button turns the dock into a table of everybody that sorts by any column. Places keep their list.
-  It is as wide as the chat leaves room for.
+  It is as wide as the chat leaves room for. The settings say which columns it has, and dragging a heading moves its column.
+- **Sizes.** Text, icons, spacing and the number of columns in the list are settings, behind the gear and in the options, and
+  apply at once. With more than one column there is no wide table.
+- **Pings and the auto-observer.** The bullhorn and the binoculars beside the search box; the `GhostEvents` module does the
+  rest, with a request of its own that is far smaller than the list. While the auto-observer runs, a line says what it watches
+  and why, with Stop.
 
-**Admins** also get usernames under the names, also for the dead and the disconnected, with playtime, an antagonist mark, a
-Player Panel button, other admins' ghosts and admin-only warp points. The server puts these in the list for active admins
+**Admins** also get usernames under the names, also for the dead and the disconnected, with playtime, bank balance, an antagonist mark, buttons
+for the Player Panel, notes and admin help (each only with the permission its command needs), other admins' ghosts and admin-only warp points. The server puts these in the list for active admins
 only, and the client drops that list when they step down. Everybody else's list never has them. It also never links a ship
 to its owner by account, which would show that two characters are one player: their link needs a listed character with the
 name on the deed.
@@ -76,7 +86,7 @@ with or without NPCs, and gives each ghost that list without themselves, since a
 
 Entry points. Client: `GhostOrbitSystem` (requests, whom the ghost watches, chat links), `GhostOrbitModel` (grouping,
 search, order and tours, with no controls in it), `GhostOrbitWindow` (the dock), `GhostOrbitList` and `GhostOrbitTable`,
-`GhostOrbitBar` with `GhostOrbitBarSystem` for the separate one, and `GhostOrbitLook` (fonts, boxes and colours of the
+`GhostOrbitTableColumns` (its columns), `GhostOrbitBar` with `GhostOrbitBarSystem` for the separate one, and `GhostOrbitLook` (fonts, boxes and colours of the
 skin). Server: `GhostOrbitSystem` (the list and orbit requests) with `GhostOrbitSystem.Grouping.cs` (faction, place,
 owners, accounts and which events are live), `GhostOrbitSystem.Places.cs` (hulls, places and their sections), `GhostOrbitSystem.GameMode.cs` (the game loop's events) and
 `GhostOrbitSystem.LiveEvents.cs` (the rows of the `GhostEvents` module). Then `GhostInterestComponent`, and the server and
@@ -110,6 +120,7 @@ The lines show in the client console and in the launcher's `logs/client.stdout.l
 ### Server
 
 - [`Content.Server/_WG/Ghost/GhostNoticeSystem.cs`](GhostNoticeSystem.cs)
+- [`Content.Server/_WG/Ghost/GhostOrbitSystem.Condition.cs`](GhostOrbitSystem.Condition.cs)
 - [`Content.Server/_WG/Ghost/GhostOrbitSystem.cs`](GhostOrbitSystem.cs)
 - [`Content.Server/_WG/Ghost/GhostOrbitSystem.GameMode.cs`](GhostOrbitSystem.GameMode.cs)
 - [`Content.Server/_WG/Ghost/GhostOrbitSystem.Grouping.cs`](GhostOrbitSystem.Grouping.cs)
@@ -138,6 +149,8 @@ The lines show in the client console and in the launcher's `logs/client.stdout.l
 - [`Content.Client/_WG/Ghost/GhostOrbitDiagnosticsSystem.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitDiagnosticsSystem.cs)
 - [`Content.Client/_WG/Ghost/GhostOrbitFilter.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitFilter.cs)
 - [`Content.Client/_WG/Ghost/GhostOrbitGroup.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitGroup.cs)
+- [`Content.Client/_WG/Ghost/GhostOrbitHeading.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitHeading.cs)
+- [`Content.Client/_WG/Ghost/GhostOrbitLayout.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitLayout.cs)
 - [`Content.Client/_WG/Ghost/GhostOrbitLinkTag.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitLinkTag.cs)
 - [`Content.Client/_WG/Ghost/GhostOrbitList.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitList.cs)
 - [`Content.Client/_WG/Ghost/GhostOrbitLook.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitLook.cs)
@@ -147,7 +160,9 @@ The lines show in the client console and in the launcher's `logs/client.stdout.l
 - [`Content.Client/_WG/Ghost/GhostOrbitSection.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitSection.cs)
 - [`Content.Client/_WG/Ghost/GhostOrbitSettings.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitSettings.cs)
 - [`Content.Client/_WG/Ghost/GhostOrbitSystem.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitSystem.cs)
+- [`Content.Client/_WG/Ghost/GhostOrbitSystem.View.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitSystem.View.cs)
 - [`Content.Client/_WG/Ghost/GhostOrbitTable.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitTable.cs)
+- [`Content.Client/_WG/Ghost/GhostOrbitTableColumns.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitTableColumns.cs)
 - [`Content.Client/_WG/Ghost/GhostOrbitText.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitText.cs)
 - [`Content.Client/_WG/Ghost/GhostOrbitVotes.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitVotes.cs)
 - [`Content.Client/_WG/Ghost/GhostOrbitWindow.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitWindow.cs)
@@ -169,6 +184,10 @@ The lines show in the client console and in the launcher's `logs/client.stdout.l
 - [`Content.IntegrationTests/Tests/_WG/Ghost/GhostRoleRemovalTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ghost/GhostRoleRemovalTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Ghost/GhostWhisperTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ghost/GhostWhisperTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Ghost/PdaActivationTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ghost/PdaActivationTest.cs)
+
+### Unit tests
+
+- [`Content.Tests/_WG/Ghost/GhostOrbitLayoutTest.cs`](../../../Content.Tests/_WG/Ghost/GhostOrbitLayoutTest.cs)
 
 ### Prototypes
 

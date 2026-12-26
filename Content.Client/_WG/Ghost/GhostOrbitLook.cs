@@ -134,6 +134,16 @@ public sealed class GhostOrbitLook
         return box;
     }
 
+    /// <summary>Whether the player's skin and sizes are still those this was made with.</summary>
+    public bool IsCurrent(IConfigurationManager cfg)
+    {
+        return Skin == WolfgateSkins.Get(cfg.GetCVar(WolfgateCVars.UiStyle))
+            && MathF.Abs(TextScale - Math.Clamp(cfg.GetCVar(WGGhostMenuCVars.TextScale), MinTextScale, MaxTextScale)) < 0.001f
+            && IconSize == Math.Clamp(cfg.GetCVar(WGGhostMenuCVars.IconSize), MinIcon, MaxIcon)
+            && Spacing == Math.Clamp(cfg.GetCVar(WGGhostMenuCVars.Spacing), 0, MaxSpacing)
+            && Columns == Math.Clamp(cfg.GetCVar(WGGhostMenuCVars.ListColumns), 1, MaxColumns);
+    }
+
     /// <summary>A size of text or of an icon in it at the player's scale.</summary>
     public int Scaled(int size) => Math.Max(6, (int) MathF.Round(size * TextScale));
 
@@ -148,6 +158,7 @@ public sealed class GhostOrbitLook
     {
         return new GhostOrbitText { FontColorOverride = color, FontOverride = font ?? Body, HorizontalExpand = true, TipWhenCut = tip };
     }
+
     /// <summary>
     /// Gives a control its place among its siblings. The engine changes the order without laying the parent out again, so by
     /// itself a new order isn't seen until something else changes there.

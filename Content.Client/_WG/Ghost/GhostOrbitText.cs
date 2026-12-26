@@ -119,6 +119,7 @@ public sealed class GhostOrbitText : Control
 
         return taken.ToString();
     }
+
     protected override Vector2 MeasureOverride(Vector2 availableSize)
     {
         var font = ActualFont();
@@ -202,7 +203,12 @@ public sealed class GhostOrbitNameLine : Control
             width += child.DesiredSize.X + Gap;
         }
 
-        NaturalWidth = MathF.Max(0f, width - Gap);
+        // The line it stands in shares its room by this width, and hears nothing of it since this asks for none.
+        width = MathF.Max(0f, width - Gap);
+        if (MathF.Abs(width - NaturalWidth) > 0.01f)
+            Parent?.InvalidateArrange();
+
+        NaturalWidth = width;
         return new Vector2(0f, height);
     }
 

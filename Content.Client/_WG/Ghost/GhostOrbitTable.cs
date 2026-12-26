@@ -35,6 +35,9 @@ public sealed class GhostOrbitTable : BoxContainer
     /// <summary>Raised when somebody is clicked.</summary>
     public event Action<NetEntity>? Chosen;
 
+    /// <summary>The headings, left to right.</summary>
+    public IEnumerable<GhostOrbitHeading> Headings => _headings.Children.OfType<GhostOrbitHeading>();
+
     /// <summary>The rows, in the order they should stand in.</summary>
     public IEnumerable<GhostOrbitRowButton> Rows => _body.Children.OfType<GhostOrbitRowButton>();
 
@@ -250,6 +253,7 @@ public sealed class GhostOrbitTable : BoxContainer
         _cfg.SaveToFile();
         Show(settle: true, _empty.Text ?? string.Empty);
     }
+
     private void Caption(GhostOrbitHeading key, GhostOrbitColumn column)
     {
         var name = GhostOrbitTableColumns.Name(column);
@@ -313,6 +317,8 @@ public sealed class GhostOrbitTable : BoxContainer
         {
             _look = look;
             _orbit = orbit;
+            OnMouseEntered += _ => _orbit.PointAt(Target.Entity);
+            OnMouseExited += _ => _orbit.StopPointingAt(Target.Entity);
             var line = GhostOrbitLook.Across(2);
             AddChild(line);
 
@@ -365,6 +371,12 @@ public sealed class GhostOrbitTable : BoxContainer
             if (_orbit.CanAhelp())
                 keys.AddChild(_look.IconKey("comment", Loc.GetString("wg-ghost-orbit-ahelp"), () => _orbit.OpenAhelp(Target)));
             return keys;
+        }
+
+        protected override void ExitedTree()
+        {
+            base.ExitedTree();
+            _orbit.StopPointingAt(Target.Entity);
         }
 
         public void Update(GhostOrbitTarget target)
