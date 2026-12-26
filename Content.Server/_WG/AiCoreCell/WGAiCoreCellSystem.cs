@@ -24,7 +24,8 @@ namespace Content.Server._WG.AiCoreCell;
 
 /// <summary>
 /// Runs AI cores from their grid, or from the cell in them while that gives nothing. Without either the AI sleeps
-/// (.Sleep). It also warns of anyone who opens or unbolts a core (.Moving).
+/// (.Sleep). It also warns of anyone who opens or unwrenches a core (.Moving), and lets the AI
+/// hold on to the floor (.Bolts).
 /// </summary>
 public sealed partial class WGAiCoreCellSystem : EntitySystem
 {
@@ -72,6 +73,7 @@ public sealed partial class WGAiCoreCellSystem : EntitySystem
         SubscribeLocalEvent<WGAiCoreCellComponent, EmpDisabledRemovedEvent>(OnEmpEnd);
         InitializeSleep();
         InitializeMoving();
+        InitializeBolts();
 
         Subs.CVar(_cfg, AiCoreCellCVars.NeedsPower, on => _needsPower = on, true);
         Subs.CVar(_cfg, AiCoreCellCVars.Drain, drain => _drain = MathF.Max(drain, 0f), true);
@@ -97,7 +99,7 @@ public sealed partial class WGAiCoreCellSystem : EntitySystem
             : null;
     }
 
-    /// <summary>Whether a core's grid gives it all it asks for. One that isn't bolted down is on no grid's cables.</summary>
+    /// <summary>Whether a core's grid gives it all it asks for. One that isn't wrenched down is on no grid's cables.</summary>
     private static bool OnGrid(ApcPowerReceiverComponent power)
     {
         return power.Provider != null && MathHelper.CloseToPercent(power.PowerReceived, power.Load);
@@ -169,6 +171,7 @@ public sealed partial class WGAiCoreCellSystem : EntitySystem
         if (!HasComp<EmpDisabledComponent>(ent))
             _power.SetPowerDisabled(ent, false);
 
+        StartBolts(ent);
         ent.Comp.Started = true;
     }
 
@@ -177,6 +180,10 @@ public sealed partial class WGAiCoreCellSystem : EntitySystem
     {
         if (!ent.Comp.Started)
             Start(ent);
+
+        // Somebody became the AI while the core was being unwrenched.
+        if (ent.Comp.Wrenches.Count > 0 && BoltsHold(ent))
+            StopWrenches(ent);
 
         if (!_needsPower)
         {

@@ -41,7 +41,11 @@ public sealed partial class WGAiCoreCellSystem
     /// <summary>An AI put into a core that has run out sleeps at once. A new core is only waiting for its first look.</summary>
     private void OnAiIn(Entity<WGAiCoreCellComponent> ent)
     {
-        if (AiOf(ent) is not { } ai || !ent.Comp.Started || !TryComp<ApcPowerReceiverComponent>(ent, out var power))
+        if (AiOf(ent) is not { } ai)
+            return;
+
+        GiveBolts(ai, ent);
+        if (!ent.Comp.Started || !TryComp<ApcPowerReceiverComponent>(ent, out var power))
             return;
 
         if (power.PowerDisabled || power is { NeedsPower: true, Powered: false })
@@ -56,6 +60,7 @@ public sealed partial class WGAiCoreCellSystem
             return;
 
         RemComp<WGAiAsleepComponent>(ai);
+        RemComp<WGAiCoreBoltsUserComponent>(ai);
         _alerts.ClearAlertCategory(ai, AlertCategory);
         _stationAi.WGSetNearView(ai);
     }

@@ -18,7 +18,17 @@ wg-ai-core-sleep-title = No Power
 wg-ai-core-sleep-hear = You hear what is said beside your core, and can answer in a few words.
 wg-ai-core-sleep-wake = Power or a charged cell wakes you.
 
-wg-ai-core-no-access = Only the faction this core belongs to can unbolt it.
-wg-ai-core-unbolting = { $user } is unbolting your core!
-wg-ai-core-loose = Your core is unbolted. You see and speak around it, and work nothing until it is bolted down.
-wg-ai-core-bolted = Your core is bolted down.
+wg-ai-core-no-access = Only the faction this core belongs to can unwrench it.
+wg-ai-core-unwrenching = { $user } is unwrenching your core! Switch your floor bolts on to stop it.
+wg-ai-core-loose = Your core is loose. You see and speak around it, and work nothing until it is wrenched down.
+wg-ai-core-wrenched-down = Your core is wrenched down. Its floor bolts stay off until you switch them on.
+
+ent-WGActionAiCoreBolts = Floor Bolts
+    .desc = Bolt your core to the floor, or let go of it. While the bolts are on, nobody can unwrench the core.
+wg-ai-core-bolts-hold = The AI has bolted its core to the floor.
+wg-ai-core-bolts-on = Floor bolts on. Nobody can unwrench your core.
+wg-ai-core-bolts-off = Floor bolts off. Your core can be unwrenched.
+wg-ai-core-bolts-loose = Your core has to be wrenched down first.
+wg-ai-core-bolts-no-power = The bolts don't move without power.
+wg-ai-core-examine-bolts-on = The AI has [color=red]bolted[/color] it to the floor.
+wg-ai-core-examine-bolts-off = Its floor bolts are [color=green]off[/color].

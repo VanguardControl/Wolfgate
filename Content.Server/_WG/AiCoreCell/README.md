@@ -1,11 +1,11 @@
 # AiCoreCell
 
-AI cores need power, have a power cell of their own, and can be unbolted and moved. It covers every core made from
+AI cores need power, have a power cell of their own, and can be unwrenched and moved when their AI lets go of the floor. It covers every core made from
 `PlayerStationAiEmpty`. The xenoborg mothership's core is left as it is.
 
 ## Power
 
-- **From the grid:** a core that is bolted down takes 200 W from the nearest APC cable within 3 tiles, as any machine does,
+- **From the grid:** a core that is wrenched down takes 200 W from the nearest APC cable within 3 tiles, as any machine does,
   and charges its cell with 6 J a second. Every core on our maps has a cable that near.
 - **From the cell:** without that it runs from the cell in it (`PowerCellHigh` at first, 1080 J) at `wg.ai_core.drain`, 0.6 J a second:
   30 minutes. A small cell lasts 10, a medium one 20 and a hyper one 50. A microreactor cell refills itself faster than a core drains it.
@@ -20,26 +20,35 @@ AI cores need power, have a power cell of their own, and can be unbolted and mov
 - **EMP:** a pulse puts the AI to sleep while it lasts, cell or not.
 - `wg.ai_core.needs_power` off: every core runs on nothing, as before.
 
-`WGAiCoreCellSystem` looks at each core once a second, and at once when a cell or the bolts change. While a core has any power it says that it needs
+`WGAiCoreCellSystem` looks at each core once a second, and at once when its cell changes or it is wrenched down or loose. While a core has any power it says that it needs
 none, so it doesn't blink as it goes from the grid to its cell.
 
 ## Moving
 
-- A wrench takes 10 seconds, against 1 for other machines. As it starts, a buzzer sounds at the core and the AI is told who it is.
-- Cores of a station take the access of its people (`unboltAccess`): TSFMC, PDV, Cent-Sec, and Command for the station AI. Cores on ships let anybody.
+- **Floor bolts** (`.Bolts`): an AI holds its core to the floor with bolts of its own, on from the start. While they are on, a wrench is
+  refused at once, and switching them on stops one at work. The AI switches them with the Floor Bolts action, from the core or from
+  the cyborg it is out in. Examining the core tells whether they are on.
+  - Asleep, the AI can't switch them, and they stay as they are.
+  - They hold while the AI's player is disconnected. In a core with no brain, or a brain nobody plays, they don't hold.
+  - They stop tools only. A core that comes loose through a lost floor or an admin turns them off, and they stay off after it is
+    wrenched down until its AI switches them on. A hull that splits keeps the core and its bolts on the piece it stands on.
+- **Unwrenching** with the bolts off takes 10 seconds, against 1 for other machines. As it starts, a buzzer sounds at the core and the AI
+  is told who it is.
+- Cores of a station also take the access of its people (`unwrenchAccess`): TSFMC, PDV, Cent-Sec, and Command for the station AI. Cores
+  on ships let anybody.
 - Loose, the core runs from its cell. What the AI sees and works then is in the [Cyborgs](../Cyborgs/README.md) README.
-- **With a deed in it:** it can be unbolted too. The card stays inside and only destroying the core gives it up, so a thief gets the
-  AI but not the ship. The AI owns its own ship from wherever it is and works it again once it is bolted down there. On another ship it
+- **With a deed in it:** it can be moved too. The card stays inside and only destroying the core gives it up, so a thief gets the
+  AI but not the ship. The AI owns its own ship from wherever it is and works it again once it is wrenched down there. On another ship it
   opens and works what any AI there does, and owns nothing.
-- **Selling:** an AI sells its ship only with its core aboard, and from the helm only with it bolted down. A core can't be sold on a cargo pallet.
-- **A machine person's mind** in the core goes home to its body when the core is unbolted ([CoreUpload](../CoreUpload/README.md)). In a core without
+- **Selling:** an AI sells its ship only with its core aboard, and from the helm only with it wrenched down. A core can't be sold on a cargo pallet.
+- **A machine person's mind** in the core goes home to its body when the core is unwrenched ([CoreUpload](../CoreUpload/README.md)). In a core without
   power it sleeps like any AI.
-- **Health:** the same loose as bolted. A ship's core has 2800, and a station's can't be destroyed ([AiCores](../AiCores/README.md)).
-- **Saved, copied and used ships** keep the cell with its charge. A core saved before this module gets its first cell when it loads, and only once.
+- **Health:** the same loose as wrenched down. A ship's core has 2800, and a station's can't be destroyed ([AiCores](../AiCores/README.md)).
+- **Saved, copied and used ships** keep the cell with its charge, and the bolts as they were. A core saved before this module gets its first cell when it loads, and only once.
 
-Rollback: nothing is saved between rounds but the cell in the core of a saved ship, which goes back with the ship.
+Rollback: nothing is saved between rounds but the cell and the bolts in the core of a saved ship, which go back with the ship.
 
-Tests: `WGAiCoreCellTest`, and `WGAiCoreMoveTest` in Cyborgs.
+Tests: `WGAiCoreCellTest`, `WGAiCoreBoltsTest`, and `WGAiCoreMoveTest` in Cyborgs.
 
 <!-- WOLFGATE-GENERATED START -->
 <!-- Generated by python Tools/_WG/Ci/modules.py --write. Don't edit by hand. -->
@@ -48,7 +57,9 @@ Tests: `WGAiCoreCellTest`, and `WGAiCoreMoveTest` in Cyborgs.
 
 ### Server
 
+- [`Content.Server/_WG/AiCoreCell/WGAiCoreBoltsUserComponent.cs`](WGAiCoreBoltsUserComponent.cs)
 - [`Content.Server/_WG/AiCoreCell/WGAiCoreCellComponent.cs`](WGAiCoreCellComponent.cs)
+- [`Content.Server/_WG/AiCoreCell/WGAiCoreCellSystem.Bolts.cs`](WGAiCoreCellSystem.Bolts.cs)
 - [`Content.Server/_WG/AiCoreCell/WGAiCoreCellSystem.cs`](WGAiCoreCellSystem.cs)
 - [`Content.Server/_WG/AiCoreCell/WGAiCoreCellSystem.Moving.cs`](WGAiCoreCellSystem.Moving.cs)
 - [`Content.Server/_WG/AiCoreCell/WGAiCoreCellSystem.Sleep.cs`](WGAiCoreCellSystem.Sleep.cs)
@@ -57,6 +68,7 @@ Tests: `WGAiCoreCellTest`, and `WGAiCoreMoveTest` in Cyborgs.
 
 - [`Content.Shared/_WG/AiCoreCell/AiCoreCellCVars.cs`](../../../Content.Shared/_WG/AiCoreCell/AiCoreCellCVars.cs)
 - [`Content.Shared/_WG/AiCoreCell/WGAiAsleepComponent.cs`](../../../Content.Shared/_WG/AiCoreCell/WGAiAsleepComponent.cs)
+- [`Content.Shared/_WG/AiCoreCell/WGAiCoreBoltsActionEvent.cs`](../../../Content.Shared/_WG/AiCoreCell/WGAiCoreBoltsActionEvent.cs)
 
 ### Client
 
@@ -65,10 +77,12 @@ Tests: `WGAiCoreCellTest`, and `WGAiCoreMoveTest` in Cyborgs.
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/AiCoreCell/WGAiCoreBoltsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/AiCoreCell/WGAiCoreBoltsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/AiCoreCell/WGAiCoreCellTest.cs`](../../../Content.IntegrationTests/Tests/_WG/AiCoreCell/WGAiCoreCellTest.cs)
 
 ### Prototypes
 
+- [`Resources/Prototypes/_WG/AiCoreCell/actions.yml`](../../../Resources/Prototypes/_WG/AiCoreCell/actions.yml)
 - [`Resources/Prototypes/_WG/AiCoreCell/alerts.yml`](../../../Resources/Prototypes/_WG/AiCoreCell/alerts.yml)
 
 ### Localization

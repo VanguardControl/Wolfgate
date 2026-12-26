@@ -626,7 +626,7 @@
   suffix: Job spawn
   components:
   - type: WGAiCoreCell # WOLFGATE(AiCoreCell): the station's own people move its core
-    unboltAccess: [ Command ]
+    unwrenchAccess: [ Command ]
   - type: ContainerSpawnPoint
     containerId: station_ai_mind_slot
     job: StationAi

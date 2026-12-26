@@ -35,9 +35,11 @@ An AI core runs on the ship's power, from an APC cable within three tiles. When 
 - An EMP puts it to sleep while the pulse lasts.
 
 ## Moving an AI Core
-Unbolt the core with a [color=#a4885c]wrench[/color]. It takes 10 seconds, a buzzer sounds and the AI is warned. The cores of TSFMC, PDV and Cent-Sec stations need their faction's access.
+An AI starts with its core bolted to the floor, and nobody can unwrench it then. The AI lets go with its [color=#a4885c]Floor Bolts[/color] action, from the core or from its cyborg. It can't do that while it is asleep. An empty core holds on to nothing. Examine a core to see whether its bolts are on.
 
-Loose, the core runs on its cell. The AI sees and speaks around the core and works nothing. Bolted down on its own ship, it has everything back. On another ship it can work what any AI there could, but it doesn't own that ship.
+With the bolts off, use a [color=#a4885c]wrench[/color] on the core. It takes 10 seconds, a buzzer sounds and the AI is warned. It can still switch its bolts on to stop you. The cores of TSFMC, PDV and Cent-Sec stations need their faction's access.
+
+Loose, the core runs on its cell. The AI sees and speaks around the core and works nothing. Wrenched down on its own ship, it has everything back. On another ship it can work what any AI there could, but it doesn't own that ship. The bolts stay off until the AI switches them on again.
 
 ## Being the Captain
 As a Captain, remember:

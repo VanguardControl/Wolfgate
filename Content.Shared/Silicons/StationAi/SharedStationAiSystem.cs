@@ -181,7 +181,7 @@ public abstract partial class SharedStationAiSystem : EntitySystem
 
         args.Result = BoundUserInterfaceRangeResult.Fail;
 
-        // WOLFGATE(Cyborgs) START: a core that is unbolted or without power works nothing
+        // WOLFGATE(Cyborgs) START: a core that is loose or without power works nothing
         if (WGLooksFromCore(args.Actor.Owner))
             return;
         // WOLFGATE END
@@ -435,7 +435,7 @@ public abstract partial class SharedStationAiSystem : EntitySystem
         if (ent.Comp.RemoteEntity != null)
             return false;
 
-        if (WGIsLoose(ent)) // WOLFGATE(Cyborgs): an unbolted core sends no eye out
+        if (WGIsLoose(ent)) // WOLFGATE(Cyborgs): a loose core sends no eye out
             return false;
 
         var proto = ent.Comp.RemoteEntityProto;

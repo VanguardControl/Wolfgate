@@ -6,10 +6,10 @@ namespace Content.Shared.Silicons.StationAi;
 
 public abstract partial class SharedStationAiSystem
 {
-    /// <summary>How far an AI sees round a core that is unbolted or has no eye, in tiles.</summary>
+    /// <summary>How far an AI sees round a core that is loose or has no eye, in tiles.</summary>
     public const float WGNearSight = 3.5f;
 
-    /// <summary>Whether a core that can be bolted down isn't.</summary>
+    /// <summary>Whether a core that can be wrenched down isn't.</summary>
     public bool WGIsLoose(EntityUid core)
     {
         return HasComp<AnchorableComponent>(core) && !Transform(core).Anchored;

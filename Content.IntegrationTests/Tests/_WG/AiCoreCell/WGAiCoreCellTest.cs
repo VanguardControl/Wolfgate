@@ -152,7 +152,7 @@ public sealed class WGAiCoreCellTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>On a live grid the core's cell charges and doesn't drain. Unbolted, the core goes over to its cell without a break.</summary>
+    /// <summary>On a live grid the core's cell charges and doesn't drain. Unwrenched, the core goes over to its cell without a break.</summary>
     [Test]
     public async Task GridChargesTheCellTest()
     {
@@ -186,7 +186,7 @@ public sealed class WGAiCoreCellTest
         for (var i = 0; i < 6; i++)
         {
             await pair.RunSeconds(0.5f);
-            await server.WaitAssertion(() => Assert.That(entMan.HasComponent<WGAiAsleepComponent>(brain), Is.False, "The AI fell asleep as its core was unbolted."));
+            await server.WaitAssertion(() => Assert.That(entMan.HasComponent<WGAiAsleepComponent>(brain), Is.False, "The AI fell asleep as its core was unwrenched."));
         }
 
         await server.WaitAssertion(() =>
@@ -220,13 +220,13 @@ public sealed class WGAiCoreCellTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>A wrench loosens every core, in ten seconds. One of a faction's station takes that faction's access.</summary>
+    /// <summary>With nobody in it a wrench loosens every core, in ten seconds. One of a faction's station takes that faction's access.</summary>
     [TestCase("PlayerStationAiVessel", null)]
     [TestCase("WGShipAiCoreTSFMC", null)]
     [TestCase("PlayerStationAiTSFMC", "Tsfmc")]
     [TestCase("PlayerStationAiPDV", "PDV")]
     [TestCase("PlayerStationAiSecurity", "Security")]
-    public async Task UnboltingTest(string proto, string? access)
+    public async Task UnwrenchingTest(string proto, string? access)
     {
         await using var pair = await PoolManager.GetServerClient();
         var entMan = pair.Server.EntMan;

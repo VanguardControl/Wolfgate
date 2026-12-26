@@ -4,7 +4,7 @@ using Robust.Shared.Prototypes;
 
 namespace Content.Server._WG.AiCoreCell;
 
-/// <summary>An AI core that runs from its grid or from the power cell in it, and that can be unbolted with a warning.</summary>
+/// <summary>An AI core that runs from its grid or from the power cell in it, and that can be unwrenched with a warning while its floor bolts are off.</summary>
 [RegisterComponent]
 public sealed partial class WGAiCoreCellComponent : Component
 {
@@ -23,17 +23,30 @@ public sealed partial class WGAiCoreCellComponent : Component
     [DataField]
     public float ChargeRate = 6f;
 
-    /// <summary>Seconds that unbolting takes on top of what a wrench needs for any machine.</summary>
+    /// <summary>
+    /// Whether the floor bolts are on. While somebody is the AI of the core, no wrench gets it loose then. A core that comes
+    /// loose anyway turns them off, and only its AI turns them on again.
+    /// </summary>
     [DataField]
-    public float ExtraUnboltTime = 9f;
+    public bool Bolts = true;
 
-    /// <summary>Any of these is needed to unbolt the core. Empty lets anyone.</summary>
     [DataField]
-    public List<ProtoId<AccessLevelPrototype>> UnboltAccess = new();
+    public SoundSpecifier BoltsOnSound = new SoundPathSpecifier("/Audio/Machines/boltsdown.ogg");
 
-    /// <summary>What people nearby hear when somebody starts to unbolt the core.</summary>
     [DataField]
-    public SoundSpecifier UnboltSound = new SoundPathSpecifier("/Audio/Machines/warning_buzzer.ogg");
+    public SoundSpecifier BoltsOffSound = new SoundPathSpecifier("/Audio/Machines/boltsup.ogg");
+
+    /// <summary>Seconds that unwrenching takes on top of what a wrench needs for any machine.</summary>
+    [DataField]
+    public float ExtraUnwrenchTime = 9f;
+
+    /// <summary>Any of these is needed to unwrench the core. Empty lets anyone.</summary>
+    [DataField]
+    public List<ProtoId<AccessLevelPrototype>> UnwrenchAccess = new();
+
+    /// <summary>What people nearby hear when somebody starts to unwrench the core.</summary>
+    [DataField]
+    public SoundSpecifier UnwrenchSound = new SoundPathSpecifier("/Audio/Machines/warning_buzzer.ogg");
 
     /// <summary>What people nearby hear when the cell runs low.</summary>
     [DataField]
@@ -48,6 +61,9 @@ public sealed partial class WGAiCoreCellComponent : Component
     /// <summary>The lowest level of charge the AI was warned of, in percent.</summary>
     public int Warned = WGAiCoreCellSystem.NotWarned;
 
-    /// <summary>When the next attempt to unbolt the core warns again.</summary>
+    /// <summary>When the next attempt to unwrench the core warns again.</summary>
     public TimeSpan NextWarning;
+
+    /// <summary>Who began to unwrench the core, and with what, so the bolts can stop them.</summary>
+    public readonly HashSet<(EntityUid User, EntityUid Tool)> Wrenches = new();
 }
