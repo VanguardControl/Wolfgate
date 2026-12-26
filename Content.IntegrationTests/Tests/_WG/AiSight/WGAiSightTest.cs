@@ -429,7 +429,7 @@ public sealed class WGAiSightTest
             entMan.System<PowerReceiverSystem>().SetNeedsPower(theirDoor, false);
         });
         await pair.RunSeconds(2f);
-        await pair.Client.WaitAssertion(() => Assert.That(Has(pair, away), Is.True, "Precondition: the core shows them."));
+        await pair.Client.WaitAssertion(() => Assert.That(HasEntity(pair, away), Is.True, "Precondition: the core shows them."));
 
         await server.WaitPost(() => transforms.Unanchor(core));
         await pair.RunTicksSync(30);
@@ -441,8 +441,8 @@ public sealed class WGAiSightTest
         });
         await pair.Client.WaitAssertion(() =>
         {
-            Assert.That(Has(pair, beside), Is.True, "An AI isn't sent who stands beside its loose core.");
-            Assert.That(Has(pair, away), Is.False, "An AI is sent somebody its loose core doesn't see.");
+            Assert.That(HasEntity(pair, beside), Is.True, "An AI isn't sent who stands beside its loose core.");
+            Assert.That(HasEntity(pair, away), Is.False, "An AI is sent somebody its loose core doesn't see.");
             Assert.That(pair.Client.System<ClientSight>().Machines, Is.Empty, "The plan of the ship is kept after the core came loose.");
         });
 
@@ -505,7 +505,7 @@ public sealed class WGAiSightTest
         });
         await MoveView(pair, At(map, 3.5f));
         await pair.RunSeconds(2f);
-        await pair.Client.WaitAssertion(() => Assert.That(Has(pair, person), Is.True, "Precondition: the core shows them."));
+        await pair.Client.WaitAssertion(() => Assert.That(HasEntity(pair, person), Is.True, "Precondition: the core shows them."));
 
         await server.WaitPost(() =>
         {
@@ -522,7 +522,7 @@ public sealed class WGAiSightTest
         });
         await pair.Client.WaitAssertion(() =>
         {
-            Assert.That(Has(pair, person), Is.False);
+            Assert.That(HasEntity(pair, person), Is.False);
             Assert.That(pair.Client.System<ClientSight>().Machines, Is.Empty, "The plan of the ship is kept for an AI that sleeps.");
         });
 
@@ -539,7 +539,7 @@ public sealed class WGAiSightTest
         await server.WaitAssertion(() => Assert.That(sight.IsBlind(brain), Is.True, "The ship's sight didn't come back with the power."));
         await pair.Client.WaitAssertion(() =>
         {
-            Assert.That(Has(pair, person), Is.True, "The AI woke and isn't sent who stands before its core.");
+            Assert.That(HasEntity(pair, person), Is.True, "The AI woke and isn't sent who stands before its core.");
             Assert.That(pair.Client.System<ClientSight>().Machines, Is.Not.Empty);
         });
 
