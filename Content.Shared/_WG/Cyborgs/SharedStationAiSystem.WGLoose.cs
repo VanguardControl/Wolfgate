@@ -22,6 +22,15 @@ public abstract partial class SharedStationAiSystem
     }
 
     /// <summary>
+    /// Whether something is the core an AI looks out of. It always reaches that, asleep too, or its right-click menu would be empty
+    /// and the way out of the core with it. It still works nothing there: that takes a core that is wrenched down and has power.
+    /// </summary>
+    private bool WGIsCoreAround(EntityUid ai, EntityUid target)
+    {
+        return WGTryGetCore(ai, out var core) && core.Owner == target && WGLooksFromCore(ai);
+    }
+
+    /// <summary>
     /// Takes a core's eye away and has its AI look out of the core itself, wherever that goes. Walls block its sight then.
     /// </summary>
     public void WGLookFromCore(Entity<StationAiCoreComponent> core)

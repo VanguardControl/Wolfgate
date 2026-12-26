@@ -214,6 +214,15 @@ public abstract partial class SharedStationAiSystem : EntitySystem
     private void OnAiInRange(Entity<StationAiOverlayComponent> ent, ref InRangeOverrideEvent args)
     {
         args.Handled = true;
+
+        // WOLFGATE(AiCoreCell) START: an AI that sleeps or whose core is loose still finds its own core, to leave it
+        if (WGIsCoreAround(ent, args.Target))
+        {
+            args.InRange = true;
+            return;
+        }
+        // WOLFGATE END
+
         var targetXform = Transform(args.Target);
 
         // WOLFGATE(Cyborgs) START: an AI looking out of its core sees a few tiles round it, on a ship or off
