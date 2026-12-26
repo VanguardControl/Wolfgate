@@ -46,10 +46,25 @@ public sealed partial class WGAiSightSystem
         SubscribeLocalEvent<MobStateComponent, EntParentChangedMessage>(OnMobMoved);
     }
 
-    /// <summary>Whether an entity is kept from every AI looking round its ship, as itself or on somebody who is.</summary>
+    /// <summary>Whether an entity is kept from any AI, as itself or on somebody who is.</summary>
     public bool IsUnseen(EntityUid uid)
     {
-        return _unseen.Count > 0 && TryComp(uid, out MetaDataComponent? meta) && (meta.VisibilityMask & WGAiSightLayer.Unseen) != 0;
+        return _unseen.Count + _far.Count > 0
+            && TryComp(uid, out MetaDataComponent? meta)
+            && (meta.VisibilityMask & WGAiSightLayer.All) != 0;
+    }
+
+    /// <summary>Whether an entity is kept from one viewer. Never for anyone but an AI in its core.</summary>
+    public bool IsKeptFrom(EntityUid viewer, EntityUid uid)
+    {
+        var kept = WGAiSightLayer.All & ~LayersOf(viewer);
+        return kept != 0 && TryComp(uid, out MetaDataComponent? meta) && (meta.VisibilityMask & kept) != 0;
+    }
+
+    /// <summary>The layers of this system a viewer's eye takes.</summary>
+    private int LayersOf(EntityUid viewer)
+    {
+        return (_blind.Contains(viewer) ? 0 : WGAiSightLayer.Unseen) | (_loose.Contains(viewer) ? 0 : WGAiSightLayer.Far);
     }
 
     /// <summary>Whether an AI is kept from seeing people no camera shows.</summary>
@@ -58,7 +73,7 @@ public sealed partial class WGAiSightSystem
     /// <summary>Takes out of a filter the AIs that mustn't read something said of an entity, as it can name them.</summary>
     public Filter WithoutBlind(EntityUid uid, Filter filter)
     {
-        return IsUnseen(uid) ? filter.Clone().RemoveWhereAttachedEntity(IsBlind) : filter;
+        return IsUnseen(uid) ? filter.Clone().RemoveWhereAttachedEntity(viewer => IsKeptFrom(viewer, uid)) : filter;
     }
 
     private void OnPlayerAttached(PlayerAttachedEvent args)
@@ -66,35 +81,31 @@ public sealed partial class WGAiSightSystem
         if (HasComp<StationAiHeldComponent>(args.Entity))
             WakeNow();
 
-        if (!_blind.Contains(args.Entity))
-            TakeLayer(args.Entity);
+        RefreshEye(args.Entity);
     }
 
     private void OnGetVisMask(ref GetVisMaskEvent args)
     {
-        if (!_blind.Contains(args.Entity))
-            args.VisibilityMask |= WGAiSightLayer.Unseen;
+        args.VisibilityMask |= LayersOf(args.Entity);
     }
 
-    private void TakeLayer(EntityUid viewer)
+    private void RefreshEye(EntityUid viewer)
     {
-        if (TryComp<EyeComponent>(viewer, out var eye))
-            _eye.SetVisibilityMask(viewer, eye.VisibilityMask | WGAiSightLayer.Unseen, eye);
+        if (!TerminatingOrDeleted(viewer) && TryComp<EyeComponent>(viewer, out var eye))
+            _eye.SetVisibilityMask(viewer, WGAiSightLayer.Without(eye.VisibilityMask) | LayersOf(viewer), eye);
     }
 
     private void Blind(EntityUid ai)
     {
         _blind.Add(ai);
-        if (TryComp<EyeComponent>(ai, out var eye))
-            _eye.SetVisibilityMask(ai, WGAiSightLayer.Without(eye.VisibilityMask), eye);
-
+        RefreshEye(ai);
         StandInAll(ai);
     }
 
     private void Unblind(EntityUid ai)
     {
-        if (_blind.Remove(ai) && !TerminatingOrDeleted(ai))
-            TakeLayer(ai);
+        if (_blind.Remove(ai))
+            RefreshEye(ai);
     }
 
     /// <summary>Whether a mob can be somebody to hide: not an AI or its eye, and not a ghost or something else out of sight already.</summary>
@@ -107,6 +118,10 @@ public sealed partial class WGAiSightSystem
     /// <summary>Hides somebody who comes aboard at once, rather than at the next look, and lets go of somebody who leaves.</summary>
     private void OnMobMoved(Entity<MobStateComponent> ent, ref EntParentChangedMessage args)
     {
+        // Somebody who appears round a loose core is looked at in the next tick.
+        if (_loose.Count > 0 && IsRoundLooseCore(_transform.GetMapCoordinates(args.Transform)))
+            _nextLoose = TimeSpan.Zero;
+
         if (!_eyesOn || _ships.Count == 0 && _unseen.Count == 0)
             return;
 

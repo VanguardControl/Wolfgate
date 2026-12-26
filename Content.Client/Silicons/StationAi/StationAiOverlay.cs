@@ -117,6 +117,8 @@ public sealed partial class StationAiOverlay : Overlay
         // Not on a grid
         else
         {
+            WgForgetPicture(); // WOLFGATE(AiSight): no camera counts here
+
             // WOLFGATE(Cyborgs) START: off a grid this was a black screen; now it is what is near the core, with static round it
             worldHandle.RenderInRenderTarget(res.StencilTexture!, () =>
             {
@@ -131,6 +133,9 @@ public sealed partial class StationAiOverlay : Overlay
             worldHandle.RenderInRenderTarget(res.StaticTexture!,
             () =>
             {
+                if (WgPlans) // WOLFGATE(AiSight): with the plans on there is no static, only the dark
+                    return;
+
                 worldHandle.SetTransform(invMatrix);
                 worldHandle.UseShader(_proto.Index(CameraStaticShader).Instance());
                 worldHandle.DrawRect(worldBounds, Color.White);

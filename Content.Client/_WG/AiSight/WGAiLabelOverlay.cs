@@ -61,7 +61,10 @@ public sealed partial class WGAiLabelOverlay : Overlay
 
     protected override bool BeforeDraw(in OverlayDrawArgs args)
     {
-        return _entities.HasComponent<StationAiOverlayComponent>(_player.LocalEntity)
+        // An AI that looks out of a loose core has no plans to write on.
+        return _player.LocalEntity is { } viewer
+            && _entities.HasComponent<StationAiOverlayComponent>(viewer)
+            && !_entities.System<SharedStationAiSystem>().WGLooksFromCore(viewer)
             && _cfg.GetCVar(AiSightCVars.Plans)
             && (!_entities.TryGetComponent(_player.LocalEntity, out RatOverwatchWatchingComponent? watching) || watching.Watching == null)
             && (!_entities.TryGetComponent(_player.LocalEntity, out ShuttleCameraComponent? camera) || camera.View != ShuttleCameraView.External)
@@ -93,7 +96,8 @@ public sealed partial class WGAiLabelOverlay : Overlay
             }
         }
 
-        if (tile < SmallestTile
+        // Written so that a size that isn't a number stops here too, as no font can be made in it.
+        if (!(tile >= SmallestTile && tile < float.PositiveInfinity)
             || !_entities.HasComponent<StationAiHeldComponent>(_player.LocalEntity)
             || !_entities.TryGetNetEntity(ship, out var net)
             || net != _sight.Ship)

@@ -385,6 +385,98 @@ public sealed class WGAiSightTest
         await Finish(pair);
     }
 
+    /// <summary>
+    /// The AI of an unbolted core is sent who stands beside the core and nobody else, on its ship and in space, and works no machine.
+    /// Bolted down, on the same ship or another, it has its ship's sight again.
+    /// </summary>
+    [Test]
+    public async Task LooseCoreSeesWhoIsBesideItTest([Values] bool otherShip)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var sight = entMan.System<WGAiSightSystem>();
+        var stationAi = entMan.System<SharedStationAiSystem>();
+        var transforms = entMan.System<SharedTransformSystem>();
+        await StartPvs(pair);
+        var brain = await WakeAi(pair, map);
+
+        EntityUid core = default, beside = default, away = default, door = default, theirDoor = default, ship = map.Grid.Owner;
+        await server.WaitPost(() =>
+        {
+            Assert.That(stationAi.TryGetCore(brain, out var found), Is.True);
+            core = found.Owner;
+            beside = entMan.SpawnAttachedTo("MobHuman", At(map, 2.5f));
+
+            // The core's own camera shows them while it is bolted down.
+            away = entMan.SpawnAttachedTo("MobHuman", At(map, 6.5f));
+            door = entMan.SpawnAttachedTo(Door, At(map, 25.5f));
+            entMan.System<PowerReceiverSystem>().SetNeedsPower(door, false);
+            if (!otherShip)
+                return;
+
+            var maps = entMan.System<SharedMapSystem>();
+            var other = maps.CreateGridEntity(map.MapId);
+            ship = other.Owner;
+            transforms.SetWorldPosition(ship, transforms.GetWorldPosition(map.Grid.Owner) + new Vector2(0f, 60f));
+            for (var x = 0; x < 30; x++)
+                maps.SetTile(ship, other.Comp, new Vector2i(x, 0), map.Tile.Tile);
+            theirDoor = entMan.SpawnAttachedTo(Door, new EntityCoordinates(ship, new Vector2(21.5f, 0.5f)));
+            entMan.System<PowerReceiverSystem>().SetNeedsPower(theirDoor, false);
+        });
+        await pair.RunSeconds(2f);
+        await pair.Client.WaitAssertion(() => Assert.That(Has(pair, away), Is.True, "Precondition: the core shows them."));
+
+        await server.WaitPost(() => transforms.Unanchor(core));
+        await pair.RunTicksSync(30);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(sight.IsKeptFrom(brain, beside), Is.False);
+            Assert.That(sight.IsKeptFrom(brain, away), Is.True, "A loose core sees farther than its few tiles.");
+            Assert.That(entMan.System<SharedInteractionSystem>().InRangeAndAccessible(brain, door), Is.False, "A machine reports to a loose core.");
+        });
+        await pair.Client.WaitAssertion(() =>
+        {
+            Assert.That(Has(pair, beside), Is.True, "An AI isn't sent who stands beside its loose core.");
+            Assert.That(Has(pair, away), Is.False, "An AI is sent somebody its loose core doesn't see.");
+            Assert.That(pair.Client.System<ClientSight>().Machines, Is.Empty, "The plan of the ship is kept after the core came loose.");
+        });
+
+        // Out in space with one of them.
+        await server.WaitPost(() =>
+        {
+            transforms.SetCoordinates(core, new EntityCoordinates(map.MapUid, new Vector2(0f, 30f)));
+            transforms.SetCoordinates(away, new EntityCoordinates(map.MapUid, new Vector2(2f, 30f)));
+        });
+        await pair.RunTicksSync(30);
+        await server.WaitAssertion(() => Assert.That(sight.IsKeptFrom(brain, away), Is.False, "A core in space doesn't see who floats beside it."));
+
+        await server.WaitPost(() =>
+        {
+            transforms.SetCoordinates(core, new EntityCoordinates(ship, new Vector2(0.5f, 0.5f)));
+            transforms.AnchorEntity((core, entMan.GetComponent<TransformComponent>(core)));
+            transforms.SetCoordinates(beside, new EntityCoordinates(ship, new Vector2(20.5f, 0.5f)));
+            transforms.SetCoordinates(away, new EntityCoordinates(ship, new Vector2(5.5f, 0.5f)));
+        });
+        await pair.RunSeconds(3f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(sight.IsBlind(brain), Is.True, "The ship's sight didn't come back.");
+            Assert.That(sight.IsKeptFrom(brain, away), Is.False, "The core's camera shows nobody after it was bolted down.");
+            Assert.That(sight.IsKeptFrom(brain, beside), Is.True);
+        });
+        await pair.Client.WaitAssertion(() =>
+        {
+            var client = pair.Client.System<ClientSight>();
+            Assert.That(client.Ship, Is.EqualTo(entMan.GetNetEntity(ship)), "The plan is of another ship than the core is on.");
+            Assert.That(client.Machines.ContainsKey(entMan.GetNetEntity(otherShip ? theirDoor : door)), Is.True, "The machines didn't come back.");
+            Assert.That(client.Shapes, Has.Count.EqualTo(1), "The door shows nobody after the core was bolted down.");
+        });
+
+        await Finish(pair);
+    }
+
     /// <summary>A hologram sees people as soon as it stands.</summary>
     [Test]
     public async Task HologramSeesAtOnceTest()
