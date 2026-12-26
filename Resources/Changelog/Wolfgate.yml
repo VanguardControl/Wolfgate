@@ -15082,3 +15082,154 @@ Entries:
   id: 100902
   time: '2026-12-25T02:04:41.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1414
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        IPCs can run programs as Synths do, from the FITTINGS tab of the chassis
+        panel.
+    - type: Add
+      message: >-
+        Protogens can run programs too, from the new Programs action. A Protogen
+        of flesh can run Batch and Two Hands, and gets hungry faster while they
+        run.
+    - type: Add
+      message: Synths, IPCs and Protogens can copy programs to each other over Trinary.
+    - type: Add
+      message: >-
+        IPCs have a spare bay for one cyborg module, an energy coil and a
+        converter, with the same rules as a Synth's. They are on the FITTINGS
+        tab of the chassis panel. The exosuit fabricator prints the parts.
+    - type: Tweak
+      message: A Synth's converter can print IPC hands too.
+  id: 100903
+  time: '2026-12-25T12:52:57.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1424
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        Cyborgs, IPCs, Synths and anyone with a synthetic body can right-click
+        an empty AI core to move into it and be its AI. Their body stays behind,
+        helpless, until they return to it.
+    - type: Add
+      message: >-
+        Ship owners are asked for leave when someone wants to move into their AI
+        core, and can send them back by right-clicking it.
+  id: 100904
+  time: '2026-12-25T13:20:58.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1425
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: >-
+        Freedoom downloads, Doom saves, MAME cabinet saves and Character Studio
+        body exports work again after the emergency client update.
+  id: 100905
+  time: '2026-12-25T13:22:16.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1431
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: Explosions from NPC ships' weapons no longer stop partway.
+  id: 100906
+  time: '2026-12-25T13:23:09.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1432
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        Skrell steady people in the Coda, and can sit down and hold the Still
+        Point to halve the Drift everyone near them feels.
+    - type: Add
+      message: >-
+        Skrell can listen to alien artifacts to feel what a sealed part is like,
+        and answer a lock with their mind.
+    - type: Add
+      message: >-
+        Skrell can share a dream. People who sleep near them can walk a garden
+        with them that grows over the round.
+    - type: Add
+      message: >-
+        Skrell gain insights from what they live through in a round and deepen
+        their powers with them.
+  id: 100907
+  time: '2026-12-25T13:24:44.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1427
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: >-
+        NPC ships no longer stop fighting when a crewmate takes over from their
+        pilot.
+  id: 100908
+  time: '2026-12-25T15:06:32.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1433
+- author: ImogenOC
+  changes:
+    - type: Tweak
+      message: Game updates are a smaller download.
+  id: 100909
+  time: '2026-12-25T17:36:12.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1435
+- author: ImogenOC
+  changes:
+    - type: Tweak
+      message: You are no longer told in chat when someone examines you.
+  id: 100910
+  time: '2026-12-25T22:58:35.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1442
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        Staff can warn a company. The warning stays in the Company window until
+        the owner acknowledges it.
+    - type: Tweak
+      message: >-
+        A company locked by staff can't be changed or disbanded, or take new
+        members, and its members can see why.
+  id: 100911
+  time: '2026-12-25T22:59:56.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1441
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        The game rejoins by itself after a lost connection or a server restart.
+        A Stop button on the connect screen cancels it.
+    - type: Tweak
+      message: >-
+        Failed joins and lost connections are explained in plain words, with a
+        short code to give to staff.
+  id: 100912
+  time: '2026-12-25T23:06:21.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1438
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: >-
+        A locked company with no members left can no longer be unlocked and lose
+        its money.
+    - type: Fix
+      message: companyfreeze no longer shows members the reason of an older lock.
+    - type: Fix
+      message: >-
+        A company payout that is changed and sent again is no longer reported as
+        paid when it wasn't.
+  id: 100913
+  time: '2026-12-25T23:13:47.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1443
+- author: DriftingSkies
+  changes:
+    - type: Add
+      message: >-
+        Added nine new ambient tracks across the inner region, the Cloud
+        Interstitial, the Outer Cloud and the beacon clusters.
+    - type: Add
+      message: More C*%^ Ambience
+    - type: Fix
+      message: Fixed the game freezing for a moment when choir music starts.
+  id: 100914
+  time: '2026-12-26T00:20:53.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1358
