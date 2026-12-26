@@ -1,5 +1,6 @@
 using Content.Shared._WG.Ghost;
 using Content.Shared._WG.GhostEvents;
+using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Configuration;
 
