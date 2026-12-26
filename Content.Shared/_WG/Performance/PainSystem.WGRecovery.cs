@@ -17,6 +17,9 @@ public sealed partial class PainSystem
     private readonly List<Entity<PainComponent, BodyPartComponent>> _wgHurtParts = new();
     private bool _wgFiling;
 
+    /// <summary>Counts the filings; each part and body takes one step in each.</summary>
+    private int _wgPeriod;
+
     /// <summary>The body whose parts are recovering; its own pain follows once they all have.</summary>
     private EntityUid? _wgRecovering;
 
@@ -24,6 +27,7 @@ public sealed partial class PainSystem
     private void WGFileHurting()
     {
         _wgFiling = true;
+        _wgPeriod++;
         _wgFiled.Clear();
         var hurting = EntityQueryEnumerator<PainComponent>();
         while (hurting.MoveNext(out var uid, out var pain))
@@ -53,16 +57,34 @@ public sealed partial class PainSystem
             _wgDue.Add(uid);
     }
 
+    /// <summary>
+    /// Whether this may recover now. A part filed on its own or with one body and since put on another comes up twice in a
+    /// period, and takes its step the first time.
+    /// </summary>
+    private bool WGTakeStep(PainComponent pain)
+    {
+        if (pain.WGRecoveredIn == _wgPeriod)
+            return false;
+
+        pain.WGRecoveredIn = _wgPeriod;
+        return true;
+    }
+
     /// <summary>One second for a body and its parts, or for a part that is on no body.</summary>
     private void WGRecover(EntityUid owner, float elapsed)
     {
         if (TryComp(owner, out PainComponent? pain))
         {
-            DecayPainSuppression((owner, pain), elapsed);
+            var first = WGTakeStep(pain);
+            if (first)
+                DecayPainSuppression((owner, pain), elapsed);
+
             WGUpdateShock((owner, pain));
             if (TryComp(owner, out BodyPartComponent? loose))
             {
-                RecoverPain((owner, pain), elapsed, loose);
+                if (first)
+                    RecoverPain((owner, pain), elapsed, loose);
+
                 return;
             }
         }
@@ -71,7 +93,8 @@ public sealed partial class PainSystem
         foreach (var (uid, part) in _wgBody.GetBodyChildren(owner))
         {
             if (TryComp(uid, out PainComponent? partPain) &&
-                (partPain.Value > FixedPoint2.Zero || partPain.Suppression > FixedPoint2.Zero))
+                (partPain.Value > FixedPoint2.Zero || partPain.Suppression > FixedPoint2.Zero) &&
+                WGTakeStep(partPain))
                 _wgHurtParts.Add((uid, partPain, part));
         }
 

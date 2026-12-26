@@ -6,8 +6,9 @@ namespace Content.Shared.Chemistry.Reaction;
 public sealed partial class ChemicalReactionSystem
 {
     /// <summary>
-    /// Adds the reactions the solution holds every reactant of to a set, made only if there are any. A water puddle or a body's blood is the first reactant of
-    /// dozens of reactions and holds the rest of none, so most solutions need no set and ask no container for leave.
+    /// Adds the reactions the solution holds every reactant of to a set, made only if there are any. A water puddle or a
+    /// body's blood is the first reactant of dozens of reactions and holds the rest of none, so most solutions need no set
+    /// and ask no container for leave.
     /// </summary>
     private SortedSet<ReactionPrototype>? WGAddPossible(Solution solution, SortedSet<ReactionPrototype>? possible)
     {

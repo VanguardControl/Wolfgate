@@ -1,4 +1,5 @@
 #nullable enable
+using System;
 using System.Linq;
 using System.Numerics;
 using Content.Server._WG.Warmth;
@@ -188,6 +189,173 @@ public sealed class WGBodyUpkeepTest
         });
 
         await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The same puddle flows on once a floor is laid beside it.</summary>
+    [Test]
+    public async Task NewFloorWakesAnEnclosedPuddle()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var maps = server.System<SharedMapSystem>();
+        var puddles = server.System<PuddleSystem>();
+        EntityUid puddle = default;
+
+        await server.WaitAssertion(() =>
+            Assert.That(puddles.TrySpillAt(map.GridCoords, new Solution("Blood", FixedPoint2.New(100)), out puddle), Is.True));
+        await server.WaitRunTicks(pair.SecondsToTicks(3));
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.HasComponent<ActiveEdgeSpreaderComponent>(puddle), Is.False, "The puddle does not sleep, so the test proves nothing.");
+            maps.SetTile(map.Grid.Owner, map.Grid.Comp, new Vector2i(1, 0), map.Tile.Tile);
+            Assert.That(entMan.HasComponent<ActiveEdgeSpreaderComponent>(puddle), Is.True, "A floor laid beside the puddle did not wake it.");
+        });
+
+        await server.WaitRunTicks(pair.SecondsToTicks(3));
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(puddles.TryGetPuddle(maps.GetTileRef(map.Grid.Owner, map.Grid.Comp, new Vector2i(1, 0)), out _), Is.True,
+                "The puddle did not flow onto the new floor.");
+            Assert.That(puddles.CurrentVolume(puddle).Float(), Is.LessThan(99f));
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A dry drain draws in a puddle that lies on another grid within its reach, turned or not.</summary>
+    [Test]
+    public async Task DrainReachesAPuddleOnAnotherGrid()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var maps = server.System<SharedMapSystem>();
+        var puddles = server.System<PuddleSystem>();
+        var transform = server.System<SharedTransformSystem>();
+        EntityUid near = default, far = default;
+
+        await server.WaitAssertion(() =>
+        {
+            entMan.SpawnAttachedTo("FloorDrain", map.GridCoords.Offset(new Vector2(0.5f, 0.5f)));
+            near = Spill(new Vector2(1.6f, 1f));
+            far = Spill(new Vector2(30f, 0f));
+        });
+
+        // A second for the drain's first look and five more in case that came before the puddles were noted.
+        await server.WaitRunTicks(pair.SecondsToTicks(10));
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.Deleted(near) || puddles.CurrentVolume(near) < FixedPoint2.New(15), Is.True, "The drain left the puddle on the next grid.");
+            Assert.That(entMan.Deleted(far), Is.False, "A puddle far off is gone.");
+            Assert.That(puddles.CurrentVolume(far).Float(), Is.EqualTo(15f).Within(0.5f));
+        });
+
+        await pair.CleanReturnAsync();
+        return;
+
+        EntityUid Spill(Vector2 offset)
+        {
+            var grid = maps.CreateGridEntity(map.MapId);
+            transform.SetWorldPosition(grid.Owner, transform.GetWorldPosition(map.Grid.Owner) + offset);
+            transform.SetWorldRotation(grid.Owner, Angle.FromDegrees(30));
+            maps.SetTile(grid.Owner, grid.Comp, Vector2i.Zero, map.Tile.Tile);
+            Assert.That(puddles.TrySpillAt(new EntityCoordinates(grid.Owner, 0.5f, 0.5f), new Solution("Blood", FixedPoint2.New(15)), out var puddle), Is.True);
+            return puddle;
+        }
+    }
+
+    /// <summary>A hurting head that is on each of two bodies as its turn comes up still recovers once a second.</summary>
+    [Test]
+    public async Task APartThatChangesBodiesRecoversOnce()
+    {
+        const int seconds = 5;
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var cfg = server.ResolveDependency<IConfigurationManager>();
+        var bodies = server.System<SharedBodySystem>();
+        var pains = server.System<PainSystem>();
+        var map = await pair.CreateTestMap();
+        var before = cfg.GetCVar(WolfmedCVars.PainLooseRecovery);
+        var rate = (int) server.Timing.TickRate;
+        EntityUid head = default;
+        PainComponent pain = default!;
+        var patients = new EntityUid[2];
+        var chests = new EntityUid[2];
+        var on = 0;
+
+        await server.WaitAssertion(() =>
+        {
+            cfg.SetCVar(WolfmedCVars.PainLooseRecovery, 3f);
+            patients[0] = entMan.SpawnAttachedTo("WGBodyUpkeepPatient", map.GridCoords);
+
+            // Their turns have to lie well apart for the head to be moved between them.
+            for (var i = 0; i < 60; i++)
+            {
+                patients[1] = entMan.SpawnAttachedTo("WGBodyUpkeepPatient", map.GridCoords);
+                var apart = Until(patients[0], (uint) patients[1].Id);
+                if (apart > rate / 4 && apart < rate * 3 / 4)
+                    break;
+
+                entMan.DeleteEntity(patients[1]);
+                patients[1] = default;
+            }
+
+            Assert.That(patients[1].IsValid(), Is.True, "No second body with a turn of its own.");
+            for (var i = 0; i < 2; i++)
+            {
+                chests[i] = Part(patients[i], BodyPartType.Torso);
+                pains.SetPain(chests[i], FixedPoint2.New(60));
+            }
+
+            entMan.DeleteEntity(Part(patients[1], BodyPartType.Head));
+            head = Part(patients[0], BodyPartType.Head);
+            pain = entMan.EnsureComponent<PainComponent>(head);
+            pains.SetPain((head, pain), FixedPoint2.New(60));
+            Assert.That(pains.SuppressPain((head, pain), "WGBodyUpkeep", 30, TimeSpan.FromSeconds(30)), Is.True);
+        });
+
+        await Run(rate + rate / 2);
+        float value = 0f, relief = 0f;
+        await server.WaitPost(() => (value, relief) = (pain.Value.Float(), pain.Suppression.Float()));
+        await Run(rate * seconds);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(value - pain.Value.Float(), Is.EqualTo(seconds * 3f).Within(0.1f), "The head recovered on both bodies' turns.");
+            Assert.That(relief - pain.Suppression.Float(), Is.EqualTo(seconds).Within(0.1f), "Its pain relief wore off on both bodies' turns.");
+            cfg.SetCVar(WolfmedCVars.PainLooseRecovery, before);
+        });
+
+        await pair.CleanReturnAsync();
+        return;
+
+        EntityUid Part(EntityUid body, BodyPartType type) =>
+            bodies.GetBodyChildren(body).First(p => p.Component.PartType == type).Id;
+
+        // Ticks from a moment of the second until a body's turn.
+        int Until(EntityUid body, uint moment) => (int) (((uint) body.Id % rate + rate - moment % rate) % rate);
+
+        // Puts the head on whichever body is up next, well before its turn.
+        async Task Run(int ticks)
+        {
+            for (var i = 0; i < ticks; i++)
+            {
+                await server.WaitAssertion(() =>
+                {
+                    var now = server.Timing.CurTick.Value;
+                    var next = Until(patients[0], now) < Until(patients[1], now) ? 0 : 1;
+                    if (next == on || Until(patients[next], now) < 3)
+                        return;
+
+                    Assert.That(bodies.WgMovePart(head, chests[next], "head"), Is.True, "The head would not move.");
+                    on = next;
+                });
+                await server.WaitRunTicks(1);
+            }
+        }
     }
 
     [TestPrototypes]

@@ -250,9 +250,11 @@ cvar or gauge so it can be checked on the test server.
   - `ChemicalReactionSystem.WGPossible` checks only reactions whose reactants are all in the solution. Every change to a
     solution used to sort all reactions of each reagent into a set and ask the container about every one.
 - A puddle that went to sleep is not queued again as well as by its waking, which left it in the queue twice and gave it
-  two turns a second. Other spreaders keep that: smoke woken in the second it slept has always spread at that pace. A puddle
-  over its limit with no free tile and no puddle beside it sleeps.
-- A dry drain searches for puddles only if its part of the grid holds one (`DrainSystem.WGPuddleMap`).
+  two turns a second. Other spreaders keep that: smoke woken in the second it slept has always spread at that pace. A
+  puddle over its limit with no free tile and no puddle beside it sleeps, until something opens or floor is laid beside it
+  (`PuddleSystem.WGEnclosed`).
+- A dry drain searches for puddles only if its part of the grid, or of another grid in reach, holds one
+  (`DrainSystem.WGPuddleMap`).
 - A vent or scrubber wakes its tile only in a cycle it moves gas (`wg.atmos.idle_devices_rest`). Upstream wakes it every
   cycle, so every powered one keeps atmos working on a room at rest.
 - Delta pressure no longer clears its empty damage queue every step. That took a lock each time, where a live trace put
@@ -602,6 +604,7 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
 - [`Content.Server/_WG/Performance/PathfindingSystem.WGIdleGrids.cs`](PathfindingSystem.WGIdleGrids.cs)
 - [`Content.Server/_WG/Performance/PathfindingSystem.WGSlice.cs`](PathfindingSystem.WGSlice.cs)
 - [`Content.Server/_WG/Performance/PowerMonitoringConsoleSystem.WGSplit.cs`](PowerMonitoringConsoleSystem.WGSplit.cs)
+- [`Content.Server/_WG/Performance/PuddleSystem.WGEnclosed.cs`](PuddleSystem.WGEnclosed.cs)
 - [`Content.Server/_WG/Performance/RadarBlipSystem.WGBolted.cs`](RadarBlipSystem.WGBolted.cs)
 - [`Content.Server/_WG/Performance/RadarBlipSystem.WGCache.cs`](RadarBlipSystem.WGCache.cs)
 - [`Content.Server/_WG/Performance/RadarBlipSystem.WGReport.cs`](RadarBlipSystem.WGReport.cs)
@@ -658,6 +661,7 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
 - [`Content.Shared/_WG/Performance/NavMapComponent.WGDelta.cs`](../../../Content.Shared/_WG/Performance/NavMapComponent.WGDelta.cs)
 - [`Content.Shared/_WG/Performance/NpcFactionMemberComponent.WGIndex.cs`](../../../Content.Shared/_WG/Performance/NpcFactionMemberComponent.WGIndex.cs)
 - [`Content.Shared/_WG/Performance/NpcFactionSystem.WGIndex.cs`](../../../Content.Shared/_WG/Performance/NpcFactionSystem.WGIndex.cs)
+- [`Content.Shared/_WG/Performance/PainComponent.WGRecovery.cs`](../../../Content.Shared/_WG/Performance/PainComponent.WGRecovery.cs)
 - [`Content.Shared/_WG/Performance/PainSystem.WGRecovery.cs`](../../../Content.Shared/_WG/Performance/PainSystem.WGRecovery.cs)
 - [`Content.Shared/_WG/Performance/PassiveDamageSystem.WGPace.cs`](../../../Content.Shared/_WG/Performance/PassiveDamageSystem.WGPace.cs)
 - [`Content.Shared/_WG/Performance/RoofComponent.WGDelta.cs`](../../../Content.Shared/_WG/Performance/RoofComponent.WGDelta.cs)
@@ -736,6 +740,7 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGNetDispatchWatchTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGNetDispatchWatchTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGNpcSearchTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGNpcSearchTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGObstacleBoundsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGObstacleBoundsTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Performance/WGPassiveDamagePaceTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGPassiveDamagePaceTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGPlanCutTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGPlanCutTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGPlayerRestTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGPlayerRestTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGPreferencesRefreshTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGPreferencesRefreshTest.cs)
@@ -744,6 +749,7 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGRadarReportTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGRadarReportTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGRadarRequestTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGRadarRequestTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGRadiusHeaterTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGRadiusHeaterTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Performance/WGReactionChoiceTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGReactionChoiceTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGRoboticArmPileTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGRoboticArmPileTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGRoofDeltaTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGRoofDeltaTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGSharedWalkTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGSharedWalkTest.cs)
@@ -1055,10 +1061,13 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
   - each drain takes its own tick
   - each drain takes its own tick of the second, not all on one
   - an empty buffer has nothing to lose
-  - most empty drains have no puddle on their part of the grid
+  - most empty drains have no puddle anywhere near
   - puddles are never in containers
   - a dry drain searches less often
-- [`Content.Server/Fluids/EntitySystems/PuddleSystem.cs`](../../Fluids/EntitySystems/PuddleSystem.cs): walled in and alone, it split off its overflow and took it back for ever; a wall or door that opens wakes it
+- [`Content.Server/Fluids/EntitySystems/PuddleSystem.cs`](../../Fluids/EntitySystems/PuddleSystem.cs)
+  - new floor wakes a puddle that had nowhere to go
+  - awake
+  - walled in and alone, it split off its overflow and took it back for ever; a wall or door that opens, or floor laid beside it, wakes it
 - [`Content.Server/GameTicking/Rules/GameRuleSystem.Utility.cs`](../../GameTicking/Rules/GameRuleSystem.Utility.cs): wizden#41390, was IsTileAirBlocked
 - [`Content.Server/Ghost/GhostSystem.cs`](../../Ghost/GhostSystem.cs)
   - see IsValidSpawnPosition
