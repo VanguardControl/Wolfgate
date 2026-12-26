@@ -23,6 +23,7 @@ public sealed partial class WGGridLoadSystem : EntitySystem
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IResourceManager _resources = default!;
     [Dependency] private MapLoaderSystem _loader = default!;
+    [Dependency] private MetaDataSystem _meta = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
 
     private readonly List<WGGridLoad> _loads = new();
@@ -208,7 +209,12 @@ public sealed partial class WGGridLoadSystem : EntitySystem
         return true;
     }
 
-    /// <summary>Map-initialises the grid's entities, parents before children, at least one a call.</summary>
+    /// <summary>
+    /// Map-initialises the grid's entities, parents before children, at least one a call. The hull stays paused, as it is
+    /// while the engine's own one-call load does this: half of it running with the other half not initialised would tick
+    /// for up to a second. Only the entity being initialised is unpaused, and paused again after, so a time it sets is
+    /// moved on by the wait since then and not by the whole load.
+    /// </summary>
     private void StepMapInit(WGGridLoad load, long tickStart, TimeSpan budget)
     {
         while (load.Uninitialised.TryDequeue(out var uid))
@@ -227,12 +233,16 @@ public sealed partial class WGGridLoadSystem : EntitySystem
             {
                 try
                 {
+                    _meta.SetEntityPaused(uid, false, meta);
                     EntityManager.RunMapInit(uid, meta);
                 }
                 catch (Exception e)
                 {
                     Log.Error($"Map-initialising {ToPrettyString(uid)} of {load.Source} failed: {e}");
                 }
+
+                if (!TerminatingOrDeleted(uid))
+                    _meta.SetEntityPaused(uid, true, meta);
             }
 
             if (Stopwatch.GetElapsedTime(tickStart) >= budget)

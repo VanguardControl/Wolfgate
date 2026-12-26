@@ -120,6 +120,7 @@ public sealed partial class WGContractSystem
         var spaced = band?.Spaced ?? true;
         if (contract.Area is { } area)
         {
+            GatherSiteObstacles();
             for (var attempt = 0; attempt < AreaAttempts; attempt++)
             {
                 var point = area.Position + _random.NextAngle().ToVec() * contract.AreaRadius * MathF.Sqrt(_random.NextFloat());
@@ -140,7 +141,7 @@ public sealed partial class WGContractSystem
     /// <summary>How far apart the middles of posted offers' areas are kept, while there is room to.</summary>
     public const float AreaSpacing = 2000f;
 
-    /// <summary>Whether a site may go at a point: open space, past the Lattice's ring by a margin, and if spaced, apart from other work.</summary>
+    /// <summary>Whether a site may go at a point, after <see cref="GatherSiteObstacles"/>: open space, past the Lattice's ring by a margin, and if spaced, apart from other work.</summary>
     private bool ClearSite(MapId map, Vector2 point, float clearance, float lattice = 0f, bool spaced = false, WGContract? apart = null)
     {
         // The ring test is cheapest and rules out most of a band near the middle, so it goes first.
@@ -152,20 +153,15 @@ public sealed partial class WGContractSystem
     }
 
     /// <summary>
-    /// What a site search keeps clear of, gathered once a tick: a crowded sector tries hundreds of points for one offer.
+    /// What a site search keeps clear of, gathered once a search: a crowded sector tries hundreds of points for one offer.
+    /// Never kept for the next search, since the site this one finds is in its way.
     /// </summary>
     private readonly List<MapCoordinates> _sitePlayers = new();
     private readonly List<(WGContract Contract, MapCoordinates At, float Range)> _siteWork = new();
     private readonly List<(EntityUid Encounter, MapCoordinates At)> _siteShips = new();
-    private (Robust.Shared.Timing.GameTick Tick, int Contracts) _siteGathered;
 
     private void GatherSiteObstacles()
     {
-        var key = (_timing.CurTick, _contracts.Count);
-        if (_siteGathered == key)
-            return;
-
-        _siteGathered = key;
         _sitePlayers.Clear();
         _siteWork.Clear();
         _siteShips.Clear();
@@ -212,7 +208,6 @@ public sealed partial class WGContractSystem
     /// <summary>Whether a player who is no ghost is within the clearance a site keeps from them.</summary>
     private bool PlayerNearSite(MapId map, Vector2 point)
     {
-        GatherSiteObstacles();
         foreach (var player in _sitePlayers)
         {
             if (player.MapId == map && Vector2.DistanceSquared(player.Position, point) <= PlayerClearance * PlayerClearance)
@@ -225,7 +220,6 @@ public sealed partial class WGContractSystem
     /// <summary>Whether a point is close to another contract's site or points, another offer's posted area, or an encounter's ships.</summary>
     private bool NearOtherWork(MapId map, Vector2 point, WGContract? apart)
     {
-        GatherSiteObstacles();
         foreach (var (contract, at, range) in _siteWork)
         {
             if (contract != apart && Within(at, map, point, range))

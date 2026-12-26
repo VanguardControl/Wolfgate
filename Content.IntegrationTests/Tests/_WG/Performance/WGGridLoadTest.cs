@@ -4,9 +4,15 @@ using System.Numerics;
 using Content.IntegrationTests.Pair;
 using Content.Server._WG.Performance;
 using Content.Shared._WG.CCVar;
+using Content.Shared.DeviceLinking;
+using Content.Shared.DeviceLinking.Components;
+using Content.Shared.Doors.Components;
+using Content.Shared.Interaction;
 using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
+using Robust.Shared.Map.Components;
+using Robust.Shared.Maths;
 using Robust.Shared.Utility;
 
 namespace Content.IntegrationTests.Tests._WG.Performance;
@@ -16,6 +22,8 @@ namespace Content.IntegrationTests.Tests._WG.Performance;
 [TestOf(typeof(WGGridLoadSystem))]
 public sealed class WGGridLoadTest
 {
+    private const string Button = "SignalButtonExt1";
+    private const string Shutter = "BlastDoorExterior1Open";
     private static readonly ResPath Hull = new("/SharedMaps/_WG/Shipyard/Shuttles/Mieyo/dredger.yml");
 
     [Test]
@@ -61,6 +69,65 @@ public sealed class WGGridLoadTest
 
             entMan.DeleteEntity(grid);
             server.CfgMan.SetCVar(PerformanceCVars.GridLoadBudgetMs, PerformanceCVars.GridLoadBudgetMs.DefaultValue);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A button finds the shutters on its channel though the hull is still paused, and working it moves them.</summary>
+    [Test]
+    public async Task AutoLinkedButtonWorksItsShutter()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var loads = server.System<WGGridLoadSystem>();
+        var maps = server.System<SharedMapSystem>();
+        var tiles = server.ResolveDependency<ITileDefinitionManager>();
+        var path = new ResPath("/wg_grid_load_autolink.yml");
+        var map = await pair.CreateTestMap();
+
+        // Saved before map init, as a mapper saves a hull, and with no links in the file.
+        WGGridLoad load = default!;
+        await server.WaitAssertion(() =>
+        {
+            var drawing = maps.CreateMap(out var drawingId, runMapInit: false);
+            var hull = maps.CreateGridEntity(drawingId);
+            for (var x = 0; x < 4; x++)
+            {
+                maps.SetTile(hull, new Vector2i(x, 0), new Tile(tiles["Plating"].TileId));
+            }
+
+            entMan.SpawnAttachedTo(Button, new EntityCoordinates(hull.Owner, new Vector2(0.5f, 0.5f)));
+            entMan.SpawnAttachedTo(Shutter, new EntityCoordinates(hull.Owner, new Vector2(2.5f, 0.5f)));
+            Assert.That(server.System<MapLoaderSystem>().TrySaveGrid(hull.Owner, path), Is.True);
+            entMan.DeleteEntity(drawing);
+            load = loads.Begin(path);
+        });
+
+        await Finish(pair, load);
+        EntityUid button = default, shutter = default;
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(loads.Place(load, new EntityCoordinates(map.MapUid, new Vector2(1000f, 0f))), Is.True);
+            foreach (var uid in Aboard(entMan, load.Grid!.Value))
+            {
+                if (entMan.HasComponent<SignalSwitchComponent>(uid))
+                    button = uid;
+                else if (entMan.HasComponent<DoorComponent>(uid))
+                    shutter = uid;
+            }
+
+            Assert.That(entMan.GetComponent<DeviceLinkSourceComponent>(button).LinkedPorts, Contains.Key(shutter));
+            Assert.That(entMan.GetComponent<DoorComponent>(shutter).State, Is.EqualTo(DoorState.Open));
+            entMan.EventBus.RaiseLocalEvent(button, new ActivateInWorldEvent(button, button, true));
+        });
+
+        await pair.RunTicksSync(5);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.GetComponent<DoorComponent>(shutter).State, Is.Not.EqualTo(DoorState.Open), "The button did nothing.");
+            entMan.DeleteEntity(load.Grid!.Value);
         });
 
         await pair.CleanReturnAsync();

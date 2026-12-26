@@ -281,7 +281,8 @@ client messages, and 23 were whole-process freezes with no readings at all. Thes
 - `WGGridLoadSystem` loads a grid file over several ticks: parsed on a worker, then built, started and map-initialised on
   a paused map of its own, all loads together within `wg.perf.grid_load_budget_ms` (4) a tick. Bought ships go first;
   encounter ships, bluespace grids and operations in space use it too. The engine's `BeginLoadGrid` and `StepLoad` do the
-  building. Code that uses `AllEntityQuery` can meet entities of a half-built grid; `EntityQueryEnumerator` skips them.
+  building. The hull is map-initialised paused, as in a one-call load, so `MapInitEvent` handlers that look for other
+  things on their grid need `AllEntityQuery` (`AutoLinkSystem` does now). Code that uses `AllEntityQuery` can meet entities of a half-built grid; `EntityQueryEnumerator` skips them.
 - `SharedStorageSystem.WGFreeSpot` marks a storage's stored items on a map of its grid once per search for a free spot.
   Pickup magnets stop at `wg.perf.magnet_budget_ms` (4) a tick and go on 3 ticks later.
 - A dungeon job places a room an entity at a time within its slice, and logs any step of 15 ms or more with the line it
@@ -999,6 +1000,9 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
   - the same first match, from a map instead of localising every job
   - walk the players, not every entity's metadata to find them
   - the same first match, from a map instead of localising every job per player
+- [`Content.Server/DeviceLinking/Systems/AutoLinkSystem.cs`](../../DeviceLinking/Systems/AutoLinkSystem.cs)
+  - a loaded grid is map-initialised while paused, which hid every receiver on it from this query
+  - links the mapper saved stay as they are; linking the defaults would replace them
 - [`Content.Server/Explosion/EntitySystems/ExplosionSystem.Processing.cs`](../../Explosion/EntitySystems/ExplosionSystem.Processing.cs)
   - the bullet-sized blasts count against the same per-tick budget
   - restarted above, before the bullet-sized blasts
