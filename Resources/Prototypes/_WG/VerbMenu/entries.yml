@@ -152,6 +152,7 @@
 - type: wgVerbEntry
   id: WGVerbViewVariables
   texts: [ view-variables ]
+  literals: [ Inspect ] # what the Inspector calls it
   group: WGVerbGroupStaff
   icon: magnifying-glass
 
