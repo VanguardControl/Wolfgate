@@ -31,7 +31,7 @@ public sealed partial class ConstructionSystem
         RefreshParts(uid, component); // Frontier: get initial upgrade values
     }
 
-    private void CreateBoardAndStockParts(EntityUid uid, MachineComponent component, bool wgRefresh = true) // WOLFGATE(LazyParts): wgRefresh false when they were left until now
+    private void CreateBoardAndStockParts(EntityUid uid, MachineComponent component)
     {
         // Entity might not be initialized yet.
         var boardContainer = _container.EnsureContainer<Container>(uid, MachineFrameComponent.BoardContainerName);
@@ -98,7 +98,7 @@ public sealed partial class ConstructionSystem
         // End Frontier: keep separate lists for upgradeable parts
 
         // Mono
-        if (wgRefresh && component.PartOverrides.Count > 0) // WOLFGATE(LazyParts)
+        if (component.PartOverrides.Count > 0)
             RefreshParts(uid, component);
     }
 }

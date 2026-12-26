@@ -17,6 +17,13 @@ using Robust.Shared.Prototypes;
 namespace Content.Server._WG.LazyParts;
 
 /// <summary>
+/// Raised on a machine, door or computer for each part made in it after having waited as data. Whatever marks everything
+/// aboard a ship or inside a thing once (company property, a crew's belongings) passes the owner's mark on to the part here.
+/// </summary>
+[ByRefEvent]
+public readonly record struct WGPartMadeEvent(EntityUid Part);
+
+/// <summary>
 /// Leaves the parts of machines, doors and computers as data at map init and makes them the first time something asks:
 /// taking the thing apart, an RPED, a refit, a drydock. Upgrades and prices are worked out from the prototypes.
 /// </summary>
@@ -24,7 +31,6 @@ public sealed partial class WGLazyPartsSystem : SharedWGLazyPartsSystem
 {
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IPrototypeManager _prototypes = default!;
-    [Dependency] private ConstructionSystem _construction = default!;
     [Dependency] private PricingSystem _pricing = default!;
     [Dependency] private StackSystem _stacks = default!;
 
@@ -130,7 +136,19 @@ public sealed partial class WGLazyPartsSystem : SharedWGLazyPartsSystem
 
         // The marker goes first: whatever the new parts set off may ask for them.
         if (RemComp<WGUnmadePartsComponent>(uid) && TryComp(uid, out MachineComponent? machine))
-            _construction.WGMakeParts(uid, machine);
+        {
+            if (GetKit(machine) is { } kit)
+            {
+                foreach (var piece in kit.Pieces)
+                {
+                    MakePart(uid, piece.Container, piece.Proto, piece.Count);
+                }
+            }
+            else
+            {
+                Log.Error($"Couldn't tell what {ToPrettyString(uid)} is built with; it has no parts.");
+            }
+        }
 
         if (!TryGetWaitingBoards(uid, BoardContainer, out var boards))
             return;
@@ -138,9 +156,48 @@ public sealed partial class WGLazyPartsSystem : SharedWGLazyPartsSystem
         RemComp<WGUnmadeBoardComponent>(uid);
         foreach (var board in boards)
         {
-            if (!TrySpawnInContainer(board, uid, BoardContainer, out _))
-                Log.Error($"Couldn't put the board {board} in {ToPrettyString(uid)}.");
+            MakePart(uid, BoardContainer, board, null);
         }
+    }
+
+    /// <summary>Makes the parts of everything on a grid, for something that is about to look at every item there.</summary>
+    public void MakeAll(EntityUid grid)
+    {
+        var waiting = new List<EntityUid>();
+        var machines = AllEntityQuery<WGUnmadePartsComponent, TransformComponent>();
+        while (machines.MoveNext(out var uid, out _, out var xform))
+        {
+            if (xform.GridUid == grid)
+                waiting.Add(uid);
+        }
+
+        var boards = AllEntityQuery<WGUnmadeBoardComponent, TransformComponent>();
+        while (boards.MoveNext(out var uid, out _, out var xform))
+        {
+            if (xform.GridUid == grid)
+                waiting.Add(uid);
+        }
+
+        foreach (var uid in waiting)
+        {
+            Make(uid);
+        }
+    }
+
+    /// <summary>Makes one part inside its owner, and tells the owner so that it can pass on whatever marks it carries.</summary>
+    private void MakePart(EntityUid uid, string container, string proto, int? count)
+    {
+        if (!TrySpawnInContainer(proto, uid, container, out var part))
+        {
+            Log.Error($"Couldn't put {proto} in the {container} of {ToPrettyString(uid)}.");
+            return;
+        }
+
+        if (count is { } amount)
+            _stacks.SetCount(part.Value, amount);
+
+        var made = new WGPartMadeEvent(part.Value);
+        RaiseLocalEvent(uid, ref made);
     }
 
     /// <inheritdoc/>

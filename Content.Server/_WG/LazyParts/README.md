@@ -11,11 +11,16 @@ These parts stay data until something asks for them. Two server cvars turn it on
   electronics), and computer boards. The entity carries `WGUnmadeBoardComponent`, which clients get too. A door whose fill was
   changed on the map gets its electronics at once, because clients read the fill off the prototype.
 
-`WGLazyPartsSystem.Make` makes them, with the code that map init uses. It is called before anything empties, moves or swaps
+`WGLazyPartsSystem.Make` makes them, the same ones in the same order as map init would. It is called before anything empties, moves or swaps
 what is in those containers: construction steps, destruction, a part exchanger, a drydock refit or break, a microwave
 blowing up, a sale on a cargo pallet. **New code that reads `MachineComponent.PartContainer` or `BoardContainer`, or a `board`
 container, has to call `Make` first.** To count a machine's parts, use `ConstructionSystem.GetAllParts(uid)`, which makes
 nothing.
+
+Something that marks a whole ship or everything in a container once finds no parts to mark. `Make` raises `WGPartMadeEvent` on
+the owner for each part, and the marking system passes its mark on: company property and an NPC crew's belongings do. A mark
+the owner doesn't carry itself needs `Make` before the walk (`MakeAll` for a grid), as loans, bargains, salvage and the Echo
+Station do.
 
 - **Upgrades and examine** read the ratings from the part prototypes.
 - **Prices** come from one sample of each part, made off the map once and appraised. They are added in the order the parts
@@ -75,13 +80,13 @@ Tests run with both on (`PoolManager.Cvars.cs`). On a live server, compare `Capa
 - [`Content.Server/Construction/Conditions/ContainerNotEmpty.cs`](../../Construction/Conditions/ContainerNotEmpty.cs): parts never made count as in it
 - [`Content.Server/Construction/ConstructionSystem.Computer.cs`](../../Construction/ConstructionSystem.Computer.cs): it stays data until something asks for it
 - [`Content.Server/Construction/ConstructionSystem.Graph.cs`](../../Construction/ConstructionSystem.Graph.cs): parts still left as data move to the new entity too
-- [`Content.Server/Construction/ConstructionSystem.Machine.cs`](../../Construction/ConstructionSystem.Machine.cs)
-  - they stay data until something asks for them
-  - wgRefresh false when they were left until now
+- [`Content.Server/Construction/ConstructionSystem.Machine.cs`](../../Construction/ConstructionSystem.Machine.cs): they stay data until something asks for them
 - [`Content.Server/Destructible/Thresholds/Behaviors/EmptyAllContainersBehaviour.cs`](../../Destructible/Thresholds/Behaviors/EmptyAllContainersBehaviour.cs): parts still left as data drop too
 - [`Content.Server/Destructible/Thresholds/Behaviors/EmptyContainersBehaviour.cs`](../../Destructible/Thresholds/Behaviors/EmptyContainersBehaviour.cs): parts still left as data drop too
 - [`Content.Server/Kitchen/EntitySystems/MicrowaveSystem.cs`](../../Kitchen/EntitySystems/MicrowaveSystem.cs): parts still left as data are thrown out too
 - [`Content.Server/Lathe/LatheSystem.cs`](../../Lathe/LatheSystem.cs): parts still left as data are marked down too
+- [`Content.Server/Store/Systems/StoreSystem.Ui.cs`](../../Store/Systems/StoreSystem.Ui.cs): a refund takes back what came inside
+- [`Content.Shared/_NF/Contraband/SharedContrabandTurnInSystem.cs`](../../../Content.Shared/_NF/Contraband/SharedContrabandTurnInSystem.cs): parts still left as data lose their value too
 - [`Content.Shared/Access/Systems/AccessReaderSystem.cs`](../../../Content.Shared/Access/Systems/AccessReaderSystem.cs)
   - whoever asks for the reader may change it
   - electronics never made ask for what their prototype does

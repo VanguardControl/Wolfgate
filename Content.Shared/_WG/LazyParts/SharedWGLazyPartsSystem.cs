@@ -14,8 +14,8 @@ public abstract partial class SharedWGLazyPartsSystem : EntitySystem
     public const string BoardContainer = "board";
 
     /// <summary>
-    /// Makes every part an entity still holds as data, so that its containers can be read or emptied. Machine parts pass
-    /// over the grid on their way in, so don't call this for a machine while walking the grid's children.
+    /// Makes every part an entity still holds as data, so that its containers can be read or emptied. Parts are made
+    /// off the map and go straight in, so this can be called while walking a grid's children.
     /// </summary>
     public virtual void Make(EntityUid uid)
     {

@@ -2,12 +2,17 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Content.Server._WG.Companies;
+using Content.Server._WG.Contracts;
 using Content.Server._WG.LazyParts;
+using Content.Server._WG.NpcCrew.Components;
+using Content.Server._WG.NpcCrew.Systems;
 using Content.Server.Cargo.Systems;
 using Content.Server.Construction;
 using Content.Server.Construction.Components;
 using Content.Server.Destructible;
 using Content.Server.Destructible.Thresholds.Behaviors;
+using Content.Shared._WG.Drydock;
 using Content.Shared._WG.LazyParts;
 using Content.Shared.Access;
 using Content.Shared.Access.Components;
@@ -23,6 +28,7 @@ using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Timing;
 
 namespace Content.IntegrationTests.Tests._WG.LazyParts;
 
@@ -233,6 +239,105 @@ public sealed class LazyPartsTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>Parts made after a company ship launched belong to the company too, and sell for nothing.</summary>
+    [TestCase(Lathe)]
+    [TestCase(Door)]
+    [TestCase(Computer)]
+    public async Task CompanyPropertyPassesToItsParts(string id)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var pricing = server.System<PricingSystem>();
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var (made, lazy) = SpawnBoth(pair, id, map.GridCoords);
+            entMan.DeleteEntity(made);
+            server.System<WGCompanySystem>().MarkCompanyProperty(map.Grid.Owner, 7);
+            Assert.That(Contents(entMan, lazy), Is.Empty, $"marking {id} made its parts");
+            Assert.That(pricing.GetPrice(lazy), Is.Zero, $"the company's {id} sells for something");
+
+            server.System<WGLazyPartsSystem>().Make(lazy);
+            var parts = Parts(entMan, lazy);
+            Assert.That(parts, Is.Not.Empty);
+            foreach (var part in parts)
+            {
+                Assert.That(entMan.TryGetComponent(part, out WGCompanyPropertyComponent? property), Is.True, $"{entMan.ToPrettyString(part)} is nobody's");
+                Assert.That(property!.CompanyId, Is.EqualTo(7));
+                Assert.That(pricing.GetPrice(part), Is.Zero, $"{entMan.ToPrettyString(part)} sells for something");
+            }
+
+            // One the company never marked passes nothing on.
+            var (_, own) = SpawnBoth(pair, id, map.GridCoords);
+            server.System<WGLazyPartsSystem>().Make(own);
+            Assert.That(Parts(entMan, own).Any(entMan.HasComponent<WGCompanyPropertyComponent>), Is.False);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Parts taken out of an NPC crew's machine are the crew's, so taking them is theft.</summary>
+    [Test]
+    public async Task CrewPropertyPassesToItsParts()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var (made, lazy) = SpawnBoth(pair, Lathe, map.GridCoords);
+            entMan.DeleteEntity(made);
+            server.System<WGCrewConductSystem>().MarkProperty(map.Grid.Owner, "test-crew");
+            Assert.That(Contents(entMan, lazy), Is.Empty, "marking the lathe made its parts");
+
+            server.System<WGLazyPartsSystem>().Make(lazy);
+            var parts = Parts(entMan, lazy);
+            Assert.That(parts, Is.Not.Empty);
+            foreach (var part in parts)
+            {
+                Assert.That(entMan.TryGetComponent(part, out WGCrewPropertyComponent? property), Is.True, $"{entMan.ToPrettyString(part)} is free to take");
+                Assert.That(property!.Grid, Is.EqualTo(map.Grid.Owner));
+                Assert.That(property.Group, Is.EqualTo("test-crew"));
+            }
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A lent machine records every part it is lent with, so they go back with it.</summary>
+    [Test]
+    public async Task ALentMachineCountsItsParts()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var (made, lazy) = SpawnBoth(pair, Lathe, map.GridCoords);
+            var expected = Contents(entMan, made);
+            entMan.DeleteEntity(made);
+
+            // A lent flatpack hands its loan on to what comes out of it.
+            var pack = entMan.SpawnAttachedTo("SheetSteel1", map.GridCoords);
+            entMan.AddComponent<WGContractLoanComponent>(pack).Until = server.ResolveDependency<IGameTiming>().CurTime + TimeSpan.FromMinutes(5);
+            var unpacked = new WGFlatpackUnpackedEvent(lazy);
+            entMan.EventBus.RaiseLocalEvent(pack, ref unpacked);
+
+            Assert.That(entMan.TryGetComponent(lazy, out WGContractLoanComponent? loan), Is.True, "the lathe wasn't lent");
+            var parts = Parts(entMan, lazy);
+            Assert.That(parts, Has.Count.EqualTo(expected.Count));
+            Assert.That(parts.All(loan!.Parts.Contains), Is.True, "a part was lent without being written down");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>A saved ship comes back with the same parts and worth, whether the switches are still on or not.</summary>
     [Test]
     public async Task ASavedShipKeepsItsParts([Values] bool stillOn)
@@ -327,20 +432,25 @@ public sealed class LazyPartsTest
     /// <summary>What is in the containers that hold parts, in order, with the size of each stack.</summary>
     private static List<string> Contents(IEntityManager entMan, EntityUid uid)
     {
-        var contents = new List<string>();
+        return Parts(entMan, uid).Select(part =>
+        {
+            var count = entMan.TryGetComponent(part, out StackComponent? stack) ? stack.Count : 1;
+            entMan.System<SharedContainerSystem>().TryGetContainingContainer((part, null, null), out var container);
+            return $"{container?.ID}: {entMan.GetComponent<MetaDataComponent>(part).EntityPrototype?.ID} {count}";
+        }).ToList();
+    }
+
+    /// <summary>The entities in the containers that hold parts, in order.</summary>
+    private static List<EntityUid> Parts(IEntityManager entMan, EntityUid uid)
+    {
+        var parts = new List<EntityUid>();
         var containers = entMan.System<SharedContainerSystem>();
         foreach (var name in new[] { MachineFrameComponent.BoardContainerName, MachineFrameComponent.PartContainerName, SharedWGLazyPartsSystem.BoardContainer })
         {
-            if (!containers.TryGetContainer(uid, name, out var container))
-                continue;
-
-            foreach (var part in container.ContainedEntities)
-            {
-                var count = entMan.TryGetComponent(part, out StackComponent? stack) ? stack.Count : 1;
-                contents.Add($"{name}: {entMan.GetComponent<MetaDataComponent>(part).EntityPrototype?.ID} {count}");
-            }
+            if (containers.TryGetContainer(uid, name, out var container))
+                parts.AddRange(container.ContainedEntities);
         }
 
-        return contents;
+        return parts;
     }
 }
