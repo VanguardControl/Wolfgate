@@ -1,0 +1,47 @@
+# The ion jetpack: flies like a gas jetpack, on a power cell. Sold in the AstroVend.
+- type: entity
+  parent: BaseItem
+  id: WGJetpackIon
+  components:
+  - type: Sprite
+    sprite: _WG/IonJetpack/jetpack_ion.rsi
+    state: icon
+  - type: Item
+    sprite: _WG/IonJetpack/jetpack_ion.rsi
+    size: Huge
+  - type: Clothing
+    sprite: _WG/IonJetpack/jetpack_ion.rsi
+    quickEquip: false
+    slots:
+    - Back
+    - SuitStorage
+  - type: Jetpack
+    acceleration: 1.15
+    weightlessModifier: 2.4
+    toggleAction: WGActionToggleJetpackIon
+  - type: WGIonJetpack
+  - type: Appearance
+  - type: PowerCellSlot
+    cellSlotId: cell_slot
+  - type: ContainerContainer
+    containers:
+      cell_slot: !type:ContainerSlot
+  - type: ItemSlots
+    slots:
+      cell_slot:
+        name: power-cell-slot-component-slot-name-default
+        startingItem: PowerCellMedium
+  - type: StaticPrice
+    price: 2500
+
+- type: entity
+  parent: ActionToggleJetpack
+  id: WGActionToggleJetpackIon
+  components:
+  - type: InstantAction
+    icon:
+      sprite: _WG/IonJetpack/jetpack_ion.rsi
+      state: icon
+    iconOn:
+      sprite: _WG/IonJetpack/jetpack_ion.rsi
+      state: icon-on
