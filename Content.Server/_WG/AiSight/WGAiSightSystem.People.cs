@@ -64,7 +64,7 @@ public sealed partial class WGAiSightSystem
     private void OnPlayerAttached(PlayerAttachedEvent args)
     {
         if (HasComp<StationAiHeldComponent>(args.Entity))
-            _nextAwake = TimeSpan.Zero;
+            WakeNow();
 
         if (!_blind.Contains(args.Entity))
             TakeLayer(args.Entity);
@@ -87,6 +87,8 @@ public sealed partial class WGAiSightSystem
         _blind.Add(ai);
         if (TryComp<EyeComponent>(ai, out var eye))
             _eye.SetVisibilityMask(ai, WGAiSightLayer.Without(eye.VisibilityMask), eye);
+
+        StandInAll(ai);
     }
 
     private void Unblind(EntityUid ai)
@@ -127,7 +129,7 @@ public sealed partial class WGAiSightSystem
 
         if (LifeStage(ent) < EntityLifeStage.MapInitialized)
             _arrived.Add(ent);
-        else if (ship.Ready && TryComp<MapGridComponent>(grid, out var map))
+        else if (TryComp<MapGridComponent>(grid, out var map))
             Hide(ship, map, ent, args.Transform);
     }
 
@@ -139,7 +141,6 @@ public sealed partial class WGAiSightSystem
             if (!TerminatingOrDeleted(person)
                 && Transform(person) is { GridUid: { } grid } xform
                 && _ships.TryGetValue(grid, out var ship)
-                && ship.Ready
                 && TryComp<MapGridComponent>(grid, out var map))
                 Hide(ship, map, person, xform);
         }
@@ -160,10 +161,10 @@ public sealed partial class WGAiSightSystem
         }
     }
 
-    /// <summary>Gives somebody the layer, or takes it off them, by whether a camera shows their tile. Returns whether one does.</summary>
+    /// <summary>Gives somebody the layer, or takes it off them, by whether a camera shows their tile. Returns whether one does. None does on a ship still being worked out.</summary>
     private bool Hide(ShipSight ship, MapGridComponent grid, EntityUid person, TransformComponent xform)
     {
-        var shown = ship.Map.IsFull(_map.LocalToTile(ship.Ship, grid, xform.Coordinates));
+        var shown = ship.Ready && ship.Map.IsFull(_map.LocalToTile(ship.Ship, grid, xform.Coordinates));
         if (shown)
             Show(person);
         else if (_unseen.Add(person))
@@ -294,16 +295,42 @@ public sealed partial class WGAiSightSystem
     /// <summary>Follows cameras that move, such as a cyborg's, and shuts the ones that went out.</summary>
     private void CheckCameras(ShipSight ship, MapGridComponent grid)
     {
+        AddFeeds(ship);
         ship.Cameras.RemoveWhere(camera => !CheckCamera(ship, grid, camera));
+    }
+
+    /// <summary>Takes in a camera the moment it is there, such as the hologram an AI has just put on a holopad.</summary>
+    private void OnCameraStartup(Entity<StationAiVisionComponent> ent, ref ComponentStartup args)
+    {
+        if (_ships.Count == 0
+            || Transform(ent).GridUid is not { } grid
+            || !_ships.TryGetValue(grid, out var ship)
+            || !TryComp<MapGridComponent>(grid, out var map))
+            return;
+
+        ship.Cameras.Add(ent);
+        CheckCamera(ship, map, ent);
+        ship.NextLook = TimeSpan.Zero;
     }
 
     /// <summary>False for a camera that isn't aboard any more.</summary>
     private bool CheckCamera(ShipSight ship, MapGridComponent grid, EntityUid camera)
     {
         if (TerminatingOrDeleted(camera)
-            || !TryComp<StationAiVisionComponent>(camera, out var vision)
             || Transform(camera) is not { } xform
             || xform.GridUid != ship.Ship)
+        {
+            ship.Map.RemoveEye(camera);
+            return false;
+        }
+
+        if (IsWatched(camera))
+        {
+            ship.Map.SetEye(camera, _map.LocalToTile(ship.Ship, grid, xform.Coordinates), FeedRange, Vector2i.Zero, true);
+            return true;
+        }
+
+        if (!TryComp<StationAiVisionComponent>(camera, out var vision))
         {
             ship.Map.RemoveEye(camera);
             return false;

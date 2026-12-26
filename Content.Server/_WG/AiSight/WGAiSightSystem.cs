@@ -6,7 +6,9 @@ using Content.Shared._WG.AiSight;
 using Content.Shared.Doors;
 using Content.Shared.Doors.Components;
 using Content.Shared.Pinpointer;
+using Content.Shared.Power;
 using Content.Shared.Silicons.StationAi;
+using Content.Shared.StationAi;
 using Robust.Server.GameObjects;
 using Robust.Shared.Configuration;
 using Robust.Shared.Enums;
@@ -36,6 +38,9 @@ public sealed partial class WGAiSightSystem : SharedWGAiSightSystem
 
     /// <summary>The same for machines, of which there are more. A new one is on the plan this much later at most.</summary>
     private static readonly TimeSpan MachineInterval = TimeSpan.FromSeconds(10);
+
+    /// <summary>The longest a ship is worked out before what is known of it counts.</summary>
+    private static readonly TimeSpan ReadyLimit = TimeSpan.FromSeconds(5);
 
     /// <summary>Eyes worked out a tick over all ships, in units of a door's eye.</summary>
     private const int WorkBudget = 64;
@@ -78,9 +83,12 @@ public sealed partial class WGAiSightSystem : SharedWGAiSightSystem
         public readonly Dictionary<EntityUid, Viewer> Viewers = new();
         public TimeSpan NextLook;
 
-        /// <summary>Whether its cameras and machines were found and every eye worked out once. Until then nobody is hidden.</summary>
+        /// <summary>Whether its cameras and machines were found and every eye worked out once. Until then everybody is hidden.</summary>
         public bool Ready;
         public bool Found;
+
+        /// <summary>When it counts as ready even if its eyes never come to rest, so nobody stays hidden for that.</summary>
+        public TimeSpan ReadyBy;
 
         /// <summary>The last nav map change the walls were looked at for.</summary>
         public GameTick WallTick;
@@ -126,6 +134,9 @@ public sealed partial class WGAiSightSystem : SharedWGAiSightSystem
         SubscribeLocalEvent<PlayerAttachedEvent>(OnPlayerAttached);
         SubscribeLocalEvent<OccluderComponent, DoorStateChangedEvent>(OnDoorChanged);
         SubscribeLocalEvent<StationAiOverlayComponent, ComponentStartup>(OnOverlayStartup);
+        SubscribeLocalEvent<StationAiVisionComponent, ComponentStartup>(OnCameraStartup);
+        SubscribeLocalEvent<StationAiWhitelistComponent, PowerChangedEvent>(OnMachinePower);
+        SubscribeLocalEvent<ViewSubscriberAddedEvent>(OnViewAdded);
         SubscribeLocalEvent<DockEvent>(args => OnBerthed(args.GridAUid, args.GridBUid));
         SubscribeLocalEvent<UndockEvent>(args => OnBerthed(args.GridAUid, args.GridBUid));
         InitializePeople();
@@ -200,6 +211,7 @@ public sealed partial class WGAiSightSystem : SharedWGAiSightSystem
         {
             _nextAwake = now + AwakeInterval;
             FindAwake();
+            EndFeeds();
         }
 
         HideArrived();
@@ -236,7 +248,7 @@ public sealed partial class WGAiSightSystem : SharedWGAiSightSystem
             }
 
             budget = ship.Map.Work(budget);
-            ship.Ready |= ship.Found && ship.Map.Settled;
+            ship.Ready |= ship.Found && (ship.Map.Settled || now >= ship.ReadyBy);
             if (look)
                 Look(ship, grid);
         }
@@ -281,12 +293,36 @@ public sealed partial class WGAiSightSystem : SharedWGAiSightSystem
         }
     }
 
+    /// <summary>Takes in an AI that has just begun to look round, before anything more is sent to it.</summary>
+    private void WakeNow()
+    {
+        FindAwake();
+        FindPeople();
+        foreach (var ship in _ships.Values)
+        {
+            if (!ship.Ready && TryComp<MapGridComponent>(ship.Ship, out var grid))
+                LookAtPeople(ship, grid);
+        }
+    }
+
+    /// <summary>Has every ship looked at in the next tick.</summary>
+    private void LookSoon()
+    {
+        foreach (var ship in _ships.Values)
+        {
+            ship.NextLook = TimeSpan.Zero;
+        }
+    }
+
     private void Wake(EntityUid ai, EntityUid grid, ICommonSession session)
     {
         if (!_ships.TryGetValue(grid, out var ship))
         {
             _navMap.WGEnsurePlan(grid);
-            _ships[grid] = ship = new ShipSight(grid, new WGSightMap(chunk => LookAtWalls(grid, chunk)));
+            _ships[grid] = ship = new ShipSight(grid, new WGSightMap(chunk => LookAtWalls(grid, chunk)))
+            {
+                ReadyBy = _timing.CurTime + ReadyLimit,
+            };
 
             // The first search of a new ship doesn't wait for its turn.
             _nextCameras = TimeSpan.Zero;
@@ -419,11 +455,11 @@ public sealed partial class WGAiSightSystem : SharedWGAiSightSystem
     /// <summary>Tells each AI's player what changed on their ship since the last look.</summary>
     private void Look(ShipSight ship, MapGridComponent grid)
     {
-        // Half worked out, a ship would be sent several times over.
+        // Half worked out, a ship would be sent several times over. People are hidden from the first look on.
+        LookAtPeople(ship, grid);
         if (!ship.Ready)
             return;
 
-        LookAtPeople(ship, grid);
         _chunks.Clear();
         ship.Map.TakeChanged(_chunks);
         foreach (var (ai, viewer) in ship.Viewers)

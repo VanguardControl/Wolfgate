@@ -44,6 +44,9 @@ public sealed class WGSightMap
     private readonly Dictionary<Vector2i, ulong> _opaque = new();
     private readonly List<Vector2i> _opaqueOrder = new();
     private readonly Queue<EntityUid> _waiting = new();
+
+    /// <summary>Cameras that wait. They go first, as they say who is hidden.</summary>
+    private readonly Queue<EntityUid> _camerasWaiting = new();
     private readonly HashSet<EntityUid> _queued = new();
     private readonly HashSet<Vector2i> _quiet = new();
     private readonly HashSet<Vector2i> _changed = new();
@@ -57,7 +60,7 @@ public sealed class WGSightMap
     }
 
     /// <summary>Whether every eye is worked out.</summary>
-    public bool Settled => _waiting.Count == 0;
+    public bool Settled => _waiting.Count == 0 && _camerasWaiting.Count == 0;
 
     public IReadOnlyCollection<EntityUid> Eyes => _eyes.Keys;
 
@@ -98,7 +101,7 @@ public sealed class WGSightMap
     /// <summary>Works out waiting eyes until the budget is used up. Returns what is left of it.</summary>
     public int Work(int budget)
     {
-        while (budget > 0 && _waiting.TryDequeue(out var uid))
+        while (budget > 0 && (_camerasWaiting.TryDequeue(out var uid) || _waiting.TryDequeue(out uid)))
         {
             if (!_queued.Remove(uid) || !_eyes.TryGetValue(uid, out var eye))
                 continue;
@@ -282,7 +285,7 @@ public sealed class WGSightMap
     private void Queue(EntityUid uid)
     {
         if (_queued.Add(uid))
-            _waiting.Enqueue(uid);
+            (_eyes[uid].Full ? _camerasWaiting : _waiting).Enqueue(uid);
     }
 
     /// <summary>Counts an eye's tiles in or out. Out also forgets them.</summary>

@@ -9,7 +9,8 @@ people as shapes where only a machine sees them. For ship and station AIs alike.
   show is kept until a camera, wall or door in it changes or the screen leaves it, checked ten times a second.
 - **Machines report in** (`.Machines`): whatever has an AI wire, and guns, engines, turrets, shields, drives and
   generators, is on the plan with its state. `SharedStationAiSystem.WGReportsIn` lets an AI click one without a camera
-  while `Reports` holds: anchored, powered, wire whole, no EMP. A machine with `wgNeedsCamera` still needs one. States are
+  while `Reports` holds: anchored, powered, wire whole, no EMP. Its windows stay open as long, and the cockpit's gunnery
+  takes such a console too. A machine with `wgNeedsCamera` still needs a camera. States are
   read once a second each and only changes are sent, so a door is no motion detector.
 - **Infrastructure eyes** (`WGSightMap`, `WGSightCaster`): `EyeOf` says how far each kind of machine sees people. The map
   keeps, per tile, how many cameras and how many machines see it, and works an eye out again only if something in its
@@ -19,7 +20,10 @@ people as shapes where only a machine sees them. For ship and station AIs alike.
   person, or anything on them, and a changed client gains nothing. It gets a made-up number and a place four times a
   second. Popups and pointing lines about an unseen person skip the AI too. A sound made by an unseen person or by what
   they carry isn't sent either, as it is attached to them. Cloaks and disguises leave no shape
-  (`WGAiAlarmSystem.IsHidden`). Out in a cyborg or on a body camera, an AI sees as anyone does.
+  (`WGAiAlarmSystem.IsHidden`). Out in a cyborg, an AI sees as anyone does. From the moment an AI begins to look round
+  everybody aboard is hidden, and those its cameras show come back once the ship is worked out, after 5 seconds at most.
+- **Body cameras** (`.Feeds`): one an AI watches counts as a camera of 15 tiles. The AI is subscribed to a stand-in on the
+  wearer, as a watcher is sent whatever the wearer's own eye takes, round the core as well.
 - **The Tell** (`.Tell`): the eye nearest to the AI's view glows (`WGAiTell`), one for each AI.
 - **Quiet rooms** (`.Quiet`): a room of up to 40 tiles with a toilet, and the smaller side (up to 150 tiles) of a door the
   ship's owner marked private from its right-click menu. No machine sees into or out of one. Cameras still do, and
@@ -44,10 +48,12 @@ Tests: `WGAiSightTest`, `WGSightMapTest`.
 
 - [`Content.Server/_WG/AiSight/NavMapSystem.AiSight.cs`](NavMapSystem.AiSight.cs)
 - [`Content.Server/_WG/AiSight/WGAiSightSystem.cs`](WGAiSightSystem.cs)
+- [`Content.Server/_WG/AiSight/WGAiSightSystem.Feeds.cs`](WGAiSightSystem.Feeds.cs)
 - [`Content.Server/_WG/AiSight/WGAiSightSystem.Machines.cs`](WGAiSightSystem.Machines.cs)
 - [`Content.Server/_WG/AiSight/WGAiSightSystem.People.cs`](WGAiSightSystem.People.cs)
 - [`Content.Server/_WG/AiSight/WGAiSightSystem.Quiet.cs`](WGAiSightSystem.Quiet.cs)
 - [`Content.Server/_WG/AiSight/WGAiSightSystem.Tell.cs`](WGAiSightSystem.Tell.cs)
+- [`Content.Server/_WG/AiSight/WGAiSightSystem.Windows.cs`](WGAiSightSystem.Windows.cs)
 - [`Content.Server/_WG/AiSight/WGPrivateDoorComponent.cs`](WGPrivateDoorComponent.cs)
 - [`Content.Server/_WG/AiSight/WGSightMap.cs`](WGSightMap.cs)
 
@@ -95,6 +101,8 @@ Tests: `WGAiSightTest`, `WGSightMapTest`.
 - [`Content.Server/Popups/PopupSystem.cs`](../../Popups/PopupSystem.cs): a popup on somebody can name them
 - [`Content.Shared/Eye/VisibilityFlags.cs`](../../../Content.Shared/Eye/VisibilityFlags.cs): people no camera shows; every player's eye takes it but an AI's
 - [`Content.Shared/Hands/EntitySystems/SharedHandsSystem.Pickup.cs`](../../../Content.Shared/Hands/EntitySystems/SharedHandsSystem.Pickup.cs): somebody an AI isn't shown is no ghost
-- [`Content.Shared/Silicons/StationAi/SharedStationAiSystem.cs`](../../../Content.Shared/Silicons/StationAi/SharedStationAiSystem.cs): a machine that reports to its AI needs no camera, and asking it costs far less than a look
+- [`Content.Shared/Silicons/StationAi/SharedStationAiSystem.cs`](../../../Content.Shared/Silicons/StationAi/SharedStationAiSystem.cs)
+  - the window of a machine that reports to its AI stays open without a camera
+  - a machine that reports to its AI needs no camera, and asking it costs far less than a look
 
 <!-- WOLFGATE-GENERATED END -->
