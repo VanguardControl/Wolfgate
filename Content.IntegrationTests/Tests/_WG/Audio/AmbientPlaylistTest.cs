@@ -8,6 +8,7 @@ using Content.Shared._Crescent.SpaceBiomes;
 using Robust.Client.State;
 using Robust.Shared.Audio;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Utility;
 
 namespace Content.IntegrationTests.Tests._WG.Audio;
 
@@ -66,6 +67,17 @@ public sealed class AmbientPlaylistTest
         await client.WaitAssertion(() =>
         {
             Assert.That(client.ResolveDependency<IStateManager>().CurrentState, Is.InstanceOf<GameplayState>());
+            // A client used before may have some tracks decoded already: go on to one it hasn't.
+            var pool = client.ResolveDependency<IPrototypeManager>().Index<SoundCollectionPrototype>(Pool);
+            for (var i = 0; i < 100; i++)
+            {
+                var next = new ResPath((string) Call(music, "WgNextAmbientPath", pool)!);
+                preload.Request(next);
+                if (!preload.IsReady(next))
+                    break;
+                Call(music, "WgPickAmbientPath", pool);
+            }
+
             Call(music, "WgQueueBiomeChange", new ProtoId<SpaceBiomePrototype>(Pool));
             wait = !(bool) Call(music, "WgPreloadPending")!;
             Call(music, "WgUpdateAmbientPlaylist", 3.1f);
