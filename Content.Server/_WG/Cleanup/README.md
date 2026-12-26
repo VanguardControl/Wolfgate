@@ -29,15 +29,19 @@ Keeps Mono's cleanup systems (`Content.Server/_Mono/Cleanup`) safe and cheap at 
 
 - `WGHullSweepSystem` deletes the wrecks and derelicts grid stasis (ColdStorage) has kept asleep for
   `wg.cleanup.hull_sweep_minutes` with nobody within `wg.cleanup.hull_sweep_range`. Grid cleanup keeps a hull for its worth,
-  its power or a shown label, so these stayed all round. It takes only a hull that is nobody's: never one a player's body
-  has been on or within 8 m of (`WGHullTouchedComponent`, which pieces that break off inherit), nor one with a deed, a
+  its power or a shown label, so these stayed all round. It takes only a hull that is nobody's: never one marked with
+  `WGHullTouchedComponent`, nor one with a deed, a
   banner, a dock in use, a living NPC crew, a body someone played, a cryo pod, a ghost role, a warp point, or anything
   bought, traded, lent or deeded aboard, nor a station, a point of interest, a world chunk's own wreck or part of a
   running encounter, contract, event or game rule. With `wg.cleanup.hull_sweep_dry_run` on, the default, it deletes
   nothing and logs each hull it would delete once, with a total every ten minutes that also says how many of them
   somebody came back to. Read a round of that before turning it off. Each hull deleted is logged with why. Every ten
   minutes the log also counts the hulls it had to keep by reason, and the ships of unfinished encounters that stand
-  asleep, with their entities and the longest idle time.
+  asleep, with their entities and the longest idle time. The mark (`WGHullSweepSystem.Touch.cs`) stays for the round. A
+  hull gets it when a player's body comes on it or within 8 m; when an item, or something that can be dragged, comes to
+  lie on it from off the hull; when staff spawn it, load it with a console command or edit it with the placement tools;
+  when an admin ghost uses something on it or stays on it for 20 s; and when it breaks off a marked, deeded, company,
+  lent or station hull. Code that makes a hull for somebody calls `MarkTouched`.
 
 `CleanupRadiusTest`, `CleanupPlayerSnapshotTest`, `GridCleanupOwnerTest`, `GridCleanupFieldTest`, `HullSweepTest` and `CleanupCVarTest` cover it.
 
@@ -91,6 +95,7 @@ the ramming was, wherever the ship is by then.
 - [`Content.Server/_WG/Cleanup/SpaceCleanupSystem.Walls.cs`](SpaceCleanupSystem.Walls.cs)
 - [`Content.Server/_WG/Cleanup/WGHullSweepSystem.cs`](WGHullSweepSystem.cs)
 - [`Content.Server/_WG/Cleanup/WGHullSweepSystem.Report.cs`](WGHullSweepSystem.Report.cs)
+- [`Content.Server/_WG/Cleanup/WGHullSweepSystem.Touch.cs`](WGHullSweepSystem.Touch.cs)
 - [`Content.Server/_WG/Cleanup/WGHullTouchedComponent.cs`](WGHullTouchedComponent.cs)
 
 ### Shared

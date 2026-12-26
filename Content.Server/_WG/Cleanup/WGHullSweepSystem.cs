@@ -103,6 +103,7 @@ public sealed partial class WGHullSweepSystem : EntitySystem
         Subs.CVar(_cfg, WGCleanupCVars.HullSweepDryRun, OnDryRun, true);
         SubscribeLocalEvent<PostGridSplitEvent>(OnPostSplit);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
+        InitializeTouch();
     }
 
     /// <summary>Lists the hulls that are due on the next update; for tests and admins.</summary>
@@ -117,8 +118,11 @@ public sealed partial class WGHullSweepSystem : EntitySystem
         if (HasComp<WGHullTouchedComponent>(args.OldGrid)
             || HasComp<ShuttleDeedComponent>(args.OldGrid)
             || HasComp<ShipOwnershipComponent>(args.OldGrid)
-            || HasComp<StationMemberComponent>(args.OldGrid))
-            EnsureComp<WGHullTouchedComponent>(args.Grid);
+            || HasComp<StationMemberComponent>(args.OldGrid)
+            || HasComp<WGCompanyShipComponent>(args.OldGrid)
+            || HasComp<WGCompanyHangarShipComponent>(args.OldGrid)
+            || HasComp<WGContractLoanerComponent>(args.OldGrid))
+            MarkTouched(args.Grid);
     }
 
     public override void Update(float frameTime)
@@ -179,8 +183,14 @@ public sealed partial class WGHullSweepSystem : EntitySystem
 
     private void Touch(EntityUid uid)
     {
-        if (TerminatingOrDeleted(uid) || HasComp<GhostComponent>(uid))
+        if (TerminatingOrDeleted(uid))
             return;
+
+        if (TryComp<GhostComponent>(uid, out var ghost))
+        {
+            NoteAdminGhost(uid, ghost);
+            return;
+        }
 
         // Someone in a vehicle's cabin is where the vehicle is.
         if (TryComp<VehicleInteriorOccupantComponent>(uid, out var occupant) && Exists(occupant.Vehicle))
@@ -194,7 +204,7 @@ public sealed partial class WGHullSweepSystem : EntitySystem
         _map.FindGridsIntersecting(at.MapId, Box2.CenteredAround(at.Position, new Vector2(TouchRange * 2f)), ref _near, approx: true, includeMap: false);
         foreach (var grid in _near)
         {
-            EnsureComp<WGHullTouchedComponent>(grid);
+            MarkTouched(grid);
         }
     }
 

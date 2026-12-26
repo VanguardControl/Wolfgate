@@ -2,15 +2,26 @@
 using System.Collections.Generic;
 using System.Numerics;
 using Content.IntegrationTests.Pair;
+using Content.Server._WG.Administration.Systems;
 using Content.Server._WG.Cleanup;
 using Content.Server._WG.ColdStorage;
+using Content.Server._WG.Companies;
+using Content.Server._WG.Contracts;
+using Content.Server._WG.EngineCompat;
 using Content.Shared._Mono.VendingMachine;
 using Content.Shared._NF.Shipyard.Components;
+using Content.Shared._NF.Shipyard.Prototypes;
+using Content.Shared._WG.CCVar;
 using Content.Shared._WG.Cleanup;
+using Content.Shared._WG.Companies;
 using Content.Shared.CCVar;
+using Robust.Shared;
+using Robust.Shared.Console;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
+using Robust.Shared.Map.Components;
 using Robust.Shared.Maths;
+using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._WG.Cleanup;
 
@@ -144,6 +155,175 @@ public sealed class HullSweepTest
         });
 
         await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A hull staff spawned or loaded by command is marked from the start; one the game makes isn't.</summary>
+    [Test]
+    public async Task HullsStaffMakeAreMarked()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var vessel = server.ResolveDependency<IPrototypeManager>().Index<VesselPrototype>("Metis");
+        EntityUid games = default, spawned = default;
+
+        await server.WaitAssertion(() =>
+        {
+            games = BuildHull(pair, map.MapId, new Vector2(300f, 0f), out _);
+            Assert.That(server.System<AdminVesselSpawnSystem>().TrySpawnVessel(vessel, map.MapId, new Vector2(600f, 0f), null, out var ship), Is.True);
+            spawned = ship!.Value;
+        });
+        await server.WaitRunTicks(1);
+
+        var before = new HashSet<EntityUid>();
+        await server.WaitPost(() =>
+        {
+            before.UnionWith(Grids(entMan));
+            server.ResolveDependency<IConsoleHost>().ExecuteCommand(null, $"loadgrid {(int) map.MapId} {vessel.ShuttlePath} 900 0");
+        });
+
+        await server.WaitAssertion(() =>
+        {
+            var loaded = Grids(entMan);
+            loaded.ExceptWith(before);
+            Assert.That(loaded, Is.Not.Empty, "Precondition: the command loaded no grid.");
+            Assert.Multiple(() =>
+            {
+                Assert.That(entMan.HasComponent<WGHullTouchedComponent>(games), Is.False, "A hull the game made was marked.");
+                Assert.That(entMan.HasComponent<WGHullTouchedComponent>(spawned), Is.True, "A vessel staff spawned wasn't marked.");
+                foreach (var grid in loaded)
+                {
+                    Assert.That(entMan.HasComponent<WGHullTouchedComponent>(grid), Is.True, "A grid loaded by command wasn't marked.");
+                }
+            });
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>An admin ghost that stays on a hull marks it, but not at once; an ordinary ghost never does.</summary>
+    [TestCase("AdminObserver", true)]
+    [TestCase("MobObserver", false)]
+    public async Task OnlyAnAdminGhostThatStaysMarksAHull(string ghost, bool marks)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        EntityUid hull = default;
+
+        await server.WaitPost(() => hull = BuildHull(pair, map.MapId, new Vector2(300f, 0f), out _));
+        await Planets.PlanetFixture.AttachViewer(pair, hull, new Vector2(1.5f, 1.5f), ghost);
+        await pair.RunTicksSync(pair.SecondsToTicks(3f));
+        await server.WaitAssertion(() =>
+            Assert.That(entMan.HasComponent<WGHullTouchedComponent>(hull), Is.False, "A ghost passing through marked the hull."));
+
+        await pair.RunTicksSync(pair.SecondsToTicks((float) WGHullSweepSystem.AdminStay.TotalSeconds));
+        await server.WaitAssertion(() =>
+            Assert.That(entMan.HasComponent<WGHullTouchedComponent>(hull), Is.EqualTo(marks)));
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A piece that breaks off a company's or a lent ship is marked; one off a wreck isn't.</summary>
+    [Test]
+    public async Task PiecesOfSomebodysShipAreMarked()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var maps = server.System<SharedMapSystem>();
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            server.CfgMan.SetCVar(CVars.GridSplitting, true);
+            server.CfgMan.SetCVar(BattleLoadCVars.FragmentMaxTiles, 0);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(PieceMarked(100f, _ => { }), Is.False, "A piece of a wreck was marked.");
+                Assert.That(PieceMarked(200f, hull => entMan.AddComponent<WGCompanyShipComponent>(hull)), Is.True, "A piece of a company's ship wasn't marked.");
+                Assert.That(PieceMarked(300f, hull => entMan.AddComponent<WGCompanyHangarShipComponent>(hull)), Is.True, "A piece of a company's hangar ship wasn't marked.");
+                Assert.That(PieceMarked(400f, hull => entMan.AddComponent<WGContractLoanerComponent>(hull)), Is.True, "A piece of a lent ship wasn't marked.");
+            });
+        });
+
+        await pair.CleanReturnAsync();
+
+        // Cuts the middle column out of a hull and says whether the piece that broke off is marked.
+        bool PieceMarked(float y, Action<EntityUid> own)
+        {
+            var hull = BuildHull(pair, map.MapId, new Vector2(300f, y), out _);
+            own(hull);
+            var cut = new List<(Vector2i, Tile)>();
+            for (var row = 0; row < 5; row++)
+            {
+                cut.Add((new Vector2i(1, row), Tile.Empty));
+            }
+
+            maps.SetTiles(hull, entMan.GetComponent<MapGridComponent>(hull), cut);
+            var broken = EntityUid.Invalid;
+            var query = entMan.EntityQueryEnumerator<WGGridSplitOriginComponent>();
+            while (query.MoveNext(out var piece, out var origin))
+            {
+                if (origin.Source == hull)
+                    broken = piece;
+            }
+
+            Assert.That(broken.IsValid(), Is.True, "Precondition: the hull did not split.");
+            var marked = entMan.HasComponent<WGHullTouchedComponent>(broken);
+
+            // Gone before the company and loan systems look at ships that are only half set up.
+            entMan.DeleteEntity(broken);
+            entMan.DeleteEntity(hull);
+            return marked;
+        }
+    }
+
+    /// <summary>An item that comes aboard from off the hull marks it; one that was there, or is spawned there, doesn't.</summary>
+    [Test]
+    public async Task AnItemFromElsewhereMarksAHull()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        EntityUid wreck = default, own = default, thrown = default;
+
+        await server.WaitPost(() =>
+        {
+            wreck = BuildHull(pair, map.MapId, new Vector2(300f, 0f), out own);
+            thrown = entMan.SpawnAttachedTo("CrowbarRed", new EntityCoordinates(map.MapUid, new Vector2(330f, 2f)));
+        });
+        await server.WaitRunTicks(1);
+
+        await server.WaitAssertion(() =>
+        {
+            var xforms = server.System<SharedTransformSystem>();
+            xforms.SetCoordinates(own, new EntityCoordinates(wreck, new Vector2(1.5f, 1.5f)));
+            entMan.SpawnAttachedTo("CrowbarRed", new EntityCoordinates(wreck, new Vector2(1.5f, 2.5f)));
+            Assert.That(entMan.HasComponent<WGHullTouchedComponent>(wreck), Is.False, "The hull's own things marked it.");
+
+            xforms.SetCoordinates(thrown, new EntityCoordinates(wreck, new Vector2(2.5f, 1.5f)));
+            Assert.That(entMan.HasComponent<WGHullTouchedComponent>(wreck), Is.True, "Something from elsewhere came aboard and left no mark.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Every grid there is.</summary>
+    private static HashSet<EntityUid> Grids(IEntityManager entMan)
+    {
+        var grids = new HashSet<EntityUid>();
+        var query = entMan.AllEntityQueryEnumerator<MapGridComponent>();
+        while (query.MoveNext(out var uid, out _))
+        {
+            grids.Add(uid);
+        }
+
+        return grids;
     }
 
     /// <summary>A square hull with a wall and a loose item on it; call on the server thread.</summary>

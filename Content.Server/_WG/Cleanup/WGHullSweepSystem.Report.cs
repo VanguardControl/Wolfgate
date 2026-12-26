@@ -45,6 +45,7 @@ public sealed partial class WGHullSweepSystem
         _kept.Clear();
         _would.Clear();
         _listed.Clear();
+        _adminStays.Clear();
     }
 
     /// <summary>What a hull is and why it qualifies, for the log.</summary>
