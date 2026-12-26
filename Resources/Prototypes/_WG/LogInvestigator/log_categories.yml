@@ -174,10 +174,10 @@
   order: 90
   types:
   - AdminMessage
-  - WGInspector
   - AdminCommands
   - WGMentor
   - WGMentorHelp
+  - WGInspector
 
 - type: wgLogCategory
   id: WGLogWolfgate
