@@ -35,7 +35,13 @@ public sealed partial class WGInspectorSystem
     {
         var old = target.Last.Value;
         if (!TrySet(target, text, isNull, out var written, out var oldText, out var newText, out var reason))
+        {
+            // It was tried, and a setter can have done something before it refused.
+            if (written)
+                Audit(user, target, "set, not kept", oldText, isNull ? Loc.GetString("wg-inspector-none") : text);
+
             return new WGInspectorOutcome(false, reason);
+        }
 
         if (!written)
             return Done("wg-inspector-done-same");
@@ -49,7 +55,7 @@ public sealed partial class WGInspectorSystem
 
     /// <summary>
     /// Writes a text to a value that was found. Refuses what can't be written or read, and what the game doesn't keep.
-    /// Nothing is written if the value already reads so.
+    /// Nothing is written if the value already reads so; <paramref name="written"/> says whether a write was tried.
     /// </summary>
     private bool TrySet(Target target, string text, bool isNull, out bool written, out string oldText, out string newText, out string reason)
     {
@@ -72,10 +78,9 @@ public sealed partial class WGInspectorSystem
         if (wanted == oldText && (value == null) == (last.Value == null))
             return true;
 
+        written = true;
         if (!TryWrite(target, value, last.Value, out reason))
             return false;
-
-        written = true;
 
         // A setter can round or clamp the value, or not take it at all.
         newText = TryResolve(target.Uid, target.Path, out var after) ? Show(after.Last.Value) : wanted;
