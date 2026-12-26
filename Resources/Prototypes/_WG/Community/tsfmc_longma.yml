@@ -1,0 +1,38 @@
+# jdeuce22 (github)/ Jdeuce22 (discord)
+- type: vessel
+  id: WGTSFMCLongma
+  parent: BaseVessel
+  name: 'TSFMC Longma'
+  description: 'The TSFMC''s Longma-Class Dropship, rated to bring up to 26 marines and an armored vehicle to any problem, planetside or otherwise. With only 2 L1 Phalanxes and an MS-250 Shield, it won''t be winning any fights, but it''ll make sure your marines make it to the drop-site. Comes with atmospheric thrusters, enough metal and a generator for a FOB, motivational posters, Uplink-grade Requisitions vendor, and a panic button for the Pilot. ..The manual also states that it''s recommended that you keep the ship in orbit away from the combat zone unless performing an insertion or extraction, But what good marine reads the manual?'
+  purchasable: false
+  price: 150000 # appraised at 52187
+  category: Medium # 329 tiles
+  group: Security
+  access: Tsfmc
+  shuttlePath: /SharedMaps/_WG/Community/tsfmc_longma.yml
+  guidebookPage: null
+  class:
+  - Cargo
+  - Carrier
+  - MechCarrier
+  engine:
+  - Plasma
+
+- type: gameMap
+  id: WGTSFMCLongma
+  mapName: 'TSFMC Longma'
+  mapPath: /SharedMaps/_WG/Community/tsfmc_longma.yml
+  isGrid: true
+  minPlayers: 0
+  stations:
+    WGTSFMCLongma:
+      stationProto: StandardFrontierVessel
+      components:
+      - type: StationNameSetup
+        mapNameTemplate: 'Longma TSFMC{1}'
+        nameGenerator:
+          !type:NanotrasenNameGenerator
+          prefixCreator: '14'
+      - type: StationJobs
+        availableJobs:
+          Contractor: [ 0, 0 ]
