@@ -137,6 +137,8 @@ public sealed partial class WGGhostWatchSystem : EntitySystem
         if (!Active)
             return;
 
+        CarryOver();
+
         // Asked a whole round ago and still not there: the server wouldn't have it, or it is gone.
         var now = _timing.RealTime;
         if (_picker.Key != null && _asked.Valid && _orbit.Watched != _asked && now - _askedAt >= Interval * 0.8)
@@ -196,18 +198,25 @@ public sealed partial class WGGhostWatchSystem : EntitySystem
         if (!_orbit.Watching)
             return false;
 
-        // What it goes to, or was at before, changed its body and took the ghost along.
-        if (SameBody(_asked, _orbit.Watched))
-            _asked = _orbit.Watched;
-        else if (SameBody(_before, _orbit.Watched))
-            _before = _orbit.Watched;
-
+        CarryOver();
         if (_orbit.Watched != _asked)
             return _orbit.Watched != _before;
 
         // Arrived: going back to the last one is the player's doing from here on.
         _before = NetEntity.Invalid;
         return false;
+    }
+
+    /// <summary>Takes over the new body when what it goes to, or was at before, changed its body and took the ghost along.</summary>
+    private void CarryOver()
+    {
+        if (!_orbit.Watching)
+            return;
+
+        if (SameBody(_asked, _orbit.Watched))
+            _asked = _orbit.Watched;
+        else if (SameBody(_before, _orbit.Watched))
+            _before = _orbit.Watched;
     }
 
     /// <summary>Whether two entities are bodies of the same target, which the ghost was carried from one to the other with.</summary>

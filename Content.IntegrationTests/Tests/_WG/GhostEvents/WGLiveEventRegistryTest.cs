@@ -1,6 +1,7 @@
 using System.Linq;
 using Content.Server._WG.Ghost;
 using Content.Server._WG.GhostEvents;
+using Content.Shared._WG.Ghost;
 using Content.Shared._WG.GhostEvents;
 using Content.Shared.Stealth;
 using Content.Shared.Stealth.Components;
@@ -238,6 +239,8 @@ public sealed class WGLiveEventRegistryTest
         {
             var hider = entMan.SpawnAttachedTo(null, map.GridCoords);
             var seen = entMan.SpawnAttachedTo(null, map.GridCoords);
+            var shown = entMan.SpawnAttachedTo(null, map.GridCoords);
+            entMan.EnsureComponent<GhostInterestComponent>(shown);
             var now = server.Timing.CurTime;
             var minute = TimeSpan.FromMinutes(1);
             events.Report("shared-about:1", Event(hider, "about the hider", now), minute);
@@ -248,6 +251,13 @@ public sealed class WGLiveEventRegistryTest
             entMan.EnsureComponent<StealthComponent>(hider);
             stealth.SetVisibility(hider, -1f);
             Assert.That(Keys(), Is.EqualTo(new[] { "shared-seen:1" }), "Shared rows give away somebody who has hidden.");
+
+            // The same goes for what is listed by its component.
+            var interest = orbit.WatchRows(false).Count(row => row.Entity == entMan.GetNetEntity(shown));
+            Assert.That(interest, Is.EqualTo(1));
+            entMan.EnsureComponent<StealthComponent>(shown);
+            stealth.SetVisibility(shown, -1f);
+            Assert.That(orbit.WatchRows(false).Any(row => row.Entity == entMan.GetNetEntity(shown)), Is.False, "It gives away an interest that has hidden.");
 
             string[] Keys() => orbit.WatchRows(false).Select(row => row.Key).Where(key => key.StartsWith("shared-")).ToArray();
         });

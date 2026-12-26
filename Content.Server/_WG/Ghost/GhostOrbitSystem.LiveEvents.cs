@@ -84,8 +84,13 @@ public sealed partial class GhostOrbitSystem
     public List<WGGhostWatchRow> WatchRows(bool isAdmin)
     {
         return SharedWatchRows(isAdmin)
-            .Where(row => row.Key.StartsWith(InterestKey, StringComparison.Ordinal) || _live.Shows(row.Key, isAdmin))
+            .Where(row => row.Key.StartsWith(InterestKey, StringComparison.Ordinal) ? InterestShows(row.Entity) : _live.Shows(row.Key, isAdmin))
             .ToList();
+    }
+
+    private bool InterestShows(NetEntity entity)
+    {
+        return TryGetEntity(entity, out var uid) && !TerminatingOrDeleted(uid.Value) && !_people.Hidden(uid.Value);
     }
 
     private List<WGGhostWatchRow> SharedWatchRows(bool isAdmin)

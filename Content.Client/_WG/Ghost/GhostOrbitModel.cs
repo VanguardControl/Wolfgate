@@ -568,12 +568,17 @@ public sealed class GhostOrbitModel
         if (Held is not { } held)
             return;
 
-        // A notice has no key. Once the server lists what it was about as an event by itself, that takes its place. Other
-        // events about it are others.
-        var listed = $"interest:{held.Entity}";
-        var key = held.EventKey == null && Targets.Any(target => target.EventKey == listed)
-            ? new GhostOrbitRowKey(held.Entity, listed)
-            : GhostOrbitRowKey.Of(held);
+        // A notice has no key. Once the server lists what it was about as an event by itself, that takes its place, unless only
+        // the notice is what the player searches for. Other events about it are others.
+        var key = GhostOrbitRowKey.Of(held);
+        if (held.EventKey == null)
+        {
+            var listed = $"interest:{held.Entity}";
+            var at = Targets.FindIndex(target => target.EventKey == listed);
+            if (at >= 0 && (Filter.Matches(_haystacks[at]) || _notices.All(notice => GhostOrbitRowKey.Of(notice) != key)))
+                key = new GhostOrbitRowKey(held.Entity, listed);
+        }
+
         foreach (var target in Targets.Concat(_notices))
         {
             if (target.Category != GhostOrbitCategory.Interest || GhostOrbitRowKey.Of(target) != key)

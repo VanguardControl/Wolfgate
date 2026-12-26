@@ -155,6 +155,14 @@ public sealed class GhostOrbitModelTest
             Assert.That(model.HeldIsOver, Is.False);
             Assert.That(Events().Select(row => row.Name), Is.EquivalentTo(new[] { "Boarding", "Old Bomb" }));
 
+            // Only the notice is what is searched for, so it stays the one that is looked at.
+            model.Hold(null);
+            model.Filter.SetSearch("go off");
+            model.Hold(Events().Single());
+            Assert.That(model.Held?.EventKey, Is.Null, "It went on as an event that the search leaves out.");
+            Assert.That(Events().Single().Name, Is.EqualTo("Warhead Armed"));
+            model.Filter.SetSearch(string.Empty);
+
             // Over, and then the same notice again.
             model.Hold(null);
             model.Set(new GhostOrbitTargetsEvent(new List<GhostOrbitTarget>()) { Notices = new List<GhostNoticeEvent> { notice } });

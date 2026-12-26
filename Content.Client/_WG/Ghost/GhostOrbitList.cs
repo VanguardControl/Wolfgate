@@ -104,7 +104,13 @@ public sealed class GhostOrbitList : ScrollContainer
                 section = new GhostOrbitSection(_look, _orbit, group);
                 section.Folded += Fold;
                 section.RowPressed += Press;
-                section.Jumped += target => Choose(target, null);
+                section.Jumped += target =>
+                {
+                    // That is something else than the event kept here.
+                    Unpick();
+                    Again();
+                    Choose(target, null);
+                };
                 _byKey[group.Key] = section;
                 _sections.AddChild(section);
             }
