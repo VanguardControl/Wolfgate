@@ -149,7 +149,7 @@
 
 - type: wgTradeStation
   id: WGTradeStationDrydock
-  stations: [ WGDrydock ]
-  population: 0.5
+  stations: [ WGDrydock, WGDrydockSecond ]
+  population: 0.25 # each: two yards use what one did
   uses: [ TradeGoodShipComponents, TradeGoodMetals, TradeGoodSupplies ]
   services: [ WGTradeServiceDrydock ]

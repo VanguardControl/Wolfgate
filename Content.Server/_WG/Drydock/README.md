@@ -10,6 +10,19 @@ repair at a console that takes credits; it is used up when the work starts and h
 alone can repair, and skips a ship that still holds an unused one. A helper's ship is the deeded ship their player
 owns, or else the one they are aboard, and its owner holds the voucher when they are among the helpers.
 
+There are two Anvilholds on one map file. The second (`WGDrydockSecond`, Anvilhold Drydock II) sits across the sector from
+the first and has its own dockmaster, Brenna Ironstrike, through the PoiTwins settings. Each yard has its own berths,
+bookings, cranes, silo, trade stock and so prices. A ship holds one booking at a time: booking at one yard drops the booking
+at the other. A dockmaster's window shows his own yard's berth and prices, and names the other yard when the ship's booking
+or running job is there. Vouchers and credit notes work at both.
+
+Neither can be damaged, as at Caelestinus (`poi.yml`): `GridGodMode` covers what stands there at round start but not mobs
+(traders such as the dockmaster can't be killed anyway); `GridRaider` stops doors and vendors being taken apart and doors being hacked; `ProtectedGrid` keeps
+the plating. `WGBlastproofFloors`, which Caelestinus lacks, keeps blasts from breaking floors. Cables can still be cut and
+machines unbolted, so `InitRepairSnapshot` gives the yard a blueprint for ship repair devices. A part rebuilt from it is
+protected again (ShipRepair module). A part is protected only while it is on its station (StationProtection module). A ship in a berth is its own
+grid and is damaged, repaired and refitted as before.
+
 Entry points: `WGDrydockSystem` (berths, quotes, payment; `.Job.cs` for jobs and cranes, `.Booking.cs` for the hail
 service, bookings and guides, `.Materials.cs` for material bills), `WGShipRefitSystem` and `WGPartRefitSystem` (refit
 tiers), and the client `WGDrydockCraneVisualSystem` (crane animation and rig) and `WGDrydockConsoleWindow` (the
@@ -338,8 +351,8 @@ sold ship's pieces have nothing left to claim. A ship off a used lot breaks for 
 
 A console that charges materials also shows a credit estimate for the same repair ("Repair estimate") and for each
 refit tier ("Refit estimate"), as a reference (#1291). The figure is what Anvilhold would charge, but the UI doesn't
-name it. `WGDrydockSystem.Anvilhold.cs` prices the work with an Anvilhold berth
-console's own settings (a credits console on the unbreakable drydock station) and the yard's live service price, and
+name it. `WGDrydockSystem.Anvilhold.cs` prices the work with a berth console's own settings (a credits console on an
+unbreakable drydock station) and live service price at the Anvilhold nearest the ship, and
 keeps each ship's quote for 10 s while its damage stays the same. With no Anvilhold in the sector the line is hidden.
 
 <!-- WOLFGATE-GENERATED START -->
@@ -455,6 +468,7 @@ keeps each ship's quote for 10 s while its damage stays the same. With no Anvilh
 - [`Content.IntegrationTests/Tests/_WG/Drydock/MobileDrydockUpgradeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/MobileDrydockUpgradeTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Drydock/RecordFitTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/RecordFitTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Drydock/RepairCreditTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/RepairCreditTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Drydock/SecondAnvilholdTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/SecondAnvilholdTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Drydock/ShipbreakerWarrantTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/ShipbreakerWarrantTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Drydock/WGDrydockConsoleWindowTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/WGDrydockConsoleWindowTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Drydock/WGDrydockTerminalTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/WGDrydockTerminalTest.cs)

@@ -4,4 +4,5 @@ drydock-booking-full = Every berth that'd take yer ship is full up. Try again in
 drydock-booking-head-to = Berth { $berth } is yers, { $ship }. Follow the green lights in an' hold her steady.
 drydock-booking-cancelled = Booking struck aff the ledger.
 drydock-booking-expired = Yer booking fer berth { $berth } ran oot. Ah've gien it away.
+drydock-berth-elsewhere = { $berth } at { $yard }
 drydock-booking-starting = Right! Cranes are swingin' on { $ship } in berth { $berth }.

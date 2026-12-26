@@ -140,7 +140,7 @@ public sealed partial class PointOfInterestSystem : EntitySystem
             if (marketsAdded >= marketCount)
                 break;
 
-            var offset = GetRandomPOICoord(proto.MinimumDistance, proto.MaximumDistance);
+            var offset = WgPickSpot(mapUid, proto); // WOLFGATE(PoiTwins): a POI can sit across the sector from another
             Log.Info($"pre-offset coords for {proto.Name}: {offset.X}, {offset.Y}");
             var coords = new Vector2(offset.X + proto.PositionX, offset.Y + proto.PositionY);
             Log.Info($"post-offset coords for {proto.Name}: {coords.X}, {coords.Y}");
@@ -178,7 +178,7 @@ public sealed partial class PointOfInterestSystem : EntitySystem
             if (optionalsAdded >= optionalCount)
                 break;
 
-            var offset = GetRandomPOICoord(proto.MinimumDistance, proto.MaximumDistance);
+            var offset = WgPickSpot(mapUid, proto); // WOLFGATE(PoiTwins): a POI can sit across the sector from another
             Log.Info($"pre-offset coords for {proto.Name}: {offset.X}, {offset.Y}");
             var coords = new Vector2(offset.X + proto.PositionX, offset.Y + proto.PositionY);
             Log.Info($"post-offset coords for {proto.Name}: {coords.X}, {coords.Y}");
@@ -204,13 +204,13 @@ public sealed partial class PointOfInterestSystem : EntitySystem
             return;
         var currentPreset = _ticker.CurrentPreset!.ID;
 
-        foreach (var proto in requiredPrototypes)
+        foreach (var proto in WgOppositesLast(requiredPrototypes)) // WOLFGATE(PoiTwins): one that sits opposite another goes after it
         {
             // Safety check: ensure selected POIs are either fine in any preset or accepts this current one.
             if (proto.SpawnGamePreset.Length > 0 && !proto.SpawnGamePreset.Contains(currentPreset))
                 continue;
 
-            var offset = GetRandomPOICoord(proto.MinimumDistance, proto.MaximumDistance);
+            var offset = WgPickSpot(mapUid, proto); // WOLFGATE(PoiTwins): a POI can sit across the sector from another
             Log.Info($"pre-offset coords for {proto.Name}: {offset.X}, {offset.Y}");
             var coords = new Vector2(offset.X + proto.PositionX, offset.Y + proto.PositionY);
             Log.Info($"post-offset coords for {proto.Name}: {coords.X}, {coords.Y}");
@@ -251,7 +251,7 @@ public sealed partial class PointOfInterestSystem : EntitySystem
                 var chance = _random.NextFloat(0, 1);
                 if (chance <= proto.SpawnChance)
                 {
-                    var offset = GetRandomPOICoord(proto.MinimumDistance, proto.MaximumDistance);
+                    var offset = WgPickSpot(mapUid, proto); // WOLFGATE(PoiTwins): a POI can sit across the sector from another
                     Log.Info($"pre-offset coords for {proto.Name}: {offset.X}, {offset.Y}");
                     var coords = new Vector2(offset.X + proto.PositionX, offset.Y + proto.PositionY);
                     Log.Info($"post-offset coords for {proto.Name}: {coords.X}, {coords.Y}");
@@ -291,6 +291,7 @@ public sealed partial class PointOfInterestSystem : EntitySystem
         var meta = EnsureComp<MetaDataComponent>(loadedGrid);
         _meta.SetEntityName(loadedGrid, stationName, meta);
 
+        WgSwapEntities(loadedGrid, proto); // WOLFGATE(PoiTwins): a POI can share another's map with its own staff
         EntityManager.AddComponents(loadedGrid, proto.AddComponents);
         EnsureComp<WGTradeStationComponent>(loadedGrid).Id = proto.ID; // WOLFGATE(TradeGoods): stations take their economy role from their POI
 
