@@ -61,9 +61,10 @@ good model: one map, a message on every assertion, one tick with a comment that 
 | `Fresh = true` | Nothing may be left from any earlier test | A new pair, 45 seconds |
 | `Destructive = true` | Never. The pair is thrown away, and each one costs CI about 1.9 GB for the rest of the run | |
 
-What the next test inherits from a pair that wasn't `Dirty`: every entity outside the test map, every cvar the
-harness didn't set, the game preset, prototypes changed in place, the client's caches and open windows.
-`CleanReturnAsync` deletes the last map `CreateTestMap` made, and no other.
+What the next test inherits from a pair that wasn't `Dirty`: every entity outside the test map, the game preset,
+prototypes changed in place, static fields and the client's caches. Returning the pair puts back every cvar the
+test changed, resets the first character slot's preferences and closes the client's windows. `CleanReturnAsync`
+deletes the last map `CreateTestMap` made, and no other.
 
 A base class sets most of this up. `GameTest` borrows and returns the pair in `SetUp` and `TearDown`.
 `InteractionTest` adds a player, a target and a map. `WolfmedGameTest` gives a map with air. Use the module's own
@@ -90,9 +91,14 @@ reading comes up to two seconds after spawn; an encounter poll is five seconds; 
 
 ```csharp
 // Not: await pair.RunTicksSync(60); Assert.That(GunsMeasured(ship));
-await PoolManager.WaitUntil(pair.Server, () => GunsMeasured(ship), maxTicks: 900);
+for (var tick = 0; tick < 900 && !GunsMeasured(ship); tick++)
+    await pair.RunTicksSync(1);
 Assert.That(GunsMeasured(ship), $"The ship never measured its guns: {Describe(ship)}");
 ```
+
+`PoolManager.WaitUntil(instance, condition, maxTicks)` waits the same way for one side of the pair and fails with
+a fixed message of its own. Use it where that message is enough and no client is connected: it ticks only the side
+it is given.
 
 - Give the wait a cap, and an assertion after it whose message prints the state, so a failure says what it saw.
 - Sample every tick when a moment can be missed between samples (#1430).
@@ -105,13 +111,11 @@ Everything on a map keeps running. An idle NPC wanders; a patrol opens the door 
 removes what the test added by hand; a site places itself every ten seconds (#1343, #1233, #1437, #972).
 
 ```csharp
-var wasEnabled = server.CfgMan.GetCVar(CCVars.NPCEnabled);
 await server.WaitPost(() => server.CfgMan.SetCVar(CCVars.NPCEnabled, false));
-try { await Playtest(pair, map); }
-finally { await server.WaitPost(() => server.CfgMan.SetCVar(CCVars.NPCEnabled, wasEnabled)); }
+await Playtest(pair, map);
 ```
 
-- Switch off what the test isn't about, by cvar, and put it back in `finally`.
+- Switch off what the test isn't about, by cvar. The pair puts the cvar back when it is returned.
 - Give an NPC its target at spawn, or take its AI away, when the test is about one thing it does.
 - Set a scene up through the helper the game uses, so every system sees it the same way.
 - A system with no off switch gets one: a cvar in the module, as `wg.coda_sites.auto_place`.
@@ -149,8 +153,8 @@ other systems and earlier tests made (#972, #1123, #865).
 
 ### Leave the pair as you found it
 
-- Restore every cvar, preset and prototype in `finally`, a null value included: a preset left on the pair gave the
-  next lobby test an extra rule (#1043).
+- Restore the game preset and any prototype changed in place in `finally`, a null preset included: a preset left on
+  the pair gave the next lobby test an extra rule (#1043). Cvars need no restoring.
 - Set `Dirty = true` when it can't be restored.
 - Start from a known state. Don't assume the pair is new: an earlier test's alerts, or a track the client has
   already decoded, are still there (#1388, #1460).
@@ -195,5 +199,5 @@ await pair.RunTicksSync(1);   // not server.WaitRunTicks(1) on a connected pair
 - Every assertion has a message that says what was expected.
 - No fixed wait stands in for a condition, and nothing else acts on the scene.
 - Living mobs have air, random rolls are pinned, counts are of the test's own things.
-- Cvars, presets and prototypes are put back in `finally`.
+- Presets and prototypes changed in place are put back in `finally`.
 - `Tools/_WG/Testing/test.ps1 -Changed` passes.

@@ -2,8 +2,9 @@
 """Says why a pull request's checks are red, and whether main fails the same way.
 
 Reads the checks of a pull request, pulls the log of every failed job, and prints the tests that failed with their
-messages. Each failed test is compared with the last complete runs of Build & Test Debug on main, so a failure that
-main has too is told apart from one the pull request caused.
+messages. Each failed test is compared, by name and message, with the last complete runs of Build & Test Debug on
+main and with the recent failed runs of other branches, so a failure main has too and a test that fails by chance
+are told apart from one the pull request caused.
 
     python Tools/_WG/DevCycle/ci_failures.py              the pull request of the current branch
     python Tools/_WG/DevCycle/ci_failures.py 1452         that pull request
@@ -11,8 +12,9 @@ main has too is told apart from one the pull request caused.
     python Tools/_WG/DevCycle/ci_failures.py --main       the last complete runs on main and what fails there
     python Tools/_WG/DevCycle/ci_failures.py --flakes 40  failed tests over the last 40 failed runs, by branch count
 
-Exits 0 when nothing failed, 1 when something did, 2 while checks are still running. Needs the GitHub CLI (gh).
-Job logs are kept in the temp folder, so a second call is quick.
+Exits 0 when every check passed, 2 while checks are still running, and 1 when a check failed, a job was cancelled
+or ran past its time limit, or a ready pull request has no build and test run on its head commit. Needs the GitHub
+CLI (gh). Job logs and finished runs are kept in the temp folder, so a second call is quick.
 """
 from __future__ import annotations
 
@@ -27,9 +29,15 @@ from pathlib import Path
 
 GH_REPO = "VanguardControl/Wolfgate"
 WORKFLOW = "build-test-debug.yml"
+# The workflow's name, and the name of its job that sums up the others.
+SUMMARY = "Build & Test Debug"
 CACHE = Path(tempfile.gettempdir()) / "wolfgate-ci-logs"
 # How many complete runs on main a failure is compared with.
 MAIN_RUNS = 8
+# How many of main's newest complete runs must fail the same way before a failure counts as main's.
+INHERITED_RUNS = 2
+# How many recent failed runs, on any branch, a failure that main doesn't have is looked up in.
+OTHER_RUNS = 20
 MESSAGE_LINES = 6
 
 ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
@@ -123,19 +131,33 @@ def other_errors(lines: list[str]) -> list[str]:
     return [x for x in out if x and not (x in seen or seen.add(x))][:12]
 
 
-def failed_jobs(run_id: int) -> list[dict]:
-    jobs = api(f"actions/runs/{run_id}/jobs?per_page=100&filter=latest")["jobs"]
+def signature(message: list[str]) -> str:
+    """A failure's message with the parts that change between runs taken out, so two failures can be compared."""
+    text = " ".join(message[:MESSAGE_LINES])
+    text = re.sub(r"0x[0-9a-fA-F]+|\b[0-9a-f]{8,}\b|\d+(?:\.\d+)?", "#", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def run_result(run: dict) -> tuple[dict[str, list[str]], list[str]]:
+    """A run's failed tests with their messages, and the jobs that were cancelled or timed out without a result."""
+    CACHE.mkdir(parents=True, exist_ok=True)
+    cached = CACHE / f"run-{run['id']}-{run.get('run_attempt', 1)}.json"
+    if cached.exists() and run.get("status") == "completed":
+        data = json.loads(cached.read_text(encoding="utf-8"))
+        return data["tests"], data["unknown"]
+    jobs = api(f"actions/runs/{run['id']}/jobs?per_page=100&filter=latest")["jobs"]
     # The job that only sums up the others has nothing of its own to say.
-    return [j for j in jobs if j["conclusion"] in ("failure", "timed_out") and j["name"] != "Build & Test Debug"]
-
-
-def run_failures(run_id: int) -> dict[str, list[str]]:
-    """Every failed test of a run, with its message."""
+    work = [j for j in jobs if j["name"] != SUMMARY]
     tests: dict[str, list[str]] = {}
-    for job in failed_jobs(run_id):
-        for name, message in failed_tests(job_log(job["id"])):
-            tests.setdefault(name, message)
-    return tests
+    for job in work:
+        if job["conclusion"] in ("failure", "timed_out"):
+            for name, message in failed_tests(job_log(job["id"])):
+                tests.setdefault(name, message)
+    # A job that hits its time limit is reported as cancelled. Its tests neither passed nor failed.
+    unknown = [j["name"] for j in work if j["conclusion"] == "cancelled"]
+    if run.get("status") == "completed":
+        cached.write_text(json.dumps({"tests": tests, "unknown": unknown}), encoding="utf-8")
+    return tests, unknown
 
 
 def main_runs() -> list[dict]:
@@ -143,8 +165,23 @@ def main_runs() -> list[dict]:
     runs = api(f"actions/workflows/{WORKFLOW}/runs?branch=main&event=push&status=completed&per_page=30")
     done = [r for r in runs["workflow_runs"] if r["conclusion"] in ("success", "failure")][:MAIN_RUNS]
     for run in done:
-        run["tests"] = run_failures(run["id"]) if run["conclusion"] == "failure" else {}
+        run["tests"], run["unknown"] = run_result(run) if run["conclusion"] == "failure" else ({}, [])
     return done
+
+
+_elsewhere: dict[str, set[str]] | None = None
+
+
+def failed_elsewhere(test: str, branch: str) -> list[str]:
+    """Other branches where the test failed in the recent failed runs: the mark of a test that fails by chance."""
+    global _elsewhere
+    if _elsewhere is None:
+        _elsewhere = defaultdict(set)
+        runs = api(f"actions/workflows/{WORKFLOW}/runs?status=failure&per_page={OTHER_RUNS}")["workflow_runs"]
+        for run in runs:
+            for name in run_result(run)[0]:
+                _elsewhere[name].add(run["head_branch"])
+    return sorted(_elsewhere.get(test, set()) - {branch, "main"})
 
 
 def when(run: dict) -> str:
@@ -156,20 +193,35 @@ def describe(run: dict) -> str:
     return f"{run['head_sha'][:10]} {when(run)} {title}"
 
 
-def compare(test: str, mains: list[dict]) -> str:
-    """One line placing a failed test against main."""
+def compare(test: str, message: list[str], mains: list[dict], branch: str) -> str:
+    """One line placing a failed test against main and the other branches."""
     if not mains:
         return "no complete run on main to compare with"
+    lost = f" (main's latest run lost {len(mains[0]['unknown'])} jobs, which may hide it)" if mains[0]["unknown"] else ""
     failing = [r for r in mains if test in r["tests"]]
     if not failing:
-        return f"passes on main in its last {len(mains)} complete runs: this pull request's, or a test that fails by chance"
-    if failing[0] is mains[0]:
-        return f"main fails this too, as of {describe(mains[0])}: not this pull request's"
-    return (f"failed on main at {describe(failing[0])}, passes since {mains[0]['head_sha'][:10]}: "
+        others = failed_elsewhere(test, branch)
+        if others:
+            return (f"passes on main; failed on {len(others)} other branch{'es' if len(others) != 1 else ''} lately "
+                    f"({', '.join(others[:3])}): a test that fails by chance{lost}")
+        return (f"passes on main in its last {len(mains)} complete runs and on the other branches' last {OTHER_RUNS} "
+                f"failed runs: this pull request's until shown otherwise{lost}")
+    same = [r for r in failing if signature(r["tests"][test]) == signature(message)]
+    if not same:
+        return (f"main fails this test with a different message, at {describe(failing[0])}: "
+                f"read both before calling it main's")
+    newest = mains[:INHERITED_RUNS]
+    if all(r in same for r in newest):
+        return (f"main fails this the same way in its last {len(newest)} complete run{'s' if len(newest) != 1 else ''}, "
+                f"as of {describe(mains[0])}: not this pull request's")
+    if same[0] is mains[0]:
+        return (f"failed the same way once, on main's latest run {describe(mains[0])}: main's, or a test that fails "
+                f"by chance; another run of this pull request settles neither")
+    return (f"failed the same way on main at {describe(same[0])}, passes since {mains[0]['head_sha'][:10]}: "
             f"merge main into the branch")
 
 
-def print_job(title: str, job_id: int, mains: list[dict] | None) -> int:
+def print_job(title: str, job_id: int, mains: list[dict] | None, branch: str) -> None:
     lines = job_log(job_id)
     tests = failed_tests(lines)
     print(f"\nFAILED  {title}")
@@ -178,7 +230,7 @@ def print_job(title: str, job_id: int, mains: list[dict] | None) -> int:
         for text in message[:MESSAGE_LINES]:
             print(f"      {text[:200]}")
         if mains is not None:
-            print(f"    > {compare(name, mains)}")
+            print(f"    > {compare(name, message, mains, branch)}")
     if not tests:
         errors = other_errors(lines)
         for text in errors:
@@ -186,7 +238,14 @@ def print_job(title: str, job_id: int, mains: list[dict] | None) -> int:
         if not errors:
             print("  no failed test or error line in the log; open the job on GitHub" if lines
                   else "  no log yet")
-    return len(tests)
+
+
+def print_cancelled(title: str, job_id: int | None) -> None:
+    """A job that ended without a result: its annotations say whether it hit the time limit."""
+    print(f"\nCANCELLED  {title}\n  cancelled or past its time limit, so no test is named and its tests' result is unknown")
+    notes = api(f"check-runs/{job_id}/annotations", check=False) if job_id else None
+    for note in (notes or [])[:3]:
+        print(f"  {note.get('message', '').strip()[:300]}")
 
 
 def show_pr(number: str | None) -> int:
@@ -196,10 +255,11 @@ def show_pr(number: str | None) -> int:
     if out.returncode != 0:
         sys.exit(out.stderr.decode("utf-8", "replace").strip() or "no pull request found for this branch")
     pr = json.loads(out.stdout.decode("utf-8", "replace"))
+    built = pr["baseRefName"] in ("main", "staging", "stable")
     notes = [f"head {pr['headRefOid'][:10]}", f"base {pr['baseRefName']}", pr["state"].lower()]
     if pr["isDraft"]:
         notes.append("draft: the build, tests, linter and packaging wait until it is marked ready")
-    if pr["baseRefName"] not in ("main", "staging", "stable"):
+    if not built:
         notes.append("base is not main: Build & Test Debug and Test Packaging do not run")
     print(f"#{pr['number']} {pr['title']}\n  {'; '.join(notes)}")
 
@@ -210,33 +270,56 @@ def show_pr(number: str | None) -> int:
     cancelled = [c for c in checks if c["conclusion"] == "CANCELLED"]
     print(f"  checks: {len(passed)} passed, {len(failed)} failed, {len(running)} running or queued"
           + (f", {len(cancelled)} cancelled" if cancelled else ""))
-    if not checks:
-        print("  no checks have started for this commit")
 
-    failed = [c for c in failed if c["name"] != "Build & Test Debug" or c.get("workflowName") != "Build & Test Debug"]
-    mains = main_runs() if any(c.get("workflowName") == "Build & Test Debug" for c in failed) else None
-    for check in failed:
+    def is_summary(check: dict) -> bool:
+        return check["name"] == SUMMARY and check.get("workflowName") == SUMMARY
+
+    def job_of(check: dict) -> int | None:
         match = JOB_URL.search(check.get("detailsUrl") or "")
-        title = f"{check.get('workflowName') or ''} / {check['name']}".strip(" /")
-        if match is None:
-            print(f"\nFAILED  {title}\n  {check.get('detailsUrl')}")
+        return int(match[2]) if match else None
+
+    def title_of(check: dict) -> str:
+        return f"{check.get('workflowName') or ''} / {check['name']}".strip(" /")
+
+    tested = [c for c in checks if c.get("workflowName") == SUMMARY]
+    # A run that was cancelled whole leaves its jobs cancelled or skipped: that is no result.
+    resulted = [c for c in tested if c["status"] != "COMPLETED" or c["conclusion"] in ("SUCCESS", "FAILURE", "TIMED_OUT")]
+    mains = main_runs() if any(c in failed for c in tested) else None
+    for check in failed:
+        if is_summary(check):
             continue
-        print_job(title, int(match[2]), mains if check.get("workflowName") == "Build & Test Debug" else None)
+        job = job_of(check)
+        if job is None:
+            print(f"\nFAILED  {title_of(check)}\n  {check.get('detailsUrl')}")
+        else:
+            print_job(title_of(check), job, mains if check in tested else None, pr["headRefName"])
+    for check in cancelled:
+        print_cancelled(title_of(check), job_of(check))
+    # A retarget, a base branch deleted on merge or a first contribution awaiting approval leaves a ready pull request
+    # with lint results only.
+    missing = built and not pr["isDraft"] and pr["state"] == "OPEN" and not resulted
+    if missing:
+        print(f"\nNO RUN  {SUMMARY} has no result on this head commit, so nothing here has been built or tested.\n"
+              f"  A push starts it. Changing the base does not, and a first contribution waits for approval.")
     if running:
         print("\nstill running or queued: " + ", ".join(sorted({c["name"] for c in running})))
     if mains:
         print(f"\nmain: last complete run {mains[0]['conclusion']}, {describe(mains[0])}")
-    return 1 if failed else 2 if running else 0
+    return 1 if failed or cancelled or missing else 2 if running else 0
 
 
 def show_run(run_id: int) -> int:
     run = api(f"actions/runs/{run_id}")
     print(f"{run['name']} run {run_id}: {run['conclusion'] or run['status']}, {run['event']} on {run['head_branch']}")
-    jobs = failed_jobs(run_id)
-    mains = main_runs() if jobs and run["path"].endswith(WORKFLOW) and run["head_branch"] != "main" else None
-    for job in jobs:
-        print_job(job["name"], job["id"], mains)
-    return 1 if jobs else 2 if run["status"] != "completed" else 0
+    jobs = [j for j in api(f"actions/runs/{run_id}/jobs?per_page=100&filter=latest")["jobs"] if j["name"] != SUMMARY]
+    failed = [j for j in jobs if j["conclusion"] in ("failure", "timed_out")]
+    cancelled = [j for j in jobs if j["conclusion"] == "cancelled"]
+    mains = main_runs() if failed and run["path"].endswith(WORKFLOW) and run["head_branch"] != "main" else None
+    for job in failed:
+        print_job(job["name"], job["id"], mains, run["head_branch"])
+    for job in cancelled:
+        print_cancelled(job["name"], job["id"])
+    return 1 if failed or cancelled else 2 if run["status"] != "completed" else 0
 
 
 def show_main() -> int:
@@ -245,6 +328,8 @@ def show_main() -> int:
         print(f"{run['conclusion']:8} {describe(run)}")
         for name, message in run["tests"].items():
             print(f"    {name}" + (f": {message[0][:150]}" if message else ""))
+        for name in run["unknown"]:
+            print(f"    {name}: cancelled or past its time limit; its tests' result is unknown")
     if mains and mains[0]["conclusion"] == "failure":
         first = mains[0]
         for run in mains[1:]:
@@ -260,12 +345,17 @@ def show_flakes(count: int) -> int:
     runs = api(f"actions/workflows/{WORKFLOW}/runs?status=failure&per_page={min(count, 100)}")["workflow_runs"]
     branches: dict[str, set[str]] = defaultdict(set)
     hits: dict[str, int] = defaultdict(int)
+    lost = 0
     for run in runs:
-        for name in run_failures(run["id"]):
+        tests, unknown = run_result(run)
+        lost += bool(unknown)
+        for name in tests:
             hits[name] += 1
             branches[name].add(run["head_branch"])
     print(f"{len(runs)} failed runs of Build & Test Debug, {runs[-1]['created_at'][:16]} to {runs[0]['created_at'][:16]} UTC"
           if runs else "no failed runs")
+    if lost:
+        print(f"{lost} of them had a job cancelled or past its time limit, whose tests are not counted")
     print("runs  branches  test   (several branches: fails by chance, or main had it)")
     for name in sorted(hits, key=lambda n: (-len(branches[n]), -hits[n], n)):
         on_main = "  [also on main]" if "main" in branches[name] else ""

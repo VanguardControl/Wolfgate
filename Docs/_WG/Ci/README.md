@@ -28,12 +28,19 @@ Repository tooling run by GitHub Actions; nothing in game.
   equal time, with at most a third above the average test count, since memory grows with the tests a host has
   run. The `rest` shard runs every test no other shard names, so new modules always run, and it grows with every
   module added. A shard that runs past 1.6 times its planned minutes puts a "Shard plan is stale" warning on the
-  run: rerun `python Tools/_WG/Ci/shards.py` and commit `shards.json`.
+  run: rerun `python Tools/_WG/Ci/shards.py` and commit `shards.json`. Do it in a pull request that changes nothing
+  else: a new plan changes which tests share a host, and a test that depends on what ran before it can start
+  failing.
 - A push to `main` never cancels the Build & Test Debug run in progress there. The run finishes, and the merges that
-  landed meanwhile share one run after it, so `main` always has a recent complete result to compare a pull request
-  with (`Tools/_WG/DevCycle/ci_failures.py`).
-- `.github/workflows/test-packaging.yml` packages the server for `win-x64`, the one platform `publish.yml` ships,
-  then the client, and loads that client on the official engine.
+  landed meanwhile share one run after it, so `Tools/_WG/DevCycle/ci_failures.py` has a complete result on `main` to
+  compare a pull request with. It costs roughly 700 to 1,000 more runner-minutes a day than cancelling did.
+- `.github/workflows/test-packaging.yml` packages the server for `win-x64`, the platform the server runs on, then
+  the client, and loads that client on the official engine.
+- `.github/workflows/build-map-renderer.yml` builds the renderer in Debug once and runs that build. The job passes
+  when the renderer builds and starts; an exception while painting is printed and does not fail it.
+- `.github/workflows/wg-tests-ran.yml` runs on every edit of a ready pull request against `main` and fails when the
+  head commit has no Build & Test Debug run. Changing a pull request's base starts no run, so without it a
+  retargeted pull request shows lint results only.
 - `build_warnings.py` fails a pull request whose build gives a Wolfgate file a compiler or analyzer warning it didn't have.
   The ones left over are counted by file and code in `build_warnings.json`. Fix a new warning. The one to record is
   use of a type the engine has made obsolete while upstream's own code still needs it. After clearing old ones, take
@@ -90,6 +97,7 @@ Monolith's and Wolfgate's contributors to `Resources/Credits/GitHub.txt` and kee
   - render only when the renderer, client drawing code or the engine changes
   - v4.2.2 runs on a Node version GitHub dropped
   - v4.1.0 runs on a Node version GitHub dropped
+  - build Debug once; the run step used to build Debug again after a Release build nothing ran
   - a placeholder job that took a runner and reused the main test workflow's check name
 - [`.github/workflows/build-test-debug.yml`](../../../.github/workflows/build-test-debug.yml)
   - a run on main finishes, so main always has a recent complete result; merges that land meanwhile share the next run
@@ -103,7 +111,7 @@ Monolith's and Wolfgate's contributors to `Resources/Credits/GitHub.txt` and kee
   - run one shard of the plan, with a hang timeout, a GC heap cap and memory logs
   - one artifact per shard
   - a pull request can't add warnings to Wolfgate files
-  - report failure instead of skipping when a shard fails; a skipped required check counts as passed
+  - report failure instead of skipping when a shard fails or times out; a run a new push cancelled reports nothing
 - [`.github/workflows/changelog.yml`](../../../.github/workflows/changelog.yml)
   - built-in token instead of bot PAT
   - Wolfgate's changelog; Monolith.yml holds the entries inherited from Monolith.
@@ -149,7 +157,7 @@ Monolith's and Wolfgate's contributors to `Resources/Credits/GitHub.txt` and kee
   - main CI skips these tests, so shipyard code and test changes run them here
   - v4.2.2 runs on a Node version GitHub dropped
   - v4.1.0 runs on a Node version GitHub dropped
-  - report failure instead of skipping when the tests fail; a skipped check counts as passed
+  - report failure instead of skipping when the tests fail; a run a new push cancelled reports nothing
 - [`.github/workflows/no-submodule-update.yml`](../../../.github/workflows/no-submodule-update.yml)
   - rerun when labels change so an Engine Update label clears the check
   - deliberate engine bumps carry the Engine Update label
@@ -190,7 +198,7 @@ Monolith's and Wolfgate's contributors to `Resources/Credits/GitHub.txt` and kee
   - prototype and map edits don't change packaging; build files do
   - v4.2.2 runs on a Node version GitHub dropped
   - v4.1.0 runs on a Node version GitHub dropped
-  - package the platform publish.yml ships; the other three took seven minutes a run
+  - package win-x64 only, the platform the server runs on; the other three took five minutes a run
 - [`.github/workflows/update-credits.yml`](../../../.github/workflows/update-credits.yml)
   - was Monolith-Station/Monolith
   - the pull request step pushes a branch and opens a pull request with the built-in token
@@ -213,6 +221,7 @@ Monolith's and Wolfgate's contributors to `Resources/Credits/GitHub.txt` and kee
   - v3 runs on a Node version GitHub dropped
   - tests for modules.py's pull request check
   - edits to Starlight and MPL-2.0 files need markers; runs even when the checks above failed
+- [`.github/workflows/wg-tests-ran.yml`](../../../.github/workflows/wg-tests-ran.yml): fails a ready pull request against main whose head commit was never built and tested
 - [`.github/workflows/yaml-linter.yml`](../../../.github/workflows/yaml-linter.yml)
   - v4.2.2 runs on a Node version GitHub dropped
   - v4.1.0 runs on a Node version GitHub dropped

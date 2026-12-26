@@ -233,8 +233,8 @@ jobs:
     needs:
       - build
       - warnings # WOLFGATE(Ci): a pull request can't add warnings to Wolfgate files
-    # WOLFGATE(Ci) START: report failure instead of skipping when a shard fails; a skipped required check counts as passed
-    if: always() && github.event.pull_request.draft != true
+    # WOLFGATE(Ci) START: report failure instead of skipping when a shard fails or times out; a run a new push cancelled reports nothing
+    if: ${{ !cancelled() && github.event.pull_request.draft != true }}
     runs-on: ubuntu-latest
     steps:
       # - name: CI succeeded

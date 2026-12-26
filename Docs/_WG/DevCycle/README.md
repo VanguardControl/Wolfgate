@@ -38,29 +38,31 @@ DebugOpt after it.
 ## What a push costs
 
 Each push to a ready pull request against `main` starts every workflow its paths match. For a C# change that is
-about 160 runner-minutes: one build and nine test shards, three more builds for the linter, packaging and the map
+about 150 runner-minutes: one build and nine test shards, three more builds for the linter, packaging and the map
 renderer, and the Shipyard tests when prototypes changed. GitHub runs 20 jobs at a time for the organization, and
 one run of Build & Test Debug takes 11, so pushes that land together wait for each other.
 
 - Push when the work is finished and `preflight.py` passes. Commit as often as you like; push in batches.
 - Keep a pull request a draft while more pushes are coming. The build, tests, linter and packaging wait until it is
   marked ready, and start then. Wolfgate Modules runs on drafts too.
-- A pull request whose base is not `main` gets the lints only: no build, no tests, no packaging. Its tests run when
-  it is retargeted to `main`.
+- A pull request whose base is not `main` gets the lints only: no build, no tests, no packaging. Retargeting it to
+  `main` starts no run either, by hand or when its base branch is deleted on merge. Push a commit to start one;
+  Tests Ran fails on the pull request until then.
 - A new push to a pull request cancels the run of the one before.
 
 ## Workflows that check a pull request
 
 | Workflow | Runs for | Takes | Catches |
 |---|---|---|---|
-| Build & Test Debug | Every ready pull request to `main` | 6 min build, then 9 shards of about 10 min each | Compile errors, new warnings in Wolfgate files, unit and integration tests except Shipyard |
+| Build & Test Debug | Every ready pull request to `main` | 6 min build, then 9 shards of 5 to 18 min | Compile errors, new warnings in Wolfgate files, unit and integration tests except Shipyard |
 | Build & Run Shipyard Tests | Ship grids, `_WG` and entity prototypes, shipyard code | 11 min | Every vessel bought and checked |
 | YAML Linter | Every ready pull request | 9 min | Prototypes that don't validate |
-| Test Packaging | C#, XAML, build files, the engine | About 6 min | Packaging, and a client the official engine refuses |
-| Build & Test Map Renderer | Client and Shared code, the renderer, the engine | 12 min | A renderer that no longer builds or draws |
+| Test Packaging | C#, XAML, build files, the engine | 10 min | Packaging, and a client the official engine refuses |
+| Build & Test Map Renderer | Client and Shared code, the renderer, the engine | 7 min | A renderer that no longer builds. A render that throws does not fail the job. |
 | Wolfgate Modules | Every pull request, drafts too | 2 min | Module docs, markers, clothing shapes, numob trees, the engine gitlink |
 | Map file schema validator, RGA schema validator, CRLF Check | Every ready pull request | Under 3 min each | Malformed maps and attributions, CRLF in the commit |
 | Map Prototype Checker, RSI Validator | Maps and entity prototypes; sprites | Under 2 min each | Entities a map may not hold; broken RSIs |
+| Tests Ran | Every edit of a ready pull request against `main` | Seconds | A head commit that was never built and tested |
 
 Build & Test Debug has one summary job of the same name. It fails when any shard or the warnings check fails.
 
@@ -70,21 +72,29 @@ Build & Test Debug has one summary job of the same name. It fails when any shard
 python Tools/_WG/DevCycle/ci_failures.py 1452
 ```
 
-It prints every failed test with its message, and one line placing it against the last complete runs on `main`:
+It prints every failed test with its message, and one line placing it against the last complete runs on `main` and
+the recent failed runs of other branches. Two failures are the same when the test and its message match.
 
-- **main fails this too**: the failure came in with a merge. It is not the pull request's. Don't change the test
-  in an unrelated pull request, and don't push to get another run. `ci_failures.py --main` names the oldest run with
-  the failure; the fix is a pull request of its own.
-- **failed on main, passes since**: merge `main` into the branch and push.
-- **passes on main**: the pull request broke it, or the test fails by chance. `ci_failures.py --flakes` lists the
-  failed tests of recent runs by how many branches they failed on. A test that fails on branches that don't touch it
-  fails by chance: fix its cause ([Writing tests](../Testing/WRITING_TESTS.md)); a rerun only hides it.
+- **main fails this the same way in its last 2 complete runs**: the failure came in with a merge. It is not the
+  pull request's. Don't change the test in an unrelated pull request, and don't push to get another run.
+  `ci_failures.py --main` names the oldest run with the failure; the fix is a pull request of its own.
+- **main fails this test with a different message**: read both. The pull request may break the same test in a way
+  of its own.
+- **failed the same way once, on main's latest run**: main's, or a test that fails by chance. Another run of the
+  pull request settles neither.
+- **failed the same way on main, passes since**: merge `main` into the branch and push.
+- **passes on main; failed on other branches lately**: a test that fails by chance. Fix its cause
+  ([Writing tests](../Testing/WRITING_TESTS.md)); a rerun only hides it.
+- **passes on main and on the other branches**: the pull request's until shown otherwise.
 
-A job that failed without naming a test prints its error lines instead. "The hosted runner lost communication" is the
-runner out of memory, not a test: the shard's `memory.tsv` artifact shows which test the memory grew in.
+It also reports what has no result. A job that ran past its time limit is listed as cancelled, with its tests
+unknown. A ready pull request with no Build & Test Debug result on its head commit is reported as not built. A job
+that failed without naming a test prints its error lines. "The hosted runner lost communication" is the runner out
+of memory, not a test: the shard's `memory.tsv` artifact shows which test the memory grew in.
 
-A run on `main` is never cancelled part way, so `main` always has a recent complete result. Merges that land while
-one runs share the next run.
+A run on `main` is never cancelled once it has started. Merges that land while one runs share the next run, so in a
+burst the newest complete result can be an hour behind the tip. Before, about half of the runs on `main` were
+cancelled part way; finishing them costs roughly 700 to 1,000 more runner-minutes a day.
 
 ## Worktrees
 

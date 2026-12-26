@@ -211,7 +211,7 @@ checks and what a push costs.
   true }`; each one permanently costs CI about 1.9 GB and the runner is near its limit.
 - Write the test by `Docs/_WG/Testing/WRITING_TESTS.md`: wait for a condition and not for a number of ticks, switch
   off or pin whatever else acts on the scene, give living mobs a map with air, assert on what the test made, and put
-  cvars and presets back in `finally`.
+  presets and prototypes changed in place back in `finally`.
 - Run tests with `Tools/_WG/Testing/test.ps1`: `-Changed` for the tests of the modules the branch touches,
   `-Test <Fixture>` for one fixture in about 30 s, no arguments for the whole suite. It builds once, then runs from
   `bin/` with server GC and as many workers as the machine holds; plain `dotnet test` takes 3 times as long. Its
@@ -229,11 +229,13 @@ checks and what a push costs.
 - Push finished work, in batches. Each push to a ready PR against `main` runs every workflow its paths match, about
   160 runner-minutes for a C# change, and every open PR shares the organization's 20 runner jobs. Keep a PR a draft
   while more pushes are coming: the build, tests, linter and packaging start when it is marked ready.
-- A PR whose base is not `main` gets the lints only: no build, tests or packaging until it is retargeted to `main`.
+- A PR whose base is not `main` gets the lints only: no build, tests or packaging. Retargeting it to `main` starts
+  no run either; push a commit to start one. Tests Ran fails on it until then.
 - Fill in `.github/PULL_REQUEST_TEMPLATE.md`, including a `:cl:` changelog for player-facing changes.
 - Read CI results from the PR's checks, not from local re-runs. `python Tools/_WG/DevCycle/ci_failures.py <pr>`
-  prints the failed tests and whether `main` fails them too. A failure `main` has too is not the PR's: leave the test
-  alone and don't push for another run. Several lints and map tests give false results on Windows.
+  prints the failed tests and whether `main` fails them the same way. A failure `main` has with the same message is
+  not the PR's: leave the test alone and don't push for another run. Several lints and map tests give false results
+  on Windows.
 - The Wolfgate prefix moved from `WF` to `WG`. A branch cut before the move copies
   `Tools/_WG/Prototypes/wg_prefix_rename.py` from `main`, runs it, commits the result and then merges `main`.
   Nothing new takes a `WF` name, folder or key.
