@@ -15,7 +15,7 @@ AI cores need power, have a power cell of their own, and can be unwrenched and m
   of the panel and the cell. Its cyborg can do it as well. The core runs from the grid without a cell.
 - **Asleep** (`WGAiAsleep` on the brain): with no grid and no charge the AI loses its eye, its radio and everything it works, and the server sends
   it next to nothing of what is around. Its screen is a dark blue one that says so (`WGAiAsleepOverlay`). It hears people beside the core and
-  can say five words at a time. It can still leave the core or go back to a body of its own. Binary chat still works. An AI out in a
+  can say five words at a time. It can still leave the core, by a right-click on the middle of the screen where the core is, as the screen says, or go back to a body of its own. Binary chat still works. An AI out in a
   cyborg stays there and is told.
 - **EMP:** a pulse puts the AI to sleep while it lasts, cell or not.
 - `wg.ai_core.needs_power` off: every core runs on nothing, as before.

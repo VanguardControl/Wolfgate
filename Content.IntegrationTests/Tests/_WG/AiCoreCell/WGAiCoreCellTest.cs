@@ -129,8 +129,21 @@ public sealed class WGAiCoreCellTest
             var send = new RadioSendAttemptEvent(channel, brain, channel.Frequency);
             entMan.EventBus.RaiseLocalEvent(brain, ref send);
             Assert.That(send.Cancelled, Is.True, "An AI without power uses its radio.");
+            Assert.That(WGAiTestHelpers.LeaveVerb(entMan, core, brain), Is.Not.Null, "An AI without power is stuck in its core.");
         });
         await AssertCovered(pair, true);
+
+        // The menu finds the core under the middle of the dark screen.
+        var clientCore = pair.ToClientUid(core);
+        await pair.Client.WaitAssertion(() =>
+        {
+            var clientMan = pair.Client.EntMan;
+            var place = clientMan.System<SharedTransformSystem>().GetMapCoordinates(clientCore);
+            clientMan.System<SharedEyeSystem>().FrameUpdate(0.01f);
+            var eye = clientMan.GetComponent<EyeComponent>(pair.Client.AttachedEntity!.Value).Eye;
+            Assert.That(eye.Position.MapId, Is.EqualTo(place.MapId));
+            Assert.That((eye.Position.Position - place.Position).Length(), Is.LessThan(0.3f), "The core isn't in the middle of the screen.");
+        });
 
         await server.WaitAssertion(() =>
         {

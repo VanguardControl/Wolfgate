@@ -56,6 +56,9 @@ public sealed partial class WGAiAsleepOverlay : Overlay
         handle.DrawRect(UIBox2.FromDimensions(middle + new Vector2(-90f, 0.35f * line / scale) * scale, new Vector2(180f, 1f) * scale), skin.AccentDim);
         Write(handle, _text, middle + new Vector2(0f, line), Loc.GetString("wg-ai-core-sleep-hear"), scale, skin.TextMuted);
         Write(handle, _text, middle + new Vector2(0f, line + _text.GetLineHeight(scale)), Loc.GetString("wg-ai-core-sleep-wake"), scale, skin.TextMuted);
+
+        // The core is under the middle of the screen, where the menu finds it though nothing is to be seen.
+        Write(handle, _text, middle + new Vector2(0f, line + 3f * _text.GetLineHeight(scale)), Loc.GetString("wg-ai-core-sleep-leave"), scale, skin.TextMuted);
     }
 
     /// <summary>One centred line.</summary>
