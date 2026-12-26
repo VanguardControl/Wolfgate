@@ -26,7 +26,7 @@ Station do.
 - **Prices** come from one sample of each part, made off the map once and appraised. They are added in the order the parts
   would be in, so an appraisal comes to the same sum.
 - **Door access** is checked against the electronics' prototype, on the server and the client. Asking for the reader to change
-  it (`GetMainAccessReader`) makes the electronics. A ship's lock writes to every door, so doors on locked ships have theirs.
+  it (`GetMainAccessReader`) makes the electronics. Refreshing a ship's access reads every door, locked or not, so doors on ships with access control have theirs.
 - **Saved ships** keep the marker, and the parts are made when asked for after loading, whether the switches are on or off. They
   are the stock parts of the build that makes them, so a change to a board's requirements reaches machines saved before it.
   A build without this module can't read the markers: a ship saved with them would load there with empty machines.
