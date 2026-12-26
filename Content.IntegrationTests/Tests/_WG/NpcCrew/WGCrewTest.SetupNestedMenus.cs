@@ -13,6 +13,7 @@ using Content.Server._WG.Wolfmed.Life;
 using Content.Server.Administration.Managers;
 using Content.Server.Warps;
 using Content.Server.Mind;
+using Content.Server.Preferences.Managers;
 using Content.Shared._WG.Ghost;
 using Content.Shared._WG.CCVar;
 using Content.Shared._Onyx.Body.Systems;
@@ -20,6 +21,7 @@ using Content.Shared.Administration;
 using Content.Shared.FixedPoint;
 using Content.Shared.Ghost;
 using Content.Shared.Mobs.Systems;
+using Content.Shared.Preferences;
 using Content.Shared.Verbs;
 using Robust.Client.UserInterface.Controls;
 using Robust.Server.Console;
@@ -46,6 +48,9 @@ public sealed partial class WGCrewTest
         var diagnostics = configuration.GetCVar(NpcCrewCVars.UiDiagnostics);
         var admins = Server.ResolveDependency<IAdminManager>();
         var wasAdmin = admins.IsAdmin(ServerSession);
+        // The player's own character is a random one, and not every species has the brain this kills.
+        var preferences = Server.ResolveDependency<IServerPreferencesManager>();
+        await Server.WaitPost(() => preferences.SetProfile(ServerSession.UserId, 0, new HumanoidCharacterProfile()).Wait());
         await Server.WaitPost(() =>
         {
             configuration.SetCVar(NpcCrewCVars.UiDiagnostics, true);
