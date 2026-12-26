@@ -25,9 +25,18 @@ public sealed class CyborgModulePageLayoutTest
 {
     private static readonly Vector2[] Windows = { new(1280, 720), new(1600, 900), new(1920, 1080), new(2560, 1440) };
 
+    /// <summary>The creator in its own window during a round, from about the smallest one that is of use.</summary>
+    private static readonly Vector2[] CreatorWindows = { new(1143, 744), new(1223, 783), new(1302, 822), new(1504, 902) };
+
+    /// <summary>What that window's frame and title take.</summary>
+    private static readonly Vector2 CreatorFrame = new(24, 64);
+
+    /// <summary>Under this page height the page as a whole scrolls.</summary>
+    private const float ShortPage = 250;
+
     /// <summary>
-    /// The shop, the start modules and the bill keep clear of each other and inside the page, with everything in them, and
-    /// where they are side by side the bill is in view without scrolling.
+    /// The page's blocks keep clear of each other and inside the page, with everything in them, and three modules and the
+    /// whole bill are in view without scrolling.
     /// </summary>
     [TestCase(1f)]
     [TestCase(1.25f)]
@@ -87,6 +96,19 @@ public sealed class CyborgModulePageLayoutTest
                         lobby.Arrange(UIBox2.FromDimensions(Vector2.Zero, size));
                         Check(editor, $"{window} at {scale}");
                     }
+
+                    if (scale > 1)
+                        return;
+
+                    var setup = Descendants(lobby).OfType<CharacterSetupGui>().Single();
+                    foreach (var window in CreatorWindows.Concat(Enumerable.Reverse(CreatorWindows)))
+                    {
+                        var size = window - CreatorFrame;
+                        setup.Measure(size);
+                        setup.Arrange(UIBox2.FromDimensions(Vector2.Zero, size));
+                        Assert.That(editor.Parent!.Height, Is.GreaterThanOrEqualTo(ShortPage), $"The creator leaves the page no height at {window}.");
+                        Check(editor, $"creator window {window}");
+                    }
                 });
             });
         }
@@ -106,10 +128,11 @@ public sealed class CyborgModulePageLayoutTest
     private static void Check(WGCyborgModuleEditor editor, string context)
     {
         var page = editor.Parent!;
-        var shop = Named(editor, "ShopPanel");
-        var list = Named(editor, "ListPanel");
-        var bill = Named(editor, "BillPanel");
-        var panels = new[] { shop, list, bill };
+        var panels = Descendants(editor)
+            .Where(control => control.VisibleInTree && control.Name is "ShopPanel" or "ListPanel" or "BillPanel" or "BillBar")
+            .ToArray();
+        var bill = panels.Single(panel => panel.Name is "BillPanel" or "BillBar");
+        Assert.That(panels, Has.Length.EqualTo(bill.Name == "BillBar" ? 2 : 3), context);
 
         // The page scrolls down, never sideways.
         InsideAcross(editor, page, context);
@@ -117,9 +140,8 @@ public sealed class CyborgModulePageLayoutTest
         {
             Assert.That(panel.Width, Is.GreaterThan(200), $"{context}: {panel.Name} has no room.");
             InsideAcross(panel, page, context);
-            Assert.That(panel.GlobalRect.Top, Is.GreaterThanOrEqualTo(editor.GlobalRect.Top - 1), $"{context}: {panel.Name} is above the page.");
-            Assert.That(panel.GlobalRect.Bottom, Is.LessThanOrEqualTo(editor.GlobalRect.Bottom + 1), $"{context}: {panel.Name} is below the page.");
-            foreach (var control in Descendants(panel).Where(control => control.VisibleInTree && control is Label or RichTextLabel or BaseButton))
+            InsideDown(panel, editor, context);
+            foreach (var control in Contents(panel))
                 InsideAcross(control, panel, context);
         }
 
@@ -129,13 +151,32 @@ public sealed class CyborgModulePageLayoutTest
                 Assert.That(Overlap(panels[i], other), Is.False, $"{context}: {panels[i].Name} and {other.Name} overlap.");
         }
 
-        foreach (var control in Descendants(bill).Where(control => control.VisibleInTree && control is Label or RichTextLabel or BaseButton))
-            Assert.That(control.GlobalRect.Bottom, Is.LessThanOrEqualTo(bill.GlobalRect.Bottom + 1), $"{context}: {control} sticks out of the bill.");
+        foreach (var control in Contents(bill))
+            InsideDown(control, bill, context);
 
-        if (shop.GlobalRect.Right <= bill.GlobalRect.Left)
-            Assert.That(bill.GlobalRect.Bottom, Is.LessThanOrEqualTo(page.GlobalRect.Bottom + 1), $"{context}: the bill has to be scrolled to.");
-        else
-            Assert.That(bill.GlobalRect.Bottom, Is.LessThanOrEqualTo(shop.GlobalRect.Top + 1), $"{context}: the bill isn't over the shop.");
+        if (page.Height < ShortPage)
+            return;
+
+        InsideDown(bill, page, context);
+        Assert.That(Contents(bill).OfType<Label>().Any(label => label.Text == Loc.GetString("wg-augments-bill-total")), $"{context}: the bill has no total.");
+
+        var scroll = Descendants(editor).Single(control => control.Name == "ModuleScroll");
+        var cards = Descendants(scroll).Where(control => control.Name == "ModuleCard").Take(3).ToList();
+        Assert.That(cards, Has.Count.EqualTo(3), context);
+        InsideDown(scroll, page, context);
+        foreach (var card in cards)
+            InsideDown(card, scroll, context);
+    }
+
+    private static IEnumerable<Control> Contents(Control panel)
+    {
+        return Descendants(panel).Where(control => control.VisibleInTree && control is Label or RichTextLabel or BaseButton);
+    }
+
+    private static void InsideDown(Control inner, Control outer, string context)
+    {
+        Assert.That(inner.GlobalRect.Top, Is.GreaterThanOrEqualTo(outer.GlobalRect.Top - 1), $"{context}: {inner} {inner.Name} is above {outer.Name}.");
+        Assert.That(inner.GlobalRect.Bottom, Is.LessThanOrEqualTo(outer.GlobalRect.Bottom + 1), $"{context}: {inner} {inner.Name} is below {outer.Name}.");
     }
 
     private static void InsideAcross(Control inner, Control outer, string context)
@@ -149,8 +190,6 @@ public sealed class CyborgModulePageLayoutTest
         var (first, second) = (a.GlobalRect, b.GlobalRect);
         return first.Left < second.Right - 1 && second.Left < first.Right - 1 && first.Top < second.Bottom - 1 && second.Top < first.Bottom - 1;
     }
-
-    private static Control Named(Control root, string name) => Descendants(root).Single(control => control.Name == name);
 
     private static IEnumerable<Control> Descendants(Control control)
     {

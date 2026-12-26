@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Numerics;
 using Content.Client._WG.Augments.UI;
 using Content.Client._WG.FontAwesome;
 using Content.Client._WG.Stylesheets;
@@ -7,6 +8,7 @@ using Content.Shared._WG.Augments;
 using Content.Shared._WG.CyborgModules;
 using Content.Shared.Preferences;
 using Content.Shared.Silicons.Borgs;
+using Robust.Client.Graphics;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Prototypes;
@@ -15,7 +17,8 @@ namespace Content.Client._WG.CyborgModules;
 
 /// <summary>
 /// The Cyborg Modules page: a card for every module on sale, the ones the character starts with in the order they go in,
-/// and the bill. What fits is shown for one cyborg type at a time.
+/// and the bill. What fits is shown for one cyborg type at a time. With less room, the cards go down to a line, then the
+/// start modules go under them and the bill in a bar at the foot, which stays in view.
 /// </summary>
 public sealed partial class WGCyborgModuleEditor : BoxContainer
 {
@@ -23,7 +26,24 @@ public sealed partial class WGCyborgModuleEditor : BoxContainer
     [Dependency] private IComponentFactory _factory = default!;
 
     private const float SmallIcon = 28;
+    private const float BriefIcon = 22;
     private const float ButtonWidth = 100;
+    private const float BriefButtonWidth = 80;
+
+    /// <summary>The page width from which the start modules and the bill have a column of their own.</summary>
+    private const float ColumnsWidth = 700;
+
+    /// <summary>The page width from which a card shows what its module does.</summary>
+    private const float CardsWidth = 820;
+
+    /// <summary>The page width from which the bar's button is beside its amounts.</summary>
+    private const float BarWidth = 440;
+
+    /// <summary>Under this page width nothing but a name and a button fits on a line.</summary>
+    private const float TightWidth = 360;
+
+    /// <summary>Room for three one-line cards.</summary>
+    private const float CardsHeight = 115;
 
     /// <summary>Raised with the modules switched on, those to buy and those to sell when the player changes one.</summary>
     public event Action<List<ProtoId<WGCyborgModulePrototype>>, List<ProtoId<WGCyborgModulePrototype>>, List<ProtoId<WGCyborgModulePrototype>>>? OnChanged;
@@ -43,7 +63,27 @@ public sealed partial class WGCyborgModuleEditor : BoxContainer
     private readonly Label _after;
     private readonly Control _short;
     private readonly Button _confirm;
+    private readonly Control _intro;
+    private readonly WGCyborgModuleColumns _columns = new() { VerticalExpand = true };
+    private readonly PanelContainer _shopPanel;
+    private readonly Label _typeLabel;
+    private readonly Label _rules;
+    private readonly ScrollContainer _rows;
+    private readonly BoxContainer _below;
+    private readonly PanelContainer _bar;
+    private readonly BoxContainer _barLine;
+    private readonly BoxContainer _barAmounts;
+    private readonly Label _barTotal;
+    private readonly Label _barAfter;
+    private readonly Label _barShort;
+    private readonly Button _barConfirm;
+    private readonly StyleBox _briefCard;
+    private readonly StyleBox _briefPicked;
 
+    private bool _sideBySide = true;
+    private bool _brief;
+    private bool _barAcross = true;
+    private bool _tight;
     private HumanoidCharacterProfile? _profile;
     private int _bioCost;
 
@@ -54,9 +94,17 @@ public sealed partial class WGCyborgModuleEditor : BoxContainer
         SeparationOverride = 8;
         _types = WGCyborgModuleRules.Types(_proto, _factory);
 
-        AddChild(_theme.Wrapped(Loc.GetString("wg-cyborg-modules-intro", ("percent", WGAugmentRules.RefundPercent)), _theme.Muted));
+        _briefCard = Flattened(_theme.Card);
+        _briefPicked = Flattened(_theme.CardPicked);
 
-        _type = new OptionButton { ToolTip = Loc.GetString("wg-cyborg-modules-type-tooltip"), MinWidth = 150 };
+        var intro = Loc.GetString("wg-cyborg-modules-intro", ("percent", WGAugmentRules.RefundPercent));
+        _intro = _theme.Wrapped(intro, _theme.Muted);
+        _rules = WGFontAwesome.Label("circle-info", 14);
+        _rules.ToolTip = intro;
+        _rules.MouseFilter = MouseFilterMode.Pass;
+        _rules.VerticalAlignment = VAlignment.Center;
+
+        _type = new OptionButton { ToolTip = Loc.GetString("wg-cyborg-modules-type-tooltip"), MinWidth = 120 };
         for (var i = 0; i < _types.Count; i++)
         {
             _type.AddItem(TypeName(_types[i]), i);
@@ -68,35 +116,42 @@ public sealed partial class WGCyborgModuleEditor : BoxContainer
             Rebuild();
         };
         _slots = _theme.Label(string.Empty, _theme.Muted, _theme.Heading);
-        var typeLabel = _theme.Label(Loc.GetString("wg-cyborg-modules-type"), _theme.Muted, _theme.Heading);
-        typeLabel.VerticalAlignment = VAlignment.Center;
+        _slots.VerticalAlignment = VAlignment.Center;
+        _typeLabel = _theme.Label(Loc.GetString("wg-cyborg-modules-type"), _theme.Muted, _theme.Heading);
+        _typeLabel.VerticalAlignment = VAlignment.Center;
 
         _cards = new BoxContainer { Orientation = LayoutOrientation.Vertical, SeparationOverride = 4 };
-        var cards = new ScrollContainer { VerticalExpand = true, HScrollEnabled = false, Children = { _cards } };
+        _below = new BoxContainer { Orientation = LayoutOrientation.Vertical, SeparationOverride = 4, Children = { ListTitle(), _theme.Rule() } };
+        var cards = new ScrollContainer
+        {
+            Name = "ModuleScroll",
+            VerticalExpand = true,
+            HScrollEnabled = false,
+            MinHeight = CardsHeight,
+            Children = { new BoxContainer { Orientation = LayoutOrientation.Vertical, SeparationOverride = 8, Children = { _cards, _below } } },
+        };
         var shop = new BoxContainer
         {
             Orientation = LayoutOrientation.Vertical,
             SeparationOverride = 6,
             Children =
             {
-                new BoxContainer { Orientation = LayoutOrientation.Horizontal, SeparationOverride = 8, Children = { typeLabel, _type } },
-                _slots,
-                _theme.Rule(),
+                new BoxContainer { Orientation = LayoutOrientation.Horizontal, SeparationOverride = 8, Children = { _typeLabel, _type, _slots, _rules } },
                 cards,
             },
         };
 
         _list = new BoxContainer { Orientation = LayoutOrientation.Vertical, SeparationOverride = 2 };
-        var rows = new ScrollContainer { VerticalExpand = true, HScrollEnabled = false, Children = { _list } };
+        _rows = new ScrollContainer { VerticalExpand = true, HScrollEnabled = false, MinHeight = 60 };
         var list = new BoxContainer
         {
             Orientation = LayoutOrientation.Vertical,
             SeparationOverride = 4,
             Children =
             {
-                new Label { Text = Loc.GetString("wg-cyborg-modules-list"), StyleClasses = { StyleWolfgate.StyleClassCreatorCardTitle } },
+                ListTitle(),
                 _theme.Rule(),
-                rows,
+                _rows,
             },
         };
 
@@ -115,10 +170,99 @@ public sealed partial class WGCyborgModuleEditor : BoxContainer
         _confirm.OnPressed += _ => OnConfirm?.Invoke();
         bill.AddChild(_confirm);
 
-        AddChild(new WGCyborgModuleColumns(Panel(shop, "ShopPanel"), cards, Panel(list, "ListPanel"), rows, Panel(bill, "BillPanel"))
+        _shopPanel = Panel(shop, "ShopPanel");
+        _shopPanel.VerticalExpand = true;
+        var listPanel = Panel(list, "ListPanel");
+        listPanel.VerticalExpand = true;
+        _columns.AddChild(new BoxContainer
         {
-            VerticalExpand = true,
+            Orientation = LayoutOrientation.Vertical,
+            SeparationOverride = 10,
+            Children = { listPanel, Panel(bill, "BillPanel") },
         });
+
+        _barConfirm = new Button
+        {
+            Text = Loc.GetString("wg-cyborg-modules-confirm"),
+            ToolTip = Loc.GetString("wg-augments-confirm"),
+            MinWidth = 90,
+            StyleClasses = { StyleWolfgate.StyleClassCreatorPrimary },
+        };
+        _barConfirm.OnPressed += _ => OnConfirm?.Invoke();
+        _barAmounts = new BoxContainer
+        {
+            SeparationOverride = 12,
+            HorizontalExpand = true,
+            Children = { BarAmount("wg-augments-bill-total", out _barTotal), BarAmount("wg-cyborg-modules-after", out _barAfter) },
+        };
+        _barLine = new BoxContainer { SeparationOverride = 6, Children = { _barAmounts, _barConfirm } };
+        _barShort = _theme.Label(Loc.GetString("wg-cyborg-modules-short-brief"), _theme.Bad, small: true);
+        _barShort.ToolTip = Loc.GetString("wg-cyborg-modules-short");
+        _barShort.MouseFilter = MouseFilterMode.Pass;
+        _bar = Panel(new BoxContainer
+        {
+            Orientation = LayoutOrientation.Vertical,
+            SeparationOverride = 3,
+            Children = { _barShort, _barLine },
+        }, "BillBar");
+
+        Lay();
+    }
+
+    /// <summary>Picks the layout for the width before anything in it is measured.</summary>
+    protected override Vector2 MeasureOverride(Vector2 availableSize)
+    {
+        var width = availableSize.X;
+        var (sideBySide, brief, barAcross, tight) = (width >= ColumnsWidth, width < CardsWidth, width >= BarWidth, width < TightWidth);
+        if (sideBySide != _sideBySide || brief != _brief || barAcross != _barAcross || tight != _tight)
+        {
+            (_sideBySide, _brief, _barAcross, _tight) = (sideBySide, brief, barAcross, tight);
+            Lay();
+            Rebuild();
+            Remeasure(this);
+        }
+
+        return base.MeasureOverride(availableSize);
+    }
+
+    /// <summary>A block offered the size it had in the last layout would keep what it measured there.</summary>
+    private static void Remeasure(Control control)
+    {
+        foreach (var child in control.Children)
+        {
+            child.InvalidateMeasure();
+            Remeasure(child);
+        }
+    }
+
+    /// <summary>
+    /// Places the blocks: the shop beside the start modules and the bill, or the shop with the start modules under its cards
+    /// and the bill as a bar at the foot. The rules move to a tooltip there.
+    /// </summary>
+    private void Lay()
+    {
+        _shopPanel.Orphan();
+        _list.Orphan();
+        RemoveAllChildren();
+        _typeLabel.Visible = !_tight;
+        _rules.Visible = !_sideBySide;
+        _below.Visible = !_sideBySide;
+        _barLine.Orientation = _barAcross ? LayoutOrientation.Horizontal : LayoutOrientation.Vertical;
+        _barAmounts.Orientation = _tight ? LayoutOrientation.Vertical : LayoutOrientation.Horizontal;
+        if (_sideBySide)
+        {
+            _columns.AddChild(_shopPanel);
+            _shopPanel.SetPositionFirst();
+            _rows.AddChild(_list);
+            AddChild(_intro);
+            AddChild(_columns);
+        }
+        else
+        {
+            _below.AddChild(_list);
+            AddChild(_shopPanel);
+            AddChild(_bar);
+        }
     }
 
     /// <summary>Shows a profile's modules.</summary>
@@ -170,6 +314,14 @@ public sealed partial class WGCyborgModuleEditor : BoxContainer
         _after.FontColorOverride = after < 0 ? _theme.Bad : _theme.Muted;
         _short.Visible = after < 0;
         _confirm.Disabled = profile.CyborgModuleOrder.Count == 0 && profile.CyborgModuleSales.Count == 0;
+
+        _barTotal.Text = _total.Text;
+        _barTotal.FontColorOverride = _total.FontColorOverride;
+        _barAfter.Text = _after.Text;
+        _barAfter.FontColorOverride = _after.FontColorOverride;
+        _barAfter.ToolTip = Loc.GetString("wg-cyborg-modules-after-tooltip", ("balance", _balance.Text));
+        _barShort.Visible = _short.Visible;
+        _barConfirm.Disabled = _confirm.Disabled;
     }
 
     /// <summary>Whether a module goes in place of a standard one of the type, and so takes no spare slot.</summary>
@@ -189,9 +341,14 @@ public sealed partial class WGCyborgModuleEditor : BoxContainer
 
         var text = new BoxContainer { Orientation = LayoutOrientation.Vertical, VerticalAlignment = VAlignment.Center };
         text.AddChild(_theme.WrappedName(Loc.GetString(module.Name), fitted ? _theme.Accent : _theme.Text, true));
-        text.AddChild(_theme.Wrapped(Loc.GetString(module.Description), _theme.Muted));
-        text.AddChild(_theme.Wrapped(FitsText(module), _theme.Faint));
-        text.AddChild(_theme.Label(FitName(fit), good ? _theme.Good : _theme.Bad, small: true));
+        if (!_brief)
+        {
+            text.AddChild(_theme.Wrapped(Loc.GetString(module.Description), _theme.Muted));
+            text.AddChild(_theme.Wrapped(FitsText(module), _theme.Faint));
+        }
+
+        if (!_brief || !good)
+            text.AddChild(_theme.Label(FitName(fit), good ? _theme.Good : _theme.Bad, small: true));
 
         var refund = WGCyborgModuleRules.Refund(profile, module);
         var state = selling
@@ -202,7 +359,11 @@ public sealed partial class WGCyborgModuleEditor : BoxContainer
                 ? _theme.Label(Loc.GetString("wg-cyborg-modules-owned"), _theme.Good, _theme.Amount)
                 : _theme.Label(BankSystemExtensions.ToSpesoString(module.Price), _theme.Price, _theme.Amount);
         state.HorizontalAlignment = HAlignment.Right;
-        var buttons = new BoxContainer { Orientation = LayoutOrientation.Vertical, HorizontalAlignment = HAlignment.Right, SeparationOverride = 4 };
+        state.VerticalAlignment = VAlignment.Center;
+        // On one line the buttons tell well enough that a module is owned.
+        state.Visible = !_brief || selling || !owned;
+        var across = _brief && !_tight ? LayoutOrientation.Horizontal : LayoutOrientation.Vertical;
+        var buttons = new BoxContainer { Orientation = across, HorizontalAlignment = HAlignment.Right, SeparationOverride = 4 };
         if (!owned)
         {
             buttons.AddChild(Act(buying ? "wg-cyborg-modules-buy-cancel" : "wg-cyborg-modules-buy", () =>
@@ -227,17 +388,25 @@ public sealed partial class WGCyborgModuleEditor : BoxContainer
 
         var side = new BoxContainer
         {
-            Orientation = LayoutOrientation.Vertical,
+            Orientation = across,
             VerticalAlignment = VAlignment.Center,
-            SeparationOverride = 4,
+            SeparationOverride = _brief ? 6 : 4,
             Children = { state, buttons },
         };
-        return new PanelContainer
+        var card = new PanelContainer
         {
-            PanelOverride = fitted ? _theme.CardPicked : _theme.Card,
+            Name = "ModuleCard",
+            PanelOverride = _brief ? fitted ? _briefPicked : _briefCard : fitted ? _theme.CardPicked : _theme.Card,
             HorizontalExpand = true,
-            Children = { new WGAugmentEntry(_theme.Icon(_icons.Of(module.Module), WGAugmentCard.IconSize), text, side) },
+            Children = { new WGAugmentEntry(_theme.Icon(_icons.Of(module.Module), _brief ? BriefIcon : WGAugmentCard.IconSize), text, side) },
         };
+        if (_brief)
+        {
+            card.MouseFilter = MouseFilterMode.Pass;
+            card.ToolTip = $"{Loc.GetString(module.Description)}\n{FitsText(module)}\n{FitName(fit)}";
+        }
+
+        return card;
     }
 
     /// <summary>A module the character starts with, its place in the order and a button that moves it up.</summary>
@@ -294,9 +463,9 @@ public sealed partial class WGCyborgModuleEditor : BoxContainer
 
     private static string FitName(WGCyborgModuleFit fit) => Loc.GetString("wg-cyborg-modules-fit-" + fit.ToString().ToLowerInvariant());
 
-    private static Button Act(string text, Action pressed)
+    private Button Act(string text, Action pressed)
     {
-        var button = new Button { Text = Loc.GetString(text), MinWidth = ButtonWidth };
+        var button = new Button { Text = Loc.GetString(text), MinWidth = _brief ? BriefButtonWidth : ButtonWidth };
         button.OnPressed += _ => pressed();
         return button;
     }
@@ -304,6 +473,27 @@ public sealed partial class WGCyborgModuleEditor : BoxContainer
     private static PanelContainer Panel(Control content, string name)
     {
         return new PanelContainer { Name = name, StyleClasses = { StyleWolfgate.StyleClassCreatorCard }, Children = { content } };
+    }
+
+    private static Label ListTitle()
+    {
+        return new Label { Text = Loc.GetString("wg-cyborg-modules-list"), StyleClasses = { StyleWolfgate.StyleClassCreatorCardTitle } };
+    }
+
+    /// <summary>A card's box with less over and under its content.</summary>
+    private static StyleBox Flattened(StyleBox box)
+    {
+        return new StyleBoxFlat((StyleBoxFlat) box) { ContentMarginTopOverride = 3, ContentMarginBottomOverride = 3 };
+    }
+
+    private Control BarAmount(string label, out Label amount)
+    {
+        var name = _theme.Label(Loc.GetString(label), _theme.Muted);
+        name.VerticalAlignment = VAlignment.Center;
+        amount = _theme.Label(string.Empty, _theme.Muted, _theme.Amount);
+        amount.VerticalAlignment = VAlignment.Center;
+        amount.MouseFilter = MouseFilterMode.Pass;
+        return new BoxContainer { SeparationOverride = 6, Children = { name, amount } };
     }
 
     private Control BillRow(string label, out Label amount)
