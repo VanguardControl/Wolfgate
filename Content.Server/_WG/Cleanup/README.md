@@ -165,6 +165,7 @@ the ramming was, wherever the ship is by then.
   - only a wall or window counts, not a door, machine or table, and only with the centre well inside it
   - compiled call instead of a boxing reflection Invoke per contact
   - the caller passes a delay, which read as a time on the clock ran every sweep at once
+- [`Content.Server/Shuttles/Systems/DockingSystem.cs`](../../Shuttles/Systems/DockingSystem.cs): the hull sweep leaves alone what a player docked to
 - [`Content.Server/Shuttles/Systems/ShuttleSystem.Impact.cs`](../../Shuttles/Systems/ShuttleSystem.Impact.cs): a delay that isn't a number threw in every impact
 
 <!-- WOLFGATE-GENERATED END -->
