@@ -25,6 +25,7 @@ public sealed class WGStorageFreeSpotTest
   - type: ContainerContainer
     containers:
       storagebase: !type:Container
+        ents: []
 
 - type: entity
   id: WGTestFreeSpotCorner

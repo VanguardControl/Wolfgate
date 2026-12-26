@@ -596,6 +596,7 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
 - [`Content.Server/_WG/Performance/WGGridDeleteSystem.cs`](WGGridDeleteSystem.cs)
 - [`Content.Server/_WG/Performance/WGGridDeleteWatchSystem.cs`](WGGridDeleteWatchSystem.cs)
 - [`Content.Server/_WG/Performance/WGGridFileReader.cs`](WGGridFileReader.cs)
+- [`Content.Server/_WG/Performance/WGGridLoadSystem.cs`](WGGridLoadSystem.cs)
 - [`Content.Server/_WG/Performance/WGJamSleepSystem.cs`](WGJamSleepSystem.cs)
 - [`Content.Server/_WG/Performance/WGJobTitleIndexSystem.cs`](WGJobTitleIndexSystem.cs)
 - [`Content.Server/_WG/Performance/WGLightSoundSystem.cs`](WGLightSoundSystem.cs)
@@ -626,6 +627,7 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
 - [`Content.Shared/_WG/Performance/SharedMoverController.WGLightSound.cs`](../../../Content.Shared/_WG/Performance/SharedMoverController.WGLightSound.cs)
 - [`Content.Shared/_WG/Performance/SharedMoverController.WGRest.cs`](../../../Content.Shared/_WG/Performance/SharedMoverController.WGRest.cs)
 - [`Content.Shared/_WG/Performance/SharedRoofSystem.WGDelta.cs`](../../../Content.Shared/_WG/Performance/SharedRoofSystem.WGDelta.cs)
+- [`Content.Shared/_WG/Performance/SharedStorageSystem.WGFreeSpot.cs`](../../../Content.Shared/_WG/Performance/SharedStorageSystem.WGFreeSpot.cs)
 - [`Content.Shared/_WG/Performance/SolutionComponent.WGUnsent.cs`](../../../Content.Shared/_WG/Performance/SolutionComponent.WGUnsent.cs)
 - [`Content.Shared/_WG/Performance/WGAimThrottle.cs`](../../../Content.Shared/_WG/Performance/WGAimThrottle.cs)
 - [`Content.Shared/_WG/Performance/WGAsteroidFieldComponent.cs`](../../../Content.Shared/_WG/Performance/WGAsteroidFieldComponent.cs)
@@ -675,6 +677,7 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGGravityRefreshTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGGravityRefreshTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGGridDeleteWatchTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGGridDeleteWatchTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGGridFileReaderTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGGridFileReaderTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Performance/WGGridLoadTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGGridLoadTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGGroundSampleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGGroundSampleTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGHeavyLoadTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGHeavyLoadTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGHologramTypingTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGHologramTypingTest.cs)
@@ -708,6 +711,7 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGSpreadTotalsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGSpreadTotalsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGStaleRefSweepTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGStaleRefSweepTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGStomachQueueTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGStomachQueueTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Performance/WGStorageFreeSpotTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGStorageFreeSpotTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGSuitSensorPaceTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGSuitSensorPaceTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGThrusterBurnTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGThrusterBurnTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGWallRegionTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGWallRegionTest.cs)
@@ -1128,12 +1132,19 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
   - ActiveUserInterfaceComponent is the engine's open-UI marker
   - skip the ActiveUserInterfaceComponent slot
 - [`Content.Server/PowerCell/PowerCellSystem.Draw.cs`](../../PowerCell/PowerCellSystem.Draw.cs): every third tick, as finding what's due walks them all and the timer keeps the rate
-- [`Content.Server/Procedural/DungeonJob/DungeonJob.cs`](../../Procedural/DungeonJob/DungeonJob.cs): the event that asked for it ended and deleted the grid
+- [`Content.Server/Procedural/DungeonJob/DungeonJob.cs`](../../Procedural/DungeonJob/DungeonJob.cs)
+  - the event that asked for it ended and deleted the grid
+  - the move, the split check and the wake-up are each long on a big dungeon
+  - a step that ran far over its slice is logged with where it ended, since a trace can't say
+- [`Content.Server/Procedural/DungeonJob/DungeonJob.DunGenPrefab.cs`](../../Procedural/DungeonJob/DungeonJob.DunGenPrefab.cs): a room of a few hundred entities took 30 ms in one go
 - [`Content.Server/Procedural/DungeonJob/DungeonJob.PostGenCornerClutter.cs`](../../Procedural/DungeonJob/DungeonJob.PostGenCornerClutter.cs): yield between tiles so a big dungeon never finishes in one tick
 - [`Content.Server/Procedural/DungeonJob/DungeonJob.PostGenCorridorDecalSkirting.cs`](../../Procedural/DungeonJob/DungeonJob.PostGenCorridorDecalSkirting.cs): yield between tiles so a big dungeon never finishes in one tick
 - [`Content.Server/Procedural/DungeonJob/DungeonJob.PostGenDungeonEntrance.cs`](../../Procedural/DungeonJob/DungeonJob.PostGenDungeonEntrance.cs): yield between entrances so a big dungeon never finishes in one tick
 - [`Content.Server/Procedural/DungeonJob/DungeonJob.PostGenEntranceFlank.cs`](../../Procedural/DungeonJob/DungeonJob.PostGenEntranceFlank.cs): yield between spawns so a big dungeon never finishes in one tick
 - [`Content.Server/Procedural/DungeonJob/DungeonJob.PostGenRoomEntrance.cs`](../../Procedural/DungeonJob/DungeonJob.PostGenRoomEntrance.cs): yield between rooms so a big dungeon never finishes in one tick
+- [`Content.Server/Procedural/DungeonSystem.Rooms.cs`](../../Procedural/DungeonSystem.Rooms.cs)
+  - a dungeon job spreads a big room over ticks; everyone else takes it whole
+  - the template can go between steps
 - [`Content.Server/Radiation/Systems/RadiationSystem.GridCast.cs`](../../Radiation/Systems/RadiationSystem.GridCast.cs)
   - a receiver only meets its own map's sources
   - sources on other maps never reach it
@@ -1299,6 +1310,7 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
   - built once a name, not once a lookup
   - was $"solution@{name}"
   - the gas in a lung changes with every breath and no client reads it
+- [`Content.Shared/Chemistry/Reaction/ChemicalReactionSystem.cs`](../../../Content.Shared/Chemistry/Reaction/ChemicalReactionSystem.cs): went into a set nothing read, one made per call
 - [`Content.Shared/Damage/Systems/DamageableSystem.cs`](../../../Content.Shared/Damage/Systems/DamageableSystem.cs)
   - size the dictionary once instead of growing it from empty on every spawn
   - size once
@@ -1367,12 +1379,16 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
 - [`Content.Shared/StepTrigger/Components/StepTriggerComponent.cs`](../../../Content.Shared/StepTrigger/Components/StepTriggerComponent.cs): the stale-reference sweep clears deleted entities
 - [`Content.Shared/Storage/EntitySystems/MagnetPickupSystem.cs`](../../../Content.Shared/Storage/EntitySystems/MagnetPickupSystem.cs)
   - a magnet over a pile it can take nothing from looked at the whole pile every second
+  - a server cvar doesn't exist on a client, which goes without the limit
   - finding what's due walks every magnet; NextScan keeps the rate
   - a scan has taken up to 211 ms of a live tick, so it notes what on
+  - over the budget the rest stay due, and look first among those due 3 ticks later
   - one set reused for every magnet, and a big pile it can take none of waits 5 s
   - timed
+  - out of time with a pile still to take, it goes on at the next look
   - a magnet that took something from a big pile keeps its one-second scan
 - [`Content.Shared/Storage/EntitySystems/MaterialStorageMagnetPickupSystem.cs`](../../../Content.Shared/Storage/EntitySystems/MaterialStorageMagnetPickupSystem.cs): finding what's due walks every magnet; NextScan keeps the rate
+- [`Content.Shared/Storage/EntitySystems/SharedStorageSystem.cs`](../../../Content.Shared/Storage/EntitySystems/SharedStorageSystem.cs): the same spots in the same order, with the stored items marked once and not asked about every square
 - [`Content.Shared/Stunnable/SharedStunSystem.cs`](../../../Content.Shared/Stunnable/SharedStunSystem.cs): only viewers of the body need it
 - [`Content.Shared/Teleportation/Components/LinkedEntityComponent.cs`](../../../Content.Shared/Teleportation/Components/LinkedEntityComponent.cs): the stale-reference sweep clears deleted entities
 - [`Content.Shared/Vehicle/Components/VehicleComponent.cs`](../../../Content.Shared/Vehicle/Components/VehicleComponent.cs): the stale-reference sweep clears a deleted rider

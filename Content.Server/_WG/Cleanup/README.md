@@ -69,10 +69,12 @@ the ramming was, wherever the ship is by then.
 
 - [`Content.Server/_WG/Cleanup/BaseCleanupSystem.Delete.cs`](BaseCleanupSystem.Delete.cs)
 - [`Content.Server/_WG/Cleanup/BaseCleanupSystem.Interval.cs`](BaseCleanupSystem.Interval.cs)
+- [`Content.Server/_WG/Cleanup/BaseCleanupSystem.Walk.cs`](BaseCleanupSystem.Walk.cs)
 - [`Content.Server/_WG/Cleanup/CleanupHelperSystem.Players.cs`](CleanupHelperSystem.Players.cs)
 - [`Content.Server/_WG/Cleanup/GridCleanupSystem.Fields.cs`](GridCleanupSystem.Fields.cs)
 - [`Content.Server/_WG/Cleanup/GridCleanupSystem.Owners.cs`](GridCleanupSystem.Owners.cs)
 - [`Content.Server/_WG/Cleanup/SpaceCleanupSystem.Fast.cs`](SpaceCleanupSystem.Fast.cs)
+- [`Content.Server/_WG/Cleanup/SpaceCleanupSystem.Walk.cs`](SpaceCleanupSystem.Walk.cs)
 - [`Content.Server/_WG/Cleanup/SpaceCleanupSystem.Walls.cs`](SpaceCleanupSystem.Walls.cs)
 
 ### Shared
@@ -92,9 +94,9 @@ the ramming was, wherever the ship is by then.
 
 - [`Content.Server/_Mono/Cleanup/BaseCleanupSystem.cs`](../../_Mono/Cleanup/BaseCleanupSystem.cs)
   - an interval cvar of zero or less turns this system's passes off
-  - the time this pass stands for, whatever the cvar does meanwhile
-  - see the log line below
-  - at info and with the time, since this walk is the one part of a pass that takes a single tick
+  - the queue is still being filled during a walk
+  - a system can spread the walk that fills the queue over several ticks
+  - at info and with the time the walk took
   - space cleanup deletes hundreds a pass, so it logs only their count
   - grid cleanup deletes a hull over several ticks; was QueueDel(uid)
 - [`Content.Server/_Mono/Cleanup/CleanupHelperSystem.cs`](../../_Mono/Cleanup/CleanupHelperSystem.cs)
