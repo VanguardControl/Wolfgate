@@ -36,7 +36,7 @@
   order: 30
   icon: earth-americas
   hue: Blue
-  entities: [ PlanetEntity, StarEntity, WGOrbitBeacon ]
+  entities: [ PlanetEntity, StarEntity ]
 
 - type: wgGhostPlaces
   id: WGGhostPlacesStations

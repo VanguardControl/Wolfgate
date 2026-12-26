@@ -92,6 +92,7 @@ public sealed partial class GhostOrbitSystem : EntitySystem
 
         SubscribeNetworkEvent<GhostOrbitRequestEvent>(OnRequest);
         SubscribeNetworkEvent<GhostOrbitWarpEvent>(OnWarp);
+        SubscribeNetworkEvent<GhostOrbitLayerEvent>(OnLayer);
         SubscribeNetworkEvent<GhostOrbitWatchRequestEvent>(OnWatchRequest);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => Array.Clear(_shared));
         Subs.CVar(_cfg, WGGhostOrbitCVars.ShareSeconds, OnShareSeconds, true);
@@ -194,6 +195,7 @@ public sealed partial class GhostOrbitSystem : EntitySystem
         AddHeldPlaces(targets, seen, isAdmin);
         AddPlaces(targets, seen, isAdmin);
         LinkOwners(targets, isAdmin);
+        CountPlanets(targets, isAdmin);
         return new OrbitList(targets, npcCount, _timing.CurTime);
     }
 

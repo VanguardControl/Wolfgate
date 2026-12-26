@@ -104,6 +104,9 @@ public record struct GhostOrbitTarget
     public MapId Map;
     public Vector2 Position;
 
+    /// <summary>For a planet, how many people are at each of its layers. Null for anything else.</summary>
+    public GhostPlanetPeople? Planet;
+
     /// <summary>How whole a ship is, 0 to 1, or null when nobody has worked it out.</summary>
     public float? Condition;
 
@@ -142,6 +145,41 @@ public record struct GhostOrbitTarget
 
     /// <summary>Whether the player is an antagonist. Only in an admin's list.</summary>
     public bool Antagonist;
+}
+
+/// <summary>Where a ghost can be at a planet.</summary>
+[Serializable, NetSerializable]
+public enum GhostPlanetLayer : byte
+{
+    /// <summary>Around the planet's body on the sector map.</summary>
+    Space,
+
+    /// <summary>The top layer of the planet's own map.</summary>
+    Orbit,
+
+    /// <summary>The ground, with the air over it and the caves under it.</summary>
+    Planetside,
+}
+
+/// <summary>How many people are at each layer of a planet.</summary>
+[Serializable, NetSerializable]
+public record struct GhostPlanetPeople
+{
+    /// <summary>Whether the viewer may go to the planet's own map. Only an admin may, and only an admin is told of who is there.</summary>
+    public bool Surface;
+    public int Space;
+    public int Orbit;
+    public int Planetside;
+
+    public readonly int At(GhostPlanetLayer layer)
+    {
+        return layer switch
+        {
+            GhostPlanetLayer.Orbit => Orbit,
+            GhostPlanetLayer.Planetside => Planetside,
+            _ => Space,
+        };
+    }
 }
 
 /// <summary>
@@ -184,7 +222,15 @@ public sealed class GhostOrbitWarpEvent(NetEntity target) : EntityEventArgs
     public NetEntity Target = target;
 }
 
-/// <summary>Tells a ghost's client that it was put down at a target that isn't followed, such as a planet's site.</summary>
+/// <summary>Client asks to go to a layer of a planet. Its own map is for admins only.</summary>
+[Serializable, NetSerializable]
+public sealed class GhostOrbitLayerEvent(NetEntity planet, GhostPlanetLayer layer) : EntityEventArgs
+{
+    public NetEntity Planet = planet;
+    public GhostPlanetLayer Layer = layer;
+}
+
+/// <summary>Tells a ghost's client that it was put down at a target that isn't followed, such as a planet's site or its ground.</summary>
 [Serializable, NetSerializable]
 public sealed class GhostOrbitArrivedEvent(NetEntity target) : EntityEventArgs
 {

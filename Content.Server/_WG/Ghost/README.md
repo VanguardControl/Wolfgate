@@ -12,17 +12,20 @@ A running vote stays in view: the dock starts under it, or the vote goes over a 
 - **Tabs.** People & Ships has everybody, their ships, the live events, ghosts and NPCs. Places has the sector's stations,
   worlds and the like, a section for each kind. Pins and recent targets show in the tab they belong to, Next and Previous stay
   in the tab in use, and the menu remembers that tab for the round.
-- **Groups.** By ship or station (the default), by faction, or by status. A station is a group here only while somebody is on
+- **Groups.** By ship or station (the default), by faction, by status, or by player company, where a ship goes with its owner's
+  if the list says whose it is. A station is a group here only while somebody is on
   it. A ship's group names its owner, with a way to them
   when they are elsewhere, and lists who is aboard, the owner first. The groups nearest the ghost come first; distances are
   worked out when the menu opens, on a regroup and on Refresh, since following somebody would reorder the list all the
   time. Above the groups are the live events, with the notices of the last ten minutes, and pinned and recent targets.
   Below them are ghosts and NPCs, both folded. The button at the end of the tabs folds every section of the tab, or opens them all
-  when they are all folded; a search has them open without changing that. Dead & SSD is on while those are listed.
+  when they are all folded; a search has them open without changing that.
 - **Search and filters.** One search looks through both tabs, and each tab says how many it found. It finds only what the list
   shows; an admin's also finds the named warp points inside a place. Every word has to match something about a target: name, job, ship, faction or its tag, place,
-  status, or username for an admin. Enter takes the best match, the arrow keys move and Escape closes. Buttons for
-  faction, status and place combine.
+  status, or username for an admin. Enter takes the best match, the arrow keys move and Escape closes. Three
+  drop-downs, Faction, Status and Where (Places has no Status), each take several picks and combine. An entry says how many rows it
+  would leave next to the search and the other two (`GhostOrbitModel.Options`, worked out only while the list is open and
+  something changed). A ghost or an NPC is of no faction.
 - **Rows.** A click warps and unfolds the row itself: ship, place and faction where the row doesn't say them already, and
   buttons for their ship, a pin and a ping. An arrow at the end of each row points at its target; the arrows are aimed every
   frame, but only those in view, and without laying anything out again. A narrow dock cuts the job before the name. A ship its
@@ -60,6 +63,14 @@ belongs in another section, as Caelestinus Central and Zeta Node do, and under `
 company, as Freeport Camelot's do. What holds the sector's cells for a faction, an ADS node or a Reaver stronghold, is with the
 anchors. A place whose warp points are all for admins, or whose point of interest hides its warp, is in an admin's list only. So is an encounter
 kept off the map. A folded menu's answer about one target goes by the same rules as the list (`HullHidden`).
+
+**Planets.** A planet is one entry with its layers: Space is around its body on the sector map, Orbit the top layer of its own
+map, and Planetside the ground with the air over it and the caves under it. The orbital marker (`WGOrbitBeacon`) is in no list. The
+row has a button for each layer, or opens into a line for each (`wg.ghost_menu.planets`), and a click on its name goes where most
+people are. Orbit and Planetside, and how many people are there, are for admins: the server leaves them out of everybody else's list
+and refuses the way there (`GhostOrbitLayerEvent`). People in space count for the nearest planet within the range a ship can enter
+its orbit from (`WGOrbitLayerComponent.Range`), by the positions in the list. Planetside is the ground under the orbital marker; where
+no terrain has been made there yet, which a ghost would see nothing of, it is the planetary site nearest to it.
 
 **What the list holds.** `GhostOrbitTarget` is one entry. A ship is one entry by its grid, whatever warp points it carries, and
 so is a place. A named warp point in a place goes with it: the opened row has a button for each. Somebody afloat or on a
@@ -133,6 +144,7 @@ The lines show in the client console and in the launcher's `logs/client.stdout.l
 - [`Content.Server/_WG/Ghost/GhostOrbitSystem.Grouping.cs`](GhostOrbitSystem.Grouping.cs)
 - [`Content.Server/_WG/Ghost/GhostOrbitSystem.LiveEvents.cs`](GhostOrbitSystem.LiveEvents.cs)
 - [`Content.Server/_WG/Ghost/GhostOrbitSystem.Places.cs`](GhostOrbitSystem.Places.cs)
+- [`Content.Server/_WG/Ghost/GhostOrbitSystem.Planets.cs`](GhostOrbitSystem.Planets.cs)
 - [`Content.Server/_WG/Ghost/WGGhostHearingSystem.cs`](WGGhostHearingSystem.cs)
 
 ### Shared
@@ -154,6 +166,7 @@ The lines show in the client console and in the launcher's `logs/client.stdout.l
 - [`Content.Client/_WG/Ghost/GhostOrbitBarSystem.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitBarSystem.cs)
 - [`Content.Client/_WG/Ghost/GhostOrbitCard.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitCard.cs)
 - [`Content.Client/_WG/Ghost/GhostOrbitDiagnosticsSystem.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitDiagnosticsSystem.cs)
+- [`Content.Client/_WG/Ghost/GhostOrbitDropDown.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitDropDown.cs)
 - [`Content.Client/_WG/Ghost/GhostOrbitFilter.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitFilter.cs)
 - [`Content.Client/_WG/Ghost/GhostOrbitGroup.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitGroup.cs)
 - [`Content.Client/_WG/Ghost/GhostOrbitHeading.cs`](../../../Content.Client/_WG/Ghost/GhostOrbitHeading.cs)
@@ -188,6 +201,7 @@ The lines show in the client console and in the launcher's `logs/client.stdout.l
 - [`Content.IntegrationTests/Tests/_WG/Ghost/GhostOrbitShareTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ghost/GhostOrbitShareTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Ghost/GhostOrbitWindowTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ghost/GhostOrbitWindowTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Ghost/GhostPlacesTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ghost/GhostPlacesTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Ghost/GhostPlanetLayersTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ghost/GhostPlanetLayersTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Ghost/GhostPlanetPoiTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ghost/GhostPlanetPoiTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Ghost/GhostRoleRemovalTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ghost/GhostRoleRemovalTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Ghost/GhostWhisperTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ghost/GhostWhisperTest.cs)

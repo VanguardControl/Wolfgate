@@ -310,7 +310,7 @@ public sealed partial class GhostOrbitSystem
         // A ship's own points are its hull; what is parked on it is not.
         if (warp.AdminOnly && !isAdmin || !isObject && xform.GridUid is { } grid && (IsShip(grid) || !isAdmin && HullHidden(grid)))
             return null;
-        if (!Listable(uid, xform, meta))
+        if (!Listable(uid, xform, meta) || meta.EntityPrototype?.ID == OrbitMarker.Id)
             return null;
 
         var target = new GhostOrbitTarget

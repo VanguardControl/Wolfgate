@@ -24,6 +24,17 @@ public enum GhostMenuGrouping : byte
     Hull,
     Faction,
     Status,
+    Company,
+}
+
+/// <summary>How a planet stands in the ghost menu's Places tab.</summary>
+public enum GhostMenuPlanets : byte
+{
+    /// <summary>One line with a button for each layer.</summary>
+    Buttons,
+
+    /// <summary>One line that a click opens into a line for each layer.</summary>
+    Lines,
 }
 
 /// <summary>The ghost menu's settings, all kept on the player's client.</summary>
@@ -46,9 +57,9 @@ public sealed class WGGhostMenuCVars
     public static readonly CVarDef<bool> KeepOpen =
         CVarDef.Create("wg.ghost_menu.keep_open", false, CVar.CLIENTONLY | CVar.ARCHIVE);
 
-    /// <summary>Whether the filter buttons are unfolded.</summary>
-    public static readonly CVarDef<bool> ShowFilters =
-        CVarDef.Create("wg.ghost_menu.show_filters", true, CVar.CLIENTONLY | CVar.ARCHIVE);
+    /// <summary>A <see cref="GhostMenuPlanets"/>.</summary>
+    public static readonly CVarDef<int> Planets =
+        CVarDef.Create("wg.ghost_menu.planets", (int) GhostMenuPlanets.Buttons, CVar.CLIENTONLY | CVar.ARCHIVE);
 
     /// <summary>How large the menu's text is, as a share of its default size.</summary>
     public static readonly CVarDef<float> TextScale =
