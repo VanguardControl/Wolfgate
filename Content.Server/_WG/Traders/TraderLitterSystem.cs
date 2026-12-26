@@ -2,9 +2,11 @@ using System.Linq;
 using System.Numerics;
 using Content.Server._NF.Shipyard.Components;
 using Content.Server._WG.Contracts;
+using Content.Server._WG.Cyborgs;
 using Content.Server.Access.Components;
 using Content.Server.Chat.Systems;
 using Content.Shared._NF.Shipyard.Components;
+using Content.Shared._WG.Cyborgs;
 using Content.Shared._WG.Traders;
 using Content.Shared.Access.Components;
 using Content.Shared.Actions;
@@ -41,6 +43,7 @@ public sealed partial class TraderLitterSystem : EntitySystem
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedContainerSystem _container = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private WGBorgIdCardServerSystem _borgCards = default!;
 
     private static readonly TimeSpan SweepInterval = TimeSpan.FromSeconds(10);
 
@@ -77,6 +80,7 @@ public sealed partial class TraderLitterSystem : EntitySystem
 
         SubscribeLocalEvent<LoadoutComponent, StartingGearEquippedEvent>(OnGearEquipped);
         SubscribeLocalEvent<PlayerAttachedEvent>(OnPlayerAttached);
+        SubscribeLocalEvent<WGBorgIdCardComponent, EntGotRemovedFromContainerMessage>(OnBorgCardRemoved);
         SubscribeLocalEvent<ShuttleDeedComponent, ComponentShutdown>(OnDeedShutdown);
 
         SubscribeLocalEvent<TraderLitterComponent, EntGotInsertedIntoContainerMessage>(OnInserted);
@@ -142,6 +146,20 @@ public sealed partial class TraderLitterSystem : EntitySystem
     private void OnGearEquipped(Entity<LoadoutComponent> ent, ref StartingGearEquippedEvent args)
     {
         MarkGear(ent);
+    }
+
+    /// <summary>
+    /// Marks an unused cyborg card that leaves a hand, module or chassis. It is litter only once the module it came with is
+    /// gone, as after its cyborg was sold with a ship.
+    /// </summary>
+    private void OnBorgCardRemoved(Entity<WGBorgIdCardComponent> ent, ref EntGotRemovedFromContainerMessage args)
+    {
+        if (TerminatingOrDeleted(ent) || HasComp<TraderLitterComponent>(ent) || !_borgCards.IsBlank(ent))
+            return;
+
+        var litter = EnsureComp<TraderLitterComponent>(ent);
+        litter.Kind = TraderLitterKind.NpcCard;
+        PutDown((ent.Owner, litter));
     }
 
     /// <summary>A player who takes a body over, as a ghost role does, owns the card it was made with.</summary>
@@ -379,7 +397,8 @@ public sealed partial class TraderLitterSystem : EntitySystem
             return false;
 
         if (HasComp<IdCardOwnerComponent>(uid) || HasComp<ShuttleDeedComponent>(uid) || HasComp<ShipyardVoucherComponent>(uid)
-            || HasComp<WGContractItemComponent>(uid))
+            || HasComp<WGContractItemComponent>(uid)
+            || HasComp<WGBorgIdCardComponent>(uid) && !_borgCards.IsAbandonedBlank(uid))
             return false;
 
         return !litter.Issued || card.FullName == litter.IssuedName && card.LocalizedJobTitle == litter.IssuedJob;

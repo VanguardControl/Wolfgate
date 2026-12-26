@@ -47,7 +47,8 @@ It also covers player AI cores; see **Station AI** below.
   the new one came from, or another empty one that takes it, else on the floor.
 - **One ID card**: `WGBorgIdCardComponent.Module` ties a card to its gripper module, also while it lies on a counter or in a
   console. The module makes no other while it exists, and a reissue replaces it whatever name it is stamped with
-  (`WGBorgIdCardServerSystem.IsOwnCard`). A cyborg sold with its ship takes its card along, unless the card holds a deed.
+  (`WGBorgIdCardServerSystem.IsOwnCard`). A cyborg that picks up another card doesn't file, rename or stamp it, unless its
+  own was destroyed and the card is blank, or it was reissued to it. A cyborg sold with its ship takes its card along, unless the card holds a deed.
   Picking a type adds no module the chassis holds already, so no second gripper module with a card of its own.
 - **Module selection**: a module opens on its first built-in tool (`BorgSystem.FirstHand`) instead of a gripper hand.
 - **Modules from saved ships** can be older than their prototype. On select, `DroppableBorgModuleSystem.Refresh` gives a

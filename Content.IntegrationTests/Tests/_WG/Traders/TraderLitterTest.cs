@@ -1,8 +1,10 @@
 #nullable enable
+using System.Linq;
 using Content.IntegrationTests.Fixtures;
 using Content.IntegrationTests.Tests._WG.Wolfmed;
 using Content.Server._WG.Traders;
 using Content.Shared._NF.Shipyard.Components;
+using Content.Shared._WG.Cyborgs;
 using Content.Shared._WG.Traders;
 using Content.Shared.Access.Systems;
 using Content.Shared.Hands.EntitySystems;
@@ -171,6 +173,44 @@ public sealed class TraderLitterTest : GameTest
             Assert.That(SEntMan.EntityExists(plain), Is.True, "Never an NPC's.");
             Assert.That(SEntMan.EntityExists(filledPda), Is.True, "Somebody's pen is in it.");
         });
+    }
+
+    /// <summary>A cyborg card nobody used is cleared once the module it came with is gone.</summary>
+    [Test]
+    public async Task CounterClearsAbandonedCyborgCards()
+    {
+        var map = await WolfmedGameTest.CreateTestMap(Pair);
+        EntityUid abandoned = default, fitted = default, stamped = default;
+        await Server.WaitAssertion(() =>
+        {
+            SEntMan.SpawnAttachedTo(TraderProto, map.GridCoords);
+            abandoned = CyborgCard(map.GridCoords, deleteModule: true);
+            fitted = CyborgCard(map.GridCoords, deleteModule: false);
+            stamped = CyborgCard(map.GridCoords, deleteModule: true);
+            SEntMan.AddComponent<IdCardOwnerComponent>(stamped);
+        });
+
+        await SweepAfterTime();
+        Assert.Multiple(() =>
+        {
+            Assert.That(SEntMan.EntityExists(abandoned), Is.False, "Unused, and its module is gone.");
+            Assert.That(SEntMan.EntityExists(fitted), Is.True, "Its module still exists.");
+            Assert.That(SEntMan.EntityExists(stamped), Is.True, "Somebody's.");
+        });
+    }
+
+    /// <summary>Takes the card out of a new gripper module.</summary>
+    private EntityUid CyborgCard(EntityCoordinates coordinates, bool deleteModule)
+    {
+        var containers = SEntMan.System<SharedContainerSystem>();
+        var module = SEntMan.SpawnAttachedTo("WGBorgModuleGripper", coordinates);
+        var stowed = containers.GetContainer(module, "nf-droppable-items");
+        var card = stowed.ContainedEntities.Single(SEntMan.HasComponent<WGBorgIdCardComponent>);
+        Assert.That(containers.Remove(card, stowed), Is.True);
+        if (deleteModule)
+            SEntMan.DeleteEntity(module);
+
+        return card;
     }
 
     [Test]

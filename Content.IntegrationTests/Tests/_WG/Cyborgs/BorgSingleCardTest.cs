@@ -168,6 +168,44 @@ public sealed class BorgSingleCardTest
         await Finish(pair);
     }
 
+    /// <summary>
+    /// A blank card a cyborg picks up stays blank while the cyborg has a card of its own, wherever that lies. Once its own is
+    /// destroyed, the blank becomes its card.
+    /// </summary>
+    [Test]
+    public async Task BlankCardStaysBlank()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var counter = await PutCardDown(pair, Dealer);
+        var entMan = pair.Server.EntMan;
+
+        await pair.Server.WaitAssertion(() =>
+        {
+            var cards = entMan.System<WGBorgIdCardServerSystem>();
+            var placeholders = entMan.System<HandPlaceholderSystem>();
+            var hands = entMan.System<SharedHandsSystem>();
+            var owners = entMan.System<IdCardOwnerSystem>();
+            Assert.That(owners.IsOwnedBy(counter.Card, counter.Borg), Is.True, "Precondition: the cyborg's card is filed.");
+
+            var blank = entMan.SpawnAttachedTo("WGBorgIdCard", counter.Table);
+            var name = entMan.GetComponent<MetaDataComponent>(blank).EntityName;
+            Assert.That(placeholders.WgTryPickup(counter.Borg, blank), Is.True);
+            Reselect(entMan, counter);
+            Assert.That(cards.IsBlank(blank), Is.True, "The blank card was filed or stamped.");
+            Assert.That(entMan.GetComponent<MetaDataComponent>(blank).EntityName, Is.EqualTo(name), "The blank card was renamed.");
+            Assert.That(cards.IsOwnCard(counter.Borg, blank), Is.False);
+            Assert.That(cards.IsOwnCard(counter.Borg, counter.Card), Is.True);
+
+            Assert.That(hands.TryDrop(counter.Borg, blank), Is.True);
+            entMan.DeleteEntity(counter.Card);
+            Assert.That(placeholders.WgTryPickup(counter.Borg, blank), Is.True);
+            Assert.That(cards.IsOwnCard(counter.Borg, blank), Is.True, "A cyborg whose card was destroyed can't use a blank one.");
+            Assert.That(owners.IsOwnedBy(blank, counter.Borg), Is.True);
+        });
+
+        await Finish(pair);
+    }
+
     /// <summary>An AI puts its cyborg's card on the counter, goes back to its core and returns.</summary>
     [Test]
     public async Task AiLeavesAndReturns()
