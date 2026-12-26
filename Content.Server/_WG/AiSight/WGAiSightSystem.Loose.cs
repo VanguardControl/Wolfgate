@@ -1,3 +1,4 @@
+using Content.Shared._WG.AiCoreCell;
 using Content.Shared._WG.AiSight;
 using Content.Shared.Examine;
 using Content.Shared.Mobs.Components;
@@ -7,9 +8,10 @@ using Robust.Shared.Map;
 namespace Content.Server._WG.AiSight;
 
 /// <summary>
-/// An AI whose core is unbolted or without power has no eye and looks out of the core itself, on any ship or none. Its ship's
+/// An AI whose core is loose has no eye and looks out of the core itself, on any ship or none. Its ship's
 /// cameras don't count for it then. People round it who aren't within its few tiles, or are behind a wall, get a layer of
-/// their own (<see cref="WGAiSightLayer.Far"/>) that only its eye doesn't take, so another AI aboard isn't affected.
+/// their own (<see cref="WGAiSightLayer.Far"/>) that only its eye doesn't take, so another AI aboard isn't affected. An AI that
+/// sleeps, as its core has no power, sees nobody at all.
 /// </summary>
 public sealed partial class WGAiSightSystem
 {
@@ -63,7 +65,7 @@ public sealed partial class WGAiSightSystem
         return false;
     }
 
-    /// <summary>Shows each AI without an eye who is beside its core, and keeps everybody else round it from being sent.</summary>
+    /// <summary>Shows each AI without an eye who is beside its core, unless it sleeps, and keeps everybody else round it from being sent.</summary>
     private void LookFromCores()
     {
         _nextLoose = _timing.CurTime + LookInterval;
@@ -80,6 +82,7 @@ public sealed partial class WGAiSightSystem
                 continue;
 
             _looseAt.Add(at);
+            var asleep = HasComp<WGAiAsleepComponent>(ai);
             _mobs.Clear();
             _lookup.GetEntitiesInRange(at, LooseReach, _mobs, LookupFlags.All);
             foreach (var mob in _mobs)
@@ -87,7 +90,7 @@ public sealed partial class WGAiSightSystem
                 if (!IsSomebody(mob))
                     continue;
 
-                if (_examine.InRangeUnOccluded(at, _transform.GetMapCoordinates(mob.Owner), SharedStationAiSystem.WGNearSight, null))
+                if (!asleep && _examine.InRangeUnOccluded(at, _transform.GetMapCoordinates(mob.Owner), SharedStationAiSystem.WGNearSight, null))
                     _beside.Add(mob);
                 else
                     _farNow.Add(mob);

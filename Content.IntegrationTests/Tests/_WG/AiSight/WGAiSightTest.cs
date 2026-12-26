@@ -4,9 +4,11 @@ using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Pair;
 using Content.IntegrationTests.Tests._WG.Cyborgs;
+using Content.Server._WG.AiCoreCell;
 using Content.Server._WG.AiSight;
 using Content.Server._WG.Cyborgs;
 using Content.Server.Power.EntitySystems;
+using Content.Shared._WG.AiCoreCell;
 using Content.Shared._WG.AiSight;
 using Content.Shared.Emp;
 using Content.Shared.Eye;
@@ -15,6 +17,7 @@ using Content.Shared.Silicons.StationAi;
 using Content.Shared.Stealth;
 using Content.Shared.Stealth.Components;
 using Robust.Shared;
+using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
@@ -386,8 +389,8 @@ public sealed class WGAiSightTest
     }
 
     /// <summary>
-    /// The AI of an unbolted core is sent who stands beside the core and nobody else, on its ship and in space, and works no machine.
-    /// Bolted down, on the same ship or another, it has its ship's sight again.
+    /// The AI of a loose core is sent who stands beside the core and nobody else, on its ship and in space, and works no machine.
+    /// Wrenched down, on the same ship or another, it has its ship's sight again.
     /// </summary>
     [Test]
     public async Task LooseCoreSeesWhoIsBesideItTest([Values] bool otherShip)
@@ -409,7 +412,7 @@ public sealed class WGAiSightTest
             core = found.Owner;
             beside = entMan.SpawnAttachedTo("MobHuman", At(map, 2.5f));
 
-            // The core's own camera shows them while it is bolted down.
+            // The core's own camera shows them while it is wrenched down.
             away = entMan.SpawnAttachedTo("MobHuman", At(map, 6.5f));
             door = entMan.SpawnAttachedTo(Door, At(map, 25.5f));
             entMan.System<PowerReceiverSystem>().SetNeedsPower(door, false);
@@ -463,7 +466,7 @@ public sealed class WGAiSightTest
         await server.WaitAssertion(() =>
         {
             Assert.That(sight.IsBlind(brain), Is.True, "The ship's sight didn't come back.");
-            Assert.That(sight.IsKeptFrom(brain, away), Is.False, "The core's camera shows nobody after it was bolted down.");
+            Assert.That(sight.IsKeptFrom(brain, away), Is.False, "The core's camera shows nobody after it was wrenched down.");
             Assert.That(sight.IsKeptFrom(brain, beside), Is.True);
         });
         await pair.Client.WaitAssertion(() =>
@@ -471,7 +474,72 @@ public sealed class WGAiSightTest
             var client = pair.Client.System<ClientSight>();
             Assert.That(client.Ship, Is.EqualTo(entMan.GetNetEntity(ship)), "The plan is of another ship than the core is on.");
             Assert.That(client.Machines.ContainsKey(entMan.GetNetEntity(otherShip ? theirDoor : door)), Is.True, "The machines didn't come back.");
-            Assert.That(client.Shapes, Has.Count.EqualTo(1), "The door shows nobody after the core was bolted down.");
+            Assert.That(client.Shapes, Has.Count.EqualTo(1), "The door shows nobody after the core was wrenched down.");
+        });
+
+        await Finish(pair);
+    }
+
+    /// <summary>
+    /// An AI without power is sent nobody, not even who stands beside its core, and reaches nothing, wrenched down or loose. With power
+    /// it has its ship's sight again.
+    /// </summary>
+    [Test]
+    public async Task AsleepAiIsSentNobodyTest([Values] bool loose)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var sight = entMan.System<WGAiSightSystem>();
+        var cells = entMan.System<WGAiCoreCellSystem>();
+        var transforms = entMan.System<SharedTransformSystem>();
+        await StartPvs(pair);
+        var brain = await WakeAi(pair, map);
+
+        EntityUid core = default, person = default;
+        await server.WaitPost(() =>
+        {
+            core = entMan.GetComponent<TransformComponent>(brain).ParentUid;
+            person = entMan.SpawnAttachedTo("MobHuman", At(map, 2.5f));
+        });
+        await pair.RunSeconds(2f);
+        await pair.Client.WaitAssertion(() => Assert.That(Has(pair, person), Is.True, "Precondition: the core shows them."));
+
+        await server.WaitPost(() =>
+        {
+            entMan.DeleteEntity(cells.CellOf(core)!.Value);
+            if (loose)
+                transforms.Unanchor(core);
+        });
+        await pair.RunSeconds(4f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.HasComponent<WGAiAsleepComponent>(brain), Is.True, "Precondition: the AI sleeps.");
+            Assert.That(sight.IsKeptFrom(brain, person), Is.True, "An AI that sleeps is sent who stands beside its core.");
+            Assert.That(entMan.System<SharedInteractionSystem>().InRangeAndAccessible(brain, person), Is.False, "An AI that sleeps can examine somebody.");
+        });
+        await pair.Client.WaitAssertion(() =>
+        {
+            Assert.That(Has(pair, person), Is.False);
+            Assert.That(pair.Client.System<ClientSight>().Machines, Is.Empty, "The plan of the ship is kept for an AI that sleeps.");
+        });
+
+        await server.WaitPost(() =>
+        {
+            if (loose)
+                transforms.AnchorEntity((core, entMan.GetComponent<TransformComponent>(core)));
+
+            var containers = entMan.System<SharedContainerSystem>();
+            var cell = entMan.SpawnAttachedTo("PowerCellHyper", At(map, 1.5f));
+            Assert.That(containers.Insert(cell, containers.GetContainer(core, WGAiCoreCellComponent.Slot)), Is.True);
+        });
+        await pair.RunSeconds(4f);
+        await server.WaitAssertion(() => Assert.That(sight.IsBlind(brain), Is.True, "The ship's sight didn't come back with the power."));
+        await pair.Client.WaitAssertion(() =>
+        {
+            Assert.That(Has(pair, person), Is.True, "The AI woke and isn't sent who stands before its core.");
+            Assert.That(pair.Client.System<ClientSight>().Machines, Is.Not.Empty);
         });
 
         await Finish(pair);

@@ -1,3 +1,4 @@
+using Content.Shared._WG.AiCoreCell;
 using Content.Shared.Construction.Components;
 using Content.Shared.Movement.Components;
 
@@ -5,10 +6,10 @@ namespace Content.Shared.Silicons.StationAi;
 
 public abstract partial class SharedStationAiSystem
 {
-    /// <summary>How far an AI sees round a core that is unbolted or has no eye, in tiles.</summary>
+    /// <summary>How far an AI sees round a core that is loose or has no eye, in tiles.</summary>
     public const float WGNearSight = 3.5f;
 
-    /// <summary>Whether a core that can be bolted down isn't.</summary>
+    /// <summary>Whether a core that can be wrenched down isn't.</summary>
     public bool WGIsLoose(EntityUid core)
     {
         return HasComp<AnchorableComponent>(core) && !Transform(core).Anchored;
@@ -40,5 +41,13 @@ public abstract partial class SharedStationAiSystem
 
         _eye.SetTarget(ai, null, view);
         _eye.SetDrawFov(ai, true, view);
+        WGSetNearView(ai);
+    }
+
+    /// <summary>Has the server send an AI that looks out of its core little of what is round it, and one that sleeps next to nothing.</summary>
+    public void WGSetNearView(EntityUid ai)
+    {
+        var scale = !WGLooksFromCore(ai) ? 1f : HasComp<WGAiAsleepComponent>(ai) ? 0.1f : 0.4f;
+        _eye.SetPvsScale(ai, scale);
     }
 }

@@ -25,10 +25,11 @@ people as shapes where only a machine sees them. For ship and station AIs alike.
   everybody aboard is hidden, and those its cameras show come back once the ship is worked out, after 5 seconds at most.
 - **Body cameras** (`.Feeds`): one an AI watches counts as a camera of 15 tiles. The AI is subscribed to a stand-in on the
   wearer, as a watcher is sent whatever the wearer's own eye takes, round the core as well.
-- **A core without an eye** (`.Loose`): unbolted or without power, an AI looks out of its core for 3.5 tiles
+- **A core without an eye** (`.Loose`): loose, an AI looks out of its core for 3.5 tiles
   (`SharedStationAiSystem.WGLoose`). It gets no plans, machines or shapes. People within 35 tiles of the core who aren't
-  beside it, or are behind a wall, carry the layer `WGAiFar`, which only that AI's eye doesn't take. Bolted down again, on
+  beside it, or are behind a wall, carry the layer `WGAiFar`, which only that AI's eye doesn't take. Wrenched down again, on
   whatever ship, it starts over there. Two such cores near each other share the layer: who is beside one is sent to both.
+  An AI that sleeps, as its core has no power or caught an EMP ([AiCoreCell](../AiCoreCell/README.md)), is sent nobody.
 - **The Tell** (`.Tell`): the eye nearest to the AI's view glows (`WGAiTell`), one for each AI.
 - **Quiet rooms** (`.Quiet`): a room of up to 40 tiles with a toilet, and the smaller side (up to 150 tiles) of a door the
   ship's owner marked private from its right-click menu. No machine sees into or out of one. Cameras still do, and
@@ -113,6 +114,7 @@ Tests: `WGAiSightTest`, `WGSightMapTest`.
 - [`Content.Shared/Hands/EntitySystems/SharedHandsSystem.Pickup.cs`](../../../Content.Shared/Hands/EntitySystems/SharedHandsSystem.Pickup.cs): somebody an AI isn't shown is no ghost
 - [`Content.Shared/Silicons/StationAi/SharedStationAiSystem.cs`](../../../Content.Shared/Silicons/StationAi/SharedStationAiSystem.cs)
   - the window of a machine that reports to its AI stays open without a camera
+  - one that sleeps sees nothing
   - a machine that reports to its AI needs no camera, and asking it costs far less than a look
 
 <!-- WOLFGATE-GENERATED END -->

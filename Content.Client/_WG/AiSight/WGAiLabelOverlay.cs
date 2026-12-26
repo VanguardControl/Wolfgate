@@ -5,6 +5,7 @@ using Content.Client._WG.Stylesheets;
 using Content.Client.Silicons.StationAi;
 using Content.Client.Stylesheets;
 using Content.Shared._Rat.Overwatch;
+using Content.Shared._WG.AiCoreCell;
 using Content.Shared._WG.AiSight;
 using Content.Shared._WG.CCVar;
 using Content.Shared._WG.Shuttles;
@@ -61,9 +62,10 @@ public sealed partial class WGAiLabelOverlay : Overlay
 
     protected override bool BeforeDraw(in OverlayDrawArgs args)
     {
-        // An AI that looks out of a loose core has no plans to write on.
+        // An AI that looks out of a loose core has no plans to write on, and one that sleeps sees nothing.
         return _player.LocalEntity is { } viewer
             && _entities.HasComponent<StationAiOverlayComponent>(viewer)
+            && !_entities.HasComponent<WGAiAsleepComponent>(viewer)
             && !_entities.System<SharedStationAiSystem>().WGLooksFromCore(viewer)
             && _cfg.GetCVar(AiSightCVars.Plans)
             && (!_entities.TryGetComponent(_player.LocalEntity, out RatOverwatchWatchingComponent? watching) || watching.Watching == null)
