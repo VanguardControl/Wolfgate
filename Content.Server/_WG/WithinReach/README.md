@@ -22,6 +22,7 @@ In the window:
   or another bag.
 - A thing can be dragged onto the floor, a hand, a bag, a crate or a place in the column. A right-click on a row opens
   the menu of that thing, which has Examine.
+- With little room, as on a small screen, the kinds are in a box beside the search.
 - Closed crates and lockers are listed with an Open button and without what they hold.
 
 ## How it works

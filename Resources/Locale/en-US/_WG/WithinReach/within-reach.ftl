@@ -21,6 +21,7 @@ wg-within-reach-place-floor = Floor
 wg-within-reach-place-numbered = { $name } { $number }
 
 # Kinds of items
+wg-within-reach-kind-all = All Kinds
 wg-within-reach-kind-medical = Medical
 wg-within-reach-kind-tools = Tools
 wg-within-reach-kind-weapons = Weapons
@@ -49,6 +50,7 @@ wg-within-reach-take-these = Take These ({ $count })
 wg-within-reach-put-these = Put Away ({ $count })
 wg-within-reach-busy = Working...
 wg-within-reach-belt = Take What Fits This Belt
+wg-within-reach-belt-short = Fill Belt
 wg-within-reach-belt-tooltip = Fills the belt you wear with what belongs in it.
 
 # Why nothing happened

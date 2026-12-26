@@ -40,7 +40,7 @@ public sealed partial class WGWithinReachUIController
         if (Where == WGReachWhere.Pointer)
         {
             var box = WGReachLayout.Pointer(UIManager.MousePositionScaled.Position, UIManager.WindowRoot.Size);
-            window.SetSize = box.Size;
+            Resize(window, box.Size);
             LayoutContainer.SetPosition(window, box.TopLeft);
         }
 
@@ -101,23 +101,36 @@ public sealed partial class WGWithinReachUIController
         var area = hotbar is { VisibleInTree: true } ? AreaOf(hotbar) : UIBox2.FromDimensions(Vector2.Zero, UIManager.WindowRoot.Size);
         FindHud(area);
 
-        UIBox2? low = null;
-        if (hotbar is { VisibleInTree: true, HandContainer.Parent: { Parent: { } column } hands })
+        if (hotbar is { VisibleInTree: true, HandContainer.Parent: { } hands })
         {
-            // With storage windows on the hands, the whole column.
-            low = HasStorages(hotbar) ? column.GlobalRect : hands.GlobalRect;
+            _hud.Add(hands.GlobalRect);
+            AddStorages(hotbar.SingleStorageContainer);
+            AddStorages(hotbar.LeftStorageContainer);
+            AddStorages(hotbar.RightStorageContainer);
         }
 
-        var box = WGReachLayout.Drawer(area, low, _hud);
+        var box = WGReachLayout.Drawer(area, _hud);
         Resize(window, box.Size);
         if (window.Position != box.TopLeft)
             LayoutContainer.SetPosition(window, box.TopLeft);
     }
 
-    private static void Resize(Control control, Vector2 size)
+    private void AddStorages(Control container)
     {
-        if (!control.SetSize.EqualsApprox(size))
-            control.SetSize = size;
+        foreach (var storage in container.Children)
+        {
+            if (storage is { Visible: true, Height: > 1 })
+                _hud.Add(storage.GlobalRect);
+        }
+    }
+
+    private static void Resize(WGWithinReachWindow window, Vector2 size)
+    {
+        if (window.SetSize.EqualsApprox(size))
+            return;
+
+        window.SetSize = size;
+        window.SetCompact(WGReachLayout.IsCompact(size));
     }
 
     /// <summary>Puts the window over the HUD, as other windows are.</summary>

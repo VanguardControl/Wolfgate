@@ -39,6 +39,10 @@ public sealed class WGWithinReachWindow : BaseWindow
     private readonly Label _messageText;
     private readonly Label _room;
     private readonly WrapContainer _foot;
+    private readonly WrapContainer _tools;
+    private readonly OptionButton _kindBox;
+    private WGItemKinds _kind;
+    private bool _compact;
     private readonly Dictionary<WGItemKinds, Button> _kinds = new();
     private readonly List<WGReachTarget> _targets = new();
     private readonly List<EntityUid> _shownOthers = new();
@@ -117,8 +121,17 @@ public sealed class WGWithinReachWindow : BaseWindow
             SetWidth = 180,
             VerticalAlignment = VAlignment.Center,
         };
-        var tools = new WrapContainer { SeparationOverride = 4, CrossSeparationOverride = 4, Margin = new Thickness(6, 5) };
-        tools.AddChild(Search);
+        _tools = new WrapContainer { SeparationOverride = 4, CrossSeparationOverride = 4, Margin = new Thickness(6, 5) };
+        _tools.AddChild(Search);
+        _kindBox = new OptionButton { VerticalAlignment = VAlignment.Center };
+        _kindBox.AddItem(Loc.GetString("wg-within-reach-kind-all"), 0);
+        _kindBox.OnItemSelected += args =>
+        {
+            // Picking a kind again takes it off, so what is picked already is left alone.
+            var picked = args.Id == 0 ? WGItemKinds.None : SharedWGItemKindSystem.All[args.Id - 1];
+            if (picked != _kind)
+                KindPicked?.Invoke(picked);
+        };
         foreach (var kind in SharedWGItemKindSystem.All)
         {
             var chip = new Button
@@ -130,7 +143,8 @@ public sealed class WGWithinReachWindow : BaseWindow
             };
             chip.OnPressed += _ => KindPicked?.Invoke(kind);
             _kinds[kind] = chip;
-            tools.AddChild(chip);
+            _tools.AddChild(chip);
+            _kindBox.AddItem(chip.Text, _kinds.Count);
         }
 
         _rail = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, HorizontalExpand = true };
@@ -201,7 +215,7 @@ public sealed class WGWithinReachWindow : BaseWindow
             Margin = new Thickness(1),
             Children =
             {
-                header, _others, tools, middle,
+                header, _others, _tools, middle,
                 new PanelContainer { StyleClasses = { StyleClassHeader }, Children = { _foot } },
             },
         });
@@ -240,8 +254,45 @@ public sealed class WGWithinReachWindow : BaseWindow
         _view.SetIcon(tiles ? "list" : "table-cells");
     }
 
+    /// <summary>
+    /// Fits the window to little room: the kinds go into a box beside the search, and the button for the belt gets a short
+    /// name. The room in the bag is left to the tooltip of the bag.
+    /// </summary>
+    public void SetCompact(bool compact)
+    {
+        if (compact == _compact)
+            return;
+
+        _compact = compact;
+        _tools.Margin = new Thickness(6, compact ? 3 : 5);
+        _foot.Margin = new Thickness(6, compact ? 2 : 4);
+        Belt.Text = Loc.GetString(compact ? "wg-within-reach-belt-short" : "wg-within-reach-belt");
+        if (compact)
+        {
+            foreach (var chip in _kinds.Values)
+            {
+                chip.Orphan();
+            }
+
+            _tools.AddChild(_kindBox);
+            _room.Orphan();
+            return;
+        }
+
+        _kindBox.Orphan();
+        foreach (var kind in SharedWGItemKindSystem.All)
+        {
+            _tools.AddChild(_kinds[kind]);
+        }
+
+        _foot.AddChild(_room);
+        _room.SetPositionFirst();
+    }
+
     public void SetKind(WGItemKinds picked)
     {
+        _kind = picked;
+        _kindBox.SelectId(Array.IndexOf(SharedWGItemKindSystem.All, picked) + 1);
         foreach (var (kind, chip) in _kinds)
         {
             chip.Pressed = kind == picked;
@@ -378,6 +429,7 @@ public sealed class WGWithinReachWindow : BaseWindow
     {
         if (_room.Text != room)
             _room.Text = room;
+        Target.ToolTip = room.Length > 0 ? room : null;
         if (Send.Text != send)
             Send.Text = send;
         Send.Disabled = !canSend;

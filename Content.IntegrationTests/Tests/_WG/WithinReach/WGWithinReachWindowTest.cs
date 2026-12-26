@@ -249,7 +249,8 @@ public sealed class WGWithinReachWindowTest : WGReachTestBase
             Assert.Multiple(() =>
             {
                 Assert.That(box.Left >= -1 && box.Top >= -1 && box.Right <= screen.X + 1 && box.Bottom <= screen.Y + 1, $"{what}: {box} on {screen}");
-                Assert.That(window.Items.Height, Is.GreaterThan(40), $"{what}: no room for the list");
+                TestContext.Out.WriteLine($"{what}: window {box.Size}, list {window.Items.Height:F0} high");
+                Assert.That(window.Items.Height, Is.GreaterThanOrEqualTo(4 * 32), $"{what}: no room for four rows");
                 Assert.That(window.Items.Shown.Any(), $"{what}: no rows");
                 Assert.That(Inside(window.Send.GlobalRect, box), $"{what}: the button is cut");
                 foreach (var chip in Descendants(window).OfType<WGReachIconButton>().Where(chip => chip.VisibleInTree))

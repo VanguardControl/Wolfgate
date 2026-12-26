@@ -114,7 +114,8 @@ public sealed class WGReachRowsTest
         var bottom = hands.Top - 4;
         var size = WGReachLayout.Tray(area, bottom, 0, hud);
         var tray = UIBox2.FromDimensions(new Vector2((width - size.X) / 2, bottom - size.Y), size);
-        var drawer = WGReachLayout.Drawer(area, hands, hud);
+        hud.Add(hands);
+        var drawer = WGReachLayout.Drawer(area, hud);
         Assert.Multiple(() =>
         {
             Assert.That(size.X, Is.GreaterThanOrEqualTo(WGReachLayout.MinWidth));
