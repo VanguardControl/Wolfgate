@@ -219,16 +219,12 @@ public sealed partial class EntityMenuUIController
             || WgHasUseFor(player, held, item))
             return true;
 
-        foreach (var name in hands.SortedHands)
-        {
-            if (!hands.Hands.TryGetValue(name, out var hand) || !hand.IsEmpty)
-                continue;
+        var system = _systemManager.GetEntitySystem<HandsSystem>();
+        if (!system.TryGetEmptyHand(player, out var free, hands))
+            return false;
 
-            _systemManager.GetEntitySystem<HandsSystem>().UIHandClick(hands, name);
-            return true;
-        }
-
-        return false;
+        system.UIHandClick(hands, free.Name);
+        return true;
     }
 
     /// <summary>
