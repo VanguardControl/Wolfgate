@@ -22,7 +22,7 @@ public sealed class MiningPingLocationTest : GameTest
             var overlay = new MiningOverlay();
             Assert.That(overlay.WGFindOre(map.CGridCoords, 5f), Is.True, "A ping on a known grid finds nothing.");
 
-            var gone = CEntMan.SpawnEntity(null, MapCoordinates.Nullspace);
+            var gone = CEntMan.Spawn(null, MapCoordinates.Nullspace);
             var ping = new EntityCoordinates(gone, 0f, 0f);
             CEntMan.DeleteEntity(gone);
             Assert.That(overlay.WGFindOre(ping, 5f), Is.False);
