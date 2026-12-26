@@ -122,6 +122,7 @@ made with ffmpeg. Knocks use the `MetalThud` collection.
 - [`Content.Client/Input/ContentContexts.cs`](../../../Content.Client/Input/ContentContexts.cs): keys for whoever is a ship
 - [`Content.Client/Options/UI/Tabs/KeyRebindTab.xaml.cs`](../../../Content.Client/Options/UI/Tabs/KeyRebindTab.xaml.cs): keys for whoever is a ship
 - [`Resources/keybinds.yml`](../../../Resources/keybinds.yml): the wheel of gestures, yes and no, for whoever is a ship
+- [`Resources/Prototypes/_Mono/Entities/Mobs/Player/silicon.yml`](../../../Resources/Prototypes/_Mono/Entities/Mobs/Player/silicon.yml): the ship speaks with its lamps, doors and hull
 - [`Resources/Prototypes/Entities/Mobs/Player/silicon.yml`](../../../Resources/Prototypes/Entities/Mobs/Player/silicon.yml): the ship speaks with its lamps, doors and hull
 
 <!-- WOLFGATE-GENERATED END -->
