@@ -16,7 +16,7 @@ public sealed partial class HumanoidProfileEditor
             TabContainer.CurrentTab = 0;
 
         TabContainer.SetTabVisible(index, adult);
-        if (adult && TabContainer.TabsVisible && TabContainer.Height > 0)
+        if (adult && TabContainer.TabsVisible)
             ForgetTabHeight();
 
         TabContainer.TabsVisible = !adult;
@@ -51,7 +51,7 @@ public sealed partial class HumanoidProfileEditor
 
     /// <summary>
     /// Has the native tabs measured with none shown. Once hidden, they keep the room they last took, which would stay
-    /// empty under the strip.
+    /// empty under the strip. A window measures the creator as it opens, before the creator hides them.
     /// </summary>
     private void ForgetTabHeight()
     {

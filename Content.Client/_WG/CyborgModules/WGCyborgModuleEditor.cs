@@ -11,6 +11,7 @@ using Content.Shared.Silicons.Borgs;
 using Robust.Client.Graphics;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
+using Robust.Client.UserInterface.CustomControls;
 using Robust.Shared.Prototypes;
 
 namespace Content.Client._WG.CyborgModules;
@@ -36,14 +37,13 @@ public sealed partial class WGCyborgModuleEditor : BoxContainer
     /// <summary>The page width from which a card shows what its module does.</summary>
     private const float CardsWidth = 820;
 
-    /// <summary>The page width from which the bar's button is beside its amounts.</summary>
-    private const float BarWidth = 440;
-
     /// <summary>Under this page width nothing but a name and a button fits on a line.</summary>
     private const float TightWidth = 360;
 
-    /// <summary>Room for three one-line cards.</summary>
-    private const float CardsHeight = 115;
+    /// <summary>The least height of the module list, two one-line cards. In a low window it gives way to the bill down to that.</summary>
+    private const float CardsHeight = 75;
+
+    private const float TooltipWidth = 400;
 
     /// <summary>Raised with the modules switched on, those to buy and those to sell when the player changes one.</summary>
     public event Action<List<ProtoId<WGCyborgModulePrototype>>, List<ProtoId<WGCyborgModulePrototype>>, List<ProtoId<WGCyborgModulePrototype>>>? OnChanged;
@@ -71,7 +71,6 @@ public sealed partial class WGCyborgModuleEditor : BoxContainer
     private readonly ScrollContainer _rows;
     private readonly BoxContainer _below;
     private readonly PanelContainer _bar;
-    private readonly BoxContainer _barLine;
     private readonly BoxContainer _barAmounts;
     private readonly Label _barTotal;
     private readonly Label _barAfter;
@@ -81,7 +80,6 @@ public sealed partial class WGCyborgModuleEditor : BoxContainer
 
     private bool _sideBySide = true;
     private bool _brief;
-    private bool _barAcross = true;
     private bool _tight;
     private HumanoidCharacterProfile? _profile;
     private int _bioCost;
@@ -100,8 +98,7 @@ public sealed partial class WGCyborgModuleEditor : BoxContainer
         _intro = _theme.Wrapped(intro, _theme.Muted);
         _intro.Name = "LossRule";
         _rules = WGFontAwesome.Label("circle-info", 14);
-        _rules.ToolTip = intro;
-        _rules.MouseFilter = MouseFilterMode.Pass;
+        Explain(_rules, intro);
         _rules.VerticalAlignment = VAlignment.Center;
 
         _type = new OptionButton { ToolTip = Loc.GetString("wg-cyborg-modules-type-tooltip"), MinWidth = 120 };
@@ -195,16 +192,16 @@ public sealed partial class WGCyborgModuleEditor : BoxContainer
             HorizontalExpand = true,
             Children = { BarAmount("wg-augments-bill-total", out _barTotal), BarAmount("wg-cyborg-modules-after", out _barAfter) },
         };
-        _barLine = new BoxContainer { SeparationOverride = 6, Children = { _barAmounts, _barConfirm } };
+        // The button goes under the amounts only when they are too long for it.
+        var barLine = new WrapContainer { SeparationOverride = 6, CrossSeparationOverride = 4, Children = { _barAmounts, _barConfirm } };
         var rule = _theme.Wrapped(Loc.GetString("wg-cyborg-modules-loss-rule", ("percent", WGAugmentRules.RefundPercent)), _theme.Muted);
         rule.Name = "LossRule";
-        rule.ToolTip = intro;
-        rule.MouseFilter = MouseFilterMode.Pass;
+        Explain(rule, intro);
         _bar = Panel(new BoxContainer
         {
             Orientation = LayoutOrientation.Vertical,
             SeparationOverride = 3,
-            Children = { rule, _barLine },
+            Children = { rule, barLine },
         }, "BillBar");
 
         Lay();
@@ -214,10 +211,10 @@ public sealed partial class WGCyborgModuleEditor : BoxContainer
     protected override Vector2 MeasureOverride(Vector2 availableSize)
     {
         var width = availableSize.X;
-        var (sideBySide, brief, barAcross, tight) = (width >= ColumnsWidth, width < CardsWidth, width >= BarWidth, width < TightWidth);
-        if (sideBySide != _sideBySide || brief != _brief || barAcross != _barAcross || tight != _tight)
+        var (sideBySide, brief, tight) = (width >= ColumnsWidth, width < CardsWidth, width < TightWidth);
+        if (sideBySide != _sideBySide || brief != _brief || tight != _tight)
         {
-            (_sideBySide, _brief, _barAcross, _tight) = (sideBySide, brief, barAcross, tight);
+            (_sideBySide, _brief, _tight) = (sideBySide, brief, tight);
             Lay();
             Rebuild();
             Remeasure(this);
@@ -248,7 +245,6 @@ public sealed partial class WGCyborgModuleEditor : BoxContainer
         _typeLabel.Visible = !_tight;
         _rules.Visible = !_sideBySide;
         _below.Visible = !_sideBySide;
-        _barLine.Orientation = _barAcross ? LayoutOrientation.Horizontal : LayoutOrientation.Vertical;
         _barAmounts.Orientation = _tight ? LayoutOrientation.Vertical : LayoutOrientation.Horizontal;
         if (_sideBySide)
         {
@@ -320,10 +316,11 @@ public sealed partial class WGCyborgModuleEditor : BoxContainer
         _barTotal.FontColorOverride = _total.FontColorOverride;
         _barAfter.Text = _after.Text;
         _barAfter.FontColorOverride = _after.FontColorOverride;
-        _barAfter.ToolTip = Loc.GetString("wg-cyborg-modules-after-tooltip", ("balance", _balance.Text));
+        var left = Loc.GetString("wg-cyborg-modules-after-tooltip", ("balance", _balance.Text));
         // A line of its own would push the bill out of view in the smallest window. The amount is red then.
         if (after < 0)
-            _barAfter.ToolTip += "\n" + Loc.GetString("wg-cyborg-modules-short");
+            left += "\n" + Loc.GetString("wg-cyborg-modules-short");
+        Explain(_barAfter, left);
         _barConfirm.Disabled = _confirm.Disabled;
     }
 
@@ -405,8 +402,7 @@ public sealed partial class WGCyborgModuleEditor : BoxContainer
         };
         if (_brief)
         {
-            card.MouseFilter = MouseFilterMode.Pass;
-            card.ToolTip = $"{Loc.GetString(module.Description)}\n{FitsText(module)}\n{FitName(fit)}";
+            Explain(card, $"{Loc.GetString(module.Description)}\n{FitsText(module)}\n{FitName(fit)}");
         }
 
         return card;
@@ -478,6 +474,13 @@ public sealed partial class WGCyborgModuleEditor : BoxContainer
         return new PanelContainer { Name = name, StyleClasses = { StyleWolfgate.StyleClassCreatorCard }, Children = { content } };
     }
 
+    /// <summary>Gives a control a tooltip that wraps at a readable width. A plain one runs across the screen.</summary>
+    private static void Explain(Control control, string text)
+    {
+        control.MouseFilter = MouseFilterMode.Pass;
+        control.TooltipSupplier = _ => new Tooltip { Text = text, MaxWidth = TooltipWidth };
+    }
+
     private static Label ListTitle()
     {
         return new Label { Text = Loc.GetString("wg-cyborg-modules-list"), StyleClasses = { StyleWolfgate.StyleClassCreatorCardTitle } };
@@ -495,7 +498,6 @@ public sealed partial class WGCyborgModuleEditor : BoxContainer
         name.VerticalAlignment = VAlignment.Center;
         amount = _theme.Label(string.Empty, _theme.Muted, _theme.Amount);
         amount.VerticalAlignment = VAlignment.Center;
-        amount.MouseFilter = MouseFilterMode.Pass;
         return new BoxContainer { SeparationOverride = 6, Children = { name, amount } };
     }
 
