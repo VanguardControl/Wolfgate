@@ -100,6 +100,26 @@ Each has a server setting, which its description in `Robust.Shared/CVars.cs` exp
 - **In the log:** search for "acknowledged none of the messages", "has acked no state", "it now gets one every" and
   "over its". The first two are players who were disconnected and asked to reconnect.
 
+## Cheaper ticks (Lupine#37)
+
+Nothing changes on the wire. What an operator can see or set:
+
+- `net.pvs_forced_budget` (250, 0 is off) spreads the grids a client gets on joining, on a full state and on changing
+  system over several states, nearest first. Distant grids arrive over about a second. Maps, grids under or near a viewer
+  and grids joined to one the client has don't wait.
+- `net.pvs_client_budget_max` (1000) caps the PVS budgets a client can ask for, and `net.pvs_full_state_limit` is 8.
+- `metrics.allocation_sample_interval` (32, 0 is off) counts allocated bytes per system, part of the tick and PVS phase on
+  one tick in that many. Divide by `robust_allocation_sampled_ticks_total`.
+- A joint to a grid the client doesn't have is left out of its state and follows with that grid.
+
+## Development clients (Lupine#38)
+
+Upstream's "Harder hardening" loaded a development client's modules twice, and it crashed on start with an
+`UnregisteredDependencyException`. Without a load context they come from disk again, checked and held open until loaded.
+Packaged clients were never affected. `ROBUST_DISABLE_SANDBOX=1` is no longer needed to start one.
+
+Lupine#36 tells server content what an admin changed through View Variables.
+
 ## v297 rollback and re-land (2026-11-30)
 
 v297 (#913) went live on 2026-11-30, and players rubber-banded through open firelocks and airlocks. It was rolled back the
