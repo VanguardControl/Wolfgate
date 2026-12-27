@@ -98,7 +98,7 @@ public sealed partial class WGInspectorSystem
             return false;
 
         return _members.Of(component.GetType())
-            .Any(member => member.Data && Differ(Read(member, component), Read(member, original)));
+            .Any(member => member.Source is { } source && Differ(Read(source, component), Read(source, original)));
     }
 
     private void AddRows(
@@ -156,10 +156,10 @@ public sealed partial class WGInspectorSystem
             var row = Describe(path.Below(member.Name), member.Name, member.Type, member, value, canSet, canList);
             row.Engine = member.Engine;
             object? originalValue = null;
-            if (original != null && member.Data)
+            if (original != null && member.Source is { } source)
             {
-                originalValue = Read(member, original);
-                row.Differs = Differ(value, originalValue);
+                originalValue = Read(source, original);
+                row.Differs = Differ(source == member ? value : Read(source, owner), originalValue);
                 row.Original = Text(originalValue);
             }
 
@@ -285,12 +285,12 @@ public sealed partial class WGInspectorSystem
         row.CanAdd = false;
 
         if (target.Links.Count == 1
-            && last.Member is { Data: true } member
+            && last.Member?.Source is { } source
             && Original(uid, target.Registration.Name) is { } original
             && original.GetType() == target.Component.GetType())
         {
-            var value = Read(member, original);
-            row.Differs = Differ(last.Value, value);
+            var value = Read(source, original);
+            row.Differs = Differ(Read(source, target.Component), value);
             row.Original = Text(value);
         }
 

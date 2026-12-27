@@ -36,6 +36,7 @@ public sealed partial class WGInspectorSystem : EntitySystem
     [Dependency] private IReflectionManager _reflection = default!;
     [Dependency] private ISerializationManager _serialization = default!;
     [Dependency] private IViewVariablesManager _vvm = default!;
+    [Dependency] private MetaDataSystem _metaData = default!;
     [Dependency] private SharedMindSystem _mind = default!;
 
     /// <summary>The longest name of a component, and the longest search, that is looked at.</summary>
@@ -75,6 +76,7 @@ public sealed partial class WGInspectorSystem : EntitySystem
         base.Initialize();
         _format = new WGInspectorFormat(EntityManager, _serialization);
         InitializeCards();
+        InitializeHandlers();
 
         SubscribeNetworkEvent<WGInspectorViewRequest>(OnView);
         SubscribeNetworkEvent<WGInspectorChangeRequest>(OnChange);
@@ -85,6 +87,12 @@ public sealed partial class WGInspectorSystem : EntitySystem
         SubscribeNetworkEvent<WGInspectorManyRequest>(OnMany);
         SubscribeNetworkEvent<WGInspectorManyChangeRequest>(OnManyChange);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
+    }
+
+    public override void Shutdown()
+    {
+        ShutdownHandlers();
+        base.Shutdown();
     }
 
     public override void Update(float frameTime)

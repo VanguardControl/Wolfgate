@@ -315,6 +315,26 @@ public sealed partial class WGInspectorSystem
         MarkDirty(target);
     }
 
+    /// <summary>
+    /// The name and description of an entity have no setters. They are written by their system, which tells clients and
+    /// whatever follows a rename.
+    /// </summary>
+    private void InitializeHandlers()
+    {
+        _vvm.GetTypeHandler<MetaDataComponent>()
+            .AddPath(nameof(MetaDataComponent.EntityName), (_, meta) => meta.EntityName, (uid, value, meta) => _metaData.SetEntityName(uid, value, meta))
+            .AddPath(nameof(MetaDataComponent.EntityDescription), (_, meta) => meta.EntityDescription, (uid, value, meta) => _metaData.SetEntityDescription(uid, value, meta));
+        _members.AddHandled(typeof(MetaDataComponent), nameof(MetaDataComponent.EntityName));
+        _members.AddHandled(typeof(MetaDataComponent), nameof(MetaDataComponent.EntityDescription));
+    }
+
+    private void ShutdownHandlers()
+    {
+        _vvm.GetTypeHandler<MetaDataComponent>()
+            .RemovePath(nameof(MetaDataComponent.EntityName))
+            .RemovePath(nameof(MetaDataComponent.EntityDescription));
+    }
+
     private void MarkDirty(Target target)
     {
         if (target.Registration.NetID != null && !target.Component.Deleted)
@@ -380,7 +400,7 @@ public sealed partial class WGInspectorSystem
 
         foreach (var member in _members.Of(a.GetType()))
         {
-            if (member.Data && Differ(Read(member, a), Read(member, b), depth + 1))
+            if (member.Source is { } source && Differ(Read(source, a), Read(source, b), depth + 1))
                 return true;
         }
 

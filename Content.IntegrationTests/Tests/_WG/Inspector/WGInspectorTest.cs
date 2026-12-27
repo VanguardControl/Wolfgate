@@ -733,6 +733,47 @@ public sealed class WGInspectorTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>A new name goes through the engine's system: it is one row, reaches the client, and is undone.</summary>
+    [Test]
+    public async Task RenameReachesTheClient()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        var (entMan, inspector, session, _) = await Setup(pair);
+        var map = await pair.CreateTestMap();
+        EntityUid uid = default;
+        NetEntity net = default;
+        await pair.Server.WaitPost(() =>
+        {
+            uid = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
+            net = entMan.GetNetEntity(uid);
+            // The client is only sent what its player can see.
+            pair.Server.PlayerMan.SetAttachedEntity(session, uid);
+        });
+        await pair.RunTicksSync(10);
+
+        var path = new WGInspectorPath("MetaData", nameof(MetaDataComponent.EntityName));
+        var old = string.Empty;
+        await pair.Server.WaitAssertion(() =>
+        {
+            old = entMan.GetComponent<MetaDataComponent>(uid).EntityName;
+            var changed = inspector.TryChange(session, new WGInspectorChangeRequest { Entity = net, Path = path, Text = "Vera Holt" });
+            Assert.That(changed.Ok, Is.True, changed.Text);
+            Assert.That(entMan.GetComponent<MetaDataComponent>(uid).EntityName, Is.EqualTo("Vera Holt"));
+        });
+        await pair.RunTicksSync(10);
+        await pair.Client.WaitAssertion(() =>
+            Assert.That(pair.Client.EntMan.GetComponent<MetaDataComponent>(pair.Client.EntMan.GetEntity(net)).EntityName, Is.EqualTo("Vera Holt")));
+
+        await pair.Server.WaitAssertion(() =>
+        {
+            var undone = inspector.TryUndo(session, inspector.LastChange(session)!.Value);
+            Assert.That(undone.Ok, Is.True, undone.Text);
+            Assert.That(entMan.GetComponent<MetaDataComponent>(uid).EntityName, Is.EqualTo(old));
+            entMan.DeleteEntity(uid);
+        });
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>A new window stands beside the last one where there is room, and inside the screen in any case.</summary>
     [Test]
     public void WindowsOpenBesideEachOther()

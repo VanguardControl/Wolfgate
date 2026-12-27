@@ -27,8 +27,14 @@ public sealed class WGInspectorMember
     /// <summary>Whether it can be assigned at all.</summary>
     public required bool Settable { get; init; }
 
-    /// <summary>Whether a prototype sets it, so that it has an original to compare with.</summary>
+    /// <summary>Whether a prototype sets it.</summary>
     public required bool Data { get; init; }
+
+    /// <summary>
+    /// What a prototype sets of this value, to compare with the original: itself, or the field behind it. Null if a
+    /// prototype has no say in it.
+    /// </summary>
+    public WGInspectorMember? Source { get; set; }
     public required bool Nullable { get; init; }
 
     /// <summary>The kind of prototype its serializer says it names, for plain strings.</summary>
@@ -93,7 +99,17 @@ public sealed class WGInspectorMembers
 
     private readonly Dictionary<Type, WGInspectorMember[]> _members = new();
     private readonly Dictionary<Type, bool> _hidden = new();
+    private readonly HashSet<(Type, string)> _handled = new();
     private readonly NullabilityInfoContext _nullability = new();
+
+    /// <summary>
+    /// Says that a member without a setter can be written after all, by a handler that is registered with View Variables.
+    /// </summary>
+    public void AddHandled(Type type, string member)
+    {
+        _handled.Add((type, member));
+        _members.Remove(type);
+    }
 
     /// <summary>The members of a type that View Variables shows and that may be sent, by name.</summary>
     public WGInspectorMember[] Of(Type type)
@@ -117,14 +133,19 @@ public sealed class WGInspectorMembers
         }
 
         // "_entityName" and "EntityName" are one value to whoever reads the list. The one that can be set stays, and of two
-        // that can, the property, since it does what belongs to a change.
-        members = members
-            .GroupBy(member => WGInspectorFormat.Words(member.Name))
-            .Select(same => same
+        // that can, the property, since its setter or its system does what belongs to a change.
+        var kept = new List<WGInspectorMember>();
+        foreach (var same in members.GroupBy(member => WGInspectorFormat.Words(member.Name)))
+        {
+            var best = same
                 .OrderByDescending(member => member.Access && member.Settable)
                 .ThenByDescending(member => member.Info is PropertyInfo)
-                .First())
-            .ToList();
+                .First();
+            best.Source = best.Data ? best : same.FirstOrDefault(member => member.Data);
+            kept.Add(best);
+        }
+
+        members = kept;
         members.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
         return _members[type] = members.ToArray();
 
@@ -143,7 +164,7 @@ public sealed class WGInspectorMembers
                 Info = info,
                 Type = memberType,
                 Access = access == VVAccess.ReadWrite,
-                Settable = settable,
+                Settable = settable || _handled.Contains((type, info.Name)),
                 Data = data != null,
                 Nullable = IsNullable(info, memberType),
                 Prototype = data?.CustomTypeSerializer is { IsGenericType: true } serializer
