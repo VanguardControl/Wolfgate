@@ -38,7 +38,6 @@ LOCAL = {
     "test-packaging.yml": "start a client and search its log for 'Sandbox violation'",
     "wg-modules.yml": "this script",
     "check-crlf.yml": "this script",
-    "nf-shipyard-tests.yml": "Tools/_WG/Testing/test.ps1 -Test ShipyardTest -Shipyard   (slow; CI is the usual place)",
 }
 
 

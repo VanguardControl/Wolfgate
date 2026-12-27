@@ -25,10 +25,10 @@ The path a change takes from a worktree to `main`, and the tools for each step. 
 |---|---|---|
 | C# in a module | `test.ps1 -Changed`; a new test for new logic ([Writing tests](../Testing/WRITING_TESTS.md)) | The whole suite, new warnings, packaging |
 | Client or Shared C#, XAML | The same, then start a real client and search its log for `Sandbox violation` | The packaged client is loaded on the official engine |
-| Prototypes | A headless server, its log searched for `[ERRO]` and `[FATL]`; then the YAML linter in Release | YAML Linter, the map prototype checker, the Shipyard tests |
+| Prototypes | A headless server, its log searched for `[ERRO]` and `[FATL]`; then the YAML linter in Release | YAML Linter, the map prototype checker, the Shipyard shard |
 | Database model or migration | `test.ps1 -Test RollbackCoverageTest` | The whole suite |
 | Sprites | `preflight.py` (clothing shapes) | RSI validator, RSI diff comment |
-| Maps and ship grids | Nothing reliable on Windows | Map schema, map prototype checker, Shipyard tests |
+| Maps and ship grids | Nothing reliable on Windows | Map schema, map prototype checker, the Shipyard shard |
 | Locale, docs, tools | `preflight.py` | Wolfgate Modules |
 | A workflow | Nothing; only a run on GitHub proves it | Its own run, when the push matches its trigger. A workflow with a `paths` filter does not run for an edit to its own file alone: change a file it matches as well. |
 
@@ -38,35 +38,39 @@ DebugOpt after it.
 ## What a push costs
 
 Each push to a ready pull request against `main` starts every workflow its paths match. For a C# change that is
-about 150 runner-minutes: one build and nine test shards, three more builds for the linter, packaging and the map
-renderer, and the Shipyard tests when prototypes changed. GitHub runs 20 jobs at a time for the organization, and
-one run of Build & Test Debug takes 11, so pushes that land together wait for each other.
+about 150 runner-minutes: one build and nine test shards, a tenth shard for the Shipyard tests when prototypes or
+ship grids changed, and three more builds for the linter, packaging and the map renderer. GitHub runs 20 jobs at a
+time for the organization, and one run of Build & Test Debug takes 11 or 12, so pushes that land together wait for
+each other.
 
 - Push when the work is finished and `preflight.py` passes. Commit as often as you like; push in batches.
 - Keep a pull request a draft while more pushes are coming. The build, tests, linter and packaging wait until it is
   marked ready, and start then. Wolfgate Modules runs on drafts too.
 - Build & Test Debug, Test Packaging and the map renderer run only for a pull request whose base is `main`,
-  `staging` or `stable`, and the Shipyard tests only for `main`. A pull request stacked on another branch gets the
-  YAML Linter and the other lints, with no tests and no packaging. Retargeting it to `main` starts no run either,
-  by hand or when its base branch is deleted on merge. Push a commit to start one; Tests Ran fails on the pull
-  request until then.
+  `staging` or `stable`. A pull request stacked on another branch gets the YAML Linter and the other lints, with no
+  tests and no packaging. Retargeting it to `main` starts no run either, by hand or when its base branch is deleted
+  on merge. Push a commit to start one; Tests Ran fails on the pull request until then.
 - A new push to a pull request cancels the run of the one before.
 
 ## Workflows that check a pull request
 
 | Workflow | Runs for | Takes | Catches |
 |---|---|---|---|
-| Build & Test Debug | Every ready pull request to `main` | 6 min build, then 9 shards of 5 to 18 min | Compile errors, new warnings in Wolfgate files, unit and integration tests except Shipyard |
-| Build & Run Shipyard Tests | Ship grids, `_WG` and entity prototypes, shipyard code | 11 min | Every vessel bought and checked |
+| Build & Test Debug | Every ready pull request to `main` | 6 min build, then 9 shards of 5 to 18 min | Compile errors, new warnings in Wolfgate files, unit and integration tests |
+| Its `shipyard` shard | Ship grids, `_WG` and entity prototypes, shipyard code, the test workflow | 11 min | Every vessel bought and checked |
 | YAML Linter | Every ready pull request | 9 min | Prototypes that don't validate |
 | Test Packaging | C#, XAML, build files, the engine | 10 min | Packaging, and a client the official engine refuses |
-| Build & Test Map Renderer | Client and Shared code, the renderer, the engine | 7 min | A renderer that no longer builds. A render that throws does not fail the job. |
+| Build & Test Map Renderer | Client and Shared code, the renderer, the engine | 7 min | A renderer that no longer builds, and a render that throws |
 | Wolfgate Modules | Every pull request, drafts too | 2 min | Module docs, markers, clothing shapes, numob trees, the engine gitlink |
 | Map file schema validator, RGA schema validator, CRLF Check | Every ready pull request | Under 3 min each | Malformed maps and attributions, CRLF in the commit |
 | Map Prototype Checker, RSI Validator | Maps and entity prototypes; sprites | Under 2 min each | Entities a map may not hold; broken RSIs |
 | Tests Ran | Every edit of a ready pull request against `main` | Seconds | A head commit that was never built and tested |
 
 Build & Test Debug has one summary job of the same name. It fails when any shard or the warnings check fails.
+
+A shard whose tests fail runs the failed tests again, alone. A test that passes the second time does not fail the
+shard: the run carries a "Failed, then passed alone" warning that names it, and the issue "Tests That Fail by
+Chance" counts such tests over the last 14 days. A test that fails twice fails the shard.
 
 ## Reading a red pull request
 
@@ -97,6 +101,14 @@ of memory, not a test: the shard's `memory.tsv` artifact shows which test the me
 A run on `main` is never cancelled once it has started. Merges that land while one runs share the next run, so in a
 burst the newest complete result can be an hour behind the tip. Before, about half of the runs on `main` were
 cancelled part way; finishing them costs roughly 700 to 1,000 more runner-minutes a day.
+
+A failed run on `main` is posted to Discord with its failed tests and the commit `main` has been failing since, and
+once more when `main` passes again (`.github/workflows/wg-main-red.yml`).
+
+## After the merge
+
+`.github/workflows/changelog.yml` runs every hour and adds the changelog entry of each pull request merged since
+the newest entry. Run it by hand from the Actions tab to add the entries at once.
 
 ## Worktrees
 
