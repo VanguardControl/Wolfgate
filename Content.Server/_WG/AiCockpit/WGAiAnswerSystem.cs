@@ -41,9 +41,9 @@ public sealed partial class WGAiAnswerSystem : SharedWGAiAnswerSystem
         if (StationAi.WGTryGetCore(ai, out var core) && StationAi.WGLooksFromCore(ai))
             return StationAi.WGIsLoose(core.Owner) ? WGAiRefusal.CoreLoose : WGAiRefusal.NoPower;
 
-        // A door beside a watched crewmate opens its menu on another ship too.
+        // A door beside a watched crewmate opens its menu on another ship too. An answer mustn't tell of what no camera shows.
         if (!StationAi.WGDoorInReach(ai, target))
-            return WGAiRefusal.OtherShip;
+            return _sight.ShowsPlace(ai, target) ? WGAiRefusal.OtherShip : null;
 
         if (!TryComp<StationAiWhitelistComponent>(target, out var machine))
             return IsItself(ai, target) ? null : WGAiRefusal.NeedsHands;

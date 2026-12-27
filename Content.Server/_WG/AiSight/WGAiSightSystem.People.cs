@@ -76,6 +76,17 @@ public sealed partial class WGAiSightSystem
             : null;
     }
 
+    /// <summary>Whether an AI's own cameras show the place of something, on any ship. True for an AI without a picture of its ship.</summary>
+    public bool ShowsPlace(EntityUid ai, EntityUid thing)
+    {
+        if (Transform(ai).GridUid is not { } grid || !_ships.TryGetValue(grid, out var ship) || !TryComp<MapGridComponent>(grid, out var map))
+            return true;
+
+        return ship.Ready
+            && Transform(thing).MapID == Transform(grid).MapID
+            && ship.Map.IsFull(_map.WorldToLocal(grid, map, _transform.GetWorldPosition(thing)).Floored());
+    }
+
     /// <summary>Whether an AI is kept from seeing people no camera shows.</summary>
     public bool IsBlind(EntityUid viewer) => _blind.Contains(viewer);
 
