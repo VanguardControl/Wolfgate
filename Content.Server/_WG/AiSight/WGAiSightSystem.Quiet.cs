@@ -112,7 +112,7 @@ public sealed partial class WGAiSightSystem
 
     private void OnPrivateShutdown(Entity<WGPrivateDoorComponent> ent, ref ComponentShutdown args)
     {
-        if (Transform(ent).GridUid is { } grid && _ships.TryGetValue(grid, out var ship))
+        if (TryComp(ent.Owner, out TransformComponent? xform) && xform.GridUid is { } grid && _ships.TryGetValue(grid, out var ship))
             ship.QuietChanged = true;
     }
 

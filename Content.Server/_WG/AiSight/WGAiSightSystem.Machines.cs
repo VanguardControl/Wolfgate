@@ -69,7 +69,7 @@ public sealed partial class WGAiSightSystem
 
     public override bool Reports(EntityUid machine)
     {
-        return _machinesOn && Transform(machine).Anchored && Answers(machine);
+        return _machinesOn && !TerminatingOrDeleted(machine) && Transform(machine).Anchored && Answers(machine);
     }
 
     /// <summary>Searches the world once for the machines of every ship with an AI awake.</summary>
