@@ -16,6 +16,7 @@ using Content.Shared.Interaction;
 using Content.Shared.Silicons.StationAi;
 using Content.Shared.Stealth;
 using Content.Shared.Stealth.Components;
+using Robust.Server.GameObjects;
 using Robust.Shared;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
@@ -544,6 +545,94 @@ public sealed class WGAiSightTest
         });
 
         await Finish(pair);
+    }
+
+    /// <summary>
+    /// The machine or camera an AI looks through can be deleted or leave the ship between two looks, and the ship itself can go.
+    /// The glow goes out or moves on, and nothing throws.
+    /// </summary>
+    [Test]
+    public async Task GlowOutlivesWhatItIsOnTest()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var transforms = entMan.System<SharedTransformSystem>();
+
+        // Each stands farther than a glow reaches from the next, and all are there as the AI wakes.
+        EntityUid apc = default, camera = default, console = default;
+        await server.WaitPost(() =>
+        {
+            Floor(entMan, map, 60);
+            apc = entMan.SpawnAttachedTo("APCBasic", At(map, 30.5f));
+            entMan.System<BatterySystem>().SetCharge(apc, 1000f);
+            camera = entMan.SpawnAttachedTo("SurveillanceCameraGeneral", At(map, 40.5f));
+            entMan.System<PowerReceiverSystem>().SetNeedsPower(camera, false);
+            console = entMan.SpawnAttachedTo(Console, At(map, 50.5f));
+            entMan.System<PowerReceiverSystem>().SetNeedsPower(console, false);
+        });
+        var brain = await WakeAi(pair, map, 60);
+        await pair.RunSeconds(3f);
+
+        EntityUid door = default;
+        await server.WaitPost(() =>
+        {
+            var doors = entMan.EntityQueryEnumerator<Content.Shared.Doors.Components.DoorComponent, TransformComponent>();
+            while (doors.MoveNext(out var uid, out _, out var xform))
+            {
+                if (xform.GridUid == map.Grid.Owner)
+                    door = uid;
+            }
+        });
+
+        foreach (var (eye, x) in new[] { (door, 21.5f), (apc, 30.5f), (camera, 40.5f) })
+        {
+            await MoveView(pair, At(map, x));
+            await server.WaitAssertion(() => Assert.That(Glows(x), Is.True, $"Precondition: {entMan.ToPrettyString(eye)} glows."));
+            await server.WaitPost(() => entMan.DeleteEntity(eye));
+            await pair.RunTicksSync(40);
+            await server.WaitAssertion(() => Assert.That(Glows(x), Is.False, $"Something deleted at {x} still glows."));
+        }
+
+        // Pulled off the ship, which no deletion tells of.
+        await MoveView(pair, At(map, 50.5f));
+        await server.WaitAssertion(() => Assert.That(Glows(50.5f), Is.True, "Precondition: the console glows."));
+        await server.WaitPost(() =>
+        {
+            transforms.Unanchor(console);
+            transforms.SetCoordinates(console, new EntityCoordinates(map.MapUid, new Vector2(0f, 60f)));
+        });
+        await pair.RunTicksSync(40);
+        await server.WaitAssertion(() => Assert.That(Glows(50.5f), Is.False, "A console off the ship still glows on it."));
+
+        // The core's own camera, and then the whole ship under it.
+        await MoveView(pair, At(map, 0.5f));
+        await server.WaitAssertion(() => Assert.That(Glows(0.5f), Is.True, "Precondition: the core glows."));
+        await server.WaitPost(() => entMan.DeleteEntity(map.Grid.Owner));
+        await pair.RunTicksSync(60);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.EntityExists(brain), Is.False, "Precondition: the AI went with its ship.");
+            Assert.That(entMan.System<WGAiSightSystem>().Reporting(map.Grid.Owner), Is.Empty);
+        });
+
+        await Finish(pair);
+        return;
+
+        bool Glows(float x)
+        {
+            var glows = entMan.EntityQueryEnumerator<PointLightComponent, MetaDataComponent, TransformComponent>();
+            while (glows.MoveNext(out _, out var meta, out var xform))
+            {
+                if (meta.EntityPrototype?.ID == "WGAiTell"
+                    && xform.ParentUid == map.Grid.Owner
+                    && MathF.Abs(xform.LocalPosition.X - x) < 1f)
+                    return true;
+            }
+
+            return false;
+        }
     }
 
     /// <summary>A hologram sees people as soon as it stands.</summary>

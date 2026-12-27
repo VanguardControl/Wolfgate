@@ -131,6 +131,7 @@ public sealed partial class WGAiSightSystem : SharedWGAiSightSystem
         base.Initialize();
         _occluderQuery = GetEntityQuery<OccluderComponent>();
 
+        SubscribeLocalEvent<EntityTerminatingEvent>(OnTerminating);
         SubscribeLocalEvent<PlayerAttachedEvent>(OnPlayerAttached);
         SubscribeLocalEvent<OccluderComponent, DoorStateChangedEvent>(OnDoorChanged);
         SubscribeLocalEvent<StationAiOverlayComponent, ComponentStartup>(OnOverlayStartup);
@@ -154,6 +155,35 @@ public sealed partial class WGAiSightSystem : SharedWGAiSightSystem
         base.Shutdown();
         _ships.Clear();
     }
+
+    /// <summary>
+    /// Forgets whatever is being deleted at once. Machines, cameras and people are kept by their entity between looks, so
+    /// nothing that asks where one is may find it still listed. A ship or an AI that goes is taken care of in the next tick.
+    /// </summary>
+    private void OnTerminating(ref EntityTerminatingEvent args)
+    {
+        if (_ships.Count == 0)
+            return;
+
+        var uid = args.Entity.Owner;
+        if (_ships.ContainsKey(uid))
+            _nextAwake = TimeSpan.Zero;
+
+        foreach (var ship in _ships.Values)
+        {
+            if (ship.Viewers.ContainsKey(uid))
+                _nextAwake = TimeSpan.Zero;
+
+            Lose(ship, uid);
+            ship.Cameras.Remove(uid);
+            ship.Map.RemoveEye(uid);
+            if (ship.People.Remove(uid))
+                _unseen.Remove(uid);
+        }
+    }
+
+    /// <summary>Whether something kept of a ship is still there and on it.</summary>
+    private bool IsAboard(ShipSight ship, EntityUid uid) => !TerminatingOrDeleted(uid) && Transform(uid).GridUid == ship.Ship;
 
     /// <summary>Turns a sense on or off. Everything starts over, so nothing of the old setting is left at a client.</summary>
     private void Switch(ref bool sense, bool on)
@@ -196,7 +226,10 @@ public sealed partial class WGAiSightSystem : SharedWGAiSightSystem
 
     private void RecheckBeside(EntityUid grid, EntityUid other)
     {
-        if (!_ships.TryGetValue(grid, out var ship) || !TryComp<MapGridComponent>(other, out var hull))
+        if (!_ships.TryGetValue(grid, out var ship)
+            || TerminatingOrDeleted(grid)
+            || TerminatingOrDeleted(other)
+            || !TryComp<MapGridComponent>(other, out var hull))
             return;
 
         var world = _transform.GetWorldMatrix(other).TransformBox(hull.LocalAABB);
@@ -488,7 +521,7 @@ public sealed partial class WGAiSightSystem : SharedWGAiSightSystem
             AddFirst(ship, viewer, news);
             AddShapes(ship, ai, viewer, news);
             UpdateTell(ship, ai, viewer);
-            if (!news.IsEmpty)
+            if (!news.IsEmpty && viewer.Session.Status == SessionStatus.InGame)
                 RaiseNetworkEvent(news, viewer.Session);
         }
 

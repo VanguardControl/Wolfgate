@@ -18,7 +18,7 @@ public sealed partial class WGAiSightSystem
     {
         // While it watches a body camera, the AI looks through none of the ship's eyes.
         var eye = _tellOn && !HasComp<RatOverwatchWatchingComponent>(ai) && TryGetView(ship, ai, out var view)
-            ? ship.Map.Nearest(view, GlowReach, viewer.GlowsAt)
+            ? NearestEye(ship, view, viewer.GlowsAt)
             : null;
         if (eye is not { } at)
         {
@@ -30,16 +30,28 @@ public sealed partial class WGAiSightSystem
             return;
         }
 
+        // The place is compared each time, as the eye can move and a ship that splits can take the glow along.
         var lit = viewer.Glow is { } glow && !TerminatingOrDeleted(glow);
-        if (lit && viewer.GlowsAt == at && Transform(at).ParentUid == ship.Ship && Transform(at).Anchored)
-            return;
-
         var place = new EntityCoordinates(ship.Ship, GlowPlace(ship, at));
         viewer.GlowsAt = at;
         if (!lit)
             viewer.Glow = SpawnAttachedTo(GlowId, place);
         else if (Transform(viewer.Glow!.Value).Coordinates != place)
             _transform.SetCoordinates(viewer.Glow!.Value, place);
+    }
+
+    /// <summary>The open eye nearest to a view. One that has left the ship since it was last looked at is shut.</summary>
+    private EntityUid? NearestEye(ShipSight ship, Vector2 view, EntityUid? keep)
+    {
+        while (ship.Map.Nearest(view, GlowReach, keep) is { } eye)
+        {
+            if (IsAboard(ship, eye))
+                return eye;
+
+            ship.Map.RemoveEye(eye);
+        }
+
+        return null;
     }
 
     /// <summary>In the middle of an eye, or in front of one on a wall.</summary>

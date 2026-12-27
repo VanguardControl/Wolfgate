@@ -293,7 +293,7 @@ public sealed partial class WGAiSightSystem
     private bool TryGetView(ShipSight ship, EntityUid ai, out Vector2 view)
     {
         view = default;
-        if (!_stationAi.TryGetCore(ai, out var core) || core.Comp?.RemoteEntity is not { } eye || TerminatingOrDeleted(eye))
+        if (TerminatingOrDeleted(ai) || !_stationAi.TryGetCore(ai, out var core) || core.Comp?.RemoteEntity is not { } eye || TerminatingOrDeleted(eye))
             return false;
 
         var at = _transform.GetMapCoordinates(eye);

@@ -27,12 +27,16 @@ public sealed class WGAiPlanMap
     {
         public readonly NavMapChunk?[] Made = new NavMapChunk?[Sides.Length + 1];
         public readonly List<Vector2> Floor = new();
+        public readonly List<Vector2> Solid = new();
         public readonly List<Vector2> Walls = new();
         public readonly List<Vector2> Doors = new();
     }
 
     private readonly Dictionary<Vector2i, Piece> _pieces = new();
     private EntityUid _ship;
+
+    /// <summary>What floor and wall are filled with: a wall far brighter than the floor, as the lines alone don't say which side is which.</summary>
+    public static (Color Floor, Color Wall) Fills(WolfgateSkin skin) => (skin.GlassRaised, skin.EdgeLight);
 
     /// <summary>Draws the plan within a box on the ship. The handle's transform has to be the ship's.</summary>
     public void Draw(DrawingHandleWorld handle, EntityUid ship, NavMapComponent plan, Box2 area, WolfgateSkin skin)
@@ -43,13 +47,15 @@ public sealed class WGAiPlanMap
             _ship = ship;
         }
 
+        var (floor, wall) = Fills(skin);
         foreach (var (at, chunk) in plan.Chunks)
         {
             if (!area.Intersects(Box2.FromDimensions(at * Size, new Vector2(Size, Size))))
                 continue;
 
             var piece = PieceOf(plan, at, chunk);
-            Draw(handle, DrawPrimitiveTopology.TriangleList, piece.Floor, skin.GlassRaised);
+            Draw(handle, DrawPrimitiveTopology.TriangleList, piece.Floor, floor);
+            Draw(handle, DrawPrimitiveTopology.TriangleList, piece.Solid, wall);
             Draw(handle, DrawPrimitiveTopology.LineList, piece.Walls, skin.Accent);
             Draw(handle, DrawPrimitiveTopology.LineList, piece.Doors, skin.AccentDim);
         }
@@ -84,44 +90,50 @@ public sealed class WGAiPlanMap
     private static void Make(NavMapComponent plan, Vector2i at, NavMapChunk chunk, Piece piece)
     {
         piece.Floor.Clear();
+        piece.Solid.Clear();
         piece.Walls.Clear();
         piece.Doors.Clear();
         for (var x = 0; x < Size; x++)
         {
+            // Floor and wall are filled in runs up a column. There is floor under a wall too, so the wall is asked about first.
             var run = 0;
+            List<Vector2>? filled = null;
             for (var y = 0; y < Size; y++)
             {
                 var tile = at * Size + new Vector2i(x, y);
                 var data = chunk.TileData[SharedNavMapSystem.GetTileIndex(new Vector2i(x, y))];
-                if ((data & SharedNavMapSystem.FloorMask) != 0)
+                var fill = (data & SharedNavMapSystem.WallMask) == SharedNavMapSystem.WallMask ? piece.Solid
+                    : (data & SharedNavMapSystem.FloorMask) != 0 ? piece.Floor
+                    : null;
+                if (fill != filled)
                 {
-                    run++;
-                }
-                else if (run > 0)
-                {
-                    AddFloor(piece.Floor, tile.X, tile.Y - run, run);
+                    if (filled != null)
+                        AddFill(filled, tile.X, tile.Y - run, run);
+                    filled = fill;
                     run = 0;
                 }
+
+                run++;
 
                 AddWall(plan, tile, data, piece.Walls);
                 AddDoor(tile, data, piece.Doors);
             }
 
-            if (run > 0)
-                AddFloor(piece.Floor, at.X * Size + x, (at.Y + 1) * Size - run, run);
+            if (filled != null)
+                AddFill(filled, at.X * Size + x, (at.Y + 1) * Size - run, run);
         }
     }
 
-    private static void AddFloor(List<Vector2> floor, int x, int y, int height)
+    private static void AddFill(List<Vector2> fill, int x, int y, int height)
     {
         var low = new Vector2(x, y);
         var high = new Vector2(x + 1, y + height);
-        floor.Add(low);
-        floor.Add(new Vector2(high.X, low.Y));
-        floor.Add(high);
-        floor.Add(low);
-        floor.Add(high);
-        floor.Add(new Vector2(low.X, high.Y));
+        fill.Add(low);
+        fill.Add(new Vector2(high.X, low.Y));
+        fill.Add(high);
+        fill.Add(low);
+        fill.Add(high);
+        fill.Add(new Vector2(low.X, high.Y));
     }
 
     /// <summary>The outline of a wall where no wall goes on, or the edge a thin window stands on.</summary>
