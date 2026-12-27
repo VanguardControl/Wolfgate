@@ -6,6 +6,7 @@ using Content.Shared.Popups;
 using Content.Shared.Shuttles.Components;
 using Content.Shared.Silicons.StationAi;
 using Robust.Shared.Configuration;
+using Robust.Shared.Map;
 
 namespace Content.Server._WG.AiCockpit;
 
@@ -19,6 +20,7 @@ public sealed partial class WGAiFreeEyeSystem : EntitySystem
     [Dependency] private MoverController _mover = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedStationAiSystem _stationAi = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
 
     public override void Initialize()
     {
@@ -50,6 +52,13 @@ public sealed partial class WGAiFreeEyeSystem : EntitySystem
             || !TryComp<InputMoverComponent>(ai, out var mover))
             return false;
 
+        // Where the view goes back to if it is let go of off the ship.
+        var eye = paused.RelayTarget;
+        var before = EnsureComp<WGAiFreeEyeComponent>(ai);
+        before.Eye = eye;
+        if (IsAboard(ai, eye))
+            before.Place = Transform(eye).Coordinates;
+
         _mover.WgReleaseHeldInput(ai);
         _mover.SetRelay(ai, paused.RelayTarget);
 
@@ -62,6 +71,7 @@ public sealed partial class WGAiFreeEyeSystem : EntitySystem
     /// <summary>Pins the view again if the AI is still at the helm. Leaving the helm has given it back for good.</summary>
     public void Pin(EntityUid ai)
     {
+        BringBack(ai);
         if (!HasComp<StationAiHeldComponent>(ai) || CompOrNull<PilotComponent>(ai)?.Console == null)
             return;
 
@@ -72,4 +82,26 @@ public sealed partial class WGAiFreeEyeSystem : EntitySystem
         mover.CanMove = false;
         Dirty(ai, mover);
     }
+
+    /// <summary>
+    /// A view let go of off the ship would stay behind as the ship flies on. It goes back to where it was before the key, or to
+    /// the core if that was off the ship too.
+    /// </summary>
+    private void BringBack(EntityUid ai)
+    {
+        if (!TryComp<WGAiFreeEyeComponent>(ai, out var before))
+            return;
+
+        var (eye, place) = (before.Eye, before.Place);
+        RemComp(ai, before);
+        if (TerminatingOrDeleted(eye) || IsAboard(ai, eye) || Transform(ai).GridUid is not { } ship)
+            return;
+
+        if (place.EntityId != ship)
+            place = _transform.WithEntityId(Transform(ai).Coordinates, ship);
+        _transform.SetCoordinates(eye, place);
+    }
+
+    /// <summary>Whether an AI's view is over its own ship.</summary>
+    private bool IsAboard(EntityUid ai, EntityUid eye) => Transform(ai).GridUid is { } ship && Transform(eye).GridUid == ship;
 }
