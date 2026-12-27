@@ -46,6 +46,9 @@ public sealed class FlightToggleTest
             looks.AddMarking(body, "BatWingsBubber", Color.White, forced: true);
 
             var light = entMan.GetComponent<UnpoweredFlashlightComponent>(body);
+            // With lazy actions on, the light's button is only made once a mind is in the body.
+            if (light.ToggleActionEntity == null)
+                entMan.System<ActionContainerSystem>().EnsureAction(body, ref light.ToggleActionEntity, light.ToggleAction);
             Press(server, body, light.ToggleActionEntity);
             Assert.That(light.LightOn, Is.True, "The light button doesn't work.");
             Press(server, body, light.ToggleActionEntity);
