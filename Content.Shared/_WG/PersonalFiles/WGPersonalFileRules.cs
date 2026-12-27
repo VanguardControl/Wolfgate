@@ -101,10 +101,10 @@ public static class WGPersonalFileRules
         return EscapeTags(Link.Replace(Printable(typed, max, lines), string.Empty).Trim(), max).Trim();
     }
 
-    /// <summary>What an entry is by now: one the player never decided on is dropped after <see cref="DecideWithin"/>.</summary>
-    public static WGFileEntryState StateAt(WGFileEntryState state, DateTime written, DateTime now)
+    /// <summary>Whether the time to decide on an entry is over. The database deletes it when it next comes across it.</summary>
+    public static bool Expired(WGFileEntryState state, DateTime written, DateTime now)
     {
-        return state == WGFileEntryState.Undecided && now - written > DecideWithin ? WGFileEntryState.Dropped : state;
+        return state == WGFileEntryState.Undecided && now - written > DecideWithin;
     }
 
     /// <summary>The part an entry goes in, whose access it takes to write it.</summary>

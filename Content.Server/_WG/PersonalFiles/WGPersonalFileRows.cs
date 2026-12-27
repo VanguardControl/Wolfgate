@@ -18,7 +18,7 @@ public sealed class WGStoredPersonalFile
     /// <summary>What the player wrote, or null for a character whose file was never touched.</summary>
     public WolfgatePersonalFile? File { get; set; }
 
-    /// <summary>Whether staff locked any file of this player, which stops them from writing in all.</summary>
+    /// <summary>Whether staff stopped this player from writing files.</summary>
     public bool Locked { get; set; }
 
     /// <summary>Oldest first.</summary>

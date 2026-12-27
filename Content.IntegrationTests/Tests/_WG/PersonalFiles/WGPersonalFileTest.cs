@@ -445,15 +445,20 @@ public sealed class WGPersonalFileTest
         // Written in a round this player had left before its end.
         var note = await db.AddPersonalFileEntryAsync(Entry(profile, "a note"));
         var charge = await db.AddPersonalFileEntryAsync(Entry(profile, "a charge", WGFileEntryKind.Charge));
-        await db.AddPersonalFileEntryAsync(Entry(profile, "too old", days: 15));
+        var old = await db.AddPersonalFileEntryAsync(Entry(profile, "too old", days: 15));
         var forged = Entry(profile, "forged");
         forged.Forged = true;
         await db.AddPersonalFileEntryAsync(forged);
 
         var own = await OwnFile(pair, Slot);
         Assert.That(own.Entries.Select(entry => entry.Text), Is.EqualTo(new[] { "a note", "a charge" }), "The list isn't what is left to decide on.");
+        Assert.That(await db.SetPersonalFileEntryStateAsync(old, WGFileEntryState.Undecided), Is.Null, "Reading the file left an expired entry in the table.");
 
         Task<WGPersonalFileResult> Decide(int id, bool keep) => Run(pair, () => files.DecideAsync(pair.Player!.UserId, id, keep));
+
+        old = await db.AddPersonalFileEntryAsync(Entry(profile, "too old as well", days: 15));
+        Assert.That(await Decide(old, true), Is.EqualTo(WGPersonalFileResult.NotFound), "An expired entry can be kept.");
+        Assert.That(await db.SetPersonalFileEntryStateAsync(old, WGFileEntryState.Undecided), Is.Null, "Deciding left an expired entry in the table.");
 
         Assert.That(await Decide(note, true), Is.EqualTo(WGPersonalFileResult.Done));
         Assert.That(await Decide(charge, false), Is.EqualTo(WGPersonalFileResult.Done));
@@ -531,7 +536,14 @@ public sealed class WGPersonalFileTest
         var profile = (await Stored(pair, Slot, file => file.File != null)).ProfileId;
 
         var seen = (await Run(pair, () => files.StaffFilesAsync(user))).Single(file => file.ProfileId == profile);
-        Assert.That(seen.File.Texts[WGFileKind.Private], Is.EqualTo("private text"), "Staff don't see every part.");
+        Assert.That(seen.File.Texts.Keys, Is.EquivalentTo(new[] { WGFileKind.Personnel, WGFileKind.Medical, WGFileKind.Security }), "Staff don't get the parts they may read.");
+        Assert.That(seen.PrivateHidden, "Staff aren't told that there is a Private part.");
+        Assert.That(await Run(pair, () => files.StaffRemoveTextAsync(user, profile, WGFileTextRef.Of(WGFileKind.Private), "test")), Is.False);
+
+        await pair.Server.WaitPost(() => pair.Server.CfgMan.SetCVar(WGPersonalFileCVars.StaffPrivate, true));
+        seen = (await Run(pair, () => files.StaffFilesAsync(user))).Single(file => file.ProfileId == profile);
+        Assert.That(seen.File.Texts[WGFileKind.Private], Is.EqualTo("private text"), "The switch doesn't show staff the Private part.");
+        Assert.That(seen.PrivateHidden, Is.False);
 
         Assert.That(await Run(pair, () => files.StaffRemoveTextAsync(user, profile, WGFileTextRef.Of(WGFileKind.Medical), "test")));
         Assert.That(await Run(pair, () => files.StaffRemoveTextAsync(user, profile, WGFileTextRef.Of(Birthplace), "test")));
@@ -550,7 +562,8 @@ public sealed class WGPersonalFileTest
         await pair.RunTicksSync(30);
         Assert.That((await Stored(pair, Slot, _ => true)).File!.Medical, Is.Empty, "A locked file was written.");
 
-        // A new character is no way around it.
+        // Neither a new character nor deleting the old one is a way around it.
+        await pair.Server.ResolveDependency<IServerDbManager>().SaveCharacterSlotAsync(user, null, Slot);
         var slot = await FreeSlot(pair);
         await SaveCharacter(pair, slot, Character("Fresh Start"));
         await SaveFile(pair, slot, "Fresh Start", Written());

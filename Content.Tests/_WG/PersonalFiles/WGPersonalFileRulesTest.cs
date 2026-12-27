@@ -27,6 +27,11 @@ public sealed class WGPersonalFileRulesTest : ContentUnitTest
   maxLength: 20
 
 - type: wgFilePrompt
+  id: WGTestFileSecret
+  file: Private
+  label: wg-test
+
+- type: wgFilePrompt
   id: WGTestFileWishes
   file: Medical
   label: wg-test
@@ -190,14 +195,14 @@ public sealed class WGPersonalFileRulesTest : ContentUnitTest
     }
 
     [Test]
-    public void AnUndecidedEntryIsDroppedAfterTwoWeeks()
+    public void AnUndecidedEntryExpiresAfterTwoWeeks()
     {
         var written = new DateTime(2026, 12, 1, 12, 0, 0, DateTimeKind.Utc);
         Assert.Multiple(() =>
         {
-            Assert.That(WGPersonalFileRules.StateAt(WGFileEntryState.Undecided, written, written.AddDays(14)), Is.EqualTo(WGFileEntryState.Undecided));
-            Assert.That(WGPersonalFileRules.StateAt(WGFileEntryState.Undecided, written, written.AddDays(14.1)), Is.EqualTo(WGFileEntryState.Dropped));
-            Assert.That(WGPersonalFileRules.StateAt(WGFileEntryState.Kept, written, written.AddDays(400)), Is.EqualTo(WGFileEntryState.Kept));
+            Assert.That(WGPersonalFileRules.Expired(WGFileEntryState.Undecided, written, written.AddDays(14)), Is.False);
+            Assert.That(WGPersonalFileRules.Expired(WGFileEntryState.Undecided, written, written.AddDays(14.1)), Is.True);
+            Assert.That(WGPersonalFileRules.Expired(WGFileEntryState.Kept, written, written.AddDays(400)), Is.False);
         });
     }
 
@@ -276,6 +281,39 @@ public sealed class WGPersonalFileRulesTest : ContentUnitTest
         Assert.That(read.Answers, Is.Empty, "What can't be read is empty.");
         Assert.That(read.Facts, Is.Empty, "An unknown fact is left out.");
         Assert.That(read.Texts, Has.Count.EqualTo(2), "The rest is still there.");
+    }
+
+    [Test]
+    public void TheLogNeverQuotesThePrivatePart()
+    {
+        var before = Full();
+        before.Answers["WGTestFileSecret"] = "old secret";
+        before.Answers["WGTestFileGone"] = "old mystery";
+        var after = Full();
+        after.Texts[WGFileKind.Private] = "It was him.";
+        after.Texts[WGFileKind.Medical] = "Healed.";
+        after.Answers["WGTestFileSecret"] = "new secret";
+
+        var changes = WGPersonalFileChanges.Describe(before, after, _proto);
+        Assert.That(changes, Is.EquivalentTo(new[]
+        {
+            "Medical: \"Healed.\"",
+            "Private: changed, private",
+            "WGTestFileSecret: changed, private",
+            "WGTestFileGone: changed, private",
+        }));
+        Assert.That(WGPersonalFileChanges.Describe(after, after, _proto), Is.Empty);
+    }
+
+    [Test]
+    public void ThePrivatePartCanBeTakenOutWhole()
+    {
+        var file = Full();
+        file.Answers["WGTestFileSecret"] = "a secret";
+        Assert.That(WGPersonalFileChanges.TakePrivate(file, _proto), Is.True);
+        Assert.That(file.Texts.Keys, Is.EqualTo(new[] { WGFileKind.Medical }));
+        Assert.That(file.Answers.Keys.Select(prompt => prompt.Id), Is.EquivalentTo(new[] { "WGTestFileBirthplace", "WGTestFileWishes" }));
+        Assert.That(WGPersonalFileChanges.TakePrivate(file, _proto), Is.False, "There is nothing private left.");
     }
 
     [Test]

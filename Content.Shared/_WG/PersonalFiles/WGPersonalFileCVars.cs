@@ -26,6 +26,10 @@ public sealed class WGPersonalFileCVars
     public static readonly CVarDef<bool> Broker =
         CVarDef.Create("wg.files.broker", true, CVar.SERVER | CVar.REPLICATED);
 
+    /// <summary>Whether staff can read and take out what is in the Private part. Off, they only learn that there is something.</summary>
+    public static readonly CVarDef<bool> StaffPrivate =
+        CVarDef.Create("wg.files.staff_private", false, CVar.SERVERONLY);
+
     /// <summary>The most letters in the free text of one part of a file.</summary>
     public static readonly CVarDef<int> MaxLength =
         CVarDef.Create("wg.files.max_length", 4000, CVar.SERVER | CVar.REPLICATED);

@@ -12,19 +12,35 @@ namespace Content.Server._WG.PersonalFiles;
 // For staff. Whoever calls these checks that the caller is allowed to, as the frame of the Player Panel does.
 public sealed partial class WGPersonalFileSystem
 {
-    /// <summary>The files of all of a player's characters: every part, the Private one included, and every entry.</summary>
+    /// <summary>
+    /// The files of all of a player's characters with every entry. The Private part is in them only while
+    /// <see cref="WGPersonalFileCVars.StaffPrivate"/> is on; otherwise a file says no more than that it has one.
+    /// </summary>
     public async Task<List<WGStaffFile>> StaffFilesAsync(NetUserId user)
     {
-        var now = DateTime.UtcNow;
-        var stored = await _db.GetPlayerPersonalFilesAsync(user.UserId);
-        return stored.Select(file => new WGStaffFile(file.ProfileId, file.Slot, file.Name, WGPersonalFileRows.FromRow(file.File), file.Locked,
-            file.Entries.Select(entry => new WGStaffFileEntry(ToEntry(entry),
-                WGPersonalFileRules.StateAt((WGFileEntryState) entry.State, entry.Time, now))).ToList())).ToList();
+        var stored = await InTurn(user, () => _db.GetPlayerPersonalFilesAsync(user.UserId));
+        var files = new List<WGStaffFile>();
+        foreach (var row in stored)
+        {
+            var file = WGPersonalFileRows.FromRow(row.File);
+            var hidden = !_cfg.GetCVar(WGPersonalFileCVars.StaffPrivate) && WGPersonalFileChanges.TakePrivate(file, _proto);
+            files.Add(new WGStaffFile(row.ProfileId, row.Slot, row.Name, file, hidden, row.Locked,
+                row.Entries.Select(entry => new WGStaffFileEntry(ToEntry(entry), (WGFileEntryState) entry.State)).ToList()));
+        }
+
+        return files;
     }
 
-    /// <summary>Takes one text out of a file, in the database and in every side's copy this round. False when it wasn't there.</summary>
+    /// <summary>
+    /// Takes one text out of a file, in the database and in every side's copy this round. False when it wasn't there, or is private
+    /// and staff can't read that.
+    /// </summary>
     public async Task<bool> StaffRemoveTextAsync(NetUserId user, int profileId, WGFileTextRef text, string staff)
     {
+        var isPrivate = WGPersonalFileChanges.IsPrivate(text, _proto);
+        if (isPrivate && !_cfg.GetCVar(WGPersonalFileCVars.StaffPrivate))
+            return false;
+
         var removed = await InTurn<string?>(user, async () =>
         {
             var stored = (await _db.GetPlayerPersonalFilesAsync(user.UserId)).FirstOrDefault(file => file.ProfileId == profileId);
@@ -36,7 +52,7 @@ public sealed partial class WGPersonalFileSystem
                 return null;
 
             await _db.ReplacePersonalFileAsync(WGPersonalFileRows.ToRow(profileId, file));
-            return $"{stored.Name}: {taken}";
+            return isPrivate ? $"{stored.Name}: a private text" : $"{stored.Name}: {taken}";
         });
         if (removed == null)
             return false;
@@ -77,12 +93,15 @@ public sealed partial class WGPersonalFileSystem
         return true;
     }
 
-    /// <summary>Stops a player from writing in the files of all of their characters, or lets them again. What is there stays.</summary>
+    /// <summary>
+    /// Stops a player from writing files, for the characters they have and any they make later, or lets them again. What is there
+    /// stays.
+    /// </summary>
     public async Task StaffLockAsync(NetUserId user, bool locked, string staff)
     {
         await InTurn(user, async () =>
         {
-            await _db.LockPersonalFilesAsync(user.UserId, locked);
+            await _db.LockPersonalFilesAsync(user.UserId, locked, staff);
             return true;
         });
 
@@ -91,7 +110,7 @@ public sealed partial class WGPersonalFileSystem
     }
 
     /// <summary>
-    /// What happened to a player's files, newest first: their own changes with the new text, who opened them and wrote in them, and
+    /// What happened to a player's files, newest first: their own changes with the new text but for the Private part, who opened them and wrote in them, and
     /// what staff did. It includes what the player did to the files of others.
     /// </summary>
     public Task<List<SharedAdminLog>> StaffHistoryAsync(NetUserId user, int most = 200)
@@ -124,7 +143,9 @@ public sealed partial class WGPersonalFileSystem
 }
 
 /// <summary>A character's file as staff see it.</summary>
-public sealed record WGStaffFile(int ProfileId, int Slot, string Name, WGPersonalFileData File, bool Locked, List<WGStaffFileEntry> Entries);
+/// <param name="PrivateHidden">Whether there is something in the Private part that staff aren't shown.</param>
+/// <param name="Locked">Whether the player can't write files, for any character.</param>
+public sealed record WGStaffFile(int ProfileId, int Slot, string Name, WGPersonalFileData File, bool PrivateHidden, bool Locked, List<WGStaffFileEntry> Entries);
 
 /// <summary>An entry with the account that wrote it, and what became of it.</summary>
 public sealed record WGStaffFileEntry(WGRoundEntry Entry, WGFileEntryState State);

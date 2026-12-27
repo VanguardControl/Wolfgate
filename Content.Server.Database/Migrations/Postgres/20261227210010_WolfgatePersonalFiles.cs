@@ -25,7 +25,6 @@ namespace Content.Server.Database.Migrations.Postgres
                     facts = table.Column<string>(type: "text", nullable: false),
                     sides = table.Column<string>(type: "text", nullable: false),
                     card = table.Column<string>(type: "text", nullable: false),
-                    locked = table.Column<bool>(type: "boolean", nullable: false),
                     updated_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
                 },
                 constraints: table =>
@@ -68,6 +67,19 @@ namespace Content.Server.Database.Migrations.Postgres
                         onDelete: ReferentialAction.Cascade);
                 });
 
+            migrationBuilder.CreateTable(
+                name: "wolfgate_personal_file_lock",
+                columns: table => new
+                {
+                    player_user_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    locked_by = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
+                    locked_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_wolfgate_personal_file_lock", x => x.player_user_id);
+                });
+
             migrationBuilder.CreateIndex(
                 name: "IX_wolfgate_personal_file_entry_profile_id",
                 table: "wolfgate_personal_file_entry",
@@ -82,6 +94,9 @@ namespace Content.Server.Database.Migrations.Postgres
 
             migrationBuilder.DropTable(
                 name: "wolfgate_personal_file_entry");
+
+            migrationBuilder.DropTable(
+                name: "wolfgate_personal_file_lock");
         }
     }
 }

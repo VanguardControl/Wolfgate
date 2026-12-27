@@ -119,17 +119,15 @@ public sealed partial class WGPersonalFileSystem
             return new WGPersonalFileEvent(slot, WGPersonalFileResult.Failed, null, false, new());
         }
 
-        var now = DateTime.UtcNow;
         var running = RunningRound();
         var entries = new List<WGFileEntryView>();
         foreach (var row in stored?.Entries ?? new())
         {
-            var state = WGPersonalFileRules.StateAt((WGFileEntryState) row.State, row.Time, now);
-            if (row.Forged || row.RoundId == running || state is not (WGFileEntryState.Undecided or WGFileEntryState.Kept))
+            if (row.Forged || row.RoundId == running)
                 continue;
 
             entries.Add(new WGFileEntryView(row.Id, (WGFileEntryKind) row.Kind, row.Side, row.Text, row.AuthorName, row.AuthorTitle,
-                Dated(row.Side, row.Time), state));
+                Dated(row.Side, row.Time), (WGFileEntryState) row.State));
         }
 
         var file = _waiting.GetValueOrDefault((user, slot))?.File ?? WGPersonalFileRows.FromRow(stored?.File);
@@ -257,41 +255,12 @@ public sealed partial class WGPersonalFileSystem
     /// <summary>Logs each text that changed as it is now. The older logs are the only record of what stood there before.</summary>
     private void LogChanges(NetUserId user, WGStoredPersonalFile stored, WGPersonalFileData before, WGPersonalFileData after)
     {
-        var changes = new List<string>();
-        foreach (var kind in WGPersonalFileRules.Kinds)
-        {
-            Note(kind.ToString(), before.Texts.GetValueOrDefault(kind), after.Texts.GetValueOrDefault(kind));
-        }
+        var changes = WGPersonalFileChanges.Describe(before, after, _proto);
+        if (changes.Count == 0)
+            return;
 
-        foreach (var prompt in before.Answers.Keys.Union(after.Answers.Keys))
-        {
-            Note(prompt.Id, before.Answers.GetValueOrDefault(prompt), after.Answers.GetValueOrDefault(prompt));
-        }
-
-        foreach (var fact in WGPersonalFileRules.Facts)
-        {
-            Note(fact.ToString(), Stated(before, fact), Stated(after, fact));
-        }
-
-        Note("Sides", string.Join(", ", before.Sides.Select(side => side.Id).Order()), string.Join(", ", after.Sides.Select(side => side.Id).Order()));
-        if (changes.Count > 0)
-        {
-            var text = string.Join("\n", changes);
-            _adminLog.Add(LogType.WGPersonalFile, LogImpact.Low, $"{Account(user):player} changed the file of {stored.Name}, slot {stored.Slot}: {text}");
-        }
-
-        return;
-
-        void Note(string what, string? old, string? now)
-        {
-            if ((old ?? string.Empty) != (now ?? string.Empty))
-                changes.Add($"{what}: \"{now}\"");
-        }
-
-        static string Stated(WGPersonalFileData file, WGFileFact fact)
-        {
-            return file.Facts.TryGetValue(fact, out var line) ? $"{line.Statement} {line.Words}" : string.Empty;
-        }
+        var text = string.Join("\n", changes);
+        _adminLog.Add(LogType.WGPersonalFile, LogImpact.Low, $"{Account(user):player} changed the file of {stored.Name}, slot {stored.Slot}: {text}");
     }
 
     /// <summary>Runs database work on a player's files after their earlier work, whether that succeeded or not.</summary>

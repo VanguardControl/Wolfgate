@@ -32,7 +32,7 @@ public sealed class RollbackCoverageTest
         "server_ban_exemption", "server_ban_hit", "server_role_ban", "server_role_unban", "server_unban",
         "uploaded_resource_log", "whitelist", "wolfgate_admin_observer", "wolfgate_ahelp_message",
         "wolfgate_ahelp_ticket", "wolfgate_body_rig_sharing_ban", "wolfgate_company_notice",
-        "wolfgate_player_position",
+        "wolfgate_personal_file_lock", "wolfgate_player_position",
 
         // Counts of what weapons did in fights. No row belongs to a player or says who fought.
         "wolfgate_balance_fight",

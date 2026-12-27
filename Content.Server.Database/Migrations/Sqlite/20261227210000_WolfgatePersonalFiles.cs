@@ -24,7 +24,6 @@ namespace Content.Server.Database.Migrations.Sqlite
                     facts = table.Column<string>(type: "TEXT", nullable: false),
                     sides = table.Column<string>(type: "TEXT", nullable: false),
                     card = table.Column<string>(type: "TEXT", nullable: false),
-                    locked = table.Column<bool>(type: "INTEGER", nullable: false),
                     updated_at = table.Column<DateTime>(type: "TEXT", nullable: false)
                 },
                 constraints: table =>
@@ -67,6 +66,19 @@ namespace Content.Server.Database.Migrations.Sqlite
                         onDelete: ReferentialAction.Cascade);
                 });
 
+            migrationBuilder.CreateTable(
+                name: "wolfgate_personal_file_lock",
+                columns: table => new
+                {
+                    player_user_id = table.Column<Guid>(type: "TEXT", nullable: false),
+                    locked_by = table.Column<string>(type: "TEXT", maxLength: 64, nullable: false),
+                    locked_at = table.Column<DateTime>(type: "TEXT", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_wolfgate_personal_file_lock", x => x.player_user_id);
+                });
+
             migrationBuilder.CreateIndex(
                 name: "IX_wolfgate_personal_file_entry_profile_id",
                 table: "wolfgate_personal_file_entry",
@@ -81,6 +93,9 @@ namespace Content.Server.Database.Migrations.Sqlite
 
             migrationBuilder.DropTable(
                 name: "wolfgate_personal_file_entry");
+
+            migrationBuilder.DropTable(
+                name: "wolfgate_personal_file_lock");
         }
     }
 }

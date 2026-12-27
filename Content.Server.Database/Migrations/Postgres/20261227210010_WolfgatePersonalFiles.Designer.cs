@@ -4024,10 +4024,6 @@ namespace Content.Server.Database.Migrations.Postgres
                         .HasColumnType("text")
                         .HasColumnName("facts");
 
-                    b.Property<bool>("Locked")
-                        .HasColumnType("boolean")
-                        .HasColumnName("locked");
-
                     b.Property<string>("Medical")
                         .IsRequired()
                         .HasColumnType("text")
@@ -4130,6 +4126,29 @@ namespace Content.Server.Database.Migrations.Postgres
                     b.HasIndex("ProfileId");
 
                     b.ToTable("wolfgate_personal_file_entry", (string)null);
+                });
+
+            modelBuilder.Entity("Content.Server.Database.WolfgatePersonalFileLock", b =>
+                {
+                    b.Property<Guid>("PlayerUserId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("player_user_id");
+
+                    b.Property<DateTime>("LockedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("locked_at");
+
+                    b.Property<string>("LockedBy")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("locked_by");
+
+                    b.HasKey("PlayerUserId")
+                        .HasName("PK_wolfgate_personal_file_lock");
+
+                    b.ToTable("wolfgate_personal_file_lock", (string)null);
                 });
 
             modelBuilder.Entity("Content.Server.Database.WolfgatePhoto", b =>

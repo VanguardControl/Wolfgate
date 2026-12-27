@@ -9,21 +9,21 @@ public partial interface IServerDbManager
 {
     /// <summary>
     /// The file of the character in a slot with the entries that are kept or still to decide on, or null when no character is
-    /// saved there.
+    /// saved there. Entries whose time to decide is over are deleted.
     /// </summary>
     Task<WGStoredPersonalFile?> GetPersonalFileAsync(Guid user, int slot, CancellationToken cancel = default);
 
     /// <summary>The files of all of a player's characters with every entry, for staff.</summary>
     Task<List<WGStoredPersonalFile>> GetPlayerPersonalFilesAsync(Guid user, CancellationToken cancel = default);
 
-    /// <summary>Saves what a player wrote for a character, unless staff locked any of their files.</summary>
+    /// <summary>Saves what a player wrote for a character, unless staff don't let them.</summary>
     Task<WGPersonalFileResult> SavePersonalFileAsync(Guid user, WolfgatePersonalFile file, CancellationToken cancel = default);
 
-    /// <summary>Replaces the texts of a file for staff, whether or not it is locked.</summary>
+    /// <summary>Replaces the texts of a file for staff, whether or not the player is locked.</summary>
     Task ReplacePersonalFileAsync(WolfgatePersonalFile file, CancellationToken cancel = default);
 
-    /// <summary>Locks or unlocks the files of all of a player's characters.</summary>
-    Task LockPersonalFilesAsync(Guid user, bool locked, CancellationToken cancel = default);
+    /// <summary>Stops an account from writing files for any character it has or makes, or lets it again.</summary>
+    Task LockPersonalFilesAsync(Guid user, bool locked, string staff, CancellationToken cancel = default);
 
     /// <summary>Adds an entry to a character's file and returns its number.</summary>
     Task<int> AddPersonalFileEntryAsync(WolfgatePersonalFileEntry entry, CancellationToken cancel = default);
@@ -61,10 +61,10 @@ public sealed partial class ServerDbManager
         return RunDbCommand(() => _db.ReplacePersonalFileAsync(file, cancel));
     }
 
-    public Task LockPersonalFilesAsync(Guid user, bool locked, CancellationToken cancel = default)
+    public Task LockPersonalFilesAsync(Guid user, bool locked, string staff, CancellationToken cancel = default)
     {
         DbWriteOpsMetric.Inc();
-        return RunDbCommand(() => _db.LockPersonalFilesAsync(user, locked, cancel));
+        return RunDbCommand(() => _db.LockPersonalFilesAsync(user, locked, staff, cancel));
     }
 
     public Task<int> AddPersonalFileEntryAsync(WolfgatePersonalFileEntry entry, CancellationToken cancel = default)

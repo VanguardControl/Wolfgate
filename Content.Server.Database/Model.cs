@@ -90,6 +90,7 @@ namespace Content.Server.Database
         // WOLFGATE(PersonalFiles) START: what is on file about a character, and what others wrote in it
         public DbSet<WolfgatePersonalFile> WolfgatePersonalFile { get; set; } = null!;
         public DbSet<WolfgatePersonalFileEntry> WolfgatePersonalFileEntry { get; set; } = null!;
+        public DbSet<WolfgatePersonalFileLock> WolfgatePersonalFileLock { get; set; } = null!;
         // WOLFGATE END
         public DbSet<WolfgatePainting> WolfgatePainting { get; set; } = null!; // WOLFGATE(Paintings): the art catalogue
         public DbSet<WolfgatePowderCreation> WolfgatePowderCreation { get; set; } = null!; // WOLFGATE(PowderToy): creations in the shared gallery
@@ -2872,9 +2873,6 @@ namespace Content.Server.Database
         [Required]
         public string Card { get; set; } = "";
 
-        /// <summary>Staff took away the player's right to write files.</summary>
-        public bool Locked { get; set; }
-
         public DateTime UpdatedAt { get; set; }
     }
 
@@ -2916,6 +2914,19 @@ namespace Content.Server.Database
 
         /// <summary>It was forged, and is never offered to the player to keep.</summary>
         public bool Forged { get; set; }
+    }
+
+    /// <summary>A player staff don't let write files, for any character they have or make.</summary>
+    public class WolfgatePersonalFileLock
+    {
+        [Key]
+        public Guid PlayerUserId { get; set; }
+
+        /// <summary>The name of the admin.</summary>
+        [Required, MaxLength(64)]
+        public string LockedBy { get; set; } = "";
+
+        public DateTime LockedAt { get; set; }
     }
     // WOLFGATE END
 
