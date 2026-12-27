@@ -1,15 +1,20 @@
 #nullable enable
 using Content.Client._WG.GameHub;
 using Content.Client._WG.JoinQueue;
+using Content.Client._WG.PowderToy;
+using Content.Shared._WG.GameHub;
 using Content.Shared.CCVar;
 using Robust.Client.State;
+using Robust.Client.UserInterface;
+using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Configuration;
+using Robust.Shared.Localization;
 using Robust.Shared.Network;
 using ServerQueue = Content.Server._WG.JoinQueue.JoinQueueManager;
 
 namespace Content.IntegrationTests.Tests._WG.JoinQueue;
 
-/// <summary>A player waiting in the join queue can fetch the Freedoom data its arcade buttons need.</summary>
+/// <summary>A player waiting in the join queue has a button for every game and can fetch the data Freedoom needs.</summary>
 [TestFixture]
 [TestOf(typeof(JoinQueueScreen))]
 public sealed class JoinQueueArcadeTest
@@ -42,6 +47,24 @@ public sealed class JoinQueueArcadeTest
         await server.WaitAssertion(() => Assert.That(server.ResolveDependency<ServerQueue>().WaitingCount, Is.EqualTo(1)));
         await client.WaitAssertion(() => Assert.That(states.CurrentState, Is.TypeOf<JoinQueueState>()));
 
+        await client.WaitAssertion(() =>
+        {
+            var ui = client.ResolveDependency<IUserInterfaceManager>();
+            var shown = Below(ui.StateRoot).OfType<Button>().Select(button => button.Text).ToList();
+            foreach (var game in client.ProtoMan.EnumeratePrototypes<WGGamePrototype>())
+            {
+                Assert.That(shown, Does.Contain(Loc.GetString("join-queue-arcade-play", ("game", Loc.GetString(game.Name)))),
+                    $"The queue doesn't offer {game.ID}.");
+            }
+
+            var toy = Loc.GetString("join-queue-arcade-play", ("game", Loc.GetString(client.ProtoMan.Index<WGGamePrototype>(WGGameHubSystem.PowderToyGame).Name)));
+            Assert.That(shown, Does.Contain(toy));
+            client.System<WGGameHubSystem>().Launch(WGGameHubSystem.PowderToyGame, null);
+            var window = ui.WindowRoot.Children.OfType<PowderToyWindow>().SingleOrDefault();
+            Assert.That(window, Is.Not.Null, "The Powder Toy doesn't open in the queue.");
+            window!.Close();
+        });
+
         await client.WaitPost(() => client.System<WGGameHubSystem>().RequestManifest(WGGameHubSystem.DoomGame));
         // The server hashes the whole data file on a worker thread, which takes wall-clock time that ticks don't measure;
         // a busy CI runner can need several seconds.
@@ -66,5 +89,10 @@ public sealed class JoinQueueArcadeTest
             cfg.SetCVar(CCVars.AdminBypassMaxPlayers, bypass);
         });
         await pair.CleanReturnAsync();
+    }
+
+    private static IEnumerable<Control> Below(Control root)
+    {
+        return root.Children.SelectMany(child => Below(child).Prepend(child));
     }
 }
