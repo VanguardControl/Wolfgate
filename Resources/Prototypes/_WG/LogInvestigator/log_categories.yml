@@ -174,7 +174,9 @@
   order: 90
   types:
   - AdminMessage
+  - WGPlayerPanel
   - AdminCommands
+  - WGFactionLock
   - WGMentor
   - WGMentorHelp
 
