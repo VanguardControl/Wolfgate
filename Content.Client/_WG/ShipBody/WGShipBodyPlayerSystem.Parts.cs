@@ -32,7 +32,7 @@ public sealed partial class WGShipBodyPlayerSystem
     private const float LeafMove = 2f / 32f;
     private const float ShiverSpeed = 12f;
 
-    private const float GlowEnergy = 1.6f;
+    private const float GlowEnergy = 5f;
 
     private readonly Dictionary<EntityUid, WGShipWant> _lampsUnder = new();
     private readonly Dictionary<EntityUid, WGShipWant> _lampsOver = new();
