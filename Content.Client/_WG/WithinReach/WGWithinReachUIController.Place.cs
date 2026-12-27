@@ -7,6 +7,7 @@ using Content.Client.UserInterface.Systems.Alerts.Widgets;
 using Content.Client.UserInterface.Systems.Hotbar.Widgets;
 using Content.Client.UserInterface.Systems.Inventory.Widgets;
 using Content.Client.UserInterface.Systems.MenuBar.Widgets;
+using Content.Client.UserInterface.Systems.Storage.Controls;
 using Content.Shared._WG.WithinReach;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
@@ -18,6 +19,7 @@ public sealed partial class WGWithinReachUIController
 {
     private readonly List<UIBox2> _hud = new();
     private readonly List<UIBox2> _storages = new();
+    private readonly List<UIBox2> _floating = new();
     private WGReachTab? _tab;
     private bool _pinned;
 
@@ -30,6 +32,7 @@ public sealed partial class WGWithinReachUIController
     private void ShowWindow(WGWithinReachWindow window)
     {
         Float(window);
+        window.PlacedAt = null;
         PlaceWindow(window);
 
         // Beside the pointer once, as it opens. It stays there then, or where the player drags it.
@@ -56,12 +59,51 @@ public sealed partial class WGWithinReachUIController
                 return;
 
             case WGReachWhere.Drawer:
-                PlaceDrawer(window);
-                return;
+                if (MayMove(window))
+                    PlaceDrawer(window);
+                break;
 
             default:
-                PlaceTray(window);
+                if (MayMove(window))
+                    PlaceTray(window);
+                break;
+        }
+
+        KeepBelowBags(window);
+    }
+
+    /// <summary>Whether the window may change its place: not under the pointer, unless it isn't whole on the screen.</summary>
+    private bool MayMove(WGWithinReachWindow window)
+    {
+        if (window.PlacedAt is not { } box || !WGReachLayout.OnScreen(box.TopLeft, box.Size, UIManager.WindowRoot.Size).EqualsApprox(box.TopLeft))
+            return true;
+
+        for (var control = UIManager.CurrentlyHovered; control != null; control = control.Parent)
+        {
+            if (control == window)
+                return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>Puts the window under the storage windows it covers, which is only when there was no free place.</summary>
+    private void KeepBelowBags(WGWithinReachWindow window)
+    {
+        if (window.PlacedAt is not { } box)
+            return;
+
+        foreach (var child in UIManager.WindowRoot.Children)
+        {
+            // In order from the back, so the first is the lowest.
+            if (child == window)
                 return;
+
+            if (child is not StorageWindow { Visible: true } || !WGReachLayout.Overlap(box, RectOf(child)))
+                continue;
+
+            window.SetPositionInParent(child.GetPositionInParent());
+            return;
         }
     }
 
@@ -78,7 +120,7 @@ public sealed partial class WGWithinReachUIController
             hands = area.Bottom - 90;
         }
 
-        PlaceAt(window, WGReachLayout.Tray(area, hands, _storages, _hud));
+        PlaceAt(window, WGReachLayout.Tray(area, hands, _storages, _floating, _hud));
     }
 
     private void PlaceDrawer(WGWithinReachWindow window)
@@ -89,6 +131,7 @@ public sealed partial class WGWithinReachUIController
             area = UIBox2.FromDimensions(Vector2.Zero, UIManager.WindowRoot.Size);
 
         _hud.AddRange(_storages);
+        _hud.AddRange(_floating);
         PlaceAt(window, WGReachLayout.Drawer(area, _hud));
     }
 
@@ -100,6 +143,7 @@ public sealed partial class WGWithinReachUIController
     {
         _hud.Clear();
         _storages.Clear();
+        _floating.Clear();
         area = default;
         hands = 0f;
         if (UIManager.GetActiveUIWidgetOrNull<HotbarGui>() is not { VisibleInTree: true, HandContainer.Parent: { } row } hotbar)
@@ -111,6 +155,14 @@ public sealed partial class WGWithinReachUIController
         AddStorages(hotbar.SingleStorageContainer);
         AddStorages(hotbar.LeftStorageContainer);
         AddStorages(hotbar.RightStorageContainer);
+
+        // With docking off, as it is by default, bags open as windows wherever the player had them last.
+        foreach (var child in UIManager.WindowRoot.Children)
+        {
+            if (child is StorageWindow { Visible: true })
+                _floating.Add(RectOf(child));
+        }
+
         return true;
     }
 
@@ -118,11 +170,16 @@ public sealed partial class WGWithinReachUIController
     {
         foreach (var storage in container.Children)
         {
-            // One that got less room than it asks for is drawn at its own size all the same.
-            var size = Vector2.Max(storage.Size, storage.DesiredSize);
-            if (storage.Visible && size.Y > 1)
-                _storages.Add(UIBox2.FromDimensions(storage.GlobalPosition, size));
+            var box = RectOf(storage);
+            if (storage.Visible && box.Height > 1)
+                _storages.Add(box);
         }
+    }
+
+    /// <summary>Where a control is drawn. One that got less room than it asks for is drawn at its own size all the same.</summary>
+    private static UIBox2 RectOf(Control control)
+    {
+        return UIBox2.FromDimensions(control.GlobalPosition, Vector2.Max(control.Size, control.DesiredSize));
     }
 
     /// <summary>

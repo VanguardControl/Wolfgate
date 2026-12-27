@@ -50,6 +50,61 @@ public static class WGReachLayout
         return new UIBox2(left, MathF.Max(area.Top, bottom - MinHeight), left + width, bottom);
     }
 
+    /// <summary>
+    /// The window above the hands, moved off the storage windows that float on the screen: beside those in its way, or else
+    /// over them. If there is no such place it stays where it would be without them.
+    /// </summary>
+    public static UIBox2 Tray(UIBox2 area, float hands, IReadOnlyList<UIBox2> storages, IReadOnlyList<UIBox2> floating,
+        IReadOnlyList<UIBox2> hud)
+    {
+        var home = Tray(area, hands, storages, hud);
+        var box = home;
+        var inTheWay = new List<UIBox2>(storages);
+
+        // A new place can be in the way of the next window, so each of them gets its turn.
+        for (var i = 0; i <= floating.Count; i++)
+        {
+            var before = inTheWay.Count;
+            var bottom = hands - Gap;
+            foreach (var window in floating)
+            {
+                if (Overlap(box, window) && !inTheWay.Contains(window))
+                    inTheWay.Add(window);
+            }
+
+            if (inTheWay.Count == before)
+                return Overlaps(box, floating) ? home : box;
+
+            foreach (var window in inTheWay)
+            {
+                bottom = MathF.Min(bottom, window.Top - Gap);
+            }
+
+            if ((Beside(area, hands - Gap, inTheWay, hud) ?? InTheMiddle(area, bottom, hud)) is not { } next)
+                return home;
+
+            box = next;
+        }
+
+        return Overlaps(box, floating) ? home : box;
+    }
+
+    public static bool Overlap(UIBox2 a, UIBox2 b)
+    {
+        return a.Left < b.Right && b.Left < a.Right && a.Top < b.Bottom && b.Top < a.Bottom;
+    }
+
+    private static bool Overlaps(UIBox2 box, IReadOnlyList<UIBox2> others)
+    {
+        foreach (var other in others)
+        {
+            if (Overlap(box, other))
+                return true;
+        }
+
+        return false;
+    }
+
     private static UIBox2? InTheMiddle(UIBox2 area, float bottom, IReadOnlyList<UIBox2> hud)
     {
         var middle = area.Center.X;

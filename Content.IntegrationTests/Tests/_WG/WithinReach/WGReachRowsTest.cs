@@ -158,6 +158,19 @@ public sealed class WGReachRowsTest
             });
         }
 
+        // Windows of bags that the player put somewhere: on the left, in the middle, and one that leaves no place.
+        var left = UIBox2.FromDimensions(new Vector2(width * 0.25f - 115, height / 2f - 60), new Vector2(230, 120));
+        var middle = UIBox2.FromDimensions(new Vector2(width / 2f - 115, hands.Top - 200), new Vector2(230, 120));
+        foreach (var floating in new[] { new List<UIBox2> { left }, new List<UIBox2> { middle } })
+        {
+            var tray = WGReachLayout.Tray(area, hands.Top, none, floating, hud);
+            Assert.That(floating.Any(window => Overlap(tray, window)), Is.False, $"The tray {tray} covers {floating[0]}.");
+            Assert.That(Overlap(tray, hands), Is.False);
+        }
+
+        var all = new List<UIBox2> { area };
+        Assert.That(WGReachLayout.Tray(area, hands.Top, none, all, hud), Is.EqualTo(WGReachLayout.Tray(area, hands.Top, none, hud)));
+
         hud.Add(hands);
         var drawer = WGReachLayout.Drawer(area, hud);
         Assert.Multiple(() =>

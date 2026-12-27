@@ -279,8 +279,8 @@ public sealed class WGWithinReachWindowTest : WGReachTestBase
     }
 
     /// <summary>
-    /// In every place, both layouts of the HUD, at two sizes and with one and two bags open, the window is on the screen and
-    /// off the hands and bags. The skins take turns.
+    /// In every place, both layouts of the HUD, at two sizes and with one and two bags open, docked and as windows, the window
+    /// is on the screen and off the hands and bags. A bag window it has no way around is on top. The skins take turns.
     /// </summary>
     [Test]
     public async Task WindowFitsTheScreen()
@@ -294,14 +294,20 @@ public sealed class WGWithinReachWindowTest : WGReachTestBase
         var layout = Config.GetCVar(CCVars.UILayout);
         var serverConfig = Server.ResolveDependency<IConfigurationManager>();
         var limit = serverConfig.GetCVar(CCVars.StorageLimit);
+        var docked = Config.GetCVar(CCVars.StaticStorageUI);
         var turn = 0;
         try
         {
             await Server.WaitPost(() => serverConfig.SetCVar(CCVars.StorageLimit, 2));
             foreach (var hud in Enum.GetValues<ScreenType>())
+            foreach (var dock in new[] { false, true })
             {
                 await SetBags(open: false, bag, belt);
-                await Client.WaitPost(() => Config.SetCVar(CCVars.UILayout, hud.ToString()));
+                await Client.WaitPost(() =>
+                {
+                    Config.SetCVar(CCVars.UILayout, hud.ToString());
+                    Config.SetCVar(CCVars.StaticStorageUI, dock);
+                });
                 await RunTicks(5);
                 foreach (var bags in new[] { new[] { bag }, new[] { bag, belt } })
                 {
@@ -323,7 +329,7 @@ public sealed class WGWithinReachWindowTest : WGReachTestBase
                             {
                                 var open = Descendants(UiMan.RootControl).OfType<StorageWindow>().Count(window => window.VisibleInTree);
                                 Assert.That(open, Is.EqualTo(bags.Length), "The bags aren't open.");
-                                Check($"{where}, {hud}, {bags.Length} open, {style.Id} at {size}");
+                                Check($"{where}, {hud}, {bags.Length} {(dock ? "docked" : "floating")}, {style.Id} at {size}");
                             });
                             await Client.WaitPost(() => Reach.Close());
                         }
@@ -339,6 +345,7 @@ public sealed class WGWithinReachWindowTest : WGReachTestBase
             {
                 Reach.Close();
                 Config.SetCVar(CCVars.UILayout, layout);
+                Config.SetCVar(CCVars.StaticStorageUI, docked);
                 Config.SetCVar(WolfgateCVars.UiStyle, skin);
                 Config.SetCVar(CVars.DisplayUIScale, scale);
                 Config.SetCVar(WGWithinReachCVars.Where, WGWithinReachCVars.Where.DefaultValue);
@@ -387,7 +394,10 @@ public sealed class WGWithinReachWindowTest : WGReachTestBase
                 {
                     // Its own size, as it is drawn whole however little room it is given.
                     var drawn = UIBox2.FromDimensions(storage.GlobalPosition, System.Numerics.Vector2.Max(storage.Size, storage.DesiredSize));
-                    Assert.That(Overlap(box, drawn), Is.False, $"{what}: {box} covers the open bag at {drawn}");
+                    var below = storage.Parent == window.Parent && window.GetPositionInParent() < storage.GetPositionInParent();
+                    Assert.That(!Overlap(box, drawn) || below, $"{what}: {box} covers the open bag at {drawn}");
+                    if (below && Overlap(box, drawn))
+                        TestContext.Out.WriteLine($"{what}: no free place, the bag at {drawn} is on top");
                 }
             });
         }
