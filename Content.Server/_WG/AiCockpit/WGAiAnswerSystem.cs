@@ -2,6 +2,7 @@ using Content.Server._WG.AiSight;
 using Content.Server.Power.EntitySystems;
 using Content.Shared._WG.AiCockpit;
 using Content.Shared._WG.AiCoreCell;
+using Content.Shared.Holopad;
 using Content.Shared.Interaction;
 using Content.Shared.Lock;
 using Content.Shared.Power.Components;
@@ -13,8 +14,12 @@ namespace Content.Server._WG.AiCockpit;
 /// <summary>Works out why an AI's click does nothing, and tells its player.</summary>
 public sealed partial class WGAiAnswerSystem : SharedWGAiAnswerSystem
 {
+    /// <summary>How far from its pad an AI's hologram covers what is behind it, in tiles. The figure stands half a tile up.</summary>
+    private const float FigureReach = 1.1f;
+
     [Dependency] private PowerReceiverSystem _power = default!;
     [Dependency] private SharedInteractionSystem _interaction = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WGAiSightSystem _sight = default!;
 
     protected override void Answer(EntityUid ai, EntityUid target)
@@ -41,7 +46,7 @@ public sealed partial class WGAiAnswerSystem : SharedWGAiAnswerSystem
             return WGAiRefusal.OtherShip;
 
         if (!TryComp<StationAiWhitelistComponent>(target, out var machine))
-            return WGAiRefusal.NeedsHands;
+            return IsItself(ai, target) ? null : WGAiRefusal.NeedsHands;
 
         if (!machine.Enabled)
             return WGAiRefusal.WireCut;
@@ -60,5 +65,25 @@ public sealed partial class WGAiAnswerSystem : SharedWGAiAnswerSystem
         return HasComp<ActivatableUIRequiresLockComponent>(target) && TryComp<LockComponent>(target, out var bolt) && bolt.Locked
             ? WGAiRefusal.Locked
             : null;
+    }
+
+    /// <summary>
+    /// Whether an AI clicked itself: its core, its eye, or its hologram. A hologram takes no clicks, so one on the figure lands on
+    /// what is behind it, and a machine there still works.
+    /// </summary>
+    private bool IsItself(EntityUid ai, EntityUid target)
+    {
+        if (TryComp<HolopadHologramComponent>(target, out var hologram) && hologram.LinkedEntity == ai)
+            return true;
+
+        if (!StationAi.WGTryGetCore(ai, out var core))
+            return false;
+
+        if (target == core.Owner || target == core.Comp?.RemoteEntity)
+            return true;
+
+        return core.Comp is { Remote: false, RemoteEntity: { } figure }
+            && !TerminatingOrDeleted(figure)
+            && _transform.InRange(figure, target, FigureReach);
     }
 }
