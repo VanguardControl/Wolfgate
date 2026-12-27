@@ -135,6 +135,7 @@ Bows and crossbows are sold at the PMC liberation station on Caelestinus Central
 ### Server
 
 - [`Content.Server/_WG/Weapons/Projectiles/ProjectileSystem.Sweep.cs`](Projectiles/ProjectileSystem.Sweep.cs)
+- [`Content.Server/_WG/Weapons/Projectiles/ProjectileSystem.SweepCast.cs`](Projectiles/ProjectileSystem.SweepCast.cs)
 - [`Content.Server/_WG/Weapons/Projectiles/WGProximityShrapnelComponent.cs`](Projectiles/WGProximityShrapnelComponent.cs)
 - [`Content.Server/_WG/Weapons/Projectiles/WGProximityShrapnelSystem.cs`](Projectiles/WGProximityShrapnelSystem.cs)
 - [`Content.Server/_WG/Weapons/Projectiles/WGSweepHoldComponent.cs`](Projectiles/WGSweepHoldComponent.cs)
@@ -184,6 +185,7 @@ Bows and crossbows are sold at the PMC liberation station on Caelestinus Central
 - [`Content.IntegrationTests/Tests/_WG/Weapons/SecondaryKeyGunTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/SecondaryKeyGunTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Weapons/ShieldSidearmTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/ShieldSidearmTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Weapons/ShieldSpreadTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/ShieldSpreadTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Weapons/ShotBehindShooterTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/ShotBehindShooterTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Weapons/SingleAmmoProviderTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/SingleAmmoProviderTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Weapons/SpinningGridShotTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/SpinningGridShotTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Weapons/WGGunPredictionTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/WGGunPredictionTest.cs)
@@ -192,6 +194,7 @@ Bows and crossbows are sold at the PMC liberation station on Caelestinus Central
 - [`Content.IntegrationTests/Tests/_WG/Weapons/WGLoaderAutoFeedTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/WGLoaderAutoFeedTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Weapons/WGShipGunAnchoringTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/WGShipGunAnchoringTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Weapons/WGShipGunGuideTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/WGShipGunGuideTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Weapons/WGSweepLookupTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/WGSweepLookupTest.cs)
 
 ### Prototypes
 
@@ -458,7 +461,9 @@ Bows and crossbows are sold at the PMC liberation station on Caelestinus Central
 - [`Resources/Prototypes/Entities/Objects/Weapons/Guns/Bow/bow.yml`](../../../Resources/Prototypes/Entities/Objects/Weapons/Guns/Bow/bow.yml): sold on Central; sells for less than its wood and cloth cost
 - [`Resources/Prototypes/Entities/Objects/Weapons/Guns/flare_gun.yml`](../../../Resources/Prototypes/Entities/Objects/Weapons/Guns/flare_gun.yml): a one-handed sidearm fires beside a shield
 - [`Resources/Prototypes/Entities/Objects/Weapons/Guns/Pistols/pistols.yml`](../../../Resources/Prototypes/Entities/Objects/Weapons/Guns/Pistols/pistols.yml): a pistol fires beside a shield, whatever its base
-- [`Resources/Prototypes/Entities/Objects/Weapons/Guns/Projectiles/projectiles.yml`](../../../Resources/Prototypes/Entities/Objects/Weapons/Guns/Projectiles/projectiles.yml): untagged targets sound like metal
+- [`Resources/Prototypes/Entities/Objects/Weapons/Guns/Projectiles/projectiles.yml`](../../../Resources/Prototypes/Entities/Objects/Weapons/Guns/Projectiles/projectiles.yml)
+  - the long end trailed behind the bullet, into whoever stood behind the shooter
+  - untagged targets sound like metal
 - [`Resources/Prototypes/Entities/Objects/Weapons/Guns/SMGs/smgs.yml`](../../../Resources/Prototypes/Entities/Objects/Weapons/Guns/SMGs/smgs.yml): no SMG needs both hands, so all of them fire beside a shield
 - [`Resources/Prototypes/Entities/Objects/Weapons/Guns/Snipers/snipers.yml`](../../../Resources/Prototypes/Entities/Objects/Weapons/Guns/Snipers/snipers.yml): a pistol fires beside a shield, whatever its base
 - [`Resources/Prototypes/Entities/Objects/Weapons/Guns/Turrets/turrets_ballistic.yml`](../../../Resources/Prototypes/Entities/Objects/Weapons/Guns/Turrets/turrets_ballistic.yml)

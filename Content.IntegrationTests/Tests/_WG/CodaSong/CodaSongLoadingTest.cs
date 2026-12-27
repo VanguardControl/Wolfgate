@@ -4,6 +4,7 @@ using System.Linq;
 using Content.Client._WG.Audio;
 using Content.Client._WG.CodaSong;
 using Content.Shared._WG.CodaSong;
+using Content.Shared.Damage.Systems;
 using Robust.Client.Audio;
 using Robust.Client.ResourceManagement;
 using Robust.Shared.GameObjects;
@@ -62,6 +63,9 @@ public sealed class CodaSongLoadingTest
         }
 
         Assert.That(client.AttachedEntity, Is.Not.Null, "The client needs a body to hear with.");
+        // The map is empty, and the first damage turns a voice, which loads one stem more.
+        await pair.Server.WaitPost(() => pair.Server.System<SharedGodmodeSystem>().EnableGodmode(pair.ToServerUid(client.AttachedEntity!.Value)));
+        await pair.RunTicksSync(5);
 
         var far = await Listen(0.1f, 0f, 1);
         Assert.That(far, Has.Count.EqualTo(1), "Far off, only the soprano should be loaded.");
