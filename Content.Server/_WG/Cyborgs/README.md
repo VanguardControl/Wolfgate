@@ -165,6 +165,8 @@ itself, the gripper, carried mech gear, harpoon guns, rope and anchor eyes, modu
   breaks it. Hooked into the Corvax-Next `AiRemoteControlSystem` by marked edits. A marked guard in its
   `ReturnMindIntoAi` leaves the AI in its borg when the core has been destroyed, where it used to throw on the
   deleted brain.
+- **A cyborg that dies** (`WGAiShellDeathSystem`) sends the AI driving it back to its core. The link stays, and the AI can take the
+  cyborg again once it is repaired, but not before.
 - **Faction company**: the TSFMC and PDV AI brains carry `Company`, so they pass their faction's requisition station
   and overwatch console readers. So do the TSF and PDV borg chassis, so built and ghost-role borgs (and an AI
   controlling one) pass them too, not only job-spawned borgs.
