@@ -3,7 +3,8 @@
 The path a change takes from a worktree to `main`, and the tools for each step. Nothing in game.
 
 - `Tools/_WG/DevCycle/preflight.py` runs the quick pull request checks on the work in a checkout, committed or not,
-  and lists the workflows the change starts.
+  and lists the workflows the change starts. Commit a merge of `main` before running it: until then it counts
+  everything the merge brought in as the branch's own change and takes minutes.
 - `Tools/_WG/DevCycle/ci_failures.py` says why a pull request is red and whether `main` fails the same way.
 - `Tools/_WG/DevCycle/worktrees.py` lists the worktrees with their pull requests and removes the finished ones.
 
