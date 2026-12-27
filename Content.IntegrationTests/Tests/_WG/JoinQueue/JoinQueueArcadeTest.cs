@@ -10,8 +10,11 @@ using Robust.Client.State;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Configuration;
+using Robust.Shared.Input;
 using Robust.Shared.Localization;
+using Robust.Shared.Map;
 using Robust.Shared.Network;
+using Robust.UnitTesting;
 using ServerQueue = Content.Server._WG.JoinQueue.JoinQueueManager;
 
 namespace Content.IntegrationTests.Tests._WG.JoinQueue;
@@ -49,19 +52,26 @@ public sealed class JoinQueueArcadeTest
         await server.WaitAssertion(() => Assert.That(server.ResolveDependency<ServerQueue>().WaitingCount, Is.EqualTo(1)));
         await client.WaitAssertion(() => Assert.That(states.CurrentState, Is.TypeOf<JoinQueueState>()));
 
+        var ui = client.ResolveDependency<IUserInterfaceManager>();
+        Button toy = default!;
         await client.WaitAssertion(() =>
         {
-            var ui = client.ResolveDependency<IUserInterfaceManager>();
-            var shown = Below(ui.StateRoot).OfType<Button>().Select(button => button.Text).ToList();
+            var buttons = Below(ui.StateRoot).OfType<Button>().ToList();
+            var shown = buttons.Select(button => button.Text).ToList();
             foreach (var game in client.ProtoMan.EnumeratePrototypes<WGGamePrototype>())
             {
                 Assert.That(shown, Does.Contain(Loc.GetString("join-queue-arcade-play", ("game", Loc.GetString(game.Name)))),
                     $"The queue doesn't offer {game.ID}.");
             }
 
-            var toy = Loc.GetString("join-queue-arcade-play", ("game", Loc.GetString(client.ProtoMan.Index<WGGamePrototype>(WGGameHubSystem.PowderToyGame).Name)));
-            Assert.That(shown, Does.Contain(toy));
-            client.System<WGGameHubSystem>().Launch(WGGameHubSystem.PowderToyGame, null);
+            var name = Loc.GetString("join-queue-arcade-play", ("game", Loc.GetString(client.ProtoMan.Index<WGGamePrototype>(WGGameHubSystem.PowderToyGame).Name)));
+            toy = buttons.Single(button => button.Text == name);
+            Assert.That(ui.WindowRoot.Children.OfType<PowderToyWindow>(), Is.Empty);
+        });
+
+        await Click(client, toy);
+        await client.WaitAssertion(() =>
+        {
             var window = ui.WindowRoot.Children.OfType<PowderToyWindow>().SingleOrDefault();
             Assert.That(window, Is.Not.Null, "The Powder Toy doesn't open in the queue.");
             window!.Close();
@@ -91,6 +101,18 @@ public sealed class JoinQueueArcadeTest
             cfg.SetCVar(CCVars.AdminBypassMaxPlayers, bypass);
         });
         await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Presses and releases the left mouse button in the middle of a control.</summary>
+    private static async Task Click(RobustIntegrationTest.ClientIntegrationInstance client, Control control)
+    {
+        foreach (var state in new[] { BoundKeyState.Down, BoundKeyState.Up })
+        {
+            var middle = new ScreenCoordinates(control.GlobalPixelPosition + control.PixelSize / 2, control.Window?.Id ?? default);
+            await client.DoGuiEvent(control, new GUIBoundKeyEventArgs(EngineKeyFunctions.UIClick, state, middle, default,
+                middle.Position / control.UIScale - control.GlobalPosition, middle.Position - control.GlobalPixelPosition));
+            await client.WaitRunTicks(1);
+        }
     }
 
     private static IEnumerable<Control> Below(Control root)
