@@ -13,6 +13,7 @@ using Content.Server.Shuttles.Systems;
 using Content.Shared._WG.AiCockpit;
 using Content.Shared._WG.AiCoreCell;
 using Content.Shared._WG.Cyborgs;
+using Content.Shared.Holopad;
 using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Systems;
 using Content.Shared.Shuttles.Components;
@@ -68,6 +69,11 @@ public sealed class WGAiCockpitTest
             Assert.That(answers.WhyNot(brain, crate), Is.EqualTo(WGAiRefusal.NeedsHands));
             Assert.That(answers.WhyNot(brain, drydock), Is.EqualTo(WGAiRefusal.NoCamera));
             Assert.That(answers.WhyNot(brain, theirs), Is.EqualTo(WGAiRefusal.OtherShip));
+            Assert.That(answers.WhyNot(brain, entMan.GetComponent<TransformComponent>(brain).ParentUid), Is.Null, "An AI needs hands for its own core.");
+            var hologram = entMan.SpawnAttachedTo("HolopadHologram", At(map, 4.5f));
+            Assert.That(answers.WhyNot(brain, hologram), Is.EqualTo(WGAiRefusal.NeedsHands), "Somebody else's hologram has no answer.");
+            entMan.GetComponent<HolopadHologramComponent>(hologram).LinkedEntity = brain;
+            Assert.That(answers.WhyNot(brain, hologram), Is.Null, "An AI needs hands for its own hologram.");
 
             entMan.System<SharedStationAiSystem>().SetWhitelistEnabled((console, entMan.GetComponent<StationAiWhitelistComponent>(console)), false);
             Assert.That(answers.WhyNot(brain, console), Is.EqualTo(WGAiRefusal.WireCut));
@@ -195,6 +201,20 @@ public sealed class WGAiCockpitTest
             var again = find.Find(brain, consoles).Single();
             Assert.That(again.Count, Is.EqualTo(2));
             Assert.That(again.Target, Is.EqualTo(console), "The row doesn't follow the view to the nearest.");
+
+            // Picked again and again, the row goes round all of its machines, and its distance is measured anew.
+            var rows = find.SearchFor(brain, consoles);
+            Assert.That(rows.Single().Distance, Is.EqualTo(5f).Within(0.1f));
+            foreach (var x in new[] { 30.5f, 26.5f, 30.5f })
+            {
+                Assert.That(find.Pick(brain, 0), Is.True);
+                Assert.That(View(), Is.EqualTo(x).Within(0.01f), "Picking the row again doesn't lead to its next machine.");
+                Assert.That(rows.Single().Distance, Is.LessThan(0.1f), "The distance is still the one from before the jump.");
+            }
+
+            entMan.DeleteEntity(second);
+            Assert.That(find.Pick(brain, 0), Is.True, "A machine that is gone stops the row.");
+            Assert.That(View(), Is.EqualTo(30.5f).Within(0.01f));
         });
 
         await server.WaitPost(() => server.PlayerMan.SetAttachedEntity(pair.Player!, null));
@@ -298,6 +318,20 @@ public sealed class WGAiCockpitTest
             free.Pin(brain);
             Assert.That(entMan.HasComponent<RelayInputMoverComponent>(brain), Is.False);
             Assert.That(entMan.GetComponent<InputMoverComponent>(brain).CanMove, Is.False);
+
+            // Let go of out in space, the view comes back; let go of aboard, it stays.
+            var transforms = entMan.System<SharedTransformSystem>();
+            Assert.That(entMan.System<SharedStationAiSystem>().TryGetCore(brain, out var core), Is.True);
+            var eye = core.Comp!.RemoteEntity!.Value;
+            transforms.SetCoordinates(eye, At(map, 6.5f));
+            Assert.That(free.Free(brain), Is.True);
+            transforms.SetCoordinates(eye, new EntityCoordinates(map.MapUid, new Vector2(0f, 50f)));
+            free.Pin(brain);
+            Assert.That(entMan.GetComponent<TransformComponent>(eye).Coordinates, Is.EqualTo(At(map, 6.5f)), "The view stays behind in space.");
+            Assert.That(free.Free(brain), Is.True);
+            transforms.SetCoordinates(eye, At(map, 8.5f));
+            free.Pin(brain);
+            Assert.That(entMan.GetComponent<TransformComponent>(eye).Coordinates, Is.EqualTo(At(map, 8.5f)), "A view aboard doesn't stay where it was let go of.");
 
             Assert.That(free.Free(brain), Is.True);
             helms.RemovePilot(brain);
