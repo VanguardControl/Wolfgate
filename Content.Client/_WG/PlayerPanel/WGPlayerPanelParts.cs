@@ -89,26 +89,50 @@ public static class WGPanelStyle
     }
 }
 
-/// <summary>A label that ends in an ellipsis where its text has more than the room it got.</summary>
+/// <summary>
+/// A label that ends in an ellipsis where its text has more than the room it got. Only one that clips, or that gives its
+/// room up in a <see cref="WGPanelSqueezeRow"/>, is ever cut.
+/// </summary>
 public sealed class WGPanelLabel : Label
 {
     private const string Ellipsis = "…";
 
+    /// <summary>
+    /// A label measures its text in whole pixels and divides by the UI scale; multiplied back and rounded down, its size can
+    /// be a pixel short of the very text it was made for.
+    /// </summary>
+    private const int Slack = 1;
+
     private (string Text, int Width, float Scale, Font Font)? _fitted;
     private string? _short;
 
+    /// <summary>Whether it shows less than its whole text.</summary>
+    public bool IsCut => Fit(ActiveFont()) != null;
+
+    private Font ActiveFont()
+    {
+        return FontOverride ?? (TryGetStyleProperty<Font>(StylePropertyFont, out var styled) ? styled : UserInterfaceManager.ThemeDefaults.LabelFont);
+    }
+
+    /// <summary>The cut text, or null when the whole one is shown.</summary>
+    private string? Fit(Font font)
+    {
+        if (!ClipText && !RectClipContent)
+            return null;
+
+        var now = (Text ?? string.Empty, PixelSize.X, UIScale, font);
+        if (_fitted == now)
+            return _short;
+
+        _fitted = now;
+        _short = Shorten(now.Item1, font, PixelSize.X + Slack, UIScale);
+        return _short;
+    }
+
     protected override void Draw(DrawingHandleScreen handle)
     {
-        var text = Text ?? string.Empty;
-        var font = FontOverride ?? (TryGetStyleProperty<Font>(StylePropertyFont, out var styled) ? styled : UserInterfaceManager.ThemeDefaults.LabelFont);
-        var now = (text, PixelSize.X, UIScale, font);
-        if (_fitted != now)
-        {
-            _fitted = now;
-            _short = Shorten(text, font, PixelSize.X, UIScale);
-        }
-
-        if (_short == null)
+        var font = ActiveFont();
+        if (Fit(font) is not { } shown)
         {
             base.Draw(handle);
             return;
@@ -116,7 +140,7 @@ public sealed class WGPanelLabel : Label
 
         var color = FontColorOverride ?? (TryGetStyleProperty<Color>(StylePropertyFontColor, out var tint) ? tint : Color.White);
         var top = (PixelSize.Y - font.GetHeight(UIScale)) / 2f;
-        handle.DrawString(font, new Vector2(0, top), _short, UIScale, color);
+        handle.DrawString(font, new Vector2(0, top), shown, UIScale, color);
     }
 
     /// <summary>As much of the text as fits with an ellipsis; null when all of it fits.</summary>

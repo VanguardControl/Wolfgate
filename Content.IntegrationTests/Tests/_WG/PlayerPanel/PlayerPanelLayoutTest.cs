@@ -279,6 +279,52 @@ public sealed class PlayerPanelLayoutTest
         });
     }
 
+    /// <summary>
+    /// No text that fits is cut, whatever the UI scale makes of its width, and buttons, counts and states never are.
+    /// </summary>
+    [Test]
+    public async Task OnlyWhatDoesNotFitIsCut([Values(0.75f, 1f, 1.25f, 1.5f, 2f)] float scale)
+    {
+        await WithPanel(scale, (window, view) =>
+        {
+            var cut = 0;
+            foreach (var skin in WolfgateSkins.All)
+            {
+                Skin(skin.Id);
+                Pin(3);
+                foreach (var size in Sizes)
+                {
+                    foreach (var tab in window.TabIds.ToList())
+                    {
+                        window.OpenTab(tab);
+                        Layout(window, size);
+                        var labels = Inside(window).OfType<WGPanelLabel>()
+                            .Where(label => label.VisibleInTree && !string.IsNullOrEmpty(label.Text))
+                            .Select(label => (Label: label, label.Width, label.IsCut))
+                            .ToList();
+                        cut += labels.Count(label => label.IsCut);
+                        // Measured after all are read, since measuring changes what a label asks for.
+                        var wrong = labels.Where(label => label.IsCut && NaturalWidth(label.Label) <= label.Width + 0.01f)
+                            .Select(label => label.Label.Text)
+                            .ToList();
+                        Assert.That(wrong, Is.Empty, $"{skin.Id} {size} {tab}: cut although they fit");
+                    }
+
+                    var whole = Inside(window).OfType<WGPanelChip>().Cast<Control>()
+                        .Concat(Inside(window.PageContent).OfType<Button>().Where(button => button.Parent is not WGToolRow))
+                        .SelectMany(Inside)
+                        .OfType<WGPanelLabel>()
+                        .Where(label => label.IsCut)
+                        .Select(label => label.Text)
+                        .ToList();
+                    Assert.That(whole, Is.Empty, $"{skin.Id} {size}: a button or a state is cut");
+                }
+            }
+
+            Assert.That(cut, Is.GreaterThan(0), "The long names are cut.");
+        });
+    }
+
     /// <summary>The narrow list keeps its five filters on one line, and its search hint is whole at every width.</summary>
     [Test]
     public async Task TheNarrowListKeepsItsFiltersOnOneLine([Values(0.75f, 1f, 1.5f)] float scale)
@@ -631,11 +677,13 @@ public sealed class PlayerPanelLayoutTest
     private static float NaturalWidth(Label label)
     {
         var clip = label.ClipText;
+        var rect = label.RectClipContent;
         label.ClipText = false;
         label.InvalidateMeasure();
         label.Measure(new Vector2(float.PositiveInfinity, float.PositiveInfinity));
         var width = label.DesiredSize.X;
         label.ClipText = clip;
+        label.RectClipContent = rect;
         return width;
     }
 
