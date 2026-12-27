@@ -169,6 +169,7 @@ A verb without an entry shows under the heading of its class; one with a categor
   - or picked up
   - something large can be in view where it was clicked and not at its middle
   - made when it is opened, not for every entity in the list
+  - what is left of a group may not fit the search
   - a group somebody is picking from stays open
   - the last one of a group had no actions any more
 - [`Content.Client/Verbs/UI/VerbMenuUIController.cs`](../../../Content.Client/Verbs/UI/VerbMenuUIController.cs)

@@ -13,6 +13,7 @@ using Content.IntegrationTests.Tests.Interaction;
 using Content.Server.Administration.Managers;
 using Content.Shared._WG.CCVar;
 using Content.Shared._WG.VerbMenu;
+using Content.Shared.CCVar;
 using Content.Shared.Hands.Components;
 using Content.Shared.Input;
 using Content.Shared.Movement.Pulling.Components;
@@ -69,6 +70,40 @@ public sealed class WGVerbMenuTest : InteractionTest
   id: WGVerbMenuTestYak
   name: late yak
 
+- type: Tag
+  id: WGVerbMenuTestRound
+
+- type: Tag
+  id: WGVerbMenuTestOtherRound
+
+- type: entity
+  parent: BaseItem
+  id: WGVerbMenuTestCartridge
+  name: late cartridge
+  components:
+  - type: Tag
+    tags: [ WGVerbMenuTestRound ]
+
+- type: entity
+  parent: BaseItem
+  id: WGVerbMenuTestMagazine
+  name: late magazine
+  components:
+  - type: BallisticAmmoProvider
+    capacity: 1
+    whitelist:
+      tags: [ WGVerbMenuTestRound ]
+
+- type: entity
+  parent: BaseItem
+  id: WGVerbMenuTestOtherMagazine
+  name: late other magazine
+  components:
+  - type: BallisticAmmoProvider
+    capacity: 1
+    whitelist:
+      tags: [ WGVerbMenuTestOtherRound ]
+
 - type: entity
   parent: BaseStorageItem
   id: WGVerbMenuTestBag
@@ -83,14 +118,52 @@ public sealed class WGVerbMenuTest : InteractionTest
     - 0,0,9,9
 ";
 
+    /// <summary>Living targets stand in a vacuum otherwise.</summary>
+    public override async Task Setup()
+    {
+        await base.Setup();
+        await AddAtmosphere();
+    }
+
+    /// <summary>Opens the menu and waits until the server's verbs are in it and laid out.</summary>
+    private async Task OpenAndWait(NetEntity target, Action? before = null)
+    {
+        var system = Client.System<Content.Client.Verbs.VerbSystem>();
+        var answered = false;
+        try
+        {
+            await Client.WaitPost(() =>
+            {
+                system.OnVerbsResponse += OnAnswer;
+                before?.Invoke();
+                Verbs.OpenVerbMenu(target);
+            });
+            for (var tick = 0; tick < 600 && !answered; tick++)
+            {
+                await RunTicks(1);
+            }
+
+            Assert.That(answered, $"The server never answered with the verbs of {target}.");
+            await RunTicks(5); // a few frames to lay the menu out and pin it
+        }
+        finally
+        {
+            await Client.WaitPost(() => system.OnVerbsResponse -= OnAnswer);
+        }
+
+        void OnAnswer(VerbsResponseEvent msg)
+        {
+            answered |= msg.Entity == target;
+        }
+    }
+
     /// <summary>Opens the menu on a human and waits for the server's verbs.</summary>
     private Task OpenOnHuman() => OpenOn("MobHuman");
 
     private async Task OpenOn(string prototype)
     {
         var target = await SpawnTarget(prototype);
-        await Client.WaitPost(() => Verbs.OpenVerbMenu(target));
-        await RunTicks(30);
+        await OpenAndWait(target);
         await Client.WaitAssertion(() => Assert.That(Verbs.OpenMenu is { Visible: true }, "The menu isn't open."));
     }
 
@@ -128,11 +201,11 @@ public sealed class WGVerbMenuTest : InteractionTest
                 var system = Client.System<WGVerbMenuSystem>();
                 Assert.Multiple(() =>
                 {
-                    Assert.That(Top.Quick.Count(button => button.Visible), Is.EqualTo(4));
+                    Assert.That(Top.Quick.Count(button => button.Visible), Is.EqualTo(4), "A person's row doesn't start with four buttons.");
                     foreach (var button in Top.Quick.Where(button => button.Visible))
                     {
-                        Assert.That(button.TooltipDelay, Is.Zero);
-                        Assert.That(button.ToolTip, Is.Not.Empty);
+                        Assert.That(button.TooltipDelay, Is.Zero, "The tooltip is slow to come up.");
+                        Assert.That(button.ToolTip, Is.Not.Empty, "A button has no tooltip.");
                         Assert.That(Descendants(button).OfType<Label>().All(label => label.Text!.Length <= 2), "A button shows text.");
                         if (button.Verb == null)
                             Assert.That(button.Disabled && button.ToolTip!.Length > 20, "A greyed button doesn't say why.");
@@ -142,16 +215,16 @@ public sealed class WGVerbMenuTest : InteractionTest
                 // Every action there is, eight at a time, with some that nobody made an icon for.
                 var plain = Enumerable.Range(0, 7).Select(i => system.KeyOf(Late($"plain {i}"))).ToList();
                 var keys = system.KnownActions().Select(action => action.Key).ToList();
-                Assert.That(keys, Has.Count.GreaterThan(15));
+                Assert.That(keys, Has.Count.GreaterThan(15), "Hardly any action is known.");
                 var rows = keys.Chunk(WGVerbMenuSystem.MaxQuick).Select(row => row.ToList()).Append(plain.Append("e:WGVerbExamine").ToList());
                 Assert.Multiple(() =>
                 {
                     foreach (var row in rows)
                     {
                         var looks = system.LooksOf(row);
-                        Assert.That(looks, Has.Count.EqualTo(row.Count));
+                        Assert.That(looks, Has.Count.EqualTo(row.Count), "A button has no look.");
                         Assert.That(looks, Is.Unique, string.Join(", ", row));
-                        Assert.That(looks.All(look => look.Picture != null || WGFontAwesome.TryGetGlyph(look.Glyph!, out _)), string.Join(", ", row));
+                        Assert.That(looks.All(look => look.Picture != null || WGFontAwesome.TryGetGlyph(look.Glyph!, out _)), $"An icon of the row doesn't exist: {string.Join(", ", row)}");
                     }
                 });
 
@@ -164,9 +237,9 @@ public sealed class WGVerbMenuTest : InteractionTest
             await Client.WaitAssertion(() =>
             {
                 var shown = Top.Quick.Where(button => button.Visible).ToList();
-                Assert.That(shown, Has.Count.EqualTo(7));
-                Assert.That(shown.Select(button => button.Position.Y).Distinct().Count(), Is.EqualTo(2));
-                Assert.That(shown.All(button => button.Width >= 40 && button.Position.X + button.Width <= button.Parent!.Width + 0.5f));
+                Assert.That(shown, Has.Count.EqualTo(7), "The saved row isn't shown.");
+                Assert.That(shown.Select(button => button.Position.Y).Distinct().Count(), Is.EqualTo(2), "Seven buttons don't stand in two rows.");
+                Assert.That(shown.All(button => button.Width >= 40 && button.Position.X + button.Width <= button.Parent!.Width + 0.5f), "A button is squeezed or sticks out of the row.");
             });
         }
         finally
@@ -207,7 +280,7 @@ public sealed class WGVerbMenuTest : InteractionTest
             var groups = prototypes.EnumeratePrototypes<WGVerbGroupPrototype>().Select(group => group.Icon);
             Assert.Multiple(() =>
             {
-                Assert.That(actions.Select(entry => WGFontAwesome.TryGetGlyph(entry.Icon!, out var glyph) ? glyph : entry.ID), Is.Unique);
+                Assert.That(actions.Select(entry => WGFontAwesome.TryGetGlyph(entry.Icon!, out var glyph) ? glyph : entry.ID), Is.Unique, "Two actions share a glyph.");
 
                 // An action without an icon can get any of the others.
                 var used = actions.Select(entry => entry.Icon!).Concat(groups).Concat(WGVerbMenuSystem.SpareIcons).ToHashSet();
@@ -231,10 +304,10 @@ public sealed class WGVerbMenuTest : InteractionTest
             await OpenOn(Block);
             await Client.WaitAssertion(() =>
             {
-                Assert.That(Top.Quick[1].Look.Glyph, Is.EqualTo("screwdriver-wrench"));
+                Assert.That(Top.Quick[1].Look.Glyph, Is.EqualTo("screwdriver-wrench"), "Use without a verb doesn't have its own icon.");
                 Verbs.AddServerVerbs(new List<Verb> { Storage() }, Verbs.OpenMenu!);
-                Assert.That(Top.Quick[1].Look.Glyph, Is.EqualTo("box-open"));
-                Assert.That(Top.Quick[1].ToolTip, Does.StartWith(WGVerbMenuSystem.Title(Loc("comp-storage-verb-open-storage"))));
+                Assert.That(Top.Quick[1].Look.Glyph, Is.EqualTo("box-open"), "Use doesn't look like the storage it opens.");
+                Assert.That(Top.Quick[1].ToolTip, Does.StartWith(WGVerbMenuSystem.Title(Loc("comp-storage-verb-open-storage"))), "The tooltip doesn't say what Use does here.");
                 Top.Quick[1].ReadyAt = default;
                 Press(Top.Quick[1]);
                 Assert.That(ran, Is.EqualTo(1), "The button ran something else.");
@@ -246,7 +319,7 @@ public sealed class WGVerbMenuTest : InteractionTest
             {
                 Verbs.AddServerVerbs(new List<Verb> { Storage() }, Verbs.OpenMenu!);
                 Assert.That(Top.Quick[1].Look.Glyph, Is.EqualTo("box-open"), "The action's own button lost its icon.");
-                Assert.That(Top.Quick[0].Look, Is.Not.EqualTo(Top.Quick[1].Look));
+                Assert.That(Top.Quick[0].Look, Is.Not.EqualTo(Top.Quick[1].Look), "Two buttons look the same.");
             });
         }
         finally
@@ -285,12 +358,12 @@ public sealed class WGVerbMenuTest : InteractionTest
                 Assert.That(Lit(), Is.SameAs(Top.Quick[0]), "Up from the first row didn't go to the quick buttons.");
                 Assert.That(Top.KeyedTip, Does.Contain("Quick One"), "A greyed button has no tooltip.");
 
-                Assert.That(Verbs.WgPressKey(Keyboard.Key.Right));
-                Assert.That(Lit(), Is.SameAs(Top.Quick[1]));
-                Assert.That(Top.KeyedTip, Does.Contain("Quick Two"));
-                Assert.That(Verbs.WgPressKey(Keyboard.Key.Return));
-                Assert.That(ran, Is.EqualTo(1));
-                Assert.That(Verbs.OpenMenu, Is.Null);
+                Assert.That(Verbs.WgPressKey(Keyboard.Key.Right), "Right wasn't taken.");
+                Assert.That(Lit(), Is.SameAs(Top.Quick[1]), "Right didn't go to the next button.");
+                Assert.That(Top.KeyedTip, Does.Contain("Quick Two"), "The tooltip didn't follow.");
+                Assert.That(Verbs.WgPressKey(Keyboard.Key.Return), "Enter wasn't taken.");
+                Assert.That(ran, Is.EqualTo(1), "Enter didn't run the button's action once.");
+                Assert.That(Verbs.OpenMenu, Is.Null, "The menu stayed open after the action.");
             });
         }
         finally
@@ -331,8 +404,8 @@ public sealed class WGVerbMenuTest : InteractionTest
             {
                 Assert.That(Verbs.OpenMenu, Is.Null, "The menu stayed open over the window.");
                 window = UiMan.WindowRoot.Children.OfType<WGVerbQuickWindow>().Single();
-                Assert.That(window.Target, Is.EqualTo(person));
-                Assert.That(Shown(), Is.EqualTo(4));
+                Assert.That(window.Target, Is.EqualTo(person), "The window opened for another kind of target.");
+                Assert.That(Shown(), Is.EqualTo(4), "The window doesn't show the four buttons.");
             });
             await RunTicks(3);
 
@@ -355,7 +428,7 @@ public sealed class WGVerbMenuTest : InteractionTest
             await OpenOnHuman();
             await Client.WaitAssertion(() =>
             {
-                Assert.That(Top.Quick.Count(button => button.Visible), Is.EqualTo(5));
+                Assert.That(Top.Quick.Count(button => button.Visible), Is.EqualTo(5), "The menu doesn't have the added button.");
                 Context.Close();
             });
 
@@ -365,7 +438,7 @@ public sealed class WGVerbMenuTest : InteractionTest
             await Client.WaitAssertion(() =>
             {
                 Assert.That(Shown(), Is.EqualTo(8), "The window doesn't follow a change made elsewhere.");
-                Assert.That(window.Actions.Values.Count(action => !action.Disabled), Is.EqualTo(8));
+                Assert.That(window.Actions.Values.Count(action => !action.Disabled), Is.EqualTo(8), "With a full row only what is on it can be pressed.");
             });
 
             await ClickControl(window.Reset);
@@ -382,11 +455,11 @@ public sealed class WGVerbMenuTest : InteractionTest
             await ClickControl(window.ResetAll);
             await Client.WaitAssertion(() =>
             {
-                Assert.That(window.ResetAll.IsArmed);
+                Assert.That(window.ResetAll.IsArmed, "The first press didn't arm the button.");
                 Assert.That(config.GetCVar(WGVerbMenuCVars.QuickRows), Is.Not.Empty, "One press reset every row.");
                 system.ResetQuickRows();
-                Assert.That(system.Targets.All(target => !system.QuickRow(target).Contains("e:WGVerbLock")));
-                Assert.That(Shown(), Is.EqualTo(4));
+                Assert.That(system.Targets.All(target => !system.QuickRow(target).Contains("e:WGVerbLock")), "A kind kept its row.");
+                Assert.That(Shown(), Is.EqualTo(4), "The window doesn't show the row it came with.");
             });
         }
         finally
@@ -406,8 +479,8 @@ public sealed class WGVerbMenuTest : InteractionTest
             await RunTicks(1);
             await Client.WaitAssertion(() =>
             {
-                Assert.That(system.QuickRow(person), Is.EqualTo(keys.ToList()));
-                Assert.That(Shown(), Is.EqualTo(keys.Count()));
+                Assert.That(system.QuickRow(person), Is.EqualTo(keys.ToList()), "The saved row is wrong.");
+                Assert.That(Shown(), Is.EqualTo(keys.Count()), "The window shows another number of buttons.");
             });
         }
     }
@@ -439,18 +512,18 @@ public sealed class WGVerbMenuTest : InteractionTest
                     var system = Client.System<WGVerbMenuSystem>();
                     var ghost = CEntMan.SpawnAtPosition("WGVerbMenuTestGhost", CEntMan.GetComponent<TransformComponent>(CPlayer).Coordinates);
                     var kind = system.TargetOf(ghost);
-                    Assert.That(kind.ID, Is.EqualTo("WGVerbTargetGhost"));
-                    Assert.That(system.QuickRow(kind).Contains("e:WGVerbPlayerPanel"), Is.EqualTo(staff));
+                    Assert.That(kind.ID, Is.EqualTo("WGVerbTargetGhost"), "A ghost isn't taken for one.");
+                    Assert.That(system.QuickRow(kind).Contains("e:WGVerbPlayerPanel"), Is.EqualTo(staff), "The Player Panel is on the wrong people's row.");
                     Assert.That(system.KnownActions().Any(action => system.GroupOfKey(action.Key).Staff), Is.EqualTo(staff), "Staff actions are offered to the wrong people.");
 
                     Verbs.OpenVerbMenu(ghost);
                     var rows = Verbs.OpenMenu!.MenuBody.Children.ToList();
                     var heading = rows.FindIndex(row => row is WGVerbMenuHeading { Title: var title } && title == Loc("wg-verb-menu-group-staff"));
-                    Assert.That(heading >= 0, Is.EqualTo(staff));
+                    Assert.That(heading >= 0, Is.EqualTo(staff), "The staff block is there for the wrong people.");
                     if (staff)
                     {
                         var first = Descendants(rows[heading + 1]).OfType<RichTextLabel>().Single();
-                        Assert.That(first.GetMessage(), Does.Contain(Loc("wg-verb-menu-entry-player-panel")));
+                        Assert.That(first.GetMessage(), Does.Contain(Loc("wg-verb-menu-entry-player-panel")), "The Player Panel isn't first in the staff block.");
                     }
 
                     Context.Close();
@@ -504,7 +577,7 @@ public sealed class WGVerbMenuTest : InteractionTest
                     var header = Top.GetChild(0);
                     height = header.Height;
                     var lines = Descendants(header).OfType<EllipsisLabel>().Where(line => line.Visible).ToList();
-                    Assert.That(lines, Has.Count.EqualTo(staffLine == null ? 2 : 3));
+                    Assert.That(lines, Has.Count.EqualTo(staffLine == null ? 2 : 3), $"The header has the wrong number of lines {where}.");
                     Assert.Multiple(() =>
                     {
                         for (var i = 0; i < lines.Count; i++)
@@ -521,7 +594,7 @@ public sealed class WGVerbMenuTest : InteractionTest
                             return;
 
                         Assert.That(TextWidth(lines[2], number), Is.LessThan(lines[2].PixelSize.X / 2), "The number is cut.");
-                        Assert.That(lines[2].ToolTip, Is.EqualTo(staff));
+                        Assert.That(lines[2].ToolTip, Is.EqualTo(staff), "The tooltip doesn't have the whole line.");
                     });
                     Top.SetEditing(0);
                 });
@@ -545,7 +618,7 @@ public sealed class WGVerbMenuTest : InteractionTest
 
         Font FontOf(Control label)
         {
-            Assert.That(label.TryGetStyleProperty<Font>(Label.StylePropertyFont, out var font));
+            Assert.That(label.TryGetStyleProperty<Font>(Label.StylePropertyFont, out var font), "The label has no font.");
             return font!;
         }
 
@@ -699,8 +772,8 @@ public sealed class WGVerbMenuTest : InteractionTest
                 CheckRows(menu);
 
                 var insert = Opener("late insert");
-                Assert.That(insert.SubMenu!.MenuBody.ChildCount, Is.EqualTo(2));
-                Assert.That(insert.SubMenu.Top.ChildCount, Is.Zero);
+                Assert.That(insert.SubMenu!.MenuBody.ChildCount, Is.EqualTo(2), "The submenu doesn't have both verbs.");
+                Assert.That(insert.SubMenu.Top.ChildCount, Is.Zero, "Something stands above the submenu's list.");
                 Assert.That(Verbs.WgPressKey(Keyboard.Key.Tab), Is.False, "Tab was taken.");
                 Assert.That(Verbs.WgPressKey(Keyboard.Key.Down), Is.False, "An arrow key was taken.");
             });
@@ -710,10 +783,10 @@ public sealed class WGVerbMenuTest : InteractionTest
             await Client.WaitAssertion(() =>
             {
                 var menu = Verbs.OpenMenu!;
-                Assert.That(menu.MenuBody.Children.OfType<ContextMenuElement>().All(row => !row.HorizontalExpand && row.WgReadyAt == default));
+                Assert.That(menu.MenuBody.Children.OfType<ContextMenuElement>().All(row => !row.HorizontalExpand && row.WgReadyAt == default), "A row is stretched or takes no press.");
                 Press(Row(menu.MenuBody, "late zebra"));
-                Assert.That(ran, Is.EqualTo(1));
-                Assert.That(Verbs.OpenMenu, Is.Null);
+                Assert.That(ran, Is.EqualTo(1), "The click didn't run the verb.");
+                Assert.That(Verbs.OpenMenu, Is.Null, "The menu stayed open after the click.");
             });
 
             // The new one is back with nothing left over.
@@ -721,8 +794,8 @@ public sealed class WGVerbMenuTest : InteractionTest
             await OpenOnHuman();
             await Client.WaitAssertion(() =>
             {
-                Assert.That(Top.Search.VisibleInTree && Top.Gear.VisibleInTree);
-                Assert.That(Verbs.OpenMenu!.MenuBody.Children.OfType<WGVerbMenuHeading>(), Is.Not.Empty);
+                Assert.That(Top.Search.VisibleInTree && Top.Gear.VisibleInTree, "The new menu lacks its search or gear.");
+                Assert.That(Verbs.OpenMenu!.MenuBody.Children.OfType<WGVerbMenuHeading>(), Is.Not.Empty, "The new menu has no headings.");
             });
         }
         finally
@@ -754,7 +827,7 @@ public sealed class WGVerbMenuTest : InteractionTest
             Assert.That(menu.Top.ChildCount, Is.Zero, "Something stands above the list.");
             Assert.That(menu.MenuBody.Children.Select(row => row is VerbMenuElement element
                 ? element.Verb is { } verb ? "verb " + verb.Text : "category"
-                : row.GetType().Name), Is.EqualTo(expected));
+                : row.GetType().Name), Is.EqualTo(expected), "The rows aren't the old menu's.");
         }
     }
 
@@ -811,12 +884,7 @@ public sealed class WGVerbMenuTest : InteractionTest
             foreach (var header in new[] { true, false })
             {
                 var where = $"search {search}, quick {quick}, header {header}";
-                await Client.WaitPost(() =>
-                {
-                    SetParts(new WGVerbMenuParts(false, search, quick, header));
-                    Verbs.OpenVerbMenu(human);
-                });
-                await RunTicks(15);
+                await OpenAndWait(human, () => SetParts(new WGVerbMenuParts(false, search, quick, header)));
                 await Client.WaitAssertion(() =>
                 {
                     var menu = Verbs.OpenMenu!;
@@ -862,20 +930,15 @@ public sealed class WGVerbMenuTest : InteractionTest
             }
 
             // Without a header, a right-click on a button still brings up its settings, and the button stays put.
-            await Client.WaitPost(() =>
-            {
-                SetParts(AllParts with { Header = false });
-                Verbs.OpenVerbMenu(human);
-            });
-            await RunTicks(15);
+            await OpenAndWait(human, () => SetParts(AllParts with { Header = false }));
             var y = 0f;
             await Client.WaitPost(() => y = Top.Quick[0].Position.Y + Top.Quick[0].Parent!.Position.Y);
             await ClickControl(Top.Quick[0], EngineKeyFunctions.UIRightClick);
             await RunTicks(3);
             await Client.WaitAssertion(() =>
             {
-                Assert.That(Descendants(Top).Any(control => control.VisibleInTree && control.ToolTip == Loc("wg-verb-menu-edit-reset")));
-                Assert.That(Top.Quick[0].Position.Y + Top.Quick[0].Parent!.Position.Y, Is.EqualTo(y).Within(0.5f));
+                Assert.That(Descendants(Top).Any(control => control.VisibleInTree && control.ToolTip == Loc("wg-verb-menu-edit-reset")), "A right-click on a button brought nothing up.");
+                Assert.That(Top.Quick[0].Position.Y + Top.Quick[0].Parent!.Position.Y, Is.EqualTo(y).Within(0.5f), "The button moved.");
             });
 
             // The setting these took the place of.
@@ -886,7 +949,7 @@ public sealed class WGVerbMenuTest : InteractionTest
                 var config = Client.ResolveDependency<IConfigurationManager>();
                 config.SetCVar(WGVerbMenuCVars.Compact, true);
                 Client.System<WGVerbMenuSystem>().CarryOverCompact();
-                Assert.That(WGVerbMenuParts.Read(config), Is.EqualTo(new WGVerbMenuParts(false, true, false, false)));
+                Assert.That(WGVerbMenuParts.Read(config), Is.EqualTo(new WGVerbMenuParts(false, true, false, false)), "The old setting became something else.");
                 Assert.That(config.GetCVar(WGVerbMenuCVars.Compact), Is.False, "It would be carried over again.");
             });
         }
@@ -905,12 +968,7 @@ public sealed class WGVerbMenuTest : InteractionTest
         {
             foreach (var classic in new[] { true, false })
             {
-                await Client.WaitPost(() =>
-                {
-                    SetParts(AllParts with { Classic = !classic });
-                    Verbs.OpenVerbMenu(human);
-                });
-                await RunTicks(15);
+                await OpenAndWait(human, () => SetParts(AllParts with { Classic = !classic }));
                 await Client.WaitPost(() => SetParts(new WGVerbMenuParts(classic, false, false, false)));
                 await RunTicks(3);
                 await Client.WaitAssertion(() =>
@@ -919,7 +977,7 @@ public sealed class WGVerbMenuTest : InteractionTest
                     Verbs.AddServerVerbs(new List<Verb> { Late("late zebra"), Late("late insert", VerbCategory.Insert) }, menu);
                     Assert.That(menu.Top.ChildCount, Is.EqualTo(classic ? 1 : 0), "The open menu changed.");
                     if (classic)
-                        Assert.That(Top.Search.VisibleInTree && Top.Quick[0].VisibleInTree);
+                        Assert.That(Top.Search.VisibleInTree && Top.Quick[0].VisibleInTree, "The open menu lost its parts.");
                     Context.OpenSubMenu(Opener("late insert"));
                     Verbs.OpenVerbMenu(human);
                 });
@@ -983,18 +1041,18 @@ public sealed class WGVerbMenuTest : InteractionTest
             // As after a click on a row, which takes the focus.
             UiMan.ReleaseKeyboardFocus();
             Type(Keyboard.Key.W);
-            Assert.That(field.Text, Is.EqualTo("z"));
+            Assert.That(field.Text, Is.EqualTo("z"), "The letter changed the text.");
             Assert.That(UiMan.KeyboardFocused, Is.Null, "A letter took the keyboard again.");
 
             Type(Keyboard.Key.Escape);
             Assert.That(root.Visible, "Escape closed the list before the text was empty.");
-            Assert.That(field.Text, Is.Empty);
+            Assert.That(field.Text, Is.Empty, "Escape didn't clear the text.");
             Assert.That(group.Visible && single.Visible, "Escape didn't bring the rows back.");
 
             Type(Keyboard.Key.Escape);
             Assert.That(root.Visible, Is.False, "The second Escape didn't close the list.");
             Assert.That(root.Top.ChildCount, Is.Zero, "The field stayed in the menu.");
-            Assert.That(UiMan.KeyboardFocused, Is.Null);
+            Assert.That(UiMan.KeyboardFocused, Is.Null, "The closed list kept the keyboard.");
         });
     }
 
@@ -1011,7 +1069,7 @@ public sealed class WGVerbMenuTest : InteractionTest
         await Client.WaitAssertion(() =>
         {
             List.OpenRootMenu(blocks.Select(block => CEntMan.GetEntity(block)).ToList());
-            Assert.That(ListSearch, Is.Not.Null);
+            Assert.That(ListSearch, Is.Not.Null, "A long list has no search.");
             Assert.That(UiMan.KeyboardFocused, Is.Null, "The field took the keyboard before anybody asked for it.");
             Context.Close();
         });
@@ -1049,7 +1107,7 @@ public sealed class WGVerbMenuTest : InteractionTest
                 Assert.That(Context.RootMenu.Visible, "The list closed.");
                 Assert.That(group.SubMenu!.Visible, "The group closed.");
                 Assert.That(Listed(bars[0]), Is.False, "What was picked is still listed.");
-                Assert.That(Listed(bars[1]) && Listed(bars[2]));
+                Assert.That(Listed(bars[1]) && Listed(bars[2]), "What wasn't picked dropped out.");
 
                 // The hand is full, so nothing happens and the row stays.
                 Pick(bars[1]);
@@ -1062,16 +1120,16 @@ public sealed class WGVerbMenuTest : InteractionTest
             await RunTicks(15);
             await Client.WaitAssertion(() =>
             {
-                Assert.That(Listed(bars[2]));
+                Assert.That(Listed(bars[2]), "The last one of the group dropped out.");
                 Assert.That(group.SubMenu!.Visible, "The group closed with one thing left in it.");
             });
             await Server.WaitPost(() => SEntMan.DeleteEntity(SEntMan.GetEntity(bars[2])));
             await RunTicks(15);
             await Client.WaitAssertion(() =>
             {
-                Assert.That(group.Disposed);
-                Assert.That(Context.RootMenu.Visible);
-                Assert.That(Listed(block));
+                Assert.That(group.Disposed, "The empty group is still there.");
+                Assert.That(Context.RootMenu.Visible, "The list closed with something left in it.");
+                Assert.That(Listed(block), "Another thing dropped out with the group.");
             });
         }
         finally
@@ -1147,7 +1205,7 @@ public sealed class WGVerbMenuTest : InteractionTest
             {
                 Assert.That(HandSys.IsHolding(SPlayer, SEntMan.GetEntity(bars[0])), "The first hand is empty.");
                 Assert.That(HandSys.IsHolding(SPlayer, SEntMan.GetEntity(bars[1])), "The free hand wasn't used.");
-                Assert.That(HandSys.IsHolding(SPlayer, SEntMan.GetEntity(bars[2])), Is.False);
+                Assert.That(HandSys.IsHolding(SPlayer, SEntMan.GetEntity(bars[2])), Is.False, "The third was picked up without a free hand.");
             }));
             await Client.WaitAssertion(() => Assert.Multiple(() =>
             {
@@ -1166,7 +1224,7 @@ public sealed class WGVerbMenuTest : InteractionTest
         await Server.WaitPost(() =>
         {
             HandSys.AddHand(SPlayer, "wg-test-hand", HandLocation.Left);
-            Assert.That(HandSys.TryPickup(SPlayer, SEntMan.GetEntity(bag), Hands.ActiveHand!.Name, checkActionBlocker: false));
+            Assert.That(HandSys.TryPickup(SPlayer, SEntMan.GetEntity(bag), Hands.ActiveHand!.Name, checkActionBlocker: false), "The bag couldn't be picked up.");
         });
         await RunTicks(5);
         await PickThreeCrowbars(async bars =>
@@ -1180,6 +1238,136 @@ public sealed class WGVerbMenuTest : InteractionTest
         });
     }
 
+    /// <summary>With a round in hand, Ctrl and a click loads a magazine that takes it, and picks up one that doesn't.</summary>
+    [Test]
+    [TestCase("WGVerbMenuTestMagazine", true)]
+    [TestCase("WGVerbMenuTestOtherMagazine", false)]
+    public async Task CtrlLoadsOnlyWhatFits(string prototype, bool fits)
+    {
+        var round = await SpawnTarget("WGVerbMenuTestCartridge");
+        await Server.WaitPost(() =>
+        {
+            HandSys.AddHand(SPlayer, "wg-test-hand", HandLocation.Left);
+            Assert.That(HandSys.TryPickup(SPlayer, SEntMan.GetEntity(round), Hands.ActiveHand!.Name, checkActionBlocker: false), "The round couldn't be picked up.");
+        });
+        var magazine = await SpawnTarget(prototype);
+        await RunTicks(5);
+
+        var system = Client.System<Content.Client.Verbs.VerbSystem>();
+        var visibility = system.Visibility;
+        try
+        {
+            await Client.WaitPost(() =>
+            {
+                system.Visibility = MenuVisibility.NoFov;
+                List.OpenRootMenu(new List<EntityUid> { CEntMan.GetEntity(magazine) });
+                Pick(magazine);
+            });
+            await RunTicks(15);
+            await Server.WaitAssertion(() => Assert.Multiple(() =>
+            {
+                Assert.That(HandSys.IsHolding(SPlayer, SEntMan.GetEntity(round)), Is.EqualTo(!fits), "The round is in the wrong place.");
+                Assert.That(HandSys.IsHolding(SPlayer, SEntMan.GetEntity(magazine)), Is.EqualTo(!fits), "The magazine is in the wrong place.");
+            }));
+        }
+        finally
+        {
+            await Client.WaitPost(() =>
+            {
+                InputManager.KeyUp(new KeyEventArgs(Keyboard.Key.Control, false, false, false, false, false, 0));
+                system.Visibility = visibility;
+                Context.Close();
+            });
+        }
+    }
+
+    /// <summary>When something drops out of a searched group, what is left of it still has to fit the search.</summary>
+    [Test]
+    public async Task TheSearchHoldsAfterARemoval()
+    {
+        var plain = await SpawnTarget("WGVerbMenuTestZebra");
+        var renamed = await SpawnTarget("WGVerbMenuTestZebra");
+        var yak = await SpawnTarget("WGVerbMenuTestYak");
+        await Server.WaitPost(() => SEntMan.System<MetaDataSystem>().SetEntityName(SEntMan.GetEntity(renamed), "quagga"));
+        await RunTicks(5);
+
+        var config = Client.ResolveDependency<IConfigurationManager>();
+        var grouping = config.GetCVar(CCVars.EntityMenuGroupingType);
+        var system = Client.System<Content.Client.Verbs.VerbSystem>();
+        var visibility = system.Visibility;
+        try
+        {
+            await Client.WaitAssertion(() =>
+            {
+                config.SetCVar(CCVars.EntityMenuGroupingType, 1); // by prototype, so both names are in one group
+                system.Visibility = MenuVisibility.NoFov;
+                List.OpenRootMenu(new[] { plain, renamed, yak }.Select(thing => CEntMan.GetEntity(thing)).ToList());
+                Type(Keyboard.Key.Tab);
+                ListSearch!.SetText("quagga", true);
+                Assert.That(Shown(), Is.EqualTo(1), "The search didn't leave just the group.");
+                Assert.That(None().Visible, Is.False, "The list says nothing fits.");
+            });
+            await Server.WaitPost(() => SEntMan.DeleteEntity(SEntMan.GetEntity(renamed)));
+            await RunTicks(15);
+            await Client.WaitAssertion(() =>
+            {
+                Assert.That(Listed(plain) && Listed(yak), "The others dropped out as well.");
+                Assert.That(Shown(), Is.Zero, "A row that doesn't fit is on show.");
+                Assert.That(None().Visible, "Nothing says that nothing fits.");
+            });
+        }
+        finally
+        {
+            await Client.WaitPost(() =>
+            {
+                config.SetCVar(CCVars.EntityMenuGroupingType, grouping);
+                system.Visibility = visibility;
+                Context.Close();
+            });
+        }
+
+        int Shown() => Context.RootMenu.MenuBody.Children.Count(row => row.Visible);
+        Label None() => Context.RootMenu.Top.Children.OfType<Label>().Single(label => label.Text == Loc("wg-verb-menu-list-none"));
+    }
+
+    /// <summary>The tooltip of the arrow keys goes when the menu beside the list is hidden, which doesn't close it.</summary>
+    [Test]
+    public async Task TheTipGoesWithTheMenu()
+    {
+        var human = await SpawnTarget("MobHuman");
+        var zebra = await SpawnTarget("WGVerbMenuTestZebra");
+        var system = Client.System<Content.Client.Verbs.VerbSystem>();
+        var visibility = system.Visibility;
+        try
+        {
+            await Client.WaitPost(() =>
+            {
+                system.Visibility = MenuVisibility.NoFov;
+                List.OpenRootMenu(new List<EntityUid> { CEntMan.GetEntity(human), CEntMan.GetEntity(zebra) });
+                Context.OpenSubMenu(List.Elements[CEntMan.GetEntity(human)]);
+            });
+            await RunTicks(5);
+            await Client.WaitAssertion(() =>
+            {
+                var top = Top;
+                Verbs.WgPressKey(Keyboard.Key.Down);
+                Verbs.WgPressKey(Keyboard.Key.Up);
+                Assert.That(top.KeyedTip, Is.Not.Null, "The arrow keys brought no tooltip up.");
+                Context.CloseSubMenus(Context.RootMenu);
+                Assert.That(Context.RootMenu.Visible, "The list closed as well.");
+                Assert.That(top.KeyedTip, Is.Null, "The tooltip outlived its menu.");
+            });
+        }
+        finally
+        {
+            await Client.WaitPost(() =>
+            {
+                system.Visibility = visibility;
+                Context.Close();
+            });
+        }
+    }
+
     /// <summary>However the server's answers come, headings and rows end up in the same order, which is the groups' own.</summary>
     [Test]
     public async Task LateRowsTakeTheirPlaces()
@@ -1190,8 +1378,7 @@ public sealed class WGVerbMenuTest : InteractionTest
         // One by one from the bottom up, all at once, and halves.
         foreach (var sizes in new[] { new[] { 1, 1, 1, 1, 1, 1, 1, 1 }, new[] { 8 }, new[] { 5, 3 } })
         {
-            await Client.WaitPost(() => Verbs.OpenVerbMenu(target));
-            await RunTicks(30);
+            await OpenAndWait(target);
             await Client.WaitAssertion(() =>
             {
                 var menu = Verbs.OpenMenu!;
@@ -1216,7 +1403,7 @@ public sealed class WGVerbMenuTest : InteractionTest
                 var headings = menu.MenuBody.Children.OfType<WGVerbMenuHeading>().Where(heading => heading.Shown).Select(heading => heading.Title).ToList();
                 var groups = Client.System<WGVerbMenuSystem>().Groups.Select(group => Loc(group.Name)).ToList();
                 Assert.That(headings, Is.EqualTo(groups.Where(headings.Contains)), "The headings aren't in their order.");
-                Assert.That(headings, Has.Count.GreaterThanOrEqualTo(5));
+                Assert.That(headings, Has.Count.GreaterThanOrEqualTo(5), "A heading is missing.");
 
                 foreach (var verb in verbs.Where(verb => verb.Category == null))
                 {
@@ -1230,8 +1417,8 @@ public sealed class WGVerbMenuTest : InteractionTest
             });
         }
 
-        Assert.That(orders[1], Is.EqualTo(orders[0]));
-        Assert.That(orders[2], Is.EqualTo(orders[0]));
+        Assert.That(orders[1], Is.EqualTo(orders[0]), "All at once gives another order than one by one.");
+        Assert.That(orders[2], Is.EqualTo(orders[0]), "In halves gives another order than one by one.");
     }
 
     /// <summary>The row under the pointer stays where it is on the screen while rows are added above it, and takes presses.</summary>
@@ -1350,10 +1537,10 @@ public sealed class WGVerbMenuTest : InteractionTest
             {
                 Assert.That(menu.MenuBody.Children.Where(before.Contains), Is.EqualTo(before), "Rows on show were replaced or changed places.");
                 Assert.That(opener.SubMenu!.Visible, "The open submenu was closed.");
-                Assert.That(opener.SubMenu.MenuBody.Children.OfType<VerbMenuElement>().Last().Verb?.Text, Is.EqualTo("late second"));
+                Assert.That(opener.SubMenu.MenuBody.Children.OfType<VerbMenuElement>().Last().Verb?.Text, Is.EqualTo("late second"), "The late verb isn't at its place in the submenu.");
                 var shown = menu.MenuBody.Children.OfType<VerbMenuElement>().Select(row => row.Verb?.Text).ToList();
-                Assert.That(shown, Does.Contain("late plain"));
-                Assert.That(shown, Does.Contain("late interaction"));
+                Assert.That(shown, Does.Contain("late plain"), "A late verb is missing.");
+                Assert.That(shown, Does.Contain("late interaction"), "A late interaction is missing.");
             });
             Context.Close();
         });
@@ -1401,20 +1588,20 @@ public sealed class WGVerbMenuTest : InteractionTest
             Assert.That(UiMan.KeyboardFocused, Is.Null, "The menu took the focus by itself.");
             Assert.That(Verbs.WgPressKey(Keyboard.Key.Tab), "Tab wasn't taken.");
             var field = Top.Search;
-            Assert.That(UiMan.KeyboardFocused, Is.SameAs(field));
+            Assert.That(UiMan.KeyboardFocused, Is.SameAs(field), "Tab didn't focus the search.");
 
             field.SetText("zebra", true);
             var menu = Verbs.OpenMenu!;
-            Assert.That(menu.ShowsResults);
-            Assert.That(menu.Results.Children.OfType<VerbMenuElement>().Select(row => row.Verb?.Text), Is.EquivalentTo(new[] { "late zebra", "other zebra" }));
+            Assert.That(menu.ShowsResults, "Typing didn't show the results.");
+            Assert.That(menu.Results.Children.OfType<VerbMenuElement>().Select(row => row.Verb?.Text), Is.EquivalentTo(new[] { "late zebra", "other zebra" }), "The search found the wrong actions.");
 
-            Assert.That(Verbs.WgPressKey(Keyboard.Key.Escape));
+            Assert.That(Verbs.WgPressKey(Keyboard.Key.Escape), "Escape wasn't taken.");
             Assert.That(menu.ShowsResults, Is.False, "Escape didn't clear the search.");
             Assert.That(menu.Visible, "Escape closed the menu before the search was empty.");
 
             field.SetText("late z", true);
-            Assert.That(Verbs.WgPressKey(Keyboard.Key.Down));
-            Assert.That(Verbs.WgPressKey(Keyboard.Key.Return));
+            Assert.That(Verbs.WgPressKey(Keyboard.Key.Down), "Down wasn't taken.");
+            Assert.That(Verbs.WgPressKey(Keyboard.Key.Return), "Enter wasn't taken.");
             Assert.That(ran, Is.EqualTo(1), "Enter didn't run the action that was found.");
             Assert.That(Verbs.OpenMenu, Is.Null, "The menu stayed open.");
         });
@@ -1444,15 +1631,15 @@ public sealed class WGVerbMenuTest : InteractionTest
             Assert.That(Verbs.WgPressKey(Keyboard.Key.Return, repeat: true), "A repeated Enter went on to the game.");
             Assert.That(ran, Is.Zero, "A repeated Enter pressed the row.");
 
-            Assert.That(Verbs.WgPressKey(Keyboard.Key.Right));
-            Assert.That(row.SubMenu!.Visible);
-            Assert.That(Verbs.WgPressKey(Keyboard.Key.Return));
-            Assert.That(Verbs.WgPressKey(Keyboard.Key.Return, repeat: true));
+            Assert.That(Verbs.WgPressKey(Keyboard.Key.Right), "Right wasn't taken.");
+            Assert.That(row.SubMenu!.Visible, "Right didn't open the submenu.");
+            Assert.That(Verbs.WgPressKey(Keyboard.Key.Return), "Enter went on to the game.");
+            Assert.That(Verbs.WgPressKey(Keyboard.Key.Return, repeat: true), "A repeated Enter went on to the game.");
             Assert.That(ran, Is.Zero, "Enter confirmed without the confirming row being picked.");
 
-            Assert.That(Verbs.WgPressKey(Keyboard.Key.Down));
-            Assert.That(Verbs.WgPressKey(Keyboard.Key.Return));
-            Assert.That(ran, Is.EqualTo(1));
+            Assert.That(Verbs.WgPressKey(Keyboard.Key.Down), "Down wasn't taken.");
+            Assert.That(Verbs.WgPressKey(Keyboard.Key.Return), "Enter wasn't taken on the confirming row.");
+            Assert.That(ran, Is.EqualTo(1), "The confirmed action didn't run once.");
         });
     }
 
@@ -1506,8 +1693,8 @@ public sealed class WGVerbMenuTest : InteractionTest
         await RunTicks(5);
         await Client.WaitAssertion(() =>
         {
-            Assert.That(width, Is.GreaterThan(0f));
-            Assert.That(opener.SubMenu!.Width, Is.EqualTo(width).Within(0.5f));
+            Assert.That(width, Is.GreaterThan(0f), "The submenu was never laid out.");
+            Assert.That(opener.SubMenu!.Width, Is.EqualTo(width).Within(0.5f), "The late verb changed the width.");
             Context.Close();
         });
     }
@@ -1530,7 +1717,7 @@ public sealed class WGVerbMenuTest : InteractionTest
             {
                 UiMan.SetHovered(opener);
                 UiMan.SetHovered(null);
-                Assert.That(Verbs.WgPressKey(Keyboard.Key.Right));
+                Assert.That(Verbs.WgPressKey(Keyboard.Key.Right), "Right wasn't taken.");
                 Client.ResolveDependency<ITimerManager>().UpdateTimers(new FrameEventArgs(0.21f));
                 Assert.That(opener.SubMenu!.Visible, "The submenu closed after the keyboard went into it.");
             }
@@ -1579,7 +1766,7 @@ public sealed class WGVerbMenuTest : InteractionTest
                     Assert.That(Waits(tricks.MenuBody, "late trick", since), "A verb added to the tricks took a press at once.");
                     Assert.That(Waits(menu.MenuBody, "late plain", since), "A verb added to the menu took a press at once.");
                     Assert.That(Waits(menu.Results, "late plain", since), "A verb added to a search took a press at once.");
-                    Assert.That(Top.Quick[0].Verb?.Text, Is.EqualTo("late quick"));
+                    Assert.That(Top.Quick[0].Verb?.Text, Is.EqualTo("late quick"), "The button didn't get its late verb.");
                     Assert.That(Top.Quick[0].ReadyAt, Is.GreaterThanOrEqualTo(since + LateDelay), "A quick button took a press at once.");
                 });
 
@@ -1629,9 +1816,9 @@ public sealed class WGVerbMenuTest : InteractionTest
                 Assert.That(entries.Where(entry => entry.Confirm == false).Select(entry => entry.ID), Is.EquivalentTo(new[]
                 {
                     "WGVerbSmiteCreamPie", "WGVerbSmiteZoomIn", "WGVerbSmiteFlipEye", "WGVerbSmiteRunWalkSwap",
-                }));
-                Assert.That(system.Asks(Smite("admin-smite-caveman-name")));
-                Assert.That(system.Asks(Smite("admin-smite-creampie-name")), Is.False);
+                }), "Another smite runs without a question.");
+                Assert.That(system.Asks(Smite("admin-smite-caveman-name")), "A harmful smite doesn't ask.");
+                Assert.That(system.Asks(Smite("admin-smite-creampie-name")), Is.False, "A harmless smite asks.");
             });
         });
 
@@ -1674,17 +1861,17 @@ public sealed class WGVerbMenuTest : InteractionTest
                 var both = new[] { other, one };
                 Assert.Multiple(() =>
                 {
-                    Assert.That(system.KeyOf(one), Is.Not.EqualTo(system.KeyOf(other)));
-                    Assert.That(system.Find(system.KeyOf(one), both, out _), Is.SameAs(one));
-                    Assert.That(system.Find(system.KeyOf(other), both, out _), Is.SameAs(other));
-                    Assert.That(system.Find(system.KeyOf(one), new[] { other }, out _), Is.Null);
-                    Assert.That(system.Describe(system.KeyOf(one)).Name, Is.Not.Empty);
+                    Assert.That(system.KeyOf(one), Is.Not.EqualTo(system.KeyOf(other)), "Two verbs share a key.");
+                    Assert.That(system.Find(system.KeyOf(one), both, out _), Is.SameAs(one), "The key found another verb.");
+                    Assert.That(system.Find(system.KeyOf(other), both, out _), Is.SameAs(other), "The other key found another verb.");
+                    Assert.That(system.Find(system.KeyOf(one), new[] { other }, out _), Is.Null, "A key found a verb that isn't its own.");
+                    Assert.That(system.Describe(system.KeyOf(one)).Name, Is.Not.Empty, "The key has no name.");
                 });
             }
 
             var twins = new[] { new Verb { Text = "twin", Priority = 1 }, new Verb { Text = "twin" } };
-            Assert.That(system.Find(system.KeyOf(twins[0]), twins, out var several), Is.Null);
-            Assert.That(several);
+            Assert.That(system.Find(system.KeyOf(twins[0]), twins, out var several), Is.Null, "A key that fits two verbs found one.");
+            Assert.That(several, "Two fitting verbs weren't noticed.");
         });
     }
 
@@ -1707,7 +1894,7 @@ public sealed class WGVerbMenuTest : InteractionTest
 
             row.WgReadyAt = CTiming.RealTime;
             Press(row);
-            Assert.That(ran, Is.EqualTo(1));
+            Assert.That(ran, Is.EqualTo(1), "The row didn't run its verb once.");
         });
     }
 
@@ -1729,15 +1916,15 @@ public sealed class WGVerbMenuTest : InteractionTest
                 Top.Search.SetText("zebra", true);
                 Press(Verbs.OpenMenu!.Results.Children.OfType<VerbMenuElement>().Single());
                 Assert.That(ran, Is.False, "Picking an action ran it.");
-                Assert.That(Top.Quick[1].Verb?.Text, Is.EqualTo("late zebra"));
-                Assert.That(config.GetCVar(WGVerbMenuCVars.QuickRows), Does.StartWith("WGVerbTargetPerson="));
+                Assert.That(Top.Quick[1].Verb?.Text, Is.EqualTo("late zebra"), "The button didn't get the picked action.");
+                Assert.That(config.GetCVar(WGVerbMenuCVars.QuickRows), Does.StartWith("WGVerbTargetPerson="), "The choice wasn't saved.");
                 Context.Close();
             });
 
             await OpenOnHuman();
             await Client.WaitAssertion(() =>
             {
-                Assert.That(Top.Quick[1].Verb, Is.Null);
+                Assert.That(Top.Quick[1].Verb, Is.Null, "The button has a verb that isn't on offer.");
                 Assert.That(Top.Quick[1].Disabled, "An action that isn't on offer has to be greyed.");
                 Verbs.AddServerVerbs(new List<Verb> { Late("late zebra") }, Verbs.OpenMenu!);
                 Assert.That(Top.Quick[1].Verb?.Text, Is.EqualTo("late zebra"), "The button didn't get its verb when it arrived.");
@@ -1750,7 +1937,7 @@ public sealed class WGVerbMenuTest : InteractionTest
             await ClickControl(reset);
             await Client.WaitAssertion(() =>
             {
-                Assert.That(config.GetCVar(WGVerbMenuCVars.QuickRows), Is.Empty);
+                Assert.That(config.GetCVar(WGVerbMenuCVars.QuickRows), Is.Empty, "Reset kept the saved row.");
                 Context.Close();
             });
         }
@@ -1839,9 +2026,9 @@ public sealed class WGVerbMenuTest : InteractionTest
         var smites = verbs.Where(verb => verb.Category?.Text == VerbCategory.Smite.Text).Select(verb => verb.Text).ToList();
         Assert.Multiple(() =>
         {
-            Assert.That(smites, Is.Not.Empty);
-            Assert.That(smites.Where(text => text.StartsWith("admin-")), Is.Empty);
-            Assert.That(verbs.Count(verb => verb.Text == "Redescribe"), Is.EqualTo(1));
+            Assert.That(smites, Is.Not.Empty, "There are no smites to check.");
+            Assert.That(smites.Where(text => text.StartsWith("admin-")), Is.Empty, "A smite shows a string key.");
+            Assert.That(verbs.Count(verb => verb.Text == "Redescribe"), Is.EqualTo(1), "Redescribe isn't listed once.");
         });
     }
 
@@ -1853,11 +2040,31 @@ public sealed class WGVerbMenuTest : InteractionTest
         {
             var prototypes = Client.ResolveDependency<IPrototypeManager>();
             var types = Verb.VerbTypes.Select(type => type.Name).ToHashSet();
+            var strings = Client.ResolveDependency<ILocalizationManager>();
             Assert.Multiple(() =>
             {
                 foreach (var group in prototypes.EnumeratePrototypes<WGVerbGroupPrototype>())
                 {
-                    Assert.That(WGFontAwesome.TryGetGlyph(group.Icon, out _), group.ID);
+                    CheckStrings(group.ID, group.Categories.Append(group.Name));
+                }
+
+                foreach (var entry in prototypes.EnumeratePrototypes<WGVerbEntryPrototype>())
+                {
+                    CheckStrings(entry.ID, entry.Texts);
+                    if (entry.Name is { } name)
+                        CheckStrings(entry.ID, new[] { name });
+                    if (entry.Category is { } category)
+                        CheckStrings(entry.ID, new[] { category });
+                }
+
+                foreach (var target in prototypes.EnumeratePrototypes<WGVerbTargetPrototype>())
+                {
+                    CheckStrings(target.ID, new[] { target.Name });
+                }
+
+                foreach (var group in prototypes.EnumeratePrototypes<WGVerbGroupPrototype>())
+                {
+                    Assert.That(WGFontAwesome.TryGetGlyph(group.Icon, out _), $"{group.ID} has an icon that doesn't exist.");
                     Assert.That(group.Types, Is.SubsetOf(types), group.ID);
                 }
 
@@ -1866,9 +2073,9 @@ public sealed class WGVerbMenuTest : InteractionTest
 
                 foreach (var entry in prototypes.EnumeratePrototypes<WGVerbEntryPrototype>())
                 {
-                    Assert.That(entry.Icon == null || WGFontAwesome.TryGetGlyph(entry.Icon, out _), entry.ID);
-                    Assert.That(entry.VerbType == null || types.Contains(entry.VerbType), entry.ID);
-                    Assert.That(entry.Texts.Count + entry.Literals.Count > 0 || entry.VerbType != null || entry.Picture != null, entry.ID);
+                    Assert.That(entry.Icon == null || WGFontAwesome.TryGetGlyph(entry.Icon, out _), $"{entry.ID} has an icon that doesn't exist.");
+                    Assert.That(entry.VerbType == null || types.Contains(entry.VerbType), $"{entry.ID} has a verb class that doesn't exist.");
+                    Assert.That(entry.Texts.Count + entry.Literals.Count > 0 || entry.VerbType != null || entry.Picture != null, $"{entry.ID} can't match any verb.");
                 }
 
                 foreach (var target in prototypes.EnumeratePrototypes<WGVerbTargetPrototype>())
@@ -1881,8 +2088,16 @@ public sealed class WGVerbMenuTest : InteractionTest
                     }
                 }
 
-                Assert.That(prototypes.EnumeratePrototypes<WGVerbTargetPrototype>().Count(target => target.Components.Count == 0), Is.EqualTo(1));
+                Assert.That(prototypes.EnumeratePrototypes<WGVerbTargetPrototype>().Count(target => target.Components.Count == 0), Is.EqualTo(1), "Not exactly one kind takes the rest.");
             });
+
+            void CheckStrings(string owner, IEnumerable<LocId> ids)
+            {
+                foreach (var id in ids)
+                {
+                    Assert.That(strings.HasString(id), $"{owner} names the string {id}, which doesn't exist.");
+                }
+            }
         });
     }
 
@@ -1899,10 +2114,10 @@ public sealed class WGVerbMenuTest : InteractionTest
         var read = WGVerbQuickRows.Read(saved);
         Assert.Multiple(() =>
         {
-            Assert.That(read["WGVerbTargetPerson"], Is.EqualTo(new[] { "e:WGVerbExamine", key }));
-            Assert.That(read["WGVerbTargetItem"], Is.EqualTo(new[] { "e:WGVerbUse" }));
-            Assert.That(WGVerbQuickRows.Unescape(key.Split(':')[3]), Is.EqualTo("50% | a;b=c:d"));
-            Assert.That(WGVerbQuickRows.Read("nonsense;=;x="), Is.Empty);
+            Assert.That(read["WGVerbTargetPerson"], Is.EqualTo(new[] { "e:WGVerbExamine", key }), "The person's row came back changed.");
+            Assert.That(read["WGVerbTargetItem"], Is.EqualTo(new[] { "e:WGVerbUse" }), "The item's row came back changed.");
+            Assert.That(WGVerbQuickRows.Unescape(key.Split(':')[3]), Is.EqualTo("50% | a;b=c:d"), "The text came back changed.");
+            Assert.That(WGVerbQuickRows.Read("nonsense;=;x="), Is.Empty, "Nonsense was read as a row.");
         });
     }
 
