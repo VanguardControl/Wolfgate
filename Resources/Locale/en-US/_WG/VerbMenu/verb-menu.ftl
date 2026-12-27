@@ -5,6 +5,7 @@ wg-verb-menu-no-results = No action matches.
 wg-verb-menu-result = { $category }: { $action }
 wg-verb-menu-confirm = Confirm
 wg-verb-menu-tricks = Smites & Tricks
+wg-verb-menu-rename-and-redescribe = Rename & Redescribe
 
 wg-verb-menu-out-of-view = Out of View
 wg-verb-menu-detail-away = { $kind }, { $distance } m away

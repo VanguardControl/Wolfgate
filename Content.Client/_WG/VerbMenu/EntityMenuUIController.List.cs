@@ -10,9 +10,12 @@ using Content.Shared.Item;
 using Content.Shared.Stacks;
 using Content.Shared.Storage;
 using Content.Shared.Storage.EntitySystems;
+using Content.Shared.Tag;
 using Content.Shared.Tools.Components;
 using Content.Shared.Verbs;
 using Content.Shared.Weapons.Ranged.Components;
+using Content.Shared.Weapons.Ranged.Systems;
+using Content.Shared.Whitelist;
 using Content.Shared.Wires;
 using Robust.Client.GameObjects;
 using Robust.Client.Input;
@@ -20,6 +23,7 @@ using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Input;
 using Robust.Shared.Player;
+using Robust.Shared.Prototypes;
 using static Robust.Client.Input.Keyboard;
 
 namespace Content.Client.ContextMenu.UI;
@@ -32,6 +36,8 @@ public sealed partial class EntityMenuUIController
 
     /// <summary>What each listed entity was in or on when the list opened.</summary>
     private readonly Dictionary<EntityUid, EntityUid> _wgParents = new();
+
+    [Dependency] private IPrototypeManager _wgPrototypes = default!;
 
     private LineEdit? _wgListSearch;
     private Label? _wgListNone;
@@ -70,7 +76,7 @@ public sealed partial class EntityMenuUIController
 
         _wgListSearch = WGVerbMenuTop.MakeSearch();
         _wgListSearch.PlaceHolder = Loc.GetString("wg-verb-menu-list-search");
-        _wgListSearch.OnTextChanged += args => WgSearchList(args.Text.Trim());
+        _wgListSearch.OnTextChanged += _ => WgSearchList();
         _wgListNone = new Label
         {
             Text = Loc.GetString("wg-verb-menu-list-none"),
@@ -83,7 +89,7 @@ public sealed partial class EntityMenuUIController
         return _wgListSearch;
     }
 
-    private void WgSearchList(string wanted)
+    private void WgSearchList()
     {
         var root = _context.RootMenu;
         _context.WgCancelTimers();
@@ -91,9 +97,21 @@ public sealed partial class EntityMenuUIController
         if (root.Width > 0)
             root.SetFixedWidth(MathF.Max(root.Width, WgSearchWidth));
 
-        var found = WgFilterRows(root, wanted);
-        if (_wgListNone != null)
-            _wgListNone.Visible = !found;
+        WgApplySearch();
+    }
+
+    /// <summary>Shows the rows that fit the search, also after something dropped out of the list.</summary>
+    private void WgApplySearch()
+    {
+        if (_wgListSearch == null || _wgListNone == null)
+            return;
+
+        var root = _context.RootMenu;
+        _wgListNone.Visible = !WgFilterRows(root, _wgListSearch.Text.Trim());
+
+        // A submenu doesn't stay behind without its row.
+        if (root.MenuBody.Children.Any(row => row is EntityMenuElement { Visible: false, MadeSubMenu.Visible: true }))
+            _context.CloseSubMenus(root);
     }
 
     /// <summary>Hides the rows whose name doesn't have the text. A group stays while anything in it does.</summary>
@@ -239,7 +257,7 @@ public sealed partial class EntityMenuUIController
             && (_entityManager.HasComponent<SolutionTransferComponent>(held) || _entityManager.HasComponent<InjectorComponent>(held)))
             return true;
 
-        if (WgFillsAmmo(held, item) || WgFillsAmmo(item, held))
+        if (WgLoads(held, item))
             return true;
 
         if (_entityManager.HasComponent<ToolComponent>(held) && _entityManager.HasComponent<WiresPanelComponent>(item))
@@ -248,11 +266,44 @@ public sealed partial class EntityMenuUIController
         return _verbSystem.GetLocalVerbs(item, player, typeof(UtilityVerb)).Any(verb => !verb.Disabled);
     }
 
-    /// <summary>Whether the first holds loose rounds and the second is rounds, or holds them too.</summary>
-    private bool WgFillsAmmo(EntityUid box, EntityUid rounds)
+    /// <summary>
+    /// Whether a click with rounds, or with a box that gives its own, loads a magazine, box or gun: it has space and takes
+    /// that kind, as <see cref="SharedGunSystem"/> asks.
+    /// </summary>
+    private bool WgLoads(EntityUid held, EntityUid item)
     {
-        return _entityManager.HasComponent<BallisticAmmoProviderComponent>(box)
-            && (_entityManager.HasComponent<CartridgeAmmoComponent>(rounds) || _entityManager.HasComponent<BallisticAmmoProviderComponent>(rounds));
+        if (!_entityManager.TryGetComponent(item, out BallisticAmmoProviderComponent? into)
+            || into.Entities.Count + (into.InfiniteUnspawned ? 0 : into.UnspawnedCount) >= into.Capacity)
+            return false;
+
+        var whitelists = _systemManager.GetEntitySystem<EntityWhitelistSystem>();
+        if (into.IgnoreWhitelist || whitelists.IsWhitelistPass(into.Whitelist, held))
+            return true;
+
+        if (into.Whitelist == null || !_entityManager.TryGetComponent(held, out BallisticAmmoProviderComponent? box) || !box.MayTransfer)
+            return false;
+
+        // The box gives the round that was put in last, and then those that aren't made yet.
+        if (box.Entities.Count > 0)
+            return whitelists.IsWhitelistPass(into.Whitelist, box.Entities[^1]);
+
+        return box.UnspawnedCount > 0
+            && !box.InfiniteUnspawned
+            && box.Proto is { } id
+            && _wgPrototypes.TryIndex(id, out var round)
+            && WgAllows(into.Whitelist, round);
+    }
+
+    /// <summary>Whether a whitelist lets in what a prototype makes, by the tags and components that ammunition goes by.</summary>
+    private bool WgAllows(EntityWhitelist whitelist, EntityPrototype prototype)
+    {
+        if (whitelist.Components?.Any(name => prototype.Components.ContainsKey(name)) == true)
+            return true;
+
+        var tags = _systemManager.GetEntitySystem<TagSystem>();
+        return whitelist.Tags != null
+            && prototype.TryGetComponent(out TagComponent? tag, _entityManager.ComponentFactory)
+            && whitelist.Tags.Any(wanted => tags.HasTag(tag, wanted));
     }
 
     /// <summary>The first thing in a group that the search hasn't hidden.</summary>

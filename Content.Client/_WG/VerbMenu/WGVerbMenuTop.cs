@@ -241,8 +241,7 @@ public sealed class WGVerbMenuTop : BoxContainer
     /// <summary>Puts the tooltip of the button the arrow keys are on under it. The engine only shows those of the pointer.</summary>
     public void RefreshTip()
     {
-        _tip?.Orphan();
-        _tip = null;
+        DropTip();
         if (_keyed is not { } slot || Quick[slot].ToolTip is not { Length: > 0 } text || Root is not { } root)
             return;
 
@@ -251,6 +250,26 @@ public sealed class WGVerbMenuTop : BoxContainer
         _tip.Measure(root.Size);
         var under = Quick[slot].GlobalPosition + new Vector2(0, Quick[slot].Height + 4 + _tip.DesiredSize.Y);
         Tooltips.PositionTooltip(root.Size, under, _tip);
+    }
+
+    /// <summary>Takes the tooltip away with the menu, which can be hidden while its contents stay.</summary>
+    private void DropTip()
+    {
+        _tip?.Orphan();
+        _tip = null;
+    }
+
+    protected override void VisibilityChanged(bool newVisible)
+    {
+        base.VisibilityChanged(newVisible);
+        if (!newVisible)
+            DropTip();
+    }
+
+    protected override void ExitedTree()
+    {
+        base.ExitedTree();
+        DropTip();
     }
 
     /// <summary>The tooltip shown for the arrow keys, for tests.</summary>
