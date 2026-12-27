@@ -32,7 +32,7 @@ public abstract class WGPlayerPanelSection
 
     /// <summary>
     /// The id of the section whose tab this one stands in. Its own id makes it a tab, and
-    /// <see cref="WGPlayerPanelIds.Header"/> puts it in the header.
+    /// <see cref="WGPlayerPanelIds.Header"/> puts it under the Quick Actions.
     /// </summary>
     public virtual string Tab => Id;
 

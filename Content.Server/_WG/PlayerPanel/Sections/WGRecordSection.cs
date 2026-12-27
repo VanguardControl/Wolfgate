@@ -1,13 +1,8 @@
 using System.Linq;
 using System.Threading.Tasks;
-using Content.Server._WG.LogInvestigator;
-using Content.Server.Administration.Logs;
 using Content.Server.Administration.Notes;
 using Content.Server.Database;
-using Content.Server.EUI;
-using Content.Server.GameTicking;
 using Content.Server.Players.JobWhitelist;
-using Content.Shared._WG.LogInvestigator;
 using Content.Shared._WG.PlayerPanel;
 using Content.Shared.Administration;
 using Content.Shared.Database;
@@ -21,8 +16,8 @@ using Robust.Shared.Prototypes;
 namespace Content.Server._WG.PlayerPanel.Sections;
 
 /// <summary>
-/// What is on file about a player: notes, bans, whitelists, playtime, their latest logs, their round so far and the
-/// handover note. Writing a note or a ban opens the window that has always done it.
+/// What is on file about a player: notes, bans, whitelists, playtime and the handover note. Writing a note or a ban opens
+/// the window that has always done it.
 /// </summary>
 public sealed partial class WGRecordSection : WGPlayerPanelSection
 {
@@ -31,9 +26,7 @@ public sealed partial class WGRecordSection : WGPlayerPanelSection
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private IServerConsoleHost _console = default!;
     [Dependency] private IServerDbManager _db = default!;
-    [Dependency] private EuiManager _eui = default!;
     [Dependency] private JobWhitelistManager _whitelists = default!;
-    [Dependency] private GameTicker _ticker = default!;
     [Dependency] private WGPlayerPanelHistorySystem _history = default!;
     [Dependency] private WGPlayerPanelSystem _panels = default!;
 
@@ -44,13 +37,10 @@ public sealed partial class WGRecordSection : WGPlayerPanelSection
     public const string OpenWhitelists = "OpenWhitelists";
     public const string AddWhitelist = "AddWhitelist";
     public const string RemoveWhitelist = "RemoveWhitelist";
-    public const string LoadLogs = "LoadLogs";
-    public const string OpenLogs = "OpenLogs";
     public const string SetHandover = "SetHandover";
 
     /// <summary>Notes and bans listed, the newest first. Their own windows have all of them.</summary>
     private const int MaxEntries = 8;
-    private const int MaxLogs = 50;
     private const int MaxTrackers = 6;
 
     public override string Id => WGPlayerPanelIds.Record;
@@ -69,8 +59,6 @@ public sealed partial class WGRecordSection : WGPlayerPanelSection
         new(OpenWhitelists, "wg-player-panel-open-whitelists", AdminFlags.Whitelist) { Quiet = true },
         new(AddWhitelist, "wg-player-panel-add-whitelist", AdminFlags.Whitelist),
         new(RemoveWhitelist, "wg-player-panel-remove-whitelist", AdminFlags.Ban),
-        new(LoadLogs, "wg-player-panel-load-logs", AdminFlags.Logs) { Quiet = true },
-        new(OpenLogs, "wg-player-panel-open-logs", AdminFlags.Logs) { Quiet = true },
         new(SetHandover, "wg-player-panel-set-handover", AdminFlags.Admin) { Impact = LogImpact.Low },
     };
 
@@ -160,7 +148,6 @@ public sealed partial class WGRecordSection : WGPlayerPanelSection
         var data = stored.Data;
         MarkRunning(data.Bans, stored.BanEnds, request.Now);
         MarkRunning(data.RoleBans, stored.RoleBanEnds, request.Now);
-        data.Timeline = _history.Timeline(request.Subject.User).ToList();
         var handover = _history.Handover(request.Subject.User);
         data.Handover = handover?.Text ?? string.Empty;
         data.HandoverBy = handover?.By ?? string.Empty;
@@ -185,11 +172,6 @@ public sealed partial class WGRecordSection : WGPlayerPanelSection
             case OpenWhitelists:
                 _console.ExecuteCommand(request.Viewer, $"jobwhitelists \"{user}\"");
                 return Ok("wg-player-panel-result-opened-whitelists", name);
-            case LoadLogs:
-                return await LatestLogs(request);
-            case OpenLogs:
-                ShowLogs(request);
-                return Ok("wg-player-panel-result-opened-logs", name);
             case AddWhitelist:
                 return await SetWhitelist(request, action, true);
             case RemoveWhitelist:
@@ -210,33 +192,6 @@ public sealed partial class WGRecordSection : WGPlayerPanelSection
             default:
                 return await base.RunAsync(request, action, args);
         }
-    }
-
-    private void ShowLogs(WGPlayerPanelRequest request)
-    {
-        if (LogInvestigatorEui.TryOpenForPlayer(request.Viewer, request.Subject.User))
-            return;
-
-        var logs = new AdminLogsEui();
-        _eui.OpenEui(logs, request.Viewer);
-        logs.SetLogFilter(search: request.Subject.Username);
-    }
-
-    /// <summary>
-    /// The player's newest entries of this round. Read from the database on its own thread: the log manager would sort
-    /// the round's whole cache on the main one. Entries of the last few seconds may not be stored yet.
-    /// </summary>
-    private async Task<WGPlayerPanelResult> LatestLogs(WGPlayerPanelRequest request)
-    {
-        var query = new LogQuery { RoundId = _ticker.RoundId, Players = new[] { request.Subject.User.UserId } };
-        var (rows, _, _) = await _db.GetInvestigatorLogsAsync(query, null, null, MaxLogs, false);
-        if (!_panels.StillAllowed(request, this, LoadLogs))
-            return WGPlayerPanelResult.Fail(Loc.GetString("wg-player-panel-result-no-permission"));
-
-        return Ok("wg-player-panel-result-loaded-logs", request.Subject.Username) with
-        {
-            Data = new WGPlayerPanelLogsData(rows.Select(row => new WGPlayerPanelLogEntry(row.Date, row.Message)).ToList()),
-        };
     }
 
     private async Task<WGPlayerPanelResult> SetWhitelist(WGPlayerPanelRequest request, string action, bool on)

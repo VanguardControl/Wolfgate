@@ -6,7 +6,7 @@ namespace Content.Shared._WG.PlayerPanel;
 [CVarDefs]
 public sealed class WGPlayerPanelCVars
 {
-    /// <summary>The tools pinned to the header, separated by semicolons: "!" for one that asks first, then its key.</summary>
+    /// <summary>The tools pinned to the Quick Actions, separated by semicolons: "!" for one that asks first, then its key.</summary>
     public static readonly CVarDef<string> Favorites =
         CVarDef.Create("wg.player_panel.favorites", "", CVar.CLIENTONLY | CVar.ARCHIVE);
 }

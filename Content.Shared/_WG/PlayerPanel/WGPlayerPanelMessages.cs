@@ -11,10 +11,11 @@ public static class WGPlayerPanelIds
     /// <summary>The flag that opens the panel. Every section and action needs it on top of its own.</summary>
     public const AdminFlags Base = AdminFlags.Admin;
 
-    /// <summary>Sections with this tab stand in the header, on every tab.</summary>
+    /// <summary>Sections with this tab stand in the Quick Actions column, on every tab.</summary>
     public const string Header = "Header";
 
     public const string Overview = "Overview";
+    public const string Round = "Round";
     public const string Record = "Record";
     public const string Tools = "Tools";
 
@@ -28,7 +29,7 @@ public static class WGPlayerPanelIds
         return text.Length > MaxHandover ? text.Substring(0, MaxHandover) : text;
     }
 
-    /// <summary>Whether a section is a tab of its own. The header stands above the tabs and is never one.</summary>
+    /// <summary>Whether a section is a tab of its own. The Quick Actions stand beside the tabs and are never one.</summary>
     public static bool IsTab(string id, string tab)
     {
         return id == tab && id != Header;

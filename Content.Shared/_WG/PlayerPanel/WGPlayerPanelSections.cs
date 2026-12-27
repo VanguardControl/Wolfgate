@@ -6,7 +6,7 @@ namespace Content.Shared._WG.PlayerPanel;
 [Serializable, NetSerializable]
 public sealed record WGPlayerPanelLine(LocId Name, string Value);
 
-/// <summary>The header's line under the name, and what its buttons depend on.</summary>
+/// <summary>The header's status row, and what the Quick Actions depend on.</summary>
 [Serializable, NetSerializable]
 public sealed class WGPlayerPanelHeaderData : WGPlayerPanelData
 {
@@ -81,10 +81,16 @@ public sealed class WGPlayerPanelRecordData : WGPlayerPanelData
     public int? JobWhitelists;
 
     public List<WGPlayerPanelPlaytime> Playtime = new();
-    public List<WGPlayerPanelTimelineEntry> Timeline = new();
 
     public string Handover = string.Empty;
     public string HandoverBy = string.Empty;
+}
+
+/// <summary>The This Round tab: what happened to the player, oldest first.</summary>
+[Serializable, NetSerializable]
+public sealed class WGPlayerPanelRoundData(List<WGPlayerPanelTimelineEntry> timeline) : WGPlayerPanelData
+{
+    public readonly List<WGPlayerPanelTimelineEntry> Timeline = timeline;
 }
 
 /// <summary>The player's latest log entries, newest first. Sent when the viewer asks for them.</summary>
