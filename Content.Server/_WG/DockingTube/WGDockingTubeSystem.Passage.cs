@@ -178,25 +178,26 @@ public sealed partial class WGDockingTubeSystem
         return _maps.TryGetTile(grid, tile, out var there) && !there.IsEmpty;
     }
 
-    /// <summary>Hull tiles along the sides and past the end of the passage. Another tube's passage is none.</summary>
-    private int CountHullBeside(Mount mount, int length)
+    /// <summary>Whether hull stands beside or ahead of the passage where there was none when it was laid.</summary>
+    private bool IsBuiltOnto(WGDockingTubeComponent comp, Mount mount)
     {
+        for (var i = 1; i <= comp.Sections.Count; i++)
+        {
+            if (FindHullBeside(mount, i).Exists(tile => !comp.HullBeside.Contains(tile)))
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Hull tiles on both sides of one of the passage's tiles and ahead of it. Another tube's passage is none.</summary>
+    private List<Vector2i> FindHullBeside(Mount mount, int index)
+    {
+        var tile = mount.Tile(index);
         var side = new Vector2i(-mount.Outward.Y, mount.Outward.X);
-        var count = HasHull(mount.Tile(length + 1)) ? 1 : 0;
-        for (var i = 1; i <= length; i++)
-        {
-            if (HasHull(mount.Tile(i) + side))
-                count++;
-            if (HasHull(mount.Tile(i) - side))
-                count++;
-        }
-
-        return count;
-
-        bool HasHull(Vector2i tile)
-        {
-            return _maps.TryGetTile(mount.GridComp, tile, out var there) && !there.IsEmpty && !_styles.IsFloor(there);
-        }
+        var hull = new List<Vector2i> { tile + side, tile - side, tile + mount.Outward };
+        hull.RemoveAll(at => !_maps.TryGetTile(mount.GridComp, at, out var there) || there.IsEmpty || _styles.IsFloor(there));
+        return hull;
     }
 
     /// <summary>Lays one more tile, with the port on it.</summary>
@@ -206,6 +207,7 @@ public sealed partial class WGDockingTubeSystem
         if (ent.Comp.Sections.Count > 0)
             _styles.SetPiece(ent.Comp.Sections[^1], WGDockingTubePiece.Section);
 
+        ent.Comp.HullBeside.UnionWith(FindHullBeside(mount, index));
         ent.Comp.Sections.Add(SpawnPart(ent, mount, index, ent.Comp.Section, WGDockingTubePiece.End));
         _out.Add(ent);
         if (ent.Comp.FittedPort == null)

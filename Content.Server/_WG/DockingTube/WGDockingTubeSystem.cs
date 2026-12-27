@@ -134,7 +134,7 @@ public sealed partial class WGDockingTubeSystem : EntitySystem
 
         ent.Comp.Emptied = false;
         ent.Comp.Pushes = 0;
-        ent.Comp.HullBeside = null;
+        ent.Comp.HullBeside.Clear();
         SetState(ent, WGDockingTubeState.Extending);
         Activate(ent, TimeSpan.Zero);
         Say(ent, Loc.GetString("wg-docking-tube-extending"));
@@ -222,9 +222,7 @@ public sealed partial class WGDockingTubeSystem : EntitySystem
         if (FirstInside(mount, 1, ent.Comp.Sections.Count) is { } what)
             return Loc.GetString("wg-docking-tube-refuse-inside", ("what", what));
 
-        return ent.Comp.HullBeside is { } before && CountHullBeside(mount, ent.Comp.Sections.Count) > before
-            ? Loc.GetString("wg-docking-tube-refuse-built-on")
-            : null;
+        return IsBuiltOnto(ent.Comp, mount) ? Loc.GetString("wg-docking-tube-refuse-built-on") : null;
     }
 
     private void Step(Entity<WGDockingTubeComponent> ent)
@@ -299,13 +297,13 @@ public sealed partial class WGDockingTubeSystem : EntitySystem
 
         if (next > comp.Reach)
         {
-            Close(ent, mount);
+            Close(ent);
             return;
         }
 
         if (FindBlocker(mount, mount.Tile(next)) is { } blocker)
         {
-            StopShort(ent, mount, blocker);
+            StopShort(ent, blocker);
             return;
         }
 
@@ -317,7 +315,7 @@ public sealed partial class WGDockingTubeSystem : EntitySystem
 
             if (stuck is { } thing)
             {
-                StopShort(ent, mount, Loc.GetString("wg-docking-tube-what-stuck", ("what", Describe(thing))));
+                StopShort(ent, Loc.GetString("wg-docking-tube-what-stuck", ("what", Describe(thing))));
                 return;
             }
 
@@ -332,7 +330,7 @@ public sealed partial class WGDockingTubeSystem : EntitySystem
         _audio.PlayPvs(_styles.GetStyle(ent).StepSound, ent);
         if (next >= comp.Reach)
         {
-            Close(ent, mount);
+            Close(ent);
             return;
         }
 
@@ -343,7 +341,7 @@ public sealed partial class WGDockingTubeSystem : EntitySystem
     }
 
     /// <summary>Ends the passage where it is, as it can't go on.</summary>
-    private void StopShort(Entity<WGDockingTubeComponent> ent, Mount mount, string blocker)
+    private void StopShort(Entity<WGDockingTubeComponent> ent, string blocker)
     {
         if (ent.Comp.Sections.Count == 0)
         {
@@ -354,15 +352,14 @@ public sealed partial class WGDockingTubeSystem : EntitySystem
         }
 
         Say(ent, Loc.GetString("wg-docking-tube-stopped-short", ("what", blocker), ("tiles", ent.Comp.Sections.Count)));
-        Close(ent, mount);
+        Close(ent);
     }
 
     /// <summary>Ends the passage at the length it has and starts letting air in.</summary>
-    private void Close(Entity<WGDockingTubeComponent> ent, Mount mount)
+    private void Close(Entity<WGDockingTubeComponent> ent)
     {
         var comp = ent.Comp;
         comp.Emptied = false;
-        comp.HullBeside = CountHullBeside(mount, comp.Sections.Count);
         comp.PulsesLeft = comp.FillPulses;
         SetState(ent, WGDockingTubeState.Filling);
     }
@@ -408,7 +405,6 @@ public sealed partial class WGDockingTubeSystem : EntitySystem
         var last = comp.Sections.Count;
         if (last > 0 && FirstInside(mount, Math.Max(1, last - 1), last) is { } what)
         {
-            comp.HullBeside = null;
             SetState(ent, WGDockingTubeState.Extending);
             Refuse(ent, null, Loc.GetString("wg-docking-tube-retract-stopped", ("what", what)));
             return;
@@ -447,10 +443,10 @@ public sealed partial class WGDockingTubeSystem : EntitySystem
         comp.WatchFrom = _timing.CurTime + comp.DockGrace;
         if (comp.State == WGDockingTubeState.Out)
             Activate((tube, comp), comp.WatchTime);
-        else if (comp.State is WGDockingTubeState.Extending or WGDockingTubeState.Retracting && TryGetMount(tube, out var mount))
+        else if (comp.State is WGDockingTubeState.Extending or WGDockingTubeState.Retracting)
         {
             // The port is there while it moves, so a pilot can catch it on the way. It stays at the length it has then.
-            Close((tube, comp), mount);
+            Close((tube, comp));
         }
     }
 

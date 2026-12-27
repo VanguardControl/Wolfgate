@@ -109,10 +109,16 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
   - dispose skips a pair the test already returned
   - a returned pair can be borrowed by another test before this test's `await using` disposes it
 - [`Content.IntegrationTests/Pair/TestPair.Recycle.cs`](../../Content.IntegrationTests/Pair/TestPair.Recycle.cs)
+  - the chat history is cleared on return
+  - the lobby screen reset on return
   - the preset reset on recycle
   - pooled client windows are closed on return
   - a window left open covers the next test's UI
+  - a full history drops its oldest lines in the middle of a later test
+  - a lobby left on character setup hides its main view from the next test
+  - the pooled client keeps its lobby screen across tests, and character setup hides the lobby's own panels
   - the pooled client keeps its windows across tests, and one left open intercepts the next test's clicks
+  - many tests count chat lines from where the history stood, which only holds while none are trimmed
   - the ticker keeps its preset across tests, and one left set starts the next test's round with its rules
 - [`Content.IntegrationTests/PoolManager.Cvars.cs`](../../Content.IntegrationTests/PoolManager.Cvars.cs): a round-restart vote throws on a dummy session's join
 - [`Content.IntegrationTests/Tests/_NF/ShipyardTests.cs`](../../Content.IntegrationTests/Tests/_NF/ShipyardTests.cs)
@@ -237,6 +243,9 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
 - [`Content.Server/Construction/Conditions/MachineFrameComplete.cs`](../../Content.Server/Construction/Conditions/MachineFrameComplete.cs): the count still missing, not the total
 - [`Content.Server/Construction/ConstructionSystem.Interactions.cs`](../../Content.Server/Construction/ConstructionSystem.Interactions.cs): a tag or component step takes one item off a stack, not the whole stack
 - [`Content.Server/Damage/Systems/DamageOtherOnHitSystem.cs`](../../Content.Server/Damage/Systems/DamageOtherOnHitSystem.cs): restore the licence header removed by Kill Spdx
+- [`Content.Server/DeviceLinking/Systems/AutoLinkSystem.cs`](../../Content.Server/DeviceLinking/Systems/AutoLinkSystem.cs)
+  - a loaded grid is map-initialised while paused, which hid every receiver on it from this query
+  - links the mapper saved stay as they are; linking the defaults would replace them
 - [`Content.Server/DeviceLinking/Systems/SignalTimerSystem.cs`](../../Content.Server/DeviceLinking/Systems/SignalTimerSystem.cs): restore the licence header removed by Kill Spdx
 - [`Content.Server/DeviceNetwork/Systems/SingletonDeviceNetServerSystem.cs`](../../Content.Server/DeviceNetwork/Systems/SingletonDeviceNetServerSystem.cs)
   - Active defaults to true, so every server built broadcast its list before it was ever chosen
@@ -382,12 +391,19 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
 - [`Content.Shared/_Goobstation/Factory/StartableMachineComponent.cs`](../../Content.Shared/_Goobstation/Factory/StartableMachineComponent.cs): restore the licence header removed by Kill Spdx
 - [`Content.Shared/_Goobstation/Factory/StartableMachineSystem.cs`](../../Content.Shared/_Goobstation/Factory/StartableMachineSystem.cs): restore the licence header removed by Kill Spdx
 - [`Content.Shared/_Goobstation/Factory/StorageBinComponent.cs`](../../Content.Shared/_Goobstation/Factory/StorageBinComponent.cs): restore the licence header removed by Kill Spdx
+- [`Content.Shared/_Goobstation/StationRadio/Components/StationRadioReceiverComponent.cs`](../../Content.Shared/_Goobstation/StationRadio/Components/StationRadioReceiverComponent.cs): any rig used to stop every radio in the game
 - [`Content.Shared/_Goobstation/StationRadio/Systems/StationRadioReceiverSystem.cs`](../../Content.Shared/_Goobstation/StationRadio/Systems/StationRadioReceiverSystem.cs)
   - the track's audio entity despawns when it ends, and a volume is not a gain
   - one place that mutes or restores the playing track
   - see WgSetAudible
   - forget a finished track's audio entity, whose uid would otherwise still be networked
-- [`Content.Shared/_Goobstation/StationRadio/Systems/VinylPlayerSystem.cs`](../../Content.Shared/_Goobstation/StationRadio/Systems/VinylPlayerSystem.cs): forget a finished track's audio entity, whose uid would otherwise still be networked
+- [`Content.Shared/_Goobstation/StationRadio/Systems/VinylPlayerSystem.cs`](../../Content.Shared/_Goobstation/StationRadio/Systems/VinylPlayerSystem.cs)
+  - a rig plays on its own station only
+  - power coming back stopped the radios too, and those of every other rig
+  - only the radios that play this one
+  - a rig plays on the radios of its own station or ship, not on every radio in the game
+  - a rig has the radios of its own station or ship
+  - forget a finished track's audio entity, whose uid would otherwise still be networked
 - [`Content.Shared/_Mono/BlackFlash/BlackFlashComponent.cs`](../../Content.Shared/_Mono/BlackFlash/BlackFlashComponent.cs)
   - resolve the Black Flash damage specification type
   - document the armed action's flat damage bonus
@@ -438,10 +454,6 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
   - the attempt repeats every tick while the trigger is held
 - [`Content.Shared/CCVar/CCVars.Game.cs`](../../Content.Shared/CCVar/CCVars.Game.cs): off, froze round end for 45 s at 90 players
 - [`Content.Shared/Chemistry/EntitySystems/SharedSolutionContainerSystem.cs`](../../Content.Shared/Chemistry/EntitySystems/SharedSolutionContainerSystem.cs): an emptied glass drops its last drink's sprite
-- [`Content.Shared/Climbing/Systems/ClimbSystem.cs`](../../Content.Shared/Climbing/Systems/ClimbSystem.cs)
-  - self-climbing uses one tile of reach in both the panel and drag-and-drop
-  - a moving surface can leave self-climb range during the delay
-  - cap center distance because interaction reach measures the gap between fixtures
 - [`Content.Shared/Clothing/EntitySystems/HideLayerClothingSystem.cs`](../../Content.Shared/Clothing/EntitySystems/HideLayerClothingSystem.cs)
   - a modsuit seal adds and removes this on a worn helmet, which raises no equip events
   - layers follow the component while the clothing is worn

@@ -924,6 +924,85 @@ public sealed partial class WGDockingTubeTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>An outage holds a passage half in with someone inside. A jump gives them the same seconds to get out.</summary>
+    [Test]
+    public async Task HeldUpHalfInItLeaksBeforeAJump()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var ship = await MakeShip(pair, map.MapId, new Vector2(100, 100), Angle.Zero);
+        await Extend(pair, ship);
+        await server.WaitAssertion(() => Assert.That(server.System<WGDockingTubeSystem>().TryRetract(ship.Tube), Is.True));
+        for (var i = 0; i < 40 && ship.Tube.Comp.Sections.Count > 3; i++)
+            await pair.RunTicksSync(5);
+        EntityUid person = default;
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(ship.Tube.Comp.Sections, Has.Count.EqualTo(3), "Precondition: part of it is still out.");
+            Power(entMan, ship.Tube, false);
+            person = entMan.SpawnAttachedTo("MobHuman", At(ship.Grid, new Vector2i(3, -1)));
+            server.System<ShuttleSystem>().FTLToCoordinates(ship.Grid, entMan.GetComponent<ShuttleComponent>(ship.Grid),
+                new EntityCoordinates(map.MapUid, new Vector2(3000, 3000)), Angle.Zero, 20f, 5f);
+        });
+        await pair.RunSeconds(10);
+        Assert.That(ship.Tube.Comp.State, Is.EqualTo(WGDockingTubeState.Retracting), "Precondition: the outage holds it.");
+        await pair.RunSeconds(7);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.GetComponent<FTLComponent>(ship.Grid).State, Is.EqualTo(FTLState.Starting), "Precondition: the ship hasn't gone yet.");
+            Assert.That(ship.Tube.Comp.State, Is.EqualTo(WGDockingTubeState.Leaking), "They get no time to leave.");
+            Assert.That(entMan.GetComponent<WGDockingHatchComponent>(ship.Tube).Locked, Is.False, "They can't open the hatch.");
+        });
+        await pair.RunSeconds(5);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.GetComponent<TransformComponent>(person).GridUid, Is.Null);
+            AssertNoLeftovers(server);
+        });
+        await pair.RunSeconds(8);
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Floor built onto a passage, whole or half out, keeps it out even when a hull tile beside it went meanwhile.</summary>
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task FloorBuiltOntoItKeepsItOut(bool whole)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var maps = server.System<SharedMapSystem>();
+        var tubes = server.System<WGDockingTubeSystem>();
+        var map = await pair.CreateTestMap();
+        var ship = await MakeShip(pair, map.MapId, new Vector2(100, 100), Angle.Zero);
+        var before = new Vector2i(4, -1);
+        var built = new Vector2i(2, -1);
+        await server.WaitPost(() => maps.SetTile(ship.Grid.Owner, ship.Grid.Comp, before, new Tile(1)));
+        if (whole)
+        {
+            await Extend(pair, ship);
+        }
+        else
+        {
+            await server.WaitAssertion(() => Assert.That(tubes.TryExtend(ship.Tube), Is.True));
+            for (var i = 0; i < 40 && ship.Tube.Comp.Sections.Count < 2; i++)
+                await pair.RunTicksSync(5);
+        }
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(ship.Tube.Comp.Sections, Has.Count.EqualTo(whole ? 4 : 2), "Precondition: it is as far out as it should be.");
+            maps.SetTile(ship.Grid.Owner, ship.Grid.Comp, before, Tile.Empty);
+            maps.SetTile(ship.Grid.Owner, ship.Grid.Comp, built, new Tile(1));
+            Assert.That(tubes.TryRetract(ship.Tube), Is.False, "It comes in from under the new floor.");
+            maps.SetTile(ship.Grid.Owner, ship.Grid.Comp, built, Tile.Empty);
+            maps.SetTile(ship.Grid.Owner, ship.Grid.Comp, before, new Tile(1));
+            Assert.That(tubes.TryRetract(ship.Tube), Is.True, "Hull that was there before keeps it out.");
+        });
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>What it slides aside gets its own speed back when the passage stops before it has got anywhere.</summary>
     [TestCase("retracted")]
     [TestCase("unpowered")]
