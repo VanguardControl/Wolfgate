@@ -1,6 +1,8 @@
 # An AI's search of its ship (WGAiFindSystem).
 - type: entity
   id: WGActionAiFind
+  name: wg-ai-find-action-name # the action bar looks both up itself
+  description: wg-ai-find-action-description
   categories: [ HideSpawnMenu ]
   components:
   - type: InstantAction

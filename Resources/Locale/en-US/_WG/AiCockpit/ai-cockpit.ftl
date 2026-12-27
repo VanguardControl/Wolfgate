@@ -1,5 +1,5 @@
-ent-WGActionAiFind = Find
-    .desc = Search your ship for a room, a machine or somebody on camera, and look there.
+wg-ai-find-action-name = Find
+wg-ai-find-action-description = Search your ship for a room, a machine or somebody on camera, and look there.
 
 wg-ai-find-title = Find
 wg-ai-find-placeholder = A room, a machine or a name...
