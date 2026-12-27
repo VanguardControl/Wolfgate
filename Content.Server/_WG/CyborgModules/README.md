@@ -42,7 +42,10 @@ and the bill.
 
 Rollback: covered. What is owned is stored in the profile's `augment_unlocks` column and what is switched on in
 `augments`, as `CyborgModule:` entries beside the augments (`CyborgModule:<id>:Free` for one that was given), and prices go through the bank ledger as Cyberware. Changes to
-an owner's profile take their turn with the augments' (`WGAugmentSystem.QueueProfileWrite`).
+an owner's profile take their turn with the augments' (`WGAugmentSystem.QueueProfileWrite`), and wait for a pending contract
+payment before they read it (`EditCyborgModules`). A loss that can't be saved is tried again every minute, at the end of the
+round and in the next one if need be. Until it is saved, the module can't be sold, bought again or fitted. A server that stops
+before then forgets the loss.
 
 For staff tools, `WGCyborgModuleSystem.Api.cs` has `FittedNow`, `WhyNot`, `Give`, `Take`, `FitForShift` and `RemoveForShift`.
 
@@ -75,6 +78,7 @@ For staff tools, `WGCyborgModuleSystem.Api.cs` has `FittedNow`, `WhyNot`, `Give`
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/CyborgModules/CyborgModuleOwnershipTest.cs`](../../../Content.IntegrationTests/Tests/_WG/CyborgModules/CyborgModuleOwnershipTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/CyborgModules/CyborgModuleOwnershipTest.Saves.cs`](../../../Content.IntegrationTests/Tests/_WG/CyborgModules/CyborgModuleOwnershipTest.Saves.cs)
 - [`Content.IntegrationTests/Tests/_WG/CyborgModules/CyborgModuleOwnershipTest.ShipAi.cs`](../../../Content.IntegrationTests/Tests/_WG/CyborgModules/CyborgModuleOwnershipTest.ShipAi.cs)
 - [`Content.IntegrationTests/Tests/_WG/CyborgModules/CyborgModulePageLayoutTest.cs`](../../../Content.IntegrationTests/Tests/_WG/CyborgModules/CyborgModulePageLayoutTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/CyborgModules/CyborgModuleRulesTest.cs`](../../../Content.IntegrationTests/Tests/_WG/CyborgModules/CyborgModuleRulesTest.cs)
@@ -94,7 +98,9 @@ For staff tools, `WGCyborgModuleSystem.Api.cs` has `FittedNow`, `WhyNot`, `Give`
 - [`Content.Server/Database/ServerDbBase.cs`](../../Database/ServerDbBase.cs)
   - entries of their own beside the augments
   - entries of their own in the augment columns, which a round rollback covers
-- [`Content.Server/Preferences/Managers/ServerPreferencesManager.cs`](../../Preferences/Managers/ServerPreferencesManager.cs): modules sold pay for augments too, and modules are bought out of what is left
+- [`Content.Server/Preferences/Managers/ServerPreferencesManager.cs`](../../Preferences/Managers/ServerPreferencesManager.cs)
+  - modules sold pay for augments too, and modules are bought out of what is left
+  - load what a change made while the player was away left
 - [`Content.Shared/Preferences/HumanoidCharacterProfile.cs`](../../../Content.Shared/Preferences/HumanoidCharacterProfile.cs)
 - [`Resources/Prototypes/Entities/Objects/Specific/Robotics/borg_modules.yml`](../../../Resources/Prototypes/Entities/Objects/Specific/Robotics/borg_modules.yml): any type can fit it
 

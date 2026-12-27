@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Threading.Tasks;
 using Content.Server._WG.Augments;
+using Content.Server.Preferences.Managers;
 using Content.Shared._WG.BankLedger;
 using Content.Shared._WG.CyborgModules;
 using Content.Shared.Silicons.Borgs.Components;
@@ -67,9 +68,9 @@ public sealed partial class WGCyborgModuleSystem
 
         var price = charge ? module.Price : 0;
         long balance = 0;
-        return await Edit(owner, profile =>
+        var saved = await Edit(owner, profile =>
         {
-            if (profile.CyborgModules.Contains(id) || price > 0 && profile.BankBalance - _bank.ViperHold(owner.User, owner.Slot) < price)
+            if (profile.CyborgModules.Contains(id) || IsLosing(owner, id) || price > 0 && profile.BankBalance - _bank.ViperHold(owner.User, owner.Slot) < price)
                 return null;
 
             var given = profile.WithBankBalance(profile.BankBalance - price)
@@ -77,7 +78,8 @@ public sealed partial class WGCyborgModuleSystem
                     charge ? null : profile.CyborgModulesFree.Append(id));
             balance = given.BankBalance;
             return given;
-        }, undo: true) && Record(owner, module, -price, balance);
+        });
+        return saved == WGCyborgModuleSave.Saved && Record(owner, module, -price, balance);
     }
 
     /// <summary>
@@ -104,8 +106,8 @@ public sealed partial class WGCyborgModuleSystem
                 .WithCyborgModules(profile.CyborgModules.Where(owned => owned != id), profile.CyborgModulesFitted);
             balance = left.BankBalance;
             return left;
-        }, undo: true);
-        if (taken)
+        });
+        if (taken == WGCyborgModuleSave.Saved)
         {
             Forget(owner, id);
             return Record(owner, module, refund, balance);

@@ -1,5 +1,6 @@
-# The modules a character can buy once and start every shift as a cyborg with. The price is 25,000 plus 5 for each research
-# point the printed version needs, rounded up to the next 25,000. A module the safety deposit box refuses may not be listed.
+# The modules a character can buy once and start every shift as a cyborg with. Most cost 25,000 plus 5 for each
+# research point the printed version needs, rounded up to the next 25,000. Advanced mining costs more, 150,000, and musique and
+# clowning cost 50,000. A module the safety deposit box refuses may not be listed.
 
 - type: wgCyborgModule
   id: WGCyborgModuleFireExtinguisher

@@ -8,7 +8,6 @@ using Content.Server._WG.Cyborgs;
 using Content.Server._WG.Shipyard;
 using Content.Server.Cargo.Systems;
 using Content.Server.Chat.Managers;
-using Content.Server.Database;
 using Content.Server.GameTicking;
 using Content.Server.Mind;
 using Content.Server.Preferences.Managers;
@@ -26,6 +25,7 @@ using Content.Shared.Silicons.Borgs.Components;
 using Robust.Server.Player;
 using Robust.Shared.Containers;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Timing;
 
 namespace Content.Server._WG.CyborgModules;
 
@@ -41,9 +41,9 @@ public sealed partial class WGCyborgModuleSystem : EntitySystem
     [Dependency] private GameTicker _ticker = default!;
     [Dependency] private IChatManager _chat = default!;
     [Dependency] private IComponentFactory _factory = default!;
+    [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPlayerManager _players = default!;
     [Dependency] private IPrototypeManager _proto = default!;
-    [Dependency] private IServerDbManager _db = default!;
     [Dependency] private IServerPreferencesManager _preferences = default!;
     [Dependency] private MindSystem _mind = default!;
     [Dependency] private MobStateSystem _mobState = default!;
@@ -72,14 +72,22 @@ public sealed partial class WGCyborgModuleSystem : EntitySystem
         /// <summary>In cryo: saved going in, and back in play only if it wakes.</summary>
         public bool Asleep;
 
-        /// <summary>The modules that were in place when the ship their cyborg stood on was sold. They don't go with it.</summary>
-        public readonly HashSet<ProtoId<WGCyborgModulePrototype>> Sold = new();
+        /// <summary>The modules that were in place when the ship their cyborg stood on was sold, and that cyborg. They don't go with it.</summary>
+        public readonly Dictionary<ProtoId<WGCyborgModulePrototype>, EntityUid> Sold = new();
     }
 
     private readonly Dictionary<WGAugmentOwner, PlayedCyborg> _played = new();
 
-    /// <summary>Modules being taken off their character, until the profile says so.</summary>
+    /// <summary>How often losses that couldn't be saved are tried again.</summary>
+    private static readonly TimeSpan RetryEvery = TimeSpan.FromMinutes(1);
+
+    /// <summary>Modules being taken off their character, until that is saved.</summary>
     private readonly HashSet<(WGAugmentOwner Owner, ProtoId<WGCyborgModulePrototype> Module)> _losing = new();
+
+    /// <summary>Lost modules whose save failed. Kept into the next round if need be.</summary>
+    private readonly Dictionary<WGAugmentOwner, HashSet<ProtoId<WGCyborgModulePrototype>>> _unsaved = new();
+
+    private TimeSpan _nextRetry;
 
     public override void Initialize()
     {
@@ -95,6 +103,15 @@ public sealed partial class WGCyborgModuleSystem : EntitySystem
         SubscribeLocalEvent<ShipSoldEvent>(OnShipSold);
         SubscribeLocalEvent<RoundEndedEvent>(_ => SaveAll());
         SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => _played.Clear());
+    }
+
+    public override void Update(float frameTime)
+    {
+        if (_unsaved.Count == 0 || _timing.CurTime < _nextRetry)
+            return;
+
+        _nextRetry = _timing.CurTime + RetryEvery;
+        _ = RetryLosses();
     }
 
     private void OnSpawnComplete(PlayerSpawnCompleteEvent args)
@@ -205,7 +222,8 @@ public sealed partial class WGCyborgModuleSystem : EntitySystem
 
         played.Chassis = uid;
         var left = new List<string>();
-        foreach (var (module, fit) in WGCyborgModuleRules.Evaluate(type, profile.CyborgModulesFitted, _proto, _factory))
+        var going = profile.CyborgModulesFitted.Where(id => !IsLosing(owner, id)).ToList();
+        foreach (var (module, fit) in WGCyborgModuleRules.Evaluate(type, going, _proto, _factory))
         {
             var reason = fit;
             if (fit == WGCyborgModuleFit.Fits)
@@ -368,15 +386,16 @@ public sealed partial class WGCyborgModuleSystem : EntitySystem
     {
         foreach (var (owner, played) in _played)
         {
-            if (played.Asleep || played.Chassis is not { } chassis || TerminatingOrDeleted(chassis) || Transform(chassis).GridUid != args.Shuttle)
+            if (played.Asleep)
                 continue;
 
             foreach (var (module, paid) in Marks(owner))
             {
-                if (!IsSafe(module, paid) || Transform(module).GridUid != args.Shuttle)
+                // An AI may have put it in another cyborg of its own than the one it was fitted to.
+                if (Transform(module).GridUid != args.Shuttle || !IsSafe(module, paid) || !IsHome(module, paid, out var chassis))
                     continue;
 
-                played.Sold.Add(paid.Module);
+                played.Sold[paid.Module] = chassis;
                 paid.Settled = true;
             }
         }
@@ -385,13 +404,13 @@ public sealed partial class WGCyborgModuleSystem : EntitySystem
     /// <summary>Whether a module went with a sold ship, whose character keeps it.</summary>
     private bool WentWithShip(PlayedCyborg played, ProtoId<WGCyborgModulePrototype> id)
     {
-        return played.Sold.Contains(id) && played.Chassis is { } chassis && TerminatingOrDeleted(chassis);
+        return played.Sold.TryGetValue(id, out var chassis) && TerminatingOrDeleted(chassis);
     }
 
     /// <summary>Settles every cyborg in play at the end of the round. One asleep in cryo was saved going in.</summary>
     internal Task SaveAll()
     {
-        var saves = new List<Task>();
+        var saves = new List<Task> { RetryLosses() };
         foreach (var (owner, played) in _played.ToList())
         {
             if (!played.Asleep && Save(owner, played) is { } save)
@@ -435,10 +454,10 @@ public sealed partial class WGCyborgModuleSystem : EntitySystem
     {
         var played = _played.GetValueOrDefault(owner);
         // One in cryo was saved going in. One that never went into a cyborg this round has no hardware.
-        var free = !_losing.Contains((owner, id)) && (played == null || played.Asleep || !played.Fitted.Contains(id) || WentWithShip(played, id));
+        var free = !IsLosing(owner, id) && (played == null || played.Asleep || !played.Fitted.Contains(id) || WentWithShip(played, id));
         foreach (var (module, paid) in Marks(owner))
         {
-            free |= paid.Module == id && !_losing.Contains((owner, id)) && IsSafe(module, paid);
+            free |= paid.Module == id && !IsLosing(owner, id) && IsSafe(module, paid);
         }
 
         if (!free)
@@ -465,8 +484,17 @@ public sealed partial class WGCyborgModuleSystem : EntitySystem
         return marks;
     }
 
-    /// <summary>Takes modules off a character, online or not, and tells its player.</summary>
-    private async Task Lose(WGAugmentOwner owner, IReadOnlyCollection<ProtoId<WGCyborgModulePrototype>> modules, LocId message)
+    /// <summary>
+    /// Whether a module is being taken off its character. Until that is saved it can't be sold, bought again or fitted.
+    /// </summary>
+    internal bool IsLosing(WGAugmentOwner owner, ProtoId<WGCyborgModulePrototype> id)
+    {
+        return _losing.Contains((owner, id));
+    }
+
+    /// <summary>Takes modules off a character, online or not, and tells its player. If that can't be saved, it is tried again.</summary>
+    /// <param name="again">Whether an earlier try failed.</param>
+    internal async Task Lose(WGAugmentOwner owner, IReadOnlyCollection<ProtoId<WGCyborgModulePrototype>> modules, LocId message, bool again = false)
     {
         if (_played.TryGetValue(owner, out var played))
             played.Fitted.ExceptWith(modules);
@@ -474,58 +502,54 @@ public sealed partial class WGCyborgModuleSystem : EntitySystem
         // The write may have to wait for others, and nobody may sell them meanwhile.
         var losing = modules.Select(module => (owner, module)).ToList();
         _losing.UnionWith(losing);
-        await Edit(owner, profile =>
+        var lost = new List<ProtoId<WGCyborgModulePrototype>>();
+        var name = string.Empty;
+        var saved = await Edit(owner, profile =>
         {
-            var lost = profile.CyborgModules.Intersect(modules).ToList();
-            if (lost.Count == 0)
-                return null;
+            name = profile.Name;
+            lost = profile.CyborgModules.Intersect(modules).ToList();
+            if (lost.Count > 0)
+                return profile.WithCyborgModules(profile.CyborgModules.Except(lost), profile.CyborgModulesFitted);
 
-            Log.Info($"{profile.Name} of user {owner.User} lost cyborg modules ({message}): {string.Join(", ", lost)}.");
-            Tell(owner, Loc.GetString(message, ("name", profile.Name), ("modules", string.Join(", ", lost.Select(ModuleName)))));
-            return profile.WithCyborgModules(profile.CyborgModules.Except(lost), profile.CyborgModulesFitted);
+            // Gone from the profile in use already, but the failed save may have left it in the stored one.
+            return again ? new HumanoidCharacterProfile(profile) : null;
         });
+
+        if (saved == WGCyborgModuleSave.Failed)
+        {
+            if (!_unsaved.TryGetValue(owner, out var unsaved))
+                _unsaved[owner] = unsaved = new();
+
+            unsaved.UnionWith(modules);
+            _nextRetry = _timing.CurTime + RetryEvery;
+            return;
+        }
+
         _losing.ExceptWith(losing);
+        if (lost.Count == 0)
+            return;
+
+        Log.Info($"{name} of user {owner.User} lost cyborg modules ({message}): {string.Join(", ", lost)}.");
+        Tell(owner, Loc.GetString(message, ("name", name), ("modules", string.Join(", ", lost.Select(ModuleName)))));
+    }
+
+    /// <summary>Tries the losses again that couldn't be saved. One that fails again is kept for the next time.</summary>
+    private Task RetryLosses()
+    {
+        var unsaved = _unsaved.ToList();
+        _unsaved.Clear();
+        return Task.WhenAll(unsaved.Select(entry => Lose(entry.Key, entry.Value, "wg-cyborg-modules-lost", again: true)).ToList());
     }
 
     /// <summary>
     /// Changes a character's profile, online or not, after the writes the augments queued for its player. The change is
     /// made to the profile as it is when its turn comes, so none is lost to another; null leaves it alone.
     /// </summary>
-    /// <param name="undo">Whether an online player's change is taken back if it can't be saved, else the next save stores it.</param>
-    /// <returns>Whether it was changed and saved.</returns>
-    private async Task<bool> Edit(WGAugmentOwner owner, Func<HumanoidCharacterProfile, HumanoidCharacterProfile?> edit, bool undo = false)
+    private async Task<WGCyborgModuleSave> Edit(WGAugmentOwner owner, Func<HumanoidCharacterProfile, HumanoidCharacterProfile?> edit)
     {
-        var done = false;
-        await _augments.QueueProfileWrite(owner.User, async () =>
-        {
-            try
-            {
-                if (_players.TryGetSessionById(owner.User, out _) && _preferences.TryGetCachedPreferences(owner.User, out _))
-                {
-                    if (Cached(owner) is not { } cached || edit(cached) is not { } changed)
-                        return;
-
-                    await (undo
-                        ? _preferences.SaveCyborgModules(owner.User, owner.Slot, changed)
-                        : _preferences.SetProfile(owner.User, owner.Slot, changed));
-                    done = true;
-                    _preferences.ResendPreferences(owner.User);
-                    return;
-                }
-
-                var stored = await _db.GetPlayerPreferencesAsync(owner.User, default);
-                if (stored?.Characters.GetValueOrDefault(owner.Slot) is HumanoidCharacterProfile offline && edit(offline) is { } saved)
-                {
-                    await _db.SaveCharacterSlotAsync(owner.User, saved, owner.Slot);
-                    done = true;
-                }
-            }
-            catch (Exception e)
-            {
-                Log.Error($"Failed to save the cyborg modules of {owner.User}'s character {owner.Slot}: {e}");
-            }
-        });
-        return done;
+        var saved = WGCyborgModuleSave.Failed;
+        await _augments.QueueProfileWrite(owner.User, async () => saved = await _preferences.EditCyborgModules(owner.User, owner.Slot, edit));
+        return saved;
     }
 
     private HumanoidCharacterProfile? Cached(WGAugmentOwner owner)

@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Content.Server._NF.Bank;
 using Content.Server._WG.Augments;
@@ -12,14 +13,30 @@ namespace Content.Server.Preferences.Managers;
 public partial interface IServerPreferencesManager
 {
     /// <summary>
-    /// Saves a profile whose cyborg modules staff changed. If the save fails and nothing else changed since, the profile goes
-    /// back to what it was, so trying again doesn't apply it twice. The failure is thrown.
+    /// Changes the cyborg modules of a character, online or not. A pending contract payment is waited for first, so the
+    /// profile <paramref name="edit"/> gets has it. If the save fails, the change is taken back and can be tried again.
     /// </summary>
-    Task SaveCyborgModules(NetUserId user, int slot, HumanoidCharacterProfile profile);
+    /// <param name="edit">Returns the changed profile, or null to leave it alone.</param>
+    Task<WGCyborgModuleSave> EditCyborgModules(NetUserId user, int slot, Func<HumanoidCharacterProfile, HumanoidCharacterProfile?> edit);
+}
+
+/// <summary>What became of a change to a character's modules.</summary>
+public enum WGCyborgModuleSave : byte
+{
+    /// <summary>Not saved, or the player's profiles are still loading.</summary>
+    Failed,
+
+    /// <summary>There was nothing to change, or no such character.</summary>
+    Unchanged,
+
+    Saved,
 }
 
 public sealed partial class ServerPreferencesManager
 {
+    /// <summary>Changes being made to the stored profiles of players who are away. One who comes back loads them after it.</summary>
+    private readonly Dictionary<NetUserId, TaskCompletionSource> _moduleWrites = new();
+
     /// <summary>
     /// Pays out the cyborg modules a client put up for sale, before anything is bought. Only what the stored profile owns
     /// is sold, so a sale sent twice pays once. A module out of its cyborg this shift can't be sold and stays owned.
@@ -74,14 +91,22 @@ public sealed partial class ServerPreferencesManager
         var free = stored?.CyborgModulesFree.ToList() ?? new();
         var balance = profile.BankBalance;
 
-        // One that couldn't be sold is as it was.
+        // One that couldn't be sold is as it was, after the ones it came after.
         var fitted = sent.CyborgModulesFitted.ToList();
-        if (stored != null)
-            fitted.AddRange(sent.CyborgModuleSales.Where(id => owned.Contains(id) && stored.CyborgModulesFitted.Contains(id)));
+        var order = stored?.CyborgModulesFitted ?? new();
+        for (var i = 0; i < order.Count; i++)
+        {
+            if (!sent.CyborgModuleSales.Contains(order[i]) || !owned.Contains(order[i]) || fitted.Contains(order[i]))
+                continue;
 
+            fitted.Insert(order.Take(i).Select(id => fitted.IndexOf(id) + 1).DefaultIfEmpty(0).Max(), order[i]);
+        }
+
+        var modules = _entityManager.System<WGCyborgModuleSystem>();
         foreach (var id in sent.CyborgModuleOrder)
         {
-            if (!_protos.TryIndex(id, out var bought) || owned.Contains(id) || balance - held < bought.Price)
+            if (!_protos.TryIndex(id, out var bought) || owned.Contains(id) || balance - held < bought.Price
+                || modules.IsLosing(new WGAugmentOwner(userId, character), id))
                 continue;
 
             balance -= bought.Price;
@@ -99,20 +124,106 @@ public sealed partial class ServerPreferencesManager
     }
 
     /// <inheritdoc/>
-    public async Task SaveCyborgModules(NetUserId user, int slot, HumanoidCharacterProfile profile)
+    public async Task<WGCyborgModuleSave> EditCyborgModules(NetUserId user,
+        int slot,
+        Func<HumanoidCharacterProfile, HumanoidCharacterProfile?> edit)
     {
-        _cachedPlayerPrefs.TryGetValue(user, out var data);
-        var before = data?.Prefs;
-        var save = SetProfile(user, slot, profile);
-        var applied = data?.Prefs;
+        try
+        {
+            await WaitForViperPayment(user);
+            return _cachedPlayerPrefs.TryGetValue(user, out var data)
+                ? await EditCachedModules(user, slot, data, edit)
+                : await EditStoredModules(user, slot, edit);
+        }
+        catch (Exception e)
+        {
+            _sawmill.Error($"Failed to save the cyborg modules of user {user} in slot {slot}: {e}");
+            return WGCyborgModuleSave.Failed;
+        }
+    }
+
+    // Nothing here may wait before SetProfile, which updates the cache before its own first wait as no payment is pending.
+    private async Task<WGCyborgModuleSave> EditCachedModules(NetUserId user,
+        int slot,
+        PlayerPrefData data,
+        Func<HumanoidCharacterProfile, HumanoidCharacterProfile?> edit)
+    {
+        // Still loading, so an edit of the stored profile could be missed.
+        if (!data.PrefsLoaded || data.Prefs is not { } before)
+            return WGCyborgModuleSave.Failed;
+
+        if (before.Characters.GetValueOrDefault(slot) is not HumanoidCharacterProfile profile || edit(profile) is not { } changed)
+            return WGCyborgModuleSave.Unchanged;
+
+        var reloads = data.WgReloads;
+        var save = SetProfile(user, slot, changed);
+        var applied = data.Prefs;
         try
         {
             await save;
+            if (ReferenceEquals(applied, before))
+                return WGCyborgModuleSave.Failed;
         }
-        catch when (data != null && !ReferenceEquals(applied, before) && ReferenceEquals(data.Prefs, applied))
+        catch (Exception e) when (!ReferenceEquals(applied, before))
         {
-            data.Prefs = before;
-            throw;
+            _sawmill.Error($"Failed to save the cyborg modules of user {user} in slot {slot}: {e}");
+            if (ReferenceEquals(data.Prefs, applied))
+            {
+                data.Prefs = before;
+                return WGCyborgModuleSave.Failed;
+            }
+
+            // Another change was made on top of this one, such as a payment, and can't be taken back with it: save both.
+            await WaitForViperPayment(user);
+            if (data.WgReloads != reloads || !ReferenceEquals(_cachedPlayerPrefs.GetValueOrDefault(user), data)
+                || data.Prefs?.Characters.GetValueOrDefault(slot) is not HumanoidCharacterProfile latest)
+                return WGCyborgModuleSave.Failed;
+
+            await SetProfile(user, slot, new HumanoidCharacterProfile(latest));
         }
+
+        ResendPreferences(user);
+        return WGCyborgModuleSave.Saved;
+    }
+
+    private async Task<WGCyborgModuleSave> EditStoredModules(NetUserId user,
+        int slot,
+        Func<HumanoidCharacterProfile, HumanoidCharacterProfile?> edit)
+    {
+        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        if (!_moduleWrites.TryAdd(user, done))
+            return WGCyborgModuleSave.Failed;
+
+        try
+        {
+            var bank = _entityManager.System<BankSystem>();
+            PlayerPreferences? stored;
+            int payments;
+            do
+            {
+                // A payment made during the read may not be in it.
+                await WaitForViperPayment(user);
+                payments = bank.ViperPaymentsStarted;
+                stored = await _db.GetPlayerPreferencesAsync(user, default);
+            } while (payments != bank.ViperPaymentsStarted);
+
+            if (stored?.Characters.GetValueOrDefault(slot) is not HumanoidCharacterProfile profile || edit(profile) is not { } changed)
+                return WGCyborgModuleSave.Unchanged;
+
+            await _db.SaveCharacterSlotAsync(user, changed, slot);
+            return WGCyborgModuleSave.Saved;
+        }
+        finally
+        {
+            _moduleWrites.Remove(user);
+            done.SetResult();
+        }
+    }
+
+    /// <summary>A preferences read replaces every slot, so it waits for a change to the stored ones.</summary>
+    private async Task WaitForModuleWrite(NetUserId user, CancellationToken cancel)
+    {
+        while (_moduleWrites.TryGetValue(user, out var pending))
+            await pending.Task.WaitAsync(cancel);
     }
 }

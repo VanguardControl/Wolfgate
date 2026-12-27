@@ -209,7 +209,7 @@ public sealed partial class CyborgModuleOwnershipTest
         await bench.Send(bench.Stored().WithCyborgModuleDraft([Surgery], [], [Cable]));
         Assert.That(bench.Stored().BankBalance, Is.EqualTo(balance), "A stolen module was paid out.");
         Assert.That(bench.Stored().CyborgModules, Is.EquivalentTo(new[] { Cable, Surgery }), "A sale that was refused took the module.");
-        Assert.That(bench.Stored().CyborgModulesFitted, Is.EquivalentTo(new[] { Cable, Surgery }));
+        Assert.That(bench.Stored().CyborgModulesFitted, Is.EqualTo(new[] { Cable, Surgery }), "A refused sale changed the order they go in.");
         await bench.Send(bench.Stored().WithCyborgModuleDraft([], [], [Surgery]));
         Assert.That(bench.Stored().BankBalance, Is.EqualTo(balance + 50000), "The module still in the cyborg should pay half.");
         Assert.That(bench.Stored().CyborgModules, Is.EqualTo(new[] { Cable }));
