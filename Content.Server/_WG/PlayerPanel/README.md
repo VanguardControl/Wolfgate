@@ -1,8 +1,8 @@
 # PlayerPanel
 
 Staff's window for one player at a time. The player list is on the left, with search, filters, pinned and recent players.
-The header shows the player as they look now, wherever they are, and has the actions staff use most. The tabs under it are
-Overview, Record and Tools, and other modules add theirs. It opens with `playerpanel <player> [tab]`, from the ticket panel,
+The header shows the player as they look now, wherever they are. The tabs under it are Overview, This Round, Record and
+Tools, and other modules add theirs. The Quick Actions stand at the right edge on every tab. It opens with `playerpanel <player> [tab]`, from the ticket panel,
 and from the first entry of the right-click menu on a player's body or ghost, in the place of View Variables. It works for
 players who disconnected and for bodies whose player has left: the account of the mind decides whose panel it is.
 
@@ -103,9 +103,9 @@ public sealed class WGThirstControl : WGPlayerPanelSectionControl
 
     protected override void Build()
     {
-        AddChild(Heading(Loc.GetString("wg-thirst-section")));
-        AddChild(_thirst);
-        AddChild(Row(ActionButton("Quench", "droplet"), ActionButton("Parch", "sun")));
+        var block = Block(Loc.GetString("wg-thirst-section"), ActionButton("Quench", "droplet"), ActionButton("Parch", "sun"));
+        block.AddChild(_thirst);
+        AddChild(block);
     }
 
     protected override void Show(WGPlayerPanelData data)
@@ -136,8 +136,8 @@ wg-thirst-set = Thirst set.
   fit stays in the list and says what is missing.
 - `Allows`: a rule for who may see and use it that flags alone can't say, such as who may answer this player's ahelp.
 - `Tab`: the section whose tab it stands in. Its own id makes it a tab. `WGAssistSection` stands in Tools and
-  `WGBankLedgerSection` in Record. `Header` puts it in the header, which is never a tab.
-- `Order`: lower comes first. Overview is 100, Record 900, Tools 1000.
+  `WGBankLedgerSection` in Record. `Header` puts it under the Quick Actions, where the pinned tools are; that is never a tab.
+- `Order`: lower comes first. Overview is 100, This Round 150, Record 900, Tools 1000.
 - `Load`: the slow part, such as the database. It runs when the tab is opened and after an action, and `GetData` gets its
   result every time. Read the game in `GetData`, not after an `await`. Return times from `Load` and compare them with
   `request.Now` in `GetData`, so a ban that runs out while the panel is open stops showing as running.
@@ -148,6 +148,11 @@ wg-thirst-set = Thirst set.
 - An action that waits asks `WGPlayerPanelSystem.StillAllowed` after the `await`, before it changes or returns anything.
 - An action that throws is logged as uncertain, since it may have saved something before.
 - On the client, `ActionButton` with `section:` is a button for another section's action, with that action's rights.
+- What stands on the page is made of `Block` (a heading with its buttons on the same line), `Lines` with `Line` (names in one
+  column), `Buttons`, `Text`, `Note` and `Small`. `Wide` says whether there is room for two columns, and `WidthChanged` when
+  that changes. Sizes are in `WGPlayerPanelSizes`, fonts and colors in `StyleWolfgate.PlayerPanel.cs`.
+- When another player is opened, the section keeps what it shows, dimmed, until the new data is in. `SubjectChanged` only
+  empties what was typed. In `Show`, leave rows alone that say the same as before.
 - A result's `Data` goes to `Show` of the viewer who asked, for something too costly to load with the tab.
 - `request.Confirmed` is for warnings the section works out itself, as Tools does for each verb.
 
@@ -155,19 +160,24 @@ A section has one instance for all viewers and all players. Keep nothing about t
 
 ## Sections of this module
 
-- **Header:** job, company, state, place, ping, time connected and time since the last input. Go To, Bring, Follow, Freeze,
-  AHelp, Second Chance, Inspect, and the tools the staff member pinned (`wg.player_panel.favorites`, on their own machine).
-  Inspect opens View Variables.
+- **Header and Quick Actions** (`Header`): the state, job, company, place, ping, time connected and time since the last
+  input, in the band over the tabs. Go To, Follow and Inspect, then AHelp, Bring, Freeze and Second Chance, in a column at
+  the right edge that never moves. The tools the staff member pinned scroll under them (`wg.player_panel.favorites`, on
+  their own machine); one that warns asks first there too. Inspect opens View Variables.
 - **Overview:** what is wrong first (injuries, open ticket, handover note, running bans, notes of the last two weeks,
-  disconnected), then the account and the character, then the two full heals. Shared connections are only counted, and no
-  address reaches a client.
-- **Record:** the last notes, bans and role bans, whitelists, playtime, the timeline of the round and the handover note. The
-  newest 50 log entries of the current round load on a button (Load Latest), from the database; Open Full Search has the
-  earlier rounds. Notes and bans are written in the windows they have always
-  been written in. A part that needs a flag the viewer doesn't have says so.
-- **Tools:** every verb of the staff's categories the viewer may use on the body, by name. The list comes from the verb system,
-  so a new verb is in it at once. Smites, antagonist verbs, those in `WGStaffVerbs.Harmful` and
+  disconnected), then the account and the character, notes and bans with their buttons, and the two full heals. Shared
+  connections are only counted, and no address reaches a client.
+- **This Round** (`Round`): the timeline, newest first, and the newest 50 log entries of the current round, which load on a
+  button (Load Latest) from the database. Open Full Search has the earlier rounds. The timeline runs on round time and the
+  log entries on the clock.
+- **Record:** the handover note, the last notes, bans and role bans, Kick, whitelists and playtime. Notes and bans are
+  written in the windows they have always been written in. A part that needs a flag the viewer doesn't have says so.
+- **Tools:** every verb of the staff's categories the viewer may use on the body, by name, the pinned ones first. The list
+  comes from the verb system, so a new verb is in it at once. Smites, antagonist verbs, those in `WGStaffVerbs.Harmful` and
   verbs that ask in the right-click menu ask here, and the server refuses them unconfirmed.
+
+In the list's search, the arrow keys move through the players, Enter opens one and Escape empties the field. Below 1100
+pixels the list narrows, below 1040 the Quick Actions become icons, and below 880 the tabs do.
 
 ## Second Chance and Rejuvenate
 
@@ -205,6 +215,7 @@ setting on the staff member's own machine.
 - [`Content.Server/_WG/PlayerPanel/Sections/WGHeaderSection.cs`](Sections/WGHeaderSection.cs)
 - [`Content.Server/_WG/PlayerPanel/Sections/WGOverviewSection.cs`](Sections/WGOverviewSection.cs)
 - [`Content.Server/_WG/PlayerPanel/Sections/WGRecordSection.cs`](Sections/WGRecordSection.cs)
+- [`Content.Server/_WG/PlayerPanel/Sections/WGRoundSection.cs`](Sections/WGRoundSection.cs)
 - [`Content.Server/_WG/PlayerPanel/Sections/WGToolsSection.cs`](Sections/WGToolsSection.cs)
 - [`Content.Server/_WG/PlayerPanel/WGLogAccount.cs`](WGLogAccount.cs)
 - [`Content.Server/_WG/PlayerPanel/WGPlayerPanelEui.cs`](WGPlayerPanelEui.cs)
@@ -227,15 +238,21 @@ setting on the staff member's own machine.
 - [`Content.Client/_WG/PlayerPanel/Sections/WGHeaderControl.cs`](../../../Content.Client/_WG/PlayerPanel/Sections/WGHeaderControl.cs)
 - [`Content.Client/_WG/PlayerPanel/Sections/WGOverviewControl.cs`](../../../Content.Client/_WG/PlayerPanel/Sections/WGOverviewControl.cs)
 - [`Content.Client/_WG/PlayerPanel/Sections/WGRecordControl.cs`](../../../Content.Client/_WG/PlayerPanel/Sections/WGRecordControl.cs)
+- [`Content.Client/_WG/PlayerPanel/Sections/WGRoundControl.cs`](../../../Content.Client/_WG/PlayerPanel/Sections/WGRoundControl.cs)
 - [`Content.Client/_WG/PlayerPanel/Sections/WGToolsControl.cs`](../../../Content.Client/_WG/PlayerPanel/Sections/WGToolsControl.cs)
+- [`Content.Client/_WG/PlayerPanel/StyleWolfgate.PlayerPanel.cs`](../../../Content.Client/_WG/PlayerPanel/StyleWolfgate.PlayerPanel.cs)
 - [`Content.Client/_WG/PlayerPanel/WGPlayerPanelClientSystem.cs`](../../../Content.Client/_WG/PlayerPanel/WGPlayerPanelClientSystem.cs)
+- [`Content.Client/_WG/PlayerPanel/WGPlayerPanelContainers.cs`](../../../Content.Client/_WG/PlayerPanel/WGPlayerPanelContainers.cs)
 - [`Content.Client/_WG/PlayerPanel/WGPlayerPanelEui.cs`](../../../Content.Client/_WG/PlayerPanel/WGPlayerPanelEui.cs)
 - [`Content.Client/_WG/PlayerPanel/WGPlayerPanelList.cs`](../../../Content.Client/_WG/PlayerPanel/WGPlayerPanelList.cs)
+- [`Content.Client/_WG/PlayerPanel/WGPlayerPanelParts.cs`](../../../Content.Client/_WG/PlayerPanel/WGPlayerPanelParts.cs)
 - [`Content.Client/_WG/PlayerPanel/WGPlayerPanelSectionControl.cs`](../../../Content.Client/_WG/PlayerPanel/WGPlayerPanelSectionControl.cs)
+- [`Content.Client/_WG/PlayerPanel/WGPlayerPanelSizes.cs`](../../../Content.Client/_WG/PlayerPanel/WGPlayerPanelSizes.cs)
 - [`Content.Client/_WG/PlayerPanel/WGPlayerPanelWindow.cs`](../../../Content.Client/_WG/PlayerPanel/WGPlayerPanelWindow.cs)
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/PlayerPanel/PlayerPanelLayoutTest.cs`](../../../Content.IntegrationTests/Tests/_WG/PlayerPanel/PlayerPanelLayoutTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/PlayerPanel/PlayerPanelSectionsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/PlayerPanel/PlayerPanelSectionsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/PlayerPanel/PlayerPanelTest.cs`](../../../Content.IntegrationTests/Tests/_WG/PlayerPanel/PlayerPanelTest.cs)
 

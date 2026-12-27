@@ -147,7 +147,7 @@ public sealed class PlayerPanelTest
 
         await client.WaitAssertion(() =>
         {
-            Assert.That(window!.TabIds, Is.SupersetOf(new[] { WGPlayerPanelIds.Overview, WGPlayerPanelIds.Record, WGPlayerPanelIds.Tools }));
+            Assert.That(window!.TabIds, Is.EqualTo(new[] { WGPlayerPanelIds.Overview, WGPlayerPanelIds.Round, WGPlayerPanelIds.Record, WGPlayerPanelIds.Tools }));
             window.Players.SetFilter(WGPlayerPanelFilter.Disconnected);
             Assert.That(window.Players.Shown, Does.Contain(user).And.Not.Contain(session.UserId));
             window.Players.SetFilter(null);
@@ -700,10 +700,54 @@ public sealed class PlayerPanelTest
             {
                 var words = client.ResolveDependency<ILocalizationManager>().GetString("wg-player-panel-open-ticket");
                 var control = Inside(window).OfType<WGOverviewControl>().Single();
-                return Inside(control).OfType<Button>().Single(button => button.Text == words);
+                return Inside(control).OfType<Button>().Single(button => WGPlayerPanelParts.TextOf(button) == words);
             }
         });
 
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// This Round sends the timeline, and its two log actions need the Logs flag. The entries come back with the action,
+    /// for the viewer who asked.
+    /// </summary>
+    [Test]
+    public async Task ThisRoundHasTheTimelineAndTheLogs()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var panels = server.System<WGPlayerPanelSystem>();
+        var history = server.System<WGPlayerPanelHistorySystem>();
+        var admins = server.ResolveDependency<IAdminManager>();
+        var session = await Promote(pair);
+        Task<WGPlayerPanelResult> load = null!;
+
+        await server.WaitAssertion(() =>
+        {
+            history.Add(session.UserId, WGPlayerPanelMoment.Ship, "The Test Ship");
+            var section = panels.Section(WGPlayerPanelIds.Round)!;
+            var data = (WGPlayerPanelRoundData) section.GetData(panels.Request(session, session.UserId)!, null)!;
+            Assert.That(data.Timeline[^1].Text, Is.EqualTo("The Test Ship"));
+            Assert.That(panels.Section(WGPlayerPanelIds.Record)!.Actions.Select(action => action.Id), Does.Not.Contain(WGRoundSection.LoadLogs).And.Not.Contain(WGRoundSection.OpenLogs));
+
+            var flags = admins.GetAdminData(session)!;
+            var all = flags.Flags;
+            flags.Flags = all & ~AdminFlags.Logs;
+            Assert.That(panels.BuildView(panels.Request(session, session.UserId)!).Sections.Any(listed => listed.Id == WGPlayerPanelIds.Round), Is.True, "The timeline needs no Logs flag.");
+            foreach (var action in new[] { WGRoundSection.LoadLogs, WGRoundSection.OpenLogs })
+            {
+                var refused = panels.Run(session, session.UserId, null, WGPlayerPanelIds.Round, action).GetAwaiter().GetResult();
+                Assert.That(refused.Done, Is.False, action);
+                Assert.That(refused.Data, Is.Null, action);
+            }
+
+            flags.Flags = all;
+            load = panels.Run(session, session.UserId, null, WGPlayerPanelIds.Round, WGRoundSection.LoadLogs);
+        });
+        await pair.RunTicksSync(5);
+        var loaded = await load;
+        Assert.That(loaded.Done, Is.True, loaded.Text);
+        Assert.That(loaded.Data, Is.TypeOf<WGPlayerPanelLogsData>());
         await pair.CleanReturnAsync();
     }
 
