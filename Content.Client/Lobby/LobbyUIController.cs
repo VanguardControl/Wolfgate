@@ -398,6 +398,11 @@ public sealed partial class LobbyUIController : UIController, IOnStateEntered<Lo
             return;
 
         _preferencesManager.UpdateCharacter(EditedProfile, EditedSlot.Value);
+        // WOLFGATE(PersonalFiles) START: the character's file is saved after the character
+        if (_profileEditor?.PersonalFileDraft is { } personalFile)
+            EntityManager.System<Content.Client._WG.PersonalFiles.WGPersonalFileSystem>().Save(EditedSlot.Value, EditedProfile.Name, personalFile);
+        // WOLFGATE END
+
         ReloadCharacterSetup();
     }
 

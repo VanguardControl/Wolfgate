@@ -215,6 +215,8 @@ namespace Content.Server.Preferences.Managers
 
             if (ShouldStorePrefs(session.Channel.AuthType))
             {
+                using var wgFile = _entityManager.System<Content.Server._WG.PersonalFiles.WGPersonalFileSystem>().CharacterWrite(userId, slot); // WOLFGATE(PersonalFiles): a new character's file waits for the character's first save
+
                 // WOLFGATE(BioAugments) START: serialize a concurrent save behind the pending chemical transfer
                 if (_chemicalWrites.TryGetValue((userId, slot), out var transfer))
                 {
@@ -319,6 +321,8 @@ namespace Content.Server.Preferences.Managers
 
             if (ShouldStorePrefs(message.MsgChannel.AuthType))
             {
+                using var wgFile = _entityManager.System<Content.Server._WG.PersonalFiles.WGPersonalFileSystem>().CharacterWrite(userId, slot, true); // WOLFGATE(PersonalFiles): a file still waiting goes with its character
+
                 // WOLFGATE(Contracts) START: a failed deletion moves the contract record back to the character still saved
                 try
                 {

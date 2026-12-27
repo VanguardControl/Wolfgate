@@ -1,0 +1,70 @@
+using Robust.Shared.Serialization;
+
+namespace Content.Shared._WG.PersonalFiles;
+
+/// <summary>Asks for the file of one of the player's own characters.</summary>
+[Serializable, NetSerializable]
+public sealed class WGPersonalFileRequestEvent(int slot) : EntityEventArgs
+{
+    public readonly int Slot = slot;
+}
+
+/// <summary>The answer to <see cref="WGPersonalFileRequestEvent"/>. Nobody but the character's own player is sent this.</summary>
+[Serializable, NetSerializable]
+public sealed class WGPersonalFileEvent(
+    int slot,
+    WGPersonalFileResult result,
+    WGPersonalFileData? file,
+    bool locked,
+    List<WGFileEntryView> entries) : EntityEventArgs
+{
+    public readonly int Slot = slot;
+    public readonly WGPersonalFileResult Result = result;
+
+    /// <summary>Null unless the result is <see cref="WGPersonalFileResult.Done"/>.</summary>
+    public readonly WGPersonalFileData? File = file;
+
+    /// <summary>Whether staff stopped this player from writing.</summary>
+    public readonly bool Locked = locked;
+
+    /// <summary>The entries kept and those to decide on, oldest first. Those of the round that is still running are left out.</summary>
+    public readonly List<WGFileEntryView> Entries = entries;
+}
+
+/// <summary>
+/// Saves the file of one of the player's own characters. Sent after the character itself is, and the server waits for a new
+/// character to be saved first.
+/// </summary>
+/// <param name="name">The character's name, so that a file overtaking its character isn't written to the one that was in the slot.</param>
+[Serializable, NetSerializable]
+public sealed class WGPersonalFileSaveEvent(int slot, string name, WGPersonalFileData file) : EntityEventArgs
+{
+    public readonly int Slot = slot;
+    public readonly string Name = name;
+    public readonly WGPersonalFileData File = file;
+}
+
+/// <summary>Whether a file was saved. Sent once the database has it.</summary>
+[Serializable, NetSerializable]
+public sealed class WGPersonalFileSavedEvent(int slot, WGPersonalFileResult result) : EntityEventArgs
+{
+    public readonly int Slot = slot;
+    public readonly WGPersonalFileResult Result = result;
+}
+
+/// <summary>Keeps or drops an entry in the file of one of the player's own characters. A dropped one can't be kept again.</summary>
+[Serializable, NetSerializable]
+public sealed class WGPersonalFileDecideEvent(int entry, bool keep) : EntityEventArgs
+{
+    public readonly int Entry = entry;
+    public readonly bool Keep = keep;
+}
+
+/// <summary>The answer to <see cref="WGPersonalFileDecideEvent"/>.</summary>
+[Serializable, NetSerializable]
+public sealed class WGPersonalFileDecidedEvent(int entry, bool keep, WGPersonalFileResult result) : EntityEventArgs
+{
+    public readonly int Entry = entry;
+    public readonly bool Keep = keep;
+    public readonly WGPersonalFileResult Result = result;
+}

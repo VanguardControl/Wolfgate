@@ -1370,7 +1370,7 @@ namespace Content.Client.Lobby.UI
             }
 
             // Check if entire profile matches
-            IsDirty = !selectedCharacter.MemberwiseEquals(Profile);
+            IsDirty = !selectedCharacter.MemberwiseEquals(Profile) || PersonalFileDraft != null; // WOLFGATE(PersonalFiles): an imported file is unsaved too
         }
 
         /// <summary>
@@ -1440,6 +1440,7 @@ namespace Content.Client.Lobby.UI
         /// </summary>
         public void SetProfile(HumanoidCharacterProfile? profile, int? slot)
         {
+            PersonalFileDraft = null; // WOLFGATE(PersonalFiles): it belongs to the character being left
             CloseVoiceColor(); // WOLFGATE(ChatFormatting): an open picker belongs to the character being left
             ForgetVisor(); // WOLFGATE(RaceProtogen): a visor that was switched off is that character's too
             Profile = profile?.Clone();
@@ -2814,13 +2815,14 @@ namespace Content.Client.Lobby.UI
 
             try
             {
-                var profile = _entManager.System<HumanoidAppearanceSystem>().FromStream(file, _playerManager.LocalSession!);
+                var profile = _entManager.System<HumanoidAppearanceSystem>().FromStream(file, _playerManager.LocalSession!, out var personalFile); // WOLFGATE(PersonalFiles): the file comes along
                 var oldProfile = Profile;
                 profile = profile
                     .WithBankBalance(oldProfile.BankBalance) // Frontier: no free money (enforce import, don't care about import)
                     .WithPersistentData(oldProfile.Flags, oldProfile.Components, oldProfile.Items); // Mono: no becoming God either
                 profile = profile.WithAugmentsOf(oldProfile); // WOLFGATE(Augments): bought augments stay like the bank, or the import would sell them back
                 SetProfile(profile, CharacterSlot);
+                ImportPersonalFile(personalFile); // WOLFGATE(PersonalFiles)
 
                 // WOLFGATE(Augments) START: compare with the saved slot, as kept unsaved augment picks can equal the old profile
                 // IsDirty = !profile.MemberwiseEquals(oldProfile);
@@ -2853,7 +2855,7 @@ namespace Content.Client.Lobby.UI
 
             try
             {
-                var dataNode = _entManager.System<HumanoidAppearanceSystem>().ToDataNode(Profile);
+                var dataNode = _entManager.System<HumanoidAppearanceSystem>().ToDataNode(Profile, await ExportedPersonalFile()); // WOLFGATE(PersonalFiles): the server is asked for the file only now
                 await using var writer = new StreamWriter(file.Value.fileStream);
                 dataNode.Write(writer);
             }

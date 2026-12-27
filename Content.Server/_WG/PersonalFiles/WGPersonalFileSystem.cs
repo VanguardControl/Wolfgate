@@ -1,0 +1,249 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Linq;
+using System.Threading.Tasks;
+using Content.Server._Mono.Company;
+using Content.Server._WG.Companies;
+using Content.Server._WG.LobbyManifest;
+using Content.Server._WG.Photography;
+using Content.Server.Administration.Logs;
+using Content.Server.CrewManifest;
+using Content.Server.Database;
+using Content.Server.GameTicking;
+using Content.Server.Preferences.Managers;
+using Content.Shared._Mono.Company;
+using Content.Shared._WG.PersonalFiles;
+using Content.Shared.Access.Systems;
+using Content.Shared.GameTicking;
+using Content.Shared.Humanoid;
+using Content.Shared.Humanoid.Prototypes;
+using Content.Shared.Preferences;
+using Content.Shared.Roles;
+using Robust.Server.Player;
+using Robust.Shared.Configuration;
+using Robust.Shared.Network;
+using Robust.Shared.Prototypes;
+using Robust.Shared.Timing;
+
+namespace Content.Server._WG.PersonalFiles;
+
+/// <summary>
+/// Personal files. A character's file is read from the database when they arrive in the round, and each side that has it gets
+/// a copy. This decides who may read or write in one; whatever shows a file asks <see cref="Read"/> and sends no more than
+/// that. The register goes by the name a character arrived with, so a terminal lists that, and a body finds its file through
+/// <see cref="TryGetFile"/> whatever it is disguised as. Something that names a person by what they carry, such as
+/// the emergency card on a loose ID, has to go by the name on that card (<see cref="FilesNamed"/>).
+/// </summary>
+public sealed partial class WGPersonalFileSystem : EntitySystem
+{
+    [Dependency] private CrewManifestSystem _crewManifest = default!;
+    [Dependency] private GameTicker _ticker = default!;
+    [Dependency] private IAdminLogManager _adminLog = default!;
+    [Dependency] private IConfigurationManager _cfg = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private IPlayerManager _players = default!;
+    [Dependency] private IPrototypeManager _proto = default!;
+    [Dependency] private IServerDbManager _db = default!;
+    [Dependency] private IServerPreferencesManager _preferences = default!;
+    [Dependency] private AccessReaderSystem _access = default!;
+    [Dependency] private SharedIdCardSystem _idCard = default!;
+
+    /// <summary>Everybody who arrived this round, by number.</summary>
+    private readonly Dictionary<int, WGRoundFile> _files = new();
+    private int _lastNumber;
+    private bool _enabled;
+
+    public override void Initialize()
+    {
+        base.Initialize();
+        SubscribeLocalEvent<PlayerSpawnCompleteEvent>(OnSpawned, after: new[] { typeof(CompanySystem), typeof(WGCompanySystem) });
+        SubscribeLocalEvent<RoundEndedEvent>(_ => SaveUnsaved());
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => OnCleanup());
+        Subs.CVar(_cfg, WGPersonalFileCVars.Enabled, enabled => _enabled = enabled, true);
+        InitializeOwn();
+    }
+
+    private void OnCleanup()
+    {
+        // What didn't reach the database before gets one more chance. The entries hold all it takes.
+        SaveUnsaved();
+        _files.Clear();
+        _lastNumber = 0;
+        _writing.Clear();
+    }
+
+    private void OnSpawned(PlayerSpawnCompleteEvent args)
+    {
+        // Ship AIs and cyborgs play a character of the player's without being it.
+        if (_enabled && HasComp<HumanoidAppearanceComponent>(args.Mob))
+            Register(args);
+    }
+
+    /// <summary>
+    /// Puts an arrival in the register and starts loading what is saved. A character who arrives again this round keeps the file
+    /// they have.
+    /// </summary>
+    public WGRoundFile Register(PlayerSpawnCompleteEvent args)
+    {
+        var user = args.Player.UserId;
+        int? slot = _preferences.TryGetCachedPreferences(user, out var preferences)
+            && PhotoAlbumSystem.TryFindSlot(preferences, args.Profile, out var found)
+                ? found
+                : null;
+
+        var file = slot == null ? null : _files.Values.FirstOrDefault(other => other.User == user && other.Slot == slot);
+        var known = file != null;
+        file ??= new WGRoundFile(++_lastNumber, user, slot);
+        _files[file.Number] = file;
+
+        var company = CompOrNull<CompanyComponent>(args.Mob)?.CompanyName.Id;
+        file.Mob = args.Mob;
+        file.SpeciesId = args.Profile.Species;
+        file.Public = new WGPublicEntry(file.Number, Name(args.Mob), Title(args.Mob, args.JobId, WGLobbyManifestSystem.IsCovert(company)), SpeciesName(args.Profile));
+        file.Truths = WGPersonalFileFacts.Truths(args.Profile, _proto);
+        EnsureComp<WGPersonalFileComponent>(args.Mob).Number = file.Number;
+
+        // A covert company is listed by no side, so its members are filed with everybody else's fallback.
+        if (WGFileSidePrototype.For(company, _proto) is { } side)
+            file.Home = side.ID;
+
+        if (known)
+        {
+            // On another side by now: that side gets a copy as well.
+            if (file.Loaded && file.Home.Id is { Length: > 0 } && Copy(file, file.Home).Written == null)
+                Copy(file, file.Home).Written = file.Copies.Values.FirstOrDefault(copy => copy.Written != null)?.Written?.Clone() ?? new WGPersonalFileData();
+
+            return file;
+        }
+
+        if (slot is { } saved)
+            _ = Load(file, saved, args.Player.Name);
+        else
+            Fill(file, new WGPersonalFileData());
+
+        return file;
+    }
+
+    /// <summary>Everybody in the register as everybody knows them, by name. This is what a terminal lists.</summary>
+    public List<WGPublicEntry> People()
+    {
+        return _files.Values.Select(file => file.Public).OrderBy(entry => entry.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+    }
+
+    public bool TryGetFile(int number, [NotNullWhen(true)] out WGRoundFile? file)
+    {
+        return _files.TryGetValue(number, out file);
+    }
+
+    /// <summary>The file of the character a body arrived as, whatever it looks like or carries now.</summary>
+    public bool TryGetFile(EntityUid body, [NotNullWhen(true)] out WGRoundFile? file)
+    {
+        file = null;
+        return TryComp<WGPersonalFileComponent>(body, out var comp) && _files.TryGetValue(comp.Number, out file);
+    }
+
+    /// <summary>The files under a name, such as the one on an ID card. Two people can arrive with the same one.</summary>
+    public List<WGRoundFile> FilesNamed(string name)
+    {
+        return _files.Values.Where(file => string.Equals(file.Public.Name, name, StringComparison.OrdinalIgnoreCase)).ToList();
+    }
+
+    /// <summary>
+    /// The lines and answers on a character's emergency card: those ticked, as the file states them. The caller decides who gets
+    /// to see it.
+    /// </summary>
+    public (List<WGFileFactLine> Facts, List<WGFileAnswer> Answers) CardOf(WGRoundFile file)
+    {
+        if (!_enabled || !_cfg.GetCVar(WGPersonalFileCVars.Card) || file.Copies.GetValueOrDefault(file.Home)?.Written is not { } written)
+            return (new(), new());
+
+        return (WGPersonalFileFacts.CardLines(written, file.Truths),
+            Answers(file, written, prompt => prompt.Card && prompt.File != WGFileKind.Private && written.CardPrompts.Contains(prompt.ID)));
+    }
+
+    /// <summary>Reads what is saved. The player may be gone by the time it is here; the file stays for the round all the same.</summary>
+    private async Task Load(WGRoundFile file, int slot, string player)
+    {
+        WGStoredPersonalFile? stored = null;
+        WGPersonalFileData? written = null;
+        try
+        {
+            stored = await InTurn(file.User, () => _db.GetPersonalFileAsync(file.User.UserId, slot));
+
+            // One saved from the lobby whose character isn't in the database yet.
+            written = _waiting.GetValueOrDefault((file.User, slot))?.File;
+        }
+        catch (Exception e)
+        {
+            Log.Error($"Failed to load the personal file of {player}, slot {slot}: {e}");
+        }
+
+        file.ProfileId = stored?.ProfileId;
+        if (_files.GetValueOrDefault(file.Number) != file)
+        {
+            // The round ended meanwhile. An entry written before then still has to be saved.
+            file.Loaded = true;
+            SaveUnsaved(file);
+            return;
+        }
+
+        foreach (var row in stored?.Entries ?? new())
+        {
+            // Others never read an earlier round's entry that the player hasn't decided on.
+            if (row.State != (int) WGFileEntryState.Kept)
+                continue;
+
+            var entry = ToEntry(row);
+            Copy(file, entry.Side).Entries.Add(entry);
+        }
+
+        foreach (var copy in file.Copies.Values)
+        {
+            copy.Entries.Sort((one, other) => one.Time.CompareTo(other.Time));
+        }
+
+        Fill(file, written ?? WGPersonalFileRows.FromRow(stored?.File));
+        SaveUnsaved(file);
+    }
+
+    /// <summary>Gives a copy of what the player wrote to their own side and those they added.</summary>
+    private void Fill(WGRoundFile file, WGPersonalFileData written)
+    {
+        file.Loaded = true;
+        if (file.Home.Id is { Length: > 0 })
+            Copy(file, file.Home).Written = written.Clone();
+
+        foreach (var side in written.Sides)
+        {
+            if (_proto.HasIndex(side))
+                Copy(file, side).Written = written.Clone();
+        }
+    }
+
+    /// <summary>A side's copy of a file, made if it has none.</summary>
+    private static WGSideCopy Copy(WGRoundFile file, ProtoId<WGFileSidePrototype> side)
+    {
+        if (!file.Copies.TryGetValue(side, out var copy))
+            file.Copies[side] = copy = new WGSideCopy();
+
+        return copy;
+    }
+
+    /// <summary>The job somebody arrived with: the title on their card, else the job's name. A covert job isn't named.</summary>
+    private string Title(EntityUid mob, string? jobId, bool covert)
+    {
+        if (_idCard.TryFindIdCard(mob, out var card) && !string.IsNullOrWhiteSpace(card.Comp.LocalizedJobTitle))
+            return card.Comp.LocalizedJobTitle;
+
+        return !covert && jobId != null && _proto.TryIndex<JobPrototype>(jobId, out var job)
+            ? job.LocalizedName
+            : Loc.GetString("wg-file-unknown-title");
+    }
+
+    private string SpeciesName(HumanoidCharacterProfile profile)
+    {
+        if (!string.IsNullOrWhiteSpace(profile.CustomSpeciesName))
+            return profile.CustomSpeciesName;
+
+        return _proto.TryIndex<SpeciesPrototype>(profile.Species, out var species) ? Loc.GetString(species.Name) : string.Empty;
+    }
+}
