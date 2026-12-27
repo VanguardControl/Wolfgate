@@ -81,6 +81,9 @@ public sealed class MoreShipsTest
             Assert.That(cards, Has.Count.EqualTo(2), $"The third ship comes with one more; the console said: {LastPopup(entMan)}");
             Assert.That(ShipOf(entMan, idCard), Is.EqualTo(first), "The ID keeps the first ship.");
             Assert.That(cards.Select(card => ShipOf(entMan, card)).Append(first).Distinct().Count(), Is.EqualTo(3), "Each card holds a ship of its own.");
+            var shipyard = entMan.System<ShipyardSystem>();
+            Assert.That(shipyard.ShownShip(console, idCard).Name, Is.EqualTo(shipyard.GetDeedName(idCard)), "The console goes on showing the ship on the ID.");
+            Assert.That(shipyard.ShownShip(console, idCard).Value, Is.GreaterThan(0), "The ship on the ID can still be sold.");
 
             foreach (var card in cards)
             {
