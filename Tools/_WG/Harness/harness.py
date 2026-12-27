@@ -360,6 +360,8 @@ def ask(name: str, command: str, timeout: float) -> dict:
     if not alive(entry):
         raise HarnessError(f"client {name} is not running" + (f"; its log is {entry['log']}" if entry else ""))
     inbox, outbox = CHANNELS / name / "inbox", CHANNELS / name / "outbox"
+    if not wait_until(lambda: (outbox / "ready.json").exists() or not alive(entry), timeout):
+        raise HarnessError(f"client {name} is still starting; its log is {entry['log']}")
     taken = [int(p.stem) for folder in (inbox, outbox) for p in folder.iterdir() if p.stem.isdigit()]
     seq = max(taken, default=0) + 1
     temp = inbox / f"{os.getpid()}.tmp"
@@ -434,7 +436,8 @@ def show(name: str, result: dict, raw: bool) -> str:
         return f"FAILED: {result['error']}"
     data = result.get("data")
     if isinstance(data, dict) and "nodes" in data:
-        return "\n".join([f"window {data['size'][0]}x{data['size'][1]}, {len(data['nodes'])} controls",
+        return "\n".join([f"window {data['size'][0]}x{data['size'][1]}, {len(data['nodes'])} controls"
+                          + (f", {data['hidden']} more scrolled away or covered (--hidden)" if data["hidden"] else ""),
                           *show_nodes(data["nodes"])])
     if isinstance(data, dict):
         for key in ("file", "folder"):

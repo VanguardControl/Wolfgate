@@ -86,7 +86,8 @@ public sealed partial class HarnessCommands
         if (_states.CurrentState is not IMainViewportState state)
             throw new HarnessException("there is no game view here");
 
-        state.Viewport.Viewport.Screenshot(image => taken(image));
+        // The viewport hands one picture to everyone who asked in the same frame, and each of them disposes of theirs.
+        state.Viewport.Viewport.Screenshot(image => taken(image.Clone(_ => { })));
     }
 
     private (int, int) Save(Image image, ResPath file, Rectangle? crop, PngEncoder? encoder = null)

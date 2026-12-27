@@ -121,6 +121,7 @@ public sealed partial class HarnessCommands
     private IEnumerator<object?> Ui(CommandLine line)
     {
         var all = line.Flag("all");
+        var hidden = line.Flag("hidden");
         var roots = _ui.Snapshot();
         var from = line.Rest.Length > 0 ? UiSelector.Parse(line.Rest).Find(roots) : roots;
         if (from.Count == 0)
@@ -130,11 +131,28 @@ public sealed partial class HarnessCommands
         var nodes = from.SelectMany(n => n.All())
             .Where(n => all || n.Listed || picked && from.Contains(n))
             .Distinct().ToList();
-        yield return new { size = new[] { _clyde.ScreenSize.X, _clyde.ScreenSize.Y }, nodes };
+
+        // What is asked for by name is always listed. The rest is only what a person would see.
+        var left = 0;
+        for (var i = nodes.Count - 1; i >= 0; i--)
+        {
+            var node = nodes[i];
+            var covered = !node.OutOfView && HarnessUi.IsCovered(node, _input, _clyde.ScreenSize);
+            if (covered)
+                node.Flags = node.Flags == null ? "covered" : $"{node.Flags}, covered";
+
+            if (!covered && !node.OutOfView || hidden || picked && from.Contains(node))
+                continue;
+
+            nodes.RemoveAt(i);
+            left++;
+        }
+
+        yield return new { size = new[] { _clyde.ScreenSize.X, _clyde.ScreenSize.Y }, hidden = left, nodes };
     }
 
     /// <summary>Finds a control, brings it into view and moves the pointer onto it.</summary>
-    private IEnumerable<object?> PointAt(string selector, bool mustWork, Action<UiNode> found)
+    private IEnumerable<object?> PointAt(string selector, bool mustWork, Action<UiNode> found, string? at = null)
     {
         var parsed = UiSelector.Parse(selector);
         var node = parsed.One(_ui.Snapshot());
@@ -151,7 +169,9 @@ public sealed partial class HarnessCommands
             node = parsed.One(_ui.Snapshot());
         }
 
-        _input.Move(HarnessUi.ClickPoint(node, _input, _clyde.ScreenSize));
+        _input.Move(at == null
+            ? HarnessUi.ClickPoint(node, _input, _clyde.ScreenSize)
+            : HarnessUi.ClickPointAt(node, at, _input));
         foreach (var step in Frames(2))
         {
             yield return step;
@@ -179,15 +199,17 @@ public sealed partial class HarnessCommands
 
     private IEnumerator<object?> Click(CommandLine line, BoundKeyFunction? function)
     {
+        var at = line.Option("at");
+        var hold = line.Option("hold") is { } text ? CommandLine.ParseNumber(text, "--hold") : 0;
         UiNode node = default!;
-        foreach (var step in PointAt(line.NeedRest("a selector"), function != null, n => node = n))
+        foreach (var step in PointAt(line.NeedRest("a selector"), function != null, n => node = n, at))
         {
             yield return step;
         }
 
         if (function is { } key)
         {
-            foreach (var step in Tap(key, TimeSpan.Zero))
+            foreach (var step in Tap(key, TimeSpan.FromSeconds(hold)))
             {
                 yield return step;
             }
@@ -206,7 +228,7 @@ public sealed partial class HarnessCommands
 
     private IEnumerator<object?> Scroll(CommandLine line)
     {
-        var selector = line.Need("a selector");
+        var selector = line.NeedSelector();
         var notches = line.Number("the notches to scroll, down is positive");
         foreach (var step in PointAt(selector, false, _ => { }))
         {
@@ -229,7 +251,7 @@ public sealed partial class HarnessCommands
 
     private IEnumerator<object?> Drag(CommandLine line)
     {
-        var selector = line.Need("a selector");
+        var selector = line.NeedSelector();
         var target = line.Need("where to, as x,y in window pixels");
         if (!CommandLine.TryParsePair(target, out var x, out var y))
             throw new HarnessException($"'{target}' is not x,y");
@@ -262,7 +284,7 @@ public sealed partial class HarnessCommands
     private IEnumerator<object?> Type(CommandLine line)
     {
         var append = line.Flag("append");
-        var selector = line.Need("a selector (put quotes around one with spaces)");
+        var selector = line.NeedSelector();
         var text = CommandLine.Unquote(line.Rest);
         UiNode node = default!;
         foreach (var step in PointAt(selector, true, n => node = n))
@@ -353,7 +375,10 @@ public sealed partial class HarnessCommands
             yield return step;
         }
 
-        yield return $"{function.FunctionName} {how}";
+        // Someone typing hears nothing from the game's own keys, and neither does the harness.
+        yield return _uiManager.KeyboardFocused is LineEdit or TextEdit
+            ? $"{function.FunctionName} {how}; a text box has the focus and took it"
+            : $"{function.FunctionName} {how}";
     }
 
     private IEnumerator<object?> Cmd(CommandLine line)

@@ -5,10 +5,12 @@ using System.Linq;
 using System.Numerics;
 using System.Reflection;
 using Content.Client.Harness.Protocol;
+using Content.Client.UserInterface;
 using Robust.Client.Graphics;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Client.UserInterface.CustomControls;
+using Robust.Shared.GameObjects;
 using Robust.Shared.IoC;
 using Robust.Shared.Localization;
 using Robust.Shared.Maths;
@@ -56,6 +58,7 @@ public sealed partial class HarnessUi
     {
         var rect = control.GlobalPixelRect;
         var seen = clip.Intersection(rect);
+        var unseen = seen is not { Width: > 0, Height: > 0 };
         var disabled = control is BaseButton { Disabled: true } or LineEdit { Editable: false } or TextEdit { Editable: false };
         var text = TextOf(control);
         var node = new UiNode
@@ -68,8 +71,10 @@ public sealed partial class HarnessUi
             Text = text,
             Rect = ToArray(rect),
             Disabled = disabled,
-            Flags = FlagsOf(control, disabled, seen is not { Width: > 0, Height: > 0 }),
-            Listed = !(inButton && control is not (BaseButton or LineEdit))
+            Flags = FlagsOf(control, disabled, unseen),
+            OutOfView = unseen,
+            Listed = rect is { Width: > 0, Height: > 0 }
+                     && !(inButton && control is not (BaseButton or LineEdit))
                      && (control is BaseButton or LineEdit or TextEdit or BaseWindow or Popup or Slider or ProgressBar
                          || !string.IsNullOrWhiteSpace(text)
                          || !string.IsNullOrEmpty(control.ToolTip)),
@@ -121,12 +126,13 @@ public sealed partial class HarnessUi
         void AddPart(UiNode parent, string type, string id, string text, UIBox2 bounds, bool disabled, bool selected, Control source)
         {
             var rect = UIBox2i.FromDimensions(origin + (Vector2i) bounds.TopLeft, (Vector2i) bounds.Size);
+            var unseen = clip.Intersection(rect) is not { Width: > 0, Height: > 0 };
             var flags = new List<string>();
             if (selected)
                 flags.Add("selected");
             if (disabled)
                 flags.Add("disabled");
-            if (clip.Intersection(rect) is not { Width: > 0, Height: > 0 })
+            if (unseen)
                 flags.Add("out of view");
 
             parent.Children.Add(new UiNode
@@ -139,6 +145,7 @@ public sealed partial class HarnessUi
                 Rect = ToArray(rect),
                 Disabled = disabled,
                 Flags = flags.Count > 0 ? string.Join(", ", flags) : null,
+                OutOfView = unseen,
                 Listed = true,
                 Source = source,
             });
@@ -190,6 +197,8 @@ public sealed partial class HarnessUi
                 var parts = new List<string>();
                 Gather(button, parts);
                 return parts.Count > 0 ? string.Join(" ", parts) : button.ToolTip;
+            case IEntityControl { UiEntity: { } held } when IoCManager.Resolve<IEntityManager>().TryGetComponent(held, out MetaDataComponent? meta):
+                return meta.EntityName;
             default:
                 return string.IsNullOrEmpty(control.ToolTip) ? null : control.ToolTip;
         }
@@ -299,6 +308,58 @@ public sealed partial class HarnessUi
         throw new HarnessException(blocker == null
             ? $"{node.Describe()} can't be clicked: nothing there takes the mouse"
             : $"{node.Describe()} is covered by {TypeName(blocker.GetType())}{(blocker.Name == null ? "" : $" #{blocker.Name}")}");
+    }
+
+    /// <summary>A point inside a control the agent chose, as x,y in pixels from its top left corner.</summary>
+    public static Vector2 ClickPointAt(UiNode node, string at, HarnessInput input)
+    {
+        if (!CommandLine.TryParsePair(at, out var x, out var y))
+            throw new HarnessException($"--at '{at}' is not x,y");
+
+        if (x < 0 || y < 0 || x >= node.Rect[2] || y >= node.Rect[3])
+            throw new HarnessException($"--at {at} is outside {node.Describe()}, which is {node.Rect[2]} by {node.Rect[3]} pixels");
+
+        var point = new Vector2(node.Rect[0] + x, node.Rect[1] + y);
+        var control = (Control) node.Source!;
+        if (input.ControlAt(point) is { } hit && !IsWithin(hit, control) && !IsWithin(control, hit))
+            throw new HarnessException($"{at} in {node.Describe()} is covered by {TypeName(hit.GetType())}");
+
+        return point;
+    }
+
+    /// <summary>Whether something drawn over a control hides all of it, such as a window in front.</summary>
+    public static bool IsCovered(UiNode node, HarnessInput input, Vector2i screen)
+    {
+        var control = (Control) node.Source!;
+        foreach (var (x, y) in Spots())
+        {
+            var point = new Vector2(node.Rect[0] + node.Rect[2] * x, node.Rect[1] + node.Rect[3] * y);
+            if (point.X < 0 || point.Y < 0 || point.X >= screen.X || point.Y >= screen.Y)
+                continue;
+
+            if (input.ControlAt(point) is not { } hit || IsWithin(hit, control) || IsWithin(control, hit) || !IsAbove(hit, control))
+                return false;
+        }
+
+        return true;
+    }
+
+    // Of two controls in one window, the one later in the tree is drawn over the other.
+    private static bool IsAbove(Control upper, Control lower)
+    {
+        var holders = new Dictionary<Control, Control>();
+        for (var c = lower; c.Parent != null; c = c.Parent)
+        {
+            holders[c.Parent] = c;
+        }
+
+        for (var c = upper; c.Parent != null; c = c.Parent)
+        {
+            if (holders.TryGetValue(c.Parent, out var other))
+                return c.GetPositionInParent() > other.GetPositionInParent();
+        }
+
+        return false;
     }
 
     private static IEnumerable<(float, float)> Spots()

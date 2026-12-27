@@ -28,7 +28,10 @@ failed command stops the script, and `-` in front of a command lets it fail.
 - **Client settings.** `--size 1600x900`, `--user Name`, `--show` to leave the window on the screen, `--sound`. The
   settings, characters and keys are the worktree's own, in `bin/Content.Client/user_data`, not the computer owner's.
 - **Logs** are `bin/harness/server.log` and `bin/harness/client-<id>.log`.
-- Both users are host admins, so `cmd` reaches every server command.
+- **Rights.** Every client is a host admin, so `cmd` reaches every server command; `cmd deadmin` makes it a plain player.
+- **Characters** are random at first and kept in `bin/harness/server/data/preferences.db` (SQLite) until `--fresh`. Make
+  one in the lobby's Character page. With the client stopped, money can be set there:
+  `update profile set bank_balance = 2000000`.
 
 Quote a whole command for the shell. PowerShell turns a bare `1,2` into two words and eats inner double quotes in some
 versions; a script file has no such trouble.
@@ -37,8 +40,8 @@ versions; a script file has no such trouble.
 
 | Command | Does | Example |
 |---|---|---|
-| `ui [selector] [--all]` | Lists the visible controls, or those in a match. `--all` adds the ones that only hold others | `ui :BaseWindow` |
-| `click <selector>` | Left click. `rclick` clicks right, `hover` only points and waits for the tooltip | `click "Join Round"` |
+| `ui [selector] [--hidden] [--all]` | Lists what is on the screen, or in a match. `--hidden` adds what is scrolled away or behind a window, `--all` the controls that only hold others | `ui :BaseWindow` |
+| `click <selector> [--at x,y] [--hold s]` | Left click, in the middle or at a point counted from the control's top left corner. `rclick` clicks right, `hover` only points and waits for the tooltip | `click #NavRadar --at 280,203 --hold 1.5` |
 | `drag <selector> <x,y>` | Drags a control to a point in window pixels | `drag :OptionsMenu>#TitleLabel 300,40` |
 | `scroll <selector> <notches>` | Turns the mouse wheel over a control; down is positive | `scroll #Contents -5` |
 | `type <selector> <text>` | Clicks a text box and replaces its text; `--append` adds to it | `type :ChatInputBox Hello there` |
@@ -60,12 +63,15 @@ A target in the world is an entity's number from `world list`, a prototype, a pa
 `386,-255`, or a step from the character `+1.5,0`. `world click` answers with what the click landed on, which may be
 something on top of what you asked for.
 
+Keys go to a text box while one has the focus, as they do for a person: `key TextReleaseFocus` lets go of it. A move
+shows in `state` about half a second later.
+
 `harness.py clip one burst out.mp4` joins a recording's frames with ffmpeg. Give `--fps` when it wasn't 20.
 
 ## Reading `ui`
 
 ```text
-window 1280x720, 34 controls
+window 1280x720, 28 controls, 9 more scrolled away or covered (--hidden)
 @240 OptionsMenu "Game Options" [277,149,724,407]
  @252 LineEdit #WgSearchBar "(Search settings, keybinds or keys...)" [286,180,706,28]
  @260.t0 Tab "General" [286,251,67,22] (selected)
@@ -76,9 +82,10 @@ window 1280x720, 34 controls
 
 Each line is a control: its number, type, `#name`, text, `[x,y,width,height]` in window pixels, and anything special
 about it. The number stays the same for as long as the control lives. A button carries the text of the labels in it, a
-picture button its tooltip, an empty text box its hint in brackets. Indented lines are inside the line above them.
-`out of view` means scrolled away; `click` and `type` scroll it back. Ask for one window (`ui :OptionsMenu`) rather
-than the whole screen.
+picture button its tooltip, an item slot the item in it, an empty text box its hint in brackets. Indented lines are
+inside the line above them. Controls scrolled away or covered are only counted, but a selector still finds them, and
+`click` and `type` scroll them into view. Ask for one window (`ui :OptionsMenu`) rather than the whole screen. Inventory
+and hand slots are `:SlotControl`, empty ones too when asked for by that.
 
 A selector picks controls out of that list:
 
@@ -87,7 +94,8 @@ A selector picks controls out of that list:
 - Plain words are a whole text if some control has it, and a part of one otherwise.
 - They join: `:Tab=Audio`, `:Button~Save`. `>` looks inside a match: `:OptionsMenu>#CloseButton`.
 - `[1]` picks the second of several. Without it, a command that needs one control fails and lists the matches.
-- Put quotes around text with `>` or `[` in it, and around a selector with spaces before the text of `type`.
+- Put quotes around text with `>` or `[` in it, and around a selector with spaces before the text of `type`:
+  `type ":MentorHelpWindow > :TextEdit" How do I refuel?`
 
 `click` fails with a reason when a control is disabled, hidden, outside the window or covered by another.
 
@@ -119,18 +127,30 @@ waitfor chat "hello there"
 shot hello
 ```
 
-An action and the popup it raises, with a clip:
+Something in the world, a popup and a clip. The numbers of `spawn` are a map position, here a step from the one `state`
+gives:
 
 ```text
-record squeak 3 20
-action WGActionAlarmSqueak
-waitfor popup "squeak an alarm"
-shot squeak
+state
+cmd spawn ClothingOuterHardsuitEngineering 386.2 -256.9
+waitfor entity ClothingOuterHardsuitEngineering
+world click ClothingOuterHardsuitEngineering
+key OpenInventoryMenu
+click #SlotButton_outerClothing
+waitfor ui #SlotButton_outerClothing~hardsuit
+record scream 3 20 ui
+action ActionScream
+state 3
+shot suited
 waitfor recorded
 ```
 
+A refusal that shows as a popup reads the same way: do the thing, then `waitfor popup "can't fly"` and `shot refused`.
+For two sides of one event, start a second client: one fires from the gunnery console while the other records the hull.
+
 A popup is gone in a second or two. `state` and `waitfor popup` still know it afterwards, but take a `shot` at once to
-have it in the picture.
+have it in the picture. On a busy computer the client may draw 2 frames a second for a while (`state` says): wait for a
+condition with `waitfor` and not for a number of seconds.
 
 ## What it can't do
 
@@ -140,7 +160,7 @@ have it in the picture.
 - Give timings worth quoting. The client runs at a low priority, beside whatever else the computer does; `state` says
   how many frames a second it draws.
 - Click what is off the screen. In the world, move the character first (`cmd tp`, `key MoveUp`).
-- Use a headless client, or windows popped out of the main one: `ui` lists those, and clicks go to the main window.
+- Use a headless client, or click in a window popped out of the main one. `ui` lists those windows too.
 - Stay off the screen on Linux and macOS. Run it under `xvfb-run` there.
 
 ## How it stays away from players

@@ -113,6 +113,11 @@ public sealed class HarnessProtocolTest
         Assert.That(CommandLine.Unquote(line.Need("a selector")), Is.EqualTo("#Search > :LineEdit"));
         Assert.That(line.Rest, Is.EqualTo("two  words here"));
 
+        line = new CommandLine("\"#A > :B\" two");
+        Assert.That(line.NeedSelector(), Is.EqualTo("#A > :B"));
+        line = new CommandLine("~\"a b\" two");
+        Assert.That(line.NeedSelector(), Is.EqualTo("~\"a b\""));
+
         line = new CommandLine("popup \"no --timeout here\" --timeout 5");
         Assert.That(line.Option("timeout"), Is.EqualTo("5"));
         Assert.That(line.Option("timeout"), Is.Null);

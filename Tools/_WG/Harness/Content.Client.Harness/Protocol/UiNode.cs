@@ -31,7 +31,7 @@ public sealed class UiNode
 
     /// <summary>Anything else worth knowing: disabled, pressed, selected, scrolled out of view.</summary>
     [JsonPropertyName("is")]
-    public string? Flags { get; init; }
+    public string? Flags { get; set; }
 
     /// <summary>The names of the classes the control inherits from, its own first.</summary>
     [JsonIgnore]
@@ -47,6 +47,10 @@ public sealed class UiNode
 
     [JsonIgnore]
     public bool Disabled { get; init; }
+
+    /// <summary>Whether it is scrolled away, so nobody looking at the screen sees it.</summary>
+    [JsonIgnore]
+    public bool OutOfView { get; init; }
 
     [JsonIgnore]
     public List<UiNode> Children { get; } = [];

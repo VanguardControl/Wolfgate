@@ -52,6 +52,13 @@ public sealed class CommandLine
         return Next() ?? throw new HarnessException($"missing {what}");
     }
 
+    /// <summary>Takes a selector with more words after it. Quotes around the whole of it hold its spaces together.</summary>
+    public string NeedSelector()
+    {
+        var word = Need("a selector (put quotes around one with spaces)");
+        return word.IndexOf('"', 1) == word.Length - 1 ? Unquote(word) : word;
+    }
+
     /// <summary>Takes the rest of the line, or throws with what was expected.</summary>
     public string NeedRest(string what)
     {
