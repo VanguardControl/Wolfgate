@@ -11,7 +11,7 @@
   description: 'The CASC Drogue is a patrol frigate, originally a mercenary freighter, confiscated from a smuggling ring and refit to assume Judge duties. It features: a cargo bay-turned command center, a Pinch reactor, a barebones medbay, crew quarters and break room, armory, prison wing, plastitanium hull, EVA access points, two AK820 100mm autocannons, two RUBICON EMP launchers, two SUNNY flare systems, and finally, a frontal AC-35 chaingun. This vessel has not been equipped with an FTL drive nor a shield generator.'
   price: 135000 # appraised at 100578
   category: Large # 503 tiles
-  group: Security
+  group: Sr
   access: Caelestinus
   shuttlePath: /SharedMaps/_WG/Community/casc_drogue.yml
   guidebookPage: null
