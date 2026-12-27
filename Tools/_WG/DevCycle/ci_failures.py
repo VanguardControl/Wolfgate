@@ -32,6 +32,9 @@ WORKFLOW = "build-test-debug.yml"
 # The workflow's name, and the name of its job that sums up the others.
 SUMMARY = "Build & Test Debug"
 FAILED_JOB = ("failure", "timed_out", "startup_failure")
+# The jobs that run a shard of the tests, and the line the integration suite prints once it has run them all.
+SHARD_JOB = "build ("
+SUITE_DONE = re.compile(r"(?:Passed|Failed)!\s+- Failed:.*Content\.IntegrationTests\.dll")
 CACHE = Path(tempfile.gettempdir()) / "wolfgate-ci-logs"
 # How many complete runs on main a failure is compared with.
 MAIN_RUNS = 8
@@ -142,7 +145,7 @@ def signature(message: list[str]) -> str:
 def run_result(run: dict) -> tuple[dict[str, list[str]], list[str]]:
     """A run's failed tests with their messages, and the jobs whose tests have no result that can be read."""
     CACHE.mkdir(parents=True, exist_ok=True)
-    cached = CACHE / f"run2-{run['id']}-{run.get('run_attempt', 1)}.json"
+    cached = CACHE / f"run3-{run['id']}-{run.get('run_attempt', 1)}.json"
     if cached.exists() and run.get("status") == "completed":
         data = json.loads(cached.read_text(encoding="utf-8"))
         return data["tests"], data["unknown"]
@@ -156,6 +159,10 @@ def run_result(run: dict) -> tuple[dict[str, list[str]], list[str]]:
             lines = job_log(job["id"])
             if not lines:
                 unknown.append(f"{job['name']} (log unreadable)")
+            elif job["name"].startswith(SHARD_JOB) and not any(SUITE_DONE.match(line) for line in lines):
+                # The integration tests never reached their closing line: the unit tests failed before them, or
+                # the host crashed or hung part way. The tests that didn't run neither passed nor failed.
+                unknown.append(f"{job['name']} (tests did not finish)")
             for name, message in failed_tests(lines):
                 tests.setdefault(name, message)
         elif job["conclusion"] not in ("success", "neutral"):
