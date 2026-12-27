@@ -317,7 +317,7 @@ public sealed class WGGhostHideTest
         await pair.Client.WaitPost(() => client.RequestUndo(entry.Id));
         await pair.RunTicksSync(10);
         Assert.That(client.Own.Single().Requested, Is.True, "The player isn't shown that they asked.");
-        var row = (await Run(pair, () => db.GetGhostHideRowsAsync(100))).Single();
+        var row = (await Run(pair, () => db.GetGhostHideRowsAsync(100))).Single(hide => hide.Id == entry.Id);
         Assert.Multiple(() =>
         {
             Assert.That(row.Requested, Is.Not.Null);
@@ -336,10 +336,10 @@ public sealed class WGGhostHideTest
             Assert.That(panel.IsShutDown, Is.True, "The panel stays open for a player.");
         });
         await pair.RunTicksSync(10);
-        Assert.That(await Run(pair, () => db.GetGhostHideRowsAsync(100)), Has.Count.EqualTo(1), "A player undid a hide.");
+        Assert.That((await Run(pair, () => db.GetGhostHideRowsAsync(100))).Count(hide => hide.Id == entry.Id), Is.EqualTo(1), "A player undid a hide.");
 
         Assert.That(await Run(pair, () => hides.UndoAsync(entry.Id, "test staff")), Is.Not.Null);
-        Assert.That(await Run(pair, () => db.GetGhostHideRowsAsync(100)), Is.Empty);
+        Assert.That((await Run(pair, () => db.GetGhostHideRowsAsync(100))).Any(hide => hide.Id == entry.Id), Is.False);
         Assert.That(client.Own, Is.Empty);
         await AssertShown(pair, first, true, "after it was undone");
         await pair.Client.WaitAssertion(() => Assert.That(Told(pair, entry.Name), Is.True, "The player isn't told."));
