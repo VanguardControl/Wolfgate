@@ -268,7 +268,7 @@
   cooldown: 2
   tracks:
   - part: Lamps
-    keys: [ "0, 1", "0.4, 0.7", "2.4, 0.7", "2.8, 1" ]
+    keys: [ "0, 1", "0.4, 0.45", "2.4, 0.45", "2.8, 1" ]
   - part: Target
     repeat: 3
     every: 0.8
