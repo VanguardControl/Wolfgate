@@ -287,7 +287,7 @@ public abstract class WGPlayerPanelSectionControl : BoxContainer
         return false;
     }
 
-    private void Gate(Button button, string section, string action, string? toolTip)
+    private void Gate(BaseButton button, string section, string action, string? toolTip)
     {
         // One the server doesn't list leaves no hole: the others move up.
         button.Visible = Find(section, action) != null;
