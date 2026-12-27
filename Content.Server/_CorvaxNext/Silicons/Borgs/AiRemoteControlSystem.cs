@@ -103,8 +103,17 @@ public sealed partial class AiRemoteControlSystem : SharedAiRemoteControlSystem
         if (_mind.TryGetMind(entity, out _, out _))
             return;
 
+        // WOLFGATE(CoreUpload): the cyborg of someone who is in an AI core is theirs, and they go back to it their own way
+        if (HasComp<Content.Server._WG.CoreUpload.WGEmptyBodyComponent>(entity))
+            return;
+
         if (!TryComp<StationAiHeldComponent>(ai, out var stationAiHeldComp))
             return;
+
+        // WOLFGATE(Cyborgs) START: a core that is unbolted or without power works nothing
+        if (_stationAiSystem.WGLooksFromCore(ai))
+            return;
+        // WOLFGATE END
 
         if (!TryComp<AiRemoteControllerComponent>(entity, out var aiRemoteComp))
             return;

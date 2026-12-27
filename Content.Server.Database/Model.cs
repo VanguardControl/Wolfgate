@@ -70,9 +70,11 @@ namespace Content.Server.Database
         public DbSet<WolfgateCompanyLedger> WolfgateCompanyLedger { get; set; } = null!;
         public DbSet<WolfgateCompanyLicence> WolfgateCompanyLicence { get; set; } = null!;
         public DbSet<WolfgateCompanyApplication> WolfgateCompanyApplication { get; set; } = null!;
+        public DbSet<WolfgateCompanyNotice> WolfgateCompanyNotice { get; set; } = null!;
         // WOLFGATE END
 
         public DbSet<WolfgateGameScore> WolfgateGameScore { get; set; } = null!; // WOLFGATE(GameHub): best level scores
+        public DbSet<WolfgateBalanceFight> WolfgateBalanceFight { get; set; } = null!; // WOLFGATE(BalanceStats): what each weapon did in each round
         public DbSet<WolfgateBankLedger> WolfgateBankLedger { get; set; } = null!; // WOLFGATE(BankLedger): each character's bank history
         public DbSet<WolfgateContractStanding> WolfgateContractStanding { get; set; } = null!; // WOLFGATE(Contracts): standing with contractors
         public DbSet<WolfgateContractStory> WolfgateContractStory { get; set; } = null!; // WOLFGATE(Contracts): how far each character is through each story
@@ -651,6 +653,20 @@ namespace Content.Server.Database
             modelBuilder.Entity<WolfgateCompanyApplication>()
                 .HasIndex(a => new { a.CompanyId, a.ProfileId })
                 .IsUnique();
+
+            modelBuilder.Entity<WolfgateCompanyNotice>()
+                .HasOne(n => n.Company)
+                .WithMany()
+                .HasForeignKey(n => n.CompanyId)
+                .OnDelete(DeleteBehavior.Cascade);
+            // WOLFGATE END
+
+            // WOLFGATE(BalanceStats) START: read and rewritten by round, pruned by day
+            modelBuilder.Entity<WolfgateBalanceFight>()
+                .HasIndex(f => f.RoundId);
+
+            modelBuilder.Entity<WolfgateBalanceFight>()
+                .HasIndex(f => f.Day);
             // WOLFGATE END
 
             // WOLFGATE(BankLedger) START: a character's bank history goes with the character, newest first
@@ -976,6 +992,9 @@ namespace Content.Server.Database
         [Column("augments")] public string Augments { get; set; } = "";
         [Column("augment_unlocks")] public string AugmentUnlocks { get; set; } = "";
         // WOLFGATE END
+
+        // WOLFGATE(InnateOrgans): the organs picked, as versioned JSON; empty for none.
+        [Column("innate_organs")] public string InnateOrgans { get; set; } = "";
 
         // WOLFGATE(BloodColour): blood and flesh colour as hex, null for the species' own.
         [Column("blood_color")] public string? BloodColor { get; set; }
@@ -2508,6 +2527,65 @@ namespace Content.Server.Database
 
     // WOLFGATE END
 
+    // WOLFGATE(BalanceStats) START: fight statistics by weapon, with nothing in them that names anyone
+    /// <summary>What one weapon did in one round to one kind of target in one kind of armor.</summary>
+    public class WolfgateBalanceFight
+    {
+        [Key]
+        public long Id { get; set; }
+
+        public int RoundId { get; set; }
+
+        /// <summary>The UTC day the round's first fight was on. Rows are deleted by it.</summary>
+        public DateTime Day { get; set; }
+
+        /// <summary>Prototype of the gun, blade, grenade or, for claws and fists, the attacker.</summary>
+        [Required, MaxLength(128)]
+        public string Weapon { get; set; } = "";
+
+        /// <summary>Prototype of the bullet, beam or round, or empty.</summary>
+        [Required, MaxLength(128)]
+        public string Ammo { get; set; } = "";
+
+        /// <summary>"melee", "natural", "gun", "hitscan", "thrown", "explosion", "shipgun" or "other".</summary>
+        [Required, MaxLength(16)]
+        public string Kind { get; set; } = "";
+
+        /// <summary>"player", "npc" or "mob".</summary>
+        [Required, MaxLength(16)]
+        public string TargetKind { get; set; } = "";
+
+        /// <summary>Prototype in the target's outer clothing slot, or empty.</summary>
+        [Required, MaxLength(128)]
+        public string TargetOuter { get; set; } = "";
+
+        /// <summary>Whether that is a hardsuit or a modsuit.</summary>
+        public bool TargetHardsuit { get; set; }
+
+        /// <summary>"player", "npc" or "other", such as a turret, a mine or nobody.</summary>
+        [Required, MaxLength(16)]
+        public string AttackerKind { get; set; } = "";
+
+        /// <summary>Species of a humanoid attacker, "Rare" when too few players of it fought, or empty.</summary>
+        [Required, MaxLength(64)]
+        public string AttackerSpecies { get; set; } = "";
+
+        /// <summary>Whether attacker and target were on the same side.</summary>
+        public bool Friendly { get; set; }
+
+        public int Hits { get; set; }
+
+        /// <summary>Damage dealt after armor.</summary>
+        public double Damage { get; set; }
+
+        /// <summary>Targets this weapon put down.</summary>
+        public int Downs { get; set; }
+
+        /// <summary>Targets this weapon killed.</summary>
+        public int Kills { get; set; }
+    }
+    // WOLFGATE END
+
     // WOLFGATE(BankLedger) START: one movement of credits in or out of a character's bank account
     public class WolfgateBankLedger
     {
@@ -2626,6 +2704,31 @@ namespace Content.Server.Database
         /// <summary>The name this ship launches under, kept between rounds.</summary>
         [Required, MaxLength(64)]
         public string ShipName { get; set; } = string.Empty;
+    }
+
+    /// <summary>A staff warning to a company, or the reason it was locked.</summary>
+    public class WolfgateCompanyNotice
+    {
+        [Key]
+        public int Id { get; set; }
+
+        public int CompanyId { get; set; }
+        public WolfgateCompany Company { get; set; } = null!;
+
+        /// <summary>WGCompanyNoticeKind.</summary>
+        public int Kind { get; set; }
+
+        public DateTime Time { get; set; }
+
+        [Required, MaxLength(500)]
+        public string Text { get; set; } = "";
+
+        /// <summary>Who sent it, for staff; never shown to players.</summary>
+        [Required, MaxLength(64)]
+        public string Staff { get; set; } = "";
+
+        /// <summary>When the owner acknowledged it; null until then.</summary>
+        public DateTime? AcknowledgedAt { get; set; }
     }
 
     /// <summary>A character's request to join a company, with the rank they want and why.</summary>

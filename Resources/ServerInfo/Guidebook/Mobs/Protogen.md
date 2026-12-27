@@ -8,11 +8,20 @@
 
   They are capable of playing digital music innately and suffer less damage from lacking air. They speak Canilunzt and the Encoded Audio Language, which cyborgs, AIs, IPCs, Synths and everyone with a Synthetic body share.
 
-  With leave from a ship's owner, a Protogen can buckle into a chair beside the helm, right-click the helm and [color=yellow]plug in[/color] to work the ship's doors, air and lights through its cameras. However it ends, they come back dazed: slower for 10 seconds and short of breath. The Synth page explains the rest.
+  With leave from a ship's owner, a Protogen can buckle into a chair beside the helm, right-click the helm and [color=yellow]plug in[/color] to work the ship's doors, air and lights through its cameras. However it ends, they come back dazed: slower for 10 seconds and short of breath. The [Synth page](Synth) explains the rest. They can also leave their body and become the AI of an empty core.
 
   They have a built-in radio on [color=#1fb0ff]Trinary[/color] ([color=#1fb0ff]:\][/color]), the channel all machine people share. They can also give readings, offer someone a line on their radio, keep a service record and, with machine arms or legs, fit limb kits: see [Machine Systems](WGMachineSystems).
 
   Their durable bodies make them take 20% less Blunt damage, 10% less Piercing/Slash damage, but their hybrid electronic nature makes them take 30% more heat, 15% more cold, 50% more shock and 55% more radiation damage.
+
+  ## Programs
+
+  The [color=yellow]Programs[/color] action shows the programs in your head. You start with none: read them in from data sticks, or ask a Synth, an IPC or another Protogen for a copy over Trinary.
+
+  - [color=yellow]Batch[/color] repeats a building or mending job on everything beside you that needs it, and [color=yellow]Two Hands[/color] does two such jobs at once.
+  - Each one that runs makes you hungry as fast again. They close when you starve.
+  - With a synthetic body you pay in charge, find them on your chassis panel and can run [color=yellow]Heat Routing[/color] and [color=yellow]Brownout[/color] too.
+  - The [Synth page](Synth) has the rules, under Software.
 
   ## Your Visor
 

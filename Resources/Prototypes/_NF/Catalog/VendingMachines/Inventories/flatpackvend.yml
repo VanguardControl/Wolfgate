@@ -42,6 +42,7 @@
     WGFlatpackDockingTube: 4294967295
     WGFlatpackDockingTubeLong: 4294967295
     # WOLFGATE END
+    WGHullTidyMagnetFlatpack: 4294967295 # WOLFGATE(TidyMagnet): hull tidy magnets for ships
     # WOLFGATE(Billiards) START: billiards tables are furniture
     WGBilliardsTableFlatpack: 4294967295 # Infinite
     WGBilliardsTableLargeFlatpack: 4294967295 # Infinite
