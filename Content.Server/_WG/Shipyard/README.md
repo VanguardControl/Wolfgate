@@ -104,6 +104,7 @@ between players keep their own air.
 - [`Content.IntegrationTests/Tests/_WG/Shipyard/IronmanShipPurchaseTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/IronmanShipPurchaseTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shipyard/MoreShipsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/MoreShipsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shipyard/ShipPurchaseTitleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/ShipPurchaseTitleTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Shipyard/ShipSerialRenameTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/ShipSerialRenameTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shipyard/ShipyardAsyncPurchaseTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/ShipyardAsyncPurchaseTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shipyard/UsedShipContainedUnsavableTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/UsedShipContainedUnsavableTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shipyard/UsedShipDeadKeysTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/UsedShipDeadKeysTest.cs)
@@ -216,6 +217,7 @@ between players keep their own air.
 - [`Content.Client/Overlays/ShowJobIconsSystem.cs`](../../../Content.Client/Overlays/ShowJobIconsSystem.cs): a ship's deed card names no job
 - [`Content.Server/_Mono/Shipyard/ShipyardVoucherSystem.cs`](../../_Mono/Shipyard/ShipyardVoucherSystem.cs): every voucher runs out, so a kept card showed "infinite" with one use left
 - [`Content.Server/_NF/Shipyard/Systems/ShipyardSystem.Consoles.cs`](../../_NF/Shipyard/Systems/ShipyardSystem.Consoles.cs)
+  - a design code of several parts and three digits
   - an ID that holds a deed still buys; the further ship's deed comes on a card of its own
   - set below, so a refused redemption starts no cooldown
   - the cooldown starts only with a redemption that goes through
@@ -228,10 +230,12 @@ between players keep their own air.
   - the card in the slot may hold another ship
   - cold or warm air, if the buyer picked it
   - a further ship isn't the one on the card in the slot, which the console goes on showing
+  - a serial longer than the limit, such as MIL-SRP-833, survives a rename too
   - a copy of the deed of a ship already sold or gone sells nothing
   - the owner's own record isn't the deed card's
   - read before the sale takes the ship apart
   - a card keyed to the sold ship's records goes back to having none
+  - the full name, so this deed keeps the serial as well
 - [`Content.Server/_NF/Shipyard/Systems/ShipyardSystem.cs`](../../_NF/Shipyard/Systems/ShipyardSystem.cs)
   - a sold hull waits some ticks to be taken apart, and isn't sold twice
   - last look at the grid, with its deed, before it goes. See _WG/Shipyard.
