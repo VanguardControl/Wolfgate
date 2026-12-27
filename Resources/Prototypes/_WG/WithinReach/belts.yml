@@ -5,6 +5,7 @@
   - ClothingBeltUtility
   - ClothingBeltChiefEngineer
   kinds: Tools
+  fillUp: false # one of each kind of tool will do
 
 - type: wgBeltContents
   id: WGBeltContentsMedical

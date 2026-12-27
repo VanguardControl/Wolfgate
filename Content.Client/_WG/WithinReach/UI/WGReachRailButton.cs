@@ -10,7 +10,7 @@ public sealed class WGReachRailButton : ContainerButton
 
     public readonly WGReachPlaceId Place;
 
-    private readonly Label _name;
+    private readonly WGReachCaption _name;
     private readonly Label _count;
 
     public WGReachRailButton(WGReachPlaceId place)
@@ -23,7 +23,7 @@ public sealed class WGReachRailButton : ContainerButton
         var icon = WGFontAwesome.Label(IconOf(place.Kind), 11);
         icon.MinWidth = 18;
         icon.AddStyleClass(WGReachRowControl.StyleClassSmall);
-        _name = new Label { ClipText = true, HorizontalExpand = true, StyleClasses = { WGReachRowControl.StyleClassName } };
+        _name = new WGReachCaption(WGReachRowControl.StyleClassName, twoLines: false) { HorizontalExpand = true };
         _count = new Label { StyleClasses = { WGReachRowControl.StyleClassSmall } };
         AddChild(new BoxContainer
         {

@@ -16,11 +16,8 @@ namespace Content.Client._WG.WithinReach;
 // Where the window and its tab stand on the screen.
 public sealed partial class WGWithinReachUIController
 {
-    /// <summary>Space between the hands and what stands on them.</summary>
-    private const float DockGap = 4f;
-
     private readonly List<UIBox2> _hud = new();
-    private BoxContainer? _dock;
+    private readonly List<UIBox2> _storages = new();
     private WGReachTab? _tab;
     private bool _pinned;
 
@@ -32,16 +29,14 @@ public sealed partial class WGWithinReachUIController
 
     private void ShowWindow(WGWithinReachWindow window)
     {
+        Float(window);
         PlaceWindow(window);
-        if (!window.IsOpen)
-            Float(window);
 
         // Beside the pointer once, as it opens. It stays there then, or where the player drags it.
         if (Where == WGReachWhere.Pointer)
         {
             var box = WGReachLayout.Pointer(UIManager.MousePositionScaled.Position, UIManager.WindowRoot.Size);
-            Resize(window, box.Size);
-            LayoutContainer.SetPosition(window, box.TopLeft);
+            PlaceAt(window, box);
         }
 
         // Escape closes the window used last.
@@ -57,11 +52,10 @@ public sealed partial class WGWithinReachUIController
         switch (where)
         {
             case WGReachWhere.Pointer:
-                Float(window);
+                KeepOnScreen(window);
                 return;
 
             case WGReachWhere.Drawer:
-                Float(window);
                 PlaceDrawer(window);
                 return;
 
@@ -71,66 +65,100 @@ public sealed partial class WGWithinReachUIController
         }
     }
 
+    /// <summary>
+    /// Over the hands and the storage windows there. The window floats and isn't put into the hotbar: what stands in there
+    /// takes its height from the storage windows, which then hang down over it.
+    /// </summary>
     private void PlaceTray(WGWithinReachWindow window)
     {
         // Without a hotbar, as on a screen that is being swapped, the window waits at the bottom of the screen.
-        if (UIManager.GetActiveUIWidgetOrNull<HotbarGui>() is not { VisibleInTree: true } hotbar || Dock(hotbar) is not { } dock)
+        if (!FindScreen(out var area, out var hands))
         {
-            Float(window);
-            var root = UIManager.WindowRoot.Size;
-            Resize(window, new Vector2(MathF.Min(690, root.X), 280));
-            LayoutContainer.SetPosition(window, new Vector2((root.X - window.SetSize.X) / 2, root.Y - window.SetSize.Y - 90));
-            return;
+            area = UIBox2.FromDimensions(Vector2.Zero, UIManager.WindowRoot.Size);
+            hands = area.Bottom - 90;
         }
 
-        if (window.Parent != dock)
-        {
-            window.Orphan();
-            dock.AddChild(window);
-        }
-
-        var hands = hotbar.HandContainer.Parent!;
-        var area = AreaOf(hotbar);
-        FindHud(area);
-        Resize(window, WGReachLayout.Tray(area, hands.GlobalPosition.Y - DockGap, StorageHeight(hotbar, dock, hands), _hud));
+        PlaceAt(window, WGReachLayout.Tray(area, hands, _storages, _hud));
     }
 
     private void PlaceDrawer(WGWithinReachWindow window)
     {
-        var hotbar = UIManager.GetActiveUIWidgetOrNull<HotbarGui>();
-        var area = hotbar is { VisibleInTree: true } ? AreaOf(hotbar) : UIBox2.FromDimensions(Vector2.Zero, UIManager.WindowRoot.Size);
+        if (FindScreen(out var area, out _))
+            _hud.Add(UIManager.GetActiveUIWidgetOrNull<HotbarGui>()!.HandContainer.Parent!.GlobalRect);
+        else
+            area = UIBox2.FromDimensions(Vector2.Zero, UIManager.WindowRoot.Size);
+
+        _hud.AddRange(_storages);
+        PlaceAt(window, WGReachLayout.Drawer(area, _hud));
+    }
+
+    /// <summary>
+    /// Looks up what is on the screen: the part of it with the hands, the hands' upper edge, the storage windows on them
+    /// and the rest of the HUD. False without hands on the screen.
+    /// </summary>
+    private bool FindScreen(out UIBox2 area, out float hands)
+    {
+        _hud.Clear();
+        _storages.Clear();
+        area = default;
+        hands = 0f;
+        if (UIManager.GetActiveUIWidgetOrNull<HotbarGui>() is not { VisibleInTree: true, HandContainer.Parent: { } row } hotbar)
+            return false;
+
+        area = AreaOf(hotbar);
+        hands = row.GlobalPosition.Y;
         FindHud(area);
-
-        if (hotbar is { VisibleInTree: true, HandContainer.Parent: { } hands })
-        {
-            _hud.Add(hands.GlobalRect);
-            AddStorages(hotbar.SingleStorageContainer);
-            AddStorages(hotbar.LeftStorageContainer);
-            AddStorages(hotbar.RightStorageContainer);
-        }
-
-        var box = WGReachLayout.Drawer(area, _hud);
-        Resize(window, box.Size);
-        if (window.Position != box.TopLeft)
-            LayoutContainer.SetPosition(window, box.TopLeft);
+        AddStorages(hotbar.SingleStorageContainer);
+        AddStorages(hotbar.LeftStorageContainer);
+        AddStorages(hotbar.RightStorageContainer);
+        return true;
     }
 
     private void AddStorages(Control container)
     {
         foreach (var storage in container.Children)
         {
-            if (storage is { Visible: true, Height: > 1 })
-                _hud.Add(storage.GlobalRect);
+            // One that got less room than it asks for is drawn at its own size all the same.
+            var size = Vector2.Max(storage.Size, storage.DesiredSize);
+            if (storage.Visible && size.Y > 1)
+                _storages.Add(UIBox2.FromDimensions(storage.GlobalPosition, size));
         }
     }
 
-    private static void Resize(WGWithinReachWindow window, Vector2 size)
+    /// <summary>
+    /// Puts the window at a place on the screen. Set outright, as the engine's own way moves it from where it was laid out
+    /// last, and that can be a place it no longer has.
+    /// </summary>
+    private static void PlaceAt(WGWithinReachWindow window, UIBox2 box)
     {
-        if (window.SetSize.EqualsApprox(size))
+        if (!window.SetSize.EqualsApprox(box.Size))
+        {
+            window.SetSize = box.Size;
+            window.SetCompact(WGReachLayout.IsCompact(box.Size));
+        }
+
+        if (window.PlacedAt is { } last && last.TopLeft.EqualsApprox(box.TopLeft) && last.Size.EqualsApprox(box.Size) &&
+            window.Position.EqualsApprox(box.TopLeft))
             return;
 
-        window.SetSize = size;
-        window.SetCompact(WGReachLayout.IsCompact(size));
+        window.PlacedAt = box;
+        LayoutContainer.SetAnchorPreset(window, LayoutContainer.LayoutPreset.TopLeft);
+        LayoutContainer.SetMarginLeft(window, box.Left);
+        LayoutContainer.SetMarginTop(window, box.Top);
+        LayoutContainer.SetMarginRight(window, box.Right);
+        LayoutContainer.SetMarginBottom(window, box.Bottom);
+    }
+
+    /// <summary>Brings back a window that was dragged, or whose screen shrank, so that none of it is off the screen.</summary>
+    private void KeepOnScreen(WGWithinReachWindow window)
+    {
+        // Not laid out yet, so its position is from the last time.
+        if (!window.IsArrangeValid || !window.Size.EqualsApprox(window.SetSize))
+            return;
+
+        var position = WGReachLayout.OnScreen(window.Position, window.Size, UIManager.WindowRoot.Size);
+        if (!position.EqualsApprox(window.Position))
+            PlaceAt(window, UIBox2.FromDimensions(position, window.Size));
     }
 
     /// <summary>Puts the window over the HUD, as other windows are.</summary>
@@ -140,67 +168,9 @@ public sealed partial class WGWithinReachUIController
             return;
 
         window.Orphan();
+        window.PlacedAt = null;
         window.Open();
     }
-
-    /// <summary>
-    /// The room between the hands and the storage windows docked over them. What stands in it pushes those windows up, so
-    /// it covers neither, in both layouts of the HUD.
-    /// </summary>
-    private BoxContainer? Dock(HotbarGui hotbar)
-    {
-        if (hotbar.HandContainer.Parent is not { Parent: { } column } hands)
-            return null;
-
-        // A screen that is swapped takes what stands on it along.
-        if (_dock is not { Disposed: false })
-        {
-            _dock = new BoxContainer
-            {
-                Orientation = BoxContainer.LayoutOrientation.Vertical,
-                HorizontalAlignment = Control.HAlignment.Center,
-                Margin = new Thickness(0, 0, 0, DockGap),
-            };
-        }
-
-        if (_dock.Parent != column)
-        {
-            _dock.Orphan();
-            column.AddChild(_dock);
-        }
-
-        var index = hands.GetPositionInParent();
-        var own = _dock.GetPositionInParent();
-        if (own != index - 1)
-            _dock.SetPositionInParent(own < index ? index - 1 : index);
-
-        return _dock;
-    }
-
-    private static bool HasStorages(HotbarGui hotbar)
-    {
-        return HasVisible(hotbar.SingleStorageContainer) || HasVisible(hotbar.LeftStorageContainer) ||
-               HasVisible(hotbar.RightStorageContainer);
-    }
-
-    private static bool HasVisible(Control container)
-    {
-        foreach (var child in container.Children)
-        {
-            if (child.Visible)
-                return true;
-        }
-
-        return false;
-    }
-
-    private static float StorageHeight(HotbarGui hotbar, Control dock, Control hands)
-    {
-        return HasStorages(hotbar)
-            ? MathF.Max(0, hands.Parent!.DesiredSize.Y - dock.DesiredSize.Y - hands.DesiredSize.Y)
-            : 0f;
-    }
-
     /// <summary>The part of the screen the hands are on: all of it, or what a separate chat leaves.</summary>
     private static UIBox2 AreaOf(HotbarGui hotbar)
     {
@@ -271,19 +241,38 @@ public sealed partial class WGWithinReachUIController
         if (_tab == null || _tab.Parent == null && !show)
             return;
 
-        if (UIManager.GetActiveUIWidgetOrNull<HotbarGui>() is not { } hotbar || Dock(hotbar) is not { } dock)
+        if (!FindScreen(out var area, out var hands))
         {
             HideTab();
             return;
         }
 
-        if (_tab.Parent == dock)
+        if (_tab.Parent == null)
+        {
+            // Under every window, as it is part of the HUD.
+            UIManager.WindowRoot.AddChild(_tab);
+            _tab.SetPositionFirst();
+        }
+
+        var size = _tab.DesiredSize;
+        var left = area.Center.X - size.X / 2;
+        var bottom = hands;
+        foreach (var storage in _storages)
+        {
+            if (storage.Left < left + size.X && storage.Right > left)
+                bottom = MathF.Min(bottom, storage.Top);
+        }
+
+        bottom -= WGReachLayout.Gap;
+        if (_tab.Position.EqualsApprox(new Vector2(left, bottom - size.Y)))
             return;
 
-        _tab.Orphan();
-        dock.AddChild(_tab);
+        LayoutContainer.SetAnchorPreset(_tab, LayoutContainer.LayoutPreset.TopLeft);
+        LayoutContainer.SetMarginLeft(_tab, left);
+        LayoutContainer.SetMarginTop(_tab, bottom - size.Y);
+        LayoutContainer.SetMarginRight(_tab, left + size.X);
+        LayoutContainer.SetMarginBottom(_tab, bottom);
     }
-
     private void HideTab()
     {
         if (_tab is { Parent: not null })

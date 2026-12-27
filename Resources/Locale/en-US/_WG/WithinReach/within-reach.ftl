@@ -51,7 +51,7 @@ wg-within-reach-put-these = Put Away ({ $count })
 wg-within-reach-busy = Working...
 wg-within-reach-belt = Take What Fits This Belt
 wg-within-reach-belt-short = Fill Belt
-wg-within-reach-belt-tooltip = Fills the belt you wear with what belongs in it.
+wg-within-reach-belt-tooltip = Puts one of each thing that belongs in your belt into it, and fills a medical belt up.
 
 # Why nothing happened
 wg-within-reach-hands-full = You need a free hand for that.
@@ -59,6 +59,7 @@ wg-within-reach-cant-take = You can't take that.
 wg-within-reach-cant-store = That doesn't go in there.
 wg-within-reach-cant-place = You can't put that there.
 wg-within-reach-no-room = There is no more room in there.
+wg-within-reach-belt-complete = There is nothing here that your belt needs.
 wg-within-reach-target-lost = You can't get at that any more, so the rest stays here.
 
 # Settings

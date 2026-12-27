@@ -28,10 +28,10 @@ public sealed partial class WGWithinReachSystem : SharedWGWithinReachSystem
     private const float LookupRange = 2.6f;
 
     /// <summary>
-    /// Half the side of the square around a right-click that counts as its spot. A right-click lists what it would hit
-    /// within an eighth of a tile, and most items are drawn a tile wide.
+    /// How far from a right-click a thing still belongs to its spot. More than the click would hit, so that a click at the
+    /// edge of a pile is one on the pile.
     /// </summary>
-    public const float SpotSize = 0.625f;
+    public const float SpotSize = 0.75f;
 
     /// <summary>How long an answer about reach holds while nothing moves.</summary>
     private static readonly TimeSpan CheckAgain = TimeSpan.FromSeconds(1.5);
@@ -48,6 +48,10 @@ public sealed partial class WGWithinReachSystem : SharedWGWithinReachSystem
     private readonly Dictionary<(EntityUid Parent, Vector2i Tile), EntityUid> _surfaces = new();
     private readonly List<(EntityUid Crate, EntityUid Parent, Vector2 Middle, float Range)> _crates = new();
     private readonly List<EntityUid> _gone = new();
+    private readonly List<(EntityUid Uid, float Distance)> _furniture = new();
+
+    /// <summary>The numbers of places with the same name. Kept when the window shuts, until they are out of reach.</summary>
+    private readonly Dictionary<EntityUid, (string Name, int Number)> _numbers = new();
 
     private int _pass;
     private int _rechecks;
@@ -127,6 +131,7 @@ public sealed partial class WGWithinReachSystem : SharedWGWithinReachSystem
         {
             _lookup.GetEntitiesInRange(userXform.Coordinates, LookupRange, _found,
                 LookupFlags.Uncontained | LookupFlags.Approximate);
+            FreeNumbers();
             FindPlaces(user, userXform);
             FindItems(user, userXform, spot, kindsChanged);
         }
@@ -135,13 +140,23 @@ public sealed partial class WGWithinReachSystem : SharedWGWithinReachSystem
         ForgetUnseen();
     }
 
-    /// <summary>Racks, crates and other furniture that holds things, before the items that lie on them.</summary>
+    /// <summary>
+    /// Racks, crates and other furniture that holds things, before the items that lie on them. The nearest comes first, as
+    /// the lookup's own order changes from one time to the next.
+    /// </summary>
     private void FindPlaces(EntityUid user, TransformComponent userXform)
     {
+        _furniture.Clear();
+        var at = Xforms.GetMapCoordinates(user).Position;
         foreach (var uid in _found)
         {
-            if (uid == user)
-                continue;
+            if (uid != user && (IsSurface(uid) || IsClosed(user, uid)))
+                _furniture.Add((uid, MathF.Round(Vector2.Distance(Xforms.GetWorldPosition(uid), at), 1)));
+        }
+
+        _furniture.Sort((a, b) => a.Distance == b.Distance ? a.Uid.CompareTo(b.Uid) : a.Distance.CompareTo(b.Distance));
+        foreach (var (uid, _) in _furniture)
+        {
 
             if (IsSurface(uid))
             {
@@ -196,7 +211,7 @@ public sealed partial class WGWithinReachSystem : SharedWGWithinReachSystem
                 }
 
                 var offset = xform.LocalPosition - spotPosition;
-                thing.AtSpot = MathF.Abs(offset.X) <= SpotSize && MathF.Abs(offset.Y) <= SpotSize;
+                thing.AtSpot = offset.LengthSquared() <= SpotSize * SpotSize;
                 if (thing.AtSpot)
                     SpotCount++;
             }
@@ -295,27 +310,18 @@ public sealed partial class WGWithinReachSystem : SharedWGWithinReachSystem
     {
         var id = new WGReachPlaceId(kind, uid);
         var name = WGVerbMenuSystem.Title(Name(uid));
-        var number = 1;
-        for (var i = 0; i < Places.Count; i++)
+        foreach (var known in Places)
         {
-            var known = Places[i];
-            if (known.Id == id && known.Name == name)
-            {
-                known.Seen = _pass;
-                return;
-            }
+            if (known.Id != id || known.Name != name)
+                continue;
 
-            // The first number that is free, so a rack keeps its own when another goes out of reach.
-            if (known.Name == name && known.Id.Owner != uid && known.Number == number)
-            {
-                number++;
-                i = -1;
-            }
+            known.Seen = _pass;
+            return;
         }
 
         // A crate that opens or shuts keeps its number and its row.
         var old = Places.FindIndex(place => place.Id.Owner == uid && place.Name == name);
-        var added = new WGReachPlace(id, name, old >= 0 ? Places[old].Number : number) { Seen = _pass };
+        var added = new WGReachPlace(id, name, NumberOf(uid, name)) { Seen = _pass };
         if (old >= 0)
         {
             Places[old] = added;
@@ -324,6 +330,49 @@ public sealed partial class WGWithinReachSystem : SharedWGWithinReachSystem
 
         var end = kind == WGReachPlaceKind.Bag ? -1 : Places.FindIndex(place => place.Id.Kind == WGReachPlaceKind.Bag);
         Places.Insert(end < 0 ? Places.Count : end, added);
+    }
+
+    /// <summary>The number a place had, or the first that no other place of its name has.</summary>
+    private int NumberOf(EntityUid uid, string name)
+    {
+        if (_numbers.TryGetValue(uid, out var had) && had.Name == name)
+            return had.Number;
+
+        var number = 1;
+        while (IsTaken(number))
+        {
+            number++;
+        }
+
+        _numbers[uid] = (name, number);
+        return number;
+
+        bool IsTaken(int wanted)
+        {
+            foreach (var (other, known) in _numbers)
+            {
+                if (other != uid && known.Number == wanted && known.Name == name)
+                    return true;
+            }
+
+            return false;
+        }
+    }
+
+    /// <summary>Frees the numbers of what isn't about any more, before others are given.</summary>
+    private void FreeNumbers()
+    {
+        _gone.Clear();
+        foreach (var uid in _numbers.Keys)
+        {
+            if (Deleted(uid) || IsPlaced(uid) && !_found.Contains(uid))
+                _gone.Add(uid);
+        }
+
+        foreach (var uid in _gone)
+        {
+            _numbers.Remove(uid);
+        }
     }
 
     /// <summary>Whether something is in sight and reach. While neither it nor the player moves, the last answer is kept.</summary>

@@ -185,6 +185,22 @@ public abstract partial class SharedWGItemKindSystem : EntitySystem
         return kinds == WGItemKinds.None ? WGItemKinds.Other : kinds;
     }
 
+    /// <summary>What an item is there for among its likes: the work a tool does, whatever its color, or else its name.</summary>
+    public string UseOf(EntityUid item)
+    {
+        var use = string.Empty;
+        if (TryComp<ToolComponent>(item, out var tool))
+        {
+            foreach (var quality in WorkQualities)
+            {
+                if (SharedToolSystem.WgHasQuality(tool, quality))
+                    use += quality + " ";
+            }
+        }
+
+        return use.Length > 0 ? use : Name(item);
+    }
+
     /// <summary>
     /// The name and description a prototype is written with. The localized ones are the same for nearly all, and working
     /// them out for every item stalls the game for seconds.

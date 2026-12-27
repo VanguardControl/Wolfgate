@@ -22,41 +22,108 @@ public static class WGReachLayout
     private static readonly Vector2 PointerSize = new(392, 470);
 
     /// <summary>
-    /// The size of the window above the hands: centred, as wide as what stands left and right of it leaves, and as high as
-    /// what is above it leaves.
+    /// The window above the hands. It stands over the storage windows that are open there, in the middle and as wide as
+    /// what is left and right of it leaves. Without the height for that it stands beside them.
     /// </summary>
     /// <param name="area">The part of the screen with the hands.</param>
-    /// <param name="bottom">Where the window's lower edge is.</param>
-    /// <param name="above">Height of the storage windows that stand on top of it.</param>
-    /// <param name="hud">What it may not cover.</param>
-    public static Vector2 Tray(UIBox2 area, float bottom, float above, IReadOnlyList<UIBox2> hud)
+    /// <param name="hands">The upper edge of the hands.</param>
+    /// <param name="storages">The storage windows on the hands.</param>
+    /// <param name="hud">What else it may not cover.</param>
+    public static UIBox2 Tray(UIBox2 area, float hands, IReadOnlyList<UIBox2> storages, IReadOnlyList<UIBox2> hud)
     {
-        var middle = area.Center.X;
-        var top = area.Top + Gap + above;
-
-        // What reaches in over the middle can only be kept clear of from below.
-        foreach (var part in hud)
+        var floor = hands - Gap;
+        var bottom = floor;
+        foreach (var storage in storages)
         {
-            if (part.Right > middle - MinWidth / 2 - Gap && part.Left < middle + MinWidth / 2 + Gap && part.Bottom < bottom - MinHeight)
-                top = MathF.Max(top, part.Bottom + Gap + above);
+            bottom = MathF.Min(bottom, storage.Top - Gap);
         }
 
-        var height = Math.Clamp(bottom - top, MinHeight, TrayHeight);
+        if (InTheMiddle(area, bottom, hud) is { } above)
+            return above;
+
+        if (Beside(area, floor, storages, hud) is { } beside)
+            return beside;
+
+        // No room anywhere. The hands and the bags stay clear, and the rest of the HUD doesn't.
+        var width = MathF.Min(MinWidth, area.Width);
+        var left = area.Center.X - width / 2;
+        return new UIBox2(left, MathF.Max(area.Top, bottom - MinHeight), left + width, bottom);
+    }
+
+    private static UIBox2? InTheMiddle(UIBox2 area, float bottom, IReadOnlyList<UIBox2> hud)
+    {
+        var middle = area.Center.X;
+        var top = TopOf(area, middle - MinWidth / 2, middle + MinWidth / 2, hud);
+        if (bottom - top < MinHeight)
+            return null;
+
+        var height = MathF.Min(bottom - top, TrayHeight);
         var half = MathF.Min(TrayWidth, area.Width - 2 * Gap) / 2;
         foreach (var part in hud)
         {
             if (part.Bottom <= bottom - height || part.Top >= bottom)
                 continue;
 
-            if (part.Center.X < middle)
-                half = MathF.Min(half, middle - part.Right - Gap);
-            else
-                half = MathF.Min(half, part.Left - middle - Gap);
+            half = MathF.Min(half, part.Center.X < middle ? middle - part.Right - Gap : part.Left - middle - Gap);
         }
 
-        return new Vector2(MathF.Max(MathF.Min(MinWidth, area.Width), half * 2), height);
+        return half * 2 < MinWidth ? null : new UIBox2(middle - half, bottom - height, middle + half, bottom);
     }
 
+    /// <summary>The widest strip over the hands with no storage window or part of the HUD in it.</summary>
+    private static UIBox2? Beside(UIBox2 area, float floor, IReadOnlyList<UIBox2> storages, IReadOnlyList<UIBox2> hud)
+    {
+        var taken = new List<UIBox2>();
+        foreach (var part in storages)
+        {
+            taken.Add(part);
+        }
+
+        foreach (var part in hud)
+        {
+            if (part.Bottom > floor - MinHeight && part.Top < floor)
+                taken.Add(part);
+        }
+
+        taken.Sort((a, b) => a.Left.CompareTo(b.Left));
+        taken.Add(new UIBox2(area.Right, area.Top, area.Right, area.Bottom));
+        var start = area.Left + Gap;
+        var from = 0f;
+        var widest = 0f;
+        foreach (var part in taken)
+        {
+            if (part.Left - Gap - start > widest)
+                (from, widest) = (start, part.Left - Gap - start);
+            start = MathF.Max(start, part.Right + Gap);
+        }
+
+        if (widest < MinWidth)
+            return null;
+
+        var width = MathF.Min(widest, TrayWidth);
+        var left = Math.Clamp(area.Center.X - width / 2, from, from + widest - width);
+        var top = MathF.Max(TopOf(area, left, left + width, hud), floor - TrayHeight);
+        return floor - top < MinHeight ? null : new UIBox2(left, top, left + width, floor);
+    }
+
+    /// <summary>The lower edge of what hangs from the top of the screen over a strip of it.</summary>
+    private static float TopOf(UIBox2 area, float left, float right, IReadOnlyList<UIBox2> hud)
+    {
+        var top = area.Top + Gap;
+        foreach (var part in hud)
+        {
+            if (part.Right > left - Gap && part.Left < right + Gap && part.Center.Y < area.Center.Y)
+                top = MathF.Max(top, part.Bottom + Gap);
+        }
+
+        return top;
+    }
+
+    /// <summary>Where a window on the screen goes so that all of it is, if it has room at all.</summary>
+    public static Vector2 OnScreen(Vector2 position, Vector2 size, Vector2 screen)
+    {
+        return Vector2.Max(Vector2.Zero, Vector2.Min(position, screen - size));
+    }
     /// <summary>Whether a window of this size has to do with one line each for the filters and the buttons.</summary>
     public static bool IsCompact(Vector2 size)
     {

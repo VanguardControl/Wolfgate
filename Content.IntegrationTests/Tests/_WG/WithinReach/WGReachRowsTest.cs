@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Content.Client._WG.WithinReach;
+using Content.Client._WG.WithinReach.UI;
 using Content.Shared._WG.WithinReach;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Maths;
@@ -94,6 +95,18 @@ public sealed class WGReachRowsTest
         Assert.That(rows.Rows.Select(row => row.Key.Name), Is.EqualTo(new[] { "a", "c", "d" }));
     }
 
+    /// <summary>A name that doesn't fit is cut at its end, with an ellipsis.</summary>
+    [Test]
+    public void NamesStartAtTheirFirstLetter()
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(WGReachCaption.OneLine("Everything", 10, text => text.Length), Is.EqualTo("Everything"));
+            Assert.That(WGReachCaption.OneLine("Everything", 6, text => text.Length), Is.EqualTo("Every\u2026"));
+            Assert.That(WGReachCaption.OneLine("bruise pack (15)", 8, text => text.Length), Is.EqualTo("bruise\u2026"));
+        });
+    }
+
     /// <summary>The window above the hands and the drawer stay clear of the rest of the HUD.</summary>
     [Test]
     [TestCase(1280, 720)]
@@ -111,28 +124,50 @@ public sealed class WGReachRowsTest
             UIBox2.FromDimensions(new Vector2(width - 400, 10), new Vector2(390, 250)),
         };
 
-        var bottom = hands.Top - 4;
-        var size = WGReachLayout.Tray(area, bottom, 0, hud);
-        var tray = UIBox2.FromDimensions(new Vector2((width - size.X) / 2, bottom - size.Y), size);
+        var none = new List<UIBox2>();
+        var bag = UIBox2.FromDimensions(new Vector2(width / 2f - 115, hands.Top - 130), new Vector2(230, 120));
+        var bags = new List<UIBox2>
+        {
+            UIBox2.FromDimensions(new Vector2(width / 2f - 300, hands.Top - 130), new Vector2(230, 120)),
+            UIBox2.FromDimensions(new Vector2(width / 2f + 70, hands.Top - 100), new Vector2(230, 90)),
+        };
+
+        // Higher than there is room over it.
+        var tall = UIBox2.FromDimensions(new Vector2(width / 2f - 60, hands.Top - height + 200), new Vector2(120, height - 210));
+        foreach (var storages in new[] { none, new List<UIBox2> { bag }, bags, new List<UIBox2> { tall } })
+        {
+            var tray = WGReachLayout.Tray(area, hands.Top, storages, hud);
+            Assert.Multiple(() =>
+            {
+                Assert.That(tray.Height, Is.GreaterThanOrEqualTo(WGReachLayout.MinHeight));
+                Assert.That(tray.Width, Is.GreaterThanOrEqualTo(WGReachLayout.MinWidth));
+                Assert.That(Overlap(tray, hands), Is.False, "The tray covers the hands.");
+                foreach (var part in storages)
+                {
+                    Assert.That(Overlap(tray, part), Is.False, $"The tray {tray} covers the bag {part}.");
+                }
+
+                // Beside a bag this tall there is only as much width as the screen has.
+                if (storages.Contains(tall) && width < 1900)
+                    return;
+
+                foreach (var part in hud)
+                {
+                    Assert.That(Overlap(tray, part), Is.False, $"The tray {tray} covers {part}.");
+                }
+            });
+        }
+
         hud.Add(hands);
         var drawer = WGReachLayout.Drawer(area, hud);
         Assert.Multiple(() =>
         {
-            Assert.That(size.X, Is.GreaterThanOrEqualTo(WGReachLayout.MinWidth));
-            Assert.That(size.Y, Is.GreaterThanOrEqualTo(WGReachLayout.MinHeight));
             Assert.That(drawer.Height, Is.GreaterThanOrEqualTo(WGReachLayout.MinHeight));
-            Assert.That(Overlap(drawer, hands), Is.False, "The drawer covers the hands.");
             foreach (var part in hud)
             {
-                Assert.That(Overlap(tray, part), Is.False, $"The tray {tray} covers {part}.");
                 Assert.That(Overlap(drawer, part), Is.False, $"The drawer {drawer} covers {part}.");
             }
         });
-
-        // Under storage windows as high as this there is less room, and the window takes no more than that.
-        var low = WGReachLayout.Tray(area, bottom, height - 300, hud);
-        Assert.That(low.Y, Is.LessThan(size.Y).And.GreaterThanOrEqualTo(WGReachLayout.MinHeight));
-
         foreach (var corner in new[] { Vector2.Zero, new Vector2(width, height), new Vector2(width, 0) })
         {
             var box = WGReachLayout.Pointer(corner, area.Size);

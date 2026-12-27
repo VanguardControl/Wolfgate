@@ -7,11 +7,15 @@ using Content.Client._WG.Stylesheets;
 using Content.Client._WG.WithinReach;
 using Content.Client._WG.WithinReach.UI;
 using Content.Client.ContextMenu.UI;
+using Content.Client.UserInterface.Screens;
+using Content.Client.Verbs;
 using Content.Client.UserInterface.Systems.Hotbar.Widgets;
 using Content.Client.UserInterface.Systems.Storage.Controls;
 using Content.Server.Administration.Managers;
 using Content.Shared._WG.CCVar;
 using Content.Shared._WG.WithinReach;
+using Content.Shared.CCVar;
+using Content.Shared.Storage;
 using Content.Shared.Storage.EntitySystems;
 using Robust.Client.Graphics;
 using Robust.Client.UserInterface;
@@ -66,15 +70,15 @@ public sealed class WGWithinReachWindowTest : WGReachTestBase
     }
 
     /// <summary>Right-clicks the pile with the key itself, and checks that either the window or the list opens.</summary>
-    private async Task RightClick(bool window, string why)
+    private async Task RightClick(bool window, string why, float x = 0.66f)
     {
-        await SetKey(EngineKeyFunctions.UseSecondary, BoundKeyState.Down, SEntMan.GetNetCoordinates(At(0.66f, 0.1f)));
+        await SetKey(EngineKeyFunctions.UseSecondary, BoundKeyState.Down, SEntMan.GetNetCoordinates(At(x, 0.1f)));
         await Client.WaitAssertion(() => Assert.Multiple(() =>
         {
             Assert.That(Reach.IsOpen, Is.EqualTo(window), $"The window, for {why}");
             Assert.That(Context.RootMenu.Visible, Is.EqualTo(!window), $"The list, for {why}");
         }));
-        await SetKey(EngineKeyFunctions.UseSecondary, BoundKeyState.Up, SEntMan.GetNetCoordinates(At(0.66f, 0.1f)));
+        await SetKey(EngineKeyFunctions.UseSecondary, BoundKeyState.Up, SEntMan.GetNetCoordinates(At(x, 0.1f)));
         await RunTicks(3);
     }
 
@@ -117,6 +121,81 @@ public sealed class WGWithinReachWindowTest : WGReachTestBase
             await SetFov(true);
             await Client.WaitPost(() => Config.SetCVar(WGWithinReachCVars.Threshold, WGWithinReachCVars.Threshold.DefaultValue));
             await SetAdmin(wasAdmin);
+        }
+    }
+
+    /// <summary>
+    /// A right-click at the edge of a pile, which hits less than the number of things, opens the window for the whole pile.
+    /// </summary>
+    [Test]
+    public async Task OpensAtTheEdgeOfAPile()
+    {
+        var wasAdmin = Server.ResolveDependency<IAdminManager>().IsAdmin(ServerSession);
+        await SetAdmin(false);
+        await SpawnMany(Item, 10, 0.6f);
+        try
+        {
+            await SetFov(false);
+            var hit = 0;
+            await Client.WaitPost(() =>
+            {
+                var at = Client.System<SharedTransformSystem>().ToMapCoordinates(CEntMan.GetCoordinates(SEntMan.GetNetCoordinates(At(1.3f, 0.1f))));
+                if (Client.System<VerbSystem>().TryGetEntityMenuEntities(at, out var entities))
+                    hit = entities.Count;
+            });
+            Assert.That(hit, Is.GreaterThan(0).And.LessThan(8), "The click isn't at the edge of the pile.");
+            await RightClick(window: true, "the edge of a pile", 1.3f);
+        }
+        finally
+        {
+            await CloseAll();
+            await SetFov(true);
+            await SetAdmin(wasAdmin);
+        }
+    }
+
+    /// <summary>The window is on the screen whichever place it had before, in every order of the three.</summary>
+    [Test]
+    public async Task StaysOnTheScreenFromPlaceToPlace()
+    {
+        await SpawnMany(Item, 3, 0.4f);
+        var places = Enum.GetValues<WGReachWhere>();
+        try
+        {
+            foreach (var first in places)
+            foreach (var second in places)
+            foreach (var third in places)
+            {
+                if (first == second || second == third || first == third)
+                    continue;
+
+                foreach (var where in new[] { first, second, third })
+                {
+                    await Client.WaitPost(() =>
+                    {
+                        Config.SetCVar(WGWithinReachCVars.Where, (int) where);
+                        Reach.Open(null);
+                    });
+                    await RunTicks(3);
+                    await Client.WaitAssertion(() =>
+                    {
+                        var box = Reach.Window!.GlobalRect;
+                        var screen = UiMan.RootControl.Size;
+                        Assert.That(Inside(box, UIBox2.FromDimensions(System.Numerics.Vector2.Zero, screen)),
+                            $"{where} of {first}, {second}, {third}: {box} on {screen}");
+                        Assert.That(box.Width > 300 && box.Height > 200, $"{where}: {box}");
+                        Reach.Close();
+                    });
+                }
+            }
+        }
+        finally
+        {
+            await Client.WaitPost(() =>
+            {
+                Reach.Close();
+                Config.SetCVar(WGWithinReachCVars.Where, WGWithinReachCVars.Where.DefaultValue);
+            });
         }
     }
 
@@ -199,46 +278,88 @@ public sealed class WGWithinReachWindowTest : WGReachTestBase
         }
     }
 
-    /// <summary>In every place, at two sizes and in both skins, the window is on the screen and off the hands and bags.</summary>
+    /// <summary>
+    /// In every place, both layouts of the HUD, at two sizes and with one and two bags open, the window is on the screen and
+    /// off the hands and bags. The skins take turns.
+    /// </summary>
     [Test]
     public async Task WindowFitsTheScreen()
     {
         var bag = await Wear(Bag, "back");
+        var belt = await Wear("ClothingBeltUtility", "belt");
         await SpawnMany(Item, 12, 0.5f);
-        await Server.WaitPost(() => Server.System<SharedStorageSystem>().OpenStorageUI(bag, SPlayer));
-        await RunTicks(10);
 
         var scale = Config.GetCVar(CVars.DisplayUIScale);
         var skin = Config.GetCVar(WolfgateCVars.UiStyle);
+        var layout = Config.GetCVar(CCVars.UILayout);
+        var serverConfig = Server.ResolveDependency<IConfigurationManager>();
+        var limit = serverConfig.GetCVar(CCVars.StorageLimit);
+        var turn = 0;
         try
         {
-            foreach (var style in WolfgateSkins.All)
-            foreach (var size in new[] { 1f, 1.25f })
-            foreach (var where in Enum.GetValues<WGReachWhere>())
+            await Server.WaitPost(() => serverConfig.SetCVar(CCVars.StorageLimit, 2));
+            foreach (var hud in Enum.GetValues<ScreenType>())
             {
-                await Client.WaitPost(() =>
+                await SetBags(open: false, bag, belt);
+                await Client.WaitPost(() => Config.SetCVar(CCVars.UILayout, hud.ToString()));
+                await RunTicks(5);
+                foreach (var bags in new[] { new[] { bag }, new[] { bag, belt } })
                 {
-                    Config.SetCVar(WolfgateCVars.UiStyle, style.Id);
-                    Config.SetCVar(CVars.DisplayUIScale, size);
-                    Config.SetCVar(WGWithinReachCVars.Where, (int) where);
-                    Reach.Open(null);
-                });
-                await RunTicks(4);
-                await Client.WaitAssertion(() => Check($"{where} in {style.Id} at {size}"));
-                await Client.WaitPost(() => Reach.Close());
+                    await SetBags(open: true, bags);
+                    foreach (var size in new[] { 1f, 1.25f })
+                    {
+                        var style = WolfgateSkins.All[turn++ % WolfgateSkins.All.Length];
+                        foreach (var where in Enum.GetValues<WGReachWhere>())
+                        {
+                            await Client.WaitPost(() =>
+                            {
+                                Config.SetCVar(WolfgateCVars.UiStyle, style.Id);
+                                Config.SetCVar(CVars.DisplayUIScale, size);
+                                Config.SetCVar(WGWithinReachCVars.Where, (int) where);
+                                Reach.Open(null);
+                            });
+                            await RunTicks(4);
+                            await Client.WaitAssertion(() =>
+                            {
+                                var open = Descendants(UiMan.RootControl).OfType<StorageWindow>().Count(window => window.VisibleInTree);
+                                Assert.That(open, Is.EqualTo(bags.Length), "The bags aren't open.");
+                                Check($"{where}, {hud}, {bags.Length} open, {style.Id} at {size}");
+                            });
+                            await Client.WaitPost(() => Reach.Close());
+                        }
+                    }
+                }
             }
         }
         finally
         {
+            await SetBags(open: false, bag, belt);
+            await Server.WaitPost(() => serverConfig.SetCVar(CCVars.StorageLimit, limit));
             await Client.WaitPost(() =>
             {
                 Reach.Close();
+                Config.SetCVar(CCVars.UILayout, layout);
                 Config.SetCVar(WolfgateCVars.UiStyle, skin);
                 Config.SetCVar(CVars.DisplayUIScale, scale);
                 Config.SetCVar(WGWithinReachCVars.Where, WGWithinReachCVars.Where.DefaultValue);
             });
         }
 
+        async Task SetBags(bool open, params EntityUid[] bags)
+        {
+            await Server.WaitPost(() =>
+            {
+                foreach (var storage in bags)
+                {
+                    var ui = Server.System<SharedUserInterfaceSystem>();
+                    if (!open)
+                        ui.CloseUi(storage, StorageComponent.StorageUiKey.Key, SPlayer);
+                    else if (!ui.IsUiOpen(storage, StorageComponent.StorageUiKey.Key, SPlayer))
+                        Server.System<SharedStorageSystem>().OpenStorageUI(storage, SPlayer);
+                }
+            });
+            await RunTicks(5);
+        }
         void Check(string what)
         {
             Assert.That(Reach.IsOpen, what);
@@ -264,8 +385,9 @@ public sealed class WGWithinReachWindowTest : WGReachTestBase
                 Assert.That(Overlap(box, hotbar.HandContainer.GlobalRect), Is.False, $"{what}: covers the hands");
                 foreach (var storage in Descendants(UiMan.RootControl).OfType<StorageWindow>().Where(storage => storage.VisibleInTree))
                 {
-                    if (storage.Parent != UiMan.WindowRoot)
-                        Assert.That(Overlap(box, storage.GlobalRect), Is.False, $"{what}: covers the open bag");
+                    // Its own size, as it is drawn whole however little room it is given.
+                    var drawn = UIBox2.FromDimensions(storage.GlobalPosition, System.Numerics.Vector2.Max(storage.Size, storage.DesiredSize));
+                    Assert.That(Overlap(box, drawn), Is.False, $"{what}: {box} covers the open bag at {drawn}");
                 }
             });
         }

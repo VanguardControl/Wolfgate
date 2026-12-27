@@ -18,4 +18,8 @@ public sealed partial class WGBeltContentsPrototype : IPrototype
     /// <summary>Things of any of these kinds belong in them.</summary>
     [DataField(required: true)]
     public WGItemKinds Kinds;
+
+    /// <summary>Whether, after one of each, the belt is filled with more of the same.</summary>
+    [DataField]
+    public bool FillUp = true;
 }

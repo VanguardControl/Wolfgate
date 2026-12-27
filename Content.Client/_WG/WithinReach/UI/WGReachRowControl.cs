@@ -38,7 +38,7 @@ public sealed partial class WGReachRowControl : ContainerButton
 
     private readonly WGReachList _list;
     private readonly SpriteView _icon;
-    private readonly Label _name;
+    private readonly WGReachCaption _name;
     private readonly Label _count;
     private readonly Button? _one;
     private readonly Button _all;
@@ -64,12 +64,11 @@ public sealed partial class WGReachRowControl : ContainerButton
             HorizontalAlignment = HAlignment.Center,
             VerticalAlignment = VAlignment.Center,
         };
-        _name = new Label { ClipText = true, HorizontalExpand = true, StyleClasses = { tile ? StyleClassSmall : StyleClassName } };
+        _name = new WGReachCaption(tile ? StyleClassSmall : StyleClassName, tile) { HorizontalExpand = true };
         _count = new Label { StyleClasses = { StyleClassCount } };
 
         if (tile)
         {
-            _name.Align = Label.AlignMode.Center;
             _count.HorizontalAlignment = HAlignment.Right;
             _count.VerticalAlignment = VAlignment.Top;
 
@@ -120,11 +119,11 @@ public sealed partial class WGReachRowControl : ContainerButton
         if (_icon.Entity?.Owner != row.Shown)
             _icon.SetEntity(_entities.EntityExists(row.Shown) ? row.Shown : (EntityUid?) null);
 
-        SetText(_name, row.Key.Name);
+        _name.Text = row.Key.Name;
         var several = row.Items.Count > 1;
         var count = several ? Loc.GetString("wg-within-reach-row-count", ("count", row.Items.Count)) : string.Empty;
         SetText(_count, row.Gone ? Loc.GetString("wg-within-reach-row-gone") : _one == null ? string.Empty : count);
-        ToolTip = _one == null ? row.Key.Name : null;
+        ToolTip = row.Key.Name;
         Modulate = row.Gone ? Color.White.WithAlpha(0.45f) : Color.White;
 
         if (_one == null)

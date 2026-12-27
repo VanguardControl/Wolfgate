@@ -298,19 +298,58 @@ public sealed class WGWithinReachTest : WGReachTestBase
         });
     }
 
-    /// <summary>A tool belt takes the tools out of a pile and nothing else.</summary>
+    /// <summary>Two crates of one name keep their numbers when the window shuts and opens again elsewhere.</summary>
+    [Test]
+    public async Task CratesKeepTheirNumbers()
+    {
+        await Spawn("CrateGenericSteel", 1f);
+        await Spawn("CrateGenericSteel", -1f);
+        await Server.WaitPost(() => Transform.SetCoordinates(SPlayer, At(0.2f)));
+        await RunTicks(5);
+
+        var before = new Dictionary<EntityUid, int>();
+        await Client.WaitAssertion(() =>
+        {
+            CReach.Refresh(CPlayer, null);
+            foreach (var place in CReach.Places)
+            {
+                before[place.Id.Owner] = place.Number;
+            }
+
+            Assert.That(before.Values, Is.EquivalentTo(new[] { 1, 2 }));
+            CReach.Forget();
+        });
+
+        await Server.WaitPost(() => Transform.SetCoordinates(SPlayer, At(-0.2f)));
+        await RunTicks(5);
+        await Client.WaitAssertion(() =>
+        {
+            CReach.Refresh(CPlayer, null);
+            Assert.That(CReach.Places.ToDictionary(place => place.Id.Owner, place => place.Number), Is.EqualTo(before));
+        });
+    }
+
+    /// <summary>A tool belt takes one of each kind of tool out of a pile, and none that it has already.</summary>
     [Test]
     public async Task BeltTakesWhatBelongsInIt()
     {
         var belt = await Wear("ClothingBeltUtility", "belt");
         var wrench = await Spawn("Wrench", 0.5f);
         var crowbar = await Spawn("Crowbar", 0.5f, 0.2f);
+        var had = await Spawn("Wirecutter", 0f);
+        await Stow(had, belt);
+        var cutter = await Spawn("Wirecutter", 0.5f);
+        var drivers = await SpawnMany("Screwdriver", 6, 0.4f);
         var other = await Spawn(Item, 0.5f, -0.2f);
         await RunTicks(5);
 
-        await Ask(WGReachAction.Fill, new[] { other, wrench, crowbar }, belt);
-        await RunSeconds(1.5f);
-        await Server.WaitAssertion(() => Assert.That(SEntMan.GetComponent<StorageComponent>(belt).Container.ContainedEntities,
-            Is.EquivalentTo(new[] { wrench, crowbar })));
+        await Ask(WGReachAction.Fill, drivers.Concat(new[] { cutter, other, wrench, crowbar }), belt);
+        await RunSeconds(2.5f);
+        await Server.WaitAssertion(() =>
+        {
+            var inside = SEntMan.GetComponent<StorageComponent>(belt).Container.ContainedEntities;
+            Assert.That(inside.Except(drivers), Is.EquivalentTo(new[] { had, wrench, crowbar }));
+            Assert.That(inside.Intersect(drivers).Count(), Is.EqualTo(1), "One screwdriver will do.");
+        });
     }
 }

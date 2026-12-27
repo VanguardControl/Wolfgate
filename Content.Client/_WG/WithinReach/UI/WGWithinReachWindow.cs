@@ -29,7 +29,7 @@ public sealed class WGWithinReachWindow : BaseWindow
     private const int MaxOthers = 6;
 
     private const float HeaderHeight = 30f;
-    private const float RailWidth = 134f;
+    private const float RailWidth = 142f;
 
     private readonly Label _count;
     private readonly WGReachIconButton _view;
@@ -55,6 +55,9 @@ public sealed class WGWithinReachWindow : BaseWindow
     public readonly OptionButton Target;
     public readonly WGReachIconButton Pin;
     public readonly WGReachIconButton FullList;
+
+    /// <summary>Where the window was put last, if it is on the screen.</summary>
+    public UIBox2? PlacedAt;
 
     /// <summary>Whether the player can drag the window by its header.</summary>
     public bool Movable;

@@ -11,7 +11,6 @@ public sealed class WGReachTab : ContainerButton
     public WGReachTab()
     {
         AddStyleClass(WGReachIconButton.StyleClassKey);
-        HorizontalAlignment = HAlignment.Center;
         ToolTip = Loc.GetString("wg-within-reach-tab-tooltip");
         _text = new Label();
         var icon = WGFontAwesome.Label("layer-group", 11);

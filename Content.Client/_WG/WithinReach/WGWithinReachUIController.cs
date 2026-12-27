@@ -123,10 +123,12 @@ public sealed partial class WGWithinReachUIController : UIController, IOnStateEn
     public bool TryOpenPile(List<EntityUid> entities, MapCoordinates at)
     {
         var least = _cfg.GetCVar(WGWithinReachCVars.Threshold);
-        if (least >= WGWithinReachCVars.Never || entities.Count < least || !_playing || _reach == null ||
+        if (least >= WGWithinReachCVars.Never || !_playing || _reach == null ||
             _player.LocalEntity is not { } user || !_reach.MayUse(user) ||
-            entities.Count(uid => EntityManager.HasComponent<ItemComponent>(uid)) < Math.Max(least, 1))
+            !entities.Any(uid => EntityManager.HasComponent<ItemComponent>(uid)))
             return false;
+
+        // Counted by the pile and not by what the click hits, which at a pile's edge is a thing or two.
 
         var spot = _transform.ToCoordinates(at);
         _reach.Refresh(user, spot);

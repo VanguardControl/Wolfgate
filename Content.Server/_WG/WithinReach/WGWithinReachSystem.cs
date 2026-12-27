@@ -62,6 +62,17 @@ public sealed partial class WGWithinReachSystem : SharedWGWithinReachSystem
                 run.Items.Add(item.Value);
         }
 
+        if (run.OnlyBelonging)
+        {
+            run.Items = PickForBelt(target, run.Items);
+            if (run.Items.Count == 0)
+            {
+                Tell(user, "wg-within-reach-belt-complete");
+                RemComp<WGReachRunComponent>(user);
+                return;
+            }
+        }
+
         NextBatch((user, run));
     }
 

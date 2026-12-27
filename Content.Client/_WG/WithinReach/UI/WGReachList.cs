@@ -10,7 +10,7 @@ public sealed class WGReachList : Control
 {
     private const float RowHeight = 32f;
     private const float TileWidth = 76f;
-    private const float TileHeight = 62f;
+    private const float TileHeight = 74f;
     private const float TileGap = 4f;
     private const float ScrollStep = 64f;
 

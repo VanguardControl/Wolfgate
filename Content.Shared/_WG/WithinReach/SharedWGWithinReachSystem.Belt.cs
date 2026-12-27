@@ -42,6 +42,50 @@ public abstract partial class SharedWGWithinReachSystem
         return false;
     }
 
+    /// <summary>
+    /// What of these items goes into a belt, in this order: one for each use that nothing in the belt has yet, and then the
+    /// others, unless one of each will do for the belt.
+    /// </summary>
+    protected List<EntityUid> PickForBelt(EntityUid belt, List<EntityUid> items)
+    {
+        var first = new List<EntityUid>();
+        var more = new List<EntityUid>();
+        var uses = new HashSet<string>();
+        foreach (var worn in Comp<StorageComponent>(belt).Container.ContainedEntities)
+        {
+            uses.Add(_itemKinds.UseOf(worn));
+        }
+
+        foreach (var item in items)
+        {
+            if (TerminatingOrDeleted(item) || !BelongsIn(belt, item) || !Storage.CanInsert(belt, item, out _))
+                continue;
+
+            if (uses.Add(_itemKinds.UseOf(item)))
+                first.Add(item);
+            else
+                more.Add(item);
+        }
+
+        if (FillsUp(belt))
+            first.AddRange(more);
+        return first;
+    }
+
+    private bool FillsUp(EntityUid belt)
+    {
+        if (MetaData(belt).EntityPrototype is not { } prototype)
+            return true;
+
+        foreach (var contents in _prototypes.EnumeratePrototypes<WGBeltContentsPrototype>())
+        {
+            if (!contents.FillUp && IsOneOf(prototype.ID, contents.Belts))
+                return false;
+        }
+
+        return true;
+    }
+
     private WGItemKinds ContentsOf(EntityUid belt)
     {
         var kinds = WGItemKinds.None;
