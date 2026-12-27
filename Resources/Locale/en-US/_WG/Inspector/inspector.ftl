@@ -22,7 +22,8 @@ wg-inspector-none = None
 wg-inspector-empty = empty
 wg-inspector-engine-fields = Kept by the Engine ({ $count })
 wg-inspector-engine-fields-tooltip = What every component has: when it was made and changed, and how far along it is.
-wg-inspector-gone = There is no entity { $entity } any more.
+# A popup stays 0.04 seconds for each letter: this one is about three.
+wg-inspector-gone = There is no entity { $entity }. It was deleted, or the number never belonged to one.
 wg-inspector-hidden = Hidden: a network address
 wg-inspector-on = On
 wg-inspector-off = Off
@@ -193,6 +194,7 @@ wg-inspector-card-solution = Liquids
 wg-inspector-card-solution-name = { $name }: { $volume } of { $max } u
 wg-inspector-card-solution-reagent = { $name }: { $amount } u
 wg-inspector-card-solution-fill = Fill
+wg-inspector-card-solution-full = There is no room left in it.
 wg-inspector-card-solution-empty = Empty
 wg-inspector-card-solution-remove = Remove
 wg-inspector-card-solution-done = Changed what is in { $name }.

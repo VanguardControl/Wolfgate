@@ -560,6 +560,51 @@ public sealed class WGInspectorTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>The best match is opened: a whole name before a start and a part, and a component before a field. The list stays in order.</summary>
+    [Test]
+    public async Task SearchOpensTheBestMatch()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        var (entMan, inspector, session, _) = await Setup(pair);
+        var map = await pair.CreateTestMap();
+        EntityUid uid = default;
+        NetEntity net = default;
+        await pair.Server.WaitAssertion(() =>
+        {
+            uid = entMan.SpawnAttachedTo("AirlockCommand", map.GridCoords);
+            net = entMan.GetNetEntity(uid);
+            var door = inspector.View(session, new WGInspectorViewRequest { Entity = net, Search = "door" })!.Components;
+            Assert.That(door.Select(component => component.Name), Is.Ordered.Using((System.Collections.IComparer) StringComparer.OrdinalIgnoreCase));
+            Assert.That(door.Count(component => component.Hit), Is.GreaterThan(1), "Precondition: there is more than one to choose from.");
+            Assert.That(door.Where(component => component.Hit).MinBy(component => component.Rank)!.Name, Is.EqualTo("Door"));
+        });
+        await pair.RunTicksSync(10);
+
+        var window = await OpenWindow(pair, net);
+        await pair.Client.WaitPost(() =>
+        {
+            window.SearchField.SetText("door", true);
+            window.Refresh();
+        });
+        await pair.RunTicksSync(15);
+        await pair.Client.WaitAssertion(() =>
+        {
+            Assert.That(window.Picked, Is.EqualTo("Door"));
+            window.Close();
+        });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(WGInspectorFormat.ComponentRank("Door", "door"), Is.LessThan(WGInspectorFormat.FieldRank("Door", "door")));
+            Assert.That(WGInspectorFormat.FieldRank("Count", "count"), Is.LessThan(WGInspectorFormat.ComponentRank("CounterThing", "count")));
+            Assert.That(WGInspectorFormat.ComponentRank("DoorBolt", "door"), Is.LessThan(WGInspectorFormat.ComponentRank("AutoDoor", "door")));
+            Assert.That(WGInspectorFormat.ComponentRank("DoorBolt", "door bolt"), Is.EqualTo(WGInspectorFormat.ComponentRank("Door", "door")));
+            Assert.That(WGInspectorFormat.ComponentRank("Tag", "door"), Is.EqualTo(WGInspectorFormat.NoRank));
+        });
+        await pair.Server.WaitPost(() => entMan.DeleteEntity(uid));
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>Names that don't fit end in an ellipsis and are whole in their tooltip, those that fit aren't cut, at every UI scale.</summary>
     [Test]
     public async Task CutNamesSayTheRestInTheirTooltip([Values(0.75f, 1f, 1.25f, 1.5f, 2f)] float scale)

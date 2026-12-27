@@ -60,6 +60,9 @@ public sealed partial class WGInspectorSystem
         if (button == null)
             return Refuse("wg-inspector-refuse-changed");
 
+        if (button.Off != null)
+            return new WGInspectorOutcome(false, button.Off);
+
         if (button.Needs != 0 && !_admin.HasAdminFlag(user, button.Needs))
             return Refuse("wg-inspector-refuse-needs", ("flag", button.Needs.ToString()));
 

@@ -85,6 +85,11 @@ public sealed partial class WGInspectorWindow : FancyWindow, IWGInspectorRowOwne
     private bool _askedDifferent;
     private bool _engineOpen;
 
+    /// <summary>A component that was just added, to scroll the list to once it stands in it.</summary>
+    private string? _scrollTo;
+    private readonly Dictionary<string, Button> _componentButtons = new();
+    private readonly ScrollContainer _componentScroll;
+
     /// <summary>The values shown, by their path's key, for tests.</summary>
     public IReadOnlyDictionary<string, WGInspectorRowControl> Rows => _rowControls;
 
@@ -163,7 +168,8 @@ public sealed partial class WGInspectorWindow : FancyWindow, IWGInspectorRowOwne
         });
         _card.OnOpenEntity += OpenEntity;
 
-        var left = WGInspectorUi.Column(Scroll(_components), _addComponent);
+        _componentScroll = Scroll(_components);
+        var left = WGInspectorUi.Column(_componentScroll, _addComponent);
         left.HorizontalExpand = false;
         left.SetWidth = 250;
         var right = WGInspectorUi.Column(
@@ -255,6 +261,7 @@ public sealed partial class WGInspectorWindow : FancyWindow, IWGInspectorRowOwne
             _asked = now;
 
         _now = now;
+        ScrollToAdded();
         if (_typedAt is { } typed)
         {
             if (now - typed >= TypingDelay)
@@ -269,6 +276,16 @@ public sealed partial class WGInspectorWindow : FancyWindow, IWGInspectorRowOwne
         var searching = _different.Pressed || _search.Text.Trim().Length > 0;
         if (now - _asked >= (searching ? SearchInterval : LiveInterval))
             Refresh();
+    }
+
+    /// <summary>Scrolls the list to a component that was just added, as soon as it is laid out there.</summary>
+    private void ScrollToAdded()
+    {
+        if (_scrollTo == null || !_componentButtons.TryGetValue(_scrollTo, out var button) || !button.IsArrangeValid || button.Height <= 0)
+            return;
+
+        _scrollTo = null;
+        _componentScroll.VScrollTarget = Math.Max(0, button.Position.Y - (_componentScroll.Height - button.Height) / 2);
     }
 
     /// <summary>Shows what the server answered, unless a newer request is on its way.</summary>
@@ -314,8 +331,8 @@ public sealed partial class WGInspectorWindow : FancyWindow, IWGInspectorRowOwne
     }
 
     /// <summary>
-    /// The component to open by itself: the first there is in a new window, and the first that is found once the search or
-    /// the filter has changed and what is open isn't among it. A refresh never moves on, whatever its values are by then.
+    /// The component to open by itself: the first there is in a new window, and the best match once the search or the filter
+    /// has changed. What is open stays if it fits as well. A refresh never moves on, whatever its values are by then.
     /// </summary>
     private string? FirstToOpen(WGInspectorView view)
     {
@@ -325,8 +342,18 @@ public sealed partial class WGInspectorWindow : FancyWindow, IWGInspectorRowOwne
         else if (_picked != null)
             return null;
 
-        var found = view.Components.Where(component => component.Hit).Select(component => component.Name).Concat(ClientOnly()).ToList();
-        return _picked != null && found.Contains(_picked) ? null : found.FirstOrDefault();
+        var search = _search.Text.Trim();
+        var found = view.Components
+            .Where(component => component.Hit)
+            .Select(component => (component.Name, component.Rank))
+            .Concat(ClientOnly().Select(name => (Name: name, Rank: search.Length == 0 ? 0 : WGInspectorFormat.ComponentRank(name, search))))
+            .ToList();
+        if (found.Count == 0)
+            return null;
+
+        // The list is in order of names, and so is the choice between two that fit as well.
+        var best = found.MinBy(entry => entry.Rank);
+        return found.Exists(entry => entry.Name == _picked && entry.Rank == best.Rank) ? null : best.Name;
     }
 
     /// <summary>The components only the client has, as far as the search and the filter leave them.</summary>
@@ -363,6 +390,7 @@ public sealed partial class WGInspectorWindow : FancyWindow, IWGInspectorRowOwne
 
         _componentShape = built;
         _components.RemoveAllChildren();
+        _componentButtons.Clear();
         foreach (var component in view.Components.Where(component => component.Hit))
         {
             var note = component.Origin switch
@@ -399,6 +427,7 @@ public sealed partial class WGInspectorWindow : FancyWindow, IWGInspectorRowOwne
             },
         };
         WGPanelToolTip.Use(button, false);
+        _componentButtons[name] = button;
         button.OnPressed += _ => Pick(name);
         return button;
     }
@@ -654,6 +683,7 @@ public sealed partial class WGInspectorWindow : FancyWindow, IWGInspectorRowOwne
         new WGInspectorPicker(Loc.GetString("wg-inspector-component-add-title"), choices, name =>
         {
             _picked = name;
+            _scrollTo = name;
             _system.Send(new WGInspectorComponentRequest { Entity = _entity, Component = name, Add = true });
         }).OpenCentered();
     }

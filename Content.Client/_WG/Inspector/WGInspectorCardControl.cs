@@ -14,7 +14,9 @@ public sealed partial class WGInspectorCardControl : BoxContainer
     [Dependency] private IPrototypeManager _prototypes = default!;
 
     private readonly List<Label> _texts = new();
-    private readonly Dictionary<string, LineEdit> _numbers = new();
+
+    /// <summary>The number fields, each with the number that was suggested in it.</summary>
+    private readonly Dictionary<string, (LineEdit Field, string Suggested)> _numbers = new();
     private string _built = string.Empty;
 
     /// <summary>Raised when a button is pressed: the button, the prototype picked and the number typed.</summary>
@@ -48,15 +50,28 @@ public sealed partial class WGInspectorCardControl : BoxContainer
         for (var i = 0; i < card.Lines.Count; i++)
         {
             WGInspectorUi.Say(_texts[i], card.Lines[i].Text);
+            foreach (var button in card.Lines[i].Buttons)
+            {
+                // A new suggestion takes the place of the old one, but not of what was typed.
+                var key = KeyOf(button);
+                if (!_numbers.TryGetValue(key, out var number) || number.Suggested == button.Number)
+                    continue;
+
+                if (number.Field.Text == number.Suggested)
+                    number.Field.Text = button.Number;
+
+                _numbers[key] = (number.Field, button.Number);
+            }
         }
     }
 
     private void Build(WGInspectorCardState card, bool canChange)
     {
         var typed = new Dictionary<string, string>();
-        foreach (var (key, field) in _numbers)
+        foreach (var (key, (field, suggested)) in _numbers)
         {
-            typed[key] = field.Text;
+            if (field.Text != suggested)
+                typed[key] = field.Text;
         }
 
         RemoveAllChildren();
@@ -89,9 +104,9 @@ public sealed partial class WGInspectorCardControl : BoxContainer
         LineEdit? number = null;
         if (button.Input is WGInspectorInput.Number or WGInspectorInput.PrototypeAndNumber)
         {
-            var key = $"{button.Action}\n{button.Target}";
-            number = new LineEdit { Text = typed.GetValueOrDefault(key, button.Number), SetWidth = 80, Editable = canChange };
-            _numbers[key] = number;
+            var key = KeyOf(button);
+            number = new LineEdit { Text = typed.GetValueOrDefault(key, button.Number), SetWidth = 80, Editable = canChange && button.Off == null };
+            _numbers[key] = (number, button.Number);
             row.AddChild(number);
         }
 
@@ -111,11 +126,18 @@ public sealed partial class WGInspectorCardControl : BoxContainer
         var control = WGPlayerPanelParts.Button(button.Label, button.Warning, _ => Press(), button.Icon);
         WGPanelToolTip.Use(control, false);
         var allowed = canChange && (button.Needs == 0 || _admin.HasFlag(button.Needs));
-        WGPlayerPanelParts.SetOff(control, !allowed);
+        WGPlayerPanelParts.SetOff(control, !allowed || button.Off != null);
         if (!allowed)
             control.ToolTip = Loc.GetString("wg-inspector-refuse-needs", ("flag", (canChange ? button.Needs : WGInspectorPermissions.Change).ToString()));
+        else if (button.Off != null)
+            control.ToolTip = button.Off;
 
         row.AddChild(control);
+    }
+
+    private static string KeyOf(WGInspectorCardButton button)
+    {
+        return $"{button.Action}\n{button.Target}";
     }
 
     /// <summary>Everything about a card but its texts.</summary>
@@ -138,6 +160,7 @@ public sealed partial class WGInspectorCardControl : BoxContainer
                 shape.Append(button.Target);
                 shape.Append(' ');
                 shape.Append(button.Label);
+                shape.Append(button.Off ?? string.Empty);
             }
         }
 

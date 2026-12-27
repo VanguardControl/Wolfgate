@@ -177,6 +177,9 @@ public sealed class WGInspectorComponentRow
 
     /// <summary>Whether the search and the filter find something in it. True for all when neither is in use.</summary>
     public bool Hit = true;
+
+    /// <summary>How well the search fits it, 0 the best. The list isn't sorted by it, but the best one is opened.</summary>
+    public int Rank;
 }
 
 /// <summary>What a card's button asks for before it is pressed.</summary>
@@ -210,6 +213,9 @@ public sealed class WGInspectorCardButton
 
     /// <summary>Set when it can't be undone: the sentence shown before the second press.</summary>
     public string? Warning;
+
+    /// <summary>Set while there is nothing for it to do: why, as a sentence.</summary>
+    public string? Off;
 
     /// <summary>A flag it needs besides the one for changing things.</summary>
     public AdminFlags Needs;

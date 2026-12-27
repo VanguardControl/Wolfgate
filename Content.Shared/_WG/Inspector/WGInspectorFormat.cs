@@ -197,6 +197,35 @@ public sealed class WGInspectorFormat
         return builder.Length == 0 ? name : builder.ToString();
     }
 
+    /// <summary>What <see cref="ComponentRank"/> and <see cref="FieldRank"/> give a name the search isn't in.</summary>
+    public const int NoRank = int.MaxValue;
+
+    /// <summary>How well a search fits a component's name: the lower, the better.</summary>
+    public static int ComponentRank(string name, string search)
+    {
+        return Fit(name, search) is { } fit ? fit * 2 : NoRank;
+    }
+
+    /// <summary>The same for a field's name, which comes after a component that fits as well.</summary>
+    public static int FieldRank(string name, string search)
+    {
+        return Fit(name, search) is { } fit ? fit * 2 + 1 : NoRank;
+    }
+
+    /// <summary>0 for the whole name, 1 for its start, 2 for a part of it, null for none; as written or in words.</summary>
+    private static int? Fit(string name, string search)
+    {
+        const StringComparison compare = StringComparison.OrdinalIgnoreCase;
+        var words = Words(name);
+        if (name.Equals(search, compare) || words.Equals(search, compare))
+            return 0;
+
+        if (name.StartsWith(search, compare) || words.StartsWith(search, compare))
+            return 1;
+
+        return name.Contains(search, compare) || words.Contains(search, compare) ? 2 : null;
+    }
+
     private WGInspectorValue FormatList(IEnumerable list)
     {
         var texts = new List<string>();

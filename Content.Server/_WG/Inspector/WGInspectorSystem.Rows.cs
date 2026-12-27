@@ -11,6 +11,9 @@ public sealed partial class WGInspectorSystem
     private const int MaxPins = 40;
     private const int MaxOptions = 100;
 
+    /// <summary>The rank of a component that a search only finds a value in: after every name.</summary>
+    private const int ValueRank = 100;
+
     /// <summary>The components of an entity, and with a search or the filter on, which of them match.</summary>
     private List<WGInspectorComponentRow> Components(EntityUid uid, WGInspectorViewRequest request)
     {
@@ -36,7 +39,10 @@ public sealed partial class WGInspectorSystem
             };
 
             if (search.Length > 0)
-                row.Hit = Matches(registration.Name, search) || MemberMatches(component, search);
+            {
+                row.Rank = Rank(registration.Name, component, search);
+                row.Hit = row.Rank != WGInspectorFormat.NoRank;
+            }
 
             if (row.Hit && request.OnlyDifferent)
                 row.Hit = row.Origin == WGInspectorOrigin.Added || IsDifferent(uid, registration.Name, component);
@@ -51,11 +57,13 @@ public sealed partial class WGInspectorSystem
                 if (!Factory.TryGetRegistration(name, out var registration) || HasComp(uid, registration.Type))
                     continue;
 
+                var rank = search.Length == 0 ? 0 : WGInspectorFormat.ComponentRank(registration.Name, search);
                 rows.Add(new WGInspectorComponentRow
                 {
                     Name = registration.Name,
                     Origin = WGInspectorOrigin.Missing,
-                    Hit = search.Length == 0 || Matches(registration.Name, search),
+                    Hit = rank != WGInspectorFormat.NoRank,
+                    Rank = rank,
                 });
             }
         }
@@ -64,31 +72,32 @@ public sealed partial class WGInspectorSystem
         return rows;
     }
 
-    private static bool Matches(string name, string search)
+    /// <summary>
+    /// How well a search fits a component: by its name, by the best of its fields' names, or last of all by a value.
+    /// </summary>
+    private int Rank(string name, IComponent component, string search)
     {
-        return name.Contains(search, StringComparison.OrdinalIgnoreCase)
-            || WGInspectorFormat.Words(name).Contains(search, StringComparison.OrdinalIgnoreCase);
-    }
-
-    private bool MemberMatches(IComponent component, string search)
-    {
-        foreach (var member in _members.Of(component.GetType()))
+        // Every component has the engine's fields, so they would find all of them.
+        var members = _members.Of(component.GetType()).Where(member => !member.Engine).ToList();
+        var best = WGInspectorFormat.ComponentRank(name, search);
+        foreach (var member in members)
         {
-            // Every component has these, so they would find all of them.
-            if (member.Engine)
-                continue;
+            best = Math.Min(best, WGInspectorFormat.FieldRank(member.Name, search));
+        }
 
-            if (Matches(member.Name, search))
-                return true;
+        if (best != WGInspectorFormat.NoRank)
+            return best;
 
+        foreach (var member in members)
+        {
             if (Read(member, component) is { } value
                 && !_members.IsHidden(value.GetType())
                 && Text(value).Text is { } text
                 && text.Contains(search, StringComparison.OrdinalIgnoreCase))
-                return true;
+                return ValueRank;
         }
 
-        return false;
+        return WGInspectorFormat.NoRank;
     }
 
     /// <summary>Whether any field a prototype sets has another value than the entity's own prototype gives it.</summary>

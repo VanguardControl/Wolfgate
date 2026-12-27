@@ -41,7 +41,10 @@ public sealed partial class WGInspectorSolutionCard : WGInspectorCard
         var fill = Button("fill", name, "wg-inspector-card-solution-fill", "fill-drip");
         fill.Input = WGInspectorInput.PrototypeAndNumber;
         fill.ProtoKind = "reagent";
-        fill.Number = Number(solution.AvailableVolume.Float());
+        if (solution.AvailableVolume > FixedPoint2.Zero)
+            fill.Number = Number(solution.AvailableVolume.Float());
+        else
+            fill.Off = Loc.GetString("wg-inspector-card-solution-full");
 
         var line = new WGInspectorCardLine
         {
