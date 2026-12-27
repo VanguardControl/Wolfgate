@@ -220,7 +220,7 @@ public sealed partial class VerbMenuUIController
     /// <summary>How many quick buttons stand above a menu's rows, greyed ones included: their tooltip says why they are.</summary>
     private int WgQuickCount(ContextMenuPopup menu)
     {
-        return menu == OpenMenu && !menu.ShowsResults && !_wgCompact && _wgTop is { Disposed: false } top
+        return menu == OpenMenu && !menu.ShowsResults && _context.WgParts.Quick && _wgTop is { Disposed: false } top
             ? top.Quick.Count(button => button.Visible)
             : 0;
     }

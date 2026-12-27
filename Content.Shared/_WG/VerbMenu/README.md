@@ -8,11 +8,26 @@ the reason. The gear in the header, or **Customize Right-Click Buttons** under O
 to add, order, remove and reset them (`WGVerbQuickWindow`). Right-clicking a button changes that one: pick any action from
 the open menu, move the button, or reset the row. Each kind of target (Person, Ghost, Item, Machine, Object) has one to
 eight buttons of its own, saved on the client. Tab or a click starts the search; the arrow keys (up from the first row to
-the quick buttons), Enter and Escape work from the start, and walking goes on until the search has the focus. **Compact
-Right-Click Menu** under the same options leaves out the header and the buttons.
-**The list of things** that a right-click opens narrows by name as soon as somebody types; Backspace works, and Escape
-clears the text before it closes the list. A list long enough to scroll shows the field from the start. Letters and digits
-go to the search while the list is open, so a key held before it opened goes on walking but a new one types. Ctrl and a
+the quick buttons), Enter and Escape work from the start, and walking goes on until the search has the focus.
+
+**Settings**, under Options, Wolfgate Interface. They are read when a menu opens (`WGVerbMenuParts`):
+
+- **Right-Click Menu** (`wg.verb_menu.classic`): New, or Classic for the menu as it was without this module. Its code is the
+  stock one in `ContextMenu/UI` and `Verbs/UI`, behind `ContextMenuUIController.WgClassic`. Classic greys the other settings.
+- **Search in the Right-Click Menu** (`wg.verb_menu.search`): the field in the menu, in the list of things and in Smites &
+  Tricks. Without it Tab keeps its binding.
+- **Quick Buttons in the Right-Click Menu** (`wg.verb_menu.quick_buttons`): the row of buttons. Without it their actions
+  stand under their headings, and the gear is gone.
+- **Name Header in the Right-Click Menu** (`wg.verb_menu.header`): the name, the picture and the gear.
+
+`wg.verb_menu.compact` is the setting these replaced. It is carried over once and then stays off.
+
+Classic keeps the fixes to what is listed and offered: things stay listed with FOV off and when only their edge was clicked,
+the last thing of a group keeps its actions, and the menu opens in the OS window it was called from.
+
+**The list of things** that a right-click opens has a search by name. Tab starts it while no entity's own menu is open
+beside the list; a list long enough to scroll shows the field from the start, and a click on it works too. Until then every
+key keeps its binding, so a player can walk with the list open. Escape clears the text before it closes the list. Ctrl and a
 click on an item picks it up and leaves the list open, also inside a group. If the active hand has no use for the item, a
 free hand takes it, and without one nothing happens (`WgHasUseFor` says what counts as a use); what was picked, or put away by somebody else,
 drops out. Shift and a click examines, as in the world. `EntityMenuUIController.OpenRootMenu` opens the list.
@@ -60,7 +75,8 @@ A verb without an entry shows under the heading of its class; one with a categor
   verbs on offer: it never guesses.
 - **No two quick buttons of a row look the same.** A button shows its entry's icon or the verb's own picture. An action
   without either, or whose icon is taken in that row, gets the icon of its heading or a spare one that goes by its key
-  (`WGVerbMenuSystem.LooksOf`). Give an entry an `icon` no other entry has.
+  (`WGVerbMenuSystem.LooksOf`). Give an entry an `icon` that doesn't look like
+  another one's at that size (`ActionIconsDiffer`). A button like Use shows the icon of the verb it stands for just then.
 - **The quick row has one height from the start.** It goes by the number of buttons: more than fit side by side stand in two
   rows.
 - **Staff actions are only offered to staff.** That goes for the window's list, and for the row a kind starts with
@@ -70,6 +86,7 @@ A verb without an entry shows under the heading of its class; one with a categor
 - Submenus are made when they are opened (`ContextMenuElement.SubMenuFactory`). Reading `SubMenu` makes one,
   `MadeSubMenu` doesn't.
 - The menu opens in the OS window the mouse is in.
+- A menu that code fills with a few actions of its own (`WgOpenVerbs`) is the classic one, whatever the settings say.
 
 `VerbMenuUIController.OpenVerbMenu(NetEntity, bool)` opens it from code.
 
@@ -85,6 +102,7 @@ A verb without an entry shows under the heading of its class; one with a categor
 
 ### Client
 
+- [`Content.Client/_WG/VerbMenu/ContextMenuElement.VerbMenu.cs`](../../../Content.Client/_WG/VerbMenu/ContextMenuElement.VerbMenu.cs)
 - [`Content.Client/_WG/VerbMenu/ContextMenuPopup.VerbMenu.cs`](../../../Content.Client/_WG/VerbMenu/ContextMenuPopup.VerbMenu.cs)
 - [`Content.Client/_WG/VerbMenu/ContextMenuUIController.VerbMenu.cs`](../../../Content.Client/_WG/VerbMenu/ContextMenuUIController.VerbMenu.cs)
 - [`Content.Client/_WG/VerbMenu/EntityMenuUIController.List.cs`](../../../Content.Client/_WG/VerbMenu/EntityMenuUIController.List.cs)
@@ -98,6 +116,7 @@ A verb without an entry shows under the heading of its class; one with a categor
 - [`Content.Client/_WG/VerbMenu/VerbSystem.VerbMenu.cs`](../../../Content.Client/_WG/VerbMenu/VerbSystem.VerbMenu.cs)
 - [`Content.Client/_WG/VerbMenu/WGInterfaceTab.VerbMenu.cs`](../../../Content.Client/_WG/VerbMenu/WGInterfaceTab.VerbMenu.cs)
 - [`Content.Client/_WG/VerbMenu/WGVerbMenuHeading.cs`](../../../Content.Client/_WG/VerbMenu/WGVerbMenuHeading.cs)
+- [`Content.Client/_WG/VerbMenu/WGVerbMenuParts.cs`](../../../Content.Client/_WG/VerbMenu/WGVerbMenuParts.cs)
 - [`Content.Client/_WG/VerbMenu/WGVerbMenuSystem.cs`](../../../Content.Client/_WG/VerbMenu/WGVerbMenuSystem.cs)
 - [`Content.Client/_WG/VerbMenu/WGVerbMenuSystem.Quick.cs`](../../../Content.Client/_WG/VerbMenu/WGVerbMenuSystem.Quick.cs)
 - [`Content.Client/_WG/VerbMenu/WGVerbMenuTop.cs`](../../../Content.Client/_WG/VerbMenu/WGVerbMenuTop.cs)
@@ -143,7 +162,7 @@ A verb without an entry shows under the heading of its class; one with a categor
 - [`Content.Client/ContextMenu/UI/EntityMenuElement.cs`](../../../Content.Client/ContextMenu/UI/EntityMenuElement.cs)
 - [`Content.Client/ContextMenu/UI/EntityMenuUIController.cs`](../../../Content.Client/ContextMenu/UI/EntityMenuUIController.cs)
   - takes the point the menu was asked for, which an entity stays listed for as well as for its own
-  - typing narrows the list
+  - a search narrows the list
   - not one the search has hidden
   - Ctrl picks one thing after another
   - the same answer as when the menu was opened; without FOV the check was turned on here instead of off
@@ -155,7 +174,8 @@ A verb without an entry shows under the heading of its class; one with a categor
 - [`Content.Client/Verbs/UI/VerbMenuUIController.cs`](../../../Content.Client/Verbs/UI/VerbMenuUIController.cs)
   - a menu opened from a popped-out window opens in that window
   - header, quick row and search
-  - the menu is filled in Content.Client/_WG/VerbMenu/VerbMenuUIController.Fill.cs and .Late.cs
+  - what follows is the classic menu
+  - what follows is the classic menu, which is filled again
   - picking an action for the quick row, or a row that only just came under the pointer
   - deadly smites ask first too
   - forgotten first, as closing the root menu comes back here

@@ -15,6 +15,7 @@ public sealed partial class ContextMenuPopup
     private bool _pinned;
     private int _framesOpen;
     private GridContainer? _results;
+    private MouseFilterMode _classicFilter;
 
     /// <summary>How high the list gets before it scrolls.</summary>
     public float ListHeight
@@ -64,10 +65,13 @@ public sealed partial class ContextMenuPopup
     /// <summary>The list on show.</summary>
     public GridContainer ActiveBody => ShowsResults ? Results : MenuBody;
 
-    /// <summary>Makes the whole panel count as the menu for the pointer, headings and edges included.</summary>
+    /// <summary>
+    /// Makes the whole panel count as the menu for the pointer, headings and edges included. The panel only takes the pointer
+    /// in the new menu, which is settled when it opens.
+    /// </summary>
     private void WgKeepOpen()
     {
-        MenuPanel.MouseFilter = MouseFilterMode.Stop;
+        _classicFilter = MenuPanel.MouseFilter;
         _uiController.WgKeepOpenFrom(MenuPanel);
         _uiController.WgKeepOpenFrom(Scroll);
     }
@@ -177,6 +181,7 @@ public sealed partial class ContextMenuPopup
     {
         _pinned = false;
         _framesOpen = 0;
+        MenuPanel.MouseFilter = _uiController.WgClassic ? _classicFilter : MouseFilterMode.Stop;
         Scroll.MaxHeight = _listHeight;
         base.Open(box, altPos, altPosUp);
     }
@@ -186,7 +191,7 @@ public sealed partial class ContextMenuPopup
         base.FrameUpdate(args);
 
         // Frames are updated before they are laid out, so the first one still has the place of the last time.
-        if (!Visible || _pinned || ++_framesOpen < 2 || Height <= 0 || !IsArrangeValid || Parent is not PopupContainer container)
+        if (_uiController.WgClassic || !Visible || _pinned || ++_framesOpen < 2 || Height <= 0 || !IsArrangeValid || Parent is not PopupContainer container)
             return;
 
         // The container moves a menu that grows past the edge of the screen. From here on it scrolls instead, so nothing

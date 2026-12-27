@@ -24,7 +24,7 @@ using static Robust.Client.Input.Keyboard;
 
 namespace Content.Client.ContextMenu.UI;
 
-// The list of things a right-click opens: typing narrows it, and picking with Ctrl held keeps it open.
+// The list of things a right-click opens: a search narrows it, and picking with Ctrl held keeps it open.
 public sealed partial class EntityMenuUIController
 {
     /// <summary>How wide the list is at least while it is searched, so the text has room.</summary>
@@ -36,9 +36,12 @@ public sealed partial class EntityMenuUIController
     private LineEdit? _wgListSearch;
     private Label? _wgListNone;
 
-    /// <summary>Starts listening for typing, once the list is open.</summary>
+    /// <summary>Starts listening for keys, once the list is open and if it has a search.</summary>
     private void WgListOpened()
     {
+        if (_context.WgClassic || !_context.WgParts.Search)
+            return;
+
         _context.OnContextClosed += WgListClosed;
         _inputManager.FirstChanceOnKeyEvent += WgOnListKey;
         if (_context.RootMenu.MenuBody.ChildCount > ContextMenuPopup.MaxItemsBeforeScroll)
@@ -117,7 +120,10 @@ public sealed partial class EntityMenuUIController
             args.Handle();
     }
 
-    /// <summary>Handles a key while the list is open. False leaves it to the search field or the key's binding.</summary>
+    /// <summary>
+    /// Handles a key while the list is open. False leaves it to the search field or the key's binding, so a player walks on
+    /// until they press Tab or click the field.
+    /// </summary>
     private bool WgPressListKey(Key key, bool repeat)
     {
         if (!_context.RootMenu.Visible)
@@ -145,48 +151,22 @@ public sealed partial class EntityMenuUIController
         if (focused != null)
             return false;
 
-        // A click on a row takes the focus from the field, but not the text.
-        if (key == Key.BackSpace && text.Length > 0)
-        {
-            WgType(text.Substring(0, text.Length - 1));
-            return true;
-        }
-
-        // A key held since before the list opened goes on walking.
-        if (repeat || WgLetterOf(key) is not { } letter)
+        // Tab is the search of an entity's own menu while one is open beside the list. All other keys keep their bindings.
+        if (key != Key.Tab || repeat || _verb.OpenMenu is { Visible: true })
             return false;
 
-        WgType(text + letter);
+        WgShowListSearch().GrabKeyboardFocus();
         return true;
-    }
-
-    /// <summary>Puts a text into the search and gives it the keyboard, so the rest of the typing goes there by itself.</summary>
-    private void WgType(string text)
-    {
-        var field = WgShowListSearch();
-        field.GrabKeyboardFocus();
-        field.IgnoreNext = true; // the letter may come again as text input
-        field.SetText(text, true);
-    }
-
-    /// <summary>The letter or digit on a key in the player's keyboard layout, or null.</summary>
-    private string? WgLetterOf(Key key)
-    {
-        var name = _inputManager.GetKeyName(key);
-        if (name.Length == 1)
-            return char.IsLetterOrDigit(name[0]) ? name.ToLowerInvariant() : null;
-
-        // Without a window keys have no names.
-        return name.Length == 0 && key is >= Key.A and <= Key.Z ? ((char) ('a' + (key - Key.A))).ToString() : null;
     }
 
     /// <summary>
     /// Whether a press picks something up and leaves the list open: any click with Ctrl held on an item. Ctrl with a click is
-    /// also how things are pulled, which other things than items still are.
+    /// also how things are pulled, which other things than items still are, and in the classic menu everything.
     /// </summary>
     private bool WgKeepsList(BoundKeyFunction function, EntityUid entity)
     {
-        return (function == EngineKeyFunctions.Use || function == ContentKeyFunctions.TryPullObject)
+        return !_context.WgClassic
+            && (function == EngineKeyFunctions.Use || function == ContentKeyFunctions.TryPullObject)
             && _inputManager.IsKeyDown(Key.Control)
             && _entityManager.HasComponent<ItemComponent>(entity);
     }
@@ -282,10 +262,13 @@ public sealed partial class EntityMenuUIController
             .FirstOrDefault(row => row.Visible && !_entityManager.Deleted(row.Entity))?.Entity;
     }
 
-    /// <summary>Whether a listed thing was put away since: into a hand, a bag or a locker, whoever did it.</summary>
+    /// <summary>
+    /// Whether a listed thing was put away since: into a hand, a bag or a locker, whoever did it. The classic menu keeps it.
+    /// </summary>
     private bool WgPutAway(EntityUid entity, TransformComponent xform)
     {
-        return _wgParents.TryGetValue(entity, out var parent)
+        return !_context.WgClassic
+            && _wgParents.TryGetValue(entity, out var parent)
             && parent != xform.ParentUid
             && (_entityManager.GetComponent<MetaDataComponent>(entity).Flags & MetaDataFlags.InContainer) != 0;
     }

@@ -10,6 +10,7 @@ as a drawer at the side), how many things a right-click needs (with Always and N
 tab. People, furniture and machines at the spot have a row of buttons on top, each with its right-click menu, and a
 button in the header opens the full list. An active admin gets the list unless "Open Within Reach on Right-Click as an
 Admin" is on, which only people with admin rights see in the options. Ghosts, admin ghosts too, always get the list.
+So does whoever chose the Classic right-click menu; the key still opens the window.
 
 In the window:
 

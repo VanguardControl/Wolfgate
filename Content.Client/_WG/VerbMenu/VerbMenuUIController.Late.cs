@@ -23,9 +23,9 @@ public sealed partial class VerbMenuUIController
     private readonly Dictionary<string, int> _wgLateRows = new();
 
     /// <summary>
-    ///     Add verbs from the server to <see cref="CurrentVerbs"/> and to the open menu.
+    /// Adds verbs from the server to <see cref="CurrentVerbs"/> and to the open menu.
     /// </summary>
-    public void AddServerVerbs(List<Verb>? verbs, ContextMenuPopup popup)
+    private void WgAddAnswer(List<Verb>? verbs, ContextMenuPopup popup)
     {
         // Set for whatever gets added below, by whichever way, so no late row takes a press meant for something else.
         _context.WgNewRowsReadyAt = _wgTiming.RealTime + WgLateDelay;
@@ -58,10 +58,8 @@ public sealed partial class VerbMenuUIController
                 late.Add(verb);
         }
 
-        // The compact menu can have rows without a heading.
-        var shown = _wgSections.Count > 0
-            ? !_wgSections[0].Heading.Disposed
-            : popup.MenuBody.Children.Any(row => row is VerbMenuElement);
+        var shown = _wgSections.Count > 0 && !_wgSections[0].Heading.Disposed;
+
 
         // A second answer with nothing new: there is nothing to add, and nothing to learn from it.
         if (late.Count == 0 && shown)
@@ -76,7 +74,7 @@ public sealed partial class VerbMenuUIController
         if (!shown)
         {
             _context.WgClear(popup.MenuBody);
-            FillVerbPopup(popup, keepRoom: false);
+            WgFillMenu(popup, keepRoom: false);
             WgLearnRoom(WgCollect(late, Array.Empty<VerbCategory>()));
         }
         else
@@ -98,8 +96,6 @@ public sealed partial class VerbMenuUIController
         var held = popup.RowInUse();
         var dropped = WgBindQuick();
         WgBindStaffRows(popup, late, before, ref held);
-        if (_wgCompact)
-            WgAddCompactQuick(popup);
         WgAddToSubMenus(late);
 
         var items = WgCollect(late.Concat(dropped).Distinct(), Array.Empty<VerbCategory>());
@@ -262,7 +258,7 @@ public sealed partial class VerbMenuUIController
                 continue;
 
             if (above.MadeSubMenu is { Disposed: false } open)
-                AddVerbCategory(child, open);
+                WgAddVerbCategory(child, open);
             return;
         }
     }

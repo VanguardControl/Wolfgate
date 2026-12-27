@@ -20,10 +20,10 @@ public sealed partial class WGVerbMenuSystem
     private const int MaxSeen = 500;
 
     /// <summary>Icons for actions that have none, or whose icon another button of the row already has.</summary>
-    private static readonly string[] SpareIcons =
+    public static readonly string[] SpareIcons =
     {
-        "star", "bolt", "flag", "bell", "gem", "cube", "feather", "anchor", "leaf", "key", "puzzle-piece", "compass", "hammer",
-        "flask", "magnet", "crown", "cloud", "fish", "cookie", "cat",
+        "star", "bolt", "flag", "bell", "feather", "anchor", "key", "puzzle-piece",
+        "flask", "magnet", "crown", "cloud", "fish", "cat",
     };
 
     [Dependency] private IConfigurationManager _config = default!;
@@ -46,6 +46,18 @@ public sealed partial class WGVerbMenuSystem
 
     /// <summary>Whether the player is offered staff actions.</summary>
     public bool IsStaff => _admin.IsActive();
+
+    /// <summary>Turns the former compact menu into the two settings that took its place, once.</summary>
+    public void CarryOverCompact()
+    {
+        if (!_config.GetCVar(WGVerbMenuCVars.Compact))
+            return;
+
+        _config.SetCVar(WGVerbMenuCVars.Compact, false);
+        _config.SetCVar(WGVerbMenuCVars.Header, false);
+        _config.SetCVar(WGVerbMenuCVars.QuickButtons, false);
+        _config.SaveToFile();
+    }
 
     public override void Shutdown()
     {
@@ -193,6 +205,23 @@ public sealed partial class WGVerbMenuSystem
 
         var picture = PictureOf(key) ?? _seen.GetValueOrDefault(key);
         return picture != null ? new WGVerbLook(null, picture) : null;
+    }
+
+    /// <summary>
+    /// The keys whose looks the buttons of a row take: those of their verbs. A button like Use stands for whichever verb of a class is on
+    /// offer, so it looks like that one, such as Open Storage.
+    /// </summary>
+    public List<string> ShownKeys(IReadOnlyList<(string Key, Verb? Verb)> buttons)
+    {
+        var shown = new List<string>();
+        foreach (var (key, verb) in buttons)
+        {
+            // Beside the button of that very action it keeps its own look.
+            var own = verb == null ? key : KeyOf(verb);
+            shown.Add(own != key && buttons.Any(button => button.Key == own) ? key : own);
+        }
+
+        return shown;
     }
 
     /// <summary>How the buttons of one row look. No two look the same.</summary>

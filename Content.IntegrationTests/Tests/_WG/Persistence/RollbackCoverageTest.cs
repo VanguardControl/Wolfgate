@@ -34,10 +34,16 @@ public sealed class RollbackCoverageTest
         "wolfgate_ahelp_ticket", "wolfgate_body_rig_sharing_ban", "wolfgate_company_notice",
         "wolfgate_player_position",
 
+        // Counts of what weapons did in fights. No row belongs to a player or says who fought.
+        "wolfgate_balance_fight",
+
         // Chosen in the character editor or the options, and worth nothing.
         "antag", "company_members", "consent_freetext_read_receipt", "consent_settings", "consent_toggle", "job",
         "profile_loadout", "profile_loadout_group", "profile_role_loadout", "trait", "wolfgate_nano_chat_number",
         "wolfgate_ship_command_preset",
+
+        // Whom players hid from their own ghost. Only staff undo one, so a rollback must not.
+        "wolfgate_ghost_hide",
 
         // What players made or wrote. Losing it would be worse than keeping it.
         "wolfgate_body_rig", "wolfgate_body_rig_entry", "wolfgate_chronicle_entry", "wolfgate_custom_marking",

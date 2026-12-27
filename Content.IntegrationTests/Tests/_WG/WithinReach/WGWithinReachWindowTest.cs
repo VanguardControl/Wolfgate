@@ -13,6 +13,7 @@ using Content.Client.UserInterface.Systems.Hotbar.Widgets;
 using Content.Client.UserInterface.Systems.Storage.Controls;
 using Content.Server.Administration.Managers;
 using Content.Shared._WG.CCVar;
+using Content.Shared._WG.VerbMenu;
 using Content.Shared._WG.WithinReach;
 using Content.Shared.CCVar;
 using Content.Shared.Storage;
@@ -112,6 +113,11 @@ public sealed class WGWithinReachWindowTest : WGReachTestBase
             await Client.WaitAssertion(() => Assert.That(Reach.Rows.Count, Is.EqualTo(8)));
             await CloseAll();
 
+            await Client.WaitPost(() => Config.SetCVar(WGVerbMenuCVars.Classic, true));
+            await RightClick(window: false, "a player with the classic menu");
+            await CloseAll();
+            await Client.WaitPost(() => Config.SetCVar(WGVerbMenuCVars.Classic, false));
+
             await Client.WaitPost(() => Config.SetCVar(WGWithinReachCVars.Threshold, WGWithinReachCVars.Never));
             await RightClick(window: false, "a player who never wants the window");
         }
@@ -119,6 +125,7 @@ public sealed class WGWithinReachWindowTest : WGReachTestBase
         {
             await CloseAll();
             await SetFov(true);
+            await Client.WaitPost(() => Config.SetCVar(WGVerbMenuCVars.Classic, false));
             await Client.WaitPost(() => Config.SetCVar(WGWithinReachCVars.Threshold, WGWithinReachCVars.Threshold.DefaultValue));
             await SetAdmin(wasAdmin);
         }

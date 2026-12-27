@@ -73,7 +73,7 @@
 - type: wgVerbGroup
   id: WGVerbGroupStaff
   name: wg-verb-menu-group-staff
-  icon: user-gear
+  icon: shield-halved
   order: 100
   staff: true
   types: [ VvVerb ]

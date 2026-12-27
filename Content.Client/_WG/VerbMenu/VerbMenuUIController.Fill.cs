@@ -9,7 +9,6 @@ using Content.Shared.IdentityManagement;
 using Content.Shared.Verbs;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
-using Robust.Shared.Configuration;
 using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
@@ -21,7 +20,7 @@ public sealed partial class VerbMenuUIController
 {
     /// <summary>The menu's width. It is set, so a long row that arrives late doesn't move the menu.</summary>
     private const float WgWidth = 288;
-    private const float WgCompactWidth = 240;
+    private const float WgNarrowWidth = 240;
 
     /// <summary>What a row needs besides its text: picture, arrow and margins.</summary>
     private const float WgRowChrome = 2 * ContextMenuElement.ElementHeight + 4 * ContextMenuElement.ElementMargin + 8;
@@ -29,7 +28,6 @@ public sealed partial class VerbMenuUIController
     private static readonly ProtoId<WGVerbEntryPrototype> WgPlayerPanel = "WGVerbPlayerPanel";
 
     [Dependency] private IClientAdminManager _wgAdmin = default!;
-    [Dependency] private IConfigurationManager _wgConfig = default!;
     [Dependency] private IGameTiming _wgTiming = default!;
     [Dependency] private IPrototypeManager _wgPrototypes = default!;
 
@@ -37,7 +35,6 @@ public sealed partial class VerbMenuUIController
 
     private WGVerbMenuTop? _wgTop;
     private WGVerbTargetPrototype _wgTarget = default!;
-    private bool _wgCompact;
 
     /// <summary>What the open menu is remembered by, for the room its late rows need.</summary>
     private string _wgRoomKey = string.Empty;
@@ -73,7 +70,7 @@ public sealed partial class VerbMenuUIController
     /// <summary>A row to be: a verb, or a category that opens a submenu.</summary>
     private readonly record struct WgItem(Verb? Verb, VerbCategory? Category, int Order);
 
-    private float WgMenuWidth => _wgCompact ? WgCompactWidth : WgWidth;
+    private float WgMenuWidth => _context.WgParts is { Header: false, Quick: false } ? WgNarrowWidth : WgWidth;
 
     /// <summary>Whether the player gets the staff block for this target.</summary>
     private bool WgIsStaff()
@@ -85,7 +82,6 @@ public sealed partial class VerbMenuUIController
     private void WgBegin(ContextMenuPopup menu, EntityUid user, bool force)
     {
         EntityUid? uid = EntityManager.TryGetEntity(CurrentTarget, out var found) ? found : null;
-        _wgCompact = _wgConfig.GetCVar(WGVerbMenuCVars.Compact);
         _wgTarget = _wgVerbs.TargetOf(uid);
 
         _wgRoomKey = string.Empty;
@@ -115,7 +111,7 @@ public sealed partial class VerbMenuUIController
         _wgTop.Orphan();
         menu.Top.AddChild(_wgTop);
         menu.SetFixedWidth(WgMenuWidth);
-        _wgTop.SetCompact(_wgCompact);
+        _wgTop.SetParts(_context.WgParts);
         _wgTop.SetTarget(uid, WgTargetName(uid, user), WgTargetDetail(uid, user), WgTargetStaffLine());
         WgStartKeys();
     }
@@ -130,7 +126,6 @@ public sealed partial class VerbMenuUIController
         _wgSections.Clear();
         _wgCategories.Clear();
         _wgStaffRows.Clear();
-        _wgCompactRows.Clear();
         _wgAbove.Clear();
 
         if (_wgTop is { Disposed: false } top)
@@ -197,19 +192,16 @@ public sealed partial class VerbMenuUIController
 
     /// <summary>Fills an empty menu with <see cref="CurrentVerbs"/>.</summary>
     /// <param name="keepRoom">Whether to leave room for the verbs the server sent the last time.</param>
-    private void FillVerbPopup(ContextMenuPopup popup, bool keepRoom = true)
+    private void WgFillMenu(ContextMenuPopup popup, bool keepRoom = true)
     {
         _wgSections.Clear();
         _wgCategories.Clear();
         _wgStaffRows.Clear();
-        _wgCompactRows.Clear();
         _wgAbove.Clear();
         WgBindQuick();
 
         var staff = WgIsStaff();
         var staffVerbs = staff ? WgFindStaffVerbs() : null;
-        if (_wgCompact)
-            WgAddCompactQuick(popup);
 
         var items = WgCollect(CurrentVerbs, ExtraCategories);
         var rooms = keepRoom ? _wgRooms.GetValueOrDefault(_wgRoomKey) : null;
@@ -440,7 +432,7 @@ public sealed partial class VerbMenuUIController
     }
 
     /// <summary>Adds a row that opens a category to a menu.</summary>
-    public void AddVerbCategory(VerbCategory category, ContextMenuPopup popup)
+    private void WgAddVerbCategory(VerbCategory category, ContextMenuPopup popup)
     {
         if (ExtraCategories.Contains(category) || HasVerbsUnder(category))
             _context.AddElement(popup, WgMakeCategoryRow(category));

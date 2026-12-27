@@ -21,7 +21,7 @@ public sealed partial class VerbMenuUIController
         if (_wgSubSearches.TryGetValue(menu, out var search))
             return search.Field;
 
-        return menu == OpenMenu ? _wgTop?.Search : null;
+        return menu == OpenMenu && _context.WgParts.Search ? _wgTop?.Search : null;
     }
 
     /// <summary>Whether a control is one of the open menu's search fields.</summary>
@@ -32,6 +32,9 @@ public sealed partial class VerbMenuUIController
 
     private void WgAddSubSearch(ContextMenuPopup menu, Func<Verb, bool> verbs)
     {
+        if (!_context.WgParts.Search)
+            return;
+
         var field = WGVerbMenuTop.MakeSearch();
         field.OnTextChanged += args => WgShowResults(menu, args.Text, verbs);
         menu.Top.AddChild(field);

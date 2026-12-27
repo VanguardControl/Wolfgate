@@ -10,6 +10,7 @@ using Content.Client.UserInterface.Systems.Info;
 using Content.Client.Verbs;
 using Content.Client.Verbs.UI;
 using Content.Shared._WG.CCVar;
+using Content.Shared._WG.VerbMenu;
 using Content.Shared._WG.WithinReach;
 using Content.Shared.DoAfter;
 using Content.Shared.Interaction;
@@ -112,11 +113,11 @@ public sealed partial class WGWithinReachUIController : UIController, IOnStateEn
 
     /// <summary>
     /// Asked by the right-click before it opens its list: whether so much lies there that the window opened in its place.
-    /// An active admin keeps the list unless they chose the window, and a ghost always does.
+    /// An active admin keeps the list unless they chose the window. A ghost and whoever chose the classic menu always do.
     /// </summary>
     public bool OpensFor(List<EntityUid> entities, MapCoordinates at)
     {
-        return (!_admin.IsActive() || _cfg.GetCVar(WGWithinReachCVars.ForAdmins)) && TryOpenPile(entities, at);
+        return !_cfg.GetCVar(WGVerbMenuCVars.Classic) && (!_admin.IsActive() || _cfg.GetCVar(WGWithinReachCVars.ForAdmins)) && TryOpenPile(entities, at);
     }
 
     /// <summary>Opens the window for a spot if enough lies there in the player's reach.</summary>
