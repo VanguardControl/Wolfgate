@@ -13,10 +13,11 @@ submodule, and nothing has touched it for a day.
 
 Needs the GitHub CLI (gh). A removed worktree's build output goes with it; its branch and its commits stay.
 
-Nothing is ever removed by force. A worktree is first moved aside to <its folder>.removing: no session that knows
-it by its path can write to it there, and one that is still in use fails to move and is kept. It is looked at
-there for the last time and put back if anything has appeared in it. Git itself refuses a worktree with a modified
-or untracked file, and this asks it to look past any setting that hides files.
+Nothing is ever removed by force. A worktree is first moved aside to <its folder>.removing, where no session that
+knows it by its path can write to it. It is removed only if no process is still inside it: Windows refuses the
+move itself in that case, and elsewhere this looks through /proc and keeps the worktree if it finds a process
+there or can't look. It is checked there for the last time and put back if anything has appeared in it. Git itself
+refuses a worktree with a modified or untracked file, and this asks it to look past any setting that hides files.
 
 A worktree with a checked-out submodule is kept: the submodule's stashes and local branches live inside the
 worktree's own git folder and would go with it. Remove such a worktree by hand once the submodule holds nothing
@@ -26,6 +27,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -157,7 +159,10 @@ def remove(tree: Worktree) -> str:
         return "in use, or it could not be moved aside: " + last_line(out)
     moved = Worktree(aside)
     count_dirty(moved)
-    if moved.dirty:
+    why = still_inside(aside)
+    if why:
+        pass
+    elif moved.dirty:
         why = "files appeared in it since it was listed" if moved.dirty > 0 else "git status failed"
     else:
         # Git checks once more as it removes, and refuses a worktree with modified or untracked files.
@@ -167,6 +172,35 @@ def remove(tree: Worktree) -> str:
         why = last_line(out)
     code, out = run("git", "worktree", "move", str(aside), str(tree.path))
     return why if code == 0 else f"{why}; it could not be moved back and is now at {aside}"
+
+
+def still_inside(folder: Path, windows: bool = os.name == "nt", proc: Path = Path("/proc")) -> str:
+    """Why a moved worktree can't be taken as out of every writer's reach; nothing when it can."""
+    if windows:
+        # Windows refuses to move a folder that a process is inside or holds a file of, so the move was the proof.
+        return ""
+    # Elsewhere a process that was already inside stays inside after the move, and can still write by a relative
+    # path. Each process's working directory, root and open files say whether one is.
+    if not proc.is_dir():
+        return "this system can't show whether a process is still inside it"
+    inside = str(folder.resolve())
+    for entry in proc.iterdir():
+        if not entry.name.isdigit():
+            continue
+        links = [entry / "cwd", entry / "root"]
+        try:
+            links += list((entry / "fd").iterdir())
+        except OSError:
+            pass
+        for link in links:
+            try:
+                where = os.readlink(link)
+            except OSError:
+                # Another user's process, or one that has ended.
+                continue
+            if where == inside or where.startswith(inside + "/"):
+                return f"process {entry.name} is still inside it"
+    return ""
 
 
 def last_line(out: str) -> str:
