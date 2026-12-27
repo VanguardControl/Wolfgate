@@ -302,7 +302,7 @@ public sealed partial class EntityMenuUIController
 
         var tags = _systemManager.GetEntitySystem<TagSystem>();
         return whitelist.Tags != null
-            && prototype.TryGetComponent(out TagComponent? tag, _entityManager.ComponentFactory)
+            && prototype.TryComp(out TagComponent? tag, _entityManager.ComponentFactory)
             && whitelist.Tags.Any(wanted => tags.HasTag(tag, wanted));
     }
 
