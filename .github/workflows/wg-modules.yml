@@ -57,6 +57,11 @@ jobs:
         python3 Tools/_WG/Numob/editor/serve.py --check
         node Tools/_WG/Numob/editor/validate.mjs
 
+    # WOLFGATE(Ci): tests for which changes add the Shipyard shard to the test run
+    - name: Test shard_matrix.py
+      if: ${{ !cancelled() }}
+      run: python3 Tools/_WG/Ci/test_shard_matrix.py
+
     # WOLFGATE(Engine): fails while the engine gitlink is not a commit on the Lupine branch .gitmodules names
     - name: Check the engine gitlink is on its Lupine branch
       if: ${{ !cancelled() }}
@@ -82,3 +87,8 @@ jobs:
       env:
         BASE_REF: ${{ github.base_ref }}
       run: python3 Tools/_WG/Ci/modules.py --pr-check "origin/$BASE_REF"
+
+    # WOLFGATE(Ci): tests for what the main-is-red alert reads from a log and posts
+    - name: Test actions_discord_main_red.py
+      if: ${{ !cancelled() }}
+      run: python3 Tools/_WG/Ci/test_actions_discord_main_red.py
