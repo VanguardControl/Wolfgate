@@ -1154,10 +1154,24 @@ Entries:
 - author: Gandalf2k15
   changes:
     - type: Add
+      message: Ported CMU's blood trails.
+  id: 110000
+  time: '2026-10-05T20:17:53.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/164
+- author: Gandalf2k15
+  changes:
+    - type: Add
       message: Admins now get access to a bigger radar for monitoring.
   id: 100084
   time: '2026-10-05T21:36:01.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/165
+- author: Gandalf2k15
+  changes:
+    - type: Remove
+      message: Hydrakin have been disabled at the request of the creator.
+  id: 110001
+  time: '2026-10-05T21:43:36.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/157
 - author: Gandalf2k15
   changes:
     - type: Add
@@ -2376,6 +2390,17 @@ Entries:
   changes:
     - type: Fix
       message: >-
+        Fixed a bug where a ship breaking up could make everyone's game lag
+        until they reconnected.
+    - type: Fix
+      message: If your game gets stuck lagging like this anyway, it now fixes itself.
+  id: 110002
+  time: '2026-10-20T19:42:49.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/299
+- author: Gandalf2k15
+  changes:
+    - type: Fix
+      message: >-
         The Unidentified Vessel's Scythe, Sunder and Flayer guns now link to its
         gunnery console.
     - type: Fix
@@ -2946,6 +2971,13 @@ Entries:
   id: 100210
   time: '2026-10-23T03:29:04.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/332
+- author: bluebrouny
+  changes:
+    - type: Tweak
+      message: NOW IT WORKS
+  id: 110003
+  time: '2026-10-23T03:29:38.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/330
 - author: Gandalf2k15
   changes:
     - type: Add
@@ -3681,6 +3713,13 @@ Entries:
 - author: Gandalf2k15
   changes:
     - type: Tweak
+      message: Hugging someone who is knocked down now helps them get up faster.
+  id: 110004
+  time: '2026-10-27T04:21:49.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/388
+- author: Gandalf2k15
+  changes:
+    - type: Tweak
       message: >-
         Big ship battles should lag the server less: small shell blasts are
         cheaper, nearby blasts merge and tiny hull scraps are removed.
@@ -4333,6 +4372,19 @@ Entries:
   id: 100292
   time: '2026-11-01T00:50:31.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/427
+- author: TheSlapper
+  changes:
+    - type: Add
+      message: 'Clown Trait. Juggling, balloon animals, comic sans speech. '
+    - type: Add
+      message: Mime Trait. Finger guns, invisible box.
+    - type: Add
+      message: Balloon animals. Available in trinkets and cuddly critter vend.
+    - type: Remove
+      message: Mime vow implanter from loadout.
+  id: 110005
+  time: '2026-11-01T00:51:08.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/429
 - author: Gandalf2k15
   changes:
     - type: Fix
@@ -5568,6 +5620,19 @@ Entries:
   id: 100346
   time: '2026-11-04T22:07:49.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/484
+- author: Gandalf2k15
+  changes:
+    - type: Fix
+      message: >-
+        Headset radio now transmits from planets while their mass transceiver is
+        up.
+    - type: Fix
+      message: >-
+        Fixed station sounds sometimes playing from the wrong spot and flooding
+        the client log.
+  id: 110006
+  time: '2026-11-04T22:08:04.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/489
 - author: Happyowl93
   changes:
     - type: Add
@@ -6628,6 +6693,13 @@ Entries:
   id: 100409
   time: '2026-11-10T06:16:09.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/539
+- author: NEWSUI
+  changes:
+    - type: Add
+      message: Added new cargo stealth ship for fugitives
+  id: 110007
+  time: '2026-11-10T06:16:34.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/564
 - author: Balls2zawall
   changes:
     - type: Add
@@ -6706,6 +6778,22 @@ Entries:
   id: 100413
   time: '2026-11-10T06:47:37.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/575
+- author: Gandalf2k15
+  changes:
+    - type: Add
+      message: A new AI policy.
+  id: 110008
+  time: '2026-11-10T06:48:03.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/552
+- author: Happyowl93
+  changes:
+    - type: Add
+      message: >-
+        Added tall (Meka, NiKA, NiKO, K4T, Dullahan) and wide (drake, vale,
+        hound, borgi, otie and more) cyborg skins to the borg type menu.
+  id: 110009
+  time: '2026-11-10T06:49:24.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/577
 - author: Sushiburger
   changes:
     - type: Add
@@ -7154,6 +7242,19 @@ Entries:
   id: 100450
   time: '2026-11-13T05:01:45.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/584
+- author: Happyowl93
+  changes:
+    - type: Add
+      message: >-
+        Pool tables are playable. Grab a pool cue, use the table and play 8-ball
+        against another player or on your own.
+    - type: Add
+      message: >-
+        The Wolfgate vendor sells pool cues and a pool table flatpack with a
+        table and two cues.
+  id: 110010
+  time: '2026-11-13T05:02:35.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/626
 - author: TheSlapper
   changes:
     - type: Add
@@ -7485,6 +7586,21 @@ Entries:
   id: 100469
   time: '2026-11-14T18:19:35.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/662
+- author: Happyowl93
+  changes:
+    - type: Add
+      message: >-
+        Added ColoTalk, a PDA messenger with saved numbers, a public directory,
+        group chats and company groups.
+    - type: Add
+      message: ColoTalk subtle messages that ghosts can't read, and message effects.
+    - type: Add
+      message: Being drunk or high affects how you type and read on ColoTalk.
+    - type: Add
+      message: Cyborgs have a built-in PDA.
+  id: 110011
+  time: '2026-11-14T18:19:55.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/657
 - author: Balls2zawall
   changes:
     - type: Fix
@@ -7649,6 +7765,24 @@ Entries:
   changes:
     - type: Tweak
       message: >-
+        The MD-10 Parasol deflector now stops 70% of solid shell damage, up from
+        50%.
+  id: 110012
+  time: '2026-11-15T19:11:47.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/684
+- author: Happyowl93
+  changes:
+    - type: Tweak
+      message: >-
+        Ammo loaders can only be bolted down on the ship they were first
+        installed on.
+  id: 110013
+  time: '2026-11-15T19:12:11.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/681
+- author: Happyowl93
+  changes:
+    - type: Tweak
+      message: >-
         Mobile drydock cranes can be printed again after Shuttlecraft research,
         so ships that come with a mobile drydock can add cranes. The console is
         still only available on ships sold with one.
@@ -7802,6 +7936,13 @@ Entries:
   id: 100494
   time: '2026-11-16T14:22:59.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/697
+- author: Sushiburger
+  changes:
+    - type: Tweak
+      message: Sanitater and Standard Modsuits now in loadouts
+  id: 110014
+  time: '2026-11-16T14:23:29.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/692
 - author: Happyowl93
   changes:
     - type: Tweak
@@ -7811,6 +7952,60 @@ Entries:
   id: 100495
   time: '2026-11-16T14:24:11.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/687
+- author: Happyowl93
+  changes:
+    - type: Fix
+      message: >-
+        The blueshield officer headset from the loadout no longer gives access
+        to TSF Military or HighComm comms.
+  id: 110015
+  time: '2026-11-16T16:41:43.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/701
+- author: Erol509
+  changes:
+    - type: Fix
+      message: >-
+        Readded sanitarers healing punches, and fixes mercenary modsuit lacking
+        sprites.
+  id: 110016
+  time: '2026-11-16T17:32:04.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/704
+- author: Happyowl93
+  changes:
+    - type: Fix
+      message: >-
+        Stepping onto a floor tile you just placed next to a ship no longer
+        deletes the tile and you with it.
+  id: 110017
+  time: '2026-11-16T17:38:48.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/705
+- author: Gandalf2k15
+  changes:
+    - type: Add
+      message: >-
+        Click a helm or mass scanner radar for a menu: autopilot to a spot or
+        alongside a ship, save or delete waypoints, hail, copy coordinates,
+        recentre and cancel the autopilot.
+    - type: Add
+      message: >-
+        Dock at lets the autopilot fly to a free dock that fits your ship, or
+        any free one, and dock on arrival.
+    - type: Fix
+      message: >-
+        Docking ports show on ship radars again, and stay visible from a
+        distance.
+  id: 110018
+  time: '2026-11-16T17:50:12.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/696
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: >-
+        Every planet now reliably gets its Reaver encampment and ADS control
+        site; on small worlds like Carcinoma they were sometimes left out.
+  id: 110019
+  time: '2026-11-16T17:58:48.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/706
 - author: Gandalf2k15
   changes:
     - type: Tweak
@@ -8046,6 +8241,15 @@ Entries:
   id: 100510
   time: '2026-11-18T23:17:55.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/730
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: >-
+        A hardpoint rebuilt or wrenched down under a gun now mounts that gun, so
+        it rejoins the ship's gunnery.
+  id: 110020
+  time: '2026-11-18T23:18:21.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/727
 - author: ImogenOC
   changes:
     - type: Add
@@ -8302,6 +8506,30 @@ Entries:
   id: 100528
   time: '2026-11-20T16:45:59.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/688
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        Game Options > Controls has an option to open worn storage by clicking
+        it; drag it onto an empty hand to take it off.
+    - type: Add
+      message: >-
+        Graphics options for a frame rate cap, the space background, light bloom
+        and film grain.
+    - type: Add
+      message: >-
+        Options to hide your typing indicator, choose which speech bubbles show,
+        cap their length, and change the chat text size and line spacing.
+    - type: Add
+      message: >-
+        Notification options to flash the window or play a sound on chat
+        highlights and new ghost roles, and to turn off the round start and
+        ahelp window flashes.
+    - type: Add
+      message: An accessibility option to darken bright screen flashes.
+  id: 110021
+  time: '2026-11-20T16:46:19.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/689
 - author: ImogenOC
   changes:
     - type: Add
@@ -8610,6 +8838,13 @@ Entries:
   id: 100550
   time: '2026-11-21T22:31:38.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/788
+- author: MacaroniCritter
+  changes:
+    - type: Add
+      message: Added the VG Snake Eater
+  id: 110022
+  time: '2026-11-21T23:38:51.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/655
 - author: DriftingSkies
   changes:
     - type: Add
@@ -9811,7 +10046,7 @@ Entries:
   changes:
     - type: Fix
       message: Buying a ship no longer freezes the server for about half a second.
-  id: 110000
+  id: 110023
   time: '2026-11-29T21:31:14.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/898
 - author: ImogenOC
@@ -9820,7 +10055,7 @@ Entries:
       message: >-
         The server spends much less time each tick checking which organs need to
         process chemicals.
-  id: 110001
+  id: 110024
   time: '2026-11-29T21:32:11.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/900
 - author: Sushiburger
@@ -9829,7 +10064,7 @@ Entries:
       message: >-
         MMC Mining, MMC Kurogane, SCAF and PDV SCAF now have vulpkanin helmets.
         Woof.
-  id: 110002
+  id: 110025
   time: '2026-11-29T21:33:18.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/901
 - author: ImogenOC
@@ -9891,7 +10126,7 @@ Entries:
       message: >-
         Admin: Provide ID/PDA returns a player's ID in its PDA to their hands,
         or prints a new pair.
-  id: 110003
+  id: 110026
   time: '2026-11-29T21:34:20.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/852
 - author: ImogenOC
@@ -10002,7 +10237,7 @@ Entries:
       message: >-
         The M25 mining pulsar, and ship guns generally, can break asteroid rocks
         again.
-  id: 110004
+  id: 110027
   time: '2026-11-30T04:46:52.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/912
 - author: ImogenOC
@@ -10154,7 +10389,7 @@ Entries:
       message: >-
         Speech, whispers, emotes, subtle emotes, radio and LOOC now allow up to
         5000 characters. OOC stays at 1000.
-  id: 110005
+  id: 110028
   time: '2026-12-01T16:38:27.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/918
 - author: ImogenOC
@@ -10178,7 +10413,7 @@ Entries:
         stay in place as the box grows.
     - type: Tweak
       message: Escape no longer throws away what you were typing in chat.
-  id: 110006
+  id: 110029
   time: '2026-12-01T16:39:53.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/919
 - author: ImogenOC
@@ -10189,7 +10424,7 @@ Entries:
       message: >-
         Pick one of your headset's radio channels under Radio to keep talking on
         it without typing its key.
-  id: 110007
+  id: 110030
   time: '2026-12-01T16:40:24.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/920
 - author: ImogenOC
@@ -10202,7 +10437,7 @@ Entries:
       message: >-
         Choose how speech bubbles show long messages: cut short, or the whole
         message scrolling. See Options, Chat.
-  id: 110008
+  id: 110031
   time: '2026-12-01T16:41:14.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/921
 - author: ImogenOC
@@ -10252,7 +10487,7 @@ Entries:
       message: >-
         The Subtle target list shows the people in view under their own heading,
         and says when nobody is.
-  id: 110009
+  id: 110032
   time: '2026-12-01T16:42:29.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/935
 - author: ImogenOC
@@ -10427,7 +10662,7 @@ Entries:
   changes:
     - type: Add
       message: Added 5 judge ship
-  id: 110010
+  id: 110033
   time: '2026-12-03T01:06:33.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/741
 - author: DriftingSkies
@@ -10440,7 +10675,7 @@ Entries:
       message: Some things that fall into the sector are bigger than others.
     - type: Fix
       message: Assorted fixes.
-  id: 110011
+  id: 110034
   time: '2026-12-03T17:50:26.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/857
 - author: antanananat
@@ -10449,7 +10684,7 @@ Entries:
       message: >-
         BSO gear that was ported from Goobstation, that was in the vagrant
         loadout options, is brought down to Earth and renamed. 
-  id: 110012
+  id: 110035
   time: '2026-12-03T20:55:48.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/959
 - author: Balls2zawall
@@ -10458,7 +10693,7 @@ Entries:
       message: >-
         The Viscount has gotten its loadout and internals re-arranged, and the
         price has dropped significantly to match it's new arrangement.
-  id: 110013
+  id: 110036
   time: '2026-12-03T22:03:21.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/958
 - author: Happyowl93
@@ -11069,7 +11304,7 @@ Entries:
         chest compressions alone: it buys less time and gives no rescue breaths.
     - type: Tweak
       message: Shadekin can now be given CPR, as chest compressions.
-  id: 110014
+  id: 110037
   time: '2026-12-06T14:07:48.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/949
 - author: antanananat
@@ -11301,15 +11536,6 @@ Entries:
       message: >-
         Fixed players rubber-banding through open firelocks and airlocks, and
         shots stopping at open airlocks.
-  id: 110015
-  time: '2026-12-08T00:07:47.0000000+00:00'
-  url: https://github.com/VanguardControl/Wolfgate/pull/926
-- author: ImogenOC
-  changes:
-    - type: Fix
-      message: >-
-        Fixed players rubber-banding through open firelocks and airlocks, and
-        shots stopping at open airlocks.
     - type: Fix
       message: Reduced server physics cost on engine v297 at high population.
   id: 100694
@@ -11378,7 +11604,7 @@ Entries:
         fucking thing it does god fuck I hate fucking 'yes hello i want updates
         on everything in the server' and then it's 200k entities being processed
         tickly.
-  id: 110016
+  id: 110038
   time: '2026-12-08T14:31:16.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1013
 - author: Happyowl93
@@ -12331,7 +12557,7 @@ Entries:
       message: >-
         Leaving the helm or opening an outer door on a ship hovering over a
         planet warns you that it hasn't landed.
-  id: 110017
+  id: 110039
   time: '2026-12-13T11:29:41.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1100
 - author: ImogenOC
@@ -12399,7 +12625,7 @@ Entries:
       message: The edge of a planet is now a rim of sheer rock instead of a wall.
     - type: Fix
       message: Reduced server lag at high population.
-  id: 110018
+  id: 110040
   time: '2026-12-13T11:39:03.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1099
 - author: ImogenOC
@@ -12804,7 +13030,7 @@ Entries:
       message: >-
         Ghosts can click the mass scanner to teleport within its range, once a
         second.
-  id: 110019
+  id: 110041
   time: '2026-12-15T16:03:22.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1059
 - author: FurmanSak
@@ -12828,7 +13054,7 @@ Entries:
       message: >-
         Mobile drydocks show what Anvilhold would charge for the same repair or
         refit.
-  id: 110020
+  id: 110042
   time: '2026-12-15T16:04:25.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1065
 - author: FurmanSak
@@ -12975,7 +13201,7 @@ Entries:
       message: Shortband no longer needs a telecom server.
     - type: Remove
       message: The shortband encryption key is no longer in the loadout menu.
-  id: 110021
+  id: 110043
   time: '2026-12-16T11:02:17.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1019
 - author: Zero-Keeper
@@ -13251,7 +13477,7 @@ Entries:
       message: >-
         Radios and telephones repeat colored speech in color instead of printing
         the tags.
-  id: 110022
+  id: 110044
   time: '2026-12-18T16:24:31.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1124
 - author: ImogenOC
@@ -13261,7 +13487,7 @@ Entries:
         Ships that climb straight off a planet and leave orbit no longer get
         stuck, unable to move or turn until they jump. THIS BUG BETTER STAY
         FUCKIN' DEAD.
-  id: 110023
+  id: 110045
   time: '2026-12-18T16:27:15.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1185
 - author: ImogenOC
@@ -13282,7 +13508,7 @@ Entries:
       message: >-
         Space mechs and their heavier guns now say in their descriptions what
         they can't do under gravity or aboard a ship.
-  id: 110024
+  id: 110046
   time: '2026-12-18T16:28:26.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1186
 - author: ImogenOC
@@ -13325,7 +13551,7 @@ Entries:
         to PDV access.
     - type: Tweak
       message: The Arkansaw has fire extinguishers.
-  id: 110025
+  id: 110047
   time: '2026-12-18T16:29:09.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1188
 - author: ImogenOC
@@ -13360,7 +13586,7 @@ Entries:
       message: >-
         The poisonous applicator fuel is now called nanite fuel, and the Synth
         guide is up to date.
-  id: 110026
+  id: 110048
   time: '2026-12-18T16:35:21.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1189
 - author: ImogenOC
@@ -13422,7 +13648,7 @@ Entries:
       message: The mess kit fits compact MODsuit storage.
     - type: Fix
       message: Fultons tell you why they won't lift something.
-  id: 110027
+  id: 110049
   time: '2026-12-18T16:41:03.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1190
 - author: ImogenOC
@@ -13447,7 +13673,7 @@ Entries:
       message: Surgery without gloves or a mask no longer poisons synthetic patients.
     - type: Fix
       message: Cable coils found on Hokkaido are used up like any other coil.
-  id: 110028
+  id: 110050
   time: '2026-12-18T16:46:09.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1195
 - author: ImogenOC
@@ -13556,7 +13782,7 @@ Entries:
       message: >-
         Fixed the character preview covering Markings controls after saving a
         custom body.
-  id: 110029
+  id: 110051
   time: '2026-12-18T18:31:43.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1202
 - author: Sushiburger
@@ -13615,7 +13841,7 @@ Entries:
         in ship fights.
     - type: Fix
       message: You no longer faint a second time just because the fire on you went out.
-  id: 110030
+  id: 110052
   time: '2026-12-18T22:34:02.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1198
 - author: ImogenOC
@@ -13721,7 +13947,7 @@ Entries:
         10 and lasts about six minutes. It still resists stuns at first.
     - type: Tweak
       message: The hellspawn on Fervidus shrugs off more bullets and slows down later.
-  id: 110031
+  id: 110053
   time: '2026-12-19T12:34:24.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1192
 - author: NEWSUI
@@ -13887,21 +14113,21 @@ Entries:
       message: >-
         Guidebook pages link the first mention of another page's title
         automatically. A guidebook setting turns this off.
-  id: 110032
+  id: 110054
   time: '2026-12-20T01:27:03.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1228
 - author: ImogenOC
   changes:
     - type: Tweak
       message: The guidebook's writing guide now teaches the Markdown page format.
-  id: 110033
+  id: 110055
   time: '2026-12-20T01:30:03.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1229
 - author: ImogenOC
   changes:
     - type: Tweak
       message: Guidebook pages are stored as Markdown. They read the same in game.
-  id: 110034
+  id: 110056
   time: '2026-12-20T01:33:23.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1230
 - author: ImogenOC
@@ -13916,7 +14142,7 @@ Entries:
       message: >-
         Each guidebook page asks whether it helped and has a button to report a
         problem with it.
-  id: 110035
+  id: 110057
   time: '2026-12-20T01:37:16.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1222
 - author: ImogenOC
@@ -13925,7 +14151,7 @@ Entries:
       message: >-
         You can suggest edits to guidebook pages in game. Approved edits go live
         for everyone at once.
-  id: 110036
+  id: 110058
   time: '2026-12-20T01:38:57.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1224
 - author: Happyowl93
@@ -13970,7 +14196,7 @@ Entries:
       message: >-
         Staff can join and leave the Mentor roster from the Mentoring page for
         testing.
-  id: 110037
+  id: 110059
   time: '2026-12-20T03:39:15.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/785
 - author: ImogenOC
@@ -14299,7 +14525,7 @@ Entries:
       message: >-
         Made the rare freezes of several seconds in the middle of a round less
         likely.
-  id: 110038
+  id: 110060
   time: '2026-12-22T04:45:50.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1265
 - author: ImogenOC
@@ -14308,14 +14534,14 @@ Entries:
       message: >-
         Wild xenonid weeds far from every player no longer weigh on the server.
         They look the same when you get there.
-  id: 110039
+  id: 110061
   time: '2026-12-22T04:46:00.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1266
 - author: ImogenOC
   changes:
     - type: Tweak
       message: Radar, collision warnings and decals cost the server less.
-  id: 110040
+  id: 110062
   time: '2026-12-22T04:46:10.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1268
 - author: ImogenOC
@@ -14332,7 +14558,7 @@ Entries:
       message: >-
         Players caught inside a moving ship's hull are freed again after 10
         seconds instead of 30.
-  id: 110041
+  id: 110063
   time: '2026-12-22T04:46:20.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1276
 - author: ImogenOC
@@ -14372,7 +14598,7 @@ Entries:
       message: >-
         Folded barricades are drawn under people, and progress bars above health
         bars.
-  id: 110042
+  id: 110064
   time: '2026-12-22T09:05:49.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1263
 - author: ImogenOC
@@ -14407,7 +14633,7 @@ Entries:
       message: >-
         Bodies spawned with Spawn here or an outfit command get their
         character's traits.
-  id: 110043
+  id: 110065
   time: '2026-12-22T09:05:57.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1267
 - author: ImogenOC
@@ -14430,7 +14656,7 @@ Entries:
         have the evidence.
     - type: Fix
       message: Ordinary encounters no longer appear in the Coda.
-  id: 110044
+  id: 110066
   time: '2026-12-22T09:06:04.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1279
 - author: ImogenOC
@@ -14465,7 +14691,7 @@ Entries:
       message: Director of Care now always needs 20 hours as a medic.
     - type: Fix
       message: Goblins can eat chocolate, onion and garlic.
-  id: 110045
+  id: 110067
   time: '2026-12-22T09:06:12.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1289
 - author: ImogenOC
@@ -14508,7 +14734,7 @@ Entries:
       message: Fleet licences need members from three different players.
     - type: Fix
       message: The MARSOC headset no longer hears the Caelestinus Security channel.
-  id: 110046
+  id: 110068
   time: '2026-12-22T09:06:20.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1291
 - author: ImogenOC
@@ -14582,7 +14808,7 @@ Entries:
       message: Mops no longer wash painted markings off ships.
     - type: Fix
       message: The loadout menu no longer lists the same mask twice.
-  id: 110047
+  id: 110069
   time: '2026-12-22T09:22:17.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1271
 - author: ImogenOC
@@ -14611,7 +14837,7 @@ Entries:
       message: Blast door frames can be rotated.
     - type: Fix
       message: The TSF Fracture's washroom has a shower.
-  id: 110048
+  id: 110070
   time: '2026-12-22T09:22:22.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1272
 - author: ImogenOC
@@ -14664,7 +14890,7 @@ Entries:
       message: >-
         The Mk.248 rocket and the hell locust deal the piercing damage they were
         meant to.
-  id: 110049
+  id: 110071
   time: '2026-12-22T12:02:57.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1273
 - author: ImogenOC
@@ -14687,7 +14913,7 @@ Entries:
         or slip.
     - type: Fix
       message: Rain wakes dehydrated space carp and animal cubes.
-  id: 110050
+  id: 110072
   time: '2026-12-22T12:03:06.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1280
 - author: ImogenOC
@@ -14747,7 +14973,7 @@ Entries:
       message: Coca and poppy crops have a higher minimum purity.
     - type: Tweak
       message: A crystallizer batch makes 8 plastitanium sheets.
-  id: 110051
+  id: 110073
   time: '2026-12-22T13:14:09.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1293
 - author: ImogenOC
@@ -14817,7 +15043,7 @@ Entries:
       message: Synths, IPCs and cyborgs can see their own radio channels.
     - type: Fix
       message: Company rank icons no longer hide job icons on HUDs.
-  id: 110052
+  id: 110074
   time: '2026-12-22T13:25:07.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1286
 - author: ImogenOC
@@ -14962,14 +15188,14 @@ Entries:
       message: Coda echo figures are less see-through.
     - type: Tweak
       message: The cortical borer role text is clearer about its rules.
-  id: 110053
+  id: 110075
   time: '2026-12-22T19:17:28.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1292
 - author: Balls2zawall
   changes:
     - type: Add
       message: Added 2 small berths to Anvilhold, and a shield as well.
-  id: 110054
+  id: 110076
   time: '2026-12-22T19:17:39.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1112
 - author: FurmanSak
@@ -14983,7 +15209,7 @@ Entries:
         The crew tracker points at a crewmate or faction member only while their
         suit sensors are set to coordinates. Your squad leader is always
         tracked.
-  id: 110055
+  id: 110077
   time: '2026-12-22T19:17:48.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1061
 - author: FurmanSak
@@ -14992,7 +15218,7 @@ Entries:
       message: >-
         A Crew Manifest button in the lobby lists the characters players have in
         the round, by faction.
-  id: 110056
+  id: 110078
   time: '2026-12-22T19:17:58.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1062
 - author: FurmanSak
@@ -15001,7 +15227,7 @@ Entries:
       message: >-
         Clicking a mark lamp on the drydock console now selects the refit tier
         to buy, so a line can go straight to a higher mark in one job.
-  id: 110057
+  id: 110079
   time: '2026-12-22T19:18:08.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1179
 - author: FurmanSak
@@ -15015,7 +15241,7 @@ Entries:
       message: >-
         Tap your PDA balance to see your bank ledger, with a tab for your
         company's ledger.
-  id: 110058
+  id: 110080
   time: '2026-12-22T19:18:19.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1066
 - author: ImogenOC
@@ -15040,7 +15266,7 @@ Entries:
       message: Cruise, Drive and Park stay visible on the cockpit's GUNS tab.
     - type: Tweak
       message: Examining a gun says when the gunnery server has no room for it.
-  id: 110059
+  id: 110081
   time: '2026-12-22T19:26:57.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1285
 - author: ImogenOC
@@ -15107,7 +15333,7 @@ Entries:
       message: >-
         Parts of a protected station rebuilt with a repair device are protected
         like the originals.
-  id: 110060
+  id: 110082
   time: '2026-12-22T22:15:40.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1311
 - author: ImogenOC
@@ -15132,7 +15358,7 @@ Entries:
       message: Civilian webbing and drop pouches can hold things.
     - type: Fix
       message: The guidebook's ship weapon tables and drug damage are correct.
-  id: 110061
+  id: 110083
   time: '2026-12-22T22:15:51.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1274
 - author: ImogenOC
@@ -15169,7 +15395,7 @@ Entries:
       message: MOD plasma cores take fuel-grade plasma.
     - type: Fix
       message: Armbands fit armband slots, and toeless jackboots hold a knife.
-  id: 110062
+  id: 110084
   time: '2026-12-22T22:16:02.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1288
 - author: ImogenOC
@@ -15190,7 +15416,7 @@ Entries:
       message: Under Clothing visibility setting for anatomy.
     - type: Tweak
       message: Naga tails hide the legs and slither.
-  id: 110063
+  id: 110085
   time: '2026-12-22T22:16:11.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1299
 - author: ImogenOC
@@ -15205,7 +15431,7 @@ Entries:
       message: Pomegranates you can grow and juice.
     - type: Add
       message: Nineteen new bar drinks.
-  id: 110064
+  id: 110086
   time: '2026-12-22T22:16:20.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1312
 - author: ImogenOC
@@ -15220,7 +15446,7 @@ Entries:
       message: >-
         The Bench no longer counts switching to a richer character as income
         when it collects a debt.
-  id: 110065
+  id: 110087
   time: '2026-12-22T22:16:28.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1319
 - author: ImogenOC
@@ -15230,7 +15456,7 @@ Entries:
         Photos and feedback report screenshots show no anatomy and keep
         undergarments on, whatever the photographer's settings. Photos already
         in albums stay as they are.
-  id: 110066
+  id: 110088
   time: '2026-12-22T22:16:37.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1318
 - author: FurmanSak
@@ -15359,7 +15585,7 @@ Entries:
       message: Swapping to a cyborg's RCD module stalls the game less.
     - type: Fix
       message: A cyborg module that lost an item while put away opens again.
-  id: 110067
+  id: 110089
   time: '2026-12-23T03:02:50.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1314
 - author: ImogenOC
@@ -15378,7 +15604,7 @@ Entries:
       message: >-
         NPCs spawned with a ship or site no longer ignore nearby ammo, medicine
         and tools for two minutes if they look for them straight away.
-  id: 110068
+  id: 110090
   time: '2026-12-23T03:24:05.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1211
 - author: FurmanSak
@@ -15391,7 +15617,7 @@ Entries:
         while either is selected.
     - type: Tweak
       message: Emoji can't be sent in in-character chat, radio, emotes or dead chat.
-  id: 110069
+  id: 110091
   time: '2026-12-23T03:24:14.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1064
 - author: ImogenOC
@@ -15499,7 +15725,7 @@ Entries:
   changes:
     - type: Tweak
       message: The button that confirms deleting a character is locked for 3 seconds.
-  id: 110070
+  id: 110092
   time: '2026-12-23T06:56:05.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1332
 - author: ImogenOC
@@ -15535,7 +15761,7 @@ Entries:
       message: >-
         A chat message with nothing but emoji, where they aren't allowed, comes
         back to your chat box instead of vanishing.
-  id: 110071
+  id: 110093
   time: '2026-12-23T07:06:50.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1336
 - author: ImogenOC
@@ -15607,7 +15833,7 @@ Entries:
       message: >-
         Admins have a new smite, Shake ship, that throws loose items and people
         around a ship for six seconds.
-  id: 110072
+  id: 110094
   time: '2026-12-23T10:08:28.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1331
 - author: ImogenOC
@@ -15616,7 +15842,7 @@ Entries:
       message: >-
         People standing behind or beside a billiards table are now drawn under
         it.
-  id: 110073
+  id: 110095
   time: '2026-12-23T10:08:36.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1342
 - author: ImogenOC
@@ -15643,7 +15869,7 @@ Entries:
       message: >-
         The guide says how fast Slime People and Vox heal by themselves, and
         where it stops.
-  id: 110074
+  id: 110096
   time: '2026-12-23T10:08:46.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1346
 - author: ImogenOC
@@ -15709,7 +15935,7 @@ Entries:
       message: >-
         The Scarab, Vrakritatat, Arkansaw and Skelraak cost 2,100 more, for the
         cyborg aboard.
-  id: 110075
+  id: 110097
   time: '2026-12-23T11:58:48.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1317
 - author: ImogenOC
@@ -15873,7 +16099,7 @@ Entries:
       message: >-
         Hull Burner, an ill-advised module. Heat never overloads the shield.
         Heat the ship can't hold melts its walls and starts fires instead.
-  id: 110076
+  id: 110098
   time: '2026-12-23T14:56:33.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1344
 - author: Stalkeros2
@@ -15916,7 +16142,7 @@ Entries:
       message: >-
         New Canines get names of their own, and Canines have their own words in
         chat.
-  id: 110077
+  id: 110099
   time: '2026-12-23T15:06:55.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1351
 - author: ImogenOC
@@ -15942,7 +16168,7 @@ Entries:
       message: >-
         Feroxi can offer a swimmer their fin. Whoever accepts is towed without
         tiring, and can let go at any time.
-  id: 110078
+  id: 110100
   time: '2026-12-23T15:07:04.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1360
 - author: ImogenOC
@@ -15969,7 +16195,7 @@ Entries:
       message: >-
         Slime People can set fruit, bread and cooked meat in jelly inside their
         body.
-  id: 110079
+  id: 110101
   time: '2026-12-23T15:07:14.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1362
 - author: ImogenOC
@@ -16054,14 +16280,14 @@ Entries:
       message: >-
         Dionas wake up as their nymph again when their body comes apart, and no
         longer end up without one.
-  id: 110080
+  id: 110102
   time: '2026-12-24T07:39:13.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1387
 - author: ImogenOC
   changes:
     - type: Fix
       message: A sold ship counts as gone as soon as it is paid for.
-  id: 110081
+  id: 110103
   time: '2026-12-24T07:39:21.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1381
 - author: ImogenOC
@@ -16080,7 +16306,7 @@ Entries:
         human.
     - type: Tweak
       message: Felinids can take the Thieving trait.
-  id: 110082
+  id: 110104
   time: '2026-12-24T07:39:29.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1382
 - author: ImogenOC
@@ -16089,7 +16315,7 @@ Entries:
       message: >-
         Cybernetic hands stay off until an EMP wears off. They used to work
         again almost at once.
-  id: 110083
+  id: 110105
   time: '2026-12-24T07:39:37.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1380
 - author: ImogenOC
@@ -16116,7 +16342,7 @@ Entries:
       message: The character creator shows the Canine's description again.
     - type: Fix
       message: Corrected the race guides and character creator summaries.
-  id: 110084
+  id: 110106
   time: '2026-12-24T07:39:45.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1341
 - author: ImogenOC
@@ -16145,7 +16371,7 @@ Entries:
       message: Ships docked at a station no longer block your jump.
     - type: Fix
       message: Cobwebs and wooden barricades on Central can be broken.
-  id: 110085
+  id: 110107
   time: '2026-12-24T07:39:53.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1284
 - author: ImogenOC
@@ -16180,7 +16406,7 @@ Entries:
         module.
     - type: Tweak
       message: An empty cyborg gripper hand says what it takes.
-  id: 110086
+  id: 110108
   time: '2026-12-24T07:40:02.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1340
 - author: ImogenOC
@@ -16231,7 +16457,7 @@ Entries:
       message: >-
         Goblins can dig to the bottom of toilets and disposal units for things
         thrown out by mistake.
-  id: 110087
+  id: 110109
   time: '2026-12-24T07:40:18.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1372
 - author: ImogenOC
@@ -16300,7 +16526,7 @@ Entries:
         Tajaran night vision is a clear silver picture without goggle lenses.
         While it is on, their eyes shine in other people's light and flashes
         blind them for half as long again.
-  id: 110088
+  id: 110110
   time: '2026-12-24T10:29:30.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1353
 - author: ImogenOC
@@ -16319,7 +16545,7 @@ Entries:
         who agrees. It makes both of them comfortable.
     - type: Add
       message: Felinids can push small items off tables. Everyone near sees who did it.
-  id: 110089
+  id: 110111
   time: '2026-12-24T10:29:39.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1356
 - author: ImogenOC
@@ -16351,7 +16577,7 @@ Entries:
         outside.
     - type: Fix
       message: Lasers and wide swings no longer hit whoever rides on your shoulders.
-  id: 110090
+  id: 110112
   time: '2026-12-24T10:29:49.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1364
 - author: ImogenOC
@@ -16372,7 +16598,7 @@ Entries:
       message: >-
         Chitzite crumbles after 10 minutes, gives off less radiation, and no
         longer irradiates people it hits.
-  id: 110091
+  id: 110113
   time: '2026-12-24T10:30:01.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1367
 - author: ImogenOC
@@ -16396,7 +16622,7 @@ Entries:
       message: >-
         Felionoids rumble, growl, chuff and purr when they speak. The mews and
         meows are still in the emote menu.
-  id: 110092
+  id: 110114
   time: '2026-12-24T10:30:10.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1370
 - author: ImogenOC
@@ -16421,7 +16647,7 @@ Entries:
       message: An oven no longer burns clothes along with whatever is in their pockets.
     - type: Fix
       message: Moths can eat hooded winter coats.
-  id: 110093
+  id: 110115
   time: '2026-12-24T10:37:22.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1355
 - author: ImogenOC
@@ -16444,7 +16670,7 @@ Entries:
         back limbs.
     - type: Tweak
       message: Spider webs no longer slow Arachnids.
-  id: 110094
+  id: 110116
   time: '2026-12-24T10:44:07.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1371
 - author: ImogenOC
@@ -16457,7 +16683,7 @@ Entries:
         does a fight you were already in when you arrived.
     - type: Add
       message: Radars mark ships that Central has warned or has under tow.
-  id: 110095
+  id: 110117
   time: '2026-12-24T11:10:37.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1385
 - author: ImogenOC
@@ -16510,7 +16736,7 @@ Entries:
       message: >-
         Vox can scratch a favour they owe into a steel token and bite it in half
         once it is paid.
-  id: 110096
+  id: 110118
   time: '2026-12-24T12:03:05.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1365
 - author: ImogenOC
@@ -16540,7 +16766,7 @@ Entries:
       message: An open laws window shows new laws as soon as they are set.
     - type: Tweak
       message: The laws window says so when an AI or cyborg has no laws.
-  id: 110097
+  id: 110119
   time: '2026-12-24T12:03:55.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1379
 - author: ImogenOC
@@ -16569,7 +16795,7 @@ Entries:
       message: >-
         Ramstick snacks for Protogens, from the autolathe. Everyone else hurts
         their teeth on them.
-  id: 110098
+  id: 110120
   time: '2026-12-24T12:08:10.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1368
 - author: ImogenOC
@@ -16620,7 +16846,7 @@ Entries:
       message: >-
         An autodoc built from its board or a flatpack is a working autodoc
         again, not a dead medical scanner.
-  id: 110099
+  id: 110121
   time: '2026-12-24T15:07:15.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1333
 - author: ImogenOC
@@ -16649,7 +16875,7 @@ Entries:
       message: >-
         Allergy severities, Party Starter and autosurgeons explain themselves
         better.
-  id: 110100
+  id: 110122
   time: '2026-12-24T15:17:21.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1396
 - author: ImogenOC
@@ -16735,7 +16961,7 @@ Entries:
       message: >-
         A gunner who is stunned, cuffed or dead can no longer fire a ship's
         guns.
-  id: 110101
+  id: 110123
   time: '2026-12-24T16:34:18.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1401
 - author: ImogenOC
@@ -16765,7 +16991,7 @@ Entries:
       message: >-
         The bio-augment abilities Spine glands, Corrosive secretion and Blood
         boil only work in the open, like the others.
-  id: 110102
+  id: 110124
   time: '2026-12-24T16:49:56.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1399
 - author: ImogenOC
@@ -16787,7 +17013,7 @@ Entries:
         can't be sold as it is.
     - type: Add
       message: The chassis panel has a FITTINGS tab for Synths.
-  id: 110103
+  id: 110125
   time: '2026-12-24T16:55:18.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1383
 - author: ImogenOC
@@ -16832,7 +17058,7 @@ Entries:
         page a round and can ask others to sign it.
     - type: Tweak
       message: Skrell suffocate as fast as a human, no longer twice as fast.
-  id: 110104
+  id: 110126
   time: '2026-12-24T17:09:57.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1378
 - author: ImogenOC
@@ -16841,7 +17067,7 @@ Entries:
       message: Thalers have their own sign, Þ, in place of the dollar sign.
     - type: Fix
       message: Text that still said spesos says thalers.
-  id: 110105
+  id: 110127
   time: '2026-12-24T17:27:34.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1403
 - author: ImogenOC
@@ -16939,7 +17165,7 @@ Entries:
         with a docking port at the front. The short one reaches four tiles
         (12,000), the long one eight (28,000). Both are sold at the flatpack
         vendors, and their boards print after Shuttlecraft research.
-  id: 110106
+  id: 110128
   time: '2026-12-24T20:17:52.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1384
 - author: ImogenOC
@@ -16950,7 +17176,7 @@ Entries:
         players' ships, marked (L) on radar. They can still shoot at them.
     - type: Tweak
       message: Conflict Rule 6 now forbids boarding a new player's ship uninvited.
-  id: 110107
+  id: 110129
   time: '2026-12-24T20:22:48.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1410
 - author: ImogenOC
@@ -17061,7 +17287,7 @@ Entries:
       message: >-
         Someone with the same channel in their headset and in their body no
         longer gets every line twice.
-  id: 110108
+  id: 110130
   time: '2026-12-24T21:09:35.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1415
 - author: ImogenOC
@@ -17135,7 +17361,7 @@ Entries:
       message: >-
         Menu entries, buttons and alert names added in the last week use the
         same capitalization as the rest of the interface.
-  id: 110109
+  id: 110131
   time: '2026-12-24T22:59:55.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1402
 - author: ImogenOC
@@ -17407,7 +17633,7 @@ Entries:
       message: >-
         Leaving with the Disconnect or Quit button no longer gives you slower
         downloads the next time you join.
-  id: 110110
+  id: 110132
   time: '2026-12-25T23:07:25.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1439
 - author: ImogenOC
@@ -17444,7 +17670,7 @@ Entries:
       message: >-
         Fixed a server freeze that could happen while a Diona that has become a
         room, or a Xenonid using resin whisper, had a window open.
-  id: 110111
+  id: 110133
   time: '2026-12-26T03:07:28.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1446
 - author: GalacticCoalitionOps
@@ -17453,7 +17679,7 @@ Entries:
       message: >-
         Reworded 4 lines of in-game text (_WG/AHelpTickets, reagents,
         _WG/Streets and identity). Written by moonridden and macaronicritter.
-  id: 110112
+  id: 110134
   time: '2026-12-26T03:07:54.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1444
 - author: Erol509
