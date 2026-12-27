@@ -177,11 +177,12 @@ itself, the gripper, carried mech gear, harpoon guns, rope and anchor eyes, modu
   with the ship or drone it was over is replaced at the core. A client drops an eye it hasn't been sent for five minutes
   (`net.pvs_evict_seconds`), such as during a long feed, and gets it back as a new entity; the system sends the movement
   relay again as the AI returns to it, or the client stops predicting the eye and it snaps about. The eye isn't saved with a ship, and neither is anything that
-  points at it (`WGAiSaveSystem`), so the core of a used ship gets a new one. The eye isn't an entry in its own AI's right-click menu (`WGAiOwnEyeSystem`).
-- **A loose core** (`WGAiCoreLooseSystem`): unbolting a core takes its eye away and ends what the AI was doing through the
+  points at it (`WGAiSaveSystem`), so the core of a used ship gets a new one. An AI that takes a cyborg lets go of the
+  helm, and one that got a new eye while it held the helm moves that eye afterwards. The eye isn't an entry in its own AI's right-click menu (`WGAiOwnEyeSystem`).
+- **A loose core** (`WGAiCoreLooseSystem`): unwrenching a core takes its eye away and ends what the AI was doing through the
   ship: the helm, a camera feed, a hologram and its open windows. It then looks out of the core itself, 3.5 tiles far
   (`WGNearSight`) with walls in the way, on any ship or in space, and works nothing. An AI out in a cyborg stays there, and can
-  come back. Bolted down, the core gets a new eye where it stands. A core without power is treated the same.
+  come back. Wrenched down, the core gets a new eye where it stands. A core without power is treated the same.
 - **Consoles**: the drydock consoles and terminal, and the TSFMC and PDV station administration consoles, take an AI
   under the company, access and payment rules a person meets there. On a commanded ship the terminal takes only those with standing there. The mobile
   drydock console has an AI wire, and cutting one closes the window an AI has open. An AI works machines on its core's
@@ -236,7 +237,7 @@ itself, the gripper, carried mech gear, harpoon guns, rope and anchor eyes, modu
 
 `WGAiCoreTest` covers reopening, leaving and closing a core, the borg exception, the profile name, the borg link, a core
 destroyed under a borg-bound AI, the overwatch view and the chassis company. `WGAiEyeTest` covers the replaced eye, the relay
-sent again, a borg on another planet layer and the holograms, `WGAiCoreMoveTest` a core that is moved, `WGAiConsoleTest` the consoles, whose hulls an AI may break
+sent again, a borg on another planet layer and the holograms, `WGAiHelmTest` the eye after the helm, `WGAiCoreMoveTest` a core that is moved, `WGAiConsoleTest` the consoles, whose hulls an AI may break
 and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms, and `WGAiBankTest` the account.
 
 <!-- WOLFGATE-GENERATED START -->
@@ -362,6 +363,7 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiDoorTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiDoorTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiEyeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiEyeTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiFaultsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiFaultsTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiHelmTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiHelmTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiLeaveTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiLeaveTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiShipCyborgTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiShipCyborgTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiSystemsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiSystemsTest.cs)
@@ -414,8 +416,9 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
   - off a grid this was a black screen; now it is what is near the core, with static round it
 - [`Content.Server.Database/Model.cs`](../../../Content.Server.Database/Model.cs): what examining the character shows while they play a cyborg; empty for none.
 - [`Content.Server/_CorvaxNext/Silicons/Borgs/AiRemoteControlSystem.cs`](../../_CorvaxNext/Silicons/Borgs/AiRemoteControlSystem.cs)
-  - a core that is unbolted or without power works nothing
+  - a core that is loose or without power works nothing
   - a borg the AI already controlled stays reachable off the core's grid
+  - the AI lets go of the helm, or its core goes on flying the ship
   - named first, so what hears the player arrive in the cyborg can tell that an AI drives it
   - lets this AI reconnect once the borg leaves the grid
   - list linked borgs off the core's grid too
@@ -489,15 +492,17 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
 - [`Content.Shared/Mech/EntitySystems/SharedMechSystem.cs`](../../../Content.Shared/Mech/EntitySystems/SharedMechSystem.cs): a cyborg's empty gripper hand counts as freed, but can't be dropped and logged an error
 - [`Content.Shared/Preferences/HumanoidCharacterProfile.cs`](../../../Content.Shared/Preferences/HumanoidCharacterProfile.cs)
 - [`Content.Shared/Roles/SharedRoleSystem.cs`](../../../Content.Shared/Roles/SharedRoleSystem.cs): a subverted silicon's role comes off as its mind leaves, when the mind has no body yet or never gets one
-- [`Content.Shared/Shuttles/Systems/SharedShuttleConsoleSystem.cs`](../../../Content.Shared/Shuttles/Systems/SharedShuttleConsoleSystem.cs): the state that ends the piloting on a client also takes the pause off and sends the relay
+- [`Content.Shared/Shuttles/Systems/SharedShuttleConsoleSystem.cs`](../../../Content.Shared/Shuttles/Systems/SharedShuttleConsoleSystem.cs)
+  - the state that ends the piloting on a client also takes the pause off and sends the relay
+  - a relay set during the piloting, such as to an AI's new eye, replaces the paused one
 - [`Content.Shared/Silicons/StationAi/SharedStationAiSystem.Airlock.cs`](../../../Content.Shared/Silicons/StationAi/SharedStationAiSystem.Airlock.cs): everyone near the door hears a buzz a second before it is live, and switching it off by then stops it
 - [`Content.Shared/Silicons/StationAi/SharedStationAiSystem.cs`](../../../Content.Shared/Silicons/StationAi/SharedStationAiSystem.cs)
-  - a core that is unbolted or without power works nothing
+  - a core that is loose or without power works nothing
   - an AI looking out of its core sees a few tiles round it, on a ship or off
   - a hologram clicks as far as it sees; WGSees also holds the lock on the vision's one set of buffers
   - without an eye the AI looks out of its core, not at a deleted eye
   - a hologram deleted with its grid or drone sends the new eye to the core instead of throwing
-  - an unbolted core sends no eye out
+  - a loose core sends no eye out
   - the core hears when its eye is deleted
   - the AI doesn't go on looking through an eye that is deleted
   - the eye and the hologram go by the AI's name

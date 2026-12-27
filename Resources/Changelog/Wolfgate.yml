@@ -18177,3 +18177,99 @@ Entries:
   id: 110148
   time: '2026-12-27T08:52:11.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1454
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        As a ghost you can hide another player from yourself. Right-click them,
+        or their name in the ghost menu, and pick Hide This Player. Only staff
+        can undo it.
+    - type: Add
+      message: >-
+        The ghost menu's settings list whom you hid, with a button that asks
+        staff to undo it.
+    - type: Add
+      message: >-
+        Staff have a Hidden Players panel with whom players hid from their
+        ghosts and their requests to undo it. Open it from the admin menu or
+        with ghosthides.
+  id: 110149
+  time: '2026-12-27T12:46:45.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1486
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        AI cores have a power cell that runs them for about 30 minutes without
+        ship power. Open the panel with a screwdriver to swap it.
+    - type: Add
+      message: >-
+        AIs start with their core bolted to the floor, and can switch the bolts
+        off and on from the core or a cyborg.
+    - type: Add
+      message: >-
+        AI cores can be unwrenched and moved while their bolts are off or nobody
+        is in them. Station cores also need their faction's access.
+    - type: Tweak
+      message: >-
+        AI cores need power. Without any, the AI sleeps until power or a charged
+        cell wakes it.
+    - type: Tweak
+      message: An EMP puts an AI to sleep while the pulse lasts.
+  id: 110150
+  time: '2026-12-27T12:46:49.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1487
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: Ship lasers no longer hit the ship that fires them.
+    - type: Fix
+      message: Drydocks record APCs and wall substations you built yourself.
+    - type: Fix
+      message: A ship AI can move its eye again after returning from a cyborg.
+    - type: Fix
+      message: Your view moves while you are plugged into a helm.
+  id: 110151
+  time: '2026-12-27T20:47:58.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1489
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: You can carry someone again after the body you carried was deleted.
+    - type: Fix
+      message: Synthetic bodies keep the radio keys from their loadout.
+    - type: Fix
+      message: Chameleon items taken out of a safety deposit box list their disguises.
+    - type: Fix
+      message: Mentor Help plays its alert sound.
+  id: 110152
+  time: '2026-12-27T20:48:08.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1490
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: Renaming a ship no longer drops a long serial such as MIL-SRP-833.
+    - type: Fix
+      message: >-
+        An escorted freighter finishes its run once its raiders are beaten, and
+        the contract pays.
+  id: 110153
+  time: '2026-12-27T20:48:19.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1492
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: A kettle with leftover powder in it pours again.
+    - type: Fix
+      message: Punk Infoshades sit inside their cells in a bag.
+    - type: Fix
+      message: The weighing platform can be unwrenched, moved and destroyed.
+    - type: Fix
+      message: >-
+        An EMP on cybernetic eyes no longer takes away a species' own night
+        vision.
+    - type: Fix
+      message: Geiger counter clicks stop when you leave your body.
+  id: 110154
+  time: '2026-12-27T20:48:30.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1493
