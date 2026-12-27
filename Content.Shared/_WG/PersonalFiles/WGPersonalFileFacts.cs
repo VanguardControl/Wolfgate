@@ -84,12 +84,13 @@ public static class WGPersonalFileFacts
         }
     }
 
+    /// <summary>The names of a character's traits, or of their allergies. An adult trait is never named.</summary>
     private static List<string> TraitNames(HumanoidCharacterProfile profile, IPrototypeManager proto, bool allergies)
     {
         var names = new List<string>();
         foreach (var id in profile.TraitPreferences)
         {
-            if (proto.TryIndex(id, out var trait) && trait.Category == Allergies == allergies)
+            if (proto.TryIndex(id, out var trait) && !trait.WgAdult && trait.Category == Allergies == allergies)
                 names.Add(Loc.GetString(trait.Name));
         }
 

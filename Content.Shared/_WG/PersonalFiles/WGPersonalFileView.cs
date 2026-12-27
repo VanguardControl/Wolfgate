@@ -62,7 +62,7 @@ public enum WGPersonalFileResult : byte
     /// <summary>Asked too often.</summary>
     TooFast,
 
-    /// <summary>The player has kept as many entries as a file holds.</summary>
+    /// <summary>The player has kept as many entries as a file holds, or enough was written in it this round.</summary>
     Full,
 
     /// <summary>The card doesn't open this part.</summary>

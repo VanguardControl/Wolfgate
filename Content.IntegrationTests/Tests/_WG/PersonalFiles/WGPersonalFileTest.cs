@@ -38,6 +38,7 @@ public sealed class WGPersonalFileTest
     private static readonly ProtoId<WGFileSidePrototype> Federation = "WGFileSideFederation";
     private static readonly ProtoId<WGFileSidePrototype> Dynasty = "WGFileSideDynasty";
     private static readonly ProtoId<WGFileSidePrototype> Union = "WGFileSideUnion";
+    private static readonly ProtoId<WGFileSidePrototype> Astraeus = "WGFileSideAstraeus";
     private static readonly ProtoId<WGFileSidePrototype> Station = "WGFileSideCaelestinus";
 
     [TestPrototypes]
@@ -262,13 +263,14 @@ public sealed class WGPersonalFileTest
         var stored = await Stored(pair, slot, file => file.File != null);
         Assert.That(WGPersonalFileRows.FromRow(stored.File).Matches(Written()), "The file that waited was lost or changed.");
 
-        await db.AddPersonalFileEntryAsync(Entry(stored.ProfileId, "a note"));
+        var entry = await db.AddPersonalFileEntryAsync(Entry(stored.ProfileId, "a note"));
         await db.SaveCharacterSlotAsync(user, null, slot);
-        Assert.That(await db.GetPersonalFileAsync(user.UserId, slot), Is.Null, "The file outlived its character.");
+        Assert.That(await db.SetPersonalFileEntryStateAsync(entry, WGFileEntryState.Kept), Is.Null, "The entry outlived its character.");
 
         await db.SaveCharacterSlotAsync(user, Character("Somebody Else"), slot);
         var next = await db.GetPersonalFileAsync(user.UserId, slot);
-        Assert.That(next!.File, Is.Null, "The next character in the slot got the file of the one before.");
+        Assert.That(next!.ProfileId, Is.Not.EqualTo(stored.ProfileId), "The next character took over the row of the one before.");
+        Assert.That(next.File, Is.Null, "The next character in the slot got the file of the one before.");
         Assert.That(next.Entries, Is.Empty, "The next character in the slot got the entries of the one before.");
         await pair.CleanReturnAsync();
     }
@@ -299,7 +301,9 @@ public sealed class WGPersonalFileTest
         await using var pair = await PoolManager.GetServerClient(Settings);
         var map = await pair.CreateTestMap();
         await NewCharacter(pair);
-        await SaveFile(pair, Slot, Name, Written());
+        var written = Written();
+        written.Sides = new() { Dynasty, Union, Astraeus, Station };
+        await SaveFile(pair, Slot, Name, written);
         await Stored(pair, Slot, file => file.File != null);
         var file = await Arrive(pair, map, "TSF");
 
@@ -308,7 +312,8 @@ public sealed class WGPersonalFileTest
             var entMan = pair.Server.EntMan;
             var files = entMan.System<WGPersonalFileSystem>();
             Assert.That(file.Home, Is.EqualTo(Federation));
-            Assert.That(file.Copies.Keys, Is.EquivalentTo(new[] { Federation, Dynasty }), "The file is held by the wrong sides.");
+            Assert.That(file.Copies.Keys, Is.EquivalentTo(new[] { Federation, Dynasty, Union, Astraeus, Station }), "The file is held by the wrong sides.");
+            Assert.That(file.Copies.Values.Any(copy => copy.Written!.Texts.ContainsKey(WGFileKind.Private)), Is.False, "The round holds the Private part.");
 
             var everything = pair.Server.ProtoMan.EnumeratePrototypes<AccessLevelPrototype>().Select(level => level.ID).ToArray();
             var ghost = entMan.SpawnAttachedTo("MobObserver", map.GridCoords);
@@ -321,16 +326,20 @@ public sealed class WGPersonalFileTest
             var readers = new (string Who, EntityUid Uid, (ProtoId<WGFileSidePrototype> Side, WGFileKind Kind)[] May)[]
             {
                 ("a stranger", Person(entMan, map), []),
-                ("a marine", Reader(entMan, map, "TsfInfantry", "Tsfmc", "Brig"), []),
+                ("a marine", Reader(entMan, map, "Deputy", "Tsfmc", "Brig"), []),
+                ("a marine of MARSOC", Reader(entMan, map, "TsfMarsoc", "Tsfmc", "TsfmcArmory"), []),
                 ("a marine medic", Reader(entMan, map, "Brigmedic", "Tsfmc"), [(Federation, medical)]),
                 ("a forged medic's title", Reader(entMan, map, "Brigmedic", "Maintenance"), []),
                 ("a marine officer", Reader(entMan, map, "SeniorOfficer", "Tsfmc", "TsfmcArmory"), [(Federation, security)]),
                 ("the Colonel", Reader(entMan, map, "Sheriff", "Tsfmc", "TsfmcColonel"), [(Federation, personnel), (Federation, medical), (Federation, security)]),
                 ("a Dynasty medic", Reader(entMan, map, "WGPdvJarrah", "PDV"), [(Dynasty, medical)]),
                 ("a Dynasty officer", Reader(entMan, map, "PDVDenasvar", "PDV", "PDVCommand"), [(Dynasty, personnel), (Dynasty, security)]),
-                ("a Union commissar", Reader(entMan, map, "USSPCommissar", "USSP", "USSPHigh", "USSPCommand"), []),
-                ("a station medic", Reader(entMan, map, "MdMedic", "Caelestinus"), []),
-                ("a Judge", Reader(entMan, map, "SecurityGuard", "Caelestinus", "Mercenary"), []),
+                ("a Union commissar", Reader(entMan, map, "USSPCommissar", "USSP", "USSPHigh", "USSPCommand"), [(Union, personnel), (Union, medical), (Union, security)]),
+                ("a Union sergeant", Reader(entMan, map, "USSPSergeant", "USSP", "USSPHigh"), [(Union, medical), (Union, security)]),
+                ("an Astraeus researcher", Reader(entMan, map, "WGAsfFieldResearcher", "WGAsf", "WGAsfBridge"), [(Astraeus, medical)]),
+                ("an Astraeus enforcer", Reader(entMan, map, "WGAsfEnforcer", "WGAsf", "WGAsfBridge", "WGAsfSecurity"), [(Astraeus, security)]),
+                ("a station medic", Reader(entMan, map, "MdMedic", "Caelestinus"), [(Station, medical)]),
+                ("a Judge", Reader(entMan, map, "SecurityGuard", "Caelestinus", "Mercenary"), [(Station, security)]),
                 ("a ghost", ghost, []),
                 ("an AI", ai, []),
             };
@@ -339,7 +348,7 @@ public sealed class WGPersonalFileTest
             {
                 foreach (var (who, uid, may) in readers)
                 {
-                    foreach (var side in new[] { Federation, Dynasty, Union, Station })
+                    foreach (var side in new[] { Federation, Dynasty, Union, Astraeus, Station })
                     {
                         foreach (var kind in WGPersonalFileRules.Kinds)
                         {
@@ -428,6 +437,57 @@ public sealed class WGPersonalFileTest
         await Until(pair, () => Task.FromResult(file.Copies[Federation].Entries.All(entry => entry.Id != 0)), "the entries to get their numbers");
         Assert.That(await Run(pair, () => files.StaffSetEntryAsync(first.Id, true, "test")));
         await server.WaitAssertion(() => Assert.That(file.Copies[Federation].Entries.Select(entry => entry.Text), Is.EqualTo(new[] { "note 2", "note 3" })));
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task OneFileTakesOnlySoMuchInARound()
+    {
+        await using var pair = await PoolManager.GetServerClient(Settings);
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        await NewCharacter(pair);
+        var file = await Arrive(pair, map, "TSF");
+        await server.WaitAssertion(() =>
+        {
+            var files = server.System<WGPersonalFileSystem>();
+            var medic = Reader(server.EntMan, map, "Brigmedic", "Tsfmc");
+            for (var i = 0; i < WGPersonalFileRules.MaxEntriesInRound; i++)
+            {
+                Assert.That(files.AddEntry(medic, file, WGFileEntryKind.MedicalNote, Federation, $"note {i}"), Is.EqualTo(WGPersonalFileResult.Done));
+            }
+
+            Assert.That(files.AddEntry(medic, file, WGFileEntryKind.MedicalNote, Federation, "one more"), Is.EqualTo(WGPersonalFileResult.Full));
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A file parked for a character whose name doesn't fit isn't a way around the lock.</summary>
+    [Test]
+    public async Task ALockHoldsForAFileThatWaits()
+    {
+        await using var pair = await PoolManager.GetServerClient(Settings);
+        var files = pair.Server.System<WGPersonalFileSystem>();
+        var map = await pair.CreateTestMap();
+        await NewCharacter(pair);
+        await Run(pair, async () =>
+        {
+            await files.StaffLockAsync(pair.Player!.UserId, true, "test");
+            return true;
+        });
+        await SaveFile(pair, Slot, "Another Name", Written());
+        var file = await Arrive(pair, map, "TSF");
+        Assert.That(file.Copies[Federation].Written!.Texts, Is.Empty, "A locked player's text reached the round.");
+
+        // The character's next save has another try at the file, and is refused.
+        await SaveCharacter(pair, Slot, Character());
+        Assert.That((await OwnFile(pair, Slot)).File!.Texts, Is.Empty, "The file still waits.");
+        Assert.That((await Stored(pair, Slot, _ => true)).File, Is.Null, "A locked player's file was written.");
+        await Run(pair, async () =>
+        {
+            await files.StaffLockAsync(pair.Player!.UserId, false, "test");
+            return true;
+        });
         await pair.CleanReturnAsync();
     }
 
@@ -559,7 +619,9 @@ public sealed class WGPersonalFileTest
         });
         Assert.That((await OwnFile(pair, Slot)).Locked, "The player isn't told of the lock.");
         await SaveFile(pair, Slot, Name, Written());
-        await pair.RunTicksSync(30);
+
+        // The player's work is done in order, so an answer to this comes after the save was dealt with.
+        await OwnFile(pair, Slot);
         Assert.That((await Stored(pair, Slot, _ => true)).File!.Medical, Is.Empty, "A locked file was written.");
 
         // Neither a new character nor deleting the old one is a way around it.
@@ -567,7 +629,7 @@ public sealed class WGPersonalFileTest
         var slot = await FreeSlot(pair);
         await SaveCharacter(pair, slot, Character("Fresh Start"));
         await SaveFile(pair, slot, "Fresh Start", Written());
-        await pair.RunTicksSync(30);
+        await OwnFile(pair, slot);
         Assert.That((await Stored(pair, slot, _ => true)).File, Is.Null, "A locked player wrote a file for a new character.");
 
         await Run(pair, async () =>

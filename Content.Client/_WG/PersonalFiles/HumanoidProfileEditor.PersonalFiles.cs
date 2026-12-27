@@ -12,22 +12,38 @@ public sealed partial class HumanoidProfileEditor
     /// </summary>
     public WGPersonalFileData? PersonalFileDraft { get; private set; }
 
+    /// <summary>Whether an export takes the Private part along. The player ticks it for each export they want it in.</summary>
+    public bool ExportPrivateNotes { get; set; }
+
     /// <summary>Takes over the file that came with an import. An import without one leaves the saved file alone.</summary>
     private void ImportPersonalFile(WGPersonalFileData? file)
     {
         PersonalFileDraft = file;
     }
 
-    /// <summary>The file for an export: the unsaved one, else the one the server has. Null, with a log line, when it can't be read.</summary>
+    /// <summary>
+    /// The file for an export: the unsaved one, else the one the server has. Null, with a log line, when it can't be read. Players
+    /// pass exports on, so the Private part only goes along when they ask for it.
+    /// </summary>
     private async Task<WGPersonalFileData?> ExportedPersonalFile()
     {
         if (PersonalFileDraft != null || CharacterSlot is not { } slot)
-            return PersonalFileDraft;
+            return ForExport(PersonalFileDraft);
 
         var answer = await _entManager.System<WGPersonalFileSystem>().Ask(slot);
         if (answer?.File == null)
             _sawmill.Warning($"Exporting slot {slot} without its personal file: {answer?.Result}");
 
-        return answer?.File;
+        return ForExport(answer?.File);
+    }
+
+    private WGPersonalFileData? ForExport(WGPersonalFileData? file)
+    {
+        if (file == null || ExportPrivateNotes)
+            return file;
+
+        file = file.Clone();
+        WGPersonalFileRules.TakePrivate(file, _prototypeManager);
+        return file;
     }
 }

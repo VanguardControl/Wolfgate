@@ -20,6 +20,10 @@ public static class WGPersonalFileRules
     /// <summary>The most entries a player can keep in one file.</summary>
     public const int MaxKept = 60;
 
+    /// <summary>The most entries a file takes in one round, and the most from one author.</summary>
+    public const int MaxEntriesInRound = 30;
+    public const int MaxEntriesFromAuthor = 5;
+
     /// <summary>The most entries one player can write in <see cref="EntryWindow"/>.</summary>
     public const int EntriesInWindow = 3;
 
@@ -27,6 +31,9 @@ public static class WGPersonalFileRules
 
     /// <summary>How long a player has to say whether an entry stays.</summary>
     public static readonly TimeSpan DecideWithin = TimeSpan.FromDays(14);
+
+    /// <summary>How long a dropped or removed entry is kept for staff to put back.</summary>
+    public static readonly TimeSpan KeepGone = TimeSpan.FromDays(90);
 
     public static readonly WGFileKind[] Kinds = { WGFileKind.Personnel, WGFileKind.Medical, WGFileKind.Security, WGFileKind.Private };
 
@@ -118,6 +125,29 @@ public static class WGPersonalFileRules
         };
     }
 
+    /// <summary>Whether a text belongs to the Private part. An answer whose prompt is gone counts, since nothing says that it didn't.</summary>
+    public static bool IsPrivate(WGFileTextRef text, IPrototypeManager proto)
+    {
+        return text.Part == WGFileKind.Private
+               || text.Prompt is { } id && (!proto.TryIndex(id, out var prompt) || prompt.File == WGFileKind.Private);
+    }
+
+    /// <summary>Takes everything that belongs to the Private part out of a file. True if there was something.</summary>
+    public static bool TakePrivate(WGPersonalFileData file, IPrototypeManager proto)
+    {
+        var found = file.Texts.Remove(WGFileKind.Private);
+        foreach (var prompt in new List<ProtoId<WGFilePromptPrototype>>(file.Answers.Keys))
+        {
+            if (!IsPrivate(WGFileTextRef.Of(prompt), proto))
+                continue;
+
+            file.Answers.Remove(prompt);
+            found = true;
+        }
+
+        return found;
+    }
+
     private static WGFilePromptPrototype? Prompt(ProtoId<WGFilePromptPrototype> id, IPrototypeManager proto)
     {
         return WGLegacyPrototypeIds.Resolve(WGLegacyPrototypeIds.FilePrompts, id.Id) is { Length: > 0 } current
@@ -181,8 +211,9 @@ public static class WGPersonalFileRules
         {
             var length = 1;
             var bare = false;
-            if (text[i] == '\\' && i + 1 < text.Length && text[i + 1] is '\\' or '[' or ']' or '/')
+            if (i + 1 < text.Length && (char.IsHighSurrogate(text[i]) || text[i] == '\\' && text[i + 1] is '\\' or '[' or ']' or '/'))
             {
+                // Both halves of a character, or a backslash and what it is for.
                 length = 2;
             }
             else if (text[i] == '[')

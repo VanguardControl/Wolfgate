@@ -50,6 +50,9 @@ public sealed partial class WGPersonalFileSystem : EntitySystem
     /// <summary>Everybody who arrived this round, by number.</summary>
     private readonly Dictionary<int, WGRoundFile> _files = new();
     private int _lastNumber;
+
+    /// <summary>How often a file is asked for before it stays empty for the round.</summary>
+    private const int LoadAttempts = 2;
     private bool _enabled;
 
     public override void Initialize()
@@ -69,6 +72,8 @@ public sealed partial class WGPersonalFileSystem : EntitySystem
         _files.Clear();
         _lastNumber = 0;
         _writing.Clear();
+        _requests.Clear();
+        _saves.Clear();
     }
 
     private void OnSpawned(PlayerSpawnCompleteEvent args)
@@ -110,7 +115,7 @@ public sealed partial class WGPersonalFileSystem : EntitySystem
         {
             // On another side by now: that side gets a copy as well.
             if (file.Loaded && file.Home.Id is { Length: > 0 } && Copy(file, file.Home).Written == null)
-                Copy(file, file.Home).Written = file.Copies.Values.FirstOrDefault(copy => copy.Written != null)?.Written?.Clone() ?? new WGPersonalFileData();
+                Copy(file, file.Home).Written = file.Copies.Values.FirstOrDefault(copy => copy.Written != null)?.Written?.Clone();
 
             return file;
         }
@@ -165,16 +170,24 @@ public sealed partial class WGPersonalFileSystem : EntitySystem
     {
         WGStoredPersonalFile? stored = null;
         WGPersonalFileData? written = null;
-        try
+        for (var attempt = 1; attempt <= LoadAttempts; attempt++)
         {
-            stored = await InTurn(file.User, () => _db.GetPersonalFileAsync(file.User.UserId, slot));
+            try
+            {
+                stored = await InTurn(file.User, () => _db.GetPersonalFileAsync(file.User.UserId, slot));
+                written = WGPersonalFileRows.FromRow(stored?.File);
 
-            // One saved from the lobby whose character isn't in the database yet.
-            written = _waiting.GetValueOrDefault((file.User, slot))?.File;
-        }
-        catch (Exception e)
-        {
-            Log.Error($"Failed to load the personal file of {player}, slot {slot}: {e}");
+                // One saved from the lobby whose character isn't in the database yet. The lock hasn't been asked about it.
+                if (stored == null && _waiting.TryGetValue((file.User, slot), out var waiting) && !await _db.PersonalFilesLockedAsync(file.User.UserId))
+                    written = waiting.File;
+
+                break;
+            }
+            catch (Exception e)
+            {
+                written = null;
+                Log.Error($"Failed to load the personal file of {player}, slot {slot}, attempt {attempt}: {e}");
+            }
         }
 
         file.ProfileId = stored?.ProfileId;
@@ -201,7 +214,13 @@ public sealed partial class WGPersonalFileSystem : EntitySystem
             copy.Entries.Sort((one, other) => one.Time.CompareTo(other.Time));
         }
 
-        Fill(file, written ?? WGPersonalFileRows.FromRow(stored?.File));
+        // Without an answer nobody knows what the player hid, so the file says nothing at all.
+        if (written != null)
+            Fill(file, written);
+        else if (file.Home.Id is { Length: > 0 })
+            Copy(file, file.Home);
+
+        file.Loaded = true;
         SaveUnsaved(file);
     }
 
@@ -209,6 +228,10 @@ public sealed partial class WGPersonalFileSystem : EntitySystem
     private void Fill(WGRoundFile file, WGPersonalFileData written)
     {
         file.Loaded = true;
+
+        // Nobody in the round reads the Private part, so it isn't kept here.
+        written = written.Clone();
+        WGPersonalFileRules.TakePrivate(written, _proto);
         if (file.Home.Id is { Length: > 0 })
             Copy(file, file.Home).Written = written.Clone();
 

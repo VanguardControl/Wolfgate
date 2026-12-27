@@ -192,6 +192,10 @@ public sealed class WGPersonalFileRulesTest : ContentUnitTest
     {
         var clean = WGPersonalFileRules.CleanText(new string('[', 50), 11, false);
         Assert.That(clean, Is.EqualTo(string.Concat(Enumerable.Repeat("\\[", 5))), "The limit cut a backslash from its bracket.");
+
+        // The backslash pushes the character at the end over the limit, and half of it can't be stored.
+        Assert.That(WGPersonalFileRules.CleanText("[ab\ud83d\ude00", 5, false), Is.EqualTo("\\[ab"));
+        Assert.That(WGPersonalFileRules.CleanText("[ab\ud83d\ude00", 6, false), Is.EqualTo("\\[ab\ud83d\ude00"));
     }
 
     [Test]
@@ -293,6 +297,7 @@ public sealed class WGPersonalFileRulesTest : ContentUnitTest
         after.Texts[WGFileKind.Private] = "It was him.";
         after.Texts[WGFileKind.Medical] = "Healed.";
         after.Answers["WGTestFileSecret"] = "new secret";
+        after.CardFacts.Remove(WGFileFact.Augments);
 
         var changes = WGPersonalFileChanges.Describe(before, after, _proto);
         Assert.That(changes, Is.EquivalentTo(new[]
@@ -301,6 +306,7 @@ public sealed class WGPersonalFileRulesTest : ContentUnitTest
             "Private: changed, private",
             "WGTestFileSecret: changed, private",
             "WGTestFileGone: changed, private",
+            "Emergency card: \"BloodType, Allergies, WGTestFileWishes\"",
         }));
         Assert.That(WGPersonalFileChanges.Describe(after, after, _proto), Is.Empty);
     }
@@ -310,10 +316,10 @@ public sealed class WGPersonalFileRulesTest : ContentUnitTest
     {
         var file = Full();
         file.Answers["WGTestFileSecret"] = "a secret";
-        Assert.That(WGPersonalFileChanges.TakePrivate(file, _proto), Is.True);
+        Assert.That(WGPersonalFileRules.TakePrivate(file, _proto), Is.True);
         Assert.That(file.Texts.Keys, Is.EqualTo(new[] { WGFileKind.Medical }));
         Assert.That(file.Answers.Keys.Select(prompt => prompt.Id), Is.EquivalentTo(new[] { "WGTestFileBirthplace", "WGTestFileWishes" }));
-        Assert.That(WGPersonalFileChanges.TakePrivate(file, _proto), Is.False, "There is nothing private left.");
+        Assert.That(WGPersonalFileRules.TakePrivate(file, _proto), Is.False, "There is nothing private left.");
     }
 
     [Test]

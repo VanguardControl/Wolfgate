@@ -2,6 +2,7 @@ using System.Linq;
 using System.Text.Json;
 using Content.Server.Database;
 using Content.Shared._WG.PersonalFiles;
+using Content.Shared._WG.Prototypes;
 using Robust.Shared.Prototypes;
 
 namespace Content.Server._WG.PersonalFiles;
@@ -65,7 +66,7 @@ public static class WGPersonalFileRows
 
         foreach (var (prompt, answer) in Read<Dictionary<string, string>>(row.Answers) ?? new())
         {
-            file.Answers[prompt] = answer;
+            file.Answers[Resolve(WGLegacyPrototypeIds.FilePrompts, prompt)] = answer;
         }
 
         foreach (var (name, stated) in Read<Dictionary<string, Fact>>(row.Facts) ?? new())
@@ -76,7 +77,7 @@ public static class WGPersonalFileRows
 
         foreach (var side in Read<List<string>>(row.Sides) ?? new())
         {
-            file.Sides.Add(side);
+            file.Sides.Add(Side(side));
         }
 
         if (Read<Card>(row.Card) is not { } card)
@@ -91,10 +92,21 @@ public static class WGPersonalFileRows
 
         foreach (var prompt in card.Prompts ?? new())
         {
-            file.CardPrompts.Add(prompt);
+            file.CardPrompts.Add(Resolve(WGLegacyPrototypeIds.FilePrompts, prompt));
         }
 
         return file;
+    }
+
+    /// <summary>The current ID of a side that a row or an entry names.</summary>
+    public static string Side(string side)
+    {
+        return Resolve(WGLegacyPrototypeIds.FileSides, side);
+    }
+
+    private static string Resolve(IReadOnlyDictionary<string, string> table, string id)
+    {
+        return WGLegacyPrototypeIds.Resolve(table, id);
     }
 
     private static void AddText(WGPersonalFileData file, WGFileKind kind, string text)

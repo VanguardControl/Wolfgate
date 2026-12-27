@@ -25,6 +25,9 @@ public partial interface IServerDbManager
     /// <summary>Stops an account from writing files for any character it has or makes, or lets it again.</summary>
     Task LockPersonalFilesAsync(Guid user, bool locked, string staff, CancellationToken cancel = default);
 
+    /// <summary>Whether staff stopped an account from writing files.</summary>
+    Task<bool> PersonalFilesLockedAsync(Guid user, CancellationToken cancel = default);
+
     /// <summary>Adds an entry to a character's file and returns its number.</summary>
     Task<int> AddPersonalFileEntryAsync(WolfgatePersonalFileEntry entry, CancellationToken cancel = default);
 
@@ -65,6 +68,12 @@ public sealed partial class ServerDbManager
     {
         DbWriteOpsMetric.Inc();
         return RunDbCommand(() => _db.LockPersonalFilesAsync(user, locked, staff, cancel));
+    }
+
+    public Task<bool> PersonalFilesLockedAsync(Guid user, CancellationToken cancel = default)
+    {
+        DbReadOpsMetric.Inc();
+        return RunDbCommand(() => _db.PersonalFilesLockedAsync(user, cancel));
     }
 
     public Task<int> AddPersonalFileEntryAsync(WolfgatePersonalFileEntry entry, CancellationToken cancel = default)

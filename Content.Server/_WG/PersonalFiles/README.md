@@ -132,6 +132,7 @@ worth nothing in the game, and both go with the character. `wolfgate_personal_fi
   - one file for a character, which goes with the character and takes its entries along
 - [`Content.Server/Preferences/Managers/ServerPreferencesManager.cs`](../../Preferences/Managers/ServerPreferencesManager.cs)
   - a new character's file waits for the character's first save
+  - a file for the next character in the slot waits for the deletion
   - a file still waiting goes with its character
 - [`Content.Shared.Database/LogType.cs`](../../../Content.Shared.Database/LogType.cs): personal files written, read and changed
 - [`Content.Shared/Humanoid/SharedHumanoidAppearanceSystem.cs`](../../../Content.Shared/Humanoid/SharedHumanoidAppearanceSystem.cs)

@@ -50,6 +50,11 @@ public sealed partial class WGPersonalFileSystem
         if (text.Length == 0)
             return WGPersonalFileResult.Empty;
 
+        var written = file.Copies.Values.SelectMany(copy => copy.Entries).Where(entry => entry.RoundId == _ticker.RoundId).ToList();
+        if (written.Count >= WGPersonalFileRules.MaxEntriesInRound
+            || author != null && written.Count(entry => entry.Author == author) >= WGPersonalFileRules.MaxEntriesFromAuthor)
+            return WGPersonalFileResult.Full;
+
         if (author is { } account && !_writing.TryTake(account, _timing.RealTime))
             return WGPersonalFileResult.TooFast;
 

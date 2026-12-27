@@ -23,7 +23,7 @@ public sealed partial class WGPersonalFileSystem
         foreach (var row in stored)
         {
             var file = WGPersonalFileRows.FromRow(row.File);
-            var hidden = !_cfg.GetCVar(WGPersonalFileCVars.StaffPrivate) && WGPersonalFileChanges.TakePrivate(file, _proto);
+            var hidden = !_cfg.GetCVar(WGPersonalFileCVars.StaffPrivate) && WGPersonalFileRules.TakePrivate(file, _proto);
             files.Add(new WGStaffFile(row.ProfileId, row.Slot, row.Name, file, hidden, row.Locked,
                 row.Entries.Select(entry => new WGStaffFileEntry(ToEntry(entry), (WGFileEntryState) entry.State)).ToList()));
         }
@@ -37,13 +37,15 @@ public sealed partial class WGPersonalFileSystem
     /// </summary>
     public async Task<bool> StaffRemoveTextAsync(NetUserId user, int profileId, WGFileTextRef text, string staff)
     {
-        var isPrivate = WGPersonalFileChanges.IsPrivate(text, _proto);
+        var isPrivate = WGPersonalFileRules.IsPrivate(text, _proto);
         if (isPrivate && !_cfg.GetCVar(WGPersonalFileCVars.StaffPrivate))
             return false;
 
+        int? slot = null;
         var removed = await InTurn<string?>(user, async () =>
         {
             var stored = (await _db.GetPlayerPersonalFilesAsync(user.UserId)).FirstOrDefault(file => file.ProfileId == profileId);
+            slot = stored?.Slot;
             if (stored?.File == null)
                 return null;
 
@@ -54,10 +56,14 @@ public sealed partial class WGPersonalFileSystem
             await _db.ReplacePersonalFileAsync(WGPersonalFileRows.ToRow(profileId, file));
             return isPrivate ? $"{stored.Name}: a private text" : $"{stored.Name}: {taken}";
         });
+        // The round's file may not know its profile yet, and the player may just have sent the text again.
+        if (slot is { } own && _waiting.TryGetValue((user, own), out var waiting) && TakeOut(waiting.File, text) is { } sent)
+            removed ??= isPrivate ? "a private text" : sent;
+
         if (removed == null)
             return false;
 
-        foreach (var copy in _files.Values.Where(file => file.ProfileId == profileId).SelectMany(file => file.Copies.Values))
+        foreach (var copy in _files.Values.Where(file => file.User == user && (file.ProfileId == profileId || file.Slot == slot && slot != null)).SelectMany(file => file.Copies.Values))
         {
             if (copy.Written is { } written)
                 TakeOut(written, text);

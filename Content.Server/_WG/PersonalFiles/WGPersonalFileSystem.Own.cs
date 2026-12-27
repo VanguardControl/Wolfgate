@@ -16,13 +16,18 @@ public sealed partial class WGPersonalFileSystem
 {
     [Dependency] private UserDbDataManager _userDb = default!;
 
-    /// <summary>How many times a player may ask for a file or save one in ten seconds.</summary>
+    /// <summary>How many times a player may ask for a file or decide on an entry in ten seconds.</summary>
     private const int RequestsInWindow = 10;
 
     private readonly WGRateWindow<NetUserId> _requests = new(RequestsInWindow, TimeSpan.FromSeconds(10));
 
+    /// <summary>How many times a player may save a file in a minute. The log holds what each save changed.</summary>
+    private const int SavesInWindow = 5;
+
+    private readonly WGRateWindow<NetUserId> _saves = new(SavesInWindow, TimeSpan.FromMinutes(1));
+
     /// <summary>A file that waits for its character to be saved.</summary>
-    private sealed record Waiting(string Name, WGPersonalFileData File);
+    internal sealed record Waiting(string Name, WGPersonalFileData File);
 
     /// <summary>
     /// Files on their way to the database. A new character has no row until its first save is done, so its file stays here until
@@ -45,31 +50,48 @@ public sealed partial class WGPersonalFileSystem
     }
 
     /// <summary>
-    /// Held by the preferences while they write a character to the database. A file for that slot waits until this is disposed. A
-    /// character being deleted takes a file still waiting with it.
+    /// Held by the preferences while they write a character to the database, or delete it. A file for that slot waits until this is
+    /// disposed.
     /// </summary>
-    public IDisposable CharacterWrite(NetUserId user, int slot, bool deleted = false)
+    public CharacterWriteScope CharacterWrite(NetUserId user, int slot)
     {
         var key = (user, slot);
         _characterWrites[key] = _characterWrites.GetValueOrDefault(key) + 1;
-        if (deleted)
-        {
-            _waiting.Remove(key);
+        return new CharacterWriteScope(this, key, _waiting.GetValueOrDefault(key), _files.Values.Where(file => file.User == user && file.Slot == slot).ToArray());
+    }
 
-            // The round goes on with what it has of them, and a new character in the slot gets a file of its own.
-            foreach (var file in _files.Values.Where(file => file.User == user && file.Slot == slot))
+    /// <summary>A save or deletion of a character that is under way.</summary>
+    public sealed class CharacterWriteScope : IDisposable
+    {
+        private readonly WGPersonalFileSystem _system;
+        private readonly (NetUserId User, int Slot) _key;
+        private readonly Waiting? _waitingBefore;
+        private readonly WGRoundFile[] _filesBefore;
+        private bool _disposed;
+
+        internal CharacterWriteScope(WGPersonalFileSystem system, (NetUserId User, int Slot) key, Waiting? waiting, WGRoundFile[] files)
+        {
+            _system = system;
+            _key = key;
+            _waitingBefore = waiting;
+            _filesBefore = files;
+        }
+
+        /// <summary>
+        /// The character is gone from the database, and a file that still waited goes with it. The round goes on with what it has of
+        /// them, and the next character in the slot gets a file of its own.
+        /// </summary>
+        public void Deleted()
+        {
+            if (_waitingBefore != null && ReferenceEquals(_system._waiting.GetValueOrDefault(_key), _waitingBefore))
+                _system._waiting.Remove(_key);
+
+            foreach (var file in _filesBefore)
             {
                 file.Slot = null;
                 file.ProfileId = null;
             }
         }
-
-        return new CharacterWriteScope(this, key);
-    }
-
-    private sealed class CharacterWriteScope(WGPersonalFileSystem files, (NetUserId User, int Slot) key) : IDisposable
-    {
-        private bool _disposed;
 
         public void Dispose()
         {
@@ -77,16 +99,16 @@ public sealed partial class WGPersonalFileSystem
                 return;
 
             _disposed = true;
-            var left = files._characterWrites.GetValueOrDefault(key) - 1;
+            var left = _system._characterWrites.GetValueOrDefault(_key) - 1;
             if (left > 0)
             {
-                files._characterWrites[key] = left;
+                _system._characterWrites[_key] = left;
                 return;
             }
 
-            files._characterWrites.Remove(key);
-            if (files._waiting.ContainsKey(key))
-                _ = files.WriteWaiting(key);
+            _system._characterWrites.Remove(_key);
+            if (_system._waiting.ContainsKey(_key))
+                _ = _system.WriteWaiting(_key);
         }
     }
 
@@ -105,7 +127,7 @@ public sealed partial class WGPersonalFileSystem
     public async Task<WGPersonalFileEvent> OwnFile(ICommonSession session, int slot)
     {
         var user = session.UserId;
-        if (Refusal(session, slot) is { } refusal)
+        if (Refusal(session, slot, _requests) is { } refusal)
             return new WGPersonalFileEvent(slot, refusal, null, false, new());
 
         WGStoredPersonalFile? stored;
@@ -126,8 +148,9 @@ public sealed partial class WGPersonalFileSystem
             if (row.Forged || row.RoundId == running)
                 continue;
 
-            entries.Add(new WGFileEntryView(row.Id, (WGFileEntryKind) row.Kind, row.Side, row.Text, row.AuthorName, row.AuthorTitle,
-                Dated(row.Side, row.Time), (WGFileEntryState) row.State));
+            var side = WGPersonalFileRows.Side(row.Side);
+            entries.Add(new WGFileEntryView(row.Id, (WGFileEntryKind) row.Kind, side, row.Text, row.AuthorName, row.AuthorTitle,
+                Dated(side, row.Time), (WGFileEntryState) row.State));
         }
 
         var file = _waiting.GetValueOrDefault((user, slot))?.File ?? WGPersonalFileRows.FromRow(stored?.File);
@@ -149,7 +172,7 @@ public sealed partial class WGPersonalFileSystem
         if (file == null || name == null)
             return WGPersonalFileResult.NotFound;
 
-        if (Refusal(session, slot) is { } refusal)
+        if (Refusal(session, slot, _saves) is { } refusal)
             return refusal;
 
         var key = (session.UserId, slot);
@@ -186,7 +209,7 @@ public sealed partial class WGPersonalFileSystem
     }
 
     /// <summary>Why a player can't read or write the file in a slot, or null if they can.</summary>
-    private WGPersonalFileResult? Refusal(ICommonSession session, int slot)
+    private WGPersonalFileResult? Refusal(ICommonSession session, int slot, WGRateWindow<NetUserId> window)
     {
         if (!_enabled)
             return WGPersonalFileResult.Off;
@@ -197,7 +220,7 @@ public sealed partial class WGPersonalFileSystem
         if (slot < 0 || slot >= _cfg.GetCVar(CCVars.GameMaxCharacterSlots))
             return WGPersonalFileResult.NotFound;
 
-        return _requests.TryTake(session.UserId, _timing.RealTime) ? null : WGPersonalFileResult.TooFast;
+        return window.TryTake(session.UserId, _timing.RealTime) ? null : WGPersonalFileResult.TooFast;
     }
 
     /// <summary>

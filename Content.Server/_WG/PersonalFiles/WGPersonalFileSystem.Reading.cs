@@ -144,7 +144,7 @@ public sealed partial class WGPersonalFileSystem
             Id = row.Id,
             RoundId = row.RoundId,
             Kind = (WGFileEntryKind) row.Kind,
-            Side = row.Side,
+            Side = WGPersonalFileRows.Side(row.Side),
             Text = row.Text,
             AuthorName = row.AuthorName,
             AuthorTitle = row.AuthorTitle,

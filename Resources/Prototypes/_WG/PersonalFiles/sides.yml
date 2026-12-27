@@ -15,9 +15,10 @@
     Medical:
       levels: [ [ TsfmcColonel ] ]
       jobs: [ Brigmedic ]
+    # Whoever leads others, from Fireteam Leader up, and the detective. The access of the armory would let MARSOC in.
     Security:
-      levels: [ [ TsfmcArmory ], [ TsfmcCaptain ], [ TsfmcColonel ] ]
-      jobs: [ NFDetective, Deputy ]
+      levels: [ [ TsfmcCaptain ], [ TsfmcColonel ] ]
+      jobs: [ SeniorOfficer, NFDetective ]
 
 - type: wgFileSide
   id: WGFileSideDynasty

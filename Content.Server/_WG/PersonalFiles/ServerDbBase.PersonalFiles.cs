@@ -141,7 +141,33 @@ public abstract partial class ServerDbBase
 
         entry.State = (int) (keep ? WGFileEntryState.Kept : WGFileEntryState.Dropped);
         await ctx.SaveChangesAsync(cancel);
+        await DeleteGoneEntries(ctx, entry.ProfileId, now, cancel);
         return WGPersonalFileResult.Done;
+    }
+
+    /// <summary>Deletes what was dropped or removed so long ago that staff won't put it back.</summary>
+    private async Task DeleteGoneEntries(ServerDbContext ctx, int profile, DateTime now, CancellationToken cancel)
+    {
+        const int dropped = (int) WGFileEntryState.Dropped;
+        const int removed = (int) WGFileEntryState.Removed;
+        var before = now - WGPersonalFileRules.KeepGone;
+        try
+        {
+            await ctx.WolfgatePersonalFileEntry
+                .Where(e => e.ProfileId == profile && (e.State == dropped || e.State == removed) && e.Time < before)
+                .ExecuteDeleteAsync(cancel);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            _opsLog.Error($"Failed to delete old entries of the personal file of profile {profile}: {e}");
+        }
+    }
+
+    /// <summary>Whether staff stopped an account from writing files.</summary>
+    public async Task<bool> PersonalFilesLockedAsync(Guid user, CancellationToken cancel = default)
+    {
+        await using var db = await GetDb(cancel);
+        return await db.DbContext.WolfgatePersonalFileLock.AnyAsync(l => l.PlayerUserId == user, cancel);
     }
 
     /// <summary>Sets what became of an entry, for staff. Null when there is none with that number.</summary>
