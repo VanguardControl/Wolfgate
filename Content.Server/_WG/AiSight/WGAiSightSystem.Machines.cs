@@ -72,6 +72,22 @@ public sealed partial class WGAiSightSystem
         return _machinesOn && !TerminatingOrDeleted(machine) && Transform(machine).Anchored && Answers(machine);
     }
 
+    /// <summary>The machines that report to the AI of a ship, as last looked at. None on a ship without an AI looking round.</summary>
+    public List<(EntityUid Machine, WGAiMachineKind Kind)> Reporting(EntityUid ship)
+    {
+        var reporting = new List<(EntityUid, WGAiMachineKind)>();
+        if (!_machinesOn || !_ships.TryGetValue(ship, out var sight))
+            return reporting;
+
+        foreach (var (uid, machine) in sight.Machines)
+        {
+            if ((machine.Told.State & WGAiMachineState.Answers) != 0 && !TerminatingOrDeleted(uid))
+                reporting.Add((uid, machine.Kind));
+        }
+
+        return reporting;
+    }
+
     /// <summary>Searches the world once for the machines of every ship with an AI awake.</summary>
     private void FindMachines()
     {
