@@ -1,0 +1,195 @@
+# Not on BaseMobSpeciesOrganic, which brings blood, breathing, wounds and pain; nothing here eats, drinks or breathes.
+# The body alone: seed, mass, collapse. A bonded Protean (bonded.yml) is only this; a player's adds BaseMobWGProtean's layer.
+- type: entity
+  save: false
+  parent: [ BaseMobSpecies, MobAtmosStandard, MobFlammable ]
+  id: BaseMobWGProteanBody
+  name: Urist McProtean
+  abstract: true
+  components:
+  - type: Icon
+    sprite: Mobs/Species/Slime/parts.rsi
+    state: full
+  - type: HumanoidAppearance
+    species: WGProtean
+  - type: Body
+    prototype: WGProtean
+    requiredLegs: 2
+  - type: Damageable
+    damageContainer: Biological
+    damageModifierSet: WGProtean
+  # Space and cold do nothing: vacuum always feels like one atmosphere, and no temperature is cold enough to harm,
+  # slow or warn. High pressure and heat still hurt.
+  - type: PressureProtection
+    lowPressureMultiplier: 10000
+  - type: Temperature
+    coldDamageThreshold: -1000000
+    coldDamage:
+      types:
+        Cold: 0
+  # Going critical collapses a Protean into its seed, so it never dies and never gibs. Dead is there only because
+  # polymorphs scale damage by it; nothing reaches it, since collapsing heals the body.
+  - type: MobThresholds
+    thresholds:
+      0: Alive
+      75: Critical
+      1000: Dead
+  - type: Destructible
+    thresholds: []
+  - type: DamageVisuals
+    damageOverlayGroups:
+      Brute:
+        sprite: Mobs/Effects/brute_damage.rsi
+        color: "#8a929c"
+      Burn:
+        sprite: Mobs/Effects/burn_damage.rsi
+  - type: Speech
+    speechVerb: WGProtean
+    speechSounds: Slime
+    allowedEmotes: ['Squish', 'Bubble', 'Pop', 'WGShimmer']
+  - type: TypingIndicator
+    proto: slime
+  - type: Vocal
+    sounds:
+      Male: MaleSlime
+      Female: FemaleSlime
+      Unsexed: MaleSlime
+  - type: Inventory
+    femaleDisplacements:
+      jumpsuit:
+        sizeMaps:
+          32:
+            sprite: Mobs/Species/Human/displacement.rsi
+            state: jumpsuit-female
+  - type: Carriable
+  - type: LayingDown
+  - type: CanMoveInAir
+  - type: Blindable
+  - type: ZombieImmune
+  - type: WGBiotype
+    biotype: Synthetic
+  - type: WGProtean
+  - type: WGNanomass
+    absorbBlacklist:
+      components:
+      - IdCard
+      - Pda
+      - NukeDisk
+      - AccessOverrider
+      - DoorRemote
+      - Currency
+      - ShipyardVoucher
+      - Implanter
+  - type: WGNoAugments
+    reason: wg-protean-augments-tab
+    autosurgeonRefuse: wg-protean-autosurgeon-refuse
+
+# What a player brings: plates, being worn, abilities, pets and forms.
+- type: entity
+  save: false
+  parent: BaseMobWGProteanBody
+  id: BaseMobWGProtean
+  abstract: true
+  components:
+  - type: WGProteanPatterns
+  - type: WGProteanWearable
+  - type: WGProteanWork
+  - type: WGProteanAbilities
+    shots:
+      Steady:
+        projectile: WGProteanShotSteady
+        speed: 22
+        cost: 2
+        cooldown: 1.2
+      Caustic:
+        projectile: WGProteanShotCaustic
+        speed: 18
+        cost: 5
+        cooldown: 2
+        sound: ShotCaustic
+      Plate:
+        projectile: WGProteanShotPlate
+        speed: 25
+        cost: 8
+        cooldown: 8
+        sound: ShotHeavy
+        does: wg-protean-plate-shot-stick
+    plateShots:
+      WGPatternVolta:
+        projectile: WGProteanShotSuperheated
+        speed: 25
+        cost: 8
+        cooldown: 8
+        sound: ShotHeavy
+        does: wg-protean-plate-shot-hot
+      WGPatternRogue:
+        projectile: WGProteanShotScatter
+        count: 6
+        spread: 32
+        speed: 18
+        cost: 8
+        cooldown: 8
+        sound: ShotSpray
+        does: wg-protean-plate-shot-scatter
+      WGPatternSecurity:
+        projectile: WGProteanShotStun
+        speed: 24
+        cost: 8
+        cooldown: 8
+        sound: ShotCharged
+        does: wg-protean-plate-shot-charged
+      WGPatternHeadOfSecurity:
+        projectile: WGProteanShotStun
+        speed: 24
+        cost: 8
+        cooldown: 8
+        sound: ShotCharged
+        does: wg-protean-plate-shot-charged
+  - type: WGProteanPets
+  - type: WGProteanForms
+    cellDoors:
+    - AirlockBrigLocked
+    - AirlockBrigGlassLocked
+    - AirlockBrigGlassLockedDungeon
+    - AirlockNfsdBrigLocked
+    - AirlockNfsdBrigGlassLocked
+    - WindoorSecureBrigLocked
+    - WindoorSecureBrigLockedDungeon
+    - CMAirlockPrison
+    - DarkPackDoorPrison
+    - N14DoorCell
+    - N14DoorCellRust
+    - N14DoorCellMetal
+    - N14DoorMetalBar
+    animals:
+      MobMouse: WGProteanMouse
+      MobLizard: WGProteanLizard
+      MobFrog: WGProteanFrog
+      MobSnake: WGProteanSnake
+      MobPossum: WGProteanPossum
+      MobRaccoon: WGProteanRaccoon
+      MobCrab: WGProteanCrab
+      MobParrot: WGProteanParrot
+      MobBat: WGProteanBat
+      MobButterfly: WGProteanButterfly
+
+- type: entity
+  save: false
+  parent: BaseMobWGProtean
+  id: MobWGProtean
+
+- type: entity
+  parent: MobHumanDummy
+  id: MobWGProteanDummy
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: HumanoidAppearance
+    species: WGProtean
+  - type: WGProtean
+  - type: Inventory
+    femaleDisplacements:
+      jumpsuit:
+        sizeMaps:
+          32:
+            sprite: Mobs/Species/Human/displacement.rsi
+            state: jumpsuit-female

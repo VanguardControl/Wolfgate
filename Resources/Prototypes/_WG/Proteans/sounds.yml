@@ -1,0 +1,152 @@
+# Every sound a Protean makes. The owner picked the files. Volumes first level each file against the others, then raise or
+# lower the moment: a collapse stands out, a disguise doesn't.
+- type: wgProteanSounds
+  id: WGProteanSounds
+  sounds:
+    Collapse:
+      path: /Audio/_WG/DecorImport/goonstation/Slimy_Splat_1.ogg
+      params:
+        volume: 1
+        variation: 0.06
+    Rebuild:
+      path: /Audio/_WG/DecorImport/vorestation/squish_01.ogg
+      params:
+        volume: 0
+        variation: 0.06
+    Absorb:
+      path: /Audio/_WG/DecorImport/vorestation/squish_02.ogg
+      params:
+        volume: -13
+        variation: 0.06
+        maxDistance: 8
+    Plug:
+      path: /Audio/_WG/Xenonids/Xeno/alien_resin_build1.ogg
+      params:
+        volume: -4
+        variation: 0.06
+    Chew:
+      path: /Audio/Effects/metal_crunch.ogg
+      params:
+        volume: -8
+        variation: 0.1
+        maxDistance: 10
+    Reclaim:
+      path: /Audio/_Impstation/Voice/Slime/s_bubble.ogg
+      params:
+        volume: -7
+        variation: 0.06
+        maxDistance: 7
+    Plates:
+      path: /Audio/_WG/Xenonids/Xeno/alien_resin_build1.ogg
+      params:
+        volume: -6
+    Puddle:
+      path: /Audio/_NF/Effects/splat.ogg
+      params:
+        volume: -9
+        variation: 0.06
+    Gather:
+      path: /Audio/_WG/Xenonids/Xeno/alien_resin_move2.ogg
+      params:
+        volume: 0
+        variation: 0.06
+    Seep:
+      path: /Audio/_WG/Xenonids/Xeno/alien_ventpass2.ogg
+      params:
+        volume: -14
+        variation: 0.06
+    Shape:
+      path: /Audio/_Goobstation/Effects/ChronoLegionnaire/stasis_reversed.ogg
+      params:
+        volume: -21
+        variation: 0.06
+        maxDistance: 6
+    MimicBreak:
+      path: /Audio/Effects/Fluids/splat.ogg
+      params:
+        volume: -3
+        variation: 0.06
+    Wear:
+      path: /Audio/_WG/DecorImport/vorestation/squish_04.ogg
+      params:
+        volume: -8
+        variation: 0.06
+    Leave:
+      path: /Audio/_WG/DecorImport/ds13/attackblob.ogg
+      params:
+        volume: -7
+        variation: 0.06
+    Control:
+      path: /Audio/_WG/DecorImport/vorestation/squish_01.ogg
+      params:
+        volume: 0
+        variation: 0.06
+    Knit:
+      path: /Audio/_WG/DecorImport/vorestation/squish_02.ogg
+      params:
+        volume: -12
+        variation: 0.06
+        maxDistance: 8
+    Draw:
+      path: /Audio/_Goobstation/Wraith/Attack/Flesh_Stab_2.ogg
+      params:
+        volume: 3
+        variation: 0.06
+        maxDistance: 8
+    ShotHeavy:
+      path: /Audio/_WG/Xenoborgs/Weapons/Guns/Gunshots/magnetic_shot.ogg
+      params:
+        volume: -1
+        variation: 0.06
+    ShotSpray:
+      path: /Audio/_WG/Fauna/Polaris/drake_spit.ogg
+      params:
+        volume: 5
+        variation: 0.06
+    ShotSteady:
+      path: /Audio/_WG/Xenoborgs/Weapons/Guns/Gunshots/nanite_gun.ogg
+      params:
+        volume: -10
+        variation: 0.06
+    ShotCaustic:
+      path: /Audio/_WG/Xenonids/Xeno/alien_spitacid2.ogg
+      params:
+        volume: -6
+        variation: 0.06
+    ShotCharged:
+      path: /Audio/_Goobstation/Weapons/ChronoLegionnaire/stasisgun_shoot.ogg
+      params:
+        volume: -9
+    Whip:
+      path: /Audio/_WG/Remade/tripod/tripod_tongue_lash_1.ogg
+      params:
+        volume: -11
+        variation: 0.06
+    Decoy:
+      path: /Audio/_WG/Chimera/FleshTick/pustule_pop.ogg
+      params:
+        volume: -16
+        variation: 0.06
+    Cell:
+      path: /Audio/_WG/Xenonids/Xeno/blobattack.ogg
+      params:
+        volume: -9
+        variation: 0.06
+    Fetch:
+      path: /Audio/Voice/Slime/slime_squish.ogg
+      params:
+        volume: -3
+        variation: 0.06
+        maxDistance: 9
+    PetSplit:
+      path: /Audio/Effects/pop.ogg
+      params:
+        volume: -5
+        variation: 0.06
+        maxDistance: 8
+    PetEnd:
+      path: /Audio/_Impstation/Voice/Slime/s_bubble.ogg
+      params:
+        volume: -6
+        variation: 0.06
+        maxDistance: 8

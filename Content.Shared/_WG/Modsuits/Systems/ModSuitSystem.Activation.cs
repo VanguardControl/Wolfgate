@@ -9,7 +9,17 @@ public sealed partial class ModSuitSystem
     /// <summary>Activation delay after a springlock or magnetic deployment module changes it.</summary>
     public TimeSpan GetActivationStepTime(Entity<ModSuitComponent> ent)
     {
-        return _proto.Index(ent.Comp.Theme).ActivationStepTime * ent.Comp.ActivationStepMultiplier;
+        return _proto.Index(ent.Comp.Theme).ActivationStepTime * ent.Comp.ActivationStepMultiplier * ent.Comp.BodyStepMultiplier;
+    }
+
+    /// <summary>Sets the step multiplier that comes from how the suit sits on its wearer.</summary>
+    public void SetBodyStepMultiplier(Entity<ModSuitComponent> ent, float multiplier)
+    {
+        if (ent.Comp.BodyStepMultiplier == multiplier)
+            return;
+
+        ent.Comp.BodyStepMultiplier = multiplier;
+        Dirty(ent);
     }
 
     /// <summary>Multiplies the suit's activation step delay, used by deployment-speed modules.</summary>
@@ -46,6 +56,10 @@ public sealed partial class ModSuitSystem
         }
     }
 
+    /// <summary>
+    /// Starts sealing the suit. Plates still in are deployed first and sealed once they are all out, so the suit never
+    /// runs with none on.
+    /// </summary>
     public bool TryStartActivation(Entity<ModSuitComponent> ent, EntityUid? user)
     {
         if (ent.Comp.State != ModSuitState.Inactive || ent.Comp.Wearer == null)
@@ -57,7 +71,8 @@ public sealed partial class ModSuitSystem
             return false;
         }
 
-        if (ent.Comp.DeployQueue.Count > 0)
+        // Plates already on their way out only need the seal added.
+        if (ent.Comp.DeployQueue.Count > 0 && (ent.Comp.DeployQueueRetracting || ent.Comp.SealAfterDeploy))
         {
             PopupFail(ent, user, "modsuit-deploying");
             return false;
@@ -75,15 +90,31 @@ public sealed partial class ModSuitSystem
             return false;
         }
 
-        ent.Comp.State = ModSuitState.Activating;
-        ent.Comp.ActivationQueue = new List<string>();
-        foreach (var slot in ent.Comp.PartEntities.Keys)
+        if (ent.Comp.DeployQueue.Count > 0 || DeployAll(ent))
         {
-            if (IsPartDeployed(ent, slot))
-                ent.Comp.ActivationQueue.Add(slot);
+            ent.Comp.SealAfterDeploy = true;
+        }
+        else
+        {
+            var queue = new List<string>();
+            foreach (var slot in ent.Comp.PartEntities.Keys)
+            {
+                if (IsPartDeployed(ent, slot))
+                    queue.Add(slot);
+            }
+
+            // Nothing would be sealed: this wearer has no slot for any plate.
+            if (queue.Count == 0)
+            {
+                PopupFail(ent, user, "modsuit-deploy-failed");
+                return false;
+            }
+
+            ent.Comp.State = ModSuitState.Activating;
+            ent.Comp.ActivationQueue = queue;
+            ent.Comp.NextActivationStep = _timing.CurTime + GetActivationStepTime(ent);
         }
 
-        ent.Comp.NextActivationStep = _timing.CurTime + GetActivationStepTime(ent);
         Dirty(ent);
         RaiseUpdated(ent);
         _actions.SetToggled(ent.Comp.ActivateActionEntity, true);
@@ -92,6 +123,25 @@ public sealed partial class ModSuitSystem
             _popup.PopupEntity(Loc.GetString("modsuit-activating"), ent, user.Value);
 
         return true;
+    }
+
+    /// <summary>Seals the suit once the plates its activation was waiting for are out, or says that it won't.</summary>
+    private void SealDeployed(Entity<ModSuitComponent> ent)
+    {
+        CancelSeal(ent);
+        if (!TryStartActivation(ent, null) && ent.Comp.Wearer is { } wearer)
+            _popup.PopupEntity(Loc.GetString("wg-modsuit-seal-refused"), wearer, wearer, PopupType.MediumCaution);
+    }
+
+    /// <summary>Forgets an activation still waiting for its plates.</summary>
+    private void CancelSeal(Entity<ModSuitComponent> ent)
+    {
+        if (!ent.Comp.SealAfterDeploy)
+            return;
+
+        ent.Comp.SealAfterDeploy = false;
+        Dirty(ent);
+        _actions.SetToggled(ent.Comp.ActivateActionEntity, false);
     }
 
     public void StartDeactivation(Entity<ModSuitComponent> ent)
@@ -215,7 +265,10 @@ public sealed partial class ModSuitSystem
     public void ForceDeactivate(Entity<ModSuitComponent> ent, bool silent)
     {
         if (ent.Comp.State == ModSuitState.Inactive)
+        {
+            CancelSeal(ent);
             return;
+        }
 
         DeactivateAllModules(ent, false);
 
@@ -244,7 +297,8 @@ public sealed partial class ModSuitSystem
         FinishActivation(ent, true);
     }
 
-    private void BreakSeal(Entity<ModSuitComponent> ent)
+    /// <summary>Cuts a suit off at once and tells its wearer loudly, with why on the next line if given.</summary>
+    public void BreakSeal(Entity<ModSuitComponent> ent, string? why = null)
     {
         var wearer = ent.Comp.Wearer;
         ForceDeactivate(ent, true);
@@ -252,7 +306,10 @@ public sealed partial class ModSuitSystem
         if (wearer == null)
             return;
 
-        _popup.PopupEntity(Loc.GetString("modsuit-seal-broken"), wearer.Value, wearer.Value, PopupType.LargeCaution);
+        var message = Loc.GetString("modsuit-seal-broken");
+        if (why != null)
+            message += "\n" + why;
+        _popup.PopupEntity(message, wearer.Value, wearer.Value, PopupType.LargeCaution);
         _audio.PlayPvs(ent.Comp.SealBrokenSound, ent);
     }
 

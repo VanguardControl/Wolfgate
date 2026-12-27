@@ -1,0 +1,11 @@
+# The PDV's CV-53 for whoever can't wear the Rogue plating, at the price the RX-01 modsuit had. Nothing gives it out free: PDV
+# loadouts start in the SCAF, and the CV-53 is otherwise made at the PDV lathe.
+- type: listing
+  id: WGUplinkPdvCv53
+  name: uplink-pirate-cv53-tacsuit-name
+  description: wg-uplink-pdv-cv53-desc
+  productEntity: ClothingOuterHardsuitAshenElite
+  cost:
+    Telecrystal: 50
+  categories:
+  - UplinkWearables

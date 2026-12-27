@@ -1,6 +1,7 @@
 - type: entity
   parent: [Clothing, ContentsExplosionResistanceBase]
   id: ClothingModsuitStandard
+  categories: [ HideSpawnMenu ]
   name: standard modsuit control unit
   description: A special modular suit contol unit containing all necessary modular hardsuit parts.
   components:
@@ -77,6 +78,7 @@
 - type: entity
   parent: ClothingModsuitStandard
   id: ClothingModsuitStandardPowerCell
+  categories: [ HideSpawnMenu ]
   suffix: High-Capacity Battery
   components:
   - type: ModSuit
@@ -98,6 +100,7 @@
 - type: entity
   parent: [ClothingModsuitStandard, BaseWGModsuitSecurityContraband]
   id: ClothingModsuitSecurity
+  categories: [ HideSpawnMenu ]
   name: security soldat modsuit control unit
   description: A robust modular hardsuit control module unit for thrashing commies in spess.
   components:
@@ -123,6 +126,7 @@
 - type: entity
   parent: ClothingModsuitSecurity
   id: ClothingModsuitSecurityPowerCell
+  categories: [ HideSpawnMenu ]
   suffix: High-Capacity Battery
   components:
   - type: ModSuit
@@ -147,6 +151,7 @@
 - type: entity
   parent: [ClothingModsuitStandard, BaseCommandContraband]
   id: ClothingModsuitHeadOfSecurity
+  categories: [ HideSpawnMenu ]
   name: head of security's bulwark modsuit control unit
   description: A robust modular HARDERsuit control module unit for the head of security.
   components:
@@ -183,6 +188,7 @@
 - type: entity
   parent: ClothingModsuitHeadOfSecurity
   id: ClothingModsuitHeadOfSecurityPowerCell
+  categories: [ HideSpawnMenu ]
   suffix: High-Capacity Battery
   components:
   - type: ModSuit
@@ -208,6 +214,7 @@
 - type: entity
   parent: [ClothingModsuitStandard, BaseWGModsuitMedicalContraband]
   id: ClothingModsuitParamedic
+  categories: [ HideSpawnMenu ]
   name: sanitater modsuit control unit
   description: A modular hardsuit control module unit for paramedics.
   components:
@@ -235,6 +242,7 @@
 - type: entity
   parent: ClothingModsuitParamedic
   id: ClothingModsuitParamedicPowerCell
+  categories: [ HideSpawnMenu ]
   suffix: High-Capacity Battery
   components:
   - type: ModSuit
@@ -257,6 +265,7 @@
 - type: entity
   parent: [ClothingModsuitStandard, BaseWGModsuitEngineeringContraband]
   id: ClothingModsuitEngineer
+  categories: [ HideSpawnMenu ]
   name: engineer sapper modsuit control unit
   description: A modular hardsuit control module unit for withstanding the greatest hazards on the job.
   components:
@@ -286,6 +295,7 @@
 - type: entity
   parent: ClothingModsuitEngineer
   id: ClothingModsuitEngineerPowerCell
+  categories: [ HideSpawnMenu ]
   suffix: High-Capacity Battery
   components:
   - type: ModSuit
@@ -311,6 +321,7 @@
 - type: entity
   parent: [ClothingModsuitStandard, BaseWGModsuitEngineeringContraband]
   id: ClothingModsuitAtmostech
+  categories: [ HideSpawnMenu ]
   name: atmospheric technician aeolus modsuit control unit
   description: A modular hardsuit control module unit for withstanding the greatest hazards on the job.
   components:
@@ -340,6 +351,7 @@
 - type: entity
   parent: ClothingModsuitAtmostech
   id: ClothingModsuitAtmostechPowerCell
+  categories: [ HideSpawnMenu ]
   suffix: High-Capacity Battery
   components:
   - type: ModSuit
@@ -367,6 +379,7 @@
 - type: entity
   parent: [ClothingModsuitStandard, BaseCommandContraband, BaseWGModsuitCommandContraband]
   id: ClothingModsuitResearchDirector
+  categories: [ HideSpawnMenu ]
   name: RD's minerva modsuit control unit
   description: A modular hardsuit control module unit for withstanding another shuttlebomb.
   components:
@@ -399,6 +412,7 @@
 - type: entity
   parent: ClothingModsuitResearchDirector
   id: ClothingModsuitResearchDirectorPowerCell
+  categories: [ HideSpawnMenu ]
   suffix: High-Capacity Battery
   components:
   - type: ModSuit
@@ -422,6 +436,7 @@
 - type: entity
   parent: [ClothingModsuitStandard, BaseCommandContraband]
   id: ClothingModsuitCaptain
+  categories: [ HideSpawnMenu ]
   name: captain's magnate modsuit control unit
   description: A gem-encrusted, mirror-shined and absolutely MAGNATE armored modsuit. The cooling fluid is dragons' blood watered down with Dr. Gibb. This shit is nothing to you, man. # goob edit - grammar
   components:
@@ -451,6 +466,7 @@
 - type: entity
   parent: ClothingModsuitCaptain
   id: ClothingModsuitCaptainPowerCell
+  categories: [ HideSpawnMenu ]
   suffix: High-Capacity Battery
   components:
   - type: ModSuit
@@ -474,6 +490,7 @@
 - type: entity
   parent: [ClothingModsuitStandard, BaseWGModsuitSecurityContraband]
   id: ClothingModsuitBrigMed
+  categories: [ HideSpawnMenu ]
   name: security trauma modsuit control unit
   description: A robust modular hardsuit control module unit for healing commies in space.
   components:
@@ -499,6 +516,7 @@
 - type: entity
   parent: ClothingModsuitBrigMed
   id: ClothingModsuitBrigMedPowerCell
+  categories: [ HideSpawnMenu ]
   suffix: High-Capacity Battery
   components:
   - type: ModSuit

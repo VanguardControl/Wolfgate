@@ -13,6 +13,7 @@ using Content.Shared._WG.Genitals.Components;
 using Content.Shared._WG.Genitals.Events;
 using Content.Shared._WG.Genitals.Profile;
 using Content.Shared._WG.Genitals.Prototypes;
+using Content.Shared._WG.Proteans;
 using Content.Shared.Input;
 using Content.Shared.Preferences;
 using JetBrains.Annotations;
@@ -226,7 +227,10 @@ public sealed partial class AnatomyUIController : UIController, IOnStateEntered<
         if (_window == null || (!force && !_window.IsOpen))
             return;
 
-        var body = _player.LocalEntity;
+        // A Protean driving a host has no say over the host's body.
+        var body = _player.LocalEntity is { } local && EntityManager.System<WGProteanControlledSystem>().IsDriven(local)
+            ? null
+            : _player.LocalEntity;
         var canSave = body != null && TryGetDefaultsTarget(body.Value, out _, out _);
         _window.Refresh(body, IsOptedIn(), canSave, GetStripConsent(), _pendingArousal);
     }

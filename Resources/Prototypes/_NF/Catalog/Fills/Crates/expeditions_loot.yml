@@ -79,7 +79,8 @@
     contents:
     - id: AirTankFilled
     - id: ClothingShoesBootsMag
-    - id: ClothingModsuitAtmostechPowerCell
+    # - id: ClothingModsuitAtmostechPowerCell
+    - id: ClothingOuterHardsuitAtmos # WOLFGATE(Modsuits): modsuits come only from Proteans, so the crate holds the hardsuit
     - id: ClothingMaskBreath
     - id: JetpackMiniFilled
     - id: HandheldGPSBasic

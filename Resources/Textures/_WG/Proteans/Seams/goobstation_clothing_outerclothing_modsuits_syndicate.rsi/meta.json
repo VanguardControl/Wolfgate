@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Seam mask drawn over _Goobstation/Clothing/OuterClothing/Modsuits/syndicate.rsi for Wolfgate. Original: Taken from tgstation at commit 5ee81d6 (icons/obj/clothing/modsuit/mod_clothing.dmi, icons/mob/clothing/modsuit/mod_clothing.dmi)",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "equipped-HEAD",
+      "directions": 4
+    },
+    {
+      "name": "equipped-OUTERCLOTHING",
+      "directions": 4
+    },
+    {
+      "name": "equipped-HAND",
+      "directions": 4
+    },
+    {
+      "name": "equipped-FEET",
+      "directions": 4
+    }
+  ]
+}

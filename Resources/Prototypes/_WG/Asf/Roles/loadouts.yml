@@ -113,6 +113,10 @@
   - WGAsfLoadoutBackpack
   - WGAsfLoadoutSatchel
   - WGAsfLoadoutDuffel
+  # WOLFGATE(Proteans) START: the bonded suit in the ASF's own plates, for a character who bought it and one
+  - WGLoadoutBondedHarnessAsfField
+  - WGLoadoutBondedHarnessAsfAegis
+  # WOLFGATE END
   fallbacks:
   - WGAsfLoadoutBackpack
 

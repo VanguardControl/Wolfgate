@@ -30,13 +30,15 @@
 - type: technology
   id: UsspAdvancedSuits
   name: research-technology-ussp-suits-advanced
-  entityIcon: ClothingModsuitUSSPZastavnik
+  # entityIcon: ClothingModsuitUSSPZastavnik
+  entityIcon: WGModsuitPlatingZastavnik # WOLFGATE(Modsuits): unlocks platings instead of suits
   discipline: Ussp
   tier: 3
   cost: 85000
   recipeUnlocks:
   - ClothingModsuitUSSPVaryagUSSP
   - ClothingModsuitUSSPZastavnikUSSP
+  - WGClothingOuterHardsuitOfficerCombatUSSP # WOLFGATE(Proteans): the UF-16 for whoever can't wear the platings
   technologyPrerequisites:
   - UsspMediumSuits
   position: 5, -17

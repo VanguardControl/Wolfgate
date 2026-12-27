@@ -16,5 +16,12 @@
 - type: loadout
   id: USSPModsuitUSSPZastavnik
   price: 75000
-  equipment:
-    back: ClothingModsuitUSSPZastavnikPowerCell
+# WOLFGATE(Proteans) START: modsuits come only from Proteans, so a Protean takes the plating instead
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: WGEffectSpeciesProtean
+  inhand:
+  - WGModsuitPlatingZastavnik
+#  equipment:
+#    back: ClothingModsuitUSSPZastavnikPowerCell
+# WOLFGATE END

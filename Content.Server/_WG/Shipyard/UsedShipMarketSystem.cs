@@ -6,6 +6,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Content.Server._NF.Shipyard.Systems;
 using Content.Server._WG.Performance;
+using Content.Server._WG.Proteans;
 using Content.Server._WG.RaceArachnid;
 using Robust.Shared.Serialization.Markdown.Mapping;
 using Content.Server.Shuttles.Systems;
@@ -158,6 +159,7 @@ public sealed partial class UsedShipMarketSystem : EntitySystem
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private ShipyardSystem _shipyard = default!;
     [Dependency] private WGHullRetireSystem _retire = default!;
+    [Dependency] private WGBondedSuitSystem _bondedSuits = default!;
     [Dependency] private StationSystem _station = default!;
     [Dependency] private UsedShipReinitSystem _reinit = default!;
 
@@ -284,6 +286,8 @@ public sealed partial class UsedShipMarketSystem : EntitySystem
 
         // Pets, borgs and mechs are not map-savable, but the console already refuses a sale with a
         // player aboard, so whatever is left can ride along with the hull.
+        // But for a bonded Protean, whose harness belongs to whoever bought it.
+        _bondedSuits.ClearFromSale(shuttle);
         var carry = GetUnsavableAboard(shuttle);
         if (carry.Count > 0)
             Log.Info($"Copying {ToPrettyString(shuttle)} for resale with {carry.Count} crew or machines aboard.");

@@ -188,6 +188,18 @@
   minFine: 10000
   maxFine: 40000
 
+# Keeping a person: the bonded suit (Proteans) is one.
+- type: wgLaw
+  id: WGLawUnlawfulKeeping
+  chapter: WGLawChapterPersons
+  order: 8
+  name: wg-law-unlawful-keeping
+  text: wg-law-unlawful-keeping-text
+  level: Impound
+  fine: 75000
+  minFine: 50000
+  maxFine: 120000
+
 - type: wgLaw
   id: WGLawTheft
   chapter: WGLawChapterPersons

@@ -1,4 +1,5 @@
 using Content.Shared._Common.Consent;
+using Content.Shared._WG.Proteans;
 using Content.Shared.Humanoid;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.SSDIndicator;
@@ -15,6 +16,7 @@ public abstract partial class GenitalConsentSystem : EntitySystem
 {
     [Dependency] private SharedGenitalsSystem _genitals = default!;
     [Dependency] private MobStateSystem _mobState = default!;
+    [Dependency] private WGProteanControlledSystem _proteans = default!;
 
     /// <summary>Only a consenting client may show explicit reagent names.</summary>
     public virtual bool CanNameFluids() => false;
@@ -41,11 +43,12 @@ public abstract partial class GenitalConsentSystem : EntitySystem
 
     /// <summary>
     /// Whether the body's player is connected (SSDIndicatorComponent.IsSSD false). A body without the component counts as
-    /// absent, since its presence is unknown; the owner's own paths never ask.
+    /// absent, since its presence is unknown; the owner's own paths never ask. One a Protean drives is absent too, its
+    /// player gone or only watching from inside.
     /// </summary>
     public bool IsActivelyPresent(EntityUid uid)
     {
-        return TryComp<SSDIndicatorComponent>(uid, out var ssd) && !ssd.IsSSD;
+        return TryComp<SSDIndicatorComponent>(uid, out var ssd) && !ssd.IsSSD && !_proteans.IsDriven(uid);
     }
 
     /// <summary>Master consent and actively present: the test for any action on, or display of, another body.</summary>
@@ -54,10 +57,11 @@ public abstract partial class GenitalConsentSystem : EntitySystem
         return AnatomyEnabled && HasMaster(target) && IsActivelyPresent(target);
     }
 
-    /// <summary>Whether the actor may remove or put back the target's undergarments.</summary>
+    /// <summary>Whether the actor may remove or put back the target's undergarments. Never with a body a Protean drives.</summary>
     public bool CanStrip(EntityUid actor, EntityUid target)
     {
         return AnatomyEnabled
+               && !_proteans.IsDriven(actor)
                && _genitals.IsAdult(actor)
                && HasMaster(actor)
                && TargetConsents(target)
@@ -66,10 +70,13 @@ public abstract partial class GenitalConsentSystem : EntitySystem
                && !_mobState.IsDead(target);
     }
 
-    /// <summary>Whether the surgeon may perform anatomy surgery on the patient. Self-surgery needs only the master switch.</summary>
+    /// <summary>
+    /// Whether the surgeon may perform anatomy surgery on the patient. Self-surgery needs only the master switch, and a
+    /// body a Protean drives can't operate on anyone, itself included.
+    /// </summary>
     public bool CanOperate(EntityUid surgeon, EntityUid patient)
     {
-        if (!AnatomyEnabled || !_genitals.IsAdult(surgeon) || !HasMaster(surgeon) || !HasMaster(patient))
+        if (!AnatomyEnabled || _proteans.IsDriven(surgeon) || !_genitals.IsAdult(surgeon) || !HasMaster(surgeon) || !HasMaster(patient))
             return false;
 
         return surgeon == patient
@@ -78,12 +85,16 @@ public abstract partial class GenitalConsentSystem : EntitySystem
                    && HasStrictConsent(patient, surgery));
     }
 
-    /// <summary>The examiner half of CanExamine: kill switch, strict master consent, and adult when humanoid.</summary>
+    /// <summary>
+    /// The examiner half of CanExamine: kill switch, strict master consent, and adult when humanoid. Read from the body of
+    /// whoever is looking, such as the Protean behind a driven host or a sludge pet.
+    /// </summary>
     public bool ExaminerMayRead(EntityUid examiner)
     {
+        var reader = _proteans.PlayersBody(examiner);
         return AnatomyEnabled
-               && HasMaster(examiner)
-               && (!HasComp<HumanoidAppearanceComponent>(examiner) || _genitals.IsAdult(examiner));
+               && HasMaster(reader)
+               && (!HasComp<HumanoidAppearanceComponent>(reader) || _genitals.IsAdult(reader));
     }
 
     /// <summary>
@@ -98,7 +109,8 @@ public abstract partial class GenitalConsentSystem : EntitySystem
     /// <summary>Whether the examiner may read anatomy lines about the target. Humanoid examiners must be adult.</summary>
     public bool CanExamine(EntityUid examiner, EntityUid target)
     {
-        return ExaminerMayRead(examiner) && (examiner == target || TargetConsents(target));
+        return ExaminerMayRead(examiner)
+               && (examiner == target && !_proteans.IsDriven(target) || TargetConsents(target));
     }
 
     /// <summary>Whether anything other than the owner's panel may change the target's arousal, under a dedicated toggle.</summary>
@@ -109,7 +121,7 @@ public abstract partial class GenitalConsentSystem : EntitySystem
 
         return source is not { } src
                || !HasComp<HumanoidAppearanceComponent>(src)
-               || (_genitals.IsAdult(src) && HasMaster(src));
+               || (!_proteans.IsDriven(src) && _genitals.IsAdult(src) && HasMaster(src));
     }
 
     /// <summary>Whether the local viewer may see this body's anatomy. Only the client has a viewer.</summary>

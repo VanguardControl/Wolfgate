@@ -1,4 +1,5 @@
 - type: latheRecipe
   id: ClothingModsuitMercenaryPowerCell
   parent: MonoHardsuitT3Recipe
-  result: ClothingModsuitMercenaryPowerCell
+  # result: ClothingModsuitMercenaryPowerCell
+  result: WGModsuitPlatingMercenary # WOLFGATE(Modsuits): prints the plating instead of the suit

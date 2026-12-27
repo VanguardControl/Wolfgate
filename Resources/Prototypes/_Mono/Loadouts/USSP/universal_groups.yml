@@ -6,6 +6,10 @@
   - USSPBackpack
   - USSPDuffel
   - USSPSatchel
+  # WOLFGATE(Proteans) START: the bonded suit in the USSP's own plates, for a character who bought it and one
+  - WGLoadoutBondedHarnessVaryag
+  - WGLoadoutBondedHarnessZastavnik
+  # WOLFGATE END
   fallbacks:
   - USSPBackpack
 
@@ -55,6 +59,7 @@
   - USSPClothingL10
   - TsfmcClothingOuterArmorBPVestLight
   - TsfmcClothingOuterArmorBPVestMedium
+  - WGUSSPHardsuitOfficerCombat # WOLFGATE(Proteans): the UF-16 stands in for the Zastavnik modsuit
 #  subgroups:
 #  - TsfmcOuterClothing # I'm keeping this commented out as a mark of shame for whoever did this. "oh i'm sure there's no issues with maintainability here"
 

@@ -144,7 +144,8 @@
     contents:
         - id: OxygenTankFilled
         - id: NitrogenTankFilled
-        - id: ClothingModsuitAtmostechPowerCell
+        # - id: ClothingModsuitAtmostechPowerCell
+        - id: ClothingOuterHardsuitAtmos # WOLFGATE(Modsuits): modsuits come only from Proteans, so suit storage holds the hardsuit
         - id: ClothingMaskBreath
         - id: JetpackMiniFilled # Frontier
   - type: AccessReader

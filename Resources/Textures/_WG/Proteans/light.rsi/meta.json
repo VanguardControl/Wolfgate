@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Drawn for Wolfgate by Tools/_WG/Proteans/sprites.py; body outlines from Mobs/Species/Slime/parts.rsi (tgstation)",
+  "size": {
+    "x": 16,
+    "y": 16
+  },
+  "states": [
+    {
+      "name": "glow"
+    },
+    {
+      "name": "core"
+    }
+  ]
+}

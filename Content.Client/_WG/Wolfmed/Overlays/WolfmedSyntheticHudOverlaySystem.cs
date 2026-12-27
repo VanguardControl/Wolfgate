@@ -1,6 +1,7 @@
 using System.Linq;
 using Content.Client._WG.Wolfmed.Autodoc;
 using Content.Shared.CCVar;
+using Content.Shared._WG.Proteans;
 using Content.Shared._WG.Wolfmed.CCVar;
 using Content.Shared._WG.Wolfmed.Consciousness;
 using Content.Shared._WG.Wolfmed.Hud;
@@ -48,6 +49,7 @@ public sealed partial class WolfmedSyntheticHudOverlaySystem : EntitySystem
     [Dependency] private IPlayerManager _player = default!;
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private WGProteanControlledSystem _proteans = default!;
 
     private WolfmedSyntheticHudOverlay _hud = default!;
     private WolfmedSyntheticScreenOverlay _screen = default!;
@@ -95,7 +97,8 @@ public sealed partial class WolfmedSyntheticHudOverlaySystem : EntitySystem
         base.FrameUpdate(frameTime);
         _time += frameTime;
 
-        if (_player.LocalEntity is not { } local || !_enabled ||
+        // A Protean driving a downed chassis doesn't get its failing readout.
+        if (_player.LocalEntity is not { } local || !_enabled || _proteans.HidesDownedView(local) ||
             !TryComp(local, out WolfmedSyntheticHudComponent? hud))
         {
             Fade(frameTime, out var idle);

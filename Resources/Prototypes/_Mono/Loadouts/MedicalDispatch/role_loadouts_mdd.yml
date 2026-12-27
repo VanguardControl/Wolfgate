@@ -6,7 +6,10 @@
   - MdMedicJumpsuit
   - MdMedicGloves
   - MdMedicBackpack
-  - ContractorOuterClothing
+  # WOLFGATE(Proteans) START: the contractor outer group plus the ATU tacsuit, now the sanitater modsuit is Protean-only
+  # - ContractorOuterClothing
+  - WGMdOuterClothing
+  # WOLFGATE END
   - ContractorShoes
   - ContractorFace
   - ContractorGlasses

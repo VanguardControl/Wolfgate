@@ -18,7 +18,7 @@
   - **Harbouring an Artifact** (Outlawry): Keeping, powering or wiring into a vessel any unregistered object recovered beyond the anchors.
   - **Sedition against the Anchors** (Outlawry): Preaching the unmooring of the sector, or belonging to any congregation that does.
 
-  **Unlawful material** is exotic matter, raw or refined, and anything built from it; any object recovered beyond the anchors that bears no registry mark, or that is warm, hums or gives power without a source; and remains recovered beyond the anchors that were not returned through the Bench. Surrendering it to the Bench is never a crime.
+  **Unlawful material** is exotic matter, raw or refined, and anything built from it; any object recovered beyond the anchors that bears no registry mark, or that is warm, hums or gives power without a source; and remains recovered beyond the anchors that were not returned through the Bench. Surrendering it to the Bench is never a crime. A person is never unlawful material, wherever they came from.
 
   ## Schedule of Unlawful Material
   What the Bench seizes under Article I. Each is marked as unlawful when examined.
@@ -37,6 +37,7 @@
   - **Unlawful Loading** (Citation, 20,000; a judge may set 10,000 to 40,000): Loading neuroware into a synthetic without its consent. Charged together with Assault where it harms them.
   - **Theft** (Citation, 7,500; a judge may set 2,500 to 15,000): Taking a person's belongings, credits or cargo without their consent.
   - **Threats** (Citation, 5,000; a judge may set 2,000 to 10,000): Threatening to kill or harm a person, or to wreck their vessel.
+  - **Unlawful Keeping** (Impound, 75,000; a judge may set 50,000 to 120,000): Holding a person against their will outside lawful custody, whatever they are made of, or buying or selling one.
 
   ## Article III: Crimes Against the Bench
   - **Failing to Heave To** (Impound, 50,000; a judge may set 30,000 to 80,000): Ignoring or fleeing a judge's hail.

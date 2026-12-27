@@ -219,6 +219,10 @@ public sealed partial class ChatSystem : SharedChatSystem
         if (!CanSendInGame(message, shell, player, _configurationManager.GetCVar(WGChatLimitCVars.IcMaxMessageLength))) // WOLFGATE(ChatLimits): in-character length limit
             return;
 
+        // WOLFGATE(Proteans): a host waiting inside their body and the Protean driving it talk between themselves
+        if (EntityManager.System<Content.Server._WG.Proteans.WGProteanWornSystem>().TrySendInside(source, message, desiredType))
+            return;
+
         ignoreActionBlocker = CheckIgnoreSpeechBlocker(source, ignoreActionBlocker);
 
         // this method is a disaster
@@ -332,6 +336,10 @@ public sealed partial class ChatSystem : SharedChatSystem
 
         if (desiredType == InGameICChatType.Speak && WgSpeechMuffledByVacuum(source, language)) // WOLFGATE(Speech): thin air only carries a whisper
             desiredType = InGameICChatType.Whisper; // WOLFGATE(Speech)
+        // WOLFGATE(Proteans) START: a Protean folded down into its seed has no more voice than a whisper
+        if (desiredType == InGameICChatType.Speak && HasComp<Content.Shared._WG.Proteans.WGProteanFoldedComponent>(source))
+            desiredType = InGameICChatType.Whisper;
+        // WOLFGATE END
         if (desiredType == InGameICChatType.Speak && WgVoiceIsQuiet(source, language)) // WOLFGATE(Speech): a speaker who can only whisper, such as a Vox with its throat shut
             desiredType = InGameICChatType.Whisper; // WOLFGATE(Speech)
         // Otherwise, send whatever type.

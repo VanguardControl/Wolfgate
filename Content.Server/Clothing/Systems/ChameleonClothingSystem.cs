@@ -55,7 +55,8 @@ public sealed class ChameleonClothingSystem : SharedChameleonClothingSystem
         // make sure that it is valid change
         if (string.IsNullOrEmpty(protoId) || !_proto.TryIndex(protoId, out EntityPrototype? proto))
             return;
-        if (!IsValidTarget(proto, component.Slot, component.RequireTag))
+        // WOLFGATE(Modsuits): its own look is always allowed, as modsuits are hidden from the spawn menu and would get no menu
+        if (protoId != MetaData(uid).EntityPrototype?.ID && !IsValidTarget(proto, component.Slot, component.RequireTag))
             return;
         component.Default = protoId;
 

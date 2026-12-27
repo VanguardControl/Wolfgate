@@ -13,13 +13,22 @@
 
 - type: thiefBackpackSet
   id: VoidsuitSelectorParamedicHardsuit
-  name: selectable-set-paramedic-modsuit-name
-  description: selectable-set-paramedic-modsuit-desc
+  # WOLFGATE(Modsuits) START: the selector offers the plating instead of the suit
+  # name: selectable-set-paramedic-modsuit-name
+  # description: selectable-set-paramedic-modsuit-desc
+  # sprite:
+  #   sprite: _Goobstation/Clothing/Back/Modsuits/paramedic.rsi
+  #   state: control
+  # content:
+  # - ClothingModsuitParamedicPowerCell
+  name: wg-modsuit-set-paramedic-name
+  description: wg-protean-plating-hint
   sprite:
-    sprite: _Goobstation/Clothing/Back/Modsuits/paramedic.rsi
-    state: control
+    sprite: _Goobstation/Objects/Specific/Robotics/modsuit_parts.rsi
+    state: standard-plating
   content:
-  - ClothingModsuitParamedicPowerCell
+  - ModsuitPlatingParamedic
+  # WOLFGATE END
 
 # security
 - type: thiefBackpackSet
@@ -34,13 +43,22 @@
 
 - type: thiefBackpackSet
   id: VoidsuitSelectorSecurityHardsuit
-  name: selectable-set-security-modsuit-name
-  description: selectable-set-security-modsuit-desc
+  # WOLFGATE(Modsuits) START: the selector offers the plating instead of the suit
+  # name: selectable-set-security-modsuit-name
+  # description: selectable-set-security-modsuit-desc
+  # sprite:
+  #   sprite: _Goobstation/Clothing/Back/Modsuits/security.rsi
+  #   state: control
+  # content:
+  # - ClothingModsuitSecurityPowerCell
+  name: wg-modsuit-set-security-name
+  description: wg-protean-plating-hint
   sprite:
-    sprite: _Goobstation/Clothing/Back/Modsuits/security.rsi
-    state: control
+    sprite: _Goobstation/Objects/Specific/Robotics/modsuit_parts.rsi
+    state: standard-plating
   content:
-  - ClothingModsuitSecurityPowerCell
+  - ModsuitPlatingSecurity
+  # WOLFGATE END
 
 # head of security
 - type: thiefBackpackSet
@@ -55,13 +73,22 @@
 
 - type: thiefBackpackSet
   id: VoidsuitSelectorHeadOfSecurityHardsuit
-  name: selectable-set-headofsecurity-modsuit-name
-  description: selectable-set-headofsecurity-modsuit-desc
+  # WOLFGATE(Modsuits) START: the selector offers the plating instead of the suit
+  # name: selectable-set-headofsecurity-modsuit-name
+  # description: selectable-set-headofsecurity-modsuit-desc
+  # sprite:
+  #   sprite: _Goobstation/Clothing/Back/Modsuits/headofsecurity.rsi
+  #   state: control
+  # content:
+  # - ClothingModsuitHeadOfSecurityPowerCell
+  name: wg-modsuit-set-head-of-security-name
+  description: wg-protean-plating-hint
   sprite:
-    sprite: _Goobstation/Clothing/Back/Modsuits/headofsecurity.rsi
-    state: control
+    sprite: _Goobstation/Objects/Specific/Robotics/modsuit_parts.rsi
+    state: standard-plating
   content:
-  - ClothingModsuitHeadOfSecurityPowerCell
+  - ModsuitPlatingHeadOfSecurity
+  # WOLFGATE END
 
 # engineer
 
@@ -77,10 +104,19 @@
 
 - type: thiefBackpackSet
   id: VoidsuitSelectorEngineerHardsuit
-  name: selectable-set-engineering-modsuit-name
-  description: selectable-set-engineering-modsuit-desc
+  # WOLFGATE(Modsuits) START: the selector offers the plating instead of the suit
+  # name: selectable-set-engineering-modsuit-name
+  # description: selectable-set-engineering-modsuit-desc
+  # sprite:
+  #   sprite: _Goobstation/Clothing/Back/Modsuits/engineer.rsi
+  #   state: control
+  # content:
+  # - ClothingModsuitEngineerPowerCell
+  name: wg-modsuit-set-engineer-name
+  description: wg-protean-plating-hint
   sprite:
-    sprite: _Goobstation/Clothing/Back/Modsuits/engineer.rsi
-    state: control
+    sprite: _Goobstation/Objects/Specific/Robotics/modsuit_parts.rsi
+    state: standard-plating
   content:
-  - ClothingModsuitEngineerPowerCell
+  - ModsuitPlatingEngineer
+  # WOLFGATE END

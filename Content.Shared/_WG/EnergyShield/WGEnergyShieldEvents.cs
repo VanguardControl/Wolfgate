@@ -27,6 +27,10 @@ public record struct WGEnergyShieldBlockAttemptEvent(
     bool Blocked,
     float CostMultiplier = 1f);
 
+/// <summary>Raised on an energy shield after it stopped a hit, or some of one, with the damage or stamina it took.</summary>
+[ByRefEvent]
+public readonly record struct WGEnergyShieldStoppedEvent(EntityUid Wearer, float Amount);
+
 /// <summary>
 /// Sent to clients near a wearer when a hit meets the field, so the field ripples on the limb that took it.
 /// <see cref="Through"/> marks a blow the field let through rather than stopped.

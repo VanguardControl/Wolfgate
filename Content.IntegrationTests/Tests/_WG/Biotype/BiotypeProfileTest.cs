@@ -45,8 +45,11 @@ public sealed class BiotypeProfileTest
                     Assert.That(species.Biotype, Is.AnyOf(WGBiotype.Organic, WGBiotype.Synthetic),
                         $"{species.ID} has no native biotype.");
                     Assert.That(WGBiotypeRules.Resolve(WGBiotype.Default, species), Is.EqualTo(species.Biotype));
-                    Assert.That(WGBiotypeRules.Resolve(WGBiotype.Organic, species), Is.EqualTo(WGBiotype.Organic));
-                    Assert.That(WGBiotypeRules.Resolve(WGBiotype.Synthetic, species), Is.EqualTo(WGBiotype.Synthetic));
+                    // A locked species, such as the Protean, keeps its own biotype whatever is stored.
+                    var organic = species.BiotypeLocked ? species.Biotype : WGBiotype.Organic;
+                    var synthetic = species.BiotypeLocked ? species.Biotype : WGBiotype.Synthetic;
+                    Assert.That(WGBiotypeRules.Resolve(WGBiotype.Organic, species), Is.EqualTo(organic), species.ID);
+                    Assert.That(WGBiotypeRules.Resolve(WGBiotype.Synthetic, species), Is.EqualTo(synthetic), species.ID);
                 }
 
                 Assert.That(proto.Index(Ipc).Biotype, Is.EqualTo(WGBiotype.Synthetic));

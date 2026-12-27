@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Numerics;
 using Content.Shared._WG.Augments;
 using Content.Shared.Body.Components;
@@ -100,8 +101,11 @@ public sealed partial class WGAugmentIcons
 {
     private static readonly IReadOnlyList<WGAugmentIconLayer> None = Array.Empty<WGAugmentIconLayer>();
 
-    /// <summary>Entity sprites by prototype id; reading one spawns the entity, so each is read once.</summary>
-    private static readonly Dictionary<string, List<WGAugmentIconLayer>> Entities = new();
+    /// <summary>
+    /// Entity sprites by prototype id; reading one spawns the entity, so each is read once. Concurrent, as integration
+    /// tests run several clients in one process.
+    /// </summary>
+    private static readonly ConcurrentDictionary<string, List<WGAugmentIconLayer>> Entities = new();
 
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private IEntityManager _entities = default!;
@@ -181,8 +185,8 @@ public sealed partial class WGAugmentIcons
         }
     }
 
-    /// <summary>The visible sprite layers of an entity as it spawns.</summary>
-    private IReadOnlyList<WGAugmentIconLayer> Of(EntProtoId id)
+    /// <summary>The visible sprite layers of an entity as it spawns; the bonded suit's tab shows its display entities with it.</summary>
+    public IReadOnlyList<WGAugmentIconLayer> Of(EntProtoId id)
     {
         if (Entities.TryGetValue(id.Id, out var cached))
             return cached;

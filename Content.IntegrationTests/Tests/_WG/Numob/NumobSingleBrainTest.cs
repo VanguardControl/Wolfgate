@@ -32,6 +32,7 @@ public sealed class NumobSingleBrainTest
         [("Strangers/WGStrangerSystem.cs", "steering")] = "strangers keep their HTN off while they talk and hand over when they turn hostile",
         [("Fauna/FaunaMeleeEffectSystem.cs", "aggro")] = "fauna run their own roots, not numob",
         [("ShipCommand/WGShipSentrySystem.cs", "aggro")] = "sentries are turrets, not mobs",
+        [("Proteans/WGProteanAbilitiesSystem.cs", "aggro")] = "sets a Protean's biter on the one target it was thrown at",
         [("Vehicles/Npc/VehicleOccupantFactionSystem.cs", "aggro")] = "carries a grudge from an occupant to his vehicle; numob reads the same aggro",
         [("Vehicles/Npc/WGNpcBoardingSystem.cs", "steering")] = "switches the HTN off while it walks a boarder to a vehicle door",
         [("Cowardice/WGCowardiceSystem.cs", "steering")] = "steers only while the coward's HTN is off",

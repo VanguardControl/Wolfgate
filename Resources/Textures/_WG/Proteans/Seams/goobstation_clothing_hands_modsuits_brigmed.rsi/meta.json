@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Seam mask drawn over _Goobstation/Clothing/Hands/Modsuits/brigmed.rsi for Wolfgate. Original: By RedTerror",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "equipped-HAND",
+      "directions": 4
+    }
+  ]
+}

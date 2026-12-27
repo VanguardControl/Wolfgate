@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Robust.Client.Utility;
 using Robust.Shared.ContentPack;
 using Robust.Shared.Utility;
@@ -12,8 +13,11 @@ namespace Content.Client._WG.Augments.UI;
 /// </summary>
 public sealed record WGAugmentMask(int Width, int Height, bool[] Opaque, List<(int X, int Y)> Pixels, List<UIBox2> Edges)
 {
-    /// <summary>Masks by RSI path and state; null if the state's image couldn't be read.</summary>
-    private static readonly Dictionary<(ResPath, string), WGAugmentMask?> Cache = new();
+    /// <summary>
+    /// Masks by RSI path and state; null if the state's image couldn't be read. Concurrent, as integration tests run
+    /// several clients in one process.
+    /// </summary>
+    private static readonly ConcurrentDictionary<(ResPath, string), WGAugmentMask?> Cache = new();
 
     /// <summary>The box around the opaque pixels, in sprite pixels; empty if there are none.</summary>
     public UIBox2 Bounds { get; private set; }

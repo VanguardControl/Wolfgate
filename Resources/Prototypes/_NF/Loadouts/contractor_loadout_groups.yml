@@ -266,12 +266,8 @@
   - ContractorClothingModsuitAtmostechPowerCell
   - ContractorClothingModsuitEngineerPowerCell
   ## Mono end
-  # WOLFGATE(ClownCosmetics) START
-  - WGContractorClothingModsuitClownPowerCell
-  # WOLFGATE END
-  # WOLFGATE(Modsuits) START: Add sanitater and standard modsuit to loadouts
+  # WOLFGATE(Modsuits) START: Add the sanitater plating to loadouts
   - MdMedicClothingModsuitParamedicPowerCell
-  - MdClothingModsuitStandardPowerCell
   # WOLFGATE END
   - ContractorClothingBackpack
   - ContractorClothingBackpackDuffel
@@ -348,6 +344,9 @@
   - WGContractorClothingBackpackDuffelBlueshield
   - WGContractorClothingBackpackSatchelBlueshield
   - WGContractorClothingBackpackMessengerBlueshield
+  # WOLFGATE END
+  # WOLFGATE(Proteans) START: the bonded suit, for a character who bought one
+  - WGLoadoutBondedHarness
   # WOLFGATE END
   fallbacks:
   - ContractorClothingBackpack

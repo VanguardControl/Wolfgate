@@ -80,3 +80,36 @@
 
 - type: Tag
   id: MarkerBeacon
+
+- type: Tag
+  id: WGModsuitPlatingVaryag
+
+- type: Tag
+  id: WGModsuitPlatingZastavnik
+
+- type: Tag
+  id: WGModsuitPlatingRogue
+
+- type: Tag
+  id: WGModsuitPlatingVolta
+
+- type: Tag
+  id: WGModsuitPlatingMercenary
+
+- type: Tag
+  id: WGModsuitPlatingAsfField
+
+- type: Tag
+  id: WGModsuitPlatingAsfAegis
+
+- type: Tag
+  id: WGModsuitPlatingSyndicate
+
+- type: Tag
+  id: WGModsuitPlatingElite
+
+- type: Tag
+  id: WGModsuitPlatingContractor
+
+- type: Tag
+  id: WGModsuitPlatingCorporate

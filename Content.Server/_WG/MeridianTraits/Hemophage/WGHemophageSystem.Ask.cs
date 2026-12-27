@@ -1,6 +1,7 @@
 using Content.Server._WG.Wolfmed.Life;
 using Content.Server.EUI;
 using Content.Shared._WG.MeridianTraits.Hemophage;
+using Content.Shared._WG.Proteans;
 using Content.Shared._WG.Wolfmed.Life;
 using Content.Shared.Database;
 using Content.Shared.DoAfter;
@@ -22,6 +23,7 @@ public sealed partial class WGHemophageSystem
 {
     [Dependency] private EuiManager _eui = default!;
     [Dependency] private SharedInteractionSystem _interaction = default!;
+    [Dependency] private WGProteanControlledSystem _proteans = default!;
 
     /// <summary>Open asks, by the person asked; a person is asked by one hemophage at a time.</summary>
     private readonly Dictionary<EntityUid, PendingAsk> _asks = new();
@@ -89,8 +91,8 @@ public sealed partial class WGHemophageSystem
         _asks[donor] = ask;
 
         // Nobody to answer, or someone the tongue won't touch, who is never asked: a refusal comes after a while, as a
-        // player's would.
-        if (declined || !TryComp<ActorComponent>(donor, out var actor) || _mobState.IsIncapacitated(donor))
+        // player's would. A Protean driving the donor's body can't answer for them.
+        if (declined || !TryComp<ActorComponent>(donor, out var actor) || _mobState.IsIncapacitated(donor) || _proteans.IsDriven(donor))
         {
             ask.Lapses = now + _random.Next(ent.Comp.AskSilentMin, ent.Comp.AskSilentMax);
             return;

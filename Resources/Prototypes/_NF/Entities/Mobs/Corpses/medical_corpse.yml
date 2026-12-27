@@ -73,6 +73,7 @@
 
 - type: randomHumanoidSettings
   id: MedicalBounty
+  speciesBlacklist: [ WGProtean ] # WOLFGATE(Proteans): a hurt Protean collapses to its seed, so it can't be a patient
   components:
   - type: Carriable # Carrying system from nyanotrasen.
 #  - type: Butcherable #Mono - The nutriment restoration campaign marches on

@@ -1,0 +1,7 @@
+# Loadouts that hand out a plating offer it to Proteans only: modsuits come only from them.
+- type: loadoutEffectGroup
+  id: WGEffectSpeciesProtean
+  effects:
+  - !type:SpeciesLoadoutEffect
+    species:
+    - WGProtean

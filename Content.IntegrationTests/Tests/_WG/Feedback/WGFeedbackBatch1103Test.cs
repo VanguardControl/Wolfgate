@@ -107,7 +107,9 @@ public sealed class WGFeedbackBatch1103Test
                     if (proto.Abstract || !proto.TryComp<ChameleonClothingComponent>(out var comp, factory) || comp.Default == null)
                         continue;
 
-                    var valid = server.ProtoMan.TryIndex<EntityPrototype>(comp.Default, out var target)
+                    // An item's own look is always allowed.
+                    var valid = comp.Default == proto.ID
+                        || server.ProtoMan.TryIndex<EntityPrototype>(comp.Default, out var target)
                         && chameleon.IsValidTarget(target, comp.Slot, comp.RequireTag);
                     Assert.That(valid, Is.True, $"{proto.ID} defaults to {comp.Default}, which isn't a valid chameleon target.");
                 }

@@ -35,6 +35,9 @@
   - WGRMCLoadoutSatchelMarine
   - WGRMCLoadoutBackpackSmock
   # WOLFGATE END
+  # WOLFGATE(Proteans) START: the bonded suit in the TSF's own plate, for a character who bought both
+  - WGLoadoutBondedHarnessVolta
+  # WOLFGATE END
   fallbacks:
   - TsfmcClothingBackpack
 
@@ -76,6 +79,9 @@
   - WGRMCLoadoutBackpackMarine
   - WGRMCLoadoutSatchelMarine
   - WGRMCLoadoutBackpackSmock
+  # WOLFGATE END
+  # WOLFGATE(Proteans) START: the bonded suit in the TSF's own plate, for a character who bought both
+  - WGLoadoutBondedHarnessVolta
   # WOLFGATE END
   fallbacks:
   - TsfmcEngiClothingModsuit

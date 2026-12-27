@@ -2,6 +2,7 @@
 - type: entity
   parent: [ ClothingModsuitStandard, BaseWGModsuitSyndicateContraband ]
   id: ClothingModsuitContractor
+  categories: [ HideSpawnMenu ]
   name: Contractor modsuit control unit
   description: The main controller for a Contractor modsuit.
   components:
@@ -83,12 +84,12 @@
     - type: Armor # mostly the same stats as HoS modsuit
       modifiers:
         coefficients:
-          Blunt: 0.55
-          Slash: 0.55
-          Piercing: 0.5
-          Heat: 0.55
-          Caustic: 0.5
-          Radiation: 0.0
+          Blunt: 0.8
+          Slash: 0.8
+          Piercing: 0.8
+          Heat: 0.8
+          Caustic: 0.8
+          Radiation: 0.8
     - type: FireProtection
       reduction: 0.2
     - type: ModSuitSealedVisuals
@@ -171,12 +172,12 @@
     - type: Armor # mostly the same stats as HoS modsuit
       modifiers:
         coefficients:
-          Blunt: 0.5
-          Slash: 0.5
-          Piercing: 0.45
-          Heat: 0.5
-          Caustic: 0.5
-          Radiation: 0
+          Blunt: 0.8
+          Slash: 0.8
+          Piercing: 0.8
+          Heat: 0.8
+          Caustic: 0.8
+          Radiation: 0.8
     - type: ExplosionResistance
       damageCoefficient: 0.4
     - type: StaminaDamageResistance
@@ -235,6 +236,7 @@
 - type: entity
   parent: [ ClothingModsuitStandard, BaseCentcommContraband ]
   id: ClothingModsuitCorporate
+  categories: [ HideSpawnMenu ]
   name: Corporate modsuit control unit
   description: The main controller for a Corporate modsuit.
   components:
@@ -317,14 +319,14 @@
     - type: Armor
       modifiers:
         coefficients:
-          Blunt: 0.1 # Best armor in the game - Yeah no shit.
-          Slash: 0.1
-          Piercing: 0.1
-          Heat: 0.1
-          Cold: 0.1
-          Cellular: 0.1
-          Radiation: 0
-          Caustic: 0.1
+          Blunt: 0.8
+          Slash: 0.8
+          Piercing: 0.8
+          Heat: 0.8
+          Cold: 0.8
+          Cellular: 0.8
+          Radiation: 0.8
+          Caustic: 0.8
     - type: PointLight
       color: "#fc8a00"
     - type: ModSuitSealedVisuals
@@ -405,14 +407,14 @@
     - type: Armor
       modifiers:
         coefficients:
-          Blunt: 0.1 # Best armor in the game - Yeah no shit.
-          Slash: 0.1
-          Piercing: 0.1
-          Heat: 0.1
-          Cold: 0.1
-          Cellular: 0.1
-          Radiation: 0
-          Caustic: 0.1
+          Blunt: 0.8
+          Slash: 0.8
+          Piercing: 0.8
+          Heat: 0.8
+          Cold: 0.8
+          Cellular: 0.8
+          Radiation: 0.8
+          Caustic: 0.8
     - type: ModSuitSealedVisuals
       spriteLayer: sealed
       clothingVisuals:
@@ -470,16 +472,17 @@
 - type: entity
   id: SuitStorageCorporate
   parent: SuitStorageBase
-  suffix: Corporate Modsuit
+  suffix: Corporate Plating
   components:
     - type: StorageFill
       contents:
           - id: OxygenTankFilled
-          - id: ClothingModsuitCorporate
+          - id: WGModsuitPlatingCorporate
           - id: ClothingMaskBreath
 
 - type: entity
   id: ClothingModsuitCorporateFilled
+  categories: [ HideSpawnMenu ]
   parent: ClothingModsuitCorporate
   suffix: Filled
   components:
@@ -499,6 +502,7 @@
 - type: entity
   parent: [ClothingModsuitCorporate, ClothingModsuitStandard, BaseCentcommContraband]
   id: ClothingModsuitTrainer
+  categories: [ HideSpawnMenu ]
   name: Career Trainer modsuit control unit
   description: The main controller for a Career Trainer modsuit.
   components:
@@ -544,12 +548,12 @@
     - type: Armor # mostly the same stats as HoS modsuit
       modifiers:
         coefficients:
-          Blunt: 0.55
-          Slash: 0.55
-          Piercing: 0.5
-          Heat: 0.55
-          Caustic: 0.5
-          Radiation: 0.0
+          Blunt: 0.8
+          Slash: 0.8
+          Piercing: 0.8
+          Heat: 0.8
+          Caustic: 0.8
+          Radiation: 0.8
     - type: FireProtection
       reduction: 0.2
     - type: Clothing
@@ -579,17 +583,17 @@
     - type: Sprite
       sprite: _Goobstation/Clothing/OuterClothing/Modsuits/nct.rsi
     - type: ClothingSpeedModifier
-      walkModifier: 0.95
-      sprintModifier: 0.95
+      walkModifier: 1
+      sprintModifier: 1
     - type: Armor # mostly the same stats as HoS modsuit
       modifiers:
         coefficients:
-          Blunt: 0.5
-          Slash: 0.5
-          Piercing: 0.45
-          Heat: 0.5
-          Caustic: 0.5
-          Radiation: 0
+          Blunt: 0.8
+          Slash: 0.8
+          Piercing: 0.8
+          Heat: 0.8
+          Caustic: 0.8
+          Radiation: 0.8
     - type: ExplosionResistance
       damageCoefficient: 0.4
     - type: StaminaDamageResistance
@@ -617,16 +621,17 @@
 - type: entity
   id: SuitStorageTrainer
   parent: SuitStorageBase
-  suffix: Trainer Modsuit
+  suffix: Trainer, Corporate Plating
   components:
     - type: StorageFill
       contents:
           - id: OxygenTankFilled
-          - id: ClothingModsuitCorporate
+          - id: WGModsuitPlatingCorporate
           - id: ClothingMaskBreath
 
 - type: entity
   id: ClothingModsuitTrainerFilled
+  categories: [ HideSpawnMenu ]
   parent: ClothingModsuitTrainer
   suffix: Filled
   components:
@@ -645,6 +650,7 @@
 - type: entity
   parent: [ ClothingModsuitStandard, BaseWGModsuitCargoContraband ]
   id: ClothingModsuitLoader
+  categories: [ HideSpawnMenu ]
   name: loader modsuit control unit
   description: An unsealed experimental motorized harness manufactured by Scarborough Arms for quick and efficient munition supplies. What it lacks in EVA protection, it makes up for in strength and flexibility.
   components:
@@ -809,6 +815,7 @@
 - type: entity
   parent: [ ClothingModsuitStandard, BaseWGModsuitCargoContraband ]
   id: ClothingModsuitMining
+  categories: [ HideSpawnMenu ]
   name: mining modsuit control unit
   description: A Nanotrasen mining suit for on-site operations, fit with ceramic blast plating and a sphere form. The systems run near their maximum load, leaving far less room for customization than other suits.
   components:
@@ -859,9 +866,9 @@
         Blunt: 0.85
         Slash: 0.85
         Piercing: 0.95
-        Heat: 0.6
-        Radiation: 0.2
-        Caustic: 0.4
+        Heat: 0.8
+        Radiation: 0.8
+        Caustic: 0.8
   - type: FireProtection
     reduction: 0.3
   - type: ModSuitSealedVisuals
@@ -912,9 +919,9 @@
         Blunt: 0.8
         Slash: 0.8
         Piercing: 0.95
-        Heat: 0.5
-        Radiation: 0.2
-        Caustic: 0.3
+        Heat: 0.8
+        Radiation: 0.8
+        Caustic: 0.8
   - type: ExplosionResistance
     damageCoefficient: 0.5
   - type: FireProtection
@@ -958,6 +965,7 @@
 - type: entity
   parent: [ ClothingModsuitStandard, BaseWGModsuitSyndicateContraband ]
   id: ClothingModsuitSyndicate
+  categories: [ HideSpawnMenu ]
   name: blood-red modsuit control unit
   description: An advanced combat suit adorned in a sinister crimson red color scheme, produced by the Gorlex Marauders. It offers armor ruled illegal in most of the sector.
   components:
@@ -984,6 +992,7 @@
 - type: entity
   parent: ClothingModsuitSyndicate
   id: ClothingModsuitSyndicateFilled
+  categories: [ HideSpawnMenu ]
   suffix: Filled
   components:
   - type: ModSuit
@@ -1019,12 +1028,12 @@
   - type: Armor
     modifiers:
       coefficients:
-        Blunt: 0.47
-        Slash: 0.47
-        Piercing: 0.47
-        Heat: 0.47
-        Radiation: 0.47
-        Caustic: 0.47
+        Blunt: 0.8
+        Slash: 0.8
+        Piercing: 0.8
+        Heat: 0.8
+        Radiation: 0.8
+        Caustic: 0.8
   - type: FireProtection
     reduction: 0.25
   - type: ModSuitSealedVisuals
@@ -1078,8 +1087,8 @@
   - type: Sprite
     sprite: _Goobstation/Clothing/OuterClothing/Modsuits/syndicate.rsi
   - type: ClothingSpeedModifier
-    walkModifier: 0.95
-    sprintModifier: 0.95
+    walkModifier: 1
+    sprintModifier: 1
   - type: Armor
     coverage:
     - Torso
@@ -1090,12 +1099,12 @@
     - Other
     modifiers:
       coefficients:
-        Blunt: 0.42
-        Slash: 0.42
-        Piercing: 0.42
-        Heat: 0.42
-        Radiation: 0.42
-        Caustic: 0.42
+        Blunt: 0.8
+        Slash: 0.8
+        Piercing: 0.8
+        Heat: 0.8
+        Radiation: 0.8
+        Caustic: 0.8
   - type: ExplosionResistance
     damageCoefficient: 0.45
   - type: StaminaDamageResistance
@@ -1132,12 +1141,12 @@
     - Hand
     modifiers:
       coefficients:
-        Blunt: 0.42
-        Slash: 0.42
-        Piercing: 0.42
-        Heat: 0.42
-        Radiation: 0.42
-        Caustic: 0.42
+        Blunt: 0.8
+        Slash: 0.8
+        Piercing: 0.8
+        Heat: 0.8
+        Radiation: 0.8
+        Caustic: 0.8
 
 - type: entity
   parent: [ ClothingModsuitBootsStandard, BaseWGModsuitSyndicateContraband ]
@@ -1153,16 +1162,17 @@
     - Foot
     modifiers:
       coefficients:
-        Blunt: 0.42
-        Slash: 0.42
-        Piercing: 0.42
-        Heat: 0.42
-        Radiation: 0.42
-        Caustic: 0.42
+        Blunt: 0.8
+        Slash: 0.8
+        Piercing: 0.8
+        Heat: 0.8
+        Radiation: 0.8
+        Caustic: 0.8
 
 - type: entity
   parent: [ ClothingModsuitStandard, BaseWGModsuitSyndicateContraband ]
   id: ClothingModsuitSyndicateElite
+  categories: [ HideSpawnMenu ]
   name: elite syndicate modsuit control unit
   description: An evolution of the blood-red modsuit upgraded by Cybersun Industries, featuring a bulkier build, a matte black color scheme and heavier armor.
   components:
@@ -1189,6 +1199,7 @@
 - type: entity
   parent: ClothingModsuitSyndicateElite
   id: ClothingModsuitSyndicateEliteFilled
+  categories: [ HideSpawnMenu ]
   suffix: Filled
   components:
   - type: ModSuit
@@ -1224,12 +1235,12 @@
   - type: Armor
     modifiers:
       coefficients:
-        Blunt: 0.57
-        Slash: 0.57
-        Piercing: 0.57
-        Heat: 0.23
-        Radiation: 0.01
-        Caustic: 0.37
+        Blunt: 0.8
+        Slash: 0.8
+        Piercing: 0.8
+        Heat: 0.8
+        Radiation: 0.8
+        Caustic: 0.8
   - type: FireProtection
     reduction: 0.25
   - type: ModSuitSealedVisuals
@@ -1295,12 +1306,12 @@
     - Other
     modifiers:
       coefficients:
-        Blunt: 0.52
-        Slash: 0.52
-        Piercing: 0.52
-        Heat: 0.18
-        Radiation: 0.01
-        Caustic: 0.37
+        Blunt: 0.8
+        Slash: 0.8
+        Piercing: 0.8
+        Heat: 0.8
+        Radiation: 0.8
+        Caustic: 0.8
   - type: ExplosionResistance
     damageCoefficient: 0.18
   - type: StaminaDamageResistance
@@ -1337,12 +1348,12 @@
     - Hand
     modifiers:
       coefficients:
-        Blunt: 0.52
-        Slash: 0.52
-        Piercing: 0.52
-        Heat: 0.18
-        Radiation: 0.01
-        Caustic: 0.37
+        Blunt: 0.8
+        Slash: 0.8
+        Piercing: 0.8
+        Heat: 0.8
+        Radiation: 0.8
+        Caustic: 0.8
 
 - type: entity
   parent: [ ClothingModsuitBootsStandard, BaseWGModsuitSyndicateContraband ]
@@ -1358,12 +1369,12 @@
     - Foot
     modifiers:
       coefficients:
-        Blunt: 0.52
-        Slash: 0.52
-        Piercing: 0.52
-        Heat: 0.18
-        Radiation: 0.01
-        Caustic: 0.37
+        Blunt: 0.8
+        Slash: 0.8
+        Piercing: 0.8
+        Heat: 0.8
+        Radiation: 0.8
+        Caustic: 0.8
 
 # apocryphal
 
@@ -1371,6 +1382,7 @@
 - type: entity
   parent: [ ClothingModsuitStandard, BaseCentcommContraband ]
   id: ClothingModsuitApocryphal
+  categories: [ HideSpawnMenu ]
   name: Apocryphal modsuit control unit
   description: The main controller for a Apocryphal modsuit.
   components:
@@ -1555,7 +1567,7 @@
     - type: StorageFill
       contents:
           - id: OxygenTankFilled
-          - id: ClothingModsuitApocryphal
+          - id: ClothingOuterHardsuitDeathsquad
           - id: ClothingMaskBreath
 
 # inquisitory
@@ -1564,6 +1576,7 @@
 - type: entity
   parent: [ ClothingModsuitStandard, BaseCentcommContraband ]
   id: ClothingModsuitInquisitory
+  categories: [ HideSpawnMenu ]
   name: Inquisitory modsuit control unit
   description: The main controller for a Inquisitory modsuit.
   components:
@@ -1729,7 +1742,7 @@
     - type: StorageFill
       contents:
         - id: OxygenTankFilled
-        - id: ClothingModsuitInquisitory
+        - id: ClothingOuterHardsuitERTChaplain
         - id: ClothingMaskBreath
 
 # praetorian
@@ -1738,6 +1751,7 @@
 - type: entity
   parent: [ ClothingModsuitStandard, BaseCentcommContraband ]
   id: ClothingModsuitPraetorian
+  categories: [ HideSpawnMenu ]
   name: Praetorian modsuit control unit
   description: The main controller for a Praetorian modsuit.
   components:
@@ -1773,6 +1787,7 @@
 - type: entity
   parent: ClothingModsuitPraetorian
   id: ClothingModsuitPraetorianFilled
+  categories: [ HideSpawnMenu ]
   suffix: Filled
   components:
     - type: ModSuit
@@ -1853,12 +1868,12 @@
     - type: Armor
       modifiers:
         coefficients:
-          Blunt: 0.55
-          Slash: 0.55
-          Piercing: 0.5
-          Radiation: 0.5
-          Heat: 0.5
-          Caustic: 0.5
+          Blunt: 0.8
+          Slash: 0.8
+          Piercing: 0.8
+          Radiation: 0.8
+          Heat: 0.8
+          Caustic: 0.8
     - type: PointLight
       color: "#4d7ae3"
     - type: ModSuitSealedVisuals
@@ -1896,17 +1911,17 @@
     - type: Sprite
       sprite: _EinsteinEngines/Clothing/NanoTrasen/Modsuits/praetorian.rsi
     - type: ClothingSpeedModifier
-      walkModifier: 0.95
-      sprintModifier: 0.95
+      walkModifier: 1
+      sprintModifier: 1
     - type: Armor
       modifiers:
         coefficients:
-          Blunt: 0.5
-          Slash: 0.5
-          Piercing: 0.45
-          Radiation: 0.5
-          Heat: 0.45
-          Caustic: 0.5
+          Blunt: 0.8
+          Slash: 0.8
+          Piercing: 0.8
+          Radiation: 0.8
+          Heat: 0.8
+          Caustic: 0.8
     - type: ModSuitSealedVisuals
       spriteLayer: sealed
       clothingVisuals:
@@ -1955,7 +1970,7 @@
     - type: StorageFill
       contents:
         - id: OxygenTankFilled
-        - id: ClothingModsuitPraetorianFilled
+        - id: ClothingOuterHardsuitERTSecurity
         - id: ClothingMaskBreath
 
 # engineering-responsory
@@ -1964,6 +1979,7 @@
 - type: entity
   parent: [ ClothingModsuitStandard, BaseCentcommContraband ]
   id: ClothingModsuitResponsoryEngineering
+  categories: [ HideSpawnMenu ]
   name: Engineering Responsory modsuit control unit
   description: The main controller for a Engineering Responsory modsuit.
   components:
@@ -2147,7 +2163,7 @@
     - type: StorageFill
       contents:
         - id: OxygenTankFilled
-        - id: ClothingModsuitResponsoryEngineering
+        - id: ClothingOuterHardsuitERTEngineer
         - id: ClothingMaskBreath
 
 # janitorial-responsory
@@ -2156,6 +2172,7 @@
 - type: entity
   parent: [ ClothingModsuitStandard, BaseCentcommContraband ]
   id: ClothingModsuitResponsoryJanitorial
+  categories: [ HideSpawnMenu ]
   name: Janitorial Responsory modsuit control unit
   description: The main controller for a Janitorial Responsory modsuit.
   components:
@@ -2329,7 +2346,7 @@
     - type: StorageFill
       contents:
         - id: OxygenTankFilled
-        - id: ClothingModsuitResponsoryJanitorial
+        - id: ClothingOuterHardsuitERTJanitor
         - id: ClothingMaskBreath
 
 # leader-responsory
@@ -2338,6 +2355,7 @@
 - type: entity
   parent: [ ClothingModsuitStandard, BaseCentcommContraband ]
   id: ClothingModsuitResponsoryLeader
+  categories: [ HideSpawnMenu ]
   name: Leader Responsory modsuit control unit
   description: The main controller for a Leader Responsory modsuit.
   components:
@@ -2517,7 +2535,7 @@
     - type: StorageFill
       contents:
         - id: OxygenTankFilled
-        - id: ClothingModsuitResponsoryLeader
+        - id: ClothingOuterHardsuitERTLeader
         - id: ClothingMaskBreath
 
 # medical-responsory
@@ -2526,6 +2544,7 @@
 - type: entity
   parent: [ ClothingModsuitStandard, BaseCentcommContraband ]
   id: ClothingModsuitResponsoryMedical
+  categories: [ HideSpawnMenu ]
   name: Medical Responsory modsuit control unit
   description: The main controller for a Medical Responsory modsuit.
   components:
@@ -2701,7 +2720,7 @@
     - type: StorageFill
       contents:
         - id: OxygenTankFilled
-        - id: ClothingModsuitResponsoryMedical
+        - id: ClothingOuterHardsuitERTMedical
         - id: ClothingMaskBreath
 
 # security-responsory
@@ -2710,6 +2729,7 @@
 - type: entity
   parent: [ ClothingModsuitStandard, BaseCentcommContraband ]
   id: ClothingModsuitResponsorySecurity
+  categories: [ HideSpawnMenu ]
   name: Security Responsory modsuit control unit
   description: The main controller for a Security Responsory modsuit.
   components:
@@ -2885,5 +2905,5 @@
     - type: StorageFill
       contents:
         - id: OxygenTankFilled
-        - id: ClothingModsuitResponsorySecurity
+        - id: ClothingOuterHardsuitERTSecurity
         - id: ClothingMaskBreath

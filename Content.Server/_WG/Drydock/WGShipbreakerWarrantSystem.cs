@@ -4,6 +4,7 @@ using Content.Server._WG.NpcCrew.Systems;
 using Content.Server.Administration.Logs;
 using Content.Server.Chat.Managers;
 using Content.Shared._NF.BountyContracts;
+using Content.Shared._WG.Proteans;
 using Content.Shared.Damage;
 using Content.Shared.Database;
 using Content.Shared.Mobs;
@@ -15,7 +16,8 @@ namespace Content.Server._WG.Drydock;
 
 /// <summary>
 /// Warrants on shipbreakers: posted on the bounty board's warrant list, raised by each further break, and paid to the
-/// players who hurt the wanted in person once they die. Withdrawn unpaid if the wanted's body is gone first.
+/// players who hurt the wanted in person once they die, or stay collapsed a while if they are a Protean. Withdrawn
+/// unpaid if the wanted's body is gone first.
 /// </summary>
 public sealed partial class WGShipbreakerWarrantSystem : EntitySystem
 {
@@ -33,6 +35,9 @@ public sealed partial class WGShipbreakerWarrantSystem : EntitySystem
     private readonly List<Entity<WGShipbreakerWarrantComponent>> _owed = new();
     private TimeSpan _nextRetry;
 
+    private static readonly TimeSpan ProteanCheckInterval = TimeSpan.FromSeconds(1);
+    private TimeSpan _nextProteanCheck;
+
     public override void Initialize()
     {
         base.Initialize();
@@ -46,6 +51,7 @@ public sealed partial class WGShipbreakerWarrantSystem : EntitySystem
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
+        PayForProteans();
         if (_timing.CurTime < _nextRetry)
             return;
 
@@ -54,13 +60,39 @@ public sealed partial class WGShipbreakerWarrantSystem : EntitySystem
         var query = EntityQueryEnumerator<WGShipbreakerWarrantComponent>();
         while (query.MoveNext(out var uid, out var warrant))
         {
-            if (warrant.Owed)
+            if (!warrant.Owed)
+                continue;
+
+            // Back on its feet before it was paid: it has to be brought down again.
+            if (HasComp<WGProteanComponent>(uid) && !HasComp<WGProteanDormantComponent>(uid))
+                warrant.Owed = false;
+            else
                 _owed.Add((uid, warrant));
         }
 
         foreach (var ent in _owed)
         {
             Pay(ent);
+        }
+    }
+
+    /// <summary>
+    /// A Protean never dies; staying in its seed for <see cref="WGShipbreakerWarrantComponent.ProteanDownTime"/> is its
+    /// death for the warrant. One fed back up sooner is still wanted, and whoever hurt it keeps their claim.
+    /// </summary>
+    private void PayForProteans()
+    {
+        var now = _timing.CurTime;
+        if (now < _nextProteanCheck)
+            return;
+
+        _nextProteanCheck = now + ProteanCheckInterval;
+        var query = EntityQueryEnumerator<WGShipbreakerWarrantComponent, WGProteanDormantComponent>();
+        while (query.MoveNext(out var uid, out var warrant, out var dormant))
+        {
+            // One already owed is tried again with the others. One that folded down by choice hasn't been brought down.
+            if (!warrant.Owed && !HasComp<WGProteanFoldedComponent>(uid) && now >= dormant.CollapsedAt + warrant.ProteanDownTime)
+                Pay((uid, warrant));
         }
     }
 

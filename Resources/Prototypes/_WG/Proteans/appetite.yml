@@ -1,0 +1,134 @@
+# What a Protean may eat of a room, what it thinks about when it is hungry, and what materials taste of.
+#
+# A dish matches the prototypes it names and all that inherit from them, and the first that matches wins. Keep the families
+# narrow: never a wall, window, door, console or a machine that still works. ProteanWorkTest checks every entity prototype.
+# Materials are units, a hundred to a sheet, near what building the thing takes.
+- type: wgProteanAppetite
+  id: WGProtean
+  dishes:
+  - families: [ TableBase ]
+    with:
+      components: [ GlassTable ]
+    materials:
+      Glass: 200
+  - families: [ TableBase, SeatBase, ShelfBase ]
+    damageSets: [ Wood ]
+    materials:
+      Wood: 200
+  - families: [ TableBase ]
+    materials:
+      Steel: 200
+  - families: [ TableFrame, Rack, SeatBase, ShelfBase ]
+    materials:
+      Steel: 100
+  - families: [ ClosetSteelBase, WardrobeBase, LockerBase ]
+    materials:
+      Steel: 200
+  - families:
+    - MachineFrame
+    - MachineFrame2x1
+    - MachineFrame2x2
+    - MachineFrame3x2
+    - MachineFrame3x3
+    - UnfinishedMachineFrame
+    - UnfinishedMachineFrame2x1
+    - UnfinishedMachineFrame2x2
+    - UnfinishedMachineFrame3x2
+    - UnfinishedMachineFrame3x3
+    - ComputerFrame
+    materials:
+      Steel: 400
+  # What is left of a dead machine.
+  - families:
+    - MachineFrameDestroyed
+    - MachineFrameDestroyed2x1
+    - MachineFrameDestroyed2x2
+    - MachineFrameDestroyed3x2
+    - MachineFrameDestroyed3x3
+    materials:
+      Steel: 300
+  - families: [ ComputerBroken ]
+    materials:
+      Steel: 200
+      Glass: 100
+  never:
+  - BaseStructureIndestructible
+  - BaseStructureDisableAnchoring
+  # Not metal, whatever they are a kind of.
+  - TableStone
+  - TableWeb
+  - TableXeno
+  - AuroraTableStone
+  - AuroraTableStoneMarble
+  - BaseToilet
+  - N14Toilet
+  # Part of a vehicle.
+  - RMCSeatDriver
+  - RMCSeatArmoredBase
+  - RMCSeatHumveeBase
+  # Safes, and what holds more than it shows.
+  - GunSafe
+  - ClosetBluespace
+  - ClosetBluespaceUnstable
+  - ClosetCursed
+  - LockerBluespaceStation
+  - ProjectileLocker
+  neverWith:
+    components:
+    - ApcPowerReceiver
+    - Computer
+    - ShuttleConsole
+    - Store
+    - VendingMachine
+    - CompanyAccessReader
+    - MobWorkPost
+    - DeadDrop
+    - WGAbductCell
+    - Door
+    - Airtight
+    - MobState
+  cravings:
+  - families: [ BaseRailing ]
+    line: wg-protean-hunger-railing
+  - families: [ TableBase ]
+    line: wg-protean-hunger-table
+  - families: [ SeatBase ]
+    line: wg-protean-hunger-chair
+  - families: [ ClosetBase ]
+    line: wg-protean-hunger-locker
+  - families: [ Rack ]
+    line: wg-protean-hunger-rack
+  - families: [ BaseMachine ]
+    line: wg-protean-hunger-machine
+  - families: [ Window ]
+    line: wg-protean-hunger-window
+  - with:
+      components: [ Airlock ]
+    line: wg-protean-hunger-door
+  - with:
+      tags: [ Sheet ]
+    line: wg-protean-hunger-sheets
+  - with:
+      components: [ Gun ]
+    line: wg-protean-hunger-gun
+  - with:
+      components: [ Tool ]
+    line: wg-protean-hunger-tool
+  - with:
+      components: [ HumanoidAppearance ]
+    line: wg-protean-hunger-person
+  idle:
+  - wg-protean-hunger-idle-wall
+  - wg-protean-hunger-idle-spoon
+  - wg-protean-hunger-idle-bolts
+  - wg-protean-hunger-idle-floor
+  tastes:
+    Steel: wg-protean-taste-steel
+    Glass: wg-protean-taste-glass
+    Plasteel: wg-protean-taste-plasteel
+    Silver: wg-protean-taste-silver
+    Gold: wg-protean-taste-gold
+    Plasma: wg-protean-taste-plasma
+    Uranium: wg-protean-taste-uranium
+    Plastic: wg-protean-taste-plastic
+    Wood: wg-protean-taste-wood
