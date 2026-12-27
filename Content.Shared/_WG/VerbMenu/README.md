@@ -102,6 +102,7 @@ A verb without an entry shows under the heading of its class; one with a categor
 
 ### Client
 
+- [`Content.Client/_WG/VerbMenu/ContextMenuElement.VerbMenu.cs`](../../../Content.Client/_WG/VerbMenu/ContextMenuElement.VerbMenu.cs)
 - [`Content.Client/_WG/VerbMenu/ContextMenuPopup.VerbMenu.cs`](../../../Content.Client/_WG/VerbMenu/ContextMenuPopup.VerbMenu.cs)
 - [`Content.Client/_WG/VerbMenu/ContextMenuUIController.VerbMenu.cs`](../../../Content.Client/_WG/VerbMenu/ContextMenuUIController.VerbMenu.cs)
 - [`Content.Client/_WG/VerbMenu/EntityMenuUIController.List.cs`](../../../Content.Client/_WG/VerbMenu/EntityMenuUIController.List.cs)
@@ -115,6 +116,7 @@ A verb without an entry shows under the heading of its class; one with a categor
 - [`Content.Client/_WG/VerbMenu/VerbSystem.VerbMenu.cs`](../../../Content.Client/_WG/VerbMenu/VerbSystem.VerbMenu.cs)
 - [`Content.Client/_WG/VerbMenu/WGInterfaceTab.VerbMenu.cs`](../../../Content.Client/_WG/VerbMenu/WGInterfaceTab.VerbMenu.cs)
 - [`Content.Client/_WG/VerbMenu/WGVerbMenuHeading.cs`](../../../Content.Client/_WG/VerbMenu/WGVerbMenuHeading.cs)
+- [`Content.Client/_WG/VerbMenu/WGVerbMenuParts.cs`](../../../Content.Client/_WG/VerbMenu/WGVerbMenuParts.cs)
 - [`Content.Client/_WG/VerbMenu/WGVerbMenuSystem.cs`](../../../Content.Client/_WG/VerbMenu/WGVerbMenuSystem.cs)
 - [`Content.Client/_WG/VerbMenu/WGVerbMenuSystem.Quick.cs`](../../../Content.Client/_WG/VerbMenu/WGVerbMenuSystem.Quick.cs)
 - [`Content.Client/_WG/VerbMenu/WGVerbMenuTop.cs`](../../../Content.Client/_WG/VerbMenu/WGVerbMenuTop.cs)
@@ -172,7 +174,8 @@ A verb without an entry shows under the heading of its class; one with a categor
 - [`Content.Client/Verbs/UI/VerbMenuUIController.cs`](../../../Content.Client/Verbs/UI/VerbMenuUIController.cs)
   - a menu opened from a popped-out window opens in that window
   - header, quick row and search
-  - the menu is filled in Content.Client/_WG/VerbMenu/VerbMenuUIController.Fill.cs and .Late.cs
+  - what follows is the classic menu
+  - what follows is the classic menu, which is filled again
   - picking an action for the quick row, or a row that only just came under the pointer
   - deadly smites ask first too
   - forgotten first, as closing the root menu comes back here
