@@ -87,7 +87,9 @@ public sealed partial class PersistentProfileSystem : EntitySystem
         {
             try
             {
-                await _preferences.SetProfile(session.UserId, slot, profile);
+                // WOLFGATE(ProfileSaves): only the persistent data is saved, so a payment made meanwhile stays
+                await _preferences.EditProfile(session.UserId, slot,
+                    latest => latest.WithPersistentData(profile.Flags, profile.Components, profile.Items));
             }
             catch (Exception e)
             {

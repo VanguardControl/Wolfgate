@@ -1,7 +1,6 @@
 using System.Linq;
 using System.Threading.Tasks;
 using Content.Server.Cargo.Systems;
-using Content.Server.Database;
 using Content.Server.GameTicking;
 using Content.Shared._WG.Augments;
 using Content.Shared.Body.Components;
@@ -24,7 +23,6 @@ namespace Content.Server._WG.Augments;
 /// </summary>
 public sealed partial class WGAugmentSystem
 {
-    [Dependency] private IServerDbManager _db = default!;
     [Dependency] private GameTicker _ticker = default!;
 
     /// <summary>Each player's last queued profile write.</summary>
@@ -324,7 +322,7 @@ public sealed partial class WGAugmentSystem
     /// Takes augments off the profile of the character they were taken from, online or not, once someone else has
     /// kept or sold the hardware, telling them with <paramref name="message"/>.
     /// </summary>
-    private Task Revoke(WGAugmentOwner victim, HashSet<WGAugmentPick> picks, string message = "wg-augments-stolen")
+    internal Task Revoke(WGAugmentOwner victim, HashSet<WGAugmentPick> picks, string message = "wg-augments-stolen")
     {
         // The victim's body is read like any other: these slots no longer count as changed in the creator.
         if (_played.TryGetValue(victim.User, out var played) && played.Slot == victim.Slot)
@@ -341,30 +339,21 @@ public sealed partial class WGAugmentSystem
     {
         try
         {
-            if (_players.TryGetSessionById(victim.User, out var session)
-                && _preferences.TryGetCachedPreferences(victim.User, out var cached))
-            {
-                if (cached.Characters.GetValueOrDefault(victim.Slot) is not HumanoidCharacterProfile profile
-                    || Without(profile, picks) is not { } left)
-                    return;
-
-                var names = string.Join(", ", picks.Where(pick => profile.AugmentUnlocks.Contains(pick.Augment))
-                    .Select(pick => WGAugmentRules.Name(_proto.Index(pick.Augment), _proto)));
-                _chat.DispatchServerMessage(session, Loc.GetString(message, ("name", profile.Name), ("augments", names)));
-                Log.Info($"{profile.Name} of user {victim.User} lost augments ({message}): {string.Join(", ", picks)}.");
-
-                await _preferences.SetProfile(victim.User, victim.Slot, left);
-                _preferences.ResendPreferences(victim.User);
+            var name = string.Empty;
+            var names = string.Empty;
+            if (!await _preferences.EditProfile(victim.User, victim.Slot, profile =>
+                {
+                    name = profile.Name;
+                    names = string.Join(", ", picks.Where(pick => profile.AugmentUnlocks.Contains(pick.Augment))
+                        .Select(pick => WGAugmentRules.Name(_proto.Index(pick.Augment), _proto)));
+                    return Without(profile, picks);
+                }))
                 return;
-            }
 
-            var stored = await _db.GetPlayerPreferencesAsync(victim.User, default);
-            if (stored?.Characters.GetValueOrDefault(victim.Slot) is HumanoidCharacterProfile offline
-                && Without(offline, picks) is { } rest)
-            {
-                await _db.SaveCharacterSlotAsync(victim.User, rest, victim.Slot);
-                Log.Info($"{offline.Name} of offline user {victim.User} lost stolen augments: {string.Join(", ", picks)}.");
-            }
+            Log.Info($"{name} of user {victim.User} lost augments ({message}): {string.Join(", ", picks)}.");
+            if (_players.TryGetSessionById(victim.User, out var session))
+                _chat.DispatchServerMessage(session, Loc.GetString(message, ("name", name), ("augments", names)));
+            _preferences.ResendPreferences(victim.User);
         }
         catch (Exception e)
         {

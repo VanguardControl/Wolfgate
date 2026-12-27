@@ -239,7 +239,7 @@ public sealed partial class WGAugmentSystem
     /// <returns>The profile save, or null if nothing changed.</returns>
     internal Task? SaveBody(NetUserId user, PlayedCharacter played, EntityUid body)
     {
-        if (!_players.TryGetSessionById(user, out var session))
+        if (!_players.TryGetSessionById(user, out _))
             return SaveBodyOffline(user, played, body);
 
         if (!_preferences.TryGetCachedPreferences(user, out var prefs)
@@ -250,9 +250,29 @@ public sealed partial class WGAugmentSystem
         var updated = Reconcile(user, played, body, profile, out var taken);
         var saves = taken.Select(t => Revoke(t.Key, t.Value)).ToList();
         if (updated != null)
-            saves.Add(Save(session, played.Slot, updated));
+            saves.Add(Save(user, played.Slot, latest => Carried(latest, profile, updated, user, played, body)));
 
         return saves.Count == 0 ? null : Task.WhenAll(saves);
+    }
+
+    /// <summary>
+    /// The profile as it is now with the cyberware read from the body, which had to wait for a payment. Cyberware bought or
+    /// sold since then is counted with the body again.
+    /// </summary>
+    private HumanoidCharacterProfile? Carried(HumanoidCharacterProfile latest, HumanoidCharacterProfile before, HumanoidCharacterProfile updated,
+        NetUserId user, PlayedCharacter played, EntityUid body)
+    {
+        if (ReferenceEquals(latest, before))
+            return updated;
+
+        if (latest.BioAugments != before.BioAugments || !WGAugmentRules.SameCopies(latest.AugmentUnlocks, before.AugmentUnlocks))
+            return Deleted(body) ? null : Reconcile(user, played, body, latest, out _);
+
+        return latest.WithBioAugments(updated.BioAugments)
+            .WithAugments(updated.Augments)
+            .WithAugmentImplants(updated.AugmentImplants)
+            .WithAugmentUnlocks(updated.AugmentUnlocks)
+            .WithAugmentFound(updated.AugmentFound);
     }
 
     /// <summary>Writes the cyberware in the body of a player who has left to their stored profile.</summary>
@@ -265,26 +285,21 @@ public sealed partial class WGAugmentSystem
         {
             try
             {
-                var stored = await _db.GetPlayerPreferencesAsync(user, default);
-                if (stored?.Characters.GetValueOrDefault(played.Slot) is not HumanoidCharacterProfile profile)
-                    return;
+                var name = string.Empty;
+                if (await _preferences.EditProfile(user, played.Slot, profile =>
+                    {
+                        name = profile.Name;
+                        if (mutations.Length > 0)
+                            return mutations == profile.BioAugments ? null : profile.WithBioAugments(mutations);
 
-                HumanoidCharacterProfile? updated;
-                if (mutations.Length > 0)
-                    updated = mutations == profile.BioAugments ? null : profile.WithBioAugments(mutations);
-                else
-                {
-                    if (Deleted(body))
-                        return;
+                        if (Deleted(body))
+                            return null;
 
-                    updated = Reconcile(user, played, body, profile, out var taken);
-                    revokes.AddRange(taken.Select(t => Revoke(t.Key, t.Value)));
-                }
-                if (updated == null)
-                    return;
-
-                await _db.SaveCharacterSlotAsync(user, updated, played.Slot);
-                Log.Info($"Offline user {user}'s {profile.Name} kept the augments in their body.");
+                        var updated = Reconcile(user, played, body, profile, out var taken);
+                        revokes.AddRange(taken.Select(t => Revoke(t.Key, t.Value)));
+                        return updated;
+                    }))
+                    Log.Info($"Offline user {user}'s {name} kept the augments in their body.");
             }
             catch (Exception e)
             {
@@ -573,25 +588,20 @@ public sealed partial class WGAugmentSystem
             return Queued(user, () => ForfeitOffline(user, played));
 
         if (_preferences.GetPreferencesOrNull(user)?.Characters.GetValueOrDefault(played.Slot) is not HumanoidCharacterProfile profile
-            || Stripped(profile, played) is not { } stripped)
+            || Stripped(profile, played) == null)
             return null;
 
         _chat.DispatchServerMessage(session, Loc.GetString(message, ("name", profile.Name)));
         Log.Info($"User {user}'s {profile.Name} lost their augments ({message}).");
-        return Save(session, played.Slot, stripped);
+        return Save(user, played.Slot, latest => Stripped(latest, played));
     }
 
     private async Task ForfeitOffline(NetUserId user, PlayedCharacter played)
     {
         try
         {
-            var stored = await _db.GetPlayerPreferencesAsync(user, default);
-            if (stored?.Characters.GetValueOrDefault(played.Slot) is HumanoidCharacterProfile profile
-                && Stripped(profile, played) is { } stripped)
-            {
-                await _db.SaveCharacterSlotAsync(user, stripped, played.Slot);
-                Log.Info($"Offline user {user}'s {profile.Name} lost their augments.");
-            }
+            if (await _preferences.EditProfile(user, played.Slot, profile => Stripped(profile, played)))
+                Log.Info($"Offline user {user}'s character {played.Slot} lost their augments.");
         }
         catch (Exception e)
         {
@@ -612,16 +622,16 @@ public sealed partial class WGAugmentSystem
             : null;
     }
 
-    private async Task Save(ICommonSession session, int slot, HumanoidCharacterProfile profile)
+    private async Task Save(NetUserId user, int slot, Func<HumanoidCharacterProfile, HumanoidCharacterProfile?> edit)
     {
         try
         {
-            await _preferences.SetProfile(session.UserId, slot, profile);
-            _preferences.ResendPreferences(session.UserId);
+            await _preferences.EditProfile(user, slot, edit);
+            _preferences.ResendPreferences(user);
         }
         catch (Exception e)
         {
-            Log.Error($"Failed to save the augments of {session.UserId}'s {profile.Name}: {e}");
+            Log.Error($"Failed to save the augments of {user}'s character {slot}: {e}");
         }
     }
 }
