@@ -131,6 +131,15 @@ public sealed partial class WGDockingTubeSystem
         return true;
     }
 
+    /// <summary>How long a passage that tears now can leak: its own time, or what is left until a jump takes it.</summary>
+    private TimeSpan LeakTimeLeft(Entity<WGDockingTubeComponent> ent)
+    {
+        if (!_jumping.TryGetValue(ent, out var jump) || !IsSpooling(jump.Ship, out var left) || left >= ent.Comp.LeakTime)
+            return ent.Comp.LeakTime;
+
+        return left > TimeSpan.Zero ? left : TimeSpan.Zero;
+    }
+
     /// <summary>Casts a passage off and starts taking it in, if it is empty and has power.</summary>
     private bool ComeIn(Entity<WGDockingTubeComponent> ent)
     {

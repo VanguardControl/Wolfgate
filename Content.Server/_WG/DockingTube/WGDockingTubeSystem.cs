@@ -262,9 +262,13 @@ public sealed partial class WGDockingTubeSystem : EntitySystem
         {
             LetGo(ent);
             StopLoops(ent);
+            if (!comp.Stalled)
+                SayStalled(ent);
+            comp.Stalled = true;
             return;
         }
 
+        comp.Stalled = false;
         StartLoops(ent);
         switch (comp.State)
         {

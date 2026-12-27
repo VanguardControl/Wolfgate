@@ -13,6 +13,7 @@ wg-docking-tube-out = The passage is out and holds air. The hatch can be opened.
 wg-docking-tube-out-thin = The passage is out, but its air is too thin to breathe.
 wg-docking-tube-retracting = The passage starts to retract.
 wg-docking-tube-stowed = The passage is in.
+wg-docking-tube-stalled = The housing has lost power. The passage stops until it is back.
 wg-docking-tube-repaired = The passage is welded back in.
 
 wg-docking-tube-blocked = The passage can't extend: {$what} is in the way.

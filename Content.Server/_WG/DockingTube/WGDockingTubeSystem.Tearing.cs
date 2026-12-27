@@ -456,15 +456,41 @@ public sealed partial class WGDockingTubeSystem
     private void Warn(Entity<WGDockingTubeComponent> ent, string message)
     {
         var text = Loc.GetString(message);
-        _popup.PopupEntity(text, ent, PopupType.LargeCaution);
-        TellInside(ent, text);
+        _popup.PopupEntity(text, ent, OthersNear(ent, TellInside(ent, text)), true, PopupType.LargeCaution);
         PlayInside(ent, _styles.GetStyle(ent).StrainSound);
     }
 
-    private void TellInside(Entity<WGDockingTubeComponent> ent, string text)
+    /// <summary>Says that an outage holds the passage up: at the helm to whoever is at it, at the hatch to the others.</summary>
+    private void SayStalled(Entity<WGDockingTubeComponent> ent)
     {
+        var text = Loc.GetString("wg-docking-tube-stalled");
+        var told = new HashSet<EntityUid>();
+        var pilots = EntityQueryEnumerator<PilotComponent>();
+        while (pilots.MoveNext(out var uid, out var pilot))
+        {
+            if (pilot.Console is not { } console || TerminatingOrDeleted(console) || Transform(console).GridUid != Transform(ent).GridUid)
+                continue;
+
+            _popup.PopupEntity(text, console, uid, PopupType.MediumCaution);
+            told.Add(uid);
+        }
+
+        _popup.PopupEntity(text, ent, OthersNear(ent, told), true, PopupType.MediumCaution);
+        _audio.PlayPvs(_styles.GetStyle(ent).DenySound, ent);
+    }
+
+    /// <summary>The players near a housing, without those who have been told already.</summary>
+    private Filter OthersNear(EntityUid tube, HashSet<EntityUid> told)
+    {
+        return Filter.Pvs(Transform(tube).Coordinates, entityMan: EntityManager).RemovePlayersByAttachedEntity(told);
+    }
+
+    /// <summary>Tells each player in the passage once, wherever they stand in it, and returns who they are.</summary>
+    private HashSet<EntityUid> TellInside(Entity<WGDockingTubeComponent> ent, string text)
+    {
+        var told = new HashSet<EntityUid>();
         if (!TryGetMount(ent, out var mount))
-            return;
+            return told;
 
         for (var i = 1; i <= ent.Comp.Sections.Count; i++)
         {
@@ -472,10 +498,13 @@ public sealed partial class WGDockingTubeSystem
             _lookup.GetLocalEntitiesIntersecting(mount.Grid, mount.Tile(i), _found, 0f, LookupFlags.Uncontained, mount.GridComp);
             foreach (var uid in _found)
             {
-                if (HasComp<ActorComponent>(uid))
+                // Someone between two tiles is found on both.
+                if (HasComp<ActorComponent>(uid) && told.Add(uid))
                     _popup.PopupEntity(text, uid, uid, PopupType.LargeCaution);
             }
         }
+
+        return told;
     }
 
     /// <summary>
@@ -491,7 +520,8 @@ public sealed partial class WGDockingTubeSystem
         AnnounceTear(ent, message);
         comp.Torn = true;
         comp.Strained = false;
-        comp.LeakUntil = _timing.CurTime + comp.LeakTime;
+        var leak = LeakTimeLeft(ent);
+        comp.LeakUntil = _timing.CurTime + leak;
         SetState(ent, WGDockingTubeState.Leaking);
         CastOff(ent);
         _hatches.SetLocked(ent, false);
@@ -499,7 +529,7 @@ public sealed partial class WGDockingTubeSystem
         comp.PortToShut = comp.FittedPort is { } port && !TerminatingOrDeleted(port) && !IsShut(port);
         ShutEnds(ent);
         Activate(ent, TimeSpan.Zero);
-        var text = Loc.GetString("wg-docking-tube-leaking", ("seconds", (int) comp.LeakTime.TotalSeconds));
+        var text = Loc.GetString("wg-docking-tube-leaking", ("seconds", Math.Max(1, (int) Math.Round(leak.TotalSeconds))));
         TellInside(ent, text);
     }
 
@@ -597,8 +627,7 @@ public sealed partial class WGDockingTubeSystem
     {
         var text = Loc.GetString(message);
         var coords = Transform(ent).Coordinates;
-        TellInside(ent, text);
-        _popup.PopupCoordinates(text, coords, PopupType.LargeCaution);
+        _popup.PopupCoordinates(text, coords, OthersNear(ent, TellInside(ent, text)), true, PopupType.LargeCaution);
         _audio.PlayPvs(_styles.GetStyle(ent).TearSound, coords);
         _adminLog.Add(LogType.Action, LogImpact.Medium, $"{ToPrettyString(ent):tube} was torn off ({message})");
     }
@@ -675,6 +704,7 @@ public sealed partial class WGDockingTubeSystem
         comp.Strained = false;
         comp.Overloads = 0;
         comp.Emptied = false;
+        comp.Stalled = false;
         comp.HatchToShut = false;
         comp.PortToShut = false;
         _out.Remove(ent);

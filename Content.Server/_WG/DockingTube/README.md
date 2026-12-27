@@ -38,6 +38,8 @@ time. None of the three has a price, materials or a way to take it apart, and no
   the housing goes. It keeps one passage at one atmosphere at most and lets the rest out into space, so it is no gas tank.
 - **In:** refused while docked, while a person or thing is inside (named), or when there is hull beside or ahead of a tile
   that wasn't there when the tile was laid. It looks again once the hatch has shut, before it takes the air.
+- **Outage:** it stops where it is and says so once, at the hatch and to whoever is at the ship's helm. It goes on when the
+  power is back.
 - **Panel:** the maintenance panel stays shut while the passage is out, and the passage doesn't go out while the panel is
   open, so the housing can't be taken apart behind someone.
 - **Docks:** dock locks, Judges' clamps and raiders' clamps act on the port as on any other. The port opens only when docked,
@@ -56,8 +58,9 @@ time. None of the three has a price, materials or a way to take it apart, and no
 A torn passage casts off, shuts at both ends and leaks for 5 s, with a hiss inside and an alarm at the hatch. Whoever is in it
 can open the hatch (a locked ship's only with access) or the port by hand. Then it goes, and what is left in it is in space.
 If its floor or housing is gone, or the ship leaves in a jump, there is nothing to hold it and it goes at once. Before a jump
-with someone inside it warns, then starts to leak 5 s before the ships go, or straight away when the drive is faster. The
-hatch throws sparks and shows red lamps until it is welded, for 10 s and 15 fuel.
+with someone inside it warns, then starts to leak 5 s before the ships go, or straight away when the drive is faster. Those
+inside are told the seconds that are left until the jump. The hatch throws sparks and shows red lamps until it is
+welded, for 10 s and 15 fuel.
 
 **Pull.** A ship thrusting away at `a` pulls on the dock with `a` times the product of the two masses over their sum, so one
 acceleration suits every pair. Of 35 of our ships measured, 27 to 673 kg, the strongest direction makes 2.0 to 24 m/s2 (7

@@ -23,13 +23,16 @@ using Content.Shared.Doors.Systems;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
+using Content.Shared.Popups;
 using Content.Shared.Shuttles.Components;
 using Content.Shared.Shuttles.Systems;
 using Robust.Shared.GameObjects;
+using Robust.Shared.IoC;
 using Robust.Shared.Localization;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Maths;
+using Robust.Shared.Network;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Physics.Systems;
 using Robust.UnitTesting;
@@ -58,6 +61,29 @@ public sealed partial class WGDockingTubeTest
             var physics = EntityManager.System<SharedPhysicsSystem>();
             physics.WakeBody(thrust.Grid);
             physics.ApplyForce(thrust.Grid, thrust.Force);
+        }
+    }
+
+    /// <summary>Keeps the popups a client gets, only while a test asks it to.</summary>
+    public sealed class WGTestTubePopupSystem : EntitySystem
+    {
+        public readonly List<(string Text, NetEntity? At)> Received = new();
+        public bool Recording;
+
+        public override void Initialize()
+        {
+            base.Initialize();
+            if (!IoCManager.Resolve<INetManager>().IsClient)
+                return;
+
+            SubscribeNetworkEvent<PopupEntityEvent>(ev => Keep(ev.Message, ev.Uid));
+            SubscribeNetworkEvent<PopupCoordinatesEvent>(ev => Keep(ev.Message, null));
+        }
+
+        private void Keep(string text, NetEntity? at)
+        {
+            if (Recording)
+                Received.Add((text, at));
         }
     }
 
@@ -961,6 +987,134 @@ public sealed partial class WGDockingTubeTest
             Assert.That(entMan.GetComponent<TransformComponent>(person).GridUid, Is.Null);
             AssertNoLeftovers(server);
         });
+        await pair.RunSeconds(8);
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A person of the test's player, at a spot in a ship's frame, whose client keeps the popups it gets from now on.</summary>
+    private static async Task<(EntityUid Person, WGTestTubePopupSystem Popups)> Listen(TestPair pair, Ship ship, Vector2 at)
+    {
+        EntityUid person = default;
+        await pair.Server.WaitPost(() =>
+        {
+            person = pair.Server.EntMan.SpawnAttachedTo("MobHuman", new EntityCoordinates(ship.Grid, at));
+            pair.Server.PlayerMan.SetAttachedEntity(pair.Player!, person);
+        });
+        await pair.RunTicksSync(10);
+        var popups = pair.Client.System<WGTestTubePopupSystem>();
+        await pair.Client.WaitPost(() =>
+        {
+            popups.Received.Clear();
+            popups.Recording = true;
+        });
+        return (person, popups);
+    }
+
+    private static async Task StopListening(TestPair pair, WGTestTubePopupSystem popups)
+    {
+        await pair.Client.WaitPost(() =>
+        {
+            popups.Recording = false;
+            popups.Received.Clear();
+        });
+    }
+
+    /// <summary>An outage that stops the passage on its way is said once, at the hatch or at the helm.</summary>
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    [TestCase(false, true)]
+    public async Task AnOutageOnItsWayIsSaidOnce(bool retracting, bool helm)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var tubes = server.System<WGDockingTubeSystem>();
+        var map = await pair.CreateTestMap();
+        var ship = await MakeShip(pair, map.MapId, new Vector2(100, 100), Angle.Zero);
+        if (retracting)
+            await Extend(pair, ship);
+        var (person, popups) = await Listen(pair, ship, new Vector2(3.5f, 3.5f));
+        var at = ship.Tube.Owner;
+        await server.WaitAssertion(() =>
+        {
+            if (helm)
+            {
+                at = entMan.SpawnAttachedTo("ComputerShuttle", At(ship.Grid, new Vector2i(3, 4)));
+                entMan.EnsureComponent<PilotComponent>(person);
+                server.System<ShuttleConsoleSystem>().AddPilot(at, person, entMan.GetComponent<ShuttleConsoleComponent>(at));
+            }
+
+            Assert.That(retracting ? tubes.TryRetract(ship.Tube) : tubes.TryExtend(ship.Tube), Is.True);
+        });
+        for (var i = 0; i < 40 && ship.Tube.Comp.Sections.Count != 2; i++)
+            await pair.RunTicksSync(5);
+        await server.WaitPost(() => Power(entMan, ship.Tube, false));
+        await pair.RunSeconds(4);
+        Assert.That(ship.Tube.Comp.Sections, Has.Count.EqualTo(2), "Precondition: the outage holds it.");
+        await server.WaitPost(() => Power(entMan, ship.Tube, true));
+        await pair.RunSeconds(1.5f);
+        var text = string.Empty;
+        await server.WaitPost(() => text = Loc.GetString("wg-docking-tube-stalled"));
+        Assert.That(popups.Received.Where(popup => popup.Text == text).Select(popup => popup.At),
+            Is.EqualTo(new NetEntity?[] { entMan.GetNetEntity(at) }));
+        Assert.That(ship.Tube.Comp.Sections, Has.Count.Not.EqualTo(2), "It doesn't go on with the power back.");
+        await StopListening(pair, popups);
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Whoever is inside is told the seconds they really have, and a drive faster than the leak starts it at once.</summary>
+    [TestCase(2f, 2)]
+    [TestCase(6f, 5)]
+    public async Task ItSaysTheTimeLeftBeforeAJump(float spool, int seconds)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var ship = await MakeShip(pair, map.MapId, new Vector2(100, 100), Angle.Zero);
+        await Extend(pair, ship);
+        var (_, popups) = await Listen(pair, ship, new Vector2(3.5f, -1.5f));
+        await server.WaitPost(() => server.System<ShuttleSystem>().FTLToCoordinates(ship.Grid, entMan.GetComponent<ShuttleComponent>(ship.Grid),
+            new EntityCoordinates(map.MapUid, new Vector2(3000, 3000)), Angle.Zero, spool, 5f));
+        await pair.RunSeconds(spool < 5f ? 0.5f : spool - 4f);
+        var text = string.Empty;
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(ship.Tube.Comp.State, Is.EqualTo(WGDockingTubeState.Leaking));
+            var end = entMan.GetComponent<FTLComponent>(ship.Grid).StateTime.End;
+            Assert.That((ship.Tube.Comp.LeakUntil - end).TotalSeconds, Is.EqualTo(0).Within(0.1), "It isn't leaking until the jump.");
+            text = Loc.GetString("wg-docking-tube-leaking", ("seconds", seconds));
+        });
+        Assert.That(popups.Received.Select(popup => popup.Text), Does.Contain(text));
+        await StopListening(pair, popups);
+        await pair.RunSeconds(12);
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Someone in the passage, even between two of its tiles, reads each message about a jump once.</summary>
+    [Test]
+    public async Task AJumpIsToldOnceToWhoeverIsInside()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var ship = await MakeShip(pair, map.MapId, new Vector2(100, 100), Angle.Zero);
+        await Extend(pair, ship);
+        var (_, popups) = await Listen(pair, ship, new Vector2(3.5f, -2f));
+        await server.WaitPost(() => server.System<ShuttleSystem>().FTLToCoordinates(ship.Grid, entMan.GetComponent<ShuttleComponent>(ship.Grid),
+            new EntityCoordinates(map.MapUid, new Vector2(3000, 3000)), Angle.Zero, 7f, 5f));
+        await pair.RunSeconds(9);
+        var texts = new List<string>();
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(ship.Tube.Comp.Torn, Is.True, "Precondition: the jump tore it.");
+            texts.Add(Loc.GetString("wg-docking-tube-warn-jump"));
+            texts.Add(Loc.GetString("wg-docking-tube-torn-jump"));
+        });
+        foreach (var text in texts)
+            Assert.That(popups.Received.Count(popup => popup.Text == text), Is.EqualTo(1), text);
+        await StopListening(pair, popups);
         await pair.RunSeconds(8);
         await pair.CleanReturnAsync();
     }

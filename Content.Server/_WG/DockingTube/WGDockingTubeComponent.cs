@@ -221,6 +221,10 @@ public sealed partial class WGDockingTubeComponent : Component
     [ViewVariables]
     public bool Emptied;
 
+    /// <summary>Whether an outage holds it up and those near have been told.</summary>
+    [ViewVariables]
+    public bool Stalled;
+
     /// <summary>Pushes given so far to what stands on the next tile.</summary>
     [ViewVariables]
     public int Pushes;
