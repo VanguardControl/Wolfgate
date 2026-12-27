@@ -22,6 +22,11 @@ public sealed partial class WGTidyMagnetBoundUserInterface(EntityUid owner, Enum
     {
         base.Open();
 
+        // The engine opens a window twice when it was open before the client first heard of the machine, as it is for a
+        // magnet that was just placed.
+        if (_window != null)
+            return;
+
         _window = this.CreateWindow<WGTidyMagnetWindow>();
         _window.OnApply += settings => SendMessage(new WGTidyMagnetSettingsMessage(settings));
         _window.OnPass += start => SendMessage(new WGTidyMagnetPassMessage(start));

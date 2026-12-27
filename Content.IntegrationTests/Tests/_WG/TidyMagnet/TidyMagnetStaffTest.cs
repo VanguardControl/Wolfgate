@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using Content.Client._WG.TidyMagnet;
 using Content.IntegrationTests.Pair;
 using Content.IntegrationTests.Tests._WG.AdminObserver;
 using Content.IntegrationTests.Tests._WG.Drydock;
@@ -9,6 +10,7 @@ using Content.Server._WG.Shipyard;
 using Content.Server._WG.TidyMagnet;
 using Content.Server.Administration.Managers;
 using Content.Server.Power.Components;
+using Content.Server.Power.EntitySystems;
 using Content.Shared._WG.TidyMagnet;
 using Content.Shared.Access.Components;
 using Content.Shared.Damage;
@@ -19,6 +21,7 @@ using Content.Shared.Item;
 using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Silicons.StationAi;
 using Content.Shared.Verbs;
+using Robust.Client.UserInterface;
 using Robust.Server.GameObjects;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
@@ -260,6 +263,14 @@ public sealed class TidyMagnetStaffTest
             item = em.SpawnAttachedTo("Wrench", new EntityCoordinates(grid, 6.5f, 2.5f));
         });
 
+        // The client hears of the magnet and of its open window at once.
+        await pair.RunTicksSync(15);
+        await pair.Client.WaitAssertion(() =>
+        {
+            var windows = pair.Client.ResolveDependency<IUserInterfaceManager>().WindowRoot.Children.OfType<WGTidyMagnetWindow>();
+            Assert.That(windows.Count(), Is.EqualTo(1), "The window should open, and only once.");
+        });
+
         await PoolManager.WaitUntil(pair.Server, () => TileOf(pair, item) == new Vector2i(7, 8), 1800);
         await SetAtWork(pair, session, false);
         await pair.Server.WaitAssertion(() =>
@@ -376,6 +387,8 @@ public sealed class TidyMagnetStaffTest
             Assert.That(system.WiringOf(magnet), Is.EqualTo(WGTidyMagnetSystem.Wiring.Dead));
             em.GetComponent<ApcComponent>(apc).MainBreakerEnabled = true;
             Assert.That(system.WiringOf(magnet), Is.EqualTo(WGTidyMagnetSystem.Wiring.Live));
+            pair.Server.System<BatterySystem>().SetCharge(apc, 0f);
+            Assert.That(system.WiringOf(magnet), Is.EqualTo(WGTidyMagnetSystem.Wiring.Dead), "An empty APC with nothing coming in.");
         });
         await pair.CleanReturnAsync();
     }

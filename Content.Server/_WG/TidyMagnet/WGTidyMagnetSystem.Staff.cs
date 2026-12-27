@@ -5,6 +5,7 @@ using Content.Shared._WG.TidyMagnet;
 using Content.Shared.Database;
 using Content.Shared.Physics;
 using Content.Shared.Popups;
+using Content.Shared.Power.Components;
 using Content.Shared.Tag;
 using Content.Shared.Verbs;
 using Robust.Shared.Map;
@@ -67,11 +68,12 @@ public sealed partial class WGTidyMagnetSystem
         if (provider.Net is not { } net)
             return Wiring.Dead;
 
-        var query = AllEntityQuery<ApcComponent, PowerNetworkBatteryComponent>();
-        while (query.MoveNext(out _, out var apc, out var battery))
+        var query = AllEntityQuery<ApcComponent, PowerNetworkBatteryComponent, BatteryComponent>();
+        while (query.MoveNext(out _, out var apc, out var supply, out var battery))
         {
+            // The battery itself: the power net only copies its charge every half second.
             if (ReferenceEquals(apc.Net, net) && apc.MainBreakerEnabled &&
-                (battery.NetworkBattery.CurrentStorage > 0f || battery.CurrentReceiving > 0f))
+                (battery.CurrentCharge > 0f || supply.CurrentReceiving > 0f))
                 return Wiring.Live;
         }
 
