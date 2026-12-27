@@ -34,9 +34,13 @@ public sealed partial class WGInterfaceTab
     private void WgGreyVerbMenuOptions()
     {
         var classic = VerbMenuStyleDropDown.Button.SelectedMetadata is true;
-        VerbMenuSearchCheckBox.Disabled = classic;
-        VerbMenuQuickCheckBox.Disabled = classic;
-        VerbMenuHeaderCheckBox.Disabled = classic;
+        foreach (var box in new[] { VerbMenuSearchCheckBox, VerbMenuQuickCheckBox, VerbMenuHeaderCheckBox })
+        {
+            // The styles have no look for a disabled checkbox.
+            box.Disabled = classic;
+            box.Modulate = classic ? Color.White.WithAlpha(0.45f) : Color.White;
+        }
+
         VerbMenuQuickButton.Disabled = classic || WgVerbMenu() == null;
     }
 
