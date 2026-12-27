@@ -85,6 +85,9 @@ public abstract partial class SharedShipRepairSystem : EntitySystem
             if (childXform.ParentUid != gridUid || !childXform.Anchored)
                 continue;
 
+            if (WgIsInPassage(gridUid, grid, childXform.Coordinates)) // WOLFGATE(DockingTube): what stands in a docking tube goes when it does
+                continue;
+
             var query = new ShipRepairStoreQueryEvent(true);
             RaiseLocalEvent(childEnt, ref query);
             if (!query.Repairable)

@@ -90,8 +90,8 @@ public sealed partial class WGDockingTubeSystem
                 continue;
             }
 
-            // On its way in. If something stops it, it is asked again, or those who got in are warned.
-            if (comp.State == WGDockingTubeState.Retracting)
+            // On its way in. One that is held up, by an outage or by someone in it, is warned and torn like any other.
+            if (comp.State == WGDockingTubeState.Retracting && this.IsPowered(uid, EntityManager) && IsEmpty((uid, comp)))
             {
                 jump.Tried = true;
                 jump.Warned = false;

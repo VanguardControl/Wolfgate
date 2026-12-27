@@ -176,10 +176,10 @@ public sealed partial class WGDockingTubeComponent : Component
     public int PulsesLeft;
 
     /// <summary>
-    /// Hull tiles that stood beside the passage when it was finished, if it was. More of them means someone built onto it.
+    /// Hull tiles that stood beside or ahead of each section when it was laid. Any other one was built onto the passage.
     /// </summary>
     [ViewVariables]
-    public int? HullBeside;
+    public HashSet<Vector2i> HullBeside = new();
 
     /// <summary>Whether the dock has been set to rest as the two ships came to lie, after <see cref="DockGrace"/>.</summary>
     [ViewVariables]

@@ -303,6 +303,35 @@ public sealed partial class WGDockingTubeTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>Nor does it hold what is fixed to that floor, which a rebuild would put in space. What is on the hull stays in it.</summary>
+    [Test]
+    public async Task RepairSnapshotLeavesOutWhatStandsInThePassage()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var (grid, tube) = await BuildShip(pair);
+        await server.WaitPost(() => server.System<WGDockingTubeSystem>().TryExtend(tube));
+        await pair.RunSeconds(20);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(tube.Comp.Sections, Has.Count.EqualTo(4));
+            var inside = entMan.SpawnAttachedTo("WallSolid", At(grid, new Vector2i(3, -2)));
+            var aboard = entMan.SpawnAttachedTo("WallSolid", At(grid, new Vector2i(3, 3)));
+            Assert.That(entMan.GetComponent<TransformComponent>(inside).Anchored, Is.True, "Precondition: it is fixed to the passage.");
+            server.System<ShipRepairSystem>().GenerateRepairData(grid);
+            var recorded = entMan.GetComponent<ShipRepairDataComponent>(grid).Chunks.Values
+                .SelectMany(chunk => chunk.Entities.Values)
+                .Select(spec => spec.OriginalEntity)
+                .ToList();
+            Assert.That(recorded, Does.Contain(entMan.GetNetEntity(aboard)));
+            Assert.That(recorded, Does.Not.Contain(entMan.GetNetEntity(inside)));
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>A ship docked askew is pressed flush, and that alone must not count as a load.</summary>
     [TestCase(0f)]
     [TestCase(8f)]

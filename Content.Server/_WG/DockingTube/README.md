@@ -36,8 +36,8 @@ time. None of the three has a price, materials or a way to take it apart, and no
 - **Air:** once it is out, air is moved in from the hatch's own tile for up to 10 s, never past the point where the two are
   level. Taking the passage in moves its air into the housing (`Reserve`), which is used first the next time and let out if
   the housing goes. It keeps one passage at one atmosphere at most and lets the rest out into space, so it is no gas tank.
-- **In:** refused while docked, while a person or thing is inside (named), or when someone has laid floor onto the passage.
-  It looks again once the hatch has shut, before it takes the air.
+- **In:** refused while docked, while a person or thing is inside (named), or when there is hull beside or ahead of a tile
+  that wasn't there when the tile was laid. It looks again once the hatch has shut, before it takes the air.
 - **Panel:** the maintenance panel stays shut while the passage is out, and the passage doesn't go out while the panel is
   open, so the housing can't be taken apart behind someone.
 - **Docks:** dock locks, Judges' clamps and raiders' clamps act on the port as on any other. The port opens only when docked,
@@ -50,7 +50,7 @@ time. None of the three has a price, materials or a way to take it apart, and no
 | Damage | 120 to a section, 160 to the port, after `WGDockingTubePassage` |
 | Pull between docked ships | what 1.2 m/s2 of one ship away from the other comes to, 30 N at least, in 3 looks half a second apart |
 | Turn between docked ships | see the table above, the same way |
-| Jump | when something is inside; an empty passage comes in while the drive spools |
+| Jump | when something is inside or it can't come in, as without power; an empty passage comes in while the drive spools |
 | Floor or housing gone, hull cut through it | always, at once |
 
 A torn passage casts off, shuts at both ends and leaks for 5 s, with a hiss inside and an alarm at the hatch. Whoever is in it
@@ -113,7 +113,7 @@ fields in `WGDockingTubeStylePrototype`). The code names no sprite, light or sou
 ## Saves, drydocks and splits
 
 - Before a ship is saved or copied (`BeforeSerializationEvent`), the passage is taken in at once and what was in it is
-  moved behind the hatch. A repair snapshot leaves the passage's floor out.
+  moved behind the hatch. A repair snapshot leaves out the passage's floor and what stands on it.
 - A drydock tears it off before it breaks up the hull, so it pays nothing, and won't record a fit while it is out.
 - A planet hop is refused while it is out.
 - When a hull splits, a passage whole on one piece stays with that piece. Otherwise it goes, and loose passage floor is
@@ -175,7 +175,9 @@ fields in `WGDockingTubeStylePrototype`). The code names no sprite, light or sou
 
 - [`Content.Server/Shuttles/Systems/DockingSystem.Shuttle.cs`](../../Shuttles/Systems/DockingSystem.Shuttle.cs): autopilots, NPC pilots and jumps leave docking tubes alone; a pilot docks with one by hand
 - [`Content.Server/Shuttles/Systems/ShuttleSystem.FasterThanLight.cs`](../../Shuttles/Systems/ShuttleSystem.FasterThanLight.cs): a jump rips docking tubes off before the ships move, so whoever is in one stays here
-- [`Content.Shared/_Mono/ShipRepair/SharedShipRepairSystem.cs`](../../../Content.Shared/_Mono/ShipRepair/SharedShipRepairSystem.cs): an extended docking tube is no part of the hull to rebuild
+- [`Content.Shared/_Mono/ShipRepair/SharedShipRepairSystem.cs`](../../../Content.Shared/_Mono/ShipRepair/SharedShipRepairSystem.cs)
+  - an extended docking tube is no part of the hull to rebuild
+  - what stands in a docking tube goes when it does
 - [`Content.Shared/_Mono/ShipRepair/SharedShipRepairSystem.Tool.cs`](../../../Content.Shared/_Mono/ShipRepair/SharedShipRepairSystem.Tool.cs): there is nothing to rebuild under a passage
 - [`Resources/Prototypes/_Mono/Catalogs/VendingMachines/Inventories/flatpackvendpremium.yml`](../../../Resources/Prototypes/_Mono/Catalogs/VendingMachines/Inventories/flatpackvendpremium.yml): the docking umbilicals are off-the-shelf fittings
 - [`Resources/Prototypes/_NF/Catalog/VendingMachines/Inventories/flatpackvend.yml`](../../../Resources/Prototypes/_NF/Catalog/VendingMachines/Inventories/flatpackvend.yml): the docking umbilicals are off-the-shelf fittings
