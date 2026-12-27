@@ -61,7 +61,7 @@ public sealed partial class VerbMenuUIController
     /// <param name="repeat">Whether the key is being held down.</param>
     public bool WgPressKey(Key key, bool repeat = false)
     {
-        if (OpenMenu is not { Visible: true, Disposed: false })
+        if (_context.WgClassic || OpenMenu is not { Visible: true, Disposed: false })
             return false;
 
         var menu = WgActiveMenu();
