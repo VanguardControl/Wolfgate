@@ -551,6 +551,11 @@ public enum LogType
     WGMentorHelp = 12497,
     // WOLFGATE END
 
+    // WOLFGATE(Inspector) START: changes made from the Inspector
+    /// <summary>Staff changed a component's value, or a component, from the Inspector.</summary>
+    WGInspector = 12505,
+    // WOLFGATE END
+
     // WOLFGATE(PowderToy) START: creations shared to and removed from the gallery
     /// <summary>Powder Toy creations shared to the gallery, deleted, removed and restored.</summary>
     WGPowderToy = 12498,
@@ -559,5 +564,10 @@ public enum LogType
     // WOLFGATE(PlayerPanel) START: what staff do in the Player Panel
     /// <summary>Staff used an action of the Player Panel.</summary>
     WGPlayerPanel = 12499,
+    // WOLFGATE END
+
+    // WOLFGATE(GhostHide) START: players hidden from another player's ghost
+    /// <summary>A player hid another from their ghost, asked for that to be undone, or staff undid it.</summary>
+    WGGhostHide = 12510,
     // WOLFGATE END
 }
