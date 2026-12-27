@@ -28,6 +28,7 @@ using Robust.Shared.Audio.Components;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Enums;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Localization;
 using Robust.Shared.Map;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
@@ -410,7 +411,9 @@ public sealed class WGGhostHideTest
         await pair.RunTicksSync(10);
         await pair.Client.WaitAssertion(() =>
         {
-            Assert.That(chat.History.Skip(lines).Select(line => line.Msg.Message), Is.Empty, "The hidden player got a message.");
+            // The body stands in the open, and the game warns of that by itself.
+            var vacuum = Loc.GetString("wolfmed-vacuum-exposed");
+            Assert.That(chat.History.Skip(lines).Select(line => line.Msg.Message).Where(line => line != vacuum), Is.Empty, "The hidden player got a message.");
             Assert.That(pair.Client.System<ClientHides>().Own, Is.Empty);
         });
         await server.WaitAssertion(() =>
