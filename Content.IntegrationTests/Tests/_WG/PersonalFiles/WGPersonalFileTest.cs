@@ -5,6 +5,8 @@ using System.Linq;
 using Content.IntegrationTests.Pair;
 using Content.IntegrationTests.Tests._WG.RaceHuman;
 using Content.Server._WG.PersonalFiles;
+using Content.Server._WG.PlayerPanel;
+using Content.Server.Administration.Managers;
 using Content.Server.Database;
 using Content.Server.Preferences.Managers;
 using Content.Shared._Mono.Company;
@@ -265,7 +267,7 @@ public sealed class WGPersonalFileTest
 
         var entry = await db.AddPersonalFileEntryAsync(Entry(stored.ProfileId, "a note"));
         await db.SaveCharacterSlotAsync(user, null, slot);
-        Assert.That(await db.SetPersonalFileEntryStateAsync(entry, WGFileEntryState.Kept), Is.Null, "The entry outlived its character.");
+        Assert.That(await db.SetPersonalFileEntryStateAsync(user.UserId, entry, WGFileEntryState.Kept), Is.Null, "The entry outlived its character.");
 
         await db.SaveCharacterSlotAsync(user, Character("Somebody Else"), slot);
         var next = await db.GetPersonalFileAsync(user.UserId, slot);
@@ -322,43 +324,62 @@ public sealed class WGPersonalFileTest
             entMan.EnsureComponent<Content.Shared.Silicons.StationAi.StationAiHeldComponent>(ai);
             Levels(entMan, ai, everything);
 
-            const WGFileKind personnel = WGFileKind.Personnel, medical = WGFileKind.Medical, security = WGFileKind.Security;
-            var readers = new (string Who, EntityUid Uid, (ProtoId<WGFileSidePrototype> Side, WGFileKind Kind)[] May)[]
+            // The ship it is aboard decides what an AI reads.
+            entMan.EnsureComponent<CompanyComponent>(map.Grid.Owner).CompanyName = "TSF";
+
+            const WGFileKind medical = WGFileKind.Medical;
+            var sides = new[] { Federation, Dynasty, Union, Astraeus, Station };
+            (ProtoId<WGFileSidePrototype>?, WGFileRole)[] Everywhere(WGFileRole role) => [(null, role)];
+            var readers = new (string Who, EntityUid Uid, (ProtoId<WGFileSidePrototype>? Side, WGFileRole Role)[] Is)[]
             {
                 ("a stranger", Person(entMan, map), []),
                 ("a marine", Reader(entMan, map, "Deputy", "Tsfmc", "Brig"), []),
                 ("a marine of MARSOC", Reader(entMan, map, "TsfMarsoc", "Tsfmc", "TsfmcArmory"), []),
-                ("a marine medic", Reader(entMan, map, "Brigmedic", "Tsfmc"), [(Federation, medical)]),
+                ("a marine medic", Reader(entMan, map, "Brigmedic", "Tsfmc"), [(Federation, WGFileRole.Doctor)]),
                 ("a forged medic's title", Reader(entMan, map, "Brigmedic", "Maintenance"), []),
-                ("a marine officer", Reader(entMan, map, "SeniorOfficer", "Tsfmc", "TsfmcArmory"), [(Federation, security)]),
-                ("the Colonel", Reader(entMan, map, "Sheriff", "Tsfmc", "TsfmcColonel"), [(Federation, personnel), (Federation, medical), (Federation, security)]),
-                ("a Dynasty medic", Reader(entMan, map, "WGPdvJarrah", "PDV"), [(Dynasty, medical)]),
-                ("a Dynasty officer", Reader(entMan, map, "PDVDenasvar", "PDV", "PDVCommand"), [(Dynasty, personnel), (Dynasty, security)]),
-                ("a Union commissar", Reader(entMan, map, "USSPCommissar", "USSP", "USSPHigh", "USSPCommand"), [(Union, personnel), (Union, medical), (Union, security)]),
-                ("a Union sergeant", Reader(entMan, map, "USSPSergeant", "USSP", "USSPHigh"), [(Union, medical), (Union, security)]),
-                ("an Astraeus researcher", Reader(entMan, map, "WGAsfFieldResearcher", "WGAsf", "WGAsfBridge"), [(Astraeus, medical)]),
-                ("an Astraeus enforcer", Reader(entMan, map, "WGAsfEnforcer", "WGAsf", "WGAsfBridge", "WGAsfSecurity"), [(Astraeus, security)]),
-                ("a station medic", Reader(entMan, map, "MdMedic", "Caelestinus"), [(Station, medical)]),
-                ("a Judge", Reader(entMan, map, "SecurityGuard", "Caelestinus", "Mercenary"), [(Station, security)]),
-                ("a ghost", ghost, []),
-                ("an AI", ai, []),
+                ("a Fireteam Leader", Reader(entMan, map, "SeniorOfficer", "Tsfmc", "TsfmcArmory"), [(Federation, WGFileRole.Officer)]),
+                ("the TSF's detective", Reader(entMan, map, "NFDetective", "Tsfmc"), [(Federation, WGFileRole.Officer)]),
+                ("the Colonel", Reader(entMan, map, "Sheriff", "Tsfmc", "TsfmcCaptain", "TsfmcColonel"), [(Federation, WGFileRole.Head)]),
+                ("a Dynasty medic", Reader(entMan, map, "WGPdvJarrah", "PDV", "Mercenary"), [(Dynasty, WGFileRole.Doctor)]),
+                ("a Dynasty officer", Reader(entMan, map, "PDVDenasvar", "PDV", "PDVCommand", "Mercenary"), [(Dynasty, WGFileRole.Officer)]),
+                ("a Union commissar", Reader(entMan, map, "USSPCommissar", "USSP", "USSPHigh", "USSPCommand", "Mercenary"), [(Union, WGFileRole.Head)]),
+                ("a Union Serzhant", Reader(entMan, map, "USSPSergeant", "USSP", "USSPHigh", "Mercenary"), [(Union, WGFileRole.Doctor), (Union, WGFileRole.Officer)]),
+                ("a Union rifleman", Reader(entMan, map, "USSPRifleman", "USSP", "Mercenary"), []),
+                ("an Astraeus researcher", Reader(entMan, map, "WGAsfFieldResearcher", "WGAsf", "WGAsfBridge"), [(Astraeus, WGFileRole.Doctor)]),
+                ("an Astraeus enforcer", Reader(entMan, map, "WGAsfEnforcer", "WGAsf", "WGAsfBridge", "WGAsfSecurity"), [(Astraeus, WGFileRole.Officer)]),
+                ("a station medic", Reader(entMan, map, "MdMedic", "Caelestinus"), [(Station, WGFileRole.Doctor)]),
+                ("the Director of Care", Reader(entMan, map, "DirectorOfCare", "Caelestinus", "CaelestinusCommand"), [(Station, WGFileRole.Doctor)]),
+                ("a Judge", Reader(entMan, map, "SecurityGuard", "Caelestinus", "Mercenary"), [(Station, WGFileRole.Officer)]),
+                ("the Overseer", Reader(entMan, map, "StationRepresentative", "Caelestinus", "CaelestinusCommand"),
+                    [(Station, WGFileRole.Head), (Federation, WGFileRole.Pardoner), (Dynasty, WGFileRole.Pardoner), (Union, WGFileRole.Pardoner), (Astraeus, WGFileRole.Pardoner)]),
+                ("a chaplain", Reader(entMan, map, "Chaplain", "Tsfmc"), [(Federation, WGFileRole.Chaplain)]),
+                ("a ghost", ghost, Everywhere(WGFileRole.Ghost)),
+                ("an AI aboard a TSF ship", ai, [(Federation, WGFileRole.ShipAi)]),
             };
 
             Assert.Multiple(() =>
             {
-                foreach (var (who, uid, may) in readers)
+                foreach (var (who, uid, roles) in readers)
                 {
-                    foreach (var side in new[] { Federation, Dynasty, Union, Astraeus, Station })
+                    foreach (var side in sides)
                     {
                         foreach (var kind in WGPersonalFileRules.Kinds)
                         {
-                            var expected = may.Contains((side, kind));
-                            Assert.That(files.MayRead(uid, file, kind, side), Is.EqualTo(expected), $"{who}, {kind} at {side.Id}");
-                            Assert.That(files.Read(uid, file, kind, side) != null, Is.EqualTo(expected), $"{who} is given {kind} at {side.Id}");
+                            var expected = WGFileReaders.Reading(roles.Where(role => role.Side == null || role.Side == side).Select(role => role.Role), kind);
+                            Assert.That(files.Reading(uid, file, kind, side), Is.EqualTo(expected), $"{who}, {kind} at {side.Id}");
+                            Assert.That(files.Read(uid, file, kind, side) != null, Is.EqualTo(expected is WGFileReading.Yes or WGFileReading.ChargesOnly),
+                                $"{who} is given {kind} at {side.Id}");
                         }
                     }
                 }
             });
+
+            var chaplain = readers.Single(reader => reader.Who == "a chaplain").Uid;
+            Assert.That(files.Read(chaplain, file, WGFileKind.Personnel, Federation, agreed: true)?.Text, Is.EqualTo("personnel text"), "An agreed question opens nothing.");
+            var overseer = readers.Single(reader => reader.Who == "the Overseer").Uid;
+            Assert.That(files.Read(overseer, file, WGFileKind.Security, Federation)!.Text, Is.Empty, "The Overseer reads more than the charges.");
+            Assert.That(files.MayWrite(ghost, file, WGFileEntryKind.Remark, Federation), Is.False, "A ghost writes in files.");
+            Assert.That(file.Openings.Any(opening => opening.Kind == WGFileKind.Private), Is.False);
 
             // What the medic gets: the medical part alone, with the lie as it was written.
             var medic = readers.Single(reader => reader.Who == "a marine medic").Uid;
@@ -374,12 +395,12 @@ public sealed class WGPersonalFileTest
             var thief = readers.Single(reader => reader.Who == "a stranger").Uid;
             Assert.That(hands.TryDrop(medic, card, checkActionBlocker: false), "The medic can't let go of the card.");
             Assert.That(hands.TryPickupAnyHand(thief, card, checkActionBlocker: false), "The thief can't take the card.");
-            Assert.That(files.MayRead(thief, file, medical, Federation), "A stolen card opens nothing.");
-            Assert.That(files.MayRead(medic, file, medical, Federation), Is.False, "The medic reads without a card.");
+            Assert.That(files.Reading(thief, file, medical, Federation), Is.EqualTo(WGFileReading.Yes), "A stolen card opens nothing.");
+            Assert.That(files.Reading(medic, file, medical, Federation), Is.EqualTo(WGFileReading.No), "The medic reads without a card.");
 
-            var (facts, answers) = files.CardOf(file);
-            Assert.That(facts.Select(line => line.Fact), Is.EqualTo(new[] { WGFileFact.BloodType }), "The emergency card shows more than was ticked.");
-            Assert.That(answers.Select(answer => answer.Prompt), Is.EqualTo(new[] { Wishes }));
+            var shown = files.CardOf(file)!;
+            Assert.That(shown.Facts.Select(line => line.Fact), Is.EqualTo(new[] { WGFileFact.BloodType }), "The emergency card shows more than was ticked.");
+            Assert.That(shown.Answers.Select(answer => answer.Prompt), Is.EqualTo(new[] { Wishes }));
         });
         await pair.CleanReturnAsync();
     }
@@ -435,7 +456,7 @@ public sealed class WGPersonalFileTest
 
         // Staff take one out, and it is gone from the round as well.
         await Until(pair, () => Task.FromResult(file.Copies[Federation].Entries.All(entry => entry.Id != 0)), "the entries to get their numbers");
-        Assert.That(await Run(pair, () => files.StaffSetEntryAsync(first.Id, true, "test")));
+        Assert.That(await Run(pair, () => files.StaffSetEntryAsync(pair.Player!.UserId, first.Id, true, "test")));
         await server.WaitAssertion(() => Assert.That(file.Copies[Federation].Entries.Select(entry => entry.Text), Is.EqualTo(new[] { "note 2", "note 3" })));
         await pair.CleanReturnAsync();
     }
@@ -482,7 +503,7 @@ public sealed class WGPersonalFileTest
         // The character's next save has another try at the file, and is refused.
         await SaveCharacter(pair, Slot, Character());
         Assert.That((await OwnFile(pair, Slot)).File!.Texts, Is.Empty, "The file still waits.");
-        Assert.That((await Stored(pair, Slot, _ => true)).File, Is.Null, "A locked player's file was written.");
+        Assert.That(WGPersonalFileRows.FromRow((await Stored(pair, Slot, _ => true)).File).Texts, Is.Empty, "A locked player's file was written.");
         await Run(pair, async () =>
         {
             await files.StaffLockAsync(pair.Player!.UserId, false, "test");
@@ -512,13 +533,13 @@ public sealed class WGPersonalFileTest
 
         var own = await OwnFile(pair, Slot);
         Assert.That(own.Entries.Select(entry => entry.Text), Is.EqualTo(new[] { "a note", "a charge" }), "The list isn't what is left to decide on.");
-        Assert.That(await db.SetPersonalFileEntryStateAsync(old, WGFileEntryState.Undecided), Is.Null, "Reading the file left an expired entry in the table.");
+        Assert.That(await db.SetPersonalFileEntryStateAsync(pair.Player!.UserId.UserId, old, WGFileEntryState.Undecided), Is.Null, "Reading the file left an expired entry in the table.");
 
         Task<WGPersonalFileResult> Decide(int id, bool keep) => Run(pair, () => files.DecideAsync(pair.Player!.UserId, id, keep));
 
         old = await db.AddPersonalFileEntryAsync(Entry(profile, "too old as well", days: 15));
         Assert.That(await Decide(old, true), Is.EqualTo(WGPersonalFileResult.NotFound), "An expired entry can be kept.");
-        Assert.That(await db.SetPersonalFileEntryStateAsync(old, WGFileEntryState.Undecided), Is.Null, "Deciding left an expired entry in the table.");
+        Assert.That(await db.SetPersonalFileEntryStateAsync(pair.Player!.UserId.UserId, old, WGFileEntryState.Undecided), Is.Null, "Deciding left an expired entry in the table.");
 
         Assert.That(await Decide(note, true), Is.EqualTo(WGPersonalFileResult.Done));
         Assert.That(await Decide(charge, false), Is.EqualTo(WGPersonalFileResult.Done));
@@ -586,6 +607,110 @@ public sealed class WGPersonalFileTest
     }
 
     [Test]
+    public async Task TheVipersAreFiledWithNobodyAndAnOldSideKeepsItsCopy()
+    {
+        await using var pair = await PoolManager.GetServerClient(Settings);
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        await NewCharacter(pair);
+        var written = Written();
+        written.Sides = new();
+        await SaveFile(pair, Slot, Name, written);
+        await Stored(pair, Slot, saved => saved.File != null);
+
+        var file = await Arrive(pair, map, "TheViperGroup");
+        Assert.That(file.Home, Is.Null);
+        Assert.That(file.Copies, Is.Empty, "Somebody holds a Viper's file.");
+        Assert.That(file.Public.FiledWith, Is.Empty);
+
+        // They join the marines, and then leave them again in a later round.
+        file = await Arrive(pair, map, "TSF");
+        Assert.That(file.Public.FiledWith, Is.EqualTo(new[] { Federation }));
+        await Stored(pair, Slot, saved => WGPersonalFileRows.FiledWith(saved.File).Contains(Federation));
+
+        // Saving the file again doesn't change where they were filed.
+        written.Texts[WGFileKind.Medical] = "changed";
+        await SaveFile(pair, Slot, Name, written);
+        await Stored(pair, Slot, saved => saved.File?.Medical == "changed" && WGPersonalFileRows.FiledWith(saved.File).Contains(Federation));
+        Assert.That((await OwnFile(pair, Slot)).OldSides, Is.EqualTo(new[] { Federation }));
+
+        file = await Arrive(pair, map, "None");
+        Assert.That(file.Public.FiledWith, Is.EqualTo(new[] { Federation, Station }), "The old side gave its copy away.");
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The Files section shows and does nothing for somebody without the flag.</summary>
+    [Test]
+    public async Task TheStaffSectionNeedsTheFlag()
+    {
+        await using var pair = await PoolManager.GetServerClient(Settings);
+        var server = pair.Server;
+        var panels = server.System<WGPlayerPanelSystem>();
+        var admins = server.ResolveDependency<IAdminManager>();
+        var db = server.ResolveDependency<IServerDbManager>();
+        var user = pair.Player!.UserId;
+        var wasAdmin = false;
+        await NewCharacter(pair);
+        await server.WaitPost(() =>
+        {
+            wasAdmin = admins.IsAdmin(pair.Player!);
+            if (wasAdmin)
+                admins.DeAdmin(pair.Player!);
+        });
+
+        Task<WGPlayerPanelResult> Do(string action) => Run(pair, () => panels.Run(pair.Player!, user, null, "PersonalFiles", action));
+        Assert.That((await Do(WGPersonalFileSection.Lock)).Done, Is.False, "A player without the flag locked files.");
+        Assert.That(await db.PersonalFilesLockedAsync(user.UserId), Is.False);
+
+        await server.WaitPost(() => admins.PromoteHost(pair.Player!));
+        Assert.That((await Do(WGPersonalFileSection.Lock)).Done);
+        Assert.That(await db.PersonalFilesLockedAsync(user.UserId));
+        Assert.That((await Do(WGPersonalFileSection.Unlock)).Done);
+        Assert.That(await db.PersonalFilesLockedAsync(user.UserId), Is.False);
+        await server.WaitPost(() =>
+        {
+            if (!wasAdmin)
+                admins.DeAdmin(pair.Player!);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>All prompts and their suggestions have texts, and name species and sides that there are.</summary>
+    [Test]
+    public async Task EveryPromptIsWhole()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        await pair.Server.WaitAssertion(() =>
+        {
+            var proto = pair.Server.ProtoMan;
+            var loc = pair.Server.ResolveDependency<ILocalizationManager>();
+            var prompts = proto.EnumeratePrototypes<WGFilePromptPrototype>().Where(prompt => !prompt.ID.StartsWith("WGPersonalFileTest")).ToList();
+            Assert.That(prompts, Has.Count.EqualTo(22));
+            Assert.That(prompts.Sum(prompt => prompt.Suggestions.Sum(group => group.Texts.Count)), Is.EqualTo(487));
+            Assert.That(proto.EnumeratePrototypes<WGFileSidePrototype>().Count(side => side.Fallback), Is.EqualTo(1));
+            Assert.Multiple(() =>
+            {
+                foreach (var prompt in prompts)
+                {
+                    Assert.That(loc.HasString(prompt.Label), $"{prompt.ID} has no label.");
+                    Assert.That(prompt.Hint is { } hint && loc.HasString(hint), $"{prompt.ID} has no hint.");
+                    foreach (var group in prompt.Suggestions)
+                    {
+                        Assert.That(group.Species.All(species => proto.HasIndex(species)), $"{prompt.ID} names a species there isn't.");
+                        Assert.That(group.Sides.All(side => proto.HasIndex(side)), $"{prompt.ID} names a side there isn't.");
+                        foreach (var text in group.Texts)
+                        {
+                            Assert.That(loc.HasString(text), $"{text} has no text.");
+                            Assert.That(Loc.GetString(text).Length, Is.LessThanOrEqualTo(prompt.MaxLength), $"{text} is too long to be saved.");
+                        }
+                    }
+                }
+            });
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
     public async Task StaffReadRemoveAndLock()
     {
         await using var pair = await PoolManager.GetServerClient(Settings);
@@ -596,14 +721,14 @@ public sealed class WGPersonalFileTest
         var profile = (await Stored(pair, Slot, file => file.File != null)).ProfileId;
 
         var seen = (await Run(pair, () => files.StaffFilesAsync(user))).Single(file => file.ProfileId == profile);
-        Assert.That(seen.File.Texts.Keys, Is.EquivalentTo(new[] { WGFileKind.Personnel, WGFileKind.Medical, WGFileKind.Security }), "Staff don't get the parts they may read.");
+        Assert.That(seen.File.Texts[WGFileKind.Private], Is.EqualTo("private text"), "Staff don't see every part.");
+        Assert.That(seen.PrivateHidden, Is.False);
+
+        await pair.Server.WaitPost(() => pair.Server.CfgMan.SetCVar(WGPersonalFileCVars.StaffPrivate, false));
+        seen = (await Run(pair, () => files.StaffFilesAsync(user))).Single(file => file.ProfileId == profile);
+        Assert.That(seen.File.Texts.Keys, Is.EquivalentTo(new[] { WGFileKind.Personnel, WGFileKind.Medical, WGFileKind.Security }), "The switch doesn't hide the Private part.");
         Assert.That(seen.PrivateHidden, "Staff aren't told that there is a Private part.");
         Assert.That(await Run(pair, () => files.StaffRemoveTextAsync(user, profile, WGFileTextRef.Of(WGFileKind.Private), "test")), Is.False);
-
-        await pair.Server.WaitPost(() => pair.Server.CfgMan.SetCVar(WGPersonalFileCVars.StaffPrivate, true));
-        seen = (await Run(pair, () => files.StaffFilesAsync(user))).Single(file => file.ProfileId == profile);
-        Assert.That(seen.File.Texts[WGFileKind.Private], Is.EqualTo("private text"), "The switch doesn't show staff the Private part.");
-        Assert.That(seen.PrivateHidden, Is.False);
 
         Assert.That(await Run(pair, () => files.StaffRemoveTextAsync(user, profile, WGFileTextRef.Of(WGFileKind.Medical), "test")));
         Assert.That(await Run(pair, () => files.StaffRemoveTextAsync(user, profile, WGFileTextRef.Of(Birthplace), "test")));
