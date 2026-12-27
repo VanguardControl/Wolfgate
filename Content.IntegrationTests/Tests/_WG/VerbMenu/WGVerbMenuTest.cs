@@ -965,7 +965,7 @@ public sealed class WGVerbMenuTest : InteractionTest
             var single = root.MenuBody.Children.OfType<EntityMenuElement>().Single(row => row.Entity == CEntMan.GetEntity(yak));
             Assert.That(ListSearch, Is.Null, "A short list shows the field before anybody asks for it.");
 
-            foreach (var key in new[] { Keyboard.Key.W, Keyboard.Key.A, Keyboard.Key.S, Keyboard.Key.D, Keyboard.Key.Z })
+            foreach (var key in new[] { Keyboard.Key.W, Keyboard.Key.A, Keyboard.Key.S, Keyboard.Key.D, Keyboard.Key.E, Keyboard.Key.Z })
             {
                 Type(key);
             }
