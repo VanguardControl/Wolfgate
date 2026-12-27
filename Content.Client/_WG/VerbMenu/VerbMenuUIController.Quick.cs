@@ -12,6 +12,11 @@ namespace Content.Client.Verbs.UI;
 // The quick row: up to eight actions for each kind of target, which a player can change.
 public sealed partial class VerbMenuUIController
 {
+    /// <summary>How long a quick button has to be up for change before Reset takes a click, in a menu without a header.</summary>
+    private static readonly TimeSpan WgResetWait = TimeSpan.FromSeconds(0.6);
+
+    private TimeSpan _wgEditFrom;
+
     /// <summary>The quick button whose action is being picked, or null.</summary>
     private int? _wgEditing;
 
@@ -134,6 +139,7 @@ public sealed partial class VerbMenuUIController
     private void WgEdit(int? slot)
     {
         _wgEditing = slot;
+        _wgEditFrom = _wgTiming.RealTime;
         _wgTop?.SetEditing(slot);
     }
 
@@ -191,6 +197,10 @@ public sealed partial class VerbMenuUIController
 
     private void WgResetQuick()
     {
+        // Near the bottom of the screen the menu moves up under the pointer, which can put it on this button.
+        if (!_context.WgParts.Header && _wgTiming.RealTime < _wgEditFrom + WgResetWait)
+            return;
+
         _wgEditing = null;
         WgSaveQuick(null);
     }
