@@ -4,8 +4,10 @@ using Content.Client._WG.PlayerPanel.Sections;
 using Content.Client.UserInterface.Controls;
 using Content.Shared._WG.PlayerPanel;
 using Content.Shared.Eui;
+using Robust.Client.Input;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
+using Robust.Client.UserInterface.CustomControls;
 using Robust.Shared.Reflection;
 
 namespace Content.Client._WG.PlayerPanel;
@@ -20,6 +22,7 @@ public sealed partial class WGPlayerPanelWindow : FancyWindow
     [Dependency] private IClipboardManager _clipboard = default!;
     [Dependency] private IDynamicTypeFactory _factory = default!;
     [Dependency] private IEntityManager _entMan = default!;
+    [Dependency] private IInputManager _input = default!;
     [Dependency] private ILogManager _log = default!;
     [Dependency] private IReflectionManager _reflection = default!;
 
@@ -223,10 +226,27 @@ public sealed partial class WGPlayerPanelWindow : FancyWindow
             FitWidth(Size.X);
     }
 
-    protected override void Opened()
+    protected override void EnteredTree()
     {
-        base.Opened();
+        base.EnteredTree();
+        _input.FirstChanceOnKeyEvent += OnKey;
+    }
+
+    protected override void ExitedTree()
+    {
+        base.ExitedTree();
+        _input.FirstChanceOnKeyEvent -= OnKey;
+    }
+
+    /// <summary>Ctrl+F puts the keyboard into the player search while this is the window in front.</summary>
+    private void OnKey(KeyEventArgs args, KeyEventType type)
+    {
+        if (type != KeyEventType.Down || args.Key != Keyboard.Key.F || !args.Control
+            || Parent?.Children.OfType<BaseWindow>().LastOrDefault(window => window.Visible) != this)
+            return;
+
         Players.FocusSearch();
+        args.Handle();
     }
 
     /// <summary>
@@ -402,13 +422,7 @@ public sealed partial class WGPlayerPanelWindow : FancyWindow
     public void BringTab(string tab)
     {
         MoveToFront();
-        if (tab.Length == 0)
-        {
-            Players.FocusSearch();
-            return;
-        }
-
-        if (tab == Tab)
+        if (tab.Length == 0 || tab == Tab)
             return;
 
         // The view that follows lays the tab out; the server is sending it already.

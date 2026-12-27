@@ -35,6 +35,9 @@ public sealed class WGPlayerPanelEui : BaseEui
                 break;
             case WGPlayerPanelShowTabMessage tab:
                 _window.BringTab(tab.Tab);
+                if (tab.Search)
+                    _window.Players.FocusSearch();
+
                 break;
         }
     }

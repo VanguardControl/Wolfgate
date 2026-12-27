@@ -130,6 +130,9 @@ public sealed class WGPlayerPanelList : PanelContainer
         _search.GrabKeyboardFocus();
     }
 
+    /// <summary>Whether what is typed goes into the search.</summary>
+    public bool SearchFocused => _search.HasKeyboardFocus();
+
     /// <summary>Takes the whole list, or the rows that changed.</summary>
     public void Update(WGPlayerPanelRosterMessage message)
     {

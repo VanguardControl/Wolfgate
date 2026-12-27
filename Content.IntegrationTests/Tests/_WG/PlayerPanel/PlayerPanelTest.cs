@@ -751,6 +751,80 @@ public sealed class PlayerPanelTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>
+    /// The search takes the keyboard only when the panel is opened to look for somebody. Opened for a player, or turned to
+    /// another, it leaves the keyboard to walking.
+    /// </summary>
+    [Test]
+    public async Task TheSearchTakesTheKeyboardOnlyWithoutAPlayer()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var client = pair.Client;
+        var panels = server.System<WGPlayerPanelSystem>();
+        var ui = client.ResolveDependency<IUserInterfaceManager>();
+        var session = await Promote(pair);
+        var other = await server.AddDummySession("WGNextPlayer");
+        WGPlayerPanelWindow? window = null;
+
+        await server.WaitPost(() => panels.Open(session, session.UserId));
+        await WaitFor(pair, () => (window = Panel()) != null && window.TabIds.Any(), "The window never showed the player.");
+        await client.WaitAssertion(() => Assert.That(window!.Players.SearchFocused, Is.False, "Opened for a player."));
+        await server.WaitPost(() => panels.Open(session, other.UserId));
+        await pair.RunTicksSync(10);
+        await client.WaitAssertion(() => Assert.That(window!.Players.SearchFocused, Is.False, "Turned to another player."));
+        await server.WaitPost(() => panels.Panels.Single().Close());
+        await WaitFor(pair, () => Panel() == null, "The window never closed.");
+
+        await server.WaitPost(() => panels.Open(session));
+        await WaitFor(pair, () => Panel() is { } opened && opened.Players.SearchFocused, "Opened without a player, the search never took the keyboard.");
+
+        await server.WaitPost(() => panels.Panels.Single().Close());
+        await server.RemoveDummySession(other);
+        await pair.CleanReturnAsync();
+        return;
+
+        WGPlayerPanelWindow? Panel() => ui.WindowRoot.Children.OfType<WGPlayerPanelWindow>().FirstOrDefault();
+    }
+
+    /// <summary>A player who leaves while the panel is open stays open: the header says so and Kick greys itself.</summary>
+    [Test]
+    public async Task APlayerWhoLeavesStaysOpen()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var client = pair.Client;
+        var panels = server.System<WGPlayerPanelSystem>();
+        var minds = server.System<SharedMindSystem>();
+        var ui = client.ResolveDependency<IUserInterfaceManager>();
+        var words = client.ResolveDependency<ILocalizationManager>();
+        var map = await pair.CreateTestMap();
+        var session = await Promote(pair);
+        var player = await server.AddDummySession("WGWalksOut");
+        var user = player.UserId;
+        await server.WaitPost(() =>
+        {
+            minds.TransferTo(minds.GetOrCreateMind(user), server.EntMan.SpawnAttachedTo(Human, map.GridCoords));
+            panels.Open(session, user, tab: WGPlayerPanelIds.Record);
+        });
+        await WaitFor(pair, () => Says("wg-player-panel-open-round") && Kick() is { Disabled: false }, "The window never showed the player in the round.");
+
+        await server.RemoveDummySession(player);
+        await WaitFor(pair, () => Says("wg-player-panel-open-left") && Kick() is { Disabled: true }, "The window never said that the player left.");
+        await client.WaitAssertion(() => Assert.That(Panel()!.Tab, Is.EqualTo(WGPlayerPanelIds.Record), "The tab stays."));
+        await server.WaitAssertion(() => Assert.That(panels.Panels.Single().User, Is.EqualTo(user)));
+
+        await server.WaitPost(() => panels.Panels.Single().Close());
+        await pair.CleanReturnAsync();
+        return;
+
+        WGPlayerPanelWindow? Panel() => ui.WindowRoot.Children.OfType<WGPlayerPanelWindow>().FirstOrDefault();
+        bool Says(string key) => Panel() is { } window && Inside(window.HeaderBand).OfType<WGPanelChip>().Any(chip => chip.Word == words.GetString(key));
+        Button? Kick() => Panel() is { } window
+            ? Inside(window.PageContent).OfType<Button>().FirstOrDefault(button => WGPlayerPanelParts.TextOf(button) == words.GetString("wg-player-panel-kick"))
+            : null;
+    }
+
     [Reflect(false)]
     private sealed class TestSection : WGPlayerPanelSection
     {

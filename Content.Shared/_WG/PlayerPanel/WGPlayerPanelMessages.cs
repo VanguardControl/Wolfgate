@@ -140,9 +140,12 @@ public sealed class WGPlayerPanelViewMessage(WGPlayerPanelView view) : EuiMessag
 
 /// <summary>Server to window: come to the front, on this tab. An empty id leaves the tab that is open. The server sends the tab itself.</summary>
 [Serializable, NetSerializable]
-public sealed class WGPlayerPanelShowTabMessage(string tab) : EuiMessageBase
+public sealed class WGPlayerPanelShowTabMessage(string tab, bool search = false) : EuiMessageBase
 {
     public readonly string Tab = tab;
+
+    /// <summary>Opened to look for somebody, so the search takes the keyboard.</summary>
+    public readonly bool Search = search;
 }
 
 /// <summary>Server to window: a section's data for one player. A section that sends none still gets this message.</summary>

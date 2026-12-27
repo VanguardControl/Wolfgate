@@ -393,9 +393,25 @@ public sealed class PlayerPanelLayoutTest
             Assert.That(row.Actions.GlobalPosition.X + row.Actions.Width, Is.LessThanOrEqualTo(row.GlobalPosition.X + row.Width + 1), $"{when}: a heading's buttons");
         }
 
+        foreach (var box in Inside(window.PageContent).OfType<PanelContainer>().Where(box => box.VisibleInTree && box.HasStyleClass(WGPanelStyle.Notice)))
+        {
+            var button = Inside(box).OfType<Button>().Single();
+            Assert.That(button.GlobalPosition.X, Is.GreaterThanOrEqualTo(box.GlobalPosition.X), when);
+            Assert.That(button.GlobalPosition.Y, Is.GreaterThanOrEqualTo(box.GlobalPosition.Y), when);
+            Assert.That(button.GlobalPosition.X + button.Width, Is.LessThanOrEqualTo(box.GlobalPosition.X + box.Width), $"{when}: a problem's button is inside its box");
+            Assert.That(button.GlobalPosition.Y + button.Height, Is.LessThanOrEqualTo(box.GlobalPosition.Y + box.Height), $"{when}: a problem's button is inside its box");
+        }
+
         foreach (var lines in Inside(window.PageContent).OfType<WGPanelLines>().Where(lines => lines.VisibleInTree))
         {
             Assert.That(lines.Children.OfType<WGPanelLine>().Select(line => MathF.Round(line.Slot.Width)).Distinct().Count(), Is.LessThanOrEqualTo(1), $"{when}: the names of a block");
+            foreach (var line in lines.Children.OfType<WGPanelLine>())
+            {
+                // The first line of a text that wraps is as high as a line of the panel; other values are one line.
+                var value = line.GetChild(line.ChildCount - 1) is RichTextLabel text ? text : line.GetChild(1);
+                var middle = value is RichTextLabel ? value.GlobalPosition.Y + 11 : value.GlobalPosition.Y + value.Height / 2;
+                Assert.That(line.Key.GlobalPosition.Y + line.Key.Height / 2, Is.EqualTo(middle).Within(1.5f), $"{when}: {line.Key.Text} and its value");
+            }
         }
     }
 

@@ -153,15 +153,16 @@ public sealed partial class WGPlayerPanelSystem : EntitySystem
 
     /// <summary>
     /// Opens the panel on a player for an admin, or turns the one they have open to that player. Other tools can name
-    /// the tab to show, by the section's id.
+    /// the tab to show, by the section's id. Without a player it opens to look for one, with the keyboard in the search;
+    /// with one the keyboard stays where it is, so the admin can go on walking.
     /// </summary>
-    public void Open(ICommonSession admin, NetUserId user, string? username = null, string? tab = null, int? slot = null)
+    public void Open(ICommonSession admin, NetUserId? user = null, string? username = null, string? tab = null, int? slot = null)
     {
         if (!_admin.HasAdminFlag(admin, WGPlayerPanelIds.Base))
             return;
 
-        if (username != null)
-            _names[user] = username;
+        if (user is { } named && username != null)
+            _names[named] = username;
 
         if (!_panels.TryGetValue(admin, out var panel))
         {
@@ -173,8 +174,9 @@ public sealed partial class WGPlayerPanelSystem : EntitySystem
         }
 
         // A tab nobody has is left out, and the one that is open stays.
-        panel.Select(user, slot, tab != null && Section(tab) is { } wanted && WGPlayerPanelIds.IsTab(wanted.Id, wanted.Tab) ? tab : null);
-        panel.BringForward();
+        if (user is { } picked)
+            panel.Select(picked, slot, tab != null && Section(tab) is { } wanted && WGPlayerPanelIds.IsTab(wanted.Id, wanted.Tab) ? tab : null);
+        panel.BringForward(user == null);
     }
 
     /// <summary>Opens the panel on whoever has, or last had, a body or ghost. False if no player ever did.</summary>

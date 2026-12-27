@@ -124,9 +124,10 @@ public sealed partial class WGPlayerPanelEui : BaseEui
     }
 
     /// <summary>Brings the window to the front, on the tab that is open.</summary>
-    public void BringForward()
+    /// <param name="search">Put the keyboard into the player search.</param>
+    public void BringForward(bool search = false)
     {
-        SendMessage(new WGPlayerPanelShowTabMessage(string.Empty));
+        SendMessage(new WGPlayerPanelShowTabMessage(string.Empty, search));
     }
 
     /// <summary>Sends everything shown again, database parts included.</summary>

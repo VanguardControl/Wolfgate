@@ -2,7 +2,7 @@
 
 Staff's window for one player at a time. The player list is on the left, with search, filters, pinned and recent players.
 The header shows the player as they look now, wherever they are. The tabs under it are Overview, This Round, Record and
-Tools, and other modules add theirs. The Quick Actions stand at the right edge on every tab. It opens with `playerpanel <player> [tab]`, from the ticket panel,
+Tools, and other modules add theirs. The Quick Actions stand at the right edge on every tab. It opens with `playerpanel [player] [tab]`, from the ticket panel,
 and from the first entry of the right-click menu on a player's body or ghost, in the place of View Variables. It works for
 players who disconnected and for bodies whose player has left: the account of the mind decides whose panel it is.
 
@@ -176,7 +176,8 @@ A section has one instance for all viewers and all players. Keep nothing about t
   comes from the verb system, so a new verb is in it at once. Smites, antagonist verbs, those in `WGStaffVerbs.Harmful` and
   verbs that ask in the right-click menu ask here, and the server refuses them unconfirmed.
 
-In the list's search, the arrow keys move through the players, Enter opens one and Escape empties the field. Below 1100
+Opened without a player, the panel has the keyboard in the list's search. Opened for one it leaves the keyboard alone, and
+a click or Ctrl+F goes to the search. There the arrow keys move through the players, Enter opens one and Escape empties the field. Below 1100
 pixels the list narrows, below 1040 the Quick Actions become icons, and below 880 the tabs do.
 
 ## Second Chance and Rejuvenate
@@ -269,6 +270,7 @@ setting on the staff member's own machine.
 - [`Content.Client/Administration/Systems/AdminVerbSystem.cs`](../../../Content.Client/Administration/Systems/AdminVerbSystem.cs): a player's body or ghost offers the Player Panel in the first place, which has Inspect in its header
 - [`Content.Server/Administration/Commands/PlayerPanelCommand.cs`](../../Administration/Commands/PlayerPanelCommand.cs)
   - the module's panel in place of the old one
+  - without a player it opens on the search
   - a second argument names the tab
   - opens the module's panel, or turns the one that is open to this player
   - the tabs, by the id of their section

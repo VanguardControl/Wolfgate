@@ -24,6 +24,14 @@ public sealed partial class PlayerPanelCommand : LocalizedEntityCommands
             return;
         }
 
+        // WOLFGATE(PlayerPanel) START: without a player it opens on the search
+        if (args.Length == 0)
+        {
+            _panels.Open(admin);
+            return;
+        }
+        // WOLFGATE END
+
         if (args.Length is not (1 or 2)) // WOLFGATE(PlayerPanel): a second argument names the tab
         {
             shell.WriteError(Loc.GetString("cmd-playerpanel-invalid-arguments"));
