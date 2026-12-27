@@ -48,6 +48,7 @@ the do-after (#1068).
 
 - [`Content.IntegrationTests/Tests/_WG/CorticalBorer/BorerEntryConsentTest.cs`](../../../Content.IntegrationTests/Tests/_WG/CorticalBorer/BorerEntryConsentTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/CorticalBorer/BorerInsideHostTest.cs`](../../../Content.IntegrationTests/Tests/_WG/CorticalBorer/BorerInsideHostTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/CorticalBorer/ControlledHostEmoteTest.cs`](../../../Content.IntegrationTests/Tests/_WG/CorticalBorer/ControlledHostEmoteTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/CorticalBorer/EndControlOnEjectTest.cs`](../../../Content.IntegrationTests/Tests/_WG/CorticalBorer/EndControlOnEjectTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/CorticalBorer/StationBorerSpawnRuleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/CorticalBorer/StationBorerSpawnRuleTest.cs)
 
@@ -65,6 +66,7 @@ the do-after (#1068).
   - consent to infest
   - players can refuse borers in the consent menu
   - consent may have been withdrawn during the do-after
+- [`Content.Server/_Mono/CorticalBorer/CorticalBorerSystem.cs`](../../_Mono/CorticalBorer/CorticalBorerSystem.cs): an animal host can emote and speak
 - [`Content.Shared/_Common/Consent/ConsentTogglePrototype.cs`](../../../Content.Shared/_Common/Consent/ConsentTogglePrototype.cs)
   - DefaultOn, for toggles that start on
   - DefaultState, the default as a stored state string
