@@ -105,6 +105,7 @@ public sealed partial class WGHeaderControl : WGPlayerPanelSectionControl
     private Button Add(BoxContainer group, string action, string icon, string? toolTip = null)
     {
         var button = ActionButton(action, icon, toolTip: toolTip, wide: true);
+        WGPanelToolTip.Use(button, true);
         _actions.Add((button, action, toolTip));
         group.AddChild(button);
         return button;
@@ -292,6 +293,7 @@ public sealed partial class WGHeaderControl : WGPlayerPanelSectionControl
             if (Reason("Use", WGPlayerPanelIds.Tools) is { } reason)
                 button.ToolTip = string.Concat(favorite.Name, "\n", reason);
 
+            WGPanelToolTip.Use(button, true);
             Pinned.AddChild(button);
         }
     }

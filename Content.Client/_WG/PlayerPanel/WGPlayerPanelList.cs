@@ -369,9 +369,9 @@ public sealed class WGPlayerPanelListRow : ContainerButton
     };
 
     private readonly PanelContainer _edge = new() { SetWidth = 3, StyleClasses = { WGPanelStyle.EdgeSoft } };
-    private readonly Label _title = new() { ClipText = true, HorizontalExpand = true };
+    private readonly Label _title = WGPlayerPanelParts.Label(string.Empty, WGPanelStyle.Text);
     private readonly Label _state = WGPlayerPanelParts.Label(string.Empty, WGPanelStyle.Tiny);
-    private readonly Label _username = WGPlayerPanelParts.Label(string.Empty, WGPanelStyle.Mono);
+    private readonly Label _username = WGPlayerPanelParts.Label(string.Empty, WGPanelStyle.MonoSmall);
     private readonly Label _job = WGPlayerPanelParts.Label(string.Empty, WGPanelStyle.Small);
     private readonly Control _gap = new();
     private readonly Dictionary<WGPlayerPanelRowFlags, WGPanelIcon> _flags = new();
@@ -387,10 +387,10 @@ public sealed class WGPlayerPanelListRow : ContainerButton
         HorizontalExpand = true;
         SetHeight = WGPlayerPanelSizes.ListRow;
         AddStyleClass(WGPanelStyle.Row);
-        WGPanelStyle.Recolor(_title, WGPanelStyle.Text);
+        _title.ClipText = true;
+        _title.HorizontalExpand = true;
 
         var top = WGPlayerPanelParts.Side(4, _title);
-        top.SetHeight = 20;
         foreach (var (flag, icon, color) in Flags)
         {
             var sign = new WGPanelIcon(icon, color, WGPlayerPanelSizes.Flag, WGPlayerPanelSizes.SmallIcon)
@@ -405,7 +405,7 @@ public sealed class WGPlayerPanelListRow : ContainerButton
 
         top.AddChild(_state);
         // The job gives way first, down to half the row, then the username.
-        var bottom = new WGPanelSqueezeRow { Separation = 6, SetHeight = 16, HorizontalExpand = true };
+        var bottom = new WGPanelSqueezeRow { Separation = 6, HorizontalExpand = true };
         bottom.AddChild(_username);
         bottom.AddChild(_gap);
         bottom.AddChild(_job);
@@ -414,7 +414,8 @@ public sealed class WGPlayerPanelListRow : ContainerButton
         bottom.Shrink(_username);
 
         var lines = WGPlayerPanelParts.Stack(0);
-        lines.Margin = new Thickness(8, 2, 8, 2);
+        lines.Margin = new Thickness(8, 0);
+        lines.VerticalAlignment = VAlignment.Center;
         lines.AddChild(top);
         lines.AddChild(bottom);
         var box = WGPlayerPanelParts.Side(0, _edge, lines);

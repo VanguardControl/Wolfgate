@@ -13,7 +13,7 @@ public sealed partial class WGToolsControl : WGPlayerPanelSectionControl
 
     private readonly LineEdit _search = new() { HorizontalExpand = true, SetHeight = WGPlayerPanelSizes.Button, MinWidth = WGPlayerPanelSizes.SearchMin };
     private readonly BoxContainer _list = WGPlayerPanelParts.Stack(2);
-    private readonly List<(Label Heading, GridContainer Grid, List<WGToolRow> Rows)> _groups = new();
+    private readonly List<(Label Heading, WGPanelGrid Grid, List<WGToolRow> Rows)> _groups = new();
     private readonly RichTextLabel _nothing = Note(Loc.GetString("wg-player-panel-tools-nothing"));
     private readonly WGPanelBlock _block;
     private WGPlayerPanelClientSystem? _memory;
@@ -133,7 +133,7 @@ public sealed partial class WGToolsControl : WGPlayerPanelSectionControl
     {
         var heading = WGPlayerPanelParts.Label(name, WGPanelStyle.Small);
         heading.Margin = new Thickness(0, 6, 0, 0);
-        var grid = new GridContainer { Columns = Wide ? 2 : 1, HorizontalExpand = true, HSeparationOverride = 12, VSeparationOverride = 2 };
+        var grid = new WGPanelGrid(12, 2) { Columns = Wide ? 2 : 1 };
         var rows = new List<WGToolRow>();
         foreach (var tool in tools)
         {
@@ -145,7 +145,7 @@ public sealed partial class WGToolsControl : WGPlayerPanelSectionControl
         _groups.Add((heading, grid, rows));
     }
 
-    private WGToolRow MakeRow(WGPlayerPanelTool tool, GridContainer grid)
+    private WGToolRow MakeRow(WGPlayerPanelTool tool, WGPanelGrid grid)
     {
         var row = new WGToolRow(tool,
             tool.Warns ? Loc.GetString("wg-player-panel-tool-warning", ("tool", tool.Name)) : null,
@@ -237,13 +237,15 @@ public sealed class WGToolRow : Control
         Tool = tool;
         HorizontalExpand = true;
         SetHeight = WGPlayerPanelSizes.Button;
-        NameLabel = new Label { Text = tool.Name, ClipText = true, HorizontalExpand = true };
-        WGPanelStyle.Recolor(NameLabel, WGPanelStyle.Text);
+        NameLabel = WGPlayerPanelParts.Label(tool.Name, WGPanelStyle.Text);
+        NameLabel.ClipText = true;
+        NameLabel.HorizontalExpand = true;
         Star = new WGPanelKey("star", string.Empty, pinned) { SetWidth = WGPlayerPanelSizes.Button };
         Button = WGPlayerPanelParts.Bare(warning, pressed);
         Button.AddStyleClass(WGPanelStyle.Row);
         Button.HorizontalExpand = true;
         Button.ToolTip = tool.Description.Length > 0 ? string.Concat(tool.Name, "\n", tool.Description) : tool.Name;
+        WGPanelToolTip.Use(Button, false);
         var face = WGPlayerPanelParts.Side(WGPlayerPanelSizes.IconGap,
             new WGPanelIcon(tool.Warns ? WGPlayerPanelParts.WarningIcon : null, WGPanelStyle.Caution),
             NameLabel,

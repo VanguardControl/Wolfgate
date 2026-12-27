@@ -27,7 +27,7 @@ public static class WGPlayerPanelSizes
     public const float HeaderPadding = 8;
     public const float PictureWidth = 60;
     public const float PictureHeight = 68;
-    public const float NameRow = 26;
+    public const float NameRow = 30;
     public const float StatusRow = 22;
     public const float StatusBar = 30;
     public const float PagePadding = 12;
@@ -49,7 +49,7 @@ public static class WGPlayerPanelSizes
     public const int NoticeIcon = 12;
     public const float RailRow = 30;
     public const float RailEdge = 3;
-    public const float ListRow = 40;
+    public const float ListRow = 44;
     public const float ListCaption = 20;
     public const float Filter = 22;
     public const float Flag = 14;
@@ -58,6 +58,7 @@ public static class WGPlayerPanelSizes
     public const float SearchMin = 160;
     public const float SearchMax = 280;
     public const float NamesMax = 160;
+    public const float ToolTip = 300;
 
     /// <summary>The least room for a time and for a date. Both grow with the skin's mono face, which is measured.</summary>
     public const float Time = 68;

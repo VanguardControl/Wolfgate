@@ -1,4 +1,3 @@
-using System.Numerics;
 using Content.Client._WG.PlayerPanel;
 using Content.Client.Resources;
 using Robust.Client.Graphics;
@@ -37,7 +36,10 @@ public sealed partial class StyleWolfgate
                 .Prop(Label.StylePropertyFont, Display(14))
                 .Prop(Label.StylePropertyFontColor, Accent),
             Element<Label>().Class(WGPanelStyle.Mono)
-                .Prop(Label.StylePropertyFont, Mono(11))
+                .Prop(Label.StylePropertyFont, PanelMono(11))
+                .Prop(Label.StylePropertyFontColor, TextMuted),
+            Element<Label>().Class(WGPanelStyle.MonoSmall)
+                .Prop(Label.StylePropertyFont, PanelMono(10))
                 .Prop(Label.StylePropertyFontColor, TextMuted),
             Element<Label>().Class(WGPanelStyle.Small)
                 .Prop(Label.StylePropertyFont, small)
@@ -48,14 +50,10 @@ public sealed partial class StyleWolfgate
             Element<Label>().Class(WGPanelStyle.Tiny)
                 .Prop(Label.StylePropertyFont, small),
 
-            Element<Button>().Class(WGPanelStyle.Filter)
-                .Prop(ContainerButton.StylePropertyStyleBox, PanelFilterBox()),
             new StyleRule(new SelectorChild(
                     new SelectorElement(typeof(Button), new[] { WGPanelStyle.Filter }, null, null),
                     new SelectorElement(typeof(Label), null, null, null)),
                 new[] { new StyleProperty(Label.StylePropertyFont, small) }),
-            Element<ContainerButton>().Class(ContainerButton.StyleClassButton).Class(WGPanelStyle.Tight)
-                .Prop(ContainerButton.StylePropertyStyleBox, PanelTightBox()),
         };
 
         foreach (var (name, color) in new[]
@@ -75,6 +73,7 @@ public sealed partial class StyleWolfgate
 
         foreach (var (name, box) in new[]
                  {
+                     (WGPanelStyle.Ground, PanelFlat(Glass)),
                      (WGPanelStyle.Band, PanelFlat(GlassRaised, Edge, new Thickness(0, 0, 0, 1))),
                      (WGPanelStyle.Side, PanelFlat(GlassRaised)),
                      (WGPanelStyle.Well, PanelFlat(Ink)),
@@ -98,6 +97,23 @@ public sealed partial class StyleWolfgate
                 ContainerButton.StylePseudoClassPressed => GlassLight,
                 _ => Color.Transparent,
             };
+            var (fill, border) = pseudo switch
+            {
+                ContainerButton.StylePseudoClassHover => (ButtonHovered, EdgeLight),
+                ContainerButton.StylePseudoClassPressed => (ButtonPressed, Accent),
+                ContainerButton.StylePseudoClassDisabled => (ButtonDisabled, EdgeSoft),
+                _ => (ButtonDefault, Edge),
+            };
+            // The skins' button texture tints its edge with the fill, which leaves a button on the page without a visible one.
+            rules.Add(Element<ContainerButton>().Class(WGPanelStyle.Button).Pseudo(pseudo)
+                .Prop(ContainerButton.StylePropertyStyleBox, PanelFlat(fill, border, new Thickness(1), 8, 2))
+                .Prop(Control.StylePropertyModulateSelf, Color.White));
+            rules.Add(Element<ContainerButton>().Class(WGPanelStyle.Button).Class(WGPanelStyle.Tight).Pseudo(pseudo)
+                .Prop(ContainerButton.StylePropertyStyleBox, PanelFlat(fill, border, new Thickness(1), 4, 2)));
+            rules.Add(Element<ContainerButton>().Class(WGPanelStyle.Filter).Pseudo(pseudo)
+                .Prop(ContainerButton.StylePropertyStyleBox, PanelFlat(fill, border, new Thickness(1), 5, 1))
+                .Prop(Control.StylePropertyModulateSelf, Color.White));
+
             var key = pseudo is ContainerButton.StylePseudoClassHover or ContainerButton.StylePseudoClassPressed ? GlassLight : Color.Transparent;
             rules.Add(Element<ContainerButton>().Class(WGPanelStyle.Row).Pseudo(pseudo)
                 .Prop(ContainerButton.StylePropertyStyleBox, PanelFlat(row))
@@ -136,25 +152,9 @@ public sealed partial class StyleWolfgate
         return box;
     }
 
-    /// <summary>The small button's box with less room at the sides, so five filters fit one line.</summary>
-    private StyleBoxTexture PanelFilterBox()
+    /// <summary>The upright weight of the mono face; the skins' own is bold, for readouts.</summary>
+    private Font PanelMono(int size)
     {
-        var box = Box("button_small.png", 6);
-        box.SetContentMarginOverride(StyleBox.Margin.Horizontal, 4);
-        box.SetContentMarginOverride(StyleBox.Margin.Vertical, 0);
-        return box;
-    }
-
-    /// <summary>The square button's box around nothing but an icon.</summary>
-    private StyleBoxTexture PanelTightBox()
-    {
-        var box = new StyleBoxTexture
-        {
-            Texture = new AtlasTexture(Tex("button.png"), UIBox2.FromDimensions(new Vector2(10, 0), new Vector2(3, 24))),
-        };
-        box.SetPatchMargin(StyleBox.Margin.Vertical, 10);
-        box.SetContentMarginOverride(StyleBox.Margin.Horizontal, 4);
-        box.SetContentMarginOverride(StyleBox.Margin.Vertical, 2);
-        return box;
+        return _resCache.GetFont(new[] { "/Fonts/RobotoMono/RobotoMono-Regular.ttf", "/Fonts/NotoSans/NotoSans-Regular.ttf" }, size);
     }
 }

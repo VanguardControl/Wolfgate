@@ -16,7 +16,7 @@ public sealed class WGOverviewControl : WGPlayerPanelSectionControl
         { "wg-player-panel-line-name", "wg-player-panel-line-username", "wg-player-panel-line-connection", NotesLine, BansLine };
 
     private readonly BoxContainer _problems = WGPlayerPanelParts.Stack(4);
-    private readonly BoxContainer _columns = new() { SeparationOverride = 24, HorizontalExpand = true };
+    private readonly WGPanelGrid _columns = new(24, WGPlayerPanelSizes.BlockGap);
     private readonly WGPanelBlock _account = Block(Loc.GetString("wg-player-panel-heading-account"));
     private readonly WGPanelBlock _character = Block(Loc.GetString("wg-player-panel-heading-character"));
     private readonly WGPanelLines _accountLines = Lines();
@@ -75,20 +75,17 @@ public sealed class WGOverviewControl : WGPlayerPanelSectionControl
         AddChild(heals);
     }
 
-    private static BoxContainer Heal(Button button, string line)
+    private static Control Heal(Button button, string line)
     {
         button.MinWidth = WGPlayerPanelSizes.HealButton;
         var text = Note(Loc.GetString(line));
         text.VerticalAlignment = VAlignment.Center;
-        var row = WGPlayerPanelParts.Side(12, button, text);
-        row.HorizontalExpand = true;
-        return row;
+        return new WGPanelTextRow(12, text, button, text);
     }
 
     protected override void WidthChanged()
     {
-        _columns.Orientation = Wide ? LayoutOrientation.Horizontal : LayoutOrientation.Vertical;
-        _columns.SeparationOverride = Wide ? 24 : WGPlayerPanelSizes.BlockGap;
+        _columns.Columns = Wide ? 2 : 1;
     }
 
     protected override void ViewChanged()
@@ -133,7 +130,7 @@ public sealed class WGOverviewControl : WGPlayerPanelSectionControl
     {
         var text = Text(problem.Text);
         text.VerticalAlignment = VAlignment.Center;
-        var row = WGPlayerPanelParts.Side(8, new WGPanelIcon(problem.Icon, WGPanelStyle.Caution, size: WGPlayerPanelSizes.NoticeIcon), text);
+        var row = new WGPanelTextRow(8, text, new WGPanelIcon(problem.Icon, WGPanelStyle.Caution, size: WGPlayerPanelSizes.NoticeIcon), text);
         if (problem.Ticket)
             row.AddChild(ActionButton("AHelp", section: WGPlayerPanelIds.Header, text: Loc.GetString("wg-player-panel-open-ticket")));
         else if (problem.Tab is { } tab && HasTab(tab))

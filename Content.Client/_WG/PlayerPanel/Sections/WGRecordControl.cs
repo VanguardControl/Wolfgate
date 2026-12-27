@@ -15,7 +15,7 @@ public sealed class WGRecordControl : WGPlayerPanelSectionControl
     private readonly WGPanelLines _bans = Entries();
     private readonly WGPanelLines _roleBans = Entries();
     private readonly BoxContainer _whitelists = WGPlayerPanelParts.Stack(0);
-    private readonly GridContainer _playtime = new() { HorizontalExpand = true, HSeparationOverride = 12, VSeparationOverride = 2 };
+    private readonly WGPanelGrid _playtime = new(36, 2);
     private readonly Label _allRoles = WGPlayerPanelParts.Label(string.Empty, WGPanelStyle.Text);
     private readonly Label _singleRoles = WGPlayerPanelParts.Label(string.Empty, WGPanelStyle.Text);
     private readonly RichTextLabel _whitelistsHidden = Note(Loc.GetString("wg-player-panel-hidden"));
@@ -72,8 +72,7 @@ public sealed class WGRecordControl : WGPlayerPanelSectionControl
         _kick.MinWidth = WGPlayerPanelSizes.KickButton;
         var consequence = Note(Loc.GetString("wg-player-panel-kick-line"));
         consequence.VerticalAlignment = VAlignment.Center;
-        var kick = WGPlayerPanelParts.Side(12, _kick, consequence);
-        kick.HorizontalExpand = true;
+        var kick = new WGPanelTextRow(12, consequence, _kick, consequence);
         var session = Block(Loc.GetString("wg-player-panel-heading-session"));
         session.AddChild(kick);
         AddChild(session);
@@ -170,7 +169,7 @@ public sealed class WGRecordControl : WGPlayerPanelSectionControl
     private void ShowPlaytime()
     {
         _playtime.RemoveAllChildren();
-        _playtime.Columns = _times.Count == 0 ? 1 : Wide ? 4 : 2;
+        _playtime.Columns = _times.Count > 0 && Wide ? 2 : 1;
         if (_times.Count == 0)
         {
             _playtime.AddChild(Note(Loc.GetString("wg-player-panel-none")));
@@ -184,9 +183,8 @@ public sealed class WGRecordControl : WGPlayerPanelSectionControl
             name.HorizontalExpand = true;
             name.ToolTip = _times[i].Name;
             name.MouseFilter = MouseFilterMode.Pass;
-            name.Margin = new Thickness(Wide && i % 2 == 1 ? 24 : 0, 0, 0, 0);
-            _playtime.AddChild(name);
-            _playtime.AddChild(WGPlayerPanelParts.Label(Loc.GetString("wg-player-panel-hours", ("hours", (int) _times[i].Time.TotalHours)), WGPanelStyle.Text));
+            var hours = WGPlayerPanelParts.Label(Loc.GetString("wg-player-panel-hours", ("hours", (int) _times[i].Time.TotalHours)), WGPanelStyle.Text);
+            _playtime.AddChild(WGPlayerPanelParts.Side(12, name, hours));
         }
     }
 

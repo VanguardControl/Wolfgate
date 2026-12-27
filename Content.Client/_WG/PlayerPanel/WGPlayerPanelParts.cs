@@ -1,11 +1,14 @@
 using System.Numerics;
+using System.Text;
 using Content.Client._WG.FontAwesome;
 using Content.Client._WG.UserInterface.Controls;
-using Content.Client.Stylesheets;
 using Content.Shared._WG.PlayerPanel;
+using Robust.Client.Graphics;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
+using Robust.Client.UserInterface.CustomControls;
 using Robust.Shared.Input;
+using Robust.Shared.Timing;
 using Robust.Shared.Utility;
 
 namespace Content.Client._WG.PlayerPanel;
@@ -17,6 +20,7 @@ public static class WGPanelStyle
     public const string Name = "WGPanelName";
     public const string Heading = "WGPanelHeading";
     public const string Mono = "WGPanelMono";
+    public const string MonoSmall = "WGPanelMonoSmall";
 
     /// <summary>Small and muted.</summary>
     public const string Small = "WGPanelSmall";
@@ -34,6 +38,7 @@ public static class WGPanelStyle
     public const string Off = "WGPanelOff";
 
     // Boxes.
+    public const string Ground = "WGPanelGround";
     public const string Band = "WGPanelBand";
     public const string Side = "WGPanelSide";
     public const string Well = "WGPanelWell";
@@ -45,6 +50,7 @@ public static class WGPanelStyle
     public const string EdgeSoft = "WGPanelEdgeSoft";
 
     // Buttons.
+    public const string Button = "WGPanelButton";
     public const string Row = "WGPanelRow";
     public const string RowLit = "WGPanelRowLit";
     public const string RowPicked = "WGPanelRowPicked";
@@ -80,6 +86,113 @@ public static class WGPanelStyle
             WGPlayerPanelState.Critical or WGPlayerPanelState.Dead => Danger,
             _ => Muted,
         };
+    }
+}
+
+/// <summary>A label that ends in an ellipsis where its text has more than the room it got.</summary>
+public sealed class WGPanelLabel : Label
+{
+    private const string Ellipsis = "…";
+
+    private (string Text, int Width, float Scale, Font Font)? _fitted;
+    private string? _short;
+
+    protected override void Draw(DrawingHandleScreen handle)
+    {
+        var text = Text ?? string.Empty;
+        var font = FontOverride ?? (TryGetStyleProperty<Font>(StylePropertyFont, out var styled) ? styled : UserInterfaceManager.ThemeDefaults.LabelFont);
+        var now = (text, PixelSize.X, UIScale, font);
+        if (_fitted != now)
+        {
+            _fitted = now;
+            _short = Shorten(text, font, PixelSize.X, UIScale);
+        }
+
+        if (_short == null)
+        {
+            base.Draw(handle);
+            return;
+        }
+
+        var color = FontColorOverride ?? (TryGetStyleProperty<Color>(StylePropertyFontColor, out var tint) ? tint : Color.White);
+        var top = (PixelSize.Y - font.GetHeight(UIScale)) / 2f;
+        handle.DrawString(font, new Vector2(0, top), _short, UIScale, color);
+    }
+
+    /// <summary>As much of the text as fits with an ellipsis; null when all of it fits.</summary>
+    private static string? Shorten(string text, Font font, float room, float scale)
+    {
+        var dots = Advance(font, new Rune(Ellipsis[0]), scale);
+        var used = 0f;
+        var kept = new StringBuilder();
+        var full = true;
+        foreach (var rune in text.EnumerateRunes())
+        {
+            used += Advance(font, rune, scale);
+            if (used + dots <= room)
+                kept.Append(rune.ToString());
+            else
+                full = false;
+        }
+
+        return full || used <= room ? null : kept.Append(Ellipsis).ToString();
+    }
+
+    private static float Advance(Font font, Rune rune, float scale)
+    {
+        return font.GetCharMetrics(rune, scale)?.Advance ?? 0;
+    }
+}
+
+/// <summary>
+/// A tooltip with wrapped text that keeps off what stands beside its control: under it, or at its left for a control at the
+/// window's right edge.
+/// </summary>
+public sealed class WGPanelToolTip : Control
+{
+    private readonly Control _of;
+    private readonly bool _left;
+
+    private WGPanelToolTip(Control of, string text, bool left)
+    {
+        _of = of;
+        _left = left;
+        MouseFilter = MouseFilterMode.Ignore;
+        MaxWidth = WGPlayerPanelSizes.ToolTip;
+        var tip = new Tooltip();
+        tip.SetMessage(FormattedMessage.FromUnformatted(text));
+        AddChild(tip);
+    }
+
+    /// <summary>Shows a control's tooltip this way. A button that waits for its second press has its warning instead.</summary>
+    public static void Use(Control control, bool left)
+    {
+        control.TooltipSupplier = sender => sender is WGWarnButton { IsArmed: true } || string.IsNullOrEmpty(sender.ToolTip)
+            ? null
+            : new WGPanelToolTip(sender, sender.ToolTip, left);
+        if (control is WGWarnButton warn)
+            warn.OnPressed += _ => warn.HideTooltip();
+    }
+
+    protected override void FrameUpdate(FrameEventArgs args)
+    {
+        base.FrameUpdate(args);
+        if (Root is not { } root || !_of.VisibleInTree)
+            return;
+
+        LayoutContainer.SetPosition(this, PlaceFor(UIBox2.FromDimensions(_of.GlobalPosition, _of.Size), DesiredSize, root.Size, _left));
+    }
+
+    /// <summary>Where a tooltip of a size goes beside a control, inside the screen.</summary>
+    public static Vector2 PlaceFor(UIBox2 control, Vector2 size, Vector2 screen, bool left)
+    {
+        var place = left
+            ? new Vector2(control.Left - size.X - 4, control.Top)
+            : new Vector2(Math.Min(control.Left, control.Right - size.X), control.Bottom + 2);
+        if (!left && place.Y + size.Y > screen.Y)
+            place.Y = control.Top - size.Y - 2;
+
+        return Vector2.Max(Vector2.Zero, Vector2.Min(place, screen - size));
     }
 }
 
@@ -124,7 +237,7 @@ public sealed class WGPanelFace : BoxContainer
         _color = color;
         Orientation = LayoutOrientation.Horizontal;
         SeparationOverride = wide ? WGPlayerPanelSizes.WideIconGap : WGPlayerPanelSizes.IconGap;
-        Text = new Label { Text = text, ClipText = wide, HorizontalExpand = wide };
+        Text = new WGPanelLabel { Text = text, ClipText = wide, HorizontalExpand = wide };
         WGPanelStyle.Recolor(Text, WGPanelStyle.Text);
         if (icon != null)
             AddChild(Icon = new WGPanelIcon(icon, color));
@@ -261,7 +374,7 @@ public static class WGPlayerPanelParts
     public static Button Button(string text, string? warning, Action<bool> pressed, string? icon = null, string? toolTip = null, bool wide = false)
     {
         var button = Bare(warning, pressed);
-        button.AddStyleClass(StyleBase.ButtonSquare);
+        button.AddStyleClass(WGPanelStyle.Button);
         button.SetHeight = WGPlayerPanelSizes.Button;
         button.VerticalAlignment = Control.VAlignment.Center;
         button.HorizontalExpand = wide;
@@ -314,7 +427,7 @@ public static class WGPlayerPanelParts
 
     public static Label Label(string text, params string[] classes)
     {
-        var label = new Label { Text = text };
+        var label = new WGPanelLabel { Text = text };
         foreach (var name in classes)
         {
             label.AddStyleClass(name);

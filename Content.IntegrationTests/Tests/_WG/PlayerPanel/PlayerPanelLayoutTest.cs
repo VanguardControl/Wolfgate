@@ -56,6 +56,10 @@ public sealed class PlayerPanelLayoutTest
                     Assert.That(window.Quick.Width, Is.EqualTo(size.X >= 1040 ? 184 : 40).Within(0.5f), $"{when}: the Quick Actions");
                     Assert.That(window.Count.Width, Is.EqualTo(window.Players.Width - 8).Within(1), $"{when}: the count");
                     Assert.That(Inside(window.HeaderBand).OfType<Button>(), Is.Empty, "The header has only the pin and the copy key.");
+                    CheckWhole(window.HeaderBand, $"{when} header");
+                    CheckWhole(window.Players, $"{when} list");
+                    CheckWhole(window.Quick, $"{when} Quick Actions");
+                    CheckWhole(window.StatusBar, $"{when} status bar");
                     foreach (var tab in window.TabIds.ToList())
                     {
                         window.OpenTab(tab);
@@ -170,7 +174,7 @@ public sealed class PlayerPanelLayoutTest
 
             var rows = Inside(window.Players).OfType<WGPlayerPanelListRow>().ToList();
             Assert.That(rows, Has.Count.EqualTo(150));
-            Assert.That(rows.Where(row => row.Visible).Select(row => row.Height), Is.All.EqualTo(40f));
+            Assert.That(rows.Where(row => row.Visible).Select(row => row.Height), Is.All.EqualTo(44f));
             Assert.That(rows.Max(row => row.GlobalPosition.X + row.Width), Is.LessThanOrEqualTo(window.Players.GlobalPosition.X + window.Players.Width));
 
             var overview = Inside(window).OfType<WGOverviewControl>().Single();
@@ -231,6 +235,39 @@ public sealed class PlayerPanelLayoutTest
         });
     }
 
+    /// <summary>A click on another player dims the page before the server has answered, and a refusal brings it back.</summary>
+    [Test]
+    public async Task APickDimsAtOnce()
+    {
+        await WithPanel(1, (window, view) =>
+        {
+            Layout(window, Sizes[2]);
+            var overview = Inside(window).OfType<WGOverviewControl>().Single();
+            Assert.That(overview.Modulate.A, Is.EqualTo(1f));
+            window.Players.Search("Player 070");
+            window.Players.PickLit();
+            Assert.That(overview.Modulate.A, Is.LessThan(0.5f), "Nothing came from the server yet.");
+            window.SetResult(false, "Nobody by that account has been seen.");
+            Assert.That(overview.Modulate.A, Is.EqualTo(1f));
+        });
+    }
+
+    /// <summary>A tool's tooltip stands under it and a quick action's beside the column, and neither leaves the screen.</summary>
+    [Test]
+    public void ToolTipsKeepOffTheQuickActions()
+    {
+        var screen = new Vector2(1280, 720);
+        var size = new Vector2(300, 90);
+        var tool = UIBox2.FromDimensions(new Vector2(720, 270), new Vector2(280, 28));
+        var under = WGPanelToolTip.PlaceFor(tool, size, screen, false);
+        Assert.That(under.X + size.X, Is.LessThanOrEqualTo(tool.Right));
+        Assert.That(under.Y, Is.GreaterThanOrEqualTo(tool.Bottom));
+        var low = UIBox2.FromDimensions(new Vector2(720, 680), new Vector2(280, 28));
+        Assert.That(WGPanelToolTip.PlaceFor(low, size, screen, false).Y + size.Y, Is.LessThanOrEqualTo(low.Top));
+        var quick = UIBox2.FromDimensions(new Vector2(1026, 500), new Vector2(168, 28));
+        Assert.That(WGPanelToolTip.PlaceFor(quick, size, screen, true).X + size.X, Is.LessThanOrEqualTo(quick.Left));
+    }
+
     [Test]
     public async Task TheKeyboardFindsAPlayer()
     {
@@ -267,6 +304,7 @@ public sealed class PlayerPanelLayoutTest
         var session = server.PlayerMan.GetSessionById(client.Session!.UserId);
         var map = await pair.CreateTestMap();
         WGPlayerPanelView view = null!;
+        WGPlayerPanelData? tools = null;
         await server.WaitPost(() =>
         {
             if (admins.IsAdmin(session, includeDeAdmin: true))
@@ -276,6 +314,8 @@ public sealed class PlayerPanelLayoutTest
 
             server.PlayerMan.SetAttachedEntity(session, server.EntMan.SpawnAttachedTo("MobHuman", map.GridCoords));
             view = panels.BuildView(panels.Request(session, session.UserId)!);
+            // The real verbs, with their real names and groups.
+            tools = panels.Section(WGPlayerPanelIds.Tools)!.GetData(panels.Request(session, session.UserId)!, null);
         });
         view.Character = LongName;
         view.Username = "a_username_of_thirty_two_letters";
@@ -302,7 +342,7 @@ public sealed class PlayerPanelLayoutTest
                     Assert.That(window.UIScale, Is.EqualTo(scale).Within(0.01f), "Precondition: the scale is set.");
                     window.Players.Update(new WGPlayerPanelRosterMessage(true, Roster(view.User), new List<NetUserId>()));
                     window.SetView(view);
-                    foreach (var (id, data) in Data())
+                    foreach (var (id, data) in Data().Append((WGPlayerPanelIds.Tools, tools)))
                     {
                         window.SetSection(new WGPlayerPanelSectionMessage(view.User, view.Slot, id, data));
                     }
@@ -388,6 +428,7 @@ public sealed class PlayerPanelLayoutTest
             Assert.That(button.Height, Is.EqualTo(28).Within(0.5f), $"{when}: {WGPlayerPanelParts.TextOf(button)}");
         }
 
+        CheckWhole(window.PageContent, when);
         foreach (var row in Inside(window.PageContent).OfType<WGPanelHeadingRow>().Where(row => row.VisibleInTree))
         {
             Assert.That(row.Actions.GlobalPosition.X + row.Actions.Width, Is.LessThanOrEqualTo(row.GlobalPosition.X + row.Width + 1), $"{when}: a heading's buttons");
@@ -413,6 +454,92 @@ public sealed class PlayerPanelLayoutTest
                 Assert.That(line.Key.GlobalPosition.Y + line.Key.Height / 2, Is.EqualTo(middle).Within(1.5f), $"{when}: {line.Key.Text} and its value");
             }
         }
+    }
+
+    /// <summary>
+    /// Compares what every control needs with what it got: each stands inside its parent, those under each other or in a
+    /// grid don't overlap, no line of text is cut in its height, and only a text made to be cut is cut in its width.
+    /// </summary>
+    private static void CheckWhole(Control region, string when)
+    {
+        var faults = new List<string>();
+        var controls = Inside(region).Where(control => control.VisibleInTree && control.Parent is not WGPanelIcon).ToList();
+        foreach (var control in controls)
+        {
+            var parent = control.Parent!;
+            var box = Box(control);
+            var around = Box(parent);
+            // What scrolls is as long as it is, and a scroll bar's owner places it itself.
+            if (parent is not ScrollContainer
+                && (box.Left < around.Left - 1.5f || box.Top < around.Top - 1.5f || box.Right > around.Right + 1.5f || box.Bottom > around.Bottom + 1.5f))
+                faults.Add($"{Describe(control)} reaches out of {Describe(parent)}: {box} in {around}");
+
+            if (control is WGPanelGrid or BoxContainer)
+            {
+                var children = control.Children.Where(child => child.Visible && child.Height > 0 && child.Width > 0).ToList();
+                for (var i = 0; i < children.Count; i++)
+                {
+                    // In a row of the grid the next few matter, in a box the next one.
+                    for (var j = i + 1; j < Math.Min(children.Count, i + 4); j++)
+                    {
+                        var one = Box(children[i]);
+                        var two = Box(children[j]);
+                        if (one.Left < two.Right - 1.5f && two.Left < one.Right - 1.5f && one.Top < two.Bottom - 1.5f && two.Top < one.Bottom - 1.5f)
+                            faults.Add($"{Describe(children[i])} and {Describe(children[j])} overlap");
+                    }
+                }
+            }
+        }
+
+        // Measured last, since this replaces what the layout asked for.
+        foreach (var control in controls)
+        {
+            var width = control.Width;
+            var height = control.Height;
+            switch (control)
+            {
+                case Label { Text.Length: > 0 } label:
+                    label.Measure(new Vector2(float.PositiveInfinity, float.PositiveInfinity));
+                    if (label.DesiredSize.Y - label.Margin.SumVertical > height + 1.5f)
+                        faults.Add($"{Describe(label)} needs a height of {label.DesiredSize.Y} and has {height}");
+
+                    if (!label.ClipText && !label.RectClipContent && !label.Parent!.RectClipContent && label.DesiredSize.X - label.Margin.SumHorizontal > width + 1.5f)
+                        faults.Add($"{Describe(label)} needs a width of {label.DesiredSize.X} and has {width}");
+
+                    break;
+                case RichTextLabel text:
+                    text.Measure(new Vector2(width + text.Margin.SumHorizontal, float.PositiveInfinity));
+                    if (text.DesiredSize.Y - text.Margin.SumVertical > height + 1.5f)
+                        faults.Add($"{Describe(text)} needs a height of {text.DesiredSize.Y} and has {height}");
+
+                    break;
+                case Button button:
+                    button.Measure(new Vector2(float.PositiveInfinity, float.PositiveInfinity));
+                    if (button.DesiredSize.X - button.Margin.SumHorizontal > width + 1.5f)
+                        faults.Add($"{Describe(button)} needs a width of {button.DesiredSize.X} and has {width}");
+
+                    break;
+            }
+        }
+
+        Assert.That(faults, Is.Empty, when);
+    }
+
+    private static UIBox2 Box(Control control)
+    {
+        return UIBox2.FromDimensions(control.GlobalPosition, control.Size);
+    }
+
+    private static string Describe(Control control)
+    {
+        var text = control switch
+        {
+            Label label => label.Text,
+            RichTextLabel rich => rich.GetMessage(),
+            WGToolRow tool => tool.Tool.Name,
+            _ => WGPlayerPanelParts.TextOf(control),
+        };
+        return $"{control.GetType().Name} \"{text}\"";
     }
 
     private static Dictionary<int, UIBox2> Places(WGHeaderControl header)
@@ -485,6 +612,7 @@ public sealed class PlayerPanelLayoutTest
 
         var overview = new WGPlayerPanelOverviewData();
         overview.Problems.Add(new WGPlayerPanelProblem("comment", "Open ticket #14", Ticket: true));
+        overview.Problems.Add(new WGPlayerPanelProblem("note-sticky", "Handover note from Staff: Asked about her faction lock, solved.", WGPlayerPanelIds.Record));
         overview.Problems.Add(new WGPlayerPanelProblem("note-sticky", string.Join(" ", Enumerable.Repeat("handover", 30)), WGPlayerPanelIds.Record));
         overview.Account.Add(new WGPlayerPanelLine("wg-player-panel-line-playtime", "312 h"));
         overview.Account.Add(new WGPlayerPanelLine("wg-player-panel-line-notes", "2"));
@@ -512,14 +640,6 @@ public sealed class PlayerPanelLayoutTest
         });
         yield return ("BankLedger", null);
         yield return ("Assist", null);
-
-        var tools = new WGPlayerPanelToolsData();
-        for (var i = 0; i < 140; i++)
-        {
-            tools.Tools.Add(new WGPlayerPanelTool { Key = $"Tests/{i}", Name = i == 5 ? new string('T', 60) : $"Tool {i}", Group = $"Group {i / 30}", Warns = i % 3 == 0 });
-        }
-
-        yield return (WGPlayerPanelIds.Tools, tools);
     }
 
     #endregion

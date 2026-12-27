@@ -8,6 +8,7 @@ using Robust.Client.Input;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Client.UserInterface.CustomControls;
+using Robust.Shared.Network;
 using Robust.Shared.Reflection;
 
 namespace Content.Client._WG.PlayerPanel;
@@ -25,6 +26,9 @@ public sealed partial class WGPlayerPanelWindow : FancyWindow
     [Dependency] private IInputManager _input = default!;
     [Dependency] private ILogManager _log = default!;
     [Dependency] private IReflectionManager _reflection = default!;
+
+    /// <summary>How much is left to see of what belongs to the player before.</summary>
+    private const float Dimmed = 0.35f;
 
     private readonly WGPlayerPanelClientSystem _memory;
     private readonly Dictionary<string, Holder> _sections = new();
@@ -57,6 +61,10 @@ public sealed partial class WGPlayerPanelWindow : FancyWindow
     private Dictionary<string, WGPlayerPanelSectionControl>? _controls;
     private WGPlayerPanelView? _view;
     private float _width;
+
+    /// <summary>A player was picked and the server hasn't answered yet.</summary>
+    private bool _asked;
+    private readonly Control _quickCover = new() { MouseFilter = MouseFilterMode.Stop, Visible = false };
 
     /// <summary>Raised with a message for the server.</summary>
     public event Action<EuiMessageBase>? OnMessage;
@@ -93,7 +101,7 @@ public sealed partial class WGPlayerPanelWindow : FancyWindow
         SetSize = new Vector2(WGPlayerPanelSizes.Width, WGPlayerPanelSizes.Height);
 
         Players = new WGPlayerPanelList(_memory);
-        Players.OnPicked += user => OnMessage?.Invoke(new WGPlayerPanelSelectMessage(user));
+        Players.OnPicked += Ask;
 
         // Header band: the picture, the name row and the status row, which the header's section fills.
         _picture = new SpriteView
@@ -131,7 +139,7 @@ public sealed partial class WGPlayerPanelWindow : FancyWindow
         });
         var nameRow = WGPlayerPanelParts.Side(6, _name, _pin, _open);
         nameRow.SetHeight = WGPlayerPanelSizes.NameRow;
-        _names = WGPlayerPanelParts.Stack(6);
+        _names = WGPlayerPanelParts.Stack(4);
         _names.VerticalAlignment = VAlignment.Center;
         _names.AddChild(nameRow);
         var header = WGPlayerPanelParts.Side(10, frame, _names);
@@ -171,6 +179,7 @@ public sealed partial class WGPlayerPanelWindow : FancyWindow
         quickBox.AddChild(QuickScroll);
         _quick = new PanelContainer { StyleClasses = { WGPanelStyle.Side } };
         _quick.AddChild(quickBox);
+        _quick.AddChild(_quickCover);
 
         var body = WGPlayerPanelParts.Side(0,
             _railPanel,
@@ -212,7 +221,10 @@ public sealed partial class WGPlayerPanelWindow : FancyWindow
         var root = WGPlayerPanelParts.Stack(0);
         root.AddChild(main);
         root.AddChild(_status);
-        ContentsContainer.AddChild(root);
+        // The skins' window lets the world through, which a page full of text can't have behind it.
+        var ground = new PanelContainer { StyleClasses = { WGPanelStyle.Ground } };
+        ground.AddChild(root);
+        ContentsContainer.AddChild(ground);
         FitWidth(WGPlayerPanelSizes.Width);
         ShowCount(0, 0);
         SetResult(null, Loc.GetString("wg-player-panel-ready"));
@@ -296,6 +308,28 @@ public sealed partial class WGPlayerPanelWindow : FancyWindow
             header.SetIcons(QuickIcons);
     }
 
+    /// <summary>
+    /// Asks for another player. What is shown dims at once and can't be pressed, so nothing is done to the one before.
+    /// </summary>
+    private void Ask(NetUserId user)
+    {
+        if (_view != null && (_view.User != user || _view.Slot != null))
+            SetAsked(true);
+
+        OnMessage?.Invoke(new WGPlayerPanelSelectMessage(user));
+    }
+
+    private void SetAsked(bool asked)
+    {
+        _asked = asked;
+        _names.Modulate = asked ? Color.White.WithAlpha(Dimmed) : Color.White;
+        _quickCover.Visible = asked;
+        foreach (var holder in _sections.Values)
+        {
+            holder.SetAsked(asked);
+        }
+    }
+
     private static bool IsTab(WGPlayerPanelSectionInfo section) => WGPlayerPanelIds.IsTab(section.Id, section.Tab);
 
     /// <summary>Every client half there is, by reflection. Also how a test finds a section without one.</summary>
@@ -309,6 +343,9 @@ public sealed partial class WGPlayerPanelWindow : FancyWindow
     {
         var other = _view == null || _view.User != view.User || _view.Slot != view.Slot;
         _view = view;
+        if (_asked)
+            SetAsked(false);
+
         if (other)
         {
             foreach (var holder in _sections.Values)
@@ -381,6 +418,10 @@ public sealed partial class WGPlayerPanelWindow : FancyWindow
     /// <summary>Shows how an action went; null for a line that is no result.</summary>
     public void SetResult(bool? done, string text)
     {
+        // Refused, so the player before stays.
+        if (_asked && done == false)
+            SetAsked(false);
+
         Result = text;
         _result.Text = text;
         _result.ToolTip = text;
@@ -554,14 +595,13 @@ public sealed partial class WGPlayerPanelWindow : FancyWindow
     /// </summary>
     private sealed class Holder : Control
     {
-        private const float Dimmed = 0.35f;
-
         public readonly WGPlayerPanelSectionControl? Section;
         private readonly Label _note = WGPlayerPanelParts.Label(string.Empty, WGPanelStyle.Muted);
         private readonly Control _cover = new() { MouseFilter = MouseFilterMode.Stop, Visible = false };
         private LocId? _blocked;
         private bool _arrived;
         private bool _waits;
+        private bool _asked;
 
         /// <summary>Whether anything is to be seen of it.</summary>
         public bool Shown => _blocked != null || _arrived || Section == null;
@@ -605,16 +645,24 @@ public sealed partial class WGPlayerPanelWindow : FancyWindow
             Look();
         }
 
+        /// <summary>Another player was picked, and the server hasn't answered yet.</summary>
+        public void SetAsked(bool asked)
+        {
+            _asked = asked;
+            Look();
+        }
+
         private void Look()
         {
+            var dimmed = _waits || _asked && Section is { ShownAtOnce: false };
             Visible = Shown;
             if (Section != null)
             {
                 Section.Visible = _arrived && _blocked == null;
-                Section.Modulate = _waits ? Color.White.WithAlpha(Dimmed) : Color.White;
+                Section.Modulate = dimmed ? Color.White.WithAlpha(Dimmed) : Color.White;
             }
 
-            _cover.Visible = _waits && _blocked == null;
+            _cover.Visible = dimmed && _blocked == null;
             _note.Visible = _blocked != null;
             _note.Text = _blocked is { } blocked ? Loc.GetString(blocked) : string.Empty;
         }
@@ -637,7 +685,10 @@ public sealed class WGPlayerPanelRailRow : ContainerButton
         Id = id;
         _name = name;
         _icon = new WGPanelIcon(icon, WGPanelStyle.Muted, 20);
-        NameLabel = new Label { Text = name, ClipText = true, HorizontalExpand = true, Margin = new Thickness(0, 0, 8, 0) };
+        NameLabel = WGPlayerPanelParts.Label(name, WGPanelStyle.Text);
+        NameLabel.ClipText = true;
+        NameLabel.HorizontalExpand = true;
+        NameLabel.Margin = new Thickness(0, 0, 8, 0);
         SetHeight = WGPlayerPanelSizes.RailRow;
         HorizontalExpand = true;
         AddStyleClass(WGPanelStyle.Row);

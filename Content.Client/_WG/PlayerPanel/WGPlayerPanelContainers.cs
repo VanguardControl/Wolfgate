@@ -143,6 +143,164 @@ public sealed class WGPanelSqueezeRow : Container
     }
 }
 
+/// <summary>
+/// Controls in a row of which one is a text that wraps. The others get the width they need first, the text what is left.
+/// </summary>
+public sealed class WGPanelTextRow : Container
+{
+    private readonly Control _text;
+    private readonly float _separation;
+
+    public WGPanelTextRow(float separation, Control text, params Control[] row)
+    {
+        _separation = separation;
+        _text = text;
+        HorizontalExpand = true;
+        foreach (var control in row)
+        {
+            AddChild(control);
+        }
+    }
+
+    protected override Vector2 MeasureOverride(Vector2 availableSize)
+    {
+        var others = 0f;
+        var height = 0f;
+        foreach (var child in Children)
+        {
+            if (!child.Visible)
+                continue;
+
+            others += _separation;
+            if (child == _text)
+                continue;
+
+            child.Measure(new Vector2(float.PositiveInfinity, availableSize.Y));
+            others += child.DesiredSize.X;
+            height = Math.Max(height, child.DesiredSize.Y);
+        }
+
+        others = Math.Max(0, others - _separation);
+        _text.Measure(new Vector2(Math.Max(0, availableSize.X - others), availableSize.Y));
+        return new Vector2(Math.Min(others + _text.DesiredSize.X, availableSize.X), Math.Max(height, _text.DesiredSize.Y));
+    }
+
+    protected override Vector2 ArrangeOverride(Vector2 finalSize)
+    {
+        var others = -_separation;
+        foreach (var child in Children)
+        {
+            if (child.Visible)
+                others += _separation + (child == _text ? 0 : child.DesiredSize.X);
+        }
+
+        var x = 0f;
+        foreach (var child in Children)
+        {
+            if (!child.Visible)
+                continue;
+
+            var width = child == _text ? Math.Max(0, finalSize.X - others) : child.DesiredSize.X;
+            child.Arrange(UIBox2.FromDimensions(new Vector2(x, 0), new Vector2(width, finalSize.Y)));
+            x += width + _separation;
+        }
+
+        return finalSize;
+    }
+}
+
+/// <summary>
+/// Columns of one width whose rows are as high as they need to be. The engine's grid swaps its two gaps between measuring
+/// and arranging, so with different ones its rows run over what stands under it.
+/// </summary>
+public sealed class WGPanelGrid : Container
+{
+    private readonly Vector2 _gap;
+    private int _columns = 1;
+
+    public int Columns
+    {
+        get => _columns;
+        set
+        {
+            if (_columns == value)
+                return;
+
+            _columns = value;
+            InvalidateMeasure();
+        }
+    }
+
+    public WGPanelGrid(float across, float down)
+    {
+        _gap = new Vector2(across, down);
+        HorizontalExpand = true;
+    }
+
+    protected override Vector2 MeasureOverride(Vector2 availableSize)
+    {
+        var width = ColumnWidth(availableSize.X);
+        var widest = 0f;
+        foreach (var child in Children)
+        {
+            child.Measure(new Vector2(width, float.PositiveInfinity));
+            widest = Math.Max(widest, child.DesiredSize.X);
+        }
+
+        var heights = Heights();
+        var size = new Vector2(widest * Columns + _gap.X * (Columns - 1), heights.Sum() + _gap.Y * Math.Max(0, heights.Count - 1));
+        return Vector2.Min(size, availableSize);
+    }
+
+    protected override Vector2 ArrangeOverride(Vector2 finalSize)
+    {
+        var width = ColumnWidth(finalSize.X);
+        var heights = Heights();
+        var index = 0;
+        var y = 0f;
+        foreach (var child in Children)
+        {
+            if (!child.Visible)
+                continue;
+
+            var column = index % Columns;
+            var height = heights[index / Columns];
+            child.Arrange(UIBox2.FromDimensions(new Vector2(column * (width + _gap.X), y), new Vector2(width, height)));
+            if (column == Columns - 1)
+                y += height + _gap.Y;
+
+            index++;
+        }
+
+        return finalSize;
+    }
+
+    private float ColumnWidth(float width)
+    {
+        return Math.Max(0, (width - _gap.X * (Columns - 1)) / Columns);
+    }
+
+    /// <summary>Each row's height, from what its controls asked for.</summary>
+    private List<float> Heights()
+    {
+        var heights = new List<float>();
+        var index = 0;
+        foreach (var child in Children)
+        {
+            if (!child.Visible)
+                continue;
+
+            if (index % Columns == 0)
+                heights.Add(0);
+
+            heights[heights.Count - 1] = Math.Max(heights[heights.Count - 1], child.DesiredSize.Y);
+            index++;
+        }
+
+        return heights;
+    }
+}
+
 /// <summary>A name, or a time, and what belongs to it. <see cref="WGPanelLines"/> gives the names of a block one width.</summary>
 public sealed class WGPanelLine : BoxContainer
 {
