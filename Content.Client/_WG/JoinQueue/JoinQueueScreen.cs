@@ -1,3 +1,4 @@
+using System.Linq;
 using Content.Client._WG.DoomArcade;
 using Content.Client._WG.GameHub;
 using Content.Client._WG.JoinProgress;
