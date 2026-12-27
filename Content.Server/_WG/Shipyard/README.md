@@ -30,6 +30,26 @@ A console charges the bank share of a price first and refuses the sale when it c
 share from its slot, or from the counter of a trader hosting it (`ShipyardHostCashQueryEvent`,
 `ShipyardHostCashPaymentEvent`). `IronmanShipPurchaseTest` covers the rule for an Ironman, whose account is frozen.
 
+## Several ships per person
+
+An ID card holds the deed of one ship. When someone buys another, `ShipyardSystem.WGDeedCards.cs` leaves the ID as it is and
+puts the new ship's deed on a deed card (`WGShipDeedCard`), so everything that reads one deed from one card keeps working.
+The card is made once the ship is paid for, never for a refused purchase, and goes in the buyer's hands, or on the counter
+of a trader hosting the shipyard (`ShipDeedCardIssuedEvent`). Console and used ship purchases, crew ships, salvage claims, admin
+spawns and transfers all do this. A voucher stays good for one ship.
+
+- The deed card is keyed to a crew record on its own ship's station, so it opens and flies that ship and no other. The ship is also
+  registered to the buyer's account, so they need not hold the card. Whoever holds it, a borrower included, counts as an owner.
+- It has an `IdCard` component for the consoles that want one, but is nobody's ID: `SharedIdCardSystem.TryFindIdCard` and the
+  traders pass over it, it carries no access, an ID console won't write to it and it doesn't fit in a PDA.
+- A shipyard console sells, renames or unassigns with whichever card is in its slot. Traders take a deed card issued to the
+  customer, before an ID beside it. The card is deleted once its deed is off it.
+- The shift-end panel sells the ID's ship first, then those on the deed cards the player carries, one at a time.
+- Crew Setup goes by a deed card held in hand, else by the worn ID.
+
+Rollback: deed cards last one round, like the ships, and nothing about them is saved. The price goes through the bank ledger
+as before.
+
 ## Air on delivery
 
 The shipyard console has an Air choice: normal (as the ship is built), cold (10 C) or warm (30 C). It rides on the
@@ -48,6 +68,7 @@ between players keep their own air.
 - [`Content.Server/_WG/Shipyard/DeviceNetworkSystem.Wolfgate.cs`](DeviceNetworkSystem.Wolfgate.cs)
 - [`Content.Server/_WG/Shipyard/PowerChargeSystem.Wolfgate.cs`](PowerChargeSystem.Wolfgate.cs)
 - [`Content.Server/_WG/Shipyard/ShipyardSystem.CyborgCards.cs`](ShipyardSystem.CyborgCards.cs)
+- [`Content.Server/_WG/Shipyard/ShipyardSystem.WGDeedCards.cs`](ShipyardSystem.WGDeedCards.cs)
 - [`Content.Server/_WG/Shipyard/ShipyardSystem.WolfgateDeed.cs`](ShipyardSystem.WolfgateDeed.cs)
 - [`Content.Server/_WG/Shipyard/ShipyardSystem.WolfgateOwnership.cs`](ShipyardSystem.WolfgateOwnership.cs)
 - [`Content.Server/_WG/Shipyard/ShipyardSystem.WolfgateTrader.cs`](ShipyardSystem.WolfgateTrader.cs)
@@ -62,11 +83,15 @@ between players keep their own air.
 - [`Content.Server/_WG/Shipyard/WGSavedPipeGasComponent.cs`](WGSavedPipeGasComponent.cs)
 - [`Content.Server/_WG/Shipyard/WGShipAirComponent.cs`](WGShipAirComponent.cs)
 - [`Content.Server/_WG/Shipyard/WGShipAirSystem.cs`](WGShipAirSystem.cs)
+- [`Content.Server/_WG/Shipyard/WGShipDeedCardServerSystem.cs`](WGShipDeedCardServerSystem.cs)
 - [`Content.Server/_WG/Shipyard/WiresSystem.Wolfgate.cs`](WiresSystem.Wolfgate.cs)
 
 ### Shared
 
+- [`Content.Shared/_WG/Shipyard/SharedIdCardSystem.WGDeedCards.cs`](../../../Content.Shared/_WG/Shipyard/SharedIdCardSystem.WGDeedCards.cs)
 - [`Content.Shared/_WG/Shipyard/WGShipAir.cs`](../../../Content.Shared/_WG/Shipyard/WGShipAir.cs)
+- [`Content.Shared/_WG/Shipyard/WGShipDeedCardComponent.cs`](../../../Content.Shared/_WG/Shipyard/WGShipDeedCardComponent.cs)
+- [`Content.Shared/_WG/Shipyard/WGShipDeedCardSystem.cs`](../../../Content.Shared/_WG/Shipyard/WGShipDeedCardSystem.cs)
 
 ### Client
 
@@ -77,6 +102,7 @@ between players keep their own air.
 - [`Content.IntegrationTests/Tests/_WG/Shipyard/AgentIdShipPurchaseTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/AgentIdShipPurchaseTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shipyard/CyborgCardSaleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/CyborgCardSaleTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shipyard/IronmanShipPurchaseTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/IronmanShipPurchaseTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Shipyard/MoreShipsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/MoreShipsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shipyard/ShipPurchaseTitleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/ShipPurchaseTitleTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shipyard/ShipyardAsyncPurchaseTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/ShipyardAsyncPurchaseTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shipyard/UsedShipContainedUnsavableTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/UsedShipContainedUnsavableTest.cs)
@@ -99,6 +125,7 @@ between players keep their own air.
 - [`Resources/Prototypes/_WG/Shipyard/dread.yml`](../../../Resources/Prototypes/_WG/Shipyard/dread.yml)
 - [`Resources/Prototypes/_WG/Shipyard/echidna.yml`](../../../Resources/Prototypes/_WG/Shipyard/echidna.yml)
 - [`Resources/Prototypes/_WG/Shipyard/Entities/Objects/Devices/ship_vouchers.yml`](../../../Resources/Prototypes/_WG/Shipyard/Entities/Objects/Devices/ship_vouchers.yml)
+- [`Resources/Prototypes/_WG/Shipyard/Entities/Objects/ship_deed_card.yml`](../../../Resources/Prototypes/_WG/Shipyard/Entities/Objects/ship_deed_card.yml)
 - [`Resources/Prototypes/_WG/Shipyard/excelsior.yml`](../../../Resources/Prototypes/_WG/Shipyard/excelsior.yml)
 - [`Resources/Prototypes/_WG/Shipyard/foxtrot_ii.yml`](../../../Resources/Prototypes/_WG/Shipyard/foxtrot_ii.yml)
 - [`Resources/Prototypes/_WG/Shipyard/hammerhead.yml`](../../../Resources/Prototypes/_WG/Shipyard/hammerhead.yml)
@@ -132,6 +159,7 @@ between players keep their own air.
 
 ### Localization
 
+- [`Resources/Locale/en-US/_WG/Shipyard/deed-cards.ftl`](../../../Resources/Locale/en-US/_WG/Shipyard/deed-cards.ftl)
 - [`Resources/Locale/en-US/_WG/Shipyard/ship-air.ftl`](../../../Resources/Locale/en-US/_WG/Shipyard/ship-air.ftl)
 - [`Resources/Locale/en-US/_WG/Shipyard/used-ships.ftl`](../../../Resources/Locale/en-US/_WG/Shipyard/used-ships.ftl)
 
@@ -185,13 +213,23 @@ between players keep their own air.
 - [`Content.Client/_NF/Shipyard/BUI/ShipyardConsoleBoundUserInterface.cs`](../../../Content.Client/_NF/Shipyard/BUI/ShipyardConsoleBoundUserInterface.cs): how warm the buyer wants its air
 - [`Content.Client/_NF/Shipyard/UI/ShipyardConsoleMenu.xaml`](../../../Content.Client/_NF/Shipyard/UI/ShipyardConsoleMenu.xaml): how warm the air of the next ship bought is
 - [`Content.Client/_NF/Shipyard/UI/ShipyardConsoleMenu.xaml.cs`](../../../Content.Client/_NF/Shipyard/UI/ShipyardConsoleMenu.xaml.cs): the air a bought ship is delivered with
+- [`Content.Client/Overlays/ShowJobIconsSystem.cs`](../../../Content.Client/Overlays/ShowJobIconsSystem.cs): a ship's deed card names no job
 - [`Content.Server/_Mono/Shipyard/ShipyardVoucherSystem.cs`](../../_Mono/Shipyard/ShipyardVoucherSystem.cs): every voucher runs out, so a kept card showed "infinite" with one use left
 - [`Content.Server/_NF/Shipyard/Systems/ShipyardSystem.Consoles.cs`](../../_NF/Shipyard/Systems/ShipyardSystem.Consoles.cs)
+  - an ID that holds a deed still buys; the further ship's deed comes on a card of its own
   - set below, so a refused redemption starts no cooldown
   - the cooldown starts only with a redemption that goes through
   - refuse the sale when the bank share can't be taken; an Ironman's frozen balance bought ships for free
+  - paid for and past every refusal, so a further ship's deed card is made here
+  - the card may still have held the deed of a ship that is gone
+  - a deed card is keyed to it
+  - the card that got the deed
   - a buying card with no crew record (an agent ID) gets one, so ship doors can be keyed to it
+  - the card in the slot may hold another ship
   - cold or warm air, if the buyer picked it
+  - a further ship isn't the one on the card in the slot, so the console names neither until it is opened again
+  - a copy of the deed of a ship already sold or gone sells nothing
+  - the owner's own record isn't the deed card's
   - read before the sale takes the ship apart
   - a card keyed to the sold ship's records goes back to having none
 - [`Content.Server/_NF/Shipyard/Systems/ShipyardSystem.cs`](../../_NF/Shipyard/Systems/ShipyardSystem.cs)
@@ -200,9 +238,12 @@ between players keep their own air.
   - the hull is parked and taken apart over many ticks; this stalled the server
   - the ID card of a cyborg sold with the ship goes with it, not to the salesman's counter
   - a ship without a station, such as some used ones, is renamed as well
+  - deed cards carry the ship's name
   - only a ship that has a station
+- [`Content.Server/Access/Systems/IdCardConsoleSystem.cs`](../../Access/Systems/IdCardConsoleSystem.cs): a ship's deed card can't be made into an ID; its ship can still be renamed below
 - [`Content.Server/Spreader/SpreaderGridComponent.cs`](../../Spreader/SpreaderGridComponent.cs): the queue is rebuilt on grid init and cannot be written, so a grid with a live spreader failed to save
 - [`Content.Shared/_NF/Shipyard/Events/ShipyardConsolePurchaseMessage.cs`](../../../Content.Shared/_NF/Shipyard/Events/ShipyardConsolePurchaseMessage.cs): how warm the buyer wants its air
+- [`Content.Shared/Access/Systems/SharedIdCardSystem.cs`](../../../Content.Shared/Access/Systems/SharedIdCardSystem.cs): a ship's deed card is nobody's ID
 - [`Content.Shared/Damage/Components/DamageableComponent.cs`](../../../Content.Shared/Damage/Components/DamageableComponent.cs): written on save so a resold ship keeps its dents
 - [`Content.Shared/Damage/DamageSpecifier.cs`](../../../Content.Shared/Damage/DamageSpecifier.cs)
   - DamageDict writes the types

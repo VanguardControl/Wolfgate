@@ -61,7 +61,6 @@ cmd-spawnvessel-owner-not-found = No connected player named "{$name}".
 cmd-spawnvessel-owner-no-entity = {$name} has no body to hold an ID card.
 cmd-spawnvessel-owner-ghost = {$name} is a ghost, and a ghost's ID card doesn't last.
 cmd-spawnvessel-owner-no-id = {$name} has no ID card on them.
-cmd-spawnvessel-owner-has-deed = {$name}'s ID card already holds a ship deed.
 cmd-spawnvessel-owner-assigned = Deed assigned to {$name}, and the ship registered to their account.
 cmd-spawnvessel-owner-registered = Registered to {$name}'s account, with no deed card: {$reason} Its access follows them into any body.
 cmd-spawnvessel-owner-failed = Could not assign the deed to {$name}.

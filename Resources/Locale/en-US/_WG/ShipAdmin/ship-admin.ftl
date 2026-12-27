@@ -125,7 +125,7 @@ wg-ship-admin-overview-aboard-more = and { $count } more
 
 ## Ownership tab
 wg-ship-admin-ownership-give = Hand the ship to a player
-wg-ship-admin-ownership-give-note = A transfer takes the ship from every current owner. The new owner gets the deed on their ID card when they carry one without a deed; otherwise the ship is registered to their account alone.
+wg-ship-admin-ownership-give-note = A transfer takes the ship from every current owner. The new owner gets the deed on the ID card they carry, or on a deed card if that ID already holds one. Without an ID the ship is registered to their account alone.
 wg-ship-admin-ownership-nobody-picked = Pick a player above.
 wg-ship-admin-ownership-picked = Picked: { $name } ({ $username })
 wg-ship-admin-ownership-keep-previous = Keep previous owners as crew

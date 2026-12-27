@@ -34,13 +34,15 @@ public sealed partial class ShipyardSystem
     /// Runs every post-payment step of a shipyard purchase on an existing ship: company, late-join station,
     /// FTL lock, deeds, console locks, ownership, station and shuttle records, ship access, lifecycle,
     /// vessel tags and crew requirement. Skipped on purpose: payment, vouchers, purchase-attempt checks,
-    /// ID access levels and job title, and the shipyard console messages.
+    /// ID access levels and job title, and the shipyard console messages. An ID that already holds the deed of another ship
+    /// keeps it, and this ship's comes on a deed card handed to the owner.
     /// </summary>
     /// <param name="existingStation">A caller-owned station that already contains the owner record.</param>
     /// <param name="vessel">Design the ship was built from, if it is still known.</param>
     /// <param name="shipName">Name to keep, for a ship that already had one. Null takes the design's.</param>
     /// <param name="cardFaction">False leaves the hull's faction as the caller set it; a purchase takes the card's.</param>
-    public bool TryAssignDeed(EntityUid shuttleUid, EntityUid idCard, ICommonSession owner, VesselPrototype? vessel, string? shipName = null, EntityUid? existingStation = null, bool cardFaction = true)
+    /// <param name="host">The trader selling the ship, who puts a deed card on the counter.</param>
+    public bool TryAssignDeed(EntityUid shuttleUid, EntityUid idCard, ICommonSession owner, VesselPrototype? vessel, string? shipName = null, EntityUid? existingStation = null, bool cardFaction = true, EntityUid? host = null)
     {
         _wgStasis.Wake(shuttleUid);
         if (!HasComp<ShuttleComponent>(shuttleUid) || !TryComp<IdCardComponent>(idCard, out var card))
@@ -83,10 +85,11 @@ public sealed partial class ShipyardSystem
         EnsureComp<FTLLockComponent>(shuttleUid);
         EntityManager.System<ShuttleConsoleSystem>().ToggleFTLLock(shuttleUid, new List<NetEntity>(), true);
 
-        var deedId = EnsureComp<ShuttleDeedComponent>(idCard);
+        var holder = DeedHolderFor(idCard, shuttleUid, ownerEntity);
+        var deedId = EnsureComp<ShuttleDeedComponent>(holder);
         AssignShuttleDeedProperties(deedId, shuttleUid, name, ownerName, false);
-        deedId.DeedHolder = idCard;
-        Dirty(idCard, deedId);
+        deedId.DeedHolder = holder;
+        Dirty(holder, deedId);
 
         var deedShuttle = EnsureComp<ShuttleDeedComponent>(shuttleUid);
         AssignShuttleDeedProperties(deedShuttle, shuttleUid, name, ownerName, false);
@@ -105,7 +108,10 @@ public sealed partial class ShipyardSystem
         _shipOwnership.RegisterShipOwnership(shuttleUid, owner);
 
         if (shuttleStation != null && existingStation == null)
-            MoveOwnerRecord(shuttleStation.Value, idCard, ownerEntity, owner);
+            MoveOwnerRecord(shuttleStation.Value, idCard, ownerEntity, owner, holder);
+
+        if (holder != idCard)
+            KeyDeedCard(holder, shuttleUid, string.IsNullOrEmpty(card.FullName) ? ownerName : card.FullName);
 
         AddShipAccessToEntities(shuttleUid);
         EnsureComp<LinkedLifecycleGridParentComponent>(shuttleUid);
@@ -140,6 +146,9 @@ public sealed partial class ShipyardSystem
             _station.RenameStation(shuttleStation.Value, fullName, loud: false);
             _metaData.SetEntityName(shuttleStation.Value, fullName);
         }
+
+        if (holder != idCard)
+            IssueDeedCard(holder, shuttleUid, ownerName, ownerEntity, owner, host);
 
         return true;
     }
@@ -186,14 +195,17 @@ public sealed partial class ShipyardSystem
     /// Copies the owner's general station record onto the ship's station, or creates a Captain record
     /// from their profile. Same behaviour as a purchase, guarded so ghosts and admin bodies can't crash it.
     /// </summary>
-    private void MoveOwnerRecord(EntityUid shuttleStation, EntityUid idCard, EntityUid? ownerEntity, ICommonSession owner)
+    /// <param name="holder">The card that got the deed. One other than the ID is keyed to the record on the ship.</param>
+    private void MoveOwnerRecord(EntityUid shuttleStation, EntityUid idCard, EntityUid? ownerEntity, ICommonSession owner, EntityUid holder)
     {
         var copied = false;
         if (TryComp<StationRecordKeyStorageComponent>(idCard, out var keyStorage)
             && keyStorage.Key != null
             && _records.TryGetRecord<GeneralStationRecord>(keyStorage.Key.Value, out var record))
         {
-            _records.AddRecordEntry(shuttleStation, record);
+            var key = _records.AddRecordEntry(shuttleStation, record);
+            if (holder != idCard && key.IsValid())
+                _wgKeyStorage.AssignKey(holder, key);
             copied = true;
         }
 
@@ -204,7 +216,7 @@ public sealed partial class ShipyardSystem
             && TryComp<DnaComponent>(ownerEntity, out var dna)
             && TryComp<StationRecordsComponent>(shuttleStation, out var stationRecords))
         {
-            _records.CreateGeneralRecord(shuttleStation, idCard, profile.Name, profile.Age, profile.Species, profile.Gender,
+            _records.CreateGeneralRecord(shuttleStation, holder, profile.Name, profile.Age, profile.Species, profile.Gender,
                 Loc.GetString("job-name-captain"), fingerprint.Fingerprint, dna.DNA, profile, stationRecords);
         }
 

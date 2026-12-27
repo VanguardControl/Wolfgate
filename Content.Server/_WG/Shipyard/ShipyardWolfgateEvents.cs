@@ -19,6 +19,19 @@ public record struct ShipSoldEvent(
 public readonly record struct ShipDeedUnassignedEvent(EntityUid Shuttle, EntityUid Actor);
 
 /// <summary>
+/// Raised on the console or trader a ship was bought from when its deed comes on a card of its own, so a trader can put
+/// the card on the counter.
+/// </summary>
+[ByRefEvent]
+public record struct ShipDeedCardIssuedEvent(EntityUid Card, EntityUid Buyer)
+{
+    /// <summary>
+    /// Set when the host has handed the card over, so it doesn't go in the buyer's hands.
+    /// </summary>
+    public bool Handled = false;
+}
+
+/// <summary>
 /// Raised on a shipyard console before it sells or unassigns, so a trader hosting the
 /// console can refuse.
 /// </summary>

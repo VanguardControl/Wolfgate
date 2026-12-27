@@ -160,7 +160,7 @@ public sealed partial class TraderRefuelSystem : EntitySystem
     #region Ship
 
     /// <summary>
-    /// Reads the ship off a deed ID sitting in the barter zone.
+    /// Reads the ship off a deed card or ID sitting in the barter zone; of several, one docked here.
     /// </summary>
     public bool TryGetShip(Entity<TraderComponent> trader, out EntityUid ship)
     {
@@ -174,11 +174,17 @@ public sealed partial class TraderRefuelSystem : EntitySystem
             if (deed.ShuttleUid is not { } uid || TerminatingOrDeleted(uid))
                 continue;
 
-            ship = uid;
-            return true;
+            if (IsDockedToTrader(trader, uid))
+            {
+                ship = uid;
+                return true;
+            }
+
+            if (!ship.IsValid())
+                ship = uid;
         }
 
-        return false;
+        return ship.IsValid();
     }
 
     /// <summary>

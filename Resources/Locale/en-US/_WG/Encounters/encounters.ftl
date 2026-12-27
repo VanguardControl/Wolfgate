@@ -250,7 +250,7 @@ wg-encounter-announce-hulk = Traffic control to all vessels: {$name}, adrift and
 wg-salvage-claim-gone = The ship these papers name is gone.
 wg-salvage-claim-taken = That ship already has an owner.
 wg-salvage-claim-not-aboard = You have to be aboard the ship to claim it.
-wg-salvage-claim-no-card = You need an ID card that holds no ship deed to register the ship to.
+wg-salvage-claim-no-card = You need an ID card to register the ship to.
 wg-salvage-claim-failed = The registry won't take the claim.
 wg-salvage-claim-done = {$ship} is registered to you.
 # Encounter ship deeds

@@ -1,0 +1,42 @@
+# The deed of every ship past the one on a person's ID. It counts as an ID card, so consoles, helms and doors read its deed,
+# but it is nobody's ID and carries no access. Never saved with a map or a copied ship.
+- type: entity
+  id: WGShipDeedCard
+  parent: BaseItem
+  categories: [ HideSpawnMenu ]
+  save: false
+  components:
+  - type: WGShipDeedCard
+  - type: Sprite
+    sprite: Objects/Misc/id_cards.rsi
+    layers:
+    - state: orange
+  - type: Item
+    sprite: Objects/Misc/id_cards.rsi
+    size: Small
+    heldPrefix: orange
+    storedRotation: -90
+  - type: Access
+  - type: IdCard
+    nameLocId: wg-ship-deed-card-blank-name
+    canMicrowave: false
+  - type: StationRecordKeyStorage
+  - type: CargoSellBlacklist
+  # Put down at the shipyard when it is aboard another ship that is sold.
+  - type: ShipyardSellCondition
+    preserveOnSale: true
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_Goobstation/Items/handling/card_pickup.ogg
+      params:
+        volume: -5
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/_Goobstation/Items/handling/card_drop.ogg
+      params:
+        volume: -5
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/_Goobstation/Items/handling/card_drop.ogg
+      params:
+        volume: -5

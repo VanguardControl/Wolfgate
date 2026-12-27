@@ -7,6 +7,7 @@ using Content.Shared._Mono.Company;
 using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._WG.RoundSetup;
 using Content.Shared._WG.ShipAccess;
+using Content.Shared._WG.Shipyard;
 using Content.Server.GameTicking;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Player;
@@ -20,6 +21,8 @@ public sealed partial class WGRoundSetupSystem
     private sealed record ShipChange(int Id, NetUserId Host, NetUserId Owner, EntityUid Ship);
     private int _nextShipChangeId;
 
+    [Dependency] private WGShipDeedCardSystem _deedCards = default!;
+
     /// <summary>Uses an explicit replacement before either original scenario's ship.</summary>
     private IReadOnlyCollection<EntityUid> CrewGrids(Lobby lobby) => _ships.HasAssignedShip(lobby.Id) || WGRoundSetupPolicy.IsShip(lobby.Scenario) ||
         WGRoundSetupPolicy.IsFormed(lobby.Scenario)
@@ -29,7 +32,10 @@ public sealed partial class WGRoundSetupSystem
     private WGRoundSetupShip? CurrentShip(Lobby lobby) => CrewGrids(lobby)
         .Select(grid => _ships.SnapshotShip(grid)).FirstOrDefault(ship => ship != null);
 
-    /// <summary>Only a spawned member's worn ID may offer a replacement, using the existing deed as authority.</summary>
+    /// <summary>
+    /// Only the deed a spawned member carries may offer a replacement: on a deed card in their hands, which names the ship
+    /// they mean when they own several, else on their worn ID.
+    /// </summary>
     private bool TryAssignedShip(Lobby lobby, ICommonSession session, out EntityUid grid, out string error)
     {
         grid = default;
@@ -39,9 +45,20 @@ public sealed partial class WGRoundSetupSystem
             return false;
         error = "wg-round-setup-assign-ship-deed";
         // An AI out in a cyborg left its ship's deed in its core.
-        if (session.AttachedEntity is not { } driven ||
-            !_shipCredentials.TryGetWornCard(CompOrNull<AiRemoteControllerComponent>(driven)?.AiHolder is { } ai && !TerminatingOrDeleted(ai) ? ai : driven, out var card) ||
-            !TryComp<ShuttleDeedComponent>(card, out var deed) || deed.ShuttleUid is not { } assigned)
+        if (session.AttachedEntity is not { } driven)
+            return false;
+        if (_deedCards.TryGetHeld(driven, out var held))
+        {
+            grid = CompOrNull<ShuttleDeedComponent>(held)?.ShuttleUid ?? default;
+        }
+        else if (_shipCredentials.TryGetWornCard(CompOrNull<AiRemoteControllerComponent>(driven)?.AiHolder is { } ai && !TerminatingOrDeleted(ai) ? ai : driven, out var card))
+        {
+            grid = CompOrNull<ShuttleDeedComponent>(card)?.ShuttleUid ?? default;
+        }
+
+        var assigned = grid;
+        grid = default;
+        if (!assigned.IsValid())
             return false;
         error = "wg-round-setup-assign-ship-gone";
         if (TerminatingOrDeleted(assigned) || !HasComp<ShuttleComponent>(assigned) || !HasComp<MapGridComponent>(assigned))

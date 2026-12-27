@@ -19,6 +19,7 @@ using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._WG.NanoChat;
 using Content.Shared._WG.ShipAccess;
 using Content.Shared._WG.ShipAi;
+using Content.Shared._WG.Shipyard;
 using Content.Shared._WG.Traders;
 using Content.Shared.Access;
 using Content.Shared.Access.Components;
@@ -112,7 +113,7 @@ public sealed partial class WGIdReissueSystem : EntitySystem
     /// <summary>A card being destroyed mid-round is remembered as it was last, ColoTalk number and job changes included.</summary>
     private void OnCardTerminating(Entity<IdCardOwnerComponent> ent, ref EntityTerminatingEvent args)
     {
-        if (_gameTicker.RunLevel == GameRunLevel.InRound && !HasComp<WGAiDeedCardComponent>(ent))
+        if (_gameTicker.RunLevel == GameRunLevel.InRound && !HasComp<WGAiDeedCardComponent>(ent) && !HasComp<WGShipDeedCardComponent>(ent))
             Remember(ent.Comp.UserId, ent.Comp.CharacterName, ent);
     }
 
@@ -159,8 +160,8 @@ public sealed partial class WGIdReissueSystem : EntitySystem
         EntityUid? source = null;
         if (owned.Count > 0)
         {
-            // The real ID carries the character's ColoTalk number; an extra deed card from a past reissue shares the crew
-            // record but not the number. Then the card with the crew record, before one without, such as an agent ID.
+            // The real ID carries the character's ColoTalk number. Then the card with the crew record, before one without,
+            // such as an agent ID.
             source = owned
                 .OrderByDescending(card => template?.ChatNumber is { } chat && CompOrNull<NanoChatCardComponent>(card)?.Number == chat)
                 .ThenByDescending(card => template?.Key is { } known && CompOrNull<StationRecordKeyStorageComponent>(card)?.Key is { } held && held.Equals(known))
@@ -213,9 +214,8 @@ public sealed partial class WGIdReissueSystem : EntitySystem
         var moved = new List<EntityUid>();
         for (var i = 0; i < quote.Near.Count; i++)
         {
-            // A card holds one deed, so every ship past the first comes on a card of its own.
-            var target = i == 0 ? printed : PrintCard(quote.Template, user);
-            if (MoveDeed(quote.Near[i], target, quote.Name))
+            // An ID holds one deed, so every ship past the first comes on a deed card.
+            if (MoveDeed(quote.Near[i], i == 0 ? printed : null, quote.Name, user))
                 moved.Add(quote.Near[i]);
         }
 
@@ -332,8 +332,8 @@ public sealed partial class WGIdReissueSystem : EntitySystem
     }
 
     /// <summary>
-    /// Every ID card issued to this character, and a cyborg's own card whatever name or player it was stamped with. The deed
-    /// card from an AI's core isn't an ID anyone lost.
+    /// Every ID card issued to this character, and a cyborg's own card whatever name or player it was stamped with. A ship's
+    /// deed card, or the one from an AI's core, isn't an ID anyone lost.
     /// </summary>
     private List<EntityUid> CardsOf(EntityUid body, NetUserId user, string name)
     {
@@ -341,7 +341,8 @@ public sealed partial class WGIdReissueSystem : EntitySystem
         var query = EntityQueryEnumerator<IdCardOwnerComponent, IdCardComponent>();
         while (query.MoveNext(out var uid, out var owner, out _))
         {
-            if ((owner.UserId == user && owner.CharacterName == name || _borgCards.IsOwnCard(body, uid)) && !TerminatingOrDeleted(uid) && !HasComp<WGAiDeedCardComponent>(uid))
+            if ((owner.UserId == user && owner.CharacterName == name || _borgCards.IsOwnCard(body, uid)) && !TerminatingOrDeleted(uid)
+                && !HasComp<WGAiDeedCardComponent>(uid) && !HasComp<WGShipDeedCardComponent>(uid))
                 cards.Add(uid);
         }
 
@@ -370,7 +371,7 @@ public sealed partial class WGIdReissueSystem : EntitySystem
     }
 
     /// <summary>
-    /// The character's ships: those whose deed one of their cards holds or went with a card they voided, and those
+    /// The character's ships: those whose deed one of their cards holds or went with a card they voided, the IDs' first, and those
     /// registered to their account under this character's name, which covers a card that was destroyed. A ship its own AI
     /// bought belongs to whoever has the card from the core or a copy of it, so a reissue never moves that deed.
     /// </summary>
@@ -380,6 +381,14 @@ public sealed partial class WGIdReissueSystem : EntitySystem
         foreach (var card in owned)
         {
             if (TryComp<ShuttleDeedComponent>(card, out var deed) && deed.ShuttleUid is { } ship)
+                ships.Add(ship);
+        }
+
+        // A lost deed card issued to them names a ship of theirs too.
+        var deedCards = EntityQueryEnumerator<WGShipDeedCardComponent, IdCardOwnerComponent, ShuttleDeedComponent>();
+        while (deedCards.MoveNext(out _, out _, out var stamp, out var deed))
+        {
+            if (stamp.UserId == userId && stamp.CharacterName == name && deed.ShuttleUid is { } ship)
                 ships.Add(ship);
         }
 
@@ -422,8 +431,11 @@ public sealed partial class WGIdReissueSystem : EntitySystem
         return dx * dx + dy * dy <= range * range;
     }
 
-    /// <summary>Takes the ship's deed off every ID card holding it, copies included, and puts it on the new card.</summary>
-    private bool MoveDeed(EntityUid ship, EntityUid card, string name)
+    /// <summary>
+    /// Takes the ship's deed off every ID and deed card holding it, copies included, and puts it on the new ID, or without
+    /// one on a deed card for the user.
+    /// </summary>
+    private bool MoveDeed(EntityUid ship, EntityUid? id, string name, EntityUid user)
     {
         foreach (var holder in _shipyard.DeedHolders(ship))
         {
@@ -432,8 +444,19 @@ public sealed partial class WGIdReissueSystem : EntitySystem
         }
 
         var owner = CompOrNull<ShuttleDeedComponent>(ship)?.ShuttleOwner ?? name;
+        var card = id ?? _shipyard.SpawnDeedCard(user);
         if (!_shipyard.GrantDeed(ship, card, owner))
+        {
+            if (id == null)
+                Del(card);
             return false;
+        }
+
+        if (id == null)
+        {
+            _cardOwner.Stamp(card, user, overwrite: true);
+            _shipyard.IssueDeedCard(card, ship, owner, user, CompOrNull<ActorComponent>(user)?.PlayerSession);
+        }
 
         if (TryComp<WGShipAccessComponent>(ship, out var access))
             _shipAccess.OwnersChanged((ship, access));
@@ -538,7 +561,7 @@ public sealed partial class WGIdReissueSystem : EntitySystem
             id.CompanyName,
             _access.TryGetTags(card)?.ToList() ?? new List<ProtoId<AccessLevelPrototype>>(),
             CompOrNull<StationRecordKeyStorageComponent>(card)?.Key ?? fallback?.Key,
-            // A character's number never changes, so the first one seen stands: an extra deed card has its own.
+            // A character's number never changes, so the first one seen stands.
             fallback?.ChatNumber ?? CompOrNull<NanoChatCardComponent>(card)?.Number);
     }
 }

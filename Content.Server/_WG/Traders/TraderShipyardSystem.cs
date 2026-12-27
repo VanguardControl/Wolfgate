@@ -41,6 +41,7 @@ public sealed partial class TraderShipyardSystem : EntitySystem
         SubscribeLocalEvent<TraderShipyardComponent, ShipyardConsoleActionAttemptEvent>(OnConsoleAction);
         SubscribeLocalEvent<TraderShipyardComponent, ShipyardHostCashQueryEvent>(OnCashQuery);
         SubscribeLocalEvent<TraderShipyardComponent, ShipyardHostCashPaymentEvent>(OnCashPayment);
+        SubscribeLocalEvent<TraderShipyardComponent, ShipDeedCardIssuedEvent>(OnDeedCardIssued);
         SubscribeLocalEvent<TraderShipyardComponent, TraderConfirmedEvent>(OnConfirmed);
         SubscribeLocalEvent<TraderShipyardComponent, TraderTextEnteredEvent>(OnTextEntered);
         SubscribeLocalEvent<ShipyardShuttlePurchaseEvent>(OnShipPurchased);
@@ -150,6 +151,19 @@ public sealed partial class TraderShipyardSystem : EntitySystem
                     && _trader.TryTakeZoneCash((ent.Owner, trader), args.Buyer, args.Amount);
     }
 
+    /// <summary>
+    /// The deed card of a customer's further ship goes on the counter, as a receipt does.
+    /// </summary>
+    private void OnDeedCardIssued(Entity<TraderShipyardComponent> ent, ref ShipDeedCardIssuedEvent args)
+    {
+        if (args.Handled || !TryComp<TraderComponent>(ent, out var trader))
+            return;
+
+        _trader.PutOnCounter((ent.Owner, trader), args.Card);
+        _trader.Say((ent.Owner, trader), Loc.GetString("trader-shipyard-deed-card"));
+        args.Handled = true;
+    }
+
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
@@ -226,7 +240,7 @@ public sealed partial class TraderShipyardSystem : EntitySystem
     /// </summary>
     private bool TryGetDeedCard(Entity<TraderComponent> trader, EntityUid customer, out EntityUid idCard)
     {
-        if (_trader.TryGetZoneId(trader, customer, out idCard, out var wrongOwner) && _shipyard.HasDeed(idCard))
+        if (_trader.TryGetZoneDeed(trader, customer, out idCard, out var wrongOwner))
             return true;
 
         _trader.SayAndShow(trader, wrongOwner

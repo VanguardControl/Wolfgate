@@ -153,6 +153,11 @@ public sealed partial class IdCardConsoleSystem : SharedIdCardConsoleSystem
         if (component.TargetIdSlot.Item is not { Valid: true } targetId || !PrivilegedIdIsAuthorized(uid, component))
             return;
 
+        // WOLFGATE(Shipyard) START: a ship's deed card can't be made into an ID; its ship can still be renamed below
+        if (HasComp<Content.Shared._WG.Shipyard.WGShipDeedCardComponent>(targetId))
+            return;
+        // WOLFGATE END
+
         _idCard.TryChangeFullName(targetId, newFullName, player: player);
         _idCard.TryChangeJobTitle(targetId, newJobTitle, player: player);
 

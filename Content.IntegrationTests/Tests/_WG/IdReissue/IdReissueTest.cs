@@ -12,6 +12,7 @@ using Content.Server.Shuttles.Components;
 using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._WG.IdReissue;
 using Content.Shared._WG.NanoChat;
+using Content.Shared._WG.Shipyard;
 using Content.Shared._WG.Traders;
 using Content.Shared.Access.Components;
 using Content.Shared.Hands.EntitySystems;
@@ -180,25 +181,36 @@ public sealed class IdReissueTest
             Assert.That(holders, Has.Count.EqualTo(2), "Both ships' deeds are on new cards, one each.");
             Assert.That(holders.All(holder => owners.IsOwnedBy(holder, body) && hands.IsHolding(body, holder)), Is.True,
                 "Only the player's new cards hold the deeds, both in hand.");
-            Assert.That(holders.All(holder => key.Equals(entMan.GetComponent<StationRecordKeyStorageComponent>(holder).Key)), Is.True,
+            var id = holders.Single(holder => !entMan.HasComponent<WGShipDeedCardComponent>(holder));
+            Assert.That(entMan.GetComponent<StationRecordKeyStorageComponent>(id).Key, Is.EqualTo(key),
                 "A destroyed card is reprinted with its crew record.");
-            Assert.That(holders.Any(holder => entMan.GetComponent<NanoChatCardComponent>(holder).Number == chatNumber), Is.True,
+            Assert.That(entMan.GetComponent<NanoChatCardComponent>(id).Number, Is.EqualTo(chatNumber),
                 "A destroyed card is reprinted with its ColoTalk number.");
 
-            // Both cards are lost again: the ID and the extra deed card, which shares the crew record but has its own
-            // number. The next card takes the character's number, not the extra card's.
+            // With the ID lost, the deed card still in hand is no ID to be refused over, and keeps its ship.
+            var deedCard = holders.Single(holder => holder != id);
+            hands.TryDrop(body, id);
+            Ask(entMan, dealer, body);
+            Assert.That(settings.Pending, Is.EqualTo(body), "A deed card in hand counted as the player's ID.");
+            Confirm(entMan, dealer, body);
+            Assert.That(entMan.Deleted(id), Is.True, "The lost ID is voided.");
+            Assert.That(entMan.HasComponent<ShuttleDeedComponent>(deedCard) && hands.IsHolding(body, deedCard), Is.True, "The deed card is left alone.");
+            holders = Holders(entMan, farShip).Concat(Holders(entMan, nearShip)).ToList();
+            Assert.That(holders, Has.Count.EqualTo(2));
+
+            // Both cards are lost: the ID is voided, and the deed card's ship comes back on a new one.
             foreach (var held in holders)
                 hands.TryDrop(body, held);
 
             Assert.That(holders.Any(holder => hands.IsHolding(body, holder)), Is.False, "Precondition: both cards are dropped.");
             Ask(entMan, dealer, body);
             Confirm(entMan, dealer, body);
-            var reprinted = hands.EnumerateHeld(body)
-                .Where(held => entMan.HasComponent<IdCardComponent>(held))
-                .Select(held => entMan.GetComponent<NanoChatCardComponent>(held).Number)
-                .ToList();
+            var reprinted = hands.EnumerateHeld(body).Where(held => entMan.HasComponent<ShuttleDeedComponent>(held)).ToList();
             Assert.That(reprinted, Has.Count.EqualTo(2), "Both ships' deeds come back, one card each.");
-            Assert.That(reprinted, Does.Contain(chatNumber), "The reissued ID keeps the character's ColoTalk number, not the extra card's.");
+            Assert.That(reprinted.Count(held => entMan.HasComponent<WGShipDeedCardComponent>(held)), Is.EqualTo(1), "One is the ID, the other a deed card.");
+            Assert.That(entMan.GetComponent<NanoChatCardComponent>(reprinted.Single(held => !entMan.HasComponent<WGShipDeedCardComponent>(held))).Number,
+                Is.EqualTo(chatNumber), "The reissued ID keeps the character's ColoTalk number.");
+            Assert.That(entMan.HasComponent<ShuttleDeedComponent>(deedCard), Is.False, "The lost deed card holds no deed any more.");
         });
 
         await pair.CleanReturnAsync();

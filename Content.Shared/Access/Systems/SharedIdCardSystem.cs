@@ -74,17 +74,17 @@ public abstract partial class SharedIdCardSystem : EntitySystem
         // check held item?
         if (TryComp(uid, out HandsComponent? hands) &&
             hands.ActiveHandEntity is EntityUid heldItem &&
-            TryGetIdCard(heldItem, out idCard))
+            WGTryGetIdentityCard(heldItem, out idCard)) // WOLFGATE(Shipyard): a ship's deed card is nobody's ID
         {
             return true;
         }
 
         // check entity itself
-        if (TryGetIdCard(uid, out idCard))
+        if (WGTryGetIdentityCard(uid, out idCard)) // WOLFGATE(Shipyard)
             return true;
 
         // check inventory slot?
-        if (_inventorySystem.TryGetSlotEntity(uid, "id", out var idUid) && TryGetIdCard(idUid.Value, out idCard))
+        if (_inventorySystem.TryGetSlotEntity(uid, "id", out var idUid) && WGTryGetIdentityCard(idUid.Value, out idCard)) // WOLFGATE(Shipyard)
             return true;
 
         return false;

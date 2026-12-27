@@ -12,6 +12,7 @@ using Content.Shared._NF.Shipyard.Prototypes;
 using Content.Shared._WG.Companies;
 using Content.Shared._WG.ShipAccess;
 using Content.Shared._WG.ShipAdmin;
+using Content.Shared._WG.Shipyard;
 using Content.Shared._WG.Traders;
 using Content.Shared.Access.Components;
 using Content.Shared.Database;
@@ -78,7 +79,7 @@ public sealed partial class WGShipAdminSystem
         if (!_vesselSpawn.TryGetDeedCard(target, out var card, out var cardError))
             notes.Add(Loc.GetString("wg-ship-admin-note-account-only", ("reason", Loc.GetString(cardError, ("name", target.Name)))));
 
-        // The ID they carry names their faction even when it holds another ship's deed and can't take this one.
+        // The ID they carry names their faction, whichever card takes the deed.
         EntityUid? carried = body != null && _accessRules.TryGetCard(body.Value, out var worn) ? worn : null;
 
         if (fresh && card != null)
@@ -113,11 +114,12 @@ public sealed partial class WGShipAdminSystem
             _shipyard.SetShipOwnerName(grid, ownerName);
             if (card != null)
             {
-                _shipyard.GrantDeed(grid, card.Value, ownerName);
+                var holder = _shipyard.GrantDeedOrCard(grid, card.Value, ownerName, body, target) ?? card.Value;
                 if (body != null)
-                    _cardOwner.Stamp(card.Value, body.Value);
+                    _cardOwner.Stamp(holder, body.Value);
 
-                _shipyard.CopyOwnerRecord(grid, card.Value, body, target);
+                if (holder == card.Value)
+                    _shipyard.CopyOwnerRecord(grid, card.Value, body, target);
             }
 
             _shipOwnership.RegisterShipOwnership(grid, target);
@@ -136,7 +138,14 @@ public sealed partial class WGShipAdminSystem
             {
                 foreach (var old in revoked)
                 {
-                    if (HasComp<IdCardComponent>(old))
+                    // A deed card goes with its deed, so its owner's own ID is listed instead.
+                    if (HasComp<WGShipDeedCardComponent>(old))
+                    {
+                        if (TryComp<IdCardOwnerComponent>(old, out var stamp) && stamp.UserId != options.User
+                            && _player.TryGetSessionById(stamp.UserId, out var former) && former.AttachedEntity is { } formerBody)
+                            _shipAccess.TryAddPerson(access, formerBody, Loc.GetString("wg-ship-admin-label-previous-owner"));
+                    }
+                    else if (HasComp<IdCardComponent>(old))
                         _shipAccess.TryAddCard(access, old, CardName(old), Loc.GetString("wg-ship-admin-label-previous-owner"));
                 }
             }

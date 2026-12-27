@@ -172,7 +172,8 @@ public sealed partial class WGRoundSetupLobbyTest
                 Assert.That(state.PendingShip, Is.Null);
                 Assert.That(OwnLobby(state).CurrentShip!.Entity, Is.EqualTo(originalShip), "Declining leaves the crew on its original ship.");
                 await AskOwner();
-                await server.WaitPost(() => em.RemoveComponent<ShuttleDeedComponent>(card));
+                // The ID still holds the crew's first ship, so the replacement came with a deed card.
+                await server.WaitAssertion(() => Assert.That(server.System<ShipyardSystem>().RevokeDeeds(replacementGrid), Has.Count.EqualTo(1)));
                 state = await Request(pair, new(WGRoundSetupAction.ApproveShip) { LobbyId = id, Ship = replacementNet, ShipChangeId = requestId });
                 Assert.That(OwnLobby(state).CurrentShip!.Entity, Is.EqualTo(originalShip), "A request is invalid once the owner loses their deed.");
                 await server.WaitAssertion(() => Assert.That(server.System<ShipyardSystem>()

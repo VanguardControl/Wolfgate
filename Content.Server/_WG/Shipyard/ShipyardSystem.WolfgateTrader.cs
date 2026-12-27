@@ -571,7 +571,7 @@ public sealed partial class ShipyardSystem
     }
 
     /// <summary>
-    /// Whether a card already carries a deed, the rule that stops a second purchase.
+    /// Whether a card carries a deed.
     /// </summary>
     public bool HasDeed(EntityUid idCard)
     {
