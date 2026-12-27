@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Client._WG.PersonalFiles;
 using Content.Shared._WG.CharacterSlots;
 using Content.Shared.Preferences;
 
@@ -26,6 +27,14 @@ public sealed partial class LobbyUIController
             var names = prefs.Characters.Values.Select(character => character.Name).ToList();
             _preferencesManager.CreateCharacter(WGCharacterCopies.Copy(original, names, augment =>
                 _prototypeManager.TryIndex(augment, out var proto) && proto.Price <= 0));
+
+            // The copy is saved at once, and so is its file.
+            var taken = prefs.Characters;
+            foreach (var (copied, copy) in _preferencesManager.Preferences.Characters)
+            {
+                if (!taken.ContainsKey(copied))
+                    EntityManager.System<WGPersonalFileSystem>().Copy(slot, copied, copy.Name);
+            }
 
             // The server takes a saved slot for the selected one; the copy shouldn't be who the player joins as.
             _preferencesManager.SelectCharacter(prefs.SelectedCharacterIndex);

@@ -332,6 +332,7 @@ namespace Content.Client.Lobby.UI
             InitializeEmoteVoices(); // WOLFGATE(EmoteVoices)
             InitializeSpeechVoice(); // WOLFGATE(Voice)
             InitializeCombatMusic(); // WOLFGATE(CombatMusic)
+            InitializePersonalFile(); // WOLFGATE(PersonalFiles)
             InitializeSizePercent(); // WOLFGATE(Humanoid): typed percentages for height and width
             InitializeBloodColour(); // WOLFGATE(BloodColour)
             InitializeBloodChemistry(); // WOLFGATE(BloodChemistry)
@@ -1440,7 +1441,7 @@ namespace Content.Client.Lobby.UI
         /// </summary>
         public void SetProfile(HumanoidCharacterProfile? profile, int? slot)
         {
-            PersonalFileDraft = null; // WOLFGATE(PersonalFiles): it belongs to the character being left
+            ForgetPersonalFile(); // WOLFGATE(PersonalFiles): it belongs to the character being left
             CloseVoiceColor(); // WOLFGATE(ChatFormatting): an open picker belongs to the character being left
             ForgetVisor(); // WOLFGATE(RaceProtogen): a visor that was switched off is that character's too
             Profile = profile?.Clone();
@@ -1500,6 +1501,7 @@ namespace Content.Client.Lobby.UI
             RefreshSavedItems(); // Mono
             RefreshCreatorTabs(); // WOLFGATE(Intimacy): reflect saved item tab changes
             ReloadPreview();
+            OpenPersonalFile(); // WOLFGATE(PersonalFiles): after the doll, which is the photo on the preview
 
             if (Profile != null)
             {
@@ -2111,6 +2113,7 @@ namespace Content.Client.Lobby.UI
             CloseHeadshotWindow(); // WOLFGATE(Headshot)
             CloseCyborgDescriptionWindow(); // WOLFGATE(Cyborgs)
             DisposeCombatMusic(); // WOLFGATE(CombatMusic): stop any preview
+            DisposePersonalFile(); // WOLFGATE(PersonalFiles)
             CloseCustomMarkings(); // WOLFGATE(CustomMarkings)
             DisposeMarkingGlow(); // WOLFGATE(MarkingGlow): drop the cvar subscription
 
