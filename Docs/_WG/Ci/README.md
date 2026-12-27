@@ -18,6 +18,10 @@ Repository tooling run by GitHub Actions; nothing in game.
   publish workflow does. A player's log names the methods in a stack trace but has no file or line numbers. The
   `.pdb` files give the file and line range of a named method, not the line that threw. A dev server's own client
   download keeps its `.pdb` files.
+- `actions_discord_main_red.py` posts to Discord when a Build & Test Debug run on `main` fails, with the failed
+  tests or the build errors and the commit `main` has been failing since, and once more when `main` passes again
+  (`.github/workflows/wg-main-red.yml`). It posts to the webhook in the secret `MAIN_RED_DISCORD_WEBHOOK`, or to the
+  pull request channel's when that is not set. `test_actions_discord_main_red.py` tests it.
 - `actions_discord_pr_notify.py` posts a Discord embed when a pull request is opened, reopened, marked ready, merged
   or closed (`.github/workflows/discord-pr-notify.yml`).
 - `.github/workflows/build-test-debug.yml` builds once in its `compile` job and hands the test binaries to nine
@@ -26,6 +30,10 @@ Repository tooling run by GitHub Actions; nothing in game.
   7 minutes each, with at most a third above the average test count, since memory grows with the tests a host has
   run. The `rest` shard runs every test no other shard names, so new modules always run. Rerun
   `python Tools/_WG/Ci/shards.py` and commit `shards.json` when one shard runs well past the others.
+- The Shipyard tests, which buy and check every vessel, are left out of those shards. `shard_matrix.py` adds them
+  as a tenth shard, `shipyard`, to a pull request that changes ship grids, `_WG` or entity prototypes, shipyard
+  code, or the test workflow itself; a pull request whose files can't be listed gets it too. It runs from the
+  compile job's binaries. `test_shard_matrix.py` tests the path list, and `wg-modules.yml` runs it.
 - `build_warnings.py` fails a pull request whose build gives a Wolfgate file a compiler or analyzer warning it didn't have.
   The ones left over are counted by file and code in `build_warnings.json`. Fix a new warning. The one to record is
   use of a type the engine has made obsolete while upstream's own code still needs it. After clearing old ones, take
@@ -47,6 +55,7 @@ Monolith's and Wolfgate's contributors to `Resources/Credits/GitHub.txt` and kee
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/Ci/WGLobbyScreenResetTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ci/WGLobbyScreenResetTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Ci/WGRoundMapStationTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ci/WGRoundMapStationTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Ci/WGStaleSpriteBounds.cs`](../../../Content.IntegrationTests/Tests/_WG/Ci/WGStaleSpriteBounds.cs)
 - [`Content.IntegrationTests/Tests/_WG/Ci/WGStaleSpriteBoundsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ci/WGStaleSpriteBoundsTest.cs)
@@ -55,6 +64,7 @@ Monolith's and Wolfgate's contributors to `Resources/Credits/GitHub.txt` and kee
 ### Tools
 
 - [`Tools/_WG/Ci/actions_changelogs_since_last_run.py`](../../../Tools/_WG/Ci/actions_changelogs_since_last_run.py)
+- [`Tools/_WG/Ci/actions_discord_main_red.py`](../../../Tools/_WG/Ci/actions_discord_main_red.py)
 - [`Tools/_WG/Ci/actions_discord_pr_notify.py`](../../../Tools/_WG/Ci/actions_discord_pr_notify.py)
 - [`Tools/_WG/Ci/build_warnings.json`](../../../Tools/_WG/Ci/build_warnings.json)
 - [`Tools/_WG/Ci/build_warnings.py`](../../../Tools/_WG/Ci/build_warnings.py)
@@ -63,10 +73,13 @@ Monolith's and Wolfgate's contributors to `Resources/Credits/GitHub.txt` and kee
 - [`Tools/_WG/Ci/modules.yml`](../../../Tools/_WG/Ci/modules.yml)
 - [`Tools/_WG/Ci/mpl-2.0.txt`](../../../Tools/_WG/Ci/mpl-2.0.txt)
 - [`Tools/_WG/Ci/publish_github_artifact.py`](../../../Tools/_WG/Ci/publish_github_artifact.py)
+- [`Tools/_WG/Ci/shard_matrix.py`](../../../Tools/_WG/Ci/shard_matrix.py)
 - [`Tools/_WG/Ci/shards.json`](../../../Tools/_WG/Ci/shards.json)
 - [`Tools/_WG/Ci/shards.py`](../../../Tools/_WG/Ci/shards.py)
+- [`Tools/_WG/Ci/test_actions_discord_main_red.py`](../../../Tools/_WG/Ci/test_actions_discord_main_red.py)
 - [`Tools/_WG/Ci/test_merge.py`](../../../Tools/_WG/Ci/test_merge.py)
 - [`Tools/_WG/Ci/test_modules.py`](../../../Tools/_WG/Ci/test_modules.py)
+- [`Tools/_WG/Ci/test_shard_matrix.py`](../../../Tools/_WG/Ci/test_shard_matrix.py)
 - [`Tools/_WG/Ci/validate-schema/action.yml`](../../../Tools/_WG/Ci/validate-schema/action.yml)
 
 ## Non-modular edits
@@ -76,9 +89,6 @@ Monolith's and Wolfgate's contributors to `Resources/Credits/GitHub.txt` and kee
   - Wolfgate entities sit in module folders
   - those ships are in _WG now, listed below
   - Wolfgate vessels and map prototypes sit in module folders
-- [`.github/workflows/benchmarks.yml`](../../../.github/workflows/benchmarks.yml)
-  - v4.2.2 runs on a Node version GitHub dropped
-  - GitHub drops the set-output command; outputs go in a file
 - [`.github/workflows/build-map-renderer.yml`](../../../.github/workflows/build-map-renderer.yml)
   - render only when the renderer, client drawing code or the engine changes
   - v4.2.2 runs on a Node version GitHub dropped
@@ -121,24 +131,11 @@ Monolith's and Wolfgate's contributors to `Resources/Credits/GitHub.txt` and kee
   - on pull_request_target the ref is the base branch, so every PR shared one group and cancelled the others
   - default token permissions are read-only
   - v0.5.5 runs on a Node version GitHub dropped
-- [`.github/workflows/labeler-stable.yml`](../../../.github/workflows/labeler-stable.yml)
-  - on pull_request_target the ref is the base branch, so every PR shared one group and cancelled the others
-  - default token permissions are read-only
-- [`.github/workflows/labeler-staging.yml`](../../../.github/workflows/labeler-staging.yml)
-  - on pull_request_target the ref is the base branch, so every PR shared one group and cancelled the others
-  - default token permissions are read-only
 - [`.github/workflows/labeler-untriaged.yml`](../../../.github/workflows/labeler-untriaged.yml): default token permissions are read-only
 - [`.github/workflows/nf-mapchecker.yml`](../../../.github/workflows/nf-mapchecker.yml)
   - Wolfgate entities, vessels and map prototypes, which sit in module folders
   - Wolfgate ship grids
   - v3 runs on a Node version GitHub dropped
-- [`.github/workflows/nf-shipyard-tests.yml`](../../../.github/workflows/nf-shipyard-tests.yml)
-  - Wolfgate ship grids
-  - Wolfgate vessels and entity prices, which sit in module folders
-  - run when this workflow changes
-  - main CI skips these tests, so shipyard code and test changes run them here
-  - v4.2.2 runs on a Node version GitHub dropped
-  - v4.1.0 runs on a Node version GitHub dropped
 - [`.github/workflows/no-submodule-update.yml`](../../../.github/workflows/no-submodule-update.yml)
   - rerun when labels change so an Engine Update label clears the check
   - deliberate engine bumps carry the Engine Update label
@@ -150,11 +147,6 @@ Monolith's and Wolfgate's contributors to `Resources/Credits/GitHub.txt` and kee
 - [`.github/workflows/publish-changelog.yml`](../../../.github/workflows/publish-changelog.yml)
   - re-enabled, posts the Wolfgate changelog
   - v4.2.2 runs on a Node version GitHub dropped
-- [`.github/workflows/publish-testing.yml`](../../../.github/workflows/publish-testing.yml)
-  - disabled, publish_multi_request.py has no real CDN; publish.yml's fork_id input replaces this
-  - v4.2.2 runs on a Node version GitHub dropped
-  - v4.1.0 runs on a Node version GitHub dropped
-  - was wizards-testing
 - [`.github/workflows/publish.yml`](../../../.github/workflows/publish.yml)
   - manual-only publishing
   - test merge, request id and fork id inputs
@@ -187,21 +179,28 @@ Monolith's and Wolfgate's contributors to `Resources/Credits/GitHub.txt` and kee
   - v5 runs on a Node version GitHub dropped
   - was Monolith's bot account
 - [`.github/workflows/validate-rgas.yml`](../../../.github/workflows/validate-rgas.yml)
+  - was main, staging and stable; the last two were never branches here
   - v4.2.2 runs on a Node version GitHub dropped
   - run the same validator without pulling its base image from Docker Hub
 - [`.github/workflows/validate-rsis.yml`](../../../.github/workflows/validate-rsis.yml)
+  - was main, staging and stable; the last two were never branches here
   - v4.2.2 runs on a Node version GitHub dropped
   - v3 runs on a Node version GitHub dropped
 - [`.github/workflows/validate_mapfiles.yml`](../../../.github/workflows/validate_mapfiles.yml)
+  - was main, staging and stable; the last two were never branches here
   - v4.2.2 runs on a Node version GitHub dropped
   - run the same validator without pulling its base image from Docker Hub
+- [`.github/workflows/wg-main-red.yml`](../../../.github/workflows/wg-main-red.yml): posts to Discord when a Build & Test Debug run on main fails, and once when main passes again
 - [`.github/workflows/wg-modules.yml`](../../../.github/workflows/wg-modules.yml)
   - checks the module docs and non-modular edits with Tools/_WG/Ci/modules.py (see AGENTS.md)
   - v4.2.2 runs on a Node version GitHub dropped
   - v3 runs on a Node version GitHub dropped
   - tests for modules.py's pull request check
+  - tests for which changes add the Shipyard shard to the test run
   - edits to Starlight and MPL-2.0 files need markers; runs even when the checks above failed
+  - tests for what the main-is-red alert reads from a log and posts
 - [`.github/workflows/yaml-linter.yml`](../../../.github/workflows/yaml-linter.yml)
+  - was main, staging and stable; the last two were never branches here
   - v4.2.2 runs on a Node version GitHub dropped
   - v4.1.0 runs on a Node version GitHub dropped
 - [`.gitignore`](../../../.gitignore): written by Tools/_WG/Ci/test_merge.py in a test merge build; never committed
