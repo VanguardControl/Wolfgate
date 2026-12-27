@@ -32,7 +32,6 @@ public sealed partial class VerbMenuUIController
             return dropped;
 
         var keys = WgQuickKeys();
-        var looks = _wgVerbs.LooksOf(keys);
         for (var i = 0; i < top.Quick.Length; i++)
         {
             var button = top.Quick[i];
@@ -57,15 +56,23 @@ public sealed partial class VerbMenuUIController
             if (verb == null)
             {
                 var reason = several ? "wg-verb-menu-quick-several" : "wg-verb-menu-quick-unavailable";
-                button.Display(looks[i], Loc.GetString(reason, ("action", _wgVerbs.Describe(keys[i]).Name)), null, true);
+                button.Display(_wgVerbs.LookOf(keys[i]), Loc.GetString(reason, ("action", _wgVerbs.Describe(keys[i]).Name)), null, true);
                 continue;
             }
 
             // The verb's message says more, such as why it can't be done.
             _wgAbove.Add(verb);
             var name = _wgVerbs.NameOf(verb, _wgVerbs.EntryOf(verb));
-            button.Display(looks[i], string.IsNullOrEmpty(verb.Message) ? name : $"{name}\n{verb.Message}", verb, verb.Disabled);
+            button.Display(_wgVerbs.LookOf(_wgVerbs.KeyOf(verb)), string.IsNullOrEmpty(verb.Message) ? name : $"{name}\n{verb.Message}", verb, verb.Disabled);
             button.ReadyAt = _context.WgNewRowsReadyAt;
+        }
+
+        // Told apart once every button has its verb.
+        var looks = _wgVerbs.LooksOf(_wgVerbs.ShownKeys(keys.Select((key, slot) => (key, top.Quick[slot].Verb)).ToList()));
+        for (var i = 0; i < looks.Count; i++)
+        {
+            if (!top.Quick[i].Asking)
+                top.Quick[i].SetLook(looks[i]);
         }
 
         top.SetEditing(_wgEditing);

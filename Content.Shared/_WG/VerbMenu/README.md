@@ -60,7 +60,8 @@ A verb without an entry shows under the heading of its class; one with a categor
   verbs on offer: it never guesses.
 - **No two quick buttons of a row look the same.** A button shows its entry's icon or the verb's own picture. An action
   without either, or whose icon is taken in that row, gets the icon of its heading or a spare one that goes by its key
-  (`WGVerbMenuSystem.LooksOf`). Give an entry an `icon` no other entry has.
+  (`WGVerbMenuSystem.LooksOf`). Give an entry an `icon` that doesn't look like
+  another one's at that size (`ActionIconsDiffer`). A button like Use shows the icon of the verb it stands for just then.
 - **The quick row has one height from the start.** It goes by the number of buttons: more than fit side by side stand in two
   rows.
 - **Staff actions are only offered to staff.** That goes for the window's list, and for the row a kind starts with

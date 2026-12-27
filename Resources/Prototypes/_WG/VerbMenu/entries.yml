@@ -12,7 +12,7 @@
   id: WGVerbPull
   texts: [ pulling-verb-get-data-text, pulling-verb-get-data-text-stop-pulling ]
   group: WGVerbGroupInteract
-  icon: hand-back-fist
+  icon: link
 
 - type: wgVerbEntry
   id: WGVerbPoint
@@ -39,13 +39,13 @@
   id: WGVerbUse
   verbType: ActivationVerb
   name: wg-verb-menu-entry-use
-  icon: hand-pointer
+  icon: screwdriver-wrench
 
 - type: wgVerbEntry
   id: WGVerbOpenWindow
   texts: [ ui-verb-toggle-open ]
   name: wg-verb-menu-entry-open
-  icon: table-list
+  icon: window-maximize
 
 - type: wgVerbEntry
   id: WGVerbPower
@@ -190,13 +190,13 @@
   id: WGVerbSecondChance
   texts: [ wg-admin-verbs-second-chance ]
   category: verb-categories-admin
-  icon: heart
+  icon: clover
 
 - type: wgVerbEntry
   id: WGVerbSetOutfit
   texts: [ set-outfit-verb-get-data-text ]
   category: verb-categories-debug
-  icon: vest
+  icon: hat-cowboy
 
 - type: wgVerbEntry
   id: WGVerbEntityLogs

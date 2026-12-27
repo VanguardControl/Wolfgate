@@ -90,7 +90,8 @@ public sealed class WGVerbQuickButton : ContainerButton
         SetTip(tooltip);
     }
 
-    private void SetLook(WGVerbLook look)
+    /// <summary>Changes the icon alone.</summary>
+    public void SetLook(WGVerbLook look)
     {
         if (_icon == null || look != Look)
         {

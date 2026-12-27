@@ -178,6 +178,88 @@ public sealed class WGVerbMenuTest : InteractionTest
         }
     }
 
+    /// <summary>
+    /// No two actions of the menu have icons that look alike: not the same glyph under another name, and no two from a family
+    /// that only differs in detail at the size of a button.
+    /// </summary>
+    [Test]
+    public async Task ActionIconsDiffer()
+    {
+        var families = new[]
+        {
+            new[] { "hand-pointer", "hand-point-up", "hand-point-down", "hand-point-left", "hand-point-right", "arrow-pointer" },
+            new[] { "hand", "hand-back-fist", "hand-fist", "hand-sparkles", "hand-holding" },
+            new[] { "heart", "heart-pulse", "heart-crack", "gem" },
+            new[] { "user", "user-gear", "user-shield", "user-tie", "user-secret", "user-pen" },
+            new[] { "shirt", "vest", "vest-patches" },
+            new[] { "list", "table-list", "list-ul", "list-check", "bars" },
+            new[] { "circle-question", "circle-info", "circle-dot", "compass", "cookie" },
+            new[] { "box-open", "box", "cube", "boxes-stacked" },
+            new[] { "lock", "lock-open", "unlock" },
+            new[] { "feather", "leaf" },
+            new[] { "wrench", "screwdriver-wrench", "hammer" },
+        };
+        await Client.WaitAssertion(() =>
+        {
+            var prototypes = Client.ResolveDependency<IPrototypeManager>();
+            var actions = prototypes.EnumeratePrototypes<WGVerbEntryPrototype>().Where(entry => entry.Icon != null).ToList();
+            var groups = prototypes.EnumeratePrototypes<WGVerbGroupPrototype>().Select(group => group.Icon);
+            Assert.Multiple(() =>
+            {
+                Assert.That(actions.Select(entry => WGFontAwesome.TryGetGlyph(entry.Icon!, out var glyph) ? glyph : entry.ID), Is.Unique);
+
+                // An action without an icon can get any of the others.
+                var used = actions.Select(entry => entry.Icon!).Concat(groups).Concat(WGVerbMenuSystem.SpareIcons).ToHashSet();
+                foreach (var family in families)
+                {
+                    Assert.That(family.Count(used.Contains), Is.LessThanOrEqualTo(1), string.Join(", ", family.Where(used.Contains)));
+                }
+            });
+        });
+    }
+
+    /// <summary>A button that stands for any use shows and runs the one on offer, and never looks like the button of that action.</summary>
+    [Test]
+    public async Task UseLooksLikeWhatItDoes()
+    {
+        var config = Client.ResolveDependency<IConfigurationManager>();
+        var ran = 0;
+        try
+        {
+            await Client.WaitPost(() => config.SetCVar(WGVerbMenuCVars.QuickRows, "WGVerbTargetOther=e:WGVerbPoint|e:WGVerbUse"));
+            await OpenOn(Block);
+            await Client.WaitAssertion(() =>
+            {
+                Assert.That(Top.Quick[1].Look.Glyph, Is.EqualTo("screwdriver-wrench"));
+                Verbs.AddServerVerbs(new List<Verb> { Storage() }, Verbs.OpenMenu!);
+                Assert.That(Top.Quick[1].Look.Glyph, Is.EqualTo("box-open"));
+                Assert.That(Top.Quick[1].ToolTip, Does.StartWith(WGVerbMenuSystem.Title(Loc("comp-storage-verb-open-storage"))));
+                Top.Quick[1].ReadyAt = default;
+                Press(Top.Quick[1]);
+                Assert.That(ran, Is.EqualTo(1), "The button ran something else.");
+                config.SetCVar(WGVerbMenuCVars.QuickRows, "WGVerbTargetOther=e:WGVerbUse|e:WGVerbStorage");
+            });
+
+            await OpenOn(Block);
+            await Client.WaitAssertion(() =>
+            {
+                Verbs.AddServerVerbs(new List<Verb> { Storage() }, Verbs.OpenMenu!);
+                Assert.That(Top.Quick[1].Look.Glyph, Is.EqualTo("box-open"), "The action's own button lost its icon.");
+                Assert.That(Top.Quick[0].Look, Is.Not.EqualTo(Top.Quick[1].Look));
+            });
+        }
+        finally
+        {
+            await Client.WaitPost(() =>
+            {
+                config.SetCVar(WGVerbMenuCVars.QuickRows, string.Empty);
+                Context.Close();
+            });
+        }
+
+        Verb Storage() => new ActivationVerb { Text = Loc("comp-storage-verb-open-storage"), ClientExclusive = true, Act = () => ran++ };
+    }
+
     /// <summary>The arrow keys reach the quick buttons, light them up with their tooltip, and Enter presses them.</summary>
     [Test]
     public async Task ArrowsReachTheQuickButtons()
