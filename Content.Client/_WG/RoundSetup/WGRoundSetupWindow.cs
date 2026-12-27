@@ -3,6 +3,7 @@ using System.Linq;
 using System.Numerics;
 using Content.Client.Lobby;
 using Content.Shared._WG.RoundSetup;
+using Content.Shared._WG.ShipAi;
 using Content.Shared.Roles;
 using Robust.Client.Player;
 using Robust.Client.UserInterface;
@@ -51,6 +52,7 @@ public sealed partial class WGRoundSetupWindow : DefaultWindow
         _system = _entities.System<WGRoundSetupClientSystem>();
 
         InitializeLayout();
+        InitializeCrewTalk();
 
         _system.Received += Receive;
         _preferences.OnServerDataLoaded += PreferencesLoaded;
@@ -185,13 +187,15 @@ public sealed partial class WGRoundSetupWindow : DefaultWindow
                         (!lobby.Started || lobby.AllowLateJoin);
         // Members of the crew's company join as their rank, so openings aren't theirs to pick.
         var joinsAsRank = lobby.CanJoinAsRank && lobby.CompanyId != null && lobby.CompanyId == state.OwnCompany && lobby.Scenario != WGRoundScenario.FactionShip;
-        var hasRoles = BuildBrowseRoles(content, lobby, available && !joinsAsRank);
+        // From the lobby a player spawns on the crew's ship, which a crew formed in the round may not have.
+        var noRoles = state.CanJoin && WGRoundSetupPolicy.IsFormed(lobby.Scenario) && lobby.CurrentShip == null ? "formed-no-ship-lobby" : "no-roles";
+        var hasRoles = BuildBrowseRoles(content, lobby, available && !joinsAsRank, noRoles);
         available &= hasRoles || joinsAsRank;
         if (available && live)
             content.AddChild(Description("live-join-help"));
         var disabledReason = !state.CanJoin && !live ? state.CanJoinLive ? "live-unavailable" : "disabled-join" : state.OwnLobby != null ? "disabled-own-crew" :
             lobby.MemberCount >= WGRoundSetupPolicy.MaximumMembers ? "disabled-full" :
-            lobby.Started && !lobby.AllowLateJoin ? "latejoin-closed" : "no-roles";
+            lobby.Started && !lobby.AllowLateJoin ? "latejoin-closed" : noRoles;
         if (available && NeedsJoinWarning(lobby))
             content.AddChild(JoinWarning());
         var companyMember = lobby.CompanyId != null && lobby.CompanyId == state.OwnCompany;
@@ -204,6 +208,7 @@ public sealed partial class WGRoundSetupWindow : DefaultWindow
                 { LobbyId = lobby.Id, AsRank = true, Code = _enteredCodes.GetValueOrDefault(lobby.Id) });
             content.AddChild(asRank);
         }
+        AddMessageHost(content, state, lobby);
         if (invitation)
         {
             content.AddChild(FlowRow(JoinButton(lobby, "accept-invite", () => JoinLobby(WGRoundSetupAction.AcceptInvite, lobby.Id), !available, disabledReason),
@@ -262,6 +267,7 @@ public sealed partial class WGRoundSetupWindow : DefaultWindow
             _draftTitle = lobby.Title;
             _draftDescription = lobby.Description;
         }
+        BuildCrewTalks(lobby);
         BuildInvitations(lobby, state);
         BuildRecruiting(lobby);
         BuildCrewCompany(lobby, state);
@@ -367,11 +373,13 @@ public sealed partial class WGRoundSetupWindow : DefaultWindow
 
         if (member.RankLocked)
         {
-            // Their job is their company rank; a half-typed personal title no longer applies.
-            _personalTitleDirty = false;
-            _body.AddChild(Heading("personal-job"));
-            _body.AddChild(Row(WGRoundSetupCrewRow.JobIcon(member.Job, member.RankId), PlainDescription(Text("company-rank-locked", ("rank", member.Title), ("job", JobName(member.Job))))));
+            BuildRankJob(state, lobby, member);
             BuildJobLoadout(lobby, member);
+            // A rank is its own title, so a half-typed personal one no longer applies.
+            if (lobby.Host == member.UserId && member.Job == WGShipAiRules.Job)
+                BuildPersonalTitle(lobby, member);
+            else
+                _personalTitleDirty = false;
             return;
         }
         if (lobby.Host == member.UserId || member.RoleId == null)

@@ -261,7 +261,8 @@ public sealed class ContractCallInTest
             var central = ContractFlowTest.Station(server, map, Vector2.Zero, "Frontier");
             sevastopol = ContractFlowTest.Station(server, map, new Vector2(4000f, 0f), "Sevastopol");
             board = entMan.SpawnAttachedTo("WGContractBoard", new EntityCoordinates(ContractFlowTest.Largest(server, central), 4.5f, 4.5f));
-            vendor = entMan.SpawnAttachedTo("WGContractBoard", new EntityCoordinates(ContractFlowTest.Largest(server, sevastopol), 4.5f, 4.5f));
+            // Not a second board: offers are posted from whichever station's board is found first.
+            vendor = entMan.SpawnAttachedTo("VendingMachineCuddlyCritterVend", new EntityCoordinates(ContractFlowTest.Largest(server, sevastopol), 4.5f, 4.5f));
             mob = entMan.SpawnAttachedTo("MobHuman", new EntityCoordinates(ContractFlowTest.Largest(server, sevastopol), 2.5f, 2.5f));
             var minds = entMan.System<SharedMindSystem>();
             var mind = minds.CreateMind(pair.Player!.UserId, "Test Shopper");
@@ -432,6 +433,15 @@ public sealed class ContractCallInTest
             entMan.GetComponent<WGContractChitComponent>(card).Holder = stranger;
             Assert.That(services.Quote(vendor, mob, WGShipServiceKind.Vending, 1000), Is.EqualTo(1000), "A card worked for someone it isn't made out to.");
             entMan.GetComponent<WGContractChitComponent>(card).Holder = holder;
+
+            // On a sale day the card goes on top, which beats the fifth off of a chit held beside it.
+            contracts.SetSaleDay(Contractor);
+            var saleDiscount = server.ProtoMan.Index<WGContractStandingPrototype>("WGContractStanding").SaleDiscount;
+            var spare = entMan.SpawnAttachedTo("WGContractChitSevastopol", entMan.GetComponent<TransformComponent>(mob).Coordinates);
+            Assert.That(hands.TryPickupAnyHand(mob, spare), Is.True);
+            Assert.That(services.Quote(vendor, mob, WGShipServiceKind.Vending, 1000), Is.EqualTo((int) Math.Round(900 * (1 - saleDiscount))),
+                "A chit held beside a loyalty card raised the price.");
+            entMan.DeleteEntity(spare);
 
             // A drydock note covers drydock work anywhere, free up to its cap.
             var note = entMan.SpawnAttachedTo("WGContractNoteDrydock", entMan.GetComponent<TransformComponent>(mob).Coordinates);

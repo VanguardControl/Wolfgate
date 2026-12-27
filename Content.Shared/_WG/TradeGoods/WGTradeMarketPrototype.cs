@@ -110,7 +110,7 @@ public sealed partial class WGTradeMarketPrototype : IPrototype
     [DataField]
     public float MaterialBoost = 0.5f;
 
-    /// <summary>Spesos of materials each extra crate takes.</summary>
+    /// <summary>Thalers of materials each extra crate takes.</summary>
     [DataField]
     public float MaterialCrateValue = 1000f;
 
@@ -150,6 +150,10 @@ public sealed partial class WGTradeMarketPrototype : IPrototype
     [DataField]
     public float ScarceLevel = 0.3f;
 
+    /// <summary>Level up to which a station that ran scarce of a good keeps taking crates of it, and keeps them off its vendors.</summary>
+    [DataField]
+    public float RefillLevel = 0.5f;
+
     /// <summary>Level a reported shortage has to recover to before it ends.</summary>
     [DataField]
     public float ShortageClearLevel = 0.45f;
@@ -166,7 +170,7 @@ public sealed partial class WGTradeMarketPrototype : IPrototype
     [DataField]
     public int FreightCrateStock = 25;
 
-    /// <summary>Spesos of one material a station holds at normal prices.</summary>
+    /// <summary>Thalers of one material a station holds at normal prices.</summary>
     [DataField]
     public float MaterialStockTarget = 10000f;
 
@@ -177,6 +181,13 @@ public sealed partial class WGTradeMarketPrototype : IPrototype
     /// <summary>Share of the materials sold at a faction station's pallets that the faction keeps for its ship vouchers.</summary>
     [DataField]
     public float FactionStockShare = 0.5f;
+
+    /// <summary>
+    /// Goods a faction keeps its share of besides <see cref="MaterialGoods"/>. Pallets pay the same for them however much a
+    /// station holds.
+    /// </summary>
+    [DataField]
+    public List<EntProtoId> FactionStockGoods = new();
 
     /// <summary>What an ore counts as in a faction's stock, unit for unit, since no voucher is made of ore.</summary>
     [DataField]
@@ -312,7 +323,7 @@ public sealed partial class WGTradeMarketPrototype : IPrototype
     [DataField]
     public TimeSpan RaidWindow = TimeSpan.FromMinutes(15);
 
-    /// <summary>Spesos split between the ships that break a blockade attempt by traffic.</summary>
+    /// <summary>Thalers split between the ships that break a blockade attempt by traffic.</summary>
     [DataField]
     public int ReliefBounty = 6000;
 

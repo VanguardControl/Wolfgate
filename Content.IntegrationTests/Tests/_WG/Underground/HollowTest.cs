@@ -504,6 +504,7 @@ public sealed class HollowTest
             var diverted = LoadFreight();
             var transit = contracts.PostOffer("WGContractHollowLostTransit")!;
             Assert.That(transit, Is.Not.Null);
+            Assert.That(contracts.View(transit).Map?.Route, Has.Count.EqualTo(1), "The ledger's chart leaves out freight work (report 2617).");
             Assert.That(contracts.ForceAccept(lead, transit.Id, board), Is.True);
             var wrongRun = em.SpawnAttachedTo(null, map.GridCoords);
             em.EnsureComponent<WGTradeOriginComponent>(wrongRun).Run = "different";
@@ -549,6 +550,8 @@ public sealed class HollowTest
             var stores = em.System<StoreSystem>();
             var stock = stores.GetAvailableListings(partner, original, syndie).ToList();
             Assert.That(stock.Count, Is.GreaterThan(16));
+            // Only this market sells the boarding tube. It rotates and needs standing like the rest.
+            stock.Add(store.FullListingsCatalog.Single(l => l.ID == "WGHollowBoardingTube"));
             const string translator = "UplinkUndergroundCodespeakTranslatorImplanter";
             var implant = stores.GetAvailableListings(partner, window, store).Single(l => l.ID == translator);
             Assert.That(implant.OriginalCost["Telecrystal"], Is.EqualTo(FixedPoint2.New(10)));

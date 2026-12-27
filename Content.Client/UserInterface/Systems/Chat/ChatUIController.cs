@@ -544,6 +544,7 @@ public sealed partial class ChatUIController : UIController
         CanSendChannels |= ChatSelectChannel.OOC;
         CanSendChannels |= ChatSelectChannel.LOOC;
         FilterableChannels |= ChatChannel.OOC;
+        FilterableChannels |= ChatChannel.DiscordOOC; // WOLFGATE(ChatTabs)
         FilterableChannels |= ChatChannel.LOOC;
         FilterableChannels |= ChatChannel.SubtleOOC; // WOLFGATE(Subtle)
 
@@ -691,7 +692,7 @@ public sealed partial class ChatUIController : UIController
 
         foreach (var (ent, bubs) in _activeSpeechBubbles)
         {
-            if (EntityManager.Deleted(ent))
+            if (EntityManager.Deleted(ent) || EntityManager.System<Content.Client._WG.GhostHide.WGGhostHideSystem>().Hides(ent)) // WOLFGATE(GhostHide): the player hid them since they spoke
             {
                 SetBubbles(bubs, false);
                 continue;
@@ -930,6 +931,13 @@ public sealed partial class ChatUIController : UIController
                 msg.WrappedMessage = SharedChatSystem.InjectTagInsideTag(msg, "Name", "color", GetNameColor(SharedChatSystem.GetStringInsideTag(msg, "Name")));
         }
 
+        // WOLFGATE(ChatFormatting) START: emotes and subtles colour the name as speech does; the wrap tags only proper names
+        if (_chatNameColorsEnabled
+            && (msg.Channel == ChatChannel.Emotes || msg.Channel == ChatChannel.Subtle)
+            && SharedChatSystem.GetStringInsideTag(msg, "Name") is { Length: > 0 } emoter)
+            msg.WrappedMessage = SharedChatSystem.InjectTagInsideTag(msg, "Name", "color", GetNameColor(emoter));
+        // WOLFGATE END
+
         // WOLFGATE(WolfChem) START: chat seen through the local player's high, before tags split the message text
         if (_ent.EntitySysManager.TryGetEntitySystem<Content.Client._WG.WolfChem.Narcotics.WGDrugChatSystem>(out var drugChat))
             drugChat.Distort(msg);
@@ -958,6 +966,9 @@ public sealed partial class ChatUIController : UIController
         WgApplyFilters(msg);
         // WOLFGATE END
         WgOnHighlights(msg, wgBeforeHighlights); // WOLFGATE(Notifications): sound and window flash on a highlight
+        WgAddMuteLink(msg); // WOLFGATE(ChatTabs): a mute button after an automated speaker's line
+
+        WgTakePortrait(msg); // WOLFGATE(ChatPortraits): asks for the speaker's headshot
 
         // Log all incoming chat to repopulate when filter is un-toggled
         if (!msg.HideChat)

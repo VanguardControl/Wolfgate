@@ -225,6 +225,10 @@ public sealed partial class MarketSystem
         if (market.MarketDataList.FirstOrDefault(entry => entry.Prototype == good) is { } stock)
             market.MarketDataList.Upsert(good, -Math.Min(units, stock.Quantity), stock.Price);
 
+        // Only the goods on the curve are paid by how much a station holds.
+        if (!_tradeMarket.Profile(null).MaterialGoods.Contains(good))
+            return;
+
         var lag = EnsureComp<WGMaterialPriceLagComponent>(station);
         lag.Kept[good] = lag.Kept.GetValueOrDefault(good) + units;
     }
@@ -329,7 +333,7 @@ public sealed partial class MarketSystem
     }
 
     /// <summary>
-    /// An industry works some spesos' worth of materials out of a station's stock, the first listed first, and returns the
+    /// An industry works some thalers' worth of materials out of a station's stock, the first listed first, and returns the
     /// share it found. It isn't a trade, so it moves prices at once.
     /// </summary>
     public float WgDraw(EntityUid grid, List<EntProtoId> materials, float value)

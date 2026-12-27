@@ -60,6 +60,10 @@ public sealed class WGContractView
     /// <summary>Why it cannot be accepted, if it cannot.</summary>
     public string? Locked;
 
+    /// <summary>For a finished ship combat contract: the pay the viewer may still hand back, and the repairs it buys. 0 for none.</summary>
+    public int RepairPay;
+    public int RepairValue;
+
     /// <summary>Who holds it, for a contract a crewmate took.</summary>
     public string? Holder;
 
@@ -133,6 +137,12 @@ public sealed class WGContractView
 
     /// <summary>Favours the viewer holds with its contractor, to spend on it.</summary>
     public int Favours;
+
+    /// <summary>
+    /// Whether it is held for the viewer or their crew for a few minutes: a chain's next step, a private lead, or an offer
+    /// a favour or call-in keeps for them. Listed first and past every filter.
+    /// </summary>
+    public bool Reserved;
 
     /// <summary>Whether a favour may not swap it, as for an admin's event offer.</summary>
     public bool NoSwap;
@@ -394,6 +404,9 @@ public enum WGContractFavour : byte
 
     /// <summary>Turns into standing with another contractor.</summary>
     Word,
+
+    /// <summary>Not a favour, and costs none: hands a finished contract's pay back for repairs.</summary>
+    Repairs,
 }
 
 /// <summary>Spends a favour on a contract by <c>Id</c>, or a <see cref="WGContractFavour.Word"/> from <c>Contractor</c> to <c>Target</c>.</summary>

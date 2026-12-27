@@ -13,7 +13,7 @@ Tea, coffee and cocoa are brewed in a kettle on the hob, and a cup brewed with c
 - Only a **kettle** brews. A cooking pot, a mug or a beaker of hot water won't make tea, however long you wait. Fill the kettle with water from any jug, glass or sink, set it on a lit hob, and wait for it to boil. A hearth stove, an electric range or a folding camp stove all do nicely.
 - Drop in leaves, beans, berries or herbs, and they steep in a little while. Or pour in some tea powder from a pouch, or measure it out with a teaspoon. Powder steeps as soon as the water is boiling. A little powder goes a long way: a whole pouch is far more than one kettle can take, and whatever the water can't use just sits at the bottom. Leave a little room for it, too; a kettle filled to the brim has no room left for powder.
 - While leaves, beans or berries are steeping, alt-click the hearth, choose **Tend the hearth** and press **Steep the kettle** to dunk them yourself. A ring closes on the kettle's gold rim again and again; click each time the two meet. Dunked in good time, the brew draws faster and there's more of it in the pot.
-- When it's ready, use any cup, mug or glass on the kettle to pour yourself some, whether the kettle is on the hob or in your hand. You can also take the kettle off the hob and pour from it. Leave it on the heat until the powder has finished steeping, though; it won't pour while there's still tea to come.
+- When it's ready, use any cup, mug or glass on the kettle to pour yourself some, whether the kettle is on the hob or in your hand. You can also take the kettle off the hob and pour from it. Leave it on the heat until the powder has finished steeping, though; pour early and you get plain water with your tea, while the powder stays in the kettle.
 - You don't need a **teapot**, but it's a lovely way to serve. It holds enough for a few cups, so you can carry the pot to the table and pour for everyone.
 - A brew never spoils on the heat, so there's no rush.
 
@@ -34,6 +34,7 @@ Tea, coffee and cocoa are brewed in a kettle on the hob, and a cup brewed with c
 - **Aloe tea**, from aloe: **mending**, as bruises, cuts and burns slowly heal.
 - **Lingzhi tea**, from lingzhi mushrooms: **steeled**, so blows take less out of you.
 - **Shore sage tea**, from shore sage gathered on the worlds: **breathing easy**, as breathlessness eases and the lungs mend.
+- **Caravan tea**, a Tajaran brew: a little **steady at the helm**, half as strong as black tea. Dry nettles, ambrosia, a healing herb or shore sage in the oven, and drop one bundle in a boiling kettle with 85 units of water. Leave it on the hob until the herbs have steeped. Then take the kettle off and pour in 25 units of milk and 2 of salt, in either order. That makes four cups, and nothing in it hurts a Tajaran.
 
 Decaf, Yorkshire and other novelty pouches brew their own drinks, which taste lovely but do nothing more. Tea and coffee from a dispenser or a vending machine will do for a quick drink, but only a kettle brew does you good.
 

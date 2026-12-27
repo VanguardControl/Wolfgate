@@ -52,7 +52,8 @@ Merak have one each (`road_dressing.yml`).
 A network's `tunnels` (`WGPlanetPoiSystem.Tunnels`) wall one or two straight stretches of road in the world's rock and roof
 them over: dark, with webs and bones along the edges and lurkers inside (`tunnels.yml`: giant spiders and the world's
 risen wreck crew). A tunnel keeps off the sites and clear of bends and junctions, and a footpath meeting the road
-inside one leaves a gap in its wall. Every road world has them.
+inside one leaves a gap in its wall. Every road world has them; where no clear stretch is `minLength` long, one half as
+long will do.
 
 A table's `wrecks` (`WGPlanetPoiSystem.Wrecks`, themes in `wrecks.yml`) crash a few vessels off the roads, torn open
 and reclaimed by the world, with its wildlife and what's left of the crew inside: spacers dressed for that world who
@@ -235,5 +236,6 @@ outside and the gas station has none; their traders only breathe, which takes mo
 ## Non-modular edits
 
 - [`Content.Server/Zombies/ZombieSystem.cs`](../../Zombies/ZombieSystem.cs): an inert zombie's kills do not rise
+- [`Resources/Prototypes/_Goobstation/Entities/Objects/Weapons/Guns/Battery/magfed_lasers.yml`](../../../Resources/Prototypes/_Goobstation/Entities/Objects/Weapons/Guns/Battery/magfed_lasers.yml): temple loot, and nothing else in the game supplies its cell
 
 <!-- WOLFGATE-GENERATED END -->

@@ -22,7 +22,7 @@ public sealed partial class WGChassisPanelWindow
     private Dictionary<string, WolfmedSyntheticHudLinePrototype>? _linesByText;
 
     /// <summary>Lets the label take the mouse so its tooltip can show.</summary>
-    private static void Hoverable(Control control) => control.MouseFilter = Control.MouseFilterMode.Pass;
+    internal static void Hoverable(Control control) => control.MouseFilter = Control.MouseFilterMode.Pass;
 
     private void InitTips()
     {
@@ -32,6 +32,7 @@ public sealed partial class WGChassisPanelWindow
         RebootButton.ToolTip = Wrap(Loc.GetString("wg-chassis-ui-tip-reboot"));
         OverclockButton.ToolTip = Wrap(Loc.GetString("wg-chassis-ui-tip-overclock-off"));
         MuteSoftwareButton.ToolTip = Wrap(Loc.GetString("wg-chassis-ui-tip-mute-software-off"));
+        MuteBatteryButton.ToolTip = Wrap(Loc.GetString("wg-chassis-ui-tip-mute-battery"));
     }
 
     private void UpdateControlTips(WGChassisPanelState state)
