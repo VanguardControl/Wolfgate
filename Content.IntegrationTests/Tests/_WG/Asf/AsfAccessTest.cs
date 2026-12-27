@@ -31,7 +31,8 @@ public sealed class AsfAccessTest
 
     private static readonly EntProtoId ShipyardConsole = "WGAsfComputerShipyard";
     private static readonly EntProtoId RecordsConsole = "ComputerStationRecords";
-    private static readonly ProtoId<GameMapPrototype> LanternPost = "WGAsfLantern";
+    // A plain string: the YAML linter does not know game maps as a prototype kind.
+    private const string LanternPost = "WGAsfLantern";
 
     [Test]
     public async Task AsfRolesOpenTheirLocks()
@@ -85,7 +86,7 @@ public sealed class AsfAccessTest
 
         await server.WaitAssertion(() =>
         {
-            var config = prototypes.Index(LanternPost).Stations["WGAsfLantern"];
+            var config = prototypes.Index<GameMapPrototype>(LanternPost).Stations[LanternPost];
             var station = entities.System<StationSystem>().InitializeNewStation(config, [map.Grid.Owner]);
             var console = entities.SpawnAttachedTo(RecordsConsole, map.GridCoords);
 
