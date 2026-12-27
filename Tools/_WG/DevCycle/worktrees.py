@@ -13,11 +13,12 @@ submodule, and nothing has touched it for a day.
 
 Needs the GitHub CLI (gh). A removed worktree's build output goes with it; its branch and its commits stay.
 
-Nothing is ever removed by force. A worktree is first moved aside to <its folder>.removing, where no session that
-knows it by its path can write to it. It is removed only if no process is still inside it: Windows refuses the
-move itself in that case, and elsewhere this looks through /proc and keeps the worktree if it finds a process
-there or can't look. It is checked there for the last time and put back if anything has appeared in it. Git itself
-refuses a worktree with a modified or untracked file, and this asks it to look past any setting that hides files.
+Nothing is ever removed by force, and nothing is removed except on Windows. There a worktree is first moved aside
+to a folder name no other session can guess. Windows refuses to move a folder that a process is inside or holds a
+file of, so a move that succeeds shows nothing was writing to it, and afterwards nothing can reach it. It is
+checked there for the last time and put back if anything has appeared in it. Git itself refuses a worktree with a
+modified or untracked file, and this asks it to look past any setting that hides files. On other systems a process
+inside a folder keeps writing after it is moved, so this lists the worktrees and keeps them all.
 
 A worktree with a checked-out submodule is kept: the submodule's stashes and local branches live inside the
 worktree's own git folder and would go with it. Remove such a worktree by hand once the submodule holds nothing
@@ -29,6 +30,7 @@ import argparse
 import json
 import os
 import re
+import secrets
 import subprocess
 import sys
 import time
@@ -42,6 +44,10 @@ REFLOG_TIME = re.compile(r"> (\d+) [+-]\d{4}\t")
 # A user's settings can hide untracked files, and a submodule's changes, from git status and from git worktree
 # remove's own check. This overrides them.
 SEE_ALL = ("-c", "status.showUntrackedFiles=all")
+# Removal needs proof that no process is still inside a worktree. Only Windows gives it, by refusing to move a
+# folder that is in use; elsewhere a process inside keeps writing after the move, and this can't see every process.
+WINDOWS = os.name == "nt"
+NOT_HERE = "kept on this system: only Windows can show that no process is still inside a worktree"
 
 
 @dataclass
@@ -143,26 +149,23 @@ def reason_to_keep(tree: Worktree, current: Path, main: Path, idle_hours: float)
         return f"last commit or checkout {tree.idle_hours:.0f} h ago"
     if tree.dirty:
         return "uncommitted files" if tree.dirty > 0 else "git status failed"
-    return ""
+    return "" if WINDOWS else NOT_HERE
 
 
 def remove(tree: Worktree) -> str:
     """Removes a clean worktree, never by force; returns why it was kept, or nothing."""
-    # Taken out of reach first. Once it is moved aside, a session that knows the worktree by its path can no longer
-    # write to it, and a folder some process is still inside can't be moved at all. Only then is it looked at for
-    # the last time, so nothing can be written between that look and the removal.
-    aside = tree.path.with_name(tree.path.name + ".removing")
-    if aside.exists():
-        return f"{aside} is in the way"
+    if not WINDOWS:
+        return NOT_HERE
+    # Taken out of reach first. Windows refuses to move a folder that a process is inside or holds a file of, so a
+    # move that succeeds shows no writer was in it, and the name it moves to is one no other session can guess.
+    # Only then is it looked at for the last time, so nothing can be written between that look and the removal.
+    aside = tree.path.with_name(f"{tree.path.name}.removing-{secrets.token_hex(8)}")
     code, out = run("git", "worktree", "move", str(tree.path), str(aside))
     if code != 0:
         return "in use, or it could not be moved aside: " + last_line(out)
     moved = Worktree(aside)
     count_dirty(moved)
-    why = still_inside(aside)
-    if why:
-        pass
-    elif moved.dirty:
+    if moved.dirty:
         why = "files appeared in it since it was listed" if moved.dirty > 0 else "git status failed"
     else:
         # Git checks once more as it removes, and refuses a worktree with modified or untracked files.
@@ -172,36 +175,6 @@ def remove(tree: Worktree) -> str:
         why = last_line(out)
     code, out = run("git", "worktree", "move", str(aside), str(tree.path))
     return why if code == 0 else f"{why}; it could not be moved back and is now at {aside}"
-
-
-def still_inside(folder: Path, windows: bool = os.name == "nt", proc: Path = Path("/proc")) -> str:
-    """Why a moved worktree can't be taken as out of every writer's reach; nothing when it can."""
-    if windows:
-        # Windows refuses to move a folder that a process is inside or holds a file of, so the move was the proof.
-        return ""
-    # Elsewhere a process that was already inside stays inside after the move, and can still write by a relative
-    # path. Each process's working directory, root and open files say whether one is.
-    if not proc.is_dir():
-        return "this system can't show whether a process is still inside it"
-    inside = str(folder.resolve())
-    for entry in proc.iterdir():
-        if not entry.name.isdigit():
-            continue
-        links = [entry / "cwd", entry / "root"]
-        try:
-            links += list((entry / "fd").iterdir())
-        except OSError:
-            pass
-        for link in links:
-            try:
-                where = os.readlink(link)
-            except OSError:
-                # Another user's process, or one that has ended.
-                continue
-            if where == inside or where.startswith(inside + "/"):
-                return f"process {entry.name} is still inside it"
-    return ""
-
 
 def last_line(out: str) -> str:
     return (out.strip().splitlines() or ["git gave no message"])[-1]
