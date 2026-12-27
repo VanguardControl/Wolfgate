@@ -7,8 +7,11 @@
                 <Label Text="{Loc 'ui-options-wg-interface'}" StyleClasses="LabelKeyText"/>
                 <ui:OptionDropDown Name="DropDownWolfgateStyle" Title="{Loc 'ui-options-wg-ui-style'}" />
                 <CheckBox Name="WindowPopoutCheckBox" Text="{Loc 'ui-options-wg-window-popout'}" />
+                <ui:OptionDropDown Name="VerbMenuStyleDropDown" Title="{Loc 'ui-options-wg-verb-menu-style'}" ToolTip="{Loc 'ui-options-wg-verb-menu-style-tooltip'}" MouseFilter="Pass" />
+                <CheckBox Name="VerbMenuSearchCheckBox" Text="{Loc 'ui-options-wg-verb-menu-search'}" ToolTip="{Loc 'ui-options-wg-verb-menu-search-tooltip'}" />
+                <CheckBox Name="VerbMenuQuickCheckBox" Text="{Loc 'ui-options-wg-verb-menu-quick-buttons'}" ToolTip="{Loc 'ui-options-wg-verb-menu-quick-buttons-tooltip'}" />
+                <CheckBox Name="VerbMenuHeaderCheckBox" Text="{Loc 'ui-options-wg-verb-menu-header'}" ToolTip="{Loc 'ui-options-wg-verb-menu-header-tooltip'}" />
                 <Button Name="VerbMenuQuickButton" Text="{Loc 'ui-options-wg-verb-menu-quick'}" ToolTip="{Loc 'ui-options-wg-verb-menu-quick-tooltip'}" HorizontalAlignment="Left" />
-                <CheckBox Name="VerbMenuCompactCheckBox" Text="{Loc 'ui-options-wg-verb-menu-compact'}" ToolTip="{Loc 'ui-options-wg-verb-menu-compact-tooltip'}" />
                 <CheckBox Name="DetailedExamineCheckBox" Text="{Loc 'ui-options-detailed-examine'}" />
                 <CheckBox Name="ShowNewbieTagCheckBox" Text="{Loc 'wg-newbie-option-show-tag'}" />
                 <CheckBox Name="HideRoundEndNameCheckBox" Text="{Loc 'wg-round-end-name-option'}" ToolTip="{Loc 'wg-round-end-name-option-tooltip'}" />

@@ -15,6 +15,7 @@ using Content.Shared._WG.CCVar;
 using Content.Shared._WG.VerbMenu;
 using Content.Shared.Hands.Components;
 using Content.Shared.Input;
+using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Storage;
 using Content.Shared.Verbs;
 using Robust.Client.Graphics;
@@ -556,7 +557,7 @@ public sealed class WGVerbMenuTest : InteractionTest
     }
     /// <summary>
     /// Every row reaches the right edge of its list, or the scrollbar, with its arrow there and its text on the left: in the
-    /// menu, a submenu, the compact menu and the list of things.
+    /// menu, a submenu, the menu with only its search and the list of things.
     /// </summary>
     [Test]
     public async Task RowsFillTheMenu()
@@ -582,7 +583,7 @@ public sealed class WGVerbMenuTest : InteractionTest
                 {
                     await Client.WaitPost(() =>
                     {
-                        config.SetCVar(WGVerbMenuCVars.Compact, compact);
+                        SetParts(new WGVerbMenuParts(false, true, !compact, !compact));
                         Verbs.OpenVerbMenu(human);
 
                         // Enough to scroll, and a submenu with a short and a long row.
@@ -606,7 +607,7 @@ public sealed class WGVerbMenuTest : InteractionTest
 
                 await Client.WaitPost(() =>
                 {
-                    config.SetCVar(WGVerbMenuCVars.Compact, false);
+                    SetParts(AllParts);
                     List.OpenRootMenu(things.Select(thing => CEntMan.GetEntity(thing)).ToList());
                 });
                 await RunTicks(5);
@@ -621,7 +622,7 @@ public sealed class WGVerbMenuTest : InteractionTest
         {
             await Client.WaitPost(() =>
             {
-                config.SetCVar(WGVerbMenuCVars.Compact, false);
+                SetParts(AllParts);
                 config.SetCVar(WolfgateCVars.UiStyle, style);
                 config.SetCVar(CVars.DisplayUIScale, scale);
                 Context.Close();
@@ -646,6 +647,293 @@ public sealed class WGVerbMenuTest : InteractionTest
                 if (arrow is { Visible: true })
                     Assert.That(arrow.GlobalPosition.X + arrow.Width, Is.EqualTo(element.GlobalPosition.X + element.Width).Within(6f), $"The arrow isn't at the edge {where}");
             }
+        }
+    }
+
+    private static readonly WGVerbMenuParts AllParts = new(false, true, true, true);
+
+    /// <summary>Puts the menu's settings, on the client's thread. Put them back after: the client is pooled.</summary>
+    private void SetParts(WGVerbMenuParts parts)
+    {
+        var config = Client.ResolveDependency<IConfigurationManager>();
+        config.SetCVar(WGVerbMenuCVars.Classic, parts.Classic);
+        config.SetCVar(WGVerbMenuCVars.Search, parts.Search);
+        config.SetCVar(WGVerbMenuCVars.QuickButtons, parts.Quick);
+        config.SetCVar(WGVerbMenuCVars.Header, parts.Header);
+    }
+
+    private Task ResetParts()
+    {
+        return Client.WaitPost(() =>
+        {
+            Context.Close();
+            SetParts(AllParts);
+        });
+    }
+
+    /// <summary>
+    /// The classic menu has nothing of the new one: one row for each verb and top category in the verbs' own order, filled
+    /// again with the server's verbs, and a click runs a verb at once.
+    /// </summary>
+    [Test]
+    public async Task ClassicIsTheOldMenu()
+    {
+        var ran = 0;
+        try
+        {
+            await Client.WaitPost(() => SetParts(AllParts with { Classic = true }));
+            await OpenOnHuman();
+            await Client.WaitAssertion(() =>
+            {
+                var menu = Verbs.OpenMenu!;
+                CheckRows(menu);
+                var before = menu.MenuBody.Children.First();
+                Verbs.AddServerVerbs(new List<Verb>
+                {
+                    Late("late zebra", act: () => ran++),
+                    new InteractionVerb { Text = "late interaction" },
+                    Late("late insert", VerbCategory.Insert),
+                    Late("other insert", VerbCategory.Insert),
+                }, menu);
+                Assert.That(before.Disposed, "The rows weren't made again.");
+                CheckRows(menu);
+
+                var insert = Opener("late insert");
+                Assert.That(insert.SubMenu!.MenuBody.ChildCount, Is.EqualTo(2));
+                Assert.That(insert.SubMenu.Top.ChildCount, Is.Zero);
+                Assert.That(Verbs.WgPressKey(Keyboard.Key.Tab), Is.False, "Tab was taken.");
+                Assert.That(Verbs.WgPressKey(Keyboard.Key.Down), Is.False, "An arrow key was taken.");
+            });
+
+            // Nothing is set wider or pinned once it is laid out.
+            await RunTicks(5);
+            await Client.WaitAssertion(() =>
+            {
+                var menu = Verbs.OpenMenu!;
+                Assert.That(menu.MenuBody.Children.OfType<ContextMenuElement>().All(row => !row.HorizontalExpand && row.WgReadyAt == default));
+                Press(Row(menu.MenuBody, "late zebra"));
+                Assert.That(ran, Is.EqualTo(1));
+                Assert.That(Verbs.OpenMenu, Is.Null);
+            });
+
+            // The new one is back with nothing left over.
+            await Client.WaitPost(() => SetParts(AllParts));
+            await OpenOnHuman();
+            await Client.WaitAssertion(() =>
+            {
+                Assert.That(Top.Search.VisibleInTree && Top.Gear.VisibleInTree);
+                Assert.That(Verbs.OpenMenu!.MenuBody.Children.OfType<WGVerbMenuHeading>(), Is.Not.Empty);
+            });
+        }
+        finally
+        {
+            await ResetParts();
+        }
+
+        void CheckRows(ContextMenuPopup menu)
+        {
+            var extras = Verbs.ExtraCategories.Select(category => category.Text).ToList();
+            var categories = new HashSet<string>();
+            var expected = new List<string>();
+            foreach (var verb in Verbs.CurrentVerbs)
+            {
+                if (verb.Category == null)
+                {
+                    expected.Add("verb " + verb.Text);
+                    continue;
+                }
+
+                var root = verb.Category;
+                while (root.Parent != null)
+                    root = root.Parent;
+                if (!extras.Contains(root.Text) && categories.Add(root.Text))
+                    expected.Add("category");
+            }
+
+            expected.AddRange(extras.Where(categories.Add).Select(_ => "category"));
+            Assert.That(menu.Top.ChildCount, Is.Zero, "Something stands above the list.");
+            Assert.That(menu.MenuBody.Children.Select(row => row is VerbMenuElement element
+                ? element.Verb is { } verb ? "verb " + verb.Text : "category"
+                : row.GetType().Name), Is.EqualTo(expected));
+        }
+    }
+
+    /// <summary>With the classic menu, the list of things has no search, and Ctrl and a click pulls an item and closes the list.</summary>
+    [Test]
+    public async Task ClassicPullsWithCtrl()
+    {
+        var bar = await SpawnTarget("Crowbar");
+        var system = Client.System<Content.Client.Verbs.VerbSystem>();
+        var visibility = system.Visibility;
+        try
+        {
+            await Client.WaitAssertion(() =>
+            {
+                SetParts(AllParts with { Classic = true });
+                system.Visibility = MenuVisibility.NoFov;
+                List.OpenRootMenu(new List<EntityUid> { CEntMan.GetEntity(bar) });
+                Type(Keyboard.Key.Tab);
+                Assert.That(ListSearch, Is.Null, "The classic list has a search.");
+                Pick(bar);
+                Assert.That(Context.RootMenu.Visible, Is.False, "The list stayed open.");
+            });
+            await RunTicks(15);
+            await Server.WaitAssertion(() =>
+            {
+                Assert.That(HandSys.IsHolding(SPlayer, SEntMan.GetEntity(bar)), Is.False, "The click picked it up.");
+                Assert.That(SEntMan.GetComponent<PullerComponent>(SPlayer).Pulling, Is.EqualTo(SEntMan.GetEntity(bar)), "The click didn't pull it.");
+            });
+        }
+        finally
+        {
+            await Client.WaitPost(() =>
+            {
+                InputManager.KeyUp(new KeyEventArgs(Keyboard.Key.Control, false, false, false, false, false, 0));
+                system.Visibility = visibility;
+            });
+            await ResetParts();
+        }
+    }
+
+    /// <summary>
+    /// Search, quick buttons and header can each be left out alone or together, and take their room with them. What stood on
+    /// the quick buttons is among the rows then.
+    /// </summary>
+    [Test]
+    public async Task EachPartCanBeLeftOut()
+    {
+        var human = await SpawnTarget("MobHuman");
+        var zebra = await SpawnTarget("WGVerbMenuTestZebra");
+        try
+        {
+            foreach (var search in new[] { true, false })
+            foreach (var quick in new[] { true, false })
+            foreach (var header in new[] { true, false })
+            {
+                var where = $"search {search}, quick {quick}, header {header}";
+                await Client.WaitPost(() =>
+                {
+                    SetParts(new WGVerbMenuParts(false, search, quick, header));
+                    Verbs.OpenVerbMenu(human);
+                });
+                await RunTicks(15);
+                await Client.WaitAssertion(() =>
+                {
+                    var menu = Verbs.OpenMenu!;
+                    Assert.Multiple(() =>
+                    {
+                        Assert.That(Top.Search.VisibleInTree, Is.EqualTo(search), where);
+                        Assert.That(Top.Quick[0].VisibleInTree, Is.EqualTo(quick), where);
+                        Assert.That(Top.GetChild(header ? 0 : 1).VisibleInTree, Is.EqualTo(header), where);
+                        Assert.That(Top.Gear.VisibleInTree, Is.EqualTo(header && quick), where);
+
+                        // Nothing but the parts takes room.
+                        var parts = Top.Children.Where(part => part.Visible).Sum(part => part.Height + part.Margin.SumVertical);
+                        Assert.That(menu.Top.Height, Is.EqualTo(parts).Within(1f), where);
+                        Assert.That(menu.Top.Height > 0, Is.EqualTo(search || quick || header), where);
+                    });
+
+                    // The first row is reached first, and up from there are the buttons or the last row.
+                    Assert.That(Verbs.WgPressKey(Keyboard.Key.Tab), Is.EqualTo(search), where);
+                    UiMan.ReleaseKeyboardFocus();
+                    Verbs.WgPressKey(Keyboard.Key.Down);
+                    Verbs.WgPressKey(Keyboard.Key.Up);
+                    Assert.That(Top.KeyedTip != null, Is.EqualTo(quick), where);
+
+                    // Every verb is somewhere.
+                    var shown = Descendants(menu.MenuBody).OfType<VerbMenuElement>().Select(row => row.Verb).ToHashSet();
+                    foreach (var verb in Verbs.CurrentVerbs.Where(verb => verb.Category == null))
+                    {
+                        Assert.That(shown.Contains(verb) || quick && Top.Quick.Any(button => button.Verb == verb), $"{verb.Text} is missing, {where}");
+                    }
+
+                    Verbs.AddServerVerbs(new List<Verb> { Late("late trick", VerbCategory.Tricks) }, menu);
+                    Assert.That(Opener("late trick").SubMenu!.Top.ChildCount, Is.EqualTo(search ? 1 : 0), where);
+                    Context.Close();
+                });
+
+                await Client.WaitAssertion(() =>
+                {
+                    List.OpenRootMenu(new List<EntityUid> { CEntMan.GetEntity(zebra), CEntMan.GetEntity(human) });
+                    Type(Keyboard.Key.Tab);
+                    Assert.That(ListSearch != null, Is.EqualTo(search), $"The list, {where}");
+                    Context.Close();
+                });
+            }
+
+            // Without a header, a right-click on a button still brings up its settings, and the button stays put.
+            await Client.WaitPost(() =>
+            {
+                SetParts(AllParts with { Header = false });
+                Verbs.OpenVerbMenu(human);
+            });
+            await RunTicks(15);
+            var y = 0f;
+            await Client.WaitPost(() => y = Top.Quick[0].Position.Y + Top.Quick[0].Parent!.Position.Y);
+            await ClickControl(Top.Quick[0], EngineKeyFunctions.UIRightClick);
+            await RunTicks(3);
+            await Client.WaitAssertion(() =>
+            {
+                Assert.That(Descendants(Top).Any(control => control.VisibleInTree && control.ToolTip == Loc("wg-verb-menu-edit-reset")));
+                Assert.That(Top.Quick[0].Position.Y + Top.Quick[0].Parent!.Position.Y, Is.EqualTo(y).Within(0.5f));
+            });
+
+            // The setting these took the place of.
+            await Client.WaitAssertion(() =>
+            {
+                Context.Close();
+                SetParts(AllParts);
+                var config = Client.ResolveDependency<IConfigurationManager>();
+                config.SetCVar(WGVerbMenuCVars.Compact, true);
+                Client.System<WGVerbMenuSystem>().CarryOverCompact();
+                Assert.That(WGVerbMenuParts.Read(config), Is.EqualTo(new WGVerbMenuParts(false, true, false, false)));
+                Assert.That(config.GetCVar(WGVerbMenuCVars.Compact), Is.False, "It would be carried over again.");
+            });
+        }
+        finally
+        {
+            await ResetParts();
+        }
+    }
+
+    /// <summary>A setting changed while a menu is open leaves that menu as it is, and counts from the next one.</summary>
+    [Test]
+    public async Task SettingsCountFromTheNextMenu()
+    {
+        var human = await SpawnTarget("MobHuman");
+        try
+        {
+            foreach (var classic in new[] { true, false })
+            {
+                await Client.WaitPost(() =>
+                {
+                    SetParts(AllParts with { Classic = !classic });
+                    Verbs.OpenVerbMenu(human);
+                });
+                await RunTicks(15);
+                await Client.WaitPost(() => SetParts(new WGVerbMenuParts(classic, false, false, false)));
+                await RunTicks(3);
+                await Client.WaitAssertion(() =>
+                {
+                    var menu = Verbs.OpenMenu!;
+                    Verbs.AddServerVerbs(new List<Verb> { Late("late zebra"), Late("late insert", VerbCategory.Insert) }, menu);
+                    Assert.That(menu.Top.ChildCount, Is.EqualTo(classic ? 1 : 0), "The open menu changed.");
+                    if (classic)
+                        Assert.That(Top.Search.VisibleInTree && Top.Quick[0].VisibleInTree);
+                    Context.OpenSubMenu(Opener("late insert"));
+                    Verbs.OpenVerbMenu(human);
+                });
+                await RunTicks(5);
+                await Client.WaitAssertion(() =>
+                {
+                    Assert.That(Verbs.OpenMenu!.MenuBody.Children.OfType<WGVerbMenuHeading>().Any(), Is.EqualTo(!classic), "The next menu didn't change.");
+                    Context.Close();
+                });
+            }
+        }
+        finally
+        {
+            await ResetParts();
         }
     }
 

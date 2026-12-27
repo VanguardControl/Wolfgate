@@ -35,6 +35,7 @@ public sealed class WGVerbMenuTop : BoxContainer
     private readonly List<Control> _buttons = new();
     private Tooltip? _tip;
     private int? _keyed;
+    private bool _showsHeader = true;
 
     public readonly WGVerbQuickButton[] Quick = new WGVerbQuickButton[WGVerbMenuSystem.MaxQuick];
     public readonly LineEdit Search;
@@ -168,11 +169,17 @@ public sealed class WGVerbMenuTop : BoxContainer
         }
     }
 
-    /// <summary>Shows the header and quick row, or only the search.</summary>
-    public void SetCompact(bool compact)
+    /// <summary>Shows the parts the player wants.</summary>
+    public void SetParts(WGVerbMenuParts parts)
     {
-        _headerPanel.Visible = !compact;
-        _quickRow.Visible = !compact;
+        _showsHeader = parts.Header;
+        _headerPanel.Visible = parts.Header;
+        _quickRow.Visible = parts.Quick;
+        Gear.Visible = parts.Quick;
+        Search.Visible = parts.Search;
+
+        // Without a header, what a right-click on a quick button brings up goes below it, so the button stays put.
+        _headerPanel.SetPositionInParent(parts.Header ? 0 : 1);
     }
 
     /// <summary>Shows who or what the menu is for.</summary>
@@ -205,9 +212,12 @@ public sealed class WGVerbMenuTop : BoxContainer
     /// <summary>Marks the button being changed, and shows what can be done with it. Null when none is.</summary>
     public void SetEditing(int? slot)
     {
-        if (slot != null && _header.Visible && _header.Height > 0)
+        if (!_showsHeader)
+            _edit.SetHeight = float.NaN;
+        else if (slot != null && _header.Visible && _header.Height > 0)
             _edit.SetHeight = _header.Height;
 
+        _headerPanel.Visible = _showsHeader || slot != null;
         _edit.Visible = slot != null;
         _header.Visible = slot == null;
         foreach (var button in Quick)

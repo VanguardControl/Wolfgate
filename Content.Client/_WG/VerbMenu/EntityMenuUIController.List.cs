@@ -36,9 +36,12 @@ public sealed partial class EntityMenuUIController
     private LineEdit? _wgListSearch;
     private Label? _wgListNone;
 
-    /// <summary>Starts listening for keys, once the list is open.</summary>
+    /// <summary>Starts listening for keys, once the list is open and if it has a search.</summary>
     private void WgListOpened()
     {
+        if (_context.WgClassic || !_context.WgParts.Search)
+            return;
+
         _context.OnContextClosed += WgListClosed;
         _inputManager.FirstChanceOnKeyEvent += WgOnListKey;
         if (_context.RootMenu.MenuBody.ChildCount > ContextMenuPopup.MaxItemsBeforeScroll)
@@ -158,11 +161,12 @@ public sealed partial class EntityMenuUIController
 
     /// <summary>
     /// Whether a press picks something up and leaves the list open: any click with Ctrl held on an item. Ctrl with a click is
-    /// also how things are pulled, which other things than items still are.
+    /// also how things are pulled, which other things than items still are, and in the classic menu everything.
     /// </summary>
     private bool WgKeepsList(BoundKeyFunction function, EntityUid entity)
     {
-        return (function == EngineKeyFunctions.Use || function == ContentKeyFunctions.TryPullObject)
+        return !_context.WgClassic
+            && (function == EngineKeyFunctions.Use || function == ContentKeyFunctions.TryPullObject)
             && _inputManager.IsKeyDown(Key.Control)
             && _entityManager.HasComponent<ItemComponent>(entity);
     }
@@ -258,10 +262,13 @@ public sealed partial class EntityMenuUIController
             .FirstOrDefault(row => row.Visible && !_entityManager.Deleted(row.Entity))?.Entity;
     }
 
-    /// <summary>Whether a listed thing was put away since: into a hand, a bag or a locker, whoever did it.</summary>
+    /// <summary>
+    /// Whether a listed thing was put away since: into a hand, a bag or a locker, whoever did it. The classic menu keeps it.
+    /// </summary>
     private bool WgPutAway(EntityUid entity, TransformComponent xform)
     {
-        return _wgParents.TryGetValue(entity, out var parent)
+        return !_context.WgClassic
+            && _wgParents.TryGetValue(entity, out var parent)
             && parent != xform.ParentUid
             && (_entityManager.GetComponent<MetaDataComponent>(entity).Flags & MetaDataFlags.InContainer) != 0;
     }

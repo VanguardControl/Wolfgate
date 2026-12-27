@@ -40,6 +40,7 @@ public sealed partial class WGVerbMenuSystem : EntitySystem
     {
         base.Initialize();
         SubscribeLocalEvent<PrototypesReloadedEventArgs>(OnPrototypesReloaded);
+        CarryOverCompact();
     }
 
     private void OnPrototypesReloaded(PrototypesReloadedEventArgs args)

@@ -8,8 +8,23 @@ the reason. The gear in the header, or **Customize Right-Click Buttons** under O
 to add, order, remove and reset them (`WGVerbQuickWindow`). Right-clicking a button changes that one: pick any action from
 the open menu, move the button, or reset the row. Each kind of target (Person, Ghost, Item, Machine, Object) has one to
 eight buttons of its own, saved on the client. Tab or a click starts the search; the arrow keys (up from the first row to
-the quick buttons), Enter and Escape work from the start, and walking goes on until the search has the focus. **Compact
-Right-Click Menu** under the same options leaves out the header and the buttons.
+the quick buttons), Enter and Escape work from the start, and walking goes on until the search has the focus.
+
+**Settings**, under Options, Wolfgate Interface. They are read when a menu opens (`WGVerbMenuParts`):
+
+- **Right-Click Menu** (`wg.verb_menu.classic`): New, or Classic for the menu as it was without this module. Its code is the
+  stock one in `ContextMenu/UI` and `Verbs/UI`, behind `ContextMenuUIController.WgClassic`. Classic greys the other settings.
+- **Search in the Right-Click Menu** (`wg.verb_menu.search`): the field in the menu, in the list of things and in Smites &
+  Tricks. Without it Tab keeps its binding.
+- **Quick Buttons in the Right-Click Menu** (`wg.verb_menu.quick_buttons`): the row of buttons. Without it their actions
+  stand under their headings, and the gear is gone.
+- **Name Header in the Right-Click Menu** (`wg.verb_menu.header`): the name, the picture and the gear.
+
+`wg.verb_menu.compact` is the setting these replaced. It is carried over once and then stays off.
+
+Classic keeps the fixes to what is listed and offered: things stay listed with FOV off and when only their edge was clicked,
+the last thing of a group keeps its actions, and the menu opens in the OS window it was called from.
+
 **The list of things** that a right-click opens has a search by name. Tab starts it while no entity's own menu is open
 beside the list; a list long enough to scroll shows the field from the start, and a click on it works too. Until then every
 key keeps its binding, so a player can walk with the list open. Escape clears the text before it closes the list. Ctrl and a
@@ -71,6 +86,7 @@ A verb without an entry shows under the heading of its class; one with a categor
 - Submenus are made when they are opened (`ContextMenuElement.SubMenuFactory`). Reading `SubMenu` makes one,
   `MadeSubMenu` doesn't.
 - The menu opens in the OS window the mouse is in.
+- A menu that code fills with a few actions of its own (`WgOpenVerbs`) is the classic one, whatever the settings say.
 
 `VerbMenuUIController.OpenVerbMenu(NetEntity, bool)` opens it from code.
 

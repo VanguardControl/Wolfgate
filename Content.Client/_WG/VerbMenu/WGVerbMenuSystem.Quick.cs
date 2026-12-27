@@ -47,6 +47,18 @@ public sealed partial class WGVerbMenuSystem
     /// <summary>Whether the player is offered staff actions.</summary>
     public bool IsStaff => _admin.IsActive();
 
+    /// <summary>Turns the former compact menu into the two settings that took its place, once.</summary>
+    public void CarryOverCompact()
+    {
+        if (!_config.GetCVar(WGVerbMenuCVars.Compact))
+            return;
+
+        _config.SetCVar(WGVerbMenuCVars.Compact, false);
+        _config.SetCVar(WGVerbMenuCVars.Header, false);
+        _config.SetCVar(WGVerbMenuCVars.QuickButtons, false);
+        _config.SaveToFile();
+    }
+
     public override void Shutdown()
     {
         base.Shutdown();

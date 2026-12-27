@@ -354,7 +354,7 @@ namespace Content.Client.ContextMenu.UI
             element.UpdateEntity(entity);
             element.UpdateCount();
 
-            if (element.Count == 1 && !element.SubMenu.Visible) // WOLFGATE(VerbMenu): a group somebody is picking from stays open
+            if (element.Count == 1 && (_context.WgClassic || !element.SubMenu.Visible)) // WOLFGATE(VerbMenu): a group somebody is picking from stays open
             {
                 // There was only one entity in the sub-menu. So we will just remove the sub-menu and point directly to
                 // that entity.

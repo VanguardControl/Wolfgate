@@ -15,9 +15,6 @@ public sealed partial class VerbMenuUIController
     /// <summary>The quick button whose action is being picked, or null.</summary>
     private int? _wgEditing;
 
-    /// <summary>The keys of the quick row that have a row in the compact menu.</summary>
-    private readonly HashSet<string> _wgCompactRows = new();
-
     private List<string> WgQuickKeys() => _wgVerbs.QuickRow(_wgTarget);
 
     /// <summary>
@@ -28,7 +25,7 @@ public sealed partial class VerbMenuUIController
     {
         var dropped = new List<Verb>();
         _wgVerbs.Remember(CurrentVerbs);
-        if (_wgCompact || _wgTop is not { Disposed: false } top)
+        if (!_context.WgParts.Quick || _wgTop is not { Disposed: false } top)
             return dropped;
 
         var keys = WgQuickKeys();
@@ -84,27 +81,6 @@ public sealed partial class VerbMenuUIController
         }
 
         return dropped;
-    }
-
-    /// <summary>
-    /// The compact menu has no quick row: what is on offer of it stands at the top of the list, in the order of the buttons.
-    /// </summary>
-    private void WgAddCompactQuick(ContextMenuPopup popup)
-    {
-        var index = 0;
-        foreach (var key in WgQuickKeys().Distinct())
-        {
-            if (!_wgCompactRows.Contains(key))
-            {
-                if (_wgVerbs.Find(key, CurrentVerbs, out _) is not { } verb || !_wgAbove.Add(verb))
-                    continue;
-
-                _context.WgAddElement(popup, popup.MenuBody, WgMakeVerbRow(verb), index);
-                _wgCompactRows.Add(key);
-            }
-
-            index++;
-        }
     }
 
     private void WgOnQuickKey(WGVerbQuickButton button, GUIBoundKeyEventArgs args)
@@ -238,6 +214,6 @@ public sealed partial class VerbMenuUIController
         _wgTop?.SetEditing(_wgEditing);
         _wgTop?.ForgetVerbs();
         _context.WgClear(menu.MenuBody);
-        FillVerbPopup(menu, keepRoom: false);
+        WgFillMenu(menu, keepRoom: false);
     }
 }
