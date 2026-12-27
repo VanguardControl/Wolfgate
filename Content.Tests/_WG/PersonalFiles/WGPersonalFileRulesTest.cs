@@ -1,0 +1,295 @@
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Content.Server._WG.PersonalFiles;
+using Content.Shared._WG.PersonalFiles;
+using Content.Shared.Access;
+using NUnit.Framework;
+using Robust.Shared.IoC;
+using Robust.Shared.Prototypes;
+using Robust.Shared.Serialization.Manager;
+
+namespace Content.Tests._WG.PersonalFiles;
+
+/// <summary>What a file may hold, how it states the facts, whose card opens it, and how it is stored.</summary>
+[TestFixture]
+[TestOf(typeof(WGPersonalFileRules))]
+public sealed class WGPersonalFileRulesTest : ContentUnitTest
+{
+    private const int Max = 100;
+
+    private const string Prototypes = @"
+- type: wgFilePrompt
+  id: WGTestFileBirthplace
+  file: Personnel
+  label: wg-test
+  maxLength: 20
+
+- type: wgFilePrompt
+  id: WGTestFileWishes
+  file: Medical
+  label: wg-test
+  card: true
+  sides: [ WGTestFileSideMarines ]
+  species: [ Human ]
+
+- type: wgFileSide
+  id: WGTestFileSideMarines
+  name: wg-test
+  reckoning: WGTestReckoning
+  companies: [ WGTestMarines ]
+  crew: [ WGTestCrew ]
+  access:
+    Personnel:
+      levels: [ [ WGTestCaptain ] ]
+    Medical:
+      jobs: [ WGTestMedic ]
+    Security:
+      levels: [ [ WGTestCrew, WGTestArmed ], [ WGTestCaptain ] ]
+
+- type: wgFileSide
+  id: WGTestFileSideStation
+  name: wg-test
+  reckoning: WGTestReckoning
+  fallback: true
+";
+
+    private IPrototypeManager _proto = default!;
+
+    [OneTimeSetUp]
+    public void OneTimeSetup()
+    {
+        IoCManager.Resolve<ISerializationManager>().Initialize();
+        _proto = IoCManager.Resolve<IPrototypeManager>();
+        _proto.Initialize();
+        _proto.LoadString(Prototypes);
+        _proto.ResolveResults();
+    }
+
+    private static WGPersonalFileData Full()
+    {
+        return new WGPersonalFileData
+        {
+            Texts = new() { [WGFileKind.Medical] = "[bold]Left arm[/bold] broken twice.\nNever set right.", [WGFileKind.Private] = "It was me." },
+            Answers = new() { ["WGTestFileBirthplace"] = "Vetrograd", ["WGTestFileWishes"] = "No blood of others" },
+            Facts = new()
+            {
+                [WGFileFact.Allergies] = new WGFactLine(WGFactStatement.LeftOut, string.Empty),
+                [WGFileFact.Augments] = new WGFactLine(WGFactStatement.False, "None"),
+            },
+            Sides = new() { "WGTestFileSideStation" },
+            CardFacts = new() { WGFileFact.BloodType, WGFileFact.Allergies, WGFileFact.Augments },
+            CardPrompts = new() { "WGTestFileWishes" },
+        };
+    }
+
+    private WGPersonalFileData Clean(WGPersonalFileData? file) => WGPersonalFileRules.Clean(file, _proto, Max);
+
+    [Test]
+    public void AProperFileStaysAsItIs()
+    {
+        var file = Full();
+        Assert.That(Clean(file).Matches(file), Is.True, "A file with nothing wrong was changed.");
+        Assert.That(Clean(new WGPersonalFileData()).Matches(new WGPersonalFileData()), Is.True, "An untouched file was changed.");
+        Assert.That(Clean(null).Matches(new WGPersonalFileData()), Is.True, "No file at all should become an untouched one.");
+    }
+
+    [Test]
+    public void OnlyTheBloodTypeIsOnTheCardAtFirst()
+    {
+        var file = new WGPersonalFileData();
+        Assert.That(file.CardFacts, Is.EquivalentTo(new[] { WGFileFact.BloodType }));
+        Assert.That(file.CardPrompts, Is.Empty);
+    }
+
+    [Test]
+    public void WhatIsUnknownOrTooLongGoes()
+    {
+        var file = Full();
+        file.Texts[WGFileKind.Security] = new string('a', Max + 50);
+        file.Texts[(WGFileKind) 77] = "no such part";
+        file.Answers["WGTestFileBirthplace"] = new string('b', 50);
+        file.Answers["WGTestFileGone"] = "an answer to nothing";
+        file.Answers[default] = "an answer without a prompt";
+        file.Facts[WGFileFact.Biotype] = new WGFactLine(WGFactStatement.False, "  ");
+        file.Facts[WGFileFact.Traits] = new WGFactLine((WGFactStatement) 9, "x");
+        file.Facts[WGFileFact.BloodType] = new WGFactLine(WGFactStatement.False, new string('c', 5000));
+        file.Sides.Add("WGTestFileSideGone");
+        file.CardPrompts.Add("WGTestFileBirthplace");
+        file.CardFacts.Add((WGFileFact) 42);
+
+        var clean = Clean(file);
+        Assert.Multiple(() =>
+        {
+            Assert.That(clean.Texts[WGFileKind.Security], Has.Length.EqualTo(Max), "The free text goes past the limit.");
+            Assert.That(clean.Texts, Has.Count.EqualTo(3), "A part that doesn't exist was kept.");
+            Assert.That(clean.Answers["WGTestFileBirthplace"], Has.Length.EqualTo(20), "An answer goes past its prompt's limit.");
+            Assert.That(clean.Answers, Has.Count.EqualTo(2), "An answer without a prompt was kept.");
+            Assert.That(clean.Facts[WGFileFact.Biotype].Statement, Is.EqualTo(WGFactStatement.LeftOut), "A false fact without words says nothing.");
+            Assert.That(clean.Facts.ContainsKey(WGFileFact.Traits), Is.False, "A statement that doesn't exist was kept.");
+            Assert.That(clean.Facts[WGFileFact.BloodType].Words, Has.Length.EqualTo(WGPersonalFileRules.MaxFactWords));
+            Assert.That(clean.Sides.Select(side => side.Id), Is.EqualTo(new[] { "WGTestFileSideStation" }), "An unknown side was kept.");
+            Assert.That(clean.CardPrompts.Select(prompt => prompt.Id), Is.EqualTo(new[] { "WGTestFileWishes" }), "An answer not meant for the card is on it.");
+            Assert.That(clean.CardFacts, Has.Count.EqualTo(3), "An unknown fact is on the card.");
+        });
+    }
+
+    [Test]
+    public void ACraftedFileWithNothingInItIsHarmless()
+    {
+        var file = new WGPersonalFileData { Texts = null!, Answers = null!, Facts = null!, Sides = null!, CardFacts = null!, CardPrompts = null! };
+        var clean = Clean(file);
+        Assert.That(clean.Texts, Is.Empty);
+        Assert.That(clean.CardFacts, Is.Empty);
+
+        file = new WGPersonalFileData { Texts = new() { [WGFileKind.Medical] = null! }, Facts = new() { [WGFileFact.Traits] = new WGFactLine(WGFactStatement.False, null!) } };
+        clean = Clean(file);
+        Assert.That(clean.Texts, Is.Empty);
+        Assert.That(clean.Facts[WGFileFact.Traits], Is.EqualTo(new WGFactLine(WGFactStatement.LeftOut, string.Empty)));
+    }
+
+    [TestCase("plain text", "plain text")]
+    [TestCase("  trimmed  ", "trimmed")]
+    [TestCase("[color=red]red[/color] and [head=1]big[/head]", "[color=red]red[/color] and [head=1]big[/head]")]
+    [TestCase("the name is [REDACTED]", "the name is \\[REDACTED]", Description = "shown as typed, not swallowed")]
+    [TestCase("[tex path=\"/x.png\"]", "\\[tex path=\"/x.png\"]", Description = "a picture")]
+    [TestCase("[ / cmdlink=\"x\"]", "\\[ / cmdlink=\"x\"]", Description = "a link with spaces")]
+    [TestCase("[color=red [img]", "\\[color=red \\[img]", Description = "a picture inside an unfinished tag")]
+    [TestCase("\\[kept", "\\[kept")]
+    [TestCase("see https://example.com/a?b=c now", "see  now")]
+    [TestCase("WWW.example.com", "")]
+    [TestCase("and/or 3:1", "and/or 3:1")]
+    public void TextIsCleaned(string typed, string expected)
+    {
+        var clean = WGPersonalFileRules.CleanText(typed, 200, false);
+        Assert.That(clean, Is.EqualTo(expected));
+        Assert.That(WGPersonalFileRules.CleanText(clean, 200, false), Is.EqualTo(clean), "Cleaning clean text changed it.");
+    }
+
+    [Test]
+    public void WhatCannotBePrintedGoes()
+    {
+        Assert.That(WGPersonalFileRules.CleanText("a\u0000b\u0007c\u202Ed", 50, true), Is.EqualTo("abcd"), "A control character, or a mark that turns the text around, was kept.");
+        Assert.That(WGPersonalFileRules.CleanText("\ud83d alone \ude00", 50, true), Is.EqualTo("alone"), "The database can't store half a character.");
+        Assert.That(WGPersonalFileRules.CleanText("\ud83d\ude00 whole", 50, true), Is.EqualTo("\ud83d\ude00 whole"));
+    }
+
+    [Test]
+    public void LinesStayOnlyWhereThereMayBeSome()
+    {
+        Assert.That(WGPersonalFileRules.CleanText("one\r\ntwo", 50, true), Is.EqualTo("one\ntwo"));
+        Assert.That(WGPersonalFileRules.CleanText("one\r\ntwo", 50, false), Is.EqualTo("one two"));
+    }
+
+    [Test]
+    public void EscapingNeverGoesPastTheLimit()
+    {
+        var clean = WGPersonalFileRules.CleanText(new string('[', 50), 11, false);
+        Assert.That(clean, Is.EqualTo(string.Concat(Enumerable.Repeat("\\[", 5))), "The limit cut a backslash from its bracket.");
+    }
+
+    [Test]
+    public void AnUndecidedEntryIsDroppedAfterTwoWeeks()
+    {
+        var written = new DateTime(2026, 12, 1, 12, 0, 0, DateTimeKind.Utc);
+        Assert.Multiple(() =>
+        {
+            Assert.That(WGPersonalFileRules.StateAt(WGFileEntryState.Undecided, written, written.AddDays(14)), Is.EqualTo(WGFileEntryState.Undecided));
+            Assert.That(WGPersonalFileRules.StateAt(WGFileEntryState.Undecided, written, written.AddDays(14.1)), Is.EqualTo(WGFileEntryState.Dropped));
+            Assert.That(WGPersonalFileRules.StateAt(WGFileEntryState.Kept, written, written.AddDays(400)), Is.EqualTo(WGFileEntryState.Kept));
+        });
+    }
+
+    [Test]
+    public void ALieLooksLikeTheTruthAndAGapDoesNotShow()
+    {
+        var truths = WGPersonalFileRules.Facts.ToDictionary(fact => fact, fact => $"true {fact}");
+        var file = Full();
+        Assert.That(WGPersonalFileFacts.Lines(file, truths), Is.EqualTo(new[]
+        {
+            new WGFileFactLine(WGFileFact.BloodType, "true BloodType"),
+            new WGFileFactLine(WGFileFact.Augments, "None"),
+            new WGFileFactLine(WGFileFact.Biotype, "true Biotype"),
+            new WGFileFactLine(WGFileFact.Traits, "true Traits"),
+        }));
+        Assert.That(WGPersonalFileFacts.CardLines(file, truths).Select(line => line.Fact), Is.EqualTo(new[] { WGFileFact.BloodType, WGFileFact.Augments }),
+            "The card shows what is ticked, and nothing the file leaves out.");
+    }
+
+    [Test]
+    public void ACardOpensWhatItsLevelsOrJobAllow()
+    {
+        var side = _proto.Index<WGFileSidePrototype>("WGTestFileSideMarines");
+        bool Opens(WGFileKind kind, string? job, params string[] tags)
+        {
+            var levels = new HashSet<ProtoId<AccessLevelPrototype>>(tags.Select(tag => new ProtoId<AccessLevelPrototype>(tag)));
+            return side.Opens(kind, levels, job);
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Opens(WGFileKind.Personnel, null, "WGTestCaptain"), Is.True);
+            Assert.That(Opens(WGFileKind.Personnel, "WGTestMedic", "WGTestCrew"), Is.False);
+            Assert.That(Opens(WGFileKind.Medical, "WGTestMedic", "WGTestCrew"), Is.True);
+            Assert.That(Opens(WGFileKind.Medical, "WGTestMedic"), Is.False, "A title without the side's access opened a file.");
+            Assert.That(Opens(WGFileKind.Medical, null, "WGTestCrew"), Is.False);
+            Assert.That(Opens(WGFileKind.Security, null, "WGTestCrew"), Is.False, "Half of a set opened a file.");
+            Assert.That(Opens(WGFileKind.Security, null, "WGTestCrew", "WGTestArmed"), Is.True);
+            Assert.That(Opens(WGFileKind.Private, "WGTestMedic", "WGTestCrew", "WGTestArmed", "WGTestCaptain"), Is.False, "Somebody can read the Private part.");
+        });
+    }
+
+    [Test]
+    public void EverybodyIsFiledSomewhere()
+    {
+        Assert.That(WGFileSidePrototype.For("WGTestMarines", _proto)?.ID, Is.EqualTo("WGTestFileSideMarines"));
+        Assert.That(WGFileSidePrototype.For("None", _proto)?.ID, Is.EqualTo("WGTestFileSideStation"));
+        Assert.That(WGFileSidePrototype.For(null, _proto)?.ID, Is.EqualTo("WGTestFileSideStation"));
+    }
+
+    [Test]
+    public void APromptAsksOnlyThoseItIsFor()
+    {
+        var wishes = _proto.Index<WGFilePromptPrototype>("WGTestFileWishes");
+        Assert.That(wishes.Asks("Human", "WGTestFileSideMarines"), Is.True);
+        Assert.That(wishes.Asks("Vox", "WGTestFileSideMarines"), Is.False);
+        Assert.That(wishes.Asks("Human", "WGTestFileSideStation"), Is.False);
+        Assert.That(_proto.Index<WGFilePromptPrototype>("WGTestFileBirthplace").Asks("Vox", null), Is.True);
+    }
+
+    [Test]
+    public void ARowHoldsAllOfAFile()
+    {
+        var file = Full();
+        Assert.That(WGPersonalFileRows.FromRow(WGPersonalFileRows.ToRow(1, file)).Matches(file), Is.True, "The file came back different.");
+        Assert.That(WGPersonalFileRows.FromRow(null).Matches(new WGPersonalFileData()), Is.True);
+
+        // An answer survives its prompt in the database, until the player saves the file again.
+        file.Answers["WGTestFileGone"] = "still here";
+        Assert.That(WGPersonalFileRows.FromRow(WGPersonalFileRows.ToRow(1, file)).Answers, Contains.Key(new ProtoId<WGFilePromptPrototype>("WGTestFileGone")));
+
+        var broken = WGPersonalFileRows.ToRow(1, file);
+        broken.Answers = "{";
+        broken.Facts = "{\"Shoes\":{\"Statement\":\"False\",\"Words\":\"big\"}}";
+        var read = WGPersonalFileRows.FromRow(broken);
+        Assert.That(read.Answers, Is.Empty, "What can't be read is empty.");
+        Assert.That(read.Facts, Is.Empty, "An unknown fact is left out.");
+        Assert.That(read.Texts, Has.Count.EqualTo(2), "The rest is still there.");
+    }
+
+    [Test]
+    public void ThreeAMinute()
+    {
+        var window = new WGRateWindow<string>(3, TimeSpan.FromMinutes(1));
+        for (var i = 0; i < 3; i++)
+        {
+            Assert.That(window.TryTake("a", TimeSpan.FromSeconds(i)), Is.True);
+        }
+
+        Assert.That(window.TryTake("a", TimeSpan.FromSeconds(59)), Is.False);
+        Assert.That(window.TryTake("b", TimeSpan.FromSeconds(59)), Is.True, "One player's turns were taken by another.");
+        Assert.That(window.TryTake("a", TimeSpan.FromSeconds(60)), Is.True);
+        Assert.That(window.TryTake("a", TimeSpan.FromSeconds(60)), Is.False);
+    }
+}
