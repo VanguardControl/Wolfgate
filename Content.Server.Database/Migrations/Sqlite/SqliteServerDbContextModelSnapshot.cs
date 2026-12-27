@@ -3867,6 +3867,11 @@ namespace Content.Server.Database.Migrations.Sqlite
                         .HasColumnType("TEXT")
                         .HasColumnName("facts");
 
+                    b.Property<string>("FiledWith")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("filed_with");
+
                     b.Property<string>("Medical")
                         .IsRequired()
                         .HasColumnType("TEXT")

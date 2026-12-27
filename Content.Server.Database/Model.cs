@@ -2873,6 +2873,10 @@ namespace Content.Server.Database
         [Required]
         public string Card { get; set; } = "";
 
+        /// <summary>JSON: the sides the character arrived in a round for. A side they left keeps its copy.</summary>
+        [Required]
+        public string FiledWith { get; set; } = "";
+
         public DateTime UpdatedAt { get; set; }
     }
 

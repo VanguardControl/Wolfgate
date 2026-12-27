@@ -63,9 +63,9 @@ public sealed partial class WGPersonalFileSystem
         if (removed == null)
             return false;
 
-        foreach (var copy in _files.Values.Where(file => file.User == user && (file.ProfileId == profileId || file.Slot == slot && slot != null)).SelectMany(file => file.Copies.Values))
+        foreach (var written in _files.Values.Where(file => file.User == user && (file.ProfileId == profileId || file.Slot == slot && slot != null)).SelectMany(file => file.Copies.Values.Select(copy => copy.Written).Append(file.Card)))
         {
-            if (copy.Written is { } written)
+            if (written != null)
                 TakeOut(written, text);
         }
 
@@ -77,9 +77,9 @@ public sealed partial class WGPersonalFileSystem
     /// Takes an entry out of a file, or puts one back that was taken out or dropped. The player keeps one put back, even if the
     /// file is full.
     /// </summary>
-    public async Task<bool> StaffSetEntryAsync(int id, bool removed, string staff)
+    public async Task<bool> StaffSetEntryAsync(NetUserId user, int id, bool removed, string staff)
     {
-        var row = await _db.SetPersonalFileEntryStateAsync(id, removed ? WGFileEntryState.Removed : WGFileEntryState.Kept);
+        var row = await _db.SetPersonalFileEntryStateAsync(user.UserId, id, removed ? WGFileEntryState.Removed : WGFileEntryState.Kept);
         if (row == null)
             return false;
 
@@ -95,7 +95,7 @@ public sealed partial class WGPersonalFileSystem
         }
 
         var done = removed ? "took out" : "put back";
-        _adminLog.Add(LogType.WGPersonalFile, LogImpact.Medium, $"{staff} {done} entry {id} of the file of profile {row.ProfileId}, signed {row.AuthorName}: {row.Text}");
+        _adminLog.Add(LogType.WGPersonalFile, LogImpact.Medium, $"{staff} {done} entry {id} of a file of {Account(user):subject}, signed {row.AuthorName}: {row.Text}");
         return true;
     }
 
@@ -140,7 +140,7 @@ public sealed partial class WGPersonalFileSystem
 
         if (text.Fact is { } fact && file.Facts.TryGetValue(fact, out var line) && line.Statement == WGFactStatement.False)
         {
-            file.Facts[fact] = new WGFactLine(WGFactStatement.LeftOut, string.Empty);
+            file.State(fact, WGFactStatement.LeftOut);
             return $"{fact}: {line.Words}";
         }
 

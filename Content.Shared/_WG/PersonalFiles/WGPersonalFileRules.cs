@@ -38,15 +38,11 @@ public static class WGPersonalFileRules
     public static readonly WGFileKind[] Kinds = { WGFileKind.Personnel, WGFileKind.Medical, WGFileKind.Security, WGFileKind.Private };
 
     public static readonly WGFileFact[] Facts =
-        { WGFileFact.BloodType, WGFileFact.Allergies, WGFileFact.Augments, WGFileFact.Biotype, WGFileFact.Traits };
+        { WGFileFact.BloodType, WGFileFact.Allergies, WGFileFact.Augments, WGFileFact.Biotype, WGFileFact.Traits, WGFileFact.Secrets };
 
-    /// <summary>The chat's and paper's formatting. Every other tag, such as a picture or a link, is shown as typed.</summary>
-    private static readonly HashSet<string> Formatting = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "bold", "italic", "bolditalic", "head", "bullet", "color", "gradient", "rainbow", "shake", "wave", "scramble",
-    };
+    /// <summary>The facts that can go on the emergency card.</summary>
+    public static readonly WGFileFact[] CardFacts = { WGFileFact.BloodType, WGFileFact.Allergies, WGFileFact.Augments };
 
-    private static readonly Regex Tag = new(@"\G\[(?>\s*)/?(?>\s*)(\p{L}(?>[\p{L}\p{Nd}]*))(?>[^\[\]]*)\]");
     private static readonly Regex Link = new(@"(?:\b[a-z][a-z0-9+.\-]{1,10}://|\bwww\.)\S*", RegexOptions.IgnoreCase);
 
     /// <summary>
@@ -74,9 +70,12 @@ public static class WGPersonalFileRules
 
         foreach (var fact in Facts)
         {
-            if (file.Facts != null && file.Facts.TryGetValue(fact, out var line) && CleanFact(line) is { } stated)
+            if (file.Facts != null && file.Facts.TryGetValue(fact, out var line) && CleanFact(fact, line) is { } stated)
                 clean.Facts[fact] = stated;
+        }
 
+        foreach (var fact in CardFacts)
+        {
             if (file.CardFacts != null && file.CardFacts.Contains(fact))
                 clean.CardFacts.Add(fact);
         }
@@ -98,20 +97,29 @@ public static class WGPersonalFileRules
 
     /// <summary>
     /// Typed text as a file holds it: trimmed, cut to <paramref name="max"/>, on one line unless <paramref name="lines"/>, with
-    /// links taken out and every tag but the chat's formatting turned into plain text.
+    /// links taken out. Tags stay as typed: <see cref="WGFileText.Markup"/> shows the chat's formatting and nothing else.
     /// </summary>
     public static string CleanText(string? typed, int max, bool lines)
     {
         if (string.IsNullOrEmpty(typed) || max <= 0)
             return string.Empty;
 
-        return EscapeTags(Link.Replace(Printable(typed, max, lines), string.Empty).Trim(), max).Trim();
+        return Link.Replace(Printable(typed, max, lines), string.Empty).Trim();
     }
 
     /// <summary>Whether the time to decide on an entry is over. The database deletes it when it next comes across it.</summary>
     public static bool Expired(WGFileEntryState state, DateTime written, DateTime now)
     {
         return state == WGFileEntryState.Undecided && now - written > DecideWithin;
+    }
+
+    /// <summary>
+    /// What a file says about a fact its player never touched. A doctor of their side gets what helps with treatment, and nothing
+    /// that could be held against them.
+    /// </summary>
+    public static WGFactStatement Unstated(WGFileFact fact)
+    {
+        return fact is WGFileFact.BloodType or WGFileFact.Allergies or WGFileFact.Augments ? WGFactStatement.OnFile : WGFactStatement.LeftOut;
     }
 
     /// <summary>The part an entry goes in, whose access it takes to write it.</summary>
@@ -156,19 +164,15 @@ public static class WGPersonalFileRules
             : null;
     }
 
-    /// <summary>A statement as it is saved, or null for a fact that is on file as it is. A false one without words is left out.</summary>
-    private static WGFactLine? CleanFact(WGFactLine line)
+    /// <summary>
+    /// A statement as it is saved, or null for one that needn't be, being what the file says anyway. A false one without words is
+    /// left out.
+    /// </summary>
+    private static WGFactLine? CleanFact(WGFileFact fact, WGFactLine line)
     {
-        switch (line.Statement)
-        {
-            case WGFactStatement.LeftOut:
-                return new WGFactLine(WGFactStatement.LeftOut, string.Empty);
-            case WGFactStatement.False:
-                var words = CleanText(line.Words, MaxFactWords, false);
-                return new WGFactLine(words.Length > 0 ? WGFactStatement.False : WGFactStatement.LeftOut, words);
-            default:
-                return null;
-        }
+        var words = line.Statement == WGFactStatement.False ? CleanText(line.Words, MaxFactWords, false) : string.Empty;
+        var statement = line.Statement == WGFactStatement.False && words.Length == 0 ? WGFactStatement.LeftOut : line.Statement;
+        return statement > WGFactStatement.False || statement == Unstated(fact) ? null : new WGFactLine(statement, words);
     }
 
     /// <summary>The text without control characters, halves of characters and marks that turn the reading direction.</summary>
@@ -198,42 +202,5 @@ public static class WGPersonalFileRules
         }
 
         return text.ToString();
-    }
-
-    /// <summary>Puts a backslash before every bracket that opens anything but the chat's formatting.</summary>
-    private static string EscapeTags(string text, int max)
-    {
-        if (!text.Contains('['))
-            return text;
-
-        var escaped = new StringBuilder(text.Length);
-        for (var i = 0; i < text.Length;)
-        {
-            var length = 1;
-            var bare = false;
-            if (i + 1 < text.Length && (char.IsHighSurrogate(text[i]) || text[i] == '\\' && text[i + 1] is '\\' or '[' or ']' or '/'))
-            {
-                // Both halves of a character, or a backslash and what it is for.
-                length = 2;
-            }
-            else if (text[i] == '[')
-            {
-                var tag = Tag.Match(text, i);
-                bare = !tag.Success || !Formatting.Contains(tag.Groups[1].Value);
-                if (!bare)
-                    length = tag.Length;
-            }
-
-            if (escaped.Length + length + (bare ? 1 : 0) > max)
-                break;
-
-            if (bare)
-                escaped.Append('\\');
-
-            escaped.Append(text, i, length);
-            i += length;
-        }
-
-        return escaped.ToString();
     }
 }

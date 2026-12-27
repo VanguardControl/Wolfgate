@@ -18,9 +18,16 @@ public sealed partial class WGPersonalFileSystem
     /// <summary>Whether somebody may write this kind of entry at a side, which need not have a copy of the file yet.</summary>
     public bool MayWrite(EntityUid writer, WGRoundFile file, WGFileEntryKind kind, ProtoId<WGFileSidePrototype> side)
     {
-        return _cfg.GetCVar(WGPersonalFileCVars.Entries)
+        return _enabled && _cfg.GetCVar(WGPersonalFileCVars.Entries)
                && CompOrNull<ActorComponent>(writer)?.PlayerSession.UserId != file.User
-               && Opens(writer, WGPersonalFileRules.PartOf(kind), side);
+               && Writes(writer, kind, side);
+    }
+
+    /// <summary>Whether somebody reads the part an entry goes in, in a role that writes.</summary>
+    private bool Writes(EntityUid writer, WGFileEntryKind kind, ProtoId<WGFileSidePrototype> side)
+    {
+        return RolesOf(writer, side).Any(role => WGFileReaders.Writes(role)
+            && WGFileReaders.Reading(role, WGPersonalFileRules.PartOf(kind)) == WGFileReading.Yes);
     }
 
     /// <summary>
@@ -40,7 +47,7 @@ public sealed partial class WGPersonalFileSystem
         if (author == file.User)
             return WGPersonalFileResult.OwnFile;
 
-        if (!Opens(writer, WGPersonalFileRules.PartOf(kind), side))
+        if (!Writes(writer, kind, side))
             return WGPersonalFileResult.NoAccess;
 
         if (text.Trim().Length > WGPersonalFileRules.MaxEntryText)
@@ -86,8 +93,8 @@ public sealed partial class WGPersonalFileSystem
     }
 
     /// <summary>
-    /// Keeps an entry in one of the player's files or drops it. Not one of the round that is still running: that would tell them
-    /// of it, and let them take a charge out while it matters.
+    /// Keeps an entry in one of the player's files or drops it. Not one of the round that is still running, or they could take a
+    /// charge out while it matters.
     /// </summary>
     public async Task<WGPersonalFileResult> DecideAsync(NetUserId user, int id, bool keep)
     {
@@ -105,7 +112,7 @@ public sealed partial class WGPersonalFileSystem
         return result;
     }
 
-    /// <summary>The round whose entries the players aren't told of yet, or null between rounds.</summary>
+    /// <summary>The round whose entries can't be decided on yet, or null between rounds.</summary>
     private int? RunningRound()
     {
         return _ticker.RunLevel == GameRunLevel.InRound ? _ticker.RoundId : null;

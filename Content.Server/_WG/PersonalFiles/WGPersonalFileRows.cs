@@ -16,7 +16,7 @@ public sealed class WGStoredPersonalFile
     /// <summary>The character's name.</summary>
     public string Name { get; set; } = "";
 
-    /// <summary>What the player wrote, or null for a character whose file was never touched.</summary>
+    /// <summary>What the player wrote, or null for a character who has neither a file nor been in a round.</summary>
     public WolfgatePersonalFile? File { get; set; }
 
     /// <summary>Whether staff stopped this player from writing files.</summary>
@@ -48,8 +48,21 @@ public static class WGPersonalFileRows
             Sides = JsonSerializer.Serialize(file.Sides.Select(side => side.Id).ToList()),
             Card = JsonSerializer.Serialize(new Card(file.CardFacts.Select(fact => fact.ToString()).ToList(),
                 file.CardPrompts.Select(prompt => prompt.Id).ToList())),
+            FiledWith = "[]",
             UpdatedAt = DateTime.UtcNow,
         };
+    }
+
+    /// <summary>The sides a row says the character was filed with.</summary>
+    public static List<ProtoId<WGFileSidePrototype>> FiledWith(WolfgatePersonalFile? row)
+    {
+        return (Read<List<string>>(row?.FiledWith ?? "") ?? new()).Select(side => new ProtoId<WGFileSidePrototype>(Side(side))).Distinct().ToList();
+    }
+
+    /// <summary>The column for the sides a character was filed with.</summary>
+    public static string FiledWith(IEnumerable<ProtoId<WGFileSidePrototype>> sides)
+    {
+        return JsonSerializer.Serialize(sides.Select(side => side.Id).ToList());
     }
 
     /// <summary>The file in a row. A character without a row has an untouched one, and a part that can't be read is empty.</summary>

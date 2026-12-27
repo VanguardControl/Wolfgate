@@ -24,22 +24,31 @@ public sealed class WGRoundFile(int number, NetUserId user, int? slot)
     /// <summary>The body they last arrived in.</summary>
     public EntityUid Mob;
 
-    /// <summary>The name and job they arrived with. A disguise put on or a card changed later doesn't show here.</summary>
-    public WGPublicEntry Public = new(number, string.Empty, string.Empty, string.Empty);
+    /// <summary>
+    /// What is known of them without their file: the name and job they arrived with, and what is true of them. A disguise put on or a
+    /// card changed later doesn't show here.
+    /// </summary>
+    public WGFileSubject Subject = new();
 
-    public string SpeciesId = string.Empty;
+    public WGPublicEntry Public => Subject.Public;
 
-    /// <summary>The side they were filed with when they arrived.</summary>
-    public ProtoId<WGFileSidePrototype> Home;
+    /// <summary>The side they were filed with when they arrived, or null if nobody files their company.</summary>
+    public ProtoId<WGFileSidePrototype>? Home;
 
-    /// <summary>What is true of them, whatever the file says.</summary>
-    public Dictionary<WGFileFact, string> Truths = new();
+    /// <summary>The sides they were filed with in earlier rounds.</summary>
+    public List<ProtoId<WGFileSidePrototype>> OldSides = new();
+
+    /// <summary>What the player wrote, for the emergency card. Null until it is loaded, and if it couldn't be.</summary>
+    public WGPersonalFileData? Card;
 
     /// <summary>The copy of each side that has one.</summary>
     public readonly Dictionary<ProtoId<WGFileSidePrototype>, WGSideCopy> Copies = new();
 
-    /// <summary>Who opened the file this round, oldest first.</summary>
+    /// <summary>Who in the round opened the file, oldest first. Ghosts and mentors are only in the admin log.</summary>
     public readonly List<WGFileOpening> Openings = new();
+
+    /// <summary>The ghosts and mentors already logged.</summary>
+    public readonly HashSet<(NetUserId Reader, WGFileKind Kind)> Watched = new();
 }
 
 /// <summary>One side's copy of a file for this round. Changing it changes nothing for the other sides or in the database.</summary>

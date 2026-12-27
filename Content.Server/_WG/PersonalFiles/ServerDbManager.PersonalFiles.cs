@@ -2,6 +2,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Content.Server._WG.PersonalFiles;
 using Content.Shared._WG.PersonalFiles;
+using Robust.Shared.Prototypes;
 
 namespace Content.Server.Database;
 
@@ -22,6 +23,9 @@ public partial interface IServerDbManager
     /// <summary>Replaces the texts of a file for staff, whether or not the player is locked.</summary>
     Task ReplacePersonalFileAsync(WolfgatePersonalFile file, CancellationToken cancel = default);
 
+    /// <summary>Notes that a character is filed with a side, which keeps its copy from then on.</summary>
+    Task AddPersonalFileSideAsync(int profile, ProtoId<WGFileSidePrototype> side, CancellationToken cancel = default);
+
     /// <summary>Stops an account from writing files for any character it has or makes, or lets it again.</summary>
     Task LockPersonalFilesAsync(Guid user, bool locked, string staff, CancellationToken cancel = default);
 
@@ -34,8 +38,8 @@ public partial interface IServerDbManager
     /// <summary>Keeps or drops an entry in a file of the player's own. See the base for what can't be decided on.</summary>
     Task<WGPersonalFileResult> DecidePersonalFileEntryAsync(Guid user, int id, bool keep, int? running, DateTime now, CancellationToken cancel = default);
 
-    /// <summary>Sets what became of an entry, for staff. Null when there is none with that number.</summary>
-    Task<WolfgatePersonalFileEntry?> SetPersonalFileEntryStateAsync(int id, WGFileEntryState state, CancellationToken cancel = default);
+    /// <summary>Sets what became of an entry in a file of this player, for staff. Null when there is none with that number.</summary>
+    Task<WolfgatePersonalFileEntry?> SetPersonalFileEntryStateAsync(Guid user, int id, WGFileEntryState state, CancellationToken cancel = default);
 }
 
 public sealed partial class ServerDbManager
@@ -64,6 +68,12 @@ public sealed partial class ServerDbManager
         return RunDbCommand(() => _db.ReplacePersonalFileAsync(file, cancel));
     }
 
+    public Task AddPersonalFileSideAsync(int profile, ProtoId<WGFileSidePrototype> side, CancellationToken cancel = default)
+    {
+        DbWriteOpsMetric.Inc();
+        return RunDbCommand(() => _db.AddPersonalFileSideAsync(profile, side, cancel));
+    }
+
     public Task LockPersonalFilesAsync(Guid user, bool locked, string staff, CancellationToken cancel = default)
     {
         DbWriteOpsMetric.Inc();
@@ -88,9 +98,9 @@ public sealed partial class ServerDbManager
         return RunDbCommand(() => _db.DecidePersonalFileEntryAsync(user, id, keep, running, now, cancel));
     }
 
-    public Task<WolfgatePersonalFileEntry?> SetPersonalFileEntryStateAsync(int id, WGFileEntryState state, CancellationToken cancel = default)
+    public Task<WolfgatePersonalFileEntry?> SetPersonalFileEntryStateAsync(Guid user, int id, WGFileEntryState state, CancellationToken cancel = default)
     {
         DbWriteOpsMetric.Inc();
-        return RunDbCommand(() => _db.SetPersonalFileEntryStateAsync(id, state, cancel));
+        return RunDbCommand(() => _db.SetPersonalFileEntryStateAsync(user, id, state, cancel));
     }
 }

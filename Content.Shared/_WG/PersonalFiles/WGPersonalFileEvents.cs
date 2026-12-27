@@ -1,3 +1,4 @@
+using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization;
 
 namespace Content.Shared._WG.PersonalFiles;
@@ -16,7 +17,9 @@ public sealed class WGPersonalFileEvent(
     WGPersonalFileResult result,
     WGPersonalFileData? file,
     bool locked,
-    List<WGFileEntryView> entries) : EntityEventArgs
+    List<WGFileEntryView> entries,
+    List<ProtoId<WGFileSidePrototype>> oldSides,
+    string languages) : EntityEventArgs
 {
     public readonly int Slot = slot;
     public readonly WGPersonalFileResult Result = result;
@@ -29,6 +32,12 @@ public sealed class WGPersonalFileEvent(
 
     /// <summary>The entries kept and those to decide on, oldest first. Those of the round that is still running are left out.</summary>
     public readonly List<WGFileEntryView> Entries = entries;
+
+    /// <summary>The sides the character was filed with in earlier rounds. They keep their copies.</summary>
+    public readonly List<ProtoId<WGFileSidePrototype>> OldSides = oldSides;
+
+    /// <summary>The languages of the character as it is saved. Only the server knows what a species speaks.</summary>
+    public readonly string Languages = languages;
 }
 
 /// <summary>

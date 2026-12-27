@@ -5,8 +5,9 @@ namespace Content.Shared._WG.PersonalFiles;
 
 /// <summary>What everybody knows of a character in the round. It says nothing of where they are, how they are or who plays them.</summary>
 /// <param name="Number">Their number in this round's register.</param>
+/// <param name="FiledWith">The sides that hold what their player wrote.</param>
 [Serializable, NetSerializable]
-public sealed record WGPublicEntry(int Number, string Name, string Title, string Species);
+public sealed record WGPublicEntry(int Number, string Name, string Title, string Species, List<ProtoId<WGFileSidePrototype>> FiledWith);
 
 /// <summary>A fact as a file states it. Whether it is true isn't said.</summary>
 [Serializable, NetSerializable]
@@ -36,10 +37,15 @@ public sealed record WGFileView(
     WGPublicEntry Public,
     WGFileKind Kind,
     ProtoId<WGFileSidePrototype> Side,
+    string FileNumber,
     List<WGFileAnswer> Answers,
     string Text,
     List<WGFileFactLine> Facts,
     List<WGFileEntryView> Entries);
+
+/// <summary>What the emergency card shows.</summary>
+[Serializable, NetSerializable]
+public sealed record WGFileCard(WGPublicEntry Public, List<WGFileFactLine> Facts, List<WGFileAnswer> Answers);
 
 /// <summary>How a wish about one's own file, or an entry in somebody's, went.</summary>
 [Serializable, NetSerializable]
@@ -67,6 +73,9 @@ public enum WGPersonalFileResult : byte
 
     /// <summary>The card doesn't open this part.</summary>
     NoAccess,
+
+    /// <summary>The person it is about has to be asked first.</summary>
+    Ask,
 
     /// <summary>Nobody writes in their own file.</summary>
     OwnFile,

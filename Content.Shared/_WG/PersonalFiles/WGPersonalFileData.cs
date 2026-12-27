@@ -25,6 +25,9 @@ public enum WGFileFact : byte
     Augments = 2,
     Biotype = 3,
     Traits = 4,
+
+    /// <summary>Traits and organs the character has reason to hide, from <see cref="WGFileSecretsPrototype"/>.</summary>
+    Secrets = 5,
 }
 
 /// <summary>What a file says about a fact.</summary>
@@ -84,7 +87,7 @@ public sealed partial class WGPersonalFileData
     [DataField]
     public Dictionary<ProtoId<WGFilePromptPrototype>, string> Answers = new();
 
-    /// <summary>What the file says about each fact. One left out of here is on file as it is.</summary>
+    /// <summary>What the file says about each fact. One left out of here is as <see cref="WGPersonalFileRules.Unstated"/> has it.</summary>
     [DataField]
     public Dictionary<WGFileFact, WGFactLine> Facts = new();
 
@@ -111,6 +114,21 @@ public sealed partial class WGPersonalFileData
             CardFacts = new(CardFacts),
             CardPrompts = new(CardPrompts),
         };
+    }
+
+    /// <summary>What the file says about a fact.</summary>
+    public WGFactLine Stated(WGFileFact fact)
+    {
+        return Facts.TryGetValue(fact, out var line) ? line : new WGFactLine(WGPersonalFileRules.Unstated(fact), string.Empty);
+    }
+
+    /// <summary>Sets what the file says about a fact.</summary>
+    public void State(WGFileFact fact, WGFactStatement statement, string words = "")
+    {
+        if (statement == WGPersonalFileRules.Unstated(fact))
+            Facts.Remove(fact);
+        else
+            Facts[fact] = new WGFactLine(statement, words);
     }
 
     /// <summary>Whether another file says the same.</summary>

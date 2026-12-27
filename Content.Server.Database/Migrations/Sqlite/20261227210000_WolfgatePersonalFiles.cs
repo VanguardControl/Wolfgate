@@ -24,6 +24,7 @@ namespace Content.Server.Database.Migrations.Sqlite
                     facts = table.Column<string>(type: "TEXT", nullable: false),
                     sides = table.Column<string>(type: "TEXT", nullable: false),
                     card = table.Column<string>(type: "TEXT", nullable: false),
+                    filed_with = table.Column<string>(type: "TEXT", nullable: false),
                     updated_at = table.Column<DateTime>(type: "TEXT", nullable: false)
                 },
                 constraints: table =>

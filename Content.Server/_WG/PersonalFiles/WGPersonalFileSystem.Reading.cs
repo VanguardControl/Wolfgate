@@ -3,13 +3,16 @@ using Content.Server._WG.PlayerPanel;
 using Content.Server._WG.Reckoning;
 using Content.Server.Access.Components;
 using Content.Server.Database;
+using Content.Shared._Mono.Company;
 using Content.Shared._WG.PersonalFiles;
 using Content.Shared.Access.Components;
 using Content.Shared.Database;
 using Content.Shared.Ghost;
 using Content.Shared.Roles;
+using Content.Shared.Silicons.Borgs.Components;
 using Content.Shared.Silicons.StationAi;
 using Robust.Shared.Network;
+using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 
 namespace Content.Server._WG.PersonalFiles;
@@ -17,46 +20,97 @@ namespace Content.Server._WG.PersonalFiles;
 public sealed partial class WGPersonalFileSystem
 {
     /// <summary>
-    /// Whether somebody may read a part of a file in a side's copy. It goes by the card they present and not by who they are, so a
-    /// stolen or forged one works. Nobody may read the Private part, a side without a copy has nothing to read, and ghosts and AIs
-    /// are never let in.
+    /// What a part of a file in a side's copy opens to for somebody. It goes by the card they present and not by who they are, so a
+    /// stolen or forged one works. <see cref="WGFileReading.Ask"/> means that the person it is about has to be asked first, and a
+    /// side without a copy has nothing to read.
     /// </summary>
-    public bool MayRead(EntityUid reader, WGRoundFile file, WGFileKind kind, ProtoId<WGFileSidePrototype> side)
+    public WGFileReading Reading(EntityUid reader, WGRoundFile file, WGFileKind kind, ProtoId<WGFileSidePrototype> side)
     {
-        return file.Copies.ContainsKey(side) && Opens(reader, kind, side);
+        return _enabled && file.Copies.ContainsKey(side) ? WGFileReaders.Reading(RolesOf(reader, side), kind) : WGFileReading.No;
     }
 
     /// <summary>
-    /// A part of a file as this reader gets it, or null if they may not read it. The opening is logged and shows to the
-    /// character's player. A lie in the file is given as it is written, without a mark.
+    /// A part of a file as this reader gets it, or null if they may not read it. Where the person has to be asked, it is null until
+    /// <paramref name="agreed"/>. The opening is logged and shows to the character's player. A lie in the file is given as it is
+    /// written, without a mark.
     /// </summary>
-    public WGFileView? Read(EntityUid reader, WGRoundFile file, WGFileKind kind, ProtoId<WGFileSidePrototype> side)
+    public WGFileView? Read(EntityUid reader, WGRoundFile file, WGFileKind kind, ProtoId<WGFileSidePrototype> side, bool agreed = false)
     {
-        if (!MayRead(reader, file, kind, side))
+        var reading = Reading(reader, file, kind, side);
+        if (reading == WGFileReading.No || reading == WGFileReading.Ask && !agreed)
             return null;
 
-        NoteOpening(reader, file, kind, side);
-        var copy = file.Copies[side];
-        var view = new WGFileView(file.Public, kind, side, new(), string.Empty, new(), Entries(copy, kind, side));
-        if (copy.Written is not { } written)
-            return view;
+        if (HasComp<GhostComponent>(reader))
+            NoteWatcher(CompOrNull<ActorComponent>(reader)?.PlayerSession, WGFileRole.Ghost, file, kind, side);
+        else
+            NoteOpening(reader, file, kind, side);
 
-        return view with
-        {
-            Answers = Answers(file, written, prompt => prompt.File == kind),
-            Text = written.Texts.GetValueOrDefault(kind, string.Empty),
-            Facts = kind == WGFileKind.Medical ? WGPersonalFileFacts.Lines(written, file.Truths) : new(),
-        };
+        return View(file, kind, side, reading);
     }
 
-    /// <summary>Whether the card somebody presents opens a part at a side.</summary>
-    private bool Opens(EntityUid reader, WGFileKind kind, ProtoId<WGFileSidePrototype> side)
+    /// <summary>
+    /// A part of a file for a tool that isn't in the round, such as a mentor's, by the role its reader has there. The caller checks
+    /// that they have it. It goes in the admin log, and nobody in the round learns of it.
+    /// </summary>
+    public WGFileView? ReadAs(ICommonSession reader, WGFileRole role, WGRoundFile file, WGFileKind kind, ProtoId<WGFileSidePrototype> side)
     {
-        if (!_enabled || kind == WGFileKind.Private || TerminatingOrDeleted(reader) || HasComp<GhostComponent>(reader)
-            || HasComp<StationAiHeldComponent>(reader) || !_proto.TryIndex(side, out var keeper))
-            return false;
+        var reading = WGFileReaders.Reading(role, kind);
+        if (!_enabled || !file.Copies.ContainsKey(side) || reading is WGFileReading.No or WGFileReading.Ask)
+            return null;
 
-        return keeper.Opens(kind, _access.FindAccessTags(reader), CardJob(reader));
+        NoteWatcher(reader, role, file, kind, side);
+        return View(file, kind, side, reading);
+    }
+
+    private WGFileView View(WGRoundFile file, WGFileKind kind, ProtoId<WGFileSidePrototype> side, WGFileReading reading)
+    {
+        var copy = file.Copies[side];
+        return WGFileViews.Build(file.Subject, copy.Written, kind, side, reading, Entries(copy, kind, side), _proto);
+    }
+
+    /// <summary>What somebody is to a side's files. A stranger has no role.</summary>
+    private List<WGFileRole> RolesOf(EntityUid reader, ProtoId<WGFileSidePrototype> side)
+    {
+        var roles = new List<WGFileRole>();
+        if (TerminatingOrDeleted(reader) || !_proto.TryIndex(side, out var keeper))
+            return roles;
+
+        if (HasComp<GhostComponent>(reader))
+        {
+            roles.Add(WGFileRole.Ghost);
+            return roles;
+        }
+
+        // An AI has every door open to it, so it goes by the ship or station it is aboard. A private ship has no side.
+        if (HasComp<StationAiHeldComponent>(reader))
+        {
+            var aboard = CompOrNull<CompanyComponent>(Transform(reader).GridUid)?.CompanyName.Id;
+            if (WGFileSidePrototype.Listing(aboard, _proto)?.ID == side.Id)
+                roles.Add(WGFileRole.ShipAi);
+
+            return roles;
+        }
+
+        var tags = _access.FindAccessTags(reader);
+        if (HasComp<BorgChassisComponent>(reader))
+        {
+            var company = CompOrNull<CompanyComponent>(reader)?.CompanyName.Id;
+            if (CompOrNull<BorgSwitchableTypeComponent>(reader)?.SelectedBorgType is { } type && keeper.CyborgDoctors.Contains(type)
+                && (WGFileSidePrototype.Listing(company, _proto)?.ID == side.Id || keeper.Crew.Any(tags.Contains)))
+                roles.Add(WGFileRole.CyborgDoctor);
+
+            return roles;
+        }
+
+        var job = CardJob(reader);
+        roles.AddRange(keeper.RolesOf(tags, job));
+        foreach (var other in _proto.EnumeratePrototypes<WGFileSidePrototype>())
+        {
+            if (other.Pardons && other.ID != side.Id && other.Heads.Opens(tags, job, other.Crew))
+                roles.Add(WGFileRole.Pardoner);
+        }
+
+        return roles;
     }
 
     /// <summary>
@@ -98,20 +152,14 @@ public sealed partial class WGPersonalFileSystem
             $"{ToPrettyString(reader):player} opened the {kind} file of {file.Public.Name} ({Account(file.User):subject}) at {side.Id}");
     }
 
-    /// <summary>The answers a filter lets through, in the prompts' order. A prompt the character isn't asked is left out.</summary>
-    private List<WGFileAnswer> Answers(WGRoundFile file, WGPersonalFileData written, Func<WGFilePromptPrototype, bool> wanted)
+    /// <summary>Logs somebody who looks from outside the round.</summary>
+    private void NoteWatcher(ICommonSession? reader, WGFileRole role, WGRoundFile file, WGFileKind kind, ProtoId<WGFileSidePrototype> side)
     {
-        var prompts = new List<WGFilePromptPrototype>();
-        foreach (var id in written.Answers.Keys)
-        {
-            if (_proto.TryIndex(id, out var prompt) && prompt.Asks(file.SpeciesId, file.Home) && wanted(prompt))
-                prompts.Add(prompt);
-        }
+        if (reader == null || !file.Watched.Add((reader.UserId, kind)))
+            return;
 
-        return prompts.OrderBy(prompt => prompt.Order)
-            .ThenBy(prompt => prompt.ID, StringComparer.Ordinal)
-            .Select(prompt => new WGFileAnswer(prompt.ID, written.Answers[prompt.ID]))
-            .ToList();
+        _adminLog.Add(LogType.WGPersonalFile, LogImpact.Low,
+            $"{reader:player} opened the {kind} file of {file.Public.Name} ({Account(file.User):subject}) at {side.Id} as a {role}");
     }
 
     private List<WGFileEntryView> Entries(WGSideCopy copy, WGFileKind kind, ProtoId<WGFileSidePrototype> side)

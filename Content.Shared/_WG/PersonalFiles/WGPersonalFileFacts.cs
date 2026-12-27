@@ -2,6 +2,7 @@ using System.Linq;
 using Content.Shared._WG.Augments;
 using Content.Shared._WG.Biotype;
 using Content.Shared._WG.BloodChemistry;
+using Content.Shared._WG.InnateOrgans;
 using Content.Shared.Preferences;
 using Content.Shared.Traits;
 using Robust.Shared.Prototypes;
@@ -13,10 +14,58 @@ public static class WGPersonalFileFacts
 {
     private static readonly ProtoId<TraitCategoryPrototype> Allergies = "WGAllergies";
 
-    /// <summary>What is true of a character, by their profile. Never empty: a character without any has a line that says so.</summary>
+    /// <summary>
+    /// What is true of a character, by their profile. A fact without anything to it has a line that says so, but nobody is told that
+    /// they have no secrets.
+    /// </summary>
     public static Dictionary<WGFileFact, string> Truths(HumanoidCharacterProfile profile, IPrototypeManager proto)
     {
-        return WGPersonalFileRules.Facts.ToDictionary(fact => fact, fact => Truth(profile, fact, proto));
+        var secretTraits = new HashSet<ProtoId<TraitPrototype>>();
+        var secretOrgans = new HashSet<ProtoId<WGOrganOptionPrototype>>();
+        foreach (var secrets in proto.EnumeratePrototypes<WGFileSecretsPrototype>())
+        {
+            secretTraits.UnionWith(secrets.Traits);
+            secretOrgans.UnionWith(secrets.Organs);
+        }
+
+        var allergies = new List<string>();
+        var traits = new List<string>();
+        var hidden = new List<string>();
+        foreach (var id in profile.TraitPreferences)
+        {
+            // An adult trait is never named, not even to its player.
+            if (!proto.TryIndex(id, out var trait) || trait.WgAdult)
+                continue;
+
+            var list = trait.Category == Allergies ? allergies : secretTraits.Contains(id) ? hidden : traits;
+            list.Add(Loc.GetString(trait.Name));
+        }
+
+        foreach (var pick in profile.InnateOrgans)
+        {
+            if (proto.TryIndex(pick.Option, out var organ))
+                (secretOrgans.Contains(pick.Option) ? hidden : traits).Add(Loc.GetString(organ.Name));
+        }
+
+        var augments = new List<string>();
+        foreach (var pick in WGAugmentRules.Picked(profile))
+        {
+            if (proto.TryIndex(pick.Augment, out var augment))
+                augments.Add(WGAugmentRules.Name(augment, proto));
+        }
+
+        var truths = new Dictionary<WGFileFact, string>
+        {
+            [WGFileFact.BloodType] = BloodType(profile, proto),
+            [WGFileFact.Allergies] = Listed(allergies),
+            [WGFileFact.Augments] = Listed(augments),
+            [WGFileFact.Biotype] = Loc.GetString(WGBiotypeGates.NameKey(WGBiotypeGates.Effective(profile, proto))),
+            [WGFileFact.Traits] = Listed(traits),
+        };
+        if (hidden.Count > 0)
+            truths[WGFileFact.Secrets] = Listed(hidden);
+
+        return truths;
     }
 
     /// <summary>
@@ -42,59 +91,23 @@ public static class WGPersonalFileFacts
 
     private static WGFileFactLine? Line(WGPersonalFileData file, WGFileFact fact, IReadOnlyDictionary<WGFileFact, string> truths)
     {
-        var stated = file.Facts.GetValueOrDefault(fact);
-        return stated.Statement switch
-        {
-            WGFactStatement.LeftOut => null,
-            WGFactStatement.False => new WGFileFactLine(fact, stated.Words),
-            _ => truths.TryGetValue(fact, out var truth) ? new WGFileFactLine(fact, truth) : null,
-        };
+        var stated = file.Stated(fact);
+        if (stated.Statement == WGFactStatement.LeftOut || !truths.TryGetValue(fact, out var truth))
+            return null;
+
+        return new WGFileFactLine(fact, stated.Statement == WGFactStatement.False ? stated.Words : truth);
     }
 
-    private static string Truth(HumanoidCharacterProfile profile, WGFileFact fact, IPrototypeManager proto)
+    private static string BloodType(HumanoidCharacterProfile profile, IPrototypeManager proto)
     {
-        switch (fact)
-        {
-            case WGFileFact.BloodType:
-                if (WGBiotypeGates.Effective(profile, proto) == WGBiotype.Synthetic)
-                    return Loc.GetString("wg-file-fact-no-blood");
+        if (WGBiotypeGates.Effective(profile, proto) == WGBiotype.Synthetic)
+            return Loc.GetString("wg-file-fact-no-blood");
 
-                WGBloodChemistryPrototype? blood = null;
-                if (profile.BloodChemistry is { } picked)
-                    proto.TryIndex(picked, out blood);
-                blood ??= WGBloodChemistryRules.Native(proto, profile.Species);
-                return blood == null ? Loc.GetString("wg-file-fact-none") : Loc.GetString(blood.Name);
-            case WGFileFact.Allergies:
-                return Listed(TraitNames(profile, proto, true));
-            case WGFileFact.Augments:
-                var augments = new List<string>();
-                foreach (var pick in WGAugmentRules.Picked(profile))
-                {
-                    if (proto.TryIndex(pick.Augment, out var augment))
-                        augments.Add(WGAugmentRules.Name(augment, proto));
-                }
-
-                return Listed(augments);
-            case WGFileFact.Biotype:
-                return Loc.GetString(WGBiotypeGates.NameKey(WGBiotypeGates.Effective(profile, proto)));
-            case WGFileFact.Traits:
-                return Listed(TraitNames(profile, proto, false));
-            default:
-                return Loc.GetString("wg-file-fact-none");
-        }
-    }
-
-    /// <summary>The names of a character's traits, or of their allergies. An adult trait is never named.</summary>
-    private static List<string> TraitNames(HumanoidCharacterProfile profile, IPrototypeManager proto, bool allergies)
-    {
-        var names = new List<string>();
-        foreach (var id in profile.TraitPreferences)
-        {
-            if (proto.TryIndex(id, out var trait) && !trait.WgAdult && trait.Category == Allergies == allergies)
-                names.Add(Loc.GetString(trait.Name));
-        }
-
-        return names;
+        WGBloodChemistryPrototype? blood = null;
+        if (profile.BloodChemistry is { } picked)
+            proto.TryIndex(picked, out blood);
+        blood ??= WGBloodChemistryRules.Native(proto, profile.Species);
+        return blood == null ? Loc.GetString("wg-file-fact-none") : Loc.GetString(blood.Name);
     }
 
     private static string Listed(List<string> names)

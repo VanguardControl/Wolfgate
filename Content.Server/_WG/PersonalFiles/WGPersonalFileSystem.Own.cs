@@ -5,6 +5,7 @@ using Content.Server.Preferences.Managers;
 using Content.Shared._WG.PersonalFiles;
 using Content.Shared.CCVar;
 using Content.Shared.Database;
+using Content.Shared.Preferences;
 using Robust.Shared.Enums;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
@@ -122,13 +123,13 @@ public sealed partial class WGPersonalFileSystem
 
     /// <summary>
     /// The file of one of a player's own characters, as only they are sent it: every part, and the entries kept or to decide on.
-    /// Those of the round still running are left out, since they would tell its player what somebody just wrote.
+    /// Those of the round still running are left out, since there is nothing to decide yet; the register has them.
     /// </summary>
     public async Task<WGPersonalFileEvent> OwnFile(ICommonSession session, int slot)
     {
         var user = session.UserId;
         if (Refusal(session, slot, _requests) is { } refusal)
-            return new WGPersonalFileEvent(slot, refusal, null, false, new());
+            return new WGPersonalFileEvent(slot, refusal, null, false, new(), new(), string.Empty);
 
         WGStoredPersonalFile? stored;
         try
@@ -138,7 +139,7 @@ public sealed partial class WGPersonalFileSystem
         catch (Exception e)
         {
             Log.Error($"Failed to read the personal file of {session.Name}, slot {slot}: {e}");
-            return new WGPersonalFileEvent(slot, WGPersonalFileResult.Failed, null, false, new());
+            return new WGPersonalFileEvent(slot, WGPersonalFileResult.Failed, null, false, new(), new(), string.Empty);
         }
 
         var running = RunningRound();
@@ -154,7 +155,12 @@ public sealed partial class WGPersonalFileSystem
         }
 
         var file = _waiting.GetValueOrDefault((user, slot))?.File ?? WGPersonalFileRows.FromRow(stored?.File);
-        return new WGPersonalFileEvent(slot, WGPersonalFileResult.Done, file, stored?.Locked ?? false, entries);
+        var languages = _preferences.TryGetCachedPreferences(user, out var preferences)
+            && preferences.Characters.TryGetValue(slot, out var character) && character is HumanoidCharacterProfile profile
+                ? Languages(profile)
+                : string.Empty;
+        return new WGPersonalFileEvent(slot, WGPersonalFileResult.Done, file, stored?.Locked ?? false, entries,
+            WGPersonalFileRows.FiledWith(stored?.File), languages);
     }
 
     private void OnSave(WGPersonalFileSaveEvent ev, EntitySessionEventArgs args)

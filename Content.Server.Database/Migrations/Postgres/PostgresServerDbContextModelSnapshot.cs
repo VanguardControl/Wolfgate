@@ -4021,6 +4021,11 @@ namespace Content.Server.Database.Migrations.Postgres
                         .HasColumnType("text")
                         .HasColumnName("facts");
 
+                    b.Property<string>("FiledWith")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("filed_with");
+
                     b.Property<string>("Medical")
                         .IsRequired()
                         .HasColumnType("text")

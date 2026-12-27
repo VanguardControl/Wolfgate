@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading.Tasks;
 using Content.Server._Mono.Company;
+using Content.Server._EinsteinEngines.Language;
 using Content.Server._WG.Companies;
 using Content.Server._WG.LobbyManifest;
 using Content.Server._WG.Photography;
@@ -11,6 +12,8 @@ using Content.Server.Database;
 using Content.Server.GameTicking;
 using Content.Server.Preferences.Managers;
 using Content.Shared._Mono.Company;
+using Content.Shared._EinsteinEngines.Language;
+using Content.Shared._WG.Biotype;
 using Content.Shared._WG.PersonalFiles;
 using Content.Shared.Access.Systems;
 using Content.Shared.GameTicking;
@@ -38,6 +41,7 @@ public sealed partial class WGPersonalFileSystem : EntitySystem
     [Dependency] private CrewManifestSystem _crewManifest = default!;
     [Dependency] private GameTicker _ticker = default!;
     [Dependency] private IAdminLogManager _adminLog = default!;
+    [Dependency] private IComponentFactory _factory = default!;
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPlayerManager _players = default!;
@@ -50,6 +54,8 @@ public sealed partial class WGPersonalFileSystem : EntitySystem
     /// <summary>Everybody who arrived this round, by number.</summary>
     private readonly Dictionary<int, WGRoundFile> _files = new();
     private int _lastNumber;
+
+    private static readonly ProtoId<LanguagePrototype> MachineLanguage = "Machine";
 
     /// <summary>How often a file is asked for before it stays empty for the round.</summary>
     private const int LoadAttempts = 2;
@@ -102,20 +108,25 @@ public sealed partial class WGPersonalFileSystem : EntitySystem
 
         var company = CompOrNull<CompanyComponent>(args.Mob)?.CompanyName.Id;
         file.Mob = args.Mob;
-        file.SpeciesId = args.Profile.Species;
-        file.Public = new WGPublicEntry(file.Number, Name(args.Mob), Title(args.Mob, args.JobId, WGLobbyManifestSystem.IsCovert(company)), SpeciesName(args.Profile));
-        file.Truths = WGPersonalFileFacts.Truths(args.Profile, _proto);
         EnsureComp<WGPersonalFileComponent>(args.Mob).Number = file.Number;
 
         // A covert company is listed by no side, so its members are filed with everybody else's fallback.
+        file.Home = null;
         if (WGFileSidePrototype.For(company, _proto) is { } side)
             file.Home = side.ID;
+
+        file.Subject = WGFileSubject.Of(args.Profile, file.Number, Name(args.Mob), Title(args.Mob, args.JobId, WGLobbyManifestSystem.IsCovert(company)),
+            file.Public.FiledWith, Languages(args.Profile), _proto);
 
         if (known)
         {
             // On another side by now: that side gets a copy as well.
-            if (file.Loaded && file.Home.Id is { Length: > 0 } && Copy(file, file.Home).Written == null)
-                Copy(file, file.Home).Written = file.Copies.Values.FirstOrDefault(copy => copy.Written != null)?.Written?.Clone();
+            if (file.Loaded && file.Home is { } now)
+            {
+                Copy(file, now).Written ??= file.Copies.Values.FirstOrDefault(copy => copy.Written != null)?.Written?.Clone();
+                Remember(file);
+                ShowHolders(file);
+            }
 
             return file;
         }
@@ -156,13 +167,12 @@ public sealed partial class WGPersonalFileSystem : EntitySystem
     /// The lines and answers on a character's emergency card: those ticked, as the file states them. The caller decides who gets
     /// to see it.
     /// </summary>
-    public (List<WGFileFactLine> Facts, List<WGFileAnswer> Answers) CardOf(WGRoundFile file)
+    public WGFileCard? CardOf(WGRoundFile file)
     {
-        if (!_enabled || !_cfg.GetCVar(WGPersonalFileCVars.Card) || file.Copies.GetValueOrDefault(file.Home)?.Written is not { } written)
-            return (new(), new());
+        if (!_enabled || !_cfg.GetCVar(WGPersonalFileCVars.Card) || file.Card is not { } written)
+            return null;
 
-        return (WGPersonalFileFacts.CardLines(written, file.Truths),
-            Answers(file, written, prompt => prompt.Card && prompt.File != WGFileKind.Private && written.CardPrompts.Contains(prompt.ID)));
+        return WGFileViews.Card(file.Subject, written, _proto);
     }
 
     /// <summary>Reads what is saved. The player may be gone by the time it is here; the file stays for the round all the same.</summary>
@@ -191,6 +201,7 @@ public sealed partial class WGPersonalFileSystem : EntitySystem
         }
 
         file.ProfileId = stored?.ProfileId;
+        file.OldSides = WGPersonalFileRows.FiledWith(stored?.File);
         if (_files.GetValueOrDefault(file.Number) != file)
         {
             // The round ended meanwhile. An entry written before then still has to be saved.
@@ -217,10 +228,11 @@ public sealed partial class WGPersonalFileSystem : EntitySystem
         // Without an answer nobody knows what the player hid, so the file says nothing at all.
         if (written != null)
             Fill(file, written);
-        else if (file.Home.Id is { Length: > 0 })
-            Copy(file, file.Home);
+        else if (file.Home is { } home)
+            Copy(file, home);
 
         file.Loaded = true;
+        Remember(file);
         SaveUnsaved(file);
     }
 
@@ -232,14 +244,72 @@ public sealed partial class WGPersonalFileSystem : EntitySystem
         // Nobody in the round reads the Private part, so it isn't kept here.
         written = written.Clone();
         WGPersonalFileRules.TakePrivate(written, _proto);
-        if (file.Home.Id is { Length: > 0 })
-            Copy(file, file.Home).Written = written.Clone();
-
-        foreach (var side in written.Sides)
+        file.Card = written.Clone();
+        foreach (var side in WGFileSubject.Holders(file.Home, written.Sides, file.OldSides, _proto))
         {
-            if (_proto.HasIndex(side))
-                Copy(file, side).Written = written.Clone();
+            Copy(file, side).Written = written.Clone();
         }
+
+        ShowHolders(file);
+    }
+
+    /// <summary>Puts the sides that hold what the player wrote in the public entry.</summary>
+    private void ShowHolders(WGRoundFile file)
+    {
+        var holders = WGFileSidePrototype.All(_proto).Where(side => file.Copies.GetValueOrDefault(side.ID)?.Written != null)
+            .Select(side => new ProtoId<WGFileSidePrototype>(side.ID)).ToList();
+        file.Subject.Public = file.Public with { FiledWith = holders };
+    }
+
+    /// <summary>Has the database note the side a character is filed with now, the first time they are. It keeps its copy for good.</summary>
+    private async void Remember(WGRoundFile file)
+    {
+        if (file.Home is not { } home || file.ProfileId is not { } profile || file.OldSides.Contains(home))
+            return;
+
+        file.OldSides.Add(home);
+        try
+        {
+            await InTurn(file.User, async () =>
+            {
+                await _db.AddPersonalFileSideAsync(profile, home);
+                return true;
+            });
+        }
+        catch (Exception e)
+        {
+            Log.Error($"Failed to note the side of profile {profile}: {e}");
+        }
+    }
+
+    /// <summary>What a character speaks, by their species, body and traits. What a job teaches isn't in it.</summary>
+    private string Languages(HumanoidCharacterProfile profile)
+    {
+        var spoken = new List<ProtoId<LanguagePrototype>>();
+        if (_proto.TryIndex<SpeciesPrototype>(profile.Species, out var species) && _proto.TryIndex(species.Prototype, out var body)
+            && body.TryComp<LanguageKnowledgeComponent>(out var knowledge, _factory))
+            spoken.AddRange(knowledge.SpokenLanguages);
+
+        if (spoken.Count > 0 && WGBiotypeGates.Effective(profile, _proto) == WGBiotype.Synthetic)
+            spoken.Add(MachineLanguage);
+
+        foreach (var id in profile.TraitPreferences)
+        {
+            if (!_proto.TryIndex(id, out var trait))
+                continue;
+
+            spoken.RemoveAll(language => trait.RemoveLanguagesSpoken?.Contains(language.Id) == true);
+            spoken.AddRange((trait.LanguagesSpoken ?? new()).Select(language => new ProtoId<LanguagePrototype>(language)));
+        }
+
+        var names = new List<string>();
+        foreach (var id in spoken.Distinct())
+        {
+            if (_proto.TryIndex(id, out var language))
+                names.Add(language.Name);
+        }
+
+        return string.Join(", ", names);
     }
 
     /// <summary>A side's copy of a file, made if it has none.</summary>
@@ -260,13 +330,5 @@ public sealed partial class WGPersonalFileSystem : EntitySystem
         return !covert && jobId != null && _proto.TryIndex<JobPrototype>(jobId, out var job)
             ? job.LocalizedName
             : Loc.GetString("wg-file-unknown-title");
-    }
-
-    private string SpeciesName(HumanoidCharacterProfile profile)
-    {
-        if (!string.IsNullOrWhiteSpace(profile.CustomSpeciesName))
-            return profile.CustomSpeciesName;
-
-        return _proto.TryIndex<SpeciesPrototype>(profile.Species, out var species) ? Loc.GetString(species.Name) : string.Empty;
     }
 }

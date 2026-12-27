@@ -25,6 +25,7 @@ namespace Content.Server.Database.Migrations.Postgres
                     facts = table.Column<string>(type: "text", nullable: false),
                     sides = table.Column<string>(type: "text", nullable: false),
                     card = table.Column<string>(type: "text", nullable: false),
+                    filed_with = table.Column<string>(type: "text", nullable: false),
                     updated_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
                 },
                 constraints: table =>

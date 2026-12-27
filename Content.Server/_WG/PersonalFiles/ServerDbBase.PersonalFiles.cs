@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Content.Server._WG.PersonalFiles;
 using Content.Shared._WG.PersonalFiles;
 using Microsoft.EntityFrameworkCore;
+using Robust.Shared.Prototypes;
 
 namespace Content.Server.Database;
 
@@ -70,6 +71,26 @@ public abstract partial class ServerDbBase
     {
         await using var db = await GetDb(cancel);
         await WritePersonalFile(db.DbContext, file, cancel);
+    }
+
+    /// <summary>Notes that a character is filed with a side, which keeps its copy from then on.</summary>
+    public async Task AddPersonalFileSideAsync(int profile, ProtoId<WGFileSidePrototype> side, CancellationToken cancel = default)
+    {
+        await using var db = await GetDb(cancel);
+        var ctx = db.DbContext;
+        var file = await ctx.WolfgatePersonalFile.SingleOrDefaultAsync(f => f.ProfileId == profile, cancel);
+        if (file == null)
+        {
+            file = WGPersonalFileRows.ToRow(profile, new WGPersonalFileData());
+            ctx.WolfgatePersonalFile.Add(file);
+        }
+
+        var sides = WGPersonalFileRows.FiledWith(file);
+        if (!sides.Contains(side))
+            sides.Add(side);
+
+        file.FiledWith = WGPersonalFileRows.FiledWith(sides);
+        await ctx.SaveChangesAsync(cancel);
     }
 
     /// <summary>
@@ -170,11 +191,11 @@ public abstract partial class ServerDbBase
         return await db.DbContext.WolfgatePersonalFileLock.AnyAsync(l => l.PlayerUserId == user, cancel);
     }
 
-    /// <summary>Sets what became of an entry, for staff. Null when there is none with that number.</summary>
-    public async Task<WolfgatePersonalFileEntry?> SetPersonalFileEntryStateAsync(int id, WGFileEntryState state, CancellationToken cancel = default)
+    /// <summary>Sets what became of an entry in a file of this player, for staff. Null when there is none with that number.</summary>
+    public async Task<WolfgatePersonalFileEntry?> SetPersonalFileEntryStateAsync(Guid user, int id, WGFileEntryState state, CancellationToken cancel = default)
     {
         await using var db = await GetDb(cancel);
-        var entry = await db.DbContext.WolfgatePersonalFileEntry.SingleOrDefaultAsync(e => e.Id == id, cancel);
+        var entry = await db.DbContext.WolfgatePersonalFileEntry.SingleOrDefaultAsync(e => e.Id == id && e.Profile.Preference.UserId == user, cancel);
         if (entry == null)
             return null;
 
@@ -237,6 +258,8 @@ public abstract partial class ServerDbBase
         var profile = file.ProfileId;
         if (await ctx.WolfgatePersonalFile.SingleOrDefaultAsync(f => f.ProfileId == profile, cancel) is { } old)
         {
+            // What the player writes doesn't change where they were filed.
+            file.FiledWith = old.FiledWith;
             ctx.Entry(old).CurrentValues.SetValues(file);
         }
         else
