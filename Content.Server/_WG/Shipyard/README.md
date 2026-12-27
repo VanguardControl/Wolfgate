@@ -227,7 +227,7 @@ between players keep their own air.
   - a buying card with no crew record (an agent ID) gets one, so ship doors can be keyed to it
   - the card in the slot may hold another ship
   - cold or warm air, if the buyer picked it
-  - a further ship isn't the one on the card in the slot, so the console names neither until it is opened again
+  - a further ship isn't the one on the card in the slot, which the console goes on showing
   - a copy of the deed of a ship already sold or gone sells nothing
   - the owner's own record isn't the deed card's
   - read before the sale takes the ship apart

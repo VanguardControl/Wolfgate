@@ -158,6 +158,16 @@ public sealed partial class ShipyardSystem
         return holder;
     }
 
+    /// <summary>The name and resale value a console shows for the ship on a card, or none.</summary>
+    public (string? Name, int Value) ShownShip(EntityUid console, EntityUid card)
+    {
+        if (!TryGetDeedShip(card, out var ship))
+            return (null, 0);
+
+        var value = _wgShipServices.ResaleValue(ship, WGShownAppraisal(ship));
+        return (GetDeedName(card), WGLessBroken(ship, CalculateShipResaleValue(new Entity<ShipyardConsoleComponent?>(console, null), value)));
+    }
+
     /// <summary>Names every deed card of a ship after it.</summary>
     private void NameDeedCards(EntityUid shuttle, string ship)
     {

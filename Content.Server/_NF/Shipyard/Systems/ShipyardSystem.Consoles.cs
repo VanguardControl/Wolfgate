@@ -529,11 +529,16 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
 
         var purchaseEv = new ShipyardShuttlePurchaseEvent(shuttleUid, player); // Mono: half of this shit could be an event.
         RaiseLocalEvent(purchaseEv);
-        // WOLFGATE(Shipyard) START: a further ship isn't the one on the card in the slot, so the console names neither until it is opened again
+        // WOLFGATE(Shipyard) START: a further ship isn't the one on the card in the slot, which the console goes on showing
+        string? wgShown = name;
         if (wgHolder != targetId)
+        {
             IssueDeedCard(wgHolder, shuttleUid, shuttleOwner, player, CompOrNull<ActorComponent>(player)?.PlayerSession, shipyardConsoleUid);
+            (wgShown, sellValue) = ShownShip(shipyardConsoleUid, targetId);
+        }
+
         // RefreshState(shipyardConsoleUid, bank.Balance, cashBalance, true, name, sellValue, targetId, (ShipyardConsoleUiKey)args.UiKey, voucherUsed); // Mono
-        RefreshState(shipyardConsoleUid, bank.Balance, cashBalance, true, wgHolder == targetId ? name : null, sellValue, targetId, (ShipyardConsoleUiKey)args.UiKey, voucherUsed); // Mono
+        RefreshState(shipyardConsoleUid, bank.Balance, cashBalance, true, wgShown, sellValue, targetId, (ShipyardConsoleUiKey)args.UiKey, voucherUsed); // Mono
         // WOLFGATE END
     }
 
