@@ -530,6 +530,7 @@ Skipped ("dirty-disposed").
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedExplosionTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedExplosionTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedFaintHeartTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedFaintHeartTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedFixtureBaseTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedFixtureBaseTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedFullHealTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedFullHealTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedGameTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedGameTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedGhostScanTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedGhostScanTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedGoreTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedGoreTest.cs)
@@ -1340,6 +1341,7 @@ Skipped ("dirty-disposed").
   - a wound host's stasis runs in WolfmedStasisSystem
   - a wound host keeps a hit's share before it is a wound, in WolfmedStasisSystem.
   - a wound host's stasis heals in WolfmedStasisSystem, which holds its bleeds and never sets a bone.
+- [`Content.Server/Administration/Systems/RejuvenateSystem.cs`](../../Administration/Systems/RejuvenateSystem.cs): a heal in the game clears less than one by staff
 - [`Content.Server/Atmos/EntitySystems/BarotraumaSystem.cs`](../../Atmos/EntitySystems/BarotraumaSystem.cs)
   - M3: P23, a wound host takes pressure damage with no origin, so it lands on a part by
   - M3: origin
@@ -1351,7 +1353,6 @@ Skipped ("dirty-disposed").
   - M3: an impaired heart regenerates at its band's factor (plan §8); 1 everywhere else.
   - CONSC: blood volume is a consciousness input and the bloodstream raises no event
   - skip the damage pipeline when there is no bloodloss to heal.
-  - was BloodlossHealDamage * bloodPercentage, computed above.
   - nothing to remove when low blood added no drunk or stutter time.
   - GUARD E, wound hosts get their bleeding from WoundBleedingSystem instead.
   - the body or its gear refused the bleed; cautery still works.
@@ -1792,6 +1793,7 @@ Skipped ("dirty-disposed").
   - D27, what a cancelling handler actually applied; TryChangeDamage returns it.
   - M6: P25, the caller's arguments for a handler that re-applies the damage itself.
 - [`Content.Shared/Damage/Systems/PassiveDamageSystem.cs`](../../../Content.Shared/Damage/Systems/PassiveDamageSystem.cs): passive recovery is tagged so the wound rules can tell it from a hit.
+- [`Content.Shared/Damage/Systems/SharedGodmodeSystem.cs`](../../../Content.Shared/Damage/Systems/SharedGodmodeSystem.cs): godmode starts from a full staff heal
 - [`Content.Shared/Execution/SharedExecutionSystem.cs`](../../../Content.Shared/Execution/SharedExecutionSystem.cs)
   - a player is asked "are you sure?" first, and the server starts this on a yes
   - the swing must still reach a victim who was dragged away
@@ -1843,6 +1845,7 @@ Skipped ("dirty-disposed").
   - playtest 2: Wolfmed's crawl floor goes on after every other modifier (WolfmedCrawlSystem).
   - playtest 2: floor.* not ev.*
   - playtest 2
+- [`Content.Shared/Rejuvenate/RejuvenateEvent.cs`](../../../Content.Shared/Rejuvenate/RejuvenateEvent.cs): only a heal by staff empties the stomach, drops what is stuck in the body and closes surgeries
 - [`Content.Shared/StatusEffectNew/Components/CloneableStatusEffectComponent.cs`](../../../Content.Shared/StatusEffectNew/Components/CloneableStatusEffectComponent.cs): StatusEffectNew framework vendored from Space Onyx (2f5bab9), Onyx's copy of upstream SS14's, for the wound port.
 - [`Content.Shared/StatusEffectNew/Components/ExaminableStatusEffectComponent.cs`](../../../Content.Shared/StatusEffectNew/Components/ExaminableStatusEffectComponent.cs): StatusEffectNew framework vendored from Space Onyx (2f5bab9), Onyx's copy of upstream SS14's, for the wound port.
 - [`Content.Shared/StatusEffectNew/Components/PermanentStatusEffectsComponent.cs`](../../../Content.Shared/StatusEffectNew/Components/PermanentStatusEffectsComponent.cs): StatusEffectNew framework vendored from Space Onyx (2f5bab9), Onyx's copy of upstream SS14's, for the wound port.
@@ -2021,7 +2024,6 @@ Skipped ("dirty-disposed").
 - [`Resources/Prototypes/_Mono/Entities/Objects/Weapons/Guns/Ammunition/Projectiles/12_gauge.yml`](../../../Resources/Prototypes/_Mono/Entities/Objects/Weapons/Guns/Ammunition/Projectiles/12_gauge.yml): W1: buckshot leaves fragments, not a clean channel.
 - [`Resources/Prototypes/_Mono/Entities/Objects/Weapons/Melee/shockmaul.yml`](../../../Resources/Prototypes/_Mono/Entities/Objects/Weapons/Melee/shockmaul.yml): a blunt weapon can execute, with bludgeoning lines in place of the throat-slitting ones
 - [`Resources/Prototypes/_Mono/Recipes/Lathes/med_assembler.yml`](../../../Resources/Prototypes/_Mono/Recipes/Lathes/med_assembler.yml): a plain suture, not a bruise pack
-- [`Resources/Prototypes/_Mono/Traits/physical.yml`](../../../Resources/Prototypes/_Mono/Traits/physical.yml): the drones repair a chassis too; flesh-only mending left every chassis wound open
 - [`Resources/Prototypes/_NF/Body/Organs/goblin_organs.yml`](../../../Resources/Prototypes/_NF/Body/Organs/goblin_organs.yml)
   - M4: OD16 parity, Wolfmed lung data (plan 9.2 group A-prime)
   - in the lungs slot; BaseHumanOrgan leaves it blank, so surgery and the analyzer missed it
