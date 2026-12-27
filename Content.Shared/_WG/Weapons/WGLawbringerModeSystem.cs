@@ -46,10 +46,14 @@ public sealed partial class WGLawbringerModeSystem : EntitySystem
 
         // The selector's ChangeWeaponFireRate flag would overwrite the base rate permanently.
         args.FireRate = _prototypes.Index(mode).FireRate;
-        if (!rapid)
+    }
+
+    /// <summary>the rabbit is right sometimes - apply rapid fire before vest.</summary>
+    internal static void ApplyBaseSpread(AmmoSelectorComponent selector, ref GunRefreshModifiersEvent args)
+    {
+        if (selector.CurrentlySelected != Rapid)
             return;
 
-        // Rapid Fire uses SMG spread.
         args.MinAngle = Angle.FromDegrees(2);
         args.MaxAngle = Angle.FromDegrees(16);
         args.AngleIncrease = Angle.FromDegrees(3);

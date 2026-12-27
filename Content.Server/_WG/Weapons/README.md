@@ -451,6 +451,7 @@ The chips and rounds are defined in `lawbringer_upgrades.yml`.
   - a shot at a target on the shooter's own spot has no direction to trace
   - only a spent casing goes; live rounds tipped out of a revolver used to go too
   - unequipping during deletion must not add attachment components back to a terminating entity
+  - the rabbit is right sometimes - vests and spread reduction
   - the holder's own aim counts after the grip and the attachments
 - [`Content.Shared/Weapons/Ranged/Systems/SharedGunSystem.Revolver.cs`](../../../Content.Shared/Weapons/Ranged/Systems/SharedGunSystem.Revolver.cs)
   - a cancelled transfer still moved rounds
