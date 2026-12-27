@@ -160,6 +160,34 @@ public sealed partial class CyborgModuleOwnershipTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>A change for a player who just left goes on from a save of theirs that isn't done yet.</summary>
+    [Test]
+    public async Task SaveInFlightIsKeptTest()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true, Dirty = true });
+        var bench = await Bench.Create(pair);
+        var db = pair.Server.ResolveDependency<IServerDbManager>();
+        var start = HumanoidCharacterProfile.DefaultWithSpecies("Human").WithBankBalance(60000);
+        var owner = await NewPlayer(db, start);
+
+        Task<bool> given = default!;
+        await pair.Server.WaitPost(() =>
+        {
+            var release = new TaskCompletionSource();
+            _ = Writes(db).Run(owner.User, () => release.Task);
+            _ = db.SaveCharacterSlotAsync(owner.User, start.WithBankBalance(50000), Slot);
+            given = bench.Modules.Give(owner, Cable, true);
+            release.SetResult();
+        });
+        await PoolManager.WaitUntil(pair.Server, () => given.IsCompleted, maxTicks: 300);
+        Assert.That(await given, Is.True);
+
+        var stored = await InDatabase(db, owner);
+        Assert.That(stored.CyborgModules, Is.EqualTo(new[] { Cable }));
+        Assert.That(stored.BankBalance, Is.EqualTo(25000), "The save before it was undone.");
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>An AI's module in another cyborg of its own isn't lost when the ship under that one is sold.</summary>
     [Test]
     public async Task OtherCyborgSoldTest()

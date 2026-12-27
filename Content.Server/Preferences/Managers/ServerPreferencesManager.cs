@@ -379,7 +379,6 @@ namespace Content.Server.Preferences.Managers
                 {
                     await WaitForViperPayment(session.UserId); // WOLFGATE(VgContracts): load a returning crew member after their payment
                     await WaitForChemicalWrites(session.UserId, cancel); // WOLFGATE(BioAugments): load the committed balance on reconnect
-                    await WaitForModuleWrite(session.UserId, cancel); // WOLFGATE(CyborgModules): load what a change made while the player was away left
                     var prefs = await GetOrCreatePreferencesAsync(session.UserId, cancel);
                     prefsData.Prefs = prefs;
                 }

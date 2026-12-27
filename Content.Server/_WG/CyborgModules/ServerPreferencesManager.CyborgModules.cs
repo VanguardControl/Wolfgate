@@ -1,5 +1,4 @@
 using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
 using Content.Server._NF.Bank;
 using Content.Server._WG.Augments;
@@ -34,9 +33,6 @@ public enum WGCyborgModuleSave : byte
 
 public sealed partial class ServerPreferencesManager
 {
-    /// <summary>Changes being made to the stored profiles of players who are away. One who comes back loads them after it.</summary>
-    private readonly Dictionary<NetUserId, TaskCompletionSource> _moduleWrites = new();
-
     /// <summary>
     /// Pays out the cyborg modules a client put up for sale, before anything is bought. Only what the stored profile owns
     /// is sold, so a sale sent twice pays once. A module out of its cyborg this shift can't be sold and stays owned.
@@ -131,9 +127,15 @@ public sealed partial class ServerPreferencesManager
         try
         {
             await WaitForViperPayment(user);
-            return _cachedPlayerPrefs.TryGetValue(user, out var data)
-                ? await EditCachedModules(user, slot, data, edit)
-                : await EditStoredModules(user, slot, edit);
+            if (_cachedPlayerPrefs.TryGetValue(user, out var data))
+                return await EditCachedModules(user, slot, data, edit);
+
+            // A stored profile stays as it was if the save fails, so there is nothing to take back.
+            if (!await EditProfile(user, slot, edit))
+                return WGCyborgModuleSave.Unchanged;
+
+            ResendPreferences(user);
+            return WGCyborgModuleSave.Saved;
         }
         catch (Exception e)
         {
@@ -184,46 +186,5 @@ public sealed partial class ServerPreferencesManager
 
         ResendPreferences(user);
         return WGCyborgModuleSave.Saved;
-    }
-
-    private async Task<WGCyborgModuleSave> EditStoredModules(NetUserId user,
-        int slot,
-        Func<HumanoidCharacterProfile, HumanoidCharacterProfile?> edit)
-    {
-        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        if (!_moduleWrites.TryAdd(user, done))
-            return WGCyborgModuleSave.Failed;
-
-        try
-        {
-            var bank = _entityManager.System<BankSystem>();
-            PlayerPreferences? stored;
-            int payments;
-            do
-            {
-                // A payment made during the read may not be in it.
-                await WaitForViperPayment(user);
-                payments = bank.ViperPaymentsStarted;
-                stored = await _db.GetPlayerPreferencesAsync(user, default);
-            } while (payments != bank.ViperPaymentsStarted);
-
-            if (stored?.Characters.GetValueOrDefault(slot) is not HumanoidCharacterProfile profile || edit(profile) is not { } changed)
-                return WGCyborgModuleSave.Unchanged;
-
-            await _db.SaveCharacterSlotAsync(user, changed, slot);
-            return WGCyborgModuleSave.Saved;
-        }
-        finally
-        {
-            _moduleWrites.Remove(user);
-            done.SetResult();
-        }
-    }
-
-    /// <summary>A preferences read replaces every slot, so it waits for a change to the stored ones.</summary>
-    private async Task WaitForModuleWrite(NetUserId user, CancellationToken cancel)
-    {
-        while (_moduleWrites.TryGetValue(user, out var pending))
-            await pending.Task.WaitAsync(cancel);
     }
 }
