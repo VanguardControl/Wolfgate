@@ -109,7 +109,7 @@ public sealed partial class WGInspectorSystem : EntitySystem
     private void SayGone(NetEntity entity)
     {
         Said = Loc.GetString("wg-inspector-gone", ("entity", entity.ToString()));
-        _console.LocalShell.WriteError(Said);
+        _console.LocalShell.WriteLine(Said);
         _popup.PopupCursor(Said, PopupType.Medium);
     }
 
