@@ -47,15 +47,20 @@ public sealed partial class WGAiFindSystem : EntitySystem
     private sealed class Search
     {
         public TimeSpan Next;
+        public string Text = string.Empty;
         public List<Place> Places = new();
+
+        /// <summary>By row, which of its machines the next click goes to.</summary>
+        public readonly Dictionary<int, int> Turns = new();
     }
 
     /// <summary>
     /// Something found, and where on the ship it was then. Anything but a room is looked for again when it is picked. Machines of
-    /// one name by one room are one, the nearest of them.
+    /// one name by one room are one row, led by the nearest of them, and All lists them nearest first.
     /// </summary>
     public readonly record struct Place(
-        WGAiFoundKind Kind, string Name, EntityUid? Target, Vector2 At, string? Near = null, float Distance = 0f, int Count = 1);
+        WGAiFoundKind Kind, string Name, EntityUid? Target, Vector2 At, string? Near = null, float Distance = 0f, int Count = 1,
+        IReadOnlyList<EntityUid>? All = null);
 
     public override void Initialize()
     {
@@ -110,21 +115,100 @@ public sealed partial class WGAiFindSystem : EntitySystem
         if (args.Actor != ent.Owner || !_cfg.GetCVar(AiCockpitCVars.Find))
             return;
 
-        if (!_searches.TryGetValue(ent, out var search))
-            _searches[ent] = search = new Search();
-
-        if (_timing.CurTime < search.Next)
+        if (_searches.TryGetValue(ent, out var search) && _timing.CurTime < search.Next)
             return;
 
-        search.Next = _timing.CurTime + SearchInterval;
-        var text = args.Text.Trim();
+        SearchFor(ent, args.Text);
+    }
+
+    /// <summary>Searches an AI's ship and shows its player what was found, for <see cref="Pick"/>.</summary>
+    public IReadOnlyList<Place> SearchFor(EntityUid ai, string text)
+    {
+        text = text.Trim();
         if (text.Length > MaxText)
             text = text[..MaxText];
 
-        search.Places = text.Length == 0 ? new List<Place>() : Find(ent, text);
-        _ui.SetUiState(ent.Owner, WGAiFindUiKey.Key,
-            new WGAiFindState(text, search.Places.Select(place =>
+        var search = new Search
+        {
+            Next = _timing.CurTime + SearchInterval,
+            Text = text,
+            Places = text.Length == 0 ? new List<Place>() : Find(ai, text),
+        };
+        _searches[ai] = search;
+        Show(ai, search);
+        return search.Places;
+    }
+
+    private void Show(EntityUid ai, Search search)
+    {
+        _ui.SetUiState(ai, WGAiFindUiKey.Key,
+            new WGAiFindState(search.Text, search.Places.Select(place =>
                 new WGAiFound(place.Kind, place.Name, place.Near, (int) MathF.Round(place.Distance), place.Count)).ToList()));
+    }
+
+    /// <summary>
+    /// Moves an AI's view to a row of its last search. Each time the same row is picked, the next of its machines is meant. The rows
+    /// keep their order, so a second click hits the same one, and get their distances anew.
+    /// </summary>
+    public bool Pick(EntityUid ai, int index)
+    {
+        if (!_searches.TryGetValue(ai, out var search) || index < 0 || index >= search.Places.Count)
+            return false;
+
+        var place = search.Places[index];
+        if (place.All is not { Count: > 1 } all)
+        {
+            if (!GoTo(ai, place))
+                return false;
+        }
+        else
+        {
+            // One that is gone or doesn't report any more is passed over.
+            var turn = search.Turns.GetValueOrDefault(index);
+            var tried = 0;
+            while (tried < all.Count && !GoTo(ai, place with { Target = all[(turn + tried) % all.Count] }))
+            {
+                tried++;
+            }
+
+            if (tried == all.Count)
+                return false;
+
+            search.Turns[index] = (turn + tried + 1) % all.Count;
+        }
+
+        Measure(ai, search);
+        Show(ai, search);
+        return true;
+    }
+
+    /// <summary>Works out how far each row is from where an AI looks now.</summary>
+    private void Measure(EntityUid ai, Search search)
+    {
+        if (Transform(ai).GridUid is not { } ship || !TryGetEye(ai, out var eye))
+            return;
+
+        var toShip = _transform.GetInvWorldMatrix(ship);
+        var view = PlaceOf(eye);
+        for (var i = 0; i < search.Places.Count; i++)
+        {
+            var place = search.Places[i];
+            var least = float.MaxValue;
+            foreach (var uid in place.All ?? Array.Empty<EntityUid>())
+            {
+                // Somebody out of sight stays where they were found, as their distance would give them away.
+                if (!TerminatingOrDeleted(uid)
+                    && Transform(uid).GridUid == ship
+                    && (place.Kind != WGAiFoundKind.Person || IsShown(ai, uid)))
+                    least = MathF.Min(least, Vector2.Distance(PlaceOf(uid), view));
+            }
+
+            if (least.Equals(float.MaxValue))
+                least = Vector2.Distance(place.At, view);
+            search.Places[i] = place with { Distance = least };
+        }
+
+        Vector2 PlaceOf(EntityUid uid) => Vector2.Transform(_transform.GetWorldPosition(uid), toShip);
     }
 
     private void OnGoTo(Entity<StationAiHeldComponent> ent, ref WGAiGoToMessage args)
@@ -136,7 +220,7 @@ public sealed partial class WGAiFindSystem : EntitySystem
             || args.Index >= search.Places.Count)
             return;
 
-        if (!GoTo(ent, search.Places[args.Index]))
+        if (!Pick(ent, args.Index))
             _popup.PopupCursor(Loc.GetString("wg-ai-find-gone"), ent, PopupType.MediumCaution);
     }
 
@@ -182,7 +266,11 @@ public sealed partial class WGAiFindSystem : EntitySystem
         return found
             .OrderBy(place => place.Distance)
             .GroupBy(place => (place.Kind, place.Name, place.Near, Alone: place.Kind == WGAiFoundKind.Machine ? null : (object) place))
-            .Select(same => same.First() with { Count = same.Count() })
+            .Select(same => same.First() with
+            {
+                Count = same.Count(),
+                All = same.Where(place => place.Target != null).Select(place => place.Target!.Value).ToList(),
+            })
             .OrderBy(place => place.Kind)
             .ThenBy(place => place.Distance)
             .Take(MaxFound)
