@@ -158,13 +158,13 @@ public sealed class PendingPaymentTest
                         changed = augments.SaveBody(user, played, mob)!;
                         break;
                     case Change.Deposit:
-                        changed = bank.TryBankDepositOffline(user, before, known, Banked, balance => told = balance);
+                        changed = bank.TryBankDepositOffline(user, before, known, Banked, now => told = now);
                         break;
                     case Change.Withdrawal:
-                        changed = bank.TryBankWithdrawOffline(user, before, known, Banked, balance => told = balance);
+                        changed = bank.TryBankWithdrawOffline(user, before, known, Banked, now => told = now);
                         break;
                     case Change.TooMuch:
-                        changed = bank.TryBankWithdrawOffline(user, before, known, Start, balance => told = balance);
+                        changed = bank.TryBankWithdrawOffline(user, before, known, Start, now => told = now);
                         break;
                     case Change.Flag:
                         Assert.That(server.System<PersistentProfileSystem>().WgAddFlag(user, Slot, profile.Name, Flag));
