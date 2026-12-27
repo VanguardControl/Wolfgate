@@ -356,6 +356,66 @@ public sealed class WGBoardingTubeTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>
+    /// Both ships spool up with someone in the passage. It leaks before the jump that comes first, whichever drive began
+    /// first, and before the other one if that is called off.
+    /// </summary>
+    [TestCase(true, false, false)]
+    [TestCase(false, true, false)]
+    [TestCase(true, true, true)]
+    [TestCase(false, false, true)]
+    public async Task TheFirstOfTwoJumpsCounts(bool startsLast, bool boarder, bool calledOff)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var shuttles = server.System<ShuttleSystem>();
+        var scene = await Build(pair);
+        var away = await pair.CreateTestMap();
+        await Latch(pair, scene);
+        await pair.RunSeconds(5);
+        var tube = scene.Tube.Comp2;
+        EntityUid soon = boarder ? scene.Ship.Grid : scene.Other;
+        EntityUid late = boarder ? scene.Other : scene.Ship.Grid;
+        await server.WaitPost(() =>
+        {
+            entMan.SpawnAttachedTo("MobHuman", At(scene.Ship.Grid, new Vector2i(3, -2)));
+            shuttles.TryAddFTLDestination(away.MapId, true, out _);
+            Spool(startsLast ? late : soon, startsLast ? 22f : 12f);
+        });
+        await pair.RunSeconds(2);
+        await server.WaitPost(() => Spool(startsLast ? soon : late, startsLast ? 10f : 20f));
+        await pair.RunSeconds(2);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.HasComponent<FTLComponent>(soon) && entMan.HasComponent<FTLComponent>(late), Is.True, "Precondition: both spool up.");
+            if (calledOff)
+                Assert.That(shuttles.WgAbortFtlSpool(soon), Is.True);
+        });
+        await pair.RunSeconds(5);
+        if (calledOff)
+        {
+            Assert.That(tube.State, Is.EqualTo(WGDockingTubeState.Out), "It tears for a jump that was called off.");
+            await pair.RunSeconds(9.5f);
+        }
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(tube.State, Is.EqualTo(WGDockingTubeState.Leaking), "Whoever is inside gets no time to leave.");
+            var end = entMan.GetComponent<FTLComponent>(calledOff ? late : soon).StateTime.End;
+            Assert.That((tube.LeakUntil - end).TotalSeconds, Is.EqualTo(0).Within(0.1), "It follows the wrong jump.");
+        });
+        await pair.RunSeconds(20);
+        await server.WaitAssertion(() => AssertNoLeftovers(server));
+        await pair.CleanReturnAsync();
+
+        void Spool(EntityUid ship, float seconds)
+        {
+            shuttles.FTLToCoordinates(ship, entMan.GetComponent<ShuttleComponent>(ship),
+                new EntityCoordinates(away.MapUid, ship == soon ? new Vector2(300, 300) : new Vector2(900, 900)), Angle.Zero, seconds, 6f);
+        }
+    }
+
     /// <summary>Every hull and moment it must refuse, each undone again, and the latch that then works.</summary>
     [Test]
     public async Task RefusesWhatItMustNotTake()

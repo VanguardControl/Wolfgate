@@ -521,7 +521,6 @@ public sealed partial class WGDockingTubeSystem
         comp.Torn = true;
         comp.Strained = false;
         var leak = LeakTimeLeft(ent);
-        comp.LeakUntil = _timing.CurTime + leak;
         SetState(ent, WGDockingTubeState.Leaking);
         CastOff(ent);
         _hatches.SetLocked(ent, false);
@@ -529,8 +528,14 @@ public sealed partial class WGDockingTubeSystem
         comp.PortToShut = comp.FittedPort is { } port && !TerminatingOrDeleted(port) && !IsShut(port);
         ShutEnds(ent);
         Activate(ent, TimeSpan.Zero);
-        var text = Loc.GetString("wg-docking-tube-leaking", ("seconds", Math.Max(1, (int) Math.Round(leak.TotalSeconds))));
-        TellInside(ent, text);
+        LeakFor(ent, leak);
+    }
+
+    /// <summary>Sets how long a torn passage still leaks, and tells those inside.</summary>
+    private void LeakFor(Entity<WGDockingTubeComponent> ent, TimeSpan time)
+    {
+        ent.Comp.LeakUntil = _timing.CurTime + time;
+        TellInside(ent, Loc.GetString("wg-docking-tube-leaking", ("seconds", Math.Max(1, (int) Math.Round(time.TotalSeconds)))));
     }
 
     /// <summary>

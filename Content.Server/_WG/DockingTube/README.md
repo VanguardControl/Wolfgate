@@ -59,7 +59,8 @@ A torn passage casts off, shuts at both ends and leaks for 5 s, with a hiss insi
 can open the hatch (a locked ship's only with access) or the port by hand. Then it goes, and what is left in it is in space.
 If its floor or housing is gone, or the ship leaves in a jump, there is nothing to hold it and it goes at once. Before a jump
 with someone inside it warns, then starts to leak 5 s before the ships go, or straight away when the drive is faster. Those
-inside are told the seconds that are left until the jump. The hatch throws sparks and shows red lamps until it is
+inside are told the seconds that are left until the jump. If both ships spool up, the first jump to come counts, and the other
+one if that is called off; so it is with a boarding tube's grip. The hatch throws sparks and shows red lamps until it is
 welded, for 10 s and 15 fuel.
 
 **Pull.** A ship thrusting away at `a` pulls on the dock with `a` times the product of the two masses over their sum, so one
