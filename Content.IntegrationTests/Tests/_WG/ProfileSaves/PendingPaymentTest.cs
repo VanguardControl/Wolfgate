@@ -25,6 +25,7 @@ public sealed class PendingPaymentTest
     private const int Start = 2000000;
     private const int Paid = 1000;
     private const int Banked = 300;
+    private const string Dna = "Bio:DNA:WGSecondaryHeart=3";
     private const string Flag = "WGPendingPaymentTest";
     private static readonly ProtoId<WGAugmentPrototype> Eyes = "WGAugmentCyberEyes";
     private static readonly ProtoId<WGAugmentPrototype> Implant = "WGAugmentOpticalCamo";
@@ -49,6 +50,12 @@ public sealed class PendingPaymentTest
 
         Flag,
 
+        /// <summary>Staff save mutations, after the black goo and ichor in the bank changed.</summary>
+        Mutations,
+
+        /// <summary>Staff set the black goo in the bank, after it and the ichor changed.</summary>
+        Goo,
+
         /// <summary>Money for or from a player who may be away, from a profile read before the payment.</summary>
         Deposit,
         Withdrawal,
@@ -66,6 +73,8 @@ public sealed class PendingPaymentTest
     [TestCase(Change.Bought, true)]
     [TestCase(Change.Sold, true)]
     [TestCase(Change.Flag, true)]
+    [TestCase(Change.Mutations, true)]
+    [TestCase(Change.Goo, true)]
     [TestCase(Change.Deposit, true)]
     [TestCase(Change.Deposit, false)]
     [TestCase(Change.Withdrawal, true)]
@@ -88,6 +97,10 @@ public sealed class PendingPaymentTest
             .WithBankBalance(Start)
             .WithAugments(both)
             .WithAugmentUnlocks(new[] { Leg, Eyes });
+        // Mutations and cyberware exclude each other.
+        var bio = change is Change.Mutations or Change.Goo;
+        if (bio)
+            profile = HumanoidCharacterProfile.DefaultWithSpecies("Human").WithBankBalance(Start).WithBioAugments("", 100, 100);
 
         var user = online ? pair.Player!.UserId : new NetUserId(Guid.NewGuid());
         var other = new NetUserId(Guid.NewGuid());
@@ -157,6 +170,12 @@ public sealed class PendingPaymentTest
                             authoritative: false);
                         changed = augments.SaveBody(user, played, mob)!;
                         break;
+                    case Change.Mutations:
+                    case Change.Goo:
+                        edited = prefs.EditProfile(user, Slot, latest => latest.WithBioAugments("", 40, 30));
+                        var account = new WGAugmentSystem.BioAccount(pair.Player!, Slot, known);
+                        changed = change == Change.Goo ? augments.SaveBio(account, null, 70) : augments.SaveBio(account, Dna);
+                        break;
                     case Change.Deposit:
                         changed = bank.TryBankDepositOffline(user, before, known, Banked, now => told = now);
                         break;
@@ -201,6 +220,13 @@ public sealed class PendingPaymentTest
         {
             Assert.That(stored.BankBalance, Is.EqualTo(balance), "The payment was undone, or the change was booked wrong.");
             Assert.That(told, Is.EqualTo(change is Change.Deposit or Change.Withdrawal ? balance : (int?) null));
+            if (bio)
+            {
+                Assert.That(stored.BioAugments, Is.EqualTo(change == Change.Mutations ? Dna : string.Empty));
+                Assert.That(stored.BankedGoo, Is.EqualTo(change == Change.Goo ? 70 : 40));
+                Assert.That(stored.BankedIchor, Is.EqualTo(30));
+            }
+
             if (change == Change.Bought)
                 Assert.That(stored.AugmentImplants, Is.EquivalentTo(new[] { new WGAugmentPick(Implant) }));
             Assert.That(stored.AugmentUnlocks, Is.EquivalentTo(change switch
@@ -209,6 +235,7 @@ public sealed class PendingPaymentTest
                 Change.Forfeit => Array.Empty<ProtoId<WGAugmentPrototype>>(),
                 Change.Body => new[] { Eyes },
                 Change.Bought => new[] { Eyes, Implant },
+                Change.Mutations or Change.Goo => Array.Empty<ProtoId<WGAugmentPrototype>>(),
                 Change.Sold => Array.Empty<ProtoId<WGAugmentPrototype>>(),
                 _ => new[] { Leg, Eyes },
             }));
