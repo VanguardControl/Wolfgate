@@ -15172,3 +15172,181 @@ Entries:
   id: 100909
   time: '2026-12-25T17:36:12.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1435
+- author: ImogenOC
+  changes:
+    - type: Tweak
+      message: You are no longer told in chat when someone examines you.
+  id: 100910
+  time: '2026-12-25T22:58:35.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1442
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        Staff can warn a company. The warning stays in the Company window until
+        the owner acknowledges it.
+    - type: Tweak
+      message: >-
+        A company locked by staff can't be changed or disbanded, or take new
+        members, and its members can see why.
+  id: 100911
+  time: '2026-12-25T22:59:56.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1441
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        The game rejoins by itself after a lost connection or a server restart.
+        A Stop button on the connect screen cancels it.
+    - type: Tweak
+      message: >-
+        Failed joins and lost connections are explained in plain words, with a
+        short code to give to staff.
+  id: 100912
+  time: '2026-12-25T23:06:21.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1438
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: >-
+        A locked company with no members left can no longer be unlocked and lose
+        its money.
+    - type: Fix
+      message: companyfreeze no longer shows members the reason of an older lock.
+    - type: Fix
+      message: >-
+        A company payout that is changed and sent again is no longer reported as
+        paid when it wasn't.
+  id: 100913
+  time: '2026-12-25T23:13:47.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1443
+- author: DriftingSkies
+  changes:
+    - type: Add
+      message: >-
+        Added nine new ambient tracks across the inner region, the Cloud
+        Interstitial, the Outer Cloud and the beacon clusters.
+    - type: Add
+      message: More C*%^ Ambience
+    - type: Fix
+      message: Fixed the game freezing for a moment when choir music starts.
+  id: 100914
+  time: '2026-12-26T00:20:53.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1358
+- author: Erol509
+  changes:
+    - type: Fix
+      message: Avali plants render correctly on hydroponics trays.
+  id: 100915
+  time: '2026-12-26T03:08:25.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1374
+- author: DonkElfLawyer
+  changes:
+    - type: Add
+      message: >-
+        Added reshaded security glasses to marine loadouts, and prescription
+        medical glasses to Corpsman and PDV Jarrah. 
+  id: 100916
+  time: '2026-12-26T03:08:40.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1316
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: >-
+        Coming near a Diona with ripe fruit no longer causes an error and a long
+        freeze.
+  id: 100917
+  time: '2026-12-26T05:52:00.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1449
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        The AI of a ship picks the type of the cyborg its ship comes with. Every
+        type has the munitions module.
+    - type: Tweak
+      message: >-
+        A cyborg driven by an AI can fit AI-Cyborg Network Devices, so an AI can
+        add more cyborgs to its Remote Devices.
+    - type: Tweak
+      message: The gripper cyborg module can hold AI-Cyborg Network Devices.
+    - type: Add
+      message: Autolathes and salvage techfabs print AI-Cyborg Network Devices.
+  id: 100918
+  time: '2026-12-26T07:42:11.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1450
+- author: Happyowl93
+  changes:
+    - type: Add
+      message: >-
+        Added an Organs tab to Character Studio, allowing you to customize your
+        internal anatomy and relocate organs.
+    - type: Add
+      message: >-
+        Added new biological abilities, including echolocation, venom glands,
+        bioluminescence, alternative breathing gases and winged flight.
+    - type: Add
+      message: Added customizable synthetic modules and physical drawbacks.
+    - type: Add
+      message: Added support for surgically removing and transplanting innate organs.
+    - type: Add
+      message: >-
+        Added a Hold Breath action and appropriate starting equipment for
+        nitrogen and plasma breathers.
+    - type: Add
+      message: >-
+        Added new opt-in organs and abilities for private interactions, along
+        with configurable egg settings and a Repeat toggle.
+    - type: Tweak
+      message: >-
+        Several existing traits are now organs. Existing characters will have
+        their selections converted automatically.
+    - type: Tweak
+      message: >-
+        Health analyzers now provide information about specialized organs and
+        unusual organ placement.
+    - type: Tweak
+      message: >-
+        Winged flight now requires functional flight muscles and cannot be used
+        while wearing a hardsuit.
+  id: 100919
+  time: '2026-12-26T13:19:57.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1376
+- author: ImogenOC
+  changes:
+    - type: Tweak
+      message: >-
+        Buying a ship, meeting NPC ships, and ore magnets cause fewer lag
+        spikes. A bought ship takes a moment longer to arrive.
+  id: 100920
+  time: '2026-12-26T16:20:13.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1457
+- author: Layla-Veridian
+  changes:
+    - type: Add
+      message: >-
+        Moyo swim faster and tire less in cold water, and slower in warm water.
+        Around 22 C they swim like anyone else.
+    - type: Tweak
+      message: >-
+        Seas and lakes follow their world's climate, and the sea gets colder
+        with depth. Trenches are now about 4 C.
+  id: 100921
+  time: '2026-12-26T18:22:27.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1390
+- author: mnemosynium
+  changes:
+    - type: Fix
+      message: Bullets no longer hit people or walls close behind the shooter.
+  id: 100922
+  time: '2026-12-26T19:37:15.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1459
+- author: mnemosynium
+  changes:
+    - type: Tweak
+      message: >-
+        Wallets can now hold UN Military Credits, data chits, MMC industrial
+        credits, ASF reward grants and telecrystals.
+  id: 100923
+  time: '2026-12-26T20:22:35.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1463
