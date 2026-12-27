@@ -9,8 +9,8 @@
     tags:
     - HideContextMenu
   - type: PointLight
-    radius: 1.8
-    energy: 1.4
+    radius: 2.2 # reaches just under 2 tiles, as a light hangs a tile above the floor
+    energy: 10 # about as bright as a lamp on the eye itself, and a tenth of that at its edge
     softness: 1
     color: "#62E6FF"
     castShadows: false
