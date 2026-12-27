@@ -1,56 +1,59 @@
 using System.Linq;
 using System.Numerics;
-using Content.Client._WG.FontAwesome;
-using Content.Client._WG.Stylesheets;
-using Content.Client.Stylesheets;
+using Content.Client._WG.PlayerPanel.Sections;
 using Content.Client.UserInterface.Controls;
-using Content.Shared._WG.CCVar;
 using Content.Shared._WG.PlayerPanel;
 using Content.Shared.Eui;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
-using Robust.Shared.Configuration;
 using Robust.Shared.Reflection;
-using Robust.Shared.Utility;
 
 namespace Content.Client._WG.PlayerPanel;
 
 /// <summary>
-/// The Player Panel's window: the player list on the left; the header, the tabs and the open tab's sections on the
-/// right; the result of the last action at the bottom. It knows no section by name.
+/// The Player Panel's window: the player list on the left; the header over the tabs, the open tab's sections and the
+/// Quick Actions on the right; the result of the last action at the bottom. It knows the header's section by name, whose
+/// status row and pinned tools have places of their own, and no other.
 /// </summary>
 public sealed partial class WGPlayerPanelWindow : FancyWindow
 {
     [Dependency] private IClipboardManager _clipboard = default!;
-    [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IDynamicTypeFactory _factory = default!;
     [Dependency] private IEntityManager _entMan = default!;
     [Dependency] private ILogManager _log = default!;
     [Dependency] private IReflectionManager _reflection = default!;
 
-    private const float TabWidth = 150;
-
     private readonly WGPlayerPanelClientSystem _memory;
     private readonly Dictionary<string, Holder> _sections = new();
-    private readonly Dictionary<string, Button> _tabButtons = new();
+    private readonly Dictionary<string, WGPlayerPanelRailRow> _railRows = new();
 
     private readonly BoxContainer _subject;
     private readonly Label _nobody;
     private readonly SpriteView _picture;
     private readonly Label _noPicture;
     private readonly Label _name;
-    private readonly Label _username;
-    private readonly Label _open;
-    private readonly Button _pin;
-    private readonly BoxContainer _header;
-    private readonly BoxContainer _tabs;
+    private readonly WGPanelChip _open = new();
+    private readonly WGPanelKey _pin;
+    private readonly BoxContainer _names;
+    private readonly BoxContainer _rail;
+    private readonly PanelContainer _railPanel;
     private readonly ScrollContainer _scroll;
     private readonly BoxContainer _page;
-    private readonly RichTextLabel _result;
+    private readonly Label _loading;
+    private readonly PanelContainer _quick;
+    private readonly BoxContainer _quickTop;
+    private readonly BoxContainer _quickFixed;
+    private readonly BoxContainer _quickMore;
+    private readonly BoxContainer _quickSections;
+    private readonly PanelContainer _status;
+    private readonly Label _count;
+    private readonly WGPanelIcon _resultIcon = new(null);
+    private readonly Label _result;
 
     /// <summary>The client halves by id, made when the first section is shown.</summary>
     private Dictionary<string, WGPlayerPanelSectionControl>? _controls;
     private WGPlayerPanelView? _view;
+    private float _width;
 
     /// <summary>Raised with a message for the server.</summary>
     public event Action<EuiMessageBase>? OnMessage;
@@ -67,44 +70,54 @@ public sealed partial class WGPlayerPanelWindow : FancyWindow
     /// <summary>The result line's text, for tests.</summary>
     public string Result { get; private set; } = string.Empty;
 
+    /// <summary>The window's regions, for tests.</summary>
+    public PanelContainer HeaderBand { get; }
+    public Control Rail => _railPanel;
+    public ScrollContainer Page => _scroll;
+    public Control PageContent => _page;
+    public Control Quick => _quick;
+    public ScrollContainer QuickScroll { get; }
+    public Control StatusBar => _status;
+    public Label Count => _count;
+    public IEnumerable<WGPlayerPanelRailRow> RailRows => _railRows.Values;
+
     public WGPlayerPanelWindow()
     {
         IoCManager.InjectDependencies(this);
         _memory = _entMan.System<WGPlayerPanelClientSystem>();
         Title = Loc.GetString("wg-player-panel-title");
-        MinSize = new Vector2(760, 440);
-        SetSize = new Vector2(1060, 700);
+        MinSize = new Vector2(WGPlayerPanelSizes.MinWidth, WGPlayerPanelSizes.MinHeight);
+        SetSize = new Vector2(WGPlayerPanelSizes.Width, WGPlayerPanelSizes.Height);
 
         Players = new WGPlayerPanelList(_memory);
         Players.OnPicked += user => OnMessage?.Invoke(new WGPlayerPanelSelectMessage(user));
 
+        // Header band: the picture, the name row and the status row, which the header's section fills.
         _picture = new SpriteView
         {
             OverrideDirection = Direction.South,
-            Scale = new Vector2(2.5f, 2.5f),
+            Scale = new Vector2(2, 2),
             Stretch = SpriteView.StretchMode.Fit,
-            SetSize = new Vector2(96, 104),
-        };
-        _noPicture = new Label
-        {
-            Text = Loc.GetString("wg-player-panel-no-picture"),
-            StyleClasses = { StyleBase.StyleClassLabelSubText },
+            SetSize = new Vector2(WGPlayerPanelSizes.PictureWidth - 4, WGPlayerPanelSizes.PictureHeight - 4),
             HorizontalAlignment = HAlignment.Center,
             VerticalAlignment = VAlignment.Center,
         };
-        var frame = new PanelContainer { StyleClasses = { "BackgroundDark" }, SetSize = new Vector2(100, 108), VerticalAlignment = VAlignment.Top };
+        _noPicture = WGPlayerPanelParts.Label(Loc.GetString("wg-player-panel-no-picture"), WGPanelStyle.Small);
+        _noPicture.HorizontalAlignment = HAlignment.Center;
+        var frame = new PanelContainer
+        {
+            StyleClasses = { WGPanelStyle.Frame },
+            SetSize = new Vector2(WGPlayerPanelSizes.PictureWidth, WGPlayerPanelSizes.PictureHeight),
+            VerticalAlignment = VAlignment.Center,
+        };
         frame.AddChild(_picture);
         frame.AddChild(_noPicture);
 
-        _name = new Label { StyleClasses = { StyleBase.StyleClassLabelHeading } };
-        _username = new Label { StyleClasses = { StyleBase.StyleClassLabelSubText } };
-        _open = new Label { StyleClasses = { StyleBase.StyleClassLabelSubText }, HorizontalExpand = true, Align = Label.AlignMode.Right, ClipText = true };
-        var copy = SmallButton("copy", "wg-player-panel-copy", () =>
-        {
-            if (_view != null)
-                _clipboard.SetText(_view.Username);
-        });
-        _pin = SmallButton("thumbtack", "wg-player-panel-pin", () =>
+        _name = WGPlayerPanelParts.Label(string.Empty, WGPanelStyle.Name);
+        _name.ClipText = true;
+        _name.HorizontalExpand = true;
+        _name.MouseFilter = MouseFilterMode.Pass;
+        _pin = new WGPanelKey("thumbtack", Loc.GetString("wg-player-panel-pin"), () =>
         {
             if (_view == null)
                 return;
@@ -113,61 +126,154 @@ public sealed partial class WGPlayerPanelWindow : FancyWindow
             ShowPin();
             Players.Arrange();
         });
-        var names = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 6, HorizontalExpand = true };
-        names.AddChild(_name);
-        names.AddChild(_username);
-        names.AddChild(copy);
-        names.AddChild(_pin);
-        names.AddChild(_open);
+        var nameRow = WGPlayerPanelParts.Side(6, _name, _pin, _open);
+        nameRow.SetHeight = WGPlayerPanelSizes.NameRow;
+        _names = WGPlayerPanelParts.Stack(6);
+        _names.VerticalAlignment = VAlignment.Center;
+        _names.AddChild(nameRow);
+        var header = WGPlayerPanelParts.Side(10, frame, _names);
+        header.Margin = new Thickness(WGPlayerPanelSizes.HeaderPadding, 0);
+        HeaderBand = new PanelContainer { StyleClasses = { WGPanelStyle.Band }, SetHeight = WGPlayerPanelSizes.Header };
+        HeaderBand.AddChild(header);
 
-        _header = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, SeparationOverride = 4, HorizontalExpand = true };
-        var headerLines = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, SeparationOverride = 4, HorizontalExpand = true };
-        headerLines.AddChild(names);
-        headerLines.AddChild(_header);
-        var header = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 8 };
-        header.AddChild(frame);
-        header.AddChild(headerLines);
+        // Tab rail.
+        _rail = WGPlayerPanelParts.Stack(0);
+        var railScroll = new ScrollContainer { HScrollEnabled = false, HorizontalExpand = true, VerticalExpand = true };
+        railScroll.AddChild(_rail);
+        _railPanel = new PanelContainer { StyleClasses = { WGPanelStyle.Well } };
+        _railPanel.AddChild(railScroll);
 
-        _tabs = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, SeparationOverride = 2, HorizontalExpand = true };
-        var tabScroll = new ScrollContainer { HScrollEnabled = false, SetWidth = TabWidth, VerticalExpand = true };
-        tabScroll.AddChild(_tabs);
-        _page = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, SeparationOverride = 8, HorizontalExpand = true, Margin = new Thickness(8, 4) };
+        // Page.
+        _loading = WGPlayerPanelParts.Label(Loc.GetString("wg-player-panel-loading"), WGPanelStyle.Muted);
+        _page = WGPlayerPanelParts.Stack(WGPlayerPanelSizes.BlockGap);
+        var pageBox = WGPlayerPanelParts.Stack(WGPlayerPanelSizes.BlockGap);
+        pageBox.Margin = new Thickness(WGPlayerPanelSizes.PagePadding);
+        pageBox.AddChild(_loading);
+        pageBox.AddChild(_page);
         _scroll = new ScrollContainer { HScrollEnabled = false, HorizontalExpand = true, VerticalExpand = true };
-        _scroll.AddChild(_page);
-        var body = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 6, VerticalExpand = true };
-        body.AddChild(tabScroll);
-        body.AddChild(_scroll);
+        _scroll.AddChild(pageBox);
 
-        _result = new RichTextLabel { HorizontalExpand = true, VerticalAlignment = VAlignment.Center };
-        var refresh = SmallButton("rotate", "wg-player-panel-refresh", () => OnMessage?.Invoke(new WGPlayerPanelTabMessage(Tab)));
-        var bottom = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 6 };
-        bottom.AddChild(_result);
-        bottom.AddChild(refresh);
+        // Quick Actions: the header's section, which stays put, over other sections and the pinned tools, which scroll.
+        _quickFixed = WGPlayerPanelParts.Stack(0);
+        _quickTop = WGPlayerPanelParts.Stack(0);
+        _quickTop.AddChild(_quickFixed);
+        _quickSections = WGPlayerPanelParts.Stack(2);
+        _quickMore = WGPlayerPanelParts.Stack(2);
+        _quickMore.AddChild(_quickSections);
+        QuickScroll = new ScrollContainer { HScrollEnabled = false, HorizontalExpand = true, VerticalExpand = true };
+        QuickScroll.AddChild(_quickMore);
+        var quickBox = WGPlayerPanelParts.Stack(0);
+        quickBox.AddChild(_quickTop);
+        quickBox.AddChild(WGPlayerPanelParts.Divider(WGPanelStyle.EdgeSoft, true));
+        quickBox.AddChild(QuickScroll);
+        _quick = new PanelContainer { StyleClasses = { WGPanelStyle.Side } };
+        _quick.AddChild(quickBox);
 
-        _subject = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, SeparationOverride = 6, HorizontalExpand = true, VerticalExpand = true, Visible = false };
-        _subject.AddChild(header);
-        _subject.AddChild(new PanelContainer { StyleClasses = { StyleBase.ClassLowDivider } });
+        var body = WGPlayerPanelParts.Side(0,
+            _railPanel,
+            WGPlayerPanelParts.Divider(WGPanelStyle.EdgeSoft),
+            _scroll,
+            WGPlayerPanelParts.Divider(WGPanelStyle.Edge),
+            _quick);
+        body.VerticalExpand = true;
+        _subject = WGPlayerPanelParts.Stack(0);
+        _subject.VerticalExpand = true;
+        _subject.Visible = false;
+        _subject.AddChild(HeaderBand);
         _subject.AddChild(body);
-        _nobody = new Label
+        _nobody = WGPlayerPanelParts.Label(Loc.GetString("wg-player-panel-nobody"), WGPanelStyle.Muted);
+        _nobody.HorizontalAlignment = HAlignment.Center;
+        _nobody.HorizontalExpand = true;
+
+        var main = WGPlayerPanelParts.Side(0, Players, WGPlayerPanelParts.Divider(WGPanelStyle.Edge), _subject, _nobody);
+        main.VerticalExpand = true;
+
+        // Status bar.
+        _count = WGPlayerPanelParts.Label(string.Empty, WGPanelStyle.Small);
+        _count.ClipText = true;
+        _count.Margin = new Thickness(8, 0, 0, 0);
+        _result = WGPlayerPanelParts.Label(string.Empty, WGPanelStyle.Text);
+        _result.ClipText = true;
+        _result.HorizontalExpand = true;
+        _result.Margin = new Thickness(6, 0);
+        _result.MouseFilter = MouseFilterMode.Pass;
+        _resultIcon.Margin = new Thickness(10, 0, 0, 0);
+        var refresh = new WGPanelKey("rotate", Loc.GetString("wg-player-panel-refresh"), () => OnMessage?.Invoke(new WGPlayerPanelTabMessage(Tab)))
         {
-            Text = Loc.GetString("wg-player-panel-nobody"),
-            StyleClasses = { StyleBase.StyleClassLabelSubText },
-            HorizontalAlignment = HAlignment.Center,
-            VerticalAlignment = VAlignment.Center,
-            VerticalExpand = true,
+            Margin = new Thickness(0, 0, 8, 0),
         };
+        _status = new PanelContainer { StyleClasses = { WGPanelStyle.Status }, SetHeight = WGPlayerPanelSizes.StatusBar };
+        _status.AddChild(WGPlayerPanelParts.Side(0, _count, WGPlayerPanelParts.Divider(WGPanelStyle.Edge), _resultIcon, _result, refresh));
+        Players.OnCount += ShowCount;
 
-        var right = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, SeparationOverride = 6, HorizontalExpand = true };
-        right.AddChild(_subject);
-        right.AddChild(_nobody);
-        right.AddChild(new PanelContainer { StyleClasses = { StyleBase.ClassLowDivider } });
-        right.AddChild(bottom);
-
-        var root = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 8, Margin = new Thickness(8, 6) };
-        root.AddChild(Players);
-        root.AddChild(right);
+        var root = WGPlayerPanelParts.Stack(0);
+        root.AddChild(main);
+        root.AddChild(_status);
         ContentsContainer.AddChild(root);
-        SetResult(true, Loc.GetString("wg-player-panel-ready"));
+        FitWidth(WGPlayerPanelSizes.Width);
+        ShowCount(0, 0);
+        SetResult(null, Loc.GetString("wg-player-panel-ready"));
+    }
+
+    protected override void Resized()
+    {
+        base.Resized();
+        // Also runs while the base class builds itself.
+        if (_quick != null)
+            FitWidth(Size.X);
+    }
+
+    protected override void Opened()
+    {
+        base.Opened();
+        Players.FocusSearch();
+    }
+
+    /// <summary>
+    /// Shares a width out: the list narrows first, then the Quick Actions become icons, then the tabs. See
+    /// <see cref="WGPlayerPanelSizes"/>.
+    /// </summary>
+    private void FitWidth(float width)
+    {
+        if (width <= 0 || MathHelper.CloseTo(width, _width))
+            return;
+
+        _width = width;
+        Set(Players, WGPlayerPanelSizes.ListAt(width));
+        Set(_count, WGPlayerPanelSizes.ListAt(width) - 8);
+        Set(_railPanel, WGPlayerPanelSizes.RailAt(width));
+        Set(_quick, WGPlayerPanelSizes.QuickAt(width));
+        foreach (var row in _railRows.Values)
+        {
+            row.SetIcons(RailIcons);
+        }
+
+        var padding = QuickIcons ? WGPlayerPanelSizes.QuickPaddingIcons : WGPlayerPanelSizes.QuickPadding;
+        _quickTop.Margin = new Thickness(padding, WGPlayerPanelSizes.QuickPadding);
+        _quickMore.Margin = new Thickness(padding, 6, padding, 8);
+        foreach (var holder in _sections.Values)
+        {
+            Fit(holder);
+        }
+
+        return;
+
+        static void Set(Control control, float width)
+        {
+            if (!MathHelper.CloseTo(control.SetWidth, width))
+                control.SetWidth = width;
+        }
+    }
+
+    private bool RailIcons => WGPlayerPanelSizes.RailAt(_width) <= WGPlayerPanelSizes.Icons;
+
+    private bool QuickIcons => WGPlayerPanelSizes.QuickAt(_width) <= WGPlayerPanelSizes.Icons;
+
+    private void Fit(Holder holder)
+    {
+        holder.Section?.SetWide(WGPlayerPanelSizes.PageAt(_width) >= WGPlayerPanelSizes.TwoColumns);
+        if (holder.Section is WGHeaderControl header)
+            header.SetIcons(QuickIcons);
     }
 
     private static bool IsTab(WGPlayerPanelSectionInfo section) => WGPlayerPanelIds.IsTab(section.Id, section.Tab);
@@ -187,22 +293,19 @@ public sealed partial class WGPlayerPanelWindow : FancyWindow
         {
             foreach (var holder in _sections.Values)
             {
-                holder.Clear();
+                holder.Wait();
             }
 
             _memory.Opened(view.User);
             Players.Select(view.User);
-            SetResult(true, string.Empty);
+            SetResult(null, string.Empty);
         }
 
         _subject.Visible = true;
         _nobody.Visible = false;
         _name.Text = view.Character.Length > 0 ? view.Character : view.Username;
-        _username.Text = view.Username;
-        _open.Text = Loc.GetString(view.Slot != null ? "wg-player-panel-open-saved"
-            : view.Body == null ? "wg-player-panel-open-none"
-            : view.Connected ? "wg-player-panel-open-round"
-            : "wg-player-panel-open-left");
+        _name.ToolTip = _name.Text;
+        ShowOpen(view);
         ShowPin();
 
         // The server sends this body from wherever it is; the picture appears once it has arrived.
@@ -220,8 +323,20 @@ public sealed partial class WGPlayerPanelWindow : FancyWindow
             Hold(info).SetView(view, info);
         }
 
-        Lay(_header, view.Sections.Where(section => section.Tab == WGPlayerPanelIds.Header));
+        var quick = view.Sections.Where(section => section.Tab == WGPlayerPanelIds.Header).ToList();
+        Lay(_quickFixed, quick.Where(section => section.Id == WGPlayerPanelIds.Header));
+        Lay(_quickSections, quick.Where(section => section.Id != WGPlayerPanelIds.Header));
         Lay(_page, view.Sections.Where(section => section.Tab == Tab));
+        ShowLoading();
+    }
+
+    private void ShowOpen(WGPlayerPanelView view)
+    {
+        var (icon, color, words) = view.Slot != null ? ("floppy-disk", WGPanelStyle.Caution, "wg-player-panel-open-saved")
+            : view.Body == null ? ("circle-minus", WGPanelStyle.Muted, "wg-player-panel-open-none")
+            : view.Connected ? ("circle-play", WGPanelStyle.Good, "wg-player-panel-open-round")
+            : ("plug-circle-xmark", WGPanelStyle.Caution, "wg-player-panel-open-left");
+        _open.Set(icon, Loc.GetString(words), color, WGPanelStyle.Text);
     }
 
     /// <summary>Gives a section what the server sent for it.</summary>
@@ -233,14 +348,30 @@ public sealed partial class WGPlayerPanelWindow : FancyWindow
 
         if (_sections.TryGetValue(message.Section, out var holder))
             holder.SetData(message.Data);
+
+        ShowLoading();
     }
 
-    /// <summary>Shows how an action went.</summary>
-    public void SetResult(bool done, string text)
+    /// <summary>One line for a tab nothing of has arrived yet.</summary>
+    private void ShowLoading()
+    {
+        _loading.Visible = _view != null && !_view.Sections.Any(section => section.Tab == Tab && Hold(section).Shown);
+    }
+
+    /// <summary>Shows how an action went; null for a line that is no result.</summary>
+    public void SetResult(bool? done, string text)
     {
         Result = text;
-        var skin = WolfgateSkins.Get(_cfg.GetCVar(WolfgateCVars.UiStyle));
-        _result.SetMessage(FormattedMessage.FromUnformatted(text), done ? skin.Text : skin.Danger);
+        _result.Text = text;
+        _result.ToolTip = text;
+        WGPanelStyle.Recolor(_result, done == false ? WGPanelStyle.Danger : WGPanelStyle.Text);
+        _resultIcon.Set(done switch { true => "circle-check", false => "circle-xmark", _ => null },
+            done == false ? WGPanelStyle.Danger : WGPanelStyle.Good);
+    }
+
+    private void ShowCount(int shown, int total)
+    {
+        _count.Text = Loc.GetString("wg-player-panel-list-count", ("shown", shown), ("total", total));
     }
 
     /// <summary>Shows a tab and asks the server for it.</summary>
@@ -256,9 +387,12 @@ public sealed partial class WGPlayerPanelWindow : FancyWindow
             Lay(_page, _view.Sections.Where(section => section.Tab == tab));
         }
 
-        foreach (var (id, button) in _tabButtons)
+        MarkTab();
+        ShowLoading();
+        foreach (var section in _view.Sections)
         {
-            button.Pressed = id == tab;
+            if (section.Tab == tab)
+                Hold(section).Section?.TabOpened();
         }
 
         OnMessage?.Invoke(new WGPlayerPanelTabMessage(tab));
@@ -268,7 +402,13 @@ public sealed partial class WGPlayerPanelWindow : FancyWindow
     public void BringTab(string tab)
     {
         MoveToFront();
-        if (tab.Length == 0 || tab == Tab)
+        if (tab.Length == 0)
+        {
+            Players.FocusSearch();
+            return;
+        }
+
+        if (tab == Tab)
             return;
 
         // The view that follows lays the tab out; the server is sending it already.
@@ -286,31 +426,34 @@ public sealed partial class WGPlayerPanelWindow : FancyWindow
             OnMessage?.Invoke(new WGPlayerPanelTabMessage(Tab));
         }
 
-        if (!tabs.Select(tab => tab.Id).SequenceEqual(_tabButtons.Keys))
+        if (!tabs.Select(tab => tab.Id).SequenceEqual(_railRows.Keys))
         {
-            _tabs.RemoveAllChildren();
-            _tabButtons.Clear();
+            _rail.RemoveAllChildren();
+            _railRows.Clear();
             foreach (var tab in tabs)
             {
                 var id = tab.Id;
-                var button = new Button
-                {
-                    Text = Loc.GetString(tab.Name),
-                    TextAlign = Label.AlignMode.Left,
-                    ClipText = true,
-                    HorizontalExpand = true,
-                };
-                button.AddStyleClass(StyleBase.ButtonSquare);
-                WGPlayerPanelSectionControl.AddIcon(button, tab.Icon);
-                button.OnPressed += _ => OpenTab(id);
-                _tabButtons[id] = button;
-                _tabs.AddChild(button);
+                var row = new WGPlayerPanelRailRow(id, Loc.GetString(tab.Name), tab.Icon);
+                row.OnPressed += _ => OpenTab(id);
+                row.SetIcons(RailIcons);
+                _railRows[id] = row;
+                _rail.AddChild(row);
             }
         }
 
-        foreach (var (id, button) in _tabButtons)
+        foreach (var tab in tabs)
         {
-            button.Pressed = id == Tab;
+            _railRows[tab.Id].SetBlocked(tab.Blocked is { } reason ? Loc.GetString(reason) : null);
+        }
+
+        MarkTab();
+    }
+
+    private void MarkTab()
+    {
+        foreach (var (id, row) in _railRows)
+        {
+            row.SetOpen(id == Tab);
         }
     }
 
@@ -367,8 +510,16 @@ public sealed partial class WGPlayerPanelWindow : FancyWindow
             control.OnTab += OpenTab;
         }
 
+        if (control is WGHeaderControl header)
+        {
+            _names.AddChild(header.Status);
+            _quickMore.AddChild(header.Pinned);
+            header.OnCopy += _clipboard.SetText;
+        }
+
         var holder = new Holder(control);
         _sections[id] = holder;
+        Fit(holder);
         return holder;
     }
 
@@ -378,73 +529,138 @@ public sealed partial class WGPlayerPanelWindow : FancyWindow
             return;
 
         var pinned = _memory.IsPinned(_view.User);
-        _pin.Pressed = pinned;
+        _pin.Icon.Set("thumbtack", pinned ? WGPanelStyle.Accent : WGPanelStyle.Muted);
         _pin.ToolTip = Loc.GetString(pinned ? "wg-player-panel-unpin" : "wg-player-panel-pin");
     }
 
-    private static Button SmallButton(string icon, string toolTip, Action pressed)
-    {
-        var button = new Button { ToolTip = Loc.GetString(toolTip), VerticalAlignment = VAlignment.Center };
-        button.AddStyleClass(StyleBase.ButtonSquare);
-        WGFontAwesome.SetIcon(button.Label, icon, 11);
-        button.OnPressed += _ => pressed();
-        return button;
-    }
-
     /// <summary>
-    /// A section's place in a tab. It shows the control once there is something for the player that is open, and what
-    /// is missing when the section doesn't fit them.
+    /// A section's place in a tab. The section shows once there is something for it. While data for another player is on
+    /// its way it stays as it was, dimmed and out of reach, so the page keeps its shape. A section that doesn't fit what is
+    /// open says what is missing.
     /// </summary>
-    private sealed class Holder : BoxContainer
+    private sealed class Holder : Control
     {
-        private readonly WGPlayerPanelSectionControl? _control;
-        private readonly Label _note = new() { StyleClasses = { StyleBase.StyleClassLabelSubText } };
+        private const float Dimmed = 0.35f;
+
+        public readonly WGPlayerPanelSectionControl? Section;
+        private readonly Label _note = WGPlayerPanelParts.Label(string.Empty, WGPanelStyle.Muted);
+        private readonly Control _cover = new() { MouseFilter = MouseFilterMode.Stop, Visible = false };
         private LocId? _blocked;
         private bool _arrived;
+        private bool _waits;
 
-        public Holder(WGPlayerPanelSectionControl? control)
+        /// <summary>Whether anything is to be seen of it.</summary>
+        public bool Shown => _blocked != null || _arrived || Section == null;
+
+        public Holder(WGPlayerPanelSectionControl? section)
         {
-            Orientation = LayoutOrientation.Vertical;
+            Section = section;
             HorizontalExpand = true;
-            _control = control;
             AddChild(_note);
-            if (control != null)
-                AddChild(control);
+            if (section != null)
+            {
+                _arrived = section.ShownAtOnce;
+                AddChild(section);
+            }
 
+            AddChild(_cover);
             Look();
         }
 
         public void SetView(WGPlayerPanelView view, WGPlayerPanelSectionInfo info)
         {
             _blocked = info.Blocked;
-            _control?.SetView(view, info);
+            Section?.SetView(view, info);
             Look();
         }
 
         public void SetData(WGPlayerPanelData? data)
         {
             _arrived = true;
+            _waits = false;
             if (data != null)
-                _control?.SetData(data);
+                Section?.SetData(data);
 
             Look();
         }
 
-        /// <summary>Forgets what it showed, which was somebody else's.</summary>
-        public void Clear()
+        /// <summary>What it shows is somebody else's until new data is in.</summary>
+        public void Wait()
         {
-            _arrived = false;
+            _waits = Section is { ShownAtOnce: false };
             Look();
         }
 
         private void Look()
         {
-            var ready = _arrived && _blocked == null && _control != null;
-            if (_control != null)
-                _control.Visible = ready;
+            Visible = Shown;
+            if (Section != null)
+            {
+                Section.Visible = _arrived && _blocked == null;
+                Section.Modulate = _waits ? Color.White.WithAlpha(Dimmed) : Color.White;
+            }
 
-            _note.Visible = !ready;
-            _note.Text = Loc.GetString(_blocked ?? "wg-player-panel-loading");
+            _cover.Visible = _waits && _blocked == null;
+            _note.Visible = _blocked != null;
+            _note.Text = _blocked is { } blocked ? Loc.GetString(blocked) : string.Empty;
         }
+    }
+}
+
+/// <summary>One tab in the rail: its icon and its name, or the icon alone.</summary>
+public sealed class WGPlayerPanelRailRow : ContainerButton
+{
+    private readonly string _name;
+    private readonly WGPanelIcon _icon;
+    private bool _open;
+    private string? _blocked;
+
+    public readonly string Id;
+    public readonly Label NameLabel;
+
+    public WGPlayerPanelRailRow(string id, string name, string icon)
+    {
+        Id = id;
+        _name = name;
+        _icon = new WGPanelIcon(icon, WGPanelStyle.Muted, 20);
+        NameLabel = new Label { Text = name, ClipText = true, HorizontalExpand = true, Margin = new Thickness(0, 0, 8, 0) };
+        SetHeight = WGPlayerPanelSizes.RailRow;
+        HorizontalExpand = true;
+        AddStyleClass(WGPanelStyle.Row);
+        var row = WGPlayerPanelParts.Side(6, _icon, NameLabel);
+        row.HorizontalExpand = true;
+        row.Margin = new Thickness(WGPlayerPanelSizes.RailEdge + 5, 0, 0, 0);
+        AddChild(row);
+        Look();
+    }
+
+    public void SetIcons(bool icons)
+    {
+        NameLabel.Visible = !icons;
+    }
+
+    public void SetOpen(bool open)
+    {
+        _open = open;
+        Look();
+    }
+
+    /// <summary>Greys the tab, with the reason in its tooltip. It can still be opened, and the page says why.</summary>
+    public void SetBlocked(string? reason)
+    {
+        _blocked = reason;
+        Look();
+    }
+
+    private void Look()
+    {
+        if (_open && !HasStyleClass(WGPanelStyle.RailOn))
+            AddStyleClass(WGPanelStyle.RailOn);
+        else if (!_open)
+            RemoveStyleClass(WGPanelStyle.RailOn);
+
+        WGPanelStyle.Recolor(NameLabel, _open ? WGPanelStyle.Accent : _blocked != null ? WGPanelStyle.Off : WGPanelStyle.Text);
+        WGPanelStyle.Recolor(_icon.Glyph, _open ? WGPanelStyle.Accent : _blocked != null ? WGPanelStyle.Off : WGPanelStyle.Muted);
+        ToolTip = _blocked == null ? _name : string.Concat(_name, "\n", _blocked);
     }
 }

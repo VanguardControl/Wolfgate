@@ -1,12 +1,9 @@
 using System.Linq;
-using Content.Client._WG.FontAwesome;
 using Content.Client._WG.UserInterface.Controls;
-using Content.Client.Stylesheets;
 using Content.Shared._WG.PlayerPanel;
 using Content.Shared.Eui;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
-using Robust.Shared.Utility;
 
 namespace Content.Client._WG.PlayerPanel;
 
@@ -17,14 +14,14 @@ namespace Content.Client._WG.PlayerPanel;
 /// </summary>
 public abstract class WGPlayerPanelSectionControl : BoxContainer
 {
-    /// <summary>The width of the name column of a <see cref="Line(string, string)"/>.</summary>
-    private const float NameWidth = 130;
-
     private readonly List<(BaseButton Button, string Section, string Action, string? ToolTip)> _buttons = new();
     private bool _built;
 
     /// <summary>The id of the server's half.</summary>
     public abstract string Id { get; }
+
+    /// <summary>Whether it is shown before the server has sent anything for it, because it is mostly buttons.</summary>
+    public virtual bool ShownAtOnce => false;
 
     /// <summary>Raised with a message for the server.</summary>
     public event Action<EuiMessageBase>? OnMessage;
@@ -38,20 +35,29 @@ public abstract class WGPlayerPanelSectionControl : BoxContainer
     /// <summary>This section as the server lists it for the viewer.</summary>
     protected WGPlayerPanelSectionInfo Info { get; private set; } = new();
 
+    /// <summary>Whether the page has room for two columns.</summary>
+    protected bool Wide { get; private set; } = true;
+
     protected WGPlayerPanelSectionControl()
     {
         Orientation = LayoutOrientation.Vertical;
-        SeparationOverride = 6;
+        SeparationOverride = WGPlayerPanelSizes.BlockGap;
         HorizontalExpand = true;
     }
 
     /// <summary>Makes the controls. Runs once, when <see cref="View"/> and <see cref="Info"/> are first known.</summary>
     protected abstract void Build();
 
-    /// <summary>Shows what the server sent. Runs each time something changed, so keep what the viewer is typing.</summary>
+    /// <summary>
+    /// Shows what the server sent. Runs each time something changed, so keep what the viewer is typing, and keep a row
+    /// that says the same as before: one made anew under the pointer loses a press.
+    /// </summary>
     protected abstract void Show(WGPlayerPanelData data);
 
-    /// <summary>Another player or character is open. Empty what was typed for the one before.</summary>
+    /// <summary>
+    /// Another player or character is open. Empty what was typed for the one before. What was shown stays, dimmed, until
+    /// the new data is in.
+    /// </summary>
     protected virtual void SubjectChanged()
     {
     }
@@ -59,6 +65,27 @@ public abstract class WGPlayerPanelSectionControl : BoxContainer
     /// <summary>The view changed, such as the viewer's flags. Buttons made with <see cref="ActionButton"/> need nothing.</summary>
     protected virtual void ViewChanged()
     {
+    }
+
+    /// <summary>The page got or lost the room for two columns, see <see cref="Wide"/>.</summary>
+    protected virtual void WidthChanged()
+    {
+    }
+
+    /// <summary>The viewer opened the tab the section stands in.</summary>
+    public virtual void TabOpened()
+    {
+    }
+
+    /// <summary>Called by the window when it crosses the width for two columns.</summary>
+    public void SetWide(bool wide)
+    {
+        if (Wide == wide)
+            return;
+
+        Wide = wide;
+        if (_built)
+            WidthChanged();
     }
 
     /// <summary>Called by the window with each view.</summary>
@@ -71,6 +98,7 @@ public abstract class WGPlayerPanelSectionControl : BoxContainer
         {
             _built = true;
             Build();
+            WidthChanged();
         }
         else if (other)
         {
@@ -101,7 +129,7 @@ public abstract class WGPlayerPanelSectionControl : BoxContainer
         RunFor(Id, action, args, confirmed);
     }
 
-    /// <summary><see cref="Run"/> for another section's action, such as a favorite tool in the header.</summary>
+    /// <summary><see cref="Run"/> for another section's action, such as a pinned tool in Quick Actions.</summary>
     protected void RunFor(string section, string action, WGPlayerPanelArgs? args, bool confirmed)
     {
         OnMessage?.Invoke(new WGPlayerPanelActionMessage(View.User, View.Slot, section, action, args, confirmed));
@@ -112,6 +140,24 @@ public abstract class WGPlayerPanelSectionControl : BoxContainer
     {
         return Find(section ?? Id, action) is { Blocked: null } found
                && WGPlayerPanelIds.Allowed(View.ViewerFlags, found.Needs, found.Or);
+    }
+
+    /// <summary>Why the viewer can't run an action on what is open, in words; null when they can.</summary>
+    protected string? Reason(string action, string? section = null)
+    {
+        if (Find(section ?? Id, action) is not { } info)
+            return null;
+
+        if (!WGPlayerPanelIds.Allowed(View.ViewerFlags, info.Needs, info.Or))
+            return Loc.GetString("wg-player-panel-needs-flag", ("flag", info.Needs.ToString()));
+
+        return info.Blocked is { } blocked ? Loc.GetString(blocked) : null;
+    }
+
+    /// <summary>Whether the server lists one of this section's actions at all.</summary>
+    protected bool Listed(string action)
+    {
+        return Find(Id, action) != null;
     }
 
     /// <summary>Whether the viewer has this tab, for a button that leads there.</summary>
@@ -129,14 +175,15 @@ public abstract class WGPlayerPanelSectionControl : BoxContainer
 
     /// <summary>
     /// A button for one of the section's actions, with the name, the warning and the permission the server gave it. It
-    /// greys itself and says why.
+    /// greys itself and says why, and it is gone when the server doesn't list the action.
     /// </summary>
-    /// <param name="icon">A Font Awesome name.</param>
+    /// <param name="icon">A Font Awesome name. In one row of buttons either all have one or none.</param>
     /// <param name="args">What to send with it, read when it is pressed.</param>
     /// <param name="section">The section whose action it is, if that isn't this one.</param>
     /// <param name="text">A label in place of the action's name.</param>
+    /// <param name="wide">As wide as its parent, for a column of buttons.</param>
     protected Button ActionButton(string action, string? icon = null, Func<WGPlayerPanelArgs?>? args = null, string? toolTip = null,
-        string? section = null, string? text = null)
+        string? section = null, string? text = null, bool wide = false)
     {
         var owner = section ?? Id;
         var info = Find(owner, action);
@@ -145,7 +192,8 @@ public abstract class WGPlayerPanelSectionControl : BoxContainer
             info?.Warning is { } warning ? Loc.GetString(warning) : null,
             confirmed => RunFor(owner, action, args?.Invoke(), confirmed),
             icon,
-            toolTip);
+            toolTip,
+            wide);
         _buttons.Add((button, owner, action, toolTip));
         Gate(button, owner, action, toolTip);
         return button;
@@ -154,79 +202,55 @@ public abstract class WGPlayerPanelSectionControl : BoxContainer
     /// <summary>
     /// A plain button. With a warning it asks for a second press, and <paramref name="pressed"/> is told so.
     /// </summary>
-    protected static Button MakeButton(string text, string? warning, Action<bool> pressed, string? icon = null, string? toolTip = null)
+    protected static Button MakeButton(string text, string? warning, Action<bool> pressed, string? icon = null, string? toolTip = null, bool wide = false)
     {
-        Button button;
-        if (warning != null)
+        return WGPlayerPanelParts.Button(text, warning, pressed, icon, toolTip, wide);
+    }
+
+    /// <summary>A part of the page: a heading, its buttons on the same line, and whatever is added under it.</summary>
+    protected static WGPanelBlock Block(string title, params Control[] actions)
+    {
+        return new WGPanelBlock(title, 0, actions);
+    }
+
+    /// <summary>Lines whose names are as wide as the widest of them. Fill it with <see cref="Line"/>.</summary>
+    protected static WGPanelLines Lines(params Control[] lines)
+    {
+        var box = new WGPanelLines(2);
+        foreach (var line in lines)
         {
-            var warn = new WGWarnButton { Warning = warning };
-            warn.OnConfirmed += _ => pressed(true);
-            button = warn;
+            box.AddChild(line);
         }
-        else
-        {
-            button = new Button();
-            button.OnPressed += _ => pressed(false);
-        }
 
-        button.Text = text;
-        button.ToolTip = toolTip;
-        button.AddStyleClass(StyleBase.ButtonSquare);
-        if (icon != null)
-            AddIcon(button, icon);
-
-        return button;
+        return box;
     }
 
-    /// <summary>Puts an icon in front of a button's text.</summary>
-    public static void AddIcon(Button button, string icon)
+    /// <summary>A name and its value, which wraps. It belongs into <see cref="Lines"/>.</summary>
+    protected static WGPanelLine Line(string name, string value)
     {
-        var label = WGFontAwesome.Label(icon, 11);
-        label.HorizontalAlignment = HAlignment.Left;
-        label.VerticalAlignment = VAlignment.Center;
-        button.Label.Margin = new Thickness(18, 0, 0, 0);
-        button.AddChild(label);
-    }
-
-    protected static Label Heading(string text)
-    {
-        return new Label { Text = text, StyleClasses = { StyleBase.StyleClassLabelHeading }, Margin = new Thickness(0, 6, 0, 0) };
-    }
-
-    /// <summary>A name and its value, which wraps.</summary>
-    protected static Control Line(string name, string value)
-    {
-        var row = new BoxContainer { Orientation = LayoutOrientation.Horizontal, HorizontalExpand = true, SeparationOverride = 8 };
-        row.AddChild(new Label
-        {
-            Text = name,
-            StyleClasses = { StyleBase.StyleClassLabelSubText },
-            SetWidth = NameWidth,
-            ClipText = true,
-            VerticalAlignment = VAlignment.Top,
-        });
-        row.AddChild(Text(value));
-        return row;
+        return WGPlayerPanelParts.Line(name, value);
     }
 
     /// <summary>Text that wraps, and shows brackets in a name as they are.</summary>
     protected static RichTextLabel Text(string text)
     {
-        var label = new RichTextLabel { HorizontalExpand = true, VerticalAlignment = VAlignment.Top };
-        label.SetMessage(FormattedMessage.FromUnformatted(text));
-        return label;
+        return WGPlayerPanelParts.Rich(text);
     }
 
     /// <summary>Secondary text that wraps.</summary>
     protected static RichTextLabel Note(string text)
     {
-        var label = Text(text);
-        label.AddStyleClass(StyleBase.StyleClassLabelSubText);
-        return label;
+        return WGPlayerPanelParts.Rich(text, WGPanelStyle.Muted);
     }
 
-    /// <summary>Controls side by side, on more lines when they don't fit.</summary>
-    protected static WrapContainer Row(params Control[] controls)
+    /// <summary>Small secondary text that wraps.</summary>
+    protected static RichTextLabel Small(string text)
+    {
+        return WGPlayerPanelParts.Rich(text, WGPanelStyle.Small);
+    }
+
+    /// <summary>Buttons side by side, on more lines when they don't fit.</summary>
+    protected static WrapContainer Buttons(params Control[] controls)
     {
         var row = new WrapContainer { SeparationOverride = 4, CrossSeparationOverride = 4, HorizontalExpand = true };
         foreach (var control in controls)
@@ -263,23 +287,17 @@ public abstract class WGPlayerPanelSectionControl : BoxContainer
         return false;
     }
 
-    private void Gate(BaseButton button, string section, string action, string? toolTip)
+    private void Gate(Button button, string section, string action, string? toolTip)
     {
-        var info = Find(section, action);
-        if (info == null)
-        {
-            button.Disabled = true;
-            return;
-        }
-
-        var allowed = WGPlayerPanelIds.Allowed(View.ViewerFlags, info.Needs, info.Or);
-        button.Disabled = !allowed || info.Blocked != null;
-        button.ToolTip = !allowed
-            ? Loc.GetString("wg-player-panel-needs-flag", ("flag", info.Needs.ToString()))
-            : info.Blocked is { } blocked ? Loc.GetString(blocked) : toolTip;
+        // One the server doesn't list leaves no hole: the others move up.
+        button.Visible = Find(section, action) != null;
+        var reason = Reason(action, section);
+        WGPlayerPanelParts.SetOff(button, !Allowed(action, section));
+        button.ToolTip = reason ?? toolTip;
     }
 
-    private static void Disarm(Control parent)
+    /// <summary>Drops a first press on every button in here.</summary>
+    protected static void Disarm(Control parent)
     {
         foreach (var child in parent.Children)
         {

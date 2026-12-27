@@ -12,8 +12,8 @@ public sealed partial class WGAssistControl : WGPlayerPanelSectionControl
 
     protected override void Build()
     {
-        AddChild(Heading(Loc.GetString(Info.Name)));
-        AddChild(Row(
+        var block = Block(Loc.GetString(Info.Name));
+        block.AddChild(Buttons(
             ActionButton("Unstick", "up-down-left-right", toolTip: Loc.GetString("wg-ahelp-assist-unstick-tooltip")),
             ActionButton("ProvideId", "id-card", toolTip: Loc.GetString("wg-ahelp-assist-id-tooltip")),
             MakeButton(
@@ -22,6 +22,7 @@ public sealed partial class WGAssistControl : WGPlayerPanelSectionControl
                 _ => WGLoadoutGrantWindow.Open(_entMan, View.User, View.Username),
                 "suitcase",
                 Loc.GetString("wg-ahelp-action-loadout-tooltip"))));
+        AddChild(block);
     }
 
     protected override void Show(WGPlayerPanelData data)

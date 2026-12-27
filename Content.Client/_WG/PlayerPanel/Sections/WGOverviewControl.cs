@@ -1,41 +1,101 @@
-using Content.Client._WG.FontAwesome;
+using System.Linq;
 using Content.Shared._WG.PlayerPanel;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 
 namespace Content.Client._WG.PlayerPanel.Sections;
 
-/// <summary>The Overview tab: problems, the account, the character and the two full heals.</summary>
+/// <summary>The Overview tab: problems, the account, the character, notes and bans, and the two full heals.</summary>
 public sealed class WGOverviewControl : WGPlayerPanelSectionControl
 {
-    private readonly BoxContainer _problems = Stack();
-    private readonly BoxContainer _account = Stack();
-    private readonly BoxContainer _character = Stack();
-    private readonly Label _characterHeading = Heading(Loc.GetString("wg-player-panel-heading-character"));
+    private const string NotesLine = "wg-player-panel-line-notes";
+    private const string BansLine = "wg-player-panel-line-bans";
+
+    /// <summary>Lines that aren't repeated in the lists: the header has the first three, On File the others.</summary>
+    private static readonly string[] Elsewhere =
+        { "wg-player-panel-line-name", "wg-player-panel-line-username", "wg-player-panel-line-connection", NotesLine, BansLine };
+
+    private readonly BoxContainer _problems = WGPlayerPanelParts.Stack(4);
+    private readonly BoxContainer _columns = new() { SeparationOverride = 24, HorizontalExpand = true };
+    private readonly WGPanelBlock _account = Block(Loc.GetString("wg-player-panel-heading-account"));
+    private readonly WGPanelBlock _character = Block(Loc.GetString("wg-player-panel-heading-character"));
+    private readonly WGPanelLines _accountLines = Lines();
+    private readonly WGPanelLines _characterLines = Lines();
+    private readonly WGPanelBlock _file = Block(Loc.GetString("wg-player-panel-heading-on-file"));
+    private readonly Label _notes = Counter();
+    private readonly Label _bans = Counter();
+
+    private List<WGPlayerPanelProblem>? _shownProblems;
+    private List<WGPlayerPanelLine>? _shownAccount;
+    private List<WGPlayerPanelLine>? _shownCharacter;
 
     public override string Id => WGPlayerPanelIds.Overview;
+
+    /// <summary>The two lists, for tests.</summary>
+    public Control Account => _account;
+    public Control Character => _character;
+
+    private static Label Counter()
+    {
+        var label = WGPlayerPanelParts.Label(string.Empty, WGPanelStyle.Text);
+        label.MouseFilter = MouseFilterMode.Pass;
+        return label;
+    }
 
     protected override void Build()
     {
         AddChild(_problems);
 
-        var account = Stack();
-        account.AddChild(Heading(Loc.GetString("wg-player-panel-heading-account")));
-        account.AddChild(_account);
-        var character = Stack();
-        character.AddChild(_characterHeading);
-        character.AddChild(_character);
-        var columns = new BoxContainer { Orientation = LayoutOrientation.Horizontal, SeparationOverride = 16, HorizontalExpand = true };
-        columns.AddChild(account);
-        columns.AddChild(character);
-        AddChild(columns);
+        _account.AddChild(_accountLines);
+        _account.VerticalAlignment = VAlignment.Top;
+        _character.AddChild(_characterLines);
+        _character.VerticalAlignment = VAlignment.Top;
+        _columns.AddChild(_account);
+        _columns.AddChild(_character);
+        AddChild(_columns);
 
-        AddChild(Heading(Loc.GetString("wg-player-panel-heading-heals")));
-        AddChild(Note(Loc.GetString("wg-player-panel-heals-differ")));
-        AddChild(Row(
-            // The header's action, which stands here beside the other full heal as well.
-            ActionButton("SecondChance", "heart-pulse", section: WGPlayerPanelIds.Header),
-            ActionButton("Rejuvenate", "heart-circle-bolt")));
+        // The Record section's actions, which stand here beside their counts as well.
+        var file = new WrapContainer { SeparationOverride = 24, CrossSeparationOverride = 4, HorizontalExpand = true };
+        file.AddChild(WGPlayerPanelParts.Side(6,
+            WGPlayerPanelParts.Label(Loc.GetString(NotesLine), WGPanelStyle.Muted),
+            _notes,
+            ActionButton("OpenNotes", section: WGPlayerPanelIds.Record)));
+        file.AddChild(WGPlayerPanelParts.Side(6,
+            WGPlayerPanelParts.Label(Loc.GetString(BansLine), WGPanelStyle.Muted),
+            _bans,
+            ActionButton("OpenBans", section: WGPlayerPanelIds.Record),
+            ActionButton("Ban", section: WGPlayerPanelIds.Record)));
+        _file.AddChild(file);
+        AddChild(_file);
+
+        var heals = Block(Loc.GetString("wg-player-panel-heading-heals"));
+        heals.AddChild(Heal(ActionButton("SecondChance", "heart-pulse", section: WGPlayerPanelIds.Header), "wg-player-panel-second-chance-line"));
+        heals.AddChild(Heal(ActionButton("Rejuvenate", "heart-circle-bolt"), "wg-player-panel-rejuvenate-line"));
+        heals.AddChild(Small(Loc.GetString("wg-player-panel-heals-both")));
+        AddChild(heals);
+    }
+
+    private static BoxContainer Heal(Button button, string line)
+    {
+        button.MinWidth = WGPlayerPanelSizes.HealButton;
+        var text = Note(Loc.GetString(line));
+        text.VerticalAlignment = VAlignment.Center;
+        var row = WGPlayerPanelParts.Side(12, button, text);
+        row.HorizontalExpand = true;
+        return row;
+    }
+
+    protected override void WidthChanged()
+    {
+        _columns.Orientation = Wide ? LayoutOrientation.Horizontal : LayoutOrientation.Vertical;
+        _columns.SeparationOverride = Wide ? 24 : WGPlayerPanelSizes.BlockGap;
+    }
+
+    protected override void ViewChanged()
+    {
+        _file.Visible = HasTab(WGPlayerPanelIds.Record);
+        // A problem's button leads to a tab the viewer may have got or lost.
+        _shownProblems = null;
     }
 
     protected override void Show(WGPlayerPanelData data)
@@ -43,49 +103,81 @@ public sealed class WGOverviewControl : WGPlayerPanelSectionControl
         if (data is not WGPlayerPanelOverviewData overview)
             return;
 
-        _problems.RemoveAllChildren();
-        foreach (var problem in overview.Problems)
+        if (_shownProblems == null || !_shownProblems.SequenceEqual(overview.Problems))
         {
-            _problems.AddChild(Problem(problem));
+            _shownProblems = overview.Problems;
+            _problems.RemoveAllChildren();
+            foreach (var problem in overview.Problems)
+            {
+                _problems.AddChild(Problem(problem));
+            }
+
+            if (overview.Problems.Count == 0)
+            {
+                _problems.AddChild(WGPlayerPanelParts.Side(8,
+                    new WGPanelIcon("circle-check", WGPanelStyle.Good, size: WGPlayerPanelSizes.NoticeIcon),
+                    WGPlayerPanelParts.Label(Loc.GetString("wg-player-panel-no-problems"), WGPanelStyle.Muted)));
+            }
         }
 
-        Fill(_account, overview.Account);
-        Fill(_character, overview.Character);
-        _characterHeading.Visible = overview.Character.Count > 0;
+        Count(_notes, overview.Account, NotesLine);
+        Count(_bans, overview.Account, BansLine);
+        Fill(_accountLines, overview.Account, ref _shownAccount);
+        Fill(_characterLines, overview.Character, ref _shownCharacter);
+        _account.Visible = _accountLines.ChildCount > 0;
+        _character.Visible = _characterLines.ChildCount > 0;
+        _columns.Visible = _account.Visible || _character.Visible;
     }
 
     private Control Problem(WGPlayerPanelProblem problem)
     {
-        var row = new BoxContainer { Orientation = LayoutOrientation.Horizontal, SeparationOverride = 8, Margin = new Thickness(6, 3), HorizontalExpand = true };
-        var icon = WGFontAwesome.Label(problem.Icon, 13);
-        icon.AddStyleClass("Caution");
-        icon.VerticalAlignment = VAlignment.Center;
-        row.AddChild(icon);
         var text = Text(problem.Text);
         text.VerticalAlignment = VAlignment.Center;
-        row.AddChild(text);
-
+        var row = WGPlayerPanelParts.Side(8, new WGPanelIcon(problem.Icon, WGPanelStyle.Caution, size: WGPlayerPanelSizes.NoticeIcon), text);
         if (problem.Ticket)
             row.AddChild(ActionButton("AHelp", section: WGPlayerPanelIds.Header, text: Loc.GetString("wg-player-panel-open-ticket")));
         else if (problem.Tab is { } tab && HasTab(tab))
             row.AddChild(MakeButton(Loc.GetString("wg-player-panel-open-tab"), null, _ => OpenTab(tab)));
 
-        var panel = new PanelContainer { StyleClasses = { "BackgroundDark" }, HorizontalExpand = true };
+        var panel = new PanelContainer { StyleClasses = { WGPanelStyle.Notice }, HorizontalExpand = true };
         panel.AddChild(row);
         return panel;
     }
 
-    private static void Fill(BoxContainer box, List<WGPlayerPanelLine> lines)
+    /// <summary>A count, or a question mark when the viewer wasn't sent it.</summary>
+    private static void Count(Label label, List<WGPlayerPanelLine> lines, string name)
     {
+        var count = lines.FirstOrDefault(line => line.Name.Id == name)?.Value;
+        label.Text = count ?? "?";
+        label.ToolTip = count == null ? Loc.GetString("wg-player-panel-hidden") : null;
+    }
+
+    private static void Fill(WGPanelLines box, List<WGPlayerPanelLine> lines, ref List<WGPlayerPanelLine>? shown)
+    {
+        if (shown != null && shown.SequenceEqual(lines))
+            return;
+
+        shown = lines;
         box.RemoveAllChildren();
         foreach (var line in lines)
         {
-            box.AddChild(Line(Loc.GetString(line.Name), line.Value));
+            if (Array.IndexOf(Elsewhere, line.Name.Id) >= 0)
+                continue;
+
+            var color = line.Name.Id == "wg-player-panel-line-state" ? ColorOf(line.Value) : WGPanelStyle.Text;
+            box.AddChild(WGPlayerPanelParts.Line(Loc.GetString(line.Name), line.Value, color));
         }
     }
 
-    private static BoxContainer Stack()
+    /// <summary>The color of a state that was sent as a word.</summary>
+    private static string ColorOf(string word)
     {
-        return new BoxContainer { Orientation = LayoutOrientation.Vertical, SeparationOverride = 3, HorizontalExpand = true };
+        foreach (var state in new[] { WGPlayerPanelState.Alive, WGPlayerPanelState.Hurt, WGPlayerPanelState.Critical, WGPlayerPanelState.Dead })
+        {
+            if (Loc.GetString($"wg-player-panel-state-{state.ToString().ToLowerInvariant()}") == word)
+                return WGPanelStyle.ColorOf(state);
+        }
+
+        return WGPanelStyle.Text;
     }
 }

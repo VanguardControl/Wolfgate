@@ -5,7 +5,7 @@ using Robust.Shared.Network;
 
 namespace Content.Client._WG.PlayerPanel;
 
-/// <summary>A tool pinned to the header.</summary>
+/// <summary>A tool pinned to the Quick Actions.</summary>
 /// <param name="Warns">It asked for a second press when it was pinned.</param>
 public sealed record WGPlayerPanelFavorite(string Key, string Name, bool Warns);
 
@@ -89,7 +89,7 @@ public sealed partial class WGPlayerPanelClientSystem : EntitySystem
             _pinned.Add(user);
     }
 
-    /// <summary>The tools pinned to the header.</summary>
+    /// <summary>The tools pinned to the Quick Actions, in order.</summary>
     public List<WGPlayerPanelFavorite> Favorites()
     {
         var favorites = new List<WGPlayerPanelFavorite>();
@@ -110,7 +110,7 @@ public sealed partial class WGPlayerPanelClientSystem : EntitySystem
         return Favorites().Any(favorite => favorite.Key == key);
     }
 
-    /// <summary>Pins a tool to the header, or takes it off, and saves the choice.</summary>
+    /// <summary>Pins a tool to the Quick Actions, or takes it off, and saves the choice.</summary>
     public void ToggleFavorite(WGPlayerPanelTool tool)
     {
         var favorites = Favorites();

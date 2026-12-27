@@ -12,13 +12,11 @@ public sealed partial class WGBankLedgerControl : WGPlayerPanelSectionControl
 
     protected override void Build()
     {
-        AddChild(Heading(Loc.GetString(Info.Name)));
-        AddChild(Row(MakeButton(
+        AddChild(Block(Loc.GetString(Info.Name), MakeButton(
             Loc.GetString("wg-bank-ledger-admin-button"),
             null,
             _ => _entMan.System<WGBankLedgerSystem>().OpenAdmin(View.User, View.Username),
-            "coins",
-            Loc.GetString("wg-bank-ledger-admin-button-tooltip"))));
+            toolTip: Loc.GetString("wg-bank-ledger-admin-button-tooltip"))));
     }
 
     protected override void Show(WGPlayerPanelData data)

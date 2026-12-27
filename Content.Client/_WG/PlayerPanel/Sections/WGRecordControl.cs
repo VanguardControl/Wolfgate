@@ -1,23 +1,36 @@
 using System.Globalization;
-using Content.Client._WG.FontAwesome;
-using Content.Client.Stylesheets;
+using System.Linq;
 using Content.Shared._WG.PlayerPanel;
+using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 
 namespace Content.Client._WG.PlayerPanel.Sections;
 
-/// <summary>The Record tab: handover note, notes, bans, whitelists, playtime, timeline and latest logs.</summary>
+/// <summary>The Record tab: handover note, notes, bans, the session, whitelists and playtime.</summary>
 public sealed class WGRecordControl : WGPlayerPanelSectionControl
 {
-    private readonly LineEdit _handover = new() { HorizontalExpand = true };
-    private readonly RichTextLabel _handoverBy = Note(string.Empty);
-    private readonly BoxContainer _notes = Stack();
-    private readonly BoxContainer _bans = Stack();
-    private readonly BoxContainer _roleBans = Stack();
-    private readonly BoxContainer _whitelists = Stack();
-    private readonly BoxContainer _playtime = Stack();
-    private readonly BoxContainer _timeline = Stack();
-    private readonly BoxContainer _logs = Stack();
+    private readonly LineEdit _handover = new() { HorizontalExpand = true, SetHeight = WGPlayerPanelSizes.Button };
+    private readonly RichTextLabel _handoverNote = Small(string.Empty);
+    private readonly WGPanelLines _notes = Entries();
+    private readonly WGPanelLines _bans = Entries();
+    private readonly WGPanelLines _roleBans = Entries();
+    private readonly BoxContainer _whitelists = WGPlayerPanelParts.Stack(0);
+    private readonly GridContainer _playtime = new() { HorizontalExpand = true, HSeparationOverride = 12, VSeparationOverride = 2 };
+    private readonly Label _allRoles = WGPlayerPanelParts.Label(string.Empty, WGPanelStyle.Text);
+    private readonly Label _singleRoles = WGPlayerPanelParts.Label(string.Empty, WGPanelStyle.Text);
+    private readonly RichTextLabel _whitelistsHidden = Note(Loc.GetString("wg-player-panel-hidden"));
+
+    private WGPanelBlock? _notesBlock;
+    private WGPanelBlock? _bansBlock;
+    private WGPanelBlock? _roleBansBlock;
+    private Button? _kick;
+    private Button? _addWhitelist;
+    private Button? _removeWhitelist;
+
+    /// <summary>What the lists show, so they stay as they are while it is the same.</summary>
+    private readonly Dictionary<WGPanelLines, (List<WGPlayerPanelRecordEntry>? Entries, int Total)> _shown = new();
+    private List<WGPlayerPanelPlaytime> _times = new();
+    private bool? _whitelisted;
 
     /// <summary>The note the server last sent. The field only follows it while nothing else was typed.</summary>
     private string _savedHandover = string.Empty;
@@ -27,41 +40,60 @@ public sealed class WGRecordControl : WGPlayerPanelSectionControl
 
     public override string Id => WGPlayerPanelIds.Record;
 
+    private static WGPanelLines Entries()
+    {
+        return new WGPanelLines(2, WGPlayerPanelSizes.Date);
+    }
+
     protected override void Build()
     {
         _handover.PlaceHolder = Loc.GetString("wg-player-panel-handover-placeholder");
         _handover.OnTextEntered += _ => SaveHandover();
-        AddChild(Heading(Loc.GetString("wg-player-panel-heading-handover")));
-        AddChild(Note(Loc.GetString("wg-player-panel-handover-note")));
-        var handover = new BoxContainer { Orientation = LayoutOrientation.Horizontal, SeparationOverride = 4, HorizontalExpand = true };
-        handover.AddChild(_handover);
-        handover.AddChild(ActionButton("SetHandover", args: SubmitHandover));
+        var handover = Block(Loc.GetString("wg-player-panel-heading-handover"));
+        var field = WGPlayerPanelParts.Side(4, _handover, ActionButton("SetHandover", args: SubmitHandover));
+        field.HorizontalExpand = true;
+        handover.AddChild(field);
+        handover.AddChild(_handoverNote);
         AddChild(handover);
-        AddChild(_handoverBy);
 
-        AddChild(Heading(Loc.GetString("wg-player-panel-heading-notes")));
-        AddChild(_notes);
-        AddChild(Row(ActionButton("OpenNotes", "clipboard")));
+        _notesBlock = Block(Loc.GetString("wg-player-panel-heading-notes"), ActionButton("OpenNotes"));
+        _notesBlock.AddChild(_notes);
+        AddChild(_notesBlock);
 
-        AddChild(Heading(Loc.GetString("wg-player-panel-heading-bans")));
-        AddChild(_bans);
-        AddChild(Heading(Loc.GetString("wg-player-panel-heading-role-bans")));
-        AddChild(_roleBans);
-        AddChild(Row(ActionButton("OpenBans", "folder-open"), ActionButton("Ban", "gavel"), ActionButton("Kick", "arrow-right-from-bracket")));
+        _bansBlock = Block(Loc.GetString("wg-player-panel-heading-bans"), ActionButton("OpenBans"), ActionButton("Ban"));
+        _bansBlock.AddChild(_bans);
+        AddChild(_bansBlock);
 
-        AddChild(Heading(Loc.GetString("wg-player-panel-heading-whitelists")));
-        AddChild(_whitelists);
-        AddChild(Row(ActionButton("AddWhitelist"), ActionButton("RemoveWhitelist"), ActionButton("OpenWhitelists", "user-shield")));
+        _roleBansBlock = Block(Loc.GetString("wg-player-panel-heading-role-bans"));
+        _roleBansBlock.AddChild(_roleBans);
+        AddChild(_roleBansBlock);
 
-        AddChild(Heading(Loc.GetString("wg-player-panel-heading-playtime")));
-        AddChild(_playtime);
+        _kick = ActionButton("Kick", "arrow-right-from-bracket");
+        _kick.MinWidth = WGPlayerPanelSizes.KickButton;
+        var consequence = Note(Loc.GetString("wg-player-panel-kick-line"));
+        consequence.VerticalAlignment = VAlignment.Center;
+        var kick = WGPlayerPanelParts.Side(12, _kick, consequence);
+        kick.HorizontalExpand = true;
+        var session = Block(Loc.GetString("wg-player-panel-heading-session"));
+        session.AddChild(kick);
+        AddChild(session);
 
-        AddChild(Heading(Loc.GetString("wg-player-panel-heading-timeline")));
-        AddChild(_timeline);
+        _addWhitelist = ActionButton("AddWhitelist");
+        _removeWhitelist = ActionButton("RemoveWhitelist");
+        var whitelists = Block(Loc.GetString("wg-player-panel-heading-whitelists"), ActionButton("OpenWhitelists"));
+        var allRoles = new WGPanelLine(WGPlayerPanelParts.Label(Loc.GetString("wg-player-panel-line-whitelist"), WGPanelStyle.Muted), 12, _allRoles, _addWhitelist, _removeWhitelist);
+        // As high as its button, so its texts stand in the middle of it.
+        allRoles.Key.MinHeight = WGPlayerPanelSizes.Button;
+        _whitelists.AddChild(Lines(
+            allRoles,
+            new WGPanelLine(WGPlayerPanelParts.Label(Loc.GetString("wg-player-panel-line-role-whitelists"), WGPanelStyle.Muted), 12, _singleRoles)));
+        whitelists.AddChild(_whitelists);
+        whitelists.AddChild(_whitelistsHidden);
+        AddChild(whitelists);
 
-        AddChild(Heading(Loc.GetString("wg-player-panel-heading-logs")));
-        AddChild(_logs);
-        AddChild(Row(ActionButton("LoadLogs", "rotate"), ActionButton("OpenLogs", "magnifying-glass")));
+        var playtime = Block(Loc.GetString("wg-player-panel-heading-playtime"));
+        playtime.AddChild(_playtime);
+        AddChild(playtime);
     }
 
     protected override void SubjectChanged()
@@ -69,17 +101,26 @@ public sealed class WGRecordControl : WGPlayerPanelSectionControl
         _handover.Text = string.Empty;
         _savedHandover = string.Empty;
         _submittedHandover = null;
-        _logs.RemoveAllChildren();
+    }
+
+    protected override void ViewChanged()
+    {
+        if (_kick != null && !View.Connected && Allowed("Kick"))
+        {
+            WGPlayerPanelParts.SetOff(_kick, true);
+            _kick.ToolTip = Loc.GetString("wg-player-panel-kick-offline");
+        }
+
+        ShowWhitelistButton();
+    }
+
+    protected override void WidthChanged()
+    {
+        ShowPlaytime();
     }
 
     protected override void Show(WGPlayerPanelData data)
     {
-        if (data is WGPlayerPanelLogsData logs)
-        {
-            ShowLogs(logs.Logs);
-            return;
-        }
-
         if (data is not WGPlayerPanelRecordData record)
             return;
 
@@ -92,56 +133,61 @@ public sealed class WGRecordControl : WGPlayerPanelSectionControl
             _submittedHandover = null;
 
         _savedHandover = record.Handover;
-        _handoverBy.Visible = record.Handover.Length > 0;
-        _handoverBy.SetMessage(Loc.GetString("wg-player-panel-handover-by", ("by", record.HandoverBy)));
+        var explanation = Loc.GetString("wg-player-panel-handover-note");
+        WGPlayerPanelParts.SetRich(_handoverNote, record.Handover.Length > 0
+            ? string.Concat(Loc.GetString("wg-player-panel-handover-by", ("by", record.HandoverBy)), " ", explanation)
+            : explanation);
 
-        Fill(_notes, record.Notes, record.NotesTotal);
-        Fill(_bans, record.Bans, record.BansTotal);
-        Fill(_roleBans, record.RoleBans, record.RoleBansTotal);
+        Fill(_notesBlock, _notes, record.Notes, record.NotesTotal);
+        Fill(_bansBlock, _bans, record.Bans, record.BansTotal);
+        Fill(_roleBansBlock, _roleBans, record.RoleBans, record.RoleBansTotal);
 
-        _whitelists.RemoveAllChildren();
-        if (record.Whitelisted is { } whitelisted)
-        {
-            _whitelists.AddChild(Line(Loc.GetString("wg-player-panel-line-whitelist"),
-                Loc.GetString(whitelisted ? "wg-player-panel-yes" : "wg-player-panel-no")));
-            _whitelists.AddChild(Line(Loc.GetString("wg-player-panel-line-role-whitelists"),
-                record.JobWhitelists?.ToString() ?? Loc.GetString("wg-player-panel-hidden")));
-        }
-        else
-        {
-            _whitelists.AddChild(Note(Loc.GetString("wg-player-panel-hidden")));
-        }
+        _whitelisted = record.Whitelisted;
+        _whitelists.Visible = _whitelisted != null;
+        _whitelistsHidden.Visible = _whitelisted == null;
+        _allRoles.Text = Loc.GetString(_whitelisted == true ? "wg-player-panel-yes" : "wg-player-panel-no");
+        _singleRoles.Text = record.JobWhitelists?.ToString() ?? Loc.GetString("wg-player-panel-hidden");
+        ShowWhitelistButton();
 
-        _playtime.RemoveAllChildren();
-        foreach (var time in record.Playtime)
-        {
-            _playtime.AddChild(Line(time.Name, Loc.GetString("wg-player-panel-hours", ("hours", (int) time.Time.TotalHours))));
-        }
+        if (_times.SequenceEqual(record.Playtime) && _playtime.ChildCount > 0)
+            return;
 
-        if (record.Playtime.Count == 0)
-            _playtime.AddChild(Note(Loc.GetString("wg-player-panel-none")));
-
-        _timeline.RemoveAllChildren();
-        foreach (var entry in record.Timeline)
-        {
-            _timeline.AddChild(TimelineLine(entry));
-        }
-
-        if (record.Timeline.Count == 0)
-            _timeline.AddChild(Note(Loc.GetString("wg-player-panel-none")));
+        _times = record.Playtime;
+        ShowPlaytime();
     }
 
-    /// <summary>The log entries the viewer asked for. They stay until they ask again or open somebody else.</summary>
-    private void ShowLogs(List<WGPlayerPanelLogEntry> logs)
+    /// <summary>Only the one of the two that would change something.</summary>
+    private void ShowWhitelistButton()
     {
-        _logs.RemoveAllChildren();
-        foreach (var log in logs)
+        if (_addWhitelist != null)
+            _addWhitelist.Visible = _whitelisted != true && Listed("AddWhitelist");
+
+        if (_removeWhitelist != null)
+            _removeWhitelist.Visible = _whitelisted == true && Listed("RemoveWhitelist");
+    }
+
+    /// <summary>Name and hours, twice in a row where there is room.</summary>
+    private void ShowPlaytime()
+    {
+        _playtime.RemoveAllChildren();
+        _playtime.Columns = _times.Count == 0 ? 1 : Wide ? 4 : 2;
+        if (_times.Count == 0)
         {
-            _logs.AddChild(Line(log.When.ToLocalTime().ToString("HH:mm:ss", CultureInfo.InvariantCulture), log.Text));
+            _playtime.AddChild(Note(Loc.GetString("wg-player-panel-none")));
+            return;
         }
 
-        if (logs.Count == 0)
-            _logs.AddChild(Note(Loc.GetString("wg-player-panel-none")));
+        for (var i = 0; i < _times.Count; i++)
+        {
+            var name = WGPlayerPanelParts.Label(_times[i].Name, WGPanelStyle.Muted);
+            name.ClipText = true;
+            name.HorizontalExpand = true;
+            name.ToolTip = _times[i].Name;
+            name.MouseFilter = MouseFilterMode.Pass;
+            name.Margin = new Thickness(Wide && i % 2 == 1 ? 24 : 0, 0, 0, 0);
+            _playtime.AddChild(name);
+            _playtime.AddChild(WGPlayerPanelParts.Label(Loc.GetString("wg-player-panel-hours", ("hours", (int) _times[i].Time.TotalHours)), WGPanelStyle.Text));
+        }
     }
 
     private void SaveHandover()
@@ -157,8 +203,16 @@ public sealed class WGRecordControl : WGPlayerPanelSectionControl
     }
 
     /// <summary>Entries with their date and author; what the viewer may not see says so.</summary>
-    private static void Fill(BoxContainer box, List<WGPlayerPanelRecordEntry>? entries, int total)
+    private void Fill(WGPanelBlock? block, WGPanelLines box, List<WGPlayerPanelRecordEntry>? entries, int total)
     {
+        if (_shown.TryGetValue(box, out var shown) && shown.Total == total
+            && (entries == null ? shown.Entries == null : shown.Entries != null && shown.Entries.SequenceEqual(entries)))
+            return;
+
+        _shown[box] = (entries, total);
+        if (block != null)
+            block.Count = entries == null ? null : total.ToString();
+
         box.RemoveAllChildren();
         if (entries == null)
         {
@@ -174,43 +228,13 @@ public sealed class WGRecordControl : WGPlayerPanelSectionControl
             if (!entry.Running)
                 text = Loc.GetString("wg-player-panel-entry-over", ("text", text));
 
-            box.AddChild(Line(entry.When.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), text));
+            box.AddChild(WGPlayerPanelParts.TimeLine(entry.When.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), text,
+                color: entry.Running ? WGPanelStyle.Text : WGPanelStyle.Muted));
         }
 
         if (entries.Count == 0)
             box.AddChild(Note(Loc.GetString("wg-player-panel-none")));
         else if (total > entries.Count)
             box.AddChild(Note(Loc.GetString("wg-player-panel-more", ("count", total - entries.Count))));
-    }
-
-    private static BoxContainer TimelineLine(WGPlayerPanelTimelineEntry entry)
-    {
-        var row = new BoxContainer { Orientation = LayoutOrientation.Horizontal, SeparationOverride = 8, HorizontalExpand = true };
-        row.AddChild(new Label
-        {
-            Text = entry.Time.ToString("hh\\:mm\\:ss", CultureInfo.InvariantCulture),
-            StyleClasses = { StyleBase.StyleClassLabelSubText },
-            VerticalAlignment = VAlignment.Top,
-        });
-        var icon = WGFontAwesome.Label(entry.Kind switch
-        {
-            WGPlayerPanelMoment.Joined => "arrow-right-to-bracket",
-            WGPlayerPanelMoment.Left => "arrow-right-from-bracket",
-            WGPlayerPanelMoment.Died => "skull",
-            WGPlayerPanelMoment.Revived => "heart-pulse",
-            WGPlayerPanelMoment.Ship => "rocket",
-            WGPlayerPanelMoment.Staff => "user-shield",
-            _ => "user",
-        }, 11);
-        icon.SetWidth = 18;
-        icon.VerticalAlignment = VAlignment.Top;
-        row.AddChild(icon);
-        row.AddChild(Text(Loc.GetString($"wg-player-panel-moment-{entry.Kind.ToString().ToLowerInvariant()}-line", ("text", entry.Text))));
-        return row;
-    }
-
-    private static BoxContainer Stack()
-    {
-        return new BoxContainer { Orientation = LayoutOrientation.Vertical, SeparationOverride = 3, HorizontalExpand = true };
     }
 }
