@@ -21,9 +21,9 @@ public sealed partial class WGInspectorBatteryCard : WGInspectorCard
         lines.Add(new WGInspectorCardLine
         {
             Text = Loc.GetString("wg-inspector-card-battery-charge",
-                ("charge", Number(battery.CurrentCharge)),
-                ("max", Number(battery.MaxCharge)),
-                ("percent", battery.MaxCharge > 0 ? Number(battery.CurrentCharge / battery.MaxCharge * 100) : "0")),
+                ("charge", Shown(battery.CurrentCharge)),
+                ("max", Shown(battery.MaxCharge)),
+                ("percent", battery.MaxCharge > 0 ? Shown(battery.CurrentCharge / battery.MaxCharge * 100) : "0")),
             Buttons =
             {
                 Button("recharge", string.Empty, "wg-inspector-card-battery-recharge", "battery-full"),
@@ -49,7 +49,7 @@ public sealed partial class WGInspectorBatteryCard : WGInspectorCard
                 break;
             default:
                 if (!TryNumber(request.Number, out charge) || charge < 0 || charge > battery.MaxCharge)
-                    return Refuse("wg-inspector-refuse-between", ("min", "0"), ("max", Number(battery.MaxCharge)));
+                    return Refuse("wg-inspector-refuse-between", ("min", "0"), ("max", Shown(battery.MaxCharge)));
 
                 break;
         }
@@ -59,9 +59,9 @@ public sealed partial class WGInspectorBatteryCard : WGInspectorCard
         batteries.SetCharge(uid, charge, battery);
         return new WGInspectorCardOutcome(
             true,
-            Loc.GetString("wg-inspector-card-battery-done", ("charge", Number(battery.CurrentCharge))),
-            Number(old),
-            Number(battery.CurrentCharge),
+            Loc.GetString("wg-inspector-card-battery-done", ("charge", Shown(battery.CurrentCharge))),
+            Shown(old),
+            Shown(battery.CurrentCharge),
             () =>
             {
                 if (!Entities.TryGetComponent<BatteryComponent>(uid, out var current))

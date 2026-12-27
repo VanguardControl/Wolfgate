@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Client._WG.PlayerPanel;
 using Content.Shared._WG.Inspector;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Reflection;
@@ -47,6 +48,29 @@ public abstract class WGInspectorEditorControl : BoxContainer
     /// <summary>The server took the value that was submitted: what was typed is no longer pending.</summary>
     public virtual void Settle()
     {
+    }
+
+    private WGPanelIcon? _lock;
+
+    /// <summary>Whether it shows that its value can't be changed.</summary>
+    public bool Locked { get; private set; }
+
+    /// <summary>Switches a control off or on, and makes it look so: the skins draw a switch the same either way.</summary>
+    protected void Lock(BaseButton control, bool locked)
+    {
+        Locked = locked;
+        control.Disabled = locked;
+        control.Modulate = locked ? Color.White.WithAlpha(0.5f) : Color.White;
+        control.ToolTip = locked ? Loc.GetString("wg-inspector-refuse-readonly") : null;
+        if (_lock == null)
+        {
+            WGPanelToolTip.Use(control, false);
+            _lock = new WGPanelIcon("lock", WGPanelStyle.Muted);
+            AddChild(_lock);
+            _lock.SetPositionInParent(0);
+        }
+
+        _lock.Visible = locked;
     }
 
     protected void Submit(string? text)

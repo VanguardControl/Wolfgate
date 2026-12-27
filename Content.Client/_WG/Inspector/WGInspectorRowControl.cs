@@ -57,6 +57,10 @@ public sealed class WGInspectorRowControl : BoxContainer
     /// <summary>The control the value is shown in, for tests.</summary>
     public WGInspectorEditorControl? Editor => _control;
 
+    /// <summary>The value's name and the client's own value, for tests.</summary>
+    public Label NameLabel => _name;
+    public Label ClientLabel => _client;
+
     /// <summary>Why the last change of this value was refused.</summary>
     public string Error => _error.Shown;
 
@@ -70,12 +74,15 @@ public sealed class WGInspectorRowControl : BoxContainer
         _pin = WGInspectorUi.Icon("thumbtack", Loc.GetString("wg-inspector-pin"), () => _owner.Pin(Row));
         _pin.ToggleMode = true;
         _open = WGInspectorUi.Icon("caret-right", Loc.GetString("wg-inspector-open"), () => _owner.Toggle(Row));
-        _name = new Label { ClipText = true, MouseFilter = MouseFilterMode.Stop, VerticalAlignment = VAlignment.Center };
+        _name = WGInspectorUi.Line(string.Empty);
+        _name.HorizontalExpand = false;
         _back = WGInspectorUi.Icon("rotate-left", string.Empty, () => _owner.Change(this, WGInspectorOp.Set, Row.Original.Null ? null : Row.Original.Text));
         _none = WGInspectorUi.Icon("ban", Loc.GetString("wg-inspector-set-none"), () => _owner.Change(this, WGInspectorOp.Set, null));
         _many = WGInspectorUi.Icon("layer-group", Loc.GetString("wg-inspector-many-tooltip"), () => _owner.AskMany(Row));
         _remove = WGInspectorUi.Icon("xmark", Loc.GetString("wg-inspector-entry-remove"), () => _owner.Change(this, WGInspectorOp.Remove, string.Empty));
-        _client = new Label { ClipText = true, SetWidth = ClientWidth, MouseFilter = MouseFilterMode.Stop, VerticalAlignment = VAlignment.Center };
+        _client = WGInspectorUi.Line(string.Empty);
+        _client.HorizontalExpand = false;
+        _client.SetWidth = ClientWidth;
 
         _addKey = new LineEdit { PlaceHolder = Loc.GetString("wg-inspector-entry-key"), SetWidth = 140 };
         _addText = new LineEdit { PlaceHolder = Loc.GetString("wg-inspector-entry-text"), HorizontalExpand = true };
@@ -100,11 +107,12 @@ public sealed class WGInspectorRowControl : BoxContainer
         WGFontAwesome.SetIcon(_open.Label, row.Opened ? "caret-down" : "caret-right", 10);
 
         var name = row.Path.Steps.Length > 0 && row.Path.Steps[^1].StartsWith('#') ? row.Name : WGInspectorFormat.Words(row.Name);
-        _name.Text = inPins ? $"{WGInspectorFormat.Words(row.Path.Component)}: {name}" : name;
+        name = inPins ? $"{WGInspectorFormat.Words(row.Path.Component)}: {name}" : name;
         _name.SetWidth = Math.Max(60, NameWidth - indent - (row.CanOpen ? 30 : 0));
-        _name.ToolTip = row.Differs
+        var details = row.Differs
             ? Loc.GetString("wg-inspector-name-differs", ("path", row.Path.ToString()), ("type", row.Type), ("original", Show(row.Original)))
             : Loc.GetString("wg-inspector-name", ("path", row.Path.ToString()), ("type", row.Type));
+        WGInspectorUi.Say(_name, name, $"{name}\n{details}");
 
         // The colour isn't the only sign: the button that puts it back is only there while it differs.
         _name.FontColorOverride = row.Differs ? skin.Accent : null;

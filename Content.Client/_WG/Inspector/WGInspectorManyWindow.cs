@@ -1,10 +1,11 @@
+using System.Globalization;
 using System.Linq;
 using System.Numerics;
 using Content.Client._WG.ShipAdmin;
 using Content.Client._WG.UserInterface.Controls;
+using Content.Client.UserInterface.Controls;
 using Content.Shared._WG.Inspector;
 using Robust.Client.UserInterface.Controls;
-using Robust.Client.UserInterface.CustomControls;
 
 namespace Content.Client._WG.Inspector;
 
@@ -12,7 +13,7 @@ namespace Content.Client._WG.Inspector;
 /// Changes one value on many entities: which ones, a list of them with what they have now, the new value, and a button
 /// that says how many it will reach before it does.
 /// </summary>
-public sealed class WGInspectorManyWindow : DefaultWindow
+public sealed class WGInspectorManyWindow : FancyWindow
 {
     private readonly NetEntity _entity;
     private readonly WGInspectorPath _path;
@@ -48,7 +49,7 @@ public sealed class WGInspectorManyWindow : DefaultWindow
         _apply = new WGWarnButton { Text = Loc.GetString("wg-inspector-many-apply") };
         _apply.OnConfirmed += _ => Apply();
 
-        Contents.AddChild(WGInspectorUi.Column(
+        WGInspectorUi.Fill(this, WGInspectorUi.Column(
             _scope,
             WGInspectorUi.Row(new Label { Text = Loc.GetString("wg-inspector-many-value") }, _text, _none),
             new ScrollContainer { HScrollEnabled = false, VerticalExpand = true, Children = { _list } },
@@ -80,12 +81,11 @@ public sealed class WGInspectorManyWindow : DefaultWindow
         _total = many.Total;
         foreach (var row in many.Rows)
         {
-            var box = new CheckBox { Text = $"{row.Name} ({row.Entity})", Pressed = true, ClipText = true, HorizontalExpand = true };
+            var box = new CheckBox { Pressed = true };
             box.OnPressed += _ => UpdateCount();
             _picked[row.Entity] = box;
             var value = WGInspectorUi.Line(WGInspectorRowControl.Show(row.Value), "LabelSubText");
-            value.Align = Label.AlignMode.Right;
-            _list.AddChild(WGInspectorUi.Row(box, value));
+            _list.AddChild(WGInspectorUi.Row(box, WGInspectorUi.Line($"{row.Name} ({row.Entity})"), value));
         }
 
         UpdateCount();
@@ -105,9 +105,10 @@ public sealed class WGInspectorManyWindow : DefaultWindow
     {
         var count = _picked.Values.Count(box => box.Pressed);
         _text.Editable = !_none.Pressed;
-        _count.Text = _total > _picked.Count
-            ? Loc.GetString("wg-inspector-many-count-cut", ("count", count), ("listed", _picked.Count), ("total", _total))
-            : Loc.GetString("wg-inspector-many-count", ("count", count), ("total", _total));
+        var total = _total.ToString("N0", CultureInfo.InvariantCulture);
+        WGInspectorUi.Say(_count, _total > _picked.Count
+            ? Loc.GetString("wg-inspector-many-count-cut", ("count", count), ("listed", _picked.Count), ("total", total))
+            : Loc.GetString("wg-inspector-many-count", ("count", count), ("total", total)));
 
         // A press that was asked for with another count or value must not go through with this one.
         _apply.Disarm();

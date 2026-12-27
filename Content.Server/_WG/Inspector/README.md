@@ -6,7 +6,8 @@ results of a Toolshed query and the Log Investigator. `inspect <entity number>` 
 the engine's window, as does the View Variables button in the Inspector.
 
 Components are listed on the left, the values of the picked one on the right, the server's beside the client's. The
-search covers components, fields and values. Only Different leaves what isn't as the entity's prototype has it. Pinned
+search covers components, fields and values, and opens the first component it finds. What the engine keeps of every
+component (ticks, life stage, owner) is folded into a group at the bottom and isn't searched. Only Different leaves what isn't as the entity's prototype has it. Pinned
 values stay on top. Your Changes lists what was changed from the window, with an undo for each step.
 
 ## Who may do what
@@ -27,6 +28,9 @@ Putting a new item into a container also needs Spawn.
 
 ## Limits
 
+- Take Out isn't offered for what belongs to its holder: things without a physical body (a solution's own entity, actions,
+  status effects), organs and limbs of a body, the board and parts of a machine or computer, and what is marked
+  unremoveable or only stands for a held item (`IsPartOf` in `Cards/WGInspectorContainerCard.cs`).
 - The client's values are read only, through `IViewVariablesManager`, since client code may not use reflection.
   Dictionaries are compared by size, and entries of dictionaries and sets have no client value.
 - Fields the engine keeps in step with its own trees, contacts and grids can only be looked at: all of a transform,

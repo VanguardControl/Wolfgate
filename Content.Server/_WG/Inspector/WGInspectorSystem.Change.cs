@@ -50,7 +50,9 @@ public sealed partial class WGInspectorSystem
         var uid = target.Uid;
         var path = target.Path;
         Remember(user, uid, Label(path), oldText, newText, undoer => UndoSet(undoer, uid, path, old, newText));
-        return Done("wg-inspector-done-set", ("field", Label(path)), ("value", Shorten(newText)));
+        return newText.Length == 0
+            ? Done("wg-inspector-done-emptied", ("field", Label(path)))
+            : Done("wg-inspector-done-set", ("field", Label(path)), ("value", Shorten(newText)));
     }
 
     /// <summary>
@@ -243,7 +245,10 @@ public sealed partial class WGInspectorSystem
         var uid = target.Uid;
         var path = target.Path;
         var after = TryResolve(uid, path, out var changed) && changed.Last.Value is IEnumerable now ? Copy(now) : null;
-        Remember(user, uid, Label(path), old, @new, undoer => UndoEntries(undoer, uid, path, list, before, after));
+        var what = action == "add"
+            ? Loc.GetString("wg-inspector-history-entry-added", ("field", Label(path)), ("entry", Shorten(@new)))
+            : Loc.GetString("wg-inspector-history-entry-removed", ("field", Label(path)), ("entry", Shorten(old)));
+        Remember(user, uid, what, string.Empty, string.Empty, undoer => UndoEntries(undoer, uid, path, list, before, after));
         return Done(action == "add" ? "wg-inspector-done-entry-added" : "wg-inspector-done-entry-removed", ("field", Label(path)));
     }
 

@@ -1,6 +1,9 @@
 #nullable enable
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
+using Content.Client._WG.Inspector;
+using Content.Client._WG.PlayerPanel;
 using Content.IntegrationTests.Pair;
 using Content.Server._WG.Inspector;
 using Content.Server.Administration.Logs;
@@ -8,12 +11,19 @@ using Content.Server.Administration.Managers;
 using Content.Shared._WG.Inspector;
 using Content.Shared.Administration;
 using Content.Shared.Administration.Logs;
+using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Contraband;
 using Content.Shared.Database;
 using Content.Shared.Power.Components;
 using Content.Shared.Tag;
+using Robust.Client.UserInterface;
+using Robust.Shared;
+using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Maths;
 using Robust.Shared.Player;
+using Robust.UnitTesting.Pool;
+using WGInspectorSystem = Content.Server._WG.Inspector.WGInspectorSystem;
 using ClientInspectorSystem = Content.Client._WG.Inspector.WGInspectorSystem;
 using WGInspectorTextControl = Content.Client._WG.Inspector.Editors.WGInspectorTextControl;
 
@@ -28,6 +38,7 @@ namespace Content.IntegrationTests.Tests._WG.Inspector;
 public sealed class WGInspectorTest
 {
     private const string Thing = "WGInspectorTestThing";
+    private const string Item = "WGInspectorTestItem";
 
     [TestPrototypes]
     private const string Prototypes = $@"
@@ -44,6 +55,12 @@ public sealed class WGInspectorTest
   - type: Contraband
     allowedDepartments:
     - Medical
+
+- type: entity
+  id: {Item}
+  components:
+  - type: Item
+  - type: Physics
 ";
 
     private static readonly WGInspectorPath Price = new("Battery", nameof(BatteryComponent.PricePerJoule));
@@ -488,6 +505,276 @@ public sealed class WGInspectorTest
 
         await pair.Server.WaitPost(() => entMan.DeleteEntity(uid));
         await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// A search opens the first component it finds, a refresh after that doesn't move on, and what the engine keeps of every
+    /// component isn't found by it but stands in a group of its own.
+    /// </summary>
+    [Test]
+    public async Task SearchOpensItsFirstHit()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        var (entMan, inspector, session, _) = await Setup(pair);
+        var map = await pair.CreateTestMap();
+        var (uid, net) = await SpawnThing(pair, entMan, map);
+        var window = await OpenWindow(pair, net);
+
+        await pair.Client.WaitPost(() =>
+        {
+            Assert.That(window.Picked, Is.Not.Null.And.Not.EqualTo("Contraband"), "Precondition: something else is open.");
+            window.SearchField.SetText("AllowedDepartments", true);
+            window.Refresh();
+        });
+        await pair.RunTicksSync(15);
+        await pair.Client.WaitAssertion(() =>
+        {
+            Assert.That(window.Picked, Is.EqualTo("Contraband"));
+            Assert.That(window.Rows.Keys, Is.EqualTo(new[] { Departments.Key }));
+            Assert.That(window.EngineRows, Is.Empty);
+            window.Pick("Tag");
+        });
+        await pair.RunTicksSync(15);
+        await pair.Client.WaitAssertion(() =>
+        {
+            Assert.That(window.Picked, Is.EqualTo("Tag"), "A refresh went back to the first hit.");
+            window.SearchField.SetText("WGNothingHasThis", true);
+            window.Refresh();
+        });
+        await pair.RunTicksSync(15);
+        await pair.Client.WaitAssertion(() =>
+        {
+            Assert.That(window.Picked, Is.EqualTo("Tag"), "Nothing was found, so nothing else is opened.");
+            window.Close();
+        });
+
+        await pair.Server.WaitAssertion(() =>
+        {
+            var view = inspector.View(session, new WGInspectorViewRequest { Entity = net, Component = "Battery", Search = "CreationTick" })!;
+            Assert.That(view.Components.Any(component => component.Hit), Is.False, "Every component has the engine's fields.");
+            var tick = view.Rows.Single(row => row.Name == "CreationTick");
+            Assert.That(tick.Engine, Is.True);
+            Assert.That(uint.TryParse(tick.Value.Text, out var number) && number > 0, Is.True, $"A tick reads as {tick.Value.Text}.");
+            entMan.DeleteEntity(uid);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Names that don't fit end in an ellipsis and are whole in their tooltip, those that fit aren't cut, at every UI scale.</summary>
+    [Test]
+    public async Task CutNamesSayTheRestInTheirTooltip([Values(0.75f, 1f, 1.25f, 1.5f, 2f)] float scale)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var cfg = pair.Client.CfgMan;
+        var oldScale = cfg.GetCVar(CVars.DisplayUIScale);
+        var oldAuto = cfg.GetCVar(CVars.ResAutoScaleEnabled);
+        await pair.Client.WaitPost(() =>
+        {
+            cfg.SetCVar(CVars.ResAutoScaleEnabled, false);
+            cfg.SetCVar(CVars.DisplayUIScale, scale);
+        });
+        await pair.RunTicksSync(5);
+
+        await pair.Client.WaitAssertion(() =>
+        {
+            var system = pair.Client.System<ClientInspectorSystem>();
+            var window = new WGInspectorWindow(new NetEntity(1), system);
+            window.OpenCentered();
+            Assert.That(window.UIScale, Is.EqualTo(scale).Within(0.01f), "Precondition: the scale is set.");
+            var longName = string.Concat(Enumerable.Repeat("VeryLongFieldName", 6));
+            var view = new WGInspectorView { Entity = new NetEntity(1), Name = "Thing", CanChange = true, Component = "Test" };
+            view.Components.Add(new WGInspectorComponentRow { Name = "Test" });
+            foreach (var name in new[] { "Id", longName })
+            {
+                view.Rows.Add(new WGInspectorRow { Path = new WGInspectorPath("Test", name), Name = name, Type = "String", Value = new WGInspectorValue { Text = name } });
+            }
+
+            // The first answer opens the component, the second has its values.
+            Answer(window, view);
+            Answer(window, view);
+            var size = new Vector2(1080, 700);
+            for (var i = 0; i < 2; i++)
+            {
+                Invalidate(window);
+                window.Measure(size);
+                window.Arrange(UIBox2.FromDimensions(Vector2.Zero, size));
+            }
+
+            var small = (WGPanelLabel) window.Rows[new WGInspectorPath("Test", "Id").Key].NameLabel;
+            var large = (WGPanelLabel) window.Rows[new WGInspectorPath("Test", longName).Key].NameLabel;
+            Assert.Multiple(() =>
+            {
+                Assert.That(small.IsCut, Is.False, "A name that fits was cut.");
+                Assert.That(large.IsCut, Is.True, "A name that doesn't fit runs out of its column.");
+                Assert.That(large.ToolTip, Does.StartWith(large.Text!));
+                Assert.That(large.TooltipSupplier, Is.Not.Null, "The tooltip stands over the row above.");
+            });
+            window.Close();
+        });
+
+        await pair.Client.WaitPost(() =>
+        {
+            cfg.SetCVar(CVars.DisplayUIScale, oldScale);
+            cfg.SetCVar(CVars.ResAutoScaleEnabled, oldAuto);
+        });
+        await pair.CleanReturnAsync();
+        return;
+
+        static void Invalidate(Control control)
+        {
+            control.InvalidateMeasure();
+            foreach (var child in control.Children)
+            {
+                Invalidate(child);
+            }
+        }
+
+        static void Answer(WGInspectorWindow window, WGInspectorView view)
+        {
+            view.Sequence = window.Sequence;
+            window.Apply(view);
+        }
+    }
+
+    /// <summary>Someone who may only look sees locked switches and one line at the top that says why.</summary>
+    [Test]
+    public async Task LookingOnlySaysSo()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        await pair.Client.WaitAssertion(() =>
+        {
+            var system = pair.Client.System<ClientInspectorSystem>();
+            var window = new WGInspectorWindow(new NetEntity(1), system);
+            window.OpenCentered();
+            var view = new WGInspectorView { Entity = new NetEntity(1), Name = "Thing", CanChange = false, Component = "Test" };
+            view.Components.Add(new WGInspectorComponentRow { Name = "Test" });
+            var on = new WGInspectorRow { Path = new WGInspectorPath("Test", "On"), Name = "On", Kind = WGInspectorKind.Bool, Value = new WGInspectorValue { Text = "true" } };
+            var mode = new WGInspectorRow { Path = new WGInspectorPath("Test", "Mode"), Name = "Mode", Kind = WGInspectorKind.Enum, Options = new[] { "One", "Two" }, Value = new WGInspectorValue { Text = "Two" } };
+            view.Rows.Add(on);
+            view.Rows.Add(mode);
+            for (var i = 0; i < 2; i++)
+            {
+                view.Sequence = window.Sequence;
+                window.Apply(view);
+            }
+
+            Assert.That(window.Notice, Does.Contain("VarEdit"));
+            Assert.That(window.Rows[on.Path.Key].Editor!.Locked, Is.True);
+            Assert.That(window.Rows[mode.Path.Key].Editor!.Locked, Is.True);
+
+            view.CanChange = on.Editable = mode.Editable = true;
+            view.Sequence = window.Sequence;
+            window.Apply(view);
+            Assert.That(window.Notice, Is.Empty);
+            Assert.That(window.Rows[on.Path.Key].Editor!.Locked, Is.False);
+            Assert.That(window.Rows[mode.Path.Key].Editor!.Locked, Is.False);
+            window.Close();
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>What was put into something can be taken out; a solution's own entity can't.</summary>
+    [Test]
+    public async Task TakeOutOnlyWhatWasPutIn()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        var (entMan, inspector, session, _) = await Setup(pair);
+        var map = await pair.CreateTestMap();
+
+        await pair.Server.WaitAssertion(() =>
+        {
+            var uid = entMan.SpawnAttachedTo(Thing, map.GridCoords);
+            var net = entMan.GetNetEntity(uid);
+            var containers = entMan.System<SharedContainerSystem>();
+            var solutions = entMan.System<SharedSolutionContainerSystem>();
+            Assert.That(solutions.EnsureSolution(uid, "test", out _), Is.True);
+            Assert.That(solutions.TryGetSolution(uid, "test", out var solution), Is.True);
+            var item = entMan.SpawnAttachedTo(Item, map.GridCoords);
+            Assert.That(containers.Insert(item, containers.EnsureContainer<Robust.Shared.Containers.Container>(uid, "pocket")), Is.True);
+
+            var card = inspector.View(session, new WGInspectorViewRequest { Entity = net, Component = "ContainerContainer" })!.Card!;
+            var put = card.Lines.Single(line => line.Link == entMan.GetNetEntity(item));
+            var own = card.Lines.Single(line => line.Link == entMan.GetNetEntity(solution!.Value.Owner));
+            Assert.That(put.Buttons.Select(button => button.Action), Is.EqualTo(new[] { "take" }));
+            Assert.That(own.Buttons, Is.Empty);
+
+            var forced = new WGInspectorCardRequest { Entity = net, Component = "ContainerContainer", Action = "take", Target = own.Link.ToString()! };
+            Assert.That(inspector.TryCard(session, forced).Ok, Is.False, "A button that isn't offered was pressed.");
+            entMan.DeleteEntity(uid);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>An entity that is gone opens no window and is named; the name of one that exists is listed once.</summary>
+    [Test]
+    public async Task GoneEntityOpensNothing()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        var (entMan, inspector, session, _) = await Setup(pair);
+        var map = await pair.CreateTestMap();
+        var (uid, net) = await SpawnThing(pair, entMan, map);
+        await pair.Server.WaitAssertion(() =>
+        {
+            var view = inspector.View(session, new WGInspectorViewRequest { Entity = net, Component = "MetaData" })!;
+            Assert.That(view.Rows.Count(row => WGInspectorFormat.Words(row.Name) == "Entity Name"), Is.EqualTo(1));
+            Assert.That(view.Rows.Single(row => row.Name == "EntityName").Editable, Is.True);
+            entMan.DeleteEntity(uid);
+        });
+        await pair.RunTicksSync(10);
+
+        var system = pair.Client.System<ClientInspectorSystem>();
+        await pair.Client.WaitPost(() => system.Open(net));
+        await pair.RunTicksSync(15);
+        await pair.Client.WaitAssertion(() =>
+        {
+            Assert.That(system.Window(net), Is.Null);
+            Assert.That(system.Said, Does.Contain(net.ToString()));
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A new window stands beside the last one where there is room, and inside the screen in any case.</summary>
+    [Test]
+    public void WindowsOpenBesideEachOther()
+    {
+        var size = new Vector2(1080, 700);
+        var wide = new Vector2(2560, 1440);
+        Assert.That(WGInspectorWindow.PlaceBeside(UIBox2.FromDimensions(new Vector2(100, 50), size), size, wide), Is.EqualTo(new Vector2(1188, 50)));
+        Assert.That(WGInspectorWindow.PlaceBeside(UIBox2.FromDimensions(new Vector2(1300, 50), size), size, wide), Is.EqualTo(new Vector2(212, 50)));
+
+        var small = new Vector2(1280, 720);
+        var last = UIBox2.FromDimensions(new Vector2(100, 10), size);
+        for (var i = 0; i < 20; i++)
+        {
+            var place = WGInspectorWindow.PlaceBeside(last, size, small);
+            Assert.That(place, Is.Not.EqualTo(last.TopLeft), "It covers the last one.");
+            Assert.That(place.X, Is.InRange(0, small.X - size.X));
+            Assert.That(place.Y, Is.InRange(0, small.Y - size.Y));
+            last = UIBox2.FromDimensions(place, size);
+        }
+    }
+
+    private static async Task<(EntityUid Uid, NetEntity Net)> SpawnThing(TestPair pair, IEntityManager entMan, TestMapData map)
+    {
+        EntityUid uid = default;
+        await pair.Server.WaitPost(() => uid = entMan.SpawnAttachedTo(Thing, map.GridCoords));
+        await pair.RunTicksSync(10);
+        return (uid, entMan.GetNetEntity(uid));
+    }
+
+    /// <summary>Opens the window on an entity as a member of staff does and waits for its values.</summary>
+    private static async Task<WGInspectorWindow> OpenWindow(TestPair pair, NetEntity net)
+    {
+        var system = pair.Client.System<ClientInspectorSystem>();
+        await pair.Client.WaitPost(() => system.Open(net));
+        await pair.RunTicksSync(15);
+        WGInspectorWindow? window = null;
+        await pair.Client.WaitAssertion(() =>
+        {
+            window = system.Window(net);
+            Assert.That(window?.IsOpen, Is.True, "The window didn't open.");
+        });
+        return window!;
     }
 
     /// <summary>What the list of departments reads as in the window.</summary>

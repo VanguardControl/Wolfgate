@@ -57,8 +57,15 @@ public abstract partial class WGInspectorCard
         return float.TryParse(text.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out number) && float.IsFinite(number);
     }
 
+    /// <summary>A number as it is typed, for a button's field.</summary>
     protected static string Number(float number)
     {
         return number.ToString("0.##", CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>A number as it is read, with its thousands apart.</summary>
+    protected static string Shown(float number)
+    {
+        return number.ToString("#,0.##", CultureInfo.InvariantCulture);
     }
 }

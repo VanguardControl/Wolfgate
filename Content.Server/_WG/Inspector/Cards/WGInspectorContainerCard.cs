@@ -1,6 +1,13 @@
+using Content.Server.Construction.Components;
 using Content.Shared._WG.Inspector;
 using Content.Shared.Administration;
+using Content.Shared.Body.Organ;
+using Content.Shared.Body.Part;
+using Content.Shared.Chemistry.Components.SolutionManager;
+using Content.Shared.Interaction.Components;
+using Content.Shared.Inventory.VirtualItem;
 using Robust.Shared.Containers;
+using Robust.Shared.Physics.Components;
 using Robust.Shared.Prototypes;
 
 namespace Content.Server._WG.Inspector.Cards;
@@ -58,18 +65,34 @@ public sealed partial class WGInspectorContainerCard : WGInspectorCard
                     return;
 
                 var net = Entities.GetNetEntity(inside);
-                lines.Add(new WGInspectorCardLine
-                {
-                    Text = NameOf(inside),
-                    Depth = depth * 2 + 1,
-                    Link = net,
-                    Buttons = { Button("take", net.ToString(), "wg-inspector-card-container-take", "arrow-up-from-bracket") },
-                });
+                var item = new WGInspectorCardLine { Text = NameOf(inside), Depth = depth * 2 + 1, Link = net };
+                if (!IsPartOf(inside, uid, id))
+                    item.Buttons.Add(Button("take", net.ToString(), "wg-inspector-card-container-take", "arrow-up-from-bracket"));
+
+                lines.Add(item);
 
                 if (depth < MaxDepth)
                     AddContents(inside, lines, depth + 1);
             }
         }
+    }
+
+    /// <summary>
+    /// Whether something belongs to its holder and was not put in: anything without a physical body, such as a solution's
+    /// own entity, an action or a status effect; the organs and limbs of a body; the board and parts a machine is made of;
+    /// and what is marked as not removable, or only stands for something held elsewhere.
+    /// </summary>
+    private bool IsPartOf(EntityUid inside, EntityUid holder, string container)
+    {
+        return !Entities.HasComponent<PhysicsComponent>(inside)
+            || Entities.HasComponent<ContainedSolutionComponent>(inside)
+            || Entities.HasComponent<UnremoveableComponent>(inside)
+            || Entities.HasComponent<VirtualItemComponent>(inside)
+            || Entities.TryGetComponent<OrganComponent>(inside, out var organ) && organ.Body != null
+            || Entities.TryGetComponent<BodyPartComponent>(inside, out var part) && part.Body != null
+            || Entities.HasComponent<MachineComponent>(holder)
+                && container is MachineFrameComponent.BoardContainerName or MachineFrameComponent.PartContainerName
+            || Entities.HasComponent<ComputerComponent>(holder) && container == "board";
     }
 
     public override WGInspectorCardOutcome Act(EntityUid uid, WGInspectorCardRequest request)

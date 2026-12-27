@@ -185,7 +185,14 @@ public sealed partial class WGInspectorSystem : EntitySystem
 
     private WGInspectorOutcome Done(string message, params (string, object)[] arguments)
     {
-        return new WGInspectorOutcome(true, Loc.GetString(message, arguments));
+        // A value at the end of a sentence can bring its own full stop.
+        var text = Loc.GetString(message, arguments);
+        if (text.EndsWith("..") && !text.EndsWith("..."))
+            text = text[..^1];
+        else if (text.EndsWith("...."))
+            text = text[..^1];
+
+        return new WGInspectorOutcome(true, text);
     }
 
     /// <summary>What was changed last, newest first, seen from one entity.</summary>

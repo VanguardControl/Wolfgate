@@ -137,6 +137,9 @@ public sealed class WGInspectorRow
     public bool Editable;
     public bool Nullable;
 
+    /// <summary>Every component has it, for the engine to keep track of it.</summary>
+    public bool Engine;
+
     /// <summary>Whether there are rows below this one to ask for, and whether they were.</summary>
     public bool CanOpen;
     public bool Opened;

@@ -1,6 +1,5 @@
 using System.Text;
-using Content.Client._WG.FontAwesome;
-using Content.Client._WG.UserInterface.Controls;
+using Content.Client._WG.PlayerPanel;
 using Content.Client.Administration.Managers;
 using Content.Shared._WG.Inspector;
 using Robust.Client.UserInterface.Controls;
@@ -48,8 +47,7 @@ public sealed partial class WGInspectorCardControl : BoxContainer
 
         for (var i = 0; i < card.Lines.Count; i++)
         {
-            _texts[i].Text = card.Lines[i].Text;
-            _texts[i].ToolTip = card.Lines[i].Text;
+            WGInspectorUi.Say(_texts[i], card.Lines[i].Text);
         }
     }
 
@@ -64,11 +62,13 @@ public sealed partial class WGInspectorCardControl : BoxContainer
         RemoveAllChildren();
         _texts.Clear();
         _numbers.Clear();
-        AddChild(WGInspectorUi.Heading(card.Title));
+        // The component's own heading stands right above, and often says the same.
+        if (card.Title != WGInspectorFormat.Words(card.Component))
+            AddChild(WGInspectorUi.Heading(card.Title));
+
         foreach (var line in card.Lines)
         {
             var text = WGInspectorUi.Line(string.Empty);
-            text.MouseFilter = MouseFilterMode.Stop;
             _texts.Add(text);
             var row = WGInspectorUi.Row(text);
             row.Margin = new Thickness(line.Depth * 14, 0, 0, 0);
@@ -108,25 +108,12 @@ public sealed partial class WGInspectorCardControl : BoxContainer
             new WGInspectorPicker(button.Label, choices, id => OnAct?.Invoke(button, id, typedNumber)).OpenCentered();
         }
 
-        Button control;
-        if (button.Warning is { } warning)
-        {
-            var warn = new WGWarnButton { Text = button.Label, Warning = warning };
-            warn.OnConfirmed += _ => Press();
-            control = warn;
-        }
-        else
-        {
-            control = WGInspectorUi.Text(button.Label, Press);
-        }
-
+        var control = WGPlayerPanelParts.Button(button.Label, button.Warning, _ => Press(), button.Icon);
+        WGPanelToolTip.Use(control, false);
         var allowed = canChange && (button.Needs == 0 || _admin.HasFlag(button.Needs));
-        control.Disabled = !allowed;
+        WGPlayerPanelParts.SetOff(control, !allowed);
         if (!allowed)
             control.ToolTip = Loc.GetString("wg-inspector-refuse-needs", ("flag", (canChange ? button.Needs : WGInspectorPermissions.Change).ToString()));
-
-        if (button.Icon is { } icon)
-            row.AddChild(WGFontAwesome.Label(icon));
 
         row.AddChild(control);
     }

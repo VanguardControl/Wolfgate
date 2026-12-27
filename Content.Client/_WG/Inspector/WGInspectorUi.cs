@@ -1,7 +1,9 @@
 using System.Numerics;
 using Content.Client._WG.FontAwesome;
+using Content.Client._WG.PlayerPanel;
 using Content.Client._WG.Stylesheets;
 using Content.Client._WG.UserInterface.Controls;
+using Content.Client.UserInterface.Controls;
 using Content.Shared._WG.CCVar;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
@@ -64,30 +66,55 @@ public static class WGInspectorUi
         button.MinSize = new Vector2(26, 26);
         button.VerticalAlignment = Control.VAlignment.Center;
         button.ToolTip = tooltip;
+        WGPanelToolTip.Use(button, false);
     }
 
-    /// <summary>A button with a label.</summary>
-    public static Button Text(string label, Action pressed)
+    /// <summary>A button with a label, and an icon in front of it if it has one.</summary>
+    public static Button Text(string label, Action pressed, string? icon = null)
     {
-        var button = new Button { Text = label, VerticalAlignment = Control.VAlignment.Center };
-        button.OnPressed += _ => pressed();
-        return button;
+        return WGPlayerPanelParts.Button(label, null, _ => pressed(), icon);
     }
 
-    /// <summary>A line of text that is cut to its room.</summary>
-    public static Label Line(string text, string? style = null)
+    /// <summary>
+    /// A line of text that ends in an ellipsis where its room does. What is cut is in its tooltip, unless it stands on a
+    /// button, which has to feel the pointer and carry the tooltip itself.
+    /// </summary>
+    public static WGPanelLabel Line(string text, string? style = null, bool onButton = false)
     {
-        var label = new Label { Text = text, ClipText = true, HorizontalExpand = true, VerticalAlignment = Control.VAlignment.Center };
+        var label = new WGPanelLabel { ClipText = true, HorizontalExpand = true, VerticalAlignment = Control.VAlignment.Center };
         if (style != null)
             label.StyleClasses.Add(style);
 
+        if (onButton)
+        {
+            label.Text = text;
+            return label;
+        }
+
+        label.MouseFilter = Control.MouseFilterMode.Pass;
+        WGPanelToolTip.Use(label, false);
+        Say(label, text);
         return label;
+    }
+
+    /// <summary>Changes a line's text, and its tooltip with it.</summary>
+    public static void Say(Label line, string text, string? tooltip = null)
+    {
+        line.Text = text;
+        line.ToolTip = tooltip ?? text;
     }
 
     /// <summary>A section's heading.</summary>
     public static Label Heading(string text)
     {
-        return new Label { Text = text, StyleClasses = { "LabelHeading" }, Margin = new Thickness(0, 6, 0, 0), ClipText = true };
+        return new WGPanelLabel { Text = text, StyleClasses = { "LabelHeading" }, Margin = new Thickness(0, 6, 0, 0), ClipText = true };
+    }
+
+    /// <summary>Fills a window, on a ground that doesn't let the game through as the skins' windows do.</summary>
+    public static void Fill(FancyWindow window, Control content)
+    {
+        content.Margin = new Thickness(8);
+        window.ContentsContainer.AddChild(new PanelContainer { StyleClasses = { WGPanelStyle.Ground }, Children = { content } });
     }
 }
 

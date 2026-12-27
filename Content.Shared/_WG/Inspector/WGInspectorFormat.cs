@@ -6,6 +6,7 @@ using Robust.Shared.Network;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization.Manager;
 using Robust.Shared.Serialization.Markdown.Value;
+using Robust.Shared.Timing;
 using Robust.Shared.Utility;
 
 namespace Content.Shared._WG.Inspector;
@@ -95,6 +96,9 @@ public sealed class WGInspectorFormat
                 return true;
             case IPrototype prototype:
                 text = prototype.ID;
+                return true;
+            case GameTick tick:
+                text = tick.Value.ToString(CultureInfo.InvariantCulture);
                 return true;
             case FormattedMessage message:
                 text = message.ToMarkup();

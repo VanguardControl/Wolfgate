@@ -1,10 +1,12 @@
+using System.Globalization;
 using System.Linq;
 using System.Numerics;
+using Content.Client._WG.PlayerPanel;
+using Content.Client.UserInterface.Controls;
 using Content.Shared._WG.Inspector;
 using Content.Shared.Chemistry.Reagent;
 using Robust.Client.GameObjects;
 using Robust.Client.UserInterface.Controls;
-using Robust.Client.UserInterface.CustomControls;
 using Robust.Shared.Prototypes;
 
 namespace Content.Client._WG.Inspector;
@@ -16,7 +18,7 @@ namespace Content.Client._WG.Inspector;
 public sealed record WGInspectorChoice(string Id, string Name, EntityPrototype? Entity = null);
 
 /// <summary>A window to pick a prototype or a component from by searching. It closes once something is picked.</summary>
-public sealed partial class WGInspectorPicker : DefaultWindow
+public sealed partial class WGInspectorPicker : FancyWindow
 {
     /// <summary>How many results are listed; more would only be scrolled past.</summary>
     private const int MaxListed = 60;
@@ -39,7 +41,7 @@ public sealed partial class WGInspectorPicker : DefaultWindow
         _picked = picked;
         _search = new LineEdit { PlaceHolder = Loc.GetString("wg-inspector-pick-search"), HorizontalExpand = true };
         _search.OnTextChanged += _ => Fill();
-        Contents.AddChild(WGInspectorUi.Column(
+        WGInspectorUi.Fill(this, WGInspectorUi.Column(
             _search,
             new ScrollContainer { HScrollEnabled = false, VerticalExpand = true, Children = { _list } },
             _count));
@@ -88,7 +90,9 @@ public sealed partial class WGInspectorPicker : DefaultWindow
             _list.AddChild(MakeRow(choice));
         }
 
-        _count.Text = Loc.GetString("wg-inspector-pick-count", ("shown", Math.Min(found.Count, MaxListed)), ("total", found.Count));
+        WGInspectorUi.Say(_count, Loc.GetString("wg-inspector-pick-count",
+            ("shown", Math.Min(found.Count, MaxListed)),
+            ("total", found.Count.ToString("N0", CultureInfo.InvariantCulture))));
     }
 
     private static bool Matches(WGInspectorChoice choice, string search)
@@ -118,11 +122,12 @@ public sealed partial class WGInspectorPicker : DefaultWindow
             });
         }
 
-        row.AddChild(WGInspectorUi.Line(choice.Name.Length > 0 ? choice.Name : choice.Id));
+        row.AddChild(WGInspectorUi.Line(choice.Name.Length > 0 ? choice.Name : choice.Id, onButton: true));
         if (choice.Name.Length > 0)
-            row.AddChild(WGInspectorUi.Line(choice.Id, "LabelSubText"));
+            row.AddChild(WGInspectorUi.Line(choice.Id, "LabelSubText", true));
 
-        var button = new Button { HorizontalExpand = true, ToolTip = choice.Id, Children = { row } };
+        var button = new Button { HorizontalExpand = true, ToolTip = choice.Name.Length > 0 ? $"{choice.Name}\n{choice.Id}" : choice.Id, Children = { row } };
+        WGPanelToolTip.Use(button, false);
         button.OnPressed += _ =>
         {
             Close();

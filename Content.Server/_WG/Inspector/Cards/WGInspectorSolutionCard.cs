@@ -47,8 +47,8 @@ public sealed partial class WGInspectorSolutionCard : WGInspectorCard
         {
             Text = Loc.GetString("wg-inspector-card-solution-name",
                 ("name", name),
-                ("volume", Number(solution.Volume.Float())),
-                ("max", Number(solution.MaxVolume.Float()))),
+                ("volume", Shown(solution.Volume.Float())),
+                ("max", Shown(solution.MaxVolume.Float()))),
             Link = link,
             Buttons = { fill },
         };
@@ -63,7 +63,7 @@ public sealed partial class WGInspectorSolutionCard : WGInspectorCard
             {
                 Text = Loc.GetString("wg-inspector-card-solution-reagent",
                     ("name", _prototypes.TryIndex<ReagentPrototype>(id, out var prototype) ? prototype.LocalizedName : id),
-                    ("amount", Number(reagent.Quantity.Float()))),
+                    ("amount", Shown(reagent.Quantity.Float()))),
                 Depth = 1,
                 Buttons = { Button("remove", $"{name}\n{id}", "wg-inspector-card-solution-remove", "xmark") },
             });
@@ -87,7 +87,7 @@ public sealed partial class WGInspectorSolutionCard : WGInspectorCard
 
                 var room = entity.Comp.Solution.AvailableVolume.Float();
                 if (!TryNumber(request.Number, out var amount) || amount <= 0 || amount > room)
-                    return Refuse("wg-inspector-refuse-between", ("min", "0"), ("max", Number(room)));
+                    return Refuse("wg-inspector-refuse-between", ("min", "0"), ("max", Shown(room)));
 
                 solutions.TryAddReagent(entity, request.Prototype, FixedPoint2.New(amount), out var accepted);
                 if (accepted <= FixedPoint2.Zero)

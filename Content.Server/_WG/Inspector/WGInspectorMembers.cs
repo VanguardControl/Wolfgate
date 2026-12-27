@@ -1,8 +1,10 @@
 using System.Collections;
+using System.Linq;
 using System.Net;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
+using Content.Shared._WG.Inspector;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
@@ -31,6 +33,9 @@ public sealed class WGInspectorMember
 
     /// <summary>The kind of prototype its serializer says it names, for plain strings.</summary>
     public required Type? Prototype { get; init; }
+
+    /// <summary>Whether it is one that every component has, for the engine to keep track of it.</summary>
+    public bool Engine => Info.DeclaringType == typeof(Component);
 
     public object? Get(object owner)
     {
@@ -111,6 +116,15 @@ public sealed class WGInspectorMembers
                 Add(field, field.FieldType, !field.IsInitOnly);
         }
 
+        // "_entityName" and "EntityName" are one value to whoever reads the list. The one that can be set stays, and of two
+        // that can, the property, since it does what belongs to a change.
+        members = members
+            .GroupBy(member => WGInspectorFormat.Words(member.Name))
+            .Select(same => same
+                .OrderByDescending(member => member.Access && member.Settable)
+                .ThenByDescending(member => member.Info is PropertyInfo)
+                .First())
+            .ToList();
         members.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
         return _members[type] = members.ToArray();
 

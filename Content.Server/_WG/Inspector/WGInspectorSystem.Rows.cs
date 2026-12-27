@@ -28,7 +28,7 @@ public sealed partial class WGInspectorSystem
             var row = new WGInspectorComponentRow
             {
                 Name = registration.Name,
-                Fields = _members.Of(registration.Type).Length,
+                Fields = _members.Of(registration.Type).Count(member => !member.Engine),
                 Origin = original == null || original.ContainsKey(registration.Name) || IsFixed(registration.Type)
                     ? WGInspectorOrigin.Prototype
                     : WGInspectorOrigin.Added,
@@ -74,6 +74,10 @@ public sealed partial class WGInspectorSystem
     {
         foreach (var member in _members.Of(component.GetType()))
         {
+            // Every component has these, so they would find all of them.
+            if (member.Engine)
+                continue;
+
             if (Matches(member.Name, search))
                 return true;
 
@@ -150,6 +154,7 @@ public sealed partial class WGInspectorSystem
             var canSet = may && writable && member.Access && member.Settable;
             var canList = may && writable && member.Access && value != null && TakesChanges(value);
             var row = Describe(path.Below(member.Name), member.Name, member.Type, member, value, canSet, canList);
+            row.Engine = member.Engine;
             object? originalValue = null;
             if (original != null && member.Data)
             {

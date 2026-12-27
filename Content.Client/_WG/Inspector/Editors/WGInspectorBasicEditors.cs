@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Client._WG.PlayerPanel;
 using Content.Client._WG.ShipAdmin;
 using Content.Client._WG.UserInterface.Controls;
 using Content.Shared._WG.Inspector;
@@ -74,6 +75,7 @@ public class WGInspectorTextControl : WGInspectorEditorControl
             if (Field.Editable)
                 Submit(Field.Text);
         };
+        WGPanelToolTip.Use(Field, false);
         AddChild(Field);
         AddChild(_write);
         AddChild(_drop);
@@ -84,6 +86,7 @@ public class WGInspectorTextControl : WGInspectorEditorControl
     {
         _shown = row.Value.Null ? string.Empty : WGInspectorRowControl.Show(row.Value);
         Field.Editable = row.Editable;
+        Field.ToolTip = _shown;
         Field.PlaceHolder = row.Value.Null ? Loc.GetString("wg-inspector-none") : null;
         if (Pending && row.Editable)
         {
@@ -136,7 +139,7 @@ public sealed class WGInspectorBoolControl : WGInspectorEditorControl
     {
         _box.Pressed = row.Value.Text == "true";
         _box.Text = Loc.GetString(_box.Pressed ? "wg-inspector-on" : "wg-inspector-off");
-        _box.Disabled = !row.Editable;
+        Lock(_box, !row.Editable);
     }
 }
 
@@ -171,7 +174,7 @@ public sealed class WGInspectorEnumControl : WGInspectorEditorControl
         }
 
         _names.SelectId(Array.IndexOf(_options, row.Value.Text ?? string.Empty) + 1);
-        _names.Disabled = !row.Editable;
+        Lock(_names, !row.Editable);
     }
 }
 
@@ -250,18 +253,20 @@ public sealed partial class WGInspectorPrototypeControl : WGInspectorTextControl
 public sealed class WGInspectorEntityControl : WGInspectorTextControl
 {
     private readonly Button _open;
+    private readonly WGPanelFace _face = new(null, string.Empty, true);
     private NetEntity? _entity;
 
     public WGInspectorEntityControl()
     {
-        _open = WGInspectorUi.Text(string.Empty, () =>
+        _open = WGPlayerPanelParts.Bare(null, _ =>
         {
             if (_entity is { } entity)
                 OpenEntity(entity);
         });
-        _open.ClipText = true;
+        _open.AddStyleClass(WGPanelStyle.Button);
+        _open.AddChild(_face);
         _open.HorizontalExpand = true;
-        _open.ToolTip = Loc.GetString("wg-inspector-open-entity");
+        WGPanelToolTip.Use(_open, false);
         AddChild(_open);
         _open.SetPositionInParent(0);
         Field.HorizontalExpand = false;
@@ -273,6 +278,7 @@ public sealed class WGInspectorEntityControl : WGInspectorTextControl
         base.Display(row);
         _entity = row.Link;
         _open.Visible = row.Link != null;
-        _open.Text = row.LinkName ?? string.Empty;
+        _face.Text.Text = row.LinkName ?? string.Empty;
+        _open.ToolTip = $"{row.LinkName}\n{Loc.GetString("wg-inspector-open-entity")}";
     }
 }
