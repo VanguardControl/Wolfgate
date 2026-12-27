@@ -22,6 +22,6 @@ wg-lawbringer-baton-desc = A thick plasma bolt with enough 'oomph' to throw the 
 wg-lawbringer-disable-desc = Fires a charged needle at the target, inducing a mild shock, sapping their stamina and disorienting them.
 wg-lawbringer-execute-desc = A dense, superheated projectile capable of inflicting both piercing and burn wounds.
 wg-lawbringer-hotshot-desc = Incendiary-tipped flechette that melts on impact and engulfs the target in flame.
-wg-lawbringer-sleepy-shot-desc = A haloperidol-tipped armor-piercing dart capable of very light damage and removing stimulants from a target's bloodstream, and inducing mild drowsiness.
+wg-lawbringer-sleepy-shot-desc = A haloperidol-tipped dart capable of very light damage and removing stimulants from a target's bloodstream, and inducing mild drowsiness.
 wg-lawbringer-bulldoze-desc = While dealing less damage to living creatures, this projectile is especially effective at tearing apart structures.
 wg-lawbringer-grenade-desc = A high-explosive tipped projectile.
