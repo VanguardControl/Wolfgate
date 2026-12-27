@@ -10,9 +10,9 @@ the open menu, move the button, or reset the row. Each kind of target (Person, G
 eight buttons of its own, saved on the client. Tab or a click starts the search; the arrow keys (up from the first row to
 the quick buttons), Enter and Escape work from the start, and walking goes on until the search has the focus. **Compact
 Right-Click Menu** under the same options leaves out the header and the buttons.
-**The list of things** that a right-click opens narrows by name as soon as somebody types; Backspace works, and Escape
-clears the text before it closes the list. A list long enough to scroll shows the field from the start. Letters and digits
-go to the search while the list is open, so a key held before it opened goes on walking but a new one types. Ctrl and a
+**The list of things** that a right-click opens has a search by name. Tab starts it while no entity's own menu is open
+beside the list; a list long enough to scroll shows the field from the start, and a click on it works too. Until then every
+key keeps its binding, so a player can walk with the list open. Escape clears the text before it closes the list. Ctrl and a
 click on an item picks it up and leaves the list open, also inside a group. If the active hand has no use for the item, a
 free hand takes it, and without one nothing happens (`WgHasUseFor` says what counts as a use); what was picked, or put away by somebody else,
 drops out. Shift and a click examines, as in the world. `EntityMenuUIController.OpenRootMenu` opens the list.
@@ -144,7 +144,7 @@ A verb without an entry shows under the heading of its class; one with a categor
 - [`Content.Client/ContextMenu/UI/EntityMenuElement.cs`](../../../Content.Client/ContextMenu/UI/EntityMenuElement.cs)
 - [`Content.Client/ContextMenu/UI/EntityMenuUIController.cs`](../../../Content.Client/ContextMenu/UI/EntityMenuUIController.cs)
   - takes the point the menu was asked for, which an entity stays listed for as well as for its own
-  - typing narrows the list
+  - a search narrows the list
   - not one the search has hidden
   - Ctrl picks one thing after another
   - the same answer as when the menu was opened; without FOV the check was turned on here instead of off

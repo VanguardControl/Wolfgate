@@ -24,7 +24,7 @@ using static Robust.Client.Input.Keyboard;
 
 namespace Content.Client.ContextMenu.UI;
 
-// The list of things a right-click opens: typing narrows it, and picking with Ctrl held keeps it open.
+// The list of things a right-click opens: a search narrows it, and picking with Ctrl held keeps it open.
 public sealed partial class EntityMenuUIController
 {
     /// <summary>How wide the list is at least while it is searched, so the text has room.</summary>
@@ -36,7 +36,7 @@ public sealed partial class EntityMenuUIController
     private LineEdit? _wgListSearch;
     private Label? _wgListNone;
 
-    /// <summary>Starts listening for typing, once the list is open.</summary>
+    /// <summary>Starts listening for keys, once the list is open.</summary>
     private void WgListOpened()
     {
         _context.OnContextClosed += WgListClosed;
@@ -117,7 +117,10 @@ public sealed partial class EntityMenuUIController
             args.Handle();
     }
 
-    /// <summary>Handles a key while the list is open. False leaves it to the search field or the key's binding.</summary>
+    /// <summary>
+    /// Handles a key while the list is open. False leaves it to the search field or the key's binding, so a player walks on
+    /// until they press Tab or click the field.
+    /// </summary>
     private bool WgPressListKey(Key key, bool repeat)
     {
         if (!_context.RootMenu.Visible)
@@ -145,39 +148,12 @@ public sealed partial class EntityMenuUIController
         if (focused != null)
             return false;
 
-        // A click on a row takes the focus from the field, but not the text.
-        if (key == Key.BackSpace && text.Length > 0)
-        {
-            WgType(text.Substring(0, text.Length - 1));
-            return true;
-        }
-
-        // A key held since before the list opened goes on walking.
-        if (repeat || WgLetterOf(key) is not { } letter)
+        // Tab is the search of an entity's own menu while one is open beside the list. All other keys keep their bindings.
+        if (key != Key.Tab || repeat || _verb.OpenMenu is { Visible: true })
             return false;
 
-        WgType(text + letter);
+        WgShowListSearch().GrabKeyboardFocus();
         return true;
-    }
-
-    /// <summary>Puts a text into the search and gives it the keyboard, so the rest of the typing goes there by itself.</summary>
-    private void WgType(string text)
-    {
-        var field = WgShowListSearch();
-        field.GrabKeyboardFocus();
-        field.IgnoreNext = true; // the letter may come again as text input
-        field.SetText(text, true);
-    }
-
-    /// <summary>The letter or digit on a key in the player's keyboard layout, or null.</summary>
-    private string? WgLetterOf(Key key)
-    {
-        var name = _inputManager.GetKeyName(key);
-        if (name.Length == 1)
-            return char.IsLetterOrDigit(name[0]) ? name.ToLowerInvariant() : null;
-
-        // Without a window keys have no names.
-        return name.Length == 0 && key is >= Key.A and <= Key.Z ? ((char) ('a' + (key - Key.A))).ToString() : null;
     }
 
     /// <summary>

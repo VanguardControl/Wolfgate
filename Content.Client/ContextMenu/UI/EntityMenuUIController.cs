@@ -107,7 +107,7 @@ namespace Content.Client.ContextMenu.UI
 
             var box = UIBox2.FromDimensions(_userInterfaceManager.MousePositionScaled.Position, new Vector2(1, 1));
             _context.RootMenu.Open(box);
-            WgListOpened(); // WOLFGATE(VerbMenu): typing narrows the list
+            WgListOpened(); // WOLFGATE(VerbMenu): a search narrows the list
         }
 
         public void OnKeyBindDown(ContextMenuElement element, GUIBoundKeyEventArgs args)

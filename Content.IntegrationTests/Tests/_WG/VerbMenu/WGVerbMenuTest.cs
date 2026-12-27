@@ -660,9 +660,12 @@ public sealed class WGVerbMenuTest : InteractionTest
         InputManager.KeyUp(new KeyEventArgs(key, false, false, false, false, false, 0));
     }
 
-    /// <summary>Typing narrows the list of things, groups included, and Escape clears the text before it closes the list.</summary>
+    /// <summary>
+    /// Letters go on walking until Tab starts the search. The search narrows the list of things, groups included, and Escape
+    /// clears the text before it closes the list.
+    /// </summary>
     [Test]
-    public async Task TypingNarrowsTheList()
+    public async Task TabSearchesTheList()
     {
         var zebras = new[] { await SpawnTarget("WGVerbMenuTestZebra"), await SpawnTarget("WGVerbMenuTestZebra") };
         var yak = await SpawnTarget("WGVerbMenuTestYak");
@@ -672,25 +675,28 @@ public sealed class WGVerbMenuTest : InteractionTest
             List.OpenRootMenu(new List<EntityUid> { CEntMan.GetEntity(zebras[0]), CEntMan.GetEntity(zebras[1]), CEntMan.GetEntity(yak) });
             var group = root.MenuBody.Children.OfType<EntityMenuElement>().Single(row => row.Count == 2);
             var single = root.MenuBody.Children.OfType<EntityMenuElement>().Single(row => row.Entity == CEntMan.GetEntity(yak));
-            Assert.That(ListSearch, Is.Null, "A short list shows the field before anybody types.");
+            Assert.That(ListSearch, Is.Null, "A short list shows the field before anybody asks for it.");
 
-            Type(Keyboard.Key.W, repeat: true);
-            Assert.That(ListSearch, Is.Null, "A key held since before the list opened typed.");
+            foreach (var key in new[] { Keyboard.Key.W, Keyboard.Key.A, Keyboard.Key.S, Keyboard.Key.D, Keyboard.Key.Z })
+            {
+                Type(key);
+            }
 
-            Type(Keyboard.Key.Z);
+            Assert.That(ListSearch, Is.Null, "A letter started the search.");
+            Assert.That(UiMan.KeyboardFocused, Is.Null, "The list took the keyboard from walking.");
+
+            Type(Keyboard.Key.Tab);
             var field = ListSearch!;
-            Assert.That(field.Text, Is.EqualTo("z"));
-            Assert.That(UiMan.KeyboardFocused, Is.SameAs(field), "The rest of the typing would reach the game.");
+            Assert.That(UiMan.KeyboardFocused, Is.SameAs(field), "Tab didn't start the search.");
+            field.SetText("z", true);
             Assert.That(group.Visible, "The search hid a group that fits.");
             Assert.That(single.Visible, Is.False, "The search left what doesn't fit.");
 
             // As after a click on a row, which takes the focus.
             UiMan.ReleaseKeyboardFocus();
-            Type(Keyboard.Key.E);
-            Assert.That(field.Text, Is.EqualTo("ze"));
-            UiMan.ReleaseKeyboardFocus();
-            Type(Keyboard.Key.BackSpace);
+            Type(Keyboard.Key.W);
             Assert.That(field.Text, Is.EqualTo("z"));
+            Assert.That(UiMan.KeyboardFocused, Is.Null, "A letter took the keyboard again.");
 
             Type(Keyboard.Key.Escape);
             Assert.That(root.Visible, "Escape closed the list before the text was empty.");
@@ -718,7 +724,7 @@ public sealed class WGVerbMenuTest : InteractionTest
         {
             List.OpenRootMenu(blocks.Select(block => CEntMan.GetEntity(block)).ToList());
             Assert.That(ListSearch, Is.Not.Null);
-            Assert.That(UiMan.KeyboardFocused, Is.Null, "The field took the keyboard before anybody typed.");
+            Assert.That(UiMan.KeyboardFocused, Is.Null, "The field took the keyboard before anybody asked for it.");
             Context.Close();
         });
     }
