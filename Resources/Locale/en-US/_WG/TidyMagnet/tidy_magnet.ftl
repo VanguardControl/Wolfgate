@@ -12,6 +12,8 @@ wg-tidy-magnet-status-pilekept = [color=orange]It stopped: the pile is full, and
 wg-tidy-magnet-status-nodisposal = [color=orange]It stopped: the pile is full, and no disposal unit in reach has room.[/color]
 wg-tidy-magnet-status-pilewatched = The pile is full. It waits until nobody stands beside it.
 wg-tidy-magnet-status-targetgone = [color=orange]It stopped: the place it puts things is gone or blocked. Link it again with a multitool.[/color]
+wg-tidy-magnet-status-targetgone-staff = [color=orange]It stopped: its drop-off isn't set, or is gone or blocked. Press Set Drop-Off to pick one.[/color]
+wg-tidy-magnet-status-targetgone-station = [color=orange]It stopped: it has nowhere to put things.[/color]
 wg-tidy-magnet-status-targetlocked = [color=orange]It stopped: what it puts things in is locked.[/color]
 wg-tidy-magnet-status-shipmoving = Waiting for the ship to stand still.
 wg-tidy-magnet-status-notinspace = It only works in space.
@@ -36,6 +38,7 @@ wg-tidy-magnet-overflow-nearest = Overflow: { $target } (nearest)
 wg-tidy-magnet-overflow-none = Overflow: no unit in reach
 wg-tidy-magnet-overflow-clear = Use the Nearest
 wg-tidy-magnet-overflow-clear-tooltip = Forgets the linked disposal unit. To link one, use a multitool on the magnet twice, then on the unit.
+wg-tidy-magnet-overflow-clear-tooltip-staff = Forgets the disposal unit you picked. Set Disposal Unit picks one again.
 
 wg-tidy-magnet-section-area = Area
 wg-tidy-magnet-shape = Shape

@@ -53,8 +53,13 @@ public sealed partial class WGTidyMagnetSystem
 
     private void OnExamined(Entity<WGTidyMagnetComponent> ent, ref ExaminedEvent args)
     {
-        if (args.IsInDetailsRange)
-            args.PushMarkup(Loc.GetString(WGTidyMagnetText.Status(ent.Comp.Status)));
+        if (!args.IsInDetailsRange)
+            return;
+
+        // Whoever looks at a station's magnet can't link it, so they aren't told how.
+        args.PushMarkup(Loc.GetString(ent.Comp.StaffOnly && ent.Comp.Status == WGTidyMagnetStatus.TargetGone
+            ? "wg-tidy-magnet-status-targetgone-station"
+            : WGTidyMagnetText.Status(ent.Comp.Status)));
     }
 
     /// <summary>Whether somebody is staff at work: an active admin who may spawn or map.</summary>
