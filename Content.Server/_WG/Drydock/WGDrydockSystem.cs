@@ -68,6 +68,7 @@ public sealed partial class WGDrydockSystem : EntitySystem
     [Dependency] private WGShipServiceSystem _shipServices = default!;
     [Dependency] private ITileDefinitionManager _tileDefs = default!;
     [Dependency] private WGGridStasisSystem _stasis = default!;
+    [Dependency] private LazyParts.WGLazyPartsSystem _lazyParts = default!;
 
     /// <summary>Upper bound on ship tiles kept for ambient sparks.</summary>
     private const int MaxSparkTiles = 512;
@@ -1331,7 +1332,7 @@ public sealed partial class WGDrydockSystem : EntitySystem
     }
 
     /// <summary>Whether a snapshot entity is gone, or its original drifts in space, is a gun lying loose aboard or sits on debris of the ship.</summary>
-    private bool IsMissing(EntityUid ship, ShipRepairEntitySpecifier spec)
+    public bool IsMissing(EntityUid ship, ShipRepairEntitySpecifier spec)
     {
         if (!TryGetOriginal(spec, out var original))
             return true;

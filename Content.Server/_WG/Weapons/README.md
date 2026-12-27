@@ -16,6 +16,9 @@ cell-fed Svalinn win a shot back every 4 to 6 seconds once they've been idle for
 wounds (`BurnWound` pain 1.2 a point of severity, in Wolfmed's markers). The standard pulse rifle hits a little harder:
 `RiflePulse`, which the mech pulse gun shares, deals Heat 29.
 
+A ship gun's beam passes through its own ship and everything aboard, as its shells do (`WGOwnHullBeamSystem`). A beam
+reflected off another grid can still hit the ship that fired it.
+
 Ship guns sold or dropped as flatpacks can be unwrenched again: the Rubicon (`WeaponTurretM220`) and the M381 Charon
 reload variant (`WeaponTurretCharonReload`) inherit the anchorable artillery bases (30 s to wrench) instead of
 upstream's unanchorable ones, so a gun unpacked onto a hardpoint isn't stuck there. With those bases both now count
@@ -135,6 +138,7 @@ Bows and crossbows are sold at the PMC liberation station on Caelestinus Central
 ### Server
 
 - [`Content.Server/_WG/Weapons/Projectiles/ProjectileSystem.Sweep.cs`](Projectiles/ProjectileSystem.Sweep.cs)
+- [`Content.Server/_WG/Weapons/Projectiles/ProjectileSystem.SweepCast.cs`](Projectiles/ProjectileSystem.SweepCast.cs)
 - [`Content.Server/_WG/Weapons/Projectiles/WGProximityShrapnelComponent.cs`](Projectiles/WGProximityShrapnelComponent.cs)
 - [`Content.Server/_WG/Weapons/Projectiles/WGProximityShrapnelSystem.cs`](Projectiles/WGProximityShrapnelSystem.cs)
 - [`Content.Server/_WG/Weapons/Projectiles/WGSweepHoldComponent.cs`](Projectiles/WGSweepHoldComponent.cs)
@@ -142,6 +146,7 @@ Bows and crossbows are sold at the PMC liberation station on Caelestinus Central
 - [`Content.Server/_WG/Weapons/Ranged/Systems/GunSystem.Prediction.cs`](Ranged/Systems/GunSystem.Prediction.cs)
 - [`Content.Server/_WG/Weapons/Ranged/Systems/GunSystem.WGGunshotAudio.cs`](Ranged/Systems/GunSystem.WGGunshotAudio.cs)
 - [`Content.Server/_WG/Weapons/Ranged/Systems/WGLoaderAutoFeedSystem.cs`](Ranged/Systems/WGLoaderAutoFeedSystem.cs)
+- [`Content.Server/_WG/Weapons/Ranged/Systems/WGShipGunBeamSystem.cs`](Ranged/Systems/WGShipGunBeamSystem.cs)
 - [`Content.Server/_WG/Weapons/WGLooseShipGunSystem.cs`](WGLooseShipGunSystem.cs)
 
 ### Shared
@@ -150,10 +155,12 @@ Bows and crossbows are sold at the PMC liberation station on Caelestinus Central
 - [`Content.Shared/_WG/Weapons/Ranged/Components/WGShieldSpreadComponent.cs`](../../../Content.Shared/_WG/Weapons/Ranged/Components/WGShieldSpreadComponent.cs)
 - [`Content.Shared/_WG/Weapons/Ranged/Events/WGAmmoCounterRefreshEvent.cs`](../../../Content.Shared/_WG/Weapons/Ranged/Events/WGAmmoCounterRefreshEvent.cs)
 - [`Content.Shared/_WG/Weapons/Ranged/Events/WGGetAimSpreadEvent.cs`](../../../Content.Shared/_WG/Weapons/Ranged/Events/WGGetAimSpreadEvent.cs)
+- [`Content.Shared/_WG/Weapons/Ranged/Events/WGOwnHullBeamEvent.cs`](../../../Content.Shared/_WG/Weapons/Ranged/Events/WGOwnHullBeamEvent.cs)
 - [`Content.Shared/_WG/Weapons/Ranged/Events/WGPredictedShotsRefusedEvent.cs`](../../../Content.Shared/_WG/Weapons/Ranged/Events/WGPredictedShotsRefusedEvent.cs)
 - [`Content.Shared/_WG/Weapons/Ranged/Systems/SharedGunSystem.AmmoBox.cs`](../../../Content.Shared/_WG/Weapons/Ranged/Systems/SharedGunSystem.AmmoBox.cs)
 - [`Content.Shared/_WG/Weapons/Ranged/Systems/SharedGunSystem.AmmoRefresh.cs`](../../../Content.Shared/_WG/Weapons/Ranged/Systems/SharedGunSystem.AmmoRefresh.cs)
 - [`Content.Shared/_WG/Weapons/Ranged/Systems/SharedGunSystem.Prediction.cs`](../../../Content.Shared/_WG/Weapons/Ranged/Systems/SharedGunSystem.Prediction.cs)
+- [`Content.Shared/_WG/Weapons/Ranged/Systems/WGOwnHullBeamSystem.cs`](../../../Content.Shared/_WG/Weapons/Ranged/Systems/WGOwnHullBeamSystem.cs)
 - [`Content.Shared/_WG/Weapons/Ranged/Systems/WGShieldSpreadSystem.cs`](../../../Content.Shared/_WG/Weapons/Ranged/Systems/WGShieldSpreadSystem.cs)
 - [`Content.Shared/_WG/Weapons/WGHeldGunSpreadEvent.cs`](../../../Content.Shared/_WG/Weapons/WGHeldGunSpreadEvent.cs)
 - [`Content.Shared/_WG/Weapons/WGShipGunFreedDoAfterEvent.cs`](../../../Content.Shared/_WG/Weapons/WGShipGunFreedDoAfterEvent.cs)
@@ -184,6 +191,8 @@ Bows and crossbows are sold at the PMC liberation station on Caelestinus Central
 - [`Content.IntegrationTests/Tests/_WG/Weapons/SecondaryKeyGunTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/SecondaryKeyGunTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Weapons/ShieldSidearmTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/ShieldSidearmTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Weapons/ShieldSpreadTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/ShieldSpreadTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Weapons/ShipGunBeamOwnHullTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/ShipGunBeamOwnHullTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Weapons/ShotBehindShooterTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/ShotBehindShooterTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Weapons/SingleAmmoProviderTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/SingleAmmoProviderTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Weapons/SpinningGridShotTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/SpinningGridShotTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Weapons/WGGunPredictionTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/WGGunPredictionTest.cs)
@@ -192,6 +201,7 @@ Bows and crossbows are sold at the PMC liberation station on Caelestinus Central
 - [`Content.IntegrationTests/Tests/_WG/Weapons/WGLoaderAutoFeedTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/WGLoaderAutoFeedTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Weapons/WGShipGunAnchoringTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/WGShipGunAnchoringTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Weapons/WGShipGunGuideTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/WGShipGunGuideTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Weapons/WGSweepLookupTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/WGSweepLookupTest.cs)
 
 ### Prototypes
 
@@ -199,6 +209,7 @@ Bows and crossbows are sold at the PMC liberation station on Caelestinus Central
 - [`Resources/Prototypes/_WG/Weapons/Guns/revolvers.yml`](../../../Resources/Prototypes/_WG/Weapons/Guns/revolvers.yml)
 - [`Resources/Prototypes/_WG/Weapons/Loadouts/gun.yml`](../../../Resources/Prototypes/_WG/Weapons/Loadouts/gun.yml)
 - [`Resources/Prototypes/_WG/Weapons/ship_guns.yml`](../../../Resources/Prototypes/_WG/Weapons/ship_guns.yml)
+- [`Resources/Prototypes/_WG/Weapons/ship_impacts.yml`](../../../Resources/Prototypes/_WG/Weapons/ship_impacts.yml)
 - [`Resources/Prototypes/_WG/Weapons/SoundCollections/impacts.yml`](../../../Resources/Prototypes/_WG/Weapons/SoundCollections/impacts.yml)
 
 ### Localization
@@ -354,9 +365,12 @@ Bows and crossbows are sold at the PMC liberation station on Caelestinus Central
   - a gun deleted in someone's hand refreshes on the way out and can't take components
 - [`Content.Shared/_Mono/Blocking/Components/CanShootWithShieldComponent.cs`](../../../Content.Shared/_Mono/Blocking/Components/CanShootWithShieldComponent.cs): a gun that inherits the exemption can switch it off, as a child can't drop a component
 - [`Content.Shared/_Mono/Weapons/Hitscan/Systems/HitscanDiffractSystem.cs`](../../../Content.Shared/_Mono/Weapons/Hitscan/Systems/HitscanDiffractSystem.cs)
+  - a ship gun's beam passes through its own ship
   - the shooter's client draws the split beams too
   - the beam is done once traced; this was leaking an entity per split beam
-- [`Content.Shared/_Mono/Weapons/Hitscan/Systems/HitscanMultiRaycastSystem.cs`](../../../Content.Shared/_Mono/Weapons/Hitscan/Systems/HitscanMultiRaycastSystem.cs): the client predicts the beam only; damage, stun and reflections stay server-side
+- [`Content.Shared/_Mono/Weapons/Hitscan/Systems/HitscanMultiRaycastSystem.cs`](../../../Content.Shared/_Mono/Weapons/Hitscan/Systems/HitscanMultiRaycastSystem.cs)
+  - a ship gun's beam passes through its own ship
+  - the client predicts the beam only; damage, stun and reflections stay server-side
 - [`Content.Shared/_RMC14/Random/Xoroshiro64S.cs`](../../../Content.Shared/_RMC14/Random/Xoroshiro64S.cs): Math.Abs(int.MinValue) throws, and folding negatives biased the low half of the range
 - [`Content.Shared/Blocking/BlockingSystem.User.cs`](../../../Content.Shared/Blocking/BlockingSystem.User.cs): a gun can inherit the exemption and have it switched off
 - [`Content.Shared/Projectiles/SharedProjectileSystem.cs`](../../../Content.Shared/Projectiles/SharedProjectileSystem.cs)
@@ -368,6 +382,7 @@ Bows and crossbows are sold at the PMC liberation station on Caelestinus Central
 - [`Content.Shared/Weapons/Hitscan/Events/HitscanEvents.cs`](../../../Content.Shared/Weapons/Hitscan/Events/HitscanEvents.cs): predicted hitscan
 - [`Content.Shared/Weapons/Hitscan/Systems/HitscanBasicRaycastSystem.cs`](../../../Content.Shared/Weapons/Hitscan/Systems/HitscanBasicRaycastSystem.cs)
   - a chained beam passes through its shooter and the targets it already hit
+  - a ship gun's beam passes through its own ship
   - the client predicts the beam only; damage, stun and reflections stay server-side
 - [`Content.Shared/Weapons/Hitscan/Systems/HitscanBasicVisualsSystem.cs`](../../../Content.Shared/Weapons/Hitscan/Systems/HitscanBasicVisualsSystem.cs)
   - predicted hitscan beams
@@ -418,7 +433,9 @@ Bows and crossbows are sold at the PMC liberation station on Caelestinus Central
   - sold and dropped as a flatpack (M381Flatpack), so it must unwrench
   - a spinal gun takes as long to wrench as the other heavy guns, not the cartridge base's 10 s
   - refill from linked ammo loaders after each shot
-- [`Resources/Prototypes/_Mono/Entities/SpaceArtillery/SpaceArtillery/Kinetic/projectiles.yml`](../../../Resources/Prototypes/_Mono/Entities/SpaceArtillery/SpaceArtillery/Kinetic/projectiles.yml): the wide circle is for rounds and things adrift, not for people behind a hull
+- [`Resources/Prototypes/_Mono/Entities/SpaceArtillery/SpaceArtillery/Kinetic/projectiles.yml`](../../../Resources/Prototypes/_Mono/Entities/SpaceArtillery/SpaceArtillery/Kinetic/projectiles.yml)
+  - a blast this small makes no explosion effect or sound, so the hit shows one
+  - the wide circle is for rounds and things adrift, not for people behind a hull
 - [`Resources/Prototypes/_Mono/Entities/SpaceArtillery/SpaceArtillery/Kinetic/standardlarge_kinetic.yml`](../../../Resources/Prototypes/_Mono/Entities/SpaceArtillery/SpaceArtillery/Kinetic/standardlarge_kinetic.yml): refill from linked ammo loaders after each shot
 - [`Resources/Prototypes/_Mono/Entities/Structures/Machines/lathe.yml`](../../../Resources/Prototypes/_Mono/Entities/Structures/Machines/lathe.yml): give judges attachments
 - [`Resources/Prototypes/_Mono/Loadouts/Contractor/gun.yml`](../../../Resources/Prototypes/_Mono/Loadouts/Contractor/gun.yml)
@@ -458,7 +475,9 @@ Bows and crossbows are sold at the PMC liberation station on Caelestinus Central
 - [`Resources/Prototypes/Entities/Objects/Weapons/Guns/Bow/bow.yml`](../../../Resources/Prototypes/Entities/Objects/Weapons/Guns/Bow/bow.yml): sold on Central; sells for less than its wood and cloth cost
 - [`Resources/Prototypes/Entities/Objects/Weapons/Guns/flare_gun.yml`](../../../Resources/Prototypes/Entities/Objects/Weapons/Guns/flare_gun.yml): a one-handed sidearm fires beside a shield
 - [`Resources/Prototypes/Entities/Objects/Weapons/Guns/Pistols/pistols.yml`](../../../Resources/Prototypes/Entities/Objects/Weapons/Guns/Pistols/pistols.yml): a pistol fires beside a shield, whatever its base
-- [`Resources/Prototypes/Entities/Objects/Weapons/Guns/Projectiles/projectiles.yml`](../../../Resources/Prototypes/Entities/Objects/Weapons/Guns/Projectiles/projectiles.yml): untagged targets sound like metal
+- [`Resources/Prototypes/Entities/Objects/Weapons/Guns/Projectiles/projectiles.yml`](../../../Resources/Prototypes/Entities/Objects/Weapons/Guns/Projectiles/projectiles.yml)
+  - the long end trailed behind the bullet, into whoever stood behind the shooter
+  - untagged targets sound like metal
 - [`Resources/Prototypes/Entities/Objects/Weapons/Guns/SMGs/smgs.yml`](../../../Resources/Prototypes/Entities/Objects/Weapons/Guns/SMGs/smgs.yml): no SMG needs both hands, so all of them fire beside a shield
 - [`Resources/Prototypes/Entities/Objects/Weapons/Guns/Snipers/snipers.yml`](../../../Resources/Prototypes/Entities/Objects/Weapons/Guns/Snipers/snipers.yml): a pistol fires beside a shield, whatever its base
 - [`Resources/Prototypes/Entities/Objects/Weapons/Guns/Turrets/turrets_ballistic.yml`](../../../Resources/Prototypes/Entities/Objects/Weapons/Guns/Turrets/turrets_ballistic.yml)

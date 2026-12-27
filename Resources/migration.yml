@@ -1657,7 +1657,6 @@ WFDewSlimeExtract: WGDewSlimeExtract
 WFDoomArcade: WGDoomArcade
 WFDoomArcadeComputerCircuitboard: WGDoomArcadeComputerCircuitboard
 WFDoomArcadeFlatpack: WGDoomArcadeFlatpack
-WFDoomedScenarioStation: WGDoomedScenarioStation
 WFDriftLogger: WGDriftLogger
 WFDrinkBlossomFizz: WGDrinkBlossomFizz
 WFDrinkDandelionBurdockCan: WGDrinkDandelionBurdockCan
@@ -5443,4 +5442,7 @@ Pellet23x75mmSlugAP: Pellet23x75mmSlug
 
 # 2026-12-23
 WGOrganSilkGland: WGOrganProducerGland
+
+# 2026-12-26
+WGActionLeaveAiCore: null
 # WOLFGATE END

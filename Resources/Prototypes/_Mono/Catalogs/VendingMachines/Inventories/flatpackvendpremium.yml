@@ -48,6 +48,11 @@
     WGVendingMachineAvaliPantryFlatpack: 4294967295 # WOLFGATE(AvaliCuisine): the Avali pantry vendor is bought here too
     WGFlatpackShieldDeflector: 4294967295 # WOLFGATE(ShipShields): the Parasol deflector is an off-the-shelf fitting
     WGAdBeaconFlatpack: 4294967295 # WOLFGATE(AdBeacon): ad beacons are an off-the-shelf fitting
+    # WOLFGATE(DockingTube) START: the docking umbilicals are off-the-shelf fittings
+    WGFlatpackDockingTube: 4294967295
+    WGFlatpackDockingTubeLong: 4294967295
+    # WOLFGATE END
+    WGHullTidyMagnetFlatpack: 4294967295 # WOLFGATE(TidyMagnet): hull tidy magnets for ships
     # WOLFGATE(Billiards) START: billiards tables are furniture, and Marcus Delgado sells this list
     WGBilliardsTableFlatpack: 4294967295 # Infinite
     WGBilliardsTableLargeFlatpack: 4294967295 # Infinite

@@ -45,6 +45,11 @@ It also covers player AI cores; see **Station AI** below.
   breaks, so it is no swap to make in a fight. A cell is swapped in one go, because without a cell the cyborg loses its
   modules and with them the hand holding the new one. The module it had out comes out again, and the old cell goes in the hand
   the new one came from, or another empty one that takes it, else on the floor.
+- **One ID card**: `WGBorgIdCardComponent.Module` ties a card to its gripper module, also while it lies on a counter or in a
+  console. The module makes no other while it exists, and a reissue replaces it whatever name it is stamped with
+  (`WGBorgIdCardServerSystem.IsOwnCard`). A cyborg that picks up another card doesn't file, rename or stamp it, unless its
+  own was destroyed and the card is blank, or it was reissued to it. A cyborg sold with its ship takes its card along, unless the card holds a deed.
+  Picking a type adds no module the chassis holds already, so no second gripper module with a card of its own.
 - **Module selection**: a module opens on its first built-in tool (`BorgSystem.FirstHand`) instead of a gripper hand.
 - **Modules from saved ships** can be older than their prototype. On select, `DroppableBorgModuleSystem.Refresh` gives a
   module its current hands, whitelists and labels, and puts down what was in a hand it lost.
@@ -127,15 +132,30 @@ itself, the gripper, carried mech gear, harpoon guns, rope and anchor eyes, modu
   A core kept for a crew's AI opening (`WGAiCoreReserved`, module ShipAi) stays closed while it is kept.
   A core on an NPC encounter hull (`WGNoGhostRolesComponent` on the grid) is never reopened; one rebuilt there by a
   ship repair loses its ghost role as it spawns (`WGNoGhostRolesSystem`), and the check takes off any left over.
-- **Leaving a core** (`WGAiCoreExitSystem`): every ship and faction AI has a Leave Core action, which asks first and then
-  ghosts the player. They can't return to that mind, but once the core is open to ghosts again they can take its ghost
-  role like anyone else, as a new character.
+- **Leaving a core** (`WGAiCoreExitSystem`): an AI right-clicks its own core, or the cyborg it is out in, and picks Leave Core. A
+  window (`WGAiLeaveEui`) says what becomes of the player and of the AI's role, and its button has to be pressed twice. If the text has changed by then, the answer is refused and the new text shown. The entry is there in any
+  core, also a loose one or one without power: the AI looks out of such a core, so it is in the middle of the screen. A
+  player who becomes a ghost can't return to that mind, but once the core is open to ghosts again they can take its ghost
+  role like anyone else, as a new character. No action on the bar of an AI or a cyborg ends its role
+  (`WGAiLeaveTest.NoActionEndsTheRoleTest`).
+- **Sight and reach** (`SharedStationAiSystem.WGSight`, `StationAiVisionSystem.WGOtherWalls`): `WGSees` answers whether an
+  AI sees a tile, by its ship's cameras or by a hologram that sees farther than they do. The walls and shut doors of a
+  ship alongside block sight; only ships within the view are asked. A camera whose AI wire is cut stays dark when its
+  power comes back (`SurveillanceCameraSystem.WGAiWire`).
+- **Shocking a door** (`WGAiShockSystem`): the door buzzes for everyone near it for a second before it is live. Cutting its
+  power or AI wire in that second stops it, and so does switching the shock off. Bolts, and switching off a live shock, are instant.
+- **The subverted role** (`SiliconLawSystem.WGRemote`): a mind gets or loses the role as it comes into a silicon body, by whether
+  that body is subverted, and loses it when it leaves. A cyborg an AI drives counts as subverted only if that AI is. The role
+  stays on the mind while the AI goes out to the cyborg and back. An ion storm on the cyborg gives it until the AI is back in its core. An AI
+  that loses its core while it is out keeps the role until it leaves the cyborg.
 - **Closing a core** (`WGAiCoreExitSystem`): a ship's owner can right-click an AI core aboard and close it to ghosts
   (`WGAiCoreClosedComponent`) or open it again. An AI already in a closed core stays until it leaves.
 - **Names**: a player who takes an AI ghost role is named after the Cyborg name in their selected character's
-  loadout (character editor, Jobs tab, Cyborg's loadout button), if they set one; otherwise the core keeps its
-  themed random name. The Station AI job and its loadout are hidden from the editor, so the cyborg name stands in.
-  The brain, its mind and the core are all renamed.
+  loadout (character editor, Jobs tab, Cyborg's loadout button), if they set one; otherwise the core keeps the name it
+  has. The Station AI job and its loadout are hidden from the editor, so the cyborg name stands in. A player who starts as
+  their ship's AI is named the same way. `WGAiNameSystem` keeps an AI to one name: renaming its core, its brain or the
+  cyborg it is out in renames all of them, its eye or hologram, its mind, and the deed card and crew record in its core. An
+  AI that takes over a cyborg leaves the cyborg its name until one of them is renamed.
 - **Off-grid borgs** (`WGAiRemoteLinkSystem`): an AI can still only take control of networked borgs on its core's
   grid, but every borg it controls is linked to it (`WGAiRemoteLinkComponent`). It can list and reconnect to a
   linked borg anywhere on the same map, on any layer of the same planet, and between space and a planet whose comms are
@@ -156,7 +176,13 @@ itself, the gripper, carried mech gear, harpoon guns, rope and anchor eyes, modu
 - **The AI's eye** (`WGAiEyeSystem`): every eye or hologram a core makes is marked (`WGAiEyeComponent`). One deleted
   with the ship or drone it was over is replaced at the core. A client drops an eye it hasn't been sent for five minutes
   (`net.pvs_evict_seconds`), such as during a long feed, and gets it back as a new entity; the system sends the movement
-  relay again as the AI returns to it, or the client stops predicting the eye and it snaps about.
+  relay again as the AI returns to it, or the client stops predicting the eye and it snaps about. The eye isn't saved with a ship, and neither is anything that
+  points at it (`WGAiSaveSystem`), so the core of a used ship gets a new one. An AI that takes a cyborg lets go of the
+  helm, and one that got a new eye while it held the helm moves that eye afterwards. The eye isn't an entry in its own AI's right-click menu (`WGAiOwnEyeSystem`).
+- **A loose core** (`WGAiCoreLooseSystem`): unwrenching a core takes its eye away and ends what the AI was doing through the
+  ship: the helm, a camera feed, a hologram and its open windows. It then looks out of the core itself, 3.5 tiles far
+  (`WGNearSight`) with walls in the way, on any ship or in space, and works nothing. An AI out in a cyborg stays there, and can
+  come back. Wrenched down, the core gets a new eye where it stands. A core without power is treated the same.
 - **Consoles**: the drydock consoles and terminal, and the TSFMC and PDV station administration consoles, take an AI
   under the company, access and payment rules a person meets there. On a commanded ship the terminal takes only those with standing there. The mobile
   drydock console has an AI wire, and cutting one closes the window an AI has open. An AI works machines on its core's
@@ -211,7 +237,7 @@ itself, the gripper, carried mech gear, harpoon guns, rope and anchor eyes, modu
 
 `WGAiCoreTest` covers reopening, leaving and closing a core, the borg exception, the profile name, the borg link, a core
 destroyed under a borg-bound AI, the overwatch view and the chassis company. `WGAiEyeTest` covers the replaced eye, the relay
-sent again, a borg on another planet layer and the holograms, `WGAiConsoleTest` the consoles, whose hulls an AI may break
+sent again, a borg on another planet layer and the holograms, `WGAiHelmTest` the eye after the helm, `WGAiCoreMoveTest` a core that is moved, `WGAiConsoleTest` the consoles, whose hulls an AI may break
 and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms, and `WGAiBankTest` the account.
 
 <!-- WOLFGATE-GENERATED START -->
@@ -222,24 +248,33 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
 ### Server
 
 - [`Content.Server/_WG/Cyborgs/AtmosphereSystem.WGAiAlarm.cs`](AtmosphereSystem.WGAiAlarm.cs)
+- [`Content.Server/_WG/Cyborgs/BorgSwitchableTypeSystem.Fitted.cs`](BorgSwitchableTypeSystem.Fitted.cs)
 - [`Content.Server/_WG/Cyborgs/BorgSystem.ChargeUi.cs`](BorgSystem.ChargeUi.cs)
 - [`Content.Server/_WG/Cyborgs/BorgSystem.FirstHand.cs`](BorgSystem.FirstHand.cs)
 - [`Content.Server/_WG/Cyborgs/BorgSystem.OldItems.cs`](BorgSystem.OldItems.cs)
+- [`Content.Server/_WG/Cyborgs/SiliconLawSystem.WGRemote.cs`](SiliconLawSystem.WGRemote.cs)
 - [`Content.Server/_WG/Cyborgs/StationAiSystem.WGDoors.cs`](StationAiSystem.WGDoors.cs)
 - [`Content.Server/_WG/Cyborgs/StationSpawningSystem.BorgHat.cs`](StationSpawningSystem.BorgHat.cs)
+- [`Content.Server/_WG/Cyborgs/SurveillanceCameraSystem.WGAiWire.cs`](SurveillanceCameraSystem.WGAiWire.cs)
 - [`Content.Server/_WG/Cyborgs/WGAiAlarmsComponent.cs`](WGAiAlarmsComponent.cs)
 - [`Content.Server/_WG/Cyborgs/WGAiAlarmSystem.cs`](WGAiAlarmSystem.cs)
 - [`Content.Server/_WG/Cyborgs/WGAiCoreClosedComponent.cs`](WGAiCoreClosedComponent.cs)
 - [`Content.Server/_WG/Cyborgs/WGAiCoreExitSystem.cs`](WGAiCoreExitSystem.cs)
 - [`Content.Server/_WG/Cyborgs/WGAiCoreGhostRoleSystem.cs`](WGAiCoreGhostRoleSystem.cs)
+- [`Content.Server/_WG/Cyborgs/WGAiCoreLooseSystem.cs`](WGAiCoreLooseSystem.cs)
 - [`Content.Server/_WG/Cyborgs/WGAiDoorOverrideComponent.cs`](WGAiDoorOverrideComponent.cs)
 - [`Content.Server/_WG/Cyborgs/WGAiDoorSystem.cs`](WGAiDoorSystem.cs)
 - [`Content.Server/_WG/Cyborgs/WGAiEyeSystem.cs`](WGAiEyeSystem.cs)
 - [`Content.Server/_WG/Cyborgs/WGAiHologramSystem.cs`](WGAiHologramSystem.cs)
+- [`Content.Server/_WG/Cyborgs/WGAiLeaveEui.cs`](WGAiLeaveEui.cs)
+- [`Content.Server/_WG/Cyborgs/WGAiNameSystem.cs`](WGAiNameSystem.cs)
 - [`Content.Server/_WG/Cyborgs/WGAiOverwatchEyeComponent.cs`](WGAiOverwatchEyeComponent.cs)
 - [`Content.Server/_WG/Cyborgs/WGAiOverwatchSystem.cs`](WGAiOverwatchSystem.cs)
 - [`Content.Server/_WG/Cyborgs/WGAiRemoteLinkComponent.cs`](WGAiRemoteLinkComponent.cs)
 - [`Content.Server/_WG/Cyborgs/WGAiRemoteLinkSystem.cs`](WGAiRemoteLinkSystem.cs)
+- [`Content.Server/_WG/Cyborgs/WGAiSaveSystem.cs`](WGAiSaveSystem.cs)
+- [`Content.Server/_WG/Cyborgs/WGAiShockSystem.cs`](WGAiShockSystem.cs)
+- [`Content.Server/_WG/Cyborgs/WGAiShockWarningComponent.cs`](WGAiShockWarningComponent.cs)
 - [`Content.Server/_WG/Cyborgs/WGAiSystemsMenuSystem.cs`](WGAiSystemsMenuSystem.cs)
 - [`Content.Server/_WG/Cyborgs/WGBorgAdultDescriptionSystem.cs`](WGBorgAdultDescriptionSystem.cs)
 - [`Content.Server/_WG/Cyborgs/WGBorgDescriptionSystem.cs`](WGBorgDescriptionSystem.cs)
@@ -258,15 +293,21 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
 ### Shared
 
 - [`Content.Shared/_WG/Cyborgs/DroppableBorgModuleSystem.Refresh.cs`](../../../Content.Shared/_WG/Cyborgs/DroppableBorgModuleSystem.Refresh.cs)
+- [`Content.Shared/_WG/Cyborgs/HandPlaceholderSystem.Links.cs`](../../../Content.Shared/_WG/Cyborgs/HandPlaceholderSystem.Links.cs)
 - [`Content.Shared/_WG/Cyborgs/HandPlaceholderSystem.Pickup.cs`](../../../Content.Shared/_WG/Cyborgs/HandPlaceholderSystem.Pickup.cs)
 - [`Content.Shared/_WG/Cyborgs/HandPlaceholderSystem.Update.cs`](../../../Content.Shared/_WG/Cyborgs/HandPlaceholderSystem.Update.cs)
 - [`Content.Shared/_WG/Cyborgs/HumanoidCharacterProfile.CyborgDescription.cs`](../../../Content.Shared/_WG/Cyborgs/HumanoidCharacterProfile.CyborgDescription.cs)
 - [`Content.Shared/_WG/Cyborgs/SharedStationAiSystem.WGBody.cs`](../../../Content.Shared/_WG/Cyborgs/SharedStationAiSystem.WGBody.cs)
 - [`Content.Shared/_WG/Cyborgs/SharedStationAiSystem.WGDoors.cs`](../../../Content.Shared/_WG/Cyborgs/SharedStationAiSystem.WGDoors.cs)
 - [`Content.Shared/_WG/Cyborgs/SharedStationAiSystem.WGEye.cs`](../../../Content.Shared/_WG/Cyborgs/SharedStationAiSystem.WGEye.cs)
+- [`Content.Shared/_WG/Cyborgs/SharedStationAiSystem.WGLoose.cs`](../../../Content.Shared/_WG/Cyborgs/SharedStationAiSystem.WGLoose.cs)
 - [`Content.Shared/_WG/Cyborgs/SharedStationAiSystem.WGReach.cs`](../../../Content.Shared/_WG/Cyborgs/SharedStationAiSystem.WGReach.cs)
+- [`Content.Shared/_WG/Cyborgs/SharedStationAiSystem.WGSight.cs`](../../../Content.Shared/_WG/Cyborgs/SharedStationAiSystem.WGSight.cs)
+- [`Content.Shared/_WG/Cyborgs/StationAiVisionSystem.WGOtherWalls.cs`](../../../Content.Shared/_WG/Cyborgs/StationAiVisionSystem.WGOtherWalls.cs)
 - [`Content.Shared/_WG/Cyborgs/WGAiEyeComponent.cs`](../../../Content.Shared/_WG/Cyborgs/WGAiEyeComponent.cs)
 - [`Content.Shared/_WG/Cyborgs/WGAiHologramActionEvent.cs`](../../../Content.Shared/_WG/Cyborgs/WGAiHologramActionEvent.cs)
+- [`Content.Shared/_WG/Cyborgs/WGAiLeaveEuiState.cs`](../../../Content.Shared/_WG/Cyborgs/WGAiLeaveEuiState.cs)
+- [`Content.Shared/_WG/Cyborgs/WGAiOwnEyeSystem.cs`](../../../Content.Shared/_WG/Cyborgs/WGAiOwnEyeSystem.cs)
 - [`Content.Shared/_WG/Cyborgs/WGAiSystemsUi.cs`](../../../Content.Shared/_WG/Cyborgs/WGAiSystemsUi.cs)
 - [`Content.Shared/_WG/Cyborgs/WGBorgCartridgeSlotSystem.cs`](../../../Content.Shared/_WG/Cyborgs/WGBorgCartridgeSlotSystem.cs)
 - [`Content.Shared/_WG/Cyborgs/WGBorgIdCardComponent.cs`](../../../Content.Shared/_WG/Cyborgs/WGBorgIdCardComponent.cs)
@@ -278,13 +319,15 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
 - [`Content.Shared/_WG/Cyborgs/WGBorgRescueSystem.cs`](../../../Content.Shared/_WG/Cyborgs/WGBorgRescueSystem.cs)
 - [`Content.Shared/_WG/Cyborgs/WGBorgSelfInstallDoAfterEvent.cs`](../../../Content.Shared/_WG/Cyborgs/WGBorgSelfInstallDoAfterEvent.cs)
 - [`Content.Shared/_WG/Cyborgs/WGBorgStackRefillComponent.cs`](../../../Content.Shared/_WG/Cyborgs/WGBorgStackRefillComponent.cs)
-- [`Content.Shared/_WG/Cyborgs/WGLeaveAiCoreActionEvent.cs`](../../../Content.Shared/_WG/Cyborgs/WGLeaveAiCoreActionEvent.cs)
 
 ### Client
 
 - [`Content.Client/_WG/Cyborgs/HumanoidProfileEditor.CyborgDescription.cs`](../../../Content.Client/_WG/Cyborgs/HumanoidProfileEditor.CyborgDescription.cs)
+- [`Content.Client/_WG/Cyborgs/StationAiOverlay.Loose.cs`](../../../Content.Client/_WG/Cyborgs/StationAiOverlay.Loose.cs)
 - [`Content.Client/_WG/Cyborgs/StationAiOverlay.Overwatch.cs`](../../../Content.Client/_WG/Cyborgs/StationAiOverlay.Overwatch.cs)
 - [`Content.Client/_WG/Cyborgs/StationAiSystem.WGDoors.cs`](../../../Content.Client/_WG/Cyborgs/StationAiSystem.WGDoors.cs)
+- [`Content.Client/_WG/Cyborgs/WGAiLeaveEui.cs`](../../../Content.Client/_WG/Cyborgs/WGAiLeaveEui.cs)
+- [`Content.Client/_WG/Cyborgs/WGAiLeaveWindow.cs`](../../../Content.Client/_WG/Cyborgs/WGAiLeaveWindow.cs)
 - [`Content.Client/_WG/Cyborgs/WGAiSpotlightSystem.cs`](../../../Content.Client/_WG/Cyborgs/WGAiSpotlightSystem.cs)
 - [`Content.Client/_WG/Cyborgs/WGAiSystemsBoundUserInterface.cs`](../../../Content.Client/_WG/Cyborgs/WGAiSystemsBoundUserInterface.cs)
 - [`Content.Client/_WG/Cyborgs/WGAiSystemsWindow.cs`](../../../Content.Client/_WG/Cyborgs/WGAiSystemsWindow.cs)
@@ -307,15 +350,21 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/BorgSelfServiceTest.Rigging.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/BorgSelfServiceTest.Rigging.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/BorgShipAccessTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/BorgShipAccessTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/BorgShipPurchaseTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/BorgShipPurchaseTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Cyborgs/BorgSingleCardTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/BorgSingleCardTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/BorgStackRefillTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/BorgStackRefillTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Cyborgs/BuiltBorgCardTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/BuiltBorgCardTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/FactionBorgCardTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/FactionBorgCardTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiBankTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiBankTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiChatRecipientsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiChatRecipientsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiConsoleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiConsoleTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiConsoleTestSystem.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiConsoleTestSystem.cs)
+- [`Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiCoreMoveTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiCoreMoveTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiCoreTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiCoreTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiDoorTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiDoorTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiEyeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiEyeTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiFaultsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiFaultsTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiHelmTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiHelmTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiLeaveTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiLeaveTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiShipCyborgTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiShipCyborgTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiSystemsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiSystemsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiTestHelpers.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/WGAiTestHelpers.cs)
@@ -324,7 +373,6 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
 
 ### Prototypes
 
-- [`Resources/Prototypes/_WG/Cyborgs/ai_actions.yml`](../../../Resources/Prototypes/_WG/Cyborgs/ai_actions.yml)
 - [`Resources/Prototypes/_WG/Cyborgs/ai_holograms.yml`](../../../Resources/Prototypes/_WG/Cyborgs/ai_holograms.yml)
 - [`Resources/Prototypes/_WG/Cyborgs/ai_link_lathe.yml`](../../../Resources/Prototypes/_WG/Cyborgs/ai_link_lathe.yml)
 - [`Resources/Prototypes/_WG/Cyborgs/ai_ship.yml`](../../../Resources/Prototypes/_WG/Cyborgs/ai_ship.yml)
@@ -363,9 +411,14 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
 - [`Content.Client/Lobby/UI/HumanoidProfileEditor.xaml`](../../../Content.Client/Lobby/UI/HumanoidProfileEditor.xaml): opens the description shown while the character plays a cyborg
 - [`Content.Client/Lobby/UI/HumanoidProfileEditor.xaml.cs`](../../../Content.Client/Lobby/UI/HumanoidProfileEditor.xaml.cs): the cyborg description follows the same setting
 - [`Content.Client/Silicons/StationAi/StationAiMenu.xaml.cs`](../../../Content.Client/Silicons/StationAi/StationAiMenu.xaml.cs): another ship's door gives an AI emergency access alone
+- [`Content.Client/Silicons/StationAi/StationAiOverlay.cs`](../../../Content.Client/Silicons/StationAi/StationAiOverlay.cs)
+  - an AI looking out of its core has none of the ship's cameras
+  - off a grid this was a black screen; now it is what is near the core, with static round it
 - [`Content.Server.Database/Model.cs`](../../../Content.Server.Database/Model.cs): what examining the character shows while they play a cyborg; empty for none.
 - [`Content.Server/_CorvaxNext/Silicons/Borgs/AiRemoteControlSystem.cs`](../../_CorvaxNext/Silicons/Borgs/AiRemoteControlSystem.cs)
+  - a core that is loose or without power works nothing
   - a borg the AI already controlled stays reachable off the core's grid
+  - the AI lets go of the helm, or its core goes on flying the ship
   - named first, so what hears the player arrive in the cyborg can tell that an AI drives it
   - lets this AI reconnect once the borg leaves the grid
   - list linked borgs off the core's grid too
@@ -384,6 +437,8 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
   - grants on shared trigger words bypass availability, not entity restrictions
 - [`Content.Server/Database/ServerDbBase.cs`](../../Database/ServerDbBase.cs)
 - [`Content.Server/Ghost/Roles/GhostRoleSystem.cs`](../../Ghost/Roles/GhostRoleSystem.cs): the winner taking the role already removed it, and removing it again logs a warning
+- [`Content.Server/Shuttles/Systems/ShuttleConsoleSystem.cs`](../../Shuttles/Systems/ShuttleConsoleSystem.cs): an AI, which clicks the helm from afar, is told why nothing opens
+- [`Content.Server/Silicons/Borgs/BorgSwitchableTypeSystem.cs`](../../Silicons/Borgs/BorgSwitchableTypeSystem.cs): a second gripper module would bring a second ID card
 - [`Content.Server/Silicons/Borgs/BorgSystem.cs`](../../Silicons/Borgs/BorgSystem.cs)
   - only its own device; one let go from a gripper hand shut the cyborg down mid-drop and cost it the hand
   - the charge changes every tick with the headlight on
@@ -393,9 +448,18 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
   - start on a tool, not on an empty gripper hand
   - a module from an older ship save can hold items it no longer lists
 - [`Content.Server/Silicons/Borgs/BorgSystem.Ui.cs`](../../Silicons/Borgs/BorgSystem.Ui.cs): a cyborg takes its own module out into a gripper hand
-- [`Content.Server/Silicons/StationAi/StationAiSystem.cs`](../../Silicons/StationAi/StationAiSystem.cs): a core whose hologram or eye was deleted no longer breaks every IC message
+- [`Content.Server/Silicons/Laws/SiliconLawSystem.cs`](../../Silicons/Laws/SiliconLawSystem.cs)
+  - the role goes by the body a mind comes into; a cyborg an AI drives is as subverted as that AI
+  - the role comes off with any silicon body, but an AI going out to its cyborg or back keeps it
+- [`Content.Server/Silicons/StationAi/AiVisionWireAction.cs`](../../Silicons/StationAi/AiVisionWireAction.cs)
+  - the wire of a camera that is dark already can be cut too
+  - a mended wire doesn't light up a camera without power
+- [`Content.Server/Silicons/StationAi/StationAiSystem.cs`](../../Silicons/StationAi/StationAiSystem.cs)
+  - a core whose hologram or eye was deleted no longer breaks every IC message
+  - the player is on the brain in the core, or in the cyborg it drives, and never on the core
 - [`Content.Server/Station/Systems/StationSpawningSystem.cs`](../../Station/Systems/StationSpawningSystem.cs): the hat picked in the cyborg's loadout
 - [`Content.Server/Station/Systems/StationSystem.cs`](../../Station/Systems/StationSystem.cs): a client is told which grids share a station
+- [`Content.Server/SurveillanceCamera/Systems/SurveillanceCameraSystem.cs`](../../SurveillanceCamera/Systems/SurveillanceCameraSystem.cs): power coming back doesn't mend a cut wire
 - [`Content.Shared/_Common/Consent/ConsentComponent.cs`](../../../Content.Shared/_Common/Consent/ConsentComponent.cs): never saved with a ship; it is set again when a player takes the body, and the save failed on it
 - [`Content.Shared/_CorvaxNext/Silicons/Borgs/SharedAiRemoteControlSystem.cs`](../../../Content.Shared/_CorvaxNext/Silicons/Borgs/SharedAiRemoteControlSystem.cs)
   - a destroyed core leaves the AI in the borg instead of throwing on the deleted brain
@@ -404,6 +468,7 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
   - the mode switch now runs before the mind transfer
   - a drone being deleted has no place left to drop the eye, and off the core's grid the eye sees nothing
 - [`Content.Shared/_Goobstation/CCVars/CCVars.Goob.cs`](../../../Content.Shared/_Goobstation/CCVars/CCVars.Goob.cs): off, as it always played, since only a change to it is ever read
+- [`Content.Shared/_NF/Interaction/Components/HandPlaceholderComponent.cs`](../../../Content.Shared/_NF/Interaction/Components/HandPlaceholderComponent.cs): the item this stands in for, so that it forgets a deleted placeholder at once. Server only.
 - [`Content.Shared/_NF/Interaction/Systems/HandPlaceholderSystem.cs`](../../../Content.Shared/_NF/Interaction/Systems/HandPlaceholderSystem.cs)
   - for the state check below
   - the server's state says what the hand holds, so a client applying one swaps nothing
@@ -417,6 +482,7 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
   - was the body of OnMapInit
   - kept for the empty hands below
   - a hand for something the module doesn't hand out
+  - the module knows its own ID card
   - a module from an older ship save can lack items or hands, and the loop below threw on it
 - [`Content.Shared/_Shitmed/Surgery/SharedSurgerySystem.cs`](../../../Content.Shared/_Shitmed/Surgery/SharedSurgerySystem.cs): a surgeon who moved or was interrupted isn't trying an invalid surgery
 - [`Content.Shared/Containers/ItemSlot/ItemSlotsSystem.cs`](../../../Content.Shared/Containers/ItemSlot/ItemSlotsSystem.cs)
@@ -425,9 +491,22 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
 - [`Content.Shared/Flash/SharedFlashSystem.cs`](../../../Content.Shared/Flash/SharedFlashSystem.cs): a cyborg's gripper carries flashes to build cyborgs with, not to blind people
 - [`Content.Shared/Mech/EntitySystems/SharedMechSystem.cs`](../../../Content.Shared/Mech/EntitySystems/SharedMechSystem.cs): a cyborg's empty gripper hand counts as freed, but can't be dropped and logged an error
 - [`Content.Shared/Preferences/HumanoidCharacterProfile.cs`](../../../Content.Shared/Preferences/HumanoidCharacterProfile.cs)
+- [`Content.Shared/Roles/SharedRoleSystem.cs`](../../../Content.Shared/Roles/SharedRoleSystem.cs): a subverted silicon's role comes off as its mind leaves, when the mind has no body yet or never gets one
+- [`Content.Shared/Shuttles/Systems/SharedShuttleConsoleSystem.cs`](../../../Content.Shared/Shuttles/Systems/SharedShuttleConsoleSystem.cs)
+  - the state that ends the piloting on a client also takes the pause off and sends the relay
+  - a relay set during the piloting, such as to an AI's new eye, replaces the paused one
+- [`Content.Shared/Silicons/StationAi/SharedStationAiSystem.Airlock.cs`](../../../Content.Shared/Silicons/StationAi/SharedStationAiSystem.Airlock.cs): everyone near the door hears a buzz a second before it is live, and switching it off by then stops it
 - [`Content.Shared/Silicons/StationAi/SharedStationAiSystem.cs`](../../../Content.Shared/Silicons/StationAi/SharedStationAiSystem.cs)
+  - a core that is loose or without power works nothing
+  - an AI looking out of its core sees a few tiles round it, on a ship or off
+  - a hologram clicks as far as it sees; WGSees also holds the lock on the vision's one set of buffers
+  - without an eye the AI looks out of its core, not at a deleted eye
   - a hologram deleted with its grid or drone sends the new eye to the core instead of throwing
+  - a loose core sends no eye out
   - the core hears when its eye is deleted
+  - the AI doesn't go on looking through an eye that is deleted
+  - the eye and the hologram go by the AI's name
+  - put into a core without an eye, the AI looks out of it
   - a cut AI wire also takes away the window an AI has open
 - [`Content.Shared/Silicons/StationAi/SharedStationAiSystem.Held.cs`](../../../Content.Shared/Silicons/StationAi/SharedStationAiSystem.Held.cs)
   - door menu commands are the AI's
@@ -435,6 +514,12 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
   - every change is logged
   - an AI works only what its own ship or station carries
   - another ship's door only opens its menu beside the crewmate the AI is watching
+- [`Content.Shared/Silicons/StationAi/StationAiCoreComponent.cs`](../../../Content.Shared/Silicons/StationAi/StationAiCoreComponent.cs)
+  - not saved, as the eye it is about isn't
+  - not saved; a used ship's core came back with an eye that isn't there and never got one
+- [`Content.Shared/Silicons/StationAi/StationAiVisionSystem.cs`](../../../Content.Shared/Silicons/StationAi/StationAiVisionSystem.cs)
+  - a docked ship's walls block sight too
+  - the circle is measured on the grid; the camera's place in the world put it elsewhere on a moved ship
 - [`Content.Shared/Silicons/StationAi/StationAiWhitelistComponent.cs`](../../../Content.Shared/Silicons/StationAi/StationAiWhitelistComponent.cs): a console that works on other ships or moves money
 - [`Content.Shared/Station/Components/StationMemberComponent.cs`](../../../Content.Shared/Station/Components/StationMemberComponent.cs): a client is told which grids share a station
 - [`Content.Shared/Storage/EntitySystems/DumpableSystem.cs`](../../../Content.Shared/Storage/EntitySystems/DumpableSystem.cs): only a carried container needs a hand, so borgs can dump structures and crates
@@ -460,7 +545,6 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
   - the AI picks its hologram
   - the ship's consoles and alarms in one menu
   - moves the AI's view to the latest alarm
-  - an AI can leave the round
   - the hologram menu
   - the ship systems menu
   - the jetpack module carries its items

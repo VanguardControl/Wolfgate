@@ -1,12 +1,12 @@
 # Being the Ship: a usage guide
 
-A machine body can run a cable from its neck into a ship's helm and work the ship: its doors, bolts, air, lights and loudspeakers,
+A machine person can run a cable from its neck into a ship's helm and work the ship: its doors, bolts, air, lights and loudspeakers,
 through its cameras. The body stays in the chair and can do nothing meanwhile. This page is for players and staff. How it is built is in the
 [module README](../../../Content.Server/_WG/HelmLink/README.md).
 
 ## What you need
 
-- **The right body.** A Synth, an IPC, a Protogen, or a character of any species with the Synthetic biotype.
+- **The right body.** A Synth, an IPC or a Protogen with either biotype, or a character of any other species with the Synthetic biotype.
 - **A ship with a registered owner.** Stations and wrecks take nobody, and neither does a ship with an AI core.
 - **A helm that has power**, and a chair right beside it (diagonal is fine).
 - **The owner's leave**, unless the ship is yours. It lasts until the end of the round.
@@ -51,8 +51,8 @@ A door or an air alarm whose AI wire is cut doesn't answer either.
 |---|---|
 | Synth | Nothing more than its usual draw |
 | IPC | 0.35 charge a second on top of its usual draw |
-| Any species with the Synthetic biotype, Protogens included | The same as an IPC |
-| Protogen of flesh | However it ends, 10 seconds at 70% speed and 50 stamina damage. That alone never knocks it down |
+| Any other species with the Synthetic biotype, Protogens included | The same as an IPC |
+| Synth, IPC or Protogen with the Organic biotype | However it ends, 10 seconds at 70% speed and 50 stamina damage. That alone never knocks it down |
 
 ## How it ends
 
@@ -104,7 +104,7 @@ leaves their body, and ghosting ends the link.
 | Driving cyborgs | No | Yes, from its remote devices list |
 | Sight | Ship's cameras, and 7 tiles round the helm | Ship's cameras, 7 tiles round its core, and alarms that move its view |
 | What it costs | The cost above, and a helpless body to guard | 50 hours of play for the job, and a ship with an AI core. No upkeep |
-| Who can stop it | Anyone in reach, by pulling the cable | Whoever destroys or unbolts the core (2,800 health), or cuts the AI wires one machine at a time |
+| Who can stop it | Anyone in reach, by pulling the cable | Whoever destroys or unwrenches the core (2,800 health), or cuts the AI wires one machine at a time |
 
 A Ship AI does far more. Plugging in is for a ship that has none: any crew with a machine person aboard gets someone to watch the doors and
 the air. It costs one crew member's hands while it lasts, and it is easy to end.

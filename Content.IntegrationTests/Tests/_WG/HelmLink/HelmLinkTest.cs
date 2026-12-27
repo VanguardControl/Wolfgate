@@ -16,6 +16,8 @@ using Content.Shared._WG.ShipAccess;
 using Content.Shared.Access;
 using Content.Shared.Access.Systems;
 using Content.Shared.ActionBlocker;
+using Content.Shared.Administration;
+using Content.Shared.Bed.Sleep;
 using Content.Shared.APC;
 using Content.Shared.Buckle;
 using Content.Shared.Damage;
@@ -26,6 +28,7 @@ using Content.Shared.FixedPoint;
 using Content.Shared.Humanoid.Prototypes;
 using Content.Shared.Interaction;
 using Content.Shared.Movement.Components;
+using Content.Shared.Movement.Systems;
 using Content.Shared.Silicons.StationAi;
 using Content.Shared.StationAi;
 using Content.Shared.Stunnable;
@@ -33,6 +36,7 @@ using Content.Shared.Verbs;
 using Content.Shared.Wires;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
+using Robust.Shared.Maths;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.UnitTesting.Pool;
@@ -96,7 +100,8 @@ public sealed class HelmLinkTest : WolfmedGameTest
     }
 
     /// <summary>A body in a chair at the helm of someone else's ship, both with players.</summary>
-    private async Task StartAtHelm(string prototype)
+    /// <param name="organic">The species of the body, for one that is made flesh first.</param>
+    private async Task StartAtHelm(string prototype, string? organic = null)
     {
         Map = await CreateTestMap();
         await Server.WaitPost(() =>
@@ -104,6 +109,8 @@ public sealed class HelmLinkTest : WolfmedGameTest
             SlimeTestKit.LayFloor(SEntMan, Map);
             Pilot = SlimeTestKit.PlaceBody(SEntMan, Map, prototype);
             _owner = SlimeTestKit.PlaceBody(SEntMan, Map, "MobHuman", -1f);
+            if (organic != null)
+                Convert(Pilot, organic, WGBiotype.Organic);
         });
         await RunSeconds(1.5f);
 
@@ -123,9 +130,14 @@ public sealed class HelmLinkTest : WolfmedGameTest
         await RunSeconds(1);
     }
 
-    private async Task StartLinked(string prototype = Synth)
+    private void Convert(EntityUid body, string species, WGBiotype biotype)
     {
-        await StartAtHelm(prototype);
+        SEntMan.System<SharedWGBiotypeSystem>().Apply(body, biotype, SProtoMan.Index<SpeciesPrototype>(species));
+    }
+
+    private async Task StartLinked(string prototype = Synth, string? organic = null)
+    {
+        await StartAtHelm(prototype, organic);
         await Server.WaitAssertion(() =>
         {
             Assert.That(OffersPlug(), Is.True, "the helm offers no plug.");
@@ -166,11 +178,13 @@ public sealed class HelmLinkTest : WolfmedGameTest
         });
     }
 
-    /// <summary>A Protogen of flesh has no cell to pay from. It comes back slow and winded, and on its feet.</summary>
-    [Test]
-    public async Task ProtogenComesBackDazedTest()
+    /// <summary>A body of flesh has no cell to pay from. It comes back slow and winded, and on its feet.</summary>
+    [TestCase("MobProtogen", null)]
+    [TestCase("MobSynth", "Synth")]
+    [TestCase("MobIPC", "IPC")]
+    public async Task FleshComesBackDazedTest(string prototype, string? organic)
     {
-        await StartLinked("MobProtogen");
+        await StartLinked(prototype, organic);
         await Server.WaitAssertion(() =>
         {
             Links.Unplug(Link, WGHelmEnd.Returned);
@@ -211,6 +225,37 @@ public sealed class HelmLinkTest : WolfmedGameTest
         });
     }
 
+    /// <summary>The port and its price follow the body each time that changes.</summary>
+    [Test]
+    public async Task ConversionChangesThePriceTest()
+    {
+        Map = await CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            foreach (var species in new[] { "IPC", "Synth", "Protogen", "Human" })
+            {
+                var body = Here(SProtoMan.Index<SpeciesPrototype>(species).Prototype);
+                foreach (var biotype in new[] { WGBiotype.Synthetic, WGBiotype.Organic, WGBiotype.Synthetic, WGBiotype.Organic })
+                {
+                    Convert(body, species, biotype);
+                    var what = $"{species}, {biotype}";
+                    if (!SEntMan.TryGetComponent(body, out WGHelmPortComponent? port))
+                    {
+                        Assert.That((species, biotype), Is.EqualTo(("Human", WGBiotype.Organic)), $"no port: {what}");
+                        continue;
+                    }
+
+                    Assert.That(species != "Human" || biotype == WGBiotype.Synthetic, Is.True, "a Human of flesh kept the port.");
+                    var flesh = biotype == WGBiotype.Organic;
+                    Assert.That(port.Daze, Is.EqualTo(TimeSpan.FromSeconds(flesh ? 10 : 0)), what);
+                    Assert.That(port.DazeStamina, Is.EqualTo(flesh ? 50f : 0f), what);
+                    if (flesh)
+                        Assert.That(port.Draw, Is.Zero, $"flesh pays in charge: {what}");
+                }
+            }
+        });
+    }
+
     private void AssertBack()
     {
         Assert.That(Linked, Is.False, "it is still the ship.");
@@ -242,6 +287,74 @@ public sealed class HelmLinkTest : WolfmedGameTest
         });
         await RunSeconds(1);
         await Server.WaitAssertion(() => Assert.That(SEntMan.EntityExists(eye), Is.False));
+    }
+
+    /// <summary>The movement keys move the view and not the body, which its seat holds.</summary>
+    [Test]
+    public async Task ViewMovesTest()
+    {
+        await StartLinked();
+        var seat = Vector2.Zero;
+        await Server.WaitPost(() => seat = SEntMan.GetComponent<TransformComponent>(Pilot).LocalPosition);
+        Assert.That(await PushView(), Is.GreaterThan(0.5f), "the view doesn't move.");
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.System<ActionBlockerSystem>().CanMove(Pilot), Is.False, "the body can walk.");
+            Assert.That(SEntMan.GetComponent<TransformComponent>(Pilot).LocalPosition, Is.EqualTo(seat), "the body left its seat.");
+        });
+    }
+
+    /// <summary>What stops the mind, and not only the legs, stops the view too.</summary>
+    [Test]
+    public async Task ViewStopsTest([Values("stunned", "asleep", "frozen")] string how)
+    {
+        await StartLinked();
+        await Server.WaitPost(() =>
+        {
+            switch (how)
+            {
+                case "stunned":
+                    SEntMan.System<SharedStunSystem>().TryStun(Pilot, TimeSpan.FromSeconds(10), true);
+                    break;
+                case "asleep":
+                    SEntMan.EnsureComponent<SleepingComponent>(Pilot);
+                    break;
+                case "frozen":
+                    SEntMan.EnsureComponent<AdminFrozenComponent>(Pilot);
+                    break;
+            }
+        });
+        Assert.That(await PushView(), Is.LessThan(0.1f), "the view moves.");
+    }
+
+    /// <summary>Holds a movement key on the view for half a second, and says how far that took it.</summary>
+    private async Task<float> PushView()
+    {
+        EntityUid eye = default;
+        var start = Vector2.Zero;
+        await Server.WaitPost(() =>
+        {
+            eye = Link.Comp.Eye;
+            start = SEntMan.GetComponent<TransformComponent>(eye).LocalPosition;
+        });
+
+        // The first tick hands the body's state to the view, as in play.
+        await RunTicksSync(2);
+        await Server.WaitPost(() => Hold(true));
+        await RunSeconds(0.5f);
+        var moved = 0f;
+        await Server.WaitPost(() =>
+        {
+            if (!SEntMan.EntityExists(eye))
+                return; // the link ended, as it does within a second of falling asleep
+
+            Hold(false);
+            moved = (SEntMan.GetComponent<TransformComponent>(eye).LocalPosition - start).Length();
+        });
+        return moved;
+
+        void Hold(bool held) => SEntMan.System<SharedMoverController>()
+            .SetVelocityDirection((eye, SEntMan.GetComponent<InputMoverComponent>(eye)), Direction.North, 0, held);
     }
 
     /// <summary>It bolts a door its own card opens, and no other. One the owner sealed stays shut.</summary>
