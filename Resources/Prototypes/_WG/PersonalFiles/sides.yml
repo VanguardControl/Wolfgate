@@ -1,0 +1,89 @@
+# Who keeps copies of whom, and whose card opens which part. One set of a part's levels is enough; its jobs need the
+# side's crew access as well. No side has an access level for its medics, so those parts go by job.
+
+- type: wgFileSide
+  id: WGFileSideFederation
+  name: wg-file-side-federation
+  companies: [ TSF, TSFHighComm, TSFCivilian ]
+  reckoning: WGReckoningUnitedNations
+  crew: [ Tsfmc ]
+  order: 0
+  access:
+    Personnel:
+      levels: [ [ TsfmcCaptain ], [ TsfmcColonel ] ]
+      jobs: [ PublicAffairsLiaison ]
+    Medical:
+      levels: [ [ TsfmcColonel ] ]
+      jobs: [ Brigmedic ]
+    Security:
+      levels: [ [ TsfmcArmory ], [ TsfmcCaptain ], [ TsfmcColonel ] ]
+      jobs: [ NFDetective, Deputy ]
+
+- type: wgFileSide
+  id: WGFileSideDynasty
+  name: wg-file-side-dynasty
+  companies: [ PDV, PDVHighComm, PDVCivilian ]
+  reckoning: WGReckoningDynasty
+  crew: [ PDV ]
+  order: 1
+  access:
+    Personnel:
+      levels: [ [ PDVCommand ], [ GrandVizier ] ]
+    Medical:
+      levels: [ [ GrandVizier ] ]
+      jobs: [ WGPdvJarrah ]
+    Security:
+      levels: [ [ PDVCommand ], [ GrandVizier ] ]
+      jobs: [ PDVInfiltrator ]
+
+# The Union has no medic, so its sergeants look after the medical files.
+- type: wgFileSide
+  id: WGFileSideUnion
+  name: wg-file-side-union
+  companies: [ USSP ]
+  reckoning: WGReckoningUnion
+  crew: [ USSP ]
+  order: 2
+  access:
+    Personnel:
+      levels: [ [ USSPCommand ] ]
+    Medical:
+      levels: [ [ USSPHigh ], [ USSPCommand ] ]
+    Security:
+      levels: [ [ USSPHigh ], [ USSPCommand ] ]
+
+- type: wgFileSide
+  id: WGFileSideAstraeus
+  name: wg-file-side-astraeus
+  companies: [ WGAsf ]
+  reckoning: WGReckoningAstraeus
+  crew: [ WGAsf ]
+  order: 3
+  access:
+    Personnel:
+      levels: [ [ WGAsfCommand ] ]
+    Medical:
+      levels: [ [ WGAsfCommand ] ]
+      jobs: [ WGAsfFieldResearcher ]
+    Security:
+      levels: [ [ WGAsfSecurity ], [ WGAsfCommand ] ]
+
+# Everyone without a side of their own is filed here: Vagrants, Mercenaries, the Mieyo and the Viper Group, and the
+# Underground, whose members the station takes for Vagrants.
+- type: wgFileSide
+  id: WGFileSideCaelestinus
+  name: wg-file-side-caelestinus
+  companies: [ Colonial, MD, WGJudges ]
+  fallback: true
+  reckoning: WGReckoningCivil
+  crew: [ Caelestinus ]
+  order: 4
+  access:
+    Personnel:
+      levels: [ [ CaelestinusCommand ] ]
+    Medical:
+      levels: [ [ CaelestinusCommand ] ]
+      jobs: [ MdMedic, DirectorOfCare ]
+    # The Judges and the Overseer, as on the criminal records console. The service staff lack Mercenary.
+    Security:
+      levels: [ [ Caelestinus, Mercenary ], [ CaelestinusCommand ] ]

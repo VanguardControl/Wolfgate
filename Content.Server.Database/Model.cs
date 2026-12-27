@@ -87,6 +87,10 @@ namespace Content.Server.Database
         // WOLFGATE END
         public DbSet<WolfgateShipCommandPreset> WolfgateShipCommandPreset { get; set; } = null!; // WOLFGATE(ShipCommand): players' ship presets
         public DbSet<WolfgateNanoChatNumber> WolfgateNanoChatNumber { get; set; } = null!; // WOLFGATE(NanoChat): each character's number
+        // WOLFGATE(PersonalFiles) START: what is on file about a character, and what others wrote in it
+        public DbSet<WolfgatePersonalFile> WolfgatePersonalFile { get; set; } = null!;
+        public DbSet<WolfgatePersonalFileEntry> WolfgatePersonalFileEntry { get; set; } = null!;
+        // WOLFGATE END
         public DbSet<WolfgatePainting> WolfgatePainting { get; set; } = null!; // WOLFGATE(Paintings): the art catalogue
         public DbSet<WolfgatePowderCreation> WolfgatePowderCreation { get; set; } = null!; // WOLFGATE(PowderToy): creations in the shared gallery
         public DbSet<WolfgatePowderLike> WolfgatePowderLike { get; set; } = null!; // WOLFGATE(PowderToy): each player's +1s
@@ -697,6 +701,20 @@ namespace Content.Server.Database
             modelBuilder.Entity<WolfgateChronicleEntry>()
                 .HasIndex(e => new { e.ProfileId, e.RoundId })
                 .IsUnique();
+            // WOLFGATE END
+
+            // WOLFGATE(PersonalFiles) START: one file for a character, which goes with the character and takes its entries along
+            modelBuilder.Entity<WolfgatePersonalFile>()
+                .HasOne(f => f.Profile)
+                .WithOne()
+                .HasForeignKey<WolfgatePersonalFile>(f => f.ProfileId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<WolfgatePersonalFileEntry>()
+                .HasOne(e => e.Profile)
+                .WithMany()
+                .HasForeignKey(e => e.ProfileId)
+                .OnDelete(DeleteBehavior.Cascade);
             // WOLFGATE END
 
             // WOLFGATE(PowderToy) START: each creation once, and one +1 from a player, which goes with the creation
@@ -2813,6 +2831,91 @@ namespace Content.Server.Database
         /// <summary>The names people signed it with, one to a line.</summary>
         [Required, MaxLength(700)]
         public string Signatures { get; set; } = "";
+    }
+    // WOLFGATE END
+
+    // WOLFGATE(PersonalFiles) START: what is on file about a character, and what others wrote in it
+    /// <summary>What a player wrote for a character's file. A character without a row has an empty one.</summary>
+    public class WolfgatePersonalFile
+    {
+        [Key]
+        public int ProfileId { get; set; }
+        public Profile Profile { get; set; } = null!;
+
+        /// <summary>The free text of each part.</summary>
+        [Required]
+        public string Personnel { get; set; } = "";
+
+        [Required]
+        public string Medical { get; set; } = "";
+
+        [Required]
+        public string Security { get; set; } = "";
+
+        /// <summary>For the player and staff only.</summary>
+        [Required]
+        public string PrivateNotes { get; set; } = "";
+
+        /// <summary>JSON: each answer by the ID of its prompt.</summary>
+        [Required]
+        public string Answers { get; set; } = "";
+
+        /// <summary>JSON: what the file says about each fact the game knows.</summary>
+        [Required]
+        public string Facts { get; set; } = "";
+
+        /// <summary>JSON: the sides with a copy besides the character's own.</summary>
+        [Required]
+        public string Sides { get; set; } = "";
+
+        /// <summary>JSON: what the emergency card shows.</summary>
+        [Required]
+        public string Card { get; set; } = "";
+
+        /// <summary>Staff took away the player's right to write files.</summary>
+        public bool Locked { get; set; }
+
+        public DateTime UpdatedAt { get; set; }
+    }
+
+    /// <summary>Something another character wrote in a file during a round.</summary>
+    public class WolfgatePersonalFileEntry
+    {
+        [Key]
+        public int Id { get; set; }
+
+        public int ProfileId { get; set; }
+        public Profile Profile { get; set; } = null!;
+
+        public int RoundId { get; set; }
+
+        /// <summary>WGFileEntryKind.</summary>
+        public int Kind { get; set; }
+
+        /// <summary>The side whose copy it was written in.</summary>
+        [Required, MaxLength(64)]
+        public string Side { get; set; } = "";
+
+        [Required, MaxLength(1000)]
+        public string Text { get; set; } = "";
+
+        /// <summary>Whoever signed it, as their ID card said.</summary>
+        [Required, MaxLength(128)]
+        public string AuthorName { get; set; } = "";
+
+        [Required, MaxLength(128)]
+        public string AuthorTitle { get; set; } = "";
+
+        /// <summary>The account that wrote it, for staff.</summary>
+        public Guid? AuthorUserId { get; set; }
+
+        public DateTime Time { get; set; }
+
+        /// <summary>WGFileEntryState.</summary>
+        public int State { get; set; }
+
+        /// <summary>It was forged, and is never offered to the player to keep.</summary>
+        public bool Forged { get; set; }
     }
     // WOLFGATE END
 

@@ -47,8 +47,8 @@ public sealed class RollbackCoverageTest
 
         // What players made or wrote. Losing it would be worse than keeping it.
         "wolfgate_body_rig", "wolfgate_body_rig_entry", "wolfgate_chronicle_entry", "wolfgate_custom_marking",
-        "wolfgate_custom_marking_art", "wolfgate_painting", "wolfgate_photo", "wolfgate_photo_album",
-        "wolfgate_powder_creation", "wolfgate_powder_like",
+        "wolfgate_custom_marking_art", "wolfgate_painting", "wolfgate_personal_file", "wolfgate_personal_file_entry",
+        "wolfgate_photo", "wolfgate_photo_album", "wolfgate_powder_creation", "wolfgate_powder_like",
 
         // Feedback, guidebook, mentors, applications and scores.
         "wolfgate_census", "wolfgate_census_response", "wolfgate_company_application", "wolfgate_feedback_report",
