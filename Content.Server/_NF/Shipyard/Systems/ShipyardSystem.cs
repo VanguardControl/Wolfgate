@@ -398,9 +398,11 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
             return false;
 
         var shuttle = shuttleDeed.ShuttleUid;
-        if (shuttle != null
-             && _station.GetOwningStation(shuttle.Value) is { Valid: true } shuttleStation)
+        // WOLFGATE(Shipyard) START: a ship without a station, such as some used ones, is renamed as well
+        if (shuttle != null && !TerminatingOrDeleted(shuttle.Value))
         {
+            var station = _station.GetOwningStation(shuttle.Value);
+            // WOLFGATE END
             // Update the primary deed
             shuttleDeed.ShuttleName = newName;
             shuttleDeed.ShuttleNameSuffix = newSuffix;
@@ -424,9 +426,14 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
             }
 
             var fullName = GetFullName(shuttleDeed);
-            _station.RenameStation(shuttleStation, fullName, loud: false);
             _metaData.SetEntityName(shuttle.Value, fullName);
-            _metaData.SetEntityName(shuttleStation, fullName);
+            // WOLFGATE(Shipyard) START: only a ship that has a station
+            if (station is { Valid: true } shuttleStation)
+            {
+                _station.RenameStation(shuttleStation, fullName, loud: false);
+                _metaData.SetEntityName(shuttleStation, fullName);
+            }
+            // WOLFGATE END
         }
         else
         {

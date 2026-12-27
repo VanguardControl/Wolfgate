@@ -125,6 +125,7 @@ Upstream does the same since its refactor (space-station-14#46239 by AndrewFenri
 - [`Content.IntegrationTests/Tests/_WG/LiveFixes/WGLoopExceptionTest.cs`](../../../Content.IntegrationTests/Tests/_WG/LiveFixes/WGLoopExceptionTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/LiveFixes/WGOrphanSolutionSweepTest.cs`](../../../Content.IntegrationTests/Tests/_WG/LiveFixes/WGOrphanSolutionSweepTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/LiveFixes/WGPolymorphInventoryTest.cs`](../../../Content.IntegrationTests/Tests/_WG/LiveFixes/WGPolymorphInventoryTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/LiveFixes/WGRadioRigTest.cs`](../../../Content.IntegrationTests/Tests/_WG/LiveFixes/WGRadioRigTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/LiveFixes/WGReactionLoopTest.cs`](../../../Content.IntegrationTests/Tests/_WG/LiveFixes/WGReactionLoopTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/LiveFixes/WGSavedReferenceTest.cs`](../../../Content.IntegrationTests/Tests/_WG/LiveFixes/WGSavedReferenceTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/LiveFixes/WGSlipCleanupTest.cs`](../../../Content.IntegrationTests/Tests/_WG/LiveFixes/WGSlipCleanupTest.cs)
