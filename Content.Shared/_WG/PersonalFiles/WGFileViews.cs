@@ -108,7 +108,7 @@ public static class WGFileViews
     /// <summary>The answer to a prompt: the player's, else the character's languages where the prompt is about them.</summary>
     public static string Answer(WGFileSubject subject, WGPersonalFileData written, WGFilePromptPrototype prompt)
     {
-        return written.Answers.GetValueOrDefault(prompt.ID) ?? (prompt.Languages ? subject.Languages : string.Empty);
+        return written.Answers.TryGetValue(prompt.ID, out var answer) ? answer : prompt.Languages ? subject.Languages : string.Empty;
     }
 
     /// <summary>

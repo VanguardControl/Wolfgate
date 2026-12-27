@@ -27,8 +27,9 @@ public sealed class WGFileFiller
             if (prompt.Languages)
                 continue;
 
-            var now = file.Answers.GetValueOrDefault(prompt.ID);
-            if (now != null && _filled.GetValueOrDefault(prompt.ID) != now)
+            var id = new ProtoId<WGFilePromptPrototype>(prompt.ID);
+            var now = file.Answers.GetValueOrDefault(id);
+            if (now != null && _filled.GetValueOrDefault(id) != now)
                 continue;
 
             var suggestions = prompt.SuggestionsFor(background);
@@ -39,8 +40,8 @@ public sealed class WGFileFiller
                 continue;
 
             var picked = random.Pick(suggestions);
-            _filled[prompt.ID] = picked;
-            file.Answers[prompt.ID] = picked;
+            _filled[id] = picked;
+            file.Answers[id] = picked;
             changed = true;
         }
 

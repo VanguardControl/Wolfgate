@@ -387,7 +387,7 @@ public sealed partial class WGPersonalFileEditor : BoxContainer
     {
         foreach (var field in _prompts)
         {
-            field.Show(File.Answers.GetValueOrDefault(field.Prompt.ID) ?? (field.Prompt.Languages ? _languages : string.Empty));
+            field.Show(File.Answers.TryGetValue(field.Prompt.ID, out var answer) ? answer : field.Prompt.Languages ? _languages : string.Empty);
         }
     }
 

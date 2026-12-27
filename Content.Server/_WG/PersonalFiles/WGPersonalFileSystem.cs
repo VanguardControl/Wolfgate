@@ -256,8 +256,8 @@ public sealed partial class WGPersonalFileSystem : EntitySystem
     /// <summary>Puts the sides that hold what the player wrote in the public entry.</summary>
     private void ShowHolders(WGRoundFile file)
     {
-        var holders = WGFileSidePrototype.All(_proto).Where(side => file.Copies.GetValueOrDefault(side.ID)?.Written != null)
-            .Select(side => new ProtoId<WGFileSidePrototype>(side.ID)).ToList();
+        var holders = WGFileSidePrototype.All(_proto).Select(side => new ProtoId<WGFileSidePrototype>(side.ID))
+            .Where(side => file.Copies.GetValueOrDefault(side)?.Written != null).ToList();
         file.Subject.Public = file.Public with { FiledWith = holders };
     }
 
