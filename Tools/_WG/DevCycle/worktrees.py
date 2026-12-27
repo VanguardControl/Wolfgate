@@ -13,10 +13,14 @@ submodule, and nothing has touched it for a day.
 
 Needs the GitHub CLI (gh). A removed worktree's build output goes with it; its branch and its commits stay.
 
-Nothing is ever removed by force. Git itself refuses a worktree that has gained a file since it was checked, and
-this asks it to look past any setting that hides files. A worktree with a checked-out submodule is kept: the
-submodule's stashes and local branches live inside the worktree's own git folder and would go with it. Remove
-such a worktree by hand once the submodule holds nothing of its own.
+Nothing is ever removed by force. A worktree is first moved aside to <its folder>.removing: no session that knows
+it by its path can write to it there, and one that is still in use fails to move and is kept. It is looked at
+there for the last time and put back if anything has appeared in it. Git itself refuses a worktree with a modified
+or untracked file, and this asks it to look past any setting that hides files.
+
+A worktree with a checked-out submodule is kept: the submodule's stashes and local branches live inside the
+worktree's own git folder and would go with it. Remove such a worktree by hand once the submodule holds nothing
+of its own.
 """
 from __future__ import annotations
 
@@ -142,13 +146,31 @@ def reason_to_keep(tree: Worktree, current: Path, main: Path, idle_hours: float)
 
 def remove(tree: Worktree) -> str:
     """Removes a clean worktree, never by force; returns why it was kept, or nothing."""
-    # Looked at again now: another session may have written to it since the list was made.
-    count_dirty(tree)
-    if tree.dirty:
-        return "files appeared in it since it was listed" if tree.dirty > 0 else "git status failed"
-    # Git checks once more as it removes, and refuses a worktree with modified or untracked files.
-    code, out = run("git", *SEE_ALL, "worktree", "remove", str(tree.path))
-    return "" if code == 0 else out.strip().splitlines()[-1]
+    # Taken out of reach first. Once it is moved aside, a session that knows the worktree by its path can no longer
+    # write to it, and a folder some process is still inside can't be moved at all. Only then is it looked at for
+    # the last time, so nothing can be written between that look and the removal.
+    aside = tree.path.with_name(tree.path.name + ".removing")
+    if aside.exists():
+        return f"{aside} is in the way"
+    code, out = run("git", "worktree", "move", str(tree.path), str(aside))
+    if code != 0:
+        return "in use, or it could not be moved aside: " + last_line(out)
+    moved = Worktree(aside)
+    count_dirty(moved)
+    if moved.dirty:
+        why = "files appeared in it since it was listed" if moved.dirty > 0 else "git status failed"
+    else:
+        # Git checks once more as it removes, and refuses a worktree with modified or untracked files.
+        code, out = run("git", *SEE_ALL, "worktree", "remove", str(aside))
+        if code == 0:
+            return ""
+        why = last_line(out)
+    code, out = run("git", "worktree", "move", str(aside), str(tree.path))
+    return why if code == 0 else f"{why}; it could not be moved back and is now at {aside}"
+
+
+def last_line(out: str) -> str:
+    return (out.strip().splitlines() or ["git gave no message"])[-1]
 
 
 def main() -> int:
