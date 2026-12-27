@@ -188,7 +188,7 @@ public sealed class WGWithinReachWindow : BaseWindow
         };
 
         _room = new Label { VerticalAlignment = VAlignment.Center, StyleClasses = { WGReachRowControl.StyleClassSmall } };
-        Target = new OptionButton { VerticalAlignment = VAlignment.Center, MaxWidth = 170 };
+        Target = new OptionButton { VerticalAlignment = VAlignment.Center, MaxWidth = 220 };
         Target.OnItemSelected += args =>
         {
             Target.SelectId(args.Id);
