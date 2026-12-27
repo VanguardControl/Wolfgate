@@ -22,10 +22,12 @@ namespace Content.IntegrationTests.Tests._WG.ProfileSaves;
 public sealed class PendingPaymentTest
 {
     private const int Slot = 0;
-    private const int Start = 10000;
+    private const int Start = 2000000;
     private const int Paid = 1000;
+    private const int Banked = 300;
     private const string Flag = "WGPendingPaymentTest";
     private static readonly ProtoId<WGAugmentPrototype> Eyes = "WGAugmentCyberEyes";
+    private static readonly ProtoId<WGAugmentPrototype> Implant = "WGAugmentOpticalCamo";
     private static readonly ProtoId<WGAugmentPrototype> Leg = "WGAugmentCyberLeftLeg";
 
     public enum Change
@@ -39,7 +41,20 @@ public sealed class PendingPaymentTest
         /// <summary>The body is saved without the leg it lost.</summary>
         Body,
 
+        /// <summary>The same, and an implant was bought in the creator just before.</summary>
+        Bought,
+
+        /// <summary>The same, and the eyes were sold in the creator just before.</summary>
+        Sold,
+
         Flag,
+
+        /// <summary>Money for or from a player who may be away, from a profile read before the payment.</summary>
+        Deposit,
+        Withdrawal,
+
+        /// <summary>A withdrawal the balance covered only before the payment.</summary>
+        TooMuch,
     }
 
     [TestCase(Change.Stolen, true)]
@@ -48,7 +63,15 @@ public sealed class PendingPaymentTest
     [TestCase(Change.Forfeit, false)]
     [TestCase(Change.Body, true)]
     [TestCase(Change.Body, false)]
+    [TestCase(Change.Bought, true)]
+    [TestCase(Change.Sold, true)]
     [TestCase(Change.Flag, true)]
+    [TestCase(Change.Deposit, true)]
+    [TestCase(Change.Deposit, false)]
+    [TestCase(Change.Withdrawal, true)]
+    [TestCase(Change.Withdrawal, false)]
+    [TestCase(Change.TooMuch, true)]
+    [TestCase(Change.TooMuch, false)]
     public async Task PaymentIsKeptTest(Change change, bool online)
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
@@ -89,8 +112,17 @@ public sealed class PendingPaymentTest
             entMan.EventBus.RaiseLocalEvent(mob, ref ev);
         });
 
+        var before = online ? prefs.GetPreferences(user) : (await db.GetPlayerPreferencesAsync(user, default))!;
+        var known = (HumanoidCharacterProfile) before.Characters[Slot];
+        var price = server.ProtoMan.Index(Implant).Price;
+        var refund = WGAugmentRules.Refund(server.ProtoMan.Index(Eyes));
+        Assert.That(price, Is.GreaterThan(0).And.LessThan(Start - Paid));
+        Assert.That(refund, Is.GreaterThan(0));
+
         Task<bool> payment = default!;
         var changed = Task.CompletedTask;
+        var edited = Task.CompletedTask;
+        int? told = null;
         await server.WaitAssertion(() =>
         {
             // The payment waits behind this in the player's saves.
@@ -100,7 +132,8 @@ public sealed class PendingPaymentTest
             _ = writes.Run(user, () => release.Task);
             try
             {
-                payment = server.System<BankSystem>().PayVipers([new WGVgPayment(user, Slot, -Paid, Start), new WGVgPayment(other, Slot, Paid, 0)], true);
+                var bank = server.System<BankSystem>();
+                payment = bank.PayVipers([new WGVgPayment(user, Slot, -Paid, Start), new WGVgPayment(other, Slot, Paid, 0)], true);
                 var played = new WGAugmentSystem.PlayedCharacter(Slot, EntityUid.Invalid, mob, new(both), new HashSet<WGAugmentPick>());
                 switch (change)
                 {
@@ -112,6 +145,26 @@ public sealed class PendingPaymentTest
                         break;
                     case Change.Body:
                         changed = augments.SaveBody(user, played, mob)!;
+                        break;
+                    case Change.Bought:
+                        edited = prefs.SetProfile(user, Slot, known.WithAugmentImplants([new WGAugmentPick(Implant)]), authoritative: false);
+                        changed = augments.SaveBody(user, played, mob)!;
+                        break;
+                    case Change.Sold:
+                        edited = prefs.SetProfile(user, Slot,
+                            known.WithAugments(new Dictionary<WGAugmentPlace, WGAugmentChoice> { [WGAugmentSlot.LeftLeg] = both[WGAugmentSlot.LeftLeg] })
+                                .WithAugmentSales([Eyes]),
+                            authoritative: false);
+                        changed = augments.SaveBody(user, played, mob)!;
+                        break;
+                    case Change.Deposit:
+                        changed = bank.TryBankDepositOffline(user, before, known, Banked, balance => told = balance);
+                        break;
+                    case Change.Withdrawal:
+                        changed = bank.TryBankWithdrawOffline(user, before, known, Banked, balance => told = balance);
+                        break;
+                    case Change.TooMuch:
+                        changed = bank.TryBankWithdrawOffline(user, before, known, Start, balance => told = balance);
                         break;
                     case Change.Flag:
                         Assert.That(server.System<PersistentProfileSystem>().WgAddFlag(user, Slot, profile.Name, Flag));
@@ -127,26 +180,42 @@ public sealed class PendingPaymentTest
                 release.SetResult();
             }
         });
-        await PoolManager.WaitUntil(server, () => payment.IsCompleted && changed.IsCompleted, maxTicks: 300);
+        await PoolManager.WaitUntil(server, () => payment.IsCompleted && edited.IsCompleted && changed.IsCompleted, maxTicks: 300);
         await pair.RunTicksSync(10);
         Assert.That(await payment, Is.True);
+        await edited;
         await changed;
+        if (changed is Task<bool> banked)
+            Assert.That(await banked, Is.EqualTo(change != Change.TooMuch));
 
         var stored = (HumanoidCharacterProfile) (await db.GetPlayerPreferencesAsync(user, default))!.Characters[Slot];
+        var balance = Start - Paid + change switch
+        {
+            Change.Bought => -price,
+            Change.Sold => refund,
+            Change.Deposit => Banked,
+            Change.Withdrawal => -Banked,
+            _ => 0,
+        };
         Assert.Multiple(() =>
         {
-            Assert.That(stored.BankBalance, Is.EqualTo(Start - Paid), "The payment was undone.");
+            Assert.That(stored.BankBalance, Is.EqualTo(balance), "The payment was undone, or the change was booked wrong.");
+            Assert.That(told, Is.EqualTo(change is Change.Deposit or Change.Withdrawal ? balance : (int?) null));
+            if (change == Change.Bought)
+                Assert.That(stored.AugmentImplants, Is.EquivalentTo(new[] { new WGAugmentPick(Implant) }));
             Assert.That(stored.AugmentUnlocks, Is.EquivalentTo(change switch
             {
                 Change.Stolen => new[] { Leg },
                 Change.Forfeit => Array.Empty<ProtoId<WGAugmentPrototype>>(),
                 Change.Body => new[] { Eyes },
+                Change.Bought => new[] { Eyes, Implant },
+                Change.Sold => Array.Empty<ProtoId<WGAugmentPrototype>>(),
                 _ => new[] { Leg, Eyes },
             }));
             if (change == Change.Flag)
                 Assert.That(stored.Flags, Does.Contain(Flag));
             if (online)
-                Assert.That(((HumanoidCharacterProfile) prefs.GetPreferences(user).Characters[Slot]).BankBalance, Is.EqualTo(Start - Paid));
+                Assert.That(((HumanoidCharacterProfile) prefs.GetPreferences(user).Characters[Slot]).BankBalance, Is.EqualTo(balance));
         });
 
         await server.WaitPost(() => entMan.DeleteEntity(mob));

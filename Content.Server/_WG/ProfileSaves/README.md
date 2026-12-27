@@ -9,7 +9,8 @@ character selections one at a time in the order they were asked for, from `Serve
 
 A server change to a character goes through `IServerPreferencesManager.EditProfile`. `SetProfile` waits for a pending contract
 payment, so a profile worked out before the call would put the old balance back. `EditProfile` waits first and then hands over
-the profile as it is, for a player who is away too. Code that calls `SetProfile` itself checks `BankSystem.ViperPaymentPending`
+the profile as it is, for a player who is away too. One who joins meanwhile loads the character after the change. The bank's
+changes for players who may be away (`TryBankDepositOffline`, `TryBankWithdrawOffline`) use it. Code that calls `SetProfile` itself checks `BankSystem.ViperPaymentPending`
 first.
 
 <!-- WOLFGATE-GENERATED START -->
@@ -19,6 +20,7 @@ first.
 
 ### Server
 
+- [`Content.Server/_WG/ProfileSaves/BankSystem.Offline.cs`](BankSystem.Offline.cs)
 - [`Content.Server/_WG/ProfileSaves/ServerPreferencesManager.ProfileEdits.cs`](ServerPreferencesManager.ProfileEdits.cs)
 - [`Content.Server/_WG/ProfileSaves/WGUserWriteQueue.cs`](WGUserWriteQueue.cs)
 
@@ -34,6 +36,8 @@ first.
 ## Non-modular edits
 
 - [`Content.Server/_Mono/Persistence/PersistentProfileSystem.Flags.cs`](../../_Mono/Persistence/PersistentProfileSystem.Flags.cs): only the persistent data is saved, so a payment made meanwhile stays
+- [`Content.Server/_NF/Bank/BankSystem.cs`](../../_NF/Bank/BankSystem.cs): the balance is read after a payment being saved, not from the profile the caller has
+- [`Content.Server/_NF/Commands/BankCommand.cs`](../../_NF/Commands/BankCommand.cs): the balance as saved
 - [`Content.Server/Database/ServerDbManager.cs`](../../Database/ServerDbManager.cs)
   - a selection stays in order with a slot deletion, which also writes the selection
   - overlapping saves of one player collide on the unique trait index
