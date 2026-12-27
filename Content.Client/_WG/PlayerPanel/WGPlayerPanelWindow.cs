@@ -48,6 +48,7 @@ public sealed partial class WGPlayerPanelWindow : FancyWindow
     private readonly BoxContainer _page;
     private readonly Label _loading;
     private readonly PanelContainer _quick;
+    private readonly BoxContainer _quickBox;
     private readonly BoxContainer _quickTop;
     private readonly BoxContainer _quickFixed;
     private readonly BoxContainer _quickMore;
@@ -173,15 +174,17 @@ public sealed partial class WGPlayerPanelWindow : FancyWindow
         _quickMore.AddChild(_quickSections);
         QuickScroll = new ScrollContainer { HScrollEnabled = false, HorizontalExpand = true, VerticalExpand = true };
         QuickScroll.AddChild(_quickMore);
-        var quickBox = WGPlayerPanelParts.Stack(0);
-        quickBox.AddChild(_quickTop);
-        quickBox.AddChild(WGPlayerPanelParts.Divider(WGPanelStyle.EdgeSoft, true));
-        quickBox.AddChild(QuickScroll);
+        _quickBox = WGPlayerPanelParts.Stack(0);
+        _quickBox.AddChild(_quickTop);
+        _quickBox.AddChild(WGPlayerPanelParts.Divider(WGPanelStyle.EdgeSoft, true));
+        _quickBox.AddChild(QuickScroll);
         _quick = new PanelContainer { StyleClasses = { WGPanelStyle.Side } };
-        _quick.AddChild(quickBox);
+        _quick.AddChild(_quickBox);
         _quick.AddChild(_quickCover);
 
-        var body = WGPlayerPanelParts.Side(0,
+        // The page is offered the width it gets, not the Quick Actions' as well: measured for a wider page, a box that is laid
+        // out again by itself comes out too low for its text.
+        var body = new WGPanelTextRow(0, _scroll,
             _railPanel,
             WGPlayerPanelParts.Divider(WGPanelStyle.EdgeSoft),
             _scroll,
@@ -272,6 +275,7 @@ public sealed partial class WGPlayerPanelWindow : FancyWindow
 
         _width = width;
         Set(Players, WGPlayerPanelSizes.ListAt(width));
+        Players.SetNarrow(WGPlayerPanelSizes.ListAt(width) < WGPlayerPanelSizes.ListWide);
         Set(_count, WGPlayerPanelSizes.ListAt(width) - 8);
         Set(_railPanel, WGPlayerPanelSizes.RailAt(width));
         Set(_quick, WGPlayerPanelSizes.QuickAt(width));
@@ -314,7 +318,10 @@ public sealed partial class WGPlayerPanelWindow : FancyWindow
     private void Ask(NetUserId user)
     {
         if (_view != null && (_view.User != user || _view.Slot != null))
+        {
             SetAsked(true);
+            Players.Select(user);
+        }
 
         OnMessage?.Invoke(new WGPlayerPanelSelectMessage(user));
     }
@@ -323,11 +330,22 @@ public sealed partial class WGPlayerPanelWindow : FancyWindow
     {
         _asked = asked;
         _names.Modulate = asked ? Color.White.WithAlpha(Dimmed) : Color.White;
-        _quickCover.Visible = asked;
         foreach (var holder in _sections.Values)
         {
             holder.SetAsked(asked);
         }
+
+        LookQuick();
+    }
+
+    /// <summary>
+    /// The Quick Actions wait with the page: until it is known how the new player is, they are dimmed and can't be pressed.
+    /// </summary>
+    private void LookQuick()
+    {
+        var waits = _sections.TryGetValue(WGPlayerPanelIds.Header, out var header) && header.Waiting;
+        _quickBox.Modulate = waits ? Color.White.WithAlpha(Dimmed) : Color.White;
+        _quickCover.Visible = waits;
     }
 
     private static bool IsTab(WGPlayerPanelSectionInfo section) => WGPlayerPanelIds.IsTab(section.Id, section.Tab);
@@ -385,6 +403,7 @@ public sealed partial class WGPlayerPanelWindow : FancyWindow
         Lay(_quickSections, quick.Where(section => section.Id != WGPlayerPanelIds.Header));
         Lay(_page, view.Sections.Where(section => section.Tab == Tab));
         ShowLoading();
+        LookQuick();
     }
 
     private void ShowOpen(WGPlayerPanelView view)
@@ -407,6 +426,7 @@ public sealed partial class WGPlayerPanelWindow : FancyWindow
             holder.SetData(message.Data);
 
         ShowLoading();
+        LookQuick();
     }
 
     /// <summary>One line for a tab nothing of has arrived yet.</summary>
@@ -420,7 +440,11 @@ public sealed partial class WGPlayerPanelWindow : FancyWindow
     {
         // Refused, so the player before stays.
         if (_asked && done == false)
+        {
             SetAsked(false);
+            if (_view != null)
+                Players.Select(_view.User);
+        }
 
         Result = text;
         _result.Text = text;
@@ -561,7 +585,14 @@ public sealed partial class WGPlayerPanelWindow : FancyWindow
     {
         if (control != null)
         {
-            control.OnMessage += message => OnMessage?.Invoke(message);
+            control.OnMessage += message =>
+            {
+                // Whatever pressed it: between two players an action is meant for neither.
+                if (message is WGPlayerPanelActionMessage && _sections[id].Waiting)
+                    return;
+
+                OnMessage?.Invoke(message);
+            };
             control.OnTab += OpenTab;
         }
 
@@ -603,6 +634,9 @@ public sealed partial class WGPlayerPanelWindow : FancyWindow
         private bool _waits;
         private bool _asked;
 
+        /// <summary>Whether it shows a player who isn't open any more, or won't be in a moment.</summary>
+        public bool Waiting => _waits || _asked;
+
         /// <summary>Whether anything is to be seen of it.</summary>
         public bool Shown => _blocked != null || _arrived || Section == null;
 
@@ -641,7 +675,7 @@ public sealed partial class WGPlayerPanelWindow : FancyWindow
         /// <summary>What it shows is somebody else's until new data is in.</summary>
         public void Wait()
         {
-            _waits = Section is { ShownAtOnce: false };
+            _waits = Section != null && _arrived;
             Look();
         }
 
@@ -654,7 +688,8 @@ public sealed partial class WGPlayerPanelWindow : FancyWindow
 
         private void Look()
         {
-            var dimmed = _waits || _asked && Section is { ShownAtOnce: false };
+            // The window dims the Quick Actions, whose pinned tools stand outside.
+            var dimmed = Waiting && Section is { ShownAtOnce: false };
             Visible = Shown;
             if (Section != null)
             {

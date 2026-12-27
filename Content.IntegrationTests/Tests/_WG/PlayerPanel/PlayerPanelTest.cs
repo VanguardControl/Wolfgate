@@ -21,8 +21,10 @@ using Content.Shared.Zombies;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Input;
 using Robust.Shared.Localization;
 using Robust.Shared.Log;
+using Robust.Shared.Map;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
 using Robust.Shared.Reflection;
@@ -823,6 +825,78 @@ public sealed class PlayerPanelTest
         Button? Kick() => Panel() is { } window
             ? Inside(window.PageContent).OfType<Button>().FirstOrDefault(button => WGPlayerPanelParts.TextOf(button) == words.GetString("wg-player-panel-kick"))
             : null;
+    }
+
+    /// <summary>
+    /// An action pressed between two players reaches neither: not the one before, who is still shown, nor the one picked.
+    /// Once the new one is there, the same button works on them.
+    /// </summary>
+    [Test]
+    public async Task AnActionBetweenTwoPlayersReachesNeither()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var client = pair.Client;
+        var panels = server.System<WGPlayerPanelSystem>();
+        var minds = server.System<SharedMindSystem>();
+        var ui = client.ResolveDependency<IUserInterfaceManager>();
+        var map = await pair.CreateTestMap();
+        var session = await Promote(pair);
+        var first = await server.AddDummySession("WGFirst");
+        var second = await server.AddDummySession("WGSecond");
+        EntityUid firstBody = default, secondBody = default;
+        await server.WaitPost(() =>
+        {
+            firstBody = server.EntMan.SpawnAttachedTo(Human, map.GridCoords);
+            secondBody = server.EntMan.SpawnAttachedTo(Human, map.GridCoords);
+            minds.TransferTo(minds.GetOrCreateMind(first.UserId), firstBody);
+            minds.TransferTo(minds.GetOrCreateMind(second.UserId), secondBody);
+            panels.Open(session, first.UserId);
+        });
+        WGPlayerPanelWindow? window = null;
+        await WaitFor(pair, () => (window = ui.WindowRoot.Children.OfType<WGPlayerPanelWindow>().FirstOrDefault()) != null
+                                  && window.Players.Shown.Contains(second.UserId) && Freeze() is { Disabled: false }, "The window never showed the first player.");
+
+        var sent = 0;
+        await client.WaitPost(() =>
+        {
+            window!.OnMessage += message => sent += message is WGPlayerPanelActionMessage ? 1 : 0;
+            window.Players.Search("WGSecond");
+            window.Players.PickLit();
+        });
+        // Only the client moves here, so the server hasn't answered. The press goes to the button itself, past what covers it.
+        await Press();
+        Assert.That(sent, Is.Zero, "Nothing was sent.");
+        await WaitFor(pair, () => panels.Panels.Single().User == second.UserId && !window!.Quick.GetChild(1).Visible, "The second player never came.");
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(server.EntMan.HasComponent<AdminFrozenComponent>(firstBody), Is.False);
+            Assert.That(server.EntMan.HasComponent<AdminFrozenComponent>(secondBody), Is.False);
+        });
+
+        await Press();
+        await WaitFor(pair, () => server.EntMan.HasComponent<AdminFrozenComponent>(secondBody), "The button never worked on the second player.");
+        await server.WaitAssertion(() => Assert.That(server.EntMan.HasComponent<AdminFrozenComponent>(firstBody), Is.False));
+
+        await server.WaitPost(() => panels.Panels.Single().Close());
+        await server.RemoveDummySession(first);
+        await server.RemoveDummySession(second);
+        await pair.CleanReturnAsync();
+        return;
+
+        Button? Freeze() => Inside(window!.Quick).OfType<Button>()
+            .FirstOrDefault(button => button.Visible && WGPlayerPanelParts.TextOf(button) == client.ResolveDependency<ILocalizationManager>().GetString("wg-player-panel-freeze"));
+
+        async Task Press()
+        {
+            var button = Freeze()!;
+            foreach (var state in new[] { BoundKeyState.Down, BoundKeyState.Up })
+            {
+                var middle = button.PixelSize / 2;
+                var place = new ScreenCoordinates(button.GlobalPixelPosition + middle, button.Window?.Id ?? default);
+                await client.DoGuiEvent(button, new GUIBoundKeyEventArgs(EngineKeyFunctions.UIClick, state, place, default, middle / button.UIScale, middle));
+            }
+        }
     }
 
     [Reflect(false)]

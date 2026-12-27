@@ -215,16 +215,7 @@ public sealed class PlayerPanelLayoutTest
             Assert.That(NaturalWidth(((WGPanelLine) rows[1]).Key), Is.LessThanOrEqualTo(((WGPanelLine) rows[1]).Slot.Width + 0.5f), "A time isn't cut.");
 
             var height = window.PageContent.Height;
-            view = new WGPlayerPanelView
-            {
-                User = new NetUserId(Guid.NewGuid()),
-                Username = view.Username,
-                Character = view.Character,
-                Body = view.Body,
-                Connected = view.Connected,
-                ViewerFlags = view.ViewerFlags,
-                Sections = view.Sections,
-            };
+            view = Copy(view, new NetUserId(Guid.NewGuid()));
             window.SetView(view);
             Layout(window, Sizes[2]);
             Assert.That(window.Tab, Is.EqualTo(WGPlayerPanelIds.Round));
@@ -234,6 +225,90 @@ public sealed class PlayerPanelLayoutTest
             Assert.That(round.Logs.ChildCount, Is.EqualTo(1), "The last player's logs are gone with the first data of this one.");
         });
     }
+
+    /// <summary>
+    /// The game's own frames lay out only what changed, which the other tests go around. Texts that wrap have to keep their
+    /// room there when their tab is left and opened again, and when the server sends it anew.
+    /// </summary>
+    [Test]
+    public async Task TextsKeepTheirRoomWhenATabComesBack()
+    {
+        await WithPanel(1, async (pair, window, view) =>
+        {
+            foreach (var size in new[] { new Vector2(1200, 720), new Vector2(1000, 700), new Vector2(820, 480) })
+            {
+                await pair.Client.WaitPost(() => window.SetSize = size);
+                await Check($"{size} opened");
+                foreach (var tab in new[] { WGPlayerPanelIds.Round, WGPlayerPanelIds.Record, WGPlayerPanelIds.Tools, WGPlayerPanelIds.Overview })
+                {
+                    await pair.Client.WaitPost(() => window.OpenTab(tab));
+                    await Check($"{size} {tab} opened");
+                    await pair.Client.WaitPost(Reload);
+                    await Check($"{size} {tab} reloaded");
+                }
+            }
+
+            return;
+
+            // What the refresh key and a tab's press bring from the server: the view and every section once more.
+            void Reload()
+            {
+                view = Copy(view, view.User);
+                window.SetView(view);
+                foreach (var (id, data) in Data())
+                {
+                    window.SetSection(new WGPlayerPanelSectionMessage(view.User, view.Slot, id, data));
+                }
+            }
+
+            async Task Check(string when)
+            {
+                await pair.RunTicksSync(5);
+                await pair.Client.WaitAssertion(() =>
+                {
+                    Assert.That(window.Page.Width, Is.GreaterThan(0), "Precondition: the frames lay the window out.");
+                    CheckWhole(window.PageContent, when);
+                    // The check measured everything for itself.
+                    foreach (var control in Inside(window).Prepend(window))
+                    {
+                        control.InvalidateMeasure();
+                    }
+                });
+                await pair.RunTicksSync(5);
+            }
+        });
+    }
+
+    /// <summary>The narrow list keeps its five filters on one line, and its search hint is whole at every width.</summary>
+    [Test]
+    public async Task TheNarrowListKeepsItsFiltersOnOneLine([Values(0.75f, 1f, 1.5f)] float scale)
+    {
+        await WithPanel(scale, (window, view) =>
+        {
+            foreach (var width in new[] { 820, 1000, 1200 })
+            {
+                Layout(window, new Vector2(width, 600));
+                var filters = Inside(window.Players).OfType<Button>().ToList();
+                Assert.That(filters.Select(button => MathF.Round(button.GlobalPosition.Y)).Distinct().Count(), Is.EqualTo(1), $"at {width}");
+                var search = Inside(window.Players).OfType<WGPanelSearch>().Single();
+                var hint = WGPlayerPanelParts.Label(search.PlaceHolder!, WGPanelStyle.Text);
+                window.PageContent.AddChild(hint);
+                Assert.That(NaturalWidth(hint), Is.LessThanOrEqualTo(search.Width - 10), $"The hint at {width}");
+                window.PageContent.RemoveChild(hint);
+            }
+        });
+    }
+
+    private static WGPlayerPanelView Copy(WGPlayerPanelView view, NetUserId user) => new()
+    {
+        User = user,
+        Username = view.Username,
+        Character = view.Character,
+        Body = view.Body,
+        Connected = view.Connected,
+        ViewerFlags = view.ViewerFlags,
+        Sections = view.Sections,
+    };
 
     /// <summary>A click on another player dims the page before the server has answered, and a refusal brings it back.</summary>
     [Test]
@@ -247,8 +322,12 @@ public sealed class PlayerPanelLayoutTest
             window.Players.Search("Player 070");
             window.Players.PickLit();
             Assert.That(overview.Modulate.A, Is.LessThan(0.5f), "Nothing came from the server yet.");
+            Assert.That(window.Quick.GetChild(0).Modulate.A, Is.LessThan(0.5f), "The Quick Actions dim with the page.");
+            Assert.That(window.Players.Selected, Is.EqualTo(window.Players.Shown.First()), "The new player is highlighted.");
             window.SetResult(false, "Nobody by that account has been seen.");
             Assert.That(overview.Modulate.A, Is.EqualTo(1f));
+            Assert.That(window.Quick.GetChild(0).Modulate.A, Is.EqualTo(1f));
+            Assert.That(window.Players.Selected, Is.EqualTo(view.User), "The one before is highlighted again.");
         });
     }
 
@@ -294,7 +373,12 @@ public sealed class PlayerPanelLayoutTest
     }
 
     /// <summary>Opens a window full of made-up data at a UI scale, runs the checks on the client and puts everything back.</summary>
-    private static async Task WithPanel(float scale, Action<WGPlayerPanelWindow, WGPlayerPanelView> check)
+    private static Task WithPanel(float scale, Action<WGPlayerPanelWindow, WGPlayerPanelView> check)
+    {
+        return WithPanel(scale, (pair, window, view) => pair.Client.WaitAssertion(() => check(window, view)));
+    }
+
+    private static async Task WithPanel(float scale, Func<TestPair, WGPlayerPanelWindow, WGPlayerPanelView, Task> check)
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
         var server = pair.Server;
@@ -331,35 +415,30 @@ public sealed class PlayerPanelLayoutTest
             _client = client;
         });
         await pair.RunTicksSync(5);
+        WGPlayerPanelWindow window = null!;
         try
         {
             await client.WaitAssertion(() =>
             {
-                var window = new WGPlayerPanelWindow();
+                window = new WGPlayerPanelWindow();
                 window.OpenCentered();
-                try
+                Assert.That(window.UIScale, Is.EqualTo(scale).Within(0.01f), "Precondition: the scale is set.");
+                window.Players.Update(new WGPlayerPanelRosterMessage(true, Roster(view.User), new List<NetUserId>()));
+                window.SetView(view);
+                foreach (var (id, data) in Data().Append((WGPlayerPanelIds.Tools, tools)))
                 {
-                    Assert.That(window.UIScale, Is.EqualTo(scale).Within(0.01f), "Precondition: the scale is set.");
-                    window.Players.Update(new WGPlayerPanelRosterMessage(true, Roster(view.User), new List<NetUserId>()));
-                    window.SetView(view);
-                    foreach (var (id, data) in Data().Append((WGPlayerPanelIds.Tools, tools)))
-                    {
-                        window.SetSection(new WGPlayerPanelSectionMessage(view.User, view.Slot, id, data));
-                    }
+                    window.SetSection(new WGPlayerPanelSectionMessage(view.User, view.Slot, id, data));
+                }
 
-                    window.SetResult(true, new string('r', 300));
-                    check(window, view);
-                }
-                finally
-                {
-                    window.Close();
-                }
+                window.SetResult(true, new string('r', 300));
             });
+            await check(pair, window, view);
         }
         finally
         {
             await client.WaitPost(() =>
             {
+                window?.Close();
                 client.CfgMan.SetCVar(WolfgateCVars.UiStyle, skin);
                 client.CfgMan.SetCVar(WGPlayerPanelCVars.Favorites, favorites);
                 client.CfgMan.SetCVar(CVars.DisplayUIScale, oldScale);

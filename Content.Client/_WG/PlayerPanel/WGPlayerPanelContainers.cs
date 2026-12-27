@@ -144,7 +144,8 @@ public sealed class WGPanelSqueezeRow : Container
 }
 
 /// <summary>
-/// Controls in a row of which one is a text that wraps. The others get the width they need first, the text what is left.
+/// Controls in a row of which one wraps its text. The others get the width they need first, that one what is left. The
+/// engine's box offers each the room of those after it as well, so it can take a text for one line that gets two.
 /// </summary>
 public sealed class WGPanelTextRow : Container
 {

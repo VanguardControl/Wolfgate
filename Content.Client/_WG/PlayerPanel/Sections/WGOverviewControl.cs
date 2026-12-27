@@ -166,12 +166,12 @@ public sealed class WGOverviewControl : WGPlayerPanelSectionControl
         }
     }
 
-    /// <summary>The color of a state that was sent as a word.</summary>
+    /// <summary>The color of a state that was sent as a word, with more in brackets or without.</summary>
     private static string ColorOf(string word)
     {
         foreach (var state in new[] { WGPlayerPanelState.Alive, WGPlayerPanelState.Hurt, WGPlayerPanelState.Critical, WGPlayerPanelState.Dead })
         {
-            if (Loc.GetString($"wg-player-panel-state-{state.ToString().ToLowerInvariant()}") == word)
+            if (Loc.GetString($"wg-player-panel-state-{state.ToString().ToLowerInvariant()}") is var name && (word == name || word.StartsWith(string.Concat(name, " ("), StringComparison.Ordinal)))
                 return WGPanelStyle.ColorOf(state);
         }
 

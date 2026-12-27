@@ -23,7 +23,8 @@ wg-player-panel-blocked-round = This needs a character in the round.
 wg-player-panel-blocked-saved = This doesn't work on a saved character.
 
 ## Player list
-wg-player-panel-list-search = Name, username, job or ship
+wg-player-panel-list-search = Name, job or ship
+wg-player-panel-list-search-tooltip = Finds players by character, username, job or ship.
 wg-player-panel-list-pinned = Pinned
 wg-player-panel-list-recent = Recent
 wg-player-panel-list-players = Players
@@ -122,6 +123,7 @@ wg-player-panel-line-job = Job
 wg-player-panel-line-company = Company
 wg-player-panel-line-aboard = Aboard
 wg-player-panel-line-state = State
+wg-player-panel-state-detail = { $state } ({ $detail })
 wg-player-panel-line-balance = Balance
 wg-player-panel-line-antagonist = Antagonist
 wg-player-panel-problem-condition = { $condition }, blood at { $blood }%

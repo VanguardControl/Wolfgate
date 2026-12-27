@@ -113,7 +113,7 @@ public sealed partial class WGOverviewSection : WGPlayerPanelSection
         Add(data.Character, "wg-player-panel-line-job", _panels.JobOf(subject));
         Add(data.Character, "wg-player-panel-line-company", _panels.CompanyOf(subject).Name);
         Add(data.Character, "wg-player-panel-line-aboard", _panels.ShipOf(body));
-        Add(data.Character, "wg-player-panel-line-state", Loc.GetString(StateKey(_panels.StateOf(subject))));
+        Add(data.Character, "wg-player-panel-line-state", StateLine(subject, body));
 
         var info = _admin.GetCachedPlayerInfo(subject.User);
         if (info is { Balance: not int.MinValue })
@@ -127,15 +127,13 @@ public sealed partial class WGOverviewSection : WGPlayerPanelSection
 
     private void AddProblems(List<WGPlayerPanelProblem> problems, WGPlayerPanelSubject subject, Account? account, DateTimeOffset now)
     {
+        // Somebody who is only hurt can see to it themselves; the state line has it.
         var state = _panels.StateOf(subject);
-        if (subject.Body is { } body && state is WGPlayerPanelState.Hurt or WGPlayerPanelState.Critical or WGPlayerPanelState.Dead)
+        if (subject.Body is { } body && (state is WGPlayerPanelState.Critical or WGPlayerPanelState.Dead || IsHelpless(body)))
         {
             problems.Add(new WGPlayerPanelProblem("heart-pulse",
-                _entMan.TryGetComponent(body, out WolfmedConsciousnessComponent? wolfmed) && state != WGPlayerPanelState.Dead
-                    ? Loc.GetString("wg-player-panel-problem-condition",
-                        ("condition", Loc.GetString($"wg-player-panel-condition-{wolfmed.Reading.Condition.ToString().ToLowerInvariant()}")),
-                        ("blood", (int) MathF.Round(wolfmed.BloodFraction * 100f)))
-                    : Loc.GetString("wg-player-panel-problem-state", ("state", Loc.GetString(StateKey(state)))),
+                (state == WGPlayerPanelState.Dead ? null : Condition(body))
+                ?? Loc.GetString("wg-player-panel-problem-state", ("state", Loc.GetString(StateKey(state)))),
                 "Medical"));
         }
 
@@ -163,6 +161,33 @@ public sealed partial class WGOverviewSection : WGPlayerPanelSection
                 ? "wg-player-panel-problem-left-body"
                 : "wg-player-panel-problem-left")));
         }
+    }
+
+    /// <summary>Whether a body can't come round by itself, even if the game doesn't call that critical.</summary>
+    private bool IsHelpless(EntityUid body)
+    {
+        return _entMan.TryGetComponent(body, out WolfmedConsciousnessComponent? wolfmed)
+               && wolfmed.Reading.Condition is WolfmedCondition.Incapacitated or WolfmedCondition.Dying or WolfmedCondition.Offline;
+    }
+
+    /// <summary>How badly a Wolfmed body is hurt, in words; null for another body.</summary>
+    private string? Condition(EntityUid body)
+    {
+        return _entMan.TryGetComponent(body, out WolfmedConsciousnessComponent? wolfmed)
+            ? Loc.GetString("wg-player-panel-problem-condition",
+                ("condition", Loc.GetString($"wg-player-panel-condition-{wolfmed.Reading.Condition.ToString().ToLowerInvariant()}")),
+                ("blood", (int) MathF.Round(wolfmed.BloodFraction * 100f)))
+            : null;
+    }
+
+    /// <summary>The state, with how badly they are hurt when they are.</summary>
+    private string StateLine(WGPlayerPanelSubject subject, EntityUid body)
+    {
+        var state = _panels.StateOf(subject);
+        var word = Loc.GetString(StateKey(state));
+        return state is WGPlayerPanelState.Hurt or WGPlayerPanelState.Critical && Condition(body) is { } detail
+            ? Loc.GetString("wg-player-panel-state-detail", ("state", word), ("detail", detail))
+            : word;
     }
 
     public override WGPlayerPanelResult Run(WGPlayerPanelRequest request, string action, WGPlayerPanelArgs? args)

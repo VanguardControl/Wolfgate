@@ -111,7 +111,7 @@ public sealed partial class StyleWolfgate
             rules.Add(Element<ContainerButton>().Class(WGPanelStyle.Button).Class(WGPanelStyle.Tight).Pseudo(pseudo)
                 .Prop(ContainerButton.StylePropertyStyleBox, PanelFlat(fill, border, new Thickness(1), 4, 2)));
             rules.Add(Element<ContainerButton>().Class(WGPanelStyle.Filter).Pseudo(pseudo)
-                .Prop(ContainerButton.StylePropertyStyleBox, PanelFlat(fill, border, new Thickness(1), 5, 1))
+                .Prop(ContainerButton.StylePropertyStyleBox, PanelFlat(fill, border, new Thickness(1), 3, 1))
                 .Prop(Control.StylePropertyModulateSelf, Color.White));
 
             var key = pseudo is ContainerButton.StylePseudoClassHover or ContainerButton.StylePseudoClassPressed ? GlassLight : Color.Transparent;

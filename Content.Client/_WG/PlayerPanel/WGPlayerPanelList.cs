@@ -31,6 +31,7 @@ public sealed class WGPlayerPanelList : PanelContainer
     private readonly WGPanelSearch _search = new();
     private readonly BoxContainer _list = WGPlayerPanelParts.Stack(0);
     private readonly ScrollContainer _scroll;
+    private readonly WrapContainer _filterRow;
     private readonly Label _note = WGPlayerPanelParts.Label(Loc.GetString("wg-player-panel-loading"), WGPanelStyle.Muted);
     private readonly Label _restCount = WGPlayerPanelParts.Label(string.Empty, WGPanelStyle.Small);
     private readonly BoxContainer _pinnedCaption = Caption("wg-player-panel-list-pinned");
@@ -71,13 +72,14 @@ public sealed class WGPlayerPanelList : PanelContainer
         SetWidth = WGPlayerPanelSizes.ListWide;
 
         _search.PlaceHolder = Loc.GetString("wg-player-panel-list-search");
+        _search.ToolTip = Loc.GetString("wg-player-panel-list-search-tooltip");
         _search.HorizontalExpand = true;
         _search.SetHeight = WGPlayerPanelSizes.Button;
         _search.OnTextChanged += _ => Searched();
         _search.OnTextEntered += _ => PickLit();
         _search.OnMove += MoveLit;
 
-        var filters = new WrapContainer { SeparationOverride = 3, CrossSeparationOverride = 3, HorizontalExpand = true };
+        _filterRow = new WrapContainer { SeparationOverride = 3, CrossSeparationOverride = 3, HorizontalExpand = true };
         foreach (var filter in Enum.GetValues<WGPlayerPanelFilter>())
         {
             var name = filter.ToString().ToLowerInvariant();
@@ -91,13 +93,13 @@ public sealed class WGPlayerPanelList : PanelContainer
             };
             button.OnToggled += args => SetFilter(args.Pressed ? filter : null);
             _filters[filter] = button;
-            filters.AddChild(button);
+            _filterRow.AddChild(button);
         }
 
         var top = WGPlayerPanelParts.Stack(6);
         top.Margin = new Thickness(8);
         top.AddChild(_search);
-        top.AddChild(filters);
+        top.AddChild(_filterRow);
         var band = new PanelContainer { StyleClasses = { WGPanelStyle.Band } };
         band.AddChild(top);
 
@@ -129,6 +131,15 @@ public sealed class WGPlayerPanelList : PanelContainer
     {
         _search.GrabKeyboardFocus();
     }
+
+    /// <summary>Moves the filters together, so the five stay on one line in the narrow list.</summary>
+    public void SetNarrow(bool narrow)
+    {
+        _filterRow.SeparationOverride = narrow ? 1 : 3;
+    }
+
+    /// <summary>The highlighted player, who is the one open or about to be.</summary>
+    public NetUserId? Selected => _selected;
 
     /// <summary>Whether what is typed goes into the search.</summary>
     public bool SearchFocused => _search.HasKeyboardFocus();
@@ -177,6 +188,12 @@ public sealed class WGPlayerPanelList : PanelContainer
     /// <summary>Marks the player the panel is open on. One opened from outside the list is scrolled to.</summary>
     public void Select(NetUserId user)
     {
+        if (_selected == user)
+        {
+            _clicked = null;
+            return;
+        }
+
         if (_selected is { } old && _rows.TryGetValue(old, out var before))
             before.SetSelected(false);
 
