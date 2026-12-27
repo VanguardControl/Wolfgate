@@ -1,0 +1,131 @@
+using System.Linq;
+using System.Threading.Tasks;
+using Content.Server._WG.PlayerPanel;
+using Content.Server.Administration.Logs;
+using Content.Server.Database;
+using Content.Shared._WG.PersonalFiles;
+using Content.Shared._WG.PlayerPanel;
+using Content.Shared.Administration;
+using Content.Shared.Database;
+using Robust.Shared.Network;
+
+namespace Content.Server._WG.PersonalFiles;
+
+/// <summary>
+/// The Files tab of the Player Panel: every part of the files of a player's characters, with a way to take out a text or an entry,
+/// stop the player from writing, and see what happened. The panel's frame checks the flags for each request.
+/// </summary>
+public sealed partial class WGPersonalFileSection : WGPlayerPanelSection
+{
+    [Dependency] private IAdminLogManager _adminLog = default!;
+    [Dependency] private IServerDbManager _db = default!;
+    [Dependency] private WGPersonalFileSystem _files = default!;
+
+    public const string RemoveText = "RemoveText";
+    public const string RemoveEntry = "RemoveEntry";
+    public const string RestoreEntry = "RestoreEntry";
+    public const string Lock = "Lock";
+    public const string Unlock = "Unlock";
+
+    private const int MaxHistory = 60;
+
+    public override string Id => "PersonalFiles";
+    public override LocId Name => "wg-file-panel";
+    public override string Icon => "address-card";
+    public override AdminFlags Flags => AdminFlags.Admin;
+    public override int Order => 950;
+    public override WGPlayerPanelWorks Works => WGPlayerPanelWorks.Account;
+    public override bool Refreshes => false;
+
+    public override IReadOnlyList<WGPlayerPanelAction> Actions { get; } = new WGPlayerPanelAction[]
+    {
+        new(RemoveText, "wg-file-panel-remove", AdminFlags.Admin) { Warning = "wg-file-panel-remove-warning" },
+        new(RemoveEntry, "wg-file-panel-remove-entry", AdminFlags.Admin),
+        new(RestoreEntry, "wg-file-panel-restore-entry", AdminFlags.Admin),
+        new(Lock, "wg-file-panel-lock", AdminFlags.Admin),
+        new(Unlock, "wg-file-panel-unlock", AdminFlags.Admin),
+    };
+
+    public override async Task<object?> Load(WGPlayerPanelRequest request)
+    {
+        var user = request.Subject.User;
+        _adminLog.Add(LogType.WGPersonalFile, LogImpact.Low, $"{request.Viewer:admin} read the personal files of {new WGLogAccount(request.Subject.Username, user.UserId):subject}");
+
+        var files = await _files.StaffFilesAsync(user);
+        var data = new WGPersonalFilePanelData { Locked = files.Any(file => file.Locked) };
+        var names = new Dictionary<NetUserId, string>();
+        foreach (var file in files)
+        {
+            var entries = new List<WGPersonalFilePanelEntry>();
+            foreach (var (entry, state) in file.Entries.OrderByDescending(entry => entry.Entry.Time))
+            {
+                entries.Add(new WGPersonalFilePanelEntry(entry.Id, entry.Kind, entry.Side, entry.Text,
+                    entry.AuthorTitle.Length > 0 ? $"{entry.AuthorName}, {entry.AuthorTitle}" : entry.AuthorName,
+                    await NameOf(entry.Author, names), entry.Time, state, entry.Forged));
+            }
+
+            data.Characters.Add(new WGPersonalFilePanelCharacter(file.ProfileId, file.Slot, file.Name, file.File, file.PrivateHidden, entries));
+        }
+
+        foreach (var log in await _files.StaffHistoryAsync(user, MaxHistory))
+        {
+            data.History.Add(new WGPlayerPanelLogEntry(log.Date, log.Message));
+        }
+
+        return data;
+    }
+
+    public override WGPlayerPanelData? GetData(WGPlayerPanelRequest request, object? loaded)
+    {
+        return loaded as WGPersonalFilePanelData;
+    }
+
+    public override async Task<WGPlayerPanelResult> RunAsync(WGPlayerPanelRequest request, string action, WGPlayerPanelArgs? args)
+    {
+        var user = request.Subject.User;
+        var name = request.Subject.Username;
+        var staff = request.Viewer.Name;
+        switch (action)
+        {
+            case RemoveText when args is WGPersonalFileTextArgs text:
+                return await _files.StaffRemoveTextAsync(user, text.ProfileId, text.Text, staff)
+                    ? Ok("wg-file-panel-removed", name)
+                    : WGPlayerPanelResult.Fail(Loc.GetString("wg-file-panel-gone"));
+            case RemoveEntry when args is WGPersonalFileEntryArgs entry:
+                return await SetEntry(request, entry.Entry, true);
+            case RestoreEntry when args is WGPersonalFileEntryArgs entry:
+                return await SetEntry(request, entry.Entry, false);
+            case Lock:
+                await _files.StaffLockAsync(user, true, staff);
+                return Ok("wg-file-panel-locked", name);
+            case Unlock:
+                await _files.StaffLockAsync(user, false, staff);
+                return Ok("wg-file-panel-unlocked", name);
+            default:
+                return await base.RunAsync(request, action, args);
+        }
+    }
+
+    private async Task<WGPlayerPanelResult> SetEntry(WGPlayerPanelRequest request, int id, bool removed)
+    {
+        return await _files.StaffSetEntryAsync(request.Subject.User, id, removed, request.Viewer.Name)
+            ? Ok(removed ? "wg-file-panel-entry-removed" : "wg-file-panel-entry-restored", request.Subject.Username)
+            : WGPlayerPanelResult.Fail(Loc.GetString("wg-file-panel-gone"));
+    }
+
+    private async Task<string> NameOf(NetUserId? author, Dictionary<NetUserId, string> known)
+    {
+        if (author is not { } user)
+            return string.Empty;
+
+        if (!known.TryGetValue(user, out var name))
+            known[user] = name = (await _db.GetPlayerRecordByUserId(user))?.LastSeenUserName ?? user.ToString();
+
+        return name;
+    }
+
+    private static WGPlayerPanelResult Ok(string text, string name)
+    {
+        return WGPlayerPanelResult.Ok(Loc.GetString(text, ("player", name)));
+    }
+}
