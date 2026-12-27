@@ -192,8 +192,13 @@ public sealed partial class WGAugmentSystem
             .ThenBy(m => BodyOf(m.Part) != m.Mark.Body)
             .ToList();
 
+        // The hardware of these is gone from the character already.
+        var givenUp = _givenUp.GetValueOrDefault((new WGAugmentOwner(user, slot), id));
+        if (copies <= givenUp)
+            return false;
+
         // One that never reached a body has no mark. With none of those, it is a copy moved to this limb.
-        if (marks.Count == 0 || marks[0].Mark.Index != index && marks.Count < copies)
+        if (marks.Count == 0 || marks[0].Mark.Index != index && marks.Count + givenUp < copies)
             return true;
 
         // A dead body's hardware is the forfeit the respawn takes; selling it first would make dying cost half.
@@ -213,6 +218,7 @@ public sealed partial class WGAugmentSystem
     /// that are paid for. One whose part in its body is marked is, and becomes the character's; another character's
     /// mark is noted in <paramref name="taken"/>. Else it takes a copy the profile owns that has no mark, as one with
     /// a mark on a part elsewhere isn't there to take, or whose marked part is in another limb it was moved from.
+    /// Those in <paramref name="gone"/> were elsewhere when the body was read before, and have lost their marks since.
     /// </summary>
     private List<ProtoId<WGAugmentPrototype>> ClaimPaid(EntityUid body,
         PlayedCharacter played,
@@ -221,7 +227,8 @@ public sealed partial class WGAugmentSystem
         IEnumerable<WGAugmentPick> picks,
         HashSet<WGAugmentPick> carried,
         out HashSet<WGAugmentPick> backed,
-        out Dictionary<WGAugmentOwner, HashSet<WGAugmentPick>> taken)
+        out Dictionary<WGAugmentOwner, HashSet<WGAugmentPick>> taken,
+        List<ProtoId<WGAugmentPrototype>>? gone = null)
     {
         backed = new HashSet<WGAugmentPick>();
         taken = new Dictionary<WGAugmentOwner, HashSet<WGAugmentPick>>();
@@ -238,7 +245,7 @@ public sealed partial class WGAugmentSystem
                 continue;
 
             var marks = Marks(owner, id);
-            var unmarked = owned.GetValueOrDefault(id) - marks.Count;
+            var unmarked = owned.GetValueOrDefault(id) - marks.Count - (gone?.Count(copy => copy == id) ?? 0);
             var claimed = new HashSet<EntityUid>();
             foreach (var pick in copies)
             {
@@ -305,17 +312,24 @@ public sealed partial class WGAugmentSystem
     /// Gives up the character's marks on parts its body no longer carries, so whoever keeps one owns it without
     /// taking anything more from this character.
     /// </summary>
-    private void ReleasePaid(EntityUid? body, WGAugmentOwner owner)
+    /// <returns>The copies given up.</returns>
+    private List<ProtoId<WGAugmentPrototype>> ReleasePaid(EntityUid? body, WGAugmentOwner owner)
     {
+        var released = new List<ProtoId<WGAugmentPrototype>>();
         var query = AllEntityQuery<WGAugmentPaidComponent>();
         while (query.MoveNext(out var uid, out var paid))
         {
             foreach (var (id, mark) in paid.Augments.Where(a => a.Value.Owner == owner).ToList())
             {
-                if (body == null || BodyOf(uid) != body)
-                    paid.Augments[id] = mark with { Owner = null };
+                if (body != null && BodyOf(uid) == body)
+                    continue;
+
+                paid.Augments[id] = mark with { Owner = null };
+                released.Add(id);
             }
         }
+
+        return released;
     }
 
     /// <summary>
@@ -332,11 +346,13 @@ public sealed partial class WGAugmentSystem
             played.SpawnedImplants.ExceptWith(picks);
         }
 
-        return Queued(victim.User, () => RevokeProfile(victim, picks, message));
+        var givenUp = GiveUp(victim, picks.Select(pick => pick.Augment).ToList());
+        return Queued(victim.User, () => RevokeProfile(victim, picks, message, givenUp));
     }
 
-    private async Task RevokeProfile(WGAugmentOwner victim, HashSet<WGAugmentPick> picks, string message)
+    private async Task RevokeProfile(WGAugmentOwner victim, HashSet<WGAugmentPick> picks, string message, GivenUpCopies givenUp)
     {
+        using var _ = givenUp;
         try
         {
             var name = string.Empty;
@@ -346,6 +362,7 @@ public sealed partial class WGAugmentSystem
                     name = profile.Name;
                     names = string.Join(", ", picks.Where(pick => profile.AugmentUnlocks.Contains(pick.Augment))
                         .Select(pick => WGAugmentRules.Name(_proto.Index(pick.Augment), _proto)));
+                    givenUp.Dispose();
                     return Without(profile, picks);
                 }))
                 return;

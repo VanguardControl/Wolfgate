@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using Content.Client.Lobby;
 using Content.Server._Mono.Persistence;
 using Content.Server._NF.Bank;
 using Content.Server._WG.Augments;
@@ -27,6 +28,7 @@ public sealed class PendingPaymentTest
     private const int Banked = 300;
     private const string Dna = "Bio:DNA:WGSecondaryHeart=3";
     private const string Flag = "WGPendingPaymentTest";
+    private const string OtherFlag = "WGPendingPaymentTestOther";
     private static readonly ProtoId<WGAugmentPrototype> Eyes = "WGAugmentCyberEyes";
     private static readonly ProtoId<WGAugmentPrototype> Implant = "WGAugmentOpticalCamo";
     private static readonly ProtoId<WGAugmentPrototype> Leg = "WGAugmentCyberLeftLeg";
@@ -47,6 +49,17 @@ public sealed class PendingPaymentTest
 
         /// <summary>The same, and the eyes were sold in the creator just before.</summary>
         Sold,
+
+        /// <summary>The same, and the eyes were taken off in the creator just before.</summary>
+        TakenOff,
+
+        /// <summary>The eyes were sold in the creator just before someone kept them, or the character was left behind.</summary>
+        SoldThenStolen,
+        SoldThenForfeit,
+
+        /// <summary>The same as for a player who had left, who is back before the payment is saved.</summary>
+        BodyRejoined,
+        ForfeitRejoined,
 
         Flag,
 
@@ -72,6 +85,11 @@ public sealed class PendingPaymentTest
     [TestCase(Change.Body, false)]
     [TestCase(Change.Bought, true)]
     [TestCase(Change.Sold, true)]
+    [TestCase(Change.TakenOff, true)]
+    [TestCase(Change.SoldThenStolen, true)]
+    [TestCase(Change.SoldThenForfeit, true)]
+    [TestCase(Change.BodyRejoined, true)]
+    [TestCase(Change.ForfeitRejoined, true)]
     [TestCase(Change.Flag, true)]
     [TestCase(Change.Mutations, true)]
     [TestCase(Change.Goo, true)]
@@ -132,6 +150,19 @@ public sealed class PendingPaymentTest
         Assert.That(price, Is.GreaterThan(0).And.LessThan(Start - Paid));
         Assert.That(refund, Is.GreaterThan(0));
 
+        if (change is Change.SoldThenStolen or Change.SoldThenForfeit)
+            await server.WaitPost(() => augments.MarkPaid(mob, known, new WGAugmentOwner(user, Slot)));
+
+        var rejoined = change is Change.BodyRejoined or Change.ForfeitRejoined;
+        var client = pair.Client.ResolveDependency<IClientPreferencesManager>();
+        HumanoidCharacterProfile Shown() => (HumanoidCharacterProfile) client.Preferences!.Characters[Slot];
+        if (rejoined)
+        {
+            await server.WaitPost(() => prefs.ResendPreferences(user));
+            await pair.RunTicksSync(10);
+            await pair.Client.WaitAssertion(() => Assert.That(Shown().AugmentUnlocks, Has.Count.EqualTo(2)));
+        }
+
         Task<bool> payment = default!;
         var changed = Task.CompletedTask;
         var edited = Task.CompletedTask;
@@ -140,9 +171,7 @@ public sealed class PendingPaymentTest
         {
             // The payment waits behind this in the player's saves.
             var release = new TaskCompletionSource();
-            var writes = (WGUserWriteQueue) typeof(ServerDbManager)
-                .GetField("_wgProfileWrites", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(db)!;
-            _ = writes.Run(user, () => release.Task);
+            _ = Writes(db).Run(user, () => release.Task);
             try
             {
                 var bank = server.System<BankSystem>();
@@ -164,11 +193,26 @@ public sealed class PendingPaymentTest
                         changed = augments.SaveBody(user, played, mob)!;
                         break;
                     case Change.Sold:
-                        edited = prefs.SetProfile(user, Slot,
-                            known.WithAugments(new Dictionary<WGAugmentPlace, WGAugmentChoice> { [WGAugmentSlot.LeftLeg] = both[WGAugmentSlot.LeftLeg] })
-                                .WithAugmentSales([Eyes]),
-                            authoritative: false);
+                        edited = Creator([Eyes]);
                         changed = augments.SaveBody(user, played, mob)!;
+                        break;
+                    case Change.TakenOff:
+                        edited = Creator([]);
+                        changed = augments.SaveBody(user, played, mob)!;
+                        break;
+                    case Change.SoldThenStolen:
+                        edited = Creator([Eyes]);
+                        changed = augments.Revoke(new WGAugmentOwner(user, Slot), [new WGAugmentPick(Eyes)]);
+                        break;
+                    case Change.SoldThenForfeit:
+                        edited = Creator([Eyes]);
+                        changed = augments.Forfeit(user, played, "wg-augments-forfeit")!;
+                        break;
+                    case Change.BodyRejoined:
+                        changed = augments.SaveBodyOffline(user, played, mob);
+                        break;
+                    case Change.ForfeitRejoined:
+                        changed = augments.ForfeitOffline(user, played);
                         break;
                     case Change.Mutations:
                     case Change.Goo:
@@ -186,7 +230,9 @@ public sealed class PendingPaymentTest
                         changed = bank.TryBankWithdrawOffline(user, before, known, Start, now => told = now);
                         break;
                     case Change.Flag:
-                        Assert.That(server.System<PersistentProfileSystem>().WgAddFlag(user, Slot, profile.Name, Flag));
+                        var persistence = server.System<PersistentProfileSystem>();
+                        Assert.That(persistence.WgAddFlag(user, Slot, profile.Name, Flag));
+                        Assert.That(persistence.WgAddFlag(user, Slot, profile.Name, OtherFlag));
                         break;
                 }
 
@@ -199,6 +245,14 @@ public sealed class PendingPaymentTest
                 release.SetResult();
             }
         });
+
+        // The player saves the eyes off in the creator, and maybe up for sale.
+        Task Creator(ProtoId<WGAugmentPrototype>[] sales)
+        {
+            var leg = new Dictionary<WGAugmentPlace, WGAugmentChoice> { [WGAugmentSlot.LeftLeg] = both[WGAugmentSlot.LeftLeg] };
+            return prefs.SetProfile(user, Slot, known.WithAugments(leg).WithAugmentSales(sales), authoritative: false);
+        }
+
         await PoolManager.WaitUntil(server, () => payment.IsCompleted && edited.IsCompleted && changed.IsCompleted, maxTicks: 300);
         await pair.RunTicksSync(10);
         Assert.That(await payment, Is.True);
@@ -227,25 +281,66 @@ public sealed class PendingPaymentTest
                 Assert.That(stored.BankedIchor, Is.EqualTo(30));
             }
 
+            if (change == Change.TakenOff)
+                Assert.That(stored.Augments, Is.Empty, "The creator's change was undone.");
             if (change == Change.Bought)
                 Assert.That(stored.AugmentImplants, Is.EquivalentTo(new[] { new WGAugmentPick(Implant) }));
             Assert.That(stored.AugmentUnlocks, Is.EquivalentTo(change switch
             {
                 Change.Stolen => new[] { Leg },
-                Change.Forfeit => Array.Empty<ProtoId<WGAugmentPrototype>>(),
-                Change.Body => new[] { Eyes },
+                Change.SoldThenStolen => new[] { Leg },
+                Change.Forfeit or Change.SoldThenForfeit or Change.ForfeitRejoined => Array.Empty<ProtoId<WGAugmentPrototype>>(),
+                Change.Body or Change.BodyRejoined or Change.TakenOff => new[] { Eyes },
                 Change.Bought => new[] { Eyes, Implant },
                 Change.Mutations or Change.Goo => Array.Empty<ProtoId<WGAugmentPrototype>>(),
                 Change.Sold => Array.Empty<ProtoId<WGAugmentPrototype>>(),
                 _ => new[] { Leg, Eyes },
             }));
             if (change == Change.Flag)
-                Assert.That(stored.Flags, Does.Contain(Flag));
+                Assert.That(stored.Flags, Does.Contain(Flag).And.Contain(OtherFlag));
             if (online)
                 Assert.That(((HumanoidCharacterProfile) prefs.GetPreferences(user).Characters[Slot]).BankBalance, Is.EqualTo(balance));
         });
 
+        if (rejoined)
+            await pair.Client.WaitAssertion(() => Assert.That(Shown().AugmentUnlocks, Is.EquivalentTo(stored.AugmentUnlocks), "The client kept the old copy."));
+
         await server.WaitPost(() => entMan.DeleteEntity(mob));
         await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A change for a player who just left goes on from a save of theirs that isn't done yet.</summary>
+    [Test]
+    public async Task SaveInFlightIsKeptTest()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var db = server.ResolveDependency<IServerDbManager>();
+        var prefs = server.ResolveDependency<IServerPreferencesManager>();
+        var user = new NetUserId(Guid.NewGuid());
+        var profile = HumanoidCharacterProfile.DefaultWithSpecies("Human").WithBankBalance(Start);
+        await db.InitPrefsAsync(user, profile, default);
+
+        var edited = Task.CompletedTask;
+        await server.WaitPost(() =>
+        {
+            var release = new TaskCompletionSource();
+            _ = Writes(db).Run(user, () => release.Task);
+            _ = db.SaveCharacterSlotAsync(user, profile.WithBankBalance(Start - Paid), Slot);
+            edited = prefs.EditProfile(user, Slot, latest => latest.WithAge(40));
+            release.SetResult();
+        });
+        await PoolManager.WaitUntil(server, () => edited.IsCompleted, maxTicks: 300);
+        await edited;
+
+        var stored = (HumanoidCharacterProfile) (await db.GetPlayerPreferencesAsync(user, default))!.Characters[Slot];
+        Assert.That(stored.Age, Is.EqualTo(40));
+        Assert.That(stored.BankBalance, Is.EqualTo(Start - Paid), "The save before it was undone.");
+        await pair.CleanReturnAsync();
+    }
+
+    private static WGUserWriteQueue Writes(IServerDbManager db)
+    {
+        return (WGUserWriteQueue) typeof(ServerDbManager).GetField("_wgProfileWrites", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(db)!;
     }
 }

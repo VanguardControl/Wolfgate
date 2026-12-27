@@ -64,6 +64,8 @@ public sealed partial class ServerPreferencesManager
                 // A payment made during the read may not be in it.
                 await WaitForViperPayment(user);
                 payments = bank.ViperPaymentsStarted;
+                // Nor may a save asked for before the player left.
+                await _db.WaitForProfileSaves(user);
                 stored = await _db.GetPlayerPreferencesAsync(user, default);
             } while (payments != bank.ViperPaymentsStarted);
 

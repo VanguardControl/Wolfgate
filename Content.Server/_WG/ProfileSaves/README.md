@@ -9,7 +9,7 @@ character selections one at a time in the order they were asked for, from `Serve
 
 A server change to a character goes through `IServerPreferencesManager.EditProfile`. `SetProfile` waits for a pending contract
 payment, so a profile worked out before the call would put the old balance back. `EditProfile` waits first and then hands over
-the profile as it is, for a player who is away too. One who joins meanwhile loads the character after the change. The bank's
+the profile as it is, for a player who is away too, once their earlier saves are done. One who joins meanwhile loads the character after the change. The bank's
 changes for players who may be away (`TryBankDepositOffline`, `TryBankWithdrawOffline`) use it. Code that calls `SetProfile` itself checks `BankSystem.ViperPaymentPending`
 first.
 
@@ -21,6 +21,8 @@ first.
 ### Server
 
 - [`Content.Server/_WG/ProfileSaves/BankSystem.Offline.cs`](BankSystem.Offline.cs)
+- [`Content.Server/_WG/ProfileSaves/PersistentProfileSystem.Edits.cs`](PersistentProfileSystem.Edits.cs)
+- [`Content.Server/_WG/ProfileSaves/ServerDbManager.ProfileSaves.cs`](ServerDbManager.ProfileSaves.cs)
 - [`Content.Server/_WG/ProfileSaves/ServerPreferencesManager.ProfileEdits.cs`](ServerPreferencesManager.ProfileEdits.cs)
 - [`Content.Server/_WG/ProfileSaves/WGUserWriteQueue.cs`](WGUserWriteQueue.cs)
 
@@ -35,7 +37,12 @@ first.
 
 ## Non-modular edits
 
-- [`Content.Server/_Mono/Persistence/PersistentProfileSystem.Flags.cs`](../../_Mono/Persistence/PersistentProfileSystem.Flags.cs): only the persistent data is saved, so a payment made meanwhile stays
+- [`Content.Server/_Mono/Persistence/PersistentProfileSystem.Components.cs`](../../_Mono/Persistence/PersistentProfileSystem.Components.cs): each change is made to the lists as they are when it is saved
+- [`Content.Server/_Mono/Persistence/PersistentProfileSystem.Flags.cs`](../../_Mono/Persistence/PersistentProfileSystem.Flags.cs)
+  - each change is made to the lists as they are when it is saved
+  - takes the change, not a profile worked out before a payment was saved
+- [`Content.Server/_Mono/Persistence/PersistentProfileSystem.Items.cs`](../../_Mono/Persistence/PersistentProfileSystem.Items.cs): each change is made to the lists as they are when it is saved
+- [`Content.Server/_Mono/Persistence/PersistentProfileSystem.Serialization.cs`](../../_Mono/Persistence/PersistentProfileSystem.Serialization.cs): what was loaded and isn't kept goes, and what was added since stays
 - [`Content.Server/_NF/Bank/BankSystem.cs`](../../_NF/Bank/BankSystem.cs): the balance is read after a payment being saved, not from the profile the caller has
 - [`Content.Server/_NF/Commands/BankCommand.cs`](../../_NF/Commands/BankCommand.cs): the balance as saved
 - [`Content.Server/Database/ServerDbManager.cs`](../../Database/ServerDbManager.cs)

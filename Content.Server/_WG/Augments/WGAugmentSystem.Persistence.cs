@@ -247,28 +247,36 @@ public sealed partial class WGAugmentSystem
             return null;
 
         // A character it was taken from no longer owns it.
-        var updated = Reconcile(user, played, body, profile, out var taken);
+        var updated = Reconcile(user, played, body, profile, out var taken, out var released);
         var saves = taken.Select(t => Revoke(t.Key, t.Value)).ToList();
-        if (updated != null)
-            saves.Add(Save(user, played.Slot, latest => Carried(latest, profile, updated, user, played, body)));
+        if (updated != null || released.Count > 0)
+        {
+            saves.Add(Save(user, played.Slot,
+                latest => Carried(latest, profile, updated, released, user, played, body),
+                GiveUp(new WGAugmentOwner(user, played.Slot), released)));
+        }
 
         return saves.Count == 0 ? null : Task.WhenAll(saves);
     }
 
     /// <summary>
-    /// The profile as it is now with the cyberware read from the body, which had to wait for a payment. Cyberware bought or
-    /// sold since then is counted with the body again.
+    /// The profile as it is now with the cyberware read from the body, which had to wait for a payment. If its cyberware was
+    /// changed since then, it is counted with the body again. Null if there is nothing to change.
     /// </summary>
-    private HumanoidCharacterProfile? Carried(HumanoidCharacterProfile latest, HumanoidCharacterProfile before, HumanoidCharacterProfile updated,
-        NetUserId user, PlayedCharacter played, EntityUid body)
+    private HumanoidCharacterProfile? Carried(HumanoidCharacterProfile latest, HumanoidCharacterProfile before, HumanoidCharacterProfile? updated,
+        List<ProtoId<WGAugmentPrototype>> released, NetUserId user, PlayedCharacter played, EntityUid body)
     {
         if (ReferenceEquals(latest, before))
             return updated;
 
-        if (latest.BioAugments != before.BioAugments || !WGAugmentRules.SameCopies(latest.AugmentUnlocks, before.AugmentUnlocks))
-            return Deleted(body) ? null : Reconcile(user, played, body, latest, out _);
+        if (latest.BioAugments != before.BioAugments
+            || !WGAugmentRules.SameCopies(latest.AugmentUnlocks, before.AugmentUnlocks)
+            || latest.Augments.Count != before.Augments.Count
+            || latest.Augments.Except(before.Augments).Any()
+            || !latest.AugmentImplants.SetEquals(before.AugmentImplants))
+            return Deleted(body) ? null : Reconcile(user, played, body, latest, out _, out _, released);
 
-        return latest.WithBioAugments(updated.BioAugments)
+        return updated == null ? null : latest.WithBioAugments(updated.BioAugments)
             .WithAugments(updated.Augments)
             .WithAugmentImplants(updated.AugmentImplants)
             .WithAugmentUnlocks(updated.AugmentUnlocks)
@@ -276,7 +284,7 @@ public sealed partial class WGAugmentSystem
     }
 
     /// <summary>Writes the cyberware in the body of a player who has left to their stored profile.</summary>
-    private async Task SaveBodyOffline(NetUserId user, PlayedCharacter played, EntityUid body)
+    internal async Task SaveBodyOffline(NetUserId user, PlayedCharacter played, EntityUid body)
     {
         // Cryo may expire while this write waits for the profile or a previous save.
         var mutations = Bio.CaptureDna(body);
@@ -295,11 +303,15 @@ public sealed partial class WGAugmentSystem
                         if (Deleted(body))
                             return null;
 
-                        var updated = Reconcile(user, played, body, profile, out var taken);
+                        var updated = Reconcile(user, played, body, profile, out var taken, out _);
                         revokes.AddRange(taken.Select(t => Revoke(t.Key, t.Value)));
                         return updated;
                     }))
+                {
                     Log.Info($"Offline user {user}'s {name} kept the augments in their body.");
+                    // They may be back by now, with the profile as it was.
+                    _preferences.ResendPreferences(user);
+                }
             }
             catch (Exception e)
             {
@@ -313,14 +325,18 @@ public sealed partial class WGAugmentSystem
 
     /// <summary>
     /// The profile with the paid-for cyberware the body carries, and the characters it was taken from in
-    /// <paramref name="taken"/>; null if the profile is already in step.
+    /// <paramref name="taken"/>; null if the profile is already in step. <paramref name="released"/> has the character's own
+    /// paid-for copies that aren't in the body.
     /// </summary>
     private HumanoidCharacterProfile? Reconcile(NetUserId user,
         PlayedCharacter played,
         EntityUid body,
         HumanoidCharacterProfile profile,
-        out Dictionary<WGAugmentOwner, HashSet<WGAugmentPick>> taken)
+        out Dictionary<WGAugmentOwner, HashSet<WGAugmentPick>> taken,
+        out List<ProtoId<WGAugmentPrototype>> released,
+        List<ProtoId<WGAugmentPrototype>>? gone = null)
     {
+        released = new();
         var mutations = Bio.CaptureDna(body);
         if (mutations.Length > 0)
         {
@@ -369,8 +385,9 @@ public sealed partial class WGAugmentSystem
             augments.Select(a => new WGAugmentPick(a.Value.Augment, a.Key.Index)).Concat(implants),
             installed.Select(i => new WGAugmentPick(i.Value.Augment, i.Key.Index)).Concat(carried).ToHashSet(),
             out var backed,
-            out taken);
-        ReleasePaid(body, owner);
+            out taken,
+            gone);
+        released = ReleasePaid(body, owner);
 
         bool Kept(WGAugmentPick pick) => backed.Contains(pick) || _proto.TryIndex(pick.Augment, out var a) && a.Price == 0;
         foreach (var place in augments.Where(a => !Kept(new WGAugmentPick(a.Value.Augment, a.Key.Index))).Select(a => a.Key).ToList())
@@ -583,25 +600,44 @@ public sealed partial class WGAugmentSystem
     {
         _played.Remove(user);
         SendBioDeployment(user);
-        ReleasePaid(null, new WGAugmentOwner(user, played.Slot));
+        var owner = new WGAugmentOwner(user, played.Slot);
+        var givenUp = GiveUp(owner, ReleasePaid(null, owner));
         if (!_players.TryGetSessionById(user, out var session))
-            return Queued(user, () => ForfeitOffline(user, played));
+            return Queued(user, () => ForfeitOffline(user, played, givenUp));
 
         if (_preferences.GetPreferencesOrNull(user)?.Characters.GetValueOrDefault(played.Slot) is not HumanoidCharacterProfile profile
             || Stripped(profile, played) == null)
+        {
+            givenUp.Dispose();
             return null;
+        }
 
         _chat.DispatchServerMessage(session, Loc.GetString(message, ("name", profile.Name)));
         Log.Info($"User {user}'s {profile.Name} lost their augments ({message}).");
-        return Save(user, played.Slot, latest => Stripped(latest, played));
+        return Save(user, played.Slot, latest => Stripped(latest, played), givenUp);
     }
 
-    private async Task ForfeitOffline(NetUserId user, PlayedCharacter played)
+    internal Task ForfeitOffline(NetUserId user, PlayedCharacter played)
     {
+        var owner = new WGAugmentOwner(user, played.Slot);
+        return ForfeitOffline(user, played, GiveUp(owner, ReleasePaid(null, owner)));
+    }
+
+    private async Task ForfeitOffline(NetUserId user, PlayedCharacter played, GivenUpCopies givenUp)
+    {
+        using var _ = givenUp;
         try
         {
-            if (await _preferences.EditProfile(user, played.Slot, profile => Stripped(profile, played)))
-                Log.Info($"Offline user {user}'s character {played.Slot} lost their augments.");
+            if (!await _preferences.EditProfile(user, played.Slot, profile =>
+                {
+                    givenUp.Dispose();
+                    return Stripped(profile, played);
+                }))
+                return;
+
+            Log.Info($"Offline user {user}'s character {played.Slot} lost their augments.");
+            // They may be back by now, with the profile as it was.
+            _preferences.ResendPreferences(user);
         }
         catch (Exception e)
         {
@@ -622,11 +658,18 @@ public sealed partial class WGAugmentSystem
             : null;
     }
 
-    private async Task Save(NetUserId user, int slot, Func<HumanoidCharacterProfile, HumanoidCharacterProfile?> edit)
+    /// <param name="givenUp">What the edit takes off the character that its body no longer has.</param>
+    private async Task Save(NetUserId user, int slot, Func<HumanoidCharacterProfile, HumanoidCharacterProfile?> edit, GivenUpCopies? givenUp = null)
     {
+        using var _ = givenUp;
         try
         {
-            await _preferences.EditProfile(user, slot, edit);
+            await _preferences.EditProfile(user, slot, latest =>
+            {
+                var changed = edit(latest);
+                givenUp?.Dispose();
+                return changed;
+            });
             _preferences.ResendPreferences(user);
         }
         catch (Exception e)
