@@ -168,10 +168,10 @@ The chips and rounds are defined in `lawbringer_upgrades.yml`.
 - [`Content.Server/_WG/Weapons/Ranged/Systems/GunSystem.Prediction.cs`](Ranged/Systems/GunSystem.Prediction.cs)
 - [`Content.Server/_WG/Weapons/Ranged/Systems/GunSystem.WGGunshotAudio.cs`](Ranged/Systems/GunSystem.WGGunshotAudio.cs)
 - [`Content.Server/_WG/Weapons/Ranged/Systems/WGLoaderAutoFeedSystem.cs`](Ranged/Systems/WGLoaderAutoFeedSystem.cs)
+- [`Content.Server/_WG/Weapons/Ranged/Systems/WGShipGunBeamSystem.cs`](Ranged/Systems/WGShipGunBeamSystem.cs)
 - [`Content.Server/_WG/Weapons/WGLawbringerSecuritySystem.cs`](WGLawbringerSecuritySystem.cs)
 - [`Content.Server/_WG/Weapons/WGLawbringerUpgradeComponent.cs`](WGLawbringerUpgradeComponent.cs)
 - [`Content.Server/_WG/Weapons/WGLawbringerUpgradeSystem.cs`](WGLawbringerUpgradeSystem.cs)
-- [`Content.Server/_WG/Weapons/Ranged/Systems/WGShipGunBeamSystem.cs`](Ranged/Systems/WGShipGunBeamSystem.cs)
 - [`Content.Server/_WG/Weapons/WGLooseShipGunSystem.cs`](WGLooseShipGunSystem.cs)
 
 ### Shared
