@@ -12,7 +12,7 @@ Reach (`WGReach`), a crewed civilian capital ship with a full set of departments
 
 The seller is paid at once. `WGHullRetireSystem` then parks the sold hull on a paused map and copies and deletes it 4 ms
 per tick, so a sale doesn't stall the server. Before a copy, after `BeforeSerializationEvent` has run,
-`ShipyardSystem.WGPruneDeadKeys` drops storage, device link and clothing entries that point off the hull, since two of
+`WGHullCopyEvent` lets a system delete what must not be resold, and `ShipyardSystem.WGPruneDeadKeys` drops storage, device link and clothing entries that point off the hull, since two of
 them in one dictionary would fail the save. If something aboard is deleted before the copy reaches it, the copy starts
 over without it, up to three times. A fourth such deletion fails the copy rather than stripping entities that were
 fine: the resale copy is lost, so the ship never reaches the used lot, and the seller is still paid. One deleted after it was written stays in the
@@ -47,6 +47,7 @@ between players keep their own air.
 
 - [`Content.Server/_WG/Shipyard/DeviceNetworkSystem.Wolfgate.cs`](DeviceNetworkSystem.Wolfgate.cs)
 - [`Content.Server/_WG/Shipyard/PowerChargeSystem.Wolfgate.cs`](PowerChargeSystem.Wolfgate.cs)
+- [`Content.Server/_WG/Shipyard/ShipyardSystem.CyborgCards.cs`](ShipyardSystem.CyborgCards.cs)
 - [`Content.Server/_WG/Shipyard/ShipyardSystem.WolfgateDeed.cs`](ShipyardSystem.WolfgateDeed.cs)
 - [`Content.Server/_WG/Shipyard/ShipyardSystem.WolfgateOwnership.cs`](ShipyardSystem.WolfgateOwnership.cs)
 - [`Content.Server/_WG/Shipyard/ShipyardSystem.WolfgateTrader.cs`](ShipyardSystem.WolfgateTrader.cs)
@@ -56,6 +57,7 @@ between players keep their own air.
 - [`Content.Server/_WG/Shipyard/UsedShipMarketSystem.cs`](UsedShipMarketSystem.cs)
 - [`Content.Server/_WG/Shipyard/UsedShipReinitSystem.cs`](UsedShipReinitSystem.cs)
 - [`Content.Server/_WG/Shipyard/UsedShipReinitSystem.PipeGas.cs`](UsedShipReinitSystem.PipeGas.cs)
+- [`Content.Server/_WG/Shipyard/WGHullCopyEvent.cs`](WGHullCopyEvent.cs)
 - [`Content.Server/_WG/Shipyard/WGHullRetireSystem.cs`](WGHullRetireSystem.cs)
 - [`Content.Server/_WG/Shipyard/WGSavedPipeGasComponent.cs`](WGSavedPipeGasComponent.cs)
 - [`Content.Server/_WG/Shipyard/WGShipAirComponent.cs`](WGShipAirComponent.cs)
@@ -73,6 +75,7 @@ between players keep their own air.
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/Shipyard/AgentIdShipPurchaseTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/AgentIdShipPurchaseTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Shipyard/CyborgCardSaleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/CyborgCardSaleTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shipyard/IronmanShipPurchaseTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/IronmanShipPurchaseTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shipyard/ShipPurchaseTitleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/ShipPurchaseTitleTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shipyard/ShipyardAsyncPurchaseTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/ShipyardAsyncPurchaseTest.cs)
@@ -195,6 +198,7 @@ between players keep their own air.
   - a sold hull waits some ticks to be taken apart, and isn't sold twice
   - last look at the grid, with its deed, before it goes. See _WG/Shipyard.
   - the hull is parked and taken apart over many ticks; this stalled the server
+  - the ID card of a cyborg sold with the ship goes with it, not to the salesman's counter
   - a ship without a station, such as some used ones, is renamed as well
   - only a ship that has a station
 - [`Content.Server/Spreader/SpreaderGridComponent.cs`](../../Spreader/SpreaderGridComponent.cs): the queue is rebuilt on grid init and cannot be written, so a grid with a live spreader failed to save
