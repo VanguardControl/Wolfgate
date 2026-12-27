@@ -114,7 +114,7 @@ public sealed class WGBodyToolTest
             {
                 foreach (var role in protoMan.EnumeratePrototypes<WGCrewRolePrototype>())
                 {
-                    if (role.Kit is { } kit && protoMan.Index(kit).TryGetComponent<ToolComponent>(out var tool, factory))
+                    if (role.Kit is { } kit && protoMan.Index(kit).TryComp(out ToolComponent tool, factory))
                         Assert.That(tool.HideQualities, Is.True, $"{kit}, the kit of {role.ID}, shows its tool qualities");
                 }
             });
