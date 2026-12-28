@@ -174,7 +174,7 @@ public sealed partial class WGBlueprintSystem : EntitySystem
             return false;
 
         var techs = db.UnlockedTechnologies;
-        return tech.TechnologyPrerequisites.All(p => techs.Contains(p) || request?.Any(other => other.Technology == p) == true);
+        return tech.TechnologyPrerequisites.All(p => techs.Contains(p) || request?.Any(other => other.Technology?.Id == p.Id) == true);
     }
 
     /// <summary>Whether the locator's server already holds the pattern's technology and every recipe.</summary>

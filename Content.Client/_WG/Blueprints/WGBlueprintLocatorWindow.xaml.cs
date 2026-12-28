@@ -30,8 +30,9 @@ namespace Content.Client._WG.Blueprints;
 
 /// <summary>
 /// The R&D console: the Codex tree of technologies, the relic patterns outside it, a detail pane for whatever is
-/// highlighted, where points buy it if they can, and a bar that holds either the hunt request being built or the running hunt. Nodes and rows are built once
-/// for a server and only change their state after that, so a state from the server never takes a click away.
+/// highlighted, where points buy it if they can, and a bar that holds either the hunt request being built or the running
+/// hunt. Nodes and rows are built once for a server and only change their state after that, so a state from the server never
+/// takes a click away.
 /// </summary>
 [GenerateTypedNameReferences]
 public sealed partial class WGBlueprintLocatorWindow : FancyWindow
