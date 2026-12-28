@@ -24,6 +24,7 @@ public sealed partial class WGAudioTab : Control
         Control.AddOptionPercentSlider(WGShipBodyCVars.Volume, SliderVolumeShipBody);
         Control.AddOptionPercentSlider(InternetSoundCVars.Volume, InternetSoundVolumeSlider);
         Control.AddOptionPercentSlider(JukeboxVolumeCVars.Volume, JukeboxVolumeSlider);
+        Control.AddOptionPercentSlider(GeigerCVars.Volume, GeigerVolumeSlider);
         Control.AddOptionCheckBox(SpeechVoiceCVars.Enabled, SpeechVoicesCheckBox);
         Control.AddOptionCheckBox(SpeechVoiceCVars.Radio, RadioVoicesCheckBox);
         Control.AddOptionDropDown(GaspCVars.Sound, DropDownGasps, new OptionDropDownCVar<int>.ValueOption[]
