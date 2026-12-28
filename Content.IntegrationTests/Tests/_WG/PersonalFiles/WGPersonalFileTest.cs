@@ -358,6 +358,12 @@ public sealed class WGPersonalFileTest
                 ("an AI aboard a TSF ship", ai, [(Federation, WGFileRole.ShipAi)]),
             };
 
+            // The card the detective is issued in the game, as it comes.
+            var detective = Person(entMan, map);
+            var issued = entMan.SpawnAttachedTo("NFDetectiveIDCard", map.GridCoords);
+            Assert.That(entMan.System<SharedHandsSystem>().TryPickupAnyHand(detective, issued, checkActionBlocker: false), "The detective can't hold a card.");
+            Assert.That(files.Reading(detective, file, WGFileKind.Security, Federation), Is.EqualTo(WGFileReading.Yes), "The detective's own card opens nothing.");
+
             Assert.Multiple(() =>
             {
                 foreach (var (who, uid, roles) in readers)
