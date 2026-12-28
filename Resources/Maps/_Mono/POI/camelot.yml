@@ -25187,6 +25187,10 @@ entities:
       powerLoad: 5
     - type: Battery
       startingCharge: 0
+    - type: AccessReader
+      access:
+      - - USSP
+      - - Viper
 - proto: ComputerShipyard
   entities:
   - uid: 3445
@@ -25527,6 +25531,10 @@ entities:
       powerLoad: 5
     - type: Battery
       startingCharge: 0
+    - type: AccessReader
+      access:
+      - - USSP
+      - - Viper
   - uid: 3475
     components:
     - type: Transform
@@ -25537,6 +25545,10 @@ entities:
       powerLoad: 5
     - type: Battery
       startingCharge: 0
+    - type: AccessReader
+      access:
+      - - USSP
+      - - Viper
   - uid: 3476
     components:
     - type: Transform
@@ -25547,6 +25559,10 @@ entities:
       powerLoad: 5
     - type: Battery
       startingCharge: 0
+    - type: AccessReader
+      access:
+      - - USSP
+      - - Viper
   - uid: 3477
     components:
     - type: Transform
@@ -25557,6 +25573,10 @@ entities:
       powerLoad: 5
     - type: Battery
       startingCharge: 0
+    - type: AccessReader
+      access:
+      - - USSP
+      - - Viper
 - proto: ComputerWallmountBankATM
   entities:
   - uid: 3478

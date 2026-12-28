@@ -9588,6 +9588,9 @@ entities:
       powerLoad: 5
     - type: Battery
       startingCharge: 0
+    - type: AccessReader
+      access:
+      - - WGAsf
 - proto: ComputerShipyard
   entities:
   - uid: 3564

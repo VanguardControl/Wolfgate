@@ -30930,6 +30930,7 @@ entities:
       parent: 1
     - type: ResearchPointSource
       pointsPerSecond: 600
+      huntingPointsPerSecond: 35
 - proto: DefaultStationBeaconBar
   entities:
   - uid: 4852
