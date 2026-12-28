@@ -96,6 +96,26 @@ public sealed partial class WGVerbNamesPrototype : IPrototype
     /// <summary>The string a text comes from, and the string of its name.</summary>
     [DataField(required: true)]
     public Dictionary<LocId, LocId> Names = new();
+
+    /// <summary>Texts with a part filled in. The part gets its own name, or Title Case if it is in small letters.</summary>
+    [DataField]
+    public List<WGVerbFilledName> Filled = new();
+}
+
+/// <summary>How to name a text that has one part filled in, such as a fire mode.</summary>
+[DataDefinition]
+public sealed partial class WGVerbFilledName
+{
+    [DataField(required: true)]
+    public LocId Text;
+
+    /// <summary>The variable in the string that is filled in.</summary>
+    [DataField(required: true)]
+    public string Part = default!;
+
+    /// <summary>The string of the name, with the same variable. Left out if the text around the part is in Title Case.</summary>
+    [DataField]
+    public LocId? Name;
 }
 
 /// <summary>A kind of thing that can be right-clicked, with the buttons it starts with.</summary>

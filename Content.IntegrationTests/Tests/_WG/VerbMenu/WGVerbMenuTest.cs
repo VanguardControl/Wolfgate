@@ -2278,6 +2278,8 @@ public sealed class WGVerbMenuTest : InteractionTest
                 foreach (var names in prototypes.EnumeratePrototypes<WGVerbNamesPrototype>())
                 {
                     CheckStrings(names.ID, names.Names.Keys.Concat(names.Names.Values));
+                    CheckStrings(names.ID, names.Filled.Select(filled => filled.Text));
+                    CheckStrings(names.ID, names.Filled.Select(filled => filled.Name ?? filled.Text));
                 }
 
                 foreach (var target in prototypes.EnumeratePrototypes<WGVerbTargetPrototype>())
@@ -2349,6 +2351,34 @@ public sealed class WGVerbMenuTest : InteractionTest
                         Assert.That(Loc(name).ToLowerInvariant(), Is.EqualTo(Loc(text).Trim().ToLowerInvariant()), $"{name} has other words than {text}.");
                         Assert.That(system.NameOf(Loc(text)), Is.EqualTo(Loc(name)), $"{text} is shown under another name.");
                     }
+                }
+            });
+        });
+    }
+
+    /// <summary>A verb with a part filled in is named as well: the part by its own name or in Title Case, the rest with the same words.</summary>
+    [Test]
+    public async Task FilledTextsHaveNames()
+    {
+        await Client.WaitAssertion(() =>
+        {
+            var strings = Client.ResolveDependency<ILocalizationManager>();
+            var system = Client.System<WGVerbMenuSystem>();
+            Assert.Multiple(() =>
+            {
+                Assert.That(system.NameOf(strings.GetString("gun-selector-verb", ("mode", Loc("gun-SemiAuto")))), Is.EqualTo("Change to Semi-Auto"));
+                Assert.That(system.NameOf(strings.GetString("wg-greeting-verb", ("greeting", Loc("wg-greeting-avali")))), Is.EqualTo("Greet: Dip the Head and Click"));
+                Assert.That(system.NameOf(Loc("gun-examinable-verb-text")), Is.EqualTo("Examine Statistics"));
+
+                // Names of people and things keep their capitals.
+                Assert.That(system.NameOf(strings.GetString("wolfmed-ventilator-verb-attach", ("target", "Ann van Dyk"))), Is.EqualTo("Fit the Mask to Ann van Dyk"));
+
+                foreach (var filled in Client.ResolveDependency<IPrototypeManager>().EnumeratePrototypes<WGVerbNamesPrototype>().SelectMany(names => names.Filled))
+                {
+                    var text = strings.GetString(filled.Text, (filled.Part, "7"));
+                    Assert.That(text, Does.Contain("7"), $"{filled.Text} has no {filled.Part}.");
+                    Assert.That(system.NameOf(text), Is.EqualTo(strings.GetString(filled.Name ?? filled.Text, (filled.Part, "7"))), $"{filled.Text} isn't known again.");
+                    Assert.That(system.NameOf(text).ToLowerInvariant(), Is.EqualTo(text.ToLowerInvariant()), $"The name of {filled.Text} has other words.");
                 }
             });
         });

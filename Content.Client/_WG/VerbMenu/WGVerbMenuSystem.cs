@@ -25,6 +25,7 @@ public sealed partial class WGVerbMenuSystem : EntitySystem
     private readonly Dictionary<string, List<WGVerbEntryPrototype>> _byText = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, List<WGVerbEntryPrototype>> _byPicture = new();
     private readonly Dictionary<string, string> _names = new(StringComparer.OrdinalIgnoreCase);
+    private readonly List<(string Before, string After, WGVerbFilledName Name)> _filled = new();
     private readonly Dictionary<string, WGVerbGroupPrototype> _byType = new();
     private readonly Dictionary<string, WGVerbGroupPrototype> _byCategory = new();
     private readonly List<WGVerbGroupPrototype> _groups = new();
@@ -236,7 +237,32 @@ public sealed partial class WGVerbMenuSystem : EntitySystem
     {
         Index();
         text = Plain(text);
-        return _names.TryGetValue(text, out var name) ? name : Title(text);
+        if (_names.TryGetValue(text, out var name))
+            return name;
+
+        foreach (var (before, after, filled) in _filled)
+        {
+            if (text.Length <= before.Length + after.Length || !text.StartsWith(before, StringComparison.Ordinal) ||
+                !text.EndsWith(after, StringComparison.Ordinal))
+                continue;
+
+            var part = text.Substring(before.Length, text.Length - before.Length - after.Length);
+            return Loc.GetString(filled.Name ?? filled.Text, (filled.Part, _names.GetValueOrDefault(part) ?? Title(part)));
+        }
+
+        return Title(text);
+    }
+
+    /// <summary>
+    /// Splits a text around the part that is filled in, to know it again: a verb only comes with the finished text. One that
+    /// doesn't show the part exactly once, or has little else, is left out.
+    /// </summary>
+    private void AddFilled(WGVerbFilledName filled)
+    {
+        const char mark = '\uFFFC';
+        var pieces = Loc.GetString(filled.Text, (filled.Part, mark.ToString())).Split(mark);
+        if (pieces.Length == 2 && pieces[0].Length + pieces[1].Length > 3)
+            _filled.Add((pieces[0], pieces[1], filled));
     }
 
     /// <summary>Whether the menu asks before it runs a verb.</summary>
@@ -288,6 +314,7 @@ public sealed partial class WGVerbMenuSystem : EntitySystem
         _byText.Clear();
         _byPicture.Clear();
         _names.Clear();
+        _filled.Clear();
         _byType.Clear();
         _byCategory.Clear();
         _groups.Clear();
@@ -314,6 +341,11 @@ public sealed partial class WGVerbMenuSystem : EntitySystem
             foreach (var (text, name) in names.Names)
             {
                 _names[Loc.GetString(text).Trim()] = Loc.GetString(name);
+            }
+
+            foreach (var filled in names.Filled)
+            {
+                AddFilled(filled);
             }
         }
 
