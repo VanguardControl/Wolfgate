@@ -86,6 +86,18 @@ public sealed partial class WGVerbEntryPrototype : IPrototype
     public bool? Confirm;
 }
 
+/// <summary>Names the menu shows in place of verb and category texts that aren't in Title Case.</summary>
+[Prototype("wgVerbNames")]
+public sealed partial class WGVerbNamesPrototype : IPrototype
+{
+    [IdDataField]
+    public string ID { get; private set; } = default!;
+
+    /// <summary>The string a text comes from, and the string of its name.</summary>
+    [DataField(required: true)]
+    public Dictionary<LocId, LocId> Names = new();
+}
+
 /// <summary>A kind of thing that can be right-clicked, with the buttons it starts with.</summary>
 [Prototype("wgVerbTarget")]
 public sealed partial class WGVerbTargetPrototype : IPrototype

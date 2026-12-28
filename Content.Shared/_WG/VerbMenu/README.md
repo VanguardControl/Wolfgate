@@ -29,7 +29,8 @@ the last thing of a group keeps its actions, and the menu opens in the OS window
 beside the list; a list long enough to scroll shows the field from the start, and a click on it works too. Until then every
 key keeps its binding, so a player can walk with the list open. Escape clears the text before it closes the list. Ctrl and a
 click on an item picks it up and leaves the list open, also inside a group. If the active hand has no use for the item, a
-free hand takes it, and without one nothing happens (`WgHasUseFor` says what counts as a use); what was picked, or put away by somebody else,
+free hand takes it, and without one nothing happens (`WgHasUseFor` says what counts as a use: only what a click
+would do just then, such as pouring when liquid can flow); what was picked, or put away by somebody else,
 drops out. Shift and a click examines, as in the world. `EntityMenuUIController.OpenRootMenu` opens the list.
 
 **Admins** get a block at the bottom: Player Panel (the `playerpanel` command's verb) or View Variables, a few short
@@ -42,6 +43,8 @@ No code is needed. In `Resources/Prototypes/_WG/VerbMenu`:
 
 - `wgVerbEntry`: an action the menu knows, found by the strings its text comes from. It gives the action an icon, a
   heading, a name, a place in its heading, or a question before it runs.
+- `wgVerbNames`: Title Case names for verbs and categories whose own text is in sentence case (`names.yml`). A verb with text
+  filled in, such as an amount, can't have one.
 - `wgVerbGroup`: a heading, with the verb classes and categories that stand under it without an entry.
 - `wgVerbTarget`: a kind of target by its components, with its quick row (and one for staff, if it is another) and short staff actions.
 
@@ -133,6 +136,7 @@ A verb without an entry shows under the heading of its class; one with a categor
 
 - [`Resources/Prototypes/_WG/VerbMenu/entries.yml`](../../../Resources/Prototypes/_WG/VerbMenu/entries.yml)
 - [`Resources/Prototypes/_WG/VerbMenu/groups.yml`](../../../Resources/Prototypes/_WG/VerbMenu/groups.yml)
+- [`Resources/Prototypes/_WG/VerbMenu/names.yml`](../../../Resources/Prototypes/_WG/VerbMenu/names.yml)
 - [`Resources/Prototypes/_WG/VerbMenu/targets.yml`](../../../Resources/Prototypes/_WG/VerbMenu/targets.yml)
 
 ### Localization

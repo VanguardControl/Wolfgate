@@ -1,17 +1,21 @@
 using System.Linq;
 using Content.Client._WG.VerbMenu;
 using Content.Client.Hands.Systems;
+using Content.Shared._WG.RaceSynth.Workshop;
 using Content.Shared.Chemistry.Components;
-using Content.Shared.Chemistry.Components.SolutionManager;
+using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Hands.Components;
 using Content.Shared.Input;
 using Content.Shared.Item;
+using Content.Shared.Mobs.Components;
+using Content.Shared.Nutrition.EntitySystems;
 using Content.Shared.Stacks;
 using Content.Shared.Storage;
 using Content.Shared.Storage.EntitySystems;
 using Content.Shared.Tag;
 using Content.Shared.Tools.Components;
+using Content.Shared.Tools.Systems;
 using Content.Shared.Verbs;
 using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Systems;
@@ -227,19 +231,24 @@ public sealed partial class EntityMenuUIController
 
     /// <summary>
     /// Whether a click with one item on another does something, as far as the client can tell: a bag takes it up, stacks
-    /// merge, it goes into the other, liquid or ammunition moves over, a tool opens it, or it offers an action on it.
+    /// merge, it goes into the other, liquid or ammunition moves over, a tool opens it, or it offers an action on it. Each only
+    /// if it would work now, as otherwise the click does nothing and the item could have gone to a free hand.
     /// </summary>
     private bool WgHasUseFor(EntityUid player, EntityUid held, EntityUid item)
     {
         var storage = _systemManager.GetEntitySystem<SharedStorageSystem>();
-        if (_entityManager.TryGetComponent(held, out StorageComponent? bag) && bag.QuickInsert && storage.CanInsert(held, item, out _, bag))
+        if (_entityManager.TryGetComponent(held, out StorageComponent? bag) && bag.QuickInsert && WgLetsIn(held)
+            && storage.CanInsert(held, item, out _, bag))
             return true;
-        if (_entityManager.TryGetComponent(item, out StorageComponent? into) && into.ClickInsert && storage.CanInsert(item, held, out _, into))
+        if (_entityManager.TryGetComponent(item, out StorageComponent? into) && into.ClickInsert && WgLetsIn(item)
+            && storage.CanInsert(item, held, out _, into))
             return true;
 
         if (_entityManager.TryGetComponent(held, out StackComponent? stack)
             && _entityManager.TryGetComponent(item, out StackComponent? other)
             && stack.StackTypeId == other.StackTypeId
+            && _entityManager.HasComponent<WGSynthPrintedComponent>(held) == _entityManager.HasComponent<WGSynthPrintedComponent>(item)
+            && other.Count > 0
             && _systemManager.GetEntitySystem<SharedStackSystem>().GetAvailableSpace(stack) > 0)
             return true;
 
@@ -253,17 +262,98 @@ public sealed partial class EntityMenuUIController
             }
         }
 
-        if (_entityManager.HasComponent<SolutionContainerManagerComponent>(item)
-            && (_entityManager.HasComponent<SolutionTransferComponent>(held) || _entityManager.HasComponent<InjectorComponent>(held)))
+        if (WgPours(held, item) || WgInjects(held, item) || WgLoads(held, item) || WgOpensPanel(player, held, item))
             return true;
 
-        if (WgLoads(held, item))
-            return true;
+        // A bag offers to empty itself into another one, but no click does that.
+        var transfer = Loc.GetString("storage-component-transfer-verb");
+        return _verbSystem.GetLocalVerbs(item, player, typeof(UtilityVerb)).Any(verb => !verb.Disabled && verb.Text != transfer);
+    }
 
-        if (_entityManager.HasComponent<ToolComponent>(held) && _entityManager.HasComponent<WiresPanelComponent>(item))
-            return true;
+    /// <summary>Whether a bag isn't locked or otherwise shut.</summary>
+    private bool WgLetsIn(EntityUid bag)
+    {
+        var attempt = new StorageInteractAttemptEvent(true);
+        _entityManager.EventBus.RaiseLocalEvent(bag, ref attempt);
+        return !attempt.Cancelled;
+    }
 
-        return _verbSystem.GetLocalVerbs(item, player, typeof(UtilityVerb)).Any(verb => !verb.Disabled);
+    /// <summary>
+    /// Whether a click with a beaker or the like moves liquid, by the rules of <see cref="SolutionTransferSystem"/>: out of
+    /// something that can only be drained, or else into something that can be filled.
+    /// </summary>
+    private bool WgPours(EntityUid held, EntityUid item)
+    {
+        if (!_entityManager.TryGetComponent(held, out SolutionTransferComponent? transfer))
+            return false;
+
+        var solutions = _systemManager.GetEntitySystem<SharedSolutionContainerSystem>();
+        if (!_entityManager.HasComponent<RefillableSolutionComponent>(item))
+            return transfer.CanReceive
+                && solutions.TryGetDrainableSolution(item, out _, out var tank)
+                && solutions.TryGetRefillableSolution(held, out _, out var own)
+                && WgFlows(item, tank, held, own);
+
+        return transfer.CanSend
+            && solutions.TryGetRefillableSolution(item, out _, out var into)
+            && solutions.TryGetDrainableSolution(held, out _, out var from)
+            && WgFlows(held, from, item, into);
+    }
+
+    /// <summary>Whether one solution has something to give, the other room for it, and neither is closed.</summary>
+    private bool WgFlows(EntityUid from, Solution source, EntityUid to, Solution target)
+    {
+        if (source.Volume <= 0 || target.AvailableVolume <= 0)
+            return false;
+
+        var attempt = new SolutionTransferAttemptEvent(from, to);
+        _entityManager.EventBus.RaiseLocalEvent(from, ref attempt);
+        if (attempt.CancelReason == null)
+            _entityManager.EventBus.RaiseLocalEvent(to, ref attempt);
+
+        return attempt.CancelReason == null;
+    }
+
+    /// <summary>Whether a click with a syringe or dropper injects or draws something, as the server's injectors do.</summary>
+    private bool WgInjects(EntityUid held, EntityUid item)
+    {
+        var solutions = _systemManager.GetEntitySystem<SharedSolutionContainerSystem>();
+        if (!_entityManager.TryGetComponent(held, out InjectorComponent? injector)
+            || !solutions.TryGetSolution(held, injector.SolutionName, out _, out var own))
+            return false;
+
+        var injects = injector.ToggleState == InjectorToggleMode.Inject;
+        if (injects ? own.Volume <= 0 : own.AvailableVolume <= 0)
+            return false;
+
+        // An animal that is small enough to be an item. What is in its blood only the server knows.
+        if (_entityManager.HasComponent<MobStateComponent>(item))
+            return !injector.IgnoreMobs;
+
+        if (!injector.IgnoreClosed && _systemManager.GetEntitySystem<OpenableSystem>().IsClosed(item))
+            return false;
+
+        if (injects)
+            return (solutions.TryGetInjectableSolution(item, out _, out var into) || solutions.TryGetRefillableSolution(item, out _, out into))
+                && into.AvailableVolume > 0;
+
+        return solutions.TryGetDrawableSolution(item, out _, out var from)
+            && from.Volume > 0
+            && (injector.ReagentWhitelist is not { } allowed || allowed.Any(reagent => from.GetTotalPrototypeQuantity(reagent.Id) > 0));
+    }
+
+    /// <summary>Whether a tool opens or shuts an item's panel, or shows the wires behind an open one.</summary>
+    private bool WgOpensPanel(EntityUid player, EntityUid held, EntityUid item)
+    {
+        if (!_entityManager.TryGetComponent(held, out ToolComponent? tool) || !_entityManager.TryGetComponent(item, out WiresPanelComponent? panel))
+            return false;
+
+        var tools = _systemManager.GetEntitySystem<SharedToolSystem>();
+        var wires = _systemManager.GetEntitySystem<SharedWiresSystem>();
+        if (tools.HasQuality(held, panel.OpeningTool, tool))
+            return wires.CanTogglePanel((item, panel), player);
+
+        return (tools.HasQuality(held, "Cutting", tool) || tools.HasQuality(held, "Pulsing", tool)) && wires.IsPanelOpen((item, panel));
     }
 
     /// <summary>

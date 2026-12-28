@@ -402,6 +402,7 @@ public sealed partial class VerbMenuUIController
 
         var style = CurrentVerbs.FirstOrDefault(verb => verb.Category?.Text == category.Text)?.TextStyleClass ?? Verb.DefaultTextStyleClass;
         var element = new VerbMenuElement(category, style);
+        element.WgSetName(_wgVerbs.NameOf(category.Text));
         if (category.Icon == null)
             element.WgSetIcon(_wgVerbs.GroupOf(category).Icon);
 
