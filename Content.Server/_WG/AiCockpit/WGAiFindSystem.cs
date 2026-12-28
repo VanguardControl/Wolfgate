@@ -81,22 +81,38 @@ public sealed partial class WGAiFindSystem : EntitySystem
             return;
 
         args.Handled = true;
-        if (!_cfg.GetCVar(AiCockpitCVars.Find))
-        {
-            _popup.PopupCursor(Loc.GetString("wg-ai-find-off"), ent, PopupType.MediumCaution);
+        if (Refuse(ent))
             return;
-        }
-
-        if (_stationAi.WGLooksFromCore(ent))
-        {
-            _popup.PopupCursor(Loc.GetString("wg-ai-find-no-ship"), ent, PopupType.MediumCaution);
-            return;
-        }
 
         if (!_ui.TryToggleUi(ent.Owner, WGAiFindUiKey.Key, ent.Owner))
             return;
 
         _ui.SetUiState(ent.Owner, WGAiFindUiKey.Key, new WGAiFindState(string.Empty, new List<WGAiFound>()));
+    }
+
+    /// <summary>Tells an AI why it can't search now. False if it can.</summary>
+    private bool Refuse(EntityUid ai)
+    {
+        if (WhyNot(ai) is not { } reason)
+            return false;
+
+        _popup.PopupCursor(Loc.GetString(reason), ai, PopupType.MediumCaution);
+        return true;
+    }
+
+    /// <summary>Why an AI can't search its ship now, or null if it can. On a holopad it has no view to move.</summary>
+    public LocId? WhyNot(EntityUid ai)
+    {
+        if (!_cfg.GetCVar(AiCockpitCVars.Find))
+            return "wg-ai-find-off";
+
+        if (_stationAi.WGLooksFromCore(ai))
+            return "wg-ai-find-no-ship";
+
+        if (_stationAi.TryGetCore(ai, out var core) && core.Comp is { Remote: false })
+            return "wg-ai-alarm-no-view-holopad";
+
+        return null;
     }
 
     /// <summary>An AI that falls asleep has nothing left to search.</summary>
@@ -112,7 +128,7 @@ public sealed partial class WGAiFindSystem : EntitySystem
 
     private void OnFind(Entity<StationAiHeldComponent> ent, ref WGAiFindMessage args)
     {
-        if (args.Actor != ent.Owner || !_cfg.GetCVar(AiCockpitCVars.Find))
+        if (args.Actor != ent.Owner || Refuse(ent))
             return;
 
         if (_searches.TryGetValue(ent, out var search) && _timing.CurTime < search.Next)
@@ -214,7 +230,7 @@ public sealed partial class WGAiFindSystem : EntitySystem
     private void OnGoTo(Entity<StationAiHeldComponent> ent, ref WGAiGoToMessage args)
     {
         if (args.Actor != ent.Owner
-            || !_cfg.GetCVar(AiCockpitCVars.Find)
+            || Refuse(ent)
             || !_searches.TryGetValue(ent, out var search)
             || args.Index < 0
             || args.Index >= search.Places.Count)
@@ -228,11 +244,18 @@ public sealed partial class WGAiFindSystem : EntitySystem
     public List<Place> Find(EntityUid ai, string text)
     {
         var found = new List<Place>();
-        if (_stationAi.WGLooksFromCore(ai) || Transform(ai).GridUid is not { } ship)
+        if (_stationAi.WGLooksFromCore(ai) || Transform(ai).GridUid is not { } ship || !TryGetEye(ai, out var eye))
             return found;
 
         var toShip = _transform.GetInvWorldMatrix(ship);
-        var view = PositionOf(TryGetEye(ai, out var eye) ? eye : ai);
+
+        // Watching a body camera, the AI looks from its wearer, and its own eye waits where it was.
+        var view = PositionOf(TryComp<EyeComponent>(ai, out var look)
+            && look.Target is { } seen
+            && !TerminatingOrDeleted(seen)
+            && Transform(seen).MapID == Transform(ship).MapID
+                ? seen
+                : eye);
         var plan = CompOrNull<NavMapComponent>(ship);
         if (plan != null)
         {
