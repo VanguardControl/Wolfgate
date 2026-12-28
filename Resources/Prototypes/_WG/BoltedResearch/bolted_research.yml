@@ -17,16 +17,25 @@
   parent: [ WGBaseBoltedResearch, WGResearchServerBolted ]
   id: WGSevastopolResearchServer
   suffix: Sevastopol ONLY
+  components:
+  - type: ApcPowerReceiver
+    needsPower: false # nobody can cut it off
 
 - type: entity
   parent: [ WGBaseBoltedResearch, DatafarmResearchFaction200 ]
   id: WGSevastopolDataFarm
   suffix: Sevastopol ONLY
+  components:
+  - type: ApcPowerReceiver
+    needsPower: false # nobody can cut it off
 
 - type: entity
   parent: [ WGBaseBoltedResearch, ComputerTechnologyDiskTerminal ]
   id: WGSevastopolDiskTerminal
   suffix: Sevastopol ONLY
+  components:
+  - type: ApcPowerReceiver
+    needsPower: false # nobody can cut it off
 
 - type: entity
   parent: [ WGBaseBoltedResearch, TechDiskPrinter ]

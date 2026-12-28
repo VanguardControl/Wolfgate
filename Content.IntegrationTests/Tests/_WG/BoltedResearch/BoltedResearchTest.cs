@@ -9,6 +9,7 @@ using Content.Server._WG.BoltedResearch;
 using Content.Server._WG.Warheads;
 using Content.Server._WG.Xenonids.Acid;
 using Content.Server.Explosion.EntitySystems;
+using Content.Server.Power.Components;
 using Content.Server.Singularity.EntitySystems;
 using Content.Shared._Mono.NoDeconstruct;
 using Content.Shared._Mono.NoHack;
@@ -49,7 +50,7 @@ public sealed class BoltedResearchTest
         { Server, 1 },
         { "WGSevastopolDataFarm", 2 },
         { "WGSevastopolDiskTerminal", 2 },
-        { "WGSevastopolTechDiskPrinter", 1 },
+        { Printer, 1 },
     };
 
     private static readonly string[] Ordinary =
@@ -61,6 +62,9 @@ public sealed class BoltedResearchTest
     {
         "Anchoring", "Prying", "Screwing", "Cutting", "Welding", "Pulsing",
     };
+
+    /// <summary>The one that runs on high voltage and has to be supplied; the others need no power.</summary>
+    private const string Printer = "WGSevastopolTechDiskPrinter";
 
     private readonly record struct Spot(EntityUid Uid, Vector2 Position);
 
@@ -128,6 +132,9 @@ public sealed class BoltedResearchTest
             Assert.That(xform.GridUid, Is.EqualTo(grid), $"{name} left the station {after}.");
             Assert.That(xform.LocalPosition, Is.EqualTo(position), $"{name} moved {after}.");
             Assert.That(em.GetComponent<DamageableComponent>(uid).TotalDamage, Is.EqualTo(FixedPoint2.Zero), $"{name} was damaged {after}.");
+
+            if (em.GetComponent<MetaDataComponent>(uid).EntityPrototype?.ID != Printer)
+                Assert.That(em.GetComponent<ApcPowerReceiverComponent>(uid).Powered, Is.True, $"{name} has no power {after}.");
 
             if (em.TryGetComponent(uid, out ResearchClientComponent? client))
                 Assert.That(client.Server, Is.EqualTo(server), $"{name} lost its research server {after}.");
