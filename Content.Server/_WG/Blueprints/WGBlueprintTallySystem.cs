@@ -41,11 +41,12 @@ public sealed partial class WGBlueprintTallySystem : EntitySystem
     private readonly Dictionary<string, int> _unlocked = new();
     private readonly Dictionary<int, int> _hunts = new();
     private readonly Dictionary<WGBlueprintHuntEnd, int> _ends = new();
+    /// <summary>By the ship or station the server stands on, so a second or rebuilt server isn't another ship.</summary>
     private readonly Dictionary<EntityUid, ServerRecord> _servers = new();
     private int _spaceHunts;
     private bool _written;
 
-    /// <summary>A research server: when it was first seen, whether it was ever aboard a bought ship, and what was bought there when.</summary>
+    /// <summary>A ship or station with a research server: when that was first seen, whether it was ever a bought ship, and what was bought there when.</summary>
     private sealed class ServerRecord(TimeSpan since)
     {
         public readonly TimeSpan Since = since;
@@ -127,10 +128,11 @@ public sealed partial class WGBlueprintTallySystem : EntitySystem
 
     private ServerRecord RecordOf(EntityUid server)
     {
-        if (!_servers.TryGetValue(server, out var record))
-            _servers[server] = record = new ServerRecord(_ticker.RoundDuration());
+        var place = Transform(server).GridUid ?? server;
+        if (!_servers.TryGetValue(place, out var record))
+            _servers[place] = record = new ServerRecord(_ticker.RoundDuration());
 
-        record.Ship |= Transform(server).GridUid is { } grid && HasComp<ShuttleDeedComponent>(grid);
+        record.Ship |= HasComp<ShuttleDeedComponent>(place);
         return record;
     }
 
