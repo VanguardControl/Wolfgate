@@ -20,6 +20,7 @@ namespace Content.Server._WG.Blueprints;
 public sealed partial class WGBlueprintSystem
 {
     [Dependency] private GameTicker _ticker = default!;
+    [Dependency] private WGBlueprintTallySystem _tally = default!;
 
     /// <summary>
     /// The faction (<see cref="WGCompanyFamily"/>) each faction discipline belongs to. A server's factions are those of the
@@ -213,8 +214,9 @@ public sealed partial class WGBlueprintSystem
     }
 
     /// <summary>Notes that a server's ship or station has bought a technology, which makes it cheaper for all others.</summary>
-    public void RecordPurchase(EntityUid server, TechnologyPrototype technology)
+    public void RecordPurchase(EntityUid server, TechnologyPrototype technology, int price)
     {
+        _tally.CountPurchase(server, technology.ID, price);
         if (!_buyers.TryGetValue(technology.ID, out var buyers))
             _buyers[technology.ID] = buyers = new HashSet<EntityUid>();
 

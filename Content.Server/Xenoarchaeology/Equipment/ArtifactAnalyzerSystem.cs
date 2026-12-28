@@ -1,4 +1,5 @@
 // WOLFGATE(Xenoarch) START: wizden's xenoarch rework
+using Content.Server._WG.Blueprints; // WOLFGATE(Blueprints)
 using Content.Server.Research.Systems;
 using Content.Server.Xenoarchaeology.Artifact;
 using Content.Shared.Popups;
@@ -46,6 +47,7 @@ public sealed class ArtifactAnalyzerSystem : SharedArtifactAnalyzerSystem
 
         sumResearch = _research.WGArtifactPoints(sumResearch); // WOLFGATE(Blueprints): artifacts pay more while hunts are on
         _research.ModifyServerPoints(server.Value, sumResearch, serverComponent);
+        _research.WGCountPoints(WGPointSource.Artifact, sumResearch); // WOLFGATE(Blueprints): for the round's tally
         _audio.PlayPvs(ent.Comp.ExtractSound, artifact.Value);
         _popup.PopupEntity(Loc.GetString("analyzer-artifact-extract-popup"), artifact.Value, PopupType.Large);
     }

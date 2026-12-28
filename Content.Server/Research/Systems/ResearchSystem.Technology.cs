@@ -83,7 +83,7 @@ public sealed partial class ResearchSystem
         AddTechnology(serverEnt.Value, prototype);
         //TrySetMainDiscipline(prototype, serverEnt.Value); // Goobstation commented
         ModifyServerPoints(serverEnt.Value, -price); // WOLFGATE(Blueprints): was -prototype.Cost
-        _wgBlueprints.RecordPurchase(serverEnt.Value, prototype); // WOLFGATE(Blueprints): makes it cheaper for others
+        _wgBlueprints.RecordPurchase(serverEnt.Value, prototype, price); // WOLFGATE(Blueprints): makes it cheaper for others
         UpdateTechnologyCards(serverEnt.Value);
 
         _adminLog.Add(LogType.Action, LogImpact.Medium,

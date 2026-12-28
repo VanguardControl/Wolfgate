@@ -1,3 +1,4 @@
+using Content.Server._WG.Blueprints;
 using Content.Server.Research.Systems;
 using Content.Shared._WG.Blueprints;
 using Content.Shared.Anomaly.Components;
@@ -18,7 +19,9 @@ public sealed partial class AnomalySystem
         if (_wgResearch.WGHunting && TryComp<AnomalyComponent>(anomaly, out var comp))
             raw = Math.Min(raw, WGPointsLeft(comp));
 
-        return (int) (raw * multiplier);
+        var points = (int) (raw * multiplier);
+        _wgResearch.WGCountPoints(WGPointSource.Anomaly, points);
+        return points;
     }
 
     /// <summary>

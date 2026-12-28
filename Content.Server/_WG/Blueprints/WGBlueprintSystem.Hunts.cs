@@ -167,6 +167,7 @@ public sealed partial class WGBlueprintSystem
 
         state.Outcome = null;
         state.LastHunt = null;
+        _tally.CountHunt(tier, inSpace);
         if (tier >= 3 && _cfg.GetCVar(WGBlueprintCVars.PublicSignal))
             hunt.SignalAt = _timing.CurTime + TimeSpan.FromMinutes(_cfg.GetCVar(WGBlueprintCVars.SignalMinutes));
 
@@ -462,6 +463,7 @@ public sealed partial class WGBlueprintSystem
             return;
 
         server.Comp.Hunt = null;
+        _tally.CountEnd(reason);
         var share = 0f;
         if (reason == WGBlueprintHuntEnd.SiteLost)
             share = LostShards(hunt) / (float) Math.Max(1, hunt.Patterns.Count);

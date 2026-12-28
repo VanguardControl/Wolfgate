@@ -82,8 +82,11 @@ public sealed partial class WGBlueprintSystem
         while (servers.MoveNext(out var uid, out _, out var db))
         {
             // One on a map that is being edited would be saved with them; it gets them at map init.
-            if (LifeStage(uid) >= EntityLifeStage.MapInitialized)
-                _research.WGGrantBasicTechnologies(uid, db);
+            if (LifeStage(uid) < EntityLifeStage.MapInitialized)
+                continue;
+
+            _research.WGGrantBasicTechnologies(uid, db);
+            _tally.SeeServer(uid);
         }
     }
 }

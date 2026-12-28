@@ -377,6 +377,7 @@ public sealed partial class WGBlueprintSystem : EntitySystem
         }
 
         Unlock(server, pattern);
+        _tally.CountUnlock(pattern.ID);
         QueueDel(construct);
         _popup.PopupEntity(Loc.GetString("wg-blueprint-construct-unlocked", ("pattern", Loc.GetString(pattern.Name))), ent, user);
         _adminLog.Add(LogType.WGBlueprints, LogImpact.Medium,

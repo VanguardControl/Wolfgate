@@ -8,6 +8,7 @@ namespace Content.Server.Research.Systems;
 public sealed partial class ResearchSystem
 {
     [Dependency] private WGBlueprintSystem _wgBlueprints = default!;
+    [Dependency] private WGBlueprintTallySystem _wgTally = default!;
 
     /// <summary>The recipe of the decoding array's board, known to every server while hunts are on.</summary>
     public const string WGArrayRecipe = "WGDecodingArrayCircuitboard";
@@ -15,10 +16,18 @@ public sealed partial class ResearchSystem
     /// <summary>What a powered data farm earns its server in a second.</summary>
     private int WGFarmPoints(Entity<ResearchPointSourceComponent> farm, EntityUid server)
     {
-        if (!WGHunting)
-            return farm.Comp.PointsPerSecond;
+        var points = farm.Comp.PointsPerSecond;
+        if (WGHunting)
+            points = _wgBlueprints.IsFactionStation(server) ? Math.Min(points, farm.Comp.HuntingPointsPerSecond) : 0;
 
-        return _wgBlueprints.IsFactionStation(server) ? Math.Min(farm.Comp.PointsPerSecond, farm.Comp.HuntingPointsPerSecond) : 0;
+        WGCountPoints(WGPointSource.Farm, points);
+        return points;
+    }
+
+    /// <summary>Counts points a server has earned towards the round's tally.</summary>
+    public void WGCountPoints(WGPointSource source, int points)
+    {
+        _wgTally.CountPoints(source, points);
     }
 
     /// <summary>Unlocks every tier-1 technology of the server's disciplines and the decoding array, free, while hunts are on.</summary>

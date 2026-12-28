@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using Content.Server._WG.Blueprints;
 using Content.Server.Research.Systems;
 using Content.Shared._WG.Xenobiology.Bounties;
 using Content.Shared._WG.Xenobiology.Components;
@@ -118,6 +119,7 @@ public sealed partial class XenobiologyBountyConsoleSystem : EntitySystem
         }
 
         _research.ModifyServerPoints(server.Value, (int) proto.PointsAwarded, server.Value.Comp);
+        _research.WGCountPoints(WGPointSource.Bounty, (int) proto.PointsAwarded);
         RemoveBounty(board, bounty, XenobiologyBountyResult.Completed, args.Actor);
         _audio.PlayPvs(ent.Comp.FulfillSound, ent);
         UpdateConsoles(server.Value.Comp);
