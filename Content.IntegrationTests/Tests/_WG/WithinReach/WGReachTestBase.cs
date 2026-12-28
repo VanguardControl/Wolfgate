@@ -9,6 +9,7 @@ using Content.Shared.Storage;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
+using Robust.UnitTesting;
 using ClientReach = Content.Client._WG.WithinReach.WGWithinReachSystem;
 using ServerReach = Content.Server._WG.WithinReach.WGWithinReachSystem;
 
@@ -128,6 +129,27 @@ public abstract class WGReachTestBase : InteractionTest
         await RunTicks(5);
     }
 
+    /// <summary>Runs both sides until something is so on one of them, and fails if it never is.</summary>
+    protected async Task WaitFor(RobustIntegrationTest.IntegrationInstance side, Func<bool> condition, string what)
+    {
+        var met = false;
+        for (var tick = 0; tick < 600 && !met; tick++)
+        {
+            await RunTicks(1);
+            await side.WaitPost(() => met = condition());
+        }
+
+        Assert.That(met, $"Waited in vain for {what}.");
+    }
+
+    /// <summary>Waits until the client can tell the kinds of items.</summary>
+    protected async Task LearnKinds()
+    {
+        var kinds = Client.System<Content.Client._WG.WithinReach.WGItemKindSystem>();
+        await Client.WaitPost(() => kinds.Ask());
+        await WaitFor(Client, () => kinds.Known, "the client to know the kinds");
+    }
+
     /// <summary>A point beside the player, in tiles.</summary>
     protected EntityCoordinates At(float x, float y = 0f)
     {
@@ -173,10 +195,11 @@ public abstract class WGReachTestBase : InteractionTest
     protected int Stored(EntityUid storage) => SEntMan.GetComponent<StorageComponent>(storage).Container.ContainedEntities.Count;
 
     /// <summary>Sends what the window would, for things on the server.</summary>
-    protected async Task Ask(WGReachAction action, IEnumerable<EntityUid> items, EntityUid? target = null, EntityCoordinates? at = null)
+    protected async Task Ask(WGReachAction action, IEnumerable<EntityUid> items, EntityUid? target = null, EntityCoordinates? at = null,
+        bool more = false)
     {
         var message = new WGReachRequestEvent(action, items.Select(uid => SEntMan.GetNetEntity(uid)).ToList(), SEntMan.GetNetEntity(target),
-            at: SEntMan.GetNetCoordinates(at));
+            at: SEntMan.GetNetCoordinates(at), more: more);
         await Client.WaitPost(() => CEntMan.RaisePredictiveEvent(message));
         await RunTicks(10);
     }

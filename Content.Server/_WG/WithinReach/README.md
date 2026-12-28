@@ -32,18 +32,22 @@ In the window:
 open and twice a second for the tab. It keeps its answers about reach until something moves. `WGReachRows` groups things
 that look the same: name, description, stack size, sprite (which shows fill levels, charge and damage) and the shots that
 examining a gun counts. The client knows more than the player should, so a poisoned drink, a pen that is a bomb or a full
-closed bag shares the row of its likes. Kinds go by name and description for the same reason. A storage the player has
+closed bag shares the row of its likes. Kinds go by name and description for the same reason, and a label doesn't change
+them. Something that is stealthed while the window is open leaves the list and the outline in the room at once, and a
+person at the spot who hides or goes out of view loses their button. A storage the player has
 open is told apart by its contents too. While the pointer is on the list the rows keep their places, and one whose things
 are gone turns grey. `WGReachList` makes controls only for the rows in view.
 
 The client sends one kind of message, `WGReachRequestEvent`. `SharedWGWithinReachSystem` checks each item in it with
 the same methods the list is built with (sight, reach, containers, locks, stealth), then moves it with the normal pickup,
 storage and drop methods. A cyborg can move only what one of its gripper hands takes. The server runs
-`WGReachRunComponent` for more than one item. A request holds at most 300 items, and a second one during a run is ignored.
+`WGReachRunComponent` for more than one item and for a belt. A request that would start a run while one is on is ignored;
+one for a single item is done at once all the same. A request holds at most 300 items. For more, up to the 900 of one run,
+the client sends further requests marked `More`, which go on the end of the run that the first one started.
 
 `SharedWGItemKindSystem` sorts items into kinds by the rules of the Tidy Magnet, with Medical added and papers under
 Other, once for each prototype. Food and cable coils are server components, so a client asks the server once for the
-prototypes that have them.
+prototypes that have them. When prototypes are reloaded, the server sends the list again to everybody.
 
 Wolfgate's belts take anything, so `wgBeltContents` prototypes name what belongs in a tool or medical belt. What a belt
 shows hanging on it belongs in it too, and a belt with a whitelist goes by that.

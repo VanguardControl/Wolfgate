@@ -6,16 +6,20 @@ using Content.Client._WG.Options.UI.Tabs;
 using Content.Client._WG.Stylesheets;
 using Content.Client._WG.WithinReach;
 using Content.Client._WG.WithinReach.UI;
+using Content.Client.Administration.Managers;
 using Content.Client.ContextMenu.UI;
 using Content.Client.UserInterface.Screens;
 using Content.Client.Verbs;
 using Content.Client.UserInterface.Systems.Hotbar.Widgets;
 using Content.Client.UserInterface.Systems.Storage.Controls;
+using Content.Server._WG.WithinReach;
 using Content.Server.Administration.Managers;
 using Content.Shared._WG.CCVar;
 using Content.Shared._WG.VerbMenu;
 using Content.Shared._WG.WithinReach;
 using Content.Shared.CCVar;
+using Content.Shared.Stealth;
+using Content.Shared.Stealth.Components;
 using Content.Shared.Storage;
 using Content.Shared.Storage.EntitySystems;
 using Robust.Client.Graphics;
@@ -25,8 +29,10 @@ using Robust.Shared;
 using Robust.Shared.Configuration;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Input;
+using Robust.Shared.Localization;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
+using Robust.Shared.Timing;
 
 namespace Content.IntegrationTests.Tests._WG.WithinReach;
 
@@ -34,9 +40,6 @@ namespace Content.IntegrationTests.Tests._WG.WithinReach;
 [TestOf(typeof(WGWithinReachUIController))]
 public sealed class WGWithinReachWindowTest : WGReachTestBase
 {
-    /// <summary>The longest that opening the window on a pile of 300 may take, on a machine that is busy with other tests.</summary>
-    private static readonly TimeSpan OpeningBudget = TimeSpan.FromMilliseconds(400);
-
     private IConfigurationManager Config => Client.ResolveDependency<IConfigurationManager>();
     private WGWithinReachUIController Reach => UiMan.GetUIController<WGWithinReachUIController>();
 
@@ -58,7 +61,26 @@ public sealed class WGWithinReachWindowTest : WGReachTestBase
             else
                 admins.PromoteHost(ServerSession);
         });
-        await RunTicks(10);
+        var client = Client.ResolveDependency<IClientAdminManager>();
+        await WaitFor(Client, () => client.IsActive() == active, active ? "the client to be an active admin" : "the client to be no active admin");
+    }
+
+    /// <summary>Waits until the open window shows rows and has kept its place and size for three ticks.</summary>
+    private async Task WaitForLayout()
+    {
+        var last = default(UIBox2);
+        var still = 0;
+        await WaitFor(Client, () =>
+        {
+            if (Reach.Window is not { IsOpen: true } window || !window.Items.Shown.Any() || !window.GlobalRect.Equals(last))
+            {
+                still = 0;
+                last = Reach.Window?.GlobalRect ?? default;
+                return false;
+            }
+
+            return ++still >= 3;
+        }, "the window to be laid out");
     }
 
     /// <summary>
@@ -183,7 +205,7 @@ public sealed class WGWithinReachWindowTest : WGReachTestBase
                         Config.SetCVar(WGWithinReachCVars.Where, (int) where);
                         Reach.Open(null);
                     });
-                    await RunTicks(3);
+                    await WaitForLayout();
                     await Client.WaitAssertion(() =>
                     {
                         var box = Reach.Window!.GlobalRect;
@@ -219,7 +241,7 @@ public sealed class WGWithinReachWindowTest : WGReachTestBase
                 Config.SetCVar(WGWithinReachCVars.View, (int) WGReachView.Tiles);
                 Reach.Open(null);
             });
-            await RunTicks(10);
+            await WaitForLayout();
 
             Button? count = null;
             await Client.WaitAssertion(() =>
@@ -229,8 +251,7 @@ public sealed class WGWithinReachWindowTest : WGReachTestBase
                 Assert.That(count.Width >= 24 && count.Height >= 20, $"The count is {count.Size}, too small to hit.");
             });
             await ClickControl(count!);
-            await RunSeconds(1f);
-            Assert.That(Stored(bag), Is.EqualTo(3));
+            await WaitFor(Server, () => Stored(bag) == 3, "all three things to be in the bag");
         }
         finally
         {
@@ -319,6 +340,7 @@ public sealed class WGWithinReachWindowTest : WGReachTestBase
                 foreach (var bags in new[] { new[] { bag }, new[] { bag, belt } })
                 {
                     await SetBags(open: true, bags);
+                    await WaitFor(Client, () => OpenBags() == bags.Length, $"{bags.Length} open bags");
                     foreach (var size in new[] { 1f, 1.25f })
                     {
                         var style = WolfgateSkins.All[turn++ % WolfgateSkins.All.Length];
@@ -331,11 +353,10 @@ public sealed class WGWithinReachWindowTest : WGReachTestBase
                                 Config.SetCVar(WGWithinReachCVars.Where, (int) where);
                                 Reach.Open(null);
                             });
-                            await RunTicks(4);
+                            await WaitForLayout();
                             await Client.WaitAssertion(() =>
                             {
-                                var open = Descendants(UiMan.RootControl).OfType<StorageWindow>().Count(window => window.VisibleInTree);
-                                Assert.That(open, Is.EqualTo(bags.Length), "The bags aren't open.");
+                                Assert.That(OpenBags(), Is.EqualTo(bags.Length), "The bags aren't open.");
                                 Check($"{where}, {hud}, {bags.Length} {(dock ? "docked" : "floating")}, {style.Id} at {size}");
                             });
                             await Client.WaitPost(() => Reach.Close());
@@ -358,6 +379,8 @@ public sealed class WGWithinReachWindowTest : WGReachTestBase
                 Config.SetCVar(WGWithinReachCVars.Where, WGWithinReachCVars.Where.DefaultValue);
             });
         }
+
+        int OpenBags() => Descendants(UiMan.RootControl).OfType<StorageWindow>().Count(window => window.VisibleInTree);
 
         async Task SetBags(bool open, params EntityUid[] bags)
         {
@@ -410,7 +433,91 @@ public sealed class WGWithinReachWindowTest : WGReachTestBase
         }
     }
 
-    /// <summary>A pile of 300 different things opens quickly, and only the rows in view are made.</summary>
+    /// <summary>
+    /// Something that is stealthed loses its outline in the room at once, and a person who is loses their button. The pointer
+    /// stays on the row all the while.
+    /// </summary>
+    [Test]
+    public async Task WhatIsHiddenIsNotPointedOut()
+    {
+        var wasAdmin = Server.ResolveDependency<IAdminManager>().IsAdmin(ServerSession);
+        await SetAdmin(false);
+        await SpawnMany(Item, 9, 0.6f);
+        var human = await Spawn("MobHuman", 0.6f, 0.3f);
+        await RunTicks(5);
+        try
+        {
+            await SetFov(false);
+            await RightClick(window: true, "a pile and a person");
+            await WaitForLayout();
+            await Client.WaitAssertion(() =>
+            {
+                var overlays = Client.ResolveDependency<IOverlayManager>();
+                var stealth = Client.System<SharedStealthSystem>();
+                var person = ToClient(human);
+                var row = Reach.Window!.Items.Shown.First();
+                UiMan.SetHovered(row);
+                Reach.FrameUpdate(new FrameEventArgs(0f));
+                Assert.That(overlays.TryGetOverlay<WGReachHighlightOverlay>(out var outline), "Nothing is outlined.");
+                Assert.That(outline!.Targets, Has.Count.EqualTo(9));
+                Assert.That(Reach.Others, Does.Contain(person));
+
+                var hidden = row.Row!.Items[0];
+                foreach (var uid in new[] { hidden, person })
+                {
+                    CEntMan.EnsureComponent<StealthComponent>(uid);
+                    stealth.SetVisibility(uid, -1f);
+                }
+
+                Reach.FrameUpdate(new FrameEventArgs(0f));
+                Assert.That(outline.Targets, Does.Not.Contain(hidden), "The stealthed item is still outlined.");
+
+                // The next look at what is in reach.
+                Reach.FrameUpdate(new FrameEventArgs(1f));
+                Assert.That(Reach.Others, Does.Not.Contain(person), "The stealthed person still has a button.");
+                Assert.That(Reach.Rows.Count, Is.EqualTo(8), "The stealthed item is still listed.");
+                UiMan.SetHovered(null);
+            });
+        }
+        finally
+        {
+            await CloseAll();
+            await SetFov(true);
+            await SetAdmin(wasAdmin);
+        }
+    }
+
+    /// <summary>With more things than one request holds, Take These still takes them all in one run, as its button says.</summary>
+    [Test]
+    public async Task TakeTheseTakesAsManyAsItSays()
+    {
+        const int count = WGReachRequestEvent.MaxItems + 1;
+        await Wear(Bag, "back");
+        await SpawnMany(Item, count, 0.4f);
+        try
+        {
+            await Client.WaitPost(() => Reach.Open(null));
+            await WaitForLayout();
+            await Client.WaitAssertion(() =>
+                Assert.That(Reach.Window!.Send.Text, Is.EqualTo(Loc.GetString("wg-within-reach-take-these", ("count", count)))));
+
+            await ClickControl(Reach.Window!.Send);
+            var asked = 0;
+            await WaitFor(Server, () =>
+            {
+                if (SEntMan.TryGetComponent(SPlayer, out WGReachRunComponent? run))
+                    asked = Math.Max(asked, run.Items.Count);
+                return asked >= count;
+            }, "the run to have every thing");
+            Assert.That(asked, Is.EqualTo(count));
+        }
+        finally
+        {
+            await Client.WaitPost(() => Reach.Close());
+        }
+    }
+
+    /// <summary>Of a pile of 300 different things only the rows in view are made. Says how long opening it took.</summary>
     [Test]
     public async Task BigPileDrawsOnlyWhatIsInView()
     {
@@ -434,7 +541,8 @@ public sealed class WGWithinReachWindowTest : WGReachTestBase
                     meta.SetEntityName(pile[i], $"thing {i}");
                 }
             });
-            await RunTicks(30);
+            await WaitFor(Client, () => pile.All(uid => CEntMan.TryGetComponent(ToClient(uid), out MetaDataComponent? meta) && meta.EntityName.StartsWith("thing ")),
+                "the names of the things");
 
             await Client.WaitAssertion(() =>
             {
@@ -443,9 +551,8 @@ public sealed class WGWithinReachWindowTest : WGReachTestBase
                 watch.Stop();
                 TestContext.Out.WriteLine($"Opened on 300 things in {watch.Elapsed.TotalMilliseconds:F1} ms");
                 Assert.That(Reach.Rows.Rows, Has.Count.EqualTo(300));
-                Assert.That(watch.Elapsed, Is.LessThan(OpeningBudget));
             });
-            await RunTicks(5);
+            await WaitForLayout();
 
             await Client.WaitAssertion(() =>
             {

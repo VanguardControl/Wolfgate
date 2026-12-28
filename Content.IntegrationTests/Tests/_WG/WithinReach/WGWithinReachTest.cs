@@ -1,7 +1,9 @@
 #nullable enable
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using Content.Client._WG.WithinReach;
+using Content.Server.Labels;
 using Content.Server._WG.WithinReach;
 using Content.Server.Silicons.Borgs;
 using Content.Server.Storage.EntitySystems;
@@ -10,6 +12,8 @@ using Content.Shared._WG.WithinReach;
 using Content.Shared.Inventory;
 using Content.Shared.Item;
 using Content.Shared.Silicons.Borgs.Components;
+using Content.Shared.Stealth;
+using Content.Shared.Stealth.Components;
 using Content.Shared.Storage;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Prototypes;
@@ -26,8 +30,7 @@ public sealed class WGWithinReachTest : WGReachTestBase
     {
         var server = Server.System<Content.Server._WG.WithinReach.WGItemKindSystem>();
         var client = Client.System<Content.Client._WG.WithinReach.WGItemKindSystem>();
-        await Client.WaitPost(() => client.Ask());
-        await RunTicks(30);
+        await LearnKinds();
 
         var known = new Dictionary<string, WGItemKinds>();
         await Server.WaitAssertion(() =>
@@ -57,6 +60,138 @@ public sealed class WGWithinReachTest : WGReachTestBase
                 .Select(entry => entry.Key)
                 .ToList();
             Assert.That(wrong, Is.Empty);
+        });
+    }
+
+    /// <summary>After a reload of the prototypes, a client that asked before gets what the server says of them now.</summary>
+    [Test]
+    public async Task ReloadTellsClientsAnew()
+    {
+        const string id = "FoodBreadPlain";
+        var server = Server.System<Content.Server._WG.WithinReach.WGItemKindSystem>();
+        var client = Client.System<Content.Client._WG.WithinReach.WGItemKindSystem>();
+        await LearnKinds();
+        Assert.That(IsFood(), "Bread isn't food to begin with.");
+
+        var components = ProtoMan.Index<EntityPrototype>(id).Components;
+        var food = components["Food"];
+        try
+        {
+            await Server.WaitPost(() =>
+            {
+                components.Remove("Food");
+                Reload();
+            });
+            await WaitFor(Client, () => client.Known && !IsFood(), "the client to learn that bread isn't food any more");
+        }
+        finally
+        {
+            await Server.WaitPost(() =>
+            {
+                components["Food"] = food;
+                Reload();
+            });
+        }
+
+        await WaitFor(Client, () => client.Known && IsFood(), "the client to learn that bread is food again");
+
+        bool IsFood()
+        {
+            var prototype = Client.ResolveDependency<IPrototypeManager>().Index<EntityPrototype>(id);
+            return (client.KindsOf(prototype) & WGItemKinds.Food) != 0;
+        }
+
+        // Only this system hears of it, as no other expects bread to change.
+        void Reload()
+        {
+            var args = new PrototypesReloadedEventArgs(new HashSet<Type> { typeof(EntityPrototype) },
+                new Dictionary<Type, PrototypesReloadedEventArgs.PrototypeChangeSet>());
+            server.GetType().GetMethod("OnPrototypesReloaded", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .Invoke(server, new object[] { args });
+        }
+    }
+
+    /// <summary>A label doesn't change what something is, also where other things have the same description.</summary>
+    [Test]
+    public async Task ALabelKeepsTheKind()
+    {
+        await LearnKinds();
+        var server = Server.System<Content.Server._WG.WithinReach.WGItemKindSystem>();
+        var client = Client.System<Content.Client._WG.WithinReach.WGItemKindSystem>();
+        var cone = await Spawn("FoodFrozenSnowconeMime", 0.3f);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(server.KindsOf(cone) & WGItemKinds.Food, Is.Not.EqualTo(WGItemKinds.None), "It isn't food to begin with.");
+            Server.System<LabelSystem>().Label(cone, "mine");
+            Assert.That(SEntMan.GetComponent<MetaDataComponent>(cone).EntityName, Does.Contain("mine"), "The label isn't in the name.");
+            Assert.That(server.KindsOf(cone) & WGItemKinds.Food, Is.Not.EqualTo(WGItemKinds.None), "The label took it out of Food.");
+        });
+
+        await WaitFor(Client, () => CEntMan.GetComponent<MetaDataComponent>(ToClient(cone)).EntityName.Contains("mine"), "the label");
+        await Client.WaitAssertion(() =>
+            Assert.That(client.KindsOf(ToClient(cone)) & WGItemKinds.Food, Is.Not.EqualTo(WGItemKinds.None), "The label took it out of the client's Food."));
+    }
+
+    /// <summary>Something that is stealthed is gone from the list at once, although nothing moved since it was last checked.</summary>
+    [Test]
+    public async Task StealthedThingsAreGoneAtOnce()
+    {
+        var lying = await Spawn(Item, 0.4f);
+        var standing = await Spawn("CrateGenericSteel", 1f);
+        await RunTicks(5);
+        await Client.WaitAssertion(() =>
+        {
+            var item = ToClient(lying);
+            var crate = ToClient(standing);
+            CReach.Refresh(CPlayer, null);
+            Assert.That(CReach.Things.Select(thing => thing.Uid), Is.EqualTo(new[] { item }));
+            Assert.That(CReach.Places.Select(place => place.Id.Owner), Is.EqualTo(new[] { crate }));
+
+            foreach (var uid in new[] { item, crate })
+            {
+                CEntMan.AddComponent<StealthComponent>(uid);
+                Client.System<SharedStealthSystem>().SetVisibility(uid, -1f);
+            }
+
+            CReach.Refresh(CPlayer, null);
+            Assert.That(CReach.Things, Is.Empty, "A stealthed item is still listed.");
+            Assert.That(CReach.Places, Is.Empty, "A stealthed crate is still listed.");
+        });
+    }
+
+    /// <summary>
+    /// Each thing of a pile that is larger than one round of checks gets its turn, also while the player keeps moving and
+    /// every answer is old at once.
+    /// </summary>
+    [Test]
+    public async Task EveryThingGetsItsCheck()
+    {
+        const int rounds = 3;
+        var count = Content.Client._WG.WithinReach.WGWithinReachSystem.MaxRechecks * (rounds - 1) + 10;
+        await Server.WaitPost(() => Transform.SetCoordinates(SPlayer, At(-0.4f)));
+        await SpawnMany(Item, count, -1.8f);
+        await Client.WaitAssertion(() =>
+        {
+            CReach.Refresh(CPlayer, null);
+            Assert.That(CReach.Things, Has.Count.EqualTo(count), "They aren't in reach before there is a wall.");
+        });
+
+        await Spawn("WallSolid", -1f);
+        await RunTicks(5);
+        await Client.WaitAssertion(() =>
+        {
+            var transform = Client.System<SharedTransformSystem>();
+            var start = CEntMan.GetComponent<TransformComponent>(CPlayer).LocalPosition;
+            var left = new List<int>();
+            for (var i = 1; i <= rounds; i++)
+            {
+                transform.SetLocalPositionNoLerp(CPlayer, start + new System.Numerics.Vector2(i % 2 * 0.1f, 0f));
+                CReach.Refresh(CPlayer, null);
+                left.Add(CReach.Things.Count);
+            }
+
+            Assert.That(left[0], Is.GreaterThan(0), "One round checked them all, so this tests nothing.");
+            Assert.That(left[^1], Is.Zero, $"Things behind the wall are still listed. After each round: {string.Join(", ", left)}");
         });
     }
 
@@ -146,14 +281,7 @@ public sealed class WGWithinReachTest : WGReachTestBase
     [Test]
     public async Task RowsGiveNothingAway()
     {
-        var kinds = Client.System<Content.Client._WG.WithinReach.WGItemKindSystem>();
-        for (var i = 0; i < 30 && !kinds.Known; i++)
-        {
-            await Client.WaitPost(() => kinds.Ask());
-            await RunTicks(10);
-        }
-
-        Assert.That(kinds.Known, "The client never learned the kinds.");
+        await LearnKinds();
 
         var flask = await Spawn("WGReachTestFlask", 0.3f);
         var poisoned = await Spawn("WGReachTestFlaskPoisoned", 0.3f);
@@ -251,6 +379,22 @@ public sealed class WGWithinReachTest : WGReachTestBase
         });
     }
 
+    /// <summary>What a second request adds goes on the end of the run that is on. Without a run it starts none.</summary>
+    [Test]
+    public async Task MoreGoesOnTheRun()
+    {
+        var bag = await Wear(Bag, "back");
+        var items = await SpawnMany(Item, BagSize - 2, 0.5f);
+
+        await Ask(WGReachAction.Store, items.Skip(12), bag, more: true);
+        Assert.That(SEntMan.HasComponent<WGReachRunComponent>(SPlayer), Is.False, "It started a run.");
+
+        await Ask(WGReachAction.Store, items.Take(12), bag);
+        await Ask(WGReachAction.Store, items.Skip(12), bag, more: true);
+        await WaitFor(Server, () => !SEntMan.HasComponent<WGReachRunComponent>(SPlayer), "the run to end");
+        Assert.That(Stored(bag), Is.EqualTo(items.Count));
+    }
+
     /// <summary>Walking away stops the run. What it had not come to stays where it is.</summary>
     [Test]
     public async Task MovingAwayStopsTheRun()
@@ -327,6 +471,21 @@ public sealed class WGWithinReachTest : WGReachTestBase
             CReach.Refresh(CPlayer, null);
             Assert.That(CReach.Places.ToDictionary(place => place.Id.Owner, place => place.Number), Is.EqualTo(before));
         });
+    }
+
+    /// <summary>A tool that is out of reach doesn't keep its like in reach from a belt that takes one of each.</summary>
+    [Test]
+    public async Task BeltPassesOverWhatIsOutOfReach()
+    {
+        var belt = await Wear("ClothingBeltUtility", "belt");
+        var far = await Spawn("Screwdriver", 3f);
+        var near = await Spawn("Screwdriver", 0.5f);
+        await RunTicks(5);
+
+        await Ask(WGReachAction.Fill, new[] { far, near }, belt);
+        await WaitFor(Server, () => !SEntMan.HasComponent<WGReachRunComponent>(SPlayer), "the run to end");
+        await Server.WaitAssertion(() =>
+            Assert.That(SEntMan.GetComponent<StorageComponent>(belt).Container.ContainedEntities, Is.EqualTo(new[] { near })));
     }
 
     /// <summary>A tool belt takes one of each kind of tool out of a pile, and none that it has already.</summary>

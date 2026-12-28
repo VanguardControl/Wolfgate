@@ -58,6 +58,25 @@ public sealed class WGReachRowsTest
         Assert.That(rows.Rows.Select(row => row.Key.Name), Is.EqualTo(new[] { "wrench", "wrapper" }));
     }
 
+    /// <summary>A row takes the kinds its things have by now, and its place by them.</summary>
+    [Test]
+    public void RowsFollowTheirKinds()
+    {
+        var wrench = Thing(1, "wrench");
+        var things = new List<WGReachThing> { wrench, Thing(2, "bread", WGItemKinds.Food) };
+        var rows = new WGReachRows();
+        Update(rows, things);
+        Assert.That(rows.Rows.Select(row => row.Key.Name), Is.EqualTo(new[] { "bread", "wrench" }));
+
+        wrench.Kinds = WGItemKinds.Tools;
+        Update(rows, things);
+        Assert.Multiple(() =>
+        {
+            Assert.That(rows.Rows.Select(row => row.Key.Name), Is.EqualTo(new[] { "wrench", "bread" }), "The row kept its old place.");
+            Assert.That(rows.Rows[0].Kinds, Is.EqualTo(WGItemKinds.Tools), "The row kept its old kind.");
+        });
+    }
+
     /// <summary>What is in the player's own bag isn't part of everything that can be taken.</summary>
     [Test]
     public void OwnBagIsAPlaceOfItsOwn()
