@@ -82,6 +82,7 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
 - [`Content.Shared/_WG/Species/HumanoidCharacterProfile.MismatchedParts.cs`](../../../Content.Shared/_WG/Species/HumanoidCharacterProfile.MismatchedParts.cs)
 - [`Content.Shared/_WG/Species/MarkingSet.Chassis.cs`](../../../Content.Shared/_WG/Species/MarkingSet.Chassis.cs)
 - [`Content.Shared/_WG/Species/MarkingSet.Defaults.cs`](../../../Content.Shared/_WG/Species/MarkingSet.Defaults.cs)
+- [`Content.Shared/_WG/Species/MarkingSet.Minimums.cs`](../../../Content.Shared/_WG/Species/MarkingSet.Minimums.cs)
 - [`Content.Shared/_WG/Species/MarkingSet.MismatchedParts.cs`](../../../Content.Shared/_WG/Species/MarkingSet.MismatchedParts.cs)
 - [`Content.Shared/_WG/Species/MismatchedPartsRules.cs`](../../../Content.Shared/_WG/Species/MismatchedPartsRules.cs)
 - [`Content.Shared/_WG/Species/SharedHumanoidAppearanceSystem.MismatchedParts.cs`](../../../Content.Shared/_WG/Species/SharedHumanoidAppearanceSystem.MismatchedParts.cs)
@@ -104,6 +105,7 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
 - [`Content.IntegrationTests/Tests/_WG/Species/EyeMarkingsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Species/EyeMarkingsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Species/FeroxiThirstTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Species/FeroxiThirstTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Species/HairColourTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Species/HairColourTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Species/MarkingMinimumsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Species/MarkingMinimumsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Species/MismatchedPartsBodyTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Species/MismatchedPartsBodyTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Species/MismatchedPartsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Species/MismatchedPartsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Species/NymphMindTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Species/NymphMindTest.cs)
@@ -356,9 +358,11 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
   - IPC body parts get their own points instead of filling the body categories
   - eye markings get their own category
 - [`Content.Shared/Humanoid/Markings/MarkingsSet.cs`](../../../Content.Shared/Humanoid/Markings/MarkingsSet.cs)
+  - more head and tail markings for every species
   - profile loads skip optional defaults so they can be removed
   - a chassis is one part on each body part, not a default for each spare point
   - optional defaults are saved into new profiles instead
+  - a default doesn't join the part picked instead of it
 - [`Content.Shared/Humanoid/Prototypes/SpeciesPrototype.cs`](../../../Content.Shared/Humanoid/Prototypes/SpeciesPrototype.cs)
   - ported from HardLight/Starlight, per-species eye colour
   - Unsexed is offered by default
