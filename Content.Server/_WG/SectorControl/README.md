@@ -20,6 +20,9 @@ A held cell that a crewed player ship has sat in for three minutes (`wg.sector.r
 of the holder's ships there is retaken: the map pulses it in a neutral colour with the countdown, and at zero it is freed
 (`WGSectorRetakeAttemptEvent` lets a driver veto a cell, `WGSectorCellRetakenEvent` tells it and names the crewed player
 ships that held the cell through the whole countdown). The holder's ships reappearing, the player leaving or a contest on the cell reset the countdown.
+The campaign that lost the cell pays its bounty to the players aboard those ships who gave any input in the last
+`wg.sector.capture_idle_seconds` (180, 0 pays everyone), by the game's away-from-keyboard clock (`IAfkManager`). Shares are
+worked out among them alone, and a cell taken by a crew that is all away pays nothing.
 A cell that was held and is freed (a retake, the last source gone, `Free`, `Release` or `Clear`) is clearing for
 `wg.sector.clearing_minutes` (10, 0 turns it off): `IsHeldOrClearing` keeps the drone hook out of it as for a held cell,
 `WGSectorCellClearingEvent` (with the faction that held it) fires when it starts and `WGSectorCellClearedEvent` when it

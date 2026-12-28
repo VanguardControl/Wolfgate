@@ -22,6 +22,13 @@ public sealed class SectorControlCVars
         CVarDef.Create("wg.sector.retake_minutes", 3f, CVar.SERVERONLY);
 
     /// <summary>
+    /// How many seconds without any input make a player miss their share of a retaken cell's bounty: by default, as long as
+    /// the capture takes. Zero pays players who are away too.
+    /// </summary>
+    public static readonly CVarDef<float> CaptureIdleSeconds =
+        CVarDef.Create("wg.sector.capture_idle_seconds", 180f, CVar.SERVERONLY);
+
+    /// <summary>
     /// How many minutes a cell that was held and freed stays clearing: nothing spawns drones in it, and the sector map
     /// counts down to when they return. Zero turns the grace period off.
     /// </summary>
