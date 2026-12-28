@@ -4701,7 +4701,7 @@ entities:
     - type: Transform
       parent: 2
       pos: 4.5,-7.5
-      anchored: False
+      anchored: True
     - type: Physics
       bodyType: Dynamic
 - proto: Handrail
