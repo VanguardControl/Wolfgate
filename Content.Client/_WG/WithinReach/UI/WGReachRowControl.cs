@@ -205,7 +205,8 @@ public sealed partial class WGReachRowControl : ContainerButton
             return;
 
         _pressed = null;
-        if (!_list.EndDrag(row, args.PointerLocation) && HasPoint(args.RelativePosition) && !row.Gone)
+        // The wheel can bring another row here while the button is held; then nothing is taken.
+        if (!_list.EndDrag(row, args.PointerLocation) && HasPoint(args.RelativePosition) && Row == row && !row.Gone)
             _list.Press(row, WGReachRowPress.Take);
         args.Handle();
     }
