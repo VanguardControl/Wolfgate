@@ -4,6 +4,7 @@ using Content.Client._Goobstation.Research.UI;
 using Content.Client.Stylesheets;
 using Content.Client.UserInterface.Controls;
 using Content.Shared._Goobstation.Research;
+using Content.Shared._NF.Bank;
 using Content.Shared._WG.Blueprints;
 using Content.Shared.Lathe;
 using Content.Shared.Materials;
@@ -86,7 +87,8 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
         SearchEdit.OnTextChanged += _ => RebuildRelics();
         HideKnownBox.OnToggled += _ => RebuildRelics();
         LocateButton.OnPressed += _ => OnLocate?.Invoke(_selected.ToList());
-        AbandonButton.OnPressed += _ => OnAbandon?.Invoke();
+        AbandonButton.Warning = Loc.GetString("wg-blueprint-locator-abandon-warning");
+        AbandonButton.OnConfirmed += _ => OnAbandon?.Invoke();
         ServerButton.OnPressed += _ => OnServer?.Invoke();
         RecenterButton.OnPressed += _ => Pan(_home - _position);
         DetailToggleButton.OnPressed += _ =>
@@ -195,7 +197,7 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
         StatusLabel.Text = state.ServerName is { } server
             ? Loc.GetString("wg-codex-status", ("server", server), ("status", status))
             : status;
-        PointsLabel.SetMessage(FormattedMessage.FromMarkupPermissive(Loc.GetString("wg-codex-points", ("points", state.Points))
+        PointsLabel.SetMessage(FormattedMessage.FromMarkupPermissive(Loc.GetString("wg-codex-points", ("points", BankSystemExtensions.ToIndependentString(state.Points)))
             + "\n" + Loc.GetString("wg-codex-arrays", ("arrays", state.Arrays),
                 ("percent", (int) MathF.Round(WGBlueprintDecode.Scale(state.Arrays) * 100)))));
 
@@ -609,7 +611,8 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
         {
             var fee = state.Fees[Math.Clamp(tier - 1, 0, state.Fees.Length - 1)];
             var points = Math.Clamp(state.Points, 0, fee);
-            FeeLabel.Text = Loc.GetString("wg-blueprint-locator-fee", ("points", points), ("spesos", fee - points),
+            FeeLabel.Text = Loc.GetString("wg-blueprint-locator-fee", ("points", points), ("bank", fee - points),
+                ("pointsText", BankSystemExtensions.ToIndependentString(points)), ("bankText", BankSystemExtensions.ToSpesoString(fee - points)),
                 ("count", _selected.Count), ("max", state.MaxPatterns));
         }
         else

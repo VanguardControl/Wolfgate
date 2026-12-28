@@ -2,6 +2,7 @@
                       xmlns:gfx="clr-namespace:Robust.Client.Graphics;assembly=Robust.Client"
                       xmlns:controls="clr-namespace:Content.Client.UserInterface.Controls"
                       xmlns:goob="clr-namespace:Content.Client._Goobstation.Research.UI"
+                      xmlns:wgui="clr-namespace:Content.Client._WG.UserInterface.Controls"
                       MinSize="900 560"
                       SetSize="1260 780"
                       Title="{Loc 'research-console-menu-title'}">
@@ -85,7 +86,7 @@
                 <BoxContainer Name="HuntBar" Orientation="Horizontal" SeparationOverride="8">
                     <Label Text="{Loc 'wg-blueprint-locator-hunt-header'}" StyleClasses="LabelKeyText" VerticalAlignment="Center"/>
                     <RichTextLabel Name="HuntLabel" HorizontalExpand="True" VerticalAlignment="Center"/>
-                    <Button Name="AbandonButton" Text="{Loc 'wg-blueprint-locator-abandon'}"/>
+                    <wgui:WGWarnButton Name="AbandonButton" Text="{Loc 'wg-blueprint-locator-abandon'}"/>
                 </BoxContainer>
             </BoxContainer>
         </PanelContainer>

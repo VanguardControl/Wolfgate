@@ -9,7 +9,7 @@ namespace Content.Shared._WG.Blueprints;
 [RegisterComponent]
 public sealed partial class WGBlueprintLocatorComponent : Component
 {
-    /// <summary>The locate fee by tier, taken from the requester's bank account.</summary>
+    /// <summary>The locate fee by tier, from the server's research points first and the requester's bank for the rest.</summary>
     [DataField]
     public int[] Fees = { 5000, 15000, 40000 };
 
