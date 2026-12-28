@@ -109,7 +109,7 @@ public sealed partial class ItemToggleSystem : EntitySystem
 
     private void OnActivate(Entity<ItemToggleComponent> ent, ref ActivateInWorldEvent args)
     {
-        if (args.Handled || !ent.Comp.OnActivate)
+        if (args.Handled || !ent.Comp.OnActivate || ent.Comp.WgActivateByVerbOnly) // WOLFGATE: leaves it to the item's screen
             return;
 
         args.Handled = true;

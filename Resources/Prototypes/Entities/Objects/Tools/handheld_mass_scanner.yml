@@ -30,6 +30,11 @@
           False: { visible: false }
   - type: PowerCellDraw
     drawRate: 1.5
+  # WOLFGATE START: activating it in the world opens its screen, as using it in hand does
+  - type: ItemToggle
+    onUse: false
+    wgActivateByVerbOnly: true
+  # WOLFGATE END
   - type: ToggleCellDraw
   - type: ActivatableUI
     key: enum.RadarConsoleUiKey.Key

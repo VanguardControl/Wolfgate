@@ -25,6 +25,14 @@ public sealed partial class ItemToggleComponent : Component
     [DataField]
     public bool OnActivate = true;
 
+    // WOLFGATE START: an item whose screen should answer activation in the world keeps only its on/off verb
+    /// <summary>
+    /// Leaves activation in the world to the item's other systems, such as its UI. The on/off verb stays.
+    /// </summary>
+    [DataField]
+    public bool WgActivateByVerbOnly;
+    // WOLFGATE END
+
     /// <summary>
     /// If this is set to false then the item can't be toggled by pressing Z.
     /// Use another system to do it then.
