@@ -33,12 +33,19 @@ public sealed partial class LobbyUIController
             foreach (var (copied, copy) in _preferencesManager.Preferences.Characters)
             {
                 if (!taken.ContainsKey(copied))
-                    EntityManager.System<WGPersonalFileSystem>().Copy(slot, copied, copy.Name);
+                    WgCopyPersonalFile(slot, copied, copy.Name);
             }
 
             // The server takes a saved slot for the selected one; the copy shouldn't be who the player joins as.
             _preferencesManager.SelectCharacter(prefs.SelectedCharacterIndex);
             _characterSetup?.ReloadCharacterPickers();
         }
+    }
+
+    /// <summary>Copies a character's personal file, and tells the player if it couldn't be.</summary>
+    private async void WgCopyPersonalFile(int from, int to, string name)
+    {
+        if (!await EntityManager.System<WGPersonalFileSystem>().Copy(from, to, name))
+            UIManager.Popup(Loc.GetString("wg-file-copy-failed", ("name", name)));
     }
 }

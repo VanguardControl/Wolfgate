@@ -114,6 +114,12 @@ public sealed class WGFileTextBox : BoxContainer
         _colors.OpenCentered();
     }
 
+    /// <summary>Closes the color picker, whose choice is for the text shown now.</summary>
+    public void CloseColors()
+    {
+        _colors?.Close();
+    }
+
     private void Apply(WGChatFormatResult result)
     {
         Set(result.Text, result.SelectionStart, result.SelectionEnd);

@@ -4,6 +4,7 @@ using Content.Client._WG.PersonalFiles;
 using Content.Client._WG.PersonalFiles.UI;
 using Content.Shared._WG.PersonalFiles;
 using Content.Shared._WG.Roles;
+using Content.Shared.Preferences;
 
 namespace Content.Client.Lobby.UI;
 
@@ -14,6 +15,9 @@ public sealed partial class HumanoidProfileEditor
 
     /// <summary>What the server last sent for the slot being edited, or null before it was asked.</summary>
     private WGPersonalFileEvent? _personalFileSaved;
+
+    /// <summary>The profile the tab was last shown for.</summary>
+    private HumanoidCharacterProfile? _personalFileProfile;
 
     /// <summary>
     /// The file of the character being edited, once it differs from the saved one. It is sent when the character is saved, and
@@ -53,6 +57,7 @@ public sealed partial class HumanoidProfileEditor
     /// <summary>Lets go of the file of the character being left, and of what the player ticked for it.</summary>
     private void ForgetPersonalFile()
     {
+        _personalFile.CloseWindows();
         PersonalFileDraft = null;
         _personalFileSaved = null;
         _personalFileNotice = null;
@@ -94,9 +99,21 @@ public sealed partial class HumanoidProfileEditor
 
     private void ShowPersonalFile(WGPersonalFileEvent saved, WGFileCharacter character)
     {
+        _personalFileProfile = character.Profile;
         _personalFile.ShowFile(PersonalFileDraft ?? saved.File!, character, saved.OldSides, saved.Spoken, saved.Locked);
         if (_personalFileNotice != null && !saved.Locked)
             _personalFile.ShowNotice(_personalFileNotice);
+    }
+
+    /// <summary>Follows a change of the character while the tab is open, such as of the name above it. The draft stays.</summary>
+    private void FollowPersonalFile()
+    {
+        if (_personalFileSaved == null || ReferenceEquals(Profile, _personalFileProfile)
+            || TabContainer.CurrentTab != PersonalFileTab.GetPositionInParent() || PersonalFileCharacter() is not { } character)
+            return;
+
+        _personalFileProfile = character.Profile;
+        _personalFile.ShowCharacter(character);
     }
 
     private WGFileCharacter? PersonalFileCharacter()
@@ -180,24 +197,27 @@ public sealed partial class HumanoidProfileEditor
     }
 
     /// <summary>
-    /// The file for an export: the unsaved one, else the one the server has. Null, with a log line, when it can't be read. Players
-    /// pass exports on, so the Private part only goes along when they ask for it.
+    /// The file for an export: the unsaved one, else the one the server has. If that can't be read, the player is told and there is nothing
+    /// to export yet. Players pass exports on, so the Private part only goes along if they had asked for it when they pressed Export.
     /// </summary>
-    private async Task<WGPersonalFileData?> ExportedPersonalFile()
+    public async Task<(WGPersonalFileData? File, bool Ready)> ExportedPersonalFile()
     {
+        var withPrivate = ExportPrivateNotes;
         if (PersonalFileDraft != null || CharacterSlot is not { } slot)
-            return ForExport(PersonalFileDraft);
+            return (ForExport(PersonalFileDraft, withPrivate), true);
 
-        var answer = await PersonalFiles.Ask(slot);
-        if (answer?.File == null)
-            _sawmill.Warning($"Exporting slot {slot} without its personal file: {answer?.Result}");
+        // Where files are off or can't be stored, there is none to miss.
+        if (await PersonalFiles.Ask(slot) is { } answer
+            && (answer.File != null || answer.Result is WGPersonalFileResult.Off or WGPersonalFileResult.NotStored))
+            return (ForExport(answer.File, withPrivate), true);
 
-        return ForExport(answer?.File);
+        UserInterfaceManager.Popup(Loc.GetString("wg-file-tab-export-failed"));
+        return (null, false);
     }
 
-    private WGPersonalFileData? ForExport(WGPersonalFileData? file)
+    private WGPersonalFileData? ForExport(WGPersonalFileData? file, bool withPrivate)
     {
-        if (file == null || ExportPrivateNotes)
+        if (file == null || withPrivate)
             return file;
 
         file = file.Clone();

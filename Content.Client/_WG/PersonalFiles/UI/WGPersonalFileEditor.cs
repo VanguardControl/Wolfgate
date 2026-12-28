@@ -199,6 +199,15 @@ public sealed partial class WGPersonalFileEditor : BoxContainer
         Refresh();
     }
 
+    /// <summary>Closes what was opened for the character shown.</summary>
+    public void CloseWindows()
+    {
+        foreach (var text in _texts.Values)
+        {
+            text.CloseColors();
+        }
+    }
+
     /// <summary>Says something above the pages, or nothing with null.</summary>
     public void ShowNotice(string? text)
     {

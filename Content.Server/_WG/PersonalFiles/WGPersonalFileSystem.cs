@@ -99,9 +99,10 @@ public sealed partial class WGPersonalFileSystem : EntitySystem
                 ? found
                 : null;
 
-        var file = slot == null ? null : _files.Values.FirstOrDefault(other => other.User == user && other.Slot == slot);
+        var use = slot is { } taken ? SlotUse(user, taken) : 0;
+        var file = slot == null ? null : _files.Values.FirstOrDefault(other => other.User == user && other.Slot == slot && other.Use == use);
         var known = file != null;
-        file ??= new WGRoundFile(++_lastNumber, user, slot);
+        file ??= new WGRoundFile(++_lastNumber, user, slot) { Use = use };
         _files[file.Number] = file;
 
         var company = CompOrNull<CompanyComponent>(args.Mob)?.CompanyName.Id;
@@ -111,7 +112,10 @@ public sealed partial class WGPersonalFileSystem : EntitySystem
         // A covert company is listed by no side, so its members are filed with everybody else's fallback.
         file.Home = null;
         if (WGFileSidePrototype.For(company, _proto) is { } side)
+        {
             file.Home = side.ID;
+            file.Homes.Add(side.ID);
+        }
 
         file.Subject = WGFileSubject.Of(args.Profile, file.Number, Name(args.Mob), Title(args.Mob, args.JobId, WGLobbyManifestSystem.IsCovert(company)),
             file.Public.FiledWith, WGPersonalFileFacts.Languages(args.Profile, Spoken(), _proto), _proto);
@@ -182,11 +186,18 @@ public sealed partial class WGPersonalFileSystem : EntitySystem
         {
             try
             {
-                stored = await InTurn(file.User, () => _db.GetPersonalFileAsync(file.User.UserId, slot));
+                stored = await InTurn(file.User, () => ReadStored(file.User, slot));
                 written = WGPersonalFileRows.FromRow(stored?.File);
+                if (file.Use != SlotUse(file.User, slot))
+                {
+                    // They were deleted meanwhile, and this may be the next character's.
+                    stored = null;
+                    written = null;
+                    break;
+                }
 
                 // One saved from the lobby whose character isn't in the database yet. The lock hasn't been asked about it.
-                if (stored == null && _waiting.TryGetValue((file.User, slot), out var waiting) && !await _db.PersonalFilesLockedAsync(file.User.UserId))
+                if (stored == null && WaitingFor(file.User, slot) is { } waiting && !await _db.PersonalFilesLockedAsync(file.User.UserId))
                     written = waiting.File;
 
                 break;
@@ -226,11 +237,13 @@ public sealed partial class WGPersonalFileSystem : EntitySystem
         // Without an answer nobody knows what the player hid, so the file says nothing at all.
         if (written != null)
             Fill(file, written);
-        else if (file.Home is { } home)
+
+        foreach (var home in file.Homes)
+        {
             Copy(file, home);
+        }
 
         file.Loaded = true;
-        Remember(file);
         SaveUnsaved(file);
     }
 
@@ -243,7 +256,7 @@ public sealed partial class WGPersonalFileSystem : EntitySystem
         written = written.Clone();
         WGPersonalFileRules.TakePrivate(written, _proto);
         file.Card = written.Clone();
-        foreach (var side in WGFileSubject.Holders(file.Home, written.Sides, file.OldSides, _proto))
+        foreach (var side in WGFileSubject.Holders(file.Home, written.Sides, file.OldSides.Union(file.Homes).ToList(), _proto))
         {
             Copy(file, side).Written = written.Clone();
         }
@@ -259,25 +272,54 @@ public sealed partial class WGPersonalFileSystem : EntitySystem
         file.Subject.Public = file.Public with { FiledWith = holders };
     }
 
-    /// <summary>Has the database note the side a character is filed with now, the first time they are. It keeps its copy for good.</summary>
+    /// <summary>
+    /// Has the database note the sides a character was filed with this round. They keep their copies for good. What fails is tried again
+    /// at the round's end.
+    /// </summary>
     private async void Remember(WGRoundFile file)
     {
-        if (file.Home is not { } home || file.ProfileId is not { } profile || file.OldSides.Contains(home))
+        if (!file.Loaded)
             return;
 
-        file.OldSides.Add(home);
-        try
+        foreach (var home in file.Homes.Except(file.OldSides).ToArray())
         {
-            await InTurn(file.User, async () =>
+            try
             {
-                await _db.AddPersonalFileSideAsync(profile, home);
-                return true;
-            });
+                if (await ProfileOf(file) is not { } profile)
+                    return;
+
+                await InTurn(file.User, async () =>
+                {
+                    await _db.AddPersonalFileSideAsync(profile, home);
+                    return true;
+                });
+                if (!file.OldSides.Contains(home))
+                    file.OldSides.Add(home);
+            }
+            catch (Exception e)
+            {
+                Log.Error($"Failed to note a side in the personal file of {file.User}: {e}");
+            }
         }
-        catch (Exception e)
+    }
+
+    /// <summary>
+    /// The row of a file's character, looked up if their first save wasn't done when they arrived. Null once they are deleted, even if
+    /// somebody else has the slot by now.
+    /// </summary>
+    private async Task<int?> ProfileOf(WGRoundFile file)
+    {
+        if (file.Slot is not { } slot || file.Use != SlotUse(file.User, slot))
+            return null;
+
+        if (file.ProfileId == null)
         {
-            Log.Error($"Failed to note the side of profile {profile}: {e}");
+            var profiles = await _db.GetProfileIdsAsync(file.User.UserId);
+            if (file.Use == SlotUse(file.User, slot) && profiles.TryGetValue(slot, out var saved))
+                file.ProfileId = saved;
         }
+
+        return file.ProfileId;
     }
 
     /// <summary>What each species speaks, read from its body when first asked for.</summary>

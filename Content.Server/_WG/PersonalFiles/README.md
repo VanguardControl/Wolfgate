@@ -15,7 +15,7 @@ formatting. They draw nothing but the chat's formatting, so there are no picture
 **Facts** are On File, Left Out or False with the player's own words. Untouched, the blood type, allergies and augments are on file and
 the rest is left out. A reader gets a false one like any other, and no gap where one is left out. Traits and organs that could be held
 against somebody are a fact of their own, Secrets, listed in `wgFileSecrets` (`secrets.yml`): what makes a character a target, a crime, a hidden
-weapon, or a habit of a controlled substance. An adult trait is never named.
+weapon, or a habit of a controlled substance. Nothing adult is ever named.
 
 **Who reads what** is one table, `WGFileReaders`. Doctors and cyborg doctors read Medical; officers and heads read Personnel and Security;
 ship AIs aboard a ship or station of the side, ghosts and mentors read all three; the Overseer reads the charges in other sides'
@@ -56,7 +56,7 @@ one works. `WGFileViews` builds what a reader gets, and the client's `WGFileReco
 **Entries by others.** A Medical Note, Commendation, Reprimand, Charge or Remark goes in the copy of the side it was written for, signed
 with the card the writer presents: at most three a minute, five from one author and thirty in all in one file and round. It is in the
 database at once. After the round its player keeps or drops it. One they never decide on is deleted when the file is read, or the
-entry decided on, more than 14 days later; dropped and removed ones are kept for 90 days, so staff can put them back. Later rounds show the
+entry decided on, more than 14 days later; dropped and removed ones are kept for 90 days from then, so staff can put them back. Later rounds show the
 kept ones only, up to 60. A forged entry is never offered to them.
 
 **Prompts** are `wgFilePrompt`: part, label, hint, order, length, whether the answer can go on the card, and suggestions for everybody, by side,
@@ -68,11 +68,13 @@ prompts of the open page, and gives those it filled before another suggestion. A
 and the file is no part of the profile that every login sends. Changes are a draft until the character is saved, and a file that the
 server refused comes back as one. A slot is always one of the sender's own, and a player can save five times a minute. A new character has no
 row in the database until its first save is done, so the server holds its file until then: `ServerPreferencesManager` reports each save and
-deletion through `CharacterWrite`. A file that overtakes its character's message waits as well, because the name doesn't match yet.
+deletion through `CharacterWrite`. A file that overtakes its character's message waits as well, because the name doesn't match yet. A slot gets a
+new number when its character is deleted (`SlotUse`), and files, entries and lookups under way carry the number they began with, so none of them
+ends up with the next character in the slot.
 Preview As builds its records with the code the server sends them with.
 
 **Export and import.** An export has the file in `personalFile`, beside the profile, without the Private part unless the player ticks a
-box, since players pass exports on. An import replaces the parts it has something in and leaves the others as they are
+box, since players pass exports on. If the file can't be read, nothing is exported and the player is told. An import replaces the parts it has something in and leaves the others as they are
 (`WGPersonalFileRules.Merge`), and the tab names those. The sides and the emergency card come with every file. Duplicate in the character list copies the file too.
 
 **For staff.** The Files tab of the Player Panel (`WGPersonalFileSection`, needs Admin) shows every part, takes out a text or an entry, puts an entry back, locks
@@ -164,12 +166,14 @@ worth nothing in the game, and both go with the character. `wolfgate_personal_fi
 - [`Content.Client/Lobby/LobbyUIController.cs`](../../../Content.Client/Lobby/LobbyUIController.cs): the character's file is saved after the character
 - [`Content.Client/Lobby/UI/HumanoidProfileEditor.xaml`](../../../Content.Client/Lobby/UI/HumanoidProfileEditor.xaml): the character's personal file, filled in by HumanoidProfileEditor.PersonalFiles.cs
 - [`Content.Client/Lobby/UI/HumanoidProfileEditor.xaml.cs`](../../../Content.Client/Lobby/UI/HumanoidProfileEditor.xaml.cs)
+  - the tab shows the name and job as they are now
   - an imported file is unsaved too
   - it belongs to the character being left
   - after the doll, which is the photo on the preview
   - the file comes along
   - what the import has nothing on stays, so the saved file is read first
-  - the server is asked for the file only now
+  - the file is read first, so a failure leaves no half export behind
+  - the file goes along
 - [`Content.Server.Database/Model.cs`](../../../Content.Server.Database/Model.cs)
   - what is on file about a character, and what others wrote in it
   - one file for a character, which goes with the character and takes its entries along

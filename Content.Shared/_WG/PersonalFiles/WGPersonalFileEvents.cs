@@ -7,9 +7,12 @@ namespace Content.Shared._WG.PersonalFiles;
 
 /// <summary>Asks for the file of one of the player's own characters.</summary>
 [Serializable, NetSerializable]
-public sealed class WGPersonalFileRequestEvent(int slot) : EntityEventArgs
+public sealed class WGPersonalFileRequestEvent(int slot, int request) : EntityEventArgs
 {
     public readonly int Slot = slot;
+
+    /// <summary>The client's number for it, which the answer carries. A slot can have another character by then.</summary>
+    public readonly int Request = request;
 }
 
 /// <summary>The answer to <see cref="WGPersonalFileRequestEvent"/>. Nobody but the character's own player is sent this.</summary>
@@ -25,6 +28,9 @@ public sealed class WGPersonalFileEvent(
 {
     public readonly int Slot = slot;
     public readonly WGPersonalFileResult Result = result;
+
+    /// <summary>The request it answers.</summary>
+    public int Request;
 
     /// <summary>Null unless the result is <see cref="WGPersonalFileResult.Done"/>.</summary>
     public readonly WGPersonalFileData? File = file;
@@ -48,19 +54,27 @@ public sealed class WGPersonalFileEvent(
 /// </summary>
 /// <param name="name">The character's name, so that a file overtaking its character isn't written to the one that was in the slot.</param>
 [Serializable, NetSerializable]
-public sealed class WGPersonalFileSaveEvent(int slot, string name, WGPersonalFileData file) : EntityEventArgs
+public sealed class WGPersonalFileSaveEvent(int slot, string name, WGPersonalFileData file, int request) : EntityEventArgs
 {
     public readonly int Slot = slot;
     public readonly string Name = name;
     public readonly WGPersonalFileData File = file;
+
+    /// <summary>The client's number for it, which the answer carries.</summary>
+    public readonly int Request = request;
 }
 
-/// <summary>Whether a file was saved. Sent once the database has it.</summary>
+/// <summary>
+/// Whether a file was saved. Sent once the database has it. One that a newer file for the slot overtook gets no answer of its own.
+/// </summary>
 [Serializable, NetSerializable]
-public sealed class WGPersonalFileSavedEvent(int slot, WGPersonalFileResult result) : EntityEventArgs
+public sealed class WGPersonalFileSavedEvent(int slot, WGPersonalFileResult result, int request) : EntityEventArgs
 {
     public readonly int Slot = slot;
     public readonly WGPersonalFileResult Result = result;
+
+    /// <summary>The <see cref="WGPersonalFileSaveEvent"/> it answers.</summary>
+    public readonly int Request = request;
 }
 
 /// <summary>Keeps or drops an entry in the file of one of the player's own characters. A dropped one can't be kept again.</summary>

@@ -1347,6 +1347,8 @@ namespace Content.Client.Lobby.UI
 
         private void SetDirty()
         {
+            FollowPersonalFile(); // WOLFGATE(PersonalFiles): the tab shows the name and job as they are now
+
             // If profile is null, we can't be dirty
             if (Profile == null)
             {
@@ -2859,6 +2861,16 @@ namespace Content.Client.Lobby.UI
                 return;
 
             StartExport();
+            // WOLFGATE(PersonalFiles) START: the file is read first, so a failure leaves no half export behind
+            var exported = Profile;
+            var (personalFile, ready) = await ExportedPersonalFile();
+            if (!ready)
+            {
+                EndExport();
+                return;
+            }
+            // WOLFGATE END
+
             var file = await _dialogManager.SaveFile(new FileDialogFilters(new FileDialogFilters.Group("yml")));
 
             if (file == null)
@@ -2869,7 +2881,7 @@ namespace Content.Client.Lobby.UI
 
             try
             {
-                var dataNode = _entManager.System<HumanoidAppearanceSystem>().ToDataNode(Profile, await ExportedPersonalFile()); // WOLFGATE(PersonalFiles): the server is asked for the file only now
+                var dataNode = _entManager.System<HumanoidAppearanceSystem>().ToDataNode(exported, personalFile); // WOLFGATE(PersonalFiles): the file goes along
                 await using var writer = new StreamWriter(file.Value.fileStream);
                 dataNode.Write(writer);
             }

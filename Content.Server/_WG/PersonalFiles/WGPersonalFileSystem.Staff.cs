@@ -60,14 +60,15 @@ public sealed partial class WGPersonalFileSystem
         if (slot is { } own && _waiting.TryGetValue((user, own), out var waiting) && TakeOut(waiting.File, text) is { } sent)
             removed ??= isPrivate ? "a private text" : sent;
 
-        if (removed == null)
-            return false;
-
+        // The round may still have what the player has taken out of the saved file since.
         foreach (var written in _files.Values.Where(file => file.User == user && (file.ProfileId == profileId || file.Slot == slot && slot != null)).SelectMany(file => file.Copies.Values.Select(copy => copy.Written).Append(file.Card)))
         {
-            if (written != null)
-                TakeOut(written, text);
+            if (written != null && TakeOut(written, text) is { } copied)
+                removed ??= copied;
         }
+
+        if (removed == null)
+            return false;
 
         _adminLog.Add(LogType.WGPersonalFile, LogImpact.Medium, $"{staff} took a text out of a file of {Account(user):subject}, {removed}");
         return true;
@@ -79,20 +80,25 @@ public sealed partial class WGPersonalFileSystem
     /// </summary>
     public async Task<bool> StaffSetEntryAsync(NetUserId user, int id, bool removed, string staff)
     {
-        var row = await _db.SetPersonalFileEntryStateAsync(user.UserId, id, removed ? WGFileEntryState.Removed : WGFileEntryState.Kept);
-        if (row == null)
-            return false;
-
-        if (_files.Values.FirstOrDefault(file => file.ProfileId == row.ProfileId) is { } known)
+        // In turn with the player's own decisions, or one of those under way would undo this.
+        var row = await InTurn(user, async () =>
         {
-            var copy = Copy(known, row.Side);
+            var changed = await _db.SetPersonalFileEntryStateAsync(user.UserId, id, removed ? WGFileEntryState.Removed : WGFileEntryState.Kept);
+            if (changed == null || _files.Values.FirstOrDefault(file => file.ProfileId == changed.ProfileId) is not { } known)
+                return changed;
+
+            var copy = Copy(known, changed.Side);
             copy.Entries.RemoveAll(entry => entry.Id == id);
             if (!removed)
             {
-                copy.Entries.Add(ToEntry(row));
+                copy.Entries.Add(ToEntry(changed));
                 copy.Entries.Sort((one, other) => one.Time.CompareTo(other.Time));
             }
-        }
+
+            return changed;
+        });
+        if (row == null)
+            return false;
 
         var done = removed ? "took out" : "put back";
         _adminLog.Add(LogType.WGPersonalFile, LogImpact.Medium, $"{staff} {done} entry {id} of a file of {Account(user):subject}, signed {row.AuthorName}: {row.Text}");

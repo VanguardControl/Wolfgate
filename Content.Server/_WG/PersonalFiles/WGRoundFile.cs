@@ -15,6 +15,9 @@ public sealed class WGRoundFile(int number, NetUserId user, int? slot)
     /// <summary>The slot they are saved in, or null for a character that isn't saved or was deleted since.</summary>
     public int? Slot = slot;
 
+    /// <summary>The number the slot had when they arrived. It has another one once they are deleted.</summary>
+    public int Use;
+
     /// <summary>Their row in the database, once the file is loaded. It stays null for a character that isn't saved.</summary>
     public int? ProfileId;
 
@@ -35,7 +38,10 @@ public sealed class WGRoundFile(int number, NetUserId user, int? slot)
     /// <summary>The side they were filed with when they arrived, or null if nobody files their company.</summary>
     public ProtoId<WGFileSidePrototype>? Home;
 
-    /// <summary>The sides they were filed with in earlier rounds.</summary>
+    /// <summary>Every side they were filed with this round.</summary>
+    public readonly HashSet<ProtoId<WGFileSidePrototype>> Homes = new();
+
+    /// <summary>The sides the database knows they were filed with.</summary>
     public List<ProtoId<WGFileSidePrototype>> OldSides = new();
 
     /// <summary>What the player wrote, for the emergency card and for a side they join later in the round. Null until it is loaded, and if it couldn't be.</summary>

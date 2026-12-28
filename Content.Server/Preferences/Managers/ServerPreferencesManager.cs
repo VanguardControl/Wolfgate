@@ -321,7 +321,7 @@ namespace Content.Server.Preferences.Managers
 
             if (ShouldStorePrefs(message.MsgChannel.AuthType))
             {
-                using var wgFile = _entityManager.System<Content.Server._WG.PersonalFiles.WGPersonalFileSystem>().CharacterWrite(userId, slot); // WOLFGATE(PersonalFiles): a file for the next character in the slot waits for the deletion
+                using var wgFile = _entityManager.System<Content.Server._WG.PersonalFiles.WGPersonalFileSystem>().CharacterWrite(userId, slot, deletes: true); // WOLFGATE(PersonalFiles): a file for the next character in the slot waits for the deletion
 
                 // WOLFGATE(Contracts) START: a failed deletion moves the contract record back to the character still saved
                 try

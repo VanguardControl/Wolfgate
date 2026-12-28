@@ -9,11 +9,12 @@ public sealed partial class WGPersonalFileSystem : EntitySystem
 {
     [Dependency] private IBaseClient _client = default!;
 
-    /// <summary>Whoever waits for a slot's file.</summary>
-    private readonly Dictionary<int, TaskCompletionSource<WGPersonalFileEvent?>> _asked = new();
+    /// <summary>Whoever waits for a slot's file, with the number of the request.</summary>
+    private readonly Dictionary<int, (int Request, TaskCompletionSource<WGPersonalFileEvent?> Answer)> _asked = new();
+    private int _lastRequest;
 
     /// <summary>Files sent to be saved, until the server says whether they were.</summary>
-    private readonly Dictionary<int, WGPersonalFileData> _saving = new();
+    private readonly Dictionary<int, (int Request, WGPersonalFileData File)> _saving = new();
 
     /// <summary>Files the server didn't save, to be tried again.</summary>
     private readonly Dictionary<int, WGPersonalFileData> _unsaved = new();
@@ -40,15 +41,18 @@ public sealed partial class WGPersonalFileSystem : EntitySystem
         ForgetAll();
     }
 
-    /// <summary>The file of the character in a slot with its entries. Null if the connection ends before the answer is here.</summary>
+    /// <summary>
+    /// The file of the character in a slot with its entries. Null if the connection ends or the character is deleted before the answer is
+    /// here.
+    /// </summary>
     public Task<WGPersonalFileEvent?> Ask(int slot)
     {
         if (_asked.TryGetValue(slot, out var waiting))
-            return waiting.Task;
+            return waiting.Answer.Task;
 
         var asked = new TaskCompletionSource<WGPersonalFileEvent?>();
-        _asked[slot] = asked;
-        RaiseNetworkEvent(new WGPersonalFileRequestEvent(slot));
+        _asked[slot] = (++_lastRequest, asked);
+        RaiseNetworkEvent(new WGPersonalFileRequestEvent(slot, _lastRequest));
         return asked.Task;
     }
 
@@ -58,21 +62,32 @@ public sealed partial class WGPersonalFileSystem : EntitySystem
     /// </summary>
     public void Save(int slot, string name, WGPersonalFileData file)
     {
-        _saving[slot] = file;
+        _saving[slot] = (++_lastRequest, file);
         _unsaved.Remove(slot);
-        RaiseNetworkEvent(new WGPersonalFileSaveEvent(slot, name, file));
+        RaiseNetworkEvent(new WGPersonalFileSaveEvent(slot, name, file, _lastRequest));
     }
 
-    /// <summary>Gives a new character the file of the one it was copied from.</summary>
-    public async void Copy(int from, int to, string name)
+    /// <summary>Gives a new character the file of the one it was copied from. False if that one couldn't be read.</summary>
+    public async Task<bool> Copy(int from, int to, string name)
     {
-        if (await Ask(from) is { File: { } file } && !file.Matches(new WGPersonalFileData()))
+        if (await Ask(from) is not { } answer)
+            return true;
+
+        if (answer.File is not { } file)
+            return answer.Result is WGPersonalFileResult.Off or WGPersonalFileResult.NotStored;
+
+        if (!file.Matches(new WGPersonalFileData()))
             Save(to, name, file);
+
+        return true;
     }
 
-    /// <summary>Forgets a slot whose character was deleted.</summary>
+    /// <summary>Forgets a slot whose character was deleted. An answer about them that is still on its way comes to nothing.</summary>
     public void Forget(int slot)
     {
+        if (_asked.Remove(slot, out var asked))
+            asked.Answer.TrySetResult(null);
+
         _saving.Remove(slot);
         _unsaved.Remove(slot);
     }
@@ -91,20 +106,27 @@ public sealed partial class WGPersonalFileSystem : EntitySystem
 
     private void OnFile(WGPersonalFileEvent ev)
     {
-        if (!_asked.Remove(ev.Slot, out var asked))
+        if (!_asked.TryGetValue(ev.Slot, out var asked) || asked.Request != ev.Request)
             return;
+
+        _asked.Remove(ev.Slot);
 
         // The answer can have overtaken a file that was only just sent.
         if (ev.File != null && _saving.TryGetValue(ev.Slot, out var sent))
-            ev = new WGPersonalFileEvent(ev.Slot, ev.Result, sent.Clone(), ev.Locked, ev.Entries, ev.OldSides, ev.Spoken);
+            ev = new WGPersonalFileEvent(ev.Slot, ev.Result, sent.File.Clone(), ev.Locked, ev.Entries, ev.OldSides, ev.Spoken);
 
-        asked.TrySetResult(ev);
+        asked.Answer.TrySetResult(ev);
     }
 
     private void OnSaved(WGPersonalFileSavedEvent ev)
     {
-        if (_saving.Remove(ev.Slot, out var sent) && ev.Result is not (WGPersonalFileResult.Done or WGPersonalFileResult.Locked))
-            _unsaved[ev.Slot] = sent;
+        // A newer file for the slot is on its way and has an answer of its own coming.
+        if (!_saving.TryGetValue(ev.Slot, out var sent) || sent.Request != ev.Request)
+            return;
+
+        _saving.Remove(ev.Slot);
+        if (ev.Result is not (WGPersonalFileResult.Done or WGPersonalFileResult.Locked))
+            _unsaved[ev.Slot] = sent.File;
 
         Saved?.Invoke(ev);
     }
@@ -117,13 +139,13 @@ public sealed partial class WGPersonalFileSystem : EntitySystem
 
     private void ForgetAll()
     {
-        var asked = new List<TaskCompletionSource<WGPersonalFileEvent?>>(_asked.Values);
+        var asked = new List<(int Request, TaskCompletionSource<WGPersonalFileEvent?> Answer)>(_asked.Values);
         _asked.Clear();
         _saving.Clear();
         _unsaved.Clear();
         foreach (var waiting in asked)
         {
-            waiting.TrySetResult(null);
+            waiting.Answer.TrySetResult(null);
         }
     }
 }

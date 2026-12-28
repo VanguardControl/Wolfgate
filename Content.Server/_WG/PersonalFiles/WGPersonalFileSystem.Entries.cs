@@ -129,6 +129,7 @@ public sealed partial class WGPersonalFileSystem
 
     private void SaveUnsaved(WGRoundFile file)
     {
+        Remember(file);
         foreach (var entry in file.Copies.Values.SelectMany(copy => copy.Entries).Where(entry => entry is { Id: 0, Saving: false }).ToArray())
         {
             _ = Save(file, entry);
@@ -147,19 +148,12 @@ public sealed partial class WGPersonalFileSystem
         entry.Saving = true;
         try
         {
-            // A new character may have arrived before their first save was done.
-            if (file.ProfileId == null)
-            {
-                var profiles = await _db.GetProfileIdsAsync(file.User.UserId);
-                if (!profiles.TryGetValue(slot, out var saved))
-                    return;
-
-                file.ProfileId = saved;
-            }
+            if (await ProfileOf(file) is not { } profile)
+                return;
 
             entry.Id = await _db.AddPersonalFileEntryAsync(new WolfgatePersonalFileEntry
             {
-                ProfileId = file.ProfileId.Value,
+                ProfileId = profile,
                 RoundId = entry.RoundId,
                 Kind = (int) entry.Kind,
                 Side = entry.Side,

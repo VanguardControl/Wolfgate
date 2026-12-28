@@ -28,7 +28,9 @@ public sealed partial class WGPersonalFileSystem
     private readonly WGRateWindow<NetUserId> _saves = new(SavesInWindow, TimeSpan.FromMinutes(1));
 
     /// <summary>A file that waits for its character to be saved.</summary>
-    internal sealed record Waiting(string Name, WGPersonalFileData File);
+    /// <param name="Request">The client's number for it.</param>
+    /// <param name="Use">Whose slot it was sent for, see <see cref="SlotUse"/>.</param>
+    internal sealed record Waiting(string Name, WGPersonalFileData File, int Request, int Use);
 
     /// <summary>
     /// Files on their way to the database. A new character has no row until its first save is done, so its file stays here until
@@ -38,6 +40,16 @@ public sealed partial class WGPersonalFileSystem
 
     /// <summary>How many saves or deletions of the character in a slot are under way.</summary>
     private readonly Dictionary<(NetUserId User, int Slot), int> _characterWrites = new();
+
+    /// <summary>
+    /// A number for each slot that gets another one when its character is deleted. Whatever belongs to a character keeps the one it
+    /// began with, so work that is still under way finds out that the slot is somebody else's by now.
+    /// </summary>
+    private readonly Dictionary<(NetUserId User, int Slot), int> _slotUses = new();
+    private int _lastSlotUse;
+
+    /// <summary>The slots whose character is being deleted. The database may still have them.</summary>
+    private readonly HashSet<(NetUserId User, int Slot)> _deleting = new();
 
     /// <summary>Each player's last piece of database work on their files.</summary>
     private readonly Dictionary<NetUserId, Task> _turns = new();
@@ -50,32 +62,44 @@ public sealed partial class WGPersonalFileSystem
         _userDb.AddOnPlayerDisconnect(OnDisconnected);
     }
 
+    /// <summary>The number of the character who has a slot now, or is about to.</summary>
+    private int SlotUse(NetUserId user, int slot)
+    {
+        return _slotUses.GetValueOrDefault((user, slot));
+    }
+
     /// <summary>
     /// Held by the preferences while they write a character to the database, or delete it. A file for that slot waits until this is
     /// disposed.
     /// </summary>
-    public CharacterWriteScope CharacterWrite(NetUserId user, int slot)
+    public CharacterWriteScope CharacterWrite(NetUserId user, int slot, bool deletes = false)
     {
         var key = (user, slot);
         _characterWrites[key] = _characterWrites.GetValueOrDefault(key) + 1;
-        return new CharacterWriteScope(this, key, _waiting.GetValueOrDefault(key), _files.Values.Where(file => file.User == user && file.Slot == slot).ToArray());
+        return new CharacterWriteScope(this, key, deletes);
     }
 
-    /// <summary>A save or deletion of a character that is under way.</summary>
+    /// <summary>A save or deletion of a character that is under way. From the start of a deletion the slot is the next character's.</summary>
     public sealed class CharacterWriteScope : IDisposable
     {
         private readonly WGPersonalFileSystem _system;
         private readonly (NetUserId User, int Slot) _key;
-        private readonly Waiting? _waitingBefore;
-        private readonly WGRoundFile[] _filesBefore;
+        private readonly int _useBefore;
+        private readonly bool _deletes;
+        private bool _deleted;
         private bool _disposed;
 
-        internal CharacterWriteScope(WGPersonalFileSystem system, (NetUserId User, int Slot) key, Waiting? waiting, WGRoundFile[] files)
+        internal CharacterWriteScope(WGPersonalFileSystem system, (NetUserId User, int Slot) key, bool deletes)
         {
             _system = system;
             _key = key;
-            _waitingBefore = waiting;
-            _filesBefore = files;
+            _deletes = deletes;
+            _useBefore = system.SlotUse(key.User, key.Slot);
+            if (!deletes)
+                return;
+
+            system._deleting.Add(key);
+            system._slotUses[key] = ++system._lastSlotUse;
         }
 
         /// <summary>
@@ -84,10 +108,11 @@ public sealed partial class WGPersonalFileSystem
         /// </summary>
         public void Deleted()
         {
-            if (_waitingBefore != null && ReferenceEquals(_system._waiting.GetValueOrDefault(_key), _waitingBefore))
+            _deleted = true;
+            if (_system._waiting.TryGetValue(_key, out var waiting) && waiting.Use == _useBefore)
                 _system._waiting.Remove(_key);
 
-            foreach (var file in _filesBefore)
+            foreach (var file in _system._files.Values.Where(file => file.User == _key.User && file.Slot == _key.Slot && file.Use == _useBefore))
             {
                 file.Slot = null;
                 file.ProfileId = null;
@@ -100,6 +125,15 @@ public sealed partial class WGPersonalFileSystem
                 return;
 
             _disposed = true;
+            if (_deletes)
+            {
+                _system._deleting.Remove(_key);
+
+                // The character is still there after all.
+                if (!_deleted)
+                    _system._slotUses[_key] = _useBefore;
+            }
+
             var left = _system._characterWrites.GetValueOrDefault(_key) - 1;
             if (left > 0)
             {
@@ -113,10 +147,23 @@ public sealed partial class WGPersonalFileSystem
         }
     }
 
+    /// <summary>The file that waits for the character who has a slot now, or null. Not one of the character being deleted.</summary>
+    private Waiting? WaitingFor(NetUserId user, int slot)
+    {
+        return _waiting.TryGetValue((user, slot), out var waiting) && waiting.Use == SlotUse(user, slot) ? waiting : null;
+    }
+
+    /// <summary>What is saved for the character in a slot, or null without one. Not one who is being deleted.</summary>
+    private Task<WGStoredPersonalFile?> ReadStored(NetUserId user, int slot)
+    {
+        return _deleting.Contains((user, slot)) ? Task.FromResult<WGStoredPersonalFile?>(null) : _db.GetPersonalFileAsync(user.UserId, slot);
+    }
+
     private async void OnRequest(WGPersonalFileRequestEvent ev, EntitySessionEventArgs args)
     {
         var session = args.SenderSession;
         var answer = await OwnFile(session, ev.Slot);
+        answer.Request = ev.Request;
         if (session.Status != SessionStatus.Disconnected)
             RaiseNetworkEvent(answer, session.Channel);
     }
@@ -134,7 +181,7 @@ public sealed partial class WGPersonalFileSystem
         WGStoredPersonalFile? stored;
         try
         {
-            stored = await InTurn(user, () => _db.GetPersonalFileAsync(user.UserId, slot));
+            stored = await InTurn(user, () => ReadStored(user, slot));
         }
         catch (Exception e)
         {
@@ -154,22 +201,22 @@ public sealed partial class WGPersonalFileSystem
                 Dated(side, row.Time), (WGFileEntryState) row.State));
         }
 
-        var file = _waiting.GetValueOrDefault((user, slot))?.File ?? WGPersonalFileRows.FromRow(stored?.File);
+        var file = WaitingFor(user, slot)?.File ?? WGPersonalFileRows.FromRow(stored?.File);
         return new WGPersonalFileEvent(slot, WGPersonalFileResult.Done, file, stored?.Locked ?? false, entries,
             WGPersonalFileRows.FiledWith(stored?.File), Spoken());
     }
 
     private void OnSave(WGPersonalFileSaveEvent ev, EntitySessionEventArgs args)
     {
-        if (SaveOwn(args.SenderSession, ev.Slot, ev.Name, ev.File) is { } refusal)
-            RaiseNetworkEvent(new WGPersonalFileSavedEvent(ev.Slot, refusal), args.SenderSession.Channel);
+        if (SaveOwn(args.SenderSession, ev.Slot, ev.Name, ev.File, ev.Request) is { } refusal)
+            RaiseNetworkEvent(new WGPersonalFileSavedEvent(ev.Slot, refusal, ev.Request), args.SenderSession.Channel);
     }
 
     /// <summary>
     /// Takes what a player wrote for one of their own characters. It goes to the database as soon as the character itself is there,
     /// and the player is told then. Returns why not, if it is refused outright.
     /// </summary>
-    public WGPersonalFileResult? SaveOwn(ICommonSession session, int slot, string? name, WGPersonalFileData? file)
+    public WGPersonalFileResult? SaveOwn(ICommonSession session, int slot, string? name, WGPersonalFileData? file, int request = 0)
     {
         if (file == null || name == null)
             return WGPersonalFileResult.NotFound;
@@ -178,7 +225,7 @@ public sealed partial class WGPersonalFileSystem
             return refusal;
 
         var key = (session.UserId, slot);
-        _waiting[key] = new Waiting(name, WGPersonalFileRules.Clean(file, _proto, _cfg.GetCVar(WGPersonalFileCVars.MaxLength)));
+        _waiting[key] = new Waiting(name, WGPersonalFileRules.Clean(file, _proto, _cfg.GetCVar(WGPersonalFileCVars.MaxLength)), request, SlotUse(session.UserId, slot));
 
         // Messages can overtake each other. Without this name in the slot, the character it belongs to is still on its way.
         if (!_characterWrites.ContainsKey(key)
@@ -233,15 +280,18 @@ public sealed partial class WGPersonalFileSystem
     {
         var (user, slot) = key;
         var result = WGPersonalFileResult.Failed;
+        Waiting? taken = null;
         try
         {
             result = await InTurn(user, async () =>
             {
+                // An earlier turn may have written it already.
                 if (!_waiting.TryGetValue(key, out var waiting))
-                    return WGPersonalFileResult.Done;
+                    return WGPersonalFileResult.NotFound;
 
-                var stored = await _db.GetPersonalFileAsync(user.UserId, slot);
-                if (stored == null)
+                taken = waiting;
+                var stored = await ReadStored(user, slot);
+                if (stored == null || waiting.Use != SlotUse(user, slot))
                     return WGPersonalFileResult.NotFound;
 
                 var before = WGPersonalFileRows.FromRow(stored.File);
@@ -264,8 +314,8 @@ public sealed partial class WGPersonalFileSystem
         var here = _players.TryGetSessionById(user, out var session) && session.Status != SessionStatus.Disconnected;
         if (!here)
             _waiting.Remove(key);
-        else if (result != WGPersonalFileResult.NotFound)
-            RaiseNetworkEvent(new WGPersonalFileSavedEvent(slot, result), session!.Channel);
+        else if (taken != null && result != WGPersonalFileResult.NotFound)
+            RaiseNetworkEvent(new WGPersonalFileSavedEvent(slot, result, taken.Request), session!.Channel);
     }
 
     /// <summary>A last try for the files of a player who left, whose character may be saved under another name than it was sent with.</summary>

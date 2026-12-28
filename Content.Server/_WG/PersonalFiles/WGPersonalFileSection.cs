@@ -52,7 +52,7 @@ public sealed partial class WGPersonalFileSection : WGPlayerPanelSection
         _adminLog.Add(LogType.WGPersonalFile, LogImpact.Low, $"{request.Viewer:admin} read the personal files of {new WGLogAccount(request.Subject.Username, user.UserId):subject}");
 
         var files = await _files.StaffFilesAsync(user);
-        var data = new WGPersonalFilePanelData { Locked = files.Any(file => file.Locked) };
+        var data = new WGPersonalFilePanelData { Locked = await _db.PersonalFilesLockedAsync(user.UserId) };
         var names = new Dictionary<NetUserId, string>();
         foreach (var file in files)
         {
