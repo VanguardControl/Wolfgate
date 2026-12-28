@@ -356,11 +356,11 @@ public sealed class WGBlueprintHuntTest
             }
 
             readers.SetAccesses(reader.Owner, reader.Comp, new List<ProtoId<AccessLevelPrototype>> { "Captain" });
-            Send(stranger, new WGBlueprintLocateMessage(new List<string> { First }));
+            Send(stranger, new WGBlueprintLocateMessage(new List<string> { First }, false));
             Assert.That(scene.Hunt(ship), Is.Null, "A stranger started a hunt at a locked console.");
 
             readers.SetAccesses(reader.Owner, reader.Comp, new List<ProtoId<AccessLevelPrototype>>());
-            Send(payer, new WGBlueprintLocateMessage(new List<string> { First }));
+            Send(payer, new WGBlueprintLocateMessage(new List<string> { First }, false));
             Assert.That(scene.Hunt(ship), Is.Not.Null, "An open console refused a hunt.");
             Send(stranger, new WGBlueprintAbandonMessage());
             Assert.That(scene.Hunt(ship), Is.Not.Null, "A stranger ended somebody else's hunt.");
@@ -373,7 +373,7 @@ public sealed class WGBlueprintHuntTest
     }
 
     /// <summary>
-    /// Points pay all of a Recovered fee and half of any other, and only those of the console's own ship. A site that is
+    /// Points pay all of a Recovered fee and the share that is set of any other, and only those of the console's own ship. A site that is
     /// lost pays both parts back, and the ledger names the hunt.
     /// </summary>
     [Test]
@@ -398,6 +398,7 @@ public sealed class WGBlueprintHuntTest
             scene = new WGBlueprintScene(pair, 1, Site);
             scene.AddSite(new Box2i(20, 0, 28, 8), DifficultyRating.Hazardous);
             var ship = scene.Ships[0];
+            scene.Cfg.SetCVar(WGBlueprintCVars.PointsShare, 0.5f);
             scene.Cfg.SetCVar(WGBlueprintCVars.FeeRecovered, 300);
             scene.Cfg.SetCVar(WGBlueprintCVars.FeeLost, 400);
             note = server.ResolveDependency<ILocalizationManager>().GetString("wg-blueprint-ledger-note");
@@ -450,11 +451,14 @@ public sealed class WGBlueprintHuntTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>With no site on any world a hunt of every tier goes to a derelict, which stays while it matters to a player and then goes.</summary>
+    /// <summary>
+    /// A hunt of every tier can go to a derelict, which stays while it matters to a player and then goes. With no room for one
+    /// the request is refused before anything is paid, though a world has a free site.
+    /// </summary>
     [TestCase(First, 1)]
     [TestCase(Lost, 2)]
     [TestCase(Forgotten, 3)]
-    public async Task ADerelictStandsInForAWorld(string pattern, int tier)
+    public async Task AHuntCanGoToADerelict(string pattern, int tier)
     {
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
@@ -466,16 +470,30 @@ public sealed class WGBlueprintHuntTest
             scene = new WGBlueprintScene(pair, 2);
             var ship = scene.Ships[0];
             Assert.That(scene.Refused(ship, pattern), Is.EqualTo("wg-blueprint-locator-no-site"));
+            Assert.That(scene.RefusedInSpace(ship, pattern), Is.EqualTo("wg-blueprint-locator-no-space"));
 
             scene.Cfg.SetCVar(WGBlueprintCVars.SpaceSites, 1);
-            var hunt = scene.Locate(ship, [pattern]);
+            Assert.That(scene.Refused(ship, pattern), Is.EqualTo("wg-blueprint-locator-no-site"), "A crew that chose a world was sent to space.");
+            var hunt = scene.Locate(ship, [pattern], inSpace: true);
             Assert.That(hunt.Tier, Is.EqualTo(tier));
             Assert.That(hunt.Derelict, Is.Not.Null, "The derelict was not built.");
             var derelict = hunt.Derelict!.Value;
             Assert.That(entMan.GetComponent<TransformComponent>(hunt.Shards.Single()).GridUid, Is.EqualTo(derelict), "The shard is not aboard.");
             if (server.System<SharedContainerSystem>().TryGetContainingContainer((hunt.Shards.Single(), null, null), out var hiding))
                 Assert.That(entMan.HasComponent<WallMountComponent>(hiding.Owner), Is.False, "The shard is in a cabinet on the wall, where nobody looks.");
-            Assert.That(scene.Refused(scene.Ships[1], pattern), Is.EqualTo("wg-blueprint-locator-no-site"), "More derelicts than may be are out there.");
+
+            // Full: refused before payment, and not sent to the world that has room.
+            var site = scene.AddSite(Site, tier switch { 1 => DifficultyRating.Moderate, 2 => DifficultyRating.Hazardous, _ => DifficultyRating.Extreme });
+            foreach (var fee in new[] { WGBlueprintCVars.FeeRecovered, WGBlueprintCVars.FeeLost, WGBlueprintCVars.FeeForgotten })
+            {
+                scene.Cfg.SetCVar(fee, 400);
+            }
+
+            var other = scene.Ships[1];
+            server.System<ResearchSystem>().ModifyServerPoints(other.Server, 1000 - scene.Points(other));
+            Assert.That(scene.RefusedInSpace(other, pattern), Is.EqualTo("wg-blueprint-locator-no-space"), "More derelicts than may be are out there.");
+            Assert.That(scene.Points(other), Is.EqualTo(1000), "A refused request was paid for.");
+            Assert.That(site.BlueprintClaim, Is.Null, "A crew that chose space was sent to a world.");
 
             // Nobody makes money of the hull: no drydock or chop shop breaks it, and it appraises at next to nothing.
             Assert.That(server.System<WGDrydockSystem>().IsEventGrid(derelict), Is.True, "A drydock breaks a derelict that costs less to hunt than its hull is worth.");
@@ -487,11 +505,11 @@ public sealed class WGBlueprintHuntTest
             // Once is enough: every hull takes its time to load.
             if (tier == 1)
             {
-                scene.Locate(scene.Ships[1], [pattern]);
-                scene.Blueprints.Abandon(scene.Ships[1].Server);
-                foreach (var other in entMan.AllEntities<WGBlueprintDerelictComponent>().Where(other => other.Owner != hunt.Encounter))
+                scene.Locate(other, [pattern], inSpace: true);
+                scene.Blueprints.Abandon(other.Server);
+                foreach (var left in entMan.AllEntities<WGBlueprintDerelictComponent>().Where(left => left.Owner != hunt.Encounter))
                 {
-                    other.Comp.Quiet = TimeSpan.FromHours(-1);
+                    left.Comp.Quiet = TimeSpan.FromHours(-1);
                 }
             }
 
@@ -542,7 +560,7 @@ public sealed class WGBlueprintHuntTest
             body = entMan.SpawnAttachedTo("MobHuman", ship.At(2.5f));
             server.PlayerMan.SetAttachedEntity(pair.Player!, body);
 
-            hunt = scene.Locate(ship, [First], body);
+            hunt = scene.Locate(ship, [First], body, inSpace: true);
             Assert.That(scene.Points(ship), Is.EqualTo(600));
             Assert.That(hunt.Derelict, Is.Null, "The derelict was built with nobody near.");
             Assert.That(hunt.Pending, Has.Count.EqualTo(1));
@@ -610,7 +628,7 @@ public sealed class WGBlueprintHuntTest
             scene.Cfg.SetCVar(WGBlueprintCVars.SpaceSites, 1);
             scene.Cfg.SetCVar(WGBlueprintCVars.FeeRecovered, 400);
             server.System<ResearchSystem>().ModifyServerPoints(ship.Server, 1000 - scene.Points(ship));
-            var hunt = scene.Locate(ship, [First, Second]);
+            var hunt = scene.Locate(ship, [First, Second], inSpace: true);
             Assert.That(scene.Points(ship), Is.EqualTo(600));
 
             if (byTheGame)
@@ -790,7 +808,7 @@ public sealed class WGBlueprintHuntTest
         {
             scene = new WGBlueprintScene(pair, 1);
             scene.Cfg.SetCVar(WGBlueprintCVars.SpaceSites, 1);
-            var hunt = scene.Locate(scene.Ships[0], [First]);
+            var hunt = scene.Locate(scene.Ships[0], [First], inSpace: true);
             var derelict = hunt.Derelict!.Value;
             var middle = new EntityCoordinates(derelict, entMan.GetComponent<MapGridComponent>(derelict).LocalAABB.Center);
             Assert.That(scene.Blueprints.InUse(derelict), Is.False, "An empty derelict never goes.");
@@ -848,7 +866,7 @@ public sealed class WGBlueprintHuntTest
             scene = new WGBlueprintScene(pair, 1);
             var ship = scene.Ships[0];
             scene.Cfg.SetCVar(WGBlueprintCVars.SpaceSites, 1);
-            var hunt = scene.Locate(ship, [First]);
+            var hunt = scene.Locate(ship, [First], inSpace: true);
             var derelict = hunt.Derelict!.Value;
             var middle = new EntityCoordinates(derelict, entMan.GetComponent<MapGridComponent>(derelict).LocalAABB.Center);
 
@@ -938,6 +956,7 @@ public sealed class WGBlueprintHuntTest
             scene = new WGBlueprintScene(pair, 1);
             scene.AddSite(Site, DifficultyRating.Hazardous);
             var ship = scene.Ships[0];
+            scene.Cfg.SetCVar(WGBlueprintCVars.PointsShare, 0.5f);
             scene.Cfg.SetCVar(WGBlueprintCVars.FeeLost, 400);
             var payer = entMan.SpawnAttachedTo("MobHuman", ship.At(2.5f));
             entMan.EnsureComponent<BankAccountComponent>(payer);
@@ -1001,6 +1020,7 @@ public sealed class WGBlueprintHuntTest
             scene = new WGBlueprintScene(pair, 1);
             scene.AddSite(Site, DifficultyRating.Hazardous);
             var ship = scene.Ships[0];
+            scene.Cfg.SetCVar(WGBlueprintCVars.PointsShare, 0.5f);
             scene.Cfg.SetCVar(WGBlueprintCVars.FeeLost, 400);
             var payer = entMan.SpawnAttachedTo("MobHuman", ship.At(2.5f));
             entMan.EnsureComponent<BankAccountComponent>(payer);

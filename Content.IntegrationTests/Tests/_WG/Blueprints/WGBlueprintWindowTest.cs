@@ -2,11 +2,13 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using Content.Client._Goobstation.Research.UI;
 using Content.Client._WG.Blueprints;
 using Content.Client._WG.Stylesheets;
 using Content.Client._WG.UserInterface.Controls;
 using Content.Shared._WG.Blueprints;
 using Content.Shared._WG.CCVar;
+using Content.Shared.Research.Systems;
 using Robust.Client.Graphics;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
@@ -127,6 +129,46 @@ public sealed class WGBlueprintWindowTest
         {
             Assert.That(box.Pressed, Is.False, "A second click on the box doesn't take the tick away.");
             window.Close();
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// A technology for sale shows its price beside the full one, says why it is lower and has a button with the price on it. The
+    /// button is off while the server is short of points.
+    /// </summary>
+    [TestCase(20000, true)]
+    [TestCase(100, false)]
+    public async Task ATechnologyForSaleShowsItsPrice(int points, bool enough)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        var client = pair.Client;
+        await client.WaitAssertion(() =>
+        {
+            // The pool's rounds have no worlds, so the client was told that hunts are off.
+            var research = client.System<SharedResearchSystem>();
+            var before = research.WGHunting;
+            research.WGSetHunting(true);
+            var window = new WGBlueprintLocatorWindow();
+            window.UpdateState(new WGBlueprintLocatorState
+            {
+                Linked = true,
+                MaxPatterns = WGBlueprintRules.MaxPatterns,
+                Points = points,
+                PointsUsable = true,
+                Disciplines = new List<string> { "Experimental" },
+                Known = new HashSet<string> { "BasicParts" },
+                Prices = new List<WGTechnologyPriceState> { new("AdvancedParts", 16000, 20000, 1, WGPriceCut.Buyers) },
+            });
+            window.OpenCentered();
+            var node = Descendants(window).OfType<FancyResearchConsoleItem>().Single(item => item.Prototype.ID == "AdvancedParts");
+            node.SelectAction!(node.Prototype, node.Availability);
+            var buy = Descendants(window).OfType<Button>().Single(button => button.VisibleInTree && button.Text?.Contains("16,000") == true);
+            Assert.That(buy.Disabled, Is.EqualTo(!enough));
+            Assert.That(Descendants(window).OfType<RichTextLabel>().Count(label => label.VisibleInTree && !string.IsNullOrEmpty(label.ToolTip)), Is.EqualTo(1),
+                "The window doesn't say why the price is lower.");
+            window.Close();
+            research.WGSetHunting(before);
         });
         await pair.CleanReturnAsync();
     }

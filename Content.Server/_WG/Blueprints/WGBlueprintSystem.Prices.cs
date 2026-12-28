@@ -58,10 +58,11 @@ public sealed partial class WGBlueprintSystem
     private void InitializePrices()
     {
         SubscribeLocalEvent<WGBlueprintLocatorComponent, WGBlueprintBuyMessage>(OnBuy);
-        SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => ResetPrices());
     }
 
-    private void OnRoundRestart(RoundRestartCleanupEvent args)
+    /// <summary>Forgets who has bought what and who was online, as a new round does.</summary>
+    public void ResetPrices()
     {
         _buyers.Clear();
         _crews.Clear();

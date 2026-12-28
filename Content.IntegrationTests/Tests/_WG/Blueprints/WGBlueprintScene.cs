@@ -20,7 +20,7 @@ namespace Content.IntegrationTests.Tests._WG.Blueprints;
 
 /// <summary>
 /// A stand-in world ground with floor over its sites, and bought ships that each have a research server and a console.
-/// Hunts are free, start at once and stay on the ground, unless a test sets it otherwise.
+/// Hunts are free, start at once and stay on the ground, and the round makes nothing cheaper, unless a test sets it otherwise.
 /// </summary>
 public sealed class WGBlueprintScene
 {
@@ -38,8 +38,9 @@ public sealed class WGBlueprintScene
     {
         WGBlueprintCVars.Enabled, WGBlueprintCVars.FeeRecovered, WGBlueprintCVars.FeeLost, WGBlueprintCVars.FeeForgotten,
         WGBlueprintCVars.WaitMinutes, WGBlueprintCVars.ArriveMinutes, WGBlueprintCVars.SearchMinutes, WGBlueprintCVars.SpaceSites,
-        WGBlueprintCVars.SpaceChance, WGBlueprintCVars.SpaceOnly, WGBlueprintCVars.ReturnMinutes, WGBlueprintCVars.Guards,
-        WGBlueprintCVars.SignalMinutes,
+        WGBlueprintCVars.SpaceOnly, WGBlueprintCVars.ReturnMinutes, WGBlueprintCVars.Guards, WGBlueprintCVars.SignalMinutes,
+        WGBlueprintCVars.PointsShare, WGBlueprintCVars.PriceDropStart, WGBlueprintCVars.PriceDropEnd, WGBlueprintCVars.CrewSmall,
+        WGBlueprintCVars.CrewFull,
     };
 
     private readonly TestPair _pair;
@@ -72,7 +73,8 @@ public sealed class WGBlueprintScene
         Cfg.SetCVar(WGBlueprintCVars.FeeForgotten, 0);
         Cfg.SetCVar(WGBlueprintCVars.WaitMinutes, 0f);
         Cfg.SetCVar(WGBlueprintCVars.SpaceSites, 0);
-        Cfg.SetCVar(WGBlueprintCVars.SpaceChance, 0f);
+        Cfg.SetCVar(WGBlueprintCVars.PriceDropStart, 1000000f);
+        Blueprints.ResetPrices();
         Cfg.SetCVar(WGBlueprintCVars.Guards, false);
         for (var i = 0; i < ships; i++)
         {
@@ -129,17 +131,22 @@ public sealed class WGBlueprintScene
 
     public int Points(Ship ship) => _pair.Server.EntMan.GetComponent<ResearchServerComponent>(ship.Server).Points;
 
-    /// <summary>Starts a hunt that has to work, paid for by the console itself unless somebody is given.</summary>
-    public WGBlueprintHunt Locate(Ship ship, string[] patterns, EntityUid? user = null)
+    /// <summary>Starts a hunt that has to work, on a world unless told otherwise, paid for by the console itself unless somebody is given.</summary>
+    public WGBlueprintHunt Locate(Ship ship, string[] patterns, EntityUid? user = null, bool inSpace = false)
     {
-        Assert.That(Blueprints.TryLocate(ship.Console, user ?? ship.Console, patterns.ToList(), out var error), Is.True, error);
+        Assert.That(Blueprints.TryLocate(ship.Console, user ?? ship.Console, patterns.ToList(), inSpace, out var error), Is.True, error);
         return Hunt(ship)!;
     }
 
-    /// <summary>Asks for a hunt that has to be refused, and gives the reason.</summary>
-    public string Refused(Ship ship, params string[] patterns)
+    /// <summary>Asks for a hunt on a world that has to be refused, and gives the reason.</summary>
+    public string Refused(Ship ship, params string[] patterns) => Refused(ship, false, patterns);
+
+    /// <summary>The same for a hunt in space.</summary>
+    public string RefusedInSpace(Ship ship, params string[] patterns) => Refused(ship, true, patterns);
+
+    private string Refused(Ship ship, bool inSpace, string[] patterns)
     {
-        Assert.That(Blueprints.TryLocate(ship.Console, ship.Console, patterns.ToList(), out var error), Is.False, "The request was not refused.");
+        Assert.That(Blueprints.TryLocate(ship.Console, ship.Console, patterns.ToList(), inSpace, out var error), Is.False, "The request was not refused.");
         return error;
     }
 

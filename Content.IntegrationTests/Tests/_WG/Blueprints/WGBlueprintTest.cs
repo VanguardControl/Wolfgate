@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Content.Server._WG.Blueprints;
 using Content.Server._Mono.Persistence;
+using Content.Server.Cargo.Systems;
 using Content.Server.Lathe;
 using Content.Server.Lathe.Components;
 using Content.Server.Research.Systems;
@@ -205,6 +206,13 @@ public sealed class WGBlueprintTest
             var next = proto.EnumeratePrototypes<TechnologyPrototype>().First(t => t.Tier > 1 && !t.Hidden && supported.Contains(t.Discipline)
                 && !known.Contains(t.ID) && t.TechnologyPrerequisites.All(p => known.Contains(p)));
             Assert.That(research.IsTechnologyAvailable(db, next), Is.True, "Points can't buy technology with hunts off.");
+            scene.Cfg.SetCVar(WGBlueprintCVars.PriceDropStart, -2f);
+            scene.Cfg.SetCVar(WGBlueprintCVars.PriceDropEnd, -1f);
+            Assert.That(scene.Blueprints.Price(ship.Server, next), Is.EqualTo(next.Cost), "The round cuts prices with hunts off.");
+            Assert.That(scene.Blueprints.TryBuy(ship.Console, ship.Console, next.ID, int.MaxValue, out var refused), Is.False);
+            Assert.That(refused, Is.EqualTo("wg-blueprint-locator-off"));
+            Assert.That(research.IsTechnologyAvailable(db, proto.Index<TechnologyPrototype>("SmartWeaponry")), Is.True, "What hunts would find can't be bought with them off.");
+            Assert.That(research.WGIsShelved("DataFarmingTechnology"), Is.False);
 
             // A server built meanwhile starts with nothing, as before, and gets the basics when hunts are back.
             var fresh = entMan.SpawnAttachedTo("ResearchAndDevelopmentServer", ship.At(5.5f));
@@ -442,7 +450,10 @@ public sealed class WGBlueprintTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>An artifact opened to its last node gives up one shard its server can use, never a Forgotten one, a few times a round.</summary>
+    /// <summary>
+    /// An artifact opened to its last node gives up one Lost shard its server can use, a few times a round and never the same
+    /// twice. It pays twice the points of a round without hunts and sells for the same.
+    /// </summary>
     [Test]
     public async Task AnOpenedArtifactGivesUpAShard()
     {
@@ -458,7 +469,7 @@ public sealed class WGBlueprintTest
             var ship = scene.Ships[0];
             var artifacts = server.System<SharedXenoArtifactSystem>();
             var shards = server.System<WGBlueprintArtifactSystem>();
-            var given = 0;
+            var given = new List<string>();
             for (var i = 0; i < 5; i++)
             {
                 var uid = entMan.SpawnAttachedTo("WGBlueprintTestArtifact", ship.At(6.5f));
@@ -486,18 +497,35 @@ public sealed class WGBlueprintTest
                 Assert.That(dropped, Has.Count.LessThanOrEqualTo(1));
                 foreach (var shard in dropped)
                 {
-                    given++;
                     var pattern = proto.Index(entMan.GetComponent<WGBlueprintShardComponent>(shard).Pattern!.Value);
-                    Assert.That(pattern.Tier, Is.LessThan(3));
+                    Assert.That(pattern.Technology, Is.Not.Null);
+                    Assert.That(pattern.Tier, Is.EqualTo(2));
                     Assert.That(scene.Blueprints.IsOwned(ship.Console, pattern), Is.False);
-                    Assert.That(scene.Blueprints.PrerequisitesKnown(ship.Console, pattern), Is.True);
+                    // One it is ready for comes first.
+                    if (given.Count == 0)
+                        Assert.That(scene.Blueprints.PrerequisitesKnown(ship.Console, pattern), Is.True);
+                    given.Add(pattern.ID);
                 }
 
                 Assert.That(shards.TryGiveShard((uid, entMan.GetComponent<WGBlueprintArtifactComponent>(uid))), Is.Null, "One artifact gave up two shards.");
+                if (i == 0)
+                {
+                    var research = server.System<ResearchSystem>();
+                    var pricing = server.System<PricingSystem>();
+                    var worth = pricing.GetPrice(uid);
+                    Assert.That(worth, Is.Positive);
+                    Assert.That(research.WGArtifactPoints(100), Is.EqualTo(200));
+                    scene.Cfg.SetCVar(WGBlueprintCVars.Enabled, false);
+                    Assert.That(research.WGArtifactPoints(100), Is.EqualTo(100), "Artifacts pay more with hunts off too.");
+                    Assert.That(pricing.GetPrice(uid), Is.EqualTo(worth), "An artifact sells for more or less while hunts are on.");
+                    scene.Cfg.SetCVar(WGBlueprintCVars.Enabled, true);
+                }
+
                 entMan.DeleteEntity(uid);
             }
 
-            Assert.That(given, Is.EqualTo(WGBlueprintCVars.ArtifactShards.DefaultValue), "A ship got more shards out of artifacts than it may, or fewer.");
+            Assert.That(given, Is.Unique, "Two artifacts held the same shard.");
+            Assert.That(given, Has.Count.EqualTo(WGBlueprintCVars.ArtifactShards.DefaultValue), "A ship got more shards out of artifacts than it may, or fewer.");
         });
 
         await scene.CleanUp();
