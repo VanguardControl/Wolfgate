@@ -4,6 +4,32 @@ Crews choose lost technology, go and recover its pieces from the sector's worst 
 at Caelestinus Central. The further and more dangerous the site, the better the tech. Everything is per round, any
 ship can take part, and pieces can be stolen.
 
+## Where it stands
+
+This is the plan. `Content.Server/_WG/Blueprints/README.md` describes what is in the game.
+
+| Build step | State |
+|---|---|
+| 1. Data | Done: 46 relic patterns and 114 technology patterns, shard and Construct items |
+| 2. Locator | Done, as part of the Codex window |
+| 3. Sites | Partly: planet sites, with shards in crates and lockers or on the floor. None on guards, in beasts or in caverns, and nothing marks a site but its orbit signal |
+| 4. Unlock | Done |
+| 5. Decode | Partly: a timed read. No minigame and no shard integrity |
+| 6. Lattice space | Not started, sanctioned and unsanctioned hunts included |
+| 7. Archaeolathe | Not started: no registering, market or royalties |
+| 8. Catalogue | Not started. The unknown patterns and the Tier III signal belong to it |
+| 9. Codex retheme and lore | Partly: the window, its strings and the guidebook pages. Discipline names and the lore page are not done |
+
+Outdated below, and left as written:
+
+- The **Lost patterns** button and the separate **Patterns** and **Hunt** views became the Codex and Relics tabs and the hunt
+  bar.
+- "It holds its own recipes and isn't tied to a Codex technology" is true of relics only. A technology's pattern names its
+  technology.
+- "It isn't on any lathe, in any store or on any loot table" no longer holds for a few of the 46 relics.
+- Tier I to III worlds are right for the sector's own worlds. The pocket worlds (Rests) came later and get no hunts.
+- "Renaming all 208 techs": there are 174 now.
+
 ## Setting
 
 The sector's techweb is what survived the Corporate War: the **Inherited Codex**, common patterns every lathe knows.
