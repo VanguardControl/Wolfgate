@@ -237,8 +237,8 @@
                         <!-- WOLFGATE(Symphony): the notice staff set from the SSymphony panel; hidden when there is none -->
                         <lobbyUi:SymphonyLobbyNotice Name="SymphonyNotice" />
                         <Control VerticalExpand="True" />
-                        <!-- WOLFGATE(TitleScreen): the round start countdown, centred over the character on the nameplate's shadow -->
-                        <wgcp:WGSoftShadow HorizontalAlignment="Center" SkipWhenBlank="True" Margin="0 0 0 10">
+                        <!-- WOLFGATE(TitleScreen): the round start countdown, centred over the character on a darker shadow than the nameplate's -->
+                        <wgcp:WGSoftShadow HorizontalAlignment="Center" SkipWhenBlank="True" Strength="0.8" Margin="0 0 0 10">
                             <Label Name="StartTime" Access="Public" StyleClasses="LobbyStatus" HorizontalAlignment="Center" />
                         </wgcp:WGSoftShadow>
                         <lobbyUi:LobbyCharacterPreviewPanel Name="CharacterPreview" Access="Public"

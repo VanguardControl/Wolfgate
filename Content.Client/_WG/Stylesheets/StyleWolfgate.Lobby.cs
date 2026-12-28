@@ -97,8 +97,8 @@ public sealed partial class StyleWolfgate
                 .Prop(Label.StylePropertyFont, Display(32))
                 .Prop(Label.StylePropertyFontColor, Accent),
             Element<Label>().Class(StyleClassLobbyStatus)
-                .Prop(Label.StylePropertyFont, Display(16))
-                .Prop(Label.StylePropertyFontColor, TextMuted),
+                .Prop(Label.StylePropertyFont, Display(22))
+                .Prop(Label.StylePropertyFontColor, Text),
             // Round info: ServerInfo builds its label in code, so the rule reaches it through the box
             Child().Parent(Element<BoxContainer>().Class(StyleClassLobbyInfo)).Child(Element<RichTextLabel>())
                 .Prop(Label.StylePropertyFontColor, TextMuted),
