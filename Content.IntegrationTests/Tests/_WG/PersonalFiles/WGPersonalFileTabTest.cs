@@ -162,10 +162,11 @@ public sealed class WGPersonalFileTabTest
             Task<(WGPersonalFileData? File, string? Notice)>? merging = null;
             await client.WaitPost(() => merging = creator.MergeImportedFile(file));
             await Until(pair, () => merging!.IsCompleted, "the saved file");
+            var merged = await merging!;
             await client.WaitPost(() =>
             {
                 creator.SetProfile(HumanoidCharacterProfile.DefaultWithSpecies(species).WithName("Ines Halloran"), Slot);
-                creator.ShowImportedFile(merging!.Result);
+                creator.ShowImportedFile(merged);
             });
             await Until(pair, () => tab.Prompts[0].VisibleInTree, "the imported file");
         }
