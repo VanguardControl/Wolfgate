@@ -346,9 +346,9 @@ public sealed class WGBlueprintTest
             {
                 var uid = entMan.SpawnAttachedTo("WGBlueprintTestArtifact", ship.At(6.5f));
                 var artifact = (Entity<XenoArtifactComponent>) (uid, entMan.GetComponent<XenoArtifactComponent>(uid));
-                Assert.That(artifacts.AddNode(artifact, "XenoArtifactEffectGoodFeeling", out var one, false), Is.True);
-                Assert.That(artifacts.AddNode(artifact, "XenoArtifactBecomeLamp", out var two, false), Is.True);
-                artifacts.AddEdge(artifact, one!.Value, two!.Value);
+                Assert.That(artifacts.AddNode(artifact.AsNullable(), "XenoArtifactEffectGoodFeeling", out var one, false), Is.True);
+                Assert.That(artifacts.AddNode(artifact.AsNullable(), "XenoArtifactBecomeLamp", out var two, false), Is.True);
+                artifacts.AddEdge(artifact.AsNullable(), one!.Value, two!.Value);
 
                 // As when somebody has set off the triggers of a node and its time is up.
                 List<EntityUid> Open()
