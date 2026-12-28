@@ -18,6 +18,7 @@ using Content.Shared._WG.Subtle;
 using Content.Shared.Chat;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
+using Robust.Shared.Maths;
 using Robust.Shared.Utility;
 
 namespace Content.IntegrationTests.Tests._WG.ChatInput;
@@ -37,6 +38,25 @@ public sealed class WGChatInputTest
             Assert.That(ChatUIController.WgFoldNewlines(ChatSelectChannel.Emotes, "one\r\ntwo"), Is.EqualTo("one\ntwo"));
             Assert.That(ChatUIController.WgFoldNewlines(ChatSelectChannel.LOOC, "one\ntwo"), Is.EqualTo("one\ntwo"));
         });
+    }
+
+    /// <summary>A box squeezed below one character, as beside the shields in a small cockpit, still lays out its text.</summary>
+    [Test]
+    public async Task ASqueezedBoxKeepsRoomForItsText()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        await pair.Client.WaitAssertion(() =>
+        {
+            var input = new WGChatInputEdit();
+            pair.Client.ResolveDependency<IUserInterfaceManager>().StateRoot.AddChild(input);
+            input.SetText("Talk\u2026");
+            var room = new Vector2(9, 30);
+            input.Measure(room);
+            Assert.DoesNotThrow(() => input.Arrange(UIBox2.FromDimensions(Vector2.Zero, room)));
+            Assert.That(input.Edit.Width, Is.GreaterThanOrEqualTo(WGChatInputEdit.MinTextWidth));
+            input.Orphan();
+        });
+        await pair.CleanReturnAsync();
     }
 
     [Test]

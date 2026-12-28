@@ -299,9 +299,17 @@ public sealed class WGCockpitPanelLayoutTest
     [Test]
     public void ShieldsNeverTakeMoreThanTheirOldShareOfANarrowRow()
     {
-        var (comms, shields) = WGCockpitPanelLayout.SplitRow(520, 400);
-        var usable = 520 - WGCockpitPanelLayout.Gap;
+        var (comms, shields) = WGCockpitPanelLayout.SplitRow(720, 500);
+        var usable = 720 - WGCockpitPanelLayout.Gap;
         Assert.That(shields, Is.EqualTo(usable * 0.57f).Within(0.01f));
         Assert.That(comms, Is.EqualTo(usable * 0.43f).Within(0.01f));
+    }
+
+    [Test]
+    public void ShieldsLeaveTheChatRowItsWidth()
+    {
+        var (comms, shields) = WGCockpitPanelLayout.SplitRow(500, 400);
+        Assert.That(comms, Is.EqualTo(WGCockpitPanelLayout.MinComms).Within(0.01f));
+        Assert.That(shields, Is.EqualTo(500 - WGCockpitPanelLayout.Gap - WGCockpitPanelLayout.MinComms).Within(0.01f));
     }
 }

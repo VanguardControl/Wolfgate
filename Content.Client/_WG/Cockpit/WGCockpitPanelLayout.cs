@@ -100,11 +100,18 @@ public static class WGCockpitPanelLayout
             UIBox2.FromDimensions(centerX, rowY, size.X - Margin - centerX, bottom), false);
     }
 
-    /// <summary>Gives the shields what their controls need, up to <paramref name="maxShare"/> of the row, and the rest to communications.</summary>
+    /// <summary>The width communications needs for its chat row: the channel button, the text and the button strip.</summary>
+    public const float MinComms = 270;
+
+    /// <summary>
+    /// Gives the shields what their controls need, up to <paramref name="maxShare"/> of the row, and the rest to
+    /// communications. In a narrow row the shields, which scroll, make room for the chat row first.
+    /// </summary>
     public static (float Comms, float Shields) SplitRow(float rowWidth, float shieldsNeed, float maxShare = 0.57f)
     {
         var usable = Math.Max(0, rowWidth - Gap);
-        var shields = Math.Clamp(shieldsNeed, 0, usable * maxShare);
+        var most = Math.Min(usable * maxShare, Math.Max(usable * 0.35f, usable - MinComms));
+        var shields = Math.Clamp(shieldsNeed, 0, most);
         return (usable - shields, shields);
     }
 }
