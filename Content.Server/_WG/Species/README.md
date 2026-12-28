@@ -36,6 +36,7 @@ whatever only the option allowed.
 creator's marking picker all go through them. Hair and facial hair are saved outside the marking set, so a style the
 species can't wear on its own is added as a forced marking after the normal hair path.
 `HumanoidAppearanceComponent.MismatchedParts` lets the client draw and colour markings without a species layer.
+Few sprites list a `Wings` layer, so the client adds one just above `HeadTop` where it is missing.
 
 A species wears a hair category on its own when its marking points allow it, its sprite set has a layer for it that
 takes markings, and it has at least one style; without the option, a species that can't is offered none. The barber
@@ -55,7 +56,8 @@ Bishop and Hephaestus limbs other species can wear are chassis parts too, and co
 reagent rules and hardsuits, and `EyeMarkingsTest` the eye markings beside a full head. `MismatchedPartsTest` covers
 the option's rules, validation, the saved column, random profiles, and the hair, facial hair and another species'
 marking on the bodies and creator dolls of every playable species; `MismatchedPartsBodyTest` a networked body and its
-clone. `ChassisMarkingsTest` covers the chassis rules on a body and draws every marking an IPC may pick on its doll
+clone, and `MismatchedWingsTest` the two robotic wings on every playable species' body and doll. `HelmetHairTest`
+puts a helmet on every species that grows hair. `ChassisMarkingsTest` covers the chassis rules on a body and draws every marking an IPC may pick on its doll
 and its own sprite.
 
 Feroxi never need to drink: their thirst has no decay, and `WGNeverThirstyComponent` (server `WGNeverThirstySystem`) tops
