@@ -55,6 +55,18 @@ public sealed class WGChatInputTest
             Assert.DoesNotThrow(() => input.Arrange(UIBox2.FromDimensions(Vector2.Zero, room)));
             Assert.That(input.Edit.Width, Is.GreaterThanOrEqualTo(WGChatInputEdit.MinTextWidth));
             input.Orphan();
+
+            // A narrow row drops the buttons it can do without, and shows them again once there is room.
+            var box = new ChatInputBox();
+            pair.Client.ResolveDependency<IUserInterfaceManager>().StateRoot.AddChild(box);
+            foreach (var (width, shown) in new[] { (400, true), (184, false), (400, true) })
+            {
+                box.Arrange(UIBox2.FromDimensions(Vector2.Zero, new Vector2(width, 40)));
+                Assert.That(box.WgComposeButton.Visible, Is.EqualTo(shown), $"The composer button at {width}");
+                Assert.That(box.WgHelpButton.Visible, Is.EqualTo(shown), $"The help button at {width}");
+                Assert.That(box.FilterButton.Visible, Is.True);
+            }
+            box.Orphan();
         });
         await pair.CleanReturnAsync();
     }

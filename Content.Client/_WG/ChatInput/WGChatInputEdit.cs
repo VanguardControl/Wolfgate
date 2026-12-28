@@ -34,7 +34,7 @@ public sealed class WGChatInputEdit : Control
     private const float MinPadding = 6;
 
     /// <summary>The narrowest the box gets. The engine's text box throws when its last character is wider than itself.</summary>
-    public const float MinTextWidth = 60;
+    public const float MinTextWidth = 40;
 
     /// <summary>Pixels kept free after a placeholder, so rounding never wraps it.</summary>
     private const int PlaceholderSlack = 4;
