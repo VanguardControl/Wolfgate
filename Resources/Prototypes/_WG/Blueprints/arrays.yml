@@ -1,0 +1,52 @@
+# The decoding array: a rack for a research server. Every server knows how to build it while pattern hunts are on.
+- type: entity
+  id: WGDecodingArray
+  parent: [ BaseDataFarmResearch, ConstructibleMachine ]
+  components:
+  - type: Sprite
+    sprite: _Mono/Structures/Machines/neapolitan_server.rsi
+    layers:
+    - state: icon
+    - state: unlit
+      shader: unshaded
+      map: [ "enum.PowerDeviceVisualLayers.Powered" ]
+    - state: stripe
+      color: "#b3aa79"
+    - state: stripe2
+      color: "#b040e0"
+  - type: ApcPowerReceiver
+    powerLoad: 5000
+  - type: PassiveThermalSignature
+    signature: 250000 # about 1 km, against a data farm's 8
+  - type: PointLight
+    radius: 1.1
+    energy: 1.1
+    color: "#b040e0"
+  - type: ResearchPointSource
+    pointsPerSecond: 0 # it finds and reads shards, it earns nothing
+    active: true
+  - type: Machine
+    board: WGDecodingArrayCircuitboard
+  - type: GuideHelp
+    guides:
+    - WGPatternHunting
+
+- type: entity
+  id: WGDecodingArrayCircuitboard
+  parent: BaseMachineCircuitboard
+  components:
+  - type: Sprite
+    sprite: _Mono/Objects/Misc/module.rsi
+    state: datafarm_research
+  - type: MachineBoard
+    prototype: WGDecodingArray
+    requirements:
+      Capacitor: 2
+    stackRequirements:
+      Cable: 5
+      Glass: 2
+
+- type: latheRecipe
+  parent: BaseCircuitboardRecipe
+  id: WGDecodingArrayCircuitboard
+  result: WGDecodingArrayCircuitboard
