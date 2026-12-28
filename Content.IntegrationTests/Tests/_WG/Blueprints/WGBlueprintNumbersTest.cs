@@ -101,13 +101,13 @@ public sealed class WGBlueprintNumbersTest
                 sold.Add(item);
                 // The board of the machine or computer in a flatpack is what a technology would unlock.
                 if (!proto.TryIndex<EntityPrototype>(item, out var entity)
-                    || !entity.TryGetComponent<FlatpackComponent>(out var flatpack, factory) || flatpack.Entity is not { } machine
+                    || !entity.TryComp<FlatpackComponent>(out var flatpack, factory) || flatpack.Entity is not { } machine
                     || !proto.TryIndex(machine, out var packed))
                     return;
 
-                if (packed.TryGetComponent<MachineComponent>(out var parts, factory) && parts.Board is { } board)
+                if (packed.TryComp<MachineComponent>(out var parts, factory) && parts.Board is { } board)
                     sold.Add(board.Id);
-                if (packed.TryGetComponent<ComputerComponent>(out var computer, factory) && computer.BoardPrototype is { } computerBoard)
+                if (packed.TryComp<ComputerComponent>(out var computer, factory) && computer.BoardPrototype is { } computerBoard)
                     sold.Add(computerBoard);
             }
 
@@ -128,7 +128,7 @@ public sealed class WGBlueprintNumbersTest
                 if (!proto.TryIndex(product.Product, out var crate))
                     continue;
 
-                if (crate.TryGetComponent<StorageFillComponent>(out var fill, factory))
+                if (crate.TryComp<StorageFillComponent>(out var fill, factory))
                 {
                     var contents = fill.Contents;
                     foreach (var entry in contents)
@@ -138,7 +138,7 @@ public sealed class WGBlueprintNumbersTest
                     }
                 }
 
-                if (!crate.TryGetComponent<EntityTableContainerFillComponent>(out var tables, factory))
+                if (!crate.TryComp<EntityTableContainerFillComponent>(out var tables, factory))
                     continue;
 
                 var containers = tables.Containers;
@@ -214,7 +214,7 @@ public sealed class WGBlueprintNumbersTest
         await pair.Server.WaitAssertion(() =>
         {
             var factory = pair.Server.ResolveDependency<IComponentFactory>();
-            Assert.That(proto.Index<EntityPrototype>("ResearchAndDevelopmentServer").TryGetComponent<TechnologyDatabaseComponent>(out var ordinary, factory), Is.True);
+            Assert.That(proto.Index<EntityPrototype>("ResearchAndDevelopmentServer").TryComp<TechnologyDatabaseComponent>(out var ordinary, factory), Is.True);
             var common = ordinary!.SupportedDisciplines;
             var used = proto.EnumeratePrototypes<TechnologyPrototype>().Select(t => t.Discipline.Id).Distinct().Where(id => !common.Contains(id));
             Assert.That(used, Is.EquivalentTo(WGBlueprintSystem.DisciplineFactions.Keys));
