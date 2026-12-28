@@ -1,10 +1,12 @@
 using System.Linq;
 using Content.Server._NF.Bank;
+using Content.Server._WG.Contracts;
 using Content.Server._WG.PlanetPois;
 using Content.Server.Parallax;
 using Content.Server.Power.EntitySystems;
 using Content.Server.Research.Components;
 using Content.Server.Research.Systems;
+using Content.Server.Salvage;
 using Content.Server.Storage.EntitySystems;
 using Content.Shared._WG.Blueprints;
 using Content.Shared.Database;
@@ -12,6 +14,7 @@ using Content.Shared.DoAfter;
 using Content.Shared.Examine;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
+using Content.Shared.Light.EntitySystems;
 using Content.Shared.Maps;
 using Content.Shared.Popups;
 using Content.Shared.Research.Components;
@@ -27,7 +30,7 @@ namespace Content.Server._WG.Blueprints;
 
 /// <summary>
 /// The Blueprint Artifact System: the locator lists patterns and starts hunts, hunts hide shards at planet sites, the
-/// research console decodes shards into Constructs and a Construct unlocks its pattern on the console's research server..
+/// research console decodes shards into Constructs and a Construct unlocks its pattern on the console's research server.
 /// </summary>
 public sealed partial class WGBlueprintSystem : EntitySystem
 {
@@ -41,14 +44,17 @@ public sealed partial class WGBlueprintSystem : EntitySystem
     [Dependency] private MetaDataSystem _meta = default!;
     [Dependency] private PowerReceiverSystem _power = default!;
     [Dependency] private ResearchSystem _research = default!;
+    [Dependency] private SalvageSystem _salvage = default!;
     [Dependency] private SharedContainerSystem _container = default!;
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedMapSystem _map = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private SharedRoofSystem _roof = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private TurfSystem _turf = default!;
     [Dependency] private UserInterfaceSystem _ui = default!;
+    [Dependency] private WGContractSystem _contracts = default!;
     [Dependency] private WGPlanetPoiSystem _pois = default!;
 
     /// <summary>How often running hunts are checked for a site with no shard left in it.</summary>

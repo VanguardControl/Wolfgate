@@ -407,13 +407,13 @@ public sealed partial class WGContractSystem
         return best;
     }
 
-    /// <summary>Lets the chunks a road sweep holds go, but for those another contract or an expedition still holds.</summary>
+    /// <summary>Lets the chunks a road sweep holds go, but for those another contract, an expedition or a pattern hunt still holds.</summary>
     private void ReleaseRoadChunks(WGContract contract)
     {
         if (contract.PlanetGround is { } ground && contract.HeldChunks.Count > 0)
         {
             var shared = _contracts.Values.Where(c => c != contract && c.CavernGrid == null && c.PlanetGround == ground)
-                .SelectMany(c => c.HeldChunks).Concat(_salvage.WgHeldChunksOn(ground)).ToHashSet();
+                .SelectMany(c => c.HeldChunks).Concat(_salvage.WgHeldChunksOn(ground)).Concat(_blueprints.HeldChunksOn(ground)).ToHashSet();
             _biome.WgReleaseChunks(ground, contract.HeldChunks.Where(chunk => !shared.Contains(chunk)));
         }
 

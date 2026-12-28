@@ -4,6 +4,7 @@ using Content.Server.Parallax;
 using Content.Server.Storage.Components;
 using Content.Shared._WG.Blueprints;
 using Content.Shared.Database;
+using Content.Shared.Light.Components;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Parallax.Biomes;
 using Content.Shared.Physics;
@@ -132,8 +133,8 @@ public sealed partial class WGBlueprintSystem
     private bool TryPickSite(int tier, out EntityUid ground, out int index)
     {
         var free = new List<(EntityUid Ground, int Index)>();
-        var query = EntityQueryEnumerator<WGPlanetPoiComponent>();
-        while (query.MoveNext(out var uid, out var record))
+        var query = EntityQueryEnumerator<WGPlanetPoiComponent, MapGridComponent>();
+        while (query.MoveNext(out var uid, out var record, out _))
         {
             if (!record.NetworkReady)
                 continue;
@@ -179,15 +180,17 @@ public sealed partial class WGBlueprintSystem
         if (!TryComp<MapGridComponent>(hunt.Ground, out var grid))
             return;
 
-        // With nobody near, the site's terrain may not be laid yet; a shard would find no floor, or rock laid over it later.
+        // With nobody near, the site's terrain may be put away, and its rocks laid again later over whatever lies there.
+        // Held, it stands before a shard is placed and stays until the site is given back.
         if (TryComp<BiomeComponent>(hunt.Ground, out var biome))
-            _biome.WgLoadArea((hunt.Ground, biome, grid), site.Bounds);
+            hunt.HeldChunks = _biome.WgHoldArea((hunt.Ground, biome, grid), site.Bounds);
 
         bool InSite(Vector2i tile) => tile.X >= site.Bounds.Left && tile.X < site.Bounds.Right
             && tile.Y >= site.Bounds.Bottom && tile.Y < site.Bounds.Top;
 
         var storages = new List<EntityUid>();
-        var query = EntityQueryEnumerator<EntityStorageComponent, TransformComponent>();
+        // A site nobody is near sleeps with all it holds (Dormancy), so its crates are paused.
+        var query = AllEntityQuery<EntityStorageComponent, TransformComponent>();
         while (query.MoveNext(out var uid, out _, out var xform))
         {
             if (xform.ParentUid == hunt.Ground && !HasComp<MobStateComponent>(uid)
@@ -195,12 +198,8 @@ public sealed partial class WGBlueprintSystem
                 storages.Add(uid);
         }
 
-        var floor = site.Tiles.Where(tile => InSite(tile)
-            && !_map.GetTileRef(hunt.Ground, grid, tile).Tile.IsEmpty
-            && !_turf.IsTileBlocked(hunt.Ground, tile, CollisionGroup.Impassable, grid)).ToList();
-
+        var floor = SiteFloor((hunt.Ground, grid), site, patterns.Count - storages.Count);
         _random.Shuffle(storages);
-        _random.Shuffle(floor);
 
         var nextStorage = 0;
         var nextFloor = 0;
@@ -227,6 +226,36 @@ public sealed partial class WGBlueprintSystem
             Comp<WGBlueprintShardComponent>(shard).Locator = ent;
             hunt.Shards.Add(shard);
         }
+    }
+
+    /// <summary>Free tiles of a site to lay shards on, in random order: covered floor first, so they lie in its buildings.</summary>
+    private List<Vector2i> SiteFloor(Entity<MapGridComponent> ground, WGPlanetPoiSite site, int count)
+    {
+        var covered = new List<Vector2i>();
+        var open = new List<Vector2i>();
+        if (count <= 0)
+            return covered;
+
+        TryComp<RoofComponent>(ground, out var roof);
+        TryComp<BiomeComponent>(ground, out var biome);
+        for (var x = site.Bounds.Left; x < site.Bounds.Right; x++)
+        for (var y = site.Bounds.Bottom; y < site.Bounds.Top; y++)
+        {
+            var tile = new Vector2i(x, y);
+            if (_map.GetTileRef(ground, ground.Comp, tile).Tile.IsEmpty
+                || _turf.IsTileBlocked(ground, tile, CollisionGroup.Impassable, ground.Comp))
+                continue;
+
+            if (roof != null && _roof.IsRooved((ground.Owner, ground.Comp, roof), tile))
+                covered.Add(tile);
+            else if (biome == null || !_biome.WgIsWater((ground.Owner, biome), tile))
+                open.Add(tile);
+        }
+
+        _random.Shuffle(covered);
+        _random.Shuffle(open);
+        covered.AddRange(open);
+        return covered;
     }
 
     private void OnShardShutdown(Entity<WGBlueprintShardComponent> ent, ref ComponentShutdown args)
@@ -312,12 +341,8 @@ public sealed partial class WGBlueprintSystem
                 continue;
             }
 
-            if (!TryComp<WGPlanetPoiComponent>(hunt.Ground, out var record) || hunt.SiteIndex >= record.Sites.Count)
-                continue;
-
-            var site = record.Sites[hunt.SiteIndex];
-            if (site.BlueprintClaim == uid && !hunt.Shards.Any(shard => AtSite(hunt, shard)))
-                site.BlueprintClaim = null;
+            if (!hunt.SiteReleased && !hunt.Shards.Any(shard => AtSite(hunt, shard)))
+                ReleaseSite(uid, hunt);
         }
     }
 
@@ -335,16 +360,52 @@ public sealed partial class WGBlueprintSystem
         return false;
     }
 
+    /// <summary>
+    /// Gives a hunt's site back: its claim goes, and its ground may unload again but for chunks another hunt, a contract or
+    /// an expedition still holds.
+    /// </summary>
+    private void ReleaseSite(EntityUid locator, WGBlueprintHunt hunt)
+    {
+        hunt.SiteReleased = true;
+
+        // Emptied first, so the hunt's own chunks don't count as still held.
+        var held = hunt.HeldChunks;
+        hunt.HeldChunks = new List<Vector2i>();
+        if (held.Count > 0)
+        {
+            var shared = HeldChunksOn(hunt.Ground)
+                .Concat(_contracts.HeldChunksOn(hunt.Ground))
+                .Concat(_salvage.WgHeldChunksOn(hunt.Ground))
+                .ToHashSet();
+            _biome.WgReleaseChunks(hunt.Ground, held.Where(chunk => !shared.Contains(chunk)));
+        }
+
+        if (TryComp<WGPlanetPoiComponent>(hunt.Ground, out var record) && hunt.SiteIndex < record.Sites.Count
+            && record.Sites[hunt.SiteIndex].BlueprintClaim == locator)
+            record.Sites[hunt.SiteIndex].BlueprintClaim = null;
+    }
+
+    /// <summary>Ground chunks the running hunts hold on a ground.</summary>
+    public IEnumerable<Vector2i> HeldChunksOn(EntityUid ground)
+    {
+        var query = AllEntityQuery<WGBlueprintLocatorComponent>();
+        while (query.MoveNext(out var comp))
+        {
+            if (comp.Hunt is not { } hunt || hunt.Ground != ground)
+                continue;
+
+            foreach (var chunk in hunt.HeldChunks)
+                yield return chunk;
+        }
+    }
+
     /// <summary>Releases the site and starts the cooldown.</summary>
     private void EndHunt(Entity<WGBlueprintLocatorComponent> ent)
     {
         if (ent.Comp.Hunt is not { } hunt)
             return;
 
-        if (TryComp<WGPlanetPoiComponent>(hunt.Ground, out var record) && hunt.SiteIndex < record.Sites.Count
-            && record.Sites[hunt.SiteIndex].BlueprintClaim == ent.Owner)
-            record.Sites[hunt.SiteIndex].BlueprintClaim = null;
-
+        ReleaseSite(ent, hunt);
         ent.Comp.Hunt = null;
         ent.Comp.NextHunt = _timing.CurTime + ent.Comp.Cooldown;
         UpdateUi(ent);
@@ -357,10 +418,7 @@ public sealed partial class WGBlueprintSystem
             return;
 
         DropShards(hunt);
-        if (TryComp<WGPlanetPoiComponent>(hunt.Ground, out var record) && hunt.SiteIndex < record.Sites.Count
-            && record.Sites[hunt.SiteIndex].BlueprintClaim == ent.Owner)
-            record.Sites[hunt.SiteIndex].BlueprintClaim = null;
-
+        ReleaseSite(ent, hunt);
         ent.Comp.Hunt = null;
     }
 }

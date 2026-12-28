@@ -42,6 +42,12 @@ public sealed class WGBlueprintHunt
     public int Tier;
     public List<ProtoId<WGBlueprintPatternPrototype>> Patterns = new();
     public HashSet<EntityUid> Shards = new();
+
+    /// <summary>The ground chunks under the site, held loaded until it is given back.</summary>
+    public List<Vector2i> HeldChunks = new();
+
+    /// <summary>Whether the site has been given back while the hunt runs on, as no shard is left in it.</summary>
+    public bool SiteReleased;
 }
 
 /// <summary>A pattern shard, recovered from a site; a research console decodes it into a Construct.</summary>

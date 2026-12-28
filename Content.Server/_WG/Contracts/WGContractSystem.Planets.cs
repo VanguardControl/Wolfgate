@@ -17,6 +17,7 @@ public sealed partial class WGContractSystem
     [Dependency] private WGPlanetPoiSystem _pois = default!;
     [Dependency] private Content.Server.Parallax.BiomeSystem _biome = default!;
     [Dependency] private Content.Server.Salvage.SalvageSystem _salvage = default!;
+    [Dependency] private Content.Server._WG.Blueprints.WGBlueprintSystem _blueprints = default!;
 
     /// <summary>Worlds no contract is ever posted on. Carcinoma is a quarantined death world.</summary>
     public static readonly HashSet<string> ExcludedWorlds = new() { "WGSurfaceCarcinoma" };
@@ -388,9 +389,9 @@ public sealed partial class WGContractSystem
         if (contract.PlanetGround is not { } ground || contract.PlanetSite is not { } index)
             return;
 
-        // Sites can share a chunk; one another contract or an expedition still holds stays held.
+        // Sites can share a chunk; one another contract, an expedition or a pattern hunt still holds stays held.
         var shared = _contracts.Values.Where(c => c != contract && c.CavernGrid == null && c.PlanetGround == ground)
-            .SelectMany(c => c.HeldChunks).Concat(_salvage.WgHeldChunksOn(ground)).ToHashSet();
+            .SelectMany(c => c.HeldChunks).Concat(_salvage.WgHeldChunksOn(ground)).Concat(_blueprints.HeldChunksOn(ground)).ToHashSet();
         _biome.WgReleaseChunks(ground, contract.HeldChunks.Where(chunk => !shared.Contains(chunk)));
         contract.HeldChunks.Clear();
 

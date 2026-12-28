@@ -77,18 +77,6 @@ public sealed partial class BiomeSystem
         return held;
     }
 
-    /// <summary>Loads every chunk an area touches without holding them, so its terrain stands before something is placed on it.</summary>
-    public void WgLoadArea(Entity<BiomeComponent, MapGridComponent> biome, Box2i area)
-    {
-        var low = SharedMapSystem.GetChunkIndices(area.BottomLeft, ChunkSize);
-        var high = SharedMapSystem.GetChunkIndices(area.TopRight - Vector2i.One, ChunkSize);
-        for (var x = low.X; x <= high.X; x++)
-        for (var y = low.Y; y <= high.Y; y++)
-        {
-            WgLoadChunk(biome, new Vector2i(x, y) * ChunkSize, hold: false);
-        }
-    }
-
     /// <summary>Whether a layer's chunk is held against the planet unloader.</summary>
     public bool WgIsHeld(EntityUid layer, Vector2i chunkOrigin)
     {

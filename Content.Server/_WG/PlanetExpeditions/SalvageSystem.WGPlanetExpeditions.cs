@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Numerics;
+using Content.Server._WG.Blueprints;
 using Content.Server._WG.Contracts;
 using Content.Server._WG.PlanetExpeditions;
 using Content.Server._WG.PlanetPois;
@@ -42,6 +43,7 @@ public sealed partial class SalvageSystem
     [Dependency] private WGPlanetPoiSystem _wgPois = default!;
     [Dependency] private SharedRoofSystem _wgRoof = default!;
     [Dependency] private IPlayerManager _wgPlayers = default!;
+    [Dependency] private WGBlueprintSystem _wgBlueprints = default!;
     [Dependency] private WGContractSystem _wgContracts = default!;
     [Dependency] private WGPlanetWarrantSystem _wgWarrants = default!;
 
@@ -263,10 +265,10 @@ public sealed partial class SalvageSystem
         return _biome.WgHoldArea((ground, biome, grid), site.Bounds);
     }
 
-    /// <summary>Lets go of a mission's chunks, but not those a contract or another station's mission still holds.</summary>
+    /// <summary>Lets go of a mission's chunks, but not those a contract, a pattern hunt or another station's mission still holds.</summary>
     private void WgReleaseChunks(EntityUid ground, List<Vector2i> chunks)
     {
-        var shared = _wgContracts.HeldChunksOn(ground).Concat(WgHeldChunksOn(ground)).ToHashSet();
+        var shared = _wgContracts.HeldChunksOn(ground).Concat(WgHeldChunksOn(ground)).Concat(_wgBlueprints.HeldChunksOn(ground)).ToHashSet();
         _biome.WgReleaseChunks(ground, chunks.Where(chunk => !shared.Contains(chunk)));
     }
 
