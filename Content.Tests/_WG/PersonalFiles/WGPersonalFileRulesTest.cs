@@ -237,6 +237,14 @@ public sealed class WGPersonalFileRulesTest : ContentUnitTest
         Assert.That(shown.Split('\n'), Is.EqualTo(new[] { "one", "two", "three" }));
     }
 
+    /// <summary>As in the chat, a stretch can go on in the next line.</summary>
+    [Test]
+    public void FormattingGoesOnInTheNextLine()
+    {
+        Assert.That(WGFileText.Markup("+one\ntwo+"), Is.EqualTo("[bold]one\ntwo[/bold]"));
+        Assert.That(FormattedMessage.RemoveMarkupPermissive(WGFileText.Markup("[color=red]+one\ntwo+[/color]")), Is.EqualTo("one\ntwo"));
+    }
+
     [Test]
     public void AnUntouchedFileSaysWhatHelpsADoctor()
     {

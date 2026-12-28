@@ -1,4 +1,3 @@
-using System.Text;
 using Content.Shared._WG.ChatFormatting;
 using Robust.Shared.Utility;
 
@@ -24,24 +23,7 @@ public static class WGFileText
     /// </summary>
     public static string Markup(string text)
     {
-        var words = WGChatStyle.LimitMotion(WGChatStyle.Parse(text), MovingLetters);
-        var markup = new StringBuilder(text.Length + 32);
-
-        // Line by line: the chat indents the later lines of a styled message, so that none passes for a message of its own.
-        var start = 0;
-        for (var i = 0; i <= words.Text.Length; i++)
-        {
-            if (i < words.Text.Length && words.Text[i] != '\n')
-                continue;
-
-            if (start > 0)
-                markup.Append('\n');
-
-            markup.Append(WGChatEmphasis.Safe(words.Slice(start, i - start)));
-            start = i + 1;
-        }
-
-        return markup.ToString();
+        return WGChatEmphasis.Safe(WGChatStyle.LimitMotion(WGChatStyle.Parse(text), MovingLetters), indent: false);
     }
 
     /// <summary>A text to draw with the chat's formatting. A tag that isn't the chat's never gets in, whatever became of the markup.</summary>

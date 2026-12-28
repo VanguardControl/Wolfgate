@@ -58,11 +58,11 @@ public static class WGChatEmphasis
     /// <summary>
     /// As <see cref="Safe(string, bool)"/>, with the styling the player gave the words. Each stretch of one emphasis holds
     /// its own style tag, since an emphasis tag inside one would lose its font size. Later lines of a styled message are
-    /// indented, so one can't pass for a chat line of its own.
+    /// indented, so one can't pass for a chat line of its own. Text outside the chat needs no <paramref name="indent"/>.
     /// </summary>
-    public static string Safe(WGStyledText words, bool italic = false)
+    public static string Safe(WGStyledText words, bool italic = false, bool indent = true)
     {
-        if (words.Styles != null)
+        if (indent && words.Styles != null)
             words = Indent(words);
 
         return Write(words.Text, words.Styles, italic, escape: true);
