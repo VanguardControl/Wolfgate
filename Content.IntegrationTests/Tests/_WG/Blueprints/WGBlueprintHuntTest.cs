@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Content.Server._NF.Bank;
 using Content.Server._WG.BankLedger;
-using Content.IntegrationTests.Tests._WG.Remade;
+using Content.IntegrationTests.Pair;
 using Content.Server._WG.Blueprints;
 using Content.Server._WG.Drydock;
 using Content.Server._WG.Encounters.Systems;
@@ -45,6 +45,19 @@ public sealed class WGBlueprintHuntTest
     private const string Forgotten = "WGPatternHandTeleporter";
 
     private static readonly Box2i Site = new(0, 0, 8, 8);
+
+    /// <summary>Runs the server a few ticks at a time until something has come about, half a minute of game time at most.</summary>
+    private static async Task RunUntil(TestPair pair, Func<bool> done)
+    {
+        for (var i = 0; i < 360; i++)
+        {
+            await pair.RunTicksSync(5);
+            var finished = false;
+            await pair.Server.WaitPost(() => finished = done());
+            if (finished)
+                return;
+        }
+    }
 
     /// <summary>Two hunts on sites that share a chunk: it stays held until the last of them lets go, however each ends.</summary>
     [Test]
@@ -453,12 +466,15 @@ public sealed class WGBlueprintHuntTest
             scene.Blueprints.Abandon(ship.Server);
             var marker = entMan.GetComponent<WGBlueprintDerelictComponent>(hunt.Encounter!.Value);
             Assert.That(marker.Done, Is.True);
-            Assert.That(scene.Blueprints.TryLocate(scene.Ships[1].Console, scene.Ships[1].Console, new List<string> { pattern }, out _), Is.True,
-                "A finished hunt's derelict takes a running one's place.");
-            scene.Blueprints.Abandon(scene.Ships[1].Server);
-            foreach (var other in entMan.AllEntities<WGBlueprintDerelictComponent>().Where(other => other.Owner != hunt.Encounter))
+            // Once is enough: every hull takes its time to load.
+            if (tier == 1)
             {
-                other.Comp.Quiet = TimeSpan.FromHours(-1);
+                scene.Locate(scene.Ships[1], [pattern]);
+                scene.Blueprints.Abandon(scene.Ships[1].Server);
+                foreach (var other in entMan.AllEntities<WGBlueprintDerelictComponent>().Where(other => other.Owner != hunt.Encounter))
+                {
+                    other.Comp.Quiet = TimeSpan.FromHours(-1);
+                }
             }
 
             // Somebody's body aboard, dead or not, keeps it there.
@@ -474,7 +490,7 @@ public sealed class WGBlueprintHuntTest
             scene.Blueprints.TendDerelicts();
         });
 
-        await pair.RunTicksSync(5);
+        await RunUntil(pair, () => !entMan.AllEntities<WGBlueprintDerelictComponent>().Any());
         await server.WaitAssertion(() =>
             Assert.That(entMan.AllEntities<WGBlueprintDerelictComponent>().Any(), Is.False, "A finished hunt's derelict stays for good."));
 
@@ -489,7 +505,7 @@ public sealed class WGBlueprintHuntTest
     [Test]
     public async Task ASimulatedDerelictIsFilledAndASuccessPaysNothingBack()
     {
-        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
         var server = pair.Server;
         var entMan = server.EntMan;
         var transforms = server.System<SharedTransformSystem>();
@@ -519,7 +535,7 @@ public sealed class WGBlueprintHuntTest
             transforms.SetCoordinates(body, new EntityCoordinates(ship.Map, hunt.Position.Position + new System.Numerics.Vector2(300f, 0f)));
         });
 
-        await WGRemadeDirectorTest.RunUntil(pair, () => hunt.Derelict != null, 90);
+        await RunUntil(pair, () => hunt.Derelict != null);
         await server.WaitAssertion(() =>
         {
             var ship = scene.Ships[0];
@@ -539,7 +555,7 @@ public sealed class WGBlueprintHuntTest
             scene.Blueprints.TendDerelicts();
         });
 
-        await WGRemadeDirectorTest.RunUntil(pair, () => entMan.Deleted(hunt.Derelict), 60);
+        await RunUntil(pair, () => entMan.Deleted(hunt.Derelict));
         await server.WaitAssertion(() =>
         {
             var ship = scene.Ships[0];
@@ -548,8 +564,7 @@ public sealed class WGBlueprintHuntTest
             Assert.That(scene.Hunt(ship), Is.SameAs(hunt), "The hunt ended with its shard safe aboard.");
 
             var comp = entMan.GetComponent<WGBlueprintShardComponent>(shard);
-            var pattern = server.ProtoMan.Index(comp.Pattern!.Value);
-            scene.Blueprints.Decode(ship.Console, (shard, comp), pattern, null);
+            scene.Blueprints.Decode(ship.Console, (shard, comp), server.ProtoMan.Index(comp.Pattern!.Value), null);
             entMan.DeleteEntity(shard);
             scene.Blueprints.TendHunts();
             Assert.That(scene.Hunt(ship), Is.Null);

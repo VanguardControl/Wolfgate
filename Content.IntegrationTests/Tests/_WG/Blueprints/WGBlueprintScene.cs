@@ -158,6 +158,8 @@ public sealed class WGBlueprintScene
             }
 
             _pair.Server.EntMan.DeleteEntity(GroundMap);
+            // Now, not some seconds into the next test on this server.
+            Blueprints.UpdateMode();
         });
     }
 }

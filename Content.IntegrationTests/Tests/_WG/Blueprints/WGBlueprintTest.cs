@@ -13,6 +13,7 @@ using Content.Shared.Interaction.Events;
 using Content.Shared.Lathe;
 using Content.Shared.Research.Components;
 using Content.Shared.Research.Prototypes;
+using Content.Shared.Research.Systems;
 using Content.Shared.Storage.EntitySystems;
 using Content.Shared.UserInterface;
 using Content.Shared.Weapons.Ranged;
@@ -252,6 +253,47 @@ public sealed class WGBlueprintTest
                 Assert.That(entMan.HasComponent<WGRelicPrintComponent>(ejected), Is.EqualTo(marked));
             }
         });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A client is told on joining and at each change, and has the console open the same window as the server.</summary>
+    [Test]
+    public async Task ClientsFollowTheSwitch()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        var server = pair.Server;
+        var client = pair.Client;
+        var map = await pair.CreateTestMap();
+        var console = NetEntity.Invalid;
+
+        async Task Expect(bool hunting)
+        {
+            await pair.RunTicksSync(5);
+            Enum key = hunting ? WGBlueprintLocatorUiKey.Key : ResearchConsoleUiKey.Key;
+            await client.WaitAssertion(() =>
+            {
+                Assert.That(client.System<SharedResearchSystem>().WGHunting, Is.EqualTo(hunting));
+                var uid = client.EntMan.GetEntity(console);
+                Assert.That(client.EntMan.GetComponent<ActivatableUIComponent>(uid).Key, Is.EqualTo(key), "The client would predict the wrong window.");
+            });
+        }
+
+        // The pool's rounds have no worlds, so this client joined a server that runs on points.
+        await server.WaitPost(() =>
+        {
+            server.System<WGBlueprintSystem>().UpdateMode();
+            var uid = server.EntMan.SpawnEntity("ComputerResearchAndDevelopment", map.GridCoords);
+            server.System<SharedTransformSystem>().AnchorEntity(uid, server.EntMan.GetComponent<TransformComponent>(uid));
+            server.PlayerMan.SetAttachedEntity(pair.Player!, server.EntMan.SpawnEntity("MobHuman", map.GridCoords));
+            console = server.EntMan.GetNetEntity(uid);
+        });
+        await Expect(false);
+        await server.WaitPost(() => server.CfgMan.SetCVar(WGBlueprintCVars.SpaceOnly, true));
+        await Expect(true);
+        await server.WaitPost(() => server.CfgMan.SetCVar(WGBlueprintCVars.SpaceOnly, WGBlueprintCVars.SpaceOnly.DefaultValue));
+        await Expect(false);
+
+        await server.WaitPost(() => server.PlayerMan.SetAttachedEntity(pair.Player!, null));
         await pair.CleanReturnAsync();
     }
 
