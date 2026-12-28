@@ -43,8 +43,8 @@ No code is needed. In `Resources/Prototypes/_WG/VerbMenu`:
 
 - `wgVerbEntry`: an action the menu knows, found by the strings its text comes from. It gives the action an icon, a
   heading, a name, a place in its heading, or a question before it runs.
-- `wgVerbNames`: Title Case names for verbs and categories whose own text is in sentence case (`names.yml`). A verb with text
-  filled in, such as an amount, can't have one.
+- `wgVerbNames`: Title Case names for verbs and categories whose own text is in sentence case (`names.yml`). A text with a
+  part filled in, such as a fire mode, goes under `filled`: it is known by what stands around the part.
 - `wgVerbGroup`: a heading, with the verb classes and categories that stand under it without an entry.
 - `wgVerbTarget`: a kind of target by its components, with its quick row (and one for staff, if it is another) and short staff actions.
 

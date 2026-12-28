@@ -152,3 +152,22 @@ wg-verb-menu-name-split-in-half = Split in Half
 wg-verb-menu-name-flip-cards-face-up = Flip Cards Face Up
 wg-verb-menu-name-flip-cards-face-down = Flip Cards Face Down
 wg-verb-menu-name-convert-to-deck = Convert to Deck
+wg-verb-menu-name-examine-statistics = Examine Statistics
+wg-verb-menu-name-plate-attributes = Plate Attributes
+wg-verb-menu-name-hull-armor = Hull Armor
+wg-verb-menu-name-semi-auto = Semi-Auto
+wg-verb-menu-name-full-auto = Full-Auto
+
+# The same for texts with a part filled in.
+wg-verb-menu-name-dump-out-into = Dump Out into { $unit }
+wg-verb-menu-name-dump-out-onto = Dump Out onto { $surface }
+wg-verb-menu-name-pay-out = Pay Out ({ $rope })
+wg-verb-menu-name-take-in-slack = Take in Slack ({ $rope })
+wg-verb-menu-name-seconds-current = { $time } Seconds (Current)
+wg-verb-menu-name-chew-sound = Chew Sound: { $sound }
+wg-verb-menu-name-route-power-to = Route Power to { $part }
+wg-verb-menu-name-fit-the-mask-to = Fit the Mask to { $target }
+wg-verb-menu-name-drop-delay = Drop Delay: { $seconds } s
+wg-verb-menu-name-warhead-timer = Warhead Timer: { $seconds } s
+wg-verb-menu-name-clock-out = Clock Out ({ $cash } Thalers)
+wg-verb-menu-name-pay-from-bank = Pay { $amount } Thalers from Your Bank

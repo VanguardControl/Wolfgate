@@ -1,5 +1,6 @@
 # Verbs whose own text is in sentence case, by the string it comes from, and the Title Case name the menu shows for them.
-# The verb keeps its text, as the server finds it by that. Texts with something filled in can't be listed here.
+# The verb keeps its text, as the server finds it by that. A text with a part filled in
+# goes under filled, with the variable of that part. It needs a name only if the text around the part isn't in Title Case.
 
 - type: wgVerbNames
   id: WGVerbNames
@@ -68,6 +69,11 @@
     gun-chamber-bolt-close: wg-verb-menu-name-close-bolt
     gun-revolver-empty: wg-verb-menu-name-empty-revolver
     gun-revolver-spin: wg-verb-menu-name-spin-revolver
+    gun-examinable-verb-text: wg-verb-menu-name-examine-statistics
+    armor-plate-examinable-verb-text: wg-verb-menu-name-plate-attributes
+    wg-armor-backed-verb-text: wg-verb-menu-name-hull-armor
+    gun-SemiAuto: wg-verb-menu-name-semi-auto
+    gun-FullAuto: wg-verb-menu-name-full-auto
     underbarrel-launcher-enable: wg-verb-menu-name-enable-grenade-launcher
     underbarrel-launcher-disable: wg-verb-menu-name-disable-grenade-launcher
     # Machines and structures
@@ -95,3 +101,54 @@
     cards-verb-organize-up: wg-verb-menu-name-flip-cards-face-up
     cards-verb-organize-down: wg-verb-menu-name-flip-cards-face-down
     cards-verb-convert-to-deck: wg-verb-menu-name-convert-to-deck
+  filled:
+  - text: gun-selector-verb
+    part: mode
+  - text: wg-greeting-verb
+    part: greeting
+  - text: wg-greeting-verb-theirs
+    part: greeting
+  - text: wg-greeting-verb-own
+    part: greeting
+  - text: dump-disposal-verb-name
+    part: unit
+    name: wg-verb-menu-name-dump-out-into
+  - text: dump-placeable-verb-name
+    part: surface
+    name: wg-verb-menu-name-dump-out-onto
+  - text: dump-smartfridge-verb-name
+    part: unit
+  - text: rope-verb-pay-out
+    part: rope
+    name: wg-verb-menu-name-pay-out
+  - text: rope-verb-take-in
+    part: rope
+    name: wg-verb-menu-name-take-in-slack
+  - text: verb-trigger-timer-set-current
+    part: time
+    name: wg-verb-menu-name-seconds-current
+  - text: wg-chew-toy-sound-verb
+    part: sound
+    name: wg-verb-menu-name-chew-sound
+  - text: wg-low-power-verb-switch
+    part: part
+    name: wg-verb-menu-name-route-power-to
+  - text: wolfmed-ventilator-verb-attach
+    part: target
+    name: wg-verb-menu-name-fit-the-mask-to
+  - text: wg-ordnance-verb-delay
+    part: seconds
+    name: wg-verb-menu-name-drop-delay
+  - text: wg-ordnance-verb-timer
+    part: seconds
+    name: wg-verb-menu-name-warhead-timer
+  - text: wg-clock-out-verb
+    part: cash
+    name: wg-verb-menu-name-clock-out
+  - text: wg-npc-intent-verb-pay
+    part: amount
+    name: wg-verb-menu-name-pay-from-bank
+  - text: take-item-verb-text
+    part: subject
+  - text: place-item-verb-text
+    part: subject
