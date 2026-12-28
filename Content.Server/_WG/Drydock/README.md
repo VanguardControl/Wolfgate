@@ -4,7 +4,7 @@ Anvilhold Drydock, whose docks take visiting ships though it can't be piloted (`
 (`WGDrydock`, `Resources/Maps/_WG/Drydock/drydock.yml`) that repairs and refits
 ships parked in its five berths: North, South, Small North, Small South and the EVA dock's. A pilot either pulls up to a berth console or hails the
 dockmaster from their helm (Hailing module) and books a berth. A ship sold with a mobile drydock console also works as one, paying in
-materials instead of credits. A `WGDrydockRepairVoucher` on the payer, in hand, a worn slot or a cyborg's put-away gripper module, pays for one whole
+materials instead of credits. A `WGDrydockRepairVoucher` on the payer, in hand, a worn slot, a wallet held or worn, or a cyborg's put-away gripper module, pays for one whole
 repair at a console that takes credits; it is used up when the work starts and handed back if the job aborts
 (`WGDrydockSystem.Vouchers.cs`). `IssueShipVouchers` (used by Reaver bounties) binds one to each helping ship, which it
 alone can repair, and skips a ship that still holds an unused one. A helper's ship is the deeded ship their player
@@ -17,7 +17,7 @@ console deck).
 
 A repair credit card (`WGDrydockRepairCredit`, `WGRepairCreditComponent`, `WGDrydockSystem.Credit.cs`) holds thalers of
 repairs to one ship, which a finished ship combat contract gives in place of its cash (Contracts module). A whole-repair
-voucher is used before it. A repair takes what it costs off every card the payer carries for that ship and the rest from
+voucher is used before it. A repair takes what it costs off every card the payer carries for that ship, wallets included, and the rest from
 their bank, and what is left stays on the card. Work skipped or cut short gives back each share where it came from: the
 cash to the bank, the credit to a card. It isn't a voucher, so a card without a value and a ship is worth nothing; a copy
 saved apart from its ship has no ship. Deposit boxes refuse it. Booking a repair counts the vouchers and credit the caller
