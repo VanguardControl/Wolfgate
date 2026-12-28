@@ -22,6 +22,8 @@ public sealed partial class WGDrydockSystem
     private void OnShipSplit(ref GridSplitEvent args)
     {
         var hull = args.Grid;
+        if (!TerminatingOrDeleted(hull))
+            ShareHullAccount(args);
         // A grid with no list price is paid by the fittings each piece holds, which already divides it.
         if (TerminatingOrDeleted(hull) || !TryComp<WGChopShareComponent>(hull, out var held) && ListPrice(hull) == null)
             return;

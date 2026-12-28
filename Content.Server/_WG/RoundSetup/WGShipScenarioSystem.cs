@@ -268,6 +268,7 @@ public sealed partial class WGShipScenarioSystem : EntitySystem
         if (HasComp<WGAiDeedCardComponent>(card))
             EnsureComp<WGAiBoughtShipComponent>(scenario.Hull).Buyer = host.UserId;
         scenario.Used = true;
+        EntityManager.System<Content.Server._WG.Drydock.WGDrydockSystem>().MarkBought(scenario.Hull);
         EnsureComp<ShipActivityComponent>(scenario.Hull);
         _repair.GenerateRepairData(scenario.Hull);
         return true;

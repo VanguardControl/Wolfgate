@@ -332,6 +332,16 @@ destroyed or joined back on gives its share back to the hull, as does every piec
 hull. Pieces of a voucher ship, and of a hull a chop shop has started on, get none of it, and the hull keeps it all. Two
 berths breaking one hull print out of the same payout.
 
+A ship no player bought pays `capturedCap` (500,000) at most, over every chop shop, berth and piece together
+(`WGHullAccountComponent`, `WGDrydockSystem.Captured.cs`). The mark is on the bought ones: a shipyard purchase, by voucher or
+not, a ship off a used lot, a crew's start ship and a company's launch call `MarkBought`. It stays when the ship is stolen,
+seized by NPCs or cut up. Everything else is captured: encounter ships, also once their deed or claim is used, wrecks,
+hulks, salvage, hulls players built and ships staff spawned, even for somebody. Staff can change it with ViewVariables on
+the hull's account. The console says so under the payout when the cap lowers it.
+
+What a break prints is kept on the console (`WGChopPayComponent`, `WGDrydockSystem.ChopPay.cs`) and booked when it ends,
+however it ends (BankLedger module).
+
 What chop shops paid for a ship or its pieces comes off what a shipyard pays for the rest of it (`WGLessBroken`), and a
 sold ship's pieces have nothing left to claim. A ship off a used lot breaks for its share of the lot's price at most
 (`WGChopShareComponent.LotPrice`), whatever it was bought with before.

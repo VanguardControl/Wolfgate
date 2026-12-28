@@ -725,7 +725,7 @@ public sealed partial class WGDrydockSystem : EntitySystem
             $"{s.MissingTiles}/{s.MissingParts}/{s.DamagedParts}/{s.RepairPrice}",
             $"{s.Working}/{s.PowerRatio}/{s.CraneCount}/{s.BlockedCranes}/{s.Deploying}/{s.Progress}/{s.RemainingSeconds}",
             $"{s.Booking}/{s.BookedBerth}/{s.BookingSeconds}/{s.Notice}/{s.PaysWithMaterials}/{s.BerthLightsOn}",
-            $"{s.CanBreak}/{s.Breakable}/{s.Breaking}/{s.BreakOnly}/{s.BreakCash}/{s.BreakWarrant}/{s.BreakRefusal}/{s.CleanDriftPrice}/{s.CanRecord}",
+            $"{s.CanBreak}/{s.Breakable}/{s.Breaking}/{s.BreakOnly}/{s.BreakCash}/{s.BreakCap}/{s.BreakWarrant}/{s.BreakRefusal}/{s.CleanDriftPrice}/{s.CanRecord}",
             $"{s.ShipOwner}/{s.MinutesEmpty}",
             DictKey(s.BreakYield),
             $"{s.Station}/{s.BerthConsole}/{s.BerthLabel}/{s.BerthArea}/{s.Approach}/{s.Ship}/{s.Marks.Count}",
@@ -859,6 +859,7 @@ public sealed partial class WGDrydockSystem : EntitySystem
                 if (chop != null)
                 {
                     state.BreakCash = ChopPayout(chop, target);
+                    state.BreakCap = CapOn(chop, target);
                     state.BreakWarrant = IsLawfulProperty(chop, target, null);
                 }
                 else

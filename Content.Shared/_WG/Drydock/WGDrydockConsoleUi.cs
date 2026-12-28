@@ -133,6 +133,9 @@ public sealed class WGDrydockConsoleState : BoundUserInterfaceState
     /// <summary>Thalers a chop shop pays for breaking the whole ship.</summary>
     public int BreakCash;
 
+    /// <summary>The most a chop shop pays for a ship no player bought, when that lowers <see cref="BreakCash"/>; else 0.</summary>
+    public int BreakCap;
+
     /// <summary>Whether breaking the ship posts a warrant, unless its deed is in the breaker's name.</summary>
     public bool BreakWarrant;
 

@@ -325,6 +325,7 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
             shipCompany.CompanyName = companyName;
             Dirty(shuttleUid, shipCompany);
         }
+        EntityManager.System<Content.Server._WG.Drydock.WGDrydockSystem>().MarkBought(shuttleUid); // WOLFGATE(Drydock): chop shops cap their pay for ships nobody bought
         EntityManager.System<Content.Server._WG.Companies.WGCompanySystem>().MarkBoughtShip(shuttleUid, targetId); // WOLFGATE(Companies): a member's ship flies under their company
 
         EntityUid? shuttleStation = null;

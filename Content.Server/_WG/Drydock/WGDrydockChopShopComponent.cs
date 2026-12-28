@@ -21,6 +21,12 @@ public sealed partial class WGDrydockChopShopComponent : Component
     [DataField]
     public float VoucherShare = 0.4f;
 
+    /// <summary>
+    /// Most thalers paid for a whole ship no player bought, its pieces included and over every chop shop. 0 sets no limit.
+    /// </summary>
+    [DataField]
+    public int CapturedCap = 500000;
+
     /// <summary>Reward on the warrant posted on whoever breaks lawful property; 0 posts none.</summary>
     [DataField]
     public int WarrantReward = 15000;
