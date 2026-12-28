@@ -342,7 +342,7 @@ public sealed partial class SalvageSystem
             case SalvageMissionType.Destruction:
                 for (var i = 0; i < GetStructureCount(missionParams.Difficulty); i++)
                 {
-                    if (Place(faction.Configs["DefenseStructure"]) is not { } structure)
+                    if (place(faction.Configs["DefenseStructure"]) is not { } structure)
                         break;
 
                     AddComp<SalvageStructureComponent>(structure);
@@ -351,7 +351,7 @@ public sealed partial class SalvageSystem
 
                 break;
             case SalvageMissionType.Elimination:
-                if (Place(faction.Configs["Megafauna"]) is { } megafauna)
+                if (place(faction.Configs["Megafauna"]) is { } megafauna)
                     objectives.Add(megafauna);
 
                 // Fewer groups, as upstream: the creature is the fight.

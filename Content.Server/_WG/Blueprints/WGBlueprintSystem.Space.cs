@@ -16,6 +16,7 @@ using Content.Shared._WG.Encounters;
 using Content.Shared.Burial.Components;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
+using Robust.Shared.Random;
 
 namespace Content.Server._WG.Blueprints;
 

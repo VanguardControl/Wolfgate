@@ -405,7 +405,7 @@ public sealed partial class WGBlueprintSystem : EntitySystem
     /// </summary>
     public EntityUid SpawnFor(EntProtoId proto, WGBlueprintPatternPrototype pattern, EntityCoordinates coords, string nameKey)
     {
-        var uid = Spawn(proto, coords);
+        var uid = SpawnAttachedTo(proto, coords);
         var price = 0;
         if (TryComp<WGBlueprintShardComponent>(uid, out var shard))
         {
