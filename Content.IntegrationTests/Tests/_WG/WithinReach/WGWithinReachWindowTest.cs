@@ -17,6 +17,7 @@ using Content.Shared._WG.CCVar;
 using Content.Shared._WG.VerbMenu;
 using Content.Shared._WG.WithinReach;
 using Content.Shared.CCVar;
+using Content.Shared.IdentityManagement;
 using Content.Shared.Stealth;
 using Content.Shared.Stealth.Components;
 using Content.Shared.Storage;
@@ -433,8 +434,8 @@ public sealed class WGWithinReachWindowTest : WGReachTestBase
     }
 
     /// <summary>
-    /// Something that is stealthed loses its outline in the room at once, and a person who is loses their button. The pointer
-    /// stays on the row all the while.
+    /// Something that is stealthed loses its outline in the room at once, and a person who is loses their button until they
+    /// are back. The pointer stays on the row all the while.
     /// </summary>
     [Test]
     public async Task WhatIsHiddenIsNotPointedOut()
@@ -475,6 +476,20 @@ public sealed class WGWithinReachWindowTest : WGReachTestBase
                 Reach.FrameUpdate(new FrameEventArgs(1f));
                 Assert.That(Reach.Others, Does.Not.Contain(person), "The stealthed person still has a button.");
                 Assert.That(Reach.Rows.Count, Is.EqualTo(8), "The stealthed item is still listed.");
+
+                stealth.SetVisibility(person, 1f);
+                Reach.FrameUpdate(new FrameEventArgs(1f));
+                Assert.That(Reach.Others, Does.Contain(person), "They are back and have no button.");
+
+                // Somebody who comes back under another name isn't known again.
+                stealth.SetVisibility(person, -1f);
+                Reach.FrameUpdate(new FrameEventArgs(1f));
+                Client.System<MetaDataSystem>().SetEntityName(Identity.Entity(person, CEntMan), "somebody else");
+                var name = Identity.Name(person, CEntMan);
+                stealth.SetVisibility(person, 1f);
+                Reach.FrameUpdate(new FrameEventArgs(1f));
+                Assert.That(name, Is.EqualTo("somebody else"), "They have no other name, so this tests nothing.");
+                Assert.That(Reach.Others, Does.Not.Contain(person), "The button tells who they were.");
                 UiMan.SetHovered(null);
             });
         }

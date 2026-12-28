@@ -34,7 +34,7 @@ that look the same: name, description, stack size, sprite (which shows fill leve
 examining a gun counts. The client knows more than the player should, so a poisoned drink, a pen that is a bomb or a full
 closed bag shares the row of its likes. Kinds go by name and description for the same reason, and a label doesn't change
 them. Something that is stealthed while the window is open leaves the list and the outline in the room at once, and a
-person at the spot who hides or goes out of view loses their button. A storage the player has
+person at the spot has no button while they hide or are out of view, and gets it back unless they return under another name. A storage the player has
 open is told apart by its contents too. While the pointer is on the list the rows keep their places, and one whose things
 are gone turns grey. `WGReachList` makes controls only for the rows in view.
 

@@ -13,6 +13,7 @@ using Content.Shared._WG.CCVar;
 using Content.Shared._WG.VerbMenu;
 using Content.Shared._WG.WithinReach;
 using Content.Shared.DoAfter;
+using Content.Shared.IdentityManagement;
 using Content.Shared.Interaction;
 using Content.Shared.Inventory;
 using Content.Shared.Item;
@@ -63,6 +64,8 @@ public sealed partial class WGWithinReachUIController : UIController, IOnStateEn
 
     private readonly WGReachRows _rows = new();
     private readonly List<EntityUid> _others = new();
+    private readonly List<EntityUid> _othersInView = new();
+    private readonly Dictionary<EntityUid, string> _otherNames = new();
     private readonly List<WGReachTarget> _targets = new();
     private readonly List<(WGReachPlaceId Id, string Name, int? Count)> _places = new();
 
@@ -80,8 +83,8 @@ public sealed partial class WGWithinReachUIController : UIController, IOnStateEn
     public bool IsOpen => Window is { IsOpen: true };
     public WGReachRows Rows => _rows;
 
-    /// <summary>The people and furniture at the spot, each with a button on top.</summary>
-    public IReadOnlyList<EntityUid> Others => _others;
+    /// <summary>The people and furniture at the spot that are in view, each with a button on top.</summary>
+    public IReadOnlyList<EntityUid> Others => _othersInView;
 
     public override void Initialize()
     {
@@ -148,6 +151,7 @@ public sealed partial class WGWithinReachUIController : UIController, IOnStateEn
         }
 
         _others.Clear();
+        _otherNames.Clear();
         _others.AddRange(entities.Where(uid => uid != user && !EntityManager.HasComponent<ItemComponent>(uid)));
         Open(spot);
 
@@ -197,6 +201,7 @@ public sealed partial class WGWithinReachUIController : UIController, IOnStateEn
         _pinned = false;
         _spot = null;
         _others.Clear();
+        _othersInView.Clear();
         _rows.Clear();
         StopDrag();
         HighlightNothing();
@@ -354,8 +359,8 @@ public sealed partial class WGWithinReachUIController : UIController, IOnStateEn
         _rows.Update(_reach.Things, _place, _kind, _search, hold);
         FindTargets(user);
 
-        _others.RemoveAll(uid => !StillShows(user, uid));
-        window.SetOthers(_others, EntityManager);
+        ListOthers(user);
+        window.SetOthers(_othersInView, EntityManager);
         window.SetCount(_reach.Total);
         window.SetView(ShowsTiles());
         window.SetPlaces(_places, _place);
@@ -365,16 +370,49 @@ public sealed partial class WGWithinReachUIController : UIController, IOnStateEn
     }
 
     /// <summary>
-    /// Whether somebody or something at the spot keeps its button: not once it is hidden or put away, nor out of view, as the
+    /// Picks who has a button now. Somebody who went out of view gets it back on their return, unless they come under another
+    /// name: the button would tell who they were.
+    /// </summary>
+    private void ListOthers(EntityUid user)
+    {
+        for (var i = _others.Count - 1; i >= 0; i--)
+        {
+            var uid = _others[i];
+            if (EntityManager.Deleted(uid))
+            {
+                _others.RemoveAt(i);
+                continue;
+            }
+
+            if (!StillShows(user, uid))
+                continue;
+
+            var name = Identity.Name(uid, EntityManager);
+            if (!_othersInView.Contains(uid) && _otherNames.TryGetValue(uid, out var known) && known != name)
+                _others.RemoveAt(i);
+            else
+                _otherNames[uid] = name;
+        }
+
+        _othersInView.Clear();
+        _othersInView.AddRange(_others.Where(uid => StillShows(user, uid)));
+    }
+
+    /// <summary>
+    /// Whether somebody or something at the spot has its button now: not while it is hidden, put away or out of view, as the
     /// right-click list has it.
     /// </summary>
     private bool StillShows(EntityUid user, EntityUid uid)
     {
-        if (EntityManager.Deleted(uid) || _reach.IsHidden(user, uid) ||
+        if (_reach.IsHidden(user, uid) ||
             (EntityManager.GetComponent<MetaDataComponent>(uid).Flags & MetaDataFlags.InContainer) != 0)
             return false;
 
+        // One that this client was sent nothing of for a while is on no map.
         var at = _transform.GetMapCoordinates(uid);
+        if (at.MapId == MapId.Nullspace)
+            return false;
+
         if ((_verbs.WgMenuVisibility(user, at) & MenuVisibility.NoFov) != 0 || _examine.CanExamine(user, uid))
             return true;
 
