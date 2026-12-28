@@ -228,6 +228,7 @@ board while hunts are on.
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/Blueprints/WGBlueprintAccessTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Blueprints/WGBlueprintAccessTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Blueprints/WGBlueprintHuntTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Blueprints/WGBlueprintHuntTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Blueprints/WGBlueprintNumbersTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Blueprints/WGBlueprintNumbersTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Blueprints/WGBlueprintPriceTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Blueprints/WGBlueprintPriceTest.cs)
@@ -267,6 +268,7 @@ board while hunts are on.
 - [`Content.Client/Xenoarchaeology/Ui/AnalysisConsoleMenu.xaml.cs`](../../../Content.Client/Xenoarchaeology/Ui/AnalysisConsoleMenu.xaml.cs): what the server pays
 - [`Content.IntegrationTests/Tests/ResearchTest.cs`](../../../Content.IntegrationTests/Tests/ResearchTest.cs): a recovered blueprint pattern unlocks its recipes too, and every server knows the decoding array
 - [`Content.Server/_Mono/Persistence/PersistentProfileSystem.Items.cs`](../../_Mono/Persistence/PersistentProfileSystem.Items.cs): what a relic pattern prints lasts one round
+- [`Content.Server/_Mono/Research/PointDiskPrinter/Systems/PointDiskConsoleSystem.cs`](../../_Mono/Research/PointDiskPrinter/Systems/PointDiskConsoleSystem.cs): disks carry a server's points off
 - [`Content.Server/Anomaly/AnomalySystem.Vessel.cs`](../../Anomaly/AnomalySystem.Vessel.cs)
   - says why the points have stopped
   - up to a limit while hunts are on
@@ -299,11 +301,12 @@ board while hunts are on.
 - [`Content.Shared/Weapons/Ranged/Systems/SharedGunSystem.Ballistic.cs`](../../../Content.Shared/Weapons/Ranged/Systems/SharedGunSystem.Ballistic.cs): a round out of a relic's box lasts one round too
 - [`Resources/Maps/_Mono/POI/camelot.yml`](../../../Resources/Maps/_Mono/POI/camelot.yml): The R&D consoles have USSP and Viper access, so they may spend the station's research points.
 - [`Resources/Maps/_Mono/POI/hokkaido.yml`](../../../Resources/Maps/_Mono/POI/hokkaido.yml): The R&D console has Mieyo access, so it may spend the station's research points.
-- [`Resources/Maps/_Mono/POI/pdvhelios.yml`](../../../Resources/Maps/_Mono/POI/pdvhelios.yml): The R&D consoles have PDV access, so they may spend the station's research points.
-- [`Resources/Maps/_Mono/POI/pdvhelios_hw.yml`](../../../Resources/Maps/_Mono/POI/pdvhelios_hw.yml): The data farm earns what other faction stations' do while pattern hunts are on.
+- [`Resources/Maps/_Mono/POI/pdvhelios.yml`](../../../Resources/Maps/_Mono/POI/pdvhelios.yml): The R&D consoles and the research disk terminal have PDV access, so they may spend the station's research points.
+- [`Resources/Maps/_Mono/POI/pdvhelios_hw.yml`](../../../Resources/Maps/_Mono/POI/pdvhelios_hw.yml): The R&D consoles have their faction's access, and the data farm earns what other faction stations' do while pattern hunts are on.
 - [`Resources/Maps/_Mono/POI/tsfmchalcyon.yml`](../../../Resources/Maps/_Mono/POI/tsfmchalcyon.yml): The R&D consoles have TSFMC access, so they may spend the station's research points.
-- [`Resources/Maps/_Mono/POI/tsfmchalcyon_hw.yml`](../../../Resources/Maps/_Mono/POI/tsfmchalcyon_hw.yml): The data farm earns what other faction stations' do while pattern hunts are on.
+- [`Resources/Maps/_Mono/POI/tsfmchalcyon_hw.yml`](../../../Resources/Maps/_Mono/POI/tsfmchalcyon_hw.yml): The R&D consoles have their faction's access, and the data farm earns what other faction stations' do while pattern hunts are on.
 - [`Resources/Prototypes/_Mono/Entities/Structures/Machines/datafarms.yml`](../../../Resources/Prototypes/_Mono/Entities/Structures/Machines/datafarms.yml): a faction station's farm earns while pattern hunts are on
+- [`Resources/Prototypes/_Mono/Roles/Jobs/Crocus/infantry_pdv.yml`](../../../Resources/Prototypes/_Mono/Roles/Jobs/Crocus/infantry_pdv.yml): what every other PDV job has, for the Helios R&D consoles among others
 - [`Resources/Prototypes/Entities/Structures/Machines/Computers/computers.yml`](../../../Resources/Prototypes/Entities/Structures/Machines/Computers/computers.yml)
   - the console opens the Codex window; WGBlueprintConsoleSystem puts the old key back with hunts off
   - the Codex window
