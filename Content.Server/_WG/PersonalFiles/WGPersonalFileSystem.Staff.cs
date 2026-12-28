@@ -9,7 +9,8 @@ using Robust.Shared.Network;
 
 namespace Content.Server._WG.PersonalFiles;
 
-// For staff. Whoever calls these checks that the caller is allowed to, as the frame of the Player Panel does.
+// For staff. Whoever calls these checks that the caller is allowed to, as the frame of the Player Panel does. Work on a player's files can
+// wait for its turn, so what changes something takes "allowed" as well and asks it again right before it writes.
 public sealed partial class WGPersonalFileSystem
 {
     /// <summary>
@@ -32,21 +33,23 @@ public sealed partial class WGPersonalFileSystem
     }
 
     /// <summary>
-    /// Takes one text out of a file, in the database and in every side's copy this round. False when it wasn't there, or is private
-    /// and staff can't read that.
+    /// Takes one text out of a file, in the database and in every side's copy this round. False when it wasn't there, is private and staff
+    /// can't read that, or isn't allowed any more.
     /// </summary>
-    public async Task<bool> StaffRemoveTextAsync(NetUserId user, int profileId, WGFileTextRef text, string staff)
+    public async Task<bool> StaffRemoveTextAsync(NetUserId user, int profileId, WGFileTextRef text, string staff, Func<bool>? allowed = null)
     {
         var isPrivate = WGPersonalFileRules.IsPrivate(text, _proto);
         if (isPrivate && !_cfg.GetCVar(WGPersonalFileCVars.StaffPrivate))
             return false;
 
         int? slot = null;
+        var refused = false;
         var removed = await InTurn<string?>(user, async () =>
         {
             var stored = (await _db.GetPlayerPersonalFilesAsync(user.UserId)).FirstOrDefault(file => file.ProfileId == profileId);
             slot = stored?.Slot;
-            if (stored?.File == null)
+            refused = allowed?.Invoke() == false;
+            if (refused || stored?.File == null)
                 return null;
 
             var file = WGPersonalFileRows.FromRow(stored.File);
@@ -56,6 +59,9 @@ public sealed partial class WGPersonalFileSystem
             await _db.ReplacePersonalFileAsync(WGPersonalFileRows.ToRow(profileId, file));
             return isPrivate ? $"{stored.Name}: a private text" : $"{stored.Name}: {taken}";
         });
+        if (refused)
+            return false;
+
         // The round's file may not know its profile yet, and the player may just have sent the text again.
         if (slot is { } own && _waiting.TryGetValue((user, own), out var waiting) && TakeOut(waiting.File, text) is { } sent)
             removed ??= isPrivate ? "a private text" : sent;
@@ -76,13 +82,16 @@ public sealed partial class WGPersonalFileSystem
 
     /// <summary>
     /// Takes an entry out of a file, or puts one back that was taken out or dropped. The player keeps one put back, even if the
-    /// file is full.
+    /// file is full. False when there is no such entry, or it isn't allowed any more.
     /// </summary>
-    public async Task<bool> StaffSetEntryAsync(NetUserId user, int id, bool removed, string staff)
+    public async Task<bool> StaffSetEntryAsync(NetUserId user, int id, bool removed, string staff, Func<bool>? allowed = null)
     {
         // In turn with the player's own decisions, or one of those under way would undo this.
-        var row = await InTurn(user, async () =>
+        var row = await InTurn<WolfgatePersonalFileEntry?>(user, async () =>
         {
+            if (allowed?.Invoke() == false)
+                return null;
+
             var changed = await _db.SetPersonalFileEntryStateAsync(user.UserId, id, removed ? WGFileEntryState.Removed : WGFileEntryState.Kept);
             if (changed == null || _files.Values.FirstOrDefault(file => file.ProfileId == changed.ProfileId) is not { } known)
                 return changed;
@@ -107,18 +116,24 @@ public sealed partial class WGPersonalFileSystem
 
     /// <summary>
     /// Stops a player from writing files, for the characters they have and any they make later, or lets them again. What is there
-    /// stays.
+    /// stays. False when it isn't allowed any more.
     /// </summary>
-    public async Task StaffLockAsync(NetUserId user, bool locked, string staff)
+    public async Task<bool> StaffLockAsync(NetUserId user, bool locked, string staff, Func<bool>? allowed = null)
     {
-        await InTurn(user, async () =>
+        var changed = await InTurn(user, async () =>
         {
+            if (allowed?.Invoke() == false)
+                return false;
+
             await _db.LockPersonalFilesAsync(user.UserId, locked, staff);
             return true;
         });
+        if (!changed)
+            return false;
 
         var done = locked ? "locked" : "unlocked";
         _adminLog.Add(LogType.WGPersonalFile, LogImpact.Medium, $"{staff} {done} the personal files of {Account(user):subject}");
+        return true;
     }
 
     /// <summary>

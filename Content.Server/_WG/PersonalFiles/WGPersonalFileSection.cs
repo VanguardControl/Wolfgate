@@ -20,6 +20,7 @@ public sealed partial class WGPersonalFileSection : WGPlayerPanelSection
     [Dependency] private IAdminLogManager _adminLog = default!;
     [Dependency] private IServerDbManager _db = default!;
     [Dependency] private WGPersonalFileSystem _files = default!;
+    [Dependency] private WGPlayerPanelSystem _panels = default!;
 
     public const string RemoveText = "RemoveText";
     public const string RemoveEntry = "RemoveEntry";
@@ -85,32 +86,36 @@ public sealed partial class WGPersonalFileSection : WGPlayerPanelSection
         var user = request.Subject.User;
         var name = request.Subject.Username;
         var staff = request.Viewer.Name;
+
+        // Asked again once the player's earlier work is done: rights can be taken away meanwhile.
+        bool Allowed() => _panels.StillAllowed(request, this, action);
         switch (action)
         {
             case RemoveText when args is WGPersonalFileTextArgs text:
-                return await _files.StaffRemoveTextAsync(user, text.ProfileId, text.Text, staff)
+                return await _files.StaffRemoveTextAsync(user, text.ProfileId, text.Text, staff, Allowed)
                     ? Ok("wg-file-panel-removed", name)
-                    : WGPlayerPanelResult.Fail(Loc.GetString("wg-file-panel-gone"));
+                    : Failed(Allowed());
             case RemoveEntry when args is WGPersonalFileEntryArgs entry:
-                return await SetEntry(request, entry.Entry, true);
+                return await _files.StaffSetEntryAsync(user, entry.Entry, true, staff, Allowed)
+                    ? Ok("wg-file-panel-entry-removed", name)
+                    : Failed(Allowed());
             case RestoreEntry when args is WGPersonalFileEntryArgs entry:
-                return await SetEntry(request, entry.Entry, false);
+                return await _files.StaffSetEntryAsync(user, entry.Entry, false, staff, Allowed)
+                    ? Ok("wg-file-panel-entry-restored", name)
+                    : Failed(Allowed());
             case Lock:
-                await _files.StaffLockAsync(user, true, staff);
-                return Ok("wg-file-panel-locked", name);
+                return await _files.StaffLockAsync(user, true, staff, Allowed) ? Ok("wg-file-panel-locked", name) : Failed(false);
             case Unlock:
-                await _files.StaffLockAsync(user, false, staff);
-                return Ok("wg-file-panel-unlocked", name);
+                return await _files.StaffLockAsync(user, false, staff, Allowed) ? Ok("wg-file-panel-unlocked", name) : Failed(false);
             default:
                 return await base.RunAsync(request, action, args);
         }
     }
 
-    private async Task<WGPlayerPanelResult> SetEntry(WGPlayerPanelRequest request, int id, bool removed)
+    /// <summary>Why nothing changed: there was nothing to change, or the viewer isn't allowed to any more.</summary>
+    private static WGPlayerPanelResult Failed(bool allowed)
     {
-        return await _files.StaffSetEntryAsync(request.Subject.User, id, removed, request.Viewer.Name)
-            ? Ok(removed ? "wg-file-panel-entry-removed" : "wg-file-panel-entry-restored", request.Subject.Username)
-            : WGPlayerPanelResult.Fail(Loc.GetString("wg-file-panel-gone"));
+        return WGPlayerPanelResult.Fail(Loc.GetString(allowed ? "wg-file-panel-gone" : "wg-player-panel-result-no-permission"));
     }
 
     private async Task<string> NameOf(NetUserId? author, Dictionary<NetUserId, string> known)
