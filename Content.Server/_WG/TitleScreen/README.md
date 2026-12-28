@@ -92,6 +92,7 @@ the Character Creator. Their strings follow the rules in
 - [`Content.Server/_WG/TitleScreen/WGLetterSystem.cs`](WGLetterSystem.cs)
 - [`Content.Server/_WG/TitleScreen/WGNeonRuleSystem.cs`](WGNeonRuleSystem.cs)
 - [`Content.Server/_WG/TitleScreen/WGSafeFile.cs`](WGSafeFile.cs)
+- [`Content.Server/_WG/TitleScreen/WGTitleFieldSystem.cs`](WGTitleFieldSystem.cs)
 - [`Content.Server/_WG/TitleScreen/WGTitleScreenSystem.cs`](WGTitleScreenSystem.cs)
 
 ### Shared
@@ -100,10 +101,13 @@ the Character Creator. Their strings follow the rules in
 - [`Content.Shared/_WG/TitleScreen/WGMarkdown.cs`](../../../Content.Shared/_WG/TitleScreen/WGMarkdown.cs)
 - [`Content.Shared/_WG/TitleScreen/WGNeonSettings.cs`](../../../Content.Shared/_WG/TitleScreen/WGNeonSettings.cs)
 - [`Content.Shared/_WG/TitleScreen/WGServerName.cs`](../../../Content.Shared/_WG/TitleScreen/WGServerName.cs)
+- [`Content.Shared/_WG/TitleScreen/WGTitleFields.cs`](../../../Content.Shared/_WG/TitleScreen/WGTitleFields.cs)
 - [`Content.Shared/_WG/TitleScreen/WGTitleScreenEvents.cs`](../../../Content.Shared/_WG/TitleScreen/WGTitleScreenEvents.cs)
 
 ### Client
 
+- [`Content.Client/_WG/TitleScreen/LobbyCharacterPreviewPanel.TitleScreen.cs`](../../../Content.Client/_WG/TitleScreen/LobbyCharacterPreviewPanel.TitleScreen.cs)
+- [`Content.Client/_WG/TitleScreen/LobbyGui.TitleFields.cs`](../../../Content.Client/_WG/TitleScreen/LobbyGui.TitleFields.cs)
 - [`Content.Client/_WG/TitleScreen/LobbyGui.TitleScreen.cs`](../../../Content.Client/_WG/TitleScreen/LobbyGui.TitleScreen.cs)
 - [`Content.Client/_WG/TitleScreen/TitleWindowManager.Status.cs`](../../../Content.Client/_WG/TitleScreen/TitleWindowManager.Status.cs)
 - [`Content.Client/_WG/TitleScreen/WGChevron.cs`](../../../Content.Client/_WG/TitleScreen/WGChevron.cs)
@@ -113,6 +117,7 @@ the Character Creator. Their strings follow the rules in
 - [`Content.Client/_WG/TitleScreen/WGMarqueeLabel.cs`](../../../Content.Client/_WG/TitleScreen/WGMarqueeLabel.cs)
 - [`Content.Client/_WG/TitleScreen/WGMenuGlow.cs`](../../../Content.Client/_WG/TitleScreen/WGMenuGlow.cs)
 - [`Content.Client/_WG/TitleScreen/WGNeonRule.cs`](../../../Content.Client/_WG/TitleScreen/WGNeonRule.cs)
+- [`Content.Client/_WG/TitleScreen/WGRichFieldText.cs`](../../../Content.Client/_WG/TitleScreen/WGRichFieldText.cs)
 - [`Content.Client/_WG/TitleScreen/WGTestMergePanel.cs`](../../../Content.Client/_WG/TitleScreen/WGTestMergePanel.cs)
 - [`Content.Client/_WG/TitleScreen/WGTestMergeWindow.cs`](../../../Content.Client/_WG/TitleScreen/WGTestMergeWindow.cs)
 - [`Content.Client/_WG/TitleScreen/WGTitleScreenSystem.cs`](../../../Content.Client/_WG/TitleScreen/WGTitleScreenSystem.cs)
@@ -122,6 +127,7 @@ the Character Creator. Their strings follow the rules in
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/TitleScreen/WGTitleFieldsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/TitleScreen/WGTitleFieldsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/TitleScreen/WGTitleScreenTest.cs`](../../../Content.IntegrationTests/Tests/_WG/TitleScreen/WGTitleScreenTest.cs)
 
 ### Unit tests
@@ -175,7 +181,7 @@ the Character Creator. Their strings follow the rules in
   - the crews line up with the menu text inside the housing
   - the round info gives way to the test merge panel; the shift details are in the window title
   - test merges under the menu, from its housing's left edge to past its right one
-  - the round start countdown, centred over the character on the nameplate's shadow
+  - the round start countdown, centred over the character on a shadow as dark as its title screen field says
   - the title's letters while they move, clear of the menu's edges
 - [`Content.Client/Lobby/UI/LobbyGui.xaml.cs`](../../../Content.Client/Lobby/UI/LobbyGui.xaml.cs): the title's neon rule answers Join Round
 - [`Content.Client/Lobby/UI/Roles/TraitExpandCollapseButtons.cs`](../../../Content.Client/Lobby/UI/Roles/TraitExpandCollapseButtons.cs): hard-coded label moved to Fluent
