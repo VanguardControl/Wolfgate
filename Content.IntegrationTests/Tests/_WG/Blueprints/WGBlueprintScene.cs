@@ -1,0 +1,160 @@
+#nullable enable
+using System.Collections.Generic;
+using System.Linq;
+using Content.IntegrationTests.Pair;
+using Content.Server._WG.Blueprints;
+using Content.Server._WG.PlanetPois;
+using Content.Server.Power.Components;
+using Content.Shared._NF.Shipyard.Components;
+using Content.Shared._WG.Blueprints;
+using Content.Shared.Maps;
+using Content.Shared.Research.Components;
+using Content.Shared.Salvage;
+using Robust.Shared.Configuration;
+using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
+using Robust.Shared.Map.Components;
+using Robust.Shared.Maths;
+
+namespace Content.IntegrationTests.Tests._WG.Blueprints;
+
+/// <summary>
+/// A stand-in world ground with floor over its sites, and bought ships that each have a research server and a console.
+/// Hunts are free, start at once and stay on the ground, unless a test sets it otherwise.
+/// </summary>
+public sealed class WGBlueprintScene
+{
+    public sealed class Ship
+    {
+        public EntityUid Map;
+        public Entity<MapGridComponent> Grid;
+        public EntityUid Server;
+        public Entity<WGBlueprintLocatorComponent> Console;
+
+        public EntityCoordinates At(float x, float y = 0.5f) => new(Grid.Owner, x, y);
+    }
+
+    private static readonly CVarDef[] Touched =
+    {
+        WGBlueprintCVars.Enabled, WGBlueprintCVars.FeeRecovered, WGBlueprintCVars.FeeLost, WGBlueprintCVars.FeeForgotten,
+        WGBlueprintCVars.WaitMinutes, WGBlueprintCVars.ArriveMinutes, WGBlueprintCVars.SearchMinutes, WGBlueprintCVars.SpaceSites,
+        WGBlueprintCVars.SpaceChance, WGBlueprintCVars.Guards, WGBlueprintCVars.SignalMinutes,
+    };
+
+    private readonly TestPair _pair;
+    public readonly EntityUid GroundMap;
+    public readonly Entity<MapGridComponent> Ground;
+    public readonly WGPlanetPoiComponent Record;
+    public readonly List<Ship> Ships = new();
+
+    public IConfigurationManager Cfg => _pair.Server.CfgMan;
+    public WGBlueprintSystem Blueprints => _pair.Server.System<WGBlueprintSystem>();
+
+    /// <summary>Builds the scene, with one Moderate site for each bounds given; on the server thread.</summary>
+    public WGBlueprintScene(TestPair pair, int ships, params Box2i[] sites)
+    {
+        _pair = pair;
+        var maps = pair.Server.System<SharedMapSystem>();
+        GroundMap = maps.CreateMap(out var groundMapId);
+        Ground = maps.CreateGridEntity(groundMapId);
+        Record = pair.Server.EntMan.AddComponent<WGPlanetPoiComponent>(Ground.Owner);
+        Record.NetworkReady = true;
+        foreach (var bounds in sites)
+        {
+            AddSite(bounds);
+        }
+
+        Cfg.SetCVar(WGBlueprintCVars.FeeRecovered, 0);
+        Cfg.SetCVar(WGBlueprintCVars.FeeLost, 0);
+        Cfg.SetCVar(WGBlueprintCVars.FeeForgotten, 0);
+        Cfg.SetCVar(WGBlueprintCVars.WaitMinutes, 0f);
+        Cfg.SetCVar(WGBlueprintCVars.SpaceSites, 0);
+        Cfg.SetCVar(WGBlueprintCVars.SpaceChance, 0f);
+        Cfg.SetCVar(WGBlueprintCVars.Guards, false);
+        for (var i = 0; i < ships; i++)
+        {
+            Ships.Add(AddShip());
+        }
+    }
+
+    private Tile Floor => new(_pair.Server.ResolveDependency<ITileDefinitionManager>()["FloorSteel"].TileId);
+
+    public WGPlanetPoiSite AddSite(Box2i bounds, DifficultyRating rating = DifficultyRating.Moderate)
+    {
+        var maps = _pair.Server.System<SharedMapSystem>();
+        for (var x = bounds.Left; x < bounds.Right; x++)
+        for (var y = bounds.Bottom; y < bounds.Top; y++)
+        {
+            maps.SetTile(Ground.Owner, Ground.Comp, new Vector2i(x, y), Floor);
+        }
+
+        // As the world makes them: no list of tiles, which only a site with a footpath has.
+        var site = new WGPlanetPoiSite { Name = "wg-poi-asclepiu-research", Bounds = bounds, Difficulty = rating, Signal = EntityUid.Invalid };
+        Record.Sites.Add(site);
+        return site;
+    }
+
+    private Ship AddShip()
+    {
+        var entMan = _pair.Server.EntMan;
+        var maps = _pair.Server.System<SharedMapSystem>();
+        var ship = new Ship { Map = maps.CreateMap(out var mapId) };
+        ship.Grid = maps.CreateGridEntity(mapId);
+        for (var x = 0; x < 8; x++)
+        {
+            maps.SetTile(ship.Grid.Owner, ship.Grid.Comp, new Vector2i(x, 0), Floor);
+        }
+
+        entMan.AddComponent<ShuttleDeedComponent>(ship.Grid.Owner);
+        ship.Server = entMan.SpawnEntity("ResearchAndDevelopmentServer", ship.At(0.5f));
+        ship.Console = AddConsole(ship, 1.5f);
+        return ship;
+    }
+
+    public Entity<WGBlueprintLocatorComponent> AddConsole(Ship ship, float x)
+    {
+        var entMan = _pair.Server.EntMan;
+        var uid = entMan.SpawnEntity("ComputerResearchAndDevelopment", ship.At(x));
+        // Without a receiver it counts as powered.
+        entMan.RemoveComponent<ApcPowerReceiverComponent>(uid);
+        return (uid, entMan.GetComponent<WGBlueprintLocatorComponent>(uid));
+    }
+
+    public WGBlueprintServerComponent State(EntityUid server) => _pair.Server.EntMan.EnsureComponent<WGBlueprintServerComponent>(server);
+
+    public WGBlueprintHunt? Hunt(Ship ship) => State(ship.Server).Hunt;
+
+    public int Points(Ship ship) => _pair.Server.EntMan.GetComponent<ResearchServerComponent>(ship.Server).Points;
+
+    /// <summary>Starts a hunt that has to work, paid for by the console itself unless somebody is given.</summary>
+    public WGBlueprintHunt Locate(Ship ship, string[] patterns, EntityUid? user = null)
+    {
+        Assert.That(Blueprints.TryLocate(ship.Console, user ?? ship.Console, patterns.ToList(), out var error), Is.True, error);
+        return Hunt(ship)!;
+    }
+
+    /// <summary>Asks for a hunt that has to be refused, and gives the reason.</summary>
+    public string Refused(Ship ship, params string[] patterns)
+    {
+        Assert.That(Blueprints.TryLocate(ship.Console, ship.Console, patterns.ToList(), out var error), Is.False, "The request was not refused.");
+        return error;
+    }
+
+    public async Task CleanUp()
+    {
+        await _pair.Server.WaitPost(() =>
+        {
+            foreach (var cvar in Touched)
+            {
+                Cfg.SetCVar(cvar.Name, cvar.DefaultValue);
+            }
+
+            foreach (var ship in Ships)
+            {
+                _pair.Server.EntMan.DeleteEntity(ship.Map);
+            }
+
+            _pair.Server.EntMan.DeleteEntity(GroundMap);
+        });
+    }
+}
