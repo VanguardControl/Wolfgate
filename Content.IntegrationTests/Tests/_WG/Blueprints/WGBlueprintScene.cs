@@ -5,8 +5,12 @@ using Content.IntegrationTests.Pair;
 using Content.Server._WG.Blueprints;
 using Content.Server._WG.PlanetPois;
 using Content.Server.Power.Components;
+using Content.Server.Research.Systems;
 using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._WG.Blueprints;
+using Content.Shared.Access;
+using Content.Shared.Access.Components;
+using Content.Shared.Access.Systems;
 using Content.Shared.Maps;
 using Content.Shared.Research.Components;
 using Content.Shared.Salvage;
@@ -15,6 +19,7 @@ using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Maths;
+using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._WG.Blueprints;
 
@@ -40,7 +45,7 @@ public sealed class WGBlueprintScene
         WGBlueprintCVars.WaitMinutes, WGBlueprintCVars.ArriveMinutes, WGBlueprintCVars.SearchMinutes, WGBlueprintCVars.SpaceSites,
         WGBlueprintCVars.SpaceOnly, WGBlueprintCVars.ReturnMinutes, WGBlueprintCVars.Guards, WGBlueprintCVars.SignalMinutes,
         WGBlueprintCVars.PointsShare, WGBlueprintCVars.PriceDropStart, WGBlueprintCVars.PriceDropEnd, WGBlueprintCVars.CrewSmall,
-        WGBlueprintCVars.CrewFull,
+        WGBlueprintCVars.CrewFull, WGBlueprintCVars.CrewMinutes,
     };
 
     private readonly TestPair _pair;
@@ -123,6 +128,44 @@ public sealed class WGBlueprintScene
         // Without a receiver it counts as powered.
         entMan.RemoveComponent<ApcPowerReceiverComponent>(uid);
         return (uid, entMan.GetComponent<WGBlueprintLocatorComponent>(uid));
+    }
+
+    /// <summary>A person aboard who holds the access given.</summary>
+    public EntityUid Somebody(Ship ship, float x, params string[] access)
+    {
+        var entMan = _pair.Server.EntMan;
+        var body = entMan.SpawnAttachedTo("MobHuman", ship.At(x));
+        var tags = access.Select(level => new ProtoId<AccessLevelPrototype>(level)).ToList();
+        Assert.That(_pair.Server.System<SharedAccessSystem>().TrySetTags(body, tags, entMan.EnsureComponent<AccessComponent>(body)), Is.True);
+        return body;
+    }
+
+    /// <summary>Sets the access a machine asks for, as an access configurator does.</summary>
+    public void Restrict(EntityUid machine, params string[] access)
+    {
+        var reader = _pair.Server.EntMan.EnsureComponent<AccessReaderComponent>(machine);
+        _pair.Server.System<AccessReaderSystem>().SetAccesses(machine, reader, access.Select(level => new ProtoId<AccessLevelPrototype>(level)).ToList());
+    }
+
+    /// <summary>
+    /// Sends a window's message the way a client's arrives: the user has the window open, and the engine checks them before any
+    /// system hears of it.
+    /// </summary>
+    public void Send(EntityUid machine, Enum key, EntityUid user, BoundUserInterfaceMessage message)
+    {
+        var ui = _pair.Server.System<SharedUserInterfaceSystem>();
+        if (!ui.IsUiOpen(machine, key, user))
+            Assert.That(ui.TryOpenUi(machine, key, user), Is.True, "Test setup: the window didn't open.");
+
+        message.Actor = user;
+        ui.RaiseUiMessage(machine, key, message);
+    }
+
+    /// <summary>Puts another research server aboard, a faction's for example, and links the ship's console to it.</summary>
+    public void GiveServer(Ship ship, string server)
+    {
+        ship.Server = _pair.Server.EntMan.SpawnAttachedTo(server, ship.At(4.5f));
+        _pair.Server.System<ResearchSystem>().RegisterClient(ship.Console, ship.Server);
     }
 
     public WGBlueprintServerComponent State(EntityUid server) => _pair.Server.EntMan.EnsureComponent<WGBlueprintServerComponent>(server);

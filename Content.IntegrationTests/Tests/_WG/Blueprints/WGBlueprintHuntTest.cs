@@ -27,6 +27,7 @@ using Content.Shared.Access.Systems;
 using Content.Shared.Cargo.Events;
 using Content.Shared.Lock;
 using Content.Shared.Mind;
+using Content.Shared.Mobs.Components;
 using Content.Shared.Parallax.Biomes;
 using Content.Shared.Preferences;
 using Content.Shared.Salvage;
@@ -38,6 +39,7 @@ using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Maths;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Random;
 
 namespace Content.IntegrationTests.Tests._WG.Blueprints;
 
@@ -740,9 +742,12 @@ public sealed class WGBlueprintHuntTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>A console off the hunters' ship shows that a hunt runs and for what, but not where, unless it has access set.</summary>
+    /// <summary>
+    /// The state all clients get says that a hunt runs and for what, never where or whose. A viewer is told that alone: aboard
+    /// the hunters' ship, or at a console with access set if they have the access, and the faction's too on its server.
+    /// </summary>
     [Test]
-    public async Task ASharedConsoleKeepsThePlaceToItself()
+    public async Task OnlyThoseWhoMayKnowAreToldThePlace()
     {
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
@@ -753,39 +758,119 @@ public sealed class WGBlueprintHuntTest
         {
             scene = new WGBlueprintScene(pair, 1, Site);
             var ship = scene.Ships[0];
-            var readers = server.System<AccessReaderSystem>();
+            var stranger = scene.Somebody(ship, 2.5f);
+            var captain = scene.Somebody(ship, 3.5f, "Captain");
 
-            WGBlueprintHuntState Shown()
+            WGBlueprintLocatorState Shared()
             {
                 scene.Blueprints.UpdateUi(ship.Console);
                 Assert.That(server.System<SharedUserInterfaceSystem>().TryGetUiState<WGBlueprintLocatorState>(ship.Console.Owner, WGBlueprintLocatorUiKey.Key, out var state), Is.True);
-                return state!.Hunt!;
+                return state!;
             }
 
-            scene.Locate(ship, [First]);
-            Assert.That(Shown().ShowsPlace, Is.True, "The hunters' own console hides the site.");
-            Assert.That(Shown().Area, Is.EqualTo(Site));
+            WGBlueprintHuntState? Told(EntityUid viewer) => scene.Blueprints.ViewOf(ship.Console, viewer).Hunt;
+
+            var hunt = scene.Locate(ship, [First]);
+            var shared = Shared();
+            var seen = shared.Hunt!;
+            Assert.That(shared.HuntId, Is.EqualTo(hunt.Id));
+            Assert.That(seen.ShowsPlace, Is.False);
+            Assert.That(seen.Patterns, Is.EqualTo(new[] { First }));
+            Assert.That(seen.Until, Is.GreaterThan(TimeSpan.Zero));
+            Assert.That(seen.Site + seen.World + seen.Payer, Is.Empty, "Every client nearby is sent the site or the payer.");
+            Assert.That(seen.Position, Is.EqualTo(Vector2i.Zero));
+            Assert.That(seen.Area, Is.Null);
+
+            Assert.That(Told(stranger)?.Site, Is.EqualTo(hunt.Site), "The hunters' own console hides the site.");
+            Assert.That(Told(stranger)!.Area, Is.EqualTo(Site));
+            Assert.That(scene.Blueprints.ViewOf(ship.Console, stranger).HuntId, Is.EqualTo(hunt.Id));
 
             // The same grid as a station: nobody's ship.
             entMan.RemoveComponent<Content.Shared._NF.Shipyard.Components.ShuttleDeedComponent>(ship.Grid.Owner);
-            var hidden = Shown();
-            Assert.That(hidden.ShowsPlace, Is.False);
-            Assert.That(hidden.Patterns, Is.EqualTo(new[] { First }));
-            Assert.That(hidden.Until, Is.GreaterThan(TimeSpan.Zero));
-            Assert.That(hidden.Site + hidden.World + hidden.Payer, Is.Empty, "A shared console names the site or the payer.");
-            Assert.That(hidden.Position, Is.EqualTo(Vector2i.Zero));
-            Assert.That(hidden.Area, Is.Null);
+            Assert.That(Told(stranger), Is.Null, "A console many share says where the hunt is.");
 
-            var name = scene.Hunt(ship)!.Site;
+            scene.Restrict(ship.Console, "Captain");
+            Assert.That(Told(stranger), Is.Null, "A console with access set tells somebody without it.");
+            Assert.That(Told(captain)?.Site, Is.EqualTo(hunt.Site), "A console hides the site from those it is for.");
+            Assert.That(scene.Blueprints.MayAbandon(stranger, ship.Console, hunt), Is.False);
+            Assert.That(scene.Blueprints.MayAbandon(captain, ship.Console, hunt), Is.True);
+
             scene.Blueprints.Abandon(ship.Server);
-            scene.Blueprints.UpdateUi(ship.Console);
-            Assert.That(server.System<SharedUserInterfaceSystem>().TryGetUiState<WGBlueprintLocatorState>(ship.Console.Owner, WGBlueprintLocatorUiKey.Key, out var over), Is.True);
-            Assert.That(over!.Outcome, Is.Not.Null.And.Not.Contains(name), "A shared console says where the last hunt went.");
+            Assert.That(Shared().Outcome, Is.Not.Null.And.Not.Contains(hunt.Site), "Every client nearby is told where the last hunt went.");
+            Assert.That(scene.Blueprints.ViewOf(ship.Console, stranger).Outcome, Is.Null);
+            Assert.That(scene.Blueprints.ViewOf(ship.Console, captain).Outcome, Is.Not.Null);
 
-            scene.Locate(ship, [First]);
-            Assert.That(readers.GetMainAccessReader(ship.Console, out var found), Is.True);
-            readers.SetAccesses(found!.Value.Owner, found.Value.Comp, new List<ProtoId<AccessLevelPrototype>> { "Captain" });
-            Assert.That(Shown().ShowsPlace, Is.True, "A console only some may use hides the site from them.");
+            // On a faction's server the console's access is not enough, as whoever built it chose it.
+            scene.GiveServer(ship, "ResearchAndDevelopmentServerTSFMC");
+            var marine = scene.Somebody(ship, 5.5f, "Captain", "Tsfmc");
+            hunt = scene.Locate(ship, [First]);
+            Assert.That(Told(captain), Is.Null, "A console somebody built tells them where a faction hunts.");
+            Assert.That(scene.Blueprints.MayAbandon(captain, ship.Console, hunt), Is.False);
+            Assert.That(Told(marine)?.Site, Is.EqualTo(hunt.Site));
+            Assert.That(scene.Blueprints.MayAbandon(marine, ship.Console, hunt), Is.True);
+        });
+
+        await scene.CleanUp();
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A small faction's crew meets half the guards on a world and half the squatters aboard a derelict; an ordinary crew all of them.</summary>
+    [Test]
+    public async Task ASmallFactionMeetsHalfTheGuards()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        WGBlueprintScene scene = default!;
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(WGBlueprintSystem.GuardScale(2, 0.5f), Is.EqualTo(WGBlueprintSystem.GuardScale(2, 1f) / 2));
+            Assert.That(WGBlueprintSystem.GuardScale(3, 0.5f), Is.EqualTo(WGBlueprintSystem.GuardScale(3, 1f) / 2));
+
+            scene = new WGBlueprintScene(pair, 2);
+            scene.AddSite(new Box2i(0, 0, 24, 24), DifficultyRating.Hazardous);
+            var ordinary = scene.Ships[0];
+            var small = scene.Ships[1];
+            // Nobody of the faction is online.
+            scene.GiveServer(small, "ResearchAndDevelopmentServerTSFMC");
+            scene.Cfg.SetCVar(WGBlueprintCVars.Guards, true);
+
+            int Guards(WGBlueprintScene.Ship ship)
+            {
+                // The same rolls for both, so the smaller force is the first part of the larger.
+                server.ResolveDependency<IRobustRandom>().SetSeed(525);
+                var hunt = scene.Locate(ship, [Lost]);
+                var count = hunt.Guards.Count;
+                scene.Blueprints.Abandon(ship.Server);
+                foreach (var guard in hunt.Guards)
+                {
+                    entMan.DeleteEntity(guard);
+                }
+
+                return count;
+            }
+
+            var few = Guards(small);
+            var all = Guards(ordinary);
+            Assert.That(few, Is.Positive);
+            Assert.That(few, Is.LessThan(all), "A small faction meets as many guards as anybody.");
+
+            // The hull's own people are deleted at the end of the tick, so both numbers can be read now.
+            (int All, int Left) Squatters(WGBlueprintScene.Ship ship)
+            {
+                var hull = scene.Locate(ship, [Forgotten], inSpace: true).Derelict!.Value;
+                var found = entMan.AllEntities<MobStateComponent>().Where(mob => entMan.GetComponent<TransformComponent>(mob.Owner).ParentUid == hull).ToList();
+                return (found.Count, found.Count(mob => !entMan.IsQueuedForDeletion(mob.Owner)));
+            }
+
+            scene.Cfg.SetCVar(WGBlueprintCVars.SpaceSites, 2);
+            var crowd = Squatters(ordinary);
+            Assert.That(crowd.All, Is.GreaterThan(1), "Test setup: an empty derelict.");
+            Assert.That(crowd.Left, Is.EqualTo(crowd.All));
+            var thinned = Squatters(small);
+            Assert.That(thinned.All, Is.GreaterThan(1));
+            Assert.That(thinned.Left, Is.EqualTo((thinned.All + 1) / 2), "A small faction meets every squatter.");
         });
 
         await scene.CleanUp();

@@ -167,8 +167,50 @@ public sealed class WGBlueprintWindowTest
             Assert.That(buy.Disabled, Is.EqualTo(!enough));
             Assert.That(Descendants(window).OfType<RichTextLabel>().Count(label => label.VisibleInTree && !string.IsNullOrEmpty(label.ToolTip)), Is.EqualTo(1),
                 "The window doesn't say why the price is lower.");
+            Assert.That(buy, Is.TypeOf<WGWarnButton>(), "A price of 15,000 and up is spent at one press.");
+
+            // What only this viewer is told: they may not spend the points after all.
+            window.UpdateView(new WGBlueprintViewMessage(0, null, null, "wg-codex-buy-no-faction"));
+            Assert.That(buy.Disabled, Is.True, "Somebody who may not spend the points can press Buy.");
             window.Close();
             research.WGSetHunting(before);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The place comes in a message of its own, before or after the state, and only counts for the hunt it is about.</summary>
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task TheWindowShowsAPlaceItWasTold(bool placeFirst)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        var client = pair.Client;
+        await client.WaitAssertion(() =>
+        {
+            WGBlueprintHuntState Hunt(bool told) => new()
+            {
+                ShowsPlace = told,
+                Site = told ? "Old Mill" : string.Empty,
+                World = "Verda",
+                Tier = 1,
+                Patterns = new List<string> { "WGPatternAdminGlasses" },
+                Until = TimeSpan.FromHours(1),
+            };
+
+            var window = new WGBlueprintLocatorWindow();
+            var view = new WGBlueprintViewMessage(7, Hunt(true), null, null);
+            if (placeFirst)
+                window.UpdateView(view);
+            window.UpdateState(new WGBlueprintLocatorState { Linked = true, MaxPatterns = 4, PointsUsable = true, HuntId = 7, Hunt = Hunt(false) });
+            window.OpenCentered();
+            if (!placeFirst)
+                window.UpdateView(view);
+
+            bool Shown() => Descendants(window).OfType<RichTextLabel>().Any(label => label.VisibleInTree && label.GetMessage()?.Contains("Old Mill") == true);
+            Assert.That(Shown(), Is.True, "Whoever may know the place isn't shown it.");
+            window.UpdateState(new WGBlueprintLocatorState { Linked = true, MaxPatterns = 4, PointsUsable = true, HuntId = 8, Hunt = Hunt(false) });
+            Assert.That(Shown(), Is.False, "The next hunt shows the place of the last.");
+            window.Close();
         });
         await pair.CleanReturnAsync();
     }

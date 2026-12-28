@@ -83,6 +83,9 @@ public sealed partial class WGBlueprintTallySystem : EntitySystem
 
     #region Counting
 
+    /// <summary>How many bought ships with a research server have been seen this round.</summary>
+    public int Ships => _servers.Values.Count(server => server.Ship);
+
     public void CountPoints(WGPointSource source, int points)
     {
         if (points > 0)

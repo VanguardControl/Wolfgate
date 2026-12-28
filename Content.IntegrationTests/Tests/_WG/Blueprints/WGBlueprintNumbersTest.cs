@@ -10,11 +10,16 @@ using Content.Shared._Mono.Company;
 using Content.Shared._WG.Blueprints;
 using Content.Shared._WG.Encounters;
 using Content.Shared._WG.NpcCrew;
+using Content.Shared.Cargo.Prototypes;
 using Content.Shared.Construction.Components;
+using Content.Shared.Containers;
+using Content.Shared.EntityTable;
 using Content.Shared.Guidebook;
 using Content.Shared.Lathe.Prototypes;
 using Content.Shared.Research.Components;
 using Content.Shared.Research.Prototypes;
+using Content.Shared.Roles;
+using Content.Shared.Storage.Components;
 using Content.Shared.VendingMachines;
 using Robust.Shared.ContentPack;
 using Robust.Shared.GameObjects;
@@ -73,44 +78,93 @@ public sealed class WGBlueprintNumbersTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>What a vendor sells without limit, as itself or as a flatpack of its machine, is never hunted for.</summary>
+    /// <summary>What cargo sells although a hunt finds it too, and why that is accepted.</summary>
+    private static readonly Dictionary<string, string> SoldByCargoToo = new()
+    {
+        ["ModsuitPlatingAtmostech"] = "the MODsuit construction crate holds one to try, and the technology is about its modules",
+    };
+
+    /// <summary>
+    /// What a vendor sells without limit or cargo delivers, as itself or as a flatpack of its machine, is never hunted for, but
+    /// for the few accepted above.
+    /// </summary>
     [Test]
-    public async Task NothingHuntedIsInAVendor()
+    public async Task NothingHuntedIsForSale()
     {
         await using var pair = await PoolManager.GetServerClient();
         var proto = pair.Server.ResolveDependency<IPrototypeManager>();
         var factory = pair.Server.ResolveDependency<IComponentFactory>();
         await pair.Server.WaitAssertion(() =>
         {
-            var sold = new HashSet<string>();
+            void Add(HashSet<string> sold, string item)
+            {
+                sold.Add(item);
+                // The board of the machine or computer in a flatpack is what a technology would unlock.
+                if (!proto.TryIndex<EntityPrototype>(item, out var entity)
+                    || !entity.TryGetComponent<FlatpackComponent>(out var flatpack, factory) || flatpack.Entity is not { } machine
+                    || !proto.TryIndex(machine, out var packed))
+                    return;
+
+                if (packed.TryGetComponent<MachineComponent>(out var parts, factory) && parts.Board is { } board)
+                    sold.Add(board.Id);
+                if (packed.TryGetComponent<ComputerComponent>(out var computer, factory) && computer.BoardPrototype is { } computerBoard)
+                    sold.Add(computerBoard);
+            }
+
+            var vendors = new HashSet<string>();
             foreach (var inventory in proto.EnumeratePrototypes<VendingMachineInventoryPrototype>())
             {
                 foreach (var (item, amount) in inventory.StartingInventory)
                 {
-                    if (amount < 1000000 || !proto.TryIndex<EntityPrototype>(item, out var entity))
-                        continue;
-
-                    sold.Add(item);
-                    // The board of the machine or computer in a flatpack is what a technology would unlock.
-                    if (!entity.TryGetComponent<FlatpackComponent>(out var flatpack, factory) || flatpack.Entity is not { } machine
-                        || !proto.TryIndex(machine, out var packed))
-                        continue;
-
-                    if (packed.TryGetComponent<MachineComponent>(out var parts, factory) && parts.Board is { } board)
-                        sold.Add(board.Id);
-                    if (packed.TryGetComponent<ComputerComponent>(out var computer, factory) && computer.BoardPrototype is { } computerBoard)
-                        sold.Add(computerBoard);
+                    if (amount >= 1000000)
+                        Add(vendors, item);
                 }
             }
 
-            bool Sells(ProtoId<TechnologyPrototype> tech)
+            var cargo = new HashSet<string>();
+            foreach (var product in proto.EnumeratePrototypes<CargoProductPrototype>())
             {
-                return proto.Index(tech).RecipeUnlocks.Any(recipe => proto.Index(recipe).Result is { } result && sold.Contains(result.Id));
+                Add(cargo, product.Product.Id);
+                if (!proto.TryIndex(product.Product, out var crate))
+                    continue;
+
+                if (crate.TryGetComponent<StorageFillComponent>(out var fill, factory))
+                {
+                    var contents = fill.Contents;
+                    foreach (var entry in contents)
+                    {
+                        if (entry.PrototypeId is { } held)
+                            Add(cargo, held.Id);
+                    }
+                }
+
+                if (!crate.TryGetComponent<EntityTableContainerFillComponent>(out var tables, factory))
+                    continue;
+
+                var containers = tables.Containers;
+                foreach (var table in containers.Values)
+                {
+                    foreach (var (held, _) in table.ListSpawns(pair.Server.EntMan, proto, new EntityTableContext()))
+                    {
+                        Add(cargo, held.Id);
+                    }
+                }
             }
 
-            Assert.That(Sells("MaterialSilo"), Is.True, "Test setup: the vendor's material silo was not found.");
-            Assert.That(proto.EnumeratePrototypes<WGBlueprintPatternPrototype>().Where(p => p.Technology is { } tech && Sells(tech)).Select(p => p.ID), Is.Empty,
-                "Hunted technologies a vendor sells without limit; add them to BOUGHT in the generator.");
+            IEnumerable<string> Makes(ProtoId<TechnologyPrototype> tech)
+            {
+                return proto.Index(tech).RecipeUnlocks.Select(recipe => proto.Index(recipe).Result).Where(result => result != null).Select(result => result!.Value.Id);
+            }
+
+            Assert.That(Makes("MaterialSilo").Any(vendors.Contains), Is.True, "Test setup: the vendor's material silo was not found.");
+            Assert.That(Makes("HighEndSurgery").Any(cargo.Contains), Is.True, "Test setup: cargo's autodoc programs were not found.");
+            var hunted = proto.EnumeratePrototypes<WGBlueprintPatternPrototype>().Where(p => p.Technology != null)
+                .SelectMany(p => Makes(p.Technology!.Value)).ToHashSet();
+            Assert.Multiple(() =>
+            {
+                Assert.That(hunted.Where(vendors.Contains), Is.Empty, "Hunted items a vendor sells without limit; add their technology to BOUGHT in the generator.");
+                Assert.That(hunted.Where(cargo.Contains), Is.EquivalentTo(SoldByCargoToo.Keys), "Hunted items cargo sells: add their technology to BOUGHT in the generator, or accept them above with a reason.");
+            });
         });
         await pair.CleanReturnAsync();
     }
@@ -164,6 +218,21 @@ public sealed class WGBlueprintNumbersTest
             var common = ordinary!.SupportedDisciplines;
             var used = proto.EnumeratePrototypes<TechnologyPrototype>().Select(t => t.Discipline.Id).Distinct().Where(id => !common.Contains(id));
             Assert.That(used, Is.EquivalentTo(WGBlueprintSystem.DisciplineFactions.Keys));
+            Assert.That(WGBlueprintSystem.FactionAccess.Keys, Is.EquivalentTo(WGBlueprintSystem.DisciplineFactions.Values.Distinct()), "A faction without an access can never spend its points.");
+            Assert.That(WGBlueprintSystem.FactionAccess.Values.Where(level => !proto.HasIndex(level)), Is.Empty);
+
+            // Everybody a faction arms holds its access. Its civilian arm is a company of its own and doesn't.
+            var without = new List<string>();
+            foreach (var job in proto.EnumeratePrototypes<JobPrototype>())
+            {
+                if (!WGBlueprintSystem.FactionAccess.TryGetValue(job.AssignedCompany.Id, out var level))
+                    continue;
+
+                if (!job.Access.Contains(level) && !job.AccessGroups.Any(group => proto.Index(group).Tags.Contains(level)))
+                    without.Add(job.ID);
+            }
+
+            Assert.That(without, Is.Empty, "Faction jobs that can't use their own station's R&D consoles.");
             Assert.That(WGBlueprintSystem.DisciplineFactions.Values.Where(faction => !proto.HasIndex<CompanyPrototype>(faction)), Is.Empty);
             Assert.That(WGBlueprintSystem.DisciplineFactions.Values.Where(faction => WGCompanyFamily.Of(faction) != faction), Is.Empty);
         });

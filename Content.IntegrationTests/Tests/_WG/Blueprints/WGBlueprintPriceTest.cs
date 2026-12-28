@@ -3,16 +3,20 @@ using System.Linq;
 using Content.Server._WG.Blueprints;
 using Content.Server.Anomaly;
 using Content.Server.Anomaly.Components;
+using Content.Server.GameTicking;
 using Content.Server.Power.Components;
 using Content.Server.Research.Systems;
 using Content.Shared._Mono.Company;
 using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._WG.Blueprints;
 using Content.Shared.Anomaly.Components;
+using Content.Shared.CCVar;
 using Content.Shared.Research.Components;
 using Content.Shared.Research.Prototypes;
 using Content.Shared.Salvage;
+using Robust.Shared.Enums;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
 using Robust.Shared.Maths;
 
 namespace Content.IntegrationTests.Tests._WG.Blueprints;
@@ -126,10 +130,9 @@ public sealed class WGBlueprintPriceTest
             Assert.That(blueprints.CrewOf(ship.Server), Is.Null, "An ordinary ship's server has a faction.");
             Assert.That(blueprints.Price(ship.Server, parts), Is.EqualTo(PartsCost));
 
-            var faction = entMan.SpawnAttachedTo("ResearchAndDevelopmentServerTSFMC", ship.At(4.5f));
-            research.RegisterClient(ship.Console, faction);
-            ship.Server = faction;
-            var body = entMan.SpawnAttachedTo("MobHuman", ship.At(2.5f));
+            scene.GiveServer(ship, "ResearchAndDevelopmentServerTSFMC");
+            var faction = ship.Server;
+            var body = scene.Somebody(ship, 2.5f, "Tsfmc");
             entMan.EnsureComponent<CompanyComponent>(body).CompanyName = "TSFCivilian";
             server.PlayerMan.SetAttachedEntity(pair.Player!, body);
 
@@ -145,7 +148,7 @@ public sealed class WGBlueprintPriceTest
             // Points pay all of a Lost fee, and half of it is all there is to pay.
             scene.Cfg.SetCVar(WGBlueprintCVars.FeeLost, 400);
             research.ModifyServerPoints(faction, 1000 - scene.Points(ship));
-            var hunt = scene.Locate(ship, ["WGPatternMirrorShield"]);
+            var hunt = scene.Locate(ship, ["WGPatternMirrorShield"], body);
             Assert.That(hunt.CrewShare, Is.EqualTo(0.5f));
             Assert.That(scene.Points(ship), Is.EqualTo(800), "A small faction doesn't pay half the fee.");
             blueprints.Abandon(faction);
@@ -153,8 +156,144 @@ public sealed class WGBlueprintPriceTest
             scene.Cfg.SetCVar(WGBlueprintCVars.CrewSmall, 0);
             scene.Cfg.SetCVar(WGBlueprintCVars.CrewFull, 1);
             Assert.That(blueprints.Price(faction, parts), Is.EqualTo(PartsCost), "A full crew pays less.");
-            scene.Locate(ship, ["WGPatternMirrorShield"]);
+            scene.Locate(ship, ["WGPatternMirrorShield"], body);
             Assert.That(scene.Points(ship), Is.EqualTo(400));
+        });
+
+        await scene.CleanUp();
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// The server USSP and Viper share counts the members of both, and nobody else's. A count is forgotten once it is older than
+    /// the setting says.
+    /// </summary>
+    [Test]
+    public async Task UsspAndViperAreOneCrewAndCountsExpire()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var players = await server.AddDummySessions(4);
+        // They join a few ticks after they connect.
+        await pair.RunTicksSync(10);
+        WGBlueprintScene scene = default!;
+
+        await server.WaitAssertion(() =>
+        {
+            scene = new WGBlueprintScene(pair, 1, Site);
+            var ship = scene.Ships[0];
+            scene.GiveServer(ship, "ResearchAndDevelopmentServerUssp");
+            var companies = new[] { "USSP", "USSP", "TheViperGroup", "TSF" };
+            for (var i = 0; i < players.Length; i++)
+            {
+                var body = scene.Somebody(ship, 2.5f);
+                entMan.EnsureComponent<CompanyComponent>(body).CompanyName = companies[i];
+                server.PlayerMan.SetStatus(players[i], SessionStatus.InGame);
+                server.PlayerMan.SetAttachedEntity(players[i], body);
+            }
+
+            scene.Blueprints.CountCrews();
+            Assert.That(scene.Blueprints.CrewOf(ship.Server), Is.EqualTo(3));
+
+            foreach (var player in players)
+            {
+                server.PlayerMan.SetAttachedEntity(player, null);
+            }
+
+            scene.Blueprints.CountCrews();
+            Assert.That(scene.Blueprints.CrewOf(ship.Server), Is.EqualTo(3), "The crew is forgotten at once.");
+            // Less than a tick, instead of half an hour of ticks.
+            scene.Cfg.SetCVar(WGBlueprintCVars.CrewMinutes, 0.0001f);
+        });
+
+        await pair.RunTicksSync(5);
+        await server.WaitAssertion(() =>
+        {
+            scene.Blueprints.CountCrews();
+            Assert.That(scene.Blueprints.CrewOf(scene.Ships[0].Server), Is.Zero, "An old count never expires.");
+        });
+
+        await scene.CleanUp();
+        await server.RemoveAllDummySessions();
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A new round forgets who bought what, who was online and what was tallied.</summary>
+    [Test]
+    public async Task ANewRoundStartsWithFullPrices()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { DummyTicker = false, Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var parts = server.ProtoMan.Index<TechnologyPrototype>(Parts);
+        WGBlueprintScene scene = default!;
+
+        bool Tallied() => server.System<WGBlueprintTallySystem>().Lines().Any(line => line.Contains(Parts + " 1"));
+
+        await server.WaitAssertion(() =>
+        {
+            scene = new WGBlueprintScene(pair, 2, Site);
+            var (buyer, faction) = (scene.Ships[0], scene.Ships[1]);
+            server.System<ResearchSystem>().ModifyServerPoints(buyer.Server, PartsCost - scene.Points(buyer));
+            Assert.That(scene.Blueprints.TryBuy(buyer.Console, buyer.Console, Parts, PartsCost, out var error), Is.True, error);
+            Assert.That(scene.Blueprints.Price(faction.Server, parts), Is.LessThan(PartsCost));
+            Assert.That(Tallied(), Is.True);
+
+            scene.GiveServer(faction, "ResearchAndDevelopmentServerTSFMC");
+            var body = scene.Somebody(faction, 2.5f);
+            entMan.EnsureComponent<CompanyComponent>(body).CompanyName = "TSF";
+            server.PlayerMan.SetAttachedEntity(pair.Player!, body);
+            scene.Blueprints.CountCrews();
+            Assert.That(scene.Blueprints.CrewOf(faction.Server), Is.EqualTo(1));
+
+            // Hunts stay on without this scene's world, and nobody is put into the new round.
+            scene.Cfg.SetCVar(WGBlueprintCVars.SpaceSites, 1);
+            scene.Cfg.SetCVar(WGBlueprintCVars.SpaceOnly, true);
+            server.CfgMan.SetCVar(CCVars.GameLobbyEnabled, true);
+            server.System<GameTicker>().RestartRound();
+        });
+        await pair.RunTicksSync(10);
+
+        await server.WaitAssertion(() =>
+        {
+            var blueprints = server.System<WGBlueprintSystem>();
+            Assert.That(server.System<ResearchSystem>().WGHunting, Is.True, "Test setup: hunts are off.");
+            server.System<SharedMapSystem>().CreateMap(out var map);
+            var ordinary = entMan.Spawn("ResearchAndDevelopmentServer", new MapCoordinates(0f, 0f, map));
+            var faction = entMan.Spawn("ResearchAndDevelopmentServerTSFMC", new MapCoordinates(5f, 0f, map));
+            Assert.That(blueprints.Price(ordinary, parts), Is.EqualTo(PartsCost), "Last round's buyers make technology cheaper.");
+            Assert.That(blueprints.CrewOf(faction), Is.Zero, "Last round's crew is still counted.");
+            Assert.That(Tallied(), Is.False, "Last round's purchases are still in the tally.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A second server, or a rebuilt one, is the same ship: it makes nothing cheaper for the first and is no other ship in the tally.</summary>
+    [Test]
+    public async Task ASecondServerIsNoOtherShip()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        WGBlueprintScene scene = default!;
+
+        await server.WaitAssertion(() =>
+        {
+            scene = new WGBlueprintScene(pair, 1, Site);
+            var ship = scene.Ships[0];
+            var tally = server.System<WGBlueprintTallySystem>();
+            var before = tally.Ships;
+            for (var i = 0; i < 2; i++)
+            {
+                if (i == 1)
+                    scene.GiveServer(ship, "ResearchAndDevelopmentServer");
+                server.System<ResearchSystem>().ModifyServerPoints(ship.Server, PartsCost - scene.Points(ship));
+                Assert.That(scene.Blueprints.TryBuy(ship.Console, ship.Console, Parts, PartsCost, out var error), Is.True, error);
+                Assert.That(scene.Points(ship), Is.Zero, "A ship gets a cut for its own purchase.");
+            }
+
+            Assert.That(tally.Ships, Is.EqualTo(before + 1), "A second server counts as another ship.");
         });
 
         await scene.CleanUp();

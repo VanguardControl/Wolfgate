@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Content.Server._Mono.Research.PointDiskPrinter.Components;
 using Content.Server._NF.GameRule;
 using Content.Server._WG.Blueprints;
 using Content.Server.Research.Components;
@@ -25,9 +26,14 @@ public sealed class FactionResearchTest
     /// <summary>What a faction station's own data farm pays a second.</summary>
     private const int StationPointsPerSecond = 35;
 
+    /// <summary>The same on the maps of a Hyperwar round with hunts off.</summary>
+    private const int HyperwarPointsPerSecond = 600;
+
     [TestCase("HeliosFortress", 2, "PDV")]
+    [TestCase("HeliosFortressHyperwar", 2, "PDV")]
     [TestCase("Hokkaido", 1, "Mieyo")]
     [TestCase("TSFMCHalcyon", 4, "Tsfmc")]
+    [TestCase("TSFMCHalcyonHyperwar", 4, "Tsfmc")]
     [TestCase("USSPCamelot", 5, "USSP", "Viper")]
     [TestCase("WGAsfLantern", 1, "WGAsf")]
     public async Task FactionStationsEarnTheSame(string poi, int consoles, params string[] access)
@@ -72,7 +78,7 @@ public sealed class FactionResearchTest
                 server.CfgMan.SetCVar(WGBlueprintCVars.Enabled, false);
                 var rate = research.GetPointsPerSecond(uid, comp);
                 server.CfgMan.SetCVar(WGBlueprintCVars.Enabled, true);
-                Assert.That(rate, Is.EqualTo(StationPointsPerSecond),
+                Assert.That(rate, Is.EqualTo(poi.EndsWith("Hyperwar") ? HyperwarPointsPerSecond : StationPointsPerSecond),
                     $"{entities.ToPrettyString(uid)} on {poi} has a different data farm from the other factions.");
             }
 
@@ -96,6 +102,18 @@ public sealed class FactionResearchTest
             }
 
             Assert.That(found, Is.EqualTo(consoles), $"{poi} has another number of R&D consoles.");
+
+            // A disk terminal prints the points for whoever may spend them.
+            var terminalQuery = entities.EntityQueryEnumerator<PointDiskConsoleComponent, TransformComponent>();
+            while (terminalQuery.MoveNext(out var uid, out _, out var xform))
+            {
+                if (xform.GridUid != grid)
+                    continue;
+
+                Assert.That(entities.TryGetComponent(uid, out AccessReaderComponent reader), Is.True, $"{entities.ToPrettyString(uid)} on {poi} has no access set.");
+                var lists = reader.AccessLists;
+                Assert.That(lists.SelectMany(list => list).Select(level => level.Id), Is.EquivalentTo(access));
+            }
             maps.DeleteMap(mapId);
             server.CfgMan.SetCVar(WGBlueprintCVars.SpaceOnly, WGBlueprintCVars.SpaceOnly.DefaultValue);
         });
