@@ -561,6 +561,55 @@ public sealed class WGWithinReachWindowTest : WGReachTestBase
         });
     }
 
+    /// <summary>The buttons of a row leave its picture free, at both sizes, in the list and on the smallest tile.</summary>
+    [Test]
+    public async Task ButtonsLeaveThePictureFree([Values] bool tile, [Values(1f, 1.25f)] float size)
+    {
+        var item = await Spawn(Item, 0.4f);
+        await RunTicks(5);
+        var scale = Config.GetCVar(CVars.DisplayUIScale);
+        WGReachRowControl? control = null;
+        try
+        {
+            foreach (var count in new[] { 341, WGReachRequestEvent.MaxItems + 1 })
+            {
+                await Client.WaitPost(() =>
+                {
+                    Config.SetCVar(CVars.DisplayUIScale, size);
+                    control?.Orphan();
+                    var row = new WGReachRow(new WGReachKey("thing", "", 0), WGItemKinds.Other) { Shown = ToClient(item) };
+                    row.Items.AddRange(Enumerable.Range(1, count).Select(id => new EntityUid(id)));
+                    control = new WGReachRowControl(new WGReachList(), tile)
+                    {
+                        SetSize = tile
+                            ? new System.Numerics.Vector2(WGReachList.TileWidth, WGReachList.TileHeight)
+                            : new System.Numerics.Vector2(260, WGReachList.RowHeight),
+                    };
+                    control.Display(row, "Bag");
+                    UiMan.WindowRoot.AddChild(control);
+                });
+                await WaitFor(Client, () => control!.IsArrangeValid && control.Width > 0, "the row to be laid out");
+                await Client.WaitAssertion(() =>
+                {
+                    var picture = Descendants(control!).OfType<SpriteView>().Single().GlobalRect;
+                    foreach (var button in Descendants(control!).OfType<Button>().Where(button => button.VisibleInTree))
+                    {
+                        Assert.That(button.Width, Is.GreaterThan(0), $"{button.Text} has no size.");
+                        Assert.That(Overlap(button.GlobalRect, picture), Is.False, $"{button.Text} at {button.GlobalRect} covers the picture at {picture}.");
+                    }
+                });
+            }
+        }
+        finally
+        {
+            await Client.WaitPost(() =>
+            {
+                control?.Orphan();
+                Config.SetCVar(CVars.DisplayUIScale, scale);
+            });
+        }
+    }
+
     /// <summary>Of a pile of 300 different things only the rows in view are made. Says how long opening it took.</summary>
     [Test]
     public async Task BigPileDrawsOnlyWhatIsInView()

@@ -8,9 +8,9 @@ namespace Content.Client._WG.WithinReach.UI;
 /// <summary>A list or a grid of tiles in which only the rows in view exist, however long it is.</summary>
 public sealed class WGReachList : Control
 {
-    private const float RowHeight = 32f;
-    private const float TileWidth = 76f;
-    private const float TileHeight = 74f;
+    public const float RowHeight = 32f;
+    public const float TileWidth = 76f;
+    public const float TileHeight = 74f;
     private const float TileGap = 4f;
     private const float ScrollStep = 64f;
 
