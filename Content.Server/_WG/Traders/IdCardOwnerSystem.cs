@@ -1,9 +1,11 @@
 using Content.Shared._Mono.Shipyard;
 using Content.Shared._NF.Shipyard.Components;
+using Content.Shared._WG.Shipyard;
 using Content.Shared._WG.Traders;
 using Content.Shared.Access.Components;
 using Content.Shared.Access.Systems;
 using Content.Shared.GameTicking;
+using Robust.Shared.Network;
 using Robust.Shared.Player;
 
 namespace Content.Server._WG.Traders;
@@ -63,6 +65,22 @@ public sealed partial class IdCardOwnerSystem : EntitySystem
         var owner = EnsureComp<IdCardOwnerComponent>(idCard);
         owner.UserId = actor.PlayerSession.UserId;
         owner.CharacterName = Name(mob);
+    }
+
+    /// <summary>
+    /// The ID cards issued to a character, wherever they are and whether or not the player is here. A ship's deed card isn't one.
+    /// </summary>
+    public List<EntityUid> IdsOf(NetUserId user, string character)
+    {
+        var cards = new List<EntityUid>();
+        var query = AllEntityQuery<IdCardOwnerComponent, IdCardComponent>();
+        while (query.MoveNext(out var uid, out var owner, out _))
+        {
+            if (owner.UserId == user && owner.CharacterName == character && !HasComp<WGShipDeedCardComponent>(uid) && !TerminatingOrDeleted(uid))
+                cards.Add(uid);
+        }
+
+        return cards;
     }
 
     /// <summary>

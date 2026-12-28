@@ -138,15 +138,8 @@ public sealed partial class WGShipAdminSystem
             {
                 foreach (var old in revoked)
                 {
-                    // A deed card goes with its deed, so its owner's own ID is listed instead.
-                    if (HasComp<WGShipDeedCardComponent>(old))
-                    {
-                        if (TryComp<IdCardOwnerComponent>(old, out var stamp) && stamp.UserId != options.User
-                            && _player.TryGetSessionById(stamp.UserId, out var former) && former.AttachedEntity is { } formerBody)
-                            _shipAccess.TryAddPerson(access, formerBody, Loc.GetString("wg-ship-admin-label-previous-owner"));
-                    }
-                    else if (HasComp<IdCardComponent>(old))
-                        _shipAccess.TryAddCard(access, old, CardName(old), Loc.GetString("wg-ship-admin-label-previous-owner"));
+                    if (!KeepAsCrew(access, old, options.User))
+                        notes.Add(Loc.GetString("wg-ship-admin-note-previous-lost", ("name", CardName(old))));
                 }
             }
 
@@ -170,6 +163,38 @@ public sealed partial class WGShipAdminSystem
             ("to", ownerName));
         result = WithNotes(result, notes);
         return true;
+    }
+
+    /// <summary>
+    /// Puts whoever held the deed on the allow list: the ID it was on, or, as a deed card goes with its deed, the IDs issued
+    /// to that card's owner, wherever those are. False when no card of theirs can be listed.
+    /// </summary>
+    private bool KeepAsCrew(Entity<WGShipAccessComponent> access, EntityUid old, NetUserId newOwner)
+    {
+        // A voucher was never kept, and the new owner needs no place on the list.
+        if (!HasComp<IdCardComponent>(old) || _accessRules.IsDeedFor(old, access.Owner))
+            return true;
+
+        var cards = new List<EntityUid> { old };
+        if (HasComp<WGShipDeedCardComponent>(old))
+        {
+            if (!TryComp<IdCardOwnerComponent>(old, out var stamp))
+                return false;
+
+            if (stamp.UserId == newOwner)
+                return true;
+
+            cards = _cardOwner.IdsOf(stamp.UserId, stamp.CharacterName);
+        }
+
+        var kept = false;
+        foreach (var card in cards)
+        {
+            kept |= _shipAccess.TryAddCard(access, card, CardName(card), Loc.GetString("wg-ship-admin-label-previous-owner"))
+                    || _accessRules.TryGetKey(card, out var key) && _accessRules.TryGetEntry(access.Comp, key, out _);
+        }
+
+        return kept;
     }
 
     /// <summary>Registers one more player's account as an owner. They keep the ship in any body; no deed is handed out.</summary>

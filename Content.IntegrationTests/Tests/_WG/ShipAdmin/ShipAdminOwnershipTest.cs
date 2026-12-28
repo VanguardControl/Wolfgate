@@ -26,9 +26,11 @@ using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._NF.Shipyard.Prototypes;
 using Content.Shared._WG.ShipAccess;
 using Content.Shared._WG.ShipAdmin;
+using Content.Shared._WG.Traders;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Shuttles.Components;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Localization;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
 
@@ -358,6 +360,65 @@ public sealed class ShipAdminOwnershipTest
             ship.Delete(entMan);
             if (!wasAdmin)
                 admins.DeAdmin(session);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// A former owner whose deed was on a deed card stays on as crew by their own ID, though they have left the game. When no
+    /// ID of theirs is left, the admin is told that they weren't kept.
+    /// </summary>
+    [Test]
+    public async Task DeedCardOwnerWhoLeftIsKeptByTheirId()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var ships = entMan.System<WGShipAdminSystem>();
+        var shipyard = entMan.System<ShipyardSystem>();
+        var map = await pair.CreateTestMap();
+        var session = server.PlayerMan.GetSessionById(pair.Client.Session!.UserId);
+        var gone = new NetUserId(Guid.NewGuid());
+        const string name = "Cy Reyes";
+
+        await server.WaitAssertion(() =>
+        {
+            var admins = server.ResolveDependency<IAdminManager>();
+            if (!admins.IsAdmin(session))
+                admins.PromoteHost(session);
+
+            var ship = SpawnOwnedShip(pair, map, session);
+            var comp = entMan.GetComponent<WGShipAccessComponent>(ship.Grid);
+            var order = new WGShipAdminTransferMessage(entMan.GetNetEntity(ship.Grid), session.UserId) { KeepPrevious = true, ClearAllowList = true };
+
+            void Stamp(EntityUid card)
+            {
+                var owner = entMan.EnsureComponent<IdCardOwnerComponent>(card);
+                owner.UserId = gone;
+                owner.CharacterName = name;
+            }
+
+            void HoldDeed()
+            {
+                shipyard.RevokeDeeds(ship.Grid);
+                var deedCard = entMan.SpawnAttachedTo("WGShipDeedCard", map.GridCoords);
+                Assert.That(shipyard.GrantDeed(ship.Grid, deedCard, name), Is.True);
+                Stamp(deedCard);
+            }
+
+            Stamp(ship.GuestCard);
+            HoldDeed();
+            server.PlayerMan.SetAttachedEntity(session, ship.Ben);
+            Assert.That(ships.Transfer(session, ship.Grid, order, out var result), Is.True, result);
+            Assert.That(entMan.System<WGShipAccessSystem>().TryGetKey(ship.GuestCard, out var key), Is.True);
+            Assert.That(comp.AllowList.Select(entry => entry.Key), Is.EquivalentTo(new[] { key }), "The former owner's own ID is listed.");
+
+            HoldDeed();
+            entMan.DeleteEntity(ship.GuestCard);
+            Assert.That(ships.Transfer(session, ship.Grid, order, out result), Is.True, result);
+            Assert.That(comp.AllowList, Is.Empty);
+            Assert.That(result, Does.Contain(Loc.GetString("wg-ship-admin-note-previous-lost", ("name", name))));
         });
 
         await pair.CleanReturnAsync();
