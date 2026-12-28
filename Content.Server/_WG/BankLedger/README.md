@@ -21,6 +21,14 @@ balance directly rather than through the bank, so `ServerPreferencesManager.Augm
 profile that carries it is saved. It also adds an admin log entry, so staff can see the purchase without server logs. V.NET transfers, which commit both sides at once,
 are recorded in `BankSystem.PayVipers`.
 
+**Cash from big sales** (`WGBankLedgerSystem.Cash.cs`): a chop shop's pay and the price of a Monolith Scion are printed as
+bills, which merge, split and change hands, so they are counted where they are printed and not followed. `RecordCash` adds
+the sum to the round's totals by source and puts a row under `ChopShop` or `Scion` in the ledger of whoever made the sale.
+That row has the amount 0, since nothing moved in the bank; its note starts with the sum and names the ship. The bills
+themselves still show as an ATM deposit (`Cash`) when somebody banks them, so the two must not be added up. It can't say who
+ended up with the bills, or whether they were lost or spent before a bank saw them. Rollback: nothing new to put back, as the
+rows hold no money and go with the character's ledger.
+
 No row is lost, doubled or given to another character:
 
 - Every row has its own time, to the microsecond (`WGBankLedgerSystem.Stamp`). It orders a ledger, decides which rows are
@@ -40,12 +48,12 @@ No row is lost, doubled or given to another character:
   unfiltered. Each view is written to the admin log.
 - `bankledger <player> [count] [slot]` (Admin) prints a character's newest rows (25 unless told otherwise, 200 at most) and
   their company's name, tag and balance; `companyledger` prints a company's rows. `economyreport` (Admin) prints the round
-  so far: money in and out by label, top gainers and losers, companies and alerts.
+  so far: money in and out by label, cash printed by source, top gainers and losers, companies and alerts.
 - **Fast-income alert:** staff with admin chat are alerted when one character takes in `wg.economy.alert_amount`
   credits (500,000) within `wg.economy.alert_minutes` (10), with the labels involved. Admin adjustments don't count.
-- **Round dump** (`WGEconomyDumpSystem`), off unless `wg.economy.dump_enabled` is set: every bank and company change of a round goes to
-  `data/wg_economy/round-<id>/` as `bank.jsonl` and `company.jsonl` (one JSON object per line, appended every 10 s),
-  with `meta.json` and, at round end, `summary.json`. A batch that can't be written is tried again, after its round too, and
+- **Round dump** (`WGEconomyDumpSystem`), on unless `wg.economy.dump_enabled` is cleared: every bank and company change of a round goes to
+  `data/wg_economy/round-<id>/` as `bank.jsonl` and `company.jsonl` (one JSON object per line, appended every 10 s), and
+  printed cash to `cash.jsonl`, with `meta.json` and, at round end, `summary.json`. A batch that can't be written is tried again, after its round too, and
   what a failed write left in the file is cut off first. Turning the dump off writes the rows recorded until then. `data/wg_economy/SCHEMA.md` describes every field for staff tools
   and agents. Players are a random id that lasts one round; `wg.economy.dump_names` (off) writes real usernames, user
   ids, character names and notes instead. `wg.economy.dump_rounds` (200) sets how many rounds are kept.

@@ -10,11 +10,11 @@ public static class WGEconomySchema
         # Wolfgate economy dumps (schema version {WGEconomyDumpSystem.SchemaVersion})
 
         One folder per round: `round-<id>/`, holding every change to a character's bank account and to a company's
-        account during that round. Money is in credits (spesos), whole numbers. Times are UTC, ISO 8601.
+        account during that round. Money is in thalers, whole numbers. Times are UTC, ISO 8601.
         `round_seconds` counts from the round's start. Files are UTF-8; field names are snake_case.
 
         Players are anonymous unless the server sets `wg.economy.dump_names`. While it is off, `username`, `character`,
-        `actor` and `note` are empty, and `user_id` is a random id that stands for one player within one round.
+        `actor`, `note` and `source` are empty, and `user_id` is a random id that stands for one player within one round.
 
         ## Files
 
@@ -28,9 +28,14 @@ public static class WGEconomySchema
         - `company.jsonl`: one JSON object per line, one line per change to a company account.
           - `time`, `round_seconds`, `round`, `company_id`, `company` (name)
           - `kind` (see below), `actor` (the character who did it), `note`, `amount`, `balance_after`
+        - `cash.jsonl`: one JSON object per line, one line per hull or Monolith Scion paid for in cash.
+          - `time`, `round_seconds`, `round`, `user_id` (null if nobody was behind the sale), `username`, `slot`, `character`
+          - `kind` (`ChopShop` or `Scion`), `source`: the ship or thing sold, `amount`: the thalers printed
+          The same money shows in `bank.jsonl` as `Cash` once somebody banks it, so don't add the two files up.
         - `summary.json` (written when the round ends):
           - `money_in` and `money_out` across all characters, and `net`;
           - `by_kind` and `company_by_kind`: `in`, `out`, `net` and `count` per kind;
+          - `cash_by_kind`: the same for cash printed at chop shops and for Scions, not part of `money_in`;
           - `top_gainers` and `top_losers`: characters by net change, with balance at their first and last change;
           - `companies`: per company, the same totals;
           - `alerts`: staff alerts raised for fast income.
@@ -44,7 +49,8 @@ public static class WGEconomySchema
         {string.Join(", ", Enum.GetNames<WGBankLedgerKind>())}
 
         `Deposit` and `Withdrawal` are changes no system labelled. `Admin` is a staff adjustment with the `bank`
-        command. `Company` moves money between a character and their company, so it also appears in `company.jsonl`.
+        command. `ChopShop` and `Scion` only appear in `cash.jsonl`: in the database their rows have the amount 0 and the
+        sum at the start of the note. `Company` moves money between a character and their company, so it also appears in `company.jsonl`.
 
         ## Company kinds
 

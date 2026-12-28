@@ -128,7 +128,11 @@ public sealed class WGBankLedgerWindow : PdaOsWindow
         detail.HorizontalExpand = true;
         detail.ClipText = true;
         row.AddChild(detail);
-        var change = Cell((amount > 0 ? "+" : string.Empty) + amount.ToString("N0", CultureInfo.CurrentCulture), 11,
+        // A sale paid in cash moves nothing here; its note says how much.
+        var moved = amount == 0
+            ? Loc.GetString("wg-bank-ledger-in-cash")
+            : (amount > 0 ? "+" : string.Empty) + amount.ToString("N0", CultureInfo.CurrentCulture);
+        var change = Cell(moved, 11,
             amount >= 0 ? PdaPalette.Good : PdaPalette.Bad, 80);
         change.Align = Label.AlignMode.Right;
         row.AddChild(change);

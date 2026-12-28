@@ -13,6 +13,7 @@ public sealed partial class WGDrydockSystem
 {
     private void InitializeChopShares()
     {
+        InitializeChopPay();
         SubscribeLocalEvent<GridSplitEvent>(OnShipSplit);
         SubscribeLocalEvent<WGChopShareComponent, EntityTerminatingEvent>(OnPieceLost);
         SubscribeLocalEvent<ShipSoldEvent>(OnChoppedShipSold);

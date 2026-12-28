@@ -156,6 +156,13 @@ public sealed partial class WGBankLedgerSystem : EntitySystem
             ?? (amount > 0 ? WGBankLedgerKind.Deposit : WGBankLedgerKind.Withdrawal, string.Empty);
         var write = new WGBankLedgerWrite(user, slot, time ?? Stamp(), kind, amount, balanceAfter, Storable(note));
         _dump.Personal(write);
+        Enqueue(write);
+    }
+
+    /// <summary>Queues a row for the database and shows it in a ledger already loaded.</summary>
+    private void Enqueue(WGBankLedgerWrite write)
+    {
+        var key = (write.UserId, write.Slot);
         if (DeletionOf(write) is { } deletion)
         {
             deletion.Held.Add(write);
@@ -163,7 +170,6 @@ public sealed partial class WGBankLedgerSystem : EntitySystem
         }
 
         _queue.Add(write);
-        var key = (user, slot);
         foreach (var reading in _readings)
         {
             if (reading.Character == key)

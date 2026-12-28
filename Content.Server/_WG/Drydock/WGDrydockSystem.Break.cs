@@ -160,7 +160,7 @@ public sealed partial class WGDrydockSystem
 
         if (TryComp<WGDrydockChopShopComponent>(console, out var chop))
         {
-            SetUpChopPay(chop, job, items);
+            SetUpChopPay(console, chop, job, items);
             if (IsLawfulProperty(chop, ship, actor))
                 PostBreakWarrant(console, chop, ship, actor);
         }
@@ -901,7 +901,7 @@ public sealed partial class WGDrydockSystem
     private void EndBreak(EntityUid console, WGDrydockConsoleComponent comp, WGDrydockJobComponent job, JobEnd end)
     {
         var yield = HasComp<WGDrydockChopShopComponent>(console)
-            ? Loc.GetString("drydock-chop-yield", ("cash", job.CashPaid))
+            ? Loc.GetString("drydock-chop-yield", ("cash", ChopPrinted(console)))
             : job.Yield.Count == 0 ? Loc.GetString("drydock-console-materials-none") : FormatMaterials(job.Yield);
         var message = end switch
         {
@@ -913,6 +913,7 @@ public sealed partial class WGDrydockSystem
             _ => Loc.GetString("drydock-console-break-aborted", ("yield", yield)),
         };
 
+        RemComp<WGChopPayComponent>(console);
         Notify(console, comp, job, message);
         _audio.PlayPvs(end == JobEnd.Finished ? comp.ConfirmSound : comp.DenySound, console);
     }

@@ -42,7 +42,7 @@ public sealed class ChopShopTest
     private const int HullSize = 4;
 
     /// <summary>Builds a mobile crane yard worked by a chop-shop console, with a 4x4 steel-walled hull in its berth.</summary>
-    private static (EntityUid Console, EntityUid Crane, EntityUid Ship) SetUpChopShop(TestPair pair, MapId map)
+    internal static (EntityUid Console, EntityUid Crane, EntityUid Ship) SetUpChopShop(TestPair pair, MapId map)
     {
         var em = pair.Server.EntMan;
         var yard = MobileDrydockTest.SpawnMobileYard(pair, map);
@@ -63,7 +63,7 @@ public sealed class ChopShopTest
     }
 
     /// <summary>Counts the thalers lying on a grid.</summary>
-    private static int ThalersOn(TestPair pair, EntityUid grid, out int stacks)
+    internal static int ThalersOn(TestPair pair, EntityUid grid, out int stacks)
     {
         var em = pair.Server.EntMan;
         var total = 0;

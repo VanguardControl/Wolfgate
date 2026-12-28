@@ -80,7 +80,7 @@ public sealed partial class WGDrydockSystem
     }
 
     /// <summary>Fixes a chop-shop break's payout when it starts, to be printed as its tiles come off.</summary>
-    private void SetUpChopPay(WGDrydockChopShopComponent chop, WGDrydockJobComponent job, List<WGDrydockWorkItem> items)
+    private void SetUpChopPay(EntityUid console, WGDrydockChopShopComponent chop, WGDrydockJobComponent job, List<WGDrydockWorkItem> items)
     {
         var hulk = EnsureComp<WGHulkComponent>(job.Ship);
         hulk.ChopTotal ??= ChopTotal(chop, job.Ship);
@@ -90,6 +90,8 @@ public sealed partial class WGDrydockSystem
         {
             job.CashWeight += item.WorkTime;
         }
+
+        StartChopPay(console, job);
     }
 
     /// <summary>
@@ -114,6 +116,9 @@ public sealed partial class WGDrydockSystem
         if (hulk != null)
             hulk.ChopPaid += amount;
         NoteChopPaid(job.Ship, amount);
+        amount = ChopBills(console, amount);
+        if (amount <= 0)
+            return;
 
         var drop = DropSpot(console);
 
