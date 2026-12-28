@@ -4,6 +4,7 @@ using Content.Server.Parallax;
 using Content.Server.Storage.Components;
 using Content.Shared._WG.BankLedger;
 using Content.Shared._WG.Blueprints;
+using Content.Shared.Access.Components;
 using Content.Shared.Database;
 using Content.Shared.Light.Components;
 using Content.Shared.Mobs.Components;
@@ -24,10 +25,23 @@ public sealed partial class WGBlueprintSystem
     private void OnLocate(Entity<WGBlueprintLocatorComponent> ent, ref WGBlueprintLocateMessage args)
     {
         var user = args.Actor;
+        if (!HasAccess(ent, user))
+            return;
+
         if (TryLocate(ent, user, args.Patterns, out var error))
             return;
 
         _popup.PopupEntity(Loc.GetString(error), ent, user, PopupType.MediumCaution);
+    }
+
+    /// <summary>Whether the user may spend the server's points here; a console with no access set lets anyone.</summary>
+    private bool HasAccess(EntityUid console, EntityUid user)
+    {
+        if (!TryComp<AccessReaderComponent>(console, out var access) || _access.IsAllowed(user, console, access))
+            return true;
+
+        _popup.PopupEntity(Loc.GetString("research-console-no-access-popup"), console, user, PopupType.MediumCaution);
+        return false;
     }
 
     /// <summary>Validates a request, takes the fee, claims a site and hides the shards; error is a loc id.</summary>
@@ -279,7 +293,7 @@ public sealed partial class WGBlueprintSystem
 
     private void OnAbandon(Entity<WGBlueprintLocatorComponent> ent, ref WGBlueprintAbandonMessage args)
     {
-        if (ent.Comp.Hunt == null)
+        if (ent.Comp.Hunt == null || !HasAccess(ent, args.Actor))
             return;
 
         Abandon(ent);

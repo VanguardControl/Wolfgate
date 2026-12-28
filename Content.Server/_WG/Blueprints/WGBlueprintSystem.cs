@@ -10,6 +10,7 @@ using Content.Server.Research.Systems;
 using Content.Server.Salvage;
 using Content.Server.Storage.EntitySystems;
 using Content.Shared._WG.Blueprints;
+using Content.Shared.Access.Systems;
 using Content.Shared.Database;
 using Content.Shared.DoAfter;
 using Content.Shared.Examine;
@@ -39,6 +40,7 @@ public sealed partial class WGBlueprintSystem : EntitySystem
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private IRobustRandom _random = default!;
+    [Dependency] private AccessReaderSystem _access = default!;
     [Dependency] private BankSystem _bank = default!;
     [Dependency] private BiomeSystem _biome = default!;
     [Dependency] private EntityStorageSystem _entityStorage = default!;
