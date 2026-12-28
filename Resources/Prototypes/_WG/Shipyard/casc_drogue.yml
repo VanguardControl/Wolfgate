@@ -30,7 +30,7 @@
   mapPath: /SharedMaps/_WG/Community/casc_drogue.yml
   minPlayers: 0
   stations:
-    WGCASCDrogue:
+    Drogue:
       stationProto: StandardFrontierVessel
       components:
       - type: StationNameSetup
