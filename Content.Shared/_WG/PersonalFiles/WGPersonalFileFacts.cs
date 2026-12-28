@@ -1,8 +1,10 @@
 using System.Linq;
+using Content.Shared._EinsteinEngines.Language;
 using Content.Shared._WG.Augments;
 using Content.Shared._WG.Biotype;
 using Content.Shared._WG.BloodChemistry;
 using Content.Shared._WG.InnateOrgans;
+using Content.Shared.Humanoid.Prototypes;
 using Content.Shared.Preferences;
 using Content.Shared.Traits;
 using Robust.Shared.Prototypes;
@@ -13,6 +15,9 @@ namespace Content.Shared._WG.PersonalFiles;
 public static class WGPersonalFileFacts
 {
     private static readonly ProtoId<TraitCategoryPrototype> Allergies = "WGAllergies";
+
+    /// <summary>What a synthetic body speaks besides the languages of its species.</summary>
+    private static readonly ProtoId<LanguagePrototype> MachineLanguage = "Machine";
 
     /// <summary>
     /// What is true of a character, by their profile. A fact without anything to it has a line that says so, but nobody is told that
@@ -96,6 +101,36 @@ public static class WGPersonalFileFacts
             return null;
 
         return new WGFileFactLine(fact, stated.Statement == WGFactStatement.False ? stated.Words : truth);
+    }
+
+    /// <summary>What a character speaks, by their species, body and traits. What a job teaches isn't in it.</summary>
+    /// <param name="spoken">What each species speaks. Only the server can read that from the prototypes.</param>
+    public static string Languages(HumanoidCharacterProfile profile, IReadOnlyDictionary<ProtoId<SpeciesPrototype>, List<ProtoId<LanguagePrototype>>> spoken, IPrototypeManager proto)
+    {
+        var languages = new List<ProtoId<LanguagePrototype>>();
+        if (spoken.TryGetValue(profile.Species, out var native))
+            languages.AddRange(native);
+
+        if (languages.Count > 0 && WGBiotypeGates.Effective(profile, proto) == WGBiotype.Synthetic)
+            languages.Add(MachineLanguage);
+
+        foreach (var id in profile.TraitPreferences)
+        {
+            if (!proto.TryIndex(id, out var trait))
+                continue;
+
+            languages.RemoveAll(language => trait.RemoveLanguagesSpoken?.Contains(language.Id) == true);
+            languages.AddRange((trait.LanguagesSpoken ?? new()).Select(language => new ProtoId<LanguagePrototype>(language)));
+        }
+
+        var names = new List<string>();
+        foreach (var id in languages.Distinct())
+        {
+            if (proto.TryIndex(id, out var language))
+                names.Add(language.Name);
+        }
+
+        return string.Join(", ", names);
     }
 
     private static string BloodType(HumanoidCharacterProfile profile, IPrototypeManager proto)

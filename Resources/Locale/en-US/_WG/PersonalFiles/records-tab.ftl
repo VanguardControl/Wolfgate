@@ -9,6 +9,9 @@ wg-file-tab-locked = Staff stopped you from writing files. Open an ahelp to ask 
 wg-file-tab-too-fast = The file wasn't saved, because you saved too often. Wait a minute and save again.
 wg-file-tab-failed = The server couldn't read or save the file. Try again in a moment.
 wg-file-tab-retry = Try Again
+wg-file-tab-import-kept = The import had nothing for these parts, so yours stayed: { $parts }.
+wg-file-tab-import-none = The import had no personal file, so yours stayed.
+wg-file-tab-import-failed = Your file couldn't be read, so the import left it alone. Import again in a moment.
 wg-file-tab-export-private = Put These Notes in an Export
 wg-file-tab-export-private-why = An exported character leaves them out, because players pass exports on.
 

@@ -1,3 +1,5 @@
+using Content.Shared._EinsteinEngines.Language;
+using Content.Shared.Humanoid.Prototypes;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization;
 
@@ -19,7 +21,7 @@ public sealed class WGPersonalFileEvent(
     bool locked,
     List<WGFileEntryView> entries,
     List<ProtoId<WGFileSidePrototype>> oldSides,
-    string languages) : EntityEventArgs
+    Dictionary<ProtoId<SpeciesPrototype>, List<ProtoId<LanguagePrototype>>> spoken) : EntityEventArgs
 {
     public readonly int Slot = slot;
     public readonly WGPersonalFileResult Result = result;
@@ -36,8 +38,8 @@ public sealed class WGPersonalFileEvent(
     /// <summary>The sides the character was filed with in earlier rounds. They keep their copies.</summary>
     public readonly List<ProtoId<WGFileSidePrototype>> OldSides = oldSides;
 
-    /// <summary>The languages of the character as it is saved. Only the server knows what a species speaks.</summary>
-    public readonly string Languages = languages;
+    /// <summary>What each species speaks, which only the server knows. The creator can change the species before anything is saved.</summary>
+    public readonly Dictionary<ProtoId<SpeciesPrototype>, List<ProtoId<LanguagePrototype>>> Spoken = spoken;
 }
 
 /// <summary>

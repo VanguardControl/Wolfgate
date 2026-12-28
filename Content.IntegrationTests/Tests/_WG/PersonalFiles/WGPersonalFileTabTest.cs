@@ -145,6 +145,123 @@ public sealed class WGPersonalFileTabTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>An import without a Private part leaves the notes, says so, and shows the languages of the new species.</summary>
+    [Test]
+    public async Task AnImportLeavesThePrivateNotes()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true, Dirty = true });
+        var client = pair.Client;
+        var (creator, tab) = await Open(pair);
+        var files = client.System<Content.Client._WG.PersonalFiles.WGPersonalFileSystem>();
+        await client.WaitPost(() => files.Save(Slot, "Ines Halloran",
+            new WGPersonalFileData { Texts = new() { [WGFileKind.Medical] = "old", [WGFileKind.Private] = "my notes" } }));
+        await Stored(pair, file => file.Texts.ContainsKey(WGFileKind.Private));
+
+        async Task Import(WGPersonalFileData? file, string species)
+        {
+            Task<(WGPersonalFileData? File, string? Notice)>? merging = null;
+            await client.WaitPost(() => merging = creator.MergeImportedFile(file));
+            await Until(pair, () => merging!.IsCompleted, "the saved file");
+            await client.WaitPost(() =>
+            {
+                creator.SetProfile(HumanoidCharacterProfile.DefaultWithSpecies(species).WithName("Ines Halloran"), Slot);
+                creator.ShowImportedFile(merging!.Result);
+            });
+            await Until(pair, () => tab.Prompts[0].VisibleInTree, "the imported file");
+        }
+
+        var before = Field(tab, "WGFileLanguages").Text;
+        await Import(new WGPersonalFileData { Texts = new() { [WGFileKind.Medical] = "new" } }, "Arachnid");
+        await client.WaitAssertion(() =>
+        {
+            Assert.That(creator.PersonalFileDraft!.Texts[WGFileKind.Medical], Is.EqualTo("new"));
+            Assert.That(creator.PersonalFileDraft.Texts[WGFileKind.Private], Is.EqualTo("my notes"), "The import emptied the private notes.");
+            Assert.That(tab.Notice, Does.Contain(WGFileNames.Part(WGFileKind.Private)), "Nothing says that the notes stayed.");
+            Assert.That(tab.Notice, Does.Not.Contain(WGFileNames.Part(WGFileKind.Medical)));
+            Assert.That(Field(tab, "WGFileLanguages").Text, Is.Not.EqualTo(before).And.Not.Empty, "The languages are those of the old species.");
+        });
+
+        // What wasn't saved yet survives an import without a file.
+        await Import(null, "Human");
+        await client.WaitAssertion(() =>
+        {
+            Assert.That(creator.PersonalFileDraft?.Texts.GetValueOrDefault(WGFileKind.Medical), Is.EqualTo("new"));
+            Assert.That(Field(tab, "WGFileLanguages").Text, Is.EqualTo(before));
+            creator.ResetToDefault();
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The box for the Private part is off again for the next character.</summary>
+    [Test]
+    public async Task TheExportBoxIsOffForTheNextCharacter()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true, Dirty = true });
+        var (creator, tab) = await Open(pair);
+        await pair.Client.WaitAssertion(() =>
+        {
+            Assert.That(creator.ExportPrivateNotes, Is.False);
+            tab.ExportPrivate = true;
+            Assert.That(creator.ExportPrivateNotes);
+            creator.SetProfile(HumanoidCharacterProfile.DefaultWithSpecies("Human"), Slot + 1);
+            Assert.That(creator.ExportPrivateNotes, Is.False);
+            Assert.That(tab.ExportPrivate, Is.False, "The box is still ticked.");
+            creator.ResetToDefault();
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A button leaves its group with the creator, so the tab keeps one lit by itself.</summary>
+    [Test]
+    public async Task OneButtonIsLitAfterTheCreatorWasClosed()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true, Dirty = true });
+        var client = pair.Client;
+        var (creator, tab) = await Open(pair);
+        async Task Reopen()
+        {
+            await client.WaitPost(() =>
+            {
+                var parent = tab.Parent!;
+                parent.RemoveChild(tab);
+                parent.AddChild(tab);
+            });
+            await pair.RunTicksSync(5);
+        }
+
+        await Reopen();
+        await client.WaitAssertion(() =>
+        {
+            foreach (var page in new[] { WGFilePage.Security, WGFilePage.Medical, WGFilePage.Medical })
+            {
+                WGButtonTestInput.Click(tab.Tabs[page]);
+                Assert.That(tab.Tabs.Where(entry => entry.Value.Pressed).Select(entry => entry.Key), Is.EqualTo(new[] { page }));
+            }
+        });
+
+        // The statements about the first fact, and then the readers of the preview.
+        await Reopen();
+        await client.WaitAssertion(() => ClickEach(new[] { WGFactStatement.LeftOut, WGFactStatement.OnFile }.Select(WGFileNames.Statement).ToArray()));
+        await client.WaitPost(() => tab.Open(WGFilePage.Preview));
+        await Reopen();
+        await client.WaitAssertion(() =>
+        {
+            ClickEach(Loc.GetString("wg-file-viewer-officer"), Loc.GetString("wg-file-viewer-stranger"));
+            creator.ResetToDefault();
+        });
+        await pair.CleanReturnAsync();
+
+        void ClickEach(params string[] texts)
+        {
+            foreach (var text in texts)
+            {
+                var button = Children(tab).OfType<Button>().First(shown => shown.VisibleInTree && shown.Text == text);
+                WGButtonTestInput.Click(button);
+                Assert.That(button.Parent!.Children.OfType<Button>().Where(other => other.Pressed), Is.EqualTo(new[] { button }), $"{text} isn't the only one lit.");
+            }
+        }
+    }
+
     /// <summary>What a reader sees on the preview is what the server sends that reader.</summary>
     [Test]
     public async Task ThePreviewIsWhatTheServerSends()

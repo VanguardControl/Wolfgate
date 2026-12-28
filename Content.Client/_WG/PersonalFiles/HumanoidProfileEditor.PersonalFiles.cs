@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Threading.Tasks;
 using Content.Client._WG.PersonalFiles;
 using Content.Client._WG.PersonalFiles.UI;
@@ -21,7 +22,14 @@ public sealed partial class HumanoidProfileEditor
     public WGPersonalFileData? PersonalFileDraft { get; private set; }
 
     /// <summary>Whether an export takes the Private part along. The player ticks it on the tab.</summary>
-    public bool ExportPrivateNotes { get; set; }
+    public bool ExportPrivateNotes
+    {
+        get => _personalFile.ExportPrivate;
+        set => _personalFile.ExportPrivate = value;
+    }
+
+    /// <summary>What an import left as it was, said above the file until another character is opened.</summary>
+    private string? _personalFileNotice;
 
     private WGPersonalFileSystem PersonalFiles => _entManager.System<WGPersonalFileSystem>();
 
@@ -30,7 +38,6 @@ public sealed partial class HumanoidProfileEditor
         _personalFile = new WGPersonalFileEditor();
         _personalFile.OnChanged += PersonalFileChanged;
         _personalFile.OnRetry += () => OpenPersonalFile(true);
-        _personalFile.OnExportPrivate += on => ExportPrivateNotes = on;
         PersonalFileTab.AddChild(_personalFile);
         TabContainer.SetTabTitle(PersonalFileTab.GetPositionInParent(), Loc.GetString("wg-file-tab"));
         TabContainer.OnTabChanged += _ => OpenPersonalFile();
@@ -43,11 +50,13 @@ public sealed partial class HumanoidProfileEditor
             files.Saved -= PersonalFileSaved;
     }
 
-    /// <summary>Lets go of the file of the character being left.</summary>
+    /// <summary>Lets go of the file of the character being left, and of what the player ticked for it.</summary>
     private void ForgetPersonalFile()
     {
         PersonalFileDraft = null;
         _personalFileSaved = null;
+        _personalFileNotice = null;
+        ExportPrivateNotes = false;
     }
 
     /// <summary>Shows the character's file if the tab is open, asking the server for it the first time.</summary>
@@ -61,7 +70,7 @@ public sealed partial class HumanoidProfileEditor
 
         if (_personalFileSaved is { } known)
         {
-            _personalFile.ShowFile(PersonalFileDraft ?? known.File!, character, known.OldSides, known.Languages, known.Locked);
+            ShowPersonalFile(known, character);
             return;
         }
 
@@ -80,7 +89,14 @@ public sealed partial class HumanoidProfileEditor
 
         _personalFileSaved = answer;
         TakeUnsaved(slot);
-        _personalFile.ShowFile(PersonalFileDraft ?? answer.File, current, answer.OldSides, answer.Languages, answer.Locked);
+        ShowPersonalFile(answer, current);
+    }
+
+    private void ShowPersonalFile(WGPersonalFileEvent saved, WGFileCharacter character)
+    {
+        _personalFile.ShowFile(PersonalFileDraft ?? saved.File!, character, saved.OldSides, saved.Spoken, saved.Locked);
+        if (_personalFileNotice != null && !saved.Locked)
+            _personalFile.ShowNotice(_personalFileNotice);
     }
 
     private WGFileCharacter? PersonalFileCharacter()
@@ -120,10 +136,46 @@ public sealed partial class HumanoidProfileEditor
         _personalFile.ShowNotice(WGPersonalFileEditor.Reason(ev.Result));
     }
 
-    /// <summary>Takes over the file that came with an import. An import without one leaves the saved file alone.</summary>
-    private void ImportPersonalFile(WGPersonalFileData? file)
+    /// <summary>
+    /// What an import makes of the character's file, and a line about what stays. An import replaces only what it has something on,
+    /// so the server is asked for the file first. Nothing changes before <see cref="ShowImportedFile"/>.
+    /// </summary>
+    public async Task<(WGPersonalFileData? File, string? Notice)> MergeImportedFile(WGPersonalFileData? imported)
     {
-        PersonalFileDraft = file;
+        if (CharacterSlot is not { } slot)
+            return (PersonalFileDraft, null);
+
+        TakeUnsaved(slot);
+        if (imported == null)
+            return (PersonalFileDraft, Loc.GetString("wg-file-tab-import-none"));
+
+        if (PersonalFileDraft == null)
+        {
+            var answer = await PersonalFiles.Ask(slot);
+            if (answer?.File == null)
+            {
+                return (PersonalFileDraft, answer?.Result is WGPersonalFileResult.Off or WGPersonalFileResult.NotStored
+                    ? null
+                    : Loc.GetString("wg-file-tab-import-failed"));
+            }
+
+            return Merge(imported, PersonalFileDraft ?? answer.File);
+        }
+
+        return Merge(imported, PersonalFileDraft);
+    }
+
+    private (WGPersonalFileData? File, string? Notice) Merge(WGPersonalFileData imported, WGPersonalFileData existing)
+    {
+        var merged = WGPersonalFileRules.Merge(imported, existing, _prototypeManager, out var kept);
+        var parts = kept.Select(WGFileNames.Part).ToList();
+        return (merged, parts.Count == 0 ? null : Loc.GetString("wg-file-tab-import-kept", ("parts", string.Join(", ", parts))));
+    }
+
+    /// <summary>Takes over what <see cref="MergeImportedFile"/> made, once the imported character is open.</summary>
+    public void ShowImportedFile((WGPersonalFileData? File, string? Notice) import)
+    {
+        (PersonalFileDraft, _personalFileNotice) = import;
         OpenPersonalFile();
     }
 

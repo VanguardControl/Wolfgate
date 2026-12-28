@@ -96,7 +96,7 @@ public sealed partial class WGPersonalFileSystem : EntitySystem
 
         // The answer can have overtaken a file that was only just sent.
         if (ev.File != null && _saving.TryGetValue(ev.Slot, out var sent))
-            ev = new WGPersonalFileEvent(ev.Slot, ev.Result, sent.Clone(), ev.Locked, ev.Entries, ev.OldSides, ev.Languages);
+            ev = new WGPersonalFileEvent(ev.Slot, ev.Result, sent.Clone(), ev.Locked, ev.Entries, ev.OldSides, ev.Spoken);
 
         asked.TrySetResult(ev);
     }

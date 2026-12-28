@@ -12,7 +12,6 @@ using Content.Server.GameTicking;
 using Content.Server.Preferences.Managers;
 using Content.Shared._Mono.Company;
 using Content.Shared._EinsteinEngines.Language;
-using Content.Shared._WG.Biotype;
 using Content.Shared._WG.PersonalFiles;
 using Content.Shared.Access.Systems;
 using Content.Shared.GameTicking;
@@ -53,7 +52,7 @@ public sealed partial class WGPersonalFileSystem : EntitySystem
     private readonly Dictionary<int, WGRoundFile> _files = new();
     private int _lastNumber;
 
-    private static readonly ProtoId<LanguagePrototype> MachineLanguage = "Machine";
+    private Dictionary<ProtoId<SpeciesPrototype>, List<ProtoId<LanguagePrototype>>>? _spoken;
 
     /// <summary>How often a file is asked for before it stays empty for the round.</summary>
     private const int LoadAttempts = 2;
@@ -64,7 +63,7 @@ public sealed partial class WGPersonalFileSystem : EntitySystem
         base.Initialize();
         SubscribeLocalEvent<PlayerSpawnCompleteEvent>(OnSpawned, after: new[] { typeof(CompanySystem), typeof(WGCompanySystem) });
         SubscribeLocalEvent<RoundEndedEvent>(_ => SaveUnsaved());
-        SubscribeLocalEvent<PrototypesReloadedEventArgs>(_ => _jobsByTitle = null);
+        SubscribeLocalEvent<PrototypesReloadedEventArgs>(_ => (_jobsByTitle, _spoken) = (null, null));
         SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => OnCleanup());
         Subs.CVar(_cfg, WGPersonalFileCVars.Enabled, enabled => _enabled = enabled, true);
         InitializeOwn();
@@ -115,7 +114,7 @@ public sealed partial class WGPersonalFileSystem : EntitySystem
             file.Home = side.ID;
 
         file.Subject = WGFileSubject.Of(args.Profile, file.Number, Name(args.Mob), Title(args.Mob, args.JobId, WGLobbyManifestSystem.IsCovert(company)),
-            file.Public.FiledWith, Languages(args.Profile), _proto);
+            file.Public.FiledWith, WGPersonalFileFacts.Languages(args.Profile, Spoken(), _proto), _proto);
 
         if (known)
         {
@@ -281,34 +280,20 @@ public sealed partial class WGPersonalFileSystem : EntitySystem
         }
     }
 
-    /// <summary>What a character speaks, by their species, body and traits. What a job teaches isn't in it.</summary>
-    private string Languages(HumanoidCharacterProfile profile)
+    /// <summary>What each species speaks, read from its body when first asked for.</summary>
+    private Dictionary<ProtoId<SpeciesPrototype>, List<ProtoId<LanguagePrototype>>> Spoken()
     {
-        var spoken = new List<ProtoId<LanguagePrototype>>();
-        if (_proto.TryIndex<SpeciesPrototype>(profile.Species, out var species) && _proto.TryIndex(species.Prototype, out var body)
-            && body.TryComp<LanguageKnowledgeComponent>(out var knowledge, _factory))
-            spoken.AddRange(knowledge.SpokenLanguages);
+        if (_spoken != null)
+            return _spoken;
 
-        if (spoken.Count > 0 && WGBiotypeGates.Effective(profile, _proto) == WGBiotype.Synthetic)
-            spoken.Add(MachineLanguage);
-
-        foreach (var id in profile.TraitPreferences)
+        _spoken = new Dictionary<ProtoId<SpeciesPrototype>, List<ProtoId<LanguagePrototype>>>();
+        foreach (var species in _proto.EnumeratePrototypes<SpeciesPrototype>())
         {
-            if (!_proto.TryIndex(id, out var trait))
-                continue;
-
-            spoken.RemoveAll(language => trait.RemoveLanguagesSpoken?.Contains(language.Id) == true);
-            spoken.AddRange((trait.LanguagesSpoken ?? new()).Select(language => new ProtoId<LanguagePrototype>(language)));
+            if (_proto.TryIndex(species.Prototype, out var body) && body.TryComp<LanguageKnowledgeComponent>(out var knowledge, _factory))
+                _spoken[species.ID] = new List<ProtoId<LanguagePrototype>>(knowledge.SpokenLanguages);
         }
 
-        var names = new List<string>();
-        foreach (var id in spoken.Distinct())
-        {
-            if (_proto.TryIndex(id, out var language))
-                names.Add(language.Name);
-        }
-
-        return string.Join(", ", names);
+        return _spoken;
     }
 
     /// <summary>A side's copy of a file, made if it has none.</summary>

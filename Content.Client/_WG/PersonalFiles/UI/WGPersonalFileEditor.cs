@@ -1,8 +1,10 @@
 using System.Linq;
 using System.Numerics;
 using Content.Client._WG.Stylesheets;
+using Content.Shared._EinsteinEngines.Language;
 using Content.Shared._WG.PersonalFiles;
 using Content.Shared._WG.Reckoning;
+using Content.Shared.Humanoid.Prototypes;
 using Content.Shared.Preferences;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
@@ -57,6 +59,7 @@ public sealed partial class WGPersonalFileEditor : BoxContainer
     private readonly BoxContainer _content = new() { Orientation = LayoutOrientation.Vertical, VerticalExpand = true, SeparationOverride = 8, Visible = false };
     private readonly Dictionary<WGFilePage, Button> _tabs = new();
     private readonly Dictionary<WGFilePage, BoxContainer> _pages = new();
+    private readonly Dictionary<Viewer, Button> _viewers = new();
     private readonly ScrollContainer _scroll;
     private readonly List<WGFilePromptField> _prompts = new();
     private readonly Dictionary<WGFileKind, WGFileTextBox> _texts = new();
@@ -73,6 +76,7 @@ public sealed partial class WGPersonalFileEditor : BoxContainer
 
     private WGFileCharacter? _character;
     private List<ProtoId<WGFileSidePrototype>> _oldSides = new();
+    private Dictionary<ProtoId<SpeciesPrototype>, List<ProtoId<LanguagePrototype>>> _spoken = new();
     private string _languages = string.Empty;
     private bool _editable = true;
     private Viewer _viewer = Viewer.Doctor;
@@ -89,8 +93,18 @@ public sealed partial class WGPersonalFileEditor : BoxContainer
     /// <summary>The player wants to try again after the file couldn't be read.</summary>
     public event Action? OnRetry;
 
-    /// <summary>The player ticked or cleared the box that puts the Private part in an export.</summary>
-    public event Action<bool>? OnExportPrivate;
+    /// <summary>Whether the box that puts the Private part in an export is ticked.</summary>
+    public bool ExportPrivate
+    {
+        get => _exportPrivate.Pressed;
+        set => _exportPrivate.Pressed = value;
+    }
+
+    /// <summary>The line above the pages, or null, for tests.</summary>
+    public string? Notice => _notice.Visible ? _notice.GetMessage() : null;
+
+    /// <summary>The button of each page, for tests.</summary>
+    public IReadOnlyDictionary<WGFilePage, Button> Tabs => _tabs;
 
     /// <summary>The records on the preview, for tests.</summary>
     public IEnumerable<WGFileRecordCard> PreviewRecords => _preview.Children.OfType<WGFileRecordCard>();
@@ -107,13 +121,11 @@ public sealed partial class WGPersonalFileEditor : BoxContainer
         VerticalExpand = true;
 
         _exportPrivate = new CheckBox { Text = Loc.GetString("wg-file-tab-export-private") };
-        _exportPrivate.OnToggled += args => OnExportPrivate?.Invoke(args.Pressed);
 
         _retry = new Button { Text = Loc.GetString("wg-file-tab-retry"), Visible = false, HorizontalAlignment = HAlignment.Left };
         _retry.OnPressed += _ => OnRetry?.Invoke();
 
         var tabs = new WrapContainer { SeparationOverride = 3, CrossSeparationOverride = 3, HorizontalExpand = true };
-        var group = new ButtonGroup();
         var pages = Stack(0);
         foreach (var page in new[] { WGFilePage.Personnel, WGFilePage.Medical, WGFilePage.Security, WGFilePage.Private, WGFilePage.WhoHasIt, WGFilePage.EmergencyCard, WGFilePage.Preview })
         {
@@ -121,7 +133,6 @@ public sealed partial class WGPersonalFileEditor : BoxContainer
             {
                 Text = Loc.GetString($"wg-file-page-{page.ToString().ToLowerInvariant()}"),
                 ToggleMode = true,
-                Group = group,
                 StyleClasses = { StyleWolfgate.StyleClassCreatorToggle },
             };
             button.OnPressed += _ => Open(page);
@@ -161,12 +172,13 @@ public sealed partial class WGPersonalFileEditor : BoxContainer
     }
 
     /// <summary>Shows a file to edit, or to read if staff stopped the player from writing.</summary>
-    public void ShowFile(WGPersonalFileData file, WGFileCharacter character, List<ProtoId<WGFileSidePrototype>> oldSides, string languages, bool locked)
+    public void ShowFile(WGPersonalFileData file, WGFileCharacter character, List<ProtoId<WGFileSidePrototype>> oldSides,
+        Dictionary<ProtoId<SpeciesPrototype>, List<ProtoId<LanguagePrototype>>> spoken, bool locked)
     {
         File = file.Clone();
         _filler.Clear();
         _oldSides = oldSides;
-        _languages = languages;
+        _spoken = spoken;
         _editable = !locked;
         foreach (var set in _editables)
         {
@@ -183,6 +195,7 @@ public sealed partial class WGPersonalFileEditor : BoxContainer
     public void ShowCharacter(WGFileCharacter character)
     {
         _character = character;
+        _languages = WGPersonalFileFacts.Languages(character.Profile, _spoken, _proto);
         Refresh();
     }
 
@@ -211,7 +224,7 @@ public sealed partial class WGPersonalFileEditor : BoxContainer
     public void Open(WGFilePage page)
     {
         Page = page;
-        _tabs[page].Pressed = true;
+        Light(_tabs, page);
         foreach (var (other, box) in _pages)
         {
             box.Visible = other == page;
@@ -225,6 +238,7 @@ public sealed partial class WGPersonalFileEditor : BoxContainer
     public void ReadAs(Viewer viewer)
     {
         _viewer = viewer;
+        Light(_viewers, viewer);
         ShowPreview();
     }
 
@@ -312,18 +326,17 @@ public sealed partial class WGPersonalFileEditor : BoxContainer
     private Control Viewers()
     {
         var row = new WrapContainer { SeparationOverride = 3, CrossSeparationOverride = 3 };
-        var group = new ButtonGroup();
         foreach (var viewer in new[] { Viewer.Stranger, Viewer.Doctor, Viewer.Officer, Viewer.OtherOfficer })
         {
             var button = new Button
             {
                 Text = Loc.GetString($"wg-file-viewer-{viewer.ToString().ToLowerInvariant()}"),
                 ToggleMode = true,
-                Group = group,
                 Pressed = viewer == _viewer,
                 StyleClasses = { StyleWolfgate.StyleClassCreatorToggle },
             };
             button.OnPressed += _ => ReadAs(viewer);
+            _viewers[viewer] = button;
             row.AddChild(button);
         }
 
@@ -422,24 +435,25 @@ public sealed partial class WGPersonalFileEditor : BoxContainer
         };
 
         var choices = new BoxContainer { Orientation = LayoutOrientation.Horizontal, SeparationOverride = 3 };
-        var group = new ButtonGroup();
+        var buttons = new Dictionary<WGFactStatement, Button>();
         foreach (var statement in new[] { WGFactStatement.OnFile, WGFactStatement.LeftOut, WGFactStatement.False })
         {
             var button = new Button
             {
                 Text = WGFileNames.Statement(statement),
                 ToggleMode = true,
-                Group = group,
                 Pressed = stated.Statement == statement,
                 Disabled = !_editable,
                 StyleClasses = { StyleWolfgate.StyleClassCreatorToggle },
             };
             button.OnPressed += _ =>
             {
+                Light(buttons, statement);
                 words.Visible = statement == WGFactStatement.False;
                 File.State(fact, statement, statement == WGFactStatement.False ? words.Text : string.Empty);
                 OnChanged?.Invoke();
             };
+            buttons[statement] = button;
             choices.AddChild(button);
         }
 
@@ -655,6 +669,18 @@ public sealed partial class WGPersonalFileEditor : BoxContainer
         };
         view.SetEntity(character.Doll);
         return view;
+    }
+
+    /// <summary>
+    /// Lights one button of a set. A <see cref="ButtonGroup"/> can't do it: a button leaves its group when the creator is closed, and
+    /// isn't in it when the creator is opened again.
+    /// </summary>
+    private static void Light<T>(Dictionary<T, Button> buttons, T chosen) where T : struct, Enum
+    {
+        foreach (var (choice, button) in buttons)
+        {
+            button.Pressed = EqualityComparer<T>.Default.Equals(choice, chosen);
+        }
     }
 
     private static WGFileKind? KindOf(WGFilePage page)

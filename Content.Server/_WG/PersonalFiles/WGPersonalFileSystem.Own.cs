@@ -129,7 +129,7 @@ public sealed partial class WGPersonalFileSystem
     {
         var user = session.UserId;
         if (Refusal(session, slot, _requests) is { } refusal)
-            return new WGPersonalFileEvent(slot, refusal, null, false, new(), new(), string.Empty);
+            return new WGPersonalFileEvent(slot, refusal, null, false, new(), new(), new());
 
         WGStoredPersonalFile? stored;
         try
@@ -139,7 +139,7 @@ public sealed partial class WGPersonalFileSystem
         catch (Exception e)
         {
             Log.Error($"Failed to read the personal file of {session.Name}, slot {slot}: {e}");
-            return new WGPersonalFileEvent(slot, WGPersonalFileResult.Failed, null, false, new(), new(), string.Empty);
+            return new WGPersonalFileEvent(slot, WGPersonalFileResult.Failed, null, false, new(), new(), new());
         }
 
         var running = RunningRound();
@@ -155,12 +155,8 @@ public sealed partial class WGPersonalFileSystem
         }
 
         var file = _waiting.GetValueOrDefault((user, slot))?.File ?? WGPersonalFileRows.FromRow(stored?.File);
-        var languages = _preferences.TryGetCachedPreferences(user, out var preferences)
-            && preferences.Characters.TryGetValue(slot, out var character) && character is HumanoidCharacterProfile profile
-                ? Languages(profile)
-                : string.Empty;
         return new WGPersonalFileEvent(slot, WGPersonalFileResult.Done, file, stored?.Locked ?? false, entries,
-            WGPersonalFileRows.FiledWith(stored?.File), languages);
+            WGPersonalFileRows.FiledWith(stored?.File), Spoken());
     }
 
     private void OnSave(WGPersonalFileSaveEvent ev, EntitySessionEventArgs args)

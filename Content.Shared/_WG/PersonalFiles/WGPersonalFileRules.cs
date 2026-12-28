@@ -156,6 +156,57 @@ public static class WGPersonalFileRules
         return found;
     }
 
+    /// <summary>
+    /// An imported file on top of the one a character has. Each part it has something in is replaced as a whole, and one it has
+    /// nothing in stays, as an export leaves out the Private part. The sides and the emergency card are always in an export.
+    /// </summary>
+    /// <param name="kept">The parts that stayed, of those that had something in them.</param>
+    public static WGPersonalFileData Merge(WGPersonalFileData imported, WGPersonalFileData existing, IPrototypeManager proto, out List<WGFileKind> kept)
+    {
+        var merged = imported.Clone();
+        kept = new List<WGFileKind>();
+        foreach (var kind in Kinds)
+        {
+            if (HasPart(imported, kind, proto) || !HasPart(existing, kind, proto))
+                continue;
+
+            kept.Add(kind);
+            if (existing.Texts.TryGetValue(kind, out var text))
+                merged.Texts[kind] = text;
+
+            foreach (var (prompt, answer) in existing.Answers)
+            {
+                if (IsIn(prompt, kind, proto))
+                    merged.Answers[prompt] = answer;
+            }
+
+            if (kind == WGFileKind.Medical)
+                merged.Facts = new(existing.Facts);
+        }
+
+        return merged;
+    }
+
+    /// <summary>Whether a file has anything in a part. What it says about the facts is in the medical one.</summary>
+    private static bool HasPart(WGPersonalFileData file, WGFileKind kind, IPrototypeManager proto)
+    {
+        if (file.Texts.ContainsKey(kind) || kind == WGFileKind.Medical && file.Facts.Count > 0)
+            return true;
+
+        foreach (var prompt in file.Answers.Keys)
+        {
+            if (IsIn(prompt, kind, proto))
+                return true;
+        }
+
+        return false;
+    }
+
+    private static bool IsIn(ProtoId<WGFilePromptPrototype> id, WGFileKind kind, IPrototypeManager proto)
+    {
+        return proto.TryIndex(id, out var prompt) && prompt.File == kind;
+    }
+
     private static WGFilePromptPrototype? Prompt(ProtoId<WGFilePromptPrototype> id, IPrototypeManager proto)
     {
         return WGLegacyPrototypeIds.Resolve(WGLegacyPrototypeIds.FilePrompts, id.Id) is { Length: > 0 } current

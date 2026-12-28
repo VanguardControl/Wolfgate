@@ -2823,13 +2823,20 @@ namespace Content.Client.Lobby.UI
             try
             {
                 var profile = _entManager.System<HumanoidAppearanceSystem>().FromStream(file, _playerManager.LocalSession!, out var personalFile); // WOLFGATE(PersonalFiles): the file comes along
+                // WOLFGATE(PersonalFiles) START: what the import has nothing on stays, so the saved file is read first
+                var importSlot = CharacterSlot;
+                var importedFile = await MergeImportedFile(personalFile);
+                if (Profile == null || CharacterSlot != importSlot)
+                    return;
+                // WOLFGATE END
+
                 var oldProfile = Profile;
                 profile = profile
                     .WithBankBalance(oldProfile.BankBalance) // Frontier: no free money (enforce import, don't care about import)
                     .WithPersistentData(oldProfile.Flags, oldProfile.Components, oldProfile.Items); // Mono: no becoming God either
                 profile = profile.WithAugmentsOf(oldProfile); // WOLFGATE(Augments): bought augments stay like the bank, or the import would sell them back
                 SetProfile(profile, CharacterSlot);
-                ImportPersonalFile(personalFile); // WOLFGATE(PersonalFiles)
+                ShowImportedFile(importedFile); // WOLFGATE(PersonalFiles)
 
                 // WOLFGATE(Augments) START: compare with the saved slot, as kept unsaved augment picks can equal the old profile
                 // IsDirty = !profile.MemberwiseEquals(oldProfile);

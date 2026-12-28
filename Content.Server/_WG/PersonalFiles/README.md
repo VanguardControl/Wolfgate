@@ -72,7 +72,8 @@ deletion through `CharacterWrite`. A file that overtakes its character's message
 Preview As builds its records with the code the server sends them with.
 
 **Export and import.** An export has the file in `personalFile`, beside the profile, without the Private part unless the player ticks a
-box, since players pass exports on. An import without a file leaves the saved one alone. Duplicate in the character list copies the file too.
+box, since players pass exports on. An import replaces the parts it has something in and leaves the others as they are
+(`WGPersonalFileRules.Merge`), and the tab names those. The sides and the emergency card come with every file. Duplicate in the character list copies the file too.
 
 **For staff.** The Files tab of the Player Panel (`WGPersonalFileSection`, needs Admin) shows every part, takes out a text or an entry, puts an entry back, locks
 the player's files and lists what happened to them. A lock is on the account (`wolfgate_personal_file_lock`), so it covers characters made
@@ -167,6 +168,7 @@ worth nothing in the game, and both go with the character. `wolfgate_personal_fi
   - it belongs to the character being left
   - after the doll, which is the photo on the preview
   - the file comes along
+  - what the import has nothing on stays, so the saved file is read first
   - the server is asked for the file only now
 - [`Content.Server.Database/Model.cs`](../../../Content.Server.Database/Model.cs)
   - what is on file about a character, and what others wrote in it

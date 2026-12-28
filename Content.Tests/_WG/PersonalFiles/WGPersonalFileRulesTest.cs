@@ -425,6 +425,36 @@ public sealed class WGPersonalFileRulesTest : ContentUnitTest
         Assert.That(WGPersonalFileChanges.Describe(after, after, _proto), Is.Empty);
     }
 
+    /// <summary>An import replaces the parts it has something in, and nothing else.</summary>
+    [Test]
+    public void AnImportLeavesWhatItHasNothingOn()
+    {
+        var imported = Full();
+        Assert.That(WGPersonalFileRules.TakePrivate(imported, _proto));
+        var existing = new WGPersonalFileData
+        {
+            Texts = new() { [WGFileKind.Medical] = "old", [WGFileKind.Security] = "charges", [WGFileKind.Private] = "notes" },
+            Answers = new() { ["WGTestFileSecret"] = "a secret", ["WGTestFileLanguages"] = "Gutter" },
+        };
+        var merged = WGPersonalFileRules.Merge(imported, existing, _proto, out var kept);
+        Assert.Multiple(() =>
+        {
+            Assert.That(kept, Is.EqualTo(new[] { WGFileKind.Security, WGFileKind.Private }));
+            Assert.That(merged.Texts[WGFileKind.Private], Is.EqualTo("notes"));
+            Assert.That(merged.Answers["WGTestFileSecret"], Is.EqualTo("a secret"));
+            Assert.That(merged.Texts[WGFileKind.Security], Is.EqualTo("charges"));
+            Assert.That(merged.Texts[WGFileKind.Medical], Is.EqualTo(imported.Texts[WGFileKind.Medical]));
+            Assert.That(merged.Answers.ContainsKey("WGTestFileLanguages"), Is.False, "A part is a mix of two files.");
+            Assert.That(merged.Sides, Is.EquivalentTo(imported.Sides));
+        });
+
+        // One with a Private part replaces it. One with nothing at all takes nothing away, the facts included.
+        Assert.That(WGPersonalFileRules.Merge(Full(), existing, _proto, out _).Texts[WGFileKind.Private], Is.EqualTo("It was me."));
+        var untouched = WGPersonalFileRules.Merge(new WGPersonalFileData(), Full(), _proto, out kept);
+        Assert.That(kept, Is.EqualTo(new[] { WGFileKind.Personnel, WGFileKind.Medical, WGFileKind.Private }));
+        Assert.That(untouched.Stated(WGFileFact.Augments), Is.EqualTo(new WGFactLine(WGFactStatement.False, "None")));
+    }
+
     [Test]
     public void ThePrivatePartCanBeTakenOutWhole()
     {
