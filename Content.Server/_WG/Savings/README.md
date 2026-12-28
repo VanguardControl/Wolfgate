@@ -38,6 +38,7 @@ and out of savings at an ATM, and pays interest on them each round.
 ### Server
 
 - [`Content.Server/_WG/Savings/BankSystem.Savings.cs`](BankSystem.Savings.cs)
+- [`Content.Server/_WG/Savings/MonoCoinsManager.Savings.cs`](MonoCoinsManager.Savings.cs)
 - [`Content.Server/_WG/Savings/NFAdventureRuleSystem.Savings.cs`](NFAdventureRuleSystem.Savings.cs)
 - [`Content.Server/_WG/Savings/WGSavingsSystem.cs`](WGSavingsSystem.cs)
 - [`Content.Server/_WG/Savings/WGSavingsSystem.StartingMoney.cs`](WGSavingsSystem.StartingMoney.cs)
@@ -45,6 +46,7 @@ and out of savings at an ATM, and pays interest on them each round.
 
 ### Shared
 
+- [`Content.Shared/_WG/Savings/SharedBankSystem.Savings.cs`](../../../Content.Shared/_WG/Savings/SharedBankSystem.Savings.cs)
 - [`Content.Shared/_WG/Savings/WGSavingsInterestPrototype.cs`](../../../Content.Shared/_WG/Savings/WGSavingsInterestPrototype.cs)
 - [`Content.Shared/_WG/Savings/WGSavingsTransferMessage.cs`](../../../Content.Shared/_WG/Savings/WGSavingsTransferMessage.cs)
 
@@ -69,9 +71,17 @@ and out of savings at an ATM, and pays interest on them each round.
 
 - [`Content.Client/_NF/Bank/BUI/BankATMMenuBoundUserInterface.cs`](../../../Content.Client/_NF/Bank/BUI/BankATMMenuBoundUserInterface.cs): bank and savings transfers
 - [`Content.Client/_NF/Bank/UI/BankATMMenu.xaml`](../../../Content.Client/_NF/Bank/UI/BankATMMenu.xaml): move money between the bank and savings
-- [`Content.Client/_NF/Bank/UI/BankATMMenu.xaml.cs`](../../../Content.Client/_NF/Bank/UI/BankATMMenu.xaml.cs): the savings transfer row
+- [`Content.Client/_NF/Bank/UI/BankATMMenu.xaml.cs`](../../../Content.Client/_NF/Bank/UI/BankATMMenu.xaml.cs)
+  - the savings transfer row
+  - the deposit preview needs the room left in savings
+  - what full savings can't take stays in the bank
 - [`Content.IntegrationTests/Tests/Lobby/CharacterCreationTest.cs`](../../../Content.IntegrationTests/Tests/Lobby/CharacterCreationTest.cs): the server marks a new character
-- [`Content.Server/_NF/Bank/BankSystem.cs`](../../_NF/Bank/BankSystem.cs): spend the bank before savings, which earn interest
+- [`Content.Server/_Mono/MonoCoins/CurrencyAddCommand.cs`](../../_Mono/MonoCoins/CurrencyAddCommand.cs): staff can give money back past the limit, and are told
+- [`Content.Server/_Mono/MonoCoins/CurrencyTransferCommand.cs`](../../_Mono/MonoCoins/CurrencyTransferCommand.cs): refuse a transfer the target's savings have no room for
+- [`Content.Server/_NF/Bank/BankSystem.cs`](../../_NF/Bank/BankSystem.cs)
+  - what full savings can't take stays in the bank, and savings are credited once the bank is
+  - a refused deposit must not credit savings
+  - spend the bank before savings, which earn interest
 - [`Content.Server/_NF/GameRule/NfAdventureRuleSystem.cs`](../../_NF/GameRule/NfAdventureRuleSystem.cs): money moved to savings is still the player's, not a loss
 - [`Content.Server/Preferences/Managers/ServerPreferencesManager.cs`](../../Preferences/Managers/ServerPreferencesManager.cs)
   - a new character is marked until it has been played
