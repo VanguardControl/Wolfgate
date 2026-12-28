@@ -35,6 +35,9 @@ is no longer sent; the client engine stays stock.
   heat in half-second steps (`SolutionHeaterSystem.NetTraffic`); decal chunk updates gather for 3 ticks before going
   out, and a player's chunks are worked out on those ticks or as they change map, body or camera
   (`DecalSystem.NetTraffic`).
+- **Decals** (`DecalSystem.Deltas`): a player who already has a decal chunk is sent only the decals that changed in it,
+  with the chunk's decal count and id sum. A client whose copy doesn't match asks for the whole chunk. A chunk new to
+  the player, split off with a grid or more than half changed goes whole.
 - **Broadcasts**: encounter markers, world-forming progress and faction counts go out on change, with the current
   state for players who join later; instrument notes and beam visuals only go to players near enough to have the
   entity.
