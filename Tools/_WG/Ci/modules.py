@@ -9,10 +9,11 @@ outside those files the lists show marked edits only.
 
     python Tools/_WG/Ci/modules.py --write            regenerate the docs, creating missing READMEs
     python Tools/_WG/Ci/modules.py --check            fail if the docs are stale or a rule is broken
+    python Tools/_WG/Ci/modules.py --find <words>     list the modules that match, to see what already exists
     python Tools/_WG/Ci/modules.py --pr-check <ref>   fail if an edit since <ref> to a licensed file has no marker
                                       --head <ref>    check that commit instead of HEAD (a snapshot of uncommitted work)
 
-Reports are cut to 20 lines per section; --all prints everything. Needs PyYAML (pip install pyyaml).
+Reports are cut to 20 lines per section; --all prints everything. Needs PyYAML (pip install pyyaml), except --find.
 """
 from __future__ import annotations
 
@@ -81,7 +82,7 @@ AREAS = (
 AREA_ORDER = [name for _, name in AREAS] + ["Other"]
 
 # Never scanned for markers: they describe the markers rather than carry them.
-NOT_SCANNED = {"AGENTS.md", "CLAUDE.md", "Wolfgate Guidelines.md"}
+NOT_SCANNED = {"AGENTS.md", "CLAUDE.md", "Wolfgate Guidelines.md", ".agents", ".claude"}
 # Changed files the pull request check ignores: generated files and the agent guidelines.
 PR_EXEMPT_PREFIXES = ("Resources/Changelog/", "Content.Server.Database/Migrations/")
 PR_EXEMPT_FILES = {"AGENTS.md", "CLAUDE.md", "Wolfgate Guidelines.md"}
@@ -129,6 +130,7 @@ COMMENT_LINE = re.compile(r"\s*(?://|#|/\*|\*|<!--|-->|SPDX-|$)")
 SPDX_ID = re.compile(r"[A-Za-z0-9.+-]+")
 
 REPORT_LIMIT = 20
+FIND_LIMIT = 8
 UNTRACKED_SCAN_LIMIT = 5 * 1024 * 1024
 # How far an XML marker's reason may run on past its line before the comment must close.
 XML_CONTINUATION_LIMIT = 20
@@ -640,7 +642,7 @@ class Modules:
             text = text.decode("utf-8", "replace").rstrip("\r").lstrip("\ufeff")
             lines.setdefault(path, []).append((int(number), text))
         for path in untracked:
-            if path in NOT_SCANNED:
+            if path in NOT_SCANNED or path.split("/", 1)[0] in NOT_SCANNED:
                 continue
             try:
                 full = REPO / path
@@ -913,19 +915,76 @@ class Modules:
         return grep.returncode == 0
 
 
+def module_readmes():
+    """Module name -> README path, read from the folders alone so that --find is quick."""
+    readmes = {}
+    for root in README_ROOTS:
+        for path in sorted((REPO / root).glob("*/README.md")):
+            readmes.setdefault(path.parent.name, path)
+    try:
+        import yaml
+    except ImportError:
+        return readmes  # Only the modules outside _WG are missing then.
+    external = (yaml.safe_load(read_text(CONFIG)) or {}).get("external") or {}
+    for name, spec in external.items():
+        if (REPO / spec["readme"]).is_file():
+            readmes.setdefault(name, REPO / spec["readme"])
+    return readmes
+
+
+def find(words, limit=FIND_LIMIT):
+    """(score, module, first sentence, README path) of the modules matching every word, best first. Falls back to
+    modules matching any word."""
+    # A plural finds its singular, and part of a word counts.
+    words = [w[:-1] if len(w) > 3 and w.endswith("s") and not w.endswith("ss") else w
+             for w in (word.lower() for text in words for word in text.split())]
+    every, some = [], []
+    for name, path in module_readmes().items():
+        text = path.read_text(encoding="utf-8", errors="replace")
+        overview = text.split(GEN_START, 1)[0]
+        paragraphs = [" ".join(p.split()) for p in re.split(r"\n\s*\n", overview)]
+        paragraphs = [p for p in paragraphs if p and not p.startswith("#")]
+        first = paragraphs[0] if paragraphs else ""
+        scores = []
+        for word in words:
+            # The name says most, then the opening paragraph, the rest of the overview, and the file list.
+            scores.append(8 * (word in name.lower()) + 4 * (word in first.lower())
+                          + min(3, overview.lower().count(word)) + (word in text.lower()))
+        if not any(scores):
+            continue
+        sentence = re.split(r"(?<=[.!?])\s", first)[0]
+        hit = (sum(scores), name, sentence, path.relative_to(REPO).as_posix())
+        (every if all(scores) else some).append(hit)
+    return sorted(every or some, key=lambda hit: (-hit[0], hit[1]))[:limit]
+
+
+def print_find(words):
+    hits = find(words)
+    for _, name, sentence, path in hits:
+        print(f"{name}: {sentence}\n    {path}")
+    if not hits:
+        print("No module matches.")
+    print("\nThis covers Wolfgate's modules only. Also grep the code and Resources/Locale for other names, and the fork "
+          "folders\n(_NF, _Mono, _DV, _CE, _Goobstation, ...) and Space Station 14 itself.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--write", action="store_true", help="regenerate the module READMEs and NONMODULAR.md")
     mode.add_argument("--check", action="store_true", help="fail if the docs are stale or a rule is broken")
+    mode.add_argument("--find", metavar="WORD", nargs="+", help="list the modules that match, best first")
     parser.add_argument("--pr-check", metavar="BASE",
                         help="fail if an edit since BASE to a Starlight or MPL-2.0 file has no marker")
     parser.add_argument("--head", metavar="REF", default="HEAD",
                         help="with --pr-check: the commit to check instead of HEAD")
     parser.add_argument("--all", action="store_true", help="list every problem instead of the first 20 per section")
     args = parser.parse_args()
-    if not (args.write or args.check or args.pr_check):
-        parser.error("pass --write, --check or --pr-check BASE")
+    if not (args.write or args.check or args.find or args.pr_check):
+        parser.error("pass --write, --check, --find WORD or --pr-check BASE")
+    if args.find:
+        print_find(args.find)
+        return 0
 
     report = Report()
     # --pr-check on its own reports only its own problems; --check covers the rest.
