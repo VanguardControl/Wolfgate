@@ -22,8 +22,8 @@ public sealed partial class WGBlueprintArtifactComponent : Component
 }
 
 /// <summary>
-/// An artifact opened to its last node gives up a shard of a technology the research server beside it lacks, a few times a
-/// round, so a science crew without a pilot recovers something too. Mostly Recovered, at times Lost, never Forgotten.
+/// An artifact opened to its last node gives up a shard of a Lost technology the research server beside it lacks, a few times
+/// a round, so a science crew without a pilot recovers something too.
 /// </summary>
 public sealed partial class WGBlueprintArtifactSystem : EntitySystem
 {
@@ -35,8 +35,8 @@ public sealed partial class WGBlueprintArtifactSystem : EntitySystem
     [Dependency] private SharedXenoArtifactSystem _artifacts = default!;
     [Dependency] private WGBlueprintSystem _blueprints = default!;
 
-    /// <summary>The chance the shard is a Lost one, if the server lacks any it could use.</summary>
-    private const float LostChance = 0.15f;
+    /// <summary>The kind of technology whose shards artifacts hold: Lost.</summary>
+    private const int ShardTier = 2;
 
     public override void Initialize()
     {
@@ -70,23 +70,26 @@ public sealed partial class WGBlueprintArtifactSystem : EntitySystem
         if (aboard.ArtifactShards >= _cfg.GetCVar(WGBlueprintCVars.ArtifactShards) || ServerOn(grid) is not { } server)
             return null;
 
-        var recovered = new List<WGBlueprintPatternPrototype>();
-        var lost = new List<WGBlueprintPatternPrototype>();
+        // One the server is ready for if there is any, else one it still lacks something for: a Construct works without.
+        var ready = new List<WGBlueprintPatternPrototype>();
+        var early = new List<WGBlueprintPatternPrototype>();
         foreach (var pattern in _proto.EnumeratePrototypes<WGBlueprintPatternPrototype>())
         {
-            if (pattern.Technology == null || pattern.Tier > 2 || !_blueprints.Fits(server, pattern) || _blueprints.IsOwned(server, pattern)
-                || !_blueprints.PrerequisitesKnown(server, pattern))
+            if (pattern.Technology == null || pattern.Tier != ShardTier || aboard.ArtifactPatterns.Contains(pattern.ID)
+                || !_blueprints.Fits(server, pattern) || _blueprints.IsOwned(server, pattern))
                 continue;
 
-            (pattern.Tier == 1 ? recovered : lost).Add(pattern);
+            (_blueprints.PrerequisitesKnown(server, pattern) ? ready : early).Add(pattern);
         }
 
-        var pool = lost.Count > 0 && (recovered.Count == 0 || _random.Prob(LostChance)) ? lost : recovered;
+        var pool = ready.Count > 0 ? ready : early;
         if (pool.Count == 0)
             return null;
 
         aboard.ArtifactShards++;
-        var shard = _blueprints.SpawnFor(WGBlueprintSystem.ShardProto, _random.Pick(pool), Transform(ent).Coordinates, "wg-blueprint-shard-name");
+        var picked = _random.Pick(pool);
+        aboard.ArtifactPatterns.Add(picked.ID);
+        var shard = _blueprints.SpawnFor(WGBlueprintSystem.ShardProto, picked, Transform(ent).Coordinates, "wg-blueprint-shard-name");
         _popup.PopupEntity(Loc.GetString("wg-blueprint-artifact-shard"), ent, PopupType.Medium);
         return shard;
     }

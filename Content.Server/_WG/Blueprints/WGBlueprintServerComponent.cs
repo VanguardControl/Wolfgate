@@ -34,6 +34,10 @@ public sealed partial class WGBlueprintGridComponent : Component
     /// <summary>Shards opened artifacts have given up aboard this round.</summary>
     [ViewVariables]
     public int ArtifactShards;
+
+    /// <summary>The patterns of those shards, so no two artifacts hold the same one.</summary>
+    [ViewVariables]
+    public HashSet<string> ArtifactPatterns = new();
 }
 
 /// <summary>On a crate or locker that came with a world's site, so a hunt never uses one a player brought.</summary>

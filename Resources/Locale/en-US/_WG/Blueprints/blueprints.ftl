@@ -98,6 +98,8 @@ wg-codex-recovered-by = [color={$color}]{$discipline}[/color]: { $tier ->
     [2] a [color=#e0b040]Lost[/color] pattern hunt.
    *[other] a [color=#d070ff]Forgotten[/color] pattern hunt.
 }
+wg-codex-bought-for = [color={$color}]{$discipline}[/color]: bought for {$amount} research points or fewer.
+wg-codex-shelved = [color={$color}]{$discipline}[/color]: out of use while patterns are hunted, as a data farm you build earns nothing then.
 lathe-category-wg-patterns = Relics
 
 ## What the console says
