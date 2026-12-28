@@ -39,6 +39,12 @@ plant-pustule action. A latched tick sits on its host's body (`latchedDistance` 
 after 1.5 seconds (`pullOffDelay`) and is put down beside the host, who can pull it or have anyone beside them do it: click
 it with an empty hand, or alt-click it with any hand free, which also works in combat mode.
 
+The selected ability's button is framed (any targeted action's is), and a plant action's icon follows the cursor. Plant
+Biomass and Plant Flesh Wall start their cooldown when the growth appears. `WGChimeraPlantSystem` refuses a tile with
+no floor, one that is blocked, planet ground and a full hull with a message, before the do-after and again after it.
+`WGActionRecharge` on Bone Spike's action shows the spike gun's 5 second recharge on the button without blocking a shot
+that is left.
+
 Entry points: `WGFleshPustuleSystem` (bursting and planting), `WGFleshPustuleTreeSystem` (harvest from trees) and
 `WGFleshTickSystem` (tick behaviour). Prototypes are in `Resources/Prototypes/_WG/Chimera`.
 
