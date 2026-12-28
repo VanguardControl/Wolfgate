@@ -38,7 +38,7 @@ public static class WGPersonalFileFacts
         var hidden = new List<string>();
         foreach (var id in profile.TraitPreferences)
         {
-            // An adult trait is never named, not even to its player.
+            // Nothing adult is ever named, not even to its player.
             if (!proto.TryIndex(id, out var trait) || trait.WgAdult)
                 continue;
 
@@ -48,7 +48,7 @@ public static class WGPersonalFileFacts
 
         foreach (var pick in profile.InnateOrgans)
         {
-            if (proto.TryIndex(pick.Option, out var organ))
+            if (proto.TryIndex(pick.Option, out var organ) && !organ.Adult)
                 (secretOrgans.Contains(pick.Option) ? hidden : traits).Add(Loc.GetString(organ.Name));
         }
 
