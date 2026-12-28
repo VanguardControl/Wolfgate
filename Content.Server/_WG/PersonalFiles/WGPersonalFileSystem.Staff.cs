@@ -130,18 +130,18 @@ public sealed partial class WGPersonalFileSystem
     }
 
     /// <summary>Takes a text out and returns what it was, or null when there was none. A fact whose words go is left out.</summary>
-    private static string? TakeOut(WGPersonalFileData file, WGFileTextRef text)
+    private string? TakeOut(WGPersonalFileData file, WGFileTextRef text)
     {
         if (text.Part is { } part && file.Texts.Remove(part, out var free))
-            return $"{part}: {free}";
+            return $"{WGFileNames.Part(part)}: {free}";
 
         if (text.Prompt is { } prompt && file.Answers.Remove(prompt, out var answer))
-            return $"{prompt.Id}: {answer}";
+            return $"{WGFileNames.Prompt(prompt, _proto)}: {answer}";
 
         if (text.Fact is { } fact && file.Facts.TryGetValue(fact, out var line) && line.Statement == WGFactStatement.False)
         {
             file.State(fact, WGFactStatement.LeftOut);
-            return $"{fact}: {line.Words}";
+            return $"{WGFileNames.Fact(fact)}: {line.Words}";
         }
 
         return null;

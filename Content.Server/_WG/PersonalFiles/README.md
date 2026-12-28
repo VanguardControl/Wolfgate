@@ -111,6 +111,7 @@ worth nothing in the game, and both go with the character. `wolfgate_personal_fi
 - [`Content.Shared/_WG/PersonalFiles/HumanoidProfileExport.PersonalFiles.cs`](../../../Content.Shared/_WG/PersonalFiles/HumanoidProfileExport.PersonalFiles.cs)
 - [`Content.Shared/_WG/PersonalFiles/SharedHumanoidAppearanceSystem.PersonalFiles.cs`](../../../Content.Shared/_WG/PersonalFiles/SharedHumanoidAppearanceSystem.PersonalFiles.cs)
 - [`Content.Shared/_WG/PersonalFiles/WGFileFiller.cs`](../../../Content.Shared/_WG/PersonalFiles/WGFileFiller.cs)
+- [`Content.Shared/_WG/PersonalFiles/WGFileNames.cs`](../../../Content.Shared/_WG/PersonalFiles/WGFileNames.cs)
 - [`Content.Shared/_WG/PersonalFiles/WGFileReading.cs`](../../../Content.Shared/_WG/PersonalFiles/WGFileReading.cs)
 - [`Content.Shared/_WG/PersonalFiles/WGFileText.cs`](../../../Content.Shared/_WG/PersonalFiles/WGFileText.cs)
 - [`Content.Shared/_WG/PersonalFiles/WGFileViews.cs`](../../../Content.Shared/_WG/PersonalFiles/WGFileViews.cs)

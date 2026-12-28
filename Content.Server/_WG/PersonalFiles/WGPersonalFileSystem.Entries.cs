@@ -78,7 +78,7 @@ public sealed partial class WGPersonalFileSystem
             Time = DateTime.UtcNow,
         });
         _adminLog.Add(LogType.WGPersonalFile, LogImpact.Low,
-            $"{ToPrettyString(writer):player} wrote a {kind} in the file of {file.Public.Name} ({Account(file.User):subject}) at {side.Id}, signed {name}, {title}: {text}");
+            $"{ToPrettyString(writer):player} wrote in the file of {file.Public.Name} ({Account(file.User):subject}) at {WGFileNames.Side(side, _proto)}, {WGFileNames.Entry(kind)}, signed {name}, {title}: {text}");
         return WGPersonalFileResult.Done;
     }
 

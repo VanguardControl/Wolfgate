@@ -149,7 +149,7 @@ public sealed partial class WGPersonalFileSystem
 
         file.Openings.Add(new WGFileOpening(name, title, side, kind, _ticker.RoundDuration()));
         _adminLog.Add(LogType.WGPersonalFile, LogImpact.Low,
-            $"{ToPrettyString(reader):player} opened the {kind} file of {file.Public.Name} ({Account(file.User):subject}) at {side.Id}");
+            $"{ToPrettyString(reader):player} opened the {WGFileNames.Part(kind)} file of {file.Public.Name} ({Account(file.User):subject}) at {WGFileNames.Side(side, _proto)}");
     }
 
     /// <summary>Logs somebody who looks from outside the round.</summary>
@@ -159,7 +159,7 @@ public sealed partial class WGPersonalFileSystem
             return;
 
         _adminLog.Add(LogType.WGPersonalFile, LogImpact.Low,
-            $"{reader:player} opened the {kind} file of {file.Public.Name} ({Account(file.User):subject}) at {side.Id} as a {role}");
+            $"{reader:player} opened the {WGFileNames.Part(kind)} file of {file.Public.Name} ({Account(file.User):subject}) at {WGFileNames.Side(side, _proto)} as a {role}");
     }
 
     private List<WGFileEntryView> Entries(WGSideCopy copy, WGFileKind kind, ProtoId<WGFileSidePrototype> side)

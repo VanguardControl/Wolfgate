@@ -140,7 +140,7 @@ public sealed partial class WGFileRecordCard : PanelContainer
     {
         foreach (var fact in facts)
         {
-            AddField(Loc.GetString(fact.Fact == WGFileFact.Secrets ? "wg-file-fact-noted" : FactName(fact.Fact)), fact.Text);
+            AddField(fact.Fact == WGFileFact.Secrets ? Loc.GetString("wg-file-fact-noted") : WGFileNames.Fact(fact.Fact), fact.Text);
         }
     }
 
@@ -221,11 +221,5 @@ public sealed partial class WGFileRecordCard : PanelContainer
             SeparationOverride = 8,
             Children = { key, text },
         };
-    }
-
-    /// <summary>The Fluent key of a fact's name, as its player sees it.</summary>
-    public static string FactName(WGFileFact fact)
-    {
-        return $"wg-file-fact-name-{fact.ToString().ToLowerInvariant()}";
     }
 }

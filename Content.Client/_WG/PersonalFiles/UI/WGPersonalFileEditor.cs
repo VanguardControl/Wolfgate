@@ -427,7 +427,7 @@ public sealed partial class WGPersonalFileEditor : BoxContainer
         {
             var button = new Button
             {
-                Text = Loc.GetString($"wg-file-statement-{statement.ToString().ToLowerInvariant()}"),
+                Text = WGFileNames.Statement(statement),
                 ToggleMode = true,
                 Group = group,
                 Pressed = stated.Statement == statement,
@@ -447,7 +447,7 @@ public sealed partial class WGPersonalFileEditor : BoxContainer
         value.SetMessage(truth);
         var name = new Label
         {
-            Text = Loc.GetString(WGFileRecordCard.FactName(fact)),
+            Text = WGFileNames.Fact(fact),
             SetWidth = 84,
             StyleClasses = { StyleWolfgate.StyleClassCreatorFieldLabel },
         };
@@ -517,7 +517,7 @@ public sealed partial class WGPersonalFileEditor : BoxContainer
         _cardTicks.RemoveAllChildren();
         foreach (var fact in WGPersonalFileRules.CardFacts)
         {
-            Tick(Loc.GetString(WGFileRecordCard.FactName(fact)), File.CardFacts.Contains(fact), on =>
+            Tick(WGFileNames.Fact(fact), File.CardFacts.Contains(fact), on =>
             {
                 if (on)
                     File.CardFacts.Add(fact);

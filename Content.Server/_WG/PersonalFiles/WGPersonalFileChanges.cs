@@ -13,21 +13,21 @@ public static class WGPersonalFileChanges
         var changes = new List<string>();
         foreach (var kind in WGPersonalFileRules.Kinds)
         {
-            Note(WGFileTextRef.Of(kind), kind.ToString(), before.Texts.GetValueOrDefault(kind), after.Texts.GetValueOrDefault(kind));
+            Note(WGFileTextRef.Of(kind), WGFileNames.Part(kind), before.Texts.GetValueOrDefault(kind), after.Texts.GetValueOrDefault(kind));
         }
 
         foreach (var prompt in before.Answers.Keys.Union(after.Answers.Keys))
         {
-            Note(WGFileTextRef.Of(prompt), prompt.Id, before.Answers.GetValueOrDefault(prompt), after.Answers.GetValueOrDefault(prompt));
+            Note(WGFileTextRef.Of(prompt), WGFileNames.Prompt(prompt, proto), before.Answers.GetValueOrDefault(prompt), after.Answers.GetValueOrDefault(prompt));
         }
 
         foreach (var fact in WGPersonalFileRules.Facts)
         {
-            Note(WGFileTextRef.Of(fact), fact.ToString(), Stated(before, fact), Stated(after, fact));
+            Note(WGFileTextRef.Of(fact), WGFileNames.Fact(fact), Stated(before, fact), Stated(after, fact));
         }
 
-        Note(default, "Sides", Sides(before), Sides(after));
-        Note(default, "Emergency card", Card(before), Card(after));
+        Note(default, Loc.GetString("wg-file-page-whohasit"), Sides(before, proto), Sides(after, proto));
+        Note(default, Loc.GetString("wg-file-page-emergencycard"), Card(before, proto), Card(after, proto));
         return changes;
 
         void Note(WGFileTextRef text, string what, string? old, string? now)
@@ -39,17 +39,18 @@ public static class WGPersonalFileChanges
 
     private static string Stated(WGPersonalFileData file, WGFileFact fact)
     {
-        return file.Facts.TryGetValue(fact, out var line) ? $"{line.Statement} {line.Words}" : string.Empty;
+        var line = file.Stated(fact);
+        return line.Statement == WGFactStatement.False ? $"{WGFileNames.Statement(line.Statement)}: {line.Words}" : WGFileNames.Statement(line.Statement);
     }
 
-    private static string Card(WGPersonalFileData file)
+    private static string Card(WGPersonalFileData file, IPrototypeManager proto)
     {
-        return string.Join(", ", file.CardFacts.Order().Select(fact => fact.ToString())
-            .Concat(file.CardPrompts.Select(prompt => prompt.Id).Order(StringComparer.Ordinal)));
+        return string.Join(", ", file.CardFacts.Order().Select(WGFileNames.Fact)
+            .Concat(file.CardPrompts.Select(prompt => WGFileNames.Prompt(prompt, proto)).Order(StringComparer.Ordinal)));
     }
 
-    private static string Sides(WGPersonalFileData file)
+    private static string Sides(WGPersonalFileData file, IPrototypeManager proto)
     {
-        return string.Join(", ", file.Sides.Select(side => side.Id).Order(StringComparer.Ordinal));
+        return string.Join(", ", file.Sides.Select(side => WGFileNames.Side(side, proto)).Order(StringComparer.Ordinal));
     }
 }

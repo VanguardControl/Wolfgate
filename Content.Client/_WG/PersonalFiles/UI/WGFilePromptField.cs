@@ -71,7 +71,7 @@ public sealed class WGFilePromptField : BoxContainer
         _open.Disabled = !editable;
     }
 
-    /// <summary>Opens the suggestions under the line.</summary>
+    /// <summary>Opens the suggestions under the line, or over it where there is no room below.</summary>
     public void OpenList()
     {
         _list.RemoveAllChildren();
@@ -88,7 +88,11 @@ public sealed class WGFilePromptField : BoxContainer
         Root.ModalRoot.AddChild(_popup);
         _scroll.Measure(new Vector2(float.PositiveInfinity, MaxListHeight));
         var size = new Vector2(MathF.Max(Width, _scroll.DesiredSize.X + 16), MathF.Min(MaxListHeight, _scroll.DesiredSize.Y) + 16);
-        _popup.Open(UIBox2.FromDimensions(_edit.GlobalPosition + new Vector2(0, _edit.Height + 2), size));
+
+        // A list that goes over the line keeps this left edge, so it has to fit from here either way.
+        var left = MathF.Max(0f, MathF.Min(_edit.GlobalPosition.X, Root.Width - size.X));
+        var top = _edit.GlobalPosition.Y;
+        _popup.Open(UIBox2.FromDimensions(new Vector2(left, top + _edit.Height + 2), size), altPosUp: new Vector2(left, top - 2));
     }
 
     private void Pick(string suggestion)

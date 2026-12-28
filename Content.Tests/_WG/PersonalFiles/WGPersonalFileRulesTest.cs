@@ -403,11 +403,11 @@ public sealed class WGPersonalFileRulesTest : ContentUnitTest
         var changes = WGPersonalFileChanges.Describe(before, after, _proto);
         Assert.That(changes, Is.EquivalentTo(new[]
         {
-            "Medical: \"Healed.\"",
-            "Private: changed, private",
-            "WGTestFileSecret: changed, private",
+            $"{WGFileNames.Part(WGFileKind.Medical)}: \"Healed.\"",
+            $"{WGFileNames.Part(WGFileKind.Private)}: changed, private",
+            "wg-test: changed, private",
             "WGTestFileGone: changed, private",
-            "Emergency card: \"BloodType, Allergies, WGTestFileWishes\"",
+            $"wg-file-page-emergencycard: \"{WGFileNames.Fact(WGFileFact.BloodType)}, {WGFileNames.Fact(WGFileFact.Allergies)}, wg-test\"",
         }));
         Assert.That(WGPersonalFileChanges.Describe(after, after, _proto), Is.Empty);
     }

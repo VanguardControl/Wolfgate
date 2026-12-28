@@ -1,5 +1,4 @@
 using System.Globalization;
-using Content.Client._WG.PersonalFiles.UI;
 using Content.Client._WG.PlayerPanel;
 using Content.Shared._WG.PersonalFiles;
 using Content.Shared._WG.PlayerPanel;
@@ -80,7 +79,7 @@ public sealed partial class WGPersonalFileControl : WGPlayerPanelSectionControl
 
     private WGPanelBlock Character(WGPersonalFilePanelCharacter character)
     {
-        var block = Block(Loc.GetString("wg-file-panel-character", ("name", character.Name), ("slot", character.Slot + 1)));
+        var block = Block(Loc.GetString("wg-file-panel-character", ("name", character.Name), ("slot", WGFileNames.Slot(character.Slot))));
         var file = character.File;
         var empty = true;
         foreach (var kind in WGPersonalFileRules.Kinds)
@@ -88,18 +87,18 @@ public sealed partial class WGPersonalFileControl : WGPlayerPanelSectionControl
             foreach (var prompt in WGFilePromptPrototype.Of(kind, _proto))
             {
                 if (file.Answers.TryGetValue(prompt.ID, out var answer))
-                    Add(WGFileTextRef.Of(new ProtoId<WGFilePromptPrototype>(prompt.ID)), $"{PartName(kind)}: {Loc.GetString(prompt.Label)}", answer);
+                    Add(WGFileTextRef.Of(new ProtoId<WGFilePromptPrototype>(prompt.ID)), $"{WGFileNames.Part(kind)}: {Loc.GetString(prompt.Label)}", answer);
             }
 
             if (file.Texts.TryGetValue(kind, out var text))
-                Add(WGFileTextRef.Of(kind), PartName(kind), text);
+                Add(WGFileTextRef.Of(kind), WGFileNames.Part(kind), text);
         }
 
         foreach (var fact in WGPersonalFileRules.Facts)
         {
             var stated = file.Stated(fact);
             if (stated.Statement == WGFactStatement.False)
-                Add(WGFileTextRef.Of(fact), Loc.GetString("wg-file-panel-false", ("fact", Loc.GetString(WGFileRecordCard.FactName(fact)))), stated.Words);
+                Add(WGFileTextRef.Of(fact), Loc.GetString("wg-file-panel-false", ("fact", WGFileNames.Fact(fact))), stated.Words);
         }
 
         if (character.PrivateHidden)
@@ -123,10 +122,9 @@ public sealed partial class WGPersonalFileControl : WGPlayerPanelSectionControl
 
     private Control Entry(WGPersonalFilePanelEntry entry)
     {
-        var side = _proto.TryIndex(entry.Side, out var keeper) ? Loc.GetString(keeper.Name) : entry.Side.Id;
         var name = Loc.GetString("wg-file-panel-entry",
-            ("kind", Loc.GetString($"wg-file-entry-{entry.Kind.ToString().ToLowerInvariant()}")),
-            ("side", side),
+            ("kind", WGFileNames.Entry(entry.Kind)),
+            ("side", WGFileNames.Side(entry.Side, _proto)),
             ("date", Day(entry.Written)),
             ("signed", entry.Signed),
             ("account", entry.Account.Length > 0 ? entry.Account : Loc.GetString("wg-file-panel-nobody")),
@@ -159,11 +157,6 @@ public sealed partial class WGPersonalFileControl : WGPlayerPanelSectionControl
         var row = WGPlayerPanelParts.Side(8, texts, button);
         row.HorizontalExpand = true;
         return row;
-    }
-
-    private static string PartName(WGFileKind kind)
-    {
-        return Loc.GetString($"wg-file-page-{kind.ToString().ToLowerInvariant()}");
     }
 
     private static string Day(DateTime time)

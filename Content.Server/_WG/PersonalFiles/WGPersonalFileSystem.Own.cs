@@ -289,7 +289,7 @@ public sealed partial class WGPersonalFileSystem
             return;
 
         var text = string.Join("\n", changes);
-        _adminLog.Add(LogType.WGPersonalFile, LogImpact.Low, $"{Account(user):player} changed the file of {stored.Name}, slot {stored.Slot}: {text}");
+        _adminLog.Add(LogType.WGPersonalFile, LogImpact.Low, $"{Account(user):player} changed the file of {stored.Name}, {WGFileNames.Slot(stored.Slot)}: {text}");
     }
 
     /// <summary>Runs database work on a player's files after their earlier work, whether that succeeded or not.</summary>
