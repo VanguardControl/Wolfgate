@@ -6,7 +6,7 @@
   While [pattern hunts](WGPatternHunting) are on, an R&D server starts with **Modular Technologies** and
   **Modular Suit Equipment**. They cover the suit's parts, the external plating, every core and general modules
   such as storage, flashlight, welding and GPS. The engineering, medical, security, supply and service modules
-  and their plating have to be hunted.
+  and their plating are bought with [research points](Science), and the advanced engineering ones have to be hunted.
 
   ## Assembling a MODsuit
 

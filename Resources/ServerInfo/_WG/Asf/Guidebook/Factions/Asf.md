@@ -31,7 +31,7 @@
 
   ## Surveying the Coda
 
-  The Federation builds its own fittings for flying out past the Lattice. They run on bluespace crystal, which can be mined in safe space. The sector's own fittings run on exotic matter from the Coda. The lab's server knows the simpler ones from the start and the rest are recovered by [pattern hunts](WGPatternHunting). Print them at the fabricator. Each machine comes as a flatpack, so it can be handed to any crew that docks.
+  The Federation builds its own fittings for flying out past the Lattice. They run on bluespace crystal, which can be mined in safe space. The sector's own fittings run on exotic matter from the Coda. The lab's server knows the simpler ones from the start and [research points](Science) buy the rest. Print them at the fabricator. Each machine comes as a flatpack, so it can be handed to any crew that docks.
 
   - [color=#A66BE0]Lantern-pattern stabiliser[/color]: keeps three fifths of the Drift off the ship. An exotic matter stabiliser keeps all of it off, so bring shards home when you find them.
   - [color=#A66BE0]Lantern pendant[/color] and [color=#A66BE0]lodestar pens[/color]: for the surveyor's own head.

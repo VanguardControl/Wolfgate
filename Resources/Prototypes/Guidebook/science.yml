@@ -2,7 +2,7 @@
   id: Science
   name: guide-entry-science
   autoLink: false # WOLFGATE(Guidebook): an everyday word, so mentions of it don't link here
-  # WOLFGATE(Blueprints) START: science is pattern hunting now
+  # WOLFGATE(Blueprints) START: science buys technology and hunts patterns
   # text: "/ServerInfo/Guidebook/Science/Science.md"
   text: "/ServerInfo/_WG/Blueprints/Science.md"
   # WOLFGATE END
@@ -18,7 +18,7 @@
 - type: guideEntry
   id: Technologies
   name: guide-entry-technologies
-  # WOLFGATE(Blueprints) START: technology is hunted, not bought
+  # WOLFGATE(Blueprints) START: technology is bought with points or hunted
   # text: "/ServerInfo/Guidebook/Science/Technologies.md"
   text: "/ServerInfo/_WG/Blueprints/Technologies.md"
   # WOLFGATE END

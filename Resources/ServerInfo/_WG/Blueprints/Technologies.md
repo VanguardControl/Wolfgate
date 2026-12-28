@@ -1,9 +1,10 @@
 # Technologies
-Under each technology you see how it is recovered:
+Under each technology you see how to get it:
 - **Known from the start.** Every research server that can learn it has it.
-- **[color=#6fbf73]Recovered[/color], [color=#e0b040]Lost[/color] or [color=#d070ff]Forgotten[/color].** The kind of [pattern hunt](WGPatternHunting) that finds it, from easy to hard.
+- **Bought.** Research points buy it. The number is the full price, and [Science](Science) says when it is lower.
+- **[color=#e0b040]Lost[/color] or [color=#d070ff]Forgotten[/color].** The kind of [pattern hunt](WGPatternHunting) that finds it. Points can't buy it.
 
-You can only hunt a technology once your server knows its prerequisites. A construct from another crew works without them.
+Your server needs a technology's prerequisites first. A hunt can bring one home together with them if all are of one kind, and a construct from another crew works without them.
 
 The search box of the guidebook finds a technology by name and opens the tree it is in. The one in the R&D console also finds it by what it prints.
 

@@ -1,16 +1,17 @@
 # Blueprints
 
-The Blueprint Artifact System (BAS), by Gandalf2k15. It replaces research with points: a crew hunts lost patterns on worlds
-and in derelicts and brings them home to unlock them. Everything runs from the R&D console
-(`ComputerResearchAndDevelopment`), so every ship that has one takes part and no map had to change.
+The Blueprint Artifact System (BAS), by Gandalf2k15. Tier-1 technology is free, research points buy most of the rest, and a
+crew hunts the special pieces on worlds and in derelicts and brings them home to unlock them. Everything runs from the R&D
+console (`ComputerResearchAndDevelopment`), so every ship that has one takes part.
 
 ## How it plays
 
 1. **Pick.** The console opens the Codex window. Its Codex tab is the server's technology tree, its Relics tab lists lost
    items outside the tree, and one search box looks through both. A request holds up to four patterns of one tier. A
-   technology can only be picked once its prerequisites are known.
-2. **Pay.** The fee is per request. Research points pay first, but only half of a Lost or Forgotten fee, and the
-   requester's bank pays the rest. The bank ledger shows it as "Pattern hunt". From 15,000 up, Locate asks twice.
+   technology can be picked once its prerequisites are known, or together with those of its own tier. The crew also chooses
+   between a world and space. With no free place of that kind the request is refused before anything is paid.
+2. **Pay.** The fee is per request. Research points pay first and the requester's bank pays what is missing. The bank ledger
+   shows it as "Pattern hunt". From 15,000 up, Locate asks twice.
 3. **Find.** The console claims a site, shows its coordinates and marks it on the hunters' ship with a waypoint. One shard
    for each pattern is hidden there. The crew has 30 minutes to arrive, 45 to search, and 30 to decode what it took.
 4. **Decode.** A shard used on any powered R&D console becomes a Blueprint Construct.
@@ -22,13 +23,48 @@ and in derelicts and brings them home to unlock them. Everything runs from the R
 |---|---|---|---|
 | Worlds | Verda (Asclepiu), Merak | Fervidus, Thrascias | Aerumna, Carcinoma |
 | Derelicts, from the sector's centre | 10 to 28 km | 36 to 60 km | 68 to 76 km, the Deep |
-| Fee, and how much points may pay | 5,000, all | 15,000, half | 40,000, half |
+| Fee | 5,000 | 15,000 | 40,000 |
 | Decoding | 10 s | 25 s | 45 s |
 | Guards added at an expedition site | none | half an expedition's | three quarters |
 | Shard and Construct sell for | 187 and 500 | 562 and 1,500 | 1,500 and 4,000 |
-| Patterns | 70 technologies, 9 relics | 18 and 16 | 26 and 6 |
+| Patterns | 9 relics | 18 technologies, 16 relics | 18 and 6 |
 
 Players only read the names. The numbers are for code and prototypes.
+
+## Buying
+
+- Points buy the 77 technologies above tier 1 that have no pattern, from the Codex window (`WGBlueprintSystem.TryBuy`). What
+  counts for a console that pays a hunt with points counts here too (`PointsUsable`).
+- `WGBlueprintSystem.PriceState` is the one place a price is worked out. The console is sent the prices, a new set every
+  minute while it is open, and sends back the one it showed: if the price has gone up since, nothing is bought.
+- Price = list price x round x crew, to the nearest 100 and never under 25%.
+  - **Round:** the full price for an hour, then falling evenly to 40% at 2:30. Each other ship or station that has bought the
+    technology takes off 20%, down to 40%. Only the larger of these two cuts counts.
+  - **Crew**, at a faction's server only: half the price with 4 members online or fewer, rising evenly to all of it at 12.
+    Members are counted once a minute by the company of the character they play (`WGCompanyFamily`), and the highest count of
+    the last 30 minutes is used. `DisciplineFactions` says which faction a discipline belongs to, so the server USSP and Viper
+    share counts both.
+- The same share cuts a faction's hunt fees, its guards on worlds and the squatters in its derelicts.
+- `DataFarmingTechnology` is neither sold nor hunted while hunts are on (`SharedResearchSystem.WGIsShelved`).
+
+## Points
+
+| Source | While hunts are on | While they are off |
+|---|---|---|
+| Data farm of a faction station (`DatafarmResearchFaction`) | 35 a second | the same, 600 on the Hyperwar maps |
+| Any other data farm, or one aboard a ship | nothing | as before |
+| Anomaly in a vessel | up to 50,000, twice that in an experimental vessel | no limit |
+| Artifact | twice its nodes' research value | the research value |
+| Disks, xeno hearts, xenobiology bounties | as before | as before |
+
+An artifact sells for the same in both modes, as its nodes keep their value and only the payment is doubled
+(`WGArtifactPoints`). An anomaly's own count of points goes on past the limit, so its core sells for as much as before.
+
+## The round's tally
+
+`WGBlueprintTallySystem` writes a few lines to the server log and to the admin log (`LogType.WGBlueprints`) when a round ends:
+points by source, technology bought and unlocked by Constructs, how many hunts went where and how they ended, and how fast
+ships bought their first technology. Points printed onto disks count again as Disk when somebody feeds them to a server.
 
 ## Settings
 
@@ -41,20 +77,25 @@ arrives and stays as it was then:
 | `wg.blueprints.enabled` | true | Off: running hunts end and are paid back, the console opens the old window, points buy technology, data farms earn |
 | `wg.blueprints.space_only` | false | Hunt in a round without worlds too, on derelicts alone. Off, such a round runs on points research |
 | `wg.blueprints.fee_recovered`, `fee_lost`, `fee_forgotten` | 5000, 15000, 40000 | The fees. Sale prices follow them |
-| `wg.blueprints.points_share` | 0.5 | The share of a Lost or Forgotten fee points may pay |
+| `wg.blueprints.points_share` | 1 | The share of a Lost or Forgotten fee points may pay |
 | `wg.blueprints.wait_minutes` | 5 | Wait after a hunt |
 | `wg.blueprints.arrive_minutes`, `search_minutes` | 30, 45 | Time to arrive, and to search once there |
 | `wg.blueprints.return_minutes` | 30 | Time a hunt runs on once no shard is left at its site |
-| `wg.blueprints.space_sites`, `space_chance` | 4, 0.25 | Most derelicts at once, and how often one is used while a world has a free site |
+| `wg.blueprints.space_sites` | 8 | Most derelicts at once |
 | `wg.blueprints.guards` | true | Guards at Lost and Forgotten sites |
 | `wg.blueprints.public_signal`, `signal_minutes` | true, 10 | The sector announcement of a Forgotten hunt |
 | `wg.blueprints.artifact_shards` | 3 | Shards from opened artifacts for a ship or station in a round |
+| `wg.blueprints.anomaly_limit` | 50000 | Most points one anomaly gives a normal vessel |
+| `wg.blueprints.price_drop_start_minutes`, `price_drop_end_minutes`, `price_round_lowest` | 60, 150, 0.4 | When prices start and stop falling, and the share left then |
+| `wg.blueprints.price_buyer_cut`, `price_buyers_lowest` | 0.2, 0.4 | What each other buyer takes off, and the share left at most |
+| `wg.blueprints.price_lowest` | 0.25 | The lowest share of a list price, all cuts together |
+| `wg.blueprints.crew_small`, `crew_full`, `crew_lowest`, `crew_minutes` | 4, 12, 0.5, 30 | A faction's crew limits, the share the smallest one pays, and how long a count matters |
 
 Whether hunts are in force is `SharedResearchSystem.WGHunting`. The server works it out from these settings and the round's
 worlds (`WGBlueprintSystem.UpdateMode`), and tells clients when it changes and when they join (`WGHuntingModeEvent`).
 
-With hunts off, technology that servers already know stays known. The guidebook pages still describe hunts then, and
-shards and Constructs that are lying about do nothing. A shard being read at that moment stays a shard.
+With hunts off, points buy everything at its list price in the old window, and technology that servers already know stays
+known. The guidebook pages still describe hunts then, and shards and Constructs that are lying about do nothing. A shard being read at that moment stays a shard.
 
 ## Hunts
 
@@ -79,7 +120,7 @@ shards and Constructs that are lying about do nothing. A shard being read at tha
 - Ten minutes into a Forgotten hunt the sector is told the site and world, or the position to the nearest kilometre. Until
   then only the hunters know: no signal is revealed, and the waypoint is on their ship alone. Their hunt bar says when the
   sector will be told or was, as the announcement itself may not reach a world.
-- Requests, ends, shards picked up, decoding and unlocks are logged under `LogType.WGBlueprints`.
+- Purchases, requests, ends, shards picked up, decoding and unlocks are logged under `LogType.WGBlueprints`.
 
 ## Sites
 
@@ -114,19 +155,22 @@ board while hunts are on.
 
 - Every tier-1 technology of a server's disciplines is free (`ResearchSystem.WGGrantBasicTechnologies`), also on servers of
   saved ships, and can't be stolen.
-- `techweb.yml` gives every other technology a pattern: tier 2 is Recovered, tier 3 is Lost below a cost of 40,000 and
-  Forgotten from there up. No technology is an easier hunt than its prerequisites; the generator raises it. Super Parts is
-  lowered by hand. Rerun `python Tools/_WG/Blueprints/gen_techweb_patterns.py` after a change to the techweb.
+- `techweb.yml` gives 36 technologies of tier 3 a pattern: Lost below a cost of 40,000 and Forgotten from there up. No
+  technology is an easier hunt than its prerequisites; the generator raises it. Points buy tier 2 and the tier-3 ones listed
+  as `BOUGHT` in the generator, and nothing for sale stands behind something hunted. What a vendor sells without limit can't
+  be hunt-only. Rerun `python Tools/_WG/Blueprints/gen_techweb_patterns.py` after a change to the techweb.
 - The 31 relics are items nothing else hands out. The rules are at the top of `patterns.yml` and in the design doc.
 - What a relic pattern prints is marked with everything in it (`WGRelicPrintComponent`), says so on examine, and is refused
   by safety deposit boxes and by the items a character keeps between rounds. A round that comes out of a printed ammo box is
   marked when it is made; one that somebody loaded into the box stays as it was.
-- An artifact opened to its last node gives up a shard its grid's server lacks, 15% of the time a Lost one and never a
-  Forgotten one (`WGBlueprintArtifactSystem`).
+- An artifact opened to its last node gives up a shard of a Lost technology its grid's server lacks
+  (`WGBlueprintArtifactSystem`): one whose prerequisites are known if there is any, and never the same twice.
 
 ## Limits
 
 - Rollback: nothing new is saved. A fee and its refund go through the bank ledger.
+- The Hyperwar maps of Helios and Halcyon have no access set on their R&D consoles, so those can't spend points yet.
+- The supercapitals are not bought ships, so a farm mapped on one earns 35 a second for its faction's server while hunts are on.
 - A shard spawned by an admin holds no pattern. Set `Pattern` on its `WGBlueprintShard` component, or take one from a hunt.
 - Later steps are listed at the top of `Docs/_WG/Blueprints/DESIGN.md`.
 

@@ -1,5 +1,5 @@
 # Pattern Hunting
-Most of the sector's technology went missing in the Corporate War. To get a piece of it back, your ship locates a [color=#d070ff]pattern shard[/color], brings it home, decodes it and teaches it to its research server. What you recover lasts until the round ends.
+Research points buy most technology ([Science](Science) has the prices). The special pieces went missing in the Corporate War, and points can't buy those. To get one back, your ship locates a [color=#d070ff]pattern shard[/color], brings it home, decodes it and teaches it to its research server. What you recover lasts until the round ends.
 
 <Box>
   <GuideEntityEmbed Entity="ComputerResearchAndDevelopment"/>
@@ -10,9 +10,9 @@ Most of the sector's technology went missing in the Corporate War. To get a piec
 You need a powered R&D console, an R&D server on the same ship, money for the fee, and a ship to fly.
 
 ## Step by Step
-**1.** Open the R&D console. Click a technology with a magnifying glass on it, or a relic you don't have yet, and press **Add to Request**. You can take up to **4 patterns** of one kind, and 4 cost the same as 1.
+**1.** Open the R&D console. Click a technology with a magnifying glass on it, or a relic you don't have yet, and press **Add to Request**. You can take up to **4 patterns** of one kind, and 4 cost the same as 1. If the server lacks a prerequisite of the same kind, it comes along in the request.
 
-**2.** Press **Locate**. The price is on the button. The console names a site, gives its coordinates and marks it on your ship's radar as **Pattern Hunt**.
+**2.** Choose **On a World** or **In Space**, then press **Locate**. The price is on the button. The console names a site, gives its coordinates and marks it on your ship's radar as **Pattern Hunt**.
 
 **3.** Fly there. You have **30 minutes** to arrive.
 
@@ -34,10 +34,10 @@ You need a powered R&D console, an R&D server on the same ship, money for the fe
   <Box HorizontalAlignment="Left">5,000</Box>
   <Box HorizontalAlignment="Left">15,000</Box>
   <Box HorizontalAlignment="Left">40,000</Box>
-  <Box HorizontalAlignment="Left">Points may pay</Box>
-  <Box HorizontalAlignment="Left">all of it</Box>
-  <Box HorizontalAlignment="Left">half</Box>
-  <Box HorizontalAlignment="Left">half</Box>
+  <Box HorizontalAlignment="Left">What it finds</Box>
+  <Box HorizontalAlignment="Left">relics</Box>
+  <Box HorizontalAlignment="Left">technologies and relics</Box>
+  <Box HorizontalAlignment="Left">technologies and relics</Box>
   <Box HorizontalAlignment="Left">Worlds</Box>
   <Box HorizontalAlignment="Left">Verda, Merak</Box>
   <Box HorizontalAlignment="Left">Fervidus, Thrascias</Box>
@@ -60,7 +60,7 @@ You need a powered R&D console, an R&D server on the same ship, money for the fe
   <Box HorizontalAlignment="Left">4,000</Box>
 </Table>
 
-The console picks the site. It can be a ruin, a camp, a crashed ship or a derelict in space. Distances in space are from the middle of the sector.
+You choose between a world and space, and the console picks the site: a ruin, a camp or a crashed ship on a world, a derelict in space. Distances in space are from the middle of the sector. If your ship can't land, choose space. If there is no free place of the kind you chose, the console says so and takes nothing.
 
 ## Finding the Site
 Your ship's radar shows the **Pattern Hunt** waypoint. From space it sits on the world. On the world's own radar it sits on the site. Other crews don't see it.
@@ -89,14 +89,16 @@ The hunt bar of your ship's console shows the site as a map of 16 squares. Every
 Print the board at a circuit imprinter. Every research server knows it. An array draws 5 kW and shows a little heat. A research data farm counts as an array too.
 
 ## Paying
-Research points are used first and your bank account covers the rest. Points can pay all of a Recovered fee, but only half of the others.
+Research points are used first, and they can pay the whole fee. Your bank account covers what is missing.
 
-A console only spends points of the server on its own ship. On a station it needs access set, so nobody can empty a server that everyone shares. Without that, your bank pays.
+A faction with few members online pays less and meets fewer guards: half of both with 4 members or fewer, rising to all of it at 12. The console shows the full fee beside the reduced one.
+
+A console only spends points of the server on its own ship. On a station it needs access set, so nobody can empty a server that everyone shares. Without that, your bank pays. The consoles of the faction stations have it set for their faction.
 
 ## Other Ways
 - **Buy or trade.** A construct works on any research server that can use the technology, even without its prerequisites. For many crews this is faster than hunting.
 - **Take it.** Shards and constructs are ordinary items. Whoever holds one can use it. Guard yours on the way home.
-- **Artifacts.** An artifact opened to its last node can drop a shard your server lacks. This happens up to 3 times a round for each ship or station.
+- **Artifacts.** An artifact opened to its last node can drop a shard of a Lost technology your server lacks. This happens up to 3 times a round for each ship or station.
 - **Technology disks.** The disk printer still teaches single recipes.
 
 Selling a shard or construct to a trader pays far less than the hunt cost. Another crew will give more.
@@ -111,7 +113,7 @@ A **Forgotten** hunt is announced. After **10 minutes** the whole sector is told
   <Box HorizontalAlignment="Left">**What happens**</Box>
   <Box HorizontalAlignment="Left">**What to do**</Box>
   <Box HorizontalAlignment="Left">No free site</Box>
-  <Box HorizontalAlignment="Left">Other crews hold them all, or they were searched in the last 45 minutes. Wait a few minutes or pick another kind.</Box>
+  <Box HorizontalAlignment="Left">Other crews hold them all, or they were searched in the last 45 minutes. Wait a few minutes, or choose space instead of a world or the other way round.</Box>
   <Box HorizontalAlignment="Left">The worlds are still forming</Box>
   <Box HorizontalAlignment="Left">This is normal early in a round. Try again in a few minutes.</Box>
   <Box HorizontalAlignment="Left">You were too late</Box>

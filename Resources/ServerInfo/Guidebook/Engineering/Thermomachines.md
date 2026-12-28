@@ -58,7 +58,7 @@
   </Box>
 
   ## Thermomachines from Hell
-  Science can recover Advanced Atmospherics, which prints more powerful thermomachines, aptly called hellfire heaters and freezers.
+  Science can buy Advanced Atmospherics with research points, which prints more powerful thermomachines, aptly called hellfire heaters and freezers.
   These machines are much more powerful than their standard counterparts, but they also consume more power.
 
   <Box>

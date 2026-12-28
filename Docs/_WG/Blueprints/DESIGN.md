@@ -10,18 +10,24 @@ This is the plan. `Content.Server/_WG/Blueprints/README.md` describes what is in
 
 | Build step | State |
 |---|---|
-| 1. Data | Done: 31 relic patterns and 114 technology patterns, shard and Construct items |
+| 1. Data | Done: 31 relic patterns and 36 technology patterns, shard and Construct items |
 | 2. Locator | Done, as part of the Codex window |
 | 3. Sites | Done for planet sites, camps and wrecks, with guards by tier and a waypoint. No shard on a guard, in a beast or in a cavern |
 | 4. Unlock | Done |
-| 5. Decode | Partly: a timed read. No minigame and no shard integrity |
-| 6. Lattice space | Partly: derelicts by band. No Drift on shards, and no sanctioned or unsanctioned hunts |
-| 7. Archaeolathe | Not started: no registering, market or royalties |
-| 8. Catalogue | Partly: the Tier III signal. The unknown patterns and the new features are not started |
+| 5. Decode | Done as a timed read. The minigame and shard integrity are dropped |
+| 6. Lattice space | Done as derelicts by band. Drift on shards and sanctioned hunts are dropped |
+| 7. Archaeolathe | Dropped |
+| 8. Catalogue | Done as the Tier III signal. The unknown patterns and the new features are dropped |
 | 9. Codex retheme and lore | Partly: the window, its strings and the guidebook pages. Discipline names and the lore page are not done |
 
 Added since the plan:
 
+- Points buy 77 technologies again, from the Codex window: tier 2, and what a vendor sells anyway. Prices fall as the round
+  goes on, once others have bought a technology, and for a faction with few members online. Only 36 technologies of the top
+  tier and the relics are hunted.
+- The crew chooses between a world and space before it pays, and a request can hold a technology with its prerequisites.
+- Points come from work, and from the one data farm a faction station has. An anomaly pays up to a limit.
+- A tally of points, purchases and hunts goes in the log at the end of each round. The numbers are set from it.
 - A hunt belongs to the research server, not the console, and has a time limit. One runs aboard a ship at a time.
 - Decoding arrays rule out parts of the site as well as reading faster.
 - An artifact opened to its last node can give up a shard, so a crew without a pilot recovers something. The setting caps
@@ -34,6 +40,9 @@ Added since the plan:
 
 Later steps, not in the build order below:
 
+- **Shards as contract rewards.** Lost ones only, at most two a round for each ship or station.
+- **Harder Forgotten hunts.** Armed squatters, guards at full expedition strength and a site to defend.
+- **Better relics.** The weak ones improved or taken out, by the counts in the tally. Existing sprites only.
 - **A shard on somebody.** A guard or beast at the site carries one of the shards. It needs an answer for one that dies out
   of reach.
 - **Stealing a pattern.** A raider hacks a research server for a Construct of something it knows, and the owner keeps the
@@ -41,6 +50,10 @@ Later steps, not in the build order below:
 
 Outdated below, and left as written:
 
+- "BAS replaces points research entirely" and all that follows from it under Patterns: points buy most technology, and only
+  the top tier is hunted.
+- The Archaeolathe, its market and royalties, the decoding minigame, Drift on shards, sanctioned hunts and the catalogue of
+  new features are dropped.
 - The **Lost patterns** button and the separate **Patterns** and **Hunt** views became the Codex and Relics tabs and the hunt
   bar.
 - "It holds its own recipes and isn't tied to a Codex technology" is true of relics only. A technology's pattern names its
