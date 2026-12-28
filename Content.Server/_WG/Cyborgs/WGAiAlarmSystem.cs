@@ -484,27 +484,36 @@ public sealed partial class WGAiAlarmSystem : EntitySystem
             if (waiting.Count == 0 && waiting.At == null || now < waiting.Next)
                 continue;
 
-            var alarm = new WGAiAlarmsComponent.Alarm(ai.Comp.NextId++, kind, waiting.Count, waiting.At, now);
-            ai.Comp.Alarms.Insert(0, alarm);
-            if (ai.Comp.Alarms.Count > MaxAlarms)
-                ai.Comp.Alarms.RemoveAt(MaxAlarms);
-
+            Give(ai, session, kind, waiting.Count, waiting.At);
             waiting.Count = 0;
             waiting.At = null;
             waiting.Next = now + Quiet;
             spoke = true;
-
-            if (ai.Comp.Muted)
-                continue;
-
-            var message = Loc.GetString(Line(alarm), ("count", alarm.Count));
-            var wrapped = Loc.GetString("chat-manager-server-wrap-message", ("message", FormattedMessage.EscapeText(message)));
-            _chat.ChatMessageToOne(ChatChannel.Server, message, wrapped, default, false, session.Channel, colorOverride: Color.Orange);
         }
 
-        if (!spoke)
+        if (spoke)
+            Ring(ai, session);
+    }
+
+    /// <summary>Puts an alarm on the board, and in the chat unless it is muted.</summary>
+    private void Give(Entity<WGAiAlarmsComponent> ai, ICommonSession session, WGAiAlarmKind kind, int count, EntityCoordinates? at)
+    {
+        var alarm = new WGAiAlarmsComponent.Alarm(ai.Comp.NextId++, kind, count, at, _timing.CurTime);
+        ai.Comp.Alarms.Insert(0, alarm);
+        if (ai.Comp.Alarms.Count > MaxAlarms)
+            ai.Comp.Alarms.RemoveAt(MaxAlarms);
+
+        if (ai.Comp.Muted)
             return;
 
+        var message = Loc.GetString(Line(alarm), ("count", alarm.Count));
+        var wrapped = Loc.GetString("chat-manager-server-wrap-message", ("message", FormattedMessage.EscapeText(message)));
+        _chat.ChatMessageToOne(ChatChannel.Server, message, wrapped, default, false, session.Channel, colorOverride: Color.Orange);
+    }
+
+    /// <summary>Chimes for what was just given, and shows it in the menu if that is open.</summary>
+    private void Ring(Entity<WGAiAlarmsComponent> ai, ICommonSession session)
+    {
         if (!ai.Comp.Muted)
             _audio.PlayGlobal(Chime, session);
         if (_ui.IsUiOpen(ai.Owner, WGAiSystemsUiKey.Key, ai))
@@ -513,17 +522,15 @@ public sealed partial class WGAiAlarmSystem : EntitySystem
 
     /// <summary>
     /// Raises an alarm nothing on the ship is behind. It has no place, says one of whatever it is, and doesn't wait for the
-    /// quiet time. False for an AI that has no board yet, or
-    /// sleeps.
+    /// quiet time. What is really wrong and waits its turn is left as it is. False for an AI that has no board yet, or sleeps.
     /// </summary>
     public bool WGFalseAlarm(EntityUid ai, WGAiAlarmKind kind, ICommonSession session)
     {
         if (HasComp<WGAiAsleepComponent>(ai) || !TryComp<WGAiAlarmsComponent>(ai, out var comp))
             return false;
 
-        Raise(comp, kind, null);
-        comp.Waiting[kind].Next = TimeSpan.Zero;
-        Speak((ai, comp), session);
+        Give((ai, comp), session, kind, 1, null);
+        Ring((ai, comp), session);
         return true;
     }
 
