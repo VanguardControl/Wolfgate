@@ -13,6 +13,7 @@ using Content.Shared.Inventory;
 using Content.Shared.Item.ItemToggle.Components;
 using Content.Shared.Materials;
 using Content.Shared.Medical;
+using Content.Shared.NameModifier.Components;
 using Content.Shared.Nutrition.Components;
 using Content.Shared.Paper;
 using Content.Shared.Storage;
@@ -178,7 +179,7 @@ public abstract partial class SharedWGItemKindSystem : EntitySystem
     public WGItemKinds KindsOf(EntityUid item)
     {
         EnsureKnown();
-        var kinds = KindsByText(MetaData(item));
+        var kinds = KindsByText(item, MetaData(item));
         if (_tags.HasTag(item, TrashTag))
             kinds |= WGItemKinds.Trash;
 
@@ -211,12 +212,14 @@ public abstract partial class SharedWGItemKindSystem : EntitySystem
     }
 
     /// <summary>
-    /// The kinds of what an item says it is. A label changes the name and leaves the description, and one with neither of
-    /// a prototype goes by its own prototype's.
+    /// The kinds of what an item says it is. One with a label or the like goes by the name that this is added to, one with
+    /// another name by its description, and one with neither of a prototype by its own prototype's.
     /// </summary>
-    private WGItemKinds KindsByText(MetaDataComponent meta)
+    private WGItemKinds KindsByText(EntityUid item, MetaDataComponent meta)
     {
         if (_byText.TryGetValue((meta.EntityName, meta.EntityDescription), out var kinds) ||
+            TryComp<NameModifierComponent>(item, out var modifier) && meta.EntityName.Contains(modifier.BaseName) &&
+            _byText.TryGetValue((modifier.BaseName, meta.EntityDescription), out kinds) ||
             _byDescription.TryGetValue(meta.EntityDescription, out kinds))
             return kinds;
 

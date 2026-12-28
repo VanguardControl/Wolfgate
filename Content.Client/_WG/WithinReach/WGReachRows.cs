@@ -6,7 +6,10 @@ namespace Content.Client._WG.WithinReach;
 public sealed class WGReachRow(WGReachKey key, WGItemKinds kinds)
 {
     public readonly WGReachKey Key = key;
-    public readonly WGItemKinds Kinds = kinds;
+
+    /// <summary>The kinds of its things. They can change, as when this client has only just read them all.</summary>
+    public WGItemKinds Kinds = kinds;
+
     public readonly List<EntityUid> Items = new();
 
     /// <summary>What the picture shows. Kept when the last item is gone.</summary>
@@ -64,6 +67,7 @@ public sealed class WGReachRows
                 _rows.Add(row);
             }
 
+            row.Kinds = row.Gone ? thing.Kinds : row.Kinds | thing.Kinds;
             row.Items.Add(thing.Uid);
             Count++;
         }

@@ -29,7 +29,12 @@ public sealed partial class WGItemKindSystem : SharedWGItemKindSystem
     protected override void OnPrototypesReloaded(PrototypesReloadedEventArgs args)
     {
         base.OnPrototypesReloaded(args);
-        _answer = null;
+        if (_answer == null || !args.WasModified<EntityPrototype>())
+            return;
+
+        // Clients that have the old answer don't ask again.
+        _answer = MakeAnswer();
+        RaiseNetworkEvent(_answer);
     }
 
     protected override void EnsureKnown()
