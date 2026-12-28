@@ -181,6 +181,7 @@ board while hunts are on.
 
 ### Server
 
+- [`Content.Server/_WG/Blueprints/AnomalySystem.Blueprints.cs`](AnomalySystem.Blueprints.cs)
 - [`Content.Server/_WG/Blueprints/CryoSleepSystem.Blueprints.cs`](CryoSleepSystem.Blueprints.cs)
 - [`Content.Server/_WG/Blueprints/PersistentProfileSystem.Blueprints.cs`](PersistentProfileSystem.Blueprints.cs)
 - [`Content.Server/_WG/Blueprints/ResearchSystem.Blueprints.cs`](ResearchSystem.Blueprints.cs)
@@ -190,9 +191,11 @@ board while hunts are on.
 - [`Content.Server/_WG/Blueprints/WGBlueprintSystem.Hunts.cs`](WGBlueprintSystem.Hunts.cs)
 - [`Content.Server/_WG/Blueprints/WGBlueprintSystem.Mode.cs`](WGBlueprintSystem.Mode.cs)
 - [`Content.Server/_WG/Blueprints/WGBlueprintSystem.Money.cs`](WGBlueprintSystem.Money.cs)
+- [`Content.Server/_WG/Blueprints/WGBlueprintSystem.Prices.cs`](WGBlueprintSystem.Prices.cs)
 - [`Content.Server/_WG/Blueprints/WGBlueprintSystem.Search.cs`](WGBlueprintSystem.Search.cs)
 - [`Content.Server/_WG/Blueprints/WGBlueprintSystem.Sites.cs`](WGBlueprintSystem.Sites.cs)
 - [`Content.Server/_WG/Blueprints/WGBlueprintSystem.Space.cs`](WGBlueprintSystem.Space.cs)
+- [`Content.Server/_WG/Blueprints/WGBlueprintTallySystem.cs`](WGBlueprintTallySystem.cs)
 - [`Content.Server/_WG/Blueprints/WGRelicPrintMarkSystem.cs`](WGRelicPrintMarkSystem.cs)
 
 ### Shared
@@ -221,6 +224,7 @@ board while hunts are on.
 
 - [`Content.IntegrationTests/Tests/_WG/Blueprints/WGBlueprintHuntTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Blueprints/WGBlueprintHuntTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Blueprints/WGBlueprintNumbersTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Blueprints/WGBlueprintNumbersTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Blueprints/WGBlueprintPriceTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Blueprints/WGBlueprintPriceTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Blueprints/WGBlueprintScene.cs`](../../../Content.IntegrationTests/Tests/_WG/Blueprints/WGBlueprintScene.cs)
 - [`Content.IntegrationTests/Tests/_WG/Blueprints/WGBlueprintTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Blueprints/WGBlueprintTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Blueprints/WGBlueprintWindowTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Blueprints/WGBlueprintWindowTest.cs)
@@ -254,22 +258,46 @@ board while hunts are on.
 
 ## Non-modular edits
 
+- [`Content.Client/Xenoarchaeology/Ui/AnalysisConsoleMenu.xaml.cs`](../../../Content.Client/Xenoarchaeology/Ui/AnalysisConsoleMenu.xaml.cs): what the server pays
 - [`Content.IntegrationTests/Tests/ResearchTest.cs`](../../../Content.IntegrationTests/Tests/ResearchTest.cs): a recovered blueprint pattern unlocks its recipes too, and every server knows the decoding array
 - [`Content.Server/_Mono/Persistence/PersistentProfileSystem.Items.cs`](../../_Mono/Persistence/PersistentProfileSystem.Items.cs): what a relic pattern prints lasts one round
+- [`Content.Server/Anomaly/AnomalySystem.Vessel.cs`](../../Anomaly/AnomalySystem.Vessel.cs)
+  - says why the points have stopped
+  - up to a limit while hunts are on
 - [`Content.Server/Preferences/Managers/ServerPreferencesManager.cs`](../../Preferences/Managers/ServerPreferencesManager.cs): what a deleted character was owed goes with it, once the deletion is saved
+- [`Content.Server/Research/Components/ResearchPointSourceComponent.cs`](../../Research/Components/ResearchPointSourceComponent.cs): a faction station's own farm earns while pattern hunts are on, no other does
+- [`Content.Server/Research/Disk/ResearchDiskSystem.cs`](../../Research/Disk/ResearchDiskSystem.cs): for the round's tally
 - [`Content.Server/Research/Systems/ResearchStealerSystem.cs`](../../Research/Systems/ResearchStealerSystem.cs): what every server starts with can't be had again, so it can't be stolen
 - [`Content.Server/Research/Systems/ResearchSystem.Client.cs`](../../Research/Systems/ResearchSystem.Client.cs): a forged message linked to any server in the sector
-- [`Content.Server/Research/Systems/ResearchSystem.Console.cs`](../../Research/Systems/ResearchSystem.Console.cs): the points window can't open while hunts are on
-- [`Content.Server/Research/Systems/ResearchSystem.PointSource.cs`](../../Research/Systems/ResearchSystem.PointSource.cs): no passive points while hunts are on; science earns them actively
+- [`Content.Server/Research/Systems/ResearchSystem.Console.cs`](../../Research/Systems/ResearchSystem.Console.cs)
+  - the Codex window has its own message, which checks whose points it spends
+  - the points window can't open while hunts are on
+- [`Content.Server/Research/Systems/ResearchSystem.PointSource.cs`](../../Research/Systems/ResearchSystem.PointSource.cs): only a faction station's farm earns while hunts are on
 - [`Content.Server/Research/Systems/ResearchSystem.Server.cs`](../../Research/Systems/ResearchSystem.Server.cs): tier-1 technology is free on every server while hunts are on
+- [`Content.Server/Research/Systems/ResearchSystem.Technology.cs`](../../Research/Systems/ResearchSystem.Technology.cs)
+  - the list price only while hunts are off
+  - was -prototype.Cost
+  - makes it cheaper for others
+  - the price depends on the server
+  - was technology.Cost
 - [`Content.Server/Weapons/Ranged/Systems/GunSystem.Ballistic.cs`](../../Weapons/Ranged/Systems/GunSystem.Ballistic.cs): a round out of a relic's box lasts one round too
+- [`Content.Server/Xenoarchaeology/Equipment/ArtifactAnalyzerSystem.cs`](../../Xenoarchaeology/Equipment/ArtifactAnalyzerSystem.cs)
+  - artifacts pay more while hunts are on
+  - for the round's tally
 - [`Content.Shared.Database/LogType.cs`](../../../Content.Shared.Database/LogType.cs): pattern hunts, from the request to the unlock
 - [`Content.Shared/Research/Systems/SharedResearchSystem.cs`](../../../Content.Shared/Research/Systems/SharedResearchSystem.cs)
-  - technology past tier 1 is recovered by hunting, not points
+  - special technology is recovered by hunting, not points
   - the line below names the kind of hunt, which is not this number
   - how it is recovered while hunts are on, else its cost
 - [`Content.Shared/Storage/EntitySystems/SharedStorageSystem.cs`](../../../Content.Shared/Storage/EntitySystems/SharedStorageSystem.cs): a deposit box says why it refuses a relic
 - [`Content.Shared/Weapons/Ranged/Systems/SharedGunSystem.Ballistic.cs`](../../../Content.Shared/Weapons/Ranged/Systems/SharedGunSystem.Ballistic.cs): a round out of a relic's box lasts one round too
+- [`Resources/Maps/_Mono/POI/camelot.yml`](../../../Resources/Maps/_Mono/POI/camelot.yml): The R&D consoles have USSP and Viper access, so they may spend the station's research points.
+- [`Resources/Maps/_Mono/POI/hokkaido.yml`](../../../Resources/Maps/_Mono/POI/hokkaido.yml): The R&D console has Mieyo access, so it may spend the station's research points.
+- [`Resources/Maps/_Mono/POI/pdvhelios.yml`](../../../Resources/Maps/_Mono/POI/pdvhelios.yml): The R&D consoles have PDV access, so they may spend the station's research points.
+- [`Resources/Maps/_Mono/POI/pdvhelios_hw.yml`](../../../Resources/Maps/_Mono/POI/pdvhelios_hw.yml): The data farm earns what other faction stations' do while pattern hunts are on.
+- [`Resources/Maps/_Mono/POI/tsfmchalcyon.yml`](../../../Resources/Maps/_Mono/POI/tsfmchalcyon.yml): The R&D consoles have TSFMC access, so they may spend the station's research points.
+- [`Resources/Maps/_Mono/POI/tsfmchalcyon_hw.yml`](../../../Resources/Maps/_Mono/POI/tsfmchalcyon_hw.yml): The data farm earns what other faction stations' do while pattern hunts are on.
+- [`Resources/Prototypes/_Mono/Entities/Structures/Machines/datafarms.yml`](../../../Resources/Prototypes/_Mono/Entities/Structures/Machines/datafarms.yml): a faction station's farm earns while pattern hunts are on
 - [`Resources/Prototypes/Entities/Structures/Machines/Computers/computers.yml`](../../../Resources/Prototypes/Entities/Structures/Machines/Computers/computers.yml)
   - the console opens the Codex window; WGBlueprintConsoleSystem puts the old key back with hunts off
   - the Codex window
@@ -277,9 +305,9 @@ board while hunts are on.
   - hunts lost patterns and decodes their shards
 - [`Resources/Prototypes/Entities/Structures/Machines/lathe.yml`](../../../Resources/Prototypes/Entities/Structures/Machines/lathe.yml): recovered pattern recipes
 - [`Resources/Prototypes/Guidebook/science.yml`](../../../Resources/Prototypes/Guidebook/science.yml)
-  - science is pattern hunting now
+  - science buys technology and hunts patterns
   - how a hunt works, step by step
-  - technology is hunted, not bought
+  - technology is bought with points or hunted
 - [`Resources/Prototypes/Recipes/Lathes/Packs/science.yml`](../../../Resources/Prototypes/Recipes/Lathes/Packs/science.yml): known to every server while hunts are on
 - [`Resources/Prototypes/Research/civilianservices.yml`](../../../Resources/Prototypes/Research/civilianservices.yml): the technology tree draws entities only
 - [`Resources/Prototypes/Research/industrial.yml`](../../../Resources/Prototypes/Research/industrial.yml): the technology tree draws entities only
