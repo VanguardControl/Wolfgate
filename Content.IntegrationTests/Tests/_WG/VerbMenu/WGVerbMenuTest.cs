@@ -1232,7 +1232,7 @@ public sealed class WGVerbMenuTest : InteractionTest
                 Pick(bars[0]);
             });
             await WaitForListed(3);
-            await Server.WaitAssertion(() => Assert.That(HandSys.IsHolding(SPlayer, SEntMan.GetEntity(bars[0])), "The click picked nothing up."));
+            await WaitFor(Server, () => HandSys.IsHolding(SPlayer, SEntMan.GetEntity(bars[0])), () => "the click to pick the first one up");
             await Client.WaitAssertion(() =>
             {
                 Assert.That(Context.RootMenu.Visible, "The list closed.");
