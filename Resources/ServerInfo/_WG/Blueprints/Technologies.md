@@ -1,11 +1,11 @@
 # Technologies
 Under each technology you see how it is recovered:
-- **Known from the start.** Every research server has it.
+- **Known from the start.** Every research server that can learn it has it.
 - **[color=#6fbf73]Recovered[/color], [color=#e0b040]Lost[/color] or [color=#d070ff]Forgotten[/color].** The kind of [pattern hunt](WGPatternHunting) that finds it, from easy to hard.
 
 You can only hunt a technology once your server knows its prerequisites. A construct from another crew works without them.
 
-The search box of the guidebook finds a technology by name. The one in the R&D console also finds it by what it prints.
+The search box of the guidebook finds a technology by name and opens the tree it is in. The one in the R&D console also finds it by what it prints.
 
 ## On Most Ships
 A normal R&D server can learn these six trees.

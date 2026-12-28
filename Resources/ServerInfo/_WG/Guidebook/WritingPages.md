@@ -84,7 +84,7 @@ Component tags lay things out. `\<Box\>` puts its children in a row, centred:
   <Box HorizontalAlignment="Left">A row of things.</Box>
 </Table>
 
-`\<Collapsible Title="..."\>` hides its children under a header button. Add `Open="true"` to start it open:
+`\<Collapsible Title="..."\>` hides its children under a header button. Add `Open="true"` to start it open. On a page with a filter box, the filter opens the ones it finds something in:
 <Collapsible Title="Show the details">
   Long tables, full recipe lists and rarely needed detail can live here.
 </Collapsible>

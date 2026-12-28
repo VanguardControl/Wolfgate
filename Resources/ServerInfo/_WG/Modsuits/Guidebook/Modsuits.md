@@ -1,9 +1,9 @@
   # Modular Outerwear Devices
 
   MODsuits are back-mounted sealed suits that deploy a helmet, chestplate, gauntlets and boots from a
-  control unit. Parts, plating, cores and modules are printed at the **Exosuit Fabricator**, as every
-  research server knows **Modular Technologies** from the start; department-specific modules and plating are
-  printed at the department techfabs once Science has [recovered](WGPatternHunting) them.
+  control unit. Parts, plating, cores and modules are printed at the **Exosuit Fabricator**. The basic ones
+  need the **Modular Technologies** technology. While [pattern hunts](WGPatternHunting) are on, every research
+  server starts with it, and Science has to recover the rest.
 
   ## Assembling a MODsuit
 
@@ -42,8 +42,8 @@
   Modules are printed at the Exosuit Fabricator once your research server knows them. They include storage, flashlights,
   welding and medical visors, health analysers, GPS, injectors, defibrillators, patient transport, jetpacks,
   magboots, clamps, drills, holsters, cloaks, energy shields, EMP shielding, radiation protection, t-ray
-  scanners, a chameleon projector and many more. Department techfabs sell their own themed modules and
-  plating, and some themes come with built-in modules that cannot be removed.
+  scanners, a chameleon projector and many more. Each
+  department's plating is printed there too, and some themes come with built-in modules that cannot be removed.
 
   ## Built-In Themes
 

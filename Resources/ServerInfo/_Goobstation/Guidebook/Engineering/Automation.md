@@ -2,7 +2,7 @@
 
 Using the Goobstation's Factorio system many machines and processes can be automated.
 
-You need the **Industrial Engineering** technology, which every research server knows from the start.
+You need the **Industrial Engineering** technology. While [pattern hunts](WGPatternHunting) are on, every research server starts with it.
 
 If you have played with Factorio or the Create mod you will be familiar with how it works.
 

@@ -1,5 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Linq;
 using Content.Client.Guidebook.Richtext;
+using Content.Client.UserInterface.ControlExtensions;
 using JetBrains.Annotations;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
@@ -16,6 +18,43 @@ public sealed class Collapsible : BoxContainer, IDocumentTag
     private Button? _header;
     private string _title = string.Empty;
     private bool _open;
+
+    /// <summary>Whether it was open before the page was filtered; null while no filter is set.</summary>
+    private bool? _unfiltered;
+
+    /// <summary>
+    /// Opens every section under a control that has a match for the page's filter and closes the others. With no text they go
+    /// back to how the reader had them. Sections with nothing the filter looks at stay as they are.
+    /// </summary>
+    public static void Filter(Control parent, string text)
+    {
+        foreach (var child in parent.Children)
+        {
+            if (child is Collapsible section)
+                section.Filter(text);
+
+            Filter(child, text);
+        }
+    }
+
+    private void Filter(string text)
+    {
+        if (text.Length == 0)
+        {
+            if (_unfiltered is { } before)
+                Open = before;
+
+            _unfiltered = null;
+            return;
+        }
+
+        var items = this.GetSearchableControls();
+        if (items.Count == 0)
+            return;
+
+        _unfiltered ??= _open;
+        Open = items.Any(item => item.CheckMatchesSearch(text));
+    }
 
     /// <summary>Whether the children show.</summary>
     public bool Open

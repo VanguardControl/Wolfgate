@@ -9,7 +9,9 @@ using Content.Client._WG.LoreBook;
 using Content.Client.Guidebook;
 using Content.Client.Guidebook.Controls;
 using Content.Client.Guidebook.Richtext;
+using Content.Client.UserInterface.ControlExtensions;
 using Content.Shared.Guidebook;
+using Content.Shared.Research.Prototypes;
 using Robust.Client.UserInterface;
 using Robust.Shared.Localization;
 using Robust.Shared.Prototypes;
@@ -377,6 +379,48 @@ public sealed class WGGuidebookLinksTest
             Assert.That(parser.TryAddMarkup(guide, writing!.Text), "the writing guide doesn't parse.");
             Assert.That(Errors(guide), Is.Empty, "the writing guide has a guidebook error in it.");
             WGGuidePageControls.DeleteEmbeddedEntities(guide, client.EntMan);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A page's filter opens the sections it finds something in and closes the rest; without it they are as they were.</summary>
+    [Test]
+    public async Task TheFilterOpensTheSectionWithAMatch()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        var client = pair.Client;
+        await client.WaitIdleAsync();
+        var parser = client.ResolveDependency<DocumentParsingManager>();
+        var loc = client.ResolveDependency<ILocalizationManager>();
+
+        await client.WaitAssertion(() =>
+        {
+            const string page =
+                "<Document>\n" +
+                "<Collapsible Title=\"One\">\n<GuideTechDisciplineEmbed Discipline=\"Industrial\"/>\n</Collapsible>\n" +
+                "<Collapsible Title=\"Two\" Open=\"true\">\n<GuideTechDisciplineEmbed Discipline=\"Arsenal\"/>\n</Collapsible>\n" +
+                "<Collapsible Title=\"Three\" Open=\"true\">\n  Only text.\n</Collapsible>\n" +
+                "</Document>\n";
+            var document = new Document();
+            Assert.That(parser.TryAddMarkup(document, page), "the page doesn't parse.");
+            var sections = Find<Collapsible>(document);
+            Assert.That(sections, Has.Count.EqualTo(3));
+            var one = sections[0].GetSearchableControls();
+            var two = sections[1].GetSearchableControls();
+            var name = client.ProtoMan.EnumeratePrototypes<TechnologyPrototype>().Select(tech => loc.GetString(tech.Name))
+                .First(text => one.Any(item => item.CheckMatchesSearch(text)) && !two.Any(item => item.CheckMatchesSearch(text)));
+
+            void Expect(string filter, params bool[] open)
+            {
+                Collapsible.Filter(document, filter);
+                Assert.That(sections.Select(section => section.Open), Is.EqualTo(open), $"filtered by '{filter}'");
+            }
+
+            Expect(name, true, false, true);
+            Expect("no technology has this name", false, false, true);
+            Expect(string.Empty, false, true, true);
+            WGGuidePageControls.DeleteEmbeddedEntities(document, client.EntMan);
         });
 
         await pair.CleanReturnAsync();
