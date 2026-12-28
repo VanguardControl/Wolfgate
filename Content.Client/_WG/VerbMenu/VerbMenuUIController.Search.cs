@@ -124,9 +124,10 @@ public sealed partial class VerbMenuUIController
         // Outside its submenu, "Left" alone wouldn't say that it turns the thing.
         if (verb.Category is { } category && !WgIsTricks(category) && _wgVerbs.EntryOf(verb)?.Name == null)
         {
+            var categoryName = _wgVerbs.NameOf(category.Text);
             element.WgSetName(WGVerbMenuSystem.Plain(verb.Text).Length == 0
-                ? category.Text
-                : Loc.GetString("wg-verb-menu-result", ("category", category.Text), ("action", _wgVerbs.NameOf(verb, null))));
+                ? categoryName
+                : Loc.GetString("wg-verb-menu-result", ("category", categoryName), ("action", _wgVerbs.NameOf(verb, null))));
         }
 
         _context.WgAddElement(menu, menu.Results, element);

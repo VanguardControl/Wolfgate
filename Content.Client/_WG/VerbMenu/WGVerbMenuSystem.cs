@@ -16,10 +16,15 @@ public sealed partial class WGVerbMenuSystem : EntitySystem
     [Dependency] private IComponentFactory _factory = default!;
 
     /// <summary>Words that stay small inside a name.</summary>
-    private static readonly HashSet<string> SmallWords = new() { "a", "an", "and", "as", "at", "by", "for", "in", "of", "on", "or", "the", "to", "with" };
+    private static readonly HashSet<string> SmallWords = new() 
+    {
+        "a", "an", "and", "as", "at", "but", "by", "for", "from", "in", "into", "nor", "of", "on", "onto", "or", "per", "the", "to",
+        "via", "with",
+    };
 
     private readonly Dictionary<string, List<WGVerbEntryPrototype>> _byText = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, List<WGVerbEntryPrototype>> _byPicture = new();
+    private readonly Dictionary<string, string> _names = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, WGVerbGroupPrototype> _byType = new();
     private readonly Dictionary<string, WGVerbGroupPrototype> _byCategory = new();
     private readonly List<WGVerbGroupPrototype> _groups = new();
@@ -45,7 +50,8 @@ public sealed partial class WGVerbMenuSystem : EntitySystem
 
     private void OnPrototypesReloaded(PrototypesReloadedEventArgs args)
     {
-        if (args.WasModified<WGVerbEntryPrototype>() || args.WasModified<WGVerbGroupPrototype>() || args.WasModified<WGVerbTargetPrototype>())
+        if (args.WasModified<WGVerbEntryPrototype>() || args.WasModified<WGVerbGroupPrototype>() || args.WasModified<WGVerbTargetPrototype>() ||
+            args.WasModified<WGVerbNamesPrototype>())
             _indexed = false;
     }
 
@@ -203,7 +209,7 @@ public sealed partial class WGVerbMenuSystem : EntitySystem
             if (entry.Name is { } name)
                 return (Loc.GetString(name), entry.Icon);
             if (entry.Texts.Count > 0)
-                return (Title(Loc.GetString(entry.Texts[0])), entry.Icon);
+                return (NameOf(Loc.GetString(entry.Texts[0])), entry.Icon);
             return (entry.Literals.Count > 0 ? Title(entry.Literals[0]) : entry.ID, entry.Icon);
         }
 
@@ -213,7 +219,7 @@ public sealed partial class WGVerbMenuSystem : EntitySystem
 
         // Without a text the category has to do.
         var text = parts[3].Length > 0 ? parts[3] : parts[2];
-        return (Title(Plain(WGVerbQuickRows.Unescape(text))), null);
+        return (NameOf(WGVerbQuickRows.Unescape(text)), null);
     }
 
     /// <summary>The name the menu shows for a verb, without markup. One without text goes by its category.</summary>
@@ -222,8 +228,15 @@ public sealed partial class WGVerbMenuSystem : EntitySystem
         if (entry?.Name is { } name)
             return Loc.GetString(name);
 
-        var text = Plain(verb.Text);
-        return Title(text.Length > 0 ? text : verb.Category?.Text ?? string.Empty);
+        return NameOf(Plain(verb.Text).Length > 0 ? verb.Text : verb.Category?.Text ?? string.Empty);
+    }
+
+    /// <summary>The name the menu shows for the text of a verb or category, without markup.</summary>
+    public string NameOf(string text)
+    {
+        Index();
+        text = Plain(text);
+        return _names.TryGetValue(text, out var name) ? name : Title(text);
     }
 
     /// <summary>Whether the menu asks before it runs a verb.</summary>
@@ -274,6 +287,7 @@ public sealed partial class WGVerbMenuSystem : EntitySystem
         _indexed = true;
         _byText.Clear();
         _byPicture.Clear();
+        _names.Clear();
         _byType.Clear();
         _byCategory.Clear();
         _groups.Clear();
@@ -293,6 +307,14 @@ public sealed partial class WGVerbMenuSystem : EntitySystem
 
             if (entry.Picture is { } picture)
                 _byPicture.GetOrNew(picture).Add(entry);
+        }
+
+        foreach (var names in _prototypes.EnumeratePrototypes<WGVerbNamesPrototype>())
+        {
+            foreach (var (text, name) in names.Names)
+            {
+                _names[Loc.GetString(text).Trim()] = Loc.GetString(name);
+            }
         }
 
         _groups.AddRange(_prototypes.EnumeratePrototypes<WGVerbGroupPrototype>()
