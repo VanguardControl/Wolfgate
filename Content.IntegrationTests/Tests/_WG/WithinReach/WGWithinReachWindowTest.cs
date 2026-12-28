@@ -516,6 +516,25 @@ public sealed class WGWithinReachWindowTest : WGReachTestBase
         }
     }
 
+    /// <summary>The button for a whole row says how many it takes once that isn't all of them.</summary>
+    [Test]
+    public async Task AllSaysWhenItIsNotAll()
+    {
+        const int most = WGReachRequestEvent.MaxRun;
+        await Client.WaitAssertion(() =>
+        {
+            foreach (var count in new[] { most, most + 1 })
+            {
+                var row = new WGReachRow(new WGReachKey("thing", "", 0), WGItemKinds.Other);
+                row.Items.AddRange(Enumerable.Range(1, count).Select(id => new EntityUid(id)));
+                var control = new WGReachRowControl(new WGReachList(), tile: false);
+                control.Display(row, "Bag");
+                var wanted = count > most ? Loc.GetString("wg-within-reach-row-part", ("count", most)) : Loc.GetString("wg-within-reach-row-all");
+                Assert.That(Descendants(control).OfType<Button>().Select(button => button.Text), Is.EqualTo(new[] { "Bag", wanted }), $"{count} things");
+            }
+        });
+    }
+
     /// <summary>Of a pile of 300 different things only the rows in view are made. Says how long opening it took.</summary>
     [Test]
     public async Task BigPileDrawsOnlyWhatIsInView()

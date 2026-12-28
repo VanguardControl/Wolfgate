@@ -196,10 +196,10 @@ public abstract class WGReachTestBase : InteractionTest
 
     /// <summary>Sends what the window would, for things on the server.</summary>
     protected async Task Ask(WGReachAction action, IEnumerable<EntityUid> items, EntityUid? target = null, EntityCoordinates? at = null,
-        bool more = false)
+        bool more = false, bool unfinished = false)
     {
         var message = new WGReachRequestEvent(action, items.Select(uid => SEntMan.GetNetEntity(uid)).ToList(), SEntMan.GetNetEntity(target),
-            at: SEntMan.GetNetCoordinates(at), more: more);
+            at: SEntMan.GetNetCoordinates(at), more: more, unfinished: unfinished);
         await Client.WaitPost(() => CEntMan.RaisePredictiveEvent(message));
         await RunTicks(10);
     }

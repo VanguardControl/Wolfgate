@@ -44,6 +44,8 @@ storage and drop methods. A cyborg can move only what one of its gripper hands t
 `WGReachRunComponent` for more than one item and for a belt. A request that would start a run while one is on is ignored;
 one for a single item is done at once all the same. A request holds at most 300 items. For more, up to the 900 of one run,
 the client sends further requests marked `More`, which go on the end of the run that the first one started.
+Each says whether another follows. A run that has nothing left to move waits for that one, but no longer than a second after
+it started.
 
 `SharedWGItemKindSystem` sorts items into kinds by the rules of the Tidy Magnet, with Medical added and papers under
 Other, once for each prototype. Food and cable coils are server components, so a client asks the server once for the

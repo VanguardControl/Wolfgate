@@ -618,10 +618,11 @@ public sealed partial class WGWithinReachUIController : UIController, IOnStateEn
 
         var where = EntityManager.GetNetEntity(target);
         EntityManager.RaisePredictiveEvent(new WGReachRequestEvent(action, sent.Take(part).ToList(), where, hand,
-            EntityManager.GetNetCoordinates(at)));
+            EntityManager.GetNetCoordinates(at), unfinished: sent.Count > part));
         for (var i = part; i < sent.Count; i += part)
         {
-            EntityManager.RaisePredictiveEvent(new WGReachRequestEvent(action, sent.Skip(i).Take(part).ToList(), where, more: true));
+            EntityManager.RaisePredictiveEvent(new WGReachRequestEvent(action, sent.Skip(i).Take(part).ToList(), where, more: true,
+                unfinished: sent.Count > i + part));
         }
 
         // Looked at again soon, but not now: what was just taken moves with the next tick.

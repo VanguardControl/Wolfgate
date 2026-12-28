@@ -106,14 +106,14 @@ public abstract partial class SharedWGWithinReachSystem : EntitySystem
         if (msg.More)
         {
             if (target is { } same)
-                AddToRun(user, msg.Items, same, msg.Action);
+                AddToRun(user, msg.Items, same, msg.Action, msg.Unfinished);
             return;
         }
 
         if (msg.Action == WGReachAction.Fill || msg.Items.Count > 1 && msg.Action is WGReachAction.Store or WGReachAction.Place)
         {
             if (target is { } where)
-                StartRun(user, msg.Items, where, msg.Action);
+                StartRun(user, msg.Items, where, msg.Action, msg.Unfinished);
             return;
         }
 
@@ -145,12 +145,13 @@ public abstract partial class SharedWGWithinReachSystem : EntitySystem
     }
 
     /// <summary>Moves items in runs of ten with the wait of a bag's sweep. Only the server does.</summary>
-    protected virtual void StartRun(EntityUid user, List<NetEntity> items, EntityUid target, WGReachAction action)
+    /// <param name="unfinished">Whether the client says that more items follow.</param>
+    protected virtual void StartRun(EntityUid user, List<NetEntity> items, EntityUid target, WGReachAction action, bool unfinished)
     {
     }
 
     /// <summary>Puts more items on the end of the run that is on, if it has this target. Only the server does.</summary>
-    protected virtual void AddToRun(EntityUid user, List<NetEntity> items, EntityUid target, WGReachAction action)
+    protected virtual void AddToRun(EntityUid user, List<NetEntity> items, EntityUid target, WGReachAction action, bool unfinished)
     {
     }
 

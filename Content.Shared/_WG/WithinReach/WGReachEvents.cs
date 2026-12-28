@@ -41,8 +41,11 @@ public sealed class WGReachRequestEvent : EntityEventArgs
     /// <summary>Whether the items go on the end of the run that is on, and start none of their own.</summary>
     public readonly bool More;
 
+    /// <summary>Whether another request with <see cref="More"/> follows, so that the run waits for it a moment.</summary>
+    public readonly bool Unfinished;
+
     public WGReachRequestEvent(WGReachAction action, List<NetEntity> items, NetEntity? target = null, string? hand = null, NetCoordinates? at = null,
-        bool more = false)
+        bool more = false, bool unfinished = false)
     {
         Action = action;
         Items = items;
@@ -50,6 +53,7 @@ public sealed class WGReachRequestEvent : EntityEventArgs
         Hand = hand;
         At = at;
         More = more;
+        Unfinished = unfinished;
     }
 }
 

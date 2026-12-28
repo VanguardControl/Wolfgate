@@ -7,6 +7,7 @@ using Content.Shared.Storage.EntitySystems;
 using Robust.Shared.Audio;
 using Robust.Shared.Map;
 using Robust.Shared.Player;
+using Robust.Shared.Timing;
 
 namespace Content.Server._WG.WithinReach;
 
@@ -18,6 +19,10 @@ public sealed partial class WGWithinReachSystem : SharedWGWithinReachSystem
 {
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
     [Dependency] private PopupSystem _popup = default!;
+    [Dependency] private IGameTiming _timing = default!;
+
+    /// <summary>How long a run waits for the rest of its items. The client sends them all at once.</summary>
+    private static readonly TimeSpan MoreWait = TimeSpan.FromSeconds(1);
 
     private static readonly AudioParams StoreSound = AudioParams.Default.WithMaxDistance(7f).WithVolume(-2f);
 
@@ -27,12 +32,24 @@ public sealed partial class WGWithinReachSystem : SharedWGWithinReachSystem
         SubscribeLocalEvent<WGReachRunComponent, WGReachRunDoAfterEvent>(OnRunDoAfter);
     }
 
+    public override void Update(float frameTime)
+    {
+        base.Update(frameTime);
+        var runs = EntityQueryEnumerator<WGReachRunComponent>();
+        while (runs.MoveNext(out var uid, out var run))
+        {
+            // The rest never came.
+            if (run.Waiting && !MayGetMore(run))
+                NextBatch((uid, run));
+        }
+    }
+
     protected override void Tell(EntityUid user, string message)
     {
         _popup.PopupEntity(Loc.GetString(message), user, user);
     }
 
-    protected override void StartRun(EntityUid user, List<NetEntity> items, EntityUid target, WGReachAction action)
+    protected override void StartRun(EntityUid user, List<NetEntity> items, EntityUid target, WGReachAction action, bool unfinished)
     {
         var place = action == WGReachAction.Place;
         if (TryComp<WGReachRunComponent>(user, out var old) && _doAfter.GetStatus(old.DoAfter) == DoAfterStatus.Running)
@@ -64,17 +81,29 @@ public sealed partial class WGWithinReachSystem : SharedWGWithinReachSystem
                 return;
             }
         }
+        else if (unfinished)
+            run.MoreBy = _timing.CurTime + MoreWait;
 
         NextBatch((user, run));
     }
 
-    protected override void AddToRun(EntityUid user, List<NetEntity> items, EntityUid target, WGReachAction action)
+    protected override void AddToRun(EntityUid user, List<NetEntity> items, EntityUid target, WGReachAction action, bool unfinished)
     {
         if (action is not (WGReachAction.Store or WGReachAction.Place) || !TryComp<WGReachRunComponent>(user, out var run) ||
             run.OnlyBelonging || run.Target != target || run.Place != (action == WGReachAction.Place))
             return;
 
         AddItems(run, items);
+        if (!unfinished)
+            run.MoreBy = null;
+        if (run.Waiting)
+            NextBatch((user, run));
+    }
+
+    /// <summary>Whether a run has room for more items and the client may still send them.</summary>
+    private bool MayGetMore(WGReachRunComponent run)
+    {
+        return run.MoreBy > _timing.CurTime && run.Items.Count < WGReachRequestEvent.MaxRun;
     }
 
     private void AddItems(WGReachRunComponent run, List<NetEntity> items)
@@ -95,6 +124,7 @@ public sealed partial class WGWithinReachSystem : SharedWGWithinReachSystem
     {
         var (user, run) = ent;
         run.Batch.Clear();
+        run.Waiting = false;
         if (!CanUseTarget(user, run))
         {
             Tell(user, "wg-within-reach-target-lost");
@@ -120,6 +150,13 @@ public sealed partial class WGWithinReachSystem : SharedWGWithinReachSystem
 
         if (run.Batch.Count == 0)
         {
+            // All had their turn, but the rest is on its way.
+            if (run.Next >= run.Items.Count && MayGetMore(run))
+            {
+                run.Waiting = true;
+                return;
+            }
+
             Finish(ent);
             return;
         }

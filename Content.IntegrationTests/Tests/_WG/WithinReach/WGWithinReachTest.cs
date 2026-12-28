@@ -396,6 +396,26 @@ public sealed class WGWithinReachTest : WGReachTestBase
         Assert.That(Stored(bag), Is.EqualTo(items.Count));
     }
 
+    /// <summary>
+    /// A run none of whose first things fit waits for the rest that was announced, and takes from it what does. If the rest
+    /// never comes, it ends by itself.
+    /// </summary>
+    [Test]
+    public async Task ARunWaitsForItsRest([Values] bool comes)
+    {
+        var bag = await Wear(Bag, "back");
+        var tooBig = await SpawnMany(Bag, 3, 0.5f);
+        var small = await SpawnMany(Item, 2, 0.5f);
+
+        await Ask(WGReachAction.Store, tooBig, bag, unfinished: true);
+        Assert.That(SEntMan.HasComponent<WGReachRunComponent>(SPlayer), "The run ended before the rest was there.");
+        if (comes)
+            await Ask(WGReachAction.Store, small, bag, more: true);
+
+        await WaitFor(Server, () => !SEntMan.HasComponent<WGReachRunComponent>(SPlayer), "the run to end");
+        Assert.That(Stored(bag), Is.EqualTo(comes ? small.Count : 0));
+    }
+
     /// <summary>Walking away stops the run. What it had not come to stays where it is.</summary>
     [Test]
     public async Task MovingAwayStopsTheRun()
