@@ -1,9 +1,12 @@
   # Modular Outerwear Devices
 
   MODsuits are back-mounted sealed suits that deploy a helmet, chestplate, gauntlets and boots from a
-  control unit. Parts, plating, cores and modules are printed at the **Exosuit Fabricator**. The basic ones
-  need the **Modular Technologies** technology. While [pattern hunts](WGPatternHunting) are on, every research
-  server starts with it, and Science has to recover the rest.
+  control unit. Parts, plating, cores and modules are printed at the **Exosuit Fabricator**.
+
+  While [pattern hunts](WGPatternHunting) are on, an R&D server starts with **Modular Technologies** and
+  **Modular Suit Equipment**. They cover the suit's parts, the external plating, every core and general modules
+  such as storage, flashlight, welding and GPS. The engineering, medical, security, supply and service modules
+  and their plating have to be hunted.
 
   ## Assembling a MODsuit
 

@@ -158,7 +158,8 @@ public sealed class WGBlueprintTest
                 scene.Cfg.SetCVar(WGBlueprintCVars.Enabled, false);
         });
 
-        await WGBlueprintScene.RunUntil(pair, () => entMan.GetComponent<DoAfterComponent>(user).DoAfters.Values.All(doAfter => doAfter.Completed || doAfter.Cancelled));
+        await WGBlueprintScene.RunUntil(pair, () => entMan.GetComponent<DoAfterComponent>(user).DoAfters.Values.All(doAfter => doAfter.Completed || doAfter.Cancelled),
+            "The console never finished with the shard.");
         await server.WaitAssertion(() =>
         {
             Assert.That(entMan.Deleted(shard), Is.EqualTo(!switchedOff));

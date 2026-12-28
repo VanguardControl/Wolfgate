@@ -409,6 +409,10 @@ public sealed partial class WGContractSystem
 [ByRefEvent]
 public readonly record struct WGCharacterRenamedEvent(NetUserId User, int Slot, string From, string To);
 
+/// <summary>Raised once a character's deletion is saved. One that fails to save raises nothing.</summary>
+[ByRefEvent]
+public readonly record struct WGCharacterDeletedEvent(NetUserId User, int Slot);
+
 /// <summary>Raised when a character's body goes on under another name, so work other systems keep by holder follows it.</summary>
 [ByRefEvent]
 public readonly record struct WGContractHolderRenamedEvent(WGContractHolder From, WGContractHolder To);

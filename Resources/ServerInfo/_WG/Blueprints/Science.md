@@ -25,6 +25,9 @@ The server stores what your ship knows and its hunt. The console is where you us
 
 If the console says no server is linked, press **Server List** and pick yours.
 
+## When Points Buy Technology
+Some rounds run without pattern hunts. You can tell at the R&D console: it opens a plain window without the Codex and Relics tabs. Earn research points the same way as above. Research data farms make them too. Then buy technology in that window. A new server knows nothing at first, not even the basics.
+
 ## Lathes
 <Box>
   <GuideEntityEmbed Entity="Protolathe"/>

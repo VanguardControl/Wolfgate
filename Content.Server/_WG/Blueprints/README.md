@@ -32,8 +32,9 @@ Players only read the names. The numbers are for code and prototypes.
 
 ## Settings
 
-All in `WGBlueprintCVars`, and all take effect at once, also on a wait after a hunt that has begun. Only a running hunt keeps
-the fee, the times to arrive and to search and the time of its announcement that it started with:
+All in `WGBlueprintCVars`, and all take effect at once, also on a wait after a hunt that has begun. A running hunt keeps the
+fee, the time to arrive and the time of its announcement that it started with. The time to search is read when its crew
+arrives and stays as it was then:
 
 | CVar | Default | What it does |
 |---|---|---|
@@ -207,6 +208,7 @@ board while hunts are on.
 
 - [`Content.IntegrationTests/Tests/ResearchTest.cs`](../../../Content.IntegrationTests/Tests/ResearchTest.cs): a recovered blueprint pattern unlocks its recipes too, and every server knows the decoding array
 - [`Content.Server/_Mono/Persistence/PersistentProfileSystem.Items.cs`](../../_Mono/Persistence/PersistentProfileSystem.Items.cs): what a relic pattern prints lasts one round
+- [`Content.Server/Preferences/Managers/ServerPreferencesManager.cs`](../../Preferences/Managers/ServerPreferencesManager.cs): what a deleted character was owed goes with it, once the deletion is saved
 - [`Content.Server/Research/Systems/ResearchStealerSystem.cs`](../../Research/Systems/ResearchStealerSystem.cs): what every server starts with can't be had again, so it can't be stolen
 - [`Content.Server/Research/Systems/ResearchSystem.Client.cs`](../../Research/Systems/ResearchSystem.Client.cs): a forged message linked to any server in the sector
 - [`Content.Server/Research/Systems/ResearchSystem.Console.cs`](../../Research/Systems/ResearchSystem.Console.cs): the points window can't open while hunts are on

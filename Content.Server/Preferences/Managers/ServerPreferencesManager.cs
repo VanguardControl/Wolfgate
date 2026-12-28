@@ -349,6 +349,11 @@ namespace Content.Server.Preferences.Managers
                 }
                 // WOLFGATE END
             }
+
+            // WOLFGATE(Blueprints) START: what a deleted character was owed goes with it, once the deletion is saved
+            var wgDeleted = new Content.Server._WG.Contracts.WGCharacterDeletedEvent(userId, slot);
+            _entityManager.EventBus.RaiseEvent(EventSource.Local, ref wgDeleted);
+            // WOLFGATE END
         }
 
         // Should only be called via UserDbDataManager.

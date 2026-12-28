@@ -23,6 +23,9 @@ public sealed partial class WGBlueprintSystem
     /// <summary>Refunds waiting for the bank or for their player. They outlive the hunt, and the round.</summary>
     private readonly List<OwedRefund> _owedRefunds = new();
 
+    /// <summary>How many refunds are owed, for tests and admin tooling.</summary>
+    public int OwedRefunds => _owedRefunds.Count;
+
     /// <summary>A refund for a character, by any of the names it has had since it paid.</summary>
     private sealed class OwedRefund(NetUserId user, int slot, HashSet<string> names, int amount)
     {
@@ -134,7 +137,26 @@ public sealed partial class WGBlueprintSystem
         }
     }
 
-    /// <summary>Pays the refunds that can be paid now. One the bank refuses stays owed; one whose character is gone is dropped.</summary>
+    /// <summary>A character that is gone for good takes what it was owed with it, or a namesake made in its slot would get it.</summary>
+    private void OnCharacterDeleted(ref WGCharacterDeletedEvent ev)
+    {
+        var (user, slot) = (ev.User, ev.Slot);
+        var servers = AllEntityQuery<WGBlueprintServerComponent>();
+        while (servers.MoveNext(out _, out var state))
+        {
+            if (state.Hunt is { } hunt && hunt.PayerUser == user && hunt.PayerCharacter?.Slot == slot)
+                hunt.PayerCharacter = null;
+        }
+
+        var dropped = _owedRefunds.RemoveAll(refund => refund.User == user && refund.Slot == slot);
+        if (dropped > 0)
+            Log.Info($"{dropped} hunt refunds of user {user} went with the character deleted from slot {slot}.");
+    }
+
+    /// <summary>
+    /// Pays the refunds that can be paid now. One the bank refuses stays owed, and so does one whose slot is empty, as its
+    /// deletion may still fail; one whose slot holds somebody else is dropped.
+    /// </summary>
     public void PayRefunds()
     {
         if (_owedRefunds.Count == 0 || !_cfg.GetCVar(MonoCVars.DepositEnabled))
@@ -149,10 +171,12 @@ public sealed partial class WGBlueprintSystem
                 || _bank.ViperPaymentPending(refund.User))
                 continue;
 
+            if (!prefs.Characters.TryGetValue(refund.Slot, out var character))
+                continue;
+
             // Off the list before the money moves, so nothing the deposit sets off can pay it a second time.
             _owedRefunds.Remove(refund);
-            if (!prefs.Characters.TryGetValue(refund.Slot, out var character)
-                || character is not HumanoidCharacterProfile profile || !refund.Names.Contains(profile.Name))
+            if (character is not HumanoidCharacterProfile profile || !refund.Names.Contains(profile.Name))
             {
                 Log.Info($"A hunt's refund of {refund} could not be paid: the character is gone.");
                 continue;

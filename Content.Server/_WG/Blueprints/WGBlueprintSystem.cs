@@ -131,6 +131,7 @@ public sealed partial class WGBlueprintSystem : EntitySystem
         SubscribeLocalEvent<WGBlueprintServerComponent, ComponentShutdown>(OnServerShutdown);
         SubscribeLocalEvent<WGEncounterShipSpawnedEvent>(OnShipSpawned);
         SubscribeLocalEvent<WGCharacterRenamedEvent>(OnCharacterRenamed);
+        SubscribeLocalEvent<WGCharacterDeletedEvent>(OnCharacterDeleted);
 
         SubscribeLocalEvent<WGBlueprintShardComponent, EntityTerminatingEvent>(OnShardTerminating);
         SubscribeLocalEvent<WGBlueprintShardComponent, GotEquippedHandEvent>(OnShardTaken);

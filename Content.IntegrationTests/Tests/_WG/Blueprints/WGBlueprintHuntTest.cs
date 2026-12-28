@@ -1,6 +1,7 @@
 #nullable enable
 using System.Collections.Generic;
 using System.Linq;
+using Content.Client.Lobby;
 using Content.Server._NF.Bank;
 using Content.Server._NF.CryoSleep;
 using Content.Server._WG.BankLedger;
@@ -499,9 +500,7 @@ public sealed class WGBlueprintHuntTest
             scene.Blueprints.TendDerelicts();
         });
 
-        await WGBlueprintScene.RunUntil(pair, () => !entMan.AllEntities<WGBlueprintDerelictComponent>().Any());
-        await server.WaitAssertion(() =>
-            Assert.That(entMan.AllEntities<WGBlueprintDerelictComponent>().Any(), Is.False, "A finished hunt's derelict stays for good."));
+        await WGBlueprintScene.RunUntil(pair, () => !entMan.AllEntities<WGBlueprintDerelictComponent>().Any(), "A finished hunt's derelict stays for good.");
 
         await scene.CleanUp();
         await pair.CleanReturnAsync();
@@ -544,11 +543,10 @@ public sealed class WGBlueprintHuntTest
             transforms.SetCoordinates(body, new EntityCoordinates(ship.Map, hunt.Position.Position + new System.Numerics.Vector2(300f, 0f)));
         });
 
-        await WGBlueprintScene.RunUntil(pair, () => hunt.Derelict != null);
+        await WGBlueprintScene.RunUntil(pair, () => hunt.Derelict != null, "The derelict was never built.");
         await server.WaitAssertion(() =>
         {
             var ship = scene.Ships[0];
-            Assert.That(hunt.Derelict, Is.Not.Null, "The derelict was never built.");
             Assert.That(hunt.Pending, Is.Empty);
             shard = hunt.Shards.Single();
             Assert.That(entMan.GetComponent<TransformComponent>(shard).GridUid, Is.EqualTo(hunt.Derelict), "The shard is not aboard.");
@@ -564,11 +562,10 @@ public sealed class WGBlueprintHuntTest
             scene.Blueprints.TendDerelicts();
         });
 
-        await WGBlueprintScene.RunUntil(pair, () => entMan.Deleted(hunt.Derelict));
+        await WGBlueprintScene.RunUntil(pair, () => entMan.Deleted(hunt.Derelict), "The derelict stayed.");
         await server.WaitAssertion(() =>
         {
             var ship = scene.Ships[0];
-            Assert.That(entMan.Deleted(hunt.Derelict), Is.True, "The derelict stayed.");
             scene.Blueprints.TendHunts();
             Assert.That(scene.Hunt(ship), Is.SameAs(hunt), "The hunt ended with its shard safe aboard.");
 
@@ -973,6 +970,67 @@ public sealed class WGBlueprintHuntTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>A refund that is still owed goes with its character: a namesake made in the same slot later doesn't get it.</summary>
+    [Test]
+    public async Task ADeletedCharactersRefundGoesWithIt()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var prefs = server.ResolveDependency<IServerPreferencesManager>();
+        var clientPrefs = pair.Client.ResolveDependency<IClientPreferencesManager>();
+        var session = pair.Player!;
+        var user = session.UserId;
+        const string name = "Mara Quill";
+        var saves = new List<Task>();
+        var paid = prefs.GetPreferences(user).SelectedCharacterIndex + 1;
+        WGBlueprintScene scene = default!;
+
+        HumanoidCharacterProfile Character(int slot) => (HumanoidCharacterProfile) prefs.GetPreferences(user).Characters[slot];
+
+        await server.WaitAssertion(() =>
+        {
+            scene = new WGBlueprintScene(pair, 1);
+            scene.AddSite(Site, DifficultyRating.Hazardous);
+            var ship = scene.Ships[0];
+            scene.Cfg.SetCVar(WGBlueprintCVars.FeeLost, 400);
+            var payer = entMan.SpawnAttachedTo("MobHuman", ship.At(2.5f));
+            entMan.EnsureComponent<BankAccountComponent>(payer);
+            server.PlayerMan.SetAttachedEntity(session, payer);
+            Assert.That(server.System<BankSystem>().TryBankDeposit(session, prefs.GetPreferences(user), Character(paid - 1), 1000, out _), Is.True);
+            server.System<ResearchSystem>().ModifyServerPoints(ship.Server, 1000 - scene.Points(ship));
+
+            // As if the player had paid as another character and changed since, one whose account has no room.
+            saves.Add(prefs.SetProfile(user, paid, Character(paid - 1).WithName(name).WithBankBalance(int.MaxValue)));
+            scene.Locate(ship, [Lost], payer).PayerCharacter = (paid, new HashSet<string> { name });
+            entMan.DeleteEntity(scene.GroundMap);
+            scene.Blueprints.TendHunts();
+            Assert.That(scene.Blueprints.OwedRefunds, Is.EqualTo(1), "Test setup: the bank took the refund.");
+            server.PlayerMan.SetAttachedEntity(session, null);
+            prefs.ResendPreferences(user);
+        });
+        await Task.WhenAll(saves);
+
+        for (var tick = 0; tick < 300 && clientPrefs.Preferences?.Characters.ContainsKey(paid) != true; tick++)
+        {
+            await pair.RunTicksSync(1);
+        }
+
+        await pair.Client.WaitPost(() => clientPrefs.DeleteCharacter(paid));
+        await WGBlueprintScene.RunUntil(pair, () => scene.Blueprints.OwedRefunds == 0, "A deleted character is still owed a refund.");
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(prefs.GetPreferences(user).Characters.ContainsKey(paid), Is.False);
+            saves.Add(prefs.SetProfile(user, paid, Character(paid - 1).WithName(name).WithBankBalance(500)));
+            scene.Blueprints.PayRefunds();
+            Assert.That(Character(paid).BankBalance, Is.EqualTo(500), "A namesake got a deleted character's refund.");
+        });
+
+        await Task.WhenAll(saves);
+        await scene.CleanUp();
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>The wait after a hunt shows on the open consoles of every server aboard, also when the hunt's own server is taken apart.</summary>
     [Test]
     public async Task EveryServerAboardShowsTheWait()
@@ -1057,15 +1115,9 @@ public sealed class WGBlueprintHuntTest
             research.RegisterClient(array, ship.Server);
         });
 
-        await WGBlueprintScene.RunUntil(pair, () => Shown() == 1);
-        await server.WaitAssertion(() =>
-        {
-            Assert.That(Shown(), Is.EqualTo(1), "An open console doesn't show a new array.");
-            research.UnregisterClient(array);
-        });
-
-        await WGBlueprintScene.RunUntil(pair, () => Shown() == 0);
-        await server.WaitAssertion(() => Assert.That(Shown(), Is.Zero, "An open console still shows an array that is gone."));
+        await WGBlueprintScene.RunUntil(pair, () => Shown() == 1, "An open console doesn't show a new array.");
+        await server.WaitPost(() => research.UnregisterClient(array));
+        await WGBlueprintScene.RunUntil(pair, () => Shown() == 0, "An open console still shows an array that is gone.");
 
         await scene.CleanUp();
         await pair.CleanReturnAsync();
