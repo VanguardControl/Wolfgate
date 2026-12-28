@@ -932,12 +932,20 @@ def module_readmes():
     return readmes
 
 
+def stem(word):
+    """The part of a word that its singular and plural share. Part of a word counts as a match."""
+    if len(word) > 4 and word.endswith("ies"):
+        return word[:-3]
+    if len(word) > 4 and word.endswith("y"):
+        return word[:-1]
+    return word[:-1] if len(word) > 3 and word.endswith("s") and not word.endswith("ss") else word
+
+
 def find(words, limit=FIND_LIMIT):
     """(score, module, first sentence, README path) of the modules matching every word, best first. Falls back to
     modules matching any word."""
-    # A plural finds its singular, and part of a word counts.
-    words = [w[:-1] if len(w) > 3 and w.endswith("s") and not w.endswith("ss") else w
-             for w in (word.lower() for text in words for word in text.split())]
+    words = [stem(word) for text in words for word in text.lower().split()]
+    phrase = re.compile(r"\w*\W+".join(map(re.escape, words))) if len(words) > 1 else None
     every, some = [], []
     for name, path in module_readmes().items():
         text = path.read_text(encoding="utf-8", errors="replace")
@@ -945,15 +953,17 @@ def find(words, limit=FIND_LIMIT):
         paragraphs = [" ".join(p.split()) for p in re.split(r"\n\s*\n", overview)]
         paragraphs = [p for p in paragraphs if p and not p.startswith("#")]
         first = paragraphs[0] if paragraphs else ""
+        sentence = re.split(r"(?<=[.!?])\s", first)[0]
         scores = []
         for word in words:
-            # The name says most, then the opening paragraph, the rest of the overview, and the file list.
-            scores.append(8 * (word in name.lower()) + 4 * (word in first.lower())
+            # The name says most, then the opening sentence and paragraph, the rest of the overview, and the file list.
+            scores.append(8 * (word in name.lower()) + 4 * (word in sentence.lower()) + 4 * (word in first.lower())
                           + min(3, overview.lower().count(word)) + (word in text.lower()))
         if not any(scores):
             continue
-        sentence = re.split(r"(?<=[.!?])\s", first)[0]
-        hit = (sum(scores), name, sentence, path.relative_to(REPO).as_posix())
+        # Words that stand together as they were typed say more than the same words apart.
+        together = 4 * (bool(phrase.search(sentence.lower())) + bool(phrase.search(overview.lower()))) if phrase else 0
+        hit = (sum(scores) + together, name, sentence, path.relative_to(REPO).as_posix())
         (every if all(scores) else some).append(hit)
     return sorted(every or some, key=lambda hit: (-hit[0], hit[1]))[:limit]
 

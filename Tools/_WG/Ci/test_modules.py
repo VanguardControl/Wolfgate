@@ -199,6 +199,27 @@ class PrCheck(unittest.TestCase):
         self.assertIn("Tether: Tows a ship.", self.run_tool("--find", "tethers")[1])
         self.assertIn("Tether: Tows a ship.", self.run_tool("--find", "tether", "unrelated")[1])
 
+    def test_find_matches_a_plural_in_ies(self):
+        self.write({"Content.Client/_WG/Hunts/README.md": "# Hunts\n\nBounties on monsters.\n"})
+        self.assertIn("Hunts: Bounties on monsters.", self.run_tool("--find", "bounty")[1])
+        self.assertIn("Hunts: Bounties on monsters.", self.run_tool("--find", "bounties")[1])
+
+    def test_find_prefers_the_opening_sentence_to_repetition(self):
+        self.write({
+            "Content.Client/_WG/Aboard/README.md": "# Aboard\n\nSeats. " + "Ropes hang here. " * 9 + "\n\nRopes. Ropes.\n",
+            "Content.Client/_WG/Tether/README.md": "# Tether\n\nTows a ship with ropes.\n",
+        })
+        out = self.run_tool("--find", "rope")[1]
+        self.assertLess(out.index("Tether:"), out.index("Aboard:"))
+
+    def test_find_prefers_words_that_stand_together(self):
+        self.write({
+            "Content.Client/_WG/Aboard/README.md": "# Aboard\n\nBlack paint and green goo.\n",
+            "Content.Client/_WG/Tether/README.md": "# Tether\n\nMade of black goo.\n",
+        })
+        out = self.run_tool("--find", "black", "goo")[1]
+        self.assertLess(out.index("Tether:"), out.index("Aboard:"))
+
     def test_find_says_when_nothing_matches(self):
         code, out = self.run_tool("--find", "zeppelin")
         self.assertEqual(code, 0, out)
