@@ -9,7 +9,7 @@ wg-blueprint-tier = { $tier ->
 wg-codex-tab = Codex
 wg-relics-tab = Relics
 wg-codex-status = {$server}: {$status}
-wg-blueprint-locator-status-unlinked = No research server linked. Pick one with the Servers button.
+wg-blueprint-locator-status-unlinked = No research server linked. Pick one under Server list.
 wg-blueprint-locator-status-ready = Ready to locate.
 wg-blueprint-locator-status-hunting = Hunt in progress.
 wg-blueprint-locator-status-cooldown = Recalibrating, ready in {$minutes} min.
@@ -39,7 +39,7 @@ wg-blueprint-locator-matches = { $count ->
 }
 wg-blueprint-locator-none-shown = No relic matches. Clear the search or show all tiers.
 wg-blueprint-locator-tree-empty = No research server is linked, so there is no technology to show.
-    Pick a server with the Servers button above.
+    Pick one under Server list above.
 wg-blueprint-locator-pick-one = Pick a technology or relic to see what it unlocks.
     Use a shard on this console to decode it, then its Construct to unlock it.
 wg-blueprint-locator-prints = Prints
@@ -100,7 +100,7 @@ wg-blueprint-locator-busy = This server already has a hunt running. Finish or ab
 wg-blueprint-locator-busy-aboard = Another research server here has a hunt running. Finish or abandon that one first.
 wg-blueprint-locator-not-yours = Only whoever paid for this hunt, their ship's crew or someone with this console's access can abandon it.
 wg-blueprint-locator-cooldown = The locator is still recalibrating. Try again in {$minutes} min.
-wg-blueprint-locator-unlinked = No research server is linked. Pick one with the Servers button.
+wg-blueprint-locator-unlinked = No research server is linked. Pick one under Server list.
 wg-blueprint-locator-unpowered = The console has no power to run the locator.
 wg-blueprint-locator-invalid = Pick up to {$max} unknown patterns of one kind.
 wg-blueprint-locator-prerequisites = Recover the technology's prerequisites first.

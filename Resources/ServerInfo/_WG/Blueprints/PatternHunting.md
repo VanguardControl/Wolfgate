@@ -1,72 +1,123 @@
 # Pattern Hunting
-Most technology in the sector is lost. You get it back by finding a [color=#d070ff]pattern shard[/color] on a planet, decoding it at an R&D console and teaching what's inside to your research server. What you recover lasts until the round ends.
+Most technology in the sector is lost. To get a piece of it back, your ship locates a [color=#d070ff]pattern shard[/color], brings it home, decodes it and teaches it to its research server. What you recover lasts until the round ends.
 
-  <Box>
-    <GuideEntityEmbed Entity="ComputerResearchAndDevelopment"/>
-    <GuideEntityEmbed Entity="WGBlueprintShard"/>
-    <GuideEntityEmbed Entity="WGBlueprintConstruct"/>
-  </Box>
+<Box>
+  <GuideEntityEmbed Entity="ComputerResearchAndDevelopment"/>
+  <GuideEntityEmbed Entity="WGBlueprintShard"/>
+  <GuideEntityEmbed Entity="WGBlueprintConstruct"/>
+</Box>
+
+You need a powered R&D console, an R&D server on the same ship, money for the fee, and a ship to fly.
 
 ## Step by Step
 <Steps>
-  <Box HorizontalAlignment="Left">Open the R&D console. Pick up to **four patterns of one tier** in the Codex or Relics tab and add them to the request. A technology can only be picked once its prerequisites are known.</Box>
-  <Box HorizontalAlignment="Left">Press **Locate**. The console needs power and a linked research server. It takes the fee, names a site and its world, and marks the site's signal in orbit.</Box>
-  <Box HorizontalAlignment="Left">Fly there and search the site. Shards are in its crates and lockers first. If it has too few, the rest lie on the floor, mostly indoors. There is one shard for each pattern.</Box>
-  <Box HorizontalAlignment="Left">Carry the shards home and use each one on a powered R&D console to decode it. Stand still and keep the shard in your hand.</Box>
-  <Box HorizontalAlignment="Left">Decoding gives you a **blueprint construct**. Use it on an R&D console to unlock the pattern on that console's server.</Box>
-  <Box HorizontalAlignment="Left">Print the result at a lathe linked to the same server. Relics are in the protolathe's Patterns category.</Box>
+  <Box HorizontalAlignment="Left">Open the R&D console. Click a technology or relic with a magnifying glass on it and press **Add to Request**. You can take up to **4 patterns** of one kind, and 4 cost the same as 1.</Box>
+  <Box HorizontalAlignment="Left">Press **Locate**. The price is on the button. The console names a site, gives its coordinates and marks it on your ship's radar as **Pattern Hunt**.</Box>
+  <Box HorizontalAlignment="Left">Fly there. You have **30 minutes** to arrive.</Box>
+  <Box HorizontalAlignment="Left">Search the site. There is one shard for each pattern. Look in crates and lockers first, then on the floor indoors. Once one of you is there, you have **45 minutes**.</Box>
+  <Box HorizontalAlignment="Left">Bring the shards home. Hold one and use it on a powered R&D console, then stand still until it has been read. You get a **blueprint construct**.</Box>
+  <Box HorizontalAlignment="Left">Use the construct on the console. Its server now knows the pattern.</Box>
+  <Box HorizontalAlignment="Left">Print it at a linked lathe. Relics are under Relics in the protolathe.</Box>
 </Steps>
 
-## Tiers
-  <Table Columns="4">
-    <Box HorizontalAlignment="Left">**Tier**</Box>
-    <Box HorizontalAlignment="Left">**Worlds**</Box>
-    <Box HorizontalAlignment="Left">**Fee**</Box>
-    <Box HorizontalAlignment="Left">**Decoding**</Box>
-    <Box HorizontalAlignment="Left">[color=#6fbf73]I, Recovered[/color]</Box>
-    <Box HorizontalAlignment="Left">Merak</Box>
-    <Box HorizontalAlignment="Left">5,000</Box>
-    <Box HorizontalAlignment="Left">10 seconds</Box>
-    <Box HorizontalAlignment="Left">[color=#e0b040]II, Lost[/color]</Box>
-    <Box HorizontalAlignment="Left">Fervidus, Thrascias</Box>
-    <Box HorizontalAlignment="Left">15,000</Box>
-    <Box HorizontalAlignment="Left">25 seconds</Box>
-    <Box HorizontalAlignment="Left">[color=#d070ff]III, Forgotten[/color]</Box>
-    <Box HorizontalAlignment="Left">Aerumna, Carcinoma</Box>
-    <Box HorizontalAlignment="Left">40,000</Box>
-    <Box HorizontalAlignment="Left">45 seconds</Box>
-  </Table>
+## The Three Kinds
+<Table Columns="4">
+  <Box HorizontalAlignment="Left">**Kind**</Box>
+  <Box HorizontalAlignment="Left">[color=#6fbf73]**Recovered**[/color]</Box>
+  <Box HorizontalAlignment="Left">[color=#e0b040]**Lost**[/color]</Box>
+  <Box HorizontalAlignment="Left">[color=#d070ff]**Forgotten**[/color]</Box>
+  <Box HorizontalAlignment="Left">Fee</Box>
+  <Box HorizontalAlignment="Left">5,000</Box>
+  <Box HorizontalAlignment="Left">15,000</Box>
+  <Box HorizontalAlignment="Left">40,000</Box>
+  <Box HorizontalAlignment="Left">Points may pay</Box>
+  <Box HorizontalAlignment="Left">all of it</Box>
+  <Box HorizontalAlignment="Left">half</Box>
+  <Box HorizontalAlignment="Left">half</Box>
+  <Box HorizontalAlignment="Left">Worlds</Box>
+  <Box HorizontalAlignment="Left">Verda, Merak</Box>
+  <Box HorizontalAlignment="Left">Fervidus, Thrascias</Box>
+  <Box HorizontalAlignment="Left">Aerumna, Carcinoma</Box>
+  <Box HorizontalAlignment="Left">In space</Box>
+  <Box HorizontalAlignment="Left">10 to 28 km out</Box>
+  <Box HorizontalAlignment="Left">36 to 60 km out</Box>
+  <Box HorizontalAlignment="Left">the Deep, past 68 km</Box>
+  <Box HorizontalAlignment="Left">Waiting for you</Box>
+  <Box HorizontalAlignment="Left">whoever lives there</Box>
+  <Box HorizontalAlignment="Left">guards too</Box>
+  <Box HorizontalAlignment="Left">more guards</Box>
+  <Box HorizontalAlignment="Left">Reading a shard</Box>
+  <Box HorizontalAlignment="Left">10 seconds</Box>
+  <Box HorizontalAlignment="Left">25 seconds</Box>
+  <Box HorizontalAlignment="Left">45 seconds</Box>
+  <Box HorizontalAlignment="Left">Construct sells for</Box>
+  <Box HorizontalAlignment="Left">500</Box>
+  <Box HorizontalAlignment="Left">1,500</Box>
+  <Box HorizontalAlignment="Left">4,000</Box>
+</Table>
 
-The fee is for the whole request, so four patterns cost the same as one. You can't choose the site. Each world has only a few, shared with expeditions and contracts, and some rounds have none for Tier III. If no site of the tier is free, the console says so and charges nothing.
+The console picks the site. It can be a ruin, a camp, a crashed ship or a derelict in space. Distances in space are from the middle of the sector.
 
-## Paying the Fee
-The server's [color=#a4885c]research points[/color] go first, one point for one thaler. Your bank account pays what is left. Points do nothing else for technology now, and no machine makes them by itself. You earn them with science:
-- Analyze artifacts.
-- Hold anomalies in an anomaly vessel.
-- Fill xenobiology bounties.
-- Feed xeno hearts and samples to the server.
-- Use research disks you find on it.
+## Finding the Site
+Your radar shows the **Pattern Hunt** waypoint. From space it sits on the world. On the world's own radar it sits on the site. Other crews don't see it.
+
+- **On a world:** go into orbit, fly over the waypoint and come down close to it. The planet map shows roads and other sites on the way.
+- **In space:** fly to the waypoint. The derelict only shows on radar when you are near.
+
+The site's coordinates are also in the hunt bar at the bottom of the console, so you can give them to a crew mate in another ship.
+
+## What to Bring
+- Weapons and armour for everyone who lands. Camps are armed, wrecks have animals in them, and derelicts have squatters. Lost and Forgotten sites get guards of their own.
+- Medical supplies, a light and spare air. A derelict may have none.
+- A crowbar for doors, and something to carry shards in. They are small.
+- A second pair of eyes for a Forgotten hunt. Go alone only for Recovered ones.
 
 ## Decoding Arrays
-  <Box>
-    <GuideEntityEmbed Entity="DatafarmResearch"/>
-  </Box>
-Each powered decoding array linked to your server makes decoding faster:
-- One array: 75% of the time.
-- Two arrays: 56%.
-- Three arrays: 42%.
-- Four or more: 40%.
+<Box>
+  <GuideEntityEmbed Entity="WGDecodingArray"/>
+  <GuideEntityEmbed Entity="WGDecodingArrayCircuitboard"/>
+</Box>
+The hunt bar shows the site as a map of 16 squares. Every powered array linked to your server crosses out **3 squares** where no shard was hidden, up to 12. Each one also makes decoding faster.
 
-## Losing a Shard
-Shards and constructs are ordinary items. Anyone can pick them up, carry them off, decode them or sell them, and a construct works on any research server. A shard someone else decodes is gone for you.
+Print the board at a circuit imprinter. Every research server knows it. An array draws 5 kW and shows a little heat. A research data farm counts as an array too.
 
-A safety deposit box won't take a shard or a construct.
+## Paying
+Research points are used first and your bank account covers the rest. Points can pay all of a Recovered fee, but only half of the others.
 
-## Ending a Hunt
-A console runs one hunt at a time. The hunt ends when every shard has been decoded or destroyed.
+A console only spends points of the server on its own ship. On a station it needs access set, so nobody can empty a server that everyone shares. Without that, your bank pays.
 
-You can also press **Abandon**. Shards still lying at the site are lost. Ones that somebody carries or has taken away stay. The fee isn't paid back. Taking the console apart does the same.
+## Other Ways to Get a Pattern
+- **Buy or trade.** A construct works on any research server that can use the technology, even without its prerequisites. For many crews this is faster than hunting.
+- **Take it.** Shards and constructs are ordinary items. Whoever holds one can use it. Guard yours on the way home.
+- **Artifacts.** An artifact opened to its last node can drop a shard your server lacks. This happens up to 3 times a round for each ship or station.
+- **Technology disks.** The disk printer still teaches single recipes.
 
-After a hunt the console recalibrates for **five minutes** before it can locate again.
+Selling a shard or construct to a trader pays far less than the hunt cost. Another crew will give more.
+
+## What Others Notice
+Other crews can see that a site is taken only by going there. A **Forgotten** hunt is different. After **10 minutes** the whole sector is told what was found and roughly where. Expect company, and leave before it comes.
+
+## When Something Goes Wrong
+<Table Columns="2">
+  <Box HorizontalAlignment="Left">**What happens**</Box>
+  <Box HorizontalAlignment="Left">**What to do**</Box>
+  <Box HorizontalAlignment="Left">No free site</Box>
+  <Box HorizontalAlignment="Left">Other crews hold them all, or they were searched in the last 45 minutes. Wait a few minutes or pick another kind.</Box>
+  <Box HorizontalAlignment="Left">The worlds are still forming</Box>
+  <Box HorizontalAlignment="Left">This is normal early in a round. Try again in a few minutes.</Box>
+  <Box HorizontalAlignment="Left">You were too late</Box>
+  <Box HorizontalAlignment="Left">The hunt ends and shards still at the site are gone. Shards you carry stay yours. The fee is lost.</Box>
+  <Box HorizontalAlignment="Left">The world or derelict is gone</Box>
+  <Box HorizontalAlignment="Left">The fee for the shards that went with it is paid back to whoever paid.</Box>
+  <Box HorizontalAlignment="Left">Somebody took your shard</Box>
+  <Box HorizontalAlignment="Left">Get it back or start again. Press **Abandon** to free the server for another hunt.</Box>
+  <Box HorizontalAlignment="Left">You can't press Abandon</Box>
+  <Box HorizontalAlignment="Left">Only whoever paid, their ship's crew, or someone with the console's access can end a hunt.</Box>
+  <Box HorizontalAlignment="Left">The console is recalibrating</Box>
+  <Box HorizontalAlignment="Left">A ship or station waits 5 minutes after each hunt. A second console or server doesn't shorten it.</Box>
+</Table>
+
+## Relics
+What you print from a relic pattern lasts for this round. Safety deposit boxes don't take it, and they don't take shards or constructs. Look at the item to see whether it came from a pattern.
 
 See also [Science](Science) and [Technologies](Technologies).

@@ -12,7 +12,7 @@
 
   Everything in this world has a cost, and for basic industry that cost is raw materials. More advanced products will require more resources and time, but those are far off for now.
   Before you are able to make even a basic armor plate, you need to find or make a few workstations: the [color=gray]Industrial steel lathe[/color], the [color=orange]Arc Furnace[/color] and the [color=cyan]Precision Assembler[/color].
-  All of these work stations can be found at certain Points of Interest, though the [color=gray]industrial steel lathe[/color] can be constructed with a research.
+  All of these work stations can be found at certain Points of Interest, though the [color=gray]industrial steel lathe[/color] can be built once your research server knows how.
   Many items will also need experience with chemistry to produce - While only beakers, raw reagents and a reagent grinder are strictly necessary, having access to a chemical bay can make the procurement of certain solutions much easier.
   [color=yellow]It is highly recommended to specialize in a certain type of product - Each is complicated! Remember that you can often purchase required items from other players![/color]
 

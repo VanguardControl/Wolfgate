@@ -73,7 +73,7 @@
 
   ## Objectives
 
-  - Download \[9-13\] research nodes: Use your gloves on an R&D server with a number of unlocked technologies. You may have to unlock technologies yourself if there aren't enough to steal already.
+  - Download \[9-13\] research nodes: Use your gloves on an R&D server with a number of unlocked technologies. What every server starts with can't be taken, so pick one whose crew has recovered enough.
   - Doorjack \[15-40\] doors on the station: Use your gloves to emag a number of doors.
   - Detonate the spider clan charge: Plant your spider clan charge at the specified location and watch it go boom!
   - Call in a [threat](MinorAntagonists): Use your gloves on a communications console.

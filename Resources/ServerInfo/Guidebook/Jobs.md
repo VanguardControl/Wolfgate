@@ -18,7 +18,7 @@ For the most part, this means they scrounge around the station and assorted wrec
 Medical is one of the more well-equipped departments, with the ability to locate injured crew using the crew monitor, a nigh infinite supply of chems should chemistry be on-par, and the ability to rapidly diagnose and vaccinate contagious diseases.
 
 ## Science
-[color=#c96dbf]Science[/color] consists of research assistants, scientists, and the research director. As a department it is responsible for researching technologies and artifacts, upgrading machines, and printing new and useful devices.
+[color=#c96dbf]Science[/color] consists of research assistants, scientists, and the research director. As a department it is responsible for recovering lost technologies, studying artifacts, upgrading machines, and printing new and useful devices.
 
 Scientists should seek out new artifacts to study, as well as solicit departments to help upgrade their machines.
 

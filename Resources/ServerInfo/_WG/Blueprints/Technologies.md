@@ -1,16 +1,56 @@
 # Technologies
+Under each technology you see how it is recovered:
+- **Known from the start.** Every research server has it.
+- **[color=#6fbf73]Recovered[/color], [color=#e0b040]Lost[/color] or [color=#d070ff]Forgotten[/color].** The kind of [pattern hunt](WGPatternHunting) that finds it, from easy to hard.
 
-Tier-1 technology is the Inherited Codex: every research server starts with it. Everything above tier 1 is recovered by hunting its pattern from the R&D console. A technology can only be hunted once its prerequisites are known.
+You can only hunt a technology once your server knows its prerequisites. A construct from another crew works without them.
 
-## Industrial
+The search box of the guidebook finds a technology by name. The one in the R&D console also finds it by what it prints.
+
+## On Most Ships
+A normal R&D server can learn these six trees.
+
+<Collapsible Title="Industrial">
 <GuideTechDisciplineEmbed Discipline="Industrial"/>
-
-## Arsenal
+</Collapsible>
+<Collapsible Title="Arsenal">
 <GuideTechDisciplineEmbed Discipline="Arsenal"/>
-
-## Experimental
+</Collapsible>
+<Collapsible Title="Experimental">
 <GuideTechDisciplineEmbed Discipline="Experimental"/>
-
-## Civilian Services
+</Collapsible>
+<Collapsible Title="Civilian Services">
 <GuideTechDisciplineEmbed Discipline="CivilianServices"/>
+</Collapsible>
+<Collapsible Title="Mecha Engineering">
+<GuideTechDisciplineEmbed Discipline="MechaEngineering"/>
+</Collapsible>
+<Collapsible Title="Faction Universal">
+<GuideTechDisciplineEmbed Discipline="FactionUniversal"/>
+</Collapsible>
 
+## On a Faction's Servers
+Only that faction's own R&D server can learn these. A construct of one is no use to any other server.
+
+<Collapsible Title="TSF Marine Corps">
+<GuideTechDisciplineEmbed Discipline="TsfmcWeaponry"/>
+<GuideTechDisciplineEmbed Discipline="TsfmcGear"/>
+<GuideTechDisciplineEmbed Discipline="TsfmcEquipment"/>
+<GuideTechDisciplineEmbed Discipline="TsfmcShipyard"/>
+</Collapsible>
+<Collapsible Title="PDV">
+<GuideTechDisciplineEmbed Discipline="RogueWeaponry"/>
+<GuideTechDisciplineEmbed Discipline="RogueGear"/>
+<GuideTechDisciplineEmbed Discipline="RogueEquipment"/>
+<GuideTechDisciplineEmbed Discipline="RogueShipyard"/>
+</Collapsible>
+<Collapsible Title="USSP and Viper Group">
+<GuideTechDisciplineEmbed Discipline="Ussp"/>
+<GuideTechDisciplineEmbed Discipline="ViperGroup"/>
+</Collapsible>
+<Collapsible Title="Mieyo">
+<GuideTechDisciplineEmbed Discipline="Mieyo"/>
+</Collapsible>
+<Collapsible Title="Astraeus Star Federation">
+<GuideTechDisciplineEmbed Discipline="WGAsf"/>
+</Collapsible>

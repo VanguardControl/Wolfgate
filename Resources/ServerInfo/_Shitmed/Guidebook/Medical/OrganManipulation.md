@@ -40,7 +40,7 @@ For this you can use the Medical Biofabricator with some Biomass. Which can manu
 <GuideEntityEmbed Entity="MaterialBiomass" Caption="biomass"/>
 </Box>
 
-By default, every Chief Medical Officer has access to a Medical Biofabricator board in their locker. A circuit imprinter prints more once Industrial Medicine is researched.
+By default, every Chief Medical Officer has access to a Medical Biofabricator board in their locker. A circuit imprinter prints more once your research server knows Industrial Medicine.
 
 ## Why didn't the organ transplant
 ## do anything?
