@@ -42,6 +42,8 @@ public sealed class WGShiftEndEuiState : EuiStateBase
     /// <summary>Only the ship can be sold here: the viewer is the AI that bought it.</summary>
     public bool ShipOnly;
 
+    /// <summary>The ship quoted here, which a sale order names again.</summary>
+    public NetEntity? Ship;
     public string? ShipName;
     public int ShipQuote;
     public bool ShipVoucher;
@@ -66,8 +68,12 @@ public sealed class WGShiftEndEuiState : EuiStateBase
     public bool CanCryo;
 }
 
+/// <summary>Sells the ship the panel quoted. It is refused if the player's deed is for another one by now.</summary>
 [Serializable, NetSerializable]
-public sealed class WGShiftEndSellShipMessage : EuiMessageBase;
+public sealed class WGShiftEndSellShipMessage(NetEntity ship) : EuiMessageBase
+{
+    public readonly NetEntity Ship = ship;
+}
 
 [Serializable, NetSerializable]
 public sealed class WGShiftEndSellVehicleMessage(NetEntity vehicle) : EuiMessageBase

@@ -136,7 +136,7 @@ public sealed partial class TraderUsedShipsSystem : EntitySystem
         // The card and the ship can both have moved while the customer was thinking.
         if (!TryGetDeedShip(traderEnt, customer, out var idCard, out var shuttle) || shuttle != quoted)
         {
-            _trader.SayAndShow(traderEnt, Loc.GetString("trader-used-no-ship"));
+            _trader.SayAndShow(traderEnt, Loc.GetString(shuttle.IsValid() ? "trader-ship-changed" : "trader-used-no-ship"));
             return;
         }
 

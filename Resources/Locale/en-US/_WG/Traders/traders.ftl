@@ -3,6 +3,7 @@
 ## Conversation
 trader-busy = One moment, please.
 trader-put-on-table = Put it on the table, please.
+trader-ship-changed = That's not the ship we were talking about. Ask me again.
 trader-not-your-id = This isn't your ID.
 trader-short = You're { $amount } short.
 trader-request-item = I'll need your { $thing }, please.
@@ -67,7 +68,7 @@ trader-shop-receipt-total =
 trader-refuel-not-docked = Your ship isn't docked here.
 trader-refuel-no-ship = I don't see your ship.
 trader-refuel-full = Your tanks are already full.
-trader-refuel-quote = { $count } generators, { $cost }.
+trader-refuel-quote = The { $ship }: { $count } generators, { $cost }.
 trader-refuel-done = All done.
 trader-refuel-receipt-name = Refuelling Receipt
 trader-refuel-receipt-header = [head=2]{ $trader }[/head]

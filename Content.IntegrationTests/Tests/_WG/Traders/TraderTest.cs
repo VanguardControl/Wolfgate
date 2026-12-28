@@ -2,6 +2,8 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using Content.IntegrationTests.Tests._WG.ShipAccess;
+using Content.IntegrationTests.Tests._WG.Wolfmed;
 using Content.Server._WG.Traders;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Ame.Components;
@@ -29,6 +31,7 @@ using Content.Shared.Strip.Components;
 using Content.Shared.VendingMachines;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Localization;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
 using Robust.Shared.Physics;
@@ -91,6 +94,60 @@ public sealed class TraderTest
 
         Assert.That(TraderSystem.SplitChange(0, random), Is.Empty);
         Assert.That(TraderSystem.SplitChange(-5, random), Is.Empty);
+    }
+
+    /// <summary>
+    /// A refuelling quote is good for its ship only. With the quoted one gone from the dock, an accepted quote refuels and
+    /// charges nothing, though another ship whose deed is on the counter is docked and wants fuel.
+    /// </summary>
+    [Test]
+    public async Task AcceptedRefuelQuoteIsForItsShipOnly()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = false });
+        var server = pair.Server;
+        var map = await WolfmedGameTest.CreateTestMap(pair);
+        var entMan = server.EntMan;
+        var traders = entMan.System<TraderSystem>();
+        var here = map.Grid.Owner;
+        var counter = new EntityCoordinates(here, 0.5f, -0.5f);
+        const int cash = 100000;
+
+        await server.WaitAssertion(() =>
+        {
+            var maps = entMan.System<SharedMapSystem>();
+            maps.SetTile(here, map.Grid.Comp, new Vector2i(0, -1), map.Tile.Tile);
+            maps.SetTile(here, map.Grid.Comp, new Vector2i(3, 0), map.Tile.Tile);
+            var away = maps.CreateGridEntity(map.MapId);
+            maps.SetTile(away.Owner, away.Comp, Vector2i.Zero, map.Tile.Tile);
+            entMan.System<SharedTransformSystem>().SetWorldPosition(away.Owner, new Vector2(100f, 0f));
+
+            entMan.SpawnAttachedTo(TableProto, counter);
+            var trader = entMan.SpawnAttachedTo(TraderProto, new EntityCoordinates(here, 0.5f, 0.5f));
+            var customer = entMan.SpawnAttachedTo(CustomerProto, new EntityCoordinates(here, 3.5f, 0.5f));
+            entMan.SpawnAttachedTo(GeneratorProto, new EntityCoordinates(here, 3.5f, 0.5f));
+            var ent = new Entity<TraderComponent>(trader, entMan.GetComponent<TraderComponent>(trader));
+            traders.RefreshTable(ent);
+
+            // The grid the trader stands on counts as docked to him.
+            foreach (var ship in new[] { away.Owner, here })
+                ShipAccessTest.GiveDeed(entMan, entMan.SpawnAttachedTo("PassengerIDCard", counter), ship);
+            entMan.System<SharedStackSystem>().SetCount(entMan.SpawnAttachedTo(CashProto, counter), cash);
+
+            var ask = new TraderActionEvent(trader, customer, TraderAction.Refuel, null);
+            entMan.EventBus.RaiseLocalEvent(trader, ref ask);
+            var refuel = entMan.GetComponent<TraderRefuelComponent>(trader);
+            Assert.That(refuel.QuotedShip, Is.EqualTo(here), $"The docked ship is quoted; he said: {ent.Comp.CurrentLine}");
+
+            // As if the ship away had been the one docked when he quoted.
+            refuel.QuotedShip = away.Owner;
+            var yes = new TraderConfirmedEvent(trader, customer, true);
+            entMan.EventBus.RaiseLocalEvent(trader, ref yes);
+            Assert.That(ent.Comp.CurrentLine, Is.EqualTo(Loc.GetString("trader-refuel-not-docked")));
+            Assert.That(traders.GetZoneCash(ent), Is.EqualTo(cash), "He charged for a ship he never quoted.");
+            Assert.That(refuel.QuotedShip, Is.Null);
+        });
+
+        await pair.CleanReturnAsync();
     }
 
     /// <summary>

@@ -46,6 +46,10 @@ spawns and transfers all do this. A voucher stays good for one ship.
   customer, before an ID beside it. The card is deleted once its deed is off it.
 - The shift-end panel sells the ID's ship first, then those on the deed cards the player carries, one at a time.
 - Crew Setup goes by a deed card held in hand, else by the worn ID.
+- An order goes through only for the ship its window showed. The console's sell, rename and unassign messages, the shift-end
+  sale and the drydock's work messages name that ship, and a trader keeps the ship or card he quoted for. Another ship there
+  by then is refused, and the client drops a half-confirmed press when the ship shown changes.
+- A ship with no crew records of its own, which only staff hand out, has its deed card keyed to a record in the sector's.
 
 Rollback: deed cards last one round, like the ships, and nothing about them is saved. The price goes through the bank ledger
 as before.
@@ -96,6 +100,7 @@ between players keep their own air.
 ### Client
 
 - [`Content.Client/_WG/Shipyard/ShipyardConsoleMenu.Air.cs`](../../../Content.Client/_WG/Shipyard/ShipyardConsoleMenu.Air.cs)
+- [`Content.Client/_WG/Shipyard/ShipyardConsoleMenu.Ship.cs`](../../../Content.Client/_WG/Shipyard/ShipyardConsoleMenu.Ship.cs)
 
 ### Integration tests
 
@@ -211,9 +216,13 @@ between players keep their own air.
 
 ## Non-modular edits
 
-- [`Content.Client/_NF/Shipyard/BUI/ShipyardConsoleBoundUserInterface.cs`](../../../Content.Client/_NF/Shipyard/BUI/ShipyardConsoleBoundUserInterface.cs): how warm the buyer wants its air
+- [`Content.Client/_NF/Shipyard/BUI/ShipyardConsoleBoundUserInterface.cs`](../../../Content.Client/_NF/Shipyard/BUI/ShipyardConsoleBoundUserInterface.cs)
+  - how warm the buyer wants its air
+  - the ship shown when it was pressed
 - [`Content.Client/_NF/Shipyard/UI/ShipyardConsoleMenu.xaml`](../../../Content.Client/_NF/Shipyard/UI/ShipyardConsoleMenu.xaml): how warm the air of the next ship bought is
-- [`Content.Client/_NF/Shipyard/UI/ShipyardConsoleMenu.xaml.cs`](../../../Content.Client/_NF/Shipyard/UI/ShipyardConsoleMenu.xaml.cs): the air a bought ship is delivered with
+- [`Content.Client/_NF/Shipyard/UI/ShipyardConsoleMenu.xaml.cs`](../../../Content.Client/_NF/Shipyard/UI/ShipyardConsoleMenu.xaml.cs)
+  - the air a bought ship is delivered with
+  - a button waiting for its second click was pressed for the ship shown then
 - [`Content.Client/Overlays/ShowJobIconsSystem.cs`](../../../Content.Client/Overlays/ShowJobIconsSystem.cs): a ship's deed card names no job
 - [`Content.Server/_Mono/Shipyard/ShipyardVoucherSystem.cs`](../../_Mono/Shipyard/ShipyardVoucherSystem.cs): every voucher runs out, so a kept card showed "infinite" with one use left
 - [`Content.Server/_NF/Shipyard/Systems/ShipyardSystem.Consoles.cs`](../../_NF/Shipyard/Systems/ShipyardSystem.Consoles.cs)
@@ -236,6 +245,7 @@ between players keep their own air.
   - read before the sale takes the ship apart
   - a card keyed to the sold ship's records goes back to having none
   - the full name, so this deed keeps the serial as well
+  - another card is in the slot by now
 - [`Content.Server/_NF/Shipyard/Systems/ShipyardSystem.cs`](../../_NF/Shipyard/Systems/ShipyardSystem.cs)
   - a sold hull waits some ticks to be taken apart, and isn't sold twice
   - last look at the grid, with its deed, before it goes. See _WG/Shipyard.
@@ -246,7 +256,11 @@ between players keep their own air.
   - only a ship that has a station
 - [`Content.Server/Access/Systems/IdCardConsoleSystem.cs`](../../Access/Systems/IdCardConsoleSystem.cs): a ship's deed card can't be made into an ID; its ship can still be renamed below
 - [`Content.Server/Spreader/SpreaderGridComponent.cs`](../../Spreader/SpreaderGridComponent.cs): the queue is rebuilt on grid init and cannot be written, so a grid with a live spreader failed to save
+- [`Content.Shared/_NF/Shipyard/BUI/ShipyardConsoleInterfaceState.cs`](../../../Content.Shared/_NF/Shipyard/BUI/ShipyardConsoleInterfaceState.cs): the ship on the card in the slot, which an order names again
 - [`Content.Shared/_NF/Shipyard/Events/ShipyardConsolePurchaseMessage.cs`](../../../Content.Shared/_NF/Shipyard/Events/ShipyardConsolePurchaseMessage.cs): how warm the buyer wants its air
+- [`Content.Shared/_NF/Shipyard/Events/ShipyardConsoleRenameMessage.cs`](../../../Content.Shared/_NF/Shipyard/Events/ShipyardConsoleRenameMessage.cs)
+- [`Content.Shared/_NF/Shipyard/Events/ShipyardConsoleSellMessage.cs`](../../../Content.Shared/_NF/Shipyard/Events/ShipyardConsoleSellMessage.cs)
+- [`Content.Shared/_NF/Shipyard/Events/ShipyardConsoleUnassignDeedMessage.cs`](../../../Content.Shared/_NF/Shipyard/Events/ShipyardConsoleUnassignDeedMessage.cs)
 - [`Content.Shared/Access/Systems/SharedIdCardSystem.cs`](../../../Content.Shared/Access/Systems/SharedIdCardSystem.cs): a ship's deed card is nobody's ID
 - [`Content.Shared/Damage/Components/DamageableComponent.cs`](../../../Content.Shared/Damage/Components/DamageableComponent.cs): written on save so a resold ship keeps its dents
 - [`Content.Shared/Damage/DamageSpecifier.cs`](../../../Content.Shared/Damage/DamageSpecifier.cs)

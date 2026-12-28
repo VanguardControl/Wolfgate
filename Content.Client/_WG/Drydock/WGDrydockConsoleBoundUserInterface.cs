@@ -21,13 +21,13 @@ public sealed class WGDrydockConsoleBoundUserInterface : BoundUserInterface
 
         _window = this.CreateWindow<WGDrydockConsoleWindow>();
         _window.OnRepairPressed += OnRepairPressed;
-        _window.OnBreakPressed += () => SendMessage(new WGDrydockBreakMessage());
-        _window.OnCleanDriftPressed += () => SendMessage(new WGDrydockCleanDriftMessage());
-        _window.OnRecordPressed += () => SendMessage(new WGDrydockRecordMessage());
+        _window.OnBreakPressed += () => SendMessage(new WGDrydockBreakMessage { Ship = _window?.Ship });
+        _window.OnCleanDriftPressed += () => SendMessage(new WGDrydockCleanDriftMessage { Ship = _window?.Ship });
+        _window.OnRecordPressed += () => SendMessage(new WGDrydockRecordMessage { Ship = _window?.Ship });
         _window.OnUpgradePressed += OnUpgradePressed;
         _window.OnCancelBookingPressed += OnCancelBookingPressed;
         _window.OnBerthLightsPressed += OnBerthLightsPressed;
-        _window.OnModuleRemovePressed += slot => SendMessage(new WGDrydockRemoveModuleMessage(slot));
+        _window.OnModuleRemovePressed += slot => SendMessage(new WGDrydockRemoveModuleMessage(slot) { Ship = _window?.Ship });
         SendMessage(new WGDrydockQuoteRequestMessage());
     }
 
@@ -38,12 +38,12 @@ public sealed class WGDrydockConsoleBoundUserInterface : BoundUserInterface
 
     private void OnRepairPressed()
     {
-        SendMessage(new WGDrydockRepairMessage());
+        SendMessage(new WGDrydockRepairMessage { Ship = _window?.Ship });
     }
 
     private void OnUpgradePressed(string upgrade, int tier)
     {
-        SendMessage(new WGDrydockUpgradeMessage(upgrade, tier));
+        SendMessage(new WGDrydockUpgradeMessage(upgrade, tier) { Ship = _window?.Ship });
     }
 
     private void OnCancelBookingPressed()

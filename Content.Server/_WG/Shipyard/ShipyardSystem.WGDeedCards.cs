@@ -1,4 +1,5 @@
 using Content.Server._NF.Shipyard.Components;
+using Content.Server._NF.SectorServices;
 using Content.Server._NF.Station.Components;
 using Content.Server._WG.Shipyard;
 using Content.Server.StationRecords;
@@ -21,6 +22,8 @@ public sealed partial class ShipyardSystem
 {
     private static readonly EntProtoId DeedCard = "WGShipDeedCard";
     private static readonly ProtoId<JobPrototype> DeedRecordJob = "Contractor";
+
+    [Dependency] private SectorServiceSystem _wgSector = default!;
 
     /// <summary>
     /// Why a ship can't be bought with this card, or null. An ID always can; a voucher or an AI's card is good for one
@@ -57,7 +60,8 @@ public sealed partial class ShipyardSystem
     }
 
     /// <summary>
-    /// Keys a deed card to a crew record on its own ship, so that it opens that ship's doors and no other's.
+    /// Keys a deed card to a crew record on its own ship, so that it opens that ship's doors and no other's. A ship with no
+    /// records of its own gets a new one in the sector's, as an AI's deed card does.
     /// </summary>
     /// <param name="name">Whom the record is for. One already on the ship under this name is used.</param>
     /// <param name="known">The record's key, if the caller has just filed it.</param>
@@ -72,8 +76,13 @@ public sealed partial class ShipyardSystem
             return;
         }
 
-        if (_station.GetOwningStation(shuttle) is not { } station || !TryComp<StationRecordsComponent>(station, out var records))
-            return;
+        var station = _station.GetOwningStation(shuttle) ?? EntityUid.Invalid;
+        if (!TryComp<StationRecordsComponent>(station, out var records))
+        {
+            station = _wgSector.GetServiceEntity();
+            if (!TryComp(station, out records))
+                return;
+        }
 
         // Only the ship's own station: a key from anyone else's would open more than this ship.
         if (HasComp<ExtraShuttleInformationComponent>(station))
@@ -156,6 +165,21 @@ public sealed partial class ShipyardSystem
             IssueDeedCard(holder, shuttle, ownerName, owner, session);
 
         return holder;
+    }
+
+    /// <summary>
+    /// Whether an order at a console was given for another ship than the one on the card in its slot now, as after a card was
+    /// swapped. If so it is turned down.
+    /// </summary>
+    /// <param name="shown">The ship the window showed, or null when the order comes from the server itself.</param>
+    private bool WGShipChanged(EntityUid console, EntityUid player, ShipyardConsoleComponent component, EntityUid shuttle, NetEntity? shown)
+    {
+        if (shown == null || TryGetNetEntity(shuttle, out var current) && current == shown)
+            return false;
+
+        ConsolePopup(player, Loc.GetString("wg-ship-deed-card-swapped"));
+        PlayDenySound(player, console, component);
+        return true;
     }
 
     /// <summary>The name and resale value a console shows for the ship on a card, or none.</summary>

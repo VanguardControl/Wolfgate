@@ -124,17 +124,17 @@ public sealed class ShipyardConsoleBoundUserInterface : BoundUserInterface
     private void SellShip(ButtonEventArgs args)
     {
         //reserved for a sanity check, but im not sure what since we check all the important stuffs on server already
-        SendMessage(new ShipyardConsoleSellMessage());
+        SendMessage(new ShipyardConsoleSellMessage { WGShip = _menu?.WgShip }); // WOLFGATE(Shipyard): the ship shown when it was pressed
     }
 
     private void UnassignDeed(ButtonEventArgs args)
     {
-        SendMessage(new ShipyardConsoleUnassignDeedMessage());
+        SendMessage(new ShipyardConsoleUnassignDeedMessage { WGShip = _menu?.WgShip }); // WOLFGATE(Shipyard)
     }
 
     private void RenameShip(string newName)
     {
-        SendMessage(new ShipyardConsoleRenameMessage(newName));
+        SendMessage(new ShipyardConsoleRenameMessage(newName) { WGShip = _menu?.WgShip }); // WOLFGATE(Shipyard)
     }
 
     private void PreviewShip(ButtonEventArgs args)

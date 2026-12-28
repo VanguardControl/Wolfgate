@@ -250,6 +250,21 @@ public sealed partial class TraderShipyardSystem : EntitySystem
     }
 
     /// <summary>
+    /// The deed card the customer was asked about, telling them when another one is on the counter by now.
+    /// </summary>
+    private bool TryGetSameDeedCard(Entity<TraderComponent> trader, EntityUid customer, EntityUid asked, out EntityUid idCard)
+    {
+        if (!TryGetDeedCard(trader, customer, out idCard))
+            return false;
+
+        if (idCard == asked)
+            return true;
+
+        _trader.SayAndShow(trader, Loc.GetString("trader-ship-changed"));
+        return false;
+    }
+
+    /// <summary>
     /// Puts the card in a hosted copy of the dealer's first console, runs <paramref name="action"/> against it
     /// and hands the card back. False when the console could not be set up.
     /// </summary>
@@ -304,7 +319,7 @@ public sealed partial class TraderShipyardSystem : EntitySystem
         var customer = args.Customer;
 
         // The card could have been swapped while the customer was thinking.
-        if (!TryGetDeedCard(traderEnt, customer, out var idCard) || idCard != pending)
+        if (!TryGetSameDeedCard(traderEnt, customer, pending, out var idCard))
             return;
 
         var shipName = _shipyard.GetDeedName(idCard);
@@ -372,7 +387,7 @@ public sealed partial class TraderShipyardSystem : EntitySystem
         }
 
         var customer = args.Customer;
-        if (!TryGetDeedCard(traderEnt, customer, out var idCard) || idCard != pending)
+        if (!TryGetSameDeedCard(traderEnt, customer, pending, out var idCard))
             return;
 
         var done = false;

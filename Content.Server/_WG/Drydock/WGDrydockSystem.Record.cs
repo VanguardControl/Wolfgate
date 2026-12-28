@@ -62,7 +62,8 @@ public sealed partial class WGDrydockSystem
     {
         if (WalkInLocked(uid, comp, args.Actor)
             || HasComp<WGDrydockChopShopComponent>(uid)
-            || HasComp<WGDrydockMaterialPaymentComponent>(uid))
+            || HasComp<WGDrydockMaterialPaymentComponent>(uid)
+            || ShipChanged(uid, comp, args))
             return;
 
         // Recording needs no cranes and, like cleaning Drift, leaves the berthed ship's booking in place.

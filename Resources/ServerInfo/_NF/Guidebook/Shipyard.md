@@ -31,7 +31,7 @@ You can own any number of ships. Your ID holds the deed of the first. Every furt
 To end your rental:
 - Make sure your rented ship is docked with Colonial Outpost.
 - Make sure nobody is aboard the ship.
-- Take the ship's deed card, or eject the ID card **used to purchase the ship** from your PDA.
+- Take the card that holds **this ship's deed**: her deed card, or your ID if her deed is on it. Examine a card to see which ship it holds.
 - Insert the card into an unused [color=#cccc00]shipyard console[/color].
 - Use the shipyard console to bring up its interface.
 - Press the Sell button on the console. The value will be deposited into your bank account. A deed card is used up.

@@ -136,6 +136,19 @@ public sealed partial class ShipyardSystem
     }
 
     /// <summary>
+    /// Sells the ship a player was quoted for, and no other: when their deed is for another ship by now, or the quoted one is
+    /// gone, they have to look at the new quote first.
+    /// </summary>
+    public bool TryShiftEndSell(EntityUid player, EntityUid? quoted, out string? refusal)
+    {
+        if (quoted != null && TryFindShiftEndDeed(player, out var card) && TryGetDeedShip(card, out var ship) && ship == quoted)
+            return TryShiftEndSell(player, out refusal);
+
+        refusal = Loc.GetString("wg-shift-end-ship-changed");
+        return false;
+    }
+
+    /// <summary>
     /// Sells the ship on the player's deed to the main station's shipyard, wherever it is. Everyone aboard is moved to
     /// the station first. The refusal is the console's own reason when it turns the sale down.
     /// </summary>

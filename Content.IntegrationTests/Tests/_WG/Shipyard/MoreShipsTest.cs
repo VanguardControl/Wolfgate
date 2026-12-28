@@ -3,11 +3,13 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Pair;
+using Content.IntegrationTests.Tests._WG.Wolfmed;
 using Content.Server._NF.Bank;
 using Content.Server._NF.SectorServices;
 using Content.Server._NF.Shipyard.Systems;
 using Content.Server._WG.Shipyard;
 using Content.Server._WG.Traders;
+using Content.Server.Shuttles.Components;
 using Content.Server.Shuttles.Systems;
 using Content.Server.Station.Systems;
 using Content.Server.StationRecords;
@@ -99,8 +101,15 @@ public sealed class MoreShipsTest
             Assert.That(entMan.System<SharedIdCardSystem>().TryFindIdCard(customer, out _), Is.False, "A deed card in hand is not taken for an ID.");
         });
 
-        // Owner keys are rechecked every two seconds.
-        await pair.RunTicksSync(200);
+        // The doors are keyed to each card by a check that runs every two seconds.
+        bool Keyed(EntityUid card)
+        {
+            return access.TryGetKey(card, out var key)
+                   && entMan.GetComponent<WGShipAccessComponent>(ShipOf(entMan, card)).OwnerKeys.Contains(key);
+        }
+
+        for (var tick = 0; tick < 600 && !cards.Append(idCard).All(Keyed); tick++)
+            await pair.RunTicksSync(1);
 
         await server.WaitAssertion(() =>
         {
@@ -141,11 +150,31 @@ public sealed class MoreShipsTest
             Assert.That(LastPopup(entMan), Is.EqualTo(Loc.GetString("wg-ship-deed-card-no-id")));
             Assert.That(DeedCards(entMan), Has.Count.EqualTo(2));
 
+            // An order given while another card was in the slot is refused.
+            var stale = new ShipyardConsoleRenameMessage("First Wind")
+            {
+                Actor = customer,
+                UiKey = ShipyardConsoleUiKey.Shipyard,
+                WGShip = entMan.GetNetEntity(first),
+            };
+            entMan.EventBus.RaiseLocalEvent(console, stale);
+            Assert.That(LastPopup(entMan), Is.EqualTo(Loc.GetString("wg-ship-deed-card-swapped")));
+            Assert.That(entMan.GetComponent<ShuttleDeedComponent>(card3).ShuttleName, Is.Not.EqualTo("First Wind"));
+            entMan.EventBus.RaiseLocalEvent(console, new ShipyardConsoleSellMessage
+            {
+                Actor = customer,
+                UiKey = ShipyardConsoleUiKey.Shipyard,
+                WGShip = entMan.GetNetEntity(first),
+            });
+            Assert.That(LastPopup(entMan), Is.EqualTo(Loc.GetString("wg-ship-deed-card-swapped")), "A sale confirmed for the first ship went on with the third.");
+            Assert.That(entMan.HasComponent<ShuttleDeedComponent>(card3));
+
             // Renaming with the card renames the card.
             entMan.EventBus.RaiseLocalEvent(console, new ShipyardConsoleRenameMessage("Third Wind")
             {
                 Actor = customer,
                 UiKey = ShipyardConsoleUiKey.Shipyard,
+                WGShip = entMan.GetNetEntity(ships[card3]),
             });
             Assert.That(entMan.GetComponent<ShuttleDeedComponent>(card3).ShuttleName, Is.EqualTo("Third Wind"));
             Assert.That(entMan.GetComponent<MetaDataComponent>(card3).EntityName, Does.Contain("Third Wind"));
@@ -196,7 +225,10 @@ public sealed class MoreShipsTest
             // The ID is in the console, so the card in the customer's hand is the only deed on them.
             var before = entMan.GetComponent<BankAccountComponent>(customer).Balance;
             Assert.That(shipyard.TryShiftEndQuote(customer, out var quoted, out _, out _) && quoted == second, "The panel offers the ship on the card.");
-            Assert.That(shipyard.TryShiftEndSell(customer, out var refusal), refusal);
+            Assert.That(shipyard.TryShiftEndSell(customer, first, out var refusal), Is.False, "A sale quoted for the first ship sold the second.");
+            Assert.That(refusal, Is.EqualTo(Loc.GetString("wg-shift-end-ship-changed")));
+            Assert.That(shipyard.TryGetDeedShip(card, out _) && entMan.GetComponent<BankAccountComponent>(customer).Balance == before);
+            Assert.That(shipyard.TryShiftEndSell(customer, second, out refusal), refusal);
             var paid = entMan.GetComponent<BankAccountComponent>(customer).Balance;
             Assert.That(paid, Is.GreaterThan(before), "The sale paid nothing.");
 
@@ -283,7 +315,7 @@ public sealed class MoreShipsTest
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
         var server = pair.Server;
         var entMan = server.EntMan;
-        var map = await pair.CreateTestMap();
+        var map = await WolfmedGameTest.CreateTestMap(pair);
         var traders = entMan.System<TraderSystem>();
         var shipyard = entMan.System<ShipyardSystem>();
         var market = entMan.System<UsedShipMarketSystem>();
@@ -372,12 +404,52 @@ public sealed class MoreShipsTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>
+    /// A ship staff hand out that has no station still gets a deed card with a crew record, so its doors can be keyed to it.
+    /// </summary>
+    [Test]
+    public async Task ADeedCardForAHullWithNoStationOpensIt()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var (console, customer, idCard) = await OpenShipyard(pair, 1);
+
+        await server.WaitAssertion(() =>
+        {
+            Buy(entMan, console, customer);
+            var first = ShipOf(entMan, idCard);
+
+            var maps = entMan.System<SharedMapSystem>();
+            var hull = maps.CreateGridEntity(entMan.GetComponent<TransformComponent>(customer).MapID);
+            maps.SetTile(hull.Owner, hull.Comp, Vector2i.Zero, new Tile(1));
+            entMan.System<SharedTransformSystem>().SetWorldPosition(hull.Owner, new Vector2(400f, 0f));
+            entMan.EnsureComponent<ShuttleComponent>(hull.Owner);
+            Assert.That(entMan.System<StationSystem>().GetOwningStation(hull.Owner), Is.Null, "Precondition: the hull has no station.");
+
+            // The sector's records hold what no station does.
+            var sector = entMan.System<SectorServiceSystem>().GetServiceEntity();
+            Assert.That(entMan.HasComponent<StationRecordsComponent>(sector), "Precondition: the sector keeps crew records.");
+
+            var session = server.PlayerMan.GetSessionById(pair.Client.Session!.UserId);
+            var card = entMan.System<ShipyardSystem>().GrantDeedOrCard(hull.Owner, idCard, "Owner", customer, session);
+            Assert.That(card, Is.Not.Null.And.Not.EqualTo(idCard), "The ID is taken, so the deed comes on a card of its own.");
+            Assert.That(ShipOf(entMan, idCard), Is.EqualTo(first));
+
+            var access = entMan.System<WGShipAccessSystem>();
+            Assert.That(access.TryGetKey(card!.Value, out var key), "A deed card with no crew record opens no door.");
+            Assert.That(access.TryGetKey(idCard, out var own) && own != key, "The card shares no key with its owner's ID.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>A console with an ID in its slot and a customer with money for this many ships.</summary>
     private static async Task<(EntityUid Console, EntityUid Customer, EntityUid IdCard)> OpenShipyard(TestPair pair, int ships)
     {
         var server = pair.Server;
         var entMan = server.EntMan;
-        var map = await pair.CreateTestMap();
+        var map = await WolfmedGameTest.CreateTestMap(pair);
         var session = server.PlayerMan.GetSessionById(pair.Client.Session!.UserId);
 
         (EntityUid Console, EntityUid Customer, EntityUid IdCard) scene = default;

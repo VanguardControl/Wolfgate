@@ -185,7 +185,7 @@ public sealed partial class WGDrydockSystem
     /// <summary>Empties a slot of the berthed ship. Only its deed holder may, on a ship with a deed.</summary>
     private void OnRemoveModule(EntityUid uid, WGDrydockConsoleComponent comp, WGDrydockRemoveModuleMessage args)
     {
-        if (WalkInLocked(uid, comp, args.Actor) || !FitsModules(comp))
+        if (WalkInLocked(uid, comp, args.Actor) || !FitsModules(comp) || ShipChanged(uid, comp, args))
             return;
 
         if (GetBerthedShip(uid, comp) is not { } ship)

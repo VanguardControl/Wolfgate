@@ -64,7 +64,7 @@ public sealed partial class TraderRefuelSystem : EntitySystem
     private void OnAction(Entity<TraderRefuelComponent> ent, ref TraderActionEvent args)
     {
         // Any other service taking over means an older quote is dead.
-        ent.Comp.AwaitingConfirmation = false;
+        ent.Comp.QuotedShip = null;
 
         if (args.Action != TraderAction.Refuel || args.Handled)
             return;
@@ -97,18 +97,19 @@ public sealed partial class TraderRefuelSystem : EntitySystem
 
         // Quoted at what this customer pays, as the charge on confirming is: a rank's rate, a surcharge or a note in hand.
         total = _shipServices.Quote(ent.Owner, args.Customer, Content.Shared._WG.ShipCommand.WGShipServiceKind.Counter, total);
-        ent.Comp.AwaitingConfirmation = true;
+        ent.Comp.QuotedShip = ship;
         _trader.AskConfirmation(traderEnt, Loc.GetString("trader-refuel-quote",
+            ("ship", Name(ship)),
             ("count", lines.Count),
             ("cost", BankSystemExtensions.ToSpesoString(total))));
     }
 
     private void OnConfirmed(Entity<TraderRefuelComponent> ent, ref TraderConfirmedEvent args)
     {
-        if (!ent.Comp.AwaitingConfirmation)
+        if (ent.Comp.QuotedShip is not { } ship)
             return;
 
-        ent.Comp.AwaitingConfirmation = false;
+        ent.Comp.QuotedShip = null;
 
         if (!args.Accepted)
             return;
@@ -119,8 +120,9 @@ public sealed partial class TraderRefuelSystem : EntitySystem
         var traderEnt = (ent.Owner, trader);
         var customer = args.Customer;
 
-        // The zone, the ship and the tanks can all have moved while the customer was thinking.
-        if (!TryGetShip(traderEnt, out var ship))
+        // The zone, the ship and the tanks can all have moved while the customer was thinking. Only the ship they were
+        // quoted for will do, whatever other deeds are on the counter.
+        if (!DeedShips(traderEnt).Contains(ship))
         {
             _trader.SayAndShow(traderEnt, Loc.GetString("trader-refuel-no-ship"));
             return;
@@ -166,14 +168,8 @@ public sealed partial class TraderRefuelSystem : EntitySystem
     {
         ship = default;
 
-        foreach (var item in _trader.GetZoneItems(trader))
+        foreach (var uid in DeedShips(trader))
         {
-            if (!TryComp<ShuttleDeedComponent>(item, out var deed))
-                continue;
-
-            if (deed.ShuttleUid is not { } uid || TerminatingOrDeleted(uid))
-                continue;
-
             if (IsDockedToTrader(trader, uid))
             {
                 ship = uid;
@@ -185,6 +181,21 @@ public sealed partial class TraderRefuelSystem : EntitySystem
         }
 
         return ship.IsValid();
+    }
+
+    /// <summary>
+    /// The ships whose deeds sit in the barter zone.
+    /// </summary>
+    private List<EntityUid> DeedShips(Entity<TraderComponent> trader)
+    {
+        var ships = new List<EntityUid>();
+        foreach (var item in _trader.GetZoneItems(trader))
+        {
+            if (TryComp<ShuttleDeedComponent>(item, out var deed) && deed.ShuttleUid is { } uid && !TerminatingOrDeleted(uid))
+                ships.Add(uid);
+        }
+
+        return ships;
     }
 
     /// <summary>

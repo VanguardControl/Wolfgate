@@ -101,6 +101,9 @@ public sealed partial class WGDrydockConsoleWindow : FancyWindow
 
     private WGDrydockConsoleState _state = new();
 
+    /// <summary>The ship shown, which every order for work names.</summary>
+    public NetEntity? Ship => _state.Ship;
+
     /// <summary>Whether the last state left the work keys blocked.</summary>
     private bool _blocked;
 
@@ -201,6 +204,10 @@ public sealed partial class WGDrydockConsoleWindow : FancyWindow
     /// </summary>
     public void UpdateState(WGDrydockConsoleState state)
     {
+        // A break key waiting for its second press was pressed for the ship shown then.
+        if (_state.Ship != state.Ship)
+            BreakButton.WgCancel();
+
         _state = state;
         Title = Loc.GetString(state.Booking ? "drydock-ui-booking-title" : "drydock-ui-title");
 

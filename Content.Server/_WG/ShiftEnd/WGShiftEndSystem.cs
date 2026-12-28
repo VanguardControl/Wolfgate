@@ -345,6 +345,7 @@ public sealed partial class WGShiftEndSystem : EntitySystem
 
         if (_shipyard.TryShiftEndQuote(body, out var shuttle, out var quote, out var voucher))
         {
+            state.Ship = GetNetEntity(shuttle);
             state.ShipName = Name(shuttle);
             state.ShipQuote = quote;
             state.ShipVoucher = voucher;

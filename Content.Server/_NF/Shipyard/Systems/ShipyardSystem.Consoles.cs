@@ -603,6 +603,9 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
             PlayDenySound(player, uid, component);
             return;
         }
+
+        if (WGShipChanged(uid, player, component, shuttleUid, args.WGShip))
+            return;
         // WOLFGATE END
 
         bool voucherUsed = deed.PurchasedWithVoucher;
@@ -1144,6 +1147,7 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
             freeListings,
             CalculateSellRate(uid));
         newState.PriceMultiplier = WgPriceMultiplier(uid, uiKey); // WOLFGATE(ShipCommand): shows what a commanded ship's rules charge
+        newState.WGShip = targetId is { } wgCard && TryGetDeedShip(wgCard, out var wgShip) ? GetNetEntity(wgShip) : null; // WOLFGATE(Shipyard)
 
         _ui.SetUiState(uid, uiKey, newState);
     }
@@ -1248,6 +1252,9 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
             return;
         }
 
+        if (WGShipChanged(uid, player, component, deed.ShuttleUid.Value, args.WGShip)) // WOLFGATE(Shipyard): another card is in the slot by now
+            return; // WOLFGATE(Shipyard)
+
         // Validate the new name
         var newName = args.NewName.Trim();
         if (string.IsNullOrEmpty(newName))
@@ -1324,6 +1331,9 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
             PlayDenySound(player, uid, component);
             return;
         }
+
+        if (WGShipChanged(uid, player, component, deed.ShuttleUid.Value, args.WGShip)) // WOLFGATE(Shipyard): another card is in the slot by now
+            return; // WOLFGATE(Shipyard)
 
         if (TryComp<ShipyardVoucherComponent>(targetId, out var voucher) && voucher.CanBeUnassigned != true) // Mono: If voucher is not allowed to unassign deeds, fail.
         {

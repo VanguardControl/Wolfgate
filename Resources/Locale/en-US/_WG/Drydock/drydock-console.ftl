@@ -3,6 +3,7 @@ drydock-console-reserved = Berth { $berth } is reserved for the { $ship }.
 drydock-console-busy = The drydock is busy.
 drydock-console-own-grid = The cranes can't work on the ship they're mounted on.
 drydock-console-ship-moving = Hold the ship still first.
+drydock-console-ship-changed = Another ship is in the berth now. Check her prices and try again.
 drydock-console-nothing-to-repair = Nothing to repair.
 drydock-console-insufficient-funds = Insufficient funds: { $price } thlr required.
 drydock-console-no-bank-account = No bank account found.
