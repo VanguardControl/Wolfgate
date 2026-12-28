@@ -144,10 +144,10 @@ public sealed partial class WGSavingsSystem : EntitySystem
             }
 
             var limits = _prototype.Index(WGSavingsInterestPrototype.Default);
-            var room = limits.Room(savings + _coins.SavingsHold(user));
+            var room = limits.Room(savings + _coins.SavingsHold(user)); // zero for a balance already above the limit
             if (toSavings && amount > room)
             {
-                _popup.PopupEntity(Loc.GetString("wg-savings-error-full",
+                _popup.PopupEntity(Loc.GetString(room > 0 ? "wg-savings-error-full" : "wg-savings-error-no-room",
                     ("max", BankSystemExtensions.ToSpesoString(limits.MaxBalance)),
                     ("room", BankSystemExtensions.ToSpesoString(room))), player, player);
                 if (atm is { } full)
@@ -175,7 +175,7 @@ public sealed partial class WGSavingsSystem : EntitySystem
             {
                 saved = _coins.AddMonoCoinsAsync(user, -amount);
 
-                // Taxed like any deposit: what the tax takes goes straight back to savings.
+                // Taxed like any deposit: what the tax takes goes straight back to savings, as far as they have room.
                 bool moved;
                 using (_bankLedger.Reason(WGBankLedgerKind.Savings))
                     moved = _bank.TryBankDeposit(player, amount);
@@ -309,7 +309,6 @@ public sealed partial class WGSavingsSystem : EntitySystem
             {
                 _chat.DispatchServerMessage(session, Loc.GetString("wg-savings-interest-paid",
                     ("amount", BankSystemExtensions.ToSpesoString(earned)),
-                    ("rate", interest.Rate * 100),
                     ("total", BankSystemExtensions.ToSpesoString(total))));
             }
         }

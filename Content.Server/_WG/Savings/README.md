@@ -6,16 +6,25 @@ and out of savings at an ATM, and pays interest on them each round.
 
 - **Transfers**: the ATM window has a savings row with an amount and *To savings* / *From savings* buttons
   (`WGSavingsTransferMessage`, handled by `WGSavingsSystem`). A move can't take more than the bank or savings hold,
-  can't overflow the bank or take savings past `maxBalance`, and money leaving savings is taxed like any bank deposit, with the taxed share going
-  straight back to savings. Ironman characters can't use either button.
+  can't overflow the bank or take savings past `maxBalance`, and money leaving savings is taxed like any bank deposit, with
+  the taxed share going straight back to savings. Ironman characters can't use either button.
 - **New characters**: a character starts with a mark in its server-owned flags (`WGStartingMoney`). Until its player has
   spent 60 minutes in a living body, only what its bank holds above the starting balance can go to savings. Minutes add up
   over bodies and rounds and are saved every 5, so a restart costs 4 at most.
 - **Interest**: at round end, `WGSavingsSystem.PayRoundInterest` pays each account once, if it spent at least
   `minimumTime` in the round (from its first spawn) and ended it alive, either in a body with a bank account or gone
-  to cryo. It earns `rate` of its savings, on at most `balanceCap` of them, and never past `maxBalance`. The numbers
-  are in `Resources/Prototypes/_WG/Savings/interest.yml` (2% on up to $10,000,000, at most $20,000,000 saved, after
-  30 minutes). Other ways into savings, such as the deposit tax and admin commands, aren't capped.
+  to cryo. Each entry of `steps` pays its rate on its own part of the balance. The numbers are in
+  `Resources/Prototypes/_WG/Savings/interest.yml`: 4% on the first 1,000,000, 2% on the next 4,000,000 and nothing
+  above, so at most 120,000 a round, after 30 minutes.
+- **Limit**: savings hold at most `maxBalance`, 10,000,000. A balance already above it stays and can be taken out, but
+  takes nothing in until it is below. No way in destroys money:
+  - an ATM or shift-end move that doesn't fit is refused, and the money stays in the bank
+  - interest stops at the limit, so a full account earns none
+  - the share the deposit tax sends to savings stays in the bank as far as it doesn't fit (`WGSplitDeposit`)
+  - `currency:transfer` is refused before the sender is charged
+  - `currency:add` is for staff giving money back, so it goes through and says that the account is over
+  - a move out of savings that the bank refuses is put back whole
+- **Rollback:** nothing new is saved. Savings (`preference.mono_coins`) are already rolled back.
 - **Spending order**: purchases that may use savings (safety deposit boxes, priced loadouts) take from the bank
   first and savings only for the rest, so the money that earns interest is spent last. Upstream spent savings first.
 - **Round-end summary**: `NFAdventureRuleSystem.WGProfit` adds what a character moved to savings that round, less what
