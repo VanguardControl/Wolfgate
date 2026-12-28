@@ -1,6 +1,5 @@
 using Content.Shared._WG.Blueprints;
 using Content.Shared.Research.Prototypes;
-using Robust.Shared.Configuration;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
 
@@ -8,13 +7,25 @@ namespace Content.Shared.Research.Systems;
 
 public abstract partial class SharedResearchSystem
 {
-    [Dependency] private IConfigurationManager _wgConfig = default!;
-
-    /// <summary>Whether technology is recovered by pattern hunts now; otherwise points research works as before.</summary>
-    public bool WGHunting => _wgConfig.GetCVar(WGBlueprintCVars.Active);
+    /// <summary>
+    /// Whether technology is recovered by pattern hunts now; otherwise points research works as before. The server decides
+    /// it and tells its clients. A client that hasn't been told yet takes hunts to be on, as they are in most rounds.
+    /// </summary>
+    public bool WGHunting { get; private set; } = true;
 
     private Dictionary<string, int>? _wgHuntTiers;
     private bool _wgReloadSubscribed;
+
+    /// <summary>Sets <see cref="WGHunting"/>, and tells the systems on this side if that is news to them.</summary>
+    public void WGSetHunting(bool hunting)
+    {
+        if (WGHunting == hunting)
+            return;
+
+        WGHunting = hunting;
+        var ev = new WGHuntingModeChangedEvent(hunting);
+        RaiseLocalEvent(ref ev);
+    }
 
     /// <summary>Hunt tier of each technology a blueprint pattern recovers.</summary>
     private Dictionary<string, int> WGHuntTiers()

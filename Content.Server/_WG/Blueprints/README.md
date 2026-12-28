@@ -36,8 +36,7 @@ All in `WGBlueprintCVars`, and all take effect at once:
 | CVar | Default | What it does |
 |---|---|---|
 | `wg.blueprints.enabled` | true | Off: running hunts end and are paid back, the console opens the old window, points buy technology, data farms earn |
-| `wg.blueprints.active` | set by the server | Whether hunts are in force. Goes false by itself in a round without worlds |
-| `wg.blueprints.space_only` | false | Hunt in a round without worlds too, on derelicts alone |
+| `wg.blueprints.space_only` | false | Hunt in a round without worlds too, on derelicts alone. Off, such a round runs on points research |
 | `wg.blueprints.fee_recovered`, `fee_lost`, `fee_forgotten` | 5000, 15000, 40000 | The fees. Sale prices follow them |
 | `wg.blueprints.points_share` | 0.5 | The share of a Lost or Forgotten fee points may pay |
 | `wg.blueprints.wait_minutes` | 5 | Wait after a hunt |
@@ -47,6 +46,9 @@ All in `WGBlueprintCVars`, and all take effect at once:
 | `wg.blueprints.guards` | true | Guards at Lost and Forgotten sites |
 | `wg.blueprints.public_signal`, `signal_minutes` | true, 10 | The sector announcement of a Forgotten hunt |
 | `wg.blueprints.artifact_shards` | 3 | Shards from opened artifacts for a ship or station in a round |
+
+Whether hunts are in force is `SharedResearchSystem.WGHunting`. The server works it out from these settings and the round's
+worlds (`WGBlueprintSystem.UpdateMode`), and tells clients when it changes and when they join (`WGHuntingModeEvent`).
 
 With hunts off, technology that servers already know stays known. The guidebook pages still describe hunts then, and
 shards and Constructs that are lying about do nothing.
@@ -144,6 +146,7 @@ board while hunts are on.
 - [`Content.Shared/_WG/Blueprints/WGBlueprintLocatorUi.cs`](../../../Content.Shared/_WG/Blueprints/WGBlueprintLocatorUi.cs)
 - [`Content.Shared/_WG/Blueprints/WGBlueprintPatternPrototype.cs`](../../../Content.Shared/_WG/Blueprints/WGBlueprintPatternPrototype.cs)
 - [`Content.Shared/_WG/Blueprints/WGBlueprintRules.cs`](../../../Content.Shared/_WG/Blueprints/WGBlueprintRules.cs)
+- [`Content.Shared/_WG/Blueprints/WGHuntingModeEvents.cs`](../../../Content.Shared/_WG/Blueprints/WGHuntingModeEvents.cs)
 - [`Content.Shared/_WG/Blueprints/WGRelicPrintSystem.cs`](../../../Content.Shared/_WG/Blueprints/WGRelicPrintSystem.cs)
 
 ### Client
@@ -153,6 +156,7 @@ board while hunts are on.
 - [`Content.Client/_WG/Blueprints/WGBlueprintLocatorWindow.xaml`](../../../Content.Client/_WG/Blueprints/WGBlueprintLocatorWindow.xaml)
 - [`Content.Client/_WG/Blueprints/WGBlueprintLocatorWindow.xaml.cs`](../../../Content.Client/_WG/Blueprints/WGBlueprintLocatorWindow.xaml.cs)
 - [`Content.Client/_WG/Blueprints/WGBlueprintSearchMap.cs`](../../../Content.Client/_WG/Blueprints/WGBlueprintSearchMap.cs)
+- [`Content.Client/_WG/Blueprints/WGHuntingModeSystem.cs`](../../../Content.Client/_WG/Blueprints/WGHuntingModeSystem.cs)
 
 ### Integration tests
 

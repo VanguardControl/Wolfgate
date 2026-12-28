@@ -3,6 +3,8 @@ using Content.Shared._WG.Blueprints;
 using Content.Shared._WG.CCVar;
 using Content.Shared.Research.Components;
 using Robust.Shared.Configuration;
+using Robust.Shared.Enums;
+using Robust.Shared.Player;
 
 namespace Content.Server._WG.Blueprints;
 
@@ -21,7 +23,21 @@ public sealed partial class WGBlueprintSystem
         Subs.CVar(_cfg, WGBlueprintCVars.SpaceSites, _ => UpdateMode());
         Subs.CVar(_cfg, WGBlueprintCVars.SpaceOnly, _ => UpdateMode());
         Subs.CVar(_cfg, PlanetCVars.PlanetNetworks, _ => UpdateMode());
-        Subs.CVar(_cfg, WGBlueprintCVars.Active, OnActiveChanged);
+        SubscribeLocalEvent<WGHuntingModeChangedEvent>(OnModeChanged);
+        _players.PlayerStatusChanged += OnPlayerStatusChanged;
+    }
+
+    public override void Shutdown()
+    {
+        base.Shutdown();
+        _players.PlayerStatusChanged -= OnPlayerStatusChanged;
+    }
+
+    /// <summary>Whoever joins is told once they can be; before that their client has no use for it.</summary>
+    private void OnPlayerStatusChanged(object? sender, SessionStatusEventArgs args)
+    {
+        if (args.NewStatus == SessionStatus.InGame)
+            RaiseNetworkEvent(new WGHuntingModeEvent(_research.WGHunting), args.Session);
     }
 
     /// <summary>Whether the round has worlds, formed or still forming.</summary>
@@ -38,14 +54,14 @@ public sealed partial class WGBlueprintSystem
     {
         var active = _cfg.GetCVar(WGBlueprintCVars.Enabled)
             && (HasWorlds() || _cfg.GetCVar(WGBlueprintCVars.SpaceOnly) && _cfg.GetCVar(WGBlueprintCVars.SpaceSites) > 0);
-        if (_cfg.GetCVar(WGBlueprintCVars.Active) != active)
-            _cfg.SetCVar(WGBlueprintCVars.Active, active);
+        _research.WGSetHunting(active);
     }
 
-    private void OnActiveChanged(bool active)
+    private void OnModeChanged(ref WGHuntingModeChangedEvent args)
     {
-        Log.Info(active ? "Pattern hunts are on." : "Pattern hunts are off; points research is on.");
-        if (active)
+        Log.Info(args.Hunting ? "Pattern hunts are on." : "Pattern hunts are off; points research is on.");
+        RaiseNetworkEvent(new WGHuntingModeEvent(args.Hunting), Filter.Empty().AddWhere(session => session.Status == SessionStatus.InGame));
+        if (args.Hunting)
         {
             GrantBasics();
             return;

@@ -10,13 +10,6 @@ public sealed class WGBlueprintCVars
     public static readonly CVarDef<bool> Enabled =
         CVarDef.Create("wg.blueprints.enabled", true, CVar.SERVERONLY);
 
-    /// <summary>
-    /// Whether hunts are in force now. The server sets it: <see cref="Enabled"/>, unless the round has no worlds and
-    /// <see cref="SpaceOnly"/> is off. Setting it by hand does not last.
-    /// </summary>
-    public static readonly CVarDef<bool> Active =
-        CVarDef.Create("wg.blueprints.active", true, CVar.SERVER | CVar.REPLICATED);
-
     /// <summary>The fee for a Recovered hunt.</summary>
     public static readonly CVarDef<int> FeeRecovered =
         CVarDef.Create("wg.blueprints.fee_recovered", 5000, CVar.SERVERONLY);
