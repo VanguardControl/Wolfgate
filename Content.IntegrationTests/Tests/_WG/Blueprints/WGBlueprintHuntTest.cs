@@ -3,8 +3,12 @@ using System.Collections.Generic;
 using System.Linq;
 using Content.Server._NF.Bank;
 using Content.Server._WG.BankLedger;
+using Content.IntegrationTests.Tests._WG.Remade;
 using Content.Server._WG.Blueprints;
+using Content.Server._WG.Drydock;
+using Content.Server._WG.Encounters.Systems;
 using Content.Server._WG.Planets;
+using Content.Server.Cargo.Systems;
 using Content.Server.Database;
 using Content.Server.Parallax;
 using Content.Server.Preferences.Managers;
@@ -12,8 +16,10 @@ using Content.Server.Research.Systems;
 using Content.Shared._NF.Bank.Components;
 using Content.Shared._WG.BankLedger;
 using Content.Shared._WG.Blueprints;
+using Content.Shared._WG.CCVar;
 using Content.Shared.Access;
 using Content.Shared.Access.Systems;
+using Content.Shared.Cargo.Events;
 using Content.Shared.Lock;
 using Content.Shared.Parallax.Biomes;
 using Content.Shared.Preferences;
@@ -440,9 +446,20 @@ public sealed class WGBlueprintHuntTest
             Assert.That(entMan.GetComponent<TransformComponent>(hunt.Shards.Single()).GridUid, Is.EqualTo(derelict), "The shard is not aboard.");
             Assert.That(scene.Refused(scene.Ships[1], pattern), Is.EqualTo("wg-blueprint-locator-no-site"), "More derelicts than may be are out there.");
 
+            // Nobody makes money of the hull: no drydock or chop shop breaks it, and it appraises at next to nothing.
+            Assert.That(server.System<WGDrydockSystem>().IsEventGrid(derelict), Is.True, "A drydock breaks a derelict that costs less to hunt than its hull is worth.");
+            Assert.That(server.System<PricingSystem>().AppraiseGrid(derelict), Is.LessThan(2500), "A derelict's hull is worth a hunt by itself.");
+
             scene.Blueprints.Abandon(ship.Server);
             var marker = entMan.GetComponent<WGBlueprintDerelictComponent>(hunt.Encounter!.Value);
             Assert.That(marker.Done, Is.True);
+            Assert.That(scene.Blueprints.TryLocate(scene.Ships[1].Console, scene.Ships[1].Console, new List<string> { pattern }, out _), Is.True,
+                "A finished hunt's derelict takes a running one's place.");
+            scene.Blueprints.Abandon(scene.Ships[1].Server);
+            foreach (var other in entMan.AllEntities<WGBlueprintDerelictComponent>().Where(other => other.Owner != hunt.Encounter))
+            {
+                other.Comp.Quiet = TimeSpan.FromHours(-1);
+            }
 
             // Somebody's body aboard, dead or not, keeps it there.
             var body = entMan.SpawnEntity("MobHuman", new EntityCoordinates(derelict, entMan.GetComponent<Robust.Shared.Map.Components.MapGridComponent>(derelict).LocalAABB.Center));
@@ -460,6 +477,262 @@ public sealed class WGBlueprintHuntTest
         await pair.RunTicksSync(5);
         await server.WaitAssertion(() =>
             Assert.That(entMan.AllEntities<WGBlueprintDerelictComponent>().Any(), Is.False, "A finished hunt's derelict stays for good."));
+
+        await scene.CleanUp();
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// The way it goes in play: the derelict is only a point until its crew comes near, then it is built with the shards in it.
+    /// Decoding a shard after the derelict is gone finishes the hunt and pays nothing back.
+    /// </summary>
+    [Test]
+    public async Task ASimulatedDerelictIsFilledAndASuccessPaysNothingBack()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var transforms = server.System<SharedTransformSystem>();
+        var research = server.System<ResearchSystem>();
+        WGBlueprintScene scene = default!;
+        WGBlueprintHunt hunt = default!;
+        EntityUid body = default, shard = default;
+
+        await server.WaitAssertion(() =>
+        {
+            scene = new WGBlueprintScene(pair, 1);
+            var ship = scene.Ships[0];
+            scene.Cfg.SetCVar(EncountersCVars.Simulate, true);
+            scene.Cfg.SetCVar(EncountersCVars.MaterializeInterval, 0.1f);
+            scene.Cfg.SetCVar(WGBlueprintCVars.SpaceSites, 1);
+            scene.Cfg.SetCVar(WGBlueprintCVars.FeeRecovered, 400);
+            research.ModifyServerPoints(ship.Server, 1000 - scene.Points(ship));
+            body = entMan.SpawnEntity("MobHuman", ship.At(2.5f));
+            server.PlayerMan.SetAttachedEntity(pair.Player!, body);
+
+            hunt = scene.Locate(ship, [First], body);
+            Assert.That(scene.Points(ship), Is.EqualTo(600));
+            Assert.That(hunt.Derelict, Is.Null, "The derelict was built with nobody near.");
+            Assert.That(hunt.Pending, Has.Count.EqualTo(1));
+            scene.Blueprints.TendHunts();
+            Assert.That(scene.Hunt(ship), Is.SameAs(hunt), "A hunt whose derelict isn't built yet counts as over.");
+            transforms.SetCoordinates(body, new EntityCoordinates(ship.Map, hunt.Position.Position + new System.Numerics.Vector2(300f, 0f)));
+        });
+
+        await WGRemadeDirectorTest.RunUntil(pair, () => hunt.Derelict != null, 90);
+        await server.WaitAssertion(() =>
+        {
+            var ship = scene.Ships[0];
+            Assert.That(hunt.Derelict, Is.Not.Null, "The derelict was never built.");
+            Assert.That(hunt.Pending, Is.Empty);
+            shard = hunt.Shards.Single();
+            Assert.That(entMan.GetComponent<TransformComponent>(shard).GridUid, Is.EqualTo(hunt.Derelict), "The shard is not aboard.");
+            scene.Blueprints.TendHunts();
+            Assert.That(hunt.EndsAt, Is.Not.Null, "The crew is there and the search has not begun.");
+
+            // Home with it.
+            transforms.SetCoordinates(shard, ship.At(2.5f));
+            transforms.SetCoordinates(body, ship.At(2.5f));
+            scene.Blueprints.TendHunts();
+            Assert.That(hunt.SiteReleased, Is.True);
+            entMan.GetComponent<WGBlueprintDerelictComponent>(hunt.Encounter!.Value).Quiet = TimeSpan.FromHours(-1);
+            scene.Blueprints.TendDerelicts();
+        });
+
+        await WGRemadeDirectorTest.RunUntil(pair, () => entMan.Deleted(hunt.Derelict), 60);
+        await server.WaitAssertion(() =>
+        {
+            var ship = scene.Ships[0];
+            Assert.That(entMan.Deleted(hunt.Derelict), Is.True, "The derelict stayed.");
+            scene.Blueprints.TendHunts();
+            Assert.That(scene.Hunt(ship), Is.SameAs(hunt), "The hunt ended with its shard safe aboard.");
+
+            var comp = entMan.GetComponent<WGBlueprintShardComponent>(shard);
+            var pattern = server.ProtoMan.Index(comp.Pattern!.Value);
+            scene.Blueprints.Decode(ship.Console, (shard, comp), pattern, null);
+            entMan.DeleteEntity(shard);
+            scene.Blueprints.TendHunts();
+            Assert.That(scene.Hunt(ship), Is.Null);
+            Assert.That(scene.Points(ship), Is.EqualTo(600), "A hunt that succeeded was paid back.");
+
+            scene.Cfg.SetCVar(EncountersCVars.Simulate, false);
+            scene.Cfg.SetCVar(EncountersCVars.MaterializeInterval, EncountersCVars.MaterializeInterval.DefaultValue);
+            server.PlayerMan.SetAttachedEntity(pair.Player!, null);
+        });
+
+        await scene.CleanUp();
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A derelict somebody destroys with the shards aboard pays nothing back; one the game removes does.</summary>
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task OnlyTheGameTakingADerelictPaysBack(bool byTheGame)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        WGBlueprintScene scene = default!;
+
+        await server.WaitAssertion(() =>
+        {
+            scene = new WGBlueprintScene(pair, 1);
+            var ship = scene.Ships[0];
+            scene.Cfg.SetCVar(WGBlueprintCVars.SpaceSites, 1);
+            scene.Cfg.SetCVar(WGBlueprintCVars.FeeRecovered, 400);
+            server.System<ResearchSystem>().ModifyServerPoints(ship.Server, 1000 - scene.Points(ship));
+            var hunt = scene.Locate(ship, [First, Second]);
+            Assert.That(scene.Points(ship), Is.EqualTo(600));
+
+            if (byTheGame)
+                server.System<WGEncounterSystem>().End(hunt.Encounter!.Value);
+            else
+                entMan.DeleteEntity(hunt.Derelict!.Value);
+            scene.Blueprints.TendHunts();
+            Assert.That(scene.Hunt(ship), Is.Null, "A hunt outlived its derelict.");
+            Assert.That(scene.Points(ship), Is.EqualTo(byTheGame ? 1000 : 600));
+        });
+
+        await scene.CleanUp();
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Shards sold on a pallet end the hunt and pay no fee back, also after the world they came from is gone.</summary>
+    [Test]
+    public async Task SoldShardsPayNothingBack()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var transforms = server.System<SharedTransformSystem>();
+        WGBlueprintScene scene = default!;
+        var console = EntityUid.Invalid;
+
+        await server.WaitAssertion(() =>
+        {
+            scene = new WGBlueprintScene(pair, 1, Site);
+            var ship = scene.Ships[0];
+            scene.Cfg.SetCVar(WGBlueprintCVars.FeeRecovered, 5000);
+            // Hunts stay on once this one's world is gone.
+            scene.Cfg.SetCVar(WGBlueprintCVars.SpaceOnly, true);
+            scene.Cfg.SetCVar(WGBlueprintCVars.SpaceSites, 1);
+            server.System<ResearchSystem>().ModifyServerPoints(ship.Server, 5000 - scene.Points(ship));
+            var hunt = scene.Locate(ship, [First, Second]);
+            Assert.That(scene.Points(ship), Is.Zero);
+
+            var pallet = entMan.SpawnEntity("CargoPalletSell", ship.At(5.5f));
+            var xform = entMan.GetComponent<TransformComponent>(pallet);
+            if (!xform.Anchored)
+                transforms.AnchorEntity((pallet, xform));
+            console = entMan.SpawnEntity("ComputerPalletConsole", ship.At(6.5f));
+            foreach (var shard in hunt.Shards)
+            {
+                transforms.SetCoordinates(shard, ship.At(5.5f));
+            }
+
+            scene.Blueprints.TendHunts();
+            Assert.That(hunt.SiteReleased, Is.True);
+            entMan.DeleteEntity(scene.GroundMap);
+        });
+        // The pallet finds what lies on it by physics.
+        await pair.RunTicksSync(2);
+
+        await server.WaitAssertion(() =>
+        {
+            var ship = scene.Ships[0];
+            var shards = entMan.AllEntities<WGBlueprintShardComponent>().Select(ent => ent.Owner).ToList();
+            entMan.EventBus.RaiseLocalEvent(console, new CargoPalletSellMessage());
+            Assert.That(shards.All(uid => entMan.Deleted(uid) || entMan.IsQueuedForDeletion(uid)), Is.True, "The shards were not sold.");
+        });
+        await pair.RunTicksSync(2);
+
+        await server.WaitAssertion(() =>
+        {
+            var ship = scene.Ships[0];
+            scene.Blueprints.TendHunts();
+            Assert.That(scene.Hunt(ship), Is.Null, "The hunt outlived its shards.");
+            Assert.That(scene.Points(ship), Is.Zero, "Selling the shards paid the fee back.");
+        });
+
+        await scene.CleanUp();
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Once every shard has left the site the server is free again after a while, and the shards stay good; nothing is announced.</summary>
+    [Test]
+    public async Task ShardsKeptBackDontBlockTheServer()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        WGBlueprintScene scene = default!;
+
+        await server.WaitAssertion(() =>
+        {
+            scene = new WGBlueprintScene(pair, 1);
+            scene.AddSite(Site, DifficultyRating.Extreme);
+            var ship = scene.Ships[0];
+            var hunt = scene.Locate(ship, [Forgotten]);
+            Assert.That(hunt.SignalAt, Is.Not.Null, "A Forgotten hunt is not announced.");
+            var shard = hunt.Shards.Single();
+            server.System<SharedTransformSystem>().SetCoordinates(shard, ship.At(2.5f));
+            scene.Blueprints.TendHunts();
+            Assert.That(hunt.SignalAt, Is.Null, "The sector is sent to an empty site.");
+            Assert.That(scene.Hunt(ship), Is.SameAs(hunt));
+
+            scene.Cfg.SetCVar(WGBlueprintCVars.ReturnMinutes, 0f);
+            scene.Blueprints.TendHunts();
+            Assert.That(scene.Hunt(ship), Is.Null, "A shard kept back blocks the server for the round.");
+            Assert.That(entMan.Deleted(shard) || entMan.IsQueuedForDeletion(shard), Is.False, "A late hunt took a shard its crew had.");
+            var comp = entMan.GetComponent<WGBlueprintShardComponent>(shard);
+            var made = scene.Blueprints.Decode(ship.Console, (shard, comp), server.ProtoMan.Index(comp.Pattern!.Value), null);
+            Assert.That(entMan.HasComponent<WGBlueprintConstructComponent>(made), Is.True);
+        });
+
+        await scene.CleanUp();
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A console off the hunters' ship shows that a hunt runs and for what, but not where, unless it has access set.</summary>
+    [Test]
+    public async Task ASharedConsoleKeepsThePlaceToItself()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        WGBlueprintScene scene = default!;
+
+        await server.WaitAssertion(() =>
+        {
+            scene = new WGBlueprintScene(pair, 1, Site);
+            var ship = scene.Ships[0];
+            var readers = server.System<AccessReaderSystem>();
+
+            WGBlueprintHuntState Shown()
+            {
+                scene.Blueprints.UpdateUi(ship.Console);
+                Assert.That(server.System<SharedUserInterfaceSystem>().TryGetUiState<WGBlueprintLocatorState>(ship.Console.Owner, WGBlueprintLocatorUiKey.Key, out var state), Is.True);
+                return state!.Hunt!;
+            }
+
+            scene.Locate(ship, [First]);
+            Assert.That(Shown().ShowsPlace, Is.True, "The hunters' own console hides the site.");
+            Assert.That(Shown().Area, Is.EqualTo(Site));
+
+            // The same grid as a station: nobody's ship.
+            entMan.RemoveComponent<Content.Shared._NF.Shipyard.Components.ShuttleDeedComponent>(ship.Grid.Owner);
+            var hidden = Shown();
+            Assert.That(hidden.ShowsPlace, Is.False);
+            Assert.That(hidden.Patterns, Is.EqualTo(new[] { First }));
+            Assert.That(hidden.Until, Is.GreaterThan(TimeSpan.Zero));
+            Assert.That(hidden.Site + hidden.World + hidden.Payer, Is.Empty, "A shared console names the site or the payer.");
+            Assert.That(hidden.Position, Is.EqualTo(Vector2i.Zero));
+            Assert.That(hidden.Area, Is.Null);
+
+            Assert.That(readers.GetMainAccessReader(ship.Console, out var found), Is.True);
+            readers.SetAccesses(found!.Value.Owner, found.Value.Comp, new List<ProtoId<AccessLevelPrototype>> { "Captain" });
+            Assert.That(Shown().ShowsPlace, Is.True, "A console only some may use hides the site from them.");
+        });
 
         await scene.CleanUp();
         await pair.CleanReturnAsync();

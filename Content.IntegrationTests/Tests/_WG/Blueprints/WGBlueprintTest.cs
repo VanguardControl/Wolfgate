@@ -2,15 +2,21 @@
 using System.Collections.Generic;
 using System.Linq;
 using Content.Server._WG.Blueprints;
-using Content.Server._WG.Remade.Gifts;
+using Content.Server._Mono.Persistence;
+using Content.Server.Lathe;
+using Content.Server.Lathe.Components;
 using Content.Server.Research.Systems;
 using Content.Shared._WG.Blueprints;
 using Content.Shared._WG.SafetyDepositBox;
 using Content.Shared._WG.SafetyDepositBox.Components;
+using Content.Shared.Interaction.Events;
 using Content.Shared.Lathe;
 using Content.Shared.Research.Components;
 using Content.Shared.Research.Prototypes;
+using Content.Shared.Storage.EntitySystems;
 using Content.Shared.UserInterface;
+using Content.Shared.Weapons.Ranged;
+using Content.Shared.Weapons.Ranged.Events;
 using Content.Shared.Xenoarchaeology.Artifact;
 using Content.Shared.Xenoarchaeology.Artifact.Components;
 using Robust.Shared.GameObjects;
@@ -25,6 +31,16 @@ namespace Content.IntegrationTests.Tests._WG.Blueprints;
 [TestOf(typeof(WGBlueprintSystem))]
 public sealed class WGBlueprintTest
 {
+    [TestPrototypes]
+    private const string Prototypes = @"
+- type: entity
+  parent: BaseXenoArtifact
+  id: WGBlueprintTestArtifact
+  components:
+  - type: XenoArtifact
+    isGenerationRequired: false
+";
+
     private const string First = "WGPatternAdminGlasses";
     private const string Second = "WGPatternRadioMic";
     private const string Forgotten = "WGPatternHandTeleporter";
@@ -154,20 +170,23 @@ public sealed class WGBlueprintTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>With neither worlds nor space sites, points research takes over by itself.</summary>
+    /// <summary>Without worlds points research takes over by itself, however many derelicts there may be, unless the server wants those alone.</summary>
     [Test]
-    public async Task WithNowhereToHuntPointsResearchTakesOver()
+    public async Task WithoutWorldsPointsResearchTakesOver()
     {
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
         await server.WaitAssertion(() =>
         {
             var research = server.System<ResearchSystem>();
+            server.System<WGBlueprintSystem>().UpdateMode();
+            Assert.That(research.WGHunting, Is.False, "A round without worlds hunts on a handful of derelicts.");
+            server.CfgMan.SetCVar(WGBlueprintCVars.SpaceOnly, true);
             Assert.That(research.WGHunting, Is.True);
             server.CfgMan.SetCVar(WGBlueprintCVars.SpaceSites, 0);
-            Assert.That(research.WGHunting, Is.False, "Most technology can't be had at all.");
+            Assert.That(research.WGHunting, Is.False, "Hunts are on with nowhere to hunt.");
             server.CfgMan.SetCVar(WGBlueprintCVars.SpaceSites, WGBlueprintCVars.SpaceSites.DefaultValue);
-            Assert.That(research.WGHunting, Is.True);
+            server.CfgMan.SetCVar(WGBlueprintCVars.SpaceOnly, WGBlueprintCVars.SpaceOnly.DefaultValue);
         });
         await pair.CleanReturnAsync();
     }
@@ -189,12 +208,20 @@ public sealed class WGBlueprintTest
             var box = entMan.SpawnEntity("SafetyDepositBoxLarge", map.GridCoords);
             var list = entMan.GetComponent<SafetyDepositAllowListComponent>(box);
             var recipe = proto.Index<LatheRecipePrototype>("WGPatternBurstPistol");
-            entMan.GetComponent<LatheComponent>(lathe).CurrentRecipe = recipe;
+
+            // The lathe finishes a print itself, as it does in play.
+            EntityUid Print(string id, string product)
+            {
+                var before = entMan.AllEntities<MetaDataComponent>().Select(ent => ent.Owner).ToHashSet();
+                entMan.GetComponent<LatheComponent>(lathe).CurrentRecipe = proto.Index<LatheRecipePrototype>(id);
+                entMan.EnsureComponent<LatheProducingComponent>(lathe);
+                server.System<LatheSystem>().FinishProducing(lathe);
+                return entMan.AllEntities<MetaDataComponent>()
+                    .Single(ent => !before.Contains(ent.Owner) && ent.Comp.EntityPrototype?.ID == product).Owner;
+            }
 
             var free = entMan.SpawnEntity(recipe.Result!.Value, map.GridCoords);
-            var printed = entMan.SpawnEntity(recipe.Result.Value, map.GridCoords);
-            var ev = new WGLatheProducedEvent(printed);
-            entMan.EventBus.RaiseLocalEvent(lathe, ref ev);
+            var printed = Print(recipe.ID, recipe.Result.Value);
 
             Assert.That(entMan.HasComponent<WGRelicPrintComponent>(printed), Is.True, "A relic print isn't marked.");
             var inside = server.System<WGRelicPrintSystem>().Contents(printed);
@@ -204,11 +231,54 @@ public sealed class WGBlueprintTest
             Assert.That(allowed.Accepts((box, list), printed), Is.False, "A deposit box takes a relic print.");
 
             // Any other recipe leaves its product alone.
-            entMan.GetComponent<LatheComponent>(lathe).CurrentRecipe = proto.Index<LatheRecipePrototype>("Screwdriver");
-            var tool = entMan.SpawnEntity("Screwdriver", map.GridCoords);
-            var other = new WGLatheProducedEvent(tool);
-            entMan.EventBus.RaiseLocalEvent(lathe, ref other);
-            Assert.That(entMan.HasComponent<WGRelicPrintComponent>(tool), Is.False);
+            Assert.That(entMan.HasComponent<WGRelicPrintComponent>(Print("Screwdriver", "Screwdriver")), Is.False);
+
+            // Rounds only exist once they leave their box, whether taken by a gun or ejected by hand.
+            var rounds = Print("WGPatternEmpAmmoSmg46", "AmmoBox46x30mmEmp");
+            var plain = entMan.SpawnEntity("AmmoBox46x30mmEmp", map.GridCoords);
+            foreach (var (source, marked) in new[] { (rounds, true), (plain, false) })
+            {
+                var taken = new TakeAmmoEvent(1, new List<(EntityUid? Entity, IShootable Shootable)>(), map.GridCoords, null);
+                entMan.EventBus.RaiseLocalEvent(source, taken);
+                var round = taken.Ammo.Single().Entity!.Value;
+                Assert.That(entMan.HasComponent<WGRelicPrintComponent>(round), Is.EqualTo(marked));
+
+                // Somebody without a free hand cycles it onto the floor.
+                var kind = entMan.GetComponent<MetaDataComponent>(round).EntityPrototype;
+                var before = entMan.AllEntities<MetaDataComponent>().Select(ent => ent.Owner).ToHashSet();
+                entMan.EventBus.RaiseLocalEvent(source, new UseInHandEvent(lathe));
+                var ejected = entMan.AllEntities<MetaDataComponent>()
+                    .Single(ent => !before.Contains(ent.Owner) && ent.Comp.EntityPrototype == kind).Owner;
+                Assert.That(entMan.HasComponent<WGRelicPrintComponent>(ejected), Is.EqualTo(marked));
+            }
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>What a character keeps for the next round leaves relic prints behind, inside it too.</summary>
+    [Test]
+    public async Task ARelicPrintIsNotKeptForTheNextRound()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var profiles = server.System<PersistentProfileSystem>();
+            var body = entMan.SpawnEntity("MobHuman", map.GridCoords);
+            server.PlayerMan.SetAttachedEntity(pair.Player!, body);
+            var bag = entMan.SpawnEntity("ClothingBackpack", map.GridCoords);
+            var relic = entMan.SpawnEntity("Screwdriver", map.GridCoords);
+            entMan.EnsureComponent<WGRelicPrintComponent>(relic);
+            Assert.That(server.System<SharedStorageSystem>().Insert(bag, relic, out _, playSound: false), Is.True);
+            var loose = entMan.SpawnEntity("Wrench", map.GridCoords);
+            entMan.EnsureComponent<WGRelicPrintComponent>(loose);
+
+            Assert.That(profiles.SaveRoundEndItems(body, new[] { loose }), Is.False, "A relic print was kept for the next round.");
+            Assert.That(profiles.SaveRoundEndItems(body, new[] { bag }), Is.True, "The bag was not kept.");
+            Assert.That(entMan.Deleted(relic), Is.True, "A relic print was kept inside a bag.");
         });
         await pair.CleanReturnAsync();
     }
@@ -232,15 +302,30 @@ public sealed class WGBlueprintTest
             var given = 0;
             for (var i = 0; i < 5; i++)
             {
-                var uid = entMan.SpawnEntity("ComplexXenoArtifact", ship.At(6.5f));
-                var artifact = new Entity<WGBlueprintArtifactComponent>(uid, entMan.EnsureComponent<WGBlueprintArtifactComponent>(uid));
-                Assert.That(shards.TryGiveShard(artifact), Is.Null, "A closed artifact gave up a shard.");
-                foreach (var node in artifacts.GetAllNodes((uid, entMan.GetComponent<XenoArtifactComponent>(uid))).ToList())
+                var uid = entMan.SpawnEntity("WGBlueprintTestArtifact", ship.At(6.5f));
+                var artifact = (Entity<XenoArtifactComponent>) (uid, entMan.GetComponent<XenoArtifactComponent>(uid));
+                Assert.That(artifacts.AddNode(artifact, "XenoArtifactEffectGoodFeeling", out var one, false), Is.True);
+                Assert.That(artifacts.AddNode(artifact, "XenoArtifactBecomeLamp", out var two, false), Is.True);
+                artifacts.AddEdge(artifact, one!.Value, two!.Value);
+
+                // As when somebody has set off the triggers of a node and its time is up.
+                List<EntityUid> Open()
                 {
-                    artifacts.SetNodeUnlocked(node.Owner);
+                    var before = entMan.AllEntities<WGBlueprintShardComponent>().Select(ent => ent.Owner).ToHashSet();
+                    var unlocking = entMan.EnsureComponent<XenoArtifactUnlockingComponent>(uid);
+                    unlocking.TriggeredNodeIndexes.Add(artifacts.GetIndex(artifact, one.Value));
+                    if (!one.Value.Comp.Locked)
+                        unlocking.TriggeredNodeIndexes.Add(artifacts.GetIndex(artifact, two.Value));
+                    artifacts.FinishUnlockingState((uid, unlocking, artifact.Comp));
+                    return entMan.AllEntities<WGBlueprintShardComponent>().Select(ent => ent.Owner).Where(ent => !before.Contains(ent)).ToList();
                 }
 
-                if (shards.TryGiveShard(artifact) is { } shard)
+                Assert.That(Open(), Is.Empty, "An artifact gave up a shard before its last node.");
+                Assert.That(one.Value.Comp.Locked, Is.False);
+                var dropped = Open();
+                Assert.That(two.Value.Comp.Locked, Is.False);
+                Assert.That(dropped, Has.Count.LessThanOrEqualTo(1));
+                foreach (var shard in dropped)
                 {
                     given++;
                     var pattern = proto.Index(entMan.GetComponent<WGBlueprintShardComponent>(shard).Pattern!.Value);
@@ -249,7 +334,7 @@ public sealed class WGBlueprintTest
                     Assert.That(scene.Blueprints.PrerequisitesKnown(ship.Console, pattern), Is.True);
                 }
 
-                Assert.That(shards.TryGiveShard(artifact), Is.Null, "One artifact gave up two shards.");
+                Assert.That(shards.TryGiveShard((uid, entMan.GetComponent<WGBlueprintArtifactComponent>(uid))), Is.Null, "One artifact gave up two shards.");
                 entMan.DeleteEntity(uid);
             }
 

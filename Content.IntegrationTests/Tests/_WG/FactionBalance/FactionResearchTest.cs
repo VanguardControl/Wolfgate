@@ -40,6 +40,8 @@ public sealed class FactionResearchTest
 
         await server.WaitAssertion(() =>
         {
+            // The pool's rounds have no worlds; hunts would leave the stage to points research.
+            server.CfgMan.SetCVar(WGBlueprintCVars.SpaceOnly, true);
             maps.CreateMap(out mapId);
             var station = prototypes.Index<PointOfInterestPrototype>(poi);
             Assert.That(loader.TryLoadGrid(mapId, station.GridPath, out var loaded), Is.True, $"{poi} loads as a grid.");
@@ -71,6 +73,7 @@ public sealed class FactionResearchTest
 
             Assert.That(servers, Is.EqualTo(1), $"{poi} should have one research server.");
             maps.DeleteMap(mapId);
+            server.CfgMan.SetCVar(WGBlueprintCVars.SpaceOnly, WGBlueprintCVars.SpaceOnly.DefaultValue);
         });
 
         await pair.CleanReturnAsync();

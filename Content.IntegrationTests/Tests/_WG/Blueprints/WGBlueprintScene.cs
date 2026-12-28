@@ -38,7 +38,8 @@ public sealed class WGBlueprintScene
     {
         WGBlueprintCVars.Enabled, WGBlueprintCVars.FeeRecovered, WGBlueprintCVars.FeeLost, WGBlueprintCVars.FeeForgotten,
         WGBlueprintCVars.WaitMinutes, WGBlueprintCVars.ArriveMinutes, WGBlueprintCVars.SearchMinutes, WGBlueprintCVars.SpaceSites,
-        WGBlueprintCVars.SpaceChance, WGBlueprintCVars.Guards, WGBlueprintCVars.SignalMinutes,
+        WGBlueprintCVars.SpaceChance, WGBlueprintCVars.SpaceOnly, WGBlueprintCVars.ReturnMinutes, WGBlueprintCVars.Guards,
+        WGBlueprintCVars.SignalMinutes,
     };
 
     private readonly TestPair _pair;
@@ -64,6 +65,8 @@ public sealed class WGBlueprintScene
             AddSite(bounds);
         }
 
+        // The pool's rounds have no worlds, so hunts are off until this one is there.
+        Blueprints.UpdateMode();
         Cfg.SetCVar(WGBlueprintCVars.FeeRecovered, 0);
         Cfg.SetCVar(WGBlueprintCVars.FeeLost, 0);
         Cfg.SetCVar(WGBlueprintCVars.FeeForgotten, 0);

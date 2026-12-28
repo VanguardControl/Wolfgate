@@ -108,6 +108,7 @@ public sealed class WGBlueprintNumbersTest
                 $"**{WGBlueprintRules.MaxPatterns} patterns**",
                 $"**{WGBlueprintCVars.ArriveMinutes.DefaultValue:0} minutes** to arrive",
                 $"**{WGBlueprintCVars.SearchMinutes.DefaultValue:0} minutes**",
+                $"**{WGBlueprintCVars.ReturnMinutes.DefaultValue:0} more minutes**",
                 $"After **{WGBlueprintCVars.SignalMinutes.DefaultValue:0} minutes**",
                 $"waits {WGBlueprintCVars.WaitMinutes.DefaultValue:0} minutes",
                 $"in the last {WGBlueprintSystem.SalvageRecovery.TotalMinutes:0} minutes",
