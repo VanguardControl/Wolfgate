@@ -269,7 +269,7 @@ public sealed partial class WGContractSystem
             return;
 
         var site = record.Sites[index];
-        if (site.ExpeditionClaim == null && site.ContractClaim == null)
+        if (site.ExpeditionClaim == null && site.ContractClaim == null && site.BlueprintClaim == null)
             site.ContractClaim = offer.Home;
     }
 

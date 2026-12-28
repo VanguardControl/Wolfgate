@@ -393,7 +393,7 @@ public sealed partial class WGContractSystem
         for (var i = 0; i < record.Sites.Count; i++)
         {
             var site = record.Sites[i];
-            if (site is not { Expeditions: true, ExpeditionClaim: null, ContractClaim: null, City: false })
+            if (site is not { Expeditions: true, ExpeditionClaim: null, ContractClaim: null, BlueprintClaim: null, City: false })
                 continue;
 
             var distance = ((site.Bounds.BottomLeft + site.Bounds.TopRight) / 2 - end).Length;
