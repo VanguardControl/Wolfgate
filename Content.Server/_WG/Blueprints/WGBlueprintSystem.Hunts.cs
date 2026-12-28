@@ -4,6 +4,7 @@ using Content.Server.Parallax;
 using Content.Server.Storage.Components;
 using Content.Shared._WG.BankLedger;
 using Content.Shared._WG.Blueprints;
+using Content.Shared._WG.Planets;
 using Content.Shared.Access.Components;
 using Content.Shared.Database;
 using Content.Shared.Light.Components;
@@ -147,7 +148,7 @@ public sealed partial class WGBlueprintSystem
 
     /// <summary>
     /// Picks a free planet site whose rating suits the tier, among those expeditions use: no city, depot, camp, wreck,
-    /// operation or cleared site.
+    /// operation or cleared site, and none in a pocket.
     /// </summary>
     private bool TryPickSite(int tier, out EntityUid ground, out int index)
     {
@@ -155,7 +156,7 @@ public sealed partial class WGBlueprintSystem
         var query = EntityQueryEnumerator<WGPlanetPoiComponent, MapGridComponent>();
         while (query.MoveNext(out var uid, out var record, out _))
         {
-            if (!record.NetworkReady)
+            if (!record.NetworkReady || IsPocketWorld(uid))
                 continue;
 
             for (var i = 0; i < record.Sites.Count; i++)
@@ -175,6 +176,17 @@ public sealed partial class WGBlueprintSystem
 
         (ground, index) = _random.Pick(free);
         return true;
+    }
+
+    /// <summary>
+    /// Whether a ground is a pocket world's (Rests), built mid-round for the first ship through its rift. Most crews can't
+    /// reach one, so no hunt is sent there.
+    /// </summary>
+    private bool IsPocketWorld(EntityUid ground)
+    {
+        return _contracts.GroundWorld(ground) is { } world
+            && _proto.TryIndex<WGPlanetSurfacePrototype>(world, out var surface)
+            && !surface.BuildAtRoundStart;
     }
 
     /// <summary>A per-tier value, the last one standing in for higher tiers; default when the list is empty.</summary>
