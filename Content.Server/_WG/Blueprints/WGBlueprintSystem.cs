@@ -126,8 +126,9 @@ public sealed partial class WGBlueprintSystem : EntitySystem
         SubscribeLocalEvent<WGBlueprintLocatorComponent, InteractUsingEvent>(OnLocatorInteractUsing);
         SubscribeLocalEvent<WGBlueprintServerComponent, ComponentShutdown>(OnServerShutdown);
         SubscribeLocalEvent<WGEncounterShipSpawnedEvent>(OnShipSpawned);
+        SubscribeLocalEvent<WGCharacterRenamedEvent>(OnCharacterRenamed);
 
-        SubscribeLocalEvent<WGBlueprintShardComponent, ComponentShutdown>(OnShardShutdown);
+        SubscribeLocalEvent<WGBlueprintShardComponent, EntityTerminatingEvent>(OnShardTerminating);
         SubscribeLocalEvent<WGBlueprintShardComponent, GotEquippedHandEvent>(OnShardTaken);
         SubscribeLocalEvent<WGBlueprintShardComponent, ExaminedEvent>(OnShardExamined);
         SubscribeLocalEvent<WGBlueprintConstructComponent, ExaminedEvent>(OnConstructExamined);
@@ -217,6 +218,17 @@ public sealed partial class WGBlueprintSystem : EntitySystem
         {
             if (TryComp<WGBlueprintLocatorComponent>(client, out var locator) && _ui.IsUiOpen(client, WGBlueprintLocatorUiKey.Key))
                 UpdateUi((client, locator));
+        }
+    }
+
+    /// <summary>The same for the other servers aboard a grid, as they share the wait after a hunt.</summary>
+    private void UpdateOtherConsoles(EntityUid grid, EntityUid server)
+    {
+        var query = AllEntityQuery<ResearchServerComponent, TransformComponent>();
+        while (query.MoveNext(out var uid, out _, out var xform))
+        {
+            if (uid != server && xform.GridUid == grid)
+                UpdateConsoles(uid);
         }
     }
 
@@ -327,6 +339,12 @@ public sealed partial class WGBlueprintSystem : EntitySystem
         if (IsOwned(ent, pattern))
         {
             _popup.PopupEntity(Loc.GetString("wg-blueprint-construct-owned"), ent, user);
+            return false;
+        }
+
+        if (!Fits(ent, pattern))
+        {
+            _popup.PopupEntity(Loc.GetString("wg-blueprint-construct-foreign"), ent, user, PopupType.MediumCaution);
             return false;
         }
 
@@ -460,6 +478,13 @@ public sealed partial class WGBlueprintSystem : EntitySystem
             return;
 
         args.Handled = true;
+
+        // Switched off mid-read, as nothing else at the console works then either.
+        if (!_research.WGHunting)
+        {
+            _popup.PopupEntity(Loc.GetString("wg-blueprint-locator-off"), ent, args.User, PopupType.MediumCaution);
+            return;
+        }
 
         // Power lost mid-read: the shard stays a shard.
         if (!_power.IsPowered(ent))

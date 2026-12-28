@@ -117,7 +117,7 @@ needed. The console links to the ship's research server.
   a Blueprint Construct. A failure costs the shard integrity rather than destroying it: about three failures at Tier
   III and the shard is gone.
 - **Unlock:** use a Construct on the console to add its pattern to the server. The Construct is the portable form, so it
-  can be carried to another ship or sold.
+  can be carried to another ship or sold. A server without the technology's discipline refuses it.
 
 ### Archaeolathe
 

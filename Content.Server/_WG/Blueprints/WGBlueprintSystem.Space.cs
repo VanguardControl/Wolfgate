@@ -1,19 +1,26 @@
 using System.Linq;
 using System.Numerics;
 using Content.Server._Mono.Cleanup;
+using Content.Server._NF.CryoSleep;
 using Content.Server._WG.Drydock;
 using Content.Server._WG.Encounters;
 using Content.Server._WG.Encounters.Components;
 using Content.Server._WG.Encounters.Systems;
 using Content.Server._WG.Lattice;
 using Content.Server._WG.NpcCrew.Systems;
+using Content.Server.Polymorph.Components;
 using Content.Server.Shuttles.Components;
 using Content.Server.StationEvents.Components;
 using Content.Server.StationEvents.Events;
 using Content.Server.Storage.Components;
+using Content.Shared._CorvaxNext.Silicons.Borgs.Components;
+using Content.Shared._NF.Bank.Components;
 using Content.Shared._WG.Blueprints;
 using Content.Shared._WG.Encounters;
+using Content.Shared._WG.Vehicles.Core;
+using Content.Shared.Bed.Cryostorage;
 using Content.Shared.Burial.Components;
+using Content.Shared.Ghost;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Random;
@@ -26,6 +33,7 @@ namespace Content.Server._WG.Blueprints;
 /// </summary>
 public sealed partial class WGBlueprintSystem
 {
+    [Dependency] private CryoSleepSystem _cryoSleep = default!;
     [Dependency] private LinkedLifecycleGridSystem _gridBodies = default!;
     [Dependency] private WGCrewPlannerSystem _planner = default!;
     [Dependency] private WGEncounterSchedulerSystem _scheduler = default!;
@@ -227,7 +235,7 @@ public sealed partial class WGBlueprintSystem
 
     /// <summary>
     /// Removes the derelicts of finished hunts: at once if the hull was never built, else once it has been left alone for a
-    /// while, with no player or body aboard it or a piece of it, nothing docked to it and nobody near.
+    /// while, with no player or body aboard it, a piece of it or a vehicle there, nothing docked to it and nobody near.
     /// </summary>
     public void TendDerelicts()
     {
@@ -261,37 +269,112 @@ public sealed partial class WGBlueprintSystem
         }
     }
 
-    /// <summary>Whether a derelict still matters to a player, alive or dead.</summary>
+    /// <summary>Whether a derelict still matters to a player, alive or dead: nobody may be lost with it.</summary>
     public bool InUse(EntityUid grid)
     {
-        if (_gridBodies.GetEntitiesToReparent(grid).Count > 0)
+        var hulls = HullsOf(grid);
+        // A ghost over it is put back where it was when the hull goes.
+        if (hulls.Any(hull => _gridBodies.GetEntitiesToReparent(hull).Any(found => !HasComp<GhostComponent>(found.Entity))) || KeepsSomebody(hulls))
             return true;
-
-        if (TryComp<LinkedLifecycleGridParentComponent>(grid, out var pieces))
-        {
-            foreach (var piece in pieces.LinkedEntities)
-            {
-                if (!TerminatingOrDeleted(piece) && _gridBodies.GetEntitiesToReparent(piece).Count > 0)
-                    return true;
-            }
-        }
 
         var docks = AllEntityQuery<DockingComponent, TransformComponent>();
         while (docks.MoveNext(out _, out var dock, out var xform))
         {
-            if (dock.Docked && xform.GridUid == grid)
+            if (dock.Docked && xform.GridUid is { } hull && hulls.Contains(hull))
                 return true;
         }
 
         var here = _transform.GetMapCoordinates(grid);
         foreach (var session in _players.Sessions)
         {
-            if (session.AttachedEntity is { } body && !HasComp<Content.Shared.Ghost.GhostComponent>(body)
-                && _transform.GetMapCoordinates(body) is var at && at.MapId == here.MapId
-                && (at.Position - here.Position).LengthSquared() <= DerelictKeepRange * DerelictKeepRange)
+            if (session.AttachedEntity is not { } body || HasComp<GhostComponent>(body))
+                continue;
+
+            // An AI's eye or a remote helm's view counts as its player, and so does the core an AI left to drive a borg.
+            if (Reaches(body) || Reaches(CompOrNull<EyeComponent>(body)?.Target)
+                || Reaches(CompOrNull<AiRemoteControllerComponent>(body)?.AiHolder))
                 return true;
         }
 
         return false;
+
+        bool Reaches(EntityUid? who)
+        {
+            if (who is not { } uid || TerminatingOrDeleted(uid))
+                return false;
+
+            var outside = Outside(uid);
+            if (Transform(outside).GridUid is { } on && hulls.Contains(on))
+                return true;
+
+            var at = _transform.GetMapCoordinates(outside);
+            return at.MapId == here.MapId && (at.Position - here.Position).LengthSquared() <= DerelictKeepRange * DerelictKeepRange;
+        }
+    }
+
+    /// <summary>A hull, the pieces broken off it, and the cabin of every vehicle aboard, which is a grid on a map of its own.</summary>
+    private HashSet<EntityUid> HullsOf(EntityUid grid)
+    {
+        var hulls = new HashSet<EntityUid> { grid };
+        if (TryComp<LinkedLifecycleGridParentComponent>(grid, out var pieces))
+            hulls.UnionWith(pieces.LinkedEntities.Where(piece => !TerminatingOrDeleted(piece)));
+
+        // Again for as long as it finds one, as a cabin may hold another vehicle.
+        bool found;
+        do
+        {
+            found = false;
+            var vehicles = AllEntityQuery<VehicleInteriorComponent, TransformComponent>();
+            while (vehicles.MoveNext(out _, out var interior, out var xform))
+            {
+                if (xform.GridUid is { } hull && hulls.Contains(hull) && !TerminatingOrDeleted(interior.Grid))
+                    found |= hulls.Add(interior.Grid);
+            }
+        }
+        while (found);
+
+        return hulls;
+    }
+
+    /// <summary>Whether something aboard is somebody's way back: a pod they sleep in, or the shape their body was turned into.</summary>
+    private bool KeepsSomebody(HashSet<EntityUid> hulls)
+    {
+        var pods = AllEntityQuery<CryoSleepComponent, TransformComponent>();
+        while (pods.MoveNext(out var uid, out _, out var xform))
+        {
+            if (xform.GridUid is { } hull && hulls.Contains(hull) && _cryoSleep.WGHoldsSleeper(uid))
+                return true;
+        }
+
+        var storages = AllEntityQuery<CryostorageComponent, TransformComponent>();
+        while (storages.MoveNext(out _, out var storage, out var xform))
+        {
+            if (storage.StoredPlayers.Count > 0 && xform.GridUid is { } hull && hulls.Contains(hull))
+                return true;
+        }
+
+        var shapes = AllEntityQuery<PolymorphedEntityComponent, TransformComponent>();
+        while (shapes.MoveNext(out _, out var shape, out var xform))
+        {
+            if (xform.GridUid is { } hull && hulls.Contains(hull) && HasComp<BankAccountComponent>(shape.Parent))
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Where somebody is to the world outside: for whoever sits in a vehicle's cabin that is the vehicle.</summary>
+    private EntityUid Outside(EntityUid uid)
+    {
+        // No deeper than a vehicle in a vehicle, and never round in circles.
+        for (var depth = 0; depth < 3; depth++)
+        {
+            if (!TryComp<VehicleInteriorLinkComponent>(Transform(uid).MapUid, out var link) || TerminatingOrDeleted(link.Vehicle))
+                break;
+
+            uid = link.Vehicle;
+        }
+
+        return uid;
     }
 }

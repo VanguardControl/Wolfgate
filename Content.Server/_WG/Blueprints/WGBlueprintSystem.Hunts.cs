@@ -352,9 +352,25 @@ public sealed partial class WGBlueprintSystem
     }
 
     /// <summary>How many of a hunt's shards went with its site: never one that had left it.</summary>
-    private static int LostShards(WGBlueprintHunt hunt)
+    private int LostShards(WGBlueprintHunt hunt)
     {
-        return hunt.SiteReleased ? 0 : hunt.Lost + hunt.Pending.Count + hunt.Shards.Count(hunt.There.Contains);
+        return hunt.SiteReleased ? 0 : hunt.Lost + hunt.Pending.Count + hunt.Shards.Count(shard => GoesWithSite(hunt, shard));
+    }
+
+    /// <summary>
+    /// Whether a shard goes with a site that is gone. It was there at the last look and is there now, as somebody may have
+    /// left with it since. One that isn't being deleted yet doesn't count while somebody holds it.
+    /// </summary>
+    private bool GoesWithSite(WGBlueprintHunt hunt, EntityUid shard)
+    {
+        if (!hunt.There.Contains(shard) || !TryComp(shard, out TransformComponent? xform)
+            || !TerminatingOrDeleted(shard) && IsCarried(shard))
+            return false;
+
+        if (hunt.SiteIndex < 0)
+            return hunt.Derelict is { } derelict && xform.GridUid == derelict;
+
+        return xform.MapID == hunt.Position.MapId && (xform.GridUid is not { } grid || OnSiteGrid(hunt.Ground, grid));
     }
 
     /// <summary>A line to whoever paid alone.</summary>
@@ -382,15 +398,18 @@ public sealed partial class WGBlueprintSystem
             _chat.ChatMessageToManyFiltered(filter, ChatChannel.Radio, text, text, source, false, true, null);
     }
 
-    private void OnShardShutdown(Entity<WGBlueprintShardComponent> ent, ref ComponentShutdown args)
+    /// <summary>A shard is being deleted. It still lies where it was; by its shutdown it would be nowhere.</summary>
+    private void OnShardTerminating(Entity<WGBlueprintShardComponent> ent, ref EntityTerminatingEvent args)
     {
         if (ent.Comp.Server is not { } uid || !TryComp<WGBlueprintServerComponent>(uid, out var state) || state.Hunt is not { } hunt)
             return;
 
-        hunt.Shards.Remove(ent);
-        // It went with its world or derelict; the next look at the hunt settles what that means. One that had left the site
+        // It goes with its world or derelict; the next look at the hunt settles what that means. One that had left the site
         // was decoded, sold or destroyed by somebody, which never pays anything back.
-        if (!hunt.SiteReleased && hunt.There.Remove(ent) && SiteGone(hunt))
+        var lost = !hunt.SiteReleased && SiteGone(hunt) && GoesWithSite(hunt, ent);
+        hunt.Shards.Remove(ent);
+        hunt.There.Remove(ent);
+        if (lost)
         {
             hunt.Lost++;
             return;
@@ -421,7 +440,9 @@ public sealed partial class WGBlueprintSystem
                 continue;
 
             shard.Server = null;
-            if (!TerminatingOrDeleted(uid) && (all || AtSite(hunt, uid) && !IsCarried(uid)))
+            // Of a site that is gone, exactly the shards that are paid back go.
+            var going = all || (SiteGone(hunt) ? GoesWithSite(hunt, uid) : AtSite(hunt, uid) && !IsCarried(uid));
+            if (going && !TerminatingOrDeleted(uid))
                 QueueDel(uid);
         }
 
@@ -451,7 +472,9 @@ public sealed partial class WGBlueprintSystem
         // Nobody waits for a hunt they couldn't finish.
         var next = share > 0f ? TimeSpan.Zero : _timing.CurTime + TimeSpan.FromMinutes(_cfg.GetCVar(WGBlueprintCVars.WaitMinutes));
         server.Comp.NextHunt = next;
-        if (Transform(server).GridUid is { } grid && !TerminatingOrDeleted(grid))
+        // A server that is being deleted is on no grid any more.
+        var aboard = Transform(server).GridUid ?? hunt.Ship;
+        if (aboard is { } grid && !TerminatingOrDeleted(grid))
             EnsureComp<WGBlueprintGridComponent>(grid).NextHunt = next;
 
         server.Comp.LastHunt = hunt;
@@ -463,6 +486,8 @@ public sealed partial class WGBlueprintSystem
         _adminLog.Add(LogType.WGBlueprints, reason == WGBlueprintHuntEnd.Abandoned ? LogImpact.Medium : LogImpact.Low,
             $"The tier {hunt.Tier} pattern hunt of {hunt.PayerName} for server {ToPrettyString(server)} at {hunt.Site} ({hunt.World}) ended: {reason}, by {by}. Share of the fee given back: {share}");
         UpdateConsoles(server);
+        if (aboard is { } shared && !TerminatingOrDeleted(shared))
+            UpdateOtherConsoles(shared, server);
     }
 
     /// <summary>A research server taken apart loses its hunt; its ship still has to wait for the next.</summary>

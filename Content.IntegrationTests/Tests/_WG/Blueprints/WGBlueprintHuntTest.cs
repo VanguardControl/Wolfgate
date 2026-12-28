@@ -2,8 +2,8 @@
 using System.Collections.Generic;
 using System.Linq;
 using Content.Server._NF.Bank;
+using Content.Server._NF.CryoSleep;
 using Content.Server._WG.BankLedger;
-using Content.IntegrationTests.Pair;
 using Content.Server._WG.Blueprints;
 using Content.Server._WG.Drydock;
 using Content.Server._WG.Encounters.Systems;
@@ -11,16 +11,20 @@ using Content.Server._WG.Planets;
 using Content.Server.Cargo.Systems;
 using Content.Server.Database;
 using Content.Server.Parallax;
+using Content.Server.Polymorph.Systems;
 using Content.Server.Preferences.Managers;
 using Content.Server.Research.Systems;
+using Content.Server.Storage.EntitySystems;
 using Content.Shared._NF.Bank.Components;
 using Content.Shared._WG.BankLedger;
 using Content.Shared._WG.Blueprints;
 using Content.Shared._WG.CCVar;
+using Content.Shared._WG.Vehicles.Core;
 using Content.Shared.Access;
 using Content.Shared.Access.Systems;
 using Content.Shared.Cargo.Events;
 using Content.Shared.Lock;
+using Content.Shared.Mind;
 using Content.Shared.Parallax.Biomes;
 using Content.Shared.Preferences;
 using Content.Shared.Salvage;
@@ -28,6 +32,7 @@ using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
 using Robust.Shared.Map;
+using Robust.Shared.Map.Components;
 using Robust.Shared.Maths;
 using Robust.Shared.Prototypes;
 
@@ -41,23 +46,26 @@ public sealed class WGBlueprintHuntTest
     private const string First = "WGPatternAdminGlasses";
     private const string Second = "WGPatternRadioMic";
     private const string Third = "WGPatternKnockbackStick";
+    private const string Fourth = "WGPatternClockworkShield";
     private const string Lost = "WGPatternMirrorShield";
     private const string Forgotten = "WGPatternHandTeleporter";
 
     private static readonly Box2i Site = new(0, 0, 8, 8);
 
-    /// <summary>Runs the server a few ticks at a time until something has come about, half a minute of game time at most.</summary>
-    private static async Task RunUntil(TestPair pair, Func<bool> done)
-    {
-        for (var i = 0; i < 360; i++)
-        {
-            await pair.RunTicksSync(5);
-            var finished = false;
-            await pair.Server.WaitPost(() => finished = done());
-            if (finished)
-                return;
-        }
-    }
+    [TestPrototypes]
+    private const string Prototypes = @"
+- type: entity
+  parent: WGVehicleTestChassis
+  id: WGBlueprintTestVehicle
+  components:
+  - type: VehicleEnter
+    interiorPath: /Maps/_WG/Vehicles/Interiors/wg_test_interior.yml
+    maxPassengers: 4
+    entryPoints:
+    - offset: 1,0
+      radius: 0.6
+      interiorCoords: 1.5,1.5
+";
 
     /// <summary>Two hunts on sites that share a chunk: it stays held until the last of them lets go, however each ends.</summary>
     [Test]
@@ -478,7 +486,7 @@ public sealed class WGBlueprintHuntTest
             }
 
             // Somebody's body aboard, dead or not, keeps it there.
-            var body = entMan.SpawnAttachedTo("MobHuman", new EntityCoordinates(derelict, entMan.GetComponent<Robust.Shared.Map.Components.MapGridComponent>(derelict).LocalAABB.Center));
+            var body = entMan.SpawnAttachedTo("MobHuman", new EntityCoordinates(derelict, entMan.GetComponent<MapGridComponent>(derelict).LocalAABB.Center));
             entMan.EnsureComponent<BankAccountComponent>(body);
             marker.Quiet = TimeSpan.FromHours(-1);
             scene.Blueprints.TendDerelicts();
@@ -490,7 +498,7 @@ public sealed class WGBlueprintHuntTest
             scene.Blueprints.TendDerelicts();
         });
 
-        await RunUntil(pair, () => !entMan.AllEntities<WGBlueprintDerelictComponent>().Any());
+        await WGBlueprintScene.RunUntil(pair, () => !entMan.AllEntities<WGBlueprintDerelictComponent>().Any());
         await server.WaitAssertion(() =>
             Assert.That(entMan.AllEntities<WGBlueprintDerelictComponent>().Any(), Is.False, "A finished hunt's derelict stays for good."));
 
@@ -535,7 +543,7 @@ public sealed class WGBlueprintHuntTest
             transforms.SetCoordinates(body, new EntityCoordinates(ship.Map, hunt.Position.Position + new System.Numerics.Vector2(300f, 0f)));
         });
 
-        await RunUntil(pair, () => hunt.Derelict != null);
+        await WGBlueprintScene.RunUntil(pair, () => hunt.Derelict != null);
         await server.WaitAssertion(() =>
         {
             var ship = scene.Ships[0];
@@ -555,7 +563,7 @@ public sealed class WGBlueprintHuntTest
             scene.Blueprints.TendDerelicts();
         });
 
-        await RunUntil(pair, () => entMan.Deleted(hunt.Derelict));
+        await WGBlueprintScene.RunUntil(pair, () => entMan.Deleted(hunt.Derelict));
         await server.WaitAssertion(() =>
         {
             var ship = scene.Ships[0];
@@ -754,6 +762,258 @@ public sealed class WGBlueprintHuntTest
             Assert.That(readers.GetMainAccessReader(ship.Console, out var found), Is.True);
             readers.SetAccesses(found!.Value.Owner, found.Value.Comp, new List<ProtoId<AccessLevelPrototype>> { "Captain" });
             Assert.That(Shown().ShowsPlace, Is.True, "A console only some may use hides the site from them.");
+        });
+
+        await scene.CleanUp();
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// A derelict stays for anybody who would go with it, dead or away too: in a locker, in the cabin of a vehicle parked
+    /// aboard, or turned into something else.
+    /// </summary>
+    [Test]
+    public async Task NobodyIsLostWithADerelict()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        WGBlueprintScene scene = default!;
+
+        await server.WaitAssertion(() =>
+        {
+            scene = new WGBlueprintScene(pair, 1);
+            scene.Cfg.SetCVar(WGBlueprintCVars.SpaceSites, 1);
+            var hunt = scene.Locate(scene.Ships[0], [First]);
+            var derelict = hunt.Derelict!.Value;
+            var middle = new EntityCoordinates(derelict, entMan.GetComponent<MapGridComponent>(derelict).LocalAABB.Center);
+            Assert.That(scene.Blueprints.InUse(derelict), Is.False, "An empty derelict never goes.");
+
+            EntityUid Somebody(EntityCoordinates at)
+            {
+                var body = entMan.SpawnAttachedTo("MobHuman", at);
+                entMan.EnsureComponent<BankAccountComponent>(body);
+                return body;
+            }
+
+            var locker = entMan.SpawnAttachedTo("LockerSteel", middle);
+            var hidden = Somebody(middle);
+            Assert.That(server.System<EntityStorageSystem>().Insert(hidden, locker), Is.True, "Test setup: nobody fits in the locker.");
+            Assert.That(scene.Blueprints.InUse(derelict), Is.True, "Somebody in a locker would go with the derelict.");
+            entMan.DeleteEntity(hidden);
+            Assert.That(scene.Blueprints.InUse(derelict), Is.False);
+
+            var vehicle = entMan.SpawnAttachedTo("WGBlueprintTestVehicle", middle);
+            Assert.That(server.System<VehicleInteriorSystem>().TryLoadInterior(vehicle, out var interior), Is.True, "Test setup: the cabin did not load.");
+            Assert.That(scene.Blueprints.InUse(derelict), Is.False, "An empty vehicle keeps a derelict.");
+            var passenger = Somebody(new EntityCoordinates(interior!.Grid, 1.5f, 1.5f));
+            Assert.That(entMan.GetComponent<TransformComponent>(passenger).MapID, Is.Not.EqualTo(hunt.Position.MapId), "Test setup: the cabin is no map of its own.");
+            Assert.That(scene.Blueprints.InUse(derelict), Is.True, "Somebody in a vehicle's cabin would go with the derelict.");
+            entMan.DeleteEntity(passenger);
+            entMan.DeleteEntity(vehicle);
+            Assert.That(scene.Blueprints.InUse(derelict), Is.False);
+
+            var turned = Somebody(middle);
+            var shape = server.System<PolymorphSystem>().PolymorphEntity(turned, "Mouse");
+            Assert.That(shape, Is.Not.Null);
+            Assert.That(scene.Blueprints.InUse(derelict), Is.True, "Somebody turned into a mouse would never get their body back.");
+            entMan.DeleteEntity(shape!.Value);
+            entMan.DeleteEntity(turned);
+            Assert.That(scene.Blueprints.InUse(derelict), Is.False);
+
+            server.System<WGEncounterSystem>().End(hunt.Encounter!.Value);
+        });
+
+        await scene.CleanUp();
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A derelict stays while a player looks out of an eye aboard it, and while they sleep in a pod there. A ghost doesn't keep it.</summary>
+    [Test]
+    public async Task ADerelictStaysForAPlayerWhoseBodyIsElsewhere()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { DummyTicker = false, Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        WGBlueprintScene scene = default!;
+
+        await server.WaitAssertion(() =>
+        {
+            scene = new WGBlueprintScene(pair, 1);
+            var ship = scene.Ships[0];
+            scene.Cfg.SetCVar(WGBlueprintCVars.SpaceSites, 1);
+            var hunt = scene.Locate(ship, [First]);
+            var derelict = hunt.Derelict!.Value;
+            var middle = new EntityCoordinates(derelict, entMan.GetComponent<MapGridComponent>(derelict).LocalAABB.Center);
+
+            var minds = server.System<SharedMindSystem>();
+            var body = entMan.SpawnAttachedTo("MobHuman", ship.At(2.5f));
+            minds.TransferTo(minds.CreateMind(pair.Player!.UserId, "Quiet Sleeper").Owner, body);
+            Assert.That(pair.Player.AttachedEntity, Is.EqualTo(body));
+            Assert.That(scene.Blueprints.InUse(derelict), Is.False, "A player far away keeps a derelict.");
+
+            // As an AI does through its eye, or a pilot through a remote helm.
+            var eye = entMan.SpawnAttachedTo("Crowbar", middle);
+            server.System<SharedEyeSystem>().SetTarget(body, eye);
+            Assert.That(scene.Blueprints.InUse(derelict), Is.True, "The derelict goes from under a player's eye.");
+            server.System<SharedEyeSystem>().SetTarget(body, null);
+            Assert.That(scene.Blueprints.InUse(derelict), Is.False);
+
+            var pod = entMan.SpawnAttachedTo("MachineCryoSleepPod", middle);
+            var cryo = server.System<CryoSleepSystem>();
+            Assert.That(cryo.InsertBody(body, entMan.GetComponent<CryoSleepComponent>(pod), false), Is.True);
+            cryo.CryoStoreBody(body, pod);
+            Assert.That(entMan.GetComponent<TransformComponent>(body).GridUid, Is.Not.EqualTo(derelict), "Test setup: the body was not put away.");
+            Assert.That(scene.Blueprints.InUse(derelict), Is.True, "Somebody asleep would lose the pod they wake in.");
+            entMan.DeleteEntity(body);
+            Assert.That(scene.Blueprints.InUse(derelict), Is.False, "A ghost keeps a derelict.");
+
+            server.System<WGEncounterSystem>().End(hunt.Encounter!.Value);
+        });
+
+        await scene.CleanUp();
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// A world that goes in the seconds after shards were carried off it pays back only what went with it, whether a carried
+    /// one still exists or was used up since.
+    /// </summary>
+    [Test]
+    public async Task AShardTakenJustBeforeItsWorldGoesIsNotPaidBack()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var transforms = server.System<SharedTransformSystem>();
+        WGBlueprintScene scene = default!;
+
+        await server.WaitAssertion(() =>
+        {
+            scene = new WGBlueprintScene(pair, 1, Site);
+            var ship = scene.Ships[0];
+            scene.Cfg.SetCVar(WGBlueprintCVars.FeeRecovered, 400);
+            server.System<ResearchSystem>().ModifyServerPoints(ship.Server, 1000 - scene.Points(ship));
+            var hunt = scene.Locate(ship, [First, Second, Third, Fourth]);
+            scene.Blueprints.TendHunts();
+            var shards = hunt.Shards.ToList();
+
+            // Nobody looks at the hunt between these.
+            transforms.SetCoordinates(shards[0], ship.At(2.5f));
+            transforms.SetCoordinates(shards[1], ship.At(3.5f));
+            entMan.DeleteEntity(scene.GroundMap);
+            entMan.DeleteEntity(shards[1]);
+            scene.Blueprints.TendHunts();
+
+            Assert.That(scene.Hunt(ship), Is.Null, "A hunt outlived its world.");
+            Assert.That(scene.Points(ship), Is.EqualTo(800), "Two of four shards went with the world, so half of the fee comes back.");
+            Assert.That(entMan.Deleted(shards[0]) || entMan.IsQueuedForDeletion(shards[0]), Is.False, "A shard its crew had was taken from them.");
+        });
+
+        await scene.CleanUp();
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A refund follows its character through a rename, during the hunt and after, stays owed while the bank refuses it, and is paid once.</summary>
+    [Test]
+    public async Task ARefundFollowsItsCharacterAndIsPaidOnce()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var bank = server.System<BankSystem>();
+        var prefs = server.ResolveDependency<IServerPreferencesManager>();
+        var session = pair.Player!;
+        var saves = new List<Task>();
+        WGBlueprintScene scene = default!;
+
+        await server.WaitAssertion(() =>
+        {
+            scene = new WGBlueprintScene(pair, 1);
+            scene.AddSite(Site, DifficultyRating.Hazardous);
+            var ship = scene.Ships[0];
+            scene.Cfg.SetCVar(WGBlueprintCVars.FeeLost, 400);
+            var payer = entMan.SpawnAttachedTo("MobHuman", ship.At(2.5f));
+            entMan.EnsureComponent<BankAccountComponent>(payer);
+            server.PlayerMan.SetAttachedEntity(session, payer);
+            var slot = prefs.GetPreferences(session.UserId).SelectedCharacterIndex;
+
+            HumanoidCharacterProfile Character() => (HumanoidCharacterProfile) prefs.GetPreferences(session.UserId).Characters[slot];
+
+            void Rename(string name)
+            {
+                saves.Add(prefs.SetProfile(session.UserId, slot, Character().WithName(name)));
+                Assert.That(Character().Name, Is.EqualTo(name), "Test setup: the character was not renamed.");
+            }
+
+            Assert.That(bank.TryBankDeposit(session, prefs.GetPreferences(session.UserId), Character(), 1000, out _), Is.True);
+            server.System<ResearchSystem>().ModifyServerPoints(ship.Server, 1000 - scene.Points(ship));
+            Assert.That(scene.Locate(ship, [Lost], payer).FromBank, Is.EqualTo(200));
+            Rename("Mara Quill");
+
+            // An account with no room for a thaler more.
+            Assert.That(bank.TryBankDeposit(session, prefs.GetPreferences(session.UserId), Character(), int.MaxValue - Character().BankBalance, out _), Is.True);
+            entMan.DeleteEntity(scene.GroundMap);
+            scene.Blueprints.TendHunts();
+            Assert.That(scene.Hunt(ship), Is.Null);
+            Assert.That(Character().BankBalance, Is.EqualTo(int.MaxValue));
+            Rename("Mara Fenn");
+
+            Assert.That(bank.TryBankWithdraw(session, prefs.GetPreferences(session.UserId), Character(), 500, out _), Is.True);
+            scene.Blueprints.PayRefunds();
+            Assert.That(Character().BankBalance, Is.EqualTo(int.MaxValue - 300), "A refund the bank once refused, to a renamed character, is lost.");
+            scene.Blueprints.PayRefunds();
+            Assert.That(Character().BankBalance, Is.EqualTo(int.MaxValue - 300), "A refund was paid twice.");
+            server.PlayerMan.SetAttachedEntity(session, null);
+        });
+
+        await Task.WhenAll(saves);
+        await scene.CleanUp();
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The wait after a hunt shows on the open consoles of every server aboard, also when the hunt's own server is taken apart.</summary>
+    [Test]
+    public async Task EveryServerAboardShowsTheWait()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        WGBlueprintScene scene = default!;
+
+        await server.WaitAssertion(() =>
+        {
+            scene = new WGBlueprintScene(pair, 1, Site);
+            var ship = scene.Ships[0];
+            var ui = server.System<SharedUserInterfaceSystem>();
+            var other = scene.AddConsole(ship, 2.5f);
+            var second = entMan.SpawnAttachedTo("ResearchAndDevelopmentServer", ship.At(3.5f));
+            server.System<ResearchSystem>().RegisterClient(other, second);
+            var user = entMan.SpawnAttachedTo("MobHuman", ship.At(2.5f));
+
+            bool Waits()
+            {
+                Assert.That(ui.TryGetUiState<WGBlueprintLocatorState>(other.Owner, WGBlueprintLocatorUiKey.Key, out var state), Is.True);
+                return state!.NextHunt > server.Timing.CurTime;
+            }
+
+            scene.Locate(ship, [First]);
+            Assert.That(ui.TryOpenUi(other.Owner, WGBlueprintLocatorUiKey.Key, user), Is.True);
+            Assert.That(Waits(), Is.False);
+            scene.Cfg.SetCVar(WGBlueprintCVars.WaitMinutes, 5f);
+            scene.Blueprints.Abandon(ship.Server);
+            Assert.That(Waits(), Is.True, "Another server's console still says Ready.");
+
+            scene.State(ship.Server).NextHunt = TimeSpan.Zero;
+            entMan.GetComponent<WGBlueprintGridComponent>(ship.Grid.Owner).NextHunt = TimeSpan.Zero;
+            scene.Blueprints.UpdateUi(other);
+            Assert.That(Waits(), Is.False);
+            scene.Locate(ship, [First]);
+            entMan.DeleteEntity(ship.Server);
+            Assert.That(Waits(), Is.True, "Taking the server apart spares the ship the wait.");
+            ship.Server = second;
+            ship.Console = other;
+            Assert.That(scene.Refused(ship, First), Is.EqualTo("wg-blueprint-locator-cooldown"));
         });
 
         await scene.CleanUp();

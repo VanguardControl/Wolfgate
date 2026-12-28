@@ -9,6 +9,9 @@ using Content.Server.Research.Systems;
 using Content.Shared._WG.Blueprints;
 using Content.Shared._WG.SafetyDepositBox;
 using Content.Shared._WG.SafetyDepositBox.Components;
+using Content.Shared.DoAfter;
+using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Interaction;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Lathe;
 using Content.Shared.Research.Components;
@@ -17,6 +20,7 @@ using Content.Shared.Research.Systems;
 using Content.Shared.Storage.EntitySystems;
 using Content.Shared.UserInterface;
 using Content.Shared.Weapons.Ranged;
+using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Events;
 using Content.Shared.Xenoarchaeology.Artifact;
 using Content.Shared.Xenoarchaeology.Artifact.Components;
@@ -116,6 +120,49 @@ public sealed class WGBlueprintTest
             var foreign = proto.EnumeratePrototypes<WGBlueprintPatternPrototype>()
                 .First(p => p.Technology is { } t && proto.Index(t).GetAllDisciplines().All(d => !supported.Contains(d)));
             Assert.That(blueprints.Fits(console, foreign), Is.False);
+
+            // Nor does a Construct of it teach one, and it stays whole for a server that can use it.
+            var kept = blueprints.SpawnFor("WGBlueprintConstruct", foreign, ship.At(0.5f), "wg-blueprint-construct-name");
+            Assert.That(blueprints.TryInsertConstruct(console, (kept, entMan.GetComponent<WGBlueprintConstructComponent>(kept)), console), Is.False);
+            Assert.That(entMan.IsQueuedForDeletion(kept), Is.False, "A server that can't use a Construct used it up.");
+            Assert.That(db.UnlockedTechnologies, Does.Not.Contain(foreign.Technology!.Value.Id));
+        });
+
+        await scene.CleanUp();
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A shard is read into a Construct in the user's hands. Hunts switched off meanwhile leave it a shard.</summary>
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task SwitchingHuntsOffStopsADecode(bool switchedOff)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        WGBlueprintScene scene = default!;
+        EntityUid user = default, shard = default;
+
+        await server.WaitAssertion(() =>
+        {
+            scene = new WGBlueprintScene(pair, 1, Site);
+            var ship = scene.Ships[0];
+            // Short enough that a body on a hull without air takes no harm, which would break it off.
+            ship.Console.Comp.DecodeTimes = new[] { 0.2f };
+            user = entMan.SpawnAttachedTo("MobHuman", ship.At(2.5f));
+            shard = scene.Blueprints.SpawnFor("WGBlueprintShard", server.ProtoMan.Index<WGBlueprintPatternPrototype>(First), ship.At(2.5f), "wg-blueprint-shard-name");
+            Assert.That(server.System<SharedHandsSystem>().TryPickupAnyHand(user, shard), Is.True);
+            entMan.EventBus.RaiseLocalEvent(ship.Console.Owner, new InteractUsingEvent(user, shard, ship.Console.Owner, ship.At(1.5f)));
+            Assert.That(entMan.GetComponent<DoAfterComponent>(user).DoAfters, Has.Count.EqualTo(1), "The console doesn't read the shard.");
+            if (switchedOff)
+                scene.Cfg.SetCVar(WGBlueprintCVars.Enabled, false);
+        });
+
+        await WGBlueprintScene.RunUntil(pair, () => entMan.GetComponent<DoAfterComponent>(user).DoAfters.Values.All(doAfter => doAfter.Completed || doAfter.Cancelled));
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.Deleted(shard), Is.EqualTo(!switchedOff));
+            Assert.That(entMan.AllEntities<WGBlueprintConstructComponent>().Count(), Is.EqualTo(switchedOff ? 0 : 1));
         });
 
         await scene.CleanUp();
@@ -237,6 +284,7 @@ public sealed class WGBlueprintTest
             // Rounds only exist once they leave their box, whether taken by a gun or ejected by hand.
             var rounds = Print("WGPatternEmpAmmoSmg46", "AmmoBox46x30mmEmp");
             var plain = entMan.SpawnAttachedTo("AmmoBox46x30mmEmp", map.GridCoords);
+            var ordinary = EntityUid.Invalid;
             foreach (var (source, marked) in new[] { (rounds, true), (plain, false) })
             {
                 var taken = new TakeAmmoEvent(1, new List<(EntityUid? Entity, IShootable Shootable)>(), map.GridCoords, null);
@@ -251,6 +299,20 @@ public sealed class WGBlueprintTest
                 var ejected = entMan.AllEntities<MetaDataComponent>()
                     .Single(ent => !before.Contains(ent.Owner) && ent.Comp.EntityPrototype == kind).Owner;
                 Assert.That(entMan.HasComponent<WGRelicPrintComponent>(ejected), Is.EqualTo(marked));
+                ordinary = round;
+            }
+
+            // A round somebody loaded into the printed box comes out as it went in, whichever way.
+            foreach (var byHand in new[] { false, true })
+            {
+                entMan.EventBus.RaiseLocalEvent(rounds, new InteractUsingEvent(lathe, ordinary, rounds, map.GridCoords));
+                Assert.That(entMan.GetComponent<BallisticAmmoProviderComponent>(rounds).Entities, Is.EqualTo(new[] { ordinary }), "Test setup: the round was not loaded.");
+                if (byHand)
+                    entMan.EventBus.RaiseLocalEvent(rounds, new UseInHandEvent(lathe));
+                else
+                    entMan.EventBus.RaiseLocalEvent(rounds, new TakeAmmoEvent(1, new List<(EntityUid? Entity, IShootable Shootable)>(), map.GridCoords, null));
+                Assert.That(entMan.GetComponent<BallisticAmmoProviderComponent>(rounds).Entities, Is.Empty);
+                Assert.That(entMan.HasComponent<WGRelicPrintComponent>(ordinary), Is.False, "An ordinary round came out of a relic's box marked.");
             }
         });
         await pair.CleanReturnAsync();
@@ -268,14 +330,25 @@ public sealed class WGBlueprintTest
 
         async Task Expect(bool hunting)
         {
-            await pair.RunTicksSync(5);
             Enum key = hunting ? WGBlueprintLocatorUiKey.Key : ResearchConsoleUiKey.Key;
-            await client.WaitAssertion(() =>
+            var told = !hunting;
+            Enum? opens = null;
+            for (var tick = 0; tick < 300; tick++)
             {
-                Assert.That(client.System<SharedResearchSystem>().WGHunting, Is.EqualTo(hunting));
-                var uid = client.EntMan.GetEntity(console);
-                Assert.That(client.EntMan.GetComponent<ActivatableUIComponent>(uid).Key, Is.EqualTo(key), "The client would predict the wrong window.");
-            });
+                await client.WaitPost(() =>
+                {
+                    told = client.System<SharedResearchSystem>().WGHunting;
+                    opens = client.EntMan.TryGetEntity(console, out var uid) && client.EntMan.TryGetComponent(uid.Value, out ActivatableUIComponent? window)
+                        ? window.Key
+                        : null;
+                });
+                if (told == hunting && key.Equals(opens))
+                    return;
+
+                await pair.RunTicksSync(1);
+            }
+
+            Assert.Fail($"With hunts {(hunting ? "on" : "off")}, the client was told {told} and would open {opens?.ToString() ?? "nothing, as it has no console"}.");
         }
 
         // The pool's rounds have no worlds, so this client joined a server that runs on points.

@@ -143,6 +143,19 @@ public sealed class WGBlueprintScene
         return error;
     }
 
+    /// <summary>Runs the server a few ticks at a time until something has come about, half a minute of game time at most.</summary>
+    public static async Task RunUntil(TestPair pair, Func<bool> done)
+    {
+        for (var i = 0; i < 360; i++)
+        {
+            await pair.RunTicksSync(5);
+            var finished = false;
+            await pair.Server.WaitPost(() => finished = done());
+            if (finished)
+                return;
+        }
+    }
+
     public async Task CleanUp()
     {
         await _pair.Server.WaitPost(() =>

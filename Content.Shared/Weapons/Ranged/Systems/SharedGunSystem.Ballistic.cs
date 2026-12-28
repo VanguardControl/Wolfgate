@@ -328,6 +328,8 @@ public abstract partial class SharedGunSystem
                     DirtyField(uid, component, nameof(BallisticAmmoProviderComponent.UnspawnedCount));
                 }
                 entity = Spawn(component.Proto, args.Coordinates);
+                if (HasComp<Content.Shared._WG.Blueprints.WGRelicPrintComponent>(uid)) // WOLFGATE(Blueprints): a round out of a relic's box lasts one round too
+                    EnsureComp<Content.Shared._WG.Blueprints.WGRelicPrintComponent>(entity);
                 args.Ammo.Add((entity, EnsureShootable(entity)));
 
                 // Goobstation - put spent ammo back in the gun if it doesn't autocycle

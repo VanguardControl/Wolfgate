@@ -1,22 +1,17 @@
 using Content.Shared.Examine;
-using Content.Shared.Weapons.Ranged.Events;
-using Content.Shared.Weapons.Ranged.Systems;
 using Robust.Shared.Containers;
-using Robust.Shared.Network;
 
 namespace Content.Shared._WG.Blueprints;
 
 /// <summary>Marks what is printed from a relic pattern, with everything in it, and says so on examine.</summary>
 public sealed partial class WGRelicPrintSystem : EntitySystem
 {
-    [Dependency] private INetManager _net = default!;
     [Dependency] private SharedContainerSystem _container = default!;
 
     public override void Initialize()
     {
         base.Initialize();
         SubscribeLocalEvent<WGRelicPrintComponent, ExaminedEvent>(OnExamined);
-        SubscribeLocalEvent<WGRelicPrintComponent, TakeAmmoEvent>(OnTakeAmmo, after: new[] { typeof(SharedGunSystem) });
     }
 
     private void OnExamined(Entity<WGRelicPrintComponent> ent, ref ExaminedEvent args)
@@ -24,20 +19,10 @@ public sealed partial class WGRelicPrintSystem : EntitySystem
         args.PushMarkup(Loc.GetString("wg-relic-print-examine"));
     }
 
-    /// <summary>Rounds in a printed box only exist once taken out, so they are marked then.</summary>
-    private void OnTakeAmmo(Entity<WGRelicPrintComponent> ent, ref TakeAmmoEvent args)
-    {
-        if (_net.IsClient)
-            return;
-
-        foreach (var (round, _) in args.Ammo)
-        {
-            if (round is { } uid)
-                EnsureComp<WGRelicPrintComponent>(uid);
-        }
-    }
-
-    /// <summary>Marks an item and all it holds.</summary>
+    /// <summary>
+    /// Marks an item and all it holds. Rounds in a printed box only exist once they are taken out, so the gun system marks
+    /// those as it makes them, and leaves alone any that somebody loaded.
+    /// </summary>
     public void Mark(EntityUid item)
     {
         EnsureComp<WGRelicPrintComponent>(item);

@@ -375,11 +375,7 @@ public sealed partial class WGBlueprintSystem
 
     private bool Near(WGBlueprintHunt hunt, EntityUid uid, bool lowLayers)
     {
-        var xform = Transform(uid);
-        // Inside a vehicle somebody is on the cabin's own map; the vehicle outside is where they are.
-        if (TryComp<Content.Shared._WG.Vehicles.Core.VehicleInteriorLinkComponent>(xform.MapUid, out var link) && !TerminatingOrDeleted(link.Vehicle))
-            xform = Transform(link.Vehicle);
-
+        var xform = Transform(Outside(uid));
         if (xform.MapUid is not { } map)
             return false;
 

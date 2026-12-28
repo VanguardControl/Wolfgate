@@ -102,9 +102,12 @@ public sealed class WGBlueprintHunt
     public bool Warned;
     public TimeSpan? SignalAt;
 
-    /// <summary>Who paid, as a player and character and as the body that did, and the grid of the console it was paid at.</summary>
+    /// <summary>
+    /// Who paid, as a player and character and as the body that did, and the grid of the console it was paid at. The names are
+    /// the one the character had and any it was given since.
+    /// </summary>
     public NetUserId? PayerUser;
-    public (int Slot, string Name)? PayerCharacter;
+    public (int Slot, HashSet<string> Names)? PayerCharacter;
     public EntityUid PayerBody;
     public string PayerName = string.Empty;
     public EntityUid? Ship;

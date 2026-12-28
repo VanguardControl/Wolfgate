@@ -13,7 +13,7 @@ wg-blueprint-locator-status-unlinked = No research server linked. Pick one under
 wg-blueprint-locator-status-ready = Ready to locate.
 wg-blueprint-locator-status-hunting = Hunt in progress.
 wg-blueprint-locator-status-cooldown = Recalibrating, ready in {$minutes} min.
-wg-codex-points = Research points: [color=#fab325]{$points}[/color]. { $usable ->
+wg-codex-points = Research points: [bold]{$points}[/bold]. { $usable ->
     [true] They pay for hunts before your bank does.
    *[false] This console can't spend them, so your bank pays.
 }
@@ -126,6 +126,7 @@ wg-blueprint-decode-unpowered = The console has no power.
 wg-blueprint-decode-start = The console starts reading the shard.
 wg-blueprint-decode-done = The {$pattern} pattern is sealed into a Construct.
 wg-blueprint-construct-owned = This ship's server already knows that pattern.
+wg-blueprint-construct-foreign = This server can't learn that technology. Try one of the faction it belongs to.
 wg-blueprint-construct-unlocked = {$pattern} unlocked. Print it at a linked lathe.
 
 ## The hunt

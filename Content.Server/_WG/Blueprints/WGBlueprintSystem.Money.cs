@@ -1,3 +1,4 @@
+using Content.Server._WG.Contracts;
 using Content.Server.Database;
 using Content.Server.Preferences.Managers;
 using Content.Shared._Mono.CCVar;
@@ -22,7 +23,19 @@ public sealed partial class WGBlueprintSystem
     /// <summary>Refunds waiting for the bank or for their player. They outlive the hunt, and the round.</summary>
     private readonly List<OwedRefund> _owedRefunds = new();
 
-    private sealed record OwedRefund(NetUserId User, int Slot, string Name, int Amount);
+    /// <summary>A refund for a character, by any of the names it has had since it paid.</summary>
+    private sealed class OwedRefund(NetUserId user, int slot, HashSet<string> names, int amount)
+    {
+        public readonly NetUserId User = user;
+        public readonly int Slot = slot;
+        public readonly HashSet<string> Names = names;
+        public readonly int Amount = amount;
+
+        /// <summary>Whether the bank has refused it before, so that is only logged once.</summary>
+        public bool Refused;
+
+        public override string ToString() => $"{Amount} to {string.Join(" or ", Names)} of user {User}";
+    }
 
     /// <summary>The fee for a hunt of a tier.</summary>
     public int Fee(int tier)
@@ -83,7 +96,7 @@ public sealed partial class WGBlueprintSystem
         hunt.PayerUser = player;
         if (_prefs.TryGetCachedPreferences(player, out var prefs)
             && prefs.Characters.GetValueOrDefault(prefs.SelectedCharacterIndex) is HumanoidCharacterProfile profile)
-            hunt.PayerCharacter = (prefs.SelectedCharacterIndex, profile.Name);
+            hunt.PayerCharacter = (prefs.SelectedCharacterIndex, new HashSet<string> { profile.Name });
         return true;
     }
 
@@ -98,12 +111,31 @@ public sealed partial class WGBlueprintSystem
         if (thalers <= 0 || hunt.PayerUser is not { } user || hunt.PayerCharacter is not { } character)
             return;
 
-        _owedRefunds.Add(new OwedRefund(user, character.Slot, character.Name, thalers));
+        _owedRefunds.Add(new OwedRefund(user, character.Slot, character.Names, thalers));
         PayRefunds();
     }
 
-    /// <summary>Pays the refunds that can be paid now. One whose character is gone is dropped.</summary>
-    private void PayRefunds()
+    /// <summary>
+    /// Whoever paid and was renamed since is still who paid. The old name counts too, as the save may fail and give it back.
+    /// </summary>
+    private void OnCharacterRenamed(ref WGCharacterRenamedEvent ev)
+    {
+        var servers = AllEntityQuery<WGBlueprintServerComponent>();
+        while (servers.MoveNext(out _, out var state))
+        {
+            if (state.Hunt is { PayerCharacter: { } payer } hunt && hunt.PayerUser == ev.User && payer.Slot == ev.Slot && payer.Names.Contains(ev.From))
+                payer.Names.Add(ev.To);
+        }
+
+        foreach (var refund in _owedRefunds)
+        {
+            if (refund.User == ev.User && refund.Slot == ev.Slot && refund.Names.Contains(ev.From))
+                refund.Names.Add(ev.To);
+        }
+    }
+
+    /// <summary>Pays the refunds that can be paid now. One the bank refuses stays owed; one whose character is gone is dropped.</summary>
+    public void PayRefunds()
     {
         if (_owedRefunds.Count == 0 || !_cfg.GetCVar(MonoCVars.DepositEnabled))
             return;
@@ -117,11 +149,12 @@ public sealed partial class WGBlueprintSystem
                 || _bank.ViperPaymentPending(refund.User))
                 continue;
 
+            // Off the list before the money moves, so nothing the deposit sets off can pay it a second time.
             _owedRefunds.Remove(refund);
             if (!prefs.Characters.TryGetValue(refund.Slot, out var character)
-                || character is not HumanoidCharacterProfile profile || profile.Name != refund.Name)
+                || character is not HumanoidCharacterProfile profile || !refund.Names.Contains(profile.Name))
             {
-                Log.Warning($"A hunt's refund of {refund.Amount} to {refund.Name} of user {refund.User} could not be paid: the character is gone.");
+                Log.Info($"A hunt's refund of {refund} could not be paid: the character is gone.");
                 continue;
             }
 
@@ -130,8 +163,13 @@ public sealed partial class WGBlueprintSystem
             var paid = prefs.SelectedCharacterIndex == refund.Slot && session.AttachedEntity is { } body && HasComp<BankAccountComponent>(body)
                 ? _bank.TryBankDeposit(body, refund.Amount, false)
                 : _bank.TryBankDeposit(session, prefs, profile, refund.Amount, out _);
-            if (!paid)
-                Log.Warning($"A hunt's refund of {refund.Amount} to {refund.Name} of user {refund.User} was refused by the bank.");
+            if (paid)
+                continue;
+
+            _owedRefunds.Add(refund);
+            if (!refund.Refused)
+                Log.Info($"The bank refused a hunt's refund of {refund}. It stays owed.");
+            refund.Refused = true;
         }
     }
 }

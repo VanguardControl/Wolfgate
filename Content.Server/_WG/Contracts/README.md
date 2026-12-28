@@ -122,7 +122,8 @@ the carrier. The client joins the two through `WGContractInbox`.
   too, and a change made before the stored row arrives is added to it, never written over it. A character is its slot
   in the character editor: renaming it moves its rows to the new name (`ProfileSaved`, a marked line in
   `ServerPreferencesManager.SetProfile`), and this round's memory and the body still in the round under the old name
-  follow, the body by an alias on its mind, so a new character later given the old name is not taken for it; deleting
+  follow, the body by an alias on its mind, so a new character later given the old name is not taken for it. Other systems
+  hear of it through `WGCharacterRenamedEvent`, which names the slot. Deleting
   it sets the rows aside under a marked name (`CharacterDeleted`), so a new character given the name
   starts afresh; renaming it onto a name another of the player's slots uses sets its own rows aside the same way. The
   move is one transaction, tried three times. Two slots sharing a name share one record, which stays with the one

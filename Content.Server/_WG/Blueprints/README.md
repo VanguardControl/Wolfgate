@@ -16,6 +16,7 @@ and in derelicts and brings them home to unlock them. Everything runs from the R
 4. **Decode.** A shard used on any powered R&D console becomes a Blueprint Construct.
 5. **Unlock.** A Construct used on an R&D console adds the pattern to that console's server until the round ends. Anyone can
    take a shard or a Construct. A Construct works on any server with the technology's discipline, prerequisites or not.
+   Any other server refuses it and leaves it whole.
 
 | | Recovered (1) | Lost (2) | Forgotten (3) |
 |---|---|---|---|
@@ -51,7 +52,7 @@ Whether hunts are in force is `SharedResearchSystem.WGHunting`. The server works
 worlds (`WGBlueprintSystem.UpdateMode`), and tells clients when it changes and when they join (`WGHuntingModeEvent`).
 
 With hunts off, technology that servers already know stays known. The guidebook pages still describe hunts then, and
-shards and Constructs that are lying about do nothing.
+shards and Constructs that are lying about do nothing. A shard being read at that moment stays a shard.
 
 ## Hunts
 
@@ -70,7 +71,9 @@ shards and Constructs that are lying about do nothing.
 - When a hunt ends, shards at the site go, and carried ones or ones taken off the site stay. The fee isn't paid back.
 - If the game takes the world or derelict away with shards still there, their part of the fee goes back: points to the
   server, thalers to the character that paid. A shard that had left the site never counts, whether it was decoded, sold or
-  destroyed, and a derelict somebody destroys pays nothing. A refund waits while its player is away or the bank is busy.
+  destroyed, and a derelict somebody destroys pays nothing. A refund waits while its player is away or the bank is busy or
+  refuses it. It follows the character through a rename (`WGCharacterRenamedEvent`) and is dropped if the character is
+  deleted.
 - Ten minutes into a Forgotten hunt the sector is told the site and world, or the position to the nearest kilometre. Until
   then only the hunters know: no signal is revealed, and the waypoint is on their ship alone.
 - Requests, ends, shards picked up, decoding and unlocks are logged under `LogType.WGBlueprints`.
@@ -88,6 +91,9 @@ shards and Constructs that are lying about do nothing.
 - Derelicts are encounters (`derelicts.yml`) that only hunts start. The hull is built when somebody comes near and holds
   squatters. After the hunt it goes once it has been left alone for five minutes: nobody aboard it or a piece of it, dead or
   alive, nothing docked and no player within 1.5 km. One kept there like this takes no running hunt's place.
+- Aboard also means in the cabin of a vehicle parked there, asleep in cryo storage with the pod there, or turned into a
+  creature that is there. A player whose view is there counts as near, such as an AI through its eye. Ghosts don't count
+  (`WGBlueprintSystem.InUse`).
 - A derelict's hull lists for more than its hunt costs, so nobody can turn it into money. Drydocks and chop shops refuse it
   and its pieces (`WGBluespaceEventGridComponent`), and it appraises at 1% of its parts (`WGSalvagedShipComponent`).
 
@@ -107,7 +113,8 @@ board while hunts are on.
   lowered by hand. Rerun `python Tools/_WG/Blueprints/gen_techweb_patterns.py` after a change to the techweb.
 - The 31 relics are items nothing else hands out. The rules are at the top of `patterns.yml` and in the design doc.
 - What a relic pattern prints is marked with everything in it (`WGRelicPrintComponent`), says so on examine, and is refused
-  by safety deposit boxes and by the items a character keeps between rounds.
+  by safety deposit boxes and by the items a character keeps between rounds. A round that comes out of a printed ammo box is
+  marked when it is made; one that somebody loaded into the box stays as it was.
 - An artifact opened to its last node gives up a shard its grid's server lacks, 15% of the time a Lost one and never a
   Forgotten one (`WGBlueprintArtifactSystem`).
 
@@ -124,6 +131,7 @@ board while hunts are on.
 
 ### Server
 
+- [`Content.Server/_WG/Blueprints/CryoSleepSystem.Blueprints.cs`](CryoSleepSystem.Blueprints.cs)
 - [`Content.Server/_WG/Blueprints/PersistentProfileSystem.Blueprints.cs`](PersistentProfileSystem.Blueprints.cs)
 - [`Content.Server/_WG/Blueprints/ResearchSystem.Blueprints.cs`](ResearchSystem.Blueprints.cs)
 - [`Content.Server/_WG/Blueprints/WGBlueprintArtifactSystem.cs`](WGBlueprintArtifactSystem.cs)
@@ -164,6 +172,7 @@ board while hunts are on.
 - [`Content.IntegrationTests/Tests/_WG/Blueprints/WGBlueprintNumbersTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Blueprints/WGBlueprintNumbersTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Blueprints/WGBlueprintScene.cs`](../../../Content.IntegrationTests/Tests/_WG/Blueprints/WGBlueprintScene.cs)
 - [`Content.IntegrationTests/Tests/_WG/Blueprints/WGBlueprintTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Blueprints/WGBlueprintTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Blueprints/WGBlueprintWindowTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Blueprints/WGBlueprintWindowTest.cs)
 
 ### Prototypes
 
@@ -207,6 +216,7 @@ board while hunts are on.
   - technology past tier 1 is recovered by hunting, not points
   - the line below names the kind of hunt, which is not this number
   - how it is recovered while hunts are on, else its cost
+- [`Content.Shared/Weapons/Ranged/Systems/SharedGunSystem.Ballistic.cs`](../../../Content.Shared/Weapons/Ranged/Systems/SharedGunSystem.Ballistic.cs): a round out of a relic's box lasts one round too
 - [`Resources/Prototypes/Entities/Structures/Machines/Computers/computers.yml`](../../../Resources/Prototypes/Entities/Structures/Machines/Computers/computers.yml)
   - the console opens the Codex window; WGBlueprintConsoleSystem puts the old key back with hunts off
   - the Codex window
