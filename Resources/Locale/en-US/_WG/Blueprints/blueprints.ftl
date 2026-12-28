@@ -1,88 +1,196 @@
-wg-blueprint-locator-status-unlinked = No research server linked.
+## The R&D console's window
+
+wg-blueprint-tier = { $tier ->
+    [0] Known to All
+    [1] Recovered
+    [2] Lost
+   *[other] Forgotten
+}
+wg-codex-tab = Codex
+wg-relics-tab = Relics
+wg-codex-status = {$server}: {$status}
+wg-blueprint-locator-status-unlinked = No research server linked. Pick one with the Servers button.
 wg-blueprint-locator-status-ready = Ready to locate.
 wg-blueprint-locator-status-hunting = Hunt in progress.
-wg-blueprint-locator-status-cooldown = Recalibrating: {$minutes} min.
-wg-blueprint-locator-count = {$known}/{$total} known
-wg-blueprint-locator-search = Search patterns
+wg-blueprint-locator-status-cooldown = Recalibrating, ready in {$minutes} min.
+wg-codex-points = Research points: [color=#fab325]{$points}[/color]. { $usable ->
+    [true] They pay for hunts before your bank does.
+   *[false] This console can't spend them, so your bank pays.
+}
+wg-codex-arrays = { $arrays ->
+    [0] No decoding array linked. Each one narrows the search and reads shards faster.
+    [one] 1 decoding array: {$squares} of 16 squares ruled out, decoding takes {$percent}% as long.
+   *[other] {$arrays} decoding arrays: {$squares} of 16 squares ruled out, decoding takes {$percent}% as long.
+}
+wg-codex-legend-known = Known
+wg-codex-legend-huntable = Can Be Hunted
+wg-codex-legend-hunting = Being Hunted
+wg-codex-legend-locked = Needs Prerequisites
+wg-codex-discipline = {$known}/{$total}
+wg-codex-tier-line = {$discipline}, {$tier}
+
+wg-blueprint-locator-search = Search technologies and relics
 wg-blueprint-locator-tier-all = All
 wg-blueprint-locator-hide-known = Hide Known
-wg-blueprint-locator-none-shown = Nothing matches.
+wg-blueprint-locator-count = {$known}/{$total} known
+wg-blueprint-locator-matches = { $count ->
+    [0] No match in either tab
+   *[other] {$codex} in the Codex, {$relics} in Relics
+}
+wg-blueprint-locator-none-shown = No relic matches. Clear the search or show all tiers.
+wg-blueprint-locator-tree-empty = No research server is linked, so there is no technology to show.
+    Pick a server with the Servers button above.
 wg-blueprint-locator-pick-one = Pick a technology or relic to see what it unlocks.
     Use a shard on this console to decode it, then its Construct to unlock it.
 wg-blueprint-locator-prints = Prints
 wg-blueprint-locator-material = {$name} ×{$amount}
-wg-blueprint-locator-detail-known = This server already knows this pattern.
-wg-blueprint-locator-detail-picked = In the request.
 wg-blueprint-locator-add = Add to Request
 wg-blueprint-locator-remove = Remove from Request
 wg-blueprint-locator-request = Request
-wg-blueprint-locator-chip = {$name} ✕
-wg-blueprint-locator-chip-tooltip = Remove from the request
-wg-blueprint-locator-hunt-header = Active Hunt
-wg-blueprint-locator-hunt = [bold]{$site}[/bold] on {$world} (tier {$tier}): {$patterns}. Shards still out: {$remaining}.
-wg-blueprint-locator-site-lost = A lost site
-wg-blueprint-locator-world-lost = a world that is gone
-wg-blueprint-locator-abandon = Abandon
-wg-blueprint-locator-abandon-warning = Shards still at the site are lost, the fee isn't paid back and the locator has to recalibrate.
-wg-blueprint-locator-locate = Locate
-wg-blueprint-locator-pick = Pick up to {$max} patterns of one tier.
-wg-blueprint-locator-fee = Fee: { $points ->
-    [0] {$bankText}
+wg-blueprint-locator-chip-tooltip = Remove {$name} from the request
+wg-blueprint-locator-pick = Pick up to {$max} patterns of one kind. The fee is the same for one as for {$max}.
+wg-blueprint-locator-locate = Locate ({$fee})
+wg-blueprint-locator-locate-warning = The hunt costs {$fee}. The fee isn't paid back if you give up or run out of time.
+wg-blueprint-locator-fee = { $points ->
+    [0] {$bankText} from your bank
    *[other] { $bank ->
         [0] {$pointsText} research points
-       *[other] {$pointsText} research points + {$bankText}
+       *[other] {$pointsText} research points and {$bankText} from your bank
     }
-} ({$count}/{$max})
-wg-blueprint-tier = { $tier ->
-    [1] Tier I: Recovered
-    [2] Tier II: Lost
-   *[other] Tier III: Forgotten
 }
-wg-blueprint-tier-short = { $tier ->
-    [1] I
-    [2] II
-   *[other] III
-}
-wg-blueprint-pattern-owned = {$name} (Known)
-wg-blueprint-tech-desc = Lost {$discipline} research. Recover its pattern to unlock the whole node.
-lathe-category-wg-patterns = Patterns
 
-wg-blueprint-locator-busy = A hunt is already running.
-wg-blueprint-locator-cooldown = The locator is still recalibrating.
-wg-blueprint-locator-unlinked = The locator isn't linked to a research server.
-wg-blueprint-locator-invalid = Pick up to four unknown patterns of one tier.
-wg-blueprint-locator-no-site = No site of that tier is free right now.
+wg-blueprint-locator-hunt-header = Active Hunt
+wg-blueprint-locator-hunt = [bold]{$site}[/bold], {$world}, at X {$x}, Y {$y}. {$tier}, paid for by {$payer}.
+wg-blueprint-locator-hunt-patterns = {$patterns}. Shards still out: {$remaining}.
+wg-blueprint-locator-hunt-travel = Be there within {$minutes} min.
+wg-blueprint-locator-hunt-search = {$minutes} min left to search.
+wg-blueprint-locator-hunt-late = Time is up.
+wg-blueprint-locator-hunt-found = Every shard has left the site. Decode them to finish the hunt.
+wg-blueprint-locator-hunt-signal = The sector hears of the find in {$minutes} min.
+wg-blueprint-locator-hunt-map-tooltip = The site in 16 squares. Decoding arrays rule out the crossed ones: no shard was hidden there.
+wg-blueprint-locator-hunt-map-range = X {$left} to {$right}, Y {$bottom} to {$top}
+wg-blueprint-locator-hunt-map-hull = The hull, as its yard drew it
+wg-blueprint-locator-hunt-map-unknown = The map shows once your ship is near the derelict.
+wg-blueprint-locator-abandon = Abandon
+wg-blueprint-locator-abandon-warning = Shards still at the site are lost, the fee isn't paid back and the locator has to recalibrate.
+
+wg-codex-inherited-desc = Common knowledge every lathe in the sector still holds.
+wg-blueprint-tech-desc = Lost {$discipline} research. Its Construct unlocks the whole node.
+wg-codex-state-known = This server knows it.
+wg-codex-state-picked = In the request.
+wg-codex-state-hunting = Its shards are out there now. Bring them home and decode them here.
+wg-codex-state-locked = Recover {$prerequisites} first, or use a Construct of it from another crew.
+wg-codex-state-huntable = Add it to a request to locate its shards.
+wg-codex-state-foreign = This server can't use it.
+wg-codex-generic-unlock = • {$text}
+
+# Shown for a technology in guides, with its discipline.
+wg-codex-recovered-by = [color={$color}]{$discipline}[/color]: { $tier ->
+    [0] every research server knows it from the start.
+    [1] a [color=#6fbf73]Recovered[/color] pattern hunt.
+    [2] a [color=#e0b040]Lost[/color] pattern hunt.
+   *[other] a [color=#d070ff]Forgotten[/color] pattern hunt.
+}
+lathe-category-wg-patterns = Relics
+
+## What the console says
+
+wg-blueprint-locator-off = Pattern hunts are switched off.
+wg-blueprint-locator-busy = This server already has a hunt running. Finish or abandon it first.
+wg-blueprint-locator-busy-aboard = Another research server here has a hunt running. Finish or abandon that one first.
+wg-blueprint-locator-not-yours = Only whoever paid for this hunt, their ship's crew or someone with this console's access can abandon it.
+wg-blueprint-locator-cooldown = The locator is still recalibrating. Try again in {$minutes} min.
+wg-blueprint-locator-unlinked = No research server is linked. Pick one with the Servers button.
+wg-blueprint-locator-unpowered = The console has no power to run the locator.
+wg-blueprint-locator-invalid = Pick up to {$max} unknown patterns of one kind.
 wg-blueprint-locator-prerequisites = Recover the technology's prerequisites first.
-wg-blueprint-locator-no-funds = The server's research points and your bank can't cover the locate fee.
-wg-blueprint-locator-started = Shards located at {$site} on {$world}.
+wg-blueprint-locator-no-funds = You can't cover the fee. { $tier ->
+    [1] Research points and your bank account pay for it together.
+   *[other] Research points pay only half of it, the rest has to come from your bank account.
+}
+wg-blueprint-locator-forming = The worlds are still forming, so there is nowhere to search yet. Try again in a few minutes.
+wg-blueprint-locator-no-site = No free { $tier ->
+    [1] Recovered
+    [2] Lost
+   *[other] Forgotten
+} site: other hunts, expeditions and contracts hold them, or they were searched in the last {$recovery} min. Try again in a few minutes or pick another kind.
+wg-blueprint-locator-started = Shards located at {$site}, {$world}.
 wg-blueprint-locator-abandoned = Hunt abandoned.
 wg-blueprint-ledger-note = Pattern hunt
 
-wg-blueprint-shard-name = pattern shard ({$pattern})
-wg-blueprint-shard-examine = It holds part of the [color=#d070ff]{$pattern}[/color] pattern, tier {$tier}.
-wg-blueprint-construct-name = blueprint construct ({$pattern})
-wg-blueprint-construct-examine = It holds the [color=#d070ff]{$pattern}[/color] pattern.
-wg-blueprint-construct-owned = This ship's server already knows that pattern.
-wg-blueprint-construct-unlocked = {$pattern} unlocked. Print it at the protolathe.
-
 wg-blueprint-decode-unpowered = The console has no power.
-wg-blueprint-locator-unpowered = The console has no power to run the locator.
 wg-blueprint-decode-start = The console starts reading the shard.
 wg-blueprint-decode-done = The {$pattern} pattern is sealed into a Construct.
+wg-blueprint-construct-owned = This ship's server already knows that pattern.
+wg-blueprint-construct-unlocked = {$pattern} unlocked. Print it at a linked lathe.
 
-wg-pattern-omnitool = Omnitool
-wg-pattern-omnitool-desc = A drone's multi-mode tool. Every common tool in one.
-wg-pattern-jetpack-black = Black Jetpack
-wg-pattern-jetpack-black-desc = A sleek jetpack that fits a suit's storage slot.
-wg-pattern-thermal-glasses = Optical Thermal Scanner
-wg-pattern-thermal-glasses-desc = Thermals in the shape of glasses. See the living through walls.
+## The hunt
+
+wg-blueprint-hunt-space = open space
+wg-blueprint-hunt-waypoint = Pattern Hunt
+wg-blueprint-derelict-recovered = Derelict {$designation}
+wg-blueprint-derelict-lost = Lost Hulk {$designation}
+wg-blueprint-derelict-forgotten = Forgotten Hulk {$designation}
+wg-blueprint-hunt-arrived = You have reached {$site}. The locator can hold the trail for {$minutes} more minutes.
+wg-blueprint-hunt-warn-arrive = {$minutes} minutes left to reach {$site} before the locator loses the trail.
+wg-blueprint-hunt-warn-end = {$minutes} minutes left to find the shards at {$site}.
+wg-blueprint-hunt-ended = { $reason ->
+    [Recovered] The last hunt is finished.
+    [Abandoned] The last hunt was abandoned.
+    [NeverArrived] Nobody reached {$site} in time, and the locator lost the trail.
+    [OutOfTime] Time ran out at {$site}, and the locator lost the trail.
+    [SiteLost] {$site} is gone, and the shards with it.
+    [ServerLost] The research server was taken apart.
+   *[other] Pattern hunts were switched off.
+}{ $refund ->
+    [0] {""}
+   *[other] {" "}The fee for what was lost has been paid back.
+}
+wg-blueprint-signal-sender = Long-Range Survey
+wg-blueprint-signal-world = A crew has traced a Forgotten pattern to {$site} on {$world}. Its glyphs can be read across the sector now.
+wg-blueprint-signal-space = A crew has traced a Forgotten pattern to a hulk in the Deep, near X {$x}, Y {$y}. Its glyphs can be read across the sector now.
+wg-blueprint-artifact-shard = The last lock gives way, and a sliver of glyph-etched crystal drops out!
+
+## Items
+
+wg-blueprint-shard-name = pattern shard ({$pattern})
+wg-blueprint-shard-examine = It holds part of the [color=#d070ff]{$pattern}[/color] pattern, a { $tier ->
+    [1] Recovered
+    [2] Lost
+   *[other] Forgotten
+} design.
+wg-blueprint-construct-name = blueprint construct ({$pattern})
+wg-blueprint-construct-examine = It holds the [color=#d070ff]{$pattern}[/color] pattern.
+wg-relic-print-examine = It was printed from a [color=#d070ff]relic pattern[/color] and won't last past this shift. No deposit box takes it.
+
+ent-WGBlueprintShard = pattern shard
+    .desc = A sliver of glyph-etched crystal holding part of a lost design. Any R&D console can decode it.
+ent-WGBlueprintConstruct = blueprint construct
+    .desc = A sealed pattern case. Use it on an R&D console to teach its research server the pattern, whatever that server knows already.
+ent-WGDecodingArray = decoding array
+    .desc = A rack of processors that reads pattern glyphs. Every powered one linked to a research server rules out part of the site its crew is searching, and decodes shards faster.
+ent-WGDecodingArrayCircuitboard = decoding array circuitboard
+
+## Research data farms (Mono prototypes). They earn points only while hunts are off, so the text fits both.
+
+ent-DataFarmResearchCircuitboard = research data farm circuitboard
+ent-DatafarmResearch = research data farm
+    .desc = A power-hungry rack of processors for a research server. It earns research points where research runs on them, and works as a decoding array where patterns are hunted.
+ent-DatafarmResearchFaction = bolted research data farm
+    .desc = A power-hungry rack of processors for a research server. It earns research points where research runs on them, and works as a decoding array where patterns are hunted. It's bolted to the floor.
+    .suffix = Faction
+ent-DatafarmResearchFaction200 = bolted research data farm
+    .desc = A power-hungry rack of processors for a research server. It earns research points where research runs on them, and works as a decoding array where patterns are hunted. It's bolted to the floor.
+    .suffix = Outpost
+
+guide-entry-wg-pattern-hunting = Pattern Hunting
+
+## Relics
+
 wg-pattern-hand-teleporter = Hand Teleporter
 wg-pattern-hand-teleporter-desc = Opens a linked pair of portals. Builder work, older than the anchors.
-
 wg-pattern-admin-glasses = Administration Glasses
 wg-pattern-admin-glasses-desc = Sunglasses with flash immunity that also show everyone's job icon.
-wg-pattern-armored-hardhat = Armored Hard Hat
-wg-pattern-armored-hardhat-desc = A hard hat with a light and security helmet armor. Work and fight in one hat.
 wg-pattern-knockback-stick = Knockback Stick
 wg-pattern-knockback-stick-desc = Barely hurts, but sends whoever you hit flying. Good for clearing a doorway.
 wg-pattern-clockwork-shield = Clockwork Shield
@@ -101,38 +209,24 @@ wg-pattern-pirate-captain-hardsuit = Pirate Captain's Hardsuit
 wg-pattern-pirate-captain-hardsuit-desc = A heavy armored hardsuit with strong heat and blast protection. Slow, but hard to kill.
 wg-pattern-mirror-shield = Mirror Shield
 wg-pattern-mirror-shield-desc = Reflects almost every laser shot back. Brittle against everything else.
-wg-pattern-hot-potato = Hot Potato
-wg-pattern-hot-potato-desc = A bomb that sticks to your hand once armed. Hit someone to pass it on before it blows.
 wg-pattern-laser-lmg = EL-20 Laser LMG
 wg-pattern-laser-lmg-desc = A full-auto laser machine gun fed from a backpack battery. Print spare batteries too.
 wg-pattern-covert-armor = Covert Armor
 wg-pattern-covert-armor-desc = Armor vest that is invisible when worn. Halves damage and soaks most of a blast.
-wg-pattern-behonker-eye = Behonker Eye
-wg-pattern-behonker-eye-desc = A laser pistol that recharges on its own. Never needs a charger.
-wg-pattern-wet-floor-mine = Wet Floor Sign
-wg-pattern-wet-floor-mine-desc = Looks like a wet floor sign. Explodes when someone steps on it.
 wg-pattern-experimental-rcd = Experimental RCD
 wg-pattern-experimental-rcd-desc = An RCD that makes its own compressed matter. Build and tear down without ever refilling.
-wg-pattern-hypereutactic-blade = Hypereutactic Blade
-wg-pattern-hypereutactic-blade-desc = A two-handed energy blade that hits harder and wider than a double esword, but slows you.
 wg-pattern-minigun = Minigun
 wg-pattern-minigun-desc = A thousand rounds at fifteen shots a second. Nothing else in the sector puts out this much lead.
-wg-pattern-rocket-salvo = Multiple Rocket Launcher
-wg-pattern-rocket-salvo-desc = A rocket launcher that fires full-auto. Empties a rack of rockets in seconds.
-wg-pattern-power-sink = Power Sink
-wg-pattern-power-sink-desc = Wrench it to a high-voltage cable and it drains the whole grid until it explodes.
 wg-pattern-healing-staff = Staff of Healing
 wg-pattern-healing-staff-desc = Each bolt fully heals whoever it hits. Recharges on its own.
+wg-pattern-burst-pistol = Galactica Burst Pistol
+wg-pattern-burst-pistol-desc = A 9mm sidearm that fires two-round bursts and takes a grip and a barrel attachment.
+wg-pattern-emp-ward = Advanced EMP Shield Module
+wg-pattern-emp-ward-desc = A MODsuit module that shields the suit, your implants and the gear you wear from electromagnetic pulses.
 wg-pattern-cell-revolver = Cell Laser Revolver
 wg-pattern-cell-revolver-desc = A compact laser sidearm that runs on swappable power cells. Prints the gun and one cell.
 wg-pattern-century-tacsuit = Century Tacsuit
 wg-pattern-century-tacsuit-desc = Combat hardsuit with a spall liner that stops bullet fragments lodging in the wearer.
-wg-pattern-armored-eva = Armored EVA Suit
-wg-pattern-armored-eva-desc = A light EVA suit with a sealed layer against chemical burns and frostbite.
-wg-pattern-breaching-anchor = Breaching Anchor
-wg-pattern-breaching-anchor-desc = A huge two-handed anchor that pries doors open and smashes structures when wielded.
-wg-pattern-mining-pulsar = Mining Pulsar
-wg-pattern-mining-pulsar-desc = A ship-mounted mining gun that breaks up rock. Prints as a flatpack.
 wg-pattern-cell-smg = Cell Laser SMG
 wg-pattern-cell-smg-desc = A rapid-fire laser SMG that runs on swappable power cells. Prints the gun and one cell.
 wg-pattern-cell-sniper = Cell Laser Sniper
@@ -141,10 +235,6 @@ wg-pattern-ashstorm-mg = Ashstorm Laser MG
 wg-pattern-ashstorm-mg-desc = A wielded laser machine gun for sustained suppressive fire. Comes with its own cell.
 wg-pattern-overcharged-cells = Overclocked Laser Cells
 wg-pattern-overcharged-cells-desc = Cells that make the cell lasers hit harder and burn out faster. One each for revolver, SMG and sniper.
-wg-pattern-mantis-blades = Mantis Blade Implants
-wg-pattern-mantis-blades-desc = Autosurgeons that fit retractable arm blades. One for each arm.
-wg-pattern-sandevistan = Sandevistan Implant
-wg-pattern-sandevistan-desc = An autosurgeon that swaps your heart for a reflex booster. Bursts of speed, then a long cooldown.
 wg-pattern-centurion-tacsuit = Centurion Tacsuit
 wg-pattern-centurion-tacsuit-desc = Commander's hardsuit with bone plating and a blast liner. Tougher than the Century.
 wg-pattern-director-suit = Director Hardsuit
@@ -155,58 +245,7 @@ wg-pattern-emp-ammo = EMP Ammo Boxes
 wg-pattern-emp-ammo-desc = Ammo that fires small EMP bursts. Good against synthetics and ship electronics. 4.6mm, .45 and 5.7mm boxes.
 wg-pattern-rapid-hypo = Rapid Hypospray
 wg-pattern-rapid-hypo-desc = A bluespace hypospray that injects almost instantly, so a medic can dose a patient mid-fight.
-wg-pattern-borg-arms-module = Borg Arms Module
-wg-pattern-borg-arms-module-desc = A security cyborg module that gives an energy sword and a heavy pistol.
-wg-pattern-heavy-pulse-cannon = Heavy Pulse Cannon
-wg-pattern-heavy-pulse-cannon-desc = A shoulder-mounted pulse cannon that can blow holes in organics, or in a ship's hull on a heavy shot.
 wg-pattern-xray-cells = X-ray Laser Cells
 wg-pattern-xray-cells-desc = Cells that make the cell lasers fire x-rays. One each for revolver, SMG and sniper.
 wg-pattern-pulse-cells = Pulse Laser Cells
 wg-pattern-pulse-cells-desc = Cells that make the cell lasers fire pulse beams. One each for revolver, SMG and sniper.
-
-wg-codex-tab = Codex
-wg-relics-tab = Relics
-wg-codex-status = {$server}: {$status}
-wg-codex-points = Research points: [color=#fab325]{$points}[/color]. They pay for hunts before your bank.
-wg-codex-arrays = { $arrays ->
-    [0] No decoding arrays linked.
-   *[other] Decoding arrays: {$arrays}. Decoding takes {$percent}% as long.
-}
-wg-codex-legend-known = Known
-wg-codex-legend-huntable = Can Be Hunted
-wg-codex-legend-hunting = Being Hunted
-wg-codex-legend-locked = Needs Prerequisites
-wg-codex-discipline = {$known}/{$total}
-wg-codex-tier-line = {$discipline} · {$tier}
-wg-codex-tier-inherited = Inherited Codex: every server starts with it.
-wg-codex-tier-inherited-short = Inherited Codex
-wg-codex-recovered-by = Recovered by a tier {$tier} pattern hunt.
-wg-codex-inherited-desc = Common knowledge every lathe in the sector still holds.
-wg-codex-state-inherited = Every research server starts with this.
-wg-codex-state-hunting = Its shards are out there now. Bring them home and decode them here.
-wg-codex-state-locked = Recover {$prerequisites} first.
-wg-codex-state-huntable = Add it to a hunt request to locate its shards.
-wg-codex-state-foreign = This server can't use it.
-wg-codex-generic-unlock = • {$text}
-wg-codex-pattern-hunting = {$name} (Being Hunted)
-
-guide-entry-wg-pattern-hunting = Pattern Hunting
-
-## Items
-
-ent-WGBlueprintShard = pattern shard
-    .desc = A sliver of glyph-etched crystal holding part of a lost design. Any R&D console can decode it.
-ent-WGBlueprintConstruct = blueprint construct
-    .desc = A sealed pattern case. Use it on an R&D console to teach its research server the pattern.
-
-## Research datafarms are decoding arrays (Mono prototypes, renamed here)
-
-ent-DataFarmResearchCircuitboard = decoding array circuitboard
-ent-DatafarmResearch = decoding array
-    .desc = A power-hungry rack of processors that tears through pattern shard glyphs. Every powered one linked to a research server makes that server's R&D consoles decode shards faster.
-ent-DatafarmResearchFaction = bolted decoding array
-    .desc = A power-hungry rack of processors that tears through pattern shard glyphs. Every powered one linked to a research server makes that server's R&D consoles decode shards faster. It's bolted to the floor.
-    .suffix = Faction
-ent-DatafarmResearchFaction200 = bolted decoding array
-    .desc = A power-hungry rack of processors that tears through pattern shard glyphs. Every powered one linked to a research server makes that server's R&D consoles decode shards faster. It's bolted to the floor.
-    .suffix = Outpost

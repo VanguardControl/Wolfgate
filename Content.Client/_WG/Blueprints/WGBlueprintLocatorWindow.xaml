@@ -3,18 +3,26 @@
                       xmlns:controls="clr-namespace:Content.Client.UserInterface.Controls"
                       xmlns:goob="clr-namespace:Content.Client._Goobstation.Research.UI"
                       xmlns:wgui="clr-namespace:Content.Client._WG.UserInterface.Controls"
-                      MinSize="900 560"
-                      SetSize="1260 780"
+                      xmlns:bp="clr-namespace:Content.Client._WG.Blueprints"
+                      MinSize="900 600"
+                      SetSize="1260 800"
                       Title="{Loc 'research-console-menu-title'}">
     <BoxContainer Orientation="Vertical" Margin="10" VerticalExpand="True" SeparationOverride="6">
         <!-- Server, points and discipline progress -->
         <BoxContainer Orientation="Horizontal" SeparationOverride="12">
             <BoxContainer Orientation="Vertical" HorizontalExpand="True">
-                <Label Name="StatusLabel" StyleClasses="LabelSubHeading"/>
+                <Label Name="StatusLabel" StyleClasses="LabelSubHeading" ClipText="True"/>
                 <RichTextLabel Name="PointsLabel"/>
+                <RichTextLabel Name="ArraysLabel"/>
             </BoxContainer>
-            <BoxContainer Name="DisciplineContainer" Orientation="Horizontal" SeparationOverride="12" VerticalAlignment="Center"/>
+            <GridContainer Name="DisciplineContainer" Columns="3" HSeparationOverride="12" VSeparationOverride="2" VerticalAlignment="Center"/>
             <Button Name="ServerButton" Text="{Loc 'research-console-menu-server-selection-button'}" VerticalAlignment="Center"/>
+        </BoxContainer>
+
+        <!-- One search for the tree and the relics -->
+        <BoxContainer Orientation="Horizontal" SeparationOverride="8">
+            <LineEdit Name="SearchEdit" PlaceHolder="{Loc 'wg-blueprint-locator-search'}" HorizontalExpand="True"/>
+            <Label Name="MatchLabel" StyleClasses="LabelSecondaryColor" VerticalAlignment="Center"/>
         </BoxContainer>
 
         <BoxContainer Orientation="Horizontal" VerticalExpand="True" SeparationOverride="8">
@@ -30,15 +38,16 @@
                                                        VerticalExpand="True"
                                                        MouseFilter="Pass"
                                                        RectClipContent="True"/>
+                        <Label Name="TreeEmpty" Text="{Loc 'wg-blueprint-locator-tree-empty'}" StyleClasses="LabelSecondaryColor"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" Visible="False"/>
                         <Button Name="RecenterButton" Text="{Loc 'research-console-menu-recenter-button'}"
                                 HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="5"/>
                     </PanelContainer>
-                    <BoxContainer Name="LegendContainer" Orientation="Horizontal" SeparationOverride="14" Margin="4 4 4 0"/>
+                    <WrapContainer Name="LegendContainer" SeparationOverride="14" CrossSeparationOverride="2" Margin="4 4 4 0"/>
                 </BoxContainer>
                 <!-- Relics: lost items outside the techweb -->
                 <BoxContainer Name="RelicsTab" Orientation="Vertical" VerticalExpand="True" SeparationOverride="6" Margin="4">
                     <BoxContainer Orientation="Horizontal" SeparationOverride="6">
-                        <LineEdit Name="SearchEdit" PlaceHolder="{Loc 'wg-blueprint-locator-search'}" HorizontalExpand="True"/>
                         <BoxContainer Name="TierFilters" Orientation="Horizontal" SeparationOverride="0"/>
                         <CheckBox Name="HideKnownBox" Text="{Loc 'wg-blueprint-locator-hide-known'}" VerticalAlignment="Center"/>
                         <Label Name="CountLabel" StyleClasses="LabelSecondaryColor" VerticalAlignment="Center"/>
@@ -57,8 +66,8 @@
                         <BoxContainer Orientation="Horizontal" SeparationOverride="10">
                             <EntityPrototypeView Name="DetailIcon" Scale="2 2" MinSize="64 64" VerticalAlignment="Top"/>
                             <BoxContainer Orientation="Vertical" HorizontalExpand="True" VerticalAlignment="Center">
-                                <Label Name="DetailName" StyleClasses="LabelHeading"/>
-                                <Label Name="DetailTier" StyleClasses="LabelSecondaryColor"/>
+                                <RichTextLabel Name="DetailName" StyleClasses="LabelKeyText"/>
+                                <Label Name="DetailTier" StyleClasses="LabelSecondaryColor" ClipText="True"/>
                             </BoxContainer>
                         </BoxContainer>
                         <RichTextLabel Name="DetailDescription"/>
@@ -69,24 +78,39 @@
                         <BoxContainer Name="DetailUnlocks" Orientation="Vertical" SeparationOverride="2"/>
                     </BoxContainer>
                 </ScrollContainer>
-                <Label Name="DetailEmpty" Text="{Loc 'wg-blueprint-locator-pick-one'}" StyleClasses="LabelSecondaryColor"
-                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <RichTextLabel Name="DetailEmpty" Margin="16" VerticalAlignment="Center"/>
             </PanelContainer>
         </BoxContainer>
 
         <!-- Hunt bar: the request being built, or the running hunt -->
         <PanelContainer StyleClasses="AngleRect">
             <BoxContainer Orientation="Vertical" Margin="8" SeparationOverride="4">
+                <BoxContainer Name="NoticeBar" Orientation="Horizontal" SeparationOverride="6" Visible="False">
+                    <BoxContainer Name="NoticeIcon" VerticalAlignment="Center"/>
+                    <RichTextLabel Name="NoticeLabel" HorizontalExpand="True" VerticalAlignment="Center"/>
+                </BoxContainer>
                 <BoxContainer Name="RequestBar" Orientation="Horizontal" SeparationOverride="8">
                     <Label Text="{Loc 'wg-blueprint-locator-request'}" StyleClasses="LabelKeyText" VerticalAlignment="Center"/>
-                    <BoxContainer Name="RequestChips" Orientation="Horizontal" HorizontalExpand="True" SeparationOverride="4"/>
-                    <Label Name="FeeLabel" VerticalAlignment="Center"/>
-                    <Button Name="LocateButton" Text="{Loc 'wg-blueprint-locator-locate'}" StyleClasses="CreatorPrimary"/>
+                    <WrapContainer Name="RequestChips" HorizontalExpand="True" VerticalAlignment="Center" SeparationOverride="4" CrossSeparationOverride="4"/>
+                    <BoxContainer Orientation="Vertical" VerticalAlignment="Center" SeparationOverride="2">
+                        <Button Name="LocateButton" StyleClasses="CreatorPrimary"/>
+                        <wgui:WGWarnButton Name="LocateWarnButton" StyleClasses="CreatorPrimary"/>
+                        <Label Name="FeeLabel" StyleClasses="LabelSecondaryColor" HorizontalAlignment="Right"/>
+                    </BoxContainer>
                 </BoxContainer>
-                <BoxContainer Name="HuntBar" Orientation="Horizontal" SeparationOverride="8">
-                    <Label Text="{Loc 'wg-blueprint-locator-hunt-header'}" StyleClasses="LabelKeyText" VerticalAlignment="Center"/>
-                    <RichTextLabel Name="HuntLabel" HorizontalExpand="True" VerticalAlignment="Center"/>
-                    <wgui:WGWarnButton Name="AbandonButton" Text="{Loc 'wg-blueprint-locator-abandon'}"/>
+                <BoxContainer Name="HuntBar" Orientation="Horizontal" SeparationOverride="10">
+                    <BoxContainer Orientation="Vertical" HorizontalExpand="True" VerticalAlignment="Center" SeparationOverride="2">
+                        <Label Text="{Loc 'wg-blueprint-locator-hunt-header'}" StyleClasses="LabelKeyText"/>
+                        <RichTextLabel Name="HuntLabel"/>
+                        <RichTextLabel Name="HuntPatterns"/>
+                        <RichTextLabel Name="HuntTime"/>
+                    </BoxContainer>
+                    <BoxContainer Orientation="Vertical" VerticalAlignment="Center" SeparationOverride="2">
+                        <bp:WGBlueprintSearchMap Name="SearchMap" SetSize="88 88" HorizontalAlignment="Center" MouseFilter="Pass"
+                                                 ToolTip="{Loc 'wg-blueprint-locator-hunt-map-tooltip'}"/>
+                        <Label Name="SearchRange" StyleClasses="LabelSecondaryColor" HorizontalAlignment="Center"/>
+                    </BoxContainer>
+                    <wgui:WGWarnButton Name="AbandonButton" Text="{Loc 'wg-blueprint-locator-abandon'}" VerticalAlignment="Center"/>
                 </BoxContainer>
             </BoxContainer>
         </PanelContainer>

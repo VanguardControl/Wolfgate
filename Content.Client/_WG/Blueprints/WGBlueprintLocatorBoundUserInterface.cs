@@ -31,4 +31,12 @@ public sealed class WGBlueprintLocatorBoundUserInterface : BoundUserInterface
         if (state is WGBlueprintLocatorState cast)
             _window?.UpdateState(cast);
     }
+
+    protected override void ReceiveMessage(BoundUserInterfaceMessage message)
+    {
+        base.ReceiveMessage(message);
+
+        if (message is WGBlueprintRefusedMessage refused)
+            _window?.ShowRefusal(refused.Reason);
+    }
 }

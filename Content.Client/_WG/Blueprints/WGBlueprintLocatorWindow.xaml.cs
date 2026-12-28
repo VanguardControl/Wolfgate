@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Numerics;
 using Content.Client._Goobstation.Research.UI;
+using Content.Client._WG.FontAwesome;
 using Content.Client.Stylesheets;
 using Content.Client.UserInterface.Controls;
 using Content.Shared._Goobstation.Research;
@@ -25,7 +26,8 @@ namespace Content.Client._WG.Blueprints;
 
 /// <summary>
 /// The R&D console: the Codex tree of technologies, the relic patterns outside it, a detail pane for whatever is
-/// highlighted, and a bar that holds either the hunt request being built or the running hunt.
+/// highlighted, and a bar that holds either the hunt request being built or the running hunt. Nodes and rows are built once
+/// for a server and only change their state after that, so a state from the server never takes a click away.
 /// </summary>
 [GenerateTypedNameReferences]
 public sealed partial class WGBlueprintLocatorWindow : FancyWindow
@@ -48,31 +50,46 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
         Color.FromHex("#d070ff"),
     };
 
-    private static readonly (ResearchAvailability State, Color Colour, string Loc)[] Legend =
+    private static readonly Color InheritedColour = Color.FromHex("#a4885c");
+    private static readonly Color MutedColour = Color.FromHex("#a0a0a8");
+    private static readonly Color WarningColour = Color.FromHex("#ffb347");
+
+    /// <summary>How each state of a node looks, by colour and by icon, so neither has to be told from the other alone.</summary>
+    private static readonly (ResearchAvailability State, Color Colour, string Icon, string Loc)[] Legend =
     {
-        (ResearchAvailability.Researched, Color.FromHex("#2ab043"), "wg-codex-legend-known"),
-        (ResearchAvailability.Available, Color.FromHex("#fab325"), "wg-codex-legend-huntable"),
-        (ResearchAvailability.PrereqsMet, Color.FromHex("#91752f"), "wg-codex-legend-hunting"),
-        (ResearchAvailability.Unavailable, Color.Crimson, "wg-codex-legend-locked"),
+        (ResearchAvailability.Researched, Color.FromHex("#2ab043"), "check", "wg-codex-legend-known"),
+        (ResearchAvailability.Available, Color.FromHex("#fab325"), "magnifying-glass", "wg-codex-legend-huntable"),
+        (ResearchAvailability.PrereqsMet, Color.FromHex("#91752f"), "satellite-dish", "wg-codex-legend-hunting"),
+        (ResearchAvailability.Unavailable, Color.Crimson, "lock", "wg-codex-legend-locked"),
     };
 
     private readonly SharedLatheSystem _lathe;
     private readonly SpriteSystem _sprite;
     private readonly HashSet<string> _selected = new();
-    private readonly Dictionary<int, Button> _tierButtons = new();
     private readonly Dictionary<string, string> _techPatterns = new();
+    private readonly Dictionary<string, FancyResearchConsoleItem> _nodes = new();
+    private readonly List<Row> _rows = new();
+    private readonly List<(int Tier, Label Header)> _tierHeaders = new();
+    private readonly Label _noneShown;
+
+    /// <summary>What a search looks through for each technology and relic: its name and what it unlocks.</summary>
+    private readonly Dictionary<string, string> _techText = new();
+    private readonly Dictionary<string, string> _relicText = new();
+    private readonly List<string> _matches = new();
+    private int _match;
 
     private WGBlueprintLocatorState? _state;
     private string? _highlightPattern;
     private string? _highlightTech;
+    private (string?, string?) _detailShown;
     private int _tierFilter;
     private bool _dragging;
     private Vector2 _position = Vector2.Zero;
     private Vector2 _home = Vector2.Zero;
     private bool _placed;
 
-    /// <summary>Minutes of cooldown the status shows, or -1 when not cooling; a change rebuilds the window.</summary>
-    private int _cooldownMinutes = -1;
+    /// <summary>The minutes the clocks show; only a new minute writes them again.</summary>
+    private (int Wait, int Hunt, int Signal) _clocks = (int.MinValue, 0, 0);
 
     public WGBlueprintLocatorWindow()
     {
@@ -83,10 +100,20 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
 
         Tabs.SetTabTitle(0, Loc.GetString("wg-codex-tab"));
         Tabs.SetTabTitle(1, Loc.GetString("wg-relics-tab"));
+        SetText(DetailEmpty, Loc.GetString("wg-blueprint-locator-pick-one"), MutedColour);
+        NoticeIcon.AddChild(Icon("circle-info", WarningColour));
+        _noneShown = new Label
+        {
+            Text = Loc.GetString("wg-blueprint-locator-none-shown"),
+            StyleClasses = { StyleNano.StyleClassLabelSecondaryColor },
+            Margin = new Thickness(4),
+        };
 
-        SearchEdit.OnTextChanged += _ => RebuildRelics();
-        HideKnownBox.OnToggled += _ => RebuildRelics();
+        SearchEdit.OnTextChanged += _ => Search();
+        SearchEdit.OnTextEntered += _ => ShowMatch(_match + 1);
+        HideKnownBox.OnToggled += _ => FilterRelics();
         LocateButton.OnPressed += _ => OnLocate?.Invoke(_selected.ToList());
+        LocateWarnButton.OnConfirmed += _ => OnLocate?.Invoke(_selected.ToList());
         AbandonButton.Warning = Loc.GetString("wg-blueprint-locator-abandon-warning");
         AbandonButton.OnConfirmed += _ => OnAbandon?.Invoke();
         ServerButton.OnPressed += _ => OnServer?.Invoke();
@@ -114,7 +141,7 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
             var t = tier;
             var button = new Button
             {
-                Text = tier == 0 ? Loc.GetString("wg-blueprint-locator-tier-all") : Loc.GetString("wg-blueprint-tier-short", ("tier", tier)),
+                Text = tier == 0 ? Loc.GetString("wg-blueprint-locator-tier-all") : TierName(tier),
                 ToggleMode = true,
                 Group = group,
                 Pressed = tier == 0,
@@ -123,13 +150,12 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
             button.OnPressed += _ =>
             {
                 _tierFilter = t;
-                RebuildRelics();
+                FilterRelics();
             };
-            _tierButtons[tier] = button;
             TierFilters.AddChild(button);
         }
 
-        foreach (var (_, colour, loc) in Legend)
+        foreach (var (_, colour, icon, loc) in Legend)
         {
             var entry = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 4 };
             entry.AddChild(new PanelContainer
@@ -138,17 +164,12 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
                 VerticalAlignment = VAlignment.Center,
                 PanelOverride = new StyleBoxFlat(colour),
             });
+            entry.AddChild(Icon(icon, colour, 10));
             entry.AddChild(new Label { Text = Loc.GetString(loc), StyleClasses = { StyleNano.StyleClassLabelSecondaryColor } });
             LegendContainer.AddChild(entry);
         }
 
-        IndexPatterns();
-    }
-
-    /// <summary>Maps each technology to the pattern that recovers it.</summary>
-    private void IndexPatterns()
-    {
-        _techPatterns.Clear();
+        // Each technology to the pattern that recovers it.
         foreach (var pattern in _proto.EnumeratePrototypes<WGBlueprintPatternPrototype>())
         {
             if (pattern.Technology is { } tech)
@@ -156,57 +177,121 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
         }
     }
 
+    #region State
+
     public void UpdateState(WGBlueprintLocatorState state)
     {
+        var previous = _state;
         _state = state;
         _selected.RemoveWhere(id => state.Patterns.All(p => p.Id != id || p.Owned || !p.Ready));
         if (state.Hunt != null)
             _selected.Clear();
 
-        Rebuild();
+        // Only a server with other disciplines has another tree; its relics are the same ones.
+        if (previous == null || !previous.Disciplines.SequenceEqual(state.Disciplines))
+            BuildTree(state);
+        if (previous == null)
+            BuildRelics(state);
+        if (previous == null || !previous.Known.SetEquals(state.Known) || !previous.Disciplines.SequenceEqual(state.Disciplines))
+            BuildDisciplines(state);
+
+        // A new hunt, or the last one's end, is the answer to whatever was refused before.
+        if (previous != null && (previous.Hunt == null) != (state.Hunt == null))
+            _refusal = null;
+
+        PointsLabel.SetMessage(FormattedMessage.FromMarkupPermissive(Loc.GetString("wg-codex-points",
+            ("points", BankSystemExtensions.ToIndependentString(state.Points)), ("usable", state.PointsUsable || !state.Linked))));
+        ArraysLabel.SetMessage(FormattedMessage.FromMarkupPermissive(Loc.GetString("wg-codex-arrays", ("arrays", state.Arrays),
+            ("squares", WGBlueprintRules.RuledOut(state.Arrays)), ("percent", (int) MathF.Round(WGBlueprintRules.DecodeScale(state.Arrays) * 100)))));
+
+        _clocks.Wait = int.MinValue;
+        UpdateNodes();
     }
 
-    /// <summary>The server sends nothing when the cooldown runs out, so the window notices it here.</summary>
-    protected override void FrameUpdate(FrameEventArgs args)
-    {
-        base.FrameUpdate(args);
-        if (_state is { } state && CooldownMinutes(state) != _cooldownMinutes)
-            Rebuild();
-    }
-
-    private int CooldownMinutes(WGBlueprintLocatorState state)
-    {
-        var left = state.NextHunt - _timing.CurTime;
-        return left > TimeSpan.Zero ? (int) Math.Ceiling(left.TotalMinutes) : -1;
-    }
-
-    private void Rebuild()
+    /// <summary>Brings every node, row, the detail pane and the bar in line with the state and what is picked.</summary>
+    private void UpdateNodes()
     {
         if (_state is not { } state)
             return;
 
-        _cooldownMinutes = CooldownMinutes(state);
-        var cooling = _cooldownMinutes >= 0;
+        foreach (var (id, node) in _nodes)
+        {
+            var availability = NodeState(state, id);
+            var look = Legend.First(entry => entry.State == availability);
+            node.WGSetState(availability, look.Colour, look.Icon);
+            var patternId = _techPatterns.GetValueOrDefault(id);
+            node.IsSelected = id == _highlightTech || patternId != null && _selected.Contains(patternId);
+        }
+
+        foreach (var row in _rows)
+        {
+            row.Update(PatternState(row.Id)?.Owned == true, InHunt(row.Id), _selected.Contains(row.Id), _highlightPattern == row.Id, CanPick(row.Id));
+        }
+
+        FilterRelics();
+        UpdateDetail(state);
+        UpdateBar(state);
+        UpdateClocks(state);
+    }
+
+    /// <summary>The server sends nothing as time passes, so the window keeps its own clocks.</summary>
+    protected override void FrameUpdate(FrameEventArgs args)
+    {
+        base.FrameUpdate(args);
+        if (_state is { } state)
+            UpdateClocks(state);
+    }
+
+    private int MinutesTo(TimeSpan? at)
+    {
+        return at is { } time ? (int) Math.Ceiling((time - _timing.CurTime).TotalMinutes) : 0;
+    }
+
+    private void UpdateClocks(WGBlueprintLocatorState state)
+    {
+        var now = (Math.Max(0, MinutesTo(state.NextHunt)), MinutesTo(state.Hunt?.Until), MinutesTo(state.Hunt?.SignalAt));
+        if (now == _clocks)
+            return;
+
+        _clocks = now;
         var status = !state.Linked
             ? Loc.GetString("wg-blueprint-locator-status-unlinked")
             : state.Hunt != null
                 ? Loc.GetString("wg-blueprint-locator-status-hunting")
-                : cooling
-                    ? Loc.GetString("wg-blueprint-locator-status-cooldown", ("minutes", _cooldownMinutes))
+                : _clocks.Wait > 0
+                    ? Loc.GetString("wg-blueprint-locator-status-cooldown", ("minutes", _clocks.Wait))
                     : Loc.GetString("wg-blueprint-locator-status-ready");
         StatusLabel.Text = state.ServerName is { } server
             ? Loc.GetString("wg-codex-status", ("server", server), ("status", status))
             : status;
-        PointsLabel.SetMessage(FormattedMessage.FromMarkupPermissive(Loc.GetString("wg-codex-points", ("points", BankSystemExtensions.ToIndependentString(state.Points)))
-            + "\n" + Loc.GetString("wg-codex-arrays", ("arrays", state.Arrays),
-                ("percent", (int) MathF.Round(WGBlueprintDecode.Scale(state.Arrays) * 100)))));
 
-        RebuildDisciplines(state);
-        RebuildTree(state);
-        RebuildRelics();
-        RebuildDetail(state);
-        RebuildBar(state, cooling);
+        LocateButton.Disabled = LocateWarnButton.Disabled = !state.Linked || _clocks.Wait > 0;
+        if (state.Hunt is not { } hunt)
+            return;
+
+        var time = hunt.Found
+            ? Loc.GetString("wg-blueprint-locator-hunt-found")
+            : _clocks.Hunt <= 0
+                ? Loc.GetString("wg-blueprint-locator-hunt-late")
+                : Loc.GetString(hunt.Arrived ? "wg-blueprint-locator-hunt-search" : "wg-blueprint-locator-hunt-travel", ("minutes", _clocks.Hunt));
+        if (_clocks.Signal > 0)
+            time += " " + Loc.GetString("wg-blueprint-locator-hunt-signal", ("minutes", _clocks.Signal));
+        SetText(HuntTime, time, !hunt.Found && _clocks.Hunt <= 5 ? WarningColour : MutedColour);
     }
+
+    private string? _refusal;
+
+    /// <summary>Says why the console refused a request, until the next change to it.</summary>
+    public void ShowRefusal(string reason)
+    {
+        _refusal = reason;
+        if (_state is { } state)
+            UpdateBar(state);
+    }
+
+    #endregion
+
+    #region Patterns and picking
 
     private bool TryPattern(string id, out WGBlueprintPatternPrototype pattern)
     {
@@ -244,37 +329,91 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
         if (_state is not { } state || !TryPattern(id, out var pattern))
             return;
 
-        if (!_selected.Remove(id))
+        _refusal = null;
+        if (!_selected.Remove(id) && CanPick(id))
         {
-            if (!CanPick(id))
-                return;
-
             // One tier a hunt: picking another tier starts the request over.
             if (SelectedTier() is { } current && current != pattern.Tier)
                 _selected.Clear();
 
-            if (_selected.Count >= state.MaxPatterns)
-                return;
-
-            _selected.Add(id);
+            if (_selected.Count < state.MaxPatterns)
+                _selected.Add(id);
         }
 
-        Rebuild();
+        UpdateNodes();
     }
 
     private void HighlightPattern(string id)
     {
         _highlightPattern = id;
         _highlightTech = TryPattern(id, out var pattern) ? pattern.Technology?.Id : null;
-        Rebuild();
+        UpdateNodes();
     }
 
     private void HighlightTech(TechnologyPrototype tech, ResearchAvailability _)
     {
         _highlightTech = tech.ID;
         _highlightPattern = _techPatterns.GetValueOrDefault(tech.ID);
-        Rebuild();
+        UpdateNodes();
     }
+
+    #endregion
+
+    #region Search
+
+    /// <summary>Dims what doesn't match in the tree, hides it among the relics and goes to the first match.</summary>
+    private void Search()
+    {
+        var search = SearchEdit.Text.Trim();
+        _matches.Clear();
+        foreach (var (id, node) in _nodes)
+        {
+            var hit = Matches(_techText.GetValueOrDefault(id), search);
+            node.Modulate = hit ? Color.White : Color.White.WithAlpha(0.2f);
+            if (hit && search.Length > 0)
+                _matches.Add(id);
+        }
+
+        FilterRelics();
+        var relics = _rows.Count(row => Matches(_relicText.GetValueOrDefault(row.Id), search));
+        MatchLabel.Text = search.Length == 0
+            ? string.Empty
+            : Loc.GetString("wg-blueprint-locator-matches", ("count", _matches.Count + relics == 0 ? 0 : -1), ("codex", _matches.Count), ("relics", relics));
+        if (search.Length > 1)
+            ShowMatch(0);
+    }
+
+    private static bool Matches(string? text, string search)
+    {
+        return search.Length == 0 || text != null && text.Contains(search, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Brings a match into the middle of the tree; Enter in the search box goes on to the next.</summary>
+    private void ShowMatch(int index)
+    {
+        if (_matches.Count == 0)
+            return;
+
+        _match = index % _matches.Count;
+        if (_nodes.TryGetValue(_matches[_match], out var node))
+            Pan((TreePanel.Size - new Vector2(64, 64)) / 2 - node.Position);
+    }
+
+    private string SearchText(string name, IEnumerable<ProtoId<LatheRecipePrototype>> recipes, string? more)
+    {
+        var text = new List<string> { name };
+        if (more != null)
+            text.Add(more);
+        foreach (var id in recipes)
+        {
+            if (_proto.TryIndex(id, out var recipe))
+                text.Add(_lathe.GetRecipeName(recipe));
+        }
+
+        return string.Join("\n", text);
+    }
+
+    #endregion
 
     #region Codex tree
 
@@ -284,19 +423,19 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
             .Where(t => !t.Hidden && t.GetAllDisciplines().Any(d => state.Disciplines.Contains(d.Id)));
     }
 
-    private ResearchAvailability NodeState(WGBlueprintLocatorState state, TechnologyPrototype tech)
+    private ResearchAvailability NodeState(WGBlueprintLocatorState state, string tech)
     {
-        if (state.Known.Contains(tech.ID))
+        if (state.Known.Contains(tech))
             return ResearchAvailability.Researched;
 
-        var patternId = _techPatterns.GetValueOrDefault(tech.ID);
+        var patternId = _techPatterns.GetValueOrDefault(tech);
         if (InHunt(patternId))
             return ResearchAvailability.PrereqsMet;
 
         return PatternState(patternId) is { Ready: true } ? ResearchAvailability.Available : ResearchAvailability.Unavailable;
     }
 
-    private void RebuildDisciplines(WGBlueprintLocatorState state)
+    private void BuildDisciplines(WGBlueprintLocatorState state)
     {
         DisciplineContainer.RemoveAllChildren();
         var techs = TreeTechs(state).ToList();
@@ -314,6 +453,7 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
                 Orientation = BoxContainer.LayoutOrientation.Horizontal,
                 SeparationOverride = 4,
                 ToolTip = Loc.GetString(discipline.Name),
+                MouseFilter = MouseFilterMode.Pass,
             };
             entry.AddChild(new TextureRect
             {
@@ -330,30 +470,37 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
         }
     }
 
-    private void RebuildTree(WGBlueprintLocatorState state)
+    private void BuildTree(WGBlueprintLocatorState state)
     {
         TreePanel.RemoveAllChildren();
+        _nodes.Clear();
+        _techText.Clear();
         var techs = TreeTechs(state).ToList();
+        TreeEmpty.Visible = techs.Count == 0;
+        RecenterButton.Visible = techs.Count > 0;
         if (!_placed && techs.Count > 0)
         {
             // The techweb is laid out around its origin, so open with the origin in the middle of the panel.
             _placed = true;
-            var size = TreePanel.Size.X > 0 ? TreePanel.Size : new Vector2(700, 570);
+            var size = TreePanel.Size.X > 0 ? TreePanel.Size : new Vector2(700, 520);
             _home = (size - new Vector2(64, 64)) / 2;
             _position = _home;
         }
 
         foreach (var tech in techs)
         {
-            var availability = NodeState(state, tech);
-            var item = new FancyResearchConsoleItem(tech, _sprite, availability);
-            var patternId = _techPatterns.GetValueOrDefault(tech.ID);
-            item.IsSelected = tech.ID == _highlightTech || patternId != null && _selected.Contains(patternId);
+            var name = Loc.GetString(tech.Name);
+            var item = new FancyResearchConsoleItem(tech, _sprite, NodeState(state, tech.ID));
             item.SelectAction += HighlightTech;
-            item.ToolTip = Loc.GetString(tech.Name);
+            item.ToolTip = name;
             TreePanel.AddChild(item);
             LayoutContainer.SetPosition(item, _position + tech.Position * GridSize);
+            _nodes[tech.ID] = item;
+            _techText[tech.ID] = SearchText(name, tech.RecipeUnlocks,
+                _proto.TryIndex(tech.Discipline, out var discipline) ? Loc.GetString(discipline.Name) : null);
         }
+
+        Search();
     }
 
     private void Pan(Vector2 delta)
@@ -397,70 +544,77 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
 
     #region Relics
 
-    private void RebuildRelics()
+    private void BuildRelics(WGBlueprintLocatorState state)
     {
-        if (_state is not { } state)
-            return;
-
-        var search = SearchEdit.Text.Trim();
-        var hideKnown = HideKnownBox.Pressed;
-        var relics = state.Patterns.Where(p => TryPattern(p.Id, out var pattern) && pattern.Technology == null).ToList();
-        CountLabel.Text = Loc.GetString("wg-blueprint-locator-count", ("known", relics.Count(p => p.Owned)), ("total", relics.Count));
-
         PatternList.RemoveAllChildren();
-        int? lastTier = null;
-        var shown = 0;
-        foreach (var entry in relics)
+        _rows.Clear();
+        _tierHeaders.Clear();
+        _relicText.Clear();
+        foreach (var entry in state.Patterns)
         {
-            if (!TryPattern(entry.Id, out var pattern))
-                continue;
-            if (_tierFilter != 0 && pattern.Tier != _tierFilter)
-                continue;
-            if (hideKnown && entry.Owned)
+            if (!TryPattern(entry.Id, out var pattern) || pattern.Technology != null)
                 continue;
 
-            var name = Loc.GetString(pattern.Name);
-            if (search.Length > 0 && !name.Contains(search, StringComparison.OrdinalIgnoreCase)
-                && !Describe(pattern).Contains(search, StringComparison.OrdinalIgnoreCase))
-                continue;
-
-            if (lastTier != pattern.Tier)
+            if (_tierHeaders.Count == 0 || _tierHeaders[^1].Tier != pattern.Tier)
             {
-                lastTier = pattern.Tier;
-                PatternList.AddChild(new Label
+                var header = new Label
                 {
-                    Text = Loc.GetString("wg-blueprint-tier", ("tier", pattern.Tier)),
+                    Text = TierName(pattern.Tier),
                     StyleClasses = { StyleNano.StyleClassLabelKeyText },
                     FontColorOverride = TierColour(pattern.Tier),
-                    Margin = new Thickness(4, shown == 0 ? 2 : 10, 0, 2),
-                });
+                    Margin = new Thickness(4, _tierHeaders.Count == 0 ? 2 : 10, 0, 2),
+                };
+                _tierHeaders.Add((pattern.Tier, header));
+                PatternList.AddChild(header);
             }
 
             var id = entry.Id;
-            var row = new Row(pattern, name, entry.Owned, InHunt(id), _selected.Contains(id), _highlightPattern == id, TierColour(pattern.Tier));
+            var name = Loc.GetString(pattern.Name);
+            var row = new Row(pattern, name, TierColour(pattern.Tier));
             row.Button.OnPressed += _ => HighlightPattern(id);
             row.Pick.OnPressed += _ => Toggle(id);
-            row.Pick.Visible = CanPick(id) || _selected.Contains(id);
             PatternList.AddChild(row.Button);
-            shown++;
+            _rows.Add(row);
+            _relicText[id] = SearchText(name, pattern.Recipes, Describe(pattern));
         }
 
-        if (shown == 0)
+        PatternList.AddChild(_noneShown);
+    }
+
+    /// <summary>Shows the relics that pass the search, the tier and the Hide Known box.</summary>
+    private void FilterRelics()
+    {
+        if (_state == null)
+            return;
+
+        var search = SearchEdit.Text.Trim();
+        var shown = new HashSet<int>();
+        var owned = 0;
+        foreach (var row in _rows)
         {
-            PatternList.AddChild(new Label
-            {
-                Text = Loc.GetString("wg-blueprint-locator-none-shown"),
-                StyleClasses = { StyleNano.StyleClassLabelSecondaryColor },
-                Margin = new Thickness(4),
-            });
+            if (row.Owned)
+                owned++;
+
+            row.Button.Visible = (_tierFilter == 0 || row.Tier == _tierFilter) && !(HideKnownBox.Pressed && row.Owned)
+                && Matches(_relicText.GetValueOrDefault(row.Id), search);
+            if (row.Button.Visible)
+                shown.Add(row.Tier);
         }
+
+        foreach (var (tier, header) in _tierHeaders)
+        {
+            header.Visible = shown.Contains(tier);
+        }
+
+        _noneShown.Visible = shown.Count == 0;
+        CountLabel.Text = Loc.GetString("wg-blueprint-locator-count", ("known", owned), ("total", _rows.Count));
     }
 
     #endregion
 
     #region Detail and bar
 
-    private void RebuildDetail(WGBlueprintLocatorState state)
+    private void UpdateDetail(WGBlueprintLocatorState state)
     {
         TechnologyPrototype? tech = null;
         if (_highlightTech != null)
@@ -469,60 +623,58 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
         if (_highlightPattern != null)
             _proto.TryIndex<WGBlueprintPatternPrototype>(_highlightPattern, out pattern);
 
-        if (tech == null && pattern == null)
-        {
-            DetailScroll.Visible = false;
-            DetailEmpty.Visible = true;
+        DetailScroll.Visible = tech != null || pattern != null;
+        DetailEmpty.Visible = !DetailScroll.Visible;
+        if (!DetailScroll.Visible)
             return;
+
+        if (_detailShown != (_highlightTech, _highlightPattern))
+        {
+            _detailShown = (_highlightTech, _highlightPattern);
+            BuildDetail(tech, pattern);
         }
-
-        DetailScroll.Visible = true;
-        DetailEmpty.Visible = false;
-
-        DetailIcon.SetPrototype(pattern?.Icon ?? tech?.EntityIcon);
-        DetailName.Text = Loc.GetString(pattern?.Name ?? tech!.Name);
-
-        string? disciplineName = null;
-        if (tech != null && _proto.TryIndex(tech.Discipline, out var discipline))
-            disciplineName = Loc.GetString(discipline.Name);
-
-        var tierText = pattern != null
-            ? Loc.GetString("wg-blueprint-tier", ("tier", pattern.Tier))
-            : Loc.GetString("wg-codex-tier-inherited-short");
-        DetailTier.Text = disciplineName != null
-            ? Loc.GetString("wg-codex-tier-line", ("discipline", disciplineName), ("tier", tierText))
-            : tierText;
-        DetailTier.FontColorOverride = pattern != null ? TierColour(pattern.Tier) : TierColours[0];
-
-        var description = pattern != null ? Describe(pattern) : Loc.GetString("wg-codex-inherited-desc");
-        DetailDescription.SetMessage(FormattedMessage.FromMarkupPermissive(description));
 
         var known = tech != null ? state.Known.Contains(tech.ID) : PatternState(_highlightPattern)?.Owned == true;
         var entry = PatternState(_highlightPattern);
         var picked = _highlightPattern != null && _selected.Contains(_highlightPattern);
         string stateText;
         if (known)
-            stateText = pattern == null ? Loc.GetString("wg-codex-state-inherited") : Loc.GetString("wg-blueprint-locator-detail-known");
+            stateText = Loc.GetString("wg-codex-state-known");
         else if (InHunt(_highlightPattern))
             stateText = Loc.GetString("wg-codex-state-hunting");
         else if (picked)
-            stateText = Loc.GetString("wg-blueprint-locator-detail-picked");
+            stateText = Loc.GetString("wg-codex-state-picked");
         else if (entry == null)
             stateText = Loc.GetString("wg-codex-state-foreign");
         else if (!entry.Ready && tech != null)
             stateText = Loc.GetString("wg-codex-state-locked", ("prerequisites", string.Join(", ", tech.TechnologyPrerequisites
                 .Where(p => !state.Known.Contains(p.Id))
-                .Select(p => _proto.TryIndex(p, out var pre) ? Loc.GetString(pre.Name) : p.Id))));
+                .Select(p => _proto.TryIndex(p, out var pre) ? Loc.GetString(pre.Name) : p.Id)
+                .ToList())));
         else
             stateText = Loc.GetString("wg-codex-state-huntable");
         DetailState.SetMessage(FormattedMessage.FromMarkupPermissive(stateText));
 
         var canPick = _highlightPattern != null && CanPick(_highlightPattern);
         DetailToggleButton.Visible = picked || canPick;
-        DetailToggleButton.Text = picked
-            ? Loc.GetString("wg-blueprint-locator-remove")
-            : Loc.GetString("wg-blueprint-locator-add");
+        DetailToggleButton.Text = Loc.GetString(picked ? "wg-blueprint-locator-remove" : "wg-blueprint-locator-add");
         DetailToggleButton.Disabled = !picked && pattern != null && _selected.Count >= state.MaxPatterns && SelectedTier() == pattern.Tier;
+    }
+
+    /// <summary>The parts of the detail pane that stay the same while one thing is highlighted.</summary>
+    private void BuildDetail(TechnologyPrototype? tech, WGBlueprintPatternPrototype? pattern)
+    {
+        DetailIcon.SetPrototype(pattern?.Icon ?? tech?.EntityIcon);
+        SetText(DetailName, Loc.GetString(pattern?.Name ?? tech!.Name));
+
+        var tier = TierName(pattern?.Tier ?? 0);
+        DetailTier.Text = tech != null && _proto.TryIndex(tech.Discipline, out var discipline)
+            ? Loc.GetString("wg-codex-tier-line", ("discipline", Loc.GetString(discipline.Name)), ("tier", tier))
+            : tier;
+        DetailTier.FontColorOverride = pattern != null ? TierColour(pattern.Tier) : InheritedColour;
+        DetailDescription.SetMessage(FormattedMessage.FromMarkupPermissive(pattern != null
+            ? Describe(pattern)
+            : Loc.GetString("wg-codex-inherited-desc")));
 
         DetailRecipes.RemoveAllChildren();
         foreach (var recipeId in AllRecipes(pattern, tech))
@@ -533,19 +685,19 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
             var line = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 6 };
             if (recipe.Result is { } result)
             {
-                var view = new EntityPrototypeView { MinSize = new Vector2(32, 32), VerticalAlignment = VAlignment.Center };
+                var view = new EntityPrototypeView { MinSize = new Vector2(32, 32), VerticalAlignment = VAlignment.Top };
                 view.SetPrototype(result);
                 line.AddChild(view);
             }
 
             var text = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, HorizontalExpand = true, VerticalAlignment = VAlignment.Center };
-            text.AddChild(new Label { Text = _lathe.GetRecipeName(recipe) });
-            text.AddChild(new Label
-            {
-                Text = string.Join(", ", recipe.Materials.Select(m => Loc.GetString("wg-blueprint-locator-material",
-                    ("name", _proto.TryIndex<MaterialPrototype>(m.Key, out var mat) ? Loc.GetString(mat.Name) : m.Key.Id), ("amount", m.Value)))),
-                StyleClasses = { StyleNano.StyleClassLabelSecondaryColor },
-            });
+            var name = new RichTextLabel();
+            SetText(name, _lathe.GetRecipeName(recipe));
+            text.AddChild(name);
+            var materials = new RichTextLabel();
+            SetText(materials, string.Join(", ", recipe.Materials.Select(m => Loc.GetString("wg-blueprint-locator-material",
+                ("name", _proto.TryIndex<MaterialPrototype>(m.Key, out var mat) ? Loc.GetString(mat.Name) : m.Key.Id), ("amount", m.Value))).ToList()), MutedColour);
+            text.AddChild(materials);
             line.AddChild(text);
             DetailRecipes.AddChild(line);
         }
@@ -565,20 +717,33 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
         DetailRecipesHeader.Visible = DetailRecipes.ChildCount > 0 || DetailUnlocks.ChildCount > 0;
     }
 
-    private void RebuildBar(WGBlueprintLocatorState state, bool cooling)
+    private void UpdateBar(WGBlueprintLocatorState state)
     {
+        var notice = _refusal ?? (state.Hunt == null ? state.Outcome : null);
+        NoticeBar.Visible = notice != null;
+        if (notice != null)
+            SetText(NoticeLabel, notice, _refusal != null ? WarningColour : MutedColour);
+
+        RequestBar.Visible = state.Hunt == null;
+        HuntBar.Visible = state.Hunt != null;
         if (state.Hunt is { } hunt)
         {
-            RequestBar.Visible = false;
-            HuntBar.Visible = true;
-            var names = string.Join(", ", hunt.Patterns.Select(id => TryPattern(id, out var p) ? Loc.GetString(p.Name) : id));
             HuntLabel.SetMessage(FormattedMessage.FromMarkupPermissive(Loc.GetString("wg-blueprint-locator-hunt",
-                ("site", hunt.Site), ("world", hunt.World), ("tier", hunt.Tier), ("patterns", names), ("remaining", hunt.Remaining))));
+                ("site", FormattedMessage.EscapeText(hunt.Site)), ("world", FormattedMessage.EscapeText(hunt.World)), ("x", hunt.Position.X), ("y", hunt.Position.Y),
+                ("tier", TierName(hunt.Tier)), ("payer", FormattedMessage.EscapeText(hunt.Payer)))));
+            SetText(HuntPatterns, Loc.GetString("wg-blueprint-locator-hunt-patterns", ("remaining", hunt.Remaining),
+                ("patterns", string.Join(", ", hunt.Patterns.Select(id => TryPattern(id, out var p) ? Loc.GetString(p.Name) : id).ToList()))));
+            SearchMap.Visible = hunt.Area != null;
+            SearchMap.SetRuledOut(hunt.RuledOut);
+            SearchRange.Text = hunt.Area is not { } area
+                ? string.Empty
+                : hunt.InSpace
+                    ? Loc.GetString("wg-blueprint-locator-hunt-map-hull")
+                    : Loc.GetString("wg-blueprint-locator-hunt-map-range", ("left", area.Left), ("right", area.Right), ("bottom", area.Bottom), ("top", area.Top));
+            if (hunt.InSpace && hunt.Area == null && !hunt.Found)
+                SearchRange.Text = Loc.GetString("wg-blueprint-locator-hunt-map-unknown");
             return;
         }
-
-        RequestBar.Visible = true;
-        HuntBar.Visible = false;
 
         RequestChips.RemoveAllChildren();
         foreach (var id in _selected)
@@ -586,18 +751,19 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
             if (!TryPattern(id, out var pattern))
                 continue;
 
-            var chip = new Button
-            {
-                Text = Loc.GetString("wg-blueprint-locator-chip", ("name", Loc.GetString(pattern.Name))),
-                StyleClasses = { "ButtonSmall" },
-                ToolTip = Loc.GetString("wg-blueprint-locator-chip-tooltip"),
-            };
+            var name = Loc.GetString(pattern.Name);
+            var chip = new ContainerButton { ToolTip = Loc.GetString("wg-blueprint-locator-chip-tooltip", ("name", name)) };
+            chip.AddStyleClass(ContainerButton.StyleClassButton);
+            var inside = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 6 };
+            inside.AddChild(new Label { Text = name });
+            inside.AddChild(Icon("xmark", MutedColour, 10));
+            chip.AddChild(inside);
             var chipId = id;
             chip.OnPressed += _ => Toggle(chipId);
             RequestChips.AddChild(chip);
         }
 
-        if (_selected.Count == 0)
+        if (SelectedTier() is not { } tier || state.Fees.Length == 0)
         {
             RequestChips.AddChild(new Label
             {
@@ -605,23 +771,23 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
                 StyleClasses = { StyleNano.StyleClassLabelSecondaryColor },
                 VerticalAlignment = VAlignment.Center,
             });
-        }
-
-        if (SelectedTier() is { } tier && state.Fees.Length > 0)
-        {
-            var fee = state.Fees[Math.Clamp(tier - 1, 0, state.Fees.Length - 1)];
-            var points = Math.Clamp(state.Points, 0, fee);
-            FeeLabel.Text = Loc.GetString("wg-blueprint-locator-fee", ("points", points), ("bank", fee - points),
-                ("pointsText", BankSystemExtensions.ToIndependentString(points)), ("bankText", BankSystemExtensions.ToSpesoString(fee - points)),
-                ("count", _selected.Count), ("max", state.MaxPatterns));
-        }
-        else
-        {
+            LocateButton.Visible = LocateWarnButton.Visible = false;
             FeeLabel.Text = string.Empty;
+            return;
         }
 
-        LocateButton.Visible = _selected.Count > 0;
-        LocateButton.Disabled = !state.Linked || cooling;
+        var fee = state.Fees[Math.Clamp(tier - 1, 0, state.Fees.Length - 1)];
+        var limit = state.PointsLimits.Length == 0 ? 0 : state.PointsLimits[Math.Clamp(tier - 1, 0, state.PointsLimits.Length - 1)];
+        var points = state.PointsUsable ? Math.Clamp(state.Points, 0, limit) : 0;
+        var feeText = BankSystemExtensions.ToSpesoString(fee);
+        FeeLabel.Text = Loc.GetString("wg-blueprint-locator-fee", ("points", points), ("bank", fee - points),
+            ("pointsText", BankSystemExtensions.ToIndependentString(points)), ("bankText", BankSystemExtensions.ToSpesoString(fee - points)));
+
+        var warn = fee >= WGBlueprintRules.ConfirmFee;
+        LocateButton.Visible = !warn;
+        LocateWarnButton.Visible = warn;
+        LocateButton.Text = LocateWarnButton.Text = Loc.GetString("wg-blueprint-locator-locate", ("fee", feeText));
+        LocateWarnButton.Warning = Loc.GetString("wg-blueprint-locator-locate-warning", ("fee", feeText));
     }
 
     /// <summary>The pattern's own description, or for a technology's pattern the technology and its discipline.</summary>
@@ -662,54 +828,83 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
 
     #endregion
 
+    /// <summary>Plain text in a label that wraps.</summary>
+    private static void SetText(RichTextLabel label, string text, Color? colour = null)
+    {
+        var message = new FormattedMessage();
+        message.AddText(text);
+        label.SetMessage(message, defaultColor: colour);
+    }
+
+    private static Label Icon(string name, Color colour, int size = 12)
+    {
+        var icon = WGFontAwesome.Label(name, size);
+        icon.FontColorOverride = colour;
+        icon.VerticalAlignment = VAlignment.Center;
+        return icon;
+    }
+
+    private static string TierName(int tier) => Loc.GetString("wg-blueprint-tier", ("tier", tier));
+
     private static Color TierColour(int tier)
     {
         return TierColours[Math.Clamp(tier - 1, 0, TierColours.Length - 1)];
     }
 
-    /// <summary>One relic in the list: a highlight button holding its icon, name and the pick box.</summary>
+    /// <summary>One relic in the list: a highlight button holding its icon, name, state and the pick box.</summary>
     private sealed class Row
     {
+        public readonly string Id;
+        public readonly int Tier;
         public readonly ContainerButton Button;
         public readonly CheckBox Pick;
+        public bool Owned;
 
-        public Row(WGBlueprintPatternPrototype pattern, string name, bool owned, bool hunting, bool picked, bool highlighted, Color accent)
+        private readonly Color _accent;
+        private readonly StyleBoxFlat _edge = new(Color.Transparent);
+        private readonly EntityPrototypeView _view;
+        private readonly Label _name;
+        private readonly Label _known;
+        private readonly Label _hunting;
+
+        public Row(WGBlueprintPatternPrototype pattern, string name, Color accent)
         {
+            Id = pattern.ID;
+            Tier = pattern.Tier;
+            _accent = accent;
             Button = new ContainerButton { HorizontalExpand = true, MinHeight = 36 };
             Button.AddStyleClass(ContainerButton.StyleClassButton);
-            if (highlighted)
-                Button.Modulate = Color.FromHex("#d8d8ff");
 
             var box = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 8, HorizontalExpand = true };
             Button.AddChild(box);
+            box.AddChild(new PanelContainer { SetWidth = 3, PanelOverride = _edge });
 
-            box.AddChild(new PanelContainer
-            {
-                SetWidth = 3,
-                PanelOverride = new StyleBoxFlat(picked || hunting ? accent : Color.Transparent),
-            });
+            _view = new EntityPrototypeView { MinSize = new Vector2(32, 32), VerticalAlignment = VAlignment.Center };
+            _view.SetPrototype(pattern.Icon);
+            box.AddChild(_view);
 
-            var view = new EntityPrototypeView { MinSize = new Vector2(32, 32), VerticalAlignment = VAlignment.Center };
-            view.SetPrototype(pattern.Icon);
-            if (owned)
-                view.Modulate = Color.FromHex("#888888");
-            box.AddChild(view);
+            _name = new Label { Text = name, HorizontalExpand = true, VerticalAlignment = VAlignment.Center, ClipText = true };
+            box.AddChild(_name);
+            _known = Icon("check", Color.FromHex("#2ab043"));
+            _hunting = Icon("satellite-dish", accent);
+            box.AddChild(_known);
+            box.AddChild(_hunting);
 
-            var text = owned
-                ? Loc.GetString("wg-blueprint-pattern-owned", ("name", name))
-                : hunting
-                    ? Loc.GetString("wg-codex-pattern-hunting", ("name", name))
-                    : name;
-            box.AddChild(new Label
-            {
-                Text = text,
-                HorizontalExpand = true,
-                VerticalAlignment = VAlignment.Center,
-                FontColorOverride = owned ? Color.FromHex("#9a9a9a") : null,
-            });
-
-            Pick = new CheckBox { Pressed = picked, VerticalAlignment = VAlignment.Center, Margin = new Thickness(0, 0, 6, 0) };
+            Pick = new CheckBox { VerticalAlignment = VAlignment.Center, Margin = new Thickness(0, 0, 6, 0) };
             box.AddChild(Pick);
+        }
+
+        public void Update(bool owned, bool hunting, bool picked, bool highlighted, bool canPick)
+        {
+            Owned = owned;
+            Button.Modulate = highlighted ? Color.FromHex("#d8d8ff") : Color.White;
+            _edge.BackgroundColor = picked || hunting ? _accent : Color.Transparent;
+            _view.Modulate = owned ? Color.FromHex("#888888") : Color.White;
+            _name.FontColorOverride = owned ? Color.FromHex("#9a9a9a") : null;
+            _known.Visible = owned;
+            _hunting.Visible = hunting;
+            Pick.Pressed = picked;
+            Pick.Visible = canPick || picked;
         }
     }
 }
