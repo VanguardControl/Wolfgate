@@ -2,6 +2,8 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using Content.Client._WG.ChatFormatting;
+using Content.Client._WG.ChatInput;
 using Content.Client._WG.PersonalFiles.UI;
 using Content.Client.Lobby;
 using Content.Client.Lobby.UI;
@@ -207,6 +209,105 @@ public sealed class WGPersonalFileTabTest
             creator.SetProfile(HumanoidCharacterProfile.DefaultWithSpecies("Human"), Slot + 1);
             Assert.That(creator.ExportPrivateNotes, Is.False);
             Assert.That(tab.ExportPrivate, Is.False, "The box is still ticked.");
+            creator.ResetToDefault();
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>An export has the Private part if its player asked for it as it began, whatever is open by the time the file is here.</summary>
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task AnExportKeepsTheChoiceItBeganWith(bool withPrivate)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true, Dirty = true });
+        var client = pair.Client;
+        var (creator, tab) = await Open(pair);
+        await client.WaitPost(() => client.System<Content.Client._WG.PersonalFiles.WGPersonalFileSystem>().Save(Slot, "Ines Halloran",
+            new WGPersonalFileData { Texts = new() { [WGFileKind.Medical] = "old", [WGFileKind.Private] = "my notes" } }));
+        await Stored(pair, file => file.Texts.ContainsKey(WGFileKind.Private));
+        Task<(WGPersonalFileData? File, bool Ready)>? exporting = null;
+        await client.WaitPost(() =>
+        {
+            tab.ExportPrivate = withPrivate;
+            exporting = creator.ExportedPersonalFile();
+            creator.SetProfile(HumanoidCharacterProfile.DefaultWithSpecies("Human"), Slot + 1);
+            tab.ExportPrivate = !withPrivate;
+        });
+        await Until(pair, () => exporting!.IsCompleted, "the file to export");
+        var (exported, ready) = await exporting!;
+        Assert.That(ready);
+        Assert.That(exported!.Texts[WGFileKind.Medical], Is.EqualTo("old"));
+        Assert.That(exported.Texts.ContainsKey(WGFileKind.Private), Is.EqualTo(withPrivate));
+        await client.WaitPost(creator.ResetToDefault);
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Without an answer about the file nothing is exported, and a copy isn't taken for a whole one.</summary>
+    [Test]
+    public async Task NothingIsLostWithoutAWord()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true, Dirty = true });
+        var client = pair.Client;
+        var server = pair.Server;
+        var (creator, _) = await Open(pair);
+        var files = client.System<Content.Client._WG.PersonalFiles.WGPersonalFileSystem>();
+        Task<bool>? copying = null;
+        Task<(WGPersonalFileData? File, bool Ready)>? exporting = null;
+        await server.WaitPost(() =>
+        {
+            // More than anybody may ask in ten seconds.
+            for (var i = 0; i < 20; i++)
+            {
+                _ = server.System<WGPersonalFileSystem>().OwnFile(pair.Player!, Slot);
+            }
+        });
+        await client.WaitPost(() =>
+        {
+            exporting = creator.ExportedPersonalFile();
+            copying = files.Copy(Slot, Slot + 1, "Ines Copy");
+        });
+        await Until(pair, () => exporting!.IsCompleted && copying!.IsCompleted, "both answers");
+        Assert.That((await exporting!).Ready, Is.False, "An export without the file passes for a whole one.");
+        Assert.That(await copying!, Is.False, "A copy without the file passes for a whole one.");
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A color picker closes with the character whose text it was opened for.</summary>
+    [Test]
+    public async Task TheColorPickerClosesWithTheCharacter()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true, Dirty = true });
+        var client = pair.Client;
+        var (creator, tab) = await Open(pair);
+        await pair.RunTicksSync(5);
+        await client.WaitAssertion(() =>
+        {
+            int Pickers() => client.ResolveDependency<IUserInterfaceManager>().WindowRoot.Children.OfType<WGStylePickerWindow>().Count();
+            var color = Children(tab).OfType<WGFormatButton>().Where(button => button.VisibleInTree).ElementAt(3);
+            WGButtonTestInput.Click(color);
+            Assert.That(Pickers(), Is.EqualTo(1), "The picker doesn't open.");
+            creator.SetProfile(HumanoidCharacterProfile.DefaultWithSpecies("Human"), Slot + 1);
+            Assert.That(Pickers(), Is.Zero, "The picker would write into the next character's file.");
+            creator.ResetToDefault();
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The name above the tabs can be changed while the tab is open. The preview has the new one, and what was typed stays.</summary>
+    [Test]
+    public async Task ThePreviewFollowsTheName()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true, Dirty = true });
+        var (creator, tab) = await Open(pair);
+        await pair.Client.WaitAssertion(() =>
+        {
+            tab.FillIn();
+            var draft = creator.PersonalFileDraft!.Clone();
+            tab.Open(WGFilePage.Preview);
+            tab.ReadAs(WGPersonalFileEditor.Viewer.Stranger);
+            creator.FindControl<LineEdit>("NameEdit").SetText("Ines Vane", true);
+            Assert.That(tab.PreviewRecords.Single().Lines, Has.Some.Contains("Ines Vane"));
+            Assert.That(creator.PersonalFileDraft!.Matches(draft), "The draft changed with the name.");
             creator.ResetToDefault();
         });
         await pair.CleanReturnAsync();

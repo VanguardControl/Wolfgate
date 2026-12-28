@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using Content.IntegrationTests.Pair;
 using Content.IntegrationTests.Tests._WG.RaceHuman;
 using Content.Server._WG.PersonalFiles;
@@ -10,8 +11,11 @@ using Content.Server.Administration.Managers;
 using Content.Server.Database;
 using Content.Server.Preferences.Managers;
 using Content.Shared._Mono.Company;
+using Content.Shared._WG.Augments;
+using Content.Shared._WG.InnateOrgans;
 using Content.Shared._WG.PersonalFiles;
 using Content.Shared.Access;
+using Content.Shared.Administration;
 using Content.Shared.Access.Components;
 using Content.Shared.Access.Systems;
 using Content.Shared.GameTicking;
@@ -684,6 +688,217 @@ public sealed class WGPersonalFileTest
         {
             if (!wasAdmin)
                 admins.DeAdmin(pair.Player!);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The lock is the account's, so staff see it and can lift it for a player without a single character.</summary>
+    [Test]
+    public async Task ALockShowsWithoutACharacter()
+    {
+        await using var pair = await PoolManager.GetServerClient(Settings);
+        var server = pair.Server;
+        var files = server.System<WGPersonalFileSystem>();
+        var subject = new WGPlayerPanelSubject { User = new NetUserId(Guid.NewGuid()), Username = "WGNoCharacters" };
+        foreach (var locked in new[] { true, false })
+        {
+            await Run(pair, async () =>
+            {
+                await files.StaffLockAsync(subject.User, locked, "test");
+                return true;
+            });
+            var data = await Run(pair, () => server.System<WGPlayerPanelSystem>().Section("PersonalFiles")!
+                .Load(new WGPlayerPanelRequest(pair.Player!, AdminFlags.Admin, subject)));
+            Assert.That(((WGPersonalFilePanelData) data!).Locked, Is.EqualTo(locked));
+        }
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Staff can put back what a player dropped for 90 days from then, however long ago it was written.</summary>
+    [Test]
+    public async Task ADroppedEntryIsKeptFromTheDayItWasDropped()
+    {
+        await using var pair = await PoolManager.GetServerClient(Settings);
+        var files = pair.Server.System<WGPersonalFileSystem>();
+        var db = pair.Server.ResolveDependency<IServerDbManager>();
+        var user = pair.Player!.UserId;
+        await NewCharacter(pair);
+        var profile = (await Stored(pair, Slot, _ => true)).ProfileId;
+        var gone = Entry(profile, "dropped long ago", days: 100);
+        gone.State = (int) WGFileEntryState.Dropped;
+        await db.AddPersonalFileEntryAsync(gone);
+        var kept = Entry(profile, "kept for a year", days: 400);
+        kept.State = (int) WGFileEntryState.Kept;
+        var id = await db.AddPersonalFileEntryAsync(kept);
+
+        Assert.That(await Run(pair, () => files.DecideAsync(user, id, false)), Is.EqualTo(WGPersonalFileResult.Done));
+        var left = (await db.GetPlayerPersonalFilesAsync(user.UserId)).Single(file => file.ProfileId == profile).Entries;
+        Assert.That(left.Select(entry => entry.Text), Is.EqualTo(new[] { "kept for a year" }), "The time doesn't run from when they were dropped.");
+        Assert.That(await Run(pair, () => files.StaffSetEntryAsync(user, id, false, "test")), "Staff can't put it back.");
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Text that the player has taken out of the saved file since they arrived can still be taken out of the round.</summary>
+    [Test]
+    public async Task StaffTakeOutWhatOnlyTheRoundHas()
+    {
+        await using var pair = await PoolManager.GetServerClient(Settings);
+        var files = pair.Server.System<WGPersonalFileSystem>();
+        var map = await pair.CreateTestMap();
+        await NewCharacter(pair);
+        await SaveFile(pair, Slot, Name, Written());
+        await Stored(pair, Slot, saved => saved.File != null);
+        var file = await Arrive(pair, map, "TSF");
+        var emptied = Written();
+        emptied.Texts.Remove(WGFileKind.Medical);
+        await SaveFile(pair, Slot, Name, emptied);
+        var profile = (await Stored(pair, Slot, saved => saved.File!.Medical.Length == 0)).ProfileId;
+
+        Assert.That(file.Copies[Federation].Written!.Texts.ContainsKey(WGFileKind.Medical));
+        Assert.That(await Run(pair, () => files.StaffRemoveTextAsync(pair.Player!.UserId, profile, WGFileTextRef.Of(WGFileKind.Medical), "test")),
+            "Staff are told that it is gone, though the round has it.");
+        Assert.That(file.Copies.Values.Any(copy => copy.Written!.Texts.ContainsKey(WGFileKind.Medical)), Is.False);
+        Assert.That(file.Card!.Texts.ContainsKey(WGFileKind.Medical), Is.False);
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The next character in a slot gets nothing of the one before: no file, no entry, and no answer about them.</summary>
+    [Test]
+    public async Task TheNextCharacterInASlotGetsNothingOfTheLast()
+    {
+        await using var pair = await PoolManager.GetServerClient(Settings);
+        var server = pair.Server;
+        var files = server.System<WGPersonalFileSystem>();
+        var db = server.ResolveDependency<IServerDbManager>();
+        var user = pair.Player!.UserId;
+        var map = await pair.CreateTestMap();
+        await NewCharacter(pair);
+        await SaveFile(pair, Slot, Name, Written());
+        await Stored(pair, Slot, saved => saved.File != null);
+        var file = await Arrive(pair, map, "TSF");
+
+        // The round is over for them, but an entry is still to be saved, and the player has just sent the file again.
+        var register = (Dictionary<int, WGRoundFile>) typeof(WGPersonalFileSystem).GetField("_files", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(files)!;
+        WGPersonalFileSystem.CharacterWriteScope deleting = default!;
+        await server.WaitPost(() =>
+        {
+            register.Remove(file.Number);
+            file.ProfileId = null;
+            files.SaveOwn(pair.Player!, Slot, Name, Written());
+            deleting = files.CharacterWrite(user, Slot, deletes: true);
+        });
+
+        // Until the database has deleted them, the slot has nobody.
+        Assert.That((await OwnFile(pair, Slot)).File!.Texts, Is.Empty, "The next character is shown the file of the one being deleted.");
+        await db.SaveCharacterSlotAsync(user, null, Slot);
+        await server.WaitPost(() =>
+        {
+            deleting.Deleted();
+            deleting.Dispose();
+        });
+        await SaveCharacter(pair, Slot, Character());
+        await server.WaitPost(() => files.AddEntry(file, new WGRoundEntry
+        {
+            RoundId = 0,
+            Kind = WGFileEntryKind.Charge,
+            Side = Federation,
+            Text = "a charge against somebody else",
+            AuthorName = "Halloran Vise",
+            AuthorTitle = "Judge",
+            Time = DateTime.UtcNow,
+        }));
+        await OwnFile(pair, Slot);
+        await pair.RunTicksSync(30);
+        var stored = await Stored(pair, Slot, _ => true);
+        Assert.That(WGPersonalFileRows.FromRow(stored.File).Texts, Is.Empty, "The next character got the file.");
+        Assert.That(stored.Entries, Is.Empty, "The next character got the entry.");
+
+        // On the client, an answer about the last one comes to nothing.
+        var client = pair.Client.System<Content.Client._WG.PersonalFiles.WGPersonalFileSystem>();
+        Task<WGPersonalFileEvent?>? first = null, second = null;
+        await pair.Client.WaitPost(() =>
+        {
+            first = client.Ask(Slot);
+            client.Forget(Slot);
+            second = client.Ask(Slot);
+        });
+        await Until(pair, () => Task.FromResult(first!.IsCompleted && second!.IsCompleted), "both answers");
+        Assert.That(await first!, Is.Null, "The answer about the deleted character came through.");
+        Assert.That((await second!)?.Result, Is.EqualTo(WGPersonalFileResult.Done));
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The answer to an earlier save leaves the file that was sent after it alone.</summary>
+    [Test]
+    public async Task ARefusedFileComesBackAfterAnEarlierAnswer()
+    {
+        await using var pair = await PoolManager.GetServerClient(Settings);
+        var client = pair.Client.System<Content.Client._WG.PersonalFiles.WGPersonalFileSystem>();
+        await NewCharacter(pair);
+        await pair.Server.WaitPost(() =>
+        {
+            pair.Server.CfgMan.SetCVar(WGPersonalFileCVars.Enabled, false);
+            pair.Server.EntMan.EntityNetManager.SendSystemNetworkMessage(new WGPersonalFileSavedEvent(Slot, WGPersonalFileResult.Done, 0), pair.Player!.Channel);
+        });
+        await pair.Client.WaitPost(() => client.Save(Slot, Name, Written()));
+        await pair.RunTicksSync(20);
+        WGPersonalFileData? back = null;
+        await pair.Client.WaitPost(() => back = client.TakeUnsaved(Slot));
+        await pair.Server.WaitPost(() => pair.Server.CfgMan.SetCVar(WGPersonalFileCVars.Enabled, true));
+        Assert.That(back?.Matches(Written()), Is.True, "What the player typed is lost.");
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Somebody who changes sides before their file is read has it with both.</summary>
+    [Test]
+    public async Task BothSidesOfAQuickChangeGetTheirCopy()
+    {
+        await using var pair = await PoolManager.GetServerClient(Settings);
+        var map = await pair.CreateTestMap();
+        await NewCharacter(pair);
+        var written = Written();
+        written.Sides = new();
+        await SaveFile(pair, Slot, Name, written);
+        await Stored(pair, Slot, saved => saved.File != null);
+        WGRoundFile file = default!;
+        await pair.Server.WaitPost(() =>
+        {
+            var entMan = pair.Server.EntMan;
+            foreach (var company in new[] { "TSF", "PDV" })
+            {
+                var body = Person(entMan, map);
+                entMan.System<MetaDataSystem>().SetEntityName(body, Name);
+                entMan.EnsureComponent<CompanyComponent>(body).CompanyName = company;
+                file = entMan.System<WGPersonalFileSystem>().Register(Arrival(entMan, pair, body));
+            }
+        });
+        await Until(pair, () => Task.FromResult(file.Loaded), "the arrival's file to load");
+        Assert.That(file.Public.FiledWith, Is.EqualTo(new[] { Federation, Dynasty }));
+        await Stored(pair, Slot, saved => WGPersonalFileRows.FiledWith(saved.File).Count == 2);
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>An adult organ is never named, and a hidden weapon is a secret in either kind of body.</summary>
+    [Test]
+    public async Task OrgansAreNamedWhereTheyBelong()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        await pair.Server.WaitAssertion(() =>
+        {
+            var proto = pair.Server.ProtoMan;
+            Assert.Multiple(() =>
+            {
+                foreach (var organ in proto.EnumeratePrototypes<WGOrganOptionPrototype>())
+                {
+                    var truths = WGPersonalFileFacts.Truths(Character().WithInnateOrgans(new[] { new WGOrganPick(organ.ID, WGAugmentSlot.Chest) }), proto);
+                    var name = Loc.GetString(organ.Name);
+                    if (organ.Adult)
+                        Assert.That(truths.Values, Has.None.EqualTo(name), $"{organ.ID} is adult and in the file.");
+                    else if (organ.Delivery == WGOrganDelivery.Strike)
+                        Assert.That(truths.GetValueOrDefault(WGFileFact.Secrets), Is.EqualTo(name), $"{organ.ID} is a hidden weapon and no secret.");
+                }
+            });
         });
         await pair.CleanReturnAsync();
     }
