@@ -2,6 +2,7 @@ using Content.Server._WG.AiSight;
 using Content.Server.Power.EntitySystems;
 using Content.Shared._WG.AiCockpit;
 using Content.Shared._WG.AiCoreCell;
+using Content.Shared.Doors.Components;
 using Content.Shared.Holopad;
 using Content.Shared.Interaction;
 using Content.Shared.Lock;
@@ -22,19 +23,22 @@ public sealed partial class WGAiAnswerSystem : SharedWGAiAnswerSystem
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WGAiSightSystem _sight = default!;
 
-    protected override void Answer(EntityUid ai, EntityUid target)
+    protected override bool Answer(EntityUid ai, EntityUid target)
     {
-        if (TryComp<ActorComponent>(ai, out var actor) && WhyNot(ai, target) is { } reason)
-            RaiseNetworkEvent(new WGAiRefusalEvent(GetNetEntity(target), reason), actor.PlayerSession);
+        if (!TryComp<ActorComponent>(ai, out var actor) || WhyNot(ai, target) is not { } reason)
+            return false;
+
+        RaiseNetworkEvent(new WGAiRefusalEvent(GetNetEntity(target), reason), actor.PlayerSession);
+        return true;
     }
 
     /// <summary>
-    /// Why a click of an AI on something does nothing, or null if it does something, or if the AI sleeps or isn't to know that
-    /// the thing is there.
+    /// Why a click of an AI on something does nothing, or null if it does something, if the AI sleeps or clicked itself, or if it
+    /// isn't to know that the thing is there.
     /// </summary>
     public WGAiRefusal? WhyNot(EntityUid ai, EntityUid target)
     {
-        if (TerminatingOrDeleted(target) || HasComp<WGAiAsleepComponent>(ai) || _sight.IsKeptFrom(ai, target))
+        if (TerminatingOrDeleted(target) || HasComp<WGAiAsleepComponent>(ai) || IsItself(ai, target) || _sight.IsKeptFrom(ai, target))
             return null;
 
         // An AI that looks out of its core works nothing, whatever it clicks.
@@ -46,7 +50,7 @@ public sealed partial class WGAiAnswerSystem : SharedWGAiAnswerSystem
             return _sight.ShowsPlace(ai, target) ? WGAiRefusal.OtherShip : null;
 
         if (!TryComp<StationAiWhitelistComponent>(target, out var machine))
-            return IsItself(ai, target) ? null : WGAiRefusal.NeedsHands;
+            return IsBehindFigure(ai, target) ? null : WGAiRefusal.NeedsHands;
 
         if (!machine.Enabled)
             return WGAiRefusal.WireCut;
@@ -58,7 +62,7 @@ public sealed partial class WGAiAnswerSystem : SharedWGAiAnswerSystem
         if (!_interaction.InRangeAndAccessible(ai, target))
             return powered || machine.WGNeedsCamera ? WGAiRefusal.NoCamera : WGAiRefusal.NoPower;
 
-        if (!powered && HasComp<ActivatableUIRequiresPowerComponent>(target))
+        if (!powered && (HasComp<ActivatableUIRequiresPowerComponent>(target) || HasComp<AirlockComponent>(target)))
             return WGAiRefusal.NoPower;
 
         // The helm has a line of its own.
@@ -67,22 +71,23 @@ public sealed partial class WGAiAnswerSystem : SharedWGAiAnswerSystem
             : null;
     }
 
-    /// <summary>
-    /// Whether an AI clicked itself: its core, its eye, or its hologram. A hologram takes no clicks, so one on the figure lands on
-    /// what is behind it, and a machine there still works.
-    /// </summary>
+    /// <summary>Whether an AI clicked itself: its core, its eye, or its hologram.</summary>
     private bool IsItself(EntityUid ai, EntityUid target)
     {
         if (TryComp<HolopadHologramComponent>(target, out var hologram) && hologram.LinkedEntity == ai)
             return true;
 
-        if (!StationAi.WGTryGetCore(ai, out var core))
-            return false;
+        return StationAi.WGTryGetCore(ai, out var core) && (target == core.Owner || target == core.Comp?.RemoteEntity);
+    }
 
-        if (target == core.Owner || target == core.Comp?.RemoteEntity)
-            return true;
-
-        return core.Comp is { Remote: false, RemoteEntity: { } figure }
+    /// <summary>
+    /// Whether something stands where an AI's hologram does. A hologram takes no clicks, so one on the figure lands on what is
+    /// behind it. A machine there still works, and still says why if it doesn't.
+    /// </summary>
+    private bool IsBehindFigure(EntityUid ai, EntityUid target)
+    {
+        return StationAi.WGTryGetCore(ai, out var core)
+            && core.Comp is { Remote: false, RemoteEntity: { } figure }
             && !TerminatingOrDeleted(figure)
             && _transform.InRange(figure, target, FigureReach);
     }

@@ -20,11 +20,9 @@ public abstract partial class SharedWGAiAnswerSystem : EntitySystem
         if (!_cfg.GetCVar(AiCockpitCVars.Answers) || args.Target == ent.Owner)
             return;
 
-        StationAi.WGHoldNotResponding(ent);
-        Answer(ent, args.Target);
+        StationAi.WGClicked(ent, Answer(ent, args.Target));
     }
 
-    protected virtual void Answer(EntityUid ai, EntityUid target)
-    {
-    }
+    /// <summary>Tells an AI's player why a click does nothing. False if nothing was sent.</summary>
+    protected virtual bool Answer(EntityUid ai, EntityUid target) => false;
 }
