@@ -71,16 +71,17 @@ public sealed partial class WGFileSidePrototype : IPrototype
     public int Order;
 
     /// <summary>What somebody with this card is to the side's own files.</summary>
-    public List<WGFileRole> RolesOf(ICollection<ProtoId<AccessLevelPrototype>> tags, ProtoId<JobPrototype>? job)
+    /// <param name="jobs">Every job the card's title stands for: two jobs can have the same name.</param>
+    public List<WGFileRole> RolesOf(ICollection<ProtoId<AccessLevelPrototype>> tags, IReadOnlyCollection<ProtoId<JobPrototype>> jobs)
     {
         var roles = new List<WGFileRole>();
-        if (Doctors.Opens(tags, job, Crew))
+        if (Doctors.Opens(tags, jobs, Crew))
             roles.Add(WGFileRole.Doctor);
-        if (Officers.Opens(tags, job, Crew))
+        if (Officers.Opens(tags, jobs, Crew))
             roles.Add(WGFileRole.Officer);
-        if (Heads.Opens(tags, job, Crew))
+        if (Heads.Opens(tags, jobs, Crew))
             roles.Add(WGFileRole.Head);
-        if (Chaplains.Opens(tags, job, Crew))
+        if (Chaplains.Opens(tags, jobs, Crew))
             roles.Add(WGFileRole.Chaplain);
         return roles;
     }
@@ -137,7 +138,7 @@ public sealed partial class WGFileAccess
     public List<ProtoId<JobPrototype>> Jobs = new();
 
     /// <summary>Whether a card counts. A job needs one of the side's own access levels as well.</summary>
-    public bool Opens(ICollection<ProtoId<AccessLevelPrototype>> tags, ProtoId<JobPrototype>? job, List<ProtoId<AccessLevelPrototype>> crew)
+    public bool Opens(ICollection<ProtoId<AccessLevelPrototype>> tags, IReadOnlyCollection<ProtoId<JobPrototype>> jobs, List<ProtoId<AccessLevelPrototype>> crew)
     {
         foreach (var set in Levels)
         {
@@ -145,7 +146,13 @@ public sealed partial class WGFileAccess
                 return true;
         }
 
-        return job is { } held && Jobs.Contains(held) && HasAny(tags, crew);
+        foreach (var job in jobs)
+        {
+            if (Jobs.Contains(job))
+                return HasAny(tags, crew);
+        }
+
+        return false;
     }
 
     private static bool HasAll(ICollection<ProtoId<AccessLevelPrototype>> tags, HashSet<ProtoId<AccessLevelPrototype>> set)

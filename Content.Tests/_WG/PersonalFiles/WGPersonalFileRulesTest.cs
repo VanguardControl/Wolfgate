@@ -204,17 +204,30 @@ public sealed class WGPersonalFileRulesTest : ContentUnitTest
         Assert.That(WGPersonalFileRules.CleanText("one\r\ntwo", 50, false), Is.EqualTo("one two"));
     }
 
-    /// <summary>Whatever a player types, the only markup that comes out is the chat's.</summary>
-    [TestCase("[tex path=\"/x.png\"]")]
-    [TestCase("[ / cmdlink=\"x\"]")]
-    [TestCase("[color=red [img]")]
-    [TestCase("\\[img]")]
-    [TestCase("[bold]paper's own[/bold]")]
-    [TestCase("+a [tex path=\"/x.png\"] b+ [color=red]c[/color]")]
-    public void NothingButTheChatsFormattingIsDrawn(string typed)
+    /// <summary>Whatever a player types, the only markup that comes out is the chat's, and the rest is there to read.</summary>
+    [TestCase("[tex path=\"/x.png\"]", "[tex path=\"/x.png\"]")]
+    [TestCase("[cmdlink=\"Click\" command=\"quit\"]", "[cmdlink=\"Click\" command=\"quit\"]")]
+    [TestCase("[ / cmdlink=\"x\"]", "[ / cmdlink=\"x\"]")]
+    [TestCase("[color=red]left open", "left open")]
+    [TestCase("[color=red [img]", "[color=red [img]")]
+    [TestCase("[[tex path=\"/x.png\"]]", "[[tex path=\"/x.png\"]]")]
+    [TestCase("[color=red][[/color]tex path=\"/x.png\"]", "[tex path=\"/x.png\"]")]
+    [TestCase("[te[color=red]x path=\"/x.png\"][/color]", "[tex path=\"/x.png\"]")]
+    [TestCase("[+tex+ path=\"/x.png\"]", "[tex path=\"/x.png\"]")]
+    [TestCase("+a [tex path=\"/x.png\"] b+", "a [tex path=\"/x.png\"] b")]
+    [TestCase("[bold]paper's own[/bold]", "[bold]paper's own[/bold]")]
+    [TestCase("[wgstyle=\"x\"]the drawing tag[/wgstyle]", "[wgstyle=\"x\"]the drawing tag[/wgstyle]")]
+    public void NothingButTheChatsFormattingIsDrawn(string typed, string shown)
     {
-        var tags = FormattedMessage.FromMarkupOrThrow(WGFileText.Markup(typed)).Nodes.Where(node => node.Name != null).Select(node => node.Name).Distinct();
-        Assert.That(tags, Is.SubsetOf(new[] { "bold", "italic", "bolditalic", WGChatStyleWire.TagName }));
+        var markup = WGFileText.Markup(typed);
+        var tags = FormattedMessage.FromMarkupPermissive(markup).Nodes.Where(node => node.Name != null).Select(node => node.Name).Distinct();
+        Assert.That(tags, Is.SubsetOf(WGFileText.Tags), "A tag got into the markup.");
+        Assert.That(FormattedMessage.RemoveMarkupPermissive(markup), Is.EqualTo(shown), "Something typed was swallowed.");
+        Assert.That(WGFileText.Message(typed).Nodes.Where(node => node.Name != null).Select(node => node.Name).Distinct(), Is.SubsetOf(WGFileText.Tags));
+
+        var plain = FormattedMessage.FromMarkupPermissive(WGFileText.Plain(typed));
+        Assert.That(plain.Nodes.All(node => node.Name == null), "Plain text has a tag in it.");
+        Assert.That(FormattedMessage.RemoveMarkupPermissive(WGFileText.Plain(typed)), Is.EqualTo(typed));
     }
 
     [Test]
@@ -267,7 +280,7 @@ public sealed class WGPersonalFileRulesTest : ContentUnitTest
         List<WGFileRole> Roles(string? job, params string[] tags)
         {
             var levels = new HashSet<ProtoId<AccessLevelPrototype>>(tags.Select(tag => new ProtoId<AccessLevelPrototype>(tag)));
-            return side.RolesOf(levels, job == null ? (ProtoId<JobPrototype>?) null : new ProtoId<JobPrototype>(job));
+            return side.RolesOf(levels, job == null ? Array.Empty<ProtoId<JobPrototype>>() : new[] { new ProtoId<JobPrototype>("WGTestNamesake"), new ProtoId<JobPrototype>(job) });
         }
 
         Assert.Multiple(() =>

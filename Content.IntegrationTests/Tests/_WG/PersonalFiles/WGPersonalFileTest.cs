@@ -624,9 +624,10 @@ public sealed class WGPersonalFileTest
         Assert.That(file.Copies, Is.Empty, "Somebody holds a Viper's file.");
         Assert.That(file.Public.FiledWith, Is.Empty);
 
-        // They join the marines, and then leave them again in a later round.
+        // They join the marines in the same round, and then leave them again.
         file = await Arrive(pair, map, "TSF");
         Assert.That(file.Public.FiledWith, Is.EqualTo(new[] { Federation }));
+        Assert.That(file.Copies[Federation].Written!.Texts[WGFileKind.Medical], Is.EqualTo("medical text"), "The new side got an empty file.");
         await Stored(pair, Slot, saved => WGPersonalFileRows.FiledWith(saved.File).Contains(Federation));
 
         // Saving the file again doesn't change where they were filed.
@@ -637,6 +638,25 @@ public sealed class WGPersonalFileTest
 
         file = await Arrive(pair, map, "None");
         Assert.That(file.Public.FiledWith, Is.EqualTo(new[] { Federation, Station }), "The old side gave its copy away.");
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A side from an earlier round has its copy from the start.</summary>
+    [Test]
+    public async Task ASideFromAnEarlierRoundHasItsCopy()
+    {
+        await using var pair = await PoolManager.GetServerClient(Settings);
+        var map = await pair.CreateTestMap();
+        await NewCharacter(pair);
+        var written = Written();
+        written.Sides = new();
+        await SaveFile(pair, Slot, Name, written);
+        var stored = await Stored(pair, Slot, saved => saved.File != null);
+        await pair.Server.ResolveDependency<IServerDbManager>().AddPersonalFileSideAsync(stored.ProfileId, Dynasty);
+
+        var file = await Arrive(pair, map, "TSF");
+        Assert.That(file.Public.FiledWith, Is.EqualTo(new[] { Federation, Dynasty }));
+        Assert.That(file.Copies[Dynasty].Written!.Texts[WGFileKind.Medical], Is.EqualTo("medical text"));
         await pair.CleanReturnAsync();
     }
 
@@ -784,7 +804,8 @@ public sealed class WGPersonalFileTest
             edited.Texts[WGFileKind.Medical] = "[tex path=\"/x.png\"]";
             edited.Sides.Add("WGPersonalFileTestNoSuchSide");
             var clean = Import(humanoids, pair, profile, edited)!;
-            Assert.That(clean.Texts[WGFileKind.Medical], Does.StartWith("\\["));
+            Assert.That(clean.Texts[WGFileKind.Medical], Is.EqualTo(edited.Texts[WGFileKind.Medical]), "Text stays as it was typed.");
+            Assert.That(WGFileText.Message(clean.Texts[WGFileKind.Medical]).Nodes.All(node => node.Name == null), "A picture is drawn from an imported file.");
             Assert.That(clean.Sides, Is.EquivalentTo(new[] { Dynasty }));
         });
         await pair.CleanReturnAsync();

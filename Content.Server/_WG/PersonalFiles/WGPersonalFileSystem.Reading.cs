@@ -19,6 +19,8 @@ namespace Content.Server._WG.PersonalFiles;
 
 public sealed partial class WGPersonalFileSystem
 {
+    private Dictionary<string, List<ProtoId<JobPrototype>>>? _jobsByTitle;
+
     /// <summary>
     /// What a part of a file in a side's copy opens to for somebody. It goes by the card they present and not by who they are, so a
     /// stolen or forged one works. <see cref="WGFileReading.Ask"/> means that the person it is about has to be asked first, and a
@@ -102,11 +104,11 @@ public sealed partial class WGPersonalFileSystem
             return roles;
         }
 
-        var job = CardJob(reader);
-        roles.AddRange(keeper.RolesOf(tags, job));
+        var jobs = CardJobs(reader);
+        roles.AddRange(keeper.RolesOf(tags, jobs));
         foreach (var other in _proto.EnumeratePrototypes<WGFileSidePrototype>())
         {
-            if (other.Pardons && other.ID != side.Id && other.Heads.Opens(tags, job, other.Crew))
+            if (other.Pardons && other.ID != side.Id && other.Heads.Opens(tags, jobs, other.Crew))
                 roles.Add(WGFileRole.Pardoner);
         }
 
@@ -114,15 +116,36 @@ public sealed partial class WGPersonalFileSystem
     }
 
     /// <summary>
-    /// The job on the card somebody presents: by its title, else the one it was issued for, since a player can word their own
-    /// title.
+    /// The jobs the card somebody presents can stand for: every one with its title, since the TSF's detective shares theirs with
+    /// another job, else the one the card was issued for, since a player can word their own title.
     /// </summary>
-    private ProtoId<JobPrototype>? CardJob(EntityUid holder)
+    private IReadOnlyCollection<ProtoId<JobPrototype>> CardJobs(EntityUid holder)
     {
         if (!_idCard.TryFindIdCard(holder, out var card))
-            return null;
+            return Array.Empty<ProtoId<JobPrototype>>();
 
-        return _crewManifest.GetJobFromID(card.Comp) ?? CompOrNull<PresetIdCardComponent>(card.Owner)?.JobName;
+        if (card.Comp.LocalizedJobTitle is { } title && JobsByTitle().TryGetValue(title, out var jobs))
+            return jobs;
+
+        return CompOrNull<PresetIdCardComponent>(card.Owner)?.JobName is { } issued ? new[] { issued } : Array.Empty<ProtoId<JobPrototype>>();
+    }
+
+    /// <summary>All jobs by their name, made when first asked for.</summary>
+    private Dictionary<string, List<ProtoId<JobPrototype>>> JobsByTitle()
+    {
+        if (_jobsByTitle != null)
+            return _jobsByTitle;
+
+        _jobsByTitle = new Dictionary<string, List<ProtoId<JobPrototype>>>();
+        foreach (var job in _proto.EnumeratePrototypes<JobPrototype>())
+        {
+            if (!_jobsByTitle.TryGetValue(job.LocalizedName, out var jobs))
+                _jobsByTitle[job.LocalizedName] = jobs = new List<ProtoId<JobPrototype>>();
+
+            jobs.Add(job.ID);
+        }
+
+        return _jobsByTitle;
     }
 
     /// <summary>The name and title somebody signs with: those on the card they present, else their name.</summary>

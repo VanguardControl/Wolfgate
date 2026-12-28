@@ -7,7 +7,6 @@ using Content.Server._WG.Companies;
 using Content.Server._WG.LobbyManifest;
 using Content.Server._WG.Photography;
 using Content.Server.Administration.Logs;
-using Content.Server.CrewManifest;
 using Content.Server.Database;
 using Content.Server.GameTicking;
 using Content.Server.Preferences.Managers;
@@ -38,7 +37,6 @@ namespace Content.Server._WG.PersonalFiles;
 /// </summary>
 public sealed partial class WGPersonalFileSystem : EntitySystem
 {
-    [Dependency] private CrewManifestSystem _crewManifest = default!;
     [Dependency] private GameTicker _ticker = default!;
     [Dependency] private IAdminLogManager _adminLog = default!;
     [Dependency] private IComponentFactory _factory = default!;
@@ -66,6 +64,7 @@ public sealed partial class WGPersonalFileSystem : EntitySystem
         base.Initialize();
         SubscribeLocalEvent<PlayerSpawnCompleteEvent>(OnSpawned, after: new[] { typeof(CompanySystem), typeof(WGCompanySystem) });
         SubscribeLocalEvent<RoundEndedEvent>(_ => SaveUnsaved());
+        SubscribeLocalEvent<PrototypesReloadedEventArgs>(_ => _jobsByTitle = null);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => OnCleanup());
         Subs.CVar(_cfg, WGPersonalFileCVars.Enabled, enabled => _enabled = enabled, true);
         InitializeOwn();
@@ -120,10 +119,10 @@ public sealed partial class WGPersonalFileSystem : EntitySystem
 
         if (known)
         {
-            // On another side by now: that side gets a copy as well.
+            // On another side by now: that side gets a copy as well, even if no side had one before.
             if (file.Loaded && file.Home is { } now)
             {
-                Copy(file, now).Written ??= file.Copies.Values.FirstOrDefault(copy => copy.Written != null)?.Written?.Clone();
+                Copy(file, now).Written ??= file.Card?.Clone();
                 Remember(file);
                 ShowHolders(file);
             }

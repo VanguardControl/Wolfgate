@@ -163,7 +163,7 @@ public sealed partial class WGFileRecordCard : PanelContainer
     {
         Lines.Add(text);
         var label = new RichTextLabel { HorizontalExpand = true };
-        label.SetMessage(FormattedMessage.FromMarkupPermissive(WGFileText.Markup(text)), null, ExamineCardControl.Ink);
+        label.SetMessage(WGFileText.Message(text), null, ExamineCardControl.Ink);
         _body.AddChild(label);
     }
 

@@ -38,7 +38,7 @@ public sealed class WGRoundFile(int number, NetUserId user, int? slot)
     /// <summary>The sides they were filed with in earlier rounds.</summary>
     public List<ProtoId<WGFileSidePrototype>> OldSides = new();
 
-    /// <summary>What the player wrote, for the emergency card. Null until it is loaded, and if it couldn't be.</summary>
+    /// <summary>What the player wrote, for the emergency card and for a side they join later in the round. Null until it is loaded, and if it couldn't be.</summary>
     public WGPersonalFileData? Card;
 
     /// <summary>The copy of each side that has one.</summary>

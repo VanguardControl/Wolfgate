@@ -8,8 +8,9 @@ and use the methods below.
 **What a file holds** (`WGPersonalFileData`): answers to 22 prompts, saved by the prompt's ID, so its wording can change; free text for each
 part with the chat's formatting; what the file says about the facts the game knows; the sides with a copy besides the character's
 own; and what is ticked for the emergency card, at first the blood type alone. `WGPersonalFileRules.Clean` is the one check for every write: from
-the client, from an import and before the database. Text keeps whatever tags were typed. `WGFileText.Markup` is the only way to show
-it, and draws nothing but the chat's formatting, so there are no pictures or links.
+the client, from an import and before the database. Text keeps whatever tags were typed, so everything that
+shows it goes through `WGFileText`: `Message` for a label, `Markup` inside other markup such as a page, `Plain` for the same without
+formatting. They draw nothing but the chat's formatting, so there are no pictures or links. Names and answers are drawn unformatted.
 
 **Facts** are On File, Left Out or False with the player's own words. Untouched, the blood type, allergies and augments are on file and
 the rest is left out. A reader gets a false one like any other, and no gap where one is left out. Traits and organs that could be held
@@ -20,7 +21,7 @@ weapon, or a habit of a controlled substance. An adult trait is never named.
 ship AIs aboard a ship or station of the side, ghosts and mentors read all three; the Overseer reads the charges in other sides'
 Security files; for officers of a player company and chaplains the answer is `Ask`, and the person has to agree first. The Private
 part opens to nobody in the round. `wgFileSide` says whose card counts as what (`sides.yml`): sets of access levels, or a job together with
-the side's crew access.
+the side's crew access. A card's title counts for every job of that name, as two are called Detective.
 
 | Side | Doctors | Officers | Heads |
 |---|---|---|---|

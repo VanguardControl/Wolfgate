@@ -117,7 +117,15 @@ public sealed class WGPersonalFileTabTest
             Assert.That(rows[0].Text, Is.EqualTo(Loc.GetString("wg-file-birthplace-un-1")));
             Assert.That(rows.Select(row => row.Text), Does.Not.Contain(Loc.GetString("wg-file-birthplace-dyn-1")));
             Assert.That(rows.Select(row => row.Text), Does.Not.Contain(Loc.GetString("wg-file-birthplace-ipc-1")));
-            WGButtonTestInput.Click(rows[0]);
+        });
+
+        // The list was only just opened, and is laid out with the next frame.
+        WGFilePromptField Birthplace() => Field(tab, "WGFileBirthplace");
+        await Until(pair, () => Birthplace().Rows.OfType<Button>().First().Width > 0, "the list of suggestions to be laid out");
+        await client.WaitAssertion(() =>
+        {
+            var birthplace = Birthplace();
+            WGButtonTestInput.Click(birthplace.Rows.OfType<Button>().First());
             Assert.That(birthplace.Text, Is.EqualTo(Loc.GetString("wg-file-birthplace-un-1")));
             Assert.That(save.Disabled, Is.False, "An answer can't be saved.");
 
