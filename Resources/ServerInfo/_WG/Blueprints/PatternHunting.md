@@ -15,7 +15,7 @@ You need a powered R&D console, an R&D server on the same ship, money for the fe
   <Box HorizontalAlignment="Left">Press **Locate**. The price is on the button. The console names a site, gives its coordinates and marks it on your ship's radar as **Pattern Hunt**.</Box>
   <Box HorizontalAlignment="Left">Fly there. You have **30 minutes** to arrive.</Box>
   <Box HorizontalAlignment="Left">Search the site. There is one shard for each pattern. Look in crates and lockers first, then on the floor indoors. Once one of you is there, you have **45 minutes**.</Box>
-  <Box HorizontalAlignment="Left">Bring the shards home. Hold one and use it on a powered R&D console, then stand still until it has been read. You get a **blueprint construct**.</Box>
+  <Box HorizontalAlignment="Left">Bring the shards home. Once the last one has left the site, the hunt runs for **30 more minutes**. Shards stay good after that. Hold one and use it on a powered R&D console, then stand still until it has been read. You get a **blueprint construct**.</Box>
   <Box HorizontalAlignment="Left">Use the construct on the console. Its server now knows the pattern.</Box>
   <Box HorizontalAlignment="Left">Print it at a linked lathe. Relics are under Relics in the protolathe.</Box>
 </Steps>
@@ -59,17 +59,20 @@ You need a powered R&D console, an R&D server on the same ship, money for the fe
 The console picks the site. It can be a ruin, a camp, a crashed ship or a derelict in space. Distances in space are from the middle of the sector.
 
 ## Finding the Site
-Your radar shows the **Pattern Hunt** waypoint. From space it sits on the world. On the world's own radar it sits on the site. Other crews don't see it.
+Your ship's radar shows the **Pattern Hunt** waypoint. From space it sits on the world. On the world's own radar it sits on the site. Other crews don't see it.
 
 - **On a world:** go into orbit, fly over the waypoint and come down close to it. The planet map shows roads and other sites on the way.
 - **In space:** fly to the waypoint. The derelict only shows on radar when you are near.
 
-The site's coordinates are also in the hunt bar at the bottom of the console, so you can give them to a crew mate in another ship.
+The hunt bar at the bottom of your ship's console shows the coordinates too, so you can give them to a crew mate in another ship.
+
+You can also hunt from a station's console. Others use it as well, so it doesn't show them where you go. You are told the place in chat, and it is marked on your own ship if you have one.
 
 ## What to Bring
 - Weapons and armour for everyone who lands. Camps are armed, wrecks have animals in them, and derelicts have squatters. Lost and Forgotten sites get guards of their own.
 - Medical supplies, a light and spare air. A derelict may have none.
 - A crowbar for doors, and something to carry shards in. They are small.
+- Leave the hull of a derelict where it is. No drydock breaks it up, and it is worth next to nothing.
 - A second pair of eyes for a Forgotten hunt. Go alone only for Recovered ones.
 
 ## Decoding Arrays
@@ -77,7 +80,7 @@ The site's coordinates are also in the hunt bar at the bottom of the console, so
   <GuideEntityEmbed Entity="WGDecodingArray"/>
   <GuideEntityEmbed Entity="WGDecodingArrayCircuitboard"/>
 </Box>
-The hunt bar shows the site as a map of 16 squares. Every powered array linked to your server crosses out **3 squares** where no shard was hidden, up to 12. Each one also makes decoding faster.
+The hunt bar of your ship's console shows the site as a map of 16 squares. Every powered array linked to your server crosses out **3 squares** where no shard was hidden, up to 12. Each one also makes decoding faster.
 
 Print the board at a circuit imprinter. Every research server knows it. An array draws 5 kW and shows a little heat. A research data farm counts as an array too.
 
@@ -95,7 +98,9 @@ A console only spends points of the server on its own ship. On a station it need
 Selling a shard or construct to a trader pays far less than the hunt cost. Another crew will give more.
 
 ## What Others Notice
-Other crews can see that a site is taken only by going there. A **Forgotten** hunt is different. After **10 minutes** the whole sector is told what was found and roughly where. Expect company, and leave before it comes.
+Anyone at a console on the same research server sees that a hunt runs, which patterns it is after and when it ends. Only your ship's own console, or one with access set, shows where.
+
+A **Forgotten** hunt is announced. After **10 minutes** the whole sector is told where a Forgotten pattern was found: the site and its world, or the nearest kilometre in space. It isn't told which pattern. If you are gone with every shard by then, nothing is said. Expect company otherwise.
 
 ## When Something Goes Wrong
 <Table Columns="2">
@@ -108,11 +113,15 @@ Other crews can see that a site is taken only by going there. A **Forgotten** hu
   <Box HorizontalAlignment="Left">You were too late</Box>
   <Box HorizontalAlignment="Left">The hunt ends and shards still at the site are gone. Shards you carry stay yours. The fee is lost.</Box>
   <Box HorizontalAlignment="Left">The world or derelict is gone</Box>
-  <Box HorizontalAlignment="Left">The fee for the shards that went with it is paid back to whoever paid.</Box>
+  <Box HorizontalAlignment="Left">The fee for the shards that were still there is paid back to whoever paid. A derelict that somebody destroyed pays nothing back.</Box>
   <Box HorizontalAlignment="Left">Somebody took your shard</Box>
   <Box HorizontalAlignment="Left">Get it back or start again. Press **Abandon** to free the server for another hunt.</Box>
-  <Box HorizontalAlignment="Left">You can't press Abandon</Box>
-  <Box HorizontalAlignment="Left">Only whoever paid, their ship's crew, or someone with the console's access can end a hunt.</Box>
+  <Box HorizontalAlignment="Left">The console won't abandon the hunt</Box>
+  <Box HorizontalAlignment="Left">Only whoever paid, the people on their ship's access list, or someone with the console's access can end it.</Box>
+  <Box HorizontalAlignment="Left">A hunt is already running</Box>
+  <Box HorizontalAlignment="Left">A ship or station runs one at a time, on all its servers together. Wait for it to end, or abandon yours.</Box>
+  <Box HorizontalAlignment="Left">The research server was taken apart</Box>
+  <Box HorizontalAlignment="Left">Its hunt ends and the fee is lost. Shards you carry stay good.</Box>
   <Box HorizontalAlignment="Left">The console is recalibrating</Box>
   <Box HorizontalAlignment="Left">A ship or station waits 5 minutes after each hunt. A second console or server doesn't shorten it.</Box>
 </Table>
