@@ -66,6 +66,9 @@ public abstract partial class SharedWGWithinReachSystem : EntitySystem
     /// <summary>How far the player looks for things. Reach is shorter; this only bounds the check for line of sight.</summary>
     private const float SightRange = 4f;
 
+    /// <summary>The most items checked for sight and reach in one go of a run. More than that out of reach ends it.</summary>
+    protected const int MaxLooks = 100;
+
     /// <summary>What <see cref="SharedStorageSystem.CanInsert"/> gives as the reason when there is no room.</summary>
     protected const string NoRoom = "comp-storage-insufficient-capacity";
 
@@ -99,6 +102,13 @@ public abstract partial class SharedWGWithinReachSystem : EntitySystem
 
         if (msg.Items.Count == 0)
             return;
+
+        if (msg.More)
+        {
+            if (target is { } same)
+                AddToRun(user, msg.Items, same, msg.Action);
+            return;
+        }
 
         if (msg.Action == WGReachAction.Fill || msg.Items.Count > 1 && msg.Action is WGReachAction.Store or WGReachAction.Place)
         {
@@ -139,6 +149,11 @@ public abstract partial class SharedWGWithinReachSystem : EntitySystem
     {
     }
 
+    /// <summary>Puts more items on the end of the run that is on, if it has this target. Only the server does.</summary>
+    protected virtual void AddToRun(EntityUid user, List<NetEntity> items, EntityUid target, WGReachAction action)
+    {
+    }
+
     /// <summary>Tells the player why nothing happened. Only the server does, as a client can lack part of the reason.</summary>
     protected virtual void Tell(EntityUid user, string message)
     {
@@ -170,21 +185,24 @@ public abstract partial class SharedWGWithinReachSystem : EntitySystem
         return !xform.Anchored && (xform.ParentUid == xform.GridUid || xform.ParentUid == xform.MapUid);
     }
 
+    /// <summary>Whether the player can't know that something is there: it is under the floor, stealthed or kept out of menus.</summary>
+    public bool IsHidden(EntityUid user, EntityUid target)
+    {
+        if (_tags.HasTag(target, HiddenTag) || TryComp<SubFloorHideComponent>(target, out var floor) && floor.IsUnderCover)
+            return true;
+
+        if (!HasComp<StealthComponent>(target))
+            return false;
+
+        var seen = new ExamineAttemptEvent(user);
+        RaiseLocalEvent(target, seen);
+        return seen.Cancelled;
+    }
+
     /// <summary>Whether the player sees something and can touch it from where they stand.</summary>
     public bool InSightAndReach(EntityUid user, EntityUid target)
     {
-        if (_tags.HasTag(target, HiddenTag) || TryComp<SubFloorHideComponent>(target, out var floor) && floor.IsUnderCover)
-            return false;
-
-        if (HasComp<StealthComponent>(target))
-        {
-            var seen = new ExamineAttemptEvent(user);
-            RaiseLocalEvent(target, seen);
-            if (seen.Cancelled)
-                return false;
-        }
-
-        return Interaction.InRangeAndAccessible(user, target) && _examine.InRangeUnOccluded(user, target, SightRange);
+        return !IsHidden(user, target) && Interaction.InRangeAndAccessible(user, target) && _examine.InRangeUnOccluded(user, target, SightRange);
     }
 
     /// <summary>Whether a player's own storage is worn or in their hand.</summary>

@@ -19,9 +19,6 @@ public sealed partial class WGWithinReachSystem : SharedWGWithinReachSystem
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
     [Dependency] private PopupSystem _popup = default!;
 
-    /// <summary>The most items checked for sight and reach for one ten. More than that out of reach ends the run.</summary>
-    private const int MaxLooks = 100;
-
     private static readonly AudioParams StoreSound = AudioParams.Default.WithMaxDistance(7f).WithVolume(-2f);
 
     public override void Initialize()
@@ -55,16 +52,11 @@ public sealed partial class WGWithinReachSystem : SharedWGWithinReachSystem
         run.Target = target;
         run.Place = place;
         run.OnlyBelonging = action == WGReachAction.Fill;
-        var seen = new HashSet<EntityUid>();
-        foreach (var net in items)
-        {
-            if (TryGetEntity(net, out var item) && seen.Add(item.Value))
-                run.Items.Add(item.Value);
-        }
+        AddItems(run, items);
 
         if (run.OnlyBelonging)
         {
-            run.Items = PickForBelt(target, run.Items);
+            run.Items = PickForBelt(user, target, run.Items);
             if (run.Items.Count == 0)
             {
                 Tell(user, "wg-within-reach-belt-complete");
@@ -74,6 +66,28 @@ public sealed partial class WGWithinReachSystem : SharedWGWithinReachSystem
         }
 
         NextBatch((user, run));
+    }
+
+    protected override void AddToRun(EntityUid user, List<NetEntity> items, EntityUid target, WGReachAction action)
+    {
+        if (action is not (WGReachAction.Store or WGReachAction.Place) || !TryComp<WGReachRunComponent>(user, out var run) ||
+            run.OnlyBelonging || run.Target != target || run.Place != (action == WGReachAction.Place))
+            return;
+
+        AddItems(run, items);
+    }
+
+    private void AddItems(WGReachRunComponent run, List<NetEntity> items)
+    {
+        var known = new HashSet<EntityUid>(run.Items);
+        foreach (var net in items)
+        {
+            if (run.Items.Count >= WGReachRequestEvent.MaxRun)
+                return;
+
+            if (TryGetEntity(net, out var item) && known.Add(item.Value))
+                run.Items.Add(item.Value);
+        }
     }
 
     /// <summary>Picks the next ten and starts the wait for them, or ends the run.</summary>

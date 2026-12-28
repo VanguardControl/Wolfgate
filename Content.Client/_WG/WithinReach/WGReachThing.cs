@@ -70,4 +70,8 @@ internal sealed class WGReachCheck
     public Vector2 UserPosition;
     public TimeSpan Until;
     public int Seen;
+
+    /// <summary>When it was last worked out, and when it may be again, as numbers of refreshes.</summary>
+    public int CheckedIn;
+    public int Turn;
 }

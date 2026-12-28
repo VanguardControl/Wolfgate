@@ -39,14 +39,15 @@ public sealed partial class WGWithinReachSystem : SharedWGWithinReachSystem
     /// <summary>How often a thing's name and looks are looked at.</summary>
     private static readonly TimeSpan LookAgain = TimeSpan.FromSeconds(1);
 
-    /// <summary>The most answers about reach that are renewed in one go. The others keep the old answer until the next.</summary>
-    private const int MaxRechecks = 120;
+    /// <summary>The most answers about reach that are renewed in one go. The others keep the old answer until their turn.</summary>
+    public const int MaxRechecks = 120;
 
     private readonly HashSet<EntityUid> _found = new();
     private readonly Dictionary<EntityUid, WGReachThing> _things = new();
     private readonly Dictionary<EntityUid, WGReachCheck> _checks = new();
     private readonly Dictionary<(EntityUid Parent, Vector2i Tile), EntityUid> _surfaces = new();
     private readonly List<(EntityUid Crate, EntityUid Parent, Vector2 Middle, float Range)> _crates = new();
+    private readonly List<WGReachCheck> _stale = new();
     private readonly List<EntityUid> _gone = new();
     private readonly List<(EntityUid Uid, float Distance)> _furniture = new();
 
@@ -54,7 +55,6 @@ public sealed partial class WGWithinReachSystem : SharedWGWithinReachSystem
     private readonly Dictionary<EntityUid, (string Name, int Number)> _numbers = new();
 
     private int _pass;
-    private int _rechecks;
     private int _kindsVersion;
 
     /// <summary>The items in reach, in no order.</summary>
@@ -109,7 +109,6 @@ public sealed partial class WGWithinReachSystem : SharedWGWithinReachSystem
     public void Refresh(EntityUid user, EntityCoordinates? spot)
     {
         _pass++;
-        _rechecks = 0;
         FloorCount = SpotCount = Total = 0;
         Things.Clear();
         _surfaces.Clear();
@@ -132,6 +131,7 @@ public sealed partial class WGWithinReachSystem : SharedWGWithinReachSystem
             _lookup.GetEntitiesInRange(userXform.Coordinates, LookupRange, _found,
                 LookupFlags.Uncontained | LookupFlags.Approximate);
             FreeNumbers();
+            PickRechecks(userXform);
             FindPlaces(user, userXform);
             FindItems(user, userXform, spot, kindsChanged);
         }
@@ -375,20 +375,50 @@ public sealed partial class WGWithinReachSystem : SharedWGWithinReachSystem
         }
     }
 
-    /// <summary>Whether something is in sight and reach. While neither it nor the player moves, the last answer is kept.</summary>
-    private bool InReach(EntityUid user, TransformComponent userXform, EntityUid uid, TransformComponent xform)
+    /// <summary>
+    /// Picks the answers about reach that are renewed this time. The oldest come first, so that each has its turn however
+    /// large the pile is and however fast the others run out.
+    /// </summary>
+    private void PickRechecks(TransformComponent userXform)
+    {
+        _stale.Clear();
+        foreach (var uid in _found)
+        {
+            if (_checks.TryGetValue(uid, out var check) && !Holds(check, userXform, Transform(uid)))
+                _stale.Add(check);
+        }
+
+        if (_stale.Count > MaxRechecks)
+            _stale.Sort((a, b) => a.CheckedIn.CompareTo(b.CheckedIn));
+
+        for (var i = 0; i < _stale.Count && i < MaxRechecks; i++)
+        {
+            _stale[i].Turn = _pass;
+        }
+    }
+
+    /// <summary>Whether an answer is still new, and neither the thing nor the player moved since.</summary>
+    private bool Holds(WGReachCheck check, TransformComponent userXform, TransformComponent xform)
     {
         const float moved = 0.05f * 0.05f;
-        var now = _timing.RealTime;
+        return check.Until > _timing.RealTime && check.Parent == xform.ParentUid && check.UserParent == userXform.ParentUid &&
+               Vector2.DistanceSquared(check.Position, xform.LocalPosition) < moved &&
+               Vector2.DistanceSquared(check.UserPosition, userXform.LocalPosition) < moved;
+    }
+
+    /// <summary>
+    /// Whether something is in sight and reach. The last answer is kept until <see cref="PickRechecks"/> gives it a turn, but
+    /// what is hidden by now is gone at once.
+    /// </summary>
+    private bool InReach(EntityUid user, TransformComponent userXform, EntityUid uid, TransformComponent xform)
+    {
+        if (IsHidden(user, uid))
+            return false;
+
         if (_checks.TryGetValue(uid, out var check))
         {
             check.Seen = _pass;
-            if (check.Until > now && check.Parent == xform.ParentUid && check.UserParent == userXform.ParentUid &&
-                Vector2.DistanceSquared(check.Position, xform.LocalPosition) < moved &&
-                Vector2.DistanceSquared(check.UserPosition, userXform.LocalPosition) < moved)
-                return check.Reachable;
-
-            if (++_rechecks > MaxRechecks)
+            if (check.Turn != _pass)
                 return check.Reachable;
         }
         else
@@ -401,7 +431,8 @@ public sealed partial class WGWithinReachSystem : SharedWGWithinReachSystem
         check.UserParent = userXform.ParentUid;
         check.Position = xform.LocalPosition;
         check.UserPosition = userXform.LocalPosition;
-        check.Until = now + CheckAgain * (0.75 + uid.Id % 8 / 16.0);
+        check.CheckedIn = _pass;
+        check.Until = _timing.RealTime + CheckAgain * (0.75 + uid.Id % 8 / 16.0);
         return check.Reachable;
     }
 

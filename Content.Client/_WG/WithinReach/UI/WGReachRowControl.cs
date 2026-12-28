@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Shared._WG.WithinReach;
 using Content.Shared.Input;
 using Robust.Client.Input;
 using Robust.Client.UserInterface;
@@ -130,7 +131,8 @@ public sealed partial class WGReachRowControl : ContainerButton
         {
             _all.Visible = several;
             _all.Disabled = send == null;
-            _all.ToolTip = Loc.GetString("wg-within-reach-row-all-tooltip", ("count", row.Items.Count));
+            _all.ToolTip = Loc.GetString("wg-within-reach-row-all-tooltip",
+                ("count", Math.Min(row.Items.Count, WGReachRequestEvent.MaxRun)));
             if (_all.Text != count)
                 _all.Text = count;
             return;

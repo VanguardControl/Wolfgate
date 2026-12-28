@@ -29,19 +29,27 @@ public sealed class WGReachRequestEvent : EntityEventArgs
     /// <summary>The most items one request may name.</summary>
     public const int MaxItems = 300;
 
+    /// <summary>The most items one run takes. What is over <see cref="MaxItems"/> comes in more requests, right after the first.</summary>
+    public const int MaxRun = 900;
+
     public readonly WGReachAction Action;
     public readonly List<NetEntity> Items;
     public readonly NetEntity? Target;
     public readonly string? Hand;
     public readonly NetCoordinates? At;
 
-    public WGReachRequestEvent(WGReachAction action, List<NetEntity> items, NetEntity? target = null, string? hand = null, NetCoordinates? at = null)
+    /// <summary>Whether the items go on the end of the run that is on, and start none of their own.</summary>
+    public readonly bool More;
+
+    public WGReachRequestEvent(WGReachAction action, List<NetEntity> items, NetEntity? target = null, string? hand = null, NetCoordinates? at = null,
+        bool more = false)
     {
         Action = action;
         Items = items;
         Target = target;
         Hand = hand;
         At = at;
+        More = more;
     }
 }
 

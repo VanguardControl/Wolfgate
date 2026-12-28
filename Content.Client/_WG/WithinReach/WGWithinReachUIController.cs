@@ -17,6 +17,7 @@ using Content.Shared.Interaction;
 using Content.Shared.Inventory;
 using Content.Shared.Item;
 using Content.Shared.Storage;
+using Content.Shared.Verbs;
 using JetBrains.Annotations;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
@@ -78,6 +79,9 @@ public sealed partial class WGWithinReachUIController : UIController, IOnStateEn
     public WGWithinReachWindow? Window { get; private set; }
     public bool IsOpen => Window is { IsOpen: true };
     public WGReachRows Rows => _rows;
+
+    /// <summary>The people and furniture at the spot, each with a button on top.</summary>
+    public IReadOnlyList<EntityUid> Others => _others;
 
     public override void Initialize()
     {
@@ -350,7 +354,7 @@ public sealed partial class WGWithinReachUIController : UIController, IOnStateEn
         _rows.Update(_reach.Things, _place, _kind, _search, hold);
         FindTargets(user);
 
-        _others.RemoveAll(uid => EntityManager.Deleted(uid));
+        _others.RemoveAll(uid => !StillShows(user, uid));
         window.SetOthers(_others, EntityManager);
         window.SetCount(_reach.Total);
         window.SetView(ShowsTiles());
@@ -358,6 +362,25 @@ public sealed partial class WGWithinReachUIController : UIController, IOnStateEn
         window.SetTargets(_targets, _target);
         ShowRows(window);
         ShowFoot(window, user);
+    }
+
+    /// <summary>
+    /// Whether somebody or something at the spot keeps its button: not once it is hidden or put away, nor out of view, as the
+    /// right-click list has it.
+    /// </summary>
+    private bool StillShows(EntityUid user, EntityUid uid)
+    {
+        if (EntityManager.Deleted(uid) || _reach.IsHidden(user, uid) ||
+            (EntityManager.GetComponent<MetaDataComponent>(uid).Flags & MetaDataFlags.InContainer) != 0)
+            return false;
+
+        var at = _transform.GetMapCoordinates(uid);
+        if ((_verbs.WgMenuVisibility(user, at) & MenuVisibility.NoFov) != 0 || _examine.CanExamine(user, uid))
+            return true;
+
+        // Something large can be in view where it was clicked and not at its middle.
+        return _spot is { } spot && EntityManager.GetComponent<TransformComponent>(uid).Anchored &&
+               _examine.CanExamine(user, _transform.ToMapCoordinates(spot), other => other == user || other == uid, uid);
     }
 
     /// <summary>The column: the spot and everything first, then each place. One that went out of reach is left.</summary>
@@ -477,7 +500,8 @@ public sealed partial class WGWithinReachUIController : UIController, IOnStateEn
         var busy = IsBusy(user);
         var count = _place.Kind == WGReachPlaceKind.Closed ? 0 : _rows.Count;
         var send = busy ? Loc.GetString("wg-within-reach-busy")
-            : Loc.GetString(_place.Kind == WGReachPlaceKind.Bag ? "wg-within-reach-put-these" : "wg-within-reach-take-these", ("count", count));
+            : Loc.GetString(_place.Kind == WGReachPlaceKind.Bag ? "wg-within-reach-put-these" : "wg-within-reach-take-these",
+                ("count", Math.Min(count, WGReachRequestEvent.MaxRun)));
         window.SetFoot(room, send, !busy && count > 0 && _target != null, FindBelt(user) != null, !busy && _reach.Total > 0);
     }
 
@@ -579,16 +603,26 @@ public sealed partial class WGWithinReachUIController : UIController, IOnStateEn
     private void Request(WGReachAction action, IEnumerable<EntityUid> items, EntityUid? target = null, string? hand = null,
         EntityCoordinates? at = null)
     {
+        // The server starts no run while one is on, and then the rest has nothing to follow.
+        const int part = WGReachRequestEvent.MaxItems;
+        var most = action is WGReachAction.Store or WGReachAction.Place && _player.LocalEntity is { } user && !IsBusy(user)
+            ? WGReachRequestEvent.MaxRun
+            : part;
         var sent = items
             .Where(uid => !EntityManager.Deleted(uid) && !EntityManager.IsClientSide(uid))
-            .Take(WGReachRequestEvent.MaxItems)
+            .Take(most)
             .Select(uid => EntityManager.GetNetEntity(uid))
             .ToList();
         if (sent.Count == 0 && action != WGReachAction.Open || target is { } to && EntityManager.Deleted(to))
             return;
 
-        EntityManager.RaisePredictiveEvent(new WGReachRequestEvent(action, sent, EntityManager.GetNetEntity(target), hand,
+        var where = EntityManager.GetNetEntity(target);
+        EntityManager.RaisePredictiveEvent(new WGReachRequestEvent(action, sent.Take(part).ToList(), where, hand,
             EntityManager.GetNetCoordinates(at)));
+        for (var i = part; i < sent.Count; i += part)
+        {
+            EntityManager.RaisePredictiveEvent(new WGReachRequestEvent(action, sent.Skip(i).Take(part).ToList(), where, more: true));
+        }
 
         // Looked at again soon, but not now: what was just taken moves with the next tick.
         _wait = MathF.Min(_wait, 0.1f);

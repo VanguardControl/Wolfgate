@@ -64,10 +64,13 @@ public sealed partial class WGWithinReachUIController
 
         _highlight.Color = Accent();
         _highlight.Targets.Clear();
+        if (_player.LocalEntity is not { } user)
+            return;
+
         foreach (var uid in items)
         {
-            // Something in a bag isn't in the room to be shown.
-            if (!EntityManager.Deleted(uid) && _reach.IsPlaced(uid))
+            // Something in a bag isn't in the room to be shown. What was hidden since the last refresh mustn't be.
+            if (!EntityManager.Deleted(uid) && _reach.IsPlaced(uid) && !_reach.IsHidden(user, uid))
                 _highlight.Targets.Add(uid);
         }
     }

@@ -44,10 +44,11 @@ public abstract partial class SharedWGWithinReachSystem
 
     /// <summary>
     /// What of these items goes into a belt, in this order: one for each use that nothing in the belt has yet, and then the
-    /// others, unless one of each will do for the belt.
+    /// others, unless one of each will do for the belt. One that the player can't take doesn't stand for its use.
     /// </summary>
-    protected List<EntityUid> PickForBelt(EntityUid belt, List<EntityUid> items)
+    protected List<EntityUid> PickForBelt(EntityUid user, EntityUid belt, List<EntityUid> items)
     {
+        var missed = 0;
         var first = new List<EntityUid>();
         var more = new List<EntityUid>();
         var uses = new HashSet<string>();
@@ -61,10 +62,20 @@ public abstract partial class SharedWGWithinReachSystem
             if (TerminatingOrDeleted(item) || !BelongsIn(belt, item) || !Storage.CanInsert(belt, item, out _))
                 continue;
 
-            if (uses.Add(_itemKinds.UseOf(item)))
-                first.Add(item);
-            else
+            var use = _itemKinds.UseOf(item);
+            if (uses.Contains(use))
+            {
                 more.Add(item);
+                continue;
+            }
+
+            if (CanTake(user, item))
+            {
+                uses.Add(use);
+                first.Add(item);
+            }
+            else if (++missed >= MaxLooks)
+                break;
         }
 
         if (FillsUp(belt))
