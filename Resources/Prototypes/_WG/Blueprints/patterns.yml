@@ -1,31 +1,5 @@
-# Starter patterns: rare items no lathe otherwise prints. The catalogue in Docs/_WG/Blueprints/DESIGN.md replaces them.
-
-- type: wgBlueprintPattern
-  id: WGPatternOmnitool
-  name: wg-pattern-omnitool
-  description: wg-pattern-omnitool-desc
-  tier: 1
-  icon: Omnitool
-  recipes:
-  - WGPatternOmnitool
-
-- type: wgBlueprintPattern
-  id: WGPatternJetpackBlack
-  name: wg-pattern-jetpack-black
-  description: wg-pattern-jetpack-black-desc
-  tier: 1
-  icon: JetpackBlack
-  recipes:
-  - WGPatternJetpackBlack
-
-- type: wgBlueprintPattern
-  id: WGPatternThermalGlasses
-  name: wg-pattern-thermal-glasses
-  description: wg-pattern-thermal-glasses-desc
-  tier: 2
-  icon: ClothingEyesGlassesThermal
-  recipes:
-  - WGPatternThermalGlasses
+# Relics: items nothing else in the game hands out. A pattern stays off this list if its item is sold, looted, issued with
+# a job or mapped where players can take it, is antagonist kit, or breaks hulls. Docs/_WG/Blueprints/DESIGN.md has the rules.
 
 - type: wgBlueprintPattern
   id: WGPatternHandTeleporter
@@ -40,12 +14,8 @@
 - type: latheRecipePack
   id: WGBlueprintPatterns
   recipes:
-  - WGPatternOmnitool
-  - WGPatternJetpackBlack
-  - WGPatternThermalGlasses
   - WGPatternHandTeleporter
   - WGPatternAdminGlasses
-  - WGPatternArmoredHardhat
   - WGPatternKnockbackStick
   - WGPatternClockworkShield
   - WGPatternRadBarrier
@@ -56,24 +26,17 @@
   - WGPatternIroncladHelmet
   - WGPatternPirateCaptainHardsuit
   - WGPatternMirrorShield
-  - WGPatternHotPotato
   - WGPatternLaserLmg
   - WGPatternLaserLmgBattery
   - WGPatternCovertArmor
-  - WGPatternBehonkerEye
-  - WGPatternWetFloorMine
   - WGPatternExperimentalRcd
-  - WGPatternHypereutacticBlade
   - WGPatternMinigun
-  - WGPatternRocketSalvo
-  - WGPatternPowerSink
   - WGPatternHealingStaff
+  - WGPatternBurstPistol
+  - WGPatternEmpWard
   - WGPatternCellRevolver
   - WGPatternCellRevolverCell
   - WGPatternCenturyTacsuit
-  - WGPatternArmoredEva
-  - WGPatternBreachingAnchor
-  - WGPatternMiningPulsar
   - WGPatternCellSmg
   - WGPatternCellSmgCell
   - WGPatternCellSniper
@@ -82,9 +45,6 @@
   - WGPatternOverchargedCellsRevolver
   - WGPatternOverchargedCellsSmg
   - WGPatternOverchargedCellsSniper
-  - WGPatternMantisBladesLeft
-  - WGPatternMantisBladesRight
-  - WGPatternSandevistan
   - WGPatternCenturionTacsuit
   - WGPatternDirectorSuit
   - WGPatternElitePirateSuit
@@ -92,47 +52,12 @@
   - WGPatternEmpAmmoAcp45
   - WGPatternEmpAmmoPistol57
   - WGPatternRapidHypo
-  - WGPatternBorgArmsModule
-  - WGPatternHeavyPulseCannon
   - WGPatternXrayCellsRevolver
   - WGPatternXrayCellsSmg
   - WGPatternXrayCellsSniper
   - WGPatternPulseCellsRevolver
   - WGPatternPulseCellsSmg
   - WGPatternPulseCellsSniper
-
-- type: latheRecipe
-  id: WGPatternOmnitool
-  result: Omnitool
-  categories:
-  - WGPatterns
-  completetime: 6
-  materials:
-    Steel: 1500
-    Plastic: 500
-    Gold: 200
-
-- type: latheRecipe
-  id: WGPatternJetpackBlack
-  result: JetpackBlack
-  categories:
-  - WGPatterns
-  completetime: 8
-  materials:
-    Steel: 3000
-    Plasteel: 1000
-
-- type: latheRecipe
-  id: WGPatternThermalGlasses
-  result: ClothingEyesGlassesThermal
-  categories:
-  - WGPatterns
-  completetime: 10
-  materials:
-    Glass: 800
-    Silver: 400
-    Gold: 400
-    Uranium: 200
 
 - type: latheRecipe
   id: WGPatternHandTeleporter
@@ -151,8 +76,6 @@
   id: WGPatterns
   name: lathe-category-wg-patterns
 
-# Recovered from the sector's dead ends: items nothing else hands out.
-
 # Tier 1
 
 - type: wgBlueprintPattern
@@ -163,15 +86,6 @@
   icon: ClothingEyesGlassesCommand
   recipes:
   - WGPatternAdminGlasses
-
-- type: wgBlueprintPattern
-  id: WGPatternArmoredHardhat
-  name: wg-pattern-armored-hardhat
-  description: wg-pattern-armored-hardhat-desc
-  tier: 1
-  icon: ClothingHeadHatHardhatArmored
-  recipes:
-  - WGPatternArmoredHardhat
 
 - type: wgBlueprintPattern
   id: WGPatternKnockbackStick
@@ -238,33 +152,24 @@
   - WGPatternCenturyTacsuit
 
 - type: wgBlueprintPattern
-  id: WGPatternArmoredEva
-  name: wg-pattern-armored-eva
-  description: wg-pattern-armored-eva-desc
+  id: WGPatternBurstPistol
+  name: wg-pattern-burst-pistol
+  description: wg-pattern-burst-pistol-desc
   tier: 1
-  icon: ClothingOuterHardsuitUNSAArmoredEva
+  icon: WeaponPistolCCTCGalactica
   recipes:
-  - WGPatternArmoredEva
-
-- type: wgBlueprintPattern
-  id: WGPatternBreachingAnchor
-  name: wg-pattern-breaching-anchor
-  description: wg-pattern-breaching-anchor-desc
-  tier: 1
-  icon: PirateBreachingAnchor
-  recipes:
-  - WGPatternBreachingAnchor
-
-- type: wgBlueprintPattern
-  id: WGPatternMiningPulsar
-  name: wg-pattern-mining-pulsar
-  description: wg-pattern-mining-pulsar-desc
-  tier: 1
-  icon: M25Flatpack
-  recipes:
-  - WGPatternMiningPulsar
+  - WGPatternBurstPistol
 
 # Tier 2
+
+- type: wgBlueprintPattern
+  id: WGPatternEmpWard
+  name: wg-pattern-emp-ward
+  description: wg-pattern-emp-ward-desc
+  tier: 2
+  icon: ModsuitModuleEmpShieldAdvanced
+  recipes:
+  - WGPatternEmpWard
 
 - type: wgBlueprintPattern
   id: WGPatternMultiversalHud
@@ -304,15 +209,6 @@
   - WGPatternMirrorShield
 
 - type: wgBlueprintPattern
-  id: WGPatternHotPotato
-  name: wg-pattern-hot-potato
-  description: wg-pattern-hot-potato-desc
-  tier: 2
-  icon: HotPotato
-  recipes:
-  - WGPatternHotPotato
-
-- type: wgBlueprintPattern
   id: WGPatternLaserLmg
   name: wg-pattern-laser-lmg
   description: wg-pattern-laser-lmg-desc
@@ -332,24 +228,6 @@
   icon: ClothingOuterArmourInvisible
   recipes:
   - WGPatternCovertArmor
-
-- type: wgBlueprintPattern
-  id: WGPatternBehonkerEye
-  name: wg-pattern-behonker-eye
-  description: wg-pattern-behonker-eye-desc
-  tier: 2
-  icon: WeaponBehonkerLaser
-  recipes:
-  - WGPatternBehonkerEye
-
-- type: wgBlueprintPattern
-  id: WGPatternWetFloorMine
-  name: wg-pattern-wet-floor-mine
-  description: wg-pattern-wet-floor-mine-desc
-  tier: 2
-  icon: WetFloorSignMineExplosive
-  recipes:
-  - WGPatternWetFloorMine
 
 - type: wgBlueprintPattern
   id: WGPatternCellSmg
@@ -390,25 +268,6 @@
   - WGPatternOverchargedCellsRevolver
   - WGPatternOverchargedCellsSmg
   - WGPatternOverchargedCellsSniper
-
-- type: wgBlueprintPattern
-  id: WGPatternMantisBlades
-  name: wg-pattern-mantis-blades
-  description: wg-pattern-mantis-blades-desc
-  tier: 2
-  icon: AutosurgeonLeftMantisBlade
-  recipes:
-  - WGPatternMantisBladesLeft
-  - WGPatternMantisBladesRight
-
-- type: wgBlueprintPattern
-  id: WGPatternSandevistan
-  name: wg-pattern-sandevistan
-  description: wg-pattern-sandevistan-desc
-  tier: 2
-  icon: AutosurgeonSandevistan
-  recipes:
-  - WGPatternSandevistan
 
 - type: wgBlueprintPattern
   id: WGPatternCenturionTacsuit
@@ -457,15 +316,6 @@
   recipes:
   - WGPatternRapidHypo
 
-- type: wgBlueprintPattern
-  id: WGPatternBorgArmsModule
-  name: wg-pattern-borg-arms-module
-  description: wg-pattern-borg-arms-module-desc
-  tier: 2
-  icon: BorgModuleAdvancedWeapon
-  recipes:
-  - WGPatternBorgArmsModule
-
 # Tier 3
 
 - type: wgBlueprintPattern
@@ -478,15 +328,6 @@
   - WGPatternExperimentalRcd
 
 - type: wgBlueprintPattern
-  id: WGPatternHypereutacticBlade
-  name: wg-pattern-hypereutactic-blade
-  description: wg-pattern-hypereutactic-blade-desc
-  tier: 3
-  icon: HyperEutacticBlade
-  recipes:
-  - WGPatternHypereutacticBlade
-
-- type: wgBlueprintPattern
   id: WGPatternMinigun
   name: wg-pattern-minigun
   description: wg-pattern-minigun-desc
@@ -496,24 +337,6 @@
   - WGPatternMinigun
 
 - type: wgBlueprintPattern
-  id: WGPatternRocketSalvo
-  name: wg-pattern-rocket-salvo
-  description: wg-pattern-rocket-salvo-desc
-  tier: 3
-  icon: WeaponLauncherMultipleRocket
-  recipes:
-  - WGPatternRocketSalvo
-
-- type: wgBlueprintPattern
-  id: WGPatternPowerSink
-  name: wg-pattern-power-sink
-  description: wg-pattern-power-sink-desc
-  tier: 3
-  icon: PowerSink
-  recipes:
-  - WGPatternPowerSink
-
-- type: wgBlueprintPattern
   id: WGPatternHealingStaff
   name: wg-pattern-healing-staff
   description: wg-pattern-healing-staff-desc
@@ -521,15 +344,6 @@
   icon: WeaponStaffHealing
   recipes:
   - WGPatternHealingStaff
-
-- type: wgBlueprintPattern
-  id: WGPatternHeavyPulseCannon
-  name: wg-pattern-heavy-pulse-cannon
-  description: wg-pattern-heavy-pulse-cannon-desc
-  tier: 3
-  icon: WeaponHeavyPulseCannon
-  recipes:
-  - WGPatternHeavyPulseCannon
 
 - type: wgBlueprintPattern
   id: WGPatternXrayCells
@@ -566,17 +380,6 @@
     Plastic: 600
     Steel: 500
     Silver: 300
-
-- type: latheRecipe
-  id: WGPatternArmoredHardhat
-  result: ClothingHeadHatHardhatArmored
-  categories:
-  - WGPatterns
-  completetime: 6
-  materials:
-    Steel: 1500
-    Plasteel: 500
-    Plastic: 500
 
 - type: latheRecipe
   id: WGPatternKnockbackStick
@@ -699,19 +502,6 @@
     Gold: 500
 
 - type: latheRecipe
-  id: WGPatternHotPotato
-  result: HotPotato
-  categories:
-  - WGPatterns
-  completetime: 10
-  materials:
-    Steel: 2500
-    Plastic: 1000
-    Uranium: 800
-    Gold: 400
-    Silver: 400
-
-- type: latheRecipe
   id: WGPatternLaserLmg
   result: ClothingBackpackLMGBattery
   categories:
@@ -750,32 +540,6 @@
     Silver: 1000
     Bluespace: 500
 
-- type: latheRecipe
-  id: WGPatternBehonkerEye
-  result: WeaponBehonkerLaser
-  categories:
-  - WGPatterns
-  completetime: 12
-  materials:
-    Glass: 1500
-    Steel: 1500
-    Gold: 1000
-    Silver: 800
-    Uranium: 500
-    Bananium: 500
-
-- type: latheRecipe
-  id: WGPatternWetFloorMine
-  result: WetFloorSignMineExplosive
-  categories:
-  - WGPatterns
-  completetime: 10
-  materials:
-    Steel: 2000
-    Plastic: 2000
-    Uranium: 600
-    Silver: 400
-
 # --- Tier III: Forgotten ---
 
 - type: latheRecipe
@@ -793,20 +557,6 @@
     WGExoticMatter: 400
 
 - type: latheRecipe
-  id: WGPatternHypereutacticBlade
-  result: HyperEutacticBlade
-  categories:
-  - WGPatterns
-  completetime: 20
-  materials:
-    Plasteel: 3000
-    Silver: 1500
-    Gold: 1500
-    Diamond: 1500
-    Uranium: 1000
-    WGExoticMatter: 500
-
-- type: latheRecipe
   id: WGPatternMinigun
   result: WeaponMinigun
   categories:
@@ -818,33 +568,6 @@
     Gold: 800
     Diamond: 500
     WGExoticMatter: 400
-
-- type: latheRecipe
-  id: WGPatternRocketSalvo
-  result: WeaponLauncherMultipleRocket
-  categories:
-  - WGPatterns
-  completetime: 22
-  materials:
-    Steel: 5000
-    Plasteel: 2500
-    Gold: 800
-    Diamond: 500
-    WGExoticMatter: 400
-
-- type: latheRecipe
-  id: WGPatternPowerSink
-  result: PowerSink
-  categories:
-  - WGPatterns
-  completetime: 20
-  materials:
-    Steel: 4000
-    Plasteel: 2000
-    Gold: 1500
-    Uranium: 1000
-    Diamond: 500
-    WGExoticMatter: 500
 
 - type: latheRecipe
   id: WGPatternHealingStaff
@@ -895,40 +618,6 @@
     Plasteel: 800
     Plastic: 600
     Cloth: 300
-
-- type: latheRecipe
-  id: WGPatternArmoredEva
-  result: ClothingOuterHardsuitUNSAArmoredEva
-  categories:
-  - WGPatterns
-  completetime: 10
-  materials:
-    Steel: 1000
-    Plasteel: 600
-    Plastic: 1200
-    Cloth: 400
-
-- type: latheRecipe
-  id: WGPatternBreachingAnchor
-  result: PirateBreachingAnchor
-  categories:
-  - WGPatterns
-  completetime: 10
-  materials:
-    Steel: 2500
-    Plasteel: 500
-
-- type: latheRecipe
-  id: WGPatternMiningPulsar
-  result: M25Flatpack
-  categories:
-  - WGPatterns
-  completetime: 10
-  materials:
-    Steel: 2500
-    Glass: 500
-    Plasteel: 500
-    Silver: 300
 
 - type: latheRecipe
   id: WGPatternCellSmg
@@ -1037,46 +726,6 @@
     Uranium: 300
 
 - type: latheRecipe
-  id: WGPatternMantisBladesLeft
-  result: AutosurgeonLeftMantisBlade
-  categories:
-  - WGPatterns
-  completetime: 12
-  materials:
-    Steel: 2500
-    Plasteel: 1500
-    Plastic: 500
-    Silver: 1000
-    Gold: 800
-
-- type: latheRecipe
-  id: WGPatternMantisBladesRight
-  result: AutosurgeonRightMantisBlade
-  categories:
-  - WGPatterns
-  completetime: 12
-  materials:
-    Steel: 2500
-    Plasteel: 1500
-    Plastic: 500
-    Silver: 1000
-    Gold: 800
-
-- type: latheRecipe
-  id: WGPatternSandevistan
-  result: AutosurgeonSandevistan
-  categories:
-  - WGPatterns
-  completetime: 14
-  materials:
-    Steel: 2000
-    Plasteel: 1000
-    Silver: 1500
-    Gold: 1500
-    Uranium: 800
-    Bluespace: 500
-
-- type: latheRecipe
   id: WGPatternCenturionTacsuit
   result: ClothingOuterHardsuitCCTCMediumPremium
   categories:
@@ -1168,36 +817,6 @@
     Silver: 800
     Gold: 600
     Bluespace: 400
-
-- type: latheRecipe
-  id: WGPatternBorgArmsModule
-  result: BorgModuleAdvancedWeapon
-  categories:
-  - WGPatterns
-  completetime: 12
-  materials:
-    Steel: 1500
-    Glass: 1000
-    Plastic: 500
-    Plasteel: 1000
-    Silver: 1000
-    Gold: 1000
-
-- type: latheRecipe
-  id: WGPatternHeavyPulseCannon
-  result: WeaponHeavyPulseCannon
-  categories:
-  - WGPatterns
-  completetime: 24
-  materials:
-    Steel: 4000
-    Plasteel: 3000
-    Silver: 1500
-    Gold: 1500
-    Uranium: 1000
-    Diamond: 800
-    Bluespace: 500
-    WGExoticMatter: 400
 
 - type: latheRecipe
   id: WGPatternXrayCellsRevolver
@@ -1294,3 +913,29 @@
     Diamond: 500
     Bluespace: 400
     WGExoticMatter: 300
+
+- type: latheRecipe
+  id: WGPatternBurstPistol
+  result: WeaponPistolCCTCGalactica
+  categories:
+  - WGPatterns
+  completetime: 10
+  materials:
+    Steel: 1500
+    Plasteel: 300
+    Plastic: 400
+    Silver: 200
+
+- type: latheRecipe
+  id: WGPatternEmpWard
+  result: ModsuitModuleEmpShieldAdvanced
+  categories:
+  - WGPatterns
+  completetime: 12
+  materials:
+    Steel: 1000
+    Glass: 800
+    Plastic: 500
+    Silver: 800
+    Gold: 800
+    Uranium: 300

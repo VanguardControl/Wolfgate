@@ -1,3 +1,4 @@
+using Content.Shared._WG.Blueprints;
 using Content.Shared._WG.SafetyDepositBox.Components;
 using Content.Shared.Chemistry.Components.SolutionManager;
 using Content.Shared.Chemistry.EntitySystems;
@@ -54,7 +55,8 @@ public sealed partial class SafetyDepositAllowListSystem : EntitySystem
     /// </summary>
     public bool Accepts(Entity<SafetyDepositAllowListComponent> box, EntityUid item)
     {
-        if (IsRefused(box, item) || IsTooBig(box, item))
+        // What a relic pattern prints (Blueprints) lasts for its round.
+        if (IsRefused(box, item) || IsTooBig(box, item) || HasComp<WGRelicPrintComponent>(item))
             return false;
 
         if (_whitelist.IsWhitelistPass(box.Comp.Restricted, item) && !IsAllowed(box, item, out _))
@@ -342,7 +344,7 @@ public sealed partial class SafetyDepositAllowListSystem : EntitySystem
     private bool Keeps(Entity<StorageComponent, SafetyDepositAllowListComponent?> box, EntityUid item, Tally tally,
         Dictionary<EntityUid, int>? over)
     {
-        if (_whitelist.IsBlacklistPass(box.Comp1.Blacklist, item))
+        if (_whitelist.IsBlacklistPass(box.Comp1.Blacklist, item) || HasComp<WGRelicPrintComponent>(item))
             return false;
 
         if (box.Comp2 is not { } allowList)
