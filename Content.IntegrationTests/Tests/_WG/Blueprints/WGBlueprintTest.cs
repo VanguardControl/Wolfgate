@@ -54,7 +54,7 @@ public sealed class WGBlueprintTest
             {
                 var site = new WGPlanetPoiSite
                 {
-                    Name = "wg-blueprint-locator-title",
+                    Name = "wg-poi-asclepiu-research",
                     Bounds = new Box2i(left, 0, left + 6, 6),
                     Difficulty = rating,
                     Signal = EntityUid.Invalid,
@@ -64,7 +64,6 @@ public sealed class WGBlueprintTest
                 for (var y = 0; y < 6; y++)
                 {
                     maps.SetTile(ground.Owner, ground.Comp, new Vector2i(x, y), floor);
-                    site.Tiles.Add(new Vector2i(x, y));
                 }
 
                 record.Sites.Add(site);
@@ -76,16 +75,16 @@ public sealed class WGBlueprintTest
                 var start = 40 + i * 10;
                 var site = new WGPlanetPoiSite
                 {
-                    Name = "wg-blueprint-locator-title",
+                    Name = "wg-poi-asclepiu-research",
                     Bounds = new Box2i(start, 0, start + 6, 6),
                     Difficulty = DifficultyRating.Moderate,
                     Signal = EntityUid.Invalid,
                     City = i == 0,
                     Expeditions = i != 1,
                     Cleared = i == 2,
+                    ClearedAt = server.Timing.CurTime,
                 };
                 maps.SetTile(ground.Owner, ground.Comp, new Vector2i(start, 0), floor);
-                site.Tiles.Add(new Vector2i(start, 0));
                 record.Sites.Add(site);
             }
 

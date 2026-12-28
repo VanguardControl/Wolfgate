@@ -11,11 +11,14 @@ using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._WG.FactionBalance;
 
-/// <summary>Checks that every faction station's research earns the same on its own, and that nothing claims points it can't pay.</summary>
+/// <summary>
+/// Checks that every faction station's data farm is linked, powered and worth the same, and that nothing claims points it
+/// can't pay. The farms earn nothing while passive points are off (Blueprints); there they speed up decoding.
+/// </summary>
 [TestFixture]
 public sealed class FactionResearchTest
 {
-    /// <summary>What a faction station's own data farm pays a second.</summary>
+    /// <summary>What a faction station's own data farm pays a second with passive points on.</summary>
     private const int StationPointsPerSecond = 35;
 
     [TestCase("HeliosFortress")]
@@ -56,9 +59,12 @@ public sealed class FactionResearchTest
                     continue;
 
                 servers++;
-                Assert.That(research.GetPointsPerSecond(uid, comp), Is.EqualTo(StationPointsPerSecond),
-                    $"{entities.ToPrettyString(uid)} on {poi} earns a different rate from the other factions.");
-                Assert.That(comp.Points, Is.Positive, $"{entities.ToPrettyString(uid)} on {poi} has banked nothing.");
+                Assert.That(comp.Points, Is.Zero, $"{entities.ToPrettyString(uid)} on {poi} banked points with nobody doing science.");
+                research.WGPassivePoints = true;
+                var rate = research.GetPointsPerSecond(uid, comp);
+                research.WGPassivePoints = false;
+                Assert.That(rate, Is.EqualTo(StationPointsPerSecond),
+                    $"{entities.ToPrettyString(uid)} on {poi} has a different data farm from the other factions.");
             }
 
             Assert.That(servers, Is.EqualTo(1), $"{poi} should have one research server.");
