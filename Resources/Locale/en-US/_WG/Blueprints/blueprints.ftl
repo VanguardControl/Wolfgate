@@ -190,6 +190,8 @@ wg-codex-state-foreign = This server can't use it.
 wg-codex-generic-unlock = • {$text}
 wg-codex-pattern-hunting = {$name} (Being Hunted)
 
+guide-entry-wg-pattern-hunting = Pattern Hunting
+
 ## Items
 
 ent-WGBlueprintShard = pattern shard

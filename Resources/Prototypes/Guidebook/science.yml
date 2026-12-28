@@ -4,9 +4,10 @@
   autoLink: false # WOLFGATE(Guidebook): an everyday word, so mentions of it don't link here
   # WOLFGATE(Blueprints) START: science is pattern hunting now
   # text: "/ServerInfo/Guidebook/Science/Science.md"
-  text: "/ServerInfo/_WG/Blueprints/Science.xml"
+  text: "/ServerInfo/_WG/Blueprints/Science.md"
   # WOLFGATE END
   children:
+  - WGPatternHunting # WOLFGATE(Blueprints): how a hunt works, step by step
   - Technologies
   - AnomalousResearch
   - Xenoarchaeology
@@ -19,7 +20,7 @@
   name: guide-entry-technologies
   # WOLFGATE(Blueprints) START: technology is hunted, not bought
   # text: "/ServerInfo/Guidebook/Science/Technologies.md"
-  text: "/ServerInfo/_WG/Blueprints/Technologies.xml"
+  text: "/ServerInfo/_WG/Blueprints/Technologies.md"
   # WOLFGATE END
   filterEnabled: True
 
