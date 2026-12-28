@@ -633,7 +633,7 @@ public sealed partial class WGPersonalFileEditor : BoxContainer
 
     private ProtoId<WGFileSidePrototype>? Home()
     {
-        return WGFileSidePrototype.For(_character?.Company, _proto) is { } home ? new ProtoId<WGFileSidePrototype>(home.ID) : null;
+        return WGFileSidePrototype.For(_character?.Company, _proto) is { } home ? new ProtoId<WGFileSidePrototype>(home.ID) : (ProtoId<WGFileSidePrototype>?) null;
     }
 
     private WGFileBackground Background()
