@@ -276,13 +276,6 @@
   technology: AdvancedProcessing
 
 - type: wgBlueprintPattern
-  id: WGTechUniversalPlastitaniumCore
-  name: research-technology-universal-ap-plastitanium
-  tier: 1
-  icon: SheetPlasteel
-  technology: UniversalPlastitaniumCore
-
-- type: wgBlueprintPattern
   id: WGTechUniversalTorpedoAmmo
   name: research-technology-universal-asm220-ammo
   tier: 1
@@ -799,6 +792,13 @@
   technology: ViperGroupShipyardAdvanced
 
 - type: wgBlueprintPattern
+  id: WGTechWGViperGroupBoardingTube
+  name: wg-boarding-tube-tech
+  tier: 1
+  icon: WGBoardingTube
+  technology: WGViperGroupBoardingTube
+
+- type: wgBlueprintPattern
   id: WGTechViperGroupHardsuitHeavy
   name: research-technology-viper-group-heavy
   tier: 2
@@ -813,6 +813,13 @@
   technology: ViperGroupShipyardElite
 
 # WGAsf
+
+- type: wgBlueprintPattern
+  id: WGTechWGAsfCodaHardening
+  name: wg-asf-research-coda-hardening
+  tier: 1
+  icon: WGAsfSurgeBus
+  technology: WGAsfCodaHardening
 
 - type: wgBlueprintPattern
   id: WGTechWGAsfLPCLodestar
