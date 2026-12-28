@@ -63,7 +63,6 @@ public sealed class SafetyDepositAllowListTest
     [TestCase("ClothingBackpack", true, TestName = "ABackpackGoesIn")]
     [TestCase("ClothingBackpackDuffel", true, TestName = "ADuffelBagGoesIn")]
     [TestCase("PillDexalin", true, TestName = "APillGoesIn")]
-    [TestCase("ClothingHeadsetGrey", true, TestName = "AHeadsetGoesIn")]
     [TestCase("PlushieLizard", true, TestName = "APlushieGoesIn")]
     [TestCase("CapacitorStockPart", true, TestName = "ATier1StockPartGoesIn")]
     [TestCase("AdvancedCapacitorStockPart", true, TestName = "ATier2StockPartGoesIn")]
@@ -110,6 +109,9 @@ public sealed class SafetyDepositAllowListTest
     [TestCase("WGOniWarBow", true, TestName = "AnOniWarBowGoesIn")]
     [TestCase("WGOniGourd", true, TestName = "ASakeGourdGoesIn")]
     [TestCase("MobMouse", false, TestName = "AMouseStaysOut")]
+    [TestCase("ClothingHeadsetGrey", false, TestName = "AHeadsetStaysOut")]
+    [TestCase("ClothingHeadsetAltFreelancer", false, TestName = "AnOverEarHeadsetStaysOut")]
+    [TestCase("EncryptionKeyCommon", false, TestName = "AnEncryptionKeyStaysOut")]
     public async Task BoxTakes(string proto, bool takes)
     {
         await using var pair = await PoolManager.GetServerClient();

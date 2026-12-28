@@ -18,6 +18,7 @@
       - IdCard # Fuckery, abusable
       - Store # Balance
       - EncryptionKey # Balance
+      - Headset # nobody hoards the round's radios
       - SubdermalImplant # Prevent recursion
       - SafetyDepositBox # Prevent recursion
       - ShipyardVoucher # Mfw 6 T4 vouchers in one box
