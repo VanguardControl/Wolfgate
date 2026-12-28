@@ -5362,9 +5362,6 @@ entities:
     - type: Transform
       parent: 1
       pos: -6.5,4.5
-    - type: DeviceNetwork
-      deviceLists:
-      - invalid
   - uid: 550
     components:
     - type: Transform
