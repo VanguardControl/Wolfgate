@@ -20,6 +20,7 @@ public sealed class WGBlueprintLocatorBoundUserInterface : BoundUserInterface
 
         _window = this.CreateWindow<WGBlueprintLocatorWindow>();
         _window.OnLocate += patterns => SendMessage(new WGBlueprintLocateMessage(patterns));
+        _window.OnBuy += (technology, price) => SendMessage(new WGBlueprintBuyMessage(technology, price));
         _window.OnAbandon += () => SendMessage(new WGBlueprintAbandonMessage());
         _window.OnServer += () => SendMessage(new ConsoleServerSelectionMessage());
     }

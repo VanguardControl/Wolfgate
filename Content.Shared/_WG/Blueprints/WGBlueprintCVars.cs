@@ -2,7 +2,7 @@ using Robust.Shared.Configuration;
 
 namespace Content.Shared._WG.Blueprints;
 
-/// <summary>Settings for pattern hunts, which replace points research while they are on.</summary>
+/// <summary>Settings for pattern hunts and for what points buy beside them. None of them matters while hunts are off.</summary>
 [CVarDefs]
 public sealed class WGBlueprintCVars
 {
@@ -69,4 +69,44 @@ public sealed class WGBlueprintCVars
     /// <summary>Most shards fully opened artifacts give up for one ship or station in a round; 0 for none.</summary>
     public static readonly CVarDef<int> ArtifactShards =
         CVarDef.Create("wg.blueprints.artifact_shards", 3, CVar.SERVERONLY);
+
+    /// <summary>Minutes into the round when technology starts to get cheaper for everybody.</summary>
+    public static readonly CVarDef<float> PriceDropStart =
+        CVarDef.Create("wg.blueprints.price_drop_start_minutes", 60f, CVar.SERVERONLY);
+
+    /// <summary>Minutes into the round when it has got as cheap as the round makes it.</summary>
+    public static readonly CVarDef<float> PriceDropEnd =
+        CVarDef.Create("wg.blueprints.price_drop_end_minutes", 150f, CVar.SERVERONLY);
+
+    /// <summary>The share of its list price a technology costs from then on.</summary>
+    public static readonly CVarDef<float> PriceRoundLowest =
+        CVarDef.Create("wg.blueprints.price_round_lowest", 0.4f, CVar.SERVERONLY);
+
+    /// <summary>The share of its list price a technology loses for each other ship or station that has bought it this round.</summary>
+    public static readonly CVarDef<float> PriceBuyerCut =
+        CVarDef.Create("wg.blueprints.price_buyer_cut", 0.2f, CVar.SERVERONLY);
+
+    /// <summary>The lowest share of a list price other buyers bring it down to.</summary>
+    public static readonly CVarDef<float> PriceBuyersLowest =
+        CVarDef.Create("wg.blueprints.price_buyers_lowest", 0.4f, CVar.SERVERONLY);
+
+    /// <summary>The lowest share of a list price a technology ever costs, all cuts together.</summary>
+    public static readonly CVarDef<float> PriceLowest =
+        CVarDef.Create("wg.blueprints.price_lowest", 0.25f, CVar.SERVERONLY);
+
+    /// <summary>A faction with this many members online or fewer gets the whole cut for a small crew.</summary>
+    public static readonly CVarDef<int> CrewSmall =
+        CVarDef.Create("wg.blueprints.crew_small", 4, CVar.SERVERONLY);
+
+    /// <summary>A faction with this many members online or more gets none.</summary>
+    public static readonly CVarDef<int> CrewFull =
+        CVarDef.Create("wg.blueprints.crew_full", 12, CVar.SERVERONLY);
+
+    /// <summary>The share of prices and fees the smallest faction crew pays, and of guards it meets.</summary>
+    public static readonly CVarDef<float> CrewLowest =
+        CVarDef.Create("wg.blueprints.crew_lowest", 0.5f, CVar.SERVERONLY);
+
+    /// <summary>Minutes a faction's highest number of members online counts, so logging off for a moment makes nothing cheaper.</summary>
+    public static readonly CVarDef<float> CrewMinutes =
+        CVarDef.Create("wg.blueprints.crew_minutes", 30f, CVar.SERVERONLY);
 }

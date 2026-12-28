@@ -26,7 +26,7 @@
 
         <bp:WGBlueprintColumns VerticalExpand="True">
             <TabContainer Name="Tabs">
-                <!-- The Codex: the techweb, hunted node by node -->
+                <!-- The Codex: the techweb, bought or hunted node by node -->
                 <BoxContainer Name="CodexTab" Orientation="Vertical" VerticalExpand="True">
                     <PanelContainer Name="TreeContainer" VerticalExpand="True" HorizontalExpand="True">
                         <goob:ResearchesContainerPanel Name="TreePanel"
@@ -69,6 +69,9 @@
                         <RichTextLabel Name="DetailDescription"/>
                         <RichTextLabel Name="DetailState"/>
                         <Button Name="DetailToggleButton" HorizontalAlignment="Left"/>
+                        <!-- What points buy: its price, and why that is below the list price -->
+                        <RichTextLabel Name="DetailPrice" MouseFilter="Pass"/>
+                        <Button Name="BuyButton" HorizontalAlignment="Left" StyleClasses="CreatorPrimary"/>
                         <Label Name="DetailRecipesHeader" Text="{Loc 'wg-blueprint-locator-prints'}" StyleClasses="LabelKeyText" Margin="0 6 0 0"/>
                         <BoxContainer Name="DetailRecipes" Orientation="Vertical" SeparationOverride="4"/>
                         <BoxContainer Name="DetailUnlocks" Orientation="Vertical" SeparationOverride="2"/>

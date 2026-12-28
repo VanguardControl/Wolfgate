@@ -1,3 +1,4 @@
+using Content.Server._WG.Blueprints;
 using Content.Shared.Research.Components;
 using Content.Shared.Research.Prototypes;
 
@@ -5,6 +6,8 @@ namespace Content.Server.Research.Systems;
 
 public sealed partial class ResearchSystem
 {
+    [Dependency] private WGBlueprintSystem _wgBlueprints = default!;
+
     /// <summary>The recipe of the decoding array's board, known to every server while hunts are on.</summary>
     public const string WGArrayRecipe = "WGDecodingArrayCircuitboard";
 

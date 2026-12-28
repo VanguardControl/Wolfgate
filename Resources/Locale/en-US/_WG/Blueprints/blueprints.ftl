@@ -14,8 +14,8 @@ wg-blueprint-locator-status-ready = Ready to locate.
 wg-blueprint-locator-status-hunting = Hunt in progress.
 wg-blueprint-locator-status-cooldown = Recalibrating, ready in {$minutes} min.
 wg-codex-points = Research points: [bold]{$points}[/bold]. { $usable ->
-    [true] They pay for hunts before your bank does.
-   *[false] This console can't spend them, so your bank pays.
+    [true] They buy technology, and pay for hunts before your bank does.
+   *[false] This console can't spend them, so it buys nothing and your bank pays for hunts.
 }
 wg-codex-arrays = { $arrays ->
     [0] No decoding array linked. Each one narrows the search and reads shards faster.
@@ -23,11 +23,13 @@ wg-codex-arrays = { $arrays ->
    *[other] {$arrays} decoding arrays: {$squares} of 16 squares ruled out, decoding takes {$percent}% as long.
 }
 wg-codex-legend-known = Known
+wg-codex-legend-for-sale = Can Be Bought
 wg-codex-legend-huntable = Can Be Hunted
 wg-codex-legend-hunting = Being Hunted
 wg-codex-legend-locked = Needs Prerequisites
 wg-codex-discipline = {$known}/{$total}
 wg-codex-tier-line = {$discipline}, {$tier}
+wg-codex-tier-for-sale = Bought With Points
 
 wg-blueprint-locator-search = Search technologies and relics
 wg-blueprint-locator-tier-all = All
@@ -86,9 +88,24 @@ wg-blueprint-tech-desc = A piece of {$discipline} research. Its Construct unlock
 wg-codex-state-known = This server knows it.
 wg-codex-state-picked = In the request.
 wg-codex-state-hunting = Its shards are out there now. Bring them home and decode them here.
-wg-codex-state-locked = Recover {$prerequisites} first, or use a Construct of it from another crew.
+wg-codex-state-locked = Get {$prerequisites} first, or use a Construct of this one from another crew.
+wg-codex-state-for-sale = Your research points buy it now.
+wg-codex-state-sale-locked = Get {$prerequisites} first. Then research points buy it.
+wg-codex-state-too-dear = The server is {$missing} research points short.
 wg-codex-state-huntable = Add it to a request to locate its shards.
 wg-codex-state-foreign = This server can't use it.
+wg-codex-for-sale-desc = A piece of {$discipline} research that points buy. The whole node is unlocked at once.
+wg-codex-price = Price: [bold]{$price}[/bold] research points{ $cut ->
+    [true] , down from {$list}. Point here to see why.
+   *[false] .
+}
+wg-codex-cut-round = It is late in the round, so technology is cheaper for everybody.
+wg-codex-cut-buyers = { $count ->
+    [one] 1 other ship or station has bought it.
+   *[other] {$count} other ships or stations have bought it.
+}
+wg-codex-cut-crew = Your faction is short of hands: at most {$count} of its members were online lately.
+wg-codex-buy = Buy ({$price} Points)
 wg-codex-generic-unlock = • {$text}
 
 # Shown for a technology in guides, with its discipline.
@@ -112,7 +129,12 @@ wg-blueprint-locator-cooldown = The locator is still recalibrating. Try again in
 wg-blueprint-locator-unlinked = No research server is linked. Pick one under Server List.
 wg-blueprint-locator-unpowered = The console has no power to run the locator.
 wg-blueprint-locator-invalid = Pick up to {$max} unknown patterns of one kind.
-wg-blueprint-locator-prerequisites = Recover the technology's prerequisites first.
+wg-blueprint-locator-prerequisites = The server needs the technology's prerequisites first.
+wg-codex-bought = {$technology} unlocked. Print it at a linked lathe.
+wg-codex-buy-no-access = This console can't spend the server's points. It has to be aboard the server's own ship or have access set.
+wg-codex-buy-no-points = The server doesn't have enough research points.
+wg-codex-buy-invalid = Points can't buy that here.
+wg-codex-buy-dearer = The price has gone up. Look at it again before you buy.
 wg-blueprint-locator-no-funds = You can't cover the fee. { $tier ->
     [1] Research points and your bank account pay for it together.
    *[other] Research points pay only half of it, the rest has to come from your bank account.

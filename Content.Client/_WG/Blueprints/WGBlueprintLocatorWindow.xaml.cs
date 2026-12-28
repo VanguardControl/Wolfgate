@@ -30,7 +30,7 @@ namespace Content.Client._WG.Blueprints;
 
 /// <summary>
 /// The R&D console: the Codex tree of technologies, the relic patterns outside it, a detail pane for whatever is
-/// highlighted, and a bar that holds either the hunt request being built or the running hunt. Nodes and rows are built once
+/// highlighted, where points buy it if they can, and a bar that holds either the hunt request being built or the running hunt. Nodes and rows are built once
 /// for a server and only change their state after that, so a state from the server never takes a click away.
 /// </summary>
 [GenerateTypedNameReferences]
@@ -43,6 +43,7 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
     [Dependency] private IPrototypeManager _proto = default!;
 
     public event Action<List<string>>? OnLocate;
+    public event Action<string, int>? OnBuy;
     public event Action? OnAbandon;
     public event Action? OnServer;
 
@@ -52,7 +53,7 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
     private readonly WolfgateSkin _skin;
 
     /// <summary>How each state of a node looks, by colour and by icon, so neither has to be told from the other alone.</summary>
-    private readonly (ResearchAvailability State, Color Colour, string Icon, string Loc)[] _legend;
+    private readonly (NodeLook Look, ResearchAvailability State, Color Colour, string Icon, string Loc)[] _legend;
 
     private readonly SharedLatheSystem _lathe;
     private readonly SharedMaterialStorageSystem _materials;
@@ -97,10 +98,11 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
         _skin = WolfgateSkins.Get(_cfg.GetCVar(WolfgateCVars.UiStyle));
         _legend = new[]
         {
-            (ResearchAvailability.Researched, _skin.Good, "check", "wg-codex-legend-known"),
-            (ResearchAvailability.Available, _skin.Accent, "magnifying-glass", "wg-codex-legend-huntable"),
-            (ResearchAvailability.PrereqsMet, TierColour(3), "satellite-dish", "wg-codex-legend-hunting"),
-            (ResearchAvailability.Unavailable, _skin.Danger, "lock", "wg-codex-legend-locked"),
+            (NodeLook.Known, ResearchAvailability.Researched, _skin.Good, "check", "wg-codex-legend-known"),
+            (NodeLook.ForSale, ResearchAvailability.Available, _skin.Spectrum[2], "coins", "wg-codex-legend-for-sale"),
+            (NodeLook.Huntable, ResearchAvailability.Available, _skin.Accent, "magnifying-glass", "wg-codex-legend-huntable"),
+            (NodeLook.Hunting, ResearchAvailability.PrereqsMet, TierColour(3), "satellite-dish", "wg-codex-legend-hunting"),
+            (NodeLook.Locked, ResearchAvailability.Unavailable, _skin.Danger, "lock", "wg-codex-legend-locked"),
         };
         TreeContainer.PanelOverride = new StyleBoxFlat(_skin.Ink);
 
@@ -131,6 +133,11 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
         {
             if (_highlightPattern != null)
                 Toggle(_highlightPattern);
+        };
+        BuyButton.OnPressed += _ =>
+        {
+            if (PriceOf(_highlightTech) is { } price)
+                OnBuy?.Invoke(price.Id, price.Price);
         };
 
         TreePanel.OnKeyBindDown += args =>
@@ -164,7 +171,7 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
             TierFilters.AddChild(button);
         }
 
-        foreach (var (_, colour, icon, loc) in _legend)
+        foreach (var (_, _, colour, icon, loc) in _legend)
         {
             var entry = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 4 };
             entry.AddChild(new PanelContainer
@@ -204,8 +211,8 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
         if (previous == null || !previous.Known.SetEquals(state.Known) || !previous.Disciplines.SequenceEqual(state.Disciplines))
             BuildDisciplines(state);
 
-        // A new hunt, or the last one's end, is the answer to whatever was refused before.
-        if (previous != null && (previous.Hunt == null) != (state.Hunt == null))
+        // A new hunt, the last one's end or a purchase is the answer to whatever was refused before.
+        if (previous != null && ((previous.Hunt == null) != (state.Hunt == null) || previous.Known.Count != state.Known.Count))
             _refusal = null;
 
         PointsLabel.SetMessage(FormattedMessage.FromMarkupPermissive(Loc.GetString("wg-codex-points",
@@ -225,9 +232,9 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
 
         foreach (var (id, node) in _nodes)
         {
-            var availability = NodeState(state, id);
-            var look = _legend.First(entry => entry.State == availability);
-            node.WGSetState(availability, look.Colour, look.Icon);
+            var kind = LookOf(state, id);
+            var look = _legend.First(entry => entry.Look == kind);
+            node.WGSetState(look.State, look.Colour, look.Icon);
             var patternId = _techPatterns.GetValueOrDefault(id);
             node.IsSelected = id == _highlightTech || patternId != null && _selected.Contains(patternId);
         }
@@ -318,6 +325,11 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
     private WGBlueprintPatternState? PatternState(string? id)
     {
         return id == null ? null : _state?.Patterns.FirstOrDefault(p => p.Id == id);
+    }
+
+    private WGTechnologyPriceState? PriceOf(string? technology)
+    {
+        return technology == null ? null : _state?.Prices.FirstOrDefault(p => p.Id == technology);
     }
 
     private bool InHunt(string? patternId)
@@ -440,16 +452,37 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
             .Where(t => !t.Hidden && !_research.WGIsShelved(t.ID) && t.GetAllDisciplines().Any(d => state.Disciplines.Contains(d.Id)));
     }
 
-    private ResearchAvailability NodeState(WGBlueprintLocatorState state, string tech)
+    /// <summary>What a node says about its technology.</summary>
+    private enum NodeLook : byte
+    {
+        Known,
+        ForSale,
+        Huntable,
+        Hunting,
+        Locked,
+    }
+
+    private NodeLook LookOf(WGBlueprintLocatorState state, string tech)
     {
         if (state.Known.Contains(tech))
-            return ResearchAvailability.Researched;
+            return NodeLook.Known;
+
+        if (PriceOf(tech) != null)
+            return MissingFor(state, tech).Count == 0 ? NodeLook.ForSale : NodeLook.Locked;
 
         var patternId = _techPatterns.GetValueOrDefault(tech);
         if (InHunt(patternId))
-            return ResearchAvailability.PrereqsMet;
+            return NodeLook.Hunting;
 
-        return PatternState(patternId) is { Ready: true } ? ResearchAvailability.Available : ResearchAvailability.Unavailable;
+        return PatternState(patternId) is { Ready: true } ? NodeLook.Huntable : NodeLook.Locked;
+    }
+
+    /// <summary>The prerequisites of a technology the server doesn't know.</summary>
+    private List<ProtoId<TechnologyPrototype>> MissingFor(WGBlueprintLocatorState state, string tech)
+    {
+        return _proto.TryIndex<TechnologyPrototype>(tech, out var proto)
+            ? proto.TechnologyPrerequisites.Where(p => !state.Known.Contains(p.Id)).ToList()
+            : new List<ProtoId<TechnologyPrototype>>();
     }
 
     private void BuildDisciplines(WGBlueprintLocatorState state)
@@ -507,7 +540,7 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
         foreach (var tech in techs)
         {
             var name = Loc.GetString(tech.Name);
-            var item = new FancyResearchConsoleItem(tech, _sprite, NodeState(state, tech.ID));
+            var item = new FancyResearchConsoleItem(tech, _sprite, ResearchAvailability.Unavailable);
             item.SelectAction += HighlightTech;
             item.ToolTip = name;
             TreePanel.AddChild(item);
@@ -659,6 +692,9 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
         var known = tech != null ? state.Known.Contains(tech.ID) : PatternState(_highlightPattern)?.Owned == true;
         var entry = PatternState(_highlightPattern);
         var picked = _highlightPattern != null && _selected.Contains(_highlightPattern);
+        var price = PriceOf(_highlightTech);
+        var missing = string.Join(", ", tech == null ? new List<string>() : MissingFor(state, tech.ID)
+            .Select(p => _proto.TryIndex(p, out var pre) ? Loc.GetString(pre.Name) : p.Id).ToList());
         string stateText;
         if (known)
             stateText = Loc.GetString("wg-codex-state-known");
@@ -666,16 +702,30 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
             stateText = Loc.GetString("wg-codex-state-hunting");
         else if (picked)
             stateText = Loc.GetString("wg-codex-state-picked");
+        else if (price != null)
+            stateText = missing.Length > 0 ? Loc.GetString("wg-codex-state-sale-locked", ("prerequisites", missing))
+                : !state.PointsUsable ? Loc.GetString("wg-codex-buy-no-access")
+                : state.Points < price.Price ? Loc.GetString("wg-codex-state-too-dear", ("missing", BankSystemExtensions.ToIndependentString(price.Price - state.Points)))
+                : Loc.GetString("wg-codex-state-for-sale");
         else if (entry == null)
             stateText = Loc.GetString("wg-codex-state-foreign");
         else if (!entry.Ready && tech != null)
-            stateText = Loc.GetString("wg-codex-state-locked", ("prerequisites", string.Join(", ", tech.TechnologyPrerequisites
-                .Where(p => !state.Known.Contains(p.Id))
-                .Select(p => _proto.TryIndex(p, out var pre) ? Loc.GetString(pre.Name) : p.Id)
-                .ToList())));
+            stateText = Loc.GetString("wg-codex-state-locked", ("prerequisites", missing));
         else
             stateText = Loc.GetString("wg-codex-state-huntable");
         DetailState.SetMessage(FormattedMessage.FromMarkupPermissive(stateText));
+
+        DetailPrice.Visible = BuyButton.Visible = price != null;
+        if (price != null)
+        {
+            var now = BankSystemExtensions.ToIndependentString(price.Price);
+            DetailPrice.SetMessage(FormattedMessage.FromMarkupPermissive(Loc.GetString("wg-codex-price", ("price", now),
+                ("list", BankSystemExtensions.ToIndependentString(price.ListPrice)), ("cut", price.Price < price.ListPrice))));
+            DetailPrice.ToolTip = WhyCheaper(state, price);
+            BuyButton.Text = Loc.GetString("wg-codex-buy", ("price", now));
+            BuyButton.InvalidateMeasure();
+            BuyButton.Disabled = missing.Length > 0 || !state.PointsUsable || state.Points < price.Price;
+        }
 
         var canPick = _highlightPattern != null && CanPick(_highlightPattern);
         DetailToggleButton.Visible = picked || canPick;
@@ -685,20 +735,36 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
         DetailToggleButton.Disabled = !picked && pattern != null && _selected.Count >= state.MaxPatterns && SelectedTier() == pattern.Tier;
     }
 
+    /// <summary>Why a price is below the list price, a line for each reason; null if it isn't.</summary>
+    private static string? WhyCheaper(WGBlueprintLocatorState state, WGTechnologyPriceState price)
+    {
+        var lines = new List<string>();
+        if ((price.Cuts & WGPriceCut.Round) != 0)
+            lines.Add(Loc.GetString("wg-codex-cut-round"));
+        if ((price.Cuts & WGPriceCut.Buyers) != 0)
+            lines.Add(Loc.GetString("wg-codex-cut-buyers", ("count", price.Buyers)));
+        if ((price.Cuts & WGPriceCut.Crew) != 0)
+            lines.Add(Loc.GetString("wg-codex-cut-crew", ("count", state.Crew ?? 0)));
+        return lines.Count == 0 ? null : string.Join("\n", lines);
+    }
+
     /// <summary>The parts of the detail pane that stay the same while one thing is highlighted.</summary>
     private void BuildDetail(TechnologyPrototype? tech, WGBlueprintPatternPrototype? pattern)
     {
         DetailIcon.SetPrototype(pattern?.Icon ?? tech?.EntityIcon ?? FancyResearchConsoleItem.WGDefaultIcon);
         SetText(DetailName, Loc.GetString(pattern?.Name ?? tech!.Name));
 
-        var tier = TierName(pattern?.Tier ?? 0);
+        var forSale = pattern == null && tech != null && _research.WGIsForSale(tech);
+        var tier = forSale ? Loc.GetString("wg-codex-tier-for-sale") : TierName(pattern?.Tier ?? 0);
         DetailTier.Text = tech != null && _proto.TryIndex(tech.Discipline, out var discipline)
             ? Loc.GetString("wg-codex-tier-line", ("discipline", Loc.GetString(discipline.Name)), ("tier", tier))
             : tier;
         DetailTier.FontColorOverride = pattern != null ? TierColour(pattern.Tier) : _skin.AccentDim;
         DetailDescription.SetMessage(FormattedMessage.FromMarkupPermissive(pattern != null
             ? Describe(pattern)
-            : Loc.GetString("wg-codex-inherited-desc")));
+            : forSale && _proto.TryIndex(tech!.Discipline, out var field)
+                ? Loc.GetString("wg-codex-for-sale-desc", ("discipline", Loc.GetString(field.Name)))
+                : Loc.GetString("wg-codex-inherited-desc")));
 
         DetailRecipes.RemoveAllChildren();
         foreach (var recipeId in AllRecipes(pattern, tech))

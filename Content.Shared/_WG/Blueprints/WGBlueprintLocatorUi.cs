@@ -14,6 +14,26 @@ public enum WGBlueprintLocatorUiKey : byte
 [Serializable, NetSerializable]
 public sealed record WGBlueprintPatternState(string Id, bool Owned, bool Ready);
 
+/// <summary>Why a price is below its list price.</summary>
+[Serializable, NetSerializable, Flags]
+public enum WGPriceCut : byte
+{
+    None = 0,
+
+    /// <summary>The round has run for a while.</summary>
+    Round = 1 << 0,
+
+    /// <summary>Other ships and stations have bought it.</summary>
+    Buyers = 1 << 1,
+
+    /// <summary>The server's faction has few members online.</summary>
+    Crew = 1 << 2,
+}
+
+/// <summary>A technology points buy that the server doesn't know: what it costs there now, and how many others have bought it.</summary>
+[Serializable, NetSerializable]
+public sealed record WGTechnologyPriceState(string Id, int Price, int ListPrice, int Buyers, WGPriceCut Cuts);
+
 /// <summary>The research server's running hunt.</summary>
 [Serializable, NetSerializable]
 public sealed class WGBlueprintHuntState
@@ -78,6 +98,12 @@ public sealed class WGBlueprintLocatorState : BoundUserInterfaceState
     public int Points;
     public bool PointsUsable;
 
+    /// <summary>What the technologies for sale cost at the linked server.</summary>
+    public List<WGTechnologyPriceState> Prices = new();
+
+    /// <summary>The most members the server's faction had online lately; null for a server of no faction.</summary>
+    public int? Crew;
+
     /// <summary>Technologies the linked server knows.</summary>
     public HashSet<string> Known = new();
 
@@ -93,6 +119,14 @@ public sealed class WGBlueprintLocatorState : BoundUserInterfaceState
 public sealed class WGBlueprintLocateMessage(List<string> patterns) : BoundUserInterfaceMessage
 {
     public readonly List<string> Patterns = patterns;
+}
+
+/// <summary>Buys a technology with the server's points. The price is what the window showed; if it has gone up since, nothing is bought.</summary>
+[Serializable, NetSerializable]
+public sealed class WGBlueprintBuyMessage(string technology, int price) : BoundUserInterfaceMessage
+{
+    public readonly string Technology = technology;
+    public readonly int Price = price;
 }
 
 /// <summary>Gives up the running hunt.</summary>

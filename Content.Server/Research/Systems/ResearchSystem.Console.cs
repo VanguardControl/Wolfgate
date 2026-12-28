@@ -30,6 +30,9 @@ public sealed partial class ResearchSystem
 
         var act = args.Actor;
 
+        if (WGHunting) // WOLFGATE(Blueprints): the Codex window has its own message, which checks whose points it spends
+            return;
+
         if (!this.IsPowered(uid, EntityManager))
             return;
 

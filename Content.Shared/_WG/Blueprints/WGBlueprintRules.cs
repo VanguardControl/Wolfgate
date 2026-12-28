@@ -1,6 +1,6 @@
 namespace Content.Shared._WG.Blueprints;
 
-/// <summary>The sums behind a hunt, used by the server and shown by the console's window.</summary>
+/// <summary>The sums behind hunts and prices, used by the server and shown by the console's window.</summary>
 public static class WGBlueprintRules
 {
     /// <summary>The most patterns in one request; the fee is the same for one as for all of them.</summary>
@@ -36,6 +36,50 @@ public static class WGBlueprintRules
     public static int PointsLimit(int tier, int fee, float share)
     {
         return tier <= 1 ? fee : (int) (fee * Math.Clamp(share, 0f, 1f));
+    }
+
+    /// <summary>Reduced prices and fees are rounded to this.</summary>
+    public const int PriceStep = 100;
+
+    /// <summary>The share of a list price left this far into the round: all of it at first, then falling evenly to the lowest.</summary>
+    public static float RoundShare(float minutes, float start, float end, float lowest)
+    {
+        return Slide(minutes, start, end, 1f, lowest);
+    }
+
+    /// <summary>The share left once a number of other ships and stations have bought the technology.</summary>
+    public static float BuyersShare(int buyers, float cut, float lowest)
+    {
+        return MathF.Max(lowest, 1f - Math.Max(buyers, 0) * cut);
+    }
+
+    /// <summary>The share a faction's crew pays: the lowest up to a small crew, then rising evenly to all of it at a full one.</summary>
+    public static float CrewShare(int crew, int small, int full, float lowest)
+    {
+        return Slide(crew, small, full, lowest, 1f);
+    }
+
+    /// <summary>What a technology costs. Of the round's cut and the other buyers' only the larger counts; the crew's comes on top.</summary>
+    public static int Price(int list, float round, float buyers, float crew, float lowest)
+    {
+        return Reduced(list, MathF.Max(lowest, MathF.Min(round, buyers) * crew));
+    }
+
+    /// <summary>A share of a price or fee, to the nearest <see cref="PriceStep"/> and never above the whole.</summary>
+    public static int Reduced(int whole, float share)
+    {
+        if (share >= 1f || whole <= 0)
+            return whole;
+
+        return Math.Clamp((int) MathF.Round(whole * share / PriceStep, MidpointRounding.AwayFromZero) * PriceStep, 0, whole);
+    }
+
+    private static float Slide(float at, float from, float to, float first, float last)
+    {
+        if (at <= from)
+            return first;
+
+        return at >= to ? last : first + (last - first) * (at - from) / (to - from);
     }
 
     /// <summary>What a shard sells for.</summary>

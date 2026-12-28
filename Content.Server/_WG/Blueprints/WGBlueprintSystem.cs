@@ -97,6 +97,7 @@ public sealed partial class WGBlueprintSystem : EntitySystem
             return;
 
         _nextTend = _timing.CurTime + TendInterval;
+        UpdateCrews();
         UpdateMode();
         PayRefunds();
         TendDerelicts();
@@ -138,6 +139,7 @@ public sealed partial class WGBlueprintSystem : EntitySystem
         SubscribeLocalEvent<WGBlueprintShardComponent, ExaminedEvent>(OnShardExamined);
         SubscribeLocalEvent<WGBlueprintConstructComponent, ExaminedEvent>(OnConstructExamined);
         InitializeMode();
+        InitializePrices();
     }
 
     private void OnLocatorOpened(Entity<WGBlueprintLocatorComponent> ent, ref BoundUIOpenedEvent args)
@@ -278,6 +280,8 @@ public sealed partial class WGBlueprintSystem : EntitySystem
             var supported = db.SupportedDisciplines;
             state.Known.UnionWith(techs);
             state.Disciplines.AddRange(supported);
+            state.Prices = PricesAt(server, db);
+            state.Crew = CrewOf(server);
         }
 
         if (TryGetHunt(ent, out _, out var hunt))
