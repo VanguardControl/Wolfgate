@@ -36,6 +36,7 @@ A tooth every 20 minutes. The bite does 4 damage instead of 7 for 10 minutes aft
 - The tooth names nobody. The one it came from can scratch in their character's real name while they hold it, once. No text can
   be typed. The game forgets whose tooth it was when it is saved, and only a scratched name stays.
 - Cloth or cable strings it on a cord, with its name. As a lure on a rod it is used up (`WGFishingLureComponent` in `Fishing`).
+- A loose one fits in the knife slot of military boots, by a tag of its own (`WGFeroxiTooth`).
 - Both are worth 0.
 
 The necklace borrows the talisman's art from `MeridianClothing`. A sprite of its own can replace it in `teeth.yml`.

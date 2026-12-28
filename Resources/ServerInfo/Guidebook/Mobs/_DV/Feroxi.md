@@ -48,6 +48,7 @@
 
   - Right-click your own tooth while you hold it to scratch your name in. Without that, it names nobody.
   - Use cloth or cable on it to string it on a cord, and wear it around the neck.
+  - A loose one fits in a boot, where a knife would go.
   - Use it on a fishing rod as a lure. Fish bite 20% sooner for 10 casts, and then it is gone.
 
   ## Hold My Fin

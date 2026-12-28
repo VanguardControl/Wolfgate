@@ -1,3 +1,7 @@
+# Lets a loose tooth in a boot's knife slot without making it a knife.
+- type: Tag
+  id: WGFeroxiTooth
+
 # Worth nothing on purpose: a keepsake.
 - type: entity
   parent: BaseItem
@@ -11,6 +15,9 @@
     size: Tiny
   - type: WGFeroxiTooth
     necklace: WGFeroxiToothNecklace
+  - type: Tag
+    tags:
+    - WGFeroxiTooth
   - type: WGFishingLure
   - type: StaticPrice
     price: 0

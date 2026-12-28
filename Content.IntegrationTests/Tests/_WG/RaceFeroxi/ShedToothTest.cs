@@ -7,8 +7,10 @@ using Content.Server._WG.Fishing;
 using Content.Server._WG.RaceFeroxi.ShedTooth;
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.Cargo.Systems;
+using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
+using Content.Shared.Tag;
 using Content.Shared.Weapons.Melee;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Timing;
@@ -84,6 +86,30 @@ public sealed class ShedToothTest
 
             mouth.SoreUntil = server.ResolveDependency<IGameTiming>().CurTime;
             Assert.That(melee.GetDamage(shark, shark).GetTotal().Float(), Is.EqualTo(bite).Within(0.01f), "the bite never got better");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A loose tooth goes in the knife slot of a boot, without counting as a knife anywhere else.</summary>
+    [Test]
+    public async Task AToothFitsInABoot()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var slots = entMan.System<ItemSlotsSystem>();
+            var boots = entMan.SpawnAttachedTo("ClothingShoesBootsJack", map.GridCoords);
+            var tooth = entMan.SpawnAttachedTo("WGFeroxiTooth", map.GridCoords);
+            var crowbar = entMan.SpawnAttachedTo("Crowbar", map.GridCoords);
+
+            Assert.That(slots.TryInsert(boots, "item", crowbar, null), Is.False, "Precondition: the slot takes anything.");
+            Assert.That(slots.TryInsert(boots, "item", tooth, null), Is.True, "the tooth doesn't fit in the boot");
+            Assert.That(entMan.System<TagSystem>().HasTag(tooth, "Knife"), Is.False, "the tooth became a knife");
         });
 
         await pair.CleanReturnAsync();
