@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.Server._NF.Bank;
+using Content.Server._WG.BankLedger;
 using Content.Server._WG.Contracts;
 using Content.Server._WG.PlanetPois;
 using Content.Server.Parallax;
@@ -54,6 +55,7 @@ public sealed partial class WGBlueprintSystem : EntitySystem
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private TurfSystem _turf = default!;
     [Dependency] private UserInterfaceSystem _ui = default!;
+    [Dependency] private WGBankLedgerSystem _ledger = default!;
     [Dependency] private WGContractSystem _contracts = default!;
     [Dependency] private WGPlanetPoiSystem _pois = default!;
 

@@ -56,6 +56,7 @@ wg-blueprint-locator-prerequisites = Recover the technology's prerequisites firs
 wg-blueprint-locator-no-funds = The server's research points and your bank can't cover the locate fee.
 wg-blueprint-locator-started = Shards located at {$site} on {$world}.
 wg-blueprint-locator-abandoned = Hunt abandoned.
+wg-blueprint-ledger-note = Pattern hunt
 
 wg-blueprint-shard-name = pattern shard ({$pattern})
 wg-blueprint-shard-examine = It holds part of the [color=#d070ff]{$pattern}[/color] pattern, tier {$tier}.

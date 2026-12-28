@@ -2,6 +2,7 @@ using System.Linq;
 using Content.Server._WG.PlanetPois;
 using Content.Server.Parallax;
 using Content.Server.Storage.Components;
+using Content.Shared._WG.BankLedger;
 using Content.Shared._WG.Blueprints;
 using Content.Shared.Database;
 using Content.Shared.Light.Components;
@@ -93,10 +94,14 @@ public sealed partial class WGBlueprintSystem
         if (_research.TryGetClientServer(ent, out var serverUid, out var server))
             fromPoints = Math.Clamp(server.Points, 0, fee);
 
-        if (fee > fromPoints && !_bank.TryBankWithdraw(user, fee - fromPoints))
+        if (fee > fromPoints)
         {
-            error = "wg-blueprint-locator-no-funds";
-            return false;
+            using var ledgerReason = _ledger.Reason(WGBankLedgerKind.Purchase, Loc.GetString("wg-blueprint-ledger-note"));
+            if (!_bank.TryBankWithdraw(user, fee - fromPoints))
+            {
+                error = "wg-blueprint-locator-no-funds";
+                return false;
+            }
         }
 
         if (fromPoints > 0)
