@@ -36,27 +36,13 @@ public sealed class WGPersonalFileTest
     private const int Slot = 0;
     private const string Name = "Ines Halloran";
 
-    private static readonly ProtoId<WGFilePromptPrototype> Birthplace = "WGPersonalFileTestBirthplace";
-    private static readonly ProtoId<WGFilePromptPrototype> Wishes = "WGPersonalFileTestWishes";
+    private static readonly ProtoId<WGFilePromptPrototype> Birthplace = "WGFileBirthplace";
+    private static readonly ProtoId<WGFilePromptPrototype> Wishes = "WGFileWishes";
     private static readonly ProtoId<WGFileSidePrototype> Federation = "WGFileSideFederation";
     private static readonly ProtoId<WGFileSidePrototype> Dynasty = "WGFileSideDynasty";
     private static readonly ProtoId<WGFileSidePrototype> Union = "WGFileSideUnion";
     private static readonly ProtoId<WGFileSidePrototype> Astraeus = "WGFileSideAstraeus";
     private static readonly ProtoId<WGFileSidePrototype> Station = "WGFileSideCaelestinus";
-
-    [TestPrototypes]
-    private const string Prototypes = @"
-- type: wgFilePrompt
-  id: WGPersonalFileTestBirthplace
-  file: Personnel
-  label: wg-file-fact-none
-
-- type: wgFilePrompt
-  id: WGPersonalFileTestWishes
-  file: Medical
-  label: wg-file-fact-none
-  card: true
-";
 
     private static readonly PoolSettings Settings = new() { Connected = true, Dirty = true };
 
