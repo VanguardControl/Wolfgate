@@ -21,6 +21,8 @@ public sealed partial class WGBlueprintSystem
     /// <summary>How long before a hunt's time is up its crew is told.</summary>
     private static readonly TimeSpan WarnBefore = TimeSpan.FromMinutes(5);
 
+    private int _lastHuntId;
+
     #region Requests
 
     private void OnLocate(Entity<WGBlueprintLocatorComponent> ent, ref WGBlueprintLocateMessage args)
@@ -141,6 +143,7 @@ public sealed partial class WGBlueprintSystem
 
         var hunt = new WGBlueprintHunt
         {
+            Id = ++_lastHuntId,
             Tier = tier,
             Patterns = patterns.Select(p => new ProtoId<WGBlueprintPatternPrototype>(p.ID)).ToList(),
             Ship = Transform(ent).GridUid,
@@ -173,7 +176,7 @@ public sealed partial class WGBlueprintSystem
 
         MarkWaypoint(hunt);
         // A console others use doesn't show the place, so whoever paid is told it alone.
-        if (!ShowsPlace(ent, hunt))
+        if (!ShowsPlace(user, ent, hunt))
             TellPayer(hunt, Loc.GetString("wg-blueprint-hunt-private", ("site", hunt.Site), ("world", hunt.World),
                 ("x", (int) hunt.Position.Position.X), ("y", (int) hunt.Position.Position.Y), ("waypoint", hunt.Waypoint != null)));
 
@@ -200,10 +203,13 @@ public sealed partial class WGBlueprintSystem
         _popup.PopupEntity(Loc.GetString("wg-blueprint-locator-abandoned"), ent, user);
     }
 
-    /// <summary>Whether the user may end a hunt: whoever paid, their ship's crew, or somebody with the console's access.</summary>
+    /// <summary>
+    /// Whether the user may end a hunt: whoever paid, their ship's crew, or somebody who passes the access set on the console
+    /// and is of the server's faction if it has one.
+    /// </summary>
     public bool MayAbandon(EntityUid user, EntityUid console, WGBlueprintHunt hunt)
     {
-        return IsHunter(user, hunt) || HasAccessSet(console, out _) && _access.IsAllowed(user, console);
+        return IsHunter(user, hunt) || IsTrusted(user, console);
     }
 
     /// <summary>
@@ -218,10 +224,16 @@ public sealed partial class WGBlueprintSystem
         return ShipOf(hunt) is { } ship && _dockLock.IsOwnCrew(user, ship);
     }
 
-    /// <summary>Whether a console may show where a hunt is: one aboard the hunters' ship, or one with access set.</summary>
-    public bool ShowsPlace(EntityUid console, WGBlueprintHunt hunt)
+    /// <summary>
+    /// Whether a console may show somebody where a hunt is. One with access set shows it to those it is for; one without only
+    /// does aboard the hunters' ship.
+    /// </summary>
+    public bool ShowsPlace(EntityUid viewer, EntityUid console, WGBlueprintHunt hunt)
     {
-        return HasAccessSet(console, out _) || ShipOf(hunt) is { } ship && Transform(console).GridUid == ship;
+        if (HasAccessSet(console, out _))
+            return IsTrusted(viewer, console);
+
+        return ShipOf(hunt) is { } ship && Transform(console).GridUid == ship;
     }
 
     /// <summary>The hunters' ship, if the hunt was paid for aboard one that somebody owns.</summary>

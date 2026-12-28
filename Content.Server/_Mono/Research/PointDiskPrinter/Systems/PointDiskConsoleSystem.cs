@@ -61,6 +61,9 @@ public sealed partial class PointDiskConsoleSystem : EntitySystem
         if (!_research.TryGetClientServer(uid, out var server, out var serverComp))
             return;
 
+        if (!_research.WGMaySpend(uid, server.Value, args.Actor)) // WOLFGATE(Blueprints): disks carry a server's points off
+            return;
+
         if (serverComp.Points < component.PricePer1KDisk)
             return;
 
@@ -82,6 +85,9 @@ public sealed partial class PointDiskConsoleSystem : EntitySystem
         if (!_research.TryGetClientServer(uid, out var server, out var serverComp))
             return;
 
+        if (!_research.WGMaySpend(uid, server.Value, args.Actor)) // WOLFGATE(Blueprints): disks carry a server's points off
+            return;
+
         if (serverComp.Points < component.PricePer5KDisk)
             return;
 
@@ -100,6 +106,9 @@ public sealed partial class PointDiskConsoleSystem : EntitySystem
             return;
 
         if (!_research.TryGetClientServer(uid, out var server, out var serverComp))
+            return;
+
+        if (!_research.WGMaySpend(uid, server.Value, args.Actor)) // WOLFGATE(Blueprints): disks carry a server's points off
             return;
 
         if (serverComp.Points < component.PricePer10KDisk)

@@ -1,5 +1,6 @@
 using Content.Server._WG.Blueprints;
 using Content.Server.Research.Components;
+using Content.Shared.Popups;
 using Content.Shared.Research.Components;
 using Content.Shared.Research.Prototypes;
 
@@ -22,6 +23,19 @@ public sealed partial class ResearchSystem
 
         WGCountPoints(WGPointSource.Farm, points);
         return points;
+    }
+
+    /// <summary>
+    /// Whether somebody may take a server's points at a machine linked to it, such as a disk printer. While hunts are on that
+    /// asks for what buying technology does, and says why not; with them off anybody may.
+    /// </summary>
+    public bool WGMaySpend(EntityUid machine, EntityUid server, EntityUid user)
+    {
+        if (!WGHunting || _wgBlueprints.SpendRefusal(user, machine, server) is not { } refusal)
+            return true;
+
+        _popup.PopupEntity(Loc.GetString(refusal), machine, user, PopupType.MediumCaution);
+        return false;
     }
 
     /// <summary>Counts points a server has earned towards the round's tally.</summary>

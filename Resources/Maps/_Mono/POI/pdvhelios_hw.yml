@@ -23991,6 +23991,9 @@ entities:
       powerLoad: 5
     - type: Battery
       startingCharge: 0
+    - type: AccessReader
+      access:
+      - - PDV
 - proto: ComputerShipyardBlackMarket
   entities:
   - uid: 3626
@@ -24157,6 +24160,9 @@ entities:
       powerLoad: 5
     - type: Battery
       startingCharge: 0
+    - type: AccessReader
+      access:
+      - - PDV
 - proto: ComputerWallmountBlackMarketBankATM
   entities:
   - uid: 3640

@@ -5,11 +5,13 @@ using Content.Shared._Mono.Company;
 using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._WG.Blueprints;
 using Content.Shared._WG.NpcCrew;
+using Content.Shared.Access;
 using Content.Shared.Database;
 using Content.Shared.GameTicking;
 using Content.Shared.Research.Components;
 using Content.Shared.Research.Prototypes;
 using Robust.Shared.Enums;
+using Robust.Shared.Prototypes;
 
 namespace Content.Server._WG.Blueprints;
 
@@ -39,6 +41,20 @@ public sealed partial class WGBlueprintSystem
         ["Ussp"] = "USSP",
         ["ViperGroup"] = "TheViperGroup",
         ["Mieyo"] = "MMC",
+        ["WGAsf"] = "WGAsf",
+    };
+
+    /// <summary>
+    /// The access that says somebody belongs to a faction. Spending its server's points needs it, whatever the console asks
+    /// for, as anybody can build a console on a station and set its access.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, ProtoId<AccessLevelPrototype>> FactionAccess = new Dictionary<string, ProtoId<AccessLevelPrototype>>
+    {
+        ["TSF"] = "Tsfmc",
+        ["PDV"] = "PDV",
+        ["USSP"] = "USSP",
+        ["TheViperGroup"] = "Viper",
+        ["MMC"] = "Mieyo",
         ["WGAsf"] = "WGAsf",
     };
 
@@ -266,9 +282,9 @@ public sealed partial class WGBlueprintSystem
             return false;
         }
 
-        if (!PointsUsable(ent, server))
+        if (SpendRefusal(user, ent, server) is { } refusal)
         {
-            error = "wg-codex-buy-no-access";
+            error = refusal;
             return false;
         }
 

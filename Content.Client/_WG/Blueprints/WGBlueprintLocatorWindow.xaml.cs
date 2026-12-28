@@ -76,6 +76,12 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
     private int _match;
 
     private WGBlueprintLocatorState? _state;
+
+    /// <summary>What this viewer alone was told, and what it makes of the state: the hunt, how the last ended and why points can't be spent.</summary>
+    private WGBlueprintViewMessage? _view;
+    private WGBlueprintHuntState? _hunt;
+    private string? _outcome;
+    private string? _noSpending;
     private string? _highlightPattern;
     private string? _highlightTech;
     private (string?, string?) _detailShown;
@@ -203,8 +209,10 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
     public void UpdateState(WGBlueprintLocatorState state)
     {
         var previous = _state;
+        var hunted = _hunt != null;
         _state = state;
-        if (state.Hunt != null)
+        MergeView(state);
+        if (_hunt != null)
             _selected.Clear();
         DropUnready();
 
@@ -217,16 +225,33 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
             BuildDisciplines(state);
 
         // A new hunt, the last one's end or a purchase is the answer to whatever was refused before.
-        if (previous != null && ((previous.Hunt == null) != (state.Hunt == null) || previous.Known.Count != state.Known.Count))
+        if (previous != null && (hunted != (_hunt != null) || previous.Known.Count != state.Known.Count))
             _refusal = null;
 
         PointsLabel.SetMessage(FormattedMessage.FromMarkupPermissive(Loc.GetString("wg-codex-points",
-            ("points", BankSystemExtensions.ToIndependentString(state.Points)), ("usable", state.PointsUsable || !state.Linked))));
+            ("points", BankSystemExtensions.ToIndependentString(state.Points)), ("usable", _noSpending == null || !state.Linked))));
         ArraysLabel.SetMessage(FormattedMessage.FromMarkupPermissive(Loc.GetString("wg-codex-arrays", ("arrays", state.Arrays),
             ("squares", WGBlueprintRules.RuledOut(state.Arrays)), ("percent", (int) MathF.Round(WGBlueprintRules.DecodeScale(state.Arrays) * 100)))));
 
         _clocks.Wait = int.MinValue;
         UpdateNodes();
+    }
+
+    /// <summary>Takes what the server told this viewer alone; it comes before or after the state it belongs to.</summary>
+    public void UpdateView(WGBlueprintViewMessage view)
+    {
+        _view = view;
+        if (_state is { } state)
+            UpdateState(state);
+    }
+
+    private void MergeView(WGBlueprintLocatorState state)
+    {
+        // Of another hunt, or from before this one ended: a newer one is on its way.
+        var view = _view is { } told && told.HuntId == state.HuntId && (told.Hunt == null || state.Hunt != null) ? told : null;
+        _hunt = view?.Hunt ?? state.Hunt;
+        _outcome = view?.Outcome ?? state.Outcome;
+        _noSpending = state.PointsUsable ? _view?.NoSpending : "wg-codex-buy-no-access";
     }
 
     /// <summary>Brings every node, row, the detail pane and the bar in line with the state and what is picked.</summary>
@@ -270,15 +295,15 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
 
     private void UpdateClocks(WGBlueprintLocatorState state)
     {
-        var now = (Math.Max(0, MinutesTo(state.NextHunt)), MinutesTo(state.Hunt?.Until), MinutesTo(state.Hunt?.SignalAt),
-            state.Hunt?.SignalledAt is { } told ? Math.Max(0, (int) (_timing.CurTime - told).TotalMinutes) : -1);
+        var now = (Math.Max(0, MinutesTo(state.NextHunt)), MinutesTo(_hunt?.Until), MinutesTo(_hunt?.SignalAt),
+            _hunt?.SignalledAt is { } told ? Math.Max(0, (int) (_timing.CurTime - told).TotalMinutes) : -1);
         if (now == _clocks)
             return;
 
         _clocks = now;
         var status = !state.Linked
             ? Loc.GetString("wg-blueprint-locator-status-unlinked")
-            : state.Hunt != null
+            : _hunt != null
                 ? Loc.GetString("wg-blueprint-locator-status-hunting")
                 : _clocks.Wait > 0
                     ? Loc.GetString("wg-blueprint-locator-status-cooldown", ("minutes", _clocks.Wait))
@@ -288,7 +313,7 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
             : status;
 
         LocateButton.Disabled = LocateWarnButton.Disabled = !state.Linked || _clocks.Wait > 0;
-        if (state.Hunt is not { } hunt)
+        if (_hunt is not { } hunt)
             return;
 
         var time = _clocks.Hunt <= 0
@@ -339,7 +364,7 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
 
     private bool InHunt(string? patternId)
     {
-        return patternId != null && _state?.Hunt?.Patterns.Contains(patternId) == true;
+        return patternId != null && _hunt?.Patterns.Contains(patternId) == true;
     }
 
     private int? SelectedTier()
@@ -388,7 +413,7 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
 
     private bool CanPick(string id)
     {
-        return _state is { Hunt: null } state && ChainOf(id) is { } chain && chain.Count <= state.MaxPatterns;
+        return _hunt == null && _state is { } state && ChainOf(id) is { } chain && chain.Count <= state.MaxPatterns;
     }
 
     /// <summary>How many patterns a request would hold with this one added; another kind starts it over.</summary>
@@ -762,7 +787,7 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
             stateText = Loc.GetString("wg-codex-state-picked");
         else if (price != null)
             stateText = missing.Length > 0 ? Loc.GetString("wg-codex-state-sale-locked", ("prerequisites", missing))
-                : !state.PointsUsable ? Loc.GetString("wg-codex-buy-no-access")
+                : _noSpending != null ? Loc.GetString(_noSpending)
                 : state.Points < price.Price ? Loc.GetString("wg-codex-state-too-dear", ("missing", BankSystemExtensions.ToIndependentString(price.Price - state.Points)))
                 : Loc.GetString("wg-codex-state-for-sale");
         else if (entry == null)
@@ -783,7 +808,7 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
             DetailPrice.ToolTip = WhyCheaper(state, price);
             BuyButton.Text = Loc.GetString("wg-codex-buy", ("price", now));
             BuyButton.InvalidateMeasure();
-            BuyButton.Disabled = missing.Length > 0 || !state.PointsUsable || state.Points < price.Price;
+            BuyButton.Disabled = missing.Length > 0 || _noSpending != null || state.Points < price.Price;
         }
 
         var canPick = _highlightPattern != null && CanPick(_highlightPattern);
@@ -878,14 +903,14 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
 
     private void UpdateBar(WGBlueprintLocatorState state)
     {
-        var notice = _refusal ?? (state.Hunt == null ? state.Outcome : null);
+        var notice = _refusal ?? (_hunt == null ? _outcome : null);
         NoticeBar.Visible = notice != null;
         if (notice != null)
             SetText(NoticeLabel, notice, _refusal != null ? _skin.Caution : _skin.TextMuted);
 
-        RequestBar.Visible = state.Hunt == null;
-        HuntBar.Visible = state.Hunt != null;
-        if (state.Hunt is { } hunt)
+        RequestBar.Visible = _hunt == null;
+        HuntBar.Visible = _hunt != null;
+        if (_hunt is { } hunt)
         {
             var patterns = string.Join(", ", hunt.Patterns.Select(id => TryPattern(id, out var p) ? Loc.GetString(p.Name) : id).ToList());
             if (!hunt.ShowsPlace)
@@ -928,7 +953,7 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
 
         var fee = state.Fees[Math.Clamp(tier - 1, 0, state.Fees.Length - 1)];
         var limit = state.PointsLimits.Length == 0 ? 0 : state.PointsLimits[Math.Clamp(tier - 1, 0, state.PointsLimits.Length - 1)];
-        var points = state.PointsUsable ? Math.Clamp(state.Points, 0, limit) : 0;
+        var points = _noSpending == null ? Math.Clamp(state.Points, 0, limit) : 0;
         var feeText = BankSystemExtensions.ToSpesoString(fee);
         FeeLabel.Text = Loc.GetString("wg-blueprint-locator-fee", ("points", points), ("bank", fee - points),
             ("pointsText", BankSystemExtensions.ToIndependentString(points)), ("bankText", BankSystemExtensions.ToSpesoString(fee - points)));

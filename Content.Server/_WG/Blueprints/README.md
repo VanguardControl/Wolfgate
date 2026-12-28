@@ -103,10 +103,16 @@ known. The guidebook pages still describe hunts then, and shards and Constructs 
   the same. A grid runs one hunt at a time, and the wait is kept on the grid too, so a second or rebuilt server gains
   nothing. Taking the server apart ends its hunt.
 - Whoever paid, the people on the access list or crew of the ship it was paid for aboard (`WGDockLockSystem.IsOwnCrew`,
-  not its whole faction) and anyone with access set on the console may abandon it.
-- Only a console aboard the hunters' ship, or one with access set, shows where a hunt goes, whose it is and the search map.
+  not its whole faction) and anyone trusted at the console may abandon it: it has access set, they pass it, and they hold the
+  faction's access if the server belongs to one (`IsTrusted`).
+- A console with access set shows where a hunt goes, whose it is and the search map only to those trusted at it. One without
+  shows it aboard the hunters' ship alone. A window's state reaches every client nearby, so the place is never in it: it goes
+  to each viewer who may know in a message of their own (`WGBlueprintViewMessage`). Everybody else can still use the window.
   Any other on the same server shows that one runs, for which patterns and until when. Whoever pays at one of those is told
   the place in chat, and a ship they own gets the waypoint.
+- `SpendRefusal` decides who may spend a server's points, for buying, hunting and the research disk terminal alike. With
+  hunts off the terminal prints for anybody, as before. On a faction's server the user has to hold the faction's access
+  (`FactionAccess`) whatever the console asks for, or anybody could build a console on the station and set its access.
 - A console spends the points of a server aboard the same bought ship. Anywhere else it needs access set, because a shared
   server's points belong to more than one crew.
 - Once the last shard has left the site, the hunt ends after 30 minutes, decoded or not, so nobody blocks a server by
@@ -169,7 +175,6 @@ board while hunts are on.
 ## Limits
 
 - Rollback: nothing new is saved. A fee and its refund go through the bank ledger.
-- The Hyperwar maps of Helios and Halcyon have no access set on their R&D consoles, so those can't spend points yet.
 - The supercapitals are not bought ships, so a farm mapped on one earns 35 a second for its faction's server while hunts are on.
 - A shard spawned by an admin holds no pattern. Set `Pattern` on its `WGBlueprintShard` component, or take one from a hunt.
 - Later steps are listed at the top of `Docs/_WG/Blueprints/DESIGN.md`.

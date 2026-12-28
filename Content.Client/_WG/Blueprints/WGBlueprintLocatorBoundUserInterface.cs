@@ -23,6 +23,7 @@ public sealed class WGBlueprintLocatorBoundUserInterface : BoundUserInterface
         _window.OnBuy += (technology, price) => SendMessage(new WGBlueprintBuyMessage(technology, price));
         _window.OnAbandon += () => SendMessage(new WGBlueprintAbandonMessage());
         _window.OnServer += () => SendMessage(new ConsoleServerSelectionMessage());
+        SendMessage(new WGBlueprintViewRequestMessage());
     }
 
     protected override void UpdateState(BoundUserInterfaceState state)
@@ -39,5 +40,7 @@ public sealed class WGBlueprintLocatorBoundUserInterface : BoundUserInterface
 
         if (message is WGBlueprintRefusedMessage refused)
             _window?.ShowRefusal(refused.Reason);
+        else if (message is WGBlueprintViewMessage view)
+            _window?.UpdateView(view);
     }
 }

@@ -15,7 +15,7 @@ wg-blueprint-locator-status-hunting = Hunt in progress.
 wg-blueprint-locator-status-cooldown = Recalibrating, ready in {$minutes} min.
 wg-codex-points = Research points: [bold]{$points}[/bold]. { $usable ->
     [true] They buy technology, and pay for hunts before your bank does.
-   *[false] This console can't spend them, so it buys nothing and your bank pays for hunts.
+   *[false] You can't spend them here, so you can't buy anything and your bank pays for hunts.
 }
 wg-codex-arrays = { $arrays ->
     [0] No decoding array linked. Each one narrows the search and reads shards faster.
@@ -149,6 +149,7 @@ wg-blueprint-locator-prerequisites = The server needs the technology's prerequis
 wg-codex-bought = {$technology} unlocked. Print it at a linked lathe.
 wg-codex-buy-prerequisites = The server needs the technology's prerequisites first.
 wg-codex-buy-no-access = This console can't spend the server's points. It has to be aboard the server's own ship or have access set.
+wg-codex-buy-no-faction = These points belong to a faction, and you don't have its access.
 wg-codex-buy-no-points = The server doesn't have enough research points.
 wg-codex-buy-invalid = Points can't buy that here.
 wg-codex-buy-dearer = The price has gone up. Look at it again before you buy.

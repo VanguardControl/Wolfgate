@@ -33,7 +33,7 @@ Added since the plan:
 - An artifact opened to its last node can give up a shard, so a crew without a pilot recovers something. The setting caps
   them for each ship or station. A second ship gets its own three, but every artifact pays once, so the artifacts a crew can
   find and open are the real limit.
-- Where a hunt goes is only shown aboard the hunters' ship or at a console with access set.
+- Where a hunt goes is only shown aboard the hunters' ship, or at a console with access set to those who have the access.
 - What a relic pattern prints lasts for its round.
 - One setting brings points research back. It also comes back by itself in a round without worlds, unless the server wants
   to hunt derelicts alone.

@@ -39,7 +39,8 @@ public sealed record WGTechnologyPriceState(string Id, int Price, int ListPrice,
 public sealed class WGBlueprintHuntState
 {
     /// <summary>
-    /// Whether this console may show where the hunt is and whose. If not, only the tier, the patterns and the times are set.
+    /// Whether the place and whose hunt it is are set, as they are for a viewer who may know. If not, only the tier, the patterns
+    /// and the times are.
     /// </summary>
     public bool ShowsPlace;
 
@@ -89,7 +90,11 @@ public sealed class WGBlueprintLocatorState : BoundUserInterfaceState
     public int[] FullFees = Array.Empty<int>();
     public int[] PointsLimits = Array.Empty<int>();
 
+    /// <summary>The running hunt as anybody may see it. Whoever may know more is told in a <see cref="WGBlueprintViewMessage"/>.</summary>
     public WGBlueprintHuntState? Hunt;
+
+    /// <summary>The number of the running hunt, or else of the last; 0 for none.</summary>
+    public int HuntId;
     public TimeSpan NextHunt;
 
     /// <summary>How the last hunt ended, until the next begins.</summary>
@@ -114,6 +119,23 @@ public sealed class WGBlueprintLocatorState : BoundUserInterfaceState
     /// <summary>Powered decoding arrays linked to the server.</summary>
     public int Arrays;
 }
+
+/// <summary>
+/// To one viewer alone: where the hunt of this number is or how it ended, if they may know, and why they can't spend the
+/// server's points, as a loc id.
+/// </summary>
+[Serializable, NetSerializable]
+public sealed class WGBlueprintViewMessage(int huntId, WGBlueprintHuntState? hunt, string? outcome, string? noSpending) : BoundUserInterfaceMessage
+{
+    public readonly int HuntId = huntId;
+    public readonly WGBlueprintHuntState? Hunt = hunt;
+    public readonly string? Outcome = outcome;
+    public readonly string? NoSpending = noSpending;
+}
+
+/// <summary>Asks for that message, from a window that has just opened.</summary>
+[Serializable, NetSerializable]
+public sealed class WGBlueprintViewRequestMessage : BoundUserInterfaceMessage;
 
 /// <summary>Starts a hunt for the chosen patterns, all of one tier, on a derelict in space or on a world.</summary>
 [Serializable, NetSerializable]

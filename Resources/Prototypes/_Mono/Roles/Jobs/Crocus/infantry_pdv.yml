@@ -27,6 +27,7 @@
   - GeneralAccess
   access:
   - Pirate
+  - PDV # WOLFGATE(Blueprints): what every other PDV job has, for the Helios R&D consoles among others
   - Mercenary
   guides:
   - PDV_Entry

@@ -72,16 +72,16 @@ unmarked:
     reason: The R&D consoles have USSP and Viper access, so they may spend the station's research points.
   - path: Resources/Maps/_Mono/POI/pdvhelios.yml
     module: Blueprints
-    reason: The R&D consoles have PDV access, so they may spend the station's research points.
+    reason: The R&D consoles and the research disk terminal have PDV access, so they may spend the station's research points.
   - path: Resources/Maps/_Mono/POI/tsfmchalcyon.yml
     module: Blueprints
     reason: The R&D consoles have TSFMC access, so they may spend the station's research points.
   - path: Resources/Maps/_Mono/POI/pdvhelios_hw.yml
     module: Blueprints
-    reason: The data farm earns what other faction stations' do while pattern hunts are on.
+    reason: The R&D consoles have their faction's access, and the data farm earns what other faction stations' do while pattern hunts are on.
   - path: Resources/Maps/_Mono/POI/tsfmchalcyon_hw.yml
     module: Blueprints
-    reason: The data farm earns what other faction stations' do while pattern hunts are on.
+    reason: The R&D consoles have their faction's access, and the data farm earns what other faction stations' do while pattern hunts are on.
   - path: Resources/SharedMaps/_Mono/Shuttles/CivilianMed/medicus.yml
     module: null
     reason: A painted floor marking no longer washes off with a mop.

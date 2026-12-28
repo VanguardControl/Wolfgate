@@ -1,3 +1,4 @@
+using System.Linq;
 using Content.Server._WG.Contracts;
 using Content.Server.Database;
 using Content.Server.Preferences.Managers;
@@ -73,12 +74,59 @@ public sealed partial class WGBlueprintSystem
             || Transform(console).GridUid is { } grid && Transform(server).GridUid == grid && HasComp<ShuttleDeedComponent>(grid);
     }
 
+    /// <summary>
+    /// Why somebody may not spend a server's points at a console, as a loc id, or null if they may: the console can't, it is not
+    /// for them, or the server is a faction's and they don't hold its access.
+    /// </summary>
+    public string? SpendRefusal(EntityUid user, EntityUid console, EntityUid server)
+    {
+        if (!PointsUsable(console, server))
+            return "wg-codex-buy-no-access";
+
+        if (!PassesAccess(user, console))
+            return "research-console-no-access-popup";
+
+        return HoldsFactionAccess(user, server) ? null : "wg-codex-buy-no-faction";
+    }
+
+    /// <summary>Whether the user passes a console's access, without leaving a line in its log.</summary>
+    private bool PassesAccess(EntityUid user, EntityUid console)
+    {
+        if (!TryComp<AccessReaderComponent>(console, out var reader))
+            return true;
+
+        var items = _access.FindPotentialAccessItems(user);
+        _access.FindStationRecordKeys(user, out var keys, items);
+        return _access.IsAllowed(_access.FindAccessTags(user, items), keys, console, reader);
+    }
+
+    /// <summary>Whether the user holds the access of a faction the server belongs to; anybody does for an ordinary server.</summary>
+    private bool HoldsFactionAccess(EntityUid user, EntityUid server)
+    {
+        var factions = FactionsOf(server);
+        if (factions.Count == 0)
+            return true;
+
+        var held = _access.FindAccessTags(user);
+        return factions.Any(faction => FactionAccess.TryGetValue(faction, out var level) && held.Contains(level));
+    }
+
+    /// <summary>
+    /// Whether the user is trusted with what a server's crew does: the console has access set, they pass it, and they are of the
+    /// server's faction if it has one.
+    /// </summary>
+    private bool IsTrusted(EntityUid user, EntityUid console)
+    {
+        return HasAccessSet(console, out _) && PassesAccess(user, console)
+            && TryGetDatabase(console, out var server, out _) && HoldsFactionAccess(user, server);
+    }
+
     /// <summary>Takes the fee from the server's points as far as they may go, the rest from the user's bank account.</summary>
     private bool TryPay(EntityUid console, EntityUid server, EntityUid user, WGBlueprintHunt hunt)
     {
         var points = CompOrNull<ResearchServerComponent>(server)?.Points ?? 0;
         var fee = WGBlueprintRules.Reduced(Fee(hunt.Tier), hunt.CrewShare);
-        var fromPoints = PointsUsable(console, server) ? Math.Clamp(points, 0, PointsLimit(hunt.Tier, fee)) : 0;
+        var fromPoints = SpendRefusal(user, console, server) == null ? Math.Clamp(points, 0, PointsLimit(hunt.Tier, fee)) : 0;
         if (fee > fromPoints)
         {
             using var reason = _ledger.Reason(WGBankLedgerKind.Purchase, Loc.GetString("wg-blueprint-ledger-note"));

@@ -122,6 +122,7 @@ public sealed partial class WGBlueprintSystem : EntitySystem
     public override void Initialize()
     {
         SubscribeLocalEvent<WGBlueprintLocatorComponent, BoundUIOpenedEvent>(OnLocatorOpened);
+        SubscribeLocalEvent<WGBlueprintLocatorComponent, WGBlueprintViewRequestMessage>(OnViewRequested);
         SubscribeLocalEvent<WGBlueprintLocatorComponent, WGBlueprintLocateMessage>(OnLocate);
         SubscribeLocalEvent<WGBlueprintLocatorComponent, WGBlueprintAbandonMessage>(OnAbandon);
         SubscribeLocalEvent<WGBlueprintLocatorComponent, ResearchServerPointsChangedEvent>(OnPointsChanged);
@@ -146,6 +147,12 @@ public sealed partial class WGBlueprintSystem : EntitySystem
     {
         if (args.UiKey is WGBlueprintLocatorUiKey)
             UpdateUi(ent);
+    }
+
+    /// <summary>A window that has just opened on its client asks for what it alone is told, which may have come too early.</summary>
+    private void OnViewRequested(Entity<WGBlueprintLocatorComponent> ent, ref WGBlueprintViewRequestMessage args)
+    {
+        _ui.ServerSendUiMessage(ent.Owner, WGBlueprintLocatorUiKey.Key, ViewOf(ent, args.Actor), args.Actor);
     }
 
     /// <summary>Points can change every tick under active science, so their resend waits for <see cref="Update"/>.</summary>
@@ -253,6 +260,10 @@ public sealed partial class WGBlueprintSystem : EntitySystem
         }
     }
 
+    /// <summary>
+    /// Sends a console's window what everybody may see, and each viewer what only they may. The state goes to every client near
+    /// the console, so where a hunt is and whose is never in it.
+    /// </summary>
     public void UpdateUi(Entity<WGBlueprintLocatorComponent> ent)
     {
         var state = new WGBlueprintLocatorState
@@ -280,7 +291,11 @@ public sealed partial class WGBlueprintSystem : EntitySystem
             state.PointsUsable = PointsUsable(ent, server);
             state.NextHunt = NextHunt(server);
             if (TryComp<WGBlueprintServerComponent>(server, out var last) && last.LastHunt is { } ended)
-                state.Outcome = ShowsPlace(ent, ended) ? last.Outcome : Loc.GetString("wg-blueprint-hunt-ended-shared");
+            {
+                state.HuntId = ended.Id;
+                state.Outcome = Loc.GetString("wg-blueprint-hunt-ended-shared");
+            }
+
             state.Arrays = ServerArrays(server);
             var techs = db.UnlockedTechnologies;
             var supported = db.SupportedDisciplines;
@@ -292,33 +307,60 @@ public sealed partial class WGBlueprintSystem : EntitySystem
 
         if (TryGetHunt(ent, out _, out var hunt))
         {
-            state.Hunt = new WGBlueprintHuntState
-            {
-                Tier = hunt.Tier,
-                Patterns = hunt.Patterns.Select(p => p.Id).ToList(),
-                Until = hunt.SiteReleased ? ReturnBy(hunt) : hunt.EndsAt ?? hunt.ArriveBy,
-                Arrived = hunt.EndsAt != null,
-                Found = hunt.SiteReleased,
-            };
-
-            // Everybody at a shared console sees that a hunt runs, for what and until when, but not where or whose.
-            if (ShowsPlace(ent, hunt))
-            {
-                state.Hunt.ShowsPlace = true;
-                state.Hunt.Site = hunt.Site;
-                state.Hunt.World = hunt.World;
-                state.Hunt.InSpace = hunt.SiteIndex < 0;
-                state.Hunt.Position = hunt.Position.Position.Floored();
-                state.Hunt.Remaining = hunt.Shards.Count + hunt.Pending.Count;
-                state.Hunt.Payer = hunt.PayerName;
-                state.Hunt.Area = hunt.SiteReleased ? null : hunt.Area;
-                state.Hunt.RuledOut = RuledOut(hunt, state.Arrays);
-                state.Hunt.SignalAt = hunt.SignalAt;
-                state.Hunt.SignalledAt = hunt.SignalledAt;
-            }
+            state.HuntId = hunt.Id;
+            state.Hunt = HuntState(hunt);
         }
 
         _ui.SetUiState(ent.Owner, WGBlueprintLocatorUiKey.Key, state);
+        foreach (var viewer in _ui.GetActors(ent.Owner, WGBlueprintLocatorUiKey.Key).ToList())
+        {
+            _ui.ServerSendUiMessage(ent.Owner, WGBlueprintLocatorUiKey.Key, ViewOf(ent, viewer), viewer);
+        }
+    }
+
+    /// <summary>What everybody at a console sees of a hunt: that it runs, for what and until when.</summary>
+    private WGBlueprintHuntState HuntState(WGBlueprintHunt hunt)
+    {
+        return new WGBlueprintHuntState
+        {
+            Tier = hunt.Tier,
+            Patterns = hunt.Patterns.Select(p => p.Id).ToList(),
+            Until = hunt.SiteReleased ? ReturnBy(hunt) : hunt.EndsAt ?? hunt.ArriveBy,
+            Arrived = hunt.EndsAt != null,
+            Found = hunt.SiteReleased,
+        };
+    }
+
+    /// <summary>What one viewer is told beyond the console's state: where the hunt is, how the last ended, and if they may spend points.</summary>
+    public WGBlueprintViewMessage ViewOf(Entity<WGBlueprintLocatorComponent> ent, EntityUid viewer)
+    {
+        if (!TryGetDatabase(ent, out var server, out _))
+            return new WGBlueprintViewMessage(0, null, null, null);
+
+        var refusal = SpendRefusal(viewer, ent, server);
+        var record = CompOrNull<WGBlueprintServerComponent>(server);
+        if (record?.Hunt is not { } hunt)
+        {
+            var outcome = record?.LastHunt is { } ended && ShowsPlace(viewer, ent, ended) ? record.Outcome : null;
+            return new WGBlueprintViewMessage(record?.LastHunt?.Id ?? 0, null, outcome, refusal);
+        }
+
+        if (!ShowsPlace(viewer, ent, hunt))
+            return new WGBlueprintViewMessage(hunt.Id, null, null, refusal);
+
+        var place = HuntState(hunt);
+        place.ShowsPlace = true;
+        place.Site = hunt.Site;
+        place.World = hunt.World;
+        place.InSpace = hunt.SiteIndex < 0;
+        place.Position = hunt.Position.Position.Floored();
+        place.Remaining = hunt.Shards.Count + hunt.Pending.Count;
+        place.Payer = hunt.PayerName;
+        place.Area = hunt.SiteReleased ? null : hunt.Area;
+        place.RuledOut = RuledOut(hunt, ServerArrays(server));
+        place.SignalAt = hunt.SignalAt;
+        place.SignalledAt = hunt.SignalledAt;
+        return new WGBlueprintViewMessage(hunt.Id, place, null, refusal);
     }
 
     private void OnLocatorInteractUsing(Entity<WGBlueprintLocatorComponent> ent, ref InteractUsingEvent args)

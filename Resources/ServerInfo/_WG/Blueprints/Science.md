@@ -41,7 +41,7 @@ No price goes below **25%** of the full one.
 - **Disks, xeno hearts and bounties** pay at once.
 - **A faction station's data farm** earns its server **35 points** a second. No other farm earns points while patterns are hunted, and the technology for building one is out of use.
 
-A console only spends the points of the server on its own ship, or of any server it is linked to if it has access set.
+A console only spends the points of the server on its own ship, or of any server it is linked to if it has access set and you have that access. A faction's points also need the faction's own access. The same goes for a research disk terminal, which prints points onto disks.
 
 ## Points Research
 Some rounds run without pattern hunts. You can tell at the R&D console: it opens a plain window without the Codex and Relics tabs. Earn research points the same way as above. Every research data farm makes them too, an anomaly has no limit, and artifacts pay half as much. Then buy technology in that window at its full price. A new server knows nothing at first, not even the basics.

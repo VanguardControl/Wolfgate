@@ -93,7 +93,7 @@ Research points are used first, and they can pay the whole fee. Your bank accoun
 
 A faction with few members online pays less and meets fewer guards: half of both with 4 members or fewer, rising to all of it at 12. The console shows the full fee beside the reduced one.
 
-A console only spends points of the server on its own ship. On a station it needs access set, so nobody can empty a server that everyone shares. Without that, your bank pays. The consoles of the faction stations have it set for their faction.
+A console only spends points of the server on its own ship. On a station it needs access set, so nobody can empty a server that everyone shares. Without that, your bank pays. The consoles of the faction stations have it set for their faction, and a faction's points are only for people with that faction's access, whichever console they use.
 
 ## Other Ways
 - **Buy or trade.** A construct works on any research server that can use the technology, even without its prerequisites. For many crews this is faster than hunting.
@@ -104,7 +104,7 @@ A console only spends points of the server on its own ship. On a station it need
 Selling a shard or construct to a trader pays far less than the hunt cost. Another crew will give more.
 
 ## What Others See
-Anyone at a console on the same research server sees that a hunt runs, which patterns it is after and when it ends. Only your ship's own console, or one with access set, shows where.
+Anyone at a console on the same research server sees that a hunt runs, which patterns it is after and when it ends. Your ship's own console shows where. One with access set only shows it to people who have the access.
 
 A **Forgotten** hunt is announced. After **10 minutes** the whole sector is told where a Forgotten pattern was found: the site and its world, or the nearest kilometre in space. It isn't told which pattern. If you are gone with every shard by then, nothing is said. Expect company otherwise.
 
@@ -125,7 +125,7 @@ A **Forgotten** hunt is announced. After **10 minutes** the whole sector is told
   <Box HorizontalAlignment="Left">Somebody took your shard</Box>
   <Box HorizontalAlignment="Left">Get it back or start again. Press **Abandon** to free the server for another hunt.</Box>
   <Box HorizontalAlignment="Left">The console won't abandon the hunt</Box>
-  <Box HorizontalAlignment="Left">Only whoever paid, the people on their ship's access list, or someone with the console's access can end it.</Box>
+  <Box HorizontalAlignment="Left">Only whoever paid, the people on their ship's access list, or someone who has the access set on the console can end it.</Box>
   <Box HorizontalAlignment="Left">A hunt is already running</Box>
   <Box HorizontalAlignment="Left">A ship or station runs one at a time, on all its servers together. Wait for it to end, or abandon yours.</Box>
   <Box HorizontalAlignment="Left">The research server was taken apart</Box>

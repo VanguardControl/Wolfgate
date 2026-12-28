@@ -64,6 +64,9 @@ public sealed partial class WGBlueprintDerelictComponent : Component
 /// <summary>A running hunt: where it is, whose it is and the shards still out.</summary>
 public sealed class WGBlueprintHunt
 {
+    /// <summary>Tells a window which hunt it was sent the place of.</summary>
+    public int Id;
+
     public int Tier;
     public List<ProtoId<WGBlueprintPatternPrototype>> Patterns = new();
     public HashSet<EntityUid> Shards = new();
