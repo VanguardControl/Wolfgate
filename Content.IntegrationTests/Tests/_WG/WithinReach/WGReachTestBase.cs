@@ -2,12 +2,16 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using Content.Client.Popups;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared._WG.WithinReach;
+using Content.Shared.CCVar;
 using Content.Shared.Inventory;
 using Content.Shared.Storage;
+using Robust.Shared.Configuration;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Localization;
 using Robust.Shared.Map;
 using Robust.UnitTesting;
 using ClientReach = Content.Client._WG.WithinReach.WGWithinReachSystem;
@@ -195,12 +199,32 @@ public abstract class WGReachTestBase : InteractionTest
     protected int Stored(EntityUid storage) => SEntMan.GetComponent<StorageComponent>(storage).Container.ContainedEntities.Count;
 
     /// <summary>Sends what the window would, for things on the server.</summary>
-    protected async Task Ask(WGReachAction action, IEnumerable<EntityUid> items, EntityUid? target = null, EntityCoordinates? at = null,
-        bool more = false, bool unfinished = false)
+    protected async Task Ask(WGReachAction action, IEnumerable<EntityUid> items, EntityUid? target = null, EntityCoordinates? at = null)
     {
         var message = new WGReachRequestEvent(action, items.Select(uid => SEntMan.GetNetEntity(uid)).ToList(), SEntMan.GetNetEntity(target),
-            at: SEntMan.GetNetCoordinates(at), more: more, unfinished: unfinished);
+            at: SEntMan.GetNetCoordinates(at));
         await Client.WaitPost(() => CEntMan.RaisePredictiveEvent(message));
         await RunTicks(10);
+    }
+
+    /// <summary>Turns on the rate limit for interactions as a server has it. The pool switches it off.</summary>
+    protected async Task LimitRate()
+    {
+        var config = Server.ResolveDependency<IConfigurationManager>();
+        await Server.WaitPost(() =>
+        {
+            config.SetCVar(CCVars.InteractionRateLimitCount, CCVars.InteractionRateLimitCount.DefaultValue);
+            config.SetCVar(CCVars.InteractionRateLimitPeriod, CCVars.InteractionRateLimitPeriod.DefaultValue);
+        });
+
+        // The pool's own short period has to be over, or its count goes on.
+        await RunTicks(5);
+    }
+
+    /// <summary>Waits until the player is told something.</summary>
+    protected async Task WaitForPopup(string id)
+    {
+        var popups = Client.System<PopupSystem>();
+        await WaitFor(Client, () => popups.WorldLabels.Any(label => label.Text == Loc.GetString(id)), $"the popup {id}");
     }
 }

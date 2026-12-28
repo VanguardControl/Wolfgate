@@ -486,19 +486,27 @@ public sealed class WGWithinReachWindowTest : WGReachTestBase
         }
     }
 
-    /// <summary>With more things than one request holds, Take These still takes them all in one run, as its button says.</summary>
+    /// <summary>Take These takes as many as its button says, in one run and with the rate limit on: all, or a part of a huge pile.</summary>
     [Test]
-    public async Task TakeTheseTakesAsManyAsItSays()
+    [TestCase(301, 301)]
+    [TestCase(WGReachRequestEvent.MaxItems + 1, WGReachRequestEvent.MaxItems)]
+    public async Task TakeTheseTakesAsManyAsItSays(int count, int taken)
     {
-        const int count = WGReachRequestEvent.MaxItems + 1;
         await Wear(Bag, "back");
         await SpawnMany(Item, count, 0.4f);
+        await LimitRate();
         try
         {
             await Client.WaitPost(() => Reach.Open(null));
             await WaitForLayout();
             await Client.WaitAssertion(() =>
-                Assert.That(Reach.Window!.Send.Text, Is.EqualTo(Loc.GetString("wg-within-reach-take-these", ("count", count)))));
+            {
+                var window = Reach.Window!;
+                Assert.That(window.Send.Text, Is.EqualTo(taken == count
+                    ? Loc.GetString("wg-within-reach-take-these", ("count", count))
+                    : Loc.GetString("wg-within-reach-take-part", ("part", taken), ("count", count))));
+                Assert.That(Inside(window.Send.GlobalRect, window.GlobalRect), "The button is cut.");
+            });
 
             await ClickControl(Reach.Window!.Send);
             var asked = 0;
@@ -506,9 +514,9 @@ public sealed class WGWithinReachWindowTest : WGReachTestBase
             {
                 if (SEntMan.TryGetComponent(SPlayer, out WGReachRunComponent? run))
                     asked = Math.Max(asked, run.Items.Count);
-                return asked >= count;
-            }, "the run to have every thing");
-            Assert.That(asked, Is.EqualTo(count));
+                return asked > 0;
+            }, "the run to start");
+            Assert.That(asked, Is.EqualTo(taken));
         }
         finally
         {
@@ -516,21 +524,24 @@ public sealed class WGWithinReachWindowTest : WGReachTestBase
         }
     }
 
-    /// <summary>The button for a whole row says how many it takes once that isn't all of them.</summary>
+    /// <summary>The button for a whole row says how many it takes once that isn't all of them, in the list and on a tile.</summary>
     [Test]
-    public async Task AllSaysWhenItIsNotAll()
+    public async Task AllSaysWhenItIsNotAll([Values] bool tile)
     {
-        const int most = WGReachRequestEvent.MaxRun;
+        const int most = WGReachRequestEvent.MaxItems;
         await Client.WaitAssertion(() =>
         {
             foreach (var count in new[] { most, most + 1 })
             {
                 var row = new WGReachRow(new WGReachKey("thing", "", 0), WGItemKinds.Other);
                 row.Items.AddRange(Enumerable.Range(1, count).Select(id => new EntityUid(id)));
-                var control = new WGReachRowControl(new WGReachList(), tile: false);
+                var control = new WGReachRowControl(new WGReachList(), tile);
                 control.Display(row, "Bag");
-                var wanted = count > most ? Loc.GetString("wg-within-reach-row-part", ("count", most)) : Loc.GetString("wg-within-reach-row-all");
-                Assert.That(Descendants(control).OfType<Button>().Select(button => button.Text), Is.EqualTo(new[] { "Bag", wanted }), $"{count} things");
+                var wanted = count > most ? Loc.GetString("wg-within-reach-row-part", ("count", most))
+                    : tile ? Loc.GetString("wg-within-reach-row-count", ("count", count))
+                    : Loc.GetString("wg-within-reach-row-all");
+                Assert.That(Descendants(control).OfType<Button>().Select(button => button.Text), Is.EqualTo(tile ? new[] { wanted } : new[] { "Bag", wanted }),
+                    $"{count} things");
             }
         });
     }

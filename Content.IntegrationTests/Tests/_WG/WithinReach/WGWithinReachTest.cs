@@ -9,6 +9,7 @@ using Content.Server.Silicons.Borgs;
 using Content.Server.Storage.EntitySystems;
 using Content.Shared._NF.Interaction.Systems;
 using Content.Shared._WG.WithinReach;
+using Content.Shared.CCVar;
 using Content.Shared.Inventory;
 using Content.Shared.Item;
 using Content.Shared.Silicons.Borgs.Components;
@@ -380,40 +381,84 @@ public sealed class WGWithinReachTest : WGReachTestBase
         });
     }
 
-    /// <summary>What a second request adds goes on the end of the run that is on. Without a run it starts none.</summary>
+    /// <summary>
+    /// Of two transfers sent in a row, before the client can see the first run, the first is done whole and the second not
+    /// at all, and the player is told. Both for a small second one and for one of more than a few hundred things.
+    /// </summary>
     [Test]
-    public async Task MoreGoesOnTheRun()
+    [TestCase(3)]
+    [TestCase(301)]
+    public async Task ASecondTransferLeavesTheFirstAlone(int second)
     {
         var bag = await Wear(Bag, "back");
-        var items = await SpawnMany(Item, BagSize - 2, 0.5f);
+        var first = await SpawnMany(Item, 2, 0.4f);
+        var others = await SpawnMany(Item, second, 0.5f);
+        await LimitRate();
 
-        await Ask(WGReachAction.Store, items.Skip(12), bag, more: true);
-        Assert.That(SEntMan.HasComponent<WGReachRunComponent>(SPlayer), Is.False, "It started a run.");
-
-        await Ask(WGReachAction.Store, items.Take(12), bag);
-        await Ask(WGReachAction.Store, items.Skip(12), bag, more: true);
+        await Client.WaitPost(() =>
+        {
+            CEntMan.RaisePredictiveEvent(ToBag(first));
+            CEntMan.RaisePredictiveEvent(ToBag(others));
+        });
+        await WaitForPopup("wg-within-reach-still-busy");
         await WaitFor(Server, () => !SEntMan.HasComponent<WGReachRunComponent>(SPlayer), "the run to end");
-        Assert.That(Stored(bag), Is.EqualTo(items.Count));
+        Assert.That(SEntMan.GetComponent<StorageComponent>(bag).Container.ContainedEntities, Is.EquivalentTo(first));
+
+        WGReachRequestEvent ToBag(List<EntityUid> items) =>
+            new(WGReachAction.Store, items.Select(uid => SEntMan.GetNetEntity(uid)).ToList(), SEntMan.GetNetEntity(bag));
     }
 
     /// <summary>
-    /// A run none of whose first things fit waits for the rest that was announced, and takes from it what does. If the rest
-    /// never comes, it ends by itself.
+    /// With the rate limit used up but for one, a large transfer still goes through whole. The next is refused whole, and the
+    /// player is told.
     /// </summary>
     [Test]
-    public async Task ARunWaitsForItsRest([Values] bool comes)
+    [TestCase(301)]
+    [TestCase(WGReachRequestEvent.MaxItems)]
+    public async Task ATransferCountsOnceForTheRateLimit(int count)
     {
         var bag = await Wear(Bag, "back");
-        var tooBig = await SpawnMany(Bag, 3, 0.5f);
+        var items = await SpawnMany(Item, count, 0.5f);
+        await LimitRate();
+
+        // Nothing is opened by these, but they count.
+        var nothing = new WGReachRequestEvent(WGReachAction.Open, new List<NetEntity>());
+        var transfer = new WGReachRequestEvent(WGReachAction.Store, items.Select(uid => SEntMan.GetNetEntity(uid)).ToList(), SEntMan.GetNetEntity(bag));
+        await Client.WaitPost(() =>
+        {
+            for (var i = 1; i < CCVars.InteractionRateLimitCount.DefaultValue; i++)
+            {
+                CEntMan.RaisePredictiveEvent(nothing);
+            }
+
+            CEntMan.RaisePredictiveEvent(transfer);
+            CEntMan.RaisePredictiveEvent(transfer);
+        });
+
+        var asked = 0;
+        await WaitFor(Server, () =>
+        {
+            if (SEntMan.TryGetComponent(SPlayer, out WGReachRunComponent? run))
+                asked = Math.Max(asked, run.Items.Count);
+            return asked > 0;
+        }, "the transfer to start");
+        Assert.That(asked, Is.EqualTo(count));
+        await WaitForPopup("wg-within-reach-not-now");
+        await WaitFor(Server, () => !SEntMan.HasComponent<WGReachRunComponent>(SPlayer), "the run to end");
+        Assert.That(Stored(bag), Is.EqualTo(BagSize));
+    }
+
+    /// <summary>Things that don't fit hold up none of those after them, however many there are.</summary>
+    [Test]
+    public async Task WhatFitsIsTakenFromTheEndOfAPile()
+    {
+        var bag = await Wear(Bag, "back");
+        var tooBig = await SpawnMany(Bag, 301, 0.5f);
         var small = await SpawnMany(Item, 2, 0.5f);
 
-        await Ask(WGReachAction.Store, tooBig, bag, unfinished: true);
-        Assert.That(SEntMan.HasComponent<WGReachRunComponent>(SPlayer), "The run ended before the rest was there.");
-        if (comes)
-            await Ask(WGReachAction.Store, small, bag, more: true);
-
+        await Ask(WGReachAction.Store, tooBig.Concat(small), bag);
         await WaitFor(Server, () => !SEntMan.HasComponent<WGReachRunComponent>(SPlayer), "the run to end");
-        Assert.That(Stored(bag), Is.EqualTo(comes ? small.Count : 0));
+        Assert.That(SEntMan.GetComponent<StorageComponent>(bag).Container.ContainedEntities, Is.EquivalentTo(small));
     }
 
     /// <summary>Walking away stops the run. What it had not come to stays where it is.</summary>
