@@ -29,6 +29,8 @@ WORKFLOWS = REPO / ".github/workflows"
 # Branches the build and test workflows accept as a pull request's base.
 BUILD_BASES = ("main", "staging", "stable")
 DRAFT_GATE = "pull_request.draft == false"
+# CodeRabbit skips a pull request with more files than this.
+FILE_LIMIT = 99
 
 # Workflow file -> what gives the same answer locally. Workflows not listed here have no local stand-in.
 LOCAL = {
@@ -134,6 +136,7 @@ def checks(base: str, head: str, files: list[str]) -> bool:
         ok &= run_check("module docs and markers (modules.py --check)", [py, "Tools/_WG/Ci/modules.py", "--check"])
     ok &= run_check("marked edits to licensed files (modules.py --pr-check)",
                     [py, "Tools/_WG/Ci/modules.py", "--pr-check", base, "--head", head])
+    ok &= run_check("agent guidance (guidance.py --check)", [py, "Tools/_WG/Agents/guidance.py", "--check"])
     bad = crlf_files(head, files)
     print(f"  {'FAIL' if bad else 'ok  '}  line endings of changed files")
     for path in bad[:20]:
@@ -142,6 +145,8 @@ def checks(base: str, head: str, files: list[str]) -> bool:
 
     if any(f.startswith("Tools/_WG/Ci/modules") or f == "Tools/_WG/Ci/test_modules.py" for f in files):
         ok &= run_check("modules.py's own tests", [py, "Tools/_WG/Ci/test_modules.py"])
+    if any(f.startswith("Tools/_WG/Agents/") for f in files):
+        ok &= run_check("guidance.py's own tests", [py, "Tools/_WG/Agents/test_guidance.py"])
 
     name = "clothing shapes (shapes.py --check)"
     if any(".rsi/" in f and f.startswith("Resources/Textures/") or f.startswith("Tools/_WG/ClothingLayer/")
@@ -192,7 +197,7 @@ def workflow_plan(files: list[str], base_branch: str) -> list[tuple[str, str, st
 
 
 def local_steps(files: list[str]) -> list[str]:
-    """What AGENTS.md asks to be run by hand for these kinds of change."""
+    """What AGENTS.md and the wg-testing skill ask to be run by hand for these kinds of change."""
     steps = []
     code = [f for f in files if f.endswith((".cs", ".xaml", ".csproj", ".props", ".targets"))]
     if code:
@@ -230,6 +235,8 @@ def main() -> int:
         print("  on main: move the work to a branch before committing")
     if not files:
         return 0
+    if len(files) > FILE_LIMIT:
+        print(f"  WARNING: CodeRabbit won't review a pull request with more than {FILE_LIMIT} files; split it if you can")
 
     ok = True if args.plan else checks(args.base, head, files)
 

@@ -5,6 +5,10 @@ The path a change takes from a worktree to `main`, and the tools for each step. 
 - `Tools/_WG/DevCycle/preflight.py` runs the quick pull request checks on the work in a checkout, committed or not,
   and lists the workflows the change starts. Commit a merge of `main` before running it: until then it counts
   everything the merge brought in as the branch's own change and takes minutes.
+- The `pre-push` git hook runs `preflight.py` before every push and stops the push when a check fails.
+  `git push --no-verify` skips it. It skips itself, and says so, when Python or PyYAML is missing, when the branch has no
+  `preflight.py`, or when what is pushed isn't what is checked out. `python BuildChecker/git_helper.py
+  --pre-push` installs it for every worktree of the clone at once, and so does a build of the solution. `test_git_hooks.py` tests both.
 - `Tools/_WG/DevCycle/ci_failures.py` says why a pull request is red and whether `main` fails the same way.
 - `Tools/_WG/DevCycle/worktrees.py` lists the worktrees with their pull requests and removes the finished ones.
 
@@ -134,10 +138,17 @@ submodule's own stashes and branches live inside it: remove that one by hand.
 
 - [`Tools/_WG/DevCycle/ci_failures.py`](../../../Tools/_WG/DevCycle/ci_failures.py)
 - [`Tools/_WG/DevCycle/preflight.py`](../../../Tools/_WG/DevCycle/preflight.py)
+- [`Tools/_WG/DevCycle/test_git_hooks.py`](../../../Tools/_WG/DevCycle/test_git_hooks.py)
 - [`Tools/_WG/DevCycle/worktrees.py`](../../../Tools/_WG/DevCycle/worktrees.py)
 
 ## Non-modular edits
 
-None.
+- [`.gitattributes`](../../../.gitattributes): bash can't read a hook with Windows line endings
+- [`.github/workflows/wg-modules.yml`](../../../.github/workflows/wg-modules.yml): tests for the pre-push hook and the script that installs the hooks
+- [`BuildChecker/git_helper.py`](../../../BuildChecker/git_helper.py)
+  - was 2, before the pre-push hook
+  - works in a git worktree, keeps hooks that aren't ours, and records the version last
+  - --pre-push installs that hook alone and leaves the submodules as they are
+- [`BuildChecker/hooks/pre-push`](../../../BuildChecker/hooks/pre-push): runs preflight.py before a push and stops the push when a check fails; git push --no-verify skips it
 
 <!-- WOLFGATE-GENERATED END -->
