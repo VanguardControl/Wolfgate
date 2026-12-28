@@ -93,9 +93,18 @@
                 <BoxContainer Name="RequestBar" Orientation="Vertical" SeparationOverride="4">
                     <BoxContainer Orientation="Horizontal" SeparationOverride="8">
                         <Label Text="{Loc 'wg-blueprint-locator-request'}" StyleClasses="LabelKeyText" VerticalAlignment="Center" HorizontalExpand="True"/>
-                        <Label Name="FeeLabel" StyleClasses="LabelSecondaryColor" VerticalAlignment="Center"/>
+                        <Label Name="FeeLabel" StyleClasses="LabelSecondaryColor" VerticalAlignment="Center" MouseFilter="Pass"/>
                         <Button Name="LocateButton" StyleClasses="CreatorPrimary"/>
                         <wgui:WGWarnButton Name="LocateWarnButton" StyleClasses="CreatorPrimary"/>
+                    </BoxContainer>
+                    <!-- Where to: chosen before anything is paid -->
+                    <BoxContainer Name="PlaceBar" Orientation="Horizontal" SeparationOverride="8">
+                        <Label Text="{Loc 'wg-blueprint-locator-where'}" StyleClasses="LabelSecondaryColor" VerticalAlignment="Center"/>
+                        <BoxContainer Orientation="Horizontal" SeparationOverride="0">
+                            <Button Name="WorldButton" Text="{Loc 'wg-blueprint-locator-where-world'}" ToggleMode="True" StyleClasses="OpenRight"/>
+                            <Button Name="SpaceButton" Text="{Loc 'wg-blueprint-locator-where-space'}" ToggleMode="True" StyleClasses="OpenLeft"/>
+                        </BoxContainer>
+                        <Label Name="PlaceLabel" StyleClasses="LabelSecondaryColor" VerticalAlignment="Center" HorizontalExpand="True" ClipText="True"/>
                     </BoxContainer>
                     <WrapContainer Name="RequestChips" SeparationOverride="4" CrossSeparationOverride="4"/>
                 </BoxContainer>

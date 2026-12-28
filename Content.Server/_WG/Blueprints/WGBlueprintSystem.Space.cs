@@ -20,8 +20,10 @@ using Content.Shared._WG.Encounters;
 using Content.Shared._WG.Vehicles.Core;
 using Content.Shared.Bed.Cryostorage;
 using Content.Shared.Ghost;
+using Content.Shared.Mobs.Components;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
+using Robust.Shared.Player;
 using Robust.Shared.Random;
 
 namespace Content.Server._WG.Blueprints;
@@ -170,6 +172,9 @@ public sealed partial class WGBlueprintSystem
         var box = grid.LocalAABB;
         hunt.Area = new Box2i((int) MathF.Floor(box.Left), (int) MathF.Floor(box.Bottom), (int) MathF.Ceiling(box.Right), (int) MathF.Ceiling(box.Top));
 
+        if (hunt.CrewShare < 1f)
+            ThinOut(ship.Grid, hunt.CrewShare);
+
         // Fresh from the yard, so everything aboard is its own.
         var storages = new List<EntityUid>();
         var query = AllEntityQuery<EntityStorageComponent, TransformComponent>();
@@ -191,6 +196,24 @@ public sealed partial class WGBlueprintSystem
         var floor = _planner.HoldTiles(ship.Grid, int.MaxValue);
         _random.Shuffle(floor);
         HideShards(server, hunt, patterns, storages, floor, box.Center);
+    }
+
+    /// <summary>Leaves a small faction's crew a share of the squatters a derelict was built with.</summary>
+    private void ThinOut(EntityUid hull, float share)
+    {
+        var squatters = new List<EntityUid>();
+        var query = AllEntityQuery<MobStateComponent, TransformComponent>();
+        while (query.MoveNext(out var uid, out _, out var xform))
+        {
+            if (xform.ParentUid == hull && !HasComp<ActorComponent>(uid))
+                squatters.Add(uid);
+        }
+
+        _random.Shuffle(squatters);
+        foreach (var squatter in squatters.Skip((int) MathF.Ceiling(squatters.Count * share)))
+        {
+            QueueDel(squatter);
+        }
     }
 
     /// <summary>

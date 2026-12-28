@@ -32,7 +32,7 @@ public sealed partial class WGBlueprintSystem
             return;
         }
 
-        if (!TryLocate(ent, user, args.Patterns, out var error))
+        if (!TryLocate(ent, user, args.Patterns, args.InSpace, out var error))
             Refuse(ent, user, error, args.Patterns);
     }
 
@@ -45,7 +45,8 @@ public sealed partial class WGBlueprintSystem
 
         var wait = TryGetDatabase(ent, out var server, out _) ? NextHunt(server) - _timing.CurTime : TimeSpan.Zero;
         var text = Loc.GetString(error, ("tier", tier), ("max", ent.Comp.MaxPatterns),
-            ("minutes", Math.Max(1, (int) Math.Ceiling(wait.TotalMinutes))), ("recovery", (int) SalvageRecovery.TotalMinutes));
+            ("minutes", Math.Max(1, (int) Math.Ceiling(wait.TotalMinutes))), ("recovery", (int) SalvageRecovery.TotalMinutes),
+            ("sites", _cfg.GetCVar(WGBlueprintCVars.SpaceSites)));
         _ui.ServerSendUiMessage(ent.Owner, WGBlueprintLocatorUiKey.Key, new WGBlueprintRefusedMessage(text), user);
         _popup.PopupEntity(text, ent, user, PopupType.MediumCaution);
     }
@@ -74,8 +75,10 @@ public sealed partial class WGBlueprintSystem
         return null;
     }
 
-    /// <summary>Validates a request, finds a site, takes the fee and hides the shards; error is a loc id.</summary>
-    public bool TryLocate(Entity<WGBlueprintLocatorComponent> ent, EntityUid user, List<string> ids, out string error)
+    /// <summary>
+    /// Validates a request, finds a site of the kind the crew chose, takes the fee and hides the shards; error is a loc id.
+    /// </summary>
+    public bool TryLocate(Entity<WGBlueprintLocatorComponent> ent, EntityUid user, List<string> ids, bool inSpace, out string error)
     {
         error = string.Empty;
         if (!_research.WGHunting)
@@ -126,14 +129,14 @@ public sealed partial class WGBlueprintSystem
             return false;
         }
 
-        if (patterns.Any(p => !PrerequisitesKnown(ent, p)))
+        if (patterns.Any(p => !PrerequisitesKnown(ent, p, patterns)))
         {
             error = "wg-blueprint-locator-prerequisites";
             return false;
         }
 
         var tier = patterns[0].Tier;
-        if (!TryPickSite(server, tier, out var place, out error))
+        if (!TryPickSite(server, tier, inSpace, out var place, out error))
             return false;
 
         var hunt = new WGBlueprintHunt
@@ -141,6 +144,7 @@ public sealed partial class WGBlueprintSystem
             Tier = tier,
             Patterns = patterns.Select(p => new ProtoId<WGBlueprintPatternPrototype>(p.ID)).ToList(),
             Ship = Transform(ent).GridUid,
+            CrewShare = CrewShare(server),
             ArriveBy = _timing.CurTime + TimeSpan.FromMinutes(_cfg.GetCVar(WGBlueprintCVars.ArriveMinutes)),
         };
 

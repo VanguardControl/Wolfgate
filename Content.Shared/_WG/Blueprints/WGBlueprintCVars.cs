@@ -24,7 +24,7 @@ public sealed class WGBlueprintCVars
 
     /// <summary>The largest share of a Lost or Forgotten fee research points may pay; a bank pays the rest.</summary>
     public static readonly CVarDef<float> PointsShare =
-        CVarDef.Create("wg.blueprints.points_share", 0.5f, CVar.SERVERONLY);
+        CVarDef.Create("wg.blueprints.points_share", 1f, CVar.SERVERONLY);
 
     /// <summary>Minutes between the end of a hunt and the next one from the same server or ship.</summary>
     public static readonly CVarDef<float> WaitMinutes =
@@ -44,15 +44,11 @@ public sealed class WGBlueprintCVars
 
     /// <summary>Most derelicts placed in space for hunts at once; 0 for none, so hunts only go to worlds.</summary>
     public static readonly CVarDef<int> SpaceSites =
-        CVarDef.Create("wg.blueprints.space_sites", 4, CVar.SERVERONLY);
+        CVarDef.Create("wg.blueprints.space_sites", 8, CVar.SERVERONLY);
 
     /// <summary>Whether a round without worlds still hunts, on derelicts alone. Off, points research takes over in such a round.</summary>
     public static readonly CVarDef<bool> SpaceOnly =
         CVarDef.Create("wg.blueprints.space_only", false, CVar.SERVERONLY);
-
-    /// <summary>The chance a hunt goes to a derelict in space while a world has a free site too.</summary>
-    public static readonly CVarDef<float> SpaceChance =
-        CVarDef.Create("wg.blueprints.space_chance", 0.25f, CVar.SERVERONLY);
 
     /// <summary>Whether Lost and Forgotten sites on worlds are given guards when a hunt takes them.</summary>
     public static readonly CVarDef<bool> Guards =

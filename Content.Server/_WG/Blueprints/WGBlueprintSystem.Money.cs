@@ -40,7 +40,7 @@ public sealed partial class WGBlueprintSystem
         public override string ToString() => $"{Amount} to {string.Join(" or ", Names)} of user {User}";
     }
 
-    /// <summary>The fee for a hunt of a tier.</summary>
+    /// <summary>The full fee for a hunt of a tier. A small faction pays a share of it.</summary>
     public int Fee(int tier)
     {
         return Math.Max(0, _cfg.GetCVar(tier switch
@@ -51,10 +51,10 @@ public sealed partial class WGBlueprintSystem
         }));
     }
 
-    /// <summary>The most of a tier's fee research points may pay.</summary>
-    private int PointsLimit(int tier)
+    /// <summary>The most of a hunt's fee research points may pay.</summary>
+    private int PointsLimit(int tier, int fee)
     {
-        return WGBlueprintRules.PointsLimit(tier, Fee(tier), _cfg.GetCVar(WGBlueprintCVars.PointsShare));
+        return WGBlueprintRules.PointsLimit(tier, fee, _cfg.GetCVar(WGBlueprintCVars.PointsShare));
     }
 
     /// <summary>Whether somebody has set who may use the console.</summary>
@@ -77,8 +77,8 @@ public sealed partial class WGBlueprintSystem
     private bool TryPay(EntityUid console, EntityUid server, EntityUid user, WGBlueprintHunt hunt)
     {
         var points = CompOrNull<ResearchServerComponent>(server)?.Points ?? 0;
-        var fee = Fee(hunt.Tier);
-        var fromPoints = PointsUsable(console, server) ? Math.Clamp(points, 0, PointsLimit(hunt.Tier)) : 0;
+        var fee = WGBlueprintRules.Reduced(Fee(hunt.Tier), hunt.CrewShare);
+        var fromPoints = PointsUsable(console, server) ? Math.Clamp(points, 0, PointsLimit(hunt.Tier, fee)) : 0;
         if (fee > fromPoints)
         {
             using var reason = _ledger.Reason(WGBankLedgerKind.Purchase, Loc.GetString("wg-blueprint-ledger-note"));

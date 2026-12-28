@@ -42,7 +42,7 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
     [Dependency] private IInputManager _input = default!;
     [Dependency] private IPrototypeManager _proto = default!;
 
-    public event Action<List<string>>? OnLocate;
+    public event Action<List<string>, bool>? OnLocate;
     public event Action<string, int>? OnBuy;
     public event Action? OnAbandon;
     public event Action? OnServer;
@@ -123,8 +123,12 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
         SearchEdit.OnTextChanged += _ => Search();
         SearchEdit.OnTextEntered += _ => ShowMatch(_match + 1);
         HideKnownBox.OnToggled += _ => FilterRelics();
-        LocateButton.OnPressed += _ => OnLocate?.Invoke(_selected.ToList());
-        LocateWarnButton.OnConfirmed += _ => OnLocate?.Invoke(_selected.ToList());
+        LocateButton.OnPressed += _ => OnLocate?.Invoke(_selected.ToList(), SpaceButton.Pressed);
+        LocateWarnButton.OnConfirmed += _ => OnLocate?.Invoke(_selected.ToList(), SpaceButton.Pressed);
+        WorldButton.Group = SpaceButton.Group = new ButtonGroup();
+        WorldButton.Pressed = true;
+        WorldButton.OnPressed += _ => UpdatePlace();
+        SpaceButton.OnPressed += _ => UpdatePlace();
         AbandonButton.Warning = Loc.GetString("wg-blueprint-locator-abandon-warning");
         AbandonButton.OnConfirmed += _ => OnAbandon?.Invoke();
         ServerButton.OnPressed += _ => OnServer?.Invoke();
@@ -199,9 +203,9 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
     {
         var previous = _state;
         _state = state;
-        _selected.RemoveWhere(id => state.Patterns.All(p => p.Id != id || p.Owned || !p.Ready));
         if (state.Hunt != null)
             _selected.Clear();
+        DropUnready();
 
         // Only a server with other disciplines has another tree; its relics are the same ones.
         if (previous == null || !previous.Disciplines.SequenceEqual(state.Disciplines))
@@ -348,9 +352,59 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
         return null;
     }
 
+    /// <summary>
+    /// The patterns a request needs to hold this one: itself and any prerequisite the server lacks, if those are of the same
+    /// kind. Null if it can't be hunted yet.
+    /// </summary>
+    private HashSet<string>? ChainOf(string id)
+    {
+        var chain = new HashSet<string>();
+        var open = new Queue<string>();
+        open.Enqueue(id);
+        while (open.TryDequeue(out var next))
+        {
+            if (!chain.Add(next))
+                continue;
+
+            if (_state is not { } state || PatternState(next) is not { Owned: false } entry
+                || !TryPattern(next, out var pattern) || !TryPattern(id, out var first) || pattern.Tier != first.Tier)
+                return null;
+
+            if (entry.Ready || pattern.Technology is not { } tech)
+                continue;
+
+            foreach (var need in MissingFor(state, tech.Id))
+            {
+                if (!_techPatterns.TryGetValue(need.Id, out var needed))
+                    return null;
+
+                open.Enqueue(needed);
+            }
+        }
+
+        return chain;
+    }
+
     private bool CanPick(string id)
     {
-        return _state is { Hunt: null } && PatternState(id) is { Owned: false, Ready: true };
+        return _state is { Hunt: null } state && ChainOf(id) is { } chain && chain.Count <= state.MaxPatterns;
+    }
+
+    /// <summary>How many patterns a request would hold with this one added; another kind starts it over.</summary>
+    private int CountWith(string id)
+    {
+        if (ChainOf(id) is not { } chain)
+            return int.MaxValue;
+
+        return TryPattern(id, out var pattern) && SelectedTier() == pattern.Tier ? chain.Union(_selected).Count() : chain.Count;
+    }
+
+    /// <summary>Takes out of the request what can't be hunted, and what stands behind something no longer in it.</summary>
+    private void DropUnready()
+    {
+        while (_selected.RemoveWhere(id => ChainOf(id) is not { } chain || !chain.IsSubsetOf(_selected)) > 0)
+        {
+        }
     }
 
     private void Toggle(string id)
@@ -359,14 +413,17 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
             return;
 
         _refusal = null;
-        if (!_selected.Remove(id) && CanPick(id))
+        if (_selected.Remove(id))
+        {
+            DropUnready();
+        }
+        else if (CanPick(id) && CountWith(id) <= state.MaxPatterns && ChainOf(id) is { } chain)
         {
             // One tier a hunt: picking another tier starts the request over.
             if (SelectedTier() is { } current && current != pattern.Tier)
                 _selected.Clear();
 
-            if (_selected.Count < state.MaxPatterns)
-                _selected.Add(id);
+            _selected.UnionWith(chain);
         }
 
         UpdateNodes();
@@ -474,7 +531,7 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
         if (InHunt(patternId))
             return NodeLook.Hunting;
 
-        return PatternState(patternId) is { Ready: true } ? NodeLook.Huntable : NodeLook.Locked;
+        return patternId != null && ChainOf(patternId) is { } chain && chain.Count <= state.MaxPatterns ? NodeLook.Huntable : NodeLook.Locked;
     }
 
     /// <summary>The prerequisites of a technology the server doesn't know.</summary>
@@ -710,7 +767,8 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
         else if (entry == null)
             stateText = Loc.GetString("wg-codex-state-foreign");
         else if (!entry.Ready && tech != null)
-            stateText = Loc.GetString("wg-codex-state-locked", ("prerequisites", missing));
+            stateText = Loc.GetString(ChainOf(entry.Id) is { } chain && chain.Count <= state.MaxPatterns ? "wg-codex-state-together" : "wg-codex-state-locked",
+                ("prerequisites", missing));
         else
             stateText = Loc.GetString("wg-codex-state-huntable");
         DetailState.SetMessage(FormattedMessage.FromMarkupPermissive(stateText));
@@ -732,7 +790,7 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
         DetailToggleButton.Text = Loc.GetString(picked ? "wg-blueprint-locator-remove" : "wg-blueprint-locator-add");
         // The new text alone leaves the button its old width if the pane is measured before the label is.
         DetailToggleButton.InvalidateMeasure();
-        DetailToggleButton.Disabled = !picked && pattern != null && _selected.Count >= state.MaxPatterns && SelectedTier() == pattern.Tier;
+        DetailToggleButton.Disabled = canPick && !picked && CountWith(_highlightPattern!) > state.MaxPatterns;
     }
 
     /// <summary>Why a price is below the list price, a line for each reason; null if it isn't.</summary>
@@ -859,9 +917,10 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
         UpdateChips();
         _pickHint.Visible = _selected.Count == 0;
         _pickHint.Text = Loc.GetString("wg-blueprint-locator-pick", ("max", state.MaxPatterns));
+        UpdatePlace();
         if (SelectedTier() is not { } tier || state.Fees.Length == 0)
         {
-            LocateButton.Visible = LocateWarnButton.Visible = false;
+            LocateButton.Visible = LocateWarnButton.Visible = PlaceBar.Visible = false;
             FeeLabel.Text = string.Empty;
             return;
         }
@@ -872,12 +931,27 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
         var feeText = BankSystemExtensions.ToSpesoString(fee);
         FeeLabel.Text = Loc.GetString("wg-blueprint-locator-fee", ("points", points), ("bank", fee - points),
             ("pointsText", BankSystemExtensions.ToIndependentString(points)), ("bankText", BankSystemExtensions.ToSpesoString(fee - points)));
+        var full = state.FullFees.Length == 0 ? fee : state.FullFees[Math.Clamp(tier - 1, 0, state.FullFees.Length - 1)];
+        FeeLabel.ToolTip = null;
+        if (fee < full)
+        {
+            FeeLabel.Text += " " + Loc.GetString("wg-blueprint-locator-fee-full", ("fee", BankSystemExtensions.ToIndependentString(full)));
+            FeeLabel.ToolTip = Loc.GetString("wg-codex-cut-crew", ("count", state.Crew ?? 0));
+        }
 
         var warn = fee >= WGBlueprintRules.ConfirmFee;
         LocateButton.Visible = !warn;
         LocateWarnButton.Visible = warn;
         LocateButton.Text = LocateWarnButton.Text = Loc.GetString("wg-blueprint-locator-locate", ("fee", feeText));
         LocateWarnButton.Warning = Loc.GetString("wg-blueprint-locator-locate-warning", ("fee", feeText));
+    }
+
+    /// <summary>Says what the chosen kind of place means for the kind of hunt being put together.</summary>
+    private void UpdatePlace()
+    {
+        PlaceBar.Visible = SelectedTier() != null;
+        if (SelectedTier() is { } tier)
+            PlaceLabel.Text = Loc.GetString(SpaceButton.Pressed ? "wg-blueprint-locator-where-space-info" : "wg-blueprint-locator-where-world-info", ("tier", tier));
     }
 
     /// <summary>A chip for each picked pattern. One stays the same control while it is picked, so a state can't take a click away.</summary>

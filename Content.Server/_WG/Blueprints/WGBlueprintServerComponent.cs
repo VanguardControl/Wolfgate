@@ -107,6 +107,9 @@ public sealed class WGBlueprintHunt
     public TimeSpan? EndsAt;
     public bool Warned;
 
+    /// <summary>The share of the fee and of the guards for the crew's number when the hunt was paid for.</summary>
+    public float CrewShare = 1f;
+
     /// <summary>When the sector is told of the find; null when it won't be, or was.</summary>
     public TimeSpan? SignalAt;
 

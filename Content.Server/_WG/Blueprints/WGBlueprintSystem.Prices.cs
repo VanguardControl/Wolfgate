@@ -280,7 +280,7 @@ public sealed partial class WGBlueprintSystem
 
         if (technology.TechnologyPrerequisites.Any(need => !known.Contains(need)))
         {
-            error = "wg-blueprint-locator-prerequisites";
+            error = "wg-codex-buy-prerequisites";
             return false;
         }
 

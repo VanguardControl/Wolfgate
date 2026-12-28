@@ -49,10 +49,22 @@ public sealed partial class WGBlueprintSystem
     /// <summary>Somewhere a hunt can go: a site on a ground, or a derelict still to be placed.</summary>
     private readonly record struct HuntPlace(EntityUid Ground, int Index, string? Derelict = null, MapCoordinates At = default);
 
-    /// <summary>Picks a free place for a tier, on a world or in space; error is a loc id that says why there is none.</summary>
-    private bool TryPickSite(EntityUid server, int tier, out HuntPlace place, out string error)
+    /// <summary>
+    /// Picks a free place for a tier, in space or on a world as the crew chose and never the other; error is a loc id that
+    /// says why there is none.
+    /// </summary>
+    private bool TryPickSite(EntityUid server, int tier, bool inSpace, out HuntPlace place, out string error)
     {
         error = string.Empty;
+        if (inSpace)
+        {
+            if (TryPlaceDerelict(server, tier, out place))
+                return true;
+
+            error = "wg-blueprint-locator-no-space";
+            return false;
+        }
+
         var forming = false;
         var free = new List<HuntPlace>();
         var query = AllEntityQuery<WGPlanetPoiComponent, MapGridComponent>();
@@ -75,10 +87,6 @@ public sealed partial class WGBlueprintSystem
                     free.Add(new HuntPlace(uid, i));
             }
         }
-
-        var space = free.Count == 0 || _random.Prob(Math.Clamp(_cfg.GetCVar(WGBlueprintCVars.SpaceChance), 0f, 1f));
-        if (space && TryPlaceDerelict(server, tier, out place))
-            return true;
 
         if (free.Count > 0)
         {
@@ -172,7 +180,7 @@ public sealed partial class WGBlueprintSystem
 
         // A camp has its own guards and a wreck its own wildlife.
         if (hunt.Tier >= 2 && site.Expeditions && _cfg.GetCVar(WGBlueprintCVars.Guards))
-            _salvage.WgGuardSite(hunt.Ground, site, hunt.Tier == 2 ? LostGuards : ForgottenGuards, hunt.Guards);
+            _salvage.WgGuardSite(hunt.Ground, site, (hunt.Tier == 2 ? LostGuards : ForgottenGuards) * hunt.CrewShare, hunt.Guards);
 
         return true;
     }

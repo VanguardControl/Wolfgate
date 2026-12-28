@@ -48,6 +48,19 @@ wg-blueprint-locator-prints = Prints
 wg-blueprint-locator-add = Add to Request
 wg-blueprint-locator-remove = Remove from Request
 wg-blueprint-locator-request = Request
+wg-blueprint-locator-where = Where:
+wg-blueprint-locator-where-world = On a World
+wg-blueprint-locator-where-space = In Space
+wg-blueprint-locator-where-world-info = { $tier ->
+    [1] Verda or Merak
+    [2] Fervidus or Thrascias
+   *[other] Aerumna or Carcinoma
+}. Your ship has to land.
+wg-blueprint-locator-where-space-info = A derelict { $tier ->
+    [1] 10 to 28 km
+    [2] 36 to 60 km
+   *[other] 68 to 76 km
+} from the middle of the sector.
 wg-blueprint-locator-chip-tooltip = Remove {$name} from the request
 wg-blueprint-locator-pick = Pick up to {$max} patterns of one kind. The fee is the same for one as for {$max}.
 wg-blueprint-locator-locate = Locate ({$fee})
@@ -59,6 +72,8 @@ wg-blueprint-locator-fee = { $points ->
        *[other] {$pointsText} research points and {$bankText} from your bank
     }
 }
+
+wg-blueprint-locator-fee-full = (full fee {$fee})
 
 wg-blueprint-locator-hunt-header = Active Hunt
 wg-blueprint-locator-hunt = [bold]{$site}[/bold], {$world}, at X {$x}, Y {$y}. {$tier}, paid for by {$payer}.
@@ -92,6 +107,7 @@ wg-codex-state-locked = Get {$prerequisites} first, or use a Construct of this o
 wg-codex-state-for-sale = Your research points buy it now.
 wg-codex-state-sale-locked = Get {$prerequisites} first. Then research points buy it.
 wg-codex-state-too-dear = The server is {$missing} research points short.
+wg-codex-state-together = Add it to a request and {$prerequisites} comes with it, as the server needs that too.
 wg-codex-state-huntable = Add it to a request to locate its shards.
 wg-codex-state-foreign = This server can't use it.
 wg-codex-for-sale-desc = A piece of {$discipline} research that points buy. The whole node is unlocked at once.
@@ -129,22 +145,21 @@ wg-blueprint-locator-cooldown = The locator is still recalibrating. Try again in
 wg-blueprint-locator-unlinked = No research server is linked. Pick one under Server List.
 wg-blueprint-locator-unpowered = The console has no power to run the locator.
 wg-blueprint-locator-invalid = Pick up to {$max} unknown patterns of one kind.
-wg-blueprint-locator-prerequisites = The server needs the technology's prerequisites first.
+wg-blueprint-locator-prerequisites = The server needs the technology's prerequisites first. A request can hold one with them if all are of one kind.
 wg-codex-bought = {$technology} unlocked. Print it at a linked lathe.
+wg-codex-buy-prerequisites = The server needs the technology's prerequisites first.
 wg-codex-buy-no-access = This console can't spend the server's points. It has to be aboard the server's own ship or have access set.
 wg-codex-buy-no-points = The server doesn't have enough research points.
 wg-codex-buy-invalid = Points can't buy that here.
 wg-codex-buy-dearer = The price has gone up. Look at it again before you buy.
-wg-blueprint-locator-no-funds = You can't cover the fee. { $tier ->
-    [1] Research points and your bank account pay for it together.
-   *[other] Research points pay only half of it, the rest has to come from your bank account.
-}
+wg-blueprint-locator-no-funds = You can't cover the fee. Your bank account has to pay what research points don't.
 wg-blueprint-locator-forming = The worlds are still forming, so there is nowhere to search yet. Try again in a few minutes.
 wg-blueprint-locator-no-site = No free { $tier ->
     [1] Recovered
     [2] Lost
    *[other] Forgotten
-} site: other hunts, expeditions and contracts hold them, or they were searched in the last {$recovery} min. Try again in a few minutes or pick another kind.
+} site on a world: other hunts, expeditions and contracts hold them, or they were searched in the last {$recovery} min. Nothing was paid. Try again in a few minutes, or choose space.
+wg-blueprint-locator-no-space = No room for another derelict: at most {$sites} are out there for hunts at once. Nothing was paid. Try again in a few minutes, or choose a world.
 wg-blueprint-locator-started = Shards located at {$site}, {$world}.
 wg-blueprint-locator-abandoned = Hunt abandoned.
 wg-blueprint-ledger-note = Pattern hunt

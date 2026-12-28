@@ -161,8 +161,11 @@ public sealed partial class WGBlueprintSystem : EntitySystem
             UpdateUi(ent);
     }
 
-    /// <summary>Whether every prerequisite of the pattern's technology is known; a relic pattern has none.</summary>
-    public bool PrerequisitesKnown(EntityUid locator, WGBlueprintPatternPrototype pattern)
+    /// <summary>
+    /// Whether every prerequisite of the pattern's technology is known, or among those a request asks for beside it; a relic
+    /// pattern has none.
+    /// </summary>
+    public bool PrerequisitesKnown(EntityUid locator, WGBlueprintPatternPrototype pattern, List<WGBlueprintPatternPrototype>? request = null)
     {
         if (pattern.Technology is not { } techId || !_proto.TryIndex(techId, out var tech))
             return true;
@@ -171,7 +174,7 @@ public sealed partial class WGBlueprintSystem : EntitySystem
             return false;
 
         var techs = db.UnlockedTechnologies;
-        return tech.TechnologyPrerequisites.All(p => techs.Contains(p));
+        return tech.TechnologyPrerequisites.All(p => techs.Contains(p) || request?.Any(other => other.Technology == p) == true);
     }
 
     /// <summary>Whether the locator's server already holds the pattern's technology and every recipe.</summary>
@@ -255,9 +258,12 @@ public sealed partial class WGBlueprintSystem : EntitySystem
         var state = new WGBlueprintLocatorState
         {
             MaxPatterns = ent.Comp.MaxPatterns,
-            Fees = new[] { Fee(1), Fee(2), Fee(3) },
-            PointsLimits = new[] { PointsLimit(1), PointsLimit(2), PointsLimit(3) },
+            FullFees = new[] { Fee(1), Fee(2), Fee(3) },
         };
+
+        var crewShare = TryGetDatabase(ent, out var payer, out _) ? CrewShare(payer) : 1f;
+        state.Fees = state.FullFees.Select(fee => WGBlueprintRules.Reduced(fee, crewShare)).ToArray();
+        state.PointsLimits = state.Fees.Select((fee, tier) => PointsLimit(tier + 1, fee)).ToArray();
 
         foreach (var pattern in _proto.EnumeratePrototypes<WGBlueprintPatternPrototype>().OrderBy(p => p.Tier).ThenBy(p => p.ID))
         {

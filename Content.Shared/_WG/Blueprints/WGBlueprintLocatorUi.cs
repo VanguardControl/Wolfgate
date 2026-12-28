@@ -84,8 +84,9 @@ public sealed class WGBlueprintLocatorState : BoundUserInterfaceState
     public List<WGBlueprintPatternState> Patterns = new();
     public int MaxPatterns;
 
-    /// <summary>The fee of each tier, and the most of it research points may pay.</summary>
+    /// <summary>The fee of each tier at this server, before any cut for a small faction, and the most of it research points may pay.</summary>
     public int[] Fees = Array.Empty<int>();
+    public int[] FullFees = Array.Empty<int>();
     public int[] PointsLimits = Array.Empty<int>();
 
     public WGBlueprintHuntState? Hunt;
@@ -114,11 +115,12 @@ public sealed class WGBlueprintLocatorState : BoundUserInterfaceState
     public int Arrays;
 }
 
-/// <summary>Starts a hunt for the chosen patterns, all of one tier.</summary>
+/// <summary>Starts a hunt for the chosen patterns, all of one tier, on a derelict in space or on a world.</summary>
 [Serializable, NetSerializable]
-public sealed class WGBlueprintLocateMessage(List<string> patterns) : BoundUserInterfaceMessage
+public sealed class WGBlueprintLocateMessage(List<string> patterns, bool inSpace) : BoundUserInterfaceMessage
 {
     public readonly List<string> Patterns = patterns;
+    public readonly bool InSpace = inSpace;
 }
 
 /// <summary>Buys a technology with the server's points. The price is what the window showed; if it has gone up since, nothing is bought.</summary>
