@@ -197,6 +197,7 @@ board while hunts are on.
 - [`Content.Server/Research/Systems/ResearchSystem.Console.cs`](../../Research/Systems/ResearchSystem.Console.cs): the points window can't open while hunts are on
 - [`Content.Server/Research/Systems/ResearchSystem.PointSource.cs`](../../Research/Systems/ResearchSystem.PointSource.cs): no passive points while hunts are on; science earns them actively
 - [`Content.Server/Research/Systems/ResearchSystem.Server.cs`](../../Research/Systems/ResearchSystem.Server.cs): tier-1 technology is free on every server while hunts are on
+- [`Content.Server/Weapons/Ranged/Systems/GunSystem.Ballistic.cs`](../../Weapons/Ranged/Systems/GunSystem.Ballistic.cs): a round out of a relic's box lasts one round too
 - [`Content.Shared.Database/LogType.cs`](../../../Content.Shared.Database/LogType.cs): pattern hunts, from the request to the unlock
 - [`Content.Shared/Research/Systems/SharedResearchSystem.cs`](../../../Content.Shared/Research/Systems/SharedResearchSystem.cs)
   - technology past tier 1 is recovered by hunting, not points

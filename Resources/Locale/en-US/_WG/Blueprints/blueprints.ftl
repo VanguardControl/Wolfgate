@@ -156,6 +156,7 @@ wg-blueprint-hunt-ended = { $reason ->
     [0] {""}
    *[other] {" "}The fee for what was lost has been paid back.
 }
+wg-blueprint-hunt-ended-shared = The last hunt from this research server is over.
 wg-blueprint-signal-sender = Long-Range Survey
 wg-blueprint-signal-world = A crew has traced a Forgotten pattern to {$site} on {$world}. Its glyphs can be read across the sector now.
 wg-blueprint-signal-space = A crew has traced a Forgotten pattern to a hulk in the Deep, near X {$x}, Y {$y}. Its glyphs can be read across the sector now.

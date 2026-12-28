@@ -729,6 +729,13 @@ public sealed class WGBlueprintHuntTest
             Assert.That(hidden.Position, Is.EqualTo(Vector2i.Zero));
             Assert.That(hidden.Area, Is.Null);
 
+            var name = scene.Hunt(ship)!.Site;
+            scene.Blueprints.Abandon(ship.Server);
+            scene.Blueprints.UpdateUi(ship.Console);
+            Assert.That(server.System<SharedUserInterfaceSystem>().TryGetUiState<WGBlueprintLocatorState>(ship.Console.Owner, WGBlueprintLocatorUiKey.Key, out var over), Is.True);
+            Assert.That(over!.Outcome, Is.Not.Null.And.Not.Contains(name), "A shared console says where the last hunt went.");
+
+            scene.Locate(ship, [First]);
             Assert.That(readers.GetMainAccessReader(ship.Console, out var found), Is.True);
             readers.SetAccesses(found!.Value.Owner, found.Value.Comp, new List<ProtoId<AccessLevelPrototype>> { "Captain" });
             Assert.That(Shown().ShowsPlace, Is.True, "A console only some may use hides the site from them.");

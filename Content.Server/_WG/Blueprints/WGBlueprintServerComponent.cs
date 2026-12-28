@@ -17,6 +17,9 @@ public sealed partial class WGBlueprintServerComponent : Component
 
     [ViewVariables]
     public string? Outcome;
+
+    /// <summary>The hunt <see cref="Outcome"/> is about, which decides who may read where it went.</summary>
+    public WGBlueprintHunt? LastHunt;
 }
 
 /// <summary>On a grid that has hunted: what a second or rebuilt research server aboard can't get round.</summary>

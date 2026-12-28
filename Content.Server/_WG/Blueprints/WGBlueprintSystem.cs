@@ -242,7 +242,8 @@ public sealed partial class WGBlueprintSystem : EntitySystem
             state.Points = Math.Max(0, research.Points);
             state.PointsUsable = PointsUsable(ent, server);
             state.NextHunt = NextHunt(server);
-            state.Outcome = CompOrNull<WGBlueprintServerComponent>(server)?.Outcome;
+            if (TryComp<WGBlueprintServerComponent>(server, out var last) && last.LastHunt is { } ended)
+                state.Outcome = ShowsPlace(ent, ended) ? last.Outcome : Loc.GetString("wg-blueprint-hunt-ended-shared");
             state.Arrays = ServerArrays(server);
             var techs = db.UnlockedTechnologies;
             var supported = db.SupportedDisciplines;

@@ -161,6 +161,7 @@ public sealed partial class WGBlueprintSystem
         }
 
         state.Outcome = null;
+        state.LastHunt = null;
         if (tier >= 3 && _cfg.GetCVar(WGBlueprintCVars.PublicSignal))
             hunt.SignalAt = _timing.CurTime + TimeSpan.FromMinutes(_cfg.GetCVar(WGBlueprintCVars.SignalMinutes));
 
@@ -453,6 +454,7 @@ public sealed partial class WGBlueprintSystem
         if (Transform(server).GridUid is { } grid && !TerminatingOrDeleted(grid))
             EnsureComp<WGBlueprintGridComponent>(grid).NextHunt = next;
 
+        server.Comp.LastHunt = hunt;
         server.Comp.Outcome = Loc.GetString("wg-blueprint-hunt-ended", ("reason", reason.ToString()), ("site", hunt.Site), ("refund", share > 0f ? 1 : 0));
         if (reason is not (WGBlueprintHuntEnd.Recovered or WGBlueprintHuntEnd.Abandoned or WGBlueprintHuntEnd.ServerLost))
             Tell(hunt, server.Comp.Outcome);
