@@ -142,6 +142,7 @@ public sealed partial class WGBlueprintSystem
             for (var i = 0; i < record.Sites.Count; i++)
             {
                 var site = record.Sites[i];
+                _salvage.WgRecoverSite(site);
                 if (site is { Expeditions: true, City: false, Cleared: false, BlueprintClaim: null, ExpeditionClaim: null, ContractClaim: null }
                     && TierOf(site.Difficulty) == tier)
                     free.Add((uid, i));

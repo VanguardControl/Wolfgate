@@ -117,12 +117,7 @@ public sealed partial class SalvageSystem
             for (var i = 0; i < record.Sites.Count; i++)
             {
                 var site = record.Sites[i];
-                if (site.Cleared && _timing.CurTime >= site.ClearedAt + WgSiteRecovery)
-                {
-                    site.Cleared = false;
-                    WgClearLeftovers(site);
-                }
-
+                WgRecoverSite(site);
                 if (site.Expeditions && site.ExpeditionClaim == null && site.ContractClaim == null && site.BlueprintClaim == null && !site.Cleared)
                     free.Add((ground, i));
             }
@@ -165,6 +160,16 @@ public sealed partial class SalvageSystem
         }
 
         return true;
+    }
+
+    /// <summary>Opens a cleared site again once it has had time to fill back up.</summary>
+    public void WgRecoverSite(WGPlanetPoiSite site)
+    {
+        if (!site.Cleared || _timing.CurTime < site.ClearedAt + WgSiteRecovery)
+            return;
+
+        site.Cleared = false;
+        WgClearLeftovers(site);
     }
 
     /// <summary>The planet networks the station's ships are in, on any of their layers.</summary>
