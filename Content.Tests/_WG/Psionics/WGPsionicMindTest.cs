@@ -54,14 +54,16 @@ public sealed class WGPsionicMindTest
         Assert.That(mind.Eyes, Is.EqualTo(1f));
     }
 
-    [Test]
-    public void BeingHurtOpensThemMidway()
+    /// <summary>Pain flashes over the room they open on. Being picked up only opens them.</summary>
+    [TestCase(true)]
+    [TestCase(false)]
+    public void StartledTheyOpenMidway(bool pain)
     {
         var mind = new WGMindState();
         mind.Close(WGMindPlace.Room);
         Run(mind, WGMindState.CloseSeconds / 2f);
-        mind.Open(startled: true);
-        Assert.That(mind.Flash, Is.EqualTo(1f));
+        mind.Open(startled: true, pain: pain);
+        Assert.That(mind.Flash, Is.EqualTo(pain ? 1f : 0f));
         Run(mind, WGMindState.StartleSeconds + Frame);
         Assert.That(mind.Awake);
         Run(mind, 1f);

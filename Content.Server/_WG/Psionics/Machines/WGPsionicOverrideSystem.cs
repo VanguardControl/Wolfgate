@@ -1,4 +1,5 @@
 using Content.Server._WG.LockableButtons;
+using Content.Server._WG.Psionics.Hooks;
 using Content.Shared._WG.Psionics.Machines;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Containers.ItemSlots;
@@ -33,6 +34,7 @@ public sealed partial class WGPsionicOverrideSystem : SharedWGPsionicOverrideSys
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private UseDelaySystem _delay = default!;
     [Dependency] private UserInterfaceSystem _ui = default!;
+    [Dependency] private WGPsionicBodyHooks _bodies = default!;
 
     private static readonly TimeSpan CheckEvery = TimeSpan.FromSeconds(0.5);
 
@@ -159,7 +161,7 @@ public sealed partial class WGPsionicOverrideSystem : SharedWGPsionicOverrideSys
         var query = EntityQueryEnumerator<WGPsionicOverridingComponent>();
         while (query.MoveNext(out var uid, out var over))
         {
-            if (TerminatingOrDeleted(over.Target) || !HasWindow(uid, over.Target) || !InSight((uid, over)))
+            if (TerminatingOrDeleted(over.Target) || !HasWindow(uid, over.Target) || !InSight((uid, over)) || _bodies.IsCarried(uid))
                 Stop(uid);
         }
     }

@@ -186,11 +186,12 @@ public sealed partial class WGPsionicRouseSystem : EntitySystem
         End();
     }
 
-    /// <summary>Whether the psion is still up, not burnt out, and near enough to keep it going.</summary>
+    /// <summary>Whether the psion is still up, not burnt out or carried, and near enough to keep it going.</summary>
     private bool Carries(EntityUid psion, EntityUid machine)
     {
         return !TerminatingOrDeleted(psion)
             && !_bodies.IsIncapacitated(psion)
+            && !_bodies.IsCarried(psion)
             && TryComp<WGPsionComponent>(psion, out var comp) && comp.BurnoutRemaining <= 0f
             && _transform.InRange(psion, machine, Reach);
     }

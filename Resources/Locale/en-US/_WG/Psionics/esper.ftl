@@ -42,6 +42,7 @@ wg-plot-state = FOCUS { $holds }/{ $max }  ·  ×{ $field }  ·  { $quiet }
 wg-field-jam-dampen = [bold]DAMPENED[/bold]  Draw at half speed. Powers that cost Focus take one extra.
 wg-field-jam-suppress = [bold]SUPPRESSED[/bold]  Draw at half speed. Depth 1 or less. No Keystones or Overdraw.
 wg-field-jam-silence = [bold]SILENCED[/bold]  No powers. Get out of sight of the generator.
+wg-field-carried = [bold]CARRIED[/bold]  No powers. Get down, or climb out, first.
 wg-plot-debt = {"  "}·  Debt { $debt }
 wg-plot-selected = { $range }t  { $angle }°
 wg-plot-empty = Nothing on this band

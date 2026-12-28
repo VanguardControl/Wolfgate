@@ -78,6 +78,9 @@ public sealed partial class WGPsionicsSystem
         if (psion.Chrome)
             return Refuse(user, "wg-psionics-refuse-chrome");
 
+        if (_bodies.IsCarried(user))
+            return Refuse(user, "wg-psionics-refuse-carried");
+
         if (_bodies.CannotAct(user))
             return false;
 

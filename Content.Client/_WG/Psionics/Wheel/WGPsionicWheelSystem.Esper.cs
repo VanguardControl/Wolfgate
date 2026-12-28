@@ -96,8 +96,14 @@ public sealed partial class WGPsionicWheelSystem
     /// <summary>Shuts the eyes or opens them, and says so if they won't shut.</summary>
     internal void ToggleEyes()
     {
-        if (!_mind.Toggle() && _player.LocalEntity is { } local)
-            _popups.PopupEntity(Loc.GetString("wg-mind-wont-shut"), local, local);
+        if (!_mind.Toggle())
+            Refuse(Carried ? "wg-psionics-refuse-carried" : "wg-mind-wont-shut");
+    }
+
+    private void Refuse(string why)
+    {
+        if (_player.LocalEntity is { } local)
+            _popups.PopupEntity(Loc.GetString(why), local, local);
     }
 
     internal void ToggleWindow()
@@ -190,6 +196,13 @@ public sealed partial class WGPsionicWheelSystem
     {
         if (id.Length == 0 || !Awake() || LocalPsion() is not { } psion)
             return false;
+
+        // Said before they choose a target. The server says it to anything that gets past here.
+        if (Carried)
+        {
+            Refuse("wg-psionics-refuse-carried");
+            return false;
+        }
 
         foreach (var granted in psion.Powers)
         {

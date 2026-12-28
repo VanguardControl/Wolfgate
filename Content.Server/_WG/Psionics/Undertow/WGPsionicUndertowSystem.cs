@@ -545,6 +545,12 @@ public sealed partial class WGPsionicUndertowSystem : EntitySystem
                 continue;
             }
 
+            if (_bodies.IsCarried(uid))
+            {
+                _ending.Add(uid);
+                continue;
+            }
+
             if (_bodies.CannotAct(uid))
             {
                 _forced.Add((uid, false));

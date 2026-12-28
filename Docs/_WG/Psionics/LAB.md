@@ -544,6 +544,20 @@ At level 6 there is nothing left to be tried for. `wg_psion make <you> 3` and th
 139. **From inside.** With your eyes shut the hotbar is out of sight, but its keys still work. The last of the habits (click yourself
      twice) opens the window, and the window's own "Eyes shut" button opens your eyes.
 
+### Carried (2026-12-28)
+
+140. **In somebody's arms.** With both windows open, have the Handler carry the Esper (right-click them, Carry). The Esper is told that nothing
+     answers while they're being carried, and their hexagon goes grey. Try a power, the wheel, the hexagon and Close Your Eyes: each says so, and
+     costs nothing. The window says CARRIED on every page. Put them down: it all works again, with the Focus they had.
+141. **Caught in the act.** Have the Esper hold a crowbar with Grip, and pick them up then: it drops. The same with a projection in their
+     hand, a console held open from across the room, and their eyes shut: it goes out, it closes, they open.
+142. **In a bag.** Any small species does (an Avali, a Resomi, a Felinid). Right-click a duffel bag, Insert yourself: the same as in somebody's
+     arms, on the floor or on a back. Climb out and it is over.
+143. **On a shoulder.** Make the Handler's character much larger than the Esper's, then Offer a ride and Accept ride. Nothing answers up
+     there. An Esper underneath keeps every power, also on whoever sits on them.
+144. **What still works.** A locker, a crate, a chair, a wheelchair, a mech, the isolation chamber (Be Still only, as before). Say if any of those should
+     count as well.
+
 ## Later
 
 - **The Astral suit.** Spark, Luminary and Radiant each have a wetsuit (Sounding, Current, Esper Mantle). Astral has none, so its photograph wears the

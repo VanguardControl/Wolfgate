@@ -24,6 +24,8 @@ wg-mind-listen-people = people
 
 wg-mind-hurt = Pain. Your eyes are open.
 wg-mind-hurt-plain = Being hurt or stunned brings you straight back to the room.
+wg-mind-carried = Somebody has hold of you. Your eyes are open.
+wg-mind-carried-plain = Nothing answers while you're being carried.
 wg-mind-reach = Eyes open, already reaching.
 wg-mind-reach-plain = { $name } is yours to place.
 

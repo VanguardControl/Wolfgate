@@ -35,6 +35,9 @@ public sealed class WGPsionicWheelView
     /// <summary>False while psionics is switched off for the whole server.</summary>
     public bool Enabled = true;
 
+    /// <summary>Somebody carries the psion, and nothing answers.</summary>
+    public bool Carried;
+
     /// <summary>Reduced motion: nothing moves, and the pages change at once.</summary>
     public bool ReducedMotion;
 
@@ -69,8 +72,8 @@ public sealed class WGPsionicWheelView
         return null;
     }
 
-    /// <summary>Whether the psion has been shut out, by Null or by their own implants.</summary>
-    public bool Shut => Psion is { } psion && (psion.Chrome || psion.BurnoutRemaining > 0f || psion.StilledUntil > Now);
+    /// <summary>Whether the psion has been shut out: by Null, by their own implants, or because somebody carries them.</summary>
+    public bool Shut => Psion is { } psion && (Carried || psion.Chrome || psion.BurnoutRemaining > 0f || psion.StilledUntil > Now);
 
     /// <summary>How a cell's power would be paid for right now.</summary>
     public WGPsionicWheelPay Pay(WGPsionicPowerPrototype power, out int total, out int borrowed)
@@ -100,7 +103,7 @@ public sealed class WGPsionicWheelView
     /// <summary>Whether choosing a cell would do anything at the moment.</summary>
     public bool Usable(WGPsionicWheelCell cell)
     {
-        if (cell.Power is not { } power || Psion is not { } psion || !Enabled || psion.Chrome)
+        if (cell.Power is not { } power || Psion is not { } psion || !Enabled || Carried || psion.Chrome)
             return false;
 
         if (cell.ActionComp is { Enabled: false } || Jammed(power))

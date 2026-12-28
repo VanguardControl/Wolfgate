@@ -81,6 +81,10 @@ public sealed partial class WGPsionicMindSystem : EntitySystem
 
     private static readonly ResPath Signs = new("/Textures/_WG/Psionics/Mind/signs.rsi");
 
+    // What throws the eyes open, by its line in mind.ftl. The plain words are under "-plain".
+    private const string Hurt = "wg-mind-hurt";
+    private const string PickedUp = "wg-mind-carried";
+
     /// <summary>Damage at once that throws an Esper back into the room. Bleeding and the like come in smaller sips.</summary>
     private const float Startling = 3f;
 
@@ -185,7 +189,7 @@ public sealed partial class WGPsionicMindSystem : EntitySystem
     {
         if (Inside || _awakening.Scene != null || LocalPsion == null || _ui.ActiveScreen is not InGameScreen screen || screen.GetWidget<MainViewport>() == null
             || _player.LocalEntity is not { } local || !TryComp(local, out EyeComponent? eye) || _eye.CurrentEye != eye.Eye
-            || HasComp<StunnedComponent>(local))
+            || HasComp<StunnedComponent>(local) || _wheel.Carried)
             return false;
 
         LetGo();
@@ -206,8 +210,8 @@ public sealed partial class WGPsionicMindSystem : EntitySystem
         return true;
     }
 
-    /// <summary>Opens the eyes. Startled, they fly open and say why.</summary>
-    public void Open(bool startled = false)
+    /// <summary>Opens the eyes. Startled by something, they fly open and say what it was.</summary>
+    public void Open(string? startledBy = null)
     {
         if (!Inside)
             return;
@@ -217,9 +221,9 @@ public sealed partial class WGPsionicMindSystem : EntitySystem
         Cat = null;
         _reaching = null;
         Flights.Clear();
-        State.Open(startled);
-        if (startled)
-            Say(Loc.GetString("wg-mind-hurt"), Loc.GetString("wg-mind-hurt-plain"));
+        State.Open(startledBy != null, startledBy == Hurt);
+        if (startledBy != null)
+            Say(Loc.GetString(startledBy), Loc.GetString($"{startledBy}-plain"));
         else
             Say(string.Empty, string.Empty, 0f);
     }
@@ -274,7 +278,7 @@ public sealed partial class WGPsionicMindSystem : EntitySystem
         // The change a client is given counts backwards, so it is worked out from the total.
         var harm = args.Damageable.TotalDamage.Float();
         if (harm - _harm >= Startling)
-            Open(true);
+            Open(Hurt);
         _harm = harm;
     }
 
@@ -295,7 +299,9 @@ public sealed partial class WGPsionicMindSystem : EntitySystem
         }
 
         if (Inside && HasComp<StunnedComponent>(owner))
-            Open(true);
+            Open(Hurt);
+        else if (Inside && _wheel.Carried)
+            Open(PickedUp);
 
         frameTime = Math.Min(frameTime, 0.1f);
         var wasShut = State.Shut;
@@ -980,6 +986,13 @@ public sealed partial class WGPsionicMindSystem : EntitySystem
     {
         if (!_ownLook)
             return;
+
+        // Being picked up has already turned it off.
+        if (_wheel.Carried)
+        {
+            _ownLook = false;
+            return;
+        }
 
         var wanted = Inside;
         if (_look.Looking == wanted)

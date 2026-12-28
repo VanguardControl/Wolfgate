@@ -87,14 +87,14 @@ public sealed class WGMindState
         Move(0f, CloseSeconds);
     }
 
-    /// <summary>Opens the eyes; startled, they fly open.</summary>
-    public void Open(bool startled = false)
+    /// <summary>Opens the eyes; startled, they fly open. Pain flashes over the room they open on.</summary>
+    public void Open(bool startled = false, bool pain = false)
     {
         if (Awake)
             return;
 
         Shut = false;
-        if (startled)
+        if (pain)
             Flash = 1f;
         Move(1f, startled ? StartleSeconds : OpenSeconds);
     }

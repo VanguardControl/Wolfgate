@@ -411,7 +411,7 @@ public sealed partial class WGUndercurrentSystem : EntitySystem
         var reaches = EntityQueryEnumerator<WGPsionicReachComponent>();
         while (reaches.MoveNext(out var uid, out var reach))
         {
-            if (TerminatingOrDeleted(reach.Target) || _bodies.IsDead(reach.Target) || !InReach(uid, reach.Target))
+            if (TerminatingOrDeleted(reach.Target) || _bodies.IsDead(reach.Target) || _bodies.IsCarried(uid) || !InReach(uid, reach.Target))
                 _slipped.Add(uid);
         }
 
@@ -573,6 +573,7 @@ public sealed partial class WGUndercurrentSystem : EntitySystem
     {
         if (!HasComp<ConsentComponent>(target)
             || _bodies.IsDead(target)
+            || _bodies.IsCarried(psion)
             || !_consent.HasConsent(target, Gentle)
             || !InReach(psion, target))
         {

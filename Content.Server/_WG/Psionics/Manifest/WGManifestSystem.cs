@@ -113,13 +113,13 @@ public sealed partial class WGManifestSystem : EntitySystem
         }
     }
 
-    /// <summary>Whether an Esper can still keep a projection up: awake, holding it, and not cut off from the field.</summary>
+    /// <summary>Whether an Esper can still keep a projection up: awake, holding it, not carried and not cut off from the field.</summary>
     private bool Sustained(EntityUid item, WGManifestFormComponent shape, [NotNullWhen(true)] out Hand? hand)
     {
         hand = null;
         return shape.OwnerPsion is { } user && !TerminatingOrDeleted(user) &&
                _hands.IsHolding(user, item, out hand) &&
-               _cfg.GetCVar(WGPsionicsCVars.Enabled) && !_bodies.IsIncapacitated(user) &&
+               _cfg.GetCVar(WGPsionicsCVars.Enabled) && !_bodies.IsIncapacitated(user) && !_bodies.IsCarried(user) &&
                TryComp<WGPsionComponent>(user, out var psion) && !psion.Chrome && psion.Powers.Contains(Power) &&
                CompOrNull<WGEsperInterferedComponent>(user)?.Level != WGEsperInterferenceLevel.Silence;
     }

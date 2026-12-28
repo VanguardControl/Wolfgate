@@ -2,7 +2,7 @@
 alerts-wg-psionic-holds-name = Focus
 alerts-wg-psionic-astral-name = Astral
 alerts-wg-psionic-astral-desc = The ASF has named you Astral. It's a trust, not a power.
-alerts-wg-psionic-holds-desc = Click to Be Still. Click again to stop. One Focus per lit edge. Red is what you owe. Noise drains Focus.
+alerts-wg-psionic-holds-desc = Click to Be Still. Click again to stop. One Focus per lit edge. Red is what you owe. Noise drains Focus. Grey all over means nothing will answer for now.
 
 # Drawing and losing Focus
 wg-psionics-still-begin = You settle.
@@ -90,6 +90,7 @@ wg-psionics-refuse-unready = You haven't learnt that one yet.
 wg-psionics-refuse-chrome = Your implants drown it out.
 wg-psionics-refuse-stilled = You've been shut out. Nothing to draw.
 wg-psionics-refuse-dampened = Far too loud to think.
+wg-psionics-refuse-carried = Nothing answers while you're being carried.
 wg-psionics-refuse-sight = You can't see it from here.
 wg-psionics-refuse-synthetic = Too much noise. Nothing to get a grip on.
 wg-psionics-refuse-holds = You need { $cost } Focus. You've got { $holds }.

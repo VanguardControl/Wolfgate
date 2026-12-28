@@ -6,6 +6,7 @@ using Content.Server.Body.Systems;
 using Content.Server.Fluids.EntitySystems;
 using Content.Shared._Onyx.Body.Systems;
 using Content.Shared._Shitmed.Cybernetics;
+using Content.Shared._WG.Psionics.Carried;
 using Content.Shared.Body.Components;
 using Content.Shared.Body.Systems;
 using Content.Shared.Chemistry.Components;
@@ -38,6 +39,7 @@ public sealed partial class WGPsionicBodyHooks : EntitySystem
     [Dependency] private WGLowPowerSystem _synthetics = default!;
     [Dependency] private PuddleSystem _puddle = default!;
     [Dependency] private StandingStateSystem _standing = default!;
+    [Dependency] private WGPsionicCarriedSystem _carried = default!;
 
     [Dependency] private WolfmedElectricalBurnSystem _electrical = default!;
 
@@ -114,10 +116,16 @@ public sealed partial class WGPsionicBodyHooks : EntitySystem
         return _standing.IsDown(uid) || _mobState.IsIncapacitated(uid);
     }
 
-    /// <summary>Stunned or knocked out: in no state to hold a thought still.</summary>
+    /// <summary>In a bag, on a shoulder, in somebody's arms or inside a body, where no power answers.</summary>
+    public bool IsCarried(EntityUid uid)
+    {
+        return _carried.IsCarried(uid);
+    }
+
+    /// <summary>Stunned, knocked out or carried: in no state to hold a thought still.</summary>
     public bool CannotAct(EntityUid uid)
     {
-        return _mobState.IsIncapacitated(uid) || HasComp<StunnedComponent>(uid);
+        return _mobState.IsIncapacitated(uid) || HasComp<StunnedComponent>(uid) || IsCarried(uid);
     }
 
     public bool IsSpecies(EntityUid uid, ProtoId<SpeciesPrototype> species)

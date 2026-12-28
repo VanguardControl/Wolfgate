@@ -226,6 +226,9 @@ public sealed partial class WGPsionicLifeTradeSystem : EntitySystem
         if (psion.BurnoutRemaining > 0f && !lastChance)
             return "wg-psionics-burnout";
 
+        if (_bodies.IsCarried(esper))
+            return "wg-psionics-refuse-carried";
+
         if (TerminatingOrDeleted(dead) || _bodies.CannotAct(esper))
             return "wg-psionics-nothing-to-hold";
 

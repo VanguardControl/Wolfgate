@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Content.Server._WG.ChatFormatting;
+using Content.Server._WG.Psionics.Hooks;
 using Content.Server.Chat.Systems;
 using Content.Server.Speech.Components;
 using Content.Shared._WG.Voice;
@@ -28,6 +29,7 @@ public sealed partial class WGPsionicVoiceSystem : EntitySystem
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WGChatStyleBlockSystem _styles = default!;
+    [Dependency] private WGPsionicBodyHooks _bodies = default!;
     [Dependency] private WGPsionicSilenceSystem _silence = default!;
 
     private static readonly EntProtoId VoiceProto = "WGPsionicVoice";
@@ -129,11 +131,12 @@ public sealed partial class WGPsionicVoiceSystem : EntitySystem
         Dirty(voice, copy);
     }
 
-    /// <summary>Whether the spot is still in sight, and the time isn't up.</summary>
+    /// <summary>Whether the spot is still in sight, the time isn't up and nobody carries them.</summary>
     private bool Carries(Entity<WGPsionicThrownVoiceComponent> ent)
     {
         return _timing.CurTime < ent.Comp.Until
             && !TerminatingOrDeleted(ent.Comp.Voice)
+            && !_bodies.IsCarried(ent)
             && _examine.InRangeUnOccluded(ent.Owner, _transform.GetMapCoordinates(ent.Comp.Voice), Reach);
     }
 

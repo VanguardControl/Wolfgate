@@ -14,6 +14,7 @@
 - Hold [keybind="WGOpenPsionicWheel"] and point to a power, or tap to leave the wheel open. Point at clear floor for the lot.
 - Click yourself to pick your colour. Yes, other people can see it too.
 - Press **Esper** for a window with a compass, your powers and your settings. Pop it out if you like. It stays open with your eyes shut.
+- Riding in a bag, on a shoulder or in somebody's arms? Nothing answers in there. Get down first. Whoever has you can still use theirs.
 
 ## Focus
 

@@ -129,8 +129,16 @@ public sealed partial class WGPsionicLastChanceSystem : EntitySystem
     /// <summary>Spends the opening on the one person it is for.</summary>
     public bool Take(Entity<WGPsionicLastChanceComponent> ent)
     {
-        if (ent.Comp.Target is not { } target || !TryComp<WGPsionComponent>(ent, out var psion) || _bodies.CannotAct(ent))
+        if (ent.Comp.Target is not { } target || !TryComp<WGPsionComponent>(ent, out var psion))
             return false;
+
+        if (_bodies.CannotAct(ent))
+        {
+            if (_bodies.IsCarried(ent))
+                _popup.PopupEntity(Loc.GetString("wg-psionics-refuse-carried"), ent, ent);
+
+            return false;
+        }
 
         if (ent.Comp.Kind == WGPsionicLastChance.Life)
         {

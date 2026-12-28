@@ -1007,6 +1007,7 @@ earlier one differ, the code follows this one. The module README lists every fil
 | Keystones: the Lance | `Keystones/` | `WGPsionicLanceTest` |
 | The fleet's scout | `Scout/` | `WGPsionicScoutTest` |
 | Counters | `Counters/` | `WGPsionicCountersTest` |
+| Being carried | `Carried/` | `WGPsionicCarriedTest` |
 | A psion kept with their character | `Persistence/` | `WGPsionicPersistenceTest`, `WGPsionicPathwaysTest` |
 | What pushing too hard leaves behind | `Strain/` | `WGPsionicStrainTest` |
 | The lab | `Lab/` | `WGEsperLabTest`, `WGEsperLabControlTest`, `WGLivingFloorTest` and others |
@@ -1036,6 +1037,9 @@ earlier one differ, the code follows this one. The module README lists every fil
   monitor, a floor study) and at half that from a power used for the other. Standing near each other earns nothing. A pair
   gains at most 12 of 100 in a round. At the top both recover, scan and hold the dying a fifth better together, never more.
   Only the two of them are told, in words.
+- **No power answers somebody who is carried** (Kiki, 2026-12-28): in a bag, on a shoulder, in somebody's arms or inside a body, for
+  every species. Otherwise a dozen players could be stacked on one body and each use their own. What they hold up stops as they are
+  picked up, and what stands without them stays. A bag inside a locker is still a bag. A locker, a mech or a wheelchair isn't one.
 - **Null's eyes are drawn by a shader**, two hexagonal irises in fleet blue, so nothing depends on the painting until
   its artist and licence are known.
 - **The gift lives in the brain** (Kiki, 2026-12-24). Somebody revived is as they were, and a brain moved to another body takes

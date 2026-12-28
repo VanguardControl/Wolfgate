@@ -33,6 +33,12 @@ it learns from other forks' code but never calls it.
   trials. `wg_esper_lab` builds a furnished one to test in, and `wg_psion_flash` plays the overdraw flash.
 - **Everyone else** has counters: noise itself, the ESP disruptor grenade, damping cuffs, the white-noise generator and
   hebetine.
+- **Being carried** counters it as well (`WGPsionicCarriedSystem`; Kiki, 2026-12-28: no powers from a bag, a shoulder or anywhere else in or
+  on another player, "for every race"). In a bag, on a shoulder, in somebody's arms or inside a body no power answers, so of all the
+  players stacked on one body only the one at the bottom can use any. What an Esper was holding stops as they are picked up: Sense,
+  Sink, a grip, a projection, a voice, a machine, a reach. What stands without them stays, such as a ward, a silence or a Vigil, and whoever
+  carries them loses nothing. Lockers, crates, chambers, mechs and wheelchairs don't count. It asks where somebody is and never what
+  they are, so a new species or a new way to ride along needs nothing there.
 - **Tuning** is all cvars under `wg.psionics.*` (`WGPsionicsCVars` and each part's own cvar file), changeable while a
   round runs.
 
@@ -542,6 +548,7 @@ Dread's heartbeat, which is the Remade module's (`Resources/Audio/_WG/Remade/dre
 - [`Content.Shared/_WG/Psionics/Academy/WGEsperCertificate.cs`](../../../Content.Shared/_WG/Psionics/Academy/WGEsperCertificate.cs)
 - [`Content.Shared/_WG/Psionics/Academy/WGEsperPortrait.cs`](../../../Content.Shared/_WG/Psionics/Academy/WGEsperPortrait.cs)
 - [`Content.Shared/_WG/Psionics/Academy/WGEsperRegisterUi.cs`](../../../Content.Shared/_WG/Psionics/Academy/WGEsperRegisterUi.cs)
+- [`Content.Shared/_WG/Psionics/Carried/WGPsionicCarriedSystem.cs`](../../../Content.Shared/_WG/Psionics/Carried/WGPsionicCarriedSystem.cs)
 - [`Content.Shared/_WG/Psionics/Clothing/WGEsperWetsuitComponent.cs`](../../../Content.Shared/_WG/Psionics/Clothing/WGEsperWetsuitComponent.cs)
 - [`Content.Shared/_WG/Psionics/Clothing/WGEsperWetsuitSystem.cs`](../../../Content.Shared/_WG/Psionics/Clothing/WGEsperWetsuitSystem.cs)
 - [`Content.Shared/_WG/Psionics/Counters/WGPsionicDull.cs`](../../../Content.Shared/_WG/Psionics/Counters/WGPsionicDull.cs)
@@ -756,6 +763,7 @@ Dread's heartbeat, which is the Remade module's (`Resources/Audio/_WG/Remade/dre
 - [`Content.IntegrationTests/Tests/_WG/Psionics/WGMeditationChamberTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGMeditationChamberTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Psionics/WGPatientMonitorTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGPatientMonitorTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicAwakeningTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicAwakeningTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicCarriedTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicCarriedTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicCelestialTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicCelestialTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicCountersTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicCountersTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicEchoTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicEchoTest.cs)

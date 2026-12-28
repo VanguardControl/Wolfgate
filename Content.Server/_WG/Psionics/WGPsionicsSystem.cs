@@ -74,6 +74,7 @@ public sealed partial class WGPsionicsSystem : EntitySystem
         SubscribeLocalEvent<WGPsionComponent, ComponentShutdown>(OnShutdown);
         SubscribeLocalEvent<WGPsionComponent, DamageChangedEvent>(OnDamaged);
         SubscribeLocalEvent<WGPsionComponent, MobStateChangedEvent>(OnMobState);
+        SubscribeLocalEvent<WGPsionComponent, EntParentChangedMessage>(OnParentChanged);
         SubscribeLocalEvent<WGPsionComponent, WGPsionicHoldsAlertEvent>(OnAlertClicked);
         SubscribeLocalEvent<WGNoiseEvent>(OnNoise);
         SubscribeLocalEvent<PrototypesReloadedEventArgs>(OnPrototypesReloaded);
@@ -158,6 +159,17 @@ public sealed partial class WGPsionicsSystem : EntitySystem
     {
         if (args.NewMobState != MobState.Alive)
             EndStill(ent);
+    }
+
+    /// <summary>Picked up, or climbed in: they are told that nothing answers in there, and the hex goes grey until they are out.</summary>
+    private void OnParentChanged(Entity<WGPsionComponent> ent, ref EntParentChangedMessage args)
+    {
+        if (!Initialized(ent) || TerminatingOrDeleted(ent))
+            return;
+
+        UpdateAlert(ent);
+        if (_bodies.IsCarried(ent) && !_bodies.IsIncapacitated(ent))
+            Refuse(ent, "wg-psionics-refuse-carried");
     }
 
     private void OnAlertClicked(Entity<WGPsionComponent> ent, ref WGPsionicHoldsAlertEvent args)
@@ -659,6 +671,9 @@ public sealed partial class WGPsionicsSystem : EntitySystem
         if (_bodies.IsIncapacitated(ent))
             return false;
 
+        if (_bodies.IsCarried(ent))
+            return Refuse(ent, "wg-psionics-refuse-carried");
+
         if (psion.Chrome)
             return Refuse(ent, "wg-psionics-refuse-chrome");
 
@@ -706,14 +721,14 @@ public sealed partial class WGPsionicsSystem : EntitySystem
                && !_bodies.IsIncapacitated(ent);
     }
 
-    /// <summary>Shows the hex: one lit edge for each Hold, red ones for debt, grey while Null has shut them out.</summary>
+    /// <summary>Shows the hex: one lit edge for each Hold, red ones for debt, grey while Null has shut them out or somebody carries them.</summary>
     private void UpdateAlert(Entity<WGPsionComponent> ent)
     {
         var psion = ent.Comp;
         var capacity = WGPsionicHolds.Capacity(psion.PrimaryDepth);
         var now = _timing.CurTime;
         int severity;
-        if (Stilled(psion, now) || psion.Chrome || psion.BurnoutRemaining > 0f)
+        if (Stilled(psion, now) || psion.Chrome || psion.BurnoutRemaining > 0f || _bodies.IsCarried(ent))
             severity = capacity + 3;
         else if (psion.Debt > 0)
             severity = capacity + Math.Min(psion.Debt, 2);

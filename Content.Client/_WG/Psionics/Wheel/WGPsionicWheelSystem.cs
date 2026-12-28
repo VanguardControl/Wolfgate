@@ -1,6 +1,7 @@
 using Content.Client._WG.Psionics.Mind;
 using Content.Client.Actions;
 using Content.Shared._WG.Psionics;
+using Content.Shared._WG.Psionics.Carried;
 using Content.Shared._WG.Psionics.Wheel;
 using Content.Shared._WG.Psionics.Perception;
 using Content.Shared.ActionBlocker;
@@ -31,6 +32,7 @@ public sealed partial class WGPsionicWheelSystem : EntitySystem
     [Dependency] private ActionBlockerSystem _blocker = default!;
     [Dependency] private SpriteSystem _sprite = default!;
     [Dependency] private WGPsionicMindSystem _mind = default!;
+    [Dependency] private WGPsionicCarriedSystem _carried = default!;
 
     /// <summary>A press held at least this long chooses the cell it is let go over; a shorter one leaves the wheel open.</summary>
     private static readonly TimeSpan HoldTime = TimeSpan.FromSeconds(0.25);
@@ -151,6 +153,9 @@ public sealed partial class WGPsionicWheelSystem : EntitySystem
         return _cfg.GetCVar(WGPsionicsCVars.Enabled) && _player.LocalEntity is { } local && HasComp<WGPsionComponent>(local) && _blocker.CanConsciouslyPerformAction(local);
     }
 
+    /// <summary>Whether somebody carries the local player, so that nothing would answer them.</summary>
+    internal bool Carried => _player.LocalEntity is { } local && _carried.IsCarried(local);
+
     /// <summary>The local player's psion component, if they are one.</summary>
     public WGPsionComponent? LocalPsion()
     {
@@ -165,6 +170,7 @@ public sealed partial class WGPsionicWheelSystem : EntitySystem
         view.Now = _timing.CurTime;
         view.Enabled = _cfg.GetCVar(WGPsionicsCVars.Enabled);
         view.ReducedMotion = _cfg.GetCVar(CCVars.ReducedMotion);
+        view.Carried = Carried;
         view.Hidden = 0;
         if (view.Psion is not { } psion)
             return;

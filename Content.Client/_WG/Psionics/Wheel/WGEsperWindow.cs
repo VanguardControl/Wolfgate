@@ -66,8 +66,8 @@ public sealed partial class WGEsperWindow : DefaultWindow
     private readonly List<Button> _tabs = new();
     private readonly List<Button> _orientations = new();
     private readonly List<string> _known = new();
-    private WGEsperInterferenceLevel _jam;
-    private WGEsperInterferenceLevel _listed;
+    private string? _warned;
+    private (WGEsperInterferenceLevel Jam, bool Carried) _listed;
     private int _slot;
     private float _refresh;
 
@@ -324,10 +324,11 @@ public sealed partial class WGEsperWindow : DefaultWindow
             return;
 
         _view.Psion = psion;
+        var carried = _system.Carried;
         _state.Text = Loc.GetString("wg-plot-state", ("holds", psion.Holds),
             ("max", psion.UsableCapacity),
-            ("quiet", WGPsionicWheelPopup.StrainWord(psion) ?? WGPsionicWheelPopup.QuietWord(psion)), ("field", psion.Field.ToString("0.00")));
-        ShowJam(psion.Interference);
+            ("quiet", WGPsionicWheelPopup.StrainWord(psion) ?? WGPsionicWheelPopup.QuietWord(psion, carried)), ("field", psion.Field.ToString("0.00")));
+        Warn(carried ? "wg-field-carried" : psion.Interference == WGEsperInterferenceLevel.Off ? null : $"wg-field-jam-{WGEsperInterference.Key(psion.Interference)}");
         if (psion.Debt > 0)
             _state.Text += Loc.GetString("wg-plot-debt", ("debt", psion.Debt));
         _sense.Text = Loc.GetString(_look.Looking ? "wg-plot-on" : "wg-plot-off");
@@ -370,7 +371,7 @@ public sealed partial class WGEsperWindow : DefaultWindow
         }
         else
         {
-            _air.Text = Loc.GetString(_look.Looking ? "wg-field-wait" : "wg-field-off");
+            _air.Text = Loc.GetString(_look.Looking ? "wg-field-wait" : carried ? "wg-psionics-refuse-carried" : "wg-field-off");
             _body.Text = _reading.Text = string.Empty;
         }
 
@@ -391,24 +392,24 @@ public sealed partial class WGEsperWindow : DefaultWindow
             ("name", assigned.Length > 0 && psion.Powers.Contains(assigned) && _proto.TryIndex<WGPsionicPowerPrototype>(assigned, out var power)
                 ? Loc.GetString(power.Name) : Loc.GetString("wg-field-none")));
 
-        var changed = psion.Powers.Count != _known.Count || _listed != psion.Interference;
+        var changed = psion.Powers.Count != _known.Count || _listed != (psion.Interference, carried);
         for (var i = 0; !changed && i < _known.Count; i++)
             changed = psion.Powers[i].Id != _known[i];
         if (changed)
-            Rebuild(psion);
+            Rebuild(psion, carried);
     }
 
-    /// <summary>Says plainly, on every page, when a suppression field has hold of them and what it takes away.</summary>
-    private void ShowJam(WGEsperInterferenceLevel level)
+    /// <summary>Says plainly, on every page, what keeps their powers from them: a suppression field, or somebody carrying them.</summary>
+    private void Warn(string? line)
     {
-        _state.FontColorOverride = level == WGEsperInterferenceLevel.Off ? Deck.Cream : Deck.Red;
-        if (_jam == level)
+        _state.FontColorOverride = line == null ? Deck.Cream : Deck.Red;
+        if (_warned == line)
             return;
 
-        _jam = level;
-        _warning.Visible = level != WGEsperInterferenceLevel.Off;
-        if (_warning.Visible)
-            _warningText.SetMessage(FormattedMessage.FromMarkupPermissive(Loc.GetString($"wg-field-jam-{WGEsperInterference.Key(level)}"), out _));
+        _warned = line;
+        _warning.Visible = line != null;
+        if (line != null)
+            _warningText.SetMessage(FormattedMessage.FromMarkupPermissive(Loc.GetString(line), out _));
     }
 
     private static string Value(int? n) => n?.ToString() ?? Loc.GetString("wg-field-none");
@@ -444,10 +445,10 @@ public sealed partial class WGEsperWindow : DefaultWindow
         id is { } key && _proto.TryIndex(key, out var discipline)
             ? Loc.GetString(discipline.Name) : Loc.GetString("wg-psionics-wheel-no-discipline");
 
-    private void Rebuild(WGPsionComponent psion)
+    private void Rebuild(WGPsionComponent psion, bool carried)
     {
         _known.Clear();
-        _listed = psion.Interference;
+        _listed = (psion.Interference, carried);
         _list.RemoveAllChildren();
         foreach (var id in psion.Powers)
         {
@@ -461,7 +462,7 @@ public sealed partial class WGEsperWindow : DefaultWindow
             var use = new Button
             {
                 Text = Loc.GetString(p.Name), ToolTip = Loc.GetString(p.Description), SetWidth = NameWidth, ClipText = true,
-                Disabled = !WGEsperInterference.Allows(psion.Interference, p),
+                Disabled = carried || !WGEsperInterference.Allows(psion.Interference, p),
             };
             use.AddStyleClass("WgWeapon"); // lines the names up on the left
             use.OnPressed += _ => _system.Use(p.ID);

@@ -290,7 +290,9 @@ public sealed partial class WGPsionicWheelPopup : Popup
     {
         var text = Price(power);
         var pay = _view.Pay(power, out _, out var borrowed);
-        if (_view.Jammed(power))
+        if (_view.Carried)
+            text = Loc.GetString("wg-psionics-wheel-joined", ("first", text), ("second", Loc.GetString("wg-psionics-wheel-carried")));
+        else if (_view.Jammed(power))
             text = Loc.GetString("wg-psionics-wheel-joined", ("first", text), ("second", Loc.GetString("wg-psionics-wheel-jammed")));
         else if (pay == WGPsionicWheelPay.Short)
             text = Loc.GetString("wg-psionics-wheel-joined", ("first", text), ("second", Loc.GetString("wg-psionics-wheel-short")));
@@ -349,7 +351,7 @@ public sealed partial class WGPsionicWheelPopup : Popup
         else if (psion.StilledUntil > _view.Now)
             state = Loc.GetString("wg-psionics-wheel-stilled");
         else
-            state = Loc.GetString("wg-psionics-wheel-state", ("field", FieldWord(psion.Field)), ("quiet", QuietWord(psion)));
+            state = Loc.GetString("wg-psionics-wheel-state", ("field", FieldWord(psion.Field)), ("quiet", QuietWord(psion, _view.Carried)));
 
         return Loc.GetString("wg-psionics-wheel-strip",
             ("rank", rank),
@@ -385,9 +387,12 @@ public sealed partial class WGPsionicWheelPopup : Popup
         return psion.Strain > 0 ? Loc.GetString("wg-psionics-wheel-strain", ("grade", psion.Strain)) : null;
     }
 
-    /// <summary>How quiet it is here for a psion, or what is jamming them: a silent room says nothing about that.</summary>
-    internal static string QuietWord(WGPsionComponent psion)
+    /// <summary>How quiet it is here for a psion, or what keeps their powers from them: a silent room says nothing about that.</summary>
+    internal static string QuietWord(WGPsionComponent psion, bool carried)
     {
+        if (carried)
+            return Loc.GetString("wg-psionics-wheel-quiet-carried");
+
         if (psion.Interference != WGEsperInterferenceLevel.Off)
             return Loc.GetString($"wg-psionics-wheel-quiet-jam-{WGEsperInterference.Key(psion.Interference)}");
 

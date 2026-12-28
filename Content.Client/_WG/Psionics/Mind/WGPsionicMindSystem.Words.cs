@@ -24,7 +24,9 @@ public sealed partial class WGPsionicMindSystem
     private float _messageFor;
     private float _sayIn;
 
-    internal string Impression { get; private set; } = string.Empty;
+    /// <summary>What the mind is saying at the moment.</summary>
+    public string Impression { get; private set; } = string.Empty;
+
     internal string PlainWords { get; private set; } = string.Empty;
 
     /// <summary>Whether something is being said that isn't about where the pointer is.</summary>
