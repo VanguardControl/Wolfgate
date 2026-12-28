@@ -19,6 +19,9 @@ public sealed partial class WGPersonalFileSystem : EntitySystem
     /// <summary>Files the server didn't save, to be tried again.</summary>
     private readonly Dictionary<int, WGPersonalFileData> _unsaved = new();
 
+    /// <summary>How often each slot's character was deleted, so that a copy finds out that the one it was for is gone.</summary>
+    private readonly Dictionary<int, int> _deletions = new();
+
     /// <summary>A file was saved, or wasn't.</summary>
     public event Action<WGPersonalFileSavedEvent>? Saved;
 
@@ -67,10 +70,14 @@ public sealed partial class WGPersonalFileSystem : EntitySystem
         RaiseNetworkEvent(new WGPersonalFileSaveEvent(slot, name, file, _lastRequest));
     }
 
-    /// <summary>Gives a new character the file of the one it was copied from. False if that one couldn't be read.</summary>
+    /// <summary>
+    /// Gives a new character the file of the one it was copied from, unless they are deleted before it is here. False if it couldn't be
+    /// read.
+    /// </summary>
     public async Task<bool> Copy(int from, int to, string name)
     {
-        if (await Ask(from) is not { } answer)
+        var deletions = _deletions.GetValueOrDefault(to);
+        if (await Ask(from) is not { } answer || _deletions.GetValueOrDefault(to) != deletions)
             return true;
 
         if (answer.File is not { } file)
@@ -85,6 +92,7 @@ public sealed partial class WGPersonalFileSystem : EntitySystem
     /// <summary>Forgets a slot whose character was deleted. An answer about them that is still on its way comes to nothing.</summary>
     public void Forget(int slot)
     {
+        _deletions[slot] = _deletions.GetValueOrDefault(slot) + 1;
         if (_asked.Remove(slot, out var asked))
             asked.Answer.TrySetResult(null);
 
@@ -113,7 +121,7 @@ public sealed partial class WGPersonalFileSystem : EntitySystem
 
         // The answer can have overtaken a file that was only just sent.
         if (ev.File != null && _saving.TryGetValue(ev.Slot, out var sent))
-            ev = new WGPersonalFileEvent(ev.Slot, ev.Result, sent.File.Clone(), ev.Locked, ev.Entries, ev.OldSides, ev.Spoken);
+            ev = new WGPersonalFileEvent(ev.Slot, ev.Result, sent.File.Clone(), ev.Locked, ev.Entries, ev.OldSides, ev.Spoken) { Request = ev.Request };
 
         asked.Answer.TrySetResult(ev);
     }

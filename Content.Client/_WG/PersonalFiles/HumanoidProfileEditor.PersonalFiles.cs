@@ -19,6 +19,9 @@ public sealed partial class HumanoidProfileEditor
     /// <summary>The profile the tab was last shown for.</summary>
     private HumanoidCharacterProfile? _personalFileProfile;
 
+    /// <summary>The body in the preview the tab was last shown with. Show Clothing replaces it and leaves the profile.</summary>
+    private EntityUid _personalFileDoll;
+
     /// <summary>
     /// The file of the character being edited, once it differs from the saved one. It is sent when the character is saved, and
     /// forgotten when another is opened.
@@ -100,19 +103,21 @@ public sealed partial class HumanoidProfileEditor
     private void ShowPersonalFile(WGPersonalFileEvent saved, WGFileCharacter character)
     {
         _personalFileProfile = character.Profile;
+        _personalFileDoll = character.Doll;
         _personalFile.ShowFile(PersonalFileDraft ?? saved.File!, character, saved.OldSides, saved.Spoken, saved.Locked);
         if (_personalFileNotice != null && !saved.Locked)
             _personalFile.ShowNotice(_personalFileNotice);
     }
 
-    /// <summary>Follows a change of the character while the tab is open, such as of the name above it. The draft stays.</summary>
+    /// <summary>Follows a change of the character or their body while the tab is open, such as of the name above it. The draft stays.</summary>
     private void FollowPersonalFile()
     {
-        if (_personalFileSaved == null || ReferenceEquals(Profile, _personalFileProfile)
+        if (_personalFileSaved == null || ReferenceEquals(Profile, _personalFileProfile) && PreviewDummy == _personalFileDoll
             || TabContainer.CurrentTab != PersonalFileTab.GetPositionInParent() || PersonalFileCharacter() is not { } character)
             return;
 
         _personalFileProfile = character.Profile;
+        _personalFileDoll = character.Doll;
         _personalFile.ShowCharacter(character);
     }
 

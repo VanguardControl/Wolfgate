@@ -85,6 +85,7 @@ public sealed partial class WGPersonalFileSystem
         private readonly WGPersonalFileSystem _system;
         private readonly (NetUserId User, int Slot) _key;
         private readonly int _useBefore;
+        private readonly int _useAfter;
         private readonly bool _deletes;
         private bool _deleted;
         private bool _disposed;
@@ -99,7 +100,8 @@ public sealed partial class WGPersonalFileSystem
                 return;
 
             system._deleting.Add(key);
-            system._slotUses[key] = ++system._lastSlotUse;
+            _useAfter = ++system._lastSlotUse;
+            system._slotUses[key] = _useAfter;
         }
 
         /// <summary>
@@ -129,9 +131,16 @@ public sealed partial class WGPersonalFileSystem
             {
                 _system._deleting.Remove(_key);
 
-                // The character is still there after all.
+                // The character is still there after all. A file sent meanwhile was for the next one, so nothing would ever write it.
                 if (!_deleted)
+                {
                     _system._slotUses[_key] = _useBefore;
+                    if (_system._waiting.TryGetValue(_key, out var waiting) && waiting.Use == _useAfter)
+                    {
+                        _system._waiting.Remove(_key);
+                        _system.TellSaved(_key, WGPersonalFileResult.Failed, waiting.Request);
+                    }
+                }
             }
 
             var left = _system._characterWrites.GetValueOrDefault(_key) - 1;
@@ -315,7 +324,14 @@ public sealed partial class WGPersonalFileSystem
         if (!here)
             _waiting.Remove(key);
         else if (taken != null && result != WGPersonalFileResult.NotFound)
-            RaiseNetworkEvent(new WGPersonalFileSavedEvent(slot, result, taken.Request), session!.Channel);
+            TellSaved(key, result, taken.Request);
+    }
+
+    /// <summary>Tells a player who is still here what became of a file they sent.</summary>
+    private void TellSaved((NetUserId User, int Slot) key, WGPersonalFileResult result, int request)
+    {
+        if (_players.TryGetSessionById(key.User, out var session) && session.Status != SessionStatus.Disconnected)
+            RaiseNetworkEvent(new WGPersonalFileSavedEvent(key.Slot, result, request), session.Channel);
     }
 
     /// <summary>A last try for the files of a player who left, whose character may be saved under another name than it was sent with.</summary>
