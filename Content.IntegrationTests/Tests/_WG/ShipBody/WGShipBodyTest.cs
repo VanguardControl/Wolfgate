@@ -572,6 +572,9 @@ public sealed class WGShipBodyTest
             power.SetPowerDisabled(scene.Lamp, true);
         });
         await PoolManager.WaitUntil(server, () => power.IsPowered(console) && !entMan.GetComponent<PoweredLightComponent>(scene.Lamp).CurrentLit);
+
+        // What a dark ship was found to have, before the console had power, is kept for a few seconds.
+        await pair.RunSeconds(6);
         await server.WaitAssertion(() =>
         {
             body.Sent += Note;
