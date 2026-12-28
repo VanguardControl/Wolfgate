@@ -19,7 +19,6 @@ using Content.Shared._WG.Blueprints;
 using Content.Shared._WG.Encounters;
 using Content.Shared._WG.Vehicles.Core;
 using Content.Shared.Bed.Cryostorage;
-using Content.Shared.Burial.Components;
 using Content.Shared.Ghost;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
@@ -174,9 +173,9 @@ public sealed partial class WGBlueprintSystem
         // Fresh from the yard, so everything aboard is its own.
         var storages = new List<EntityUid>();
         var query = AllEntityQuery<EntityStorageComponent, TransformComponent>();
-        while (query.MoveNext(out var uid, out _, out var xform))
+        while (query.MoveNext(out var uid, out var storage, out var xform))
         {
-            if (xform.ParentUid == ship.Grid && !IsLocked(uid) && !HasComp<GraveComponent>(uid))
+            if (xform.ParentUid == ship.Grid && !IsShut(uid) && HidesShards(uid, storage))
                 storages.Add(uid);
         }
 
@@ -188,7 +187,10 @@ public sealed partial class WGBlueprintSystem
         }
 
         hunt.Pending.Clear();
-        HideShards(server, hunt, patterns, storages, _planner.HoldTiles(ship.Grid, int.MaxValue), box.Center);
+        // Listed from the middle of the hold outwards, which would put several shards side by side.
+        var floor = _planner.HoldTiles(ship.Grid, int.MaxValue);
+        _random.Shuffle(floor);
+        HideShards(server, hunt, patterns, storages, floor, box.Center);
     }
 
     /// <summary>

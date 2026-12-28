@@ -16,7 +16,7 @@ You need a powered R&D console, an R&D server on the same ship, money for the fe
 
 **3.** Fly there. You have **30 minutes** to arrive.
 
-**4.** Search the site. There is one shard for each pattern. Look in crates and lockers first, then on the floor indoors. Once one of you is there, you have **45 minutes**.
+**4.** Search the site. There is one shard for each pattern. Look in crates and lockers that open without a key first, then on the floor indoors. A shard on the floor glows purple. It is never in a locked crate, a machine or a wall cabinet. Once one of you is there, you have **45 minutes**.
 
 **5.** Bring the shards home. Once the last one has left the site, the hunt runs for **30 more minutes**. Shards stay good after that. Hold one and use it on a powered R&D console, then stand still until it has been read. You get a **blueprint construct**.
 
@@ -118,6 +118,8 @@ A **Forgotten** hunt is announced. After **10 minutes** the whole sector is told
   <Box HorizontalAlignment="Left">The hunt ends and shards still at the site are gone. Shards you carry stay yours. The fee isn't paid back.</Box>
   <Box HorizontalAlignment="Left">The world or derelict is gone</Box>
   <Box HorizontalAlignment="Left">The fee for the shards that were still there is paid back to whoever paid. A derelict that somebody destroyed pays nothing back.</Box>
+  <Box HorizontalAlignment="Left">You can't find the shard</Box>
+  <Box HorizontalAlignment="Left">Turn the lights off and look for a purple glow. Decoding arrays cross out parts of the site for you. If the hunt bar says every shard has left the site, somebody has taken it away.</Box>
   <Box HorizontalAlignment="Left">Somebody took your shard</Box>
   <Box HorizontalAlignment="Left">Get it back or start again. Press **Abandon** to free the server for another hunt.</Box>
   <Box HorizontalAlignment="Left">The console won't abandon the hunt</Box>

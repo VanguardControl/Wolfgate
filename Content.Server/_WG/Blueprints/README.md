@@ -88,7 +88,10 @@ shards and Constructs that are lying about do nothing. A shard being read at tha
   pocket worlds are left alone. `BlueprintClaim` keeps expeditions and contracts off the site.
 - Once a crew has been at a site it counts as cleared for 45 minutes, for expeditions and hunts alike.
 - Shards go in the site's own crates and lockers, then on decks and covered floor. The crates are marked when the world has
-  formed (`WGBlueprintHidingPlaceComponent`), so none that a player brings is used. Locked ones and graves are left out.
+  formed (`WGBlueprintHidingPlaceComponent`), so none that a player brings is used. Locked and welded ones are left out, and so
+  is everything that holds things but isn't a crate or locker: machines, morgues, graves, folded bags and wall cabinets.
+- Where each shard was hidden is in the log, with its container and tile. `entities with WGBlueprintShard visualize` in the
+  console lists every shard in the round with a button to go to it.
 - A hunt holds the ground chunks under its site (`BiomeSystem.WgHoldArea`), so no rock is laid over a shard. Contracts and
   expeditions leave those chunks held when they let go of their own, and hunts do the same for them.
 - Derelicts are encounters (`derelicts.yml`) that only hunts start. The hull is built when somebody comes near and holds

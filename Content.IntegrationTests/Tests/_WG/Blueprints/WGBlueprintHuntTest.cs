@@ -30,6 +30,7 @@ using Content.Shared.Mind;
 using Content.Shared.Parallax.Biomes;
 using Content.Shared.Preferences;
 using Content.Shared.Salvage;
+using Content.Shared.Wall;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
@@ -127,7 +128,7 @@ public sealed class WGBlueprintHuntTest
 
     /// <summary>
     /// Shards go in the crates of a sleeping site first, then on free floor, never all in one spot, and never in a locked
-    /// crate or one that came later. Arrays only rule out squares with no shard in them.
+    /// crate, one that came later, or a storage nobody would look in. Arrays only rule out squares with no shard in them.
     /// </summary>
     [Test]
     public async Task ShardsGoInTheSitesOwnCratesThenOnFreeFloor()
@@ -151,6 +152,11 @@ public sealed class WGBlueprintHuntTest
             entMan.EnsureComponent<LockComponent>(locked);
             server.System<LockSystem>().Lock(locked, null);
             entMan.SpawnAttachedTo("WallSolid", new EntityCoordinates(scene.Ground.Owner, middle.X + 0.5f, middle.Y + 0.5f));
+            // Storages by their components, but no place to look for a shard.
+            entMan.SpawnAttachedTo("CabinetWall", new EntityCoordinates(scene.Ground.Owner, middle.X + 0.5f, middle.Y + 0.5f));
+            entMan.SpawnAttachedTo("FactionLathe", new EntityCoordinates(scene.Ground.Owner, 6.5f, 1.5f));
+            entMan.SpawnAttachedTo("BorgCharger", new EntityCoordinates(scene.Ground.Owner, 6.5f, 3.5f));
+            entMan.SpawnAttachedTo("Morgue", new EntityCoordinates(scene.Ground.Owner, 3.5f, 6.5f));
             scene.Blueprints.MarkHidingPlaces(scene.Ground.Owner);
             // A player's.
             Crate(1.5f, 6.5f);
@@ -171,7 +177,7 @@ public sealed class WGBlueprintHuntTest
             {
                 if (containers.TryGetContainingContainer((shard, null, null), out var container))
                 {
-                    Assert.That(container.Owner, Is.EqualTo(crate), "A shard is in a locked crate or in one the site did not come with.");
+                    Assert.That(container.Owner, Is.EqualTo(crate), "A shard is in a locked crate, one the site did not come with, or no crate at all.");
                     inCrate++;
                     continue;
                 }
@@ -467,6 +473,8 @@ public sealed class WGBlueprintHuntTest
             Assert.That(hunt.Derelict, Is.Not.Null, "The derelict was not built.");
             var derelict = hunt.Derelict!.Value;
             Assert.That(entMan.GetComponent<TransformComponent>(hunt.Shards.Single()).GridUid, Is.EqualTo(derelict), "The shard is not aboard.");
+            if (server.System<SharedContainerSystem>().TryGetContainingContainer((hunt.Shards.Single(), null, null), out var hiding))
+                Assert.That(entMan.HasComponent<WallMountComponent>(hiding.Owner), Is.False, "The shard is in a cabinet on the wall, where nobody looks.");
             Assert.That(scene.Refused(scene.Ships[1], pattern), Is.EqualTo("wg-blueprint-locator-no-site"), "More derelicts than may be are out there.");
 
             // Nobody makes money of the hull: no drydock or chop shop breaks it, and it appraises at next to nothing.

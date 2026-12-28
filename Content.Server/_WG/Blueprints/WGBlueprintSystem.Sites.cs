@@ -1,17 +1,25 @@
 using System.Linq;
 using System.Numerics;
 using Content.Server._WG.PlanetPois;
+using Content.Server.Construction.Components;
+using Content.Server.Morgue.Components;
+using Content.Server.Power.Components;
 using Content.Shared._WG.Blueprints;
 using Content.Shared._WG.PlanetCities;
 using Content.Shared._WG.Planets;
 using Content.Shared.Burial.Components;
+using Content.Shared.Database;
+using Content.Shared.Item;
 using Content.Shared.Light.Components;
 using Content.Shared.Lock;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
+using Content.Shared.Morgue.Components;
 using Content.Shared.Parallax.Biomes;
 using Content.Shared.Physics;
 using Content.Shared.Salvage;
+using Content.Shared.Tools.Systems;
+using Content.Shared.Wall;
 using Content.Server.Storage.Components;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
@@ -24,6 +32,7 @@ namespace Content.Server._WG.Blueprints;
 public sealed partial class WGBlueprintSystem
 {
     [Dependency] private MobStateSystem _mobs = default!;
+    [Dependency] private WeldableSystem _weldable = default!;
 
     public static readonly EntProtoId ShardProto = "WGBlueprintShard";
 
@@ -191,8 +200,14 @@ public sealed partial class WGBlueprintSystem
             Comp<WGBlueprintShardComponent>(shard).Server = server;
             hunt.Shards.Add(shard);
             hunt.There.Add(shard);
+            var tile = TileOf(hunt, spot);
             if (hunt.Area is { } area)
-                full.Add(WGBlueprintRules.SquareOf(area, TileOf(hunt, spot)));
+                full.Add(WGBlueprintRules.SquareOf(area, tile));
+
+            // For staff who are asked where it is.
+            var where = storage is { } inside ? $"in {ToPrettyString(inside)}" : "on the floor";
+            _adminLog.Add(LogType.WGBlueprints, LogImpact.Low,
+                $"The shard {ToPrettyString(shard)} of pattern {pattern.ID} was hidden {where} at {hunt.Site} ({hunt.World}), tile {tile}");
         }
 
         hunt.EmptySquares = Enumerable.Range(0, WGBlueprintRules.SearchSide * WGBlueprintRules.SearchSide).Where(square => !full.Contains(square)).ToList();
@@ -223,9 +238,9 @@ public sealed partial class WGBlueprintSystem
         EnsureComp<WGBlueprintGroundComponent>(ground);
         // A site nobody is near sleeps with all it holds (Dormancy), so its crates are paused.
         var query = AllEntityQuery<EntityStorageComponent, TransformComponent>();
-        while (query.MoveNext(out var uid, out _, out var xform))
+        while (query.MoveNext(out var uid, out var storage, out var xform))
         {
-            if (xform.MapUid != map || !OnSiteGrid(ground, xform.ParentUid) || HasComp<MobStateComponent>(uid) || HasComp<GraveComponent>(uid))
+            if (xform.MapUid != map || !OnSiteGrid(ground, xform.ParentUid) || !HidesShards(uid, storage))
                 continue;
 
             var tile = _map.WorldToTile(ground, grid, _transform.GetWorldPosition(xform));
@@ -253,7 +268,7 @@ public sealed partial class WGBlueprintSystem
         var query = AllEntityQuery<WGBlueprintHidingPlaceComponent, EntityStorageComponent, TransformComponent>();
         while (query.MoveNext(out var uid, out _, out _, out var xform))
         {
-            if (xform.MapUid == map && OnSiteGrid(ground, xform.ParentUid) && !IsLocked(uid)
+            if (xform.MapUid == map && OnSiteGrid(ground, xform.ParentUid) && !IsShut(uid)
                 && Inside(site.Bounds, _map.WorldToTile(ground, ground.Comp, _transform.GetWorldPosition(xform))))
                 found.Add(uid);
         }
@@ -261,7 +276,20 @@ public sealed partial class WGBlueprintSystem
         return found;
     }
 
-    private bool IsLocked(EntityUid uid) => TryComp<LockComponent>(uid, out var locked) && locked.Locked;
+    /// <summary>
+    /// Whether a storage is a crate or locker a crew would think to open. Machines that hold things, morgues, folded bags and
+    /// the small cabinets on walls are storages too, and a shard in one of those is as good as lost.
+    /// </summary>
+    private bool HidesShards(EntityUid uid, EntityStorageComponent storage)
+    {
+        return storage.Whitelist == null && !HasComp<WallMountComponent>(uid) && !HasComp<ItemComponent>(uid)
+            && !HasComp<MachineComponent>(uid) && !HasComp<ApcPowerReceiverComponent>(uid)
+            && !HasComp<MorgueComponent>(uid) && !HasComp<CrematoriumComponent>(uid)
+            && !HasComp<GraveComponent>(uid) && !HasComp<MobStateComponent>(uid);
+    }
+
+    /// <summary>Whether a storage is locked or welded shut.</summary>
+    private bool IsShut(EntityUid uid) => TryComp<LockComponent>(uid, out var locked) && locked.Locked || _weldable.IsWelded(uid);
 
     /// <summary>Free floor of a site to lay shards on, in random order: decks and covered floor first, then open ground.</summary>
     private List<EntityCoordinates> SiteFloor(Entity<MapGridComponent> ground, WGPlanetPoiSite site)
