@@ -10,7 +10,8 @@ using Robust.Shared.Input.Binding;
 namespace Content.Client._WG.AiCockpit;
 
 /// <summary>
-/// While an AI at the helm holds the free eye key, its movement keys are a walker's again, and the server gives them its view.
+/// Asks the server for the AI's view while the free eye key is down at the helm. Only once the server says so, by
+/// <see cref="WGAiFreeEyeComponent"/>, the movement keys are a walker's again, and they are the ship's again as soon as it goes.
 /// </summary>
 public sealed partial class WGAiFreeEyeSystem : EntitySystem
 {
@@ -19,6 +20,10 @@ public sealed partial class WGAiFreeEyeSystem : EntitySystem
     [Dependency] private IInputManager _input = default!;
     [Dependency] private IPlayerManager _player = default!;
 
+    /// <summary>Whether the server was asked and not told of the release yet.</summary>
+    private bool _held;
+
+    /// <summary>Whether the keys were given to the view.</summary>
     private bool _free;
 
     private bool Piloting => _player.LocalEntity is { } ai
@@ -52,31 +57,43 @@ public sealed partial class WGAiFreeEyeSystem : EntitySystem
     public override void FrameUpdate(float frameTime)
     {
         base.FrameUpdate(frameTime);
-        if (_free && (!KeyDown() || !Piloting))
+        if (_held && (!KeyDown() || !Piloting))
             Release();
+
+        SetKeys();
     }
 
     private void Hold()
     {
-        if (_free || !Piloting || !_cfg.GetCVar(AiCockpitCVars.FreeEye))
+        if (_held || !Piloting || !_cfg.GetCVar(AiCockpitCVars.FreeEye))
             return;
 
-        _free = true;
-        _input.Contexts.SetActiveContext("human");
+        _held = true;
         RaiseNetworkEvent(new WGAiFreeEyeEvent(true));
     }
 
     private void Release()
     {
-        if (!_free)
+        if (!_held)
             return;
 
-        _free = false;
-        if (!Piloting)
-            return;
-
-        _input.Contexts.SetActiveContext("shuttle");
+        _held = false;
         RaiseNetworkEvent(new WGAiFreeEyeEvent(false));
+    }
+
+    /// <summary>
+    /// Gives the keys to the view or back to the ship. Off the helm they are left alone, as the end of piloting sees to them.
+    /// </summary>
+    private void SetKeys()
+    {
+        var free = Piloting && HasComp<WGAiFreeEyeComponent>(_player.LocalEntity);
+        var human = _input.Contexts.GetContext("human");
+
+        // A new state of the helm gives the keys to the ship each time.
+        if (free ? _input.Contexts.ActiveContext != human : _free && Piloting && _input.Contexts.ActiveContext == human)
+            _input.Contexts.SetActiveContext(free ? "human" : "shuttle");
+
+        _free = free;
     }
 
     private bool KeyDown()
