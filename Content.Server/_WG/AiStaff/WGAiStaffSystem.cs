@@ -96,6 +96,9 @@ public sealed partial class WGAiStaffSystem : EntitySystem
         });
     }
 
+    /// <summary>Asked again as something is sent, as a menu or a dialog can stay open longer than the permission lasts.</summary>
+    private bool MayPlay(ICommonSession? admin) => admin == null || _admin.HasAdminFlag(admin, AdminFlags.Fun);
+
     /// <summary>The AI in a core, or the AI itself. It needs a player, in the core or out in a cyborg.</summary>
     private bool TryGetAi(EntityUid target, out EntityUid ai)
     {
@@ -111,7 +114,7 @@ public sealed partial class WGAiStaffSystem : EntitySystem
     {
         name = Short(name, MaxName);
         text = Short(text, MaxText);
-        if (text.Length == 0 || !TryGetPlayer(ai, out var player))
+        if (text.Length == 0 || !MayPlay(admin) || !TryGetPlayer(ai, out var player))
             return false;
 
         var line = name.Length == 0
@@ -126,7 +129,7 @@ public sealed partial class WGAiStaffSystem : EntitySystem
     /// <summary>Puts an alarm on an AI's board that nothing on the ship raised.</summary>
     public bool FalseReading(EntityUid ai, WGAiAlarmKind kind, ICommonSession? admin = null)
     {
-        if (!TryGetPlayer(ai, out var player) || !_alarms.WGFalseAlarm(ai, kind, player))
+        if (!MayPlay(admin) || !TryGetPlayer(ai, out var player) || !_alarms.WGFalseAlarm(ai, kind, player))
             return false;
 
         Audit(admin, ai, $"put a false {kind} reading on the board");
@@ -136,7 +139,7 @@ public sealed partial class WGAiStaffSystem : EntitySystem
     /// <summary>Rings an AI's bell with nobody there.</summary>
     public bool Ring(EntityUid ai, ICommonSession? admin = null)
     {
-        if (!TryGetPlayer(ai, out var player))
+        if (!MayPlay(admin) || !TryGetPlayer(ai, out var player))
             return false;
 
         _audio.PlayGlobal(Bell, player);
@@ -163,8 +166,11 @@ public sealed partial class WGAiStaffSystem : EntitySystem
 
     private void Audit(ICommonSession? admin, EntityUid ai, string what)
     {
-        var who = admin?.Name ?? "Server";
-        _adminLog.Add(LogType.WGShipAi, LogImpact.Medium, $"{who:actor} played with {ToPrettyString(ai):player} as staff: {what}");
+        // The session and not its name, so that the log is found by the account.
+        if (admin != null)
+            _adminLog.Add(LogType.WGShipAi, LogImpact.Medium, $"{admin:actor} played with {ToPrettyString(ai):player} as staff: {what}");
+        else
+            _adminLog.Add(LogType.WGShipAi, LogImpact.Medium, $"The server played with {ToPrettyString(ai):player} as staff: {what}");
     }
 
     private static string Short(string text, int length)
