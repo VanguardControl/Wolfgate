@@ -588,6 +588,7 @@ The [attributions](../../../Resources/Audio/_WG/Intimacy/attributions.yml) link 
 - [`Content.IntegrationTests/Tests/_WG/Intimacy/IntimateOrganTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Intimacy/IntimateOrganTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Intimacy/PregnancyTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Intimacy/PregnancyTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Intimacy/PrivateServicesTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Intimacy/PrivateServicesTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Intimacy/WGBladderFloorTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Intimacy/WGBladderFloorTest.cs)
 
 ### Unit tests
 
