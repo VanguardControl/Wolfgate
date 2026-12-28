@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Server._WG.BoltedResearch;
 using Content.Server.Decals;
 using Content.Shared._WG.Warheads;
 using Content.Shared.Ghost;
@@ -20,7 +21,8 @@ public sealed partial class WGWarheadSystem
 
     /// <summary>
     /// Deletes every physical thing within a radius of ground zero, and everything on a ship's grid there, then its
-    /// decals and, off a planet's own ground, its tiles. Ghosts and fallout stay; the dead come back as ghosts.
+    /// decals and, off a planet's own ground, its tiles. Ghosts, fallout and bolted research machines stay; the dead
+    /// come back as ghosts.
     /// </summary>
     public void Erase(MapCoordinates at, float radius)
     {
@@ -32,7 +34,7 @@ public sealed partial class WGWarheadSystem
         foreach (var uid in _erased)
         {
             if (TerminatingOrDeleted(uid) || HasComp<MapGridComponent>(uid) || HasComp<MapComponent>(uid)
-                || HasComp<GhostComponent>(uid) || HasComp<WGFalloutComponent>(uid))
+                || HasComp<GhostComponent>(uid) || HasComp<WGFalloutComponent>(uid) || HasComp<WGBoltedResearchComponent>(uid))
                 continue;
 
             // Markers and system entities lie in space and on planets with no body; ships' fittings go regardless.

@@ -1,3 +1,4 @@
+using Content.Server._WG.BoltedResearch; // WOLFGATE(BoltedResearch)
 using Content.Server.Body.Systems;
 using Content.Server.Polymorph.Components;
 using Content.Server.Popups;
@@ -82,6 +83,10 @@ public sealed partial class ImmovableRodSystem : EntitySystem
     private void OnCollide(EntityUid uid, ImmovableRodComponent component, ref StartCollideEvent args)
     {
         var ent = args.OtherEntity;
+
+        // WOLFGATE(BoltedResearch): a rod leaves the bolted research machines standing
+        if (HasComp<WGBoltedResearchComponent>(ent))
+            return;
 
         if (_random.Prob(component.HitSoundProbability))
         {

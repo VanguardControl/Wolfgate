@@ -1,0 +1,34 @@
+# The research machines mapped on Sevastopol, which nothing can break, take apart or carry off.
+
+# Listed first among a machine's parents, so what it sets wins over the machine's own.
+- type: entity
+  abstract: true
+  parent: BaseStructureDisableToolUse
+  id: WGBaseBoltedResearch
+  components:
+  - type: WGBoltedResearch
+  - type: Godmode
+  - type: NoDeconstruct
+  - type: NoHack
+  - type: Corrodible
+    isCorrodible: false
+
+- type: entity
+  parent: [ WGBaseBoltedResearch, WGResearchServerBolted ]
+  id: WGSevastopolResearchServer
+  suffix: Sevastopol ONLY
+
+- type: entity
+  parent: [ WGBaseBoltedResearch, DatafarmResearchFaction200 ]
+  id: WGSevastopolDataFarm
+  suffix: Sevastopol ONLY
+
+- type: entity
+  parent: [ WGBaseBoltedResearch, ComputerTechnologyDiskTerminal ]
+  id: WGSevastopolDiskTerminal
+  suffix: Sevastopol ONLY
+
+- type: entity
+  parent: [ WGBaseBoltedResearch, TechDiskPrinter ]
+  id: WGSevastopolTechDiskPrinter
+  suffix: Sevastopol ONLY

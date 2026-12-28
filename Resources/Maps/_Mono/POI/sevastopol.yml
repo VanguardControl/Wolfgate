@@ -9891,7 +9891,7 @@ entities:
       powerLoad: 5
     - type: Battery
       startingCharge: 0
-- proto: ComputerTechnologyDiskTerminal
+- proto: WGSevastopolDiskTerminal
   entities:
   - uid: 1459
     components:
@@ -10586,7 +10586,7 @@ entities:
       rot: 3.141592653589793 rad
       pos: 21.5,-10.5
       parent: 1
-- proto: DatafarmResearchFaction200
+- proto: WGSevastopolDataFarm
   entities:
   - uid: 356
     components:
@@ -18541,7 +18541,7 @@ entities:
       rot: 1.5707963267948966 rad
       pos: 5.381559,-11.286938
       parent: 1
-- proto: TechDiskPrinter
+- proto: WGSevastopolTechDiskPrinter
   entities:
   - uid: 2534
     components:
@@ -23842,7 +23842,7 @@ entities:
     - type: Transform
       pos: 1.5,11.5
       parent: 1
-- proto: WGResearchServerBolted
+- proto: WGSevastopolResearchServer
   entities:
   - uid: 3748
     components:
