@@ -86,7 +86,7 @@
       - !type:DoActsBehavior
         acts: [ "Destruction" ]
   - type: StaticPrice
-    price: 5000000
+    price: 2500000
   - type: SoldAlert
     threshold: 1
     message: wg-monolith-sold-alert
