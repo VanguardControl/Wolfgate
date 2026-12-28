@@ -267,7 +267,7 @@ public sealed class WGPersonalFileRulesTest : ContentUnitTest
         List<WGFileRole> Roles(string? job, params string[] tags)
         {
             var levels = new HashSet<ProtoId<AccessLevelPrototype>>(tags.Select(tag => new ProtoId<AccessLevelPrototype>(tag)));
-            return side.RolesOf(levels, job == null ? null : new ProtoId<JobPrototype>(job));
+            return side.RolesOf(levels, job == null ? (ProtoId<JobPrototype>?) null : new ProtoId<JobPrototype>(job));
         }
 
         Assert.Multiple(() =>
