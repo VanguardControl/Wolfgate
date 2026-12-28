@@ -21,6 +21,7 @@ BOUGHT = {
     'UsspAdvancedGuns',  # the USSP vendor sells all of it
     'UniveralSandboxCruiseMissiles',  # cargo sells the missile
     'PortableFission',  # microreactor cells, which every crew uses
+    'HighEndSurgery',  # the trader Wolfgate sells the autodoc and all its programs, and cargo the programs
 }
 
 # Neither bought nor hunted: hidden while hunts are on (SharedResearchSystem.WGIsShelved).
@@ -30,7 +31,13 @@ SHELVED = {'DataFarmingTechnology'}
 FORGOTTEN_COST = 40000
 
 # Hunts lowered by hand, so that they never need the hardest worlds.
-LOWERED = {'CloningTechnology': 2, 'HighEndSurgery': 2, 'TsfmcExperimentalEquipment': 2, 'UsspAdvancedSuits': 2}
+LOWERED = {
+    'CloningTechnology': 2,
+    'TsfmcExperimentalEquipment': 2,
+    'UsspAdvancedSuits': 2,
+    'TSFAdvancedBorgModule': 2,
+    'PDVAdvancedBorgModule': 2,
+}
 
 
 def blocks(kind):

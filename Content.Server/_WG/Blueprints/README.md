@@ -27,13 +27,13 @@ console (`ComputerResearchAndDevelopment`), so every ship that has one takes par
 | Decoding | 10 s | 25 s | 45 s |
 | Guards added at an expedition site | none | half an expedition's | three quarters |
 | Shard and Construct sell for | 187 and 500 | 562 and 1,500 | 1,500 and 4,000 |
-| Patterns | 9 relics | 18 technologies, 16 relics | 18 and 6 |
+| Patterns | 9 relics | 19 technologies, 16 relics | 16 and 6 |
 
 Players only read the names. The numbers are for code and prototypes.
 
 ## Buying
 
-- Points buy the 77 technologies above tier 1 that have no pattern, from the Codex window (`WGBlueprintSystem.TryBuy`). What
+- Points buy the 78 technologies above tier 1 that have no pattern, from the Codex window (`WGBlueprintSystem.TryBuy`). What
   counts for a console that pays a hunt with points counts here too (`PointsUsable`).
 - `WGBlueprintSystem.PriceState` is the one place a price is worked out. The console is sent the prices, a new set every
   minute while it is open, and sends back the one it showed: if the price has gone up since, nothing is bought.
@@ -155,7 +155,7 @@ board while hunts are on.
 
 - Every tier-1 technology of a server's disciplines is free (`ResearchSystem.WGGrantBasicTechnologies`), also on servers of
   saved ships, and can't be stolen.
-- `techweb.yml` gives 36 technologies of tier 3 a pattern: Lost below a cost of 40,000 and Forgotten from there up. No
+- `techweb.yml` gives 35 technologies of tier 3 a pattern: Lost below a cost of 40,000 and Forgotten from there up. No
   technology is an easier hunt than its prerequisites; the generator raises it. Points buy tier 2 and the tier-3 ones listed
   as `BOUGHT` in the generator, and nothing for sale stands behind something hunted. What a vendor sells without limit can't
   be hunt-only. Rerun `python Tools/_WG/Blueprints/gen_techweb_patterns.py` after a change to the techweb.

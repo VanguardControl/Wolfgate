@@ -10,7 +10,7 @@ This is the plan. `Content.Server/_WG/Blueprints/README.md` describes what is in
 
 | Build step | State |
 |---|---|
-| 1. Data | Done: 31 relic patterns and 36 technology patterns, shard and Construct items |
+| 1. Data | Done: 31 relic patterns and 35 technology patterns, shard and Construct items |
 | 2. Locator | Done, as part of the Codex window |
 | 3. Sites | Done for planet sites, camps and wrecks, with guards by tier and a waypoint. No shard on a guard, in a beast or in a cavern |
 | 4. Unlock | Done |
@@ -22,8 +22,8 @@ This is the plan. `Content.Server/_WG/Blueprints/README.md` describes what is in
 
 Added since the plan:
 
-- Points buy 77 technologies again, from the Codex window: tier 2, and what a vendor sells anyway. Prices fall as the round
-  goes on, once others have bought a technology, and for a faction with few members online. Only 36 technologies of the top
+- Points buy 78 technologies again, from the Codex window: tier 2, and what a vendor sells anyway. Prices fall as the round
+  goes on, once others have bought a technology, and for a faction with few members online. Only 35 technologies of the top
   tier and the relics are hunted.
 - The crew chooses between a world and space before it pays, and a request can hold a technology with its prerequisites.
 - Points come from work, and from the one data farm a faction station has. An anomaly pays up to a limit.

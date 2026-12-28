@@ -41,13 +41,6 @@
   technology: BluespaceChemistry
 
 - type: wgBlueprintPattern
-  id: WGTechHighEndSurgery
-  name: research-technology-high-end-surgery
-  tier: 2
-  icon: OmnimedTool
-  technology: HighEndSurgery
-
-- type: wgBlueprintPattern
   id: WGTechCloningTechnology
   name: cloning-technology-research
   tier: 2
@@ -106,7 +99,7 @@
   id: WGTechModsuitAdvancedEngineeringTech
   name: research-technology-modsuit-advanced-engineering
   tier: 2
-  icon: ModsuitModuleJetpack
+  icon: ModsuitModuleJetpackAdvanced
   technology: ModsuitAdvancedEngineeringTech
 
 # MechaEngineering
@@ -146,7 +139,7 @@
 - type: wgBlueprintPattern
   id: WGTechPDVAdvancedBorgModule
   name: research-technology-pdv-advanced-module
-  tier: 3
+  tier: 2
   icon: BorgModulePDVAdvancedWeapon
   technology: PDVAdvancedBorgModule
 
@@ -203,7 +196,7 @@
 - type: wgBlueprintPattern
   id: WGTechTSFAdvancedBorgModule
   name: research-technology-tsfmc-advanced-module
-  tier: 3
+  tier: 2
   icon: BorgModuleTSFAdvancedWeapon
   technology: TSFAdvancedBorgModule
 

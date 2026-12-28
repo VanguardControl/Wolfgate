@@ -67,6 +67,7 @@
   - ModsuitModuleTether
   - ModsuitModuleMister
   - ModsuitModuleHeadProtector
+  - ModsuitModuleJetpack
   position: -3,-4
   technologyPrerequisites:
   - ModsuitsTech
@@ -74,13 +75,12 @@
 - type: technology
   id: ModsuitAdvancedEngineeringTech
   name: research-technology-modsuit-advanced-engineering
-  entityIcon: ModsuitModuleJetpack
+  entityIcon: ModsuitModuleJetpackAdvanced
   discipline: Industrial
   tier: 3
   cost: 15000
   recipeUnlocks:
   - ModsuitPlatingAtmostech
-  - ModsuitModuleJetpack
   - ModsuitModuleRadProtection
   - ModsuitModuleResinMister
   - ModsuitModuleAntiGravity
