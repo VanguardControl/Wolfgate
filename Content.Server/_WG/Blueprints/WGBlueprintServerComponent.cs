@@ -12,8 +12,9 @@ public sealed partial class WGBlueprintServerComponent : Component
     [ViewVariables]
     public WGBlueprintHunt? Hunt;
 
+    /// <summary>When the last hunt that has to be waited after ended.</summary>
     [ViewVariables]
-    public TimeSpan NextHunt;
+    public TimeSpan? WaitFrom;
 
     [ViewVariables]
     public string? Outcome;
@@ -26,8 +27,9 @@ public sealed partial class WGBlueprintServerComponent : Component
 [RegisterComponent, UnsavedComponent]
 public sealed partial class WGBlueprintGridComponent : Component
 {
+    /// <summary>When the last hunt aboard that has to be waited after ended.</summary>
     [ViewVariables]
-    public TimeSpan NextHunt;
+    public TimeSpan? WaitFrom;
 
     /// <summary>Shards opened artifacts have given up aboard this round.</summary>
     [ViewVariables]
@@ -100,7 +102,12 @@ public sealed class WGBlueprintHunt
     public TimeSpan ArriveBy;
     public TimeSpan? EndsAt;
     public bool Warned;
+
+    /// <summary>When the sector is told of the find; null when it won't be, or was.</summary>
     public TimeSpan? SignalAt;
+
+    /// <summary>When the sector was told.</summary>
+    public TimeSpan? SignalledAt;
 
     /// <summary>
     /// Who paid, as a player and character and as the body that did, and the grid of the console it was paid at. The names are

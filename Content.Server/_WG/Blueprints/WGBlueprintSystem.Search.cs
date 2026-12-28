@@ -42,6 +42,19 @@ public sealed partial class WGBlueprintSystem
         return arrays;
     }
 
+    /// <summary>Sends an open console its state if its server has more or fewer arrays at work than it shows.</summary>
+    private void UpdateArrays()
+    {
+        var query = AllEntityQuery<WGBlueprintLocatorComponent>();
+        while (query.MoveNext(out var uid, out var locator))
+        {
+            if (_ui.IsUiOpen(uid, WGBlueprintLocatorUiKey.Key)
+                && _ui.TryGetUiState<WGBlueprintLocatorState>(uid, WGBlueprintLocatorUiKey.Key, out var shown)
+                && TryGetDatabase(uid, out var server, out _) && ServerArrays(server) != shown.Arrays)
+                UpdateUi((uid, locator));
+        }
+    }
+
     /// <summary>The squares of a hunt's site that arrays have ruled out. None that a shard was hidden in is ever among them.</summary>
     public List<int> RuledOut(WGBlueprintHunt hunt, int arrays)
     {
@@ -84,6 +97,7 @@ public sealed partial class WGBlueprintSystem
         if (!_cfg.GetCVar(WGBlueprintCVars.PublicSignal))
             return;
 
+        hunt.SignalledAt = _timing.CurTime;
         string text;
         if (SiteOf(hunt) is { } site)
         {

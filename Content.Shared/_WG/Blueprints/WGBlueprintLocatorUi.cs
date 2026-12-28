@@ -51,6 +51,9 @@ public sealed class WGBlueprintHuntState
 
     /// <summary>When the sector is told of the find; null when it won't be, or was.</summary>
     public TimeSpan? SignalAt;
+
+    /// <summary>When the sector was told.</summary>
+    public TimeSpan? SignalledAt;
 }
 
 [Serializable, NetSerializable]

@@ -9,7 +9,7 @@ wg-blueprint-tier = { $tier ->
 wg-codex-tab = Codex
 wg-relics-tab = Relics
 wg-codex-status = {$server}: {$status}
-wg-blueprint-locator-status-unlinked = No research server linked. Pick one under Server list.
+wg-blueprint-locator-status-unlinked = No research server linked. Pick one under Server List.
 wg-blueprint-locator-status-ready = Ready to locate.
 wg-blueprint-locator-status-hunting = Hunt in progress.
 wg-blueprint-locator-status-cooldown = Recalibrating, ready in {$minutes} min.
@@ -39,11 +39,10 @@ wg-blueprint-locator-matches = { $count ->
 }
 wg-blueprint-locator-none-shown = No relic matches. Clear the search or show all tiers.
 wg-blueprint-locator-tree-empty = No research server is linked, so there is no technology to show.
-    Pick one under Server list above.
+    Pick one under Server List above.
 wg-blueprint-locator-pick-one = Pick a technology or relic to see what it unlocks.
     Use a shard on this console to decode it, then its Construct to unlock it.
 wg-blueprint-locator-prints = Prints
-wg-blueprint-locator-material = {$name} ×{$amount}
 wg-blueprint-locator-add = Add to Request
 wg-blueprint-locator-remove = Remove from Request
 wg-blueprint-locator-request = Request
@@ -70,16 +69,20 @@ wg-blueprint-locator-hunt-hidden = A [bold]{$tier}[/bold] hunt is running from t
 wg-blueprint-locator-hunt-hidden-patterns = It is after {$patterns}.
 wg-blueprint-locator-hunt-hidden-time = It ends in {$minutes} min at the latest, or later once its crew has arrived.
 wg-blueprint-locator-hunt-hidden-ends = It ends in {$minutes} min at the latest.
-wg-blueprint-locator-hunt-signal = The sector hears of the find in {$minutes} min.
+wg-blueprint-locator-hunt-signal = The whole sector is told where it is in {$minutes} min.
+wg-blueprint-locator-hunt-signalled = The whole sector { $minutes ->
+    [0] has just been told
+   *[other] was told {$minutes} min ago
+} where it is.
 wg-blueprint-locator-hunt-map-tooltip = The site in 16 squares. Decoding arrays rule out the crossed ones: no shard was hidden there.
 wg-blueprint-locator-hunt-map-range = X {$left} to {$right}, Y {$bottom} to {$top}
 wg-blueprint-locator-hunt-map-hull = The hull, as its yard drew it
 wg-blueprint-locator-hunt-map-unknown = The map shows once your ship is near the derelict.
 wg-blueprint-locator-abandon = Abandon
-wg-blueprint-locator-abandon-warning = Shards still at the site are lost, the fee isn't paid back and the locator has to recalibrate.
+wg-blueprint-locator-abandon-warning = Shards still at the site are gone, the fee isn't paid back and the locator has to recalibrate.
 
 wg-codex-inherited-desc = Common knowledge every lathe in the sector still holds.
-wg-blueprint-tech-desc = Lost {$discipline} research. Its Construct unlocks the whole node.
+wg-blueprint-tech-desc = A piece of {$discipline} research. Its Construct unlocks the whole node.
 wg-codex-state-known = This server knows it.
 wg-codex-state-picked = In the request.
 wg-codex-state-hunting = Its shards are out there now. Bring them home and decode them here.
@@ -104,7 +107,7 @@ wg-blueprint-locator-busy = This server already has a hunt running. Finish or ab
 wg-blueprint-locator-busy-aboard = Another research server here has a hunt running. Finish or abandon that one first.
 wg-blueprint-locator-not-yours = Only whoever paid for this hunt, their ship's crew or someone with this console's access can abandon it.
 wg-blueprint-locator-cooldown = The locator is still recalibrating. Try again in {$minutes} min.
-wg-blueprint-locator-unlinked = No research server is linked. Pick one under Server list.
+wg-blueprint-locator-unlinked = No research server is linked. Pick one under Server List.
 wg-blueprint-locator-unpowered = The console has no power to run the locator.
 wg-blueprint-locator-invalid = Pick up to {$max} unknown patterns of one kind.
 wg-blueprint-locator-prerequisites = Recover the technology's prerequisites first.
@@ -141,13 +144,13 @@ wg-blueprint-hunt-private = Your hunt goes to {$site}, {$world}, at X {$x}, Y {$
    *[false] Note it down: this console doesn't show it, as others use it too.
 }
 wg-blueprint-hunt-arrived = You have reached {$site}. The locator can hold the trail for {$minutes} more minutes.
-wg-blueprint-hunt-warn-arrive = {$minutes} minutes left to reach {$site} before the locator loses the trail.
+wg-blueprint-hunt-warn-arrive = {$minutes} minutes left to reach {$site} before the trail goes cold.
 wg-blueprint-hunt-warn-end = {$minutes} minutes left to find the shards at {$site}.
 wg-blueprint-hunt-ended = { $reason ->
     [Recovered] The last hunt is finished.
     [Abandoned] The last hunt was abandoned.
-    [NeverArrived] Nobody reached {$site} in time, and the locator lost the trail.
-    [OutOfTime] Time ran out at {$site}, and the locator lost the trail.
+    [NeverArrived] Nobody reached {$site} in time, and the trail went cold.
+    [OutOfTime] Time ran out at {$site}, and the trail went cold.
     [TimeUp] The last hunt is closed, and the server is free. Shards that are still out stay good.
     [SiteLost] {$site} is gone, with the shards that were still there. Any you carry stay good.
     [Destroyed] {$site} was destroyed with shards still aboard. Any you carry stay good.
@@ -155,7 +158,7 @@ wg-blueprint-hunt-ended = { $reason ->
    *[other] Pattern hunts were switched off.
 }{ $refund ->
     [0] {""}
-   *[other] {" "}The fee for what was lost has been paid back.
+   *[other] {" "}The fee for the shards that went with it has been paid back.
 }
 wg-blueprint-hunt-ended-shared = The last hunt from this research server is over.
 wg-blueprint-signal-sender = Long-Range Survey
@@ -174,9 +177,10 @@ wg-blueprint-shard-examine = It holds part of the [color=#d070ff]{$pattern}[/col
 wg-blueprint-construct-name = blueprint construct ({$pattern})
 wg-blueprint-construct-examine = It holds the [color=#d070ff]{$pattern}[/color] pattern.
 wg-relic-print-examine = It was printed from a [color=#d070ff]relic pattern[/color] and won't last past this shift. No deposit box takes it.
+wg-relic-print-no-deposit = The box won't take it. What a relic pattern prints doesn't last past this shift.
 
 ent-WGBlueprintShard = pattern shard
-    .desc = A sliver of glyph-etched crystal holding part of a lost design. Any R&D console can decode it.
+    .desc = A sliver of glyph-etched crystal holding part of an old design. Any R&D console can decode it.
 ent-WGBlueprintConstruct = blueprint construct
     .desc = A sealed pattern case. Use it on an R&D console to teach its research server the pattern, whatever that server knows already.
 ent-WGDecodingArray = decoding array

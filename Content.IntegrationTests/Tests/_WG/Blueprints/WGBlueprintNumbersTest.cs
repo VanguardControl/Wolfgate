@@ -47,6 +47,18 @@ public sealed class WGBlueprintNumbersTest
     }
 
     /// <summary>Every relic recipe is on the protolathe's pack and in one pattern, and no other lathe prints its item.</summary>
+    /// <summary>The tree draws a technology by an entity, and shows a stand-in for one without.</summary>
+    [Test]
+    public async Task EveryTechnologyHasAnIconTheTreeCanDraw()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var proto = pair.Server.ResolveDependency<IPrototypeManager>();
+        await pair.Server.WaitAssertion(() =>
+            Assert.That(proto.EnumeratePrototypes<TechnologyPrototype>().Where(t => !t.Hidden && t.EntityIcon == null).Select(t => t.ID), Is.Empty,
+                "Technologies without an entityIcon."));
+        await pair.CleanReturnAsync();
+    }
+
     [Test]
     public async Task RelicsArePrintedNowhereElse()
     {

@@ -69,6 +69,8 @@ public sealed partial class WGBlueprintSystem : EntitySystem
     private static readonly TimeSpan TendInterval = TimeSpan.FromSeconds(5);
     private TimeSpan _nextTend;
 
+    private static readonly string DefaultServerName = new ResearchServerComponent().ServerName;
+
     /// <summary>Open locators whose server's points changed; sent together at most once a second.</summary>
     private readonly HashSet<EntityUid> _pointsDirty = new();
     private static readonly TimeSpan PointsResendInterval = TimeSpan.FromSeconds(1);
@@ -77,9 +79,11 @@ public sealed partial class WGBlueprintSystem : EntitySystem
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
-        if (_pointsDirty.Count > 0 && _timing.CurTime >= _nextPointsResend)
+        if (_timing.CurTime >= _nextPointsResend)
         {
             _nextPointsResend = _timing.CurTime + PointsResendInterval;
+            // An array is linked, powered or taken apart in many ways, so what the consoles show is compared instead.
+            UpdateArrays();
             foreach (var uid in _pointsDirty)
             {
                 if (TryComp<WGBlueprintLocatorComponent>(uid, out var locator) && _ui.IsUiOpen(uid, WGBlueprintLocatorUiKey.Key))
@@ -221,6 +225,17 @@ public sealed partial class WGBlueprintSystem : EntitySystem
         }
     }
 
+    /// <summary>Sends every open console its state.</summary>
+    private void UpdateOpenConsoles()
+    {
+        var query = AllEntityQuery<WGBlueprintLocatorComponent>();
+        while (query.MoveNext(out var uid, out var locator))
+        {
+            if (_ui.IsUiOpen(uid, WGBlueprintLocatorUiKey.Key))
+                UpdateUi((uid, locator));
+        }
+    }
+
     /// <summary>The same for the other servers aboard a grid, as they share the wait after a hunt.</summary>
     private void UpdateOtherConsoles(EntityUid grid, EntityUid server)
     {
@@ -250,7 +265,8 @@ public sealed partial class WGBlueprintSystem : EntitySystem
         if (TryGetDatabase(ent, out var server, out var db) && TryComp<ResearchServerComponent>(server, out var research))
         {
             state.Linked = true;
-            state.ServerName = research.ServerName;
+            // Hardly any server is given a name of its own; its machine's says more than the default.
+            state.ServerName = research.ServerName == DefaultServerName ? Name(server) : research.ServerName;
             state.Points = Math.Max(0, research.Points);
             state.PointsUsable = PointsUsable(ent, server);
             state.NextHunt = NextHunt(server);
@@ -287,6 +303,7 @@ public sealed partial class WGBlueprintSystem : EntitySystem
                 state.Hunt.Area = hunt.SiteReleased ? null : hunt.Area;
                 state.Hunt.RuledOut = RuledOut(hunt, state.Arrays);
                 state.Hunt.SignalAt = hunt.SignalAt;
+                state.Hunt.SignalledAt = hunt.SignalledAt;
             }
         }
 

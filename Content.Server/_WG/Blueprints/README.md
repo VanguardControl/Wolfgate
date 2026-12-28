@@ -32,7 +32,8 @@ Players only read the names. The numbers are for code and prototypes.
 
 ## Settings
 
-All in `WGBlueprintCVars`, and all take effect at once:
+All in `WGBlueprintCVars`, and all take effect at once, also on a wait after a hunt that has begun. Only a running hunt keeps
+the fee, the times to arrive and to search and the time of its announcement that it started with:
 
 | CVar | Default | What it does |
 |---|---|---|
@@ -75,7 +76,8 @@ shards and Constructs that are lying about do nothing. A shard being read at tha
   refuses it. It follows the character through a rename (`WGCharacterRenamedEvent`) and is dropped if the character is
   deleted.
 - Ten minutes into a Forgotten hunt the sector is told the site and world, or the position to the nearest kilometre. Until
-  then only the hunters know: no signal is revealed, and the waypoint is on their ship alone.
+  then only the hunters know: no signal is revealed, and the waypoint is on their ship alone. Their hunt bar says when the
+  sector will be told or was, as the announcement itself may not reach a world.
 - Requests, ends, shards picked up, decoding and unlocks are logged under `LogType.WGBlueprints`.
 
 ## Sites
@@ -216,6 +218,7 @@ board while hunts are on.
   - technology past tier 1 is recovered by hunting, not points
   - the line below names the kind of hunt, which is not this number
   - how it is recovered while hunts are on, else its cost
+- [`Content.Shared/Storage/EntitySystems/SharedStorageSystem.cs`](../../../Content.Shared/Storage/EntitySystems/SharedStorageSystem.cs): a deposit box says why it refuses a relic
 - [`Content.Shared/Weapons/Ranged/Systems/SharedGunSystem.Ballistic.cs`](../../../Content.Shared/Weapons/Ranged/Systems/SharedGunSystem.Ballistic.cs): a round out of a relic's box lasts one round too
 - [`Resources/Prototypes/Entities/Structures/Machines/Computers/computers.yml`](../../../Resources/Prototypes/Entities/Structures/Machines/Computers/computers.yml)
   - the console opens the Codex window; WGBlueprintConsoleSystem puts the old key back with hunts off
@@ -228,5 +231,7 @@ board while hunts are on.
   - how a hunt works, step by step
   - technology is hunted, not bought
 - [`Resources/Prototypes/Recipes/Lathes/Packs/science.yml`](../../../Resources/Prototypes/Recipes/Lathes/Packs/science.yml): known to every server while hunts are on
+- [`Resources/Prototypes/Research/civilianservices.yml`](../../../Resources/Prototypes/Research/civilianservices.yml): the technology tree draws entities only
+- [`Resources/Prototypes/Research/industrial.yml`](../../../Resources/Prototypes/Research/industrial.yml): the technology tree draws entities only
 
 <!-- WOLFGATE-GENERATED END -->

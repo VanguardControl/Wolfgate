@@ -1,5 +1,5 @@
 # Science
-[color=#c96dbf]Science[/color] brings lost technology back. Every research server knows the basics, the [color=#a4885c]Inherited Codex[/color]. The rest was lost in the Corporate War. Its pieces, called [color=#d070ff]pattern shards[/color], lie on the worlds and in derelicts.
+[color=#c96dbf]Science[/color] brings old technology back. Every research server knows the basics, the [color=#a4885c]Inherited Codex[/color]. The rest went missing in the Corporate War. Its pieces, called [color=#d070ff]pattern shards[/color], lie on the worlds and in derelicts.
 
 A scientist finds out where those pieces are, pays for the search, and turns what comes home into something a lathe can print.
 
@@ -23,7 +23,7 @@ The server stores what your ship knows and its hunt. The console is where you us
 - The [color=#a4885c]Relics[/color] tab lists single items that no shop sells and no lathe knows.
 - The search box looks through both tabs, by name and by what a technology prints.
 
-If the console says no server is linked, press **Server list** and pick yours.
+If the console says no server is linked, press **Server List** and pick yours.
 
 ## Lathes
 <Box>

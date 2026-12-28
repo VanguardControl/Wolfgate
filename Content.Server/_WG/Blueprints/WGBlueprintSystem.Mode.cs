@@ -23,6 +23,7 @@ public sealed partial class WGBlueprintSystem
         Subs.CVar(_cfg, WGBlueprintCVars.SpaceSites, _ => UpdateMode());
         Subs.CVar(_cfg, WGBlueprintCVars.SpaceOnly, _ => UpdateMode());
         Subs.CVar(_cfg, PlanetCVars.PlanetNetworks, _ => UpdateMode());
+        Subs.CVar(_cfg, WGBlueprintCVars.WaitMinutes, _ => UpdateOpenConsoles());
         SubscribeLocalEvent<WGHuntingModeChangedEvent>(OnModeChanged);
         _players.PlayerStatusChanged += OnPlayerStatusChanged;
     }
@@ -71,7 +72,7 @@ public sealed partial class WGBlueprintSystem
         while (servers.MoveNext(out var uid, out var state))
         {
             EndHunt((uid, state), WGBlueprintHuntEnd.SwitchedOff);
-            state.NextHunt = TimeSpan.Zero;
+            state.WaitFrom = null;
         }
     }
 

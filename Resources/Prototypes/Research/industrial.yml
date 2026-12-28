@@ -145,6 +145,7 @@
 - type: technology
   id: AtmosphericTech
   name: research-technology-atmospheric-tech
+  entityIcon: GasThermoMachineFreezer # WOLFGATE(Blueprints): the technology tree draws entities only
   icon:
     sprite: _Impstation/Structures/Piping/Atmospherics/thermomachine.rsi # WOLFGATE(Resprites): Imp Sprite Ports
     state: freezerOff

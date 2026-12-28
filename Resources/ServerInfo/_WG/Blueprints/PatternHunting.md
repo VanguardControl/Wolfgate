@@ -1,5 +1,5 @@
 # Pattern Hunting
-Most technology in the sector is lost. To get a piece of it back, your ship locates a [color=#d070ff]pattern shard[/color], brings it home, decodes it and teaches it to its research server. What you recover lasts until the round ends.
+Most of the sector's technology went missing in the Corporate War. To get a piece of it back, your ship locates a [color=#d070ff]pattern shard[/color], brings it home, decodes it and teaches it to its research server. What you recover lasts until the round ends.
 
 <Box>
   <GuideEntityEmbed Entity="ComputerResearchAndDevelopment"/>
@@ -111,7 +111,7 @@ A **Forgotten** hunt is announced. After **10 minutes** the whole sector is told
   <Box HorizontalAlignment="Left">The worlds are still forming</Box>
   <Box HorizontalAlignment="Left">This is normal early in a round. Try again in a few minutes.</Box>
   <Box HorizontalAlignment="Left">You were too late</Box>
-  <Box HorizontalAlignment="Left">The hunt ends and shards still at the site are gone. Shards you carry stay yours. The fee is lost.</Box>
+  <Box HorizontalAlignment="Left">The hunt ends and shards still at the site are gone. Shards you carry stay yours. The fee isn't paid back.</Box>
   <Box HorizontalAlignment="Left">The world or derelict is gone</Box>
   <Box HorizontalAlignment="Left">The fee for the shards that were still there is paid back to whoever paid. A derelict that somebody destroyed pays nothing back.</Box>
   <Box HorizontalAlignment="Left">Somebody took your shard</Box>
@@ -121,7 +121,7 @@ A **Forgotten** hunt is announced. After **10 minutes** the whole sector is told
   <Box HorizontalAlignment="Left">A hunt is already running</Box>
   <Box HorizontalAlignment="Left">A ship or station runs one at a time, on all its servers together. Wait for it to end, or abandon yours.</Box>
   <Box HorizontalAlignment="Left">The research server was taken apart</Box>
-  <Box HorizontalAlignment="Left">Its hunt ends and the fee is lost. Shards you carry stay good.</Box>
+  <Box HorizontalAlignment="Left">Its hunt ends and the fee isn't paid back. Shards you carry stay good.</Box>
   <Box HorizontalAlignment="Left">The console is recalibrating</Box>
   <Box HorizontalAlignment="Left">A ship or station waits 5 minutes after each hunt. A second console or server doesn't shorten it.</Box>
 </Table>

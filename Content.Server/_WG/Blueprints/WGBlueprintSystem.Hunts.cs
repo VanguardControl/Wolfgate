@@ -53,10 +53,11 @@ public sealed partial class WGBlueprintSystem
     /// <summary>When the server may hunt next; a rebuilt server, or a second one, waits as long as its ship has to.</summary>
     private TimeSpan NextHunt(EntityUid server)
     {
-        var next = CompOrNull<WGBlueprintServerComponent>(server)?.NextHunt ?? TimeSpan.Zero;
-        if (Transform(server).GridUid is { } grid && TryComp<WGBlueprintGridComponent>(grid, out var aboard) && aboard.NextHunt > next)
-            next = aboard.NextHunt;
-        return next;
+        var since = CompOrNull<WGBlueprintServerComponent>(server)?.WaitFrom;
+        if (Transform(server).GridUid is { } grid && CompOrNull<WGBlueprintGridComponent>(grid)?.WaitFrom is { } aboard && !(since > aboard))
+            since = aboard;
+
+        return since is { } start ? start + TimeSpan.FromMinutes(_cfg.GetCVar(WGBlueprintCVars.WaitMinutes)) : TimeSpan.Zero;
     }
 
     /// <summary>The server on the same grid that has a hunt running, this one included.</summary>
@@ -470,12 +471,12 @@ public sealed partial class WGBlueprintSystem
             Refund(server, hunt, share);
 
         // Nobody waits for a hunt they couldn't finish.
-        var next = share > 0f ? TimeSpan.Zero : _timing.CurTime + TimeSpan.FromMinutes(_cfg.GetCVar(WGBlueprintCVars.WaitMinutes));
-        server.Comp.NextHunt = next;
+        TimeSpan? waitFrom = share > 0f ? null : _timing.CurTime;
+        server.Comp.WaitFrom = waitFrom;
         // A server that is being deleted is on no grid any more.
         var aboard = Transform(server).GridUid ?? hunt.Ship;
         if (aboard is { } grid && !TerminatingOrDeleted(grid))
-            EnsureComp<WGBlueprintGridComponent>(grid).NextHunt = next;
+            EnsureComp<WGBlueprintGridComponent>(grid).WaitFrom = waitFrom;
 
         server.Comp.LastHunt = hunt;
         server.Comp.Outcome = Loc.GetString("wg-blueprint-hunt-ended", ("reason", reason.ToString()), ("site", hunt.Site), ("refund", share > 0f ? 1 : 0));

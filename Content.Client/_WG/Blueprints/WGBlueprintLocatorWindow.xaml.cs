@@ -54,6 +54,7 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
     private readonly (ResearchAvailability State, Color Colour, string Icon, string Loc)[] _legend;
 
     private readonly SharedLatheSystem _lathe;
+    private readonly SharedMaterialStorageSystem _materials;
     private readonly SpriteSystem _sprite;
     private readonly HashSet<string> _selected = new();
     private readonly Dictionary<string, string> _techPatterns = new();
@@ -81,13 +82,14 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
     private bool _placed;
 
     /// <summary>The minutes the clocks show; only a new minute writes them again.</summary>
-    private (int Wait, int Hunt, int Signal) _clocks = (int.MinValue, 0, 0);
+    private (int Wait, int Hunt, int Signal, int Told) _clocks = (int.MinValue, 0, 0, -1);
 
     public WGBlueprintLocatorWindow()
     {
         RobustXamlLoader.Load(this);
         IoCManager.InjectDependencies(this);
         _lathe = _entMan.System<SharedLatheSystem>();
+        _materials = _entMan.System<SharedMaterialStorageSystem>();
         _sprite = _entMan.System<SpriteSystem>();
         _skin = WolfgateSkins.Get(_cfg.GetCVar(WolfgateCVars.UiStyle));
         _legend = new[]
@@ -253,7 +255,8 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
 
     private void UpdateClocks(WGBlueprintLocatorState state)
     {
-        var now = (Math.Max(0, MinutesTo(state.NextHunt)), MinutesTo(state.Hunt?.Until), MinutesTo(state.Hunt?.SignalAt));
+        var now = (Math.Max(0, MinutesTo(state.NextHunt)), MinutesTo(state.Hunt?.Until), MinutesTo(state.Hunt?.SignalAt),
+            state.Hunt?.SignalledAt is { } told ? Math.Max(0, (int) (_timing.CurTime - told).TotalMinutes) : -1);
         if (now == _clocks)
             return;
 
@@ -285,6 +288,8 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
             }, ("minutes", _clocks.Hunt));
         if (_clocks.Signal > 0)
             time += " " + Loc.GetString("wg-blueprint-locator-hunt-signal", ("minutes", _clocks.Signal));
+        else if (_clocks.Told >= 0)
+            time += " " + Loc.GetString("wg-blueprint-locator-hunt-signalled", ("minutes", _clocks.Told));
         SetText(HuntTime, time, hunt.ShowsPlace && _clocks.Hunt <= 5 ? _skin.Caution : _skin.TextMuted);
     }
 
@@ -580,8 +585,13 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
             var id = entry.Id;
             var name = Loc.GetString(pattern.Name);
             var row = new Row(pattern, name, TierColour(pattern.Tier), _skin);
-            row.Button.OnPressed += _ => HighlightPattern(id);
-            row.Pick.OnPressed += _ => Toggle(id);
+            row.Button.OnPressed += args =>
+            {
+                if (row.OnPick(args.Event.PointerLocation.Position))
+                    Toggle(id);
+                else
+                    HighlightPattern(id);
+            };
             PatternList.AddChild(row.Button);
             _rows.Add(row);
             _relicText[id] = SearchText(name, pattern.Recipes, Describe(pattern));
@@ -673,7 +683,7 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
     /// <summary>The parts of the detail pane that stay the same while one thing is highlighted.</summary>
     private void BuildDetail(TechnologyPrototype? tech, WGBlueprintPatternPrototype? pattern)
     {
-        DetailIcon.SetPrototype(pattern?.Icon ?? tech?.EntityIcon);
+        DetailIcon.SetPrototype(pattern?.Icon ?? tech?.EntityIcon ?? FancyResearchConsoleItem.WGDefaultIcon);
         SetText(DetailName, Loc.GetString(pattern?.Name ?? tech!.Name));
 
         var tier = TierName(pattern?.Tier ?? 0);
@@ -704,8 +714,7 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
             SetText(name, _lathe.GetRecipeName(recipe));
             text.AddChild(name);
             var materials = new RichTextLabel();
-            SetText(materials, string.Join(", ", recipe.Materials.Select(m => Loc.GetString("wg-blueprint-locator-material",
-                ("name", _proto.TryIndex<MaterialPrototype>(m.Key, out var mat) ? Loc.GetString(mat.Name) : m.Key.Id), ("amount", m.Value))).ToList()), _skin.TextMuted);
+            SetText(materials, string.Join(", ", recipe.Materials.Select(m => Cost(m.Key, m.Value)).ToList()), _skin.TextMuted);
             text.AddChild(materials);
             line.AddChild(text);
             DetailRecipes.AddChild(line);
@@ -726,6 +735,17 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
         DetailRecipesHeader.Visible = DetailRecipes.ChildCount > 0 || DetailUnlocks.ChildCount > 0;
     }
 
+    /// <summary>An amount of a material the way a lathe words it, such as "8 sheets of steel".</summary>
+    private string Cost(ProtoId<MaterialPrototype> id, int amount)
+    {
+        if (!_proto.TryIndex(id, out var material))
+            return id;
+
+        var sheets = Loc.GetString("lathe-menu-material-amount",
+            ("amount", amount / (float) _materials.GetSheetVolume(material)), ("unit", Loc.GetString(material.Unit)));
+        return Loc.GetString("lathe-menu-tooltip-display", ("amount", sheets), ("material", Loc.GetString(material.Name)));
+    }
+
     private void UpdateBar(WGBlueprintLocatorState state)
     {
         var notice = _refusal ?? (state.Hunt == null ? state.Outcome : null);
@@ -743,7 +763,7 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
                 HuntLabel.SetMessage(FormattedMessage.FromMarkupPermissive(Loc.GetString("wg-blueprint-locator-hunt-hidden", ("tier", TierName(hunt.Tier)))));
                 SetText(HuntPatterns, Loc.GetString("wg-blueprint-locator-hunt-hidden-patterns", ("patterns", patterns)));
                 SearchMap.Visible = false;
-                SearchRange.Text = string.Empty;
+                SearchRange.Visible = false;
                 return;
             }
 
@@ -753,13 +773,15 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
             SetText(HuntPatterns, Loc.GetString("wg-blueprint-locator-hunt-patterns", ("remaining", hunt.Remaining), ("patterns", patterns)));
             SearchMap.Visible = hunt.Area != null;
             SearchMap.SetRuledOut(hunt.RuledOut);
-            SearchRange.Text = hunt.Area is not { } area
-                ? string.Empty
-                : hunt.InSpace
+            string? range = null;
+            if (hunt.Area is { } area)
+                range = hunt.InSpace
                     ? Loc.GetString("wg-blueprint-locator-hunt-map-hull")
                     : Loc.GetString("wg-blueprint-locator-hunt-map-range", ("left", area.Left), ("right", area.Right), ("bottom", area.Bottom), ("top", area.Top));
-            if (hunt.InSpace && hunt.Area == null && !hunt.Found)
-                SearchRange.Text = Loc.GetString("wg-blueprint-locator-hunt-map-unknown");
+            else if (hunt.InSpace && !hunt.Found)
+                range = Loc.GetString("wg-blueprint-locator-hunt-map-unknown");
+            SearchRange.Visible = range != null;
+            SetText(SearchRange, range ?? string.Empty, _skin.TextMuted);
             return;
         }
 
@@ -925,8 +947,15 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
             box.AddChild(_known);
             box.AddChild(_hunting);
 
-            Pick = new CheckBox { VerticalAlignment = VAlignment.Center, Margin = new Thickness(0, 0, 6, 0) };
+            // The row takes every click, and OnPick tells which are for the box.
+            Pick = new CheckBox { VerticalAlignment = VAlignment.Center, Margin = new Thickness(0, 0, 6, 0), MouseFilter = MouseFilterMode.Ignore };
             box.AddChild(Pick);
+        }
+
+        /// <summary>Whether a point on the screen is on the row's end that holds the pick box.</summary>
+        public bool OnPick(Vector2 point)
+        {
+            return Pick.Visible && point.X >= Pick.GlobalPixelPosition.X - 8 * Pick.UIScale;
         }
 
         public void Update(bool owned, bool hunting, bool picked, bool highlighted, bool canPick)

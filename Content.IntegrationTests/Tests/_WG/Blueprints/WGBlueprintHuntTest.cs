@@ -12,6 +12,7 @@ using Content.Server.Cargo.Systems;
 using Content.Server.Database;
 using Content.Server.Parallax;
 using Content.Server.Polymorph.Systems;
+using Content.Server.Power.Components;
 using Content.Server.Preferences.Managers;
 using Content.Server.Research.Systems;
 using Content.Server.Storage.EntitySystems;
@@ -1004,8 +1005,14 @@ public sealed class WGBlueprintHuntTest
             scene.Blueprints.Abandon(ship.Server);
             Assert.That(Waits(), Is.True, "Another server's console still says Ready.");
 
-            scene.State(ship.Server).NextHunt = TimeSpan.Zero;
-            entMan.GetComponent<WGBlueprintGridComponent>(ship.Grid.Owner).NextHunt = TimeSpan.Zero;
+            // Shortened, it is over at once; lengthened, the same wait goes on.
+            scene.Cfg.SetCVar(WGBlueprintCVars.WaitMinutes, 0f);
+            Assert.That(Waits(), Is.False, "A wait that has begun ignores the setting.");
+            scene.Cfg.SetCVar(WGBlueprintCVars.WaitMinutes, 5f);
+            Assert.That(Waits(), Is.True);
+
+            scene.State(ship.Server).WaitFrom = null;
+            entMan.GetComponent<WGBlueprintGridComponent>(ship.Grid.Owner).WaitFrom = null;
             scene.Blueprints.UpdateUi(other);
             Assert.That(Waits(), Is.False);
             scene.Locate(ship, [First]);
@@ -1015,6 +1022,50 @@ public sealed class WGBlueprintHuntTest
             ship.Console = other;
             Assert.That(scene.Refused(ship, First), Is.EqualTo("wg-blueprint-locator-cooldown"));
         });
+
+        await scene.CleanUp();
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A console that is open shows an array that starts to work, and one that is taken off the server, without being asked.</summary>
+    [Test]
+    public async Task AnOpenConsoleCountsItsArraysAnew()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var ui = server.System<SharedUserInterfaceSystem>();
+        var research = server.System<ResearchSystem>();
+        WGBlueprintScene scene = default!;
+        var array = EntityUid.Invalid;
+
+        int Shown()
+        {
+            return ui.TryGetUiState<WGBlueprintLocatorState>(scene.Ships[0].Console.Owner, WGBlueprintLocatorUiKey.Key, out var state) ? state.Arrays : -1;
+        }
+
+        await server.WaitAssertion(() =>
+        {
+            scene = new WGBlueprintScene(pair, 1, Site);
+            var ship = scene.Ships[0];
+            var user = entMan.SpawnAttachedTo("MobHuman", ship.At(2.5f));
+            Assert.That(ui.TryOpenUi(ship.Console.Owner, WGBlueprintLocatorUiKey.Key, user), Is.True);
+            Assert.That(Shown(), Is.Zero);
+            array = entMan.SpawnAttachedTo("WGDecodingArray", ship.At(4.5f));
+            // Without a receiver it counts as powered.
+            entMan.RemoveComponent<ApcPowerReceiverComponent>(array);
+            research.RegisterClient(array, ship.Server);
+        });
+
+        await WGBlueprintScene.RunUntil(pair, () => Shown() == 1);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(Shown(), Is.EqualTo(1), "An open console doesn't show a new array.");
+            research.UnregisterClient(array);
+        });
+
+        await WGBlueprintScene.RunUntil(pair, () => Shown() == 0);
+        await server.WaitAssertion(() => Assert.That(Shown(), Is.Zero, "An open console still shows an array that is gone."));
 
         await scene.CleanUp();
         await pair.CleanReturnAsync();
