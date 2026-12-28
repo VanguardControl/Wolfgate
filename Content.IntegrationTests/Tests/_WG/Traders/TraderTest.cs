@@ -124,7 +124,7 @@ public sealed class TraderTest
             entMan.SpawnAttachedTo(TableProto, counter);
             var trader = entMan.SpawnAttachedTo(TraderProto, new EntityCoordinates(here, 0.5f, 0.5f));
             var customer = entMan.SpawnAttachedTo(CustomerProto, new EntityCoordinates(here, 3.5f, 0.5f));
-            entMan.SpawnAttachedTo(GeneratorProto, new EntityCoordinates(here, 3.5f, 0.5f));
+            entMan.SpawnAttachedTo(ChemGeneratorProto, new EntityCoordinates(here, 3.5f, 0.5f)); // starts part-empty
             var ent = new Entity<TraderComponent>(trader, entMan.GetComponent<TraderComponent>(trader));
             traders.RefreshTable(ent);
 
