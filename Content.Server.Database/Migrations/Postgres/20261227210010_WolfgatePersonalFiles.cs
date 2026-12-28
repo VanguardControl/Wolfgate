@@ -55,6 +55,7 @@ namespace Content.Server.Database.Migrations.Postgres
                     author_user_id = table.Column<Guid>(type: "uuid", nullable: true),
                     time = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     state = table.Column<int>(type: "integer", nullable: false),
+                    state_time = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     forged = table.Column<bool>(type: "boolean", nullable: false)
                 },
                 constraints: table =>

@@ -2919,6 +2919,9 @@ namespace Content.Server.Database
         /// <summary>WGFileEntryState.</summary>
         public int State { get; set; }
 
+        /// <summary>When <see cref="State"/> last changed, at first when it was written.</summary>
+        public DateTime StateTime { get; set; }
+
         /// <summary>It was forged, and is never offered to the player to keep.</summary>
         public bool Forged { get; set; }
     }

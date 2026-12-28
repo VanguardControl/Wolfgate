@@ -122,6 +122,9 @@ public abstract partial class ServerDbBase
     /// <summary>Adds an entry to a character's file and returns its number.</summary>
     public async Task<int> AddPersonalFileEntryAsync(WolfgatePersonalFileEntry entry, CancellationToken cancel = default)
     {
+        if (entry.StateTime == default)
+            entry.StateTime = entry.Time;
+
         await using var db = await GetDb(cancel);
         db.DbContext.WolfgatePersonalFileEntry.Add(entry);
         await db.DbContext.SaveChangesAsync(cancel);
@@ -161,6 +164,7 @@ public abstract partial class ServerDbBase
         }
 
         entry.State = (int) (keep ? WGFileEntryState.Kept : WGFileEntryState.Dropped);
+        entry.StateTime = now;
         await ctx.SaveChangesAsync(cancel);
         await DeleteGoneEntries(ctx, entry.ProfileId, now, cancel);
         return WGPersonalFileResult.Done;
@@ -175,7 +179,7 @@ public abstract partial class ServerDbBase
         try
         {
             await ctx.WolfgatePersonalFileEntry
-                .Where(e => e.ProfileId == profile && (e.State == dropped || e.State == removed) && e.Time < before)
+                .Where(e => e.ProfileId == profile && (e.State == dropped || e.State == removed) && e.StateTime < before)
                 .ExecuteDeleteAsync(cancel);
         }
         catch (Exception e) when (e is not OperationCanceledException)
@@ -200,6 +204,7 @@ public abstract partial class ServerDbBase
             return null;
 
         entry.State = (int) state;
+        entry.StateTime = DateTime.UtcNow;
         await db.DbContext.SaveChangesAsync(cancel);
         entry.Time = NormalizeDatabaseTime(entry.Time);
         return entry;

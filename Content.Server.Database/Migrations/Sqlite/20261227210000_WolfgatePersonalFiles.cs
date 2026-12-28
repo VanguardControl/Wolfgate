@@ -54,6 +54,7 @@ namespace Content.Server.Database.Migrations.Sqlite
                     author_user_id = table.Column<Guid>(type: "TEXT", nullable: true),
                     time = table.Column<DateTime>(type: "TEXT", nullable: false),
                     state = table.Column<int>(type: "INTEGER", nullable: false),
+                    state_time = table.Column<DateTime>(type: "TEXT", nullable: false),
                     forged = table.Column<bool>(type: "INTEGER", nullable: false)
                 },
                 constraints: table =>

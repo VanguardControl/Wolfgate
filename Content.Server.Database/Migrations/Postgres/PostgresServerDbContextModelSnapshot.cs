@@ -4117,6 +4117,10 @@ namespace Content.Server.Database.Migrations.Postgres
                         .HasColumnType("integer")
                         .HasColumnName("state");
 
+                    b.Property<DateTime>("StateTime")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("state_time");
+
                     b.Property<string>("Text")
                         .IsRequired()
                         .HasMaxLength(1000)

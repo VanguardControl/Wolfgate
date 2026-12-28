@@ -3961,6 +3961,10 @@ namespace Content.Server.Database.Migrations.Sqlite
                         .HasColumnType("INTEGER")
                         .HasColumnName("state");
 
+                    b.Property<DateTime>("StateTime")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("state_time");
+
                     b.Property<string>("Text")
                         .IsRequired()
                         .HasMaxLength(1000)
