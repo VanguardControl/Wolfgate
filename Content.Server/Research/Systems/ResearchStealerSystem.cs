@@ -30,10 +30,23 @@ public sealed partial class ResearchStealerSystem : SharedResearchStealerSystem
         var count = _random.Next(comp.MinToSteal, comp.MaxToSteal + 1);
         for (var i = 0; i < count; i++)
         {
-            if (database.UnlockedTechnologies.Count == 0)
+            // WOLFGATE(Blueprints) START: what every server starts with can't be had again, so it can't be stolen
+            // if (database.UnlockedTechnologies.Count == 0)
+            //     break;
+            //
+            // var toRemove = _random.Pick(database.UnlockedTechnologies);
+            var stealable = new List<string>();
+            foreach (var known in database.UnlockedTechnologies)
+            {
+                if (_research.WGCanBeStolen(known))
+                    stealable.Add(known);
+            }
+
+            if (stealable.Count == 0)
                 break;
 
-            var toRemove = _random.Pick(database.UnlockedTechnologies);
+            var toRemove = _random.Pick(stealable);
+            // WOLFGATE END
             if (_research.TryRemoveTechnology((target, database), toRemove))
                 ev.Techs.Add(toRemove);
         }

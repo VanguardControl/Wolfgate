@@ -42,6 +42,9 @@ public sealed partial class ResearchSystem
 
     private void OnClientSelected(EntityUid uid, ResearchClientComponent component, ResearchClientServerSelectedMessage args)
     {
+        if (!GetNFServerIds(uid).Contains(args.ServerId)) // WOLFGATE(Blueprints): a forged message linked to any server in the sector
+            return;
+
         if (!TryGetServerById(args.ServerId, out var serveruid, out var serverComponent))
             return;
 
