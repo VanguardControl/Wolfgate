@@ -13,7 +13,7 @@
   category: Large # 503 tiles
   group: Sr
   access: Caelestinus
-  shuttlePath: /SharedMaps/_WG/Community/casc_drogue.yml
+  shuttlePath: /SharedMaps/_WG/Shipyard/Shuttles/casc_drogue.yml
   guidebookPage: null
   class:
   - Detainment
@@ -27,7 +27,7 @@
 - type: gameMap
   id: Drogue
   mapName: 'CASC Drogue'
-  mapPath: /SharedMaps/_WG/Community/casc_drogue.yml
+  mapPath: /SharedMaps/_WG/Shipyard/Shuttles/casc_drogue.yml
   minPlayers: 0
   stations:
     Drogue:
