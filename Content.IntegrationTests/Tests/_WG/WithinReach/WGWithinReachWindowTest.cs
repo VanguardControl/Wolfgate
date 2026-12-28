@@ -1,6 +1,5 @@
 #nullable enable
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
 using Content.Client._WG.Options.UI.Tabs;
 using Content.Client._WG.Stylesheets;
@@ -546,7 +545,7 @@ public sealed class WGWithinReachWindowTest : WGReachTestBase
 
             await Client.WaitAssertion(() =>
             {
-                var watch = Stopwatch.StartNew();
+                var watch = System.Diagnostics.Stopwatch.StartNew();
                 Reach.Open(null);
                 watch.Stop();
                 TestContext.Out.WriteLine($"Opened on 300 things in {watch.Elapsed.TotalMilliseconds:F1} ms");
