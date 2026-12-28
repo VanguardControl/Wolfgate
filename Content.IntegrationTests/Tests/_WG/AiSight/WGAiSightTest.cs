@@ -157,12 +157,17 @@ public sealed class WGAiSightTest
             seen = OnAnotherShip(new Vector2(3f, 3f));
             hidden = OnAnotherShip(new Vector2(3f, 60f));
         });
-        await pair.RunTicksSync(40);
+        var answers = entMan.System<WGAiAnswerSystem>();
+        var named = false;
+        for (var tick = 0; tick < 600 && !named; tick++)
+        {
+            await pair.RunTicksSync(1);
+            await server.WaitPost(() => named = answers.WhyNot(brain, seen) == WGAiRefusal.OtherShip);
+        }
 
+        Assert.That(named, "The console a camera shows is never named as another ship's.");
         await server.WaitAssertion(() =>
         {
-            var answers = entMan.System<WGAiAnswerSystem>();
-            Assert.That(answers.WhyNot(brain, seen), Is.EqualTo(WGAiRefusal.OtherShip));
             Assert.That(answers.WhyNot(brain, hidden), Is.Null, "The answer gives away a console no camera shows.");
         });
         await Finish(pair);

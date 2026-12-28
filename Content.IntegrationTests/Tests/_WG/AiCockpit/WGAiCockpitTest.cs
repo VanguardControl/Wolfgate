@@ -1,9 +1,12 @@
 #nullable enable
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using System.Text.Json;
+using Content.IntegrationTests.Pair;
 using Content.IntegrationTests.Tests._WG.Cyborgs;
+using Content.IntegrationTests.Tests._WG.Wolfmed;
 using Content.Server._WG.AiCockpit;
 using Content.Server._WG.AiCoreCell;
 using Content.Server._WG.AiStaff;
@@ -86,7 +89,8 @@ public sealed class WGAiCockpitTest
             power.SetNeedsPower(console, false);
             power.SetNeedsPower(drydock, false);
         });
-        await pair.RunTicksSync(60);
+        await Until(pair, () => answers.WhyNot(brain, console) == null && answers.WhyNot(brain, theirs) == WGAiRefusal.OtherShip,
+            "The AI never saw its console and the other ship.");
 
         await server.WaitAssertion(() =>
         {
@@ -106,7 +110,7 @@ public sealed class WGAiCockpitTest
             power.SetNeedsPower(console, true);
             entMan.System<BatterySystem>().SetCharge(console, 0f); // a computer runs on its own battery for a while
         });
-        await pair.RunTicksSync(60);
+        await Until(pair, () => answers.WhyNot(brain, console) == WGAiRefusal.NoPower, "The console never ran out of power.");
         await server.WaitAssertion(() =>
         {
             Assert.That(answers.WhyNot(brain, console), Is.EqualTo(WGAiRefusal.NoPower));
@@ -140,7 +144,7 @@ public sealed class WGAiCockpitTest
             door = entMan.SpawnAttachedTo("AirlockShuttle", At(map, 4.5f));
             server.PlayerMan.SetAttachedEntity(pair.Player!, brain);
         });
-        await pair.RunSeconds(2f);
+        await Until(pair, () => answers.WhyNot(brain, door) == WGAiRefusal.NoPower, "A door without power never says so.");
 
         await server.WaitAssertion(() =>
         {
@@ -198,7 +202,7 @@ public sealed class WGAiCockpitTest
             entMan.System<PowerReceiverSystem>().SetNeedsPower(entMan.SpawnAttachedTo(Console, At(map, 3.5f)), false);
             server.PlayerMan.SetAttachedEntity(pair.Player!, brain);
         });
-        await pair.RunSeconds(3f);
+        await Until(pair, () => find.Find(brain, "computer").Count > 0, "Find never found the console.");
         await server.WaitAssertion(() =>
         {
             entMan.System<WGAiAlarmSystem>().Look();
@@ -206,7 +210,7 @@ public sealed class WGAiCockpitTest
             Assert.That(ui.TryOpenUi(brain, WGAiFindUiKey.Key, brain), Is.True);
             entMan.DeleteEntity(cells.CellOf(core)!.Value);
         });
-        await pair.RunSeconds(3f);
+        await Until(pair, () => entMan.HasComponent<WGAiAsleepComponent>(brain), "The AI never fell asleep without its cell.");
         await server.WaitAssertion(() =>
         {
             Assert.That(entMan.HasComponent<WGAiAsleepComponent>(brain), Is.True, "Precondition: the AI sleeps.");
@@ -220,7 +224,7 @@ public sealed class WGAiCockpitTest
             var cell = entMan.SpawnAttachedTo("PowerCellHyper", At(map, 1.5f));
             Assert.That(containers.Insert(cell, containers.GetContainer(core, WGAiCoreCellComponent.Slot)), Is.True);
         });
-        await pair.RunSeconds(3f);
+        await Until(pair, () => find.Find(brain, "computer").Count > 0, "Find didn't come back with the power.");
         await server.WaitAssertion(() =>
         {
             Assert.That(find.Find(brain, "computer"), Is.Not.Empty, "Find didn't come back with the power.");
@@ -237,7 +241,7 @@ public sealed class WGAiCockpitTest
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
         var server = pair.Server;
         var entMan = server.EntMan;
-        var map = await pair.CreateTestMap();
+        var map = await WolfmedGameTest.CreateTestMap(pair);
         var find = entMan.System<WGAiFindSystem>();
         var transforms = entMan.System<SharedTransformSystem>();
 
@@ -256,7 +260,8 @@ public sealed class WGAiCockpitTest
             entMan.System<MetaDataSystem>().SetEntityName(person, "Zebediah Quill");
             server.PlayerMan.SetAttachedEntity(pair.Player!, brain);
         });
-        await pair.RunSeconds(3f);
+        await Until(pair, () => find.Find(brain, "computer").Count > 0 && find.Find(brain, "quill").Count > 0,
+            "Find never found the consoles and the person.");
 
         await server.WaitAssertion(() =>
         {
@@ -655,6 +660,19 @@ public sealed class WGAiCockpitTest
     }
 
     private static EntityCoordinates At(TestMapData map, float x) => new(map.Grid.Owner, new Vector2(x, 0.5f));
+
+    /// <summary>Runs both sides until something holds on the server, for at most 20 seconds.</summary>
+    private static async Task Until(TestPair pair, Func<bool> holds, string message)
+    {
+        var held = false;
+        for (var tick = 0; tick < 600 && !held; tick++)
+        {
+            await pair.RunTicksSync(1);
+            await pair.Server.WaitPost(() => held = holds());
+        }
+
+        Assert.That(held, message);
+    }
 
     private static void Floor(IEntityManager entMan, TestMapData map, int length)
     {
