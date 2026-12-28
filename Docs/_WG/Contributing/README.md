@@ -5,6 +5,7 @@ Contributor policies that go beyond the code rules in [`AGENTS.md`](../../../AGE
 
 - [`AI_POLICY.md`](AI_POLICY.md): how AI may be used here, and what a person has to make. The PR template links to
   it.
+- [`GETTING_STARTED_WITH_AI.md`](GETTING_STARTED_WITH_AI.md): five short lessons for a first change with a coding agent.
 - [`Art Direction`](../ArtDirection/README.md): what sprites, maps and windows should look like.
 - [`Persistence`](../Persistence/README.md): what is saved between rounds, and how a round rollback has to cover it.
 
@@ -16,6 +17,7 @@ Contributor policies that go beyond the code rules in [`AGENTS.md`](../../../AGE
 ### Docs
 
 - [`Docs/_WG/Contributing/AI_POLICY.md`](AI_POLICY.md)
+- [`Docs/_WG/Contributing/GETTING_STARTED_WITH_AI.md`](GETTING_STARTED_WITH_AI.md)
 
 ## Non-modular edits
 

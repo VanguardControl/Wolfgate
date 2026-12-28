@@ -2,7 +2,7 @@
 
 Wolfgate welcomes AI-assisted development. Use a coding agent, a chat window, autocomplete, or none of them. Nobody gets a medal or a side-eye either way.
 
-We also want people to get good at it. If you've never used an agent, or never opened an SS14 codebase, you can learn both here.
+We also want people to get good at it. If you've never used an agent, or never opened an SS14 codebase, you can learn both here: start with [Getting Started With AI](GETTING_STARTED_WITH_AI.md).
 
 One rule holds the rest up: **your name is on the PR, so the work is yours.** "The AI did it" is not a bug report. It's a confession.
 

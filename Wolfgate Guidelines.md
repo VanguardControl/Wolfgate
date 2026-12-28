@@ -2,9 +2,11 @@
 
 Wolfgate is its own project, built from Monolith's code. These rules keep each feature in one place, so you can find everything it adds or changes.
 
+New here? SS14 is built as an [entity component system](https://en.wikipedia.org/wiki/Entity_component_system): entities are bare IDs, components hold their data, and systems hold the code. Most of the codebase makes more sense once that clicks. If you want to build with an AI agent, start with [Getting Started With AI](Docs/_WG/Contributing/GETTING_STARTED_WITH_AI.md).
+
 ## 1. Put your stuff in `_WG`
 
-Every feature is a module with a PascalCase name (`Traders`, `ShipPa`, `Tether`). The module name is the folder name everywhere:
+Every feature is a module with a [PascalCase](https://en.wikipedia.org/wiki/Camel_case) name (`Traders`, `ShipPa`, `Tether`). The module name is the folder name everywhere:
 
 | What | Where |
 |---|---|
@@ -115,7 +117,7 @@ Porting also means checking the license. Code under MIT, MPL-2.0, AGPL, GPL-3.0 
 
 - No license headers in `_WG` files. They're AGPL-3.0 unless their module README says otherwise.
 - Short comments. A one line `/// <summary>` on types and public stuff, and a `//` only where it isn't obvious.
-- `[Dependency] private X _x = default!;` with no `readonly`.
+- `[Dependency] private X _x = default!;` with no `readonly`. The engine fills the field in for you ([dependency injection](https://en.wikipedia.org/wiki/Dependency_injection)).
 - No hard-coded player text. Everything goes through Fluent in `Resources/Locale/en-US/_WG`.
 - Prototype IDs start with `WG` (`WGTractorBeamEmitter`), unless you're overriding an existing ID or porting.
 - Renaming an entity ID needs a `Resources/migration.yml` entry.
@@ -123,7 +125,7 @@ Porting also means checking the license. Code under MIT, MPL-2.0, AGPL, GPL-3.0 
 
 ### Player-facing text
 
-How a string is capitalized depends on what it is.
+How a string is capitalized depends on what it is. If the terms are new, see [letter case](https://en.wikipedia.org/wiki/Letter_case).
 
 - Title Case for anything you click or read as a name: buttons, menu entries, tabs, window titles, section headers, option names and dropdown values. "Show FPS Counter", "Save & Apply", "Report a Bug / Suggest".
 - In Title Case, these short words stay lower case unless they come first or last: a, an, the, and, or, nor, but, of, to, in, on, at, as, by, for, from, into, onto, per, via, with. "Point at Location", "Turn in Place (Hold)".
