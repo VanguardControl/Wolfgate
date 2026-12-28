@@ -6,7 +6,7 @@ namespace Content.Server.Research.Systems;
 public sealed partial class ResearchSystem
 {
     /// <summary>The recipe of the decoding array's board, known to every server while hunts are on.</summary>
-    private const string WGArrayRecipe = "WGDecodingArrayCircuitboard";
+    public const string WGArrayRecipe = "WGDecodingArrayCircuitboard";
 
     /// <summary>Unlocks every tier-1 technology of the server's disciplines and the decoding array, free, while hunts are on.</summary>
     public void WGGrantBasicTechnologies(EntityUid server, TechnologyDatabaseComponent? db = null)

@@ -194,7 +194,7 @@ board while hunts are on.
 
 ## Non-modular edits
 
-- [`Content.IntegrationTests/Tests/ResearchTest.cs`](../../../Content.IntegrationTests/Tests/ResearchTest.cs): a recovered blueprint pattern unlocks its recipes too
+- [`Content.IntegrationTests/Tests/ResearchTest.cs`](../../../Content.IntegrationTests/Tests/ResearchTest.cs): a recovered blueprint pattern unlocks its recipes too, and every server knows the decoding array
 - [`Content.Server/_Mono/Persistence/PersistentProfileSystem.Items.cs`](../../_Mono/Persistence/PersistentProfileSystem.Items.cs): what a relic pattern prints lasts one round
 - [`Content.Server/Research/Systems/ResearchStealerSystem.cs`](../../Research/Systems/ResearchStealerSystem.cs): what every server starts with can't be had again, so it can't be stolen
 - [`Content.Server/Research/Systems/ResearchSystem.Client.cs`](../../Research/Systems/ResearchSystem.Client.cs): a forged message linked to any server in the sector

@@ -159,7 +159,7 @@ public sealed class WGBlueprintTest
             Assert.That(research.IsTechnologyAvailable(db, next), Is.True, "Points can't buy technology with hunts off.");
 
             // A server built meanwhile starts with nothing, as before, and gets the basics when hunts are back.
-            var fresh = entMan.SpawnEntity("ResearchAndDevelopmentServer", ship.At(5.5f));
+            var fresh = entMan.SpawnAttachedTo("ResearchAndDevelopmentServer", ship.At(5.5f));
             var freshDb = entMan.GetComponent<TechnologyDatabaseComponent>(fresh);
             Assert.That(freshDb.UnlockedTechnologies, Is.Empty);
             scene.Cfg.SetCVar(WGBlueprintCVars.Enabled, true);
@@ -205,8 +205,8 @@ public sealed class WGBlueprintTest
         await server.WaitAssertion(() =>
         {
             var allowed = server.System<SafetyDepositAllowListSystem>();
-            var lathe = entMan.SpawnEntity("Protolathe", map.GridCoords);
-            var box = entMan.SpawnEntity("SafetyDepositBoxLarge", map.GridCoords);
+            var lathe = entMan.SpawnAttachedTo("Protolathe", map.GridCoords);
+            var box = entMan.SpawnAttachedTo("SafetyDepositBoxLarge", map.GridCoords);
             var list = entMan.GetComponent<SafetyDepositAllowListComponent>(box);
             var recipe = proto.Index<LatheRecipePrototype>("WGPatternBurstPistol");
 
@@ -221,7 +221,7 @@ public sealed class WGBlueprintTest
                     .Single(ent => !before.Contains(ent.Owner) && ent.Comp.EntityPrototype?.ID == product).Owner;
             }
 
-            var free = entMan.SpawnEntity(recipe.Result!.Value, map.GridCoords);
+            var free = entMan.SpawnAttachedTo(recipe.Result!.Value, map.GridCoords);
             var printed = Print(recipe.ID, recipe.Result.Value);
 
             Assert.That(entMan.HasComponent<WGRelicPrintComponent>(printed), Is.True, "A relic print isn't marked.");
@@ -236,7 +236,7 @@ public sealed class WGBlueprintTest
 
             // Rounds only exist once they leave their box, whether taken by a gun or ejected by hand.
             var rounds = Print("WGPatternEmpAmmoSmg46", "AmmoBox46x30mmEmp");
-            var plain = entMan.SpawnEntity("AmmoBox46x30mmEmp", map.GridCoords);
+            var plain = entMan.SpawnAttachedTo("AmmoBox46x30mmEmp", map.GridCoords);
             foreach (var (source, marked) in new[] { (rounds, true), (plain, false) })
             {
                 var taken = new TakeAmmoEvent(1, new List<(EntityUid? Entity, IShootable Shootable)>(), map.GridCoords, null);
@@ -282,9 +282,9 @@ public sealed class WGBlueprintTest
         await server.WaitPost(() =>
         {
             server.System<WGBlueprintSystem>().UpdateMode();
-            var uid = server.EntMan.SpawnEntity("ComputerResearchAndDevelopment", map.GridCoords);
+            var uid = server.EntMan.SpawnAttachedTo("ComputerResearchAndDevelopment", map.GridCoords);
             server.System<SharedTransformSystem>().AnchorEntity(uid, server.EntMan.GetComponent<TransformComponent>(uid));
-            server.PlayerMan.SetAttachedEntity(pair.Player!, server.EntMan.SpawnEntity("MobHuman", map.GridCoords));
+            server.PlayerMan.SetAttachedEntity(pair.Player!, server.EntMan.SpawnAttachedTo("MobHuman", map.GridCoords));
             console = server.EntMan.GetNetEntity(uid);
         });
         await Expect(false);
@@ -309,13 +309,13 @@ public sealed class WGBlueprintTest
         await server.WaitAssertion(() =>
         {
             var profiles = server.System<PersistentProfileSystem>();
-            var body = entMan.SpawnEntity("MobHuman", map.GridCoords);
+            var body = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
             server.PlayerMan.SetAttachedEntity(pair.Player!, body);
-            var bag = entMan.SpawnEntity("ClothingBackpack", map.GridCoords);
-            var relic = entMan.SpawnEntity("Screwdriver", map.GridCoords);
+            var bag = entMan.SpawnAttachedTo("ClothingBackpack", map.GridCoords);
+            var relic = entMan.SpawnAttachedTo("Screwdriver", map.GridCoords);
             entMan.EnsureComponent<WGRelicPrintComponent>(relic);
             Assert.That(server.System<SharedStorageSystem>().Insert(bag, relic, out _, playSound: false), Is.True);
-            var loose = entMan.SpawnEntity("Wrench", map.GridCoords);
+            var loose = entMan.SpawnAttachedTo("Wrench", map.GridCoords);
             entMan.EnsureComponent<WGRelicPrintComponent>(loose);
 
             Assert.That(profiles.SaveRoundEndItems(body, new[] { loose }), Is.False, "A relic print was kept for the next round.");
@@ -344,7 +344,7 @@ public sealed class WGBlueprintTest
             var given = 0;
             for (var i = 0; i < 5; i++)
             {
-                var uid = entMan.SpawnEntity("WGBlueprintTestArtifact", ship.At(6.5f));
+                var uid = entMan.SpawnAttachedTo("WGBlueprintTestArtifact", ship.At(6.5f));
                 var artifact = (Entity<XenoArtifactComponent>) (uid, entMan.GetComponent<XenoArtifactComponent>(uid));
                 Assert.That(artifacts.AddNode(artifact, "XenoArtifactEffectGoodFeeling", out var one, false), Is.True);
                 Assert.That(artifacts.AddNode(artifact, "XenoArtifactBecomeLamp", out var two, false), Is.True);

@@ -112,7 +112,8 @@ public sealed class ResearchTest
                 }
 
                 unlockedTechs.UnionWith(techDiskRecipes);
-                // WOLFGATE(Blueprints) START: a recovered blueprint pattern unlocks its recipes too
+                // WOLFGATE(Blueprints) START: a recovered blueprint pattern unlocks its recipes too, and every server knows the decoding array
+                unlockedTechs.Add(Content.Server.Research.Systems.ResearchSystem.WGArrayRecipe);
                 foreach (var pattern in protoManager.EnumeratePrototypes<Content.Shared._WG.Blueprints.WGBlueprintPatternPrototype>())
                     unlockedTechs.UnionWith(pattern.Recipes);
                 // WOLFGATE END

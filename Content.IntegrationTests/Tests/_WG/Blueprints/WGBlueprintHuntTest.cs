@@ -134,13 +134,13 @@ public sealed class WGBlueprintHuntTest
         await server.WaitPost(() =>
         {
             scene = new WGBlueprintScene(pair, 1, Site);
-            EntityUid Crate(float x, float y) => entMan.SpawnEntity("CrateGenericSteel", new EntityCoordinates(scene.Ground.Owner, x, y));
+            EntityUid Crate(float x, float y) => entMan.SpawnAttachedTo("CrateGenericSteel", new EntityCoordinates(scene.Ground.Owner, x, y));
 
             crate = Crate(1.5f, 1.5f);
             var locked = Crate(5.5f, 5.5f);
             entMan.EnsureComponent<LockComponent>(locked);
             server.System<LockSystem>().Lock(locked, null);
-            entMan.SpawnEntity("WallSolid", new EntityCoordinates(scene.Ground.Owner, middle.X + 0.5f, middle.Y + 0.5f));
+            entMan.SpawnAttachedTo("WallSolid", new EntityCoordinates(scene.Ground.Owner, middle.X + 0.5f, middle.Y + 0.5f));
             scene.Blueprints.MarkHidingPlaces(scene.Ground.Owner);
             // A player's.
             Crate(1.5f, 6.5f);
@@ -259,7 +259,7 @@ public sealed class WGBlueprintHuntTest
             Assert.That(scene.Hunt(ship), Is.SameAs(hunt), "The hunt went with its console.");
             ship.Console = other;
 
-            var second = entMan.SpawnEntity("ResearchAndDevelopmentServer", ship.At(3.5f));
+            var second = entMan.SpawnAttachedTo("ResearchAndDevelopmentServer", ship.At(3.5f));
             research.RegisterClient(other, second);
             Assert.That(scene.Refused(ship, Second), Is.EqualTo("wg-blueprint-locator-busy-aboard"), "A second server aboard runs a second hunt.");
 
@@ -328,8 +328,8 @@ public sealed class WGBlueprintHuntTest
         {
             scene = new WGBlueprintScene(pair, 1, Site);
             var ship = scene.Ships[0];
-            var payer = entMan.SpawnEntity("MobHuman", ship.At(2.5f));
-            var stranger = entMan.SpawnEntity("MobHuman", ship.At(3.5f));
+            var payer = entMan.SpawnAttachedTo("MobHuman", ship.At(2.5f));
+            var stranger = entMan.SpawnAttachedTo("MobHuman", ship.At(3.5f));
             Assert.That(readers.GetMainAccessReader(ship.Console, out var found), Is.True);
             var reader = found!.Value;
 
@@ -386,7 +386,7 @@ public sealed class WGBlueprintHuntTest
             scene.Cfg.SetCVar(WGBlueprintCVars.FeeLost, 400);
             note = server.ResolveDependency<ILocalizationManager>().GetString("wg-blueprint-ledger-note");
 
-            var payer = entMan.SpawnEntity("MobHuman", ship.At(2.5f));
+            var payer = entMan.SpawnAttachedTo("MobHuman", ship.At(2.5f));
             entMan.EnsureComponent<BankAccountComponent>(payer);
             server.PlayerMan.SetAttachedEntity(session, payer);
             var preferences = prefs.GetPreferences(session.UserId);
@@ -478,7 +478,7 @@ public sealed class WGBlueprintHuntTest
             }
 
             // Somebody's body aboard, dead or not, keeps it there.
-            var body = entMan.SpawnEntity("MobHuman", new EntityCoordinates(derelict, entMan.GetComponent<Robust.Shared.Map.Components.MapGridComponent>(derelict).LocalAABB.Center));
+            var body = entMan.SpawnAttachedTo("MobHuman", new EntityCoordinates(derelict, entMan.GetComponent<Robust.Shared.Map.Components.MapGridComponent>(derelict).LocalAABB.Center));
             entMan.EnsureComponent<BankAccountComponent>(body);
             marker.Quiet = TimeSpan.FromHours(-1);
             scene.Blueprints.TendDerelicts();
@@ -523,7 +523,7 @@ public sealed class WGBlueprintHuntTest
             scene.Cfg.SetCVar(WGBlueprintCVars.SpaceSites, 1);
             scene.Cfg.SetCVar(WGBlueprintCVars.FeeRecovered, 400);
             research.ModifyServerPoints(ship.Server, 1000 - scene.Points(ship));
-            body = entMan.SpawnEntity("MobHuman", ship.At(2.5f));
+            body = entMan.SpawnAttachedTo("MobHuman", ship.At(2.5f));
             server.PlayerMan.SetAttachedEntity(pair.Player!, body);
 
             hunt = scene.Locate(ship, [First], body);
@@ -635,11 +635,11 @@ public sealed class WGBlueprintHuntTest
             var hunt = scene.Locate(ship, [First, Second]);
             Assert.That(scene.Points(ship), Is.Zero);
 
-            var pallet = entMan.SpawnEntity("CargoPalletSell", ship.At(5.5f));
+            var pallet = entMan.SpawnAttachedTo("CargoPalletSell", ship.At(5.5f));
             var xform = entMan.GetComponent<TransformComponent>(pallet);
             if (!xform.Anchored)
                 transforms.AnchorEntity((pallet, xform));
-            console = entMan.SpawnEntity("ComputerPalletConsole", ship.At(6.5f));
+            console = entMan.SpawnAttachedTo("ComputerPalletConsole", ship.At(6.5f));
             foreach (var shard in hunt.Shards)
             {
                 transforms.SetCoordinates(shard, ship.At(5.5f));

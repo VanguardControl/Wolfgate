@@ -109,7 +109,7 @@ public sealed class WGBlueprintScene
         }
 
         entMan.AddComponent<ShuttleDeedComponent>(ship.Grid.Owner);
-        ship.Server = entMan.SpawnEntity("ResearchAndDevelopmentServer", ship.At(0.5f));
+        ship.Server = entMan.SpawnAttachedTo("ResearchAndDevelopmentServer", ship.At(0.5f));
         ship.Console = AddConsole(ship, 1.5f);
         return ship;
     }
@@ -117,7 +117,7 @@ public sealed class WGBlueprintScene
     public Entity<WGBlueprintLocatorComponent> AddConsole(Ship ship, float x)
     {
         var entMan = _pair.Server.EntMan;
-        var uid = entMan.SpawnEntity("ComputerResearchAndDevelopment", ship.At(x));
+        var uid = entMan.SpawnAttachedTo("ComputerResearchAndDevelopment", ship.At(x));
         // Without a receiver it counts as powered.
         entMan.RemoveComponent<ApcPowerReceiverComponent>(uid);
         return (uid, entMan.GetComponent<WGBlueprintLocatorComponent>(uid));
