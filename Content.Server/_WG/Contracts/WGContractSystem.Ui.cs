@@ -291,6 +291,8 @@ public sealed partial class WGContractSystem
             view.Reserved = contract.ReservedFor != null && contract.Story == null;
             view.ShortHanded = contractor.ID == _shortHanded;
             SetPay(view, contract, crew?.Item1 ?? 1);
+            if (holder is { } repeater)
+                ShowRepeatShare(view, contract, repeater.User, crew?.Item1 ?? 1);
             if (holder is { } taker)
             {
                 view.Perk = OfferPerk(taker, contract);
@@ -313,7 +315,7 @@ public sealed partial class WGContractSystem
             {
                 wholeCrew ??= PaidCrew(applicant);
                 var privateCrew = PrivateCrew(applicant, wholeCrew, _proto.Index(contract.Prototype));
-                SetPay(view, contract, privateCrew.Count);
+                SetPay(view, contract, privateCrew.Count, RepeatShare(applicant.User, contract));
                 LedgerTerms(view, contract, applicant, viewer, privateCrew, wholeCrew);
             }
             state.Offers.Add(view);
@@ -337,7 +339,7 @@ public sealed partial class WGContractSystem
             var view = View(contract);
             if (contract.Signatures != null && !contract.Signatures.Contains(who))
                 continue;
-            SetPay(view, contract, state.CrewSize);
+            SetPay(view, contract, state.CrewSize, contract.RepeatShare);
             if (contract.Signatures != null)
             {
                 state.MaxActive++;
@@ -626,7 +628,7 @@ public sealed partial class WGContractSystem
     }
 
     /// <summary>Sets what a crew of a size would be paid for a contract: each one's share, how many share it and the pool.</summary>
-    private void SetPay(WGContractView view, WGContract contract, int crewSize)
+    private void SetPay(WGContractView view, WGContract contract, int crewSize, float repeat = 1f)
     {
         var proto = _proto.Index(contract.Prototype);
         if (contract.Signatures is { } signed)
@@ -634,20 +636,20 @@ public sealed partial class WGContractSystem
         var size = Shares(proto, crewSize);
         view.PayCrew = size;
         // With any raise called in, or what an extraction leaves of it.
-        view.PayPool = CrewPool((int) Math.Round(contract.Reward * contract.PayFactor), proto, size);
+        view.PayPool = CrewPool((int) Math.Round(contract.Reward * contract.PayFactor * repeat), proto, size);
         view.PayEach = view.PayPool / size;
-        view.Share = Share(contract, crewSize);
+        view.Share = Share(contract, crewSize, repeat);
     }
 
     /// <summary>What a crew of a size would be paid for a contract and each one's share, or null for a lone contractor on solo work.</summary>
-    private string? Share(WGContract contract, int crewSize)
+    private string? Share(WGContract contract, int crewSize, float repeat)
     {
         var proto = _proto.Index(contract.Prototype);
         if (crewSize <= 1 && proto.MinCrew <= 1)
             return null;
 
         var size = Shares(proto, crewSize);
-        var pool = CrewPool(contract.Reward, proto, size);
+        var pool = CrewPool((int) Math.Round(contract.Reward * repeat), proto, size);
         return Loc.GetString("wg-contract-share", ("size", size), ("pool", pool), ("each", pool / size));
     }
 

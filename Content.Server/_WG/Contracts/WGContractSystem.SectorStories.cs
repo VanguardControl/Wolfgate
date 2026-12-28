@@ -65,8 +65,8 @@ public sealed partial class WGContractSystem
                 if (share <= 0)
                     break;
 
-                Pay(holder, share, Loc.GetString(story.Name));
-                Tell(holder, Loc.GetString("wg-contract-sector-story-cut-short-paid", ("story", Loc.GetString(story.Name)), ("pay", share)));
+                var (_, earned) = PayEarned(holder, share, Loc.GetString(story.Name));
+                Tell(holder, Loc.GetString("wg-contract-sector-story-cut-short-paid", ("story", Loc.GetString(story.Name)), ("pay", earned)));
             }
 
             lines.Add(Loc.GetString("wg-contract-sector-story-round-end", ("story", Loc.GetString(story.Name)),
@@ -213,9 +213,9 @@ public sealed partial class WGContractSystem
         var reward = count == 0 ? 0 : story.Reward * Math.Clamp(count - state.Start, 0, count) / count;
         if (reward > 0)
         {
-            var paid = Pay(holder, reward, Loc.GetString(story.Name));
+            var (paid, earned) = PayEarned(holder, reward, Loc.GetString(story.Name));
             Tell(holder, Loc.GetString(paid ? "wg-contract-story-finished" : "wg-contract-story-finished-owed",
-                ("story", Loc.GetString(story.Name)), ("reward", reward)));
+                ("story", Loc.GetString(story.Name)), ("reward", earned)));
         }
 
         GiveStoryRewards(holder, story, story.Rewards);

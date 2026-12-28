@@ -1,4 +1,5 @@
 using Content.Shared._WG.Companies;
+using Content.Shared._WG.RoundAllowance;
 using Robust.Shared.Serialization;
 
 namespace Content.Shared._WG.BankLedger;
@@ -45,11 +46,13 @@ public sealed class WGBankLedgerRequestEvent : EntityEventArgs;
 
 /// <summary>
 /// The character's newest bank ledger rows, and their company's ledger as the company window would show it to them;
-/// null when they are in no company.
+/// null when they are in no company. With them comes what is left of their round allowance, if there is one.
 /// </summary>
 [Serializable, NetSerializable]
-public sealed class WGBankLedgerEvent(List<WGBankLedgerRow> personal, List<WGCompanyLedgerEntry>? company) : EntityEventArgs
+public sealed class WGBankLedgerEvent(List<WGBankLedgerRow> personal, List<WGCompanyLedgerEntry>? company,
+    WGAllowanceView? allowance = null) : EntityEventArgs
 {
     public readonly List<WGBankLedgerRow> Personal = personal;
     public readonly List<WGCompanyLedgerEntry>? Company = company;
+    public readonly WGAllowanceView? Allowance = allowance;
 }

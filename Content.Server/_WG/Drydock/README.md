@@ -339,6 +339,10 @@ seized by NPCs or cut up. Everything else is captured: encounter ships, also onc
 hulks, salvage, hulls players built and ships staff spawned, even for somebody. Staff can change it with ViewVariables on
 the hull's account. The console says so under the payout when the cap lowers it.
 
+The price of a captured ship also counts toward the round allowance of whoever starts the break and of their crew
+(RoundAllowance module), which can lower what is printed. That is settled when the break starts, and the console shows each
+viewer their own price before it. The part of the price whose tiles weren't broken comes off the count again.
+
 What a break prints is kept on the console (`WGChopPayComponent`, `WGDrydockSystem.ChopPay.cs`) and booked when it ends,
 however it ends (BankLedger module).
 

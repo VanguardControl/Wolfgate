@@ -32,6 +32,12 @@
 
   Some contracts are [color=#e0b050]crew work[/color]: bulk quotas, strip claims and infested hulks. They need a crew of a given size in the sector, and they pay for that whole crew, so each share beats a solo contract.
 
+  ## Pay Over a Round
+
+  Contracts, bounties, captured ships, Monolith Scions and Monolith fragments share one sum a round, for you and for your crew. Your first 2 million thalers from them pay in full, the next 2 million pay half, and anything after that a tenth. A crew's sum is 1.5 million for each member who played in it that round, but at least 3 million and at most 12 million, and falls off the same way. If the two differ, you get the lower pay. Leaving a crew or starting a new one doesn't reset either sum. You're told when your pay drops. To see what you have left, tap your balance on the PDA.
+
+  The same kind of delivery, supply or mining haul pays 15% less each time after the third in a round, but never less than a quarter. It counts for you and for your crew. The offer shows the lower pay before you sign.
+
   ## Kinds of Work
 
   - **Delivery**: sealed parcels, carried by hand. They count as delivered the moment you walk them aboard the destination station.

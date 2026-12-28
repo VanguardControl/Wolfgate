@@ -5,9 +5,11 @@ using Content.Server._WG.Drydock;
 using Content.Server._WG.Encounters.Components;
 using Content.Server._WG.Encounters.Systems;
 using Content.Server._WG.NpcCrew.Components;
+using Content.Server._WG.RoundAllowance;
 using Content.Shared._Mono.Ships.Components;
 using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._WG.Drydock;
+using Content.Shared._WG.RoundAllowance;
 using Robust.Server.Physics;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -200,6 +202,57 @@ public sealed class CapturedHullTest
         {
             Assert.That(em.Deleted(ship), Is.True, "The hull should be gone.");
             Assert.That(ChopShopTest.ThalersOn(pair, yard, out _), Is.EqualTo(Cap - elsewhere));
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// The breaker's round allowance lowers what a captured hull pays, fixed when the break starts, and only what the cranes
+    /// broke is counted. A ship a player bought pays in full and isn't counted.
+    /// </summary>
+    [TestCase(false, true, 180_000)]
+    [TestCase(false, false, Cap)]
+    [TestCase(true, true, Full)]
+    public async Task AllowanceLowersThePay(bool bought, bool limited, int expected)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var drydock = server.System<WGDrydockSystem>();
+        var allowance = server.System<WGAllowanceSystem>();
+        var user = pair.Player!.UserId;
+
+        EntityUid console = default, crane = default, ship = default, actor = default, yard = default;
+        await server.WaitAssertion(() =>
+        {
+            allowance.Reset();
+            server.CfgMan.SetCVar(WGAllowanceCVars.CapturedHulls, limited);
+            // 100,000 in full, 100,000 at half and the other 300,000 of the cap at a tenth.
+            server.CfgMan.SetCVar(WGAllowanceCVars.PlayerStep, 100_000);
+            (console, crane, ship) = ChopShopTest.SetUpChopShop(pair, map.MapId);
+            yard = em.GetComponent<TransformComponent>(console).GridUid!.Value;
+            em.AddComponent<VesselComponent>(ship).VesselId = Design;
+            if (bought)
+                drydock.MarkBought(ship);
+            actor = em.Spawn("MobHuman", new MapCoordinates(0, 0, map.MapId));
+            server.PlayerMan.SetAttachedEntity(pair.Player!, actor);
+        });
+
+        await MobileDrydockTest.WaitForCranePower(pair, crane);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(drydock.TryStartBreak(console, em.GetComponent<WGDrydockConsoleComponent>(console), ship, actor), Is.True);
+            Assert.That(em.GetComponent<WGChopPayComponent>(console).Pay, Is.EqualTo(expected), "The price wasn't fixed at the start.");
+        });
+
+        await DrydockTest.RunUntil(pair, 400, 30, () => !em.HasComponent<WGDrydockJobComponent>(console));
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(ChopShopTest.ThalersOn(pair, yard, out _), Is.EqualTo(expected));
+            Assert.That(allowance.View(user)!.Player.Counted, Is.EqualTo(bought || !limited ? 0 : Cap));
+            allowance.Reset();
         });
 
         await pair.CleanReturnAsync();

@@ -203,8 +203,8 @@ public sealed partial class WGContractSystem
         var name = Loc.GetString(story.Name);
         if (rewards.Thalers > 0)
         {
-            Pay(holder, rewards.Thalers, name);
-            Tell(holder, Loc.GetString("wg-contract-story-reward-thalers", ("story", name), ("pay", rewards.Thalers)));
+            var (_, earned) = PayEarned(holder, rewards.Thalers, name);
+            Tell(holder, Loc.GetString("wg-contract-story-reward-thalers", ("story", name), ("pay", earned)));
         }
 
         foreach (var (contractor, points) in rewards.Standing)
@@ -325,12 +325,12 @@ public sealed partial class WGContractSystem
 
         if (done >= story.Chapters.Count && before < done)
         {
-            var paid = Pay(holder, story.Reward, Loc.GetString(story.Name));
+            var (paid, earned) = PayEarned(holder, story.Reward, Loc.GetString(story.Name));
             Tell(holder, Loc.GetString(paid ? "wg-contract-story-finished" : "wg-contract-story-finished-owed",
-                ("story", Loc.GetString(story.Name)), ("reward", story.Reward)));
+                ("story", Loc.GetString(story.Name)), ("reward", earned)));
             GiveStoryRewards(holder, story, story.Rewards);
             _adminLog.Add(LogType.Action, LogImpact.Low,
-                $"{holder.Character} ({holder.User}) finished contract story {id}, paid {story.Reward}");
+                $"{holder.Character} ({holder.User}) finished contract story {id}, paid {earned}");
             var finishedEv = new WGContractStoryFinishedEvent(holder, MobOf(holder), id);
             RaiseLocalEvent(ref finishedEv);
         }

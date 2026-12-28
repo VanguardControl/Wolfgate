@@ -354,6 +354,7 @@ wg-contract-requires-rope = a coil of load-bearing rope or tow cable
 wg-contract-requires-tether-installer = a tether installer
 wg-contract-row-crew = crew of {$crew}+
 wg-contract-crew-bonus = +{$percent}% for each crewmate past {$past}, up to {$most} more
+wg-contract-repeat-pay = You or your crew took this kind of delivery several times this round, so it pays { $percent }% of the usual. The pay shown is already lowered.
 wg-contract-share = {$pool} thalers for a crew of {$size}, {$each} each
 
 wg-contract-goods-entry = {$count} {$name}

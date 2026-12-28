@@ -3,6 +3,7 @@ using System.Linq;
 using System.Numerics;
 using Content.Client._WG.PdaUi;
 using Content.Shared._WG.BankLedger;
+using Content.Shared._WG.RoundAllowance;
 using Robust.Client.Graphics;
 using Robust.Client.ResourceManagement;
 using Robust.Client.UserInterface;
@@ -21,6 +22,7 @@ public sealed class WGBankLedgerWindow : PdaOsWindow
     private readonly PdaIconButton _companyTab;
     private readonly ScrollContainer _personalView;
     private readonly ScrollContainer _companyView;
+    private readonly PdaSection _allowance;
     private readonly PdaSection _personal;
     private readonly PdaSection _company;
 
@@ -50,6 +52,13 @@ public sealed class WGBankLedgerWindow : PdaOsWindow
             Children = { tabs },
         });
 
+        _allowance = new PdaSection
+        {
+            Title = Loc.GetString("wg-allowance-title"),
+            ToolTip = Loc.GetString("wg-allowance-tooltip"),
+            MouseFilter = MouseFilterMode.Stop,
+            Visible = false,
+        };
         _personal = new PdaSection { Title = Loc.GetString("wg-bank-ledger-personal"), VerticalExpand = true };
         _company = new PdaSection { Title = Loc.GetString("wg-bank-ledger-company"), VerticalExpand = true };
         _personalView = View(_personal);
@@ -61,6 +70,7 @@ public sealed class WGBankLedgerWindow : PdaOsWindow
             VerticalExpand = true,
             Margin = new Thickness(6, 4, 6, 6),
         };
+        body.AddChild(_allowance);
         body.AddChild(_personalView);
         body.AddChild(_companyView);
         ContentsContainer.AddChild(body);
@@ -72,6 +82,7 @@ public sealed class WGBankLedgerWindow : PdaOsWindow
     /// <summary>Shows the rows the server sent.</summary>
     public void Update(WGBankLedgerEvent ledger)
     {
+        ShowAllowance(ledger.Allowance);
         _personal.Body.RemoveAllChildren();
         if (ledger.Personal.Count == 0)
             _personal.Body.AddChild(Notice(Loc.GetString("wg-bank-ledger-empty")));
@@ -104,6 +115,26 @@ public sealed class WGBankLedgerWindow : PdaOsWindow
                 what = Loc.GetString("wg-bank-ledger-kind-note", ("kind", what), ("note", who));
             _company.Body.AddChild(Row(entry.Time, what, entry.Amount, entry.BalanceAfter));
         }
+    }
+
+    /// <summary>Shows what the player and their crew are still paid in full this round.</summary>
+    private void ShowAllowance(WGAllowanceView? allowance)
+    {
+        _allowance.Visible = allowance != null;
+        _allowance.Body.RemoveAllChildren();
+        if (allowance == null)
+            return;
+
+        _allowance.Body.AddChild(Cell(Loc.GetString("wg-allowance-player", ("standing", Standing(allowance.Player))), 11, PdaPalette.TextSoft, 0));
+        if (allowance.Crew is { } crew)
+            _allowance.Body.AddChild(Cell(Loc.GetString("wg-allowance-crew", ("standing", Standing(crew))), 11, PdaPalette.TextSoft, 0));
+    }
+
+    private static string Standing(WGAllowanceStanding standing)
+    {
+        return standing.Left is { } left
+            ? Loc.GetString("wg-allowance-left", ("left", left.ToString("N0", CultureInfo.CurrentCulture)), ("percent", standing.Percent))
+            : Loc.GetString("wg-allowance-rest", ("percent", standing.Percent));
     }
 
     private void Select(bool company)

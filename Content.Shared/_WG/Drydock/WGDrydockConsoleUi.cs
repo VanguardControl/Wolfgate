@@ -183,6 +183,9 @@ public sealed class WGDrydockQuote
     /// <summary>The viewer's price for cleaning the Drift out of the berthed hull.</summary>
     public int CleanDriftPrice;
 
+    /// <summary>What a chop shop would pay the viewer for the ship, after their round allowance.</summary>
+    public int BreakCash;
+
     /// <summary>The viewer's price for each refit line's next tier, by refit id.</summary>
     public Dictionary<string, int> RefitPrices = new();
 

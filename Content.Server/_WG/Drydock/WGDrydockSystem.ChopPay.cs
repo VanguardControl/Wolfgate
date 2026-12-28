@@ -1,6 +1,9 @@
 using Content.Server._WG.BankLedger;
+using Content.Server._WG.RoundAllowance;
 using Content.Shared._WG.BankLedger;
+using Content.Shared._WG.Drydock;
 using Content.Shared.GameTicking;
+using Robust.Shared.Player;
 
 namespace Content.Server._WG.Drydock;
 
@@ -8,6 +11,7 @@ namespace Content.Server._WG.Drydock;
 public sealed partial class WGDrydockSystem
 {
     [Dependency] private WGBankLedgerSystem _chopLedger = default!;
+    [Dependency] private WGAllowanceSystem _allowance = default!;
 
     private void InitializeChopPay()
     {
@@ -17,7 +21,10 @@ public sealed partial class WGDrydockSystem
             before: [typeof(WGBankLedgerSystem), typeof(WGEconomyDumpSystem)]);
     }
 
-    /// <summary>Settles what a break pays when it starts: the hull's price now, for whoever started it.</summary>
+    /// <summary>
+    /// Settles what a break pays when it starts: the hull's price now, less what the round allowance of whoever started it
+    /// and of their crew takes off for a captured ship. Later sales don't change it.
+    /// </summary>
     private void StartChopPay(EntityUid console, WGDrydockJobComponent job)
     {
         RemComp<WGChopPayComponent>(console);
@@ -26,6 +33,21 @@ public sealed partial class WGDrydockSystem
         pay.Slot = pay.User is { } user ? _chopLedger.PlayedSlot(user) : null;
         pay.Ship = Name(job.Ship);
         pay.Price = pay.Pay = job.CashTotal;
+        if (pay.User is not { } seller || IsBought(job.Ship))
+            return;
+
+        pay.Charge = _allowance.Charge(WGAllowanceSource.CapturedHull, seller, pay.Price, lump: true);
+        pay.Pay = pay.Charge.Paid;
+    }
+
+    /// <summary>What the ship in a chop shop's berth would pay the viewer, which the console shows before the break.</summary>
+    private int ChopQuote(EntityUid viewer, WGDrydockConsoleState state)
+    {
+        if (state.BreakCash <= 0 || GetEntity(state.Ship) is not { } ship || IsBought(ship)
+            || CompOrNull<ActorComponent>(viewer) is not { } actor)
+            return state.BreakCash;
+
+        return _allowance.Quote(WGAllowanceSource.CapturedHull, actor.PlayerSession.UserId, state.BreakCash, lump: true);
     }
 
     /// <summary>
@@ -62,13 +84,16 @@ public sealed partial class WGDrydockSystem
         }
     }
 
-    /// <summary>Books a break's pay once, when it ends.</summary>
+    /// <summary>Books a break's pay once, when it ends. The part of the price its tiles didn't use up isn't counted.</summary>
     private void SettleChopPay(WGChopPayComponent pay)
     {
         if (pay.Settled)
             return;
 
         pay.Settled = true;
+        if (pay.Charge is { } charge && pay.Price > 0)
+            _allowance.Refund(charge, 1.0 - (double) pay.Used / pay.Price);
+
         _chopLedger.RecordCash(pay.User, pay.Slot, WGBankLedgerKind.ChopShop, pay.Printed, pay.Ship);
     }
 }

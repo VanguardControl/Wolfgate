@@ -1,3 +1,4 @@
+using Content.Server._WG.RoundAllowance;
 using Robust.Shared.Network;
 
 namespace Content.Server._WG.Drydock;
@@ -30,6 +31,9 @@ public sealed partial class WGChopPayComponent : Component
     public int Pay;
     [ViewVariables]
     public int Printed;
+
+    /// <summary>What the round allowance counted for this break; null for a ship a player bought.</summary>
+    public WGAllowanceCharge? Charge;
 
     /// <summary>Whether the sale is in the books already.</summary>
     public bool Settled;

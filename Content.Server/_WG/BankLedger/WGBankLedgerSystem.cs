@@ -3,6 +3,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Content.Server._WG.Companies;
+using Content.Server._WG.RoundAllowance;
 using Content.Server.Database;
 using Content.Shared._WG.BankLedger;
 using Content.Shared.GameTicking;
@@ -28,6 +29,7 @@ public sealed partial class WGBankLedgerSystem : EntitySystem
     [Dependency] private ITaskManager _tasks = default!;
     [Dependency] private WGCompanySystem _companies = default!;
     [Dependency] private WGEconomyDumpSystem _dump = default!;
+    [Dependency] private WGAllowanceSystem _allowance = default!;
 
     /// <summary>Rows the PDA shows.</summary>
     public const int Shown = 25;
@@ -325,7 +327,8 @@ public sealed partial class WGBankLedgerSystem : EntitySystem
         if (await GetRecent(session) is not { } rows || session.Status == SessionStatus.Disconnected)
             return;
 
-        RaiseNetworkEvent(new WGBankLedgerEvent(rows.ToList(), _companies.LedgerFor(session)), session.Channel);
+        RaiseNetworkEvent(new WGBankLedgerEvent(rows.ToList(), _companies.LedgerFor(session), _allowance.View(session.UserId)),
+            session.Channel);
     }
 
     private static WGBankLedgerRow Row(WGBankLedgerWrite write)

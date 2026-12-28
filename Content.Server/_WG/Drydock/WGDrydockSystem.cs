@@ -642,6 +642,7 @@ public sealed partial class WGDrydockSystem : EntitySystem
         {
             RepairPrice = _shipServices.Quote(console, viewer, WGShipServiceKind.Drydock, state.RepairPrice),
             CleanDriftPrice = _shipServices.Quote(console, viewer, WGShipServiceKind.Drydock, state.CleanDriftPrice),
+            BreakCash = ChopQuote(viewer, state),
         };
 
         foreach (var upgrade in state.Upgrades)
@@ -668,7 +669,7 @@ public sealed partial class WGDrydockSystem : EntitySystem
     /// <summary>Flattens a quote into a string, so unchanged quotes compare equal.</summary>
     private static string QuoteKey(WGDrydockQuote quote)
     {
-        return $"{quote.RepairPrice}/{quote.CleanDriftPrice}/{DictKey(quote.RefitPrices)}/{DictKey(quote.RefitTierPrices)}/{DictKey(quote.ModulePrices)}";
+        return $"{quote.RepairPrice}/{quote.CleanDriftPrice}/{quote.BreakCash}/{DictKey(quote.RefitPrices)}/{DictKey(quote.RefitTierPrices)}/{DictKey(quote.ModulePrices)}";
     }
 
     /// <summary>

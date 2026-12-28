@@ -4,6 +4,7 @@ using Content.Server._WG.BankLedger;
 using Content.Server._WG.Encounters;
 using Content.Server._WG.Encounters.Systems;
 using Content.Server._WG.NpcCrew.Systems;
+using Content.Server._WG.RoundAllowance;
 using Content.Server.Administration.Logs;
 using Content.Server.Cargo.Systems;
 using Content.Server.Chat.Managers;
@@ -131,6 +132,8 @@ public sealed partial class WGContractSystem : EntitySystem
         _wires.Clear();
         _skimmed.Clear();
         _repeats.Clear();
+        _delivered.Clear();
+        _crewDelivered.Clear();
         _privateOffers.Clear();
         _contracts.Clear();
         _standing.Clear();
@@ -383,6 +386,7 @@ public sealed partial class WGContractSystem : EntitySystem
         var offerWorld = contract.PlanetWorld;
         // Read before it is live, when it would count as a job each crewmate already has.
         var privateCrew = PrivateJob(contract) ? PrivateCrew(holder, PaidCrew(holder), _proto.Index(contract.Prototype)) : null;
+        contract.RepeatShare = RepeatShare(holder.User, contract);
         contract.Status = WGContractStatus.Active;
         contract.User = holder.User;
         contract.Character = holder.Character;
@@ -418,6 +422,7 @@ public sealed partial class WGContractSystem : EntitySystem
             // A courier run can fail after spawning some of its packages.
             Cleanup(contract);
             contract.Status = WGContractStatus.Offered;
+            contract.RepeatShare = 1f;
             contract.Signatures = null;
             contract.SignedCrew = null;
             contract.User = null;
@@ -526,10 +531,11 @@ public sealed partial class WGContractSystem : EntitySystem
         var site = (contract.PlanetGround, contract.PlanetWorld, contract.PlanetSite ?? SweepEndSite(contract));
         var depth = SettleDepth(contract, proto);
         // Bonuses and twists add their share of the whole reward, even on a staged contract's last stage.
-        var amount = (int) Math.Round((contract.Reward * (FinalShare(contract) + depth) + artifact * (1f + depth)) * contract.PayFactor);
+        var amount = (int) Math.Round((contract.Reward * (FinalShare(contract) + depth) + artifact * (1f + depth)) * contract.PayFactor * contract.RepeatShare);
         contract.Reward += artifact;
         End(contract, WGContractStatus.Completed);
 
+        CountDelivery(contract, holder);
         var (pool, shares, crewCount) = PayOut(contract, holder, proto, amount, final: true);
         if (BonusSummary(contract, proto) is { } bonuses)
             Tell(holder, bonuses);
@@ -576,6 +582,8 @@ public sealed partial class WGContractSystem : EntitySystem
                 Award(member, currency, proto.Tier - 2);
             }
 
+            // Counted before the company's cut, which is taken from what is really paid.
+            earned = _allowance.Charge(WGAllowanceSource.Contract, member.User, earned).Paid;
             var cut = CompanyCut(member, earned);
             var pay = earned - cut + (final && member == holder ? contract.Deposit : 0);
             var paid = Pay(member, pay, Title(contract));

@@ -9,6 +9,7 @@ using Content.Server._WG.BankLedger;
 using Content.Server._WG.Companies;
 using Content.Server._WG.Operations;
 using Content.Server._WG.Remade.Conversion;
+using Content.Server._WG.RoundAllowance;
 using Content.Server.Atmos.Components;
 using Content.Server.Explosion.EntitySystems;
 using Content.Server.Preferences.Managers;
@@ -48,6 +49,7 @@ public sealed partial class WGFragmentRuleSystem : StationEventSystem<WGFragment
     [Dependency] private BankSystem _bank = default!;
     [Dependency] private WGBankLedgerSystem _ledger = default!;
     [Dependency] private WGCompanySystem _companies = default!;
+    [Dependency] private WGAllowanceSystem _allowance = default!;
     [Dependency] private CurrencyInjectionSystem _currency = default!;
     [Dependency] private ExplosionSystem _explosion = default!;
     [Dependency] private ISharedPlayerManager _players = default!;
@@ -495,10 +497,11 @@ public sealed partial class WGFragmentRuleSystem : StationEventSystem<WGFragment
         var note = Loc.GetString(comp.GridName);
         foreach (var (user, slot) in comp.Participants)
         {
-            if (!_players.TryGetSessionById(user, out var session) || !Deposit(session, slot, comp.ParticipantReward, note))
+            var paid = _allowance.Quote(WGAllowanceSource.Fragment, user, comp.ParticipantReward);
+            if (!_players.TryGetSessionById(user, out var session) || !Deposit(session, slot, paid, note))
                 continue;
-            ChatManager.DispatchServerMessage(session,
-                Loc.GetString("wg-fragment-participant-paid", ("amount", comp.ParticipantReward)));
+            ChatManager.DispatchServerMessage(session, Loc.GetString("wg-fragment-participant-paid", ("amount", paid)));
+            _allowance.Charge(WGAllowanceSource.Fragment, user, comp.ParticipantReward);
         }
     }
 

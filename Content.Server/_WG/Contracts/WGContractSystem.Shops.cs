@@ -102,9 +102,10 @@ public sealed partial class WGContractSystem
         if (by == null)
             return;
 
-        // Bargain-marked goods earn no buy-back; each item is valued as the sale values it, less its vend resale cut.
+        // Bargain-marked goods earn no buy-back, nor does a Scion, whose price the round allowance limits; each item is valued as the sale values it, less its vend resale cut.
         var grid = ev.Grid;
-        var value = ev.Goods.Where(good => !HasComp<WGTradeOriginComponent>(good) && !HasComp<WGBargainComponent>(good))
+        var value = ev.Goods.Where(good => !HasComp<WGTradeOriginComponent>(good) && !HasComp<WGBargainComponent>(good)
+                && !HasComp<Content.Server._WG.Remade.Monolith.WGMonolithComponent>(good))
             .Sum(good => _pricing.GetPriceWithVendingDiscount(good, grid, includeContents: false));
         var premium = (int) Math.Round(value * ev.Modifier * share);
         if (premium <= 0)

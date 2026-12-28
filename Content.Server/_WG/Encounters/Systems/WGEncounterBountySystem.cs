@@ -1,6 +1,7 @@
 using System.Linq;
 using Content.Server._NF.Bank;
 using Content.Server._NF.BountyContracts;
+using Content.Server._WG.RoundAllowance;
 using Content.Server._WG.BankLedger;
 using Content.Server._WG.Encounters.Components;
 using Content.Server._WG.NpcCrew.Components;
@@ -51,6 +52,7 @@ public sealed partial class WGEncounterBountySystem : EntitySystem
     [Dependency] private BankSystem _bank = default!;
     [Dependency] private WGBankLedgerSystem _ledger = default!;
     [Dependency] private Content.Server._WG.Companies.WGCompanySystem _companies = default!;
+    [Dependency] private WGAllowanceSystem _allowance = default!;
     [Dependency] private Content.Server._WG.Contracts.WGContractSystem _contracts = default!;
     [Dependency] private WGEncounterSystem _encounters = default!;
     [Dependency] private WGCrewSystem _crew = default!;
@@ -434,17 +436,20 @@ public sealed partial class WGEncounterBountySystem : EntitySystem
             if (amount <= 0)
                 continue;
 
-            if (!Deposit(session, amount, bounty.Name))
+            // What the round allowance takes off is paid to nobody.
+            var paid = _allowance.Quote(WGAllowanceSource.Bounty, session.UserId, amount);
+            if (!Deposit(session, paid, bounty.Name))
             {
                 carry = amount;
                 continue;
             }
 
             carry = 0;
+            _allowance.Charge(WGAllowanceSource.Bounty, session.UserId, amount);
             _chat.DispatchServerMessage(session, Loc.GetString("wg-encounter-bounty-paid",
-                ("title", bounty.Title), ("name", bounty.Name), ("amount", amount)));
+                ("title", bounty.Title), ("name", bounty.Name), ("amount", paid)));
             _adminLog.Add(LogType.Action, LogImpact.Medium,
-                $"{session.Name} was paid {amount} thalers for warrant {contract} ({bounty.Title}) on encounter {encounter.Prototype} ({ToPrettyString(uid):entity})");
+                $"{session.Name} was paid {paid} thalers for warrant {contract} ({bounty.Title}) on encounter {encounter.Prototype} ({ToPrettyString(uid):entity})");
         }
 
         if (carry > 0)

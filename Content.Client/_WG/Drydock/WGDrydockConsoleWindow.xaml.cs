@@ -357,11 +357,19 @@ public sealed partial class WGDrydockConsoleWindow : FancyWindow
         _quote.Visible &= !state.BreakOnly;
         _refitsPanel.Visible = !state.BreakOnly;
         _cash.Visible = state.BreakOnly && !state.Working && state.BreakRefusal == null;
-        _cash.Value = Loc.GetString("drydock-ui-credits", ("price", state.BreakCash.ToString("N0", CultureInfo.InvariantCulture)));
-        _cash.Lit = state.BreakCash > 0;
-        _cashHint.Visible = _cash.Visible && state.BreakCap > 0;
+        var cash = Math.Min(ViewerQuote(state)?.BreakCash ?? state.BreakCash, state.BreakCash);
+        _cash.Value = Loc.GetString("drydock-ui-credits", ("price", cash.ToString("N0", CultureInfo.InvariantCulture)));
+        _cash.Lit = cash > 0;
+
+        // Why it is less than the hull is worth: nobody bought it, or the viewer or their crew earned a lot already.
+        var why = new List<string>();
+        if (state.BreakCap > 0)
+            why.Add(Loc.GetString("drydock-ui-chop-capped", ("cap", state.BreakCap.ToString("N0", CultureInfo.InvariantCulture))));
+        if (cash < state.BreakCash)
+            why.Add(Loc.GetString("drydock-ui-chop-allowance", ("full", state.BreakCash.ToString("N0", CultureInfo.InvariantCulture))));
+        _cashHint.Visible = _cash.Visible && why.Count > 0;
         if (_cashHint.Visible)
-            _cashHint.SetMessage(Loc.GetString("drydock-ui-chop-capped", ("cap", state.BreakCap.ToString("N0", CultureInfo.InvariantCulture))), Muted);
+            _cashHint.SetMessage(string.Join(" ", why), Muted);
         _warrant.Visible = _warrantHint.Visible = state.BreakWarrant && !state.Working;
         if (_warrantHint.Visible)
             _warrantHint.SetMessage(Loc.GetString("drydock-ui-chop-warrant-hint"), Muted);
