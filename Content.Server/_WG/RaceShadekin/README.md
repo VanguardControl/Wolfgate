@@ -4,6 +4,9 @@ What Shadekin do with the dark. Each part is a component on `BaseMobShadekin`. N
 state `ShadekinSystem` works out once a second (`ShadekinComponent.CurrentState`). That system asks
 `WGShadekinShadeSystem` for what lamps alone don't tell it.
 
+Their language, Marrish, gives a listener who doesn't speak it one or two sounds a word, so it takes no more of the chat than
+other languages do.
+
 ## The dark heals
 
 Every Shadekin heals 0.18 a second of each brute and burn type but acid in real darkness, wounds included. It is the
