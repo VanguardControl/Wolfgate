@@ -59,6 +59,9 @@ public sealed partial class ResearchSystem
         if (!Resolve(uid, ref component, ref clientComponent, false))
             return;
 
+        if (WGHunting) // WOLFGATE(Blueprints): the points window can't open while hunts are on
+            return;
+
         // R&D Console Rework Start
         var allTechs = PrototypeManager.EnumeratePrototypes<TechnologyPrototype>(); // Mono
         Dictionary<string, ResearchAvailability> techList;

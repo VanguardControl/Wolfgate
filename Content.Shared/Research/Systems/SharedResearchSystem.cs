@@ -157,7 +157,7 @@ public abstract partial class SharedResearchSystem : EntitySystem
         TechDisciplinePrototype? disciplinePrototype = null)
     {
         var description = new FormattedMessage();
-        if (includeTier)
+        if (includeTier && !WGHunting) // WOLFGATE(Blueprints): the line below names the kind of hunt, which is not this number
         {
             disciplinePrototype ??= PrototypeManager.Index(technology.Discipline);
             description.AddMarkupOrThrow(Loc.GetString("research-console-tier-discipline-info",
@@ -167,7 +167,7 @@ public abstract partial class SharedResearchSystem : EntitySystem
 
         if (includeCost)
         {
-            WGAddRecoveryLine(description, technology); // WOLFGATE(Blueprints): technology is recovered by hunts, not bought
+            WGAddRecoveryLine(description, technology); // WOLFGATE(Blueprints): how it is recovered while hunts are on, else its cost
             // description.AddMarkupOrThrow(Loc.GetString("research-console-cost", ("amount", technology.Cost))); // WOLFGATE(Blueprints)
             description.PushNewline();
         }

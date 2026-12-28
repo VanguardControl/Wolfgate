@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Content.Server._NF.GameRule;
 using Content.Server.Research.Components;
 using Content.Server.Research.Systems;
+using Content.Shared._WG.Blueprints;
 using Content.Shared.Prototypes;
 using Content.Shared.Research.Components;
 using Robust.Shared.EntitySerialization.Systems;
@@ -60,9 +61,10 @@ public sealed class FactionResearchTest
 
                 servers++;
                 Assert.That(comp.Points, Is.Zero, $"{entities.ToPrettyString(uid)} on {poi} banked points with nobody doing science.");
-                research.WGPassivePoints = true;
+                // Points research, as it is with pattern hunts switched off.
+                server.CfgMan.SetCVar(WGBlueprintCVars.Enabled, false);
                 var rate = research.GetPointsPerSecond(uid, comp);
-                research.WGPassivePoints = false;
+                server.CfgMan.SetCVar(WGBlueprintCVars.Enabled, true);
                 Assert.That(rate, Is.EqualTo(StationPointsPerSecond),
                     $"{entities.ToPrettyString(uid)} on {poi} has a different data farm from the other factions.");
             }

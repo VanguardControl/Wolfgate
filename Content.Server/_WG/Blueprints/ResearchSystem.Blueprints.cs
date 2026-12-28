@@ -5,13 +5,13 @@ namespace Content.Server.Research.Systems;
 
 public sealed partial class ResearchSystem
 {
-    /// <summary>Whether servers, datafarms and other point sources earn points over time. Off: points come from active science.</summary>
-    public bool WGPassivePoints { get; set; }
+    /// <summary>The recipe of the decoding array's board, known to every server while hunts are on.</summary>
+    private const string WGArrayRecipe = "WGDecodingArrayCircuitboard";
 
-    /// <summary>Unlocks every tier-1 technology of the server's disciplines, free.</summary>
+    /// <summary>Unlocks every tier-1 technology of the server's disciplines and the decoding array, free, while hunts are on.</summary>
     public void WGGrantBasicTechnologies(EntityUid server, TechnologyDatabaseComponent? db = null)
     {
-        if (!Resolve(server, ref db, false))
+        if (!WGHunting || !Resolve(server, ref db, false))
             return;
 
         var supported = db.SupportedDisciplines;
@@ -28,5 +28,9 @@ public sealed partial class ResearchSystem
 
         if (added)
             UpdateTechnologyCards(server, db);
+
+        var recipes = db.UnlockedRecipes;
+        if (!recipes.Contains(WGArrayRecipe))
+            AddLatheRecipe(server, WGArrayRecipe, db);
     }
 }

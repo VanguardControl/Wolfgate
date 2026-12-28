@@ -699,16 +699,14 @@
     - Science
   - type: TechnologyDatabase
   - type: ActivatableUI
-    # WOLFGATE(Blueprints) START: the console opens the Codex window; points research is gone
+    # WOLFGATE(Blueprints) START: the console opens the Codex window; WGBlueprintConsoleSystem puts the old key back with hunts off
     # key: enum.ResearchConsoleUiKey.Key
     key: enum.WGBlueprintLocatorUiKey.Key
     # WOLFGATE END
   - type: UserInterface
     interfaces:
-      # WOLFGATE(Blueprints) START: the Codex window replaces the points research window
-      # enum.ResearchConsoleUiKey.Key:
-      #   type: FancyResearchConsoleBoundUserInterface # R&D Console rework
-      # WOLFGATE END
+      enum.ResearchConsoleUiKey.Key:
+        type: FancyResearchConsoleBoundUserInterface # R&D Console rework
       enum.ResearchClientUiKey.Key:
         type: ResearchClientBoundUserInterface
       enum.WiresUiKey.Key:
@@ -729,6 +727,7 @@
     color: "#b53ca1"
   - type: GuideHelp
     guides:
+    - WGPatternHunting # WOLFGATE(Blueprints): what the console does now
     - Science
   # Mono
   - type: ShipRepairable

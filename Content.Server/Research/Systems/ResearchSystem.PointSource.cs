@@ -13,7 +13,7 @@ public sealed partial class ResearchSystem
 
     private void OnGetPointsPerSecond(Entity<ResearchPointSourceComponent> source, ref ResearchServerGetPointsPerSecondEvent args)
     {
-        if (!WGPassivePoints) // WOLFGATE(Blueprints): no passive points; science earns them actively to fund hunts
+        if (WGHunting) // WOLFGATE(Blueprints): no passive points while hunts are on; science earns them actively
             return;
 
         if (CanProduce(source))
