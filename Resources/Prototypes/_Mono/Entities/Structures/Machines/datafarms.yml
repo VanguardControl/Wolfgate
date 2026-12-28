@@ -109,6 +109,7 @@
   - type: ResearchClient
   - type: ResearchPointSource
     pointsPerSecond: 35
+    huntingPointsPerSecond: 35 # WOLFGATE(Blueprints): a faction station's farm earns while pattern hunts are on
     active: true
   - type: ApcPowerReceiver
     powerLoad: 10000

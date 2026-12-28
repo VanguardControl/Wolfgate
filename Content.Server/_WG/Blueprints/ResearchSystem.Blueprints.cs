@@ -1,4 +1,5 @@
 using Content.Server._WG.Blueprints;
+using Content.Server.Research.Components;
 using Content.Shared.Research.Components;
 using Content.Shared.Research.Prototypes;
 
@@ -10,6 +11,15 @@ public sealed partial class ResearchSystem
 
     /// <summary>The recipe of the decoding array's board, known to every server while hunts are on.</summary>
     public const string WGArrayRecipe = "WGDecodingArrayCircuitboard";
+
+    /// <summary>What a powered data farm earns its server in a second.</summary>
+    private int WGFarmPoints(Entity<ResearchPointSourceComponent> farm, EntityUid server)
+    {
+        if (!WGHunting)
+            return farm.Comp.PointsPerSecond;
+
+        return _wgBlueprints.IsFactionStation(server) ? Math.Min(farm.Comp.PointsPerSecond, farm.Comp.HuntingPointsPerSecond) : 0;
+    }
 
     /// <summary>Unlocks every tier-1 technology of the server's disciplines and the decoding array, free, while hunts are on.</summary>
     public void WGGrantBasicTechnologies(EntityUid server, TechnologyDatabaseComponent? db = null)

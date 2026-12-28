@@ -188,6 +188,7 @@ wg-blueprint-hunt-ended-shared = The last hunt from this research server is over
 wg-blueprint-signal-sender = Long-Range Survey
 wg-blueprint-signal-world = A crew has traced a Forgotten pattern to {$site} on {$world}. Its glyphs can be read across the sector now.
 wg-blueprint-signal-space = A crew has traced a Forgotten pattern to a hulk in the Deep, near X {$x}, Y {$y}. Its glyphs can be read across the sector now.
+wg-blueprint-anomaly-spent = This anomaly has taught all it can. It gives no more research points.
 wg-blueprint-artifact-shard = The last lock gives way, and a sliver of glyph-etched crystal drops out!
 
 ## Items
@@ -211,13 +212,13 @@ ent-WGDecodingArray = decoding array
     .desc = A rack of processors that reads pattern glyphs. Every powered one linked to a research server rules out part of the site its crew is searching, and decodes shards faster.
 ent-WGDecodingArrayCircuitboard = decoding array circuitboard
 
-## Research data farms (Mono prototypes). They earn points only while hunts are off, so the text fits both.
+## Research data farms (Mono prototypes). While hunts are on only a faction station's earns points, so the texts fit both.
 
 ent-DataFarmResearchCircuitboard = research data farm circuitboard
 ent-DatafarmResearch = research data farm
     .desc = A power-hungry rack of processors for a research server. It earns research points where research runs on them, and works as a decoding array where patterns are hunted.
 ent-DatafarmResearchFaction = bolted research data farm
-    .desc = A power-hungry rack of processors for a research server. It earns research points where research runs on them, and works as a decoding array where patterns are hunted. It's bolted to the floor.
+    .desc = A power-hungry rack of processors for a faction's research server. It earns 35 research points a second on the faction's station, and works as a decoding array where patterns are hunted. It's bolted to the floor.
     .suffix = Faction
 ent-DatafarmResearchFaction200 = bolted research data farm
     .desc = A power-hungry rack of processors for a research server. It earns research points where research runs on them, and works as a decoding array where patterns are hunted. It's bolted to the floor.

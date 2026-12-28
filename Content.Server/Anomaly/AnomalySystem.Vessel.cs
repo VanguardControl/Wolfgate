@@ -48,6 +48,9 @@ public sealed partial class AnomalySystem
         args.PushText(component.Anomaly == null
             ? Loc.GetString("anomaly-vessel-component-not-assigned")
             : Loc.GetString("anomaly-vessel-component-assigned"));
+
+        if (WGIsSpent(component.Anomaly)) // WOLFGATE(Blueprints): says why the points have stopped
+            args.PushText(Loc.GetString("wg-blueprint-anomaly-spent"));
     }
 
     private void OnVesselShutdown(EntityUid uid, AnomalyVesselComponent component, ref ComponentShutdown args) // WOLFGATE(EngineCompat): engine v297 raises ComponentShutdown by-ref
@@ -100,7 +103,7 @@ public sealed partial class AnomalySystem
             return;
 
         var rawPointValue = GetAnomalyPointValue(anomaly); // Frontier: cache value
-        args.Points += (int)(rawPointValue * component.PointMultiplier); // Frontier: GetAnomalyPointValue() < rawPointValue
+        args.Points += WGVesselPoints(anomaly, rawPointValue, component.PointMultiplier); // Frontier: GetAnomalyPointValue() < rawPointValue // WOLFGATE(Blueprints): up to a limit while hunts are on
         // Frontier: increase anomaly points
         if (TryComp<AnomalyComponent>(anomaly, out var anomalyComp)
             && anomalyComp.LastTickPointsEarned != Timing.CurTick)

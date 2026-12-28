@@ -1,6 +1,8 @@
 using System.Linq;
+using Content.Server._WG.Encounters.Components;
 using Content.Server.GameTicking;
 using Content.Shared._Mono.Company;
+using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._WG.Blueprints;
 using Content.Shared._WG.NpcCrew;
 using Content.Shared.Database;
@@ -115,6 +117,13 @@ public sealed partial class WGBlueprintSystem
         }
 
         return factions;
+    }
+
+    /// <summary>Whether a server is a faction's and stands on its station, not aboard a ship.</summary>
+    public bool IsFactionStation(EntityUid server)
+    {
+        return FactionsOf(server).Count > 0
+            && !(Transform(server).GridUid is { } grid && (HasComp<ShuttleDeedComponent>(grid) || HasComp<WGEncounterGridComponent>(grid)));
     }
 
     /// <summary>The most members a server's faction had online at once lately; null for a server of no faction.</summary>

@@ -79,6 +79,12 @@ public abstract partial class SharedResearchSystem
         return !WGHunting || !PrototypeManager.TryIndex<TechnologyPrototype>(technology, out var tech) || tech.Tier > 1;
     }
 
+    /// <summary>The points an artifact's research value pays, which is more while hunts are on.</summary>
+    public int WGArtifactPoints(int researchValue)
+    {
+        return WGHunting ? researchValue * WGBlueprintRules.ArtifactPay : researchValue;
+    }
+
     /// <summary>How the technology is obtained: its discipline and hunt or full price while hunts are on, else its point cost.</summary>
     public void WGAddRecoveryLine(FormattedMessage description, TechnologyPrototype technology)
     {

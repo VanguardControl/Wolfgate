@@ -38,6 +38,9 @@ public static class WGBlueprintRules
         return tier <= 1 ? fee : (int) (fee * Math.Clamp(share, 0f, 1f));
     }
 
+    /// <summary>How many times its nodes' research value an artifact pays in points while hunts are on. What it sells for stays.</summary>
+    public const int ArtifactPay = 2;
+
     /// <summary>Reduced prices and fees are rounded to this.</summary>
     public const int PriceStep = 100;
 

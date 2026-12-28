@@ -70,6 +70,10 @@ public sealed class WGBlueprintCVars
     public static readonly CVarDef<int> ArtifactShards =
         CVarDef.Create("wg.blueprints.artifact_shards", 3, CVar.SERVERONLY);
 
+    /// <summary>The most points one anomaly gives a normal vessel; an experimental one doubles it.</summary>
+    public static readonly CVarDef<int> AnomalyLimit =
+        CVarDef.Create("wg.blueprints.anomaly_limit", 50000, CVar.SERVERONLY);
+
     /// <summary>Minutes into the round when technology starts to get cheaper for everybody.</summary>
     public static readonly CVarDef<float> PriceDropStart =
         CVarDef.Create("wg.blueprints.price_drop_start_minutes", 60f, CVar.SERVERONLY);
