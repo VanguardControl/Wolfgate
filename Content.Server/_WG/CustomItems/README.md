@@ -2,7 +2,8 @@
 
 A player can give each item they pick in the loadout window its own name and description. The fields sit in the pick's
 card, under the colours: a "Name and description" button opens them and Clear empties them. Both are saved with the
-character.
+character. A pick whose item comes filled, such as a gun in its case, also has an "Items Inside" button with the same
+fields for each item in there, so the case and the gun are named separately.
 
 In the round the item carries both. Examining it within details range shows "Custom name: Old Faithful (grey jumpsuit)"
 and the description under it. The examine card of whoever wears or holds it lists it under CUSTOM ITEMS, with the description labelled the same way; with
@@ -24,8 +25,11 @@ weapon can be called a flower, but whoever reads that also reads what it is.
   and so do letters and symbols that draw nothing, such as the Hangul fillers.
 - `RoleLoadout.EnsureValid` cleans whatever a client sends, and the spawn cleans it again.
 - Stacks take no text, as they merge and split. ID cards and PDAs take none, as they say who someone is.
-- A pick that gives several items puts the text on the first that takes it: worn, then held, then packed. What a box or
-  bag comes filled with, and gear a loadout gives through a `startingGear` prototype, has no fields.
+- A pick that gives several items puts the text on the first that takes it: worn, then held, then packed. Gear a loadout
+  gives through a `startingGear` prototype has no fields.
+- `WGCustomItemRules.NestedOf` finds the items inside: what `StorageFill` and `ContainerFill` put in a pick's items, up to
+  3 deep and 8 kinds. A new way of filling an item goes in `ContentsOf`. Items from an entity table and what a gun comes
+  loaded with are not found. Text is kept by the item's prototype, so two magazines of a kind share a name.
 - `wg.custom_items.blocked_words` is a comma-separated list of words and phrases, empty by default. Text with one of them
   is left off at spawn, the player is told and the admin log has it. Matching is the job titles'
   (`CustomJobTitleRules.ContainsAny`), so "Adm1n" counts as "admin".
@@ -41,7 +45,8 @@ gets the text in the examine answer and nowhere else, so it can't be read out of
 ## Saving
 
 There is no database column for it. `WGCustomItemStorage` adds `name=` and `description=` entries, percent-encoded, after
-the colours in `profile_loadout.gags_colors`. The colour reader skips entries that aren't hex colours, so an older build
+the colours in `profile_loadout.gags_colors`, and `name.<item>=` and `description.<item>=` for each item inside. A name
+saved before items inside had fields stays on the outer item. The colour reader skips entries that aren't hex colours, so an older build
 loads such a row; it drops the text when it saves the character again. The text also stays on an item kept in a safety
 deposit box.
 
