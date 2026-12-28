@@ -24,7 +24,7 @@ Most technology in the sector is lost. You get it back by finding a [color=#d070
     <Box HorizontalAlignment="Left">**Fee**</Box>
     <Box HorizontalAlignment="Left">**Decoding**</Box>
     <Box HorizontalAlignment="Left">[color=#6fbf73]I, Recovered[/color]</Box>
-    <Box HorizontalAlignment="Left">Asclepiu, Merak</Box>
+    <Box HorizontalAlignment="Left">Merak</Box>
     <Box HorizontalAlignment="Left">5,000</Box>
     <Box HorizontalAlignment="Left">10 seconds</Box>
     <Box HorizontalAlignment="Left">[color=#e0b040]II, Lost[/color]</Box>
@@ -37,7 +37,7 @@ Most technology in the sector is lost. You get it back by finding a [color=#d070
     <Box HorizontalAlignment="Left">45 seconds</Box>
   </Table>
 
-The fee is for the whole request, so four patterns cost the same as one. You can't choose the site. It is one that expeditions use too, and if every site of that tier is taken the console says so and charges nothing.
+The fee is for the whole request, so four patterns cost the same as one. You can't choose the site. Each world has only a few, shared with expeditions and contracts, and some rounds have none for Tier III. If no site of the tier is free, the console says so and charges nothing.
 
 ## Paying the Fee
 The server's [color=#a4885c]research points[/color] go first, one point for one thaler. Your bank account pays what is left. Points do nothing else for technology now, and no machine makes them by itself. You earn them with science:

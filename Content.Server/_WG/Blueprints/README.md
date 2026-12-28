@@ -19,7 +19,7 @@ planet sites and brings them home to unlock them. Everything runs from the R&D c
 
 | Tier | Site rating | Worlds | Fee | Decoding | Patterns |
 |---|---|---|---|---|---|
-| I, Recovered | Moderate or easier | Asclepiu, Merak | 5,000 | 10 s | 70 technologies, 14 relics |
+| I, Recovered | Moderate or easier | Merak | 5,000 | 10 s | 70 technologies, 14 relics |
 | II, Lost | Hazardous | Fervidus, Thrascias | 15,000 | 25 s | 19 technologies, 22 relics |
 | III, Forgotten | Extreme | Aerumna, Carcinoma | 40,000 | 45 s | 25 technologies, 10 relics |
 
@@ -35,6 +35,9 @@ prerequisites.
 - Hunts use the sites expeditions use: no city, depot, camp, wreck, operation or freshly cleared site. They never go to a
   pocket world (Rests module). A site belongs to one hunt, expedition or contract at a time
   (`WGPlanetPoiSite.BlueprintClaim`).
+- There are few sites. By `Resources/Prototypes/_WG/PlanetPois/tables.yml` a round has 2 to 4 on Merak, up to 2 each on
+  Fervidus and Thrascias, and at most 1 each on Aerumna and Carcinoma. One round in four has none for Tier III. Asclepiu is
+  rated for Tier I, but its guaranteed settlements fill its table, so it never gets one.
 - A hunt holds the ground chunks under its site (`BiomeSystem.WgHoldArea`), so no rock is laid over a shard while nobody is
   near. Contracts and expeditions leave those chunks held when they let go of their own, and hunts do the same for them.
 

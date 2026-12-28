@@ -27,7 +27,8 @@ Outdated below, and left as written:
 - "It holds its own recipes and isn't tied to a Codex technology" is true of relics only. A technology's pattern names its
   technology.
 - "It isn't on any lathe, in any store or on any loot table" no longer holds for a few of the 46 relics.
-- Tier I to III worlds are right for the sector's own worlds. The pocket worlds (Rests) came later and get no hunts.
+- Asclepiu is listed under Tier I, but its site table has no room for a site a hunt can use. The pocket worlds (Rests) came
+  later and get no hunts.
 - "Renaming all 208 techs": there are 174 now.
 
 ## Setting
