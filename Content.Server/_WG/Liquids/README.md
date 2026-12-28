@@ -264,6 +264,10 @@ a quarter of the occupied samples have less than a metre of water beneath them. 
 hits the hull, the system checks the full footprint. Impacts and final descent always use the
 shallowest tile centre. Water cuts vertical impact speed by 3.75% per metre, up to 30%.
 
+Water at least a metre deep has no grip on a hull (`CEZLevelsSystem.WaterGrip`), so a floating ship moves and turns
+under its own thrusters. Shallows, reefs and lakes still hold it. A ship docked to a port on the planet's own ground
+keeps the old water grip, since that ground has no physics body to weld it to.
+
 A sinking ship carries its occupants and cargo to the same position on the seabed and
 becomes permanently anchored. Docks, multi-level ships, nearby divers, overlapping grids
 or an obstructed bottom delay the descent. A blocked hull retries every three seconds.
