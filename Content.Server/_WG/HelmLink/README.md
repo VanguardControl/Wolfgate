@@ -26,9 +26,11 @@ another machine species in, give its mob the component and add it to `WGHelmPort
   the [ship's plans](../AiSight/README.md) where no camera looks, and `SharedWGHelmLinkSystem` cancels everything the body could do by itself. It is never `StationAiHeld`, so doors read the ID card it wears.
 - The seat stops the body from moving, and a relayed mover copies that. `WgRelayCanMove` leaves the seat out for the view, which stops only
   while the body is unconscious, stunned or frozen by an admin.
-- It can click doors, air alarms and APCs (`MayTouch`), and has verbs for bolts and lights. APC windows are read only. No console, turret or
+- It can click doors, holopads, air alarms and APCs (`MayTouch`, the same on client and server, or a refused window flashes open), and has
+  verbs for bolts and lights. APC windows are read only. No console, turret or
   gunnery is on the list. Bolts need the card to open that door, and a door set to Sealed stays as it is. Each change is in the admin log.
 - What it says aloud comes from the PA speaker nearest to its view. Whispers stay at the body.
+- On a holopad anywhere in view it is heard and hears as if it stood there (`.Holopads`). The hologram shows the body.
 - It can nod and shake with the ship's lamps, and the hull flinches when it is hit (module ShipBody).
 - The ship has to be registered (`WGShipAccess`), so stations and wrecks take nobody. Its owner is asked through `PlayerAsk`; leave is kept on
   the grid for that player until the round ends, the ship changes owner, or the owner pulls the cable. A locked ship also has to list the card.
