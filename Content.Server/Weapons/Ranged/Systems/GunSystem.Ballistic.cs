@@ -39,6 +39,8 @@ public sealed partial class GunSystem
             DirtyField(uid, component, nameof(BallisticAmmoProviderComponent.UnspawnedCount));
             ent = Spawn(component.Proto, coordinates);
             EnsureShootable(ent.Value);
+            if (HasComp<Content.Shared._WG.Blueprints.WGRelicPrintComponent>(uid)) // WOLFGATE(Blueprints): a round out of a relic's box lasts one round too
+                EnsureComp<Content.Shared._WG.Blueprints.WGRelicPrintComponent>(ent.Value);
         }
 
         if (ent != null)
