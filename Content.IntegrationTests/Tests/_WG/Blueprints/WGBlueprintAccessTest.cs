@@ -104,9 +104,11 @@ public sealed class WGBlueprintAccessTest
             Assert.That(Refusal(both), Is.Null, "One of the two factions that share a server can't use it.");
 
             scene.Send(ship.Console, WGBlueprintLocatorUiKey.Key, builder, new WGBlueprintBuyMessage(Parts, PartsCost));
-            // With no bank account either the fee can't be paid at all.
+            // Free, so nothing but the missing access stands in the way.
+            scene.Cfg.SetCVar(WGBlueprintCVars.FeeRecovered, 0);
             scene.Send(ship.Console, WGBlueprintLocatorUiKey.Key, builder, new WGBlueprintLocateMessage(["WGPatternAdminGlasses"], false));
-            Assert.That(scene.Hunt(ship), Is.Null);
+            Assert.That(scene.Hunt(ship), Is.Null, "An outsider took a faction's one hunt.");
+            scene.Cfg.SetCVar(WGBlueprintCVars.FeeRecovered, 400);
             Assert.That(scene.Points(ship), Is.EqualTo(Funds), "A console somebody built spends a faction's points.");
 
             scene.Send(ship.Console, WGBlueprintLocatorUiKey.Key, both, new WGBlueprintLocateMessage(["WGPatternAdminGlasses"], false));

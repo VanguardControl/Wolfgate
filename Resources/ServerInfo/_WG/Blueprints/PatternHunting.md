@@ -93,7 +93,7 @@ Research points are used first, and they can pay the whole fee. Your bank accoun
 
 A faction with few members online pays less and meets fewer guards: half of both with 4 members or fewer, rising to all of it at 12. The console shows the full fee beside the reduced one.
 
-A console only spends points of the server on its own ship. On a station it needs access set, so nobody can empty a server that everyone shares. Without that, your bank pays. The consoles of the faction stations have it set for their faction, and a faction's points are only for people with that faction's access, whichever console they use.
+A console only spends points of the server on its own ship. On a station it needs access set, so nobody can empty a server that everyone shares. Without that, your bank pays. The consoles of the faction stations have it set for their faction, and a faction's points and hunts are only for people with that faction's access, whichever console they use.
 
 ## Other Ways
 - **Buy or trade.** A construct works on any research server that can use the technology, even without its prerequisites. For many crews this is faster than hunting.

@@ -34,6 +34,13 @@ public sealed partial class WGBlueprintSystem
             return;
         }
 
+        // A faction's one hunt, and what a small one saves on it, are its own.
+        if (TryGetDatabase(ent, out var owner, out _) && !HoldsFactionAccess(user, owner))
+        {
+            Refuse(ent, user, "wg-codex-buy-no-faction");
+            return;
+        }
+
         if (!TryLocate(ent, user, args.Patterns, args.InSpace, out var error))
             Refuse(ent, user, error, args.Patterns);
     }
