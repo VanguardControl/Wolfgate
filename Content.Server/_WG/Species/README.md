@@ -15,6 +15,12 @@ digitigrade by default; the LegStyle module holds both pairs of legs and the pla
 Eye markings have their own `Eyes` category, so left and right eyes no longer compete with face markings for the
 head's points; no species limits it.
 
+## Marking points
+
+`MarkingSet.RaiseMinimums` gives every species at least 6 points for Head and 2 each for HeadTop, HeadSide and Tail,
+if its marking points allow any there, so the species files keep their own numbers. A required default, such as fox
+ears, only goes on when the category is empty, not beside the part picked instead of it.
+
 ## Mismatched parts
 
 A per-character checkbox in the creator's Body card, saved with the profile, as on Nova Sector. With it on, the
