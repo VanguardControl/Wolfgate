@@ -1,0 +1,9 @@
+wg-sink-verb-wash = Wash Hands
+wg-sink-verb-wring = Wring Out
+wg-sink-washed = You wash your hands.
+wg-sink-wet = You soak {THE($item)} under the tap.
+wg-sink-wrung = You wring {THE($item)} out into the drain.
+wg-sink-soaked = {CAPITALIZE(THE($item))} can't hold any more water.
+wg-sink-empty = The tap only drips.
+wg-sink-dirty = That isn't clean water.
+wg-sink-drain-full = The drain is full.

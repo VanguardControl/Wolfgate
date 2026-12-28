@@ -278,6 +278,15 @@ public sealed partial class WGCoatingSystem : EntitySystem
             WashSoles(body, all);
     }
 
+    /// <summary>Clears everything off a body's own skin and its worn gloves, but not its soles or other clothes.</summary>
+    public void WashHands(EntityUid body)
+    {
+        WashAcid(body, 1f);
+        WashStain(body, body, 1f);
+        if (Hands(body) is var gloves && gloves != body)
+            Wash(gloves);
+    }
+
     private void Wash(EntityUid target, float strength, Immersion water)
     {
         var uid = Surface(target);
