@@ -5,15 +5,21 @@ Small helps for an AI at its controls. Each has a switch, all on.
 - **The ship answers back** (`WGAiAnswerSystem`, `wg.ai.answers`): a click an AI is refused writes the reason above the thing
   for a second and a half: Needs Hands, No Camera, Wire Cut, No Power, Locked, Another Ship, Core Loose. A click on
   somebody the AI isn't shown ([AiSight](../AiSight/README.md)) gets no answer, nor does one on its own core or hologram. A
-  locked helm has a line of its own.
+  locked helm has a line of its own. The usual "Device is not responding" gives way only to a reason that was sent: the client
+  leaves it to the server for a click, and the server sends it if it has no better words.
 - **Find** (`WGAiFindSystem`, `wg.ai.find`): an action opens a search line. It finds rooms on the ship's nav map, machines
   that report to the AI, by their name or a word for their kind, and people by the name they show while a camera shows them.
   Each row has the nearest room name and the distance from the AI's view, nearest first, and machines of one name by one room
   share a row. Picking one moves the view there, draws a line along the way and measures the distances anew. The rows keep
   their order, and picking a shared row again goes to its next machine. One search each half second.
+  While the AI watches a body camera the distances are from its wearer. On a holopad Find says so and does nothing, as
+  there is no view to move.
 - **Free eye at the helm** (`WGAiFreeEyeSystem`, `wg.ai.free_eye`): the helm pins an AI's view. While it holds H (Free Eye at
   the Helm in the controls), its movement keys steer the view again and the ship's are let go of. It needs the helm's own
-  view, not a hull camera. A view let go of off the ship goes back to where it was before the key.
+  view, not a hull camera. The server marks the AI with `WGAiFreeEyeComponent` meanwhile, and the client gives its keys to
+  the view only while that is there. Nothing steers the ship until then, the facing key neither. It ends with the key, and
+  also when the AI leaves the helm, looks out of its core, turns to a hull camera or loses its player. A view off the ship
+  then goes back to where it was before the key.
 
 An AI that sleeps, as its core has no power ([AiCoreCell](../AiCoreCell/README.md)), has none of the three, and Find closes.
 
@@ -30,7 +36,6 @@ Tests: `WGAiCockpitTest`.
 
 - [`Content.Server/_WG/AiCockpit/WGAiAnswerSystem.cs`](WGAiAnswerSystem.cs)
 - [`Content.Server/_WG/AiCockpit/WGAiFindSystem.cs`](WGAiFindSystem.cs)
-- [`Content.Server/_WG/AiCockpit/WGAiFreeEyeComponent.cs`](WGAiFreeEyeComponent.cs)
 - [`Content.Server/_WG/AiCockpit/WGAiFreeEyeSystem.cs`](WGAiFreeEyeSystem.cs)
 
 ### Shared
@@ -40,6 +45,7 @@ Tests: `WGAiCockpitTest`.
 - [`Content.Shared/_WG/AiCockpit/SharedStationAiSystem.AiCockpit.cs`](../../../Content.Shared/_WG/AiCockpit/SharedStationAiSystem.AiCockpit.cs)
 - [`Content.Shared/_WG/AiCockpit/SharedWGAiAnswerSystem.cs`](../../../Content.Shared/_WG/AiCockpit/SharedWGAiAnswerSystem.cs)
 - [`Content.Shared/_WG/AiCockpit/WGAiCockpitEvents.cs`](../../../Content.Shared/_WG/AiCockpit/WGAiCockpitEvents.cs)
+- [`Content.Shared/_WG/AiCockpit/WGAiFreeEyeComponent.cs`](../../../Content.Shared/_WG/AiCockpit/WGAiFreeEyeComponent.cs)
 
 ### Client
 
@@ -66,7 +72,11 @@ Tests: `WGAiCockpitTest`.
 
 - [`Content.Client/Options/UI/Tabs/KeyRebindTab.xaml.cs`](../../../Content.Client/Options/UI/Tabs/KeyRebindTab.xaml.cs): an AI frees its view at the helm
 - [`Content.Client/Shuttles/Systems/ShuttleConsoleSystem.cs`](../../../Content.Client/Shuttles/Systems/ShuttleConsoleSystem.cs): an AI frees its view while piloting
+- [`Content.Server/Physics/Controllers/MoverController.cs`](../../Physics/Controllers/MoverController.cs): nobody steers the ship while its AI steers its view, with the facing key neither
 - [`Content.Shared/Interaction/SharedInteractionSystem.cs`](../../../Content.Shared/Interaction/SharedInteractionSystem.cs): an AI is told why a click does nothing
+- [`Content.Shared/Silicons/StationAi/SharedStationAiSystem.Held.cs`](../../../Content.Shared/Silicons/StationAi/SharedStationAiSystem.Held.cs)
+  - a click that is answered in words needs no plain line
+  - the client doesn't foresee it for a click
 - [`Resources/keybinds.yml`](../../../Resources/keybinds.yml): an AI holds this at the helm to steer its view and not the ship
 - [`Resources/Prototypes/_Mono/Entities/Mobs/Player/silicon.yml`](../../../Resources/Prototypes/_Mono/Entities/Mobs/Player/silicon.yml)
   - search the ship by name
