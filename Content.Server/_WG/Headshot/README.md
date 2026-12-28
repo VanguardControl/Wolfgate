@@ -40,6 +40,7 @@ included; empty allows any public host) and `wg.headshot.max_download_kb`.
 
 - [`Content.Server/_WG/Headshot/HeadshotComponent.cs`](HeadshotComponent.cs)
 - [`Content.Server/_WG/Headshot/HeadshotFetcher.cs`](HeadshotFetcher.cs)
+- [`Content.Server/_WG/Headshot/HeadshotSystem.Ai.cs`](HeadshotSystem.Ai.cs)
 - [`Content.Server/_WG/Headshot/HeadshotSystem.cs`](HeadshotSystem.cs)
 
 ### Shared
@@ -61,6 +62,7 @@ included; empty allows any public host) and `wg.headshot.max_download_kb`.
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/Headshot/HeadshotTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Headshot/HeadshotTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Headshot/WGAiHeadshotTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Headshot/WGAiHeadshotTest.cs)
 
 ### Unit tests
 

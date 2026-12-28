@@ -65,6 +65,7 @@ Entry points: `WGChatFiltersUIController` (`Apply`, `SetQuick`, `AddTerm`, `Remo
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/ChatFilters/WGAiShipFilterTest.cs`](../../../Content.IntegrationTests/Tests/_WG/ChatFilters/WGAiShipFilterTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/ChatFilters/WGChatFiltersTest.cs`](../../../Content.IntegrationTests/Tests/_WG/ChatFilters/WGChatFiltersTest.cs)
 
 ### Unit tests
