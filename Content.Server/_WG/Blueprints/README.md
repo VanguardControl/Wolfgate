@@ -12,7 +12,7 @@ and in derelicts and brings them home to unlock them. Everything runs from the R
 2. **Pay.** The fee is per request. Research points pay first, but only half of a Lost or Forgotten fee, and the
    requester's bank pays the rest. The bank ledger shows it as "Pattern hunt". From 15,000 up, Locate asks twice.
 3. **Find.** The console claims a site, shows its coordinates and marks it on the hunters' ship with a waypoint. One shard
-   for each pattern is hidden there. The crew has 30 minutes to arrive and 45 to search.
+   for each pattern is hidden there. The crew has 30 minutes to arrive, 45 to search, and 30 to decode what it took.
 4. **Decode.** A shard used on any powered R&D console becomes a Blueprint Construct.
 5. **Unlock.** A Construct used on an R&D console adds the pattern to that console's server until the round ends. Anyone can
    take a shard or a Construct. A Construct works on any server with the technology's discipline, prerequisites or not.
@@ -36,11 +36,13 @@ All in `WGBlueprintCVars`, and all take effect at once:
 | CVar | Default | What it does |
 |---|---|---|
 | `wg.blueprints.enabled` | true | Off: running hunts end and are paid back, the console opens the old window, points buy technology, data farms earn |
-| `wg.blueprints.active` | set by the server | Whether hunts are in force. Goes false by itself in a round with no worlds and `space_sites` at 0 |
+| `wg.blueprints.active` | set by the server | Whether hunts are in force. Goes false by itself in a round without worlds |
+| `wg.blueprints.space_only` | false | Hunt in a round without worlds too, on derelicts alone |
 | `wg.blueprints.fee_recovered`, `fee_lost`, `fee_forgotten` | 5000, 15000, 40000 | The fees. Sale prices follow them |
 | `wg.blueprints.points_share` | 0.5 | The share of a Lost or Forgotten fee points may pay |
 | `wg.blueprints.wait_minutes` | 5 | Wait after a hunt |
 | `wg.blueprints.arrive_minutes`, `search_minutes` | 30, 45 | Time to arrive, and to search once there |
+| `wg.blueprints.return_minutes` | 30 | Time a hunt runs on once no shard is left at its site |
 | `wg.blueprints.space_sites`, `space_chance` | 4, 0.25 | Most derelicts at once, and how often one is used while a world has a free site |
 | `wg.blueprints.guards` | true | Guards at Lost and Forgotten sites |
 | `wg.blueprints.public_signal`, `signal_minutes` | true, 10 | The sector announcement of a Forgotten hunt |
@@ -54,13 +56,19 @@ shards and Constructs that are lying about do nothing.
 - A hunt and the wait after it are kept on the research server (`WGBlueprintServerComponent`), so every console on it shows
   the same. A grid runs one hunt at a time, and the wait is kept on the grid too, so a second or rebuilt server gains
   nothing. Taking the server apart ends its hunt.
-- Whoever paid, the crew of the ship it was paid for aboard (`WGDockLockSystem.IsCrew`) and anyone with access set on the
-  console may abandon it. Others see it.
+- Whoever paid, the people on the access list or crew of the ship it was paid for aboard (`WGDockLockSystem.IsOwnCrew`,
+  not its whole faction) and anyone with access set on the console may abandon it.
+- Only a console aboard the hunters' ship, or one with access set, shows where a hunt goes, whose it is and the search map.
+  Any other on the same server shows that one runs, for which patterns and until when. Whoever pays at one of those is told
+  the place in chat, and a ship they own gets the waypoint.
 - A console spends the points of a server aboard the same bought ship. Anywhere else it needs access set, because a shared
   server's points belong to more than one crew.
+- Once the last shard has left the site, the hunt ends after 30 minutes, decoded or not, so nobody blocks a server by
+  keeping one back. Shards already taken stay good on any server.
 - When a hunt ends, shards at the site go, and carried ones or ones taken off the site stay. The fee isn't paid back.
-- If the world or derelict is lost with shards still there, their part of the fee goes back: points to the server, thalers
-  to the character that paid. A refund waits while its player is away or the bank is busy.
+- If the game takes the world or derelict away with shards still there, their part of the fee goes back: points to the
+  server, thalers to the character that paid. A shard that had left the site never counts, whether it was decoded, sold or
+  destroyed, and a derelict somebody destroys pays nothing. A refund waits while its player is away or the bank is busy.
 - Ten minutes into a Forgotten hunt the sector is told the site and world, or the position to the nearest kilometre. Until
   then only the hunters know: no signal is revealed, and the waypoint is on their ship alone.
 - Requests, ends, shards picked up, decoding and unlocks are logged under `LogType.WGBlueprints`.
@@ -76,8 +84,10 @@ shards and Constructs that are lying about do nothing.
 - A hunt holds the ground chunks under its site (`BiomeSystem.WgHoldArea`), so no rock is laid over a shard. Contracts and
   expeditions leave those chunks held when they let go of their own, and hunts do the same for them.
 - Derelicts are encounters (`derelicts.yml`) that only hunts start. The hull is built when somebody comes near and holds
-  squatters. After the hunt it goes once it has been left alone for five minutes: nobody aboard, dead or alive, nothing
-  docked, no crane at work and no player within 1.5 km.
+  squatters. After the hunt it goes once it has been left alone for five minutes: nobody aboard it or a piece of it, dead or
+  alive, nothing docked and no player within 1.5 km. One kept there like this takes no running hunt's place.
+- A derelict's hull lists for more than its hunt costs, so nobody can turn it into money. Drydocks and chop shops refuse it
+  and its pieces (`WGBluespaceEventGridComponent`), and it appraises at 1% of its parts (`WGSalvagedShipComponent`).
 
 ## Decoding arrays
 

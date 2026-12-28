@@ -24,9 +24,13 @@ Added since the plan:
 
 - A hunt belongs to the research server, not the console, and has a time limit. One runs aboard a ship at a time.
 - Decoding arrays rule out parts of the site as well as reading faster.
-- An artifact opened to its last node can give up a shard, so a crew without a pilot recovers something.
+- An artifact opened to its last node can give up a shard, so a crew without a pilot recovers something. The setting caps
+  them for each ship or station. A second ship gets its own three, but every artifact pays once, so the artifacts a crew can
+  find and open are the real limit.
+- Where a hunt goes is only shown aboard the hunters' ship or at a console with access set.
 - What a relic pattern prints lasts for its round.
-- One setting brings points research back.
+- One setting brings points research back. It also comes back by itself in a round without worlds, unless the server wants
+  to hunt derelicts alone.
 
 Later steps, not in the build order below:
 
