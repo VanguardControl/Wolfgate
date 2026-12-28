@@ -18,13 +18,6 @@
   technology: ModsuitSecurityTech
 
 - type: wgBlueprintPattern
-  id: WGTechHardsuitsArmored
-  name: research-technology-hardsuits-armored
-  tier: 1
-  icon: ClothingOuterHardsuitPrivateSecurity
-  technology: HardsuitsArmored
-
-- type: wgBlueprintPattern
   id: WGTechMercArmementSimple
   name: research-technology-merc-armement-simple
   tier: 1
@@ -51,6 +44,13 @@
   tier: 2
   icon: WeaponRadAx
   technology: AdvancedMeleeCombatOptions
+
+- type: wgBlueprintPattern
+  id: WGTechHardsuitsArmored
+  name: research-technology-hardsuits-armored
+  tier: 2
+  icon: ClothingOuterHardsuitPrivateSecurity
+  technology: HardsuitsArmored
 
 - type: wgBlueprintPattern
   id: WGTechHardsuitsArmoredAdvanced
@@ -232,6 +232,13 @@
   technology: BluespaceTethering
 
 - type: wgBlueprintPattern
+  id: WGTechSuperParts
+  name: research-technology-super-parts
+  tier: 1
+  icon: SuperCapacitorStockPart
+  technology: SuperParts
+
+- type: wgBlueprintPattern
   id: WGTechMagnetsTechAdvanced
   name: research-technology-magnets-tech-advanced
   tier: 2
@@ -244,13 +251,6 @@
   tier: 2
   icon: DatafarmCrypto
   technology: DataFarmingTechnology
-
-- type: wgBlueprintPattern
-  id: WGTechSuperParts
-  name: research-technology-super-parts
-  tier: 2
-  icon: SuperCapacitorStockPart
-  technology: SuperParts
 
 - type: wgBlueprintPattern
   id: WGTechShuttleCtlaAdvancedDriveResearch
@@ -464,7 +464,7 @@
 - type: wgBlueprintPattern
   id: WGTechFlailSubtypes
   name: research-technology-flail-subtypes
-  tier: 2
+  tier: 3
   icon: AFFlailE
   technology: FlailSubtypes
 
