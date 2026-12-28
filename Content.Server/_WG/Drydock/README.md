@@ -72,6 +72,24 @@ thruster broken down to its frame, or a machine whose board or parts were taken 
 frame, with whatever is in it, and rebuilds the machine. Frames of every size count; a frame on the spot of anything
 that isn't a machine, such as a pipe, still blocks it.
 
+### Waiting in line and idle ships
+
+At a yard whose operator has `waitingLine` (Anvilhold's dockmaster; not the Lupercal's desk, a mobile drydock or the chop
+shop), an order placed while every fitting berth is taken puts the ship in line (`WGDrydockLineComponent`,
+`WGDrydockSystem.IdleBerths.cs`). It is checked like a booking and booked as soon as a berth is free. The booking window
+shows the place in line, which lapses after `wg.drydock.line_seconds` (15 min).
+
+While ships wait, a berthed ship that has had no work for `wg.drydock.idle_seconds` (3 min; 0 turns this off) is asked to
+give way, one for each ship in line, the longest idle first. Everybody aboard and the owner, wherever they are, are warned
+in chat and at the cursor, `wg.drydock.idle_warning_seconds` (60 s) ahead and again 15 s ahead. Starting or booking work
+keeps the berth, and so does the line emptying. Then the yard undocks the ship and 5 s later sets it down at rest in clear
+space beside the approach lane, as an FTL arrival is placed, so nothing is touched on the way. If its owner is on the yard
+and nobody awake is aboard, it waits another `wg.drydock.idle_ashore_seconds` (2 min; below 0 it is never moved then).
+
+A ship is left alone if it has no working linear thrust or no helm, if another ship, a tether or a judge's clamp holds it,
+if its docking umbilical is out, if an NPC crew flies it, if anybody aboard is critical, if somebody floats within 8 tiles
+of the hull, or if there is no clear space.
+
 ## Pricing
 
 A credit console also offers Clean Drift when the berthed hull has soaked up Drift in the Coda (Lattice module): it
@@ -149,6 +167,20 @@ beside the refit id or side order, 0 meaning the next.
 A repair brings each owned line back to tier, rebuilt machines included: units the ship paid
 for cost `refitRepairShare` (20%) of their tiers, and units past that coverage, such as machines added later, pay in
 full. Refit costs sit outside the repair cap. The ship repair tool rebuilds machines stock.
+
+### Fit everything
+
+The key under the refit lines opens a window (`WGDrydockFitAllWindow`) with every line picked at its highest tier. Picks go
+to the server as one order (`WGRefitBundle`, `wg-all:<price>:<line>#<tier>;...`), which travels as a refit id like a side
+order, and the server answers with the price of each line, the total and the time (`WGDrydockSystem.FitAll.cs`). The order
+carries the price it was confirmed at and is refused if it would cost more by the time it starts. Modules aren't part of it.
+
+It costs exactly what the lines cost one after another, in credits or materials. Each machine or wall is one work item with
+its refits as `Steps`, so a solid wall goes straight to durasteel when all three plating lines are picked, and pays each
+step. The job takes at most `maxFitAllDuration` (5 min) at full power: cranes that fall behind do several neighbouring units
+at one stop. Cut short, it refunds the units it didn't reach, and the ship owns the lines it finished.
+
+Rollback: nothing new is saved. Refits and bank balances are recorded as they are for single refits.
 
 Admins can bring any ship's refit line to a tier, free, with `shiprefit <grid | here> <refit> <tier>` (ShipAdmin), the
 console form of Shipmaster's refit.
@@ -357,7 +389,9 @@ keeps each ship's quote for 10 s while its damage stays the same. With no Anvilh
 - [`Content.Server/_WG/Drydock/WGDrydockBookingComponent.cs`](WGDrydockBookingComponent.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockChopShopComponent.cs`](WGDrydockChopShopComponent.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockCraneUpgradesComponent.cs`](WGDrydockCraneUpgradesComponent.cs)
+- [`Content.Server/_WG/Drydock/WGDrydockIdleBerthComponent.cs`](WGDrydockIdleBerthComponent.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockJobComponent.cs`](WGDrydockJobComponent.cs)
+- [`Content.Server/_WG/Drydock/WGDrydockLineComponent.cs`](WGDrydockLineComponent.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockRepairVoucherComponent.cs`](WGDrydockRepairVoucherComponent.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Anvilhold.cs`](WGDrydockSystem.Anvilhold.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.BerthLights.cs`](WGDrydockSystem.BerthLights.cs)
@@ -369,6 +403,8 @@ keeps each ship's quote for 10 s while its damage stays the same. With no Anvilh
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Construction.cs`](WGDrydockSystem.Construction.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Credit.cs`](WGDrydockSystem.Credit.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.cs`](WGDrydockSystem.cs)
+- [`Content.Server/_WG/Drydock/WGDrydockSystem.FitAll.cs`](WGDrydockSystem.FitAll.cs)
+- [`Content.Server/_WG/Drydock/WGDrydockSystem.IdleBerths.cs`](WGDrydockSystem.IdleBerths.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Job.cs`](WGDrydockSystem.Job.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Linking.cs`](WGDrydockSystem.Linking.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Loose.cs`](WGDrydockSystem.Loose.cs)
@@ -418,6 +454,7 @@ keeps each ship's quote for 10 s while its damage stays the same. With no Anvilh
 - [`Content.Shared/_WG/Drydock/WGHullPlatingRefit.cs`](../../../Content.Shared/_WG/Drydock/WGHullPlatingRefit.cs)
 - [`Content.Shared/_WG/Drydock/WGLandingThrusterRefit.cs`](../../../Content.Shared/_WG/Drydock/WGLandingThrusterRefit.cs)
 - [`Content.Shared/_WG/Drydock/WGPartRatingRefit.cs`](../../../Content.Shared/_WG/Drydock/WGPartRatingRefit.cs)
+- [`Content.Shared/_WG/Drydock/WGRefitBundle.cs`](../../../Content.Shared/_WG/Drydock/WGRefitBundle.cs)
 - [`Content.Shared/_WG/Drydock/WGRefitSide.cs`](../../../Content.Shared/_WG/Drydock/WGRefitSide.cs)
 - [`Content.Shared/_WG/Drydock/WGShipRefitEffect.cs`](../../../Content.Shared/_WG/Drydock/WGShipRefitEffect.cs)
 - [`Content.Shared/_WG/Drydock/WGShipRefitPrototype.cs`](../../../Content.Shared/_WG/Drydock/WGShipRefitPrototype.cs)
@@ -426,11 +463,13 @@ keeps each ship's quote for 10 s while its damage stays the same. With no Anvilh
 
 - [`Content.Client/_WG/Drydock/WGDrydockBerthPlot.cs`](../../../Content.Client/_WG/Drydock/WGDrydockBerthPlot.cs)
 - [`Content.Client/_WG/Drydock/WGDrydockConsoleBoundUserInterface.cs`](../../../Content.Client/_WG/Drydock/WGDrydockConsoleBoundUserInterface.cs)
+- [`Content.Client/_WG/Drydock/WGDrydockConsoleWindow.FitAll.cs`](../../../Content.Client/_WG/Drydock/WGDrydockConsoleWindow.FitAll.cs)
 - [`Content.Client/_WG/Drydock/WGDrydockConsoleWindow.Modules.cs`](../../../Content.Client/_WG/Drydock/WGDrydockConsoleWindow.Modules.cs)
 - [`Content.Client/_WG/Drydock/WGDrydockConsoleWindow.Sides.cs`](../../../Content.Client/_WG/Drydock/WGDrydockConsoleWindow.Sides.cs)
 - [`Content.Client/_WG/Drydock/WGDrydockConsoleWindow.xaml`](../../../Content.Client/_WG/Drydock/WGDrydockConsoleWindow.xaml)
 - [`Content.Client/_WG/Drydock/WGDrydockConsoleWindow.xaml.cs`](../../../Content.Client/_WG/Drydock/WGDrydockConsoleWindow.xaml.cs)
 - [`Content.Client/_WG/Drydock/WGDrydockCraneVisualSystem.cs`](../../../Content.Client/_WG/Drydock/WGDrydockCraneVisualSystem.cs)
+- [`Content.Client/_WG/Drydock/WGDrydockFitAllWindow.cs`](../../../Content.Client/_WG/Drydock/WGDrydockFitAllWindow.cs)
 - [`Content.Client/_WG/Drydock/WGDrydockGuideOverlay.cs`](../../../Content.Client/_WG/Drydock/WGDrydockGuideOverlay.cs)
 - [`Content.Client/_WG/Drydock/WGDrydockGuideSystem.cs`](../../../Content.Client/_WG/Drydock/WGDrydockGuideSystem.cs)
 - [`Content.Client/_WG/Drydock/WGDrydockReadout.cs`](../../../Content.Client/_WG/Drydock/WGDrydockReadout.cs)
@@ -445,6 +484,8 @@ keeps each ship's quote for 10 s while its damage stays the same. With no Anvilh
 - [`Content.IntegrationTests/Tests/_WG/Drydock/DrydockHailTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/DrydockHailTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Drydock/DrydockMachineFrameTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/DrydockMachineFrameTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Drydock/DrydockTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/DrydockTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Drydock/FitEverythingTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/FitEverythingTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Drydock/IdleBerthTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/IdleBerthTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Drydock/LupercalDockmasterTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/LupercalDockmasterTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Drydock/MobileDrydockAutoLinkTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/MobileDrydockAutoLinkTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Drydock/MobileDrydockBerthTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/MobileDrydockBerthTest.cs)
@@ -462,6 +503,7 @@ keeps each ship's quote for 10 s while its damage stays the same. With no Anvilh
 
 ### Unit tests
 
+- [`Content.Tests/_WG/Drydock/WGRefitBundleTest.cs`](../../../Content.Tests/_WG/Drydock/WGRefitBundleTest.cs)
 - [`Content.Tests/_WG/Drydock/WGRefitSideTest.cs`](../../../Content.Tests/_WG/Drydock/WGRefitSideTest.cs)
 
 ### Prototypes
@@ -483,6 +525,7 @@ keeps each ship's quote for 10 s while its damage stays the same. With no Anvilh
 
 ### Localization
 
+- [`Resources/Locale/en-US/_WG/Drydock/berth-line.ftl`](../../../Resources/Locale/en-US/_WG/Drydock/berth-line.ftl)
 - [`Resources/Locale/en-US/_WG/Drydock/drydock-booking.ftl`](../../../Resources/Locale/en-US/_WG/Drydock/drydock-booking.ftl)
 - [`Resources/Locale/en-US/_WG/Drydock/drydock-chopshop.ftl`](../../../Resources/Locale/en-US/_WG/Drydock/drydock-chopshop.ftl)
 - [`Resources/Locale/en-US/_WG/Drydock/drydock-console-ui.ftl`](../../../Resources/Locale/en-US/_WG/Drydock/drydock-console-ui.ftl)
@@ -490,6 +533,7 @@ keeps each ship's quote for 10 s while its damage stays the same. With no Anvilh
 - [`Resources/Locale/en-US/_WG/Drydock/drydock-crane.ftl`](../../../Resources/Locale/en-US/_WG/Drydock/drydock-crane.ftl)
 - [`Resources/Locale/en-US/_WG/Drydock/drydock-dockmaster.ftl`](../../../Resources/Locale/en-US/_WG/Drydock/drydock-dockmaster.ftl)
 - [`Resources/Locale/en-US/_WG/Drydock/drydock-terminal.ftl`](../../../Resources/Locale/en-US/_WG/Drydock/drydock-terminal.ftl)
+- [`Resources/Locale/en-US/_WG/Drydock/fit-everything.ftl`](../../../Resources/Locale/en-US/_WG/Drydock/fit-everything.ftl)
 - [`Resources/Locale/en-US/_WG/Drydock/hull-steps.ftl`](../../../Resources/Locale/en-US/_WG/Drydock/hull-steps.ftl)
 - [`Resources/Locale/en-US/_WG/Drydock/repair-credit.ftl`](../../../Resources/Locale/en-US/_WG/Drydock/repair-credit.ftl)
 

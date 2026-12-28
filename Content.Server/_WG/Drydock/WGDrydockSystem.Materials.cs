@@ -53,6 +53,17 @@ public sealed partial class WGDrydockSystem
     /// <summary>A refit item's bill: its tiers' own materials, or the rates on its cost when they list none.</summary>
     private static Dictionary<string, int> RefitBill(WGDrydockMaterialPaymentComponent pay, WGDrydockWorkItem item)
     {
+        if (item.Steps is { } steps)
+        {
+            var bill = new Dictionary<string, int>();
+            foreach (var step in steps)
+            {
+                AddBill(bill, RefitBill(pay, step));
+            }
+
+            return bill;
+        }
+
         return item.RefitMaterials is { Count: > 0 } refit
             ? new Dictionary<string, int>(refit)
             : ItemBill(pay, item.Cost);

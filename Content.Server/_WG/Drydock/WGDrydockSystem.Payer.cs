@@ -46,7 +46,9 @@ public sealed partial class WGDrydockSystem
     }
 
     /// <summary>The body a booking is charged to: the cyborg its AI has gone out in, else whoever booked.</summary>
-    private EntityUid PayingBody(WGDrydockBookingComponent booking) => _stationAi.WGBodyOf(booking.Payer);
+    private EntityUid PayingBody(WGDrydockBookingComponent booking) => PayingBody(booking.Payer);
+
+    private EntityUid PayingBody(EntityUid payer) => _stationAi.WGBodyOf(payer);
 
     /// <summary>
     /// Banks a refund to the character that paid, whatever its player is doing now. While a V.NET payment of that player is

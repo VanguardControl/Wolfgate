@@ -17,6 +17,9 @@ public sealed class WGDrydockJobSlot
     /// <summary>Item in progress, or null when idle.</summary>
     public WGDrydockWorkItem? Item;
 
+    /// <summary>Items finished together with <see cref="Item"/>, taken when a fit-everything job is behind its time limit.</summary>
+    public readonly List<WGDrydockWorkItem> Also = new();
+
     /// <summary>Time the crane reaches the item and work begins.</summary>
     public TimeSpan WorkFrom;
 
@@ -172,6 +175,10 @@ public sealed partial class WGDrydockJobComponent : Component
 
     /// <summary>Ship-local tile centers for ambient sparks and machinery sounds.</summary>
     public List<Vector2> SparkTiles = new();
+
+    /// <summary>Whether the job fits several refit lines at once.</summary>
+    [ViewVariables]
+    public bool FitAll;
 
     /// <summary>Whether the job breaks the ship up instead of repairing it.</summary>
     [ViewVariables]

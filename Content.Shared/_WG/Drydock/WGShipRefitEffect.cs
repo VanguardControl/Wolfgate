@@ -23,8 +23,11 @@ public abstract partial class WGShipRefitEffect
     /// <summary>Fills a prospect for an entity a repair will rebuild.</summary>
     public abstract void Prospect(IEntityManager entMan, WGRefitProspect prospect);
 
-    /// <summary>Brings one target up to a tier, if the refit covers it.</summary>
-    public abstract void Apply(IEntityManager entMan, EntityUid target, int tier);
+    /// <summary>
+    /// Brings one target up to a tier, if the refit covers it. Returns the target, or what replaced it, as a plated wall
+    /// is a new entity.
+    /// </summary>
+    public abstract EntityUid Apply(IEntityManager entMan, EntityUid target, int tier);
 }
 
 /// <summary>
@@ -45,9 +48,11 @@ public abstract partial class WGShipRefitEffect<T> : WGShipRefitEffect where T :
     }
 
     /// <inheritdoc/>
-    public override void Apply(IEntityManager entMan, EntityUid target, int tier)
+    public override EntityUid Apply(IEntityManager entMan, EntityUid target, int tier)
     {
-        entMan.EventBus.RaiseEvent(EventSource.Local, new WGRefitApplyEvent<T>((T) this, target, tier));
+        var ev = new WGRefitApplyEvent<T>((T) this, target, tier);
+        entMan.EventBus.RaiseEvent(EventSource.Local, ev);
+        return ev.Result;
     }
 }
 
@@ -117,4 +122,7 @@ public sealed class WGRefitApplyEvent<T>(T effect, EntityUid target, int tier)
     public readonly T Effect = effect;
     public readonly EntityUid Target = target;
     public readonly int Tier = tier;
+
+    /// <summary>What stands in the target's place afterwards; the target itself unless the refit replaced it.</summary>
+    public EntityUid Result = target;
 }

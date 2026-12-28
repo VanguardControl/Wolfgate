@@ -4,6 +4,7 @@ using System.Linq;
 using System.Numerics;
 using System.Reflection;
 using Content.Client._WG.Drydock;
+using Content.Client._WG.UserInterface.Controls;
 using Content.Shared._WG.Drydock;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
@@ -102,6 +103,41 @@ public sealed class WGDrydockConsoleWindowTest
             (WGRefitSideOrder.Key("Line", WGRefitSide.Front), 3),
             (WGRefitSideOrder.Key("Line", WGRefitSide.Back), 2),
         }));
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// The window to fit everything starts with each line at its highest tier, asks the price of the picks, and takes no
+    /// order until the drydock has answered for them.
+    /// </summary>
+    [Test]
+    public async Task FitEverythingAsksBeforeItOrders()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        var client = pair.Client;
+
+        await client.WaitAssertion(() =>
+        {
+            var asked = new List<string>();
+            var window = new WGDrydockFitAllWindow((_, _) => new List<WGDrydockReadoutRow>());
+            window.OnQuote += asked.Add;
+            window.UpdateState(State(1), id => id);
+
+            var order = WGRefitBundle.Key(new List<(string, int)> { ("Line", 3) });
+            var confirm = Descendants(window).OfType<WGWarnButton>().Single();
+            Assert.That(asked, Is.EqualTo(new[] { order }), "The window should ask the price of every line at its highest tier.");
+            Assert.That(confirm.Disabled, Is.True, "Nothing can be ordered before there is a price.");
+
+            window.UpdateState(State(1), id => id);
+            Assert.That(asked, Has.Count.EqualTo(1), "An unchanged state shouldn't ask again.");
+
+            window.ShowQuote(new WGDrydockFitAllQuote { Order = "wg-all:0:Line#1", Price = 1 });
+            Assert.That(confirm.Disabled, Is.True, "An answer to other picks shouldn't count.");
+
+            window.ShowQuote(new WGDrydockFitAllQuote { Order = order, Price = 6, Lines = { ["Line"] = 6 } });
+            Assert.That(confirm.Disabled, Is.False, "The order should be ready once it has a price.");
+        });
 
         await pair.CleanReturnAsync();
     }

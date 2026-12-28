@@ -64,10 +64,10 @@ public sealed partial class WGShipRefitSystem : EntitySystem
         return prospect.Lacking;
     }
 
-    /// <summary>Brings a target up to a tier of a refit line, if the line covers it.</summary>
-    public void Apply(WGShipRefitPrototype refit, EntityUid target, int tier)
+    /// <summary>Brings a target up to a tier of a refit line, if the line covers it. Returns the target, or what replaced it.</summary>
+    public EntityUid Apply(WGShipRefitPrototype refit, EntityUid target, int tier)
     {
-        refit.Effect.Apply(EntityManager, target, tier);
+        return refit.Effect.Apply(EntityManager, target, tier);
     }
 
     /// <summary>

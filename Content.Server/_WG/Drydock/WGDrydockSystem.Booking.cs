@@ -29,8 +29,11 @@ public sealed partial class WGDrydockSystem
     /// <summary>A berth console with its berth.</summary>
     private readonly record struct BerthSlot(EntityUid Console, WGDrydockConsoleComponent Comp, WGDrydockBerth Berth);
 
-    /// <summary>The berth a booking is priced at, the berth it would take, and the refusal notice.</summary>
-    private readonly record struct Evaluation(BerthSlot? Pricing, BerthSlot? Chosen, string? Notice);
+    /// <summary>
+    /// The berth a booking is priced at, the berth it would take, the refusal notice, and whether the only trouble is that
+    /// every berth that fits is taken.
+    /// </summary>
+    private readonly record struct Evaluation(BerthSlot? Pricing, BerthSlot? Chosen, string? Notice, bool Taken = false);
 
     private void InitializeBooking()
     {
@@ -233,7 +236,7 @@ public sealed partial class WGDrydockSystem
             return new(berths[0], null, Loc.GetString("drydock-booking-too-big"));
 
         if (PickFreeBerth(caller, fitting) is not { } chosen)
-            return new(fitting[0], null, Loc.GetString("drydock-booking-full"));
+            return new(fitting[0], null, Loc.GetString("drydock-booking-full"), Taken: true);
 
         return new(chosen, chosen, null);
     }
@@ -272,6 +275,7 @@ public sealed partial class WGDrydockSystem
         var state = BuildState(console, ship, comp, job);
         state.Booking = true;
         state.Notice = eval.Notice;
+        AddLineState(op, ship, eval.Taken, state);
         if (actor is { } viewer)
             state.Quote = QuoteFor(console, viewer, state);
 
@@ -303,7 +307,10 @@ public sealed partial class WGDrydockSystem
         int tier = 0)
     {
         var eval = Evaluate(ship, GetBerths(op));
-        if (eval.Chosen is not { } slot)
+
+        // With every berth taken the work is checked and priced all the same, and the ship waits in line for one.
+        var waits = eval.Taken && comp.WaitingLine;
+        if ((waits ? eval.Pricing : eval.Chosen) is not { } slot)
         {
             Tell(actor, helm, eval.Notice ?? Loc.GetString("drydock-booking-full"));
             return;
@@ -334,6 +341,12 @@ public sealed partial class WGDrydockSystem
             return;
         }
 
+        if (PricedAbove(upgrade, price))
+        {
+            Tell(actor, helm, Loc.GetString("wg-drydock-fit-all-price-changed", ("price", price.ToString("N0"))));
+            return;
+        }
+
         // A repair can be paid by a voucher or credit the actor carries; the start charges only the rest.
         if (upgrade == null)
             price = RepairDue(actor, ship, price);
@@ -341,6 +354,12 @@ public sealed partial class WGDrydockSystem
         if (bank.Balance < price)
         {
             Tell(actor, helm, Loc.GetString("drydock-console-insufficient-funds", ("price", price.ToString("N0"))));
+            return;
+        }
+
+        if (waits)
+        {
+            JoinLine(op, ship, helm, actor, upgrade, tier);
             return;
         }
 
@@ -392,9 +411,10 @@ public sealed partial class WGDrydockSystem
         guide.PathStart = center + approach * (areaExtent / 2f + approachLength);
     }
 
-    /// <summary>Removes every booking held for a ship, and its guide.</summary>
+    /// <summary>Removes every booking held for a ship, its guide, and its place in line.</summary>
     private void CancelBookings(EntityUid ship)
     {
+        LeaveLine(ship);
         foreach (var (console, booking) in ListBookings())
         {
             if (booking.Ship == ship)
@@ -531,6 +551,8 @@ public sealed partial class WGDrydockSystem
                 SayToHelm(helm, Loc.GetString("drydock-booking-starting", ("berth", BerthLabel(console, comp)), ("ship", Name(ship))));
         }
 
+        UpdateLines(curTime);
+        UpdateIdleBerths(curTime);
         PushOperators();
     }
 
@@ -576,6 +598,9 @@ public sealed partial class WGDrydockSystem
         if (WGRefitSideOrder.TryParse(upgrade, out var line, out var side))
             return BuildSideWork(ship, comp, line, side, tier, out items);
 
+        if (WGRefitBundle.TryParse(upgrade, out _, out var picks))
+            return BuildBundleWork(ship, comp, picks, out items);
+
         return BuildRefitWork(ship, comp, upgrade, tier, out items);
     }
 
@@ -584,8 +609,17 @@ public sealed partial class WGDrydockSystem
     /// <summary>Price of a repair (with its fee) or a refit, dearer while the yard is short of parts.</summary>
     private int WorkPrice(EntityUid console, EntityUid ship, WGDrydockConsoleComponent comp, string? upgrade, List<WGDrydockWorkItem> items)
     {
+        // Each line is rounded as its own job would be, so the total is what the lines cost one by one.
+        if (WGRefitBundle.IsBundle(upgrade))
+            return LinePrices(console, items).Values.Sum();
+
         var cost = items.Sum(i => i.Cost);
-        var price = upgrade == null ? RepairFee(ship, comp) + cost : cost;
+        return YardPrice(console, upgrade == null ? RepairFee(ship, comp) + cost : cost);
+    }
+
+    /// <summary>A cost at what the console's yard charges for its services now.</summary>
+    private int YardPrice(EntityUid console, int price)
+    {
         return Transform(console).GridUid is { } yard ? (int) MathF.Ceiling(price * _tradeMarket.ServicePrice(yard, DrydockService)) : price;
     }
 

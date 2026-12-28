@@ -25,6 +25,7 @@ public sealed class WGDrydockConsoleBoundUserInterface : BoundUserInterface
         _window.OnCleanDriftPressed += () => SendMessage(new WGDrydockCleanDriftMessage());
         _window.OnRecordPressed += () => SendMessage(new WGDrydockRecordMessage());
         _window.OnUpgradePressed += OnUpgradePressed;
+        _window.OnFitAllQuote += order => SendMessage(new WGDrydockFitAllQuoteRequestMessage(order));
         _window.OnCancelBookingPressed += OnCancelBookingPressed;
         _window.OnBerthLightsPressed += OnBerthLightsPressed;
         _window.OnModuleRemovePressed += slot => SendMessage(new WGDrydockRemoveModuleMessage(slot));
@@ -68,5 +69,7 @@ public sealed class WGDrydockConsoleBoundUserInterface : BoundUserInterface
 
         if (message is WGDrydockQuoteMessage quote)
             _window?.UpdateQuote(quote.Quote);
+        else if (message is WGDrydockFitAllQuoteMessage all)
+            _window?.ShowFitAllQuote(all.Quote);
     }
 }
