@@ -10,15 +10,30 @@ This is the plan. `Content.Server/_WG/Blueprints/README.md` describes what is in
 
 | Build step | State |
 |---|---|
-| 1. Data | Done: 46 relic patterns and 114 technology patterns, shard and Construct items |
+| 1. Data | Done: 31 relic patterns and 114 technology patterns, shard and Construct items |
 | 2. Locator | Done, as part of the Codex window |
-| 3. Sites | Partly: planet sites, with shards in crates and lockers or on the floor. None on guards, in beasts or in caverns, and nothing marks a site but its orbit signal |
+| 3. Sites | Done for planet sites, camps and wrecks, with guards by tier and a waypoint. No shard on a guard, in a beast or in a cavern |
 | 4. Unlock | Done |
 | 5. Decode | Partly: a timed read. No minigame and no shard integrity |
-| 6. Lattice space | Not started, sanctioned and unsanctioned hunts included |
+| 6. Lattice space | Partly: derelicts by band. No Drift on shards, and no sanctioned or unsanctioned hunts |
 | 7. Archaeolathe | Not started: no registering, market or royalties |
-| 8. Catalogue | Not started. The unknown patterns and the Tier III signal belong to it |
+| 8. Catalogue | Partly: the Tier III signal. The unknown patterns and the new features are not started |
 | 9. Codex retheme and lore | Partly: the window, its strings and the guidebook pages. Discipline names and the lore page are not done |
+
+Added since the plan:
+
+- A hunt belongs to the research server, not the console, and has a time limit. One runs aboard a ship at a time.
+- Decoding arrays rule out parts of the site as well as reading faster.
+- An artifact opened to its last node can give up a shard, so a crew without a pilot recovers something.
+- What a relic pattern prints lasts for its round.
+- One setting brings points research back.
+
+Later steps, not in the build order below:
+
+- **A shard on somebody.** A guard or beast at the site carries one of the shards. It needs an answer for one that dies out
+  of reach.
+- **Stealing a pattern.** A raider hacks a research server for a Construct of something it knows, and the owner keeps the
+  technology. It has to be slow and loud, or every base gets raided for it.
 
 Outdated below, and left as written:
 
@@ -26,9 +41,11 @@ Outdated below, and left as written:
   bar.
 - "It holds its own recipes and isn't tied to a Codex technology" is true of relics only. A technology's pattern names its
   technology.
-- "It isn't on any lathe, in any store or on any loot table" no longer holds for a few of the 46 relics.
-- Asclepiu is listed under Tier I, but its site table has no room for a site a hunt can use. The pocket worlds (Rests) came
-  later and get no hunts.
+- The first 46 relics are 31 now. Out went what is sold, looted, issued or mapped (omnitool, black jetpack, thermal glasses,
+  mantis blades, Sandevistan, behonker eye, armored hard hat, armored EVA suit, mining pulsar), antagonist kit (hot potato,
+  wet floor mine, power sink, borg arms module, hypereutactic blade) and what breaks hulls (rocket launcher, heavy pulse
+  cannon, breaching anchor). In came the Galactica burst pistol and the advanced EMP shield module.
+- The pocket worlds (Rests) came later and get no hunts.
 - "Renaming all 208 techs": there are 174 now.
 
 ## Setting

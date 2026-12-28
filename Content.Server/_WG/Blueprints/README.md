@@ -1,95 +1,109 @@
 # Blueprints
 
-The Blueprint Artifact System (BAS), by Gandalf2k15. It replaces research with points: a crew hunts lost patterns at
-planet sites and brings them home to unlock them. Everything runs from the R&D console
+The Blueprint Artifact System (BAS), by Gandalf2k15. It replaces research with points: a crew hunts lost patterns on worlds
+and in derelicts and brings them home to unlock them. Everything runs from the R&D console
 (`ComputerResearchAndDevelopment`), so every ship that has one takes part and no map had to change.
 
 ## How it plays
 
 1. **Pick.** The console opens the Codex window. Its Codex tab is the server's technology tree, its Relics tab lists lost
-   items outside the tree. A request holds up to four patterns of one tier. A technology can only be picked once its
-   prerequisites are known.
-2. **Pay.** The fee is per request. It comes out of the server's research points first and the requester's bank for the
-   rest. The bank ledger shows it as "Pattern hunt". Access set on the console applies to starting and dropping a hunt.
-3. **Find.** The console claims a free site of the tier and names its signal. One shard for each pattern is hidden in the
-   site's crates and lockers. What doesn't fit there lies on free floor, under a roof first.
+   items outside the tree, and one search box looks through both. A request holds up to four patterns of one tier. A
+   technology can only be picked once its prerequisites are known.
+2. **Pay.** The fee is per request. Research points pay first, but only half of a Lost or Forgotten fee, and the
+   requester's bank pays the rest. The bank ledger shows it as "Pattern hunt". From 15,000 up, Locate asks twice.
+3. **Find.** The console claims a site, shows its coordinates and marks it on the hunters' ship with a waypoint. One shard
+   for each pattern is hidden there. The crew has 30 minutes to arrive and 45 to search.
 4. **Decode.** A shard used on any powered R&D console becomes a Blueprint Construct.
 5. **Unlock.** A Construct used on an R&D console adds the pattern to that console's server until the round ends. Anyone can
-   take a shard or a Construct, and a Construct works on any server.
+   take a shard or a Construct. A Construct works on any server with the technology's discipline, prerequisites or not.
 
-| Tier | Site rating | Worlds | Fee | Decoding | Patterns |
-|---|---|---|---|---|---|
-| I, Recovered | Moderate or easier | Merak | 5,000 | 10 s | 70 technologies, 14 relics |
-| II, Lost | Hazardous | Fervidus, Thrascias | 15,000 | 25 s | 19 technologies, 22 relics |
-| III, Forgotten | Extreme | Aerumna, Carcinoma | 40,000 | 45 s | 25 technologies, 10 relics |
+| | Recovered (1) | Lost (2) | Forgotten (3) |
+|---|---|---|---|
+| Worlds | Verda (Asclepiu), Merak | Fervidus, Thrascias | Aerumna, Carcinoma |
+| Derelicts, from the sector's centre | 10 to 28 km | 36 to 60 km | 68 to 76 km, the Deep |
+| Fee, and how much points may pay | 5,000, all | 15,000, half | 40,000, half |
+| Decoding | 10 s | 25 s | 45 s |
+| Guards added at an expedition site | none | half an expedition's | three quarters |
+| Shard and Construct sell for | 187 and 500 | 562 and 1,500 | 1,500 and 4,000 |
+| Patterns | 70 technologies, 9 relics | 18 and 16 | 26 and 6 |
 
-In the tree, green nodes are known, amber ones can be hunted, dull amber ones are being hunted and red ones need their
-prerequisites.
+Players only read the names. The numbers are for code and prototypes.
 
-## Hunts and sites
+## Settings
 
-- One hunt a console. It ends when every shard is decoded or destroyed, when it is abandoned, or when the console is taken
-  apart. The console then recalibrates for five minutes. The fee is never paid back.
-- Abandoning removes the shards that lie at the site. Carried ones and ones taken off the site stay.
-- A site with no shard left in it is given back at once, while the hunt runs on.
-- Hunts use the sites expeditions use: no city, depot, camp, wreck, operation or freshly cleared site. They never go to a
-  pocket world (Rests module). A site belongs to one hunt, expedition or contract at a time
-  (`WGPlanetPoiSite.BlueprintClaim`).
-- There are few sites. By `Resources/Prototypes/_WG/PlanetPois/tables.yml` a round has 2 to 4 on Merak, up to 2 each on
-  Fervidus and Thrascias, and at most 1 each on Aerumna and Carcinoma. One round in four has none for Tier III. Asclepiu is
-  rated for Tier I, but its guaranteed settlements fill its table, so it never gets one.
-- A hunt holds the ground chunks under its site (`BiomeSystem.WgHoldArea`), so no rock is laid over a shard while nobody is
-  near. Contracts and expeditions leave those chunks held when they let go of their own, and hunts do the same for them.
+All in `WGBlueprintCVars`, and all take effect at once:
+
+| CVar | Default | What it does |
+|---|---|---|
+| `wg.blueprints.enabled` | true | Off: running hunts end and are paid back, the console opens the old window, points buy technology, data farms earn |
+| `wg.blueprints.active` | set by the server | Whether hunts are in force. Goes false by itself in a round with no worlds and `space_sites` at 0 |
+| `wg.blueprints.fee_recovered`, `fee_lost`, `fee_forgotten` | 5000, 15000, 40000 | The fees. Sale prices follow them |
+| `wg.blueprints.points_share` | 0.5 | The share of a Lost or Forgotten fee points may pay |
+| `wg.blueprints.wait_minutes` | 5 | Wait after a hunt |
+| `wg.blueprints.arrive_minutes`, `search_minutes` | 30, 45 | Time to arrive, and to search once there |
+| `wg.blueprints.space_sites`, `space_chance` | 4, 0.25 | Most derelicts at once, and how often one is used while a world has a free site |
+| `wg.blueprints.guards` | true | Guards at Lost and Forgotten sites |
+| `wg.blueprints.public_signal`, `signal_minutes` | true, 10 | The sector announcement of a Forgotten hunt |
+| `wg.blueprints.artifact_shards` | 3 | Shards from opened artifacts for a ship or station in a round |
+
+With hunts off, technology that servers already know stays known. The guidebook pages still describe hunts then, and
+shards and Constructs that are lying about do nothing.
+
+## Hunts
+
+- A hunt and the wait after it are kept on the research server (`WGBlueprintServerComponent`), so every console on it shows
+  the same. A grid runs one hunt at a time, and the wait is kept on the grid too, so a second or rebuilt server gains
+  nothing. Taking the server apart ends its hunt.
+- Whoever paid, the crew of the ship it was paid for aboard (`WGDockLockSystem.IsCrew`) and anyone with access set on the
+  console may abandon it. Others see it.
+- A console spends the points of a server aboard the same bought ship. Anywhere else it needs access set, because a shared
+  server's points belong to more than one crew.
+- When a hunt ends, shards at the site go, and carried ones or ones taken off the site stay. The fee isn't paid back.
+- If the world or derelict is lost with shards still there, their part of the fee goes back: points to the server, thalers
+  to the character that paid. A refund waits while its player is away or the bank is busy.
+- Ten minutes into a Forgotten hunt the sector is told the site and world, or the position to the nearest kilometre. Until
+  then only the hunters know: no signal is revealed, and the waypoint is on their ship alone.
+- Requests, ends, shards picked up, decoding and unlocks are logged under `LogType.WGBlueprints`.
+
+## Sites
+
+- On worlds a hunt takes any site expeditions use, a camp or a wreck (`WGPlanetPoiSite.Hideout`) that nothing else holds.
+  Every world has at least three camps, so each tier has sites in any round with worlds. Cities, depots, operations and
+  pocket worlds are left alone. `BlueprintClaim` keeps expeditions and contracts off the site.
+- Once a crew has been at a site it counts as cleared for 45 minutes, for expeditions and hunts alike.
+- Shards go in the site's own crates and lockers, then on decks and covered floor. The crates are marked when the world has
+  formed (`WGBlueprintHidingPlaceComponent`), so none that a player brings is used. Locked ones and graves are left out.
+- A hunt holds the ground chunks under its site (`BiomeSystem.WgHoldArea`), so no rock is laid over a shard. Contracts and
+  expeditions leave those chunks held when they let go of their own, and hunts do the same for them.
+- Derelicts are encounters (`derelicts.yml`) that only hunts start. The hull is built when somebody comes near and holds
+  squatters. After the hunt it goes once it has been left alone for five minutes: nobody aboard, dead or alive, nothing
+  docked, no crane at work and no player within 1.5 km.
+
+## Decoding arrays
+
+The search map in the hunt bar cuts the site into 16 squares. Each powered array linked to the server rules out three
+squares that no shard was hidden in, up to twelve, and cuts a quarter off the decoding time that is left, down to 40%.
+Research data farms count as arrays. The decoding array itself (`WGDecodingArray`) draws 5 kW, and every server knows its
+board while hunts are on.
 
 ## Technologies and relics
 
-- Every tier-1 technology of a server's disciplines is free when the server map-initialises
-  (`ResearchSystem.WGGrantBasicTechnologies`).
-- Every other technology is hunt-only (`SharedResearchSystem.WGIsHuntOnly`). `techweb.yml` gives each one a pattern: tier 2
-  is Recovered, tier 3 is Lost below a cost of 40,000 and Forgotten from there up. Rerun
-  `python Tools/_WG/Blueprints/gen_techweb_patterns.py` after a change to the techweb. `WGBlueprintTest` fails while a
-  technology has no pattern.
-- A technology's pattern is only listed on servers that have one of its disciplines, so a faction's nodes are hunted from
-  that faction's servers.
-- The 46 relics are existing items picked because little else in the game hands them out. They print at the protolathe under
-  Patterns. Antagonist kit, admin items, hull-breaching bombs and infinite ship ammo were left out on purpose. A few can
-  be had another way too, such as thermal glasses from an EngiVend.
-- Technology disks and printed blueprints found as loot still teach their recipes.
-
-## Research points and decoding arrays
-
-Points only pay locate fees. Data farms and other `ResearchPointSource` machines earn none
-(`ResearchSystem.WGPassivePoints` is off). Artifacts, anomaly vessels, xenobiology bounties, xeno hearts and samples, and
-research disks still pay.
-
-Research data farms are decoding arrays now. Each powered one linked to the server cuts a quarter off the decoding time
-that is left, down to 40% (`WGBlueprintDecode.Scale`).
+- Every tier-1 technology of a server's disciplines is free (`ResearchSystem.WGGrantBasicTechnologies`), also on servers of
+  saved ships, and can't be stolen.
+- `techweb.yml` gives every other technology a pattern: tier 2 is Recovered, tier 3 is Lost below a cost of 40,000 and
+  Forgotten from there up. No technology is an easier hunt than its prerequisites; the generator raises it. Super Parts is
+  lowered by hand. Rerun `python Tools/_WG/Blueprints/gen_techweb_patterns.py` after a change to the techweb.
+- The 31 relics are items nothing else hands out. The rules are at the top of `patterns.yml` and in the design doc.
+- What a relic pattern prints is marked with everything in it (`WGRelicPrintComponent`), says so on examine, and is refused
+  by safety deposit boxes and by the items a character keeps between rounds.
+- An artifact opened to its last node gives up a shard its grid's server lacks, 15% of the time a Lost one and never a
+  Forgotten one (`WGBlueprintArtifactSystem`).
 
 ## Limits
 
-- Nothing carries over to the next round. Safety deposit boxes refuse shards and Constructs. They take many of the
-  printed relics, by the box's usual rules.
-- Rollback: nothing new is saved. A fee paid from the bank goes through the bank ledger, and a relic kept in a deposit box
-  goes back with the box.
+- Rollback: nothing new is saved. A fee and its refund go through the bank ledger.
 - A shard spawned by an admin holds no pattern. Set `Pattern` on its `WGBlueprintShard` component, or take one from a hunt.
-- Not built yet: sites in Lattice space, shards on guards or in beasts, sanctioned hunts and unlawful shards, the decoding
-  minigame, the Archaeolathe and its market, unknown patterns, the Tier III signal and the new-feature catalogue. The build
-  steps are at the top of `Docs/_WG/Blueprints/DESIGN.md`.
-
-## Testing it
-
-The module has no commands and no cvars of its own. Worlds have to exist (`wg.planet_networks`, on in development builds).
-
-- `WGBlueprintTest` plays a hunt from request to unlock. `WGBlueprintHuntTest` covers held ground, shard placement, site
-  choice, access and the fee.
-- In a dev client: spawn `ResearchAndDevelopmentServer` and `ComputerResearchAndDevelopment` on one powered grid. Give the
-  server points with a `ResearchDisk65000`. Locate a Tier I relic, read the world and site off the hunt bar and go there
-  with `wgplanet tp`.
-- `NextHunt`, `Fees` and `DecodeTimes` on the console's `WGBlueprintLocator` component can be changed to skip the waiting.
-
-Entry points: `WGBlueprintSystem` (window state, decoding, unlocking) and `WGBlueprintSystem.Hunts` (site choice, shard
-placement, a hunt's end). Patterns are `wgBlueprintPattern` prototypes in `Resources/Prototypes/_WG/Blueprints`. The
-guidebook's Science, Pattern Hunting and Technologies pages are in `Resources/ServerInfo/_WG/Blueprints`.
+- Later steps are listed at the top of `Docs/_WG/Blueprints/DESIGN.md`.
 
 <!-- WOLFGATE-GENERATED START -->
 <!-- Generated by python Tools/_WG/Ci/modules.py --write. Don't edit by hand. -->
@@ -98,30 +112,49 @@ guidebook's Science, Pattern Hunting and Technologies pages are in `Resources/Se
 
 ### Server
 
+- [`Content.Server/_WG/Blueprints/PersistentProfileSystem.Blueprints.cs`](PersistentProfileSystem.Blueprints.cs)
 - [`Content.Server/_WG/Blueprints/ResearchSystem.Blueprints.cs`](ResearchSystem.Blueprints.cs)
+- [`Content.Server/_WG/Blueprints/WGBlueprintArtifactSystem.cs`](WGBlueprintArtifactSystem.cs)
+- [`Content.Server/_WG/Blueprints/WGBlueprintServerComponent.cs`](WGBlueprintServerComponent.cs)
 - [`Content.Server/_WG/Blueprints/WGBlueprintSystem.cs`](WGBlueprintSystem.cs)
 - [`Content.Server/_WG/Blueprints/WGBlueprintSystem.Hunts.cs`](WGBlueprintSystem.Hunts.cs)
+- [`Content.Server/_WG/Blueprints/WGBlueprintSystem.Mode.cs`](WGBlueprintSystem.Mode.cs)
+- [`Content.Server/_WG/Blueprints/WGBlueprintSystem.Money.cs`](WGBlueprintSystem.Money.cs)
+- [`Content.Server/_WG/Blueprints/WGBlueprintSystem.Search.cs`](WGBlueprintSystem.Search.cs)
+- [`Content.Server/_WG/Blueprints/WGBlueprintSystem.Sites.cs`](WGBlueprintSystem.Sites.cs)
+- [`Content.Server/_WG/Blueprints/WGBlueprintSystem.Space.cs`](WGBlueprintSystem.Space.cs)
+- [`Content.Server/_WG/Blueprints/WGRelicPrintMarkSystem.cs`](WGRelicPrintMarkSystem.cs)
 
 ### Shared
 
 - [`Content.Shared/_WG/Blueprints/SharedResearchSystem.Blueprints.cs`](../../../Content.Shared/_WG/Blueprints/SharedResearchSystem.Blueprints.cs)
 - [`Content.Shared/_WG/Blueprints/WGBlueprintComponents.cs`](../../../Content.Shared/_WG/Blueprints/WGBlueprintComponents.cs)
+- [`Content.Shared/_WG/Blueprints/WGBlueprintConsoleSystem.cs`](../../../Content.Shared/_WG/Blueprints/WGBlueprintConsoleSystem.cs)
+- [`Content.Shared/_WG/Blueprints/WGBlueprintCVars.cs`](../../../Content.Shared/_WG/Blueprints/WGBlueprintCVars.cs)
 - [`Content.Shared/_WG/Blueprints/WGBlueprintLocatorUi.cs`](../../../Content.Shared/_WG/Blueprints/WGBlueprintLocatorUi.cs)
 - [`Content.Shared/_WG/Blueprints/WGBlueprintPatternPrototype.cs`](../../../Content.Shared/_WG/Blueprints/WGBlueprintPatternPrototype.cs)
+- [`Content.Shared/_WG/Blueprints/WGBlueprintRules.cs`](../../../Content.Shared/_WG/Blueprints/WGBlueprintRules.cs)
+- [`Content.Shared/_WG/Blueprints/WGRelicPrintSystem.cs`](../../../Content.Shared/_WG/Blueprints/WGRelicPrintSystem.cs)
 
 ### Client
 
+- [`Content.Client/_WG/Blueprints/FancyResearchConsoleItem.Blueprints.cs`](../../../Content.Client/_WG/Blueprints/FancyResearchConsoleItem.Blueprints.cs)
 - [`Content.Client/_WG/Blueprints/WGBlueprintLocatorBoundUserInterface.cs`](../../../Content.Client/_WG/Blueprints/WGBlueprintLocatorBoundUserInterface.cs)
 - [`Content.Client/_WG/Blueprints/WGBlueprintLocatorWindow.xaml`](../../../Content.Client/_WG/Blueprints/WGBlueprintLocatorWindow.xaml)
 - [`Content.Client/_WG/Blueprints/WGBlueprintLocatorWindow.xaml.cs`](../../../Content.Client/_WG/Blueprints/WGBlueprintLocatorWindow.xaml.cs)
+- [`Content.Client/_WG/Blueprints/WGBlueprintSearchMap.cs`](../../../Content.Client/_WG/Blueprints/WGBlueprintSearchMap.cs)
 
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/Blueprints/WGBlueprintHuntTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Blueprints/WGBlueprintHuntTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Blueprints/WGBlueprintNumbersTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Blueprints/WGBlueprintNumbersTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Blueprints/WGBlueprintScene.cs`](../../../Content.IntegrationTests/Tests/_WG/Blueprints/WGBlueprintScene.cs)
 - [`Content.IntegrationTests/Tests/_WG/Blueprints/WGBlueprintTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Blueprints/WGBlueprintTest.cs)
 
 ### Prototypes
 
+- [`Resources/Prototypes/_WG/Blueprints/arrays.yml`](../../../Resources/Prototypes/_WG/Blueprints/arrays.yml)
+- [`Resources/Prototypes/_WG/Blueprints/derelicts.yml`](../../../Resources/Prototypes/_WG/Blueprints/derelicts.yml)
 - [`Resources/Prototypes/_WG/Blueprints/entities.yml`](../../../Resources/Prototypes/_WG/Blueprints/entities.yml)
 - [`Resources/Prototypes/_WG/Blueprints/guidebook.yml`](../../../Resources/Prototypes/_WG/Blueprints/guidebook.yml)
 - [`Resources/Prototypes/_WG/Blueprints/patterns.yml`](../../../Resources/Prototypes/_WG/Blueprints/patterns.yml)
@@ -148,20 +181,27 @@ guidebook's Science, Pattern Hunting and Technologies pages are in `Resources/Se
 ## Non-modular edits
 
 - [`Content.IntegrationTests/Tests/ResearchTest.cs`](../../../Content.IntegrationTests/Tests/ResearchTest.cs): a recovered blueprint pattern unlocks its recipes too
-- [`Content.Server/Research/Systems/ResearchSystem.PointSource.cs`](../../Research/Systems/ResearchSystem.PointSource.cs): no passive points; science earns them actively to fund hunts
-- [`Content.Server/Research/Systems/ResearchSystem.Server.cs`](../../Research/Systems/ResearchSystem.Server.cs): tier-1 technology is free on every server
+- [`Content.Server/_Mono/Persistence/PersistentProfileSystem.Items.cs`](../../_Mono/Persistence/PersistentProfileSystem.Items.cs): what a relic pattern prints lasts one round
+- [`Content.Server/Research/Systems/ResearchStealerSystem.cs`](../../Research/Systems/ResearchStealerSystem.cs): what every server starts with can't be had again, so it can't be stolen
+- [`Content.Server/Research/Systems/ResearchSystem.Client.cs`](../../Research/Systems/ResearchSystem.Client.cs): a forged message linked to any server in the sector
+- [`Content.Server/Research/Systems/ResearchSystem.Console.cs`](../../Research/Systems/ResearchSystem.Console.cs): the points window can't open while hunts are on
+- [`Content.Server/Research/Systems/ResearchSystem.PointSource.cs`](../../Research/Systems/ResearchSystem.PointSource.cs): no passive points while hunts are on; science earns them actively
+- [`Content.Server/Research/Systems/ResearchSystem.Server.cs`](../../Research/Systems/ResearchSystem.Server.cs): tier-1 technology is free on every server while hunts are on
+- [`Content.Shared.Database/LogType.cs`](../../../Content.Shared.Database/LogType.cs): pattern hunts, from the request to the unlock
 - [`Content.Shared/Research/Systems/SharedResearchSystem.cs`](../../../Content.Shared/Research/Systems/SharedResearchSystem.cs)
   - technology past tier 1 is recovered by hunting, not points
-  - technology is recovered by hunts, not bought
+  - the line below names the kind of hunt, which is not this number
+  - how it is recovered while hunts are on, else its cost
 - [`Resources/Prototypes/Entities/Structures/Machines/Computers/computers.yml`](../../../Resources/Prototypes/Entities/Structures/Machines/Computers/computers.yml)
-  - the console opens the Codex window; points research is gone
-  - the Codex window replaces the points research window
+  - the console opens the Codex window; WGBlueprintConsoleSystem puts the old key back with hunts off
   - the Codex window
+  - what the console does now
   - hunts lost patterns and decodes their shards
 - [`Resources/Prototypes/Entities/Structures/Machines/lathe.yml`](../../../Resources/Prototypes/Entities/Structures/Machines/lathe.yml): recovered pattern recipes
 - [`Resources/Prototypes/Guidebook/science.yml`](../../../Resources/Prototypes/Guidebook/science.yml)
   - science is pattern hunting now
   - how a hunt works, step by step
   - technology is hunted, not bought
+- [`Resources/Prototypes/Recipes/Lathes/Packs/science.yml`](../../../Resources/Prototypes/Recipes/Lathes/Packs/science.yml): known to every server while hunts are on
 
 <!-- WOLFGATE-GENERATED END -->
