@@ -7,6 +7,10 @@ chat by typing a number or picking one from the public directory, and gets a PDA
 notifications or that chat are muted. The directory lists every card whose holder ticks "List my number" on it (on by
 default), and every open directory refreshes when someone ticks or unticks it. Every message is in the admin log.
 
+**Alert.** Along with the ringtone, which everyone near hears alike, a message plays a sound to the player carrying the PDA
+(`NanoChatAlertEvent`, `NanoChatAlertSystem`). It follows the same mutes, and the Audio options set how loud it is
+(`wg.nanochat.alert_volume`, half by default; 0 plays nothing).
+
 **Numbers stay with the character.** A character's first spawn claims a free number, saved in
 `wolfgate_nano_chat_number` (`ServerDbBase.NanoChat.cs`); every later spawn puts it on that character's ID card, so
 contacts keep working from round to round. Cards that belong to no character get a random number no character owns.
