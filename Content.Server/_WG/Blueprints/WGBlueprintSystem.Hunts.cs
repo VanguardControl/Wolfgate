@@ -1,63 +1,85 @@
 using System.Linq;
-using Content.Server._WG.PlanetPois;
-using Content.Server.Parallax;
-using Content.Server.Storage.Components;
-using Content.Shared._WG.BankLedger;
+using Content.Server._WG.DockLock;
+using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._WG.Blueprints;
-using Content.Shared._WG.Planets;
-using Content.Shared.Access.Components;
+using Content.Shared.Chat;
 using Content.Shared.Database;
-using Content.Shared.Light.Components;
-using Content.Shared.Mobs.Components;
-using Content.Shared.Parallax.Biomes;
-using Content.Shared.Physics;
 using Content.Shared.Popups;
-using Content.Shared.Salvage;
-using Robust.Shared.Map.Components;
+using Content.Shared.Research.Components;
+using Robust.Server.Player;
+using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
-using Robust.Shared.Random;
 
 namespace Content.Server._WG.Blueprints;
 
+/// <summary>Requests, and a hunt's life from the fee to its end. One hunt runs for a research server, and one aboard a grid.</summary>
 public sealed partial class WGBlueprintSystem
 {
-    public static readonly EntProtoId ShardProto = "WGBlueprintShard";
+    [Dependency] private IPlayerManager _players = default!;
+    [Dependency] private WGDockLockSystem _dockLock = default!;
+
+    /// <summary>How long before a hunt's time is up its crew is told.</summary>
+    private static readonly TimeSpan WarnBefore = TimeSpan.FromMinutes(5);
+
+    #region Requests
 
     private void OnLocate(Entity<WGBlueprintLocatorComponent> ent, ref WGBlueprintLocateMessage args)
     {
         var user = args.Actor;
-        if (!HasAccess(ent, user))
+        if (HasAccessSet(ent, out _) && !_access.IsAllowed(user, ent))
+        {
+            Refuse(ent, user, "research-console-no-access-popup");
             return;
+        }
 
-        if (TryLocate(ent, user, args.Patterns, out var error))
-            return;
-
-        _popup.PopupEntity(Loc.GetString(error), ent, user, PopupType.MediumCaution);
+        if (!TryLocate(ent, user, args.Patterns, out var error))
+            Refuse(ent, user, error, args.Patterns);
     }
 
-    /// <summary>Whether the user may spend the server's points here; a console with no access set lets anyone.</summary>
-    private bool HasAccess(EntityUid console, EntityUid user)
+    /// <summary>Tells the user why, in their window and over the console.</summary>
+    private void Refuse(Entity<WGBlueprintLocatorComponent> ent, EntityUid user, string error, List<string>? ids = null)
     {
-        if (!TryComp<AccessReaderComponent>(console, out var access) || _access.IsAllowed(user, console, access))
-            return true;
+        var tier = 1;
+        if (ids?.FirstOrDefault() is { } first && _proto.TryIndex<WGBlueprintPatternPrototype>(first, out var pattern))
+            tier = pattern.Tier;
 
-        _popup.PopupEntity(Loc.GetString("research-console-no-access-popup"), console, user, PopupType.MediumCaution);
-        return false;
+        var wait = TryGetDatabase(ent, out var server, out _) ? NextHunt(server) - _timing.CurTime : TimeSpan.Zero;
+        var text = Loc.GetString(error, ("tier", tier), ("max", ent.Comp.MaxPatterns),
+            ("minutes", Math.Max(1, (int) Math.Ceiling(wait.TotalMinutes))), ("recovery", (int) SalvageRecovery.TotalMinutes));
+        _ui.ServerSendUiMessage(ent.Owner, WGBlueprintLocatorUiKey.Key, new WGBlueprintRefusedMessage(text), user);
+        _popup.PopupEntity(text, ent, user, PopupType.MediumCaution);
     }
 
-    /// <summary>Validates a request, takes the fee, claims a site and hides the shards; error is a loc id.</summary>
+    /// <summary>When the server may hunt next; a rebuilt server, or a second one, waits as long as its ship has to.</summary>
+    private TimeSpan NextHunt(EntityUid server)
+    {
+        var next = CompOrNull<WGBlueprintServerComponent>(server)?.NextHunt ?? TimeSpan.Zero;
+        if (Transform(server).GridUid is { } grid && TryComp<WGBlueprintGridComponent>(grid, out var aboard) && aboard.NextHunt > next)
+            next = aboard.NextHunt;
+        return next;
+    }
+
+    /// <summary>The server on the same grid that has a hunt running, this one included.</summary>
+    private EntityUid? HuntingServer(EntityUid server)
+    {
+        var grid = Transform(server).GridUid;
+        var query = AllEntityQuery<WGBlueprintServerComponent, TransformComponent>();
+        while (query.MoveNext(out var uid, out var state, out var xform))
+        {
+            if (state.Hunt != null && (uid == server || grid != null && xform.GridUid == grid))
+                return uid;
+        }
+
+        return null;
+    }
+
+    /// <summary>Validates a request, finds a site, takes the fee and hides the shards; error is a loc id.</summary>
     public bool TryLocate(Entity<WGBlueprintLocatorComponent> ent, EntityUid user, List<string> ids, out string error)
     {
         error = string.Empty;
-        if (ent.Comp.Hunt != null)
+        if (!_research.WGHunting)
         {
-            error = "wg-blueprint-locator-busy";
-            return false;
-        }
-
-        if (_timing.CurTime < ent.Comp.NextHunt)
-        {
-            error = "wg-blueprint-locator-cooldown";
+            error = "wg-blueprint-locator-off";
             return false;
         }
 
@@ -67,9 +89,21 @@ public sealed partial class WGBlueprintSystem
             return false;
         }
 
-        if (!TryGetDatabase(ent, out _, out _))
+        if (!TryGetDatabase(ent, out var server, out _))
         {
             error = "wg-blueprint-locator-unlinked";
+            return false;
+        }
+
+        if (HuntingServer(server) is { } busy)
+        {
+            error = busy == server ? "wg-blueprint-locator-busy" : "wg-blueprint-locator-busy-aboard";
+            return false;
+        }
+
+        if (_timing.CurTime < NextHunt(server))
+        {
+            error = "wg-blueprint-locator-cooldown";
             return false;
         }
 
@@ -98,359 +132,280 @@ public sealed partial class WGBlueprintSystem
         }
 
         var tier = patterns[0].Tier;
-        if (!TryPickSite(tier, out var ground, out var index))
+        if (!TryPickSite(server, tier, out var place, out error))
+            return false;
+
+        var hunt = new WGBlueprintHunt
         {
+            Tier = tier,
+            Patterns = patterns.Select(p => new ProtoId<WGBlueprintPatternPrototype>(p.ID)).ToList(),
+            Ship = Transform(ent).GridUid,
+            ArriveBy = _timing.CurTime + TimeSpan.FromMinutes(_cfg.GetCVar(WGBlueprintCVars.ArriveMinutes)),
+        };
+
+        if (!TryPay(ent, server, user, hunt))
+        {
+            error = "wg-blueprint-locator-no-funds";
+            return false;
+        }
+
+        var state = EnsureComp<WGBlueprintServerComponent>(server);
+        state.Hunt = hunt;
+        if (!Claim(server, hunt, place, patterns))
+        {
+            // Another system took the place, or the derelict could not be put there.
+            state.Hunt = null;
+            Refund(server, hunt, 1f);
             error = "wg-blueprint-locator-no-site";
             return false;
         }
 
-        var fee = ByTier(ent.Comp.Fees, tier);
-        var fromPoints = 0;
-        if (_research.TryGetClientServer(ent, out var serverUid, out var server))
-            fromPoints = Math.Clamp(server.Points, 0, fee);
+        state.Outcome = null;
+        if (tier >= 3 && _cfg.GetCVar(WGBlueprintCVars.PublicSignal))
+            hunt.SignalAt = _timing.CurTime + TimeSpan.FromMinutes(_cfg.GetCVar(WGBlueprintCVars.SignalMinutes));
 
-        if (fee > fromPoints)
-        {
-            using var ledgerReason = _ledger.Reason(WGBankLedgerKind.Purchase, Loc.GetString("wg-blueprint-ledger-note"));
-            if (!_bank.TryBankWithdraw(user, fee - fromPoints))
-            {
-                error = "wg-blueprint-locator-no-funds";
-                return false;
-            }
-        }
-
-        if (fromPoints > 0)
-            _research.ModifyServerPoints(serverUid!.Value, -fromPoints, server);
-
-        var site = Comp<WGPlanetPoiComponent>(ground).Sites[index];
-        var hunt = new WGBlueprintHunt
-        {
-            Ground = ground,
-            SiteIndex = index,
-            Tier = tier,
-            Patterns = patterns.Select(p => new ProtoId<WGBlueprintPatternPrototype>(p.ID)).ToList(),
-        };
-
-        site.BlueprintClaim = ent;
-        ent.Comp.Hunt = hunt;
-        PlaceShards(ent, hunt, site, patterns);
-
-        if (TryComp<WGPoiSignalComponent>(site.Signal, out var signal) && !signal.Revealed)
-            _pois.Reveal((site.Signal, signal), null);
-
-        _popup.PopupEntity(Loc.GetString("wg-blueprint-locator-started",
-            ("site", Loc.GetString(site.Name)), ("world", Name(ground))), ent, user);
-        _adminLog.Add(LogType.Action, LogImpact.Low,
-            $"{ToPrettyString(user):player} started a tier {tier} blueprint hunt at {ToPrettyString(ent)} for {string.Join(", ", hunt.Patterns)}");
-        UpdateUi(ent);
+        MarkWaypoint(hunt);
+        _popup.PopupEntity(Loc.GetString("wg-blueprint-locator-started", ("site", hunt.Site), ("world", hunt.World)), ent, user);
+        _adminLog.Add(LogType.WGBlueprints, LogImpact.Medium,
+            $"{ToPrettyString(user):player} started a tier {tier} pattern hunt at {ToPrettyString(ent)} for server {ToPrettyString(server)}: {string.Join(", ", hunt.Patterns)}. Site: {hunt.Site} ({hunt.World}) at {hunt.Position}. Fee: {hunt.FromPoints} points and {hunt.FromBank} from their bank");
+        UpdateConsoles(server);
         return true;
-    }
-
-    /// <summary>
-    /// Picks a free planet site whose rating suits the tier, among those expeditions use: no city, depot, camp, wreck,
-    /// operation or cleared site, and none in a pocket.
-    /// </summary>
-    private bool TryPickSite(int tier, out EntityUid ground, out int index)
-    {
-        var free = new List<(EntityUid Ground, int Index)>();
-        var query = EntityQueryEnumerator<WGPlanetPoiComponent, MapGridComponent>();
-        while (query.MoveNext(out var uid, out var record, out _))
-        {
-            if (!record.NetworkReady || IsPocketWorld(uid))
-                continue;
-
-            for (var i = 0; i < record.Sites.Count; i++)
-            {
-                var site = record.Sites[i];
-                _salvage.WgRecoverSite(site);
-                if (site is { Expeditions: true, City: false, Cleared: false, BlueprintClaim: null, ExpeditionClaim: null, ContractClaim: null }
-                    && TierOf(site.Difficulty) == tier)
-                    free.Add((uid, i));
-            }
-        }
-
-        ground = default;
-        index = -1;
-        if (free.Count == 0)
-            return false;
-
-        (ground, index) = _random.Pick(free);
-        return true;
-    }
-
-    /// <summary>
-    /// Whether a ground is a pocket world's (Rests), built mid-round for the first ship through its rift. Most crews can't
-    /// reach one, so no hunt is sent there.
-    /// </summary>
-    private bool IsPocketWorld(EntityUid ground)
-    {
-        return _contracts.GroundWorld(ground) is { } world
-            && _proto.TryIndex<WGPlanetSurfacePrototype>(world, out var surface)
-            && !surface.BuildAtRoundStart;
-    }
-
-    /// <summary>A per-tier value, the last one standing in for higher tiers; default when the list is empty.</summary>
-    public static T ByTier<T>(T[] values, int tier) where T : struct
-    {
-        return values.Length == 0 ? default : values[Math.Clamp(tier - 1, 0, values.Length - 1)];
-    }
-
-    /// <summary>The hunt tier a site's rating belongs to.</summary>
-    public static int TierOf(DifficultyRating rating)
-    {
-        return rating switch
-        {
-            DifficultyRating.Extreme => 3,
-            DifficultyRating.Hazardous => 2,
-            _ => 1,
-        };
-    }
-
-    /// <summary>One shard a pattern: inside the site's crates and lockers first, then on its open floor.</summary>
-    private void PlaceShards(Entity<WGBlueprintLocatorComponent> ent, WGBlueprintHunt hunt, WGPlanetPoiSite site, List<WGBlueprintPatternPrototype> patterns)
-    {
-        if (!TryComp<MapGridComponent>(hunt.Ground, out var grid))
-            return;
-
-        // With nobody near, the site's terrain may be put away, and its rocks laid again later over whatever lies there.
-        // Held, it stands before a shard is placed and stays until the site is given back.
-        if (TryComp<BiomeComponent>(hunt.Ground, out var biome))
-            hunt.HeldChunks = _biome.WgHoldArea((hunt.Ground, biome, grid), site.Bounds);
-
-        bool InSite(Vector2i tile) => tile.X >= site.Bounds.Left && tile.X < site.Bounds.Right
-            && tile.Y >= site.Bounds.Bottom && tile.Y < site.Bounds.Top;
-
-        var storages = new List<EntityUid>();
-        // A site nobody is near sleeps with all it holds (Dormancy), so its crates are paused.
-        var query = AllEntityQuery<EntityStorageComponent, TransformComponent>();
-        while (query.MoveNext(out var uid, out _, out var xform))
-        {
-            if (xform.ParentUid == hunt.Ground && !HasComp<MobStateComponent>(uid)
-                && InSite(_map.LocalToTile(hunt.Ground, grid, xform.Coordinates)))
-                storages.Add(uid);
-        }
-
-        var floor = SiteFloor((hunt.Ground, grid), site, patterns.Count - storages.Count);
-        _random.Shuffle(storages);
-
-        var nextStorage = 0;
-        var nextFloor = 0;
-        foreach (var pattern in patterns)
-        {
-            EntityUid shard;
-            if (nextStorage < storages.Count)
-            {
-                var storage = storages[nextStorage++];
-                shard = SpawnFor(ShardProto, pattern, Transform(storage).Coordinates, "wg-blueprint-shard-name");
-                _entityStorage.Insert(shard, storage);
-            }
-            else if (nextFloor < floor.Count)
-            {
-                shard = SpawnFor(ShardProto, pattern, _map.GridTileToLocal(hunt.Ground, grid, floor[nextFloor++]), "wg-blueprint-shard-name");
-            }
-            else
-            {
-                // A site with no free floor: the shard lies at its middle.
-                var centre = new Vector2i((site.Bounds.Left + site.Bounds.Right) / 2, (site.Bounds.Bottom + site.Bounds.Top) / 2);
-                shard = SpawnFor(ShardProto, pattern, _map.GridTileToLocal(hunt.Ground, grid, centre), "wg-blueprint-shard-name");
-            }
-
-            Comp<WGBlueprintShardComponent>(shard).Locator = ent;
-            hunt.Shards.Add(shard);
-        }
-    }
-
-    /// <summary>Free tiles of a site to lay shards on, in random order: covered floor first, so they lie in its buildings.</summary>
-    private List<Vector2i> SiteFloor(Entity<MapGridComponent> ground, WGPlanetPoiSite site, int count)
-    {
-        var covered = new List<Vector2i>();
-        var open = new List<Vector2i>();
-        if (count <= 0)
-            return covered;
-
-        TryComp<RoofComponent>(ground, out var roof);
-        TryComp<BiomeComponent>(ground, out var biome);
-        for (var x = site.Bounds.Left; x < site.Bounds.Right; x++)
-        for (var y = site.Bounds.Bottom; y < site.Bounds.Top; y++)
-        {
-            var tile = new Vector2i(x, y);
-            if (_map.GetTileRef(ground, ground.Comp, tile).Tile.IsEmpty
-                || _turf.IsTileBlocked(ground, tile, CollisionGroup.Impassable, ground.Comp))
-                continue;
-
-            if (roof != null && _roof.IsRooved((ground.Owner, ground.Comp, roof), tile))
-                covered.Add(tile);
-            else if (biome == null || !_biome.WgIsWater((ground.Owner, biome), tile))
-                open.Add(tile);
-        }
-
-        _random.Shuffle(covered);
-        _random.Shuffle(open);
-        covered.AddRange(open);
-        return covered;
-    }
-
-    private void OnShardShutdown(Entity<WGBlueprintShardComponent> ent, ref ComponentShutdown args)
-    {
-        if (ent.Comp.Locator is not { } locator || !TryComp<WGBlueprintLocatorComponent>(locator, out var comp)
-            || comp.Hunt is not { } hunt)
-            return;
-
-        hunt.Shards.Remove(ent);
-        if (hunt.Shards.Count == 0)
-            EndHunt((locator, comp));
-        else
-            UpdateUi((locator, comp));
     }
 
     private void OnAbandon(Entity<WGBlueprintLocatorComponent> ent, ref WGBlueprintAbandonMessage args)
     {
-        if (ent.Comp.Hunt == null || !HasAccess(ent, args.Actor))
+        var user = args.Actor;
+        if (!TryGetHunt(ent, out var server, out var hunt))
             return;
 
-        Abandon(ent);
-        _popup.PopupEntity(Loc.GetString("wg-blueprint-locator-abandoned"), ent, args.Actor);
+        if (!MayAbandon(user, ent, hunt))
+        {
+            Refuse(ent, user, "wg-blueprint-locator-not-yours");
+            return;
+        }
+
+        Abandon(server, user);
+        _popup.PopupEntity(Loc.GetString("wg-blueprint-locator-abandoned"), ent, user);
+    }
+
+    /// <summary>Whether the user may end a hunt: whoever paid, their ship's crew, or somebody with the console's access.</summary>
+    public bool MayAbandon(EntityUid user, EntityUid console, WGBlueprintHunt hunt)
+    {
+        return IsHunter(user, hunt) || HasAccessSet(console, out _) && _access.IsAllowed(user, console);
+    }
+
+    /// <summary>
+    /// Whether a hunt is somebody's: they paid for it, or they are crew of the ship it was paid for aboard, as that ship's
+    /// docks tell its crew. A station has no crew of its own, so a hunt from there is only the payer's.
+    /// </summary>
+    public bool IsHunter(EntityUid user, WGBlueprintHunt hunt)
+    {
+        if (user == hunt.PayerBody || hunt.PayerUser is { } payer && CompOrNull<ActorComponent>(user)?.PlayerSession.UserId == payer)
+            return true;
+
+        return ShipOf(hunt) is { } ship && _dockLock.IsCrew(user, ship);
+    }
+
+    /// <summary>The hunters' ship, if the hunt was paid for aboard one that somebody owns.</summary>
+    private EntityUid? ShipOf(WGBlueprintHunt hunt)
+    {
+        return hunt.Ship is { } grid && !TerminatingOrDeleted(grid) && HasComp<ShuttleDeedComponent>(grid) ? grid : null;
+    }
+
+    #endregion
+
+    #region Running hunts
+
+    /// <summary>The hunt running on a console's server.</summary>
+    public bool TryGetHunt(EntityUid console, out Entity<WGBlueprintServerComponent> server, out WGBlueprintHunt hunt)
+    {
+        server = default;
+        hunt = default!;
+        if (!TryGetDatabase(console, out var uid, out _) || !TryComp<WGBlueprintServerComponent>(uid, out var state)
+            || state.Hunt is not { } running)
+            return false;
+
+        server = (uid, state);
+        hunt = running;
+        return true;
+    }
+
+    /// <summary>Goes over the running hunts: time limits, sites that are empty or gone, waypoints and public signals.</summary>
+    public void TendHunts()
+    {
+        var now = _timing.CurTime;
+        var running = new List<Entity<WGBlueprintServerComponent>>();
+        var query = AllEntityQuery<WGBlueprintServerComponent>();
+        while (query.MoveNext(out var uid, out var state))
+        {
+            if (state.Hunt != null)
+                running.Add((uid, state));
+        }
+
+        foreach (var server in running)
+        {
+            if (server.Comp.Hunt is not { } hunt)
+                continue;
+
+            if (SiteGone(hunt))
+            {
+                // Shards carried off before the site went are still worth a hunt.
+                if (hunt.Lost > 0 || hunt.Pending.Count > 0 || hunt.Shards.Count == 0)
+                {
+                    EndHunt(server, WGBlueprintHuntEnd.SiteLost);
+                    continue;
+                }
+            }
+            else if (hunt.Shards.Count == 0 && hunt.Pending.Count == 0)
+            {
+                EndHunt(server, WGBlueprintHuntEnd.Recovered);
+                continue;
+            }
+
+            FollowDerelict(hunt);
+            if (!hunt.SiteReleased && hunt.Pending.Count == 0)
+            {
+                var left = hunt.Shards.Count(shard => AtSite(hunt, shard));
+                hunt.Searched |= left < hunt.Patterns.Count;
+                if (left == 0)
+                    ReleaseSite(server, hunt);
+            }
+
+            if (hunt.EndsAt == null && !hunt.SiteReleased && CrewArrived(hunt))
+            {
+                hunt.EndsAt = now + TimeSpan.FromMinutes(_cfg.GetCVar(WGBlueprintCVars.SearchMinutes));
+                hunt.Warned = false;
+                Tell(hunt, Loc.GetString("wg-blueprint-hunt-arrived", ("site", hunt.Site), ("minutes", (int) _cfg.GetCVar(WGBlueprintCVars.SearchMinutes))));
+                UpdateConsoles(server);
+            }
+
+            // Once no shard is left at the site there is nothing to be late for: the crew only has to decode what it has.
+            if (!hunt.SiteReleased)
+            {
+                var until = hunt.EndsAt ?? hunt.ArriveBy;
+                if (now >= until)
+                {
+                    EndHunt(server, hunt.EndsAt == null ? WGBlueprintHuntEnd.NeverArrived : WGBlueprintHuntEnd.OutOfTime);
+                    continue;
+                }
+
+                if (!hunt.Warned && until - now <= WarnBefore)
+                {
+                    hunt.Warned = true;
+                    Tell(hunt, Loc.GetString(hunt.EndsAt == null ? "wg-blueprint-hunt-warn-arrive" : "wg-blueprint-hunt-warn-end",
+                        ("site", hunt.Site), ("minutes", (int) WarnBefore.TotalMinutes)));
+                }
+            }
+
+            SendSignal(server, hunt);
+            MarkWaypoint(hunt);
+        }
+    }
+
+    /// <summary>A line on the radio of the hunters' ship and to whoever paid.</summary>
+    private void Tell(WGBlueprintHunt hunt, string text)
+    {
+        var filter = Filter.Empty();
+        var source = hunt.PayerBody;
+        if (ShipOf(hunt) is { } ship)
+        {
+            filter.AddInGrid(ship, EntityManager);
+            source = ship;
+        }
+
+        if (hunt.PayerUser is { } payer && _players.TryGetSessionById(payer, out var session))
+            filter.AddPlayer(session);
+
+        if (!TerminatingOrDeleted(source))
+            _chat.ChatMessageToManyFiltered(filter, ChatChannel.Radio, text, text, source, false, true, null);
+    }
+
+    private void OnShardShutdown(Entity<WGBlueprintShardComponent> ent, ref ComponentShutdown args)
+    {
+        if (ent.Comp.Server is not { } uid || !TryComp<WGBlueprintServerComponent>(uid, out var state) || state.Hunt is not { } hunt)
+            return;
+
+        hunt.Shards.Remove(ent);
+        // It went with its world or derelict; the next look at the hunt settles what that means.
+        if (SiteGone(hunt))
+        {
+            hunt.Lost++;
+            return;
+        }
+
+        hunt.Searched = true;
+        if (hunt.Shards.Count == 0 && hunt.Pending.Count == 0)
+            EndHunt((uid, state), WGBlueprintHuntEnd.Recovered);
+        else
+            UpdateConsoles(uid);
     }
 
     /// <summary>
     /// Ends the hunt early: shards lying at the site go. Shards someone carries, and shards taken off the site, stay.
     /// </summary>
-    public void Abandon(Entity<WGBlueprintLocatorComponent> ent)
+    public void Abandon(EntityUid server, EntityUid? user = null)
     {
-        if (ent.Comp.Hunt is not { } hunt)
-            return;
-
-        DropShards(hunt);
-        EndHunt(ent);
+        if (TryComp<WGBlueprintServerComponent>(server, out var state))
+            EndHunt((server, state), WGBlueprintHuntEnd.Abandoned, user);
     }
 
-    /// <summary>Lets go of a hunt's shards: those lying at the site are removed, the rest stay where they are.</summary>
-    private void DropShards(WGBlueprintHunt hunt)
+    /// <summary>Lets go of a hunt's shards: those lying at the site are removed, the rest stay where they are unless all go.</summary>
+    private void DropShards(WGBlueprintHunt hunt, bool all)
     {
         foreach (var uid in hunt.Shards.ToList())
         {
             if (!TryComp<WGBlueprintShardComponent>(uid, out var shard))
                 continue;
 
-            shard.Locator = null;
-            if (!TerminatingOrDeleted(uid) && AtSite(hunt, uid) && !IsCarried(uid))
+            shard.Server = null;
+            if (!TerminatingOrDeleted(uid) && (all || AtSite(hunt, uid) && !IsCarried(uid)))
                 QueueDel(uid);
         }
 
         hunt.Shards.Clear();
+        hunt.Pending.Clear();
     }
 
-    /// <summary>Whether the shard is inside the hunt's site, carried or not.</summary>
-    public bool AtSite(WGBlueprintHunt hunt, EntityUid uid)
+    /// <summary>Ends a server's hunt: its site is given back, the fee too if the site was lost, and the wait starts.</summary>
+    private void EndHunt(Entity<WGBlueprintServerComponent> server, WGBlueprintHuntEnd reason, EntityUid? user = null)
     {
-        if (!TryComp<WGPlanetPoiComponent>(hunt.Ground, out var record) || hunt.SiteIndex >= record.Sites.Count
-            || !TryComp<MapGridComponent>(hunt.Ground, out var grid))
-            return false;
-
-        var coords = _transform.GetMoverCoordinates(uid);
-        if (_transform.GetGrid(coords) != hunt.Ground)
-            return false;
-
-        var tile = _map.LocalToTile(hunt.Ground, grid, coords);
-        return record.Sites[hunt.SiteIndex].Bounds.Contains(tile);
-    }
-
-    /// <summary>
-    /// Frees the site of a hunt that has no shard left in it, so a crew holding its shards undecoded doesn't keep the
-    /// site from expeditions and contracts; the hunt itself runs on until the shards are used or it is abandoned.
-    /// </summary>
-    public void ReleaseEmptySites()
-    {
-        var query = EntityQueryEnumerator<WGBlueprintLocatorComponent>();
-        while (query.MoveNext(out var uid, out var comp))
-        {
-            if (comp.Hunt is not { } hunt)
-                continue;
-
-            if (hunt.Shards.Count == 0)
-            {
-                EndHunt((uid, comp));
-                continue;
-            }
-
-            if (!hunt.SiteReleased && !hunt.Shards.Any(shard => AtSite(hunt, shard)))
-                ReleaseSite(uid, hunt);
-        }
-    }
-
-    private bool IsCarried(EntityUid uid)
-    {
-        var current = uid;
-        while (_container.TryGetContainingContainer(current, out var container))
-        {
-            if (HasComp<MobStateComponent>(container.Owner))
-                return true;
-
-            current = container.Owner;
-        }
-
-        return false;
-    }
-
-    /// <summary>
-    /// Gives a hunt's site back: its claim goes, and its ground may unload again but for chunks another hunt, a contract or
-    /// an expedition still holds.
-    /// </summary>
-    private void ReleaseSite(EntityUid locator, WGBlueprintHunt hunt)
-    {
-        hunt.SiteReleased = true;
-
-        // Emptied first, so the hunt's own chunks don't count as still held.
-        var held = hunt.HeldChunks;
-        hunt.HeldChunks = new List<Vector2i>();
-        if (held.Count > 0)
-        {
-            var shared = HeldChunksOn(hunt.Ground)
-                .Concat(_contracts.HeldChunksOn(hunt.Ground))
-                .Concat(_salvage.WgHeldChunksOn(hunt.Ground))
-                .ToHashSet();
-            _biome.WgReleaseChunks(hunt.Ground, held.Where(chunk => !shared.Contains(chunk)));
-        }
-
-        if (TryComp<WGPlanetPoiComponent>(hunt.Ground, out var record) && hunt.SiteIndex < record.Sites.Count
-            && record.Sites[hunt.SiteIndex].BlueprintClaim == locator)
-            record.Sites[hunt.SiteIndex].BlueprintClaim = null;
-    }
-
-    /// <summary>Ground chunks the running hunts hold on a ground.</summary>
-    public IEnumerable<Vector2i> HeldChunksOn(EntityUid ground)
-    {
-        var query = AllEntityQuery<WGBlueprintLocatorComponent>();
-        while (query.MoveNext(out var comp))
-        {
-            if (comp.Hunt is not { } hunt || hunt.Ground != ground)
-                continue;
-
-            foreach (var chunk in hunt.HeldChunks)
-                yield return chunk;
-        }
-    }
-
-    /// <summary>Releases the site and starts the cooldown.</summary>
-    private void EndHunt(Entity<WGBlueprintLocatorComponent> ent)
-    {
-        if (ent.Comp.Hunt is not { } hunt)
+        if (server.Comp.Hunt is not { } hunt)
             return;
 
-        ReleaseSite(ent, hunt);
-        ent.Comp.Hunt = null;
-        ent.Comp.NextHunt = _timing.CurTime + ent.Comp.Cooldown;
-        UpdateUi(ent);
+        server.Comp.Hunt = null;
+        var share = 0f;
+        if (reason == WGBlueprintHuntEnd.SiteLost)
+            share = (hunt.Lost + hunt.Pending.Count) / (float) Math.Max(1, hunt.Patterns.Count);
+        else if (reason == WGBlueprintHuntEnd.SwitchedOff)
+            share = (hunt.Shards.Count + hunt.Pending.Count) / (float) Math.Max(1, hunt.Patterns.Count);
+
+        DropShards(hunt, all: reason == WGBlueprintHuntEnd.SwitchedOff);
+        ReleaseSite(server, hunt);
+        DropWaypoint(hunt);
+        if (share > 0f)
+            Refund(server, hunt, share);
+
+        // Nobody waits for a hunt they couldn't finish.
+        var next = share > 0f ? TimeSpan.Zero : _timing.CurTime + TimeSpan.FromMinutes(_cfg.GetCVar(WGBlueprintCVars.WaitMinutes));
+        server.Comp.NextHunt = next;
+        if (Transform(server).GridUid is { } grid && !TerminatingOrDeleted(grid))
+            EnsureComp<WGBlueprintGridComponent>(grid).NextHunt = next;
+
+        server.Comp.Outcome = Loc.GetString("wg-blueprint-hunt-ended", ("reason", reason.ToString()), ("site", hunt.Site), ("refund", share > 0f ? 1 : 0));
+        if (reason is not (WGBlueprintHuntEnd.Recovered or WGBlueprintHuntEnd.Abandoned or WGBlueprintHuntEnd.ServerLost))
+            Tell(hunt, server.Comp.Outcome);
+
+        var by = user is { } uid ? $"{ToPrettyString(uid)}" : "nobody";
+        _adminLog.Add(LogType.WGBlueprints, reason == WGBlueprintHuntEnd.Abandoned ? LogImpact.Medium : LogImpact.Low,
+            $"The tier {hunt.Tier} pattern hunt of {hunt.PayerName} for server {ToPrettyString(server)} at {hunt.Site} ({hunt.World}) ended: {reason}, by {by}. Share of the fee given back: {share}");
+        UpdateConsoles(server);
     }
 
-    /// <summary>A console taken apart abandons its hunt, so rebuilding it can't leave shards behind at a released site.</summary>
-    private void OnLocatorShutdown(Entity<WGBlueprintLocatorComponent> ent, ref ComponentShutdown args)
+    /// <summary>A research server taken apart loses its hunt; its ship still has to wait for the next.</summary>
+    private void OnServerShutdown(Entity<WGBlueprintServerComponent> ent, ref ComponentShutdown args)
     {
-        if (ent.Comp.Hunt is not { } hunt)
-            return;
-
-        DropShards(hunt);
-        ReleaseSite(ent, hunt);
-        ent.Comp.Hunt = null;
+        EndHunt(ent, WGBlueprintHuntEnd.ServerLost);
     }
+
+    #endregion
 }

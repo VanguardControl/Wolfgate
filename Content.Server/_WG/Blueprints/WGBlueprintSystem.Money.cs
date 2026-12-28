@@ -1,0 +1,137 @@
+using Content.Server.Database;
+using Content.Server.Preferences.Managers;
+using Content.Shared._Mono.CCVar;
+using Content.Shared._NF.Bank.Components;
+using Content.Shared._NF.Shipyard.Components;
+using Content.Shared._WG.BankLedger;
+using Content.Shared._WG.Blueprints;
+using Content.Shared.Access.Components;
+using Content.Shared.Preferences;
+using Content.Shared.Research.Components;
+using Robust.Shared.Network;
+using Robust.Shared.Player;
+
+namespace Content.Server._WG.Blueprints;
+
+/// <summary>What a hunt costs, who pays, and giving it back when the site is lost.</summary>
+public sealed partial class WGBlueprintSystem
+{
+    [Dependency] private IServerPreferencesManager _prefs = default!;
+    [Dependency] private UserDbDataManager _userDb = default!;
+
+    /// <summary>Refunds waiting for the bank or for their player. They outlive the hunt, and the round.</summary>
+    private readonly List<OwedRefund> _owedRefunds = new();
+
+    private sealed record OwedRefund(NetUserId User, int Slot, string Name, int Amount);
+
+    /// <summary>The fee for a hunt of a tier.</summary>
+    public int Fee(int tier)
+    {
+        return Math.Max(0, _cfg.GetCVar(tier switch
+        {
+            <= 1 => WGBlueprintCVars.FeeRecovered,
+            2 => WGBlueprintCVars.FeeLost,
+            _ => WGBlueprintCVars.FeeForgotten,
+        }));
+    }
+
+    /// <summary>The most of a tier's fee research points may pay.</summary>
+    private int PointsLimit(int tier)
+    {
+        return WGBlueprintRules.PointsLimit(tier, Fee(tier), _cfg.GetCVar(WGBlueprintCVars.PointsShare));
+    }
+
+    /// <summary>Whether somebody has set who may use the console.</summary>
+    private bool HasAccessSet(EntityUid console, out AccessReaderComponent? reader)
+    {
+        return TryComp(console, out reader) && reader.Enabled && (reader.AccessLists.Count > 0 || reader.AccessKeys.Count > 0);
+    }
+
+    /// <summary>
+    /// Whether the console may spend its server's points: those of a server aboard the same ship, or any if the console has
+    /// access set, as only people with it start hunts there. An open console can't drain a server many crews share.
+    /// </summary>
+    public bool PointsUsable(EntityUid console, EntityUid server)
+    {
+        return HasAccessSet(console, out _)
+            || Transform(console).GridUid is { } grid && Transform(server).GridUid == grid && HasComp<ShuttleDeedComponent>(grid);
+    }
+
+    /// <summary>Takes the fee from the server's points as far as they may go, the rest from the user's bank account.</summary>
+    private bool TryPay(EntityUid console, EntityUid server, EntityUid user, WGBlueprintHunt hunt)
+    {
+        var points = CompOrNull<ResearchServerComponent>(server)?.Points ?? 0;
+        var fee = Fee(hunt.Tier);
+        var fromPoints = PointsUsable(console, server) ? Math.Clamp(points, 0, PointsLimit(hunt.Tier)) : 0;
+        if (fee > fromPoints)
+        {
+            using var reason = _ledger.Reason(WGBankLedgerKind.Purchase, Loc.GetString("wg-blueprint-ledger-note"));
+            if (!_bank.TryBankWithdraw(user, fee - fromPoints))
+                return false;
+        }
+
+        if (fromPoints > 0)
+            _research.ModifyServerPoints(server, -fromPoints);
+
+        hunt.FromPoints = fromPoints;
+        hunt.FromBank = fee - fromPoints;
+        hunt.PayerBody = user;
+        hunt.PayerName = Name(user);
+        if (CompOrNull<ActorComponent>(user)?.PlayerSession.UserId is not { } player)
+            return true;
+
+        hunt.PayerUser = player;
+        if (_prefs.TryGetCachedPreferences(player, out var prefs)
+            && prefs.Characters.GetValueOrDefault(prefs.SelectedCharacterIndex) is HumanoidCharacterProfile profile)
+            hunt.PayerCharacter = (prefs.SelectedCharacterIndex, profile.Name);
+        return true;
+    }
+
+    /// <summary>Gives a share of the fee back where it came from: points to the server, thalers to the character that paid.</summary>
+    private void Refund(EntityUid server, WGBlueprintHunt hunt, float share)
+    {
+        var points = (int) (hunt.FromPoints * share);
+        if (points > 0 && !TerminatingOrDeleted(server))
+            _research.ModifyServerPoints(server, points);
+
+        var thalers = (int) (hunt.FromBank * share);
+        if (thalers <= 0 || hunt.PayerUser is not { } user || hunt.PayerCharacter is not { } character)
+            return;
+
+        _owedRefunds.Add(new OwedRefund(user, character.Slot, character.Name, thalers));
+        PayRefunds();
+    }
+
+    /// <summary>Pays the refunds that can be paid now. One whose character is gone is dropped.</summary>
+    private void PayRefunds()
+    {
+        if (_owedRefunds.Count == 0 || !_cfg.GetCVar(MonoCVars.DepositEnabled))
+            return;
+
+        foreach (var refund in _owedRefunds.ToArray())
+        {
+            // Away, still loading, or with another payment being saved: it is tried again.
+            if (!_players.TryGetSessionById(refund.User, out var session)
+                || !_prefs.TryGetCachedPreferences(refund.User, out var prefs)
+                || !_userDb.IsLoadComplete(session)
+                || _bank.ViperPaymentPending(refund.User))
+                continue;
+
+            _owedRefunds.Remove(refund);
+            if (!prefs.Characters.TryGetValue(refund.Slot, out var character)
+                || character is not HumanoidCharacterProfile profile || profile.Name != refund.Name)
+            {
+                Log.Warning($"A hunt's refund of {refund.Amount} to {refund.Name} of user {refund.User} could not be paid: the character is gone.");
+                continue;
+            }
+
+            using var reason = _ledger.Reason(WGBankLedgerKind.Refund, Loc.GetString("wg-blueprint-ledger-note"));
+            // The body's own deposit keeps the balance it shows in step.
+            var paid = prefs.SelectedCharacterIndex == refund.Slot && session.AttachedEntity is { } body && HasComp<BankAccountComponent>(body)
+                ? _bank.TryBankDeposit(body, refund.Amount, false)
+                : _bank.TryBankDeposit(session, prefs, profile, refund.Amount, out _);
+            if (!paid)
+                Log.Warning($"A hunt's refund of {refund.Amount} to {refund.Name} of user {refund.User} was refused by the bank.");
+        }
+    }
+}

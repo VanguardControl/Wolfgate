@@ -570,4 +570,9 @@ public enum LogType
     /// <summary>A player hid another from their ghost, asked for that to be undone, or staff undid it.</summary>
     WGGhostHide = 12510,
     // WOLFGATE END
+
+    // WOLFGATE(Blueprints) START: pattern hunts, from the request to the unlock
+    /// <summary>Pattern hunts requested and ended, shards found and decoded, and patterns unlocked.</summary>
+    WGBlueprints = 12511,
+    // WOLFGATE END
 }

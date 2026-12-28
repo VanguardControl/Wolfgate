@@ -13,7 +13,7 @@
     energy: 0.6
     color: "#b040e0"
   - type: StaticPrice
-    price: 500
+    price: 0 # set by its pattern's tier when it is made, below what hunting it costs
   - type: Tag
     tags:
     - SafetyDepositBlacklist # patterns are recovered each round, not carried over
@@ -31,7 +31,7 @@
   - type: Item
     size: Small
   - type: StaticPrice
-    price: 1500
+    price: 0 # set by its pattern's tier when it is made, below what hunting it costs
   - type: Tag
     tags:
     - SafetyDepositBlacklist # patterns are recovered each round, not carried over

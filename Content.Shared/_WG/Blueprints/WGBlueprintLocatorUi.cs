@@ -14,49 +14,70 @@ public enum WGBlueprintLocatorUiKey : byte
 [Serializable, NetSerializable]
 public sealed record WGBlueprintPatternState(string Id, bool Owned, bool Ready);
 
-/// <summary>The console's running hunt.</summary>
+/// <summary>The research server's running hunt.</summary>
 [Serializable, NetSerializable]
-public sealed record WGBlueprintHuntState(string Site, string World, int Tier, List<string> Patterns, int Remaining);
+public sealed class WGBlueprintHuntState
+{
+    /// <summary>The site, and its world or that it is in space.</summary>
+    public string Site = string.Empty;
+    public string World = string.Empty;
+    public bool InSpace;
+
+    /// <summary>The middle of the site, on its own map.</summary>
+    public Vector2i Position;
+
+    public int Tier;
+    public List<string> Patterns = new();
+    public int Remaining;
+
+    /// <summary>Who paid for it.</summary>
+    public string Payer = string.Empty;
+
+    /// <summary>When the crew has to be at the site, or, once somebody was, when the hunt ends.</summary>
+    public TimeSpan Until;
+    public bool Arrived;
+
+    /// <summary>Whether every shard has left the site, so nothing there runs out of time.</summary>
+    public bool Found;
+
+    /// <summary>The box the shards were hidden in, and the squares of it decoding arrays have ruled out; null until it is known.</summary>
+    public Box2i? Area;
+    public List<int> RuledOut = new();
+
+    /// <summary>When the sector is told of the find; null when it won't be, or was.</summary>
+    public TimeSpan? SignalAt;
+}
 
 [Serializable, NetSerializable]
 public sealed class WGBlueprintLocatorState : BoundUserInterfaceState
 {
-    public readonly bool Linked;
-    public readonly string? ServerName;
-    public readonly List<WGBlueprintPatternState> Patterns;
-    public readonly int[] Fees;
-    public readonly int MaxPatterns;
-    public readonly WGBlueprintHuntState? Hunt;
-    public readonly TimeSpan NextHunt;
+    public bool Linked;
+    public string? ServerName;
+    public List<WGBlueprintPatternState> Patterns = new();
+    public int MaxPatterns;
 
-    /// <summary>The linked server's research points, spent on the fee before the bank.</summary>
-    public readonly int Points;
+    /// <summary>The fee of each tier, and the most of it research points may pay.</summary>
+    public int[] Fees = Array.Empty<int>();
+    public int[] PointsLimits = Array.Empty<int>();
+
+    public WGBlueprintHuntState? Hunt;
+    public TimeSpan NextHunt;
+
+    /// <summary>How the last hunt ended, until the next begins.</summary>
+    public string? Outcome;
+
+    /// <summary>The linked server's research points, and whether this console may spend them.</summary>
+    public int Points;
+    public bool PointsUsable;
 
     /// <summary>Technologies the linked server knows.</summary>
-    public readonly HashSet<string> Known;
+    public HashSet<string> Known = new();
 
     /// <summary>Disciplines the linked server covers; the tree shows their technologies.</summary>
-    public readonly List<string> Disciplines;
+    public List<string> Disciplines = new();
 
-    /// <summary>Powered decoding arrays linked to the server; each speeds up decoding.</summary>
-    public readonly int Arrays;
-
-    public WGBlueprintLocatorState(bool linked, string? serverName, List<WGBlueprintPatternState> patterns, int[] fees,
-        int maxPatterns, WGBlueprintHuntState? hunt, TimeSpan nextHunt, int points, HashSet<string> known,
-        List<string> disciplines, int arrays)
-    {
-        Arrays = arrays;
-        Linked = linked;
-        ServerName = serverName;
-        Patterns = patterns;
-        Fees = fees;
-        MaxPatterns = maxPatterns;
-        Hunt = hunt;
-        NextHunt = nextHunt;
-        Points = points;
-        Known = known;
-        Disciplines = disciplines;
-    }
+    /// <summary>Powered decoding arrays linked to the server.</summary>
+    public int Arrays;
 }
 
 /// <summary>Starts a hunt for the chosen patterns, all of one tier.</summary>
@@ -70,16 +91,13 @@ public sealed class WGBlueprintLocateMessage(List<string> patterns) : BoundUserI
 [Serializable, NetSerializable]
 public sealed class WGBlueprintAbandonMessage : BoundUserInterfaceMessage;
 
+/// <summary>Why the console refused what somebody asked of it, for their window.</summary>
+[Serializable, NetSerializable]
+public sealed class WGBlueprintRefusedMessage(string reason) : BoundUserInterfaceMessage
+{
+    public readonly string Reason = reason;
+}
+
 /// <summary>A shard finishes decoding into a Construct.</summary>
 [Serializable, NetSerializable]
 public sealed partial class WGBlueprintDecodeDoAfterEvent : SimpleDoAfterEvent;
-
-/// <summary>Decoding speed from decoding arrays.</summary>
-public static class WGBlueprintDecode
-{
-    /// <summary>Decode time multiplier: each array cuts a quarter of what is left, down to 40%.</summary>
-    public static float Scale(int arrays)
-    {
-        return MathF.Max(0.4f, MathF.Pow(0.75f, arrays));
-    }
-}

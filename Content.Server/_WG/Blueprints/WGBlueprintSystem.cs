@@ -2,10 +2,10 @@ using System.Linq;
 using Content.Server._NF.Bank;
 using Content.Server._WG.BankLedger;
 using Content.Server._WG.Contracts;
+using Content.Server._WG.Encounters;
 using Content.Server._WG.PlanetPois;
 using Content.Server.Parallax;
 using Content.Server.Power.EntitySystems;
-using Content.Server.Research.Components;
 using Content.Server.Research.Systems;
 using Content.Server.Salvage;
 using Content.Server.Storage.EntitySystems;
@@ -21,6 +21,9 @@ using Content.Shared.Maps;
 using Content.Shared.Popups;
 using Content.Shared.Research.Components;
 using Content.Server.Administration.Logs;
+using Content.Server.Chat.Managers;
+using Content.Shared.Cargo.Components;
+using Content.Shared.Hands;
 using Robust.Server.GameObjects;
 using Robust.Shared.Containers;
 using Robust.Shared.Map;
@@ -31,12 +34,13 @@ using Robust.Shared.Timing;
 namespace Content.Server._WG.Blueprints;
 
 /// <summary>
-/// The Blueprint Artifact System: the locator lists patterns and starts hunts, hunts hide shards at planet sites, the
-/// research console decodes shards into Constructs and a Construct unlocks its pattern on the console's research server.
+/// The Blueprint Artifact System: the locator lists patterns and starts hunts, hunts hide shards on worlds and derelicts,
+/// the research console decodes shards into Constructs and a Construct unlocks its pattern on the console's research server.
 /// </summary>
 public sealed partial class WGBlueprintSystem : EntitySystem
 {
     [Dependency] private IAdminLogManager _adminLog = default!;
+    [Dependency] private IChatManager _chat = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private IRobustRandom _random = default!;
@@ -61,9 +65,9 @@ public sealed partial class WGBlueprintSystem : EntitySystem
     [Dependency] private WGContractSystem _contracts = default!;
     [Dependency] private WGPlanetPoiSystem _pois = default!;
 
-    /// <summary>How often running hunts are checked for a site with no shard left in it.</summary>
-    private static readonly TimeSpan SiteCheckInterval = TimeSpan.FromSeconds(5);
-    private TimeSpan _nextSiteCheck;
+    /// <summary>How often running hunts, their derelicts and owed refunds are looked at.</summary>
+    private static readonly TimeSpan TendInterval = TimeSpan.FromSeconds(5);
+    private TimeSpan _nextTend;
 
     /// <summary>Open locators whose server's points changed; sent together at most once a second.</summary>
     private readonly HashSet<EntityUid> _pointsDirty = new();
@@ -85,11 +89,29 @@ public sealed partial class WGBlueprintSystem : EntitySystem
             _pointsDirty.Clear();
         }
 
-        if (_timing.CurTime < _nextSiteCheck)
+        if (_timing.CurTime < _nextTend)
             return;
 
-        _nextSiteCheck = _timing.CurTime + SiteCheckInterval;
-        ReleaseEmptySites();
+        _nextTend = _timing.CurTime + TendInterval;
+        UpdateMode();
+        PayRefunds();
+        TendDerelicts();
+        if (!_research.WGHunting)
+            return;
+
+        TendHunts();
+        var grounds = AllEntityQuery<WGPlanetPoiComponent>();
+        while (grounds.MoveNext(out var ground, out var record))
+        {
+            if (record.NetworkReady && record.PendingCamps.Count == 0)
+                MarkHidingPlaces(ground);
+        }
+
+        if (_timing.CurTime < _nextBasics)
+            return;
+
+        _nextBasics = _timing.CurTime + BasicsInterval;
+        GrantBasics();
     }
 
     public override void Initialize()
@@ -102,11 +124,14 @@ public sealed partial class WGBlueprintSystem : EntitySystem
         SubscribeLocalEvent<WGBlueprintLocatorComponent, TechnologyDatabaseModifiedEvent>(OnResearchChanged);
         SubscribeLocalEvent<WGBlueprintLocatorComponent, WGBlueprintDecodeDoAfterEvent>(OnDecoded);
         SubscribeLocalEvent<WGBlueprintLocatorComponent, InteractUsingEvent>(OnLocatorInteractUsing);
-        SubscribeLocalEvent<WGBlueprintLocatorComponent, ComponentShutdown>(OnLocatorShutdown);
+        SubscribeLocalEvent<WGBlueprintServerComponent, ComponentShutdown>(OnServerShutdown);
+        SubscribeLocalEvent<WGEncounterShipSpawnedEvent>(OnShipSpawned);
 
         SubscribeLocalEvent<WGBlueprintShardComponent, ComponentShutdown>(OnShardShutdown);
+        SubscribeLocalEvent<WGBlueprintShardComponent, GotEquippedHandEvent>(OnShardTaken);
         SubscribeLocalEvent<WGBlueprintShardComponent, ExaminedEvent>(OnShardExamined);
         SubscribeLocalEvent<WGBlueprintConstructComponent, ExaminedEvent>(OnConstructExamined);
+        InitializeMode();
     }
 
     private void OnLocatorOpened(Entity<WGBlueprintLocatorComponent> ent, ref BoundUIOpenedEvent args)
@@ -161,28 +186,18 @@ public sealed partial class WGBlueprintSystem : EntitySystem
         return true;
     }
 
-    /// <summary>Powered decoding arrays (research datafarms) linked to the locator's server.</summary>
-    public int CountArrays(EntityUid locator)
-    {
-        if (!_research.TryGetClientServer(locator, out _, out var server))
-            return 0;
-
-        var arrays = 0;
-        foreach (var client in server.Clients)
-        {
-            if (!HasComp<ResearchServerComponent>(client)
-                && TryComp<ResearchPointSourceComponent>(client, out var source)
-                && _research.CanProduce((client, source)))
-                arrays++;
-        }
-
-        return arrays;
-    }
-
     private bool TryGetDatabase(EntityUid locator, out EntityUid server, out TechnologyDatabaseComponent db)
     {
         server = default;
         db = default!;
+        // A server asked about itself.
+        if (HasComp<ResearchServerComponent>(locator) && TryComp<TechnologyDatabaseComponent>(locator, out var own))
+        {
+            server = locator;
+            db = own;
+            return true;
+        }
+
         if (!_research.TryGetClientServer(locator, out var serverUid, out _)
             || !TryComp<TechnologyDatabaseComponent>(serverUid, out var found))
             return false;
@@ -192,49 +207,76 @@ public sealed partial class WGBlueprintSystem : EntitySystem
         return true;
     }
 
+    /// <summary>Sends every open console of a server its state, as they all show the same hunt.</summary>
+    private void UpdateConsoles(EntityUid server)
+    {
+        if (TerminatingOrDeleted(server) || !TryComp<ResearchServerComponent>(server, out var comp))
+            return;
+
+        foreach (var client in comp.Clients)
+        {
+            if (TryComp<WGBlueprintLocatorComponent>(client, out var locator) && _ui.IsUiOpen(client, WGBlueprintLocatorUiKey.Key))
+                UpdateUi((client, locator));
+        }
+    }
+
     public void UpdateUi(Entity<WGBlueprintLocatorComponent> ent)
     {
-        var linked = TryGetDatabase(ent, out _, out var db);
-        var patterns = new List<WGBlueprintPatternState>();
+        var state = new WGBlueprintLocatorState
+        {
+            MaxPatterns = ent.Comp.MaxPatterns,
+            Fees = new[] { Fee(1), Fee(2), Fee(3) },
+            PointsLimits = new[] { PointsLimit(1), PointsLimit(2), PointsLimit(3) },
+        };
+
         foreach (var pattern in _proto.EnumeratePrototypes<WGBlueprintPatternPrototype>().OrderBy(p => p.Tier).ThenBy(p => p.ID))
         {
             if (Fits(ent, pattern))
-                patterns.Add(new WGBlueprintPatternState(pattern.ID, IsOwned(ent, pattern), PrerequisitesKnown(ent, pattern)));
+                state.Patterns.Add(new WGBlueprintPatternState(pattern.ID, IsOwned(ent, pattern), PrerequisitesKnown(ent, pattern)));
         }
 
-        var known = new HashSet<string>();
-        var disciplines = new List<string>();
-        if (linked)
+        if (TryGetDatabase(ent, out var server, out var db) && TryComp<ResearchServerComponent>(server, out var research))
         {
+            state.Linked = true;
+            state.ServerName = research.ServerName;
+            state.Points = Math.Max(0, research.Points);
+            state.PointsUsable = PointsUsable(ent, server);
+            state.NextHunt = NextHunt(server);
+            state.Outcome = CompOrNull<WGBlueprintServerComponent>(server)?.Outcome;
+            state.Arrays = ServerArrays(server);
             var techs = db.UnlockedTechnologies;
             var supported = db.SupportedDisciplines;
-            known.UnionWith(techs);
-            disciplines.AddRange(supported);
+            state.Known.UnionWith(techs);
+            state.Disciplines.AddRange(supported);
         }
 
-        // A hunt whose world is gone still shows, so it can be abandoned while its last shards are elsewhere.
-        WGBlueprintHuntState? hunt = null;
-        if (ent.Comp.Hunt is { } active)
+        if (TryGetHunt(ent, out _, out var hunt))
         {
-            var found = TryComp<WGPlanetPoiComponent>(active.Ground, out var record) && active.SiteIndex < record!.Sites.Count;
-            hunt = new WGBlueprintHuntState(
-                found ? Loc.GetString(record!.Sites[active.SiteIndex].Name) : Loc.GetString("wg-blueprint-locator-site-lost"),
-                found ? Name(active.Ground) : Loc.GetString("wg-blueprint-locator-world-lost"),
-                active.Tier,
-                active.Patterns.Select(p => p.Id).ToList(),
-                active.Shards.Count);
+            state.Hunt = new WGBlueprintHuntState
+            {
+                Site = hunt.Site,
+                World = hunt.World,
+                InSpace = hunt.SiteIndex < 0,
+                Position = hunt.Position.Position.Floored(),
+                Tier = hunt.Tier,
+                Patterns = hunt.Patterns.Select(p => p.Id).ToList(),
+                Remaining = hunt.Shards.Count + hunt.Pending.Count,
+                Payer = hunt.PayerName,
+                Until = hunt.EndsAt ?? hunt.ArriveBy,
+                Arrived = hunt.EndsAt != null,
+                Found = hunt.SiteReleased,
+                Area = hunt.SiteReleased ? null : hunt.Area,
+                RuledOut = RuledOut(hunt, state.Arrays),
+                SignalAt = hunt.SignalAt,
+            };
         }
 
-        var hasServer = _research.TryGetClientServer(ent, out _, out var server);
-        _ui.SetUiState(ent.Owner, WGBlueprintLocatorUiKey.Key,
-            new WGBlueprintLocatorState(linked, hasServer ? server!.ServerName : null, patterns, ent.Comp.Fees,
-                ent.Comp.MaxPatterns, hunt, ent.Comp.NextHunt, hasServer ? Math.Max(0, server!.Points) : 0, known, disciplines,
-                CountArrays(ent)));
+        _ui.SetUiState(ent.Owner, WGBlueprintLocatorUiKey.Key, state);
     }
 
     private void OnLocatorInteractUsing(Entity<WGBlueprintLocatorComponent> ent, ref InteractUsingEvent args)
     {
-        if (args.Handled)
+        if (args.Handled || !_research.WGHunting)
             return;
 
         if (TryComp<WGBlueprintConstructComponent>(args.Used, out var construct))
@@ -274,9 +316,9 @@ public sealed partial class WGBlueprintSystem : EntitySystem
         Unlock(server, pattern);
         QueueDel(construct);
         _popup.PopupEntity(Loc.GetString("wg-blueprint-construct-unlocked", ("pattern", Loc.GetString(pattern.Name))), ent, user);
-        _adminLog.Add(LogType.Action, LogImpact.Medium,
-            $"{ToPrettyString(user):player} unlocked blueprint pattern {pattern.ID} at {ToPrettyString(ent)} for server {ToPrettyString(server)}");
-        UpdateUi(ent);
+        _adminLog.Add(LogType.WGBlueprints, LogImpact.Medium,
+            $"{ToPrettyString(user):player} unlocked pattern {pattern.ID} at {ToPrettyString(ent)} for server {ToPrettyString(server)}");
+        UpdateConsoles(server);
         return true;
     }
 
@@ -317,6 +359,17 @@ public sealed partial class WGBlueprintSystem : EntitySystem
         }
     }
 
+    private void OnShardTaken(Entity<WGBlueprintShardComponent> ent, ref GotEquippedHandEvent args)
+    {
+        if (ent.Comp.Holder == args.User)
+            return;
+
+        var first = ent.Comp.Holder == null;
+        ent.Comp.Holder = args.User;
+        _adminLog.Add(LogType.WGBlueprints, LogImpact.Low,
+            $"{ToPrettyString(args.User):player} {(first ? "found" : "took")} the shard {ToPrettyString(ent)} of pattern {ent.Comp.Pattern}");
+    }
+
     private void OnShardExamined(Entity<WGBlueprintShardComponent> ent, ref ExaminedEvent args)
     {
         if (ent.Comp.Pattern is { } id && _proto.TryIndex(id, out var pattern))
@@ -329,14 +382,27 @@ public sealed partial class WGBlueprintSystem : EntitySystem
             args.PushMarkup(Loc.GetString("wg-blueprint-construct-examine", ("pattern", Loc.GetString(pattern.Name))));
     }
 
-    /// <summary>Makes a shard or Construct item for a pattern and names it after the pattern.</summary>
+    /// <summary>
+    /// Makes a shard or Construct item for a pattern and names it after the pattern. It sells for less than its share of a
+    /// full request's fee, so using it or trading it to another crew is worth more.
+    /// </summary>
     public EntityUid SpawnFor(EntProtoId proto, WGBlueprintPatternPrototype pattern, EntityCoordinates coords, string nameKey)
     {
         var uid = Spawn(proto, coords);
+        var price = 0;
         if (TryComp<WGBlueprintShardComponent>(uid, out var shard))
+        {
             shard.Pattern = pattern.ID;
+            price = WGBlueprintRules.ShardPrice(Fee(pattern.Tier));
+        }
+
         if (TryComp<WGBlueprintConstructComponent>(uid, out var construct))
+        {
             construct.Pattern = pattern.ID;
+            price = WGBlueprintRules.ConstructPrice(Fee(pattern.Tier));
+        }
+
+        EnsureComp<StaticPriceComponent>(uid).Price = price;
 
         _meta.SetEntityName(uid, Loc.GetString(nameKey, ("pattern", Loc.GetString(pattern.Name))));
         return uid;
@@ -354,7 +420,7 @@ public sealed partial class WGBlueprintSystem : EntitySystem
             return;
         }
 
-        var time = ByTier(ent.Comp.DecodeTimes, pattern.Tier) * WGBlueprintDecode.Scale(CountArrays(ent));
+        var time = ByTier(ent.Comp.DecodeTimes, pattern.Tier) * WGBlueprintRules.DecodeScale(CountArrays(ent));
         var doAfter = new DoAfterArgs(EntityManager, user, TimeSpan.FromSeconds(time), new WGBlueprintDecodeDoAfterEvent(), ent, ent, shard)
         {
             BreakOnMove = true,
@@ -394,6 +460,8 @@ public sealed partial class WGBlueprintSystem : EntitySystem
     {
         var construct = SpawnFor(ent.Comp.Construct, pattern, Transform(ent).Coordinates, "wg-blueprint-construct-name");
         QueueDel(shard);
+        _adminLog.Add(LogType.WGBlueprints, LogImpact.Low,
+            $"{ToPrettyString(user):player} decoded the shard {ToPrettyString(shard)} of pattern {pattern.ID} at {ToPrettyString(ent)} into {ToPrettyString(construct)}");
         if (user != null)
             _hands.PickupOrDrop(user, construct);
         return construct;
