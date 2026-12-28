@@ -143,11 +143,14 @@
     chip: Warning
     color: "#d030a0"
     yield: 1.8
-    music: WGLatticeCodaMusic
+    # The Coda's track (the_abyss) is off for now.
+    # music: WGLatticeCodaMusic
     # Exotic matter is found only in the Coda.
     exotic: 0.06
     flash: true
     ftl: false
+    # Only the encounters written for the Coda come here.
+    encounters: false
 
 # A primary anchor until the anchor stations are built: holds the field and nothing else.
 - type: entity

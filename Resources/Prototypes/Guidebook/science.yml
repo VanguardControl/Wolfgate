@@ -1,8 +1,9 @@
 - type: guideEntry
   id: Science
   name: guide-entry-science
+  autoLink: false # WOLFGATE(Guidebook): an everyday word, so mentions of it don't link here
   # WOLFGATE(Blueprints) START: science is pattern hunting now
-  # text: "/ServerInfo/Guidebook/Science/Science.xml"
+  # text: "/ServerInfo/Guidebook/Science/Science.md"
   text: "/ServerInfo/_WG/Blueprints/Science.xml"
   # WOLFGATE END
   children:
@@ -17,7 +18,7 @@
   id: Technologies
   name: guide-entry-technologies
   # WOLFGATE(Blueprints) START: technology is hunted, not bought
-  # text: "/ServerInfo/Guidebook/Science/Technologies.xml"
+  # text: "/ServerInfo/Guidebook/Science/Technologies.md"
   text: "/ServerInfo/_WG/Blueprints/Technologies.xml"
   # WOLFGATE END
   filterEnabled: True
@@ -25,7 +26,7 @@
 - type: guideEntry
   id: AnomalousResearch
   name: guide-entry-anomalous-research
-  text: "/ServerInfo/Guidebook/Science/AnomalousResearch.xml"
+  text: "/ServerInfo/Guidebook/Science/AnomalousResearch.md" # WOLFGATE(Guidebook): Markdown page
   children:
   - APE
   - ScannersAndVessels
@@ -33,17 +34,17 @@
 - type: guideEntry
   id: ScannersAndVessels
   name: guide-entry-scanners-and-vessels
-  text: "/ServerInfo/Guidebook/Science/ScannersAndVessels.xml"
+  text: "/ServerInfo/Guidebook/Science/ScannersAndVessels.md" # WOLFGATE(Guidebook): Markdown page
 
 - type: guideEntry
   id: APE
   name: guide-entry-ape
-  text: "/ServerInfo/Guidebook/Science/APE.xml"
+  text: "/ServerInfo/Guidebook/Science/APE.md" # WOLFGATE(Guidebook): Markdown page
 
 - type: guideEntry
   id: Xenoarchaeology
   name: guide-entry-xenoarchaeology
-  text: "/ServerInfo/_NF/Guidebook/Science/Xenoarchaeology.xml" # Frontier: added _NF folder
+  text: "/ServerInfo/_NF/Guidebook/Science/Xenoarchaeology.md" # Frontier: added _NF folder # WOLFGATE(Guidebook): Markdown page
   children:
   # WOLFGATE(Xenoarch) START: wizden's xenoarch guidebook pages replaced Artifact Reports
   # - ArtifactReports
@@ -53,12 +54,12 @@
 - type: guideEntry
   id: XenoarchaeologyUnlockingNodes
   name: guide-entry-xenoarchaeologyunlockingnodes
-  text: "/ServerInfo/Guidebook/Science/UnlockingNodes.xml"
+  text: "/ServerInfo/Guidebook/Science/UnlockingNodes.md" # WOLFGATE(Guidebook): Markdown page
 
 - type: guideEntry
   id: AnalysisConsole
   name: guide-entry-analysisconsole
-  text: "/ServerInfo/Guidebook/Science/AnalysisConsole.xml"
+  text: "/ServerInfo/Guidebook/Science/AnalysisConsole.md" # WOLFGATE(Guidebook): Markdown page
 
 # - type: guideEntry
 #   id: ArtifactReports
@@ -69,7 +70,7 @@
 - type: guideEntry
   id: Robotics
   name: guide-entry-robotics
-  text: "/ServerInfo/Guidebook/Science/Robotics.xml"
+  text: "/ServerInfo/Guidebook/Science/Robotics.md" # WOLFGATE(Guidebook): Markdown page
   children:
   - Cyborgs
   - MechsBase #Mono
@@ -77,9 +78,9 @@
 - type: guideEntry
   id: MachineUpgrading
   name: guide-entry-machine-upgrading
-  text: "/ServerInfo/Guidebook/Science/MachineUpgrading.xml"
+  text: "/ServerInfo/Guidebook/Science/MachineUpgrading.md" # WOLFGATE(Guidebook): Markdown page
 
 - type: guideEntry
   id: Cyborgs
   name: guide-entry-cyborgs
-  text: "/ServerInfo/Guidebook/Science/Cyborgs.xml"
+  text: "/ServerInfo/Guidebook/Science/Cyborgs.md" # WOLFGATE(Guidebook): Markdown page

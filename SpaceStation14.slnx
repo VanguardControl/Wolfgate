@@ -42,6 +42,8 @@
   <Project Path="Content.Tests/Content.Tests.csproj" />
   <Project Path="Content.Tools/Content.Tools.csproj" />
   <Project Path="Content.YAMLLinter/Content.YAMLLinter.csproj" />
+  <!-- WOLFGATE(Harness): built with the rest so it keeps up with the game; a client loads it only when told to -->
+  <Project Path="Tools/_WG/Harness/Content.Client.Harness/Content.Client.Harness.csproj" />
   <Project Path="Pow3r/Pow3r.csproj" />
   <Folder Name="/RobustToolbox/.github/workflows/">
     <File Path="RobustToolbox/.github/workflows/benchmarks.yml" />
@@ -78,12 +80,16 @@
     <File Path="RobustToolbox/MSBuild/XamlIL.targets" />
     <File Path="RobustToolbox/MSBuild/WebView.targets" />
   </Folder>
+  <!-- WOLFGATE(EngineCompat) START: engine v295 moved NetSerializer to a NuGet package -->
+  <!--
   <Folder Name="/RobustToolbox/NetSerializer/">
     <Project Path="RobustToolbox/NetSerializer/NetSerializer/NetSerializer.csproj">
       <BuildType Solution="DebugOpt|*" Project="Debug" />
       <BuildType Solution="Tools|*" Project="Release" />
     </Project>
   </Folder>
+  -->
+  <!-- WOLFGATE END -->
   <Folder Name="/RobustToolbox/Project Files/">
     <File Path="RobustToolbox/Directory.Build.props" />
     <File Path="RobustToolbox/Directory.Packages.props" />

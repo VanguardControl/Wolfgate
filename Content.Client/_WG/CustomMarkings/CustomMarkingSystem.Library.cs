@@ -32,7 +32,7 @@ public sealed partial class CustomMarkingSystem
     /// to every character for null; otherwise a change to that entry, which keeps its own. Null art keeps the
     /// entry's own. Returns the request number its <see cref="SaveAnswered"/> will carry.
     /// </summary>
-    public int Save(int id, string name, CustomMarkingPlacement placement, CustomMarkingArt? art, int? slot = null)
+    public int Save(int id, string name, CustomMarkingPlacement placement, CustomMarkingArt? art, int? slot = null, int sides = 0)
     {
         var request = ++_lastRequest;
         RaiseNetworkEvent(new CustomMarkingSaveEvent(
@@ -45,7 +45,9 @@ public sealed partial class CustomMarkingSystem
             art != null && art.HasErase() ? art.Erase : null,
             art?.PingPongs ?? false,
             art != null && art.HasGlow() ? art.Glow : null,
-            slot));
+            slot,
+            art?.Size ?? CustomMarkingRules.FrameSize,
+            sides));
         return request;
     }
 

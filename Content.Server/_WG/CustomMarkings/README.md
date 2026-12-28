@@ -4,7 +4,7 @@ Markings players draw themselves. The Custom markings card on the creator's Mark
 markings as tiles: click one to wear it or take it off, right click it to edit it, or press Draw new. Its button
 opens the library, which also imports and exports PNGs. A character wears up to four. A marking is
 four 32x32 facings and a placement, which sets its depth: behind the body, on the skin, on the hands and feet, over
-the hair and ears or over everything. It draws anywhere in its frame, unless `wg.custom_markings.body_reach` holds it
+the hair and ears, in an underwear slot or over everything. It draws anywhere in its frame, unless `wg.custom_markings.body_reach` holds it
 to the wearer's body and other markings, such as a tail or ears, and two pixels around them.
 
 A marking can be animated: up to 32 frames, each shown for a time of its own, played round or back and forth
@@ -15,22 +15,36 @@ takes the body's place instead of lying on top of it. And its pixels can glow: t
 stay bright in the dark while the rest of the marking is lit like the body.
 
 The library shows each marking on the character from all four sides, as it will look, with its name, placement and
-icon actions. The editor (one at a time, opened through `CustomMarkingUIController`) switches over the canvas
+icon actions. Markings are drawn in the character studio (`CharacterStudio`), which switches over the canvas
 between three layers: Drawing, Erase body and Glow. The tools (pencil, eraser, fill, pick colour), mirror
 drawing, side mirroring (a stroke on one side view is drawn flipped on the other) and the facing operations (move, flip, copy to the other side, clear) act on the layer picked; in the
 Glow layer the canvas is darkened as in the dark so only what glows shows, outlined. A line under the canvas says
 what the tool does. Shortcuts: Ctrl+Z, Ctrl+Y (or Ctrl+Shift+Z), B, E, F and I for the tools, 1 to 3 for the
 layers, M for mirror drawing, S for side mirroring, [ and ] for frames, Space to play; Shift+click draws a line from the last stroke and
-Alt+click picks a colour with any tool. The facing tiles, the frame strip and the view options sit to the right;
-the colours, with the ones already used in the marking, below. A disabled button says why in its tooltip. The
+Alt+click picks a colour with any tool. The tools and the view options sit left of the canvas, the colours, with the
+ones already used in the marking, to its right. A disabled button says why in its tooltip. The
 colour picker reads a drawn pixel or, where there is none, the body under it, which `CustomMarkingBodySampler`
 renders to a small target and copies back. Both windows sit on a solid backdrop, as the skin's glass panel is
 unreadable over the creator. The icons are drawn by `Tools/_WG/CustomMarkings/gen_editor_icons.py`.
+
+Art is drawn on a 32 or a 64 canvas (`CustomMarkingArt.Size`, the `canvas` column); 32 art is stored and hashed as it
+was before canvases had a size. The studio offers 64 only for new art, while the character wears a 64 custom body
+(BodyRig), and 64 art is only drawn on a character wearing one. On a custom body the body's parts own the art, in
+each facing's draw order, so a lost part takes its art along (`CustomMarkingSystem.BodyRig.cs`). The layers sit
+under `behind`, over `body` and under the jumpsuit, with the hair, or over `front`, by placement. 32 art lies in the
+human frame, and 32 art on the hair moves with the hair anchor. Erase masks are ignored there, and the studio has no
+Erase body layer for such a character.
 
 Art is stored once per drawing, under a hash of its pixels, and of its frame times, erase mask and glow when it has them,
 and sent to a client the first time it sees that hash. A character's profile lists what it wears as hash and
 placement pairs, so a saved character keeps its markings when the library entry is changed or deleted; changing an
 entry updates the character open in the creator.
+
+A marking can have another placement in each facing (`CustomMarkingSides`, Set each view in the studio), such as ears
+under the hair from the front and over it from the sides. Those facings go above the placement's lowest byte in the same
+number, in the profile and in the library, so no column was added and a build that reads the byte alone draws all four as
+the front. Underwear is placed alike on every side. `CustomMarkingRules.Clean` checks the sides of a profile on the
+server and `CustomMarkingSides.Pack` those of a library entry. Facings that share a placement share a layer.
 
 A library entry belongs to one character (its profile slot, `WolfgateCustomMarking.Slot`) or to all of them (null).
 A new marking belongs to the character it was drawn for; the library's All characters toggle shares it or takes it
@@ -40,8 +54,8 @@ entries, so no drawing is lost. Both kinds count towards the one library limit.
 
 Entry points: the server `CustomMarkingSystem` (library, saving, art requests, admin controls), the client
 `CustomMarkingSystem` (fetches art, draws the layers), `CustomMarkingResources` (fetched art as in-memory RSIs),
-`CustomMarkingQuickList`, `CustomMarkingLibraryWindow`, `CustomMarkingUIController` and
-`CustomMarkingEditorWindow` (creator UI), `CustomMarkingArt`,
+`CustomMarkingQuickList` and `CustomMarkingLibraryWindow` (creator UI), `CustomMarkingCanvas` and
+`CustomMarkingFrameStrip` (what the studio draws on), `CustomMarkingArt`,
 `CustomMarkingErase` and `CustomMarkingRules` (the art, its erase and glow masks and the limits, shared).
 
 Admin: saving new art is logged under the Identity log type with its hash. The Remove custom markings verb takes
@@ -70,6 +84,9 @@ nothing uses is kept, 0 to keep it forever).
   and a PNG, and loads through the resource cache like a shipped sprite. The layers are rebuilt after every
   humanoid marking rebuild (`HumanoidMarkingsAppliedEvent`), each just under the first layer that draws over its
   placement.
+- Sprites made from art (cut, moved with a body's frames and loops, glowing) and drafts are loaded outside the resource
+  cache, which never drops anything (`CustomMarkingSystem.Made.cs`). Past 512, the ones not shown for the longest go
+  with their click maps, but none a body shows or goes back to; one that went is made again when it is next shown.
 - With `body_reach` on, a marking only shows on the wearer's body, on the sprites of the markings the body shows
   (a tail, ears, hair) and on a two-pixel margin around them. Off, it shows everywhere except on hidden parts. Each of its pixels belongs to what it lies on, the margin to the nearest
   of them (`CustomMarkingSections`); a pixel on the body belongs to the body part, whatever else is drawn there.
@@ -97,7 +114,8 @@ nothing uses is kept, 0 to keep it forever).
   reach the screen when the frame's drawing is sent off. So one body drawn twice in one pass from two sides would
   show one side's mask on both, the same limit displacement maps have. The creator shows one side at a time, and
   the editor's canvases draw the layers themselves, each with a mask and shader of its own
-  (`CustomMarkingEraseBrush`).
+  (`CustomMarkingEraseBrush`). `CustomMarkingShaderBrush` does the same for layers a displacement map reshapes, such as
+  leg markings on digitigrade legs and underwear on a custom body.
 - A library holds 24 entries, but every redraw of an entry stores a new row of art and leaves the old one, since a
   saved character lists its art by hash and must keep it when the entry changes. Two things bound what that adds
   up to. A server can cap how many new drawings a player stores in a day (`wg.custom_markings.daily_art_limit`,
@@ -139,6 +157,7 @@ nothing uses is kept, 0 to keep it forever).
 - [`Content.Shared/_WG/CustomMarkings/CustomMarkingMessages.cs`](../../../Content.Shared/_WG/CustomMarkings/CustomMarkingMessages.cs)
 - [`Content.Shared/_WG/CustomMarkings/CustomMarkingRules.cs`](../../../Content.Shared/_WG/CustomMarkings/CustomMarkingRules.cs)
 - [`Content.Shared/_WG/CustomMarkings/CustomMarkingSections.cs`](../../../Content.Shared/_WG/CustomMarkings/CustomMarkingSections.cs)
+- [`Content.Shared/_WG/CustomMarkings/CustomMarkingSides.cs`](../../../Content.Shared/_WG/CustomMarkings/CustomMarkingSides.cs)
 - [`Content.Shared/_WG/CustomMarkings/HumanoidAppearanceComponent.CustomMarkings.cs`](../../../Content.Shared/_WG/CustomMarkings/HumanoidAppearanceComponent.CustomMarkings.cs)
 - [`Content.Shared/_WG/CustomMarkings/HumanoidCharacterProfile.CustomMarkings.cs`](../../../Content.Shared/_WG/CustomMarkings/HumanoidCharacterProfile.CustomMarkings.cs)
 - [`Content.Shared/_WG/CustomMarkings/SharedHumanoidAppearanceSystem.CustomMarkings.cs`](../../../Content.Shared/_WG/CustomMarkings/SharedHumanoidAppearanceSystem.CustomMarkings.cs)
@@ -149,31 +168,39 @@ nothing uses is kept, 0 to keep it forever).
 - [`Content.Client/_WG/CustomMarkings/CustomMarkingPng.cs`](../../../Content.Client/_WG/CustomMarkings/CustomMarkingPng.cs)
 - [`Content.Client/_WG/CustomMarkings/CustomMarkingResources.cs`](../../../Content.Client/_WG/CustomMarkings/CustomMarkingResources.cs)
 - [`Content.Client/_WG/CustomMarkings/CustomMarkingSketch.cs`](../../../Content.Client/_WG/CustomMarkings/CustomMarkingSketch.cs)
+- [`Content.Client/_WG/CustomMarkings/CustomMarkingSystem.BodyRig.cs`](../../../Content.Client/_WG/CustomMarkings/CustomMarkingSystem.BodyRig.cs)
 - [`Content.Client/_WG/CustomMarkings/CustomMarkingSystem.cs`](../../../Content.Client/_WG/CustomMarkings/CustomMarkingSystem.cs)
+- [`Content.Client/_WG/CustomMarkings/CustomMarkingSystem.Drafts.cs`](../../../Content.Client/_WG/CustomMarkings/CustomMarkingSystem.Drafts.cs)
 - [`Content.Client/_WG/CustomMarkings/CustomMarkingSystem.Erase.cs`](../../../Content.Client/_WG/CustomMarkings/CustomMarkingSystem.Erase.cs)
 - [`Content.Client/_WG/CustomMarkings/CustomMarkingSystem.Library.cs`](../../../Content.Client/_WG/CustomMarkings/CustomMarkingSystem.Library.cs)
 - [`Content.Client/_WG/CustomMarkings/CustomMarkingSystem.Limbs.cs`](../../../Content.Client/_WG/CustomMarkings/CustomMarkingSystem.Limbs.cs)
+- [`Content.Client/_WG/CustomMarkings/CustomMarkingSystem.Made.cs`](../../../Content.Client/_WG/CustomMarkings/CustomMarkingSystem.Made.cs)
+- [`Content.Client/_WG/CustomMarkings/CustomMarkingSystem.ShaderFeeds.cs`](../../../Content.Client/_WG/CustomMarkings/CustomMarkingSystem.ShaderFeeds.cs)
 - [`Content.Client/_WG/CustomMarkings/HumanoidProfileEditor.CustomMarkings.cs`](../../../Content.Client/_WG/CustomMarkings/HumanoidProfileEditor.CustomMarkings.cs)
 - [`Content.Client/_WG/CustomMarkings/UI/CustomMarkingBodySampler.cs`](../../../Content.Client/_WG/CustomMarkings/UI/CustomMarkingBodySampler.cs)
 - [`Content.Client/_WG/CustomMarkings/UI/CustomMarkingCanvas.cs`](../../../Content.Client/_WG/CustomMarkings/UI/CustomMarkingCanvas.cs)
 - [`Content.Client/_WG/CustomMarkings/UI/CustomMarkingCloseWindow.cs`](../../../Content.Client/_WG/CustomMarkings/UI/CustomMarkingCloseWindow.cs)
-- [`Content.Client/_WG/CustomMarkings/UI/CustomMarkingEditorWindow.cs`](../../../Content.Client/_WG/CustomMarkings/UI/CustomMarkingEditorWindow.cs)
 - [`Content.Client/_WG/CustomMarkings/UI/CustomMarkingEraseBrush.cs`](../../../Content.Client/_WG/CustomMarkings/UI/CustomMarkingEraseBrush.cs)
 - [`Content.Client/_WG/CustomMarkings/UI/CustomMarkingFrameStrip.cs`](../../../Content.Client/_WG/CustomMarkings/UI/CustomMarkingFrameStrip.cs)
 - [`Content.Client/_WG/CustomMarkings/UI/CustomMarkingIconButton.cs`](../../../Content.Client/_WG/CustomMarkings/UI/CustomMarkingIconButton.cs)
 - [`Content.Client/_WG/CustomMarkings/UI/CustomMarkingLibraryWindow.cs`](../../../Content.Client/_WG/CustomMarkings/UI/CustomMarkingLibraryWindow.cs)
+- [`Content.Client/_WG/CustomMarkings/UI/CustomMarkingPlacementNames.cs`](../../../Content.Client/_WG/CustomMarkings/UI/CustomMarkingPlacementNames.cs)
 - [`Content.Client/_WG/CustomMarkings/UI/CustomMarkingQuickList.cs`](../../../Content.Client/_WG/CustomMarkings/UI/CustomMarkingQuickList.cs)
 - [`Content.Client/_WG/CustomMarkings/UI/CustomMarkingSampling.cs`](../../../Content.Client/_WG/CustomMarkings/UI/CustomMarkingSampling.cs)
-- [`Content.Client/_WG/CustomMarkings/UI/CustomMarkingUIController.cs`](../../../Content.Client/_WG/CustomMarkings/UI/CustomMarkingUIController.cs)
+- [`Content.Client/_WG/CustomMarkings/UI/CustomMarkingShaderBrush.cs`](../../../Content.Client/_WG/CustomMarkings/UI/CustomMarkingShaderBrush.cs)
 - [`Content.Client/_WG/CustomMarkings/UI/CustomMarkingWindow.cs`](../../../Content.Client/_WG/CustomMarkings/UI/CustomMarkingWindow.cs)
 
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/CustomMarkings/CustomMarkingBodyEraseTest.cs`](../../../Content.IntegrationTests/Tests/_WG/CustomMarkings/CustomMarkingBodyEraseTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/CustomMarkings/CustomMarkingBodyRigTest.cs`](../../../Content.IntegrationTests/Tests/_WG/CustomMarkings/CustomMarkingBodyRigTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/CustomMarkings/CustomMarkingHairTest.cs`](../../../Content.IntegrationTests/Tests/_WG/CustomMarkings/CustomMarkingHairTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/CustomMarkings/CustomMarkingLibraryTest.cs`](../../../Content.IntegrationTests/Tests/_WG/CustomMarkings/CustomMarkingLibraryTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/CustomMarkings/CustomMarkingLimbsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/CustomMarkings/CustomMarkingLimbsTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/CustomMarkings/CustomMarkingMadeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/CustomMarkings/CustomMarkingMadeTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/CustomMarkings/CustomMarkingPingPongTest.cs`](../../../Content.IntegrationTests/Tests/_WG/CustomMarkings/CustomMarkingPingPongTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/CustomMarkings/CustomMarkingReshapedTest.cs`](../../../Content.IntegrationTests/Tests/_WG/CustomMarkings/CustomMarkingReshapedTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/CustomMarkings/CustomMarkingSidesTest.cs`](../../../Content.IntegrationTests/Tests/_WG/CustomMarkings/CustomMarkingSidesTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/CustomMarkings/CustomMarkingSpeciesTest.cs`](../../../Content.IntegrationTests/Tests/_WG/CustomMarkings/CustomMarkingSpeciesTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/CustomMarkings/CustomMarkingVisualsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/CustomMarkings/CustomMarkingVisualsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/CustomMarkings/CustomMarkingWindowsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/CustomMarkings/CustomMarkingWindowsTest.cs)
@@ -182,6 +209,7 @@ nothing uses is kept, 0 to keep it forever).
 
 - [`Content.Tests/_WG/CustomMarkings/CustomMarkingAnimationTest.cs`](../../../Content.Tests/_WG/CustomMarkings/CustomMarkingAnimationTest.cs)
 - [`Content.Tests/_WG/CustomMarkings/CustomMarkingArtTest.cs`](../../../Content.Tests/_WG/CustomMarkings/CustomMarkingArtTest.cs)
+- [`Content.Tests/_WG/CustomMarkings/CustomMarkingCanvasTest.cs`](../../../Content.Tests/_WG/CustomMarkings/CustomMarkingCanvasTest.cs)
 - [`Content.Tests/_WG/CustomMarkings/CustomMarkingColorSpaceTest.cs`](../../../Content.Tests/_WG/CustomMarkings/CustomMarkingColorSpaceTest.cs)
 - [`Content.Tests/_WG/CustomMarkings/CustomMarkingEraseTest.cs`](../../../Content.Tests/_WG/CustomMarkings/CustomMarkingEraseTest.cs)
 - [`Content.Tests/_WG/CustomMarkings/CustomMarkingGlowTest.cs`](../../../Content.Tests/_WG/CustomMarkings/CustomMarkingGlowTest.cs)

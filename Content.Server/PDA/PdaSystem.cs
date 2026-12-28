@@ -194,10 +194,17 @@ namespace Content.Server.PDA
                 || !TryComp<ActorComponent>(container.Owner, out var actor))
                 return;
 
+            // WOLFGATE(RaceDiona): it rings, and whoever has the body on loan doesn't read what came for its owner
+            if (HasComp<Content.Shared._WG.RaceDiona.WGBorrowedBodyComponent>(container.Owner))
+                return;
+
             var message = FormattedMessage.EscapeText(args.Message);
             var wrappedMessage = Loc.GetString("pda-notification-message",
                 ("header", args.Header),
-                ("message", message));
+                // WOLFGATE(NanoChat) START: emoji in a quoted ColoTalk message draw in the emoji font, not as missing glyphs
+                // ("message", message));
+                ("message", Content.Server._WG.NanoChat.WGEmojiFilter.WrapForDisplay(message)));
+                // WOLFGATE END
 
             _chatManager.ChatMessageToOne(
                 ChatChannel.Notifications,
@@ -379,6 +386,8 @@ namespace Content.Server.PDA
 
         private void UpdateAlertLevel(EntityUid uid, PdaComponent pda)
         {
+            if (WgDefconAlertLevel(pda)) // WOLFGATE(Defcon): the sector DEFCON replaces the legacy alert level while it is on
+                return; // WOLFGATE(Defcon)
             //var station = _station.GetOwningStation(uid); // Frontier
             var station = _sectorService.GetServiceEntity(); // Frontier
             if (!TryComp(station, out AlertLevelComponent? alertComp) ||
@@ -396,7 +405,6 @@ namespace Content.Server.PDA
             if (!TryComp(station, out WarLevelComponent? warComp))
                 return;
             pda.WarLevel = warComp.PostWar ? Loc.GetString("comp-pda-ui-station-war-level-post") : Loc.GetString("comp-pda-ui-station-war-level-pre");
-            pda.WarLevel = WithDefcon(pda.WarLevel); // WOLFGATE(Defcon): DEFCON line under the war level
         }
 
         private string? GetDeviceNetAddress(EntityUid uid)

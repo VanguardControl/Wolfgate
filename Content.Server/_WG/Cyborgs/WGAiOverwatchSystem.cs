@@ -13,7 +13,7 @@ namespace Content.Server._WG.Cyborgs;
 /// stops the feed when the eye moves and hands the view back to the eye afterwards. Any watcher sees a feed at the
 /// default zoom limit, so an AI's wider view doesn't carry over to it.
 /// </summary>
-public sealed class WGAiOverwatchSystem : EntitySystem
+public sealed partial class WGAiOverwatchSystem : EntitySystem
 {
     [Dependency] private SharedContentEyeSystem _contentEye = default!;
     [Dependency] private SharedStationAiSystem _stationAi = default!;
@@ -84,7 +84,7 @@ public sealed class WGAiOverwatchSystem : EntitySystem
         return eye;
     }
 
-    private void OnMessageAttempt(EntityUid uid, OverwatchConsoleComponent component, BoundUserInterfaceMessageAttempt args)
+    private void OnMessageAttempt(EntityUid uid, OverwatchConsoleComponent component, ref BoundUserInterfaceMessageAttempt args)
     {
         if (args.Message is not OverwatchViewCameraMessage || RemoteEye(args.Actor) is not { } eye)
             return;

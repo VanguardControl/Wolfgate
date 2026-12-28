@@ -14,11 +14,15 @@ strike, `hoax_cooldown`; three strikes bar the caller for the round). A real eme
 handled instead.
 
 - Under fire: escorts the caller's ship as an ally and fights whatever hit it in the last 90 s.
-- Boarded: docks and posts its guards beside the hostile NPCs aboard.
+- Boarded: docks and posts its guards beside the hostile NPCs aboard, each ordered after the nearest one
+  (`MobCommandSystem` attack orders, taken back when the guards come home).
 - Medical: docks so its paramedic treats the hurt aboard (up to 8 min).
 - Stranded: docks and leaves a `WGJudgeLineReliefCrate` (fuel, plating, tools, air); waits up to 5 min for thrust.
 - Adrift: comes alongside, lets the caller aboard and flies them to the nearest station.
 - Assault: fights whoever hurt the caller lately and hostile NPCs within 20 m, posting its guards there.
+
+Where it would dock, a hull moving faster than 5 m/s is escorted 100 m off instead, and the caller is asked to cut speed;
+it docks once the hull is under 2 m/s.
 
 After 30 s with nothing wrong (90 s after a fight), or 15 min on scene, the guards come home and the responder
 undocks and jumps out. The fee is refunded only for a call cancelled while queued, a responder that can't be placed

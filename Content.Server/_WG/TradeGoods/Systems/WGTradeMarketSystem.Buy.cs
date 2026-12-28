@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Server._WG.BulkCargo;
 using Content.Server._WG.TradeGoods.Components;
 using Content.Server.Cargo.Systems;
 using Content.Shared._Crescent.Dispenser;
@@ -91,25 +92,7 @@ public sealed partial class WGTradeMarketSystem
         }
 
         var stock = MathF.Max(1f, LevelFactor(profile, level ?? PricedLevel(grid, good)));
-
-        var ev = new WGTradeBuyQuoteEvent(grid, good);
-        RaiseLocalEvent(ev);
-
-        var raise = 1f;
-        var top = 1f;
-        LocId? raiseReason = null;
-        foreach (var modifier in ev.Modifiers)
-        {
-            if (modifier.Factor <= 1f)
-                continue;
-
-            raise *= modifier.Factor;
-            if (modifier.Factor > top)
-            {
-                top = modifier.Factor;
-                raiseReason = modifier.Reason;
-            }
-        }
+        var raise = BuyRaise(grid, good, out var raiseReason);
 
         reason = raiseReason ?? (stock >= 1f + SteadyBand ? "wg-trade-reason-scarce" : "wg-trade-reason-steady");
         return MathF.Min(stock * Math.Min(raise, profile.ModifierCap), profile.PriceCap);
@@ -133,6 +116,10 @@ public sealed partial class WGTradeMarketSystem
     /// <summary>A trade good bought from a vendor comes off its station's shelf now and reaches its price later; contraband does neither.</summary>
     private void OnPurchased(Entity<VendingMachinePurchaseComponent> ent, ref ComponentStartup args)
     {
+        // A bulk order took its crates off the shelf when it was paid for; the delivered crate only records the sale.
+        if (HasComp<WGBulkPurchasedComponent>(ent))
+            return;
+
         if (!HasComp<WGTradeOriginComponent>(ent)
             || Transform(ent).GridUid is not { } grid
             || MetaData(ent).EntityPrototype?.ID is not { } good
@@ -157,7 +144,7 @@ public sealed partial class WGTradeMarketSystem
     /// <summary>Recomputes the live prices of the trade vendors on one grid, or on every grid, dirtying those that changed.</summary>
     private void RefreshVendors(EntityUid? onGrid)
     {
-        var query = EntityQueryEnumerator<WGTradeVendorComponent, VendingMachineComponent, TransformComponent>();
+        var query = AllEntityQuery<WGTradeVendorComponent, VendingMachineComponent, TransformComponent>();
         while (query.MoveNext(out var uid, out var vendor, out var machine, out var xform))
         {
             if (onGrid != null && xform.GridUid != onGrid)
@@ -221,14 +208,31 @@ public sealed partial class WGTradeMarketSystem
                && row.Stock < profile.StockTarget * profile.ScarceLevel;
     }
 
+    /// <summary>Whether a station ran scarce of a good and isn't back at its refill level, so its chutes still take it.</summary>
+    public bool Refilling(EntityUid grid, string good)
+    {
+        var profile = Profile(grid);
+        return !profile.ContrabandGoods.Contains(good) && TryGetRow(grid, good, out var row) && Filling(row, profile);
+    }
+
+    /// <summary>How many more crates a chute takes of a good it buys only to refill its station's shelf, or null for any other good.</summary>
+    public int? RefillLeft(EntityUid grid, DispenserComponent chute, string good)
+    {
+        if (chute.Inventory.ContainsKey(good) || _rush.Wants(grid, good) || !Refilling(grid, good) || !TryGetRow(grid, good, out var row))
+            return null;
+
+        var profile = Profile(grid);
+        return Math.Max(1, (int) MathF.Ceiling(profile.StockTarget * profile.RefillLevel - row.Stock));
+    }
+
     /// <summary>
-    /// What a chute pays for a good its table doesn't list but its station is scarce of, or has an open order for: the
-    /// best any open table lists. An order keeps the chute taking the good after the first crates end the shortage, by
-    /// when <see cref="VendorCeiling"/> applies.
+    /// What a chute pays for a good its table doesn't list but its station is refilling, or has an open order for: the
+    /// best any open table lists. An order keeps the chute taking the good once the shelf is refilled, by when
+    /// <see cref="VendorCeiling"/> applies.
     /// </summary>
     private int? RestockBase(EntityUid grid, string good)
     {
-        if (!Restocking(grid, good) && !_rush.Wants(grid, good))
+        if (!Refilling(grid, good) && !_rush.Wants(grid, good))
             return null;
 
         if (_openBestTick != _timing.CurTick)
@@ -259,7 +263,7 @@ public sealed partial class WGTradeMarketSystem
 
         var proto = _proto.Index<EntityPrototype>(good);
         int? lowest = null;
-        var query = EntityQueryEnumerator<WGTradeVendorComponent, VendingMachineComponent, TransformComponent>();
+        var query = AllEntityQuery<WGTradeVendorComponent, VendingMachineComponent, TransformComponent>();
         while (query.MoveNext(out var uid, out _, out var machine, out var xform))
         {
             if (xform.GridUid == grid
@@ -287,17 +291,20 @@ public sealed partial class WGTradeMarketSystem
                && RestockBase(grid, good) != null;
     }
 
-    /// <summary>The goods a chute takes that its table doesn't list: those its station is scarce of or has an open order for.</summary>
+    /// <summary>The goods a chute takes that its table doesn't list: those its station is refilling or has an open order for.</summary>
     public List<string> Unlisted(EntityUid grid, DispenserComponent chute)
     {
-        return ScarceGoods(grid).Concat(_rush.Wanted(grid)).Distinct().Where(good => !chute.Inventory.ContainsKey(good)).ToList();
+        var filling = TryComp<WGTradeMarketComponent>(grid, out var market)
+            ? market.Ledger.Keys.Where(good => Refilling(grid, good))
+            : Enumerable.Empty<string>();
+        return filling.Concat(_rush.Wanted(grid)).Distinct().Where(good => !chute.Inventory.ContainsKey(good)).ToList();
     }
 
     /// <summary>The trade goods with finite stock that a station's vendors sell.</summary>
     public HashSet<string> StockedGoods(EntityUid grid)
     {
         var goods = new HashSet<string>();
-        var query = EntityQueryEnumerator<WGTradeVendorComponent, VendingMachineComponent, TransformComponent>();
+        var query = AllEntityQuery<WGTradeVendorComponent, VendingMachineComponent, TransformComponent>();
         while (query.MoveNext(out _, out var machine, out var xform))
         {
             if (xform.GridUid != grid)
@@ -317,7 +324,7 @@ public sealed partial class WGTradeMarketSystem
     public Dictionary<string, WGTradeBuyQuote> StationBuyQuotes(EntityUid grid)
     {
         var quotes = new Dictionary<string, WGTradeBuyQuote>();
-        var query = EntityQueryEnumerator<WGTradeVendorComponent, VendingMachineComponent, TransformComponent>();
+        var query = AllEntityQuery<WGTradeVendorComponent, VendingMachineComponent, TransformComponent>();
         while (query.MoveNext(out var uid, out _, out var machine, out var xform))
         {
             if (xform.GridUid != grid)

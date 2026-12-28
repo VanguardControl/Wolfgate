@@ -84,7 +84,6 @@
     - Hoplite
     - Spica
     - Syringe
-    - Tumour
     - Razorback
     # WOLFGATE END
     # WOLFGATE(Shipyard) START: New WG T0 Ships
@@ -115,6 +114,10 @@
     - Calypso
     - Dagger
     - Fracture
+    # WOLFGATE(Shipyard) START: New WG TSF T1 Ships
+    - WGSolarInterceptor1
+    - WGCauterizer
+    # WOLFGATE END
 
 - type: entity
   parent: ShipVoucherTsfT1
@@ -143,7 +146,6 @@
     - Cinquedea
     # WOLFGATE(OldVessels) START: classic ships returned at this tier
     - Aldebaran
-    - Sentinel
     - Tarantula
     # WOLFGATE END
 
@@ -255,9 +257,7 @@
     - Kynda
     - Tethys
     # WOLFGATE(OldVessels) START: classic ships returned at this tier
-    - Hazel
     - Metis
-    - Carrion
     - Eris
     - Prowler
     # WOLFGATE END
@@ -315,9 +315,8 @@
     vessels:
     - MotleyAnne
     - Neptune
-    # WOLFGATE(OldVessels) START: classic ships returned at this tier
+    # WOLFGATE(OldVessels) START: Ganymede restored at this tier
     - Ganymede
-    - Vulture
     # WOLFGATE END
 
 - type: entity
@@ -524,7 +523,6 @@
     - Strayk
     # WOLFGATE(OldVessels) START: classic ships returned at this tier
     - Natisk
-    - Akula
     - Gruznyk
     - Sekunda
     - Svinya
@@ -778,6 +776,11 @@
     vessels:
     - Hornet
     - Lightning
+    # WOLFGATE(Shipyard) START: new CASC T0 ships on the Colonial voucher
+    - Arbiter
+    - Magistrat
+    - Prosecutor
+    # WOLFGATE END
 
 # Start T1
 - type: entity
@@ -801,3 +804,6 @@
     companyName: Colonial
     vessels:
     - Petra
+    # WOLFGATE(Shipyard) START: add Bailiff to the Colonial voucher
+    - Bailiff
+    # WOLFGATE END

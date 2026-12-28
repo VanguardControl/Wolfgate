@@ -20,7 +20,7 @@ namespace Content.Server._WG.Augments;
 /// the paddles are refused for, and restarts the heart on the paddles' odds. While it charges it holds the body's
 /// bleeding and runs its reserve of blood in, so the heart it restarts has something to pump and its owner wakes.
 /// </summary>
-public sealed class WGReviverSystem : EntitySystem
+public sealed partial class WGReviverSystem : EntitySystem
 {
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private BloodstreamSystem _bloodstream = default!;
@@ -83,12 +83,28 @@ public sealed class WGReviverSystem : EntitySystem
             reviver.NextShock = null;
             reviver.ShocksGiven = 0;
             reviver.Infused = 0f;
+            reviver.Refused = false;
             return;
         }
 
-        if (now < reviver.ReadyAt || !CanHelp(ent))
+        if (now < reviver.ReadyAt)
         {
             reviver.NextShock = null;
+            return;
+        }
+
+        // Nothing to shock back: it still runs its reserve in, which buys a medic time, and says once why it won't fire.
+        if (!CanHelp(ent))
+        {
+            reviver.NextShock = null;
+            Infuse(ent);
+            if (!reviver.Refused)
+            {
+                reviver.Refused = true;
+                _audio.PlayPvs(reviver.FailureSound, ent);
+                _popup.PopupEntity(Loc.GetString("wg-augment-reviver-refused"), ent, ent, PopupType.MediumCaution);
+            }
+
             return;
         }
 

@@ -1,6 +1,8 @@
+using Content.Server._WG.BodyRig;
 using Content.Server.Medical;
 using Content.Shared._Onyx.Wounds;
 using Content.Shared._Shitmed.Body.Events;
+using Content.Shared._WG.BodyRig;
 using Content.Shared._WG.Synthetics;
 using Content.Shared._WG.Wolfmed.Wounds;
 using Content.Shared.Body.Part;
@@ -31,6 +33,7 @@ public sealed partial class WGSyntheticLimbSystem : SharedWGSyntheticsSystem
 {
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedBodySystem _body = default!;
+    [Dependency] private BodyRigSystem _bodyRig = default!;
     [Dependency] private SharedContainerSystem _containers = default!;
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
     [Dependency] private IGameTiming _timing = default!;
@@ -99,10 +102,13 @@ public sealed partial class WGSyntheticLimbSystem : SharedWGSyntheticsSystem
             return true;
         }
 
+        var refit = new WGLimbRefitEvent(body);
+        RaiseLocalEvent(limb, ref refit);
+
         // NeedHand: a body putting its own arm back on needs a working hand to do it with.
         var started = _doAfter.TryStartDoAfter(new DoAfterArgs(EntityManager,
             user,
-            user == body ? ReattachDelay * SelfMultiplier : ReattachDelay,
+            (user == body ? ReattachDelay * SelfMultiplier : ReattachDelay) * refit.DelayMultiplier,
             new WGLimbReattachDoAfterEvent(GetNetEntity(limb), GetNetEntity(parent), slot),
             body,
             body,
@@ -133,6 +139,34 @@ public sealed partial class WGSyntheticLimbSystem : SharedWGSyntheticsSystem
     {
         parent = default;
         slot = SlotId(limb.Comp);
+
+        // With both left legs off, each goes back where it was.
+        if (_bodyRig.OwnPlace(body, limb) is { } own)
+        {
+            (parent, slot) = own;
+            return true;
+        }
+
+        // A custom body's parts know what they lost; a limb of it can hang from anything.
+        var custom = false;
+        foreach (var (candidate, _) in _body.GetBodyChildren(body))
+        {
+            if (!TryComp<BodyRigSocketsComponent>(candidate, out var sockets))
+                continue;
+
+            custom = true;
+            foreach (var socket in sockets.Open)
+            {
+                if (!socket.Takes(limb))
+                    continue;
+
+                (parent, slot) = (candidate, socket.Slot);
+                return true;
+            }
+        }
+
+        if (custom && limb.Comp.PartType != BodyPartType.Head)
+            return false;
 
         BodyPartType? parentType = limb.Comp.PartType switch
         {
@@ -183,19 +217,28 @@ public sealed partial class WGSyntheticLimbSystem : SharedWGSyntheticsSystem
 
         // AttachPart's BodyPartAddedEvent brings back the sprite and markings (PartAppearance), the hands, and the
         // limb's wounds and closed stump (WolfmedBodyPartLifecycleSystem).
+        var stock = _bodyRig.HoldStock(body, limb);
         if (!_body.AttachPart(parent, slot, limb, part: part))
+        {
+            stock?.Active = false;
             return false;
+        }
 
+        _bodyRig.GiveStock(limb, stock);
         var enable = new BodyPartEnableChangedEvent(true);
         RaiseLocalEvent(limb, ref enable);
         var attached = new BodyPartAttachedEvent((limb, part));
         RaiseLocalEvent(body, ref attached);
 
-        if (_wounds.CreateOrMergeWound(limb, LooseCouplingWound, LooseSeverity) != null)
+        var refit = new WGLimbRefitEvent(body);
+        RaiseLocalEvent(limb, ref refit);
+        if (refit.Loose && _wounds.CreateOrMergeWound(limb, LooseCouplingWound, LooseSeverity) != null)
             EnsureComp<WGLooseLimbComponent>(limb);
 
         _audio.PlayPvs(ReattachSound, body);
         _popup.PopupEntity(Loc.GetString("wg-synthetic-limb-reattached", ("limb", limb)), body, user);
+        var repaired = new WGChassisRepairedEvent(user, WGChassisRepair.Refitted, limb);
+        RaiseLocalEvent(body, ref repaired);
         return true;
     }
 

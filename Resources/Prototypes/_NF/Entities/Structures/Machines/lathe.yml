@@ -115,6 +115,7 @@
     runningState: icon
     staticPacks:
     - NFSalvageTechfabDeprecatedStatic
+    - WGAiLinkStatic # WOLFGATE(Cyborgs): the AI-Cyborg Network Device
     dynamicPacks:
     - NFSalvageTechfabDeprecated
   - type: EmagLatheRecipes
@@ -154,6 +155,7 @@
     - StaticGrenades
     - MonoAttachmentsStatic # Mono
     - ReportingStatic # DeltaV
+    - WGEnergyShieldPatrolStatic # WOLFGATE(EnergyShield): civilian and patrol energy shield emitters
     dynamicPacks:
     - NFNfsdTechfabDeprecated
     - DynamicAmmoRecipePack

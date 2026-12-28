@@ -39,7 +39,7 @@ public sealed partial class WGCompanySystem
     private void SyncRecordRank(EntityUid card)
     {
         if (!TryComp<StationRecordKeyStorageComponent>(card, out var storage) || storage.Key is not { } key ||
-            !_records.TryGetRecord<GeneralStationRecord>(key, out var record))
+            TerminatingOrDeleted(key.OriginStation) || !_records.TryGetRecord<GeneralStationRecord>(key, out var record))
             return;
         var rank = CompOrNull<WGCompanyRankIconComponent>(card)?.RankId ?? 0;
         // A card retitled since spawning, by an ID console or a crew role, keeps that title.
@@ -56,7 +56,7 @@ public sealed partial class WGCompanySystem
     /// <summary>Links a ship to the company of the player setting Company access.</summary>
     private void OnLinkCompany(Entity<WGShipAccessComponent> ship, ref WGShipCompanyLinkEvent args)
     {
-        if (!_players.TryGetSessionByEntity(args.Actor, out var session) || CompanyIdOf(session) is not { } id ||
+        if (!_players.TryGetSessionByEntity(args.Actor, out var session) || !IsPlayingVagrant(session) || CompanyIdOf(session) is not { } id ||
             !_companies.TryGetValue(id, out var company))
             return;
         _shipAccess.SetCompany(ship, id, company.Name, CompanyKeys(company));

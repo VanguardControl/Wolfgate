@@ -163,6 +163,9 @@ public abstract partial class SharedDisposalUnitSystem : EntitySystem
         if (args.Handled || args.Cancelled || args.Args.Target == null || args.Args.Used == null)
             return;
 
+        if (!EntityManager.System<Content.Shared._WG.CharacterSize.SharedCharacterSizeSystem>().MayPutIn(args.Args.User, args.Args.Target.Value)) // WOLFGATE(CharacterSize): a ride can start meanwhile
+            return;
+
         AfterInsert(uid, component, args.Args.Target.Value, args.Args.User, doInsert: true);
 
         args.Handled = true;
@@ -194,7 +197,7 @@ public abstract partial class SharedDisposalUnitSystem : EntitySystem
             return;
 
         if (!TryComp(args.Entity, out HandsComponent? hands) ||
-            hands.Count == 0 ||
+            hands.Count == 0 && !_wgBody.WgIsHandless(args.Entity) || // WOLFGATE(BodyRig): a custom body may be made without hands and still climbs out
             currentTime < component.LastExitAttempt + ExitAttemptDelay)
             return;
 
@@ -203,6 +206,8 @@ public abstract partial class SharedDisposalUnitSystem : EntitySystem
         Remove(uid, component, args.Entity);
         UpdateUI((uid, component));
     }
+
+    [Dependency] private Content.Shared.Body.Systems.SharedBodySystem _wgBody = default!; // WOLFGATE(BodyRig)
 
     private void OnActivate(EntityUid uid, DisposalUnitComponent component, ActivateInWorldEvent args)
     {
@@ -262,6 +267,7 @@ public abstract partial class SharedDisposalUnitSystem : EntitySystem
 
     private void OnAnchorChanged(EntityUid uid, DisposalUnitComponent component, ref AnchorStateChangedEvent args)
     {
+        if (EntityManager.System<Content.Shared._WG.EngineCompat.SharedWGReanchorSystem>().IsReanchoring(uid)) return; // WOLFGATE(EngineCompat): ignore a grid split's re-anchor, as before engine v292
         if (Terminating(uid))
             return;
 
@@ -521,6 +527,9 @@ public abstract partial class SharedDisposalUnitSystem : EntitySystem
         }
 
         if (!CanInsert(unitId, unit, toInsertId))
+            return false;
+
+        if (!EntityManager.System<Content.Shared._WG.CharacterSize.SharedCharacterSizeSystem>().MayPutIn(userId, toInsertId)) // WOLFGATE(CharacterSize): not by choice with someone on your shoulders
             return false;
 
         bool insertingSelf = userId == toInsertId;
@@ -817,6 +826,11 @@ public abstract partial class SharedDisposalUnitSystem : EntitySystem
 
         foreach (var entity in args.DumpQueue)
         {
+            // WOLFGATE(Asf) START: a dumped bag keeps what the unit doesn't take
+            if (_whitelistSystem.IsBlacklistPass(ent.Comp.Blacklist, entity) || _whitelistSystem.IsWhitelistFail(ent.Comp.Whitelist, entity))
+                continue;
+            // WOLFGATE END
+
             DoInsertDisposalUnit(ent, entity, args.User);
         }
     }

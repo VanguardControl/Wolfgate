@@ -53,7 +53,10 @@ public partial class SharedGunSystem
 
     private void OnRevolverGetAmmoCount(EntityUid uid, RevolverAmmoProviderComponent component, ref GetAmmoCountEvent args)
     {
-        args.Count += GetRevolverCount(component);
+        // WOLFGATE(Augments) START: rounds left to fire; the smartlink's count included spent casings
+        // args.Count += GetRevolverCount(component);
+        args.Count += GetRevolverUnspentCount(component);
+        // WOLFGATE END
         args.Capacity += component.Capacity;
     }
 
@@ -203,7 +206,8 @@ public partial class SharedGunSystem
         args.State = new RevolverAmmoProviderComponentState
         {
             CurrentIndex = component.CurrentIndex,
-            AmmoSlots = GetNetEntityList(component.AmmoSlots),
+            // AmmoSlots = GetNetEntityList(component.AmmoSlots),
+            AmmoSlots = WGNetAmmoSlots(component.AmmoSlots), // WOLFGATE(LiveFixes): a round deleted in its slot goes out as empty instead of failing to resolve
             Chambers = component.Chambers,
         };
     }
@@ -685,6 +689,14 @@ public partial class SharedGunSystem
                 component.Chambers[i] = true;
             }
         }
+
+        // WOLFGATE(LiveFixes) START: a round that was gone when the gun was saved loads as an invalid entity
+        for (var i = 0; i < component.AmmoSlots.Count; i++)
+        {
+            if (component.AmmoSlots[i] is { Valid: false })
+                component.AmmoSlots[i] = null;
+        }
+        // WOLFGATE END
 
         DebugTools.Assert(component.AmmoSlots.Count == component.Capacity);
     }

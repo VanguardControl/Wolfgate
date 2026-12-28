@@ -11,7 +11,6 @@ using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Humanoid;
 using Content.Shared.Preferences;
 using Robust.Shared.GameObjects;
-using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 
 namespace Content.IntegrationTests.Tests._WG.Augments;
@@ -37,10 +36,10 @@ public sealed class AugmentDropRetractTest
 
         await server.WaitAssertion(() =>
         {
-            var mob = entities.SpawnEntity("MobHuman", map.GridCoords);
+            var mob = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
             humanoids.LoadProfile(mob, HumanoidCharacterProfile.DefaultWithSpecies("Human")
-                .WithAugments(new Dictionary<WGAugmentSlot, WGAugmentChoice>())
-                .WithAugmentImplants(new ProtoId<WGAugmentPrototype>[] { "WGAugmentLeftFingerLighter" }));
+                .WithAugments(new Dictionary<WGAugmentPlace, WGAugmentChoice>())
+                .WithAugmentImplants(new WGAugmentPick[] { "WGAugmentLeftFingerLighter" }));
             EntityUid Part(BodyPartType type, BodyPartSymmetry side) =>
                 bodies.GetBodyChildrenOfType(mob, type, symmetry: side).Single().Id;
             EntityUid? Held(HandLocation side) => hands.EnumerateHands(mob).Single(h => h.Location == side).HeldEntity;
@@ -52,7 +51,7 @@ public sealed class AugmentDropRetractTest
             Assert.That(Held(HandLocation.Left), Is.Not.Null, "The lighter didn't fold out.");
             var flame = Held(HandLocation.Left)!.Value;
 
-            var wrench = entities.SpawnEntity("Wrench", map.GridCoords);
+            var wrench = entities.SpawnAttachedTo("Wrench", map.GridCoords);
             Assert.That(retract.TryRetract(mob, wrench), Is.False, "An ordinary item isn't retracted.");
             Assert.That(retract.TryRetract(mob, flame), Is.True);
             Assert.That(lighter.Deployed, Is.Null, "Drop didn't fold the flame in.");

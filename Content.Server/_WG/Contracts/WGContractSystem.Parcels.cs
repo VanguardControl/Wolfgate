@@ -49,7 +49,7 @@ public sealed partial class WGContractSystem
             return true;
 
         return TryComp<WGContractItemComponent>(parcel, out var item) && _contracts.TryGetValue(item.Contract, out var contract)
-               && _proto.Index(contract.Prototype).Objective is WGContractSupply supply
+               && Objective(contract) is WGContractSupply supply
                && contract.Goods.Any(line => Matches(supply.Goods[line.Line], uid) > 0);
     }
 
@@ -57,7 +57,7 @@ public sealed partial class WGContractSystem
     public bool FillParcel(EntityUid parcel, EntityUid source, EntityUid user)
     {
         if (!HasComp<WGContractParcelComponent>(parcel) || !TryComp<WGContractItemComponent>(parcel, out var item) || !_contracts.TryGetValue(item.Contract, out var contract)
-            || contract.Status != WGContractStatus.Active || _proto.Index(contract.Prototype).Objective is not WGContractSupply supply)
+            || contract.Status != WGContractStatus.Active || Objective(contract) is not WGContractSupply supply)
             return false;
 
         var container = _containers.EnsureContainer<Container>(parcel, ParcelContainer);
@@ -79,7 +79,7 @@ public sealed partial class WGContractSystem
                 : Loc.GetString("wg-contract-parcel-nothing", ("missing", string.Join(", ", missing))),
             parcel, user);
 
-        if (taken > 0 && missing.Count == 0 && OnStation(parcel, contract.Destination))
+        if (taken > 0 && missing.Count == 0 && AtTurnIn(parcel, contract))
             Complete(contract);
         else if (taken > 0)
             _dirty = true;
@@ -166,14 +166,27 @@ public sealed partial class WGContractSystem
     }
 
     /// <summary>
-    /// Hands a new parcel to whoever took the contract, if they have a free hand; else it stays where it was left and
-    /// they are told so.
+    /// Hands a new parcel to whoever took the contract, if they have a free hand. Else, near the board, it is set at
+    /// their feet; from further off it waits on the pickup pad. Either way they are told where it is.
     /// </summary>
     private void HandParcel(EntityUid parcel, EntityUid mob)
     {
-        if (!_hands.TryPickupAnyHand(mob, parcel, checkActionBlocker: false) && !_hands.TryGetEmptyHand(mob, out _))
-            _popup.PopupEntity(Loc.GetString("wg-contract-parcel-hands-full"), parcel, mob, PopupType.Medium);
+        if (_hands.TryPickupAnyHand(mob, parcel, checkActionBlocker: false))
+            return;
+
+        var at = _transform.GetMapCoordinates(parcel);
+        var by = _transform.GetMapCoordinates(mob);
+        if (at.MapId == by.MapId && (at.Position - by.Position).Length() <= ParcelHandReach)
+        {
+            _transform.DropNextTo(parcel, mob);
+            _popup.PopupEntity(Loc.GetString("wg-contract-parcel-hands-full"), mob, mob, PopupType.Medium);
+        }
+        else
+            _popup.PopupEntity(Loc.GetString("wg-contract-parcel-on-pad"), mob, mob, PopupType.Medium);
     }
+
+    /// <summary>How far from the board a taker with no free hand still has the parcel set at their feet.</summary>
+    private const float ParcelHandReach = 8f;
 
     /// <summary>A parcel whose contract fell through gives its goods back where it is: into the bag it sits in, else the floor.</summary>
     private void SpillParcel(EntityUid parcel)

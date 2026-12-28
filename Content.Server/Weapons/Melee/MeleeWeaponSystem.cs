@@ -25,6 +25,7 @@ using System.Linq;
 using System.Numerics;
 using Content.Shared._WG.RMCCore.Tackle; // WOLFGATE(RMCCore)
 using Content.Shared._WG.Xenonids; // WOLFGATE(Xenonids)
+using Content.Shared._WG.BodyRig; // WOLFGATE(BodyRig)
 
 namespace Content.Server.Weapons.Melee;
 
@@ -37,6 +38,7 @@ public sealed partial class MeleeWeaponSystem : SharedMeleeWeaponSystem
     [Dependency] private LagCompensationSystem _lag = default!;
     [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private SharedColorFlashEffectSystem _color = default!;
+    [Dependency] private BodyRigShapeSystem _wgShape = default!; // WOLFGATE(BodyRig)
 
     public override void Initialize()
     {
@@ -210,6 +212,12 @@ public sealed partial class MeleeWeaponSystem : SharedMeleeWeaponSystem
 
     protected override void DoDamageEffect(List<EntityUid> targets, EntityUid? user, TransformComponent targetXform)
     {
+        // WOLFGATE(LiveFixes) START: a hit that destroyed its target leaves no entity to flash and no coordinates to send from
+        if (targets.Exists(t => TerminatingOrDeleted(t)))
+            targets = targets.FindAll(t => !TerminatingOrDeleted(t));
+        if (targets.Count == 0 || !targetXform.Coordinates.IsValid(EntityManager))
+            return;
+        // WOLFGATE END
         var filter = Filter.Pvs(targetXform.Coordinates, entityMan: EntityManager).RemoveWhereAttachedEntity(o => o == user);
         _color.RaiseEffect(Color.Red, targets, filter);
     }
@@ -234,6 +242,7 @@ public sealed partial class MeleeWeaponSystem : SharedMeleeWeaponSystem
             chance += malus.Malus;
         }
 
+        chance += _wgShape.ShoveResistance(disarmer, disarmed); // WOLFGATE(BodyRig): a larger body is harder to shove
         return Math.Clamp(chance, 0f, 1f);
     }
 

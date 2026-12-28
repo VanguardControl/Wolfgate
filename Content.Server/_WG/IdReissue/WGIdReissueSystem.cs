@@ -2,8 +2,10 @@ using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using Content.Server._NF.Bank;
 using Content.Server._NF.Shipyard.Systems;
+using Content.Server._WG.Cyborgs;
 using Content.Server._WG.NanoChat;
 using Content.Server._WG.ShipAccess;
+using Content.Server._WG.ShipAi;
 using Content.Server._WG.Traders;
 using Content.Server.Administration.Logs;
 using Content.Server.GameTicking;
@@ -16,6 +18,7 @@ using Content.Shared._Mono.Company;
 using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._WG.NanoChat;
 using Content.Shared._WG.ShipAccess;
+using Content.Shared._WG.ShipAi;
 using Content.Shared._WG.Traders;
 using Content.Shared.Access;
 using Content.Shared.Access.Components;
@@ -64,6 +67,7 @@ public sealed partial class WGIdReissueSystem : EntitySystem
     [Dependency] private ShipyardSystem _shipyard = default!;
     [Dependency] private StationRecordKeyStorageSystem _keys = default!;
     [Dependency] private TraderSystem _trader = default!;
+    [Dependency] private WGBorgIdCardServerSystem _borgCards = default!;
     [Dependency] private WGShipAccessServerSystem _shipAccess = default!;
 
     /// <summary>The inert card left where a voided one was.</summary>
@@ -108,7 +112,7 @@ public sealed partial class WGIdReissueSystem : EntitySystem
     /// <summary>A card being destroyed mid-round is remembered as it was last, ColoTalk number and job changes included.</summary>
     private void OnCardTerminating(Entity<IdCardOwnerComponent> ent, ref EntityTerminatingEvent args)
     {
-        if (_gameTicker.RunLevel == GameRunLevel.InRound)
+        if (_gameTicker.RunLevel == GameRunLevel.InRound && !HasComp<WGAiDeedCardComponent>(ent))
             Remember(ent.Comp.UserId, ent.Comp.CharacterName, ent);
     }
 
@@ -137,7 +141,7 @@ public sealed partial class WGIdReissueSystem : EntitySystem
 
         var userId = actor.PlayerSession.UserId;
         var name = Name(user);
-        var owned = CardsOf(userId, name);
+        var owned = CardsOf(user, userId, name);
         if (CarriesOwnCard(user, owned))
         {
             error = Loc.GetString("wg-id-reissue-carrying");
@@ -161,6 +165,8 @@ public sealed partial class WGIdReissueSystem : EntitySystem
                 .OrderByDescending(card => template?.ChatNumber is { } chat && CompOrNull<NanoChatCardComponent>(card)?.Number == chat)
                 .ThenByDescending(card => template?.Key is { } known && CompOrNull<StationRecordKeyStorageComponent>(card)?.Key is { } held && held.Equals(known))
                 .ThenByDescending(card => CompOrNull<StationRecordKeyStorageComponent>(card)?.Key != null)
+                // Of two alike the oldest is the original.
+                .ThenBy(card => card.Id)
                 .First();
             template = Read(source.Value, template);
         }
@@ -238,14 +244,104 @@ public sealed partial class WGIdReissueSystem : EntitySystem
         return new ReissueResult(printed, voided, moved, quote.Distant);
     }
 
-    /// <summary>Every ID card issued to this character.</summary>
-    private List<EntityUid> CardsOf(NetUserId user, string name)
+    /// <summary>
+    /// Staff's Provide ID/PDA: finds the character's own card wherever it is, puts it back in a PDA (the one it is in,
+    /// an empty one of theirs, or a new one like the one it last sat in) and puts that in their hands. With no card left
+    /// at all, prints a new pair as a reissue does, without its fee or cooldown.
+    /// </summary>
+    /// <param name="result">What happened, for the staffer.</param>
+    public bool Provide(EntityUid user, out string result)
+    {
+        if (!TryComp<ActorComponent>(user, out var actor))
+        {
+            result = Loc.GetString("wg-id-provide-no-player");
+            return false;
+        }
+
+        var userId = actor.PlayerSession.UserId;
+        var name = Name(user);
+        var owned = CardsOf(user, userId, name);
+        if (owned.Count == 0)
+        {
+            // Nothing left to return: reprint, moving the deeds of ships docked where the player stands.
+            // The dealer's refusals are in character; staff get it plainly.
+            if (!TryQuote(user, user, 0f, TimeSpan.Zero, out var quote, out _))
+            {
+                result = Loc.GetString("wg-id-provide-no-record");
+                return false;
+            }
+
+            var printed = Reissue(user, quote);
+            result = Loc.GetString("wg-id-provide-printed", ("moved", printed.Moved.Count));
+            return true;
+        }
+
+        var template = _templates.GetValueOrDefault((userId, name));
+        var card = owned
+            .OrderByDescending(c => template?.ChatNumber is { } chat && CompOrNull<NanoChatCardComponent>(c)?.Number == chat)
+            .ThenByDescending(c => CompOrNull<StationRecordKeyStorageComponent>(c)?.Key != null)
+            .ThenBy(c => c.Id)
+            .First();
+
+        var coordinates = Transform(user).Coordinates;
+        EntityUid? pda = _container.TryGetContainingContainer(card, out var container) && HasComp<PdaComponent>(container.Owner)
+            ? container.Owner
+            : EmptyPdaOf(name);
+        var newPda = false;
+        if (pda == null && Read(card, template)?.Pda is { } pdaProto && _proto.HasIndex(pdaProto))
+        {
+            pda = SpawnAttachedTo(pdaProto, coordinates);
+            var spawned = Comp<PdaComponent>(pda.Value);
+            if (spawned.IdSlot.Item is { } stock)
+                Del(stock);
+            _pda.SetOwner(pda.Value, spawned, user, name);
+            newPda = true;
+        }
+
+        if (pda is { } holder && TryComp<PdaComponent>(holder, out var pdaComp) && pdaComp.IdSlot.Item != card)
+        {
+            _container.TryRemoveFromContainer(card, force: true);
+            _itemSlots.TryInsert(holder, pdaComp.IdSlot, card, null);
+        }
+
+        var item = pda ?? card;
+        if (!Carries(user, item))
+        {
+            _container.TryRemoveFromContainer(item, force: true);
+            _transform.SetCoordinates(item, coordinates);
+            _hands.PickupOrDrop(user, item);
+        }
+
+        _adminLog.Add(LogType.Identity, LogImpact.Medium,
+            $"{ToPrettyString(user):player} was given their ID back by staff ({(newPda ? "new PDA" : pda != null ? "their PDA" : "card only")})");
+        result = Loc.GetString(newPda ? "wg-id-provide-new-pda" : "wg-id-provide-returned");
+        return true;
+    }
+
+    /// <summary>A PDA made out to this character with no card in it.</summary>
+    private EntityUid? EmptyPdaOf(string name)
+    {
+        var query = EntityQueryEnumerator<PdaComponent>();
+        while (query.MoveNext(out var uid, out var pda))
+        {
+            if (pda.OwnerName == name && pda.IdSlot.Item == null && !TerminatingOrDeleted(uid))
+                return uid;
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Every ID card issued to this character, and a cyborg's own card whatever name or player it was stamped with. The deed
+    /// card from an AI's core isn't an ID anyone lost.
+    /// </summary>
+    private List<EntityUid> CardsOf(EntityUid body, NetUserId user, string name)
     {
         var cards = new List<EntityUid>();
         var query = EntityQueryEnumerator<IdCardOwnerComponent, IdCardComponent>();
         while (query.MoveNext(out var uid, out var owner, out _))
         {
-            if (owner.UserId == user && owner.CharacterName == name && !TerminatingOrDeleted(uid))
+            if ((owner.UserId == user && owner.CharacterName == name || _borgCards.IsOwnCard(body, uid)) && !TerminatingOrDeleted(uid) && !HasComp<WGAiDeedCardComponent>(uid))
                 cards.Add(uid);
         }
 
@@ -275,7 +371,8 @@ public sealed partial class WGIdReissueSystem : EntitySystem
 
     /// <summary>
     /// The character's ships: those whose deed one of their cards holds or went with a card they voided, and those
-    /// registered to their account under this character's name, which covers a card that was destroyed.
+    /// registered to their account under this character's name, which covers a card that was destroyed. A ship its own AI
+    /// bought belongs to whoever has the card from the core or a copy of it, so a reissue never moves that deed.
     /// </summary>
     private HashSet<EntityUid> OwnedShips(NetUserId userId, string name, List<EntityUid> owned)
     {
@@ -289,7 +386,8 @@ public sealed partial class WGIdReissueSystem : EntitySystem
         var registered = EntityQueryEnumerator<ShipOwnershipComponent, ShuttleDeedComponent>();
         while (registered.MoveNext(out var uid, out var ownership, out var deed))
         {
-            if (ownership.OwnerUserId == userId && deed.ShuttleOwner?.Trim() == name.Trim())
+            if (ownership.OwnerUserId == userId && deed.ShuttleOwner?.Trim() == name.Trim() &&
+                CompOrNull<WGAiBoughtShipComponent>(uid)?.Buyer != userId)
                 ships.Add(uid);
         }
 
@@ -361,14 +459,14 @@ public sealed partial class WGIdReissueSystem : EntitySystem
         if (template.Pda is not { } pdaProto || !_proto.HasIndex(pdaProto))
             return PrintCard(template, user);
 
-        var pda = Spawn(pdaProto, Transform(user).Coordinates);
+        var pda = SpawnAttachedTo(pdaProto, Transform(user).Coordinates);
         var pdaComp = Comp<PdaComponent>(pda);
         if (pdaComp.IdSlot.Item is not { } card || !HasComp<IdCardComponent>(card))
         {
             if (pdaComp.IdSlot.Item is { } other)
                 Del(other);
 
-            card = Spawn(template.Card, Transform(user).Coordinates);
+            card = SpawnAttachedTo(template.Card, Transform(user).Coordinates);
             _itemSlots.TryInsert(pda, pdaComp.IdSlot, card, null);
         }
 
@@ -381,7 +479,7 @@ public sealed partial class WGIdReissueSystem : EntitySystem
     /// <summary>Prints a bare card into the user's hands.</summary>
     private EntityUid PrintCard(WGIdTemplate template, EntityUid user)
     {
-        var card = Spawn(template.Card, Transform(user).Coordinates);
+        var card = SpawnAttachedTo(template.Card, Transform(user).Coordinates);
         Apply(card, template, user);
         _hands.PickupOrDrop(user, card);
         return card;
