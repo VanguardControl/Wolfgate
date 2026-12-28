@@ -17,6 +17,9 @@ A medical bounty patient (`MedicalBounty`) can't be turned at all: `ChimeraTurnR
 poisons it. Every fleshbeast it became dropped the same patient back out, which made a pod patient an endless source of
 fleshbeasts and their organs (report 1921).
 
+A fleshbeast can't use Execute on itself, with a tool or a gun (`WGChimeraExecutionSystem`): dying that way gave the
+player their old body back whenever they liked. Others can still execute a helpless one.
+
 The body also keeps its gear: the Letoferol polymorphs no longer drop the victim's items at conversion, so they stay on
 the stored body and come back with it. Because of that a cure (Mesotaxinide reverting a living fleshbeast) would delete
 whatever the fleshbeast carried, so its slots, hands and internal storage are dropped to the floor first.
