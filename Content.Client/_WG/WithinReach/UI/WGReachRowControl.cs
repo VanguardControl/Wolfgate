@@ -142,10 +142,12 @@ public sealed partial class WGReachRowControl : ContainerButton
             _all.Visible = several;
             _all.Disabled = send == null;
 
-            // From a hundred on the count needs so much room that the picture makes way for it.
+            // From a hundred on the count needs so much room that the picture makes way for it. It takes up
+            // the same height, so that the names of all tiles line up.
             var wide = several && all.Length > 3;
             _icon.HorizontalAlignment = wide ? HAlignment.Left : HAlignment.Center;
             _icon.SetSize = new Vector2(wide ? 28 : 32);
+            _icon.Margin = new Thickness(0, wide ? 2 : 0);
             return;
         }
 

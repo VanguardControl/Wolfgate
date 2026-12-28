@@ -561,7 +561,10 @@ public sealed class WGWithinReachWindowTest : WGReachTestBase
         });
     }
 
-    /// <summary>The buttons of a row leave its picture free, at both sizes, in the list and on the smallest tile.</summary>
+    /// <summary>
+    /// The buttons of a row leave its picture free, at both sizes, in the list and on the smallest tile, and its name is at
+    /// the same height however many things there are.
+    /// </summary>
     [Test]
     public async Task ButtonsLeaveThePictureFree([Values] bool tile, [Values(1f, 1.25f)] float size)
     {
@@ -569,9 +572,10 @@ public sealed class WGWithinReachWindowTest : WGReachTestBase
         await RunTicks(5);
         var scale = Config.GetCVar(CVars.DisplayUIScale);
         WGReachRowControl? control = null;
+        float? nameTop = null;
         try
         {
-            foreach (var count in new[] { 341, WGReachRequestEvent.MaxItems + 1 })
+            foreach (var count in new[] { 1, 341, WGReachRequestEvent.MaxItems + 1 })
             {
                 await Client.WaitPost(() =>
                 {
@@ -597,6 +601,10 @@ public sealed class WGWithinReachWindowTest : WGReachTestBase
                         Assert.That(button.Width, Is.GreaterThan(0), $"{button.Text} has no size.");
                         Assert.That(Overlap(button.GlobalRect, picture), Is.False, $"{button.Text} at {button.GlobalRect} covers the picture at {picture}.");
                     }
+
+                    var top = Descendants(control!).OfType<WGReachCaption>().Single().GlobalPosition.Y - control!.GlobalPosition.Y;
+                    nameTop ??= top;
+                    Assert.That(top, Is.EqualTo(nameTop.Value).Within(0.5f), $"The name of {count} things is at another height.");
                 });
             }
         }
