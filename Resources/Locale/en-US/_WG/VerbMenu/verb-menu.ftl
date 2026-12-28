@@ -1,5 +1,5 @@
 wg-verb-menu-search = Search (Tab)
-wg-verb-menu-list-search = Search This List
+wg-verb-menu-list-search = Search this list
 wg-verb-menu-list-none = Nothing here matches.
 wg-verb-menu-no-results = No action matches.
 wg-verb-menu-result = { $category }: { $action }
@@ -27,7 +27,7 @@ wg-verb-menu-window-title = Quick Buttons
 wg-verb-menu-window-hint = Pick an action to add it.
 wg-verb-menu-window-full = The row is full.
 wg-verb-menu-window-remove = Remove
-wg-verb-menu-window-search = Search Actions
+wg-verb-menu-window-search = Search actions
 wg-verb-menu-window-reset = Reset This Kind
 wg-verb-menu-window-reset-all = Reset All
 wg-verb-menu-window-reset-all-warning = The quick buttons of every kind go back to how they came.

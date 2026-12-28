@@ -7,6 +7,7 @@ using Content.Client._Onyx.Medical.HealthAnalyzer;
 using Content.Client._WG.FontAwesome;
 using Content.Client._WG.Stylesheets;
 using Content.Client._WG.VerbMenu;
+using Content.Client.Administration.Managers;
 using Content.Client.ContextMenu.UI;
 using Content.Client.Verbs.UI;
 using Content.IntegrationTests.Tests.Interaction;
@@ -105,6 +106,34 @@ public sealed class WGVerbMenuTest : InteractionTest
       tags: [ WGVerbMenuTestOtherRound ]
 
 - type: entity
+  parent: BaseItem
+  id: WGVerbMenuTestRevolver
+  name: late revolver
+  components:
+  - type: RevolverAmmoProvider
+    capacity: 2
+    proto: null
+    whitelist:
+      tags: [ WGVerbMenuTestRound ]
+
+- type: entity
+  parent: WGVerbMenuTestRevolver
+  id: WGVerbMenuTestLoadedRevolver
+  name: late loaded revolver
+  components:
+  - type: RevolverAmmoProvider
+    proto: WGVerbMenuTestCartridge
+
+- type: entity
+  parent: WGVerbMenuTestRevolver
+  id: WGVerbMenuTestOtherRevolver
+  name: late other revolver
+  components:
+  - type: RevolverAmmoProvider
+    whitelist:
+      tags: [ WGVerbMenuTestOtherRound ]
+
+- type: entity
   parent: BaseStorageItem
   id: WGVerbMenuTestBag
   name: late bag
@@ -155,6 +184,20 @@ public sealed class WGVerbMenuTest : InteractionTest
         {
             answered |= msg.Entity == target;
         }
+    }
+
+    /// <summary>Waits until the client knows that the player is an active admin, or that they aren't one.</summary>
+    private async Task WaitForAdmin(bool active)
+    {
+        var admins = Client.ResolveDependency<IClientAdminManager>();
+        var known = false;
+        for (var tick = 0; tick < 600 && !known; tick++)
+        {
+            await RunTicks(1);
+            await Client.WaitPost(() => known = admins.IsActive() == active);
+        }
+
+        Assert.That(known, active ? "The client never became an active admin." : "The client never stopped being an active admin.");
     }
 
     /// <summary>Opens the menu on a human and waits for the server's verbs.</summary>
@@ -444,9 +487,11 @@ public sealed class WGVerbMenuTest : InteractionTest
             await ClickControl(window.Reset);
             await CheckRow(start);
 
-            // Reset All takes a second press, and every kind with it.
+            // Reset All takes a second press, and every kind with it. The button counts in real time, so it gets no wait here.
             await Client.WaitAssertion(() =>
             {
+                window.ResetAll.CooldownTime = TimeSpan.Zero;
+                window.ResetAll.ResetTime = TimeSpan.FromHours(1);
                 foreach (var target in system.Targets)
                 {
                     system.SetQuickRow(target, new List<string> { "e:WGVerbLock" });
@@ -457,7 +502,11 @@ public sealed class WGVerbMenuTest : InteractionTest
             {
                 Assert.That(window.ResetAll.IsArmed, "The first press didn't arm the button.");
                 Assert.That(config.GetCVar(WGVerbMenuCVars.QuickRows), Is.Not.Empty, "One press reset every row.");
-                system.ResetQuickRows();
+            });
+            await ClickControl(window.ResetAll);
+            await Client.WaitAssertion(() =>
+            {
+                Assert.That(window.ResetAll.IsArmed, Is.False, "The second press didn't confirm.");
                 Assert.That(system.Targets.All(target => !system.QuickRow(target).Contains("e:WGVerbLock")), "A kind kept its row.");
                 Assert.That(Shown(), Is.EqualTo(4), "The window doesn't show the row it came with.");
             });
@@ -504,7 +553,7 @@ public sealed class WGVerbMenuTest : InteractionTest
                     else if (staff)
                         admins.PromoteHost(ServerSession);
                 });
-                await RunTicks(10);
+                await WaitForAdmin(staff);
 
                 // Only on the client: the server doesn't show ghosts to the living.
                 await Client.WaitAssertion(() =>
@@ -1238,10 +1287,13 @@ public sealed class WGVerbMenuTest : InteractionTest
         });
     }
 
-    /// <summary>With a round in hand, Ctrl and a click loads a magazine that takes it, and picks up one that doesn't.</summary>
+    /// <summary>With a round in hand, Ctrl and a click loads a magazine or revolver that takes it, and picks up one that doesn't.</summary>
     [Test]
     [TestCase("WGVerbMenuTestMagazine", true)]
     [TestCase("WGVerbMenuTestOtherMagazine", false)]
+    [TestCase("WGVerbMenuTestRevolver", true)]
+    [TestCase("WGVerbMenuTestLoadedRevolver", false)]
+    [TestCase("WGVerbMenuTestOtherRevolver", false)]
     public async Task CtrlLoadsOnlyWhatFits(string prototype, bool fits)
     {
         var round = await SpawnTarget("WGVerbMenuTestCartridge");
@@ -1964,7 +2016,7 @@ public sealed class WGVerbMenuTest : InteractionTest
                 if (admins.IsAdmin(ServerSession))
                     admins.DeAdmin(ServerSession);
             });
-            await RunTicks(10);
+            await WaitForAdmin(false);
             await OpenOnHuman();
             await Client.WaitAssertion(() =>
             {
@@ -1979,7 +2031,7 @@ public sealed class WGVerbMenuTest : InteractionTest
                 else
                     admins.PromoteHost(ServerSession);
             });
-            await RunTicks(10);
+            await WaitForAdmin(true);
             await OpenOnHuman();
             await Client.WaitAssertion(() =>
             {
@@ -2099,6 +2151,17 @@ public sealed class WGVerbMenuTest : InteractionTest
                 }
             }
         });
+    }
+
+    /// <summary>A name in small letters gets Title Case, in which a short word is small unless it comes first or last.</summary>
+    [Test]
+    [TestCase("zoom in", "Zoom In")]
+    [TestCase("point at location", "Point at Location")]
+    [TestCase("in", "In")]
+    [TestCase("Turn in place", "Turn in place")]
+    public void NamesGetTitleCase(string text, string title)
+    {
+        Assert.That(WGVerbMenuSystem.Title(text), Is.EqualTo(title));
     }
 
     /// <summary>A saved quick row reads back as it was written, whatever is in a verb's text.</summary>

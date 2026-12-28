@@ -248,7 +248,7 @@ public sealed partial class WGVerbMenuSystem : EntitySystem
         for (var i = 0; i < words.Length; i++)
         {
             var word = words[i];
-            if (word.Length > 0 && (i == 0 || !SmallWords.Contains(word)))
+            if (word.Length > 0 && (i == 0 || i == words.Length - 1 || !SmallWords.Contains(word)))
                 words[i] = word.Substring(0, 1).ToUpperInvariant() + word.Substring(1);
         }
 

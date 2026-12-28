@@ -267,31 +267,63 @@ public sealed partial class EntityMenuUIController
     }
 
     /// <summary>
-    /// Whether a click with rounds, or with a box that gives its own, loads a magazine, box or gun: it has space and takes
-    /// that kind, as <see cref="SharedGunSystem"/> asks.
+    /// Whether a click with rounds, or with a box that gives its own, loads a magazine, box, gun or revolver: it has space
+    /// and takes that kind, as <see cref="SharedGunSystem"/> asks.
     /// </summary>
     private bool WgLoads(EntityUid held, EntityUid item)
     {
-        if (!_entityManager.TryGetComponent(item, out BallisticAmmoProviderComponent? into)
-            || into.Entities.Count + (into.InfiniteUnspawned ? 0 : into.UnspawnedCount) >= into.Capacity)
+        EntityWhitelist? takes;
+        var takesAll = false;
+        if (_entityManager.TryGetComponent(item, out BallisticAmmoProviderComponent? into))
+        {
+            if (into.Entities.Count + (into.InfiniteUnspawned ? 0 : into.UnspawnedCount) >= into.Capacity)
+                return false;
+
+            takes = into.Whitelist;
+            takesAll = into.IgnoreWhitelist;
+        }
+        else if (_entityManager.TryGetComponent(item, out RevolverAmmoProviderComponent? revolver))
+        {
+            // An empty speed loader has nothing to put in.
+            if (!WgHasFreeChamber(revolver)
+                || _entityManager.HasComponent<SpeedLoaderComponent>(held)
+                && _entityManager.TryGetComponent(held, out BallisticAmmoProviderComponent? loader)
+                && loader.Entities.Count + loader.UnspawnedCount == 0)
+                return false;
+
+            takes = revolver.Whitelist;
+        }
+        else
             return false;
 
         var whitelists = _systemManager.GetEntitySystem<EntityWhitelistSystem>();
-        if (into.IgnoreWhitelist || whitelists.IsWhitelistPass(into.Whitelist, held))
+        if (takesAll || whitelists.IsWhitelistPass(takes, held))
             return true;
 
-        if (into.Whitelist == null || !_entityManager.TryGetComponent(held, out BallisticAmmoProviderComponent? box) || !box.MayTransfer)
+        if (takes == null || !_entityManager.TryGetComponent(held, out BallisticAmmoProviderComponent? box) || !box.MayTransfer)
             return false;
 
         // The box gives the round that was put in last, and then those that aren't made yet.
         if (box.Entities.Count > 0)
-            return whitelists.IsWhitelistPass(into.Whitelist, box.Entities[^1]);
+            return whitelists.IsWhitelistPass(takes, box.Entities[^1]);
 
         return box.UnspawnedCount > 0
             && !box.InfiniteUnspawned
             && box.Proto is { } id
             && _wgPrototypes.TryIndex(id, out var round)
-            && WgAllows(into.Whitelist, round);
+            && WgAllows(takes, round);
+    }
+
+    /// <summary>Whether a revolver has a chamber with neither a round nor a spent case in it.</summary>
+    private static bool WgHasFreeChamber(RevolverAmmoProviderComponent revolver)
+    {
+        for (var i = 0; i < revolver.AmmoSlots.Count && i < revolver.Chambers.Length; i++)
+        {
+            if (revolver.AmmoSlots[i] == null && revolver.Chambers[i] == null)
+                return true;
+        }
+
+        return false;
     }
 
     /// <summary>Whether a whitelist lets in what a prototype makes, by the tags and components that ammunition goes by.</summary>
