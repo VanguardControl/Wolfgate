@@ -29,7 +29,7 @@ A normal R&D server can learn these six trees.
 <GuideTechDisciplineEmbed Discipline="FactionUniversal"/>
 </Collapsible>
 
-## On a Faction's Servers
+## Faction Servers
 Only that faction's own R&D server can learn these. A construct of one is no use to any other server.
 
 <Collapsible Title="TSF Marine Corps">

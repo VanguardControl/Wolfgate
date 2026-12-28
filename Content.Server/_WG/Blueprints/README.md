@@ -163,6 +163,7 @@ board while hunts are on.
 ### Client
 
 - [`Content.Client/_WG/Blueprints/FancyResearchConsoleItem.Blueprints.cs`](../../../Content.Client/_WG/Blueprints/FancyResearchConsoleItem.Blueprints.cs)
+- [`Content.Client/_WG/Blueprints/WGBlueprintColumns.cs`](../../../Content.Client/_WG/Blueprints/WGBlueprintColumns.cs)
 - [`Content.Client/_WG/Blueprints/WGBlueprintLocatorBoundUserInterface.cs`](../../../Content.Client/_WG/Blueprints/WGBlueprintLocatorBoundUserInterface.cs)
 - [`Content.Client/_WG/Blueprints/WGBlueprintLocatorWindow.xaml`](../../../Content.Client/_WG/Blueprints/WGBlueprintLocatorWindow.xaml)
 - [`Content.Client/_WG/Blueprints/WGBlueprintLocatorWindow.xaml.cs`](../../../Content.Client/_WG/Blueprints/WGBlueprintLocatorWindow.xaml.cs)

@@ -677,6 +677,8 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
         var canPick = _highlightPattern != null && CanPick(_highlightPattern);
         DetailToggleButton.Visible = picked || canPick;
         DetailToggleButton.Text = Loc.GetString(picked ? "wg-blueprint-locator-remove" : "wg-blueprint-locator-add");
+        // The new text alone leaves the button its old width if the pane is measured before the label is.
+        DetailToggleButton.InvalidateMeasure();
         DetailToggleButton.Disabled = !picked && pattern != null && _selected.Count >= state.MaxPatterns && SelectedTier() == pattern.Tier;
     }
 

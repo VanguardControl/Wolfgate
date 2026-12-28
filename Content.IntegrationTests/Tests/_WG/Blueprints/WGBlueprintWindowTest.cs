@@ -58,7 +58,10 @@ public sealed class WGBlueprintWindowTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>A click on a relic's box ticks it and a click on its name only shows it; another on the box takes the tick away.</summary>
+    /// <summary>
+    /// A click on a relic's box ticks it and a click on its name only shows it, which moves nothing in the list. Another click
+    /// on the box takes the tick away.
+    /// </summary>
     [Test]
     public async Task ARelicsBoxTicksIt()
     {
@@ -110,7 +113,13 @@ public sealed class WGBlueprintWindowTest
         }
 
         await Click(row);
-        await client.WaitAssertion(() => Assert.That(box.Pressed, Is.False, "A click on the name ticks the box."));
+        await client.WaitAssertion(() =>
+        {
+            Assert.That(box.Pressed, Is.False, "A click on the name ticks the box.");
+            var before = box.GlobalPosition.X;
+            LayOut(window, new Vector2(1260, 800));
+            Assert.That(box.GlobalPosition.X, Is.EqualTo(before), "The list moves once the detail pane shows something.");
+        });
         await Click(box);
         await client.WaitAssertion(() => Assert.That(box.Pressed, Is.True, "A click on the box doesn't tick it."));
         await Click(box);

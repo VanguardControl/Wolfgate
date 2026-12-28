@@ -24,8 +24,8 @@
             <Label Name="MatchLabel" StyleClasses="LabelSecondaryColor" VerticalAlignment="Center"/>
         </BoxContainer>
 
-        <BoxContainer Orientation="Horizontal" VerticalExpand="True" SeparationOverride="8">
-            <TabContainer Name="Tabs" HorizontalExpand="True" VerticalExpand="True" SizeFlagsStretchRatio="3">
+        <bp:WGBlueprintColumns VerticalExpand="True">
+            <TabContainer Name="Tabs">
                 <!-- The Codex: the techweb, hunted node by node -->
                 <BoxContainer Name="CodexTab" Orientation="Vertical" VerticalExpand="True">
                     <PanelContainer Name="TreeContainer" VerticalExpand="True" HorizontalExpand="True">
@@ -56,7 +56,7 @@
                 </BoxContainer>
             </TabContainer>
 
-            <PanelContainer StyleClasses="AngleRect" HorizontalExpand="True" VerticalExpand="True" SizeFlagsStretchRatio="2">
+            <PanelContainer StyleClasses="AngleRect">
                 <ScrollContainer Name="DetailScroll" HScrollEnabled="False" VerticalExpand="True" HorizontalExpand="True">
                     <BoxContainer Name="DetailPane" Orientation="Vertical" Margin="10" SeparationOverride="6">
                         <BoxContainer Orientation="Horizontal" SeparationOverride="10">
@@ -76,7 +76,7 @@
                 </ScrollContainer>
                 <RichTextLabel Name="DetailEmpty" Margin="16" VerticalAlignment="Center"/>
             </PanelContainer>
-        </BoxContainer>
+        </bp:WGBlueprintColumns>
 
         <!-- Hunt bar: the request being built, or the running hunt -->
         <PanelContainer StyleClasses="AngleRect">

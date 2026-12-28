@@ -10,15 +10,19 @@ Most of the sector's technology went missing in the Corporate War. To get a piec
 You need a powered R&D console, an R&D server on the same ship, money for the fee, and a ship to fly.
 
 ## Step by Step
-<Steps>
-  <Box HorizontalAlignment="Left">Open the R&D console. Click a technology or relic with a magnifying glass on it and press **Add to Request**. You can take up to **4 patterns** of one kind, and 4 cost the same as 1.</Box>
-  <Box HorizontalAlignment="Left">Press **Locate**. The price is on the button. The console names a site, gives its coordinates and marks it on your ship's radar as **Pattern Hunt**.</Box>
-  <Box HorizontalAlignment="Left">Fly there. You have **30 minutes** to arrive.</Box>
-  <Box HorizontalAlignment="Left">Search the site. There is one shard for each pattern. Look in crates and lockers first, then on the floor indoors. Once one of you is there, you have **45 minutes**.</Box>
-  <Box HorizontalAlignment="Left">Bring the shards home. Once the last one has left the site, the hunt runs for **30 more minutes**. Shards stay good after that. Hold one and use it on a powered R&D console, then stand still until it has been read. You get a **blueprint construct**.</Box>
-  <Box HorizontalAlignment="Left">Use the construct on the console. Its server now knows the pattern.</Box>
-  <Box HorizontalAlignment="Left">Print it at a linked lathe. Relics are under Relics in the protolathe.</Box>
-</Steps>
+**1.** Open the R&D console. Click a technology with a magnifying glass on it, or a relic you don't have yet, and press **Add to Request**. You can take up to **4 patterns** of one kind, and 4 cost the same as 1.
+
+**2.** Press **Locate**. The price is on the button. The console names a site, gives its coordinates and marks it on your ship's radar as **Pattern Hunt**.
+
+**3.** Fly there. You have **30 minutes** to arrive.
+
+**4.** Search the site. There is one shard for each pattern. Look in crates and lockers first, then on the floor indoors. Once one of you is there, you have **45 minutes**.
+
+**5.** Bring the shards home. Once the last one has left the site, the hunt runs for **30 more minutes**. Shards stay good after that. Hold one and use it on a powered R&D console, then stand still until it has been read. You get a **blueprint construct**.
+
+**6.** Use the construct on the console. Its server now knows the pattern.
+
+**7.** Print it at a linked lathe. Relics are under Relics in the protolathe.
 
 ## The Three Kinds
 <Table Columns="4">
@@ -89,7 +93,7 @@ Research points are used first and your bank account covers the rest. Points can
 
 A console only spends points of the server on its own ship. On a station it needs access set, so nobody can empty a server that everyone shares. Without that, your bank pays.
 
-## Other Ways to Get a Pattern
+## Other Ways
 - **Buy or trade.** A construct works on any research server that can use the technology, even without its prerequisites. For many crews this is faster than hunting.
 - **Take it.** Shards and constructs are ordinary items. Whoever holds one can use it. Guard yours on the way home.
 - **Artifacts.** An artifact opened to its last node can drop a shard your server lacks. This happens up to 3 times a round for each ship or station.
@@ -97,12 +101,12 @@ A console only spends points of the server on its own ship. On a station it need
 
 Selling a shard or construct to a trader pays far less than the hunt cost. Another crew will give more.
 
-## What Others Notice
+## What Others See
 Anyone at a console on the same research server sees that a hunt runs, which patterns it is after and when it ends. Only your ship's own console, or one with access set, shows where.
 
 A **Forgotten** hunt is announced. After **10 minutes** the whole sector is told where a Forgotten pattern was found: the site and its world, or the nearest kilometre in space. It isn't told which pattern. If you are gone with every shard by then, nothing is said. Expect company otherwise.
 
-## When Something Goes Wrong
+## If It Goes Wrong
 <Table Columns="2">
   <Box HorizontalAlignment="Left">**What happens**</Box>
   <Box HorizontalAlignment="Left">**What to do**</Box>
