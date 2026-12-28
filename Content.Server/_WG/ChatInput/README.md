@@ -91,6 +91,9 @@ the text box and the typing indicator.
   has a frame in the AGS colour. Each AGS entry starts with a crossed-out sign and a ghost in the AGS colour
   (`WGCrossOutGlyph`), Subtle with its own icon, and each says on hover who sees it. The AGS key opens the composer on
   an AGS (`WGChatComposeWindow.PickAgs`).
+- The clock button lists the last 20 messages sent from the composer since the game started, newest first
+  (`ChatUIController.WgComposerSent`). Picking one adds its text to the editor and leaves the picked channel alone, so
+  it can be sent again if someone missed it (`WGChatComposeWindow.PickSent`).
 - One row of icon buttons (`WGFormatButton`) formats the text, each named in its tooltip. Bold, Italic and Small put the
   emphasis delimiters around the selection, take them off again, or start an empty pair at the caret
   (`WGChatFormatEdit`, a pure helper with unit tests). Color, Gradient and Effect are the `ChatFormatting` module's, and
