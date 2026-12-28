@@ -2,11 +2,13 @@ using System.Linq;
 using System.Numerics;
 using Content.Client._Goobstation.Research.UI;
 using Content.Client._WG.FontAwesome;
+using Content.Client._WG.Stylesheets;
 using Content.Client.Stylesheets;
 using Content.Client.UserInterface.Controls;
 using Content.Shared._Goobstation.Research;
 using Content.Shared._NF.Bank;
 using Content.Shared._WG.Blueprints;
+using Content.Shared._WG.CCVar;
 using Content.Shared.Lathe;
 using Content.Shared.Materials;
 using Content.Shared.Research.Prototypes;
@@ -17,6 +19,7 @@ using Robust.Client.Input;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Client.UserInterface.XAML;
+using Robust.Shared.Configuration;
 using Robust.Shared.Input;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
@@ -32,6 +35,7 @@ namespace Content.Client._WG.Blueprints;
 [GenerateTypedNameReferences]
 public sealed partial class WGBlueprintLocatorWindow : FancyWindow
 {
+    [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IEntityManager _entMan = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IInputManager _input = default!;
@@ -43,25 +47,11 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
 
     private const int GridSize = 90;
 
-    private static readonly Color[] TierColours =
-    {
-        Color.FromHex("#6fbf73"),
-        Color.FromHex("#e0b040"),
-        Color.FromHex("#d070ff"),
-    };
-
-    private static readonly Color InheritedColour = Color.FromHex("#a4885c");
-    private static readonly Color MutedColour = Color.FromHex("#a0a0a8");
-    private static readonly Color WarningColour = Color.FromHex("#ffb347");
+    /// <summary>The player's Wolfgate look, which every colour here comes from.</summary>
+    private readonly WolfgateSkin _skin;
 
     /// <summary>How each state of a node looks, by colour and by icon, so neither has to be told from the other alone.</summary>
-    private static readonly (ResearchAvailability State, Color Colour, string Icon, string Loc)[] Legend =
-    {
-        (ResearchAvailability.Researched, Color.FromHex("#2ab043"), "check", "wg-codex-legend-known"),
-        (ResearchAvailability.Available, Color.FromHex("#fab325"), "magnifying-glass", "wg-codex-legend-huntable"),
-        (ResearchAvailability.PrereqsMet, Color.FromHex("#91752f"), "satellite-dish", "wg-codex-legend-hunting"),
-        (ResearchAvailability.Unavailable, Color.Crimson, "lock", "wg-codex-legend-locked"),
-    };
+    private readonly (ResearchAvailability State, Color Colour, string Icon, string Loc)[] _legend;
 
     private readonly SharedLatheSystem _lathe;
     private readonly SpriteSystem _sprite;
@@ -99,11 +89,20 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
         IoCManager.InjectDependencies(this);
         _lathe = _entMan.System<SharedLatheSystem>();
         _sprite = _entMan.System<SpriteSystem>();
+        _skin = WolfgateSkins.Get(_cfg.GetCVar(WolfgateCVars.UiStyle));
+        _legend = new[]
+        {
+            (ResearchAvailability.Researched, _skin.Good, "check", "wg-codex-legend-known"),
+            (ResearchAvailability.Available, _skin.Accent, "magnifying-glass", "wg-codex-legend-huntable"),
+            (ResearchAvailability.PrereqsMet, TierColour(3), "satellite-dish", "wg-codex-legend-hunting"),
+            (ResearchAvailability.Unavailable, _skin.Danger, "lock", "wg-codex-legend-locked"),
+        };
+        TreeContainer.PanelOverride = new StyleBoxFlat(_skin.Ink);
 
         Tabs.SetTabTitle(0, Loc.GetString("wg-codex-tab"));
         Tabs.SetTabTitle(1, Loc.GetString("wg-relics-tab"));
-        SetText(DetailEmpty, Loc.GetString("wg-blueprint-locator-pick-one"), MutedColour);
-        NoticeIcon.AddChild(Icon("circle-info", WarningColour));
+        SetText(DetailEmpty, Loc.GetString("wg-blueprint-locator-pick-one"), _skin.TextMuted);
+        NoticeIcon.AddChild(Icon("circle-info", _skin.Caution));
         _noneShown = new Label
         {
             Text = Loc.GetString("wg-blueprint-locator-none-shown"),
@@ -160,7 +159,7 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
             TierFilters.AddChild(button);
         }
 
-        foreach (var (_, colour, icon, loc) in Legend)
+        foreach (var (_, colour, icon, loc) in _legend)
         {
             var entry = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 4 };
             entry.AddChild(new PanelContainer
@@ -222,7 +221,7 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
         foreach (var (id, node) in _nodes)
         {
             var availability = NodeState(state, id);
-            var look = Legend.First(entry => entry.State == availability);
+            var look = _legend.First(entry => entry.State == availability);
             node.WGSetState(availability, look.Colour, look.Icon);
             var patternId = _techPatterns.GetValueOrDefault(id);
             node.IsSelected = id == _highlightTech || patternId != null && _selected.Contains(patternId);
@@ -286,7 +285,7 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
             }, ("minutes", _clocks.Hunt));
         if (_clocks.Signal > 0)
             time += " " + Loc.GetString("wg-blueprint-locator-hunt-signal", ("minutes", _clocks.Signal));
-        SetText(HuntTime, time, hunt.ShowsPlace && _clocks.Hunt <= 5 ? WarningColour : MutedColour);
+        SetText(HuntTime, time, hunt.ShowsPlace && _clocks.Hunt <= 5 ? _skin.Caution : _skin.TextMuted);
     }
 
     private string? _refusal;
@@ -580,7 +579,7 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
 
             var id = entry.Id;
             var name = Loc.GetString(pattern.Name);
-            var row = new Row(pattern, name, TierColour(pattern.Tier));
+            var row = new Row(pattern, name, TierColour(pattern.Tier), _skin);
             row.Button.OnPressed += _ => HighlightPattern(id);
             row.Pick.OnPressed += _ => Toggle(id);
             PatternList.AddChild(row.Button);
@@ -681,7 +680,7 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
         DetailTier.Text = tech != null && _proto.TryIndex(tech.Discipline, out var discipline)
             ? Loc.GetString("wg-codex-tier-line", ("discipline", Loc.GetString(discipline.Name)), ("tier", tier))
             : tier;
-        DetailTier.FontColorOverride = pattern != null ? TierColour(pattern.Tier) : InheritedColour;
+        DetailTier.FontColorOverride = pattern != null ? TierColour(pattern.Tier) : _skin.AccentDim;
         DetailDescription.SetMessage(FormattedMessage.FromMarkupPermissive(pattern != null
             ? Describe(pattern)
             : Loc.GetString("wg-codex-inherited-desc")));
@@ -706,7 +705,7 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
             text.AddChild(name);
             var materials = new RichTextLabel();
             SetText(materials, string.Join(", ", recipe.Materials.Select(m => Loc.GetString("wg-blueprint-locator-material",
-                ("name", _proto.TryIndex<MaterialPrototype>(m.Key, out var mat) ? Loc.GetString(mat.Name) : m.Key.Id), ("amount", m.Value))).ToList()), MutedColour);
+                ("name", _proto.TryIndex<MaterialPrototype>(m.Key, out var mat) ? Loc.GetString(mat.Name) : m.Key.Id), ("amount", m.Value))).ToList()), _skin.TextMuted);
             text.AddChild(materials);
             line.AddChild(text);
             DetailRecipes.AddChild(line);
@@ -732,7 +731,7 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
         var notice = _refusal ?? (state.Hunt == null ? state.Outcome : null);
         NoticeBar.Visible = notice != null;
         if (notice != null)
-            SetText(NoticeLabel, notice, _refusal != null ? WarningColour : MutedColour);
+            SetText(NoticeLabel, notice, _refusal != null ? _skin.Caution : _skin.TextMuted);
 
         RequestBar.Visible = state.Hunt == null;
         HuntBar.Visible = state.Hunt != null;
@@ -810,7 +809,7 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
             chip.AddStyleClass(ContainerButton.StyleClassButton);
             var inside = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 6 };
             inside.AddChild(new Label { Text = name });
-            inside.AddChild(Icon("xmark", MutedColour, 10));
+            inside.AddChild(Icon("xmark", _skin.TextMuted, 10));
             chip.AddChild(inside);
             chip.OnPressed += _ => Toggle(id);
             RequestChips.AddChild(chip);
@@ -874,9 +873,15 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
 
     private static string TierName(int tier) => Loc.GetString("wg-blueprint-tier", ("tier", tier));
 
-    private static Color TierColour(int tier)
+    /// <summary>Green, amber and the violet a shard has.</summary>
+    private Color TierColour(int tier)
     {
-        return TierColours[Math.Clamp(tier - 1, 0, TierColours.Length - 1)];
+        return tier switch
+        {
+            <= 1 => _skin.Good,
+            2 => _skin.Caution,
+            _ => _skin.Spectrum[^1],
+        };
     }
 
     /// <summary>One relic in the list: a highlight button holding its icon, name, state and the pick box.</summary>
@@ -889,17 +894,19 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
         public bool Owned;
 
         private readonly Color _accent;
+        private readonly WolfgateSkin _skin;
         private readonly StyleBoxFlat _edge = new(Color.Transparent);
         private readonly EntityPrototypeView _view;
         private readonly Label _name;
         private readonly Label _known;
         private readonly Label _hunting;
 
-        public Row(WGBlueprintPatternPrototype pattern, string name, Color accent)
+        public Row(WGBlueprintPatternPrototype pattern, string name, Color accent, WolfgateSkin skin)
         {
             Id = pattern.ID;
             Tier = pattern.Tier;
             _accent = accent;
+            _skin = skin;
             Button = new ContainerButton { HorizontalExpand = true, MinHeight = 36 };
             Button.AddStyleClass(ContainerButton.StyleClassButton);
 
@@ -913,7 +920,7 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
 
             _name = new Label { Text = name, HorizontalExpand = true, VerticalAlignment = VAlignment.Center, ClipText = true };
             box.AddChild(_name);
-            _known = Icon("check", Color.FromHex("#2ab043"));
+            _known = Icon("check", skin.Good);
             _hunting = Icon("satellite-dish", accent);
             box.AddChild(_known);
             box.AddChild(_hunting);
@@ -925,10 +932,10 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
         public void Update(bool owned, bool hunting, bool picked, bool highlighted, bool canPick)
         {
             Owned = owned;
-            Button.Modulate = highlighted ? Color.FromHex("#d8d8ff") : Color.White;
+            Button.Modulate = highlighted ? Color.InterpolateBetween(Color.White, _skin.Accent, 0.4f) : Color.White;
             _edge.BackgroundColor = picked || hunting ? _accent : Color.Transparent;
-            _view.Modulate = owned ? Color.FromHex("#888888") : Color.White;
-            _name.FontColorOverride = owned ? Color.FromHex("#9a9a9a") : null;
+            _view.Modulate = owned ? _skin.TextMuted : Color.White;
+            _name.FontColorOverride = owned ? _skin.TextMuted : null;
             _known.Visible = owned;
             _hunting.Visible = hunting;
             Pick.Pressed = picked;
