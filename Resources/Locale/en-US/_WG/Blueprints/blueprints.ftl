@@ -65,7 +65,11 @@ wg-blueprint-locator-hunt-patterns = {$patterns}. Shards still out: {$remaining}
 wg-blueprint-locator-hunt-travel = Be there within {$minutes} min.
 wg-blueprint-locator-hunt-search = {$minutes} min left to search.
 wg-blueprint-locator-hunt-late = Time is up.
-wg-blueprint-locator-hunt-found = Every shard has left the site. Decode them to finish the hunt.
+wg-blueprint-locator-hunt-found = Every shard has left the site. Decode them to finish the hunt, or it ends in {$minutes} min. The shards stay good.
+wg-blueprint-locator-hunt-hidden = A [bold]{$tier}[/bold] hunt is running from this research server. Where it goes is only shown aboard the hunters' ship.
+wg-blueprint-locator-hunt-hidden-patterns = It is after {$patterns}.
+wg-blueprint-locator-hunt-hidden-time = It ends in {$minutes} min at the latest, or later once its crew has arrived.
+wg-blueprint-locator-hunt-hidden-ends = It ends in {$minutes} min at the latest.
 wg-blueprint-locator-hunt-signal = The sector hears of the find in {$minutes} min.
 wg-blueprint-locator-hunt-map-tooltip = The site in 16 squares. Decoding arrays rule out the crossed ones: no shard was hidden there.
 wg-blueprint-locator-hunt-map-range = X {$left} to {$right}, Y {$bottom} to {$top}
@@ -131,6 +135,10 @@ wg-blueprint-hunt-waypoint = Pattern Hunt
 wg-blueprint-derelict-recovered = Derelict {$designation}
 wg-blueprint-derelict-lost = Lost Hulk {$designation}
 wg-blueprint-derelict-forgotten = Forgotten Hulk {$designation}
+wg-blueprint-hunt-private = Your hunt goes to {$site}, {$world}, at X {$x}, Y {$y}. { $waypoint ->
+    [true] It is marked on your ship's radar. Others at this console can't see where it goes.
+   *[false] Note it down: this console doesn't show it, as others use it too.
+}
 wg-blueprint-hunt-arrived = You have reached {$site}. The locator can hold the trail for {$minutes} more minutes.
 wg-blueprint-hunt-warn-arrive = {$minutes} minutes left to reach {$site} before the locator loses the trail.
 wg-blueprint-hunt-warn-end = {$minutes} minutes left to find the shards at {$site}.
@@ -139,7 +147,9 @@ wg-blueprint-hunt-ended = { $reason ->
     [Abandoned] The last hunt was abandoned.
     [NeverArrived] Nobody reached {$site} in time, and the locator lost the trail.
     [OutOfTime] Time ran out at {$site}, and the locator lost the trail.
-    [SiteLost] {$site} is gone, and the shards with it.
+    [TimeUp] The last hunt is closed, and the server is free. Shards that are still out stay good.
+    [SiteLost] {$site} is gone, with the shards that were still there. Any you carry stay good.
+    [Destroyed] {$site} was destroyed with shards still aboard. Any you carry stay good.
     [ServerLost] The research server was taken apart.
    *[other] Pattern hunts were switched off.
 }{ $refund ->

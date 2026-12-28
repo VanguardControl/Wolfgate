@@ -71,6 +71,8 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
     private readonly List<Row> _rows = new();
     private readonly List<(int Tier, Label Header)> _tierHeaders = new();
     private readonly Label _noneShown;
+    private readonly Label _pickHint;
+    private readonly Dictionary<string, ContainerButton> _chips = new();
 
     /// <summary>What a search looks through for each technology and relic: its name and what it unlocks.</summary>
     private readonly Dictionary<string, string> _techText = new();
@@ -108,6 +110,9 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
             StyleClasses = { StyleNano.StyleClassLabelSecondaryColor },
             Margin = new Thickness(4),
         };
+
+        _pickHint = new Label { StyleClasses = { StyleNano.StyleClassLabelSecondaryColor }, VerticalAlignment = VAlignment.Center };
+        RequestChips.AddChild(_pickHint);
 
         SearchEdit.OnTextChanged += _ => Search();
         SearchEdit.OnTextEntered += _ => ShowMatch(_match + 1);
@@ -269,14 +274,19 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
         if (state.Hunt is not { } hunt)
             return;
 
-        var time = hunt.Found
-            ? Loc.GetString("wg-blueprint-locator-hunt-found")
-            : _clocks.Hunt <= 0
-                ? Loc.GetString("wg-blueprint-locator-hunt-late")
-                : Loc.GetString(hunt.Arrived ? "wg-blueprint-locator-hunt-search" : "wg-blueprint-locator-hunt-travel", ("minutes", _clocks.Hunt));
+        var time = _clocks.Hunt <= 0
+            ? Loc.GetString("wg-blueprint-locator-hunt-late")
+            : Loc.GetString((hunt.ShowsPlace, hunt.Found, hunt.Arrived) switch
+            {
+                (true, true, _) => "wg-blueprint-locator-hunt-found",
+                (true, false, true) => "wg-blueprint-locator-hunt-search",
+                (true, false, false) => "wg-blueprint-locator-hunt-travel",
+                (false, false, false) => "wg-blueprint-locator-hunt-hidden-time",
+                _ => "wg-blueprint-locator-hunt-hidden-ends",
+            }, ("minutes", _clocks.Hunt));
         if (_clocks.Signal > 0)
             time += " " + Loc.GetString("wg-blueprint-locator-hunt-signal", ("minutes", _clocks.Signal));
-        SetText(HuntTime, time, !hunt.Found && _clocks.Hunt <= 5 ? WarningColour : MutedColour);
+        SetText(HuntTime, time, hunt.ShowsPlace && _clocks.Hunt <= 5 ? WarningColour : MutedColour);
     }
 
     private string? _refusal;
@@ -728,11 +738,20 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
         HuntBar.Visible = state.Hunt != null;
         if (state.Hunt is { } hunt)
         {
+            var patterns = string.Join(", ", hunt.Patterns.Select(id => TryPattern(id, out var p) ? Loc.GetString(p.Name) : id).ToList());
+            if (!hunt.ShowsPlace)
+            {
+                HuntLabel.SetMessage(FormattedMessage.FromMarkupPermissive(Loc.GetString("wg-blueprint-locator-hunt-hidden", ("tier", TierName(hunt.Tier)))));
+                SetText(HuntPatterns, Loc.GetString("wg-blueprint-locator-hunt-hidden-patterns", ("patterns", patterns)));
+                SearchMap.Visible = false;
+                SearchRange.Text = string.Empty;
+                return;
+            }
+
             HuntLabel.SetMessage(FormattedMessage.FromMarkupPermissive(Loc.GetString("wg-blueprint-locator-hunt",
                 ("site", FormattedMessage.EscapeText(hunt.Site)), ("world", FormattedMessage.EscapeText(hunt.World)), ("x", hunt.Position.X), ("y", hunt.Position.Y),
                 ("tier", TierName(hunt.Tier)), ("payer", FormattedMessage.EscapeText(hunt.Payer)))));
-            SetText(HuntPatterns, Loc.GetString("wg-blueprint-locator-hunt-patterns", ("remaining", hunt.Remaining),
-                ("patterns", string.Join(", ", hunt.Patterns.Select(id => TryPattern(id, out var p) ? Loc.GetString(p.Name) : id).ToList()))));
+            SetText(HuntPatterns, Loc.GetString("wg-blueprint-locator-hunt-patterns", ("remaining", hunt.Remaining), ("patterns", patterns)));
             SearchMap.Visible = hunt.Area != null;
             SearchMap.SetRuledOut(hunt.RuledOut);
             SearchRange.Text = hunt.Area is not { } area
@@ -745,32 +764,11 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
             return;
         }
 
-        RequestChips.RemoveAllChildren();
-        foreach (var id in _selected)
-        {
-            if (!TryPattern(id, out var pattern))
-                continue;
-
-            var name = Loc.GetString(pattern.Name);
-            var chip = new ContainerButton { ToolTip = Loc.GetString("wg-blueprint-locator-chip-tooltip", ("name", name)) };
-            chip.AddStyleClass(ContainerButton.StyleClassButton);
-            var inside = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 6 };
-            inside.AddChild(new Label { Text = name });
-            inside.AddChild(Icon("xmark", MutedColour, 10));
-            chip.AddChild(inside);
-            var chipId = id;
-            chip.OnPressed += _ => Toggle(chipId);
-            RequestChips.AddChild(chip);
-        }
-
+        UpdateChips();
+        _pickHint.Visible = _selected.Count == 0;
+        _pickHint.Text = Loc.GetString("wg-blueprint-locator-pick", ("max", state.MaxPatterns));
         if (SelectedTier() is not { } tier || state.Fees.Length == 0)
         {
-            RequestChips.AddChild(new Label
-            {
-                Text = Loc.GetString("wg-blueprint-locator-pick", ("max", state.MaxPatterns)),
-                StyleClasses = { StyleNano.StyleClassLabelSecondaryColor },
-                VerticalAlignment = VAlignment.Center,
-            });
             LocateButton.Visible = LocateWarnButton.Visible = false;
             FeeLabel.Text = string.Empty;
             return;
@@ -788,6 +786,36 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
         LocateWarnButton.Visible = warn;
         LocateButton.Text = LocateWarnButton.Text = Loc.GetString("wg-blueprint-locator-locate", ("fee", feeText));
         LocateWarnButton.Warning = Loc.GetString("wg-blueprint-locator-locate-warning", ("fee", feeText));
+    }
+
+    /// <summary>A chip for each picked pattern. One stays the same control while it is picked, so a state can't take a click away.</summary>
+    private void UpdateChips()
+    {
+        foreach (var (id, chip) in _chips.ToList())
+        {
+            if (_selected.Contains(id))
+                continue;
+
+            RequestChips.RemoveChild(chip);
+            _chips.Remove(id);
+        }
+
+        foreach (var id in _selected)
+        {
+            if (_chips.ContainsKey(id) || !TryPattern(id, out var pattern))
+                continue;
+
+            var name = Loc.GetString(pattern.Name);
+            var chip = new ContainerButton { ToolTip = Loc.GetString("wg-blueprint-locator-chip-tooltip", ("name", name)) };
+            chip.AddStyleClass(ContainerButton.StyleClassButton);
+            var inside = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 6 };
+            inside.AddChild(new Label { Text = name });
+            inside.AddChild(Icon("xmark", MutedColour, 10));
+            chip.AddChild(inside);
+            chip.OnPressed += _ => Toggle(id);
+            RequestChips.AddChild(chip);
+            _chips[id] = chip;
+        }
     }
 
     /// <summary>The pattern's own description, or for a technology's pattern the technology and its discipline.</summary>
