@@ -81,7 +81,9 @@ public sealed partial class WGBlueprintSystem
         var servers = AllEntityQuery<ResearchServerComponent, TechnologyDatabaseComponent>();
         while (servers.MoveNext(out var uid, out _, out var db))
         {
-            _research.WGGrantBasicTechnologies(uid, db);
+            // One on a map that is being edited would be saved with them; it gets them at map init.
+            if (LifeStage(uid) >= EntityLifeStage.MapInitialized)
+                _research.WGGrantBasicTechnologies(uid, db);
         }
     }
 }

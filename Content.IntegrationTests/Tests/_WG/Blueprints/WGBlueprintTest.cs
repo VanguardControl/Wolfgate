@@ -218,6 +218,49 @@ public sealed class WGBlueprintTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>
+    /// Nothing is written into a console or research server on a map that is being edited, whatever mode the round is in. Both
+    /// follow the mode from map init on, and a console saved with the other window opens the right one.
+    /// </summary>
+    [Test]
+    public async Task AMapBeingEditedIsLeftAlone()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        WGBlueprintScene scene = default!;
+
+        await server.WaitAssertion(() =>
+        {
+            scene = new WGBlueprintScene(pair, 1, Site);
+            var maps = server.System<SharedMapSystem>();
+            scene.Cfg.SetCVar(WGBlueprintCVars.Enabled, false);
+            var map = maps.CreateMap(out var mapId, runMapInit: false);
+            var console = entMan.SpawnAttachedTo("ComputerResearchAndDevelopment", new EntityCoordinates(map, 0f, 0f));
+            var window = entMan.GetComponent<ActivatableUIComponent>(console);
+            var db = entMan.GetComponent<TechnologyDatabaseComponent>(entMan.SpawnAttachedTo("ResearchAndDevelopmentServer", new EntityCoordinates(map, 2f, 0f)));
+            Assert.That(window.Key, Is.EqualTo(WGBlueprintLocatorUiKey.Key), "A console is changed as it is placed.");
+            scene.Cfg.SetCVar(WGBlueprintCVars.Enabled, true);
+            Assert.That(db.UnlockedTechnologies, Is.Empty, "Technology is written into the map.");
+            scene.Cfg.SetCVar(WGBlueprintCVars.Enabled, false);
+            Assert.That(window.Key, Is.EqualTo(WGBlueprintLocatorUiKey.Key), "The window is written into the map.");
+
+            maps.InitializeMap(mapId);
+            Assert.That(window.Key, Is.EqualTo(ResearchConsoleUiKey.Key), "A console on a new map opens the wrong window.");
+            scene.Cfg.SetCVar(WGBlueprintCVars.Enabled, true);
+            Assert.That(window.Key, Is.EqualTo(WGBlueprintLocatorUiKey.Key));
+            Assert.That(db.UnlockedTechnologies, Is.Not.Empty);
+
+            window.Key = ResearchConsoleUiKey.Key;
+            entMan.EventBus.RaiseLocalEvent(console, new BeforeActivatableUIOpenEvent(console));
+            Assert.That(window.Key, Is.EqualTo(WGBlueprintLocatorUiKey.Key), "A saved console opens the window it was saved with.");
+            entMan.DeleteEntity(map);
+        });
+
+        await scene.CleanUp();
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>Without worlds points research takes over by itself, however many derelicts there may be, unless the server wants those alone.</summary>
     [Test]
     public async Task WithoutWorldsPointsResearchTakesOver()

@@ -19,10 +19,23 @@ public sealed partial class WGBlueprintConsoleSystem : EntitySystem
     {
         base.Initialize();
         SubscribeLocalEvent<WGBlueprintLocatorComponent, ComponentStartup>(OnStartup);
+        SubscribeLocalEvent<WGBlueprintLocatorComponent, MapInitEvent>(OnMapInit);
+        SubscribeLocalEvent<WGBlueprintLocatorComponent, BeforeActivatableUIOpenEvent>(OnBeforeOpen);
         SubscribeLocalEvent<WGHuntingModeChangedEvent>(OnModeChanged);
     }
 
     private void OnStartup(Entity<WGBlueprintLocatorComponent> ent, ref ComponentStartup args)
+    {
+        SetWindow(ent);
+    }
+
+    private void OnMapInit(Entity<WGBlueprintLocatorComponent> ent, ref MapInitEvent args)
+    {
+        SetWindow(ent);
+    }
+
+    /// <summary>A console of a saved ship comes back with the window it was saved with, and past map init.</summary>
+    private void OnBeforeOpen(Entity<WGBlueprintLocatorComponent> ent, ref BeforeActivatableUIOpenEvent args)
     {
         SetWindow(ent);
     }
@@ -44,6 +57,10 @@ public sealed partial class WGBlueprintConsoleSystem : EntitySystem
 
     private void SetWindow(EntityUid console)
     {
+        // On a map that is being edited it would be saved into the map. A client saves nothing.
+        if (_net.IsServer && LifeStage(console) < EntityLifeStage.MapInitialized)
+            return;
+
         if (TryComp<ActivatableUIComponent>(console, out var window))
             window.Key = _research.WGHunting ? WGBlueprintLocatorUiKey.Key : ResearchConsoleUiKey.Key;
     }
