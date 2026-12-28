@@ -204,7 +204,7 @@ anyone in combat mode or unconscious, and every refusal about the target reads t
 
 ### Hypnotic eyes
 
-An organ from the character studio (`HypnosisSystem`). Its owner holds the gaze of someone within two tiles for four
+An organ from the character studio (`HypnosisSystem`). Its owner holds the gaze of someone within three tiles for four
 seconds. It only works on adults who opted in to Private interactions and Hypnosis, and every refusal reads the same, so it
 tells nobody what a player opted in to.
 
@@ -218,7 +218,7 @@ roots them for 30 seconds, and beg at any depth, don't come from the second dept
 come. All of them end when the entranced player snaps out.
 
 Clicking the alert ends it at once and keeps the same eyes off them for two minutes. Using the gaze on them again lets them
-go. Any damage, combat mode, sleep, dark eyewear, a round block, a withdrawn opt-in or 20 seconds more than seven tiles away
+go. Any damage, combat mode, sleep, dark eyewear, a round block, a withdrawn opt-in or a minute more than ten tiles away
 or out of sight ends it too. Admin logs under `WGAnatomy` record each trance and suggestion.
 
 ### Aphrodisiac drinks
