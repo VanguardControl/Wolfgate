@@ -230,8 +230,10 @@ sprites set `allowsMarkings: false`); custom markings draw over augments like an
 
 Plating (`kind: Plating`) converts a part in place, since a torso can't be swapped like a limb: the rest of the body
 hangs from it. The part is drawn in the picked style and counts as synthetic for implants, and it holds its
-`implantSlots` if that is more than the natural part's. It installs nothing, so it is never scavenged or lost, and
-it stays as picked between rounds. The one shipped is the Kiras chest chassis (`WGAugmentCyberChest`), 400,000 for a
+`implantSlots` if that is more than the natural part's. A plated torso takes the wounds, fractures, EMPs and repairs of a
+cybernetic limb (`PlateTorso`). The organs in it stay flesh, and so does the person for sounds, coughs, the HUD and organ
+surgery (`WolfmedPlatedPartComponent`, `WolfmedWoundTraitSystem.IsChassis`). It installs nothing, so it is never scavenged
+or lost, and it stays as picked between rounds. The one shipped is the Kiras chest chassis (`WGAugmentCyberChest`), 400,000 for a
 third chest implant; implants that need flesh, like the adrenal booster, no longer fit. Head plating and missing
 limbs have no content yet; the integration tests use test-only prototypes for them.
 
