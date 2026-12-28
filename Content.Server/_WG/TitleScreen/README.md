@@ -56,13 +56,25 @@ The lobby's title screen and the game window's title.
   sent. Settings are clamped (drift 8 to 180 seconds, rate 0 to 4, where 0 stops the random effects), sent to every
   client and kept in `/symphony/lobby/neon.json` over a restart, written beside it first so a failed save leaves the
   last good one. Added in Symphony module version 23.
+- **Text fields**: `WGTitleFieldSystem` serves `/symphony/lobby/fields`, behind the same token, for six text fields
+  (`WGTitleFields`): `countdown` (with its copy in a narrow window's menu), `title` (the text title, not the wordmark),
+  `namePlate` (name, balance, company and MonoCoins), `stationTime`, `song` and `notice`. Each takes a font `size` (8 to
+  48), a `color` (`#rrggbb`, the same on every skin), a `shadow` from 0 to 1 where it has one (countdown and name
+  plate) and `shown`. Null is the skin's own value; `shown: false` hides a field, and `true` leaves the lobby's own
+  rules in charge. GET lists the fields with ranges, defaults and values. POST `{"fields": {"<id>": {...}}}` sets the
+  properties sent, and `{"reset": true}` or `{"reset": ["<id>"]}` clears fields; a body with both, an unknown id or a
+  bad colour gets 400 and changes nothing. `actor` names the admin in the log. The values go to every client and are
+  kept in `/symphony/lobby/fields.json`. `LobbyGui.ApplyFields` applies them: labels take font and colour overrides,
+  and rich text, which has neither, gets a style rule and a recoloured message (`WGRichFieldText`). The name and the
+  notice's text are the sized lines; the lines beside them keep their proportion. Menu buttons are not fields. Added
+  in Symphony module version 29.
 - **Glow**: the test merge box and its heading have a faint glow that swells every 5 seconds. The menu entry under the
   pointer glows in its hover colour and breathes every 2.6 seconds (`WGMenuGlow`, a light behind the entries, so the
   buttons themselves are unchanged). Both are drawn by `WGGlow`, and hold steady under Reduced Motion.
 - **Menu housing**: the title, the main actions and the menu entries sit in one panel (`LobbyHousing`, the skin's
   window panel at the chat dock's opacity), after Aphelion's lobby nav panel. The active crews and the test merges sit
   outside it. The title is centred over the neon rule under it. The round start
-  countdown sits centred above the character preview, on the nameplate's soft shadow (`WGSoftShadow`, which draws
+  countdown sits centred above the character preview in bright 22 point text, on a soft shadow darker than the nameplate's (`WGSoftShadow`, which draws
   nothing while the countdown is blank). On a window too narrow for the character column, a copy shows under the
   title instead.
 
