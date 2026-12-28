@@ -18,6 +18,7 @@ using Content.Shared.Roles;
 using Robust.Client.State;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
+using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
 using Robust.Shared.Maths;
 using Robust.Shared.Prototypes;
@@ -279,12 +280,12 @@ public sealed class WGPersonalFileTabTest
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true, Dirty = true });
         var client = pair.Client;
         var (creator, tab) = await Open(pair);
-        await pair.RunTicksSync(5);
+        WGFormatButton? ColorButton() => Children(tab).OfType<WGFormatButton>().Where(button => button.VisibleInTree).ElementAtOrDefault(3);
+        await Until(pair, () => ColorButton() is { Width: > 0, Height: > 0 }, "the color button to be laid out");
         await client.WaitAssertion(() =>
         {
             int Pickers() => client.ResolveDependency<IUserInterfaceManager>().WindowRoot.Children.OfType<WGStylePickerWindow>().Count();
-            var color = Children(tab).OfType<WGFormatButton>().Where(button => button.VisibleInTree).ElementAt(3);
-            WGButtonTestInput.Click(color);
+            WGButtonTestInput.Click(ColorButton()!);
             Assert.That(Pickers(), Is.EqualTo(1), "The picker doesn't open.");
             creator.SetProfile(HumanoidCharacterProfile.DefaultWithSpecies("Human"), Slot + 1);
             Assert.That(Pickers(), Is.Zero, "The picker would write into the next character's file.");
@@ -308,6 +309,32 @@ public sealed class WGPersonalFileTabTest
             creator.FindControl<LineEdit>("NameEdit").SetText("Ines Vane", true);
             Assert.That(tab.PreviewRecords.Single().Lines, Has.Some.Contains("Ines Vane"));
             Assert.That(creator.PersonalFileDraft!.Matches(draft), "The draft changed with the name.");
+            creator.ResetToDefault();
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Show Clothing makes a new body for the preview. The photo on the tab is of that one, and what was typed stays.</summary>
+    [Test]
+    public async Task ThePhotoFollowsTheClothes()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true, Dirty = true });
+        var (creator, tab) = await Open(pair);
+        var clothes = creator.FindControl<Button>("ShowClothes");
+        await Until(pair, () => clothes is { VisibleInTree: true, Width: > 0, Height: > 0 }, "the clothing button to be laid out");
+        await pair.Client.WaitAssertion(() =>
+        {
+            EntityUid? Photo() => Children(tab.PreviewRecords.First()).OfType<SpriteView>().Single().Entity?.Owner;
+            tab.FillIn();
+            var draft = creator.PersonalFileDraft!.Clone();
+            tab.Open(WGFilePage.Preview);
+            var before = creator.PreviewDummy;
+            Assert.That(Photo(), Is.EqualTo(before));
+            WGButtonTestInput.Click(clothes);
+            Assert.That(creator.PreviewDummy, Is.Not.EqualTo(before), "The body wasn't replaced, so this tests nothing.");
+            Assert.That(Photo(), Is.EqualTo(creator.PreviewDummy), "The photo is still of the deleted body.");
+            Assert.That(creator.PersonalFileDraft!.Matches(draft), "The draft changed with the clothes.");
+            WGButtonTestInput.Click(clothes);
             creator.ResetToDefault();
         });
         await pair.CleanReturnAsync();

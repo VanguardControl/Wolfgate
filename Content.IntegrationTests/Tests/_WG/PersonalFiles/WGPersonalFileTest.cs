@@ -1,4 +1,5 @@
 #nullable enable
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -14,6 +15,7 @@ using Content.Shared._Mono.Company;
 using Content.Shared._WG.Augments;
 using Content.Shared._WG.InnateOrgans;
 using Content.Shared._WG.PersonalFiles;
+using Content.Shared._WG.PlayerPanel;
 using Content.Shared.Access;
 using Content.Shared.Administration;
 using Content.Shared.Access.Components;
@@ -123,6 +125,12 @@ public sealed class WGPersonalFileTest
         await pair.Server.WaitPost(() => running = work());
         await Done(pair, running!);
         return await running!;
+    }
+
+    /// <summary>What a private field of the system holds.</summary>
+    private static T Private<T>(WGPersonalFileSystem files, string field)
+    {
+        return (T) typeof(WGPersonalFileSystem).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(files)!;
     }
 
     private static HumanoidCharacterProfile Character(string name = Name)
@@ -692,6 +700,72 @@ public sealed class WGPersonalFileTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>What staff started does nothing if they lose their rights before its turn comes.</summary>
+    [Test]
+    public async Task StaffWhoLoseTheirRightsChangeNothing()
+    {
+        await using var pair = await PoolManager.GetServerClient(Settings);
+        var server = pair.Server;
+        var files = server.System<WGPersonalFileSystem>();
+        var panels = server.System<WGPlayerPanelSystem>();
+        var admins = server.ResolveDependency<IAdminManager>();
+        var db = server.ResolveDependency<IServerDbManager>();
+        var user = pair.Player!.UserId;
+        await NewCharacter(pair);
+        await SaveFile(pair, Slot, Name, Written());
+        var profile = (await Stored(pair, Slot, saved => saved.File != null)).ProfileId;
+        var note = await db.AddPersonalFileEntryAsync(Entry(profile, "a note"));
+        var gone = Entry(profile, "taken out");
+        gone.State = (int) WGFileEntryState.Removed;
+        gone.StateTime = DateTime.UtcNow;
+        await db.AddPersonalFileEntryAsync(gone);
+        var wasAdmin = false;
+        await server.WaitPost(() =>
+        {
+            wasAdmin = admins.IsAdmin(pair.Player!);
+            if (!wasAdmin)
+                admins.PromoteHost(pair.Player!);
+        });
+        await Until(pair, () => Task.FromResult(admins.IsAdmin(pair.Player!)), "the player to be staff");
+
+        // Earlier work on the player's files holds up all that staff start now.
+        var earlier = new TaskCompletionSource();
+        var running = new List<Task<WGPlayerPanelResult>>();
+        await server.WaitAssertion(() =>
+        {
+            Private<Dictionary<NetUserId, Task>>(files, "_turns")[user] = earlier.Task;
+            foreach (var (action, args) in new (string, WGPlayerPanelArgs?)[]
+                     {
+                         (WGPersonalFileSection.RemoveText, new WGPersonalFileTextArgs(profile, WGFileTextRef.Of(WGFileKind.Medical))),
+                         (WGPersonalFileSection.RemoveEntry, new WGPersonalFileEntryArgs(note)),
+                         (WGPersonalFileSection.RestoreEntry, new WGPersonalFileEntryArgs(gone.Id)),
+                         (WGPersonalFileSection.Unlock, null),
+                         (WGPersonalFileSection.Lock, null),
+                     })
+            {
+                running.Add(panels.Run(pair.Player!, user, null, "PersonalFiles", action, args, confirmed: true));
+            }
+
+            Assert.That(running.Any(run => run.IsCompleted), Is.False, "Something didn't wait for its turn.");
+            admins.DeAdmin(pair.Player!);
+            earlier.SetResult();
+        });
+
+        var all = Task.WhenAll(running);
+        await Done(pair, all);
+        Assert.That((await all).Select(result => result.Text), Is.All.EqualTo(Loc.GetString("wg-player-panel-result-no-permission")));
+        Assert.That(await db.PersonalFilesLockedAsync(user.UserId), Is.False, "The files were locked.");
+        var left = (await db.GetPlayerPersonalFilesAsync(user.UserId)).Single(file => file.ProfileId == profile);
+        Assert.That(left.File!.Medical, Is.EqualTo("medical text"), "The text was taken out.");
+        Assert.That(left.Entries.Select(entry => (WGFileEntryState) entry.State), Is.EqualTo(new[] { WGFileEntryState.Undecided, WGFileEntryState.Removed }));
+        await server.WaitPost(() =>
+        {
+            if (wasAdmin)
+                admins.ReAdmin(pair.Player!);
+        });
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>The lock is the account's, so staff see it and can lift it for a player without a single character.</summary>
     [Test]
     public async Task ALockShowsWithoutACharacter()
@@ -779,7 +853,7 @@ public sealed class WGPersonalFileTest
         var file = await Arrive(pair, map, "TSF");
 
         // The round is over for them, but an entry is still to be saved, and the player has just sent the file again.
-        var register = (Dictionary<int, WGRoundFile>) typeof(WGPersonalFileSystem).GetField("_files", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(files)!;
+        var register = Private<Dictionary<int, WGRoundFile>>(files, "_files");
         WGPersonalFileSystem.CharacterWriteScope deleting = default!;
         await server.WaitPost(() =>
         {
@@ -841,12 +915,87 @@ public sealed class WGPersonalFileTest
             pair.Server.CfgMan.SetCVar(WGPersonalFileCVars.Enabled, false);
             pair.Server.EntMan.EntityNetManager.SendSystemNetworkMessage(new WGPersonalFileSavedEvent(Slot, WGPersonalFileResult.Done, 0), pair.Player!.Channel);
         });
-        await pair.Client.WaitPost(() => client.Save(Slot, Name, Written()));
-        await pair.RunTicksSync(20);
+        var refused = false;
+        void OnSaved(WGPersonalFileSavedEvent ev) => refused |= ev.Slot == Slot && ev.Result == WGPersonalFileResult.Off;
+        await pair.Client.WaitPost(() =>
+        {
+            client.Saved += OnSaved;
+            client.Save(Slot, Name, Written());
+        });
+        await Until(pair, () => Task.FromResult(refused), "the refusal");
         WGPersonalFileData? back = null;
-        await pair.Client.WaitPost(() => back = client.TakeUnsaved(Slot));
+        await pair.Client.WaitPost(() =>
+        {
+            client.Saved -= OnSaved;
+            back = client.TakeUnsaved(Slot);
+        });
         await pair.Server.WaitPost(() => pair.Server.CfgMan.SetCVar(WGPersonalFileCVars.Enabled, true));
         Assert.That(back?.Matches(Written()), Is.True, "What the player typed is lost.");
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A copy that still waits for the original's file is given up when the character it was for is deleted.</summary>
+    [Test]
+    public async Task ACopyIsGivenUpWithItsCharacter()
+    {
+        await using var pair = await PoolManager.GetServerClient(Settings);
+        var client = pair.Client.System<Content.Client._WG.PersonalFiles.WGPersonalFileSystem>();
+        await NewCharacter(pair);
+        await SaveFile(pair, Slot, Name, Written());
+        await Stored(pair, Slot, saved => saved.File != null);
+        var to = await FreeSlot(pair);
+
+        Task<bool>? copying = null;
+        await pair.Client.WaitPost(() =>
+        {
+            copying = client.Copy(Slot, to, "Ines Copy");
+            client.Forget(to);
+        });
+        await SaveCharacter(pair, to, Character("Somebody Else"));
+        await Until(pair, () => Task.FromResult(copying!.IsCompleted), "the original's file");
+        Assert.That(await copying!, "The player is told that a copy failed whose character is gone.");
+
+        // The answer has whatever the client sent for the slot, even if the server doesn't have it yet.
+        Task<WGPersonalFileEvent?>? asked = null;
+        await pair.Client.WaitPost(() => asked = client.Ask(to));
+        await Until(pair, () => Task.FromResult(asked!.IsCompleted), "the next character's file");
+        Assert.That((await asked!)!.File!.Texts, Is.Empty, "The next character in the slot got the copy.");
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A file sent while a deletion runs is refused if the deletion fails, and one sent after that is saved.</summary>
+    [Test]
+    public async Task AFileSentDuringAFailedDeletionIsAnswered()
+    {
+        await using var pair = await PoolManager.GetServerClient(Settings);
+        var files = pair.Server.System<WGPersonalFileSystem>();
+        var client = pair.Client.System<Content.Client._WG.PersonalFiles.WGPersonalFileSystem>();
+        var key = (pair.Player!.UserId, Slot);
+        var waiting = Private<IDictionary>(files, "_waiting");
+        await NewCharacter(pair);
+
+        WGPersonalFileResult? answer = null;
+        void OnSaved(WGPersonalFileSavedEvent ev) => answer = ev.Slot == Slot ? ev.Result : answer;
+        WGPersonalFileSystem.CharacterWriteScope deleting = default!;
+        await pair.Server.WaitPost(() => deleting = files.CharacterWrite(pair.Player!.UserId, Slot, deletes: true));
+        await pair.Client.WaitPost(() =>
+        {
+            client.Saved += OnSaved;
+            client.Save(Slot, Name, Written());
+        });
+        await Until(pair, () => Task.FromResult(waiting.Contains(key)), "the file to reach the server");
+
+        await pair.Server.WaitPost(() => deleting.Dispose());
+        await Until(pair, () => Task.FromResult(answer != null), "an answer about the file");
+        Assert.That(answer, Is.EqualTo(WGPersonalFileResult.Failed));
+        Assert.That(waiting.Contains(key), Is.False, "The file still waits, though nothing will write it.");
+
+        answer = null;
+        await pair.Client.WaitPost(() => client.Save(Slot, Name, Written()));
+        await Until(pair, () => Task.FromResult(answer != null), "an answer about the later file");
+        Assert.That(answer, Is.EqualTo(WGPersonalFileResult.Done));
+        await pair.Client.WaitPost(() => client.Saved -= OnSaved);
+        Assert.That(WGPersonalFileRows.FromRow((await Stored(pair, Slot, _ => true)).File).Matches(Written()), "The later file wasn't saved.");
         await pair.CleanReturnAsync();
     }
 
