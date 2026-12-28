@@ -49,7 +49,13 @@ public sealed class WGStableScrollContainerTest
             {
                 await client.WaitPost(() => window.SetSize = new Vector2(width, 400));
                 await AssertSettles($"after opening at width {width}");
-                await client.WaitPost(() => scroll.VScroll += 50);
+                await client.WaitAssertion(() =>
+                {
+                    Assert.That(window.Width, Is.EqualTo(width).Within(0.01f), "The window took its new width.");
+                    var before = scroll.VScroll;
+                    scroll.VScroll += 50;
+                    Assert.That(scroll.VScroll, Is.GreaterThan(before), $"The changelog scrolled at width {width}.");
+                });
                 await AssertSettles($"after scrolling at width {width}");
             }
         }
@@ -74,7 +80,8 @@ public sealed class WGStableScrollContainerTest
                 await client.WaitRunTicks(1);
                 if (probe.Measured == before)
                 {
-                    Assert.That(before, Is.GreaterThan(0), "The changelog was laid out.");
+                    Assert.That(probe.MeasuredWidth, Is.EqualTo(probe.Width).Within(0.01f),
+                        $"The contents were measured at the width they were placed at {when}.");
                     return;
                 }
             }
@@ -92,10 +99,12 @@ public sealed class WGStableScrollContainerTest
     private sealed class MeasureProbe : Control
     {
         public int Measured { get; private set; }
+        public float MeasuredWidth { get; private set; }
 
         protected override Vector2 MeasureOverride(Vector2 availableSize)
         {
             Measured++;
+            MeasuredWidth = availableSize.X;
             return new Vector2(MathF.Min(availableSize.X, 5000), 2000);
         }
     }
