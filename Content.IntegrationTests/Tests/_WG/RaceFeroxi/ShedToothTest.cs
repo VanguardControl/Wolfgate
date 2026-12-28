@@ -12,6 +12,8 @@ using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
 using Content.Shared.Tag;
 using Content.Shared.Weapons.Melee;
+using Content.Shared.CombatMode;
+using Content.Shared.Damage;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Timing;
 
@@ -140,6 +142,41 @@ public sealed class ShedToothTest
             Assert.That(line.LureCasts, Is.EqualTo(9));
             var wait = (line.BiteAt - server.ResolveDependency<IGameTiming>().CurTime).TotalSeconds;
             Assert.That(wait, Is.InRange(8 * 0.8 - 0.01, 22 * 0.8 + 0.01));
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A loose tooth stabs, for less than a bare fist does.</summary>
+    [Test]
+    public async Task AToothStabsWeakly()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var melee = entMan.System<SharedMeleeWeaponSystem>();
+        EntityUid attacker = default, victim = default, tooth = default;
+
+        await server.WaitAssertion(() =>
+        {
+            entMan.System<AtmosphereSystem>().SetMapAtmosphere(map.MapUid, false, GroundCoverTest.Air(293f));
+            attacker = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
+            victim = entMan.SpawnAttachedTo("MobHuman", map.GridCoords.Offset(new Vector2(0.5f, 0f)));
+            tooth = entMan.SpawnAttachedTo("WGFeroxiTooth", map.GridCoords);
+            Assert.That(entMan.System<SharedHandsSystem>().TryPickupAnyHand(attacker, tooth), Is.True);
+            entMan.System<SharedCombatModeSystem>().SetInCombatMode(attacker, true);
+        });
+        await pair.RunTicksSync(5);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.TryGetComponent<MeleeWeaponComponent>(tooth, out var weapon), Is.True, "the tooth is no weapon");
+            weapon!.NextAttack = server.ResolveDependency<IGameTiming>().CurTime;
+            var before = entMan.GetComponent<DamageableComponent>(victim).TotalDamage;
+            Assert.That(melee.AttemptLightAttack(attacker, tooth, weapon, victim), Is.True, "no stab was made");
+            Assert.That(entMan.GetComponent<DamageableComponent>(victim).TotalDamage, Is.GreaterThan(before), "the stab did nothing");
+            Assert.That(melee.GetDamage(tooth, attacker).GetTotal(), Is.LessThan(melee.GetDamage(attacker, attacker).GetTotal()), "it beats a fist");
         });
 
         await pair.CleanReturnAsync();
