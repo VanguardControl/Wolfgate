@@ -15,23 +15,29 @@ using Content.Server.Administration.Managers;
 using Content.Shared._WG.CCVar;
 using Content.Shared._WG.VerbMenu;
 using Content.Shared.CCVar;
+using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Hands.Components;
 using Content.Shared.Input;
 using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Storage;
+using Content.Shared.Timing;
 using Content.Shared.Verbs;
+using Content.Shared.Weapons.Ranged.Components;
+using Content.Shared.Wires;
 using Robust.Client.Graphics;
 using Robust.Client.Input;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared;
 using Robust.Shared.Configuration;
+using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Input;
 using Robust.Shared.Localization;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
+using Robust.UnitTesting;
 
 namespace Content.IntegrationTests.Tests._WG.VerbMenu;
 
@@ -134,6 +140,56 @@ public sealed class WGVerbMenuTest : InteractionTest
       tags: [ WGVerbMenuTestOtherRound ]
 
 - type: entity
+  parent: BaseItem
+  id: WGVerbMenuTestGlass
+  name: late glass
+  components:
+  - type: SolutionContainerManager
+    solutions:
+      glass:
+        maxVol: 10
+  - type: RefillableSolution
+    solution: glass
+  - type: DrainableSolution
+    solution: glass
+  - type: SolutionTransfer
+
+- type: entity
+  parent: WGVerbMenuTestGlass
+  id: WGVerbMenuTestFullGlass
+  name: late full glass
+  components:
+  - type: SolutionContainerManager
+    solutions:
+      glass:
+        maxVol: 10
+        reagents:
+        - ReagentId: Water
+          Quantity: 10
+
+- type: entity
+  parent: BaseItem
+  id: WGVerbMenuTestTank
+  name: late tank
+  components:
+  - type: SolutionContainerManager
+    solutions:
+      glass:
+        maxVol: 10
+        reagents:
+        - ReagentId: Water
+          Quantity: 10
+  - type: DrainableSolution
+    solution: glass
+
+- type: entity
+  parent: BaseItem
+  id: WGVerbMenuTestPanel
+  name: late panel
+  components:
+  - type: WiresPanel
+
+- type: entity
   parent: BaseStorageItem
   id: WGVerbMenuTestBag
   name: late bag
@@ -190,14 +246,40 @@ public sealed class WGVerbMenuTest : InteractionTest
     private async Task WaitForAdmin(bool active)
     {
         var admins = Client.ResolveDependency<IClientAdminManager>();
-        var known = false;
-        for (var tick = 0; tick < 600 && !known; tick++)
+        await WaitFor(Client, () => admins.IsActive() == active, () => $"the client's admin state to be {active}");
+    }
+
+    /// <summary>Runs both sides until something is so on one of them, and fails if it never is.</summary>
+    /// <param name="what">What was waited for and what there is in its place, asked for when it fails.</param>
+    private async Task WaitFor(RobustIntegrationTest.IntegrationInstance side, Func<bool> condition, Func<string> what)
+    {
+        var met = false;
+        for (var tick = 0; tick < 600 && !met; tick++)
         {
             await RunTicks(1);
-            await Client.WaitPost(() => known = admins.IsActive() == active);
+            await side.WaitPost(() => met = condition());
         }
 
-        Assert.That(known, active ? "The client never became an active admin." : "The client never stopped being an active admin.");
+        await side.WaitAssertion(() => Assert.That(met, $"Waited in vain for {what()}"));
+    }
+
+    /// <summary>Waits until so many things are left in the list of what was clicked.</summary>
+    private Task WaitForListed(int count)
+    {
+        return WaitFor(Client, () => List.Elements.Count == count, () => $"{count} listed things. There are {List.Elements.Count}.");
+    }
+
+    /// <summary>
+    /// Gives a click that should do nothing the time in which it would have: until the server has heard of it and the client
+    /// of what came of it.
+    /// </summary>
+    private async Task WaitForNothing()
+    {
+        for (var way = 0; way < 2; way++)
+        {
+            await RunTicks(1);
+            await Pair.RunUntilSynced();
+        }
     }
 
     /// <summary>Opens the menu on a human and waits for the server's verbs.</summary>
@@ -899,7 +981,7 @@ public sealed class WGVerbMenuTest : InteractionTest
                 Pick(bar);
                 Assert.That(Context.RootMenu.Visible, Is.False, "The list stayed open.");
             });
-            await RunTicks(15);
+            await WaitFor(Server, () => SEntMan.GetComponent<PullerComponent>(SPlayer).Pulling != null, () => "the click to pull something.");
             await Server.WaitAssertion(() =>
             {
                 Assert.That(HandSys.IsHolding(SPlayer, SEntMan.GetEntity(bar)), Is.False, "The click picked it up.");
@@ -1149,7 +1231,7 @@ public sealed class WGVerbMenuTest : InteractionTest
                 Context.OpenSubMenu(group);
                 Pick(bars[0]);
             });
-            await RunTicks(15);
+            await WaitForListed(3);
             await Server.WaitAssertion(() => Assert.That(HandSys.IsHolding(SPlayer, SEntMan.GetEntity(bars[0])), "The click picked nothing up."));
             await Client.WaitAssertion(() =>
             {
@@ -1161,19 +1243,19 @@ public sealed class WGVerbMenuTest : InteractionTest
                 // The hand is full, so nothing happens and the row stays.
                 Pick(bars[1]);
             });
-            await RunTicks(15);
+            await WaitForNothing();
             await Client.WaitAssertion(() => Assert.That(Listed(bars[1]), "What wasn't picked up dropped out."));
 
             // Down to one the group stays open, and with the last it goes.
             await Server.WaitPost(() => SEntMan.DeleteEntity(SEntMan.GetEntity(bars[1])));
-            await RunTicks(15);
+            await WaitForListed(2);
             await Client.WaitAssertion(() =>
             {
                 Assert.That(Listed(bars[2]), "The last one of the group dropped out.");
                 Assert.That(group.SubMenu!.Visible, "The group closed with one thing left in it.");
             });
             await Server.WaitPost(() => SEntMan.DeleteEntity(SEntMan.GetEntity(bars[2])));
-            await RunTicks(15);
+            await WaitForListed(1);
             await Client.WaitAssertion(() =>
             {
                 Assert.That(group.Disposed, "The empty group is still there.");
@@ -1205,8 +1287,12 @@ public sealed class WGVerbMenuTest : InteractionTest
         return CEntMan.TryGetEntity(entity, out var uid) && List.Elements.TryGetValue(uid.Value, out var row) && !row.Disposed;
     }
 
-    /// <summary>Opens the list on three crowbars and Ctrl-clicks them one after another.</summary>
-    private async Task PickThreeCrowbars(Func<List<NetEntity>, Task> check)
+    /// <summary>
+    /// Opens the list on three crowbars and Ctrl-clicks them one after another, each once the one before was put away. The
+    /// last of them may have nowhere to go.
+    /// </summary>
+    /// <param name="ready">Whether the server and the client are ready for the next.</param>
+    private async Task PickThreeCrowbars(int taken, Func<List<NetEntity>, Task> check, Func<IEntityManager, bool>? ready = null)
     {
         var bars = new List<NetEntity>();
         for (var i = 0; i < 3; i++)
@@ -1223,10 +1309,20 @@ public sealed class WGVerbMenuTest : InteractionTest
                 system.Visibility = MenuVisibility.NoFov;
                 List.OpenRootMenu(bars.Select(bar => CEntMan.GetEntity(bar)).ToList());
             });
-            foreach (var bar in bars)
+            for (var i = 0; i < bars.Count; i++)
             {
+                var bar = bars[i];
                 await Client.WaitPost(() => Pick(bar));
-                await RunSeconds(1); // a bag takes one thing after another with a short delay
+                if (i >= taken)
+                {
+                    await WaitForNothing();
+                    continue;
+                }
+
+                await WaitForListed(bars.Count - i - 1);
+                await WaitFor(Server, () => Server.System<SharedContainerSystem>().IsEntityInContainer(SEntMan.GetEntity(bar)) && ready?.Invoke(SEntMan) != false,
+                    () => $"crowbar {i + 1} to be put away on the server.");
+                await WaitFor(Client, () => ready?.Invoke(CEntMan) != false, () => "the client to be ready for the next crowbar.");
             }
 
             await check(bars);
@@ -1248,7 +1344,7 @@ public sealed class WGVerbMenuTest : InteractionTest
     {
         await Server.WaitPost(() => HandSys.AddHand(SPlayer, "wg-test-hand", HandLocation.Left));
         await RunTicks(5);
-        await PickThreeCrowbars(async bars =>
+        await PickThreeCrowbars(2, async bars =>
         {
             await Server.WaitAssertion(() => Assert.Multiple(() =>
             {
@@ -1276,7 +1372,7 @@ public sealed class WGVerbMenuTest : InteractionTest
             Assert.That(HandSys.TryPickup(SPlayer, SEntMan.GetEntity(bag), Hands.ActiveHand!.Name, checkActionBlocker: false), "The bag couldn't be picked up.");
         });
         await RunTicks(5);
-        await PickThreeCrowbars(async bars =>
+        await PickThreeCrowbars(3, async bars =>
         {
             await Server.WaitAssertion(() =>
             {
@@ -1284,7 +1380,10 @@ public sealed class WGVerbMenuTest : InteractionTest
                 Assert.That(storage.Container.ContainedEntities, Is.EquivalentTo(bars.Select(bar => SEntMan.GetEntity(bar))), "The bag didn't take them.");
                 Assert.That(Hands.ActiveHandEntity, Is.EqualTo(SEntMan.GetEntity(bag)), "The hand was switched.");
             });
-        });
+        }, Ready);
+
+        // It takes one thing after another with a short delay.
+        bool Ready(IEntityManager entities) => !entities.System<UseDelaySystem>().IsDelayed(entities.GetEntity(bag), "quickInsert");
     }
 
     /// <summary>With a round in hand, Ctrl and a click loads a magazine or revolver that takes it, and picks up one that doesn't.</summary>
@@ -1296,13 +1395,83 @@ public sealed class WGVerbMenuTest : InteractionTest
     [TestCase("WGVerbMenuTestOtherRevolver", false)]
     public async Task CtrlLoadsOnlyWhatFits(string prototype, bool fits)
     {
-        var round = await SpawnTarget("WGVerbMenuTestCartridge");
+        var (round, magazine) = await PickWithInHand("WGVerbMenuTestCartridge", prototype,
+            (held, item) => fits ? Rounds(item).Contains(held) : HandSys.IsHolding(SPlayer, item));
+        await Server.WaitAssertion(() => Assert.Multiple(() =>
+        {
+            Assert.That(HandSys.IsHolding(SPlayer, round), Is.EqualTo(!fits), "The round is in the wrong place.");
+            Assert.That(HandSys.IsHolding(SPlayer, magazine), Is.EqualTo(!fits), "The magazine is in the wrong place.");
+            Assert.That(Rounds(magazine).Contains(round), Is.EqualTo(fits), "The round isn't where it belongs.");
+        }));
+
+        IReadOnlyList<EntityUid> Rounds(EntityUid provider)
+        {
+            return SEntMan.TryGetComponent(provider, out BallisticAmmoProviderComponent? ballistic)
+                ? ballistic.Container.ContainedEntities
+                : SEntMan.GetComponent<RevolverAmmoProviderComponent>(provider).AmmoContainer.ContainedEntities;
+        }
+    }
+
+    /// <summary>
+    /// With a glass in hand, Ctrl and a click moves liquid if some can flow: into another glass, or out of a tank. Else the
+    /// clicked one goes to the free hand.
+    /// </summary>
+    [Test]
+    [TestCase("WGVerbMenuTestFullGlass", "WGVerbMenuTestGlass", true)]
+    [TestCase("WGVerbMenuTestGlass", "WGVerbMenuTestTank", true)]
+    [TestCase("WGVerbMenuTestGlass", "WGVerbMenuTestGlass", false)]
+    [TestCase("WGVerbMenuTestGlass", "WGVerbMenuTestFullGlass", false)]
+    [TestCase("WGVerbMenuTestFullGlass", "WGVerbMenuTestFullGlass", false)]
+    [TestCase("WGVerbMenuTestFullGlass", "WGVerbMenuTestTank", false)]
+    public async Task CtrlPoursOnlyWhatFlows(string inHand, string clicked, bool flows)
+    {
+        var solutions = Server.System<SharedSolutionContainerSystem>();
+        var before = clicked == "WGVerbMenuTestGlass" ? 0 : 10;
+        var (glass, other) = await PickWithInHand(inHand, clicked,
+            (_, item) => flows ? Volume(item) != before : HandSys.IsHolding(SPlayer, item));
+        await Server.WaitAssertion(() => Assert.Multiple(() =>
+        {
+            Assert.That(HandSys.IsHolding(SPlayer, glass), "The glass left the hand.");
+            Assert.That(HandSys.IsHolding(SPlayer, other), Is.EqualTo(!flows), "The clicked one is in the wrong place.");
+            Assert.That(Volume(other) != before, Is.EqualTo(flows), $"There is {Volume(other)} in the clicked one.");
+        }));
+
+        float Volume(EntityUid uid)
+        {
+            return solutions.TryGetSolution(uid, "glass", out _, out var solution) ? solution.Volume.Float() : -1;
+        }
+    }
+
+    /// <summary>With a tool in hand, Ctrl and a click works on an item's panel only if the tool fits it.</summary>
+    [Test]
+    [TestCase("Screwdriver", true)]
+    [TestCase("Crowbar", false)]
+    public async Task CtrlOpensOnlyWithTheRightTool(string tool, bool fits)
+    {
+        var (inHand, clicked) = await PickWithInHand(tool, "WGVerbMenuTestPanel",
+            (_, item) => fits ? SEntMan.GetComponent<WiresPanelComponent>(item).Open : HandSys.IsHolding(SPlayer, item));
+        await Server.WaitAssertion(() => Assert.Multiple(() =>
+        {
+            Assert.That(HandSys.IsHolding(SPlayer, inHand), "The tool left the hand.");
+            Assert.That(HandSys.IsHolding(SPlayer, clicked), Is.EqualTo(!fits), "The clicked thing is in the wrong place.");
+            Assert.That(SEntMan.GetComponent<WiresPanelComponent>(clicked).Open, Is.EqualTo(fits), "The panel is in the wrong state.");
+        }));
+    }
+
+    /// <summary>
+    /// Puts a thing in one of two hands, clicks another in the list with Ctrl held, and waits until the server has done what
+    /// is expected. Returns both.
+    /// </summary>
+    private async Task<(EntityUid Held, EntityUid Item)> PickWithInHand(string inHand, string clicked, Func<EntityUid, EntityUid, bool> done)
+    {
+        var held = SEntMan.GetEntity(await SpawnTarget(inHand));
         await Server.WaitPost(() =>
         {
             HandSys.AddHand(SPlayer, "wg-test-hand", HandLocation.Left);
-            Assert.That(HandSys.TryPickup(SPlayer, SEntMan.GetEntity(round), Hands.ActiveHand!.Name, checkActionBlocker: false), "The round couldn't be picked up.");
+            Assert.That(HandSys.TryPickup(SPlayer, held, Hands.ActiveHand!.Name, checkActionBlocker: false), $"{inHand} couldn't be picked up.");
         });
-        var magazine = await SpawnTarget(prototype);
+        var target = await SpawnTarget(clicked);
+        var item = SEntMan.GetEntity(target);
         await RunTicks(5);
 
         var system = Client.System<Content.Client.Verbs.VerbSystem>();
@@ -1312,15 +1481,11 @@ public sealed class WGVerbMenuTest : InteractionTest
             await Client.WaitPost(() =>
             {
                 system.Visibility = MenuVisibility.NoFov;
-                List.OpenRootMenu(new List<EntityUid> { CEntMan.GetEntity(magazine) });
-                Pick(magazine);
+                List.OpenRootMenu(new List<EntityUid> { CEntMan.GetEntity(target) });
+                Pick(target);
             });
-            await RunTicks(15);
-            await Server.WaitAssertion(() => Assert.Multiple(() =>
-            {
-                Assert.That(HandSys.IsHolding(SPlayer, SEntMan.GetEntity(round)), Is.EqualTo(!fits), "The round is in the wrong place.");
-                Assert.That(HandSys.IsHolding(SPlayer, SEntMan.GetEntity(magazine)), Is.EqualTo(!fits), "The magazine is in the wrong place.");
-            }));
+            await WaitFor(Server, () => done(held, item), () => $"the click on {clicked} to do its work. In the hands: " +
+                string.Join(", ", HandSys.EnumerateHeld(SPlayer).Select(uid => SEntMan.ToPrettyString(uid).ToString())));
         }
         finally
         {
@@ -1331,8 +1496,9 @@ public sealed class WGVerbMenuTest : InteractionTest
                 Context.Close();
             });
         }
-    }
 
+        return (held, item);
+    }
     /// <summary>When something drops out of a searched group, what is left of it still has to fit the search.</summary>
     [Test]
     public async Task TheSearchHoldsAfterARemoval()
@@ -1360,7 +1526,7 @@ public sealed class WGVerbMenuTest : InteractionTest
                 Assert.That(None().Visible, Is.False, "The list says nothing fits.");
             });
             await Server.WaitPost(() => SEntMan.DeleteEntity(SEntMan.GetEntity(renamed)));
-            await RunTicks(15);
+            await WaitForListed(2);
             await Client.WaitAssertion(() =>
             {
                 Assert.That(Listed(plain) && Listed(yak), "The others dropped out as well.");
@@ -2109,6 +2275,11 @@ public sealed class WGVerbMenuTest : InteractionTest
                         CheckStrings(entry.ID, new[] { category });
                 }
 
+                foreach (var names in prototypes.EnumeratePrototypes<WGVerbNamesPrototype>())
+                {
+                    CheckStrings(names.ID, names.Names.Keys.Concat(names.Names.Values));
+                }
+
                 foreach (var target in prototypes.EnumeratePrototypes<WGVerbTargetPrototype>())
                 {
                     CheckStrings(target.ID, new[] { target.Name });
@@ -2150,6 +2321,36 @@ public sealed class WGVerbMenuTest : InteractionTest
                     Assert.That(strings.HasString(id), $"{owner} names the string {id}, which doesn't exist.");
                 }
             }
+        });
+    }
+
+    /// <summary>
+    /// A verb whose text is in sentence case has a name of the menu's own: the same words in Title Case, in the menu and on
+    /// a button that saved the text.
+    /// </summary>
+    [Test]
+    public async Task SentencesHaveNames()
+    {
+        await Client.WaitAssertion(() =>
+        {
+            var system = Client.System<WGVerbMenuSystem>();
+            var magnet = new AlternativeVerb { Text = Loc("magnet-pickup-component-toggle-verb") };
+            Assert.Multiple(() =>
+            {
+                Assert.That(magnet.Text, Is.Not.EqualTo("Toggle Magnet"), "The verb itself is in Title Case now, so its name can go.");
+                Assert.That(system.NameOf(magnet, system.EntryOf(magnet)), Is.EqualTo("Toggle Magnet"));
+                Assert.That(system.Describe(system.KeyOf(magnet)).Name, Is.EqualTo("Toggle Magnet"));
+                Assert.That(system.NameOf(VerbCategory.Admin.Text), Is.EqualTo(VerbCategory.Admin.Text), "A text without a name changed.");
+
+                foreach (var names in Client.ResolveDependency<IPrototypeManager>().EnumeratePrototypes<WGVerbNamesPrototype>())
+                {
+                    foreach (var (text, name) in names.Names)
+                    {
+                        Assert.That(Loc(name).ToLowerInvariant(), Is.EqualTo(Loc(text).Trim().ToLowerInvariant()), $"{name} has other words than {text}.");
+                        Assert.That(system.NameOf(Loc(text)), Is.EqualTo(Loc(name)), $"{text} is shown under another name.");
+                    }
+                }
+            });
         });
     }
 
