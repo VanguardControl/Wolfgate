@@ -37,6 +37,7 @@ trait effect), `WGReagentToleranceComponent` with the `WGNotTolerated` reagent c
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/Allergies/WGAllergyTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Allergies/WGAllergyTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Allergies/WGOmnizineAllergyTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Allergies/WGOmnizineAllergyTest.cs)
 
 ### Prototypes
 

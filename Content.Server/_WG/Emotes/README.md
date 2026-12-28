@@ -25,12 +25,28 @@ Entry points: `ChatSystem.ResolveTypedEmote`, called from `SendEntityEmote`, and
 
 - [`Content.Server/_WG/Emotes/ChatSystem.TypedEmotes.cs`](ChatSystem.TypedEmotes.cs)
 
+### Shared
+
+- [`Content.Shared/_WG/Emotes/WGEmoteCVars.cs`](../../../Content.Shared/_WG/Emotes/WGEmoteCVars.cs)
+
+### Client
+
+- [`Content.Client/_WG/Emotes/ActionUIController.Scream.cs`](../../../Content.Client/_WG/Emotes/ActionUIController.Scream.cs)
+
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/Emotes/ScreamOnBarTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Emotes/ScreamOnBarTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Emotes/TypedEmoteTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Emotes/TypedEmoteTest.cs)
+
+### Localization
+
+- [`Resources/Locale/en-US/_WG/Emotes/scream.ftl`](../../../Resources/Locale/en-US/_WG/Emotes/scream.ftl)
 
 ## Non-modular edits
 
+- [`Content.Client/UserInterface/Systems/Actions/ActionUIController.cs`](../../../Content.Client/UserInterface/Systems/Actions/ActionUIController.cs)
+  - Scream goes on the bar of a player who asked for it
+  - Scream, for a player who asked for it
 - [`Content.Server/Chat/Systems/ChatSystem.cs`](../../Chat/Systems/ChatSystem.cs)
   - a typed trigger word like *salute shows that emote's own message
   - match the trigger on what was typed
