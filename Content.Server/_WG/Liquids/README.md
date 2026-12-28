@@ -439,6 +439,7 @@ The schools reuse the Fishing module's sea bass and sunfish from Paragon Moon an
 
 - [`Content.Server/_WG/Liquids/BiomeSystem.Liquids.cs`](BiomeSystem.Liquids.cs)
 - [`Content.Server/_WG/Liquids/CEZLevelsSystem.Sinking.cs`](CEZLevelsSystem.Sinking.cs)
+- [`Content.Server/_WG/Liquids/CEZLevelsSystem.WaterGrip.cs`](CEZLevelsSystem.WaterGrip.cs)
 - [`Content.Server/_WG/Liquids/RespiratorSystem.Swimming.cs`](RespiratorSystem.Swimming.cs)
 - [`Content.Server/_WG/Liquids/WGAquaticSystem.cs`](WGAquaticSystem.cs)
 - [`Content.Server/_WG/Liquids/WGBasinSystem.Climate.cs`](WGBasinSystem.Climate.cs)
@@ -519,6 +520,7 @@ The schools reuse the Fishing module's sea bass and sunfish from Paragon Moon an
 - [`Content.IntegrationTests/Tests/_WG/Liquids/RainSoakTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Liquids/RainSoakTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Liquids/SplashTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Liquids/SplashTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Liquids/WaterTemperatureTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Liquids/WaterTemperatureTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Liquids/WGSeaHandlingTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Liquids/WGSeaHandlingTest.cs)
 
 ### Unit tests
 
@@ -614,6 +616,7 @@ The schools reuse the Fishing module's sea bass and sunfish from Paragon Moon an
   - coat the stored icon directly
   - coat only this item during its draw
   - use the normal sprite draw without a pooled post-shader target
+- [`Content.Server/_CE/ZLevels/Core/CEZLevelsSystem.GroundFriction.cs`](../../_CE/ZLevels/Core/CEZLevelsSystem.GroundFriction.cs): none on water a hull floats in
 - [`Content.Server/_ES/TileFires/ESTileFireSystem.cs`](../../_ES/TileFires/ESTileFireSystem.cs)
   - a fire lit in standing water goes straight out
   - fire doesn't spread over floodwater
