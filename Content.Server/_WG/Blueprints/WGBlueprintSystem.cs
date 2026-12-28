@@ -254,21 +254,27 @@ public sealed partial class WGBlueprintSystem : EntitySystem
         {
             state.Hunt = new WGBlueprintHuntState
             {
-                Site = hunt.Site,
-                World = hunt.World,
-                InSpace = hunt.SiteIndex < 0,
-                Position = hunt.Position.Position.Floored(),
                 Tier = hunt.Tier,
                 Patterns = hunt.Patterns.Select(p => p.Id).ToList(),
-                Remaining = hunt.Shards.Count + hunt.Pending.Count,
-                Payer = hunt.PayerName,
-                Until = hunt.EndsAt ?? hunt.ArriveBy,
+                Until = hunt.SiteReleased ? ReturnBy(hunt) : hunt.EndsAt ?? hunt.ArriveBy,
                 Arrived = hunt.EndsAt != null,
                 Found = hunt.SiteReleased,
-                Area = hunt.SiteReleased ? null : hunt.Area,
-                RuledOut = RuledOut(hunt, state.Arrays),
-                SignalAt = hunt.SignalAt,
             };
+
+            // Everybody at a shared console sees that a hunt runs, for what and until when, but not where or whose.
+            if (ShowsPlace(ent, hunt))
+            {
+                state.Hunt.ShowsPlace = true;
+                state.Hunt.Site = hunt.Site;
+                state.Hunt.World = hunt.World;
+                state.Hunt.InSpace = hunt.SiteIndex < 0;
+                state.Hunt.Position = hunt.Position.Position.Floored();
+                state.Hunt.Remaining = hunt.Shards.Count + hunt.Pending.Count;
+                state.Hunt.Payer = hunt.PayerName;
+                state.Hunt.Area = hunt.SiteReleased ? null : hunt.Area;
+                state.Hunt.RuledOut = RuledOut(hunt, state.Arrays);
+                state.Hunt.SignalAt = hunt.SignalAt;
+            }
         }
 
         _ui.SetUiState(ent.Owner, WGBlueprintLocatorUiKey.Key, state);
@@ -276,8 +282,18 @@ public sealed partial class WGBlueprintSystem : EntitySystem
 
     private void OnLocatorInteractUsing(Entity<WGBlueprintLocatorComponent> ent, ref InteractUsingEvent args)
     {
-        if (args.Handled || !_research.WGHunting)
+        if (args.Handled)
             return;
+
+        if (!_research.WGHunting)
+        {
+            if (!HasComp<WGBlueprintConstructComponent>(args.Used) && !HasComp<WGBlueprintShardComponent>(args.Used))
+                return;
+
+            args.Handled = true;
+            _popup.PopupEntity(Loc.GetString("wg-blueprint-locator-off"), ent, args.User, PopupType.MediumCaution);
+            return;
+        }
 
         if (TryComp<WGBlueprintConstructComponent>(args.Used, out var construct))
         {

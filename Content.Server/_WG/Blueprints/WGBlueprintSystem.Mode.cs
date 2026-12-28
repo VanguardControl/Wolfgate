@@ -19,6 +19,7 @@ public sealed partial class WGBlueprintSystem
     {
         Subs.CVar(_cfg, WGBlueprintCVars.Enabled, _ => UpdateMode());
         Subs.CVar(_cfg, WGBlueprintCVars.SpaceSites, _ => UpdateMode());
+        Subs.CVar(_cfg, WGBlueprintCVars.SpaceOnly, _ => UpdateMode());
         Subs.CVar(_cfg, PlanetCVars.PlanetNetworks, _ => UpdateMode());
         Subs.CVar(_cfg, WGBlueprintCVars.Active, OnActiveChanged);
     }
@@ -30,12 +31,13 @@ public sealed partial class WGBlueprintSystem
     }
 
     /// <summary>
-    /// Puts hunts in force if they are switched on and the round has anywhere to hunt. Without worlds and space sites most
-    /// technology could not be had at all, so points research takes over.
+    /// Puts hunts in force if they are switched on and the round has worlds to hunt on. Without them the whole sector would
+    /// share a few derelicts, so points research takes over unless the server wants just that.
     /// </summary>
     public void UpdateMode()
     {
-        var active = _cfg.GetCVar(WGBlueprintCVars.Enabled) && (_cfg.GetCVar(WGBlueprintCVars.SpaceSites) > 0 || HasWorlds());
+        var active = _cfg.GetCVar(WGBlueprintCVars.Enabled)
+            && (HasWorlds() || _cfg.GetCVar(WGBlueprintCVars.SpaceOnly) && _cfg.GetCVar(WGBlueprintCVars.SpaceSites) > 0);
         if (_cfg.GetCVar(WGBlueprintCVars.Active) != active)
             _cfg.SetCVar(WGBlueprintCVars.Active, active);
     }

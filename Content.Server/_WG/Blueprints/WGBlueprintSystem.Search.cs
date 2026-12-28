@@ -49,22 +49,27 @@ public sealed partial class WGBlueprintSystem
     }
 
     /// <summary>
-    /// Keeps the site marked on the hunters' own ship: on the world's map while they are there, on the world itself from
-    /// space. A waypoint the crew deletes stays deleted.
+    /// Keeps the site marked on the hunters' own ship, or the payer's for a hunt from a station: on the world's map while
+    /// they are there, on the world itself from space. A waypoint the crew deletes stays deleted.
     /// </summary>
     private void MarkWaypoint(WGBlueprintHunt hunt)
     {
-        if (ShipOf(hunt) is not { } ship || hunt.Position.MapId == MapId.Nullspace || hunt.WaypointTried && hunt.Waypoint == null)
+        if (hunt.Position.MapId == MapId.Nullspace || hunt.WaypointTried && hunt.Waypoint == null)
+            return;
+
+        // It stays with the ship it was put on, whatever its owner buys next.
+        if ((hunt.WaypointTried ? hunt.WaypointShip : FlownShip(hunt)) is not { } ship || TerminatingOrDeleted(ship))
             return;
 
         hunt.WaypointTried = true;
+        hunt.WaypointShip = ship;
         hunt.Waypoint = _waypoints.Place(ship, hunt.Waypoint, Loc.GetString("wg-blueprint-hunt-waypoint"), _contracts.MarkerOnMap(ship, hunt.Position));
     }
 
     private void DropWaypoint(WGBlueprintHunt hunt)
     {
-        if (hunt.Waypoint is { } waypoint && hunt.Ship is { } ship && !TerminatingOrDeleted(ship))
-            _waypoints.Remove(ship, waypoint);
+        if (hunt.Waypoint is { } waypoint && !TerminatingOrDeleted(hunt.WaypointShip))
+            _waypoints.Remove(hunt.WaypointShip, waypoint);
 
         hunt.Waypoint = null;
     }

@@ -18,6 +18,11 @@ public sealed record WGBlueprintPatternState(string Id, bool Owned, bool Ready);
 [Serializable, NetSerializable]
 public sealed class WGBlueprintHuntState
 {
+    /// <summary>
+    /// Whether this console may show where the hunt is and whose. If not, only the tier, the patterns and the times are set.
+    /// </summary>
+    public bool ShowsPlace;
+
     /// <summary>The site, and its world or that it is in space.</summary>
     public string Site = string.Empty;
     public string World = string.Empty;
@@ -33,7 +38,7 @@ public sealed class WGBlueprintHuntState
     /// <summary>Who paid for it.</summary>
     public string Payer = string.Empty;
 
-    /// <summary>When the crew has to be at the site, or, once somebody was, when the hunt ends.</summary>
+    /// <summary>When the crew has to be at the site; once somebody was, or every shard has left it, when the hunt ends.</summary>
     public TimeSpan Until;
     public bool Arrived;
 

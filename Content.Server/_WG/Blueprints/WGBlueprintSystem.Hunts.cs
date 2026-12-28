@@ -165,6 +165,11 @@ public sealed partial class WGBlueprintSystem
             hunt.SignalAt = _timing.CurTime + TimeSpan.FromMinutes(_cfg.GetCVar(WGBlueprintCVars.SignalMinutes));
 
         MarkWaypoint(hunt);
+        // A console others use doesn't show the place, so whoever paid is told it alone.
+        if (!ShowsPlace(ent, hunt))
+            TellPayer(hunt, Loc.GetString("wg-blueprint-hunt-private", ("site", hunt.Site), ("world", hunt.World),
+                ("x", (int) hunt.Position.Position.X), ("y", (int) hunt.Position.Position.Y), ("waypoint", hunt.Waypoint != null)));
+
         _popup.PopupEntity(Loc.GetString("wg-blueprint-locator-started", ("site", hunt.Site), ("world", hunt.World)), ent, user);
         _adminLog.Add(LogType.WGBlueprints, LogImpact.Medium,
             $"{ToPrettyString(user):player} started a tier {tier} pattern hunt at {ToPrettyString(ent)} for server {ToPrettyString(server)}: {string.Join(", ", hunt.Patterns)}. Site: {hunt.Site} ({hunt.World}) at {hunt.Position}. Fee: {hunt.FromPoints} points and {hunt.FromBank} from their bank");
@@ -195,21 +200,46 @@ public sealed partial class WGBlueprintSystem
     }
 
     /// <summary>
-    /// Whether a hunt is somebody's: they paid for it, or they are crew of the ship it was paid for aboard, as that ship's
-    /// docks tell its crew. A station has no crew of its own, so a hunt from there is only the payer's.
+    /// Whether a hunt is somebody's: they paid for it, or they are on the access list or crew of the ship it was paid for
+    /// aboard. Being of its faction is not enough. A station has no crew of its own, so a hunt from there is the payer's.
     /// </summary>
     public bool IsHunter(EntityUid user, WGBlueprintHunt hunt)
     {
         if (user == hunt.PayerBody || hunt.PayerUser is { } payer && CompOrNull<ActorComponent>(user)?.PlayerSession.UserId == payer)
             return true;
 
-        return ShipOf(hunt) is { } ship && _dockLock.IsCrew(user, ship);
+        return ShipOf(hunt) is { } ship && _dockLock.IsOwnCrew(user, ship);
+    }
+
+    /// <summary>Whether a console may show where a hunt is: one aboard the hunters' ship, or one with access set.</summary>
+    public bool ShowsPlace(EntityUid console, WGBlueprintHunt hunt)
+    {
+        return HasAccessSet(console, out _) || ShipOf(hunt) is { } ship && Transform(console).GridUid == ship;
     }
 
     /// <summary>The hunters' ship, if the hunt was paid for aboard one that somebody owns.</summary>
     private EntityUid? ShipOf(WGBlueprintHunt hunt)
     {
         return hunt.Ship is { } grid && !TerminatingOrDeleted(grid) && HasComp<ShuttleDeedComponent>(grid) ? grid : null;
+    }
+
+    /// <summary>The ship the hunters fly: the one the hunt was paid for aboard, else one the payer owns.</summary>
+    private EntityUid? FlownShip(WGBlueprintHunt hunt)
+    {
+        if (ShipOf(hunt) is { } ship)
+            return ship;
+
+        if (hunt.PayerUser is not { } payer)
+            return null;
+
+        var owned = AllEntityQuery<ShipOwnershipComponent, ShuttleDeedComponent>();
+        while (owned.MoveNext(out var uid, out var ownership, out _))
+        {
+            if (ownership.OwnerUserId == payer && !TerminatingOrDeleted(uid))
+                return uid;
+        }
+
+        return null;
     }
 
     #endregion
@@ -247,16 +277,19 @@ public sealed partial class WGBlueprintSystem
             if (server.Comp.Hunt is not { } hunt)
                 continue;
 
-            if (SiteGone(hunt))
+            if (!hunt.SiteReleased && SiteGone(hunt))
             {
-                // Shards carried off before the site went are still worth a hunt.
-                if (hunt.Lost > 0 || hunt.Pending.Count > 0 || hunt.Shards.Count == 0)
+                if (LostShards(hunt) > 0)
                 {
-                    EndHunt(server, WGBlueprintHuntEnd.SiteLost);
+                    EndHunt(server, TakenByTheGame(hunt) ? WGBlueprintHuntEnd.SiteLost : WGBlueprintHuntEnd.Destroyed);
                     continue;
                 }
+
+                // They were all carried off before it went.
+                ReleaseSite(server, hunt);
             }
-            else if (hunt.Shards.Count == 0 && hunt.Pending.Count == 0)
+
+            if (hunt.Shards.Count == 0 && hunt.Pending.Count == 0)
             {
                 EndHunt(server, WGBlueprintHuntEnd.Recovered);
                 continue;
@@ -265,10 +298,20 @@ public sealed partial class WGBlueprintSystem
             FollowDerelict(hunt);
             if (!hunt.SiteReleased && hunt.Pending.Count == 0)
             {
-                var left = hunt.Shards.Count(shard => AtSite(hunt, shard));
-                hunt.Searched |= left < hunt.Patterns.Count;
-                if (left == 0)
+                hunt.There = hunt.Shards.Where(shard => AtSite(hunt, shard)).ToHashSet();
+                hunt.Searched |= hunt.There.Count < hunt.Patterns.Count;
+                if (hunt.There.Count == 0)
+                {
                     ReleaseSite(server, hunt);
+                    UpdateConsoles(server);
+                }
+            }
+
+            // The crew has its shards; whether they are ever decoded, the server has to be free for others again.
+            if (hunt.SiteReleased && now >= ReturnBy(hunt))
+            {
+                EndHunt(server, WGBlueprintHuntEnd.TimeUp);
+                continue;
             }
 
             if (hunt.EndsAt == null && !hunt.SiteReleased && CrewArrived(hunt))
@@ -279,7 +322,6 @@ public sealed partial class WGBlueprintSystem
                 UpdateConsoles(server);
             }
 
-            // Once no shard is left at the site there is nothing to be late for: the crew only has to decode what it has.
             if (!hunt.SiteReleased)
             {
                 var until = hunt.EndsAt ?? hunt.ArriveBy;
@@ -300,6 +342,25 @@ public sealed partial class WGBlueprintSystem
             SendSignal(server, hunt);
             MarkWaypoint(hunt);
         }
+    }
+
+    /// <summary>When a hunt with no shard left at its site ends, decoded or not.</summary>
+    private TimeSpan ReturnBy(WGBlueprintHunt hunt)
+    {
+        return hunt.ReleasedAt + TimeSpan.FromMinutes(_cfg.GetCVar(WGBlueprintCVars.ReturnMinutes));
+    }
+
+    /// <summary>How many of a hunt's shards went with its site: never one that had left it.</summary>
+    private static int LostShards(WGBlueprintHunt hunt)
+    {
+        return hunt.SiteReleased ? 0 : hunt.Lost + hunt.Pending.Count + hunt.Shards.Count(hunt.There.Contains);
+    }
+
+    /// <summary>A line to whoever paid alone.</summary>
+    private void TellPayer(WGBlueprintHunt hunt, string text)
+    {
+        if (hunt.PayerUser is { } payer && _players.TryGetSessionById(payer, out var session) && !TerminatingOrDeleted(hunt.PayerBody))
+            _chat.ChatMessageToManyFiltered(Filter.SinglePlayer(session), ChatChannel.Radio, text, text, hunt.PayerBody, false, true, null);
     }
 
     /// <summary>A line on the radio of the hunters' ship and to whoever paid.</summary>
@@ -326,15 +387,16 @@ public sealed partial class WGBlueprintSystem
             return;
 
         hunt.Shards.Remove(ent);
-        // It went with its world or derelict; the next look at the hunt settles what that means.
-        if (SiteGone(hunt))
+        // It went with its world or derelict; the next look at the hunt settles what that means. One that had left the site
+        // was decoded, sold or destroyed by somebody, which never pays anything back.
+        if (!hunt.SiteReleased && hunt.There.Remove(ent) && SiteGone(hunt))
         {
             hunt.Lost++;
             return;
         }
 
         hunt.Searched = true;
-        if (hunt.Shards.Count == 0 && hunt.Pending.Count == 0)
+        if (hunt.Shards.Count == 0 && hunt.Pending.Count == 0 && hunt.Lost == 0)
             EndHunt((uid, state), WGBlueprintHuntEnd.Recovered);
         else
             UpdateConsoles(uid);
@@ -375,7 +437,7 @@ public sealed partial class WGBlueprintSystem
         server.Comp.Hunt = null;
         var share = 0f;
         if (reason == WGBlueprintHuntEnd.SiteLost)
-            share = (hunt.Lost + hunt.Pending.Count) / (float) Math.Max(1, hunt.Patterns.Count);
+            share = LostShards(hunt) / (float) Math.Max(1, hunt.Patterns.Count);
         else if (reason == WGBlueprintHuntEnd.SwitchedOff)
             share = (hunt.Shards.Count + hunt.Pending.Count) / (float) Math.Max(1, hunt.Patterns.Count);
 

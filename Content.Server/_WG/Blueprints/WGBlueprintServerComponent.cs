@@ -79,8 +79,12 @@ public sealed class WGBlueprintHunt
     public List<Vector2i> HeldChunks = new();
     public List<EntityUid> Guards = new();
 
-    /// <summary>Whether the site has been given back while the hunt runs on, as no shard is left in it.</summary>
+    /// <summary>Whether the site has been given back while the hunt runs on, as no shard is left in it, and since when.</summary>
     public bool SiteReleased;
+    public TimeSpan ReleasedAt;
+
+    /// <summary>The shards that were at the site when it was last looked at. Only these can be lost with it.</summary>
+    public HashSet<EntityUid> There = new();
 
     /// <summary>Whether a shard has left the site, so it has been searched.</summary>
     public bool Searched;
@@ -107,8 +111,9 @@ public sealed class WGBlueprintHunt
     /// <summary>Shards that went with the site when that was lost.</summary>
     public int Lost;
 
-    /// <summary>The waypoint on the hunters' ship; not placed again once they have deleted it.</summary>
+    /// <summary>The waypoint on the hunters' ship, and that ship; not placed again once they have deleted it.</summary>
     public int? Waypoint;
+    public EntityUid WaypointShip;
     public bool WaypointTried;
 }
 
@@ -121,8 +126,14 @@ public enum WGBlueprintHuntEnd : byte
     NeverArrived,
     OutOfTime,
 
-    /// <summary>The world or derelict went, with shards still there.</summary>
+    /// <summary>The shards were all taken, but not decoded within the time for it.</summary>
+    TimeUp,
+
+    /// <summary>The game took the world or derelict away with shards still there. Only this gives a fee back.</summary>
     SiteLost,
+
+    /// <summary>Somebody destroyed the derelict with shards still aboard.</summary>
+    Destroyed,
     ServerLost,
     SwitchedOff,
 }

@@ -100,10 +100,17 @@ public sealed partial class WGDockLockSystem : EntitySystem
     /// </summary>
     public bool IsCrew(EntityUid user, EntityUid grid)
     {
-        if (_access.CanManage(user, grid))
-            return true;
+        return IsOwnCrew(user, grid)
+            || WGCompanyFamily.Same(CompOrNull<CompanyComponent>(grid)?.CompanyName.Id, CompOrNull<CompanyComponent>(user)?.CompanyName.Id);
+    }
 
-        if (WGCompanyFamily.Same(CompOrNull<CompanyComponent>(grid)?.CompanyName.Id, CompOrNull<CompanyComponent>(user)?.CompanyName.Id))
+    /// <summary>
+    /// Whether somebody is on the ship's own lists: its owner or manager, or a card on its allow list, crew or company lists.
+    /// Being of the ship's faction doesn't count.
+    /// </summary>
+    public bool IsOwnCrew(EntityUid user, EntityUid grid)
+    {
+        if (_access.CanManage(user, grid))
             return true;
 
         if (!TryComp<WGShipAccessComponent>(grid, out var ship) || !_access.TryGetCard(user, out var card)

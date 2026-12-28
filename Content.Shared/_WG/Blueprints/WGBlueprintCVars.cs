@@ -11,8 +11,8 @@ public sealed class WGBlueprintCVars
         CVarDef.Create("wg.blueprints.enabled", true, CVar.SERVERONLY);
 
     /// <summary>
-    /// Whether hunts are in force now. The server sets it: <see cref="Enabled"/>, unless the round has neither worlds nor
-    /// space sites to hunt on. Setting it by hand does not last.
+    /// Whether hunts are in force now. The server sets it: <see cref="Enabled"/>, unless the round has no worlds and
+    /// <see cref="SpaceOnly"/> is off. Setting it by hand does not last.
     /// </summary>
     public static readonly CVarDef<bool> Active =
         CVarDef.Create("wg.blueprints.active", true, CVar.SERVER | CVar.REPLICATED);
@@ -45,9 +45,17 @@ public sealed class WGBlueprintCVars
     public static readonly CVarDef<float> SearchMinutes =
         CVarDef.Create("wg.blueprints.search_minutes", 45f, CVar.SERVERONLY);
 
+    /// <summary>Minutes a hunt runs on once no shard is left at its site; then its server is free, and shards already taken stay good.</summary>
+    public static readonly CVarDef<float> ReturnMinutes =
+        CVarDef.Create("wg.blueprints.return_minutes", 30f, CVar.SERVERONLY);
+
     /// <summary>Most derelicts placed in space for hunts at once; 0 for none, so hunts only go to worlds.</summary>
     public static readonly CVarDef<int> SpaceSites =
         CVarDef.Create("wg.blueprints.space_sites", 4, CVar.SERVERONLY);
+
+    /// <summary>Whether a round without worlds still hunts, on derelicts alone. Off, points research takes over in such a round.</summary>
+    public static readonly CVarDef<bool> SpaceOnly =
+        CVarDef.Create("wg.blueprints.space_only", false, CVar.SERVERONLY);
 
     /// <summary>The chance a hunt goes to a derelict in space while a world has a free site too.</summary>
     public static readonly CVarDef<float> SpaceChance =

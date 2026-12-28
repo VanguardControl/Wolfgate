@@ -190,6 +190,7 @@ public sealed partial class WGBlueprintSystem
 
             Comp<WGBlueprintShardComponent>(shard).Server = server;
             hunt.Shards.Add(shard);
+            hunt.There.Add(shard);
             if (hunt.Area is { } area)
                 full.Add(WGBlueprintRules.SquareOf(area, TileOf(hunt, spot)));
         }
@@ -359,7 +360,7 @@ public sealed partial class WGBlueprintSystem
     /// </summary>
     private bool CrewArrived(WGBlueprintHunt hunt)
     {
-        if (ShipOf(hunt) is { } ship && Near(hunt, ship, true))
+        if (FlownShip(hunt) is { } ship && Near(hunt, ship, true))
             return true;
 
         foreach (var session in _players.Sessions)
@@ -408,6 +409,9 @@ public sealed partial class WGBlueprintSystem
             return;
 
         hunt.SiteReleased = true;
+        hunt.ReleasedAt = _timing.CurTime;
+        // Nothing is left there to announce.
+        hunt.SignalAt = null;
         ReleaseDerelict(hunt);
 
         // Emptied first, so the hunt's own chunks don't count as still held.

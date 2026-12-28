@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Numerics;
+using Content.Server._Mono.Cleanup;
 using Content.Server._WG.Drydock;
 using Content.Server._WG.Encounters;
 using Content.Server._WG.Encounters.Components;
@@ -7,6 +8,7 @@ using Content.Server._WG.Encounters.Systems;
 using Content.Server._WG.Lattice;
 using Content.Server._WG.NpcCrew.Systems;
 using Content.Server.Shuttles.Components;
+using Content.Server.StationEvents.Components;
 using Content.Server.StationEvents.Events;
 using Content.Server.Storage.Components;
 using Content.Shared._WG.Blueprints;
@@ -43,6 +45,9 @@ public sealed partial class WGBlueprintSystem
     private const float DerelictKeepRange = 1500f;
     private static readonly TimeSpan DerelictQuiet = TimeSpan.FromMinutes(5);
 
+    /// <summary>The share of its parts' value a derelict's hull appraises at.</summary>
+    private const float HullWorth = 0.01f;
+
     private const float DerelictClearance = 600f;
     private const int DerelictTries = 24;
 
@@ -52,9 +57,11 @@ public sealed partial class WGBlueprintSystem
         place = default;
         var count = 0;
         var query = AllEntityQuery<WGBlueprintDerelictComponent>();
-        while (query.MoveNext(out _, out _))
+        while (query.MoveNext(out _, out var derelict))
         {
-            count++;
+            // One that a body keeps there after its hunt takes nobody's place.
+            if (!derelict.Done)
+                count++;
         }
 
         var id = Derelicts[Math.Clamp(tier, 1, Derelicts.Length) - 1];
@@ -151,6 +158,7 @@ public sealed partial class WGBlueprintSystem
         // Sent back to simulation it would be built again without its shards.
         ship.Touched = true;
         hunt.Derelict = ship.Grid;
+        MakeWorthless(ship.Grid);
         var box = grid.LocalAABB;
         hunt.Area = new Box2i((int) MathF.Floor(box.Left), (int) MathF.Floor(box.Bottom), (int) MathF.Ceiling(box.Right), (int) MathF.Ceiling(box.Top));
 
@@ -174,6 +182,29 @@ public sealed partial class WGBlueprintSystem
         HideShards(server, hunt, patterns, storages, _planner.HoldTiles(ship.Grid, int.MaxValue), box.Center);
     }
 
+    /// <summary>
+    /// Leaves a derelict nothing to earn but what it was hunted for, as its hull lists for more than the hunt costs. Drydocks
+    /// and chop shops refuse it and every piece broken off it, as they do bluespace event grids, and it appraises at next to
+    /// nothing. Its pieces go when it does.
+    /// </summary>
+    private void MakeWorthless(EntityUid hull)
+    {
+        EnsureComp<WGBluespaceEventGridComponent>(hull);
+        EnsureComp<WGSalvagedShipComponent>(hull).Resale = HullWorth;
+        EnsureComp<LinkedLifecycleGridParentComponent>(hull);
+        // So cheap a hull would be swept up before its crew comes back for it.
+        EnsureComp<CleanupImmuneComponent>(hull);
+    }
+
+    /// <summary>
+    /// Whether the game took the place away, not a player: only then is a fee given back. A hull broken up or blown apart
+    /// leaves its encounter behind, with a ship that was never removed.
+    /// </summary>
+    private bool TakenByTheGame(WGBlueprintHunt hunt)
+    {
+        return hunt.SiteIndex >= 0 || hunt.Pending.Count > 0 || DerelictShip(hunt.Encounter) is not { } ship || ship.Removed;
+    }
+
     /// <summary>Whether a hunt's derelict is gone: removed, or destroyed before anybody found what was in it.</summary>
     private bool DerelictGone(WGBlueprintHunt hunt)
     {
@@ -195,7 +226,7 @@ public sealed partial class WGBlueprintSystem
 
     /// <summary>
     /// Removes the derelicts of finished hunts: at once if the hull was never built, else once it has been left alone for a
-    /// while, with no player or body aboard, nothing docked to it, no crane at work on it and nobody near.
+    /// while, with no player or body aboard it or a piece of it, nothing docked to it and nobody near.
     /// </summary>
     public void TendDerelicts()
     {
@@ -232,9 +263,17 @@ public sealed partial class WGBlueprintSystem
     /// <summary>Whether a derelict still matters to a player, alive or dead.</summary>
     public bool InUse(EntityUid grid)
     {
-        if (_gridBodies.GetEntitiesToReparent(grid).Count > 0
-            || TryComp<WGHulkComponent>(grid, out var hulk) && _timing.CurTime - hulk.LastWork < DerelictQuiet * 2)
+        if (_gridBodies.GetEntitiesToReparent(grid).Count > 0)
             return true;
+
+        if (TryComp<LinkedLifecycleGridParentComponent>(grid, out var pieces))
+        {
+            foreach (var piece in pieces.LinkedEntities)
+            {
+                if (!TerminatingOrDeleted(piece) && _gridBodies.GetEntitiesToReparent(piece).Count > 0)
+                    return true;
+            }
+        }
 
         var docks = AllEntityQuery<DockingComponent, TransformComponent>();
         while (docks.MoveNext(out _, out var dock, out var xform))
