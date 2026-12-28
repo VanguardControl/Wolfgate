@@ -81,16 +81,28 @@ public abstract partial class SharedWGWithinReachSystem : EntitySystem
     private void OnRequest(WGReachRequestEvent msg, EntitySessionEventArgs args)
     {
         // Crafted network data can deliver null.
-        if (args.SenderSession.AttachedEntity is not { } user || msg.Items is not { Count: <= WGReachRequestEvent.MaxItems } ||
-            !MayUse(user) || !_blocker.CanInteract(user, null) || !_blocker.CanComplexInteract(user) ||
-            _rateLimit.CountAction(args.SenderSession, SharedInteractionSystem.RateLimitKey) != RateLimitStatus.Allowed)
+        if (args.SenderSession.AttachedEntity is not { } user || msg.Items is not { Count: <= WGReachRequestEvent.MaxItems })
             return;
+
+        // The player waits for these, so they hear of it if one doesn't start.
+        var run = msg.Action == WGReachAction.Fill || msg.Items.Count > 1 && msg.Action is WGReachAction.Store or WGReachAction.Place;
+        if (!MayUse(user) || !_blocker.CanInteract(user, null) || !_blocker.CanComplexInteract(user) ||
+            _rateLimit.CountAction(args.SenderSession, SharedInteractionSystem.RateLimitKey) != RateLimitStatus.Allowed)
+        {
+            if (run)
+                Tell(user, "wg-within-reach-not-now");
+            return;
+        }
 
         EntityUid? target = null;
         if (msg.Target is { } netTarget)
         {
             if (!TryGetEntity(netTarget, out target) || TerminatingOrDeleted(target.Value))
+            {
+                if (run)
+                    Tell(user, "wg-within-reach-target-lost");
                 return;
+            }
         }
 
         if (msg.Action == WGReachAction.Open)
@@ -103,17 +115,10 @@ public abstract partial class SharedWGWithinReachSystem : EntitySystem
         if (msg.Items.Count == 0)
             return;
 
-        if (msg.More)
-        {
-            if (target is { } same)
-                AddToRun(user, msg.Items, same, msg.Action, msg.Unfinished);
-            return;
-        }
-
-        if (msg.Action == WGReachAction.Fill || msg.Items.Count > 1 && msg.Action is WGReachAction.Store or WGReachAction.Place)
+        if (run)
         {
             if (target is { } where)
-                StartRun(user, msg.Items, where, msg.Action, msg.Unfinished);
+                StartRun(user, msg.Items, where, msg.Action);
             return;
         }
 
@@ -145,13 +150,7 @@ public abstract partial class SharedWGWithinReachSystem : EntitySystem
     }
 
     /// <summary>Moves items in runs of ten with the wait of a bag's sweep. Only the server does.</summary>
-    /// <param name="unfinished">Whether the client says that more items follow.</param>
-    protected virtual void StartRun(EntityUid user, List<NetEntity> items, EntityUid target, WGReachAction action, bool unfinished)
-    {
-    }
-
-    /// <summary>Puts more items on the end of the run that is on, if it has this target. Only the server does.</summary>
-    protected virtual void AddToRun(EntityUid user, List<NetEntity> items, EntityUid target, WGReachAction action, bool unfinished)
+    protected virtual void StartRun(EntityUid user, List<NetEntity> items, EntityUid target, WGReachAction action)
     {
     }
 

@@ -126,8 +126,13 @@ public sealed partial class WGReachRowControl : ContainerButton
         ToolTip = row.Key.Name;
         Modulate = row.Gone ? Color.White.WithAlpha(0.45f) : Color.White;
 
-        // A row can have more things than one run takes.
-        const int most = WGReachRequestEvent.MaxRun;
+        // A row can have more things than one run takes, and then its button says so.
+        const int most = WGReachRequestEvent.MaxItems;
+        var all = row.Items.Count > most ? Loc.GetString("wg-within-reach-row-part", ("count", most))
+            : _one == null ? count
+            : Loc.GetString("wg-within-reach-row-all");
+        if (_all.Text != all)
+            _all.Text = all;
         _all.ToolTip = row.Items.Count > most
             ? Loc.GetString("wg-within-reach-row-part-tooltip", ("part", most), ("count", row.Items.Count))
             : Loc.GetString("wg-within-reach-row-all-tooltip", ("count", row.Items.Count));
@@ -136,8 +141,6 @@ public sealed partial class WGReachRowControl : ContainerButton
         {
             _all.Visible = several;
             _all.Disabled = send == null;
-            if (_all.Text != count)
-                _all.Text = count;
             return;
         }
 
@@ -145,9 +148,6 @@ public sealed partial class WGReachRowControl : ContainerButton
             _one.Text = send;
         _one.Visible = send != null && !row.Gone;
         _all.Visible = send != null && several;
-        var all = row.Items.Count > most ? Loc.GetString("wg-within-reach-row-part", ("count", most)) : Loc.GetString("wg-within-reach-row-all");
-        if (_all.Text != all)
-            _all.Text = all;
     }
 
     /// <summary>Sets a text only if it is another, as a label is laid out again each time.</summary>

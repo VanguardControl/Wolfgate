@@ -41,11 +41,9 @@ are gone turns grey. `WGReachList` makes controls only for the rows in view.
 The client sends one kind of message, `WGReachRequestEvent`. `SharedWGWithinReachSystem` checks each item in it with
 the same methods the list is built with (sight, reach, containers, locks, stealth), then moves it with the normal pickup,
 storage and drop methods. A cyborg can move only what one of its gripper hands takes. The server runs
-`WGReachRunComponent` for more than one item and for a belt. A request that would start a run while one is on is ignored;
-one for a single item is done at once all the same. A request holds at most 300 items. For more, up to the 900 of one run,
-the client sends further requests marked `More`, which go on the end of the run that the first one started.
-Each says whether another follows. A run that has nothing left to move waits for that one, but no longer than a second after
-it started.
+`WGReachRunComponent` for more than one item and for a belt. All items of a run come in one request, of at most 900, and the
+buttons say so when there are more. A request that would start a run while one is on, or that the interaction rate limit
+stops, is refused as a whole and the player is told; one for a single item is done at once also during a run.
 
 `SharedWGItemKindSystem` sorts items into kinds by the rules of the Tidy Magnet, with Medical added and papers under
 Other, once for each prototype. Food and cable coils are server components, so a client asks the server once for the

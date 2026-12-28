@@ -25,14 +25,6 @@ public sealed partial class WGReachRunComponent : Component
     [ViewVariables]
     public int Next;
 
-    /// <summary>Until when more items may still come. Set once, so that nobody can keep a run waiting.</summary>
-    [ViewVariables]
-    public TimeSpan? MoreBy;
-
-    /// <summary>Whether nothing is left to do but to wait for those.</summary>
-    [ViewVariables]
-    public bool Waiting;
-
     /// <summary>The up to ten items that move after the wait that is on.</summary>
     [ViewVariables]
     public List<EntityUid> Batch = new();

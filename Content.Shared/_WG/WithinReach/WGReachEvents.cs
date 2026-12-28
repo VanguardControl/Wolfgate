@@ -26,11 +26,8 @@ public enum WGReachAction : byte
 [Serializable, NetSerializable]
 public sealed class WGReachRequestEvent : EntityEventArgs
 {
-    /// <summary>The most items one request may name.</summary>
-    public const int MaxItems = 300;
-
-    /// <summary>The most items one run takes. What is over <see cref="MaxItems"/> comes in more requests, right after the first.</summary>
-    public const int MaxRun = 900;
+    /// <summary>The most items one request may name, and so the most that one run takes. That many are about 4 kB.</summary>
+    public const int MaxItems = 900;
 
     public readonly WGReachAction Action;
     public readonly List<NetEntity> Items;
@@ -38,22 +35,13 @@ public sealed class WGReachRequestEvent : EntityEventArgs
     public readonly string? Hand;
     public readonly NetCoordinates? At;
 
-    /// <summary>Whether the items go on the end of the run that is on, and start none of their own.</summary>
-    public readonly bool More;
-
-    /// <summary>Whether another request with <see cref="More"/> follows, so that the run waits for it a moment.</summary>
-    public readonly bool Unfinished;
-
-    public WGReachRequestEvent(WGReachAction action, List<NetEntity> items, NetEntity? target = null, string? hand = null, NetCoordinates? at = null,
-        bool more = false, bool unfinished = false)
+    public WGReachRequestEvent(WGReachAction action, List<NetEntity> items, NetEntity? target = null, string? hand = null, NetCoordinates? at = null)
     {
         Action = action;
         Items = items;
         Target = target;
         Hand = hand;
         At = at;
-        More = more;
-        Unfinished = unfinished;
     }
 }
 

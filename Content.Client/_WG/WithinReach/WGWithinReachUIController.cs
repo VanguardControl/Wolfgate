@@ -499,10 +499,17 @@ public sealed partial class WGWithinReachUIController : UIController, IOnStateEn
 
         var busy = IsBusy(user);
         var count = _place.Kind == WGReachPlaceKind.Closed ? 0 : _rows.Count;
-        var send = busy ? Loc.GetString("wg-within-reach-busy")
-            : Loc.GetString(_place.Kind == WGReachPlaceKind.Bag ? "wg-within-reach-put-these" : "wg-within-reach-take-these",
-                ("count", Math.Min(count, WGReachRequestEvent.MaxRun)));
+        var send = busy ? Loc.GetString("wg-within-reach-busy") : SendText(_place.Kind == WGReachPlaceKind.Bag, count);
         window.SetFoot(room, send, !busy && count > 0 && _target != null, FindBelt(user) != null, !busy && _reach.Total > 0);
+    }
+
+    /// <summary>What the button for all that is listed says: how many things, and if one run can't take them all, how many of them.</summary>
+    public static string SendText(bool put, int count)
+    {
+        const int most = WGReachRequestEvent.MaxItems;
+        return count > most
+            ? Loc.GetString(put ? "wg-within-reach-put-part" : "wg-within-reach-take-part", ("part", most), ("count", count))
+            : Loc.GetString(put ? "wg-within-reach-put-these" : "wg-within-reach-take-these", ("count", count));
     }
 
     /// <summary>Whether a run of this player is going on.</summary>
@@ -603,27 +610,16 @@ public sealed partial class WGWithinReachUIController : UIController, IOnStateEn
     private void Request(WGReachAction action, IEnumerable<EntityUid> items, EntityUid? target = null, string? hand = null,
         EntityCoordinates? at = null)
     {
-        // The server starts no run while one is on, and then the rest has nothing to follow.
-        const int part = WGReachRequestEvent.MaxItems;
-        var most = action is WGReachAction.Store or WGReachAction.Place && _player.LocalEntity is { } user && !IsBusy(user)
-            ? WGReachRequestEvent.MaxRun
-            : part;
         var sent = items
             .Where(uid => !EntityManager.Deleted(uid) && !EntityManager.IsClientSide(uid))
-            .Take(most)
+            .Take(WGReachRequestEvent.MaxItems)
             .Select(uid => EntityManager.GetNetEntity(uid))
             .ToList();
         if (sent.Count == 0 && action != WGReachAction.Open || target is { } to && EntityManager.Deleted(to))
             return;
 
-        var where = EntityManager.GetNetEntity(target);
-        EntityManager.RaisePredictiveEvent(new WGReachRequestEvent(action, sent.Take(part).ToList(), where, hand,
-            EntityManager.GetNetCoordinates(at), unfinished: sent.Count > part));
-        for (var i = part; i < sent.Count; i += part)
-        {
-            EntityManager.RaisePredictiveEvent(new WGReachRequestEvent(action, sent.Skip(i).Take(part).ToList(), where, more: true,
-                unfinished: sent.Count > i + part));
-        }
+        EntityManager.RaisePredictiveEvent(new WGReachRequestEvent(action, sent, EntityManager.GetNetEntity(target), hand,
+            EntityManager.GetNetCoordinates(at)));
 
         // Looked at again soon, but not now: what was just taken moves with the next tick.
         _wait = MathF.Min(_wait, 0.1f);

@@ -50,6 +50,8 @@ wg-within-reach-empty = Nothing is left here.
 wg-within-reach-room = { $used } of { $total } full
 wg-within-reach-take-these = Take These ({ $count })
 wg-within-reach-put-these = Put Away ({ $count })
+wg-within-reach-take-part = Take These ({ $part } of { $count })
+wg-within-reach-put-part = Put Away ({ $part } of { $count })
 wg-within-reach-busy = Working...
 wg-within-reach-belt = Take What Fits This Belt
 wg-within-reach-belt-short = Fill Belt
@@ -63,6 +65,8 @@ wg-within-reach-cant-place = You can't put that there.
 wg-within-reach-no-room = There is no more room in there.
 wg-within-reach-belt-complete = There is nothing here that your belt needs.
 wg-within-reach-target-lost = You can't get at that any more, so the rest stays here.
+wg-within-reach-still-busy = You are still moving the last things.
+wg-within-reach-not-now = You can't do that right now. Try again in a moment.
 
 # Settings
 ui-options-function-wg-open-within-reach = Open What Is Within Reach
