@@ -116,7 +116,8 @@ public sealed class TraderTest
         {
             var maps = entMan.System<SharedMapSystem>();
             maps.SetTile(here, map.Grid.Comp, new Vector2i(0, -1), map.Tile.Tile);
-            maps.SetTile(here, map.Grid.Comp, new Vector2i(3, 0), map.Tile.Tile);
+            for (var x = 1; x <= 3; x++) // in one piece, or the far tile becomes a grid of its own
+                maps.SetTile(here, map.Grid.Comp, new Vector2i(x, 0), map.Tile.Tile);
             var away = maps.CreateGridEntity(map.MapId);
             maps.SetTile(away.Owner, away.Comp, Vector2i.Zero, map.Tile.Tile);
             entMan.System<SharedTransformSystem>().SetWorldPosition(away.Owner, new Vector2(100f, 0f));
@@ -124,7 +125,8 @@ public sealed class TraderTest
             entMan.SpawnAttachedTo(TableProto, counter);
             var trader = entMan.SpawnAttachedTo(TraderProto, new EntityCoordinates(here, 0.5f, 0.5f));
             var customer = entMan.SpawnAttachedTo(CustomerProto, new EntityCoordinates(here, 3.5f, 0.5f));
-            entMan.SpawnAttachedTo(ChemGeneratorProto, new EntityCoordinates(here, 3.5f, 0.5f)); // starts part-empty
+            var generator = entMan.SpawnAttachedTo(ChemGeneratorProto, new EntityCoordinates(here, 3.5f, 0.5f)); // starts part-empty
+            Assert.That(entMan.GetComponent<TransformComponent>(generator).GridUid, Is.EqualTo(here), "Precondition: the generator is aboard.");
             var ent = new Entity<TraderComponent>(trader, entMan.GetComponent<TraderComponent>(trader));
             traders.RefreshTable(ent);
 
