@@ -260,8 +260,8 @@ public sealed class WGAiCockpitTest
             entMan.System<MetaDataSystem>().SetEntityName(person, "Zebediah Quill");
             server.PlayerMan.SetAttachedEntity(pair.Player!, brain);
         });
-        await Until(pair, () => find.Find(brain, "computer").Count > 0 && find.Find(brain, "quill").Count > 0,
-            "Find never found the consoles and the person.");
+        await Until(pair, () => find.Find(brain, "computer").Sum(place => place.Count) >= 2 && find.Find(brain, "quill").Count > 0,
+            "Find never found both consoles and the person.");
 
         await server.WaitAssertion(() =>
         {
