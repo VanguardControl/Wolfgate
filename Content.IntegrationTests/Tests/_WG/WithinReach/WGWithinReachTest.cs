@@ -127,7 +127,8 @@ public sealed class WGWithinReachTest : WGReachTestBase
             Assert.That(server.KindsOf(cone) & WGItemKinds.Food, Is.Not.EqualTo(WGItemKinds.None), "The label took it out of Food.");
         });
 
-        await WaitFor(Client, () => CEntMan.GetComponent<MetaDataComponent>(ToClient(cone)).EntityName.Contains("mine"), "the label");
+        await WaitFor(Client, () => CEntMan.TryGetComponent<MetaDataComponent>(ToClient(cone), out var meta)
+            && meta.EntityName is { } name && name.Contains("mine"), "the label");
         await Client.WaitAssertion(() =>
             Assert.That(client.KindsOf(ToClient(cone)) & WGItemKinds.Food, Is.Not.EqualTo(WGItemKinds.None), "The label took it out of the client's Food."));
     }
