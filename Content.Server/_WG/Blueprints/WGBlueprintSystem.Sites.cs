@@ -46,6 +46,12 @@ public sealed partial class WGBlueprintSystem
     private const float LostGuards = 0.5f;
     private const float ForgottenGuards = 0.75f;
 
+    /// <summary>The share of an expedition's guards a hunt meets on a world: by its tier, and less for a small faction's crew.</summary>
+    public static float GuardScale(int tier, float crewShare)
+    {
+        return (tier == 2 ? LostGuards : ForgottenGuards) * crewShare;
+    }
+
     /// <summary>Somewhere a hunt can go: a site on a ground, or a derelict still to be placed.</summary>
     private readonly record struct HuntPlace(EntityUid Ground, int Index, string? Derelict = null, MapCoordinates At = default);
 
@@ -58,11 +64,11 @@ public sealed partial class WGBlueprintSystem
         error = string.Empty;
         if (inSpace)
         {
-            if (TryPlaceDerelict(server, tier, out place))
-                return true;
+            if (!TryPlaceDerelict(server, tier, out place, out error))
+                return false;
 
-            error = "wg-blueprint-locator-no-space";
-            return false;
+            error = string.Empty;
+            return true;
         }
 
         var forming = false;
@@ -180,7 +186,7 @@ public sealed partial class WGBlueprintSystem
 
         // A camp has its own guards and a wreck its own wildlife.
         if (hunt.Tier >= 2 && site.Expeditions && _cfg.GetCVar(WGBlueprintCVars.Guards))
-            _salvage.WgGuardSite(hunt.Ground, site, (hunt.Tier == 2 ? LostGuards : ForgottenGuards) * hunt.CrewShare, hunt.Guards);
+            _salvage.WgGuardSite(hunt.Ground, site, GuardScale(hunt.Tier, hunt.CrewShare), hunt.Guards);
 
         return true;
     }

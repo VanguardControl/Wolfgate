@@ -122,6 +122,7 @@ wg-codex-cut-buyers = { $count ->
 }
 wg-codex-cut-crew = Your faction is short of hands: at most {$count} of its members were online lately.
 wg-codex-buy = Buy ({$price} Points)
+wg-codex-buy-warning = {$technology} costs the server {$price} research points. They don't come back.
 wg-codex-generic-unlock = • {$text}
 
 # Shown for a technology in guides, with its discipline.
@@ -160,6 +161,7 @@ wg-blueprint-locator-no-site = No free { $tier ->
     [2] Lost
    *[other] Forgotten
 } site on a world: other hunts, expeditions and contracts hold them, or they were searched in the last {$recovery} min. Nothing was paid. Try again in a few minutes, or choose space.
+wg-blueprint-locator-no-clear-space = The locator found no clear space for a derelict that far out. Nothing was paid. Try again, or choose a world.
 wg-blueprint-locator-no-space = No room for another derelict: at most {$sites} are out there for hunts at once. Nothing was paid. Try again in a few minutes, or choose a world.
 wg-blueprint-locator-started = Shards located at {$site}, {$world}.
 wg-blueprint-locator-abandoned = Hunt abandoned.

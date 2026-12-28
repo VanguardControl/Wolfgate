@@ -68,18 +68,41 @@ public sealed partial class WGBlueprintSystem
     /// <summary>The ships and stations that have bought each technology this round.</summary>
     private readonly Dictionary<string, HashSet<EntityUid>> _buyers = new();
 
-    /// <summary>What cuts prices at a server whatever the technology.</summary>
-    private readonly record struct PriceShares(float Round, float Crew);
+    /// <summary>
+    /// What each server charges, kept until something changes it: a purchase, a setting, the mode or the next count of crews.
+    /// What the window shows is therefore what is paid.
+    /// </summary>
+    private readonly Dictionary<EntityUid, ServerPrices> _prices = new();
+
+    /// <summary>A server's crew and the prices of all it could ever buy, whether it knows it already or not.</summary>
+    private sealed record ServerPrices(int? Crew, float CrewShare, Dictionary<string, WGTechnologyPriceState> Prices);
 
     private void InitializePrices()
     {
         SubscribeLocalEvent<WGBlueprintLocatorComponent, WGBlueprintBuyMessage>(OnBuy);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => ResetPrices());
+        Subs.CVar(_cfg, WGBlueprintCVars.PriceDropStart, _ => ChangePrices());
+        Subs.CVar(_cfg, WGBlueprintCVars.PriceDropEnd, _ => ChangePrices());
+        Subs.CVar(_cfg, WGBlueprintCVars.PriceRoundLowest, _ => ChangePrices());
+        Subs.CVar(_cfg, WGBlueprintCVars.PriceBuyerCut, _ => ChangePrices());
+        Subs.CVar(_cfg, WGBlueprintCVars.PriceBuyersLowest, _ => ChangePrices());
+        Subs.CVar(_cfg, WGBlueprintCVars.PriceLowest, _ => ChangePrices());
+        Subs.CVar(_cfg, WGBlueprintCVars.CrewSmall, _ => ChangePrices());
+        Subs.CVar(_cfg, WGBlueprintCVars.CrewFull, _ => ChangePrices());
+        Subs.CVar(_cfg, WGBlueprintCVars.CrewLowest, _ => ChangePrices());
+    }
+
+    /// <summary>Works all prices out again and shows them.</summary>
+    private void ChangePrices()
+    {
+        _prices.Clear();
+        UpdateOpenConsoles();
     }
 
     /// <summary>Forgets who has bought what and who was online, as a new round does.</summary>
     public void ResetPrices()
     {
+        _prices.Clear();
         _buyers.Clear();
         _crews.Clear();
         _nextCrewCount = TimeSpan.Zero;
@@ -101,6 +124,7 @@ public sealed partial class WGBlueprintSystem
     /// <summary>Counts the players in the round by the faction of the character they play.</summary>
     public void CountCrews()
     {
+        _prices.Clear();
         var members = new Dictionary<string, int>();
         foreach (var session in _players.Sessions)
         {
@@ -145,7 +169,12 @@ public sealed partial class WGBlueprintSystem
     }
 
     /// <summary>The most members a server's faction had online at once lately; null for a server of no faction.</summary>
-    public int? CrewOf(EntityUid server)
+    public int? CrewOf(EntityUid server) => PricesOf(server).Crew;
+
+    /// <summary>The share of prices and fees a server's crew pays, and of guards it meets: less than 1 only for a small faction.</summary>
+    public float CrewShare(EntityUid server) => PricesOf(server).CrewShare;
+
+    private int? HighestCrew(EntityUid server)
     {
         var factions = FactionsOf(server);
         if (factions.Count == 0)
@@ -157,14 +186,6 @@ public sealed partial class WGBlueprintSystem
         return _crews.Max(count => factions.Sum(faction => count.Members.GetValueOrDefault(faction)));
     }
 
-    /// <summary>The share of prices and fees a server's crew pays, and of guards it meets: less than 1 only for a small faction.</summary>
-    public float CrewShare(EntityUid server)
-    {
-        return CrewOf(server) is { } crew
-            ? WGBlueprintRules.CrewShare(crew, _cfg.GetCVar(WGBlueprintCVars.CrewSmall), _cfg.GetCVar(WGBlueprintCVars.CrewFull), _cfg.GetCVar(WGBlueprintCVars.CrewLowest))
-            : 1f;
-    }
-
     #endregion
 
     #region Prices
@@ -172,48 +193,60 @@ public sealed partial class WGBlueprintSystem
     /// <summary>What a technology costs at a server now. With hunts off that is always its list price.</summary>
     public int Price(EntityUid server, TechnologyPrototype technology)
     {
-        return _research.WGHunting ? PriceState(server, technology, SharesOf(server)).Price : technology.Cost;
+        return _research.WGHunting && PricesOf(server).Prices.TryGetValue(technology.ID, out var price) ? price.Price : technology.Cost;
     }
 
-    private PriceShares SharesOf(EntityUid server)
+    /// <summary>A server's prices as they are kept, or worked out now if nothing is.</summary>
+    private ServerPrices PricesOf(EntityUid server)
     {
+        if (_prices.TryGetValue(server, out var kept))
+            return kept;
+
+        // Counts the crews if that hasn't been done, which forgets all prices, so it comes first.
+        var crew = HighestCrew(server);
+        var crewShare = crew is { } members
+            ? WGBlueprintRules.CrewShare(members, _cfg.GetCVar(WGBlueprintCVars.CrewSmall), _cfg.GetCVar(WGBlueprintCVars.CrewFull), _cfg.GetCVar(WGBlueprintCVars.CrewLowest))
+            : 1f;
         var round = WGBlueprintRules.RoundShare((float) _ticker.RoundDuration().TotalMinutes, _cfg.GetCVar(WGBlueprintCVars.PriceDropStart),
             _cfg.GetCVar(WGBlueprintCVars.PriceDropEnd), _cfg.GetCVar(WGBlueprintCVars.PriceRoundLowest));
-        return new PriceShares(round, CrewShare(server));
+
+        var prices = new Dictionary<string, WGTechnologyPriceState>();
+        if (TryComp<TechnologyDatabaseComponent>(server, out var db))
+        {
+            var supported = db.SupportedDisciplines;
+            foreach (var technology in _proto.EnumeratePrototypes<TechnologyPrototype>())
+            {
+                if (_research.WGIsForSale(technology) && supported.Contains(technology.Discipline))
+                    prices[technology.ID] = PriceState(server, technology, round, crewShare);
+            }
+        }
+
+        return _prices[server] = new ServerPrices(crew, crewShare, prices);
     }
 
-    /// <summary>The one place a price is worked out: for the window, and for the purchase.</summary>
-    private WGTechnologyPriceState PriceState(EntityUid server, TechnologyPrototype technology, PriceShares shares)
+    /// <summary>The one place a price is worked out.</summary>
+    private WGTechnologyPriceState PriceState(EntityUid server, TechnologyPrototype technology, float round, float crewShare)
     {
         var others = OtherBuyers(server, technology.ID);
         var buyers = WGBlueprintRules.BuyersShare(others, _cfg.GetCVar(WGBlueprintCVars.PriceBuyerCut), _cfg.GetCVar(WGBlueprintCVars.PriceBuyersLowest));
-        var price = WGBlueprintRules.Price(technology.Cost, shares.Round, buyers, shares.Crew, _cfg.GetCVar(WGBlueprintCVars.PriceLowest));
+        var price = WGBlueprintRules.Price(technology.Cost, round, buyers, crewShare, _cfg.GetCVar(WGBlueprintCVars.PriceLowest));
 
         var cuts = WGPriceCut.None;
-        if (buyers < 1f && buyers <= shares.Round)
+        if (buyers < 1f && buyers <= round)
             cuts |= WGPriceCut.Buyers;
-        else if (shares.Round < 1f)
+        else if (round < 1f)
             cuts |= WGPriceCut.Round;
-        if (shares.Crew < 1f)
+        if (crewShare < 1f)
             cuts |= WGPriceCut.Crew;
 
         return new WGTechnologyPriceState(technology.ID, price, technology.Cost, others, cuts);
     }
 
-    /// <summary>The prices of all the technology for sale that a server lacks, whether it is ready for it or not.</summary>
+    /// <summary>The prices of the technology for sale that a server doesn't know, whether it is ready for it or not.</summary>
     private List<WGTechnologyPriceState> PricesAt(EntityUid server, TechnologyDatabaseComponent db)
     {
-        var prices = new List<WGTechnologyPriceState>();
-        var shares = SharesOf(server);
         var known = db.UnlockedTechnologies;
-        var supported = db.SupportedDisciplines;
-        foreach (var technology in _proto.EnumeratePrototypes<TechnologyPrototype>())
-        {
-            if (_research.WGIsForSale(technology) && !known.Contains(technology.ID) && supported.Contains(technology.Discipline))
-                prices.Add(PriceState(server, technology, shares));
-        }
-
-        return prices;
+        return PricesOf(server).Prices.Values.Where(price => !known.Contains(price.Id)).ToList();
     }
 
     /// <summary>Who buys for a server: its ship or station, so a second server aboard is no other buyer.</summary>
@@ -238,6 +271,7 @@ public sealed partial class WGBlueprintSystem
             _buyers[technology.ID] = buyers = new HashSet<EntityUid>();
 
         buyers.Add(BuyerOf(server));
+        _prices.Clear();
     }
 
     #endregion

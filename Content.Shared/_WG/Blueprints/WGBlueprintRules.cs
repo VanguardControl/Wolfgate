@@ -6,7 +6,7 @@ public static class WGBlueprintRules
     /// <summary>The most patterns in one request; the fee is the same for one as for all of them.</summary>
     public const int MaxPatterns = 4;
 
-    /// <summary>From this fee up, Locate asks for a second press.</summary>
+    /// <summary>From this fee or price up, Locate and Buy ask for a second press.</summary>
     public const int ConfirmFee = 15000;
 
     /// <summary>A site is searched in this many squares along each side.</summary>

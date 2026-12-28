@@ -60,6 +60,7 @@ public sealed partial class WGBlueprintSystem
 
     private void OnModeChanged(ref WGHuntingModeChangedEvent args)
     {
+        _prices.Clear();
         Log.Info(args.Hunting ? "Pattern hunts are on." : "Pattern hunts are off; points research is on.");
         RaiseNetworkEvent(new WGHuntingModeEvent(args.Hunting), Filter.Empty().AddWhere(session => session.Status == SessionStatus.InGame));
         if (args.Hunting)

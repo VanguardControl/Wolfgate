@@ -61,8 +61,8 @@ public sealed partial class WGBlueprintSystem
     private const float DerelictClearance = 600f;
     private const int DerelictTries = 24;
 
-    /// <summary>Finds open space for a tier's derelict, unless as many are out there as may be.</summary>
-    private bool TryPlaceDerelict(EntityUid server, int tier, out HuntPlace place)
+    /// <summary>Finds open space for a tier's derelict, unless as many are out there as may be; error is a loc id.</summary>
+    private bool TryPlaceDerelict(EntityUid server, int tier, out HuntPlace place, out string error)
     {
         place = default;
         var count = 0;
@@ -75,7 +75,12 @@ public sealed partial class WGBlueprintSystem
         }
 
         var id = Derelicts[Math.Clamp(tier, 1, Derelicts.Length) - 1];
-        if (count >= _cfg.GetCVar(WGBlueprintCVars.SpaceSites) || !_proto.TryIndex<WGEncounterPrototype>(id, out var prototype))
+        error = "wg-blueprint-locator-no-space";
+        if (count >= _cfg.GetCVar(WGBlueprintCVars.SpaceSites))
+            return false;
+
+        error = "wg-blueprint-locator-no-clear-space";
+        if (!_proto.TryIndex<WGEncounterPrototype>(id, out var prototype))
             return false;
 
         // Measured from the Lattice's middle, or from the ship where there is no Lattice.

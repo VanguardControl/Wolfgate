@@ -35,8 +35,9 @@ Players only read the names. The numbers are for code and prototypes.
 
 - Points buy the 78 technologies above tier 1 that have no pattern, from the Codex window (`WGBlueprintSystem.TryBuy`). What
   counts for a console that pays a hunt with points counts here too (`PointsUsable`).
-- `WGBlueprintSystem.PriceState` is the one place a price is worked out. The console is sent the prices, a new set every
-  minute while it is open, and sends back the one it showed: if the price has gone up since, nothing is bought.
+- `WGBlueprintSystem.PriceState` is the one place a price is worked out. A server's prices are kept until a purchase, a
+  setting, the mode or the count of crews once a minute changes them. The console sends back the price it showed: if it has
+  gone up since, nothing is bought. From 15,000 up, Buy asks twice, as Locate does.
 - Price = list price x round x crew, to the nearest 100 and never under 25%.
   - **Round:** the full price for an hour, then falling evenly to 40% at 2:30. Each other ship or station that has bought the
     technology takes off 20%, down to 40%. Only the larger of these two cuts counts.

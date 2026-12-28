@@ -145,11 +145,8 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
             if (_highlightPattern != null)
                 Toggle(_highlightPattern);
         };
-        BuyButton.OnPressed += _ =>
-        {
-            if (PriceOf(_highlightTech) is { } price)
-                OnBuy?.Invoke(price.Id, price.Price);
-        };
+        BuyButton.OnPressed += _ => Buy();
+        BuyWarnButton.OnConfirmed += _ => Buy();
 
         TreePanel.OnKeyBindDown += args =>
         {
@@ -360,6 +357,12 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
     private WGTechnologyPriceState? PriceOf(string? technology)
     {
         return technology == null ? null : _state?.Prices.FirstOrDefault(p => p.Id == technology);
+    }
+
+    private void Buy()
+    {
+        if (PriceOf(_highlightTech) is { } price)
+            OnBuy?.Invoke(price.Id, price.Price);
     }
 
     private bool InHunt(string? patternId)
@@ -799,16 +802,20 @@ public sealed partial class WGBlueprintLocatorWindow : FancyWindow
             stateText = Loc.GetString("wg-codex-state-huntable");
         DetailState.SetMessage(FormattedMessage.FromMarkupPermissive(stateText));
 
-        DetailPrice.Visible = BuyButton.Visible = price != null;
+        DetailPrice.Visible = price != null;
+        BuyButton.Visible = price is { Price: < WGBlueprintRules.ConfirmFee };
+        BuyWarnButton.Visible = price is { Price: >= WGBlueprintRules.ConfirmFee };
         if (price != null)
         {
             var now = BankSystemExtensions.ToIndependentString(price.Price);
             DetailPrice.SetMessage(FormattedMessage.FromMarkupPermissive(Loc.GetString("wg-codex-price", ("price", now),
                 ("list", BankSystemExtensions.ToIndependentString(price.ListPrice)), ("cut", price.Price < price.ListPrice))));
             DetailPrice.ToolTip = WhyCheaper(state, price);
-            BuyButton.Text = Loc.GetString("wg-codex-buy", ("price", now));
+            BuyButton.Text = BuyWarnButton.Text = Loc.GetString("wg-codex-buy", ("price", now));
             BuyButton.InvalidateMeasure();
-            BuyButton.Disabled = missing.Length > 0 || _noSpending != null || state.Points < price.Price;
+            BuyWarnButton.InvalidateMeasure();
+            BuyWarnButton.Warning = Loc.GetString("wg-codex-buy-warning", ("price", now), ("technology", Loc.GetString(tech!.Name)));
+            BuyButton.Disabled = BuyWarnButton.Disabled = missing.Length > 0 || _noSpending != null || state.Points < price.Price;
         }
 
         var canPick = _highlightPattern != null && CanPick(_highlightPattern);
