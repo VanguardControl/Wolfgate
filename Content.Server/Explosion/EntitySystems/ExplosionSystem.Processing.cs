@@ -1,3 +1,4 @@
+using Content.Server._WG.BoltedResearch; // WOLFGATE(BoltedResearch)
 using System.Linq;
 using System.Numerics;
 using Content.Server.Atmos.EntitySystems;
@@ -594,6 +595,10 @@ public sealed partial class ExplosionSystem
             return;
 
         if (HasComp<WGBlastproofFloorsComponent>(tileRef.GridUid)) // WOLFGATE(AdminVessels): a blast-proof grid loses no tile
+            return;
+
+        // WOLFGATE(BoltedResearch): the floor under a bolted research machine stands, so its grid is never emptied
+        if (EntityManager.System<WGBoltedResearchSystem>().KeepsFloor(tileRef.GridUid, tileRef.GridIndices))
             return;
 
         if (!CanCreateVacuum)

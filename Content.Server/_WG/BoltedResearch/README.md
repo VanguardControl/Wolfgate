@@ -6,7 +6,8 @@ machines built by players or mapped elsewhere are unchanged. Mappers get this by
 
 Their parent `WGBaseBoltedResearch` adds godmode and the existing tool, deconstruction, hacking and acid blocks.
 `WGBoltedResearchSystem` refuses singularities and EMPs, and puts a machine that comes loose back on its spot, laying
-its floor again if that was destroyed. Warheads and immovable rods skip them.
+its floor again if that was destroyed. Warheads and immovable rods skip them. Warheads and blasts also leave the floor
+under them, and a warhead that deletes grids leaves a grid holding one in place.
 
 The server, data farms and disk terminals need no power, so cutting the station's cables doesn't stop them. The tech disk
 printer still needs 120 kW of high voltage, which the station doesn't feed it by itself.
@@ -35,6 +36,8 @@ printer still needs 120 kW of high voltage, which the station doesn't feed it by
 
 ## Non-modular edits
 
+- [`Content.Server/Explosion/EntitySystems/ExplosionSystem.Processing.cs`](../../Explosion/EntitySystems/ExplosionSystem.Processing.cs): the floor under a bolted research machine stands, so its grid is never emptied
 - [`Content.Server/ImmovableRod/ImmovableRodSystem.cs`](../../ImmovableRod/ImmovableRodSystem.cs): a rod leaves the bolted research machines standing
+- [`Resources/Maps/_Mono/POI/sevastopol.yml`](../../../Resources/Maps/_Mono/POI/sevastopol.yml): The R&D server, data farms, disk terminals and tech disk printer are swapped for their bolted Sevastopol copies.
 
 <!-- WOLFGATE-GENERATED END -->

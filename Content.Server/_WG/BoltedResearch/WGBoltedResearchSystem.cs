@@ -27,6 +27,35 @@ public sealed partial class WGBoltedResearchSystem : EntitySystem
         SubscribeLocalEvent<WGBoltedResearchComponent, EventHorizonAttemptConsumeEntityEvent>(OnConsumeAttempt);
     }
 
+    /// <summary>Whether a grid has a bolted research machine on it or belonging to it, so it mustn't be deleted.</summary>
+    public bool HoldsBolted(EntityUid grid)
+    {
+        var query = AllEntityQuery<WGBoltedResearchComponent, TransformComponent>();
+        while (query.MoveNext(out _, out var comp, out var xform))
+        {
+            if (comp.Grid == grid || xform.GridUid == grid)
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Whether a machine is bolted to this tile. Warheads and blasts leave such a floor, which also keeps the grid from
+    /// being emptied and so deleted.
+    /// </summary>
+    public bool KeepsFloor(EntityUid grid, Vector2i indices)
+    {
+        var query = AllEntityQuery<WGBoltedResearchComponent>();
+        while (query.MoveNext(out _, out var comp))
+        {
+            if (comp.Grid == grid && comp.Indices == indices)
+                return true;
+        }
+
+        return false;
+    }
+
     public override void Update(float frameTime)
     {
         base.Update(frameTime);

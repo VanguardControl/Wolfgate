@@ -21,8 +21,8 @@ public sealed partial class WGWarheadSystem
 
     /// <summary>
     /// Deletes every physical thing within a radius of ground zero, and everything on a ship's grid there, then its
-    /// decals and, off a planet's own ground, its tiles. Ghosts, fallout and bolted research machines stay; the dead
-    /// come back as ghosts.
+    /// decals and, off a planet's own ground, its tiles. Ghosts, fallout, bolted research machines and the floor under
+    /// them stay; the dead come back as ghosts.
     /// </summary>
     public void Erase(MapCoordinates at, float radius)
     {
@@ -63,7 +63,8 @@ public sealed partial class WGWarheadSystem
             var tiles = new List<(Vector2i, Tile)>();
             foreach (var tile in _map.GetLocalTilesIntersecting(grid, grid.Comp, new Circle(local, radius)))
             {
-                tiles.Add((tile.GridIndices, Tile.Empty));
+                if (!_bolted.KeepsFloor(grid.Owner, tile.GridIndices))
+                    tiles.Add((tile.GridIndices, Tile.Empty));
             }
 
             if (tiles.Count > 0)

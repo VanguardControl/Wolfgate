@@ -13,6 +13,7 @@ using Content.Server.Power.Components;
 using Content.Server.Singularity.EntitySystems;
 using Content.Shared._Mono.NoDeconstruct;
 using Content.Shared._Mono.NoHack;
+using Content.Shared._WG.Warheads;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Damage.Systems;
@@ -197,28 +198,61 @@ public sealed class BoltedResearchTest
         });
         await server.WaitRunTicks(3);
 
+        // The floor each machine stands on, and an open tile beside the server that nothing protects.
+        var floors = new Dictionary<Vector2i, Tile>();
+        Vector2i control = default;
+
         await server.WaitAssertion(() =>
         {
             AssertBoltedDown(em, grid, machines, "after being unbolted");
 
             var gridComp = em.GetComponent<MapGridComponent>(grid);
             foreach (var (uid, _) in machines)
-                map.SetTile(grid, gridComp, map.CoordinatesToTile(grid, gridComp, em.GetComponent<TransformComponent>(uid).Coordinates), Tile.Empty);
+            {
+                var indices = map.CoordinatesToTile(grid, gridComp, em.GetComponent<TransformComponent>(uid).Coordinates);
+                floors[indices] = map.GetTileRef(grid, gridComp, indices).Tile;
+                if (em.GetComponent<MetaDataComponent>(uid).EntityPrototype?.ID == Server)
+                    control = indices + new Vector2i(1, 0);
+            }
+
+            Assert.That(floors.ContainsKey(control), Is.False, "The control tile is under a machine.");
+            foreach (var indices in floors.Keys)
+                map.SetTile(grid, gridComp, indices, Tile.Empty);
         });
         await server.WaitRunTicks(3);
 
         await server.WaitAssertion(() =>
         {
             AssertBoltedDown(em, grid, machines, "after its floor was destroyed");
+            AssertFloors(pair, grid, floors, "after it was destroyed");
+            Assert.That(TileAt(pair, grid, control).IsEmpty, Is.False, "There is no floor at the control tile to blow up.");
 
-            var at = xforms.GetMapCoordinates(machines[0].Uid);
-            server.System<ExplosionSystem>().QueueExplosion(at, "Default", 5000f, 5f, 100f, null);
+            var server0 = machines.Single(m => em.GetComponent<MetaDataComponent>(m.Uid).EntityPrototype?.ID == Server).Uid;
+            server.System<ExplosionSystem>().QueueExplosion(xforms.GetMapCoordinates(server0), "Default", 5000f, 5f, 100f, null);
         });
-        await pair.RunSeconds(5);
+
+        var before = Tile.Empty;
+        await server.WaitPost(() => before = TileAt(pair, grid, control));
+        var blown = false;
+        for (var tick = 0; tick < 300 && !blown; tick++)
+        {
+            await server.WaitRunTicks(1);
+            await server.WaitPost(() => blown = !TileAt(pair, grid, control).Equals(before));
+        }
+
+        // The rest of the blast, and whatever it knocked loose.
+        await server.WaitRunTicks(30);
 
         await server.WaitAssertion(() =>
         {
+            Assert.That(blown, Is.True, "The explosion never broke the unprotected control tile.");
             AssertBoltedDown(em, grid, machines, "by an explosion");
+            AssertFloors(pair, grid, floors, "after an explosion");
+
+            // Lay the control tile again for the warhead.
+            var plating = server.ResolveDependency<ITileDefinitionManager>()["Plating"].TileId;
+            map.SetTile(grid, em.GetComponent<MapGridComponent>(grid), control, new Tile(plating));
+            Assert.That(TileAt(pair, grid, control).IsEmpty, Is.False, "The control tile couldn't be laid again.");
 
             // Ground zero of a warhead, which deletes what it reaches, floor included.
             foreach (var (uid, _) in machines.ToArray())
@@ -226,8 +260,89 @@ public sealed class BoltedResearchTest
         });
         await server.WaitRunTicks(5);
 
-        await server.WaitAssertion(() => AssertBoltedDown(em, grid, machines, "by a warhead"));
+        await server.WaitAssertion(() =>
+        {
+            AssertBoltedDown(em, grid, machines, "by a warhead");
+            AssertFloors(pair, grid, floors, "after a warhead");
+            Assert.That(TileAt(pair, grid, control).IsEmpty, Is.True, "The warhead left the unprotected control tile.");
+        });
         await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A grid-deleting warhead spares a grid with a bolted machine and still deletes one without.</summary>
+    [Test]
+    public async Task DeleteGridSparesAGridWithABoltedMachine()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var em = server.EntMan;
+        var testMap = await pair.CreateTestMap();
+        var payload = new WGWarheadPayload
+        {
+            DeleteGrid = true,
+            EraseRadius = 32f,
+            ExplosionType = "Default",
+            TotalIntensity = 5000f,
+            MaxIntensity = 100f,
+            DetonationSound = null,
+        };
+
+        EntityUid held = default, bare = default, machine = default, first = default, second = default;
+        var machineTile = new Vector2i(2, 2);
+        var control = new Vector2i(6, 2);
+        Tile floor = default;
+        Vector2 position = default;
+
+        await server.WaitPost(() =>
+        {
+            held = DrydockTest.CreateShip(pair, testMap.MapId, new Vector2(300f, 300f));
+            DrydockTest.SetFloor(pair, held, 9);
+            bare = DrydockTest.CreateShip(pair, testMap.MapId, new Vector2(600f, 300f));
+            DrydockTest.SetFloor(pair, bare, 9);
+            machine = DrydockTest.SpawnAnchored(pair, held, "WGSevastopolDataFarm", machineTile);
+        });
+        await server.WaitRunTicks(3);
+
+        await server.WaitAssertion(() =>
+        {
+            floor = TileAt(pair, held, machineTile);
+            position = em.GetComponent<TransformComponent>(machine).LocalPosition;
+            Assert.That(TileAt(pair, held, control).IsEmpty, Is.False, "The held grid has no control tile.");
+
+            first = em.SpawnAttachedTo("CrowbarRed", new EntityCoordinates(held, 6.5f, 6.5f));
+            server.System<WGWarheadSystem>().Detonate(first, payload, null);
+            second = em.SpawnAttachedTo("CrowbarRed", new EntityCoordinates(bare, 6.5f, 6.5f));
+            server.System<WGWarheadSystem>().Detonate(second, payload, null);
+        });
+        await server.WaitRunTicks(60);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(em.Deleted(bare), Is.True, "A grid with no bolted machine survived a grid-deleting warhead.");
+            Assert.That(em.EntityExists(held), Is.True, "The warhead deleted a grid that holds a bolted machine.");
+            Assert.That(em.EntityExists(machine), Is.True, "The warhead deleted the bolted machine.");
+            var xform = em.GetComponent<TransformComponent>(machine);
+            Assert.That(xform.Anchored, Is.True, "The bolted machine came loose.");
+            Assert.That(xform.GridUid, Is.EqualTo(held), "The bolted machine left its grid.");
+            Assert.That(xform.LocalPosition, Is.EqualTo(position), "The bolted machine moved.");
+            Assert.That(TileAt(pair, held, machineTile), Is.EqualTo(floor), "The floor under the bolted machine is gone.");
+            Assert.That(TileAt(pair, held, control).IsEmpty, Is.True, "The warhead left the unprotected floor.");
+            Assert.That(em.Deleted(first), Is.True, "The warhead on the kept grid is still there.");
+            Assert.That(em.Deleted(second), Is.True, "The warhead on the deleted grid is still there.");
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    private static Tile TileAt(TestPair pair, EntityUid grid, Vector2i indices)
+    {
+        var server = pair.Server;
+        return server.System<SharedMapSystem>().GetTileRef(grid, server.EntMan.GetComponent<MapGridComponent>(grid), indices).Tile;
+    }
+
+    private static void AssertFloors(TestPair pair, EntityUid grid, Dictionary<Vector2i, Tile> floors, string after)
+    {
+        foreach (var (indices, tile) in floors)
+            Assert.That(TileAt(pair, grid, indices), Is.EqualTo(tile), $"The floor at {indices} isn't back {after}.");
     }
 
     [Test]
