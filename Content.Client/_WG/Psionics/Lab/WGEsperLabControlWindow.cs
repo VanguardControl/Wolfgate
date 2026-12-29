@@ -20,10 +20,10 @@ namespace Content.Client._WG.Psionics.Lab;
 /// </summary>
 public sealed class WGEsperLabControlWindow : FancyWindow
 {
-    private static readonly Color Dim = Color.FromHex("#9AA4B1");
-    private static readonly Color Good = Color.FromHex("#35B8B0");
-    private static readonly Color Warn = Color.FromHex("#E0A33A");
-    private static readonly Color Bad = Color.FromHex("#E0607A");
+    private static Color Dim => Deck.Skin.TextMuted;
+    private static Color Good => Deck.Skin.Good;
+    private static Color Warn => Deck.Skin.Caution;
+    private static Color Bad => Deck.Skin.Danger;
     private const float SureSeconds = 3f;
 
     /// <summary>Raised with a message for the console.</summary>

@@ -138,7 +138,7 @@ public sealed partial class WGPsionicWheelPopup : Popup
         _shown = null;
         _shownKey = string.Empty;
         _settingsButton.Pressed = false;
-        _settings.Visible = false;
+        ShowSettings(false);
         Refresh();
         ReserveReadout();
         _panel.Measure(new Vector2(float.PositiveInfinity, float.PositiveInfinity));
@@ -227,13 +227,20 @@ public sealed partial class WGPsionicWheelPopup : Popup
     {
         _system.Refresh(_view);
         _switch.Visible = _view.HasUndercurrent;
-        _powersPage.Pressed = _view.Page == WGPsionicWheelPage.Powers;
-        _undercurrentPage.Pressed = _view.Page == WGPsionicWheelPage.Undercurrent;
+        // Neither page is up while the colour has the wheel's place, so that pressing either one brings the wheel back.
+        _powersPage.Pressed = _canvas.Visible && _view.Page == WGPsionicWheelPage.Powers;
+        _undercurrentPage.Pressed = _canvas.Visible && _view.Page == WGPsionicWheelPage.Undercurrent;
         SetText(_strip, Strip());
     }
 
     private void SetPage(WGPsionicWheelPage page)
     {
+        if (!_canvas.Visible)
+        {
+            _settingsButton.Pressed = false;
+            ShowSettings(false);
+        }
+
         if (_system.Page == page)
             return;
 
@@ -242,11 +249,26 @@ public sealed partial class WGPsionicWheelPopup : Popup
         Refresh();
     }
 
+    /// <summary>Opens the colour's corner under the wheel, or in the wheel's place on a screen too low for both.</summary>
     private void ShowSettings(bool show)
     {
+        ShowWheel(true);
         _settings.Visible = show;
-        if (show)
-            _settings.Opened(_view);
+        if (!show)
+            return;
+
+        _settings.Opened(_view);
+        _panel.Measure(new Vector2(float.PositiveInfinity, float.PositiveInfinity));
+        if (Parent is { } screen && _panel.DesiredSize.Y > screen.Height)
+            ShowWheel(false);
+    }
+
+    private void ShowWheel(bool show)
+    {
+        _canvas.Visible = show;
+        _name.Visible = show;
+        _cost.Visible = show;
+        _description.Visible = show;
     }
 
     private void OnPressed(WGPsionicWheelCell cell)

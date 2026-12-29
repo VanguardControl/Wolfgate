@@ -1,4 +1,5 @@
 <DefaultWindow xmlns="https://spacestation14.io"
+               xmlns:wg="clr-namespace:Content.Client._WG.UserInterface.Controls"
                Title="{Loc wg-null-panel-title}"
                MinSize="920 560"
                SetSize="1040 660">
@@ -28,7 +29,7 @@
                             <Button Name="RankButton" Text="{Loc wg-null-panel-set}" />
                             <Control HorizontalExpand="True" />
                             <Button Name="OfferButton" Text="{Loc wg-null-panel-offer}" ToolTip="{Loc wg-null-panel-offer-tooltip}" />
-                            <Button Name="RemoveButton" Text="{Loc wg-null-panel-remove}" StyleClasses="Caution" />
+                            <wg:WGWarnButton Name="RemoveButton" Text="{Loc wg-null-panel-remove}" Warning="{Loc wg-null-panel-remove-warning}" StyleClasses="Caution" />
                         </BoxContainer>
                         <BoxContainer Orientation="Horizontal" SeparationOverride="4">
                             <Label Text="{Loc wg-null-panel-primary}" />
