@@ -131,13 +131,14 @@ public sealed class ContractRepeatTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>A started crew whose members are in the round in the given bodies; null for one who isn't.</summary>
+    /// <summary>A started crew led by the first member, whose members are in the round in the given bodies; null for one who isn't.</summary>
     private static object Crew(params (NetUserId User, EntityUid? Body)[] members)
     {
         var lobbyType = typeof(WGRoundSetupSystem).GetNestedType("Lobby", BindingFlags.NonPublic)!;
         var memberType = typeof(WGRoundSetupSystem).GetNestedType("Member", BindingFlags.NonPublic)!;
         var lobby = Activator.CreateInstance(lobbyType, nonPublic: true)!;
         lobbyType.GetField("Id")!.SetValue(lobby, CrewId);
+        lobbyType.GetField("Host")!.SetValue(lobby, members[0].User);
         lobbyType.GetField("Started")!.SetValue(lobby, true);
         var roster = (IDictionary) lobbyType.GetField("Members")!.GetValue(lobby)!;
         foreach (var (user, body) in members)
