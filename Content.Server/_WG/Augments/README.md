@@ -239,7 +239,9 @@ Traits that fit their own limbs at spawn (Prybar Prosthetics) claim those slots 
 A character with one can't take augments there: validation drops them and the tab names the trait instead. A new
 limb trait needs an entry there. The trait systems swap their limbs the way augments are swapped, then call
 `WGAugmentSystem.StyleTraitLimbs`, which draws them in the EE Bishop style fitted to the species, so an Avali's
-prosthetics keep the Avali outline.
+prosthetics keep the Avali outline. The player can pick another style for them in the tab, free, under the line that names
+the trait (`AugmentTraitStyles`, stored in the augments column as `TraitStyle:slot:style`); it is drawn after the trait ran
+(`ReapplyOverTraits`) and dropped with the trait. The creator's doll shows a trait's limbs in their style.
 
 Entry points: `augments.yml`, `WGAugmentRules` (slots, validation, storage), `SharedHumanoidAppearanceSystem.ApplyAugments`,
 run from `LoadProfile` after the biotype (the client's doll calls `ApplyAugmentVisuals` from its own `LoadProfile`),
