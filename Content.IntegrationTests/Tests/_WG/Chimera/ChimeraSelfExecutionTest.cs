@@ -63,7 +63,9 @@ public sealed class ChimeraSelfExecutionTest
 
         bool Offered(EntityUid victim, EntityUid attacker)
         {
-            var verbName = server.Resolve<ILocalizationManager>().GetString("execution-verb-name");
+            // On yourself the entry reads Suicide.
+            var key = victim == attacker ? "wolfmed-execution-self-verb-name" : "execution-verb-name";
+            var verbName = server.Resolve<ILocalizationManager>().GetString(key);
             return server.System<SharedVerbSystem>()
                 .GetLocalVerbs(victim, attacker, typeof(UtilityVerb), force: true)
                 .Any(verb => verb.Text == verbName);
