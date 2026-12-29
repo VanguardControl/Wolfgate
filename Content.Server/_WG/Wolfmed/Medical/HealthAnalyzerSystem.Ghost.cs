@@ -9,8 +9,8 @@ public sealed partial class HealthAnalyzerSystem
     private const float GhostScanRange = 100000f;
 
     /// <summary>
-    /// Opens the analyzer's window for a ghost, on the ghost itself, with the same live report a held analyzer gives.
-    /// Nothing is shown or told to the patient.
+    /// Opens the analyzer's window for a ghost or a visiting mentor, on that entity itself, with the same live report a
+    /// held analyzer gives. Nothing is shown or told to the patient.
     /// </summary>
     public void GhostScan(EntityUid ghost, EntityUid patient)
     {
@@ -23,5 +23,22 @@ public sealed partial class HealthAnalyzerSystem
         analyzer.Silent = true;
         _uiSystem.OpenUi(ghost, HealthAnalyzerUiKey.Key, ghost);
         BeginAnalyzingEntity((ghost, analyzer), patient);
+    }
+
+    /// <summary>Whether a scan from <see cref="GhostScan"/> is open on this patient.</summary>
+    public bool IsGhostScanning(EntityUid ghost, EntityUid patient)
+    {
+        return TryComp<HealthAnalyzerComponent>(ghost, out var analyzer) && analyzer.ScannedEntity == patient
+            && _uiSystem.IsUiOpen(ghost, HealthAnalyzerUiKey.Key, ghost);
+    }
+
+    /// <summary>Closes a scan from <see cref="GhostScan"/>, unless it has moved to another patient since.</summary>
+    public void EndGhostScan(EntityUid ghost, EntityUid patient)
+    {
+        if (!TryComp<HealthAnalyzerComponent>(ghost, out var analyzer) || analyzer.ScannedEntity != patient)
+            return;
+
+        _uiSystem.CloseUi(ghost, HealthAnalyzerUiKey.Key);
+        StopAnalyzingEntity((ghost, analyzer), patient);
     }
 }
