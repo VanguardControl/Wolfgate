@@ -1,10 +1,13 @@
+using System.IO;
 using System.Linq;
 using Content.Server._WG.Performance;
 using Robust.Shared.ContentPack;
 using Robust.Shared.EntitySerialization;
 using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
+using Robust.Shared.Maths;
 using Robust.Shared.Utility;
 
 namespace Content.IntegrationTests.Tests._WG.Performance;
@@ -56,6 +59,51 @@ public sealed class WGGridFileReaderTest
             }
 
             return count;
+        }
+    }
+
+    /// <summary>The file of a whole map can be read as that of the one grid on it. A map with more on it is refused.</summary>
+    [Test]
+    public async Task AWholeMapReadsAsItsGrid()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var loader = server.System<MapLoaderSystem>();
+        var maps = server.System<SharedMapSystem>();
+        var resources = server.ResolveDependency<IResourceManager>();
+        var one = new ResPath("/wg_whole_map_one_grid.yml");
+        var two = new ResPath("/wg_whole_map_two_grids.yml");
+        var target = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var map = maps.CreateMap(out var mapId, runMapInit: false);
+            Grid(mapId);
+            Assert.That(loader.TrySaveMap(mapId, one), Is.True);
+            Grid(mapId);
+            Assert.That(loader.TrySaveMap(mapId, two), Is.True);
+            entMan.DeleteEntity(map);
+        });
+
+        var data = await WGGridFileReader.ReadAsync(resources, one, takeGrid: true);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(WGGridFileReader.TryLoad(loader, data!, one, target.MapId, out var grid), Is.True, "It doesn't load as a grid.");
+            var xform = entMan.GetComponent<TransformComponent>(grid!.Value.Owner);
+            Assert.That(xform.MapUid, Is.EqualTo(target.MapUid));
+            Assert.That(xform.ChildCount, Is.EqualTo(1), "What stood on the grid isn't on it.");
+        });
+
+        Assert.ThrowsAsync<InvalidDataException>(() => WGGridFileReader.ReadAsync(resources, two, takeGrid: true));
+        await pair.CleanReturnAsync();
+        return;
+
+        void Grid(MapId map)
+        {
+            var grid = maps.CreateGridEntity(map);
+            maps.SetTile(grid, Vector2i.Zero, new Tile(1));
+            entMan.SpawnAttachedTo("WallSolid", maps.GridTileToLocal(grid, grid, Vector2i.Zero));
         }
     }
 

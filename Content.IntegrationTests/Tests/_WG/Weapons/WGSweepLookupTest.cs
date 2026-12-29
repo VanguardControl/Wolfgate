@@ -3,6 +3,7 @@ using System.Linq;
 using System.Numerics;
 using Content.Server._WG.Weapons.Projectiles;
 using Content.Server.Projectiles;
+using Content.Shared.Projectiles;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
@@ -104,6 +105,43 @@ public sealed class WGSweepLookupTest
                 Assert.That(Held(entities, atWall), Is.EqualTo(hullSpeed < 0f ? wall : (EntityUid?) null));
             });
 
+            entities.DeleteEntity(map.MapUid);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A spear on the floor is a projectile that nobody has shot: the sweep passes over it, and over one let go in flight.</summary>
+    [Test]
+    public async Task WhatNobodyShotIsNoRound()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entities = server.EntMan;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var sweep = entities.System<ProjectileSystem>();
+            sweep.SweepProjectiles(Tick);
+            var before = sweep.WgLastSwept;
+
+            var spear = entities.Spawn("Spear", new MapCoordinates(new Vector2(3f, 3f), map.MapId));
+            var projectile = entities.GetComponent<ProjectileComponent>(spear);
+            Assert.That(projectile.OnlyCollideWhenShot, Is.True, "Test setup: a spear is a round of its own now.");
+            sweep.SweepProjectiles(Tick);
+            Assert.That(sweep.WgLastSwept, Is.EqualTo(before), "A spear on the floor was swept.");
+
+            // One held back in flight by the sweep, and then no longer a shot, is still let go.
+            projectile.RaycastResetVelocity = new Vector2(0f, 50f);
+            entities.EnsureComponent<WGSweepHoldComponent>(spear);
+            sweep.SweepProjectiles(Tick);
+            Assert.That(projectile.RaycastResetVelocity, Is.Null);
+            Assert.That(entities.HasComponent<WGSweepHoldComponent>(spear), Is.False);
+
+            Fire(entities, map, new Vector2(6f, 6f));
+            sweep.SweepProjectiles(Tick);
+            Assert.That(sweep.WgLastSwept, Is.EqualTo(before + 1), "A round in flight wasn't swept.");
             entities.DeleteEntity(map.MapUid);
         });
 

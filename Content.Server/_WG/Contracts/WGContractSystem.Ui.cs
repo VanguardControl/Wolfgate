@@ -222,113 +222,75 @@ public sealed partial class WGContractSystem
         _cartridgeLoader.UpdateCartridgeUiState(loader, new WGContractCartridgeUiState(sequence), loader: cartridge);
     }
 
-    /// <summary>Ticks a push to every open board and app is spread over.</summary>
-    private const int PushTicks = 30;
+    /// <summary>Milliseconds a tick may spend on <see cref="StepPushes"/>. At least one viewer is always sent theirs.</summary>
+    private const double PushMs = 1;
 
-    /// <summary>The least time between the starts of two pushes. Whoever acts on a board is answered at once regardless.</summary>
-    private static readonly TimeSpan PushInterval = TimeSpan.FromSeconds(1);
+    /// <summary>Who is still to be sent their state: a board and its reader, or a Contracts app.</summary>
+    private readonly Queue<(EntityUid Ui, EntityUid? Reader)> _pushes = new();
+    private readonly HashSet<(EntityUid Ui, EntityUid? Reader)> _pushing = new();
+    private readonly System.Diagnostics.Stopwatch _pushWatch = new();
 
-    /// <summary>The open boards with a viewer each, and the open apps with none, that the current push has yet to reach.</summary>
-    private readonly Queue<(EntityUid Ui, EntityUid? Actor)> _pushQueue = new();
-
-    /// <summary>The offers as the current push shows them, before what differs by viewer.</summary>
-    private readonly Dictionary<int, WGContractView> _pushViews = new();
-    private int _pushBatch = 1;
-    private bool _pushDue;
-    private bool _pushing;
-    private TimeSpan _nextPush;
-
-    /// <summary>
-    /// Sends every open board and Contracts app its viewer's state, a few a tick. One state writes out every offer, so
-    /// all of them in one tick was a long one.
-    /// </summary>
-    private void StepPush(TimeSpan now)
+    /// <summary>Lines up every open board and Contracts app to be sent its viewer's state. One still waiting keeps its place.</summary>
+    private void PushAll()
     {
-        if (_pushQueue.Count == 0)
-        {
-            if (!_pushDue || now < _nextPush)
-                return;
-
-            _pushDue = false;
-            _nextPush = now + PushInterval;
-            QueuePush();
-        }
-
-        _pushing = true;
-        try
-        {
-            for (var i = 0; i < _pushBatch && _pushQueue.TryDequeue(out var next); i++)
-            {
-                PushOne(next.Ui, next.Actor);
-            }
-        }
-        finally
-        {
-            _pushing = false;
-        }
-    }
-
-    private void QueuePush()
-    {
-        _pushViews.Clear();
         var boards = EntityQueryEnumerator<WGContractBoardComponent>();
         while (boards.MoveNext(out var board, out _))
         {
             foreach (var actor in _ui.GetActors(board, WGContractBoardUiKey.Key))
             {
-                _pushQueue.Enqueue((board, actor));
+                LineUp(board, actor);
             }
         }
 
-        var cartridges = EntityQueryEnumerator<WGContractCartridgeComponent, CartridgeComponent>();
-        while (cartridges.MoveNext(out var uid, out _, out var cartridge))
+        var cartridges = EntityQueryEnumerator<WGContractCartridgeComponent>();
+        while (cartridges.MoveNext(out var uid, out _))
         {
-            if (OpenLoader(uid, cartridge) != null)
-                _pushQueue.Enqueue((uid, null));
+            if (OpenOn(uid) != null)
+                LineUp(uid, null);
         }
 
-        _pushBatch = Math.Max(1, (_pushQueue.Count + PushTicks - 1) / PushTicks);
-    }
+        return;
 
-    /// <summary>Sends one queued viewer their state, if they still have the board or app open.</summary>
-    private void PushOne(EntityUid uid, EntityUid? actor)
-    {
-        if (TerminatingOrDeleted(uid))
-            return;
-
-        if (actor is { } viewer)
+        void LineUp(EntityUid ui, EntityUid? reader)
         {
-            if (!TerminatingOrDeleted(viewer) && _ui.IsUiOpen(uid, WGContractBoardUiKey.Key, viewer))
-                SendBoard(uid, viewer);
-            return;
+            if (_pushing.Add((ui, reader)))
+                _pushes.Enqueue((ui, reader));
         }
-
-        if (TryComp<CartridgeComponent>(uid, out var cartridge) && OpenLoader(uid, cartridge) is { } loader)
-            SendApp(loader, LoaderViewer(loader));
     }
 
-    /// <summary>The PDA showing this cartridge's app right now, or null.</summary>
-    private EntityUid? OpenLoader(EntityUid uid, CartridgeComponent cartridge)
+    /// <summary>Sends the state to those lined up, a few a tick: each one's is built for them alone.</summary>
+    private void StepPushes()
     {
-        return cartridge.LoaderUid is { } loader && TryComp<CartridgeLoaderComponent>(loader, out var comp)
-               && comp.ActiveProgram == uid && _ui.IsUiOpen(loader, comp.UiKey)
+        if (_pushes.Count == 0)
+            return;
+
+        _pushWatch.Restart();
+        var homes = ContractorHomes();
+        while (_pushes.TryDequeue(out var next))
+        {
+            _pushing.Remove(next);
+            if (next.Reader is { } reader)
+            {
+                if (_ui.IsUiOpen(next.Ui, WGContractBoardUiKey.Key, reader))
+                    SendBoard(next.Ui, reader, homes);
+            }
+            else if (OpenOn(next.Ui) is { } loader)
+            {
+                SendApp(loader, LoaderViewer(loader), homes);
+            }
+
+            if (_pushWatch.Elapsed.TotalMilliseconds >= PushMs)
+                return;
+        }
+    }
+
+    /// <summary>The PDA a Contracts app is open on, if it is.</summary>
+    private EntityUid? OpenOn(EntityUid app)
+    {
+        return CompOrNull<CartridgeComponent>(app)?.LoaderUid is { } loader && TryComp<CartridgeLoaderComponent>(loader, out var comp)
+               && comp.ActiveProgram == app && _ui.IsUiOpen(loader, comp.UiKey)
             ? loader
             : null;
-    }
-
-    /// <summary>
-    /// An offer's view to fill in for one viewer. A push writes each offer out once and copies it for the rest, unless
-    /// something about the contracts changed since.
-    /// </summary>
-    private WGContractView OfferView(WGContract contract)
-    {
-        if (!_pushing || _dirty)
-            return View(contract);
-
-        if (!_pushViews.TryGetValue(contract.Id, out var view))
-            _pushViews[contract.Id] = view = View(contract);
-
-        return view.Copy();
     }
 
     /// <summary>
@@ -370,7 +332,7 @@ public sealed partial class WGContractSystem
                 || pda && contractor.Companies.Count > 0 && !contractor.Companies.Any(c => c.Id == company))
                 continue;
 
-            var view = OfferView(contract);
+            var view = View(contract);
             view.Locked = Locked(holder, contract, viewer, crew);
             view.OnFoot = OnFoot(contract, viewer);
             view.Reserved = contract.ReservedFor != null && contract.Story == null;

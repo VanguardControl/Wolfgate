@@ -157,12 +157,12 @@ public sealed partial class WGContractSystem : EntitySystem
         _newcomersPaid.Clear();
         _homes = null;
         _viewReads.Clear();
-        _pushQueue.Clear();
-        _pushViews.Clear();
         _sectorStories.Clear();
         _sectorFinished.Clear();
         _shortHandedHelped.Clear();
         _mapContext = null;
+        _pushes.Clear();
+        _pushing.Clear();
         _nextOffer.Clear();
         _offerRetry.Clear();
         _offerQueue.Clear();
@@ -199,10 +199,10 @@ public sealed partial class WGContractSystem : EntitySystem
             _nextUi = now + UiInterval;
             _dirty = false;
             UpdateMarkers();
-            _pushDue = true;
+            PushAll();
         }
 
-        StepPush(now);
+        StepPushes();
     }
 
     /// <summary>Every contract this round, offered, live or ended.</summary>

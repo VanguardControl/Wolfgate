@@ -53,10 +53,6 @@ The Filthy Grail's private ledger uses [Underground](../Underground/README.md). 
 never appear on the PDA. The loader carries a sequence number and the server sends the matching page directly to
 the carrier. The client joins the two through `WGContractInbox`.
 
-Open boards and apps are sent their state every five seconds and after a change, a few viewers a tick over up to a second,
-and at most once a second (`StepPush`). Each offer is written out once a push and copied for each viewer. Whoever acts on
-a board is answered at once.
-
 ## How it works
 
 - **Contractors** (`wgContractor`) name the game maps they work from (`stations`, matched to the round's stations by the
@@ -552,6 +548,7 @@ a board is answered at once.
 - [`Content.IntegrationTests/Tests/_WG/Contracts/ContractPadsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Contracts/ContractPadsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Contracts/ContractPlanetTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Contracts/ContractPlanetTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Contracts/ContractPrototypeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Contracts/ContractPrototypeTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Contracts/ContractPushTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Contracts/ContractPushTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Contracts/ContractReputationTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Contracts/ContractReputationTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Contracts/ContractRewardCeilingTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Contracts/ContractRewardCeilingTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Contracts/ContractRoadSweepTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Contracts/ContractRoadSweepTest.cs)

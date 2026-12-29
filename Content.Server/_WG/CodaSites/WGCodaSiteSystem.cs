@@ -2,6 +2,7 @@ using System.Linq;
 using System.Numerics;
 using Content.Server._Mono.Cleanup;
 using Content.Server._WG.Lattice;
+using Content.Server._WG.Performance;
 using Content.Server.Administration.Systems;
 using Content.Server.Chat.Systems;
 using Content.Server.Radio.EntitySystems;
@@ -46,6 +47,7 @@ public sealed partial class WGCodaSiteSystem : EntitySystem
     [Dependency] private RadioSystem _radio = default!;
     [Dependency] private RejuvenateSystem _rejuvenate = default!;
     [Dependency] private MetaDataSystem _meta = default!;
+    [Dependency] private WGGridLoadSystem _gridLoad = default!;
     [Dependency] private WGLatticeSystem _lattice = default!;
     [Dependency] private WGDriftMindSystem _driftMind = default!;
     [Dependency] private WGChoirSystem _choir = default!;
@@ -78,10 +80,10 @@ public sealed partial class WGCodaSiteSystem : EntitySystem
     {
         _placed.Clear();
         _placeTries.Clear();
+        DropComing();
         _hospiceVisits.Clear();
         _hospiceSweeps.Clear();
         _dead.Clear();
-        _loading = null;
         ResetFear();
         ResetRefine();
         ResetRoutines();
@@ -109,18 +111,7 @@ public sealed partial class WGCodaSiteSystem : EntitySystem
         var now = _timing.CurTime;
         Walk(frameTime, now);
         UpdateSongs(now);
-        if (_loading != null)
-        {
-            StepLoading(now);
-        }
-        else if (now >= _nextPlacement)
-        {
-            _nextPlacement = now + PlaceEvery;
-            // One at a time, each loaded over many ticks, since all of them at once stalled the server for over a second.
-            if (_config.GetCVar(WGCodaSiteCVars.AutoPlace) && PlaceOneMissing(now))
-                _nextPlacement = now;
-        }
-
+        StepPlacement(now);
         if (now < _nextTick)
             return;
 
@@ -144,8 +135,50 @@ public sealed partial class WGCodaSiteSystem : EntitySystem
 
     private readonly Dictionary<(EntityUid Map, string Site), (int Tries, TimeSpan Next)> _placeTries = new();
 
-    /// <summary>Starts loading the first site a map is missing. True if it did, so there may be more to place.</summary>
-    private bool PlaceOneMissing(TimeSpan now)
+    /// <summary>
+    /// The site on its way. Sites come one after another and each is loaded over many ticks: loaded whole, the largest
+    /// stalled the server for seconds just after everybody had spawned.
+    /// </summary>
+    private (WGGridLoad Load, EntityUid Map, WGCodaSitePrototype Site)? _coming;
+
+    /// <summary>Starts loading a site that is missing, or sets down the one that has finished.</summary>
+    private void StepPlacement(TimeSpan now)
+    {
+        if (!_config.GetCVar(WGCodaSiteCVars.AutoPlace))
+        {
+            DropComing();
+            return;
+        }
+
+        if (_coming is not { } coming)
+        {
+            if (now >= _nextPlacement && !BringOneMissing(now))
+                _nextPlacement = now + PlaceEvery;
+            return;
+        }
+
+        if (TerminatingOrDeleted(coming.Map))
+        {
+            DropComing();
+        }
+        else if (coming.Load.Finished)
+        {
+            _coming = null;
+            SetDown(coming.Load, coming.Map, coming.Site, now);
+        }
+    }
+
+    /// <summary>Gives up the site on its way.</summary>
+    private void DropComing()
+    {
+        if (_coming is { } coming)
+            _gridLoad.Abort(coming.Load);
+
+        _coming = null;
+    }
+
+    /// <summary>Starts loading the first site a map is missing. False if there is none to load now.</summary>
+    private bool BringOneMissing(TimeSpan now)
     {
         var fields = EntityQueryEnumerator<WGLatticeFieldComponent>();
         while (fields.MoveNext(out var map, out var field))
@@ -155,7 +188,7 @@ public sealed partial class WGCodaSiteSystem : EntitySystem
 
             foreach (var site in _proto.EnumeratePrototypes<WGCodaSitePrototype>())
             {
-                var next = _placeTries.GetValueOrDefault((map, site.ID)).Next;
+                var (tries, next) = _placeTries.GetValueOrDefault((map, site.ID));
                 if (_placed.Contains((map, site.ID)) || now < next)
                     continue;
 
@@ -165,20 +198,49 @@ public sealed partial class WGCodaSiteSystem : EntitySystem
                     continue;
                 }
 
-                if (BeginPlace(map, site))
+                if (TryFindPlace(map, site, out _))
+                {
+                    _coming = (_gridLoad.Begin(FileOf(site), wholeMap: site.WholeMap), map, site);
                     return true;
+                }
 
-                NoteFailedTry(map, site, now);
+                CountTry(map, site, tries + 1, now);
             }
         }
 
         return false;
     }
 
-    /// <summary>A site with nowhere to go is tried a few times, then left for the round.</summary>
-    private void NoteFailedTry(EntityUid map, WGCodaSitePrototype site, TimeSpan now)
+    /// <summary>Puts a site that has finished loading where it goes. One that couldn't be loaded that way is loaded whole.</summary>
+    private void SetDown(WGGridLoad load, EntityUid map, WGCodaSitePrototype site, TimeSpan now)
     {
-        var tries = _placeTries.GetValueOrDefault((map, site.ID)).Tries + 1;
+        // An admin may have placed it meanwhile.
+        if (SiteOn(map, site.ID) != null)
+        {
+            _gridLoad.Abort(load);
+            return;
+        }
+
+        // Looked for again, since a ship may stand there by now.
+        if (load.Grid is { } grid && TryFindPlace(map, site, out var position)
+            && _gridLoad.Place(load, new EntityCoordinates(map, position)))
+        {
+            SetUp(grid, map, site, position);
+            _placed.Add((map, site.ID));
+            Log.Info($"Loading {site.ID} took {load.SpentMs:0} ms over {load.Ticks} ticks, {load.WorstMs:0} ms in the longest.");
+            return;
+        }
+
+        _gridLoad.Abort(load);
+        if (load.State == WGGridLoadState.Failed && TryPlace(map, site, out _))
+            _placed.Add((map, site.ID));
+        else
+            CountTry(map, site, _placeTries.GetValueOrDefault((map, site.ID)).Tries + 1, now);
+    }
+
+    /// <summary>Notes that a site couldn't be placed. It is tried a few times, then left for the round.</summary>
+    private void CountTry(EntityUid map, WGCodaSitePrototype site, int tries, TimeSpan now)
+    {
         _placeTries[(map, site.ID)] = (tries, now + PlaceEvery);
         if (tries < MaxPlaceTries)
             return;
@@ -200,42 +262,32 @@ public sealed partial class WGCodaSiteSystem : EntitySystem
         return null;
     }
 
-    /// <summary>
-    /// Loads a site on a random bearing in its band, clear of every other grid, all on this tick. The sites a map starts
-    /// with come through <see cref="BeginPlace"/> instead.
-    /// </summary>
+    /// <summary>Loads a site whole, in this call, on a random bearing in its band, clear of every other grid.</summary>
     public bool TryPlace(EntityUid map, WGCodaSitePrototype site, out EntityUid grid)
     {
         grid = default;
-        if (!TryFindSpot(map, site, out var position))
+        if (!TryFindPlace(map, site, out var position))
             return false;
 
-        var path = PickFile(site);
         if (site.WholeMap)
         {
-            if (!TryLoadWholeMap(map, path, position, out grid))
+            if (!TryLoadWholeMap(map, FileOf(site), position, out grid))
                 return false;
         }
         else
         {
-            if (!_mapLoader.TryLoadGrid(Comp<MapComponent>(map).MapId, path, out var loaded, offset: position))
+            if (!_mapLoader.TryLoadGrid(Comp<MapComponent>(map).MapId, FileOf(site), out var loaded, offset: position))
                 return false;
 
             grid = loaded.Value.Owner;
         }
 
-        SetUpSite(map, site, grid, position);
+        SetUp(grid, map, site, position);
         return true;
     }
 
-    /// <summary>A site with variants is a different one of them each time.</summary>
-    private Robust.Shared.Utility.ResPath PickFile(WGCodaSitePrototype site)
-    {
-        return site.Variants.Count == 0 ? site.Map : _random.Pick(site.Variants.Prepend(site.Map).ToList());
-    }
-
-    /// <summary>Picks a point in a site's band, clear of every other grid.</summary>
-    private bool TryFindSpot(EntityUid map, WGCodaSitePrototype site, out Vector2 position)
+    /// <summary>A random bearing in a site's band, clear of every other grid.</summary>
+    private bool TryFindPlace(EntityUid map, WGCodaSitePrototype site, out Vector2 position)
     {
         for (var attempt = 0; attempt < 40; attempt++)
         {
@@ -249,8 +301,14 @@ public sealed partial class WGCodaSiteSystem : EntitySystem
         return false;
     }
 
-    /// <summary>Makes a grid on its map the site it was loaded for.</summary>
-    private void SetUpSite(EntityUid map, WGCodaSitePrototype site, EntityUid grid, Vector2 position)
+    /// <summary>The file a site is loaded from. A site with variants is a different one of them each time.</summary>
+    private Robust.Shared.Utility.ResPath FileOf(WGCodaSitePrototype site)
+    {
+        return site.Variants.Count == 0 ? site.Map : _random.Pick(site.Variants.Prepend(site.Map).ToList());
+    }
+
+    /// <summary>Makes a grid just loaded into the site it is, where it stands.</summary>
+    private void SetUp(EntityUid grid, EntityUid map, WGCodaSitePrototype site, Vector2 position)
     {
         EnsureComp<WGCodaSiteGridComponent>(grid).Site = site.ID;
         // Sites stand far from anyone for most of the round, with no IFF and no APCs: grid cleanup would take them.
