@@ -590,7 +590,6 @@ find the handful with something to do.
 - `ClimbSystem.WGClimbing` keeps the bodies being moved onto something in a list. Clients still walk the few they know.
 - Melee combat visits busy fighters each tick and everyone every third (see `WGMeleeCombatSystem.Update`).
 - Disposal units and welders are walked every third tick, a welder with the time since the last walk.
-- `PowerNetSystem.WGBatteryBacked` keeps the receivers with a battery of their own, so the rest aren't asked for one.
 - NPC steering runs in a plain loop over a kept list. It was a `Parallel.For` held to one thread, with a new array a tick.
 - A shadekin's speed and state are refreshed only when the light on it changes.
 
@@ -643,7 +642,6 @@ Well bodies far from players rest as well (see the Dormancy README).
 - [`Content.Server/_WG/Performance/PathfindingSystem.WGIdleGrids.cs`](PathfindingSystem.WGIdleGrids.cs)
 - [`Content.Server/_WG/Performance/PathfindingSystem.WGSlice.cs`](PathfindingSystem.WGSlice.cs)
 - [`Content.Server/_WG/Performance/PowerMonitoringConsoleSystem.WGSplit.cs`](PowerMonitoringConsoleSystem.WGSplit.cs)
-- [`Content.Server/_WG/Performance/PowerNetSystem.WGBatteryBacked.cs`](PowerNetSystem.WGBatteryBacked.cs)
 - [`Content.Server/_WG/Performance/PuddleSystem.WGEnclosed.cs`](PuddleSystem.WGEnclosed.cs)
 - [`Content.Server/_WG/Performance/RadarBlipSystem.WGBolted.cs`](RadarBlipSystem.WGBolted.cs)
 - [`Content.Server/_WG/Performance/RadarBlipSystem.WGCache.cs`](RadarBlipSystem.WGCache.cs)
@@ -755,7 +753,6 @@ Well bodies far from players rest as well (see the Dormancy README).
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGAtmosFixMarkerTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGAtmosFixMarkerTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGAtmosIdleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGAtmosIdleTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGAtmosWorkCutTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGAtmosWorkCutTest.cs)
-- [`Content.IntegrationTests/Tests/_WG/Performance/WGBatteryBackedTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGBatteryBackedTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGBeltJamTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGBeltJamTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGBluespaceGridSpreadTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGBluespaceGridSpreadTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGBodyQueueTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGBodyQueueTest.cs)
@@ -1257,10 +1254,7 @@ Well bodies far from players rest as well (see the Dormancy README).
   - skip the ActiveUserInterfaceComponent slot
 - [`Content.Server/Power/EntitySystems/BatterySystem.cs`](../../Power/EntitySystems/BatterySystem.cs): was -= _updateAccumulator, which zeroed it
 - [`Content.Server/Power/EntitySystems/PowerMonitoringConsoleSystem.cs`](../../Power/EntitySystems/PowerMonitoringConsoleSystem.cs): every piece of a broken hull walked every cable on the server
-- [`Content.Server/Power/EntitySystems/PowerNetSystem.cs`](../../Power/EntitySystems/PowerNetSystem.cs)
-  - off the tick other one-second systems start on; the solver needs every net at once
-  - only receivers with a battery are asked for it
-  - the set is tested first, as nearly no receiver has one
+- [`Content.Server/Power/EntitySystems/PowerNetSystem.cs`](../../Power/EntitySystems/PowerNetSystem.cs): off the tick other one-second systems start on; the solver needs every net at once
 - [`Content.Server/Power/Generator/GeneratorSystem.cs`](../../Power/Generator/GeneratorSystem.cs)
   - time since the last walk, see Update
   - every fifth tick, burning the fuel of all five

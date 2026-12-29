@@ -46,7 +46,6 @@ namespace Content.Server.Power.EntitySystems
 
             _apcBatteryQuery = GetEntityQuery<ApcPowerReceiverBatteryComponent>();
             _batteryQuery = GetEntityQuery<BatteryComponent>();
-            WGInitializeBatteryBacked(); // WOLFGATE(Performance): only receivers with a battery are asked for it
 
             UpdatesAfter.Add(typeof(NodeGroupSystem));
             _solver = new(_cfg.GetCVar(CCVars.DebugPow3rDisableParallel));
@@ -353,8 +352,7 @@ namespace Content.Server.Power.EntitySystems
 
                 // TODO: If we get archetypes would be better to split this out.
                 // Check if the entity has an internal battery
-                // WOLFGATE(Performance): the set is tested first, as nearly no receiver has one
-                if (_wgBatteryBacked.Contains(uid) && _apcBatteryQuery.TryComp(uid, out var apcBattery) && _batteryQuery.TryComp(uid, out var battery))
+                if (_apcBatteryQuery.TryComp(uid, out var apcBattery) && _batteryQuery.TryComp(uid, out var battery))
                 {
                     apcReceiver.Load = apcBattery.IdleLoad;
 
