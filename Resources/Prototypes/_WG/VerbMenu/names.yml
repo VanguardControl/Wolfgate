@@ -77,7 +77,6 @@
     underbarrel-launcher-enable: wg-verb-menu-name-enable-grenade-launcher
     underbarrel-launcher-disable: wg-verb-menu-name-disable-grenade-launcher
     # Machines and structures
-    deconstructible-verb-begin-deconstruct: wg-verb-menu-name-begin-deconstructing
     wires-panel-verb-view-panel: wg-verb-menu-name-view-maintenance-panel
     door-pry: wg-verb-menu-name-pry-door
     disposal-self-insert-verb-get-data-text: wg-verb-menu-name-jump-inside

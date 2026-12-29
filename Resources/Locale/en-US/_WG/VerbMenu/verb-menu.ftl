@@ -53,6 +53,7 @@ wg-verb-menu-entry-open = Open Window
 wg-verb-menu-entry-rotate-clockwise = Rotate Clockwise
 wg-verb-menu-entry-rotate-counterclockwise = Rotate Counterclockwise
 wg-verb-menu-entry-player-panel = Player Panel
+wg-verb-menu-entry-deconstruct = How to Deconstruct
 
 ui-options-wg-verb-menu-style = Right-Click Menu
 ui-options-wg-verb-menu-style-tooltip = Classic is the plain right-click menu from before, without the settings below.
@@ -129,7 +130,6 @@ wg-verb-menu-name-empty-revolver = Empty Revolver
 wg-verb-menu-name-spin-revolver = Spin Revolver
 wg-verb-menu-name-enable-grenade-launcher = Enable Grenade Launcher
 wg-verb-menu-name-disable-grenade-launcher = Disable Grenade Launcher
-wg-verb-menu-name-begin-deconstructing = Begin Deconstructing
 wg-verb-menu-name-view-maintenance-panel = View Maintenance Panel
 wg-verb-menu-name-pry-door = Pry Door
 wg-verb-menu-name-jump-inside = Jump Inside

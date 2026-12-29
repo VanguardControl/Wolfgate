@@ -1872,6 +1872,24 @@ public sealed class WGVerbMenuTest : InteractionTest
         }
     }
 
+    /// <summary>What shows the steps to take a thing apart stands under Look and says so.</summary>
+    [Test]
+    public async Task HowToDeconstructStandsUnderLook()
+    {
+        await OpenOn("TableFrame");
+        await Client.WaitAssertion(() =>
+        {
+            var system = Client.System<WGVerbMenuSystem>();
+            var body = Verbs.OpenMenu!.MenuBody;
+            var row = body.Children.OfType<VerbMenuElement>().SingleOrDefault(row => row.Verb?.Text == Loc("deconstructible-verb-begin-deconstruct"));
+            Assert.That(row, Is.Not.Null, "A table frame doesn't offer its steps.");
+            var heading = body.Children.TakeWhile(child => child != row).OfType<WGVerbMenuHeading>().Last();
+            Assert.That(heading.Title, Is.EqualTo(Loc("wg-verb-menu-group-look")), "It stands under another heading.");
+            Assert.That(system.NameOf(row!.Verb!, system.EntryOf(row.Verb!)), Is.EqualTo("How to Deconstruct"));
+            Context.Close();
+        });
+    }
+
     /// <summary>Tab focuses the search, typing finds, Enter runs what was found, and Escape clears before it closes.</summary>
     [Test]
     public async Task SearchAndKeys()
