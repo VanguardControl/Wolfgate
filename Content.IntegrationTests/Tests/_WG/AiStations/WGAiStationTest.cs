@@ -169,6 +169,8 @@ public sealed class WGAiStationTest
             var depotPallet = At(depot, "ComputerPalletConsole", 3.5f);
             var depotApc = At(depot, "APCBasic", 4.5f);
             var ownedPallet = At(owned, "ComputerPalletConsole", 3.5f);
+            var depotVendor = At(depot, "VendingMachineTraderDepot", 5.5f);
+            var ownedVendor = At(owned, "VendingMachineTraderDepot", 5.5f);
             // The grids have no power, and power isn't what is tested.
             entMan.RemoveComponent<ActivatableUIRequiresPowerComponent>(depotPallet);
             entMan.RemoveComponent<ActivatableUIRequiresPowerComponent>(ownedPallet);
@@ -211,6 +213,8 @@ public sealed class WGAiStationTest
                 Assert.That(Sell(visitor, depotPallet), Is.True, "A visiting AI can't sell at a depot.");
                 Assert.That(Touch(visiting, depotPallet), Is.True, "A visiting AI's cyborg can't use a depot's pallet console.");
                 Assert.That(Sell(visiting, depotPallet), Is.True, "A visiting AI's cyborg can't sell at a depot.");
+                Assert.That(Touch(visiting, depotVendor), Is.True, "A visiting AI's cyborg can't use a depot's trade vendor.");
+                Assert.That(Touch(intruding, ownedVendor), Is.False, "A foreign AI's cyborg used a faction station's trade vendor.");
                 Assert.That(Toggle(visitor, depotApc), Is.False, "A visiting AI could switch a depot's APC.");
                 Assert.That(Touch(visiting, depotApc), Is.False, "A visiting AI's cyborg could work a depot's APC.");
                 Assert.That(Toggle(visiting, depotApc), Is.False, "A visiting AI's cyborg could switch a depot's APC.");
