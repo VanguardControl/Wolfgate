@@ -6,6 +6,9 @@ for all three is [Docs/_WG/WolfChem/DESIGN.md](../../../Docs/_WG/WolfChem/DESIGN
 raise the thermobath's heating and cooling power (`WGThermoregulatorUpgradeSystem`). `Heating` lets a lit welder or
 lighter (`WGFlameHeater`) warm an open beaker, jug or glass it is used on by 10 K or 5 K, two seconds a use.
 
+`Containers` has the reinforced vial and bottle: 60u, no spilling or breaking, printed at a medical lathe once Advanced
+Cleaning unlocks the reinforced jug.
+
 Pax can't be obtained in play: no reaction, plant, loot or vendor gives it, and `PaxUnobtainableTest` fails on a new
 source. The reagent, its bottle, cigarette and slime stay for admins.
 
