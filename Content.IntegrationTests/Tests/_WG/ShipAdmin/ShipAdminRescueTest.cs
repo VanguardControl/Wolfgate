@@ -15,7 +15,6 @@ using Content.Server.StationEvents.Components;
 using Content.Server.Station.Systems;
 using Content.Shared._Crescent.Hardpoints;
 using Content.Shared._Mono.Company;
-using Content.Shared._Mono.Ships.Components;
 using Content.Shared._NF.Shipyard.Prototypes;
 using Content.Shared._WG.ShipAdmin;
 using Content.Shared.Fluids.Components;
@@ -213,8 +212,8 @@ public sealed class ShipAdminRescueTest
         List<EntityUid> Ships()
         {
             var ships = new List<EntityUid>();
-            var query = em.AllEntityQueryEnumerator<VesselComponent, MapGridComponent>();
-            while (query.MoveNext(out var uid, out _, out _))
+            var query = em.AllEntityQueryEnumerator<MapGridComponent>();
+            while (query.MoveNext(out var uid, out _))
             {
                 ships.Add(uid);
             }
