@@ -107,6 +107,8 @@ Rollback: left alone. The picks are saved in the profile's `innate_organs` colum
 - [`Content.Server/_WG/InnateOrgans/SonarClicksSystem.cs`](SonarClicksSystem.cs)
 - [`Content.Server/_WG/InnateOrgans/StrikeGlandSystem.cs`](StrikeGlandSystem.cs)
 - [`Content.Server/_WG/InnateOrgans/WebSpinnerSystem.cs`](WebSpinnerSystem.cs)
+- [`Content.Server/_WG/InnateOrgans/WGClawBladeHostComponent.cs`](WGClawBladeHostComponent.cs)
+- [`Content.Server/_WG/InnateOrgans/WGClawBladeSystem.cs`](WGClawBladeSystem.cs)
 - [`Content.Server/_WG/InnateOrgans/WGClawedComponent.cs`](WGClawedComponent.cs)
 - [`Content.Server/_WG/InnateOrgans/WGInnateOrgansComponent.cs`](WGInnateOrgansComponent.cs)
 - [`Content.Server/_WG/InnateOrgans/WGStrikerComponent.cs`](WGStrikerComponent.cs)
@@ -128,6 +130,7 @@ Rollback: left alone. The picks are saved in the profile's `innate_organs` colum
 - [`Content.Shared/_WG/InnateOrgans/SilkWebs.cs`](../../../Content.Shared/_WG/InnateOrgans/SilkWebs.cs)
 - [`Content.Shared/_WG/InnateOrgans/WGApplyInnateOrgansEvent.cs`](../../../Content.Shared/_WG/InnateOrgans/WGApplyInnateOrgansEvent.cs)
 - [`Content.Shared/_WG/InnateOrgans/WGBreathesLoadoutEffect.cs`](../../../Content.Shared/_WG/InnateOrgans/WGBreathesLoadoutEffect.cs)
+- [`Content.Shared/_WG/InnateOrgans/WGClawBlade.cs`](../../../Content.Shared/_WG/InnateOrgans/WGClawBlade.cs)
 - [`Content.Shared/_WG/InnateOrgans/WGClawOrganComponent.cs`](../../../Content.Shared/_WG/InnateOrgans/WGClawOrganComponent.cs)
 - [`Content.Shared/_WG/InnateOrgans/WGEchoEars.cs`](../../../Content.Shared/_WG/InnateOrgans/WGEchoEars.cs)
 - [`Content.Shared/_WG/InnateOrgans/WGGlowOrganComponent.cs`](../../../Content.Shared/_WG/InnateOrgans/WGGlowOrganComponent.cs)
@@ -153,6 +156,7 @@ Rollback: left alone. The picks are saved in the profile's `innate_organs` colum
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/InnateOrgans/BreathingGearTest.cs`](../../../Content.IntegrationTests/Tests/_WG/InnateOrgans/BreathingGearTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/InnateOrgans/ClawBladeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/InnateOrgans/ClawBladeTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/InnateOrgans/FlightToggleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/InnateOrgans/FlightToggleTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/InnateOrgans/InnateOrganRulesTest.cs`](../../../Content.IntegrationTests/Tests/_WG/InnateOrgans/InnateOrganRulesTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/InnateOrgans/InnateOrganStudioTest.cs`](../../../Content.IntegrationTests/Tests/_WG/InnateOrgans/InnateOrganStudioTest.cs)
@@ -166,6 +170,7 @@ Rollback: left alone. The picks are saved in the profile's `innate_organs` colum
 ### Prototypes
 
 - [`Resources/Prototypes/_WG/InnateOrgans/actions.yml`](../../../Resources/Prototypes/_WG/InnateOrgans/actions.yml)
+- [`Resources/Prototypes/_WG/InnateOrgans/claw_blade.yml`](../../../Resources/Prototypes/_WG/InnateOrgans/claw_blade.yml)
 - [`Resources/Prototypes/_WG/InnateOrgans/modules.yml`](../../../Resources/Prototypes/_WG/InnateOrgans/modules.yml)
 - [`Resources/Prototypes/_WG/InnateOrgans/options.yml`](../../../Resources/Prototypes/_WG/InnateOrgans/options.yml)
 - [`Resources/Prototypes/_WG/InnateOrgans/organs.yml`](../../../Resources/Prototypes/_WG/InnateOrgans/organs.yml)
