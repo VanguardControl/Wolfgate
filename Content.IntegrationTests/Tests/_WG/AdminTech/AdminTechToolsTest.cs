@@ -28,12 +28,12 @@ public sealed class AdminTechToolsTest
 
         await server.WaitAssertion(() =>
         {
-            var airlock = entMan.SpawnEntity("Airlock", map.GridCoords);
+            var airlock = entMan.SpawnAtPosition("Airlock", map.GridCoords);
             var wires = (airlock, entMan.GetComponent<WiresComponent>(airlock));
-            var technician = entMan.SpawnEntity("MobHuman", map.GridCoords);
-            var engineer = entMan.SpawnEntity("MobHuman", map.GridCoords);
-            Assert.That(hands.TryPickupAnyHand(technician, entMan.SpawnEntity("WGAdminTechMultitool", map.GridCoords)), "The technician should hold the subspace multitool.");
-            Assert.That(hands.TryPickupAnyHand(engineer, entMan.SpawnEntity("Multitool", map.GridCoords)), "The engineer should hold a multitool.");
+            var technician = entMan.SpawnAtPosition("MobHuman", map.GridCoords);
+            var engineer = entMan.SpawnAtPosition("MobHuman", map.GridCoords);
+            Assert.That(hands.TryPickupAnyHand(technician, entMan.SpawnAtPosition("WGAdminTechMultitool", map.GridCoords)), "The technician should hold the subspace multitool.");
+            Assert.That(hands.TryPickupAnyHand(engineer, entMan.SpawnAtPosition("Multitool", map.GridCoords)), "The engineer should hold a multitool.");
 
             Assert.That(legend.TryGetLegend(wires, technician, out var entries), "The subspace multitool's holder gets the legend.");
             Assert.Multiple(() =>
@@ -64,7 +64,7 @@ public sealed class AdminTechToolsTest
         await server.WaitAssertion(() =>
         {
             Assert.That(returns.EarlierBody(session), Is.EqualTo(earlier), "The body they are in is the one to go back to.");
-            technician = entMan.SpawnEntity("MobHuman", map.GridCoords);
+            technician = entMan.SpawnAtPosition("MobHuman", map.GridCoords);
             Assert.That(entMan.HasComponent<WGReturnToObserverComponent>(technician), Is.False, "Return is only there once given.");
 
             minds.ControlMob(session.UserId, technician);
@@ -94,7 +94,7 @@ public sealed class AdminTechToolsTest
         await server.WaitAssertion(() =>
         {
             Assert.That(returns.EarlierBody(session), Is.Null, "An observer has no body to go back to.");
-            technician = entMan.SpawnEntity("MobHuman", map.GridCoords);
+            technician = entMan.SpawnAtPosition("MobHuman", map.GridCoords);
             minds.ControlMob(session.UserId, technician);
             returns.Grant(technician, null);
         });

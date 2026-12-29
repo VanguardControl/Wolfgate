@@ -94,7 +94,7 @@ public sealed partial class WGReturnSystem : EntitySystem
             _adminLog.Add(LogType.Mind, LogImpact.Medium, $"{ToPrettyString(ent):player} used Return and left their spawned body");
         }
 
-        Spawn(ExitEffect, coords);
+        SpawnAtPosition(ExitEffect, coords);
         QueueDel(ent);
     }
 
@@ -104,7 +104,7 @@ public sealed partial class WGReturnSystem : EntitySystem
     /// </summary>
     private void Observe(EntityUid mindId, MindComponent mind, ICommonSession player, EntityCoordinates coords, bool visit)
     {
-        var observer = Spawn(Observer, coords);
+        var observer = SpawnAtPosition(Observer, coords);
         _transform.AttachToGridOrMap(observer);
         _metaData.SetEntityName(observer, visit && !string.IsNullOrWhiteSpace(mind.CharacterName) ? mind.CharacterName : player.Name);
 

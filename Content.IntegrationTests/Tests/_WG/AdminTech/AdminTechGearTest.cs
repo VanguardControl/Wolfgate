@@ -46,13 +46,13 @@ public sealed class AdminTechGearTest
             Assert.That(ids, Has.Count.GreaterThan(40), "The gear and tools should all be there.");
             foreach (var id in ids)
             {
-                Assert.That(entMan.EntityExists(entMan.SpawnEntity(id, map.GridCoords)), id);
+                Assert.That(entMan.EntityExists(entMan.SpawnAtPosition(id, map.GridCoords)), id);
             }
 
             foreach (var outfit in Outfits)
             {
                 var gear = server.ProtoMan.Index<StartingGearPrototype>(outfit);
-                var body = entMan.SpawnEntity("MobHuman", map.GridCoords);
+                var body = entMan.SpawnAtPosition("MobHuman", map.GridCoords);
                 Assert.That(SetOutfitCommand.SetOutfit(body, outfit, entMan), $"{outfit} should dress a body.");
                 Assert.Multiple(() =>
                 {
@@ -82,7 +82,7 @@ public sealed class AdminTechGearTest
 
         await server.WaitAssertion(() =>
         {
-            var body = entMan.SpawnEntity("MobHuman", map.GridCoords);
+            var body = entMan.SpawnAtPosition("MobHuman", map.GridCoords);
             Assert.That(SetOutfitCommand.SetOutfit(body, Outfits[0], entMan), "The outfit should dress a body.");
 
             // slot -> what wearing it gives.
@@ -119,7 +119,7 @@ public sealed class AdminTechGearTest
 
             // A power the body had of its own is not taken away with the piece.
             entMan.AddComponent<GodmodeComponent>(body);
-            var projector = entMan.SpawnEntity("WGAdminTechShieldProjectorBluespace", map.GridCoords);
+            var projector = entMan.SpawnAtPosition("WGAdminTechShieldProjectorBluespace", map.GridCoords);
             Assert.That(inventory.TryEquip(body, projector, "neck", force: true), "The projector should go on.");
             Assert.That(inventory.TryUnequip(body, "neck", force: true), "The projector should come off.");
             Assert.That(entMan.HasComponent<GodmodeComponent>(body), "A power the body had of its own should stay.");
@@ -141,8 +141,8 @@ public sealed class AdminTechGearTest
 
         await server.WaitAssertion(() =>
         {
-            var wearer = entMan.SpawnEntity("MobHuman", map.GridCoords);
-            var stranger = entMan.SpawnEntity("MobHuman", map.GridCoords);
+            var wearer = entMan.SpawnAtPosition("MobHuman", map.GridCoords);
+            var stranger = entMan.SpawnAtPosition("MobHuman", map.GridCoords);
             Assert.That(SetOutfitCommand.SetOutfit(wearer, Outfits[1], entMan), "The outfit should dress a body.");
 
             Assert.Multiple(() =>
@@ -169,7 +169,7 @@ public sealed class AdminTechGearTest
 
         await server.WaitAssertion(() =>
         {
-            var box = entMan.SpawnEntity("SafetyDepositBoxLarge", map.GridCoords);
+            var box = entMan.SpawnAtPosition("SafetyDepositBoxLarge", map.GridCoords);
             var refused = entMan.GetComponent<StorageComponent>(box).Blacklist;
             Assert.Multiple(() =>
             {
@@ -178,13 +178,13 @@ public sealed class AdminTechGearTest
                     if (proto.Abstract || !proto.ID.StartsWith("WGAdminTech") && !proto.ID.StartsWith("WGAdminKitPouch"))
                         continue;
 
-                    var item = entMan.SpawnEntity(proto.ID, map.GridCoords);
+                    var item = entMan.SpawnAtPosition(proto.ID, map.GridCoords);
                     Assert.That(whitelist.IsBlacklistPass(refused, item), Is.True, $"A deposit box should refuse {proto.ID}.");
                     entMan.DeleteEntity(item);
                 }
             });
 
-            var carbine = entMan.SpawnEntity("WGAdminTechCarbine", map.GridCoords);
+            var carbine = entMan.SpawnAtPosition("WGAdminTechCarbine", map.GridCoords);
             Assert.That(entMan.GetComponent<WGAdminGearComponent>(carbine).Locked, Is.False, "A tool handed to a player should come off like any other.");
         });
 
