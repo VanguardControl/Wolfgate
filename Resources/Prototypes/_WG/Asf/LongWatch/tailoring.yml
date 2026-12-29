@@ -233,3 +233,64 @@
     radius: 2.5
     energy: 0.8
     color: "#FFC877"
+
+- type: entity
+  parent: PlushieMoth
+  id: WGAsfPlushieLuna
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/LongWatch/plush.rsi
+    state: icon
+  - type: Item
+    sprite: _WG/Asf/LongWatch/plush.rsi
+  - type: Clothing
+    sprite: _WG/Asf/LongWatch/plush.rsi
+
+- type: entity
+  parent: BaseStructure
+  id: WGAsfLongestNightTree
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/LongWatch/longest_night_tree.rsi
+    noRot: true
+    drawdepth: Mobs
+    offset: 0,0.8
+    layers:
+    - state: tree
+    - state: tree-lights
+      shader: unshaded
+  - type: SpriteFade
+  - type: PointLight
+    radius: 4.5
+    energy: 1.2
+    color: "#FFC877"
+    offset: 0,0.8
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeCircle
+          radius: 0.3
+        density: 800
+        mask:
+        - MachineMask
+        layer:
+        - MidImpassable
+        - LowImpassable
+  - type: Damageable
+    damageContainer: StructuralInorganic
+    damageModifierSet: Wood
+  - type: MeleeSound
+    soundGroups:
+      Brute:
+        path: /Audio/Effects/chop.ogg
+        params:
+          variation: 0.05
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 400
+      behaviors:
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]

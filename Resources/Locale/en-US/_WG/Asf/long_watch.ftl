@@ -48,3 +48,7 @@ ent-WGAsfClothingHeadLamplighter = ASF Lamplighter helmet
     .desc = A wide dark visor under two brass aerials. The aerials are for the radio. Mostly.
 ent-WGAsfClothingBackpackLantern = ASF lantern pack
     .desc = A ceramic field pack with a lantern bolted to one shoulder, so whoever is behind you can follow.
+ent-WGAsfPlushieLuna = Dr. Luna plushie
+    .desc = A small moth in a very small lab coat. Has published more than you.
+ent-WGAsfLongestNightTree = Longest Night tree
+    .desc = A young conifer from the atrium garden, hung with working lanterns. One for everybody on watch tonight.

@@ -128,7 +128,8 @@ spine, flared shoulders with the docks, a pinched waist and a wide engineering s
   Envoy's First Light coat, a parka, cap, scarf, gloves, boots, belt, lantern pack and the Lamplighter vacuum suit. The
   lantern guard plate is a light bulletproof vest and only in the Wardens' loadout; the drobe sells the
   rest. Each keeps the stats of the item it inherits. The set's phasers and gadgets are not in the game: they do nothing
-  yet.
+  yet. The drobe also has a few Dr. Luna plushies (`WGAsfPlushieLuna`), a moth plushie to hug or wear on the head. The
+  Longest Night tree (`WGAsfLongestNightTree`) is winter scenery with lit lanterns, for admins and the mapper to place.
 - Lab room kit (`Lab/architecture.yml`, `lab.ftl`), for the mapper: ceramic, service, sensor and threshold floors, an
   older deck, a padded bulkhead, a smoked panel wall and a recessed window (`WGEsperLab*`). Its decals are tape, scuffs,
   paw prints, a tally, a mug ring and the cut edges that lay the ceramic over the older deck. All of it is scenery:
@@ -370,12 +371,14 @@ showing. The social partial handles light sources, idle taps and paired greeting
 - [`Resources/Textures/_WG/Asf/LongWatch/lamplighter_helmet.rsi/`](../../../Resources/Textures/_WG/Asf/LongWatch/lamplighter_helmet.rsi/)
 - [`Resources/Textures/_WG/Asf/LongWatch/lamplighter_suit.rsi/`](../../../Resources/Textures/_WG/Asf/LongWatch/lamplighter_suit.rsi/)
 - [`Resources/Textures/_WG/Asf/LongWatch/lantern_pack.rsi/`](../../../Resources/Textures/_WG/Asf/LongWatch/lantern_pack.rsi/)
+- [`Resources/Textures/_WG/Asf/LongWatch/longest_night_tree.rsi/`](../../../Resources/Textures/_WG/Asf/LongWatch/longest_night_tree.rsi/)
 - [`Resources/Textures/_WG/Asf/LongWatch/luna_dawn.rsi/`](../../../Resources/Textures/_WG/Asf/LongWatch/luna_dawn.rsi/)
 - [`Resources/Textures/_WG/Asf/LongWatch/luna_dusk.rsi/`](../../../Resources/Textures/_WG/Asf/LongWatch/luna_dusk.rsi/)
 - [`Resources/Textures/_WG/Asf/LongWatch/luna_tide.rsi/`](../../../Resources/Textures/_WG/Asf/LongWatch/luna_tide.rsi/)
 - [`Resources/Textures/_WG/Asf/LongWatch/moth.rsi/`](../../../Resources/Textures/_WG/Asf/LongWatch/moth.rsi/)
 - [`Resources/Textures/_WG/Asf/LongWatch/parka.rsi/`](../../../Resources/Textures/_WG/Asf/LongWatch/parka.rsi/)
 - [`Resources/Textures/_WG/Asf/LongWatch/pip_flight.rsi/`](../../../Resources/Textures/_WG/Asf/LongWatch/pip_flight.rsi/)
+- [`Resources/Textures/_WG/Asf/LongWatch/plush.rsi/`](../../../Resources/Textures/_WG/Asf/LongWatch/plush.rsi/)
 - [`Resources/Textures/_WG/Asf/LongWatch/scarf.rsi/`](../../../Resources/Textures/_WG/Asf/LongWatch/scarf.rsi/)
 - [`Resources/Textures/_WG/Asf/LongWatch/uniform_crew.rsi/`](../../../Resources/Textures/_WG/Asf/LongWatch/uniform_crew.rsi/)
 - [`Resources/Textures/_WG/Asf/LongWatch/uniform_relief.rsi/`](../../../Resources/Textures/_WG/Asf/LongWatch/uniform_relief.rsi/)
