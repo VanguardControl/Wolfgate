@@ -32,6 +32,8 @@
     verb-start-detonation: wg-verb-menu-name-start-detonation
     verb-toggle-start-on-stick: wg-verb-menu-name-toggle-auto-activation
     wg-boombox-stop: wg-verb-menu-name-stop-music
+    wg-billiards-verb-return-cue: wg-verb-menu-name-put-cue-back
+    rmc-vehicle-portgun-eject: wg-verb-menu-name-eject-magazine
     # Clothes
     wg-rolled-sleeves-verb-roll: wg-verb-menu-name-roll-up-sleeves
     wg-rolled-sleeves-verb-unroll: wg-verb-menu-name-roll-down-sleeves
