@@ -69,6 +69,7 @@ Entry points: `WGFleshPustuleSystem` (bursting and planting), `WGFleshPustuleTre
 
 - [`Content.Shared/_WG/Chimera/FleshPustuleActionEvent.cs`](../../../Content.Shared/_WG/Chimera/FleshPustuleActionEvent.cs)
 - [`Content.Shared/_WG/Chimera/FleshTreeVisuals.cs`](../../../Content.Shared/_WG/Chimera/FleshTreeVisuals.cs)
+- [`Content.Shared/_WG/Chimera/WGChimeraExecutionSystem.cs`](../../../Content.Shared/_WG/Chimera/WGChimeraExecutionSystem.cs)
 - [`Content.Shared/_WG/Chimera/WGFleshTickPullOffDoAfterEvent.cs`](../../../Content.Shared/_WG/Chimera/WGFleshTickPullOffDoAfterEvent.cs)
 
 ### Integration tests
@@ -76,6 +77,7 @@ Entry points: `WGFleshPustuleSystem` (bursting and planting), `WGFleshPustuleTre
 - [`Content.IntegrationTests/Tests/_WG/Chimera/ChimeraConversionTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Chimera/ChimeraConversionTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Chimera/ChimeraHivemindTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Chimera/ChimeraHivemindTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Chimera/ChimeraMedicalBountyTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Chimera/ChimeraMedicalBountyTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Chimera/ChimeraSelfExecutionTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Chimera/ChimeraSelfExecutionTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Chimera/DropOriginalBodyOnDeathTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Chimera/DropOriginalBodyOnDeathTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Chimera/FleshPustuleMovementTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Chimera/FleshPustuleMovementTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Chimera/FleshPustuleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Chimera/FleshPustuleTest.cs)
@@ -118,10 +120,16 @@ Entry points: `WGFleshPustuleSystem` (bursting and planting), `WGFleshPustuleTre
 
 ## Non-modular edits
 
+- [`Content.Server/_DV/Execution/ExecutionSystem.cs`](../../_DV/Execution/ExecutionSystem.cs)
+  - fleshbeasts can't execute themselves
+  - a fleshbeast can't execute itself to get its old body back
 - [`Content.Server/Chat/Systems/ChatSystem.cs`](../../Chat/Systems/ChatSystem.cs)
   - hivemind text from the channel selector has no + prefix, so it goes to the default mind
   - members hear a mind before they've spoken
 - [`Content.Shared/Chat/SharedChatSystem.cs`](../../../Content.Shared/Chat/SharedChatSystem.cs): with a default mind a key needs a space after it, so "+look" isn't sent as "ook"
+- [`Content.Shared/Execution/SharedExecutionSystem.cs`](../../../Content.Shared/Execution/SharedExecutionSystem.cs)
+  - fleshbeasts can't execute themselves
+  - a fleshbeast can't execute itself to get its old body back
 - [`Resources/Locale/en-US/_Mono/radio.ftl`](../../../Resources/Locale/en-US/_Mono/radio.ftl): the radio channel is gone; chimeras talk on the Letoferol collective mind
 - [`Resources/Prototypes/_HL/Entities/Mobs/Species/synth.yml`](../../../Resources/Prototypes/_HL/Entities/Mobs/Species/synth.yml): every other playable species has it; Letoferol only turns Humanoid-tagged mobs
 - [`Resources/Prototypes/_Mono/Entities/Mobs/Chimera/chimera.yml`](../../../Resources/Prototypes/_Mono/Entities/Mobs/Chimera/chimera.yml)

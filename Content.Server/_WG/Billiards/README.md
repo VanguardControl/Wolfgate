@@ -119,6 +119,7 @@ CC-BY-SA-3.0 per their `meta.json`. Omu's own construction hook sat in an AGPL-3
 - [`Content.IntegrationTests/Tests/_WG/Billiards/BilliardsDrawOrderTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Billiards/BilliardsDrawOrderTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Billiards/BilliardsTableFlatpackTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Billiards/BilliardsTableFlatpackTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Billiards/BilliardsTableTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Billiards/BilliardsTableTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Billiards/BilliardsWindowTurnTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Billiards/BilliardsWindowTurnTest.cs)
 
 ### Unit tests
 

@@ -78,6 +78,8 @@ Carcinoma are `WGCarcinomaAssimilationSack` and follow the planet wildlife limit
 
 - [`Content.Server/_WG/Carcinoma/WGApexPredatorComponent.cs`](WGApexPredatorComponent.cs)
 - [`Content.Server/_WG/Carcinoma/WGApexPredatorSystem.cs`](WGApexPredatorSystem.cs)
+- [`Content.Server/_WG/Carcinoma/WGAssimilationSackComponent.cs`](WGAssimilationSackComponent.cs)
+- [`Content.Server/_WG/Carcinoma/WGAssimilationSackSystem.cs`](WGAssimilationSackSystem.cs)
 - [`Content.Server/_WG/Carcinoma/WGHeartHullStrikeSystem.cs`](WGHeartHullStrikeSystem.cs)
 - [`Content.Server/_WG/Carcinoma/WGProgenitorHeartComponent.cs`](WGProgenitorHeartComponent.cs)
 - [`Content.Server/_WG/Carcinoma/WGProgenitorHeartSystem.cs`](WGProgenitorHeartSystem.cs)
@@ -94,6 +96,7 @@ Carcinoma are `WGCarcinomaAssimilationSack` and follow the planet wildlife limit
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/Carcinoma/ApexPredatorTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Carcinoma/ApexPredatorTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Carcinoma/AssimilationSackLimitTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Carcinoma/AssimilationSackLimitTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Carcinoma/AvatarFightTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Carcinoma/AvatarFightTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Carcinoma/AvatarMoltTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Carcinoma/AvatarMoltTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Carcinoma/ChimeraAppearanceTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Carcinoma/ChimeraAppearanceTest.cs)
@@ -127,5 +130,6 @@ Carcinoma are `WGCarcinomaAssimilationSack` and follow the planet wildlife limit
 - [`Resources/migration.yml`](../../../Resources/migration.yml)
   - retire the Avatar nucleus now that the crest is its only trophy
   - replace the recoil and vault actions and retire their temporary effects
+- [`Resources/Prototypes/_NF/Entities/Structures/Specific/aberrant_flesh.yml`](../../../Resources/Prototypes/_NF/Entities/Structures/Specific/aberrant_flesh.yml): was a TimedSpawner, which bred without end while nobody was there
 
 <!-- WOLFGATE-GENERATED END -->

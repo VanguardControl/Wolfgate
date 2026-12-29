@@ -47,6 +47,7 @@ and 4K monitors, the view shows more tiles there instead, up to the same 17. The
 
 ### Client
 
+- [`Content.Client/_WG/DisplayOptions/MainViewport.ViewHeight.cs`](MainViewport.ViewHeight.cs)
 - [`Content.Client/_WG/DisplayOptions/WGBloomOverlay.cs`](WGBloomOverlay.cs)
 - [`Content.Client/_WG/DisplayOptions/WGBloomSystem.cs`](WGBloomSystem.cs)
 - [`Content.Client/_WG/DisplayOptions/WGWorldEffectsSystem.cs`](WGWorldEffectsSystem.cs)
@@ -54,6 +55,7 @@ and 4K monitors, the view shows more tiles there instead, up to the same 17. The
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/DisplayOptions/DisplayOptionsTabTest.cs`](../../../Content.IntegrationTests/Tests/_WG/DisplayOptions/DisplayOptionsTabTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/DisplayOptions/ViewHeightTest.cs`](../../../Content.IntegrationTests/Tests/_WG/DisplayOptions/ViewHeightTest.cs)
 
 ### Prototypes
 
@@ -77,6 +79,12 @@ and 4K monitors, the view shows more tiles there instead, up to the same 17. The
 - [`Content.Client/Drunk/DrunkOverlay.cs`](../../Drunk/DrunkOverlay.cs)
   - Read Reduced Motion
   - Skip the moving double image under Reduced Motion
+- [`Content.Client/UserInterface/Controls/MainViewport.cs`](../../UserInterface/Controls/MainViewport.cs)
+  - the scale is picked before the view grows
+  - a vertically fitted view shows more tiles instead of bars above and below
+- [`Content.Client/UserInterface/Systems/Viewport/ViewportUIController.cs`](../../UserInterface/Systems/Viewport/ViewportUIController.cs)
+  - vertical fit only counts while stretching
+  - the height follows the width
 - [`Content.Shared/CCVar/CCVars.Interface.cs`](../../../Content.Shared/CCVar/CCVars.Interface.cs): saved, now that Options has a checkbox for it
 - [`Content.Shared/CCVar/CCVars.Parallax.cs`](../../../Content.Shared/CCVar/CCVars.Parallax.cs): saved, now that Options has a checkbox for it
 
