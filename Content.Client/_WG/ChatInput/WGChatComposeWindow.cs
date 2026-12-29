@@ -628,6 +628,8 @@ public sealed partial class WGChatComposeWindow : DefaultWindow
 
         var current = Text;
         _text.TextRope = new Rope.Leaf(current.Length == 0 ? text : $"{current}\n{text}");
+        // Setting the text doesn't raise its change, so a refusal for the old text is cleared here.
+        _refusal.Visible = false;
         _text.CursorPosition = new TextEdit.CursorPos(_text.TextLength, TextEdit.LineBreakBias.Top);
         Refresh();
     }

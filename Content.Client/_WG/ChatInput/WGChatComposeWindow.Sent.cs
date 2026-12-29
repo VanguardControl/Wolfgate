@@ -88,7 +88,8 @@ public sealed partial class WGChatComposeWindow
 
     private void RememberSent()
     {
-        var channel = EffectiveChannel(Text, out _, out _, out var radio);
+        // A ghost's Local went to dead chat, even from a composer opened while alive.
+        var channel = _chat.MapLocalIfGhost(EffectiveChannel(Text, out _, out _, out var radio));
         _chat.WgRememberComposed(new WGComposerSent(Text, _subtle ? ReachName(_reach) : ChannelName(channel, radio)));
     }
 
