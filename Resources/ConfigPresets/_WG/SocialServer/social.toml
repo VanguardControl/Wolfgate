@@ -30,6 +30,10 @@ enabled = false
 # anchors need the Lattice, so this is what keeps the sector empty.
 enabled = false
 
+[procgen]
+# The dungeon templates loaded at round start, some 17,700 paused entities. No dungeon is ever made here.
+preload = false
+
 [wg]
 planet_networks = false
 planet_weather = false
