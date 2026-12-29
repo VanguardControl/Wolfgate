@@ -51,6 +51,7 @@ Tests: `ReptilianColdTest`, `ReptilianBaskTest`, `ReptilianTailTest`, `Reptilian
 - [`Content.Server/_WG/RaceReptilian/WGColdBloodedSystem.cs`](WGColdBloodedSystem.cs)
 - [`Content.Server/_WG/RaceReptilian/WGDropTailComponent.cs`](WGDropTailComponent.cs)
 - [`Content.Server/_WG/RaceReptilian/WGDropTailSystem.cs`](WGDropTailSystem.cs)
+- [`Content.Server/_WG/RaceReptilian/WGFootThumpSystem.cs`](WGFootThumpSystem.cs)
 - [`Content.Server/_WG/RaceReptilian/WGHungSkinSystem.cs`](WGHungSkinSystem.cs)
 - [`Content.Server/_WG/RaceReptilian/WGReptilianLookSystem.cs`](WGReptilianLookSystem.cs)
 - [`Content.Server/_WG/RaceReptilian/WGReptilianReadySystem.cs`](WGReptilianReadySystem.cs)
@@ -76,6 +77,7 @@ Tests: `ReptilianColdTest`, `ReptilianBaskTest`, `ReptilianTailTest`, `Reptilian
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/RaceReptilian/FootThumpTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceReptilian/FootThumpTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceReptilian/ReptilianBaskTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceReptilian/ReptilianBaskTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceReptilian/ReptilianColdTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceReptilian/ReptilianColdTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceReptilian/ReptilianShedTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceReptilian/ReptilianShedTest.cs)
@@ -87,6 +89,7 @@ Tests: `ReptilianColdTest`, `ReptilianBaskTest`, `ReptilianTailTest`, `Reptilian
 
 - [`Resources/Prototypes/_WG/RaceReptilian/actions.yml`](../../../Resources/Prototypes/_WG/RaceReptilian/actions.yml)
 - [`Resources/Prototypes/_WG/RaceReptilian/body.yml`](../../../Resources/Prototypes/_WG/RaceReptilian/body.yml)
+- [`Resources/Prototypes/_WG/RaceReptilian/emotes.yml`](../../../Resources/Prototypes/_WG/RaceReptilian/emotes.yml)
 - [`Resources/Prototypes/_WG/RaceReptilian/items.yml`](../../../Resources/Prototypes/_WG/RaceReptilian/items.yml)
 
 ### Localization
