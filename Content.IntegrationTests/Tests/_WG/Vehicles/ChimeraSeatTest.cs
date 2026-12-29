@@ -28,6 +28,7 @@ public sealed class ChimeraSeatTest
 
         await server.WaitAssertion(() =>
         {
+            server.CfgMan.SetCVar(WGVehicleSeatCVars.RefuseChimeras, true);
             var factory = entMan.ComponentFactory;
             var seats = new List<string>();
             foreach (var proto in server.ProtoMan.EnumeratePrototypes<EntityPrototype>())
@@ -81,6 +82,7 @@ public sealed class ChimeraSeatTest
         EntityUid chimera = default, seat = default;
         await server.WaitPost(() =>
         {
+            server.CfgMan.SetCVar(WGVehicleSeatCVars.RefuseChimeras, true);
             chimera = server.EntMan.SpawnAttachedTo(Chimera, map.GridCoords);
             seat = server.EntMan.SpawnAttachedTo("RMCSeatTankGunner", map.GridCoords);
             server.PlayerMan.SetAttachedEntity(pair.Player!, chimera);
@@ -98,6 +100,49 @@ public sealed class ChimeraSeatTest
             var labels = client.System<PopupSystem>().WorldLabels.Select(label => label.Text).ToList();
             Assert.That(labels, Does.Contain(client.Resolve<ILocalizationManager>().GetString("wg-vehicle-seat-chimera")));
             Assert.That(labels, Does.Not.Contain("wg-vehicle-seat-chimera"), "The message has no text.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>With the server setting off a chimera takes any crew seat, and its client expects that.</summary>
+    [Test]
+    public async Task ChimeraSitsWhenTheSettingIsOff()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, DummyTicker = false });
+        var server = pair.Server;
+        var client = pair.Client;
+        var map = await pair.CreateTestMap();
+
+        Assert.That(WGVehicleSeatCVars.RefuseChimeras.DefaultValue, Is.True, "Chimeras are allowed by default.");
+
+        EntityUid chimera = default, seat = default;
+        await server.WaitAssertion(() =>
+        {
+            server.CfgMan.SetCVar(WGVehicleSeatCVars.RefuseChimeras, false);
+            var buckle = server.System<SharedBuckleSystem>();
+            chimera = server.EntMan.SpawnAttachedTo(Chimera, map.GridCoords);
+            using (Assert.EnterMultipleScope())
+            {
+                foreach (var id in new[] { "RMCSeatTankDriver", "RMCSeatTankGunner", "RMCSeatArmoredPortGunOperator" })
+                {
+                    var crewSeat = server.EntMan.SpawnAttachedTo(id, map.GridCoords);
+                    Assert.That(buckle.TryBuckle(chimera, chimera, crewSeat), Is.True, $"{id}: a chimera was refused.");
+                    buckle.TryUnbuckle(chimera, chimera);
+                    server.EntMan.DeleteEntity(crewSeat);
+                }
+            }
+
+            seat = server.EntMan.SpawnAttachedTo("RMCSeatTankGunner", map.GridCoords);
+            server.PlayerMan.SetAttachedEntity(pair.Player!, chimera);
+        });
+        await pair.RunTicksSync(20);
+
+        await client.WaitAssertion(() =>
+        {
+            var user = client.EntMan.GetEntity(server.EntMan.GetNetEntity(chimera));
+            var target = client.EntMan.GetEntity(server.EntMan.GetNetEntity(seat));
+            Assert.That(client.System<SharedBuckleSystem>().TryBuckle(user, user, target), Is.True, "The client still refused the chimera.");
         });
 
         await pair.CleanReturnAsync();

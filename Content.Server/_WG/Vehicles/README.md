@@ -41,7 +41,7 @@ Driving off the edge of a deck where a z-level lies below drops the vehicle one 
 and everyone inside; with nothing below, it stops at the edge (`Docs/_WG/Vehicles/falling.md`).
 
 A chimera (the `Chimera` tag) is refused every driver, weapons and port gun seat with a message, and can still ride as a
-passenger (`WGChimeraSeatSystem`).
+passenger (`WGChimeraSeatSystem`). Set `wg.vehicle_refuse_chimeras`, true by default, to false to let chimeras take them.
 
 Admins spawn a vehicle by its prototype id. The roster is 50 vehicles (21 from RMC, 17 CMU civilian, 4 CMU military and 8
 armed variants) and the Bison:
