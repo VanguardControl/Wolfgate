@@ -4,6 +4,9 @@ What Dionae can do that other races can't. Each part is a component on `MobDiona
 them too. `WGDionaBodySystem` holds what they share: whether the body is free to act, and whether it stands in bright light,
 which is the light that makes sap come back faster.
 
+A nymph that leaves a Diona by any of these ways has the colour of its skin (`WGNymphColourComponent`, set by `WGDionaBodySystem.Colour`), as
+it was at that moment. The nymph's picture is drawn in the default skin, so that is what the client divides by. A wild nymph stays brown.
+
 ## The council
 
 A Diona opens a seat for its stomach and one for its lungs, and ghosts take them from the ghost role list (`WGCouncilSystem`).
