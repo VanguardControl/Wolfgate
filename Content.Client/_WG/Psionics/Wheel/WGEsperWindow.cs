@@ -349,7 +349,7 @@ public sealed partial class WGEsperWindow : DefaultWindow
                 button.Pressed = true;
             button.Text = Loc.GetString("wg-plot-filter", ("name", Loc.GetString(key)), ("count", _plot.Count(band)));
             if (button.Pressed)
-                button.Label.FontColorOverride = Deck.Ink;
+                button.Label.FontColorOverride = Deck.Digital ? Deck.Accent : Deck.Ink;
             else if (band != WGFieldBand.All)
                 button.Label.FontColorOverride = WGPsionicLookSystem.Tint(band == (WGFieldBand.Damage | WGFieldBand.Critical) ? WGFieldBand.Critical : band);
             else
@@ -432,7 +432,7 @@ public sealed partial class WGEsperWindow : DefaultWindow
             {
                 var start = new Vector2(i*cell,0);
                 var size = new Vector2(Math.Max(1,cell-2), PixelSize.Y);
-                handle.DrawRect(UIBox2.FromDimensions(start,size), Color.FromHex("#48443D"));
+                handle.DrawRect(UIBox2.FromDimensions(start,size), Deck.Skin.Edge);
                 if (i >= end)
                     continue;
                 size.X *= Math.Min(1,end-i);
