@@ -175,7 +175,7 @@ public sealed class WGGridLoadTest
                 return new List<Thing>();
             }
 
-            var direct = Start((id, _) => Assert.That(server.System<MapLoaderSystem>().TryLoadGrid(id, Hull, out _, offset: new Vector2(100f, 0f)), Is.True),
+            var direct = Start((id, unused) => Assert.That(server.System<MapLoaderSystem>().TryLoadGrid(id, Hull, out _, offset: new Vector2(100f, 0f)), Is.True),
                 out var directMap);
             var waited = Start((_, sector) =>
             {

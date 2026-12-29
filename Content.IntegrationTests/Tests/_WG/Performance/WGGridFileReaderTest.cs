@@ -142,7 +142,7 @@ public sealed class WGGridFileReaderTest
             Assert.That(loader.TryLoadGrid(id, Hull, out var grid, offset: new System.Numerics.Vector2(30f, 20f)), Is.True);
             aboard = entMan.GetComponent<TransformComponent>(grid!.Value.Owner).ChildCount;
             Assert.That(loader.TrySaveMap(id, path), Is.True);
-            entMan.SpawnEntity("Crowbar", new Robust.Shared.Map.MapCoordinates(500f, 500f, id));
+            entMan.Spawn("Crowbar", new Robust.Shared.Map.MapCoordinates(500f, 500f, id));
             Assert.That(loader.TrySaveMap(id, littered), Is.True);
             entMan.DeleteEntity(map);
         });
