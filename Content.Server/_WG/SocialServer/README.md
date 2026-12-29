@@ -97,6 +97,7 @@ can buy goods but not sell them. Change the script, not the map, and run it on C
 
 ## Non-modular edits
 
+- [`.github/mapchecker/whitelist.yml`](../../../.github/mapchecker/whitelist.yml): a hub's screens need the entertainment camera router, as Frontier's do
 - [`Content.Client/Cargo/UI/CargoConsoleMenu.xaml.cs`](../../../Content.Client/Cargo/UI/CargoConsoleMenu.xaml.cs)
   - goods the social server doesn't sell
   - leaves those goods off the list
