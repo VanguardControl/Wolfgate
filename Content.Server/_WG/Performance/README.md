@@ -496,7 +496,11 @@ what they are.
   enters play and its mode kept in the grid's `WGAtmosFixTilesComponent`, which the command reads as well and which a
   piece that breaks off or is put back takes along. Maps being edited keep theirs.
 - Planet edges, 18,000: a rim of rock tiles in place of one wall entity a tile (see the Planets README).
-- World chunks, 39,800: an unloaded chunk with no rocks left goes after 30 seconds, not 10 minutes.
+- World chunks, 39,800: an unloaded chunk with no rocks left goes after 30 seconds, not 10 minutes. Since 29 December a
+  loaded chunk that laid out no rocks is data as well (`WorldControllerSystem.WGEmptyChunks`, `wg.worldgen.empty_chunks_as_data`,
+  on): its entity is made, asked for its rocks and deleted, and the controller remembers who loads it. It gets an entity
+  again, still loaded, when a rock has to belong to it (`GetOrCreateChunk`). Ask whether a chunk is loaded with
+  `WGTryGetLoaders`, which makes nothing: `controller.Chunks` holds only the chunks that have entities.
 - Corruption (`WGCorruptionSystem.Park`): a tile that a ward, scorched ground, a full hull or its Monolith's limit stops
   leaves the spreader and tries again every 10 s. Each of them was looked at every second. A dying tile leaves it for good.
 - Walked less often, each with the time since its last walk: generators every fifth tick, the damage buzz every fifth,
@@ -591,6 +595,7 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
 - [`Content.Server/_WG/Performance/BluespaceErrorRule.WGLoadGrids.cs`](BluespaceErrorRule.WGLoadGrids.cs)
 - [`Content.Server/_WG/Performance/CEZLevelsSystem.WGGroundSample.cs`](CEZLevelsSystem.WGGroundSample.cs)
 - [`Content.Server/_WG/Performance/CrewManifestSystem.WGTickCache.cs`](CrewManifestSystem.WGTickCache.cs)
+- [`Content.Server/_WG/Performance/DebrisFeaturePlacerSystem.WGEmptyChunks.cs`](DebrisFeaturePlacerSystem.WGEmptyChunks.cs)
 - [`Content.Server/_WG/Performance/DockingSystem.WGPlacement.cs`](DockingSystem.WGPlacement.cs)
 - [`Content.Server/_WG/Performance/DrainSystem.WGPuddleMap.cs`](DrainSystem.WGPuddleMap.cs)
 - [`Content.Server/_WG/Performance/EntityRadiusHeaterSystem.WGSpread.cs`](EntityRadiusHeaterSystem.WGSpread.cs)
@@ -659,6 +664,7 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
 - [`Content.Server/_WG/Performance/WGQuietLogSystem.cs`](WGQuietLogSystem.cs)
 - [`Content.Server/_WG/Performance/WGRequestCap.cs`](WGRequestCap.cs)
 - [`Content.Server/_WG/Performance/WGSerializerWarmupSystem.cs`](WGSerializerWarmupSystem.cs)
+- [`Content.Server/_WG/Performance/WorldControllerSystem.WGEmptyChunks.cs`](WorldControllerSystem.WGEmptyChunks.cs)
 - [`Content.Server/_WG/Performance/WorldControllerSystem.WGFreeChunks.cs`](WorldControllerSystem.WGFreeChunks.cs)
 - [`Content.Server/_WG/Performance/WorldControllerSystem.WGIdleHelms.cs`](WorldControllerSystem.WGIdleHelms.cs)
 - [`Content.Server/_WG/Performance/WorldControllerSystem.WGLoadSpread.cs`](WorldControllerSystem.WGLoadSpread.cs)
@@ -733,6 +739,7 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGChunkLoadSpreadTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGChunkLoadSpreadTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGCrewManifestBuildTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGCrewManifestBuildTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGDeletedRefStateTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGDeletedRefStateTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Performance/WGEmptyChunkTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGEmptyChunkTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGFarItemSleepTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGFarItemSleepTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGGravityRefreshTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGGravityRefreshTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGGridDeleteWatchTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGGridDeleteWatchTest.cs)
@@ -1309,11 +1316,13 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
 - [`Content.Server/Worldgen/Systems/LocalityLoaderSystem.cs`](../../Worldgen/Systems/LocalityLoaderSystem.cs)
   - each loader checks twice a second on its own tick; a player can't outrun that
   - see above
+  - looked up, where it used to make each chunk round the debris, which nothing freed
   - restrictions come from a per-tick index, and the player scans run only if the grid holds one
 - [`Content.Server/Worldgen/Systems/WorldControllerSystem.cs`](../../Worldgen/Systems/WorldControllerSystem.cs)
   - chunk unload grace
   - idle helms load nothing
   - unloaded chunks are deleted after a while
+  - loaded chunks with nothing in them are data
   - drop a deleted chunk's unload grace timer
   - no longer a candidate for freeing
   - freed once it has been unloaded long enough
@@ -1323,11 +1332,14 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
   - parked, empty helms don't load worldgen
   - the next part, run by WGContinueSweep a tick later
   - wait out the unload grace, so passing ships don't unload and respawn debris
+  - forget empty chunks past the unload grace
   - delete chunks unloaded long ago
   - loaded-chunk counter
   - the map can be deleted between the sweep's parts
+  - loaded already, and with nothing in it
   - new chunks load over the next few ticks
   - the nearest ones load now
+  - an empty chunk kept as data gets its entity back, still loaded
 - [`Content.Shared/_CE/ZLevels/Core/Components/CEZPhysicsComponent.cs`](../../../Content.Shared/_CE/ZLevels/Core/Components/CEZPhysicsComponent.cs): raises AfterAutoHandleState so the client notes a height from the server
 - [`Content.Shared/_CE/ZLevels/Core/EntitySystems/CESharedZLevelsSystem.Activation.cs`](../../../Content.Shared/_CE/ZLevels/Core/EntitySystems/CESharedZLevelsSystem.Activation.cs)
   - a deleted entity leaves the sprite passes
