@@ -2,7 +2,7 @@
 
 Anvilhold Drydock, whose docks take visiting ships though it can't be piloted (`WGVisitorDocks`), is a POI station
 (`WGDrydock`, `Resources/Maps/_WG/Drydock/drydock.yml`) that repairs and refits
-ships parked in its five berths: North, South, Small North, Small South and the EVA dock's. A pilot either pulls up to a berth console or hails the
+ships parked in its five berths: North, South, Small North, Small South and West, by the EVA dock. A pilot either pulls up to a berth console or hails the
 dockmaster from their helm (Hailing module) and books a berth. A ship sold with a mobile drydock console also works as one, paying in
 materials instead of credits. A `WGDrydockRepairVoucher` on the payer, in hand, a worn slot, a wallet held or worn, or a cyborg's put-away gripper module, pays for one whole
 repair at a console that takes credits; it is used up when the work starts and handed back if the job aborts
@@ -187,7 +187,9 @@ also name the ship the window showed, and are refused for another one. A custome
 
 It costs exactly what the lines cost one after another, in credits or materials. Each machine or wall is one work item with
 its refits as `Steps`, so a solid wall goes straight to durasteel when all three plating lines are picked, and pays each
-step. The job takes at most `maxFitAllDuration` (5 min) at full power: cranes that fall behind do several neighbouring units
+step. The quoted time counts the cranes swinging
+out, whole turns for the last units and the power coming up (`powerRampRate`), and the job is paced to it. It takes at most
+`maxFitAllDuration` (5 min) at full power: cranes that fall behind do several neighbouring units
 at one stop. Cut short, it refunds the units it didn't reach, and the ship owns the lines it finished. Refunds of any drydock job give
 back what was paid for the undone work, a dear yard's service price included; a repair's fee stays paid.
 

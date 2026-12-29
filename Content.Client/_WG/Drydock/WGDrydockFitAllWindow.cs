@@ -22,6 +22,9 @@ public sealed class WGDrydockFitAllWindow : FancyWindow
     /// <summary>Raised with the confirmed order, which carries the price it was confirmed at.</summary>
     public event Action<string>? OnOrder;
 
+    /// <summary>Widths of the mark and price columns. They are fixed, so the rows line up whatever is in them.</summary>
+    private const float PipsWidth = 112, PriceWidth = 150;
+
     private sealed record Line(string Id, Button Toggle, WGDrydockTierPips Pips, Label Price);
 
     private readonly Func<Dictionary<string, int>, Dictionary<string, int>, List<WGDrydockReadoutRow>> _bill;
@@ -50,8 +53,8 @@ public sealed class WGDrydockFitAllWindow : FancyWindow
     {
         _bill = bill;
         Title = Loc.GetString("wg-drydock-fit-all");
-        MinSize = new Vector2(460, 420);
-        FitWindow(this, new Vector2(500, 560));
+        MinSize = new Vector2(560, 420);
+        FitWindow(this, new Vector2(560, 560));
 
         var hint = new RichTextLabel { HorizontalExpand = true, Margin = new Thickness(2, 0) };
         hint.SetMessage(Loc.GetString("wg-drydock-fit-all-pick"), Muted);
@@ -124,8 +127,8 @@ public sealed class WGDrydockFitAllWindow : FancyWindow
     {
         var id = entry.Id;
         var toggle = new Button { Text = entry.Name, ToggleMode = true, HorizontalExpand = true };
-        var pips = new WGDrydockTierPips { MaxTier = entry.MaxTier, Label = entry.Lamp, VerticalAlignment = VAlignment.Center, SetWidth = 112 };
-        var price = new Label { MinWidth = 110, Align = Robust.Client.UserInterface.Controls.Label.AlignMode.Right, VerticalAlignment = VAlignment.Center };
+        var pips = new WGDrydockTierPips { MaxTier = entry.MaxTier, Label = entry.Lamp, VerticalAlignment = VAlignment.Center, SetWidth = PipsWidth };
+        var price = new Label { SetWidth = PriceWidth, ClipText = true, Align = Robust.Client.UserInterface.Controls.Label.AlignMode.Right, VerticalAlignment = VAlignment.Center };
         toggle.OnPressed += _ =>
         {
             var pick = Pick(id);
@@ -230,7 +233,7 @@ public sealed class WGDrydockFitAllWindow : FancyWindow
                 _total.Value = Credits(_quote.Price);
         }
 
-        var denial = any ? _quote?.Denial : Loc.GetString("wg-drydock-fit-all-nothing");
+        var denial = any ? _quote?.Denial : Loc.GetString("wg-drydock-fit-all-unpicked");
         _notice.Visible = denial != null;
         _notice.SetMessage(denial ?? string.Empty, Skin.Caution);
 

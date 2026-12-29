@@ -571,13 +571,8 @@ public sealed partial class WGDrydockSystem
         if (!TryComp<MapGridComponent>(job.Ship, out var grid))
             return 0f;
 
-        var bounds = grid.LocalAABB;
-        var shipToWorld = _transform.GetWorldMatrix(job.Ship);
         var worldToShip = _transform.GetInvWorldMatrix(job.Ship);
-        var corners = new[] { bounds.BottomLeft, bounds.BottomRight, bounds.TopLeft, bounds.TopRight }
-            .Select(c => Vector2.Transform(c, shipToWorld))
-            .ToArray();
-
+        var corners = HullCorners(job.Ship, grid);
         var cranes = job.Slots.Where(s => s.Crane != null).ToList();
         var longest = 0f;
         for (var k = 0; k < cranes.Count; k++)
@@ -587,26 +582,52 @@ public sealed partial class WGDrydockSystem
             if (!TryComp<WGDrydockCraneComponent>(craneUid, out var crane))
                 continue;
 
-            // The ship's footprint in the arm frame: across the bay, along the arm.
-            var toCrane = _transform.GetInvWorldMatrix(craneUid);
-            var footprint = corners.Select(c => crane.LocalToArm(Vector2.Transform(c, toCrane))).ToArray();
-            var minAcross = footprint.Min(p => p.X);
-            var maxAcross = footprint.Max(p => p.X);
-            var minAlong = footprint.Min(p => p.Y);
-            var maxAlong = footprint.Max(p => p.Y);
+            var target = DeployTarget(craneUid, crane, k, cranes.Count, corners);
+            longest = Math.Max(longest, MoveCrane(craneUid, crane, comp, target, active: true));
 
-            var arm = Math.Clamp(maxAlong + 0.5f, crane.BerthGap + 1f, crane.MaxArm);
-            var position = Math.Clamp(minAlong + (k + 0.5f) / cranes.Count * (maxAlong - minAlong), crane.BerthGap, arm);
-            var extension = ClampBoom(craneUid, crane, position, Math.Clamp(maxAcross + 0.5f, crane.SectionLength, crane.MaxExtension));
-            var trolley = Math.Clamp((Math.Max(minAcross, 0f) + Math.Min(maxAcross, extension)) / 2f, 1f, extension);
-
-            longest = Math.Max(longest, MoveCrane(craneUid, crane, comp, new CraneTarget(arm, position, trolley, extension, 0f), active: true));
-
-            var tool = Vector2.Transform(crane.ArmToLocal(trolley, position), _transform.GetWorldMatrix(craneUid));
+            var tool = Vector2.Transform(crane.ArmToLocal(target.Trolley, target.Position), _transform.GetWorldMatrix(craneUid));
             slot.ToolPos = Vector2.Transform(tool, worldToShip);
         }
 
         return cranes.Count == 0 ? 0f : longest + DeploySettle;
+    }
+
+    /// <summary>World positions of a ship's four corners.</summary>
+    private Vector2[] HullCorners(EntityUid ship, MapGridComponent grid)
+    {
+        var bounds = grid.LocalAABB;
+        var shipToWorld = _transform.GetWorldMatrix(ship);
+        return new[] { bounds.BottomLeft, bounds.BottomRight, bounds.TopLeft, bounds.TopRight }
+            .Select(c => Vector2.Transform(c, shipToWorld))
+            .ToArray();
+    }
+
+    /// <summary>Where one of a job's cranes deploys to over a ship: its share of the ship's length, boom out across it.</summary>
+    private CraneTarget DeployTarget(EntityUid craneUid, WGDrydockCraneComponent crane, int index, int count, Vector2[] corners)
+    {
+        // The ship's footprint in the arm frame: across the bay, along the arm.
+        var toCrane = _transform.GetInvWorldMatrix(craneUid);
+        var footprint = corners.Select(c => crane.LocalToArm(Vector2.Transform(c, toCrane))).ToArray();
+        var minAcross = footprint.Min(p => p.X);
+        var maxAcross = footprint.Max(p => p.X);
+        var minAlong = footprint.Min(p => p.Y);
+        var maxAlong = footprint.Max(p => p.Y);
+
+        var arm = Math.Clamp(maxAlong + 0.5f, crane.BerthGap + 1f, crane.MaxArm);
+        var position = Math.Clamp(minAlong + (index + 0.5f) / count * (maxAlong - minAlong), crane.BerthGap, arm);
+        var extension = ClampBoom(craneUid, crane, position, Math.Clamp(maxAcross + 0.5f, crane.SectionLength, crane.MaxExtension));
+        var trolley = Math.Clamp((Math.Max(minAcross, 0f) + Math.Min(maxAcross, extension)) / 2f, 1f, extension);
+        return new CraneTarget(arm, position, trolley, extension, 0f);
+    }
+
+    /// <summary>Seconds a crane needs to a target at full power: the arm first, then the head, paced by its slowest axis.</summary>
+    private static float MoveTime(WGDrydockCraneComponent crane, CraneTarget target)
+    {
+        var armTime = Math.Abs(target.Arm - crane.Arm) / crane.ArmSpeed;
+        var headTime = Math.Max(
+            Math.Max(Math.Abs(target.Position - crane.Position) / crane.Speed, Math.Abs(target.Trolley - crane.TrolleyPosition) / crane.TrolleySpeed),
+            Math.Max(Math.Abs(target.Extension - ClampExtension(crane, crane.Extension)) / crane.ExtendSpeed, Math.Abs(target.Angle - crane.Angle) / crane.SlewSpeed));
+        return (armTime + headTime) / Math.Max(0.01f, crane.SpeedMultiplier);
     }
 
     /// <summary>Whether a crane's envelope, with the reach tolerance, covers a ship-local point. A missing crane reaches everything.</summary>
@@ -704,11 +725,7 @@ public sealed partial class WGDrydockSystem
     /// </summary>
     private float MoveCrane(EntityUid uid, WGDrydockCraneComponent crane, WGDrydockConsoleComponent comp, CraneTarget target, bool active, bool correction = false)
     {
-        var armTime = Math.Abs(target.Arm - crane.Arm) / crane.ArmSpeed;
-        var headTime = Math.Max(
-            Math.Max(Math.Abs(target.Position - crane.Position) / crane.Speed, Math.Abs(target.Trolley - crane.TrolleyPosition) / crane.TrolleySpeed),
-            Math.Max(Math.Abs(target.Extension - ClampExtension(crane, crane.Extension)) / crane.ExtendSpeed, Math.Abs(target.Angle - crane.Angle) / crane.SlewSpeed));
-        var time = (armTime + headTime) / Math.Max(0.01f, crane.SpeedMultiplier);
+        var time = MoveTime(crane, target);
 
         // Hydraulics at the arm root whenever the crane gets going; aim corrections only when they are slow.
         if (time > (correction ? 0.5f : 0.25f))

@@ -69,7 +69,9 @@ and out of savings at an ATM, and pays interest on them each round.
 
 ## Non-modular edits
 
-- [`Content.Client/_NF/Bank/BUI/BankATMMenuBoundUserInterface.cs`](../../../Content.Client/_NF/Bank/BUI/BankATMMenuBoundUserInterface.cs): bank and savings transfers
+- [`Content.Client/_NF/Bank/BUI/BankATMMenuBoundUserInterface.cs`](../../../Content.Client/_NF/Bank/BUI/BankATMMenuBoundUserInterface.cs)
+  - bank and savings transfers
+  - a refused transfer is explained in the window, which would cover a popup
 - [`Content.Client/_NF/Bank/UI/BankATMMenu.xaml`](../../../Content.Client/_NF/Bank/UI/BankATMMenu.xaml): move money between the bank and savings
 - [`Content.Client/_NF/Bank/UI/BankATMMenu.xaml.cs`](../../../Content.Client/_NF/Bank/UI/BankATMMenu.xaml.cs)
   - the savings transfer row

@@ -1,6 +1,7 @@
 #nullable enable
 using System.Collections.Generic;
 using System.Reflection;
+using Content.Client._NF.Bank.UI;
 using Content.IntegrationTests.Pair;
 using Content.Server._Mono.MonoCoins;
 using Content.Server._NF.Bank;
@@ -213,6 +214,29 @@ public sealed class WGSavingsTest
             Assert.That(state!.Savings, Is.EqualTo(7_000_000), "Only what can be spent should be shown.");
             Assert.That(state.WGSavingsHeld, Is.EqualTo(hold));
             coins.ReleaseSavings(bench.User, paid: false);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The ATM's window says why a transfer was refused, grows to fit it, and is as before once one goes through.</summary>
+    [Test]
+    public async Task TheAtmExplainsARefusal()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        await pair.Client.WaitAssertion(() =>
+        {
+            var menu = new BankATMMenu();
+            var size = menu.MinSize;
+            menu.SetSavingsRefusal("Too much");
+            menu.SetSavingsRefusal("Still too much");
+            Assert.That(menu.SavingsRefusal.Visible, Is.True);
+            Assert.That(menu.SavingsRefusal.GetMessage(), Is.EqualTo("Still too much"));
+            Assert.That(menu.MinSize.Y, Is.GreaterThan(size.Y));
+
+            menu.SetSavingsRefusal(null);
+            Assert.That(menu.SavingsRefusal.Visible, Is.False);
+            Assert.That(menu.MinSize, Is.EqualTo(size));
         });
 
         await pair.CleanReturnAsync();

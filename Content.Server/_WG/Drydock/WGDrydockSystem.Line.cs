@@ -71,6 +71,12 @@ public sealed partial class WGDrydockSystem
                && (_transform.GetWorldPosition(op) - _transform.GetWorldPosition(ship)).Length() <= _cfg.GetCVar(DrydockCVars.LineRange);
     }
 
+    /// <summary>Whether a ship is in an operator's line.</summary>
+    private bool InLine(EntityUid op, EntityUid ship)
+    {
+        return TryComp<WGDrydockLineComponent>(op, out var line) && line.Waiting.Exists(waiter => waiter.Ship == ship);
+    }
+
     /// <summary>Takes a ship out of every line.</summary>
     private void LeaveLine(EntityUid ship)
     {

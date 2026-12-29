@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Server.Power.Components;
 using Content.Shared._WG.Drydock;
 using Content.Shared._WG.ShipCommand;
 using Robust.Shared.Map.Components;
@@ -17,8 +18,14 @@ public sealed partial class WGDrydockSystem
     /// <summary>Most extra units one crane stop does when the job is behind.</summary>
     private const int MaxAlso = 64;
 
-    /// <summary>Seconds the quoted time allows for the cranes swinging out, and for each trip between units.</summary>
-    private const float QuotedDeploy = 20f, QuotedTrip = 3f;
+    /// <summary>Seconds the quoted time allows for a trip between units, and at the end for trips that ran longer.</summary>
+    private const float QuotedTrip = 3f, QuotedSlack = 5f;
+
+    /// <summary>
+    /// Share of the time the yard's power takes to come up that a job loses to it. Power rises evenly, which costs half,
+    /// and a crane stands still below its stall ratio, which costs a little more.
+    /// </summary>
+    private const float RampLoss = 0.55f;
 
     /// <summary>Time between two quotes for one customer.</summary>
     private static readonly TimeSpan QuoteInterval = TimeSpan.FromSeconds(0.5);
@@ -127,7 +134,7 @@ public sealed partial class WGDrydockSystem
         }
 
         var cranes = WorkingCranes(console, comp);
-        quote.Seconds = FitAllSeconds(comp, cranes, items.Count);
+        quote.Seconds = FitAllSeconds(comp, target, cranes, items.Count);
         quote.Lines = LinePrices(console, items);
         if (!booked && TryComp<WGDrydockMaterialPaymentComponent>(console, out var pay))
         {
@@ -277,14 +284,57 @@ public sealed partial class WGDrydockSystem
         return costs.ToDictionary(cost => cost.Key, cost => YardPrice(console, cost.Value));
     }
 
-    /// <summary>Most seconds a fit-everything job on this many units should take with the power its cranes have.</summary>
-    private int FitAllSeconds(WGDrydockConsoleComponent comp, List<EntityUid> cranes, int units)
+    /// <summary>
+    /// Most seconds a fit-everything job on this many units takes. The cranes' power only comes up to their working draw
+    /// once they start, so the work that costs is on top.
+    /// </summary>
+    private int FitAllSeconds(WGDrydockConsoleComponent comp, EntityUid ship, List<EntityUid> cranes, int units)
     {
         var ready = ReadyCranes(cranes);
-        var speed = ready.Count == 0 ? 1f : ready.Sum(crane => Math.Max(0.01f, Comp<WGDrydockCraneComponent>(crane).SpeedMultiplier));
         var power = ready.Select(CranePower).DefaultIfEmpty(1f).Min();
-        var work = QuotedDeploy + units * (comp.UpgradeWorkTime + QuotedTrip) / speed;
-        return (int) MathF.Ceiling(Math.Min(work, comp.MaxFitAllDuration) / Math.Max(WGDrydockCraneComponent.StallRatio, power));
+        var draw = ready.Where(crane => HasComp<PowerConsumerComponent>(crane)).Sum(crane => Comp<WGDrydockCraneComponent>(crane).WorkingLoad);
+        var ramp = draw / Math.Max(1f, comp.PowerRampRate) * RampLoss;
+        var time = FitAllTime(comp, ready, units, DeployTime(ship, ready));
+        return (int) MathF.Ceiling(time / Math.Max(WGDrydockCraneComponent.StallRatio, power) + ramp);
+    }
+
+    /// <summary>
+    /// Seconds a fit-everything job gets at full power, within the console's limit. A unit is one crane's work from start to
+    /// end, so the last ones take a whole turn however few they are. Cranes that fall behind this hurry.
+    /// </summary>
+    private float FitAllTime(WGDrydockConsoleComponent comp, List<EntityUid> cranes, int units, float deploy)
+    {
+        var slowest = cranes.Select(crane => Math.Max(0.01f, Comp<WGDrydockCraneComponent>(crane).SpeedMultiplier)).DefaultIfEmpty(1f).Min();
+        var turns = MathF.Ceiling(units / (float) Math.Max(1, cranes.Count));
+        return Math.Min(comp.MaxFitAllDuration, deploy + turns * (comp.UpgradeWorkTime / slowest + QuotedTrip) + QuotedSlack);
+    }
+
+    /// <summary>The part of a fit-everything job's time its cranes are paced to, which leaves the slack for the last trips.</summary>
+    private static float FitAllPaced(float time)
+    {
+        return Math.Min(time - QuotedSlack, time * FitAllPace);
+    }
+
+    /// <summary>Seconds a job's cranes need to deploy over a ship, or to the far end of the berth for one that isn't in yet.</summary>
+    private float DeployTime(EntityUid ship, List<EntityUid> cranes)
+    {
+        if (cranes.Count == 0 || !TryComp<MapGridComponent>(ship, out var grid))
+            return 0f;
+
+        var corners = HullCorners(ship, grid);
+        var berthed = cranes.Any(crane => CompOrNull<WGDrydockCraneComponent>(crane)?.LinkedConsole is { } console
+            && TryComp<WGDrydockConsoleComponent>(console, out var consoleComp) && HasTilesInBerth(console, consoleComp, ship));
+        var longest = 0f;
+        for (var i = 0; i < cranes.Count; i++)
+        {
+            var crane = Comp<WGDrydockCraneComponent>(cranes[i]);
+            var target = berthed
+                ? DeployTarget(cranes[i], crane, i, cranes.Count, corners)
+                : new CraneTarget(crane.MaxArm, crane.MaxArm, crane.MaxExtension, crane.MaxExtension, 0f);
+            longest = Math.Max(longest, MoveTime(crane, target));
+        }
+
+        return longest + DeploySettle;
     }
 
     /// <summary>

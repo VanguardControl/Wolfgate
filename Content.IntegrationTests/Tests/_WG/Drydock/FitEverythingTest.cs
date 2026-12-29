@@ -58,6 +58,9 @@ public sealed class FitEverythingTest
         var lines = new List<WGShipRefitPrototype>();
         var balance = 0;
         var price = 0;
+        var seconds = 0;
+        var timing = server.ResolveDependency<IGameTiming>();
+        TimeSpan start = default;
         await server.WaitAssertion(() =>
         {
             var comp = em.GetComponent<WGDrydockConsoleComponent>(console);
@@ -85,6 +88,8 @@ public sealed class FitEverythingTest
             var picks = lines.Select(line => (line.ID, line.Tiers.Count)).ToList();
             var quote = drydock.QuoteFitAll(console, comp, ship, payer, WGRefitBundle.Key(picks), booked: false);
             price = quote.Price;
+            seconds = quote.Seconds;
+            start = timing.CurTime;
             Assert.Multiple(() =>
             {
                 Assert.That(quote.Denial, Is.Null);
@@ -102,11 +107,12 @@ public sealed class FitEverythingTest
             Assert.That(em.HasComponent<WGDrydockJobComponent>(console), Is.True, "The job should start.");
         });
 
-        await DrydockTest.RunUntil(pair, 400, 30, () => !em.HasComponent<WGDrydockJobComponent>(console));
+        await DrydockTest.RunUntil(pair, 2400, 5, () => !em.HasComponent<WGDrydockJobComponent>(console));
 
         await server.WaitAssertion(() =>
         {
             Assert.That(em.HasComponent<WGDrydockJobComponent>(console), Is.False, "The job should finish.");
+            Assert.That((timing.CurTime - start).TotalSeconds, Is.LessThanOrEqualTo(seconds), "The job should keep the time it was quoted at.");
             Assert.Multiple(() =>
             {
                 Assert.That(balance - em.GetComponent<BankAccountComponent>(payer).Balance, Is.EqualTo(price), "The payer should pay the quoted price.");
@@ -119,6 +125,62 @@ public sealed class FitEverythingTest
 
                 Assert.That(Count(pair, ship, "WGWallDurasteel"), Is.EqualTo(3), "Every wall should go all the way to durasteel.");
             });
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// The quoted time holds for a few units on the yard's own power, which takes a while to come up: one unit is a whole
+    /// turn for one crane, and so is a fifth one for four cranes.
+    /// </summary>
+    [TestCase(1, TestName = "TheQuotedTimeHoldsForOneWall")]
+    [TestCase(5, TestName = "TheQuotedTimeHoldsForFiveWalls")]
+    public async Task KeepsTheQuotedTime(int walls)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var drydock = server.System<WGDrydockSystem>();
+        var timing = server.ResolveDependency<IGameTiming>();
+
+        EntityUid console = default, ship = default, payer = default;
+        var cranes = new List<EntityUid>();
+        await server.WaitAssertion(() =>
+        {
+            (_, console, _) = DrydockTest.LoadDrydock(pair, map.MapId);
+            cranes = Cranes(pair, console);
+            ship = DrydockTest.CreateShip(pair, map.MapId);
+            DrydockTest.SetFloor(pair, ship, 6);
+            for (var i = 0; i < walls; i++)
+            {
+                DrydockTest.SpawnAnchored(pair, ship, "WallSolid", new Vector2i(i, 3));
+            }
+
+            payer = DrydockTest.CreatePayer(pair, map.MapId);
+        });
+        await DrydockTest.RunUntil(pair, 45, 30, () => cranes.All(crane =>
+            em.GetComponent<PowerConsumerComponent>(crane) is var consumer && consumer.ReceivedPower >= 0.95f * consumer.DrawRate));
+
+        var seconds = 0;
+        TimeSpan start = default;
+        await server.WaitAssertion(() =>
+        {
+            var comp = em.GetComponent<WGDrydockConsoleComponent>(console);
+            var order = Quoted(pair, drydock, console, ship, payer);
+            seconds = drydock.QuoteFitAll(console, comp, ship, payer, order, booked: false).Seconds;
+            start = timing.CurTime;
+            Order(pair, console, payer, order);
+            Assert.That(em.HasComponent<WGDrydockJobComponent>(console), Is.True, "The job should start.");
+        });
+        await DrydockTest.RunUntil(pair, 2000, 5, () => !em.HasComponent<WGDrydockJobComponent>(console));
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(em.HasComponent<WGDrydockJobComponent>(console), Is.False, "The job should finish.");
+            Assert.That((timing.CurTime - start).TotalSeconds, Is.LessThanOrEqualTo(seconds), "The job took longer than it was quoted at.");
+            Assert.That(Count(pair, ship, "WGWallDurasteel"), Is.EqualTo(walls));
         });
 
         await pair.CleanReturnAsync();

@@ -59,4 +59,14 @@ public sealed class BankATMMenuBoundUserInterface : BoundUserInterface
         _menu?.SetBalance(bankState.Balance, bankState.Savings);
         _menu?.SetDeposit(bankState.Deposit);
     }
+
+    // WOLFGATE(Savings) START: a refused transfer is explained in the window, which would cover a popup
+    protected override void ReceiveMessage(BoundUserInterfaceMessage message)
+    {
+        base.ReceiveMessage(message);
+
+        if (message is WGSavingsResultMessage result)
+            _menu?.SetSavingsRefusal(result.Refusal);
+    }
+    // WOLFGATE END
 }

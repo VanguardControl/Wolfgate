@@ -52,6 +52,20 @@ public sealed partial class BankATMMenu : FancyWindow
         _savingsHeld = held;
     }
 
+    /// <summary>How much taller the window is while it says why a transfer was refused.</summary>
+    private static readonly Vector2 RefusalSize = new(0, 66);
+
+    /// <summary>Shows why a transfer was refused under its buttons, or clears that with null.</summary>
+    public void SetSavingsRefusal(string? refusal)
+    {
+        // Added to the size it has, since stored chemicals make the window taller too.
+        if (SavingsRefusal.Visible != (refusal != null))
+            SetSize = MinSize += refusal != null ? RefusalSize : -RefusalSize;
+
+        SavingsRefusal.Visible = refusal != null;
+        SavingsRefusal.SetMessage(refusal ?? string.Empty, Color.FromHex("#ff7a6b"));
+    }
+
     private void InitializeSavings()
     {
         SetSize = MinSize = new Vector2(300, 550);

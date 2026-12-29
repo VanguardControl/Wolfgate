@@ -151,7 +151,8 @@ public sealed partial class WGDrydockSystem
 
                 ship.Comp.LeaveAt = ship.Comp.MoveAt = null;
                 ship.Comp.Reminded = false;
-                TellCrew(ship, slot.Berth.Grid, Loc.GetString("wg-drydock-idle-stay", ("berth", slot.Berth.Label), ("ship", Name(ship))));
+                TellCrew(ship, slot.Berth.Grid, Loc.GetString("wg-drydock-idle-stay", ("berth", slot.Berth.Label), ("ship", Name(ship))),
+                    Loc.GetString("wg-drydock-idle-stay-popup"));
             }
         }
     }
@@ -256,7 +257,8 @@ public sealed partial class WGDrydockSystem
         {
             CastOff(ship, slot.Berth.Grid);
             if (idle.MoveAt == null)
-                TellCrew(ship, slot.Berth.Grid, Loc.GetString("wg-drydock-idle-cast-off", ("ship", Name(ship))));
+                TellCrew(ship, slot.Berth.Grid, Loc.GetString("wg-drydock-idle-cast-off", ("ship", Name(ship))),
+                    Loc.GetString("wg-drydock-idle-cast-off-popup"));
             idle.MoveAt = curTime + CastOffTime;
             return true;
         }
@@ -430,8 +432,10 @@ public sealed partial class WGDrydockSystem
 
     private void Warn(BerthSlot slot, EntityUid ship, TimeSpan left)
     {
-        TellCrew(ship, slot.Berth.Grid, Loc.GetString("wg-drydock-idle-warning", ("ship", Name(ship)), ("berth", slot.Berth.Label),
-            ("seconds", (int) Math.Ceiling(left.TotalSeconds))));
+        var seconds = (int) Math.Ceiling(left.TotalSeconds);
+        TellCrew(ship, slot.Berth.Grid,
+            Loc.GetString("wg-drydock-idle-warning", ("ship", Name(ship)), ("berth", slot.Berth.Label), ("seconds", seconds)),
+            Loc.GetString("wg-drydock-idle-warning-popup", ("seconds", seconds)));
     }
 
     /// <summary>Undocks a ship from the yard. Its docking doors shut as they do for its own pilot. False if it wasn't docked.</summary>
@@ -476,7 +480,8 @@ public sealed partial class WGDrydockSystem
         var way = spot - _transform.GetWorldPosition(slot.Console);
         TellCrew(ship, yard, Loc.GetString("wg-drydock-idle-moved", ("ship", Name(ship)), ("berth", slot.Berth.Label),
             ("distance", (int) way.Length()), ("direction", ContentLocalizationManager.FormatDirection(way.GetDir()).ToLowerInvariant()),
-            ("x", (int) spot.X), ("y", (int) spot.Y)));
+            ("x", (int) spot.X), ("y", (int) spot.Y)),
+            Loc.GetString("wg-drydock-idle-moved-popup"));
         _adminLog.Add(LogType.Action, LogImpact.Medium,
             $"The drydock moved idle ship {ToPrettyString(ship)} out of berth {slot.Berth.Label} at {ToPrettyString(slot.Console)} for another ship");
         return true;
@@ -518,8 +523,11 @@ public sealed partial class WGDrydockSystem
                && (_shipAccess.TryGetEntry(access, key, out _) || access.CrewKeys.Contains(key));
     }
 
-    /// <summary>Tells everybody aboard a ship, its owner wherever they are, and its crew on the yard, in chat and at their cursor.</summary>
-    private void TellCrew(EntityUid ship, EntityUid yard, string message)
+    /// <summary>
+    /// Tells everybody aboard a ship, its owner wherever they are, and its crew on the yard: in full in chat, and in a few
+    /// words at their cursor, where a long line runs off the screen.
+    /// </summary>
+    private void TellCrew(EntityUid ship, EntityUid yard, string message, string brief)
     {
         foreach (var session in _player.Sessions)
         {
@@ -531,7 +539,7 @@ public sealed partial class WGDrydockSystem
                 continue;
 
             _chat.DispatchServerMessage(session, message);
-            _popup.PopupCursor(message, body, PopupType.LargeCaution);
+            _popup.PopupCursor(brief, body, PopupType.LargeCaution);
         }
     }
 

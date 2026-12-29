@@ -87,8 +87,9 @@ public sealed partial class WGDrydockSystem
             if (TryFindBooking(caller, out var held) && TryComp<WGDrydockBookingComponent>(held, out var unused) && unused.FromLine)
                 BarFromLine(uid, unused.PayerUser);
 
+            var waited = InLine(uid, caller);
             CancelBookings(caller);
-            Tell(args.Actor, helm, Loc.GetString("drydock-booking-cancelled"));
+            Tell(args.Actor, helm, Loc.GetString(waited ? "wg-drydock-line-left" : "drydock-booking-cancelled"));
         }
 
         SendOperatorState(uid, ship, helm, args.Actor);

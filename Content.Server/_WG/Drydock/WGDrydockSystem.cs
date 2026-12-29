@@ -1266,7 +1266,10 @@ public sealed partial class WGDrydockSystem : EntitySystem
             _ => comp.MaxDuration,
         };
         job.WorkStarts = curTime + TimeSpan.FromSeconds(deploy);
-        job.Deadline = curTime + TimeSpan.FromSeconds(maxDuration);
+        // Fitting everything is held to the time it was quoted at.
+        job.Deadline = curTime + TimeSpan.FromSeconds(job.FitAll
+            ? FitAllPaced(FitAllTime(comp, JobCranes(job), items.Count, deploy))
+            : maxDuration);
         QueueItems(comp, job, items, maxDuration - deploy);
         foreach (var item in items.Concat(items.SelectMany(whole => whole.Steps ?? new List<WGDrydockWorkItem>())))
         {
