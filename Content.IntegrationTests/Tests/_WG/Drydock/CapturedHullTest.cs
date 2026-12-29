@@ -16,7 +16,6 @@ using Content.Server._WG.Shipyard;
 using Content.Server._WG.Traders;
 using Content.Server.Cargo.Systems;
 using Content.Server.Shuttles.Components;
-using Content.Server.Shuttles.Components;
 using Content.Shared._Mono.Ships.Components;
 using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._WG.BankLedger;
@@ -25,6 +24,7 @@ using Content.Shared._WG.RoundAllowance;
 using Robust.Server.Physics;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
+using Robust.Shared.Maths;
 
 namespace Content.IntegrationTests.Tests._WG.Drydock;
 

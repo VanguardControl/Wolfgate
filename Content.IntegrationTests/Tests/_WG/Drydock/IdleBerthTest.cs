@@ -632,7 +632,7 @@ public sealed class IdleBerthTest
         public EntityUid Person(EntityCoordinates at)
         {
             var server = _pair.Server;
-            var person = Em.SpawnEntity("MobHuman", at);
+            var person = Em.SpawnAttachedTo("MobHuman", at);
             var minds = server.System<SharedMindSystem>();
             minds.TransferTo(minds.CreateMind(null).Owner, person);
             server.System<SharedGodmodeSystem>().EnableGodmode(person);
@@ -648,7 +648,7 @@ public sealed class IdleBerthTest
             var body = EntityUid.Invalid;
             await server.WaitAssertion(() =>
             {
-                body = Em.SpawnEntity("MobHuman", new MapCoordinates(0, 0, MapId));
+                body = Em.Spawn("MobHuman", new MapCoordinates(0, 0, MapId));
                 var minds = server.System<SharedMindSystem>();
                 minds.TransferTo(minds.CreateMind(session.UserId).Owner, body);
                 Em.EnsureComponent<BankAccountComponent>(body);
