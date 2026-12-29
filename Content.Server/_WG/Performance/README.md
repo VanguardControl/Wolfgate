@@ -315,9 +315,11 @@ client messages, and 23 were whole-process freezes with no readings at all. Thes
   them again.
 - `WGGridLoadSystem` loads a grid file over several ticks: parsed on a worker, then built, started and map-initialised on
   a paused map of its own, all loads together within `wg.perf.grid_load_budget_ms` (4) a tick. Bought ships go first;
-  encounter ships, bluespace grids and operations in space use it too. The engine's `BeginLoadGrid` and `StepLoad` do the
+  encounter ships, bluespace grids, operations in space and the Coda's sites use it too. With `wholeMap` it takes the one
+  grid out of a whole map's file, as the Echo needs of Central's. The engine's `BeginLoadGrid` and `StepLoad` do the
   building. The hull is map-initialised paused, as in a one-call load, so `MapInitEvent` handlers that look for other
   things on their grid need `AllEntityQuery` (`AutoLinkSystem` does now). Code that uses `AllEntityQuery` can meet entities of a half-built grid; `EntityQueryEnumerator` skips them.
+  A grid given up while it is being built is built to the end and then deleted, since systems trip over half of one.
 - `SharedStorageSystem.WGFreeSpot` marks a storage's stored items on a map of its grid once per search for a free spot.
   Pickup magnets stop at `wg.perf.magnet_budget_ms` (4) a tick and go on 3 ticks later.
 - A dungeon job places a room an entity at a time within its slice, and logs any step of 15 ms or more with the line it

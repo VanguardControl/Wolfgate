@@ -27,10 +27,16 @@ public sealed partial class WGGridLoadSystem : EntitySystem
     [Dependency] private SharedTransformSystem _transform = default!;
 
     private readonly List<WGGridLoad> _loads = new();
+
+    /// <summary>
+    /// Grids given up while they were being built. Half of one can't be deleted cleanly, since what has started refers
+    /// to what hasn't, so each is built to the end first.
+    /// </summary>
+    private readonly List<StagedGridLoad> _leftovers = new();
     private float _budgetMs;
 
-    /// <summary>Loads not finished yet, for tests.</summary>
-    public int Pending => _loads.Count;
+    /// <summary>Loads not finished yet and those given up but not gone yet, for tests.</summary>
+    public int Pending => _loads.Count + _leftovers.Count;
 
     public override void Initialize()
     {
@@ -45,15 +51,22 @@ public sealed partial class WGGridLoadSystem : EntitySystem
         {
             Abort(load);
         }
+
+        // Everything goes in this tick.
+        while (_leftovers.Count > 0)
+        {
+            StepLeftover(TimeSpan.MaxValue);
+        }
     }
 
     /// <summary>
     /// Starts loading a grid file. <paramref name="components"/> are added to the grid before it is map-initialised. An
-    /// urgent load, one a player waits for, goes ahead of the others.
+    /// urgent load, one a player waits for, goes ahead of the others. <paramref name="wholeMap"/> is for a file that
+    /// holds a map with one grid on it, of which only the grid is loaded.
     /// </summary>
-    public WGGridLoad Begin(ResPath path, ComponentRegistry? components = null, bool urgent = false)
+    public WGGridLoad Begin(ResPath path, ComponentRegistry? components = null, bool urgent = false, bool wholeMap = false)
     {
-        var load = new WGGridLoad(path.ToString(), WGGridFileReader.ReadAsync(_resources, path), components, urgent);
+        var load = new WGGridLoad(path.ToString(), WGGridFileReader.ReadAsync(_resources, path, wholeMap), components, urgent);
         _loads.Add(load);
         return load;
     }
@@ -75,7 +88,10 @@ public sealed partial class WGGridLoadSystem : EntitySystem
         return true;
     }
 
-    /// <summary>Gives up a load and deletes whatever it made. A grid already placed stays.</summary>
+    /// <summary>
+    /// Gives up a load and deletes whatever it made, which for a grid still being built comes some ticks later. A grid
+    /// already placed stays.
+    /// </summary>
     public void Abort(WGGridLoad load)
     {
         _loads.Remove(load);
@@ -83,10 +99,25 @@ public sealed partial class WGGridLoadSystem : EntitySystem
             load.State = WGGridLoadState.Failed;
 
         if (load.Staged is { } staged)
-            _loader.AbortLoad(staged);
+        {
+            _leftovers.Add(staged);
+            load.Map = null;
+        }
 
         load.Uninitialised.Clear();
         RemoveMap(load);
+    }
+
+    /// <summary>Builds the first grid given up a little further, and deletes it once it is whole.</summary>
+    private void StepLeftover(TimeSpan budget)
+    {
+        var staged = _leftovers[0];
+        if (!_loader.StepLoad(staged, budget))
+            return;
+
+        _leftovers.RemoveAt(0);
+        if (!TerminatingOrDeleted(staged.Map))
+            Del(staged.Map);
     }
 
     private void RemoveMap(WGGridLoad load)
@@ -101,7 +132,7 @@ public sealed partial class WGGridLoadSystem : EntitySystem
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
-        if (_loads.Count == 0)
+        if (_loads.Count == 0 && _leftovers.Count == 0)
             return;
 
         var budget = _budgetMs > 0f ? TimeSpan.FromMilliseconds(_budgetMs) : TimeSpan.MaxValue;
@@ -116,6 +147,9 @@ public sealed partial class WGGridLoadSystem : EntitySystem
             if (_budgetMs <= 0f || Stopwatch.GetElapsedTime(start) >= budget)
                 return;
         }
+
+        if (_leftovers.Count > 0)
+            StepLeftover(budget - Stopwatch.GetElapsedTime(start));
     }
 
     /// <summary>The first load ready to go on, urgent ones before the rest; null while every file is still being read.</summary>
