@@ -1,6 +1,9 @@
 using System.Numerics;
+using Content.Server._Mono.Detection;
 using Content.Server.Shuttles.Components;
 using Content.Server.Shuttles.Systems;
+using Content.Shared.Shuttles.Components;
+using Content.Shared.Shuttles.Systems;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
@@ -43,6 +46,40 @@ public sealed class WGDockDeletionTest
             docking.Dock(host, third);
             Assert.That(third.Comp.DockedWith, Is.EqualTo(host.Owner), "The port can't be docked with again.");
             docking.Undock(host);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The ship that is left loses the flags the deleted one gave it, and no longer waits for it in a jump.</summary>
+    [Test]
+    public async Task AShipIsOnItsOwnOnceItsHostIsDeleted()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var docking = server.System<DockingSystem>();
+
+        await server.WaitAssertion(() =>
+        {
+            entMan.DeleteEntity(map.Grid);
+            var hostPort = Port(entMan, map.MapId, 0f);
+            var shipPort = Port(entMan, map.MapId, 10f);
+            var host = entMan.GetComponent<TransformComponent>(hostPort).GridUid!.Value;
+            var ship = entMan.GetComponent<TransformComponent>(shipPort).GridUid!.Value;
+            entMan.AddComponent<ApplyIFFFlagsToDockedShipsComponent>(host).Flags = IFFFlags.HideLabelAlways;
+            docking.Dock(hostPort, shipPort);
+            Assert.That(entMan.GetComponent<IFFComponent>(ship).Flags.HasFlag(IFFFlags.HideLabelAlways), "The host didn't hide the ship's label.");
+
+            // Cooling down, a state in which a plain undocking leaves the link alone.
+            var ftl = entMan.AddComponent<FTLComponent>(ship);
+            ftl.State = FTLState.Cooldown;
+            ftl.LinkedShuttle = host;
+
+            entMan.DeleteEntity(host);
+            Assert.That(entMan.GetComponent<IFFComponent>(ship).Flags.HasFlag(IFFFlags.HideLabelAlways), Is.False, "The ship kept the flags of a host that is gone.");
+            Assert.That(ftl.LinkedShuttle, Is.Null, "The ship still waits for one that is gone.");
+            entMan.RemoveComponent<FTLComponent>(ship);
         });
         await pair.CleanReturnAsync();
     }
