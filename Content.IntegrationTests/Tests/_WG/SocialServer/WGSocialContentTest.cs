@@ -208,9 +208,9 @@ public sealed class WGSocialContentTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>New Nash brings its own way in, shipyard and cryo pods, and nothing on it buys or sells goods.</summary>
+    /// <summary>New Nash brings its own way in, shipyard, cryo pods and cargo orders. Nobody can sell goods or buy guns on it.</summary>
     [Test]
-    public async Task NashIsReadyAndHasNoTrade()
+    public async Task NashIsReadyAndBuysNothing()
     {
         await using var pair = await PoolManager.GetServerClient();
         var em = pair.Server.EntMan;
@@ -223,7 +223,10 @@ public sealed class WGSocialContentTest
             foreach (var id in new[] { "SpawnPointLatejoin", "SpawnPointObserver", "ComputerShipyard", "MachineCryoSleepPod" })
                 Assert.That(CountOf<MetaDataComponent>(meta => meta.EntityPrototype?.ID == id), Is.Positive, $"New Nash has no {id}.");
 
-            Assert.That(CountOf<CargoOrderConsoleComponent>(), Is.Zero);
+            foreach (var id in new[] { "VendingMachineAmmoPOI", "LessLethalVendingMachinePOI" })
+                Assert.That(CountOf<MetaDataComponent>(meta => meta.EntityPrototype?.ID == id), Is.Zero, $"New Nash has {id}.");
+
+            Assert.That(CountOf<CargoOrderConsoleComponent>(), Is.Positive);
             Assert.That(CountOf<CargoPalletConsoleComponent>(), Is.Zero);
             Assert.That(CountOf<MarketConsoleComponent>(), Is.Zero);
             Assert.That(CountOf<GasSaleConsoleComponent>(), Is.Zero);

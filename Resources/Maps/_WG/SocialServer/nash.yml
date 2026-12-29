@@ -29549,6 +29549,43 @@ entities:
     - type: Transform
       pos: -4.5032163,7.5631084
       parent: 2
+- proto: CargoTelepad
+  entities:
+  - uid: 4193
+    components:
+    - type: Transform
+      pos: 52.5,10.5
+      parent: 2
+  - uid: 4194
+    components:
+    - type: Transform
+      pos: 54.5,10.5
+      parent: 2
+  - uid: 4195
+    components:
+    - type: Transform
+      pos: 60.5,-1.5
+      parent: 2
+  - uid: 4196
+    components:
+    - type: Transform
+      pos: 60.5,-3.5
+      parent: 2
+  - uid: 4197
+    components:
+    - type: Transform
+      pos: 46.5,-9.5
+      parent: 2
+  - uid: 4198
+    components:
+    - type: Transform
+      pos: 48.5,-9.5
+      parent: 2
+  - uid: 4199
+    components:
+    - type: Transform
+      pos: 28.5,39.5
+      parent: 2
 - proto: Carpet
   entities:
   - uid: 4200
@@ -31725,6 +31762,60 @@ entities:
     - type: Transform
       pos: 21.5,30.5
       parent: 2
+- proto: ComputerTabletopCargoOrders
+  entities:
+  - uid: 4589
+    components:
+    - type: Transform
+      pos: 47.5,-7.5
+      parent: 2
+    - type: DeviceLinkSource
+      linkedPorts:
+        4197:
+        - - OrderSender
+          - OrderReceiver
+        4198:
+        - - OrderSender
+          - OrderReceiver
+  - uid: 4590
+    components:
+    - type: Transform
+      rot: 1.5707963267948966 rad
+      pos: 58.5,-2.5
+      parent: 2
+    - type: DeviceLinkSource
+      linkedPorts:
+        4196:
+        - - OrderSender
+          - OrderReceiver
+        4195:
+        - - OrderSender
+          - OrderReceiver
+  - uid: 4591
+    components:
+    - type: Transform
+      rot: 3.141592653589793 rad
+      pos: 53.5,8.5
+      parent: 2
+    - type: DeviceLinkSource
+      linkedPorts:
+        4194:
+        - - OrderSender
+          - OrderReceiver
+        4193:
+        - - OrderSender
+          - OrderReceiver
+  - uid: 4592
+    components:
+    - type: Transform
+      rot: 3.141592653589793 rad
+      pos: 27.5,39.5
+      parent: 2
+    - type: DeviceLinkSource
+      linkedPorts:
+        4199:
+        - - OrderSender
+          - OrderReceiver
 - proto: ComputerTabletopComms
   entities:
   - uid: 4593
@@ -56144,13 +56235,6 @@ entities:
     - type: Transform
       pos: -5.3706665,13.327381
       parent: 2
-- proto: LessLethalVendingMachinePOI
-  entities:
-  - uid: 8124
-    components:
-    - type: Transform
-      pos: 8.5,-4.5
-      parent: 2
 - proto: LightReplacer
   entities:
   - uid: 8125
@@ -67518,13 +67602,6 @@ entities:
     components:
     - type: Transform
       pos: -9.5,10.5
-      parent: 2
-- proto: VendingMachineAmmoPOI
-  entities:
-  - uid: 10059
-    components:
-    - type: Transform
-      pos: 3.5,-2.5
       parent: 2
 - proto: VendingMachineAstroVendPOI
   entities:

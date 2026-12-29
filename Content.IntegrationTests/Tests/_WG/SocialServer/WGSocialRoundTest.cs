@@ -1,10 +1,12 @@
 #nullable enable
 using System.Collections.Generic;
 using System.Linq;
+using Content.Server._NF.Bank;
 using Content.Server._NF.Shipyard.Systems;
 using Content.Server._WG.Encounters.Components;
 using Content.Server._WG.SafeZones;
 using Content.Server._WG.SocialServer;
+using Content.Server.Cargo.Components;
 using Content.Server.GameTicking;
 using Content.Server.Power.Components;
 using Content.Server.RoundEnd;
@@ -12,10 +14,14 @@ using Content.Server.Station.Systems;
 using Content.Server.StationEvents.Components;
 using Content.Server.Worldgen.Components;
 using Content.Shared._Mono.Shipyard;
+using Content.Shared._NF.Bank.Components;
 using Content.Shared._NF.Shipyard;
 using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._NF.Shipyard.Prototypes;
 using Content.Shared._WG.Lattice;
+using Content.Shared.Cargo;
+using Content.Shared.Cargo.Components;
+using Content.Shared.Cargo.Events;
 using Content.Shared.CCVar;
 using Robust.Shared.Configuration;
 using Robust.Shared.ContentPack;
@@ -34,8 +40,8 @@ public sealed class WGSocialRoundTest
     private static readonly ProtoId<VesselPrototype> NotSold = "Sellsword";
 
     /// <summary>
-    /// Players arrive on the hub, its shipyard works and offers only the listed ships, the places round it are the rule's,
-    /// and nothing that sends events or enemies, or would end the shift, is there.
+    /// Players arrive on the hub, its shipyard works and offers only the listed ships, its cargo orders arrive,
+    /// the places round it are the rule's, and nothing that sends events or enemies, or would end the shift, is there.
     /// </summary>
     [Test]
     public async Task RoundIsQuiet()
@@ -145,6 +151,48 @@ public sealed class WGSocialRoundTest
                 em.EventBus.RaiseEvent(EventSource.Local, ref ev);
                 return ev.Cancelled;
             }
+        });
+
+        // One order from each console on the hub, paid by the player.
+        EntityUid station = default;
+        await server.WaitAssertion(() =>
+        {
+            var hub = em.EntityQueryEnumerator<WGSocialHubComponent>();
+            Assert.That(hub.MoveNext(out var grid, out _));
+            station = server.System<StationSystem>().GetOwningStation(grid)!.Value;
+            var orders = em.GetComponent<StationCargoOrderDatabaseComponent>(station).Orders;
+            var buyer = pair.Player!.AttachedEntity!.Value;
+            em.EnsureComponent<BankAccountComponent>(buyer);
+
+            var consoles = em.EntityQueryEnumerator<CargoOrderConsoleComponent, TransformComponent>();
+            while (consoles.MoveNext(out var console, out _, out var xform))
+            {
+                if (xform.GridUid != grid)
+                    continue;
+
+                em.EventBus.RaiseLocalEvent(console, new CargoConsoleAddOrderMessage("Buyer", "Fuel", "AtmosphericsPlasma", 1)
+                {
+                    Actor = buyer,
+                    UiKey = CargoConsoleUiKey.Orders,
+                });
+                var order = orders.Last();
+                Assert.That(server.System<BankSystem>().TryBankDeposit(buyer, order.Price, tax: false));
+                em.EventBus.RaiseLocalEvent(console, new CargoConsoleApproveOrderMessage(order.OrderId)
+                {
+                    Actor = buyer,
+                    UiKey = CargoConsoleUiKey.Orders,
+                });
+                Assert.That(order.Approved, $"{em.ToPrettyString(console)} refused the order.");
+            }
+
+            Assert.That(orders, Is.Not.Empty, "The hub has no cargo console.");
+        });
+
+        // One turn of the telepads, and a little over.
+        await pair.RunSeconds(13);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(em.GetComponent<StationCargoOrderDatabaseComponent>(station).Orders, Is.Empty, "An order never arrived.");
         });
 
         await pair.CleanReturnAsync();
