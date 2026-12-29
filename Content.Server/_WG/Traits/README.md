@@ -31,6 +31,9 @@ survives biotype changes, implants and cloning. A body that is slowed less by it
 read in `InteractionPopupSystem.Touch.cs`): a head pat for any species, or the character stepping away. Neither changes
 shoves, grabs or medical care.
 
+Paracusia plays one of four voices (`WGParacusiaVoices`) in place of its usual sounds for `rareChance` of them, one in
+twenty. Mass hallucinations don't use the voices.
+
 A trait can be closed to a species after characters were saved with it: add the species to `speciesBlacklist` and set
 `speciesLostReason`. The server lets those characters keep it, and no others (`WGClosedTraits`). The character creator
 takes it off when their player opens them, and a window gives the reason and how many points they are over the limit. A
