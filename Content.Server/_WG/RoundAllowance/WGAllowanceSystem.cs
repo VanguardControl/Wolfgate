@@ -1,10 +1,11 @@
 using System.Globalization;
 using System.Linq;
 using Content.Server._WG.RoundSetup;
+using Content.Server._WG.SectorControl.Systems;
 using Content.Server.Administration.Logs;
-using Content.Server.Afk;
 using Content.Server.Chat.Managers;
 using Content.Shared._WG.RoundAllowance;
+using Content.Shared.CCVar;
 using Content.Shared.Database;
 using Content.Shared.GameTicking;
 using Content.Shared.Ghost;
@@ -26,12 +27,12 @@ namespace Content.Server._WG.RoundAllowance;
 public sealed partial class WGAllowanceSystem : EntitySystem
 {
     [Dependency] private IAdminLogManager _adminLog = default!;
-    [Dependency] private IAfkManager _afk = default!;
     [Dependency] private IChatManager _chat = default!;
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPlayerManager _players = default!;
     [Dependency] private MobStateSystem _mobs = default!;
+    [Dependency] private WGPresenceSystem _presence = default!;
     [Dependency] private WGRoundSetupSystem _crews = default!;
 
     private static readonly TimeSpan SampleInterval = TimeSpan.FromMinutes(1);
@@ -54,6 +55,9 @@ public sealed partial class WGAllowanceSystem : EntitySystem
 
         /// <summary>Minutes each member was seen playing in the crew.</summary>
         public readonly Dictionary<NetUserId, int> Minutes = new();
+
+        /// <summary>When each member was last seen in the crew.</summary>
+        public readonly Dictionary<NetUserId, TimeSpan> Seen = new();
 
         public long Total => Members.Values.Sum();
     }
@@ -82,18 +86,35 @@ public sealed partial class WGAllowanceSystem : EntitySystem
         _told.Clear();
     }
 
-    /// <summary>Counts a minute for every crew member who is playing: alive, in the round and at the keyboard.</summary>
+    /// <summary>
+    /// Notes who is in which crew, and counts a minute for every member who is playing: alive, in the round in whatever body
+    /// they have now, and at the keyboard.
+    /// </summary>
     public void Sample()
     {
         foreach (var session in _players.Sessions)
         {
-            if (session.Status != SessionStatus.InGame || session.AttachedEntity is not { } body || HasComp<GhostComponent>(body)
-                || _mobs.IsDead(body) || _afk.IsAfk(session) || SyncCrew(session.UserId) is not { } crew
-                || _crews.CrewInRound(session.UserId).All(member => member.User != session.UserId))
-                continue;
-
-            crew.Count.Minutes[session.UserId] = crew.Count.Minutes.GetValueOrDefault(session.UserId) + 1;
+            if (SyncCrew(session.UserId) is { } crew && _presence.IsPresent(session, _cfg.GetCVar(CCVars.AfkTime))
+                && Present(session.UserId).Contains(session.UserId))
+                crew.Count.Minutes[session.UserId] = crew.Count.Minutes.GetValueOrDefault(session.UserId) + 1;
         }
+    }
+
+    /// <summary>
+    /// The members of a player's crew a lump of cash is for: connected, and alive or in crit in the round. A clone or a
+    /// cyborg is still the member it was.
+    /// </summary>
+    private HashSet<NetUserId> Present(NetUserId user)
+    {
+        var present = new HashSet<NetUserId>();
+        foreach (var (member, body) in _crews.CrewCharacters(user))
+        {
+            if (_players.TryGetSessionById(member, out var session) && session.Status == SessionStatus.InGame
+                && !HasComp<GhostComponent>(body) && !_mobs.IsDead(body))
+                present.Add(member);
+        }
+
+        return present;
     }
 
     /// <summary>Whether payments of a source count toward the allowance and are limited by it.</summary>
@@ -110,19 +131,24 @@ public sealed partial class WGAllowanceSystem : EntitySystem
     }
 
     /// <summary>
-    /// How much of an amount an account would be paid now. A <paramref name="lump"/> is paid in one piece to a crew, such as
-    /// the cash for a hull: it counts for the accounts of all its members in the round, in even parts.
+    /// How much of an amount an account would be paid now. A <paramref name="lump"/> is one sale for a whole crew, such as
+    /// the cash for a hull: it counts for the seller and every member who is present, in even parts. With
+    /// <paramref name="already"/>, the amount comes on top of that much from the same sale.
     /// </summary>
-    public int Quote(WGAllowanceSource source, NetUserId user, int amount, bool lump = false)
+    public int Quote(WGAllowanceSource source, NetUserId user, int amount, bool lump = false, int already = 0)
     {
-        return Plan(source, user, amount, lump).Paid;
+        if (already <= 0)
+            return Plan(source, user, amount, lump).Paid;
+
+        return (int) Math.Round(Plan(source, user, already + amount, lump).Exact - Plan(source, user, already, lump).Exact);
     }
 
     /// <summary>
     /// Counts an amount and returns how much of it is paid, and tells whoever gets less for the first time at a step. Call
-    /// it once the money is on its way: only a <see cref="Refund"/> takes it back.
+    /// it once the money is on its way, as nothing takes it back. A payment made bit by bit is charged that way, with
+    /// <paramref name="log"/> off, and logs its sum itself.
     /// </summary>
-    public WGAllowanceCharge Charge(WGAllowanceSource source, NetUserId user, int amount, bool lump = false)
+    public WGAllowanceCharge Charge(WGAllowanceSource source, NetUserId user, int amount, bool lump = false, bool log = true)
     {
         var charge = Plan(source, user, amount, lump);
         if (charge.Shares.Count == 0)
@@ -133,27 +159,27 @@ public sealed partial class WGAllowanceSystem : EntitySystem
             _counts[member] = _counts.GetValueOrDefault(member) + share;
         }
 
-        SyncCrew(user);
-        if (charge.Paid < charge.Amount)
+        var own = SyncCrew(user)?.Id;
+        foreach (var id in charge.Crews)
         {
-            _adminLog.Add(LogType.Action, LogImpact.Low,
-                $"Round allowance: {Username(user)} is paid {charge.Paid} of {charge.Amount} thalers for {source}, crew {charge.Crew?.ToString() ?? "none"}, {charge.Shares.Count} accounts");
-            Tell(charge);
+            // A crew the seller left has no part in what they earn otherwise, so the sale is added to what they had in it.
+            if (id != own)
+                _crewCounts[id].Members[user] = _crewCounts[id].Members.GetValueOrDefault(user) + amount;
+        }
+
+        // The shares of a lump are fractions, so a full payment can come out a hair short.
+        if (charge.Exact < charge.Amount - 0.001)
+        {
+            if (log)
+            {
+                _adminLog.Add(LogType.Action, LogImpact.Low,
+                    $"Round allowance: {Username(user)} is paid {charge.Paid} of {charge.Amount} thalers for {source}, crews [{string.Join(", ", charge.Crews)}], {charge.Shares.Count} accounts");
+            }
+
+            Tell(charge, user);
         }
 
         return charge;
-    }
-
-    /// <summary>Takes a part of a charge back, from 0 to 1, for a price that was never paid out.</summary>
-    public void Refund(WGAllowanceCharge charge, double part)
-    {
-        foreach (var (member, share) in charge.Shares)
-        {
-            var back = (long) (share * Math.Clamp(part, 0.0, 1.0));
-            _counts[member] = Math.Max(0, _counts.GetValueOrDefault(member) - back);
-            if (charge.Crew is { } id && _crewCounts.TryGetValue(id, out var crew) && crew.Members.TryGetValue(member, out var counted))
-                crew.Members[member] = Math.Max(0, counted - back);
-        }
     }
 
     /// <summary>Where a player and their crew stand, or null while nothing is limited.</summary>
@@ -178,12 +204,16 @@ public sealed partial class WGAllowanceSystem : EntitySystem
     {
         var shares = new Dictionary<NetUserId, long>();
         if (amount <= 0 || !Counts(source))
-            return new WGAllowanceCharge(amount, amount, shares, null);
+            return new WGAllowanceCharge(amount, amount, shares, new List<int>());
 
-        var crew = SyncCrew(user);
-        if (lump && crew != null)
+        var crews = new List<(int Id, CrewCount Count)>();
+        var current = SyncCrew(user);
+        if (current is { } crew)
+            crews.Add(crew);
+
+        if (lump)
         {
-            var members = _crews.CrewInRound(user).Select(member => member.User).ToHashSet();
+            var members = current == null ? new HashSet<NetUserId>() : Present(user);
             members.Add(user);
             foreach (var member in members)
             {
@@ -191,23 +221,35 @@ public sealed partial class WGAllowanceSystem : EntitySystem
             }
 
             shares[user] += amount % members.Count;
+            AddLeftCrews(user, current?.Id, crews);
         }
         else
         {
             shares[user] = amount;
         }
 
-        var curve = PlayerCurve();
-        var paid = shares.Sum(share => curve.Pay(_counts.GetValueOrDefault(share.Key), share.Value));
-        if (crew is { } counted)
-            paid = Math.Min(paid, CrewCurve(counted.Count).Pay(counted.Count.Total, amount));
+        var accounts = shares.Select(share => (_counts.GetValueOrDefault(share.Key), (double) share.Value / amount)).ToList();
+        var limits = crews.Select(entry => (entry.Count.Total, CrewCurve(entry.Count))).ToList();
+        return new WGAllowanceCharge(amount, WGAllowanceCurve.Flow(amount, PlayerCurve(), accounts, limits), shares,
+            crews.Select(entry => entry.Id).ToList());
+    }
 
-        return new WGAllowanceCharge(amount, (int) paid, shares, crew?.Id);
+    /// <summary>
+    /// Adds the crews a seller left a short while ago: a sale right after still counts for the crew it was made with.
+    /// </summary>
+    private void AddLeftCrews(NetUserId user, int? current, List<(int Id, CrewCount Count)> crews)
+    {
+        var window = TimeSpan.FromMinutes(_cfg.GetCVar(WGAllowanceCVars.LeaveMinutes));
+        foreach (var (id, crew) in _crewCounts)
+        {
+            if (id != current && crew.Seen.TryGetValue(user, out var seen) && _timing.CurTime - seen < window)
+                crews.Add((id, crew));
+        }
     }
 
     /// <summary>
     /// The crew a player is in, with the counts its members have now: a new crew starts with the sum of theirs, and whoever
-    /// joins brings what they have. Null outside a crew.
+    /// joins brings what they have. A count never falls. Null outside a crew.
     /// </summary>
     private (int Id, CrewCount Count)? SyncCrew(NetUserId user)
     {
@@ -219,8 +261,9 @@ public sealed partial class WGAllowanceSystem : EntitySystem
 
         foreach (var member in _crews.CrewMembers(user))
         {
+            crew.Seen[member] = _timing.CurTime;
             if (_counts.TryGetValue(member, out var count))
-                crew.Members[member] = count;
+                crew.Members[member] = Math.Max(count, crew.Members.GetValueOrDefault(member));
         }
 
         return (id, crew);
@@ -245,10 +288,14 @@ public sealed partial class WGAllowanceSystem : EntitySystem
         return new WGAllowanceCurve(step, _cfg.GetCVar(WGAllowanceCVars.SecondShare), _cfg.GetCVar(WGAllowanceCVars.LastShare));
     }
 
-    /// <summary>Tells everyone a reduced payment was counted for that they or their crew reached a step, once for each.</summary>
-    private void Tell(WGAllowanceCharge charge)
+    /// <summary>
+    /// Tells everyone a reduced payment was counted for that they or their crew reached a step, once for each. Of a crew the
+    /// seller left, only the seller hears.
+    /// </summary>
+    private void Tell(WGAllowanceCharge charge, NetUserId seller)
     {
         var own = PlayerCurve();
+        var current = _crews.CrewIdOf(seller);
         foreach (var member in charge.Shares.Keys)
         {
             var count = _counts.GetValueOrDefault(member);
@@ -256,13 +303,17 @@ public sealed partial class WGAllowanceSystem : EntitySystem
             if (step > 0 && _told.Add((member, null, step)))
                 Say(member, "wg-allowance-reached", own, step, count);
 
-            if (charge.Crew is not { } id || !_crewCounts.TryGetValue(id, out var crew))
-                continue;
+            foreach (var id in charge.Crews)
+            {
+                if (id != current && member != seller)
+                    continue;
 
-            var curve = CrewCurve(crew);
-            step = curve.StepAt(crew.Total);
-            if (step > 0 && _told.Add((member, id, step)))
-                Say(member, "wg-allowance-reached-crew", curve, step, crew.Total);
+                var crew = _crewCounts[id];
+                var curve = CrewCurve(crew);
+                step = curve.StepAt(crew.Total);
+                if (step > 0 && _told.Add((member, id, step)))
+                    Say(member, "wg-allowance-reached-crew", curve, step, crew.Total);
+            }
         }
     }
 

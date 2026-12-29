@@ -1,8 +1,9 @@
 # RoundAllowance
 
 How much of its biggest income an account and a crew are paid in full in a round. A payment asks `WGAllowanceSystem` how much
-of it is paid: `Quote` to show a price, `Charge` once the money is on its way, and `Refund` for a price that was counted
-but not paid out. What isn't paid goes to nobody. A company's cut is taken from what is left.
+of it is paid: `Quote` to show a price and `Charge` once the money is on its way. A chop shop charges each tile as it is
+broken, which comes to the same as charging the hull at once (`WGAllowanceCurve.Flow`). What isn't paid goes to nobody. A
+company's cut is taken from what is left.
 
 - **Account:** the first 2 million thalers pay in full, the next 2 million half, anything above a tenth
   (`wg.allowance.player_step`, `second_share`, `last_share`).
@@ -10,13 +11,18 @@ but not paid out. What isn't paid goes to nobody. A company's cut is taken from 
   million (`crew_step_per_member`, `crew_step_min`, `crew_step_max`). Active means ten minutes in the crew, alive and at the
   keyboard (`active_minutes`), so taking people in just before a sale adds nothing.
 - A payment is counted at its full price for the account and for its crew, and pays the smaller of the two results.
-- A lump (a hull, a Scion) is cash for a whole crew: it counts for the crew once and in even parts for every member who is in
-  the round.
+- A lump (a hull, its guns, a Scion, a shard) is cash for a whole crew: it counts for the crew once and in even parts for
+  the seller and every member who is connected and alive or in crit, in whatever body they have now. The dead and the
+  disconnected have no part in it and use up none of their allowance.
+- A lump sold by somebody who left a crew less than 30 minutes ago (`leave_minutes`), by choice, kick or respawn, counts for
+  that crew as well, and its limit applies.
 
-Sources and their switches, all on: `captured_hulls` (Drydock module), `scions` (Remade), `contracts` (contract and story pay),
-`bounties` (encounter rewards, kill bounties, encounter warrants, retaken sectors) and `fragments`. Not counted: wages,
-salaries, retainers, interest, refunds, deposits that come back, ordinary cargo and ship sales, planetary and shipbreaking
-warrants, and anything staff pay.
+Sources and their switches, all on: `captured_hulls` (Drydock module: hulls at a chop shop, and their guns sold as cargo or
+with a ship), `scions` (Remade: Scions and shards), `contracts` (contract and story pay), `bounties` (encounter rewards, kill
+bounties, retaken sectors, encounter, planetary and shipbreaking warrants, and the Prime's bounty) and `fragments`. Guns sold
+with a ship are counted but the ship's price isn't lowered by the allowance, only by the guns' cap. Not counted: wages,
+salaries, retainers, buy-backs, call-in favours, interest, refunds, deposits that come back, ordinary cargo and ship sales,
+lottery prizes, and anything staff pay.
 
 Nothing a player does resets a count, as it belongs to the account and stays for the round:
 

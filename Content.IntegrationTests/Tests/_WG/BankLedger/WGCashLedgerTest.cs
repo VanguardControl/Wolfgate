@@ -114,6 +114,7 @@ public sealed class WGCashLedgerTest
 
         EntityUid console = default, crane = default, ship = default, actor = default, yard = default;
         var before = 0L;
+        var entries = 0;
         await server.WaitAssertion(() =>
         {
             (console, crane, ship) = ChopShopTest.SetUpChopShop(pair, map.MapId);
@@ -121,6 +122,7 @@ public sealed class WGCashLedgerTest
             em.AddComponent<VesselComponent>(ship).VesselId = "Guppy";
             actor = em.Spawn("MobHuman", new MapCoordinates(0, 0, map.MapId));
             before = Booked(dump);
+            entries = Entries(dump);
         });
 
         await MobileDrydockTest.WaitForCranePower(pair, crane);
@@ -140,9 +142,15 @@ public sealed class WGCashLedgerTest
             var printed = ChopShopTest.ThalersOn(pair, yard, out _);
             Assert.That(printed, Is.GreaterThan(0));
             Assert.That(Booked(dump) - before, Is.EqualTo(printed));
+            Assert.That(Entries(dump) - entries, Is.EqualTo(1), "A break left more than one entry.");
         });
 
         await pair.CleanReturnAsync();
+    }
+
+    private static int Entries(WGEconomyDumpSystem dump)
+    {
+        return dump.Report().CashByKind.SingleOrDefault(kind => kind.Kind == nameof(WGBankLedgerKind.ChopShop))?.Count ?? 0;
     }
 
     private static long Booked(WGEconomyDumpSystem dump)

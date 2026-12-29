@@ -2,6 +2,7 @@ using Content.Server._WG.BankLedger;
 using Content.Server._WG.RoundAllowance;
 using Content.Shared._WG.BankLedger;
 using Content.Shared._WG.Drydock;
+using Content.Shared.Database;
 using Content.Shared.GameTicking;
 using Robust.Shared.Player;
 
@@ -21,10 +22,7 @@ public sealed partial class WGDrydockSystem
             before: [typeof(WGBankLedgerSystem), typeof(WGEconomyDumpSystem)]);
     }
 
-    /// <summary>
-    /// Settles what a break pays when it starts: the hull's price now, less what the round allowance of whoever started it
-    /// and of their crew takes off for a captured ship. Later sales don't change it.
-    /// </summary>
+    /// <summary>Notes who a break pays when it starts.</summary>
     private void StartChopPay(EntityUid console, WGDrydockJobComponent job)
     {
         RemComp<WGChopPayComponent>(console);
@@ -32,12 +30,7 @@ public sealed partial class WGDrydockSystem
         pay.User = job.PayerUser;
         pay.Slot = pay.User is { } user ? _chopLedger.PlayedSlot(user) : null;
         pay.Ship = Name(job.Ship);
-        pay.Price = pay.Pay = job.CashTotal;
-        if (pay.User is not { } seller || IsBought(job.Ship))
-            return;
-
-        pay.Charge = _allowance.Charge(WGAllowanceSource.CapturedHull, seller, pay.Price, lump: true);
-        pay.Pay = pay.Charge.Paid;
+        pay.Bought = IsBought(job.Ship);
     }
 
     /// <summary>What the ship in a chop shop's berth would pay the viewer, which the console shows before the break.</summary>
@@ -51,15 +44,20 @@ public sealed partial class WGDrydockSystem
     }
 
     /// <summary>
-    /// Counts part of a hull's price as used up and returns the bills it prints: the same share of the break's pay.
+    /// Counts part of a hull's price as used up and returns the bills it prints: for a captured ship, what the round allowance
+    /// of whoever started the break and of their crew leaves of it now. Only what is broken is ever counted, so a break that
+    /// is stopped or shares its hull with another berth pays like any other.
     /// </summary>
     private int ChopBills(EntityUid console, int price)
     {
-        if (!TryComp<WGChopPayComponent>(console, out var pay) || pay.Price <= 0)
+        if (!TryComp<WGChopPayComponent>(console, out var pay))
             return price;
 
-        pay.Used = Math.Min(pay.Price, pay.Used + price);
-        var bills = (int) ((long) pay.Pay * pay.Used / pay.Price) - pay.Printed;
+        pay.Used += price;
+        pay.Pay += pay.User is { } seller && !pay.Bought
+            ? _allowance.Charge(WGAllowanceSource.CapturedHull, seller, price, lump: true, log: false).Exact
+            : price;
+        var bills = (int) Math.Round(pay.Pay) - pay.Printed;
         pay.Printed += bills;
         return bills;
     }
@@ -84,15 +82,18 @@ public sealed partial class WGDrydockSystem
         }
     }
 
-    /// <summary>Books a break's pay once, when it ends. The part of the price its tiles didn't use up isn't counted.</summary>
+    /// <summary>Books a break's pay once, when it ends.</summary>
     private void SettleChopPay(WGChopPayComponent pay)
     {
         if (pay.Settled)
             return;
 
         pay.Settled = true;
-        if (pay.Charge is { } charge && pay.Price > 0)
-            _allowance.Refund(charge, 1.0 - (double) pay.Used / pay.Price);
+        if (pay.Printed < pay.Used)
+        {
+            _adminLog.Add(LogType.Action, LogImpact.Low,
+                $"Round allowance: a break of {pay.Ship} started by {pay.User} paid {pay.Printed} of {pay.Used} thalers");
+        }
 
         _chopLedger.RecordCash(pay.User, pay.Slot, WGBankLedgerKind.ChopShop, pay.Printed, pay.Ship);
     }

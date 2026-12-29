@@ -53,4 +53,8 @@ public sealed class WGAllowanceCVars
     /// <summary>Minutes a member has to play in a crew, alive and at the keyboard, before they add to its step.</summary>
     public static readonly CVarDef<int> ActiveMinutes =
         CVarDef.Create("wg.allowance.active_minutes", 10, CVar.SERVERONLY);
+
+    /// <summary>For how many minutes after somebody left a crew what they sell still counts for it.</summary>
+    public static readonly CVarDef<int> LeaveMinutes =
+        CVarDef.Create("wg.allowance.leave_minutes", 30, CVar.SERVERONLY);
 }

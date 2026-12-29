@@ -46,6 +46,44 @@ public sealed class WGAllowanceCurveTest
         Assert.That(paid, Is.EqualTo(Player.Total(whole) - Player.Total(start)));
     }
 
+    /// <summary>A sale shared by a crew pays the same bit by bit as at once, whatever limits it on the way.</summary>
+    [TestCase(1_000)]
+    [TestCase(77_777)]
+    [TestCase(400_000)]
+    public void FlowPaysTheSameInPieces(int piece)
+    {
+        const int whole = 4_000_000;
+        var crew = new WGAllowanceCurve(3_000_000, 0.5f, 0.1f);
+        var paid = 0.0;
+        for (var done = 0; done < whole; done += piece)
+        {
+            paid += Flow(done, System.Math.Min(piece, whole - done));
+        }
+
+        Assert.That(paid, Is.EqualTo(Flow(0, whole)).Within(1.0));
+
+        // Two members in even parts, one of whom made 1.9 million before, in a crew that made 2.5.
+        double Flow(int done, int amount)
+        {
+            return WGAllowanceCurve.Flow(amount, Player, new[] { (done / 2L, 0.5), (1_900_000 + done / 2L, 0.5) },
+                new[] { (2_500_000L + done, crew) });
+        }
+    }
+
+    /// <summary>One account alone is paid by its own curve, and a crew further along lowers that.</summary>
+    [Test]
+    public void FlowTakesTheLowerLimit()
+    {
+        var crew = new WGAllowanceCurve(3_000_000, 0.5f, 0.1f);
+        var alone = new[] { (0L, 1.0) };
+        Assert.Multiple(() =>
+        {
+            Assert.That(WGAllowanceCurve.Flow(3_000_000, Player, alone, System.Array.Empty<(long, WGAllowanceCurve)>()), Is.EqualTo(2_500_000).Within(0.01));
+            Assert.That(WGAllowanceCurve.Flow(1_000_000, Player, alone, new[] { (3_000_000L, crew) }), Is.EqualTo(500_000).Within(0.01));
+            Assert.That(WGAllowanceCurve.Flow(1_000_000, Player, alone, new[] { (2_600_000L, crew) }), Is.EqualTo(700_000).Within(0.01));
+        });
+    }
+
     [Test]
     public void StandingSaysWhatIsLeft()
     {

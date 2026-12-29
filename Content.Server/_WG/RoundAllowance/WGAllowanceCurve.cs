@@ -1,3 +1,5 @@
+using System.Linq;
+
 namespace Content.Server._WG.RoundAllowance;
 
 /// <summary>
@@ -28,6 +30,63 @@ public readonly record struct WGAllowanceCurve(long Step, float Second, float La
     public int StepAt(long counted)
     {
         return Step <= 0 || counted < Step ? 0 : counted < 2 * Step ? 1 : 2;
+    }
+
+    /// <summary>The share paid at a point of the count.</summary>
+    public double Rate(double counted)
+    {
+        return Step <= 0 || counted < Step ? 1.0 : counted < 2.0 * Step ? Second : Last;
+    }
+
+    /// <summary>
+    /// What an amount pays when it counts in even flow for several accounts, each for its part of every thaler, and in full
+    /// for some crews: at each point the lower of what the accounts and any of the crews allow. So it comes to the same
+    /// whether it is paid at once or bit by bit.
+    /// </summary>
+    public static double Flow(long amount, WGAllowanceCurve own, IReadOnlyList<(long Counted, double Part)> accounts,
+        IReadOnlyList<(long Counted, WGAllowanceCurve Curve)> crews)
+    {
+        var edges = new SortedSet<double> { amount };
+        foreach (var (counted, part) in accounts)
+        {
+            AddEdges(edges, own, counted, part, amount);
+        }
+
+        foreach (var (counted, curve) in crews)
+        {
+            AddEdges(edges, curve, counted, 1.0, amount);
+        }
+
+        var paid = 0.0;
+        var from = 0.0;
+        foreach (var to in edges)
+        {
+            var middle = (from + to) / 2;
+            var rate = accounts.Sum(account => account.Part * own.Rate(account.Counted + account.Part * middle));
+            foreach (var (counted, curve) in crews)
+            {
+                rate = Math.Min(rate, curve.Rate(counted + middle));
+            }
+
+            paid += rate * (to - from);
+            from = to;
+        }
+
+        return paid;
+    }
+
+    /// <summary>The points of an amount at which a count that takes a part of it reaches a new step.</summary>
+    private static void AddEdges(SortedSet<double> edges, WGAllowanceCurve curve, long counted, double part, long amount)
+    {
+        if (curve.Step <= 0 || part <= 0)
+            return;
+
+        for (var step = 1; step <= 2; step++)
+        {
+            var at = (step * curve.Step - counted) / part;
+            if (at > 0 && at < amount)
+                edges.Add(at);
+        }
     }
 
     /// <summary>The share of a step, in percent.</summary>
