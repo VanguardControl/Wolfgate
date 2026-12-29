@@ -3,6 +3,7 @@ using Content.Server._NF.Bank; // Frontier
 using Content.Server.Cargo.Components;
 using Content.Server.Labels.Components;
 using Content.Shared._NF.Bank.Components; // Frontier
+using Content.Shared._WG.SocialServer; // WOLFGATE(SocialServer)
 using Content.Server.Station.Components;
 using Content.Shared.Cargo;
 using Content.Shared.Cargo.BUI;
@@ -370,6 +371,10 @@ namespace Content.Server.Cargo.Systems
             }
 
             if (!component.AllowedGroups.Contains(product.Group))
+                return;
+
+            // WOLFGATE(SocialServer): the social server sells no ship weapons or trade crates
+            if (TryComp<WGSocialCargoComponent>(uid, out var wgSocial) && wgSocial.Unsold.Contains(product.ID))
                 return;
 
             var data = GetOrderData(EntityManager.GetNetEntity(uid), args, product, GenerateOrderId(orderDatabase));

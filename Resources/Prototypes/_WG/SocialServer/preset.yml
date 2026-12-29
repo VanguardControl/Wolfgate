@@ -38,3 +38,13 @@
     - Plutomkii
     - Sandbox
     - Tiger
+    # Taken off every cargo console: ship ammo with the boarding darts, the ship guns, and crates that are only worth
+    # something at a trade depot.
+    unsoldCategories:
+    - cargoproduct-category-name-shipammo
+    unsoldGoods:
+    - WGHackHarpoonGun
+    - WGMiningBeam
+    - WGMiningLaserSmall
+    - CrateTradeSecureNormal
+    - CrateTradeSecureHigh

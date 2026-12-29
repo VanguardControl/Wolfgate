@@ -25,6 +25,8 @@ votes off and switches off what the preset can't.
 - **The ships** are listed there too: every civilian micro or small ship with no ship gun, mining laser or flare launcher.
   A new ship isn't sold until it is added. The list holds for every console, voucher and trader, and for a crew's
   ship set up in the lobby.
+- **The cargo list** is the main server's, less `unsoldCategories` and `unsoldGoods` on `WGSocialRule`: ship ammo, ship guns and mining
+  lasers, and the trade crates that only a trade depot buys. New goods are sold unless they are added there.
 
 ## How it works
 
@@ -37,6 +39,8 @@ votes off and switches off what the preset can't.
   sites, the Rests and the reality anchors need the Lattice, so none of them appear.
 - `ShipyardSystem.WgTrimSocialListing` takes other ships off a console's list; `AttemptShipyardShuttlePurchaseEvent` refuses
   the rest.
+- The rule puts a `WGSocialCargoComponent` on every cargo console, also ones built later. It names the goods left out; the server
+  refuses an order for them and the client doesn't list them.
 
 ## Credits
 
@@ -59,6 +63,10 @@ can buy goods but not sell them. Change the script, not the map, and run it on C
 - [`Content.Server/_WG/SocialServer/WGSocialHubPrototype.cs`](WGSocialHubPrototype.cs)
 - [`Content.Server/_WG/SocialServer/WGSocialRuleComponent.cs`](WGSocialRuleComponent.cs)
 - [`Content.Server/_WG/SocialServer/WGSocialRuleSystem.cs`](WGSocialRuleSystem.cs)
+
+### Shared
+
+- [`Content.Shared/_WG/SocialServer/WGSocialCargoComponent.cs`](../../../Content.Shared/_WG/SocialServer/WGSocialCargoComponent.cs)
 
 ### Integration tests
 
@@ -89,7 +97,11 @@ can buy goods but not sell them. Change the script, not the map, and run it on C
 
 ## Non-modular edits
 
+- [`Content.Client/Cargo/UI/CargoConsoleMenu.xaml.cs`](../../../Content.Client/Cargo/UI/CargoConsoleMenu.xaml.cs)
+  - goods the social server doesn't sell
+  - leaves those goods off the list
 - [`Content.Client/Entry/EntryPoint.cs`](../../../Content.Client/Entry/EntryPoint.cs): only the server fits out a hub
 - [`Content.Server/_NF/Shipyard/Systems/ShipyardSystem.Consoles.cs`](../../_NF/Shipyard/Systems/ShipyardSystem.Consoles.cs): the social server sells only its own list
+- [`Content.Server/Cargo/Systems/CargoSystem.Orders.cs`](../../Cargo/Systems/CargoSystem.Orders.cs): the social server sells no ship weapons or trade crates
 
 <!-- WOLFGATE-GENERATED END -->

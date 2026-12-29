@@ -11,6 +11,7 @@ using Content.Server._WG.SocialServer;
 using Content.Server.Cargo.Components;
 using Content.Server.GameTicking.Presets;
 using Content.Server.Maps;
+using Content.Shared._Mono.ShipGuns;
 using Content.Shared._NF.Shipyard;
 using Content.Shared._NF.Shipyard.Prototypes;
 using Content.Shared._WG.CCVar;
@@ -19,6 +20,8 @@ using Content.Shared._WG.Rests;
 using Content.Shared._WG.SectorControl;
 using Content.Shared.CCVar;
 using Content.Shared.Cargo.Components;
+using Content.Shared.Cargo.Prototypes;
+using Content.Shared.Construction.Components;
 using Content.Shared.Maps;
 using Content.Shared.Physics;
 using Robust.Shared.Configuration;
@@ -244,6 +247,39 @@ public sealed class WGSocialContentTest
                 }
 
                 return count;
+            }
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>What is taken off the cargo list exists, and no ship gun or ship ammo is left on it.</summary>
+    [Test]
+    public async Task CargoHasNoShipWeapons()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var protos = pair.Server.ProtoMan;
+        var factory = pair.Server.EntMan.ComponentFactory;
+        await pair.Server.WaitAssertion(() =>
+        {
+            var rule = RuleOf(protos, pair.Server.EntMan);
+            var goods = protos.EnumeratePrototypes<CargoProductPrototype>().ToList();
+            var categories = rule.UnsoldCategories.ToHashSet();
+            var unsold = rule.UnsoldGoods.ToHashSet();
+            Assert.That(categories, Is.Not.Empty);
+            foreach (var category in categories)
+                Assert.That(goods.Any(good => good.Category == category), $"Nothing is in {category}.");
+            foreach (var id in unsold)
+                Assert.That(protos.HasIndex(id), $"{id} doesn't exist.");
+
+            var left = goods.Where(good => good.Group == "market" && !categories.Contains(good.Category)
+                && !unsold.Contains(good.ID)).ToList();
+            Assert.That(left, Is.Not.Empty);
+            foreach (var good in left)
+            {
+                var product = protos.Index<EntityPrototype>(good.Product);
+                if (product.TryComp<FlatpackComponent>(out var pack, factory) && pack.Entity is { } inside)
+                    product = protos.Index<EntityPrototype>(inside);
+                Assert.That(product.HasComp<ShipGunClassComponent>(factory), Is.False, $"{good.ID} is a ship gun.");
             }
         });
         await pair.CleanReturnAsync();

@@ -1,6 +1,7 @@
 #nullable enable
 using System.Collections.Generic;
 using System.Linq;
+using Content.Client.Cargo.UI;
 using Content.Server._NF.Bank;
 using Content.Server._NF.Shipyard.Systems;
 using Content.Server._WG.Encounters.Components;
@@ -19,10 +20,13 @@ using Content.Shared._NF.Shipyard;
 using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._NF.Shipyard.Prototypes;
 using Content.Shared._WG.Lattice;
+using Content.Shared._WG.SocialServer;
 using Content.Shared.Cargo;
 using Content.Shared.Cargo.Components;
 using Content.Shared.Cargo.Events;
+using Content.Shared.Cargo.Prototypes;
 using Content.Shared.CCVar;
+using Robust.Client.GameObjects;
 using Robust.Shared.Configuration;
 using Robust.Shared.ContentPack;
 using Robust.Shared.GameObjects;
@@ -38,9 +42,11 @@ public sealed class WGSocialRoundTest
 {
     private static readonly ProtoId<VesselPrototype> Sold = "Sandbox";
     private static readonly ProtoId<VesselPrototype> NotSold = "Sellsword";
+    private const string Fuel = "AtmosphericsPlasma";
+    private const string Missile = "ArmoryShipAmmoSandboxHEMissile";
 
     /// <summary>
-    /// Players arrive on the hub, its shipyard works and offers only the listed ships, its cargo orders arrive,
+    /// Players arrive on the hub, its shipyard works and offers only the listed ships, its cargo orders arrive but hold no ship weapons,
     /// the places round it are the rule's, and nothing that sends events or enemies, or would end the shift, is there.
     /// </summary>
     [Test]
@@ -155,6 +161,7 @@ public sealed class WGSocialRoundTest
 
         // One order from each console on the hub, paid by the player.
         EntityUid station = default;
+        EntityUid shown = default;
         await server.WaitAssertion(() =>
         {
             var hub = em.EntityQueryEnumerator<WGSocialHubComponent>();
@@ -170,7 +177,16 @@ public sealed class WGSocialRoundTest
                 if (xform.GridUid != grid)
                     continue;
 
-                em.EventBus.RaiseLocalEvent(console, new CargoConsoleAddOrderMessage("Buyer", "Fuel", "AtmosphericsPlasma", 1)
+                shown = console;
+                var before = orders.Count;
+                em.EventBus.RaiseLocalEvent(console, new CargoConsoleAddOrderMessage("Buyer", "Boom", Missile, 1)
+                {
+                    Actor = buyer,
+                    UiKey = CargoConsoleUiKey.Orders,
+                });
+                Assert.That(orders, Has.Count.EqualTo(before), $"{em.ToPrettyString(console)} sells missiles.");
+
+                em.EventBus.RaiseLocalEvent(console, new CargoConsoleAddOrderMessage("Buyer", "Fuel", Fuel, 1)
                 {
                     Actor = buyer,
                     UiKey = CargoConsoleUiKey.Orders,
@@ -186,6 +202,9 @@ public sealed class WGSocialRoundTest
             }
 
             Assert.That(orders, Is.Not.Empty, "The hub has no cargo console.");
+
+            // Next to a console, so the client is sent it.
+            server.System<SharedTransformSystem>().SetCoordinates(buyer, em.GetComponent<TransformComponent>(shown).Coordinates);
         });
 
         // One turn of the telepads, and a little over.
@@ -193,6 +212,18 @@ public sealed class WGSocialRoundTest
         await server.WaitAssertion(() =>
         {
             Assert.That(em.GetComponent<StationCargoOrderDatabaseComponent>(station).Orders, Is.Empty, "An order never arrived.");
+        });
+
+        // The list a player sees.
+        var client = pair.Client;
+        var unsold = em.GetComponent<WGSocialCargoComponent>(shown).Unsold.Select(id => id.Id).ToList();
+        await client.WaitAssertion(() =>
+        {
+            var menu = new CargoConsoleMenu(pair.ToClientUid(shown), client.EntMan, client.ProtoMan, client.System<SpriteSystem>());
+            var listed = menu.ProductPrototypes.Select(good => good.ID).ToList();
+            Assert.That(unsold, Does.Contain(Missile));
+            Assert.That(listed, Does.Contain(Fuel));
+            Assert.That(listed.Intersect(unsold), Is.Empty);
         });
 
         await pair.CleanReturnAsync();
