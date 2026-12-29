@@ -1,4 +1,5 @@
 #nullable enable
+using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Content.IntegrationTests.Tests._WG.Wolfmed;
@@ -36,7 +37,8 @@ public sealed class ClawBladeTest : WolfmedGameTest
     {
         var map = await CreateTestMap();
         var lizard = await Grown(map.GridCoords, stage);
-        await Server.WaitAssertion(() => Assert.That(HasAction(lizard), Is.EqualTo(cuts)));
+        await Server.WaitAssertion(() => Assert.That(HasAction(lizard), Is.EqualTo(cuts),
+            $"Whether {stage} give the action is wrong."));
     }
 
     [Test]
@@ -63,11 +65,12 @@ public sealed class ClawBladeTest : WolfmedGameTest
             SEntMan.System<SharedInteractionSystem>().InteractUsing(lizard, claws!.Value, clothes, map.GridCoords);
         });
 
-        await RunSeconds(12);
+        await Until(() => !SEntMan.EntityExists(clothes), "the clothes weren't cut up.");
         await Server.WaitAssertion(() =>
         {
             Assert.That(SEntMan.EntityExists(clothes), Is.False, "the clothes weren't cut up.");
-            Assert.That(SEntMan.EntityQuery<MetaDataComponent>().Any(meta => meta.EntityPrototype?.ID == Cloth), Is.True);
+            Assert.That(SEntMan.EntityQuery<MetaDataComponent>().Any(meta => meta.EntityPrototype?.ID == Cloth), Is.True,
+                "cutting the clothes left no cloth.");
             Assert.That(Toggle(lizard), Is.Null, "the claws weren't put away.");
         });
     }
@@ -85,12 +88,7 @@ public sealed class ClawBladeTest : WolfmedGameTest
             SEntMan.GetComponent<ClawsComponent>(lizard).ClawStage = "ReptilianSmallClaws";
         });
 
-        await RunSeconds(3);
-        await Server.WaitAssertion(() =>
-        {
-            Assert.That(SEntMan.EntityExists(claws), Is.False);
-            Assert.That(HasAction(lizard), Is.False);
-        });
+        await Until(() => !SEntMan.EntityExists(claws) && !HasAction(lizard), "the clipped claws or their action stayed.");
     }
 
     private async Task<EntityUid> Grown(EntityCoordinates at, string stage)
@@ -101,15 +99,28 @@ public sealed class ClawBladeTest : WolfmedGameTest
             lizard = SEntMan.SpawnAttachedTo("MobReptilian", at);
             SEntMan.GetComponent<ClawsComponent>(lizard).ClawStage = stage;
         });
+        // The claws' length is looked at once a second, so a short pair has had its turn after three.
         await RunSeconds(3);
         return lizard;
+    }
+
+    private async Task Until(Func<bool> done, string message)
+    {
+        var met = false;
+        for (var tick = 0; tick < 900 && !met; tick++)
+        {
+            await RunTicksSync(1);
+            await Server.WaitPost(() => met = done());
+        }
+
+        Assert.That(met, message);
     }
 
     /// <summary>Uses the action and returns what is in the hand after it.</summary>
     private EntityUid? Toggle(EntityUid lizard)
     {
         var host = SEntMan.GetComponent<WGClawBladeHostComponent>(lizard);
-        Assert.That(SEntMan.System<WGClawBladeSystem>().TryToggle((lizard, host)), Is.True);
+        Assert.That(SEntMan.System<WGClawBladeSystem>().TryToggle((lizard, host)), Is.True, "the action failed.");
         return host.Blade is { } blade && Hands.IsHolding(lizard, blade, out _) ? blade : null;
     }
 

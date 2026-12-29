@@ -31,32 +31,35 @@ public sealed class ContractFavourWorthTest
                 // Every shop chit is the same favour, whoever gives it.
                 var chits = protos.EnumeratePrototypes<WGContractCallInPrototype>()
                     .Where(c => c.ID.StartsWith("WGCallIn") && c.Name == "wg-contract-callin-chit").ToList();
-                Assert.That(chits, Has.Count.EqualTo(8));
-                Assert.That(chits.Select(c => c.Standing), Is.All.EqualTo(75));
+                Assert.That(chits, Has.Count.EqualTo(8), "Eight contractors should give a shop chit.");
+                Assert.That(chits.Select(c => c.Standing), Is.All.EqualTo(75), "Every shop chit should cost 75 standing.");
                 var chit = new WGContractChitComponent();
-                Assert.That(chit.MaxOff, Is.EqualTo(7500));
-                Assert.That(Text("WGCallInPortChit"), Does.Contain(FormattableString.Invariant($"{chit.MaxOff:N0} thalers")));
+                Assert.That(chit.MaxOff, Is.EqualTo(7500), "A shop chit should take up to 7,500 thalers off.");
+                Assert.That(Text("WGCallInPortChit"), Does.Contain(FormattableString.Invariant($"{chit.MaxOff:N0} thalers")),
+                    "The chit's description should give its limit.");
 
                 foreach (var id in new[] { "WGCallInPortAdvance", "WGCallInLabAdvance" })
                 {
                     var amount = ((WGContractCallInPay) CallIn(id).Effect).Amount;
-                    Assert.That(amount, Is.EqualTo(30000));
-                    Assert.That(CallIn(id).Standing, Is.EqualTo(250));
-                    Assert.That(Text(id), Does.Contain(FormattableString.Invariant($"{amount:N0} thalers")));
+                    Assert.That(amount, Is.EqualTo(30000), $"{id} should advance 30,000 thalers.");
+                    Assert.That(CallIn(id).Standing, Is.EqualTo(250), $"{id} should cost 250 standing.");
+                    Assert.That(Text(id), Does.Contain(FormattableString.Invariant($"{amount:N0} thalers")),
+                        $"{id}'s description should give the amount advanced.");
                 }
 
-                Assert.That(CallIn("WGCallInPortTowGear").Standing, Is.EqualTo(50));
+                Assert.That(CallIn("WGCallInPortTowGear").Standing, Is.EqualTo(50), "The tow gear should cost 50 standing.");
                 Assert.That(Item("WGCallInPortTowGear", "WGTetherInstaller").LoanMinutes, Is.Zero, "The tow gear's installer is taken back.");
 
                 // The same cable and installer cost about 5,185 at a vending machine.
-                Assert.That(CallIn("WGCallInPortTowKit").Thalers, Is.LessThan(5000));
+                Assert.That(CallIn("WGCallInPortTowKit").Thalers, Is.EqualTo(4000), "The tow kit should cost 4,000 thalers.");
 
-                Assert.That(Item("WGCallInPortMaintenancePass", "WGContractMaintenancePass").LoanMinutes, Is.EqualTo(120f));
-                Assert.That(Text("WGCallInPortMaintenancePass"), Does.Contain("2 hours"));
+                Assert.That(Item("WGCallInPortMaintenancePass", "WGContractMaintenancePass").LoanMinutes, Is.EqualTo(120f),
+                    "The maintenance pass should last 2 hours.");
+                Assert.That(Text("WGCallInPortMaintenancePass"), Does.Contain("2 hours"), "The pass's description should say 2 hours.");
 
                 var loaner = (WGContractCallInLoaner) CallIn("WGCallInPortLoaner").Effect;
-                Assert.That(loaner.Minutes, Is.EqualTo(90f));
-                Assert.That(Text("WGCallInPortLoaner"), Does.Contain("90 minutes"));
+                Assert.That(loaner.Minutes, Is.EqualTo(90f), "The loaner shuttle should stay 90 minutes.");
+                Assert.That(Text("WGCallInPortLoaner"), Does.Contain("90 minutes"), "The loaner's description should say 90 minutes.");
             });
         });
 

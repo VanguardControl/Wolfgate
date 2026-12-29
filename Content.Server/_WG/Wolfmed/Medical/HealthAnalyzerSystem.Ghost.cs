@@ -35,10 +35,15 @@ public sealed partial class HealthAnalyzerSystem
     /// <summary>Closes a scan from <see cref="GhostScan"/>, unless it has moved to another patient since.</summary>
     public void EndGhostScan(EntityUid ghost, EntityUid patient)
     {
-        if (!TryComp<HealthAnalyzerComponent>(ghost, out var analyzer) || analyzer.ScannedEntity != patient)
+        // No patient means the scan stopped by itself, as when the patient was deleted, and left the window open.
+        if (!TryComp<HealthAnalyzerComponent>(ghost, out var analyzer)
+            || analyzer.ScannedEntity is { } scanned && scanned != patient)
+        {
             return;
+        }
 
         _uiSystem.CloseUi(ghost, HealthAnalyzerUiKey.Key);
-        StopAnalyzingEntity((ghost, analyzer), patient);
+        if (analyzer.ScannedEntity == patient)
+            StopAnalyzingEntity((ghost, analyzer), patient);
     }
 }

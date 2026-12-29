@@ -21,8 +21,11 @@ public sealed partial class AmmoLoaderWindow
 
     private static readonly Color PartUsedColor = Color.FromHex("#e3c27e");
 
-    /// <summary>Kept for the session, across windows.</summary>
-    private static StorageOrder _storageOrder = StorageOrder.Name;
+    /// <summary>The last order picked in any window, which the next one opens in.</summary>
+    private static StorageOrder _lastStorageOrder = StorageOrder.Name;
+
+    /// <summary>The order this window shows, the same as its drop-down.</summary>
+    private StorageOrder _storageOrder = _lastStorageOrder;
 
     private readonly bool[] _quickPartUsed = new bool[QuickUnloadSlotCount];
     private bool _selectedPartUsed;
@@ -42,6 +45,7 @@ public sealed partial class AmmoLoaderWindow
         {
             StorageSort.SelectId(args.Id);
             _storageOrder = (StorageOrder) args.Id;
+            _lastStorageOrder = _storageOrder;
             if ((_heldState ?? _shownState) is not { } state)
                 return;
 

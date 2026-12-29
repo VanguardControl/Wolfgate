@@ -549,8 +549,8 @@ public sealed partial class AmmoLoaderSystem : EntitySystem
 
         EjectEmptyContainers(loader);
 
-        // WOLFGATE(AmmoLoader) START: part-used magazines go in first; a gun that holds one magazine takes just one, where it
-        // used to swap through them all and keep the last
+        // WOLFGATE(AmmoLoader) START: part-used magazines go in first, and a gun that holds one magazine takes just one
+        // It used to swap through them all and keep the last.
         var oneMagazine = _gun.TryGetGun(artillery, out var gunUid) && HasComp<MagazineAmmoProviderComponent>(gunUid);
         foreach (var ammoEntity in loader.Comp.Container.ContainedEntities
                      .OrderByDescending(ammo => WGAmmoLoaderMagazines.IsPartUsed(EntityManager, ammo))

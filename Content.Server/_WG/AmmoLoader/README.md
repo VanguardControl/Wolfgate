@@ -60,7 +60,7 @@ Changes to the ship ammo loader (`AmmoLoader`, `AmmoLoaderSmall`) and its window
 - [`Content.Server/_Mono/AmmoLoader/AmmoLoaderSystem.cs`](../../_Mono/AmmoLoader/AmmoLoaderSystem.cs)
   - whether to load a part-used magazine or a full one
   - from the tile dragged
-  - part-used magazines go in first; a gun that holds one magazine takes just one, where it
+  - part-used magazines go in first, and a gun that holds one magazine takes just one
   - the next one would push this one back out
 - [`Content.Shared/_Lua/AmmoLoader/AmmoLoaderUi.cs`](../../../Content.Shared/_Lua/AmmoLoader/AmmoLoaderUi.cs)
   - which of a type's two tiles it came from

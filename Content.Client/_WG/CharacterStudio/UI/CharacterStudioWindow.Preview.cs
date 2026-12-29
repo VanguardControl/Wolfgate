@@ -226,6 +226,7 @@ public sealed partial class CharacterStudioWindow
             return;
         }
 
+        _keptOn = WorkedGarment;
         var old = RegisterBody();
         foreach (var doll in _dolls.Concat(_outfitDolls))
         {
