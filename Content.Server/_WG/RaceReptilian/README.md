@@ -25,7 +25,8 @@ prototype `WGReptilianBody`, which `BaseMobReptilian` inherits.
 - **Tail talk** (`WGTailTalkSystem`): the action opens a wheel of five patterns on the client (`WGTailTalkWheel`) and the
   server thumps it: the normal Thump emote for everyone near, and the meaning for bodies within 12 tiles that understand
   Draconic and stand on the same grid, walls or not. Needs a floor and a tail, which on a
-  custom body is a tail part; one every 5 seconds.
+  custom body is a tail part; one every 5 seconds. Humanoids of other species get it as Foot Thump for as long as they
+  understand Draconic, by trait, lesson, implant or translator (`WGFootThumpSystem`). It needs a leg or a foot, not a tail.
 - Every ability refuses through `WGReptilianReadySystem` while the lizard is unconscious, asleep, stunned, cuffed, in stasis
   or frozen by an admin. All but Drop tail also refuse while they are badly hurt and on the floor.
 - The examine lines show only while the lizard's identity isn't concealed (`WGReptilianLookSystem`): the cold needs bare
