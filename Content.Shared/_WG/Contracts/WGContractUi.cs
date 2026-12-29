@@ -27,6 +27,9 @@ public enum WGContractStatus : byte
 [Serializable, NetSerializable]
 public sealed class WGContractView
 {
+    /// <summary>A copy to fill in for another viewer. Its lists are shared, so they aren't to be changed.</summary>
+    public WGContractView Copy() => (WGContractView) MemberwiseClone();
+
     public int Id;
     public string Title = string.Empty;
     public string Briefing = string.Empty;
