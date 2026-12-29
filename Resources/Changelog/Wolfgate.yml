@@ -18686,3 +18686,21 @@ Entries:
   id: 110180
   time: '2026-12-29T00:38:02.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1524
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: >-
+        Ship AIs and their cyborgs can use trade vendors, ATMs and other
+        counters at cargo depots and other stations without a faction again.
+  id: 110181
+  time: '2026-12-29T03:37:44.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1530
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: >-
+        Destroying a docked airlock now undocks the two ships, and the port on
+        the other side can be used again.
+  id: 110182
+  time: '2026-12-29T12:03:21.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1536
