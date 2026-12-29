@@ -24,6 +24,10 @@ Organs for private interactions (`adult: true`) are free, have a limit of 3 and 
   option's setting and a string. Making it has to cost more hunger than eating it gives.
 - **Claws:** `ClawOrganSystem`. The organ grants the Reptilians' `Claws`, which grow and are clipped as theirs are, and sets
   the body's unarmed hit to a Reptilian's until they are lost.
+- **Claws as a knife:** `WGClawBladeSystem`. Claws an examine calls long or abnormally long, a Reptilian's or an organ's, give
+  the Cut with Claws action. It holds them out in an empty hand as `WGClawBlade`, an item with everything a knife's tool side
+  has, so butchering, slicing, cutting stuck things out and surgery take it as they take a knife. Attacks with it are the
+  bare claws' own (`WGClawBladeMeleeSystem`). It goes when the claws are clipped, pulled or lost.
 - **Echo ears:** `EchoEarsSystem`. The server sends the places of creatures in range to the one player, and `EchoOverlay`
   draws them. Loud shots within 8 metres add strain that wears off; 12 at once deafen and blur for 6 seconds. Ear
   protection stops it.

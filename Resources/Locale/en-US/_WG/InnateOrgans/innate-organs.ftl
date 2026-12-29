@@ -226,6 +226,8 @@ wg-light-sear = Too bright! You flinch from the light.
 wg-sonar-someone = someone
 wg-sonar-flat = It feels flat. There's nothing on it you can make out.
 
+wg-claw-blade-no-hand = You need an empty hand to cut with your claws.
+
 wg-strike-empty = You're out of venom.
 wg-strike-blocked-bite = You can't bite with your mouth covered.
 wg-strike-blocked-claw = You can't claw with gloves on.
