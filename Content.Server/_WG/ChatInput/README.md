@@ -182,6 +182,7 @@ render it; a `wgIcon` points at `/Textures/_WG/FontAwesome/Solid/<name>.svg.192d
 - [`Content.Client/_WG/ChatInput/ChatUIController.Radio.cs`](../../../Content.Client/_WG/ChatInput/ChatUIController.Radio.cs)
 - [`Content.Client/_WG/ChatInput/WGChatChannelIcons.cs`](../../../Content.Client/_WG/ChatInput/WGChatChannelIcons.cs)
 - [`Content.Client/_WG/ChatInput/WGChatComposeWindow.cs`](../../../Content.Client/_WG/ChatInput/WGChatComposeWindow.cs)
+- [`Content.Client/_WG/ChatInput/WGChatComposeWindow.Sent.cs`](../../../Content.Client/_WG/ChatInput/WGChatComposeWindow.Sent.cs)
 - [`Content.Client/_WG/ChatInput/WGChatComposeWindow.Style.cs`](../../../Content.Client/_WG/ChatInput/WGChatComposeWindow.Style.cs)
 - [`Content.Client/_WG/ChatInput/WGChatHelpPopup.cs`](../../../Content.Client/_WG/ChatInput/WGChatHelpPopup.cs)
 - [`Content.Client/_WG/ChatInput/WGChatInputEdit.cs`](../../../Content.Client/_WG/ChatInput/WGChatInputEdit.cs)
@@ -197,6 +198,7 @@ render it; a `wgIcon` points at `/Textures/_WG/FontAwesome/Solid/<name>.svg.192d
 
 - [`Content.IntegrationTests/Tests/_WG/ChatInput/WGChannelSelectorTest.cs`](../../../Content.IntegrationTests/Tests/_WG/ChatInput/WGChannelSelectorTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/ChatInput/WGChatInputTest.cs`](../../../Content.IntegrationTests/Tests/_WG/ChatInput/WGChatInputTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/ChatInput/WGComposerSentTest.cs`](../../../Content.IntegrationTests/Tests/_WG/ChatInput/WGComposerSentTest.cs)
 
 ### Unit tests
 

@@ -77,7 +77,9 @@ message goes to either (by the selector or a prefix), and the server wraps their
 
 ### Shared
 
+- [`Content.Shared/_WG/NanoChat/NanoChatAlertEvent.cs`](../../../Content.Shared/_WG/NanoChat/NanoChatAlertEvent.cs)
 - [`Content.Shared/_WG/NanoChat/NanoChatCardComponent.cs`](../../../Content.Shared/_WG/NanoChat/NanoChatCardComponent.cs)
+- [`Content.Shared/_WG/NanoChat/NanoChatCVars.cs`](../../../Content.Shared/_WG/NanoChat/NanoChatCVars.cs)
 - [`Content.Shared/_WG/NanoChat/NanoChatUiMessageEvent.cs`](../../../Content.Shared/_WG/NanoChat/NanoChatUiMessageEvent.cs)
 - [`Content.Shared/_WG/NanoChat/NanoChatUiState.cs`](../../../Content.Shared/_WG/NanoChat/NanoChatUiState.cs)
 - [`Content.Shared/_WG/NanoChat/SharedNanoChatSystem.cs`](../../../Content.Shared/_WG/NanoChat/SharedNanoChatSystem.cs)
@@ -88,6 +90,7 @@ message goes to either (by the selector or a prefix), and the server wraps their
 - [`Content.Client/_WG/NanoChat/EditChatPopup.xaml.cs`](../../../Content.Client/_WG/NanoChat/EditChatPopup.xaml.cs)
 - [`Content.Client/_WG/NanoChat/GroupMembersPopup.xaml`](../../../Content.Client/_WG/NanoChat/GroupMembersPopup.xaml)
 - [`Content.Client/_WG/NanoChat/GroupMembersPopup.xaml.cs`](../../../Content.Client/_WG/NanoChat/GroupMembersPopup.xaml.cs)
+- [`Content.Client/_WG/NanoChat/NanoChatAlertSystem.cs`](../../../Content.Client/_WG/NanoChat/NanoChatAlertSystem.cs)
 - [`Content.Client/_WG/NanoChat/NanoChatEffectText.cs`](../../../Content.Client/_WG/NanoChat/NanoChatEffectText.cs)
 - [`Content.Client/_WG/NanoChat/NanoChatEntry.xaml`](../../../Content.Client/_WG/NanoChat/NanoChatEntry.xaml)
 - [`Content.Client/_WG/NanoChat/NanoChatEntry.xaml.cs`](../../../Content.Client/_WG/NanoChat/NanoChatEntry.xaml.cs)
@@ -108,6 +111,7 @@ message goes to either (by the selector or a prefix), and the server wraps their
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/NanoChat/NanoChatAlertTest.cs`](../../../Content.IntegrationTests/Tests/_WG/NanoChat/NanoChatAlertTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/NanoChat/NanoChatEffectTest.cs`](../../../Content.IntegrationTests/Tests/_WG/NanoChat/NanoChatEffectTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/NanoChat/NanoChatGroupTest.cs`](../../../Content.IntegrationTests/Tests/_WG/NanoChat/NanoChatGroupTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/NanoChat/NanoChatReopenTest.cs`](../../../Content.IntegrationTests/Tests/_WG/NanoChat/NanoChatReopenTest.cs)
