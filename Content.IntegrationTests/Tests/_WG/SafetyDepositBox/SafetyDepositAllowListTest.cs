@@ -112,6 +112,11 @@ public sealed class SafetyDepositAllowListTest
     [TestCase("ClothingHeadsetGrey", false, TestName = "AHeadsetStaysOut")]
     [TestCase("ClothingHeadsetAltFreelancer", false, TestName = "AnOverEarHeadsetStaysOut")]
     [TestCase("EncryptionKeyCommon", false, TestName = "AnEncryptionKeyStaysOut")]
+    [TestCase("EncryptionKeySyndie", false, TestName = "AnUndergroundEncryptionKeyStaysOut")]
+    [TestCase("RadioHandheld", false, TestName = "AHandheldRadioStaysOut")]
+    [TestCase("RadioHandheldSecurity", false, TestName = "ASecurityRadioStaysOut")]
+    [TestCase("RadioHandheldNF", false, TestName = "HandicommsStayOut")]
+    [TestCase("MicrophoneRadio", false, TestName = "ARadioMicrophoneStaysOut")]
     public async Task BoxTakes(string proto, bool takes)
     {
         await using var pair = await PoolManager.GetServerClient();
