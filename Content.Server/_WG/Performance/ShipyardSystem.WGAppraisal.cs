@@ -21,7 +21,7 @@ public sealed partial class ShipyardSystem
         if (_wgShownAppraisals.Count > 256)
             WGForgetStaleAppraisals(now);
 
-        var value = (int) _pricing.AppraiseGrid(grid, LacksPreserveOnSaleComp);
+        var value = WGAppraise(grid);
         _wgShownAppraisals[grid] = (value, now);
         return value;
     }

@@ -77,11 +77,17 @@ public sealed partial class WGEncounterTest
 
             // Its guns keep to its cap at chop shops and cargo, wherever they go.
             var guns = SEntMan.EntityQueryEnumerator<Content.Shared._Crescent.Hardpoints.HardpointAnchorableOnlyComponent, TransformComponent>();
+            var found = 0;
             while (guns.MoveNext(out var gun, out _, out var xform))
             {
-                if (xform.GridUid == ship)
-                    Assert.That(SEntMan.HasComponent<Content.Server._WG.Drydock.WGCapturedGunComponent>(gun), Is.True, "A captured ship's gun isn't marked.");
+                if (xform.GridUid != ship)
+                    continue;
+
+                found++;
+                Assert.That(SEntMan.HasComponent<Content.Server._WG.Drydock.WGCapturedGunComponent>(gun), Is.True, "A captured ship's gun isn't marked.");
             }
+
+            Assert.That(found, Is.GreaterThan(0), "The ship has no guns, so this test proves nothing about them.");
 
             Server.System<WGEncounterSystem>().End(encounter);
         });

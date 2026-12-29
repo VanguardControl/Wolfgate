@@ -264,7 +264,7 @@ public sealed partial class ShipyardSystem
     /// </summary>
     public int GetShipAppraisal(EntityUid shuttle)
     {
-        return _wgShipServices.ResaleValue(shuttle, (int) _pricing.AppraiseGrid(shuttle, LacksPreserveOnSaleComp));
+        return _wgShipServices.ResaleValue(shuttle, WGAppraise(shuttle));
     }
 
     /// <summary>

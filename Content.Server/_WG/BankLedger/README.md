@@ -21,10 +21,10 @@ balance directly rather than through the bank, so `ServerPreferencesManager.Augm
 profile that carries it is saved. It also adds an admin log entry, so staff can see the purchase without server logs. V.NET transfers, which commit both sides at once,
 are recorded in `BankSystem.PayVipers`.
 
-**Cash from big sales** (`WGBankLedgerSystem.Cash.cs`): a chop shop's pay and the price of a Monolith Scion are printed as
-bills, which merge, split and change hands, so they are counted where they are printed and not followed. `RecordCash` adds
-the sum to the round's totals by source and puts a row under `ChopShop` or `Scion` in the ledger of whoever made the sale.
-That row has the amount 0, since nothing moved in the bank; its note starts with the sum and names the ship. The bills
+**Cash from big sales** (`WGBankLedgerSystem.Cash.cs`): a chop shop's pay, the price of a Monolith Scion or its shards and that
+of guns off a captured ship sold as cargo are printed as bills, which merge, split and change hands, so they are counted where they are printed and not followed. `RecordCash` adds
+the sum to the round's totals by source and puts a row under `ChopShop` (hulls and guns) or `Scion` in the ledger of whoever
+made the sale: one for a break, however many tiles it had, and one for a pallet sale. That row has the amount 0, since nothing moved in the bank; its note starts with the sum and names the ship. The bills
 themselves still show as an ATM deposit (`Cash`) when somebody banks them, so the two must not be added up. It can't say who
 ended up with the bills, or whether they were lost or spent before a bank saw them. Rollback: nothing new to put back, as the
 rows hold no money and go with the character's ledger.

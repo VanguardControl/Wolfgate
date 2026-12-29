@@ -467,7 +467,7 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
         {
             // Get the price of the ship
             if (TryComp<ShuttleDeedComponent>(targetId, out var deed))
-                sellValue = _wgShipServices.ResaleValue((EntityUid)(deed?.ShuttleUid!), (int)_pricing.AppraiseGrid((EntityUid)(deed?.ShuttleUid!), LacksPreserveOnSaleComp)); // WOLFGATE(ShipCommand): a bargain resells less its discount
+                sellValue = _wgShipServices.ResaleValue((EntityUid)(deed?.ShuttleUid!), WGAppraise((EntityUid)(deed?.ShuttleUid!))); // WOLFGATE(ShipCommand): a bargain resells less its discount, and captured guns no higher than their cap
 
             // Adjust for taxes
             sellValue = CalculateShipResaleValue((shipyardConsoleUid, component), sellValue);
@@ -655,6 +655,7 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
             }
             bill = int.Max(0, bill);
             bill = WGLessBroken(shuttleUid, bill); // WOLFGATE(Drydock): less what a chop shop paid for parts of the ship
+            _wgCapturedGuns.CountMounted(shuttleUid, player); // WOLFGATE(Drydock): captured guns sold with it use up their cap
 
             if (HasComp<IronmanComponent>(args.Actor)) // Mono start - Ironman players cannot access their bank, so they need physical money
             {

@@ -3,15 +3,23 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using Content.IntegrationTests.Pair;
+using Content.Server._NF.SectorServices;
+using Content.Server._NF.Shipyard.Systems;
+using Content.Server._WG.BankLedger;
 using Content.Server._WG.CargoSales;
 using Content.Server._WG.Drydock;
 using Content.Server._WG.Encounters.Components;
 using Content.Server._WG.Encounters.Systems;
 using Content.Server._WG.NpcCrew.Components;
 using Content.Server._WG.RoundAllowance;
+using Content.Server._WG.Shipyard;
+using Content.Server._WG.Traders;
 using Content.Server.Cargo.Systems;
+using Content.Server.Shuttles.Components;
+using Content.Server.Shuttles.Components;
 using Content.Shared._Mono.Ships.Components;
 using Content.Shared._NF.Shipyard.Components;
+using Content.Shared._WG.BankLedger;
 using Content.Shared._WG.Drydock;
 using Content.Shared._WG.RoundAllowance;
 using Robust.Server.Physics;
@@ -30,6 +38,7 @@ public sealed class CapturedHullTest
     private const int Price = 5_000_000;
     private const int Cap = 500_000;
     private const int Full = 4_000_000;
+    private const string Cannon = "WeaponTurretTartarus";
 
     [TestPrototypes]
     private const string Prototypes = @"
@@ -224,7 +233,6 @@ public sealed class CapturedHullTest
         var map = await pair.CreateTestMap();
         var drydock = server.System<WGDrydockSystem>();
         var guns = server.System<WGCapturedGunSystem>();
-        const string cannon = "WeaponTurretTartarus";
 
         await server.WaitAssertion(() =>
         {
@@ -233,7 +241,7 @@ public sealed class CapturedHullTest
             var mounted = new HashSet<EntityUid>();
             for (var i = 0; i < 4; i++)
             {
-                mounted.Add(em.SpawnAttachedTo(cannon, new EntityCoordinates(ship, i + 0.5f, 0.5f)));
+                mounted.Add(em.SpawnAttachedTo(Cannon, new EntityCoordinates(ship, i + 0.5f, 0.5f)));
             }
 
             guns.MarkGuns(ship);
@@ -246,7 +254,7 @@ public sealed class CapturedHullTest
             Assert.That(drydock.ChopPayout(chop, ship), Is.EqualTo(Cap - price).Within(1));
 
             // The mark goes along into a flatpack and out of it.
-            var packed = em.SpawnAttachedTo(cannon, new EntityCoordinates(ship, 2.5f, 2.5f));
+            var packed = em.SpawnAttachedTo(Cannon, new EntityCoordinates(ship, 2.5f, 2.5f));
             var last = mounted.Last();
             guns.Carry(last, packed);
             mounted.Remove(first);
@@ -256,7 +264,11 @@ public sealed class CapturedHullTest
             Assert.That(drydock.ChopPayout(chop, ship), Is.Zero.Or.EqualTo(1));
             Assert.That(Sell(last), Is.LessThanOrEqualTo(1), "A gun sold after the cap was used up.");
 
-            var free = em.SpawnAttachedTo(cannon, map.GridCoords);
+            // Staff hand the ship to a player as theirs: its guns are no longer captured either.
+            drydock.MarkBought(ship);
+            Assert.That(Sell(last), Is.EqualTo(price).Within(1), "A gun off a ship staff gave away was capped.");
+
+            var free = em.SpawnAttachedTo(Cannon, map.GridCoords);
             Assert.That(Sell(free), Is.EqualTo(price).Within(1), "A gun of nobody's was capped.");
             em.DeleteEntity(free);
         });
@@ -272,13 +284,14 @@ public sealed class CapturedHullTest
     }
 
     /// <summary>
-    /// The breaker's round allowance lowers what a captured hull pays, fixed when the break starts, and only what the cranes
-    /// broke is counted. A ship a player bought pays in full and isn't counted.
+    /// The breaker's round allowance lowers what a captured hull pays, by what the cranes broke: a hull another berth has a part
+    /// of pays for the rest as if it were all there is. A ship a player bought pays in full and isn't counted.
     /// </summary>
-    [TestCase(false, true, 180_000)]
-    [TestCase(false, false, Cap)]
-    [TestCase(true, true, Full)]
-    public async Task AllowanceLowersThePay(bool bought, bool limited, int expected)
+    [TestCase(false, true, 0, 180_000)]
+    [TestCase(false, true, 200_000, 160_000)]
+    [TestCase(false, false, 0, Cap)]
+    [TestCase(true, true, 0, Full)]
+    public async Task AllowanceLowersThePay(bool bought, bool limited, int elsewhere, int expected)
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
         var server = pair.Server;
@@ -308,15 +321,186 @@ public sealed class CapturedHullTest
         await server.WaitAssertion(() =>
         {
             Assert.That(drydock.TryStartBreak(console, em.GetComponent<WGDrydockConsoleComponent>(console), ship, actor), Is.True);
-            Assert.That(em.GetComponent<WGChopPayComponent>(console).Pay, Is.EqualTo(expected), "The price wasn't fixed at the start.");
+            Assert.That(allowance.View(user)!.Player.Counted, Is.Zero, "The hull was counted before any of it was broken.");
+            em.EnsureComponent<WGHullAccountComponent>(ship).Account.Used += elsewhere;
         });
 
         await DrydockTest.RunUntil(pair, 400, 30, () => !em.HasComponent<WGDrydockJobComponent>(console));
         await server.WaitAssertion(() =>
         {
             Assert.That(ChopShopTest.ThalersOn(pair, yard, out _), Is.EqualTo(expected));
-            Assert.That(allowance.View(user)!.Player.Counted, Is.EqualTo(bought || !limited ? 0 : Cap));
+            Assert.That(allowance.View(user)!.Player.Counted, Is.EqualTo(bought || !limited ? 0 : Cap - elsewhere));
             allowance.Reset();
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A break that is stopped pays and counts what its tiles come to, with the allowance's full step first.</summary>
+    [Test]
+    public async Task StoppedBreakPaysForWhatItBroke()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var drydock = server.System<WGDrydockSystem>();
+        var allowance = server.System<WGAllowanceSystem>();
+        var user = pair.Player!.UserId;
+
+        EntityUid console = default, crane = default, ship = default, actor = default, yard = default;
+        await server.WaitAssertion(() =>
+        {
+            allowance.Reset();
+            server.CfgMan.SetCVar(WGAllowanceCVars.PlayerStep, 100_000);
+            (console, crane, ship) = ChopShopTest.SetUpChopShop(pair, map.MapId);
+            yard = em.GetComponent<TransformComponent>(console).GridUid!.Value;
+            em.AddComponent<VesselComponent>(ship).VesselId = Design;
+            actor = em.Spawn("MobHuman", new MapCoordinates(0, 0, map.MapId));
+            server.PlayerMan.SetAttachedEntity(pair.Player!, actor);
+        });
+
+        await MobileDrydockTest.WaitForCranePower(pair, crane);
+        await server.WaitAssertion(() =>
+            Assert.That(drydock.TryStartBreak(console, em.GetComponent<WGDrydockConsoleComponent>(console), ship, actor), Is.True));
+        await DrydockTest.RunUntil(pair, 400, 5, () =>
+            !em.TryGetComponent(console, out WGDrydockJobComponent job) || job.Done >= 8);
+        await server.WaitAssertion(() =>
+        {
+            var used = em.GetComponent<WGHullAccountComponent>(ship).Account.Used;
+            Assert.That(used, Is.InRange(1, Cap - 1), "Precondition: the break was only part done.");
+            em.DeleteEntity(console);
+            var curve = new WGAllowanceCurve(100_000, 0.5f, 0.1f);
+            Assert.That(ChopShopTest.ThalersOn(pair, yard, out _), Is.EqualTo(curve.Total(used)).Within(1));
+            Assert.That(allowance.View(user)!.Player.Counted, Is.EqualTo(used));
+            allowance.Reset();
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A captured gun sold as cargo is counted and paid like the hull, booked under Chop shop, and shown at that price.</summary>
+    [Test]
+    public async Task GunsCountTowardTheAllowance()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var allowance = server.System<WGAllowanceSystem>();
+        var dump = server.System<WGEconomyDumpSystem>();
+
+        await server.WaitAssertion(() =>
+        {
+            allowance.Reset();
+            server.CfgMan.SetCVar(WGAllowanceCVars.PlayerStep, 50_000);
+            var ship = Hull(pair, map.MapId, new Vector2(100f, 0f));
+            var gun = em.SpawnAttachedTo(Cannon, new EntityCoordinates(ship, 0.5f, 0.5f));
+            server.System<WGCapturedGunSystem>().MarkGuns(ship);
+            var seller = em.SpawnAttachedTo("MobHuman", map.GridCoords);
+            server.PlayerMan.SetAttachedEntity(pair.Player!, seller);
+            var price = (int) em.System<PricingSystem>().GetPrice(gun, false);
+            var pays = new WGAllowanceCurve(50_000, 0.5f, 0.1f).Total(price);
+            Assert.That(pays, Is.LessThan(price - 50_000), "Precondition: the allowance lowers the price.");
+
+            var goods = new HashSet<EntityUid> { gun };
+            var shown = new WGPalletAppraisalEvent(goods, map.Grid.Owner, seller, seller, 1);
+            em.EventBus.RaiseEvent(EventSource.Local, ref shown);
+            Assert.That(price - shown.Cut, Is.EqualTo(pays).Within(2));
+
+            var before = Booked();
+            var sale = new WGPalletSaleEvent(goods, map.Grid.Owner, seller, seller);
+            em.EventBus.RaiseEvent(EventSource.Local, ref sale);
+            Assert.Multiple(() =>
+            {
+                Assert.That(sale.Cut, Is.EqualTo(shown.Cut), "The sale paid something else than the console showed.");
+                Assert.That(allowance.View(pair.Player!.UserId)!.Player.Counted, Is.EqualTo(price).Within(1));
+                Assert.That(Booked() - before, Is.EqualTo(pays).Within(2), "The cash wasn't booked.");
+            });
+            allowance.Reset();
+        });
+
+        await pair.CleanReturnAsync();
+
+        long Booked() => dump.Report().CashByKind.SingleOrDefault(kind => kind.Kind == nameof(WGBankLedgerKind.ChopShop))?.In ?? 0;
+    }
+
+    /// <summary>
+    /// Captured guns on a bought ship add no more to its price than their cap leaves, use it up when the ship is sold, and
+    /// count for the seller.
+    /// </summary>
+    [Test]
+    public async Task GunsOnABoughtShipKeepTheirCap()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var allowance = server.System<WGAllowanceSystem>();
+        var guns = server.System<WGCapturedGunSystem>();
+        var shipyard = server.System<ShipyardSystem>();
+
+        await server.WaitAssertion(() =>
+        {
+            allowance.Reset();
+            var captured = Hull(pair, map.MapId, new Vector2(100f, 0f));
+            var original = em.SpawnAttachedTo(Cannon, new EntityCoordinates(captured, 0.5f, 0.5f));
+            guns.MarkGuns(captured);
+            var account = em.GetComponent<WGHullAccountComponent>(captured).Account;
+
+            var bought = Hull(pair, map.MapId, new Vector2(300f, 0f));
+            server.System<WGDrydockSystem>().MarkBought(bought);
+            var mounted = new List<EntityUid>();
+            for (var i = 0; i < 4; i++)
+            {
+                mounted.Add(em.SpawnAttachedTo(Cannon, new EntityCoordinates(bought, i + 0.5f, 0.5f)));
+            }
+
+            var full = shipyard.GetShipAppraisal(bought);
+            var worth = mounted.Sum(gun => em.System<PricingSystem>().GetPrice(gun, false));
+            Assert.That(worth, Is.GreaterThan(Cap), "Precondition: the guns are worth more than the cap.");
+            foreach (var gun in mounted)
+            {
+                guns.Carry(original, gun);
+            }
+
+            Assert.That(shipyard.GetShipAppraisal(bought), Is.EqualTo(full - (worth - Cap)).Within(3), "The guns were appraised over their cap.");
+
+            var seller = em.SpawnAttachedTo("MobHuman", map.GridCoords);
+            server.PlayerMan.SetAttachedEntity(pair.Player!, seller);
+            guns.CountMounted(bought, seller);
+            Assert.Multiple(() =>
+            {
+                Assert.That(account.Used, Is.EqualTo(Cap).Within(1), "What was paid for the guns didn't use up their cap.");
+                Assert.That(allowance.View(pair.Player!.UserId)!.Player.Counted, Is.EqualTo(Cap).Within(1));
+                Assert.That(shipyard.GetShipAppraisal(bought), Is.EqualTo(full - worth).Within(3));
+            });
+            allowance.Reset();
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A ship off a used lot is bought, as its buyer paid for it.</summary>
+    [Test]
+    public async Task UsedLotShipsAreBought()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            // Deeds write a sector shuttle record; the host component gives it somewhere to go.
+            em.EnsureComponent<StationSectorServiceHostComponent>(em.Spawn());
+            var ship = Hull(pair, map.MapId, new Vector2(100f, 0f));
+            em.EnsureComponent<ShuttleComponent>(ship);
+            em.EnsureComponent<ShuttleComponent>(ship);
+            var card = em.SpawnAttachedTo("PassengerIDCard", map.GridCoords);
+            var listing = new UsedShipListing { ShipName = "Test Used Ship", Price = 10_000 };
+            Assert.That(server.System<TraderUsedShipsSystem>().AssignDeed(ship, card, pair.Player!, listing), Is.True);
+            Assert.That(server.System<WGDrydockSystem>().IsBought(ship), Is.True, "A ship off the used lot is capped as a captured one.");
         });
 
         await pair.CleanReturnAsync();

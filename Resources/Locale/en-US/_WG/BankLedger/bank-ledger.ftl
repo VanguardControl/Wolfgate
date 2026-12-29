@@ -35,6 +35,7 @@ wg-bank-ledger-note-atm = ATM
 # The panel reads the sum from the start of this note.
 wg-bank-ledger-note-cash-printed = { $amount } thlr in cash, { $source }
 wg-bank-ledger-note-scion = sold at a cargo pallet
+wg-bank-ledger-note-captured-guns = captured guns sold at a cargo pallet
 wg-bank-ledger-note-shift-end = Shift-end terminal
 wg-bank-ledger-note-cargo-order = Cargo order
 wg-bank-ledger-note-market-crate = Market crate

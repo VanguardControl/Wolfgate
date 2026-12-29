@@ -334,19 +334,23 @@ berths breaking one hull print out of the same payout.
 
 A ship no player bought pays `capturedCap` (500,000) at most, over every chop shop, berth and piece together
 (`WGHullAccountComponent`, `WGDrydockSystem.Captured.cs`). The mark is on the bought ones: a shipyard purchase, by voucher or
-not, a ship off a used lot, a crew's start ship and a company's launch call `MarkBought`. It stays when the ship is stolen,
+not, a ship off a used lot, a crew's start ship, a company's launch, and a ship staff spawn for or transfer to a player call
+`MarkBought`. It stays when the ship is stolen,
 seized by NPCs or cut up. Everything else is captured: encounter ships, also once their deed or claim is used, wrecks,
-hulks, salvage, hulls players built and ships staff spawned, even for somebody. Staff can change it with ViewVariables on
+hulks, salvage, hulls players built and ships staff spawned for nobody. Staff can change it with ViewVariables on
 the hull's account. The console says so under the payout when the cap lowers it.
 
 The guns of an encounter's ship keep its account (`WGCapturedGunComponent`, `WGCapturedGunSystem`), also in a salvaged
-flatpack or mounted on another ship, and what cargo pays for them comes out of the same cap. Without that, the ten cannons
+flatpack or mounted on another ship, and what cargo pays for them comes out of the same cap. So does what a shipyard pays
+for them as part of a ship (`ShipyardSystem.CapturedGuns.cs`), at their appraised price; a used lot still lists the ship at its
+full value. Without that, the ten cannons
 of a dreadnought alone sold for 1.75 million. Examining such a gun says what is left. Other fittings, cargo and materials
 aren't marked.
 
 The price of a captured ship also counts toward the round allowance of whoever starts the break and of their crew
-(RoundAllowance module), which can lower what is printed. That is settled when the break starts, and the console shows each
-viewer their own price before it. The part of the price whose tiles weren't broken comes off the count again.
+(RoundAllowance module), which can lower what is printed. Each tile is counted as it is broken, so a break that is stopped,
+or shares its hull with another berth, counts and pays only for what it broke. The console shows each viewer their own price
+before the break.
 
 What a break prints is kept on the console (`WGChopPayComponent`, `WGDrydockSystem.ChopPay.cs`) and booked when it ends,
 however it ends (BankLedger module).
