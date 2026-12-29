@@ -69,7 +69,7 @@ public sealed class StudioDraft
         WriteText(stream, Character);
         WriteInt(stream, (int) (Time.Ticks >> 32));
         WriteInt(stream, unchecked((int) Time.Ticks));
-        WriteBytes(stream, Body == null ? null : BodyRigCodec.Encode(Body, false));
+        WriteBytes(stream, Body == null ? null : BodyRigCodec.Encode(Body, BodyRigCaps.Ordinary.IsExceededBy(Body) ? BodyRigForm.Packed : BodyRigForm.Raw));
         WriteText(stream, BodyName);
         WriteInt(stream, BodyEntry);
         WriteText(stream, BodyHash);
@@ -220,7 +220,7 @@ public sealed class StudioDraft
             return false;
 
         // How much new art there is is checked last too.
-        if (BodyRigRules.CheckAnimations(StudioDocument.Copy(body), BodyRigRules.MaxFramesCap) is not (null or "wg-body-rig-error-redrawn"))
+        if (BodyRigRules.CheckAnimations(StudioDocument.Copy(body), BodyRigCaps.Raised) is not (null or "wg-body-rig-error-redrawn"))
             return false;
 
         var fault = BodyRigRules.Validate(StudioDocument.Copy(body), BodyRigRules.Limits.Widest);

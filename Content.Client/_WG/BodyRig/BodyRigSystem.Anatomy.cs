@@ -214,7 +214,8 @@ public sealed partial class BodyRigSystem
         {
             var place = new BodyRigPlace();
             place.Add(anchor, f);
-            foreach (var frame in new[] { loop, posed?.Frame })
+            // In the order of every other item, as the last that shows or hides it decides.
+            foreach (var frame in new[] { posed?.Frame, loop })
             {
                 if (frame == null)
                     continue;

@@ -197,7 +197,7 @@ public sealed partial class StationSpawningSystem : SharedStationSpawningSystem
 
         // WOLFGATE(BodyRig) START: the body has its limbs before anything is put on it
         if (profile != null)
-            _bodyRig.Apply(entity.Value, profile);
+            _bodyRig.Apply(entity.Value, profile, player: session);
         // WOLFGATE END
 
         // WOLFGATE(InnateOrgans) START: the body has its lungs before its internals are chosen for them

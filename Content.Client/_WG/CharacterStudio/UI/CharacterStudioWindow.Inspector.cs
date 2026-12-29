@@ -65,6 +65,9 @@ public sealed partial class CharacterStudioWindow
     private OptionButton _anchorSlot = default!;
     private CheckBox _anchorHidden = default!;
     private CheckBox _anchorHides = default!;
+    private Control _anchorHideRow = default!;
+    private Control _anchorSightRow = default!;
+    private OptionButton _anchorSight = default!;
     private CheckBox _anchorFlips = default!;
 
     /// <summary>How large the item is drawn, by percent as the option's id; with its label, for what can't be scaled.</summary>
@@ -364,6 +367,15 @@ public sealed partial class CharacterStudioWindow
             on => EditAnchor(anchor => anchor.Hidden = on));
         _anchorHides = Check("wg-character-studio-anchor-hides", "wg-character-studio-anchor-hides-tooltip", false,
             on => EditAnchor(anchor => anchor.Hides[Facing] = on));
+        _anchorSight = new OptionButton { ToolTip = Loc.GetString("wg-character-studio-anchor-sight-tooltip") };
+        foreach (var sight in new[] { "standing", "hidden", "shown" })
+        {
+            _anchorSight.AddItem(Loc.GetString($"wg-character-studio-anchor-sight-{sight}"), _anchorSight.ItemCount);
+        }
+
+        _anchorSight.OnItemSelected += args => SetSight(args.Id);
+        _anchorSightRow = Field("wg-character-studio-anchor-sight", _anchorSight);
+        _anchorHideRow = Row(_anchorHides, _anchorHidden);
         _anchorFlips = Check("wg-character-studio-anchor-flips", "wg-character-studio-anchor-flips-tooltip", false,
             on => Repivot(anchor => anchor.Flips[Facing] = on));
         _anchorScale = new OptionButton();
@@ -425,7 +437,8 @@ public sealed partial class CharacterStudioWindow
                 TurnButton("wg-character-studio-anchor-turn-right", RightAngle)),
             _anchorFlips,
             _anchorScaleRow,
-            Row(_anchorHides, _anchorHidden),
+            _anchorHideRow,
+            _anchorSightRow,
             Warning("wg-character-studio-anchor-rules"),
             _anatomy,
             Row(same, _anchorMirror, _anchorReset),
@@ -702,17 +715,18 @@ public sealed partial class CharacterStudioWindow
         _anchorSlot.SelectId(_anchorChoices.IndexOf(_pickedAnchor));
         var standing = StandingAnchor(body, _pickedAnchor.Slot, _pickedAnchor.Part);
         var anchor = PoseFrame is { } frame ? frame.GetAnchor(_pickedAnchor.Slot, _pickedAnchor.Part) : standing;
-        var hidden = PoseFrame != null && standing?.Hides[Facing] == true;
         var shown = BodyRigRules.MustShow(_pickedAnchor.Slot);
         var last = shown && Enumerable.Range(0, BodyRigRules.Facings)
-            .All(f => f == Facing || standing?.Hides[f] == true || anchor?.Hides[f] == true);
+            .All(f => f == Facing || anchor?.Hides[f] == true || standing?.Hides[f] == true && anchor?.Shows[f] != true);
         _anchorHidden.Pressed = anchor?.Hidden == true && !shown;
-        _anchorHides.Pressed = hidden || (anchor?.Hides[Facing] ?? false);
+        _anchorHides.Pressed = anchor?.Hides[Facing] ?? false;
         var reason = Loc.GetString("wg-character-studio-reason-must-show");
         Allow(_anchorHidden, Loc.GetString("wg-character-studio-anchor-hidden-tooltip"), shown ? reason : null);
         Allow(_anchorHides, Loc.GetString("wg-character-studio-anchor-hides-tooltip"), last && !_anchorHides.Pressed ? reason : null);
-        // What the standing body hides stays hidden in its frames.
-        _anchorHides.Disabled |= hidden;
+        _anchorHideRow.Visible = PoseFrame == null;
+        _anchorSightRow.Visible = PoseFrame != null;
+        _anchorSight.SelectId(anchor?.Hides[Facing] == true ? SightHidden : anchor?.Shows[Facing] == true ? SightShown : 0);
+        _anchorSight.SetItemDisabled(_anchorSight.GetIdx(SightHidden), last);
         _anchorX.OverrideValue(anchor?.X[Facing] ?? 0);
         _anchorY.OverrideValue(anchor?.Y[Facing] ?? 0);
         var turn = anchor?.Turn[Facing] ?? 0;
@@ -729,6 +743,20 @@ public sealed partial class CharacterStudioWindow
             _fitGarment.Text = Loc.GetString(standing == null ? "wg-underwear-manual" : "wg-underwear-auto");
             _anchorNote.SetMessage(Loc.GetString(standing == null ? "wg-underwear-auto-note" : "wg-underwear-manual-note"));
         }
+    }
+
+    /// <summary>What a frame does to whether the picked item is seen in the facing shown, in the list; 0 is nothing.</summary>
+    private const int SightHidden = 1;
+
+    private const int SightShown = 2;
+
+    private void SetSight(int sight)
+    {
+        EditAnchor(anchor =>
+        {
+            anchor.Hides[Facing] = sight == SightHidden;
+            anchor.Shows[Facing] = sight == SightShown;
+        });
     }
 
     /// <summary>Dropping the override also drops frame offsets that belong to that fit.</summary>

@@ -78,8 +78,15 @@ public sealed partial class BodyRigPoseSystem : EntitySystem
         var loops = new List<BodyRigLoopInfo>();
         var loop = 0;
         var animated = _cfg.GetCVar(BodyRigCVars.MaxFrames) > 0;
-        var mostLoops = animated ? Math.Min(_cfg.GetCVar(BodyRigCVars.MaxLoops), BodyRigRules.MaxLoopsCap) : 0;
-        var mostPoses = animated ? Math.Min(_cfg.GetCVar(BodyRigCVars.MaxPoses), BodyRigRules.MaxPosesCap) : 0;
+        // One with more than an ordinary account may have was made with the raised limits, which go past the settings.
+        var caps = (BodyRigRules.Limits.Default with
+        {
+            MaxLoops = _cfg.GetCVar(BodyRigCVars.MaxLoops),
+            MaxPoses = _cfg.GetCVar(BodyRigCVars.MaxPoses),
+            Raised = rig != null && BodyRigCaps.Ordinary.IsExceededBy(rig),
+        }).Caps;
+        var mostLoops = animated ? caps.Loops : 0;
+        var mostPoses = animated ? caps.Poses : 0;
         foreach (var animation in rig?.Animations ?? new List<BodyRigAnimation>())
         {
             var name = animation.Name.Replace("[", "").Replace("]", "").Trim();

@@ -63,7 +63,15 @@ public sealed class BodyRigCVars
     /// what one body costs each of them.
     /// </summary>
     public static readonly CVarDef<int> MaxSizeKib =
-        CVarDef.Create("wg.body_rig.max_size_kib", 1024, CVar.SERVER | CVar.REPLICATED);
+        CVarDef.Create("wg.body_rig.max_size_kib", BodyRigCaps.OrdinaryKib, CVar.SERVER | CVar.REPLICATED);
+
+    /// <summary>
+    /// The accounts whose bodies may have more animation (<see cref="BodyRigCaps.Raised"/>), by user id or name, with
+    /// commas between them. Only one signed in to its account counts, never a guest. An id is safer than a name, which
+    /// somebody else can take once its owner gives it up.
+    /// </summary>
+    public static readonly CVarDef<string> RaisedAccounts =
+        CVarDef.Create("wg.body_rig.raised_accounts", string.Empty, CVar.SERVERONLY | CVar.CONFIDENTIAL);
 
     /// <summary>Whether players can share their bodies and parts with everyone on the server.</summary>
     public static readonly CVarDef<bool> Sharing =

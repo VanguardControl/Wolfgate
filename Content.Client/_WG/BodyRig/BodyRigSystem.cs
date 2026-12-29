@@ -33,6 +33,9 @@ public sealed partial class BodyRigSystem : EntitySystem
 
     private const long MaxVariantBytes = 192 * 1024 * 1024;
 
+    /// <summary>The most bytes of art in the variants of one body, past which its own go first, so that it can't push out others'.</summary>
+    private const long MaxVariantShare = 64 * 1024 * 1024;
+
     /// <summary>How long an answer is waited for before the server is asked again: it answers nothing when it is asked for too much.</summary>
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(10);
 
@@ -346,6 +349,10 @@ public sealed partial class BodyRigSystem : EntitySystem
         AddPoses(variant);
         _variants[(key, present, tint)] = variant;
         _variantBytes += variant.Bytes;
+        while (BytesOf(key) > MaxVariantShare && EvictOldest(variant, key))
+        {
+        }
+
         while ((_variants.Count > MaxVariants || _variantBytes > MaxVariantBytes) && EvictOldest(variant))
         {
         }
@@ -463,6 +470,7 @@ public sealed partial class BodyRigSystem : EntitySystem
             {
                 variant.Poses.Add(new BodyRigPosed
                 {
+                    Variant = variant,
                     Name = $"{variant.Name}-{variant.Poses.Count}",
                     Trigger = animation.Trigger,
                     Number = number,
@@ -605,7 +613,8 @@ public sealed partial class BodyRigSystem : EntitySystem
 
     /// <summary>Lets go of the variant that was used least recently. False when all are worn by somebody in sight.</summary>
     /// <param name="made">One just made, which nobody wears yet.</param>
-    private bool EvictOldest(BodyRigVariant made)
+    /// <param name="body">The body it has to be of, or any for null.</param>
+    private bool EvictOldest(BodyRigVariant made, string? body = null)
     {
         var used = new HashSet<BodyRigVariant> { made };
         foreach (var (uid, worn) in _worn)
@@ -618,7 +627,7 @@ public sealed partial class BodyRigSystem : EntitySystem
         long time = long.MaxValue;
         foreach (var (key, variant) in _variants)
         {
-            if (variant.LastUsed >= time || used.Contains(variant))
+            if (variant.LastUsed >= time || used.Contains(variant) || body != null && variant.Key != body)
                 continue;
 
             time = variant.LastUsed;
@@ -630,6 +639,19 @@ public sealed partial class BodyRigSystem : EntitySystem
 
         Evict(evict);
         return true;
+    }
+
+    /// <summary>The bytes of art in the variants of a body.</summary>
+    private long BytesOf(string body)
+    {
+        var bytes = 0L;
+        foreach (var variant in _variants.Values)
+        {
+            if (variant.Key == body)
+                bytes += variant.Bytes;
+        }
+
+        return bytes;
     }
 
     /// <summary>Whether the server tells this client about an entity now, or it is one of the client's own.</summary>
@@ -750,6 +772,9 @@ public sealed class BodyRigVariant
 
     /// <summary>Whether it was let go of. Whoever still wears it, as nobody in sight did, has it made again.</summary>
     public bool Evicted;
+
+    /// <summary>The size of the art of its frames that are baked.</summary>
+    public long PoseBytes;
 
     /// <summary>The frames of its animations, one animation after another.</summary>
     public readonly List<BodyRigPosed> Poses = new();

@@ -248,6 +248,17 @@ Where the code differs from the plan below, and why:
   (`BodyRigPose.Walks`), and shows the pose until all of its frames are baked. A pose that holds its last frame gets
   there first; one that starts over or stops gives way at once. It is stored in version 13, written only for a body with
   such a walk. Taking a pose out takes its walk along and renumbers the others (`BodyRigData.RemoveAnimations`).
+- **More animation for listed accounts** (`BodyRigCaps`). `Limits.Caps` is what a check goes by, and what is read of a
+  stored body is always checked against the raised caps, so everybody sees one. The server marks a body over the ordinary
+  caps as it reads it (`BodyRigData.Raised`), and `Apply` puts one only on a humanoid that was made for a listed player
+  (`BodyRigRaisedComponent`, set as it spawns): a profile alone could name anybody's body. The caps on loops are lower
+  than frames alone would allow, because all their sheets are baked in the frame a body comes into sight: about 5 ms each.
+- **A client sends a body packed** (`BodyRigForm.Packed`): sheets as runs of pixels, a few hundred kilobytes where the raw
+  ones took ten megabytes or, for a raised body, thirty. Its length and the counts in it are checked against the
+  account's caps before more is read, and no picture of a client's is ever decoded.
+- **A frame can show what the standing body hides** (`BodyRigAnchor.Shows`). Of the anchors that say whether an item is
+  seen in a facing, the last decides: the body's, the frame's, then those of the loops on the part. One that must be seen
+  is still never hidden from every side. Stored in version 13.
 - **Loops are animations of one part** (`BodyRigTrigger.Loop`) and all that hangs from it: they may change nothing else.
   No code knows what a tail is. The composite of a depth stops at the first looping part in its order, and what draws
   from there on are runs of parts on layers of their own (`BodyRigSlice`), every other one a looping part, so order and

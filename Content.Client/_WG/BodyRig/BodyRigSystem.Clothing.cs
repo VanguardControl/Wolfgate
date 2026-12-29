@@ -177,11 +177,11 @@ public sealed partial class BodyRigSystem
                 _sprite.LayerSetScale(sprite, copyIndex, layer.Scale);
                 // Clothing takes off the layers listed here when the item goes.
                 ev.RevealedLayers.Add(copy);
-                worn.Gear[copy] = (part, depth, anchor.Hidden);
+                worn.Gear[copy] = (part, depth, IsNeverSeen(rig, anchor));
                 PlaceAt(sprite, worn, copy, anchor, origin);
             }
 
-            worn.Gear[key] = (part, BodyRigDepth.Body, anchor.Hidden);
+            worn.Gear[key] = (part, BodyRigDepth.Body, IsNeverSeen(rig, anchor));
             PlaceAt(sprite, worn, key, anchor, origin);
         }
 

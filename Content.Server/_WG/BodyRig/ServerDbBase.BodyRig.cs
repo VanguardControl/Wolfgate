@@ -37,9 +37,10 @@ public abstract partial class ServerDbBase
         int? slot = null,
         bool part = false,
         IReadOnlyCollection<string>? worn = null,
+        bool unshare = false,
         CancellationToken cancel = default)
     {
-        Task<BodyRigSaveResult> Save() => SaveBodyRigOnce(userId, id, name, hash, data, limit, dailyLimit, slot, part, worn, cancel);
+        Task<BodyRigSaveResult> Save() => SaveBodyRigOnce(userId, id, name, hash, data, limit, dailyLimit, slot, part, worn, unshare, cancel);
 
         try
         {
@@ -63,6 +64,7 @@ public abstract partial class ServerDbBase
         int? slot,
         bool part,
         IReadOnlyCollection<string>? worn,
+        bool unshare,
         CancellationToken cancel)
     {
         await using var db = await GetDb(cancel);
@@ -132,8 +134,8 @@ public abstract partial class ServerDbBase
         if (hash != null)
             entry.BodyHash = hash;
 
-        // A shared entry saved over with a body that is out of the gallery is no longer shared.
-        if (unlisted)
+        // A shared entry saved over with a body that is out of the gallery, or can't be in it, is no longer shared.
+        if (unlisted || unshare)
             entry.PublishedAt = null;
 
         entry.Name = name;
@@ -187,7 +189,7 @@ public abstract partial class ServerDbBase
                         && !ctx.Profile.Any(p => p.BodyRig == b.Hash));
     }
 
-    public async Task<(string? Hash, string? Error)> SetBodyRigPublishedAsync(Guid userId, int id, bool published, CancellationToken cancel = default)
+    public async Task<(string? Hash, string? Error)> SetBodyRigPublishedAsync(Guid userId, int id, bool published, string? expected = null, CancellationToken cancel = default)
     {
         await using var db = await GetDb(cancel);
 
@@ -195,7 +197,7 @@ public abstract partial class ServerDbBase
             .Include(e => e.Body)
             .SingleOrDefaultAsync(e => e.Id == id && e.PlayerUserId == userId, cancel);
 
-        if (entry == null)
+        if (entry == null || expected != null && entry.BodyHash != expected)
             return (null, "wg-body-rig-error-missing");
 
         if (published && entry.Body.Blocked)

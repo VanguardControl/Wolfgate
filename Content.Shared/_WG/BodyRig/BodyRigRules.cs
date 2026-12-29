@@ -38,7 +38,10 @@ public static class BodyRigRules
     /// <summary>The most segments a body can have: each is one more part for a hit to land on instead of the torso.</summary>
     public const int MaxSegments = 4;
 
-    /// <summary>Hard cap on the frames of an animation, whatever the server's setting.</summary>
+    /// <summary>
+    /// Hard cap on the frames of an animation, whatever the server's setting. This and the caps on animation below are
+    /// those of <see cref="BodyRigCaps.Ordinary"/>; accounts the server lists have <see cref="BodyRigCaps.Raised"/>.
+    /// </summary>
     public const int MaxFramesCap = 8;
 
     /// <summary>Hard cap on a body's poses, whatever the server's setting. Each has an action (poses.yml).</summary>
@@ -709,6 +712,7 @@ public static class BodyRigRules
     /// <param name="Fair">Whether it is refused limbs that can't be cut off or aimed at; not for bodies that were accepted when they were saved.</param>
     /// <param name="Budget">Most points it may cost; 0 or less for any.</param>
     /// <param name="Costs">What its parts cost.</param>
+    /// <param name="Raised">Whether it may have the animation of <see cref="BodyRigCaps.Raised"/>, unless that is off.</param>
     public readonly record struct Limits(
         int MaxCanvas,
         int MaxParts,
@@ -722,12 +726,33 @@ public static class BodyRigRules
         int MaxLoops = MaxLoopsCap,
         bool Fair = true,
         int Budget = 0,
-        BodyRigCosts Costs = default)
+        BodyRigCosts Costs = default,
+        bool Raised = false)
     {
+        /// <summary>The most animation it may have. Lower settings only count for ordinary accounts, but for 0, which is off for all.</summary>
+        public BodyRigCaps Caps
+        {
+            get
+            {
+                var caps = Raised ? BodyRigCaps.Raised : BodyRigCaps.Ordinary;
+                return caps with
+                {
+                    Frames = Most(MaxFrames, caps.Frames),
+                    Poses = Most(MaxPoses, caps.Poses),
+                    Loops = Most(MaxLoops, caps.Loops),
+                };
+            }
+        }
+
+        private int Most(int setting, int cap)
+        {
+            return setting <= 0 ? 0 : Raised ? cap : Math.Min(setting, cap);
+        }
+
         public static readonly Limits Default = new(BodyRigRules.MaxCanvas, MaxPartsCap, 4, 4, 60, 2);
 
         /// <summary>The most any server's settings allow, for bodies that were accepted when they were saved.</summary>
-        public static readonly Limits Widest = new(BodyRigRules.MaxCanvas, MaxPartsCap, MaxPartsCap, MaxPartsCap, 0, MaxMountsCap, Fair: false);
+        public static readonly Limits Widest = new(BodyRigRules.MaxCanvas, MaxPartsCap, MaxPartsCap, MaxPartsCap, 0, MaxMountsCap, Fair: false, Raised: true);
     }
 
     /// <summary>
@@ -860,13 +885,13 @@ public static class BodyRigRules
         // Their order means nothing, so equal bodies store equal bytes.
         rig.Anchors.Sort((a, b) => (a.Slot, a.Part).CompareTo((b.Slot, b.Part)));
 
-        if (CheckAnimations(rig, limits.MaxFrames, limits.MaxPoses, limits.MaxLoops) is { } broken)
+        if (CheckAnimations(rig, limits.Caps) is { } broken)
             return broken;
 
         if (CheckFrameAnchors(rig) is { } astray)
             return astray;
 
-        return CheckPixels(rig, limits) ?? CheckLoops(rig, out fault) ?? (HasNames(rig) ? null : PoseNameError);
+        return CheckPixels(rig, limits) ?? CheckLoops(rig, limits.Caps, out fault) ?? (HasNames(rig) ? null : PoseNameError);
     }
 
     /// <summary>Whether a body shows too little, standing or in a frame, as the Fluent id of what is wrong.</summary>
@@ -911,6 +936,7 @@ public static class BodyRigRules
         {
             if (anchor?.X?.Length != Facings || anchor.Y?.Length != Facings || anchor.Turn?.Length != Facings
                 || anchor.Hides?.Length != Facings || anchor.Flips?.Length != Facings || anchor.View?.Length != Facings
+                || anchor.Shows?.Length != Facings
                 || !Enum.IsDefined(anchor.Slot) || !Enum.IsDefined(anchor.Draw))
             {
                 return "wg-body-rig-error-invalid";
@@ -948,6 +974,8 @@ public static class BodyRigRules
                     return "wg-body-rig-error-invalid";
 
                 anchor.Turn[f] = BodyRigAnchor.CleanTurn(anchor.Turn[f]);
+                // Only a frame has something to show again, and it can't be hidden there as well.
+                anchor.Shows[f] &= frame && !anchor.Hides[f];
             }
         }
 
@@ -997,7 +1025,7 @@ public static class BodyRigRules
     }
 
     /// <summary>What is wrong with the parts that loop, if anything.</summary>
-    private static string? CheckLoops(BodyRigData rig, out int fault)
+    private static string? CheckLoops(BodyRigData rig, BodyRigCaps caps, out int fault)
     {
         foreach (var animation in rig.Animations)
         {
@@ -1006,7 +1034,7 @@ public static class BodyRigRules
         }
 
         fault = -1;
-        return BodyRigLoops.CountSheets(rig) > MaxLoopSheets ? "wg-body-rig-error-loop-sheets" : null;
+        return BodyRigLoops.CountSheets(rig) > caps.LoopSheets ? "wg-body-rig-error-loop-sheets" : null;
     }
 
     /// <summary>What a body's parts cost in points beyond a human's; one that lacks some of a human's has points back.</summary>
@@ -1038,12 +1066,6 @@ public static class BodyRigRules
         return rig.Animations.Where(animation => (animation.Trigger == BodyRigTrigger.Loop) == loops).Sum(animation => animation.Frames.Count);
     }
 
-    /// <summary>The most frames a body's loops may have together, or its walks, talk and poses.</summary>
-    public static int MaxFrames(bool loops)
-    {
-        return loops ? MaxLoopFrames : MaxTotalFrames;
-    }
-
     /// <summary>The sheets drawn anew for a body's frames.</summary>
     public static int CountRedrawn(BodyRigData rig)
     {
@@ -1059,7 +1081,7 @@ public static class BodyRigRules
     /// Checks a body's animations and tidies them: what changes nothing is dropped and the rest put in order. Returns
     /// the Fluent id of what is wrong, or null when they are good.
     /// </summary>
-    public static string? CheckAnimations(BodyRigData rig, int maxFrames, int maxPoses = MaxPosesCap, int maxLoops = MaxLoopsCap)
+    public static string? CheckAnimations(BodyRigData rig, BodyRigCaps caps)
     {
         if (rig.Animations == null || rig.Animations.Exists(animation => animation?.Frames == null))
             return "wg-body-rig-error-invalid";
@@ -1070,16 +1092,16 @@ public static class BodyRigRules
             .OrderBy(animation => animation.Trigger)
             .ThenBy(animation => animation.Trigger == BodyRigTrigger.Walk ? animation.Pose : 0)
             .ToList();
-        if (maxFrames > 0 && rig.Count(BodyRigTrigger.Pose) > Math.Min(MaxPosesCap, maxPoses))
-            return maxPoses > 0 ? "wg-body-rig-error-poses" : "wg-body-rig-error-poses-off";
+        if (caps.Frames > 0 && rig.Count(BodyRigTrigger.Pose) > caps.Poses)
+            return caps.Poses > 0 ? "wg-body-rig-error-poses" : "wg-body-rig-error-poses-off";
 
-        if (maxFrames > 0 && rig.Count(BodyRigTrigger.Loop) > Math.Min(MaxLoopsCap, maxLoops))
-            return maxLoops > 0 ? "wg-body-rig-error-loops" : "wg-body-rig-error-loops-off";
+        if (caps.Frames > 0 && rig.Count(BodyRigTrigger.Loop) > caps.Loops)
+            return caps.Loops > 0 ? "wg-body-rig-error-loops" : "wg-body-rig-error-loops-off";
 
-        if (CountFrames(rig, false) > MaxTotalFrames)
+        if (CountFrames(rig, false) > caps.TotalFrames)
             return "wg-body-rig-error-total-frames";
 
-        if (CountFrames(rig, true) > MaxLoopFrames)
+        if (CountFrames(rig, true) > caps.LoopFrames)
             return "wg-body-rig-error-total-loop-frames";
 
         var redrawn = 0;
@@ -1114,8 +1136,8 @@ public static class BodyRigRules
             if (!IsNamed(animation.Trigger) || loop && animation.When == BodyRigWhen.Always)
                 animation.Play = BodyRigPlay.Loop;
 
-            if (animation.Frames.Count > Math.Min(MaxFramesCap, maxFrames))
-                return maxFrames > 0 ? "wg-body-rig-error-frames" : "wg-body-rig-error-frames-off";
+            if (animation.Frames.Count > caps.Frames)
+                return caps.Frames > 0 ? "wg-body-rig-error-frames" : "wg-body-rig-error-frames-off";
 
             foreach (var frame in animation.Frames)
             {
@@ -1141,7 +1163,7 @@ public static class BodyRigRules
             }
         }
 
-        return redrawn > MaxRedrawn ? "wg-body-rig-error-redrawn" : null;
+        return redrawn > caps.Redrawn ? "wg-body-rig-error-redrawn" : null;
     }
 
     private static bool IsValid(BodyRigData rig, BodyRigFramePart? part)

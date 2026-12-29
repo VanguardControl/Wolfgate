@@ -38,6 +38,7 @@ body** to turn the species artwork into editable parts. Hair, facial hair and un
   and **Standing** goes back. Frames have times, can be copied, reordered and played on the dolls (Space; `[` and `]`
   go from one to the next). A pose that is kept while moving has **Make Walk**: its first frame is a copy of the pose's last,
   and **Edit Walk** and **Back to Pose** go between the two. The pose can't stop being kept until its walk is deleted.
+  In a frame, **Visibility** hides an item in the facing shown, or shows one that the standing body hides.
 - The **dolls** at the bottom are the character as the game draws it, in an outfit, with its helmet up if wanted, and pick the facing. What is
   wrong with the body is said beside them, and clicking that goes to the part at fault.
 - **Tasks**, in the body's inspector, lists all of that and what was likely forgotten: parts drawn in some

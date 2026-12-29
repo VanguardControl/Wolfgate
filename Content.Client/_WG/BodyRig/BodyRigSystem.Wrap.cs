@@ -110,6 +110,7 @@ public sealed partial class BodyRigSystem
 
             posed.Bytes += bytes;
             _poseBytes += bytes;
+            posed.Variant.PoseBytes += bytes;
         }
         else if (!variant.Evicted)
         {

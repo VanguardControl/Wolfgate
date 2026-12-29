@@ -159,7 +159,8 @@ public sealed class BodyRigBakerTest
         // What isn't finished yet may have more of it.
         walk.Frames.Add(new BodyRigFrame { Parts = { new BodyRigFramePart { Part = 0, Pixels = noise } } });
         var over = BodyRigCodec.Encode(rig, true);
-        Assert.That(BodyRigCodec.Decode(over, BodyRigTestPixels.Read), Is.Null);
+        Assert.That(BodyRigCodec.Decode(over, BodyRigTestPixels.Read, caps: BodyRigCaps.Ordinary), Is.Null, "It is over what every account may have.");
+        Assert.That(BodyRigCodec.Decode(over, BodyRigTestPixels.Read), Is.Not.Null, "It may be of an account with more.");
         Assert.That(BodyRigCodec.Decode(over, BodyRigTestPixels.Read, true), Is.Not.Null);
     }
 

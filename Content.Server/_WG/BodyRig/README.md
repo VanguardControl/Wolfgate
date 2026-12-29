@@ -79,7 +79,8 @@ What a body may cost in points is `wg.body_rig.budget` (0: anything), and what h
 `Resources/Prototypes/_WG/BodyRig/costs.yml`, all zero until somebody sets it. An encoded body is at most `wg.body_rig.max_size_kib` (1024 KiB; refusals say how
 large it is), and
 its loops take at most 128 sheets. A client is sent at most 16 MB of bodies at once and 250 KB a second after that; what
-it doesn't get it asks for again. It keeps 192 MB of baked bodies and 128 MB of poses, and bakes one body a frame.
+it doesn't get it asks for again. It keeps 192 MB of baked bodies and 128 MB of poses, at most 64 MB of each for one body,
+and bakes one body a frame.
 
 A body can have a walking animation, up to `wg.body_rig.max_frames` frames (8; 0 turns animations off) which the player makes
 in the studio: in each, parts are moved or drawn again. Clients play it while the character walks or runs, with
@@ -95,6 +96,13 @@ Parts can have loops, up to `wg.body_rig.max_loops` for a body (6; 0 turns them 
 and what hangs from it, such as a tail, ears or eyes. Each plays always, while its wearer stands or moves, or with an
 action button like a pose's. A part that wears clothing can't have one, unless it is drawn behind or in front. The
 species' own wag action does nothing on a custom body.
+
+Accounts listed in `wg.body_rig.raised_accounts` may have more animation than others (`BodyRigCaps.Raised`): 16 frames
+an animation, 12 loops, 192 frames of walks, talk and poses, 96 of loops, 512 redrawn parts, 192 loop sheets and
+4096 KiB. All else is as for everybody. The list has user ids or names with commas between them; ids are safer, and only
+players signed in to their account count. It isn't sent to clients: each is only told its own limits, and the server looks
+again at every save. Anybody can see such a body, but it can't be shared, and only a listed account's characters wear it.
+Off the list, an account keeps its saved bodies, and its characters spawn with their species' body until it is back.
 
 A library also holds parts (`wg.body_rig.part_limit`): a limb with all that hangs from it, to add to bodies. They are
 stored as bodies without a torso, which no character can wear. A player can share bodies and parts with everyone on
@@ -161,12 +169,14 @@ outfits on every body, and asserts that every garment comes out unchanged on the
 - [`Content.Server/_WG/BodyRig/BodyRigLimbsComponent.cs`](BodyRigLimbsComponent.cs)
 - [`Content.Server/_WG/BodyRig/BodyRigPixels.cs`](BodyRigPixels.cs)
 - [`Content.Server/_WG/BodyRig/BodyRigPresentEvent.cs`](BodyRigPresentEvent.cs)
+- [`Content.Server/_WG/BodyRig/BodyRigRaisedComponent.cs`](BodyRigRaisedComponent.cs)
 - [`Content.Server/_WG/BodyRig/BodyRigSaveResult.cs`](BodyRigSaveResult.cs)
 - [`Content.Server/_WG/BodyRig/BodyRigSystem.Admin.cs`](BodyRigSystem.Admin.cs)
 - [`Content.Server/_WG/BodyRig/BodyRigSystem.Aim.cs`](BodyRigSystem.Aim.cs)
 - [`Content.Server/_WG/BodyRig/BodyRigSystem.cs`](BodyRigSystem.cs)
 - [`Content.Server/_WG/BodyRig/BodyRigSystem.Limbs.cs`](BodyRigSystem.Limbs.cs)
 - [`Content.Server/_WG/BodyRig/BodyRigSystem.Load.cs`](BodyRigSystem.Load.cs)
+- [`Content.Server/_WG/BodyRig/BodyRigSystem.Raised.cs`](BodyRigSystem.Raised.cs)
 - [`Content.Server/_WG/BodyRig/BodyRigSystem.Reattach.cs`](BodyRigSystem.Reattach.cs)
 - [`Content.Server/_WG/BodyRig/BodyRigSystem.Shape.cs`](BodyRigSystem.Shape.cs)
 - [`Content.Server/_WG/BodyRig/BodyRigSystem.Species.cs`](BodyRigSystem.Species.cs)
@@ -184,6 +194,7 @@ outfits on every body, and asserts that every garment comes out unchanged on the
 - [`Content.Shared/_WG/BodyRig/BodyRigApplyEvent.cs`](../../../Content.Shared/_WG/BodyRig/BodyRigApplyEvent.cs)
 - [`Content.Shared/_WG/BodyRig/BodyRigBaker.cs`](../../../Content.Shared/_WG/BodyRig/BodyRigBaker.cs)
 - [`Content.Shared/_WG/BodyRig/BodyRigBodyEvents.cs`](../../../Content.Shared/_WG/BodyRig/BodyRigBodyEvents.cs)
+- [`Content.Shared/_WG/BodyRig/BodyRigCaps.cs`](../../../Content.Shared/_WG/BodyRig/BodyRigCaps.cs)
 - [`Content.Shared/_WG/BodyRig/BodyRigCodec.cs`](../../../Content.Shared/_WG/BodyRig/BodyRigCodec.cs)
 - [`Content.Shared/_WG/BodyRig/BodyRigCostPrototype.cs`](../../../Content.Shared/_WG/BodyRig/BodyRigCostPrototype.cs)
 - [`Content.Shared/_WG/BodyRig/BodyRigCVars.cs`](../../../Content.Shared/_WG/BodyRig/BodyRigCVars.cs)
@@ -261,6 +272,7 @@ outfits on every body, and asserts that every garment comes out unchanged on the
 - [`Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigLoopsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigLoopsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigMotionTest.cs`](../../../Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigMotionTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigOddBodiesTest.cs`](../../../Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigOddBodiesTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigRaisedTest.cs`](../../../Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigRaisedTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigReattachTest.cs`](../../../Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigReattachTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigSegmentTest.cs`](../../../Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigSegmentTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigShapeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigShapeTest.cs)
@@ -274,6 +286,7 @@ outfits on every body, and asserts that every garment comes out unchanged on the
 
 - [`Content.Tests/_WG/BodyRig/BodyRigAnimationTest.cs`](../../../Content.Tests/_WG/BodyRig/BodyRigAnimationTest.cs)
 - [`Content.Tests/_WG/BodyRig/BodyRigBakerTest.cs`](../../../Content.Tests/_WG/BodyRig/BodyRigBakerTest.cs)
+- [`Content.Tests/_WG/BodyRig/BodyRigCapsTest.cs`](../../../Content.Tests/_WG/BodyRig/BodyRigCapsTest.cs)
 - [`Content.Tests/_WG/BodyRig/BodyRigEntryTest.cs`](../../../Content.Tests/_WG/BodyRig/BodyRigEntryTest.cs)
 - [`Content.Tests/_WG/BodyRig/BodyRigFabricTest.cs`](../../../Content.Tests/_WG/BodyRig/BodyRigFabricTest.cs)
 - [`Content.Tests/_WG/BodyRig/BodyRigLoopTest.cs`](../../../Content.Tests/_WG/BodyRig/BodyRigLoopTest.cs)
@@ -370,6 +383,7 @@ outfits on every body, and asserts that every garment comes out unchanged on the
 - [`Content.Server/Body/Systems/InternalsSystem.cs`](../../Body/Systems/InternalsSystem.cs): a large body takes larger breaths, but a small one burns as much oxygen as any
 - [`Content.Server/Database/ServerDbBase.cs`](../../Database/ServerDbBase.cs): its own bodies go to every character
 - [`Content.Server/GameTicking/GameTicker.Spawning.cs`](../../GameTicking/GameTicker.Spawning.cs): a character spawns once its custom body is read
+- [`Content.Server/GameTicking/Rules/AntagLoadProfileRuleSystem.cs`](../../GameTicking/Rules/AntagLoadProfileRuleSystem.cs): an account's raised limits hold for its antagonist too
 - [`Content.Server/Hands/Systems/HandsSystem.cs`](../../Hands/Systems/HandsSystem.cs): only an arm that is off takes its hand along, so no other carrier that is keeps one from going on
 - [`Content.Server/Movement/Systems/JetpackSystem.cs`](../../Movement/Systems/JetpackSystem.cs): a large body takes more to move
 - [`Content.Server/Preferences/Managers/ServerPreferencesManager.cs`](../../Preferences/Managers/ServerPreferencesManager.cs): its custom body is at hand when it spawns

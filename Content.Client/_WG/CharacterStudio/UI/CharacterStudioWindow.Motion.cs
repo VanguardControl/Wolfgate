@@ -120,13 +120,13 @@ public sealed partial class CharacterStudioWindow
     }
 
     /// <summary>Most frames the server lets an animation have.</summary>
-    private int MaxPoseFrames => Math.Min(BodyRigRules.MaxFramesCap, _bodies.Limits.MaxFrames);
+    private int MaxPoseFrames => _bodies.Limits.Caps.Frames;
 
     /// <summary>Most poses the server lets a body have.</summary>
-    private int MaxPoses => MaxPoseFrames > 0 ? Math.Min(BodyRigRules.MaxPosesCap, _bodies.Limits.MaxPoses) : 0;
+    private int MaxPoses => MaxPoseFrames > 0 ? _bodies.Limits.Caps.Poses : 0;
 
     /// <summary>Most loops the server lets a body have.</summary>
-    private int MaxLoops => MaxPoseFrames > 0 ? Math.Min(BodyRigRules.MaxLoopsCap, _bodies.Limits.MaxLoops) : 0;
+    private int MaxLoops => MaxPoseFrames > 0 ? _bodies.Limits.Caps.Loops : 0;
 
     private Control BuildPosePanel()
     {
@@ -271,7 +271,7 @@ public sealed partial class CharacterStudioWindow
     private string? RedrawnReason(BodyRigFrame? copied)
     {
         return copied != null && BodyRigRules.CountRedrawn(copied) is var more and > 0
-               && BodyRigRules.CountRedrawn(_doc.Body!) + more > BodyRigRules.MaxRedrawn
+               && BodyRigRules.CountRedrawn(_doc.Body!) + more > _bodies.Limits.Caps.Redrawn
             ? _bodies.ErrorText("wg-body-rig-error-redrawn")
             : null;
     }
@@ -279,7 +279,7 @@ public sealed partial class CharacterStudioWindow
     /// <summary>Why no frame can be added to any loop, or to the walks, the talk and the poses, if so.</summary>
     private string? FullReason(bool loops)
     {
-        return _doc.Body is { } body && BodyRigRules.CountFrames(body, loops) >= BodyRigRules.MaxFrames(loops)
+        return _doc.Body is { } body && BodyRigRules.CountFrames(body, loops) >= _bodies.Limits.Caps.Total(loops)
             ? _bodies.ErrorText(loops ? "wg-body-rig-error-total-loop-frames" : "wg-body-rig-error-total-frames")
             : null;
     }

@@ -128,7 +128,8 @@ public static partial class StudioBody
     /// Adds another body's parts to this one, over what is there, their frames in the same place and those attached
     /// to nothing attached to a part. A second torso or head becomes decoration. Returns where the first one went.
     /// </summary>
-    public static int Graft(BodyRigData body, BodyRigData loose, int parent)
+    /// <param name="caps">How much animation the body may have; by default what every account may.</param>
+    public static int Graft(BodyRigData body, BodyRigData loose, int parent, BodyRigCaps? caps = null)
     {
         loose = StudioDocument.Copy(loose);
         var first = body.Parts.Count;
@@ -163,7 +164,7 @@ public static partial class StudioBody
             body.Anchors.Add(anchor);
         }
 
-        GraftFrames(body, loose, first);
+        GraftFrames(body, loose, first, caps ?? BodyRigCaps.Ordinary);
         return first;
     }
 
@@ -279,9 +280,9 @@ public static partial class StudioBody
     /// that it can be seen and dragged from there. Returns the copy.
     /// </summary>
     /// <param name="name">What a copy is called, by what it copies.</param>
-    public static int Duplicate(BodyRigData body, int index, Func<string, string> name)
+    public static int Duplicate(BodyRigData body, int index, Func<string, string> name, BodyRigCaps? caps = null)
     {
-        var copies = AddCopies(body, index, name);
+        var copies = AddCopies(body, index, name, caps);
         Move(body, copies, CopyOffset(body, copies));
         return copies[0];
     }
@@ -291,9 +292,9 @@ public static partial class StudioBody
     /// and right swapped. Returns the twin.
     /// </summary>
     /// <param name="name">What a twin is called, by what it mirrors.</param>
-    public static int Mirror(BodyRigData body, int index, Func<string, string> name)
+    public static int Mirror(BodyRigData body, int index, Func<string, string> name, BodyRigCaps? caps = null)
     {
-        var twins = AddCopies(body, index, name);
+        var twins = AddCopies(body, index, name, caps);
         foreach (var twin in twins)
         {
             var part = body.Parts[twin];
@@ -328,11 +329,11 @@ public static partial class StudioBody
     /// Adds a copy of a part and all that hangs from it, each drawn right under the one it copies. Returns the copies,
     /// the part's first.
     /// </summary>
-    private static List<int> AddCopies(BodyRigData body, int index, Func<string, string> name)
+    private static List<int> AddCopies(BodyRigData body, int index, Func<string, string> name, BodyRigCaps? caps)
     {
         var originals = Subtree(body, index);
         var parent = body.Parts[index].Parent;
-        var first = Graft(body, Extract(body, index), parent);
+        var first = Graft(body, Extract(body, index), parent, caps);
         body.Parts[first].Parent = parent;
         var copies = Enumerable.Range(first, originals.Count).ToList();
         Renumber(body);

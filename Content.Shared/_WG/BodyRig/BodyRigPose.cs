@@ -33,13 +33,19 @@ public struct BodyRigPlace
 
         Move += new Vector2i(anchor.X[facing], anchor.Y[facing]);
         Turn += anchor.Turn[facing];
-        Hidden |= anchor.Hides[facing];
+        Hidden = HiddenBy(anchor, facing, Hidden);
         Flip ^= anchor.Flips[facing];
         if (anchor.View[facing] != 0)
             View = anchor.View[facing];
 
         if (anchor.IsScaled)
             Scale = anchor.Scale;
+    }
+
+    /// <summary>Whether an item is hidden once an anchor had its say, if it has any: the last one that does decides.</summary>
+    private static bool HiddenBy(BodyRigAnchor anchor, int facing, bool hidden)
+    {
+        return !anchor.Shows[facing] && (hidden || anchor.Hides[facing]);
     }
 
     /// <summary>
@@ -67,7 +73,13 @@ public struct BodyRigPlace
     {
         for (var f = 0; f < BodyRigRules.Facings; f++)
         {
-            if (!anchors.Exists(anchor => anchor?.Hides[f] == true))
+            var hidden = false;
+            foreach (var anchor in anchors)
+            {
+                hidden = anchor != null ? HiddenBy(anchor, f, hidden) : hidden;
+            }
+
+            if (!hidden)
                 return false;
         }
 

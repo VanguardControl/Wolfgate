@@ -538,11 +538,25 @@ public sealed partial class BodyRigSystem
     private void PlaceAt(Entity<SpriteComponent?> sprite, Worn worn, string key, BodyRigAnchor anchor, Rest origin)
     {
         worn.Anchored[key] = (origin, anchor);
-        if (anchor.Hidden && !BodyRigRules.MustShow(anchor.Slot))
+        if (IsNeverSeen(worn.Variant.Rig, anchor))
             worn.Hidden.Add(key);
 
         if (_sprite.LayerMapTryGet(sprite, key, out var index, false))
             Place(sprite, worn, key, index, anchor, origin);
+    }
+
+    /// <summary>Whether an anchor hides its item in every facing and no frame shows it.</summary>
+    private static bool IsNeverSeen(BodyRigData rig, BodyRigAnchor anchor)
+    {
+        return anchor.Hidden
+               && !BodyRigRules.MustShow(anchor.Slot)
+               && !rig.Animations.Exists(animation => animation.Frames.Exists(frame => FrameAnchor(frame, anchor)?.ShowsAny == true));
+    }
+
+    /// <summary>What a frame does to the item of an anchor. A frame doesn't say which part carries anatomy or a garment.</summary>
+    private static BodyRigAnchor? FrameAnchor(BodyRigFrame? frame, BodyRigAnchor anchor)
+    {
+        return frame?.GetAnchor(anchor.Slot, BodyRigRules.IsPartAnchor(anchor.Slot) ? anchor.Part : -1);
     }
 
     /// <summary>
@@ -622,12 +636,12 @@ public sealed partial class BodyRigSystem
     {
         _anchors.Clear();
         _anchors.Add(anchor);
-        _anchors.Add(worn.Posed?.Frame.GetAnchor(anchor.Slot, anchor.Part));
+        _anchors.Add(FrameAnchor(worn.Posed?.Frame, anchor));
         var looped = worn.Variant.Baked.Looped;
         for (var i = 0; i < looped.Count; i++)
         {
             if (carrier >= 0 && looped[i].Parts[carrier] && worn.Steps[i] > 0)
-                _anchors.Add(looped[i].Frames[worn.Steps[i] - 1].GetAnchor(anchor.Slot, anchor.Part));
+                _anchors.Add(FrameAnchor(looped[i].Frames[worn.Steps[i] - 1], anchor));
         }
 
         return BodyRigPlace.Of(worn.Variant.Rig, anchor.Slot, worn.Facing, _anchors);

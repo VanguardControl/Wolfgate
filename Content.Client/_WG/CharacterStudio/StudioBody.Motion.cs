@@ -87,10 +87,10 @@ public static partial class StudioBody
     }
 
     /// <summary>Whether a body has room for a loop of some frames.</summary>
-    private static bool HasRoom(BodyRigData body, int frames)
+    private static bool HasRoom(BodyRigData body, int frames, BodyRigCaps caps)
     {
-        return body.Count(BodyRigTrigger.Loop) < BodyRigRules.MaxLoopsCap
-               && BodyRigRules.CountFrames(body, true) + frames <= BodyRigRules.MaxLoopFrames;
+        return body.Count(BodyRigTrigger.Loop) < caps.Loops
+               && BodyRigRules.CountFrames(body, true) + frames <= caps.LoopFrames;
     }
 
     /// <summary>Takes a frame away, and the animation with its last one; with a pose goes its walk.</summary>
@@ -251,14 +251,14 @@ public static partial class StudioBody
     /// Adds what another body's frames do to the parts added from it, where both have the same animation, and the loops
     /// of those parts while there is room.
     /// </summary>
-    private static void GraftFrames(BodyRigData body, BodyRigData loose, int first)
+    private static void GraftFrames(BodyRigData body, BodyRigData loose, int first, BodyRigCaps caps)
     {
         var numbers = new Dictionary<BodyRigTrigger, int>();
         foreach (var animation in loose.Animations)
         {
             if (animation.Trigger == BodyRigTrigger.Loop)
             {
-                if (HasRoom(body, animation.Frames.Count))
+                if (HasRoom(body, animation.Frames.Count, caps))
                     GraftLoop(body, loose, animation, first);
 
                 continue;

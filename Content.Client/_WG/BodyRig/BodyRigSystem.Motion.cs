@@ -27,6 +27,9 @@ public sealed partial class BodyRigSystem
     /// <summary>The most bytes of frames kept baked over all bodies; the least recently wanted goes first.</summary>
     private const long MaxPoseBytes = 128 * 1024 * 1024;
 
+    /// <summary>The most bytes of frames kept for one body, past which its own go first, so that it can't push out others'.</summary>
+    private const long MaxPoseShare = 64 * 1024 * 1024;
+
     /// <summary>
     /// How long a frame is kept for whoever wanted it, in seconds. With more of them wanted than fit, some bodies go
     /// without walking, as all of them would be made over and over otherwise.
@@ -294,7 +297,10 @@ public sealed partial class BodyRigSystem
     private void DropPose(BodyRigPosed posed)
     {
         if (_baked.Remove(posed))
+        {
             _poseBytes -= posed.Bytes;
+            posed.Variant.PoseBytes -= posed.Bytes;
+        }
 
         Forget(posed.Body);
         Forget(posed.Maps);
@@ -304,12 +310,13 @@ public sealed partial class BodyRigSystem
     }
 
     /// <summary>Lets go of the frame nobody wanted for longest. False when all were wanted a moment ago.</summary>
-    private bool DropOldestPose()
+    /// <param name="of">The body it has to be of, or any for null.</param>
+    private bool DropOldestPose(BodyRigVariant? of = null)
     {
         BodyRigPosed? oldest = null;
         foreach (var posed in _baked)
         {
-            if (oldest == null || posed.Wanted < oldest.Wanted)
+            if ((of == null || posed.Variant == of) && (oldest == null || posed.Wanted < oldest.Wanted))
                 oldest = posed;
         }
 
@@ -330,6 +337,10 @@ public sealed partial class BodyRigSystem
         if (_bakedPose || _poseFull || posed.Failed || GetHuman() is not { } human)
             return false;
 
+        // One that wants more at once than its share goes without, and the others don't.
+        if (variant.PoseBytes >= MaxPoseShare && !DropOldestPose(variant))
+            return false;
+
         if (_poseBytes >= MaxPoseBytes && !DropOldestPose())
         {
             _poseFull = true;
@@ -347,6 +358,7 @@ public sealed partial class BodyRigSystem
         (posed.Body, posed.Maps, posed.Bytes) = art;
         _baked.Add(posed);
         _poseBytes += posed.Bytes;
+        variant.PoseBytes += posed.Bytes;
         return true;
     }
 }
@@ -355,6 +367,10 @@ public sealed partial class BodyRigSystem
 public sealed class BodyRigPosed
 {
     public string Name = "";
+
+    /// <summary>The body it is a frame of.</summary>
+    public BodyRigVariant Variant = default!;
+
     public BodyRigTrigger Trigger;
 
     /// <summary>Which of the trigger's animations it is in, as <see cref="BodyRigData.Animation"/> counts them.</summary>

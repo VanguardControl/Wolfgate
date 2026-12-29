@@ -2793,7 +2793,7 @@ public sealed class CharacterStudioTest : InteractionTest
                     body.Animations[^1].Frames.Add(frame);
                 }
             });
-            Assert.That(BodyRigRules.Validate(StudioDocument.Copy(Doc.Body!), BodyRigRules.Limits.Widest), Is.EqualTo("wg-body-rig-error-redrawn"));
+            Assert.That(BodyRigRules.Validate(StudioDocument.Copy(Doc.Body!), BodyRigRules.Limits.Widest with { Raised = false }), Is.EqualTo("wg-body-rig-error-redrawn"));
             Assert.That(StudioDraft.Decode(StudioDraft.Of(Doc, "").Encode())?.Body?.Animations, Has.Count.EqualTo(Doc.Body!.Animations.Count));
             Doc.Undo();
             _window.Abandon();

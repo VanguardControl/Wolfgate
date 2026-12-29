@@ -158,6 +158,10 @@ public sealed class BodyRigData
     [NonSerialized]
     public CharacterSize.BodyMeasurements? Measurements;
 
+    /// <summary>Whether it is over the limits of ordinary accounts, as the server found when it read it.</summary>
+    [NonSerialized]
+    public bool Raised;
+
     /// <summary>What the body does while something happens to it: a walk and a talk at most, and any poses, each with a walk at most, and loops.</summary>
     public List<BodyRigAnimation> Animations = new();
 
@@ -370,6 +374,9 @@ public sealed class BodyRigAnchor
     /// <summary>Whether it isn't drawn, per facing.</summary>
     public bool[] Hides = new bool[BodyRigRules.Facings];
 
+    /// <summary>In a frame, whether it is drawn, per facing, though the standing body hides it.</summary>
+    public bool[] Shows = new bool[BodyRigRules.Facings];
+
     /// <summary>Whether it is flipped left to right, per facing. It is flipped first and turned after.</summary>
     public bool[] Flips = new bool[BodyRigRules.Facings];
 
@@ -398,7 +405,10 @@ public sealed class BodyRigAnchor
     /// <summary>Whether it changes nothing.</summary>
     public bool IsEmpty => Array.TrueForAll(X, x => x == 0) && Array.TrueForAll(Y, y => y == 0)
                            && Array.TrueForAll(Turn, turn => turn == 0) && !Array.Exists(Hides, hides => hides)
-                           && !IsFlippedOrViewed && !IsScaled;
+                           && !IsFlippedOrViewed && !IsScaled && !ShowsAny;
+
+    /// <summary>Whether it shows anything that the standing body may hide.</summary>
+    public bool ShowsAny => Array.Exists(Shows, shows => shows);
 
     /// <summary>Degrees as they are stored: from 0 up to a full turn.</summary>
     public static int CleanTurn(int degrees)
@@ -423,6 +433,7 @@ public sealed class BodyRigAnchor
         Y[to] = Y[from];
         Turn[to] = CleanTurn(flip ? -Turn[from] : Turn[from]);
         Hides[to] = Hides[from];
+        Shows[to] = Shows[from];
         // Art of the facing copied to is drawn flipped already.
         Flips[to] = Flips[from];
         View[to] = flip ? OtherSide(View[from]) : View[from];
@@ -450,6 +461,7 @@ public sealed class BodyRigAnchor
             Y[f] = from.Y[facings[f]];
             Turn[f] = CleanTurn(-from.Turn[facings[f]]);
             Hides[f] = from.Hides[facings[f]];
+            Shows[f] = from.Shows[facings[f]];
             Flips[f] = from.Flips[facings[f]];
             View[f] = OtherSide(from.View[facings[f]]);
         }
@@ -466,6 +478,7 @@ public sealed class BodyRigAnchor
             Y = (int[]) Y.Clone(),
             Turn = (int[]) Turn.Clone(),
             Hides = (bool[]) Hides.Clone(),
+            Shows = (bool[]) Shows.Clone(),
             Flips = (bool[]) Flips.Clone(),
             View = (int[]) View.Clone(),
             Scale = Scale,
