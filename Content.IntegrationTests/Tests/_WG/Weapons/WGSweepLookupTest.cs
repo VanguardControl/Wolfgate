@@ -111,7 +111,7 @@ public sealed class WGSweepLookupTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>A spear on the floor is a projectile that nobody has shot: the sweep passes over it, and over one let go in flight.</summary>
+    /// <summary>An arrow on the floor is a projectile that nobody has shot: the sweep passes over it, and over one let go in flight.</summary>
     [Test]
     public async Task WhatNobodyShotIsNoRound()
     {
@@ -126,18 +126,18 @@ public sealed class WGSweepLookupTest
             sweep.SweepProjectiles(Tick);
             var before = sweep.WgLastSwept;
 
-            var spear = entities.Spawn("Spear", new MapCoordinates(new Vector2(3f, 3f), map.MapId));
-            var projectile = entities.GetComponent<ProjectileComponent>(spear);
-            Assert.That(projectile.OnlyCollideWhenShot, Is.True, "Test setup: a spear is a round of its own now.");
+            var arrow = entities.Spawn("ArrowRegular", new MapCoordinates(new Vector2(3f, 3f), map.MapId));
+            var projectile = entities.GetComponent<ProjectileComponent>(arrow);
+            Assert.That(projectile.OnlyCollideWhenShot, Is.True, "Test setup: an arrow is a round without being shot now.");
             sweep.SweepProjectiles(Tick);
-            Assert.That(sweep.WgLastSwept, Is.EqualTo(before), "A spear on the floor was swept.");
+            Assert.That(sweep.WgLastSwept, Is.EqualTo(before), "An arrow on the floor was swept.");
 
             // One held back in flight by the sweep, and then no longer a shot, is still let go.
             projectile.RaycastResetVelocity = new Vector2(0f, 50f);
-            entities.EnsureComponent<WGSweepHoldComponent>(spear);
+            entities.EnsureComponent<WGSweepHoldComponent>(arrow);
             sweep.SweepProjectiles(Tick);
             Assert.That(projectile.RaycastResetVelocity, Is.Null);
-            Assert.That(entities.HasComponent<WGSweepHoldComponent>(spear), Is.False);
+            Assert.That(entities.HasComponent<WGSweepHoldComponent>(arrow), Is.False);
 
             Fire(entities, map, new Vector2(6f, 6f));
             sweep.SweepProjectiles(Tick);

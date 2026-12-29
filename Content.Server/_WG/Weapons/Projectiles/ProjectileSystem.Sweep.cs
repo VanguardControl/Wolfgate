@@ -122,7 +122,7 @@ public sealed partial class ProjectileSystem
         var query = EntityQueryEnumerator<ProjectileComponent, PhysicsComponent>();
         while (query.MoveNext(out var uid, out var projectile, out var body))
         {
-            // A spear or a knife lying about is a projectile too, and there are always some. One with a hold on it still goes in, to be let go.
+            // An arrow or a plunger lying about is a projectile too, and there are always some. One with a hold on it still goes in, to be let go.
             if (projectile is { Weapon: null, OnlyCollideWhenShot: true, RaycastResetVelocity: null })
                 continue;
 
