@@ -50,6 +50,7 @@ wg-null-panel-give = Give
 wg-null-panel-grant = Grant
 wg-null-panel-revoke = Revoke
 wg-null-panel-remove = Unmake
+wg-null-panel-remove-warning = Everything they have grown into is deleted for good.
 wg-null-panel-offer = Offer Latency
 wg-null-panel-offer-tooltip = Invite them to become a latent Esper. They can decline.
 wg-null-panel-primary = Primary

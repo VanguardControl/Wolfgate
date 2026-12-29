@@ -64,7 +64,7 @@ public sealed partial class WGNullWindow : DefaultWindow
 
         RankButton.OnPressed += _ => Act(WGNullAct.SetRank, RankSelect.SelectedId);
         OfferButton.OnPressed += _ => Act(WGNullAct.Offer);
-        RemoveButton.OnPressed += _ => Act(WGNullAct.Remove);
+        RemoveButton.OnConfirmed += _ => Act(WGNullAct.Remove);
         PrimarySelect.OnItemSelected += args =>
         {
             PrimarySelect.SelectId(args.Id);
