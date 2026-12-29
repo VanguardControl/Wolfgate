@@ -42,7 +42,7 @@ public sealed partial class WGPsionicWaysSystem : EntitySystem
     {
         return !_psionics.IsPsion(uid)
                && _bodies.IsLivingMind(uid)
-               && !_bodies.IsSynthetic(uid)
+               && !_bodies.IsMachine(uid)
                && !_bodies.HasChrome(uid);
     }
 

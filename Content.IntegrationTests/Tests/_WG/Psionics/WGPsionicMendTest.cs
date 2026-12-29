@@ -283,7 +283,7 @@ public sealed class WGPsionicMendTest : WolfmedGameTest
     private Entity<WGPsionComponent> Psion(TestMapData map, int rank)
     {
         var psionics = SEntMan.System<WGPsionicsSystem>();
-        var psion = psionics.MakePsion(SEntMan.SpawnAttachedTo("MobHuman", map.GridCoords), rank, Mend);
+        var psion = psionics.MakePsion(SEntMan.SpawnAttachedTo("MobHuman", map.GridCoords), rank, Mend)!.Value;
         psionics.SetHolds(psion, Full(psion));
         return psion;
     }

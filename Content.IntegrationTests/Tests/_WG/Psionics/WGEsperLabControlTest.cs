@@ -132,7 +132,7 @@ public sealed class WGEsperLabControlTest
         {
             var user = Put(server, map, "MobHuman", 3, 0);
             var target = Put(server, map, "MobHuman", 4, 1);
-            var esper = psionics.MakePsion(user, 6, "WGPsionicKinesis");
+            var esper = psionics.MakePsion(user, 6, "WGPsionicKinesis").Value;
             var cost = server.ProtoMan.Index<WGPsionicPowerPrototype>("WGPsionicPull").Cost;
             server.System<WGEsperInterferenceSystem>().SetLevel((generator, server.EntMan.GetComponent<WGEsperInterferenceComponent>(generator)), WGEsperInterferenceLevel.Dampen);
             psionics.SetHolds(esper, 6);
@@ -285,7 +285,7 @@ public sealed class WGEsperLabControlTest
         {
             Assert.That(Desk(server, desk).Comp.Trial!.Round, Is.EqualTo(3));
 
-            var esper = psionics.MakePsion(person, 6, "WGPsionicKinesis");
+            var esper = psionics.MakePsion(person, 6, "WGPsionicKinesis").Value;
             Assert.That(control.StartTrial(Desk(server, desk), WGEsperTrialKind.ControlledCast, out var why), why);
             var marked = Desk(server, desk).Comp.Trial!.Plate!.Value;
             var target = server.EntMan.SpawnAttachedTo("MobHuman", server.EntMan.GetComponent<TransformComponent>(marked).Coordinates);

@@ -68,7 +68,9 @@
   - Occasionally someone asks if you'd like to listen. You can say no.
   - A storyteller can also grant it.
 
-  Synthetics and people with powered implants can't awaken.
+  Synthetics and people with powered implants can't awaken. An IPC or a Synth can, if their biotype is set to Organic.
+
+  Make an Esper Synthetic later on and their gift goes quiet. It's still theirs. Set them back to Organic and it wakes up again.
 
   ### Espers and the law
 
@@ -112,7 +114,7 @@
 
   You can let a discipline go and take another. Your colour, your Keystones and your other discipline stay.
 
-  - **Alone, at a shrine**. Use one that has nothing else for you, or choose "Look at your paths" on it. It costs **one power level** and your progress towards the next. At level 1 it only costs the progress.
+  - **Alone, at a shrine**. Use one that has nothing else for you, or choose "Look at Your Paths" on it. It costs **one power level** and your progress towards the next. At level 1 it only costs the progress.
   - **With a Handler**. Get into an isolation chamber and close the canopy. The Handler presses "Talk them through it" on the patient monitor, which takes ASF access, and stays close. It only costs the progress.
 
   ## Disciplines
@@ -212,7 +214,7 @@
   - **Tint** the edge of their sight, send a **Feeling** or give them a **Thread** to follow your direction.
   - **Thought**, **Urge** and **Touch** also need **Allow thoughts, urges and touch** and **Adult content** on both sides. You can send your own words. They choose what to do with them.
 
-  You can see who's reaching for you. **Shake it off** ends their effects and blocks them for the rest of the round. They only see that you're out of reach. Combat breaks contact.
+  You can see who's reaching for you. **Shake It Off** ends their effects and blocks them for the rest of the round. They only see that you're out of reach. Combat breaks contact.
 
   ## If you're on the receiving end
 

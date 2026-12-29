@@ -67,7 +67,7 @@ public sealed class WGLanternAnchorTest
         {
             var at = server.EntMan.GetComponent<TransformComponent>(lantern.Seals[i]).Coordinates;
             var mob = server.EntMan.SpawnAttachedTo("MobHuman", at);
-            var psion = psionics.MakePsion(mob, 1, "WGPsionicKinesis");
+            var psion = psionics.MakePsion(mob, 1, "WGPsionicKinesis").Value;
             held.Add(psion);
         }
 

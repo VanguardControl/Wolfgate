@@ -2,6 +2,7 @@ using Content.Server._WG.Psionics.Hooks;
 using Content.Server._WG.Psionics.Progression;
 using Content.Server.Body.Systems;
 using Content.Shared._Shitmed.Body.Organ;
+using Content.Shared._WG.Biotype;
 using Content.Shared._WG.Psionics;
 using Content.Shared.Body.Events;
 using Content.Shared.Cloning;
@@ -15,7 +16,7 @@ namespace Content.Server._WG.Psionics.Persistence;
 /// <summary>
 /// A gift goes with the person, and its pathways with their brain. Brought back to life, or moved to another body brain
 /// and all, an Esper is what they were. In a clone, or with another brain, they still know every power and have to burn
-/// each of them in again.
+/// each of them in again. In a machine it sleeps: nothing is lost, and nothing answers until they are flesh again.
 /// </summary>
 public sealed partial class WGPsionicPathwaysSystem : EntitySystem
 {
@@ -33,6 +34,7 @@ public sealed partial class WGPsionicPathwaysSystem : EntitySystem
         SubscribeLocalEvent<WGPsionicPathwaysComponent, OrganAddedToBodyEvent>(OnBrainIn, before: new[] { typeof(BrainSystem) });
         SubscribeLocalEvent<WGPsionicPathwaysComponent, OrganRemovedFromBodyEvent>(OnBrainOut);
         SubscribeLocalEvent<WGPsionicAwaitedComponent, PlayerAttachedEvent>(OnPlayerAttached);
+        SubscribeLocalEvent<WGBiotypeSettledEvent>(OnBiotypeSettled);
     }
 
     /// <summary>Marks the brain an Esper has now as the one their pathways run through.</summary>
@@ -60,6 +62,22 @@ public sealed partial class WGPsionicPathwaysSystem : EntitySystem
         // Somebody nobody plays has nobody to wait for.
         if (memory.User == null && memory.ProfileId == 0 || TryComp<ActorComponent>(body, out var actor) && Theirs(memory, actor.PlayerSession))
             Restore(ent);
+    }
+
+    /// <summary>Puts the gift of somebody whose body is a machine's to sleep.</summary>
+    public void Sleep(EntityUid body)
+    {
+        var memory = Remember(body);
+        RemComp<WGPsionComponent>(body);
+        Await(body, memory, false);
+    }
+
+    private void OnBiotypeSettled(ref WGBiotypeSettledEvent args)
+    {
+        if (HasComp<WGPsionComponent>(args.Mob) && _bodies.IsMachine(args.Mob))
+            Sleep(args.Mob);
+        else if (TryComp<WGPsionicAwaitedComponent>(args.Mob, out var awaited))
+            Await(args.Mob, awaited.Memory, awaited.Fresh);
     }
 
     private Entity<WGPsionicAwaitedComponent> Mark(EntityUid body, WGPsionicMemory memory, bool fresh)
@@ -91,7 +109,8 @@ public sealed partial class WGPsionicPathwaysSystem : EntitySystem
 
     private void OnBrainIn(Entity<WGPsionicPathwaysComponent> ent, ref OrganAddedToBodyEvent args)
     {
-        if (TerminatingOrDeleted(args.Body) || ent.Comp.Kept is not { } kept)
+        // In a machine it stays with the brain, for the next body.
+        if (TerminatingOrDeleted(args.Body) || ent.Comp.Kept is not { } kept || _bodies.IsMachine(args.Body))
             return;
 
         ent.Comp.Kept = null;
@@ -106,6 +125,13 @@ public sealed partial class WGPsionicPathwaysSystem : EntitySystem
 
     private void Restore(Entity<WGPsionicAwaitedComponent> ent)
     {
+        if (_bodies.IsMachine(ent))
+        {
+            if (!ent.Comp.Told)
+                ent.Comp.Told = _chat.Private(ent, Loc.GetString("wg-psionics-asleep"));
+            return;
+        }
+
         var (memory, fresh) = (ent.Comp.Memory, ent.Comp.Fresh);
         RemComp<WGPsionicAwaitedComponent>(ent);
         var record = _persistence.Latest(memory);
@@ -114,8 +140,7 @@ public sealed partial class WGPsionicPathwaysSystem : EntitySystem
         if (record == null)
             return;
 
-        var psion = _persistence.Apply(ent, record);
-        if (!fresh)
+        if (_persistence.Apply(ent, record) is not { } psion || !fresh)
             return;
 
         psion.Comp.Practice.Clear();

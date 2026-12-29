@@ -61,7 +61,7 @@ public sealed class WGPsionicShrineTest
         await server.WaitAssertion(() =>
         {
             var comp = entMan.GetComponent<WGPsionicShrineComponent>(shrine);
-            var ent = psionics.MakePsion(mob);
+            var ent = psionics.MakePsion(mob).Value;
             Assert.That(shrines.CallingOf(ent.Comp), Is.EqualTo(WGPsionicShrineSystem.Calling.Nothing));
             Assert.That(shrines.Approach((shrine, comp), mob), Is.False, "a shrine answered a psion with nothing behind them.");
 
@@ -199,7 +199,7 @@ public sealed class WGPsionicShrineTest
             far = entMan.Spawn(WGPsionicShrineSystem.RelicShrine, new MapCoordinates(new Vector2(600f, 1400f), map.MapId));
             idle = entMan.Spawn("MobHuman", new MapCoordinates(new Vector2(600f, 610f), map.MapId));
             psionics.MakePsion(idle);
-            var ent = psionics.MakePsion(mob);
+            var ent = psionics.MakePsion(mob).Value;
             Assert.That(ent.Comp.Pulled, Is.False);
 
             server.System<WGPsionicProgressionSystem>().Grant(ent, 100000f);

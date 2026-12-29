@@ -30,10 +30,10 @@ public sealed class WGPsionicPracticeTest
 
         await server.WaitAssertion(() =>
         {
-            var given = psionics.MakePsion(server.EntMan.SpawnAttachedTo("MobHuman", map.GridCoords), 6, Stasis, Fold);
+            var given = psionics.MakePsion(server.EntMan.SpawnAttachedTo("MobHuman", map.GridCoords), 6, Stasis, Fold)!.Value;
             Assert.That(given.Comp.Practice, Is.Empty, "an Esper an admin made has to train.");
 
-            var ent = psionics.MakePsion(server.EntMan.SpawnAttachedTo("MobHuman", map.GridCoords), 1);
+            var ent = psionics.MakePsion(server.EntMan.SpawnAttachedTo("MobHuman", map.GridCoords), 1)!.Value;
             var psion = ent.Comp;
             Assert.That(shrines.Chosen(ent, Stasis, false));
             Assert.That(psion.Practice.GetValueOrDefault(Catch), Is.EqualTo(3), "a power they just chose is already trained.");

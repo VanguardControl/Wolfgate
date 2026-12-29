@@ -54,7 +54,7 @@ public sealed class WGPsionicPathwaysTest
             var source = entMan.Spawn("MobHuman", map.MapCoords);
             minds.TransferTo(mind, source, mind: mind.Comp);
             minds.SetUserId(mind, session.UserId, mind.Comp);
-            var ent = psionics.MakePsion(source, 5, Stasis, Fold);
+            var ent = psionics.MakePsion(source, 5, Stasis, Fold)!.Value;
             ent.Comp.Colour = Color.FromHex("#FF8800");
             persistence.SetCharacter(source, profile);
 

@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.Server._WG.Bench;
+using Content.Server._WG.Psionics.Hooks;
 using Content.Server._WG.Psionics.Persistence;
 using Content.Server.Administration.Logs;
 using Content.Server.Database;
@@ -48,6 +49,7 @@ public sealed partial class WGEsperRegisterSystem : EntitySystem
     [Dependency] private IServerDbManager _db = default!;
     [Dependency] private SharedHumanoidAppearanceSystem _humanoid = default!;
     [Dependency] private WGJobCardSystem _cards = default!;
+    [Dependency] private WGPsionicBodyHooks _bodies = default!;
 
     public static readonly ProtoId<WGJobCardPrototype> Handler = "WGAsfHandler";
     public static readonly ProtoId<WGJobCardPrototype> Envoy = "WGAsfEnvoy";
@@ -98,10 +100,10 @@ public sealed partial class WGEsperRegisterSystem : EntitySystem
         return TryComp<WGPsionicCharacterComponent>(uid, out var character) && character.Loaded ? character.ProfileId : null;
     }
 
-    /// <summary>Whether somebody shows their own name: the lab signs nothing for a mask.</summary>
+    /// <summary>Whether somebody shows their own name, and in flesh: the lab signs nothing for a mask or a machine.</summary>
     public bool Shows(EntityUid uid)
     {
-        return Identity.Name(uid, EntityManager) == Name(uid);
+        return Identity.Name(uid, EntityManager) == Name(uid) && !_bodies.IsMachine(uid);
     }
 
     private WGEsperFile Open(int id, EntityUid uid)
@@ -392,7 +394,7 @@ public sealed partial class WGEsperRegisterSystem : EntitySystem
 
     /// <summary>
     /// What a judge or a doctor is told about somebody. Null for everyone the register has nothing to say about, a hidden
-    /// Esper as much as an ordinary person, and for a masked one.
+    /// Esper as much as an ordinary person, and for a masked one or a machine.
     /// </summary>
     public string? Standing(EntityUid uid)
     {

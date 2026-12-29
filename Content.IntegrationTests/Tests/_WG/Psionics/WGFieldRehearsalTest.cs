@@ -34,7 +34,7 @@ public sealed class WGFieldRehearsalTest
             foreach (var id in new[] { esper, handler })
                 Assert.That(air.GetContainingMixture(id)?.Pressure, Is.InRange(98f, 104f), "spawn pressure");
 
-            var subject = room.SeatEsper(esper);
+            var subject = room.SeatEsper(esper).Value;
             Assert.That(subject.Comp.Holds, Is.EqualTo(6));
             var available = subject.Comp.Powers.Select(power => power.Id).ToArray();
             Assert.That(available, Does.Contain("WGPsionicResonance"));

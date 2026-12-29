@@ -221,13 +221,19 @@ public sealed partial class WGPsionicsSystem : EntitySystem
         return (psion.Primary == null ? 0 : primary, psion.Secondary == null ? 0 : secondary);
     }
 
-    /// <summary>Makes someone a psion, or changes one: their rank and disciplines. Rank 0 is a latent.</summary>
-    public Entity<WGPsionComponent> MakePsion(
+    /// <summary>
+    /// Makes someone a psion, or changes one: their rank and disciplines. Rank 0 is a latent. Null for a machine, which
+    /// nothing makes one.
+    /// </summary>
+    public Entity<WGPsionComponent>? MakePsion(
         EntityUid uid,
         int rank = 0,
         ProtoId<WGPsionicDisciplinePrototype>? primary = null,
         ProtoId<WGPsionicDisciplinePrototype>? secondary = null)
     {
+        if (_bodies.IsMachine(uid))
+            return null;
+
         var fresh = !HasComp<WGPsionComponent>(uid);
         var psion = EnsureComp<WGPsionComponent>(uid);
         psion.Rank = Math.Clamp(rank, 0, WGPsionicRanks.Max);
@@ -242,7 +248,7 @@ public sealed partial class WGPsionicsSystem : EntitySystem
         psion.TrialReady = false;
         psion.Unsaved = true;
         psion.Chrome = _bodies.HasChrome(uid);
-        var ent = (uid, psion);
+        var ent = new Entity<WGPsionComponent>(uid, psion);
         RefreshPowers(ent);
         UpdateAlert(ent);
         Dirty(uid, psion);
@@ -485,6 +491,12 @@ public sealed partial class WGPsionicsSystem : EntitySystem
         if (now >= psion.NextChromeCheck)
         {
             psion.NextChromeCheck = now + ChromeCheck;
+            if (_bodies.IsMachine(ent))
+            {
+                _pathways.Sleep(ent);
+                return;
+            }
+
             _pathways.Settle(ent);
             psion.Chrome = _bodies.HasChrome(ent);
             if (psion.Chrome)

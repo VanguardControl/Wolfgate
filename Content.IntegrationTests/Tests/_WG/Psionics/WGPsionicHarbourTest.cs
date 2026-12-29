@@ -31,7 +31,7 @@ public sealed class WGPsionicHarbourTest : WolfmedGameTest
         await Server.WaitAssertion(() =>
         {
             var psionics = SEntMan.System<WGPsionicsSystem>();
-            psion = psionics.MakePsion(Spawn(map, "MobHuman", 0f), 6, "WGPsionicMend");
+            psion = psionics.MakePsion(Spawn(map, "MobHuman", 0f), 6, "WGPsionicMend")!.Value;
             psionics.SetHolds(psion, 6);
             friend = Spawn(map, "MobHuman", 2f);
             enemy = Spawn(map, "MobXeno", 4f);
@@ -94,8 +94,8 @@ public sealed class WGPsionicHarbourTest : WolfmedGameTest
         await Server.WaitAssertion(() =>
         {
             var psionics = SEntMan.System<WGPsionicsSystem>();
-            first = psionics.MakePsion(Spawn(map, "MobHuman", -3f), 6, "WGPsionicMend");
-            second = psionics.MakePsion(Spawn(map, "MobHuman", 3f), 6, "WGPsionicMend");
+            first = psionics.MakePsion(Spawn(map, "MobHuman", -3f), 6, "WGPsionicMend")!.Value;
+            second = psionics.MakePsion(Spawn(map, "MobHuman", 3f), 6, "WGPsionicMend")!.Value;
             between = Spawn(map, "MobHuman", 0f);
             foreach (var psion in new[] { first, second })
             {

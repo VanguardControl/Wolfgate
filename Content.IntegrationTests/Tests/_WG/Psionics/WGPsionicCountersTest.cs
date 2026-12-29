@@ -87,7 +87,7 @@ public sealed class WGPsionicCountersTest
         {
             mob = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
             victim = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
-            var ent = psionics.MakePsion(mob, 1, Hush);
+            var ent = psionics.MakePsion(mob, 1, Hush).Value;
             psionics.SetHolds(ent, 1);
             var cuffs = entMan.SpawnAttachedTo("WGPsionicDampingCuffs", map.GridCoords);
             Assert.That(cuffable.TryAddNewCuffs(mob, mob, cuffs));
@@ -158,7 +158,7 @@ public sealed class WGPsionicCountersTest
         await server.WaitAssertion(() =>
         {
             mob = entMan.Spawn("MobHuman", new MapCoordinates(new Vector2(-200f, 200f), map.MapId));
-            var ent = psionics.MakePsion(mob, 2, Hush);
+            var ent = psionics.MakePsion(mob, 2, Hush).Value;
             psionics.SetHolds(ent, 2);
             var ev = new WGPsionicDullEvent(mob, System.TimeSpan.FromSeconds(3));
             entMan.EventBus.RaiseLocalEvent(mob, ref ev, true);

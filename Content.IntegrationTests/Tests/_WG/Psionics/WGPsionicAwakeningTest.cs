@@ -138,7 +138,7 @@ public sealed class WGPsionicAwakeningTest
         await server.WaitAssertion(() =>
         {
             var mob = server.EntMan.SpawnAttachedTo("MobHuman", map.GridCoords);
-            var ent = server.System<WGPsionicsSystem>().MakePsion(mob, 1);
+            var ent = server.System<WGPsionicsSystem>().MakePsion(mob, 1)!.Value;
             var questions = WGPsionicAwakening.Questions(server.ProtoMan);
             var towards = questions.Select(question => Math.Max(0, question.Answers.FindIndex(answer => answer.Leans == Kinesis))).ToList();
             var place = new WGPsionicPathPlace();
@@ -185,7 +185,7 @@ public sealed class WGPsionicAwakeningTest
             var shrine = em.SpawnAttachedTo(WGPsionicShrineSystem.RelicShrine, map.GridCoords);
             var mob = em.SpawnAttachedTo("MobHuman", new EntityCoordinates(map.Grid, new Vector2(1.5f, 0.5f)));
             var place = new WGPsionicPathPlace(shrine);
-            var ent = psionics.MakePsion(mob, 4, Hush, Kinesis);
+            var ent = psionics.MakePsion(mob, 4, Hush, Kinesis)!.Value;
             ent.Comp.Colour = Color.FromHex("#ff8800");
             progression.Grant(ent, 100000f);
             Assert.That(ent.Comp.TrialReady);

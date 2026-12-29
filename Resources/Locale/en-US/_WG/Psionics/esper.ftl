@@ -26,12 +26,12 @@ wg-field-strength-6 = immense
 
 wg-field-title = ESPER  /  FIELD
 wg-plot-title = FIELD PLOT
-wg-plot-view = My view
-wg-plot-north = North up
+wg-plot-view = My View
+wg-plot-north = North Up
 wg-plot-pulse = Pulse
 wg-plot-on = Sense ON
 wg-plot-off = Sense OFF
-wg-plot-eyes = Eyes shut
+wg-plot-eyes = Eyes Shut
 wg-plot-prev = ◀
 wg-plot-next = ▶
 wg-plot-range = { $tiles } tiles

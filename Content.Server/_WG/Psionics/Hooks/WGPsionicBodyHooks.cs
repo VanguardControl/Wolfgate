@@ -6,6 +6,7 @@ using Content.Server.Body.Systems;
 using Content.Server.Fluids.EntitySystems;
 using Content.Shared._Onyx.Body.Systems;
 using Content.Shared._Shitmed.Cybernetics;
+using Content.Shared._WG.Biotype;
 using Content.Shared._WG.Psionics.Carried;
 using Content.Shared.Body.Components;
 using Content.Shared.Body.Systems;
@@ -17,9 +18,11 @@ using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Prototypes;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
+using Content.Shared.PAI;
 using Content.Shared.Silicons.Borgs.Components;
 using Content.Shared.Standing;
 using Content.Shared.Stunnable;
+using Content.Shared.Tag;
 using Robust.Shared.Prototypes;
 
 namespace Content.Server._WG.Psionics.Hooks;
@@ -40,6 +43,8 @@ public sealed partial class WGPsionicBodyHooks : EntitySystem
     [Dependency] private PuddleSystem _puddle = default!;
     [Dependency] private StandingStateSystem _standing = default!;
     [Dependency] private WGPsionicCarriedSystem _carried = default!;
+    [Dependency] private SharedWGBiotypeSystem _biotypes = default!;
+    [Dependency] private TagSystem _tags = default!;
 
     [Dependency] private WolfmedElectricalBurnSystem _electrical = default!;
 
@@ -49,6 +54,8 @@ public sealed partial class WGPsionicBodyHooks : EntitySystem
         _electrical.ApplyWithoutSpasm(body, damage, origin);
     }
 
+    private static readonly ProtoId<TagPrototype> Bot = "Bot";
+
     /// <summary>Blood a nosebleed puts on the floor.</summary>
     private const float NosebleedDrip = 1.5f;
 
@@ -56,6 +63,19 @@ public sealed partial class WGPsionicBodyHooks : EntitySystem
     public bool IsSynthetic(EntityUid uid)
     {
         return HasComp<BorgChassisComponent>(uid) || _synthetics.IsSynthetic(uid);
+    }
+
+    /// <summary>
+    /// Whether a body was built rather than born, so that nothing makes it a psion. The body decides and not the species: an
+    /// IPC or a Synth whose player chose Organic isn't a machine, and anyone else whose player chose Synthetic is.
+    /// </summary>
+    public bool IsMachine(EntityUid uid)
+    {
+        return IsSynthetic(uid)
+               || _biotypes.GetBiotype(uid) == WGBiotype.Synthetic
+               || HasComp<BorgBrainComponent>(uid)
+               || HasComp<PAIComponent>(uid)
+               || _tags.HasTag(uid, Bot);
     }
 
     /// <summary>Whether a body carries a powered implant: a cybernetic organ or limb.</summary>

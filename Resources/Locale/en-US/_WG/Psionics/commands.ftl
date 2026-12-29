@@ -10,6 +10,7 @@ cmd-wg_esper_file-hint-entry = What the Handler's entry says. Nothing clears it.
 cmd-wg_esper_file-arxum = Academy Arxum
 cmd-wg_psion-not-psion = { $name } isn't an Esper.
 cmd-wg_psion-no-discipline = No such discipline.
+cmd-wg_psion-synthetic = { $name } is in a synthetic body, and nothing synthetic can be an Esper. Their character has to be Organic.
 cmd-wg_psion-awakened = { $name } starts over with no path, and their awakening has begun.
 cmd-wg_psion-removed = { $name } is no longer an Esper.
 cmd-wg_psion-burnt = Changed how badly { $name } is burnt.

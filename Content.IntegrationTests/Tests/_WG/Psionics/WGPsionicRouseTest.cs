@@ -41,7 +41,7 @@ public sealed class WGPsionicRouseTest
             var crowbar = entMan.Spawn("Crowbar", new MapCoordinates(spot + new Vector2(0f, 2f), map.MapId));
             var gun = entMan.Spawn("WeaponLaserGun", new MapCoordinates(spot + new Vector2(0f, -2f), map.MapId));
             server.System<PowerReceiverSystem>().SetPowerDisabled(other, true);
-            var ent = psionics.MakePsion(mob, 1, Discipline);
+            var ent = psionics.MakePsion(mob, 1, Discipline).Value;
 
             psionics.SetHolds(ent, 2);
             Assert.That(psionics.TryCast(ent, "WGPsionicRouse", crowbar, null), Is.False, "Rouse woke a crowbar.");

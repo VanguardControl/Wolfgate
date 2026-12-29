@@ -69,7 +69,10 @@ public sealed partial class WGPsionCommand : LocalizedEntityCommands
         if (verb == "awaken")
         {
             _shrines.Awaken(mob);
-            shell.WriteLine(Loc.GetString("cmd-wg_psion-awakened", ("name", args[1])));
+            if (_psionics.IsPsion(mob))
+                shell.WriteLine(Loc.GetString("cmd-wg_psion-awakened", ("name", args[1])));
+            else
+                shell.WriteError(Loc.GetString("cmd-wg_psion-synthetic", ("name", args[1])));
             return;
         }
 
@@ -149,7 +152,13 @@ public sealed partial class WGPsionCommand : LocalizedEntityCommands
         }
 
         var fresh = !_psionics.IsPsion(mob);
-        Info(shell, _psionics.MakePsion(mob, rank, primary, secondary));
+        if (_psionics.MakePsion(mob, rank, primary, secondary) is not { } made)
+        {
+            shell.WriteError(Loc.GetString("cmd-wg_psion-synthetic", ("name", args[1])));
+            return;
+        }
+
+        Info(shell, made);
         if (fresh)
             _chat.Private(mob, Loc.GetString("wg-psionics-ways-woken"));
     }

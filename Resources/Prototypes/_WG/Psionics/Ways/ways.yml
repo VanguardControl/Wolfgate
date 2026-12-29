@@ -6,6 +6,8 @@
   name: wg-trait-still-mind-name
   description: wg-trait-still-mind-desc
   category: Quirks
+  biotypeBlacklist:
+  - Synthetic
   components:
   - type: WGStillMind
 

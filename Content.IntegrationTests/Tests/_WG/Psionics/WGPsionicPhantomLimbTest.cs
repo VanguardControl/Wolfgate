@@ -50,7 +50,7 @@ public sealed class WGPsionicPhantomLimbTest
             mob = entMan.Spawn("MobHuman", new MapCoordinates(new Vector2(500f, 1000f), map.MapId));
             friend = entMan.Spawn("MobHuman", new MapCoordinates(new Vector2(503f, 1000f), map.MapId));
             bar = entMan.Spawn("Crowbar", new MapCoordinates(new Vector2(503f, 1000f), map.MapId));
-            var ent = psionics.MakePsion(mob, 1, Kinesis);
+            var ent = psionics.MakePsion(mob, 1, Kinesis).Value;
             psionics.SetHolds(ent, 2);
             Assert.That(psionics.TryCast(ent, "WGPsionicPhantomHand", friend, null), Is.False, "a whole body was given another limb.");
             Assert.That(ent.Comp.Holds, Is.EqualTo(2), "a refused Phantom Hand wasn't refunded.");

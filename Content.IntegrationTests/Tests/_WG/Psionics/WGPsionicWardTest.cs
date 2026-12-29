@@ -54,7 +54,7 @@ public sealed class WGPsionicWardTest
             }
 
             atmos.SetMapAtmosphere(map.MapUid, false, WolfmedIvDripTest.StationAir());
-            ent = psionics.MakePsion(entMan.SpawnAtPosition("MobHuman", Spot(0, -1)), 2, "WGPsionicStasis");
+            ent = psionics.MakePsion(entMan.SpawnAtPosition("MobHuman", Spot(0, -1)), 2, "WGPsionicStasis")!.Value;
         });
         await pair.RunTicksSync(5);
 

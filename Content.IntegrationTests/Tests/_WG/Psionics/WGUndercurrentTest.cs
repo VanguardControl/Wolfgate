@@ -38,7 +38,7 @@ public sealed class WGUndercurrentTest
             server.System<AtmosphereSystem>().SetMapAtmosphere(map.MapUid, false, WolfmedIvDripTest.StationAir());
             var psion = entMan.Spawn("MobHuman", new MapCoordinates(new Vector2(380f, -400f), map.MapId));
             var target = entMan.Spawn("MobHuman", new MapCoordinates(new Vector2(382f, -400f), map.MapId));
-            var ent = psionics.MakePsion(psion);
+            var ent = psionics.MakePsion(psion).Value;
             Assert.That(ent.Comp.Powers, Does.Contain((ProtoId<WGPsionicPowerPrototype>) Reach), "a latent has no Undercurrent page.");
 
             // Someone who has played this body and said nothing: the toggle starts off.
@@ -104,7 +104,7 @@ public sealed class WGUndercurrentTest
             server.System<AtmosphereSystem>().SetMapAtmosphere(map.MapUid, false, WolfmedIvDripTest.StationAir());
             var psion = entMan.Spawn("MobHuman", new MapCoordinates(new Vector2(380f, -420f), map.MapId));
             var target = entMan.Spawn("MobHuman", new MapCoordinates(new Vector2(382f, -420f), map.MapId));
-            var ent = psionics.MakePsion(psion);
+            var ent = psionics.MakePsion(psion).Value;
             var consent = entMan.EnsureComponent<ConsentComponent>(target);
             consent.ConsentSettings.Toggles[WGUndercurrentSystem.Gentle] = "on";
             consent.ConsentSettings.Toggles[WGUndercurrentSystem.AskFirst] = "off";

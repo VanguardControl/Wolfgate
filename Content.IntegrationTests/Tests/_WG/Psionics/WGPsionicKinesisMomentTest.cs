@@ -118,7 +118,7 @@ public sealed class WGPsionicKinesisMomentTest
             crowbar = server.EntMan.Spawn("Crowbar", new MapCoordinates(new Vector2(20f, 22f), map.MapId));
             var bystander = server.EntMan.Spawn("MobHuman", new MapCoordinates(new Vector2(20f, 17f), map.MapId));
             server.PlayerMan.SetAttachedEntity(pair.Player!, bystander);
-            psion = psionics.MakePsion(mob, 6, Kinesis);
+            psion = psionics.MakePsion(mob, 6, Kinesis).Value;
         });
         await pair.RunTicksSync(20);
         var seen = client.EntMan.GetEntity(server.EntMan.GetNetEntity(target));

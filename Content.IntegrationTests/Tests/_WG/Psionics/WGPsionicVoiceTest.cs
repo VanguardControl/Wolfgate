@@ -55,7 +55,7 @@ public sealed class WGPsionicVoiceTest
             observer.Spoke = ev => said.Add((ev.Source, entMan.GetComponent<MetaDataComponent>(ev.Source).EntityName, ev.Message,
                 transform.GetWorldPosition(ev.Source)));
             mob = entMan.Spawn("MobHuman", new MapCoordinates(at, map.MapId));
-            var ent = psionics.MakePsion(mob, 2, Discipline);
+            var ent = psionics.MakePsion(mob, 2, Discipline)!.Value;
             psionics.SetHolds(ent, 1);
             var name = entMan.GetComponent<MetaDataComponent>(mob).EntityName;
 
@@ -136,7 +136,7 @@ public sealed class WGPsionicVoiceTest
 
         await server.WaitAssertion(() =>
         {
-            var ent = psionics.MakePsion(mob, 2, Discipline);
+            var ent = psionics.MakePsion(mob, 2, Discipline)!.Value;
             psionics.SetHolds(ent, 1);
             Assert.That(psionics.TryCast(ent, "WGPsionicThrowVoice", null, map.GridCoords.Offset(new Vector2(12f, 0f))));
         });

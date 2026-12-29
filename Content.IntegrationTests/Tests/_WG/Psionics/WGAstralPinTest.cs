@@ -35,7 +35,7 @@ public sealed class WGAstralPinTest
             esper = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
             var other = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
             var pin = entMan.SpawnAttachedTo(Pin, map.GridCoords);
-            psion = psionics.MakePsion(esper, 5, "WGPsionicHush").Comp;
+            psion = psionics.MakePsion(esper, 5, "WGPsionicHush")!.Value.Comp;
             persistence.SetCharacter(esper, 12);
 
             Assert.That(inventory.TryEquip(esper, pin, "neck"));

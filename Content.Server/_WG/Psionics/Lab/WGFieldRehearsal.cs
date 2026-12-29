@@ -10,14 +10,17 @@ using Content.Server.Atmos.EntitySystems;
 using Content.Server.GameTicking.Events;
 using Content.Shared.Hands.EntitySystems;
 using Content.Server._WG.CodaSites;
+using Content.Server._WG.Psionics.Hooks;
 using Content.Server._WG.Psionics.Progression;
 using Content.Server._WG.Psionics.Undertow;
 using Content.Server.Atmos.Components;
 using Content.Server.Power.Components;
+using Content.Shared._WG.Biotype;
 using Content.Shared._WG.Psionics;
 using Content.Shared._WG.Psionics.Progression;
 using Content.Shared._WG.Psionics.Undertow;
 using Content.Shared.Gravity;
+using Content.Shared.Humanoid;
 using Content.Shared.Maps;
 using Content.Shared.Mobs.Components;
 using Robust.Server.Player;
@@ -25,6 +28,7 @@ using Robust.Server.GameObjects;
 using Robust.Shared.Configuration;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 
 namespace Content.Server._WG.Psionics.Lab;
@@ -34,7 +38,10 @@ public sealed partial class WGFieldRehearsal : EntitySystem
 {
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IPlayerManager _players = default!;
+    [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private IRobustRandom _random = default!;
+    [Dependency] private SharedWGBiotypeSystem _biotypes = default!;
+    [Dependency] private WGPsionicBodyHooks _bodies = default!;
     [Dependency] private WGPsionicsSystem _psionics = default!;
     [Dependency] private WGPsionicUndertowSystem _sense = default!;
     [Dependency] private ITileDefinitionManager _tiles = default!;
@@ -91,6 +98,15 @@ public sealed partial class WGFieldRehearsal : EntitySystem
         if (_lab is not { } grid || !Exists(grid))
             _lab = MakeRoom();
         _transform.SetCoordinates(ev.Mob, new EntityCoordinates(_lab.Value, -3.5f, .5f));
+        if (ev.Player.Name.EndsWith("LabEsper"))
+            MakeFlesh(ev.Mob);
+    }
+
+    /// <summary>A new account's character is a random one. If that is a machine, the lab's Esper gets the same person Organic.</summary>
+    private void MakeFlesh(EntityUid uid)
+    {
+        if (_bodies.IsMachine(uid) && TryComp<HumanoidAppearanceComponent>(uid, out var looks) && _proto.TryIndex(looks.Species, out var species))
+            _biotypes.Apply(uid, WGBiotype.Organic, species, looks);
     }
 
     public override void Update(float frameTime)
@@ -202,10 +218,12 @@ public sealed partial class WGFieldRehearsal : EntitySystem
         }
     }
 
-    /// <summary>Prepare the dedicated local subject using the normal grant and capacity gates.</summary>
-    public Entity<WGPsionComponent> SeatEsper(EntityUid uid)
+    /// <summary>Prepare the dedicated local subject using the normal grant and capacity gates. Null for a machine.</summary>
+    public Entity<WGPsionComponent>? SeatEsper(EntityUid uid)
     {
-        var ent = _psionics.MakePsion(uid, 6, "WGPsionicKinesis", "WGPsionicEcho");
+        if (_psionics.MakePsion(uid, 6, "WGPsionicKinesis", "WGPsionicEcho") is not { } ent)
+            return null;
+
         ent.Comp.Colour = Color.FromHex("#66F4D5");
         _psionics.GrantKeystone(ent, "WGPsionicTempest");
         _psionics.GrantKeystone(ent, "WGPsionicKingTide");

@@ -261,7 +261,7 @@ public sealed class WGEsperLabTest
             chair = entities.SpawnAttachedTo("WGEsperMindScanner", at);
             user = entities.SpawnAttachedTo("MobHuman", at);
             handler = entities.SpawnAttachedTo("MobHuman", at);
-            psion = psionics.MakePsion(user, 6, "WGPsionicKinesis").Comp;
+            psion = psionics.MakePsion(user, 6, "WGPsionicKinesis").Value.Comp;
             entities.GetComponent<WGMindScannerComponent>(chair).Session = 2f;
             server.System<PowerReceiverSystem>().SetNeedsPower(chair, false);
             Assert.That(server.System<SharedBuckleSystem>().TryBuckle(user, user, chair));
@@ -376,7 +376,7 @@ public sealed class WGEsperLabTest
             Assert.That(entities.GetComponent<WGSuperpositionCradleComponent>(b).Superposed);
 
             // An Esper's Resonance on the far cradle finds it there, for one Hold.
-            var psion = psionics.MakePsion(user, 1, "WGPsionicKinesis");
+            var psion = psionics.MakePsion(user, 1, "WGPsionicKinesis").Value;
             psionics.SetHolds(psion, 2);
             Assert.That(psionics.TryCast(psion, "WGPsionicResonance", b, null), "Resonance on a superposed cradle failed.");
             Assert.That(psion.Comp.Holds, Is.EqualTo(1));

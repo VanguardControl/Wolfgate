@@ -4,8 +4,11 @@ using Content.Server._WG.Psionics;
 using Content.Server._WG.Psionics.Echo;
 using Content.Server.Atmos.EntitySystems;
 using Content.Shared._Common.Consent;
+using Content.Shared._WG.Biotype;
 using Content.Shared._WG.Psionics;
 using Content.Shared._WG.Psionics.Echo;
+using Content.Shared.Humanoid;
+using Content.Shared.Preferences;
 using Content.Shared.Stunnable;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -51,7 +54,7 @@ public sealed class WGPsionicEchoTest
             var far = entMan.Spawn("MobHuman", new MapCoordinates(new Vector2(225f, 200f), map.MapId));
             Assert.That(read.Minds(mob), Is.Empty, "someone without Read reads minds.");
 
-            var ent = psionics.MakePsion(mob, 6, Echo);
+            var ent = psionics.MakePsion(mob, 6, Echo).Value;
             var minds = read.Minds(mob);
             Assert.That(minds, Has.Count.EqualTo(1), "Read should see the near mind and not the far one.");
             Assert.That(minds[0].State, Is.EqualTo(WGPsionicMindState.Calm));
@@ -88,7 +91,10 @@ public sealed class WGPsionicEchoTest
         {
             var mob = entMan.Spawn("MobIPC", new MapCoordinates(new Vector2(200f, 200f), map.MapId));
             var other = entMan.Spawn("MobIPC", new MapCoordinates(new Vector2(204f, 200f), map.MapId));
-            server.System<WGPsionicsSystem>().MakePsion(mob, 6, Echo);
+            // Only an Organic IPC can be an Esper. The other one is a machine, and still a mind to read.
+            server.System<SharedHumanoidAppearanceSystem>()
+                .LoadProfile(mob, HumanoidCharacterProfile.DefaultWithSpecies("IPC").WithBiotype(WGBiotype.Organic));
+            Assert.That(server.System<WGPsionicsSystem>().MakePsion(mob, 6, Echo), Is.Not.Null);
             var minds = server.System<WGPsionicReadSystem>().Minds(mob);
             Assert.That(minds, Has.Count.EqualTo(1), "a brain was read apart from the body it sits in.");
             Assert.That(minds[0].Position.X, Is.EqualTo(204f).Within(0.1f));
@@ -123,7 +129,7 @@ public sealed class WGPsionicEchoTest
 
                 var mob = entMan.SpawnAttachedTo("MobHuman", new EntityCoordinates(grid, new Vector2(1.5f, 0.5f)));
                 var observer = entMan.SpawnAttachedTo("MobHuman", new EntityCoordinates(grid, new Vector2(4.5f, 0.5f)));
-                var ent = psionics.MakePsion(mob, 6, Echo);
+                var ent = psionics.MakePsion(mob, 6, Echo).Value;
                 psionics.SetHolds(ent, 3);
                 var spot = new EntityCoordinates(grid, new Vector2(8.5f, 0.5f));
 
@@ -168,7 +174,7 @@ public sealed class WGPsionicEchoTest
             var victim = entMan.SpawnAttachedTo("MobHuman", new EntityCoordinates(grid, new Vector2(3.5f, 0.5f)));
             var consent = entMan.EnsureComponent<ConsentComponent>(victim);
             consent.ConsentSettings.Toggles["WGPsionicHorror"] = "off";
-            var ent = psionics.MakePsion(mob, 6, Echo);
+            var ent = psionics.MakePsion(mob, 6, Echo).Value;
             psionics.SetHolds(ent, 6);
 
             Assert.That(psionics.TryCast(ent, "WGPsionicDread", victim, null), Is.False, "Dread reached someone who opted out.");
@@ -208,7 +214,7 @@ public sealed class WGPsionicEchoTest
         await server.WaitAssertion(() =>
         {
             mob = entMan.SpawnAttachedTo("MobHuman", new EntityCoordinates(grid, new Vector2(1.5f, 0.5f)));
-            var ent = psionics.MakePsion(mob, 6, Echo);
+            var ent = psionics.MakePsion(mob, 6, Echo).Value;
             psionics.SetHolds(ent, 6);
             Assert.That(psionics.TryCast(ent, "WGPsionicSummon", null, new EntityCoordinates(grid, new Vector2(3.5f, 0.5f))),
                 "Summon was refused.");

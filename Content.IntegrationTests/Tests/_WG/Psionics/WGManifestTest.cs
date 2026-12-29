@@ -43,7 +43,7 @@ public sealed class WGManifestTest
             server.System<AtmosphereSystem>().SetMapAtmosphere(map.MapUid, false, WolfmedIvDripTest.StationAir());
             owner = entities.Spawn("MobHuman", pos);
             var other = entities.Spawn("MobHuman", pos);
-            var psion = psionics.MakePsion(owner, 1, "WGPsionicKinesis");
+            var psion = psionics.MakePsion(owner, 1, "WGPsionicKinesis").Value;
             psionics.SetHolds(psion, 2);
 
             // A real tool in the active hand: the projection goes in the other one.
@@ -116,7 +116,7 @@ public sealed class WGManifestTest
             owner = entities.Spawn("MobHuman", new MapCoordinates(new Vector2(300f, 200f), map.MapId));
             foe = entities.Spawn("MobHuman", new MapCoordinates(new Vector2(300f, 199f), map.MapId));
             server.System<SharedTransformSystem>().SetWorldRotation(owner, Angle.Zero);
-            var psion = psionics.MakePsion(owner, 4, "WGPsionicKinesis");
+            var psion = psionics.MakePsion(owner, 4, "WGPsionicKinesis").Value;
             psionics.SetHolds(psion, 3);
             Assert.That(psionics.TryCast(psion, Manifest, null, null) && psionics.TryCast(psion, Manifest, null, null));
             var made = Projections(entities, hands, owner);

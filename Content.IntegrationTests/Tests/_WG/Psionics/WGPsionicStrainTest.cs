@@ -48,7 +48,7 @@ public sealed class WGPsionicStrainTest
 
         await server.WaitPost(() =>
         {
-            psion = psionics.MakePsion(mob, 4, Hush).Comp;
+            psion = psionics.MakePsion(mob, 4, Hush)!.Value.Comp;
             psion.Colour = Color.FromHex("#33CC66");
             psionics.Burn((mob, psion), 1);
         });
@@ -125,7 +125,7 @@ public sealed class WGPsionicStrainTest
             server.CfgMan.SetCVar(WGPsionicsCVars.TremorSlip, 1f);
             mob = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
             tool = entMan.SpawnAttachedTo("Wrench", map.GridCoords);
-            var psion = psionics.MakePsion(mob, 6, Stasis).Comp;
+            var psion = psionics.MakePsion(mob, 6, Stasis)!.Value.Comp;
             var ent = (mob, psion);
             Assert.That(hands.TryPickupAnyHand(mob, tool));
 
@@ -170,7 +170,7 @@ public sealed class WGPsionicStrainTest
         await server.WaitAssertion(() =>
         {
             var mob = server.EntMan.SpawnAttachedTo("MobHuman", map.GridCoords);
-            var psion = psionics.MakePsion(mob, 6, Stasis).Comp;
+            var psion = psionics.MakePsion(mob, 6, Stasis)!.Value.Comp;
             psionics.SetHolds((mob, psion), 6);
             Assert.That(psionics.TryCast((mob, psion), "WGPsionicCatch", null, null));
             Assert.That(server.EntMan.HasComponent<WGPsionicRingingComponent>(mob), Is.False);
@@ -200,7 +200,7 @@ public sealed class WGPsionicStrainTest
         await server.WaitAssertion(() =>
         {
             var mob = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
-            var psion = psionics.MakePsion(mob, 6, Stasis).Comp;
+            var psion = psionics.MakePsion(mob, 6, Stasis)!.Value.Comp;
             var ent = (mob, psion);
             var here = server.System<SharedTransformSystem>().GetMapCoordinates(mob);
             Assert.That(psionics.TryCast(ent, "WGPsionicNotYet", null, null), Is.False, "there was no Barrier to hold.");
@@ -252,7 +252,7 @@ public sealed class WGPsionicStrainTest
         {
             var at = entMan.GetComponent<TransformComponent>(friend).Coordinates;
             var esper = entMan.SpawnAttachedTo("MobHuman", at);
-            var psion = psionics.MakePsion(esper, 6, Stasis).Comp;
+            var psion = psionics.MakePsion(esper, 6, Stasis)!.Value.Comp;
             var ent = (esper, psion);
             server.CfgMan.SetCVar(WGPsionicsCVars.LastChance, 1f);
 
@@ -308,7 +308,7 @@ public sealed class WGPsionicStrainTest
         await server.WaitAssertion(() =>
         {
             esper = entMan.SpawnAttachedTo("MobHuman", entMan.GetComponent<TransformComponent>(friend).Coordinates);
-            psion = psionics.MakePsion(esper, 2, Hush).Comp;
+            psion = psionics.MakePsion(esper, 2, Hush)!.Value.Comp;
             Assert.That(trades.Begin((esper, psion), friend), Is.False, "somebody just starting out could.");
             psionics.MakePsion(esper, 6);
             Assert.That(trades.Begin((esper, psion), friend), Is.False, "they offered it to somebody living.");

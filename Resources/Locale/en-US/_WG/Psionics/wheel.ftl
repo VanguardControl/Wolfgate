@@ -4,7 +4,7 @@ wg-psionics-wheel-page-powers = Powers
 wg-psionics-wheel-page-undercurrent = Undercurrent
 wg-psionics-wheel-settings = Colour
 wg-psionics-wheel-settings-tooltip = Choose your colour and how the silence shows.
-wg-psionics-wheel-colour = Your colour
+wg-psionics-wheel-colour = Your Colour
 
 wg-psionics-wheel-unearned = Out of reach. For now~
 wg-psionics-wheel-hidden = { $count } more { $count ->

@@ -126,7 +126,7 @@ public sealed class WGRelayTest
             var target = relay.StartHunt(handler);
             Assert.That(target, Is.Not.Null);
             Assert.That(relay.StartHunt(user), Is.EqualTo(target));
-            var psion = powers.MakePsion(user, 6, "WGPsionicKinesis", "WGPsionicEcho");
+            var psion = powers.MakePsion(user, 6, "WGPsionicKinesis", "WGPsionicEcho").Value;
             powers.SetHolds(psion, 6);
             server.System<WGPsionicUndertowSystem>().ToggleLook(user);
             var sample = server.System<WGFieldPerceptionSystem>().Read(user, map.MapUid,

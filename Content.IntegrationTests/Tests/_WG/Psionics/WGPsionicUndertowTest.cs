@@ -50,7 +50,7 @@ public sealed class WGPsionicUndertowTest
             server.System<AtmosphereSystem>().SetMapAtmosphere(map.MapUid, false, WolfmedIvDripTest.StationAir());
             psion = entMan.Spawn("MobHuman", new MapCoordinates(new Vector2(400f, 400f), map.MapId));
             bystander = entMan.Spawn("MobHuman", new MapCoordinates(new Vector2(402f, 400f), map.MapId));
-            var ent = psionics.MakePsion(psion, 1, Hush);
+            var ent = psionics.MakePsion(psion, 1, Hush).Value;
             comp = ent.Comp;
             psionics.SetHolds(ent, 2);
             Assert.That(comp.Powers, Does.Contain((Robust.Shared.Prototypes.ProtoId<WGPsionicPowerPrototype>) WGPsionicUndertowSystem.Sink));
@@ -129,7 +129,7 @@ public sealed class WGPsionicUndertowTest
             await server.WaitAssertion(() =>
             {
                 Assert.That(light.AnyoneNear(psion), "a psion on the surface isn't heard.");
-                var ent = psionics.MakePsion(psion, 1, Hush);
+                var ent = psionics.MakePsion(psion, 1, Hush).Value;
                 psionics.SetHolds(ent, 2);
                 Assert.That(psionics.TryCast(ent, WGPsionicUndertowSystem.Sink, null, null), "a psion with Holds couldn't sink.");
             });

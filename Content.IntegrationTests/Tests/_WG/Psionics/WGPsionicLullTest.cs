@@ -45,7 +45,7 @@ public sealed class WGPsionicLullTest
             minds.SetUserId(mind, session.UserId, mind.Comp);
             server.PlayerMan.SetAttachedEntity(session, friend);
 
-            var ent = psionics.MakePsion(mob, 1, "WGPsionicHush");
+            var ent = psionics.MakePsion(mob, 1, "WGPsionicHush").Value;
             psionics.SetHolds(ent, 2);
             Assert.That(psionics.TryCast(ent, "WGPsionicLull", friend, null), "somebody with a player couldn't be asked.");
             Assert.That(entMan.HasComponent<SleepingComponent>(friend), Is.False, "they slept before they had answered.");

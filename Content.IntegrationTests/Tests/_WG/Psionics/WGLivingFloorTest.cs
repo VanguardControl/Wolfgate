@@ -46,7 +46,7 @@ public sealed class WGLivingFloorTest
             plain = Put(server, map, "MobHuman", 0, -2);
             away = Put(server, map, "MobHuman", 9, 0);
             desk = Put(server, map, "WGEsperLabControl", 5, 3);
-            psionics.MakePsion(strong, 6, "WGPsionicKinesis", "WGPsionicEcho").Comp.Colour = Color.Red;
+            psionics.MakePsion(strong, 6, "WGPsionicKinesis", "WGPsionicEcho").Value.Comp.Colour = Color.Red;
             psionics.MakePsion(weak, 1, "WGPsionicKinesis");
             psionics.MakePsion(latent, 0, "WGPsionicKinesis");
             psionics.MakePsion(away, 6, "WGPsionicKinesis", "WGPsionicEcho");
@@ -240,7 +240,7 @@ public sealed class WGLivingFloorTest
             esper = Put(server, map, "MobHuman", 0, 0);
             mender = Put(server, map, "MobHuman", 1, 0);
             var psionics = server.System<WGPsionicsSystem>();
-            var psion = psionics.MakePsion(esper, 6, "WGPsionicHush");
+            var psion = psionics.MakePsion(esper, 6, "WGPsionicHush").Value;
             psionics.SetHolds(psion, 0);
             psion.Comp.OverdrawArmed = true;
             Assert.That(psionics.TryCast(psion, "WGPsionicStillwater", null, Tile(map, 1, 0)), "The borrowed cast failed.");

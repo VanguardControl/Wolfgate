@@ -8,6 +8,7 @@ using Content.Client._WG.Psionics.Wheel;
 using Content.IntegrationTests.Tests._WG.Wolfmed;
 using Content.Server._WG.Psionics;
 using Content.Server._WG.Psionics.Focus;
+using Content.Server._WG.Psionics.Hooks;
 using Content.Server._WG.Psionics.Hush;
 using Content.Server._WG.Psionics.Machines;
 using Content.Server._WG.Psionics.Manifest;
@@ -19,6 +20,7 @@ using Content.Server.Carrying;
 using Content.Server.Power.Components;
 using Content.Server.Storage.EntitySystems;
 using Content.Shared._Common.Consent;
+using Content.Shared._WG.Biotype;
 using Content.Shared._WG.Psionics;
 using Content.Shared._WG.Psionics.Carried;
 using Content.Shared.Alert;
@@ -29,6 +31,7 @@ using Content.Shared.Humanoid.Prototypes;
 using Content.Shared.Mind;
 using Content.Shared.Nyanotrasen.Item.PseudoItem;
 using Content.Shared.Preferences;
+using Content.Shared.Silicons.Borgs.Components;
 using Content.Shared.UserInterface;
 using Content.Shared.Verbs;
 using Robust.Server.GameObjects;
@@ -77,7 +80,7 @@ public sealed class WGPsionicCarriedTest
             var profile = HumanoidCharacterProfile.DefaultWithSpecies("Human");
             server.System<SharedHumanoidAppearanceSystem>().LoadProfile(big,
                 profile.WithCharacterAppearance(profile.Appearance.WithWidth(2f).WithHeight(2f)));
-            ent = psionics.MakePsion(small, 2, "WGPsionicKinesis");
+            ent = psionics.MakePsion(small, 2, "WGPsionicKinesis")!.Value;
             psionics.MakePsion(big, 1, "WGPsionicEcho");
         });
         await pair.RunTicksSync(5);
@@ -223,7 +226,7 @@ public sealed class WGPsionicCarriedTest
                      })
             {
                 // Out of each other's way, so only what is asked for is ever in reach.
-                var ent = psionics.MakePsion(Place("MobHuman", espers.Count, 0f), 2, discipline);
+                var ent = psionics.MakePsion(Place("MobHuman", espers.Count, 0f), 2, discipline)!.Value;
                 psionics.SetHolds(ent, 2);
                 espers.Add(what, ent);
             }
@@ -328,6 +331,8 @@ public sealed class WGPsionicCarriedTest
         var psionics = server.System<WGPsionicsSystem>();
         var carried = server.System<WGPsionicCarriedSystem>();
         var containers = server.System<SharedContainerSystem>();
+        var bodies = server.System<WGPsionicBodyHooks>();
+        var humanoids = server.System<SharedHumanoidAppearanceSystem>();
         var able = 0;
 
         foreach (var species in server.ProtoMan.EnumeratePrototypes<SpeciesPrototype>().OrderBy(species => species.ID))
@@ -337,7 +342,18 @@ public sealed class WGPsionicCarriedTest
                 var at = new MapCoordinates(new Vector2(-3000f, 3000f), map.MapId);
                 var mob = entMan.Spawn(species.Prototype, at);
                 var bag = entMan.Spawn(Bag, at);
-                var ent = psionics.MakePsion(mob, 1);
+                // An IPC or a Synth has to be Organic to be an Esper at all, and a borg never is.
+                if (bodies.IsMachine(mob) && entMan.HasComponent<HumanoidAppearanceComponent>(mob))
+                    humanoids.LoadProfile(mob, HumanoidCharacterProfile.DefaultWithSpecies(species.ID).WithBiotype(WGBiotype.Organic));
+
+                if (psionics.MakePsion(mob, 1) is not { } ent)
+                {
+                    Assert.That(entMan.HasComponent<BorgChassisComponent>(mob), $"{species.ID} can't be an Esper.");
+                    entMan.DeleteEntity(bag);
+                    entMan.DeleteEntity(mob);
+                    return;
+                }
+
                 Assert.Multiple(() =>
                 {
                     Assert.That(carried.IsCarried(mob), Is.False, $"{species.ID}, standing.");
@@ -374,7 +390,7 @@ public sealed class WGPsionicCarriedTest
             mob = server.EntMan.SpawnAttachedTo("MobHuman", map.GridCoords);
             bag = server.EntMan.SpawnAttachedTo(Bag, map.GridCoords);
             server.PlayerMan.SetAttachedEntity(pair.Player!, mob);
-            var ent = server.System<WGPsionicsSystem>().MakePsion(mob, 2, "WGPsionicKinesis");
+            var ent = server.System<WGPsionicsSystem>().MakePsion(mob, 2, "WGPsionicKinesis")!.Value;
             server.System<WGPsionicsSystem>().SetHolds(ent, 3);
         });
         await pair.RunTicksSync(20);

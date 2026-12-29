@@ -46,8 +46,8 @@ public sealed class WGPsionicVigilTest
             minds.SetUserId(mind, session.UserId, mind.Comp);
             server.PlayerMan.SetAttachedEntity(session, friend);
 
-            var ent = psionics.MakePsion(mob, 2, Echo);
-            var other = psionics.MakePsion(second, 1, Echo);
+            var ent = psionics.MakePsion(mob, 2, Echo).Value;
+            var other = psionics.MakePsion(second, 1, Echo).Value;
             psionics.SetHolds(ent, 2);
             psionics.SetHolds(other, 1);
 

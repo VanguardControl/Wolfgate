@@ -70,7 +70,7 @@ public sealed class WGPsionicsCoreTest
         {
             server.System<AtmosphereSystem>().SetMapAtmosphere(map.MapUid, false, WolfmedIvDripTest.StationAir());
             mob = entMan.Spawn("MobHuman", new MapCoordinates(new Vector2(400f, 400f), map.MapId));
-            var ent = psionics.MakePsion(mob, 2, Hush);
+            var ent = psionics.MakePsion(mob, 2, Hush).Value;
             psion = ent.Comp;
             Assert.That(psion.PrimaryDepth, Is.EqualTo(2));
             Assert.That(psionics.Capacity(psion), Is.EqualTo(3));
@@ -125,7 +125,7 @@ public sealed class WGPsionicsCoreTest
         await server.WaitAssertion(() =>
         {
             mob = entMan.Spawn("MobHuman", new MapCoordinates(new Vector2(-400f, 400f), map.MapId));
-            var ent = psionics.MakePsion(mob, 6, Hush);
+            var ent = psionics.MakePsion(mob, 6, Hush).Value;
             psion = ent.Comp;
             psionics.SetHolds(ent, 6);
             Assert.That(psion.Holds, Is.EqualTo(6));
@@ -176,7 +176,7 @@ public sealed class WGPsionicsCoreTest
         await server.WaitAssertion(() =>
         {
             mob = entMan.Spawn("MobHuman", new MapCoordinates(new Vector2(400f, -400f), map.MapId));
-            var ent = psionics.MakePsion(mob, 1, Hush);
+            var ent = psionics.MakePsion(mob, 1, Hush).Value;
             var psion = ent.Comp;
 
             // Arming and disarming is itself a power, and free.
@@ -209,7 +209,7 @@ public sealed class WGPsionicsCoreTest
             var usual = server.CfgMan.GetCVar(WGPsionicsCVars.OverdrawBrainChance);
             server.CfgMan.SetCVar(WGPsionicsCVars.OverdrawBrainChance, chance);
             var mob = entMan.Spawn("MobHuman", new MapCoordinates(new Vector2(450f, -400f), map.MapId));
-            var ent = psionics.MakePsion(mob, 1, "WGPsionicKinesis");
+            var ent = psionics.MakePsion(mob, 1, "WGPsionicKinesis").Value;
             var brain = server.System<WolfmedLifeSystem>().GetBrainOrgan(mob)!.Value;
             var before = brain.Comp.Health;
             ent.Comp.Strain = strain;
@@ -238,7 +238,7 @@ public sealed class WGPsionicsCoreTest
         await server.WaitAssertion(() =>
         {
             server.System<AtmosphereSystem>().SetMapAtmosphere(map.MapUid, false, WolfmedIvDripTest.StationAir());
-            ent = psionics.MakePsion(entities.Spawn("MobHuman", new MapCoordinates(new Vector2(400f, 400f), map.MapId)), 6, Hush);
+            ent = psionics.MakePsion(entities.Spawn("MobHuman", new MapCoordinates(new Vector2(400f, 400f), map.MapId)), 6, Hush).Value;
             ent.Comp.Strain = 3;
             ent.Comp.RestSeconds = 59.5f;
             psionics.SetHolds(ent, 6);
@@ -276,7 +276,7 @@ public sealed class WGPsionicsCoreTest
         await server.WaitAssertion(() =>
         {
             server.System<AtmosphereSystem>().SetMapAtmosphere(map.MapUid, false, WolfmedIvDripTest.StationAir());
-            ent = psionics.MakePsion(entities.Spawn("MobHuman", new MapCoordinates(spot, map.MapId)), 6, Hush);
+            ent = psionics.MakePsion(entities.Spawn("MobHuman", new MapCoordinates(spot, map.MapId)), 6, Hush).Value;
             psionics.SetHolds(ent, 2);
             Assert.That(psionics.TryCast(ent, "WGPsionicStillwater", null, aim));
             Assert.That(ent.Comp.Strain, Is.Zero, "A paid cast caused strain.");

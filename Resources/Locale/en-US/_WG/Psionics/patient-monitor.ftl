@@ -2,7 +2,7 @@
 ent-WGEsperPatientMonitor = patient monitor
     .desc = Watches one isolation chamber. The green line's a heartbeat. The seven-sided bit is a guess.
 
-wg-patient-title = Patient monitor
+wg-patient-title = Patient Monitor
 wg-patient-mind = Which way they lean
 wg-patient-body = Vital signs
 wg-patient-bed = Bed
@@ -25,7 +25,7 @@ wg-patient-way-southwest = southwest
 wg-patient-way-west = west
 wg-patient-way-northwest = northwest
 wg-patient-way-invalid = away
-wg-patient-link = Next bed
+wg-patient-link = Next Bed
 wg-patient-no-bed = No free chamber close enough.
 wg-patient-same-bed = That's the only one in reach.
 

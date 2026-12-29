@@ -13,8 +13,9 @@ it learns from other forks' code but never calls it.
 
 - **Players** read the guidebook page (Psionics, under the Wolfgate guides) and the lore pages it links. Once they
   are a psion they see the gauge as an alert: clicking it, or the Be Still action, starts and stops drawing. The wheel
-  (N by default) filters by the original cursor target. Point at open floor to see every selected power. Its second page
-  is the Undercurrent, the consent-gated roleplay powers, whose toggles sit straight after adult content in the
+  (N by default) leaves out the powers that can't be cast on what the pointer was over: a person, an item, a machine or
+  a wall. One aimed at a spot, or with no target, is always there, and open floor shows every selected power. Its second
+  page is the Undercurrent, the consent-gated roleplay powers, whose toggles sit straight after adult content in the
   consent settings.
 - **Becoming a psion** has five ways in, all of which start a latent: the Still Mind trait, the quiescent lobe (a
   rare find in medical salvage, set into the head by surgery), an artifact effect, an offer from Null to people who
@@ -22,6 +23,12 @@ it learns from other forks' code but never calls it.
   shrine when the next power level is ready, and passes a trial there. A new power burns until it is trained
   (`WGPsionicPracticeSystem`). Coherency grows between an Esper and whoever looks after them (`WGCoherencySystem`). Power level,
   disciplines, experience, colour, Keystones, training and Astral are saved with the character, and Coherency with the pair.
+- **Nothing synthetic is ever one** (Kiki, 2026-12-29), and the body decides, not the species. A character whose biotype is Synthetic, a
+  borg, a positronic brain, a pAI or a bot is refused by every way in, `wg_psion`, Null's panel and the lab included, because
+  `WGPsionicsSystem.MakePsion` returns nothing for a machine (`WGPsionicBodyHooks.IsMachine`). An IPC or a Synth set to Organic is like
+  anyone else. An Esper who is made Synthetic, between rounds or in the middle of one, keeps their record and their gift sleeps: they are told
+  so once, and it is back as it was when they are Organic again. Until then they aren't on file at the desk or on a scan, and no card is in
+  their pocket. The Still Mind trait can't be picked for a Synthetic character.
 - **Words.** Players read Esper, Focus and Sense where the code says psion, Holds and Look, and power level where it says
   `Rank` (Kiki, 2026-12-24). A rank is something else: the ASF's own Spark, Luminary, Radiant and Astral.
 - **Admins and event staff** make and change psions with `wg_psion` (`info`, `make`, `remove`, `awaken`, `holds`, `burn`, `keystone`,
@@ -41,6 +48,10 @@ it learns from other forks' code but never calls it.
   they are, so a new species or a new way to ride along needs nothing there.
 - **Tuning** is all cvars under `wg.psionics.*` (`WGPsionicsCVars` and each part's own cvar file), changeable while a
   round runs.
+
+Rollback: an Esper's power level, training, Keystones, Coherency and certificate are earned, so they have to go back with a round.
+They are three tables, `wolfgate_psion`, `wolfgate_psion_bond` and `wolfgate_esper_file`, with rows keyed by the character's profile ID
+(a bond by both). The panel doesn't know them yet, and only whoever keeps it can teach it, so `RollbackCoverageTest` fails until then.
 
 ## Esper controls and perception
 
@@ -62,7 +73,8 @@ All powers remain normal actions. Assign up to four as reflexes in either view a
 to avoid collisions with piloting and chat. Power IDs, wheel exclusions and quick-cast preferences are client settings.
 Colour still follows the character. The server grants all actions and validates every cast.
 
-- Give new powers a public cursor hint in `context` if needed. Omission leaves them visible. Filtering happens after
+- Give a new power a public cursor hint in `context` if it is cast on a thing. Omission leaves it visible, and so does
+  `Point`; a power with no target must not have one, which `WGPsionicWheelTest` checks. Filtering happens after
   layout. It never tests private traits, consent or actual eligibility. Only Grip opts into quick item use.
 - The existing Look pass sends one short-lived sample to its observer every half second. It reads local air, the
   observer's radiation receiver and adjusted pain. It considers anchored fixtures within six tiles, keeps at most
@@ -137,7 +149,7 @@ Furniture, instruments and a room kit for the ASF's Esper lab, in `Lab/` (server
   cable it also shuts out ambient noise, so they draw as if in silence, and feeds them air. Nothing is cast into or out
   of a closed chamber and nobody outside can touch the patient. Walking from inside lifts the canopy, power or not.
   `WGMeditationChamberSystem.SealedIn(body)` is the one answer to who is inside.
-- **Patient monitor** (100 W). Watches one chamber within six tiles (alternative verb: next bed). It shows Wolfmed's own
+- **Patient monitor** (100 W). Watches one chamber within six tiles (alternative verb: Next Bed). It shows Wolfmed's own
   vital signs, with anything it can't read marked as missing, and a vague seven-cornered reading of which disciplines the
   patient leans to once they have lain sealed in a powered bed. An ordinary person, a chromed one and an Esper it can't
   make out all read flat. The client is only ever sent the seven coarse values (`WGPatientReading`).
@@ -171,6 +183,9 @@ wheel and a bound key. Check that a person always requires ordinary targeting. D
 of each threshold and use Resonance. Verify the chamber leaves the second player's Drift and the ship's Drift alone.
 
 ### Handler field kit and rehearsal
+
+The Handler's ID card (`WGAsfHandler`) brings the echo meter, the test mat and the noise survey fork to every shift. The
+Relay mantle, which hides who wears it, and the damping cuffs aren't in any loadout.
 
 Use the Relay mantle's hood action to switch from an open lining to a smoked identity blocker.
 The echo meter reads recent discharges. Its alternative verb starts a 90-second Echo Hunt among
@@ -351,7 +366,8 @@ The ASF's own Lattice anchor, for the middle of Lantern Post, in `Lantern/` and
 
 `Persistence/WGPsionicPathwaysSystem.cs` (Kiki, 2026-12-24). Somebody revived is as they were. A brain moved into another body
 takes the gift with it, trained. A clone, or anybody whose player wakes with a brain that never learnt any of it, still knows
-every power and has to burn all of them in again, three uses each.
+every power and has to burn all of them in again, three uses each. In a machine's body it sleeps, whether the body was changed or
+the brain was moved: the brain keeps it for the next body that is flesh.
 
 ## How it is put together
 
@@ -791,6 +807,7 @@ Dread's heartbeat, which is the Remade module's (`Resources/Audio/_WG/Remade/dre
 - [`Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicShrineTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicShrineTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicStasisTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicStasisTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicStrainTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicStrainTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicSyntheticTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicSyntheticTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicUndertowTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicUndertowTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicVigilTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicVigilTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicVoiceTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicVoiceTest.cs)
@@ -831,7 +848,6 @@ Dread's heartbeat, which is the Remade module's (`Resources/Audio/_WG/Remade/dre
 - [`Resources/Prototypes/_WG/Psionics/fonts.yml`](../../../Resources/Prototypes/_WG/Psionics/fonts.yml)
 - [`Resources/Prototypes/_WG/Psionics/guidebook.yml`](../../../Resources/Prototypes/_WG/Psionics/guidebook.yml)
 - [`Resources/Prototypes/_WG/Psionics/Hush/fields.yml`](../../../Resources/Prototypes/_WG/Psionics/Hush/fields.yml)
-- [`Resources/Prototypes/_WG/Psionics/Lab/architecture.yml`](../../../Resources/Prototypes/_WG/Psionics/Lab/architecture.yml)
 - [`Resources/Prototypes/_WG/Psionics/Lab/control.yml`](../../../Resources/Prototypes/_WG/Psionics/Lab/control.yml)
 - [`Resources/Prototypes/_WG/Psionics/Lab/equipment.yml`](../../../Resources/Prototypes/_WG/Psionics/Lab/equipment.yml)
 - [`Resources/Prototypes/_WG/Psionics/Lab/floor.yml`](../../../Resources/Prototypes/_WG/Psionics/Lab/floor.yml)
@@ -996,15 +1012,6 @@ Dread's heartbeat, which is the Remade module's (`Resources/Audio/_WG/Remade/dre
 - [`Resources/Textures/_WG/Psionics/Lab/reservoir.rsi/`](../../../Resources/Textures/_WG/Psionics/Lab/reservoir.rsi/)
 - [`Resources/Textures/_WG/Psionics/Lab/scan_record.rsi/`](../../../Resources/Textures/_WG/Psionics/Lab/scan_record.rsi/)
 - [`Resources/Textures/_WG/Psionics/Lab/test_plate.rsi/`](../../../Resources/Textures/_WG/Psionics/Lab/test_plate.rsi/)
-- [`Resources/Textures/_WG/Psionics/Lab/Tiles/attributions.yml`](../../../Resources/Textures/_WG/Psionics/Lab/Tiles/attributions.yml)
-- [`Resources/Textures/_WG/Psionics/Lab/Tiles/ceramic.png`](../../../Resources/Textures/_WG/Psionics/Lab/Tiles/ceramic.png)
-- [`Resources/Textures/_WG/Psionics/Lab/Tiles/old_deck.png`](../../../Resources/Textures/_WG/Psionics/Lab/Tiles/old_deck.png)
-- [`Resources/Textures/_WG/Psionics/Lab/Tiles/sensitive.png`](../../../Resources/Textures/_WG/Psionics/Lab/Tiles/sensitive.png)
-- [`Resources/Textures/_WG/Psionics/Lab/Tiles/service.png`](../../../Resources/Textures/_WG/Psionics/Lab/Tiles/service.png)
-- [`Resources/Textures/_WG/Psionics/Lab/Tiles/threshold.png`](../../../Resources/Textures/_WG/Psionics/Lab/Tiles/threshold.png)
-- [`Resources/Textures/_WG/Psionics/Lab/Walls/bulkhead.rsi/`](../../../Resources/Textures/_WG/Psionics/Lab/Walls/bulkhead.rsi/)
-- [`Resources/Textures/_WG/Psionics/Lab/Walls/observation.rsi/`](../../../Resources/Textures/_WG/Psionics/Lab/Walls/observation.rsi/)
-- [`Resources/Textures/_WG/Psionics/Lab/Windows/recessed.rsi/`](../../../Resources/Textures/_WG/Psionics/Lab/Windows/recessed.rsi/)
 - [`Resources/Textures/_WG/Psionics/Lantern/lantern_anchor.rsi/`](../../../Resources/Textures/_WG/Psionics/Lantern/lantern_anchor.rsi/)
 - [`Resources/Textures/_WG/Psionics/Lantern/lantern_seal.rsi/`](../../../Resources/Textures/_WG/Psionics/Lantern/lantern_seal.rsi/)
 - [`Resources/Textures/_WG/Psionics/Manifest/cutters.rsi/`](../../../Resources/Textures/_WG/Psionics/Manifest/cutters.rsi/)
@@ -1069,14 +1076,6 @@ Dread's heartbeat, which is the Remade module's (`Resources/Audio/_WG/Remade/dre
 - [`Resources/Audio/_WG/Psionics/Kinesis/wrest.ogg`](../../../Resources/Audio/_WG/Psionics/Kinesis/wrest.ogg)
 - [`Resources/Audio/_WG/Psionics/Strain/attributions.yml`](../../../Resources/Audio/_WG/Psionics/Strain/attributions.yml)
 - [`Resources/Audio/_WG/Psionics/Strain/ringing.ogg`](../../../Resources/Audio/_WG/Psionics/Strain/ringing.ogg)
-
-### Fonts
-
-- [`Resources/Fonts/_WG/Psionics/attributions.yml`](../../../Resources/Fonts/_WG/Psionics/attributions.yml)
-- [`Resources/Fonts/_WG/Psionics/Gelasio-OFL.txt`](../../../Resources/Fonts/_WG/Psionics/Gelasio-OFL.txt)
-- [`Resources/Fonts/_WG/Psionics/Gelasio.ttf`](../../../Resources/Fonts/_WG/Psionics/Gelasio.ttf)
-- [`Resources/Fonts/_WG/Psionics/GelasioItalic.ttf`](../../../Resources/Fonts/_WG/Psionics/GelasioItalic.ttf)
-- [`Resources/Fonts/_WG/Psionics/silence_code.ttf`](../../../Resources/Fonts/_WG/Psionics/silence_code.ttf)
 
 ### Guidebook
 
@@ -1148,8 +1147,18 @@ Dread's heartbeat, which is the Remade module's (`Resources/Audio/_WG/Remade/dre
   - xmlns:academy on the window tag is the Espers' register row's namespace.
   - what the Espers' register says about them, under the readings.
 - [`Content.Client/HealthAnalyzer/UI/HealthAnalyzerWindow.xaml.cs`](../../../Content.Client/HealthAnalyzer/UI/HealthAnalyzerWindow.xaml.cs): what the Espers' register says about them
-- [`Content.Client/Input/ContentContexts.cs`](../../../Content.Client/Input/ContentContexts.cs): opens the psionic wheel
-- [`Content.Client/Options/UI/Tabs/KeyRebindTab.xaml.cs`](../../../Content.Client/Options/UI/Tabs/KeyRebindTab.xaml.cs): opens the psionic wheel
+- [`Content.Client/Input/ContentContexts.cs`](../../../Content.Client/Input/ContentContexts.cs)
+  - opens the psionic wheel
+  - uses the power on the first shortcut
+  - uses the power on the second shortcut
+  - uses the power on the third shortcut
+  - uses the power on the fourth shortcut
+- [`Content.Client/Options/UI/Tabs/KeyRebindTab.xaml.cs`](../../../Content.Client/Options/UI/Tabs/KeyRebindTab.xaml.cs)
+  - opens the psionic wheel
+  - uses the power on the first shortcut
+  - uses the power on the second shortcut
+  - uses the power on the third shortcut
+  - uses the power on the fourth shortcut
 - [`Content.Client/Shuttles/UI/ShuttleNavControl.xaml.cs`](../../../Content.Client/Shuttles/UI/ShuttleNavControl.xaml.cs): the nearest shrine, for an Esper with Sense on.
 - [`Content.Client/UserInterface/Systems/Alerts/Controls/AlertControl.cs`](../../../Content.Client/UserInterface/Systems/Alerts/Controls/AlertControl.cs): Keep the owner's strain visible even with the wheel closed.
 - [`Content.Client/UserInterface/Systems/EscapeMenu/EscapeContextUIController.cs`](../../../Content.Client/UserInterface/Systems/EscapeMenu/EscapeContextUIController.cs): Escape opens an Esper's eyes before it opens the game menu.

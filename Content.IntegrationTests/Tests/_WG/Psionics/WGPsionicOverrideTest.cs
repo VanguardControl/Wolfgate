@@ -72,7 +72,7 @@ public sealed class WGPsionicOverrideTest
             crowbar = Place("Crowbar", 3f, 3f);
             desk = Place("WGEsperLabControl", -6f, -6f);
             lathe = Place("Autolathe", 6f, -6f);
-            ent = psionics.MakePsion(mob, 2, Discipline);
+            ent = psionics.MakePsion(mob, 2, Discipline)!.Value;
         });
 
         // Machines see their power about a second later.

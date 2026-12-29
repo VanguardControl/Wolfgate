@@ -61,6 +61,7 @@ public sealed partial class WGEsperCertificateSystem : EntitySystem
     [Dependency] private UserInterfaceSystem _ui = default!;
     [Dependency] private WGEsperRegisterSystem _register = default!;
     [Dependency] private WGJobCardSystem _jobs = default!;
+    [Dependency] private WGPsionicBodyHooks _bodies = default!;
     [Dependency] private WGPsionicChatHooks _chat = default!;
     [Dependency] private WGPsionicPersistenceSystem _persistence = default!;
 
@@ -83,9 +84,15 @@ public sealed partial class WGEsperCertificateSystem : EntitySystem
         });
     }
 
-    /// <summary>Everyone who holds a certificate comes aboard with it. Somebody it was taken from is told, and only them.</summary>
+    /// <summary>
+    /// Everyone who holds a certificate comes aboard with it. Somebody it was taken from is told, and only them. It waits for
+    /// a character who has been made a machine since.
+    /// </summary>
     private void OnArrived(ref WGEsperArrivedEvent args)
     {
+        if (_bodies.IsMachine(args.Mob))
+            return;
+
         if (args.File.Certificate != WGEsperCertificate.None)
             Give(args.Mob, Print(args.File, Transform(args.Mob).Coordinates));
         else if (args.File.Withdrawn is { } withdrawn)

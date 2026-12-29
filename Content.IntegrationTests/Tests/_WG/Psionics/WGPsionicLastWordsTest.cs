@@ -70,7 +70,7 @@ public sealed class WGPsionicLastWordsTest
             Assert.That(echo, Is.Not.Null, "the place kept nothing.");
             Assert.That(entMan.GetComponent<VisibilityComponent>(echo!.Value).Layer, Is.EqualTo((ushort) WGPsionics.UndertowLayer), "everybody can see it.");
 
-            var ent = psionics.MakePsion(mob, 2, Echo);
+            var ent = psionics.MakePsion(mob, 2, Echo).Value;
             psionics.SetHolds(ent, 2);
             Assert.That(psionics.TryCast(ent, "WGPsionicLastWords", null, new EntityCoordinates(map.MapUid, spot + new Vector2(60f, 0f))), Is.False,
                 "it heard somebody who died sixty tiles away.");

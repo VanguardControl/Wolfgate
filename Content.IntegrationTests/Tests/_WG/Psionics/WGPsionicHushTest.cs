@@ -41,7 +41,7 @@ public sealed class WGPsionicHushTest
         {
             mob = entMan.Spawn("MobHuman", new MapCoordinates(new Vector2(300f, 300f), map.MapId));
             victim = entMan.Spawn("MobHuman", new MapCoordinates(new Vector2(302f, 300f), map.MapId));
-            var ent = psionics.MakePsion(mob, 1, Discipline);
+            var ent = psionics.MakePsion(mob, 1, Discipline).Value;
             psion = ent.Comp;
             psionics.SetHolds(ent, 1);
 
@@ -87,7 +87,7 @@ public sealed class WGPsionicHushTest
             server.System<AtmosphereSystem>().SetMapAtmosphere(map.MapUid, false, WolfmedIvDripTest.StationAir());
             mob = entMan.Spawn("MobHuman", new MapCoordinates(spot, map.MapId));
             bystander = entMan.Spawn("MobHuman", new MapCoordinates(spot + new Vector2(1f, 0f), map.MapId));
-            var ent = psionics.MakePsion(mob, 2, Discipline);
+            var ent = psionics.MakePsion(mob, 2, Discipline).Value;
             psionics.SetHolds(ent, 2);
 
             Assert.That(psionics.TryCast(ent, "WGPsionicStillwater", null, new EntityCoordinates(map.MapUid, spot + new Vector2(0.5f, 0f))));
@@ -143,7 +143,7 @@ public sealed class WGPsionicHushTest
         {
             mob = entMan.Spawn("MobHuman", new MapCoordinates(new Vector2(300f, -300f), map.MapId));
             victim = entMan.Spawn("MobHuman", new MapCoordinates(new Vector2(302f, -300f), map.MapId));
-            var ent = psionics.MakePsion(mob, 4, Discipline);
+            var ent = psionics.MakePsion(mob, 4, Discipline).Value;
             psionics.SetHolds(ent, 4);
 
             Assert.That(psionics.TryCast(ent, "WGPsionicSeverance", null, new EntityCoordinates(map.MapUid, new Vector2(320f, -300f))),
@@ -190,7 +190,7 @@ public sealed class WGPsionicHushTest
             server.System<AtmosphereSystem>().SetMapAtmosphere(map.MapUid, false, WolfmedIvDripTest.StationAir());
             mob = entMan.Spawn("MobHuman", new MapCoordinates(new Vector2(-300f, -300f), map.MapId));
             bystander = entMan.Spawn("MobHuman", new MapCoordinates(new Vector2(-295f, -300f), map.MapId));
-            var ent = psionics.MakePsion(mob, 6, Discipline);
+            var ent = psionics.MakePsion(mob, 6, Discipline).Value;
             psionics.SetHolds(ent, 6);
             Assert.That(ent.Comp.Powers, Does.Contain(new ProtoId<WGPsionicPowerPrototype>("WGPsionicDeadAir")));
 

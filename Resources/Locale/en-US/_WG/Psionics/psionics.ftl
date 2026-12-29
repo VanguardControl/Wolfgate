@@ -40,17 +40,17 @@ ent-WGActionPsionicLastChance = Just Once More
     .desc = Shield the one who fell, or offer your life for the one who died. It starts your burnout all over again. There won't be another chance in it.
 
 # A life for a life
-wg-psionics-trade-verb = Give them your life
+wg-psionics-trade-verb = Give Them Your Life
 wg-psionics-trade-verb-message = They wake up. You die. They're asked first, and then so are you.
 wg-psionics-trade-ask-title = Somebody is reaching for you
 wg-psionics-trade-ask = { $name } is offering you their life. Say yes and you wake up whole. They die in your place.
 wg-psionics-trade-ask-yes = Wake up
 wg-psionics-trade-ask-no = Let them live
 wg-psionics-trade-asking = You reach for them. Wait..
-wg-psionics-trade-title = A life for a life
+wg-psionics-trade-title = A Life for a Life
 wg-psionics-trade-question = { $name } wakes up. You die. Do it?
-wg-psionics-trade-yes = Do it
-wg-psionics-trade-no = Not like this
+wg-psionics-trade-yes = Do It
+wg-psionics-trade-no = Not Like This
 wg-psionics-trade-warning = You die here, and no medic can bring this body back. Somebody could still clone you.
 wg-psionics-trade-done = { CAPITALIZE(THE($esper)) } goes still. { CAPITALIZE(THE($target)) } breathes in.
 wg-psionics-trade-unrevivable = Nothing left in this brain to start again.
@@ -65,6 +65,7 @@ wg-psionics-trade-gone = There's nobody left to wake.
 # A power that is new to somebody burns until they have trained it.
 wg-psionics-practice-new = New to you: { $powers }. It'll burn until you've got the feel of it.
 wg-psionics-practice-fresh = This brain is new. You remember every power you had. It doesn't, so each will burn until you've got the feel of it again.
+wg-psionics-asleep = Your abilities don't work in a synthetic body. They're kept for you, and come back when this character is Organic again.
 wg-psionics-practice-burn = It burns on the way through. { $left ->
         [one] Once more
        *[other] { $left } more times

@@ -82,7 +82,7 @@ wg-esper-scanner-rest = Leave { $minutes } { $minutes ->
         [one] minute
        *[other] minutes
     } between scans. A Handler can start another after { $seconds } seconds, but it burns them.
-wg-esper-scanner-verb-again = Start another scan
+wg-esper-scanner-verb-again = Start Another Scan
 wg-esper-scanner-verb-again-message = Sooner than they should. Each one adds a grade of resonance burn.
 wg-esper-scanner-handler-only = Only a Handler can start one this soon.
 wg-esper-scanner-warm = It's ready when they are. They only have to be Still.

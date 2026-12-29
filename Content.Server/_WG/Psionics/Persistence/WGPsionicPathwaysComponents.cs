@@ -14,7 +14,10 @@ public sealed partial class WGPsionicPathwaysComponent : Component
     public WGPsionicMemory? Kept;
 }
 
-/// <summary>A body that will be an Esper again once the player it is waiting for is in it: a clone, or one whose brain was changed.</summary>
+/// <summary>
+/// A body that will be an Esper again once the player it is waiting for is in it: a clone, or one whose brain was changed. A
+/// machine's waits longer, until it is flesh.
+/// </summary>
 [RegisterComponent, Access(typeof(WGPsionicPathwaysSystem))]
 public sealed partial class WGPsionicAwaitedComponent : Component
 {
@@ -24,4 +27,8 @@ public sealed partial class WGPsionicAwaitedComponent : Component
     /// <summary>The brain in it has none of their pathways, so every power has to be burned in again.</summary>
     [ViewVariables]
     public bool Fresh;
+
+    /// <summary>Whether its player has been told that their gift sleeps in a machine.</summary>
+    [ViewVariables]
+    public bool Told;
 }

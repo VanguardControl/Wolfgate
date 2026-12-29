@@ -127,14 +127,14 @@ wg-undercurrent-panel-reaching = { $count ->
        *[other] { $names } are
     } reaching for you.
 wg-undercurrent-panel-thread = A thread runs to { $name }.
-wg-undercurrent-panel-shake = Shake it off
+wg-undercurrent-panel-shake = Shake It Off
 wg-undercurrent-panel-shake-tip = Ends their effects and blocks them for the rest of the round. They only see “Out of reach”.
-wg-undercurrent-panel-go-along = Go along with it
+wg-undercurrent-panel-go-along = Go Along with It
 wg-undercurrent-panel-go-along-tip = Your character { $emote }
-wg-undercurrent-panel-cut = Cut the thread
+wg-undercurrent-panel-cut = Cut the Thread
 
 # The card
-wg-undercurrent-ask-title = Let them in?
+wg-undercurrent-ask-title = Let Them In?
 wg-undercurrent-ask-text = { $name } is reaching for you. They can share a colour, a feeling or their direction. Your other consent settings still apply. You're in control and can shake it off at any time.
 wg-undercurrent-ask-let = Allow
 wg-undercurrent-ask-not-now = Not now
@@ -157,9 +157,9 @@ wg-undercurrent-pick-pattern = Pattern
 wg-undercurrent-pick-pattern-steady = Steady
 wg-undercurrent-pick-pattern-breath = Breathing
 wg-undercurrent-pick-pattern-heartbeat = Heartbeat
-wg-undercurrent-pick-clear = Stronger tint
+wg-undercurrent-pick-clear = Stronger Tint
 wg-undercurrent-pick-lasts = Lasts
 wg-undercurrent-pick-seconds = { $seconds } s
-wg-undercurrent-pick-stop-tint = Clear tint
-wg-undercurrent-pick-stop-thread = Let go
+wg-undercurrent-pick-stop-tint = Clear Tint
+wg-undercurrent-pick-stop-thread = Let Go
 wg-undercurrent-pick-thread = They'll feel which way you are and when you get closer.

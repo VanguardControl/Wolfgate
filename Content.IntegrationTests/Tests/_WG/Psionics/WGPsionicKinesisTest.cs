@@ -46,7 +46,7 @@ public sealed class WGPsionicKinesisTest
             var mob = entMan.Spawn("MobHuman", new MapCoordinates(new Vector2(500f, 500f), map.MapId));
             var other = entMan.Spawn("MobHuman", new MapCoordinates(new Vector2(502f, 500f), map.MapId));
             var bar = entMan.Spawn("Crowbar", new MapCoordinates(new Vector2(501f, 501f), map.MapId));
-            var ent = psionics.MakePsion(mob, 1, Kinesis);
+            var ent = psionics.MakePsion(mob, 1, Kinesis).Value;
             psionics.SetHolds(ent, 2);
 
             Assert.That(psionics.TryCast(ent, "WGPsionicGrip", other, null), Is.False, "Grip took a standing person.");
@@ -84,7 +84,7 @@ public sealed class WGPsionicKinesisTest
             server.System<AtmosphereSystem>().SetMapAtmosphere(map.MapUid, false, WolfmedIvDripTest.StationAir());
             mob = entMan.Spawn("MobHuman", new MapCoordinates(new Vector2(600f, 500f), map.MapId));
             friend = entMan.Spawn("MobHuman", new MapCoordinates(new Vector2(603f, 500f), map.MapId));
-            var ent = psionics.MakePsion(mob, 1, Kinesis);
+            var ent = psionics.MakePsion(mob, 1, Kinesis).Value;
             psionics.SetHolds(ent, 2);
             Assert.That(psionics.TryCast(ent, "WGPsionicGrip", friend, null), Is.False, "Grip took a standing person.");
             Assert.That(standing.Down(friend), "They wouldn't lie down.");
@@ -179,7 +179,7 @@ public sealed class WGPsionicKinesisTest
                 mob = entMan.Spawn("MobHuman", new MapCoordinates(new Vector2(700f, 500f + row * 20f), map.MapId));
                 item = entMan.Spawn(thing, new MapCoordinates(new Vector2(701.5f, 500f + row * 20f), map.MapId));
                 foe = entMan.Spawn("MobHuman", new MapCoordinates(new Vector2(705f, 500f + row * 20f), map.MapId));
-                var ent = psionics.MakePsion(mob, 6, Kinesis);
+                var ent = psionics.MakePsion(mob, 6, Kinesis).Value;
                 psionics.SetHolds(ent, 6);
                 Assert.That(psionics.TryCast(ent, "WGPsionicGrip", item, null), $"Grip couldn't hold {thing}.");
                 before = entMan.GetComponent<DamageableComponent>(foe).TotalDamage.Float();
@@ -223,7 +223,7 @@ public sealed class WGPsionicKinesisTest
             server.System<AtmosphereSystem>().SetMapAtmosphere(map.MapUid, false, WolfmedIvDripTest.StationAir());
             mob = entMan.Spawn("MobHuman", new MapCoordinates(new Vector2(-500f, 500f), map.MapId));
             target = entMan.Spawn("MobHuman", new MapCoordinates(new Vector2(-495f, 500f), map.MapId));
-            var ent = psionics.MakePsion(mob, 2, Kinesis);
+            var ent = psionics.MakePsion(mob, 2, Kinesis).Value;
             psionics.SetHolds(ent, 2);
             Assert.That(psionics.TryCast(ent, "WGPsionicPull", target, null), "Pull was refused.");
             Assert.That(ent.Comp.Holds, Is.Zero);
@@ -257,7 +257,7 @@ public sealed class WGPsionicKinesisTest
         {
             server.System<AtmosphereSystem>().SetMapAtmosphere(map.MapUid, false, WolfmedIvDripTest.StationAir());
             var mob = entMan.Spawn("MobHuman", new MapCoordinates(new Vector2(500f, -500f), map.MapId));
-            var ent = psionics.MakePsion(mob, 4, Kinesis);
+            var ent = psionics.MakePsion(mob, 4, Kinesis).Value;
             Assert.That(psionics.Capacity(ent.Comp), Is.EqualTo(4));
 
             // On a person: 3 Holds, and the weapon is in the psion's hand.
@@ -316,7 +316,7 @@ public sealed class WGPsionicKinesisTest
             server.System<AtmosphereSystem>().SetMapAtmosphere(map.MapUid, false, WolfmedIvDripTest.StationAir());
             mob = entMan.Spawn("MobHuman", new MapCoordinates(new Vector2(-500f, -500f), map.MapId));
             target = entMan.Spawn("MobHuman", new MapCoordinates(new Vector2(-497f, -500f), map.MapId));
-            ent = psionics.MakePsion(mob, 4, Kinesis);
+            ent = psionics.MakePsion(mob, 4, Kinesis).Value;
             psionics.SetHolds(ent, 4);
             Assert.That(psionics.TryCast(ent, "WGPsionicSlam", null, null), Is.False, "Slam went through with nobody lifted.");
             Assert.That(psionics.TryCast(ent, "WGPsionicThrow", null, entMan.GetComponent<TransformComponent>(mob).Coordinates), Is.False,
@@ -367,7 +367,7 @@ public sealed class WGPsionicKinesisTest
             server.System<AtmosphereSystem>().SetMapAtmosphere(map.MapUid, false, WolfmedIvDripTest.StationAir());
             mob = entMan.Spawn("MobHuman", new MapCoordinates(new Vector2(0f, 600f), map.MapId));
             target = entMan.Spawn("MobHuman", new MapCoordinates(new Vector2(3f, 600f), map.MapId));
-            ent = psionics.MakePsion(mob, 6, Kinesis);
+            ent = psionics.MakePsion(mob, 6, Kinesis).Value;
             psionics.SetHolds(ent, 6);
             Assert.That(psionics.TryCast(ent, "WGPsionicCrush", target, null), "Crush was refused.");
             Assert.That(ent.Comp.Holds, Is.Zero);

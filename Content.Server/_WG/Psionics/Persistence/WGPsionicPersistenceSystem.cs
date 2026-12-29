@@ -29,6 +29,7 @@ public sealed partial class WGPsionicPersistenceSystem : EntitySystem
     [Dependency] private IServerDbManager _db = default!;
     [Dependency] private IServerPreferencesManager _preferences = default!;
     [Dependency] private MarkingManager _markings = default!;
+    [Dependency] private WGPsionicPathwaysSystem _pathways = default!;
     [Dependency] private WGPsionicsSystem _psionics = default!;
     [Dependency] private WGPsionicProgressionSystem _progression = default!;
 
@@ -116,8 +117,9 @@ public sealed partial class WGPsionicPersistenceSystem : EntitySystem
                 || !StillTheirs(mob, user))
                 return;
 
-            if (row != null)
-                Apply(mob, row);
+            // A character made Synthetic since keeps their record, and nobody writes over it.
+            if (row != null && Apply(mob, row) == null)
+                _pathways.Await(mob, new WGPsionicMemory(profileId, user, row), false);
 
             character.Loaded = true;
             Loaded(mob, profileId, true);
@@ -291,12 +293,14 @@ public sealed partial class WGPsionicPersistenceSystem : EntitySystem
         };
     }
 
-    /// <summary>Makes a body the psion a saved record describes.</summary>
-    public Entity<WGPsionComponent> Apply(EntityUid mob, WolfgatePsion row)
+    /// <summary>Makes a body the psion a saved record describes. Null for a machine.</summary>
+    public Entity<WGPsionComponent>? Apply(EntityUid mob, WolfgatePsion row)
     {
         var primary = Discipline(row.PrimaryDiscipline);
         var secondary = Discipline(row.SecondaryDiscipline);
-        var ent = _psionics.MakePsion(mob, row.Rank, primary, secondary);
+        if (_psionics.MakePsion(mob, row.Rank, primary, secondary) is not { } ent)
+            return null;
+
         if (ent.Comp.Primary != primary || ent.Comp.Secondary != secondary)
             _psionics.SetDisciplines(ent, primary, secondary);
 

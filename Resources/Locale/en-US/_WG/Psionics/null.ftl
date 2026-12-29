@@ -25,14 +25,14 @@ wg-null-release = There it is again. You can draw.
 # Her gifts
 wg-null-look-through = Let me see, just for a moment.
 wg-null-look-through-others = { CAPITALIZE(THE($target)) } looks up. Their eyes are black. All the way through.
-wg-null-offer-title = Someone's listening
+wg-null-offer-title = Someone's Listening
 wg-null-offer-text = [color=#9cc4e4][italic]There you are..
 
     Would you like to hear it too?[/italic][/color]
 
     Listen to become a latent Esper with one Focus and the basic powers. You can turn away.
 wg-null-offer-accept = Listen
-wg-null-offer-decline = Turn away
+wg-null-offer-decline = Turn Away
 wg-null-offer-accepted = Then be still a moment.
 wg-null-offer-declined = Just you in there again.
 

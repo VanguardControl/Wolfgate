@@ -67,7 +67,7 @@ public sealed partial class WGNullSystem
                && regard.Company >= _cfg.GetCVar(WGPsionicsCVars.OfferCompany)
                && _bodies.IsLivingMind(uid)
                && !_bodies.HasChrome(uid)
-               && !_bodies.IsSynthetic(uid);
+               && !_bodies.IsMachine(uid);
     }
 
     /// <summary>Null's own choice, once a minute: rarely, one person who fits is asked.</summary>
@@ -99,7 +99,7 @@ public sealed partial class WGNullSystem
     /// <summary>Asks someone whether they want what Null has to give. False if they could not be asked.</summary>
     public bool Offer(EntityUid uid, string by)
     {
-        if (HasComp<WGPsionComponent>(uid) || !TryComp<ActorComponent>(uid, out var actor))
+        if (HasComp<WGPsionComponent>(uid) || _bodies.IsMachine(uid) || !TryComp<ActorComponent>(uid, out var actor))
             return false;
 
         EnsureComp<WGNullRegardComponent>(uid).Offered = true;
@@ -121,8 +121,8 @@ public sealed partial class WGNullSystem
             return;
         }
 
-        _psionics.MakePsion(uid);
-        Whisper(uid, Loc.GetString("wg-null-offer-accepted"));
+        if (_psionics.MakePsion(uid) != null)
+            Whisper(uid, Loc.GetString("wg-null-offer-accepted"));
     }
 
     /// <summary>

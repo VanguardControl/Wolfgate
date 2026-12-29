@@ -60,7 +60,7 @@ public sealed class WGPsionicFoldTest
         {
             mob = entMan.SpawnAttachedTo("MobHuman", new EntityCoordinates(grid, new Vector2(1.5f, 0.5f)));
             friend = entMan.SpawnAttachedTo("MobHuman", new EntityCoordinates(grid, new Vector2(12.5f, 0.5f)));
-            var ent = psionics.MakePsion(mob, 1, Fold);
+            var ent = psionics.MakePsion(mob, 1, Fold).Value;
             psionics.SetHolds(ent, 2);
             Assert.That(psionics.TryCast(ent, "WGPsionicFetch", friend, null), Is.False, "Fetch took somebody on their feet.");
             Assert.That(ent.Comp.Holds, Is.EqualTo(2), "a refused Fetch wasn't refunded.");
@@ -106,7 +106,7 @@ public sealed class WGPsionicFoldTest
         {
             var mob = entMan.SpawnAttachedTo("MobHuman", new EntityCoordinates(grid, new Vector2(1.5f, 0.5f)));
             entMan.SpawnAttachedTo("Window", new EntityCoordinates(grid, new Vector2(8.5f, 0.5f)));
-            var ent = psionics.MakePsion(mob, 6, Fold);
+            var ent = psionics.MakePsion(mob, 6, Fold).Value;
             psionics.SetHolds(ent, 3);
 
             Assert.That(psionics.TryCast(ent, "WGPsionicBlink", null, new EntityCoordinates(grid, new Vector2(4.5f, 0.5f))),
@@ -141,7 +141,7 @@ public sealed class WGPsionicFoldTest
         {
             var mob = entMan.SpawnAttachedTo("MobHuman", new EntityCoordinates(grid, new Vector2(1.5f, 0.5f)));
             var crate = entMan.SpawnAttachedTo("CrateGenericSteel", new EntityCoordinates(grid, new Vector2(5.5f, 0.5f)));
-            var ent = psionics.MakePsion(mob, 6, Fold);
+            var ent = psionics.MakePsion(mob, 6, Fold).Value;
             psionics.SetHolds(ent, 2);
 
             Assert.That(psionics.TryCast(ent, "WGPsionicSwap", null, null), Is.False, "Swap worked with nothing marked.");
@@ -182,7 +182,7 @@ public sealed class WGPsionicFoldTest
             victim = entMan.SpawnAttachedTo("MobHuman", new EntityCoordinates(grid, new Vector2(3.5f, 0.5f)));
             var consent = entMan.EnsureComponent<ConsentComponent>(victim);
             consent.ConsentSettings.Toggles["WGPsionicHorror"] = "on";
-            ent = psionics.MakePsion(mob, 6, Fold);
+            ent = psionics.MakePsion(mob, 6, Fold).Value;
             psionics.SetHolds(ent, 6);
             Assert.That(psionics.TryCast(ent, "WGPsionicExile", victim, null), "Exile was refused.");
             ent.Comp.Attention = 0f;
@@ -225,7 +225,7 @@ public sealed class WGPsionicFoldTest
         await server.WaitAssertion(() =>
         {
             mob = entMan.SpawnAttachedTo("MobHuman", new EntityCoordinates(grid, new Vector2(10.5f, 0.5f)));
-            var ent = psionics.MakePsion(mob, 6, Fold);
+            var ent = psionics.MakePsion(mob, 6, Fold).Value;
             psionics.SetHolds(ent, 6);
             Assert.That(psionics.TryCast(ent, "WGPsionicGate", null, null), Is.False, "Gate opened with no Seam.");
             Assert.That(ent.Comp.Holds, Is.EqualTo(6), "a refused Gate spent Holds.");

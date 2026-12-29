@@ -51,7 +51,7 @@ public sealed class WGPsionicMachinesTest
             light = entMan.Spawn("Poweredlight", new MapCoordinates(spot + new Vector2(2f, 0f), map.MapId));
             laser = entMan.Spawn("WeaponLaserGun", new MapCoordinates(spot + new Vector2(0f, 2f), map.MapId));
             crowbar = entMan.Spawn("Crowbar", new MapCoordinates(spot + new Vector2(-2f, 0f), map.MapId));
-            var ent = psionics.MakePsion(mob, 1, Discipline);
+            var ent = psionics.MakePsion(mob, 1, Discipline).Value;
             psion = ent.Comp;
             psionics.SetHolds(ent, 1);
 
@@ -110,7 +110,7 @@ public sealed class WGPsionicMachinesTest
             laser = entMan.Spawn("WeaponLaserGun", new MapCoordinates(spot + new Vector2(5f, 0f), map.MapId));
             pistol = entMan.Spawn("WeaponPistolViper", new MapCoordinates(spot + new Vector2(5f, 1f), map.MapId));
             far = entMan.Spawn("WeaponPistolViper", new MapCoordinates(spot + new Vector2(5f, 9f), map.MapId));
-            var ent = psionics.MakePsion(mob, 2, Discipline);
+            var ent = psionics.MakePsion(mob, 2, Discipline).Value;
             psionics.SetHolds(ent, 2);
 
             var empty = new EntityCoordinates(map.MapUid, spot + new Vector2(-6f, 0f));
@@ -164,7 +164,7 @@ public sealed class WGPsionicMachinesTest
             var laser = entMan.Spawn("WeaponLaserGun", new MapCoordinates(spot + new Vector2(0f, 5f), map.MapId));
             var far = entMan.Spawn("Poweredlight", new MapCoordinates(spot + new Vector2(12f, 0f), map.MapId));
             spawned.AddRange(new[] { mob, near, laser, far });
-            var ent = psionics.MakePsion(mob, 4, Discipline);
+            var ent = psionics.MakePsion(mob, 4, Discipline).Value;
             psionics.SetHolds(ent, 3);
 
             Assert.That(ent.Comp.Powers, Does.Contain((ProtoId<WGPsionicPowerPrototype>) "WGPsionicBlackout"));
@@ -217,7 +217,7 @@ public sealed class WGPsionicMachinesTest
             var aft = entMan.SpawnAttachedTo("Poweredlight", new EntityCoordinates(grid, 5.5f, 0.5f));
             var offShip = entMan.Spawn("Poweredlight", new MapCoordinates(new Vector2(-480f, -500f), map.MapId));
             spawned.AddRange(new[] { mob, console, aft, offShip, grid.Owner });
-            var ent = psionics.MakePsion(mob, 6, Discipline);
+            var ent = psionics.MakePsion(mob, 6, Discipline).Value;
             psionics.SetHolds(ent, 6);
             Assert.That(ent.Comp.Powers, Does.Contain((ProtoId<WGPsionicPowerPrototype>) "WGPsionicDeadShip"));
             Assert.That(ent.Comp.Powers, Does.Not.Contain((ProtoId<WGPsionicPowerPrototype>) "WGPsionicDeadCalm"));

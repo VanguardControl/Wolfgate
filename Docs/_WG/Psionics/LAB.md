@@ -232,7 +232,7 @@ Handler's side. Refill with `wg_psion holds <player> 6`.
 27. **Report and log.** Stand on a plate with yourself as the subject: rank, growth and trial results. Print it.
 28. **Tempest.** Six Holds, on open floor up to 10 tiles away. A square marks five tiles by five. Six hits of 18 shock land half a second
     apart, ending at three seconds. Only the sixth knocks down. Check entry, escape, cover and extinguishing fires.
-    Open the wheel with the pointer on open floor: it only shows what can reach the spot under it.
+    It is on the wheel wherever the pointer is when you open it, over a person, an item, a wall or open floor.
 29. **King Tide.** Six Holds, aimed. The wave crosses seven tiles and widens to five. Loose bodies and items are thrown
     once; hitting something solid hurts. Magboots, buckles and anchors hold. Walls stop it.
 30. **The flash.** Reach severe strain for the first time. The view breaks for under half a second. Watch it slowly
@@ -306,7 +306,7 @@ Handler's side. Refill with `wg_psion holds <player> 6`.
     an ordinary person, an Esper awake, the same Esper Being Still, and a burnt-out one. Do it twice: the shape is a
     little different each time. Does it hint without telling? The numbers are in `WGPatientReading`.
 56. **Letting go of it.** Lift the canopy, cut the bed's power, swap patients fast, wheel the bed away. Each clears the
-    shape at once, and a lost bed stays lost until you press Next bed. With two beds, each monitor keeps to its own.
+    shape at once, and a lost bed stays lost until you press Next Bed. With two beds, each monitor keeps to its own.
 57. **Tempest on people and chassis.** Stand under it with something in hand. The first strikes burn but nobody drops
     anything or locks up; the last one knocks down.
 
@@ -359,7 +359,7 @@ Every word of it is in one file: `Resources/Locale/en-US/_WG/Psionics/awakening.
 75. **Pain.** Have somebody hit you in the middle of it. Your eyes fly open and nothing is decided.
 76. **Speaking.** The chat goes quiet with your eyes shut. Have somebody near you speak: it comes back. The radio doesn't bring it
     back. Press T: it comes back too.
-77. **Letting go alone.** At a shrine with nothing waiting for you, use it, or pick "Look at your paths" on it. Let a path go: one
+77. **Letting go alone.** At a shrine with nothing waiting for you, use it, or pick "Look at Your Paths" on it. Let a path go: one
     level and your growth. At level 1, only the growth. Your colour, Keystones and other path stay.
 78. **Letting go with a Handler.** Lie in the chamber and close the canopy. The Handler presses "Talk them through it" on the
     patient monitor and stays near. Only the growth goes. If they walk off, nothing happens.
@@ -543,7 +543,7 @@ At level 6 there is nothing left to be tried for. `wg_psion make <you> 3` and th
      plot and a word such as iron. Escape closes the window first and opens your eyes second. Is the window in the way in there, or good
      company?
 139. **From inside.** With your eyes shut the hotbar is out of sight, but its keys still work. The last of the habits (click yourself
-     twice) opens the window, and the window's own "Eyes shut" button opens your eyes.
+     twice) opens the window, and the window's own "Eyes Shut" button opens your eyes.
 
 ### Carried (2026-12-28)
 
@@ -558,6 +558,16 @@ At level 6 there is nothing left to be tried for. `wg_psion make <you> 3` and th
      there. An Esper underneath keeps every power, also on whoever sits on them.
 144. **What still works.** A locker, a crate, a chair, a wheelchair, a mech, the isolation chamber (Be Still only, as before). Say if any of those should
      count as well.
+
+### Nothing synthetic (2026-12-29)
+
+145. **Your own Esper.** LabEsper turned out to be a Synth: a new account gets a random character, and the lab made it an Esper whatever it
+     was. It is the same Synth now, set to Organic, which is the one way a Synth can be an Esper. Everything works as it does for anybody.
+146. **A machine.** In the Esper's console type `spawn MobIPC`, then `controlmob` and its number, then `wg_psion make localhost@LabEsper 3`.
+     It says no, and so does Null's panel. A Synthetic body has no hexagon, no hotbar buttons and nothing to learn at a shrine.
+147. **In the character creator** (it needs a lobby, so not in the lab's own server). An IPC or a Synth with their Biotype set to Organic can take
+     Still Mind. Set to Synthetic they can't. An Esper who is set to Synthetic joins without their powers and is told once where they went.
+     Set them back to Organic: it's all there, at the same power level, with nothing to train again.
 
 ## Later
 

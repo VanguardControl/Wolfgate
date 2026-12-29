@@ -11,9 +11,9 @@ wg-psionics-shrine-examine-trial = [color=#6fb6ff]It's been waiting for you. Go 
 wg-psionics-shrine-examine-choice = [color=#6fb6ff]You still have a choice to make.[/color]
 wg-psionics-shrine-examine-nothing = It knows you're here. Early, aren't you?
 wg-psionics-shrine-examine-path = It knows you're here. Quiet enough to look at what you've made of yourself.. and to let some of it go.
-wg-psionics-shrine-verb-path = Look at your paths
+wg-psionics-shrine-verb-path = Look at Your Paths
 
-wg-psionics-relic-title = The relic
+wg-psionics-relic-title = The Relic
 wg-psionics-relic-hint = Tap a cell to flip it and its neighbours. Quiet them all.
 wg-psionics-relic-touches = { $touches ->
         [one] { $touches } touch
@@ -21,7 +21,7 @@ wg-psionics-relic-touches = { $touches ->
     }
 wg-psionics-relic-silent = Silent.
 
-wg-psionics-phantom-title = The watcher
+wg-psionics-phantom-title = The Watcher
 wg-psionics-phantom-count = Question { $asked } of { $total }
 wg-psionics-phantom-asks = [color=#8fb8d8][italic]{ $question }[/italic][/color]
 wg-psionics-phantom-failed = [color=#8fb8d8][italic]Ah.. you've lost its attention. Try again after some time in the quiet.[/italic][/color]

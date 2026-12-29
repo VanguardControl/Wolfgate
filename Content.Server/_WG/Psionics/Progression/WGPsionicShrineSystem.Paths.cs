@@ -67,7 +67,9 @@ public sealed partial class WGPsionicShrineSystem
     /// <summary>Starts somebody over as a psion with no path, never asked, and opens their awakening where they are.</summary>
     public bool Awaken(EntityUid uid)
     {
-        var ent = _psionics.MakePsion(uid, Math.Max(WGPsionicRanks.PrimaryRank, CompOrNull<WGPsionComponent>(uid)?.Rank ?? 0));
+        if (_psionics.MakePsion(uid, Math.Max(WGPsionicRanks.PrimaryRank, CompOrNull<WGPsionComponent>(uid)?.Rank ?? 0)) is not { } ent)
+            return false;
+
         ent.Comp.Affinity = null;
         _psionics.SetDisciplines(ent, null, null);
         return OfferChoice(ent);

@@ -37,8 +37,8 @@ public sealed class WGPsionicLanceTest
 
         await server.WaitAssertion(() =>
         {
-            var human = psionics.MakePsion(entMan.Spawn("MobHuman", new MapCoordinates(new Vector2(300f, 300f), map.MapId)), 6, Hush);
-            var moyo = psionics.MakePsion(entMan.Spawn("WGMobMoyo", new MapCoordinates(new Vector2(305f, 300f), map.MapId)), 6, Hush);
+            var human = psionics.MakePsion(entMan.Spawn("MobHuman", new MapCoordinates(new Vector2(300f, 300f), map.MapId)), 6, Hush).Value;
+            var moyo = psionics.MakePsion(entMan.Spawn("WGMobMoyo", new MapCoordinates(new Vector2(305f, 300f), map.MapId)), 6, Hush).Value;
             Assert.That(moyo.Comp.Powers, Does.Not.Contain(Lance), "a Moyo has the Lance without being granted it.");
 
             Assert.That(psionics.GrantKeystone(human, Lance));
@@ -89,7 +89,7 @@ public sealed class WGPsionicLanceTest
             entMan.Spawn("WallSolid", At(map, 5.5f));
             hidden = entMan.Spawn("MobHuman", At(map, 7.5f));
 
-            var ent = psionics.MakePsion(moyo, 6, Hush);
+            var ent = psionics.MakePsion(moyo, 6, Hush).Value;
             psion = ent.Comp;
             Assert.That(psionics.GrantKeystone(ent, Lance));
             psionics.SetHolds(ent, 6);

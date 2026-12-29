@@ -44,7 +44,7 @@ public sealed class WGPsionicCelestialTest
         var nullSystem = server.System<WGNullSystem>();
         await server.WaitAssertion(() =>
         {
-            var ent = psionics.MakePsion(entMan.Spawn("MobHuman", At(map, 0f)), 5, Hush);
+            var ent = psionics.MakePsion(entMan.Spawn("MobHuman", At(map, 0f)), 5, Hush).Value;
             foreach (var keystone in new[] { Tempest, KingTide })
             {
                 Assert.That(ent.Comp.Powers, Does.Not.Contain(keystone), $"{keystone} came without being granted.");
@@ -91,7 +91,7 @@ public sealed class WGPsionicCelestialTest
             start = server.Timing.CurTime;
             entMan.Spawn("WallSolid", At(map, 6f, 1f));
             sheltered = entMan.Spawn("MobHuman", At(map, 6.9f, 1.75f));
-            var ent = psionics.MakePsion(esper, 6, Hush);
+            var ent = psionics.MakePsion(esper, 6, Hush).Value;
             psionics.GrantKeystone(ent, Tempest);
             psionics.SetHolds(ent, 6);
             Assert.That(psionics.TryCast(ent, Tempest, null, server.System<SharedTransformSystem>().ToCoordinates(At(map, 6f))));
@@ -175,7 +175,7 @@ public sealed class WGPsionicCelestialTest
             sheltered = entMan.Spawn("MobHuman", At(map, 6.9f));
             behind = entMan.Spawn("MobHuman", At(map, -2f));
             item = entMan.Spawn("Crowbar", At(map, 4f, 0.7f));
-            var ent = psionics.MakePsion(esper, 6, Hush);
+            var ent = psionics.MakePsion(esper, 6, Hush).Value;
             psionics.GrantKeystone(ent, KingTide);
             psionics.SetHolds(ent, 6);
             Assert.That(psionics.TryCast(ent, KingTide, null, transform.ToCoordinates(At(map, 5f))));

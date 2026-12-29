@@ -4,7 +4,7 @@ cmd-wg_nullpanel-help = Usage: {$command}
 wg-null-panel-title = Null
 wg-null-panel-button = Null (Espers)
 wg-null-panel-tab-psions = Espers
-wg-null-panel-tab-voice = Her voice
+wg-null-panel-tab-voice = Her Voice
 wg-null-panel-tab-numbers = Settings
 
 wg-null-panel-done = Done.
@@ -12,10 +12,11 @@ wg-null-panel-sent = Sent.
 wg-null-panel-unknown = Unknown choice.
 wg-null-panel-gone = They've gone.
 wg-null-panel-not-psion = They aren't an Esper.
-wg-null-panel-no-offer = Already an Esper or no player present.
+wg-null-panel-no-offer = Already an Esper, synthetic, or no player present.
+wg-null-panel-synthetic = They're synthetic, so they can't be an Esper. Their character has to be Organic.
 
 # The list and the selected player
-wg-null-panel-psions-only = Espers only
+wg-null-panel-psions-only = Espers Only
 wg-null-panel-row-psion = { $name } · level { $rank } · { $holds }/{ $capacity } · attention { $attention }
 wg-null-panel-row-plain = { $name } · company { $company }
 wg-null-panel-nobody = [color=#8fa3b8]Pick someone from the list.[/color]
@@ -49,7 +50,7 @@ wg-null-panel-give = Give
 wg-null-panel-grant = Grant
 wg-null-panel-revoke = Revoke
 wg-null-panel-remove = Unmake
-wg-null-panel-offer = Offer latency
+wg-null-panel-offer = Offer Latency
 wg-null-panel-offer-tooltip = Invite them to become a latent Esper. They can decline.
 wg-null-panel-primary = Primary
 wg-null-panel-secondary = Secondary
@@ -62,17 +63,17 @@ wg-null-panel-astral-tooltip = Appoints them Astral. They see it on their HUD. I
 wg-null-panel-bar = No Undercurrent
 wg-null-panel-bar-tooltip = Hides this Esper's Undercurrent page.
 
-wg-null-panel-heading-answers = Null's attention
+wg-null-panel-heading-answers = Null's Attention
 wg-null-panel-words-placeholder = Optional line for Whisper or Her eyes. Leave blank for Null's own words.
 wg-null-panel-headache = Headache
 wg-null-panel-nosebleed = Nosebleed
 wg-null-panel-whisper = Whisper
-wg-null-panel-eyes = Her eyes
-wg-null-panel-silence = Be silent
+wg-null-panel-eyes = Her Eyes
+wg-null-panel-silence = Be Silent
 wg-null-panel-minutes = Minutes
 wg-null-panel-still = The Stilling
 wg-null-panel-release = End Stilling
-wg-null-panel-look-through = Let her look through them
+wg-null-panel-look-through = Let Her Look Through Them
 wg-null-panel-look-through-tooltip = Full Focus and black eyes for one minute, then twice the usual Stilling.
 
 # Her voice
@@ -92,23 +93,23 @@ wg-null-panel-sender = From
 wg-null-panel-title-placeholder = Optional title
 wg-null-panel-body-placeholder = What she says
 wg-null-panel-preview = Esper preview
-wg-null-panel-chip = Show a banner too
+wg-null-panel-chip = Show a Banner Too
 wg-null-panel-announce = Speak
-wg-null-panel-heading-presence = Her presence
+wg-null-panel-heading-presence = Her Presence
 wg-null-panel-presence-hint = Briefly mute the sound and cool the screen edges for everyone.
 wg-null-panel-presence-doubt = A doubt
 wg-null-panel-presence-hush = A hush
 wg-null-panel-presence-weight = A weight
 wg-null-panel-presence-placeholder = Optional line for everyone
-wg-null-panel-presence-send = Send to everyone
-wg-null-panel-heading-floor = Sensor floor
+wg-null-panel-presence-send = Send to Everyone
+wg-null-panel-heading-floor = Sensor Floor
 wg-null-panel-floor-hint = The nearest sensor floor within 14 tiles. The words appear in Silence code.
 wg-null-panel-floor-still = STILL
 wg-null-panel-floor-see = I SEE YOU
 wg-null-panel-floor-enough = THAT WAS ENOUGH
-wg-null-panel-floor-visit = Send a visitor
+wg-null-panel-floor-visit = Send a Visitor
 
-wg-null-panel-heading-scout = The fleet's scout
+wg-null-panel-heading-scout = The Fleet's Scout
 wg-null-panel-scout-hint =
     Only Espers see the scout. The field is stronger near it.
     It avoids ADS patrols unless held in place. Controls affect this map.
@@ -119,11 +120,11 @@ wg-null-panel-scout-at = { $x }, { $y } · { $distance } tiles away · { $held -
        *[false] wandering
     }.
 wg-null-panel-scout-no-shrine = No shrine on this map.
-wg-null-panel-scout-summon = Bring it here
-wg-null-panel-scout-under = Under a shrine
+wg-null-panel-scout-summon = Bring It Here
+wg-null-panel-scout-under = Under a Shrine
 wg-null-panel-scout-under-tooltip = It passes beneath the shrine nearest you, then wanders. Takes about half a minute.
-wg-null-panel-scout-release = Let it wander
-wg-null-panel-scout-dismiss = Send it away
+wg-null-panel-scout-release = Let It Wander
+wg-null-panel-scout-dismiss = Send It Away
 
 # Switches, Keystones and numbers
 wg-null-panel-heading-switches = Switches

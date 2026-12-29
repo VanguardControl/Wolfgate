@@ -125,7 +125,7 @@ public sealed class WGPsionicPersistenceTest
                 Affinity = Stasis,
                 Practice = "WGPsionicStillwater=2,WGPsionicGate=1",
                 Astral = true,
-            });
+            })!.Value;
 
             Assert.Multiple(() =>
             {
@@ -164,7 +164,7 @@ public sealed class WGPsionicPersistenceTest
 
             // A record naming a discipline that is gone still makes a psion, without it.
             var other = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
-            var lost = persistence.Apply(other, new WolfgatePsion { ProfileId = 2, Rank = 1, PrimaryDiscipline = "WGNoSuchDiscipline", Colour = "" });
+            var lost = persistence.Apply(other, new WolfgatePsion { ProfileId = 2, Rank = 1, PrimaryDiscipline = "WGNoSuchDiscipline", Colour = "" })!.Value;
             Assert.That(lost.Comp.Rank, Is.EqualTo(1));
             Assert.That(lost.Comp.Primary, Is.Null);
 
@@ -192,7 +192,7 @@ public sealed class WGPsionicPersistenceTest
         await server.WaitAssertion(() =>
         {
             mob = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
-            var ent = psionics.MakePsion(mob, 2, Hush);
+            var ent = psionics.MakePsion(mob, 2, Hush)!.Value;
             Assert.That(ent.Comp.Unsaved, "a new psion isn't waiting to be written.");
             Assert.That(persistence.Save(mob), Is.Null, "a body that is nobody's saved character was written.");
 

@@ -72,10 +72,10 @@ public sealed partial class WGEsperLabRoomCommand : LocalizedEntityCommands
 
             _transform.SetCoordinates(mob, new EntityCoordinates(grid, first ? 6.5f : -2.5f, 0.5f));
             Straighten(mob, grid);
-            if (first)
-                Prepare(mob);
-            else
+            if (!first)
                 _control.Badge(mob);
+            else if (!Prepare(mob))
+                shell.WriteError(Loc.GetString("cmd-wg_psion-synthetic", ("name", name)));
             first = false;
         }
 
@@ -100,12 +100,15 @@ public sealed partial class WGEsperLabRoomCommand : LocalizedEntityCommands
         EntityManager.Dirty(mob, mover);
     }
 
-    private void Prepare(EntityUid mob)
+    private bool Prepare(EntityUid mob)
     {
-        var ent = _psionics.MakePsion(mob, WGPsionicRanks.Max, "WGPsionicKinesis", "WGPsionicEcho");
+        if (_psionics.MakePsion(mob, WGPsionicRanks.Max, "WGPsionicKinesis", "WGPsionicEcho") is not { } ent)
+            return false;
+
         _psionics.GrantKeystone(ent, "WGPsionicTempest");
         _psionics.GrantKeystone(ent, "WGPsionicKingTide");
         _psionics.SetHolds(ent, 6);
+        return true;
     }
 
     /// <summary>The empty room, then everything in it.</summary>
