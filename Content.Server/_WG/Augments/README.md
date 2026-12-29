@@ -407,6 +407,7 @@ scratch, so an unpicked augment comes off it.
 - [`Content.IntegrationTests/Tests/_WG/Augments/AugmentKeepOwnedTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Augments/AugmentKeepOwnedTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Augments/AugmentMagSolesTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Augments/AugmentMagSolesTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Augments/AugmentPersistenceTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Augments/AugmentPersistenceTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Augments/AugmentPlatingWoundsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Augments/AugmentPlatingWoundsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Augments/AugmentPreviewTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Augments/AugmentPreviewTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Augments/AugmentPurchaseTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Augments/AugmentPurchaseTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Augments/AugmentReflexBoosterTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Augments/AugmentReflexBoosterTest.cs)
@@ -569,6 +570,7 @@ scratch, so an unpicked augment comes off it.
   - was 7
 - [`Resources/Prototypes/_Mono/Body/Organs/cybernetics.yml`](../../../Resources/Prototypes/_Mono/Body/Organs/cybernetics.yml): states the blood each burst costs
 - [`Resources/Prototypes/_NF/Entities/World/Debris/wrecks.yml`](../../../Resources/Prototypes/_NF/Entities/World/Debris/wrecks.yml): scavenged cyberware, the dearer the rarer
+- [`Resources/Prototypes/_Onyx/Wounds/wounds.yml`](../../../Resources/Prototypes/_Onyx/Wounds/wounds.yml): a plated chest is opened up like a chassis. Created only by WolfmedEviscerationSystem.
 - [`Resources/Prototypes/_Shitmed/Body/Organs/cybernetic.yml`](../../../Resources/Prototypes/_Shitmed/Body/Organs/cybernetic.yml): the HUD can be switched off with an action
 - [`Resources/Prototypes/Nyanotrasen/Entities/Mobs/Species/felinid.yml`](../../../Resources/Prototypes/Nyanotrasen/Entities/Mobs/Species/felinid.yml): light on its feet, so floor traps don't go off; the sole sensors aren't sold to it
 - [`Resources/ServerInfo/Guidebook/Mobs/_DV/Felinid.md`](../../../Resources/ServerInfo/Guidebook/Mobs/_DV/Felinid.md): the species avoids floor traps by nature

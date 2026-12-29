@@ -95,10 +95,12 @@ changes it or the word is blocked.
 
 ## Non-modular edits
 
-- [`Content.Client/Lobby/UI/HumanoidProfileEditor.xaml.cs`](../../../Content.Client/Lobby/UI/HumanoidProfileEditor.xaml.cs): name and description written for a loadout item
+- [`Content.Client/Lobby/UI/HumanoidProfileEditor.xaml.cs`](../../../Content.Client/Lobby/UI/HumanoidProfileEditor.xaml.cs): name and description written for a loadout item, or for one inside it
 - [`Content.Server.Database/Model.cs`](../../../Content.Server.Database/Model.cs): also holds the item's custom name and description, as entries a colour reader skips.
 - [`Content.Server/_White/Examine/ExaminableCharacterSystem.cs`](../../_White/Examine/ExaminableCharacterSystem.cs): custom items show without the ID card too
-- [`Content.Server/Database/ServerDbBase.cs`](../../Database/ServerDbBase.cs): kept beside the colours
+- [`Content.Server/Database/ServerDbBase.cs`](../../Database/ServerDbBase.cs)
+  - kept beside the colours
+  - and those of the items inside it
 - [`Content.Server/Station/Systems/StationSpawningSystem.cs`](../../Station/Systems/StationSpawningSystem.cs): the name and description written there
 - [`Content.Shared/Preferences/Loadouts/RoleLoadout.cs`](../../../Content.Shared/Preferences/Loadouts/RoleLoadout.cs)
   - names and descriptions sent by a client are cleaned
