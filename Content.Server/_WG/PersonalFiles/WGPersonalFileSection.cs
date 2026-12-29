@@ -7,7 +7,9 @@ using Content.Shared._WG.PersonalFiles;
 using Content.Shared._WG.PlayerPanel;
 using Content.Shared.Administration;
 using Content.Shared.Database;
+using Robust.Shared.Configuration;
 using Robust.Shared.Network;
+using Robust.Shared.Prototypes;
 
 namespace Content.Server._WG.PersonalFiles;
 
@@ -18,6 +20,8 @@ namespace Content.Server._WG.PersonalFiles;
 public sealed partial class WGPersonalFileSection : WGPlayerPanelSection
 {
     [Dependency] private IAdminLogManager _adminLog = default!;
+    [Dependency] private IConfigurationManager _cfg = default!;
+    [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private IServerDbManager _db = default!;
     [Dependency] private WGPersonalFileSystem _files = default!;
     [Dependency] private WGPlayerPanelSystem _panels = default!;
@@ -78,7 +82,24 @@ public sealed partial class WGPersonalFileSection : WGPlayerPanelSection
 
     public override WGPlayerPanelData? GetData(WGPlayerPanelRequest request, object? loaded)
     {
-        return loaded as WGPersonalFilePanelData;
+        if (loaded is not WGPersonalFilePanelData data || _cfg.GetCVar(WGPersonalFileCVars.StaffPrivate))
+            return loaded as WGPersonalFilePanelData;
+
+        // It was loaded while staff could read the Private part.
+        return new WGPersonalFilePanelData
+        {
+            Characters = data.Characters.Select(WithoutPrivate).ToList(),
+            Locked = data.Locked,
+            History = data.History,
+        };
+    }
+
+    /// <summary>A copy of a character without the Private part, as the loaded one is used again.</summary>
+    private WGPersonalFilePanelCharacter WithoutPrivate(WGPersonalFilePanelCharacter character)
+    {
+        var file = character.File.Clone();
+        var hidden = WGPersonalFileRules.TakePrivate(file, _proto);
+        return character with { File = file, PrivateHidden = character.PrivateHidden || hidden };
     }
 
     public override async Task<WGPlayerPanelResult> RunAsync(WGPlayerPanelRequest request, string action, WGPlayerPanelArgs? args)
@@ -94,7 +115,7 @@ public sealed partial class WGPersonalFileSection : WGPlayerPanelSection
             case RemoveText when args is WGPersonalFileTextArgs text:
                 return await _files.StaffRemoveTextAsync(user, text.ProfileId, text.Text, staff, Allowed)
                     ? Ok("wg-file-panel-removed", name)
-                    : Failed(Allowed());
+                    : Failed(Allowed(), _files.StaffMayRead(text.Text));
             case RemoveEntry when args is WGPersonalFileEntryArgs entry:
                 return await _files.StaffSetEntryAsync(user, entry.Entry, true, staff, Allowed)
                     ? Ok("wg-file-panel-entry-removed", name)
@@ -112,10 +133,13 @@ public sealed partial class WGPersonalFileSection : WGPlayerPanelSection
         }
     }
 
-    /// <summary>Why nothing changed: there was nothing to change, or the viewer isn't allowed to any more.</summary>
-    private static WGPlayerPanelResult Failed(bool allowed)
+    /// <summary>Why nothing changed: the viewer isn't allowed to any more, the server hides the text from staff, or there was nothing to change.</summary>
+    private static WGPlayerPanelResult Failed(bool allowed, bool readable = true)
     {
-        return WGPlayerPanelResult.Fail(Loc.GetString(allowed ? "wg-file-panel-gone" : "wg-player-panel-result-no-permission"));
+        if (!allowed)
+            return WGPlayerPanelResult.Fail(Loc.GetString("wg-player-panel-result-no-permission"));
+
+        return WGPlayerPanelResult.Fail(Loc.GetString(readable ? "wg-file-panel-gone" : "wg-file-panel-private-off"));
     }
 
     private async Task<string> NameOf(NetUserId? author, Dictionary<NetUserId, string> known)

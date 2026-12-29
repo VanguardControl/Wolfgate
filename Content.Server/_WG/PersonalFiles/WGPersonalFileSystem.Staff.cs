@@ -32,6 +32,12 @@ public sealed partial class WGPersonalFileSystem
         return files;
     }
 
+    /// <summary>Whether the server lets staff read and take out a text: any but those of the Private part while that is off.</summary>
+    public bool StaffMayRead(WGFileTextRef text)
+    {
+        return _cfg.GetCVar(WGPersonalFileCVars.StaffPrivate) || !WGPersonalFileRules.IsPrivate(text, _proto);
+    }
+
     /// <summary>
     /// Takes one text out of a file, in the database and in every side's copy this round. False when it wasn't there, is private and staff
     /// can't read that, or isn't allowed any more.
@@ -39,40 +45,46 @@ public sealed partial class WGPersonalFileSystem
     public async Task<bool> StaffRemoveTextAsync(NetUserId user, int profileId, WGFileTextRef text, string staff, Func<bool>? allowed = null)
     {
         var isPrivate = WGPersonalFileRules.IsPrivate(text, _proto);
-        if (isPrivate && !_cfg.GetCVar(WGPersonalFileCVars.StaffPrivate))
-            return false;
 
-        int? slot = null;
-        var refused = false;
+        // All in one turn, or a save that comes next could write the text back.
         var removed = await InTurn<string?>(user, async () =>
         {
             var stored = (await _db.GetPlayerPersonalFilesAsync(user.UserId)).FirstOrDefault(file => file.ProfileId == profileId);
-            slot = stored?.Slot;
-            refused = allowed?.Invoke() == false;
-            if (refused || stored?.File == null)
+            if (allowed?.Invoke() == false || !StaffMayRead(text))
                 return null;
 
-            var file = WGPersonalFileRows.FromRow(stored.File);
-            if (TakeOut(file, text) is not { } taken)
-                return null;
+            // During a deletion the slot is the next character's already, and what was sent for them isn't in this file.
+            var slot = stored?.Slot;
+            var use = slot is { } now ? SlotUse(user, now) : 0;
+            var deleting = slot is { } leaving && _deleting.Contains((user, leaving));
+            bool InSlot(int other) => slot != null && other == use != deleting;
 
-            await _db.ReplacePersonalFileAsync(WGPersonalFileRows.ToRow(profileId, file));
-            return isPrivate ? $"{stored.Name}: a private text" : $"{stored.Name}: {taken}";
+            string? found = null;
+            if (stored?.File != null)
+            {
+                var file = WGPersonalFileRows.FromRow(stored.File);
+                if (TakeOut(file, text) is { } taken)
+                {
+                    await _db.ReplacePersonalFileAsync(WGPersonalFileRows.ToRow(profileId, file));
+                    found = isPrivate ? $"{stored.Name}: a private text" : $"{stored.Name}: {taken}";
+                }
+            }
+
+            // The player may just have sent the text again.
+            if (slot is { } own && _waiting.TryGetValue((user, own), out var waiting) && InSlot(waiting.Use) && TakeOut(waiting.File, text) is { } sent)
+                found ??= isPrivate ? "a private text" : sent;
+
+            // The round may still have what the player has taken out of the saved file since, and its file may not know its profile yet.
+            foreach (var written in _files.Values
+                         .Where(file => file.User == user && (file.ProfileId == profileId || file.ProfileId == null && file.Slot == slot && InSlot(file.Use)))
+                         .SelectMany(file => file.Copies.Values.Select(copy => copy.Written).Append(file.Card)))
+            {
+                if (written != null && TakeOut(written, text) is { } copied)
+                    found ??= copied;
+            }
+
+            return found;
         });
-        if (refused)
-            return false;
-
-        // The round's file may not know its profile yet, and the player may just have sent the text again.
-        if (slot is { } own && _waiting.TryGetValue((user, own), out var waiting) && TakeOut(waiting.File, text) is { } sent)
-            removed ??= isPrivate ? "a private text" : sent;
-
-        // The round may still have what the player has taken out of the saved file since.
-        foreach (var written in _files.Values.Where(file => file.User == user && (file.ProfileId == profileId || file.Slot == slot && slot != null)).SelectMany(file => file.Copies.Values.Select(copy => copy.Written).Append(file.Card)))
-        {
-            if (written != null && TakeOut(written, text) is { } copied)
-                removed ??= copied;
-        }
-
         if (removed == null)
             return false;
 

@@ -1089,6 +1089,108 @@ public sealed class WGPersonalFileTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>With the Private part closed to staff, neither a panel that is open nor a removal that waits gets at it.</summary>
+    [Test]
+    public async Task ClosingThePrivatePartHoldsForWhatIsUnderWay()
+    {
+        await using var pair = await PoolManager.GetServerClient(Settings);
+        var server = pair.Server;
+        var files = server.System<WGPersonalFileSystem>();
+        var panels = server.System<WGPlayerPanelSystem>();
+        var admins = server.ResolveDependency<IAdminManager>();
+        var user = pair.Player!.UserId;
+        await NewCharacter(pair);
+        await SaveFile(pair, Slot, Name, Written());
+        var profile = (await Stored(pair, Slot, saved => saved.File != null)).ProfileId;
+        var wasAdmin = false;
+        await server.WaitPost(() =>
+        {
+            wasAdmin = admins.IsAdmin(pair.Player!);
+            if (!wasAdmin)
+                admins.PromoteHost(pair.Player!);
+        });
+        await Until(pair, () => Task.FromResult(admins.IsAdmin(pair.Player!)), "the player to be staff");
+
+        var section = panels.Section("PersonalFiles")!;
+        var request = new WGPlayerPanelRequest(pair.Player!, AdminFlags.Admin, new WGPlayerPanelSubject { User = user, Username = "WGClosedFiles" });
+        var loaded = await Run(pair, () => section.Load(request));
+        WGPersonalFilePanelCharacter Sent() => ((WGPersonalFilePanelData) section.GetData(request, loaded)!).Characters.Single(character => character.ProfileId == profile);
+
+        var earlier = new TaskCompletionSource();
+        Task<WGPlayerPanelResult>? removing = null;
+        var off = string.Empty;
+        await server.WaitAssertion(() =>
+        {
+            off = Loc.GetString("wg-file-panel-private-off");
+            Assert.That(Sent().File.Texts.ContainsKey(WGFileKind.Private));
+            Private<Dictionary<NetUserId, Task>>(files, "_turns")[user] = earlier.Task;
+            removing = panels.Run(pair.Player!, user, null, "PersonalFiles", WGPersonalFileSection.RemoveText,
+                new WGPersonalFileTextArgs(profile, WGFileTextRef.Of(WGFileKind.Private)), confirmed: true);
+            Assert.That(removing.IsCompleted, Is.False, "The removal didn't wait for its turn.");
+
+            server.CfgMan.SetCVar(WGPersonalFileCVars.StaffPrivate, false);
+            var sent = Sent();
+            Assert.That(sent.File.Texts.ContainsKey(WGFileKind.Private), Is.False, "The open panel is still sent the Private part.");
+            Assert.That(sent.File.Texts.ContainsKey(WGFileKind.Medical));
+            Assert.That(sent.PrivateHidden);
+            earlier.SetResult();
+        });
+
+        await Done(pair, removing!);
+        Assert.That((await removing!).Text, Is.EqualTo(off));
+        Assert.That(WGPersonalFileRows.FromRow((await Stored(pair, Slot, _ => true)).File).Texts.ContainsKey(WGFileKind.Private), "The text was taken out.");
+        await server.WaitPost(() =>
+        {
+            server.CfgMan.SetCVar(WGPersonalFileCVars.StaffPrivate, true);
+            if (!wasAdmin)
+                admins.DeAdmin(pair.Player!);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A text that staff take out stays out of a file already sent, but the next character in the slot keeps theirs.</summary>
+    [Test]
+    public async Task StaffTakeATextOutOfTheRightWaitingFile()
+    {
+        await using var pair = await PoolManager.GetServerClient(Settings);
+        var server = pair.Server;
+        var files = server.System<WGPersonalFileSystem>();
+        var user = pair.Player!.UserId;
+        var medical = WGFileTextRef.Of(WGFileKind.Medical);
+        await NewCharacter(pair);
+        await SaveFile(pair, Slot, Name, Written());
+        var profile = (await Stored(pair, Slot, saved => saved.File != null)).ProfileId;
+
+        // The same file is sent again while the removal waits, so its save comes right after.
+        var earlier = new TaskCompletionSource();
+        Task<bool>? removing = null;
+        await server.WaitAssertion(() =>
+        {
+            Private<Dictionary<NetUserId, Task>>(files, "_turns")[user] = earlier.Task;
+            removing = files.StaffRemoveTextAsync(user, profile, medical, "test");
+            Assert.That(files.SaveOwn(pair.Player!, Slot, Name, Written()), Is.Null);
+            earlier.SetResult();
+        });
+        await Done(pair, removing!);
+        Assert.That(await removing!);
+        await OwnFile(pair, Slot);
+        Assert.That((await Stored(pair, Slot, _ => true)).File!.Medical, Is.Empty, "The save wrote the text back.");
+
+        // While the character is being deleted, a file for the slot is the next one's.
+        await SaveFile(pair, Slot, Name, Written());
+        await Stored(pair, Slot, saved => saved.File!.Medical.Length > 0);
+        WGPersonalFileSystem.CharacterWriteScope deleting = default!;
+        await server.WaitAssertion(() =>
+        {
+            deleting = files.CharacterWrite(user, Slot, deletes: true);
+            Assert.That(files.SaveOwn(pair.Player!, Slot, "Somebody Else", Written()), Is.Null);
+        });
+        Assert.That(await Run(pair, () => files.StaffRemoveTextAsync(user, profile, medical, "test")));
+        Assert.That((await OwnFile(pair, Slot)).File!.Texts.ContainsKey(WGFileKind.Medical), "The next character lost their text.");
+        await server.WaitPost(() => deleting.Dispose());
+        await pair.CleanReturnAsync();
+    }
+
     [Test]
     public async Task StaffReadRemoveAndLock()
     {

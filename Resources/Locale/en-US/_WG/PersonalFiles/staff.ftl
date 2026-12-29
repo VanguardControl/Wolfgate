@@ -20,6 +20,7 @@ wg-file-panel-restore-entry = Put Back
 wg-file-panel-entry-removed = Took the entry out of { $player }'s file.
 wg-file-panel-entry-restored = Put the entry back in { $player }'s file.
 wg-file-panel-gone = That isn't there any more. Open the tab again.
+wg-file-panel-private-off = The server is set not to show the Private part to staff, so you can't take anything out of it.
 wg-file-panel-history = History
 wg-file-panel-entry = { $kind } at { $side }, { $date }, signed { $signed }. Account: { $account }. { $state }
 wg-file-panel-nobody = none
