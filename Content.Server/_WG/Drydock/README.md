@@ -93,6 +93,8 @@ the approach lane, as an FTL arrival is placed, so nothing is touched on the way
 Only a job starts the idle time over. Hopping out for less than a minute doesn't, and booking the berth the ship is in keeps
 it there for `booking_shield_seconds` (60 s) in all. Ordering again keeps a booking's own end time.
 
+A ship lying in one berth that reaches up to two tiles over the edge of another doesn't take that one too
+(`GetBerthedShip` with `overhang` false): it can be booked, and nobody is asked to leave it.
 A ship isn't moved while it has no linear thruster or helm fitted (switched off counts as fitted), is under way, was shot at
 within `shot_seconds` (2 min), is held by another ship, a tether or a judge's clamp, has its docking umbilical out, is flown
 by an NPC crew, has anybody critical aboard or somebody floating within 8 tiles of the hull, or has no clear space to go to.
@@ -182,7 +184,8 @@ full. Refit costs sit outside the repair cap. The ship repair tool rebuilds mach
 The key under the refit lines opens a window (`WGDrydockFitAllWindow`) with every line picked at its highest tier. Picks go
 to the server as one order (`WGRefitBundle`, `wg-all:<price>:<line>#<tier>;...`), which travels as a refit id like a side
 order, and the server answers with the price of each line, the total and the time (`WGDrydockSystem.FitAll.cs`). The order
-carries the price it was confirmed at and is refused if it would cost more by the time it starts. Repair and refit orders
+carries the price it was confirmed at and is refused if it would cost more by the time it starts. The window asks
+for the price again after an order: it closes if that hasn't risen, else it stays with the new one to confirm. Repair and refit orders
 also name the ship the window showed, and are refused for another one. A customer is quoted twice a second at most. Modules aren't part of it.
 
 It costs exactly what the lines cost one after another, in credits or materials. Each machine or wall is one work item with
