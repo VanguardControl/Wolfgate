@@ -333,7 +333,7 @@ public sealed class BoltedResearchTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>An immovable rod goes through an ordinary machine and leaves a bolted one.</summary>
+    /// <summary>An immovable rod goes through an ordinary machine. A bolted one, and the floor the rod strips, comes back.</summary>
     [Test]
     public async Task RodsLeaveBoltedMachines()
     {
@@ -352,10 +352,14 @@ public sealed class BoltedResearchTest
         });
         await server.WaitRunTicks(3);
 
+        var tile = new Vector2i(2, 2);
+        Tile floor = default;
+        EntityUid first = default, second = default;
         await server.WaitPost(() =>
         {
-            em.SpawnAttachedTo("ImmovableRod", em.GetComponent<TransformComponent>(bolted).Coordinates);
-            em.SpawnAttachedTo("ImmovableRod", em.GetComponent<TransformComponent>(ordinary).Coordinates);
+            floor = TileAt(pair, grid, tile);
+            first = em.SpawnAttachedTo("ImmovableRod", em.GetComponent<TransformComponent>(bolted).Coordinates);
+            second = em.SpawnAttachedTo("ImmovableRod", em.GetComponent<TransformComponent>(ordinary).Coordinates);
         });
 
         var hit = false;
@@ -365,11 +369,28 @@ public sealed class BoltedResearchTest
             await server.WaitPost(() => hit = em.Deleted(ordinary));
         }
 
+        // A rod strips the floor it crosses, so take them away before looking.
+        await server.WaitPost(() =>
+        {
+            em.DeleteEntity(first);
+            em.DeleteEntity(second);
+        });
+
+        var back = false;
+        for (var tick = 0; tick < 60 && !back; tick++)
+        {
+            await server.WaitRunTicks(1);
+            await server.WaitPost(() => back = em.EntityExists(bolted)
+                && em.GetComponent<TransformComponent>(bolted).Anchored
+                && TileAt(pair, grid, tile).Equals(floor));
+        }
+
         await server.WaitAssertion(() =>
         {
             Assert.That(hit, Is.True, "The rod never destroyed the ordinary machine.");
             Assert.That(em.EntityExists(bolted), Is.True, "The rod destroyed the bolted machine.");
-            Assert.That(em.GetComponent<TransformComponent>(bolted).Anchored, Is.True, "The rod knocked the bolted machine loose.");
+            Assert.That(em.GetComponent<TransformComponent>(bolted).Anchored, Is.True, "The bolted machine was left loose.");
+            Assert.That(TileAt(pair, grid, tile), Is.EqualTo(floor), "The floor under the bolted machine stayed gone.");
         });
         await pair.CleanReturnAsync();
     }
