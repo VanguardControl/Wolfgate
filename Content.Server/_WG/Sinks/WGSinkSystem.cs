@@ -183,9 +183,12 @@ public sealed partial class WGSinkSystem : EntitySystem
             return;
 
         _solutions.SplitSolution(tank.Value, ent.Comp.WashCost);
-        _coats.WashHands(args.User);
+        var clothes = _coats.WashHands(args.User);
         _audio.PlayPvs(ent.Comp.WashSound, ent);
-        _popup.PopupEntity(Loc.GetString("wg-sink-washed"), ent, args.User);
+        var message = clothes is { } item
+            ? Loc.GetString("wg-sink-washed-clothes", ("item", item))
+            : Loc.GetString("wg-sink-washed");
+        _popup.PopupEntity(message, ent, args.User);
     }
 
     /// <summary>Gets a sink's tank if it holds an amount of nothing but water, else tells the user why not.</summary>

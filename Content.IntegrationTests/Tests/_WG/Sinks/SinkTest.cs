@@ -79,7 +79,7 @@ public sealed class SinkTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>Washing takes stains off the skin and gloves and costs 5u, but leaves the coat and all evidence.</summary>
+    /// <summary>Washing takes stains off the skin and gloves and costs 5u, but leaves all evidence.</summary>
     [Test]
     public async Task WashingHandsKeepsEvidence()
     {
@@ -101,7 +101,7 @@ public sealed class SinkTest
             Assert.That(inventory.TryEquip(user, coat, "outerClothing", silent: true, force: true));
             coats.Stain(gloves, Color.Red, WGFinish.Blood, 1f);
             coats.Stain(coat, Color.Red, WGFinish.Blood, 1f);
-            foreach (var uid in new[] { user, gloves })
+            foreach (var uid in new[] { user, gloves, coat })
             {
                 var forensics = em.EnsureComponent<ForensicsComponent>(uid);
                 forensics.Fingerprints.Add(Evidence);
@@ -120,10 +120,10 @@ public sealed class SinkTest
             Assert.Multiple(() =>
             {
                 Assert.That(em.HasComponent<WGCoatingComponent>(gloves), Is.False);
-                Assert.That(em.GetComponent<WGCoatingComponent>(user).Own.Coverage, Is.Zero, "The skin is still stained.");
-                Assert.That(em.GetComponent<WGCoatingComponent>(coat).Own.Coverage, Is.EqualTo(1f), "The coat was washed.");
+                Assert.That(Stained(em, user), Is.Zero, "The skin is still stained.");
+                Assert.That(Stained(em, coat), Is.Zero, "The coat is still stained.");
                 Assert.That(Get(em, sink, "tank").Comp.Solution.Volume.Float(), Is.EqualTo(495));
-                foreach (var uid in new[] { user, gloves })
+                foreach (var uid in new[] { user, gloves, coat })
                 {
                     var forensics = em.GetComponent<ForensicsComponent>(uid);
                     Assert.That(forensics.Fingerprints, Does.Contain(Evidence));
@@ -132,6 +132,46 @@ public sealed class SinkTest
                     Assert.That(forensics.DNAs, Does.Contain(Evidence));
                 }
             });
+            Clean(em, user, sink);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Washing takes blood, but no other stain, off the outermost clothing only.</summary>
+    [TestCase(WGFinish.Blood, true, 0f, 1f)]
+    [TestCase(WGFinish.Blood, false, 0f, 0f)]
+    [TestCase(WGFinish.Oil, true, 1f, 1f)]
+    public async Task WashingCleansBloodOffOuterClothes(WGFinish finish, bool coated, float outer, float under)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var em = server.EntMan;
+        var pos = await Prepare(pair);
+        EntityUid user = default, sink = default, coat = default, suit = default;
+        await server.WaitAssertion(() =>
+        {
+            (user, sink) = Scene(em, pos, "Sink");
+            var coats = em.System<WGCoatingSystem>();
+            var inventory = em.System<InventorySystem>();
+            suit = em.SpawnAttachedTo("ClothingUniformJumpsuitColorGrey", pos);
+            Assert.That(inventory.TryEquip(user, suit, "jumpsuit", silent: true, force: true));
+            coats.Stain(suit, Color.Red, finish, 1f);
+            if (coated)
+            {
+                coat = em.SpawnAttachedTo("ClothingOuterCoatLab", pos);
+                Assert.That(inventory.TryEquip(user, coat, "outerClothing", silent: true, force: true));
+                coats.Stain(coat, Color.Red, finish, 1f);
+            }
+
+            Assert.That(em.System<SharedInteractionSystem>().InteractHand(user, sink));
+        });
+        await pair.RunSeconds(2.5f);
+        await server.WaitAssertion(() =>
+        {
+            if (coated)
+                Assert.That(Stained(em, coat), Is.EqualTo(outer), "coat");
+            Assert.That(Stained(em, suit), Is.EqualTo(under), "jumpsuit");
+            Assert.That(Get(em, sink, "tank").Comp.Solution.Volume.Float(), Is.EqualTo(495));
             Clean(em, user, sink);
         });
         await pair.CleanReturnAsync();
@@ -208,6 +248,11 @@ public sealed class SinkTest
         var held = Get(em, item, AbsorbentComponent.SolutionName);
         em.System<SharedSolutionContainerSystem>().RemoveAllSolution(held);
         return held;
+    }
+
+    private static float Stained(IEntityManager em, EntityUid uid)
+    {
+        return em.TryGetComponent(uid, out WGCoatingComponent? coat) ? coat.Own.Coverage : 0f;
     }
 
     private static EntityUid GetHeld(IEntityManager em, EntityUid user)

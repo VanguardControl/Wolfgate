@@ -2,7 +2,8 @@
 
 What players do at a sink besides filling containers. Clicking one with an empty hand, or picking **Wash Hands** from its
 menu, takes 2 seconds and 5u of clean water, and washes blood and other stains off the player's bare skin and worn
-gloves. It leaves other clothes, fingerprints, fibres, DNA, gunshot residue and scent alone; a shower washes those.
+gloves, and blood off their outer clothes (the jumpsuit when nothing is worn over it). It leaves shoes, other stains on
+clothes, fingerprints, fibres, DNA, gunshot residue and scent alone; a shower washes those.
 
 Clicking a sink with a rag, towel or mop wrings everything but water into the drain, then fills it from the tap. **Wring
 Out** in the sink's menu empties it into the drain. A tank with something else poured in still wets a rag, with the mix it

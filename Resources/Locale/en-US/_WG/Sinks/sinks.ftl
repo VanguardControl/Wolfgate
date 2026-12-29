@@ -1,6 +1,7 @@
 wg-sink-verb-wash = Wash Hands
 wg-sink-verb-wring = Wring Out
 wg-sink-washed = You wash your hands.
+wg-sink-washed-clothes = You wash your hands and rinse the blood off {THE($item)}.
 wg-sink-wet = You soak {THE($item)} under the tap.
 wg-sink-wrung = You wring {THE($item)} out into the drain.
 wg-sink-soaked = {CAPITALIZE(THE($item))} can't hold any more water.
