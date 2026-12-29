@@ -103,6 +103,15 @@ public sealed class BoltedResearchTest
             Assert.That(counts, Is.EquivalentTo(Mapped));
         });
 
+        // The power net only marks receivers powered when it next runs, every half second.
+        var powered = false;
+        for (var tick = 0; tick < 60 && !powered; tick++)
+        {
+            await server.WaitRunTicks(1);
+            await server.WaitPost(() => powered = machines.All(m =>
+                !em.TryGetComponent(m.Uid, out ApcPowerReceiverComponent? receiver) || receiver.Powered));
+        }
+
         return (grid, machines);
     }
 
@@ -155,7 +164,7 @@ public sealed class BoltedResearchTest
         {
             AssertBoltedDown(em, grid, machines, "at map load");
 
-            var emag = em.SpawnEntity("Emag", MapCoordinates.Nullspace);
+            var emag = em.Spawn("Emag", MapCoordinates.Nullspace);
             foreach (var (uid, _) in machines)
             {
                 var name = em.ToPrettyString(uid);
@@ -172,7 +181,7 @@ public sealed class BoltedResearchTest
                 Assert.That(server.System<EmagSystem>().TryEmagEffect(emag, emag, uid), Is.False, $"{name} can be emagged.");
             }
 
-            var hole = em.SpawnEntity("Singularity", MapCoordinates.Nullspace);
+            var hole = em.Spawn("Singularity", MapCoordinates.Nullspace);
             var horizon = em.GetComponent<EventHorizonComponent>(hole);
             foreach (var (uid, _) in machines)
             {
@@ -218,6 +227,7 @@ public sealed class BoltedResearchTest
         await server.WaitRunTicks(5);
 
         await server.WaitAssertion(() => AssertBoltedDown(em, grid, machines, "by a warhead"));
+        await pair.CleanReturnAsync();
     }
 
     [Test]
@@ -266,5 +276,6 @@ public sealed class BoltedResearchTest
             foreach (var uid in machines)
                 Assert.That(em.GetComponent<TransformComponent>(uid).Anchored, Is.False, $"{em.ToPrettyString(uid)} didn't come loose.");
         });
+        await pair.CleanReturnAsync();
     }
 }
