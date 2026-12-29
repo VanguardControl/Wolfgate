@@ -4,8 +4,8 @@ meta:
   engineVersion: 299.2.2
   forkId: wolfgate-mapping
   forkVersion: 20261224-160025-69c06b4-a8b8e7e0
-  time: 12/29/2026 16:35:42
-  entityCount: 8015
+  time: 12/29/2026 17:24:07
+  entityCount: 8018
 maps:
 - 118
 grids:
@@ -15317,15 +15317,6 @@ entities:
       pos: 15.5,48.5
 - proto: ComputerCargoOrders
   entities:
-  - uid: 33
-    components:
-    - type: Transform
-      parent: 1
-      pos: 20.5,13.5
-    - type: ApcPowerReceiver
-      powerLoad: 5
-    - type: Battery
-      startingCharge: 0
   - uid: 42
     components:
     - type: Transform
@@ -36356,6 +36347,13 @@ entities:
     - type: Transform
       parent: 1
       pos: -29.5,21.5
+- proto: TelecomServerFilledSyndicate
+  entities:
+  - uid: 8016
+    components:
+    - type: Transform
+      parent: 1
+      pos: 1.5,22.5
 - proto: TgChalkSignboard
   entities:
   - uid: 3233
@@ -36707,13 +36705,6 @@ entities:
     - type: Transform
       parent: 1
       pos: -25.5,35.5
-- proto: VendingMachineSyndieContrabandPOI
-  entities:
-  - uid: 1280
-    components:
-    - type: Transform
-      parent: 1
-      pos: 7.5,42.5
 - proto: VendingMachineTankDispenserEVA
   entities:
   - uid: 1890
@@ -48808,6 +48799,37 @@ entities:
       parent: 1
       rot: 1.5707963267948966 rad
       pos: -23.5,48.5
+- proto: WGComputerCargoOrdersHollow
+  entities:
+  - uid: 33
+    components:
+    - type: Transform
+      parent: 1
+      pos: 20.5,13.5
+    - type: ApcPowerReceiver
+      powerLoad: 5
+    - type: Battery
+      startingCharge: 0
+    - type: DeviceLinkSource
+      linkedPorts:
+        1877:
+        - - OrderSender
+          - OrderReceiver
+  - uid: 8017
+    components:
+    - type: Transform
+      parent: 1
+      rot: 3.141592653589793 rad
+      pos: 20.5,6.5
+    - type: ApcPowerReceiver
+      powerLoad: 5
+    - type: Battery
+      startingCharge: 0
+    - type: DeviceLinkSource
+      linkedPorts:
+        1872:
+        - - OrderSender
+          - OrderReceiver
 - proto: WGContractBoardHollow
   entities:
   - uid: 2444
@@ -49191,6 +49213,13 @@ entities:
     missingComponents:
     - InteractionPopup
     - MobCollision
+- proto: WGHollowCase
+  entities:
+  - uid: 8018
+    components:
+    - type: Transform
+      parent: 1
+      pos: 1.4817822,44.55382
 - proto: WGHollowFixer
   entities:
   - uid: 2472
@@ -49366,6 +49395,13 @@ entities:
     missingComponents:
     - InteractionPopup
     - MobCollision
+- proto: WGHollowVendor
+  entities:
+  - uid: 1280
+    components:
+    - type: Transform
+      parent: 1
+      pos: 7.5,42.5
 - proto: WGLatticeStationAnchor
   entities:
   - uid: 5720
