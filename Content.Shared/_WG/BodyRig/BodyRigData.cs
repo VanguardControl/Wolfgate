@@ -158,7 +158,7 @@ public sealed class BodyRigData
     [NonSerialized]
     public CharacterSize.BodyMeasurements? Measurements;
 
-    /// <summary>What the body does while something happens to it: a walk at most, and any poses and loops.</summary>
+    /// <summary>What the body does while something happens to it: a walk and a talk at most, and any poses, each with a walk at most, and loops.</summary>
     public List<BodyRigAnimation> Animations = new();
 
     public BodyRigData Clone()
@@ -174,16 +174,49 @@ public sealed class BodyRigData
         };
     }
 
-    /// <summary>The animation of a trigger, by its place among those; null when the body has none there.</summary>
+    /// <summary>
+    /// The animation of a trigger, by its place among those; null when the body has none there. The standing body's walk
+    /// is always number 0, and a pose's has the number <see cref="WalkOf"/> gives.
+    /// </summary>
     public BodyRigAnimation? Animation(BodyRigTrigger trigger, int number = 0)
     {
         foreach (var animation in Animations)
         {
-            if (animation.Trigger == trigger && number-- == 0)
+            if (animation.Trigger != trigger)
+                continue;
+
+            if (trigger == BodyRigTrigger.Walk ? WalkOf(animation.Pose) == number : number-- == 0)
                 return animation;
         }
 
         return null;
+    }
+
+    /// <summary>The number of a pose's walk, by the pose's place among the poses; 0 for the standing body's, which is -1.</summary>
+    public static int WalkOf(int pose)
+    {
+        return pose + 1;
+    }
+
+    /// <summary>Takes animations away, and with a pose its walk. The walks left still belong to the poses they were made for.</summary>
+    public void RemoveAnimations(Predicate<BodyRigAnimation> gone)
+    {
+        var before = Animations.FindAll(animation => animation.Trigger == BodyRigTrigger.Pose);
+        Animations.RemoveAll(gone);
+        var after = Animations.FindAll(animation => animation.Trigger == BodyRigTrigger.Pose);
+        if (before.Count == after.Count)
+            return;
+
+        // One of a pose that was never there stays wrong, to be refused.
+        bool IsPoseWalk(BodyRigAnimation animation) =>
+            animation.Trigger == BodyRigTrigger.Walk && animation.Pose >= 0 && animation.Pose < before.Count;
+
+        Animations.RemoveAll(animation => IsPoseWalk(animation) && !after.Contains(before[animation.Pose]));
+        foreach (var animation in Animations)
+        {
+            if (IsPoseWalk(animation))
+                animation.Pose = after.IndexOf(before[animation.Pose]);
+        }
     }
 
     /// <summary>The frames shown for a trigger, or null when the body has none.</summary>
@@ -192,7 +225,7 @@ public sealed class BodyRigData
         return Animation(trigger, number)?.Frames;
     }
 
-    /// <summary>How many animations of a trigger the body has.</summary>
+    /// <summary>How many animations of a trigger the body has; of walks, the standing body's and the poses' together.</summary>
     public int Count(BodyRigTrigger trigger)
     {
         var count = 0;

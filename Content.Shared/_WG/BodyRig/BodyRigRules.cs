@@ -1032,13 +1032,13 @@ public static class BodyRigRules
         return rig.Animations.TrueForAll(animation => !IsNamed(animation.Trigger) || animation.Name.Length > 0 && names.Add(animation.Name));
     }
 
-    /// <summary>How many frames a body's loops have, or its walk and poses.</summary>
+    /// <summary>How many frames a body's loops have, or its walks, talk and poses.</summary>
     public static int CountFrames(BodyRigData rig, bool loops)
     {
         return rig.Animations.Where(animation => (animation.Trigger == BodyRigTrigger.Loop) == loops).Sum(animation => animation.Frames.Count);
     }
 
-    /// <summary>The most frames a body's loops may have together, or its walk, talk and poses.</summary>
+    /// <summary>The most frames a body's loops may have together, or its walks, talk and poses.</summary>
     public static int MaxFrames(bool loops)
     {
         return loops ? MaxLoopFrames : MaxTotalFrames;
@@ -1064,9 +1064,12 @@ public static class BodyRigRules
         if (rig.Animations == null || rig.Animations.Exists(animation => animation?.Frames == null))
             return "wg-body-rig-error-invalid";
 
-        rig.Animations.RemoveAll(animation => animation.Frames.Count == 0);
-        // Poses and loops keep their order, which is that of their actions.
-        rig.Animations = rig.Animations.OrderBy(animation => animation.Trigger).ToList();
+        rig.RemoveAnimations(animation => animation.Frames.Count == 0);
+        // Poses and loops keep their order, which is that of their actions. Their walks go in that order too.
+        rig.Animations = rig.Animations
+            .OrderBy(animation => animation.Trigger)
+            .ThenBy(animation => animation.Trigger == BodyRigTrigger.Walk ? animation.Pose : 0)
+            .ToList();
         if (maxFrames > 0 && rig.Count(BodyRigTrigger.Pose) > Math.Min(MaxPosesCap, maxPoses))
             return maxPoses > 0 ? "wg-body-rig-error-poses" : "wg-body-rig-error-poses-off";
 
@@ -1084,9 +1087,15 @@ public static class BodyRigRules
         {
             var animation = rig.Animations[i];
             var loop = animation.Trigger == BodyRigTrigger.Loop;
+            if (animation.Trigger != BodyRigTrigger.Walk)
+                animation.Pose = -1;
+            else if (animation.Pose != -1 && rig.Animation(BodyRigTrigger.Pose, animation.Pose) is not { Stays: true })
+                return "wg-body-rig-error-pose-walk";
+
             if (!Enum.IsDefined(animation.Trigger) || !Enum.IsDefined(animation.Play) || !Enum.IsDefined(animation.When)
                 || loop && (animation.Part < 0 || animation.Part >= rig.Parts.Count)
-                || !IsNamed(animation.Trigger) && i > 0 && rig.Animations[i - 1].Trigger == animation.Trigger)
+                || !IsNamed(animation.Trigger) && i > 0 && rig.Animations[i - 1].Trigger == animation.Trigger
+                && rig.Animations[i - 1].Pose == animation.Pose)
             {
                 return "wg-body-rig-error-invalid";
             }

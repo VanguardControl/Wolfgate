@@ -2088,6 +2088,112 @@ public sealed class CharacterStudioTest : InteractionTest
         Assert.That(Control<Button>("_errorButton").Visible, Is.False, Control<Button>("_errorButton").Text);
     }
 
+    /// <summary>A player gives a kept pose a walk of its own, which starts from the pose.</summary>
+    [Test]
+    public async Task MakesTheWalkOfAPose()
+    {
+        var bodies = CEntMan.System<ClientBodyRigSystem>();
+        await Click("_customButton");
+        await RunTicks(10);
+        var leg = Doc.Body!.Parts.FindIndex(p => p.Kind == BodyRigKind.Leg && p.Side == BodyRigSide.Right);
+        await Pick(StudioPick.Part(leg));
+        await Click("_newPose");
+        await Click("_newPose");
+        var walk = BodyRigData.WalkOf(1);
+        Assert.That(Control<Control>("_poseWalkRow").Visible, Is.False, "The pose isn't kept.");
+        await Click("_poseStays");
+        Assert.That(Control<Control>("_poseWalkRow").VisibleInTree, Is.True, "A kept pose can have a walk.");
+        Assert.That(Control<Control>("_dropWalk").Visible, Is.False, "It has none yet.");
+        Assert.That(Control<OptionButton>("_motionPick").ItemCount, Is.EqualTo(5), "The walk, the talk, both poses and the walk of one.");
+
+        // The most rows the panel has for a pose leave the canvas its room.
+        await Client.WaitAssertion(() =>
+        {
+            _window.SetSize = new Vector2(1240, 690);
+            _window.Measure(new Vector2(1240, 690));
+            _window.Arrange(UIBox2.FromDimensions(Vector2.Zero, new Vector2(1240, 690)));
+            var panel = Control<Control>("_posePanel");
+            foreach (var row in panel.Children.Where(c => c.Visible).SelectMany(c => c.Children).Where(c => c.VisibleInTree))
+            {
+                Assert.That(row.Position.X + row.Width, Is.LessThanOrEqualTo(panel.Width + 1), $"{row} is cut off.");
+            }
+
+            Assert.That(Control<Control>("_canvas").Size.X, Is.GreaterThanOrEqualTo(256), "The canvas has room to draw in.");
+        });
+
+        // Its first frame is the pose's last, redrawn art included.
+        await Client.WaitPost(() => _window.SetMode(StudioMode.Draw));
+        await RunTicks(2);
+        await ClickControl(Control<CustomMarkingCanvas>("_canvas"));
+        var drawn = Doc.Body!.Frames(BodyRigTrigger.Pose, 1)![0].Get(leg)?.Pixels;
+        Assert.That(drawn, Is.Not.Null, "The leg is drawn anew in the pose.");
+        await Click("_poseWalk");
+        List<BodyRigFrame> Frames() => Doc.Body!.Frames(BodyRigTrigger.Walk, walk)!;
+        Assert.That(Frames(), Has.Count.EqualTo(1), "It has its first frame.");
+        Assert.That(Frames()[0].Get(leg)!.Pixels, Is.EqualTo(drawn), "It starts as the pose ends.");
+        Assert.That(Doc.Body!.Frames(BodyRigTrigger.Walk), Is.Null, "The standing body has no walk.");
+        Assert.That(Control<OptionButton>("_motionPick").SelectedId, Is.EqualTo(201), "The walk is picked.");
+        Assert.That(Control<Control>("_poseSettings").Visible, Is.False, "A walk has no name.");
+        await Click("_addPose");
+        await Client.WaitPost(() => _window.SetMode(StudioMode.Arrange));
+        await Call("Arrow", 0, -1);
+        Assert.That(Frames()[1].Get(leg)!.Y[0], Is.EqualTo(-1), "The second frame is worked on.");
+        Assert.That(Frames()[0].Get(leg)!.Y[0], Is.Zero, "The first isn't.");
+        Assert.That(Control<Button>("_errorButton").Visible, Is.False, Control<Button>("_errorButton").Text);
+
+        // The dolls show it and play it.
+        await RunTicks(40);
+        await Client.WaitAssertion(() =>
+        {
+            var posed = bodies.PoseOf(Dolls[0]!.Value);
+            Assert.That((posed?.Trigger, posed?.Number, posed?.Index), Is.EqualTo(((BodyRigTrigger?) BodyRigTrigger.Walk, (int?) walk, (int?) 1)), "The frame picked.");
+        });
+        await Click("_playMotion");
+        var seen = new HashSet<(int, int)>();
+        for (var i = 0; i < 60; i++)
+        {
+            await RunTicks(1);
+            await Client.WaitPost(() =>
+            {
+                if (bodies.PoseOf(Dolls[0]!.Value) is { } posed)
+                    seen.Add((posed.Number, posed.Index));
+            });
+        }
+
+        Assert.That(seen, Is.EquivalentTo(new[] { (walk, 0), (walk, 1) }), "It plays all of its frames and no other's.");
+
+        // Kept as unsaved work and as a file.
+        var draft = StudioDraft.Decode(StudioDraft.Of(Doc, "Rearer").Encode());
+        Assert.That(draft?.Body?.Frames(BodyRigTrigger.Walk, walk), Has.Count.EqualTo(2), "A draft keeps it.");
+        Assert.That(BodyRigCodec.Decode(BodyRigCodec.Encode(Doc.Body!, true), Content.Client._WG.BodyRig.BodyRigPixels.Read)?.Frames(BodyRigTrigger.Walk, walk),
+            Has.Count.EqualTo(2), "A file keeps it.");
+
+        // While it has a walk the pose stays a kept one.
+        await Click("_poseWalk");
+        Assert.That(Control<OptionButton>("_motionPick").SelectedId, Is.EqualTo(2), "Back at the pose.");
+        Assert.That(Control<CheckBox>("_poseStays").Disabled, Is.True, "Its walk would be lost.");
+        await Click("_poseWalk");
+        Assert.That(Control<OptionButton>("_motionPick").SelectedId, Is.EqualTo(201), "And at the walk again.");
+        Assert.That(Frames(), Has.Count.EqualTo(2), "Nothing was added.");
+
+        // Deleted and brought back.
+        await Click("_dropWalk");
+        Assert.That(Doc.Body!.Count(BodyRigTrigger.Walk), Is.Zero, "The walk is gone.");
+        Assert.That(Control<OptionButton>("_motionPick").SelectedId, Is.EqualTo(2), "The pose is picked.");
+        Assert.That(Control<CheckBox>("_poseStays").Disabled, Is.False, "Nothing is lost now.");
+        await Click("_undoButton");
+        Assert.That(Frames(), Has.Count.EqualTo(2), "It is back.");
+
+        // It stays with its pose when the one before goes, and goes with its own.
+        await Client.WaitPost(() => _window.PickMotion(BodyRigTrigger.Pose, 0));
+        await Click("_dropPose");
+        Assert.That(Doc.Body!.Frames(BodyRigTrigger.Walk, BodyRigData.WalkOf(0)), Has.Count.EqualTo(2), "The pose is the first now.");
+        await Client.WaitPost(() => _window.PickMotion(BodyRigTrigger.Walk, BodyRigData.WalkOf(0)));
+        await Call("EditBody", (Action<BodyRigData>) (body => body.RemoveAnimations(animation => animation.Trigger == BodyRigTrigger.Pose)));
+        Assert.That(Doc.Body!.Animations, Is.Empty, "The walk went with its pose.");
+        Assert.That(Control<Control>("_posePanel").VisibleInTree, Is.True, "The panel is still there.");
+    }
+
     /// <summary>A part taken out of a body, added to another and mirrored there keeps its art, tree and order.</summary>
     [Test]
     public async Task PartsMoveBetweenBodies()

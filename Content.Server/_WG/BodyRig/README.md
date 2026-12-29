@@ -88,7 +88,8 @@ way and plays while clients hear the character say something out loud and it doe
 
 It can also have poses, up to `wg.body_rig.max_poses` (8; 0 turns them off), which the player makes and names as they like.
 In game each is an action with its number on the button: it strikes the pose, and drops it when used again. A pose ends
-when its wearer moves, falls or passes out, unless its player set it to be kept while moving.
+when its wearer moves, falls or passes out, unless its player set it to be kept while moving. A pose that is kept can have
+a walk of its own, which plays in place of the still pose while its wearer moves. Its frames count toward the same limits.
 
 Parts can have loops, up to `wg.body_rig.max_loops` for a body (6; 0 turns them off): frames that change only that part
 and what hangs from it, such as a tail, ears or eyes. Each plays always, while its wearer stands or moves, or with an

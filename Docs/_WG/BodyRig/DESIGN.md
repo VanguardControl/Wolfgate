@@ -243,6 +243,11 @@ Where the code differs from the plan below, and why:
   each client finds the frame from that. Moving, falling and getting up end a pose that isn't kept, and losing
   consciousness ends any. The actions are prototypes (`poses.yml`), one for each pose of `MaxPosesCap` and each loop
   of `MaxLoopsCap`.
+- **A kept pose can have a walk** (`BodyRigAnimation.Pose`, the pose's place among the poses; -1 is the standing body's
+  walk). Its frames are relative to the standing body, like all others. Each client plays it while the wearer moves
+  (`BodyRigPose.Walks`), and shows the pose until all of its frames are baked. A pose that holds its last frame gets
+  there first; one that starts over or stops gives way at once. It is stored in version 13, written only for a body with
+  such a walk. Taking a pose out takes its walk along and renumbers the others (`BodyRigData.RemoveAnimations`).
 - **Loops are animations of one part** (`BodyRigTrigger.Loop`) and all that hangs from it: they may change nothing else.
   No code knows what a tail is. The composite of a depth stops at the first looping part in its order, and what draws
   from there on are runs of parts on layers of their own (`BodyRigSlice`), every other one a looping part, so order and

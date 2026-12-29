@@ -24,6 +24,9 @@ public sealed partial class CharacterStudioWindow
     private OptionButton _posePlay = default!;
     private LineEdit _poseName = default!;
     private CheckBox _poseStays = default!;
+    private Control _poseWalkRow = default!;
+    private Button _poseWalk = default!;
+    private CustomMarkingIconButton _dropWalk = default!;
     private OptionButton _loopWhen = default!;
     private Control _poseEnd = default!;
     private Control _loopRow = default!;
@@ -49,7 +52,10 @@ public sealed partial class CharacterStudioWindow
     /// <summary>The id of the talk in the list of animations, which no pose reaches.</summary>
     private const int TalkItem = FirstLoop - 1;
 
-    /// <summary>The animation worked on: the walk, or a pose or a loop by its place among the body's.</summary>
+    /// <summary>The ids of the poses' walks in the list of animations start here, past every loop.</summary>
+    private const int FirstPoseWalk = FirstLoop * 2;
+
+    /// <summary>The animation worked on: a walk, or a pose or a loop, by its number (<see cref="BodyRigData.Animation"/>).</summary>
     private (BodyRigTrigger Trigger, int Number) _motion = (BodyRigTrigger.Walk, 0);
 
     /// <summary>The frame picked, or -1 for the standing body.</summary>
@@ -68,7 +74,10 @@ public sealed partial class CharacterStudioWindow
 
     private List<BodyRigFrame>? MotionFrames => _doc.Body is { } body ? FramesOf(body) : null;
 
-    /// <summary>The pose or the loop worked on, or null while that is the walk.</summary>
+    /// <summary>The pose whose walk is worked on, or -1 while that is something else.</summary>
+    private int WalkedPose => _motion.Trigger == BodyRigTrigger.Walk ? _motion.Number - 1 : -1;
+
+    /// <summary>The pose or the loop worked on, or null while that is a walk or the talk.</summary>
     private BodyRigAnimation? PickedPose =>
         BodyRigRules.IsNamed(_motion.Trigger) ? _doc.Body?.Animation(_motion.Trigger, _motion.Number) : null;
 
@@ -124,7 +133,9 @@ public sealed partial class CharacterStudioWindow
         _motionPick = new OptionButton { HorizontalExpand = true, ToolTip = Loc.GetString("wg-character-studio-motion-pick-tooltip") };
         _motionPick.OnItemSelected += args =>
         {
-            if (args.Id >= FirstLoop)
+            if (args.Id >= FirstPoseWalk)
+                PickMotion(BodyRigTrigger.Walk, BodyRigData.WalkOf(args.Id - FirstPoseWalk));
+            else if (args.Id >= FirstLoop)
                 PickMotion(BodyRigTrigger.Loop, args.Id - FirstLoop);
             else if (args.Id == TalkItem)
                 PickMotion(BodyRigTrigger.Talk, 0);
@@ -147,6 +158,10 @@ public sealed partial class CharacterStudioWindow
         _posePlay.ToolTip = Loc.GetString("wg-character-studio-pose-play-tooltip");
         _poseStays = Check("wg-character-studio-pose-stays", "wg-character-studio-pose-stays-tooltip", false,
             stays => EditPose(pose => pose.Stays = stays));
+        _poseWalk = TextButton("wg-character-studio-pose-walk-make", PickWalk);
+        _poseWalk.HorizontalExpand = true;
+        _dropWalk = Command("trash", "wg-character-studio-pose-walk-delete", DropWalk);
+        _poseWalkRow = Row(_poseWalk, _dropWalk);
         _dropPose = Command("trash", "wg-character-studio-pose-delete", DropPose);
         _poseSettings = Column(
             Row(FieldLabel("wg-character-studio-pose-name"), _poseName, _dropPose),
@@ -194,7 +209,7 @@ public sealed partial class CharacterStudioWindow
             _poseRow,
             Row(_playMotion, _addPose, _removePose, _poseEarlier, _poseLater, _poseTimeAll, _ghostBox),
             _poseTimeRow);
-        return _posePanel = Column(Row(heading, _makeMotion), Row(_newPose, _newLoop), _motionPick, _poseSettings, _poseControls);
+        return _posePanel = Column(Row(heading, _makeMotion), Row(_newPose, _newLoop), _motionPick, _poseSettings, _poseWalkRow, _poseControls);
     }
 
     private void FillPoses()
@@ -224,7 +239,9 @@ public sealed partial class CharacterStudioWindow
         Allow(_addPose, Loc.GetString("wg-character-studio-motion-add"), full);
         Allow(_makeMotion, Loc.GetString(_motion.Trigger == BodyRigTrigger.Talk
             ? "wg-character-studio-motion-make-talk-tooltip"
-            : "wg-character-studio-motion-make-tooltip"), full);
+            : WalkedPose >= 0
+                ? "wg-character-studio-pose-walk-make-tooltip"
+                : "wg-character-studio-motion-make-tooltip"), full);
         Allow(_removePose, Loc.GetString("wg-character-studio-motion-remove"), reason);
         Allow(_poseEarlier, Loc.GetString("wg-character-studio-motion-earlier"), reason);
         Allow(_poseLater, Loc.GetString("wg-character-studio-motion-later"), reason);
@@ -245,17 +262,21 @@ public sealed partial class CharacterStudioWindow
         if ((MotionFrames?.Count ?? 0) >= MaxPoseFrames)
             return Loc.GetString("wg-character-studio-reason-max-frames", ("max", MaxPoseFrames));
 
-        // A new frame is a copy of the one picked, with the art drawn for it.
-        if (PoseFrame is { } copied && BodyRigRules.CountRedrawn(copied) is var more and > 0
-            && BodyRigRules.CountRedrawn(_doc.Body!) + more > BodyRigRules.MaxRedrawn)
-        {
-            return _bodies.ErrorText("wg-body-rig-error-redrawn");
-        }
-
-        return FullReason(_motion.Trigger == BodyRigTrigger.Loop);
+        // A new frame is a copy of the one picked, with the art drawn for it; the first of a pose's walk, of the pose's last.
+        var copied = PoseFrame ?? (_doc.Body is { } body ? StudioBody.LastFrame(body, WalkedPose) : null);
+        return RedrawnReason(copied) ?? FullReason(_motion.Trigger == BodyRigTrigger.Loop);
     }
 
-    /// <summary>Why no frame can be added to any loop, or to the walk and the poses, if so.</summary>
+    /// <summary>Why a frame can't be copied with the art drawn for it, if so.</summary>
+    private string? RedrawnReason(BodyRigFrame? copied)
+    {
+        return copied != null && BodyRigRules.CountRedrawn(copied) is var more and > 0
+               && BodyRigRules.CountRedrawn(_doc.Body!) + more > BodyRigRules.MaxRedrawn
+            ? _bodies.ErrorText("wg-body-rig-error-redrawn")
+            : null;
+    }
+
+    /// <summary>Why no frame can be added to any loop, or to the walks, the talk and the poses, if so.</summary>
     private string? FullReason(bool loops)
     {
         return _doc.Body is { } body && BodyRigRules.CountFrames(body, loops) >= BodyRigRules.MaxFrames(loops)
@@ -289,6 +310,11 @@ public sealed partial class CharacterStudioWindow
             {
                 number++;
                 _motionPick.AddItem(Loc.GetString("wg-character-studio-pose-item", ("number", number), ("name", animation.Name)), number);
+                if (animation.Stays)
+                {
+                    _motionPick.AddItem(Loc.GetString("wg-character-studio-pose-walk-item", ("number", number), ("name", animation.Name)),
+                        FirstPoseWalk + number - 1);
+                }
             }
             else if (animation.Trigger == BodyRigTrigger.Loop)
             {
@@ -301,7 +327,7 @@ public sealed partial class CharacterStudioWindow
             BodyRigTrigger.Pose => _motion.Number + 1,
             BodyRigTrigger.Loop => FirstLoop + _motion.Number,
             BodyRigTrigger.Talk => TalkItem,
-            _ => 0,
+            _ => WalkedPose >= 0 ? FirstPoseWalk + WalkedPose : 0,
         });
         _newPose.Visible = MaxPoses > 0;
         Allow(_newPose, Loc.GetString("wg-character-studio-pose-new-tooltip"),
@@ -310,6 +336,7 @@ public sealed partial class CharacterStudioWindow
         Allow(_newLoop, Loc.GetString("wg-character-studio-loop-new-tooltip"), LoopReason());
 
         var pose = PickedPose;
+        FillWalk(pose);
         _poseSettings.Visible = pose != null;
         if (pose == null)
             return;
@@ -321,11 +348,45 @@ public sealed partial class CharacterStudioWindow
         _poseEnd.Visible = !loop || pose.When != BodyRigWhen.Always;
         _loopWhen.SelectId((byte) pose.When);
         _poseName.ToolTip = Loc.GetString(loop ? "wg-character-studio-loop-name-tooltip" : "wg-character-studio-pose-name-tooltip");
-        _dropPose.ToolTip = Loc.GetString(loop ? "wg-character-studio-loop-delete" : "wg-character-studio-pose-delete");
+        _dropPose.ToolTip = Loc.GetString(loop
+            ? "wg-character-studio-loop-delete"
+            : HasWalk(_motion.Number)
+                ? "wg-character-studio-pose-delete-with-walk"
+                : "wg-character-studio-pose-delete");
 
         _poseName.Text = pose.Name;
         _posePlay.SelectId((byte) pose.Play);
         _poseStays.Pressed = pose.Stays;
+        Allow(_poseStays, Loc.GetString("wg-character-studio-pose-stays-tooltip"),
+            !loop && HasWalk(_motion.Number) ? Loc.GetString("wg-character-studio-reason-pose-walk") : null);
+    }
+
+    private bool HasWalk(int pose)
+    {
+        return _doc.Body?.Animation(BodyRigTrigger.Walk, BodyRigData.WalkOf(pose)) != null;
+    }
+
+    /// <summary>Fills in what leads from a kept pose to its walk and back.</summary>
+    private void FillWalk(BodyRigAnimation? pose)
+    {
+        _poseWalkRow.Visible = WalkedPose >= 0 || pose is { Trigger: BodyRigTrigger.Pose, Stays: true };
+        if (!_poseWalkRow.Visible)
+            return;
+
+        var made = HasWalk(WalkedPose >= 0 ? WalkedPose : _motion.Number);
+        var key = WalkedPose >= 0 ? "back" : made ? "edit" : "make";
+        _poseWalk.Text = Loc.GetString($"wg-character-studio-pose-walk-{key}");
+        Allow(_poseWalk, Loc.GetString($"wg-character-studio-pose-walk-{key}-tooltip"), key == "make" ? WalkReason() : null);
+        _dropWalk.Visible = made;
+    }
+
+    /// <summary>Why the pose worked on can't be given a walk, if so.</summary>
+    private string? WalkReason()
+    {
+        if (MaxPoseFrames == 0)
+            return _bodies.ErrorText("wg-body-rig-error-frames-off");
+
+        return RedrawnReason(StudioBody.LastFrame(_doc.Body!, _motion.Number)) ?? FullReason(false);
     }
 
     /// <summary>Makes a button for the standing body and one for each frame.</summary>
@@ -375,6 +436,53 @@ public sealed partial class CharacterStudioWindow
         _poseName.GrabKeyboardFocus();
     }
 
+    /// <summary>Goes from a kept pose to its walk, making the first frame of one that has none, or back from there.</summary>
+    private void PickWalk()
+    {
+        if (WalkedPose >= 0)
+        {
+            PickMotion(BodyRigTrigger.Pose, WalkedPose);
+            return;
+        }
+
+        if (PickedPose is not { Trigger: BodyRigTrigger.Pose, Stays: true })
+            return;
+
+        var number = BodyRigData.WalkOf(_motion.Number);
+        if (HasWalk(_motion.Number))
+        {
+            PickMotion(BodyRigTrigger.Walk, number);
+            return;
+        }
+
+        if (WalkReason() != null)
+            return;
+
+        EditBody(body =>
+        {
+            _motion = (BodyRigTrigger.Walk, number);
+            _pose = StudioBody.AddFrame(body, BodyRigTrigger.Walk, -1, number);
+        });
+    }
+
+    /// <summary>Takes the walk of the pose worked on away, and goes back to the pose.</summary>
+    private void DropWalk()
+    {
+        var pose = WalkedPose >= 0 ? WalkedPose : _motion.Number;
+        if (WalkedPose < 0 && _motion.Trigger != BodyRigTrigger.Pose || !HasWalk(pose))
+            return;
+
+        EditBody(body =>
+        {
+            StudioBody.RemoveWalk(body, pose);
+            if (_motion.Trigger == BodyRigTrigger.Pose)
+                return;
+
+            _motion = (BodyRigTrigger.Pose, pose);
+            _pose = 0;
+        });
+    }
+
     /// <summary>Adds a loop to the part picked, and picks it.</summary>
     private void NewLoop()
     {
@@ -403,11 +511,17 @@ public sealed partial class CharacterStudioWindow
             EditPose(renamed => renamed.Name = name);
     }
 
-    /// <summary>Takes the pose or the loop worked on away.</summary>
+    /// <summary>Takes the pose, with its walk, or the loop worked on away.</summary>
     private void DropPose()
     {
-        if (PickedPose != null)
-            EditBody(body => body.Animations.Remove(body.Animation(_motion.Trigger, _motion.Number)!));
+        if (PickedPose == null)
+            return;
+
+        EditBody(body =>
+        {
+            var dropped = body.Animation(_motion.Trigger, _motion.Number);
+            body.RemoveAnimations(animation => animation == dropped);
+        });
     }
 
     /// <summary>Runs an edit of the pose or the loop worked on.</summary>
@@ -502,6 +616,12 @@ public sealed partial class CharacterStudioWindow
                 _motion = others > 0 ? (_motion.Trigger, others - 1) : (BodyRigTrigger.Walk, 0);
                 _pose = -1;
             }
+        }
+
+        if (WalkedPose >= 0 && _doc.Body?.Animation(BodyRigTrigger.Pose, WalkedPose) is not { Stays: true })
+        {
+            _motion = (BodyRigTrigger.Walk, 0);
+            _pose = -1;
         }
 
         var count = MotionFrames?.Count ?? 0;

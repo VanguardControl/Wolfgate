@@ -442,6 +442,204 @@ public sealed class BodyRigAnimationTest
         Assert.That(Check(other), Is.Null);
     }
 
+    /// <summary>The poser with a second kept pose after the one that ends, and a walk of two frames for each kept one.</summary>
+    private static BodyRigData PoseWalker()
+    {
+        var rig = Poser();
+        rig.Animations[1].Frames[1].Parts.Add(new BodyRigFramePart { Part = Foot, Pixels = Sheet(12, 23, 6, 2) });
+        rig.Animations.Add(new BodyRigAnimation
+        {
+            Trigger = BodyRigTrigger.Pose,
+            Name = "Crouch",
+            Stays = true,
+            Frames = { new BodyRigFrame { Parts = { new BodyRigFramePart { Part = Torso, Y = new[] { 3, 3, 3, 3 } } } } },
+        });
+        // Made out of order, to be put in it.
+        foreach (var pose in new[] { 2, 0 })
+        {
+            var walk = BodyRigData.WalkOf(pose);
+            StudioBody.AddFrame(rig, BodyRigTrigger.Walk, -1, walk);
+            StudioBody.AddFrame(rig, BodyRigTrigger.Walk, 0, walk);
+            rig.Frames(BodyRigTrigger.Walk, walk)![1].Ensure(Leg).X = new[] { 1, 1, 1, 1 };
+        }
+
+        return rig;
+    }
+
+    [Test]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void StoresWalksOfPoses(bool png)
+    {
+        var rig = PoseWalker();
+        Assert.That(Check(rig), Is.Null, "A kept pose may have a walk.");
+        Assert.That(rig.Animations.ConvertAll(animation => (animation.Trigger, animation.Pose)), Is.EqualTo(new[]
+        {
+            (BodyRigTrigger.Walk, -1), (BodyRigTrigger.Walk, 0), (BodyRigTrigger.Walk, 2),
+            (BodyRigTrigger.Pose, -1), (BodyRigTrigger.Pose, -1), (BodyRigTrigger.Pose, -1),
+        }), "The standing walk goes first, and the others in the order of their poses.");
+
+        var bytes = BodyRigCodec.Encode(rig, png);
+        Assert.That(bytes[4], Is.EqualTo(13), "The version that holds them.");
+        var read = BodyRigCodec.Decode(bytes, BodyRigTestPixels.Read)!;
+        Assert.That(read, Is.Not.Null, "It is read again.");
+        Assert.That(BodyRigCodec.Encode(read, false), Is.EqualTo(BodyRigCodec.Encode(rig, false)), "Nothing is lost.");
+        Assert.Multiple(() =>
+        {
+            Assert.That(read.Animation(BodyRigTrigger.Walk)!.Pose, Is.EqualTo(-1), "Number 0 is the standing walk.");
+            Assert.That(read.Animation(BodyRigTrigger.Walk, 1)!.Pose, Is.Zero, "The first pose's walk.");
+            Assert.That(read.Animation(BodyRigTrigger.Walk, 2), Is.Null, "The pose that ends has none.");
+            Assert.That(read.Animation(BodyRigTrigger.Walk, 3)!.Pose, Is.EqualTo(2), "The third pose's walk.");
+            Assert.That(read.Clone().Animation(BodyRigTrigger.Walk, 3)?.Frames, Has.Count.EqualTo(2), "A copy keeps it.");
+        });
+        for (var length = BodyRigCodec.Encode(Body(), png).Length; length < bytes.Length; length += 7)
+        {
+            Assert.That(BodyRigCodec.Decode(bytes.AsSpan(0, length).ToArray(), BodyRigTestPixels.Read), Is.Null, $"Cut at {length}.");
+        }
+
+        // The version implies the fields of all before it.
+        rig.Parts.Add(Block(BodyRigKind.None, Torso, 12, 8, 4, 2));
+        rig.Parts[^1].Visor = true;
+        rig.Parts[^1].Tint = BodyRigTint.Custom;
+        rig.Parts[^1].Colour = 0x123456;
+        rig.Anchors.Add(new BodyRigAnchor { Slot = BodyRigAnchorSlot.Head, Scale = 150, Turn = new[] { 90, 0, 0, 0 } });
+        read = BodyRigCodec.Decode(BodyRigCodec.Encode(rig, png), BodyRigTestPixels.Read)!;
+        Assert.That(read, Is.Not.Null, "With what other versions added, it is read too.");
+        Assert.That(read.Parts[^1].Visor, Is.True, "The visor is kept.");
+        Assert.That(read.Parts[^1].Colour, Is.EqualTo(0x123456), "The colour is kept.");
+        Assert.That(read.Anchors[0].Scale, Is.EqualTo(150), "The size is kept.");
+        Assert.That(BodyRigCodec.Encode(read, false), Is.EqualTo(BodyRigCodec.Encode(rig, false)), "Nothing of it is lost.");
+    }
+
+    /// <summary>A body without a pose's walk is stored as before, whatever pose is noted on what isn't a walk.</summary>
+    [Test]
+    public void OnlyWalksOfPosesNeedTheirVersion()
+    {
+        Assert.That(BodyRigCodec.Encode(Poser(), false)[4], Is.EqualTo(6), "Poses and a standing walk need no more than before.");
+        var walks = PoseWalker();
+        StudioBody.RemoveWalk(walks, 0);
+        StudioBody.RemoveWalk(walks, 2);
+        var bytes = BodyRigCodec.Encode(walks, false);
+        Assert.That(bytes[4], Is.EqualTo(6), "Without them it goes back to the version it had.");
+        Assert.That(BodyRigCodec.Decode(bytes, BodyRigTestPixels.Read)!.Animations.TrueForAll(animation => animation.Pose == -1), Is.True,
+            "An older version has no walks of poses.");
+
+        var stray = Poser();
+        stray.Animations[1].Pose = 1;
+        Assert.That(BodyRigCodec.Encode(stray, false), Is.EqualTo(BodyRigCodec.Encode(Poser(), false)), "Only a walk is of a pose.");
+        Assert.That(Check(stray), Is.Null, "It is put right.");
+        Assert.That(stray.Animations[1].Pose, Is.EqualTo(-1), "It is put right.");
+    }
+
+    [Test]
+    public void RejectsBadWalksOfPoses()
+    {
+        Bad("wg-body-rig-error-pose-walk", rig => rig.Animation(BodyRigTrigger.Walk, 3)!.Pose = 3, "There is no such pose.");
+        Bad("wg-body-rig-error-pose-walk", rig => rig.Animation(BodyRigTrigger.Walk, 3)!.Pose = -2, "Nor such a number.");
+        Bad("wg-body-rig-error-pose-walk", rig => rig.Animation(BodyRigTrigger.Walk, 3)!.Pose = 1, "That pose isn't kept.");
+        Bad("wg-body-rig-error-pose-walk", rig => rig.Animation(BodyRigTrigger.Pose)!.Stays = false, "The pose is kept no more.");
+        Bad("wg-body-rig-error-invalid", rig => rig.Animation(BodyRigTrigger.Walk, 3)!.Pose = 0, "A pose has one walk.");
+        Bad("wg-body-rig-error-invalid", rig => rig.Animation(BodyRigTrigger.Walk, 3)!.Pose = -1, "The standing body has one walk.");
+        Bad("wg-body-rig-error-frames", rig =>
+        {
+            while (rig.Frames(BodyRigTrigger.Walk, 1)!.Count <= BodyRigRules.MaxFramesCap)
+            {
+                StudioBody.AddFrame(rig, BodyRigTrigger.Walk, 0, 1);
+            }
+        }, "It has as many frames as any animation.");
+        Assert.That(Check(PoseWalker(), 0), Is.EqualTo("wg-body-rig-error-frames-off"), "Animations are off.");
+
+        // Bytes that name a pose that isn't there are refused as they are read.
+        var missing = PoseWalker();
+        missing.Animation(BodyRigTrigger.Walk, 3)!.Pose = 3;
+        Assert.That(BodyRigCodec.Decode(BodyRigCodec.Encode(missing, false), BodyRigTestPixels.Read), Is.Null, "There are three poses.");
+
+        // A body may have no walk but a pose's.
+        var only = PoseWalker();
+        only.Animations.RemoveAt(0);
+        Assert.That(Check(only), Is.Null, "A standing walk isn't needed.");
+        Assert.That(only.Frames(BodyRigTrigger.Walk), Is.Null, "A pose's walk isn't the standing one.");
+
+        // A pose without frames is dropped with its walk, and the others stay with theirs.
+        var empty = PoseWalker();
+        empty.Animation(BodyRigTrigger.Pose)!.Frames.Clear();
+        Assert.That(Check(empty), Is.Null, "What is empty is dropped.");
+        Assert.That(empty.Animation(BodyRigTrigger.Walk, 1), Is.Null, "Its walk goes with it.");
+        Assert.That(empty.Animation(BodyRigTrigger.Walk, 2), Is.Not.Null, "The other's is renumbered.");
+
+        static void Bad(string error, Action<BodyRigData> spoil, string why)
+        {
+            var rig = PoseWalker();
+            spoil(rig);
+            Assert.That(Check(rig), Is.EqualTo(error), why);
+        }
+    }
+
+    [Test]
+    public void EditsKeepTheWalksOfPosesRight()
+    {
+        // The first frame is the pose's last, art and all, and is changed by itself.
+        var rig = PoseWalker();
+        var last = rig.Frames(BodyRigTrigger.Pose)![1];
+        var first = rig.Frames(BodyRigTrigger.Walk, 1)![0];
+        Assert.That(first.Get(Torso)!.Y, Is.EqualTo(last.Get(Torso)!.Y), "It moves as the pose does.");
+        Assert.That(first.Get(Foot)!.Pixels, Is.EqualTo(Sheet(12, 23, 6, 2)), "What is drawn anew comes along.");
+        Assert.That(first.Time, Is.EqualTo(BodyRigFrame.DefaultTime), "It shows as long as a step does.");
+        first.Get(Torso)!.Y[0] = 9;
+        Assert.That(last.Get(Torso)!.Y[0], Is.EqualTo(2), "The pose stays as it is.");
+        Assert.That(StudioBody.AddFrame(rig, BodyRigTrigger.Walk, -1, 1), Is.EqualTo(2), "One more goes at the end.");
+        Assert.That(rig.Frames(BodyRigTrigger.Walk, 1)![2].Get(Torso)!.Y[0], Is.EqualTo(2), "It starts from the pose too.");
+        Assert.That(rig.Frames(BodyRigTrigger.Walk), Has.Count.EqualTo(2), "The standing walk has the frames it had.");
+
+        // Taken out, a pose takes its walk along, and the later one keeps its own.
+        StudioBody.RemoveFrame(rig, BodyRigTrigger.Pose, 0);
+        Assert.That(rig.Animation(BodyRigTrigger.Walk, 1), Is.Not.Null, "The pose has a frame left.");
+        StudioBody.RemoveFrame(rig, BodyRigTrigger.Pose, 0);
+        Assert.That(rig.Animation(BodyRigTrigger.Pose, 1)!.Name, Is.EqualTo("Crouch"), "The poses move up.");
+        Assert.That(rig.Animation(BodyRigTrigger.Walk, 1), Is.Null, "Its walk is gone.");
+        Assert.That(rig.Frames(BodyRigTrigger.Walk, 2)![0].Get(Torso)!.Y[0], Is.EqualTo(3), "Crouch has its walk still.");
+        Assert.That(rig.Frames(BodyRigTrigger.Walk), Has.Count.EqualTo(2), "The standing walk stays.");
+        Assert.That(Check(rig), Is.Null, "It is a good body.");
+        var wave = rig.Animation(BodyRigTrigger.Pose);
+        rig.RemoveAnimations(animation => animation == wave);
+        Assert.That(rig.Frames(BodyRigTrigger.Walk, 1)![0].Get(Torso)!.Y[0], Is.EqualTo(3), "Nor does it lose it to one without.");
+        StudioBody.RemoveFrame(rig, BodyRigTrigger.Walk, 0, 1);
+        StudioBody.RemoveFrame(rig, BodyRigTrigger.Walk, 0, 1);
+        Assert.That(rig.Animations, Has.Count.EqualTo(2), "The walk goes with its last frame, and nothing else.");
+
+        // Parts bring what they do in it along where both bodies have the same pose there.
+        foreach (var (name, moves) in new[] { ("Kneel", 1), ("Bow", 0) })
+        {
+            var other = PoseWalker();
+            other.Animation(BodyRigTrigger.Pose)!.Name = name;
+            var leg = StudioBody.Graft(other, StudioBody.Extract(PoseWalker(), Leg), Torso);
+            Assert.That(BodyRigPose.Moves(other, other.Frames(BodyRigTrigger.Walk, 1)![1])[leg][0].X, Is.EqualTo(moves), $"Into {name}.");
+            Assert.That(BodyRigPose.Moves(other, other.Frames(BodyRigTrigger.Walk, 3)![1])[leg][0].X, Is.EqualTo(1), "Into the same pose.");
+            Assert.That(Check(other), Is.Null, "It is a good body.");
+        }
+
+        // Reordered parts keep what they do.
+        var moved = PoseWalker();
+        var at = StudioBody.Reorder(moved, Leg, 3);
+        Assert.That(moved.Frames(BodyRigTrigger.Walk, 1)![1].Get(at)!.X, Is.All.EqualTo(1), "The leg moves still.");
+    }
+
+    /// <summary>When a body moving in a pose plays the pose's walk.</summary>
+    [Test]
+    public void PosesFinishBeforeTheirWalk()
+    {
+        var rig = PoseWalker();
+        Assert.That(BodyRigPose.Walks(rig, 0, 99), Is.False, "It is still on its way into the pose.");
+        Assert.That(BodyRigPose.Walks(rig, 0, 100), Is.True, "It is at the last frame.");
+        Assert.That(BodyRigPose.Walks(rig, 0, 1_000_000), Is.True, "It is held there.");
+        Assert.That(BodyRigPose.Walks(rig, 1, 0), Is.False, "It has no walk.");
+        Assert.That(BodyRigPose.Walks(rig, 2, -5), Is.True, "One that starts over has no end to wait for.");
+        Assert.That(BodyRigPose.Walks(rig, 7, 0), Is.False, "There is no such pose.");
+        rig.Animation(BodyRigTrigger.Pose)!.Play = BodyRigPlay.Once;
+        Assert.That(BodyRigPose.Walks(rig, 0, 0), Is.True, "One that ends walks until it does.");
+        Assert.That(BodyRigPose.Walks(rig, 0, 400), Is.False, "It is over.");
+    }
+
     /// <summary>What a part holds goes with it when it is moved, though another holds on its side before it.</summary>
     [Test]
     public void HeldItemsGoWithEveryHand()

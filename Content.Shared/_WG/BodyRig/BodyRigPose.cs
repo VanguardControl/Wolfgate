@@ -137,6 +137,22 @@ public static class BodyRigPose
         return posed;
     }
 
+    /// <summary>
+    /// Whether a body that moves in a pose, struck some milliseconds ago, walks the pose's own walk. A pose held at its last
+    /// frame gets there first, and one that is over has no walk.
+    /// </summary>
+    public static bool Walks(BodyRigData rig, int number, double time)
+    {
+        if (rig.Animation(BodyRigTrigger.Pose, number) is not { } pose
+            || rig.Animation(BodyRigTrigger.Walk, BodyRigData.WalkOf(number)) == null)
+        {
+            return false;
+        }
+
+        var frame = pose.FrameAt(Math.Max(0, time));
+        return pose.Play == BodyRigPlay.Hold ? frame == pose.Frames.Count - 1 : frame >= 0;
+    }
+
     /// <summary>The part that what sits at an anchor moves with, or -1 for none.</summary>
     public static int Carrier(BodyRigData rig, BodyRigAnchorSlot slot, int part)
     {

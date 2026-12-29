@@ -346,6 +346,9 @@ public sealed partial class BodyRigAdminWindow : CustomMarkingWindow
     {
         var frame = animation.Frames[index];
         var name = BodyRigRules.IsNamed(animation.Trigger) ? animation.Name : Loc.GetString("wg-body-rig-admin-walk");
+        if (animation.Pose >= 0 && body.Animation(BodyRigTrigger.Pose, animation.Pose) is { } pose)
+            name = Loc.GetString("wg-body-rig-admin-pose-walk", ("name", pose.Name));
+
         var posed = BodyRigPose.Apply(body, frame);
         _picked.AddChild(Text(Loc.GetString("wg-body-rig-admin-frame", ("animation", name), ("number", index + 1)), StyleWolfgate.StyleClassCreatorCardTitle));
         _picked.AddChild(Detail(posed, null));

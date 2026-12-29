@@ -71,6 +71,12 @@ public sealed class BodyRigAnimation
     /// <summary>Whether a pose is kept while the body moves or falls, in place of its walking animation.</summary>
     public bool Stays;
 
+    /// <summary>
+    /// The pose a walk is for, by its place among the body's poses, which must be one that <see cref="Stays"/>; -1 for the
+    /// standing body's walk and all that isn't a walk.
+    /// </summary>
+    public int Pose = -1;
+
     public List<BodyRigFrame> Frames = new();
 
     /// <summary>How long all of its frames take, in milliseconds.</summary>
@@ -112,6 +118,7 @@ public sealed class BodyRigAnimation
             Name = Name,
             Play = Play,
             Stays = Stays,
+            Pose = Pose,
             Part = Part,
             When = When,
             Frames = Frames.ConvertAll(frame => frame.Clone()),

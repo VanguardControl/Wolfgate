@@ -17,6 +17,7 @@ using Robust.Client.ResourceManagement;
 using Robust.Client.UserInterface;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Input;
+using Robust.Shared.Map;
 using Robust.Shared.Maths;
 using SixLabors.ImageSharp.PixelFormats;
 using ClientBodyRigSystem = Content.Client._WG.BodyRig.BodyRigSystem;
@@ -370,6 +371,103 @@ public sealed class BodyRigMotionTest : InteractionTest
         Assert.That(SEntMan.HasComponent<BodyRigPosesComponent>(SPlayer), Is.False);
         Assert.That(known.All(action => SEntMan.Deleted(action)), Is.True);
         await Client.WaitAssertion(() => Assert.That(CEntMan.HasComponent<BodyRigPosesComponent>(CPlayer), Is.False));
+    }
+
+    /// <summary>A kept pose with a walk of its own plays it while its wearer moves, and is held again when they stop.</summary>
+    [Test]
+    public async Task KeptPosesWalk()
+    {
+        var rig = _rig.Clone();
+        foreach (var name in new[] { "Rear Up", "Sit" })
+        {
+            var pose = new BodyRigAnimation { Trigger = BodyRigTrigger.Pose, Name = name, Play = BodyRigPlay.Hold, Stays = true };
+            for (var y = 1; y <= 2; y++)
+            {
+                pose.Frames.Add(new BodyRigFrame { Time = 600, Parts = { new BodyRigFramePart { Part = _head, Y = new[] { y, y, y, y } } } });
+            }
+
+            rig.Animations.Add(pose);
+        }
+
+        var walk = new BodyRigAnimation { Pose = 0 };
+        foreach (var x in new[] { -1, 1 })
+        {
+            walk.Frames.Add(new BodyRigFrame { Parts = { new BodyRigFramePart { Part = _leg, X = new[] { x, x, x, x } } } });
+        }
+
+        rig.Animations.Add(walk);
+        Assert.That(BodyRigRules.Validate(rig, BodyRigRules.Limits.Default), Is.Null, "The body is good.");
+        var hash = ServerBodyRigSystem.Hash(rig);
+        await Client.WaitPost(() => _bodies.Remember(hash, rig));
+        await Server.WaitPost(() =>
+        {
+            var humanoid = SEntMan.GetComponent<HumanoidAppearanceComponent>(SPlayer);
+            humanoid.BodyRig = hash;
+            SEntMan.Dirty(SPlayer, humanoid);
+            SEntMan.System<ServerBodyRigSystem>().FitLimbs(SPlayer, hash, rig);
+        });
+        await RunTicks(20);
+
+        var seen = new List<(BodyRigTrigger, int, int)?>();
+        (BodyRigTrigger, int, int)? Rearing(int frame) => (BodyRigTrigger.Pose, 0, frame);
+        (BodyRigTrigger, int, int)? Walking(int number, int frame) => (BodyRigTrigger.Walk, number, frame);
+
+        async Task Watch(int ticks)
+        {
+            seen.Clear();
+            for (var i = 0; i < ticks; i++)
+            {
+                await RunTicks(1);
+                await Client.WaitPost(() => seen.Add(_bodies.PoseOf(CPlayer) is { } posed ? (posed.Trigger, posed.Number, posed.Index) : null));
+            }
+        }
+
+        async Task Strike(int pose)
+        {
+            await Client.WaitPost(() =>
+            {
+                var action = CEntMan.GetComponent<BodyRigPosesComponent>(CPlayer).Actions[pose];
+                CEntMan.RaisePredictiveEvent(new RequestPerformActionEvent(CEntMan.GetNetEntity(action)));
+            });
+        }
+
+        // Off the only tile there is it would float, and that isn't walking.
+        for (var x = 1; x <= 16; x++)
+        {
+            await SetTile(Plating, new NetCoordinates(PlayerCoords.NetEntity, PlayerCoords.Position + new Vector2(x, 0)), MapData.Grid);
+        }
+
+        // Moving on the way in, it gets to the last frame before it walks, and never stands in between.
+        await Strike(0);
+        await SetMovementKey(DirectionFlag.East, BoundKeyState.Down);
+        await Watch(60);
+        var begun = seen.IndexOf(Rearing(0));
+        Assert.That(begun, Is.GreaterThanOrEqualTo(0), "It begins the pose while it moves.");
+        var shown = seen.Skip(begun).ToList();
+        Assert.That(shown, Has.None.Null, "It doesn't stand while the frames of the walk are made.");
+        Assert.That(shown, Does.Contain(Walking(1, 0)).And.Contain(Walking(1, 1)), $"It walks through the pose's walk: {string.Join(", ", shown.Distinct())}.");
+        Assert.That(shown.FindIndex(posed => posed!.Value.Item1 == BodyRigTrigger.Walk), Is.GreaterThan(shown.LastIndexOf(Rearing(0))), "Not before the pose is struck.");
+        Assert.That(shown, Has.None.EqualTo(Walking(0, 0)).And.None.EqualTo(Walking(0, 1)), "Not the standing body's.");
+
+        // It stops at the last frame, without the way in.
+        await SetMovementKey(DirectionFlag.East, BoundKeyState.Up);
+        await Watch(30);
+        Assert.That(seen[^1], Is.EqualTo(Rearing(1)), "It holds the pose again.");
+        Assert.That(seen, Has.None.Null.And.None.EqualTo(Rearing(0)), "It neither stands nor strikes it again.");
+
+        // A pose without a walk is only held.
+        await Strike(1);
+        await RunTicks(50);
+        await SetMovementKey(DirectionFlag.West, BoundKeyState.Down);
+        await Watch(20);
+        Assert.That(seen.Distinct(), Is.EqualTo(new (BodyRigTrigger, int, int)?[] { (BodyRigTrigger.Pose, 1, 1) }), "It has no walk.");
+
+        // Out of the poses, the standing body walks as it did.
+        await Strike(1);
+        await Watch(30);
+        Assert.That(seen, Does.Contain(Walking(0, 0)).And.Contain(Walking(0, 1)), "The standing body's walk.");
+        Assert.That(seen, Has.None.EqualTo(Walking(1, 0)), "Not the pose's.");
+        await SetMovementKey(DirectionFlag.West, BoundKeyState.Up);
     }
 
     /// <summary>There is an action for every pose a body may have.</summary>

@@ -456,6 +456,9 @@ public sealed partial class BodyRigSystem : EntitySystem
 
             var number = numbers.GetValueOrDefault(animation.Trigger);
             numbers[animation.Trigger] = number + 1;
+            if (animation.Trigger == BodyRigTrigger.Walk)
+                number = BodyRigData.WalkOf(animation.Pose);
+
             for (var i = 0; i < animation.Frames.Count; i++)
             {
                 variant.Poses.Add(new BodyRigPosed

@@ -57,6 +57,9 @@ public static class BodyRigCodec
     private const byte VisorVersion = 12;
     // WOLFGATE END
 
+    /// <summary>The version that added walks of poses. Likewise only written for bodies with any.</summary>
+    private const byte PoseWalkVersion = 13;
+
     /// <summary>Which of a slot's anchors one is. Room for several of one organ: so far there is only the first.</summary>
     private const byte FirstAnchor = 0;
 
@@ -88,7 +91,8 @@ public static class BodyRigCodec
     {
         var stream = new MemoryStream();
         stream.Write(Magic);
-        var version = rig.Parts.Exists(part => part.Visor) ? VisorVersion // WOLFGATE(RaceProtogen)
+        var version = rig.Animations.Exists(IsPoseWalk) ? PoseWalkVersion
+            : rig.Parts.Exists(part => part.Visor) ? VisorVersion // WOLFGATE(RaceProtogen)
             : rig.Anchors.Exists(anchor => anchor.IsScaled) ? ScaleVersion
             : BodyRigRules.Takes(rig, BodyRigTint.Custom) ? ColourVersion
             : HasAnatomy(rig) ? AnatomyVersion
@@ -150,6 +154,11 @@ public static class BodyRigCodec
             WriteAnimations(stream, rig, png, version);
 
         return stream.ToArray();
+    }
+
+    private static bool IsPoseWalk(BodyRigAnimation animation)
+    {
+        return animation.Trigger == BodyRigTrigger.Walk && animation.Pose >= 0;
     }
 
     /// <summary>Whether a body has anything that only <see cref="TurnVersion"/> can hold.</summary>
@@ -259,6 +268,9 @@ public static class BodyRigCodec
                 stream.WriteByte((byte) animation.When);
             }
 
+            if (version >= PoseWalkVersion)
+                stream.WriteByte((byte) (IsPoseWalk(animation) ? animation.Pose + 1 : 0));
+
             stream.WriteByte((byte) animation.Frames.Count);
             foreach (var frame in animation.Frames)
             {
@@ -316,7 +328,7 @@ public static class BodyRigCodec
             }
 
             var version = bytes[at++];
-            if (version is < FirstVersion or > VisorVersion) // WOLFGATE(RaceProtogen): was ScaleVersion
+            if (version is < FirstVersion or > PoseWalkVersion)
                 return null;
 
             var png = bytes[at++] == 1;
@@ -483,6 +495,9 @@ public static class BodyRigCodec
                 animation.When = (BodyRigWhen) bytes[at++];
             }
 
+            if (version >= PoseWalkVersion)
+                animation.Pose = bytes[at++] - 1;
+
             var frames = bytes[at++];
             total += frames;
             if (frames > BodyRigRules.MaxFramesCap || total > BodyRigRules.MaxTotalFrames + BodyRigRules.MaxLoopFrames)
@@ -526,7 +541,9 @@ public static class BodyRigCodec
             rig.Animations.Add(animation);
         }
 
-        return true;
+        // The poses come after their walks.
+        var poses = rig.Count(BodyRigTrigger.Pose);
+        return rig.Animations.TrueForAll(animation => animation.Pose < 0 || IsPoseWalk(animation) && animation.Pose < poses);
     }
 
     /// <summary>A sheet of RGBA bytes as a PNG.</summary>

@@ -8,20 +8,41 @@ namespace Content.Client._WG.CharacterStudio;
 // besides that; whatever changes the parts keeps the frames right.
 public static partial class StudioBody
 {
-    /// <summary>Adds a frame after another as a copy of it, or one as the body stands at the end. Returns its index.</summary>
-    /// <param name="after">The frame copied, or -1 for the standing body.</param>
+    /// <summary>
+    /// Adds a frame after another as a copy of it, or one at the end as the body stands, or as its pose ends for a pose's
+    /// walk. Returns its index.
+    /// </summary>
+    /// <param name="after">The frame copied, or -1 for none.</param>
     public static int AddFrame(BodyRigData body, BodyRigTrigger trigger, int after, int number = 0)
     {
         var frames = body.Frames(trigger, number);
+        var pose = trigger == BodyRigTrigger.Walk ? number - 1 : -1;
         if (frames == null)
         {
             frames = new List<BodyRigFrame>();
-            body.Animations.Add(new BodyRigAnimation { Trigger = trigger, Frames = frames });
+            body.Animations.Add(new BodyRigAnimation { Trigger = trigger, Pose = pose, Frames = frames });
         }
 
         var at = after >= 0 ? after + 1 : frames.Count;
-        frames.Insert(at, after >= 0 ? frames[after].Clone() : new BodyRigFrame());
+        var added = (after >= 0 ? frames[after] : LastFrame(body, pose))?.Clone() ?? new BodyRigFrame();
+        // How long the pose's own frame shows says nothing about a step.
+        if (after < 0)
+            added.Time = BodyRigFrame.DefaultTime;
+
+        frames.Insert(at, added);
         return at;
+    }
+
+    /// <summary>The last frame of a pose, which those of its walk start as; null for no pose.</summary>
+    public static BodyRigFrame? LastFrame(BodyRigData body, int pose)
+    {
+        return pose >= 0 ? body.Frames(BodyRigTrigger.Pose, pose)?.LastOrDefault() : null;
+    }
+
+    /// <summary>Takes the walk of a pose away.</summary>
+    public static void RemoveWalk(BodyRigData body, int pose)
+    {
+        body.RemoveAnimations(animation => animation.Trigger == BodyRigTrigger.Walk && animation.Pose == pose);
     }
 
     /// <summary>Adds a pose of one frame, as the body stands, after the others. Returns its place among them.</summary>
@@ -72,11 +93,11 @@ public static partial class StudioBody
                && BodyRigRules.CountFrames(body, true) + frames <= BodyRigRules.MaxLoopFrames;
     }
 
-    /// <summary>Takes a frame away, and the animation with its last one.</summary>
+    /// <summary>Takes a frame away, and the animation with its last one; with a pose goes its walk.</summary>
     public static void RemoveFrame(BodyRigData body, BodyRigTrigger trigger, int index, int number = 0)
     {
         body.Frames(trigger, number)!.RemoveAt(index);
-        body.Animations.RemoveAll(animation => animation.Frames.Count == 0);
+        body.RemoveAnimations(animation => animation.Frames.Count == 0);
     }
 
     /// <summary>Moves a part in a frame, with all attached to it or without.</summary>
@@ -245,6 +266,17 @@ public static partial class StudioBody
 
             var number = numbers.GetValueOrDefault(animation.Trigger);
             numbers[animation.Trigger] = number + 1;
+            if (animation.Trigger == BodyRigTrigger.Walk)
+            {
+                // A pose's walk is the same one only if the pose is.
+                number = BodyRigData.WalkOf(animation.Pose);
+                if (animation.Pose >= 0
+                    && body.Animation(BodyRigTrigger.Pose, animation.Pose)?.Name != loose.Animation(BodyRigTrigger.Pose, animation.Pose)?.Name)
+                {
+                    continue;
+                }
+            }
+
             if (body.Animation(animation.Trigger, number) is not { } known || known.Name != animation.Name || known.Frames.Count != animation.Frames.Count)
                 continue;
 
