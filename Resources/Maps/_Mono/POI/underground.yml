@@ -4,8 +4,8 @@ meta:
   engineVersion: 299.2.2
   forkId: wolfgate-mapping
   forkVersion: 20261224-160025-69c06b4-a8b8e7e0
-  time: 12/29/2026 16:11:57
-  entityCount: 7991
+  time: 12/29/2026 16:35:42
+  entityCount: 8015
 maps:
 - 118
 grids:
@@ -2202,7 +2202,7 @@ entities:
           version: 7
         -3,0:
           ind: -3,0
-          tiles: EAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAABgAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAGAAAAAAEABgAAAAAAAAYAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAAAAAAAAAAIwAAAAAAACMAAAAAAAAjAAAAAAAAIwAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAAAAAAAAAACMAAAAAAAAjAAAAAAAAIwAAAAAAACMAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAAAAAAAAAAAAjAAAAAAAAIwAAAAAAACMAAAAAAAAjAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAAAAAAAAAAIwAAAAAAACMAAAAAAAAjAAAAAAAAIwAAAAAAAE4AAAAAAAAQAAAAAAAAFQAAAAAAADEAAAAAAAAyAAAAAAAAMgAAAAAAADIAAAAAAAAyAAAAAAAAMgAAAAAAADUAAAAAAAAGAAAAAAAAAAAAAAAAACMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABPAAAAAAAAEAAAAAAAADgAAAAAAAAVAAAAAAAARAAAAAAAAEQAAAAAAABEAAAAAAAARAAAAAAAABUAAAAAAAAGAAAAAAAABgAAAAAIAAAAAAAAAAAjAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAUAAAAAAAADsAAAAAAgA7AAAAAAEAOwAAAAACADsAAAAAAABQAAAAAAAABgAAAAAAAAYAAAAAAAAAAAAAAAAAIwAAAAAAAAAAAAAAAAAjAAAAAAAAIwAAAAAAAA==
+          tiles: EAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAABgAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAGAAAAAAEABgAAAAAAAAYAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAAAAAAAAAAIwAAAAAAADsAAAAAAAA7AAAAAAAAOwAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAAAAAAAAAAAwAAAAAAAAjAAAAAAAAIwAAAAAAACMAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAAAAAAAAAAAAMAAAAAAAAIwAAAAAAACMAAAAAAAAjAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAQAAAAAAAAEAAAAAAAABAAAAAAAAAAAAAAAAAADAAAAAAAACMAAAAAAAAjAAAAAAAAIwAAAAAAAE4AAAAAAAAQAAAAAAAAFQAAAAAAADEAAAAAAAAyAAAAAAAAMgAAAAAAADIAAAAAAAAyAAAAAAAAMgAAAAAAADUAAAAAAAAGAAAAAAAAAAAAAAAAACMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABPAAAAAAAAEAAAAAAAADgAAAAAAAAVAAAAAAAARAAAAAAAAEQAAAAAAABEAAAAAAAARAAAAAAAABUAAAAAAAAGAAAAAAAABgAAAAAIAAAAAAAAAAAjAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAUAAAAAAAADsAAAAAAgA7AAAAAAEAOwAAAAACADsAAAAAAABQAAAAAAAABgAAAAAAAAYAAAAAAAAAAAAAAAAAIwAAAAAAAAAAAAAAAAAjAAAAAAAAIwAAAAAAAA==
           version: 7
         2,0:
           ind: 2,0
@@ -2347,6 +2347,13 @@ entities:
     - type: Map
       mapPaused: True
     - type: OccluderTree
+- proto: AcousticGuitarInstrument
+  entities:
+  - uid: 8009
+    components:
+    - type: Transform
+      parent: 1
+      pos: -32.6761,11.4552765
 - proto: ADTBustHelios
   entities:
   - uid: 5888
@@ -4982,6 +4989,13 @@ entities:
       parent: 1
       rot: -1.5707963267948966 rad
       pos: 6.5,36.5
+- proto: AuroraTableRackCafeTable
+  entities:
+  - uid: 7995
+    components:
+    - type: Transform
+      parent: 1
+      pos: -33.5,10.5
 - proto: Autolathe
   entities:
   - uid: 1045
@@ -15354,23 +15368,19 @@ entities:
       parent: 1
       rot: 3.141592653589793 rad
       pos: 21.5,6.5
-    - type: ApcPowerReceiverBattery
-      enabled: True
     - type: ApcPowerReceiver
       powerLoad: 5
     - type: Battery
-      startingCharge: 37.5
+      startingCharge: 0
   - uid: 7991
     components:
     - type: Transform
       parent: 1
       pos: 21.5,13.5
-    - type: ApcPowerReceiverBattery
-      enabled: True
     - type: ApcPowerReceiver
       powerLoad: 5
     - type: Battery
-      startingCharge: 42.5
+      startingCharge: 0
 - proto: ComputerPalletConsoleNFLowMarket
   entities:
   - uid: 1801
@@ -19258,6 +19268,12 @@ entities:
       parent: 1
       rot: -1.5707963267948966 rad
       pos: 15.5,-8.5
+  - uid: 8014
+    components:
+    - type: Transform
+      parent: 1
+      rot: 3.141592653589793 rad
+      pos: -34.5,11.5
 - proto: DarkPackGraffiti12
   entities:
   - uid: 3281
@@ -19265,6 +19281,11 @@ entities:
     - type: Transform
       parent: 1
       pos: 14.5,4.5
+  - uid: 8013
+    components:
+    - type: Transform
+      parent: 1
+      pos: -34.5,13.5
 - proto: DarkPackGraffiti4
   entities:
   - uid: 7957
@@ -19287,6 +19308,13 @@ entities:
     - type: Transform
       parent: 1
       pos: -3.5,9.5
+- proto: DarkPackRugOrnate
+  entities:
+  - uid: 8004
+    components:
+    - type: Transform
+      parent: 1
+      pos: -33.5,10.5
 - proto: DarkPackTrashCan
   entities:
   - uid: 3293
@@ -30760,6 +30788,18 @@ entities:
       parent: 1
       rot: 1.5707963267948966 rad
       pos: -3.5,-6.5
+- proto: GroundCannabis
+  entities:
+  - uid: 8000
+    components:
+    - type: Transform
+      parent: 1
+      pos: -33.441727,10.744339
+  - uid: 8001
+    components:
+    - type: Transform
+      parent: 1
+      pos: -33.41829,10.6896515
 - proto: HoloGraffitiProjector
   entities:
   - uid: 1341
@@ -30919,6 +30959,13 @@ entities:
     - type: Transform
       parent: 1
       pos: 14.5,48.5
+- proto: Lighter
+  entities:
+  - uid: 8002
+    components:
+    - type: Transform
+      parent: 1
+      pos: -33.308914,10.884964
 - proto: LockerMedicalFilled
   entities:
   - uid: 3436
@@ -31497,6 +31544,11 @@ entities:
     - type: Transform
       parent: 1
       pos: 29.5,12.5
+  - uid: 8005
+    components:
+    - type: Transform
+      parent: 1
+      pos: -34.5,12.5
 - proto: N14RugMatRubber2
   entities:
   - uid: 20
@@ -31504,6 +31556,11 @@ entities:
     - type: Transform
       parent: 1
       pos: 28.5,12.5
+  - uid: 8006
+    components:
+    - type: Transform
+      parent: 1
+      pos: -35.5,11.5
 - proto: N14RugMatRubberLarge
   entities:
   - uid: 144
@@ -31516,6 +31573,14 @@ entities:
     - type: Transform
       parent: 1
       pos: -2.5,-4.5
+- proto: N14RugMatWelcome
+  entities:
+  - uid: 8007
+    components:
+    - type: Transform
+      parent: 1
+      rot: 3.141592653589793 rad
+      pos: -33.5,12.5
 - proto: N14RugRed
   entities:
   - uid: 1996
@@ -31727,6 +31792,14 @@ entities:
     - type: Transform
       parent: 1
       pos: -11.5,0.5
+- proto: N14TelevisionRedwood
+  entities:
+  - uid: 7998
+    components:
+    - type: Transform
+      parent: 1
+      rot: 1.5707963267948966 rad
+      pos: -35.5,10.5
 - proto: N14TripleGreyBarrels2
   entities:
   - uid: 3508
@@ -31852,6 +31925,16 @@ entities:
     - type: Transform
       parent: 1
       pos: -25.304342,50.61238
+  - uid: 7996
+    components:
+    - type: Transform
+      parent: 1
+      pos: -35.4886,11.931839
+  - uid: 7997
+    components:
+    - type: Transform
+      parent: 1
+      pos: -34.66829,11.1584015
 - proto: NFBedrollStained
   entities:
   - uid: 324
@@ -31994,6 +32077,13 @@ entities:
     - type: Transform
       parent: 1
       pos: 21.5,52.5
+- proto: OxygenCanister
+  entities:
+  - uid: 8015
+    components:
+    - type: Transform
+      parent: 1
+      pos: -25.5,43.5
 - proto: PaintingSkeletonCigarette
   entities:
   - uid: 3232
@@ -32635,6 +32725,12 @@ entities:
     - type: Transform
       parent: 1
       pos: -36.5,49.5
+  - uid: 8010
+    components:
+    - type: Transform
+      parent: 1
+      rot: -1.5707963267948966 rad
+      pos: -33.5,8.5
 - proto: PosterContrabandRevolver
   entities:
   - uid: 2901
@@ -35337,6 +35433,13 @@ entities:
       parent: 1
       rot: 3.141592653589793 rad
       pos: 1.5,42.5
+- proto: ShiptestGreyOldCorner
+  entities:
+  - uid: 7992
+    components:
+    - type: Transform
+      parent: 1
+      pos: -32.5,11.5
 - proto: ShiptestGreyOldLeft
   entities:
   - uid: 3932
@@ -35345,6 +35448,12 @@ entities:
       parent: 1
       rot: 3.141592653589793 rad
       pos: -34.5,51.5
+  - uid: 7994
+    components:
+    - type: Transform
+      parent: 1
+      rot: -1.5707963267948966 rad
+      pos: -32.5,10.5
 - proto: ShiptestGreyOldRight
   entities:
   - uid: 3933
@@ -35353,6 +35462,11 @@ entities:
       parent: 1
       rot: 3.141592653589793 rad
       pos: -33.5,51.5
+  - uid: 7993
+    components:
+    - type: Transform
+      parent: 1
+      pos: -33.5,11.5
 - proto: ShiptestRedOldCorner
   entities:
   - uid: 275
@@ -35912,6 +36026,16 @@ entities:
       parent: 1
       rot: 1.5707963267948966 rad
       pos: 25.5,29.5
+  - uid: 8011
+    components:
+    - type: Transform
+      parent: 1
+      pos: -32.5,12.5
+  - uid: 8012
+    components:
+    - type: Transform
+      parent: 1
+      pos: -31.5,11.5
 - proto: SpawnMobCatBingus
   entities:
   - uid: 3272
@@ -48638,6 +48762,13 @@ entities:
     - type: Transform
       parent: 1
       pos: 0.14391541,-5.1205387
+- proto: WGBongFilled
+  entities:
+  - uid: 7999
+    components:
+    - type: Transform
+      parent: 1
+      pos: -33.6136,11.041214
 - proto: WGBoombox
   entities:
   - uid: 103
@@ -48647,6 +48778,11 @@ entities:
       pos: 0.50051785,5.837755
     - type: Physics
       canCollide: False
+  - uid: 8003
+    components:
+    - type: Transform
+      parent: 1
+      pos: -32.871414,10.025589
 - proto: WGCargoChuteUnderground
   entities:
   - uid: 1776
@@ -49177,16 +49313,16 @@ entities:
             points: 1
             defaultMarkings: []
         markings:
-          FacialHair:
-          - markingColor:
-            - '#544A49FF'
-            visible: True
-            markingId: HumanFacialHairFullbeard
           Hair:
           - markingColor:
             - '#544A49FF'
             visible: True
             markingId: HumanHairBalding
+          FacialHair:
+          - markingColor:
+            - '#544A49FF'
+            visible: True
+            markingId: HumanFacialHairFullbeard
       gender: Male
       eyeColor: '#7C93A0FF'
       biotype: Organic
@@ -49578,4 +49714,12 @@ entities:
     - type: Transform
       parent: 1
       pos: -22.488993,28.66814
+- proto: WoodenKegBeer
+  entities:
+  - uid: 8008
+    components:
+    - type: Transform
+      parent: 1
+      rot: 1.5707963267948966 rad
+      pos: -35.5,9.5
 ...
