@@ -59,6 +59,7 @@ puts Return to Body on Ctrl+F3.
 
 - [`Content.IntegrationTests/Tests/_WG/MentorObserve/MentorObserveTest.cs`](../../../Content.IntegrationTests/Tests/_WG/MentorObserve/MentorObserveTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/MentorObserve/MentorVisitEdgeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/MentorObserve/MentorVisitEdgeTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/MentorObserve/MentorVisitScanTest.cs`](../../../Content.IntegrationTests/Tests/_WG/MentorObserve/MentorVisitScanTest.cs)
 
 ### Prototypes
 
