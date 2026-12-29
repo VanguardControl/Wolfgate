@@ -15,7 +15,7 @@
 
   ## Quiet It First
 
-  If you can't destroy it, you can quiet it. Drag dead bodies onto the Tap, 5 resonance each, to hold it below Growth. A Scion under 15 resonance can be sold, and the buyer takes it away.
+  If you can't destroy it, you can quiet it. Drag dead bodies onto the Tap, 5 resonance each, to hold it below Growth. You can also sell it, whatever its resonance, from a cargo pallet on a main station, and the buyer takes it away.
 
   ## The Prime
 
