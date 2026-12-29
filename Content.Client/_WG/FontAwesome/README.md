@@ -250,15 +250,6 @@ their owners; use them only to refer to that brand.
 - [`Resources/Fonts/_WG/FontAwesome/icons.txt`](../../../Resources/Fonts/_WG/FontAwesome/icons.txt)
 - [`Resources/Fonts/_WG/FontAwesome/LICENSE.txt`](../../../Resources/Fonts/_WG/FontAwesome/LICENSE.txt)
 
-### Fonts
-
-- [`Resources/Fonts/_WG/FontAwesome/attributions.yml`](../../../Resources/Fonts/_WG/FontAwesome/attributions.yml)
-- [`Resources/Fonts/_WG/FontAwesome/fa-brands-400.ttf`](../../../Resources/Fonts/_WG/FontAwesome/fa-brands-400.ttf)
-- [`Resources/Fonts/_WG/FontAwesome/fa-regular-400.ttf`](../../../Resources/Fonts/_WG/FontAwesome/fa-regular-400.ttf)
-- [`Resources/Fonts/_WG/FontAwesome/fa-solid-900.ttf`](../../../Resources/Fonts/_WG/FontAwesome/fa-solid-900.ttf)
-- [`Resources/Fonts/_WG/FontAwesome/icons.txt`](../../../Resources/Fonts/_WG/FontAwesome/icons.txt)
-- [`Resources/Fonts/_WG/FontAwesome/LICENSE.txt`](../../../Resources/Fonts/_WG/FontAwesome/LICENSE.txt)
-
 ### Tools
 
 - [`Tools/_WG/FontAwesome/font_awesome.py`](../../../Tools/_WG/FontAwesome/font_awesome.py)

@@ -103,7 +103,9 @@ spine, flared shoulders with the docks, a pinched waist and a wide engineering s
   | Wardens | `WGAsfEnforcer` | bridge, security (the armoury) | Warden, Escort (and the hangar), Rescue (and the hangar and infirmary) |
 
   Medic is the doctor and paramedic; Rescue is the fire and rescue crew, with the jaws of life, an extinguisher and
-  inflatable barriers and no medicine. The Envoy does the diplomacy, so there is no card for it.
+  inflatable barriers and no medicine. The Envoy does the diplomacy, so there is no card for it. The Handler looks after
+  Espers, with a health analyser, a clipboard, an echo meter, a portable test mat and a noise survey fork (Psionics
+  module).
 
   Three roles keep the job ID they had before the cards, so saved characters, playtime, bans and saved crews carry over
   untouched: a character saved without a card gets the group's fallback, which is their old job. To tell a Handler or
@@ -119,7 +121,8 @@ spine, flared shoulders with the docks, a pinched waist and a wide engineering s
   `Entities/clothing_wardrobe.yml` adds 19 more pieces, including the backpack, satchel and duffel the drobe sells.
 - Cloaks (`Entities/cloaks.yml`): Lantern, Lantern open, Relay, Breakwater and Lumia, each with a hood its wearer
   raises from the cloak (`WGAsfClothingNeckCloak*`, `WGAsfClothingHeadHood*`). Sold at the drobe and in the neck
-  loadouts. The outer loadouts offer the same lab coats contractors get, armoured ones aside.
+  loadouts. The outer loadouts offer the handler mantle and the same lab coats contractors get, armoured ones aside. The
+  drobe also stocks the Esper wetsuits; those and their research live in the Psionics module.
 - The Long Watch (`LongWatch/tailoring.yml`, `long_watch.ftl`), by Claude and Dot for Kiki: a uniform and a dress for each
   job, told apart by the shoulders (brass watch, teal science, ivory relief, lavender crew), three Luna lab coats, the
   Envoy's First Light coat, a parka, cap, scarf, gloves, boots, belt, lantern pack and the Lamplighter vacuum suit. The

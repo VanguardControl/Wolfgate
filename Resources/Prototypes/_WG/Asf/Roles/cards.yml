@@ -160,6 +160,10 @@
     back:
     - HandheldHealthAnalyzer
     - BoxFolderClipboard
+    # Esper tools: a recent cast's distance, trials away from the lab, and how noisy a room is.
+    - WGEsperFieldMeter
+    - WGEsperTestMat
+    - WGEsperSurveyFork
 
 - type: loadout
   id: WGAsfLoadoutCardHandler
