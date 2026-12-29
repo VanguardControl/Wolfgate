@@ -18,6 +18,8 @@ namespace Content.IntegrationTests.Tests._WG.Performance;
 [TestOf(typeof(WorldControllerSystem))]
 public sealed class WGEmptyChunkTest
 {
+    // The chunks carry what a biome would give them. A map with BiomeSelection is a sector map to the Lattice, which builds
+    // its anchor stations there, and their consoles load chunks as well.
     [TestPrototypes]
     private const string Prototypes = @"
 - type: noiseChannel
@@ -32,11 +34,10 @@ public sealed class WGEmptyChunkTest
   - type: LocalityLoader
     loadingDistance: 64
 
-- type: spaceBiome
-  id: WGEmptyChunkTestBarren
-  priority: 0
-  noiseRanges: {}
-  chunkComponents:
+- type: entity
+  parent: WorldChunk
+  id: WGEmptyChunkTestBarrenChunk
+  components:
   - type: DebrisFeaturePlacerController
     densityNoiseChannel: WGEmptyChunkTestDensity
     randomCancelChance: 1
@@ -44,11 +45,10 @@ public sealed class WGEmptyChunkTest
     debrisTable:
     - id: WGEmptyChunkTestRock
 
-- type: spaceBiome
-  id: WGEmptyChunkTestRocky
-  priority: 0
-  noiseRanges: {}
-  chunkComponents:
+- type: entity
+  parent: WorldChunk
+  id: WGEmptyChunkTestRockyChunk
+  components:
   - type: DebrisFeaturePlacerController
     densityNoiseChannel: WGEmptyChunkTestDensity
     randomCancelChance: 0
@@ -59,14 +59,14 @@ public sealed class WGEmptyChunkTest
 - type: entity
   id: WGEmptyChunkTestBarrenWorld
   components:
-  - type: BiomeSelection
-    biomes: [ WGEmptyChunkTestBarren ]
+  - type: WorldController
+    chunkProto: WGEmptyChunkTestBarrenChunk
 
 - type: entity
   id: WGEmptyChunkTestRockyWorld
   components:
-  - type: BiomeSelection
-    biomes: [ WGEmptyChunkTestRocky ]
+  - type: WorldController
+    chunkProto: WGEmptyChunkTestRockyChunk
 ";
 
     private static readonly Vector2 Here = new(64f, 64f);
@@ -89,12 +89,9 @@ public sealed class WGEmptyChunkTest
         try
         {
             // 128 m is two chunks out, once the controller has added its margin: a disc of 13.
-            await WaitFor(pair, () => Loaded() == 13, "The chunks round the loader didn't all load.");
+            await WaitFor(pair, () => world.WGCountLoaded(map), Held(13), "The chunks round the loader, as entities and as data");
             await server.WaitAssertion(() =>
             {
-                var (entities, data) = world.WGCountLoaded(map);
-                Assert.That(entities, Is.EqualTo(asData ? 0 : 13), "chunks held as entities");
-                Assert.That(data, Is.EqualTo(asData ? 13 : 0), "chunks held as data");
                 var controller = entMan.GetComponent<WorldControllerComponent>(map);
                 Assert.That(controller.Chunks, Has.Count.EqualTo(asData ? 0 : 13));
                 Assert.That(world.WGTryGetLoaders(map, Vector2i.Zero, controller, out var loaders), Is.True);
@@ -105,10 +102,10 @@ public sealed class WGEmptyChunkTest
             });
 
             // The next sweep loads the chunks out there; those here are still in their grace.
-            await WaitFor(pair, () => Loaded() == 26, "The chunks left behind unloaded without a grace.");
-            await WaitFor(pair, () => Loaded() == 13, "The chunks left behind stayed loaded past their grace.");
+            await WaitFor(pair, () => world.WGCountLoaded(map), Held(26), "The chunks at both places, those left behind being in their grace");
+            await WaitFor(pair, () => world.WGCountLoaded(map), Held(13), "The chunks out there alone, once the grace is over");
             await server.WaitPost(() => xforms.SetWorldPosition(loader, Here));
-            await WaitFor(pair, () => IsLoaded(entMan, world, map, Vector2i.Zero), "Coming back loaded nothing.");
+            await WaitFor(pair, () => IsLoaded(entMan, world, map, Vector2i.Zero), true, "Coming back loads the chunk");
         }
         finally
         {
@@ -118,10 +115,9 @@ public sealed class WGEmptyChunkTest
         await pair.CleanReturnAsync();
         return;
 
-        int Loaded()
+        (int Entities, int Data) Held(int count)
         {
-            var (entities, data) = world.WGCountLoaded(map);
-            return entities + data;
+            return asData ? (0, count) : (count, 0);
         }
     }
 
@@ -137,7 +133,7 @@ public sealed class WGEmptyChunkTest
 
         try
         {
-            await WaitFor(pair, () => world.WGCountLoaded(map) is (13, 0), "The chunks with rocks didn't all load as entities.");
+            await WaitFor(pair, () => world.WGCountLoaded(map), (13, 0), "The chunks with rocks, as entities and as data");
             await server.WaitAssertion(() =>
             {
                 foreach (var chunk in entMan.GetComponent<WorldControllerComponent>(map).Chunks.Values)
@@ -174,7 +170,7 @@ public sealed class WGEmptyChunkTest
 
         try
         {
-            await WaitFor(pair, () => IsLoaded(entMan, world, map, Vector2i.Zero), "The loader's own chunk didn't load.");
+            await WaitFor(pair, () => IsLoaded(entMan, world, map, Vector2i.Zero), true, "The loader's own chunk is loaded");
             await server.WaitAssertion(() =>
             {
                 rock = entMan.SpawnAttachedTo(null, new EntityCoordinates(map, Here));
@@ -188,8 +184,8 @@ public sealed class WGEmptyChunkTest
                 xforms.SetWorldPosition(loader, FarAway);
             });
 
-            await WaitFor(pair, () => !entMan.HasComponent<LoadedChunkComponent>(chunk), "The chunk never unloaded.");
-            await WaitFor(pair, () => !entMan.EntityExists(rock), "The rock outlived the chunk it was given to.");
+            await WaitFor(pair, () => entMan.HasComponent<LoadedChunkComponent>(chunk), false, "The chunk is loaded");
+            await WaitFor(pair, () => entMan.EntityExists(rock), false, "The rock outlives the chunk it was given to");
         }
         finally
         {
@@ -212,14 +208,14 @@ public sealed class WGEmptyChunkTest
 
         try
         {
-            await WaitFor(pair, () => IsLoaded(entMan, world, map, Vector2i.Zero), "The loader's own chunk didn't load.");
+            await WaitFor(pair, () => IsLoaded(entMan, world, map, Vector2i.Zero), true, "The loader's own chunk is loaded");
             await server.WaitPost(() =>
             {
                 near = entMan.SpawnAttachedTo("WGEmptyChunkTestRock", new EntityCoordinates(map, Here + new Vector2(20f, 0f)));
                 far = entMan.SpawnAttachedTo("WGEmptyChunkTestRock", new EntityCoordinates(map, new Vector2(-50000f, 0f)));
             });
 
-            await WaitFor(pair, () => !entMan.HasComponent<LocalityLoaderComponent>(near), "The rock near the loader was never told.");
+            await WaitFor(pair, () => entMan.HasComponent<LocalityLoaderComponent>(near), false, "The rock near the loader still waits to be told");
             await pair.RunSeconds(1f); // Each rock looks twice a second.
             await server.WaitAssertion(() =>
             {
@@ -241,8 +237,8 @@ public sealed class WGEmptyChunkTest
         return world.WGTryGetLoaders(map, at, entMan.GetComponent<WorldControllerComponent>(map), out _);
     }
 
-    /// <summary>A world map of one biome with a loader on it. The pair puts the cvars back when it is returned.</summary>
-    private static async Task<(EntityUid Map, EntityUid Loader)> MakeWorld(Pair.TestPair pair, string biome, bool asData)
+    /// <summary>A world map of one kind of chunk with a loader on it. The pair puts the cvars back when it is returned.</summary>
+    private static async Task<(EntityUid Map, EntityUid Loader)> MakeWorld(Pair.TestPair pair, string kind, bool asData)
     {
         var server = pair.Server;
         var entMan = server.EntMan;
@@ -252,25 +248,29 @@ public sealed class WGEmptyChunkTest
             server.CfgMan.SetCVar(WGEmptyChunkCVars.EmptyChunksAsData, asData);
             server.CfgMan.SetCVar(WGPerformanceCVars.ChunkUnloadGrace, 5f);
             map = server.System<SharedMapSystem>().CreateMap(out var mapId);
-            var world = server.ProtoMan.Index<EntityPrototype>(biome + "World");
+            var world = server.ProtoMan.Index<EntityPrototype>(kind + "World");
             entMan.AddComponents(map, world.Components);
-            entMan.EnsureComponent<WorldControllerComponent>(map);
             loader = entMan.Spawn(null, new MapCoordinates(Here, mapId));
             entMan.EnsureComponent<WorldLoaderComponent>(loader);
         });
         return (map, loader);
     }
 
-    /// <summary>Runs until something is so, for up to 20 seconds; the controller sweeps once a second.</summary>
-    private static async Task WaitFor(Pair.TestPair pair, Func<bool> done, string message)
+    /// <summary>
+    /// Runs until what is found is what is expected, for up to 20 seconds, and fails with both if it never is. The
+    /// controller sweeps once a second.
+    /// </summary>
+    private static async Task WaitFor<T>(Pair.TestPair pair, Func<T> find, T expected, string what) where T : struct, IEquatable<T>
     {
+        T found = default;
         var met = false;
         for (var i = 0; i < 600 && !met; i++)
         {
             await pair.RunTicksSync(1);
-            await pair.Server.WaitPost(() => met = done());
+            await pair.Server.WaitPost(() => found = find());
+            met = found.Equals(expected);
         }
 
-        Assert.That(met, Is.True, message);
+        Assert.That(met, Is.True, $"{what}: expected {expected}, found {found} after 600 ticks.");
     }
 }
