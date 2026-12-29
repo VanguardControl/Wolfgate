@@ -69,7 +69,7 @@ public sealed class WGDockDeletionTest
             var ship = entMan.GetComponent<TransformComponent>(shipPort).GridUid!.Value;
             entMan.AddComponent<ApplyIFFFlagsToDockedShipsComponent>(host).Flags = IFFFlags.HideLabelAlways;
             docking.Dock(hostPort, shipPort);
-            Assert.That(entMan.GetComponent<IFFComponent>(ship).Flags.HasFlag(IFFFlags.HideLabelAlways), "The host didn't hide the ship's label.");
+            Assert.That(Flags(entMan, ship).HasFlag(IFFFlags.HideLabelAlways), "The host didn't hide the ship's label.");
 
             // Cooling down, a state in which a plain undocking leaves the link alone.
             var ftl = entMan.AddComponent<FTLComponent>(ship);
@@ -77,11 +77,16 @@ public sealed class WGDockDeletionTest
             ftl.LinkedShuttle = host;
 
             entMan.DeleteEntity(host);
-            Assert.That(entMan.GetComponent<IFFComponent>(ship).Flags.HasFlag(IFFFlags.HideLabelAlways), Is.False, "The ship kept the flags of a host that is gone.");
+            Assert.That(Flags(entMan, ship).HasFlag(IFFFlags.HideLabelAlways), Is.False, "The ship kept the flags of a host that is gone.");
             Assert.That(ftl.LinkedShuttle, Is.Null, "The ship still waits for one that is gone.");
             entMan.RemoveComponent<FTLComponent>(ship);
         });
         await pair.CleanReturnAsync();
+    }
+
+    private static IFFFlags Flags(IEntityManager entMan, EntityUid grid)
+    {
+        return entMan.TryGetComponent<IFFComponent>(grid, out var iff) ? iff.Flags : IFFFlags.None;
     }
 
     /// <summary>A grid of one tile with a docking port on it.</summary>
