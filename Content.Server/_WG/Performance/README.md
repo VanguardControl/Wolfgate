@@ -741,6 +741,7 @@ Well bodies far from players rest as well (see the Dormancy README).
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGAtmosFixMarkerTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGAtmosFixMarkerTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGAtmosIdleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGAtmosIdleTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGAtmosWorkCutTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGAtmosWorkCutTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Performance/WGBatteryBackedTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGBatteryBackedTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGBeltJamTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGBeltJamTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGBluespaceGridSpreadTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGBluespaceGridSpreadTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGBodyQueueTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGBodyQueueTest.cs)
