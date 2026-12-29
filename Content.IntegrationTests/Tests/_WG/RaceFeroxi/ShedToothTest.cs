@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Tests._WG.GroundCover;
@@ -7,13 +8,18 @@ using Content.Server._WG.Fishing;
 using Content.Server._WG.RaceFeroxi.ShedTooth;
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.Cargo.Systems;
+using Content.Shared.CombatMode;
 using Content.Shared.Containers.ItemSlots;
+using Content.Shared.Damage;
+using Content.Shared.FixedPoint;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
+using Content.Shared.Mobs;
+using Content.Shared.Mobs.Systems;
+using Content.Shared.Nutrition.Components;
 using Content.Shared.Tag;
+using Content.Shared.Tools.Systems;
 using Content.Shared.Weapons.Melee;
-using Content.Shared.CombatMode;
-using Content.Shared.Damage;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Timing;
 
@@ -147,9 +153,9 @@ public sealed class ShedToothTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>A loose tooth stabs, for less than a bare fist does.</summary>
+    /// <summary>A loose tooth stabs, for as much as a bare fist does.</summary>
     [Test]
-    public async Task AToothStabsWeakly()
+    public async Task AToothStabsLikeAFist()
     {
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
@@ -176,8 +182,40 @@ public sealed class ShedToothTest
             var before = entMan.GetComponent<DamageableComponent>(victim).TotalDamage;
             Assert.That(melee.AttemptLightAttack(attacker, tooth, weapon, victim), Is.True, "no stab was made");
             Assert.That(entMan.GetComponent<DamageableComponent>(victim).TotalDamage, Is.GreaterThan(before), "the stab did nothing");
-            Assert.That(melee.GetDamage(tooth, attacker).GetTotal(), Is.LessThan(melee.GetDamage(attacker, attacker).GetTotal()), "it beats a fist");
+            Assert.That(weapon.Damage.DamageDict.Single(), Is.EqualTo(new KeyValuePair<string, FixedPoint2>("Piercing", 5)));
         });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A loose tooth is a slicing tool, and butchers what a knife does.</summary>
+    [Test]
+    public async Task AToothSlicesAndButchers()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        EntityUid carcass = default;
+
+        await server.WaitAssertion(() =>
+        {
+            entMan.System<AtmosphereSystem>().SetMapAtmosphere(map.MapUid, false, GroundCoverTest.Air(293f));
+            var user = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
+            var tooth = entMan.SpawnAttachedTo("WGFeroxiTooth", map.GridCoords);
+            carcass = entMan.SpawnAttachedTo("MobCow", map.GridCoords.Offset(new Vector2(0.5f, 0f)));
+            Assert.That(entMan.System<SharedToolSystem>().HasQuality(tooth, "Slicing"), Is.True, "the tooth is no slicing tool");
+
+            entMan.System<MobStateSystem>().ChangeMobState(carcass, MobState.Dead);
+            var butcher = entMan.GetComponent<ButcherableComponent>(carcass);
+            Assert.That(butcher.Type, Is.EqualTo(ButcheringType.Knife), "Precondition: a knife doesn't butcher it.");
+            butcher.ButcherDelay = 0.5f;
+            Assert.That(entMan.System<SharedHandsSystem>().TryPickupAnyHand(user, tooth), Is.True);
+            entMan.System<SharedInteractionSystem>().InteractUsing(user, tooth, carcass, entMan.GetComponent<TransformComponent>(carcass).Coordinates);
+        });
+        await pair.RunSeconds(2);
+
+        await server.WaitAssertion(() => Assert.That(entMan.EntityExists(carcass), Is.False, "the tooth didn't butcher the carcass"));
 
         await pair.CleanReturnAsync();
     }

@@ -15,9 +15,15 @@
     attackRate: 1
     damage:
       types:
-        Piercing: 4 # a bare fist does 5
+        Piercing: 5 # as much as a bare fist
     soundHit:
       path: /Audio/Weapons/bladeslice.ogg
+  - type: Sharp
+  - type: Tool
+    qualities:
+    - Slicing
+    useSound:
+      path: /Audio/Items/Culinary/chop.ogg
   - type: Item
     sprite: Objects/Materials/Mob/sharktooth.rsi
     size: Tiny
