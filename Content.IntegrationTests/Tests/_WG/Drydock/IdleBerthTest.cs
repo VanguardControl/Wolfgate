@@ -324,6 +324,50 @@ public sealed class IdleBerthTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>A ship lying in one berth doesn't take the next one too by reaching a tile over its edge, but does by reaching well in.</summary>
+    [Test]
+    public async Task ATileOverTheEdgeDoesNotTakeABerth()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var em = server.EntMan;
+        var bench = await Bench.Create(pair, at: Elsewhere);
+        var drydock = server.System<WGDrydockSystem>();
+
+        await server.WaitAssertion(() =>
+        {
+            var south = em.GetComponent<WGDrydockConsoleComponent>(bench.Console);
+            var north = em.GetComponent<WGDrydockConsoleComponent>(bench.North);
+            Assert.That(drydock.TryGetBerth(bench.Console, south, out var home), Is.True, "The South berth should have its area.");
+            Assert.That(drydock.TryGetBerth(bench.North, north, out var next), Is.True, "The North berth should have its area.");
+
+            var ship = DrydockTest.CreateShip(pair, bench.MapId, Elsewhere);
+            var reach = (int) MathF.Ceiling(next.Area.Bottom - home.Area.Center.Y);
+            Strip(pair, ship, 2 * reach);
+
+            // The strip runs from below the South berth to one tile inside the North one, and is centred in the South one.
+            var x = MathF.Max(home.Area.Left, next.Area.Left) + 2f;
+            DrydockTest.PlaceOver(pair, ship, bench.Station, new Vector2(x, next.Area.Bottom + 1f - reach));
+            Assert.That(drydock.GetBerthedShip(bench.North, north), Is.EqualTo(ship), "The ship should reach into the North berth.");
+            Assert.That(drydock.GetBerthedShip(bench.North, north, overhang: false), Is.Null, "One tile over the edge shouldn't take the berth.");
+            Assert.That(drydock.GetBerthedShip(bench.Console, south, overhang: false), Is.EqualTo(ship), "The ship should still take its own berth.");
+
+            DrydockTest.PlaceOver(pair, ship, bench.Station, new Vector2(x, next.Area.Bottom + 5f - reach));
+            Assert.That(drydock.GetBerthedShip(bench.North, north, overhang: false), Is.EqualTo(ship), "A ship that reaches well in should take the berth.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Lays a floor one tile wide and <paramref name="length"/> tiles long.</summary>
+    private static void Strip(TestPair pair, EntityUid grid, int length)
+    {
+        var server = pair.Server;
+        var plating = new Tile(server.ResolveDependency<ITileDefinitionManager>()["Plating"].TileId);
+        var tiles = Enumerable.Range(0, length).Select(y => (new Vector2i(0, y), plating)).ToList();
+        server.System<SharedMapSystem>().SetTiles(grid, server.EntMan.GetComponent<MapGridComponent>(grid), tiles);
+    }
+
     /// <summary>
     /// A ship that parks in a berth booked for another one is moved after a short while. The booking doesn't lapse meanwhile,
     /// and ordering again keeps it instead of adding a place in line.

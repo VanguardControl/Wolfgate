@@ -21,8 +21,14 @@ public sealed partial class WGDrydockConsoleWindow
         _fitAllKey.Text = Loc.GetString("wg-drydock-fit-all-key");
         _fitAllKey.ToolTip = Loc.GetString("wg-drydock-fit-all-hint");
         _fitAllKey.OnPressed += _ => OpenFitAll();
-        OnClose += () => _fitAll?.Close();
+        OnClose += CloseFitAll;
         return _fitAllKey;
+    }
+
+    /// <summary>Closes the window to fit several lines, which doesn't go away with this one by itself.</summary>
+    public void CloseFitAll()
+    {
+        _fitAll?.Close();
     }
 
     private void OpenFitAll()

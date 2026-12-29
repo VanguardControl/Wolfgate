@@ -220,7 +220,7 @@ public sealed partial class WGDrydockSystem
             if (TryComp<WGDrydockBookingComponent>(slot.Console, out var booking) && booking.Ship != ship)
                 continue;
 
-            var berthed = GetBerthedShip(slot.Console, slot.Comp);
+            var berthed = GetBerthedShip(slot.Console, slot.Comp, overhang: false);
             if (berthed == ship)
                 return slot;
 
@@ -455,7 +455,7 @@ public sealed partial class WGDrydockSystem
     {
         var op = booking.Operator;
         if (!OperatorAlive(op) || !TryComp<WGDrydockOperatorComponent>(op, out var opComp) || !opComp.WaitingLine
-            || GetBerthedShip(console, comp) is not { } inside || inside == booking.Ship || HasComp<WGDrydockJobComponent>(console))
+            || GetBerthedShip(console, comp, overhang: false) is not { } inside || inside == booking.Ship || HasComp<WGDrydockJobComponent>(console))
             return false;
 
         var berths = GetBerths(op);
@@ -624,7 +624,7 @@ public sealed partial class WGDrydockSystem
             }
 
             // A booked ship has to come all the way in, not just reach into the berth.
-            var settled = GetBerthedShip(console, comp) == booking.Ship && CentredInBerth(console, comp, booking.Ship) &&
+            var settled = GetBerthedShip(console, comp, overhang: false) == booking.Ship && CentredInBerth(console, comp, booking.Ship) &&
                           IsHeldStill(console, comp, booking.Ship);
             if (!settled)
             {

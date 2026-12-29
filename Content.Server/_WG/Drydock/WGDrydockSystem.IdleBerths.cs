@@ -163,7 +163,7 @@ public sealed partial class WGDrydockSystem
     /// </summary>
     private Entity<WGDrydockIdleShipComponent>? TrackIdle(BerthSlot slot, TimeSpan curTime)
     {
-        if (GetBerthedShip(slot.Console, slot.Comp) is not { } ship)
+        if (GetBerthedShip(slot.Console, slot.Comp, overhang: false) is not { } ship)
             return null;
 
         if (HasComp<WGDrydockJobComponent>(slot.Console) || TryFindJob(ship, out _))

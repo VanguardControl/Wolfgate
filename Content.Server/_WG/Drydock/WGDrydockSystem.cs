@@ -73,6 +73,9 @@ public sealed partial class WGDrydockSystem : EntitySystem
     /// <summary>Upper bound on ship tiles kept for ambient sparks.</summary>
     private const int MaxSparkTiles = 512;
 
+    /// <summary>Tiles a ship lying in one berth may reach over the edge of another without taking that one too.</summary>
+    private const float OverhangTiles = 2f;
+
     private List<Entity<MapGridComponent>> _grids = new();
 
     private TimeSpan _nextConsoleRefresh;
@@ -116,9 +119,10 @@ public sealed partial class WGDrydockSystem : EntitySystem
 
     /// <summary>
     /// The ship grid with the most tiles in the console's berth area, or null. Any tile counts, so a hull bigger than the
-    /// berth, or with its centre out of the cranes' reach, is still found.
+    /// berth, or with its centre out of the cranes' reach, is still found. With <paramref name="overhang"/> false, a ship
+    /// that lies in another berth and only hangs over this one's edge isn't.
     /// </summary>
-    public EntityUid? GetBerthedShip(EntityUid console, WGDrydockConsoleComponent comp)
+    public EntityUid? GetBerthedShip(EntityUid console, WGDrydockConsoleComponent comp, bool overhang = true)
     {
         if (!TryGetBerth(console, comp, out var berth))
             return null;
@@ -139,7 +143,7 @@ public sealed partial class WGDrydockSystem : EntitySystem
                 continue;
 
             var tiles = _map.GetTilesIntersecting(grid, grid.Comp, worldArea).Count();
-            if (tiles <= bestTiles)
+            if (tiles <= bestTiles || !overhang && OnlyOverhangs(console, berth, grid))
                 continue;
 
             best = grid;
@@ -147,6 +151,27 @@ public sealed partial class WGDrydockSystem : EntitySystem
         }
 
         return best;
+    }
+
+    /// <summary>Whether a ship is centred in another berth of the yard and reaches no further than the edge of this one.</summary>
+    private bool OnlyOverhangs(EntityUid console, WGDrydockBerth berth, Entity<MapGridComponent> ship)
+    {
+        var inner = berth.Area.Enlarged(-OverhangTiles);
+        if (inner.Width <= 0f || inner.Height <= 0f)
+            return false;
+
+        var (stationPos, stationRot) = _transform.GetWorldPositionRotation(Transform(berth.Grid));
+        if (_map.GetTilesIntersecting(ship, ship.Comp, new Box2Rotated(inner.Translated(stationPos), stationRot, stationPos)).Any())
+            return false;
+
+        var query = EntityQueryEnumerator<WGDrydockConsoleComponent, TransformComponent>();
+        while (query.MoveNext(out var other, out var comp, out var xform))
+        {
+            if (other != console && xform.GridUid == berth.Grid && CentredInBerth(other, comp, ship))
+                return true;
+        }
+
+        return false;
     }
 
     /// <summary>Whether any of a ship's tiles lie in the console's berth area, whatever other grids pass through it.</summary>

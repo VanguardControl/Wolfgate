@@ -72,4 +72,13 @@ public sealed class WGDrydockConsoleBoundUserInterface : BoundUserInterface
         else if (message is WGDrydockFitAllQuoteMessage all)
             _window?.ShowFitAllQuote(all.Quote);
     }
+
+    /// <summary>The console's own window is taken down without its close event when the viewer walks away.</summary>
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+            _window?.CloseFitAll();
+
+        base.Dispose(disposing);
+    }
 }

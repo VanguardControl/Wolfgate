@@ -49,6 +49,9 @@ public sealed class WGDrydockFitAllWindow : FancyWindow
     /// <summary>What the last price was asked for: the order, and the console's own prices then.</summary>
     private string? _asked;
 
+    /// <summary>The price of an order just sent. The next answer tells whether the price rose before it got there.</summary>
+    private int? _ordered;
+
     public WGDrydockFitAllWindow(Func<Dictionary<string, int>, Dictionary<string, int>, List<WGDrydockReadoutRow>> bill)
     {
         _bill = bill;
@@ -82,6 +85,7 @@ public sealed class WGDrydockFitAllWindow : FancyWindow
             _ship = state.Ship;
             _picks.Clear();
             _asked = null;
+            _ordered = null;
         }
 
         if (!SameLines(state.Upgrades))
@@ -99,11 +103,24 @@ public sealed class WGDrydockFitAllWindow : FancyWindow
         Refresh();
     }
 
-    /// <summary>Shows the drydock's answer, unless the picks have changed since it was asked.</summary>
+    /// <summary>
+    /// Shows the drydock's answer, unless the picks have changed since it was asked. After an order the window closes, or
+    /// stays with the new price if that rose in the meantime and the order was refused for it.
+    /// </summary>
     public void ShowQuote(WGDrydockFitAllQuote quote)
     {
         if (quote.Order != Order(0))
             return;
+
+        if (_ordered is { } ordered)
+        {
+            _ordered = null;
+            if (quote.Denial != null || quote.Price <= ordered)
+            {
+                Close();
+                return;
+            }
+        }
 
         _quote = quote;
         Refresh();
@@ -188,6 +205,7 @@ public sealed class WGDrydockFitAllWindow : FancyWindow
         {
             _asked = asked;
             _quote = null;
+            _ordered = null;
             if (any)
                 OnQuote?.Invoke(Order(0));
         }
@@ -251,8 +269,12 @@ public sealed class WGDrydockFitAllWindow : FancyWindow
         if (_quote is not { Denial: null } quote)
             return;
 
+        var order = Order(0);
+        _ordered = quote.Price;
+        _quote = null;
         OnOrder?.Invoke(Order(quote.Price));
-        Close();
+        OnQuote?.Invoke(order);
+        Refresh();
     }
 
     private static string Credits(int price)
