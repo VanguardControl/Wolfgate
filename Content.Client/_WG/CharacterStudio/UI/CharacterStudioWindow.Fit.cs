@@ -130,7 +130,7 @@ public sealed partial class CharacterStudioWindow
         if (_anchorBesideRow.Visible && anchor!.Beside[Facing] >= 0 && anchor.Beside[Facing] < body.Parts.Count)
             _anchorBeside.SelectId(anchor.Beside[Facing]);
 
-        var box = anchor?.Boxes[Facing] ?? default;
+        var box = BoxShown(standing, anchor);
         _anchorBoxed.Pressed = box.IsSet;
         _boxRows.Visible = advanced && box.IsSet;
         if (!_boxRows.Visible)
@@ -156,7 +156,17 @@ public sealed partial class CharacterStudioWindow
         });
     }
 
-    /// <summary>Puts the picked item in a box as large as what shows of it, where it is, or takes it out and leaves it there.</summary>
+    /// <summary>The box an item is in here: a frame's own, or the standing body's while the frame says nothing of it.</summary>
+    private BodyRigBox BoxShown(BodyRigAnchor? standing, BodyRigAnchor? anchor)
+    {
+        var own = anchor?.Boxes[Facing] ?? default;
+        return own.IsSet || own.IsNoBox ? own : standing?.Boxes[Facing] ?? default;
+    }
+
+    /// <summary>
+    /// Puts the picked item in a box as large as what shows of it, where it is, or takes it out and leaves it there. In a
+    /// frame, that undoes a box of the standing body too.
+    /// </summary>
     private void SetBoxed(bool on)
     {
         if (_doc.Body is not { } shown || !BodyRigFit.IsItem(_pickedAnchor.Slot))
@@ -168,7 +178,8 @@ public sealed partial class CharacterStudioWindow
         EditAnchor(_pickedAnchor, (body, anchor) =>
         {
             // What the standing body moves it by is added to what a frame does.
-            var other = PoseFrame == null ? Vector2i.Zero : new Vector2i(place.Move.X - anchor.X[Facing], place.Move.Y - anchor.Y[Facing]);
+            var standing = PoseFrame == null ? null : StandingAnchor(body, slot, part);
+            var other = new Vector2i(standing?.X[Facing] ?? 0, standing?.Y[Facing] ?? 0);
             if (on)
             {
                 var plain = place;
@@ -192,9 +203,8 @@ public sealed partial class CharacterStudioWindow
                 return;
             }
 
-            anchor.Boxes[Facing] = default;
-            if (PoseFrame == null)
-                (anchor.X[Facing], anchor.Y[Facing]) = (place.Move.X, place.Move.Y);
+            anchor.Boxes[Facing] = standing?.Boxes[Facing].IsSet == true ? BodyRigBox.NoBox : default;
+            (anchor.X[Facing], anchor.Y[Facing]) = place.Move - other;
         });
     }
 
@@ -202,7 +212,7 @@ public sealed partial class CharacterStudioWindow
     {
         EditAnchor(_pickedAnchor, (body, anchor) =>
         {
-            var box = edit(anchor.Boxes[Facing]);
+            var box = edit(BoxShown(StandingAnchor(body, _pickedAnchor.Slot, _pickedAnchor.Part), anchor));
             var left = Math.Clamp(box.Left, 0, body.Canvas - 1);
             var top = Math.Clamp(box.Top, 0, body.Canvas - 1);
             anchor.Boxes[Facing] = box with

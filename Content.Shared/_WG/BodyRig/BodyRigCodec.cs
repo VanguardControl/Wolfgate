@@ -82,8 +82,8 @@ public static class BodyRigCodec
     /// <summary>The bit of a facing's side that says it is flipped. Those below are the view.</summary>
     private const int FlipBit = 8;
 
-    /// <summary>The most anchors a frame can have: one for each slot, one for each kind of item, and each part's two.</summary>
-    private const int MaxFrameAnchors = 28 + BodyRigRules.MaxPartsCap * 2;
+    /// <summary>The most anchors a frame can have: one for each slot, one for each kind of item, and each part's four.</summary>
+    private const int MaxFrameAnchors = 28 + BodyRigRules.MaxPartsCap * 4;
 
     /// <summary>The size of an anchor as it is written.</summary>
     private const int AnchorBytes = 8 + BodyRigRules.Facings * 11;
@@ -93,6 +93,9 @@ public static class BodyRigCodec
 
     /// <summary>How a box's hold and stretch are written in one number, over 0 for no box.</summary>
     private const int StretchStep = 16;
+
+    /// <summary>What stands there for <see cref="BodyRigBox.NoBox"/>.</summary>
+    private const byte NoBoxMark = byte.MaxValue;
 
     /// <summary>How a part's cloth is: the side it is from, and the quarters it is turned.</summary>
     private const int ClothTurnShift = 4;
@@ -267,9 +270,13 @@ public static class BodyRigCodec
         {
             stream.WriteByte((byte) ((int) anchor.Orders[f] << OrderShift | anchor.Beside[f] + 1));
             var box = anchor.Boxes[f];
-            stream.WriteByte(box.IsSet ? (byte) (1 + (int) box.Hold + (int) box.Stretch * StretchStep) : (byte) 0);
             if (!box.IsSet)
+            {
+                stream.WriteByte(box.IsNoBox ? NoBoxMark : (byte) 0);
                 continue;
+            }
+
+            stream.WriteByte((byte) (1 + (int) box.Hold + (int) box.Stretch * StretchStep));
 
             stream.WriteByte((byte) box.Left);
             stream.WriteByte((byte) box.Top);
@@ -335,9 +342,14 @@ public static class BodyRigCodec
             var order = bytes[at++];
             anchor.Orders[f] = (BodyRigOrder) (order >> OrderShift);
             anchor.Beside[f] = (order & (1 << OrderShift) - 1) - 1;
-            var box = bytes[at++] - 1;
-            if (box < 0)
+            var mark = bytes[at++];
+            if (mark == NoBoxMark)
+                anchor.Boxes[f] = BodyRigBox.NoBox;
+
+            if (mark is 0 or NoBoxMark)
                 continue;
+
+            var box = mark - 1;
 
             anchor.Boxes[f] = new BodyRigBox(bytes[at++], bytes[at++], bytes[at++], bytes[at++],
                 (BodyRigHold) (box % StretchStep), (BodyRigStretch) (box / StretchStep));

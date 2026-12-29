@@ -58,7 +58,9 @@ public struct BodyRigPlace
         if (anchor.Orders[facing] != BodyRigOrder.None)
             (Order, Beside) = (anchor.Orders[facing], anchor.Beside[facing]);
 
-        if (anchor.Boxes[facing].IsSet)
+        if (anchor.Boxes[facing].IsNoBox)
+            Box = default;
+        else if (anchor.Boxes[facing].IsSet)
             Box = anchor.Boxes[facing];
     }
 

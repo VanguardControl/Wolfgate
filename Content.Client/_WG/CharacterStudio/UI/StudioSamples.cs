@@ -44,6 +44,7 @@ public sealed partial class StudioSamples
     };
 
     private const string Held = "Objects/Tools/crowbar.rsi";
+    private const string HeldWeapon = "Objects/Weapons/Guns/Rifles/ak.rsi";
 
     private readonly IResourceCache _res = IoCManager.Resolve<IResourceCache>();
     private readonly IClickMapManager _clickMap = IoCManager.Resolve<IClickMapManager>();
@@ -104,7 +105,10 @@ public sealed partial class StudioSamples
         switch (slot)
         {
             case BodyRigAnchorSlot.Hand:
-                (path, name) = (Held, part?.Side == BodyRigSide.Left ? "inhand-left" : "inhand-right");
+                (path, name) = (kind == BodyRigItemKind.Any ? Held : HeldWeapon, part?.Side == BodyRigSide.Left ? "inhand-left" : "inhand-right");
+                if (kind == BodyRigItemKind.WieldedWeapon)
+                    name = $"wielded-{name}";
+
                 break;
             case BodyRigAnchorSlot.Mount:
                 if (!_proto.TryIndex<WGGearMountPrototype>(part?.Mount ?? "", out var mount) || mount.SampleSprite is not { } sample)

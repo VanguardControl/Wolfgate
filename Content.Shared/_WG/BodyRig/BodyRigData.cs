@@ -445,7 +445,7 @@ public sealed class BodyRigAnchor
     public bool IsFitted => ShowsAny
                             || Kind != BodyRigItemKind.Any
                             || Array.Exists(Orders, order => order != BodyRigOrder.None)
-                            || Array.Exists(Boxes, box => box.IsSet);
+                            || Array.Exists(Boxes, box => box.IsSet || box.IsNoBox);
 
     /// <summary>Has the parts it names go by other numbers. What is beside one without a number is as if it never was.</summary>
     public void Renumber(Func<int, int> to)

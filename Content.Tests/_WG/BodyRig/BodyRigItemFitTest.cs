@@ -120,6 +120,69 @@ public sealed class BodyRigItemFitTest
         Assert.That(Shown(rig, BodyRigAnchorSlot.Back, small, Anchor(BodyRigAnchorSlot.Back, box), frame), Is.EqualTo((0f, 0f, 4f, 4f)), "The last box counts.");
     }
 
+    /// <summary>A frame can take an item out of the box the standing body has it in, and a later one put it in another.</summary>
+    [Test]
+    public void FramesTakeBoxesAway()
+    {
+        var rig = Body();
+        var item = Item(2, 3, 4, 4);
+        var box = new BodyRigBox(20, 30, 12, 12, BodyRigHold.TopLeft, BodyRigStretch.Fill);
+        var standing = Anchor(BodyRigAnchorSlot.Hand, box);
+        standing.X[0] = 2;
+        var says = Anchor(BodyRigAnchorSlot.Hand, BodyRigBox.NoBox);
+        says.Y[0] = 5;
+        Assert.Multiple(() =>
+        {
+            Assert.That(Shown(rig, BodyRigAnchorSlot.Hand, item, standing, new BodyRigAnchor()), Is.EqualTo((22f, 30f, 30f, 38f)), "Saying nothing keeps it.");
+            Assert.That(Shown(rig, BodyRigAnchorSlot.Hand, item, standing, says), Is.EqualTo((20f, 40f, 24f, 44f)), "It is where it is without a box, in its own size.");
+            Assert.That(Shown(rig, BodyRigAnchorSlot.Hand, item, standing, says, Anchor(BodyRigAnchorSlot.Hand, box)).Left, Is.EqualTo(22), "The last one decides.");
+            Assert.That(BodyRigBox.NoBox.IsSet, Is.False, "It isn't a box.");
+            Assert.That(BodyRigBox.NoBox.Moved(3, 3, 32).IsNoBox, Is.True, "It is the same on any canvas.");
+            Assert.That(BodyRigBox.NoBox.Mirrored(64).IsNoBox, Is.True, "And in a mirror.");
+        });
+
+        // It is stored in a frame, and means nothing on a standing body.
+        rig.Anchors.Add(Anchor(BodyRigAnchorSlot.Back, BodyRigBox.NoBox));
+        rig.Animations.Add(new BodyRigAnimation { Frames = { new BodyRigFrame { Anchors = { Anchor(BodyRigAnchorSlot.Back, BodyRigBox.NoBox) } } } });
+        Assert.That(BodyRigRules.Validate(rig, BodyRigRules.Limits.Default), Is.Null, "It is a good body.");
+        Assert.That(rig.Anchors[0].Boxes, Is.All.EqualTo(default(BodyRigBox)), "There is nothing to undo.");
+        Assert.That(rig.Animations[0].Frames[0].Anchors, Has.Count.EqualTo(1), "It does something.");
+        var bytes = BodyRigCodec.Encode(rig, false);
+        Assert.That(bytes[4], Is.EqualTo(13), "The version that holds it.");
+        var read = BodyRigCodec.Decode(bytes, BodyRigTestPixels.Read)!;
+        Assert.That(read.Animations[0].Frames[0].Anchors[0].Boxes, Is.All.EqualTo(BodyRigBox.NoBox), "It is read again.");
+        Assert.That(BodyRigCodec.Encode(read, false), Is.EqualTo(bytes), "Nothing is lost.");
+        rig.Animations.Clear();
+        Assert.That(BodyRigCodec.Encode(rig, false)[4], Is.LessThan(13), "Without the frame it is stored as before.");
+    }
+
+    /// <summary>Each hand tells long weapons and those held in both hands from the rest.</summary>
+    [Test]
+    public void HandsHaveKinds()
+    {
+        Assert.That(BodyRigFit.KindsOf(BodyRigAnchorSlot.Hand), Is.EqualTo(new[] { BodyRigItemKind.LongWeapon, BodyRigItemKind.WieldedWeapon }), "The kinds.");
+        Assert.That(BodyRigFit.KindsOf(BodyRigAnchorSlot.Back), Does.Not.Contain(BodyRigItemKind.WieldedWeapon), "Nothing on the back is held.");
+        var rig = Body();
+        rig.Parts[Tip].Kind = BodyRigKind.Hand;
+        rig.Parts[Tip].Side = BodyRigSide.Right;
+        foreach (var kind in new[] { BodyRigItemKind.Any, BodyRigItemKind.LongWeapon, BodyRigItemKind.WieldedWeapon })
+        {
+            rig.Anchors.Add(new BodyRigAnchor { Slot = BodyRigAnchorSlot.Hand, Part = Tip, Kind = kind, Turn = new[] { 30 * (int) kind, 0, 0, 0 } });
+        }
+
+        var frame = new BodyRigFrame();
+        frame.EnsureAnchor(BodyRigAnchorSlot.Hand, Tip, BodyRigItemKind.WieldedWeapon).Turn[0] = 5;
+        rig.Animations.Add(new BodyRigAnimation { Frames = { frame } });
+        Assert.That(BodyRigRules.Validate(rig, BodyRigRules.Limits.Default), Is.Null, "It is a good body.");
+        var read = BodyRigCodec.Decode(BodyRigCodec.Encode(rig, false), BodyRigTestPixels.Read)!;
+        Assert.That(read.AnchorFor(BodyRigAnchorSlot.Hand, Tip, BodyRigItemKind.WieldedWeapon)!.Turn[0], Is.EqualTo(30 * (int) BodyRigItemKind.WieldedWeapon), "It is read again.");
+        Assert.That(read.AnchorFor(BodyRigAnchorSlot.Hand, Tip, BodyRigItemKind.LongWeapon)!.Turn[0], Is.EqualTo(30 * (int) BodyRigItemKind.LongWeapon), "Another place for one hand.");
+        Assert.That(read.Animations[0].Frames[0].AnchorFor(BodyRigAnchorSlot.Hand, Tip, BodyRigItemKind.LongWeapon), Is.Null, "The frame is for the one kind.");
+        Assert.That(StudioBody.Anchor(read, BodyRigAnchorSlot.Hand, Tip, BodyRigItemKind.LongWeapon).Part, Is.EqualTo(Tip), "It is on its hand.");
+        rig.Anchors.Add(new BodyRigAnchor { Slot = BodyRigAnchorSlot.Back, Kind = BodyRigItemKind.WieldedWeapon });
+        Assert.That(BodyRigRules.Validate(rig, BodyRigRules.Limits.Default), Is.EqualTo("wg-body-rig-error-invalid"), "Only hands have it.");
+    }
+
     [Test]
     public void ItemsAreStretchedWithinLimits()
     {

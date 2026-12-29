@@ -8,6 +8,7 @@ using Content.Shared.DisplacementMap;
 using Content.Shared.Hands;
 using Content.Shared.Hands.Components;
 using Content.Shared.Inventory;
+using Content.Shared.Wieldable.Components;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 
@@ -213,7 +214,13 @@ public sealed partial class BodyRigSystem
 
         var sprite = new Entity<SpriteComponent?>(ev.User, spriteComp);
         var hand = _handVisuals.WgHolderOf(ev.User, ev.RevealedLayers);
-        var held = ItemOf(sprite, null, BodyRigAnchorSlot.Hand, ev.RevealedLayers);
+        var held = ItemOf(sprite, hand?.HeldEntity, BodyRigAnchorSlot.Hand, ev.RevealedLayers);
+        var kind = held?.Kind ?? BodyRigItemKind.Any;
+        if (hand is { HeldEntity: { } item } && HasComp<WieldableComponent>(item))
+            worn.Wielding[hand.Name] = (item, IsWielded(item));
+        else if (hand != null)
+            worn.Wielding.Remove(hand.Name);
+
         var masks = new HashSet<string>();
         foreach (var key in ev.RevealedLayers)
         {
@@ -235,9 +242,9 @@ public sealed partial class BodyRigSystem
             worn.Hidden.Remove(key);
 
             // The hand's own anchor, as another may be on its side; its side's while its part isn't known here.
-            if (hand == null || !TryHandAnchor(ev.User, worn.Variant.Rig, hand.Name, out var anchor))
+            if (hand == null || !TryHandAnchor(ev.User, worn.Variant.Rig, hand.Name, kind, out var anchor))
             {
-                anchor = HandAnchor(worn.Variant.Rig, side);
+                anchor = HandAnchor(worn.Variant.Rig, side, kind);
                 if (hand != null && worn.Unplaced.Add(hand.Name))
                     worn.UnplacedFrames = PartWait;
             }
@@ -273,7 +280,7 @@ public sealed partial class BodyRigSystem
 
         foreach (var hand in worn.Unplaced)
         {
-            if (!TryHandAnchor(uid, worn.Variant.Rig, hand, out _))
+            if (!TryHandAnchor(uid, worn.Variant.Rig, hand, BodyRigItemKind.Any, out _))
                 continue;
 
             worn.Unplaced.Clear();
@@ -283,7 +290,7 @@ public sealed partial class BodyRigSystem
     }
 
     /// <summary>The anchor of the part a hand is, if any. False while the part isn't known to be one of the body's.</summary>
-    private bool TryHandAnchor(EntityUid uid, BodyRigData rig, string hand, out BodyRigAnchor? anchor)
+    private bool TryHandAnchor(EntityUid uid, BodyRigData rig, string hand, BodyRigItemKind kind, out BodyRigAnchor? anchor)
     {
         anchor = null;
         if (_body.WgPartOf(uid, hand) is not { } limb
@@ -296,21 +303,21 @@ public sealed partial class BodyRigSystem
         }
 
         anchor = rig.Parts[place.Order] is { Kind: BodyRigKind.Hand, Side: not BodyRigSide.Middle }
-            ? AnchorOf(rig, BodyRigAnchorSlot.Hand, place.Order)
-            : rig.GetAnchor(BodyRigAnchorSlot.Hand, place.Order);
+            ? AnchorOf(rig, BodyRigAnchorSlot.Hand, place.Order, kind)
+            : rig.AnchorFor(BodyRigAnchorSlot.Hand, place.Order, kind);
         return true;
     }
 
     /// <summary>The anchor of the first holding part on a side that has one. A hand before it holds items where a human's does.</summary>
-    private static BodyRigAnchor? HandAnchor(BodyRigData rig, BodyRigSide side)
+    private static BodyRigAnchor? HandAnchor(BodyRigData rig, BodyRigSide side, BodyRigItemKind kind)
     {
         for (var i = 0; i < rig.Parts.Count; i++)
         {
             if (!BodyRigRules.Can(rig.Parts[i], BodyRigAbility.Holds) || rig.Parts[i].Side != side)
                 continue;
 
-            if (rig.GetAnchor(BodyRigAnchorSlot.Hand, i) != null || rig.Parts[i].Kind == BodyRigKind.Hand && side != BodyRigSide.Middle)
-                return AnchorOf(rig, BodyRigAnchorSlot.Hand, i);
+            if (rig.AnchorFor(BodyRigAnchorSlot.Hand, i, kind) != null || rig.Parts[i].Kind == BodyRigKind.Hand && side != BodyRigSide.Middle)
+                return AnchorOf(rig, BodyRigAnchorSlot.Hand, i, kind);
         }
 
         return null;

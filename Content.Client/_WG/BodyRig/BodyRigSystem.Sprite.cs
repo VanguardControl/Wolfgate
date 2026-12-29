@@ -106,6 +106,9 @@ public sealed partial class BodyRigSystem
 
         public int UnplacedFrames;
 
+        /// <summary>What hands hold that can be held in both, and whether it was when it was drawn.</summary>
+        public readonly Dictionary<string, (EntityUid Item, bool Wielded)> Wielding = new();
+
         /// <summary>Layers of wounds, each with the part it is on and whether it shows where that is drawn over clothing, or where it isn't.</summary>
         public readonly Dictionary<string, (int Part, bool Front)> Wounds = new();
 
@@ -426,6 +429,10 @@ public sealed partial class BodyRigSystem
         worn.Refitted.UnionWith(old.Refitted);
         worn.Unplaced.UnionWith(old.Unplaced);
         worn.UnplacedFrames = old.UnplacedFrames;
+        foreach (var (hand, held) in old.Wielding)
+        {
+            worn.Wielding.TryAdd(hand, held);
+        }
 
         worn.Masked.UnionWith(old.Masked);
         worn.Viewed.UnionWith(old.Viewed);
@@ -780,6 +787,7 @@ public sealed partial class BodyRigSystem
             UpdateWorn(uid, worn, false);
             UpdateLoops(uid, worn, frameTime);
             PlaceHeld(uid, worn);
+            FollowWielding(uid, worn);
         }
 
         // Those that wear no custom body are among these.

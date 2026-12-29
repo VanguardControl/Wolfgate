@@ -1022,7 +1022,8 @@ public static class BodyRigRules
             var box = anchor.Boxes[f];
             if (!box.IsSet)
             {
-                anchor.Boxes[f] = default;
+                // As with the order, only a frame has something to undo.
+                anchor.Boxes[f] = frame && box.IsNoBox ? box : default;
                 continue;
             }
 

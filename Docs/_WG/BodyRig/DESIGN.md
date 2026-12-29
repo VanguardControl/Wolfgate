@@ -270,7 +270,12 @@ Where the code differs from the plan below, and why:
   256 are kept for a body. What is worn between the item and the body shows through. An item with a shader of its own, or one
   that can be a weapon and would show less than a third of itself (`MinSeen`), is drawn over the body as before.
 - **Kinds of items** come from what an item already is: its components, its `Scarf` tag and the folder its worn art is in. An
-  anchor for a kind takes the place of the slot's own for those items, in the body and in a frame.
+  anchor for a kind takes the place of the slot's own for those items, in the body and in a frame. In a hand, a weapon of
+  size Large or more is a `LongWeapon`, and any weapon held in both hands (`WieldableComponent.Wielded`) a `WieldedWeapon`.
+  The art of a weapon may change before it counts as held in both hands, or not at all, so the client looks whether that
+  changed and then draws what is held anew.
+- **A frame can say there is no box** (`BodyRigBox.NoBox`), as `BodyRigOrder.Top` undoes an order. It means nothing on a
+  standing body, and isn't stored there.
 - **Cloth from another side.** A displacement map only moves pixels within one picture, and the pictures of a garment's sides
   lie apart in its atlas as its RSI happens to have them. So where a part takes its cloth from another side
   (`BodyRigPart.ClothFrom`), the garment is painted on the body's canvas (`BodyRigFabric.Paint`) once for each frame it is

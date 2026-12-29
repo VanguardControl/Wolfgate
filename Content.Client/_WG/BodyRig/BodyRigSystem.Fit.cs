@@ -8,6 +8,7 @@ using Content.Shared.Storage;
 using Content.Shared.Tag;
 using Content.Shared.Weapons.Melee;
 using Content.Shared.Weapons.Ranged.Components;
+using Content.Shared.Wieldable.Components;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Client.Utility;
@@ -35,7 +36,7 @@ public sealed partial class BodyRigSystem
 
     private const int MaxCovers = 64;
 
-    /// <summary>The size from which a weapon in suit storage is a long one.</summary>
+    /// <summary>The size from which a weapon in suit storage or in a hand is a long one.</summary>
     private static readonly ProtoId<ItemSizePrototype> LongSize = "Large";
 
     private static readonly ProtoId<TagPrototype> ScarfTag = "Scarf";
@@ -116,9 +117,41 @@ public sealed partial class BodyRigSystem
 
         // Many bags can be swung too.
         var weapon = !HasComp<StorageComponent>(item) && (HasComp<GunComponent>(item) || HasComp<MeleeWeaponComponent>(item));
+        if (weapon && slot == BodyRigAnchorSlot.Hand && IsWielded(item))
+            return BodyRigItemKind.WieldedWeapon;
+
         var isLong = slot == BodyRigAnchorSlot.Back
                      || TryComp<ItemComponent>(item, out var size) && _items.GetItemSizeWeight(size.Size) >= _items.GetItemSizeWeight(LongSize);
         return weapon && isLong ? BodyRigItemKind.LongWeapon : BodyRigItemKind.Any;
+    }
+
+    private bool IsWielded(EntityUid item)
+    {
+        return TryComp<WieldableComponent>(item, out var wieldable) && wieldable.Wielded;
+    }
+
+    /// <summary>
+    /// Draws what is held anew once an item was taken in both hands or let go with one. Its art may have changed before
+    /// it counts as that, or not at all.
+    /// </summary>
+    private void FollowWielding(EntityUid uid, Worn worn)
+    {
+        var changed = false;
+        foreach (var (hand, (item, wielded)) in worn.Wielding)
+        {
+            if (!HasComp<WieldableComponent>(item))
+            {
+                worn.Wielding.Remove(hand);
+            }
+            else if (IsWielded(item) != wielded)
+            {
+                worn.Wielding[hand] = (item, !wielded);
+                changed = true;
+            }
+        }
+
+        if (changed)
+            _handVisuals.WgRefreshHands(uid);
     }
 
     /// <summary>What shows of an item from a side, all its layers together.</summary>

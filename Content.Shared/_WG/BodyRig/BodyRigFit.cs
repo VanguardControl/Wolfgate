@@ -16,11 +16,14 @@ public enum BodyRigItemKind : byte
     /// <summary>Gas tanks and jetpacks.</summary>
     Tank,
 
-    /// <summary>A gun or a melee weapon worn whole.</summary>
+    /// <summary>A gun or a melee weapon worn whole, or a large one held in one hand.</summary>
     LongWeapon,
 
     Cloak,
     Scarf,
+
+    /// <summary>A gun or a melee weapon held in both hands, which is drawn another way than in one.</summary>
+    WieldedWeapon,
 }
 
 /// <summary>Where an item is drawn among a body's parts.</summary>
@@ -69,11 +72,20 @@ public enum BodyRigStretch : byte
     Fill,
 }
 
-/// <summary>Where on a body's canvas an item goes by what shows of it; one without a width is none.</summary>
+/// <summary>
+/// Where on a body's canvas an item goes by what shows of it. One without a width is none: nothing said, or as the
+/// standing body has it.
+/// </summary>
 [Serializable, NetSerializable]
 public record struct BodyRigBox(int Left, int Top, int Width, int Height, BodyRigHold Hold = BodyRigHold.Middle, BodyRigStretch Stretch = BodyRigStretch.None)
 {
+    /// <summary>In a frame, no box whatever the standing body has.</summary>
+    public static BodyRigBox NoBox => new(0, 0, -1, 0);
+
     public bool IsSet => Width > 0;
+
+    /// <summary>Whether it is <see cref="NoBox"/>.</summary>
+    public bool IsNoBox => this == NoBox;
 
     /// <summary>The box on another canvas, or cut to it; none when nothing is left.</summary>
     public BodyRigBox Moved(int dx, int dy, int canvas)
@@ -131,6 +143,7 @@ public static class BodyRigFit
             BodyRigAnchorSlot.Back => BackKinds,
             BodyRigAnchorSlot.SuitStorage => StorageKinds,
             BodyRigAnchorSlot.Neck => NeckKinds,
+            BodyRigAnchorSlot.Hand => HandKinds,
             _ => Array.Empty<BodyRigItemKind>(),
         };
     }
@@ -143,6 +156,8 @@ public static class BodyRigFit
     private static readonly BodyRigItemKind[] StorageKinds = { BodyRigItemKind.Tank, BodyRigItemKind.LongWeapon };
 
     private static readonly BodyRigItemKind[] NeckKinds = { BodyRigItemKind.Cloak, BodyRigItemKind.Scarf };
+
+    private static readonly BodyRigItemKind[] HandKinds = { BodyRigItemKind.LongWeapon, BodyRigItemKind.WieldedWeapon };
 
     /// <summary>
     /// Whether what sits in a slot is an item with art of its own, which can go in a box, under parts and be seen from

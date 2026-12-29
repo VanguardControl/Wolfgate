@@ -1790,6 +1790,36 @@ public sealed class CharacterStudioTest : InteractionTest
         var draft = StudioDraft.Decode(StudioDraft.Of(Doc, "Fitter").Encode());
         Assert.That(draft?.Body?.GetAnchor(BodyRigAnchorSlot.Back, -1, BodyRigItemKind.Satchel)?.Orders[0], Is.EqualTo(BodyRigOrder.Under), "A draft keeps it.");
 
+        // A pose can take the item out of the box it stands in, where it stays, and its own box starts from that one.
+        await Client.WaitPost(() => _window.PickPose(-1));
+        await Call("SetBoxed", true);
+        await Client.WaitPost(() => _window.PickPose(0));
+        BodyRigAnchor Posed() => Doc.Body!.Frames(BodyRigTrigger.Pose)![0].GetAnchor(BodyRigAnchorSlot.Back, -1, BodyRigItemKind.Satchel)!;
+        Assert.That(Control<CheckBox>("_anchorBoxed").Pressed, Is.True, "It is in the standing body's box.");
+        pin = await PinNow();
+        await Call("SetBoxed", false);
+        Assert.That(Posed().Boxes[0].IsNoBox, Is.True, "The pose has no box.");
+        Assert.That(Control<CheckBox>("_anchorBoxed").Pressed, Is.False, "It shows.");
+        Assert.That((await PinNow() - pin).Length(), Is.LessThan(1.1f), "It is where it was.");
+        await Call("SetBoxed", true);
+        Assert.That(Posed().Boxes[0].IsSet, Is.True, "It has a box of its own.");
+        Assert.That((await PinNow() - pin).Length(), Is.LessThan(1.1f), "It is still there.");
+
+        // Hands tell weapons by how they are held.
+        var hand = Doc.Body!.Parts.FindIndex(part => part.Kind == BodyRigKind.Hand);
+        await Client.WaitPost(() => _window.PickPose(-1));
+        await Call("PickAnchor", (BodyRigAnchorSlot.Hand, hand));
+        Assert.That(Control<OptionButton>("_anchorKindPick").ItemCount, Is.EqualTo(3), "All, and two kinds.");
+        await Client.WaitPost(() => _window.PickKind(BodyRigItemKind.WieldedWeapon));
+        await Call("SetBoxed", true);
+        Assert.That(Doc.Body!.GetAnchor(BodyRigAnchorSlot.Hand, hand, BodyRigItemKind.WieldedWeapon)?.Boxes[0].IsSet, Is.True, "Its box is as large as the weapon shown.");
+        await RunTicks(5);
+        await Click("_anchorReset");
+        Assert.That(Doc.Body!.Anchors.Select(anchor => (anchor.Slot, anchor.Kind)), Is.EqualTo(new[] { (BodyRigAnchorSlot.Back, BodyRigItemKind.Satchel) }), "It goes like all held items.");
+        await Call("PickAnchor", (BodyRigAnchorSlot.Back, -1));
+        await Client.WaitPost(() => _window.PickKind(BodyRigItemKind.Satchel));
+        await RunTicks(5);
+
         // Back with the others.
         await Client.WaitPost(() => _window.PickPose(-1));
         Assert.That(Control<Button>("_anchorReset").Visible, Is.True, "A kind can be let go.");

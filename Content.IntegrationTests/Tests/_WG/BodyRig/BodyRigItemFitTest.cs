@@ -135,6 +135,37 @@ public sealed class BodyRigItemFitTest
         });
     }
 
+    /// <summary>In a pose that says so an item is out of the box it stands in, and back in it after.</summary>
+    [Test]
+    public async Task PosesTakeBoxesAway()
+    {
+        await Dress("ClothingBackpack", "back", rig =>
+        {
+            var anchor = new BodyRigAnchor { Slot = BodyRigAnchorSlot.Back };
+            anchor.Boxes[East] = new BodyRigBox(0, 0, 8, 8, BodyRigHold.TopLeft);
+            rig.Anchors.Add(anchor);
+            var frame = new BodyRigFrame();
+            frame.EnsureAnchor(BodyRigAnchorSlot.Back).Boxes[East] = BodyRigBox.NoBox;
+            rig.Animations.Add(new BodyRigAnimation { Trigger = BodyRigTrigger.Pose, Name = "Out", Frames = { frame } });
+        });
+        var bodies = _pair.Client.System<ClientBodyRigSystem>();
+        var boxed = Vector2.Zero;
+        await _pair.Client.WaitAssertion(() =>
+        {
+            boxed = Layer("back-0").Offset;
+            Assert.That(boxed, Is.Not.EqualTo(Vector2.Zero), "It is in its box.");
+            bodies.ShowFrames(_doll, BodyRigTrigger.Pose, 0);
+        });
+        await _pair.RunTicksSync(10);
+        await _pair.Client.WaitAssertion(() =>
+        {
+            Assert.That(Layer("back-0").Offset, Is.EqualTo(Vector2.Zero), "In the pose it is where a human has it.");
+            bodies.Stand(_doll);
+        });
+        await _pair.RunTicksSync(10);
+        await _pair.Client.WaitAssertion(() => Assert.That(Layer("back-0").Offset, Is.EqualTo(boxed), "It is in its box again."));
+    }
+
     /// <summary>A bag that goes under a part has a mask beside it, which changes with the pose and goes when the bag does.</summary>
     [Test]
     public async Task ItemsGoUnderParts()
