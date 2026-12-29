@@ -33,11 +33,10 @@
   name: loadout-group-wg-job-card
   loadouts:
   - WGAsfLoadoutCardWatchOfficer
-  - WGAsfLoadoutCardDiplomat
   - WGAsfLoadoutCardMedic
   - WGAsfLoadoutCardHandler
   fallbacks:
-  - WGAsfLoadoutCardDiplomat
+  - WGAsfLoadoutCardWatchOfficer
 
 - type: wgJobCard
   id: WGAsfWatchOfficer
@@ -94,63 +93,13 @@
     id: WGAsfWatchOfficerIDCard
 
 - type: wgJobCard
-  id: WGAsfDiplomat
-  role: WGAsfConcord
-  loadout: WGAsfLoadoutCardDiplomat
-  title: wg-asf-job-diplomat
-  icon: JobIconWGAsfDiplomat
-  gear: WGAsfDiplomatCardGear
-
-- type: startingGear
-  id: WGAsfDiplomatCardGear
-  storage:
-    back:
-    - BoxFolderClipboard
-    - WGCamera
-
-- type: loadout
-  id: WGAsfLoadoutCardDiplomat
-  dummyEntity: WGAsfDiplomatIDCard
-  previewEntity: WGAsfDiplomatIDCard
-  equipment:
-    id: WGAsfDiplomatPDA
-
-- type: jobIcon
-  parent: JobIcon
-  id: JobIconWGAsfDiplomat
-  icon:
-    sprite: /Textures/_WG/Asf/Interface/job_icons.rsi
-    state: Diplomat
-  jobName: wg-asf-job-diplomat
-  allowSelection: false
-
-- type: entity
-  parent: IDCardStandard
-  id: WGAsfDiplomatIDCard
-  components:
-  - type: Sprite
-    sprite: _WG/Asf/Objects/Misc/id_cards.rsi
-    layers:
-    - state: asfbase
-    - state: idasfdiplomat
-  - type: PresetIdCard
-    job: WGAsfConcord
-  - type: WGJobCard
-    card: WGAsfDiplomat
-
-- type: entity
-  parent: WGAsfPDAConcordBase
-  id: WGAsfDiplomatPDA
-  components:
-  - type: Pda
-    id: WGAsfDiplomatIDCard
-
-- type: wgJobCard
   id: WGAsfMedic
   role: WGAsfConcord
   loadout: WGAsfLoadoutCardMedic
   title: wg-asf-job-medic
   icon: JobIconWGAsfMedic
+  access:
+  - WGAsfHangar
   gear: WGAsfMedicCardGear
 
 - type: startingGear
@@ -277,7 +226,6 @@
   - WGAsfLoadoutCardSurveyor
   - WGAsfLoadoutCardFieldResearcher
   - WGAsfLoadoutCardPilot
-  - WGAsfLoadoutCardRecovery
   fallbacks:
   - WGAsfLoadoutCardFieldResearcher
 
@@ -295,6 +243,8 @@
     back:
     - MineralScanner
     - HandheldGPSBasic
+    - Crowbar
+    - FlashlightLantern
 
 - type: loadout
   id: WGAsfLoadoutCardSurveyor
@@ -406,59 +356,6 @@
   components:
   - type: Pda
     id: WGAsfPilotIDCard
-
-- type: wgJobCard
-  id: WGAsfRecovery
-  role: WGAsfFieldResearcher
-  loadout: WGAsfLoadoutCardRecovery
-  title: wg-asf-job-recovery
-  icon: JobIconWGAsfRecovery
-  gear: WGAsfRecoveryCardGear
-
-- type: startingGear
-  id: WGAsfRecoveryCardGear
-  storage:
-    back:
-    - Crowbar
-    - FlashlightLantern
-    - HandheldGPSBasic
-
-- type: loadout
-  id: WGAsfLoadoutCardRecovery
-  dummyEntity: WGAsfRecoveryIDCard
-  previewEntity: WGAsfRecoveryIDCard
-  equipment:
-    id: WGAsfRecoveryPDA
-
-- type: jobIcon
-  parent: JobIcon
-  id: JobIconWGAsfRecovery
-  icon:
-    sprite: /Textures/_WG/Asf/Interface/job_icons.rsi
-    state: Recovery
-  jobName: wg-asf-job-recovery
-  allowSelection: false
-
-- type: entity
-  parent: IDCardStandard
-  id: WGAsfRecoveryIDCard
-  components:
-  - type: Sprite
-    sprite: _WG/Asf/Objects/Misc/id_cards.rsi
-    layers:
-    - state: asfbase
-    - state: idasfrecovery
-  - type: PresetIdCard
-    job: WGAsfFieldResearcher
-  - type: WGJobCard
-    card: WGAsfRecovery
-
-- type: entity
-  parent: WGAsfPDAPathfindersBase
-  id: WGAsfRecoveryPDA
-  components:
-  - type: Pda
-    id: WGAsfRecoveryIDCard
 
 - type: entity
   abstract: true
@@ -654,6 +551,7 @@
   loadout: WGAsfLoadoutCardColonist
   title: wg-asf-job-colonist
   icon: JobIconWGAsfColonist
+  paid: false
 
 - type: loadout
   id: WGAsfLoadoutCardColonist
@@ -783,8 +681,10 @@
   id: WGAsfRescueCardGear
   storage:
     back:
-    - HandheldHealthAnalyzer
-    - MedkitFilled
+    - JawsOfLife
+    - FireExtinguisher
+    - InflatableWallStack
+    - InflatableDoorStack
 
 - type: loadout
   id: WGAsfLoadoutCardRescue

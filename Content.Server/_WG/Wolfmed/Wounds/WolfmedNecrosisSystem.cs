@@ -422,6 +422,13 @@ public sealed partial class WolfmedNecrosisSystem : EntitySystem
         necrosis.DetachedAt = _timing.CurTime;
     }
 
+    /// <summary>Something living carried a detached limb, so its time off the body doesn't count.</summary>
+    public void KeptAlive(EntityUid part)
+    {
+        if (TryComp(part, out WolfmedNecrosisComponent? necrosis))
+            necrosis.DetachedAt = null;
+    }
+
     /// <summary>
     /// Winds a severed limb's clocks back by this much, never past the moment it came off. What an Esper's Keep does,
     /// once for each stretch of time it lasts.

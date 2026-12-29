@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Original Long Watch artwork for Wolfgate, Dot (AI assisted). Pixel source in the ASF Atelier art pack.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "icon"
+    },
+    {
+      "name": "active",
+      "delays": [
+        [
+          0.34,
+          0.1,
+          0.08,
+          0.12,
+          0.09,
+          0.1,
+          0.22,
+          0.62
+        ]
+      ]
+    },
+    {
+      "name": "inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "equipped-NECK",
+      "directions": 4,
+      "delays": [
+        [
+          0.48,
+          0.1,
+          0.08,
+          0.13,
+          0.09,
+          0.12,
+          0.4,
+          1.1
+        ],
+        [
+          0.48,
+          0.1,
+          0.08,
+          0.13,
+          0.09,
+          0.12,
+          0.4,
+          1.1
+        ],
+        [
+          0.48,
+          0.1,
+          0.08,
+          0.13,
+          0.09,
+          0.12,
+          0.4,
+          1.1
+        ],
+        [
+          0.48,
+          0.1,
+          0.08,
+          0.13,
+          0.09,
+          0.12,
+          0.4,
+          1.1
+        ]
+      ]
+    },
+    {
+      "name": "away-equipped-NECK",
+      "directions": 4
+    }
+  ]
+}

@@ -74,7 +74,8 @@ for the hex tiles and Astra's "The sensitive floor" (field notes).
   three the floor then writes STILL in Silence code. The console's switch makes no difference to them, and the console
   counts them.
 - **Perhaps** lights nothing until there are two of her. Then both do.
-- **Marks for mappers** (decals): `WGEsperLabTape`, `Scuffs`, `Paws`, `Tally`, `MugRing`, `GoldSeam`, and `CutN`, `CutS`,
+- **Marks for mappers** (decals, in the ASF module's `Lab/architecture.yml` but for the gold):
+  `WGEsperLabTape`, `Scuffs`, `Paws`, `Tally`, `MugRing`, `GoldSeam`, and `CutN`, `CutS`,
   `CutE`, `CutW` for ceramic cut to fit over an older deck: put them on the older tile, on the side the ceramic is on. In a
   corner use one of `CutNE`, `CutNW`, `CutSE`, `CutSW`, not two of the others. Use the tile `WGEsperLabOldDeck` under them: it
   is dirty steel with its seams where the lab's are, and stock steel sits a pixel off.
@@ -569,8 +570,8 @@ At level 6 there is nothing left to be tried for. `wg_psion make <you> 3` and th
 ## Credits
 
 - Astra (OpenAI Codex) for Kiki: chamber, scanning chair, balance, fork, mantle, band, room kit, terminal, puck,
-  strip light (`Resources/Textures/_WG/Psionics/Equipment`, `Lab/instruments.rsi`, `Lab/Tiles`, `Lab/Walls`,
-  `Lab/Windows`). CC-BY-SA-3.0, credited in each `meta.json`.
+  strip light (`Resources/Textures/_WG/Psionics/Equipment`, `Lab/instruments.rsi`, and the ASF module's
+  `Resources/Textures/_WG/Asf/Lab`). CC-BY-SA-3.0, credited in each `meta.json`.
 - Astra (OpenAI Codex) for Kiki, 2026-12-21: Esper wetsuits R2 with their zip code, the ASF cloaks, the Manifest
   forms with their pilot code, and the Lantern Anchor and seal art to Kiki's design. CC-BY-SA-3.0 proposed.
 - Dot (Astra, OpenAI Codex), 2026-12-24: the six edges in Sense, a cast mark for each discipline and Null's floor buttons.

@@ -36,4 +36,8 @@ public sealed partial class WGJobCardPrototype : IPrototype
     /// <summary>Tools of the job, handed out after the role's starting gear.</summary>
     [DataField]
     public ProtoId<StartingGearPrototype>? Gear;
+
+    /// <summary>Whether it draws the role's salary. False for an off-duty card.</summary>
+    [DataField]
+    public bool Paid = true;
 }

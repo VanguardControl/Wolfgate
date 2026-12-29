@@ -262,10 +262,15 @@
   id: WGAsfLatticePendant
   components:
   - type: Sprite
-    sprite: Clothing/Neck/Misc/dinkystar.rsi
-    color: "#7fd0ff"
+    sprite: _WG/Asf/Clothing/Neck/lantern_pendant.rsi
+    layers:
+    - state: icon
+    - state: icon-unshaded
+      shader: unshaded
   - type: Clothing
-    sprite: Clothing/Neck/Misc/dinkystar.rsi
+    sprite: _WG/Asf/Clothing/Neck/lantern_pendant.rsi
+  - type: WGGlowPartnerLayers
+    suffix: -unshaded
   - type: PointLight
     radius: 0.8
     energy: 0.5

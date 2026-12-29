@@ -102,16 +102,6 @@ The faces were rendered from the supplied Lantern-Watch.html study. The case, bl
 - [`Resources/Fonts/_WG/AsfWatch/Plex.ttf`](../../../Resources/Fonts/_WG/AsfWatch/Plex.ttf)
 - [`Resources/Fonts/_WG/AsfWatch/PlexBold.ttf`](../../../Resources/Fonts/_WG/AsfWatch/PlexBold.ttf)
 
-### Fonts
-
-- [`Resources/Fonts/_WG/AsfWatch/Barlow.ttf`](../../../Resources/Fonts/_WG/AsfWatch/Barlow.ttf)
-- [`Resources/Fonts/_WG/AsfWatch/Caveat.ttf`](../../../Resources/Fonts/_WG/AsfWatch/Caveat.ttf)
-- [`Resources/Fonts/_WG/AsfWatch/CaveatBold.ttf`](../../../Resources/Fonts/_WG/AsfWatch/CaveatBold.ttf)
-- [`Resources/Fonts/_WG/AsfWatch/Mono.ttf`](../../../Resources/Fonts/_WG/AsfWatch/Mono.ttf)
-- [`Resources/Fonts/_WG/AsfWatch/OFL.txt`](../../../Resources/Fonts/_WG/AsfWatch/OFL.txt)
-- [`Resources/Fonts/_WG/AsfWatch/Plex.ttf`](../../../Resources/Fonts/_WG/AsfWatch/Plex.ttf)
-- [`Resources/Fonts/_WG/AsfWatch/PlexBold.ttf`](../../../Resources/Fonts/_WG/AsfWatch/PlexBold.ttf)
-
 ### Tools
 
 - [`Tools/_WG/AsfWatch/practice.ps1`](../../../Tools/_WG/AsfWatch/practice.ps1)

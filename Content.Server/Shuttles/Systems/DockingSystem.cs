@@ -28,6 +28,7 @@ namespace Content.Server.Shuttles.Systems
         [Dependency] private SharedJointSystem _jointSystem = default!;
         [Dependency] private SharedPopupSystem _popup = default!;
         [Dependency] private SharedTransformSystem _transform = default!;
+        [Dependency] private Content.Server._WG.Cleanup.WGHullSweepSystem _wgHullSweep = default!; // WOLFGATE(Cleanup)
 
         private const string DockingJoint = "docking";
 
@@ -452,7 +453,8 @@ namespace Content.Server.Shuttles.Systems
             if (WgDockLockRefusesUndock(uid, dock, args.Actor)) // WOLFGATE(DockLock): a locked port won't undock from its own helm
                 return;
 
-            if (!CanUndock(dock))
+            if (!CanUndock(dock)
+                || WgPreventPilotHolds(uid, dock)) // WOLFGATE(Shuttles): a ship nobody may pilot won't undock from its own helm
             {
                 _popup.PopupCursor(Loc.GetString("shuttle-console-undock-fail"));
                 return;
@@ -519,6 +521,7 @@ namespace Content.Server.Shuttles.Systems
             }
 
             Dock((ourDock.Value, ourDockComp), (targetDock.Value, targetDockComp));
+            _wgHullSweep.MarkDocked(shuttleUid, otherShuttleUid); // WOLFGATE(Cleanup): the hull sweep leaves alone what a player docked to
         }
 
         public bool CanUndock(Entity<DockingComponent?> dock)
@@ -588,7 +591,8 @@ namespace Content.Server.Shuttles.Systems
                 if (WgClampHolds(uid, dock)) // WOLFGATE(Encounters): a raider's docking clamps hold the ship until released at its helm.
                     continue;
 
-                if (!CanUndock(dock))
+                if (!CanUndock(dock)
+                    || WgPreventPilotHolds(uid, dock)) // WOLFGATE(Shuttles): a ship nobody may pilot won't undock from its own helm
                 {
                     continue;
                 }

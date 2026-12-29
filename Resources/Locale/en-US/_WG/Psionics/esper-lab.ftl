@@ -45,20 +45,6 @@ ent-WGEsperMantle = handler mantle
 ent-WGEsperTempleBand = temple band
     .desc = Ceramic contacts at each temple. Take your pick of colours.
 
-ent-WGEsperLabWall = padded bulkhead
-    .desc = Ceramic padding over a solid wall.
-
-ent-WGEsperLabWallObservation = smoked panel wall
-    .desc = A dark panel. Good luck seeing through it.
-
-ent-WGEsperLabWindow = observation window
-    .desc = Smoked glass set into the padding.
-
-tiles-wg-esper-lab-ceramic = ceramic lab floor
-tiles-wg-esper-lab-service = lab service grate
-tiles-wg-esper-lab-sensitive = sensor lab floor
-tiles-wg-esper-lab-threshold = lab threshold stripe
-
 wg-esper-fork-reading = A clear note. The room reads { $band }.
 wg-esper-fork-reading-interference = The note falls flat. Interference · { $level }. Room noise · { $band }.
 wg-esper-fork-last = Last reading · { $band }.

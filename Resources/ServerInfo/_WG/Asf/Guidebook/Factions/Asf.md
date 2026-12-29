@@ -23,12 +23,12 @@
   ## Roles
 
   - [color=#A66BE0]Envoy[/color]: runs Lantern Post and speaks for the Federation.
-  - [color=#A66BE0]Concord[/color]: keeps the post on good terms with everyone, itself included. Watch Officer, Diplomat, Medic or Handler.
-  - [color=#A66BE0]Pathfinders[/color]: take ships out and bring back what they find. Surveyor, Field Researcher, Pilot or Recovery.
-  - [color=#A66BE0]Stewards[/color]: keep the post running and call it home. Engineer, Quartermaster, Cook or Colonist.
-  - [color=#A66BE0]Wardens[/color]: keep ASF members safe, and may or may not hold a rank within the Navy. Warden, Escort or Rescue.
+  - [color=#A66BE0]Concord[/color]: looks after people, crew and visitors alike. Watch Officer, Medic or Handler.
+  - [color=#A66BE0]Pathfinders[/color]: take ships out and bring back what they find. Surveyor, Field Researcher or Pilot.
+  - [color=#A66BE0]Stewards[/color]: keep the post running and call it home. Engineer, Quartermaster or Cook, or Colonist if you are off duty. Colonists aren't paid.
+  - [color=#A66BE0]Wardens[/color]: keep ASF members safe, and may or may not hold a rank within the Navy. Warden, Escort or Rescue. Medics treat the wounded; Rescue deals with fires, breaches and jammed doors so that they can.
 
-  A role is where you stand; your job is the ID card you pick first in the role's loadout. The card carries your title, brings the tools of the job, and may open a door or two that the role doesn't.
+  A role is where you stand; your job is the ID card you pick first in the role's loadout. The card carries your title, brings the tools of the job, and may open a door or two that the role doesn't. Anyone in a role may do any of its duties, whatever their card.
 
   All ASF crew answer to the Envoy, and the Envoy to the Federation council.
 

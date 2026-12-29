@@ -54,6 +54,7 @@ public sealed partial class WGLatticeSystem
         var personal = new WGFeltDriftEvent(felt);
         RaiseLocalEvent(mob, ref personal);
         felt = personal.Felt * Company(mob, aboard);
+        felt *= _effects.CalmShare(mob);
         felt = Math.Clamp(felt, 0f, profile.DriftMax);
 
         var head = EnsureComp<WGDriftComponent>(mob);
@@ -84,7 +85,7 @@ public sealed partial class WGLatticeSystem
                 || !_transform.InRange(at, Transform(other).Coordinates, CompanyRange))
                 continue;
 
-            steady++;
+            steady += Math.Max(1, CompOrNull<WGDriftSteadierComponent>(other)?.Worth ?? 1);
         }
 
         return steady == 0 ? AloneScale : 1f - Math.Min(CompanyMax, steady * CompanyShare);

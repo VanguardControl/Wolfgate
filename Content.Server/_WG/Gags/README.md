@@ -20,7 +20,8 @@ item is the newest of its prototype that the wearer carries, or that lies at the
 
 Glow parts drawn as their own states use `WGGlowPartnerLayers`: in hand and worn, each layer whose state has a
 `<state>-glow-c1` partner in its RSI (the suffix is configurable) gets that partner drawn above it, unshaded, before the
-colours tint it. The item's own sprite lists its partners itself. The Moyo's laminar cartel blade is the first user.
+colours tint it. A worn state drawn for a species keeps the species last: `<state>-glow-vox`. The item's own sprite
+lists its partners itself. The Moyo's laminar cartel blade is the first user.
 
 A suit that attaches pieces (`ToggleableClothing`: a hardsuit's helmet, a cloak's hood) passes its colours on to
 them with `WGGagsParts`, which maps each of a piece's colours to a suit colour. A piece colour follows its suit colour

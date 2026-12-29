@@ -25,6 +25,11 @@ namespace Content.Client.Input
             common.AddFunction(Content.Shared._WG.Psionics.Wheel.WGPsionicWheelKeys.WGEsperTwo); // WOLFGATE(Psionics): opens the psionic wheel
             common.AddFunction(Content.Shared._WG.Psionics.Wheel.WGPsionicWheelKeys.WGEsperThree); // WOLFGATE(Psionics): opens the psionic wheel
             common.AddFunction(Content.Shared._WG.Psionics.Wheel.WGPsionicWheelKeys.WGEsperFour); // WOLFGATE(Psionics): opens the psionic wheel
+            // WOLFGATE(ShipBody) START: keys for whoever is a ship
+            common.AddFunction(Content.Shared._WG.ShipBody.WGShipBodyKeys.WGShipBodyWheel);
+            common.AddFunction(Content.Shared._WG.ShipBody.WGShipBodyKeys.WGShipBodyNod);
+            common.AddFunction(Content.Shared._WG.ShipBody.WGShipBodyKeys.WGShipBodyShake);
+            // WOLFGATE END
             common.AddFunction(Content.Shared._WG.ChatTabs.WGChatTabsKeys.WGToggleChatCollapse); // WOLFGATE(ChatTabs): collapses the chat window, unbound
             common.AddFunction(ContentKeyFunctions.FocusWhisperChat);
             common.AddFunction(ContentKeyFunctions.FocusRadio);
@@ -49,6 +54,10 @@ namespace Content.Client.Input
             common.AddFunction(ContentKeyFunctions.RotateStoredItem);
             common.AddFunction(ContentKeyFunctions.SaveItemLocation);
             common.AddFunction(ContentKeyFunctions.Point);
+            // WOLFGATE(VerbHotkeys) START: keys that each run a verb the player names, unbound
+            foreach (var key in Content.Shared._WG.VerbHotkeys.WGVerbHotkeyKeys.Slots)
+                common.AddFunction(key);
+            // WOLFGATE END
             common.AddFunction(ContentKeyFunctions.ToggleStanding); // WD EDIT
             common.AddFunction(ContentKeyFunctions.ToggleFocus); // Mono
             common.AddFunction(ContentKeyFunctions.ZoomOut);

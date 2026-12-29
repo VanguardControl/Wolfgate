@@ -32,9 +32,6 @@
       "name": "WatchOfficer"
     },
     {
-      "name": "Diplomat"
-    },
-    {
       "name": "Medic"
     },
     {
@@ -45,9 +42,6 @@
     },
     {
       "name": "Pilot"
-    },
-    {
-      "name": "Recovery"
     },
     {
       "name": "Engineer"

@@ -1,0 +1,235 @@
+# The Long Watch: ASF clothing by Claude and Dot for Kiki. Sold at the drobe and offered in the loadouts.
+
+- type: entity
+  parent: ClothingOuterCoatLab
+  id: WGAsfClothingOuterLunaDusk
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/LongWatch/luna_dusk.rsi
+  - type: Clothing
+    sprite: _WG/Asf/LongWatch/luna_dusk.rsi
+  - type: WGGlowPartnerLayers
+    suffix: -stars
+
+- type: entity
+  parent: [ClothingOuterStorageFoldableBaseOpened, WGAsfClothingOuterLunaDusk]
+  id: WGAsfClothingOuterLunaDuskOpened
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/LongWatch/luna_dusk.rsi
+
+- type: entity
+  parent: ClothingOuterCoatLab
+  id: WGAsfClothingOuterLunaDawn
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/LongWatch/luna_dawn.rsi
+  - type: Clothing
+    sprite: _WG/Asf/LongWatch/luna_dawn.rsi
+  - type: WGGlowPartnerLayers
+    suffix: -stars
+
+- type: entity
+  parent: [ClothingOuterStorageFoldableBaseOpened, WGAsfClothingOuterLunaDawn]
+  id: WGAsfClothingOuterLunaDawnOpened
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/LongWatch/luna_dawn.rsi
+
+- type: entity
+  parent: ClothingOuterCoatLab
+  id: WGAsfClothingOuterLunaTide
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/LongWatch/luna_tide.rsi
+  - type: Clothing
+    sprite: _WG/Asf/LongWatch/luna_tide.rsi
+  - type: WGGlowPartnerLayers
+    suffix: -stars
+
+- type: entity
+  parent: [ClothingOuterStorageFoldableBaseOpened, WGAsfClothingOuterLunaTide]
+  id: WGAsfClothingOuterLunaTideOpened
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/LongWatch/luna_tide.rsi
+
+- type: entity
+  parent: WGAsfClothingOuterGreatcoat
+  id: WGAsfClothingOuterCoatFirstLight
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/LongWatch/envoy_coat.rsi
+  - type: Clothing
+    sprite: _WG/Asf/LongWatch/envoy_coat.rsi
+  - type: WGGlowPartnerLayers
+    suffix: -stars
+
+- type: entity
+  parent: ClothingUniformBase
+  id: WGAsfClothingUniformWatchWatch
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/LongWatch/uniform_watch.rsi
+  - type: Clothing
+    sprite: _WG/Asf/LongWatch/uniform_watch.rsi
+
+- type: entity
+  parent: ClothingUniformSkirtBase
+  id: WGAsfClothingUniformDressWatch
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/LongWatch/dress_watch.rsi
+  - type: Clothing
+    sprite: _WG/Asf/LongWatch/dress_watch.rsi
+
+- type: entity
+  parent: ClothingUniformBase
+  id: WGAsfClothingUniformWatchScience
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/LongWatch/uniform_science.rsi
+  - type: Clothing
+    sprite: _WG/Asf/LongWatch/uniform_science.rsi
+
+- type: entity
+  parent: ClothingUniformSkirtBase
+  id: WGAsfClothingUniformDressScience
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/LongWatch/dress_science.rsi
+  - type: Clothing
+    sprite: _WG/Asf/LongWatch/dress_science.rsi
+
+- type: entity
+  parent: ClothingUniformBase
+  id: WGAsfClothingUniformWatchRelief
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/LongWatch/uniform_relief.rsi
+  - type: Clothing
+    sprite: _WG/Asf/LongWatch/uniform_relief.rsi
+
+- type: entity
+  parent: ClothingUniformSkirtBase
+  id: WGAsfClothingUniformDressRelief
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/LongWatch/dress_relief.rsi
+  - type: Clothing
+    sprite: _WG/Asf/LongWatch/dress_relief.rsi
+
+- type: entity
+  parent: ClothingUniformBase
+  id: WGAsfClothingUniformWatchCrew
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/LongWatch/uniform_crew.rsi
+  - type: Clothing
+    sprite: _WG/Asf/LongWatch/uniform_crew.rsi
+
+- type: entity
+  parent: ClothingUniformSkirtBase
+  id: WGAsfClothingUniformDressCrew
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/LongWatch/dress_crew.rsi
+  - type: Clothing
+    sprite: _WG/Asf/LongWatch/dress_crew.rsi
+
+- type: entity
+  parent: ClothingOuterWinterCoat
+  id: WGAsfClothingOuterParkaLongWalk
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/LongWatch/parka.rsi
+  - type: Clothing
+    sprite: _WG/Asf/LongWatch/parka.rsi
+
+- type: entity
+  parent: ClothingOuterArmorBPVestLight
+  id: WGAsfClothingOuterGuardLantern
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/LongWatch/guard_plate.rsi
+  - type: Clothing
+    sprite: _WG/Asf/LongWatch/guard_plate.rsi
+
+- type: entity
+  parent: ClothingHeadBase
+  id: WGAsfClothingHeadCapWatch
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/LongWatch/cap.rsi
+  - type: Clothing
+    sprite: _WG/Asf/LongWatch/cap.rsi
+
+- type: entity
+  parent: ClothingHandsButcherable
+  id: WGAsfClothingHandsGlovesWatch
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/LongWatch/gloves.rsi
+  - type: Clothing
+    sprite: _WG/Asf/LongWatch/gloves.rsi
+
+- type: entity
+  parent: ClothingShoesBaseButcherable
+  id: WGAsfClothingShoesBootsWatch
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/LongWatch/boots.rsi
+  - type: Clothing
+    sprite: _WG/Asf/LongWatch/boots.rsi
+
+- type: entity
+  parent: ClothingBeltStorageBase
+  id: WGAsfClothingBeltWatch
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/LongWatch/belt.rsi
+  - type: Clothing
+    sprite: _WG/Asf/LongWatch/belt.rsi
+
+- type: entity
+  parent: ClothingNeckBase
+  id: WGAsfClothingNeckScarfLongestNight
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/LongWatch/scarf.rsi
+  - type: Clothing
+    sprite: _WG/Asf/LongWatch/scarf.rsi
+
+- type: entity
+  parent: WGAsfClothingOuterEVA
+  id: WGAsfClothingOuterLamplighter
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/LongWatch/lamplighter_suit.rsi
+  - type: Clothing
+    sprite: _WG/Asf/LongWatch/lamplighter_suit.rsi
+
+- type: entity
+  parent: WGAsfClothingHeadEVA
+  id: WGAsfClothingHeadLamplighter
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/LongWatch/lamplighter_helmet.rsi
+  - type: Clothing
+    sprite: _WG/Asf/LongWatch/lamplighter_helmet.rsi
+
+- type: entity
+  parent: ClothingBackpack
+  id: WGAsfClothingBackpackLantern
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/LongWatch/lantern_pack.rsi
+  - type: Clothing
+    sprite: _WG/Asf/LongWatch/lantern_pack.rsi
+  - type: WGGlowPartnerLayers
+    suffix: -glow
+  - type: WGClothingFrontLayer
+  - type: PointLight
+    radius: 2.5
+    energy: 0.8
+    color: "#FFC877"

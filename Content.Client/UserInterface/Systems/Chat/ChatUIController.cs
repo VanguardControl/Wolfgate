@@ -190,6 +190,7 @@ public sealed partial class ChatUIController : UIController
         _sawmill = Logger.GetSawmill("chat");
         _sawmill.Level = LogLevel.Info;
         _admin.AdminStatusUpdated += UpdateChannelPermissions;
+        _manager.PermissionsUpdated += UpdateChannelPermissions; // WOLFGATE(RaceSkrell): a mind joined or left in play opens or closes its chat channel
         _player.LocalPlayerAttached += OnAttachedChanged;
         _player.LocalPlayerDetached += OnAttachedChanged;
         _state.OnStateChanged += StateChanged;
@@ -692,7 +693,7 @@ public sealed partial class ChatUIController : UIController
 
         foreach (var (ent, bubs) in _activeSpeechBubbles)
         {
-            if (EntityManager.Deleted(ent))
+            if (EntityManager.Deleted(ent) || EntityManager.System<Content.Client._WG.GhostHide.WGGhostHideSystem>().Hides(ent)) // WOLFGATE(GhostHide): the player hid them since they spoke
             {
                 SetBubbles(bubs, false);
                 continue;
@@ -966,6 +967,9 @@ public sealed partial class ChatUIController : UIController
         WgApplyFilters(msg);
         // WOLFGATE END
         WgOnHighlights(msg, wgBeforeHighlights); // WOLFGATE(Notifications): sound and window flash on a highlight
+        WgAddMuteLink(msg); // WOLFGATE(ChatTabs): a mute button after an automated speaker's line
+
+        WgTakePortrait(msg); // WOLFGATE(ChatPortraits): asks for the speaker's headshot
 
         // Log all incoming chat to repopulate when filter is un-toggled
         if (!msg.HideChat)

@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Content.Client._WG.Loadouts;
+using Content.Server._WG.StationRoles;
 using Content.Server.CrewManifest;
 using Content.Server.Station.Systems;
 using Content.Server.StationRecords;
@@ -34,12 +35,13 @@ public sealed class WGJobCardTest
 {
     private static readonly ProtoId<WGJobCardPrototype> Handler = "WGAsfHandler";
     private static readonly ProtoId<WGJobCardPrototype> Envoy = "WGAsfEnvoy";
+    private static readonly ProtoId<WGJobCardPrototype> Colonist = "WGAsfColonist";
 
     /// <summary>Role, then the card a character saved before the cards existed gets.</summary>
     private static readonly (string Role, string Card)[] Defaults =
     [
         ("WGAsfEnvoy", "WGAsfEnvoy"),
-        ("WGAsfConcord", "WGAsfDiplomat"),
+        ("WGAsfConcord", "WGAsfWatchOfficer"),
         ("WGAsfEnforcer", "WGAsfWarden"),
         ("WGAsfFieldResearcher", "WGAsfFieldResearcher"),
         ("WGAsfColonist", "WGAsfColonist"),
@@ -255,6 +257,31 @@ public sealed class WGJobCardTest
 
             entities.DeleteEntity(id);
             entities.DeleteEntity(station);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>An off-duty card draws no salary where the role's other cards do.</summary>
+    [Test]
+    public async Task OffDutyCardIsUnpaid()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var proto = server.ProtoMan;
+        var salaries = server.System<WGStationSalarySystem>();
+
+        await server.WaitAssertion(() =>
+        {
+            var station = server.EntMan.Spawn();
+            foreach (var card in proto.EnumeratePrototypes<WGJobCardPrototype>())
+            {
+                var salary = salaries.SalaryFor(card.Role, station, WithCard(card, proto));
+                Assert.That(salary?.ID, card.Paid ? Is.EqualTo(card.Role.Id) : Is.Null, card.ID);
+            }
+
+            Assert.That(proto.Index(Colonist).Paid, Is.False);
+            server.EntMan.DeleteEntity(station);
         });
 
         await pair.CleanReturnAsync();

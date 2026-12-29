@@ -57,7 +57,7 @@ spin-up, regen and fracture. `WGEnergyShieldSystem` decides what the field stops
 `WGEnergyShieldWearerComponent` marker it puts on the body, ahead of Wolfmed's damage routing; a partly stopped hit
 is cancelled and re-applied at its reduced size. Other systems can change what a field stops, or what it costs,
 through `WGEnergyShieldBlockAttemptEvent`. A marked line in `SharedPersonalShieldSystem` keeps Mono's block-everything
-handler off these emitters. ASF's Aegis builtin shield and the TSFMC M92-X tacsuit's follow the same rules (300 charge,
+handler off these emitters. The ASF Aegis hardsuit's (and its retired modsuit's) and the TSFMC M92-X tacsuit's follow the same rules (300 charge,
 12 regen, a quarter kept through an EMP). Viper Group's MEDUSA mk.VI keeps its orange projector a step
 below them (250 charge, 10 regen, nothing kept through an EMP, 10% slower while on). `WGEnergyShieldTest`
 covers it.

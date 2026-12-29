@@ -18,6 +18,13 @@ PURPLE = (0x7B, 0x52, 0xB8, 255)
 WHITE = (255, 255, 255, 255)
 PAPER = (0xF2, 0xEE, 0xFB, 255)
 
+# What the other letters in a glyph draw, on icon and card alike: Rescue's fire axe has a red head, a steel edge and a
+# pale handle.
+COLOURS = {
+    "t": (0xBC, 0xC4, 0xD0, 255), "u": (0x93, 0x9D, 0xAF, 255),
+    "r": (0xE0, 0x3A, 0x3A, 255), "s": (0xB0, 0x24, 0x3A, 255), "o": (0xC9, 0xBF, 0xE0, 255),
+}
+
 # State: (6x6 job icon, 5x6 ID card symbol). Roles have no card of their own.
 GLYPHS = {
     # Roles
@@ -26,20 +33,18 @@ GLYPHS = {
     "Stewards": ("..##..|.####.|######|.#..#.|.#..#.|.####.", None),
     # Concord
     "WatchOfficer": (".####.|#....#|#.##.#|#.##.#|#....#|.####.", ".###.|#...#|#.#.#|#.#.#|#...#|.###."),
-    "Diplomat": ("######|#.##.#|######|.####.|.##...|.#....", "#####|#.#.#|#####|.###.|.##..|.#..."),
     "Medic": ("..##..|..##..|######|######|..##..|..##..", "..#..|..#..|#####|#####|..#..|..#.."),
     "Handler": ("#....#|#....#|######|######|#....#|#....#", "#...#|#...#|#####|#####|#...#|#...#"),
     # Pathfinders
     "Surveyor": ("..##..|.#..#.|#.##.#|#.##.#|.#..#.|..##..", "..#..|.#.#.|#.#.#|#.#.#|.#.#.|..#.."),
     "Pilot": ("#....#|##..##|######|######|.####.|..##..", "#...#|##.##|#####|#####|.###.|..#.."),
-    "Recovery": ("##..##|##..##|......|##..##|######|.####.", "##.##|##.##|.....|##.##|#####|.###."),
     # Stewards
     "Engineer": ("#..#..|#..#..|.###..|..###.|...###|....##", "#.#..|#.#..|.##..|..##.|...##|....#"),
     "Quartermaster": ("######|#.##.#|#.##.#|#....#|#....#|######", "#####|#.#.#|#.#.#|#...#|#...#|#####"),
     "Cook": (".####.|######|######|.####.|.#..#.|.####.", ".###.|#####|#####|.###.|.#.#.|.###."),
     # Wardens
     "Escort": ("..##..|.####.|##..##|..##..|.####.|##..##", "..#..|.###.|##.##|..#..|.###.|##.##"),
-    "Rescue": ("######|##..##|#....#|##..##|.####.|..##..", "#####|##.##|#...#|##.##|.###.|..#.."),
+    "Rescue": ("...o..|trrorr|ursos.|...o..|...o..|...o..", "..o..|trorr|usos.|..o..|..o..|..o.."),
 }
 
 
@@ -49,7 +54,7 @@ def icon(glyph):
         image.putpixel(corner, (0, 0, 0, 0))
     for y, row in enumerate(glyph.split("|")):
         for x, cell in enumerate(row):
-            image.putpixel((x + 1, y + 1), WHITE if cell == "#" else PURPLE)
+            image.putpixel((x + 1, y + 1), COLOURS.get(cell, WHITE if cell == "#" else PURPLE))
     return image
 
 
@@ -58,7 +63,7 @@ def card(glyph):
     image = Image.open(CARDS / "idasfcolonist.png").convert("RGBA")
     for y, row in enumerate(glyph.split("|")):
         for x, cell in enumerate(row):
-            image.putpixel((x + 10, y + 11), PAPER if cell == "#" else PURPLE)
+            image.putpixel((x + 10, y + 11), COLOURS.get(cell, PAPER if cell == "#" else PURPLE))
     return image
 
 

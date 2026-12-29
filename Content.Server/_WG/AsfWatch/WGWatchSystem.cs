@@ -4,6 +4,7 @@ using Content.Server.Power.Components;
 using Content.Server.Station.Systems;
 using Content.Shared._Mono.Company;
 using Content.Shared._WG.AsfWatch;
+using Content.Shared._WG.RoundSetup;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Eui;
 using Content.Shared.GameTicking;
@@ -61,8 +62,7 @@ public sealed partial class WGWatchSystem : EntitySystem
         });
     }
 
-    private static bool Eligible(string? job) => job is "WGAsfEnvoy" or "WGAsfConcord" or "WGAsfFieldResearcher"
-        or "WGAsfColonist" or "WGAsfEnforcer";
+    internal static bool Eligible(string? job) => job != null && WGFactionCrewPolicy.AsfJobs.Contains(job);
 
     private void Spawned(PlayerSpawnCompleteEvent ev)
     {

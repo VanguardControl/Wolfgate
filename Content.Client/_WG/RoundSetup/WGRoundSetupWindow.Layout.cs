@@ -1,6 +1,7 @@
 using System.Linq;
 using Content.Client._WG.FactionLock;
 using Content.Shared._WG.RoundSetup;
+using Content.Shared._WG.ShipAi;
 using Content.Shared.Roles;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
@@ -252,7 +253,7 @@ public sealed partial class WGRoundSetupWindow
         crewName.ToolTip = Text("crew-title-help");
         _body.AddChild(DescriptionEditor(_newDescription, value => _newDescription = value));
         BuildCreateCompany(state);
-        foreach (var scenario in new[] { WGRoundScenario.Ship, WGRoundScenario.Crashlanded, WGRoundScenario.FactionShip, WGRoundScenario.Doomed })
+        foreach (var scenario in new[] { WGRoundScenario.Ship, WGRoundScenario.Crashlanded, WGRoundScenario.FactionShip })
         {
             var card = Column(8);
             var title = PlainDescription(ScenarioName(scenario));
@@ -272,12 +273,10 @@ public sealed partial class WGRoundSetupWindow
                     card.AddChild(Description("faction-no-company"));
             }
             var unavailable = scenario == WGRoundScenario.Crashlanded && !state.CrashlandedAvailable ||
-                scenario == WGRoundScenario.Doomed && !state.DoomedAvailable ||
                 scenario == WGRoundScenario.FactionShip && !state.Factions.Contains(_newFaction);
             var unavailableReason = scenario switch
             {
                 WGRoundScenario.FactionShip => "faction-unavailable",
-                WGRoundScenario.Doomed => "doomed-unavailable",
                 _ => "crash-unavailable",
             };
             // A faction lock names itself instead of the general eligibility reason.
@@ -363,7 +362,8 @@ public sealed partial class WGRoundSetupWindow
                 if (host && WGRoundSetupPolicy.IsShip(lobby.Scenario) && member is { Spawned: false })
                 {
                     _body.SeparationOverride = 6;
-                    _pageScroll.VScrollEnabled = false;
+                    // What a ship's AI can't do takes a few lines, which don't always fit a small window.
+                    _pageScroll.VScrollEnabled = member.Job == WGShipAiRules.Job;
                     if (!lobby.Started)
                         BuildScenarioSelector(state, lobby);
                     BuildCrewCompanyRow(lobby, state);
@@ -402,9 +402,6 @@ public sealed partial class WGRoundSetupWindow
         selector.AddItem(ScenarioName(WGRoundScenario.Crashlanded), (int) WGRoundScenario.Crashlanded);
         if (!state.CrashlandedAvailable)
             selector.DisableItem(1, Text("crash-unavailable"));
-        selector.AddItem(ScenarioName(WGRoundScenario.Doomed), (int) WGRoundScenario.Doomed);
-        if (!state.DoomedAvailable)
-            selector.DisableItem(2, Text("doomed-unavailable"));
         foreach (var faction in WGFactionCrewPolicy.All)
         {
             selector.AddItem(Text("faction-start", ("faction", Text("faction-" + faction.ToString().ToLowerInvariant()))), 10 + (int) faction);

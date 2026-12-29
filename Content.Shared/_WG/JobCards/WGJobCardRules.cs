@@ -40,6 +40,12 @@ public static class WGJobCardRules
         return null;
     }
 
+    /// <summary>Whether the character draws the role's salary: not with an off-duty card picked.</summary>
+    public static bool IsPaid(HumanoidCharacterProfile profile, string? jobId, IPrototypeManager protoManager)
+    {
+        return Picked(profile, jobId, protoManager)?.Paid ?? true;
+    }
+
     /// <summary>The picked card's title, or null where it only repeats the role's name.</summary>
     public static string? PickedTitle(HumanoidCharacterProfile profile, string? jobId, IPrototypeManager protoManager)
     {

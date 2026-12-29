@@ -2,7 +2,8 @@
 
 Astra's R6 tiles, relit: light falls from above, so nothing is lit from one side. A plate has one bright pixel along its
 near edge, and a groove is dark with its near lip catching the light. The sensor floor's grooves lie exactly under the
-masks in Floor/response.rsi, so the light sits in them. Run from the repository root.
+masks in Floor/response.rsi, so the light sits in them. The tiles and marks are part of the ASF's room kit; the cells and
+the gold are the living floor's. Run from the repository root.
 """
 
 import json
@@ -13,6 +14,7 @@ from pathlib import Path
 from PIL import Image
 
 LAB = Path("Resources/Textures/_WG/Psionics/Lab")
+KIT = Path("Resources/Textures/_WG/Asf/Lab")
 CREDIT = "Original Esper lab art for Kiki and Wolfgate, made with Claude (2026)."
 
 # Ceramic
@@ -362,8 +364,7 @@ def old_deck():
     return im
 
 
-def rsi(name, states):
-    folder = LAB / name
+def rsi(folder, states):
     folder.mkdir(parents=True, exist_ok=True)
     for state, im in states.items():
         im.save(folder / f"{state}.png")
@@ -373,13 +374,14 @@ def rsi(name, states):
 
 
 def main():
-    tiles = LAB / "Tiles"
+    tiles = KIT / "Tiles"
     for name, draw in (("ceramic", ceramic), ("service", service), ("sensitive", sensor), ("threshold", threshold)):
         strip(draw).save(tiles / f"{name}.png")
     old_deck().save(tiles / "old_deck.png")
-    rsi("Floor/cell.rsi", {"burnt": burnt(), "mended": mended(False), "mended-light": mended(True)})
-    rsi("Floor/marks.rsi", {
-        "tape": tape_cross(), "scuffs": scuffs(), "paws": paws(), "tally": tally(), "mug": mug_ring(), "gold": goldline(),
+    rsi(LAB / "Floor/cell.rsi", {"burnt": burnt(), "mended": mended(False), "mended-light": mended(True)})
+    rsi(LAB / "Floor/marks.rsi", {"gold": goldline()})
+    rsi(KIT / "Floor/marks.rsi", {
+        "tape": tape_cross(), "scuffs": scuffs(), "paws": paws(), "tally": tally(), "mug": mug_ring(),
         **{f"cut_{sides}": cut(sides) for sides in ("n", "s", "e", "w", "ne", "nw", "se", "sw")},
     })
 

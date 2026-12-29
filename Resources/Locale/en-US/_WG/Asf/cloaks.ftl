@@ -1,4 +1,4 @@
-wg-asf-cloak-hood-toggle = Raise or lower hood
+wg-asf-cloak-hood-toggle = Raise or Lower Hood
 
 ent-WGAsfClothingNeckCloakLantern = ASF Lantern relief cloak
     .desc = The ASF helps. Above the clasp, a single star shines in a dark visor. The same mark is stitched between two wings on the back.

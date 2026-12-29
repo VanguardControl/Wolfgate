@@ -5,7 +5,8 @@ had before the conversion falls out of it and takes back their mind, so they can
 Anything the fleshbeast wore, held or kept in its flesh pocket falls to the floor. The husk then collapses: its organs
 are deleted and it bursts, so a body that can be turned again and again (a willing crewmate, an NPC corpse) can't farm
 a harvestable corpse each time. The dropped body is purged of both kinds of Letoferol so it doesn't turn
-again; it keeps the damage it had when it turned. Fleshbeasts that were never a body die and leave a corpse as before.
+again; it keeps the damage it had when it turned. A fleshbeast that lost its head first gives the mind back from the severed
+brain. Fleshbeasts that were never a body die and leave a corpse as before.
 
 The dropped body can't be turned again for 3 minutes (`turnCooldown` on `DropOriginalBodyOnDeath`), so other
 fleshbeasts can't claw a downed chimera straight back to life. The player is told the delay in chat when they drop, and
@@ -34,7 +35,9 @@ with a default mind a key letter counts only before a space, so `+run` and `+loo
 
 Additions to Monolith's Chimera flesh faction. Flesh trees grow pustules that can be harvested and thrown or planted
 on Chimera biomass; a pustule bursts into flesh ticks that leap onto, latch to and feed on nearby mobs. Chimera get a
-plant-pustule action.
+plant-pustule action. A latched tick comes off by hand after 1.5 seconds (`pullOffDelay` on `WGFleshTick`), pulled by the
+host or anyone beside them: click it with an empty hand, or alt-click it with any hand free, which also works in combat
+mode.
 
 Entry points: `WGFleshPustuleSystem` (bursting and planting), `WGFleshPustuleTreeSystem` (harvest from trees) and
 `WGFleshTickSystem` (tick behaviour). Prototypes are in `Resources/Prototypes/_WG/Chimera`.
@@ -63,6 +66,7 @@ Entry points: `WGFleshPustuleSystem` (bursting and planting), `WGFleshPustuleTre
 
 - [`Content.Shared/_WG/Chimera/FleshPustuleActionEvent.cs`](../../../Content.Shared/_WG/Chimera/FleshPustuleActionEvent.cs)
 - [`Content.Shared/_WG/Chimera/FleshTreeVisuals.cs`](../../../Content.Shared/_WG/Chimera/FleshTreeVisuals.cs)
+- [`Content.Shared/_WG/Chimera/WGFleshTickPullOffDoAfterEvent.cs`](../../../Content.Shared/_WG/Chimera/WGFleshTickPullOffDoAfterEvent.cs)
 
 ### Integration tests
 

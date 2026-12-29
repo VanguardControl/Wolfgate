@@ -8,46 +8,7 @@
   },
   "states": [
     {
-      "name": "tape"
-    },
-    {
-      "name": "scuffs"
-    },
-    {
-      "name": "paws"
-    },
-    {
-      "name": "tally"
-    },
-    {
-      "name": "mug"
-    },
-    {
       "name": "gold"
-    },
-    {
-      "name": "cut_n"
-    },
-    {
-      "name": "cut_s"
-    },
-    {
-      "name": "cut_e"
-    },
-    {
-      "name": "cut_w"
-    },
-    {
-      "name": "cut_ne"
-    },
-    {
-      "name": "cut_nw"
-    },
-    {
-      "name": "cut_se"
-    },
-    {
-      "name": "cut_sw"
     }
   ]
 }

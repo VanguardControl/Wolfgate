@@ -123,7 +123,8 @@ public sealed partial class WolfmedReagentWoundMendSystem : EntitySystem
         {
             if (budget <= FixedPoint2.Zero)
                 break;
-            if (!TryComp(part, out DamageableComponent? damageable))
+            // A part with no damage has none its wounds don't account for.
+            if (!TryComp(part, out DamageableComponent? damageable) || damageable.TotalDamage <= FixedPoint2.Zero)
                 continue;
 
             var excess = new DamageSpecifier();

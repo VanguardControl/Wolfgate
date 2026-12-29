@@ -1,7 +1,9 @@
 using Content.Server._WG.BodyRig;
 using Content.Server._WG.EmoteVoices;
 using Content.Server._WG.Genitals;
+using Content.Server._WG.InnateOrgans;
 using Content.Server._WG.Psionics.Persistence;
+using Content.Server._WG.RaceSlime;
 using Content.Server._WG.Voice;
 using Content.Shared._WG.Genitals.Components;
 using Content.Shared._WG.Voice;
@@ -15,6 +17,7 @@ public sealed partial class WGCloneTemplateSystem : EntitySystem
     [Dependency] private BodyRigSystem _bodyRig = default!;
     [Dependency] private EmoteVoiceSystem _emoteVoice = default!;
     [Dependency] private GenitalOrganSystem _genitals = default!;
+    [Dependency] private InnateOrganSystem _innateOrgans = default!;
     [Dependency] private WGPsionicPathwaysSystem _pathways = default!;
 
     /// <summary>Reads the template off a body being scanned.</summary>
@@ -23,7 +26,10 @@ public sealed partial class WGCloneTemplateSystem : EntitySystem
         var template = new WGCloneTemplate
         {
             EmoteVoices = _emoteVoice.GetVoices(body),
+            EmotePitch = _emoteVoice.GetPitch(body),
             Body = _bodyRig.BodyOf(body),
+            InnateOrgans = _innateOrgans.GetPicks(body),
+            OwnHeight = CompOrNull<WGReshapeComponent>(body)?.OwnHeight,
             Psionics = _pathways.Remember(body),
         };
 
@@ -49,13 +55,15 @@ public sealed partial class WGCloneTemplateSystem : EntitySystem
     public void ApplyBody(EntityUid clone, WGCloneTemplate template)
     {
         _bodyRig.FitStored(clone, template.Body);
+        if (TryComp<WGReshapeComponent>(clone, out var reshape))
+            reshape.OwnHeight = template.OwnHeight;
     }
 
     /// <summary>Applies a template to a clone whose appearance is already set.</summary>
     public void Apply(EntityUid clone, WGCloneTemplate template)
     {
         if (template.EmoteVoices != null)
-            _emoteVoice.SetVoices(clone, template.EmoteVoices);
+            _emoteVoice.SetVoices(clone, template.EmoteVoices, template.EmotePitch);
 
         if (template.HasSpeech && TryComp<SpeechComponent>(clone, out var speech))
             speech.SpeechSounds = template.SpeechSounds;
@@ -69,6 +77,9 @@ public sealed partial class WGCloneTemplateSystem : EntitySystem
 
         if (template.HasGenitals)
             _genitals.ApplyCloneTemplate(clone, template.Genitals);
+
+        if (template.InnateOrgans != null)
+            _innateOrgans.SetPicks(clone, template.InnateOrgans);
 
         _pathways.Await(clone, template.Psionics, true);
     }

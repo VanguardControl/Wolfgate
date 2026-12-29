@@ -272,6 +272,11 @@ namespace Content.Client.Options.UI.Tabs
             AddButton(ContentKeyFunctions.RotateObjectClockwise);
             AddButton(ContentKeyFunctions.RotateObjectCounterclockwise);
             AddButton(ContentKeyFunctions.FlipObject);
+            // WOLFGATE(VerbHotkeys) START: keys that each run a verb the player names
+            foreach (var key in Content.Shared._WG.VerbHotkeys.WGVerbHotkeyKeys.Slots)
+                AddButton(key);
+            WgAddVerbHotkeyNames();
+            // WOLFGATE END
 
             AddHeader("ui-options-header-ui");
             AddButton(ContentKeyFunctions.FocusChat);
@@ -285,6 +290,11 @@ namespace Content.Client.Options.UI.Tabs
             AddButton(Content.Shared._WG.Psionics.Wheel.WGPsionicWheelKeys.WGEsperTwo); // WOLFGATE(Psionics): opens the psionic wheel
             AddButton(Content.Shared._WG.Psionics.Wheel.WGPsionicWheelKeys.WGEsperThree); // WOLFGATE(Psionics): opens the psionic wheel
             AddButton(Content.Shared._WG.Psionics.Wheel.WGPsionicWheelKeys.WGEsperFour); // WOLFGATE(Psionics): opens the psionic wheel
+            // WOLFGATE(ShipBody) START: keys for whoever is a ship
+            AddButton(Content.Shared._WG.ShipBody.WGShipBodyKeys.WGShipBodyWheel);
+            AddButton(Content.Shared._WG.ShipBody.WGShipBodyKeys.WGShipBodyNod);
+            AddButton(Content.Shared._WG.ShipBody.WGShipBodyKeys.WGShipBodyShake);
+            // WOLFGATE END
             AddButton(Content.Shared._WG.ChatTabs.WGChatTabsKeys.WGToggleChatCollapse); // WOLFGATE(ChatTabs): collapses the chat window
             AddButton(ContentKeyFunctions.FocusWhisperChat);
             AddButton(ContentKeyFunctions.FocusRadio);

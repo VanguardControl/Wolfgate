@@ -8,6 +8,7 @@ using Content.Server.Preferences.Managers;
 using Content.Shared._NF.Bank.BUI;
 using Content.Shared._NF.Bank.Components;
 using Content.Shared._WG.Companies;
+using Content.Shared._WG.JobCards;
 using Content.Shared._WG.StationRoles;
 using Content.Shared.GameTicking;
 using Content.Shared.Mobs;
@@ -17,6 +18,7 @@ using Robust.Shared.Enums;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
+using Content.Shared._WG.BankLedger;
 
 namespace Content.Server._WG.StationRoles;
 
@@ -25,6 +27,7 @@ public sealed partial class WGStationSalarySystem : EntitySystem
 {
     [Dependency] private IAfkManager _afk = default!;
     [Dependency] private BankSystem _bank = default!;
+    [Dependency] private Content.Server._WG.BankLedger.WGBankLedgerSystem _bankLedger = default!;
     [Dependency] private IChatManager _chat = default!;
     [Dependency] private WGRoundSetupSystem _crews = default!;
     [Dependency] private IServerPreferencesManager _preferences = default!;
@@ -54,17 +57,19 @@ public sealed partial class WGStationSalarySystem : EntitySystem
         SampleDuty((int) Sample.TotalSeconds);
     }
 
-    /// <summary>The salary a job earns on this station: none on a ship or a private scenario station, or for an unpaid job.</summary>
-    public WGStationSalaryPrototype? SalaryFor(string? job, EntityUid station)
+    /// <summary>The salary a job earns on this station: none on a ship or a private scenario station, or for an unpaid job or job card.</summary>
+    public WGStationSalaryPrototype? SalaryFor(string? job, EntityUid station, HumanoidCharacterProfile? profile = null)
     {
         if (job == null || HasComp<ExtraShuttleInformationComponent>(station) || !_crews.IsStandardStation(station))
+            return null;
+        if (profile != null && !WGJobCardRules.IsPaid(profile, job, _prototypes))
             return null;
         return _prototypes.TryIndex<WGStationSalaryPrototype>(job, out var salary) ? salary : null;
     }
 
     private void OnSpawned(PlayerSpawnCompleteEvent args)
     {
-        if (SalaryFor(args.JobId, args.Station) is not { } salary ||
+        if (SalaryFor(args.JobId, args.Station, args.Profile) is not { } salary ||
             _preferences.GetPreferencesOrNull(args.Player.UserId) is not { } prefs ||
             WGCompanySystem.SpawnedSlot(prefs, args.Profile) is not { } slot)
             return;
@@ -96,6 +101,19 @@ public sealed partial class WGStationSalarySystem : EntitySystem
         PayDue(0, true);
     }
 
+    /// <summary>Pays a role the duty it is owed and takes its body off the payroll for good.</summary>
+    public void ClockOut(Entity<WGStationRoleComponent> role)
+    {
+        if (role.Comp.UnpaidSeconds > 0 && TryComp<ActorComponent>(role, out var actor) && actor.PlayerSession.UserId == role.Comp.User
+            && _prototypes.TryIndex<WGStationSalaryPrototype>(role.Comp.Job, out var salary))
+        {
+            var wage = (int) ((long) salary.Wage * role.Comp.UnpaidSeconds / WGCompanyPolicy.PayrollHourSeconds);
+            PayWages(salary.Account, new() { (role, role.Comp, actor.PlayerSession, wage, 0) });
+        }
+
+        RemComp<WGStationRoleComponent>(role);
+    }
+
     private void PayDue(int seconds, bool settle)
     {
         var due = new Dictionary<SectorBankAccount, List<(EntityUid Body, WGStationRoleComponent Role, ICommonSession Session, int Wage, int Restore)>>();
@@ -108,6 +126,7 @@ public sealed partial class WGStationSalarySystem : EntitySystem
                 !_prototypes.TryIndex<WGStationSalaryPrototype>(role.Job, out var salary))
                 continue;
             role.UnpaidSeconds += seconds;
+            role.DutySeconds += seconds;
             if (role.UnpaidSeconds <= 0 || !settle && role.UnpaidSeconds < PaySeconds)
                 continue;
             var paid = settle ? role.UnpaidSeconds : role.UnpaidSeconds / PaySeconds * PaySeconds;
@@ -156,6 +175,7 @@ public sealed partial class WGStationSalarySystem : EntitySystem
     /// <summary>Deposits into the spawned character's bank, keeping the body's balance in step when it is the selected one.</summary>
     private bool Deposit(EntityUid body, WGStationRoleComponent role, ICommonSession session, int amount)
     {
+        using var ledgerReason = _bankLedger.Reason(WGBankLedgerKind.Salary);
         if (_preferences.GetPreferencesOrNull(session.UserId) is not { } prefs)
             return false;
         if (prefs.SelectedCharacterIndex == role.Slot && HasComp<BankAccountComponent>(body))

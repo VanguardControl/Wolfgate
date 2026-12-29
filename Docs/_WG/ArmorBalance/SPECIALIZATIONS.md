@@ -59,6 +59,13 @@ current armour (Blunt / Slash / Piercing / Heat, damage taken).
 | CV-67 Vizier (commander) | 0.35 / 0.35 / 0.27 / 0.4 | **Concussion ward** + **trauma gel** ("Commander's Weave") | A boarding-squad leader who stays upright and doesn't bleed out |
 | Juggernaut | 0.2 across | Ricochet, plus **limb lock** | Rule of cool: small rounds bounce or barely scratch it, nothing comes off |
 
+### ASF (Astraeus Star Federation): explorers and surveyors
+
+| Suit | Current | Specialization | Why |
+|---|---|---|---|
+| Pathfinder | 0.6 / 0.7 / 0.65 / 0.55 | **Blast liner** + sealed layer | A survey suit for minefields, wrecks and acid; plain against blades and rounds |
+| Aegis | 0.65 / 0.7 / 0.65 / 0.55 | **Built-in energy shield** (Aegis grade) | The Pathfinder's frame with its liner traded for the hardlight emitter |
+
 ### Viper Group (VG): mercenary blades and close quarters
 
 The VG line is already strongly anti-slash (several suits take 0.34 Slash), which suits a melee identity.

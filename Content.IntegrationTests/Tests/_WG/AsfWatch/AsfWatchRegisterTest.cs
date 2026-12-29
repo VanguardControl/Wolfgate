@@ -6,6 +6,7 @@ using Content.Server.Power.Components;
 using Content.Server.Station.Systems;
 using Content.Shared._WG.AsfWatch;
 using Content.Shared.Maps;
+using Content.Shared.Roles;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Prototypes;
 using static Content.Shared._WG.AsfWatch.WGWatchOrder;
@@ -16,6 +17,25 @@ namespace Content.IntegrationTests.Tests._WG.AsfWatch;
 [TestFixture, TestOf(typeof(WGWatchSystem))]
 public sealed class AsfWatchRegisterTest
 {
+    private static readonly ProtoId<DepartmentPrototype> Asf = "WGAsf";
+
+    /// <summary>Every ASF role is signed on to the watch, and nobody else is.</summary>
+    [Test]
+    public async Task EveryAsfRoleCanStandTheWatch()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        await pair.Server.WaitAssertion(() =>
+        {
+            foreach (var role in pair.Server.ProtoMan.Index(Asf).Roles)
+            {
+                Assert.That(WGWatchSystem.Eligible(role), Is.True, $"{role} can't use the watch desk.");
+            }
+
+            Assert.That(WGWatchSystem.Eligible("Contractor"), Is.False);
+        });
+        await pair.CleanReturnAsync();
+    }
+
     [Test]
     public async Task SplitReturnSurvivesRelief()
     {

@@ -23,8 +23,9 @@ public sealed partial class HealthAnalyzerSystem
     /// </summary>
     public void ScanFrom(EntityUid eyes, EntityUid patient, float range)
     {
+        // Unvalidated: the client checks what it receives as well, and a ghost can't interact, so every report was dropped.
         if (!_uiSystem.HasUi(eyes, HealthAnalyzerUiKey.Key))
-            _uiSystem.SetUi(eyes, HealthAnalyzerUiKey.Key, new InterfaceData("HealthAnalyzerBoundUserInterface"));
+            _uiSystem.SetUi(eyes, HealthAnalyzerUiKey.Key, new InterfaceData("HealthAnalyzerBoundUserInterface", requireInputValidation: false));
 
         var analyzer = EnsureComp<HealthAnalyzerComponent>(eyes);
         analyzer.MaxScanRange = range;

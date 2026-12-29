@@ -1,5 +1,6 @@
 #nullable enable
 using System.Linq;
+using Content.Server._WG.LazyParts;
 using Content.Server.Construction.Components;
 using Content.Server.Shuttles.Components;
 using Content.Shared._WG.AsfWatch;
@@ -51,6 +52,7 @@ public sealed class AsfWatchEquipmentTest
                 Assert.That(key, Is.Not.Null, deskId);
                 Assert.That(ui.HasUi(desk, key!), Is.True, deskId);
 
+                em.System<WGLazyPartsSystem>().Make(desk); // A fresh computer's board waits as data until asked for.
                 var boards = containers.GetContainer(desk, "board").ContainedEntities;
                 Assert.That(boards, Has.Count.EqualTo(1), deskId);
                 var board = boards.Single();
