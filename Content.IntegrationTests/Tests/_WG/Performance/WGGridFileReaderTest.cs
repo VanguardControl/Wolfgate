@@ -150,10 +150,11 @@ public sealed class WGGridFileReaderTest
         Assert.That(await WGGridFileReader.ReadMapAsync(resources, littered), Is.Null, "What lay on the map would be lost.");
         var files = await WGGridFileReader.ReadMapAsync(resources, path);
         Assert.That(files, Is.Not.Null, "A map with one grid didn't come apart.");
-        var target = await pair.CreateTestMap();
 
         await server.WaitAssertion(() =>
         {
+            // Not initialised, as the grid counted above wasn't: spawners would add to it.
+            var target = maps.CreateMap(out var targetId, runMapInit: false);
             var options = new MapLoadOptions { ExpectedCategory = FileCategory.Map };
             Assert.That(loader.TryLoadGeneric(files!.Value.Map, "map", out var sector, options), Is.True);
             Assert.That(sector!.Maps, Has.Count.EqualTo(1));
@@ -161,12 +162,12 @@ public sealed class WGGridFileReaderTest
             var map = sector.Maps.Single().Owner;
             Assert.That(entMan.GetComponent<MetaDataComponent>(map).EntityName, Is.EqualTo("Split sector"));
 
-            Assert.That(WGGridFileReader.TryLoad(loader, files.Value.Grid, path, target.MapId, out var grid), Is.True);
+            Assert.That(WGGridFileReader.TryLoad(loader, files.Value.Grid, path, targetId, out var grid), Is.True);
             var xform = entMan.GetComponent<TransformComponent>(grid!.Value.Owner);
             Assert.That(xform.ChildCount, Is.EqualTo(aboard));
 
             entMan.DeleteEntity(map);
-            entMan.DeleteEntity(grid.Value.Owner);
+            entMan.DeleteEntity(target);
         });
 
         await pair.CleanReturnAsync();
