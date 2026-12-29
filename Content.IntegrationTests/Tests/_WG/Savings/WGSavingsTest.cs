@@ -8,6 +8,7 @@ using Content.Server._WG.Savings;
 using Content.Server.Preferences.Managers;
 using Content.Shared._Mono.CCVar;
 using Content.Shared._NF.Bank;
+using Content.Shared._NF.Bank.BUI;
 using Content.Shared._NF.Bank.Components;
 using Content.Shared._WG.Savings;
 using Content.Shared.GameTicking;
@@ -183,6 +184,31 @@ public sealed class WGSavingsTest
         {
             Assert.That(bench.Savings(), Is.EqualTo(savings + share), "Savings took the wrong share.");
             Assert.That(bench.Bank(), Is.EqualTo(bank + deposit - share), "Money was lost or made.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The ATM is told of money on hold, which takes up room in savings, so its preview matches the deposit.</summary>
+    [Test]
+    public async Task TheAtmCountsMoneyOnHold()
+    {
+        const int hold = 2_000_000;
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var bench = await Bench.Create(pair, 0, 9_000_000);
+        var server = pair.Server;
+        var entMan = server.EntMan;
+
+        await server.WaitAssertion(() =>
+        {
+            var coins = server.ResolveDependency<MonoCoinsManager>();
+            Assert.That(coins.ReserveSavings(bench.User, hold), Is.True);
+            var atm = entMan.SpawnAttachedTo("ComputerBankATM", bench.Coords);
+            entMan.System<BankSystem>().UpdateAtmUi(atm, entMan.GetComponent<BankATMComponent>(atm), bench.Body, BankATMMenuUiKey.ATM);
+            Assert.That(entMan.System<SharedUserInterfaceSystem>().TryGetUiState<BankATMMenuInterfaceState>(atm, BankATMMenuUiKey.ATM, out var state), Is.True);
+            Assert.That(state!.Savings, Is.EqualTo(7_000_000), "Only what can be spent should be shown.");
+            Assert.That(state.WGSavingsHeld, Is.EqualTo(hold));
+            coins.ReleaseSavings(bench.User, paid: false);
         });
 
         await pair.CleanReturnAsync();

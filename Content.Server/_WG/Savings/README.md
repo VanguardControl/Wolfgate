@@ -78,6 +78,7 @@ and out of savings at an ATM, and pays interest on them each round.
 - [`Content.IntegrationTests/Tests/Lobby/CharacterCreationTest.cs`](../../../Content.IntegrationTests/Tests/Lobby/CharacterCreationTest.cs): the server marks a new character
 - [`Content.Server/_Mono/MonoCoins/CurrencyAddCommand.cs`](../../_Mono/MonoCoins/CurrencyAddCommand.cs): staff can give money back past the limit, and are told
 - [`Content.Server/_Mono/MonoCoins/CurrencyTransferCommand.cs`](../../_Mono/MonoCoins/CurrencyTransferCommand.cs): refuse a transfer the target's savings have no room for
+- [`Content.Server/_NF/Bank/ATMSystem.cs`](../../_NF/Bank/ATMSystem.cs)
 - [`Content.Server/_NF/Bank/BankSystem.cs`](../../_NF/Bank/BankSystem.cs)
   - what full savings can't take stays in the bank, and savings are credited once the bank is
   - a refused deposit must not credit savings
@@ -86,5 +87,6 @@ and out of savings at an ATM, and pays interest on them each round.
 - [`Content.Server/Preferences/Managers/ServerPreferencesManager.cs`](../../Preferences/Managers/ServerPreferencesManager.cs)
   - a new character is marked until it has been played
   - the character a new account starts with is marked too
+- [`Content.Shared/_NF/Bank/BUI/BankATMMenuInterfaceState.cs`](../../../Content.Shared/_NF/Bank/BUI/BankATMMenuInterfaceState.cs): money on hold still takes up room in savings
 
 <!-- WOLFGATE-GENERATED END -->

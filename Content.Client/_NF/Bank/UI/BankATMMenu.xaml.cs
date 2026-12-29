@@ -44,6 +44,13 @@ public sealed partial class BankATMMenu : FancyWindow
     public Action<int, bool>? SavingsTransferRequest;
 
     private long _savings;
+    private long _savingsHeld;
+
+    /// <summary>Savings on hold, which still take up room.</summary>
+    public void SetSavingsHeld(long held)
+    {
+        _savingsHeld = held;
+    }
 
     private void InitializeSavings()
     {
@@ -82,7 +89,7 @@ public sealed partial class BankATMMenu : FancyWindow
         BalanceLabel.Text = BankSystemExtensions.ToSpesoString(amount);
         SavingsLabel.Text = BankSystemExtensions.ToSpesoString(savings);
         BankAmount = amount;
-        _savings = savings; // WOLFGATE(Savings): the deposit preview needs the room left in savings
+        _savings = savings + _savingsHeld; // WOLFGATE(Savings): the deposit preview needs the room left in savings
     }
 
     public void SetDeposit(int amount)
