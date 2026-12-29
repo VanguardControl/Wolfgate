@@ -184,7 +184,7 @@ the carrier. The client joins the two through `WGContractInbox`.
     (`WGContractRecallBeaconComponent`) brings whoever sets it off to the giver's station after fifteen seconds if they
     still hold it. A lent vehicle beacon lends its vehicle (`WGVehicleBeaconOpenedEvent`).
   - **Shops** (`WGContractSystem.Shops.cs`, `shops.yml`): a shop chit (`WGContractChitComponent`) held in hand takes
-    a fifth off one purchase, up to 10,000, at its contractor's station shops, and is spent when
+    a fifth off one purchase, up to 7,500, at its contractor's station shops, and is spent when
     `WGShipServiceSystem.Record` raises `WGServiceChargedEvent`. Each round one public contractor with station shops
     is short of hands (announced on the cargo channel); anyone who finishes a job for it gets
     `shortHandedDiscount` (15%) off there for the rest of the round. `WGContractRankCondition` hides scrip-store stock
@@ -220,7 +220,7 @@ the carrier. The client joins the two through `WGContractInbox`.
     thalers, a favour owed and standing with its contractor.
   - **Favour costs** follow worth (`favours.yml` header): favours, which are few, buy what changes a shift (escorts,
     supply pods, recalls, raises of a fifth, credit notes, a vehicle, a commendation); standing buys everyday help
-    (kit lent for a job, food, chits, first pick, an advance of 40,000); thalers buy the counter's stock.
+    (kit lent for a job, food, chits, first pick, an advance of 30,000); thalers buy the counter's stock.
   - **Escort wings** (`WGFavourEscortTsf`, `WGFavourEscortPdv`) fly as the `WGFavourEscort` NPC faction and list
     `foes` (`WGAds`, `WGAshfallReavers`): the build puts `WGCrewFoesComponent` on their grids, and
     `WGCrewAlertSystem.IsFoe` lets them fire only on a ship with a listed faction aboard and no players. Their

@@ -32,16 +32,16 @@ public sealed class ContractFavourWorthTest
                 var chits = protos.EnumeratePrototypes<WGContractCallInPrototype>()
                     .Where(c => c.ID.StartsWith("WGCallIn") && c.Name == "wg-contract-callin-chit").ToList();
                 Assert.That(chits, Has.Count.EqualTo(8));
-                Assert.That(chits.Select(c => c.Standing), Is.All.EqualTo(50));
+                Assert.That(chits.Select(c => c.Standing), Is.All.EqualTo(75));
                 var chit = new WGContractChitComponent();
-                Assert.That(chit.MaxOff, Is.EqualTo(10000));
+                Assert.That(chit.MaxOff, Is.EqualTo(7500));
                 Assert.That(Text("WGCallInPortChit"), Does.Contain(FormattableString.Invariant($"{chit.MaxOff:N0} thalers")));
 
                 foreach (var id in new[] { "WGCallInPortAdvance", "WGCallInLabAdvance" })
                 {
                     var amount = ((WGContractCallInPay) CallIn(id).Effect).Amount;
-                    Assert.That(amount, Is.EqualTo(40000));
-                    Assert.That(CallIn(id).Standing, Is.EqualTo(200));
+                    Assert.That(amount, Is.EqualTo(30000));
+                    Assert.That(CallIn(id).Standing, Is.EqualTo(250));
                     Assert.That(Text(id), Does.Contain(FormattableString.Invariant($"{amount:N0} thalers")));
                 }
 

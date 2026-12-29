@@ -6,7 +6,7 @@
   contractor: WGContractorCaelPort
   name: wg-contract-callin-chit
   description: wg-contract-callin-chit-desc
-  standing: 50
+  standing: 75
   from: 250
   perShift: 2
   order: 0
@@ -43,11 +43,11 @@
   contractor: WGContractorCaelPort
   name: wg-contract-callin-advance
   description: wg-contract-callin-advance-desc
-  standing: 200
+  standing: 250
   from: 750
   order: 3
   effect: !type:WGContractCallInPay
-    amount: 40000
+    amount: 30000
 
 
 - type: wgContractCallIn
@@ -99,7 +99,7 @@
   contractor: WGContractorMMC
   name: wg-contract-callin-chit
   description: wg-contract-callin-chit-desc
-  standing: 50
+  standing: 75
   from: 250
   perShift: 2
   order: 0
@@ -138,7 +138,7 @@
   contractor: WGContractorSevastopol
   name: wg-contract-callin-chit
   description: wg-contract-callin-chit-desc
-  standing: 50
+  standing: 75
   from: 250
   perShift: 2
   order: 0
@@ -182,7 +182,7 @@
   contractor: WGContractorStellarBlessing
   name: wg-contract-callin-chit
   description: wg-contract-callin-chit-desc
-  standing: 50
+  standing: 75
   from: 250
   perShift: 2
   order: 0
@@ -209,7 +209,7 @@
   contractor: WGContractorHalcyon
   name: wg-contract-callin-chit
   description: wg-contract-callin-chit-desc
-  standing: 50
+  standing: 75
   from: 250
   perShift: 2
   order: 0
@@ -239,7 +239,7 @@
   contractor: WGContractorCamelot
   name: wg-contract-callin-chit
   description: wg-contract-callin-chit-desc
-  standing: 50
+  standing: 75
   from: 250
   perShift: 2
   order: 0
@@ -265,7 +265,7 @@
   contractor: WGContractorAnomalousLab
   name: wg-contract-callin-chit
   description: wg-contract-callin-chit-desc
-  standing: 50
+  standing: 75
   from: 250
   perShift: 2
   order: 0
@@ -291,11 +291,11 @@
   contractor: WGContractorAnomalousLab
   name: wg-contract-callin-advance
   description: wg-contract-callin-advance-desc
-  standing: 200
+  standing: 250
   from: 750
   order: 2
   effect: !type:WGContractCallInPay
-    amount: 40000
+    amount: 30000
 
 
 - type: wgContractCallIn
@@ -508,7 +508,7 @@
   contractor: WGContractorColonialDevelopment
   name: wg-contract-callin-chit
   description: wg-contract-callin-chit-desc
-  standing: 50
+  standing: 75
   from: 250
   perShift: 2
   order: 1

@@ -68,13 +68,13 @@ wg-contract-loan-examine = On loan. It's due back in {$minutes ->
 ## What contractors will do
 
 wg-contract-callin-chit = Shop chit
-wg-contract-callin-chit-desc = 20% off one purchase at their station's vending machines or traders' counters, up to 10,000 thalers off. Anyone can use it, so you can give it away or sell it.
+wg-contract-callin-chit-desc = 20% off one purchase at their station's vending machines or traders' counters, up to 7,500 thalers off. Anyone can use it, so you can give it away or sell it.
 wg-contract-callin-first-pick = First pick
 wg-contract-callin-first-pick-desc = They post a new job straight away and hold it for you for 10 minutes.
 wg-contract-callin-tow-gear = Tow gear
 wg-contract-callin-tow-gear-desc = 30 m of tow cable and a tether installer, both to keep.
 wg-contract-callin-advance = Pay advance
-wg-contract-callin-advance-desc = 40,000 thalers paid into your account now.
+wg-contract-callin-advance-desc = 30,000 thalers paid into your account now.
 wg-contract-callin-jetpack = Jetpack loan
 wg-contract-callin-jetpack-desc = A filled jetpack on loan for 30 minutes.
 wg-contract-callin-danger-money = Danger money
