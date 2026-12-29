@@ -688,6 +688,7 @@ Well bodies far from players rest as well (see the Dormancy README).
 - [`Content.Server/_WG/Performance/WGParkedMoverComponent.cs`](WGParkedMoverComponent.cs)
 - [`Content.Server/_WG/Performance/WGQuietLogSystem.cs`](WGQuietLogSystem.cs)
 - [`Content.Server/_WG/Performance/WGRequestCap.cs`](WGRequestCap.cs)
+- [`Content.Server/_WG/Performance/WGRoundStartCollectSystem.cs`](WGRoundStartCollectSystem.cs)
 - [`Content.Server/_WG/Performance/WGSerializerWarmupSystem.cs`](WGSerializerWarmupSystem.cs)
 - [`Content.Server/_WG/Performance/WorldControllerSystem.WGEmptyChunks.cs`](WorldControllerSystem.WGEmptyChunks.cs)
 - [`Content.Server/_WG/Performance/WorldControllerSystem.WGFreeChunks.cs`](WorldControllerSystem.WGFreeChunks.cs)
