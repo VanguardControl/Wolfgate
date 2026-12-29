@@ -68,7 +68,7 @@ If you lost a box after withdrawing it (disconnected, round ended, etc.), and it
 
 ## Tips
 
-  - **Label your boxes** - Use a hand labeler to give your boxes nicknames for easy identification
+  - **Name your boxes** - Press the pen beside a stored box in the console's list, or use a hand labeler on a box you have out
   - **Deposit before leaving** - Always re-deposit your boxes before ending your shift
   - **Keep valuables safe** - Store important documents, rare items, or valuable equipment
   - **Multiple boxes** - You can own multiple boxes to organize different types of items

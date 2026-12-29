@@ -18,6 +18,9 @@ carry no markers; check them on an upstream merge:
 - If an item or its contents fail to serialize, the deposit stops before the box moves or the database changes.
   The console names the affected item so the player can remove it and retry.
 - `SafetyDepositConsoleWindow.xaml.cs`: the unnamed box label uses `safety-deposit-console-box-unnamed`.
+- `SafetyDepositBoxSystem.Rename.cs` and `SafetyDepositConsoleWindow.Rename.cs` are Wolfgate's own: the pen in a stored box's
+  row renames it, 50 characters at most, and an empty name brings the default one back. It writes the same nickname a hand
+  label leaves on deposit, so the box comes out with that label. A box that is out can't be renamed at the console.
 - The locale moved from `Resources/Locale/en-US/_WG/` into `Resources/Locale/en-US/_WG/SafetyDepositBox/`, and the
   prototype, the `SafetyDepositBox` tag and the textures moved from the `_WG` roots into `SafetyDepositBox` module
   folders.

@@ -24,6 +24,9 @@ safety-deposit-console-box-lost = Lost
 safety-deposit-console-box-small = small safety deposit box
 safety-deposit-console-box-medium = medium safety deposit box
 safety-deposit-console-box-large = large safety deposit box
+safety-deposit-console-rename = Rename this box.
+safety-deposit-console-rename-out = Deposit this box to rename it here, or use a hand labeler on it.
+safety-deposit-console-rename-placeholder = Box name
 
 # Purchase confirmation
 safety-deposit-console-confirm-title = Confirm Purchase
