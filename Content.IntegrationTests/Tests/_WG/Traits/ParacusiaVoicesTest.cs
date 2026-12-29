@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.Client.Traits;
+using Content.IntegrationTests.Tests._WG.Wolfmed;
 using Content.Shared.Traits;
 using Content.Shared.Traits.Assorted;
 using Robust.Shared.Audio;
@@ -26,7 +27,7 @@ public sealed class ParacusiaVoicesTest
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
         var server = pair.Server;
         var client = pair.Client;
-        var map = await pair.CreateTestMap();
+        var map = await WolfmedGameTest.CreateTestMap(pair);
         EntityUid listener = default;
 
         await server.WaitPost(() =>
@@ -35,7 +36,10 @@ public sealed class ParacusiaVoicesTest
             server.EntMan.AddComponents(listener, server.ProtoMan.Index(Paracusia).Components, false);
             server.PlayerMan.SetAttachedEntity(pair.Player!, listener);
         });
-        await pair.RunTicksSync(10);
+
+        for (var tick = 0; tick < 300 && !Arrived(); tick++)
+            await pair.RunTicksSync(1);
+        Assert.That(Arrived(), Is.True, "The listener and its Paracusia never reached the client.");
 
         await client.WaitAssertion(() =>
         {
@@ -56,6 +60,13 @@ public sealed class ParacusiaVoicesTest
 
         await server.WaitPost(() => server.EntMan.DeleteEntity(listener));
         await pair.CleanReturnAsync();
+        return;
+
+        bool Arrived()
+        {
+            return client.EntMan.TryGetEntity(server.EntMan.GetNetEntity(listener), out var uid)
+                && client.EntMan.HasComponent<ParacusiaComponent>(uid);
+        }
     }
 
     private static string[] Files(IPrototypeManager prototypes, SoundSpecifier sound)
