@@ -68,6 +68,7 @@ Admins can use `contractlist` to inspect jobs and `contractpost WGContractHollow
 
 - [`Content.IntegrationTests/Tests/_WG/Underground/BlackwireTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Underground/BlackwireTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Underground/GrailCargoOrdersTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Underground/GrailCargoOrdersTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Underground/GrailRadioTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Underground/GrailRadioTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Underground/GrailShipAccessTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Underground/GrailShipAccessTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Underground/GrailShipPurchaseTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Underground/GrailShipPurchaseTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Underground/HollowCrewTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Underground/HollowCrewTest.cs)

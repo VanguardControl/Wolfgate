@@ -231,6 +231,7 @@ The seat HUD also hosts hull and component health, vehicle switches, weapon sele
 - [`Content.Shared/_WG/Vehicles/Core/VehicleWheelSystem.cs`](../../../Content.Shared/_WG/Vehicles/Core/VehicleWheelSystem.cs)
 - [`Content.Shared/_WG/Vehicles/Core/WGChimeraSeatSystem.cs`](../../../Content.Shared/_WG/Vehicles/Core/WGChimeraSeatSystem.cs)
 - [`Content.Shared/_WG/Vehicles/Core/WGVehicleEngineComponent.cs`](../../../Content.Shared/_WG/Vehicles/Core/WGVehicleEngineComponent.cs)
+- [`Content.Shared/_WG/Vehicles/Core/WGVehicleSeatCVars.cs`](../../../Content.Shared/_WG/Vehicles/Core/WGVehicleSeatCVars.cs)
 - [`Content.Shared/_WG/Vehicles/Crushing/VehicleCrushingEvents.cs`](../../../Content.Shared/_WG/Vehicles/Crushing/VehicleCrushingEvents.cs)
 - [`Content.Shared/_WG/Vehicles/Crushing/VehicleSmashRulePrototype.cs`](../../../Content.Shared/_WG/Vehicles/Crushing/VehicleSmashRulePrototype.cs)
 - [`Content.Shared/_WG/Vehicles/Crushing/VehicleSmashRuleSystem.cs`](../../../Content.Shared/_WG/Vehicles/Crushing/VehicleSmashRuleSystem.cs)

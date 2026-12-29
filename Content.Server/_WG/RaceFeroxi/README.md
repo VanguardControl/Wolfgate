@@ -105,5 +105,6 @@ Tests: `BloodTasteTest`, `SnapFishingTest`, `ShedToothTest`, `FinTowTest`, and `
 ## Non-modular edits
 
 - [`Resources/Prototypes/_DV/Entities/Mobs/Species/feroxi.yml`](../../../Resources/Prototypes/_DV/Entities/Mobs/Species/feroxi.yml): full gills, tasting the water, snapping at fish, teeth and towing
+- [`Resources/Prototypes/Entities/Clothing/Shoes/base_clothingshoes.yml`](../../../Resources/Prototypes/Entities/Clothing/Shoes/base_clothingshoes.yml): a shed tooth is carried like a boot knife
 
 <!-- WOLFGATE-GENERATED END -->
