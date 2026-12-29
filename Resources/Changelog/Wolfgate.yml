@@ -18695,3 +18695,127 @@ Entries:
   id: 110181
   time: '2026-12-29T03:37:44.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1530
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: >-
+        Destroying a docked airlock now undocks the two ships, and the port on
+        the other side can be used again.
+  id: 110182
+  time: '2026-12-29T12:03:21.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1536
+- author: ImogenOC
+  changes:
+    - type: Tweak
+      message: The round start countdown in the lobby is larger and brighter.
+  id: 110183
+  time: '2026-12-29T12:33:46.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1523
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: Feroxi and Reptilian hair no longer shows through helmets.
+    - type: Fix
+      message: The Scarab's harpoon launchers face forward.
+    - type: Fix
+      message: Robotic wings picked with Mismatched Parts show on every species.
+  id: 110184
+  time: '2026-12-29T12:34:07.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1525
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: Caelestinus Central's medbay has an open shower beside chemistry.
+    - type: Add
+      message: Homestead Supply sells crates of fertile soil.
+    - type: Add
+      message: >-
+        The message composer keeps your last 20 sent messages so you can send
+        them again.
+    - type: Add
+      message: ColoTalk messages play an alert with its own volume slider.
+    - type: Add
+      message: IFF strobes can be worn in the armband slots.
+    - type: Remove
+      message: Pax can no longer be made, grown, bought or found.
+    - type: Add
+      message: The Paracusia trait rarely plays voices.
+    - type: Add
+      message: >-
+        Reinforced vials and bottles that hold 60u and don't break, printed at
+        lathes.
+    - type: Tweak
+      message: Using a weapon on yourself offers Suicide instead of Execute.
+  id: 110185
+  time: '2026-12-29T12:34:26.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1526
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: Diona nymphs have the bark colour of the Diona they come from.
+    - type: Add
+      message: >-
+        The arms from the Prybar Prosthetics trait have a free Style picker in
+        the Augments tab.
+    - type: Add
+      message: The parts silo and the ammo loader say what their magnets pull in.
+  id: 110186
+  time: '2026-12-29T12:35:07.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1535
+- author: ImogenOC
+  changes:
+    - type: Tweak
+      message: >-
+        Mentor Help replies come from "Mentor 1", "Mentor 2" and so on, and
+        Staff can choose to show as "Staff".
+    - type: Tweak
+      message: >-
+        A flesh tick injects half as much once its host has 5 units of
+        letoferol.
+    - type: Add
+      message: Anyone who understands Draconic can send thump patterns with Foot Thump.
+    - type: Add
+      message: >-
+        Phytoncin, a weaker second antibiotic mixed from allicin, ethanol and
+        inaprovaline.
+  id: 110187
+  time: '2026-12-29T12:35:24.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1540
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        You can wash your hands at a sink, which cleans your skin and gloves and
+        rinses blood off your outer clothes.
+    - type: Add
+      message: >-
+        Rags, towels and mops can be wetted at a sink and wrung out from its
+        menu.
+  id: 110188
+  time: '2026-12-29T12:35:52.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1542
+- author: ImogenOC
+  changes:
+    - type: Tweak
+      message: >-
+        A mass scanner opens its screen when activated on the floor and uses
+        power only while the screen is open.
+    - type: Fix
+      message: >-
+        Chimeras can no longer take a vehicle's driver or gunner seats. They can
+        still ride as passengers.
+    - type: Fix
+      message: >-
+        A Feroxi's shed tooth fits in a boot's knife slot, stabs for 5 piercing
+        damage, slices food and butchers.
+    - type: Fix
+      message: The Underground radio channel works again.
+    - type: Tweak
+      message: Safety deposit boxes refuse headsets, handheld radios and radio jammers.
+    - type: Tweak
+      message: >-
+        A handheld crew monitor opens its screen when activated on the floor and
+        can no longer be switched on without it.
+  id: 110189
+  time: '2026-12-29T12:36:19.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1537
