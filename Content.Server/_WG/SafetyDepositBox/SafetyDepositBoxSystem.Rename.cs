@@ -1,5 +1,7 @@
 using System.Linq;
+using System.Text;
 using System.Threading.Tasks;
+using Content.Shared._WG.Lattice;
 using Content.Shared._WG.SafetyDepositBox.Components;
 using Content.Shared._WG.SafetyDepositBox.Events;
 using Content.Shared.Database;
@@ -17,12 +19,19 @@ public sealed partial class SafetyDepositBoxSystem
             return;
 
         var userId = actor.PlayerSession.UserId;
-        if (!_prefsManager.TryGetCachedPreferences(userId, out var prefs) || !_pendingBoxes.Add(args.BoxId))
+        if (!_prefsManager.TryGetCachedPreferences(userId, out var prefs))
             return;
+
+        if (!_pendingBoxes.Add(args.BoxId))
+        {
+            ConsolePopup(player, Loc.GetString("safety-deposit-console-error-box-busy"));
+            return;
+        }
 
         try
         {
-            await RenameBoxAsync((uid, component), player, userId.UserId, prefs.SelectedCharacterIndex, args.BoxId, CleanName(args.Name));
+            var written = args.Name is { } text ? WGWrittenTextEvent.Apply(EntityManager, player, text) : null;
+            await RenameBoxAsync((uid, component), player, userId.UserId, prefs.SelectedCharacterIndex, args.BoxId, CleanName(written));
         }
         catch (Exception ex)
         {
@@ -81,5 +90,23 @@ public sealed partial class SafetyDepositBoxSystem
             clean = clean[..SafetyDepositRenameMessage.MaxLength].TrimEnd();
 
         return clean.Length == 0 ? null : clean;
+    }
+
+    /// <summary>A label's text as it was written, without the escaping a label adds to it.</summary>
+    private static string? Unlabel(string? label)
+    {
+        if (label == null || !label.Contains('\\'))
+            return label;
+
+        var text = new StringBuilder(label.Length);
+        for (var i = 0; i < label.Length; i++)
+        {
+            if (label[i] == '\\' && i + 1 < label.Length && label[i + 1] is '\\' or '[')
+                i++;
+
+            text.Append(label[i]);
+        }
+
+        return text.ToString();
     }
 }

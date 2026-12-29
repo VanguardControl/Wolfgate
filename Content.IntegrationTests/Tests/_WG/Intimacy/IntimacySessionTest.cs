@@ -141,9 +141,9 @@ public sealed class IntimacySessionTest : IntimacySceneTest
             OpenAlone(Target);
         });
         await WaitFor(() => Panel.IsOpen, "solo panel");
-        await Pair.RunTicksSync(5);
+        await WaitFor(() => Controls().OfType<ContainerButton>().Any(tab => tab.Name == "TabBoundaries" && tab.Width > 0), "the Boundaries tab");
         await Pair.Client.WaitPost(() => WGButtonTestInput.Click(Find<ContainerButton>("TabBoundaries")));
-        await Pair.RunTicksSync(5);
+        await WaitFor(() => Unblocks().Any(button => button.Width > 0), "the unblock row");
         await Pair.Client.WaitAssertion(() =>
         {
             var row = Unblocks().Single().Parent!;

@@ -80,4 +80,38 @@ public sealed class WGCyborgSensorTest
                 .FirstOrDefault(verb => verb.Category == VerbCategory.SetSensor && verb.Text == text);
         }
     }
+
+    /// <summary>A chassis with a camera, which an EMP does disable, has its sensors as they were when the EMP ends.</summary>
+    [Test]
+    public async Task SensorsStayOnAfterAnEmpEnds()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        EntityUid borg = default;
+
+        await server.WaitAssertion(() =>
+        {
+            borg = entMan.SpawnAtPosition("XenoborgChassisEngineer", map.GridCoords);
+            var sensor = entMan.GetComponent<SuitSensorComponent>(borg);
+            entMan.System<SuitSensorSystem>().SetSensor((borg, sensor), SuitSensorMode.SensorCords);
+
+            entMan.System<EmpSystem>().DoEmpEffects(borg, 0, TimeSpan.FromSeconds(1));
+            Assert.That(entMan.HasComponent<EmpDisabledComponent>(borg), Is.True, "Precondition: the EMP disables the chassis's camera.");
+            Assert.That(sensor.Mode, Is.EqualTo(SuitSensorMode.SensorCords), "the EMP switched the sensors off.");
+        });
+
+        for (var tick = 0; tick < 600 && entMan.HasComponent<EmpDisabledComponent>(borg); tick++)
+            await pair.RunTicksSync(1);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.HasComponent<EmpDisabledComponent>(borg), Is.False, "the EMP never ended.");
+            Assert.That(entMan.GetComponent<SuitSensorComponent>(borg).Mode, Is.EqualTo(SuitSensorMode.SensorCords),
+                "the end of the EMP switched the sensors off.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
 }

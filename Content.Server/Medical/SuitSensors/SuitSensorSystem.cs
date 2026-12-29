@@ -347,6 +347,10 @@ public sealed partial class SuitSensorSystem : EntitySystem
 
     private void OnEmpFinished(EntityUid uid, SuitSensorComponent component, ref EmpDisabledRemovedEvent args)
     {
+        // WOLFGATE(SuitSensors): a built-in sensor saved nothing in OnEmpPulse
+        if (component.WGBuiltIn)
+            return;
+
         SetSensor((uid, component), component.PreviousMode, null);
         component.ControlsLocked = component.PreviousControlsLocked;
     }

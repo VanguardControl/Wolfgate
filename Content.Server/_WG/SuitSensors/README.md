@@ -52,6 +52,7 @@ as that one belongs to the robotics console. An EMP leaves them alone. The code 
   - a cyborg wears its own sensors
   - a cyborg's own sensors are nobody else's to switch
   - disabling this entity would switch the whole cyborg's radio off, not just its sensors
+  - a built-in sensor saved nothing in OnEmpPulse
   - a cyborg wears no suit
   - a cyborg goes by its own name, whatever card is in its hand
 - [`Resources/Prototypes/Entities/Mobs/Cyborgs/base_borg_chassis.yml`](../../../Resources/Prototypes/Entities/Mobs/Cyborgs/base_borg_chassis.yml): sensors the cyborg can switch on for the crew monitor, off at first

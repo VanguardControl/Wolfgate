@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Content.IntegrationTests.Tests._WG.Wolfmed;
 using Content.Server._WG.RaceReptilian;
 using Content.Server._WG.Wolfmed.Consciousness;
+using Content.Server.Body.Components;
 using Content.Server.Body.Systems;
 using Content.Server.Carrying;
 using Content.Server.Nutrition.Components;
@@ -183,6 +184,10 @@ public sealed class ReptilianTailTest : WolfmedGameTest
             tail = SEntMan.SpawnAttachedTo("WGDroppedTail", map.GridCoords);
 
             Assert.That(SEntMan.TryGetComponent<FoodComponent>(tail, out var food), Is.True, "a dropped tail isn't food.");
+            Assert.That(SEntMan.System<BodySystem>().TryGetBodyOrganEntityComps<StomachComponent>(feroxi, out var stomachs), Is.True);
+            foreach (var stomach in stomachs!)
+                typeof(StomachComponent).GetField(nameof(StomachComponent.SpecialDigestibleOnly))!.SetValue(stomach.Comp1, true); // no write access from a test
+
             var eating = SEntMan.System<FoodSystem>();
             Assert.That(eating.IsDigestibleBy(feroxi, tail, food), Is.True, "a stomach that only takes meat refuses it.");
             Assert.That(eating.TryFeed(lizard, lizard, tail, food!).Success, Is.True, "a lizard couldn't start on the tail.");

@@ -3,6 +3,7 @@ using System.Linq;
 using Content.Shared._WG.SafetyDepositBox.Events;
 using Content.Shared.Labels.Components;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Utility;
 
 namespace Content.IntegrationTests.Tests._WG.SafetyDepositBox;
 
@@ -35,6 +36,33 @@ public sealed partial class SafetyDepositBoxWithdrawTest
 
         await bench.Send(new SafetyDepositRenameMessage(boxId, "Elsewhere"));
         Assert.That(await Name(), Is.EqualTo("Tools"), "A box that is out was renamed at the console.");
+
+        await bench.Db.DeleteSafetyDepositBox(boxId);
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Brackets and backslashes in a name are the same after the box has been out and back twice.</summary>
+    [Test]
+    public async Task NameIsTheSameAfterComingOutAndGoingBack()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var bench = await Bench.Create(pair);
+        var boxId = await bench.DepositBox();
+        const string name = @"[Tools] a\b";
+
+        await bench.Send(new SafetyDepositRenameMessage(boxId, name));
+
+        for (var trip = 0; trip < 2; trip++)
+        {
+            await bench.Send(new SafetyDepositWithdrawMessage(boxId));
+            var box = (await bench.BoxesInWorld(boxId)).Single();
+            await pair.Server.WaitAssertion(() =>
+                Assert.That(bench.EntMan.GetComponent<LabelComponent>(box).CurrentLabel, Is.EqualTo(FormattedMessage.EscapeText(name))));
+
+            await bench.PutInConsole(box);
+            await bench.Send(new SafetyDepositDepositMessage());
+            Assert.That((await bench.Db.GetSafetyDepositBox(boxId))!.Nickname, Is.EqualTo(name), $"The name changed on trip {trip + 1}.");
+        }
 
         await bench.Db.DeleteSafetyDepositBox(boxId);
         await pair.CleanReturnAsync();
