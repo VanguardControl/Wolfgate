@@ -36,6 +36,10 @@ public sealed class WGPerceptionTest
     [TestCase(WGPowerContext.Fixture, WGCursorKind.Structure, true)]
     [TestCase(WGPowerContext.Fixture, WGCursorKind.Machine, true)]
     [TestCase(WGPowerContext.Person, WGCursorKind.Machine, false)]
+    [TestCase(WGPowerContext.Point, WGCursorKind.Person, true)]
+    [TestCase(WGPowerContext.Point, WGCursorKind.Loose, true)]
+    [TestCase(WGPowerContext.Point, WGCursorKind.Machine, true)]
+    [TestCase(WGPowerContext.Point, WGCursorKind.Structure, true)]
     public void VisibleContext(WGPowerContext hint, WGCursorKind cursor, bool visible)
     {
         Assert.That(WGPerception.Matches(hint, cursor), Is.EqualTo(visible));

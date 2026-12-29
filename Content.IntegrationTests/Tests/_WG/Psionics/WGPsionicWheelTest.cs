@@ -1,7 +1,9 @@
+using System;
 using System.Numerics;
 using Content.Client._WG.Psionics.Wheel;
 using Content.Server._WG.Psionics;
 using Content.Shared._WG.Psionics;
+using Content.Shared._WG.Psionics.Perception;
 using Content.Shared.Actions;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -26,7 +28,7 @@ public sealed class WGPsionicWheelTest
             var mob = server.EntMan.Spawn("MobHuman", new MapCoordinates(new Vector2(0f, 0f), map.MapId));
             server.PlayerMan.SetAttachedEntity(pair.Player!, mob);
             var system = server.System<WGPsionicsSystem>();
-            var psion = system.MakePsion(mob);
+            var psion = system.MakePsion(mob).Value;
             var actions = server.System<SharedActionsSystem>();
             foreach (var button in new[] { psion.Comp.EsperAction, psion.Comp.EyesAction })
             {
@@ -101,6 +103,36 @@ public sealed class WGPsionicWheelTest
             Assert.That(view.Page, Is.EqualTo(WGPsionicWheelPage.Undercurrent));
             Assert.That(view.Find(WGPsionicWheelRing.Centre, 0)?.Power?.ID, Is.EqualTo(first));
             Assert.That(view.Find(WGPsionics.BeStill), Is.Null, "Be Still belongs to the Powers page.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>What is under the pointer hides only powers cast on a thing: a spot or no target at all is always there.</summary>
+    [Test]
+    public async Task OnlyAPowerCastOnAThingIsHiddenForWhatIsUnderThePointer()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.Multiple(() =>
+            {
+                foreach (var power in server.ProtoMan.EnumeratePrototypes<WGPsionicPowerPrototype>())
+                {
+                    var action = server.ProtoMan.Index(power.Action);
+                    if (!action.TryComp<WorldTargetActionComponent>(out _, server.EntMan.ComponentFactory)
+                        && !action.TryComp<InstantActionComponent>(out _, server.EntMan.ComponentFactory))
+                        continue;
+
+                    foreach (var cursor in Enum.GetValues<WGCursorKind>())
+                    {
+                        Assert.That(WGPerception.Matches(power.Context, cursor),
+                            $"{power.ID} is gone from the wheel over {cursor}.");
+                    }
+                }
+            });
         });
 
         await pair.CleanReturnAsync();

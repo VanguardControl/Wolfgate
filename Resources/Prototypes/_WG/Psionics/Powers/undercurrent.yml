@@ -72,7 +72,6 @@
 
 - type: wgPsionicPower
   id: WGPsionicFeeling
-  context: Person
   name: wg-psionics-power-feeling
   description: wg-psionics-power-feeling-desc
   page: Undercurrent
@@ -103,7 +102,6 @@
 
 - type: wgPsionicPower
   id: WGPsionicThread
-  context: Person
   name: wg-psionics-power-thread
   description: wg-psionics-power-thread-desc
   page: Undercurrent
@@ -134,7 +132,6 @@
 
 - type: wgPsionicPower
   id: WGPsionicThought
-  context: Person
   name: wg-psionics-power-thought
   description: wg-psionics-power-thought-desc
   page: Undercurrent
@@ -165,7 +162,6 @@
 
 - type: wgPsionicPower
   id: WGPsionicUrge
-  context: Person
   name: wg-psionics-power-urge
   description: wg-psionics-power-urge-desc
   page: Undercurrent
@@ -196,7 +192,6 @@
 
 - type: wgPsionicPower
   id: WGPsionicTouch
-  context: Person
   name: wg-psionics-power-touch
   description: wg-psionics-power-touch-desc
   page: Undercurrent

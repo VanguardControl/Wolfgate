@@ -230,7 +230,6 @@
 # Stop: a dome four tiles across for 10 s. Every round that enters hangs in the air; thrown things freeze.
 - type: wgPsionicPower
   id: WGPsionicStop
-  context: Point
   name: wg-psionics-power-stop
   description: wg-psionics-power-stop-desc
   discipline: WGPsionicStasis

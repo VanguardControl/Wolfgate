@@ -84,6 +84,8 @@ public static class WGPerception
             WGPowerContext.Movable => kind is WGCursorKind.Person or WGCursorKind.Loose,
             WGPowerContext.Equipment => kind is WGCursorKind.Machine or WGCursorKind.Loose,
             WGPowerContext.Fixture => kind is WGCursorKind.Machine or WGCursorKind.Structure,
+            // A spot can be aimed at whatever stands on it, and casts aim after the wheel anyway.
+            WGPowerContext.Point => true,
             _ => false,
         };
     }

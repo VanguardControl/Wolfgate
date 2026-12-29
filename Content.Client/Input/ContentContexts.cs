@@ -21,10 +21,10 @@ namespace Content.Client.Input
             common.AddFunction(Content.Shared._WG.Subtle.WGSubtleKeys.WGOpenAgs); // WOLFGATE(Subtle): opens the composer on an AGS, unbound
             common.AddFunction(Content.Shared._WG.QuickSignals.WGQuickSignalKeys.WGOpenQuickSignals); // WOLFGATE(QuickSignals): opens the signal wheel
             common.AddFunction(Content.Shared._WG.Psionics.Wheel.WGPsionicWheelKeys.WGOpenPsionicWheel); // WOLFGATE(Psionics): opens the psionic wheel
-            common.AddFunction(Content.Shared._WG.Psionics.Wheel.WGPsionicWheelKeys.WGEsperOne); // WOLFGATE(Psionics): opens the psionic wheel
-            common.AddFunction(Content.Shared._WG.Psionics.Wheel.WGPsionicWheelKeys.WGEsperTwo); // WOLFGATE(Psionics): opens the psionic wheel
-            common.AddFunction(Content.Shared._WG.Psionics.Wheel.WGPsionicWheelKeys.WGEsperThree); // WOLFGATE(Psionics): opens the psionic wheel
-            common.AddFunction(Content.Shared._WG.Psionics.Wheel.WGPsionicWheelKeys.WGEsperFour); // WOLFGATE(Psionics): opens the psionic wheel
+            common.AddFunction(Content.Shared._WG.Psionics.Wheel.WGPsionicWheelKeys.WGEsperOne); // WOLFGATE(Psionics): uses the power on the first shortcut
+            common.AddFunction(Content.Shared._WG.Psionics.Wheel.WGPsionicWheelKeys.WGEsperTwo); // WOLFGATE(Psionics): uses the power on the second shortcut
+            common.AddFunction(Content.Shared._WG.Psionics.Wheel.WGPsionicWheelKeys.WGEsperThree); // WOLFGATE(Psionics): uses the power on the third shortcut
+            common.AddFunction(Content.Shared._WG.Psionics.Wheel.WGPsionicWheelKeys.WGEsperFour); // WOLFGATE(Psionics): uses the power on the fourth shortcut
             // WOLFGATE(ShipBody) START: keys for whoever is a ship
             common.AddFunction(Content.Shared._WG.ShipBody.WGShipBodyKeys.WGShipBodyWheel);
             common.AddFunction(Content.Shared._WG.ShipBody.WGShipBodyKeys.WGShipBodyNod);
