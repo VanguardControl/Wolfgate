@@ -1122,7 +1122,7 @@ public sealed class WGPersonalFileTest
         await server.WaitAssertion(() =>
         {
             off = Loc.GetString("wg-file-panel-private-off");
-            Assert.That(Sent().File.Texts.ContainsKey(WGFileKind.Private));
+            Assert.That(Sent().File.Texts.ContainsKey(WGFileKind.Private), "The panel isn't sent the Private part while staff may read it.");
             Private<Dictionary<NetUserId, Task>>(files, "_turns")[user] = earlier.Task;
             removing = panels.Run(pair.Player!, user, null, "PersonalFiles", WGPersonalFileSection.RemoveText,
                 new WGPersonalFileTextArgs(profile, WGFileTextRef.Of(WGFileKind.Private)), confirmed: true);
@@ -1131,13 +1131,13 @@ public sealed class WGPersonalFileTest
             server.CfgMan.SetCVar(WGPersonalFileCVars.StaffPrivate, false);
             var sent = Sent();
             Assert.That(sent.File.Texts.ContainsKey(WGFileKind.Private), Is.False, "The open panel is still sent the Private part.");
-            Assert.That(sent.File.Texts.ContainsKey(WGFileKind.Medical));
-            Assert.That(sent.PrivateHidden);
+            Assert.That(sent.File.Texts.ContainsKey(WGFileKind.Medical), "The Medical part went with the Private one.");
+            Assert.That(sent.PrivateHidden, "The open panel isn't told that there is a Private part.");
             earlier.SetResult();
         });
 
         await Done(pair, removing!);
-        Assert.That((await removing!).Text, Is.EqualTo(off));
+        Assert.That((await removing!).Text, Is.EqualTo(off), "Staff aren't told that the setting is why.");
         Assert.That(WGPersonalFileRows.FromRow((await Stored(pair, Slot, _ => true)).File).Texts.ContainsKey(WGFileKind.Private), "The text was taken out.");
         await server.WaitPost(() =>
         {
@@ -1168,11 +1168,11 @@ public sealed class WGPersonalFileTest
         {
             Private<Dictionary<NetUserId, Task>>(files, "_turns")[user] = earlier.Task;
             removing = files.StaffRemoveTextAsync(user, profile, medical, "test");
-            Assert.That(files.SaveOwn(pair.Player!, Slot, Name, Written()), Is.Null);
+            Assert.That(files.SaveOwn(pair.Player!, Slot, Name, Written()), Is.Null, "The file sent again was refused.");
             earlier.SetResult();
         });
         await Done(pair, removing!);
-        Assert.That(await removing!);
+        Assert.That(await removing!, "The text wasn't taken out.");
         await OwnFile(pair, Slot);
         Assert.That((await Stored(pair, Slot, _ => true)).File!.Medical, Is.Empty, "The save wrote the text back.");
 
@@ -1183,9 +1183,9 @@ public sealed class WGPersonalFileTest
         await server.WaitAssertion(() =>
         {
             deleting = files.CharacterWrite(user, Slot, deletes: true);
-            Assert.That(files.SaveOwn(pair.Player!, Slot, "Somebody Else", Written()), Is.Null);
+            Assert.That(files.SaveOwn(pair.Player!, Slot, "Somebody Else", Written()), Is.Null, "The next character's file was refused.");
         });
-        Assert.That(await Run(pair, () => files.StaffRemoveTextAsync(user, profile, medical, "test")));
+        Assert.That(await Run(pair, () => files.StaffRemoveTextAsync(user, profile, medical, "test")), "The text of the character being deleted wasn't taken out.");
         Assert.That((await OwnFile(pair, Slot)).File!.Texts.ContainsKey(WGFileKind.Medical), "The next character lost their text.");
         await server.WaitPost(() => deleting.Dispose());
         await pair.CleanReturnAsync();
