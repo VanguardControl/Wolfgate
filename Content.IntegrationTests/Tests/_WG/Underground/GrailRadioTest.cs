@@ -13,6 +13,7 @@ using Robust.Shared.Utility;
 namespace Content.IntegrationTests.Tests._WG.Underground;
 
 /// <summary>The Grail carries the Underground channel for its whole sector from a server on its own power (report 2878).</summary>
+// #1160 removed the Grail's server without a word on why, so that may have been intended. It was put back for report 2878.
 [TestFixture]
 [TestOf(typeof(RadioSystem))]
 public sealed class GrailRadioTest
