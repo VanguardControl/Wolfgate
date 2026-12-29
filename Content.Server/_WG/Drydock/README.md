@@ -370,6 +370,9 @@ keeps each ship's quote for 10 s while its damage stays the same. With no Anvilh
 
 - [`Content.Server/_WG/Drydock/WGBluespaceEventGridComponent.cs`](WGBluespaceEventGridComponent.cs)
 - [`Content.Server/_WG/Drydock/WGBreakableEventGridsComponent.cs`](WGBreakableEventGridsComponent.cs)
+- [`Content.Server/_WG/Drydock/WGCapturedGunComponent.cs`](WGCapturedGunComponent.cs)
+- [`Content.Server/_WG/Drydock/WGCapturedGunSystem.cs`](WGCapturedGunSystem.cs)
+- [`Content.Server/_WG/Drydock/WGChopPayComponent.cs`](WGChopPayComponent.cs)
 - [`Content.Server/_WG/Drydock/WGChopShareComponent.cs`](WGChopShareComponent.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockAutoLinkSystem.cs`](WGDrydockAutoLinkSystem.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockBerth.cs`](WGDrydockBerth.cs)
@@ -383,6 +386,8 @@ keeps each ship's quote for 10 s while its damage stays the same. With no Anvilh
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Blockers.cs`](WGDrydockSystem.Blockers.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Booking.cs`](WGDrydockSystem.Booking.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Break.cs`](WGDrydockSystem.Break.cs)
+- [`Content.Server/_WG/Drydock/WGDrydockSystem.Captured.cs`](WGDrydockSystem.Captured.cs)
+- [`Content.Server/_WG/Drydock/WGDrydockSystem.ChopPay.cs`](WGDrydockSystem.ChopPay.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.ChopShares.cs`](WGDrydockSystem.ChopShares.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.ChopShop.cs`](WGDrydockSystem.ChopShop.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Construction.cs`](WGDrydockSystem.Construction.cs)
@@ -407,6 +412,7 @@ keeps each ship's quote for 10 s while its damage stays the same. With no Anvilh
 - [`Content.Server/_WG/Drydock/WGDrydockUnbreakableComponent.cs`](WGDrydockUnbreakableComponent.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockWorkItem.cs`](WGDrydockWorkItem.cs)
 - [`Content.Server/_WG/Drydock/WGHulkComponent.cs`](WGHulkComponent.cs)
+- [`Content.Server/_WG/Drydock/WGHullAccountComponent.cs`](WGHullAccountComponent.cs)
 - [`Content.Server/_WG/Drydock/WGHullPlatingRefitSystem.cs`](WGHullPlatingRefitSystem.cs)
 - [`Content.Server/_WG/Drydock/WGLandingThrusterRefitSystem.cs`](WGLandingThrusterRefitSystem.cs)
 - [`Content.Server/_WG/Drydock/WGPartRefitSystem.cs`](WGPartRefitSystem.cs)
@@ -459,6 +465,7 @@ keeps each ship's quote for 10 s while its damage stays the same. With no Anvilh
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/Drydock/CapturedHullTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/CapturedHullTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Drydock/ChopShopTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/ChopShopTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Drydock/DrydockDurasteelTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/DrydockDurasteelTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Drydock/DrydockHailTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/DrydockHailTest.cs)
@@ -530,7 +537,9 @@ keeps each ship's quote for 10 s while its damage stays the same. With no Anvilh
   - an entity deleted while tinted has no sprite to restore
   - gives an entity back its own colour, once
 - [`Content.Server/_Crescent/Hardpoint/HardpointSystem.cs`](../../_Crescent/Hardpoint/HardpointSystem.cs): a queued grid with no fire control (a station, debris) returned instead of skipping,
-- [`Content.Server/_NF/Shipyard/Systems/ShipyardSystem.Consoles.cs`](../../_NF/Shipyard/Systems/ShipyardSystem.Consoles.cs): less what a chop shop paid for parts of the ship
+- [`Content.Server/_NF/Shipyard/Systems/ShipyardSystem.Consoles.cs`](../../_NF/Shipyard/Systems/ShipyardSystem.Consoles.cs)
+  - chop shops cap their pay for ships nobody bought
+  - less what a chop shop paid for parts of the ship
 - [`Content.Server/_NF/StationEvents/Events/BluespaceErrorRule.cs`](../../_NF/StationEvents/Events/BluespaceErrorRule.cs)
   - scrap derelict events stay breakable
   - drydocks refuse to break event grids and their pieces

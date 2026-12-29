@@ -436,6 +436,7 @@ The [Fennec](https://github.com/DS-13-Dev-Team/DS13-1.0/pull/2247) came directly
 - [`Content.Server/_WG/Remade/Monolith/WGMonolithComponent.cs`](Monolith/WGMonolithComponent.cs)
 - [`Content.Server/_WG/Remade/Monolith/WGMonolithSystem.cs`](Monolith/WGMonolithSystem.cs)
 - [`Content.Server/_WG/Remade/Monolith/WGMonolithTapSystem.cs`](Monolith/WGMonolithTapSystem.cs)
+- [`Content.Server/_WG/Remade/Monolith/WGScionSaleSystem.cs`](Monolith/WGScionSaleSystem.cs)
 - [`Content.Server/_WG/Remade/Morgue/WGMorgueComponents.cs`](Morgue/WGMorgueComponents.cs)
 - [`Content.Server/_WG/Remade/Morgue/WGMorgueSystem.cs`](Morgue/WGMorgueSystem.cs)
 - [`Content.Server/_WG/Remade/Morgue/WGRemadeDirectorSystem.Fakes.cs`](Morgue/WGRemadeDirectorSystem.Fakes.cs)

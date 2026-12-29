@@ -73,6 +73,7 @@ No row is lost, doubled or given to another character:
 - [`Content.Server/_WG/BankLedger/WGBankLedgerCommands.cs`](WGBankLedgerCommands.cs)
 - [`Content.Server/_WG/BankLedger/WGBankLedgerSection.cs`](WGBankLedgerSection.cs)
 - [`Content.Server/_WG/BankLedger/WGBankLedgerSystem.Admin.cs`](WGBankLedgerSystem.Admin.cs)
+- [`Content.Server/_WG/BankLedger/WGBankLedgerSystem.Cash.cs`](WGBankLedgerSystem.Cash.cs)
 - [`Content.Server/_WG/BankLedger/WGBankLedgerSystem.cs`](WGBankLedgerSystem.cs)
 - [`Content.Server/_WG/BankLedger/WGBankLedgerWrite.cs`](WGBankLedgerWrite.cs)
 - [`Content.Server/_WG/BankLedger/WGCompanySystem.Ledger.cs`](WGCompanySystem.Ledger.cs)
@@ -96,6 +97,7 @@ No row is lost, doubled or given to another character:
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/BankLedger/WGBankLedgerTest.cs`](../../../Content.IntegrationTests/Tests/_WG/BankLedger/WGBankLedgerTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/BankLedger/WGCashLedgerTest.cs`](../../../Content.IntegrationTests/Tests/_WG/BankLedger/WGCashLedgerTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/BankLedger/WGEconomyToolsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/BankLedger/WGEconomyToolsTest.cs)
 
 ### Localization
@@ -104,6 +106,7 @@ No row is lost, doubled or given to another character:
 
 ## Non-modular edits
 
+- [`Content.IntegrationTests/PoolManager.Cvars.cs`](../../../Content.IntegrationTests/PoolManager.Cvars.cs): pooled servers would keep every test's bank rows; the dump tests turn it on
 - [`Content.Server.Database/Model.cs`](../../../Content.Server.Database/Model.cs)
   - each character's bank history
   - a character's bank history goes with the character, newest first
