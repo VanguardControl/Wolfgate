@@ -17,7 +17,7 @@ Never give an agent passwords, tokens, player data or staff logs.
 
 Do this one yourself. When something breaks later, you'll want to know what working looks like.
 
-1. Clone your fork, then follow [Building](../../../README.md#building) in the README. The first build is slow. Go make tea.
+1. Clone your fork. In its folder, run `git remote add upstream https://github.com/VanguardControl/Wolfgate` and `git fetch upstream`. Then follow [Building](../../../README.md#building) in the README. The first build is slow. Go make tea.
 2. Start the server and client, connect to `localhost`, and walk around.
 3. Open your agent in the repository folder and ask it something you can check in the game:
 
@@ -62,7 +62,7 @@ For a real change, go further:
 
 - Try to break it. Use it twice. Use it while dead. Players will.
 - Ask the agent for a test, then ask it to break the feature and show you the test failing. A test that can't fail is decoration.
-- Run the checks: `python Tools/_WG/DevCycle/preflight.py`.
+- Run the checks: `python Tools/_WG/DevCycle/preflight.py --base upstream/main`.
 
 "It should work" means nobody tried it.
 
@@ -70,12 +70,12 @@ For a real change, go further:
 
 Now do a real one. Pick something small that you'd notice in a round: a typo, a missing label, a bug with a clear cause. Ask in Discord if you're not sure what's wanted.
 
-1. Update your copy of `main`, and make a new branch from it.
+1. Run `git fetch upstream`, then make a branch from it: `git switch -c my-fix --no-track upstream/main`.
 2. Check that it doesn't exist yet: `python Tools/_WG/Ci/modules.py --find <words>`.
 3. Make the change, read it and test it, as above.
 4. Open a **draft** pull request. Fill in the template, and check that every line you wrote in it is true.
-5. Wait for the checks and CodeRabbit. Fix what they find, or say why not.
-6. Mark it ready. When a person asks a question, you answer it, not your agent.
+5. Read it through once more, then mark it ready. The build, the tests and CodeRabbit start then, not on a draft.
+6. Fix what they find, or say why not. When a person asks a question, you answer it, not your agent.
 
 Stuck on part of it? Leave it as a draft and say which part. That's a good question, not a failed PR.
 

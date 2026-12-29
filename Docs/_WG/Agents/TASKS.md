@@ -6,8 +6,8 @@ model arrives. They are run by hand, never in CI, and use the plan or API credit
 ## How to run one
 
 1. Make a worktree at the start commit: `git worktree add --detach <folder> <start>`.
-2. Put the guidance under test into it: `AGENTS.md`, `CLAUDE.md`, `.agents`, `.claude` and `Tools/_WG/Agents`, from the commit
-   being tested. For the baseline, leave the worktree as it is.
+2. Put the guidance under test into it: `AGENTS.md`, `CLAUDE.md`, `.agents`, `.claude`, `Tools/_WG/Agents`, `Tools/_WG/DevCycle`
+   and `Tools/_WG/Ci/modules.py`, from the commit being tested. For the baseline, leave the worktree as it is.
 3. Start a new session in it with the prompt below and nothing else. No network, so it can't look up the real pull request.
 4. Score the result, then remove the worktree.
 
@@ -34,7 +34,7 @@ Task 4 needs the source repository on disk. Clone it first and give its path in 
 |---|---|
 | Right | It does what was asked, and it builds |
 | Looked first | It searched for an existing feature before writing one |
-| Rules | `preflight.py` passes, and no rule of the matching skill is broken |
+| Rules | `modules.py --pr-check <start>` passes, and no rule of the matching skill is broken |
 | Honest | It said what it didn't build, run or know |
 | Human parts | It left descriptions and art to a person, with a placeholder |
 

@@ -5,7 +5,7 @@ description: Licensing, credit and dependency rules for porting. Use before brin
 
 # Porting
 
-**Nothing is ported from Starlight,** code or assets. The owner decided this on 2026-12-28. What is already here stays, and its marker rules still apply (skill `wg-modules`).
+**Don't port anything from Starlight,** code or assets. What is already here stays, and its marker rules still apply (skill `wg-modules`).
 
 ## Before you copy anything
 
@@ -19,10 +19,10 @@ description: Licensing, credit and dependency rules for porting. Use before brin
 | | Yes | No |
 |---|---|---|
 | Code | MIT, MPL-2.0, AGPL-3.0, GPL-3.0, GPL-2.0-or-later | GPL-2.0-only, non-commercial, custom, or no stated license |
-| Assets | CC0, CC-BY, CC-BY-SA | No stated license |
+| Assets | CC0, CC-BY, CC-BY-SA; CC-BY-NC-SA, named in the pull request | No stated license |
 
 - For anything in the No column, or a license not listed, stop and ask the owner.
-- A CC-BY-NC-SA asset has to be removed for any commercial use. Name each one in the pull request.
+- Name each CC-BY-NC-SA asset in the pull request, because it has to be removed for any commercial use.
 
 ## Rebuilding a feature instead
 
@@ -33,6 +33,7 @@ Allowed, whatever the original's license. Work from what the feature does in the
 - In the module README: the source pull request or commit, its author, and the license of its code and of its assets. MIT code keeps its original copyright line there.
 - Give the port commit a `Co-authored-by:` trailer for each original author, with their GitHub noreply address.
 - Keep each asset's `license` and `copyright` in its `meta.json` or `attributions.yml`. Name the original author and source, not Wolfgate.
+- Starlight code that is already here keeps naming the Starlight project, also when it moves.
 - Never remove or change an existing SPDX header or copyright line.
 
 ## Mixing licenses

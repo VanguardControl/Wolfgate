@@ -932,6 +932,12 @@ def module_readmes():
     return readmes
 
 
+# Words that say nothing about a feature. Kept short: "own" or "out" can be part of what is looked for.
+FIND_IGNORED = {"a", "an", "and", "another", "for", "from", "in", "let", "my", "of", "on", "or", "other", "player", "players",
+                "the", "their", "to", "with", "your"}
+FIND_SENTENCE = 200
+
+
 def stem(word):
     """The part of a word that its singular and plural share. Part of a word counts as a match."""
     if len(word) > 4 and word.endswith("ies"):
@@ -942,30 +948,40 @@ def stem(word):
 
 
 def find(words, limit=FIND_LIMIT):
-    """(score, module, first sentence, README path) of the modules matching every word, best first. Falls back to
-    modules matching any word."""
-    words = [stem(word) for text in words for word in text.lower().split()]
-    phrase = re.compile(r"\w*\W+".join(map(re.escape, words))) if len(words) > 1 else None
-    every, some = [], []
+    """(score, module, first sentence, README path) of the modules that match, best first. One that matches every
+    word ranks higher."""
+    typed = re.findall(r"\w+", " ".join(words).lower())
+    words = [stem(word) for word in typed if word not in FIND_IGNORED] or [stem(word) for word in typed]
+    if not words:
+        return []
+    # A word matches at its start: "ai" is not in "repair".
+    starts = [re.compile(r"\b" + re.escape(word)) for word in words]
+    phrase = re.compile(r"\b" + r"\w*\W+".join(map(re.escape, words))) if len(words) > 1 else None
+    hits = []
     for name, path in module_readmes().items():
         text = path.read_text(encoding="utf-8", errors="replace")
         overview = text.split(GEN_START, 1)[0]
-        paragraphs = [" ".join(p.split()) for p in re.split(r"\n\s*\n", overview)]
+        paragraphs = [" ".join(re.sub(r"(?m)^\s*>\s?|\*\*", "", p).split()) for p in re.split(r"\n\s*\n", overview)]
         paragraphs = [p for p in paragraphs if p and not p.startswith("#")]
         first = paragraphs[0] if paragraphs else ""
         sentence = re.split(r"(?<=[.!?])\s", first)[0]
+        # ShipAi is searched as "ship ai shipai", so a word can match the start of either part.
+        title = f"{re.sub(r'(?<=[a-z0-9])(?=[A-Z])', ' ', name)} {name}".lower()
         scores = []
-        for word in words:
+        for start in starts:
             # The name says most, then the opening sentence and paragraph, the rest of the overview, and the file list.
-            scores.append(8 * (word in name.lower()) + 4 * (word in sentence.lower()) + 4 * (word in first.lower())
-                          + min(3, overview.lower().count(word)) + (word in text.lower()))
+            scores.append(8 * bool(start.search(title)) + 4 * bool(start.search(sentence.lower()))
+                          + 4 * bool(start.search(first.lower())) + min(3, len(start.findall(overview.lower())))
+                          + bool(start.search(text.lower())))
         if not any(scores):
             continue
         # Words that stand together as they were typed say more than the same words apart.
         together = 4 * (bool(phrase.search(sentence.lower())) + bool(phrase.search(overview.lower()))) if phrase else 0
-        hit = (sum(scores) + together, name, sentence, path.relative_to(REPO).as_posix())
-        (every if all(scores) else some).append(hit)
-    return sorted(every or some, key=lambda hit: (-hit[0], hit[1]))[:limit]
+        whole = 6 * all(scores) if len(words) > 1 else 0
+        if len(sentence) > FIND_SENTENCE:
+            sentence = sentence[:FIND_SENTENCE].rsplit(" ", 1)[0] + " ..."
+        hits.append((sum(scores) + together + whole, name, sentence, path.relative_to(REPO).as_posix()))
+    return sorted(hits, key=lambda hit: (-hit[0], hit[1]))[:limit]
 
 
 def print_find(words):

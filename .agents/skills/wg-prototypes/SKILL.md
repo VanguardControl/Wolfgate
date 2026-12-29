@@ -10,17 +10,17 @@ description: Rules and traps for YAML prototypes, prototype IDs, renames, migrat
 - Wolfgate IDs take a `WG` prefix (`WGTractorBeamEmitter`), unless they deliberately override an existing ID or were ported from another fork.
 - Renaming an entity ID needs an entry in `Resources/migration.yml`, inside its `WOLFGATE` block.
 - Renaming an ID that is saved (profiles, consent rows, loadouts, cvars) needs an entry in `Content.Shared/_WG/Prototypes/WGLegacyPrototypeIds.cs`.
-- The prefix used to be `WF`. Nothing new takes a `WF` name, folder or key.
+- Nothing new takes a `WF` name, folder or key.
 
 ## Writing them
 
 - `abstract` and `parent` only work on a kind whose class implements `IInheritingPrototype`. Entities do; `JobPrototype`, for one, doesn't. Check the class first, and write the fields out when it doesn't.
 - Quote a string that contains a colon and a space. Unquoted, the file fails to parse, and nothing says so until something looks for the prototype.
-- A person writes descriptions. Leave an obvious placeholder, and list it in the pull request.
 - List an RSI's states before you name one.
 
 ## Grids and maps
 
+- Read `Docs/_WG/ArtDirection/README.md` before designing a ship or a map.
 - A grid the client loads, such as a vessel's `shuttlePath`, goes in `Resources/SharedMaps/_WG/<Module>` and is named `/SharedMaps/...`. Client builds leave out `Resources/Maps`, while a dev client reads all of `Resources`, so a wrong path only shows in a real build. `VesselGridPathTest` fails a vessel whose grid is anywhere else.
 - Stations and points of interest go in `Resources/Maps/_WG/<Module>`.
 - A script that writes a map must leave entities with `noRot: true` in their Transform unrotated, or the grid fails to load.

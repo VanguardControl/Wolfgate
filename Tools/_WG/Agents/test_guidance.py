@@ -85,6 +85,17 @@ class Guidance(unittest.TestCase):
         self.run_tool("--write")
         self.assertFalse((self.dir / ".claude/skills/wg-old").exists())
 
+    def test_a_contributors_own_skill_is_left_alone(self):
+        self.write({".claude/skills/my-notes/SKILL.md": "mine\n"})
+        self.assertEqual(self.run_tool()[0], 0)
+        self.run_tool("--write")
+        self.assertTrue((self.dir / ".claude/skills/my-notes/SKILL.md").is_file())
+
+    def test_a_skill_with_long_lines_fails(self):
+        text = SKILL + "a long rule " * 600
+        self.write({".agents/skills/wg-port/SKILL.md": text, ".claude/skills/wg-port/SKILL.md": text})
+        self.assert_fails("the limit is 100 and 6144")
+
     def test_the_core_and_the_skills_must_match(self):
         self.write({"AGENTS.md": "# Rules\n\nUse `wg-maps` for maps.\n"})
         self.assert_fails("doesn't say when to use the skill wg-port")

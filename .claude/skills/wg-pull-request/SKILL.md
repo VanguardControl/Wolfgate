@@ -9,7 +9,7 @@ description: How to push, open and follow up a Wolfgate pull request. Use before
 
 ## Before pushing
 
-- Run `python Tools/_WG/DevCycle/preflight.py`. It checks the work as it stands, committed or not, and lists the workflows the push starts. The `pre-push` hook runs it too.
+- Run `python Tools/_WG/DevCycle/preflight.py`. It checks the work as it stands, committed or not, and lists the workflows the push starts. The optional `pre-push` hook runs it on what is committed; `python BuildChecker/git_helper.py --pre-push` installs it.
 - Merge `main` and commit the merge before running it. Until then it counts everything the merge brought in as the branch's own.
 - Push finished work, in batches. Each push to a ready pull request runs every workflow its paths match, and every open pull request shares the organization's 20 runner jobs.
 
@@ -40,4 +40,4 @@ Report what would break, with the file, the line and the case that shows it. Rea
 
 ## Old branches
 
-The Wolfgate prefix moved from `WF` to `WG`. A branch cut before the move copies `Tools/_WG/Prototypes/wg_prefix_rename.py` from `main`, runs it, commits the result and then merges `main`.
+A branch that still uses the `WF` prefix copies `Tools/_WG/Prototypes/wg_prefix_rename.py` from `main`, runs it, commits the result and then merges `main`.

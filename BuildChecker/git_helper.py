@@ -10,7 +10,7 @@ from typing import List
 
 SOLUTION_PATH = Path("..") / "SpaceStation14.slnx"
 # If this doesn't match the saved version we overwrite them all.
-CURRENT_HOOKS_VERSION = "3" # WOLFGATE(DevCycle): was 2, before the pre-push hook
+CURRENT_HOOKS_VERSION = "2"
 QUIET = len(sys.argv) == 2 and sys.argv[1] == "--quiet"
 
 
@@ -64,7 +64,16 @@ def update_submodules():
     #     reset_solution()
 
 
-# WOLFGATE(DevCycle) START: works in a git worktree, keeps hooks that aren't ours, and records the version last
+# WOLFGATE(DevCycle) START: works in a git worktree, keeps hooks that aren't ours, and installs pre-push only on request
+def in_worktree() -> bool:
+    """
+    Whether this checkout is a linked worktree, which shares its hooks with the rest of the clone.
+    """
+
+    git_dir = git_path("--git-dir")
+    return git_dir is not None and git_dir.resolve() != git_path("--git-common-dir").resolve()
+
+
 def find_hooks_dir():
     """
     The folder git reads this clone's hooks from. Every worktree shares it, and in a worktree .git is a file.
@@ -92,7 +101,8 @@ def is_our_hook(path: Path) -> bool:
     """
 
     text = path.read_text(encoding="utf-8", errors="replace")
-    return any(mark in text for mark in ("BuildChecker", "post-checkout", "WOLFGATE"))
+    return any(mark in text for mark in ("git_helper.py --quiet", "Just call post-checkout since it does the same thing",
+                                         "WOLFGATE(DevCycle): runs preflight.py"))
 
 
 def install_hooks(only_pre_push: bool = False):
@@ -115,13 +125,16 @@ def install_hooks(only_pre_push: bool = False):
         print("Not a git checkout, no hooks installed.")
         return
 
+    custom = subprocess.run(["git", "config", "core.hooksPath"], cwd="..", stdout=subprocess.PIPE).stdout.decode().strip()
+    if custom:
+        print("core.hooksPath is {}, so git won't run hooks from {}. No hooks installed.".format(custom, hooks_target_dir))
+
     hooks_source_dir = Path("hooks")
     hooks_target_dir.mkdir(parents=True, exist_ok=True)
 
-    # The checkout and merge hooks update submodules. Installed from a worktree they would do so in every worktree of the
-    # clone, and most of those have no engine on purpose.
-    in_worktree = git_path("--git-dir").resolve() != git_path("--git-common-dir").resolve()
-    for filename in ["pre-push"] if only_pre_push or in_worktree else os.listdir(str(hooks_source_dir)):
+    # Every worktree shares these hooks, so a build in one of them installs nothing. pre-push is only for who asks for it.
+    names = [] if custom else ["pre-push"] if only_pre_push else [] if in_worktree() else ["post-checkout", "post-merge"]
+    for filename in names:
         target = hooks_target_dir/filename
         if target.exists() and not is_our_hook(target):
             print("Keeping your own hook {}".format(filename))
@@ -160,4 +173,7 @@ if __name__ == '__main__':
         sys.exit()
     # WOLFGATE END
     install_hooks()
+    # WOLFGATE(DevCycle): the checkout hook also runs in worktrees that leave the engine out on purpose
+    if QUIET and in_worktree() and not os.path.exists("../RobustToolbox/.git"):
+        sys.exit()
     update_submodules()

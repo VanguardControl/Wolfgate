@@ -7,12 +7,17 @@ The guidance that coding agents follow in this repository, and how to keep it us
 | Core | `AGENTS.md` | For every task |
 | Skills | `.agents/skills/<name>/SKILL.md` | When a task needs one |
 | Lookup | `python Tools/_WG/Ci/modules.py --find <words>` | On demand |
-| Enforcement | `preflight.py`, the `pre-push` hook, `.claude/settings.json`, CI | Always |
+| Enforcement | `preflight.py`, the optional `pre-push` hook, `.claude/settings.json`, CI | When run or installed; CI always |
 | Upkeep | [`LESSONS.md`](LESSONS.md), [`TASKS.md`](TASKS.md) | By the people who maintain this |
 
 `CLAUDE.md` holds one line that imports `AGENTS.md`, so Claude Code and Codex read the same rules. Codex reads skills from
 `.agents/skills` and Claude Code from `.claude/skills`. The second holds copies, because symlinks in git are unreliable on
 Windows. Edit the ones in `.agents/skills`, then run `python Tools/_WG/Agents/guidance.py --write`.
+
+`.claude/settings.json` stops Claude Code's file-editing tools in `RobustToolbox`. It doesn't cover every shell command, `git add
+RobustToolbox` or other tools. Engine work is done in a clone of Lupine.
+
+Folders in `.claude/skills` that don't start with `wg-` are a contributor's own, and `guidance.py` leaves them alone.
 
 `guidance.py --check` runs in preflight and in the Wolfgate Modules workflow. It fails when the core or a skill is over its
 limit, when the copies differ, when the core's table and the skills don't match, and when guidance names a path that doesn't

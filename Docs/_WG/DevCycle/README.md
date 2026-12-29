@@ -5,10 +5,12 @@ The path a change takes from a worktree to `main`, and the tools for each step. 
 - `Tools/_WG/DevCycle/preflight.py` runs the quick pull request checks on the work in a checkout, committed or not,
   and lists the workflows the change starts. Commit a merge of `main` before running it: until then it counts
   everything the merge brought in as the branch's own change and takes minutes.
-- The `pre-push` git hook runs `preflight.py` before every push and stops the push when a check fails.
-  `git push --no-verify` skips it. It skips itself, and says so, when Python or PyYAML is missing, when the branch has no
-  `preflight.py`, or when what is pushed isn't what is checked out. `python BuildChecker/git_helper.py
-  --pre-push` installs it for every worktree of the clone at once, and so does a build of the solution. `test_git_hooks.py` tests both.
+- The `pre-push` git hook is optional. `python BuildChecker/git_helper.py --pre-push` installs it for every worktree of the
+  clone at once; delete `pre-push` from the clone's `.git/hooks` to remove it. It runs `preflight.py --committed` before
+  every push, which takes about a minute on Windows, and stops the push when a check fails. `git push --no-verify` skips it.
+  With uncommitted changes it checks only markers and line endings. It skips itself, and says so, when Python or PyYAML is
+  missing, when the branch's `preflight.py` is missing or too old, or when what is pushed isn't what is checked out.
+  `test_git_hooks.py` tests the hook and its installer.
 - `Tools/_WG/DevCycle/ci_failures.py` says why a pull request is red and whether `main` fails the same way.
 - `Tools/_WG/DevCycle/worktrees.py` lists the worktrees with their pull requests and removes the finished ones.
 

@@ -25,6 +25,9 @@ LESSONS = "Docs/_WG/Agents/LESSONS.md"
 CORE_LINES = 150
 CORE_BYTES = 10 * 1024
 SKILL_LINES = 100
+SKILL_BYTES = 6 * 1024
+# Skills with another name are a contributor's own and are left alone.
+PREFIX = "wg-"
 # The description is loaded for every task too.
 DESCRIPTION_LENGTH = 300
 OPEN_LESSONS = 30
@@ -44,7 +47,7 @@ def read(path):
 
 def skill_names(root):
     folder = REPO / root
-    return sorted(p.name for p in folder.iterdir() if p.is_dir()) if folder.is_dir() else []
+    return sorted(p.name for p in folder.iterdir() if p.is_dir() and p.name.startswith(PREFIX)) if folder.is_dir() else []
 
 
 def skill_files(root, name):
@@ -86,8 +89,7 @@ def dead_paths(text, paths):
     """The paths named in code spans that don't exist. A span may be a command with a path in it."""
     dead = []
     for span in CODE_SPAN.findall(text):
-        # A path with a space in it is the whole span.
-        for word in ([span] if span.startswith("Wolfgate Guidelines") else span.split()):
+        for word in span.split():
             word = word.rstrip(".,:;)")
             if word.startswith(PATH_ROOTS) and "/" in word and not PLACEHOLDER.search(word) and not paths.exists(word):
                 dead.append(word)
@@ -123,9 +125,10 @@ def check():
         elif len(meta["description"]) > DESCRIPTION_LENGTH:
             problems.append(f"{path}: the description has {len(meta['description'])} characters; the limit is "
                             f"{DESCRIPTION_LENGTH}")
-        if text.count("\n") > SKILL_LINES:
-            problems.append(f"{path}: {text.count(chr(10))} lines; the limit is {SKILL_LINES}. Move detail to a doc "
-                            "and say when to read it")
+        lines, size = text.count("\n"), len(text.encode("utf-8"))
+        if lines > SKILL_LINES or size > SKILL_BYTES:
+            problems.append(f"{path}: {lines} lines and {size} bytes; the limit is {SKILL_LINES} and {SKILL_BYTES}. "
+                            "Move detail to a doc and say when to read it")
         if skill_files(SKILLS, name) != skill_files(COPIES, name):
             problems.append(f"{COPIES}/{name}: differs from {SKILLS}/{name}. Edit the one in {SKILLS}, then run "
                             f"{WRITE_COMMAND}")

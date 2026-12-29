@@ -220,6 +220,24 @@ class PrCheck(unittest.TestCase):
         out = self.run_tool("--find", "black", "goo")[1]
         self.assertLess(out.index("Tether:"), out.index("Aboard:"))
 
+    def test_find_takes_a_sentence(self):
+        self.write({
+            "Content.Client/_WG/Tether/README.md": "# Tether\n\nTows a ship.\n",
+            "Content.Client/_WG/Aboard/README.md": "# Aboard\n\nSeats.\n\nLet players from another ship tow their own chair to the wall.\n",
+        })
+        out = self.run_tool("--find", "Let players tether another ship to their own.")[1]
+        self.assertLess(out.index("Tether:"), out.index("Aboard:"))
+
+    def test_find_matches_the_start_of_a_word(self):
+        self.write({"Content.Client/_WG/Tether/README.md": "# Tether\n\nTo repair a campaign.\n"})
+        self.assertNotIn("Tether", self.run_tool("--find", "ai")[1])
+
+    def test_find_shows_a_short_plain_sentence(self):
+        self.write({"Content.Client/_WG/Tether/README.md": "# Tether\n\n> **Tether.** " + "\n> rope and more" * 40 + "\n"})
+        out = self.run_tool("--find", "rope")[1]
+        self.assertIn("Tether: Tether.", out)
+        self.assertNotIn(">", out.split("\n")[0])
+
     def test_find_says_when_nothing_matches(self):
         code, out = self.run_tool("--find", "zeppelin")
         self.assertEqual(code, 0, out)

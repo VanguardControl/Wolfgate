@@ -19,7 +19,6 @@ Read first, for the part you are doing:
 - Title Case for anything a player clicks or reads as a name: verbs and their categories, action and alert names, buttons, tabs, window titles, section headers, and option, trait and dropdown names ("Point at Location").
 - Popups, tooltips, examine lines, placeholders and prompts are sentences. Item names stay lower case.
 - A string used both as a menu entry and inside a sentence gets a `.menu` attribute for the entry.
-- A person writes descriptions, lore, dialogue, and the names of characters, places and factions. Leave an obvious placeholder, and list it in the pull request.
 - Player text that reaches chat or radio needs `FormattedMessage.RemoveMarkupPermissive`. `SanitizeAnnouncement` doesn't strip markup.
 
 ## Windows

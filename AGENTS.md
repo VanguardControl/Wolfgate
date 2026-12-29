@@ -24,7 +24,7 @@ They are in `.agents/skills/<name>/SKILL.md`. If your tool doesn't load skills b
 - Check whether the feature already exists: `python Tools/_WG/Ci/modules.py --find <words>`. Then grep verbs, commands,
   components and loc strings in Space Station 14's own code and every fork layer (`_NF`, `_Mono`, `_DV`, `_CE`,
   `_Goobstation`, ...). Report what exists and how it differs before building anything new.
-- Nothing is ported from Starlight, code or assets.
+- Don't port anything from Starlight, code or assets.
 
 ## Where files go
 
@@ -59,6 +59,7 @@ is its folder name in every area. A new feature gets a new module, never files a
   only where the intent isn't obvious. No narrative or restating comments.
 - Dependencies: `[Dependency] private X _x = default!;`, without `readonly`, in a `partial` class.
 - Every player-facing string goes through Fluent in `Resources/Locale/en-US/_WG`. No hard-coded text.
+- Wolfgate prototype IDs take a `WG` prefix (`WGTractorBeamEmitter`). `wg-prototypes` has the exceptions.
 - `Content.Server/_WG/SafetyDepositBox` and `Content.Client/_WG/SafetyDepositBox` are the reference for tone and density.
 - The rest, with examples, is in section 5 of `Wolfgate Guidelines.md`.
 
@@ -87,6 +88,7 @@ is its folder name in every area. A new feature gets a new module, never files a
 ## Verifying
 
 - Build the affected projects, and say so plainly if you didn't.
+- A new compiler or analyzer warning in a Wolfgate file fails CI. Fix it.
 - Logic gets a test. Run the touched modules' tests with `Tools/_WG/Testing/test.ps1 -Changed`.
 - Prototypes: start a headless server and search its log for `[ERRO]` and `[FATL]`, then run
   `dotnet run --project Content.YAMLLinter -c Release`.
@@ -95,9 +97,11 @@ is its folder name in every area. A new feature gets a new module, never files a
 
 ## Git
 
-- Never commit to `main`. Work on a branch and open a pull request against `VanguardControl/Wolfgate`.
+- Never commit to `main`. Work on a branch and open a pull request against `VanguardControl/Wolfgate`. Pass
+  `--repo VanguardControl/Wolfgate` to `gh`.
 - Keep a pull request under 100 changed files, or CodeRabbit won't review it.
-- Before every push, run `python Tools/_WG/DevCycle/preflight.py`.
+- Before every push, run `python Tools/_WG/DevCycle/preflight.py`, or install the hook that does it:
+  `python BuildChecker/git_helper.py --pre-push`.
 - A person reads a change before it merges. Agents never approve or merge.
 
 ## Changing this guidance

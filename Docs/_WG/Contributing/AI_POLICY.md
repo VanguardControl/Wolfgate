@@ -95,7 +95,7 @@ Not sure which side you're on? **Take away the AI output. If what's left is stil
 - You're responsible for the license and credit of everything you submit.
 - **Rebuilding a feature with new code is fine.** Ideas and mechanics are free to use. Work from what the feature does in the game, and write your own code for it.
 - **Copying code or assets you don't have the rights to isn't.** That includes giving the original to an AI and asking for a reworded version.
-- Code here is under the AGPL-3.0 unless a file says otherwise (see the [README](../../../README.md#license)). Don't submit generated code that you know reproduces code under an incompatible license.
+- Wolfgate as a whole is under the AGPL-3.0. Parts of it are under other licenses, often with nothing in the file to say so; [LEGAL.md](../../../LEGAL.md) and the [README](../../../README.md#license) list them. Don't submit generated code that you know reproduces code under an incompatible license.
 
 ## When a PR misses the mark
 
