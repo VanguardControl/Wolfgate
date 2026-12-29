@@ -1778,7 +1778,8 @@ public sealed class WGVerbMenuTest : InteractionTest
 
             var count = Verbs.OpenMenu.MenuBody.ChildCount;
             Verbs.AddServerVerbs(new List<Verb> { new InteractionVerb { Text = "late interaction" } }, Verbs.OpenMenu);
-            Assert.That(Verbs.OpenMenu.MenuBody.ChildCount, Is.EqualTo(count), "The late row didn't take the room.");
+            Assert.That(Verbs.OpenMenu.MenuBody.ChildCount, Is.LessThanOrEqualTo(count), "The late row didn't take the room.");
+            Assert.That(Row(Verbs.OpenMenu.MenuBody, "late interaction").SetHeight, Is.EqualTo(ContextMenuElement.ElementHeight), "The late row isn't as high as the room.");
 
             Verbs.AddServerVerbs(new List<Verb> { new InteractionVerb { Text = "late interaction" } }, Verbs.OpenMenu);
             Verbs.OpenVerbMenu(target);
@@ -1791,6 +1792,51 @@ public sealed class WGVerbMenuTest : InteractionTest
             Assert.That(Verbs.OpenMenu!.MenuBody.Children.OfType<WGVerbMenuRoom>().Count(), Is.EqualTo(3), "The second answer replaced what the first one taught.");
             Context.Close();
         });
+    }
+
+    /// <summary>Room that an answer doesn't fill goes away with it, also between rows, and so does room without an answer.</summary>
+    [Test]
+    public async Task UnusedRoomGoesAway()
+    {
+        await OpenOn(Block);
+        await Client.WaitAssertion(() =>
+        {
+            var target = Verbs.CurrentTarget;
+            var many = Enumerable.Range(0, 6).Select(i => (Verb) new InteractionVerb { Text = $"late interaction {i}" })
+                .Concat(Enumerable.Range(0, 4).Select(i => (Verb) new EquipmentVerb { Text = $"late equipment {i}" }))
+                .Append(Late("late plain")).ToList();
+            Verbs.AddServerVerbs(many, Verbs.OpenMenu!);
+
+            // The last heading gets its row, so all the room that is left stands above it.
+            Verbs.OpenVerbMenu(target);
+            Assert.That(Blanks(), Is.GreaterThanOrEqualTo(11), "No room was kept to begin with.");
+            Verbs.AddServerVerbs(new List<Verb> { Late("late plain") }, Verbs.OpenMenu!);
+            Assert.That(Blanks(), Is.Zero, "The answer left blank rows.");
+            Assert.That(Row(Verbs.OpenMenu!.MenuBody, "late plain").Verb, Is.Not.Null, "The late row went with the room.");
+
+            // An answer with nothing in it, which also teaches the next menu.
+            Verbs.AddServerVerbs(many, Verbs.OpenMenu);
+            Verbs.OpenVerbMenu(target);
+            Assert.That(Blanks(), Is.GreaterThanOrEqualTo(11), "No room was kept for the empty answer.");
+            Verbs.AddServerVerbs(new List<Verb>(), Verbs.OpenMenu!);
+            Assert.That(Blanks(), Is.Zero, "An empty answer left blank rows.");
+            Verbs.OpenVerbMenu(target);
+            Assert.That(Blanks(), Is.Zero, "The next menu keeps room although nothing came.");
+
+            // No answer at all: the wait is over at once here.
+            Verbs.AddServerVerbs(many, Verbs.OpenMenu!);
+            Verbs.OpenVerbMenu(target);
+            Assert.That(Blanks(), Is.GreaterThanOrEqualTo(11), "No room was kept for the missing answer.");
+            typeof(VerbMenuUIController).GetField("_wgRoomUntil", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(Verbs, TimeSpan.Zero);
+            Verbs.FrameUpdate(new FrameEventArgs(0));
+            Assert.That(Blanks(), Is.Zero, "Without an answer the blank rows stay.");
+            Context.Close();
+        });
+
+        int Blanks()
+        {
+            return Verbs.OpenMenu!.MenuBody.Children.Count(row => row is WGVerbMenuRoom or WGVerbMenuHeading { Shown: false });
+        }
     }
 
     /// <summary>Tab focuses the search, typing finds, Enter runs what was found, and Escape clears before it closes.</summary>

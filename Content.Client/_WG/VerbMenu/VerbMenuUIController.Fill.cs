@@ -6,6 +6,7 @@ using Content.Client.ContextMenu.UI;
 using Content.Shared._WG.VerbMenu;
 using Content.Shared.Administration;
 using Content.Shared.IdentityManagement;
+using Content.Shared.Interaction;
 using Content.Shared.Verbs;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
@@ -90,7 +91,10 @@ public sealed partial class VerbMenuUIController
         {
             var target = EntityManager.GetComponent<MetaDataComponent>(entity).EntityPrototype?.ID;
             var viewer = EntityManager.GetComponent<MetaDataComponent>(user).EntityPrototype?.ID;
-            _wgRoomKey = $"{target}|{viewer}|{force}";
+
+            // Out of reach most actions are missing, so what came late up close says nothing about it.
+            var reach = EntityManager.System<SharedInteractionSystem>().InRangeAndAccessible(user, entity);
+            _wgRoomKey = $"{target}|{viewer}|{force}|{reach}";
         }
 
         if (_wgTop == null || _wgTop.Disposed)
@@ -127,6 +131,7 @@ public sealed partial class VerbMenuUIController
         _wgCategories.Clear();
         _wgStaffRows.Clear();
         _wgAbove.Clear();
+        _wgRoomUntil = null;
 
         if (_wgTop is { Disposed: false } top)
         {
@@ -238,6 +243,7 @@ public sealed partial class VerbMenuUIController
             }
         }
 
+        _wgRoomUntil = _wgSections.Any(section => section.Room.Count > 0) ? _wgTiming.RealTime + WgRoomWait : null;
         popup.InvalidateMeasure();
     }
 
