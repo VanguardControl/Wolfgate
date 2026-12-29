@@ -372,6 +372,7 @@ keeps each ship's quote for 10 s while its damage stays the same. With no Anvilh
 
 ### Server
 
+- [`Content.Server/_WG/Drydock/ShipyardSystem.CapturedGuns.cs`](ShipyardSystem.CapturedGuns.cs)
 - [`Content.Server/_WG/Drydock/WGBluespaceEventGridComponent.cs`](WGBluespaceEventGridComponent.cs)
 - [`Content.Server/_WG/Drydock/WGBreakableEventGridsComponent.cs`](WGBreakableEventGridsComponent.cs)
 - [`Content.Server/_WG/Drydock/WGCapturedGunComponent.cs`](WGCapturedGunComponent.cs)
@@ -544,6 +545,7 @@ keeps each ship's quote for 10 s while its damage stays the same. With no Anvilh
 - [`Content.Server/_NF/Shipyard/Systems/ShipyardSystem.Consoles.cs`](../../_NF/Shipyard/Systems/ShipyardSystem.Consoles.cs)
   - chop shops cap their pay for ships nobody bought
   - less what a chop shop paid for parts of the ship
+  - captured guns sold with it use up their cap
 - [`Content.Server/_NF/StationEvents/Events/BluespaceErrorRule.cs`](../../_NF/StationEvents/Events/BluespaceErrorRule.cs)
   - scrap derelict events stay breakable
   - drydocks refuse to break event grids and their pieces

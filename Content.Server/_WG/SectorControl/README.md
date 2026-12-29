@@ -73,6 +73,7 @@ Admins use `wg_sector status | claim <faction> <q> <r> | free <q> <r> | contest 
 
 - [`Content.Server/_WG/SectorControl/Commands/WGSectorCommand.cs`](Commands/WGSectorCommand.cs)
 - [`Content.Server/_WG/SectorControl/Components/WGSectorTerritoryComponent.cs`](Components/WGSectorTerritoryComponent.cs)
+- [`Content.Server/_WG/SectorControl/Systems/WGPresenceSystem.cs`](Systems/WGPresenceSystem.cs)
 - [`Content.Server/_WG/SectorControl/Systems/WGSectorActivitySystem.cs`](Systems/WGSectorActivitySystem.cs)
 - [`Content.Server/_WG/SectorControl/Systems/WGSectorNoticeSystem.cs`](Systems/WGSectorNoticeSystem.cs)
 - [`Content.Server/_WG/SectorControl/Systems/WGSectorProtectionSystem.cs`](Systems/WGSectorProtectionSystem.cs)
@@ -102,6 +103,7 @@ Admins use `wg_sector status | claim <faction> <q> <r> | free <q> <r> | contest 
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/SectorControl/WGPresenceTest.cs`](../../../Content.IntegrationTests/Tests/_WG/SectorControl/WGPresenceTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/SectorControl/WGSectorActivityTest.cs`](../../../Content.IntegrationTests/Tests/_WG/SectorControl/WGSectorActivityTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/SectorControl/WGSectorChallengeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/SectorControl/WGSectorChallengeTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/SectorControl/WGSectorClearingTest.cs`](../../../Content.IntegrationTests/Tests/_WG/SectorControl/WGSectorClearingTest.cs)
