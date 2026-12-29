@@ -17,6 +17,7 @@ the floor another way loses its weld.
 ### Server
 
 - [`Content.Server/_WG/FloorWeld/ConstructionSystem.FloorWeld.cs`](ConstructionSystem.FloorWeld.cs)
+- [`Content.Server/_WG/FloorWeld/MachineFrameSystem.FloorWeld.cs`](MachineFrameSystem.FloorWeld.cs)
 - [`Content.Server/_WG/FloorWeld/RotatableSystem.FloorWeld.cs`](RotatableSystem.FloorWeld.cs)
 
 ### Shared
@@ -34,7 +35,10 @@ the floor another way loses its weld.
 
 ## Non-modular edits
 
+- [`Content.Server/_NF/Construction/Components/PartExchangerSystem.cs`](../../_NF/Construction/Components/PartExchangerSystem.cs): a welded frame takes no parts from an exchanger either
 - [`Content.Server/Construction/ConstructionSystem.Interactions.cs`](../../Construction/ConstructionSystem.Interactions.cs): welded to the floor, so it can't be taken apart
+- [`Content.Server/Construction/MachineFrameSystem.cs`](../../Construction/MachineFrameSystem.cs): a welded frame takes no board or parts, so they stay in hand
 - [`Content.Server/Rotatable/RotatableSystem.cs`](../../Rotatable/RotatableSystem.cs): welded to the floor
+- [`Content.Shared/Construction/EntitySystems/AnchorableSystem.cs`](../../../Content.Shared/Construction/EntitySystems/AnchorableSystem.cs): someone can finish a weld while the wrench is still working
 
 <!-- WOLFGATE-GENERATED END -->

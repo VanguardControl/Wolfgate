@@ -1,6 +1,7 @@
 #nullable enable
 using System.Linq;
 using Content.IntegrationTests.Tests.Interaction;
+using Content.Server.Construction.Components;
 using Content.Server.Rotatable;
 using Content.Shared._WG.FloorWeld;
 using Content.Shared.Verbs;
@@ -60,6 +61,34 @@ public sealed class FloorWeldTest : InteractionTest
         await UseWeldVerb("wg-floor-weld-verb-cut");
         await InteractUsing(Wrench);
         AssertAnchored(false);
+    }
+
+    [Test]
+    public async Task WeldedFrameTakesNoBoard()
+    {
+        await SpawnTarget("MachineFrame");
+        await Server.WaitPost(() => Transform.AnchorEntity(STarget!.Value));
+        await UseWeldVerb("wg-floor-weld-verb");
+
+        await InteractUsing("AutolatheMachineCircuitboard");
+        Assert.That(SEntMan.GetComponent<MachineFrameComponent>(STarget!.Value).HasBoard, Is.False, "A welded frame took a board.");
+        Assert.That(Hands.ActiveHandEntity, Is.Not.Null, "The refused board left the hand.");
+
+        await DeleteHeldEntity();
+        await UseWeldVerb("wg-floor-weld-verb-cut");
+        await InteractUsing("AutolatheMachineCircuitboard");
+        Assert.That(SEntMan.GetComponent<MachineFrameComponent>(STarget!.Value).HasBoard, Is.True, "A frame cut loose took no board.");
+    }
+
+    [Test]
+    public async Task AWeldFinishedMidWrenchHolds()
+    {
+        await SpawnTarget("Autolathe");
+        await InteractUsing(Wrench, awaitDoAfters: false);
+        // Someone else's weld finishes while the wrench is still turning.
+        await Server.WaitPost(() => SEntMan.AddComponent<WGFloorWeldComponent>(STarget!.Value));
+        await AwaitDoAfters();
+        AssertAnchored();
     }
 
     [Test]

@@ -56,7 +56,14 @@ public sealed class WolfmedLoosePartRepairTest : WolfmedGameTest
             Assert.That(Use(user, tool, arm, map), Is.True, "the welder did not start on the held arm.");
         });
 
-        await RunSeconds(3 * (passes + 1) + 2);
+        // Until nothing is left to mend and the welder has stopped; the checks below say what is wrong if it never does.
+        var mended = false;
+        for (var second = 0; second < 30 && !mended; second++)
+        {
+            await RunSeconds(1);
+            await Server.WaitPost(() => mended = SEntMan.GetComponent<DamageableComponent>(arm).TotalDamage.Float() <= 0f
+                && SEntMan.GetComponent<DoAfterComponent>(user).DoAfters.Values.All(pass => pass.Completed || pass.Cancelled));
+        }
 
         await Server.WaitAssertion(() =>
         {

@@ -4,7 +4,7 @@
   id: WGShieldGeneratorUnarmed
   parent: ShieldGeneratorSmall
   name: MC-150 "Rampart" Civilian Shield Generator
-  description: A shield generator for haulers and liners. Its safety interlock shuts the field down while the ship carries any gun.
+  description: A shield generator for haulers and liners. Its safety interlock shuts the field down while any gun is bolted to the ship.
   components:
   - type: WGShipShieldUnarmed
   - type: ShipShieldEmitter
@@ -66,7 +66,7 @@
   parent: BaseFlatpack
   id: WGFlatpackShieldUnarmed
   name: MC-150 Rampart shield generator flatpack
-  description: A flatpack used for constructing an MC-150 Rampart shield generator. Only works on a ship with no guns.
+  description: A flatpack used for constructing an MC-150 Rampart shield generator. Only works on a ship with no guns bolted to it.
   components:
   - type: Flatpack
     entity: WGShieldGeneratorUnarmed
