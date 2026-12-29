@@ -731,8 +731,10 @@ public sealed class WGPersonalFileTest
         // Earlier work on the player's files holds up all that staff start now.
         var earlier = new TaskCompletionSource();
         var running = new List<Task<WGPlayerPanelResult>>();
+        var refused = string.Empty;
         await server.WaitAssertion(() =>
         {
+            refused = Loc.GetString("wg-player-panel-result-no-permission");
             Private<Dictionary<NetUserId, Task>>(files, "_turns")[user] = earlier.Task;
             foreach (var (action, args) in new (string, WGPlayerPanelArgs?)[]
                      {
@@ -753,7 +755,7 @@ public sealed class WGPersonalFileTest
 
         var all = Task.WhenAll(running);
         await Done(pair, all);
-        Assert.That((await all).Select(result => result.Text), Is.All.EqualTo(Loc.GetString("wg-player-panel-result-no-permission")));
+        Assert.That((await all).Select(result => result.Text), Is.All.EqualTo(refused));
         Assert.That(await db.PersonalFilesLockedAsync(user.UserId), Is.False, "The files were locked.");
         var left = (await db.GetPlayerPersonalFilesAsync(user.UserId)).Single(file => file.ProfileId == profile);
         Assert.That(left.File!.Medical, Is.EqualTo("medical text"), "The text was taken out.");
