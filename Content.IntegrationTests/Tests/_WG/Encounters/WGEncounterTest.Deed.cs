@@ -73,6 +73,15 @@ public sealed partial class WGEncounterTest
             var user = SEntMan.GetComponent<ActorComponent>(SEntMan.GetEntity(Player)).PlayerSession.UserId;
             Assert.That(SEntMan.TryGetComponent<WGShipAccessComponent>(ship, out var access) && access.OwnerUsers.Contains(user),
                 Is.True, "The claimant owns the ship's access.");
+            Assert.That(Server.System<Content.Server._WG.Drydock.WGDrydockSystem>().IsBought(ship), Is.False, "Using a deed isn't buying the ship.");
+
+            // Its guns keep to its cap at chop shops and cargo, wherever they go.
+            var guns = SEntMan.EntityQueryEnumerator<Content.Shared._Crescent.Hardpoints.HardpointAnchorableOnlyComponent, TransformComponent>();
+            while (guns.MoveNext(out var gun, out _, out var xform))
+            {
+                if (xform.GridUid == ship)
+                    Assert.That(SEntMan.HasComponent<Content.Server._WG.Drydock.WGCapturedGunComponent>(gun), Is.True, "A captured ship's gun isn't marked.");
+            }
 
             Server.System<WGEncounterSystem>().End(encounter);
         });

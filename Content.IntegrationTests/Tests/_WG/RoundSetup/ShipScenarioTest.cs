@@ -410,6 +410,8 @@ public sealed partial class ShipScenarioTest
                 transform.SetCoordinates(body, before);
                 Assert.That(em.GetComponent<ShipOwnershipComponent>(first.EntityId).OwnerUserId, Is.EqualTo(player.UserId));
                 Assert.That(em.HasComponent<ShuttleDeedComponent>(first.EntityId), Is.True);
+                Assert.That(server.System<Content.Server._WG.Drydock.WGDrydockSystem>().IsBought(first.EntityId), Is.True,
+                    "A chop shop would cap its pay for a ship the crew bought.");
 
                 if (lobby == 19104)
                 {

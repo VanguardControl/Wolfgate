@@ -831,6 +831,7 @@ public sealed partial class WGDrydockSystem
             return;
 
         var pack = SpawnAttachedTo(SalvagedFlatpack, drop);
+        _capturedGuns.Carry(uid, pack);
         _flatpack.SetupSalvagedFlatpack(pack, proto.ID,
             Loc.GetString("drydock-salvaged-flatpack-name", ("name", proto.Name)),
             Loc.GetString("drydock-salvaged-flatpack-description", ("name", proto.Name)));
@@ -924,6 +925,7 @@ public sealed partial class WGDrydockSystem
     /// </summary>
     private void OnSalvagedUnpacked(Entity<WGSalvagedHardwareComponent> ent, ref WGFlatpackUnpackedEvent args)
     {
+        _capturedGuns.Carry(ent, args.Spawned);
         // A bargain on the flatpack already carries over to the hardware, at no more than this price.
         if (!HasComp<WGBargainComponent>(ent))
             _shipServices.MarkBargainGoods(args.Spawned, _pricing.GetUndiscountedPrice(args.Spawned), _pricing.GetPrice(ent));

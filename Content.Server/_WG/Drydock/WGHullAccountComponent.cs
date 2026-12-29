@@ -19,7 +19,7 @@ public sealed class WGHullAccount
     [ViewVariables(VVAccess.ReadWrite)]
     public bool Bought;
 
-    /// <summary>How much of the cap on a captured hull chop shops have used up, over all berths and pieces.</summary>
+    /// <summary>How much of the cap on a captured hull is used up: by chop shops, over all berths and pieces, and by its guns sold as cargo.</summary>
     [ViewVariables]
     public int Used;
 }

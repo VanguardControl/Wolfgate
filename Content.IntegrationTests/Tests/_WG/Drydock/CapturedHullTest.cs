@@ -1,11 +1,15 @@
+using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using Content.IntegrationTests.Pair;
+using Content.Server._WG.CargoSales;
 using Content.Server._WG.Drydock;
 using Content.Server._WG.Encounters.Components;
 using Content.Server._WG.Encounters.Systems;
 using Content.Server._WG.NpcCrew.Components;
 using Content.Server._WG.RoundAllowance;
+using Content.Server.Cargo.Systems;
 using Content.Shared._Mono.Ships.Components;
 using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._WG.Drydock;
@@ -205,6 +209,66 @@ public sealed class CapturedHullTest
         });
 
         await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// Guns off a captured ship sell as cargo out of the ship's one cap: what they fetched comes off the hull's price, and
+    /// once the cap is used up they fetch nothing. A gun off no captured ship sells as ever.
+    /// </summary>
+    [Test]
+    public async Task GunsShareTheCapOfTheirShip()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var drydock = server.System<WGDrydockSystem>();
+        var guns = server.System<WGCapturedGunSystem>();
+        const string cannon = "WeaponTurretTartarus";
+
+        await server.WaitAssertion(() =>
+        {
+            var chop = Chop(pair, map.MapId);
+            var ship = Hull(pair, map.MapId, new Vector2(100f, 0f));
+            var mounted = new HashSet<EntityUid>();
+            for (var i = 0; i < 4; i++)
+            {
+                mounted.Add(em.SpawnAttachedTo(cannon, new EntityCoordinates(ship, i + 0.5f, 0.5f)));
+            }
+
+            guns.MarkGuns(ship);
+            var price = em.System<PricingSystem>().GetPrice(mounted.First(), false);
+            Assert.That(price, Is.InRange(170_000, 180_000), "Precondition: four of these are worth more than the cap.");
+
+            // One sold: the hull has that much less to pay.
+            var first = mounted.First();
+            Assert.That(Sell(first), Is.EqualTo(price).Within(1));
+            Assert.That(drydock.ChopPayout(chop, ship), Is.EqualTo(Cap - price).Within(1));
+
+            // The mark goes along into a flatpack and out of it.
+            var packed = em.SpawnAttachedTo(cannon, new EntityCoordinates(ship, 2.5f, 2.5f));
+            var last = mounted.Last();
+            guns.Carry(last, packed);
+            mounted.Remove(first);
+            mounted.Remove(last);
+            mounted.Add(packed);
+            Assert.That(Sell(mounted.ToArray()), Is.EqualTo(Cap - price).Within(2), "Three guns more sold for more than the cap left.");
+            Assert.That(drydock.ChopPayout(chop, ship), Is.Zero.Or.EqualTo(1));
+            Assert.That(Sell(last), Is.LessThanOrEqualTo(1), "A gun sold after the cap was used up.");
+
+            var free = em.SpawnAttachedTo(cannon, map.GridCoords);
+            Assert.That(Sell(free), Is.EqualTo(price).Within(1), "A gun of nobody's was capped.");
+            em.DeleteEntity(free);
+        });
+
+        await pair.CleanReturnAsync();
+
+        double Sell(params EntityUid[] goods)
+        {
+            var sale = new WGPalletSaleEvent(goods.ToHashSet(), map.Grid.Owner);
+            em.EventBus.RaiseEvent(EventSource.Local, ref sale);
+            return goods.Sum(uid => em.System<PricingSystem>().GetPrice(uid, false)) - sale.Cut;
+        }
     }
 
     /// <summary>

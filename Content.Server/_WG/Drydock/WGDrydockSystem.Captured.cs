@@ -8,6 +8,8 @@ namespace Content.Server._WG.Drydock;
 /// </summary>
 public sealed partial class WGDrydockSystem
 {
+    [Dependency] private WGCapturedGunSystem _capturedGuns = default!;
+
     /// <summary>Marks a ship as bought by a player, who paid for it or for its voucher.</summary>
     public void MarkBought(EntityUid ship)
     {

@@ -1,4 +1,5 @@
 drydock-chop-break-only = This yard only dismantles ships.
+drydock-captured-gun-examine = It came off a captured ship. Chop shops and cargo pay { $left } thlr more in all for that ship and its guns.
 drydock-chop-yield = { $cash } thlr printed
 drydock-chop-warrant-author = Sector Warrant Office
 drydock-chop-warrant-description = { $name } broke up the { $ship } at an illegal drydock.

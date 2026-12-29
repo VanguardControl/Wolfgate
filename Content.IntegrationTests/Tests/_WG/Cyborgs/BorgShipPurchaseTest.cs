@@ -130,6 +130,8 @@ public sealed class BorgShipPurchaseTest
             Assert.That(entMan.TryGetComponent<ShuttleDeedComponent>(card, out var deed),
                 $"The cyborg was refused the ship; the console said: {shipyard.LastConsolePopup}");
             Assert.That(entMan.EntityExists(deed!.ShuttleUid), "The deed should point at the bought ship.");
+            Assert.That(entMan.System<Content.Server._WG.Drydock.WGDrydockSystem>().IsBought(deed.ShuttleUid!.Value), Is.True,
+                "A chop shop would cap its pay for a ship bought at a shipyard.");
 
             Assert.That(itemSlots.TryEject(console, ShipyardConsoleComponent.TargetIdCardSlotId, null, out _),
                 "The console kept the card.");
