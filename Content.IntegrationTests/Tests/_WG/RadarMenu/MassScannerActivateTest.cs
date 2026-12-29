@@ -2,6 +2,7 @@
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Server.PowerCell;
 using Content.Shared.Item.ItemToggle;
+using Content.Shared.Medical.CrewMonitoring;
 using Content.Shared.Shuttles.BUIStates;
 using Content.Shared.Verbs;
 using Robust.Shared.GameObjects;
@@ -9,31 +10,37 @@ using Robust.Shared.Localization;
 
 namespace Content.IntegrationTests.Tests._WG.RadarMenu;
 
-/// <summary>Activating a mass scanner that lies on the floor opens its screen, and it drains its cell only while that is open.</summary>
+/// <summary>
+/// Activating a mass scanner or crew monitor that lies on the floor opens its screen, and it drains its cell only while
+/// that is open.
+/// </summary>
 [TestFixture]
 public sealed class MassScannerActivateTest : InteractionTest
 {
-    [Test]
-    public async Task ActivatingAScannerOnTheFloorOpensItsScreen()
+    [TestCase("HandHeldMassScanner", RadarConsoleUiKey.Key)]
+    [TestCase("HandheldCrewMonitor", CrewMonitoringUIKey.Key)]
+    public async Task ActivatingAScannerOnTheFloorOpensItsScreen(string scanner, object key)
     {
-        await SpawnTarget("HandHeldMassScanner");
+        await SpawnTarget(scanner);
         var toggle = SEntMan.System<ItemToggleSystem>();
         Assert.That(toggle.IsActivated(STarget!.Value), Is.False);
 
         await Activate();
         await RunTicks(5);
-        Assert.That(IsUiOpen(RadarConsoleUiKey.Key), Is.True, "Activating the scanner didn't open its screen.");
+        Assert.That(IsUiOpen((Enum) key), Is.True, "Activating the scanner didn't open its screen.");
         Assert.That(toggle.IsActivated(STarget.Value), Is.True, "The open scanner isn't switched on.");
 
         await Activate();
         await RunTicks(5);
-        Assert.That(IsUiOpen(RadarConsoleUiKey.Key), Is.False, "Activating it again didn't close the screen.");
+        Assert.That(IsUiOpen((Enum) key), Is.False, "Activating it again didn't close the screen.");
         Assert.That(toggle.IsActivated(STarget.Value), Is.False, "The scanner still drains its battery with its screen closed.");
     }
 
     /// <summary>No verb switches it on without its screen, which would drain the cell with nobody looking.</summary>
     [TestCase("HandHeldMassScanner")]
     [TestCase("HandHeldMassScannerBorg")]
+    [TestCase("HandheldCrewMonitor")]
+    [TestCase("HandheldCrewMonitorEmpty")]
     public async Task NoVerbSwitchesItOnWithoutItsScreen(string scanner)
     {
         await SpawnTarget(scanner);
@@ -48,10 +55,11 @@ public sealed class MassScannerActivateTest : InteractionTest
     }
 
     /// <summary>The cell loses charge while the screen is open, and none before or after.</summary>
-    [Test]
-    public async Task ItDrainsOnlyWhileItsScreenIsOpen()
+    [TestCase("HandHeldMassScanner")]
+    [TestCase("HandheldCrewMonitor")]
+    public async Task ItDrainsOnlyWhileItsScreenIsOpen(string scanner)
     {
-        await SpawnTarget("HandHeldMassScanner");
+        await SpawnTarget(scanner);
         var full = Charge();
         await RunSeconds(3);
         Assert.That(Charge(), Is.EqualTo(full), "An unused scanner drained its cell.");
