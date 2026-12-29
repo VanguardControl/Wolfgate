@@ -212,7 +212,7 @@ public sealed class IdleBerthTest
             yardPort = docking.GetDocks(bench.Station).Select(dock => dock.Owner)
                 .OrderBy(dock => (em.GetComponent<TransformComponent>(dock).LocalPosition - new Vector2(0.5f, -1.5f)).Length())
                 .First();
-            server.System<SharedTransformSystem>().SetWorldPosition(bench.Idle, new Vector2(498f, -7f));
+            server.System<SharedTransformSystem>().SetWorldPosition(bench.Idle, bench.OnYard(new Vector2(-2f, -7f)));
             port = CargoDeck.AddPort(em, bench.Idle, new Vector2(2.5f, 4.5f), 180f);
             CargoDeck.Dock(em, port, yardPort);
             Assert.That(bench.InBerth, Is.True, "The docked ship should be in the berth.");
@@ -396,7 +396,7 @@ public sealed class IdleBerthTest
 
             // Damaged, so there is work to book, and with its centre just outside the berth, so the work never starts.
             Assert.That(drydock.TryGetBerth(bench.Console, em.GetComponent<WGDrydockConsoleComponent>(bench.Console), out var berth));
-            squatter = DrydockTest.CreateDamagedShip(pair, bench.MapId, new Vector2(500.5f, berth.Area.Bottom - 3.5f));
+            squatter = DrydockTest.CreateDamagedShip(pair, bench.MapId, bench.OnYard(new Vector2(-2f, berth.Area.Bottom - 3.5f)));
             DrydockTest.SpawnAnchored(pair, squatter, "ComputerShuttle", new Vector2i(2, 2));
             Assert.That(drydock.GetBerthedShip(bench.Console, em.GetComponent<WGDrydockConsoleComponent>(bench.Console)), Is.EqualTo(squatter));
             bench.Order(squatter, second.Body);
@@ -626,6 +626,12 @@ public sealed class IdleBerthTest
             if (thruster)
                 DrydockTest.SpawnAnchored(_pair, ship, "Thruster", new Vector2i(0, 0));
             return ship;
+        }
+
+        /// <summary>The world position of a point on the yard, whose map file puts its grid off the origin.</summary>
+        public Vector2 OnYard(Vector2 local)
+        {
+            return _pair.Server.System<SharedTransformSystem>().ToWorldPosition(new EntityCoordinates(Station, local));
         }
 
         /// <summary>Somebody with a mind and no player, unharmed by the vacuum.</summary>

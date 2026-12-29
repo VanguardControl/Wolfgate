@@ -1,4 +1,5 @@
 #nullable enable
+using System.Collections.Generic;
 using System.Reflection;
 using Content.IntegrationTests.Pair;
 using Content.Server._Mono.MonoCoins;
@@ -16,10 +17,13 @@ using Content.Shared.Mind;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Preferences;
-using Robust.Server.Console;
+using Robust.Shared.Console;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Localization;
 using Robust.Shared.Map;
+using Robust.Shared.Player;
 using Robust.Shared.Timing;
+using Robust.Shared.Utility;
 
 namespace Content.IntegrationTests.Tests._WG.Savings;
 
@@ -231,8 +235,10 @@ public sealed class WGSavingsTest
         await server.WaitPost(() => set = coins.SetMonoCoinsBalanceAsync(target.UserId, targetSavings));
         await set;
 
-        await server.WaitPost(() => server.ResolveDependency<IServerConsoleHost>()
-            .ExecuteCommand(pair.Player!, $"currency:transfer {target.Name} {amount}"));
+        // Run on a shell of its own, since the test console fails a test on any command error, a wanted refusal too.
+        var shell = new RecordingShell(server.ConsoleHost, pair.Player!);
+        await server.WaitPost(() => server.ConsoleHost.AvailableCommands["currency:transfer"]
+            .Execute(shell, $"{target.Name} {amount}", new[] { target.Name, amount.ToString() }));
 
         for (var i = 0; i < 50 && fits && (coins.GetMonoCoinsBalance(target.UserId) ?? 0) == targetSavings; i++)
         {
@@ -241,8 +247,11 @@ public sealed class WGSavingsTest
 
         await pair.RunTicksSync(5);
         var sent = fits ? amount : 0;
+        var refusal = Loc.GetString("wg-savings-transfer-no-room", ("player", target.Name),
+            ("room", BankSystemExtensions.ToSpesoString(Math.Max(0, 10_000_000 - targetSavings))));
         Assert.Multiple(() =>
         {
+            Assert.That(shell.Errors, Is.EqualTo(fits ? Array.Empty<string>() : new[] { refusal }), "The sender was told the wrong thing.");
             Assert.That(bench.Savings(), Is.EqualTo(1_000_000 - sent), "The sender was charged the wrong amount.");
             Assert.That(coins.GetMonoCoinsBalance(target.UserId), Is.EqualTo(targetSavings + sent), "The target got the wrong amount.");
         });
@@ -285,6 +294,24 @@ public sealed class WGSavingsTest
         Assert.That(bench.Savings(), Is.EqualTo(expected), "The wrong interest was paid.");
 
         await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A player's server shell that keeps the errors it is given.</summary>
+    private sealed class RecordingShell(IConsoleHost host, ICommonSession player) : IConsoleShell
+    {
+        public readonly List<string> Errors = new();
+
+        public IConsoleHost ConsoleHost => host;
+        public bool IsLocal => false;
+        public bool IsServer => true;
+        public ICommonSession? Player => player;
+
+        public void ExecuteCommand(string command) => host.ExecuteCommand(player, command);
+        public void RemoteExecuteCommand(string command) { }
+        public void WriteLine(string text) { }
+        public void WriteLine(FormattedMessage message) { }
+        public void WriteError(string text) => Errors.Add(text);
+        public void Clear() { }
     }
 
     /// <summary>
