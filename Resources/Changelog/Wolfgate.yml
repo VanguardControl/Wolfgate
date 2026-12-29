@@ -18450,3 +18450,372 @@ Entries:
   id: 110164
   time: '2026-12-28T02:14:54.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1500
+- author: mnemosynium
+  changes:
+    - type: Add
+      message: >-
+        Pick how your character's steps sound without shoes under Walking Sound
+        in the Appearance tab.
+  id: 110165
+  time: '2026-12-28T02:45:12.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1462
+- author: antanananat
+  changes:
+    - type: Add
+      message: New icons for Lawbringer's ammo modes courtesy of Sketch!
+    - type: Add
+      message: New sounds for switching ammo types on the Lawbringer
+    - type: Add
+      message: New upgrades for the Lawbringer available in the CC techfab
+    - type: Add
+      message: Lawbringers can now be printed in the CC techfab
+    - type: Add
+      message: >-
+        DT-12 Lawbringers now come with a biometric lock, with only the Judges
+        and Overseer being able to use them. Anyone else receives a mild shock,
+        and the weapon refuses to fire. The lock can be overridden by an emag,
+        and re-engaged by a demag.
+    - type: Add
+      message: >-
+        Caelestinus Judges managed to unlock their lathe's hidden, forgotten
+        perhaps, recipes to upgrade their service weapon.
+    - type: Tweak
+      message: Lawbringer's damage was adjusted
+    - type: Tweak
+      message: >-
+        Lawbringer's description, lore etc was changed, it's now a hybrid
+        kinetic-energy firearm capable of rapid ammunition fabrication through
+        an unknown, esoteric technology linked to the monolithic crystal it uses
+        as a battery.
+  id: 110166
+  time: '2026-12-28T02:45:54.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1497
+- author: Sushiburger
+  changes:
+    - type: Tweak
+      message: >-
+        Grand Vizier and Colonel now spawn with their suit gauranteed. So they
+        can spawn with an outer of choice.
+    - type: Tweak
+      message: >-
+        Grand Vizier and Colonel suits now have extra passives, making them
+        equivalent.
+  id: 110167
+  time: '2026-12-28T02:46:11.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1485
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: >-
+        Taking the power cell or deed card out of an AI core no longer renames
+        the AI or takes its view away.
+    - type: Fix
+      message: >-
+        Wet spots are no longer listed in the right-click menu, and you are told
+        when there is no dry floor to use.
+  id: 110168
+  time: '2026-12-28T15:20:38.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1509
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: Ctrl+Backspace deletes the previous word in every multi-line text box.
+    - type: Fix
+      message: Muted automated speakers no longer make the radio sound.
+    - type: Fix
+      message: The Contracts app's tabs fit their names as soon as it opens.
+  id: 110169
+  time: '2026-12-28T15:21:04.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1511
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: >-
+        Your game no longer reloads everything when an alien artifact's update
+        arrives before all of its parts.
+    - type: Fix
+      message: The helm of a ship that can't be piloted now says why it won't undock.
+    - type: Fix
+      message: >-
+        Latched flesh ticks sit on the body they bit and lie beside you when
+        pulled off.
+    - type: Fix
+      message: >-
+        The Cyberware and Bioaugments buttons no longer overflow in a narrow
+        window.
+    - type: Fix
+      message: Mentor Help shows the whole name of whoever claimed a question.
+    - type: Tweak
+      message: Crew Setup labels are in Title Case.
+    - type: Fix
+      message: The Deuteranopia trait's description no longer shows a broken character.
+  id: 110170
+  time: '2026-12-28T15:21:19.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1514
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: AIs are told why a click did nothing.
+    - type: Add
+      message: AIs can search their ship with Find and jump to what it finds.
+    - type: Add
+      message: Holding H at the helm lets an AI move its view.
+    - type: Add
+      message: >-
+        Staff can speak to an AI, raise false alarms on its board and ring its
+        bell from the right-click menu of its core.
+    - type: Tweak
+      message: >-
+        The AI's View Alarm action has a warning sign, and Find has the
+        magnifying glass.
+    - type: Tweak
+      message: What AIs do to doors and air alarms has its own log type, WGShipAi.
+  id: 110171
+  time: '2026-12-28T15:21:23.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1507
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: A ship whose AI is out in a cyborg no longer breathes or keeps its mood.
+    - type: Fix
+      message: >-
+        Ships without a lit lamp gesture with their door lights and consoles
+        instead of only knocking on the hull.
+    - type: Fix
+      message: A hit no longer ends a ship's mood when its reflexes are off.
+    - type: Fix
+      message: >-
+        Ship gestures no longer stop before the last lamp or door, or lose their
+        first sound.
+  id: 110172
+  time: '2026-12-28T15:21:43.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1508
+- author: antanananat
+  changes:
+    - type: Tweak
+      message: >-
+        it now takes 20 minutes for limbs to fully rot and become unusable (was
+        5 before)
+  id: 110173
+  time: '2026-12-28T16:00:50.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1513
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: >-
+        Making the game window small while at a ship's helm no longer closes the
+        game.
+  id: 110174
+  time: '2026-12-28T16:45:43.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1512
+- author: mnemosynium
+  changes:
+    - type: Fix
+      message: >-
+        Fixed the changelog lagging badly when open or scrolling at some UI
+        scales and window sizes.
+  id: 110175
+  time: '2026-12-28T17:35:47.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1518
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: >-
+        Floating beside a ship that stops or turns hard no longer pins you to
+        its walls.
+    - type: Fix
+      message: Ships floating on deep water can move, turn and dock.
+  id: 110176
+  time: '2026-12-28T18:45:15.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1519
+- author: ImogenOC
+  changes:
+    - type: Tweak
+      message: >-
+        Organs in Character Studio are indented under their group and show their
+        limits on hover.
+    - type: Tweak
+      message: The progenitor heart's description explains the whole harvest.
+    - type: Tweak
+      message: Wall descriptions name the Remade instead of the chimera.
+    - type: Fix
+      message: Dream venom's screen effect shows, and lasts about 100 seconds a strike.
+  id: 110177
+  time: '2026-12-28T23:38:49.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1521
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        Added a research disk case that sweeps up research point disks and hands
+        them all in at an R&D server.
+    - type: Tweak
+      message: >-
+        Characters can wear eight custom markings, and drawn underwear and socks
+        no longer count against them.
+    - type: Tweak
+      message: >-
+        Species can have 6 head markings and 2 each for tails, horns or top
+        ears, and side ears.
+  id: 110178
+  time: '2026-12-28T23:39:09.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1522
+- author: ImogenOC
+  changes:
+    - type: Tweak
+      message: Marrish is shorter for listeners who don't speak it.
+    - type: Add
+      message: >-
+        Drydock repair vouchers and repair credit fit in wallets and pay from
+        there.
+    - type: Add
+      message: Added an omnizine allergy that uses no allergy point.
+    - type: Tweak
+      message: The examine card lists held items before worn ones.
+    - type: Add
+      message: Added a setting that puts Scream on the action bar when you spawn.
+  id: 110179
+  time: '2026-12-28T23:39:54.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1520
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: >-
+        AIs can no longer control faction stations they don't belong to, such as
+        Caelestinus Central.
+  id: 110180
+  time: '2026-12-29T00:38:02.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1524
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: >-
+        Ship AIs and their cyborgs can use trade vendors, ATMs and other
+        counters at cargo depots and other stations without a faction again.
+  id: 110181
+  time: '2026-12-29T03:37:44.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1530
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: >-
+        Destroying a docked airlock now undocks the two ships, and the port on
+        the other side can be used again.
+  id: 110182
+  time: '2026-12-29T12:03:21.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1536
+- author: ImogenOC
+  changes:
+    - type: Tweak
+      message: The round start countdown in the lobby is larger and brighter.
+  id: 110183
+  time: '2026-12-29T12:33:46.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1523
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: Feroxi and Reptilian hair no longer shows through helmets.
+    - type: Fix
+      message: The Scarab's harpoon launchers face forward.
+    - type: Fix
+      message: Robotic wings picked with Mismatched Parts show on every species.
+  id: 110184
+  time: '2026-12-29T12:34:07.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1525
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: Caelestinus Central's medbay has an open shower beside chemistry.
+    - type: Add
+      message: Homestead Supply sells crates of fertile soil.
+    - type: Add
+      message: >-
+        The message composer keeps your last 20 sent messages so you can send
+        them again.
+    - type: Add
+      message: ColoTalk messages play an alert with its own volume slider.
+    - type: Add
+      message: IFF strobes can be worn in the armband slots.
+    - type: Remove
+      message: Pax can no longer be made, grown, bought or found.
+    - type: Add
+      message: The Paracusia trait rarely plays voices.
+    - type: Add
+      message: >-
+        Reinforced vials and bottles that hold 60u and don't break, printed at
+        lathes.
+    - type: Tweak
+      message: Using a weapon on yourself offers Suicide instead of Execute.
+  id: 110185
+  time: '2026-12-29T12:34:26.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1526
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: Diona nymphs have the bark colour of the Diona they come from.
+    - type: Add
+      message: >-
+        The arms from the Prybar Prosthetics trait have a free Style picker in
+        the Augments tab.
+    - type: Add
+      message: The parts silo and the ammo loader say what their magnets pull in.
+  id: 110186
+  time: '2026-12-29T12:35:07.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1535
+- author: ImogenOC
+  changes:
+    - type: Tweak
+      message: >-
+        Mentor Help replies come from "Mentor 1", "Mentor 2" and so on, and
+        Staff can choose to show as "Staff".
+    - type: Tweak
+      message: >-
+        A flesh tick injects half as much once its host has 5 units of
+        letoferol.
+    - type: Add
+      message: Anyone who understands Draconic can send thump patterns with Foot Thump.
+    - type: Add
+      message: >-
+        Phytoncin, a weaker second antibiotic mixed from allicin, ethanol and
+        inaprovaline.
+  id: 110187
+  time: '2026-12-29T12:35:24.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1540
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        You can wash your hands at a sink, which cleans your skin and gloves and
+        rinses blood off your outer clothes.
+    - type: Add
+      message: >-
+        Rags, towels and mops can be wetted at a sink and wrung out from its
+        menu.
+  id: 110188
+  time: '2026-12-29T12:35:52.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1542
+- author: ImogenOC
+  changes:
+    - type: Tweak
+      message: >-
+        A mass scanner opens its screen when activated on the floor and uses
+        power only while the screen is open.
+    - type: Fix
+      message: >-
+        Chimeras can no longer take a vehicle's driver or gunner seats. They can
+        still ride as passengers.
+    - type: Fix
+      message: >-
+        A Feroxi's shed tooth fits in a boot's knife slot, stabs for 5 piercing
+        damage, slices food and butchers.
+    - type: Fix
+      message: The Underground radio channel works again.
+    - type: Tweak
+      message: Safety deposit boxes refuse headsets, handheld radios and radio jammers.
+    - type: Tweak
+      message: >-
+        A handheld crew monitor opens its screen when activated on the floor and
+        can no longer be switched on without it.
+  id: 110189
+  time: '2026-12-29T12:36:19.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1537

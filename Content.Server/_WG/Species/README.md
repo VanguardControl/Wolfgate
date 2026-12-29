@@ -15,6 +15,12 @@ digitigrade by default; the LegStyle module holds both pairs of legs and the pla
 Eye markings have their own `Eyes` category, so left and right eyes no longer compete with face markings for the
 head's points; no species limits it.
 
+## Marking points
+
+`MarkingSet.RaiseMinimums` gives every species at least 6 points for Head and 2 each for HeadTop, HeadSide and Tail,
+if its marking points allow any there, so the species files keep their own numbers. A required default, such as fox
+ears, only goes on when the category is empty, not beside the part picked instead of it.
+
 ## Mismatched parts
 
 A per-character checkbox in the creator's Body card, saved with the profile, as on Nova Sector. With it on, the
@@ -30,6 +36,7 @@ whatever only the option allowed.
 creator's marking picker all go through them. Hair and facial hair are saved outside the marking set, so a style the
 species can't wear on its own is added as a forced marking after the normal hair path.
 `HumanoidAppearanceComponent.MismatchedParts` lets the client draw and colour markings without a species layer.
+Few sprites list a `Wings` layer, so the client adds one just above `HeadTop` where it is missing.
 
 A species wears a hair category on its own when its marking points allow it, its sprite set has a layer for it that
 takes markings, and it has at least one style; without the option, a species that can't is offered none. The barber
@@ -49,7 +56,8 @@ Bishop and Hephaestus limbs other species can wear are chassis parts too, and co
 reagent rules and hardsuits, and `EyeMarkingsTest` the eye markings beside a full head. `MismatchedPartsTest` covers
 the option's rules, validation, the saved column, random profiles, and the hair, facial hair and another species'
 marking on the bodies and creator dolls of every playable species; `MismatchedPartsBodyTest` a networked body and its
-clone. `ChassisMarkingsTest` covers the chassis rules on a body and draws every marking an IPC may pick on its doll
+clone, and `MismatchedWingsTest` the two robotic wings on every playable species' body and doll. `HelmetHairTest`
+puts a helmet on every species that grows hair. `ChassisMarkingsTest` covers the chassis rules on a body and draws every marking an IPC may pick on its doll
 and its own sprite.
 
 Feroxi never need to drink: their thirst has no decay, and `WGNeverThirstyComponent` (server `WGNeverThirstySystem`) tops
@@ -76,6 +84,7 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
 - [`Content.Shared/_WG/Species/HumanoidCharacterProfile.MismatchedParts.cs`](../../../Content.Shared/_WG/Species/HumanoidCharacterProfile.MismatchedParts.cs)
 - [`Content.Shared/_WG/Species/MarkingSet.Chassis.cs`](../../../Content.Shared/_WG/Species/MarkingSet.Chassis.cs)
 - [`Content.Shared/_WG/Species/MarkingSet.Defaults.cs`](../../../Content.Shared/_WG/Species/MarkingSet.Defaults.cs)
+- [`Content.Shared/_WG/Species/MarkingSet.Minimums.cs`](../../../Content.Shared/_WG/Species/MarkingSet.Minimums.cs)
 - [`Content.Shared/_WG/Species/MarkingSet.MismatchedParts.cs`](../../../Content.Shared/_WG/Species/MarkingSet.MismatchedParts.cs)
 - [`Content.Shared/_WG/Species/MismatchedPartsRules.cs`](../../../Content.Shared/_WG/Species/MismatchedPartsRules.cs)
 - [`Content.Shared/_WG/Species/SharedHumanoidAppearanceSystem.MismatchedParts.cs`](../../../Content.Shared/_WG/Species/SharedHumanoidAppearanceSystem.MismatchedParts.cs)
@@ -88,6 +97,7 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
 
 - [`Content.Client/_WG/Species/ClientClothingSystem.SpeciesStates.cs`](../../../Content.Client/_WG/Species/ClientClothingSystem.SpeciesStates.cs)
 - [`Content.Client/_WG/Species/HumanoidAppearanceSystem.MismatchedParts.cs`](../../../Content.Client/_WG/Species/HumanoidAppearanceSystem.MismatchedParts.cs)
+- [`Content.Client/_WG/Species/HumanoidAppearanceSystem.Wings.cs`](../../../Content.Client/_WG/Species/HumanoidAppearanceSystem.Wings.cs)
 - [`Content.Client/_WG/Species/HumanoidProfileEditor.MismatchedParts.cs`](../../../Content.Client/_WG/Species/HumanoidProfileEditor.MismatchedParts.cs)
 
 ### Integration tests
@@ -98,8 +108,11 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
 - [`Content.IntegrationTests/Tests/_WG/Species/EyeMarkingsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Species/EyeMarkingsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Species/FeroxiThirstTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Species/FeroxiThirstTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Species/HairColourTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Species/HairColourTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Species/HelmetHairTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Species/HelmetHairTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Species/MarkingMinimumsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Species/MarkingMinimumsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Species/MismatchedPartsBodyTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Species/MismatchedPartsBodyTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Species/MismatchedPartsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Species/MismatchedPartsTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Species/MismatchedWingsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Species/MismatchedWingsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Species/NymphMindTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Species/NymphMindTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Species/OptionalDefaultMarkingsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Species/OptionalDefaultMarkingsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Species/ProtogenFaceMarkingsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Species/ProtogenFaceMarkingsTest.cs)
@@ -220,6 +233,7 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
   - explicit clothingVisuals layers pick their species state too, as in HardLight
   - check the state actually drawn, which may now be the species one
 - [`Content.Client/Humanoid/HumanoidAppearanceSystem.cs`](../../../Content.Client/Humanoid/HumanoidAppearanceSystem.cs)
+  - wings picked with Mismatched Parts have a layer to draw on
   - one point for each category the species has none for
   - keeps other species' markings
   - optional defaults live in the profile
@@ -350,9 +364,11 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
   - IPC body parts get their own points instead of filling the body categories
   - eye markings get their own category
 - [`Content.Shared/Humanoid/Markings/MarkingsSet.cs`](../../../Content.Shared/Humanoid/Markings/MarkingsSet.cs)
+  - more head and tail markings for every species
   - profile loads skip optional defaults so they can be removed
   - a chassis is one part on each body part, not a default for each spare point
   - optional defaults are saved into new profiles instead
+  - a default doesn't join the part picked instead of it
 - [`Content.Shared/Humanoid/Prototypes/SpeciesPrototype.cs`](../../../Content.Shared/Humanoid/Prototypes/SpeciesPrototype.cs)
   - ported from HardLight/Starlight, per-species eye colour
   - Unsexed is offered by default
@@ -482,6 +498,7 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
 - [`Resources/Prototypes/_DV/Entities/Mobs/Customization/Markings/vulpkanin.yml`](../../../Resources/Prototypes/_DV/Entities/Mobs/Customization/Markings/vulpkanin.yml)
 - [`Resources/Prototypes/_DV/Entities/Mobs/Species/chitinid.yml`](../../../Resources/Prototypes/_DV/Entities/Mobs/Species/chitinid.yml): the language is written for them
 - [`Resources/Prototypes/_DV/Entities/Mobs/Species/feroxi.yml`](../../../Resources/Prototypes/_DV/Entities/Mobs/Species/feroxi.yml)
+  - helmets cover the hair
   - was 0.2; Feroxi never get thirsty, so they never dry out either
   - no drain, a Kelotane overdose included, makes a Feroxi thirsty
 - [`Resources/Prototypes/_DV/Entities/Mobs/Species/harpy.yml`](../../../Resources/Prototypes/_DV/Entities/Mobs/Species/harpy.yml)
@@ -784,6 +801,7 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
 - [`Resources/Prototypes/Entities/Mobs/Species/arachnid.yml`](../../../Resources/Prototypes/Entities/Mobs/Species/arachnid.yml): webs don't slow a spider
 - [`Resources/Prototypes/Entities/Mobs/Species/moth.yml`](../../../Resources/Prototypes/Entities/Mobs/Species/moth.yml): the value without base is overwritten at spawn
 - [`Resources/Prototypes/Entities/Mobs/Species/reptilian.yml`](../../../Resources/Prototypes/Entities/Mobs/Species/reptilian.yml)
+  - helmets cover the hair
   - Purr
   - the cold holds a short drunkenness instead of adding to the timer for as long as it lasts, and a popup says they are too cold
 - [`Resources/Prototypes/Entities/Mobs/Species/slime.yml`](../../../Resources/Prototypes/Entities/Mobs/Species/slime.yml): the shared list has it, and this one replaces that list

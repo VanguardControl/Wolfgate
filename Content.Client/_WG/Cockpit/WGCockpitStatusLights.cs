@@ -70,8 +70,6 @@ public sealed class WGCockpitStatusLamp : Control
     protected override void Draw(DrawingHandleScreen handle)
     {
         base.Draw(handle);
-        if (PixelWidth < 1 || PixelHeight < 1)
-            return;
         var skin = WGInstrumentTheme.Skin;
         if (_fontSkin != skin.Id)
         {

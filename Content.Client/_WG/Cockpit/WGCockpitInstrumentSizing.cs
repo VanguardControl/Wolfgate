@@ -1,4 +1,3 @@
-using Content.Client._WG.CombatConsole;
 using Robust.Client.UserInterface;
 
 namespace Content.Client._WG.Cockpit;
@@ -6,12 +5,6 @@ namespace Content.Client._WG.Cockpit;
 /// <summary>Keeps digital and mechanical cockpit instruments equally readable.</summary>
 public static class WGCockpitInstrumentSizing
 {
-    /// <summary>Leave the lamp legend empty if the cockpit is still arranging and the padding cannot fit.</summary>
-    public static UIBox2 LampLegend(UIBox2 inner, float scale) => WGGaugeScale.Inset(inner, 3 * scale);
-
-    /// <summary>Split the available space between X and Y, reserving a pixel on each side of the divider before clamping.</summary>
-    public static float CoordinateFieldWidth(float available, float scale) => MathF.Max(0, available / 2 - scale);
-
     /// <summary>Height of the full-size dial column: caption, heading, speed and turn dials, and the hull strip.</summary>
     public const float FullColumnHeight = 410;
 

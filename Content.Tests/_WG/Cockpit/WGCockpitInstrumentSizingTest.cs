@@ -1,6 +1,5 @@
 using Content.Client._WG.Cockpit;
 using NUnit.Framework;
-using Robust.Shared.Maths;
 
 namespace Content.Tests._WG.Cockpit;
 
@@ -8,32 +7,6 @@ namespace Content.Tests._WG.Cockpit;
 [TestFixture]
 public sealed class WGCockpitInstrumentSizingTest
 {
-    [TestCase(0, 0, 1f, 0f, 0f)]
-    [TestCase(5, 36, 1f, 0f, 30f)]
-    [TestCase(56, 5, 1f, 50f, 0f)]
-    [TestCase(9, 9, 1.5f, 0f, 0f)]
-    [TestCase(7, 45, 1.25f, 0f, 37.5f)]
-    [TestCase(56, 36, 1f, 50f, 30f)]
-    public void LampLegendFitsEvenDuringLayout(int width, int height, float scale, float expectedWidth, float expectedHeight)
-    {
-        var inner = new UIBox2(4, 4, 4 + width, 4 + height);
-        var legend = WGCockpitInstrumentSizing.LampLegend(inner, scale);
-        Assert.That(legend.Left, Is.EqualTo(4 + 3 * scale));
-        Assert.That(legend.Top, Is.EqualTo(4 + 3 * scale));
-        Assert.That(legend.Width, Is.EqualTo(expectedWidth));
-        Assert.That(legend.Height, Is.EqualTo(expectedHeight));
-    }
-
-    [TestCase(-8f, 1f, 0f)]
-    [TestCase(0f, 1f, 0f)]
-    [TestCase(2f, 1.25f, 0f)]
-    [TestCase(3f, 1.5f, 0f)]
-    [TestCase(72f, 1f, 35f)]
-    public void CoordinateFieldsReserveTheDividerBeforeClamping(float available, float scale, float expected)
-    {
-        Assert.That(WGCockpitInstrumentSizing.CoordinateFieldWidth(available, scale), Is.EqualTo(expected));
-    }
-
     [Test]
     public void FullDialsNeedAColumnThatShowsThemWhole()
     {
