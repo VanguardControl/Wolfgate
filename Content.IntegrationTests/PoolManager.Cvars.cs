@@ -65,6 +65,7 @@ public static partial class PoolManager
         ("wg.parts.lazy_boards", "true"), // WOLFGATE(LazyParts): off by default, on here so every test runs against it
         ("wg.actions.lazy", "true"), // WOLFGATE(LazyActions): off by default, on here so every test runs against it
         ("wg.grid_delete_budget_ms", "0"), // WOLFGATE(Performance): tests check a removed hull is gone the tick it goes; spread deletion has its own tests
+        ("wolfmed.well_body_rest_seconds", "0"), // WOLFGATE(Dormancy): tests watch bodies with no player near; WellBodyTest turns it on
         ("wolfmed.infection_slow_seconds", "5"), // WOLFGATE(Wolfmed): tests watch a corpse's infection over a few seconds of ticks
         ("wg.unstuck.auto_seconds", "0"), // WOLFGATE(Unstuck): tests put players in walls; the unstuck test turns it on
         ("wg.speech.vacuum_whisper", "false"), // WOLFGATE(Speech): test maps have no air; the vacuum speech test turns it on
