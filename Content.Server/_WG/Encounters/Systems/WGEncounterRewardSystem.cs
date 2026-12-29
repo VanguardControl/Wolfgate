@@ -6,9 +6,9 @@ using Content.Server._WG.NpcCrew;
 using Content.Server._WG.NpcCrew.Components;
 using Content.Server._WG.NpcCrew.Systems;
 using Content.Server._WG.RoundAllowance;
+using Content.Server._WG.SectorControl.Systems;
 using Content.Server._WG.ShipShields;
 using Content.Server.Administration.Logs;
-using Content.Server.Afk;
 using Content.Server.Chat.Managers;
 using Content.Server.KillTracking;
 using Content.Server.Stack;
@@ -55,7 +55,7 @@ public sealed partial class WGEncounterRewardSystem : EntitySystem
     [Dependency] private WGBankLedgerSystem _ledger = default!;
     [Dependency] private Content.Server._WG.Companies.WGCompanySystem _companies = default!;
     [Dependency] private WGAllowanceSystem _allowance = default!;
-    [Dependency] private IAfkManager _afk = default!;
+    [Dependency] private WGPresenceSystem _presence = default!;
     [Dependency] private StackSystem _stack = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private MobStateSystem _mobs = default!;
@@ -679,11 +679,11 @@ public sealed partial class WGEncounterRewardSystem : EntitySystem
         return helpers.Count == 0 ? 0 : Pay(name, subject, new WGEncounterReward { Spesos = spesos }, helpers, deed, shares);
     }
 
-    /// <summary>Whether a player has given no input for as long as a capture allows, by the game's own away-from-keyboard clock.</summary>
+    /// <summary>Whether a player has done nothing, windows included, for as long as a capture allows.</summary>
     private bool IsAway(ICommonSession session)
     {
         var limit = _config.GetCVar(SectorControlCVars.CaptureIdleSeconds);
-        return limit > 0f && (_afk.WGIdleTime(session) is not { } idle || idle.TotalSeconds >= limit);
+        return limit > 0f && !_presence.IsPresent(session, limit);
     }
 
     private int Pay(string name, string subject, WGEncounterReward reward,
