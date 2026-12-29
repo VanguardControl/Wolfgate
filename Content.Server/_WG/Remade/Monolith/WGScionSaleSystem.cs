@@ -1,6 +1,7 @@
 using Content.Server._WG.BankLedger;
 using Content.Server._WG.CargoSales;
 using Content.Server._WG.Companies;
+using Content.Server._WG.Remade.Gifts;
 using Content.Server._WG.RoundAllowance;
 using Content.Server.Cargo.Systems;
 using Content.Shared._WG.BankLedger;
@@ -9,7 +10,7 @@ using Robust.Shared.Player;
 namespace Content.Server._WG.Remade.Monolith;
 
 /// <summary>
-/// The sale of a Monolith Scion at a cargo pallet: it pays what the seller's round allowance leaves of its price, and its
+/// The sale of a Monolith Scion or its shards at a cargo pallet: it pays what the seller's round allowance leaves of its price, and its
 /// cash is booked under its own name.
 /// </summary>
 public sealed partial class WGScionSaleSystem : EntitySystem
@@ -49,13 +50,13 @@ public sealed partial class WGScionSaleSystem : EntitySystem
             Loc.GetString("wg-bank-ledger-note-scion"));
     }
 
-    /// <summary>What the Scions among some goods sell for at a console with the given market rate.</summary>
-    private int ScionPrice(HashSet<EntityUid> goods, EntityUid grid, double modifier)
+    /// <summary>What the Scions and shards among some goods sell for at a console with the given market rate.</summary>
+    public int ScionPrice(HashSet<EntityUid> goods, EntityUid grid, double modifier)
     {
         var price = 0.0;
         foreach (var uid in goods)
         {
-            if (HasComp<WGMonolithComponent>(uid))
+            if (HasComp<WGMonolithComponent>(uid) || HasComp<WGMonolithShardComponent>(uid))
                 price += _pricing.GetPriceWithVendingDiscount(uid, grid) * modifier;
         }
 

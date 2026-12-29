@@ -254,8 +254,9 @@ public sealed partial class WGPrimeSystem : EntitySystem
         var note = Loc.GetString("wg-prime-bounty-name");
         foreach (var (user, amount) in Split(prime.Reward, prime.Hits))
         {
-            if (_players.TryGetSessionById(user, out var session) && _payout.Payable(session) && _payout.Deposit(session, amount, note))
-                Tell(session, amount);
+            if (_players.TryGetSessionById(user, out var session) && _payout.Payable(session)
+                && _payout.DepositBounty(session, amount, note, out var paid))
+                Tell(session, paid);
             else
                 owed += amount;
         }
@@ -276,8 +277,8 @@ public sealed partial class WGPrimeSystem : EntitySystem
         var share = owed / near.Count;
         foreach (var session in near)
         {
-            if (share > 0 && _payout.Deposit(session, share, note))
-                Tell(session, share);
+            if (share > 0 && _payout.DepositBounty(session, share, note, out var paid))
+                Tell(session, paid);
         }
     }
 

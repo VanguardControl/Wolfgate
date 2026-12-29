@@ -11,6 +11,7 @@ using Content.Server._WG.Remade.Counterplay;
 using Content.Server._WG.Remade.Director;
 using Content.Server._WG.Remade.Gifts;
 using Content.Server._WG.Remade.Monolith;
+using Content.Server._WG.RoundAllowance;
 using Content.Server._WG.Warheads;
 using Content.Server.Body.Systems;
 using Content.Server.Destructible;
@@ -368,6 +369,7 @@ public sealed class CounterplayTest
             // A nuclear blast close by ends it, and whoever set it off is paid.
             paid = prime.Reward;
             before = entMan.System<BankSystem>().TryGetBalance(crewman, out var start) ? start : 0;
+            entMan.System<WGAllowanceSystem>().Reset();
             var far = new WGNuclearDetonatedEvent(new MapCoordinates(new Vector2(5000f, 0f), map.MapId), 60f, crewman);
             entMan.EventBus.RaiseEvent(EventSource.Local, ref far);
             Assert.That(entMan.Deleted(scion), Is.False, "a nuke far away killed the Prime.");
@@ -381,6 +383,8 @@ public sealed class CounterplayTest
         {
             Assert.That(entMan.System<BankSystem>().TryGetBalance(crewman, out var balance) ? balance - before : 0, Is.EqualTo(paid),
                 "the player who brought the Prime down wasn't paid its bounty.");
+            Assert.That(entMan.System<WGAllowanceSystem>().View(pair.Player!.UserId)!.Player.Counted, Is.EqualTo(paid),
+                "the bounty wasn't counted toward the round allowance.");
             Assert.That(entMan.Deleted(scion), Is.True);
             var husks = entMan.EntityQuery<MetaDataComponent>().Count(meta => meta.EntityPrototype?.ID == "WGMonolithPrimeHusk");
             Assert.That(husks, Is.EqualTo(1), "the Prime left no husk.");

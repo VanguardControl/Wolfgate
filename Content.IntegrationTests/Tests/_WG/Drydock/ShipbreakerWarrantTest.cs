@@ -6,9 +6,11 @@ using Content.Server._NF.Bank;
 using Content.Server._WG.Drydock;
 using Content.Server._WG.NpcCrew.Components;
 using Content.Server._WG.NpcCrew.Systems;
+using Content.Server._WG.RoundAllowance;
 using Content.Shared._Mono.CCVar;
 using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._WG.Drydock;
+using Content.Shared._WG.RoundAllowance;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Inventory;
@@ -44,10 +46,11 @@ public sealed class ShipbreakerWarrantTest
 
     /// <summary>
     /// A second break raises the warrant; when the breaker dies at a player's hand, that player is paid all of it and
-    /// the warrant is gone.
+    /// the warrant is gone. It counts as a bounty, which their round allowance can lower.
     /// </summary>
-    [Test]
-    public async Task WarrantStacksAndPaysTheKiller()
+    [TestCase(2_000_000, 2 * Reward)]
+    [TestCase(10_000, 16_000)]
+    public async Task WarrantStacksAndPaysTheKiller(int step, int expected)
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
         var server = pair.Server;
@@ -55,11 +58,14 @@ public sealed class ShipbreakerWarrantTest
         var map = await pair.CreateTestMap();
         var warrants = server.System<WGShipbreakerWarrantSystem>();
         var bank = server.System<BankSystem>();
+        var allowance = server.System<WGAllowanceSystem>();
 
         EntityUid hunter = default, breaker = default;
         var before = 0;
         await server.WaitAssertion(() =>
         {
+            allowance.Reset();
+            server.CfgMan.SetCVar(WGAllowanceCVars.PlayerStep, step);
             hunter = DrydockTest.CreatePayer(pair, map.MapId);
             breaker = em.Spawn("MobHuman", new MapCoordinates(2, 0, map.MapId));
             warrants.Issue(breaker, "Alpha", Reward, "first", "office");
@@ -79,7 +85,8 @@ public sealed class ShipbreakerWarrantTest
             Assert.Multiple(() =>
             {
                 Assert.That(server.System<MobStateSystem>().IsDead(breaker), Is.True, "The breaker should be dead.");
-                Assert.That(after - before, Is.EqualTo(2 * Reward), "The killer should be paid the whole warrant.");
+                Assert.That(after - before, Is.EqualTo(expected), "The killer should be paid the whole warrant, less what the allowance takes.");
+                Assert.That(allowance.View(pair.Player!.UserId)!.Player.Counted, Is.EqualTo(2 * Reward), "The warrant wasn't counted.");
                 Assert.That(em.HasComponent<WGShipbreakerWarrantComponent>(breaker), Is.False, "A paid warrant should be gone.");
             });
         });

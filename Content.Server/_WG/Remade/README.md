@@ -14,7 +14,7 @@ corrosive spit that someone outside can wipe away. `WGChassisStrikeSystem` handl
 **What players do.** Wrench a Scion onto HV cable, stand a Tap within 4 m and set the draw. Drag a corpse onto the Tap to
 take 5 off resonance, the only way down. Only Caelestinus Central buys a Scion: it sells only from a pallet on a main
 station, for 2,500,000 plus as much again scaled by resonance (double at the Crescendo), less what the seller's round
-allowance takes off (RoundAllowance module, `WGScionSaleSystem`). The Lattice's hex field turns
+allowance takes off (RoundAllowance module, `WGScionSaleSystem`). Shards count toward it too, and so does the Prime's bounty. The Lattice's hex field turns
 any Scion back, so selling one means bringing an anchor down first. Corpses on corruption turn after 90 seconds, and one with no head never turns. Fire kills
 corruption, and breaking a Scion (3000 damage) kills its corruption and starves its Remade.
 

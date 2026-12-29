@@ -395,6 +395,20 @@ public sealed partial class WGEncounterBountySystem : EntitySystem
         return true;
     }
 
+    /// <summary>
+    /// Pays a share of a bounty into a helper's account: what their round allowance leaves of it. What it takes off is paid
+    /// to nobody. False, with nothing counted, when the account won't take it.
+    /// </summary>
+    public bool DepositBounty(ICommonSession session, int amount, string note, out int paid)
+    {
+        paid = _allowance.Quote(WGAllowanceSource.Bounty, session.UserId, amount);
+        if (paid > 0 && !Deposit(session, paid, note))
+            return false;
+
+        _allowance.Charge(WGAllowanceSource.Bounty, session.UserId, amount);
+        return true;
+    }
+
     private bool DepositAll(ICommonSession session, int amount, string note)
     {
         // An Ironman's account is frozen: their share waits in cash at a contracts board.
@@ -436,16 +450,13 @@ public sealed partial class WGEncounterBountySystem : EntitySystem
             if (amount <= 0)
                 continue;
 
-            // What the round allowance takes off is paid to nobody.
-            var paid = _allowance.Quote(WGAllowanceSource.Bounty, session.UserId, amount);
-            if (!Deposit(session, paid, bounty.Name))
+            if (!DepositBounty(session, amount, bounty.Name, out var paid))
             {
                 carry = amount;
                 continue;
             }
 
             carry = 0;
-            _allowance.Charge(WGAllowanceSource.Bounty, session.UserId, amount);
             _chat.DispatchServerMessage(session, Loc.GetString("wg-encounter-bounty-paid",
                 ("title", bounty.Title), ("name", bounty.Name), ("amount", paid)));
             _adminLog.Add(LogType.Action, LogImpact.Medium,
