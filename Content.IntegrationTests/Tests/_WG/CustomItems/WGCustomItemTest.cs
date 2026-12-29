@@ -86,6 +86,8 @@ public sealed class WGCustomItemTest
   components:
   - type: Item
     size: Tiny
+  - type: Storage
+    maxItemSize: Tiny # nothing holds more than its own size
   - type: StorageFill
     contents:
     - id: CheapLighter
