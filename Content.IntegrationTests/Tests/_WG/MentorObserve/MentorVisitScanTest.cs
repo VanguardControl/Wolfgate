@@ -112,10 +112,12 @@ public sealed class MentorVisitScanTest
         });
         await pair.RunUntilSynced();
 
-        await client.WaitPost(() => ui.GetUIController<MentorHelpUIController>().Open());
-        await pair.RunTicksSync(5);
-        await client.WaitPost(() => ui.GetUIController<MentorHelpUIController>().OpenTicket(ticket));
-        await pair.RunTicksSync(5);
+        // Opens the window if it has to; the question can be selected once the queue lists it.
+        await Until(pair, client, () =>
+        {
+            ui.GetUIController<MentorHelpUIController>().OpenTicket(ticket);
+            return ui.WindowRoot.Children.OfType<MentorHelpWindow>().Any(w => w.ShowsTicket(ticket));
+        }, "The window never showed the question.");
         await client.WaitAssertion(() => Assert.That(ScanButton(ui, loc), Is.Null, "The scan is offered without a visit."));
 
         await server.WaitAssertion(() => StartVisit(visits, me, asker, ticket, MentorVisitKind.Watch));
