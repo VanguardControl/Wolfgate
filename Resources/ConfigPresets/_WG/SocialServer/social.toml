@@ -1,0 +1,85 @@
+# The social server: a hub, small ships and long shifts. Load it with config.presets = "_WG/SocialServer/social".
+# These are defaults. The same setting in the server's own config file, or set from the panel, wins over this file.
+# Left to the server's own config: its name, address, player cap, database, and every wg.intimacy_* setting.
+
+[game]
+defaultpreset = "WGSocial"
+# If the round can't start, go back to the lobby; the usual fallback is another game mode.
+fallbackenabled = false
+fallbackpreset = "WGSocial"
+# Empty, so the preset's own map pool picks the hub.
+map = ""
+
+[vote]
+# A vote would swap the preset for one with events and enemies.
+preset_enabled = false
+preset_autovote_enabled = false
+map_enabled = false
+map_autovote_enabled = false
+
+[shuttle]
+# Minutes until the shift ends by itself. 0 is never, so the only end is the planned restart.
+auto_call_time = 0
+auto_call_extension_time = 0
+
+[events]
+enabled = false
+
+[worldgen]
+# No asteroids, wrecks or drones. The Lattice only forms on a map with worldgen, and the Coda sites, Rests and reality
+# anchors need the Lattice, so this is what keeps the sector empty.
+enabled = false
+
+[wg]
+planet_networks = false
+planet_weather = false
+ship_squatters = false
+
+[wg.encounters]
+# Also turns off station patrols, and with them off neither the Reavers nor the Remade's sites can start.
+enabled = false
+vote = false
+
+[wg.reavers]
+enabled = false
+
+[wg.ads]
+enabled = false
+
+[wg.sector]
+enabled = false
+
+[wg.defcon]
+enabled = false
+
+[wg.judgeline]
+# The judges' answer to a call is an armed ship, and the call costs 50,000 thalers.
+enabled = false
+
+[wg.coda_sites]
+auto_place = false
+
+[wg.rests]
+count = 0
+
+[wg.remade.sector]
+enabled = false
+
+[wg.remade.signals]
+enabled = false
+
+[wg.remade.siege]
+enabled = false
+
+[remade]
+garrison_enabled = false
+
+[nf14.salvage]
+expedition_rewards_enabled = false
+
+[wg.stasis]
+# Pauses a hull nobody has been near for a while. Stations and places stay awake (wg.stasis.stations is off).
+enabled = true
+
+[wg.safe_zone]
+enabled = true

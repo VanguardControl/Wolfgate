@@ -20,6 +20,7 @@ PascalCase name is its folder name in every area:
 | Other maps (stations, POIs) | `Resources/Maps/_WG/<Module>` |
 | Guidebook pages | `Resources/ServerInfo/_WG/<Module>` |
 | Data clients download on demand, not shipped | `Resources/GameData/_WG/<Module>` |
+| Server config presets (`config.presets`) | `Resources/ConfigPresets/_WG/<Module>` |
 | Scripts and generators | `Tools/_WG/<Module>` |
 | Design docs | `Docs/_WG/<Module>` |
 

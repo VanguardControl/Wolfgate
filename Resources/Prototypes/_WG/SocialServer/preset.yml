@@ -1,0 +1,40 @@
+# The social server: a hub, a few places to fly to and small ships. No events, no enemies, no end to the shift.
+- type: gamePreset
+  id: WGSocial
+  alias:
+  - social
+  name: wg-social-preset-title
+  description: wg-social-preset-description
+  showInVote: false
+  supportedMaps: WGSocialMapPool
+  rules:
+  - WGSocialRule
+  - StarSystemKyphrus
+
+# The hub. Change this line to one of the maps in hubs.yml to move it.
+- type: gameMapPool
+  id: WGSocialMapPool
+  maps:
+  - WGSocialBahama
+
+- type: entity
+  id: WGSocialRule
+  parent: BaseGameRule
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: WGSocialRule
+    # places.yml. The one that is the hub is left out by itself.
+    places:
+    - WGSocialPlaceBahama
+    - WGSocialPlaceTinnia
+    - WGSocialPlaceCaseys
+    - WGSocialPlaceOmnichurch
+    # Civilian micro and small ships with no ship guns, mining lasers or flare launchers.
+    ships:
+    - Canister
+    - McChilly
+    - Notch
+    - Piva
+    - Plutomkii
+    - Sandbox
+    - Tiger

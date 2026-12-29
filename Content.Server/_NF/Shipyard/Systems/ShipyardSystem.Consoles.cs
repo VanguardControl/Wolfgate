@@ -1092,6 +1092,7 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
             }
         }
 
+        WgTrimSocialListing(available, unavailable); // WOLFGATE(SocialServer): the social server sells only its own list
         return (available, unavailable);
     }
 
