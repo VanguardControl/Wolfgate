@@ -247,8 +247,9 @@ public sealed class WGSavingsTest
 
         await pair.RunTicksSync(5);
         var sent = fits ? amount : 0;
-        var refusal = Loc.GetString("wg-savings-transfer-no-room", ("player", target.Name),
-            ("room", BankSystemExtensions.ToSpesoString(Math.Max(0, 10_000_000 - targetSavings))));
+        var refusal = string.Empty;
+        await server.WaitPost(() => refusal = Loc.GetString("wg-savings-transfer-no-room", ("player", target.Name),
+            ("room", BankSystemExtensions.ToSpesoString(Math.Max(0, 10_000_000 - targetSavings)))));
         Assert.Multiple(() =>
         {
             Assert.That(shell.Errors, Is.EqualTo(fits ? Array.Empty<string>() : new[] { refusal }), "The sender was told the wrong thing.");
