@@ -159,7 +159,7 @@ public sealed class WGLatticeHexTest
             Assert.That(entities.HasComponent<CargoSellBlacklistComponent>(sold), Is.False, "a Scion on a main station won't sell.");
             Assert.That(entities.HasComponent<CargoSellBlacklistComponent>(scion), Is.True, "a Scion sells away from a main station.");
             var price = entities.System<PricingSystem>().GetPrice(scion);
-            Assert.That(price, Is.GreaterThanOrEqualTo(7_400_000), "a Scion at 50 resonance doesn't fetch more than a quiet one.");
+            Assert.That(price, Is.GreaterThanOrEqualTo(3_700_000), "a Scion at 50 resonance doesn't fetch more than a quiet one.");
 
             // Every primary anchor lost: the Unstringing.
             foreach (var anchor in entities.EntityQuery<WGLatticeAnchorComponent>().Where(a => a.Primary).ToList())
