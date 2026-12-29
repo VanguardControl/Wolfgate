@@ -30,10 +30,10 @@
           False: { visible: false }
   - type: PowerCellDraw
     drawRate: 1.5
-  # WOLFGATE START: activating it in the world opens its screen, as using it in hand does
+  # WOLFGATE START: only its open screen switches it on, so it draws no power out of use
   - type: ItemToggle
     onUse: false
-    wgActivateByVerbOnly: true
+    onActivate: false
   # WOLFGATE END
   - type: ToggleCellDraw
   - type: ActivatableUI
