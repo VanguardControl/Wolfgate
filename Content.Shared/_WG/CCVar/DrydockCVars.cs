@@ -6,9 +6,9 @@ namespace Content.Shared._WG.CCVar;
 [CVarDefs]
 public sealed class DrydockCVars
 {
-    /// <summary>Seconds without work after which a ship is asked to give its berth to one that waits. 0 never asks.</summary>
+    /// <summary>Seconds without work after which a ship is asked to give its berth to one that waits, such as 180. 0 never asks.</summary>
     public static readonly CVarDef<float> IdleSeconds =
-        CVarDef.Create("wg.drydock.idle_seconds", 180f, CVar.SERVERONLY);
+        CVarDef.Create("wg.drydock.idle_seconds", 0f, CVar.SERVERONLY);
 
     /// <summary>The same for a ship whose owner or crew are on the drydock, so they can get back aboard.</summary>
     public static readonly CVarDef<float> IdleAshoreSeconds =

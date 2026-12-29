@@ -82,7 +82,7 @@ for whoever waited longest and fits it, also from somebody who books at that mom
 `line_away_seconds` (2 min). A player has one place, for a ship within `line_range` (2,000 m), and can't get in line for
 `line_bar_seconds` (10 min) after a booking of theirs lapsed or they cancelled one that came from the line.
 
-While ships wait, a berthed ship that has had no work for `wg.drydock.idle_seconds` (3 min; 0 turns this off) is asked to
+While ships wait, a berthed ship that has had no work for `wg.drydock.idle_seconds` (0, which turns this off; 180 is meant for play) is asked to
 give way, one for each ship in line, the longest idle first (`WGDrydockSystem.IdleBerths.cs`, `WGDrydockIdleShipComponent`).
 It is `idle_ashore_seconds` (5 min) while its owner or one of its crew is on the yard, in the game or not, and at most
 `idle_booked_seconds` (30 s) in a berth that is booked for another ship, whose booking doesn't lapse meanwhile. Everybody

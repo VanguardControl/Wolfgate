@@ -1,6 +1,6 @@
 # Waiting in line, spoken by the dockmaster
 wg-drydock-line-offer = Nae berth free. Order yer work an' ah'll put ye in line.
-wg-drydock-line-joined = Ye're number { $place } in line. Ah'll book ye in as soon as a berth's free. Ships sittin' idle get moved oot fer ye.
+wg-drydock-line-joined = Ye're number { $place } in line. Ah'll book ye in as soon as a berth's free.
 wg-drydock-line-place = Ye're number { $place } in line fer a berth.
 wg-drydock-line-lapsed = Ye've lost yer place in line fer a berth. Hail me again if ye still want one.
 wg-drydock-line-one-place = Ye've a place in line already, fer { $ship }. One's all ye get.
