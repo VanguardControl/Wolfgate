@@ -27,6 +27,9 @@ Small fixes for hot spots found in live server profiles, kept as narrow hooks in
 - Navmesh on idle grids: `PathfindingSystem.WGIdleGrids` walks only the grids with dirty chunks, and leaves one with no
   awake NPC aboard until `wg.pathfinding.idle_build_seconds` (5; 0 rebuilds as upstream does) have passed with no other
   change. An NPC coming aboard or a path asked for to, from or across it has it rebuilt first.
+- Navmesh build time: `PathfindingSystem.WGBuildTime` stops building once `wg.pathfinding.build_budget_ms` (8; 0 goes by
+  the chunk budgets alone) of a tick are spent, and goes on at another grid the next tick. How many chunks fit is worked
+  out from what they lately cost. Paths wait for the ground they cross, as they do for the chunk budgets.
 - NPC searches: a search passes over a ship with none of the factions it is after aboard (`NpcFactionSystem.WGIndex`),
   and one for food or puddles that found nothing waits `wg.npc.empty_search_far_scale` (4) times longer with no player
   within 18 metres.
@@ -317,7 +320,9 @@ client messages, and 23 were whole-process freezes with no readings at all. Thes
   a paused map of its own, all loads together within `wg.perf.grid_load_budget_ms` (4) a tick. Bought ships go first;
   encounter ships, bluespace grids and operations in space use it too. The engine's `BeginLoadGrid` and `StepLoad` do the
   building. The hull is map-initialised paused, as in a one-call load, so `MapInitEvent` handlers that look for other
-  things on their grid need `AllEntityQuery` (`AutoLinkSystem` does now). Code that uses `AllEntityQuery` can meet entities of a half-built grid; `EntityQueryEnumerator` skips them.
+  things on their grid need `AllEntityQuery` (`AutoLinkSystem` does now). With `mapInit: false` the grid is left for the
+  map it is placed on to initialise (RoundPrebuild), and `Finish` does the rest of a load at once.
+  `WGGridFileReader.ReadMapAsync` takes a map file of one grid apart, so that its grid can be loaded this way too. Code that uses `AllEntityQuery` can meet entities of a half-built grid; `EntityQueryEnumerator` skips them.
 - `SharedStorageSystem.WGFreeSpot` marks a storage's stored items on a map of its grid once per search for a free spot.
   Pickup magnets stop at `wg.perf.magnet_budget_ms` (4) a tick and go on 3 ticks later.
 - A dungeon job places a room an entity at a time within its slice, and logs any step of 15 ms or more with the line it
@@ -618,6 +623,7 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
 - [`Content.Server/_WG/Performance/NPCSteeringSystem.WGNearby.cs`](NPCSteeringSystem.WGNearby.cs)
 - [`Content.Server/_WG/Performance/NPCUtilitySystem.WGEmptySearch.cs`](NPCUtilitySystem.WGEmptySearch.cs)
 - [`Content.Server/_WG/Performance/PathfindingSystem.WGBuild.cs`](PathfindingSystem.WGBuild.cs)
+- [`Content.Server/_WG/Performance/PathfindingSystem.WGBuildTime.cs`](PathfindingSystem.WGBuildTime.cs)
 - [`Content.Server/_WG/Performance/PathfindingSystem.WGIdleGrids.cs`](PathfindingSystem.WGIdleGrids.cs)
 - [`Content.Server/_WG/Performance/PathfindingSystem.WGSlice.cs`](PathfindingSystem.WGSlice.cs)
 - [`Content.Server/_WG/Performance/PowerMonitoringConsoleSystem.WGSplit.cs`](PowerMonitoringConsoleSystem.WGSplit.cs)
@@ -846,6 +852,7 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
   - test grids have nobody near and expect full-speed atmos
   - purchase tests check the ship the moment they buy it
   - tests read a navmesh with no NPC near it soon after changing it
+  - how much a slow test machine builds in a tick shouldn't decide a test; the navmesh test turns it on
   - tests check a removed hull is gone the tick it goes; spread deletion has its own tests
 - [`Content.IntegrationTests/Tests/Gravity/WeightlessStatusTests.cs`](../../../Content.IntegrationTests/Tests/Gravity/WeightlessStatusTests.cs)
   - weightlessness now refreshes half a second after gravity changes
@@ -1148,6 +1155,7 @@ From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 
   - a single chunk, the usual case, is built in place
   - a single chunk is cleared in place
   - a single chunk is linked in place
+  - what a chunk costs, for the next tick's share
   - every item picked up, bullet and casing raised this and rebuilt the chunk it was in
   - a new body has no old layer, so what it blocks now is all there is to ask
   - anchoring something nobody bumps into changes no path

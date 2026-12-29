@@ -32,7 +32,7 @@ public sealed class CodaSitesTest
     private static readonly string[] Sites =
         { "lighthouse", "last_anchor", "hospice", "orchard", "graveyard", "waiting_room", "broadcast_tower" };
 
-    /// <summary>Sites place themselves one a tick, not all at once.</summary>
+    /// <summary>Sites place themselves one after another, not all at once.</summary>
     [Test]
     public async Task SitesPlaceThemselvesOneATick()
     {
@@ -44,10 +44,12 @@ public sealed class CodaSitesTest
         var map = await pair.CreateTestMap();
         await server.WaitPost(() => entMan.System<Content.Server._WG.Lattice.WGLatticeSystem>().Setup(map.MapUid));
 
-        // The first look comes within ten seconds.
+        // The first look comes within ten seconds. Each site loads over many ticks, and its file is read in real time.
         var before = 0;
-        for (var tick = 0; tick < 900 && before < enough; tick++)
+        for (var tick = 0; tick < 6000 && before < enough; tick++)
         {
+            if (tick > 600)
+                await Task.Delay(1);
             await server.WaitRunTicks(1);
             await server.WaitAssertion(() =>
             {

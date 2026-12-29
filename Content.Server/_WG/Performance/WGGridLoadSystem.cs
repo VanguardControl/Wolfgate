@@ -24,6 +24,7 @@ public sealed partial class WGGridLoadSystem : EntitySystem
     [Dependency] private IResourceManager _resources = default!;
     [Dependency] private MapLoaderSystem _loader = default!;
     [Dependency] private MetaDataSystem _meta = default!;
+    [Dependency] private SharedMapSystem _map = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
 
     private readonly List<WGGridLoad> _loads = new();
@@ -53,14 +54,42 @@ public sealed partial class WGGridLoadSystem : EntitySystem
     /// </summary>
     public WGGridLoad Begin(ResPath path, ComponentRegistry? components = null, bool urgent = false)
     {
-        var load = new WGGridLoad(path.ToString(), WGGridFileReader.ReadAsync(_resources, path), components, urgent);
+        return Begin(path.ToString(), WGGridFileReader.ReadAsync(_resources, path), components, urgent);
+    }
+
+    /// <summary>
+    /// Starts loading a grid from data already being read. With <paramref name="mapInit"/> off the grid is built and
+    /// started but not map-initialised, and can only be placed on a map that isn't initialised either.
+    /// </summary>
+    public WGGridLoad Begin(string source, Task<MappingDataNode?> reading, ComponentRegistry? components = null,
+        bool urgent = false, bool mapInit = true)
+    {
+        var load = new WGGridLoad(source, reading, components, urgent, mapInit);
         _loads.Add(load);
         return load;
     }
 
     /// <summary>
+    /// Does the rest of a load now, whatever it takes, for a caller that can't wait any longer. False if its file is
+    /// still being read, or if there is no grid in the end.
+    /// </summary>
+    public bool Finish(WGGridLoad load)
+    {
+        if (load.State == WGGridLoadState.Reading && !load.Reading.IsCompleted)
+            return false;
+
+        while (!load.Finished)
+        {
+            Step(load, Stopwatch.GetTimestamp(), TimeSpan.MaxValue);
+        }
+
+        _loads.Remove(load);
+        return load.State == WGGridLoadState.Done;
+    }
+
+    /// <summary>
     /// Moves a finished load's grid to where it belongs, unpausing it if the map there runs, and deletes the map it was
-    /// built on. False if the load has no grid to move.
+    /// built on. False if the load has no grid to move, or one that isn't map-initialised and the map there is.
     /// </summary>
     public bool Place(WGGridLoad load, EntityCoordinates coordinates, Angle? rotation = null)
     {
@@ -70,9 +99,39 @@ public sealed partial class WGGridLoadSystem : EntitySystem
             return false;
         }
 
+        if (!load.MapInit)
+        {
+            if (_map.IsInitialized(_transform.GetMap(coordinates)))
+                return false;
+
+            RestartPause(grid);
+        }
+
         _transform.SetCoordinates(grid, Transform(grid), coordinates, rotation: rotation);
         RemoveMap(load);
         return true;
+    }
+
+    /// <summary>
+    /// Counts a grid and everything on it as paused from now. The times map init sets are moved on by the whole pause
+    /// once the map runs, which for a grid that waited minutes would hold back every timer aboard by as long.
+    /// </summary>
+    private void RestartPause(EntityUid grid)
+    {
+        var pending = new Stack<EntityUid>();
+        pending.Push(grid);
+        while (pending.TryPop(out var uid))
+        {
+            var children = Transform(uid).ChildEnumerator;
+            while (children.MoveNext(out var child))
+            {
+                pending.Push(child);
+            }
+
+            var meta = MetaData(uid);
+            _meta.SetEntityPaused(uid, false, meta);
+            _meta.SetEntityPaused(uid, true, meta);
+        }
     }
 
     /// <summary>Gives up a load and deletes whatever it made. A grid already placed stays.</summary>
@@ -202,6 +261,12 @@ public sealed partial class WGGridLoadSystem : EntitySystem
         if (load.Components is { } components)
             EntityManager.AddComponents(grid.Owner, components);
 
+        if (!load.MapInit)
+        {
+            load.State = WGGridLoadState.Done;
+            return true;
+        }
+
         // The map first: what an entity spawns beside itself as it is initialised is then initialised with it.
         EntityManager.RunMapInit(staged.Map, MetaData(staged.Map));
         load.Uninitialised.Enqueue(grid.Owner);
@@ -280,6 +345,9 @@ public sealed class WGGridLoad
     public readonly string Source;
     public readonly bool Urgent;
 
+    /// <summary>Whether the grid is map-initialised before it is done.</summary>
+    public readonly bool MapInit;
+
     public WGGridLoadState State { get; internal set; }
 
     /// <summary>Whether the load is over, with a grid or without.</summary>
@@ -300,8 +368,9 @@ public sealed class WGGridLoad
     internal StagedGridLoad? Staged;
     internal EntityUid? Map;
 
-    internal WGGridLoad(string source, Task<MappingDataNode?> reading, ComponentRegistry? components, bool urgent)
+    internal WGGridLoad(string source, Task<MappingDataNode?> reading, ComponentRegistry? components, bool urgent, bool mapInit)
     {
+        MapInit = mapInit;
         Source = source;
         Reading = reading;
         Components = components;
