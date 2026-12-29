@@ -19,6 +19,9 @@
     soundHit:
       path: /Audio/Weapons/bladeslice.ogg
   - type: Sharp
+  - type: Utensil # slices food
+    types:
+    - Knife
   - type: Tool
     qualities:
     - Slicing

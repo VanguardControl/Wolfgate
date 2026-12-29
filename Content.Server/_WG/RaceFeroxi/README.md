@@ -32,7 +32,7 @@ close catches one from the fish table of that water (`WGFishingSystem.PickTable`
 ## A tooth to give (`ShedTooth`)
 
 A tooth every 20 minutes. The bite does 4 damage instead of 7 for 10 minutes after. A loose tooth stabs for Piercing 5, as much
-as a bare fist, butchers (`Sharp`) and works as a slicing tool.
+as a bare fist, butchers (`Sharp`), slices food (`Utensil`, as a knife) and works as a slicing tool. It is no surgery tool.
 
 - The tooth names nobody. The one it came from can scratch in their character's real name while they hold it, once. No text can
   be typed. The game forgets whose tooth it was when it is saved, and only a scratched name stays.

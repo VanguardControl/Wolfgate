@@ -8,6 +8,7 @@ using Content.Server._WG.Fishing;
 using Content.Server._WG.RaceFeroxi.ShedTooth;
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.Cargo.Systems;
+using Content.Shared._Shitmed.Medical.Surgery.Tools;
 using Content.Shared.CombatMode;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Damage;
@@ -216,6 +217,49 @@ public sealed class ShedToothTest
         await pair.RunSeconds(2);
 
         await server.WaitAssertion(() => Assert.That(entMan.EntityExists(carcass), Is.False, "the tooth didn't butcher the carcass"));
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A loose tooth cuts food into the slices a kitchen knife does, and is no surgery tool.</summary>
+    [TestCase("KitchenKnife")]
+    [TestCase("WGFeroxiTooth")]
+    public async Task AToothSlicesFoodLikeAKitchenKnife(string blade)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        EntityUid bread = default;
+
+        await server.WaitAssertion(() =>
+        {
+            entMan.System<AtmosphereSystem>().SetMapAtmosphere(map.MapUid, false, GroundCoverTest.Air(293f));
+            var user = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
+            var held = entMan.SpawnAttachedTo(blade, map.GridCoords);
+            bread = entMan.SpawnAttachedTo("FoodBreadBanana", map.GridCoords.Offset(new Vector2(0.5f, 0f)));
+            Assert.That(entMan.System<SharedHandsSystem>().TryPickupAnyHand(user, held), Is.True);
+            entMan.System<SharedInteractionSystem>().InteractUsing(user, held, bread, entMan.GetComponent<TransformComponent>(bread).Coordinates);
+        });
+        await pair.RunSeconds(3);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.EntityExists(bread), Is.False, $"{blade} didn't slice the bread");
+            var slices = 0;
+            var query = entMan.EntityQueryEnumerator<MetaDataComponent, TransformComponent>();
+            while (query.MoveNext(out _, out var meta, out var xform))
+            {
+                if (meta.EntityPrototype?.ID == "FoodBreadBananaSlice" && xform.MapID == map.MapId)
+                    slices++;
+            }
+
+            Assert.That(slices, Is.EqualTo(5), $"{blade} cut the wrong number of slices");
+
+            var tooth = entMan.SpawnAttachedTo("WGFeroxiTooth", map.GridCoords);
+            Assert.That(entMan.HasComponent<SurgeryToolComponent>(tooth), Is.False, "the tooth became a surgery tool");
+            Assert.That(entMan.HasComponent<ScalpelComponent>(tooth), Is.False, "the tooth became a scalpel");
+        });
 
         await pair.CleanReturnAsync();
     }
