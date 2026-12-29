@@ -64,7 +64,7 @@ wg-null-panel-bar = No Undercurrent
 wg-null-panel-bar-tooltip = Hides this Esper's Undercurrent page.
 
 wg-null-panel-heading-answers = Null's Attention
-wg-null-panel-words-placeholder = Optional line for Whisper or Her eyes. Leave blank for Null's own words.
+wg-null-panel-words-placeholder = Optional line for Whisper or Her Eyes. Leave blank for Null's own words.
 wg-null-panel-headache = Headache
 wg-null-panel-nosebleed = Nosebleed
 wg-null-panel-whisper = Whisper
