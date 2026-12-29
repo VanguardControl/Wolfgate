@@ -1,5 +1,8 @@
 using System.Linq;
 using Content.Server._WG.CargoSales;
+using Content.Server._WG.Drydock;
+using Content.Server._WG.Remade.Gifts;
+using Content.Server._WG.Remade.Monolith;
 using Content.Server._WG.ShipCommand;
 using Content.Shared._WG.TradeGoods;
 using Content.Shared._Mono.Company;
@@ -102,11 +105,11 @@ public sealed partial class WGContractSystem
         if (by == null)
             return;
 
-        // Bargain-marked goods earn no buy-back, nor does a Scion, whose price the round allowance limits. Each item is
-        // valued as the sale values it, less its vend resale cut.
+        // Bargain-marked goods earn no buy-back. Neither do a Scion, its shards or guns off a captured ship, as their
+        // prices are limited. Each item is valued as the sale values it, less its vend resale cut.
         var grid = ev.Grid;
         var value = ev.Goods.Where(good => !HasComp<WGTradeOriginComponent>(good) && !HasComp<WGBargainComponent>(good)
-                && !HasComp<Content.Server._WG.Remade.Monolith.WGMonolithComponent>(good))
+                && !HasComp<WGMonolithComponent>(good) && !HasComp<WGMonolithShardComponent>(good) && !HasComp<WGCapturedGunComponent>(good))
             .Sum(good => _pricing.GetPriceWithVendingDiscount(good, grid, includeContents: false));
         var premium = (int) Math.Round(value * ev.Modifier * share);
         if (premium <= 0)
