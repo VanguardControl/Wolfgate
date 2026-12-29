@@ -14,6 +14,7 @@ using Content.Shared._NF.Bank.Components;
 using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._WG.CCVar;
 using Content.Shared._WG.Drydock;
+using Content.Shared._WG.Wolfmed.Consciousness;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Mind;
 using Content.Shared.Mobs;
@@ -678,7 +679,7 @@ public sealed class IdleBerthTest
             return _pair.Server.System<SharedTransformSystem>().ToWorldPosition(new EntityCoordinates(Station, local));
         }
 
-        /// <summary>Somebody with a mind and no player, unharmed by the vacuum.</summary>
+        /// <summary>Somebody with a mind and no player, unharmed by the vacuum, who stays in the state a test puts them in.</summary>
         public EntityUid Person(EntityCoordinates at)
         {
             var server = _pair.Server;
@@ -686,6 +687,8 @@ public sealed class IdleBerthTest
             var minds = server.System<SharedMindSystem>();
             minds.TransferTo(minds.CreateMind(null).Owner, person);
             server.System<SharedGodmodeSystem>().EnableGodmode(person);
+            // Wolfmed would wake somebody unhurt the next time it looks at them.
+            Em.RemoveComponent<WolfmedConsciousnessComponent>(person);
             return person;
         }
 
