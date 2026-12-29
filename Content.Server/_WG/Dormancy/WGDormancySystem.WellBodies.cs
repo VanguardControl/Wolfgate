@@ -93,17 +93,16 @@ public sealed partial class WGDormancySystem
         if (now >= body.NextLook)
         {
             body.NextLook = now + LookEvery;
-            body.Passed = LooksWell(uid, xform, body);
+            var passed = LooksWell(uid, xform, body);
+            // The rest counts from the look that passed, not from the last failed one.
+            if (passed && !body.Passed)
+                body.Since = now;
+
+            body.Passed = passed;
         }
 
         // A failed look stands until a later one passes, however short the rest.
-        if (!body.Passed)
-        {
-            body.Since = now;
-            return false;
-        }
-
-        return now - body.Since >= _wellBodyRest;
+        return body.Passed && now - body.Since >= _wellBodyRest;
     }
 
     /// <summary>The quick half: nobody near, no mind of an NPC at work, and nothing hurting, bleeding or choking it.</summary>

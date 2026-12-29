@@ -42,12 +42,19 @@ public sealed partial class PathfindingSystem
         if (_wgBuildMs <= 0f || !_wgBuiltAny || _stopwatch.Elapsed.TotalMilliseconds < _wgBuildMs)
             return false;
 
-        // Due next tick. One left in the past would be put off by the whole cooldown at the next change to the grid.
-        comp.NextUpdate = _timing.CurTime + _timing.TickPeriod;
         // Paths on it wait until it is built; planets that build lazily see to their own.
         WgBindCVars();
-        if (!_wgLazy || !WgOnPlanet(grid))
+        var planet = WgOnPlanet(grid);
+        if (!_wgLazy || !planet)
+        {
             _wgSliced.TryAdd(grid, _timing.CurTime + WgSliceWait);
+            // A planet built whole is built before its paths stop waiting, however little time is left.
+            if (planet && _timing.CurTime + _timing.TickPeriod >= _wgSliced[grid])
+                return false;
+        }
+
+        // Due next tick. One left in the past would be put off by the whole cooldown at the next change to the grid.
+        comp.NextUpdate = _timing.CurTime + _timing.TickPeriod;
         return true;
     }
 
