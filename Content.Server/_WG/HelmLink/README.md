@@ -51,6 +51,7 @@ Tests: `HelmLinkTest`.
 
 - [`Content.Server/_WG/HelmLink/WGHelmLinkServerComponents.cs`](WGHelmLinkServerComponents.cs)
 - [`Content.Server/_WG/HelmLink/WGHelmLinkSystem.cs`](WGHelmLinkSystem.cs)
+- [`Content.Server/_WG/HelmLink/WGHelmLinkSystem.Holopads.cs`](WGHelmLinkSystem.Holopads.cs)
 - [`Content.Server/_WG/HelmLink/WGHelmLinkSystem.Leave.cs`](WGHelmLinkSystem.Leave.cs)
 - [`Content.Server/_WG/HelmLink/WGHelmLinkSystem.Works.cs`](WGHelmLinkSystem.Works.cs)
 
@@ -87,6 +88,7 @@ Tests: `HelmLinkTest`.
 
 ## Non-modular edits
 
+- [`Content.Server/Holopad/HolopadSystem.cs`](../../Holopad/HolopadSystem.cs): the ship's cameras reach further than the body
 - [`Content.Shared/Interaction/SharedInteractionSystem.cs`](../../../Content.Shared/Interaction/SharedInteractionSystem.cs): a click through a ship's cameras touches nothing
 - [`Content.Shared/Movement/Systems/SharedMoverController.cs`](../../../Content.Shared/Movement/Systems/SharedMoverController.cs): a seat holds the body of someone plugged into a helm, not their view
 - [`Resources/Prototypes/_EinsteinEngines/Entities/Mobs/Player/ipc.yml`](../../../Resources/Prototypes/_EinsteinEngines/Entities/Mobs/Player/ipc.yml): can plug into a ship's helm, paid for out of its cell
