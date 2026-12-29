@@ -3,9 +3,12 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Content.Server._Mono.FireControl;
+using Content.Server._NF.Atmos.Components;
 using Content.Server._NF.GameRule;
+using Content.Server._NF.Market.Components;
 using Content.Server._WG.ColdStorage;
 using Content.Server._WG.SocialServer;
+using Content.Server.Cargo.Components;
 using Content.Server.GameTicking.Presets;
 using Content.Server.Maps;
 using Content.Shared._NF.Shipyard;
@@ -15,6 +18,7 @@ using Content.Shared._WG.CodaSites;
 using Content.Shared._WG.Rests;
 using Content.Shared._WG.SectorControl;
 using Content.Shared.CCVar;
+using Content.Shared.Cargo.Components;
 using Content.Shared.Maps;
 using Content.Shared.Physics;
 using Robust.Shared.Configuration;
@@ -200,6 +204,44 @@ public sealed class WGSocialContentTest
             }
 
             em.DeleteEntity(grid.Owner);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>New Nash brings its own way in, shipyard and cryo pods, and nothing on it buys or sells goods.</summary>
+    [Test]
+    public async Task NashIsReadyAndHasNoTrade()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var em = pair.Server.EntMan;
+        await pair.Server.WaitAssertion(() =>
+        {
+            var game = pair.Server.ProtoMan.Index<GameMapPrototype>("WGSocialNash");
+            Assert.That(em.System<MapLoaderSystem>().TryLoadMap(game.MapPath, out var map, out var grids));
+            Assert.That(grids, Has.Count.EqualTo(1), "The first grid is made the station, so there may be only one.");
+
+            foreach (var id in new[] { "SpawnPointLatejoin", "SpawnPointObserver", "ComputerShipyard", "MachineCryoSleepPod" })
+                Assert.That(CountOf<MetaDataComponent>(meta => meta.EntityPrototype?.ID == id), Is.Positive, $"New Nash has no {id}.");
+
+            Assert.That(CountOf<CargoOrderConsoleComponent>(), Is.Zero);
+            Assert.That(CountOf<CargoPalletConsoleComponent>(), Is.Zero);
+            Assert.That(CountOf<MarketConsoleComponent>(), Is.Zero);
+            Assert.That(CountOf<GasSaleConsoleComponent>(), Is.Zero);
+
+            em.DeleteEntity(map!.Value.Owner);
+
+            int CountOf<T>(Func<T, bool>? wanted = null) where T : IComponent
+            {
+                var count = 0;
+                var query = em.AllEntityQueryEnumerator<T, TransformComponent>();
+                while (query.MoveNext(out _, out var comp, out var xform))
+                {
+                    if (xform.MapUid == map!.Value.Owner && (wanted == null || wanted(comp)))
+                        count++;
+                }
+
+                return count;
+            }
         });
         await pair.CleanReturnAsync();
     }

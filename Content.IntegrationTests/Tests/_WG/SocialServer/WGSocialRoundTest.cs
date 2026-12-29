@@ -121,8 +121,9 @@ public sealed class WGSocialRoundTest
                     consoles.Add(uid);
             }
 
-            Assert.That(consoles, Has.Count.EqualTo(1));
-            Assert.That(em.GetComponent<ApcPowerReceiverComponent>(consoles[0]).Powered, "The shipyard console has no power.");
+            Assert.That(consoles, Is.Not.Empty);
+            foreach (var console in consoles)
+                Assert.That(em.GetComponent<ApcPowerReceiverComponent>(console).Powered, $"{em.ToPrettyString(console)} has no power.");
 
             var rule = em.EntityQuery<WGSocialRuleComponent>().Single();
             var yard = server.System<ShipyardSystem>();

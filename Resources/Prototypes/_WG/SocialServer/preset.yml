@@ -15,7 +15,7 @@
 - type: gameMapPool
   id: WGSocialMapPool
   maps:
-  - WGSocialBahama
+  - WGSocialNash
 
 - type: entity
   id: WGSocialRule
