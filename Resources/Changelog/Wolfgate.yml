@@ -18677,3 +18677,21 @@ Entries:
   id: 110179
   time: '2026-12-28T23:39:54.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1520
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: >-
+        AIs can no longer control faction stations they don't belong to, such as
+        Caelestinus Central.
+  id: 110180
+  time: '2026-12-29T00:38:02.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1524
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: >-
+        Ship AIs and their cyborgs can use trade vendors, ATMs and other
+        counters at cargo depots and other stations without a faction again.
+  id: 110181
+  time: '2026-12-29T03:37:44.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1530
