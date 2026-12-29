@@ -30,19 +30,76 @@ public sealed partial class StudioSamples
         [BodyRigAnchorSlot.SuitStorage] = ("Objects/Tanks/emergency.rsi", "equipped-SUITSTORAGE"),
     };
 
+    /// <summary>One of each kind of item a slot tells apart.</summary>
+    private static readonly Dictionary<(BodyRigAnchorSlot, BodyRigItemKind), (string Rsi, string State)> Kinds = new()
+    {
+        [(BodyRigAnchorSlot.Back, BodyRigItemKind.Satchel)] = ("Clothing/Back/Satchels/satchel.rsi", "equipped-BACKPACK"),
+        [(BodyRigAnchorSlot.Back, BodyRigItemKind.Duffel)] = ("Clothing/Back/Duffels/duffel.rsi", "equipped-BACKPACK"),
+        [(BodyRigAnchorSlot.Back, BodyRigItemKind.Tank)] = ("Objects/Tanks/Jetpacks/blue.rsi", "equipped-BACKPACK"),
+        [(BodyRigAnchorSlot.Back, BodyRigItemKind.LongWeapon)] = ("Objects/Weapons/Guns/Rifles/ak.rsi", "equipped-BACKPACK"),
+        [(BodyRigAnchorSlot.SuitStorage, BodyRigItemKind.Tank)] = ("Objects/Tanks/oxygen.rsi", "equipped-SUITSTORAGE"),
+        [(BodyRigAnchorSlot.SuitStorage, BodyRigItemKind.LongWeapon)] = ("Objects/Weapons/Guns/Rifles/ak.rsi", "equipped-SUITSTORAGE"),
+        [(BodyRigAnchorSlot.Neck, BodyRigItemKind.Cloak)] = ("Clothing/Neck/Cloaks/ce.rsi", "equipped-NECK"),
+        [(BodyRigAnchorSlot.Neck, BodyRigItemKind.Scarf)] = ("Clothing/Neck/Scarfs/red.rsi", "equipped-NECK"),
+    };
+
     private const string Held = "Objects/Tools/crowbar.rsi";
 
     private readonly IResourceCache _res = IoCManager.Resolve<IResourceCache>();
     private readonly IClickMapManager _clickMap = IoCManager.Resolve<IClickMapManager>();
     private readonly IPrototypeManager _proto = IoCManager.Resolve<IPrototypeManager>();
     private readonly Dictionary<(RSI.State, int), Vector2?> _middles = new();
+    private readonly Dictionary<(RSI.State, int), BodyRigItemArt> _arts = new();
 
     /// <summary>The item's sprite in a facing, if any, and where its middle is in the human frame.</summary>
     /// <param name="part">The part whose held item or gear mount it is, or null.</param>
-    public (List<(Texture Texture, Color Color)> Textures, Vector2 Middle) Get(BodyRigAnchorSlot slot, BodyRigPart? part, int facing)
+    /// <param name="kind">Which of the slot's items to show one of.</param>
+    public (List<(Texture Texture, Color Color)> Textures, Vector2 Middle) Get(
+        BodyRigAnchorSlot slot,
+        BodyRigPart? part,
+        int facing,
+        BodyRigItemKind kind = BodyRigItemKind.Any)
     {
         var centre = new Vector2(BodyRigRules.FrameSize, BodyRigRules.FrameSize) / 2;
         var textures = new List<(Texture, Color)>();
+        if (StateOf(slot, part, kind) is not { } state)
+            return (textures, centre);
+
+        textures.Add((state.GetFrame(DirectionOf(state, facing), 0), Color.White));
+        return (textures, Middle(state, facing) ?? centre);
+    }
+
+    /// <summary>What shows of the item from a side.</summary>
+    public BodyRigItemArt Art(BodyRigAnchorSlot slot, BodyRigPart? part, int facing, BodyRigItemKind kind = BodyRigItemKind.Any)
+    {
+        if (StateOf(slot, part, kind) is not { } state)
+            return new BodyRigItemArt(Vector2.Zero, Vector2.Zero, new List<Vector2>());
+
+        if (_arts.TryGetValue((state, facing), out var known))
+            return known;
+
+        var half = (Vector2) state.RSI.Size / 2;
+        var points = new List<Vector2>();
+        var min = new Vector2(float.MaxValue);
+        var max = new Vector2(float.MinValue);
+        for (var y = 0; y < state.RSI.Size.Y; y++)
+        {
+            for (var x = 0; x < state.RSI.Size.X; x++)
+            {
+                if (!_clickMap.IsOpaque(state.RSI, state.StateId, DirectionOf(state, facing), 0, new Vector2i(x, y)))
+                    continue;
+
+                points.Add(new Vector2(x + 0.5f, y + 0.5f) - half);
+                min = Vector2.Min(min, new Vector2(x, y) - half);
+                max = Vector2.Max(max, new Vector2(x + 1, y + 1) - half);
+            }
+        }
+
+        return _arts[(state, facing)] = new BodyRigItemArt(min, max, points);
+    }
+
+    private RSI.State? StateOf(BodyRigAnchorSlot slot, BodyRigPart? part, BodyRigItemKind kind)
+    {
         string path, name;
         switch (slot)
         {
@@ -51,20 +108,16 @@ public sealed partial class StudioSamples
                 break;
             case BodyRigAnchorSlot.Mount:
                 if (!_proto.TryIndex<WGGearMountPrototype>(part?.Mount ?? "", out var mount) || mount.SampleSprite is not { } sample)
-                    return (textures, centre);
+                    return null;
 
                 (path, name) = (sample.RsiPath.ToString(), sample.RsiState);
                 break;
             default:
-                (path, name) = Items[slot];
+                (path, name) = Kinds.TryGetValue((slot, kind), out var one) ? one : Items[slot];
                 break;
         }
 
-        if (Find(new ResPath($"/Textures/{path}"), name) is not { } state)
-            return (textures, centre);
-
-        textures.Add((state.GetFrame(DirectionOf(state, facing), 0), Color.White));
-        return (textures, Middle(state, facing) ?? centre);
+        return Find(new ResPath($"/Textures/{path}"), name);
     }
 
     private static RsiDirection DirectionOf(RSI.State state, int facing)

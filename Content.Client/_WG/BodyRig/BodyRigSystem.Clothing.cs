@@ -96,8 +96,10 @@ public sealed partial class BodyRigSystem
         var warpedIndex = BodyRigRules.WarpedIndex(visualSlot);
         var warped = warpedIndex >= 0;
         var map = warped ? MapState(worn.Variant, warpedIndex, spriteComp, ev.RevealedLayers) : string.Empty;
-        var anchor = BodyRigRules.AnchorFor(visualSlot) is { } slotAnchor ? AnchorOf(rig, slotAnchor) : null;
+        var placed = ItemOf(sprite, item, BodyRigRules.AnchorFor(visualSlot), ev.RevealedLayers);
+        var anchor = BodyRigRules.AnchorFor(visualSlot) is { } slotAnchor ? AnchorOf(rig, slotAnchor, kind: placed?.Kind ?? BodyRigItemKind.Any) : null;
         var removed = new List<string>();
+        var masks = new HashSet<string>();
         foreach (var key in ev.RevealedLayers)
         {
             var mapKey = $"{key}{DisplacementSuffix}";
@@ -121,11 +123,13 @@ public sealed partial class BodyRigSystem
                     continue;
 
                 worn.Refitted.Add(layer);
-                _sprite.LayerSetScale(sprite, index, layer.Scale * worn.Variant.Baked.Scale);
+                worn.Pictured.Remove(mapKey);
+                var scale = layer.Scale;
+                _sprite.LayerSetScale(sprite, index, scale * worn.Variant.Baked.Scale);
                 _sprite.LayerSetOffset(sprite, index, layer.Offset + BodyOffset(rig));
 
                 // The layer was added with the stand-in map; this body's own replaces it.
-                var warp = new Warp(warpedIndex, map, ClothOf(worn.Variant, warpedIndex, map, layer));
+                var warp = new Warp(warpedIndex, map, ClothOf(worn.Variant, warpedIndex, map, layer), GarmentOf(worn.Variant, warpedIndex, layer), scale);
                 worn.Warped[mapKey] = warp;
                 SetMap(sprite, worn, mapKey, warp);
                 continue;
@@ -140,12 +144,17 @@ public sealed partial class BodyRigSystem
                     spriteComp.LayerSetShader(index, (ShaderInstance?) null);
             }
 
-            if (anchor != null)
-                Anchor(sprite, worn, key, anchor);
+            if (anchor == null)
+                continue;
+
+            worn.Viewed.Remove(key);
+            AddMask(sprite, worn, key, anchor, placed, masks);
+            Anchor(sprite, worn, key, anchor, placed);
         }
 
         // Clothing takes off the layers listed here when the item goes.
         ev.RevealedLayers.ExceptWith(removed);
+        ev.RevealedLayers.UnionWith(masks);
     }
 
     /// <summary>
@@ -204,6 +213,8 @@ public sealed partial class BodyRigSystem
 
         var sprite = new Entity<SpriteComponent?>(ev.User, spriteComp);
         var hand = _handVisuals.WgHolderOf(ev.User, ev.RevealedLayers);
+        var held = ItemOf(sprite, null, BodyRigAnchorSlot.Hand, ev.RevealedLayers);
+        var masks = new HashSet<string>();
         foreach (var key in ev.RevealedLayers)
         {
             if (key.EndsWith(DisplacementSuffix))
@@ -235,9 +246,15 @@ public sealed partial class BodyRigSystem
                 worn.Unplaced.Remove(hand.Name);
             }
 
-            if (anchor != null)
-                Anchor(sprite, worn, key, anchor);
+            if (anchor == null)
+                continue;
+
+            worn.Viewed.Remove(key);
+            AddMask(sprite, worn, key, anchor, held, masks);
+            Anchor(sprite, worn, key, anchor, held);
         }
+
+        ev.RevealedLayers.UnionWith(masks);
     }
 
     /// <summary>

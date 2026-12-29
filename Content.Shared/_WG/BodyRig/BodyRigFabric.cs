@@ -194,6 +194,57 @@ public static class BodyRigFabric
         return blurred;
     }
 
+    /// <summary>The bit of <see cref="BodyRigBaked.Sides"/> for cloth that a garment too short to wrap around parts lacks.</summary>
+    private const int LongOnly = 1 << 15;
+
+    private const int FramePixels = BodyRigRules.FrameSize * BodyRigRules.FrameSize;
+
+    /// <summary>What <see cref="BodyRigBaked.Sides"/> has for a pixel: a side of the garment and a pixel of it.</summary>
+    /// <param name="isShort">Whether garments too short to wrap around parts reach there too.</param>
+    public static ushort Side(int facing, int pixel, bool isShort)
+    {
+        return (ushort) (1 + facing * FramePixels + pixel | (isShort ? 0 : LongOnly));
+    }
+
+    /// <summary>
+    /// A garment as a body wears it, for one that takes cloth from several sides of it, which no map can do: a sheet of
+    /// the body's canvas.
+    /// </summary>
+    /// <param name="map">The map for the cloth that comes from the side it is seen from.</param>
+    /// <param name="sides">Where on which side the rest comes from.</param>
+    /// <param name="art">The garment's 32x32 art in a facing.</param>
+    /// <param name="isShort">Whether it is too short to wrap around parts.</param>
+    public static byte[] Paint(byte[] map, ushort[] sides, Func<int, byte[]> art, bool isShort, int canvas)
+    {
+        const int frame = BodyRigRules.FrameSize;
+        var sheet = new byte[BodyRigRules.SheetBytes(canvas)];
+        var scale = canvas / frame;
+        for (var f = 0; f < BodyRigRules.Facings; f++)
+        {
+            for (var i = 0; i < canvas * canvas; i++)
+            {
+                var o = BodyRigRules.PixelIndex(canvas, f, i % canvas, i / canvas);
+                int side = sides[o / 4];
+                if (side != 0 && (!isShort || (side & LongOnly) == 0))
+                {
+                    var at = (side & ~LongOnly) - 1;
+                    Array.Copy(art(at / FramePixels), at % FramePixels * 4, sheet, o, 4);
+                    continue;
+                }
+
+                if (map[o + 3] == 0)
+                    continue;
+
+                var x = i % canvas / scale + map[o] - 128;
+                var y = i / canvas / scale + map[o + 1] - 128;
+                if (x is >= 0 and < frame && y is >= 0 and < frame)
+                    Array.Copy(art(f), (y * frame + x) * 4, sheet, o, 4);
+            }
+        }
+
+        return sheet;
+    }
+
     /// <summary>A clothing map whose wrapped parts wear a garment's cloth.</summary>
     /// <param name="map">The map, on which those parts are bare.</param>
     /// <param name="tones">What <see cref="Shade"/> gave them.</param>

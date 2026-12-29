@@ -240,6 +240,7 @@ public static partial class StudioBody
                 foreach (var anchor in frame.Anchors)
                 {
                     anchor.Part = parts.IndexOf(anchor.Part);
+                    anchor.Renumber(parts.IndexOf);
                 }
             }
 
@@ -331,7 +332,7 @@ public static partial class StudioBody
                 continue;
 
             anchor.Part += first;
-            anchor.Clamp(body.Canvas);
+            Regraft(body, loose, anchor, first);
             to.Anchors.Add(anchor);
         }
     }
@@ -344,7 +345,7 @@ public static partial class StudioBody
             foreach (var anchor in frame.Anchors)
             {
                 if (anchor.Part == twin)
-                    anchor.Mirror();
+                    anchor.Mirror(Axis(body));
             }
 
             if (frame.Get(twin) is not { } changed)
@@ -403,6 +404,8 @@ public static partial class StudioBody
             {
                 if (anchor.Part > index)
                     anchor.Part--;
+
+                anchor.Renumber(part => part == index ? -1 : part > index ? part - 1 : part);
             }
         }
     }
@@ -424,6 +427,7 @@ public static partial class StudioBody
             foreach (var anchor in frame.Anchors)
             {
                 anchor.Part = order.IndexOf(anchor.Part);
+                anchor.Renumber(order.IndexOf);
             }
         }
     }
@@ -448,6 +452,7 @@ public static partial class StudioBody
             foreach (var anchor in frame.Anchors)
             {
                 anchor.Clamp(canvas);
+                MoveBoxes(anchor, dx, dy, canvas);
             }
         }
     }

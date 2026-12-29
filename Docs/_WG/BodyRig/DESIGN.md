@@ -259,6 +259,23 @@ Where the code differs from the plan below, and why:
 - **A frame can show what the standing body hides** (`BodyRigAnchor.Shows`). Of the anchors that say whether an item is
   seen in a facing, the last decides: the body's, the frame's, then those of the loops on the part. One that must be seen
   is still never hidden from every side. Stored in version 13.
+- **Items are fitted by what shows of them** (`BodyRigFit`, `BodyRigSystem.Fit.cs`). An anchor's box is solved from the bounds
+  of the item's visible pixels, all its layers together, in the side of its art that is seen: its size first (50 to 200
+  percent, one way at most half as much again as the other, never under 100 for a slot that can hold a weapon), then the edge
+  it is held to, then whole pixels. X and Y come on top, so a frame still moves it from there. The bounds are found once.
+- **An item under a part is masked, not moved.** Layers can't change places by facing, and splitting the composites at every
+  part an item may go under would take more of them in every frame. So the item stays on its layer, and what the parts over
+  it cover (`BodyRigFit.Cover`, in the frame and the loop steps shown) is cut out of it by a mask in its own pixels, which a
+  layer beside it hands to its shader (`mask.swsl`) as clothing's maps are. A mask is 4 KB and made when it is first seen;
+  256 are kept for a body. What is worn between the item and the body shows through. An item with a shader of its own, or one
+  that can be a weapon and would show less than a third of itself (`MinSeen`), is drawn over the body as before.
+- **Kinds of items** come from what an item already is: its components, its `Scarf` tag and the folder its worn art is in. An
+  anchor for a kind takes the place of the slot's own for those items, in the body and in a frame.
+- **Cloth from another side.** A displacement map only moves pixels within one picture, and the pictures of a garment's sides
+  lie apart in its atlas as its RSI happens to have them. So where a part takes its cloth from another side
+  (`BodyRigPart.ClothFrom`), the garment is painted on the body's canvas (`BodyRigFabric.Paint`) once for each frame it is
+  seen in, and its layer shows that picture with a map that moves nothing: one sheet for each garment and frame, as a wrapped
+  part takes, and no layer more. Quarter turns (`ClothTurn`) of the facing's own side need no picture.
 - **Loops are animations of one part** (`BodyRigTrigger.Loop`) and all that hangs from it: they may change nothing else.
   No code knows what a tail is. The composite of a depth stops at the first looping part in its order, and what draws
   from there on are runs of parts on layers of their own (`BodyRigSlice`), every other one a looping part, so order and

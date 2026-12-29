@@ -1,3 +1,4 @@
+using System.Numerics;
 using Content.Client.Atmos.EntitySystems;
 using Content.Shared._WG.BodyRig;
 using Robust.Client.GameObjects;
@@ -55,7 +56,7 @@ public sealed partial class BodyRigSystem
                 };
             }
 
-            worn.Warped[mapKey] = new Warp(-1, BodyRigVariant.FireState, null);
+            worn.Warped[mapKey] = new Warp(-1, BodyRigVariant.FireState, null, null, Vector2.One);
         }
     }
 

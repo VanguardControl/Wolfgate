@@ -1747,6 +1747,71 @@ public sealed class CharacterStudioTest : InteractionTest
         }
     }
 
+    /// <summary>A player puts a kind of item in a box and under a part, another way in a pose, and has a limb wear another side of clothing.</summary>
+    [Test]
+    public async Task FitsItems()
+    {
+        await Click("_customButton");
+        await RunTicks(10);
+        await Pick(StudioPick.Body);
+        await Client.WaitPost(() => _window.SetMode(StudioMode.Anchors));
+        await Call("PickAnchor", (BodyRigAnchorSlot.Head, -1));
+        Assert.That(Control<Control>("_kindRow").Visible, Is.False, "Hats are all alike.");
+        await Call("PickAnchor", (BodyRigAnchorSlot.Back, -1));
+        Assert.That(Control<OptionButton>("_anchorKindPick").ItemCount, Is.EqualTo(5), "All, and four kinds.");
+        Assert.That(Control<Control>("_anchorBoxed").Visible, Is.False, "The rare ones are put away.");
+        await Client.WaitPost(() => _window.PickKind(BodyRigItemKind.Satchel));
+        Assert.That(Doc.Body!.Anchors, Is.Empty, "Looking changes nothing.");
+
+        // Boxed, the item stays where it was, and so when it is let out.
+        var pin = await PinNow();
+        await Call("SetBoxed", true);
+        BodyRigAnchor Satchel() => Doc.Body!.GetAnchor(BodyRigAnchorSlot.Back, -1, BodyRigItemKind.Satchel)!;
+        Assert.That(Satchel().Boxes[0].IsSet, Is.True, "It has a box.");
+        Assert.That(Doc.Body!.GetAnchor(BodyRigAnchorSlot.Back), Is.Null, "Other bags have none.");
+        Assert.That((await PinNow() - pin).Length(), Is.LessThan(1.1f), "It is where it was.");
+        await Call("EditBox", (Func<BodyRigBox, BodyRigBox>) (box => box with { Left = 0, Hold = BodyRigHold.Left }));
+        Assert.That((await PinNow()).X, Is.LessThan(pin.X), "It goes with its box.");
+        await Call("SetBoxed", false);
+        Assert.That(Satchel().Boxes[0].IsSet, Is.False, "It has none any more.");
+        Assert.That((await PinNow()).X, Is.LessThan(pin.X), "It stays there.");
+
+        // Under a part, and over the body again in a pose.
+        await Call("SetOrder", BodyRigOrder.Under);
+        Assert.That(Satchel().Beside[0], Is.GreaterThanOrEqualTo(0), "It is under a part.");
+        Assert.That(Control<Control>("_anchorBesideRow").Visible, Is.True, "The part can be picked.");
+        await Click("_newPose");
+        await Call("SetOrder", BodyRigOrder.Top);
+        var frame = Doc.Body!.Frames(BodyRigTrigger.Pose)![0];
+        Assert.That(frame.GetAnchor(BodyRigAnchorSlot.Back, -1, BodyRigItemKind.Satchel)!.Orders[0], Is.EqualTo(BodyRigOrder.Top), "The pose has its own.");
+        await Call("SetSight", 2);
+        Assert.That(Doc.Body!.Frames(BodyRigTrigger.Pose)![0].Anchors[0].Shows[0], Is.True, "It is shown.");
+        Assert.That(BodyRigRules.Validate(StudioDocument.Copy(Doc.Body!), BodyRigRules.Limits.Default), Is.Null, "It is a good body.");
+        var draft = StudioDraft.Decode(StudioDraft.Of(Doc, "Fitter").Encode());
+        Assert.That(draft?.Body?.GetAnchor(BodyRigAnchorSlot.Back, -1, BodyRigItemKind.Satchel)?.Orders[0], Is.EqualTo(BodyRigOrder.Under), "A draft keeps it.");
+
+        // Back with the others.
+        await Client.WaitPost(() => _window.PickPose(-1));
+        Assert.That(Control<Button>("_anchorReset").Visible, Is.True, "A kind can be let go.");
+        await Click("_anchorReset");
+        Assert.That(Doc.Body!.Anchors, Is.Empty, "It goes like all bags.");
+
+        // The torso wears the front of clothing here.
+        await Pick(StudioPick.Part(0));
+        await Client.WaitPost(() => _window.SetMode(StudioMode.Clothing));
+        Assert.That(Control<Control>("_clothSideRows").Visible, Is.True, "It wears cloth.");
+        await Call("EditPart", (Action<BodyRigPart>) (part => part.ClothFrom[0] = 3));
+        Assert.That(Control<OptionButton>("_clothFrom").SelectedId, Is.EqualTo(3), "It is shown.");
+        Assert.That(Control<Button>("_errorButton").Visible, Is.False, Control<Button>("_errorButton").Text);
+
+        async Task<Vector2> PinNow()
+        {
+            Vector2 at = default;
+            await Client.WaitPost(() => at = (Vector2) Invoke("PinOf", Doc.Body!, BodyRigAnchorSlot.Back, -1)!);
+            return at;
+        }
+    }
+
     /// <summary>A player places the anatomy their character has, and only with adult content on.</summary>
     [Test]
     public async Task PlacesAnatomy()

@@ -141,18 +141,24 @@ public sealed class BodyRigFrame
     /// <summary>What it does to worn and held items besides moving them along with the parts they are on.</summary>
     public List<BodyRigAnchor> Anchors = new();
 
-    public BodyRigAnchor? GetAnchor(BodyRigAnchorSlot slot, int part = -1)
+    public BodyRigAnchor? GetAnchor(BodyRigAnchorSlot slot, int part = -1, BodyRigItemKind kind = BodyRigItemKind.Any)
     {
-        return Anchors.Find(anchor => anchor.Slot == slot && anchor.Part == part);
+        return Anchors.Find(anchor => anchor.Slot == slot && anchor.Part == part && anchor.Kind == kind);
+    }
+
+    /// <summary>What it does to an item of a kind: what is for its kind alone, or else for all.</summary>
+    public BodyRigAnchor? AnchorFor(BodyRigAnchorSlot slot, int part, BodyRigItemKind kind)
+    {
+        return (kind != BodyRigItemKind.Any ? GetAnchor(slot, part, kind) : null) ?? GetAnchor(slot, part);
     }
 
     /// <summary>The entry of an item, added if it has none.</summary>
-    public BodyRigAnchor EnsureAnchor(BodyRigAnchorSlot slot, int part = -1)
+    public BodyRigAnchor EnsureAnchor(BodyRigAnchorSlot slot, int part = -1, BodyRigItemKind kind = BodyRigItemKind.Any)
     {
-        if (GetAnchor(slot, part) is { } known)
+        if (GetAnchor(slot, part, kind) is { } known)
             return known;
 
-        var added = new BodyRigAnchor { Slot = slot, Part = part };
+        var added = new BodyRigAnchor { Slot = slot, Part = part, Kind = kind };
         Anchors.Add(added);
         return added;
     }

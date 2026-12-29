@@ -1,0 +1,213 @@
+#nullable enable
+using System.Linq;
+using System.Numerics;
+using Content.Client.Lobby;
+using Content.IntegrationTests.Pair;
+using Content.Shared._WG.BodyRig;
+using Content.Shared.Humanoid;
+using Content.Shared.Inventory;
+using Content.Shared.Preferences;
+using Robust.Client.GameObjects;
+using Robust.Client.Graphics;
+using Robust.Client.UserInterface;
+using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
+using Robust.Shared.Maths;
+using ClientBodyRigSystem = Content.Client._WG.BodyRig.BodyRigSystem;
+
+namespace Content.IntegrationTests.Tests._WG.BodyRig;
+
+/// <summary>What a doll's sprite makes of items that are fitted to its custom body.</summary>
+[TestFixture]
+[FixtureLifeCycle(LifeCycle.InstancePerTestCase)]
+[TestOf(typeof(ClientBodyRigSystem))]
+public sealed class BodyRigItemFitTest
+{
+    private const int East = 2;
+
+    private TestPair _pair = default!;
+    private EntityUid _doll;
+    private EntityUid _item;
+    private string _key = default!;
+
+    [SetUp]
+    public async Task SetUp()
+    {
+        _pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+    }
+
+    [TearDown]
+    public async Task TearDown()
+    {
+        await _pair.Client.WaitPost(() =>
+        {
+            _pair.Client.EntMan.DeleteEntity(_item);
+            _pair.Client.EntMan.DeleteEntity(_doll);
+            _pair.Client.System<ClientBodyRigSystem>().ForgetLocal(_key);
+        });
+        await _pair.CleanReturnAsync();
+    }
+
+    /// <summary>Puts an item and then a body on a doll that faces east, the human one as it is changed here.</summary>
+    private async Task Dress(string prototype, string slot, Action<BodyRigData> change)
+    {
+        var client = _pair.Client;
+        var bodies = client.System<ClientBodyRigSystem>();
+        await client.WaitPost(() =>
+        {
+            var lobby = client.ResolveDependency<IUserInterfaceManager>().GetUIController<LobbyUIController>();
+            _doll = lobby.LoadProfileEntity(HumanoidCharacterProfile.DefaultWithSpecies("Human"), null, false);
+            _item = client.EntMan.Spawn(prototype, MapCoordinates.Nullspace);
+            Assert.That(client.System<InventorySystem>().TryEquip(_doll, _item, slot, silent: true, force: true), Is.True, "It is worn.");
+            var rig = bodies.Template("Human", Sex.Male)!.Clone();
+            change(rig);
+            Assert.That(BodyRigRules.Validate(rig, BodyRigRules.Limits.Default), Is.Null, "It is a good body.");
+            _key = bodies.RegisterLocal(rig);
+            var humanoid = client.EntMan.GetComponent<HumanoidAppearanceComponent>(_doll);
+            humanoid.BodyRig = _key;
+            humanoid.BodyRigPresent = ulong.MaxValue;
+            bodies.Refresh(_doll);
+            bodies.SetFacing(_doll, Direction.East);
+        });
+        await _pair.RunTicksSync(5);
+        await client.WaitPost(() => Assert.That(bodies.IsWorn(_doll), Is.True, "The doll wears the body."));
+    }
+
+    private SpriteComponent.Layer Layer(string key)
+    {
+        var sprite = new Entity<SpriteComponent?>(_doll, _pair.Client.EntMan.GetComponent<SpriteComponent>(_doll));
+        Assert.That(_pair.Client.System<SpriteSystem>().LayerMapTryGet(sprite, key, out var index, false), Is.True, $"There is no layer {key}.");
+        return (SpriteComponent.Layer) sprite.Comp![index];
+    }
+
+    private bool HasLayer(string key)
+    {
+        var sprite = new Entity<SpriteComponent?>(_doll, _pair.Client.EntMan.GetComponent<SpriteComponent>(_doll));
+        return _pair.Client.System<SpriteSystem>().LayerMapTryGet(sprite, key, out _, false);
+    }
+
+    [Test]
+    public async Task PlainItemsHaveNoMore()
+    {
+        await Dress("ClothingBackpack", "back", rig => rig.Anchors.Add(new BodyRigAnchor { Slot = BodyRigAnchorSlot.Back, X = new[] { 0, 0, 3, 0 } }));
+        await _pair.Client.WaitAssertion(() =>
+        {
+            var layer = Layer("back-0");
+            Assert.That(HasLayer("back-0-displacement"), Is.False, "Nothing is added to it.");
+            Assert.That(layer.Shader, Is.Null, "It has no shader.");
+            Assert.That(layer.Offset, Is.EqualTo(new Vector2(3, 0) / EyeManager.PixelsPerMeter), "It is where its anchor has it.");
+            Assert.That(layer.Scale, Is.EqualTo(Vector2.One), "It is as large as it was.");
+            Assert.That(layer.DirOffset, Is.EqualTo(SpriteComponent.DirectionOffset.None), "It shows the side it is seen from.");
+        });
+    }
+
+    /// <summary>Two bags of other shapes end up in one box, a satchel where its kind has it, and each shows the side it is told to.</summary>
+    [Test]
+    [TestCase("ClothingBackpack", 6)]
+    [TestCase("ClothingBackpackDuffel", 6)]
+    [TestCase("ClothingBackpackSatchel", 12)]
+    public async Task ItemsGoInTheirBox(string prototype, int bottom)
+    {
+        await Dress(prototype, "back", rig =>
+        {
+            foreach (var (kind, at) in new[] { (BodyRigItemKind.Any, 6), (BodyRigItemKind.Satchel, 12) })
+            {
+                var anchor = new BodyRigAnchor { Slot = BodyRigAnchorSlot.Back, Kind = kind };
+                anchor.Boxes[East] = new BodyRigBox(0, 0, 32, at, BodyRigHold.Bottom);
+                anchor.View[East] = 1;
+                rig.Anchors.Add(anchor);
+            }
+        });
+        await _pair.Client.WaitAssertion(() =>
+        {
+            var layer = Layer("back-0");
+            var clicks = _pair.Client.ResolveDependency<Content.Client.Clickable.IClickMapManager>();
+            var lowest = 0;
+            for (var i = 0; i < 32 * 32; i++)
+            {
+                if (clicks.IsOpaque(layer.ActualRsi!, layer.State, Robust.Shared.Graphics.RSI.RsiDirection.South, 0, new Vector2i(i % 32, i / 32)))
+                    lowest = i / 32 + 1;
+            }
+
+            Assert.That(lowest, Is.GreaterThan(0), "It shows from the front.");
+            Assert.That(lowest - layer.Offset.Y * EyeManager.PixelsPerMeter, Is.EqualTo(bottom).Within(0.01f), "Its lowest pixel is on the bottom of the box.");
+            Assert.That(layer.DirOffset, Is.EqualTo(SpriteComponent.DirectionOffset.Clockwise), "East shows its front.");
+        });
+    }
+
+    /// <summary>A bag that goes under a part has a mask beside it, which changes with the pose and goes when the bag does.</summary>
+    [Test]
+    public async Task ItemsGoUnderParts()
+    {
+        await Dress("ClothingBackpack", "back", rig =>
+        {
+            var arm = rig.Parts.FindIndex(p => p.Kind == BodyRigKind.Arm && p.Side == BodyRigSide.Right);
+            var anchor = new BodyRigAnchor { Slot = BodyRigAnchorSlot.Back };
+            (anchor.Orders[East], anchor.Beside[East]) = (BodyRigOrder.Under, arm);
+            rig.Anchors.Add(anchor);
+            var frame = new BodyRigFrame();
+            frame.EnsureAnchor(BodyRigAnchorSlot.Back).Orders[East] = BodyRigOrder.Top;
+            rig.Animations.Add(new BodyRigAnimation { Trigger = BodyRigTrigger.Pose, Name = "Top", Frames = { frame } });
+        });
+        var bodies = _pair.Client.System<ClientBodyRigSystem>();
+        await _pair.Client.WaitAssertion(() =>
+        {
+            Assert.That(Layer("back-0").ShaderPrototype?.Id, Is.EqualTo("WGBodyRigMask"), "It is drawn through its mask.");
+            var mask = Layer("back-0-displacement");
+            Assert.That(mask.CopyToShaderParameters?.LayerKey, Is.EqualTo("back-0"), "The mask is for it.");
+            Assert.That(mask.Texture?.Size, Is.EqualTo(new Vector2i(32, 32)), "Something of it is hidden.");
+            bodies.ShowFrames(_doll, BodyRigTrigger.Pose, 0);
+        });
+        await _pair.RunTicksSync(10);
+        await _pair.Client.WaitAssertion(() =>
+        {
+            Assert.That(bodies.PoseOf(_doll)?.Index, Is.Zero, "It is in the pose.");
+            Assert.That(Layer("back-0-displacement").Texture?.Size, Is.Not.EqualTo(new Vector2i(32, 32)), "In the pose nothing hides it.");
+            Assert.That(_pair.Client.System<InventorySystem>().TryUnequip(_doll, "back", silent: true, force: true, reparent: false), Is.True, "It comes off.");
+        });
+        await _pair.RunTicksSync(5);
+        await _pair.Client.WaitAssertion(() =>
+        {
+            Assert.That(HasLayer("back-0"), Is.False, "Its layer went.");
+            Assert.That(HasLayer("back-0-displacement"), Is.False, "So did its mask.");
+        });
+    }
+
+    /// <summary>A vest on a body that wears it from another side is drawn as a picture, one for each frame, on the layer it has.</summary>
+    [Test]
+    public async Task GarmentsAreWornFromAnotherSide()
+    {
+        var before = 0;
+        await Dress("ClothingOuterArmorBasic", "outerClothing", rig =>
+        {
+            before = _pair.Client.EntMan.GetComponent<SpriteComponent>(_doll).AllLayers.Count();
+            var torso = rig.Parts.FindIndex(p => p.Kind == BodyRigKind.Torso);
+            rig.Parts[torso].ClothFrom[East] = 1;
+            rig.Parts[torso].ClothTurn[East] = 1;
+            var frame = new BodyRigFrame();
+            frame.Ensure(torso).Y[East] = -2;
+            rig.Animations.Add(new BodyRigAnimation { Trigger = BodyRigTrigger.Pose, Name = "Up", Frames = { frame } });
+        });
+        var bodies = _pair.Client.System<ClientBodyRigSystem>();
+        RSI standing = default!;
+        await _pair.Client.WaitAssertion(() =>
+        {
+            var layer = Layer("outerClothing-0");
+            standing = layer.ActualRsi!;
+            Assert.That(standing.Path.ToString(), Does.StartWith("/WGBodyRig/picture"), "It is a picture.");
+            Assert.That(layer.State.Name, Is.EqualTo("outerClothing"), "It is a picture.");
+            Assert.That(HasLayer("outerClothing-0-displacement"), Is.True, "It keeps its map, which moves nothing.");
+            bodies.ShowFrames(_doll, BodyRigTrigger.Pose, 0);
+        });
+        await _pair.RunTicksSync(10);
+        await _pair.Client.WaitAssertion(() =>
+        {
+            var posed = Layer("outerClothing-0").ActualRsi!;
+            Assert.That(posed.Path.ToString(), Does.StartWith("/WGBodyRig/picture"), "The pose has one too.");
+            Assert.That(posed, Is.Not.SameAs(standing), "Another one.");
+            bodies.Stand(_doll);
+        });
+        await _pair.RunTicksSync(10);
+        await _pair.Client.WaitAssertion(() => Assert.That(Layer("outerClothing-0").ActualRsi, Is.SameAs(standing), "It is kept."));
+    }
+}

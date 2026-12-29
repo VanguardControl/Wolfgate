@@ -22,8 +22,22 @@ public struct BodyRigPlace
     /// <summary>How large it is drawn, in percent of its own size; 0 for as drawn.</summary>
     public int Scale;
 
+    /// <summary>Where it is drawn among the parts, and the part it is drawn over or under.</summary>
+    public BodyRigOrder Order;
+
+    public int Beside;
+
+    /// <summary>The box it goes in, if any, until <see cref="BodyRigFit.Settle"/> has put it there.</summary>
+    public BodyRigBox Box;
+
+    /// <summary>What its box multiplies its width and height by, instead of <see cref="Factor"/>; zero for nothing.</summary>
+    public Vector2 Stretch;
+
     /// <summary>What its size is multiplied by.</summary>
     public float Factor => Scale > 0 ? Scale / (float) BodyRigRules.FullScale : 1;
+
+    /// <summary>What its width and height are multiplied by.</summary>
+    public Vector2 Size => Stretch == Vector2.Zero ? new Vector2(Factor, Factor) : Stretch;
 
     /// <summary>Puts what an anchor does to the item on top.</summary>
     public void Add(BodyRigAnchor? anchor, int facing)
@@ -40,6 +54,12 @@ public struct BodyRigPlace
 
         if (anchor.IsScaled)
             Scale = anchor.Scale;
+
+        if (anchor.Orders[facing] != BodyRigOrder.None)
+            (Order, Beside) = (anchor.Orders[facing], anchor.Beside[facing]);
+
+        if (anchor.Boxes[facing].IsSet)
+            Box = anchor.Boxes[facing];
     }
 
     /// <summary>Whether an item is hidden once an anchor had its say, if it has any: the last one that does decides.</summary>
@@ -89,14 +109,14 @@ public struct BodyRigPlace
     /// <summary>Where a point from the middle of the item's sprite ends up from there, before it is moved. Down is positive.</summary>
     public Vector2 Put(Vector2 point)
     {
-        point *= Factor;
+        point *= Size;
         return BodyRigPose.Turned(Flip ? new Vector2(-point.X, point.Y) : point, Turn);
     }
 
     /// <summary>The point of the item's sprite that <see cref="Put"/> puts there.</summary>
     public Vector2 Find(Vector2 there)
     {
-        var point = BodyRigPose.Turned(there, -Turn) / Factor;
+        var point = BodyRigPose.Turned(there, -Turn) / Size;
         return Flip ? new Vector2(-point.X, point.Y) : point;
     }
 }

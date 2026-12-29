@@ -1,6 +1,8 @@
+using System.Numerics;
 using Content.Shared._WG.BodyRig;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
+using Robust.Client.ResourceManagement;
 using Robust.Shared.Graphics.RSI;
 
 namespace Content.Client._WG.BodyRig;
@@ -25,8 +27,13 @@ public sealed partial class BodyRigSystem
 
     private int _clothCount;
 
+    /// <summary>The art of garments that are drawn as pictures, by RSI and state; null for one that can't be.</summary>
+    private readonly Dictionary<(RSI, RSI.StateId), StateArt?> _garments = new();
+
     /// <summary>The map of a refitted layer: its slot, its state, and the worn state whose cloth is wrapped around parts.</summary>
-    private sealed record Warp(int Slot, string State, (RSI Rsi, RSI.StateId State)? Cloth);
+    /// <param name="Garment">What the layer shows, if some part may take its cloth from another side of it.</param>
+    /// <param name="Scale">How large the layer is drawn on a human.</param>
+    private sealed record Warp(int Slot, string State, (RSI Rsi, RSI.StateId State)? Cloth, (RSI Rsi, RSI.StateId State)? Garment, Vector2 Scale);
 
     /// <summary>The map a worn item is drawn with: whether it wraps is the same for all of its layers.</summary>
     private string MapState(BodyRigVariant variant, int slot, SpriteComponent sprite, IEnumerable<string> layers)
@@ -65,10 +72,131 @@ public sealed partial class BodyRigSystem
     /// <summary>Gives a displacement layer the map of the frame its body is in. False when there is no such layer.</summary>
     private bool SetMap(Entity<SpriteComponent?> sprite, Worn worn, string key, Warp warp)
     {
+        if (ShowPicture(sprite, worn, key, warp) is { } shown)
+            return shown;
+
         if (warp.Cloth is { } cloth && ClothMap(worn, warp.Slot, cloth) is { } made)
             return SetArt(sprite, key, made, BodyRigRules.WarpedSlots[warp.Slot]);
 
         return SetArt(sprite, key, worn.Posed?.Maps ?? worn.Variant.Maps, warp.State);
+    }
+
+    /// <summary>The worn state of a layer, for a body some part of which takes cloth from another side of garments.</summary>
+    private static (RSI, RSI.StateId)? GarmentOf(BodyRigVariant variant, int slot, SpriteComponent.Layer layer)
+    {
+        return layer.ActualRsi is { } rsi && variant.Rig.Parts.Exists(part => Array.Exists(part.ClothFrom, from => from != 0) && BodyRigRules.Covers(slot, part.Wears[slot]))
+            ? (rsi, layer.State)
+            : null;
+    }
+
+    /// <summary>
+    /// Has a garment that no map can put on the body as it is shown drawn as a picture of it there, with a map that moves
+    /// nothing. Null for one that is drawn with a map; its own art is put back then.
+    /// </summary>
+    private bool? ShowPicture(Entity<SpriteComponent?> sprite, Worn worn, string key, Warp warp)
+    {
+        var layerKey = key.EndsWith(DisplacementSuffix) ? key[..^DisplacementSuffix.Length] : key;
+        if (warp.Garment is not { } garment || !_sprite.LayerMapTryGet(sprite, layerKey, out var index, false))
+            return null;
+
+        if (PictureOf(worn, warp, garment) is not { } picture)
+        {
+            if (worn.Pictured.Remove(key))
+            {
+                _sprite.LayerSetRsi(sprite, index, garment.Rsi, garment.State);
+                _sprite.LayerSetScale(sprite, index, warp.Scale * worn.Variant.Baked.Scale);
+            }
+
+            return null;
+        }
+
+        if (sprite.Comp![index] is SpriteComponent.Layer layer && layer.ActualRsi != picture)
+        {
+            // Another picture starts a layer over, and the garment's own animation goes on.
+            var time = layer.AnimationTime;
+            _sprite.LayerSetRsi(sprite, index, picture, BodyRigRules.WarpedSlots[warp.Slot]);
+            _sprite.LayerSetAnimationTime(sprite, index, time);
+            _sprite.LayerSetScale(sprite, index, warp.Scale);
+        }
+
+        worn.Pictured.Add(key);
+        return SetArt(sprite, key, PlainMaps(), BodyRigRules.WarpedSlots[warp.Slot]);
+    }
+
+    /// <summary>The stored maps that move nothing.</summary>
+    private RSI PlainMaps()
+    {
+        return _resCache.GetResource<RSIResource>(BodyRigResources.PathFor(PlaceholderMaps)).RSI;
+    }
+
+    /// <summary>A garment as the body wears it in the frame shown, made the first time; null where a map does.</summary>
+    private RSI? PictureOf(Worn worn, Warp warp, (RSI Rsi, RSI.StateId State) garment)
+    {
+        var variant = worn.Variant;
+        var posed = worn.Posed is { Maps: not null } frame ? frame : null;
+        var cloth = posed?.Cloth ?? variant.Cloth;
+        if (cloth.Sides[warp.Slot] is not { } sheets)
+            return null;
+
+        var isShort = warp.State == BodyRigVariant.ShortState(warp.Slot);
+        if (cloth.Pictures.TryGetValue((warp.Slot, garment.Rsi, garment.State, isShort), out var known))
+            return known;
+
+        if (cloth.Pictures.Count >= MaxCloth)
+        {
+            var dropped = cloth.Pictures.Count * (long) BodyRigRules.SheetBytes(variant.Canvas);
+            DropPictures(cloth);
+            CountCloth(variant, posed, -dropped);
+        }
+
+        RSI? made = null;
+        if (GarmentArt(garment) is { } art)
+        {
+            var map = isShort ? sheets.ShortMap ?? sheets.Map : sheets.Map;
+            if (warp.Cloth is { } wrapped && cloth.Slots[warp.Slot] is { } tones && SwatchOf(wrapped) is { } swatch)
+                map = BodyRigFabric.Lay(map, tones.Tones, swatch, variant.Canvas);
+
+            var frames = new List<byte[]>();
+            for (var i = 0; i < art.Delays.Length; i++)
+            {
+                var at = i;
+                frames.Add(BodyRigFabric.Paint(map, sheets.Sides, facing => art.Of(facing)[Math.Min(at, art.Of(facing).Length - 1)], isShort, variant.Canvas));
+            }
+
+            var name = $"picture{++_clothCount}";
+            _resources.Store(name, BodyRigRules.WarpedSlots[warp.Slot], variant.Canvas, frames, art.Delays);
+            made = LoadRsi(name, $"{garment.State} on custom body {variant.Key}");
+        }
+
+        cloth.Pictures[(warp.Slot, garment.Rsi, garment.State, isShort)] = made;
+        CountCloth(variant, posed, BodyRigRules.SheetBytes(variant.Canvas));
+        return made;
+    }
+
+    private StateArt? GarmentArt((RSI Rsi, RSI.StateId State) garment)
+    {
+        if (_garments.TryGetValue(garment, out var known))
+            return known;
+
+        StateArt? found = null;
+        if (garment.State.Name is { } name
+            && ReadStates(garment.Rsi.Path, new[] { name }).TryGetValue(name, out var art)
+            && art.Size == new Vector2i(BodyRigRules.FrameSize, BodyRigRules.FrameSize))
+        {
+            found = art;
+        }
+
+        return _garments[garment] = found;
+    }
+
+    private void DropPictures(BodyRigCloth cloth)
+    {
+        foreach (var picture in cloth.Pictures.Values)
+        {
+            Forget(picture);
+        }
+
+        cloth.Pictures.Clear();
     }
 
     /// <summary>The map of a body as a garment goes around it, made the first time it is worn; null if it couldn't be.</summary>
@@ -148,6 +276,12 @@ public sealed partial class BodyRigSystem
         var bytes = 0L;
         for (var s = 0; s < cloth.Slots.Length; s++)
         {
+            if (baked.Sides[s] is { } sides)
+            {
+                cloth.Sides[s] = (baked.Maps[s], baked.ShortMaps[s], sides);
+                bytes += baked.Maps[s].Length + (baked.ShortMaps[s]?.Length ?? 0) + sides.Length * 2L;
+            }
+
             if (baked.Tones[s] is not { } tones)
                 continue;
 
@@ -172,7 +306,9 @@ public sealed partial class BodyRigSystem
     private void DropCloth(BodyRigCloth cloth)
     {
         DropMade(cloth);
+        DropPictures(cloth);
         Array.Clear(cloth.Slots);
+        Array.Clear(cloth.Sides);
     }
 
     private bool CoversLegs(RSI rsi, RSI.StateId state)
@@ -214,6 +350,12 @@ public sealed class BodyRigCloth
 {
     /// <summary>For each warped slot that wraps, its map, on which wrapped parts are bare, and the tones of those.</summary>
     public readonly (byte[] Map, byte[] Tones)?[] Slots = new (byte[], byte[])?[BodyRigRules.WarpedSlots.Length];
+
+    /// <summary>For each warped slot with cloth from another side of garments, its maps, and where on which side that is.</summary>
+    public readonly (byte[] Map, byte[]? ShortMap, ushort[] Sides)?[] Sides = new (byte[], byte[]?, ushort[])?[BodyRigRules.WarpedSlots.Length];
+
+    /// <summary>The garments drawn on the body so far, by slot, worn state and whether they are too short to wrap; null for one that couldn't be.</summary>
+    public readonly Dictionary<(int Slot, RSI Rsi, RSI.StateId State, bool Short), RSI?> Pictures = new();
 
     /// <summary>The maps made so far, by slot and the worn state they are for; null for one that didn't load.</summary>
     public readonly Dictionary<(int Slot, RSI Rsi, RSI.StateId State), RSI?> Made = new();

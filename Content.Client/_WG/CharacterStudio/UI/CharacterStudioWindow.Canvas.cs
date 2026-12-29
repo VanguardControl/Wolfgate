@@ -331,13 +331,13 @@ public sealed partial class CharacterStudioWindow
         var facing = place.View > 0 ? place.View - 1 : Facing;
         return BodyRigRules.IsAnatomy(slot)
             ? _samples.Get(slot, _dolls[Facing], facing)
-            : _samples.Get(slot, part >= 0 ? body.Parts[part] : null, facing);
+            : _samples.Get(slot, part >= 0 ? body.Parts[part] : null, facing, KindFor(slot));
     }
 
     /// <summary>The anchor of a slot as the body stands; for anatomy without one, where it goes by itself.</summary>
     private BodyRigAnchor? StandingAnchor(BodyRigData body, BodyRigAnchorSlot slot, int part)
     {
-        if (body.GetAnchor(slot, part) is var known && (known != null || !BodyRigRules.IsAnatomy(slot)))
+        if (body.AnchorFor(slot, part, KindFor(slot)) is var known && (known != null || !BodyRigRules.IsAnatomy(slot)))
             return known;
 
         // Found from the art, which is too much for each time the screen is drawn.
@@ -351,8 +351,7 @@ public sealed partial class CharacterStudioWindow
     private BodyRigPlace PlaceOf(BodyRigData body, BodyRigAnchorSlot slot, int part)
     {
         var frame = PoseFrame;
-        var anchors = new List<BodyRigAnchor?> { StandingAnchor(body, slot, part), frame?.GetAnchor(slot, part) };
-        var place = BodyRigPlace.Of(body, slot, Facing, anchors);
+        var place = SettledPlace(body, slot, part);
         if (frame == null)
             return place;
 
@@ -380,12 +379,13 @@ public sealed partial class CharacterStudioWindow
             {
                 // The sprite's own middle, which it is turned about, from that of its art.
                 var off = place.Put((Vector2) texture.Size / 2 - middle);
-                var size = (Vector2) texture.Size * place.Factor;
+                var size = (Vector2) texture.Size * place.Size;
                 var box = UIBox2.FromDimensions(FromBody(PinOf(body, slot, part) + off - size / 2) * cell, size * cell);
                 CustomMarkingCanvas.DrawTurned(handle, texture, box, Angle.FromDegrees(place.Turn), color.WithAlpha(0.85f * color.A), place.Flip);
             }
         }
 
+        DrawBox(handle, body, cell);
         foreach (var (slot, part) in _anchorChoices)
         {
             var picked = (slot, part) == PickedAnchor;

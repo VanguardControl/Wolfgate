@@ -39,6 +39,11 @@ body** to turn the species artwork into editable parts. Hair, facial hair and un
   go from one to the next). A pose that is kept while moving has **Make Walk**: its first frame is a copy of the pose's last,
   and **Edit Walk** and **Back to Pose** go between the two. The pose can't stop being kept until its walk is deleted.
   In a frame, **Visibility** hides an item in the facing shown, or shows one that the standing body hides.
+- **Items** can do more than be moved, turned and flipped. **For** gives one kind of item (satchels, tanks, cloaks and so on) a
+  place of its own in the slot. **Drawn** puts items over or under a part in the facing shown, such as a bag under a tail. Under
+  **Advanced**, **View** picks the side of the art and **Fit to a Box** places each item by its visible pixels: against the
+  edge picked under **Hold**, and in its own size, as large as fits or stretched to fill. A frame can have its own of each.
+- In Clothing mode, **Cloth From** and **Cloth Turn** have a limb wear another side of garments in the facing shown.
 - The **dolls** at the bottom are the character as the game draws it, in an outfit, with its helmet up if wanted, and pick the facing. What is
   wrong with the body is said beside them, and clicking that goes to the part at fault.
 - **Tasks**, in the body's inspector, lists all of that and what was likely forgotten: parts drawn in some
@@ -92,6 +97,7 @@ or marking at a time with the pauses the server asks for, and what was drawn on 
 - [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.cs`](UI/CharacterStudioWindow.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Draft.cs`](UI/CharacterStudioWindow.Draft.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Drawing.cs`](UI/CharacterStudioWindow.Drawing.cs)
+- [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Fit.cs`](UI/CharacterStudioWindow.Fit.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Frames.cs`](UI/CharacterStudioWindow.Frames.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Inspector.cs`](UI/CharacterStudioWindow.Inspector.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Layers.cs`](UI/CharacterStudioWindow.Layers.cs)

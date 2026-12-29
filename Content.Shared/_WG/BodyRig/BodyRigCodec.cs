@@ -70,8 +70,11 @@ public static class BodyRigCodec
     private const byte VisorVersion = 12;
     // WOLFGATE END
 
-    /// <summary>The version that added walks of poses, and frames that show hidden items. Likewise only written for bodies with any.</summary>
-    private const byte PoseWalkVersion = 13;
+    /// <summary>
+    /// The version that added walks of poses, the fitting of items (what a frame shows, their order, boxes and kinds) and
+    /// cloth from another side of a garment. Likewise only written for bodies with any.
+    /// </summary>
+    private const byte FitVersion = 13;
 
     /// <summary>Which of a slot's anchors one is. Room for several of one organ: so far there is only the first.</summary>
     private const byte FirstAnchor = 0;
@@ -79,11 +82,20 @@ public static class BodyRigCodec
     /// <summary>The bit of a facing's side that says it is flipped. Those below are the view.</summary>
     private const int FlipBit = 8;
 
-    /// <summary>The most anchors a frame can have: one for each slot, and each part's two.</summary>
-    private const int MaxFrameAnchors = 16 + BodyRigRules.MaxPartsCap * 2;
+    /// <summary>The most anchors a frame can have: one for each slot, one for each kind of item, and each part's two.</summary>
+    private const int MaxFrameAnchors = 28 + BodyRigRules.MaxPartsCap * 2;
 
     /// <summary>The size of an anchor as it is written.</summary>
-    private const int AnchorBytes = 7 + BodyRigRules.Facings * 5;
+    private const int AnchorBytes = 8 + BodyRigRules.Facings * 11;
+
+    /// <summary>How the numbers an anchor's order is written with are made up: the order, and the part plus one.</summary>
+    private const int OrderShift = 6;
+
+    /// <summary>How a box's hold and stretch are written in one number, over 0 for no box.</summary>
+    private const int StretchStep = 16;
+
+    /// <summary>How a part's cloth is: the side it is from, and the quarters it is turned.</summary>
+    private const int ClothTurnShift = 4;
 
     /// <summary>The size of each of the two counts a run of pixels is packed with.</summary>
     private const int CountBytes = 2;
@@ -117,7 +129,7 @@ public static class BodyRigCodec
     {
         var stream = new MemoryStream();
         stream.Write(Magic);
-        var version = rig.Animations.Exists(animation => IsPoseWalk(animation) || ShowsItems(animation)) ? PoseWalkVersion
+        var version = IsFitted(rig) ? FitVersion
             : rig.Parts.Exists(part => part.Visor) ? VisorVersion // WOLFGATE(RaceProtogen)
             : rig.Anchors.Exists(anchor => anchor.IsScaled) ? ScaleVersion
             : BodyRigRules.Takes(rig, BodyRigTint.Custom) ? ColourVersion
@@ -159,6 +171,11 @@ public static class BodyRigCodec
                 stream.WriteByte(part.Visor ? (byte) 1 : (byte) 0);
             // WOLFGATE END
 
+            for (var f = 0; f < BodyRigRules.Facings && version >= FitVersion; f++)
+            {
+                stream.WriteByte((byte) (part.ClothFrom[f] | part.ClothTurn[f] << ClothTurnShift));
+            }
+
             for (var f = 0; f < BodyRigRules.Facings; f++)
             {
                 stream.WriteByte((byte) part.Depth[f]);
@@ -182,9 +199,13 @@ public static class BodyRigCodec
         return stream.ToArray();
     }
 
-    private static bool ShowsItems(BodyRigAnimation animation)
+    /// <summary>Whether a body has anything that only <see cref="FitVersion"/> can hold.</summary>
+    private static bool IsFitted(BodyRigData rig)
     {
-        return animation.Frames.Exists(frame => frame.Anchors.Exists(anchor => anchor.ShowsAny));
+        return rig.Anchors.Exists(anchor => anchor.IsFitted)
+               || rig.Parts.Exists(part => part.HasOtherCloth)
+               || rig.Animations.Exists(animation => IsPoseWalk(animation)
+                                                     || animation.Frames.Exists(frame => frame.Anchors.Exists(anchor => anchor.IsFitted)));
     }
 
     private static bool IsPoseWalk(BodyRigAnimation animation)
@@ -237,8 +258,24 @@ public static class BodyRigCodec
         if (version >= ScaleVersion)
             stream.WriteByte((byte) Math.Clamp(anchor.Scale, 0, byte.MaxValue));
 
-        if (version >= PoseWalkVersion)
-            stream.WriteByte((byte) Bits(anchor.Shows));
+        if (version < FitVersion)
+            return;
+
+        stream.WriteByte((byte) Bits(anchor.Shows));
+        stream.WriteByte((byte) anchor.Kind);
+        for (var f = 0; f < BodyRigRules.Facings; f++)
+        {
+            stream.WriteByte((byte) ((int) anchor.Orders[f] << OrderShift | anchor.Beside[f] + 1));
+            var box = anchor.Boxes[f];
+            stream.WriteByte(box.IsSet ? (byte) (1 + (int) box.Hold + (int) box.Stretch * StretchStep) : (byte) 0);
+            if (!box.IsSet)
+                continue;
+
+            stream.WriteByte((byte) box.Left);
+            stream.WriteByte((byte) box.Top);
+            stream.WriteByte((byte) box.Width);
+            stream.WriteByte((byte) box.Height);
+        }
     }
 
     /// <summary>A bit for each facing.</summary>
@@ -287,13 +324,23 @@ public static class BodyRigCodec
         if (version >= ScaleVersion)
             anchor.Scale = bytes[at++];
 
-        if (version >= PoseWalkVersion)
+        if (version < FitVersion)
+            return anchor;
+
+        var shows = bytes[at++];
+        anchor.Kind = (BodyRigItemKind) bytes[at++];
+        for (var f = 0; f < BodyRigRules.Facings; f++)
         {
-            var shows = bytes[at++];
-            for (var f = 0; f < BodyRigRules.Facings; f++)
-            {
-                anchor.Shows[f] = (shows & 1 << f) != 0;
-            }
+            anchor.Shows[f] = (shows & 1 << f) != 0;
+            var order = bytes[at++];
+            anchor.Orders[f] = (BodyRigOrder) (order >> OrderShift);
+            anchor.Beside[f] = (order & (1 << OrderShift) - 1) - 1;
+            var box = bytes[at++] - 1;
+            if (box < 0)
+                continue;
+
+            anchor.Boxes[f] = new BodyRigBox(bytes[at++], bytes[at++], bytes[at++], bytes[at++],
+                (BodyRigHold) (box % StretchStep), (BodyRigStretch) (box / StretchStep));
         }
 
         return anchor;
@@ -318,7 +365,7 @@ public static class BodyRigCodec
                 stream.WriteByte((byte) animation.When);
             }
 
-            if (version >= PoseWalkVersion)
+            if (version >= FitVersion)
                 stream.WriteByte((byte) (IsPoseWalk(animation) ? animation.Pose + 1 : 0));
 
             stream.WriteByte((byte) animation.Frames.Count);
@@ -409,7 +456,7 @@ public static class BodyRigCodec
             }
 
             var version = bytes[at++];
-            if (version is < FirstVersion or > PoseWalkVersion)
+            if (version is < FirstVersion or > FitVersion)
                 return null;
 
             var form = (BodyRigForm) bytes[at++];
@@ -466,6 +513,13 @@ public static class BodyRigCodec
                     part.Visor = visor == 1;
                 }
                 // WOLFGATE END
+
+                for (var f = 0; f < BodyRigRules.Facings && version >= FitVersion; f++)
+                {
+                    var cloth = bytes[at++];
+                    part.ClothFrom[f] = cloth & (1 << ClothTurnShift) - 1;
+                    part.ClothTurn[f] = cloth >> ClothTurnShift;
+                }
 
                 for (var f = 0; f < BodyRigRules.Facings; f++)
                 {
@@ -647,7 +701,7 @@ public static class BodyRigCodec
                 animation.When = (BodyRigWhen) bytes[at++];
             }
 
-            if (version >= PoseWalkVersion)
+            if (version >= FitVersion)
                 animation.Pose = bytes[at++] - 1;
 
             var frames = bytes[at++];

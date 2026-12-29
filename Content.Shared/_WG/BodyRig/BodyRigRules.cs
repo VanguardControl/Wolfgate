@@ -793,6 +793,8 @@ public static class BodyRigRules
                 || part.Wears?.Length != WarpedSlots.Length || !Array.TrueForAll(part.Wears, wear => Enum.IsDefined(wear))
                 || (part.Abilities & ~(BodyRigAbility.Holds | BodyRigAbility.Moves | BodyRigAbility.Wing)) != 0
                 || !IsValidMount(part.Mount)
+                || part.ClothFrom?.Length != Facings || !Array.TrueForAll(part.ClothFrom, from => from is >= 0 and <= Facings)
+                || part.ClothTurn?.Length != Facings || !Array.TrueForAll(part.ClothTurn, turn => turn is >= 0 and < 4)
                 || part.Parent < -1 || part.Parent >= count || part.Parent == i)
             {
                 return "wg-body-rig-error-invalid";
@@ -883,7 +885,7 @@ public static class BodyRigRules
             return misplaced;
 
         // Their order means nothing, so equal bodies store equal bytes.
-        rig.Anchors.Sort((a, b) => (a.Slot, a.Part).CompareTo((b.Slot, b.Part)));
+        rig.Anchors.Sort((a, b) => (a.Slot, a.Part, a.Kind).CompareTo((b.Slot, b.Part, b.Kind)));
 
         if (CheckAnimations(rig, limits.Caps) is { } broken)
             return broken;
@@ -931,12 +933,13 @@ public static class BodyRigRules
     /// <summary>What is wrong with where items sit, standing or in a frame, if anything. Puts them in the form they are stored in.</summary>
     private static string? CheckAnchors(BodyRigData rig, List<BodyRigAnchor> anchors, bool frame)
     {
-        var seen = new HashSet<(BodyRigAnchorSlot, int)>();
+        var seen = new HashSet<(BodyRigAnchorSlot, int, BodyRigItemKind)>();
         foreach (var anchor in anchors)
         {
             if (anchor?.X?.Length != Facings || anchor.Y?.Length != Facings || anchor.Turn?.Length != Facings
                 || anchor.Hides?.Length != Facings || anchor.Flips?.Length != Facings || anchor.View?.Length != Facings
-                || anchor.Shows?.Length != Facings
+                || anchor.Shows?.Length != Facings || anchor.Orders?.Length != Facings || anchor.Beside?.Length != Facings
+                || anchor.Boxes?.Length != Facings
                 || !Enum.IsDefined(anchor.Slot) || !Enum.IsDefined(anchor.Draw))
             {
                 return "wg-body-rig-error-invalid";
@@ -953,8 +956,11 @@ public static class BodyRigRules
             if (!placed || !anatomy)
                 anchor.Draw = BodyRigDraw.Top;
 
-            if (!anatomy)
+            if (!anatomy && !BodyRigFit.IsItem(anchor.Slot))
                 Array.Clear(anchor.View);
+
+            if (!IsFitting(rig, anchor, frame))
+                return "wg-body-rig-error-invalid";
 
             // The size is the standing body's, in every frame.
             if (frame)
@@ -962,7 +968,7 @@ public static class BodyRigRules
             else if (!IsScale(anchor.Slot, anchor.Scale))
                 return "wg-body-rig-error-invalid";
 
-            if (!seen.Add((anchor.Slot, attached ? -1 : anchor.Part)))
+            if (!seen.Add((anchor.Slot, attached ? -1 : anchor.Part, anchor.Kind)))
                 return "wg-body-rig-error-invalid";
 
             for (var f = 0; f < Facings; f++)
@@ -982,6 +988,54 @@ public static class BodyRigRules
         return null;
     }
 
+    /// <summary>
+    /// Whether an anchor's box, order and kind are ones there can be. Puts them in the form they are stored in: a slot
+    /// without items has none, and a standing body has nothing to undo.
+    /// </summary>
+    public static bool IsFitting(BodyRigData rig, BodyRigAnchor anchor, bool frame)
+    {
+        if (anchor.Kind != BodyRigItemKind.Any && Array.IndexOf(BodyRigFit.KindsOf(anchor.Slot), anchor.Kind) < 0)
+            return false;
+
+        for (var f = 0; f < Facings; f++)
+        {
+            if (!BodyRigFit.IsItem(anchor.Slot))
+            {
+                anchor.Orders[f] = BodyRigOrder.None;
+                anchor.Boxes[f] = default;
+            }
+
+            if (!frame && anchor.Orders[f] == BodyRigOrder.Top)
+                anchor.Orders[f] = BodyRigOrder.None;
+
+            switch (anchor.Orders[f])
+            {
+                case BodyRigOrder.None or BodyRigOrder.Top:
+                    anchor.Beside[f] = -1;
+                    break;
+                case BodyRigOrder.Over or BodyRigOrder.Under when anchor.Beside[f] >= 0 && anchor.Beside[f] < rig.Parts.Count:
+                    break;
+                default:
+                    return false;
+            }
+
+            var box = anchor.Boxes[f];
+            if (!box.IsSet)
+            {
+                anchor.Boxes[f] = default;
+                continue;
+            }
+
+            if (box.Left < 0 || box.Top < 0 || box.Height <= 0 || box.Width > rig.Canvas - box.Left || box.Height > rig.Canvas - box.Top
+                || !Enum.IsDefined(box.Hold) || !Enum.IsDefined(box.Stretch))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     /// <summary>What is wrong with what frames do to items, if anything. What changes nothing is dropped.</summary>
     private static string? CheckFrameAnchors(BodyRigData rig)
     {
@@ -996,7 +1050,7 @@ public static class BodyRigRules
                     return error;
 
                 frame.Anchors.RemoveAll(anchor => anchor.IsEmpty || !BodyRigLoops.Carries(rig, animation, anchor.Slot, anchor.Part));
-                frame.Anchors.Sort((a, b) => (a.Slot, a.Part).CompareTo((b.Slot, b.Part)));
+                frame.Anchors.Sort((a, b) => (a.Slot, a.Part, a.Kind).CompareTo((b.Slot, b.Part, b.Kind)));
             }
         }
 

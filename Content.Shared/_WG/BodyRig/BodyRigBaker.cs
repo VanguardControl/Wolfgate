@@ -38,6 +38,12 @@ public sealed class BodyRigBaked
     /// </summary>
     public byte[]?[] Tones = Array.Empty<byte[]?>();
 
+    /// <summary>
+    /// Per pixel of a sheet where on another side of the garment its cloth is, as <see cref="BodyRigFabric.Paint"/> reads
+    /// it; null for a slot whose cloth all comes from the side it is seen from. The maps leave such pixels bare.
+    /// </summary>
+    public ushort[]?[] Sides = Array.Empty<ushort[]?>();
+
     /// <summary>The displacement map sheet of the flames.</summary>
     public byte[] Fire = Array.Empty<byte>();
 
@@ -81,6 +87,7 @@ public static class BodyRigBaker
             Maps = new byte[BodyRigRules.WarpedSlots.Length][],
             ShortMaps = new byte[]?[BodyRigRules.WarpedSlots.Length],
             Tones = new byte[]?[BodyRigRules.WarpedSlots.Length],
+            Sides = new ushort[]?[BodyRigRules.WarpedSlots.Length],
             Fire = new byte[BodyRigRules.SheetBytes(canvas)],
         };
 
@@ -279,12 +286,14 @@ public static class BodyRigBaker
         // Each part's silhouette fitted to a human part's; kept, as most parts wear the same one in every slot.
         var made = new Dictionary<(int, BodyRigWear), (int[] X, int[] Y)?>();
 
+        // Fitted to the human part as it is seen from the side the cloth is from, turned as the cloth is.
         (int[] X, int[] Y)? FitTo(int index, BodyRigWear wear)
         {
             if (made.TryGetValue((index, wear), out var known))
                 return known;
 
             var part = rig.Parts[index];
+            var (from, turn) = ClothOf(part, facing);
             var target = new bool[size];
             for (var i = 0; i < size; i++)
             {
@@ -292,12 +301,12 @@ public static class BodyRigBaker
             }
 
             var source = new bool[size];
-            var humanMask = human.Full[facing][(int) wear - 1];
+            var humanMask = human.Full[from][(int) wear - 1];
             for (var y = 0; y < Frame; y++)
             {
                 for (var x = 0; x < Frame; x++)
                 {
-                    source[(y + rig.FrameY) * canvas + x + rig.FrameX] = humanMask[y * Frame + x];
+                    source[(y + rig.FrameY) * canvas + x + rig.FrameX] = humanMask[Unturned(x, y, turn)];
                 }
             }
 
@@ -367,8 +376,15 @@ public static class BodyRigBaker
                             cloth = borrowed;
                     }
 
+                    var isShort = !BelowWrapped(kept[k], s);
+                    if (ClothOf(rig.Parts[kept[k]], facing).From != facing)
+                    {
+                        WriteSide(cloth, ClothOf(rig.Parts[kept[k]], facing).From, s, isShort);
+                        continue;
+                    }
+
                     Write(cloth, baked.Maps[s]);
-                    if (baked.ShortMaps[s] is { } map && !BelowWrapped(kept[k], s))
+                    if (baked.ShortMaps[s] is { } map && isShort)
                         Write(cloth, map);
                 }
                 else if (worn == BodyRigWear.Wrap && BodyRigRules.Covers(s, worn))
@@ -386,8 +402,9 @@ public static class BodyRigBaker
                     return cloth;
 
                 var p = (int) wear - 1;
-                var humanNear = human.Near[facing][p];
-                var cell = human.Cell[facing];
+                var (from, turn) = ClothOf(rig.Parts[kept[k]], facing);
+                var humanNear = human.Near[from][p];
+                var cell = human.Cell[from];
                 for (var i = 0; i < size; i++)
                 {
                     if (claim[i] != k)
@@ -398,7 +415,8 @@ public static class BodyRigBaker
                     if (sx is < 0 or >= Frame || sy is < 0 or >= Frame)
                         continue;
 
-                    var at = sy * Frame + sx;
+                    var at = Unturned(sx, sy, turn);
+                    (sx, sy) = (at % Frame, at / Frame);
                     if (!loose)
                     {
                         if (humanNear.Distance(sx, sy) <= ExtraReach && cell[at] == p)
@@ -408,7 +426,7 @@ public static class BodyRigBaker
                     {
                         cloth[i] = (at, true);
                     }
-                    else if (human.Full[facing][p][at] && humanNear.Distance(sx, sy) <= InpaintReach)
+                    else if (human.Full[from][p][at] && humanNear.Distance(sx, sy) <= InpaintReach)
                     {
                         // The cloth this pixel should wear is hidden behind another human part (a sleeve over the
                         // chest in a side view): take the nearest cloth of this part that does show.
@@ -434,6 +452,15 @@ public static class BodyRigBaker
                 }
 
                 return own == 0 ? 1 : (double) found / own;
+            }
+
+            void WriteSide(Dictionary<int, (int Pixel, bool Exact)> cloth, int from, int slot, bool isShort)
+            {
+                var sides = baked.Sides[slot] ??= new ushort[BodyRigRules.SheetBytes(canvas) / 4];
+                foreach (var (i, (at, _)) in cloth)
+                {
+                    sides[BodyRigRules.PixelIndex(canvas, facing, i % canvas, i / canvas) / 4] = BodyRigFabric.Side(from, at, isShort);
+                }
             }
 
             void Write(Dictionary<int, (int Pixel, bool Exact)> cloth, byte[] map)
@@ -462,6 +489,25 @@ public static class BodyRigBaker
 
             return false;
         }
+    }
+
+    /// <summary>The side of a garment a part takes its cloth from in a facing, and the quarters it is turned clockwise.</summary>
+    private static (int From, int Turn) ClothOf(BodyRigPart part, int facing)
+    {
+        return (part.ClothFrom[facing] > 0 ? part.ClothFrom[facing] - 1 : facing, part.ClothTurn[facing]);
+    }
+
+    /// <summary>The pixel of a human frame that lies at a place of it once it is turned clockwise by so many quarters.</summary>
+    private static int Unturned(int x, int y, int quarters)
+    {
+        const int last = Frame - 1;
+        return quarters switch
+        {
+            1 => (last - x) * Frame + y,
+            2 => (last - y) * Frame + last - x,
+            3 => x * Frame + last - y,
+            _ => y * Frame + x,
+        };
     }
 
     /// <summary>

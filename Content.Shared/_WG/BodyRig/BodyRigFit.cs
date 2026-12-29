@@ -1,0 +1,339 @@
+using System.Numerics;
+using Robust.Shared.Serialization;
+
+namespace Content.Shared._WG.BodyRig;
+
+/// <summary>Which of a slot's items an anchor is for. The client tells from what an item already is.</summary>
+[Serializable, NetSerializable]
+public enum BodyRigItemKind : byte
+{
+    /// <summary>All of them, but for the kinds that have an anchor of their own.</summary>
+    Any,
+
+    Satchel,
+    Duffel,
+
+    /// <summary>Gas tanks and jetpacks.</summary>
+    Tank,
+
+    /// <summary>A gun or a melee weapon worn whole.</summary>
+    LongWeapon,
+
+    Cloak,
+    Scarf,
+}
+
+/// <summary>Where an item is drawn among a body's parts.</summary>
+[Serializable, NetSerializable]
+public enum BodyRigOrder : byte
+{
+    /// <summary>Nothing said: over all of the body that isn't over clothing, or as the standing body has it.</summary>
+    None,
+
+    /// <summary>In a frame, that place whatever the standing body has.</summary>
+    Top,
+
+    /// <summary>Over a part, but under those drawn over that.</summary>
+    Over,
+
+    /// <summary>Under a part too.</summary>
+    Under,
+}
+
+/// <summary>What of a box an item is held to.</summary>
+[Serializable, NetSerializable]
+public enum BodyRigHold : byte
+{
+    Middle,
+    Top,
+    Bottom,
+    Left,
+    Right,
+    TopLeft,
+    TopRight,
+    BottomLeft,
+    BottomRight,
+}
+
+/// <summary>How an item's size goes by its box.</summary>
+[Serializable, NetSerializable]
+public enum BodyRigStretch : byte
+{
+    /// <summary>It doesn't: the item keeps its anchor's size.</summary>
+    None,
+
+    /// <summary>As large as fits, in its own shape.</summary>
+    Fit,
+
+    /// <summary>Filled, stretched one way more than the other if need be.</summary>
+    Fill,
+}
+
+/// <summary>Where on a body's canvas an item goes by what shows of it; one without a width is none.</summary>
+[Serializable, NetSerializable]
+public record struct BodyRigBox(int Left, int Top, int Width, int Height, BodyRigHold Hold = BodyRigHold.Middle, BodyRigStretch Stretch = BodyRigStretch.None)
+{
+    public bool IsSet => Width > 0;
+
+    /// <summary>The box on another canvas, or cut to it; none when nothing is left.</summary>
+    public BodyRigBox Moved(int dx, int dy, int canvas)
+    {
+        if (!IsSet)
+            return this;
+
+        var left = Math.Clamp(Left + dx, 0, canvas);
+        var top = Math.Clamp(Top + dy, 0, canvas);
+        var width = Math.Clamp(Left + dx + Width, 0, canvas) - left;
+        var height = Math.Clamp(Top + dy + Height, 0, canvas) - top;
+        return width <= 0 || height <= 0 ? default : this with { Left = left, Top = top, Width = width, Height = height };
+    }
+
+    /// <summary>The box as seen in a mirror that stands at half of this many pixels from the left.</summary>
+    public BodyRigBox Mirrored(int axis)
+    {
+        if (!IsSet)
+            return this;
+
+        var hold = Hold switch
+        {
+            BodyRigHold.Left => BodyRigHold.Right,
+            BodyRigHold.Right => BodyRigHold.Left,
+            BodyRigHold.TopLeft => BodyRigHold.TopRight,
+            BodyRigHold.TopRight => BodyRigHold.TopLeft,
+            BodyRigHold.BottomLeft => BodyRigHold.BottomRight,
+            BodyRigHold.BottomRight => BodyRigHold.BottomLeft,
+            _ => Hold,
+        };
+        return this with { Left = axis - Left - Width, Hold = hold };
+    }
+}
+
+/// <summary>What shows of an item from one side, in pixels from the middle of its sprite, down positive.</summary>
+/// <param name="Min">The top left corner of it.</param>
+/// <param name="Max">The bottom right corner.</param>
+/// <param name="Points">The middles of its pixels.</param>
+public sealed record BodyRigItemArt(Vector2 Min, Vector2 Max, List<Vector2> Points);
+
+/// <summary>Puts items in their boxes, and works out what the parts over them hide.</summary>
+public static class BodyRigFit
+{
+    /// <summary>How much more an item may be stretched one way than the other.</summary>
+    public const float MaxSkew = 1.5f;
+
+    /// <summary>The share of its pixels an item that can be a weapon has to show to go under parts.</summary>
+    public const float MinSeen = 1 / 3f;
+
+    /// <summary>The kinds of items a slot tells apart, besides <see cref="BodyRigItemKind.Any"/>.</summary>
+    public static BodyRigItemKind[] KindsOf(BodyRigAnchorSlot slot)
+    {
+        return slot switch
+        {
+            BodyRigAnchorSlot.Back => BackKinds,
+            BodyRigAnchorSlot.SuitStorage => StorageKinds,
+            BodyRigAnchorSlot.Neck => NeckKinds,
+            _ => Array.Empty<BodyRigItemKind>(),
+        };
+    }
+
+    private static readonly BodyRigItemKind[] BackKinds =
+    {
+        BodyRigItemKind.Satchel, BodyRigItemKind.Duffel, BodyRigItemKind.Tank, BodyRigItemKind.LongWeapon,
+    };
+
+    private static readonly BodyRigItemKind[] StorageKinds = { BodyRigItemKind.Tank, BodyRigItemKind.LongWeapon };
+
+    private static readonly BodyRigItemKind[] NeckKinds = { BodyRigItemKind.Cloak, BodyRigItemKind.Scarf };
+
+    /// <summary>
+    /// Whether what sits in a slot is an item with art of its own, which can go in a box, under parts and be seen from
+    /// another side. Hair carries markings, garments and anatomy are fitted in other ways.
+    /// </summary>
+    public static bool IsItem(BodyRigAnchorSlot slot)
+    {
+        return slot != BodyRigAnchorSlot.Hair && !BodyRigRules.IsAnatomy(slot) && !BodyRigRules.IsUnderwear(slot);
+    }
+
+    /// <summary>The middle of the human frame on the canvas, which items are placed from.</summary>
+    public static Vector2 Middle(BodyRigData rig)
+    {
+        return new Vector2(rig.FrameX + BodyRigRules.FrameSize / 2f, rig.FrameY + BodyRigRules.FrameSize / 2f);
+    }
+
+    /// <summary>An item's place with its box, if it has one, turned into a size and a move. What is said besides comes on top.</summary>
+    /// <param name="art">What shows of the item from the side it is seen from.</param>
+    public static BodyRigPlace Settle(BodyRigData rig, BodyRigAnchorSlot slot, BodyRigPlace place, BodyRigItemArt? art)
+    {
+        if (!place.Box.IsSet || art == null || art.Points.Count == 0)
+            return place;
+
+        var box = place.Box;
+        var room = new Vector2(box.Width, box.Height);
+        var size = Vector2.Max(art.Max - art.Min, Vector2.One);
+        var least = BodyRigRules.MinScaleOf(slot) / (float) BodyRigRules.FullScale;
+        const float most = BodyRigRules.MaxScale / (float) BodyRigRules.FullScale;
+        if (box.Stretch != BodyRigStretch.None)
+        {
+            // At its own size, turned as it is.
+            var plain = place;
+            plain.Scale = 0;
+            var (low, high) = Bounds(plain, art);
+            var turned = Vector2.Max(high - low, Vector2.One);
+            var ways = room / turned;
+            Vector2 scale;
+            if (box.Stretch == BodyRigStretch.Fill && place.Turn % 90 == 0)
+            {
+                // Along the item's own width and height, which a quarter turn swaps.
+                scale = place.Turn / 90 % 2 == 0 ? ways : new Vector2(ways.Y, ways.X);
+                scale = Vector2.Clamp(scale, new Vector2(least), new Vector2(most));
+                var smaller = Math.Min(scale.X, scale.Y);
+                scale = Vector2.Min(scale, new Vector2(smaller * MaxSkew));
+            }
+            else
+            {
+                scale = new Vector2(Math.Clamp(Math.Min(ways.X, ways.Y), least, most));
+            }
+
+            place.Stretch = scale;
+        }
+
+        var (min, max) = Bounds(place, art);
+        var corner = new Vector2(box.Left, box.Top) - Middle(rig);
+        var spare = room - (max - min);
+        var across = box.Hold switch
+        {
+            BodyRigHold.Left or BodyRigHold.TopLeft or BodyRigHold.BottomLeft => 0f,
+            BodyRigHold.Right or BodyRigHold.TopRight or BodyRigHold.BottomRight => 1f,
+            _ => 0.5f,
+        };
+        var down = box.Hold switch
+        {
+            BodyRigHold.Top or BodyRigHold.TopLeft or BodyRigHold.TopRight => 0f,
+            BodyRigHold.Bottom or BodyRigHold.BottomLeft or BodyRigHold.BottomRight => 1f,
+            _ => 0.5f,
+        };
+        var to = corner + spare * new Vector2(across, down) - min;
+        place.Move += new Vector2i((int) MathF.Round(to.X), (int) MathF.Round(to.Y));
+        if (!BodyRigRules.MustShow(slot))
+            return place;
+
+        // The middle of what shows stays on the canvas, however far it is moved besides.
+        var half = (min + max) / 2 + Middle(rig);
+        place.Move = new Vector2i(
+            (int) Math.Clamp(place.Move.X, MathF.Ceiling(-half.X), MathF.Floor(rig.Canvas - half.X)),
+            (int) Math.Clamp(place.Move.Y, MathF.Ceiling(-half.Y), MathF.Floor(rig.Canvas - half.Y)));
+        return place;
+    }
+
+    /// <summary>The corners of an item's art as a place turns and sizes it, before it is moved.</summary>
+    private static (Vector2 Min, Vector2 Max) Bounds(BodyRigPlace place, BodyRigItemArt art)
+    {
+        var min = new Vector2(float.MaxValue);
+        var max = new Vector2(float.MinValue);
+        foreach (var corner in new[] { art.Min, art.Max, new Vector2(art.Min.X, art.Max.Y), new Vector2(art.Max.X, art.Min.Y) })
+        {
+            var at = place.Put(corner);
+            min = Vector2.Min(min, at);
+            max = Vector2.Max(max, at);
+        }
+
+        return (min, max);
+    }
+
+    /// <summary>The pixels of the canvas where the parts over an item hide it, for its order beside a part; null for none.</summary>
+    /// <param name="showing">The parts that show.</param>
+    /// <param name="moves">How far each part is from where it stands, by part and facing; null for a standing body.</param>
+    /// <param name="frame">The frame the body is in, if any.</param>
+    /// <param name="loops">The steps that loops show and how far they move each part.</param>
+    public static bool[]? Cover(
+        BodyRigData rig,
+        bool[] showing,
+        int facing,
+        BodyRigOrder order,
+        int beside,
+        BodyRigFrame? frame = null,
+        Vector2i[][]? moves = null,
+        IReadOnlyList<(BodyRigFrame Frame, Vector2i[][] Moves)>? loops = null)
+    {
+        if (order is not (BodyRigOrder.Over or BodyRigOrder.Under) || beside < 0 || beside >= rig.Parts.Count)
+            return null;
+
+        var cover = new bool[rig.Canvas * rig.Canvas];
+        var reached = false;
+        foreach (var depth in Enum.GetValues<BodyRigDepth>())
+        {
+            // A lost part keeps its place, so that an item doesn't come over the rest.
+            foreach (var part in BodyRigBaker.Ordered(rig, Everything(rig), facing, depth))
+            {
+                reached |= part == beside;
+                if (reached && showing[part] && (part != beside || order == BodyRigOrder.Under))
+                    Add(part);
+            }
+        }
+
+        return cover;
+
+        void Add(int part)
+        {
+            var pixels = rig.Parts[part].Pixels;
+            var by = moves?[part][facing] ?? Vector2i.Zero;
+            if (frame?.Get(part)?.Pixels is { } drawn)
+            {
+                // What a frame draws anew is where it is drawn.
+                (pixels, by) = (drawn, Vector2i.Zero);
+            }
+            else if (loops != null)
+            {
+                foreach (var (step, stepMoves) in loops)
+                {
+                    if (step.Get(part)?.Pixels is { } looped)
+                        pixels = looped;
+                    else
+                        by += stepMoves[part][facing];
+                }
+            }
+
+            for (var y = Math.Max(0, by.Y); y < rig.Canvas && y - by.Y < rig.Canvas; y++)
+            {
+                for (var x = Math.Max(0, by.X); x < rig.Canvas && x - by.X < rig.Canvas; x++)
+                {
+                    if (pixels[BodyRigRules.PixelIndex(rig.Canvas, facing, x - by.X, y - by.Y) + 3] > 0)
+                        cover[y * rig.Canvas + x] = true;
+                }
+            }
+        }
+    }
+
+    private static bool[] Everything(BodyRigData rig)
+    {
+        var all = new bool[rig.Parts.Count];
+        Array.Fill(all, true);
+        return all;
+    }
+
+    /// <summary>Whether parts hide a point of an item, in pixels from the middle of its sprite.</summary>
+    /// <param name="carried">How far the part it is on moves it.</param>
+    public static bool IsCovered(BodyRigData rig, bool[] cover, BodyRigPlace place, Vector2i carried, Vector2 point)
+    {
+        var at = (Middle(rig) + place.Put(point) + (Vector2) place.Move + (Vector2) carried).Floored();
+        return at.X >= 0 && at.Y >= 0 && at.X < rig.Canvas && at.Y < rig.Canvas && cover[at.Y * rig.Canvas + at.X];
+    }
+
+    /// <summary>Whether an item may go under those parts: one that can be a weapon has to show enough of itself.</summary>
+    public static bool MayGoUnder(BodyRigData rig, BodyRigAnchorSlot slot, bool[] cover, BodyRigPlace place, Vector2i carried, BodyRigItemArt? art)
+    {
+        if (!BodyRigRules.CanHoldWeapon(slot) && !BodyRigRules.IsPartAnchor(slot))
+            return true;
+
+        if (art == null || art.Points.Count == 0)
+            return false;
+
+        var seen = 0;
+        foreach (var point in art.Points)
+        {
+            if (!IsCovered(rig, cover, place, carried, point))
+                seen++;
+        }
+
+        return seen >= art.Points.Count * MinSeen;
+    }
+}

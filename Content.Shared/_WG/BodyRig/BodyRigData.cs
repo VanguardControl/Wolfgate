@@ -243,15 +243,22 @@ public sealed class BodyRigData
     }
 
     /// <summary>The anchor for a slot, or for a part's held item or gear mount; null when the body has none.</summary>
-    public BodyRigAnchor? GetAnchor(BodyRigAnchorSlot slot, int part = -1)
+    /// <param name="kind">The items it has to be for; one for all of them doesn't count for a kind.</param>
+    public BodyRigAnchor? GetAnchor(BodyRigAnchorSlot slot, int part = -1, BodyRigItemKind kind = BodyRigItemKind.Any)
     {
         foreach (var anchor in Anchors)
         {
-            if (anchor.Slot == slot && (!BodyRigRules.IsPartAnchor(slot) || anchor.Part == part))
+            if (anchor.Slot == slot && anchor.Kind == kind && (!BodyRigRules.IsPartAnchor(slot) || anchor.Part == part))
                 return anchor;
         }
 
         return null;
+    }
+
+    /// <summary>The anchor an item of a kind goes by: its kind's own, or else the one for all.</summary>
+    public BodyRigAnchor? AnchorFor(BodyRigAnchorSlot slot, int part, BodyRigItemKind kind)
+    {
+        return (kind != BodyRigItemKind.Any ? GetAnchor(slot, part, kind) : null) ?? GetAnchor(slot, part);
     }
 }
 
@@ -295,6 +302,18 @@ public sealed class BodyRigPart
     public bool Visor;
     // WOLFGATE END
 
+    /// <summary>
+    /// The side of a garment its cloth is taken from, plus one, per facing; 0 for the facing's own. On a trunk that lies
+    /// down, the front of a vest can go along the back.
+    /// </summary>
+    public int[] ClothFrom = new int[BodyRigRules.Facings];
+
+    /// <summary>How many quarters that cloth is turned clockwise, per facing.</summary>
+    public int[] ClothTurn = new int[BodyRigRules.Facings];
+
+    /// <summary>Whether it wears any garment other than as a human does in that facing.</summary>
+    public bool HasOtherCloth => Array.Exists(ClothFrom, from => from != 0) || Array.Exists(ClothTurn, turn => turn != 0);
+
     /// <summary>The part this one is attached to, -1 for none. Losing a part hides everything attached to it.</summary>
     public int Parent = -1;
 
@@ -332,6 +351,8 @@ public sealed class BodyRigPart
             Side = Side,
             Parent = Parent,
             Wears = Wears,
+            ClothFrom = ClothFrom,
+            ClothTurn = ClothTurn,
             Depth = Depth,
             Order = Order,
         };
@@ -341,6 +362,8 @@ public sealed class BodyRigPart
     {
         var clone = With((byte[]) Pixels.Clone());
         clone.Wears = (BodyRigWear[]) Wears.Clone();
+        clone.ClothFrom = (int[]) ClothFrom.Clone();
+        clone.ClothTurn = (int[]) ClothTurn.Clone();
         clone.Depth = (BodyRigDepth[]) Depth.Clone();
         clone.Order = (int[]) Order.Clone();
         return clone;
@@ -358,6 +381,9 @@ public sealed class BodyRigAnchor
 
     /// <summary>The part a held item's or gear mount's anchor is for, or the part that carries anatomy or a garment; -1 otherwise.</summary>
     public int Part = -1;
+
+    /// <summary>Which of the slot's items it is for (<see cref="BodyRigFit.KindsOf"/>).</summary>
+    public BodyRigItemKind Kind;
 
     /// <summary>What anatomy is drawn over. Nothing else uses it, nor does a frame.</summary>
     public BodyRigDraw Draw;
@@ -380,8 +406,16 @@ public sealed class BodyRigAnchor
     /// <summary>Whether it is flipped left to right, per facing. It is flipped first and turned after.</summary>
     public bool[] Flips = new bool[BodyRigRules.Facings];
 
-    /// <summary>The facing whose art anatomy shows, plus one, per facing; 0 for the facing's own. Nothing else uses it.</summary>
+    /// <summary>The facing whose art anatomy or an item shows, plus one, per facing; 0 for the facing's own.</summary>
     public int[] View = new int[BodyRigRules.Facings];
+
+    /// <summary>Where an item is drawn among the parts, per facing, and the part that is over or under; -1 for none.</summary>
+    public BodyRigOrder[] Orders = new BodyRigOrder[BodyRigRules.Facings];
+
+    public int[] Beside = { -1, -1, -1, -1 };
+
+    /// <summary>The box an item goes in by what shows of it, per facing. <see cref="X"/> and <see cref="Y"/> move it from there.</summary>
+    public BodyRigBox[] Boxes = new BodyRigBox[BodyRigRules.Facings];
 
     /// <summary>How large it is drawn in every facing, in percent of its own size. Only the standing body's counts.</summary>
     public int Scale = BodyRigRules.FullScale;
@@ -405,7 +439,27 @@ public sealed class BodyRigAnchor
     /// <summary>Whether it changes nothing.</summary>
     public bool IsEmpty => Array.TrueForAll(X, x => x == 0) && Array.TrueForAll(Y, y => y == 0)
                            && Array.TrueForAll(Turn, turn => turn == 0) && !Array.Exists(Hides, hides => hides)
-                           && !IsFlippedOrViewed && !IsScaled && !ShowsAny;
+                           && !IsFlippedOrViewed && !IsScaled && !IsFitted;
+
+    /// <summary>Whether it does anything that only the last version can hold.</summary>
+    public bool IsFitted => ShowsAny
+                            || Kind != BodyRigItemKind.Any
+                            || Array.Exists(Orders, order => order != BodyRigOrder.None)
+                            || Array.Exists(Boxes, box => box.IsSet);
+
+    /// <summary>Has the parts it names go by other numbers. What is beside one without a number is as if it never was.</summary>
+    public void Renumber(Func<int, int> to)
+    {
+        for (var f = 0; f < BodyRigRules.Facings; f++)
+        {
+            if (Beside[f] < 0)
+                continue;
+
+            Beside[f] = to(Beside[f]);
+            if (Beside[f] < 0)
+                Orders[f] = BodyRigOrder.None;
+        }
+    }
 
     /// <summary>Whether it shows anything that the standing body may hide.</summary>
     public bool ShowsAny => Array.Exists(Shows, shows => shows);
@@ -427,8 +481,12 @@ public sealed class BodyRigAnchor
     }
 
     /// <summary>Copies what it does in one facing to another, flipped left to right if wanted.</summary>
-    public void CopyFacing(int from, int to, bool flip)
+    /// <param name="axis">Twice how far from the left of the canvas the middle is that a box is flipped about.</param>
+    public void CopyFacing(int from, int to, bool flip, int axis = BodyRigRules.FrameSize)
     {
+        Orders[to] = Orders[from];
+        Beside[to] = Beside[from];
+        Boxes[to] = flip ? Boxes[from].Mirrored(axis) : Boxes[from];
         X[to] = flip ? -X[from] : X[from];
         Y[to] = Y[from];
         Turn[to] = CleanTurn(flip ? -Turn[from] : Turn[from]);
@@ -440,7 +498,7 @@ public sealed class BodyRigAnchor
     }
 
     /// <summary>The view of the side across from a side's; the front and the back are seen the same from both.</summary>
-    private static int OtherSide(int view)
+    public static int OtherSide(int view)
     {
         return view switch
         {
@@ -451,7 +509,8 @@ public sealed class BodyRigAnchor
     }
 
     /// <summary>Flips it left to right, with east and west swapped.</summary>
-    public void Mirror()
+    /// <param name="axis">Twice how far from the left of the canvas the middle is that a box is flipped about.</param>
+    public void Mirror(int axis = BodyRigRules.FrameSize)
     {
         var from = Clone();
         int[] facings = { 0, 1, 3, 2 };
@@ -464,6 +523,9 @@ public sealed class BodyRigAnchor
             Shows[f] = from.Shows[facings[f]];
             Flips[f] = from.Flips[facings[f]];
             View[f] = OtherSide(from.View[facings[f]]);
+            Orders[f] = from.Orders[facings[f]];
+            Beside[f] = from.Beside[facings[f]];
+            Boxes[f] = from.Boxes[facings[f]].Mirrored(axis);
         }
     }
 
@@ -481,6 +543,10 @@ public sealed class BodyRigAnchor
             Shows = (bool[]) Shows.Clone(),
             Flips = (bool[]) Flips.Clone(),
             View = (int[]) View.Clone(),
+            Orders = (BodyRigOrder[]) Orders.Clone(),
+            Beside = (int[]) Beside.Clone(),
+            Boxes = (BodyRigBox[]) Boxes.Clone(),
+            Kind = Kind,
             Scale = Scale,
         };
     }

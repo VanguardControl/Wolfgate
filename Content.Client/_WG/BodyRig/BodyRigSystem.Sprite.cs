@@ -71,8 +71,14 @@ public sealed partial class BodyRigSystem
         public BodyRigVariant Variant = default!;
         public int Facing;
 
-        /// <summary>Layers placed at an anchor: how they are without it, and the anchor.</summary>
-        public readonly Dictionary<string, (Rest Base, BodyRigAnchor Anchor)> Anchored = new();
+        /// <summary>Layers placed at an anchor: how they are without it, the anchor, and the item they are of, if any.</summary>
+        public readonly Dictionary<string, (Rest Base, BodyRigAnchor Anchor, Item? Item)> Anchored = new();
+
+        /// <summary>Layers of items that go under parts somewhere, each with a layer beside it that hands its shader a mask.</summary>
+        public readonly HashSet<string> Masked = new();
+
+        /// <summary>Layers of items that show another side of their art than the facing's.</summary>
+        public readonly HashSet<string> Viewed = new();
 
         /// <summary>Garment layers keyed by the layer name used by the humanoid renderer.</summary>
         public Dictionary<string, BodyRigAnchorSlot> Underwear = new();
@@ -114,6 +120,9 @@ public sealed partial class BodyRigSystem
 
         /// <summary>The displacement layers of what is refitted to the body, each with its map.</summary>
         public readonly Dictionary<string, Warp> Warped = new();
+
+        /// <summary>The maps of garments that are drawn as a picture of them on the body.</summary>
+        public readonly HashSet<string> Pictured = new();
 
         /// <summary>The refitted layers of flames: how they are without it.</summary>
         public readonly Dictionary<Enum, (Vector2 Scale, Vector2 Offset)> Flames = new();
@@ -418,10 +427,13 @@ public sealed partial class BodyRigSystem
         worn.Unplaced.UnionWith(old.Unplaced);
         worn.UnplacedFrames = old.UnplacedFrames;
 
-        foreach (var (key, (origin, anchor)) in old.Anchored)
+        worn.Masked.UnionWith(old.Masked);
+        worn.Viewed.UnionWith(old.Viewed);
+        worn.Pictured.UnionWith(old.Pictured);
+        foreach (var (key, (origin, anchor, item)) in old.Anchored)
         {
             if (!worn.Anchored.ContainsKey(key) && _sprite.LayerMapTryGet(sprite, key, out _, false))
-                PlaceAt(sprite, worn, key, anchor, origin);
+                PlaceAt(sprite, worn, key, anchor, origin, item);
         }
     }
 
@@ -527,54 +539,58 @@ public sealed partial class BodyRigSystem
     }
 
     /// <summary>Places a layer at an anchor from now on, remembering where it was.</summary>
-    private void Anchor(Entity<SpriteComponent?> sprite, Worn worn, string key, BodyRigAnchor anchor)
+    private void Anchor(Entity<SpriteComponent?> sprite, Worn worn, string key, BodyRigAnchor anchor, Item? item = null)
     {
         if (!_sprite.LayerMapTryGet(sprite, key, out var index, false) || sprite.Comp![index] is not SpriteComponent.Layer layer)
             return;
 
-        PlaceAt(sprite, worn, key, anchor, worn.Anchored.TryGetValue(key, out var known) ? known.Base : Rest.Of(layer));
+        PlaceAt(sprite, worn, key, anchor, worn.Anchored.TryGetValue(key, out var known) ? known.Base : Rest.Of(layer), item);
     }
 
-    private void PlaceAt(Entity<SpriteComponent?> sprite, Worn worn, string key, BodyRigAnchor anchor, Rest origin)
+    private void PlaceAt(Entity<SpriteComponent?> sprite, Worn worn, string key, BodyRigAnchor anchor, Rest origin, Item? item = null)
     {
-        worn.Anchored[key] = (origin, anchor);
-        if (IsNeverSeen(worn.Variant.Rig, anchor))
+        worn.Anchored[key] = (origin, anchor, item);
+        if (IsNeverSeen(worn.Variant.Rig, anchor, item?.Kind ?? anchor.Kind))
             worn.Hidden.Add(key);
 
         if (_sprite.LayerMapTryGet(sprite, key, out var index, false))
-            Place(sprite, worn, key, index, anchor, origin);
+            Place(sprite, worn, key, index, anchor, origin, item);
     }
 
     /// <summary>Whether an anchor hides its item in every facing and no frame shows it.</summary>
-    private static bool IsNeverSeen(BodyRigData rig, BodyRigAnchor anchor)
+    private static bool IsNeverSeen(BodyRigData rig, BodyRigAnchor anchor, BodyRigItemKind kind = BodyRigItemKind.Any)
     {
         return anchor.Hidden
                && !BodyRigRules.MustShow(anchor.Slot)
-               && !rig.Animations.Exists(animation => animation.Frames.Exists(frame => FrameAnchor(frame, anchor)?.ShowsAny == true));
+               && !rig.Animations.Exists(animation => animation.Frames.Exists(frame => FrameAnchor(frame, anchor, kind)?.ShowsAny == true));
     }
 
     /// <summary>What a frame does to the item of an anchor. A frame doesn't say which part carries anatomy or a garment.</summary>
-    private static BodyRigAnchor? FrameAnchor(BodyRigFrame? frame, BodyRigAnchor anchor)
+    /// <param name="kind">Which of the slot's items it is.</param>
+    private static BodyRigAnchor? FrameAnchor(BodyRigFrame? frame, BodyRigAnchor anchor, BodyRigItemKind kind = BodyRigItemKind.Any)
     {
-        return frame?.GetAnchor(anchor.Slot, BodyRigRules.IsPartAnchor(anchor.Slot) ? anchor.Part : -1);
+        return frame?.AnchorFor(anchor.Slot, BodyRigRules.IsPartAnchor(anchor.Slot) ? anchor.Part : -1, kind);
     }
 
     /// <summary>
     /// The anchor of a slot or a part, with one that moves nothing made up for a body that has animations: what is
     /// worn there still moves with the part it is on.
     /// </summary>
-    private static BodyRigAnchor? AnchorOf(BodyRigData rig, BodyRigAnchorSlot slot, int part = -1)
+    private static BodyRigAnchor? AnchorOf(BodyRigData rig, BodyRigAnchorSlot slot, int part = -1, BodyRigItemKind kind = BodyRigItemKind.Any)
     {
-        return rig.GetAnchor(slot, part) ?? (rig.Animations.Count > 0 ? new BodyRigAnchor { Slot = slot, Part = part } : null);
+        return rig.AnchorFor(slot, part, kind) ?? (rig.Animations.Count > 0 ? new BodyRigAnchor { Slot = slot, Part = part } : null);
     }
 
     /// <summary>Puts a layer where its anchor, the frame shown and the loops that play on its part have it in the facing shown.</summary>
-    private void Place(Entity<SpriteComponent?> sprite, Worn worn, string key, int index, BodyRigAnchor anchor, Rest origin)
+    private void Place(Entity<SpriteComponent?> sprite, Worn worn, string key, int index, BodyRigAnchor anchor, Rest origin, Item? item)
     {
         var carrier = BodyRigPose.Carrier(worn.Variant.Rig, anchor.Slot, anchor.Part);
-        var place = PlaceOf(worn, anchor, carrier);
+        var place = PlaceOf(worn, anchor, carrier, item?.Kind ?? anchor.Kind);
+        if (item != null && place.Box.IsSet)
+            place = BodyRigFit.Settle(worn.Variant.Rig, anchor.Slot, place, ArtOf(sprite, item, SideOf(worn.Facing, place.View)));
+
         var turn = -Angle.FromDegrees(place.Turn);
-        var flip = new Vector2(place.Flip ? -1 : 1, 1) * place.Factor;
+        var flip = new Vector2(place.Flip ? -1 : 1, 1) * place.Size;
         _sprite.LayerSetOffset(sprite, index,
             turn.RotateVec(origin.Offset * flip) + ToOffset(place.Move) + MoveOffset(worn, carrier));
         var rotation = (place.Flip ? -origin.Rotation : origin.Rotation) + turn;
@@ -582,6 +598,12 @@ public sealed partial class BodyRigSystem
         _sprite.LayerSetScale(sprite, index, origin.Scale * flip);
         if (sprite.Comp![index] is SpriteComponent.Layer layer)
         {
+            if (item != null)
+            {
+                ShowSide(worn, key, layer, place.View);
+                ShowMask(sprite, worn, key, layer, anchor, item, place, carrier, origin);
+            }
+
             Veil(worn, key, layer, place.Hidden);
             if (!place.Hidden && Turned(rotation) && layer.ShaderPrototype == null && layer.Shader == null)
                 sprite.Comp.LayerSetShader(index, InsetShader);
@@ -632,16 +654,16 @@ public sealed partial class BodyRigSystem
         _sprite.LayerSetVisible(layer, !layer.Visible);
     }
 
-    private BodyRigPlace PlaceOf(Worn worn, BodyRigAnchor anchor, int carrier)
+    private BodyRigPlace PlaceOf(Worn worn, BodyRigAnchor anchor, int carrier, BodyRigItemKind kind)
     {
         _anchors.Clear();
         _anchors.Add(anchor);
-        _anchors.Add(FrameAnchor(worn.Posed?.Frame, anchor));
+        _anchors.Add(FrameAnchor(worn.Posed?.Frame, anchor, kind));
         var looped = worn.Variant.Baked.Looped;
         for (var i = 0; i < looped.Count; i++)
         {
             if (carrier >= 0 && looped[i].Parts[carrier] && worn.Steps[i] > 0)
-                _anchors.Add(FrameAnchor(looped[i].Frames[worn.Steps[i] - 1], anchor));
+                _anchors.Add(FrameAnchor(looped[i].Frames[worn.Steps[i] - 1], anchor, kind));
         }
 
         return BodyRigPlace.Of(worn.Variant.Rig, anchor.Slot, worn.Facing, _anchors);
@@ -650,8 +672,14 @@ public sealed partial class BodyRigSystem
     /// <summary>How far the frame shown and the part's loop move what is on a part.</summary>
     private static Vector2 MoveOffset(Worn worn, int part)
     {
+        return ToOffset(MoveOf(worn, part));
+    }
+
+    /// <summary>The same in pixels, right and down.</summary>
+    private static Vector2i MoveOf(Worn worn, int part)
+    {
         if (part < 0)
-            return Vector2.Zero;
+            return Vector2i.Zero;
 
         var move = worn.Posed?.Moves[part][worn.Facing] ?? Vector2i.Zero;
         var looped = worn.Variant.Baked.Looped;
@@ -661,7 +689,7 @@ public sealed partial class BodyRigSystem
                 move += looped[i].Moves[worn.Steps[i] - 1][part][worn.Facing];
         }
 
-        return ToOffset(move);
+        return move;
     }
 
     private static Vector2 ToOffset(Vector2i move)
@@ -857,10 +885,10 @@ public sealed partial class BodyRigSystem
     /// <summary>Places all that sits at anchors, and the wounds, for the facing and the frame shown.</summary>
     private void PlaceAll(Entity<SpriteComponent?> sprite, Worn worn)
     {
-        foreach (var (key, (origin, anchor)) in worn.Anchored)
+        foreach (var (key, (origin, anchor, item)) in worn.Anchored)
         {
             if (_sprite.LayerMapTryGet(sprite, key, out var index, false))
-                Place(sprite, worn, key, index, anchor, origin);
+                Place(sprite, worn, key, index, anchor, origin, item);
         }
 
         foreach (var (looped, change) in worn.LoopFollowers.Values)
