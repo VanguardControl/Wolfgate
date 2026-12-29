@@ -333,6 +333,47 @@ public sealed class BoltedResearchTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>An immovable rod goes through an ordinary machine and leaves a bolted one.</summary>
+    [Test]
+    public async Task RodsLeaveBoltedMachines()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var em = server.EntMan;
+        var testMap = await pair.CreateTestMap();
+        EntityUid grid = default, bolted = default, ordinary = default;
+
+        await server.WaitPost(() =>
+        {
+            grid = DrydockTest.CreateShip(pair, testMap.MapId, new Vector2(300f, 300f));
+            DrydockTest.SetFloor(pair, grid, 12);
+            bolted = DrydockTest.SpawnAnchored(pair, grid, "WGSevastopolDataFarm", new Vector2i(2, 2));
+            ordinary = DrydockTest.SpawnAnchored(pair, grid, Ordinary[0], new Vector2i(9, 9));
+        });
+        await server.WaitRunTicks(3);
+
+        await server.WaitPost(() =>
+        {
+            em.SpawnAttachedTo("ImmovableRod", em.GetComponent<TransformComponent>(bolted).Coordinates);
+            em.SpawnAttachedTo("ImmovableRod", em.GetComponent<TransformComponent>(ordinary).Coordinates);
+        });
+
+        var hit = false;
+        for (var tick = 0; tick < 60 && !hit; tick++)
+        {
+            await server.WaitRunTicks(1);
+            await server.WaitPost(() => hit = em.Deleted(ordinary));
+        }
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(hit, Is.True, "The rod never destroyed the ordinary machine.");
+            Assert.That(em.EntityExists(bolted), Is.True, "The rod destroyed the bolted machine.");
+            Assert.That(em.GetComponent<TransformComponent>(bolted).Anchored, Is.True, "The rod knocked the bolted machine loose.");
+        });
+        await pair.CleanReturnAsync();
+    }
+
     private static Tile TileAt(TestPair pair, EntityUid grid, Vector2i indices)
     {
         var server = pair.Server;

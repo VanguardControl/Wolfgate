@@ -16,6 +16,6 @@ public sealed partial class WGBoltedResearchComponent : Component
 
     public Angle Rotation;
 
-    /// <summary>The floor it stood on, laid back if it is destroyed.</summary>
+    /// <summary>The floor it stood on, laid back whenever its tile is empty.</summary>
     public Tile Floor;
 }

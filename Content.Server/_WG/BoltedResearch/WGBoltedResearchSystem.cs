@@ -107,7 +107,7 @@ public sealed partial class WGBoltedResearchSystem : EntitySystem
         args.Cancelled = true;
     }
 
-    /// <summary>Also saves the floor under it: a singularity takes no tile that holds something it can't eat.</summary>
+    /// <summary>Also protects the floor under it: a singularity takes no tile that holds something it can't eat.</summary>
     private void OnConsumeAttempt(Entity<WGBoltedResearchComponent> ent, ref EventHorizonAttemptConsumeEntityEvent args)
     {
         args.Cancelled = true;
