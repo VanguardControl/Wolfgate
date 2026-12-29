@@ -70,7 +70,8 @@ public abstract partial class ServerDbBase
 
             var profile = await db.DbContext.Profile.SingleAsync(p =>
                 p.Preference.UserId == payment.User.UserId && p.Slot == payment.Slot);
-            if (hold.Elsewhere(payment.User))
+            // Nobody but this server writes its wallets, wherever their owner is.
+            if (hold.Elsewhere(payment.User) && WGSide is { Purse: WGPurse.Bank })
             {
                 if (payment.Delta < 0)
                     throw new WGLeaseLostException("The payer of a Viper payment is on the other server.");

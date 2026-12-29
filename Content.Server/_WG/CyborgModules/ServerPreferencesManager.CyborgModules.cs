@@ -138,7 +138,7 @@ public sealed partial class ServerPreferencesManager
                 return await EditCachedModules(user, slot, data, edit);
 
             // A stored profile stays as it was if the save fails, so there is nothing to take back.
-            if (!await EditProfile(user, slot, edit))
+            if (!await EditHardware(user, slot, edit))
                 return WGCyborgModuleSave.Unchanged;
 
             ResendPreferences(user);

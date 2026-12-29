@@ -24,7 +24,8 @@ namespace Content.Server.Database.Migrations.Sqlite
                     user_id = table.Column<Guid>(type: "TEXT", nullable: false),
                     server_id = table.Column<int>(type: "INTEGER", nullable: false),
                     instance = table.Column<Guid>(type: "TEXT", nullable: false),
-                    since = table.Column<DateTime>(type: "TEXT", nullable: false)
+                    since = table.Column<DateTime>(type: "TEXT", nullable: false),
+                    wanted = table.Column<DateTime>(type: "TEXT", nullable: true)
                 },
                 constraints: table =>
                 {

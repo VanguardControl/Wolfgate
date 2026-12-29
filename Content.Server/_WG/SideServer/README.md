@@ -5,7 +5,7 @@ server beside the main one. A server with its database to itself does none of wh
 
 ## Setting it up
 
-1. Release SSymphony 1.120.0 first. It keeps what a round rollback needs to know about the second server.
+1. Release SSymphony 1.123.0 first. It keeps what a round rollback needs to know about the second server.
 2. Give each server its own `adminlogs.server_name`. Both run the same build, as they share the database's layout. After an
    update start the main server first and let it finish the migrations.
 3. Set `wg.side.role` to `main` on the main server and restart it, then to `side` on the other one.
@@ -32,7 +32,11 @@ lobby, and the chat says which server that is. Changes to a player who is away t
 Each server renews a sign of life (`wolfgate_side_server`), from a thread of its own, so a frozen round doesn't look like a
 crash. When it runs out, the other server may take its accounts. A server that was only slow can't save them any more: every
 save of a character checks the lease in its own transaction and throws `WGLeaseLostException` without it. The players it lost
-are disconnected at its next beat. All times are the database's.
+are disconnected at its next beat. Play time and the selected character are left out of such a save instead. All times are the
+database's.
+
+Augments and cyborg modules lost on the main server are taken off the character also while a side server holds the account
+(`EditHardware`). No side server writes those two columns, so the lease can stay where it is.
 
 ## Money
 
@@ -50,9 +54,10 @@ payments and company payouts. The server that holds the account pays it in when 
 while they play. The balance, the ledger row and the end of the mail are one save. Only a server that uses the shared bank
 pays. Nothing is taken from somebody the other server holds, and money that isn't the bank's is never sent.
 
-An account whose money a signed V.NET contract holds stays with its server until the contract is settled or the round ends,
-so nobody can spend that money elsewhere. A refund that a signer owes at the end of a shift, for pay they took up front, can't
-be collected while the other server holds them.
+The account of a client or signer of a V.NET contract stays with its server after they leave the game. Joining the other server
+(`wolfgate_account_lease.wanted`) cancels their contracts first: confirmed work is paid, by a client who moved also work only reported done, a signer who moved pays back the
+advance for the rest, and a client who moved leaves the advance with the crew. What can't be paid after three tries stays a
+debt or is written to the admin log. An account whose money a Blackwire skimmer took stays until that is over.
 
 What a side server changes in a bank is added to `wolfgate_side_total` in the same save. The panel's rollback uses that
 total to undo one server's round and leave the other's alone.
@@ -70,7 +75,8 @@ storage, and new faction locks. Company tags and ranks don't show there, as comp
 `WGSideWriteGuard` stops the rest: it reads every statement a side server sends to the database and throws for one that
 would write a table or column of value. `RollbackCoverageTest` fails when a new one isn't in its lists.
 
-Rollback: mail, totals and wallets are rolled back; the lease and the list of servers are left alone.
+Rollback: mail, totals and wallets are rolled back. All leases end with it, so a server that only hung can't save over it. The
+list of servers is left alone.
 
 ## Tests
 
@@ -116,6 +122,7 @@ string of a throwaway Postgres to run them there.
   - two game servers on one database
   - money on its way, wallets and shares go with their character
   - who shares the database, who holds each account, and the money between servers
+- [`Content.Server/_Goobstation/Administration/TimeTransferPanelEui.cs`](../../_Goobstation/Administration/TimeTransferPanelEui.cs): the other server would save its own figures over these
 - [`Content.Server/_Mono/MonoCoins/CurrencyAddCommand.cs`](../../_Mono/MonoCoins/CurrencyAddCommand.cs): savings change on the main server only
 - [`Content.Server/_Mono/MonoCoins/CurrencyTransferCommand.cs`](../../_Mono/MonoCoins/CurrencyTransferCommand.cs): savings move on the main server only
 - [`Content.Server/_Mono/MonoCoins/MonoCoinsManager.cs`](../../_Mono/MonoCoins/MonoCoinsManager.cs): savings are the main server's, so the figure shown here must not move either
@@ -131,9 +138,11 @@ string of a throwaway Postgres to run them there.
 - [`Content.Server/Database/ServerDbBase.cs`](../../Database/ServerDbBase.cs)
   - augments are the main server's to save
   - the balance of the money used this round
+  - a server that lost the account keeps its choice to itself
   - a save from a server that no longer holds the account is refused
   - the balance goes to its own purse, and a side server leaves the rest of value as stored
   - only the server that holds the account deletes, and never a side server
+  - these are whole figures, so only the server that holds the account may save them
 - [`Content.Server/Database/ServerDbManager.cs`](../../Database/ServerDbManager.cs): a side server can't write what is the main server's
 - [`Content.Server/Database/UserDbDataManager.cs`](../../Database/UserDbDataManager.cs)
   - the account is free after the saves the lines above began

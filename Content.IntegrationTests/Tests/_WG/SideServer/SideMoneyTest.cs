@@ -219,4 +219,21 @@ public sealed class SideMoneyTest
             Assert.That(await db.Number($"SELECT COUNT(*) FROM {table}"), Is.Zero, table);
         await pair.CleanReturnAsync();
     }
+
+    /// <summary>A crew is paid into this server's wallets, also one of them who is on the other server.</summary>
+    [Test]
+    public async Task AWalletIsPaidWhereverItsOwnerIs()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        await using var db = await SideDatabase.Create(pair.Server, WGPurse.Wallet);
+        var (client, away) = (await db.Account(1000), await db.Account(1000));
+        await db.Side.WGClaimAccount(client);
+        await db.Main.WGClaimAccount(away);
+        await db.Side.SaveViperPaymentAsync([new(client, 0, -300, null), new(away, 0, 300, null)]);
+        Assert.That((await SideDatabase.Load(db.Side, client)).BankBalance, Is.EqualTo(75000 - 300));
+        Assert.That((await SideDatabase.Load(db.Side, away)).BankBalance, Is.EqualTo(75000 + 300));
+        Assert.That((await SideDatabase.Load(db.Main, away)).BankBalance, Is.EqualTo(1000), "The bank is not touched.");
+        Assert.That(await db.Mail(), Is.Zero);
+        await pair.CleanReturnAsync();
+    }
 }

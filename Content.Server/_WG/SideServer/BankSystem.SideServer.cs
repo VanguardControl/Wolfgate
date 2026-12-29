@@ -46,6 +46,29 @@ public sealed partial class BankSystem
     }
 
     /// <summary>
+    /// Pays in what waits for a player who joins, before their characters are loaded. A change to a stored character that
+    /// is under way reads the balance again after it.
+    /// </summary>
+    internal async Task PayMailAtJoin(NetUserId user)
+    {
+        while (PendingViperPayment(user) is { } pending)
+            await pending;
+
+        ViperPaymentsStarted++;
+        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _saving[user] = done.Task;
+        try
+        {
+            await _db.PayMail(user);
+        }
+        finally
+        {
+            _saving.Remove(user);
+            done.SetResult();
+        }
+    }
+
+    /// <summary>
     /// Pays in what the other server sent to a player who is here. While it saves, everything else that touches their
     /// balances waits, as for a V.NET payment.
     /// </summary>

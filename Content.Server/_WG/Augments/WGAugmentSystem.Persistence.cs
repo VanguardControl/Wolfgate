@@ -301,7 +301,7 @@ public sealed partial class WGAugmentSystem
             try
             {
                 var name = string.Empty;
-                if (await _preferences.EditProfile(user, played.Slot, profile =>
+                if (await _preferences.EditHardware(user, played.Slot, profile =>
                     {
                         name = profile.Name;
                         if (mutations.Length > 0)
@@ -635,7 +635,7 @@ public sealed partial class WGAugmentSystem
         using var _ = givenUp;
         try
         {
-            if (!await _preferences.EditProfile(user, played.Slot, profile =>
+            if (!await _preferences.EditHardware(user, played.Slot, profile =>
                 {
                     givenUp.Dispose();
                     return Stripped(profile, played);
@@ -671,7 +671,7 @@ public sealed partial class WGAugmentSystem
         using var _ = givenUp;
         try
         {
-            await _preferences.EditProfile(user, slot, latest =>
+            await _preferences.EditHardware(user, slot, latest =>
             {
                 var changed = edit(latest);
                 givenUp?.Dispose();

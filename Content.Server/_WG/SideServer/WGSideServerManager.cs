@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Content.Server._NF.Bank;
 using Content.Server._WG.ProfileSaves;
+using Content.Server._WG.VgContracts;
 using Content.Server.Chat.Managers;
 using Content.Server.Database;
 using Content.Server.Players.PlayTimeTracking;
@@ -262,7 +263,7 @@ public sealed partial class WGSideServerManager
         var user = session.UserId;
         for (var asked = 0; ; asked++)
         {
-            var claim = await Claim(user, cancel);
+            var claim = await Claim(user, cancel, moving: true);
             if (claim is { Held: true })
                 break;
 
@@ -288,7 +289,7 @@ public sealed partial class WGSideServerManager
 
         try
         {
-            await _db.PayMail(user);
+            await _entities.System<BankSystem>().PayMailAtJoin(user);
         }
         catch (Exception e)
         {
@@ -305,17 +306,38 @@ public sealed partial class WGSideServerManager
         if (!_here.Remove(user))
             return;
 
-        // On the other server the money a signed contract counts on could be spent, and the crew would go unpaid.
-        if (_entities.System<BankSystem>().HasViperHold(user))
+        if (Bound(user))
             _ = ReleaseAfterContracts(user);
         else
             _ = Release(user);
     }
 
+    /// <summary>Whether a contract of this round needs the account of a player who left to stay here.</summary>
+    private bool Bound(NetUserId user)
+    {
+        return _entities.System<BankSystem>().HasViperHold(user) || _entities.System<WGVgContractSystem>().Binds(user);
+    }
+
+    /// <summary>
+    /// Keeps an account while a contract counts on it. A player who asks for their characters on the other server has
+    /// moved there, which cancels their V.NET contracts. Money that a Blackwire skimmer took stays until that is over.
+    /// </summary>
     private async Task ReleaseAfterContracts(NetUserId user)
     {
-        while (!_stopped.IsCancellationRequested && _entities.System<BankSystem>().HasViperHold(user))
-            await Task.Delay(AskAgain * 5);
+        while (!_stopped.IsCancellationRequested && !_here.Contains(user) && Bound(user))
+        {
+            try
+            {
+                if (await _db.WantedElsewhere(user) && !_stopped.IsCancellationRequested && !_here.Contains(user))
+                    _entities.System<WGVgContractSystem>().CancelFor(user);
+            }
+            catch (Exception e)
+            {
+                _sawmill.Error($"Could not see to the contracts of {user}, who has left: {e}");
+            }
+
+            await Task.Delay(AskAgain * 2);
+        }
 
         await Release(user);
     }
@@ -330,7 +352,7 @@ public sealed partial class WGSideServerManager
     }
 
     /// <summary>Null when the database couldn't be asked, or this server isn't registered yet.</summary>
-    private async Task<WGLeaseClaim?> Claim(NetUserId user, CancellationToken cancel = default)
+    private async Task<WGLeaseClaim?> Claim(NetUserId user, CancellationToken cancel = default, bool moving = false)
     {
         if (_lost.Contains(user))
             return new WGLeaseClaim(false);
@@ -353,7 +375,7 @@ public sealed partial class WGSideServerManager
 
             try
             {
-                claim = await _db.ClaimAccount(user);
+                claim = await _db.ClaimAccount(user, moving: moving);
             }
             catch (Exception e)
             {

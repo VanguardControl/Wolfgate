@@ -1879,6 +1879,10 @@ namespace Content.Server.Database.Migrations.Postgres
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("since");
 
+                    b.Property<DateTime?>("Wanted")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("wanted");
+
                     b.HasKey("UserId")
                         .HasName("PK_wolfgate_account_lease");
 

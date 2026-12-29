@@ -25,7 +25,8 @@ namespace Content.Server.Database.Migrations.Postgres
                     user_id = table.Column<Guid>(type: "uuid", nullable: false),
                     server_id = table.Column<int>(type: "integer", nullable: false),
                     instance = table.Column<Guid>(type: "uuid", nullable: false),
-                    since = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                    since = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    wanted = table.Column<DateTime>(type: "timestamp with time zone", nullable: true)
                 },
                 constraints: table =>
                 {

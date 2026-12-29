@@ -108,7 +108,8 @@ public abstract partial class ServerDbBase
     /// Takes an account for this server, unless another server that is still at work holds it. A side server takes none
     /// while the main server isn't known to share the database: it would not know of the lease.
     /// </summary>
-    public async Task<WGLeaseClaim> WGClaimAccount(NetUserId user, CancellationToken cancel = default)
+    /// <param name="moving">Whether the player is here and waits for it. The server that holds it is then told so.</param>
+    public async Task<WGLeaseClaim> WGClaimAccount(NetUserId user, CancellationToken cancel = default, bool moving = false)
     {
         var side = WGSide ?? throw new InvalidOperationException("This server shares its database with nobody.");
         await using var db = await GetDb(cancel);
@@ -128,7 +129,27 @@ public abstract partial class ServerDbBase
             .Where(l => l.UserId == user.UserId)
             .Select(l => ctx.Server.Where(s => s.Id == l.ServerId).Select(s => s.Name).FirstOrDefault())
             .FirstOrDefaultAsync(cancel);
+        if (moving)
+        {
+            var id = user.UserId;
+            await ctx.WolfgateAccountLease.Where(l => l.UserId == id)
+                .ExecuteUpdateAsync(set => set.SetProperty(l => l.Wanted, l => DateTime.UtcNow), cancel);
+            await tx.CommitAsync(cancel);
+        }
+
         return new WGLeaseClaim(false, holder ?? "?");
+    }
+
+    /// <summary>Whether the player of an account this server holds waits for it on another server now.</summary>
+    public async Task<bool> WGWantedElsewhere(NetUserId user)
+    {
+        if (WGSide is not { } side)
+            return false;
+
+        await using var db = await GetDb();
+        var (id, instance) = (user.UserId, side.Instance);
+        return await db.DbContext.WolfgateAccountLease
+            .AnyAsync(l => l.UserId == id && l.Instance == instance && l.Wanted != null && l.Wanted >= DateTime.UtcNow.AddSeconds(-15));
     }
 
     /// <summary>Lets an account go. The caller has seen its last save through.</summary>
@@ -159,7 +180,8 @@ public abstract partial class ServerDbBase
         return await ctx.WolfgateAccountLease
             .Where(l => l.UserId == id && (l.Instance == instance
                 || !ctx.WolfgateSideServer.Any(s => s.Instance == l.Instance && s.AliveUntil != null && s.AliveUntil >= DateTime.UtcNow)))
-            .ExecuteUpdateAsync(set => set.SetProperty(l => l.Instance, instance).SetProperty(l => l.ServerId, server), cancel) == 1;
+            .ExecuteUpdateAsync(set => set.SetProperty(l => l.Instance, instance).SetProperty(l => l.ServerId, server)
+                .SetProperty(l => l.Wanted, (DateTime?) null), cancel) == 1;
     }
 
     /// <summary>The transaction that keeps accounts with this server while something is written. Empty on a server on its own.</summary>
@@ -197,6 +219,38 @@ public abstract partial class ServerDbBase
 
         await tx.DisposeAsync();
         throw new WGLeaseLostException($"This server doesn't hold the account of {user}, so its characters were not saved.");
+    }
+
+    /// <summary>
+    /// For a write that covers several accounts: keeps those this server has until it is done, and tells which it hasn't.
+    /// Nothing is taken, as what this server has in memory of an account that is free may be older than what is stored.
+    /// </summary>
+    private async Task<WGHold> WGKeepLeases(ServerDbContext ctx, IEnumerable<NetUserId> users)
+    {
+        if (WGSide is not { } side)
+            return new WGHold(null);
+
+        var tx = await ctx.Database.BeginTransactionAsync();
+        try
+        {
+            var elsewhere = new HashSet<NetUserId>();
+            var (server, instance) = (side.ServerId, side.Instance);
+            // In the same order as payments.
+            foreach (var user in users.Distinct().OrderBy(u => u.UserId))
+            {
+                var id = user.UserId;
+                if (await ctx.WolfgateAccountLease.Where(l => l.UserId == id && l.Instance == instance)
+                        .ExecuteUpdateAsync(set => set.SetProperty(l => l.ServerId, server)) != 1)
+                    elsewhere.Add(user);
+            }
+
+            return new WGHold(tx, elsewhere);
+        }
+        catch
+        {
+            await tx.DisposeAsync();
+            throw;
+        }
     }
 
     /// <summary>
@@ -362,6 +416,51 @@ public abstract partial class ServerDbBase
     {
         if (WGSide is { IsSide: true })
             throw new WGSideRefusedException("A side server may not delete characters.");
+    }
+
+    /// <summary>
+    /// Whether a side server holds an account. The main server may then still write the character's augments and cyborg
+    /// modules, which no side server does.
+    /// </summary>
+    public async Task<bool> WGHeldBySide(NetUserId user)
+    {
+        if (WGSide is not { IsSide: false } side)
+            return false;
+
+        await using var db = await GetDb();
+        return await WGSideLease(db.DbContext, side, user).AnyAsync();
+    }
+
+    private static IQueryable<WolfgateAccountLease> WGSideLease(ServerDbContext ctx, WGSideIdentity side, NetUserId user)
+    {
+        var (id, instance) = (user.UserId, side.Instance);
+        return ctx.WolfgateAccountLease.Where(l => l.UserId == id && l.Instance != instance
+            && ctx.WolfgateSideServer.Any(s => s.Instance == l.Instance && s.Role == (int) WGSideRole.Side));
+    }
+
+    /// <summary>
+    /// Writes the augments and cyborg modules of a character whose account a side server holds, and nothing else of it.
+    /// The lease stays where it is and can't move until this is done.
+    /// </summary>
+    /// <returns>False if no side server holds the account any more, so nothing was written.</returns>
+    public async Task<bool> WGSaveHardware(NetUserId user, int slot, HumanoidCharacterProfile changed)
+    {
+        if (WGSide is not { IsSide: false } side)
+            return false;
+
+        await using var db = await GetDb();
+        var ctx = db.DbContext;
+        await using var tx = await ctx.Database.BeginTransactionAsync();
+        if (await WGSideLease(ctx, side, user).ExecuteUpdateAsync(set => set.SetProperty(l => l.Since, l => l.Since)) != 1)
+            return false;
+
+        var id = user.UserId;
+        var row = ConvertProfiles(changed, slot);
+        var (augments, unlocks) = (row.Augments, row.AugmentUnlocks);
+        await ctx.Profile.Where(p => p.Preference.UserId == id && p.Slot == slot)
+            .ExecuteUpdateAsync(set => set.SetProperty(p => p.Augments, augments).SetProperty(p => p.AugmentUnlocks, unlocks));
+        await tx.CommitAsync();
+        return true;
     }
 
     // ---------- Money for somebody on the other server ----------

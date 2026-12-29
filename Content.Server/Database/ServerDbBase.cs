@@ -113,9 +113,16 @@ namespace Content.Server.Database
         {
             await using var db = await GetDb();
 
+            // WOLFGATE(SideServer) START: a server that lost the account keeps its choice to itself
+            await using var wgHold = await WGKeepLeases(db.DbContext, new[] { userId });
+            if (wgHold.Elsewhere(userId))
+                return;
+            // WOLFGATE END
+
             await SetSelectedCharacterSlotAsync(userId, index, db.DbContext);
 
             await db.DbContext.SaveChangesAsync();
+            await wgHold.Commit(); // WOLFGATE(SideServer)
         }
 
         // WOLFGATE(LiveFixes) START: a save that collided with another one retries once on the rows that save left
@@ -832,6 +839,7 @@ namespace Content.Server.Database
             // This allows us to semi-efficiently load all entities we need in a single DB query.
             // Then we can update & insert without further round-trips to the DB.
 
+            await using var wgHold = await WGKeepLeases(db.DbContext, updates.Select(u => u.User)); // WOLFGATE(SideServer): these are whole figures, so only the server that holds the account may save them
             var players = updates.Select(u => u.User.UserId).Distinct().ToList();
             var dbTimes = (await db.DbContext.PlayTime
                     .Where(p => players.Contains(p.PlayerId))
@@ -841,6 +849,9 @@ namespace Content.Server.Database
 
             foreach (var (user, tracker, time) in updates)
             {
+                if (wgHold.Elsewhere(user)) // WOLFGATE(SideServer)
+                    continue;
+
                 if (dbTimes.TryGetValue(user.UserId, out var userTimes)
                     && userTimes.TryGetValue(tracker, out var ent))
                 {
@@ -861,6 +872,7 @@ namespace Content.Server.Database
             }
 
             await db.DbContext.SaveChangesAsync();
+            await wgHold.Commit(); // WOLFGATE(SideServer)
         }
 
         #endregion

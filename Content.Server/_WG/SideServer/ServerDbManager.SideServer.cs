@@ -2,6 +2,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Content.Server._WG.SideServer;
 using Content.Shared._WG.SideServer;
+using Content.Shared.Preferences;
 using Microsoft.EntityFrameworkCore;
 using Robust.Shared.Network;
 
@@ -25,10 +26,19 @@ public partial interface IServerDbManager
     Task<bool> ForgetSide(string serverName);
 
     /// <inheritdoc cref="ServerDbBase.WGClaimAccount"/>
-    Task<WGLeaseClaim> ClaimAccount(NetUserId user, CancellationToken cancel = default);
+    Task<WGLeaseClaim> ClaimAccount(NetUserId user, CancellationToken cancel = default, bool moving = false);
+
+    /// <inheritdoc cref="ServerDbBase.WGWantedElsewhere"/>
+    Task<bool> WantedElsewhere(NetUserId user);
 
     /// <inheritdoc cref="ServerDbBase.WGReleaseAccount"/>
     Task ReleaseAccount(NetUserId user);
+
+    /// <inheritdoc cref="ServerDbBase.WGHeldBySide"/>
+    Task<bool> HeldBySide(NetUserId user);
+
+    /// <inheritdoc cref="ServerDbBase.WGSaveHardware"/>
+    Task<bool> SaveHardware(NetUserId user, int slot, HumanoidCharacterProfile changed);
 
     /// <inheritdoc cref="ServerDbBase.WGSendMail"/>
     Task<bool> SendMail(NetUserId user, int slot, string name, int amount, int kind, string note);
@@ -76,12 +86,31 @@ public sealed partial class ServerDbManager
 
     public Task<bool> ForgetSide(string serverName) => WGWrite(() => _db.WGForgetSide(serverName));
 
-    public Task<WGLeaseClaim> ClaimAccount(NetUserId user, CancellationToken cancel = default) => WGWrite(() => _db.WGClaimAccount(user, cancel));
+    public Task<WGLeaseClaim> ClaimAccount(NetUserId user, CancellationToken cancel = default, bool moving = false) => WGWrite(() => _db.WGClaimAccount(user, cancel, moving));
+
+    public Task<bool> WantedElsewhere(NetUserId user)
+    {
+        DbReadOpsMetric.Inc();
+        return RunDbCommand(() => _db.WGWantedElsewhere(user));
+    }
 
     public Task ReleaseAccount(NetUserId user)
     {
         DbWriteOpsMetric.Inc();
         return RunDbCommand(() => _db.WGReleaseAccount(user));
+    }
+
+    public Task<bool> HeldBySide(NetUserId user)
+    {
+        DbReadOpsMetric.Inc();
+        return RunDbCommand(() => _db.WGHeldBySide(user));
+    }
+
+    public async Task<bool> SaveHardware(NetUserId user, int slot, HumanoidCharacterProfile changed)
+    {
+        var saved = false;
+        await _wgProfileWrites.Run(user, async () => saved = await WGWrite(() => _db.WGSaveHardware(user, slot, changed)));
+        return saved;
     }
 
     public Task<bool> SendMail(NetUserId user, int slot, string name, int amount, int kind, string note)

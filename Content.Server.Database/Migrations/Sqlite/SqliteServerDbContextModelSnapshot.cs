@@ -1786,6 +1786,10 @@ namespace Content.Server.Database.Migrations.Sqlite
                         .HasColumnType("TEXT")
                         .HasColumnName("since");
 
+                    b.Property<DateTime?>("Wanted")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("wanted");
+
                     b.HasKey("UserId")
                         .HasName("PK_wolfgate_account_lease");
 

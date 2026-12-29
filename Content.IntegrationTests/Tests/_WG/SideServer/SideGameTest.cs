@@ -1,4 +1,5 @@
 #nullable enable
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Threading;
@@ -8,11 +9,14 @@ using Content.Server._NF.Bank;
 using Content.Server._WG.SafetyDepositBox;
 using Content.Server._WG.Savings;
 using Content.Server._WG.SideServer;
+using Content.Server._WG.VgContracts;
+using Content.Server._WG.Contracts;
 using Content.Server.Database;
 using Content.Server.Preferences.Managers;
 using Content.Shared._NF.Bank.Components;
 using Content.Shared._WG.CyborgModules;
 using Content.Shared._WG.SideServer;
+using Content.Shared._WG.VgContracts;
 using Content.Shared.Preferences;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -352,6 +356,134 @@ public sealed class SideGameTest
             Assert.That(Cached(pair).BankBalance, Is.EqualTo(Start + 5));
             await role.Run(async () => Assert.That((await SideDatabase.Load(role.Db, user)).BankBalance, Is.EqualTo(Start + 5)));
             Assert.That((await role.Db.WGBeatSide()).Held, Does.Contain(user.UserId));
+        }
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>What a character loses on the main server is lost also when its player has gone to the side server.</summary>
+    [Test]
+    public async Task ALossReachesSomebodyOnTheSideServer()
+    {
+        var (pair, _) = await Player();
+        var server = pair.Server;
+        await using (var role = await InRole.Begin(pair, WGSideRole.Main))
+        {
+            var prefs = server.ResolveDependency<IServerPreferencesManager>();
+            var module = server.ProtoMan.EnumeratePrototypes<WGCyborgModulePrototype>().First(m => m.Price > 0).ID;
+            var away = new NetUserId(Guid.NewGuid());
+            await role.Run(async () =>
+            {
+                await role.Db.InitPrefsAsync(away, new HumanoidCharacterProfile { Name = "Bo Reed" }.WithBankBalance(Start).WithCyborgModules([module], [module]));
+            });
+            await role.AsOther(async () => Assert.That((await role.Db.WGClaimAccount(away)).Held, Is.True));
+
+            var calls = 0;
+            await role.Run(async () => Assert.That(await prefs.EditCyborgModules(away, 0, p =>
+            {
+                calls++;
+                return p.CyborgModules.Count == 0 ? null : p.WithCyborgModules([], []);
+            }), Is.EqualTo(WGCyborgModuleSave.Saved)));
+            await role.Run(async () => Assert.That((await SideDatabase.Load(role.Db, away)).CyborgModules, Is.Empty));
+            Assert.That(calls, Is.EqualTo(1));
+
+            // The account comes free while the change waits for it: neither server's, then nobody's.
+            await role.AsOther(() => role.Db.WGReleaseAccount(away));
+            await role.Run(async () => Assert.That(await prefs.EditHardware(away, 0, p => p.WithBioAugments("", 7, 0)), Is.True));
+            await role.Run(async () => Assert.That((await SideDatabase.Load(role.Db, away)).BankedGoo, Is.EqualTo(7)));
+        }
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A stored character is being changed as its player joins and is paid what waits for them. Neither undoes the other.</summary>
+    [Test]
+    public async Task MailAtJoinIsNotLostToAnEdit()
+    {
+        var (pair, _) = await Player();
+        var server = pair.Server;
+        await using (var role = await InRole.Begin(pair, WGSideRole.Main))
+        {
+            var bank = server.System<BankSystem>();
+            var prefs = server.ResolveDependency<IServerPreferencesManager>();
+            var db = server.ResolveDependency<IServerDbManager>();
+            for (var i = 0; i < 10; i++)
+            {
+                var user = new NetUserId(Guid.NewGuid());
+                await role.Run(() => role.Db.InitPrefsAsync(user, new HumanoidCharacterProfile { Name = "Bo Reed" }.WithBankBalance(Start)));
+                Assert.That(await role.Db.WGSendMail(user, 0, "Bo Reed", 700, 0, "Wage"), Is.True);
+                await role.Run(async () =>
+                {
+                    Assert.That(await role.Manager.Hold(user), Is.True);
+                    var edit = prefs.EditProfile(user, 0, p => p.WithBankBalance(p.BankBalance + 50), 50);
+                    var payments = bank.ViperPaymentsStarted;
+                    var paid = bank.PayMailAtJoin(user);
+                    // The test database never lets the payment in between an edit's read and its save, so look for what makes the edit read again.
+                    Assert.That(bank.ViperPaymentsStarted, Is.EqualTo(payments + 1));
+                    await Task.WhenAll(edit, paid);
+                    await role.Manager.Release(user);
+                });
+                await role.Run(async () => Assert.That((await SideDatabase.Load(role.Db, user)).BankBalance, Is.EqualTo(Start + 750)));
+            }
+        }
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// A signer or client leaves for the other server: the contract is cancelled and the money is right before the other
+    /// server gets the account. Until they ask for it there, they have only quit, and nothing happens.
+    /// </summary>
+    [TestCase(true, Start, Start)]
+    [TestCase(false, Start - 1000, Start + 1000)]
+    public async Task MovingCancelsAContract(bool signerMoves, int clientAfter, int signerAfter)
+    {
+        var (pair, _) = await Player();
+        var server = pair.Server;
+        await using (var role = await InRole.Begin(pair, WGSideRole.Main))
+        {
+            var book = server.System<WGVgContractSystem>();
+            var (client, signer) = (new WGContractHolder(new NetUserId(Guid.NewGuid()), "Cy Client"), new WGContractHolder(new NetUserId(Guid.NewGuid()), "Vera Viper"));
+            var mover = signerMoves ? signer.User : client.User;
+            var contract = new WGVgContract
+            {
+                Id = 9000, Kind = WGVgContractKind.Custom, Status = WGVgContractStatus.Active, PayMode = WGVgPayMode.Before, Price = 1000, Paid = 1000,
+                Client = client, Signer = signer, SignerName = signer.Character, Crew = { signer }, Expires = TimeSpan.FromDays(1),
+            };
+            contract.Accounts[client] = contract.Accounts[signer] = (0, true);
+            var contracts = (Dictionary<int, WGVgContract>) typeof(WGVgContractSystem).GetField("_contracts", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(book)!;
+            await role.Run(async () =>
+            {
+                // As after the signing: the whole price is with the signer.
+                await role.Db.InitPrefsAsync(client.User, new HumanoidCharacterProfile { Name = client.Character }.WithBankBalance(Start - 1000));
+                await role.Db.InitPrefsAsync(signer.User, new HumanoidCharacterProfile { Name = signer.Character }.WithBankBalance(Start + 1000));
+                contracts.Add(contract.Id, contract);
+                Assert.That(await role.Manager.Hold(mover), Is.True);
+                _ = (Task) typeof(WGSideServerManager).GetMethod("ReleaseAfterContracts", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(role.Manager, [mover])!;
+            });
+
+            // Something else on the other server asks for the account: that is nobody moving.
+            await role.AsOther(async () => Assert.That((await role.Db.WGClaimAccount(mover)).Held, Is.False));
+            await Task.Delay(2500);
+            await pair.RunTicksSync(5);
+            Assert.That(contract.Live, Is.True);
+
+            var held = false;
+            for (var i = 0; i < 100 && !held; i++)
+            {
+                await role.AsOther(async () => held = (await role.Db.WGClaimAccount(mover, moving: true)).Held);
+                await Task.Delay(100);
+                await pair.RunTicksSync(1);
+            }
+
+            Assert.That(held, Is.True);
+            Assert.That(contract.Closed, Is.EqualTo(signerMoves ? WGVgCloseReason.Dropped : WGVgCloseReason.Cancelled));
+            await role.Run(async () =>
+            {
+                Assert.That((await SideDatabase.Load(role.Db, client.User)).BankBalance, Is.EqualTo(clientAfter));
+                Assert.That((await SideDatabase.Load(role.Db, signer.User)).BankBalance, Is.EqualTo(signerAfter));
+                contracts.Remove(contract.Id);
+            });
         }
 
         await pair.CleanReturnAsync();

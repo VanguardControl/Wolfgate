@@ -217,8 +217,7 @@ public sealed class SideLeaseTest
         await db.Side.WGClaimAccount(payer);
         await db.Main.WGClaimAccount(paid);
         var has = (await SideDatabase.Load(db.Side, payer)).BankBalance;
-        Assert.ThrowsAsync<WGLeaseLostException>(() => db.Side.SaveViperPaymentAsync(
-            new[] { new WGVgPayment(payer, 0, -300, has), new WGVgPayment(paid, 0, 300, null) }));
+        await db.Side.SaveViperPaymentAsync(new[] { new WGVgPayment(payer, 0, -300, has), new WGVgPayment(paid, 0, 300, null) });
         Assert.ThrowsAsync<WGLeaseLostException>(() => db.Side.WGSendMail(paid, 0, "Ada Lark", 300, 0, ""));
         Assert.That(await db.Mail(), Is.Zero);
         Assert.That(await db.Number("SELECT SUM(bank_balance) FROM profile"), Is.EqualTo(1010));
@@ -272,6 +271,61 @@ public sealed class SideLeaseTest
         await Task.WhenAll(Task.Run(() => Play(db.Main, 1)), Task.Run(() => Play(db.Side, 2)), Task.Run(Send));
         Assert.That(await db.Bank() + await db.Mail(), Is.EqualTo(expected + sent));
         Assert.That(await db.Total(), Is.EqualTo(side));
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A server that was cut off sends the play time it has in memory when it is back.</summary>
+    [Test]
+    public async Task LatePlayTimeAndSelectionAreLeftOut()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        await using var db = await SideDatabase.Create(pair.Server);
+        var (user, still) = (await db.Account(1000), await db.Account(1000));
+        await db.Main.WGClaimAccount(user);
+        await db.Main.WGClaimAccount(still);
+        PlayTimeUpdate[] Played(int hours) => [new(user, "Overall", TimeSpan.FromHours(hours)), new(still, "Overall", TimeSpan.FromHours(hours))];
+        await db.Main.UpdatePlayTimes(Played(5));
+
+        await db.Crash(db.Main);
+        Assert.That((await db.Side.WGClaimAccount(user)).Held);
+        await db.Side.UpdatePlayTimes([new(user, "Overall", TimeSpan.FromHours(9))]);
+        await db.Main.UpdatePlayTimes(Played(6));
+        await db.Main.SaveSelectedCharacterIndexAsync(user, 3);
+        Assert.That((await db.Main.GetPlayTimes(user.UserId, default)).Single().TimeSpent, Is.EqualTo(TimeSpan.FromHours(9)));
+        Assert.That((await db.Main.GetPlayTimes(still.UserId, default)).Single().TimeSpent, Is.EqualTo(TimeSpan.FromHours(6)), "This one it still holds.");
+        Assert.That((await db.Main.GetPlayerPreferencesAsync(user))!.SelectedCharacterIndex, Is.Zero);
+
+        // Nor once nobody holds it.
+        await db.Side.WGReleaseAccount(user);
+        await db.Main.UpdatePlayTimes(Played(7));
+        Assert.That((await db.Main.GetPlayTimes(user.UserId, default)).Single().TimeSpent, Is.EqualTo(TimeSpan.FromHours(9)));
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The main server takes an augment off somebody on the side server, whose own saves neither undo it nor are undone.</summary>
+    [Test]
+    public async Task HardwareIsWrittenPastASideServersLease()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        await using var db = await SideDatabase.Create(pair.Server);
+        var user = await db.Account(1000);
+        await db.Main.WGClaimAccount(user);
+        var owner = (await SideDatabase.Load(db.Main, user)).WithBioAugments("", 40, 30);
+        await db.Main.SaveCharacterSlotAsync(user, owner, 0);
+        var stripped = owner.WithBioAugments("", 0, 0).WithBankBalance(5).WithAge(77);
+        Assert.That(await db.Main.WGSaveHardware(user, 0, stripped), Is.False, "Its own account is saved as a whole.");
+        await db.Main.WGReleaseAccount(user);
+        Assert.That(await db.Main.WGHeldBySide(user), Is.False);
+
+        await db.Side.WGClaimAccount(user);
+        var there = await SideDatabase.Load(db.Side, user);
+        Assert.That(await db.Main.WGHeldBySide(user), Is.True);
+        Assert.That(await db.Main.WGSaveHardware(user, 0, stripped), Is.True);
+        await db.Side.SaveCharacterSlotAsync(user, there.WithBankBalance(900), 0);
+        var after = await SideDatabase.Load(db.Main, user);
+        Assert.That((after.BankedGoo, after.BankedIchor), Is.EqualTo((0, 0)));
+        Assert.That((after.BankBalance, after.Age), Is.EqualTo((900, owner.Age)), "Nothing else of it was the main server's to write.");
+        Assert.That((await db.Side.WGClaimAccount(user)).Held, "The lease stayed where it was.");
         await pair.CleanReturnAsync();
     }
 }

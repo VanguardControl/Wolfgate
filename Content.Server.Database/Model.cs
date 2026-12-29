@@ -2686,6 +2686,9 @@ namespace Content.Server.Database
         public Guid Instance { get; set; }
 
         public DateTime Since { get; set; }
+
+        /// <summary>When its player last asked for their characters on another server.</summary>
+        public DateTime? Wanted { get; set; }
     }
 
     /// <summary>Money for a character whose account another server held. It is paid into the bank once.</summary>
