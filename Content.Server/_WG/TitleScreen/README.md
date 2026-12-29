@@ -64,7 +64,8 @@ The lobby's title screen and the game window's title.
   rules in charge. GET lists the fields with ranges, defaults and values. POST `{"fields": {"<id>": {...}}}` sets the
   properties sent, and `{"reset": true}` or `{"reset": ["<id>"]}` clears fields; a body with both, an unknown id or a
   bad colour gets 400 and changes nothing. `actor` names the admin in the log. The values go to every client and are
-  kept in `/symphony/lobby/fields.json`. `LobbyGui.ApplyFields` applies them: labels take font and colour overrides,
+  kept in `/symphony/lobby/fields.json`; a POST answers with `"saved": false` when they could not be written. A colour
+  on the name plate leaves the company line's own colours as they are. `LobbyGui.ApplyFields` applies them: labels take font and colour overrides,
   and rich text, which has neither, gets a style rule and a recoloured message (`WGRichFieldText`). The name and the
   notice's text are the sized lines; the lines beside them keep their proportion. Menu buttons are not fields. Added
   in Symphony module version 29.
@@ -77,6 +78,9 @@ The lobby's title screen and the game window's title.
   countdown sits centred above the character preview in bright 22 point text, on a soft shadow darker than the nameplate's (`WGSoftShadow`, which draws
   nothing while the countdown is blank). On a window too narrow for the character column, a copy shows under the
   title instead.
+
+Rollback: left alone. `/symphony/lobby/fields.json` and `neon.json` are server settings in user data, not in the
+database, and nothing in them belongs to a player.
 
 The module also owns the capitalization of the menus reached from the title screen: the lobby, the Options window and
 the Character Creator. Their strings follow the rules in

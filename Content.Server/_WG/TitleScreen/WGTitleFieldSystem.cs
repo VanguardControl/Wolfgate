@@ -27,7 +27,8 @@ public sealed partial class WGTitleFieldSystem : EntitySystem
     /// <summary>
     /// GET: every field with its ranges, defaults and values. POST {"fields": {"id": {"size", "color", "shadow",
     /// "shown"}}} sets the properties sent, null for the default; {"reset": true} or {"reset": ["id"]} clears fields.
-    /// A body takes one of the two, and may name the admin in "actor" for the log.
+    /// A body takes one of the two, and may name the admin in "actor" for the log. The answer to a POST is the GET
+    /// body, with "saved": false when the values could not be written and so last only until the next restart.
     /// </summary>
     public const string Path = "/symphony/lobby/fields";
 
@@ -41,6 +42,7 @@ public sealed partial class WGTitleFieldSystem : EntitySystem
     [Dependency] private IPlayerManager _players = default!;
 
     private WGTitleFieldSettings _settings = new();
+    private bool _saved = true;
 
     /// <summary>The values every client's title screen follows.</summary>
     public WGTitleFieldSettings Settings => _settings;
@@ -74,7 +76,8 @@ public sealed partial class WGTitleFieldSystem : EntitySystem
         settings.Clamp();
         _settings = settings;
         RaiseNetworkEvent(new WGTitleFieldsEvent(_settings), Filter.Empty().AddPlayers(_players.NetworkedSessions));
-        return !save || Save();
+        _saved = !save || Save();
+        return _saved;
     }
 
     /// <summary>
@@ -127,7 +130,7 @@ public sealed partial class WGTitleFieldSystem : EntitySystem
         }
 
         var (state, error) = await _tasks.OnMainThread(() =>
-            TryPost(body, out var reason) ? ((FieldsState?) State(), (string?) null) : (null, reason));
+            TryPost(body, out var reason) ? ((FieldsState?) PostState(), (string?) null) : (null, reason));
         if (state == null)
         {
             await context.RespondJsonAsync(new ErrorBody { Error = error ?? "" }, HttpStatusCode.BadRequest);
@@ -279,6 +282,15 @@ public sealed partial class WGTitleFieldSystem : EntitySystem
         return true;
     }
 
+    /// <summary>The answer to a POST: the GET body, with "saved": false when the values hold only until the next restart.</summary>
+    private FieldsState PostState()
+    {
+        var state = State();
+        if (!_saved)
+            state.Saved = false;
+        return state;
+    }
+
     private FieldsState State()
     {
         return new FieldsState
@@ -342,6 +354,9 @@ public sealed partial class WGTitleFieldSystem : EntitySystem
             var settings = new WGTitleFieldSettings();
             foreach (var (id, field) in fields)
             {
+                if (field == null)
+                    continue;
+
                 settings.Fields[id] = new WGTitleFieldStyle
                 {
                     Size = field.Size,
@@ -375,6 +390,9 @@ public sealed partial class WGTitleFieldSystem : EntitySystem
     private sealed class FieldsState
     {
         [JsonPropertyName("fields")] public List<FieldState> Fields { get; set; } = new();
+
+        [JsonPropertyName("saved"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public bool? Saved { get; set; }
     }
 
     private sealed class FieldState
