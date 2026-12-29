@@ -18828,3 +18828,76 @@ Entries:
   id: 110190
   time: '2026-12-29T18:39:48.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1137
+- author: antanananat
+  changes:
+    - type: Fix
+      message: fixed the windoor on the TSF Fracture
+  id: 110191
+  time: '2026-12-29T20:29:10.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1551
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        You can lift your own round blocks from the Boundaries page of private
+        interactions.
+    - type: Tweak
+      message: >-
+        Hypnotic eyes reach 3 tiles, hold up to 10 tiles and last a minute out
+        of sight.
+    - type: Add
+      message: >-
+        Examining the Filthy Grail's night window says when its stock comes
+        back.
+    - type: Add
+      message: A volume slider for Geiger counter clicks.
+    - type: Add
+      message: Cyborgs can report vitals and coordinates to the crew monitor.
+    - type: Add
+      message: Stored safety deposit boxes can be renamed at the console.
+    - type: Add
+      message: Dropped Reptilian tails can be eaten.
+  id: 110192
+  time: '2026-12-29T20:29:49.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1527
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        Mentors and Trainees on a visit can run a medical scan on the player
+        they help. The player is told each time.
+    - type: Add
+      message: >-
+        The ammo loader shows part-used magazines on their own tile, sorts by
+        name or rounds, and updates its counts while open.
+    - type: Tweak
+      message: >-
+        A gun that holds one magazine takes one magazine from the ammo loader
+        per linked signal.
+    - type: Add
+      message: >-
+        The Character Studio has an Underwear box that hides underwear on the
+        dolls while you edit.
+    - type: Tweak
+      message: >-
+        Contract board favours are repriced: shop chits cost 75 standing for up
+        to 7,500 thalers off, and a pay advance is 30,000 thalers for 250
+        standing.
+    - type: Add
+      message: >-
+        Medium and longer claws have a Cut with Claws action that works as a
+        knife and scalpel.
+  id: 110193
+  time: '2026-12-29T20:31:24.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1545
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: Volatile slime cells recharge on their own again.
+    - type: Fix
+      message: >-
+        Trying to sit while someone rides on your shoulders tells you to set
+        them down first and leaves no Buckled icon behind.
+  id: 110194
+  time: '2026-12-29T20:31:52.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1547
