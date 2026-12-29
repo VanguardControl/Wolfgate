@@ -87,7 +87,8 @@ public sealed class ContractRepeatTest
     [Test]
     public async Task JoiningACrewAfterSigningGainsNothing()
     {
-        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true, AdminLogsEnabled = true });
+        // The admin log is only written once a real round runs.
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true, AdminLogsEnabled = true, DummyTicker = false });
         var server = pair.Server;
         var contracts = server.System<WGContractSystem>();
         var (board, mob, sevastopol) = await SetUp(pair);
