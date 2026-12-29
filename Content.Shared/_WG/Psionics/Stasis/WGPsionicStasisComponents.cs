@@ -140,4 +140,8 @@ public sealed partial class WGPsionicCaughtComponent : Component
     /// <summary>The dome holding it, if a dome caught it.</summary>
     [DataField]
     public EntityUid? Field;
+
+    /// <summary>What the round's own <see cref="Content.Shared.Projectiles.ProjectileComponent.NoDamageDelete"/> was, for when it is let go.</summary>
+    [DataField]
+    public bool NoDamageDelete = true;
 }

@@ -13,9 +13,9 @@ public static class WGPsionics
 
     /// <summary>
     /// The Undertow's visibility layer: only psion eyes see what sits on it. Kept here rather than as a new line in
-    /// <c>VisibilityFlags</c>, and guarded by a test that fails if any flag ever takes the same bit.
+    /// <c>VisibilityFlags</c>, which grows from the low bits up, and guarded by a test that fails if anything takes the same bit.
     /// </summary>
-    public const int UndertowLayer = 1 << 6;
+    public const int UndertowLayer = 1 << 14;
 
     /// <summary>The core powers the module itself has to know by name.</summary>
     public const string BeStill = "WGPsionicBeStill";

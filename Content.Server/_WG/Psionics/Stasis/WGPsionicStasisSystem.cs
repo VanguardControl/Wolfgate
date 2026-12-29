@@ -16,11 +16,13 @@ using Content.Shared.Throwing;
 using Content.Shared.Weapons.Hitscan.Components;
 using Robust.Shared.Containers;
 using Robust.Shared.Map;
+using Robust.Shared.Physics;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Physics.Systems;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Spawners;
 using Robust.Shared.Timing;
+using PhysicsTransform = Robust.Shared.Physics.Transform;
 
 namespace Content.Server._WG.Psionics.Stasis;
 
@@ -191,7 +193,7 @@ public sealed partial class WGPsionicStasisSystem : SharedWGPsionicStasisSystem
     /// <summary>Lets a held round or thrown thing go at a velocity, optionally as someone else's shot.</summary>
     public void Throw(EntityUid uid, Vector2 velocity, EntityUid? shooter)
     {
-        RemComp<WGPsionicCaughtComponent>(uid);
+        Release(uid);
         if (!TryComp<PhysicsComponent>(uid, out var body))
             return;
 
@@ -219,7 +221,7 @@ public sealed partial class WGPsionicStasisSystem : SharedWGPsionicStasisSystem
     /// <summary>Lets a held round fall spent, or a frozen thrown thing land.</summary>
     public void Drop(EntityUid uid)
     {
-        RemComp<WGPsionicCaughtComponent>(uid);
+        Release(uid);
         TryComp<PhysicsComponent>(uid, out var body);
         if (body != null)
             _physics.SetLinearVelocity(uid, Vector2.Zero, body: body);
@@ -236,6 +238,18 @@ public sealed partial class WGPsionicStasisSystem : SharedWGPsionicStasisSystem
         {
             _thrown.StopThrow(uid, thrown);
         }
+    }
+
+    /// <summary>Takes the hold off a caught thing, and gives a round back its own way of ending.</summary>
+    private void Release(EntityUid uid)
+    {
+        if (!TryComp<WGPsionicCaughtComponent>(uid, out var caught))
+            return;
+
+        if (TryComp<ProjectileComponent>(uid, out var projectile))
+            projectile.NoDamageDelete = caught.NoDamageDelete;
+
+        RemComp<WGPsionicCaughtComponent>(uid);
     }
 
     private void OnBeforeSolve(ref PhysicsUpdateBeforeSolveEvent args)
@@ -361,7 +375,7 @@ public sealed partial class WGPsionicStasisSystem : SharedWGPsionicStasisSystem
                 continue;
 
             var at = Xforms.GetMapCoordinates(uid, xform);
-            if (FirstField(at, velocity, dt, projectile.Shooter, false) is { } hit)
+            if (FirstField(at, velocity, dt, projectile.Shooter, false, Reach(uid, xform, velocity)) is { } hit)
                 _entering.Add((uid, hit.Field, hit.At, velocity));
         }
 
@@ -413,9 +427,24 @@ public sealed partial class WGPsionicStasisSystem : SharedWGPsionicStasisSystem
         _entering.Clear();
     }
 
-    /// <summary>The first field a thing moving at this velocity crosses into this tick, and where.</summary>
+    /// <summary>How far ahead of its own middle a round's fixture reaches along its flight.</summary>
+    private float Reach(EntityUid uid, TransformComponent xform, Vector2 velocity)
+    {
+        if (!TryComp<FixturesComponent>(uid, out var fixtures) ||
+            !fixtures.Fixtures.TryGetValue(SharedProjectileSystem.ProjectileFixture, out var fixture))
+            return 0f;
+
+        var ahead = (-Xforms.GetWorldRotation(xform)).RotateVec(Vector2.Normalize(velocity));
+        var box = fixture.Shape.ComputeAABB(PhysicsTransform.Empty, 0);
+        return MathF.Max(0f, MathF.Max(ahead.X * box.Left, ahead.X * box.Right) + MathF.Max(ahead.Y * box.Bottom, ahead.Y * box.Top));
+    }
+
+    /// <summary>
+    /// The first field a thing moving at this velocity crosses into this tick, and where. Something that reaches ahead
+    /// of its own middle is taken that much sooner, before it can touch the body inside.
+    /// </summary>
     private (WGPsionicStasisField Field, MapCoordinates At)? FirstField(MapCoordinates from, Vector2 velocity, float dt,
-        EntityUid? source, bool thrown)
+        EntityUid? source, bool thrown, float reach = 0f)
     {
         (WGPsionicStasisField, MapCoordinates)? first = null;
         var soonest = float.MaxValue;
@@ -435,7 +464,7 @@ public sealed partial class WGPsionicStasisSystem : SharedWGPsionicStasisSystem
             float time;
             if (Entry(from.Position, relative / speed, field.Centre.Position, field.Radius) is { } distance)
             {
-                if (distance > speed * dt)
+                if (distance - reach > speed * dt)
                     continue;
 
                 time = distance / speed;
@@ -495,7 +524,12 @@ public sealed partial class WGPsionicStasisSystem : SharedWGPsionicStasisSystem
         Dirty(uid, caught);
 
         if (TryComp<ProjectileComponent>(uid, out var projectile))
+        {
             projectile.RaycastResetVelocity = null;
+            // A hit that does no damage would delete it: one the shooter reports, or a touch that came before the field.
+            caught.NoDamageDelete = projectile.NoDamageDelete;
+            projectile.NoDamageDelete = false;
+        }
 
         // The shooter's client hides this round and flies its own copy; letting go of the prediction drops the copy
         // and shows everyone the real round, hanging where it stopped.

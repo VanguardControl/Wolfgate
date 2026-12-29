@@ -1,4 +1,5 @@
 using System;
+using Content.Shared._WG.NetTraffic;
 using Content.Shared._WG.Psionics;
 using Content.Shared.Eye;
 using NUnit.Framework;
@@ -119,5 +120,7 @@ public sealed class WGPsionicHoldsTest
         {
             Assert.That((int) flag & WGPsionics.UndertowLayer, Is.Zero, $"VisibilityFlags.{flag} uses the Undertow's bit.");
         }
+
+        Assert.That(WGNetTraffic.NeverSentLayer & WGPsionics.UndertowLayer, Is.Zero, "what nobody is ever sent shares the Undertow's bit.");
     }
 }

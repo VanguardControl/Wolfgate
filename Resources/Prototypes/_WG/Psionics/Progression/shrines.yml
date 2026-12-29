@@ -6,7 +6,7 @@
   id: WGPsionicShrineBase
   components:
   - type: Visibility
-    layer: 64 # WGPsionics.UndertowLayer
+    layer: 16384 # WGPsionics.UndertowLayer
   - type: Clickable
   - type: InteractionOutline
   - type: CleanupImmune

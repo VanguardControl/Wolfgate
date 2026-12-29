@@ -26,6 +26,7 @@ public sealed class WGPsionicStasisTest
 {
     private const string Stasis = "WGPsionicStasis";
     private const string Round = "Bullet9x19mmFMJ";
+    private const string Rocket = "BulletRocket";
 
     private static float Hurt(IEntityManager entMan, EntityUid uid)
     {
@@ -33,12 +34,12 @@ public sealed class WGPsionicStasisTest
     }
 
     /// <summary>Fires one round from the shooter at a target, as a gun would.</summary>
-    private static EntityUid Fire(IEntityManager entMan, EntityUid shooter, EntityUid target)
+    private static EntityUid Fire(IEntityManager entMan, EntityUid shooter, EntityUid target, string proto = Round)
     {
         var xforms = entMan.System<SharedTransformSystem>();
         var from = xforms.GetMapCoordinates(shooter);
         var direction = Vector2.Normalize(xforms.GetMapCoordinates(target).Position - from.Position);
-        var round = entMan.Spawn(Round, from.Offset(direction * 0.6f));
+        var round = entMan.Spawn(proto, from.Offset(direction * 0.6f));
         entMan.System<SharedGunSystem>().ShootProjectile(round, direction, Vector2.Zero, shooter, shooter, 20f);
         return round;
     }
@@ -66,7 +67,7 @@ public sealed class WGPsionicStasisTest
         {
             mob = entMan.Spawn("MobHuman", new MapCoordinates(new Vector2(300f, 300f), map.MapId));
             shooter = entMan.Spawn("MobHuman", new MapCoordinates(new Vector2(296f, 300f), map.MapId));
-            var ent = psionics.MakePsion(mob, 1, Stasis);
+            var ent = psionics.MakePsion(mob, 1, Stasis).Value;
             psionics.SetHolds(ent, 1);
             Assert.That(psionics.TryCast(ent, "WGPsionicCatch", null, null), "Catch was refused.");
             round = Fire(entMan, shooter, mob);
@@ -89,6 +90,47 @@ public sealed class WGPsionicStasisTest
             Assert.That(!entMan.EntityExists(round) || !entMan.HasComponent<WGPsionicCaughtComponent>(round), "the shot never dropped.");
             Assert.That(!entMan.EntityExists(round) || entMan.GetComponent<ProjectileComponent>(round).ProjectileSpent, "a dropped shot is still live.");
             Assert.That(Hurt(entMan, mob), Is.Zero);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// A rocket goes off on the first thing it touches and reaches well ahead of its own middle, so the field has to meet
+    /// its nose. Left hanging, it touches nobody, not even the psion it stopped in front of.
+    /// </summary>
+    [Test]
+    public async Task ACaughtRocketNeverGoesOff()
+    {
+        var (pair, map) = await Start();
+        await using var _ = pair;
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var psionics = server.System<WGPsionicsSystem>();
+        EntityUid mob = default, rocket = default;
+
+        await server.WaitAssertion(() =>
+        {
+            mob = entMan.Spawn("MobHuman", new MapCoordinates(new Vector2(-300f, 300f), map.MapId));
+            var shooter = entMan.Spawn("MobHuman", new MapCoordinates(new Vector2(-306f, 300f), map.MapId));
+            var ent = psionics.MakePsion(mob, 1, Stasis).Value;
+            psionics.SetHolds(ent, 1);
+            Assert.That(psionics.TryCast(ent, "WGPsionicCatch", null, null), "Catch was refused.");
+            rocket = Fire(entMan, shooter, mob, Rocket);
+        });
+
+        await pair.RunTicksSync((int) (server.Timing.TickRate * 1f));
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.HasComponent<WGPsionicCaughtComponent>(rocket), "the rocket wasn't caught.");
+            Assert.That(Hurt(entMan, mob), Is.Zero, "the caught rocket did damage.");
+        });
+
+        await pair.RunTicksSync((int) (server.Timing.TickRate * 2.5f));
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(!entMan.EntityExists(rocket) || entMan.GetComponent<ProjectileComponent>(rocket).ProjectileSpent, "the rocket is still live.");
+            Assert.That(Hurt(entMan, mob), Is.Zero, "the rocket went off as it dropped.");
         });
 
         await pair.CleanReturnAsync();
@@ -155,7 +197,7 @@ public sealed class WGPsionicStasisTest
             mob = entMan.Spawn("MobHuman", new MapCoordinates(new Vector2(300f, -300f), map.MapId));
             target = entMan.Spawn("MobHuman", new MapCoordinates(new Vector2(302f, -300f), map.MapId));
             shooter = entMan.Spawn("MobHuman", new MapCoordinates(new Vector2(302f, -305f), map.MapId));
-            var ent = psionics.MakePsion(mob, 4, Stasis);
+            var ent = psionics.MakePsion(mob, 4, Stasis).Value;
             psionics.SetHolds(ent, 3);
             Assert.That(psionics.TryCast(ent, "WGPsionicHold", target, null), "Hold was refused.");
             Assert.That(entMan.HasComponent<WGPsionicHeldComponent>(target));
@@ -199,7 +241,7 @@ public sealed class WGPsionicStasisTest
         {
             mob = entMan.Spawn("MobHuman", new MapCoordinates(new Vector2(-300f, -300f), map.MapId));
             shooter = entMan.Spawn("MobHuman", new MapCoordinates(new Vector2(-306f, -300f), map.MapId));
-            ent = psionics.MakePsion(mob, 6, Stasis);
+            ent = psionics.MakePsion(mob, 6, Stasis).Value;
             psionics.SetHolds(ent, 6);
             Assert.That(psionics.TryCast(ent, "WGPsionicReturn", null, null), Is.False, "Return worked with no dome.");
             Assert.That(psionics.TryCast(ent, "WGPsionicStop", null, null), "Stop was refused.");

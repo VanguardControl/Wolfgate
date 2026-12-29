@@ -15,6 +15,7 @@ using Content.Shared.Standing;
 using Content.Shared.Throwing;
 using Robust.Shared.Map;
 using Robust.Shared.Network;
+using Robust.Shared.Physics.Events;
 using Robust.Shared.Timing;
 
 namespace Content.Shared._WG.Psionics.Stasis;
@@ -63,6 +64,7 @@ public abstract partial class SharedWGPsionicStasisSystem : EntitySystem
         SubscribeLocalEvent<WGPsionicBarrierComponent, ProjectileReflectAttemptEvent>(OnShotArrived);
         SubscribeLocalEvent<WGPsionicHeldComponent, ProjectileReflectAttemptEvent>(OnShotArrived);
         SubscribeLocalEvent<WGPsionicCaughtComponent, ProjectileHitEvent>(OnCaughtHit);
+        SubscribeLocalEvent<WGPsionicCaughtComponent, PreventCollideEvent>(OnCaughtCollide);
 
         SubscribeLocalEvent<WGPsionicHeldComponent, ComponentStartup>(OnHeldChanged);
         SubscribeLocalEvent<WGPsionicHeldComponent, ComponentShutdown>(OnHeldShutdown);
@@ -220,6 +222,12 @@ public abstract partial class SharedWGPsionicStasisSystem : EntitySystem
     private void OnCaughtHit(Entity<WGPsionicCaughtComponent> ent, ref ProjectileHitEvent args)
     {
         args.Handled = true;
+    }
+
+    /// <summary>What hangs in the air touches nothing, or a rocket would go off on whoever brushed past it.</summary>
+    private void OnCaughtCollide(Entity<WGPsionicCaughtComponent> ent, ref PreventCollideEvent args)
+    {
+        args.Cancelled = true;
     }
 
     /// <summary>A beam stopped on a field. Server only.</summary>

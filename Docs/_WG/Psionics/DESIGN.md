@@ -282,6 +282,8 @@ The Matrix, Kylo Ren's held blast, Mass Effect's Barrier and Stasis.
   flies a local copy (`Content.Client/_RMC14/Weapons/Ranged/Prediction/GunPredictionSystem.cs`), so a caught round must
   be marked `IgnorePredictionHide` and its copy removed, or the shooter sees their bullet sail on; and very fast rounds
   are resolved by raycast, so a dome has to sweep their path each tick as the ship shields already do.
+  A round also reaches ahead of its own middle (a bullet by 0.4 of a tile, a rocket by 0.45), so a worn field takes it by
+  the nose, or it would touch the body, and a rocket go off, before the field had it. Caught, it touches nothing.
 
 ### Kinesis: the weight of the deep
 
@@ -393,7 +395,7 @@ Mock-up: `undercurrent_concept.png` (the flipped wheel, what the other person se
   and only a psion who has Adult content on can open the page. Nobody else is affected and nobody else sees anything.
 - **Suggestion, never control.** Nothing here moves a character, speaks for them or emotes for them. A thought is a line
   they can ignore. An urge comes with a button they can press to play along, and nothing happens unless they do.
-- **One click to stop.** While anything is active they have a **Shake it off** button: it clears everything from that
+- **One click to stop.** While anything is active they have a **Shake It Off** button: it clears everything from that
   psion at once and quietly shuts them out for the rest of the round. The psion only learns that the person is out of
   reach. Turning the toggle off ends everything instantly.
 - **Not a weapon.** Nothing can start on someone who has been in a fight in the last half minute, and everything ends
@@ -476,7 +478,7 @@ fleet's rule that nobody hears it (section 2).
   mark: never in a system colour and never in quotes. Hovering the mark names who sent it, so it stays subtle but is
   never anonymous.
 - Tint, Thread and Feeling's touches are an overlay on their screen only.
-- **Shake it off** sits by the chat while anything from a psion is active.
+- **Shake It Off** sits by the chat while anything from a psion is active.
 
 ### Moderation
 
@@ -684,9 +686,10 @@ the gunshot event can only have one listener (section 9).
    `WGPsionicHeld`, `WGUndercurrentTarget` and so on), never on an upstream one. No merge can then add a second
    subscriber that crashes startup, and psionics never takes a pair another module needs.
 4. **No upstream edits where there is another way.**
-   - The Undertow's visibility layer is a constant in the module (bit 6, the next free one after the Xenonids' bit 5),
-     not a new line in `VisibilityFlags`, with a test that fails if any flag ever claims the same bit. A new enum line
-     would not catch that: C# accepts two names for one value without a word.
+   - The Undertow's visibility layer is a constant in the module (bit 14, out of the way of flags added from the low end;
+     it was bit 6 until AiSight took that one in December 2026), not a new line in `VisibilityFlags`, with a test that
+     fails if any flag ever claims the same bit. A new enum line would not catch that: C# accepts two names for one value
+     without a word.
    - Beams are cut through the trace event the ShipShields module already raises in the hitscan raycast. I would
      rename it to a neutral `WGHitscanTraceEvent` so psionics doesn't lean on shields; that raise is already inside a
      marked block.
@@ -734,7 +737,8 @@ said. New powers, alternates and Null's special events then cost YAML, not syste
 - **The trait.** The Latent quirk goes through the trait system and must be placed in
   `Resources/Prototypes/_WG/Traits/layout.yml` or `TraitLayoutTest` fails. Hemophagia
   (`Content.Server/_WG/MeridianTraits/Hemophage`) is the model for a trait that grants an organ-held power set with
-  refusals and a dormant state. Synthetics are gated with the biotype gates.
+  refusals and a dormant state. Synthetics are gated with the biotype gates, and since 2026-12-29 in one place for every
+  way in: `WGPsionicsSystem.MakePsion` makes nothing of a machine (`WGPsionicBodyHooks.IsMachine`).
 - **Persistence.** Depth is saved on the character, as augments are.
 - **Chat.** Every psionic text path goes through `ChatSystem.WgSafeSpeech`. Hush also has to catch the quoted words
   inside emotes, which the EmoteSpeech module turns into speech.
@@ -1074,7 +1078,8 @@ earlier one differ, the code follows this one. The module README lists every fil
   wakes one body and is spent. The relic is an
   artifact effect that plays the capstone silence and leaves each minded person within four tiles latent on a 15%
   chance. None takes a synthetic or a body with powered implants. Whichever way someone wakes, a storyteller's
-  included, they are told once, in one line.
+  included, they are told once, in one line. A storyteller can't wake a synthetic either (Kiki, 2026-12-29: "nothing
+  synthetic gets through", but IPCs and Synths may when they are set to biological): the body decides and not the species.
 - **The Deep** is one map made the first time it is needed. Each person held there has an island of their own,
   thirteen tiles across and five hundred tiles from the next, under a dim cold light. The air belongs to the map and
   not to the islands: it is the same everywhere, nothing can vent it, and whoever arrives breathes it from the first
