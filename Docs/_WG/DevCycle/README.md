@@ -148,9 +148,9 @@ submodule's own stashes and branches live inside it: remove that one by hand.
 - [`.gitattributes`](../../../.gitattributes): bash can't read a hook with Windows line endings
 - [`.github/workflows/wg-modules.yml`](../../../.github/workflows/wg-modules.yml): tests for the pre-push hook and the script that installs the hooks
 - [`BuildChecker/git_helper.py`](../../../BuildChecker/git_helper.py)
-  - was 2, before the pre-push hook
-  - works in a git worktree, keeps hooks that aren't ours, and records the version last
+  - works in a git worktree, keeps hooks that aren't ours, and installs pre-push only on request
   - --pre-push installs that hook alone and leaves the submodules as they are
+  - the checkout hook also runs in worktrees that leave the engine out on purpose
 - [`BuildChecker/hooks/pre-push`](../../../BuildChecker/hooks/pre-push): runs preflight.py before a push and stops the push when a check fails; git push --no-verify skips it
 
 <!-- WOLFGATE-GENERATED END -->
