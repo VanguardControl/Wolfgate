@@ -62,6 +62,7 @@ public static partial class PoolManager
         ("wg.pathfinding.build_budget_ms", "0"), // WOLFGATE(Performance): how much a slow test machine builds in a tick shouldn't decide a test; the navmesh test turns it on
         ("wg.perf.round_prebuild", "false"), // WOLFGATE(RoundPrebuild): a lobby test has no use for the stations; the prebuild test turns it on
         ("wg.grid_delete_budget_ms", "0"), // WOLFGATE(Performance): tests check a removed hull is gone the tick it goes; spread deletion has its own tests
+        ("wolfmed.well_body_rest_seconds", "0"), // WOLFGATE(Dormancy): tests watch bodies with no player near; WellBodyTest turns it on
         ("wolfmed.infection_slow_seconds", "5"), // WOLFGATE(Wolfmed): tests watch a corpse's infection over a few seconds of ticks
         ("wg.unstuck.auto_seconds", "0"), // WOLFGATE(Unstuck): tests put players in walls; the unstuck test turns it on
         ("wg.speech.vacuum_whisper", "false"), // WOLFGATE(Speech): test maps have no air; the vacuum speech test turns it on
