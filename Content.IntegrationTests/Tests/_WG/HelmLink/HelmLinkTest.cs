@@ -361,8 +361,12 @@ public sealed class HelmLinkTest : WolfmedGameTest
         });
         return moved;
 
-        void Hold(bool held) => SEntMan.System<SharedMoverController>()
-            .SetVelocityDirection((eye, SEntMan.GetComponent<InputMoverComponent>(eye)), Direction.North, 0, held);
+        void Hold(bool held)
+        {
+            // Falling asleep ends the link, and its view with it, possibly before the key goes down.
+            if (SEntMan.TryGetComponent(eye, out InputMoverComponent? mover))
+                SEntMan.System<SharedMoverController>().SetVelocityDirection((eye, mover), Direction.North, 0, held);
+        }
     }
 
     /// <summary>It bolts a door its own card opens, and no other. One the owner sealed stays shut.</summary>
