@@ -1,4 +1,5 @@
 using Content.Server.GameTicking;
+using Content.Shared.GameTicking;
 using Robust.Shared.Configuration;
 
 namespace Content.Server._WG.Performance;
