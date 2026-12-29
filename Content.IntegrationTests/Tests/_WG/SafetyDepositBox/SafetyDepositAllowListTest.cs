@@ -117,6 +117,9 @@ public sealed class SafetyDepositAllowListTest
     [TestCase("RadioHandheldSecurity", false, TestName = "ASecurityRadioStaysOut")]
     [TestCase("RadioHandheldNF", false, TestName = "HandicommsStayOut")]
     [TestCase("MicrophoneRadio", false, TestName = "ARadioMicrophoneStaysOut")]
+    [TestCase("RadioJammer", false, TestName = "ARadioJammerStaysOut")]
+    [TestCase("MakeshiftJammer", false, TestName = "AMakeshiftJammerStaysOut")]
+    [TestCase("XenoborgRadioJammer", false, TestName = "AXenoborgJammerStaysOut")]
     public async Task BoxTakes(string proto, bool takes)
     {
         await using var pair = await PoolManager.GetServerClient();

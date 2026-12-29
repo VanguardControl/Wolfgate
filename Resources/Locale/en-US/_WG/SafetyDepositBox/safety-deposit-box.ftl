@@ -79,6 +79,7 @@ safety-deposit-refused-component-store = Anything with a store
 safety-deposit-refused-component-encryptionkey = Encryption keys
 safety-deposit-refused-component-headset = Headsets
 safety-deposit-refused-component-radiomicrophone = Handheld radios and radio microphones
+safety-deposit-refused-component-radiojammer = Radio jammers
 safety-deposit-refused-component-subdermalimplant = Implants
 safety-deposit-refused-component-implanter = Implanters
 safety-deposit-refused-component-safetydepositbox = Safety deposit boxes
