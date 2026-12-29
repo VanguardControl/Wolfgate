@@ -23,7 +23,7 @@ public static class WGTitleFields
     /// <summary>The server title as text; the pixel wordmark is not part of it.</summary>
     public const string Title = "title";
 
-    /// <summary>The character's name with the balance, company and MonoCoins under it.</summary>
+    /// <summary>The character's name with the balance, company and account savings under it.</summary>
     public const string NamePlate = "namePlate";
 
     /// <summary>The station time in the bar along the bottom.</summary>

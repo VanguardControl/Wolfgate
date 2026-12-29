@@ -58,7 +58,7 @@ The lobby's title screen and the game window's title.
   last good one. Added in Symphony module version 23.
 - **Text fields**: `WGTitleFieldSystem` serves `/symphony/lobby/fields`, behind the same token, for six text fields
   (`WGTitleFields`): `countdown` (with its copy in a narrow window's menu), `title` (the text title, not the wordmark),
-  `namePlate` (name, balance, company and MonoCoins), `stationTime`, `song` and `notice`. Each takes a font `size` (8 to
+  `namePlate` (name, balance, company and account savings), `stationTime`, `song` and `notice`. Each takes a font `size` (8 to
   48), a `color` (`#rrggbb`, the same on every skin), a `shadow` from 0 to 1 where it has one (countdown and name
   plate) and `shown`. Null is the skin's own value; `shown: false` hides a field, and `true` leaves the lobby's own
   rules in charge. GET lists the fields with ranges, defaults and values. POST `{"fields": {"<id>": {...}}}` sets the
