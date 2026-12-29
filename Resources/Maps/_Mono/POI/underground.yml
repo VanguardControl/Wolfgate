@@ -1,16 +1,16 @@
 meta:
   format: 7
-  category: Map
+  category: Grid
   engineVersion: 299.2.2
   forkId: wolfgate-mapping
   forkVersion: 20261224-160025-69c06b4-a8b8e7e0
-  time: 12/29/2026 17:24:07
-  entityCount: 8018
-maps:
-- 118
+  time: 12/29/2026 17:34:19
+  entityCount: 8017
+maps: []
 grids:
 - 1
-orphans: []
+orphans:
+- 1
 nullspace: []
 tilemap:
   16: Space
@@ -117,7 +117,7 @@ entities:
     - type: MetaData
       name: The Filthy Grail
     - type: Transform
-      parent: 118
+      parent: invalid
       pos: -3,-20
     - type: Physics
       linearDamping: 0.05
@@ -2335,18 +2335,6 @@ entities:
       dampingModifier: 0.25
     - type: SpreaderGrid
     - type: ThermalSignature
-  - uid: 118
-    components:
-    - type: MetaData
-      name: 'Mapping: underground'
-    - type: Transform
-    - type: Broadphase
-    - type: ChunkContainer
-      chunkEntities: []
-    - type: GridTree
-    - type: Map
-      mapPaused: True
-    - type: OccluderTree
 - proto: AcousticGuitarInstrument
   entities:
   - uid: 8009
@@ -36349,7 +36337,7 @@ entities:
       pos: -29.5,21.5
 - proto: TelecomServerFilledSyndicate
   entities:
-  - uid: 8016
+  - uid: 118
     components:
     - type: Transform
       parent: 1
@@ -48815,7 +48803,7 @@ entities:
         1877:
         - - OrderSender
           - OrderReceiver
-  - uid: 8017
+  - uid: 8016
     components:
     - type: Transform
       parent: 1
@@ -49215,7 +49203,7 @@ entities:
     - MobCollision
 - proto: WGHollowCase
   entities:
-  - uid: 8018
+  - uid: 8017
     components:
     - type: Transform
       parent: 1
