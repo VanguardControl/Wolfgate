@@ -285,6 +285,8 @@ client messages, and 23 were whole-process freezes with no readings at all. Thes
   `ReceivedSystemMessage`, which fires after each message's two raises, so a message is timed from the end of the one
   before it (`WGDispatchClock`). The first message of a tick is charged what the EntityNet stage took less the rest.
   `wg.net.dispatch_watch false` unhooks it.
+- `WGRoundStartCollectSystem` runs a full garbage collection in the tick a round starts, so the garbage of building the
+  round isn't collected in play. `wg.gc.round_start_collect` turns it off.
 - `WGGcWatchSystem` logs any gap between ticks of `wg.gc.stall_warn_seconds` (2) or more with how much of it was GC
   pause, and GC pauses of `wg.gc.pause_warn_ms` (500) or more in a second. It exports `wg_gc_heap_bytes{part}`
   (gen0, gen1, gen2, loh, poh, heap, fragmented, committed) every 5 s and `wg_gc_pause_seconds_total`, so heap growth
