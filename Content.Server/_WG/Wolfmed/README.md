@@ -175,6 +175,7 @@ Skipped ("dirty-disposed").
 - [`Content.Server/_WG/Wolfmed/Medical/HealthAnalyzerSystem.Ghost.cs`](Medical/HealthAnalyzerSystem.Ghost.cs)
 - [`Content.Server/_WG/Wolfmed/Medical/HealthAnalyzerSystem.Vitals.cs`](Medical/HealthAnalyzerSystem.Vitals.cs)
 - [`Content.Server/_WG/Wolfmed/Medical/HealthAnalyzerSystem.Wolfmed.cs`](Medical/HealthAnalyzerSystem.Wolfmed.cs)
+- [`Content.Server/_WG/Wolfmed/Medical/WeldingHealableSystem.LooseParts.cs`](Medical/WeldingHealableSystem.LooseParts.cs)
 - [`Content.Server/_WG/Wolfmed/Medical/WeldingHealableSystem.Wolfmed.cs`](Medical/WeldingHealableSystem.Wolfmed.cs)
 - [`Content.Server/_WG/Wolfmed/Medical/WolfmedAntisepticSpraySystem.cs`](Medical/WolfmedAntisepticSpraySystem.cs)
 - [`Content.Server/_WG/Wolfmed/Medical/WolfmedBrainMendSystem.cs`](Medical/WolfmedBrainMendSystem.cs)
@@ -216,6 +217,7 @@ Skipped ("dirty-disposed").
 - [`Content.Server/_WG/Wolfmed/Wounds/WolfmedFractureGripSystem.cs`](Wounds/WolfmedFractureGripSystem.cs)
 - [`Content.Server/_WG/Wolfmed/Wounds/WolfmedInfectionSystem.cs`](Wounds/WolfmedInfectionSystem.cs)
 - [`Content.Server/_WG/Wolfmed/Wounds/WolfmedInfectionSystem.Spread.cs`](Wounds/WolfmedInfectionSystem.Spread.cs)
+- [`Content.Server/_WG/Wolfmed/Wounds/WolfmedLoosePartExamineSystem.cs`](Wounds/WolfmedLoosePartExamineSystem.cs)
 - [`Content.Server/_WG/Wolfmed/Wounds/WolfmedNecrosisSystem.cs`](Wounds/WolfmedNecrosisSystem.cs)
 - [`Content.Server/_WG/Wolfmed/Wounds/WolfmedOrganContusionSystem.cs`](Wounds/WolfmedOrganContusionSystem.cs)
 - [`Content.Server/_WG/Wolfmed/Wounds/WolfmedPartHitSystem.cs`](Wounds/WolfmedPartHitSystem.cs)
@@ -439,6 +441,7 @@ Skipped ("dirty-disposed").
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/Wolfmed/AntitoxinSupplyTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/AntitoxinSupplyTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/PodAntibioticsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/PodAntibioticsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/PodAtmosphereTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/PodAtmosphereTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/PodBloodTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/PodBloodTest.cs)
@@ -544,6 +547,7 @@ Skipped ("dirty-disposed").
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedIvDripTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedIvDripTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedKitWhitelistTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedKitWhitelistTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedLocaleCoverageTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedLocaleCoverageTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedLoosePartRepairTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedLoosePartRepairTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedLostHandVisualsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedLostHandVisualsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedMakeshiftTourniquetTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedMakeshiftTourniquetTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedMannitolTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedMannitolTest.cs)
@@ -644,6 +648,7 @@ Skipped ("dirty-disposed").
 - [`Resources/Prototypes/_WG/Wolfmed/Entities/Debugging/debug_medbox.yml`](../../../Resources/Prototypes/_WG/Wolfmed/Entities/Debugging/debug_medbox.yml)
 - [`Resources/Prototypes/_WG/Wolfmed/Entities/Debugging/range_spawner.yml`](../../../Resources/Prototypes/_WG/Wolfmed/Entities/Debugging/range_spawner.yml)
 - [`Resources/Prototypes/_WG/Wolfmed/Entities/effects.yml`](../../../Resources/Prototypes/_WG/Wolfmed/Entities/effects.yml)
+- [`Resources/Prototypes/_WG/Wolfmed/Entities/first_aid_pills.yml`](../../../Resources/Prototypes/_WG/Wolfmed/Entities/first_aid_pills.yml)
 - [`Resources/Prototypes/_WG/Wolfmed/Entities/flatpacks.yml`](../../../Resources/Prototypes/_WG/Wolfmed/Entities/flatpacks.yml)
 - [`Resources/Prototypes/_WG/Wolfmed/Entities/gore.yml`](../../../Resources/Prototypes/_WG/Wolfmed/Entities/gore.yml)
 - [`Resources/Prototypes/_WG/Wolfmed/Entities/hydraulics.yml`](../../../Resources/Prototypes/_WG/Wolfmed/Entities/hydraulics.yml)
@@ -2051,6 +2056,7 @@ Skipped ("dirty-disposed").
   - ITEMS: Infinite, the surgical basics a wound procedure names.
   - Infinite, the ventilator.
   - ITEMS: Infinite, a first aid kit for synthetic crew.
+  - Infinite, the antitoxin the downed screen asks for.
 - [`Resources/Prototypes/_NF/Entities/Clothing/Eyes/glasses_punks.yml`](../../../Resources/Prototypes/_NF/Entities/Clothing/Eyes/glasses_punks.yml)
   - the IPC's container, so its bar shows
   - the HardLight Synth's container, so its bar shows
@@ -2215,6 +2221,7 @@ Skipped ("dirty-disposed").
 - [`Resources/Prototypes/borg_types.yml`](../../../Resources/Prototypes/borg_types.yml)
   - playtest 3: the IPC's container, so its bar shows
   - the HardLight Synth's container, so its bar shows
+- [`Resources/Prototypes/Catalog/Cargo/cargo_medical.yml`](../../../Resources/Prototypes/Catalog/Cargo/cargo_medical.yml): cargo sells the toxin kit
 - [`Resources/Prototypes/Catalog/Fills/Backpacks/duffelbag.yml`](../../../Resources/Prototypes/Catalog/Fills/Backpacks/duffelbag.yml)
   - stock surgical duffels for fracture care and anesthesia
   - W4: the graft step's tool, beside the bone gel it mirrors.
@@ -2262,6 +2269,7 @@ Skipped ("dirty-disposed").
   - ITEMS: the IV drip had no source at all.
   - the ventilator, for a patient whose lungs are gone.
   - ITEMS: a first aid kit for synthetic crew.
+  - the antitoxin the downed screen asks for.
 - [`Resources/Prototypes/Catalog/VendingMachines/Inventories/robotics.yml`](../../../Resources/Prototypes/Catalog/VendingMachines/Inventories/robotics.yml): ITEMS: a first aid kit for synthetic crew, beside the robotics tools.
 - [`Resources/Prototypes/Catalog/VendingMachines/Inventories/wallmed.yml`](../../../Resources/Prototypes/Catalog/VendingMachines/Inventories/wallmed.yml)
   - playtest 3 IPC 2: a chassis's refill, beside the blood packs.
@@ -2276,6 +2284,7 @@ Skipped ("dirty-disposed").
   - ITEMS: the weak rung by the canister.
   - ITEMS: a mild painkiller that eases bruising.
   - ITEMS: the strongest mild painkiller.
+  - the antitoxin the downed screen asks for.
   - ITEMS: knits a simple fracture without surgery.
   - ITEMS: osteogen beside the epinephrine bottles.
 - [`Resources/Prototypes/Entities/Clothing/Eyes/glasses.yml`](../../../Resources/Prototypes/Entities/Clothing/Eyes/glasses.yml): P6, P3-D6: locational armour coverage
@@ -2339,6 +2348,7 @@ Skipped ("dirty-disposed").
   - M2: P20, what it closes infects at the Sutured rate
   - W0: a suture closes open wounds, not bruises.
   - PROTO D, P4-D9: the Healing block is replaced in place by the Tourniquet system.
+  - a vend price, now that the NanoMeds and the CiviMed stock it
 - [`Resources/Prototypes/Entities/Objects/Specific/Medical/healthanalyzer.yml`](../../../Resources/Prototypes/Entities/Objects/Specific/Medical/healthanalyzer.yml)
   - the analyzer goes in a first aid kit
   - health analyzers no longer need a power cell. The slot stays so existing fills and maps load;
