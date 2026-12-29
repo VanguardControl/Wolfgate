@@ -8,7 +8,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Client._WG.Psionics.Wheel;
 
-/// <summary>The wheel's settings corner: the psion's colour, and whether the tell shows at the screen's edge.</summary>
+/// <summary>The wheel's settings corner: the psion's colour, their floating hands, and whether the tell shows at the screen's edge.</summary>
 public sealed partial class WGPsionicWheelSettings : BoxContainer
 {
     [Dependency] private IConfigurationManager _cfg = default!;
@@ -32,6 +32,7 @@ public sealed partial class WGPsionicWheelSettings : BoxContainer
     private readonly PanelContainer _swatch;
     private readonly StyleBoxFlat _swatchBox = new();
     private readonly CheckBox _tellVisual;
+    private readonly CheckBox _hands;
     private Color _shown;
     private Color? _pending;
     private TimeSpan _pendingAt;
@@ -74,9 +75,21 @@ public sealed partial class WGPsionicWheelSettings : BoxContainer
             _cfg.SaveToFile();
         };
 
+        _hands = new CheckBox
+        {
+            Text = Loc.GetString("wg-mind-habit-hands.menu"),
+            ToolTip = Loc.GetString("wg-mind-habit-hands-tip"),
+        };
+        _hands.OnToggled += args =>
+        {
+            _cfg.SetCVar(WGPsionicsCVars.FloatingHands, args.Pressed);
+            _cfg.SaveToFile();
+        };
+
         AddChild(new Label { Text = Loc.GetString("wg-psionics-wheel-colour"), HorizontalAlignment = HAlignment.Center });
         AddChild(presets);
         AddChild(_sliders);
+        AddChild(_hands);
         AddChild(_tellVisual);
     }
 
@@ -85,6 +98,7 @@ public sealed partial class WGPsionicWheelSettings : BoxContainer
     {
         _pending = null;
         _tellVisual.Pressed = _cfg.GetCVar(WGPsionicsCVars.TellVisual);
+        _hands.Pressed = _cfg.GetCVar(WGPsionicsCVars.FloatingHands);
         if (view.Psion is { } psion)
             Show(psion.Colour);
     }
@@ -93,6 +107,7 @@ public sealed partial class WGPsionicWheelSettings : BoxContainer
     public void Update(WGPsionicWheelView view)
     {
         _tellVisual.Pressed = _cfg.GetCVar(WGPsionicsCVars.TellVisual);
+        _hands.Pressed = _cfg.GetCVar(WGPsionicsCVars.FloatingHands);
         if (view.Psion is { } now && now.Colour != _shown)
         {
             _shown = now.Colour;

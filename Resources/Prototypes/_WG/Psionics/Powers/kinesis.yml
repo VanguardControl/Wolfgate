@@ -345,3 +345,123 @@
       state: crush
     event: !type:WGPsionicEntityActionEvent
       power: WGPsionicCrush
+
+# Surge: a wave three tiles wide and eight long, straight down the way ahead. Whoever and whatever is loose in it is flung back,
+# four tiles at the Esper's feet and two at the far end, and people are knocked down. Seats, anchors and magboots hold.
+- type: wgPsionicPower
+  id: WGPsionicSurge
+  context: Point
+  name: wg-psionics-power-surge
+  description: wg-psionics-power-surge-desc
+  discipline: WGPsionicKinesis
+  depth: 3
+  cost: 3
+  order: 7
+  action: WGActionPsionicSurge
+  hostile: true
+  needsSight: false
+  shimmer: false
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: surge
+  effects:
+  - !type:WGPsionicSurge
+    length: 8
+    speed: 10
+    near: 4
+    far: 2
+    knockdown: 2
+    collision:
+      types:
+        Blunt: 10
+
+- type: entity
+  id: WGActionPsionicSurge
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: WorldTargetAction
+    autoPopulate: false
+    useDelay: 4
+    range: 20
+    itemIconStyle: NoItem
+    checkCanAccess: false
+    checkCanInteract: false
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: surge
+    event: !type:WGPsionicWorldActionEvent
+      power: WGPsionicSurge
+
+# Ebb, a mode of Surge: the same wave from the far end, bringing them to the Esper's feet.
+- type: wgPsionicPower
+  id: WGPsionicEbb
+  context: Point
+  name: wg-psionics-power-ebb
+  description: wg-psionics-power-ebb-desc
+  discipline: WGPsionicKinesis
+  parent: WGPsionicSurge
+  depth: 3
+  cost: 3
+  order: 8
+  action: WGActionPsionicEbb
+  hostile: true
+  needsSight: false
+  shimmer: false
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: ebb
+  effects:
+  - !type:WGPsionicSurge
+    ebb: true
+    prototype: WGPsionicEbbWave
+    length: 8
+    speed: 10
+    knockdown: 2
+
+- type: entity
+  id: WGActionPsionicEbb
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: WorldTargetAction
+    autoPopulate: false
+    useDelay: 4
+    range: 20
+    itemIconStyle: NoItem
+    checkCanAccess: false
+    checkCanInteract: false
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: ebb
+    event: !type:WGPsionicWorldActionEvent
+      power: WGPsionicEbb
+
+# The wave itself, which each client draws from WGPsionicSurgeComponent.
+- type: entity
+  id: WGPsionicSurgeWave
+  categories: [ HideSpawnMenu ]
+  save: false
+  components:
+  - type: Transform
+  - type: WGPsionicSurge
+  - type: TimedDespawn
+    lifetime: 3
+  - type: EmitSoundOnSpawn
+    sound:
+      path: /Audio/_WG/Psionics/Kinesis/surge.ogg
+      params:
+        maxDistance: 14
+  - type: Tag
+    tags:
+    - HideContextMenu
+
+- type: entity
+  parent: WGPsionicSurgeWave
+  id: WGPsionicEbbWave
+  categories: [ HideSpawnMenu ]
+  save: false
+  components:
+  - type: EmitSoundOnSpawn
+    sound:
+      path: /Audio/_WG/Psionics/Kinesis/ebb.ogg
+      params:
+        maxDistance: 14

@@ -89,9 +89,11 @@ public sealed class WGPsionicWheelLayoutTest
         var cells = WGPsionicWheelLayout.Build(powers, WGPsionicWheelPage.Powers, Hush, Stasis);
         Assert.That(cells.Inner[WGPsionicWheelLayout.Bottom], Is.EqualTo("Hush1"));
         Assert.That(cells.Outer.All(c => c != null), "the outer ring should be full.");
-        Assert.That(cells.Outer.Count(c => c != null) + cells.Hidden.Count, Is.EqualTo(powers.Count - 2),
-            "every power but the centre and the inner one should have a cell or be counted hidden.");
-        Assert.That(cells.Hidden, Has.Count.EqualTo(3));
+        Assert.That(cells.Inner[WGPsionicWheelLayout.UpperLeft], Is.Not.Null, "a full ring should spill into a free cell on the left.");
+        Assert.That(cells.Inner[WGPsionicWheelLayout.LowerLeft], Is.Not.Null, "a full ring should spill into a free cell on the left.");
+        Assert.That(cells.Outer.Count(c => c != null) + cells.Hidden.Count, Is.EqualTo(powers.Count - 4),
+            "every power but the centre and the inner ones should have a cell or be counted hidden.");
+        Assert.That(cells.Hidden, Has.Count.EqualTo(1));
 
         var placed = cells.Outer.Concat(cells.Inner).Append(cells.Centre).Where(c => c != null).ToList();
         Assert.That(placed, Is.Unique);

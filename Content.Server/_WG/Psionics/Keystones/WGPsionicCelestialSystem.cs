@@ -3,6 +3,7 @@ using Content.Server._WG.Psionics.Hooks;
 using Content.Server._WG.Psionics.Kinesis;
 using Content.Server.Atmos.EntitySystems;
 using Content.Shared._WG.Psionics;
+using Content.Shared._WG.Psionics.Afloat;
 using Content.Shared._WG.Psionics.Lab;
 using Content.Shared._WG.Psionics.Keystones;
 using Content.Shared.Atmos.Components;
@@ -219,10 +220,11 @@ public sealed partial class WGPsionicCelestialSystem : EntitySystem
         }
     }
 
-    /// <summary>Whether something could be carried off by a wave: a body or loose item, not held, fixed or unreal.</summary>
-    private bool Loose(EntityUid uid)
+    /// <summary>Whether something could be carried off by a wave: a body or loose item, not held, fixed, afloat or unreal.</summary>
+    public bool Loose(EntityUid uid)
     {
         return TryComp<PhysicsComponent>(uid, out var body)
+               && !HasComp<WGPsionicFloatingComponent>(uid)
                && body.BodyType is BodyType.Dynamic or BodyType.KinematicController
                && (body.CanCollide || HasComp<ItemComponent>(uid))
                && !HasComp<GhostComponent>(uid)

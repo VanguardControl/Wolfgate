@@ -38,6 +38,13 @@ it learns from other forks' code but never calls it.
   `WGPsionics` admin log type.
 - **The Esper lab** (`Docs/_WG/Psionics/LAB.md`) is run from its control console: doors, lights, interference and three
   trials. `wg_esper_lab` builds a furnished one to test in, and `wg_psion_flash` plays the overdraw flash.
+- **Afloat** (`Afloat/`; Kiki, 2026-12-29: "Carrying for all Espers, definitely agreed") is a core power: what is in the active hand hangs
+  beside the Esper. How many and how large is in `WGPsionicAfloatRules`: one item, two from level 4, up to four with Kinesis, which is
+  always a size ahead. It isn't a focus (`WGPsionicFocusSystem`), so every other power still works. An item afloat is a child of the
+  Esper with its collision off, not in a container, so it can be examined, clicked and taken like anything on the floor, and anything that
+  moves it has taken it. It falls when they do, and when they are cuffed, sunk, carried, burnt out or silenced. Each client hangs it at one
+  of four spots that never turn with the wearer. The floating hands (`wg.psionics.floating_hands`) are a look for whoever wants it: the held
+  item and its mote move by the same offset, and the mote is drawn on the fist in all four facings (`Tools/_WG/Psionics/Afloat`).
 - **Everyone else** has counters: noise itself, the ESP disruptor grenade, damping cuffs, the white-noise generator and
   hebetine.
 - **Being carried** counters it as well (`WGPsionicCarriedSystem`; Kiki, 2026-12-28: no powers from a bag, a shoulder or anywhere else in or
@@ -75,7 +82,8 @@ Colour still follows the character. The server grants all actions and validates 
 
 - Give a new power a public cursor hint in `context` if it is cast on a thing. Omission leaves it visible, and so does
   `Point`; a power with no target must not have one, which `WGPsionicWheelTest` checks. Filtering happens after
-  layout. It never tests private traits, consent or actual eligibility. Only Grip opts into quick item use.
+  layout. When the twelve outer cells are full, powers spill into the cells a second discipline hasn't filled, and powers the player
+  took off the wheel give up theirs. What is still left over is counted under the wheel and stays in the Esper window. It never tests private traits, consent or actual eligibility. Only Grip opts into quick item use.
 - The existing Look pass sends one short-lived sample to its observer every half second. It reads local air, the
   observer's radiation receiver and adjusted pain. It considers anchored fixtures within six tiles, keeps at most
   sixteen visible contacts and prioritises critical damage. The radar and overlay consume the same contacts.
@@ -421,6 +429,7 @@ Dread's heartbeat, which is the Remade module's (`Resources/Audio/_WG/Remade/dre
 - [`Content.Server/_WG/Psionics/Academy/WGEsperFileCommand.cs`](Academy/WGEsperFileCommand.cs)
 - [`Content.Server/_WG/Psionics/Academy/WGEsperRegisterSystem.cs`](Academy/WGEsperRegisterSystem.cs)
 - [`Content.Server/_WG/Psionics/Academy/WGEsperRegisterSystem.Persistence.cs`](Academy/WGEsperRegisterSystem.Persistence.cs)
+- [`Content.Server/_WG/Psionics/Afloat/WGPsionicAfloatSystem.cs`](Afloat/WGPsionicAfloatSystem.cs)
 - [`Content.Server/_WG/Psionics/Commands/WGEsperLabRoomCommand.cs`](Commands/WGEsperLabRoomCommand.cs)
 - [`Content.Server/_WG/Psionics/Commands/WGFloorCommand.cs`](Commands/WGFloorCommand.cs)
 - [`Content.Server/_WG/Psionics/Commands/WGNullPanelCommand.cs`](Commands/WGNullPanelCommand.cs)
@@ -465,6 +474,7 @@ Dread's heartbeat, which is the Remade module's (`Resources/Audio/_WG/Remade/dre
 - [`Content.Server/_WG/Psionics/Kinesis/WGPsionicKinesisSystem.Grip.cs`](Kinesis/WGPsionicKinesisSystem.Grip.cs)
 - [`Content.Server/_WG/Psionics/Kinesis/WGPsionicKinesisSystem.Moments.cs`](Kinesis/WGPsionicKinesisSystem.Moments.cs)
 - [`Content.Server/_WG/Psionics/Kinesis/WGPsionicPhantomLimbSystem.cs`](Kinesis/WGPsionicPhantomLimbSystem.cs)
+- [`Content.Server/_WG/Psionics/Kinesis/WGPsionicSurgeSystem.cs`](Kinesis/WGPsionicSurgeSystem.cs)
 - [`Content.Server/_WG/Psionics/Kinesis/WGPsionicYankedComponent.cs`](Kinesis/WGPsionicYankedComponent.cs)
 - [`Content.Server/_WG/Psionics/Lab/WGEsperInterferenceSystem.cs`](Lab/WGEsperInterferenceSystem.cs)
 - [`Content.Server/_WG/Psionics/Lab/WGEsperLabCatSystem.cs`](Lab/WGEsperLabCatSystem.cs)
@@ -564,6 +574,7 @@ Dread's heartbeat, which is the Remade module's (`Resources/Audio/_WG/Remade/dre
 - [`Content.Shared/_WG/Psionics/Academy/WGEsperCertificate.cs`](../../../Content.Shared/_WG/Psionics/Academy/WGEsperCertificate.cs)
 - [`Content.Shared/_WG/Psionics/Academy/WGEsperPortrait.cs`](../../../Content.Shared/_WG/Psionics/Academy/WGEsperPortrait.cs)
 - [`Content.Shared/_WG/Psionics/Academy/WGEsperRegisterUi.cs`](../../../Content.Shared/_WG/Psionics/Academy/WGEsperRegisterUi.cs)
+- [`Content.Shared/_WG/Psionics/Afloat/WGPsionicAfloatComponents.cs`](../../../Content.Shared/_WG/Psionics/Afloat/WGPsionicAfloatComponents.cs)
 - [`Content.Shared/_WG/Psionics/Carried/WGPsionicCarriedSystem.cs`](../../../Content.Shared/_WG/Psionics/Carried/WGPsionicCarriedSystem.cs)
 - [`Content.Shared/_WG/Psionics/Clothing/WGEsperWetsuitComponent.cs`](../../../Content.Shared/_WG/Psionics/Clothing/WGEsperWetsuitComponent.cs)
 - [`Content.Shared/_WG/Psionics/Clothing/WGEsperWetsuitSystem.cs`](../../../Content.Shared/_WG/Psionics/Clothing/WGEsperWetsuitSystem.cs)
@@ -583,6 +594,7 @@ Dread's heartbeat, which is the Remade module's (`Resources/Audio/_WG/Remade/dre
 - [`Content.Shared/_WG/Psionics/Kinesis/WGPsionicKinesisMoment.cs`](../../../Content.Shared/_WG/Psionics/Kinesis/WGPsionicKinesisMoment.cs)
 - [`Content.Shared/_WG/Psionics/Kinesis/WGPsionicLiftedSystem.cs`](../../../Content.Shared/_WG/Psionics/Kinesis/WGPsionicLiftedSystem.cs)
 - [`Content.Shared/_WG/Psionics/Kinesis/WGPsionicPhantomLimbComponent.cs`](../../../Content.Shared/_WG/Psionics/Kinesis/WGPsionicPhantomLimbComponent.cs)
+- [`Content.Shared/_WG/Psionics/Kinesis/WGPsionicSurgeComponent.cs`](../../../Content.Shared/_WG/Psionics/Kinesis/WGPsionicSurgeComponent.cs)
 - [`Content.Shared/_WG/Psionics/Lab/SharedWGMeditationChamberSystem.cs`](../../../Content.Shared/_WG/Psionics/Lab/SharedWGMeditationChamberSystem.cs)
 - [`Content.Shared/_WG/Psionics/Lab/WGEsperInterference.cs`](../../../Content.Shared/_WG/Psionics/Lab/WGEsperInterference.cs)
 - [`Content.Shared/_WG/Psionics/Lab/WGEsperLabCatComponent.cs`](../../../Content.Shared/_WG/Psionics/Lab/WGEsperLabCatComponent.cs)
@@ -645,6 +657,8 @@ Dread's heartbeat, which is the Remade module's (`Resources/Audio/_WG/Remade/dre
 - [`Content.Client/_WG/Psionics/Academy/WGEsperCertificateWindow.cs`](../../../Content.Client/_WG/Psionics/Academy/WGEsperCertificateWindow.cs)
 - [`Content.Client/_WG/Psionics/Academy/WGEsperRegisterPage.cs`](../../../Content.Client/_WG/Psionics/Academy/WGEsperRegisterPage.cs)
 - [`Content.Client/_WG/Psionics/Academy/WGEsperScanRow.cs`](../../../Content.Client/_WG/Psionics/Academy/WGEsperScanRow.cs)
+- [`Content.Client/_WG/Psionics/Afloat/WGPsionicAfloatVisualsSystem.cs`](../../../Content.Client/_WG/Psionics/Afloat/WGPsionicAfloatVisualsSystem.cs)
+- [`Content.Client/_WG/Psionics/Afloat/WGPsionicFloatingHandsSystem.cs`](../../../Content.Client/_WG/Psionics/Afloat/WGPsionicFloatingHandsSystem.cs)
 - [`Content.Client/_WG/Psionics/Ask/WGPsionicAskEui.cs`](../../../Content.Client/_WG/Psionics/Ask/WGPsionicAskEui.cs)
 - [`Content.Client/_WG/Psionics/Ask/WGPsionicAskWindow.xaml`](../../../Content.Client/_WG/Psionics/Ask/WGPsionicAskWindow.xaml)
 - [`Content.Client/_WG/Psionics/Ask/WGPsionicAskWindow.xaml.cs`](../../../Content.Client/_WG/Psionics/Ask/WGPsionicAskWindow.xaml.cs)
@@ -678,6 +692,8 @@ Dread's heartbeat, which is the Remade module's (`Resources/Audio/_WG/Remade/dre
 - [`Content.Client/_WG/Psionics/Kinesis/WGPsionicKinesisMomentSystem.cs`](../../../Content.Client/_WG/Psionics/Kinesis/WGPsionicKinesisMomentSystem.cs)
 - [`Content.Client/_WG/Psionics/Kinesis/WGPsionicKinesisVisualsSystem.cs`](../../../Content.Client/_WG/Psionics/Kinesis/WGPsionicKinesisVisualsSystem.cs)
 - [`Content.Client/_WG/Psionics/Kinesis/WGPsionicPhantomLimbVisualsSystem.cs`](../../../Content.Client/_WG/Psionics/Kinesis/WGPsionicPhantomLimbVisualsSystem.cs)
+- [`Content.Client/_WG/Psionics/Kinesis/WGPsionicSurgeOverlay.cs`](../../../Content.Client/_WG/Psionics/Kinesis/WGPsionicSurgeOverlay.cs)
+- [`Content.Client/_WG/Psionics/Kinesis/WGPsionicSurgeVisualsSystem.cs`](../../../Content.Client/_WG/Psionics/Kinesis/WGPsionicSurgeVisualsSystem.cs)
 - [`Content.Client/_WG/Psionics/Lab/WGEsperInterferenceVisualizerSystem.cs`](../../../Content.Client/_WG/Psionics/Lab/WGEsperInterferenceVisualizerSystem.cs)
 - [`Content.Client/_WG/Psionics/Lab/WGEsperLabCatVisualsSystem.cs`](../../../Content.Client/_WG/Psionics/Lab/WGEsperLabCatVisualsSystem.cs)
 - [`Content.Client/_WG/Psionics/Lab/WGEsperLabControlBoundUserInterface.cs`](../../../Content.Client/_WG/Psionics/Lab/WGEsperLabControlBoundUserInterface.cs)
@@ -778,6 +794,7 @@ Dread's heartbeat, which is the Remade module's (`Resources/Audio/_WG/Remade/dre
 - [`Content.IntegrationTests/Tests/_WG/Psionics/WGManifestTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGManifestTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Psionics/WGMeditationChamberTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGMeditationChamberTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Psionics/WGPatientMonitorTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGPatientMonitorTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicAfloatTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicAfloatTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicAwakeningTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicAwakeningTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicCarriedTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicCarriedTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicCelestialTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicCelestialTest.cs)
@@ -807,6 +824,7 @@ Dread's heartbeat, which is the Remade module's (`Resources/Audio/_WG/Remade/dre
 - [`Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicShrineTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicShrineTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicStasisTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicStasisTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicStrainTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicStrainTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicSurgeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicSurgeTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicSyntheticTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicSyntheticTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicUndertowTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicUndertowTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicVigilTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicVigilTest.cs)
@@ -824,6 +842,7 @@ Dread's heartbeat, which is the Remade module's (`Resources/Audio/_WG/Remade/dre
 - [`Content.Tests/_WG/Psionics/WGLivingFloorTest.cs`](../../../Content.Tests/_WG/Psionics/WGLivingFloorTest.cs)
 - [`Content.Tests/_WG/Psionics/WGPatientReadingTest.cs`](../../../Content.Tests/_WG/Psionics/WGPatientReadingTest.cs)
 - [`Content.Tests/_WG/Psionics/WGPerceptionTest.cs`](../../../Content.Tests/_WG/Psionics/WGPerceptionTest.cs)
+- [`Content.Tests/_WG/Psionics/WGPsionicAfloatRulesTest.cs`](../../../Content.Tests/_WG/Psionics/WGPsionicAfloatRulesTest.cs)
 - [`Content.Tests/_WG/Psionics/WGPsionicGrowthTest.cs`](../../../Content.Tests/_WG/Psionics/WGPsionicGrowthTest.cs)
 - [`Content.Tests/_WG/Psionics/WGPsionicHoldsTest.cs`](../../../Content.Tests/_WG/Psionics/WGPsionicHoldsTest.cs)
 - [`Content.Tests/_WG/Psionics/WGPsionicMindTest.cs`](../../../Content.Tests/_WG/Psionics/WGPsionicMindTest.cs)
@@ -939,6 +958,7 @@ Dread's heartbeat, which is the Remade module's (`Resources/Audio/_WG/Remade/dre
 - [`Resources/Textures/_WG/Psionics/Academy/star.png.yml`](../../../Resources/Textures/_WG/Psionics/Academy/star.png.yml)
 - [`Resources/Textures/_WG/Psionics/Academy/star_ahead.png`](../../../Resources/Textures/_WG/Psionics/Academy/star_ahead.png)
 - [`Resources/Textures/_WG/Psionics/Academy/star_ahead.png.yml`](../../../Resources/Textures/_WG/Psionics/Academy/star_ahead.png.yml)
+- [`Resources/Textures/_WG/Psionics/Afloat/mote.rsi/`](../../../Resources/Textures/_WG/Psionics/Afloat/mote.rsi/)
 - [`Resources/Textures/_WG/Psionics/Breach/attributions.yml`](../../../Resources/Textures/_WG/Psionics/Breach/attributions.yml)
 - [`Resources/Textures/_WG/Psionics/Breach/cells.png`](../../../Resources/Textures/_WG/Psionics/Breach/cells.png)
 - [`Resources/Textures/_WG/Psionics/Breach/cells.png.yml`](../../../Resources/Textures/_WG/Psionics/Breach/cells.png.yml)
@@ -989,11 +1009,15 @@ Dread's heartbeat, which is the Remade module's (`Resources/Audio/_WG/Remade/dre
 - [`Resources/Textures/_WG/Psionics/Keystones/king_tide.rsi/`](../../../Resources/Textures/_WG/Psionics/Keystones/king_tide.rsi/)
 - [`Resources/Textures/_WG/Psionics/Keystones/tempest.rsi/`](../../../Resources/Textures/_WG/Psionics/Keystones/tempest.rsi/)
 - [`Resources/Textures/_WG/Psionics/Kinesis/crush.rsi/`](../../../Resources/Textures/_WG/Psionics/Kinesis/crush.rsi/)
+- [`Resources/Textures/_WG/Psionics/Kinesis/ebb.rsi/`](../../../Resources/Textures/_WG/Psionics/Kinesis/ebb.rsi/)
+- [`Resources/Textures/_WG/Psionics/Kinesis/ebb_floor.rsi/`](../../../Resources/Textures/_WG/Psionics/Kinesis/ebb_floor.rsi/)
 - [`Resources/Textures/_WG/Psionics/Kinesis/grip.rsi/`](../../../Resources/Textures/_WG/Psionics/Kinesis/grip.rsi/)
 - [`Resources/Textures/_WG/Psionics/Kinesis/lift.rsi/`](../../../Resources/Textures/_WG/Psionics/Kinesis/lift.rsi/)
 - [`Resources/Textures/_WG/Psionics/Kinesis/manifest.rsi/`](../../../Resources/Textures/_WG/Psionics/Kinesis/manifest.rsi/)
 - [`Resources/Textures/_WG/Psionics/Kinesis/pull.rsi/`](../../../Resources/Textures/_WG/Psionics/Kinesis/pull.rsi/)
 - [`Resources/Textures/_WG/Psionics/Kinesis/slam.rsi/`](../../../Resources/Textures/_WG/Psionics/Kinesis/slam.rsi/)
+- [`Resources/Textures/_WG/Psionics/Kinesis/surge.rsi/`](../../../Resources/Textures/_WG/Psionics/Kinesis/surge.rsi/)
+- [`Resources/Textures/_WG/Psionics/Kinesis/surge_floor.rsi/`](../../../Resources/Textures/_WG/Psionics/Kinesis/surge_floor.rsi/)
 - [`Resources/Textures/_WG/Psionics/Kinesis/throw.rsi/`](../../../Resources/Textures/_WG/Psionics/Kinesis/throw.rsi/)
 - [`Resources/Textures/_WG/Psionics/Kinesis/wrest.rsi/`](../../../Resources/Textures/_WG/Psionics/Kinesis/wrest.rsi/)
 - [`Resources/Textures/_WG/Psionics/Lab/bedside.rsi/`](../../../Resources/Textures/_WG/Psionics/Lab/bedside.rsi/)
@@ -1065,6 +1089,7 @@ Dread's heartbeat, which is the Remade module's (`Resources/Audio/_WG/Remade/dre
 - [`Resources/Audio/_WG/Psionics/Awakening/star.ogg`](../../../Resources/Audio/_WG/Psionics/Awakening/star.ogg)
 - [`Resources/Audio/_WG/Psionics/Kinesis/attributions.yml`](../../../Resources/Audio/_WG/Psionics/Kinesis/attributions.yml)
 - [`Resources/Audio/_WG/Psionics/Kinesis/crush.ogg`](../../../Resources/Audio/_WG/Psionics/Kinesis/crush.ogg)
+- [`Resources/Audio/_WG/Psionics/Kinesis/ebb.ogg`](../../../Resources/Audio/_WG/Psionics/Kinesis/ebb.ogg)
 - [`Resources/Audio/_WG/Psionics/Kinesis/grip.ogg`](../../../Resources/Audio/_WG/Psionics/Kinesis/grip.ogg)
 - [`Resources/Audio/_WG/Psionics/Kinesis/lift.ogg`](../../../Resources/Audio/_WG/Psionics/Kinesis/lift.ogg)
 - [`Resources/Audio/_WG/Psionics/Kinesis/manifest.ogg`](../../../Resources/Audio/_WG/Psionics/Kinesis/manifest.ogg)
@@ -1072,6 +1097,7 @@ Dread's heartbeat, which is the Remade module's (`Resources/Audio/_WG/Remade/dre
 - [`Resources/Audio/_WG/Psionics/Kinesis/pull.ogg`](../../../Resources/Audio/_WG/Psionics/Kinesis/pull.ogg)
 - [`Resources/Audio/_WG/Psionics/Kinesis/release.ogg`](../../../Resources/Audio/_WG/Psionics/Kinesis/release.ogg)
 - [`Resources/Audio/_WG/Psionics/Kinesis/slam.ogg`](../../../Resources/Audio/_WG/Psionics/Kinesis/slam.ogg)
+- [`Resources/Audio/_WG/Psionics/Kinesis/surge.ogg`](../../../Resources/Audio/_WG/Psionics/Kinesis/surge.ogg)
 - [`Resources/Audio/_WG/Psionics/Kinesis/throw.ogg`](../../../Resources/Audio/_WG/Psionics/Kinesis/throw.ogg)
 - [`Resources/Audio/_WG/Psionics/Kinesis/wrest.ogg`](../../../Resources/Audio/_WG/Psionics/Kinesis/wrest.ogg)
 - [`Resources/Audio/_WG/Psionics/Strain/attributions.yml`](../../../Resources/Audio/_WG/Psionics/Strain/attributions.yml)
@@ -1087,6 +1113,7 @@ Dread's heartbeat, which is the Remade module's (`Resources/Audio/_WG/Remade/dre
 
 ### Tools
 
+- [`Tools/_WG/Psionics/Afloat/draw_mote.py`](../../../Tools/_WG/Psionics/Afloat/draw_mote.py)
 - [`Tools/_WG/Psionics/Breach/breach_glass.py`](../../../Tools/_WG/Psionics/Breach/breach_glass.py)
 - [`Tools/_WG/Psionics/Celestial/draw_celestial.py`](../../../Tools/_WG/Psionics/Celestial/draw_celestial.py)
 - [`Tools/_WG/Psionics/Clothing/esper_gloves_boots.py`](../../../Tools/_WG/Psionics/Clothing/esper_gloves_boots.py)
@@ -1127,6 +1154,8 @@ Dread's heartbeat, which is the Remade module's (`Resources/Audio/_WG/Remade/dre
 - [`Tools/_WG/Psionics/Playtest/console/refill.cfg`](../../../Tools/_WG/Psionics/Playtest/console/refill.cfg)
 - [`Tools/_WG/Psionics/Playtest/README.txt`](../../../Tools/_WG/Psionics/Playtest/README.txt)
 - [`Tools/_WG/Psionics/Playtest/Start-Esper.cmd`](../../../Tools/_WG/Psionics/Playtest/Start-Esper.cmd)
+- [`Tools/_WG/Psionics/Waves/draw_wave.py`](../../../Tools/_WG/Psionics/Waves/draw_wave.py)
+- [`Tools/_WG/Psionics/Waves/gen_sounds.py`](../../../Tools/_WG/Psionics/Waves/gen_sounds.py)
 
 ### Docs
 

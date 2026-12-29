@@ -157,6 +157,7 @@
   - **Pull** (2). Bring someone to your feet. Buckles, bolts and magboots hold.
   - **Wrest** (3). Take a weapon from someone's hand. Aim at the floor to spend all your Focus disarming those nearby, one per point past two.
   - **Lift** (3). Four seconds off the floor. **Slam** or **Throw** for one more Focus. Take a hit and down they go.
+  - **Surge** (3). A wave three tiles wide and eight long, straight down the way you point. People go down and get flung back, loose things with them, your friends included. **Ebb** (3) is the same wave coming home, and brings them to your feet. Walls and shut doors stop it. Seats, bolts and magboots hold.
   - **Crush** (6). Pin someone for up to eight seconds. Heavier by the second. Moving or taking a hit breaks it.
 
   ### Fold
@@ -196,6 +197,14 @@
   - **Lance** (6). Moyo only. A line of cold light from your antennae, up to twelve tiles for six seconds. Walls, windows and shut doors stop it. Move, take a hit or use it again to let go.
   - **Tempest** (6, level 6). Six strikes over five by five tiles. One every half second. Only the last knocks you down. Step outside the square or take cover behind a wall or window. Puts out fires. **Flashing lightning.**
   - **King Tide** (6, level 6). A shove seven tiles long, widening to five across. Loose things and people go with it. Magboots and seats hold. Walls make for a rather abrupt stop.
+
+  ## Afloat
+
+  **Afloat** (1, nothing to keep). What's in your hand hangs in the air beside you instead. Every Esper can do it. One item at first and a second from level 4. **Kinesis** grows to four, and always manages things a size larger than anyone else.
+
+  Click one to take it, or use the power again with an empty hand. So can anybody else who gets close enough. It all falls if you do, or if you Sink, get cuffed or get picked up. A gun has to be in your hand to fire.
+
+  If you like the look of it, **Let What I Hold Float off My Hands** is in the Esper window's settings. It's only a look.
 
   ## The Undertow
 

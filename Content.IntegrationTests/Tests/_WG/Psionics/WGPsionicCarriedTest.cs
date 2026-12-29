@@ -7,6 +7,7 @@ using Content.Client._WG.Psionics.Mind;
 using Content.Client._WG.Psionics.Wheel;
 using Content.IntegrationTests.Tests._WG.Wolfmed;
 using Content.Server._WG.Psionics;
+using Content.Server._WG.Psionics.Afloat;
 using Content.Server._WG.Psionics.Focus;
 using Content.Server._WG.Psionics.Hooks;
 using Content.Server._WG.Psionics.Hush;
@@ -213,7 +214,7 @@ public sealed class WGPsionicCarriedTest
         var containers = server.System<SharedContainerSystem>();
         var espers = new Dictionary<string, Entity<WGPsionComponent>>();
         var spare = new List<EntityUid>();
-        EntityUid bar = default, lamp = default, console = default, patient = default, friend = default;
+        EntityUid bar = default, floating = default, lamp = default, console = default, patient = default, friend = default;
 
         await server.WaitPost(() =>
         {
@@ -223,6 +224,7 @@ public sealed class WGPsionicCarriedTest
                          ("sense", "WGPsionicEcho"), ("sink", "WGPsionicEcho"), ("still", "WGPsionicEcho"), ("reach", "WGPsionicEcho"),
                          ("grip", "WGPsionicKinesis"), ("manifest", "WGPsionicKinesis"), ("rouse", "WGPsionicNull"),
                          ("override", "WGPsionicNull"), ("voice", "WGPsionicHush"), ("sounding", "WGPsionicMend"),
+                         ("afloat", "WGPsionicMend"),
                      })
             {
                 // Out of each other's way, so only what is asked for is ever in reach.
@@ -232,6 +234,7 @@ public sealed class WGPsionicCarriedTest
             }
 
             bar = Beside("Crowbar", "grip");
+            floating = Beside("Crowbar", "afloat");
             lamp = Beside("Poweredlight", "rouse");
             console = Beside("ComputerCrewMonitoring", "override");
             entMan.GetComponent<ApcPowerReceiverComponent>(console).NeedsPower = false;
@@ -258,6 +261,8 @@ public sealed class WGPsionicCarriedTest
                 Cast("override", "WGPsionicOverride", console);
                 Assert.That(psionics.TryCast(espers["voice"], "WGPsionicThrowVoice", null, Coordinates("voice")), "a voice wasn't thrown.");
                 Cast("sounding", "WGPsionicSounding", patient);
+                Assert.That(server.System<SharedHandsSystem>().TryPickupAnyHand(espers["afloat"], floating, checkActionBlocker: false));
+                Cast("afloat", "WGPsionicAfloat");
             });
         });
 
@@ -277,7 +282,7 @@ public sealed class WGPsionicCarriedTest
         await server.WaitAssertion(() =>
         {
             Assert.That(Running(), Is.Empty, "these went on from inside a bag.");
-            foreach (var uid in espers.Values.Select(ent => ent.Owner).Concat(spare).Concat([bar, lamp, console, patient, friend]))
+            foreach (var uid in espers.Values.Select(ent => ent.Owner).Concat(spare).Concat([bar, floating, lamp, console, patient, friend]))
             {
                 entMan.DeleteEntity(uid);
             }
@@ -309,6 +314,7 @@ public sealed class WGPsionicCarriedTest
             Check("rouse", uid => server.System<WGPsionicRouseSystem>().RousedBy(uid) == lamp);
             Check("override", uid => server.System<UserInterfaceSystem>().IsUiOpen(console, entMan.GetComponent<ActivatableUIComponent>(console).Key!, uid));
             Check("voice", entMan.HasComponent<WGPsionicThrownVoiceComponent>);
+            Check("afloat", uid => server.System<WGPsionicAfloatSystem>().Floating(uid).Count > 0);
             Check("sounding", entMan.HasComponent<WGPsionicSoundingComponent>);
             return on;
 

@@ -8,6 +8,9 @@
   },
   "states": [
     {
+      "name": "afloat"
+    },
+    {
       "name": "barrier"
     },
     {
@@ -39,6 +42,9 @@
     },
     {
       "name": "ease"
+    },
+    {
+      "name": "ebb"
     },
     {
       "name": "entangle"
@@ -168,6 +174,9 @@
     },
     {
       "name": "summon"
+    },
+    {
+      "name": "surge"
     },
     {
       "name": "swap"

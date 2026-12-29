@@ -67,6 +67,40 @@
     event: !type:WGPsionicInstantActionEvent
       power: WGPsionicOverdraw
 
+# Afloat: what is in the Esper's active hand hangs in the air beside them. 1 Hold to raise, nothing to keep. With an empty hand it
+# takes back the last one for nothing. How many and how large are in WGPsionicAfloatRules.
+- type: wgPsionicPower
+  id: WGPsionicAfloat
+  name: wg-psionics-power-afloat
+  description: wg-psionics-power-afloat-desc
+  page: Core
+  order: 4
+  cost: 1
+  tell: None
+  action: WGActionPsionicAfloat
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: afloat
+  effects:
+  - !type:WGPsionicAfloat {}
+
+- type: entity
+  id: WGActionPsionicAfloat
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    autoPopulate: false
+    useDelay: 0.5
+    itemIconStyle: NoItem
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: afloat
+    iconOn:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: afloat_on
+    event: !type:WGPsionicInstantActionEvent
+      power: WGPsionicAfloat
+
 # Just once more: not on the wheel. A burnt-out Esper is given this button for a few seconds, if they are lucky.
 - type: entity
   id: WGActionPsionicLastChance

@@ -198,6 +198,22 @@ public static class WGPsionicWheelLayout
             PlaceOuter(cells, placed, power.Id, null);
         }
 
+        // A full ring spills into the cells a second discipline hasn't filled.
+        if (page == WGPsionicWheelPage.Powers)
+        {
+            foreach (var slot in SecondarySlots)
+            {
+                if (cells.Hidden.Count == 0)
+                    break;
+
+                if (cells.Inner[slot] != null)
+                    continue;
+
+                cells.Inner[slot] = cells.Hidden[0];
+                cells.Hidden.RemoveAt(0);
+            }
+        }
+
         return cells;
     }
 

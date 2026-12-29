@@ -291,6 +291,10 @@ public sealed class WGPsionicsCVars
     public static readonly CVarDef<bool> TellVisual =
         CVarDef.Create("wg.psionics.tell_visual", true, CVar.CLIENTONLY | CVar.ARCHIVE);
 
+    /// <summary>Whether what they hold floats just off their hands, while they play an Esper.</summary>
+    public static readonly CVarDef<bool> FloatingHands =
+        CVarDef.Create("wg.psionics.floating_hands", false, CVar.CLIENTONLY | CVar.ARCHIVE);
+
     /// <summary>Whether an Esper's own burn runs across their screen in cracks of colour.</summary>
     public static readonly CVarDef<bool> BleedVisual =
         CVarDef.Create("wg.psionics.bleed_visual", true, CVar.CLIENTONLY | CVar.ARCHIVE);

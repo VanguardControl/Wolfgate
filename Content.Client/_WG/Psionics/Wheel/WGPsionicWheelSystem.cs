@@ -185,6 +185,12 @@ public sealed partial class WGPsionicWheelSystem : EntitySystem
         view.HasUndercurrent = !psion.UndercurrentBarred && WGPsionicWheelLayout.HasUndercurrent(_powers);
         view.Page = view.HasUndercurrent ? Page : WGPsionicWheelPage.Powers;
         var layout = WGPsionicWheelLayout.Build(_powers, view.Page, psion.Primary, psion.Secondary);
+        if (layout.Hidden.Count > 0 && _powers.RemoveAll(power => _hidden.Contains(power.Id)) > 0)
+        {
+            // Powers the player took off the wheel give up their cells to those that found none.
+            layout = WGPsionicWheelLayout.Build(_powers, view.Page, psion.Primary, psion.Secondary);
+        }
+
         view.Hidden = layout.Hidden.Count;
 
         _byPrototype.Clear();

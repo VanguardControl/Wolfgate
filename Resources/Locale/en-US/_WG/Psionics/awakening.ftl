@@ -191,6 +191,9 @@ wg-awakening-star-WGPsionicLift = The floor lets go of them.
 wg-awakening-star-WGPsionicLift-plain = Raises one person for four seconds. Then slam them, or throw them.
 wg-awakening-star-WGPsionicCrush = The weight of the abyss, and one person under it.
 wg-awakening-star-WGPsionicCrush-plain = Pins one person for up to eight seconds, heavier each second.
+# DRAFT (Claude, 29 December). Yours to change.
+wg-awakening-star-WGPsionicSurge = The whole room, asked to step back.
+wg-awakening-star-WGPsionicSurge-plain = A wave down the way ahead that flings everyone and everything loose. Or draws it all to you.
 # DRAFT (Claude, 24 December). Yours to change.
 wg-awakening-star-WGPsionicPhantomHand = The body never quite believed it was gone.
 wg-awakening-star-WGPsionicPhantomHand-plain = A missing arm or leg works again for as long as you hold it.

@@ -569,6 +569,22 @@ At level 6 there is nothing left to be tried for. `wg_psion make <you> 3` and th
      Still Mind. Set to Synthetic they can't. An Esper who is set to Synthetic joins without their powers and is told once where they went.
      Set them back to Organic: it's all there, at the same power level, with nothing to train again.
 
+### Afloat, Surge and Ebb (2026-12-29)
+
+148. **Afloat.** Hold something small and use Afloat (on the wheel, for every Esper). It hangs beside you with a mote of your colour on it, a
+     pixel up and a pixel down. Turn round: it stays where it is. Walk: it comes along. It costs one Focus, once.
+149. **How many.** Level 6 with Kinesis first keeps four up: `wg_psion make localhost@LabEsper 6 WGPsionicKinesis`. Any other discipline
+     keeps two from level 4, and one before that. Something large is refused until level 4. Kinesis is always a size ahead.
+150. **Taking them.** Click one with an empty hand, or use Afloat with an empty hand for the last one up. Then let the Handler's character stand next
+     to you and click one. They have it, and you are told.
+151. **Dropping them.** Get knocked down, cuffed or carried, or Sink. All of it lands at your feet.
+152. **The floating hands.** Esper window, settings, "Let What I Hold Float off My Hands". Look at both hands from all four sides.
+153. **Surge.** Kinesis at level 4 or more. Stand in a corridor with people, tools and a crate ahead and point down it. Three tiles wide, eight
+     long, three Focus. People fall and fly, further when they are close to you. A wall at the end hurts a little.
+154. **What holds.** Somebody in a seat, somebody in magboots, anything bolted down, and everyone behind a wall or a shut door.
+155. **Ebb.** Beside Surge on the wheel. The same wave comes from the far end and leaves them at your feet.
+156. **Numbers to judge.** Length, width, Focus, how far it flings and how hard a wall is are all in `kinesis.yml`, under Surge.
+
 ## Later
 
 - **The Astral suit.** Spark, Luminary and Radiant each have a wetsuit (Sounding, Current, Esper Mantle). Astral has none, so its photograph wears the
@@ -589,6 +605,8 @@ At level 6 there is nothing left to be tried for. `wg_psion make <you> 3` and th
   (`floors.py`), 2026-12-23. CC-BY-SA-3.0.
 - The awakening is Claude's (Anthropic) after Kiki's brief and rulings, 2026-12-23. Its two sounds are made by
   `Tools/_WG/Psionics/gen_awakening_sounds.py`. CC0-1.0.
+- The mote, Surge and Ebb, their streaks, icons and sounds are Claude's (Anthropic), 2026-12-29, made by `Tools/_WG/Psionics/Afloat` and
+  `Tools/_WG/Psionics/Waves`. CC-BY-SA-3.0.
 - The Kinesis effects and their sounds are Dot's (Astra, OpenAI Codex), 2026-12-23. CC-BY-SA-3.0.
 - Claude (Anthropic) for Kiki, in Astra's palette: reservoir, heat cell, relay pad, calibration coil, cradle, scan
   record, the chamber's interference pulse, straps and canopy, the patient monitor, the chair's paired motes, and the resonance, exchange, pair and esper

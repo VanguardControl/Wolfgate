@@ -89,6 +89,7 @@ public static class WGAwakeningSky
             Star("WGPsionicCrush", 4, 0.02f, -0.95f),
             Star("WGPsionicWrest", 3, 0.52f, -0.68f),
             Star("WGPsionicLift", 3, 0.9f, -0.12f),
+            Star("WGPsionicSurge", 3, 0.74f, 0.5f),
             new WGAwakeningStar("WGPsionicPhantomHand", 1, Palm),
         },
         new[]

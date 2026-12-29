@@ -35,6 +35,21 @@ wg-psionics-power-throw-desc = Pick a landing spot for whoever you're lifting.
 ent-WGActionPsionicThrow = Throw
     .desc = Pick a landing spot for whoever you're lifting.
 
+# DRAFT (Claude, 29 December). Yours to change.
+wg-psionics-power-surge = Surge
+wg-psionics-power-surge-desc = A wave three tiles wide, straight down the way you point, for eight tiles. People and loose things are knocked down and flung back. Friends too. Seats, bolts and magboots hold. Three Focus.
+ent-WGActionPsionicSurge = Surge
+    .desc = A wave three tiles wide, straight down the way you point, for eight tiles. People and loose things are knocked down and flung back. Friends too. Seats, bolts and magboots hold. Three Focus.
+ent-WGPsionicSurgeWave = surge
+    .desc = The corridor clears its throat.
+
+wg-psionics-power-ebb = Ebb
+wg-psionics-power-ebb-desc = The same wave, coming home. It brings people and loose things to your feet from eight tiles out. Three Focus.
+ent-WGActionPsionicEbb = Ebb
+    .desc = The same wave, coming home. It brings people and loose things to your feet from eight tiles out. Three Focus.
+ent-WGPsionicEbbWave = ebb
+    .desc = Everything leans one way.
+
 wg-psionics-power-crush = Crush
 wg-psionics-power-crush-desc = Pin someone down for up to eight seconds. It gets heavier by the second. Move or take a hit and it lets up.
 ent-WGActionPsionicCrush = Crush
@@ -52,6 +67,11 @@ wg-psionics-kinesis-pulled = Something drags you off your feet.
 wg-psionics-kinesis-wrested = Your weapon slips from your hand!
 wg-psionics-kinesis-lifted = Your feet leave the floor. You can't move.
 wg-psionics-kinesis-crushed = Something's weighing you down. Heavier.. and heavier..
+
+wg-psionics-surge-no-way = There's nowhere for it to go.
+wg-psionics-surge-hit = It hits you like a door!
+wg-psionics-ebb-hit = Something drags you off your feet!
+wg-psionics-surge-held = It breaks over you. You hold on.
 
 # Phantom Hand
 wg-psionics-phantom-nothing = Nothing's missing.

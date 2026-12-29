@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Drawn for Wolfgate by Claude (Anthropic), 2026. No stock pixels.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "mote-c1"
+    },
+    {
+      "name": "mote-core"
+    },
+    {
+      "name": "hand-right-c1",
+      "directions": 4
+    },
+    {
+      "name": "hand-right-core",
+      "directions": 4
+    },
+    {
+      "name": "hand-left-c1",
+      "directions": 4
+    },
+    {
+      "name": "hand-left-core",
+      "directions": 4
+    }
+  ]
+}

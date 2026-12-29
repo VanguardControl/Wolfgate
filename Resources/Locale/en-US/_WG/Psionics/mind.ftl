@@ -283,6 +283,10 @@ wg-mind-power-WGPsionicNotYet = It breaks when I say it does.
 wg-mind-power-WGPsionicHold = One moment, kept.
 wg-mind-power-WGPsionicStop = Every clock in the room looks up.
 wg-mind-power-WGPsionicReturn = It can all go back where it came from.
+# DRAFTS (Claude, 29 December). Surge's is the same line as in awakening.ftl.
+wg-mind-power-WGPsionicAfloat = Two hands were never going to be enough.
+wg-mind-power-WGPsionicSurge = The whole room, asked to step back.
+wg-mind-power-WGPsionicEbb = And everything comes home.
 # DRAFTS (Claude, 25 December). The same lines as in awakening.ftl.
 wg-mind-power-WGPsionicRouse = Not dead. Only waiting to be asked.
 wg-mind-power-WGPsionicPhantomHand = The body never quite believed it was gone.
@@ -333,6 +337,9 @@ wg-mind-hue-blue = Blue.
 wg-mind-hue-ash = Ash.
 wg-mind-habit-quick = Grip takes loose things right under the pointer
 wg-mind-habit-context = The wheel shows only what fits the thing I point at
+wg-mind-habit-hands = Let what I hold float off my hands
+    .menu = Let What I Hold Float off My Hands
+wg-mind-habit-hands-tip = A look and nothing more. Everybody sees it.
 wg-mind-habit-tell = Show other Espers' powers at the edge of my sight
     .menu = Show Other Espers' Powers at the Edge of My Sight
 wg-mind-habit-bleed = See my own burn run across my sight
