@@ -1839,6 +1839,39 @@ public sealed class WGVerbMenuTest : InteractionTest
         }
     }
 
+    /// <summary>A menu that opened short at the bottom of the screen moves up for its late rows.</summary>
+    [Test]
+    public async Task LateRowsShowAtTheBottomOfTheScreen()
+    {
+        var target = await SpawnTarget(Block);
+        await Client.WaitPost(() =>
+        {
+            UiMan.SetHovered(null);
+            Verbs.OpenVerbMenu(target);
+            var menu = Verbs.OpenMenu!;
+            PopupContainer.SetPopupOrigin(menu, new Vector2(50, menu.Parent!.Height));
+        });
+        await RunTicks(10); // it is laid out and settled
+        try
+        {
+            const int count = 8;
+            await Client.WaitPost(() => Verbs.AddServerVerbs(
+                Enumerable.Range(0, count).Select(i => (Verb) new InteractionVerb { Text = $"late interaction {i}" }).ToList(), Verbs.OpenMenu!));
+            await RunTicks(10);
+            await Client.WaitAssertion(() =>
+            {
+                var menu = Verbs.OpenMenu!;
+                var rows = count * (ContextMenuElement.ElementHeight + 2 * ContextMenuElement.ElementMargin);
+                Assert.That(menu.ListArea.Height, Is.GreaterThanOrEqualTo(rows - 1), "The late rows are out of sight.");
+                Assert.That(menu.Position.Y + menu.Height, Is.LessThanOrEqualTo(menu.Parent!.Height + 1), "The menu hangs off the screen.");
+            });
+        }
+        finally
+        {
+            await Client.WaitPost(() => Context.Close());
+        }
+    }
+
     /// <summary>Tab focuses the search, typing finds, Enter runs what was found, and Escape clears before it closes.</summary>
     [Test]
     public async Task SearchAndKeys()

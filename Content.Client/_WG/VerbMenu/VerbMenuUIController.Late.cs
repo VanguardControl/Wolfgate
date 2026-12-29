@@ -103,6 +103,7 @@ public sealed partial class VerbMenuUIController
             _context.WgClear(popup.MenuBody);
             WgFillMenu(popup, keepRoom: false);
             WgLearnRoom(WgCollect(late, Array.Empty<VerbCategory>()));
+            popup.WgFindPlace();
         }
         else
         {
@@ -163,6 +164,9 @@ public sealed partial class VerbMenuUIController
     {
         var after = menu.RowOffsets();
         var up = menu.HoldRow(held, before, after);
+        if (held == null)
+            menu.WgFindPlace();
+
         foreach (var (row, was) in before)
         {
             if (row is ContextMenuElement element && after.TryGetValue(row, out var now) && MathF.Abs(now - was - up) > 0.5f)
