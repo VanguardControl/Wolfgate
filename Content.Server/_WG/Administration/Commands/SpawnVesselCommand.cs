@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.Server._WG.Administration.Systems;
+using Content.Server._WG.Drydock;
 using Content.Server.Administration;
 using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._NF.Shipyard.Prototypes;
@@ -23,6 +24,7 @@ public sealed partial class SpawnVesselCommand : LocalizedEntityCommands
     [Dependency] private IPlayerManager _players = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private AdminVesselSpawnSystem _vesselSpawn = default!;
+    [Dependency] private WGDrydockSystem _drydock = default!;
 
     private const string NoOwner = "-";
     private const string PresetPrefix = "preset:";
@@ -99,8 +101,14 @@ public sealed partial class SpawnVesselCommand : LocalizedEntityCommands
         // No card to hold the deed (a ghost, say) still registers the ship to the player's account.
         var hasCard = _vesselSpawn.TryGetDeedCard(owner, out var idCard, out var noCardKey);
         if (!_vesselSpawn.TryAssignOwner(grid, vessel, idCard, owner))
+        {
             shell.WriteError(Loc.GetString("cmd-spawnvessel-owner-failed", ("name", owner.Name)));
-        else if (hasCard)
+            return;
+        }
+
+        // Staff gave it to them as their own, so no cap on captured ships applies.
+        _drydock.MarkBought(grid);
+        if (hasCard)
             shell.WriteLine(Loc.GetString("cmd-spawnvessel-owner-assigned", ("name", owner.Name)));
         else
             shell.WriteLine(Loc.GetString("cmd-spawnvessel-owner-registered", ("name", owner.Name),
