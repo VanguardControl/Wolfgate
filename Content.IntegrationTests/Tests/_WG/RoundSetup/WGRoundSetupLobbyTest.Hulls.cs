@@ -1,3 +1,4 @@
+using System.Linq;
 using Content.Server._WG.RoundSetup;
 using Content.Server.GameTicking;
 using Content.Shared._WG.RoundSetup;
@@ -26,11 +27,13 @@ public sealed partial class WGRoundSetupLobbyTest
         {
             ticker.StartRound(force: true);
             Assert.That(ships.HullsReady, Is.EqualTo(1), "The hull didn't outlast the round start.");
+            var built = ships.ReadyHulls.Single();
             Assert.That(ships.TryPrepare(19400, "Guppy", out _, out var reason), Is.True, reason);
             Assert.That(ships.HullsReady, Is.Zero, "The launch loaded the hull again.");
             Assert.That(ships.TryGetSpawn(19400, out var spawn), Is.True);
 
             var hull = entMan.GetComponent<TransformComponent>(spawn.EntityId);
+            Assert.That(hull.GridUid, Is.EqualTo(built), "The launch didn't use the hull built ahead.");
             Assert.That(hull.MapID, Is.EqualTo(ticker.DefaultMap));
             var children = hull.ChildEnumerator;
             while (children.MoveNext(out var child))

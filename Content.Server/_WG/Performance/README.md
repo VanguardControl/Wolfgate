@@ -992,7 +992,7 @@ Well bodies far from players rest as well (see the Dormancy README).
   - was lightQuery
   - cheap tests first, and no occlusion ray to a light whose radius can't reach
   - it was sent to everyone near each second, changed or not
-  - the slowdown depends on nothing else that changes
+  - High and Extreme slow by the base speeds, which can change with no word of it
 - [`Content.Server/Administration/Logs/AdminLogManager.Cache.cs`](../../Administration/Logs/AdminLogManager.Cache.cs)
   - forget dropped rounds that left the cache queue
   - a round past the cache cap is searched in the database
@@ -1328,6 +1328,7 @@ Well bodies far from players rest as well (see the Dormancy README).
 - [`Content.Server/Tools/ToolSystem.cs`](../../Tools/ToolSystem.cs)
   - the time and ticks since the welders were last walked
   - every third tick, with the time since the last, as nearly every welder is off
+  - only what leaves the timer below, or the rest is charged again next time
 - [`Content.Server/VendingMachines/VendingMachineSystem.cs`](../../VendingMachines/VendingMachineSystem.cs)
   - time since the last walk, see Update
   - every third tick, with the time since the last

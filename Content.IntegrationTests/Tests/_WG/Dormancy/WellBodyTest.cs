@@ -4,6 +4,7 @@ using Content.IntegrationTests.Tests._WG.Wolfmed.Scenarios;
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.Body.Systems;
 using Content.Server._WG.Dormancy;
+using Content.Shared.Atmos;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Damage;
 using Content.Shared.FixedPoint;
@@ -47,6 +48,38 @@ public sealed class WellBodyTest
         await server.WaitPost(() =>
             server.System<AtmosphereSystem>().SetMapAtmosphere(map.MapUid, false, WolfmedScenario.Nitrogen()));
         Assert.That(await BecomesAsync(server, body, false), "A body went on resting in air it can't breathe.");
+
+        // Past the next look, where the air is the same as at the last, and past the rest that would follow it.
+        Assert.That(await BecomesAsync(server, body, true, 300), Is.False, "A body rested again in air it can't breathe.");
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task HarmfulAirThatHardlyDiffersWakesABody()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await WolfmedGameTest.CreateTestMap(pair);
+        var body = EntityUid.Invalid;
+        await server.WaitPost(() =>
+        {
+            server.CfgMan.SetCVar(WolfmedCVars.WellBodyRestSeconds, 1f);
+            body = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
+            new WolfmedScenario(entMan).KeepGrid(map.Grid);
+        });
+
+        Assert.That(await BecomesAsync(server, body, true), "A well body in good air never rested.");
+
+        // Less of it than the air may drift by, so only the breath itself tells.
+        await server.WaitPost(() =>
+        {
+            var air = WolfmedScenario.Air();
+            air.AdjustMoles(Gas.Tritium, 1.5f);
+            server.System<AtmosphereSystem>().SetMapAtmosphere(map.MapUid, false, air);
+        });
+        Assert.That(await BecomesAsync(server, body, false), "A body went on resting in harmful air.");
 
         await pair.CleanReturnAsync();
     }
@@ -116,9 +149,10 @@ public sealed class WellBodyTest
     }
 
     /// <summary>Waits for a body to rest or to wake; false if it never did.</summary>
-    private static async Task<bool> BecomesAsync(RobustIntegrationTest.ServerIntegrationInstance server, EntityUid body, bool rests)
+    private static async Task<bool> BecomesAsync(RobustIntegrationTest.ServerIntegrationInstance server, EntityUid body, bool rests,
+        int ticks = WatchTicks)
     {
-        for (var tick = 0; tick < WatchTicks; tick += 5)
+        for (var tick = 0; tick < ticks; tick += 5)
         {
             var now = !rests;
             await server.WaitPost(() => now = server.System<WGDormancySystem>().BodySleeps(body));

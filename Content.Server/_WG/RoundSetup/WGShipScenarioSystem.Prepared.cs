@@ -48,21 +48,37 @@ public sealed partial class WGShipScenarioSystem
         public readonly Task<MappingDataNode?> Reading = reading;
         public readonly TimeSpan Since = since;
 
+        /// <summary>When a leader last picked the ship.</summary>
+        public TimeSpan PickedAt = since;
+
         /// <summary>The build, once the choice has stood for long enough.</summary>
         public WGGridLoad? Load;
     }
 
     /// <summary>Hulls built ahead and not launched yet, for tests.</summary>
-    internal int HullsReady => _prepared.Values.Count(hull => hull.Load?.State == WGGridLoadState.Done);
+    internal int HullsReady => ReadyHulls.Count();
 
-    /// <summary>Starts parsing a vessel's hull file for the launch to come.</summary>
+    /// <summary>The grids of those hulls, for tests.</summary>
+    internal IEnumerable<EntityUid> ReadyHulls => _prepared.Values
+        .Where(hull => hull.Load?.State == WGGridLoadState.Done)
+        .Select(hull => hull.Load!.Grid!.Value);
+
+    /// <summary>A leader picked a ship: its hull file is parsed for the launch to come, and the wait to build it starts over.</summary>
     public void PrepareHull(string? vesselId)
     {
-        if (vesselId == null || !_prototypes.TryIndex<VesselPrototype>(vesselId, out var vessel)
-            || _prepared.ContainsKey(vessel.ShuttlePath) || _prepared.Count >= MaxPrepared)
+        if (vesselId == null || !_prototypes.TryIndex<VesselPrototype>(vesselId, out var vessel))
             return;
 
-        _prepared[vessel.ShuttlePath] = new PreparedHull(WGGridFileReader.ReadAsync(_resources, vessel.ShuttlePath), _timing.CurTime);
+        if (_prepared.TryGetValue(vessel.ShuttlePath, out var hull))
+            hull.PickedAt = _timing.CurTime;
+        else
+            ReadHull(vessel.ShuttlePath);
+    }
+
+    private void ReadHull(ResPath path)
+    {
+        if (!_prepared.ContainsKey(path) && _prepared.Count < MaxPrepared)
+            _prepared[path] = new PreparedHull(WGGridFileReader.ReadAsync(_resources, path), _timing.CurTime);
     }
 
     /// <summary>
@@ -76,7 +92,7 @@ public sealed partial class WGShipScenarioSystem
         {
             // Also a ship that came with a saved setup or a company licence, or that another crew just launched.
             if (_prototypes.TryIndex<VesselPrototype>(id, out var vessel) && paths.Add(vessel.ShuttlePath) && !_givenUp.Contains(vessel.ShuttlePath))
-                PrepareHull(id);
+                ReadHull(vessel.ShuttlePath);
         }
 
         _givenUp.IntersectWith(paths);
@@ -91,7 +107,7 @@ public sealed partial class WGShipScenarioSystem
                 if (paths.Contains(path))
                     _givenUp.Add(path);
             }
-            else if (build && hull.Load == null && age >= BuildAfter)
+            else if (build && hull.Load == null && _timing.CurTime - hull.PickedAt >= BuildAfter)
             {
                 hull.Load = _gridLoads.Begin(path.ToString(), hull.Reading);
             }

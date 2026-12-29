@@ -44,8 +44,9 @@ public sealed partial class PathfindingSystem
 
         // Due next tick. One left in the past would be put off by the whole cooldown at the next change to the grid.
         comp.NextUpdate = _timing.CurTime + _timing.TickPeriod;
-        // Paths on it wait until it is built; planets see to their own.
-        if (!WgOnPlanet(grid))
+        // Paths on it wait until it is built; planets that build lazily see to their own.
+        WgBindCVars();
+        if (!_wgLazy || !WgOnPlanet(grid))
             _wgSliced.TryAdd(grid, _timing.CurTime + WgSliceWait);
         return true;
     }

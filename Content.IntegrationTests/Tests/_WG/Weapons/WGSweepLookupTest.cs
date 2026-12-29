@@ -3,6 +3,7 @@ using System.Linq;
 using System.Numerics;
 using Content.Server._WG.Weapons.Projectiles;
 using Content.Server.Projectiles;
+using Content.Server.Weapons.Ranged.Systems;
 using Content.Shared.Projectiles;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -138,6 +139,15 @@ public sealed class WGSweepLookupTest
             sweep.SweepProjectiles(Tick);
             Assert.That(projectile.RaycastResetVelocity, Is.Null);
             Assert.That(entities.HasComponent<WGSweepHoldComponent>(arrow), Is.False);
+
+            // Shot from a weapon, an arrow is a round like any other.
+            var bow = entities.Spawn(null, new MapCoordinates(new Vector2(9f, 3f), map.MapId));
+            var shot = entities.Spawn("ArrowRegular", new MapCoordinates(new Vector2(9f, 3f), map.MapId));
+            entities.System<GunSystem>().ShootProjectile(shot, Vector2.UnitY, Vector2.Zero, bow);
+            Assert.That(entities.GetComponent<ProjectileComponent>(shot).Weapon, Is.EqualTo(bow), "Test setup: not shot.");
+            sweep.SweepProjectiles(Tick);
+            Assert.That(sweep.WgLastSwept, Is.EqualTo(before + 1), "A shot arrow wasn't swept.");
+            entities.DeleteEntity(shot);
 
             Fire(entities, map, new Vector2(6f, 6f));
             sweep.SweepProjectiles(Tick);

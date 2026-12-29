@@ -1015,7 +1015,6 @@ public sealed partial class WGEncounterSystem : EntitySystem
     {
         _running.Clear();
         _untended.Clear();
-        FindPlayers();
         var query = EntityQueryEnumerator<WGEncounterComponent>();
         while (query.MoveNext(out var uid, out var encounter))
         {
@@ -1029,6 +1028,8 @@ public sealed partial class WGEncounterSystem : EntitySystem
     private void TendSome()
     {
         _pollWatch.Restart();
+        // Read again each tick: one who has just boarded a hull must not have it swept from under them.
+        FindPlayers();
         while (_untended.TryDequeue(out var encounter))
         {
             if (TerminatingOrDeleted(encounter))
@@ -1076,6 +1077,14 @@ public sealed partial class WGEncounterSystem : EntitySystem
     {
         if (_running.Count == 0)
             return;
+
+        FindPlayers();
+        // An attack may have been flown since its encounter was tended: it turns on the next enemy before it is judged.
+        foreach (var (uid, encounter) in _running)
+        {
+            if (!TerminatingOrDeleted(uid))
+                Retarget((uid, encounter));
+        }
 
         var crews = _objectives.Snapshot();
         IndexCrew();

@@ -1,5 +1,7 @@
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.Body.Components;
+using Content.Server.Body.Systems;
+using Content.Shared._Shitmed.Body.Components;
 using Content.Shared.Atmos;
 using Content.Shared.Body.Components;
 using Content.Shared.Chemistry.Components;
@@ -21,7 +23,9 @@ public sealed partial class WGDormancySystem
 {
     [Dependency] private AtmosphereSystem _atmos = default!;
     [Dependency] private SharedSolutionContainerSystem _solutions = default!;
+    [Dependency] private RespiratorSystem _respirator = default!;
     [Dependency] private EntityQuery<ActiveNPCComponent> _activeNpcQuery = default!;
+    [Dependency] private EntityQuery<BreathingImmunityComponent> _noBreathQuery = default!;
     [Dependency] private EntityQuery<BloodstreamComponent> _bloodQuery = default!;
     [Dependency] private EntityQuery<DamageableComponent> _damageQuery = default!;
     [Dependency] private EntityQuery<InternalsComponent> _internalsQuery = default!;
@@ -57,6 +61,7 @@ public sealed partial class WGDormancySystem
         public TimeSpan Since;
         public TimeSpan NextLook;
         public TimeSpan Seen;
+        public bool Passed;
         public Entity<SolutionComponent>? Chemicals;
         public float Temperature;
         public readonly float[] Air = new float[Atmospherics.TotalNumberOfGases];
@@ -88,11 +93,14 @@ public sealed partial class WGDormancySystem
         if (now >= body.NextLook)
         {
             body.NextLook = now + LookEvery;
-            if (!LooksWell(uid, xform, body))
-            {
-                body.Since = now;
-                return false;
-            }
+            body.Passed = LooksWell(uid, xform, body);
+        }
+
+        // A failed look stands until a later one passes, however short the rest.
+        if (!body.Passed)
+        {
+            body.Since = now;
+            return false;
         }
 
         return now - body.Since >= _wellBodyRest;
@@ -139,7 +147,8 @@ public sealed partial class WGDormancySystem
             || air.Temperature is < LeastTemperature or > MostTemperature)
             return false;
 
-        return SameAir(air, body);
+        // A resting body takes no breath, so one breath of this air has to be good for it.
+        return SameAir(air, body) && (_noBreathQuery.HasComp(uid) || _respirator.WgIsGoodBreath((uid, null), air));
     }
 
     /// <summary>Whether the air is as it was when the rest began. If not, the rest begins again from this air.</summary>

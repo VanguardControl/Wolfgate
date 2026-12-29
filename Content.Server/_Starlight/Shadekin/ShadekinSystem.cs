@@ -338,7 +338,8 @@ public sealed partial class ShadekinSystem : EntitySystem
 
             ToggleNightVision(uid, component.CurrentState);
             SetPassiveBuff(uid, component.CurrentState);
-            if (component.CurrentState != wgWas) // WOLFGATE(Performance): the slowdown depends on nothing else that changes
+            // WOLFGATE(Performance): High and Extreme slow by the base speeds, which can change with no word of it
+            if (component.CurrentState != wgWas || component.CurrentState is ShadekinState.High or ShadekinState.Extreme)
                 _speed.RefreshMovementSpeedModifiers(uid);
 
             if (component.CurrentState == ShadekinState.Extreme)
