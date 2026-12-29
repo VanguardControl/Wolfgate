@@ -86,7 +86,7 @@ internal static class NumobTestKit
     /// <summary>Spawns a mob running numob: asleep, or awake with its planning off so only the test moves it.</summary>
     public static EntityUid Mob(IEntityManager entMan, string proto, EntityCoordinates at, bool awake = false)
     {
-        var mob = entMan.SpawnEntity(proto, at);
+        var mob = entMan.SpawnAttachedTo(proto, at);
         var ai = entMan.EnsureComponent<NumobComponent>(mob);
         Assert.That(ai.Live, Is.True, $"{proto} did not run numob");
         var npc = entMan.System<NPCSystem>();
@@ -100,6 +100,20 @@ internal static class NumobTestKit
         }
 
         return mob;
+    }
+
+    /// <summary>
+    /// Has the mob notice any hostile in its sight range at its first look, for a test of what it does then. One that
+    /// idles turns and strolls at random, and can walk out of range before it has noticed anybody.
+    /// </summary>
+    public static void SpotAtOnce(IEntityManager entMan, EntityUid mob)
+    {
+        if (!entMan.TryGetComponent<MobSensesComponent>(mob, out var senses))
+            return;
+
+        senses.VisionAngle = 360f;
+        senses.NoticeNear = 0f;
+        senses.NoticeFar = 0f;
     }
 
     /// <summary>Gives the mob a hostile it is in contact with and stops its own sense passes and replans.</summary>

@@ -28,8 +28,8 @@ public record struct WGCrewAuthorizeEvent(EntityUid Crew, EntityUid Other)
 }
 
 /// <summary>
-/// Raised on an NPC medic's home grid before it takes a patient: a system that commands the ship sets
-/// <see cref="Refused"/> for someone its crew should not treat. For a clone the body may be gone: <see cref="PatientUser"/>
+/// Raised on an NPC medic's home grid before it takes a patient: a system that commands the ship decides
+/// <see cref="Refused"/>, which starts out true for the medic's enemies. For a clone the body may be gone: <see cref="PatientUser"/>
 /// says whose it was.
 /// </summary>
 [ByRefEvent]
@@ -108,9 +108,12 @@ public readonly record struct WGCrewAlertClearedEvent(EntityUid Grid, string Gro
 [ByRefEvent]
 public readonly record struct WGShipCollisionEvent(EntityUid Grid, EntityUid Other, float Speed, float OtherSpeed, float ClosingSpeed);
 
-/// <summary>Broadcast when a ship weapon from another grid damages an anchored hull entity, or another grid rams it.</summary>
+/// <summary>
+/// Broadcast when a ship weapon from another grid damages an anchored hull entity, or another grid rams it.
+/// <see cref="Damage"/> is the weapon's damage, or 0 where the hit has none to give.
+/// </summary>
 [ByRefEvent]
-public readonly record struct WGCrewHullHitEvent(EntityUid Grid, EntityUid AttackerGrid);
+public readonly record struct WGCrewHullHitEvent(EntityUid Grid, EntityUid AttackerGrid, float Damage = 0f);
 
 /// <summary>Broadcast when someone aboard an NPC ship damages, cuts into or unbolts a part of it, and its crew turns on them.</summary>
 [ByRefEvent]

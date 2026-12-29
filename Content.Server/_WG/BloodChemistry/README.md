@@ -23,8 +23,10 @@ harms them. A Moyo still takes nothing but deep-blue.
 
 **Transfusion.** `WGBloodChemistrySystem.Transfuse` (`WGBloodChemistrySystem.Transfusion.cs`) takes what a needle puts
 straight into the blood out of a solution, up to what fits, and leaves the rest for the chemical stream. The drip's
-`InjectSolution` and the syringe (`InjectorSystem.TryInject`, one marked hook) call it; the hypospray and the pod's
-beakers don't. It skips a hemophage (who takes globin and blood as blood meals), a Moyo, a body with no chemistry and one packs don't treat. `WGUniversalGlobin`
+`InjectSolution` and the syringe (`InjectorSystem.TryInject`) call it. A hypospray also transfuses the globin in
+each successful dose through `WGHyposprayInjectedEvent`, even in a dead patient. Donor blood in a hypospray
+and the pod's beakers follow their usual rules. Transfusion skips a hemophage (who takes globin and blood as
+blood meals), a Moyo, a body with no chemistry and one packs don't treat. `WGUniversalGlobin`
 becomes the body's own blood a unit for a unit, and in the chemical stream converts the same way as it metabolises
 (Medicine, `ModifyBloodLevel` equal to its rate). Matched donor blood, the chemistry's `reagent` or `otherReagents`,
 goes in as volume and heals `DonorBloodlossHealPerUnit` (0.3) Bloodloss a unit through `WolfmedDamageableSystem`, as
@@ -39,7 +41,8 @@ AfterInteract, and the plasma reserve takes a pack used on a suit on InteractUsi
 `WGRestoresBlood` condition, which passes when the reagent being metabolised is in the body's chemistry's `restoration`
 list. With `restores: false` it passes for every other body, which is how copper, sulfur, ammonia, liquid nitrogen and
 Amoxla spare the bodies they restore and still hurt the rest. Iron and copper were gated by organ type before; a Human
-who picks Haemocyanin is restored by copper, not iron. The standard amount is 0.4 a tick. Ammonoglobin (Vox, Resomi
+who picks Haemocyanin is restored by copper, not iron. Each is `worksOnTheDead`, as saline
+and universal globin are, so a corpse can be refilled before the shock. The standard amount is 0.4 a tick. Ammonoglobin (Vox, Resomi
 and Avali, whose `AvaliBlood` shares the chemistry) takes Amoxla at 3 and ammonia at 0.2.
 
 **Natural routes.** `BloodstreamSystem.Update` calls `WGBloodChemistrySystem.NaturalRegen` from its regeneration step,
@@ -56,9 +59,9 @@ regeneration step, so it gets no route.
 `WGBloodChemistryRules` gives a species' native chemistry and what it is offered: pickable chemistries that don't
 blacklist it, and nothing at all when its native one is locked (slime people, Diona, Gingerbread, and Moyo, whose
 deep-blue the Moyo module owns). Validation also
-drops the pick for a Synthetic character and for one with a `nativeBloodOnly` trait (Hemophagia, whose tumor needs
-ordinary `Blood`). The creator hides the dropdown for a Synthetic character; an organic one with nothing to pick still
-sees their species' blood, with the dropdown disabled and a line naming the trait or species that fixes it. On profile load the system changes the mob's blood reagent with `BloodstreamSystem.ChangeBloodReagent`
+drops the pick for a Synthetic character and for one with an organ that sets `nativeBlood` (the hemophage tumor, which
+needs ordinary `Blood`). The creator hides the dropdown for a Synthetic character; an organic one with nothing to pick still
+sees their species' blood, with the dropdown disabled and a line naming the organ or species that fixes it. On profile load the system changes the mob's blood reagent with `BloodstreamSystem.ChangeBloodReagent`
 and records the pick and the native reagent in `WGBloodChemistryComponent`; it runs before `WGBloodColourSystem`, which
 records the reagent its colour was set for. A null pick on a mob without the component changes nothing, so the default
 profile every humanoid loads as it spawns is a no-op.
@@ -126,7 +129,6 @@ these names; the blood reagents keep their own.
 ### Shared
 
 - [`Content.Shared/_WG/BloodChemistry/HumanoidCharacterProfile.BloodChemistry.cs`](../../../Content.Shared/_WG/BloodChemistry/HumanoidCharacterProfile.BloodChemistry.cs)
-- [`Content.Shared/_WG/BloodChemistry/TraitPrototype.BloodChemistry.cs`](../../../Content.Shared/_WG/BloodChemistry/TraitPrototype.BloodChemistry.cs)
 - [`Content.Shared/_WG/BloodChemistry/WGBloodChemistryPrototype.cs`](../../../Content.Shared/_WG/BloodChemistry/WGBloodChemistryPrototype.cs)
 - [`Content.Shared/_WG/BloodChemistry/WGBloodChemistryRules.cs`](../../../Content.Shared/_WG/BloodChemistry/WGBloodChemistryRules.cs)
 - [`Content.Shared/_WG/BloodChemistry/WGBloodChemistryText.cs`](../../../Content.Shared/_WG/BloodChemistry/WGBloodChemistryText.cs)
@@ -179,7 +181,7 @@ these names; the blood reagents keep their own.
 
 ### Guidebook
 
-- [`Resources/ServerInfo/_WG/BloodChemistry/BloodChemistry.xml`](../../../Resources/ServerInfo/_WG/BloodChemistry/BloodChemistry.xml)
+- [`Resources/ServerInfo/_WG/BloodChemistry/BloodChemistry.md`](../../../Resources/ServerInfo/_WG/BloodChemistry/BloodChemistry.md)
 
 ## Non-modular edits
 
@@ -204,7 +206,7 @@ these names; the blood reagents keep their own.
 - [`Content.Server/Database/ServerDbBase.cs`](../../Database/ServerDbBase.cs)
 - [`Content.Server/Medical/HealthAnalyzerSystem.cs`](../../Medical/HealthAnalyzerSystem.cs): the body's blood chemistry
 - [`Content.Shared/MedicalScanner/HealthAnalyzerScannedUserMessage.cs`](../../../Content.Shared/MedicalScanner/HealthAnalyzerScannedUserMessage.cs): the body's blood chemistry, null when its blood has none
-- [`Content.Shared/Preferences/HumanoidCharacterProfile.cs`](../../../Content.Shared/Preferences/HumanoidCharacterProfile.cs): after the biotype and traits, which can rule a pick out
+- [`Content.Shared/Preferences/HumanoidCharacterProfile.cs`](../../../Content.Shared/Preferences/HumanoidCharacterProfile.cs): after the biotype and organs, which can rule a pick out
 - [`Resources/Prototypes/_Mono/Entities/Structures/Machines/CrocusVendors/crocus_vendors.yml`](../../../Resources/Prototypes/_Mono/Entities/Structures/Machines/CrocusVendors/crocus_vendors.yml): the pack's new name
 - [`Resources/Prototypes/Catalog/ReagentDispensers/chemical.yml`](../../../Resources/Prototypes/Catalog/ReagentDispensers/chemical.yml): the three restoration elements the base chemicals can't make
 - [`Resources/Prototypes/Entities/Objects/Specific/Medical/healing.yml`](../../../Resources/Prototypes/Entities/Objects/Specific/Medical/healing.yml)
@@ -213,10 +215,12 @@ these names; the blood reagents keep their own.
   - one pack pours into an open container as universal globin
 - [`Resources/Prototypes/Guidebook/medical.yml`](../../../Resources/Prototypes/Guidebook/medical.yml): each blood, what restores it and how it regenerates
 - [`Resources/Prototypes/Reagents/botany.yml`](../../../Resources/Prototypes/Reagents/botany.yml)
+  - refills a corpse before the shock, as a pack does
   - restores the blood chemistries that name it; Food, which a diona's stomach takes up
   - ammonia doesn't burn the bodies it restores
   - ammonia restores Ammonoglobin at half rate, the slower alternative to Amoxla
 - [`Resources/Prototypes/Reagents/elements.yml`](../../../Resources/Prototypes/Reagents/elements.yml)
+  - refills a corpse before the shock, as a pack does
   - carbon restores the blood chemistries that name it
   - copper is harmless to the bodies it restores, not to arachnid organs
   - copper restores the blood chemistries that name it, not arachnid organs
@@ -230,10 +234,11 @@ these names; the blood reagents keep their own.
   - sulfur restores the blood chemistries that name it; in Poison so it isn't cleared faster
   - sodium restores the blood chemistries that name it
 - [`Resources/Prototypes/Reagents/gases.yml`](../../../Resources/Prototypes/Reagents/gases.yml)
+  - refills a corpse before the shock, as a pack does
   - oxygen in the bloodstream restores the blood chemistries that name it; lungs only take Gas
   - liquid nitrogen doesn't chill the bodies it restores
   - nitrogen restores the blood chemistries that name it; in Poison so it isn't cleared faster
+- [`Resources/Prototypes/Reagents/medicine.yml`](../../../Resources/Prototypes/Reagents/medicine.yml): refills a corpse before the shock, as a pack does
 - [`Resources/Prototypes/Stacks/medical_stacks.yml`](../../../Resources/Prototypes/Stacks/medical_stacks.yml): the universal globin pack, its name and its magenta icon
-- [`Resources/ServerInfo/Guidebook/Medical/MedicalDoctor.xml`](../../../Resources/ServerInfo/Guidebook/Medical/MedicalDoctor.xml): the blood pack is the universal globin pack
 
 <!-- WOLFGATE-GENERATED END -->

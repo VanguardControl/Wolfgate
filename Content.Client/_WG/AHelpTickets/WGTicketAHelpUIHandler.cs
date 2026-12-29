@@ -14,7 +14,7 @@ using Robust.Shared.Network;
 namespace Content.Client._WG.AHelpTickets;
 
 /// <summary>The staff side of ahelp when tickets are on: the ticket panel in a window or popped out, with one chat panel per player.</summary>
-public sealed class WGTicketAHelpUIHandler : IAHelpUIHandler
+public sealed partial class WGTicketAHelpUIHandler : IAHelpUIHandler
 {
     [Dependency] private IClyde _clyde = default!;
     [Dependency] private IUserInterfaceManager _ui = default!;
@@ -265,7 +265,8 @@ public sealed class WGTicketAHelpUIHandler : IAHelpUIHandler
         _window = new DefaultWindow
         {
             Title = Loc.GetString("wg-ahelp-tickets-title"),
-            MinSize = new Vector2(1050, 560),
+            // The three columns side by side need about 1070; narrower, the last one slides over the chat's.
+            MinSize = new Vector2(1120, 560),
             SetSize = new Vector2(1280, 680),
         };
         _window.Contents.AddChild(Control);

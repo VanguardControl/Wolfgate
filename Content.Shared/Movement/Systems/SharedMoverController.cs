@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
+using Content.Shared._WG.Intimacy; // WOLFGATE(Intimacy)
 using Content.Shared.ActionBlocker;
 using Content.Shared.CCVar;
 using Content.Shared.Friction;
@@ -48,6 +49,8 @@ public abstract partial class SharedMoverController : VirtualController
     [Dependency] private   SharedContainerSystem _container = default!;
     [Dependency] private   SharedMapSystem _mapSystem = default!;
     [Dependency] private   SharedGravitySystem _gravity = default!;
+    [Dependency] private Content.Shared._WG.Liquids.WGLiquidSystem _wgLiquids = default!; // WOLFGATE(Liquids): climb out of recessed floors
+    [Dependency] private Content.Shared._WG.WolfChem.Narcotics.WGDrunkWalkSystem _wgDrunkWalk = default!; // WOLFGATE(WolfChem): the drunk stumble
     [Dependency] private   SharedTransformSystem _transform = default!;
     [Dependency] private   TagSystem _tags = default!;
     [Dependency] private   IEntityManager _entities = default!; // Delta V-NoShoesSilentFootstepsComponent
@@ -172,11 +175,15 @@ public abstract partial class SharedMoverController : VirtualController
                 dirtied = true;
             }
 
-            if (relayTargetMover.CanMove != mover.CanMove)
+            // WOLFGATE(HelmLink) START: a seat holds the body of someone plugged into a helm, not their view
+            // if (relayTargetMover.CanMove != mover.CanMove)
+            var wgCanMove = WgRelayCanMove(uid, mover, relay.RelayEntity);
+            if (relayTargetMover.CanMove != wgCanMove)
             {
-                relayTargetMover.CanMove = mover.CanMove;
+                relayTargetMover.CanMove = wgCanMove;
                 dirtied = true;
             }
+            // WOLFGATE END
 
             if (dirtied)
             {
@@ -290,6 +297,7 @@ public abstract partial class SharedMoverController : VirtualController
             var sprintSpeed = moveSpeedComponent?.CurrentSprintSpeed ?? MovementSpeedModifierComponent.DefaultBaseSprintSpeed;
 
             wishDir = AssertValidWish(mover, walkSpeed, sprintSpeed);
+            wishDir = _wgDrunkWalk.Stumble(uid, wishDir); // WOLFGATE(WolfChem): the drunk can't walk straight
 
             if (wishDir != Vector2.Zero)
             {
@@ -325,6 +333,12 @@ public abstract partial class SharedMoverController : VirtualController
 
         velocity += wgFrame; // WOLFGATE(GridMomentum)
 
+        // WOLFGATE(Liquids) START: hold the mover inside the pool until the rim climb completes
+        if (tileDef is { WGBasinDepth: > 0 } && velocity != Vector2.Zero &&
+            !_wgLiquids.CanLeavePool((uid, mover), xform, tileDef, velocity * frameTime, wishDir))
+            velocity = Vector2.Zero;
+        // WOLFGATE END
+
         SetWishDir((uid, mover), wishDir);
 
         /*
@@ -350,7 +364,7 @@ public abstract partial class SharedMoverController : VirtualController
         // Handle footsteps at the end
         if (wishDir != Vector2.Zero)
         {
-            if (!NoRotateQuery.HasComponent(uid))
+            if (!NoRotateQuery.HasComponent(uid) && !HasComp<WGEntrancedComponent>(uid)) // WOLFGATE(Intimacy): the entranced keep facing the hypnotist
             {
                 // TODO apparently this results in a duplicate move event because "This should have its event run during
                 // island solver"??. So maybe SetRotation needs an argument to avoid raising an event?
@@ -584,12 +598,20 @@ public abstract partial class SharedMoverController : VirtualController
             return sound != null;
         }
 
+        // WOLFGATE(Humanoid): a tail that stands in for the legs makes its own sound, shoes or not
+        if (_wgHumanoids.TryGetMarkingFootsteps(uid, out sound))
+            return true;
+
         if (_inventory.TryGetSlotEntity(uid, "shoes", out var shoes) &&
             FootstepModifierQuery.TryComp(shoes, out var modifier))
         {
             sound = modifier.FootstepSoundCollection;
             return sound != null;
         }
+
+        // WOLFGATE(WalkingSound): without shoes or a loud suit, the character's picked walking sound is heard on any floor
+        if (shoes == null && !WearsLoudSuit(uid) && _wgWalkingSounds.TryGetWalkingSound(uid, out sound))
+            return true;
 
         return TryGetFootstepSound(uid, xform, shoes != null, out sound, tileDef: tileDef);
     }

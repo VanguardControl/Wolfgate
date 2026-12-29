@@ -2,6 +2,7 @@ using System.Linq;
 using Content.Server._WG.Companies;
 using Content.Server._WG.Shipyard;
 using Content.Server.Shuttles.Components;
+using Content.Shared._CorvaxNext.Silicons.Borgs.Components;
 using Content.Shared._Mono.Company;
 using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._WG.RoundSetup;
@@ -23,7 +24,7 @@ public sealed partial class WGRoundSetupSystem
     private IReadOnlyCollection<EntityUid> CrewGrids(Lobby lobby) => _ships.HasAssignedShip(lobby.Id) || WGRoundSetupPolicy.IsShip(lobby.Scenario) ||
         WGRoundSetupPolicy.IsFormed(lobby.Scenario)
         ? _ships.GetActiveGrids(lobby.Id)
-        : lobby.Scenario == WGRoundScenario.Doomed ? _doomed.GetGrids(lobby.Id) : _crash.GetGrids(lobby.Id);
+        : _crash.GetGrids(lobby.Id);
 
     private WGRoundSetupShip? CurrentShip(Lobby lobby) => CrewGrids(lobby)
         .Select(grid => _ships.SnapshotShip(grid)).FirstOrDefault(ship => ship != null);
@@ -37,7 +38,9 @@ public sealed partial class WGRoundSetupSystem
             !lobby.Members.TryGetValue(session.UserId, out var member) || !member.Spawned)
             return false;
         error = "wg-round-setup-assign-ship-deed";
-        if (session.AttachedEntity is not { } body || !_shipCredentials.TryGetWornCard(body, out var card) ||
+        // An AI out in a cyborg left its ship's deed in its core.
+        if (session.AttachedEntity is not { } driven ||
+            !_shipCredentials.TryGetWornCard(CompOrNull<AiRemoteControllerComponent>(driven)?.AiHolder is { } ai && !TerminatingOrDeleted(ai) ? ai : driven, out var card) ||
             !TryComp<ShuttleDeedComponent>(card, out var deed) || deed.ShuttleUid is not { } assigned)
             return false;
         error = "wg-round-setup-assign-ship-gone";
@@ -68,7 +71,7 @@ public sealed partial class WGRoundSetupSystem
     /// <summary>
     /// Whether a crew still holds a ship against a deed holder outside it: they aren't its registered owner, so the card
     /// may be taken or lent; a spawned member wears the ship's deed too; it is company property; or it is the hull of a
-    /// crash or doomed start.
+    /// crash start.
     /// </summary>
     private bool KeepsClaim(Lobby crew, EntityUid grid, NetUserId holder)
     {

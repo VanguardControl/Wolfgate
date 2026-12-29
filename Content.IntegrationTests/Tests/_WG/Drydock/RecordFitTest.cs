@@ -77,6 +77,40 @@ public sealed class RecordFitTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>APCs and wall substations as built by hand or by RCD go on the record (report 2819).</summary>
+    [Test]
+    [TestCase("APCConstructed")]
+    [TestCase("BaseAPC")]
+    [TestCase("BaseSubstationWall")]
+    public async Task HandBuiltPowerFixtureIsRecordedAndRebuilt(string fixture)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        EntityUid ship = map.Grid;
+        var drydock = server.System<WGDrydockSystem>();
+
+        await server.WaitAssertion(() =>
+        {
+            SetUpShip(pair, ship);
+            var payer = DrydockTest.CreatePayer(pair, map.MapId);
+            var (console, comp) = SpawnConsole(pair, map.MapId);
+            var part = DrydockTest.SpawnAnchored(pair, ship, fixture, WallTile);
+
+            drydock.TryRecordFit(console, comp, ship, payer);
+            Assert.That(drydock.TryRecordFit(console, comp, ship, payer), Is.True, "The second press should record the fit.");
+
+            em.DeleteEntity(part);
+            var rebuild = Missing(drydock, ship, comp);
+            Assert.That(rebuild.Select(i => i.Prototype!.Value.Id), Is.EqualTo(new[] { fixture }), "The added part should be on the record.");
+            drydock.ApplyItem(ship, rebuild[0]);
+            Assert.That(Missing(drydock, ship, comp), Is.Empty, "The part was not rebuilt.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>A stock part lost and rebuilt by hand keeps the cover the ship was sold with, and isn't charged for.</summary>
     [Test]
     public async Task HandRebuiltStockPartKeepsItsCover()
@@ -216,7 +250,7 @@ public sealed class RecordFitTest
                 Assert.That(drydock.TryRecordFit(console, comp, ship, payer), Is.False, "A namesake changed the ship's record.");
             Assert.That(Balance(em, payer), Is.EqualTo(before), "A refusal charged the player.");
 
-            var card = em.SpawnEntity("PassengerIDCard", em.GetComponent<TransformComponent>(payer).Coordinates);
+            var card = em.SpawnAttachedTo("PassengerIDCard", em.GetComponent<TransformComponent>(payer).Coordinates);
 #pragma warning disable RA0002
             em.EnsureComponent<ShuttleDeedComponent>(card).ShuttleUid = ship;
 #pragma warning restore RA0002
@@ -275,7 +309,7 @@ public sealed class RecordFitTest
     private static (EntityUid Console, WGDrydockConsoleComponent Comp) SpawnConsole(TestPair pair, MapId map)
     {
         var em = pair.Server.EntMan;
-        var console = em.SpawnEntity("WGComputerDrydock", new MapCoordinates(new Vector2(40f, 0f), map));
+        var console = em.Spawn("WGComputerDrydock", new MapCoordinates(new Vector2(40f, 0f), map));
         return (console, em.GetComponent<WGDrydockConsoleComponent>(console));
     }
 

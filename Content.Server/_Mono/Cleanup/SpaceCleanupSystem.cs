@@ -57,6 +57,7 @@ public sealed partial class SpaceCleanupSystem : BaseCleanupSystem<PhysicsCompon
         // this queries over literally everything with PhysicsComponent so has to have big interval
         _cleanupInterval = TimeSpan.FromSeconds(600);
         WGSubscribeInterval(WGCleanupCVars.SpaceInterval); // WOLFGATE(Cleanup): the 600 s above as a cvar
+        WGSubscribeWalk(); // WOLFGATE(Cleanup)
 
         _immuneQuery = GetEntityQuery<CleanupImmuneComponent>();
         _fixQuery = GetEntityQuery<FixturesComponent>();
@@ -81,6 +82,7 @@ public sealed partial class SpaceCleanupSystem : BaseCleanupSystem<PhysicsCompon
                 _testOverlapArgs = Array.ConvertAll(_testOverlap.GetParameters(), p => p.HasDefaultValue ? p.DefaultValue : null);
             // WOLFGATE END
         }
+        Subs.CVar(_cfg, WGCleanupCVars.SpaceLog, val => _wgLogEach = val, true); // WOLFGATE(Cleanup)
         WGCompileTestOverlap(); // WOLFGATE(Cleanup): typed delegate for the per-contact wall-stuck overlap test
     }
 

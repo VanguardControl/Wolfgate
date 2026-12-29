@@ -34,6 +34,9 @@ public sealed class WGContract
     /// <summary>Delivery station; null for the board.</summary>
     public EntityUid? Destination;
 
+    /// <summary>Optional private handoff assigned at signing.</summary>
+    internal WGDeadDrop? DeadDrop;
+
     /// <summary>Packages to carry.</summary>
     public int Count = 1;
 
@@ -48,6 +51,48 @@ public sealed class WGContract
 
     /// <summary>Where a bounty or recovery target is placed; fixed at accepting.</summary>
     public MapCoordinates? Site;
+
+    /// <summary>The crew a private job was signed for. Only they share it. Null keeps the ordinary crew rules.</summary>
+    public HashSet<WGContractHolder>? Signatures;
+
+    /// <summary>The Crew Setup crew a private job was signed in; null if the lead had none.</summary>
+    public int? SignedCrew;
+
+    /// <summary>Those of <see cref="Signatures"/> seen doing a private job's work. They stay on it if they leave the crew.</summary>
+    public readonly HashSet<WGContractHolder> Involved = new();
+
+    /// <summary>Other side of a live operation. Cleared before either side settles.</summary>
+    public int? Opponent;
+
+    /// <summary>When this response opens to civilian crews. Once public it stays public.</summary>
+    public TimeSpan JudgeUntil;
+
+    /// <summary>Original NPC freight carrier, even after its crates change hands.</summary>
+    public EntityUid? FreightCarrier;
+
+    /// <summary>The hauler's encounter retains hit credit after the hull is deleted.</summary>
+    public EntityUid? FreightEncounter;
+
+    /// <summary>Evidence collected during this operation.</summary>
+    public bool CrimeStarted;
+    public bool Witnessed;
+    public bool FreighterDestroyed;
+
+    /// <summary>Freight already credited against the contract.</summary>
+    public readonly Dictionary<EntityUid, WGContractHolder> Fenced = new();
+
+    /// <summary>Those on this job who were hot and wanted by Customs when it was signed.</summary>
+    public HashSet<WGContractHolder>? WantedSigners;
+
+    /// <summary>The original freight crates eligible for a diversion, never owned by the contract.</summary>
+    public HashSet<EntityUid>? Shipment;
+
+    /// <summary>The ship and port printed on the diverted shipment.</summary>
+    public string? FreightRun;
+    public string? FreightPort;
+
+    /// <summary>Time a hand delivery has had no eligible recipient at the station.</summary>
+    public TimeSpan? UnstaffedSince;
 
     /// <summary>The circle a space site is picked in, rolled when the offer is posted so the board's map can show it.</summary>
     public MapCoordinates? Area;
@@ -124,6 +169,9 @@ public sealed class WGContract
 
     /// <summary>What a clearing contract must destroy, or the device a repair, download or inspection is about.</summary>
     public List<EntityUid> Targets = new();
+
+    /// <summary>Time its crew has spent at the site looking for what is left there.</summary>
+    public TimeSpan Searched;
 
     /// <summary>Download time banked so far, whether it has started, and when the next wave comes.</summary>
     public TimeSpan Progress;

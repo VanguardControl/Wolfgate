@@ -203,7 +203,7 @@ public sealed partial class WGContractSystem
         var name = Loc.GetString(story.Name);
         if (rewards.Thalers > 0)
         {
-            Pay(holder, rewards.Thalers);
+            Pay(holder, rewards.Thalers, name);
             Tell(holder, Loc.GetString("wg-contract-story-reward-thalers", ("story", name), ("pay", rewards.Thalers)));
         }
 
@@ -278,13 +278,16 @@ public sealed partial class WGContractSystem
         }
     }
 
-    /// <summary>Posts chapters for every character in the round whose stories have been read.</summary>
-    private void PostAllChapters()
+    /// <summary>Queues every character in the round whose stories have been read to have their next chapters posted.</summary>
+    private void QueueChapters()
     {
-        foreach (var holder in _storiesLoaded.ToList())
-        {
-            PostChapters(holder);
-        }
+        if (_chapterQueue.Count > 0)
+            return;
+
+        foreach (var holder in _storiesLoaded)
+            _chapterQueue.Enqueue(holder);
+
+        _chapterBatch = Math.Max(1, (_chapterQueue.Count + ChapterTicks - 1) / ChapterTicks);
     }
 
     /// <summary>Moves a character on after a chapter is done, and pays the story's reward after its last.</summary>
@@ -322,7 +325,7 @@ public sealed partial class WGContractSystem
 
         if (done >= story.Chapters.Count && before < done)
         {
-            var paid = Pay(holder, story.Reward);
+            var paid = Pay(holder, story.Reward, Loc.GetString(story.Name));
             Tell(holder, Loc.GetString(paid ? "wg-contract-story-finished" : "wg-contract-story-finished-owed",
                 ("story", Loc.GetString(story.Name)), ("reward", story.Reward)));
             GiveStoryRewards(holder, story, story.Rewards);

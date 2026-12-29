@@ -2,6 +2,8 @@
 using System.Linq;
 using Content.Server._WG.Cleaning;
 using Content.Server.Decals;
+using Content.Server.Fluids.Components;
+using Content.Server.Fluids.EntitySystems;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Chemistry.Reagent;
 using Content.Shared.FixedPoint;
@@ -80,8 +82,8 @@ public sealed class DecalCleaningTest
             Assert.That(decals.TryAddDecal(Splatter, at, out _, cleanable: true), Is.True);
             Assert.That(decals.TryAddDecal(Marking, at, out _), Is.True);
 
-            var user = entMan.SpawnEntity("MobHuman", new EntityCoordinates(map.Grid, 0.5f, 1.5f));
-            var mop = entMan.SpawnEntity("MopItem", new EntityCoordinates(map.Grid, 0.5f, 1.5f));
+            var user = entMan.SpawnAttachedTo("MobHuman", new EntityCoordinates(map.Grid, 0.5f, 1.5f));
+            var mop = entMan.SpawnAttachedTo("MopItem", new EntityCoordinates(map.Grid, 0.5f, 1.5f));
             entMan.RemoveComponent<UseDelayComponent>(mop);
             Assert.That(solutions.TryGetSolution(mop, AbsorbentComponent.SolutionName, out var soln, out _), Is.True);
             Assert.That(solutions.TryAddReagent(soln!.Value, "Water", 20), Is.True);
@@ -112,14 +114,14 @@ public sealed class DecalCleaningTest
         await server.WaitAssertion(() =>
         {
             LayFloor(entMan, map);
-            var wall = entMan.SpawnEntity(target, new EntityCoordinates(map.Grid, 0.5f, 0.5f));
+            var wall = entMan.SpawnAttachedTo(target, new EntityCoordinates(map.Grid, 0.5f, 0.5f));
             Assert.That(entMan.GetComponent<TransformComponent>(wall).Anchored, Is.True, "Precondition: the wall is fixed in place.");
             // Off the middle of its tile, as a mapped one can be, and one on the next tile, which stays.
-            var splat = entMan.SpawnEntity(blood, new EntityCoordinates(map.Grid, 0.5f, 0.9f));
-            var next = entMan.SpawnEntity(blood, new EntityCoordinates(map.Grid, 1.1f, 0.5f));
+            var splat = entMan.SpawnAttachedTo(blood, new EntityCoordinates(map.Grid, 0.5f, 0.9f));
+            var next = entMan.SpawnAttachedTo(blood, new EntityCoordinates(map.Grid, 1.1f, 0.5f));
 
-            var user = entMan.SpawnEntity("MobHuman", new EntityCoordinates(map.Grid, 0.5f, 1.5f));
-            var mop = entMan.SpawnEntity("MopItem", new EntityCoordinates(map.Grid, 0.5f, 1.5f));
+            var user = entMan.SpawnAttachedTo("MobHuman", new EntityCoordinates(map.Grid, 0.5f, 1.5f));
+            var mop = entMan.SpawnAttachedTo("MopItem", new EntityCoordinates(map.Grid, 0.5f, 1.5f));
             entMan.RemoveComponent<UseDelayComponent>(mop);
             Assert.That(solutions.TryGetSolution(mop, AbsorbentComponent.SolutionName, out var soln, out var solution), Is.True);
             Assert.That(solutions.TryAddReagent(soln!.Value, "Water", 20), Is.True);
@@ -145,6 +147,35 @@ public sealed class DecalCleaningTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>A spray bottle of space cleaner takes the blood off the wall, window or door it is sprayed at.</summary>
+    [TestCase("WallSolid", "WGWolfmedBloodSplatWall")]
+    [TestCase("WallSolid", "RMCWallPropBloodWall")]
+    [TestCase("Window", "WGWolfmedBloodSplatWall")]
+    [TestCase("AirlockGlass", "WGWolfmedBloodSplatWall")]
+    public async Task SprayedCleanerTakesBloodOffWalls(string target, string blood)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = false });
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var entMan = server.EntMan;
+
+        await server.WaitAssertion(() =>
+        {
+            LayFloor(entMan, map);
+            var wall = new EntityCoordinates(map.Grid, 2.5f, 0.5f);
+            entMan.SpawnAttachedTo(target, wall);
+            var splat = entMan.SpawnAttachedTo(blood, wall);
+            var user = entMan.SpawnAttachedTo("MobHuman", new EntityCoordinates(map.Grid, 0.5f, 0.5f));
+            var bottle = entMan.SpawnAttachedTo("SprayBottleSpaceCleaner", new EntityCoordinates(map.Grid, 0.5f, 0.5f));
+
+            entMan.System<SpraySystem>().Spray((bottle, entMan.GetComponent<SprayComponent>(bottle)), user,
+                entMan.System<SharedTransformSystem>().ToMapCoordinates(wall));
+            Assert.That(entMan.Deleted(splat) || entMan.IsQueuedForDeletion(splat), Is.True, $"The spray left {blood} on the {target}.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>The blood the Remade Director leaves on floors washes off, whether the mop is used on the mark or on the floor by it.</summary>
     [TestCase("WGRemadeSmear", true)]
     [TestCase("WGRemadeSmear", false)]
@@ -161,9 +192,9 @@ public sealed class DecalCleaningTest
         await server.WaitAssertion(() =>
         {
             LayFloor(entMan, map);
-            var blood = entMan.SpawnEntity(mark, new EntityCoordinates(map.Grid, 0.5f, 0.5f));
-            var user = entMan.SpawnEntity("MobHuman", new EntityCoordinates(map.Grid, 0.5f, 1.5f));
-            var mop = entMan.SpawnEntity("MopItem", new EntityCoordinates(map.Grid, 0.5f, 1.5f));
+            var blood = entMan.SpawnAttachedTo(mark, new EntityCoordinates(map.Grid, 0.5f, 0.5f));
+            var user = entMan.SpawnAttachedTo("MobHuman", new EntityCoordinates(map.Grid, 0.5f, 1.5f));
+            var mop = entMan.SpawnAttachedTo("MopItem", new EntityCoordinates(map.Grid, 0.5f, 1.5f));
             entMan.RemoveComponent<UseDelayComponent>(mop);
             Assert.That(solutions.TryGetSolution(mop, AbsorbentComponent.SolutionName, out var soln, out _), Is.True);
             Assert.That(solutions.TryAddReagent(soln!.Value, "Water", 20), Is.True);

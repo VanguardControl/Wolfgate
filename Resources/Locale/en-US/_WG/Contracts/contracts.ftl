@@ -51,10 +51,12 @@ wg-contract-board-no-character = Contracts are signed in a character's name. Gho
 wg-contract-board-owed = You are owed {$pay} {$pay ->
         [one] thaler
        *[other] thalers
-    }. The money will be paid as soon as your account can take it.
+    }. It will be paid when you next open a contracts board.
 
 wg-contract-empty-offers = Nothing on the board matches your filters. New work goes up every few minutes.
 wg-contract-empty-accepted = You have no contracts. Any contract board will have work.
+wg-contract-empty-search = No contract or contractor by that name here. Clear the search to see the rest.
+wg-contract-search = Search contracts
 wg-contract-empty-history = Nothing finished yet this shift.
 
 wg-contract-details-none = Pick a contract to read its terms.
@@ -204,7 +206,8 @@ wg-contract-error-no-site = Couldn't reserve a site. Your deposit has been refun
 
 wg-contract-message-wrap = [color=#9fd3e0][bold]Contracts:[/bold] {$message}[/color]
 wg-contract-accepted = You signed the contract "{$title}". You have {$deadline} minutes. Track it in the Contracts app on your PDA.
-wg-contract-accepted-cargo = The cargo is waiting for you at {$station}.
+wg-contract-cargo-spot = The cargo is waiting at {$station}. Its coordinates are {$x}, {$y}.
+wg-contract-cargo-spot-bearing = The cargo is waiting at {$station}, {$bearing}. Its coordinates are {$x}, {$y}.
 wg-contract-abandoned = You abandoned "{$title}". Any deposit is forfeit.
 wg-contract-completed = "{$title}" is done. {$pay} {$pay ->
         [one] thaler has
@@ -219,7 +222,7 @@ wg-contract-completed = "{$title}" is done. {$pay} {$pay ->
 wg-contract-completed-owed = "{$title}" is done. You are owed {$pay} {$pay ->
         [one] thaler
        *[other] thalers
-    }. The money will be paid as soon as your account can take it.
+    }. It will be paid when you next open a contracts board.
 wg-contract-failed = "{$title}" failed: {$reason} Any deposit is forfeit.
 wg-contract-void = "{$title}" was called off: {$reason} {$deposit ->
         [0] {""}
@@ -232,6 +235,14 @@ wg-contract-owed-paid = {$pay} {$pay ->
         [one] thaler owed from finished contracts was
        *[other] thalers owed from finished contracts were
     } paid to your account.
+wg-contract-owed-cash = {$pay} {$pay ->
+        [one] thaler owed to you from contracts and bounties was
+       *[other] thalers owed to you from contracts and bounties were
+    } handed to you in cash.
+wg-contract-cash-held = {$pay} {$pay ->
+        [one] thaler is
+       *[other] thalers are
+    } waiting for you in cash at any contracts board.
 wg-contract-owed-items = The items you earned while you were away have been handed to you.
 wg-contract-package-delivered = "{$title}": {$done} of {$count} delivered.
 wg-contract-anomaly-surveyed = "{$title}": {$done} of {$count} anomalies surveyed.
@@ -322,7 +333,16 @@ wg-contract-location-escort = {$active ->
 }
 
 wg-contract-claimed-name = {$name} [claimed: {$claimant}]
-wg-contract-marker-name = Contract #{$id}
+# Waypoint names are cut at 24 characters.
+wg-contract-marker-name = Contract #{$id}{$depth ->
+        [surface] , surface
+        [cavern] , cavern
+       *[none] {""}
+    }
+wg-contract-briefing-depth = {$depth ->
+        [cavern] The site is underground. The way down is the cavern gate.
+       *[surface] The site is on the surface.
+    }
 wg-contract-row-holder = held by {$holder}
 wg-contract-harms = -{$points} with {$contractor}
 wg-contract-credits = {$amount} {$credit}

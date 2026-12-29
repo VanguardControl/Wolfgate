@@ -5,6 +5,7 @@ using Content.Server._WG.ShipCommand;
 using Content.Server._WG.TradeGoods.Systems;
 using Content.Shared._NF.Bank.Components;
 using Content.Shared._Mono.Company;
+using Content.Shared._WG.BankLedger;
 using Content.Shared._WG.Contracts;
 using Content.Shared._WG.Drydock;
 using Content.Shared.Database;
@@ -25,6 +26,7 @@ public sealed partial class WGContractSystem
     [Dependency] private WGTradeMarketSystem _market = default!;
     [Dependency] private WGMarketCartridgeSystem _marketApp = default!;
     [Dependency] private WGPlanetWarrantSystem _warrants = default!;
+    [Dependency] private LazyParts.WGLazyPartsSystem _lazyParts = default!;
     [Dependency] private Content.Server._NF.Shipyard.Systems.ShipyardSystem _shipyard = default!;
 
     /// <summary>How far from the caller a supply pod lands, in tiles.</summary>
@@ -165,6 +167,7 @@ public sealed partial class WGContractSystem
 
         var contractor = callIn.Contractor.Id;
         var price = CallInPrice(holder, callIn);
+        using var ledgerReason = _bankLedger.Reason(WGBankLedgerKind.Contract, Loc.GetString(callIn.Name));
         if (price > 0 && !_bank.TryBankWithdraw(mob, price))
             return Loc.GetString("wg-contract-callin-locked-thalers", ("pay", price));
 
@@ -243,7 +246,7 @@ public sealed partial class WGContractSystem
     /// <summary>Takes scrip of one faction from the caller's hands and hands them another's.</summary>
     private string? ExchangeCallIn(EntityUid mob, WGContractCallInExchange exchange)
     {
-        var target = _proto.Index(exchange.To).TryGetComponent<StackComponent>(out var toStack, EntityManager.ComponentFactory)
+        var target = _proto.Index(exchange.To).TryComp<StackComponent>(out var toStack, EntityManager.ComponentFactory)
             ? toStack.StackTypeId
             : null;
         foreach (var held in _hands.EnumerateHeld(mob))
@@ -447,9 +450,9 @@ public sealed partial class WGContractSystem
     /// <summary>One line of what a call-in hands over: a stack of its amount, or that many of a single thing.</summary>
     private List<EntityUid> SpawnCallInItems(WGContractCallInItem item, EntityCoordinates at)
     {
-        var spawned = _proto.Index(item.Id).TryGetComponent<StackComponent>(out _, EntityManager.ComponentFactory)
+        var spawned = _proto.Index(item.Id).TryComp<StackComponent>(out _, EntityManager.ComponentFactory)
             ? _stacks.SpawnMultiple(item.Id.Id, item.Amount, at).ToList()
-            : Enumerable.Range(0, Math.Max(1, item.Amount)).Select(_ => Spawn(item.Id, at)).ToList();
+            : Enumerable.Range(0, Math.Max(1, item.Amount)).Select(_ => SpawnAttachedTo(item.Id, at)).ToList();
         foreach (var uid in spawned)
         {
             _shipServices.MarkBargainGoods(uid, _pricing.GetPrice(uid), 0);
@@ -472,6 +475,7 @@ public sealed partial class WGContractSystem
     /// <summary>Everything in a lent thing's containers, however deep, as it was lent.</summary>
     private void CollectLentParts(EntityUid uid, HashSet<EntityUid> parts)
     {
+        _lazyParts.Make(uid);
         if (!TryComp<ContainerManagerComponent>(uid, out var manager))
             return;
 
@@ -569,7 +573,7 @@ public sealed partial class WGContractSystem
                 continue;
 
             var at = _map.GridTileToLocal(ground, grid, tile);
-            var pod = Spawn(DropPod, at);
+            var pod = SpawnAttachedTo(DropPod, at);
             _audio.PlayPvs(DropPodSound, pod);
             foreach (var item in drop.Items)
             {

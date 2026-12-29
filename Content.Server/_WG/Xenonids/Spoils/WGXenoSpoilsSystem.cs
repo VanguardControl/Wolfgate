@@ -1,4 +1,5 @@
 using Content.Server._WG.Xenonids.Wild;
+using Content.Shared._Shitmed.Medical.Surgery.Tools;
 using Content.Shared._WG.Xenonids;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Mobs;
@@ -110,7 +111,9 @@ public sealed partial class WGXenoSpoilsSystem : EntitySystem
             return;
 
         var user = args.User;
-        var tool = args.Using is { } held && _tool.HasQuality(held, Slicing) ? held : (EntityUid?) null;
+        var tool = args.Using is { } held && (HasComp<ScalpelComponent>(held) || _tool.HasQuality(held, Slicing))
+            ? held
+            : (EntityUid?) null;
         var target = ent.Owner;
         args.Verbs.Add(new InteractionVerb
         {
@@ -162,7 +165,7 @@ public sealed partial class WGXenoSpoilsSystem : EntitySystem
 
         ent.Comp.Dissected = true;
         RemComp<ButcherableComponent>(ent);
-        var heart = Spawn(specimen, Transform(ent).Coordinates.Offset(_random.NextVector2(0.3f)));
+        var heart = SpawnAttachedTo(specimen, Transform(ent).Coordinates.Offset(_random.NextVector2(0.3f)));
         if (TryComp<WGXenoHeartComponent>(heart, out var record))
         {
             record.Caste = CompOrNull<XenoComponent>(ent)?.Role.Id is { Length: > 0 } role
@@ -174,7 +177,7 @@ public sealed partial class WGXenoSpoilsSystem : EntitySystem
         if (record != null && HasComp<Content.Shared._WG.Xenonids.Hive.WGBloodQueenComponent>(ent))
             record.Caste = "WGXenoHeartBloodQueen";
 
-        var sample = Spawn("WGXenoBloodSample", Transform(ent).Coordinates);
+        var sample = SpawnAttachedTo("WGXenoBloodSample", Transform(ent).Coordinates);
         if (record != null)
             Comp<WGXenoHeartComponent>(sample).Caste = $"blood-{record.Caste}";
         if (ent.Comp.Immature)

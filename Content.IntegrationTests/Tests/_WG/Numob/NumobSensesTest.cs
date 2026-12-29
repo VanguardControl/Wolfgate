@@ -1,6 +1,7 @@
 using System.Numerics;
 using Content.IntegrationTests.Pair;
 using Content.Server._WG.Numob;
+using Content.Server._WG.Numob.HTN.Preconditions;
 using Content.Shared._WG.CCVar;
 using Content.Server.NPC.HTN;
 using Content.Server.NPC.Systems;
@@ -23,6 +24,36 @@ public sealed class NumobSensesTest
     private const string Mob = "MobMercenarySoldierPistol";
     private const string Door = "MetalDoor";
 
+    /// <summary>A plan can run after a hostile disappears but before the next sense pass.</summary>
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task DeletedHostileIsNotVisible(bool inSight)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        await server.WaitAssertion(() =>
+        {
+            var em = server.EntMan;
+            var mob = NumobTestKit.Mob(em, Mob, map.GridCoords);
+            var target = em.SpawnAttachedTo("MobHuman", map.GridCoords.Offset(Vector2.UnitX));
+            var senses = em.GetComponent<MobSensesComponent>(mob);
+            senses.Hostile = target;
+            senses.HostileVisible = inSight;
+            var board = em.GetComponent<HTNComponent>(mob).Blackboard;
+            var visible = new MobTargetVisiblePrecondition { Within = 2f };
+            visible.Initialize(em.EntitySysManager);
+            Assert.That(visible.IsMet(board), Is.True);
+
+            em.DeleteEntity(target);
+            Assert.That(visible.IsMet(board), Is.False);
+            visible.Invert = true;
+            Assert.That(visible.IsMet(board), Is.True);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
     [Test]
     public async Task FriendlyDoorIsQuietTest()
     {
@@ -38,8 +69,8 @@ public sealed class NumobSensesTest
 
             var listener = Spawn(entMan, Mob, map.GridCoords, new Vector2(4f, 0f));
             Spawn(entMan, Mob, map.GridCoords, new Vector2(1f, 0f));
-            var friendDoor = entMan.SpawnEntity(Door, map.GridCoords);
-            var lonelyDoor = entMan.SpawnEntity(Door, map.GridCoords.Offset(new Vector2(8f, 0f)));
+            var friendDoor = entMan.SpawnAttachedTo(Door, map.GridCoords);
+            var lonelyDoor = entMan.SpawnAttachedTo(Door, map.GridCoords.Offset(new Vector2(8f, 0f)));
 
             doors.StartOpening(friendDoor);
             Assert.That(senses.TryGetAlert(listener, out _, out _), Is.False,
@@ -149,7 +180,7 @@ public sealed class NumobSensesTest
             await server.WaitPost(() =>
             {
                 if (hidden)
-                    wall = entMan.SpawnEntity("WallSolid", NumobTestKit.Tile(map, 5, 2));
+                    wall = entMan.SpawnAttachedTo("WallSolid", NumobTestKit.Tile(map, 5, 2));
                 else
                     entMan.DeleteEntity(wall);
             });
@@ -163,7 +194,7 @@ public sealed class NumobSensesTest
             mob = NumobTestKit.Mob(entMan, Mob, NumobTestKit.Tile(map, 1, 2));
             // The sleep pass wakes a mob with a hostile, which then takes the replan this test looks for.
             entMan.GetComponent<HTNComponent>(mob).SleepPlayerCheckRangeOverride = NPCSystem.ManualSleepRange;
-            hostile = entMan.SpawnEntity("MobHuman", NumobTestKit.Tile(map, 8, 2));
+            hostile = entMan.SpawnAttachedTo("MobHuman", NumobTestKit.Tile(map, 8, 2));
             var factions = entMan.System<NpcFactionSystem>();
             factions.ClearFactions(mob);
             factions.AddFaction(mob, "Syndicate");
@@ -202,7 +233,7 @@ public sealed class NumobSensesTest
     /// <summary>Spawns a converted, awake mob at an offset from the coordinates.</summary>
     private static EntityUid Spawn(IEntityManager entMan, string proto, EntityCoordinates at, Vector2 offset)
     {
-        var mob = entMan.SpawnEntity(proto, at.Offset(offset));
+        var mob = entMan.SpawnAttachedTo(proto, at.Offset(offset));
         var ai = entMan.EnsureComponent<NumobComponent>(mob);
         Assert.That(ai.Live, Is.True, "the mob did not activate");
         entMan.System<NPCSystem>().WakeNPC(mob);

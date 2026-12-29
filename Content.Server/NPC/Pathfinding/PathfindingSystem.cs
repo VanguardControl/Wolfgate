@@ -110,12 +110,16 @@ namespace Content.Server.NPC.Pathfinding
             };
 
             WgEvictIdleChunks(); // WOLFGATE(Planets): free planet navmesh nobody has been near, before anything walks it
+            WgBeginSlices(); // WOLFGATE(Performance): how many chunks this tick may build
+            WgFindGridsInUse(); // WOLFGATE(Performance): grids NPCs or paths need are not put off
             UpdateGrid(options);
             _stopwatch.Restart();
+            WgDeferSliced(); // WOLFGATE(Performance): requests waiting for a grid leave the tick's places to the others
             var amount = Math.Min(PathTickLimit, _pathRequests.Count);
             var results = ArrayPool<PathResult>.Shared.Rent(amount);
 
             WgHoldForGround(amount); // WOLFGATE(Planets): requests across unbuilt planet ground wait for it
+            WgHoldForSlices(amount); // WOLFGATE(Performance): requests on a grid still being built wait for it
 
             Parallel.For(0, amount, options, i =>
             {

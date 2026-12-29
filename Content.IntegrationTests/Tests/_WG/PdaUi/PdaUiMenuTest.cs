@@ -158,7 +158,7 @@ public sealed class PdaUiMenuTest
         EntityUid pda = default;
         await server.WaitPost(() =>
         {
-            pda = sEntMan.SpawnEntity("PassengerPDA", MapCoordinates.Nullspace);
+            pda = sEntMan.Spawn("PassengerPDA", MapCoordinates.Nullspace);
         });
 
         await server.WaitAssertion(() =>
@@ -293,6 +293,37 @@ public sealed class PdaUiMenuTest
             OnScreen(fresh, ui.RootControl.Size);
             fresh.Close();
         });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Report 2720: a PDA closed on a grown program and opened again stays where it was.</summary>
+    [Test]
+    public async Task ReopeningOnAProgramKeepsThePlaceTest()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        var client = pair.Client;
+        var corner = new Vector2(200f, 40f);
+
+        for (var i = 0; i < 2; i++)
+        {
+            PdaOsMenu menu = default!;
+            await client.WaitPost(() =>
+            {
+                menu = new PdaOsMenu();
+                menu.Open(corner);
+            });
+            await client.WaitRunTicks(3);
+
+            await client.WaitAssertion(() =>
+            {
+                menu.ProgramView.AddChild(new SizedProgram());
+                menu.ToProgramView("Contracts");
+                Assert.That(menu.SetSize, Is.EqualTo(SizedProgram.Wanted));
+                Assert.That(menu.Position, Is.EqualTo(corner), "the reopened window moved.");
+                menu.Close();
+            });
+        }
 
         await pair.CleanReturnAsync();
     }

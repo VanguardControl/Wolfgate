@@ -38,7 +38,7 @@ public sealed class BiotypeGatesTest
         await server.WaitAssertion(() =>
         {
             var profile = Profile("Human", WGBiotype.Default);
-            var traits = new ProtoId<TraitPrototype>[] { "PlateletFactories", "Helmsmanship", "Lethargy", "GlassJaw" };
+            var traits = new ProtoId<TraitPrototype>[] { "Voracious", "Helmsmanship", "Lethargy", "GlassJaw" };
             var valid = profile.GetValidTraits(traits, proto);
             Assert.That(valid, Is.EquivalentTo(traits));
         });
@@ -201,7 +201,7 @@ public sealed class BiotypeGatesTest
                 }
             });
 
-            var box = entMan.SpawnEntity("WGBoxSurvivalSynthetic", map.GridCoords);
+            var box = entMan.SpawnAttachedTo("WGBoxSurvivalSynthetic", map.GridCoords);
             var stored = entMan.GetComponent<Content.Shared.Storage.StorageComponent>(box).Container.ContainedEntities;
             Assert.That(stored, Has.Count.EqualTo(9), "the synthetic box doesn't hold its whole fill");
             entMan.DeleteEntity(box);

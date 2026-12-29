@@ -3,9 +3,9 @@
 wg-body-rig-creator-button-none = Custom Body...
 wg-body-rig-creator-button-worn = Custom Body (Worn)...
 wg-body-rig-creator-tooltip = Open the character studio. You can change the shape of your body there. The species still sets the voice, the diet and the biology.
-wg-body-rig-creator-underwear = Show on my custom body
-wg-body-rig-creator-underwear-tooltip = Draws the underwear you pick here on your custom body, fitted to its shape. Underwear that was already made a part of the body stays there too: remove that part in the custom body, or it shows twice.
-wg-body-rig-creator-markings = Your character has a custom body, so changes here show only for hair, facial hair and, if you tick the box on an underwear page, underwear. The other markings it had when it was made are now parts of the body: removing one here does not remove it from the body. To remove one, open the custom body, select its part and remove the part. To show another marking, use Add a species marking there. Where the species has no art of its own for a limb, its markings were drawn into the limb itself: erase them on the limb, as removing that part removes the limb.
+wg-body-rig-creator-underwear = Use standard garments on this body
+wg-body-rig-creator-underwear-tooltip = Applies to all three slots. If an older body has underwear painted into its parts, remove that artwork in the studio first.
+wg-body-rig-creator-markings = This custom body keeps hair, facial hair and underwear separate. Edit other species markings as parts in Character Studio. For older bodies, remove any underwear painted into the body before enabling standard garments.
 
 ## Body stats
 
@@ -115,7 +115,7 @@ wg-body-rig-error-loop = Parts cannot attach to each other in a loop.
 wg-body-rig-error-torso = A body must have one torso.
 wg-body-rig-error-torso-part = You cannot save a torso as a part. Save the full body.
 wg-body-rig-error-head = A body can have only one head.
-wg-body-rig-error-holders = A maximum of { $holders } parts can hold items.
+wg-body-rig-error-holders = A maximum of { $holders } parts can hold items, pockets included.
 wg-body-rig-error-segments = A maximum of { $segments } parts can be body segments.
 wg-body-rig-error-movers = A maximum of { $movers } parts can support the body.
 wg-body-rig-error-budget = The body costs too many points. A body can cost a maximum of { $budget } points.

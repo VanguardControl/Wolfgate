@@ -203,7 +203,7 @@ public sealed class WGContractWorldCard : BoxContainer
 }
 
 /// <summary>A contract's page: poster, title, chips, pay, place, needs and the sign button; with nothing picked, the viewer's summary.</summary>
-public sealed class WGContractDetails : BoxContainer
+public sealed partial class WGContractDetails : BoxContainer
 {
     [Dependency] private IPlayerManager _player = default!;
     [Dependency] private IEntityManager _entManager = default!;
@@ -219,6 +219,7 @@ public sealed class WGContractDetails : BoxContainer
 
     private readonly IGameTiming _timing;
     private readonly WGContractAccent _accent;
+    private readonly WGContractBigButton _sign;
     private readonly BoxContainer _body;
     private Label? _clock;
     private RichTextLabel? _held;
@@ -263,6 +264,13 @@ public sealed class WGContractDetails : BoxContainer
         _body = new BoxContainer { Orientation = LayoutOrientation.Vertical, Margin = new Thickness(18, 16, 18, 20), HorizontalExpand = true };
         scroll.AddChild(_body);
         column.AddChild(scroll);
+        _sign = new WGContractBigButton(true) { Title = Loc.GetString("wg-hollow-lead"), Margin = new Thickness(18, 8, 18, 16) };
+        _sign.OnPressed += _ =>
+        {
+            if (_contract is { } offer)
+                OnAction?.Invoke(offer);
+        };
+        column.AddChild(_sign);
         panel.AddChild(column);
         AddChild(panel);
         Clear();
@@ -279,6 +287,7 @@ public sealed class WGContractDetails : BoxContainer
         _clock = null;
         _held = null;
         _accent.Visible = false;
+        _sign.Visible = false;
         _body.RemoveAllChildren();
         _body.AddChild(WGContractTheme.Text(Loc.GetString("wg-contract-details-none"), WGContractTheme.Faint, WGContractTheme.Sans(12)));
     }
@@ -305,6 +314,12 @@ public sealed class WGContractDetails : BoxContainer
                 ("held", state.Active.Count(c => c.Mine)), ("slots", state.MaxActive))));
         _body.AddChild(tiles);
         Gap(20);
+
+        if (state.Customs is { } customs)
+        {
+            _body.AddChild(WGContractTheme.Wrapped(customs, WGContractTheme.Amber, 12));
+            Gap(12);
+        }
 
         if (state.SaleDay is { } saleDay)
         {
@@ -443,6 +458,7 @@ public sealed class WGContractDetails : BoxContainer
         _body.RemoveAllChildren();
         _accent.Visible = true;
         _accent.Color = contract.ContractorColor;
+        _sign.Visible = contract.Ledger && mode == Mode.Offer && blocked == null;
 
         var top = new BoxContainer { Orientation = LayoutOrientation.Horizontal };
         top.AddChild(new WGContractKeyIcon(WGContractKeyIcon.Kind.Diamond, contract.ContractorColor)
@@ -536,6 +552,12 @@ public sealed class WGContractDetails : BoxContainer
         }
 
         _body.AddChild(PayBox(contract, world));
+        // Said before the button, as one signature commits everyone in the crew.
+        if (contract.Ledger && mode == Mode.Offer)
+        {
+            Gap(8);
+            _body.AddChild(WGContractTheme.Wrapped(Loc.GetString("wg-hollow-lead-help"), WGContractTheme.Amber));
+        }
         Gap(14);
 
         _body.AddChild(WGContractTheme.Section(Loc.GetString("wg-contract-details-where")));
@@ -692,6 +714,7 @@ public sealed class WGContractDetails : BoxContainer
         }
 
         Favours(contract, mode);
+        Repairs(contract);
 
         Gap(16);
         if (blocked != null)
@@ -718,7 +741,7 @@ public sealed class WGContractDetails : BoxContainer
 
         switch (mode)
         {
-            case Mode.Offer:
+            case Mode.Offer when !contract.Ledger:
             {
                 var accept = new WGContractBigButton(true)
                 {
@@ -806,6 +829,35 @@ public sealed class WGContractDetails : BoxContainer
         _body.AddChild(row);
     }
 
+    /// <summary>The key that hands a finished contract's pay back for repairs. It takes a second press.</summary>
+    private void Repairs(WGContractView contract)
+    {
+        if (contract.RepairPay <= 0)
+            return;
+
+        var armed = _armed == (contract.Id, WGContractFavour.Repairs);
+        var button = new WGContractBigButton(false)
+        {
+            Title = Loc.GetString(armed ? "wg-contract-card-repairs-confirm" : "wg-contract-card-repairs",
+                ("pay", WGContractTheme.Number(contract.RepairPay)), ("value", WGContractTheme.Number(contract.RepairValue))),
+            ToolTip = Loc.GetString("wg-contract-card-repairs-tip"),
+        };
+        button.OnPressed += _ =>
+        {
+            if (!armed)
+            {
+                _armed = (contract.Id, WGContractFavour.Repairs);
+                Show(contract, Mode.View, _blocked, _confirm);
+                return;
+            }
+
+            _armed = null;
+            OnFavour?.Invoke(contract, WGContractFavour.Repairs);
+        };
+        Gap(14);
+        _body.AddChild(button);
+    }
+
     private string HeldText(TimeSpan until) =>
         Loc.GetString("wg-contract-card-held", ("time", WGContractStyle.Clock(until - _timing.CurTime)));
 
@@ -828,7 +880,8 @@ public sealed class WGContractDetails : BoxContainer
         }
         else
         {
-            label = crew > 1 ? Loc.GetString("wg-contract-card-pay-each", ("crew", crew)) : Loc.GetString("wg-contract-card-pay-solo");
+            label = crew > 1 ? Loc.GetString("wg-contract-card-pay-each", ("crew", crew))
+                : Loc.GetString("wg-contract-card-pay-solo");
             main = WGContractTheme.Number(each);
             note = Loc.GetString("wg-contract-card-pay-pool", ("pool", WGContractTheme.Number(pool)));
             if (contract.Hazard > 1.001f && world != null)

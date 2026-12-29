@@ -35,11 +35,22 @@ public sealed partial class NpcFactionSystem
     /// <summary>New members held before they are all filed again.</summary>
     private const int WgMaxNew = 64;
 
+    /// <summary>Filings between two reads of the same member's body and factions, which seldom change.</summary>
+    private const int WgReadEvery = 8;
+
     private readonly Dictionary<(EntityUid Root, Vector2i Cell), WgCellData> _wgCells = new();
     private readonly Stack<WgCellData> _wgSpareCells = new();
 
+    /// <summary>
+    /// Every faction filed on each grid or map, so a search passes over a ship with nobody it is after aboard.
+    /// </summary>
+    private readonly Dictionary<EntityUid, WgFactionMask> _wgRoots = new();
+
     /// <summary>Members started since the last filing, which every search looks at.</summary>
     private readonly List<Entity<NpcFactionMemberComponent>> _wgNew = new();
+
+    /// <summary>Members that hold the same set of factions as another, such as a mech and its pilot.</summary>
+    private readonly HashSet<Entity<NpcFactionMemberComponent>> _wgSharing = new();
 
     private readonly HashSet<Entity<NpcFactionMemberComponent>> _wgLookupScratch = new();
 
@@ -50,6 +61,7 @@ public sealed partial class NpcFactionSystem
     private TimeSpan _wgIndexAge;
     private TimeSpan _wgFiledAt;
     private TimeSpan _wgRefileAt;
+    private uint _wgFilings;
 
     /// <summary>How old the filing may get before a search renews it; zero leaves every search to the engine.</summary>
     public void WgSetIndexAge(TimeSpan age)
@@ -58,6 +70,7 @@ public sealed partial class NpcFactionSystem
         _wgRefileAt = TimeSpan.Zero;
         _wgNew.Clear();
         _wgCells.Clear();
+        _wgRoots.Clear();
     }
 
     /// <summary>
@@ -67,7 +80,13 @@ public sealed partial class NpcFactionSystem
     public void WgGetNearbyMembers(EntityUid uid, float range, HashSet<Entity<NpcFactionMemberComponent>> result,
         HashSet<ProtoId<NpcFactionPrototype>>? only = null)
     {
-        var at = _xform.GetMapCoordinates(uid);
+        WgGetNearbyMembers(_xform.GetMapCoordinates(uid), range, result, only);
+    }
+
+    /// <summary>Adds the faction members in range of a point.</summary>
+    public void WgGetNearbyMembers(MapCoordinates at, float range, HashSet<Entity<NpcFactionMemberComponent>> result,
+        HashSet<ProtoId<NpcFactionPrototype>>? only = null)
+    {
         if (_wgIndexAge <= TimeSpan.Zero || range > WgMaxRange)
         {
             if (only == null)
@@ -119,6 +138,9 @@ public sealed partial class NpcFactionSystem
     private void WgSearch(EntityUid root, MapCoordinates at, float range, HashSet<Entity<NpcFactionMemberComponent>> result,
         HashSet<ProtoId<NpcFactionPrototype>>? only, WgFactionMask onlyMask)
     {
+        if (!_wgRoots.TryGetValue(root, out var factions) || only != null && !factions.Shares(onlyMask))
+            return;
+
         var centre = Vector2.Transform(at.Position, _xform.GetInvWorldMatrix(root));
         var extent = new Vector2(range + WgMoveSlack, range + WgMoveSlack);
         var min = WgCell(centre - extent);
@@ -148,7 +170,7 @@ public sealed partial class NpcFactionSystem
 
     /// <summary>
     /// Whether a member is in range where it stands now. One in a container counts only in a member's keeping.
-    /// <paramref name="reach"/> is how far its body reached from its centre when it was filed.
+    /// <paramref name="reach"/> is how far its body reached from its centre when that was last read.
     /// </summary>
     private bool WgInRange(Entity<NpcFactionMemberComponent> member, MapCoordinates at, float range,
         float reach = WgBodyReach)
@@ -202,6 +224,7 @@ public sealed partial class NpcFactionSystem
     {
         _wgFiledAt = now;
         _wgRefileAt = now + _wgIndexAge;
+        _wgFilings++;
         _wgNew.Clear();
 
         foreach (var (key, cell) in _wgCells)
@@ -237,11 +260,29 @@ public sealed partial class NpcFactionSystem
                 _wgCells[key] = cell;
             }
 
-            var mask = WgMaskOf(comp.Factions);
+            // The place is read every time. The body and factions, which cost most of a filing, only in their turn.
+            if (!comp.WgRead || ((uint) uid.Id + _wgFilings) % WgReadEvery == 0)
+            {
+                comp.WgRead = true;
+                comp.WgReach = WgReach(uid, xform);
+                comp.WgMask = WgMaskOf(comp.Factions);
+            }
+
             cell.Members.Add((uid, comp));
-            cell.Reach.Add(WgReach(uid, xform));
-            cell.Masks.Add(mask);
-            cell.Mask.Add(mask);
+            cell.Reach.Add(comp.WgReach);
+            cell.Masks.Add(comp.WgMask);
+            cell.Mask.Add(comp.WgMask);
+        }
+
+        _wgRoots.Clear();
+        foreach (var (key, cell) in _wgCells)
+        {
+            if (cell.Members.Count == 0)
+                continue;
+
+            var factions = _wgRoots.GetValueOrDefault(key.Root);
+            factions.Add(cell.Mask);
+            _wgRoots[key.Root] = factions;
         }
     }
 
@@ -287,39 +328,6 @@ public sealed partial class NpcFactionSystem
         return mask;
     }
 
-    /// <summary>A set of factions as bits, the last bit shared by every faction past the others.</summary>
-    private struct WgFactionMask
-    {
-        public const int Overflow = 127;
-
-        private ulong _low;
-        private ulong _high;
-
-        public void Set(int bit)
-        {
-            if (bit < 64)
-                _low |= 1UL << bit;
-            else
-                _high |= 1UL << (bit - 64);
-        }
-
-        public void Add(WgFactionMask other)
-        {
-            _low |= other._low;
-            _high |= other._high;
-        }
-
-        public readonly bool Shares(WgFactionMask other)
-        {
-            return (_low & other._low) != 0 || (_high & other._high) != 0;
-        }
-
-        public readonly bool SharesBelowOverflow(WgFactionMask other)
-        {
-            return (_low & other._low) != 0 || (_high & other._high & ~(1UL << (Overflow - 64))) != 0;
-        }
-    }
-
     /// <summary>The members filed in one square, how far each one's body reaches, and their factions.</summary>
     private sealed class WgCellData
     {
@@ -331,9 +339,48 @@ public sealed partial class NpcFactionSystem
         public WgFactionMask Mask;
     }
 
-    /// <summary>Lets searches see a member that started or changed factions since the last filing.</summary>
+    /// <summary>
+    /// To be called by code that gives a member the very set of factions another holds, so searches go by it at once
+    /// and see later changes to the set on both.
+    /// </summary>
+    public void WgFactionsShared(Entity<NpcFactionMemberComponent> ent, Entity<NpcFactionMemberComponent> with)
+    {
+        _wgSharing.RemoveWhere(member => member.Comp.Deleted);
+        _wgSharing.Add(ent);
+        _wgSharing.Add(with);
+        WgReadAgain(ent);
+    }
+
+    /// <summary>Lets searches see a member that started or changed factions, and those who share its factions.</summary>
     private void WgMemberStarted(Entity<NpcFactionMemberComponent> ent)
     {
+        WgReadAgain(ent);
+        foreach (var member in _wgSharing)
+        {
+            if (member.Owner != ent.Owner && !member.Comp.Deleted && ReferenceEquals(member.Comp.Factions, ent.Comp.Factions))
+                WgReadAgain(member);
+        }
+    }
+
+    /// <summary>
+    /// Has the next filing read a member again after a change of factions nobody was told of, and those who share its
+    /// factions.
+    /// </summary>
+    private void WgFactionsChanged(Entity<NpcFactionMemberComponent> ent)
+    {
+        ent.Comp.WgRead = false;
+        foreach (var member in _wgSharing)
+        {
+            if (!member.Comp.Deleted && ReferenceEquals(member.Comp.Factions, ent.Comp.Factions))
+                member.Comp.WgRead = false;
+        }
+    }
+
+    /// <summary>Has every search look at a member until the next filing, which reads it again.</summary>
+    private void WgReadAgain(Entity<NpcFactionMemberComponent> ent)
+    {
+        ent.Comp.WgRead = false;
+
         // Past the limit the next search files everyone again anyway.
         if (_wgIndexAge > TimeSpan.Zero && _wgNew.Count <= WgMaxNew)
             _wgNew.Add(ent);

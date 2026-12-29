@@ -78,6 +78,7 @@ namespace Content.Server.Carrying
             SubscribeLocalEvent<BeingCarriedComponent, UnbuckledEvent>(OnBuckleChange);
             SubscribeLocalEvent<BeingCarriedComponent, StrappedEvent>(OnBuckleChange);
             SubscribeLocalEvent<BeingCarriedComponent, UnstrappedEvent>(OnBuckleChange);
+            SubscribeLocalEvent<BeingCarriedComponent, ComponentShutdown>(OnCarriedShutdown); // WOLFGATE(CharacterSize): a deleted patient frees its carrier
             SubscribeLocalEvent<CarriableComponent, CarryDoAfterEvent>(OnDoAfter);
         }
 
@@ -134,6 +135,10 @@ namespace Content.Server.Carrying
             if (!HasComp<CarriableComponent>(args.BlockingEntity))
                 return;
 
+            // WOLFGATE(CharacterSize): letting go of someone dragged by the other hand left the carried one inside the carrier
+            if (args.BlockingEntity != component.Carried)
+                return;
+
             DropCarried(uid, args.BlockingEntity);
         }
 
@@ -144,7 +149,8 @@ namespace Content.Server.Carrying
         private void OnThrow(EntityUid uid, CarryingComponent component, ref BeforeThrowEvent args)
         {
             if (!TryComp<VirtualItemComponent>(args.ItemUid, out var virtItem)
-                || !HasComp<CarriableComponent>(virtItem.BlockingEntity))
+                || !HasComp<CarriableComponent>(virtItem.BlockingEntity)
+                || virtItem.BlockingEntity != component.Carried) // WOLFGATE(CharacterSize): not whoever the other hand drags
                 return;
 
             args.ItemUid = virtItem.BlockingEntity;
@@ -235,6 +241,23 @@ namespace Content.Server.Carrying
         {
             DropCarried(component.Carrier, uid);
         }
+
+        // WOLFGATE(CharacterSize) START: a carrier whose patient was deleted could never carry again
+        /// <summary>Frees the carrier when the carried entity is deleted. DropCarried has already done so by this point.</summary>
+        private void OnCarriedShutdown(Entity<BeingCarriedComponent> ent, ref ComponentShutdown args)
+        {
+            var carrier = ent.Comp.Carrier;
+            if (TerminatingOrDeleted(carrier)
+                || !TryComp<CarryingComponent>(carrier, out var carrying)
+                || carrying.Carried != ent.Owner)
+                return;
+
+            RemComp<CarryingComponent>(carrier);
+            RemComp<CarryingSlowdownComponent>(carrier);
+            _virtualItemSystem.DeleteInHandsMatching(carrier, ent);
+            _movementSpeed.RefreshMovementSpeedModifiers(carrier);
+        }
+        // WOLFGATE END
 
         private void OnDoAfter(EntityUid uid, CarriableComponent component, CarryDoAfterEvent args)
         {
@@ -368,6 +391,7 @@ namespace Content.Server.Carrying
             var massRatioSq = MathF.Pow(massRatio, 2);
             var modifier = 1 - 0.15f / massRatioSq;
             modifier = Math.Max(0.1f, modifier);
+            modifier *= WgOneArmSpeed(carrier, carried); // WOLFGATE(RaceOni): a carry on one arm by choice is slower
 
             var slowdownComp = EnsureComp<CarryingSlowdownComponent>(carrier);
             _slowdown.SetModifier(carrier, modifier, modifier, slowdownComp);
@@ -381,6 +405,8 @@ namespace Content.Server.Carrying
                 || HasComp<CarryingComponent>(carrier) // WOLFGATE(CharacterSize): a one-handed carry leaves a hand free, but there is room for one patient
                 || HasComp<BeingCarriedComponent>(carrier)
                 || HasComp<BeingCarriedComponent>(carried)
+                || WgSlipped(carrier, carried) // WOLFGATE(RaceReptilian): a lizard that just dropped its tail to get out of these hands
+                || WgCantTakeDead(carrier, carried) // WOLFGATE(Xenonids): a xenonid can't drag the dead, so it can't carry them
                 || !TryComp<HandsComponent>(carrier, out var hands)
                 || hands.CountFreeHands() < HandsToCarry(carrier, carried, carriedComp)) // WOLFGATE(CharacterSize): a much larger carrier uses one hand
                 return false;

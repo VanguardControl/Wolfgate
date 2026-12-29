@@ -4,9 +4,11 @@ V.NET lets players hire the Viper Group through a PDA. Download it from Utility 
 Viper jobs and Viper cyborgs start with it. The Viper contract board at Camelot also offers **V.NET dispatch**
 from its context menu. The board keeps its usual faction missions.
 
+The Grail also uses the character holds and atomic payment batch for Blackwire. A debit may explicitly include a withheld fee. V.NET contracts continue to transfer the full debit to their recipients.
+
 ## Hiring a crew
 
-Post a fee between 1,000 and 5,000,000 thalers. An offer lasts 45 minutes. A client can have three live
+Post a fee between 1,000 and 20,000,000 thalers. An offer lasts 45 minutes. A client can have three live
 jobs and post six per minute. A Viper can quote a different price before signing. Both parties must
 accept the terms shown on their own screen. A change to an offer invalidates old quotes and signatures.
 
@@ -57,7 +59,8 @@ admins. Neither messages nor unpaid balances carry into the next round.
   overrides server escalation rules.
 
 Dispatch officers can reserve open jobs for a named Viper. Clear the name to release an assignment.
-The assigned lead still signs for their crew. Contract details show the other party's record this shift.
+The assigned lead still signs for their crew. Vipers have a **History** tab with the Group's last ten closed contracts,
+whatever closed them. Contract details show the other party's record this shift.
 The private thread is visible to the client and eligible Vipers. Admins can inspect the log, list contracts
 with `vgcontractlist` and settle disputed reports with `vgcontractresolve <id> <approve|dismiss>`.
 
@@ -118,6 +121,7 @@ PDA state is empty because a normal screen update can be visible to nearby playe
   - reject overflowing credits and concurrent balance changes
 - [`Content.Server/Preferences/Managers/IServerPreferencesManager.cs`](../../Preferences/Managers/IServerPreferencesManager.cs): declare payment methods in the contract module
 - [`Content.Server/Preferences/Managers/ServerPreferencesManager.cs`](../../Preferences/Managers/ServerPreferencesManager.cs)
+  - a new character's save waits for the payment, so picking it does too
   - serialize character edits with a pending contract payment
   - a live contract stays with its original profile slot
   - load a returning crew member after their payment

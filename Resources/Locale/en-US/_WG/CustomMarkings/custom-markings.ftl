@@ -42,7 +42,7 @@ wg-custom-marking-scope-character = For this character only.
 
 wg-custom-marking-reason-loading = Loading...
 wg-custom-marking-reason-library-full = Your library is full ({ $limit } markings). Delete a marking first.
-wg-custom-marking-reason-worn-full = This character wears { $max } markings, which is the maximum. Take one off first.
+wg-custom-marking-reason-worn-full = This character wears { $max } markings, which is the maximum. Take one off first. One top, one bottom and one pair of socks don't count towards the limit.
 wg-custom-marking-reason-unsaved-character = Save this character first. You can then keep a marking for this character only.
 
 wg-custom-marking-editor-group-draw = Draw
@@ -153,6 +153,9 @@ wg-custom-marking-facing-north = Back
 wg-custom-marking-facing-east = Facing right
 wg-custom-marking-facing-west = Facing left
 
+wg-custom-marking-editor-sides = Set Each View
+wg-custom-marking-editor-sides-tooltip = Give the front, back, right and left views different placements. Ears can be below the hair from the front and above it from the sides, for example.
+wg-custom-marking-editor-sides-short = Different in some views
 wg-custom-marking-placement-behind = Behind the body
 wg-custom-marking-placement-behind-hint = The drawing is behind the body, and in front of a tail or wings that are there. If clothing hides a tail, it also hides the drawing on the tail.
 wg-custom-marking-placement-behind-short = Behind the body
@@ -204,3 +207,7 @@ wg-custom-marking-close-text = You have unsaved changes. If you save them, your 
 wg-custom-marking-close-save = Save
 wg-custom-marking-close-discard = Close without saving
 wg-custom-marking-close-keep = Keep editing
+
+wg-custom-marking-placement-undergarmentsocks = Socks
+wg-custom-marking-placement-undergarmentsocks-hint = Draw socks or stockings under shoes. They do not cover anatomy.
+wg-custom-marking-placement-undergarmentsocks-short = Socks

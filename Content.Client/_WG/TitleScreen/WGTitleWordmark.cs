@@ -22,7 +22,7 @@ namespace Content.Client._WG.TitleScreen;
 /// SSymphony panel has chosen one (<see cref="WGLetterSettings"/>). The panel can also play one for everyone, click single
 /// letters for everyone, and have letters play by themselves. Under reduced motion the letters only brighten.
 /// </remarks>
-public sealed class WGTitleWordmark : PanelContainer
+public sealed partial class WGTitleWordmark : PanelContainer
 {
     /// <summary>Screen pixels per pixel of the art at 100% UI scale.</summary>
     public const int BaseScale = 3;
@@ -70,6 +70,21 @@ public sealed class WGTitleWordmark : PanelContainer
 
     /// <summary>The text title, shown whenever the art isn't.</summary>
     public Control? Fallback { get; set; }
+
+    private bool _fallbackShown = true;
+
+    /// <summary>False keeps the text title hidden even when the art isn't showing: the panel hid it.</summary>
+    public bool FallbackShown
+    {
+        get => _fallbackShown;
+        set
+        {
+            if (_fallbackShown == value)
+                return;
+            _fallbackShown = value;
+            Refresh();
+        }
+    }
 
     /// <summary>The neon rule under the title, which things land on and light runs along.</summary>
     public WGNeonRule? Rule { get; set; }
@@ -516,7 +531,7 @@ public sealed class WGTitleWordmark : PanelContainer
     {
         Showing = HasArt && WGServerName.IsWolfgate(_title);
         if (Fallback != null)
-            Fallback.Visible = !Showing;
+            Fallback.Visible = !Showing && _fallbackShown;
         InvalidateMeasure();
     }
 }

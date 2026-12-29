@@ -37,7 +37,7 @@ public sealed class TrenchWorldTest
     private const int Radius = 112;
 
     /// <summary>Builds Vallum's layers and lays its trenches, as the preload would before the ground forms.</summary>
-    private static async Task<(EntityUid Network, EntityUid Ground, EntityUid Orbit, List<EntityUid> Layers)> Build(TestPair pair)
+    private static async Task<(EntityUid Network, EntityUid Ground, EntityUid Orbit, List<EntityUid> Layers)> Build(TestPair pair, int? seed = null)
     {
         var server = pair.Server;
         var entMan = server.EntMan;
@@ -58,6 +58,8 @@ public sealed class TrenchWorldTest
             ground = comp.GroundMap;
             orbit = comp.OrbitMap;
             Assert.That(entMan.HasComponent<WGTrenchWorldComponent>(ground), Is.True, "Vallum's ground is not marked a trench world.");
+            if (seed != null)
+                entMan.GetComponent<WGTrenchWorldComponent>(ground).Seed = seed;
 
             var starting = new WGPlanetPreloadStartingEvent(ground, Vector2.Zero, Radius, holds);
             entMan.EventBus.RaiseEvent(EventSource.Local, ref starting);
@@ -134,13 +136,13 @@ public sealed class TrenchWorldTest
 
                 // The shield: a hull on the orbit layer may not hop out; one on the ground is nobody's business.
                 Assert.That(entMan.HasComponent<WGPlanetShieldComponent>(orbit), Is.True);
-                var held = entMan.SpawnEntity(WGSquadSystem.SquadPrototype, new EntityCoordinates(orbit, Vector2.Zero));
+                var held = entMan.SpawnAttachedTo(WGSquadSystem.SquadPrototype, new EntityCoordinates(orbit, Vector2.Zero));
                 var leaving = new WGPlanetHopAttemptEvent(held, false, string.Empty);
                 entMan.EventBus.RaiseEvent(EventSource.Local, ref leaving);
                 Assert.That(leaving.Cancelled, Is.True, "The shield let a hull hop out of orbit.");
                 Assert.That(leaving.Reason, Is.Not.Empty);
 
-                var below = entMan.SpawnEntity(WGSquadSystem.SquadPrototype, new EntityCoordinates(ground, Vector2.Zero));
+                var below = entMan.SpawnAttachedTo(WGSquadSystem.SquadPrototype, new EntityCoordinates(ground, Vector2.Zero));
                 var landed = new WGPlanetHopAttemptEvent(below, false, string.Empty);
                 entMan.EventBus.RaiseEvent(EventSource.Local, ref landed);
                 Assert.That(landed.Cancelled, Is.False);
@@ -429,7 +431,7 @@ public sealed class TrenchWorldTest
                 var across = new Vector2(-open!.Value.Y, open.Value.X);
                 for (var i = -2; i <= 2; i++)
                 {
-                    entMan.SpawnEntity("WGTrenchBank", new EntityCoordinates(ground, at + open.Value * (between / 2f) + across * i));
+                    entMan.SpawnAttachedTo("WGTrenchBank", new EntityCoordinates(ground, at + open.Value * (between / 2f) + across * i));
                 }
 
                 Assert.That(director.InSight(ground, at + open.Value * between), Is.False, "A place behind a bank is in sight.");
@@ -460,12 +462,12 @@ public sealed class TrenchWorldTest
             var factions = entMan.System<Content.Shared.NPC.Systems.NpcFactionSystem>();
             var inventory = entMan.System<Content.Shared.Inventory.InventorySystem>();
             var at = map.GridCoords;
-            var wearer = entMan.SpawnEntity("MobHuman", at);
+            var wearer = entMan.SpawnAttachedTo("MobHuman", at);
             var member = entMan.EnsureComponent<NpcFactionMemberComponent>(wearer);
             var before = member.Factions.Select(f => f.Id).OrderBy(f => f).ToList();
             Assert.That(factions.IsMember((wearer, member), "TSFMC"), Is.False);
 
-            var brassard = entMan.SpawnEntity("WGTrenchBrassardUn", at);
+            var brassard = entMan.SpawnAttachedTo("WGTrenchBrassardUn", at);
             Assert.That(inventory.TryEquip(wearer, brassard, "neck", force: true), Is.True, "The brassard would not go on.");
             Assert.That(member.Factions.Select(f => f.Id), Is.EquivalentTo(new[] { "TSFMC" }), "The wearer is not the army's alone.");
             Assert.That(inventory.TryUnequip(wearer, "neck", force: true), Is.True);
@@ -473,13 +475,13 @@ public sealed class TrenchWorldTest
 
             // A logger with a pocket and a world on it, and nobody to pay: nothing is lost.
             var loggers = entMan.System<Content.Server._WG.Rests.WGSurveyLoggerSystem>();
-            var logger = entMan.SpawnEntity("WGSurveyLogger", at);
+            var logger = entMan.SpawnAttachedTo("WGSurveyLogger", at);
             var comp = entMan.GetComponent<Content.Server._WG.Rests.WGSurveyLoggerComponent>(logger);
             comp.Surveys = 1;
             comp.Worlds = 1;
             Assert.That(loggers.Worth(comp), Is.EqualTo(comp.PricePerSurvey + comp.PricePerWorld));
             Assert.That(comp.PricePerSurvey, Is.GreaterThanOrEqualTo(150000f), "A pocket's survey pays too little for the trip.");
-            var telephone = entMan.SpawnEntity("WGTrenchFieldTelephone", at);
+            var telephone = entMan.SpawnAttachedTo("WGTrenchFieldTelephone", at);
             var used = new Content.Shared.Interaction.InteractUsingEvent(wearer, logger, telephone, at);
             entMan.EventBus.RaiseLocalEvent(telephone, used);
             Assert.That(used.Handled, Is.True, "The telephone ignored a survey logger.");
@@ -491,14 +493,18 @@ public sealed class TrenchWorldTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>Two players far apart along the front are two parties, and both armies come up in front of each.</summary>
-    [Test]
-    public async Task EachPartyHasItsOwnWar()
+    /// <summary>
+    /// Two players far apart along the front are two parties, and both armies come up in front of each. With the second
+    /// seed, a squad of the first party's stands nearer the second, too far along the line to be in front of it.
+    /// </summary>
+    [TestCase(null)]
+    [TestCase(572115613)]
+    public async Task EachPartyHasItsOwnWar(int? seed)
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
         var server = pair.Server;
         var entMan = server.EntMan;
-        var (_, ground, _, layers) = await Build(pair);
+        var (_, ground, _, layers) = await Build(pair, seed);
 
         try
         {
@@ -524,7 +530,7 @@ public sealed class TrenchWorldTest
             await server.WaitPost(() =>
             {
                 entMan.EnsureComponent<GodmodeComponent>(viewer);
-                var mob = entMan.SpawnEntity("MobHuman", new EntityCoordinates(ground, second));
+                var mob = entMan.SpawnAttachedTo("MobHuman", new EntityCoordinates(ground, second));
                 entMan.EnsureComponent<GodmodeComponent>(mob);
                 server.PlayerMan.SetAttachedEntity(other, mob);
             });
@@ -534,13 +540,13 @@ public sealed class TrenchWorldTest
             await server.WaitAssertion(() =>
             {
                 var war = entMan.GetComponent<WGTrenchWarComponent>(ground);
-                TestContext.Out.WriteLine($"squads: {string.Join("; ", war.Squads.Select(squad => $"side {squad.Side} party {squad.Party} home {squad.Home}"))}");
+                var squads = string.Join("; ", war.Squads.Select(squad => $"side {squad.Side} party {squad.Party} home {squad.Home} pending {squad.Pending}"));
                 foreach (var party in new[] { first, second })
                 {
                     for (var side = 0; side < 2; side++)
                     {
                         Assert.That(war.Squads.Any(squad => squad.Side == side && (squad.Home - party).Length() < war.Party + 10f), Is.True,
-                            $"Side {side} has nobody in front of the party at {party}.");
+                            $"Side {side} has nobody in front of the party at {party}. Seed {entMan.GetComponent<WGTrenchFrontComponent>(ground).Seed}, squads: {squads}.");
                     }
                 }
             });

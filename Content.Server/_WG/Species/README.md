@@ -15,6 +15,12 @@ digitigrade by default; the LegStyle module holds both pairs of legs and the pla
 Eye markings have their own `Eyes` category, so left and right eyes no longer compete with face markings for the
 head's points; no species limits it.
 
+## Marking points
+
+`MarkingSet.RaiseMinimums` gives every species at least 6 points for Head and 2 each for HeadTop, HeadSide and Tail,
+if its marking points allow any there, so the species files keep their own numbers. A required default, such as fox
+ears, only goes on when the category is empty, not beside the part picked instead of it.
+
 ## Mismatched parts
 
 A per-character checkbox in the creator's Body card, saved with the profile, as on Nova Sector. With it on, the
@@ -30,6 +36,7 @@ whatever only the option allowed.
 creator's marking picker all go through them. Hair and facial hair are saved outside the marking set, so a style the
 species can't wear on its own is added as a forced marking after the normal hair path.
 `HumanoidAppearanceComponent.MismatchedParts` lets the client draw and colour markings without a species layer.
+Few sprites list a `Wings` layer, so the client adds one just above `HeadTop` where it is missing.
 
 A species wears a hair category on its own when its marking points allow it, its sprite set has a layer for it that
 takes markings, and it has at least one style; without the option, a species that can't is offered none. The barber
@@ -49,7 +56,8 @@ Bishop and Hephaestus limbs other species can wear are chassis parts too, and co
 reagent rules and hardsuits, and `EyeMarkingsTest` the eye markings beside a full head. `MismatchedPartsTest` covers
 the option's rules, validation, the saved column, random profiles, and the hair, facial hair and another species'
 marking on the bodies and creator dolls of every playable species; `MismatchedPartsBodyTest` a networked body and its
-clone. `ChassisMarkingsTest` covers the chassis rules on a body and draws every marking an IPC may pick on its doll
+clone, and `MismatchedWingsTest` the two robotic wings on every playable species' body and doll. `HelmetHairTest`
+puts a helmet on every species that grows hair. `ChassisMarkingsTest` covers the chassis rules on a body and draws every marking an IPC may pick on its doll
 and its own sprite.
 
 Feroxi never need to drink: their thirst has no decay, and `WGNeverThirstyComponent` (server `WGNeverThirstySystem`) tops
@@ -76,16 +84,20 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
 - [`Content.Shared/_WG/Species/HumanoidCharacterProfile.MismatchedParts.cs`](../../../Content.Shared/_WG/Species/HumanoidCharacterProfile.MismatchedParts.cs)
 - [`Content.Shared/_WG/Species/MarkingSet.Chassis.cs`](../../../Content.Shared/_WG/Species/MarkingSet.Chassis.cs)
 - [`Content.Shared/_WG/Species/MarkingSet.Defaults.cs`](../../../Content.Shared/_WG/Species/MarkingSet.Defaults.cs)
+- [`Content.Shared/_WG/Species/MarkingSet.Minimums.cs`](../../../Content.Shared/_WG/Species/MarkingSet.Minimums.cs)
 - [`Content.Shared/_WG/Species/MarkingSet.MismatchedParts.cs`](../../../Content.Shared/_WG/Species/MarkingSet.MismatchedParts.cs)
 - [`Content.Shared/_WG/Species/MismatchedPartsRules.cs`](../../../Content.Shared/_WG/Species/MismatchedPartsRules.cs)
 - [`Content.Shared/_WG/Species/SharedHumanoidAppearanceSystem.MismatchedParts.cs`](../../../Content.Shared/_WG/Species/SharedHumanoidAppearanceSystem.MismatchedParts.cs)
+- [`Content.Shared/_WG/Species/WGFlashDurationEvent.cs`](../../../Content.Shared/_WG/Species/WGFlashDurationEvent.cs)
 - [`Content.Shared/_WG/Species/WGIgnitionLightComponent.cs`](../../../Content.Shared/_WG/Species/WGIgnitionLightComponent.cs)
 - [`Content.Shared/_WG/Species/WGNeverThirstyComponent.cs`](../../../Content.Shared/_WG/Species/WGNeverThirstyComponent.cs)
+- [`Content.Shared/_WG/Species/WGSpeciesNames.cs`](../../../Content.Shared/_WG/Species/WGSpeciesNames.cs)
 
 ### Client
 
 - [`Content.Client/_WG/Species/ClientClothingSystem.SpeciesStates.cs`](../../../Content.Client/_WG/Species/ClientClothingSystem.SpeciesStates.cs)
 - [`Content.Client/_WG/Species/HumanoidAppearanceSystem.MismatchedParts.cs`](../../../Content.Client/_WG/Species/HumanoidAppearanceSystem.MismatchedParts.cs)
+- [`Content.Client/_WG/Species/HumanoidAppearanceSystem.Wings.cs`](../../../Content.Client/_WG/Species/HumanoidAppearanceSystem.Wings.cs)
 - [`Content.Client/_WG/Species/HumanoidProfileEditor.MismatchedParts.cs`](../../../Content.Client/_WG/Species/HumanoidProfileEditor.MismatchedParts.cs)
 
 ### Integration tests
@@ -96,13 +108,19 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
 - [`Content.IntegrationTests/Tests/_WG/Species/EyeMarkingsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Species/EyeMarkingsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Species/FeroxiThirstTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Species/FeroxiThirstTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Species/HairColourTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Species/HairColourTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Species/HelmetHairTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Species/HelmetHairTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Species/MarkingMinimumsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Species/MarkingMinimumsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Species/MismatchedPartsBodyTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Species/MismatchedPartsBodyTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Species/MismatchedPartsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Species/MismatchedPartsTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Species/MismatchedWingsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Species/MismatchedWingsTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Species/NymphMindTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Species/NymphMindTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Species/OptionalDefaultMarkingsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Species/OptionalDefaultMarkingsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Species/ProtogenFaceMarkingsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Species/ProtogenFaceMarkingsTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Species/RaceBalanceTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Species/RaceBalanceTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Species/ReptilianColdSlowdownTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Species/ReptilianColdSlowdownTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Species/ShadekinNightVisionTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Species/ShadekinNightVisionTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Species/SpeciesLoadoutTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Species/SpeciesLoadoutTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Species/SpeciesSettingsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Species/SpeciesSettingsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Species/WaggingTailLayersTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Species/WaggingTailLayersTest.cs)
 
 ### Prototypes
@@ -120,6 +138,7 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
 - [`Resources/Prototypes/_WG/Species/Entities/Mobs/Customization/Markings/tattoos.yml`](../../../Resources/Prototypes/_WG/Species/Entities/Mobs/Customization/Markings/tattoos.yml)
 - [`Resources/Prototypes/_WG/Species/Entities/Mobs/Species/canine.yml`](../../../Resources/Prototypes/_WG/Species/Entities/Mobs/Species/canine.yml)
 - [`Resources/Prototypes/_WG/Species/Entities/Objects/Consumable/Food/meat.yml`](../../../Resources/Prototypes/_WG/Species/Entities/Objects/Consumable/Food/meat.yml)
+- [`Resources/Prototypes/_WG/Species/Entities/Objects/Devices/encoded_audio_implant.yml`](../../../Resources/Prototypes/_WG/Species/Entities/Objects/Devices/encoded_audio_implant.yml)
 - [`Resources/Prototypes/_WG/Species/Entities/Objects/Specific/Medical/hypospray.yml`](../../../Resources/Prototypes/_WG/Species/Entities/Objects/Specific/Medical/hypospray.yml)
 - [`Resources/Prototypes/_WG/Species/Guidebook/species.yml`](../../../Resources/Prototypes/_WG/Species/Guidebook/species.yml)
 - [`Resources/Prototypes/_WG/Species/Loadouts/loadout_effects.yml`](../../../Resources/Prototypes/_WG/Species/Loadouts/loadout_effects.yml)
@@ -138,6 +157,7 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
 - [`Resources/Locale/en-US/_WG/Species/abilities/crawl-under-objects.ftl`](../../../Resources/Locale/en-US/_WG/Species/abilities/crawl-under-objects.ftl)
 - [`Resources/Locale/en-US/_WG/Species/chat/managers/chat-language.ftl`](../../../Resources/Locale/en-US/_WG/Species/chat/managers/chat-language.ftl)
 - [`Resources/Locale/en-US/_WG/Species/chat/managers/chat-manager.ftl`](../../../Resources/Locale/en-US/_WG/Species/chat/managers/chat-manager.ftl)
+- [`Resources/Locale/en-US/_WG/Species/language/implants.ftl`](../../../Resources/Locale/en-US/_WG/Species/language/implants.ftl)
 - [`Resources/Locale/en-US/_WG/Species/language/languages.ftl`](../../../Resources/Locale/en-US/_WG/Species/language/languages.ftl)
 - [`Resources/Locale/en-US/_WG/Species/markings/categories.ftl`](../../../Resources/Locale/en-US/_WG/Species/markings/categories.ftl)
 - [`Resources/Locale/en-US/_WG/Species/markings/feroxi.ftl`](../../../Resources/Locale/en-US/_WG/Species/markings/feroxi.ftl)
@@ -175,7 +195,7 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
 
 ### Guidebook
 
-- [`Resources/ServerInfo/_WG/Species/Guidebook/Mobs/Canine.xml`](../../../Resources/ServerInfo/_WG/Species/Guidebook/Mobs/Canine.xml)
+- [`Resources/ServerInfo/_WG/Species/Guidebook/Mobs/Canine.md`](../../../Resources/ServerInfo/_WG/Species/Guidebook/Mobs/Canine.md)
 
 ## Non-modular edits
 
@@ -203,6 +223,7 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
 - [`Content.Client/_Starlight/Actions/Stasis/StasisSystem.cs`](../../../Content.Client/_Starlight/Actions/Stasis/StasisSystem.cs): ported from HardLight (Avali stasis)
 - [`Content.Client/_Starlight/Shadekin/DarkPortalSystem.cs`](../../../Content.Client/_Starlight/Shadekin/DarkPortalSystem.cs): ported from HardLight (Shadekin)
 - [`Content.Client/_Starlight/Shadekin/ShadegenSystem.cs`](../../../Content.Client/_Starlight/Shadekin/ShadegenSystem.cs): ported from HardLight (Shadekin)
+- [`Content.Client/CartridgeLoader/Cartridges/WantedListUiFragment.cs`](../../../Content.Client/CartridgeLoader/Cartridges/WantedListUiFragment.cs): the name, not the prototype id
 - [`Content.Client/Chat/UI/EmotesMenu.xaml.cs`](../../../Content.Client/Chat/UI/EmotesMenu.xaml.cs)
   - matches server ChatSystem.AllowedToUseEmote order (granted bypasses lists)
   - hoisted out of the loop
@@ -212,6 +233,7 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
   - explicit clothingVisuals layers pick their species state too, as in HardLight
   - check the state actually drawn, which may now be the species one
 - [`Content.Client/Humanoid/HumanoidAppearanceSystem.cs`](../../../Content.Client/Humanoid/HumanoidAppearanceSystem.cs)
+  - wings picked with Mismatched Parts have a layer to draw on
   - one point for each category the species has none for
   - keeps other species' markings
   - optional defaults live in the profile
@@ -227,6 +249,7 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
   - ported from HardLight, unrestricted skin colour
   - the new species' defaults are saved into the profile, so they can be removed
   - the styles the option allows
+- [`Content.Client/StationRecords/GeneralRecord.xaml.cs`](../../../Content.Client/StationRecords/GeneralRecord.xaml.cs): the name, not the prototype id
 - [`Content.Server.Database/Model.cs`](../../../Content.Server.Database/Model.cs): saves the Mismatched parts option (every species' markings, hair and facial hair)
 - [`Content.Server/_DV/Abilities/CrawlUnderObjectsSystem.cs`](../../_DV/Abilities/CrawlUnderObjectsSystem.cs)
   - sneak logic moved to SharedCrawlUnderObjectsSystem, its usings with it
@@ -239,7 +262,6 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
 - [`Content.Server/_HL/Traits/Physical/ShadekinRegenerationSystem.cs`](../../_HL/Traits/Physical/ShadekinRegenerationSystem.cs)
   - ported from HardLight (Shadekin traits)
   - partial, for the wound mend
-  - open wounds outlast the damage, and the regen mends them as Platelet Factories does
 - [`Content.Server/_Impstation/Thaven/ThavenMoodsEui.cs`](../../_Impstation/Thaven/ThavenMoodsEui.cs): ported from HardLight
 - [`Content.Server/_Impstation/Thaven/ThavenMoodSystem.cs`](../../_Impstation/Thaven/ThavenMoodSystem.cs): ported from HardLight
 - [`Content.Server/_Mono/Temperature/Systems/TemperatureStatusEffectsSystem.cs`](../../_Mono/Temperature/Systems/TemperatureStatusEffectsSystem.cs): an effect's own probability and conditions count, for an occasional popup
@@ -271,6 +293,7 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
   - Wolfgate's night vision starts disabled, so adding the component never showed anything.
 - [`Content.Server/_Starlight/Shadekin/StationTheDark.cs`](../../_Starlight/Shadekin/StationTheDark.cs): ported from HardLight
 - [`Content.Server/Database/ServerDbBase.cs`](../../Database/ServerDbBase.cs)
+- [`Content.Server/Species/Systems/NymphSystem.cs`](../../Species/Systems/NymphSystem.cs): before the brain takes the mind along, as this organ is deleted
 - [`Content.Server/Speech/EntitySystems/VocalSystem.cs`](../../Speech/EntitySystems/VocalSystem.cs): every species offers Unsexed now, but most Vocal components only list Male and Female.
 - [`Content.Shared/_CE/ZLevels/Core/Components/CEZPhysicsComponent.cs`](../../../Content.Shared/_CE/ZLevels/Core/Components/CEZPhysicsComponent.cs): transition-based airborne draw depth
 - [`Content.Shared/_DV/Abilities/CrawlUnderObjectsComponent.cs`](../../../Content.Shared/_DV/Abilities/CrawlUnderObjectsComponent.cs)
@@ -326,6 +349,7 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
   - merge parent sounds into children
 - [`Content.Shared/Damage/Systems/DamageableSystem.cs`](../../../Content.Shared/Damage/Systems/DamageableSystem.cs): heal modifiers, ported from HardLight
 - [`Content.Shared/Eye/VisibilityFlags.cs`](../../../Content.Shared/Eye/VisibilityFlags.cs): ported from HardLight/Starlight, for Shadekin dark phasing
+- [`Content.Shared/Flash/SharedFlashSystem.cs`](../../../Content.Shared/Flash/SharedFlashSystem.cs): some eyes take longer to get over a flash
 - [`Content.Shared/Humanoid/HumanoidAppearanceComponent.cs`](../../../Content.Shared/Humanoid/HumanoidAppearanceComponent.cs): every marking layer the client drew, so a rebuild removes all of them
 - [`Content.Shared/Humanoid/HumanoidCharacterAppearance.cs`](../../../Content.Shared/Humanoid/HumanoidCharacterAppearance.cs)
   - optional defaults start saved, so they can be removed
@@ -340,9 +364,11 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
   - IPC body parts get their own points instead of filling the body categories
   - eye markings get their own category
 - [`Content.Shared/Humanoid/Markings/MarkingsSet.cs`](../../../Content.Shared/Humanoid/Markings/MarkingsSet.cs)
+  - more head and tail markings for every species
   - profile loads skip optional defaults so they can be removed
   - a chassis is one part on each body part, not a default for each spare point
   - optional defaults are saved into new profiles instead
+  - a default doesn't join the part picked instead of it
 - [`Content.Shared/Humanoid/Prototypes/SpeciesPrototype.cs`](../../../Content.Shared/Humanoid/Prototypes/SpeciesPrototype.cs)
   - ported from HardLight/Starlight, per-species eye colour
   - Unsexed is offered by default
@@ -445,7 +471,9 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
 - [`Resources/Locale/en-US/_Starlight/markings/shadekin.ftl`](../../../Resources/Locale/en-US/_Starlight/markings/shadekin.ftl): ported from HardLight
 - [`Resources/Locale/en-US/_Starlight/markings/vulpkanin.ftl`](../../../Resources/Locale/en-US/_Starlight/markings/vulpkanin.ftl): ported from HardLight
 - [`Resources/Locale/en-US/_Starlight/reagents/biological.ftl`](../../../Resources/Locale/en-US/_Starlight/reagents/biological.ftl): ported from HardLight
-- [`Resources/Locale/en-US/_Starlight/species/shadekin.ftl`](../../../Resources/Locale/en-US/_Starlight/species/shadekin.ftl): ported from HardLight
+- [`Resources/Locale/en-US/_Starlight/species/shadekin.ftl`](../../../Resources/Locale/en-US/_Starlight/species/shadekin.ftl)
+  - ported from HardLight
+  - the dark heals nothing without a trait
 - [`Resources/Locale/en-US/_Starlight/species/species.ftl`](../../../Resources/Locale/en-US/_Starlight/species/species.ftl): ported from HardLight
 - [`Resources/Locale/en-US/Floof/markings/reptilian.ftl`](../../../Resources/Locale/en-US/Floof/markings/reptilian.ftl): ported from HardLight
 - [`Resources/Locale/en-US/markings/anthro.ftl`](../../../Resources/Locale/en-US/markings/anthro.ftl): ported from HardLight
@@ -460,6 +488,7 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
 - [`Resources/Prototypes/_CD/Entities/Mobs/Customization/Markings/synthetic.yml`](../../../Resources/Prototypes/_CD/Entities/Mobs/Customization/Markings/synthetic.yml): ported from HardLight
 - [`Resources/Prototypes/_DEN/SoundsCollections/Shadowkin/laughs.yml`](../../../Resources/Prototypes/_DEN/SoundsCollections/Shadowkin/laughs.yml): ported from HardLight
 - [`Resources/Prototypes/_DEN/SoundsCollections/Shadowkin/screams.yml`](../../../Resources/Prototypes/_DEN/SoundsCollections/Shadowkin/screams.yml): ported from HardLight
+- [`Resources/Prototypes/_DV/Actions/types.yml`](../../../Resources/Prototypes/_DV/Actions/types.yml): it only works from on top of one
 - [`Resources/Prototypes/_DV/Body/Prototypes/avali.yml`](../../../Resources/Prototypes/_DV/Body/Prototypes/avali.yml): ported from HardLight
 - [`Resources/Prototypes/_DV/Body/Prototypes/shadekin.yml`](../../../Resources/Prototypes/_DV/Body/Prototypes/shadekin.yml): ported from HardLight
 - [`Resources/Prototypes/_DV/Entities/Mobs/Customization/Markings/kitsune.yml`](../../../Resources/Prototypes/_DV/Entities/Mobs/Customization/Markings/kitsune.yml): ported from HardLight
@@ -467,18 +496,21 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
   - ported from HardLight
   - Wolfgate species in the list
 - [`Resources/Prototypes/_DV/Entities/Mobs/Customization/Markings/vulpkanin.yml`](../../../Resources/Prototypes/_DV/Entities/Mobs/Customization/Markings/vulpkanin.yml)
+- [`Resources/Prototypes/_DV/Entities/Mobs/Species/chitinid.yml`](../../../Resources/Prototypes/_DV/Entities/Mobs/Species/chitinid.yml): the language is written for them
 - [`Resources/Prototypes/_DV/Entities/Mobs/Species/feroxi.yml`](../../../Resources/Prototypes/_DV/Entities/Mobs/Species/feroxi.yml)
+  - helmets cover the hair
   - was 0.2; Feroxi never get thirsty, so they never dry out either
   - no drain, a Kelotane overdose included, makes a Feroxi thirsty
 - [`Resources/Prototypes/_DV/Entities/Mobs/Species/harpy.yml`](../../../Resources/Prototypes/_DV/Entities/Mobs/Species/harpy.yml)
   - placed under the wings (RArmExtension); unplaced, it drew over them
+  - the value without base is overwritten at spawn
   - moved above Hair, as on the in-game harpy
   - horns draw over hair in the character editor
 - [`Resources/Prototypes/_DV/Entities/Mobs/Species/rodentia.yml`](../../../Resources/Prototypes/_DV/Entities/Mobs/Species/rodentia.yml): HardLight balance, squeeze instead of walking under tables
 - [`Resources/Prototypes/_DV/Entities/Mobs/Species/skrell.yml`](../../../Resources/Prototypes/_DV/Entities/Mobs/Species/skrell.yml)
   - psionic components (InnatePsionicPowers, PsionicBonusChance) dropped - Wolfgate has no psionics system.
   - HardLight's GalacticCommon is TauCetiBasic here
-  - was RMCSkrellWarble, which shared Warble's trigger words
+  - Warble was RMCSkrellWarble, which shared Warble's trigger words
 - [`Resources/Prototypes/_DV/Entities/Mobs/Species/vulpkanin.yml`](../../../Resources/Prototypes/_DV/Entities/Mobs/Species/vulpkanin.yml)
   - this species has wag-capable tails but had no Wagging Tail action
   - upstream's vulpkanin speech bubble
@@ -495,6 +527,7 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
   - tails are optional so players can go without one
 - [`Resources/Prototypes/_DV/Species/harpy.yml`](../../../Resources/Prototypes/_DV/Species/harpy.yml)
   - tails are optional so players can go without one
+  - was 1, which the default ear tuft used up
   - the head tuft is optional, so removing it in the editor sticks
   - was 1, more marking slots
   - was 8, more marking slots
@@ -537,6 +570,7 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
   - underwear and genital layers; without them they were added on top of the clothes
   - the IPC inventory has the slot, without a layer it drew over everything
   - wings had no layer and drew over helmets
+- [`Resources/Prototypes/_EinsteinEngines/Recipes/Lathes/Packs/language.yml`](../../../Resources/Prototypes/_EinsteinEngines/Recipes/Lathes/Packs/language.yml): Encoded Audio for organics
 - [`Resources/Prototypes/_EinsteinEngines/Species/ipc.yml`](../../../Resources/Prototypes/_EinsteinEngines/Species/ipc.yml)
   - snout markings had no layer to draw on
   - eye markings had no layer to draw on
@@ -560,6 +594,7 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
 - [`Resources/Prototypes/_Floof/Entities/Mobs/Customization/Markings/anthro.yml`](../../../Resources/Prototypes/_Floof/Entities/Mobs/Customization/Markings/anthro.yml): ported from HardLight
 - [`Resources/Prototypes/_Floof/Entities/Mobs/Customization/Markings/anthro_ears.yml`](../../../Resources/Prototypes/_Floof/Entities/Mobs/Customization/Markings/anthro_ears.yml): ported from HardLight
 - [`Resources/Prototypes/_Floof/Entities/Mobs/Customization/Markings/anthro_tails.yml`](../../../Resources/Prototypes/_Floof/Entities/Mobs/Customization/Markings/anthro_tails.yml): ported from HardLight
+- [`Resources/Prototypes/_Goobstation/Entities/Mobs/Species/tajaran.yml`](../../../Resources/Prototypes/_Goobstation/Entities/Mobs/Species/tajaran.yml): the shared list has it, and this one replaces that list
 - [`Resources/Prototypes/_Goobstation/Species/tajaran.yml`](../../../Resources/Prototypes/_Goobstation/Species/tajaran.yml)
   - tails are optional so players can go without one
   - was 1, more marking slots
@@ -642,13 +677,16 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
 - [`Resources/Prototypes/_Impstation/tags.yml`](../../../Resources/Prototypes/_Impstation/tags.yml): ported from HardLight
 - [`Resources/Prototypes/_Moffstation/Entities/Mobs/Customization/Markings/tattoos.yml`](../../../Resources/Prototypes/_Moffstation/Entities/Mobs/Customization/Markings/tattoos.yml): eye markings get their own points (was Head)
 - [`Resources/Prototypes/_Moffstation/Entities/Mobs/Species/resomi.yml`](../../../Resources/Prototypes/_Moffstation/Entities/Mobs/Species/resomi.yml)
+  - the value without base is overwritten at spawn
   - hands and feet over the limbs as on a human, so markings drawn there (protogen lights) show
   - moved from above the limbs
 - [`Resources/Prototypes/_Moffstation/Species/resomi.yml`](../../../Resources/Prototypes/_Moffstation/Species/resomi.yml)
   - tails are optional so players can go without one
   - was 6, more marking slots
   - was 4, more marking slots
+- [`Resources/Prototypes/_Mono/Entities/Mobs/Species/asakim.yml`](../../../Resources/Prototypes/_Mono/Entities/Mobs/Species/asakim.yml): the value without base is overwritten at spawn
 - [`Resources/Prototypes/_Mono/Entities/Objects/Misc/flares.yml`](../../../Resources/Prototypes/_Mono/Entities/Objects/Misc/flares.yml): a lit flare's server light counts toward shadekin light exposure
+- [`Resources/Prototypes/_Mono/Entities/Objects/Specific/Science/TechDisks/tech_disks_language.yml`](../../../Resources/Prototypes/_Mono/Entities/Objects/Specific/Science/TechDisks/tech_disks_language.yml): Encoded Audio for organics
 - [`Resources/Prototypes/_Mono/Recipes/Lathes/Packs/med_assembler.yml`](../../../Resources/Prototypes/_Mono/Recipes/Lathes/Packs/med_assembler.yml): Avali auto-injector (amoxla and tranexamic acid)
 - [`Resources/Prototypes/_Mono/Species/asakim.yml`](../../../Resources/Prototypes/_Mono/Species/asakim.yml)
   - tails are optional so players can go without one
@@ -659,7 +697,9 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
   - tails are optional so players can go without one
   - was 8, more marking slots
 - [`Resources/Prototypes/_NF/Body/Organs/avali.yml`](../../../Resources/Prototypes/_NF/Body/Organs/avali.yml): ported from HardLight
+- [`Resources/Prototypes/_NF/Body/Organs/goblin_organs.yml`](../../../Resources/Prototypes/_NF/Body/Organs/goblin_organs.yml): both, so raw meat still feeds one and scraps do not poison it
 - [`Resources/Prototypes/_NF/Entities/Mobs/Customization/Markings/human_hair.yml`](../../../Resources/Prototypes/_NF/Entities/Mobs/Customization/Markings/human_hair.yml): ported from HardLight
+- [`Resources/Prototypes/_NF/Entities/Mobs/Species/goblin.yml`](../../../Resources/Prototypes/_NF/Entities/Mobs/Species/goblin.yml): the shared list has it, and this one replaces that list
 - [`Resources/Prototypes/_NF/Loadouts/loadout_effects.yml`](../../../Resources/Prototypes/_NF/Loadouts/loadout_effects.yml): the six species the earlier port missed
 - [`Resources/Prototypes/_NF/Loadouts/species_loadout_groups.yml`](../../../Resources/Prototypes/_NF/Loadouts/species_loadout_groups.yml)
   - one more for the Avali auto-injector
@@ -718,14 +758,17 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
 - [`Resources/Prototypes/_StarLight/Entities/Mobs/Species/avali.yml`](../../../Resources/Prototypes/_StarLight/Entities/Mobs/Species/avali.yml)
   - BurnBodyBehavior here has no popupMessage field.
   - HardLight's GalacticCommon is TauCetiBasic here
-- [`Resources/Prototypes/_StarLight/Entities/Mobs/Species/felionoid.yml`](../../../Resources/Prototypes/_StarLight/Entities/Mobs/Species/felionoid.yml): HardLight's GalacticCommon is TauCetiBasic here
+- [`Resources/Prototypes/_StarLight/Entities/Mobs/Species/felionoid.yml`](../../../Resources/Prototypes/_StarLight/Entities/Mobs/Species/felionoid.yml)
+  - HardLight's GalacticCommon is TauCetiBasic here
+  - the shared list has it, and this one replaces that list
 - [`Resources/Prototypes/_StarLight/Entities/Mobs/Species/shadekin.yml`](../../../Resources/Prototypes/_StarLight/Entities/Mobs/Species/shadekin.yml)
   - HardLight's GalacticCommon is TauCetiBasic here
+  - the shared list has it, and this one replaces that list
   - ShadekinSystem turns this on in the dark
 - [`Resources/Prototypes/_StarLight/fonts.yml`](../../../Resources/Prototypes/_StarLight/fonts.yml): ported from HardLight
 - [`Resources/Prototypes/_StarLight/Language/Animals/carptongue.yml`](../../../Resources/Prototypes/_StarLight/Language/Animals/carptongue.yml): icon and obfuscation font fields dropped
 - [`Resources/Prototypes/_StarLight/Language/generic.yml`](../../../Resources/Prototypes/_StarLight/Language/generic.yml)
-  - icon and obfuscation font fields dropped
+  - obfuscation font field dropped
   - ported from HardLight
   - Octatrax is a cipher font, unreadable to listeners who understand it
 - [`Resources/Prototypes/_StarLight/Language/Species/thaveyan.yml`](../../../Resources/Prototypes/_StarLight/Language/Species/thaveyan.yml): icon and obfuscation font fields dropped
@@ -755,7 +798,13 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
 - [`Resources/Prototypes/Entities/Mobs/Customization/Markings/Vulpkanin/vulpkanin_head.yml`](../../../Resources/Prototypes/Entities/Mobs/Customization/Markings/Vulpkanin/vulpkanin_head.yml): ported from HardLight
 - [`Resources/Prototypes/Entities/Mobs/Customization/Markings/Vulpkanin/vulpkanin_limbs.yml`](../../../Resources/Prototypes/Entities/Mobs/Customization/Markings/Vulpkanin/vulpkanin_limbs.yml): ported from HardLight
 - [`Resources/Prototypes/Entities/Mobs/Customization/Markings/Vulpkanin/vulpkanin_tail.yml`](../../../Resources/Prototypes/Entities/Mobs/Customization/Markings/Vulpkanin/vulpkanin_tail.yml): ported from HardLight
-- [`Resources/Prototypes/Entities/Mobs/Species/reptilian.yml`](../../../Resources/Prototypes/Entities/Mobs/Species/reptilian.yml): the cold holds a short drunkenness instead of adding to the timer for as long as it lasts, and a popup says they are too cold
+- [`Resources/Prototypes/Entities/Mobs/Species/arachnid.yml`](../../../Resources/Prototypes/Entities/Mobs/Species/arachnid.yml): webs don't slow a spider
+- [`Resources/Prototypes/Entities/Mobs/Species/moth.yml`](../../../Resources/Prototypes/Entities/Mobs/Species/moth.yml): the value without base is overwritten at spawn
+- [`Resources/Prototypes/Entities/Mobs/Species/reptilian.yml`](../../../Resources/Prototypes/Entities/Mobs/Species/reptilian.yml)
+  - helmets cover the hair
+  - Purr
+  - the cold holds a short drunkenness instead of adding to the timer for as long as it lasts, and a popup says they are too cold
+- [`Resources/Prototypes/Entities/Mobs/Species/slime.yml`](../../../Resources/Prototypes/Entities/Mobs/Species/slime.yml): the shared list has it, and this one replaces that list
 - [`Resources/Prototypes/Floof/Entities/Mobs/Customization/Markings/reptilian.yml`](../../../Resources/Prototypes/Floof/Entities/Mobs/Customization/Markings/reptilian.yml)
   - ported from HardLight
   - Wolfgate species in the list
@@ -766,6 +815,7 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
 - [`Resources/Prototypes/Loadouts/loadout_groups.yml`](../../../Resources/Prototypes/Loadouts/loadout_groups.yml): Avali auto-injector, like the Vox tank
 - [`Resources/Prototypes/Loadouts/Miscellaneous/survival.yml`](../../../Resources/Prototypes/Loadouts/Miscellaneous/survival.yml): ported from HardLight/Starlight
 - [`Resources/Prototypes/Nyanotrasen/Entities/Mobs/Customization/Markings/moth.yml`](../../../Resources/Prototypes/Nyanotrasen/Entities/Mobs/Customization/Markings/moth.yml): the snow art is greyscale, so players can tint it
+- [`Resources/Prototypes/Nyanotrasen/Entities/Mobs/Species/felinid.yml`](../../../Resources/Prototypes/Nyanotrasen/Entities/Mobs/Species/felinid.yml): the shared list has it, and this one replaces that list
 - [`Resources/Prototypes/Nyanotrasen/Species/felinid.yml`](../../../Resources/Prototypes/Nyanotrasen/Species/felinid.yml)
   - tails are optional so players can go without one
   - was 4, more marking slots
@@ -787,6 +837,9 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
   - dexalin plus doesn't heal a body on Avali blood, which is ammonia-based, whatever its heart (Starlight)
   - dexalin plus poisons a body on Avali blood harder than dexalin (Starlight; lethal dose 15u)
   - saline is lethal to a body on Avali blood (Starlight); the heart pass doubles the blood restore for everyone else
+- [`Resources/Prototypes/Reagents/toxins.yml`](../../../Resources/Prototypes/Reagents/toxins.yml)
+  - a goblin eats any scrap
+  - a goblin's stomach is an animal's too, which feeds it above already
 - [`Resources/Prototypes/Species/arachnid.yml`](../../../Resources/Prototypes/Species/arachnid.yml)
   - tails are optional so players can go without one
   - was 1, more marking slots
@@ -826,13 +879,24 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
   - was 6, more marking slots
   - was 4, more marking slots
   - tails are optional so players can go without one
+- [`Resources/Prototypes/Voice/speech_emote_sounds.yml`](../../../Resources/Prototypes/Voice/speech_emote_sounds.yml)
 - [`Resources/Prototypes/Voice/speech_emotes.yml`](../../../Resources/Prototypes/Voice/speech_emotes.yml): was the default scream action icon; this is the open-mouthed face
-- [`Resources/ServerInfo/_HL/Guidebook/Mobs/Synth.xml`](../../../Resources/ServerInfo/_HL/Guidebook/Mobs/Synth.xml): ported from HardLight
-- [`Resources/ServerInfo/_Impstation/Guidebook/Mobs/Thaven.xml`](../../../Resources/ServerInfo/_Impstation/Guidebook/Mobs/Thaven.xml): ported from HardLight
-- [`Resources/ServerInfo/_StarLight/Guidebook/Mobs/Felionoid.xml`](../../../Resources/ServerInfo/_StarLight/Guidebook/Mobs/Felionoid.xml): ported from HardLight
-- [`Resources/ServerInfo/Guidebook/Mobs/_DV/Feroxi.xml`](../../../Resources/ServerInfo/Guidebook/Mobs/_DV/Feroxi.xml): Feroxi never get thirsty; removed the thirst, "Parched" suffocation and saline drawbacks
-- [`Resources/ServerInfo/Guidebook/Mobs/Shadekin.xml`](../../../Resources/ServerInfo/Guidebook/Mobs/Shadekin.xml): ported from HardLight
-- [`Resources/ServerInfo/Guidebook/Mobs/Skrell.xml`](../../../Resources/ServerInfo/Guidebook/Mobs/Skrell.xml): ported from HardLight
+- [`Resources/ServerInfo/_StarLight/Guidebook/Mobs/Felionoid.md`](../../../Resources/ServerInfo/_StarLight/Guidebook/Mobs/Felionoid.md)
+  - ported from HardLight
+  - what the species can do
+  - hairballs
+  - eating mice
+  - silent bare feet
+  - diet
+- [`Resources/ServerInfo/Guidebook/Mobs/_DV/Feroxi.md`](../../../Resources/ServerInfo/Guidebook/Mobs/_DV/Feroxi.md)
+  - what their stomach takes
+  - they breathe underwater
+  - they never get thirsty
+- [`Resources/ServerInfo/Guidebook/Mobs/_Mono/MonoReptilian.md`](../../../Resources/ServerInfo/Guidebook/Mobs/_Mono/MonoReptilian.md)
+  - huge claws widen gun spread
+  - what each body temperature does
+  - where the boost starts
+  - a campfire is too cool for the boost
 - [`Resources/Textures/_Bubber/`](../../../Resources/Textures/_Bubber/): Bubberstation species and marking sprites, ported in
 - [`Resources/Textures/_CD/Mobs/`](../../../Resources/Textures/_CD/Mobs/): Cosmatic Drift mob sprites, ported in
 - [`Resources/Textures/_DV/Mobs/Customization/kitsune/`](../../../Resources/Textures/_DV/Mobs/Customization/kitsune/): Kitsune marking sprites, ported in

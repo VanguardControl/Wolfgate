@@ -112,10 +112,14 @@ public sealed partial class WGCrewTest : InteractionTest
         // A deck with gravity near the test player (NPCs sleep with no player within 32 tiles), the deckhand at its
         // centre, spawned the way the planner and the command do it: with a post, so guard duty keeps him near it.
         var deck = await CreateDeck(new Vector2(6f, 0f), 9, gravity: true);
+        // A hostile he finds no path to is forgotten, so the deck's navmesh comes first.
+        await RunTicks(Ticks(1));
         EntityUid crew = default;
         await Server.WaitPost(() =>
         {
             crew = crewSystem.SpawnCrewman(WGCrewRoles.Deckhand, new EntityCoordinates(deck, new Vector2(4.5f, 4.5f)), "test")!.Value;
+            // Idle, he turns at random and may have the hostile behind him all along.
+            SEntMan.GetComponent<Content.Server._WG.Numob.MobSensesComponent>(crew).VisionAngle = 360f;
         });
         await RunTicks(5);
 
@@ -644,6 +648,8 @@ public sealed partial class WGCrewTest : InteractionTest
                 receiver = crewSystem.SpawnCrewman(WGCrewRoles.Deckhand,
                     new EntityCoordinates(deck, new Vector2(18.5f, 2.5f)), "crew")!.Value;
                 hostile = SEntMan.SpawnAtPosition(Hostile, new EntityCoordinates(deck, new Vector2(5.5f, 2.5f)));
+                // He has to spot it himself, but idle he strolls and turns at random and may have it behind him all along.
+                SEntMan.GetComponent<Content.Server._WG.Numob.MobSensesComponent>(source).VisionAngle = 360f;
             });
             // While the spotter fights the hostile in sight nobody else sets out; once he is down the hunt is open.
             await WaitUntil(() => alerts.IsAlerted(deck, "crew"), 300, () => $"The spotter should raise the alert. {Describe(source)}");

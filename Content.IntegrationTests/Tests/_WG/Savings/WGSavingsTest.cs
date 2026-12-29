@@ -35,13 +35,17 @@ public sealed class WGSavingsTest
     [TestCase(0, 100, 500, false, 0, 100, TestName = "SavingsCantMoveMoreThanTheyHold")]
     [TestCase(1_000_000, 19_500_000, 600_000, true, 1_000_000, 19_500_000, TestName = "SavingsCantPassTheirMax")]
     [TestCase(1_000_000, 19_500_000, 500_000, true, 500_000, 20_000_000, TestName = "SavingsFillUpToTheirMax")]
-    public async Task Transfer(int bank, long savings, int amount, bool toSavings, int bankAfter, long savingsAfter)
+    [TestCase(1_000_000, 20_000_000, 1, true, 1_000_000, 20_000_000, 2_000_000, TestName = "BlackwireHoldCannotMakeRoomForDeposits")]
+    [TestCase(0, 1_000_000, 820_001, false, 0, 1_000_000, 180_000, TestName = "BlackwireHoldCannotBeWithdrawn")]
+    [TestCase(0, 1_000_000, 820_000, false, 820_000, 180_000, 180_000, TestName = "UnreservedSavingsCanBeWithdrawn")]
+    public async Task Transfer(int bank, long savings, int amount, bool toSavings, int bankAfter, long savingsAfter, int hold = 0)
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
         var bench = await Bench.Create(pair, bank, savings);
         var server = pair.Server;
         var entMan = server.EntMan;
 
+        var coins = server.ResolveDependency<MonoCoinsManager>();
         var atm = EntityUid.Invalid;
         await server.WaitPost(() =>
         {
@@ -53,13 +57,16 @@ public sealed class WGSavingsTest
                 new PlayerSpawnCompleteEvent(bench.Body, pair.Player!, null, false, true, 0, EntityUid.Invalid, profile),
             });
 
-            atm = entMan.SpawnEntity("ComputerBankATM", bench.Coords);
+            if (hold > 0)
+                Assert.That(coins.ReserveSavings(bench.User, hold), Is.True);
+
+            atm = entMan.SpawnAttachedTo("ComputerBankATM", bench.Coords);
             var message = new WGSavingsTransferMessage(amount, toSavings) { Actor = bench.Body, UiKey = BankATMMenuUiKey.ATM };
             entMan.EventBus.RaiseLocalEvent(atm, message);
         });
 
         // The transfer waits on the savings balance, so give it time to land.
-        for (var i = 0; i < 50 && (bench.Bank() != bankAfter || bench.Savings() != savingsAfter); i++)
+        for (var i = 0; i < 50 && (bench.Bank() != bankAfter || bench.Savings() != savingsAfter - hold); i++)
         {
             await pair.RunTicksSync(1);
         }
@@ -68,6 +75,12 @@ public sealed class WGSavingsTest
 
         await server.WaitAssertion(() =>
         {
+            if (hold > 0)
+            {
+                Assert.That(bench.Savings(), Is.EqualTo(savingsAfter - hold));
+                coins.ReleaseSavings(bench.User, paid: false);
+            }
+
             Assert.Multiple(() =>
             {
                 Assert.That(bench.Bank(), Is.EqualTo(bankAfter), "The bank holds the wrong amount.");
@@ -82,6 +95,58 @@ public sealed class WGSavingsTest
             });
         });
 
+        await pair.CleanReturnAsync();
+    }
+
+    [TestCase(100_000, 25_001, 0, 100_000, TestName = "StartingMoneyStaysInTheBank")]
+    [TestCase(100_000, 25_000, 0, 75_000, TestName = "MoneyAboveTheStartingBalanceMoves")]
+    [TestCase(75_000, 75_000, WGStartingMoney.Minutes, 0, TestName = "APlayedCharacterMovesItsStartingMoney")]
+    public async Task NewCharacter(int bank, int amount, int minutesPlayed, int bankAfter)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var bench = await Bench.Create(pair, bank, 0);
+        var server = pair.Server;
+        var savingsSys = server.EntMan.System<WGSavingsSystem>();
+
+        var marked = Task.CompletedTask;
+        await server.WaitPost(() => marked = bench.SetFlags(WGStartingMoney.Mark()));
+        await marked;
+
+        await server.WaitPost(() =>
+        {
+            // Minutes as a dead body don't count.
+            var mobs = server.EntMan.System<MobStateSystem>();
+            mobs.ChangeMobState(bench.Body, MobState.Dead);
+            for (var i = 0; i < WGStartingMoney.Minutes; i++)
+            {
+                savingsSys.CountMinute();
+            }
+
+            Assert.That(WGStartingMoney.Left(bench.Profile()), Is.EqualTo(WGStartingMoney.Minutes), "Time as a dead body was counted.");
+            mobs.ChangeMobState(bench.Body, MobState.Alive);
+
+            for (var i = 0; i < minutesPlayed; i++)
+            {
+                savingsSys.CountMinute();
+            }
+
+            savingsSys.RemoteTransfer(bench.Body, amount, true);
+        });
+
+        for (var i = 0; i < 50 && bench.Bank() != bankAfter; i++)
+        {
+            await pair.RunTicksSync(1);
+        }
+
+        await pair.RunTicksSync(5);
+        Assert.Multiple(() =>
+        {
+            Assert.That(bench.Bank(), Is.EqualTo(bankAfter), "The bank holds the wrong amount.");
+            Assert.That(bench.Savings(), Is.EqualTo(bank - bankAfter), "Savings hold the wrong amount.");
+        });
+
+        await server.WaitPost(() => marked = bench.SetFlags());
+        await marked;
         await pair.CleanReturnAsync();
     }
 
@@ -135,7 +200,14 @@ public sealed class WGSavingsTest
         private IServerPreferencesManager _prefs = default!;
         private MonoCoinsManager _coins = default!;
 
-        public int Bank() => ((HumanoidCharacterProfile) _prefs.GetPreferences(User).SelectedCharacter).BankBalance;
+        public HumanoidCharacterProfile Profile() => (HumanoidCharacterProfile) _prefs.GetPreferences(User).SelectedCharacter;
+
+        public int Bank() => Profile().BankBalance;
+
+        public Task SetFlags(params string[] flags)
+        {
+            return _prefs.SetProfile(User, _prefs.GetPreferences(User).SelectedCharacterIndex, Profile().WithPersistentData(flags, [], []));
+        }
 
         public long Savings() => _coins.GetMonoCoinsBalance(User) ?? 0;
 
@@ -158,7 +230,7 @@ public sealed class WGSavingsTest
             await server.WaitPost(() =>
             {
                 var mindSys = entMan.System<SharedMindSystem>();
-                bench.Body = entMan.SpawnEntity("MobHuman", map.GridCoords);
+                bench.Body = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
                 mindSys.TransferTo(mindSys.CreateMind(player.UserId).Owner, bench.Body);
                 entMan.EnsureComponent<BankAccountComponent>(bench.Body);
 

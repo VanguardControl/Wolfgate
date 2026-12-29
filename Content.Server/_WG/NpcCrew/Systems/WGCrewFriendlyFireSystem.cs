@@ -91,6 +91,29 @@ public sealed partial class WGCrewFriendlyFireSystem : EntitySystem
         }
     }
 
+    /// <summary>A crew round's fragments and mines spare whomever the round itself would have.</summary>
+    public void InheritFire(EntityUid round, EntityUid fragment)
+    {
+        if (!TryComp<WGCrewShipFireComponent>(round, out var firing) || !firing.Launched)
+            return;
+
+        var inherited = EnsureComp<WGCrewShipFireComponent>(fragment);
+        inherited.Crew = firing.Crew;
+        inherited.Launched = true;
+    }
+
+    /// <summary>The crewman whose round or mine this is, or null when no crew fired it.</summary>
+    public EntityUid? CrewOf(EntityUid? round)
+    {
+        return round is { } uid && TryComp<WGCrewShipFireComponent>(uid, out var firing) && firing.Launched ? firing.Crew : null;
+    }
+
+    /// <summary>Whether the blast of a crewman's round spares a hull, or something on or off one, as the round itself would.</summary>
+    public bool SparedByBlast(EntityUid crewman, EntityUid target)
+    {
+        return ProtectedCrew(crewman, target, shipWeapon: true);
+    }
+
     private void OnCollision(Entity<DamageableComponent> ent, ref PreventCollideEvent args)
     {
         if (ProtectedShot(args.OtherEntity, ent.Owner)
@@ -118,7 +141,7 @@ public sealed partial class WGCrewFriendlyFireSystem : EntitySystem
         }
         ScaleBySkill(ent, ref args);
         if (args.Tool is { } beam && HasComp<HitscanBasicDamageComponent>(beam))
-            ReportBeamHit(ent.Owner, origin);
+            ReportBeamHit(ent.Owner, origin, args.Damage.GetTotal().Float());
         ReportMechHit(ent.Owner, origin);
         if (!HasComp<MobStateComponent>(ent))
             _rally.Tampered(ent.Owner, shooter);
@@ -176,12 +199,12 @@ public sealed partial class WGCrewFriendlyFireSystem : EntitySystem
     }
 
     /// <summary>Reports ship hitscan damage to a hull the way ship-weapon projectile impacts are reported.</summary>
-    private void ReportBeamHit(EntityUid target, EntityUid gun)
+    private void ReportBeamHit(EntityUid target, EntityUid gun, float damage)
     {
         if (!TryComp(target, out TransformComponent? xform) || !xform.Anchored || xform.GridUid is not { } grid
             || !_alerts.IsShipWeapon(gun) || Transform(gun).GridUid is not { } attacker || attacker == grid)
             return;
-        var ev = new WGCrewHullHitEvent(grid, attacker);
+        var ev = new WGCrewHullHitEvent(grid, attacker, damage);
         RaiseLocalEvent(grid, ref ev, true);
     }
 
@@ -210,7 +233,8 @@ public sealed partial class WGCrewFriendlyFireSystem : EntitySystem
 
     private bool ProtectedCrew(EntityUid shooter, EntityUid target, bool shipWeapon)
     {
-        if (!TryComp<WGCrewComponent>(shooter, out var crew))
+        // A blast also asks about what its own damage has just deleted, which has no transform left to read.
+        if (!TryComp<WGCrewComponent>(shooter, out var crew) || Deleted(target))
             return false;
         if (_crew.SameCrew(shooter, target))
             return true;
@@ -230,7 +254,9 @@ public sealed partial class WGCrewFriendlyFireSystem : EntitySystem
             var mob = HasComp<MobStateComponent>(target);
             if (grid == ship && !mob)
                 return true;
-            var hostile = _objectives.IsAttackTarget(ship, crew.Group, grid)
+            // A seized hull is no shelter, so its walls stop the rounds that hit those aboard.
+            var hostile = HasComp<WGCrewSeizedHullComponent>(grid)
+                || _objectives.IsAttackTarget(ship, crew.Group, grid)
                 || _alerts.IsHostileShip(ship, crew.Group, grid)
                 || _security.IsHostileDockingTarget(ship, crew.Group, grid);
             // Own and formation ships shelter their hulls and everyone aboard who hasn't attacked this crew.

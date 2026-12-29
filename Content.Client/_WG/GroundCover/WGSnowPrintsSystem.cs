@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Shared._WG.BloodTrail;
 using Content.Shared._WG.BodyRig;
 using Content.Shared._WG.GroundCover;
 using Content.Shared.Gravity;
@@ -15,7 +16,7 @@ namespace Content.Client._WG.GroundCover;
 /// time, with the snow under them as it thins, fill in as fresh snow lands on them, and go when their tile is shoveled
 /// or melts bare.
 /// </summary>
-public sealed class WGSnowPrintsSystem : EntitySystem
+public sealed partial class WGSnowPrintsSystem : EntitySystem
 {
     [Dependency] private BodyRigShapeSystem _shape = default!;
     [Dependency] private WGGroundCoverSystem _cover = default!;
@@ -54,7 +55,7 @@ public sealed class WGSnowPrintsSystem : EntitySystem
     private int _seenVersion = -1;
 
     /// <summary>Prints laid and not yet gone.</summary>
-    public int Count { get; private set; }
+    public new int Count { get; private set; }
 
     /// <summary>Prints by grid and tile.</summary>
     public IReadOnlyDictionary<EntityUid, Dictionary<Vector2i, List<WGSnowPrint>>> Prints => _prints;
@@ -118,7 +119,7 @@ public sealed class WGSnowPrintsSystem : EntitySystem
     private void Walk()
     {
         var query = EntityQueryEnumerator<HumanoidAppearanceComponent, TransformComponent>();
-        while (query.MoveNext(out var uid, out _, out var xform))
+        while (query.MoveNext(out var uid, out var humanoid, out var xform))
         {
             if (xform.GridUid is not { } grid || xform.ParentUid != grid || !_cover.HasSnow(grid))
             {
@@ -149,10 +150,12 @@ public sealed class WGSnowPrintsSystem : EntitySystem
             if (depth < WGSnowCover.CoverFrom)
                 continue;
 
-            var facing = delta.ToWorldAngle();
+            // The way the body faces, not the way it moves, so walking backwards leaves prints pointing back.
+            var facing = xform.LocalRotation;
             var side = right ? facing + PrintRotation : facing;
             var kind = _inventory.TryGetSlotEntity(uid, ShoesSlot, out _)
                 ? WGSnowPrintKind.Shoes
+                : WGPawPrints.HasPaws(humanoid) ? WGSnowPrintKind.Paw
                 : right ? WGSnowPrintKind.BareRight : WGSnowPrintKind.BareLeft;
             Lay(grid, tile, position + side.RotateVec(SideOffset * size.Footprint), facing + PrintRotation, kind, depth, size.Footprint);
         }
@@ -282,6 +285,7 @@ public enum WGSnowPrintKind : byte
     BareLeft,
     BareRight,
     Shoes,
+    Paw,
 }
 
 /// <summary>One footprint in snow, in its grid's space.</summary>

@@ -55,7 +55,6 @@ Balance Rework doc.
 
 - [`Resources/Maps/_Mono/POI/camelot.yml`](../../../Resources/Maps/_Mono/POI/camelot.yml): A research data farm in the lathe room beside the R&D server, as the other faction stations have.
 - [`Resources/Maps/_Mono/POI/hokkaido.yml`](../../../Resources/Maps/_Mono/POI/hokkaido.yml): A research data farm beside the R&D server, as the other faction stations have.
-- [`Resources/Maps/_Mono/POI/pdvhelios.yml`](../../../Resources/Maps/_Mono/POI/pdvhelios.yml): Three windoors that asked for pirate or Syndicate access now open to PDV access.
 - [`Resources/Prototypes/_Mono/Catalogs/pdv_uplink_catalog.yml`](../../../Resources/Prototypes/_Mono/Catalogs/pdv_uplink_catalog.yml)
   - niche chemistry trimmed to the uplink cap; medkits and the medical bundle stay
   - same price as the TSF combat medkit
@@ -99,6 +98,8 @@ Balance Rework doc.
 - [`Resources/Prototypes/_Mono/Recipes/Lathes/Factions/shipyard.yml`](../../../Resources/Prototypes/_Mono/Recipes/Lathes/Factions/shipyard.yml)
   - voucher costs only the faction material, on one ladder from fighter to T2
   - T3 and capitals cost ship parts, the faction material, steel, plasteel and fissile uranium
+  - vouchers from here down no longer cost copper or lithium, as the TSF and PDV ones stopped doing
+  - it was also less copper and lithium, which no voucher costs now
 - [`Resources/Prototypes/_Mono/Recipes/Lathes/Packs/Factions/phaethon_dynasty.yml`](../../../Resources/Prototypes/_Mono/Recipes/Lathes/Packs/Factions/phaethon_dynasty.yml): generic T3 voucher
 - [`Resources/Prototypes/_Mono/Recipes/Lathes/Packs/Factions/tsfmc.yml`](../../../Resources/Prototypes/_Mono/Recipes/Lathes/Packs/Factions/tsfmc.yml): generic T3 voucher
 - [`Resources/Prototypes/_Mono/Research/Rogue/rogue_misc.yml`](../../../Resources/Prototypes/_Mono/Research/Rogue/rogue_misc.yml): generic T3 voucher
