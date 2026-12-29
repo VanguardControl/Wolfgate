@@ -4,6 +4,10 @@ species-summary-wgmoyo = Does not breathe. Water is life, heat kills. Regrows li
 
 metabolizer-type-wg-moyo = Moyo
 
+# The Shelf-Born trait (Traits/shelf_born.yml, WGMoyoShelfBornSystem).
+trait-wg-shelf-born-name = Shelf-Born
+trait-wg-shelf-born-desc = You come from the warm shallows, and you are an easier Moyo to learn. Ordinary hardsuits are safe and running costs no extra water. Vacuum and cold hurt you as much as a Human, you can't charge batteries, the abyssal and cold suits give you no water, and lost limbs don't grow back.
+
 reagent-name-wg-deep-blue = Deep-Blue
 reagent-desc-wg-deep-blue = The viscous Deep-Blue carrier fluid of a Moyo. As an energy carrier it replaces blood functions by delivering energy directly and indiscriminately, making it toxic to other species.
 
@@ -22,6 +26,87 @@ marking-WGMoyoTail-tail_tips_FRONT = Tips
 marking-WGMoyoTail-tail_BEHIND = Tail
 marking-WGMoyoTail-tail_inner_BEHIND = Inner
 marking-WGMoyoTail-tail_tips_BEHIND = Tips
+
+# The rhinophore and tail variants, open to every species.
+marking-WGMoyoRhinophoresSlimTubes = Rhinophores (Slim Tubes)
+marking-WGMoyoRhinophoresSlimTubes-slim_tubes = Rhinophores
+marking-WGMoyoRhinophoresSlimTubes-slim_tubes_tips = Tips
+
+marking-WGMoyoRhinophoresRinged = Rhinophores (Ringed)
+marking-WGMoyoRhinophoresRinged-ringed = Rhinophores
+marking-WGMoyoRhinophoresRinged-ringed_tips = Tips
+
+marking-WGMoyoRhinophoresLeaf = Rhinophores (Leaf)
+marking-WGMoyoRhinophoresLeaf-leaf = Rhinophores
+marking-WGMoyoRhinophoresLeaf-leaf_tips = Tips
+
+marking-WGMoyoRhinophoresLongSwept = Rhinophores (Long Swept)
+marking-WGMoyoRhinophoresLongSwept-long_swept = Rhinophores
+marking-WGMoyoRhinophoresLongSwept-long_swept_tips = Tips
+
+marking-WGMoyoRhinophoresLure = Rhinophores (Lure)
+marking-WGMoyoRhinophoresLure-lure = Rhinophores
+marking-WGMoyoRhinophoresLure-lure_tips = Tips
+
+marking-WGMoyoRhinophoresStubs = Rhinophores (Stubs)
+marking-WGMoyoRhinophoresStubs-stubs = Rhinophores
+marking-WGMoyoRhinophoresStubs-stubs_tips = Tips
+
+marking-WGMoyoTailSlimSlug = Moyo Tail (Slim Slug)
+marking-WGMoyoTailSlimSlug-slim_slug_FRONT = Tail
+marking-WGMoyoTailSlimSlug-slim_slug_inner_FRONT = Underside
+marking-WGMoyoTailSlimSlug-slim_slug_tips_FRONT = Glow Spots
+marking-WGMoyoTailSlimSlug-slim_slug_BEHIND = Tail
+marking-WGMoyoTailSlimSlug-slim_slug_inner_BEHIND = Underside
+marking-WGMoyoTailSlimSlug-slim_slug_tips_BEHIND = Glow Spots
+
+marking-WGMoyoTailSquid = Moyo Tail (Squid)
+marking-WGMoyoTailSquid-squid_FRONT = Tail
+marking-WGMoyoTailSquid-squid_inner_FRONT = Fins
+marking-WGMoyoTailSquid-squid_tips_FRONT = Glow Spots
+marking-WGMoyoTailSquid-squid_BEHIND = Tail
+marking-WGMoyoTailSquid-squid_inner_BEHIND = Fins
+marking-WGMoyoTailSquid-squid_tips_BEHIND = Glow Spots
+
+marking-WGMoyoTailTwinTentacles = Moyo Tail (Twin Tentacles)
+marking-WGMoyoTailTwinTentacles-twin_tentacles_FRONT = Tail
+marking-WGMoyoTailTwinTentacles-twin_tentacles_inner_FRONT = Underside
+marking-WGMoyoTailTwinTentacles-twin_tentacles_tips_FRONT = Suckers
+marking-WGMoyoTailTwinTentacles-twin_tentacles_BEHIND = Tail
+marking-WGMoyoTailTwinTentacles-twin_tentacles_inner_BEHIND = Underside
+marking-WGMoyoTailTwinTentacles-twin_tentacles_tips_BEHIND = Suckers
+
+marking-WGMoyoTailDumbo = Moyo Tail (Dumbo)
+marking-WGMoyoTailDumbo-dumbo_FRONT = Tail
+marking-WGMoyoTailDumbo-dumbo_inner_FRONT = Fins
+marking-WGMoyoTailDumbo-dumbo_tips_FRONT = Glow Spots
+marking-WGMoyoTailDumbo-dumbo_BEHIND = Tail
+marking-WGMoyoTailDumbo-dumbo_inner_BEHIND = Fins
+marking-WGMoyoTailDumbo-dumbo_tips_BEHIND = Glow Spots
+
+marking-WGMoyoTailRibbon = Moyo Tail (Ribbon)
+marking-WGMoyoTailRibbon-ribbon_FRONT = Tail
+marking-WGMoyoTailRibbon-ribbon_inner_FRONT = Crest
+marking-WGMoyoTailRibbon-ribbon_tips_FRONT = Glow Line
+marking-WGMoyoTailRibbon-ribbon_BEHIND = Tail
+marking-WGMoyoTailRibbon-ribbon_inner_BEHIND = Crest
+marking-WGMoyoTailRibbon-ribbon_tips_BEHIND = Glow Line
+
+marking-WGMoyoTailFrilled = Moyo Tail (Frilled)
+marking-WGMoyoTailFrilled-frilled_FRONT = Tail
+marking-WGMoyoTailFrilled-frilled_inner_FRONT = Frill
+marking-WGMoyoTailFrilled-frilled_tips_FRONT = Glow Spots
+marking-WGMoyoTailFrilled-frilled_BEHIND = Tail
+marking-WGMoyoTailFrilled-frilled_inner_BEHIND = Frill
+marking-WGMoyoTailFrilled-frilled_tips_BEHIND = Glow Spots
+
+marking-WGMoyoTailVeil = Moyo Tail (Veil)
+marking-WGMoyoTailVeil-veil_FRONT = Tail
+marking-WGMoyoTailVeil-veil_inner_FRONT = Bell Rim
+marking-WGMoyoTailVeil-veil_tips_FRONT = Filaments
+marking-WGMoyoTailVeil-veil_BEHIND = Tail
+marking-WGMoyoTailVeil-veil_inner_BEHIND = Bell Rim
+marking-WGMoyoTailVeil-veil_tips_BEHIND = Filaments
 
 # The body markings (Entities/Mobs/Customization/Markings/moyo.yml), marking first so the creator lists a marking's parts together.
 marking-WGMoyoCheekDotsHead = Moyo Cheek Dots (Head)
@@ -204,6 +289,42 @@ ent-WGBoxSurvivalMoyo = abyssal survival kit
     .desc = A survival box packed for a Moyo. Water for the membrane, Deep-Blue for the body, a plasma ration for the core, and the standard flare gun and tools.
     .suffix = Moyo
 
+# The abyssal hardsuit (Entities/Clothing/hardsuit.yml).
+ent-WGClothingOuterHardsuitAbyss = abyssal hardsuit
+    .desc = A hardsuit for a Moyo. It protects as a basic hardsuit does, but it lets your body heat out. Connect a water vapor tank to your internals, and the suit gives a Moyo water and stops the heat outside. Made in the Abyss.
+ent-WGClothingHeadHelmetHardsuitAbyss = abyssal hardsuit helmet
+    .desc = The abyssal hardsuit's helmet, with sleeves for the antennae.
+
+# Its life support (WGMoyoWaterFeedSystem).
+wg-moyo-suit-water-on = Water from the tank cools your suit.
+wg-moyo-suit-water-off = Your suit gets no water. It cannot stop heat.
+
+# The recolourable copy of the hardsuit and helmet (Entities/Clothing/hardsuit.yml).
+ent-WGClothingOuterHardsuitAbyssRecolour = { ent-WGClothingOuterHardsuitAbyss }
+    .desc = { ent-WGClothingOuterHardsuitAbyss.desc }
+    .suffix = Recolourable
+ent-WGClothingHeadHelmetHardsuitAbyssRecolour = { ent-WGClothingHeadHelmetHardsuitAbyss }
+    .desc = { ent-WGClothingHeadHelmetHardsuitAbyss.desc }
+    .suffix = Recolourable
+
+# Heat gear (Entities/Clothing/heat_gear.yml): the cold suit, and the cooling field (WGMoyoCoolingFieldSystem).
+ent-WGClothingUniformMoyoColdSuit = cold suit
+    .desc = A fitted body glove with coolant lines. Connect a water vapor tank to your internals, and the suit gives a Moyo water and takes heat out of the body, under any outer suit. It does not hold pressure, and very hot air overwhelms it.
+ent-WGClothingNeckMoyoCoolingField = cooling field emitter
+    .desc = A pendant that puts a thin cold field around its wearer. The field stops most of the heat from hot air and takes out some body heat. It uses a power cell. It does not form in a sealed suit or with an energy shield, and very hot air overwhelms it.
+ent-WGActionToggleMoyoCoolingField = Toggle cooling field
+    .desc = Turns your cooling field on or off.
+wg-moyo-cooling-field-not-worn = Wear the emitter on your neck first.
+wg-moyo-cooling-field-sealed = The field cannot form in a sealed suit.
+wg-moyo-cooling-field-sealed-collapse = Your sealed suit stops the cooling field.
+wg-moyo-cooling-field-shield = The field cannot form while an energy shield is on.
+wg-moyo-cooling-field-shield-collapse = Your energy shield stops the cooling field.
+wg-moyo-cooling-field-examine = {CAPITALIZE(SUBJECT($target))} {CONJUGATE-BE($target)} in a cold, shimmering field.
+
+# The laminar cartel blade (Entities/Objects/Weapons/laminar_blade.yml).
+ent-WGMoyoLaminarBlade = laminar cartel blade
+    .desc = A thin curved blade of dark abyssal steel. Light runs along its grip, rings the pommel and climbs the base of the blade.
+
 # The Abyss wardrobe (Entities/Clothing/abyss.yml).
 ent-WGClothingOuterArmorAbyssScout = abyssal scout armour
     .desc = Scout armour that trades protection for mobility, cut for a Moyo with a large open midriff for cooling. Other species will find it breezy. Do not get shot in this. Made in the Abyss.
@@ -327,11 +448,35 @@ wg-moyo-look-burn-critical-short = membrane burned away
 language-WGMoyoLight-name = Lux
 language-WGMoyoLight-description = Moyo light-speech. Patterns flashed from the Rhinophores and photophores under a Moyo's membrane. Silent but visible, it is an ancient language born from the blackest abyss.
 chat-language-WGMoyoLight-name = Lux
-wg-moyo-light-message-wrap = [italic][BubbleHeader][Name]{$entityName}[/Name][/BubbleHeader] [BubbleContent]{$verb} "[font="{$fontType}" size={$fontSize}][color={$color}]{$message}[/color][/font]"[/italic][/BubbleContent]
-wg-moyo-light-whisper-wrap = [italic][BubbleHeader][Name]{$entityName}[/Name][/BubbleHeader] [BubbleContent]flickers faintly "[font="{$fontType}" size={$fontSize}][color={$color}]{$message}[/color][/font]"[/italic][/BubbleContent]
+wg-moyo-light-message-wrap = [italic][BubbleHeader][Name]{$entityName}[/Name][/BubbleHeader] [BubbleContent]{$verb} "[font="{$fontType}" size={$fontSize}][color={$color}]{$message}[/color][/font]"[/BubbleContent][/italic]
+wg-moyo-light-whisper-wrap = [italic][BubbleHeader][Name]{$entityName}[/Name][/BubbleHeader] [BubbleContent]flickers faintly "[font="{$fontType}" size={$fontSize}][color={$color}]{$message}[/color][/font]"[/BubbleContent][/italic]
 wg-moyo-light-verb-1 = flashes
 wg-moyo-light-verb-2 = pulses
 wg-moyo-light-verb-3 = glimmers
+
+# The mood of the lights (WGMoyoMoodGlowSystem): the menu, what the Moyo is told and what a close look says. A look says
+# what the pulse seems to mean, as anyone who knows Moyo would read it.
+wg-moyo-mood-menu = Glow Mood
+wg-moyo-mood-steady = Steady
+wg-moyo-mood-calm = Calm
+wg-moyo-mood-playful = Playful
+wg-moyo-mood-scared = Scared
+wg-moyo-mood-sad = Sad
+wg-moyo-mood-danger = Danger
+wg-moyo-mood-steady-set = Your lights burn evenly again.
+wg-moyo-mood-calm-set = Your lights swell and fade, slow and calm.
+wg-moyo-mood-playful-set = Your lights skip along, quick and playful.
+wg-moyo-mood-scared-set = Your lights flicker as if you were scared.
+wg-moyo-mood-sad-set = Your lights sink low and sad.
+wg-moyo-mood-danger-set = Your lights blink twice, over and over: danger.
+wg-moyo-mood-dark = Your lights are off. The mood will show once you turn them on.
+wg-moyo-mood-refused = You can't shape your lights like this.
+wg-moyo-mood-wait = Your lights are still settling.
+wg-moyo-mood-calm-examine = [color=#9fd8e8]{ CAPITALIZE(POSS-ADJ($target)) } lights swell and fade slowly. It looks calm.[/color]
+wg-moyo-mood-playful-examine = [color=#9fd8e8]{ CAPITALIZE(POSS-ADJ($target)) } lights pulse in quick little runs. It looks playful.[/color]
+wg-moyo-mood-scared-examine = [color=#9fd8e8]{ CAPITALIZE(POSS-ADJ($target)) } lights flicker unevenly. It looks like fear.[/color]
+wg-moyo-mood-sad-examine = [color=#9fd8e8]{ CAPITALIZE(POSS-ADJ($target)) } lights have sunk to a dim glow. It looks sad.[/color]
+wg-moyo-mood-danger-examine = [color=#e8c39f]{ CAPITALIZE(POSS-ADJ($target)) } lights blink twice, pause, and blink twice again. It looks like a warning.[/color]
 
 # Station senses (WGMoyoSensesSystem): radiation in the Rhinophores, the Sense action, and an artifact shaking the deep-core.
 alerts-wg-moyo-radiation-name = { $severity ->
@@ -358,11 +503,11 @@ wg-moyo-radiation-rise-from = Your antennae flutter and lean { $direction }. The
 wg-moyo-radiation-fall = Your antennae ease. The radiation here is only { $band } now.
 wg-moyo-radiation-gone = Your antennae go still. The radiation is gone.
 ent-WGActionMoyoAntennae = Still antennae
-    .desc = Quiet your antennae. The radiation alert stays; the words about it stop. Press again to let them speak.
+    .desc = Quiet your antennae. The radiation alert stays; the words about it stop, and so does the warning about a suit that cooks you. Press again to let them speak.
 wg-moyo-antennae-stilled = You still your antennae. They will show you the radiation and say nothing of it.
 wg-moyo-antennae-loosed = You let your antennae loose. They will tell you when the radiation changes.
 ent-WGActionMoyoSense = Sense
-    .desc = Hold still and let your Rhinophores read the atmosphere. Sense how hard it presses and how warm it is.
+    .desc = Hold still and let your Rhinophores read the atmosphere: how hard it presses and how warm it is. You also feel your own water, heat and Deep-Blue.
 wg-moyo-sense-void = Your Rhinophores twitch for a moment... nothing presses on them at all. This is the void.
 wg-moyo-sense-air = Your Rhinophores twitch for a moment... the air feels { $pressureBand } at { $pressure } kPa and { $temperatureBand } at { $temperature } C.
 # The bands behind the two words (WGMoyoSensesSystem.PressureBand and TemperatureBand): pressure in kPa under 1, 20,
@@ -390,6 +535,29 @@ wg-moyo-sense-artifact-stirring = Something beside you has a field of its own: {
         [1] one node open
        *[other] { $nodes } nodes open, the deepest at depth { $depth }
     }, and it is stirring. Your deep-core can feel it pull.
+
+# Feel your own body (WGMoyoFeelSystem): what Sense adds about the Moyo itself, and the warning about a suit that will
+# cook it. $time is one of the wg-moyo-feel-time strings, rounded to the half minute.
+wg-moyo-feel-water = Your water will last about { $time } here.
+wg-moyo-feel-water-long = Your water will last more than an hour here.
+wg-moyo-feel-water-suit = Your suit gives you water for as long as its tank lasts.
+wg-moyo-feel-water-parched = You are parched. Drink something.
+wg-moyo-feel-heat = You are at { $skin } C and burn at { $limit } C. You will start to burn in about { $time }.
+wg-moyo-feel-heat-steady = You are at { $skin } C and burn at { $limit } C. You will not get that hot here.
+wg-moyo-feel-heat-burning = You are at { $skin } C and burn at { $limit } C. You are burning!
+wg-moyo-feel-deep-blue = You have { $percent }% of your Deep-Blue.
+wg-moyo-feel-suit = { CAPITALIZE(THE($suit)) } holds your heat in. It will cook you in about { $time }!
+wg-moyo-feel-suit-burning = { CAPITALIZE(THE($suit)) } holds your heat in. It is cooking you now!
+wg-moyo-feel-time-half = half a minute
+wg-moyo-feel-time = { $minutes ->
+        [one] a minute
+       *[other] { $minutes } minutes
+    }
+wg-moyo-feel-time-and-half = { $minutes ->
+        [one] a minute and a half
+       *[other] { $minutes } and a half minutes
+    }
+
 wg-moyo-core-flare = The field around your deep-core slips! Heat floods your body and energy fluctuates... you collapse.
 
 # Open Core (WGMoyoCoreChargeSystem): charging what the hand holds from the deep-core.
@@ -401,7 +569,17 @@ wg-moyo-charge-nothing = You are holding nothing that takes a charge.
 wg-moyo-charge-full = It is full. You bank your deep-core.
 wg-moyo-charge-parched = You are too dehydrated to risk opening your deep-core.
 
+# Water poured on a Moyo (WGMoyoDouseSystem). Only the Moyo reads these.
+wg-moyo-douse-cooled = The water soaks into your membrane and takes the heat with it.
+wg-moyo-douse-watered = The water soaks into your membrane. It is half as good as a drink.
+wg-moyo-douse-sealed = The water runs off your suit. None of it reaches you.
+wg-moyo-douse-vacuum = The water boils away before it can soak in.
+
 # Tasting (WGMoyoTasteSystem): the verb, and what the Rhinophores report.
 wg-moyo-taste-verb = Taste
 wg-moyo-taste-empty = There is nothing in it to taste.
 wg-moyo-taste-header = You dip your membrane in, and some of it soaks into you. It holds:
+
+## Swimming by water temperature (WGSwimThermal)
+wg-moyo-swim-cold = The cold water suits your body. You glide through it with little effort.
+wg-moyo-swim-warm = The warm water leaves your body slack. Swimming is slow, hard work.

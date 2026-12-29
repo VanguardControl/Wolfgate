@@ -90,6 +90,7 @@ restated in new words, not copied.
 - [`Resources/ServerInfo/_WG/Rules/Guidebook/WG/WG12_SafeZones.xml`](../../../Resources/ServerInfo/_WG/Rules/Guidebook/WG/WG12_SafeZones.xml)
 - [`Resources/ServerInfo/_WG/Rules/Guidebook/WG/WG13_NewPlayers.xml`](../../../Resources/ServerInfo/_WG/Rules/Guidebook/WG/WG13_NewPlayers.xml)
 - [`Resources/ServerInfo/_WG/Rules/Guidebook/WG/WG14_AdminHelp.xml`](../../../Resources/ServerInfo/_WG/Rules/Guidebook/WG/WG14_AdminHelp.xml)
+- [`Resources/ServerInfo/_WG/Rules/Guidebook/WG/WG15_Xenonids.xml`](../../../Resources/ServerInfo/_WG/Rules/Guidebook/WG/WG15_Xenonids.xml)
 - [`Resources/ServerInfo/_WG/Rules/Guidebook/WGRuleset.xml`](../../../Resources/ServerInfo/_WG/Rules/Guidebook/WGRuleset.xml)
 
 ## Non-modular edits
@@ -97,6 +98,6 @@ restated in new words, not copied.
 - [`Content.Client/UserInterface/Systems/Info/InfoUIController.cs`](../../../Content.Client/UserInterface/Systems/Info/InfoUIController.cs): upstream DefaultRuleset is commented out, the Aphelion ruleset is the default
 - [`Content.Shared/CCVar/CCVars.Server.cs`](../../../Content.Shared/CCVar/CCVars.Server.cs): the Aphelion ruleset replaces Monolith's
 - [`Resources/Prototypes/_Mono/Guidebook/rules.yml`](../../../Resources/Prototypes/_Mono/Guidebook/rules.yml): Monolith ruleset retired, WGRuleset (the Aphelion rules, Resources/Prototypes/_WG/Rules) replaces it
-- [`Resources/ServerInfo/_Mono/Guidebook/Creatures/Chimera.xml`](../../../Resources/ServerInfo/_Mono/Guidebook/Creatures/Chimera.xml): links point at the Aphelion ruleset
+- [`Resources/ServerInfo/_Mono/Guidebook/Creatures/Chimera.md`](../../../Resources/ServerInfo/_Mono/Guidebook/Creatures/Chimera.md): links point at the Aphelion ruleset
 
 <!-- WOLFGATE-GENERATED END -->

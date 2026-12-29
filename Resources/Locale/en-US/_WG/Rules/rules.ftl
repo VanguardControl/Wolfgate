@@ -51,4 +51,5 @@ guide-entry-wg-rule-wg10 = WG 10: Demands and piracy
 guide-entry-wg-rule-wg11 = WG 11: Outpost strikes
 guide-entry-wg-rule-wg12 = WG 12: Safe zones
 guide-entry-wg-rule-wg13 = WG 13: New players
+guide-entry-wg-rule-wg15 = WG 15: Xenonids
 guide-entry-wg-rule-wg14 = WG 14: Admin help

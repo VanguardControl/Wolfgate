@@ -11,12 +11,16 @@ Module containing ships made by the Wolfgate community
 
 - [`Resources/Prototypes/_WG/Community/akula.yml`](../../../Resources/Prototypes/_WG/Community/akula.yml)
 - [`Resources/Prototypes/_WG/Community/bonita.yml`](../../../Resources/Prototypes/_WG/Community/bonita.yml)
+- [`Resources/Prototypes/_WG/Community/botania.yml`](../../../Resources/Prototypes/_WG/Community/botania.yml)
 - [`Resources/Prototypes/_WG/Community/commuter.yml`](../../../Resources/Prototypes/_WG/Community/commuter.yml)
+- [`Resources/Prototypes/_WG/Community/espial.yml`](../../../Resources/Prototypes/_WG/Community/espial.yml)
 - [`Resources/Prototypes/_WG/Community/executive.yml`](../../../Resources/Prototypes/_WG/Community/executive.yml)
+- [`Resources/Prototypes/_WG/Community/hercules.yml`](../../../Resources/Prototypes/_WG/Community/hercules.yml)
 - [`Resources/Prototypes/_WG/Community/kobold.yml`](../../../Resources/Prototypes/_WG/Community/kobold.yml)
 - [`Resources/Prototypes/_WG/Community/mayweather.yml`](../../../Resources/Prototypes/_WG/Community/mayweather.yml)
 - [`Resources/Prototypes/_WG/Community/ship_vouchers.yml`](../../../Resources/Prototypes/_WG/Community/ship_vouchers.yml)
 - [`Resources/Prototypes/_WG/Community/snake_eater.yml`](../../../Resources/Prototypes/_WG/Community/snake_eater.yml)
+- [`Resources/Prototypes/_WG/Community/solarinterceptor1.yml`](../../../Resources/Prototypes/_WG/Community/solarinterceptor1.yml)
 
 ### Localization
 
@@ -26,16 +30,22 @@ Module containing ships made by the Wolfgate community
 
 - [`Resources/SharedMaps/_WG/Community/akula.yml`](../../../Resources/SharedMaps/_WG/Community/akula.yml)
 - [`Resources/SharedMaps/_WG/Community/bonita.yml`](../../../Resources/SharedMaps/_WG/Community/bonita.yml)
+- [`Resources/SharedMaps/_WG/Community/botania.yml`](../../../Resources/SharedMaps/_WG/Community/botania.yml)
 - [`Resources/SharedMaps/_WG/Community/commuter.yml`](../../../Resources/SharedMaps/_WG/Community/commuter.yml)
+- [`Resources/SharedMaps/_WG/Community/espial.yml`](../../../Resources/SharedMaps/_WG/Community/espial.yml)
 - [`Resources/SharedMaps/_WG/Community/executive.yml`](../../../Resources/SharedMaps/_WG/Community/executive.yml)
+- [`Resources/SharedMaps/_WG/Community/hercules.yml`](../../../Resources/SharedMaps/_WG/Community/hercules.yml)
 - [`Resources/SharedMaps/_WG/Community/kobold.yml`](../../../Resources/SharedMaps/_WG/Community/kobold.yml)
 - [`Resources/SharedMaps/_WG/Community/mayweather.yml`](../../../Resources/SharedMaps/_WG/Community/mayweather.yml)
 - [`Resources/SharedMaps/_WG/Community/snake_eater.yml`](../../../Resources/SharedMaps/_WG/Community/snake_eater.yml)
+- [`Resources/SharedMaps/_WG/Community/solarinterceptor1.yml`](../../../Resources/SharedMaps/_WG/Community/solarinterceptor1.yml)
 - [`Resources/SharedMaps/_WG/Community/vg_snake_eater.yml`](../../../Resources/SharedMaps/_WG/Community/vg_snake_eater.yml)
 
 ## Non-modular edits
 
 - [`Resources/Prototypes/_Mono/Recipes/Lathes/Packs/Factions/ussp.yml`](../../../Resources/Prototypes/_Mono/Recipes/Lathes/Packs/Factions/ussp.yml): USSP T2 LPC for the PPU Akula
 - [`Resources/Prototypes/_Mono/Research/USSP/ussp_ships.yml`](../../../Resources/Prototypes/_Mono/Research/USSP/ussp_ships.yml): USSP T2 LPC for the PPU Akula
+- [`Resources/Prototypes/_Mono/Shipyard/TSF/fracture.yml`](../../../Resources/Prototypes/_Mono/Shipyard/TSF/fracture.yml): Use the Fracture remap by jdeuce22 for the TSF voucher.
+- [`Resources/SharedMaps/_Mono/Shuttles/TSF/fracture.yml`](../../../Resources/SharedMaps/_Mono/Shuttles/TSF/fracture.yml): Use the Fracture grid remapped by jdeuce22 for the TSF voucher.
 
 <!-- WOLFGATE-GENERATED END -->

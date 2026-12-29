@@ -119,7 +119,7 @@ in a fight and not only on paper. Each is one component on the suit, and each re
   - ablative coat.
   - spall liner.
   - auto-tourniquet, plasma reserve and steady hands.
-  - commander's weave.
+  - Making colonel suit and vizier suit equivalent, and buffed (Commander's Weave)
   - limb lock.
 - [`Resources/Prototypes/_Mono/Entities/Clothing/OuterClothing/Hardsuits/trauma.yml`](../../../Resources/Prototypes/_Mono/Entities/Clothing/OuterClothing/Hardsuits/trauma.yml)
   - auto-tourniquet, plasma reserve and steady hands.
@@ -128,7 +128,7 @@ in a fight and not only on paper. Each is one component on the suit, and each re
   - spall liner.
   - sealed spall liner, plasma reserve, sterile weave and auto-tourniquet.
   - bone plating.
-  - concussion ward.
+  - Making colonel suit and vizier suit equivalent, and buffed (Commander's Weave)
   - shock absorbers.
 - [`Resources/Prototypes/_Mono/Entities/Clothing/OuterClothing/Hardsuits/ui.yml`](../../../Resources/Prototypes/_Mono/Entities/Clothing/OuterClothing/Hardsuits/ui.yml)
   - insulation.
@@ -182,15 +182,16 @@ in a fight and not only on paper. Each is one component on the suit, and each re
   - strong wildlife padding and haul frame.
   - fire rating and blast liner.
   - spall liner.
-  - auto-tourniquet, plasma reserve and steady hands.
-  - shock absorbers.
+  - trauma gel, plasma reserve and steady hands.
+  - shock absorbers, limb lock, spall liner, tendon guards.
   - concussion ward and plush lining.
   - servo assist and EMP hardening.
   - plasma reserve, steady hands and emergency stasis weave.
   - the description matches its insulation and EMP hardening.
   - insulation and EMP hardening.
-  - spall liner and concussion ward.
+  - spall liner, tendon guards, auto-tourniquet, blast liner and concussion ward.
   - plush lining and ore sense.
+  - auto-tourniquet, plasma reserve and steady hands.
   - ablative coat.
   - commander's weave.
   - limb lock.
