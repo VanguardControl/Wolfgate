@@ -128,6 +128,78 @@ public sealed class WGGridLoadTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>
+    /// A grid built without map init and kept waiting is, once its map is initialised, the grid a one-call load onto that
+    /// map gives: whole, running, and with no timer put off by the wait.
+    /// </summary>
+    [Test]
+    public async Task AWaitingGridIsInitialisedWithItsMap()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var maps = server.System<SharedMapSystem>();
+        var metas = server.System<MetaDataSystem>();
+        var loads = server.System<WGGridLoadSystem>();
+        var running = await pair.CreateTestMap();
+
+        WGGridLoad load = default!;
+        await server.WaitPost(() => load = loads.Begin(PlainShip,
+            WGGridFileReader.ReadAsync(server.ResolveDependency<IResourceManager>(), Hull), mapInit: false));
+        await Finish(pair, load);
+        await pair.RunTicksSync(pair.SecondsToTicks(5f));
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(load.State, Is.EqualTo(WGGridLoadState.Done));
+            var grid = load.Grid!.Value;
+            Assert.That(entMan.GetComponent<MetaDataComponent>(grid).EntityLifeStage, Is.LessThan(EntityLifeStage.MapInitialized));
+            Assert.That(loads.Place(load, new EntityCoordinates(running.MapUid, Vector2.Zero)), Is.False,
+                "It was put on a map that runs, where nothing would ever initialise it.");
+
+            List<Thing> Start(Action<MapId, EntityUid> fill, out EntityUid sector)
+            {
+                sector = maps.CreateMap(out var id, runMapInit: false);
+                fill(id, sector);
+                maps.InitializeMap(id);
+                var children = entMan.GetComponent<TransformComponent>(sector).ChildEnumerator;
+                while (children.MoveNext(out var child))
+                {
+                    if (entMan.HasComponent<MapGridComponent>(child))
+                        return Describe(entMan, child);
+                }
+
+                Assert.Fail("There is no grid on the map.");
+                return new List<Thing>();
+            }
+
+            var direct = Start((id, _) => Assert.That(server.System<MapLoaderSystem>().TryLoadGrid(id, Hull, out _, offset: new Vector2(100f, 0f)), Is.True),
+                out var directMap);
+            var waited = Start((_, sector) =>
+            {
+                Assert.That(loads.Place(load, new EntityCoordinates(sector, entMan.GetComponent<TransformComponent>(grid).LocalPosition + new Vector2(100f, 0f))), Is.True);
+                foreach (var uid in Aboard(entMan, grid))
+                {
+                    Assert.That(metas.GetPauseTime(uid), Is.EqualTo(TimeSpan.Zero), $"{entMan.ToPrettyString(uid)} still counts its wait.");
+                }
+            }, out var waitedMap);
+
+            direct = direct.Where(thing => !thing.Filled).ToList();
+            waited = waited.Where(thing => !thing.Filled).ToList();
+            Assert.That(Without(direct, waited).Select(thing => thing.Line), Is.Empty, "Missing from the grid that waited.");
+            Assert.That(Without(waited, direct).Select(thing => thing.Line), Is.Empty, "Only on the grid that waited.");
+            foreach (var uid in Aboard(entMan, grid))
+            {
+                Assert.That(entMan.GetComponent<MetaDataComponent>(uid).EntityPaused, Is.False, entMan.ToPrettyString(uid).ToString());
+            }
+
+            entMan.DeleteEntity(directMap);
+            entMan.DeleteEntity(waitedMap);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>Loads a ship twice in one call and once over many ticks, and compares them as they arrive.</summary>
     /// <remarks>
     /// A ship without spawners has to match exactly, both ways. On one with spawners only what the map file itself puts
