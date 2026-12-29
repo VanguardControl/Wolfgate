@@ -196,6 +196,8 @@ public sealed partial class WGHullSectionServerSystem : EntitySystem
                     LocalPosition = spec.LocalPosition,
                     Rotation = spec.Rotation,
                     OriginalEntity = spec.OriginalEntity,
+                    WgOnce = spec.WgOnce,
+                    WgPipeLayer = spec.WgPipeLayer,
                 };
             }
 

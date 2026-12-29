@@ -16,16 +16,25 @@ public sealed partial class RadarBlipSystem
         _wgReported.Clear();
         _wgLastConfig = null;
         _wgLastGridConfig = null;
+        WGClearParts();
     }
 
-    /// <summary>Adds a blip to the report being built.</summary>
-    private void WGAddBlip(in WGBlip blip)
+    /// <summary>Adds a blip to the report being built, or passes over a bolted one if the report leaves those out.</summary>
+    private void WGAddBlip(in WGBlip blip, bool bolted)
     {
         var entry = blip.Entry;
         if (entry.SentAt != _wgTiming.CurTick)
         {
             entry.SentAt = _wgTiming.CurTick;
             WGWorkOut(entry);
+        }
+
+        if (entry.Bolted)
+        {
+            // One bolted down since the last sort waits for the next answer that looks at the bolted ones.
+            if (bolted)
+                WGNoteBolted(entry);
+            return;
         }
 
         var config = WGConfigIndex(entry.Blip.Config, ref _wgLastConfig);
@@ -42,7 +51,8 @@ public sealed partial class RadarBlipSystem
 
     /// <summary>
     /// Works out a blip's place, speed and heading, relative to the grid it is on. Something bolted to its grid is still
-    /// on it, so the transform has all three already; <paramref name="bolted"/> off works them out in full anyway.
+    /// on it, so the transform has all three already; <paramref name="bolted"/> off works them out in full anyway. A
+    /// bolted blip gets a new stamp whenever anything sent of it changes.
     /// </summary>
     internal void WGWorkOut(WGEntry entry, bool bolted = true)
     {
@@ -51,14 +61,24 @@ public sealed partial class RadarBlipSystem
         if (!entry.Net.Valid)
             entry.Net = GetNetEntity(entry.Uid);
 
-        if (bolted && xform.Anchored && grid == xform.ParentUid)
+        entry.Bolted = bolted && xform.Anchored && grid == xform.ParentUid;
+        if (entry.Bolted)
         {
+            if (entry.Stamp != 0 && entry.BoltedTo == grid && entry.Coordinates.Position == xform.LocalPosition
+                && entry.Rotation == xform.LocalRotation && entry.Config == entry.Blip.Config && entry.GridConfig == entry.Blip.GridConfig)
+                return;
+
+            entry.BoltedTo = grid;
             entry.Coordinates = GetNetCoordinates(xform.Coordinates);
             entry.Velocity = Vector2.Zero;
             entry.Rotation = xform.LocalRotation;
+            entry.Config = entry.Blip.Config;
+            entry.GridConfig = entry.Blip.GridConfig;
+            entry.Stamp = WGNextStamp();
             return;
         }
 
+        entry.Stamp = 0;
         var velocity = _physics.GetMapLinearVelocity(entry.Uid, entry.Physics, xform);
 
         // Parented to neither the map nor a grid, it might not be in a client's view.

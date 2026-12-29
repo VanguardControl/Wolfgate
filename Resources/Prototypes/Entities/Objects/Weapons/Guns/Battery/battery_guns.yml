@@ -302,6 +302,7 @@
   id: WeaponTeslaGun
   description: The power of the primordial element of lightning in your hands. An experimental and illegal weapon.
   components:
+  - type: WGDeliberateAttack # WOLFGATE(HoldToAttack): a press for every shot
   - type: Sprite
     sprite: Objects/Weapons/Guns/Battery/tesla_gun.rsi
     layers:
@@ -1043,7 +1044,7 @@
     autoRecharge: true
     autoRechargeRate: 24
     autoRechargePause: true
-    autoRechargePauseTime: 30
+    autoRechargePauseTime: 2 #WOLFGATE(Weapons): Was 30, makes the delay the same as baseline energy weapons.
 
 - type: entity
   parent: WeaponAdvancedLaser

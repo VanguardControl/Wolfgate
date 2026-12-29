@@ -79,7 +79,7 @@ public abstract partial class SharedShipRepairSystem : EntitySystem
             var storedTile = chunk.Tiles[index];
             var currentTile = _map.GetTileRef(targetGrid, targetGrid.Comp, gridIndices).Tile;
 
-            if (storedTile != currentTile.TypeId)
+            if (storedTile != currentTile.TypeId && storedTile != Tile.Empty.TypeId) // WOLFGATE(DockingTube): there is nothing to rebuild under a passage
             {
                 // WOLFGATE(ShipRepair): never rebuild under another grid, where a detached section belongs, or apart from the hull.
                 if (!_wgSections.CanRebuildTileAt(ent, args.User, targetGrid, gridIndices))
@@ -276,6 +276,7 @@ public abstract partial class SharedShipRepairSystem : EntitySystem
 
             var spawned = Spawn(protoId, coords);
             _transform.SetLocalRotation(spawned, spec.Rotation);
+            WgRestorePipeLayer(spawned, spec); // WOLFGATE(ShipRepair)
             // WOLFGATE(ShipRepair): the snapshot only holds anchored entities, but some prototypes spawn loose.
             if (!Transform(spawned).Anchored)
                 _transform.AnchorEntity(spawned);
@@ -283,7 +284,8 @@ public abstract partial class SharedShipRepairSystem : EntitySystem
             spec.OriginalEntity = GetNetEntity(spawned);
 
             var dirtMsg = new RepairEntityMessage(GetNetEntity(targetGrid), args.TargetGridIndices, args.RepairId.Value, spec);
-            RaiseNetworkEvent(dirtMsg);
+            if (!WgSpendCover(targetGrid, repairData, chunk, args.RepairId.Value)) // WOLFGATE(ShipRepair): a paid-for part leaves the snapshot once rebuilt
+                RaiseNetworkEvent(dirtMsg); // WOLFGATE(ShipRepair)
         }
         else
         {

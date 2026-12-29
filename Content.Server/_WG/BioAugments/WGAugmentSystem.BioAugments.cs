@@ -146,8 +146,11 @@ public sealed partial class WGAugmentSystem
         (account == null || WGBioOrder.Organic(account.Profile, _proto) && !WGBioOrder.HasCyberware(account.Profile, _proto))
         && _body.GetRootPartOrNull(body) is { } root && !HasHardware(root.Entity);
 
-    internal void SaveBio(BioAccount account, string state, int? bank = null) =>
-        _ = Save(account.Session, account.Slot, account.Profile.WithBioAugments(state, bank));
+    /// <summary>Saves DNA, a black goo balance or both to a character, and leaves the rest of it as it is by then.</summary>
+    /// <param name="state">The DNA, or null to keep it.</param>
+    /// <param name="bank">The balance staff set, or null to keep it.</param>
+    internal Task SaveBio(BioAccount account, string? state, int? bank = null) =>
+        Save(account.Session.UserId, account.Slot, latest => latest.WithBioAugments(state ?? latest.BioAugments, bank));
 
     /// <summary>Keep the database result separate from the subsequent display update.</summary>
     internal Task<bool> ChangeChemicalBalance(BioAccount account, WGBankedChemical chemical, int delta) =>
@@ -161,23 +164,25 @@ public sealed partial class WGAugmentSystem
     {
         var state = stored?.BioAugments ?? "";
         var bank = stored?.BankedGoo ?? 0;
+        var ichor = stored?.BankedIchor ?? 0;
         var pending = sent.BioOrder.Count > 0;
         if (state.Length == 0 && !pending)
         {
-            sent = sent.WithBioAugments("", bank);
+            sent = sent.WithBioAugments("", bank, ichor);
             return true;
         }
 
-        if (stored == null || sent.BioAugments != state || sent.BankedGoo != bank
+        if (stored == null || sent.BioAugments != state || !WGBankedChemical.SameBalances(sent, stored)
             || WGBioOrder.HasCyberware(sent, _proto) || stored.AugmentUnlocks.Count > 0
             || pending && (_played.GetValueOrDefault(user)?.Slot == slot || _asleep.GetValueOrDefault(user)?.Slot == slot))
             return false;
 
         var order = WGBioOrder.Quote(sent, _proto);
-        if (order == null || order.GooCost > bank || order.Credits > sent.BankBalance)
+        if (order == null || !order.CoversChemicals(stored) || order.Credits > sent.BankBalance)
             return false;
 
-        sent = sent.WithBioAugments(order.Reserve.PackDna(), bank - order.GooCost)
+        sent = sent.WithBioAugments(order.Reserve.PackDna(), bank - order.GooCost,
+                ichor - order.IchorCost)
             .WithBankBalance(sent.BankBalance - order.Credits);
         return true;
     }

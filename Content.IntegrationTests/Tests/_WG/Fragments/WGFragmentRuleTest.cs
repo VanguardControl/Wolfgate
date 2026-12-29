@@ -2,6 +2,11 @@ using System.Linq;
 using System.Numerics;
 using Content.Server._WG.AdminVessels;
 using Content.Server._WG.Fragments;
+using Content.Server._WG.Remade.Elites;
+using Content.Server._WG.Remade.Variants;
+using Content.IntegrationTests.Tests._WG.Remade;
+using Content.Shared._WG.Remade;
+using Content.Shared.Whitelist;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Explosion;
@@ -102,16 +107,16 @@ public sealed class WGFragmentRuleTest
             var protoMan = server.ProtoMan;
             var blunt = new DamageSpecifier(protoMan.Index<DamageTypePrototype>("Blunt"), 50);
 
-            var heart = entMan.SpawnEntity("WGFragmentHeart", map.GridCoords);
+            var heart = entMan.SpawnAttachedTo("WGFragmentHeart", map.GridCoords);
             var reach = entMan.GetComponent<WGFragmentHeartComponent>(heart).Reach;
 
             // Attackers are spawned on floor so they stay on the grid instead of dropping to the map.
             var maps = entMan.System<SharedMapSystem>();
             var farTile = new Vector2i((int) reach + 5, 0);
             maps.SetTile(map.Grid, farTile, map.Tile.Tile);
-            var near = entMan.SpawnEntity(null, map.GridCoords);
-            var far = entMan.SpawnEntity(null, maps.GridTileToLocal(map.Grid, map.Grid, farTile));
-            var offGrid = entMan.SpawnEntity(null, new MapCoordinates(map.MapCoords.Position + new Vector2(0f, 50f), map.MapId));
+            var near = entMan.SpawnAttachedTo(null, map.GridCoords);
+            var far = entMan.SpawnAttachedTo(null, maps.GridTileToLocal(map.Grid, map.Grid, farTile));
+            var offGrid = entMan.Spawn(null, new MapCoordinates(map.MapCoords.Position + new Vector2(0f, 50f), map.MapId));
             Assert.That(entMan.GetComponent<TransformComponent>(far).GridUid, Is.EqualTo(map.Grid.Owner));
             Assert.That(entMan.GetComponent<TransformComponent>(offGrid).GridUid, Is.Null);
 
@@ -136,6 +141,71 @@ public sealed class WGFragmentRuleTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>No Remade that can be sent hurts the heart or picks it as an obstacle.</summary>
+    [Test]
+    public async Task NoRemadeHurtsTheHeart()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var damageable = entMan.System<DamageableSystem>();
+            var whitelist = entMan.System<EntityWhitelistSystem>();
+            var structural = new DamageSpecifier(server.ProtoMan.Index<DamageTypePrototype>("Structural"), 600);
+            var heart = entMan.SpawnAttachedTo("WGFragmentHeart", map.GridCoords);
+
+            var mobs = server.ProtoMan.EnumeratePrototypes<WGRemadeMobPrototype>().Select(mob => mob.Entity.Id).Distinct().ToList();
+            Assert.That(mobs, Is.Not.Empty);
+            Assert.Multiple(() =>
+            {
+                foreach (var id in mobs)
+                {
+                    var mob = entMan.SpawnAttachedTo(id, map.GridCoords);
+                    damageable.TryChangeDamage(heart, structural, ignoreResistances: true, origin: mob);
+                    Assert.That(entMan.GetComponent<DamageableComponent>(heart).TotalDamage, Is.EqualTo(FixedPoint2.Zero), $"{id} hurt the heart.");
+                    if (entMan.TryGetComponent<WGStuckBreakerComponent>(mob, out var breaker))
+                        Assert.That(breaker.Spare != null && whitelist.IsValid(breaker.Spare, heart), $"{id} attacks a heart in its way.");
+
+                    entMan.DeleteEntity(mob);
+                }
+            });
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A brute's charge and slam pass over a heart and a Monolith but still break a window.</summary>
+    [Test]
+    public async Task ABrutesSmashSparesItsOwnStructures()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            WGRemadeDirectorTest.LayDeck(pair, map);
+            var elites = entMan.System<WGEliteSystem>();
+            var brute = entMan.SpawnAttachedTo("WGRemadeBrute", WGRemadeDirectorTest.At(map, 0, 0));
+            var heart = entMan.SpawnAttachedTo("WGFragmentHeart", WGRemadeDirectorTest.At(map, 1, 0));
+            var splinter = entMan.SpawnAttachedTo("WGMonolithSplinter", WGRemadeDirectorTest.At(map, -1, 0));
+            entMan.SpawnAttachedTo("Window", WGRemadeDirectorTest.At(map, 0, 1));
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(elites.Smash(brute, new Vector2(1, 0), 1.3f, 30f, 600f), Is.Zero, "a charge hits the heart.");
+                Assert.That(elites.Smash(brute, new Vector2(-1, 0), 1.3f, 30f, 600f), Is.Zero, "a charge hits a Monolith.");
+                Assert.That(elites.Smash(brute, new Vector2(0, 1), 1.3f, 30f, 600f), Is.EqualTo(1), "a charge no longer hits a window.");
+                Assert.That(entMan.GetComponent<DamageableComponent>(heart).TotalDamage, Is.EqualTo(FixedPoint2.Zero));
+                Assert.That(entMan.GetComponent<DamageableComponent>(splinter).TotalDamage, Is.EqualTo(FixedPoint2.Zero));
+            });
+        });
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>A sealed fragment's walls take no harm from anyone and stop blasts; its floors survive them.</summary>
     [Test]
     public async Task SealedHullCannotBeBroken()
@@ -147,7 +217,7 @@ public sealed class WGFragmentRuleTest
 
         await server.WaitAssertion(() =>
         {
-            var wall = entMan.SpawnEntity("WallReinforcedChitinMonolithic", map.GridCoords);
+            var wall = entMan.SpawnAttachedTo("WallReinforcedChitinMonolithic", map.GridCoords);
             entMan.System<WGFragmentRuleSystem>().SealHull(map.Grid);
 
             Assert.That(entMan.HasComponent<WGBlastproofFloorsComponent>(map.Grid), "the floors aren't blast-proof.");

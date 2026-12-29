@@ -26,9 +26,10 @@ public sealed class MeridianTraitsTest
     // Exclusive traits go on separate mobs.
     private static readonly string[][] TraitSets =
     {
-        new[] { "WGDeaf", "WGPseudobulbarAffect", "WGIlluminated", "WGRadFiend", "WGHardenedSoles", "WGCanineTraits" },
+        new[] { "WGDeaf", "WGPseudobulbarAffect", "WGIlluminated", "WGHardenedSoles", "WGCanineTraits" },
         new[] { "WGFragility" },
         new[] { "WGAvianTraits" },
+        new[] { "WGReptilianTraits" },
     };
 
     [Test]
@@ -45,7 +46,7 @@ public sealed class MeridianTraitsTest
         {
             for (var i = 0; i < TraitSets.Length; i++)
             {
-                mobs[i] = entMan.SpawnEntity("MobHuman", map.MapCoords);
+                mobs[i] = entMan.Spawn("MobHuman", map.MapCoords);
                 foreach (var id in TraitSets[i])
                 {
                     entMan.AddComponents(mobs[i], protoMan.Index<TraitPrototype>(id).Components, false);
@@ -73,7 +74,6 @@ public sealed class MeridianTraitsTest
 
             Assert.That(entMan.HasComponent<WGPermanentDeafComponent>(mobs[0]));
             Assert.That(entMan.HasComponent<DeafComponent>(mobs[0]), "Permanent deafness should come back.");
-            Assert.That(entMan.GetComponent<DamageProtectionBuffComponent>(mobs[0]).Modifiers, Contains.Key("radFiend"));
             Assert.That(entMan.GetComponent<DamageProtectionBuffComponent>(mobs[1]).Modifiers, Contains.Key("fragility"));
         });
 
@@ -81,8 +81,8 @@ public sealed class MeridianTraitsTest
     }
 
     /// <summary>
-    /// Feedback #2121: a mob holds one damage buff, so Rad Fiend was dropped on a body with Dermal Armor, and the armor
-    /// on a body with Rad Fiend. Both count in either order, a torso hurt until it switches off takes only the armor
+    /// Feedback #2121: a mob holds one damage buff, so a damage trait was dropped on a body with Dermal Armor, and the
+    /// armor on a body with the trait. Both count in either order, a torso hurt until it switches off takes only the armor
     /// and gives it back healed, and taking the armor out leaves the trait.
     /// </summary>
     [Test]
@@ -97,8 +97,8 @@ public sealed class MeridianTraitsTest
         await server.WaitAssertion(() =>
         {
             var surgeons = entMan.System<AutoSurgeonSystem>();
-            var kit = entMan.GetComponent<AutoSurgeonComponent>(entMan.SpawnEntity("AutosurgeonDermalArmorPDV", map.GridCoords));
-            var station = entMan.SpawnEntity(null, map.GridCoords);
+            var kit = entMan.GetComponent<AutoSurgeonComponent>(entMan.SpawnAttachedTo("AutosurgeonDermalArmorPDV", map.GridCoords));
+            var station = entMan.SpawnAttachedTo(null, map.GridCoords);
 
             string[] Buffs(EntityUid mob) => entMan.TryGetComponent(mob, out DamageProtectionBuffComponent? buff)
                 ? buff.Modifiers.Keys.ToArray()
@@ -113,9 +113,9 @@ public sealed class MeridianTraitsTest
             }
 
             // The spawn order: implants are fitted with the body, traits once it has a player.
-            foreach (var (trait, key) in new[] { ("WGRadFiend", "radFiend"), ("WGFragility", "fragility"), ("HardenedLymphocytes", "lymphocytes") })
+            foreach (var (trait, key) in new[] { ("WGFragility", "fragility") })
             {
-                var mob = entMan.SpawnEntity("MobHuman", map.GridCoords);
+                var mob = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
                 Assert.That(surgeons.WgApplyUpgrade(mob, kit), "The armor didn't go in.");
                 var profile = HumanoidCharacterProfile.DefaultWithSpecies("Human").WithTraitPreference(trait, server.ProtoMan);
                 entMan.EventBus.RaiseLocalEvent(mob,
@@ -130,23 +130,30 @@ public sealed class MeridianTraitsTest
             }
 
             // Armor bought after the spawn, then taken out.
-            var late = entMan.SpawnEntity("MobHuman", map.GridCoords);
-            ProtoId<TraitPrototype> radFiend = "WGRadFiend";
-            entMan.AddComponents(late, server.ProtoMan.Index(radFiend).Components, false);
+            var late = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
+            ProtoId<TraitPrototype> fragility = "WGFragility";
+            entMan.AddComponents(late, server.ProtoMan.Index(fragility).Components, false);
             Assert.That(surgeons.WgApplyUpgrade(late, kit), "The armor didn't go in.");
-            Assert.That(Buffs(late), Is.EquivalentTo(new[] { "dermal", "radFiend" }), "Dermal Armor was dropped on a body with Rad Fiend.");
+            Assert.That(Buffs(late), Is.EquivalentTo(new[] { "dermal", "fragility" }), "Dermal Armor was dropped on a body with Fragility.");
             SwitchTorso(late, false);
-            Assert.That(Buffs(late), Is.EquivalentTo(new[] { "radFiend" }), "A disabled torso took Rad Fiend along with the armor.");
+            Assert.That(Buffs(late), Is.EquivalentTo(new[] { "fragility" }), "A disabled torso took Fragility along with the armor.");
             SwitchTorso(late, true);
-            Assert.That(Buffs(late), Is.EquivalentTo(new[] { "dermal", "radFiend" }), "The healed torso didn't give the armor back.");
+            Assert.That(Buffs(late), Is.EquivalentTo(new[] { "dermal", "fragility" }), "The healed torso didn't give the armor back.");
 
             var torso = entMan.System<SharedBodySystem>().GetBodyChildrenOfType(late, BodyPartType.Torso).Single();
             entMan.System<WGAugmentExtractionSystem>().Remove((torso.Id, torso.Component), kit);
-            Assert.That(Buffs(late), Is.EquivalentTo(new[] { "radFiend" }), "Taking the armor out took the trait with it.");
+            Assert.That(Buffs(late), Is.EquivalentTo(new[] { "fragility" }), "Taking the armor out took the trait with it.");
         });
 
         await pair.CleanReturnAsync();
     }
+
+    private static readonly ProtoId<TraitPrototype>[] SpeciesAccentTraits =
+    {
+        "WGCanineTraits",
+        "WGAvianTraits",
+        "WGReptilianTraits",
+    };
 
     [Test]
     public async Task ExclusiveTraitsAreDropped()
@@ -157,9 +164,19 @@ public sealed class MeridianTraitsTest
         await server.WaitAssertion(() =>
         {
             var profile = HumanoidCharacterProfile.DefaultWithSpecies();
-            var traits = new ProtoId<TraitPrototype>[] { "WGRadFiend", "WGFragility" };
+            var traits = new ProtoId<TraitPrototype>[] { "WGPettable", "WGTouchAverse" };
             Assert.That(profile.GetValidTraits(traits, server.ProtoMan),
-                Is.EquivalentTo(new ProtoId<TraitPrototype>[] { "WGFragility" }));
+                Has.Count.EqualTo(1));
+
+            for (var i = 0; i < SpeciesAccentTraits.Length; i++)
+            {
+                for (var j = i + 1; j < SpeciesAccentTraits.Length; j++)
+                {
+                    var pairing = new[] { SpeciesAccentTraits[i], SpeciesAccentTraits[j] };
+                    Assert.That(profile.GetValidTraits(pairing, server.ProtoMan), Has.Count.EqualTo(1),
+                        $"Only one species accent trait should be kept from {pairing[0]} and {pairing[1]}.");
+                }
+            }
         });
 
         await pair.CleanReturnAsync();

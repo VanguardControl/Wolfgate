@@ -2,7 +2,9 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using Content.Client._WG.ChatFormatting;
 using Content.Client._WG.ChatInput;
+using Content.Client._WG.Feedback;
 using Content.Client._WG.Subtle;
 using Content.Shared.Radio;
 using Robust.Shared.GameObjects;
@@ -10,12 +12,15 @@ using Content.Client.Stylesheets;
 using Content.Client.UserInterface.Systems.Chat;
 using Content.Client.UserInterface.Systems.Chat.Controls;
 using Content.Client.UserInterface.Systems.Chat.Widgets;
+using Content.Shared._WG.ChatFormatting;
 using Content.Shared._WG.ChatInput;
 using Content.Shared._WG.ChatLimits;
 using Content.Shared._WG.Subtle;
 using Content.Shared.Chat;
+using Robust.Client.Input;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
+using Robust.Shared.Maths;
 using Robust.Shared.Utility;
 
 namespace Content.IntegrationTests.Tests._WG.ChatInput;
@@ -35,6 +40,37 @@ public sealed class WGChatInputTest
             Assert.That(ChatUIController.WgFoldNewlines(ChatSelectChannel.Emotes, "one\r\ntwo"), Is.EqualTo("one\ntwo"));
             Assert.That(ChatUIController.WgFoldNewlines(ChatSelectChannel.LOOC, "one\ntwo"), Is.EqualTo("one\ntwo"));
         });
+    }
+
+    /// <summary>A box squeezed below one character, as beside the shields in a small cockpit, still lays out its text.</summary>
+    [Test]
+    public async Task ASqueezedBoxKeepsRoomForItsText()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        await pair.Client.WaitAssertion(() =>
+        {
+            var input = new WGChatInputEdit();
+            pair.Client.ResolveDependency<IUserInterfaceManager>().StateRoot.AddChild(input);
+            input.SetText("Talk\u2026");
+            var room = new Vector2(9, 30);
+            input.Measure(room);
+            Assert.DoesNotThrow(() => input.Arrange(UIBox2.FromDimensions(Vector2.Zero, room)));
+            Assert.That(input.Edit.Width, Is.GreaterThanOrEqualTo(WGChatInputEdit.MinTextWidth));
+            input.Orphan();
+
+            // A narrow row drops the buttons it can do without, and shows them again once there is room.
+            var box = new ChatInputBox();
+            pair.Client.ResolveDependency<IUserInterfaceManager>().StateRoot.AddChild(box);
+            foreach (var (width, shown) in new[] { (400, true), (184, false), (400, true) })
+            {
+                box.Arrange(UIBox2.FromDimensions(Vector2.Zero, new Vector2(width, 40)));
+                Assert.That(box.WgComposeButton.Visible, Is.EqualTo(shown), $"The composer button at {width}");
+                Assert.That(box.WgHelpButton.Visible, Is.EqualTo(shown), $"The help button at {width}");
+                Assert.That(box.FilterButton.Visible, Is.True);
+            }
+            box.Orphan();
+        });
+        await pair.CleanReturnAsync();
     }
 
     [Test]
@@ -87,10 +123,10 @@ public sealed class WGChatInputTest
             Assert.That(box.Input.ShownLines, Is.LessThanOrEqualTo(1));
             Assert.That(box.Input.ScrollBarShown, Is.False);
 
-            // The ✎, ? and filter buttons are one strip with no gaps.
+            // The ✎, emoji, ? and filter buttons are one strip with no gaps.
             var strip = box.WgButtons;
             Assert.That(strip.SeparationOverride, Is.Zero);
-            Assert.That(strip.Children.Select(c => c.Name), Is.EqualTo(new[] { "WGChatCompose", "WGChatHelp", "FilterButton" }));
+            Assert.That(strip.Children.Select(c => c.Name), Is.EqualTo(new[] { "WGChatCompose", "WGChatEmoji", "WGChatHelp", "FilterButton" }));
             foreach (var button in strip.Children)
             {
                 Assert.That(button.ToolTip, Is.Not.Null.And.Not.Empty, $"{button.Name} doesn't say what it does.");
@@ -316,8 +352,52 @@ public sealed class WGChatInputTest
             Assert.That(chat.WgComposerDraft?.Text, Is.EqualTo("a |quiet| word"), "The formatting button didn't wrap the selection.");
             chat.WgComposerDraft = null;
 
+            // A style button wraps the selection in its tag, the preview shows the style and not the tag, and a second press takes it off.
+            box.Input.SetText("a quiet word");
+            composer = new WGChatComposeWindow(box);
+            composer.OpenCentered();
+            composer.Editor.CursorPosition = new TextEdit.CursorPos(7, TextEdit.LineBreakBias.Top);
+            composer.Editor.SelectionStart = new TextEdit.CursorPos(2, TextEdit.LineBreakBias.Top);
+            // The buttons are icons in one row with the channel list, so each needs a tooltip to name it.
+            Assert.That(composer.FormatButtons, Has.Count.EqualTo(6));
+            foreach (var button in composer.FormatButtons)
+            {
+                Assert.That(button.Parent, Is.SameAs(composer.ReachPicker.Parent), "A formatting button is on another row.");
+                Assert.That(button.ToolTip, Is.Not.Null.And.Not.Empty);
+                Assert.That(button.Disabled, Is.False, "Local takes formatting.");
+            }
+
+            composer.ToggleStyle("color", "#ff0000");
+            Assert.That(composer.PreviewMarkup, Does.Contain("[wgstyle="), "The preview didn't show the colour.");
+            Assert.That(composer.PreviewMarkup, Does.Not.Contain("[color=#ff0000]"), "The preview shows the tag.");
+            Assert.That(composer.Editor.SelectionLength, Is.EqualTo(5), "The coloured words weren't left selected.");
+            composer.ToggleStyle("wave");
+            composer.ToggleStyle("color", "#ff0000");
+            composer.Close();
+            Assert.That(chat.WgComposerDraft?.Text, Is.EqualTo("a [wave]quiet[/wave] word"), "The second press didn't take the colour off.");
+            chat.WgComposerDraft = null;
+
+            // The preview stops letters past the server's motion limit, as the sent message will.
+            var moving = client.CfgMan.GetCVar(WGChatStyleCVars.MotionLetters);
+            box.Input.SetText($"[shake]{new string('a', moving + 1)}[/shake]");
+            composer = new WGChatComposeWindow(box);
+            composer.OpenCentered();
+            var runs = FormattedMessage.FromMarkupOrThrow(composer.PreviewMarkup).Nodes
+                .First(node => node.Name == WGChatStyleWire.TagName && !node.Closing).Value.StringValue!;
+            Assert.That(WGChatStyleWire.Decode(runs).Count(style => style.Moves), Is.EqualTo(moving));
+            composer.Close();
+            chat.WgComposerDraft = null;
+
+            // The pickers take as many colours as their tag does, and open without a palette saved.
+            var picker = new WGStylePickerWindow("test", 2, WGChatStyle.MaxGradientColors);
+            picker.SetColors(new[] { 0xFF0000 });
+            Assert.That(picker.Stops.Colors, Is.EqualTo(new[] { 0xFF0000, 0xFF0000 }), "A gradient needs two colours.");
+            picker.Stops.Choose(0x0000FF);
+            Assert.That(picker.Stops.Colors, Is.EqualTo(new[] { 0x0000FF, 0xFF0000 }));
+            picker.Close();
+
             // The row's buttons all sit at the bottom, where they stay while the input grows.
-            foreach (var name in new[] { "ChannelSelector", "WGChatCompose", "WGChatHelp", "FilterButton" })
+            foreach (var name in new[] { "ChannelSelector", "WGChatCompose", "WGChatEmoji", "WGChatHelp", "FilterButton" })
             {
                 Assert.That(FindControl(box, name).VerticalAlignment, Is.EqualTo(Control.VAlignment.Bottom), $"{name} isn't aligned with the others.");
             }
@@ -337,6 +417,77 @@ public sealed class WGChatInputTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>
+    /// Ctrl+Backspace deletes the word before the caret at the end of a multi-line box, as elsewhere in the text, and the
+    /// box says its text changed. Checked through the real keys on the bug report window's description.
+    /// </summary>
+    [Test]
+    public async Task CtrlBackspaceWorksInEveryMultilineBox()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        var client = pair.Client;
+
+        await client.WaitAssertion(() =>
+        {
+            var ui = client.ResolveDependency<IUserInterfaceManager>();
+            var input = client.ResolveDependency<IInputManager>();
+            var window = new FeedbackWindow();
+            window.OpenCentered();
+            var edit = window.FindControl<TextEdit>("DescriptionEdit");
+            var steps = window.FindControl<TextEdit>("StepsEdit");
+            var heard = new List<string>();
+            edit.OnTextChanged += args => heard.Add(Rope.Collapse(args.TextRope));
+
+            void Press(TextEdit box)
+            {
+                box.GrabKeyboardFocus();
+                input.KeyDown(new KeyEventArgs(Keyboard.Key.Control, false, false, true, false, false, 0));
+                input.KeyDown(new KeyEventArgs(Keyboard.Key.BackSpace, false, false, true, false, false, 0));
+                input.KeyUp(new KeyEventArgs(Keyboard.Key.BackSpace, false, false, true, false, false, 0));
+                input.KeyUp(new KeyEventArgs(Keyboard.Key.Control, false, false, false, false, false, 0));
+            }
+
+            try
+            {
+                edit.TextRope = new Rope.Leaf("one two three");
+                edit.CursorPosition = new TextEdit.CursorPos(edit.TextLength, TextEdit.LineBreakBias.Top);
+                Press(edit);
+                Assert.That(Rope.Collapse(edit.TextRope), Is.EqualTo("one two "), "The last word stayed.");
+                Assert.That(edit.CursorPosition.Index, Is.EqualTo(edit.TextLength));
+                Assert.That(edit.SelectionLength, Is.Zero, "Nothing is left selected.");
+                Press(edit);
+                Assert.That(Rope.Collapse(edit.TextRope), Is.EqualTo("one "));
+                Assert.That(heard, Is.EqualTo(new[] { "one two ", "one " }), "Each press is one change.");
+
+                // Away from the end the engine's own key works; one press still takes one word.
+                edit.TextRope = new Rope.Leaf("one two three");
+                edit.CursorPosition = new TextEdit.CursorPos(7, TextEdit.LineBreakBias.Top);
+                Press(edit);
+                Assert.That(Rope.Collapse(edit.TextRope), Is.EqualTo("one  three"));
+
+                // A second box works from its first press, an empty one is left alone, and so is one that can't be edited.
+                steps.TextRope = new Rope.Leaf("four five");
+                steps.CursorPosition = new TextEdit.CursorPos(steps.TextLength, TextEdit.LineBreakBias.Top);
+                Press(steps);
+                Assert.That(Rope.Collapse(steps.TextRope), Is.EqualTo("four "));
+                Press(steps);
+                Press(steps);
+                Assert.That(Rope.Collapse(steps.TextRope), Is.Empty);
+
+                steps.TextRope = new Rope.Leaf("read only");
+                steps.CursorPosition = new TextEdit.CursorPos(steps.TextLength, TextEdit.LineBreakBias.Top);
+                steps.Editable = false;
+                Press(steps);
+                Assert.That(Rope.Collapse(steps.TextRope), Is.EqualTo("read only"));
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+
+        await pair.CleanReturnAsync();
+    }
 
     private static Control FindControl(Control root, string name)
     {

@@ -21,6 +21,14 @@ public sealed partial class WGHemophageComponent : Component
     [DataField, AutoNetworkedField]
     public bool Dormant;
 
+    /// <summary>The tumor puts up with ordinary food and drink.</summary>
+    [DataField]
+    public bool Masquerade;
+
+    /// <summary>The body was built with its tumor, which has yet to spread through it.</summary>
+    [ViewVariables]
+    public bool Unsettled;
+
     /// <summary>Master of the House is on: the lungs breathe again, and a starving body regains blood.</summary>
     [DataField, AutoNetworkedField]
     public bool MasterOfTheHouse;
@@ -144,6 +152,13 @@ public sealed partial class WGHemophageComponent : Component
 
     /// <summary>The most one bite drains, as a fraction of a normal bloodstream: 26.8u. Meridian's 50u over 560u.</summary>
     [DataField] public float BiteRatio = 50f / 560f;
+
+    /// <summary>Share of the donor's chemicals a full bite carries over with the blood; a smaller drink carries less.</summary>
+    [DataField] public float BiteChemicalShare = 0.1f;
+
+    /// <summary>Reagents a bite leaves behind: the ones that turn a body into a fleshbeast.</summary>
+    [DataField]
+    public HashSet<ProtoId<ReagentPrototype>> UnsiphonedReagents = new() { "Letoferol", "NaturalLetoferol" };
 
     [DataField] public TimeSpan BiteTime = TimeSpan.FromSeconds(3);
 

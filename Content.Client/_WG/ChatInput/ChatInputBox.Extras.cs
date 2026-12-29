@@ -1,5 +1,6 @@
 using System.Numerics;
 using Content.Client._WG.ChatInput;
+using Content.Client._WG.NanoChat;
 using Content.Client.Resources;
 using Content.Client.Stylesheets;
 using Content.Shared._WG.ChatInput;
@@ -19,6 +20,9 @@ public partial class ChatInputBox
     /// <summary>The room between an icon and the edge of its button, to each side.</summary>
     private const float WgIconMargin = 5;
 
+    /// <summary>A row narrower than this drops the composer and help buttons, so the text keeps some room.</summary>
+    private const float WgNarrowRow = 220;
+
     /// <summary>What the whole row is tinted towards when a message is refused.</summary>
     private static readonly Color WgRefusedTint = Color.FromHex("#ff5a5a");
 
@@ -37,7 +41,10 @@ public partial class ChatInputBox
     /// <summary>The ✎ button: it opens the composer, shows as pressed while one is open, and closes it when pressed again.</summary>
     public Button WgComposeButton { get; private set; } = default!;
 
-    /// <summary>The ✎, ? and filter buttons, joined into one strip at the end of the row.</summary>
+    /// <summary>The emoji button: it opens the emoji picker, and shows only while the message goes to LOOC or OOC.</summary>
+    public Button WgEmojiButton { get; private set; } = default!;
+
+    /// <summary>The ✎, emoji, ? and filter buttons, joined into one strip at the end of the row.</summary>
     public BoxContainer WgButtons { get; private set; } = default!;
 
     /// <summary>The composer, while it is open.</summary>
@@ -66,6 +73,19 @@ public partial class ChatInputBox
         WgComposeButton = compose;
         FilterButton.ToolTip = Loc.GetString("wg-chat-input-filter-tooltip");
 
+        // Emoji go to LOOC and OOC as they do to ColoTalk; other game chat strips them, so the button hides there.
+        var emoji = new Button
+        {
+            Name = "WGChatEmoji",
+            ToolTip = Loc.GetString("wg-chat-input-emoji-tooltip"),
+            StyleClasses = { StyleNano.StyleClassChatFilterOptionButton },
+            Text = WGEmojiPicker.ButtonGlyph,
+            Visible = false,
+        };
+        emoji.Label.FontOverride = WGEmojiFontSystem.Stack(12);
+        emoji.OnPressed += _ => WgOpenEmojiPicker();
+        WgEmojiButton = emoji;
+
         WgHelpButton = new WGChatHelpButton
         {
             Name = "WGChatHelp",
@@ -83,6 +103,7 @@ public partial class ChatInputBox
         };
         FilterButton.Orphan();
         WgButtons.AddChild(compose);
+        WgButtons.AddChild(emoji);
         WgButtons.AddChild(WgHelpButton);
         WgButtons.AddChild(FilterButton);
         Container.AddChild(WgButtons);
@@ -90,6 +111,7 @@ public partial class ChatInputBox
         // Each button is its icon and a small margin, drawn as a piece of one bar: only the ends are rounded.
         var texture = IoCManager.Resolve<IResourceCache>().GetTexture("/Textures/Interface/Nano/button.svg.96dpi.png");
         compose.StyleBoxOverride = WgStripBox(texture, false, true);
+        emoji.StyleBoxOverride = WgStripBox(texture, true, true);
         WgHelpButton.StyleBoxOverride = WgStripBox(texture, true, true);
         FilterButton.StyleBoxOverride = WgStripBox(texture, true, false);
 
@@ -106,7 +128,7 @@ public partial class ChatInputBox
             funnel.TextureScale = new Vector2(0.5f);
         }
 
-        _wgIconButtons = new Button[] { compose, WgHelpButton, FilterButton };
+        _wgIconButtons = new Button[] { compose, emoji, WgHelpButton, FilterButton };
         ChannelSelector.VerticalAlignment = VAlignment.Bottom;
         foreach (var button in _wgIconButtons)
         {
@@ -115,14 +137,18 @@ public partial class ChatInputBox
 
         Input.OnTextChanged += _ => WgUpdateCounter();
         ChannelSelector.OnChannelSelect += _ => WgUpdateCounter();
+        Input.OnTextChanged += _ => WgUpdateEmojiButton();
+        ChannelSelector.OnChannelSelect += _ => WgUpdateEmojiButton();
         ChannelSelector.WgSubtleRequested += () => WgOpenComposer(subtle: true);
+        // The selector picked its first channel before anything listened to it.
+        WgUpdateEmojiButton();
     }
 
     /// <summary>
     /// A piece of the button bar, cut from the stock button as the stylesheet cuts its joined buttons: an open side
     /// has no rounded end and no border of its own.
     /// </summary>
-    private static StyleBoxTexture WgStripBox(Texture button, bool openLeft, bool openRight)
+    public static StyleBoxTexture WgStripBox(Texture button, bool openLeft, bool openRight)
     {
         Texture slice = (openLeft, openRight) switch
         {
@@ -149,6 +175,12 @@ public partial class ChatInputBox
         var size = base.MeasureOverride(availableSize);
         WgEvenRow();
         return size;
+    }
+
+    protected override void Resized()
+    {
+        base.Resized();
+        WgComposeButton.Visible = WgHelpButton.Visible = Width >= WgNarrowRow;
     }
 
     protected override void StylePropertiesChanged()
@@ -243,6 +275,29 @@ public partial class ChatInputBox
         var channel = WgEffectiveChannel(text, out var body);
         var limit = WGChatLimits.MaxFor(IoCManager.Resolve<IConfigurationManager>(), channel);
         ChannelSelector.WgSetRemaining(Input.TextLength == 0 ? null : limit - body.Length, limit);
+    }
+
+    /// <summary>Shows the emoji button while the message goes to LOOC or OOC, by the selector or a prefix.</summary>
+    public void WgUpdateEmojiButton()
+    {
+        WgEmojiButton.Visible = WgEffectiveChannel(Input.Text, out _) is ChatSelectChannel.LOOC or ChatSelectChannel.OOC;
+    }
+
+    /// <summary>Opens the emoji picker above the emoji button; a pick goes in at the cursor.</summary>
+    private void WgOpenEmojiPicker()
+    {
+        var picker = new WGEmojiPicker();
+        picker.OnPicked += emoji =>
+        {
+            Input.InsertAtCursor(emoji);
+            Input.GrabKeyboardFocus();
+        };
+
+        UserInterfaceManager.ModalRoot.AddChild(picker);
+        var size = new Vector2(WGEmojiPicker.PickerWidth, WGEmojiPicker.PickerHeight);
+        var corner = WgEmojiButton.GlobalPosition;
+        picker.Open(UIBox2.FromDimensions(corner - new Vector2(0, size.Y), size),
+            altPos: corner + new Vector2(0, WgEmojiButton.Size.Y));
     }
 
     /// <summary>

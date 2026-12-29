@@ -1,13 +1,14 @@
 - type: entity
   save: false
   name: Urisst' Mzhand
-  parent: [ BaseMobSpeciesOrganic, ReptilianClaws ]
+  parent: [ BaseMobSpeciesOrganic, ReptilianClaws, WGReptilianBody ] # WOLFGATE(RaceReptilian): basking, shedding, the tail
   id: BaseMobReptilian
   abstract: true
   components:
   - type: HumanoidAppearance
     species: Reptilian
     hideLayersOnEquip:
+    - Hair # WOLFGATE(Species): helmets cover the hair
     - Snout
 #    - HeadTop # WWDP - Because visible horns its cool
     - HeadSide
@@ -30,7 +31,7 @@
   - type: Speech
     speechSounds: Lizard
     speechVerb: Reptilian
-    allowedEmotes: ['Thump']
+    allowedEmotes: ['Thump', 'Purr'] # WOLFGATE(Species): Purr
   - type: TypingIndicator
     proto: lizard
   - type: Vocal
@@ -145,7 +146,7 @@
     updateInterval: 2
   - type: TemperatureStatusEffects
     temperatureEffects:
-    - maximumTemperature: 295
+    - maximumTemperature: 290 # WOLFGATE(RaceReptilian): was 295, where a lizard settles in room air
       effects:
       # WOLFGATE(Species) START: the cold holds a short drunkenness instead of adding to the timer for as long as it lasts, and a popup says they are too cold
       # - !type:Drunk
@@ -192,6 +193,7 @@
   - type: HumanoidAppearance
     species: Reptilian
     hideLayersOnEquip: # WWDP
+    - Hair # WOLFGATE(Species): helmets cover the hair
     - Snout
 #    - HeadTop # WWDP - Because visible horns its cool
     - HeadSide

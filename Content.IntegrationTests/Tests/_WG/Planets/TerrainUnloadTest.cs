@@ -10,11 +10,13 @@ using Content.Server.Decals;
 using Content.Server.Parallax;
 using Content.Shared._WG.CCVar;
 using Content.Shared.Chemistry.EntitySystems;
-using Content.Shared.FixedPoint;
+using Content.Shared._Mono.Tiles;
+using Content.Shared.Chemistry.Components;
 using Content.Shared.Fluids.Components;
 using Content.Shared.Damage;
 using Content.Shared.Maps;
 using Content.Shared.Parallax.Biomes;
+using Content.Shared.StepTrigger.Components;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
@@ -237,7 +239,7 @@ public sealed class TerrainUnloadTest
                 var chip = new DamageSpecifier();
                 chip.DamageDict.Add("Blunt", 1);
                 server.System<DamageableSystem>().TryChangeDamage(damaged, chip, true);
-                entMan.SpawnEntity("CableApcExtension", maps.GridTileToLocal(world.Cavern, grid, mountedTile));
+                entMan.SpawnAttachedTo("CableApcExtension", maps.GridTileToLocal(world.Cavern, grid, mountedTile));
             });
 
             Assert.That(loaded, Is.GreaterThan(100), "Precondition: the cavern here has too little rock to tell.");
@@ -280,6 +282,127 @@ public sealed class TerrainUnloadTest
                     Assert.That(Marks(decals, world.Cavern, markedTile), Does.Contain(mark), "A drawn mark did not last the reload.");
                     Assert.That(biomes.WgIsBiomeSpawned((world.Cavern, entMan.GetComponent<BiomeComponent>(world.Cavern)), damaged, damagedTile),
                         Is.True, "A kept wall no longer reads as the biome's own.");
+                });
+            });
+        }
+        finally
+        {
+            await Teardown(pair, world);
+        }
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// Lava that something waded through unloads like the rest, though its step trigger was marked changed; lava that
+    /// something changed otherwise stays.
+    /// </summary>
+    [Test]
+    public async Task LavaThatWasOnlyCrossedUnloads()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var maps = server.System<SharedMapSystem>();
+        var biomes = server.System<BiomeSystem>();
+
+        await Setup(pair);
+        var world = await BuildWorld(pair, "WGSurfaceFervidus");
+
+        try
+        {
+            // Two pools in chunks of their own, found from the recipe before anything is loaded.
+            var pools = new List<Vector2i>();
+            await server.WaitPost(() =>
+            {
+                Entity<MapGridComponent>? noGrid = null;
+                var biome = entMan.GetComponent<BiomeComponent>(world.Cavern);
+                for (var x = -400; x < 400 && pools.Count < 2; x += 4)
+                for (var y = -400; y < 400 && pools.Count < 2; y += 4)
+                {
+                    var index = new Vector2i(x, y);
+                    if (pools.Exists(pool => ChunkOf(pool) == ChunkOf(index)))
+                        continue;
+
+                    if (biomes.TryGetBiomeTile(index, biome.Layers, biome.Seed, noGrid, out var tile)
+                        && biomes.TryGetEntity(index, biome.Layers, tile.Value, biome.Seed, noGrid, out var feature)
+                        && feature == "FloorLavaEntity")
+                        pools.Add(index);
+                }
+            });
+            Assert.That(pools, Has.Count.EqualTo(2), "Precondition: Fervidus's cavern has no lava within 400 tiles.");
+
+            foreach (var pool in pools)
+            {
+                await LoadChunks(pair, world.Cavern, pool, pool);
+            }
+
+            await server.WaitRunTicks(pair.SecondsToTicks(1f));
+
+            var crossed = EntityUid.Invalid;
+            var changed = EntityUid.Invalid;
+            await server.WaitAssertion(() =>
+            {
+                var grid = entMan.GetComponent<MapGridComponent>(world.Cavern);
+                crossed = Anchored(entMan, maps, world.Cavern, grid, pools[0], pools[0], "FloorLavaEntity").Single().Uid;
+                changed = Anchored(entMan, maps, world.Cavern, grid, pools[1], pools[1], "FloorLavaEntity").Single().Uid;
+                entMan.Dirty(crossed, entMan.GetComponent<StepTriggerComponent>(crossed));
+                entMan.Dirty(changed, entMan.GetComponent<StepTriggerComponent>(changed));
+                entMan.Dirty(changed, entMan.GetComponent<MetaDataComponent>(changed));
+            });
+
+            await server.WaitRunTicks(5);
+
+            foreach (var pool in pools)
+            {
+                await UnloadChunks(pair, world.Cavern, pool, pool);
+            }
+
+            await server.WaitAssertion(() =>
+            {
+                Assert.Multiple(() =>
+                {
+                    Assert.That(entMan.Deleted(crossed), Is.True, "Lava that was only crossed stayed for good.");
+                    Assert.That(entMan.Deleted(changed), Is.False, "Lava that was changed otherwise was unloaded.");
+                });
+            });
+        }
+        finally
+        {
+            await Teardown(pair, world);
+        }
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Someone on foot loads what they can see and a chunk more, not the whole load area.</summary>
+    [Test]
+    public async Task SomeoneOnFootLoadsASmallerArea()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var biomes = server.System<BiomeSystem>();
+
+        await Setup(pair);
+        await server.WaitPost(() => server.CfgMan.SetCVar(PlanetCVars.TerrainLoadReach, PlanetCVars.TerrainLoadReach.DefaultValue));
+        var world = await BuildWorld(pair, Surface);
+
+        try
+        {
+            await PlanetFixture.AttachViewer(pair, world.Ground, TileCentre(Home));
+            await pair.RunTicksSync(pair.SecondsToTicks(2f));
+
+            await server.WaitAssertion(() =>
+            {
+                var biome = (world.Ground, entMan.GetComponent<BiomeComponent>(world.Ground));
+
+                Assert.Multiple(() =>
+                {
+                    Assert.That(biomes.WgIsChunkLoaded(biome, Home + new Vector2i(3 * ChunkSize, 0)), Is.True, "Ground in view is not loaded.");
+                    Assert.That(biomes.WgIsChunkLoaded(biome, Home + new Vector2i(-3 * ChunkSize, 0)), Is.True, "Ground in view is not loaded.");
+                    Assert.That(biomes.WgIsChunkLoaded(biome, Home + new Vector2i(4 * ChunkSize, 0)), Is.False, "Ground far out of view is loaded.");
+                    Assert.That(biomes.WgIsChunkLoaded(biome, Home + new Vector2i(-4 * ChunkSize, 0)), Is.False, "Ground far out of view is loaded.");
                 });
             });
         }
@@ -459,77 +582,57 @@ public sealed class TerrainUnloadTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>
-    /// Water nothing has touched goes with its chunk and comes back. Water someone has drawn from stays as it was
-    /// left, and no second pool is laid on it.
-    /// </summary>
+    /// <summary>Drawing from a natural lake changes the bucket only. Unloading can still release the lake.</summary>
     [Test]
-    public async Task StillWaterUnloadsAndDrawnWaterStays()
+    public async Task LakeTerrainRefillsAndUnloads()
     {
-        const string water = "MonoFloorWaterEntity";
-
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
-        var entMan = server.EntMan;
+        var em = server.EntMan;
         var maps = server.System<SharedMapSystem>();
-        var solutions = server.System<SharedSolutionContainerSystem>();
-
+        var turf = server.System<TurfSystem>();
         await Setup(pair);
         var world = await BuildWorld(pair, RockSurface);
 
         try
         {
-            await LoadChunks(pair, world.Ground, PatchFrom, PatchTo);
-            await server.WaitRunTicks(pair.SecondsToTicks(3f));
-
-            var before = 0;
-            var drawn = EntityUid.Invalid;
-            var drawnTile = Vector2i.Zero;
-            var left = FixedPoint2.Zero;
-
-            await server.WaitPost(() =>
-            {
-                var grid = entMan.GetComponent<MapGridComponent>(world.Ground);
-                var pools = Anchored(entMan, maps, world.Ground, grid, PatchFrom, PatchTo, water);
-                before = pools.Count;
-
-                if (pools.Count == 0)
-                    return;
-
-                (drawn, drawnTile) = pools[pools.Count / 2];
-                Assert.That(solutions.TryGetSolution(drawn, "pool", out var pool), Is.True, "Precondition: the water has no pool.");
-                solutions.RemoveReagent(pool!.Value, "Water", FixedPoint2.New(50));
-                left = pool.Value.Comp.Solution.Volume;
-            });
-
-            Assert.That(before, Is.GreaterThan(20), "Precondition: too little water here to tell.");
-            await server.WaitRunTicks(5);
-            await UnloadChunks(pair, world.Ground, PatchFrom, PatchTo);
-
+            var ground = world.Ground;
+            var before = new HashSet<Vector2i>();
+            await LoadChunks(pair, ground, PatchFrom, PatchTo);
             await server.WaitAssertion(() =>
             {
-                var grid = entMan.GetComponent<MapGridComponent>(world.Ground);
-                var pools = Anchored(entMan, maps, world.Ground, grid, PatchFrom, PatchTo, water);
-
-                Assert.That(pools.Select(pool => pool.Uid), Is.EquivalentTo(new[] { drawn }),
-                    $"Unloading left {pools.Count} of {before} water tiles, where only the one drawn from should stay.");
-            });
-
-            await LoadChunks(pair, world.Ground, PatchFrom, PatchTo);
-
-            await server.WaitAssertion(() =>
-            {
-                var grid = entMan.GetComponent<MapGridComponent>(world.Ground);
-
-                Assert.Multiple(() =>
+                var grid = em.GetComponent<MapGridComponent>(ground);
+                for (var x = PatchFrom.X; x <= PatchTo.X; x++)
+                for (var y = PatchFrom.Y; y <= PatchTo.Y; y++)
                 {
-                    Assert.That(Anchored(entMan, maps, world.Ground, grid, PatchFrom, PatchTo, water).Count, Is.EqualTo(before),
-                        "A different amount of water came back.");
-                    Assert.That(Anchored(entMan, maps, world.Ground, grid, drawnTile, drawnTile, water).Select(pool => pool.Uid),
-                        Is.EquivalentTo(new[] { drawn }), "The water drawn from was replaced, or has a second pool on it.");
-                    Assert.That(solutions.TryGetSolution(drawn, "pool", out var pool) ? pool.Value.Comp.Solution.Volume : FixedPoint2.Zero,
-                        Is.EqualTo(left), "The water drawn from was refilled.");
-                });
+                    var at = new Vector2i(x, y);
+                    if (turf.GetContentTileDefinition(maps.GetTileRef(ground, grid, at)).ID == "WGLake")
+                        before.Add(at);
+                }
+
+                Assert.That(before.Count, Is.GreaterThan(20));
+                Assert.That(Anchored(em, maps, ground, grid, PatchFrom, PatchTo, "MonoFloorWaterEntity"), Is.Empty);
+                var coords = maps.GridTileToLocal(ground, grid, before.First());
+                var bucket = em.SpawnAttachedTo("Bucket", coords);
+                var refill = em.GetComponent<RefillableSolutionComponent>(bucket);
+                Assert.That(server.System<TileReagentSystem>().TryFill((bucket, refill), coords, bucket), Is.True);
+                Assert.That(server.System<SharedSolutionContainerSystem>().TryGetSolution(bucket, "bucket", out var full), Is.True);
+                Assert.That(full!.Value.Comp.Solution.Volume.Float(), Is.EqualTo(250f));
+                em.DeleteEntity(bucket);
+            });
+
+            await UnloadChunks(pair, ground, PatchFrom, PatchTo);
+            await server.WaitAssertion(() =>
+            {
+                var grid = em.GetComponent<MapGridComponent>(ground);
+                Assert.That(before.Count(at => maps.GetTileRef(ground, grid, at).Tile.IsEmpty), Is.EqualTo(before.Count));
+            });
+            await LoadChunks(pair, ground, PatchFrom, PatchTo);
+            await server.WaitAssertion(() =>
+            {
+                var grid = em.GetComponent<MapGridComponent>(ground);
+                foreach (var at in before)
+                    Assert.That(turf.GetContentTileDefinition(maps.GetTileRef(ground, grid, at)).ID, Is.EqualTo("WGLake"));
             });
         }
         finally

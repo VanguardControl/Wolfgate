@@ -15,6 +15,7 @@ Balance Rework doc.
   M82c and M82b, PDV CV-32 and SCAF); the M86, M92-X, CV-53 and CV-82 are lathe-only. Neither uplink sells cash.
 - **Jobs.** On the standard Halcyon and Helios: TSF Captain 2, Fireteam Leader 6, Corpsman 5, Engineer 4, Borg 3; PDV
   Asvaran 2, Denasvar 6, Jarrah 5, Artificer 4, Borg 3. MARSOC and the Tarkhan stay event roles.
+- **Doors.** `WGWindoorSecurePDVLocked` (`doors.yml`) is a secure windoor that opens to PDV access, used on Helios.
 - **Vests.** The light and medium bulletproof vests, and every RMC armor built on them, take more armor for having no
   spaceproofing (`ArmorBalance` markers in `bulletproof_vests.yml`).
 - **Research.** Every faction station (Halcyon, Helios, Camelot, Hokkaido and the ASF Lantern Post) earns 35 research
@@ -32,6 +33,8 @@ Balance Rework doc.
 
 ### Prototypes
 
+- [`Resources/Prototypes/_WG/FactionBalance/doors.yml`](../../../Resources/Prototypes/_WG/FactionBalance/doors.yml)
+- [`Resources/Prototypes/_WG/FactionBalance/lockers.yml`](../../../Resources/Prototypes/_WG/FactionBalance/lockers.yml)
 - [`Resources/Prototypes/_WG/FactionBalance/supplies.yml`](../../../Resources/Prototypes/_WG/FactionBalance/supplies.yml)
 - [`Resources/Prototypes/_WG/FactionBalance/uplink.yml`](../../../Resources/Prototypes/_WG/FactionBalance/uplink.yml)
 - [`Resources/Prototypes/_WG/FactionBalance/vouchers.yml`](../../../Resources/Prototypes/_WG/FactionBalance/vouchers.yml)
@@ -95,6 +98,8 @@ Balance Rework doc.
 - [`Resources/Prototypes/_Mono/Recipes/Lathes/Factions/shipyard.yml`](../../../Resources/Prototypes/_Mono/Recipes/Lathes/Factions/shipyard.yml)
   - voucher costs only the faction material, on one ladder from fighter to T2
   - T3 and capitals cost ship parts, the faction material, steel, plasteel and fissile uranium
+  - vouchers from here down no longer cost copper or lithium, as the TSF and PDV ones stopped doing
+  - it was also less copper and lithium, which no voucher costs now
 - [`Resources/Prototypes/_Mono/Recipes/Lathes/Packs/Factions/phaethon_dynasty.yml`](../../../Resources/Prototypes/_Mono/Recipes/Lathes/Packs/Factions/phaethon_dynasty.yml): generic T3 voucher
 - [`Resources/Prototypes/_Mono/Recipes/Lathes/Packs/Factions/tsfmc.yml`](../../../Resources/Prototypes/_Mono/Recipes/Lathes/Packs/Factions/tsfmc.yml): generic T3 voucher
 - [`Resources/Prototypes/_Mono/Research/Rogue/rogue_misc.yml`](../../../Resources/Prototypes/_Mono/Research/Rogue/rogue_misc.yml): generic T3 voucher

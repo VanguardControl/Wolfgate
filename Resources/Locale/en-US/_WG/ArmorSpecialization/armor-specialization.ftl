@@ -9,7 +9,7 @@ wg-armor-spec-bone-plating-examine = [color=#8fb7d6]Bone Plating:[/color] Crushi
 wg-armor-spec-shock-absorbers-examine = [color=#8fb7d6]Shock Absorbers:[/color] Blunt impacts need twice the usual force to concuss you or bruise your organs.
 wg-armor-spec-trauma-gel-examine = [color=#8fb7d6]Trauma Gel:[/color] A gel layer seals around any cut or bullet that would reach an artery, so you can't suffer an arterial bleed.
 wg-armor-spec-mining-examine = [color=#8fb7d6]Cave-In Rated:[/color] Crushing blows need twice the usual force to cause a crush injury or bruise your organs.
-wg-armor-spec-commander-examine = [color=#8fb7d6]Commander's Weave:[/color] Shock-mounted padding means blows to the head can't concuss you, and a trauma gel layer seals around any cut or bullet that would reach an artery, so you can't suffer an arterial bleed.
+wg-armor-spec-commander-examine = [color=#8fb7d6]Commander's Weave:[/color] Bullets that get through seldom lodge in your body or leave shrapnel behind, shock-mounted padding means blows to the head can't concuss you, and a trauma gel layer seals around any cut or bullet that would reach an artery, so you can't suffer an arterial bleed.
 
 wg-armor-spec-limb-lock-examine = [color=#8fb7d6]Limb Lock:[/color] Your covered limbs can't be severed unless a single hit deals at least {$breakthrough} damage of one type.
 wg-armor-spec-limb-lock-total-examine = [color=#8fb7d6]Limb Lock:[/color] Nothing can sever your covered limbs, not even an explosion.
@@ -20,7 +20,9 @@ wg-armor-spec-tourniquet-popup = Your suit cinches a tourniquet tight around you
 
 wg-armor-spec-cold-sealed-examine = [color=#8fb7d6]Cold-Sealed:[/color] Covered skin is sealed against extreme cold, so you can't suffer frostbite there.
 wg-armor-spec-impact-dampers-examine = [color=#8fb7d6]Impact Dampers:[/color] Being thrown or slammed into something can't dislocate your joints, and blunt impacts need twice the usual force to concuss you.
-wg-armor-spec-overseer-examine = [color=#8fb7d6]Spall Liner and Shock-Mounted Padding:[/color] Bullets that get through seldom lodge in your body or leave shrapnel behind, and blows to the head can't concuss you.
+wg-armor-spec-overseer-examine = [color=#8fb7d6]Spall Liner, Tendon Guards and Shock-Mounted Padding:[/color] Bullets that get through seldom lodge in your body or leave shrapnel behind, blades can't sever your tendons and blows to the head can't concuss you.
+wg-armor-spec-warden-examine = [color=#8fb7d6]Spall Liner, Tendon Guards and Shock-Absorbers:[/color] Bullets that get through seldom lodge in your body or leave shrapnel behind, blades can't sever your tendons and blunt impacts need twice the usual force to concuss you or bruise your organs.
+wg-armor-spec-enforcer-examine = [color=#8fb7d6]Spall Liner, Tendon Guards and Shock-Absorbers:[/color]
 wg-armor-spec-comedic-examine = [color=#8fb7d6]Comedic Padding:[/color] Hits can't concuss you or dislocate your joints, and blunt hits honk.
 wg-armor-spec-plush-lining-examine = [color=#8fb7d6]Plush Lining:[/color] Soft padding dulls pain about as well as a mild painkiller, helping you stay on your feet when wounded. It stacks with painkillers.
 wg-armor-spec-fire-rated-examine = [color=#8fb7d6]Fire-Rated ({$percent}% left):[/color] Absorbs half of incoming heat damage until the lining is spent. It recovers after a few seconds away from the flames.

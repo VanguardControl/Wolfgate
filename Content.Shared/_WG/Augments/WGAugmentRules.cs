@@ -3,6 +3,7 @@ using System.Text;
 using Content.Shared._Shitmed.Cybernetics;
 using Content.Shared._WG.Biotype;
 using Content.Shared._WG.BodyRig;
+using Content.Shared._WG.CyborgModules;
 using Content.Shared._WG.LegStyle;
 using Content.Shared.Body.Components;
 using Content.Shared.Body.Prototypes;
@@ -22,7 +23,11 @@ public static class WGAugmentRules
     private const char FieldSeparator = ':';
     private const string ImplantEntry = "Implant";
     private const string FoundEntry = "Found";
+    private const string TraitStyleEntry = "TraitStyle";
     private const string FoundSuffix = ":" + FoundEntry;
+
+    /// <summary>The style a trait's limbs (Prybar Prosthetics) are drawn in until the player picks another.</summary>
+    public static readonly ProtoId<WGAugmentStylePrototype> TraitLimbStyle = "WGAugmentStyleEEBishop";
 
     /// <summary>The most unlocked copies read from a profile a client sent, far more than it can pick.</summary>
     public const int MaxCopies = 1024;
@@ -168,7 +173,7 @@ public static class WGAugmentRules
     /// The body a character is built with: its species' own, or the biotype's when it is converted to a biotype that
     /// isn't its species' (a synthetic human gets the chassis, with no heart to replace).
     /// </summary>
-    private static BodyPrototype? Body(string species, WGBiotype biotype, IPrototypeManager proto, IComponentFactory factory)
+    public static BodyPrototype? Body(string species, WGBiotype biotype, IPrototypeManager proto, IComponentFactory factory)
     {
         if (!proto.TryIndex<SpeciesPrototype>(species, out var speciesProto))
             return null;
@@ -214,6 +219,28 @@ public static class WGAugmentRules
         return Sprite(style, layer, digitigrade);
     }
 
+    /// <summary>
+    /// What a style draws on a layer of a body: the sprite fitted to its limb there, or for a natural style that limb
+    /// itself, in the skin colour where it takes one. Null for a layer it leaves alone.
+    /// </summary>
+    public static CustomBaseLayerInfo? Look(WGAugmentStylePrototype style,
+        HumanoidVisualLayers layer,
+        bool digitigrade,
+        HumanoidAppearanceComponent? humanoid,
+        IPrototypeManager proto)
+    {
+        var under = humanoid == null ? null : Underlying(humanoid, layer, proto);
+        if (!style.Natural)
+            return Sprite(style, layer, digitigrade, under, proto) is { } sprite ? new CustomBaseLayerInfo(sprite) : null;
+
+        if (humanoid == null
+            || under == null
+            || !proto.TryIndex<HumanoidSpeciesSpriteLayer>(HumanoidVisualLayersExtension.GetSexMorph(layer, humanoid.Sex, under), out var own))
+            return null;
+
+        return new CustomBaseLayerInfo(own.ID, own.MatchSkin ? humanoid.SkinColor.WithAlpha(own.LayerAlpha) : Color.White);
+    }
+
     /// <summary>The base sprite a body draws on a layer without augments: its leg style's, else its species'.</summary>
     public static string? Underlying(HumanoidAppearanceComponent humanoid, HumanoidVisualLayers layer, IPrototypeManager proto)
     {
@@ -230,9 +257,12 @@ public static class WGAugmentRules
         return null;
     }
 
-    /// <summary>Whether a style draws every layer of a slot.</summary>
+    /// <summary>Whether a style draws every layer of a slot. A natural one is for limbs and the chest: a head shell would show nothing.</summary>
     public static bool StyleFits(WGAugmentStylePrototype style, WGAugmentSlot slot)
     {
+        if (style.Natural)
+            return slot != WGAugmentSlot.Head;
+
         return Layers(slot).All(style.Sprites.ContainsKey);
     }
 
@@ -258,6 +288,7 @@ public static class WGAugmentRules
 
         return proto.EnumeratePrototypes<WGAugmentPrototype>()
             .Where(a => a.Slot == slot && a.Kind != WGAugmentKind.Upgrade && !a.SpeciesBlacklist.Contains(species))
+            .Where(a => !customBody || a.Kind != WGAugmentKind.Shell)
             .OrderBy(a => a.Order)
             .ThenBy(a => a.ID)
             .ToList();
@@ -480,6 +511,31 @@ public static class WGAugmentRules
         return claimed;
     }
 
+    /// <summary>The style a trait's limb in a slot is drawn in: the player's pick, else <see cref="TraitLimbStyle"/>.</summary>
+    public static ProtoId<WGAugmentStylePrototype> TraitStyle(HumanoidCharacterProfile profile, WGAugmentSlot slot)
+    {
+        return profile.AugmentTraitStyles.TryGetValue(slot, out var style) ? style : TraitLimbStyle;
+    }
+
+    /// <summary>Drops the styles picked for slots no trait claims, and those that don't fit their slot.</summary>
+    public static Dictionary<WGAugmentSlot, ProtoId<WGAugmentStylePrototype>> ValidateTraitStyles(
+        IReadOnlyDictionary<WGAugmentSlot, ProtoId<WGAugmentStylePrototype>>? styles,
+        IEnumerable<ProtoId<TraitPrototype>> traits,
+        IPrototypeManager proto)
+    {
+        var valid = new Dictionary<WGAugmentSlot, ProtoId<WGAugmentStylePrototype>>();
+        if (styles == null || styles.Count == 0)
+            return valid;
+
+        foreach (var slot in ClaimedSlots(traits, proto).Keys)
+        {
+            if (styles.TryGetValue(slot, out var picked) && proto.TryIndex(picked, out var style) && StyleFits(style, slot))
+                valid[slot] = picked;
+        }
+
+        return valid;
+    }
+
     /// <summary>
     /// Drops choices the species or the biotype's body can't take, slots a trait claims, augments that don't belong to
     /// their slot, styles that don't fit and hands or feet under a missing limb, and gives a styled augment without a
@@ -506,6 +562,7 @@ public static class WGAugmentRules
                 || !proto.TryIndex(choice.Augment, out var augment)
                 || augment.Slot != slot
                 || augment.Kind == WGAugmentKind.Upgrade
+                || customBody && augment.Kind == WGAugmentKind.Shell
                 || augment.SpeciesBlacklist.Contains(species)
                 || !PlaceAvailable(species, place, proto, factory, biotype, customBody))
                 continue;
@@ -591,15 +648,59 @@ public static class WGAugmentRules
         return due;
     }
 
+    /// <summary>The copies the profile owns and doesn't pick, whether kept or up for sale.</summary>
+    public static List<ProtoId<WGAugmentPrototype>> Unpicked(HumanoidCharacterProfile profile)
+    {
+        return Less(profile.AugmentUnlocks, Picked(profile).Select(p => p.Augment));
+    }
+
+    /// <summary>The copies the profile owns that it neither picks nor sells: kept, and worn by nobody.</summary>
+    public static List<WGAugmentPrototype> Unfitted(HumanoidCharacterProfile profile, IPrototypeManager proto)
+    {
+        var unfitted = new List<WGAugmentPrototype>();
+        foreach (var id in Less(Unpicked(profile), profile.AugmentSales).OrderBy(id => id.Id))
+        {
+            if (proto.TryIndex(id, out var augment))
+                unfitted.Add(augment);
+        }
+
+        return unfitted;
+    }
+
+    /// <summary>The profile without the choices and implants its species, biotype, traits and limbs rule out. It still owns them.</summary>
+    public static HumanoidCharacterProfile Fit(HumanoidCharacterProfile profile, IPrototypeManager proto, IComponentFactory factory)
+    {
+        var custom = profile.BodyRig != null;
+        var choices = Validate(profile.Species, profile.Augments, profile.TraitPreferences, proto, factory, profile.Biotype, custom);
+        return profile.WithAugments(choices).WithAugmentImplants(ValidateImplants(profile.Species, choices,
+            profile.AugmentImplants, profile.TraitPreferences, proto, factory, profile.Biotype, custom))
+            .WithAugmentTraitStyles(ValidateTraitStyles(profile.AugmentTraitStyles, profile.TraitPreferences, proto));
+    }
+
     /// <summary>
-    /// The unlocked copies the profile no longer picks, which are sold back or scrapped when it is saved, and what
+    /// The profile once its player has changed the picks in the creator. An owned copy they took off goes up for sale;
+    /// one that only stopped fitting because of the change stays owned.
+    /// </summary>
+    public static HumanoidCharacterProfile Edit(HumanoidCharacterProfile profile,
+        IReadOnlyDictionary<WGAugmentPlace, WGAugmentChoice> choices,
+        IEnumerable<WGAugmentPick> implants,
+        IPrototypeManager proto,
+        IComponentFactory factory)
+    {
+        var edited = profile.WithAugments(choices).WithAugmentImplants(implants);
+        var takenOff = Less(Picked(profile).Select(p => p.Augment), Picked(edited).Select(p => p.Augment));
+        return Fit(edited.WithAugmentSales(profile.AugmentSales.Concat(takenOff)), proto, factory);
+    }
+
+    /// <summary>
+    /// The unlocked copies the profile puts up for sale, which are sold back or scrapped when it is saved, and what
     /// each pays. Paid-for copies go before those kept from a round, which pay nothing.
     /// </summary>
     public static List<(WGAugmentPrototype Augment, int Refund)> Sold(HumanoidCharacterProfile profile, IPrototypeManager proto)
     {
         var sold = new List<(WGAugmentPrototype Augment, int Refund)>();
         var paid = Copies(Less(profile.AugmentUnlocks, profile.AugmentFound));
-        foreach (var id in Less(profile.AugmentUnlocks, Picked(profile).Select(p => p.Augment)).OrderBy(id => id.Id))
+        foreach (var id in profile.AugmentSales.OrderBy(id => id.Id))
         {
             if (!proto.TryIndex(id, out var augment))
                 continue;
@@ -648,10 +749,12 @@ public static class WGAugmentRules
 
     /// <summary>
     /// Choices and implants as stored in the database: slot:augment[:style] and Implant:augment entries, the slot or
-    /// the implant followed by the number of its limb ("LeftArm#2") past the first.
+    /// the implant followed by the number of its limb ("LeftArm#2") past the first. The styles of trait limbs follow as
+    /// TraitStyle:slot:style.
     /// </summary>
     public static string ToStored(IReadOnlyDictionary<WGAugmentPlace, WGAugmentChoice> choices,
-        IEnumerable<WGAugmentPick> implants)
+        IEnumerable<WGAugmentPick> implants,
+        IReadOnlyDictionary<WGAugmentSlot, ProtoId<WGAugmentStylePrototype>>? traitStyles = null)
     {
         var builder = new StringBuilder();
         foreach (var (place, choice) in choices.OrderBy(c => c.Key))
@@ -670,10 +773,37 @@ public static class WGAugmentRules
             builder.Append(ImplantEntry).Append(FieldSeparator).Append(implant);
         }
 
+        if (traitStyles == null)
+            return builder.ToString();
+
+        foreach (var (slot, style) in traitStyles.OrderBy(s => s.Key))
+        {
+            if (builder.Length > 0)
+                builder.Append(EntrySeparator);
+            builder.Append(TraitStyleEntry).Append(FieldSeparator).Append(slot.ToString()).Append(FieldSeparator).Append(style.Id);
+        }
+
         return builder.ToString();
     }
 
-    /// <summary>Reads the choices of <see cref="ToStored(IReadOnlyDictionary{WGAugmentPlace, WGAugmentChoice}, IEnumerable{WGAugmentPick})"/> text. Entries it can't read are dropped.</summary>
+    /// <summary>Reads the styles of trait limbs from stored choices.</summary>
+    public static Dictionary<WGAugmentSlot, ProtoId<WGAugmentStylePrototype>> TraitStylesFromStored(string? stored)
+    {
+        var styles = new Dictionary<WGAugmentSlot, ProtoId<WGAugmentStylePrototype>>();
+        if (string.IsNullOrEmpty(stored))
+            return styles;
+
+        foreach (var entry in stored.Split(EntrySeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var fields = entry.Split(FieldSeparator);
+            if (fields.Length > 2 && fields[0] == TraitStyleEntry && Enum.TryParse<WGAugmentSlot>(fields[1], out var slot))
+                styles[slot] = fields[2];
+        }
+
+        return styles;
+    }
+
+    /// <summary>Reads the choices of <see cref="ToStored(IReadOnlyDictionary{WGAugmentPlace, WGAugmentChoice}, IEnumerable{WGAugmentPick}, IReadOnlyDictionary{WGAugmentSlot, ProtoId{WGAugmentStylePrototype}})"/> text. Entries it can't read are dropped.</summary>
     public static Dictionary<WGAugmentPlace, WGAugmentChoice> FromStored(string? stored)
     {
         var choices = new Dictionary<WGAugmentPlace, WGAugmentChoice>();
@@ -739,6 +869,10 @@ public static class WGAugmentRules
         foreach (var entry in stored.Split(EntrySeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
             var fields = entry.Split(FieldSeparator);
+            // A cyborg module is stored beside the augments but is none of them.
+            if (fields[0] == WGCyborgModuleRules.Entry)
+                continue;
+
             if (!foundOnly || fields.Length > 1 && fields[1] == FoundEntry)
                 unlocks.Add(fields[0]);
         }

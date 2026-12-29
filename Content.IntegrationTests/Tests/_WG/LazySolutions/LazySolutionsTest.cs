@@ -21,7 +21,7 @@ namespace Content.IntegrationTests.Tests._WG.LazySolutions;
 [TestOf(typeof(WGLazySolutionsCVars))]
 public sealed class LazySolutionsTest
 {
-    private static readonly string[] Waiting = { "SheetSteel1", "FoodApple", "FoodBreadPlain", "OrganHumanHeart", "CableApcStack1" };
+    private static readonly string[] Waiting = { "SheetSteel1", "FoodApple", "FoodBreadPlain", "OrganHumanHeart", "CableApcStack1", "PowerCellSmall", "Cigarette" };
 
     [Test]
     public async Task SolutionsWaitUntilAskedFor()
@@ -38,9 +38,9 @@ public sealed class LazySolutionsTest
             foreach (var id in Waiting)
             {
                 server.CfgMan.SetCVar(WGLazySolutionsCVars.Enabled, false);
-                var made = entMan.SpawnEntity(id, map.GridCoords);
+                var made = entMan.SpawnAttachedTo(id, map.GridCoords);
                 server.CfgMan.SetCVar(WGLazySolutionsCVars.Enabled, true);
-                var lazy = entMan.SpawnEntity(id, map.GridCoords);
+                var lazy = entMan.SpawnAttachedTo(id, map.GridCoords);
 
                 var comp = entMan.GetComponent<SolutionContainerManagerComponent>(lazy);
                 Assert.That(Made(entMan, lazy), Is.Zero, $"{id} made a solution nobody asked for");
@@ -68,23 +68,66 @@ public sealed class LazySolutionsTest
             // A beaker's fill shows on it, and a pill's is read when it is dropped in a glass, so the client needs them.
             foreach (var id in new[] { "Beaker", "PillDylovene" })
             {
-                var shown = entMan.SpawnEntity(id, map.GridCoords);
+                var shown = entMan.SpawnAttachedTo(id, map.GridCoords);
                 Assert.That(Made(entMan, shown), Is.GreaterThan(0), $"{id} should have its solution at once");
                 entMan.DeleteEntity(shown);
             }
 
             // Ambrosia holds a street drug, which marks it as soon as its solution is made.
-            var ambrosia = entMan.SpawnEntity("FoodAmbrosiaVulgaris", map.GridCoords);
+            var ambrosia = entMan.SpawnAttachedTo("FoodAmbrosiaVulgaris", map.GridCoords);
             Assert.That(server.System<TagSystem>().HasTag(ambrosia, WGNarcoticGoodsSystem.Tag), Is.True, "ambrosia is no longer contraband");
             entMan.DeleteEntity(ambrosia);
 
             // Filled past its size, it is worth what it keeps.
-            var overfull = entMan.SpawnEntity("FoodPizzaVegetable", map.GridCoords);
+            var overfull = entMan.SpawnAttachedTo("FoodPizzaVegetable", map.GridCoords);
             Assert.That(Made(entMan, overfull), Is.Zero, "precondition: the pizza waits");
             var unmade = pricing.GetPrice(overfull);
             solutions.TryGetSolution(overfull, "food", out _);
             Assert.That(pricing.GetPrice(overfull), Is.EqualTo(unmade).Within(0.5), "an untouched pizza is worth more than one looked into");
             entMan.DeleteEntity(overfull);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>With both switches off, as a server ships, everything has its solutions at once; with only the first on, cells and smokes still do.</summary>
+    [Test]
+    public async Task SwitchedOffNothingWaits()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var solutions = server.System<SharedSolutionContainerSystem>();
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(WGLazySolutionsCVars.Enabled.DefaultValue || WGLazySolutionsCVars.Items.DefaultValue, Is.False,
+                "a switch ships on, so this no longer tests what a server runs");
+            server.CfgMan.SetCVar(WGLazySolutionsCVars.Enabled, false);
+            server.CfgMan.SetCVar(WGLazySolutionsCVars.Items, false);
+            foreach (var id in Waiting)
+            {
+                var item = entMan.SpawnAttachedTo(id, map.GridCoords);
+                var comp = entMan.GetComponent<SolutionContainerManagerComponent>(item);
+                var made = Made(entMan, item);
+                Assert.That(made, Is.GreaterThan(0), $"{id} has no solution");
+                Assert.That(comp.Solutions, Is.Null.Or.Empty, $"{id} still lists solutions to make");
+                Assert.That(solutions.EnumerateSolutions(item).Count(), Is.EqualTo(made), $"{id} doesn't give the solutions it holds");
+                Assert.That(Made(entMan, item), Is.EqualTo(made), $"asking {id} for its solutions made more");
+                entMan.DeleteEntity(item);
+            }
+
+            // The second switch is for power cells and smokes alone.
+            server.CfgMan.SetCVar(WGLazySolutionsCVars.Enabled, true);
+            foreach (var (id, waits) in new[] { ("FoodApple", true), ("PowerCellSmall", false), ("Cigarette", false) })
+            {
+                var item = entMan.SpawnAttachedTo(id, map.GridCoords);
+                var name = id == "PowerCellSmall" ? "battery" : id == "Cigarette" ? "smokable" : "food";
+                var left = entMan.GetComponent<SolutionContainerManagerComponent>(item).Solutions?.ContainsKey(name) == true;
+                Assert.That(left, Is.EqualTo(waits), $"{id}'s {name}");
+                entMan.DeleteEntity(item);
+            }
         });
 
         await pair.CleanReturnAsync();
@@ -102,7 +145,7 @@ public sealed class LazySolutionsTest
         await server.WaitAssertion(() =>
         {
             server.CfgMan.SetCVar(WGLazySolutionsCVars.Enabled, true);
-            var apple = entMan.SpawnEntity("FoodApple", map.GridCoords);
+            var apple = entMan.SpawnAttachedTo("FoodApple", map.GridCoords);
             var narcotics = server.System<WGNarcoticGoodsSystem>();
             server.System<PricingSystem>().AppraiseGrid(map.Grid.Owner, uid => narcotics.StreetValue(uid) <= 0);
             Assert.That(Made(entMan, apple), Is.Zero, "the shipyard's appraisal made the apple's solution");
@@ -125,12 +168,12 @@ public sealed class LazySolutionsTest
         await server.WaitAssertion(() =>
         {
             server.CfgMan.SetCVar(WGLazySolutionsCVars.Enabled, true);
-            var apple = entMan.SpawnEntity("FoodApple", map.GridCoords);
+            var apple = entMan.SpawnAttachedTo("FoodApple", map.GridCoords);
             var held = entMan.GetComponent<SolutionContainerManagerComponent>(apple).Solutions!["food"].Volume;
             Assert.That(held, Is.GreaterThan(FixedPoint2.Zero));
             Assert.That(solutions.EnumerateSolutions(apple).Single(found => found.Name == "food").Solution.Comp.Solution.Volume, Is.EqualTo(held));
 
-            var other = entMan.SpawnEntity("FoodApple", map.GridCoords);
+            var other = entMan.SpawnAttachedTo("FoodApple", map.GridCoords);
             Assert.That(solutions.EnsureSolution(other, "food", out bool existed, out var ensured, FixedPoint2.New(500)), Is.True);
             Assert.That(existed, Is.True, "the apple's food was passed off as new");
             Assert.That(ensured!.Volume, Is.EqualTo(held), "making room emptied the apple");
@@ -162,9 +205,9 @@ public sealed class LazySolutionsTest
         await server.WaitAssertion(() =>
         {
             server.CfgMan.SetCVar(WGLazySolutionsCVars.Enabled, true);
-            var untouched = entMan.SpawnEntity("FoodApple", map.GridCoords);
+            var untouched = entMan.SpawnAttachedTo("FoodApple", map.GridCoords);
             whole = entMan.GetComponent<SolutionContainerManagerComponent>(untouched).Solutions!["food"].Volume;
-            var bitten = entMan.SpawnEntity("FoodApple", map.GridCoords);
+            var bitten = entMan.SpawnAttachedTo("FoodApple", map.GridCoords);
             Assert.That(solutions.TryGetSolution(bitten, "food", out var food, out _), Is.True);
             solutions.SplitSolution(food!.Value, whole - left);
             price = pricing.GetPrice(untouched) + pricing.GetPrice(bitten);

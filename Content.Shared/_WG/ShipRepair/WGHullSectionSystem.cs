@@ -2,6 +2,7 @@ using System.Linq;
 using System.Numerics;
 using Content.Shared._Crescent.Hardpoints;
 using Content.Shared._Mono.ShipRepair.Components;
+using Content.Shared._WG.RaceDiona;
 using Content.Shared.Charges.Components;
 using Content.Shared.Charges.Systems;
 using Content.Shared.Construction.Components;
@@ -254,6 +255,10 @@ public sealed partial class WGHullSectionSystem : EntitySystem
             if (!TryComp<PhysicsComponent>(uid, out var body) || !body.CanCollide || !body.Hard || !TryComp<FixturesComponent>(uid, out var otherFixtures))
                 continue;
 
+            // Living wood makes room for the wall it stood in for.
+            if (HasComp<WGRootWallComponent>(uid))
+                continue;
+
             if ((body.CollisionMask & layer) == 0 && (body.CollisionLayer & mask) == 0)
                 continue;
 
@@ -301,7 +306,11 @@ public sealed partial class WGHullSectionSystem : EntitySystem
 
             for (var child = 0; child < fixture.Shape.ChildCount; child++)
             {
-                var box = fixture.Shape.ComputeAABB(transform, child).Enlarged(-FootprintMargin);
+                // A fixture thinner than twice the margin shrinks to its middle line, not past it into an inverted box.
+                var bounds = fixture.Shape.ComputeAABB(transform, child);
+                var shrinkX = MathF.Min(FootprintMargin, bounds.Width / 2f);
+                var shrinkY = MathF.Min(FootprintMargin, bounds.Height / 2f);
+                var box = new Box2(bounds.Left + shrinkX, bounds.Bottom + shrinkY, bounds.Right - shrinkX, bounds.Top - shrinkY);
                 for (var x = (int) MathF.Ceiling(box.Left / size - 0.5f); x <= (int) MathF.Floor(box.Right / size - 0.5f); x++)
                 {
                     for (var y = (int) MathF.Ceiling(box.Bottom / size - 0.5f); y <= (int) MathF.Floor(box.Top / size - 0.5f); y++)
@@ -318,10 +327,13 @@ public sealed partial class WGHullSectionSystem : EntitySystem
     /// <summary>
     /// Whether the snapshot has this entity on the tile it stands on, or one of its prototype: a grille built by hand
     /// where the ship's own stood still belongs under its window. The palette may hold a repair prototype, so identity
-    /// counts too.
+    /// counts too. So does a part rebuilt there on a payment, which its one rebuild took off the snapshot.
     /// </summary>
     private bool InSnapshot(EntityUid hull, ShipRepairDataComponent data, EntityUid entity, string proto, Vector2i index)
     {
+        if (TryComp<WGPaidRebuildComponent>(entity, out var paid) && paid.Ship == hull && paid.Tile == index)
+            return true;
+
         var chunkIndex = new Vector2i((int) MathF.Floor(index.X / (float) data.ChunkSize), (int) MathF.Floor(index.Y / (float) data.ChunkSize));
         if (!data.Chunks.TryGetValue(chunkIndex, out var chunk))
             return false;

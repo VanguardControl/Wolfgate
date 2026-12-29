@@ -22,12 +22,18 @@
         decal2:
           True: { visible: false }
           False: { visible: true }
+# WOLFGATE(Resprites): Added a new layer that shows the lock's light when the locker is open to facilitate finding it in low-light conditions.
+        lockOpen:
+          True: { visible: true, state: unlocked-open }
+          False: { visible: false }
+
   - type: ContainerContainer
     containers:
       entity_storage: !type:Container
       paper_label: !type:ContainerSlot # Defined for any locker inheriting a physical one.
 
 # Fuel / materials storage
+
 - type: entity
   categories: [ HideSpawnMenu ] # debloat spawn menu
   id: LockerWallColorFuelPlasma
@@ -53,6 +59,11 @@
     - state: locked
       map: ["enum.LockVisualLayers.Lock"]
       shader: unshaded # WOLFGATE(Resprites): Changed shader to unshaded to make the locker's lock glow in the dark.
+# WOLFGATE(Resprites): Added a new state to show the lock's light when open to facilitate showing the locker in low light conditions.
+    - state: unlocked-open
+      visible: false
+      map: [ lockOpen ]
+      shader: unshaded
 
 - type: entity
   categories: [ HideSpawnMenu ] # debloat spawn menu
@@ -78,6 +89,11 @@
     - state: locked
       map: ["enum.LockVisualLayers.Lock"]
       shader: unshaded  # WOLFGATE(Resprites): Changed shader to unshaded to make the locker's lock glow in the dark.
+# WOLFGATE(Resprites): Added a new state to show the lock's light when open to facilitate showing the locker in low light conditions.
+    - state: unlocked-open
+      visible: false
+      map: [ lockOpen ]
+      shader: unshaded
 
 - type: entity
   categories: [ HideSpawnMenu ] # debloat spawn menu
@@ -104,6 +120,11 @@
     - state: locked
       map: ["enum.LockVisualLayers.Lock"]
       shader: unshaded  # WOLFGATE(Resprites): Changed shader to unshaded to make the locker's lock glow in the dark.
+# WOLFGATE(Resprites): Added a new state to show the lock's light when open to facilitate showing the locker in low light conditions.
+    - state: unlocked-open
+      visible: false
+      map: [ lockOpen ]
+      shader: unshaded
 
 - type: entity
   categories: [ HideSpawnMenu ] # debloat spawn menu
@@ -130,6 +151,11 @@
     - state: locked
       map: ["enum.LockVisualLayers.Lock"]
       shader: unshaded # WOLFGATE(Resprites): Changed shader to unshaded to make the locker's lock glow in the dark.
+# WOLFGATE(Resprites): Added a new state to show the lock's light when open to facilitate showing the locker in low light conditions.
+    - state: unlocked-open
+      visible: false
+      map: [ lockOpen ]
+      shader: unshaded
 
 - type: entity
   categories: [ HideSpawnMenu ] # debloat spawn menu
@@ -155,6 +181,11 @@
     - state: locked
       map: ["enum.LockVisualLayers.Lock"]
       shader: unshaded # WOLFGATE(Resprites): Changed shader to unshaded to make the locker's lock glow in the dark.
+# WOLFGATE(Resprites): Added a new state to show the lock's light when open to facilitate showing the locker in low light conditions.
+    - state: unlocked-open
+      visible: false
+      map: [ lockOpen ]
+      shader: unshaded
 
 - type: entity
   categories: [ HideSpawnMenu ] # debloat spawn menu
@@ -181,6 +212,11 @@
     - state: locked
       map: ["enum.LockVisualLayers.Lock"]
       shader: unshaded # WOLFGATE(Resprites): Changed shader to unshaded to make the locker's lock glow in the dark.
+# WOLFGATE(Resprites): Added a new state to show the lock's light when open to facilitate showing the locker in low light conditions.
+    - state: unlocked-open
+      visible: false
+      map: [ lockOpen ]
+      shader: unshaded
 
 # Safety equipment: radiation protection, boihazard etc.
 - type: entity
@@ -204,6 +240,11 @@
     - state: locked
       map: ["enum.LockVisualLayers.Lock"]
       shader: unshaded # WOLFGATE(Resprites): Changed shader to unshaded to make the locker's lock glow in the dark.
+# WOLFGATE(Resprites): Added a new state to show the lock's light when open to facilitate showing the locker in low light conditions.
+    - state: unlocked-open
+      visible: false
+      map: [ lockOpen ]
+      shader: unshaded
 
 - type: entity
   categories: [ HideSpawnMenu ] # debloat spawn menu
@@ -227,6 +268,11 @@
     - state: locked
       map: ["enum.LockVisualLayers.Lock"]
       shader: unshaded # WOLFGATE(Resprites): Changed shader to unshaded to make the locker's lock glow in the dark.
+# WOLFGATE(Resprites): Added a new state to show the lock's light when open to facilitate showing the locker in low light conditions.
+    - state: unlocked-open
+      visible: false
+      map: [ lockOpen ]
+      shader: unshaded
 
 - type: entity
   categories: [ HideSpawnMenu ] # debloat spawn menu
@@ -249,6 +295,11 @@
     - state: locked
       map: ["enum.LockVisualLayers.Lock"]
       shader: unshaded # WOLFGATE(Resprites): Changed shader to unshaded to make the locker's lock glow in the dark.
+# WOLFGATE(Resprites): Added a new state to show the lock's light when open to facilitate showing the locker in low light conditions.
+    - state: unlocked-open
+      visible: false
+      map: [ lockOpen ]
+      shader: unshaded
 
 - type: entity
   categories: [ HideSpawnMenu ] # debloat spawn menu
@@ -271,6 +322,11 @@
     - state: locked
       map: ["enum.LockVisualLayers.Lock"]
       shader: unshaded # WOLFGATE(Resprites): Changed shader to unshaded to make the locker's lock glow in the dark.
+# WOLFGATE(Resprites): Added a new state to show the lock's light when open to facilitate showing the locker in low light conditions.
+    - state: unlocked-open
+      visible: false
+      map: [ lockOpen ]
+      shader: unshaded
 
 # Other: Chemistry wall locker
 - type: entity
@@ -297,12 +353,28 @@
         ent: null
 
 - type: entity
-  id: ClosetWallN2
-  name: emergency nitrogen wall closet
+  id: CabinetWallO2 # WOLFGATE(Resprites): rename the O2 wall cabinet prototype
+  name: emergency oxygen cabinet
   parent: BaseWallClosetOld #WOLFGATE(Resprites): Fixes shit NF lockers
-  description: It's a storage unit for emergency breath masks and N2 tanks.
+  description: A standard-issue storage unit for emergency breath masks and O2 tanks.
   components:
   - type: Sprite
+    offset: -0.15625, -0.09375 # WOLFGATE(Resprites): Adjusted offset to match the new resprited locker sprite.
+    sprite: _NF/Structures/Storage/wall_locker.rsi
+  - type: Appearance
+  - type: EntityStorageVisuals
+    stateBaseClosed: o2
+    stateDoorOpen: o2_open
+    stateDoorClosed: o2_door
+
+- type: entity
+  id: CabinetWallN2 # WOLFGATE(Resprites): rename the N2 wall cabinet prototype
+  name: emergency nitrogen cabinet
+  parent: BaseWallClosetOld #WOLFGATE(Resprites): Fixes shit NF lockers
+  description: A standard-issue storage unit for emergency breath masks and N2 tanks.
+  components:
+  - type: Sprite
+    offset: -0.15625, -0.09375 # WOLFGATE(Resprites): Adjusted offset to match the new resprited locker sprite.
     sprite: _NF/Structures/Storage/wall_locker.rsi
   - type: Appearance
   - type: EntityStorageVisuals
@@ -311,18 +383,51 @@
     stateDoorClosed: n2_door
 
 - type: entity
-  id: ClosetWallO2N2
-  name: emergency internals wall closet
+  id: CabinetWallO2N2 # WOLFGATE(Resprites): rename the mixed-gas wall cabinet prototype
+  name: emergency internals cabinet
   parent: BaseWallClosetOld #WOLFGATE(Resprites): Fixes shit NF lockers
-  description: It's a storage unit for emergency breathing equipment for all species.
+  description: A standard-issue storage unit for emergency breathing equipment for all species.
   components:
   - type: Sprite
+    offset: -0.15625, -0.09375 # WOLFGATE(Resprites): Adjusted offset to match the new resprited locker sprite.
     sprite: _NF/Structures/Storage/wall_locker.rsi
   - type: Appearance
   - type: EntityStorageVisuals
     stateBaseClosed: o2n2
     stateDoorOpen: o2n2_open
     stateDoorClosed: o2n2_door
+
+# WOLFGATE(Resprites) START: move the maintenance and fire cabinets to the NF wall-locker sprites for consistency with the other cabinets.
+- type: entity
+  id: CabinetWall
+  name: wall cabinet
+  parent: BaseWallClosetOld
+  description: A standard-issue storage unit.
+  components:
+  - type: Sprite
+    offset: -0.15625, -0.09375
+    sprite: _NF/Structures/Storage/wall_locker.rsi
+  - type: Appearance
+  - type: EntityStorageVisuals
+    stateBaseClosed: maint
+    stateDoorOpen: maint_open
+    stateDoorClosed: maint_door
+
+- type: entity
+  id: CabinetWallFire
+  name: emergency fire-safety cabinet
+  parent: BaseWallClosetOld
+  description: A standard-issue storage unit for fire-fighting supplies.
+  components:
+  - type: Sprite
+    offset: -0.15625, -0.09375
+    sprite: _NF/Structures/Storage/wall_locker.rsi
+  - type: Appearance
+  - type: EntityStorageVisuals
+    stateBaseClosed: fire
+    stateDoorOpen: fire_open
+    stateDoorClosed: fire_door
+# WOLFGATE END
 
 - type: entity
   id: NFPrisonerClosetWallOrange

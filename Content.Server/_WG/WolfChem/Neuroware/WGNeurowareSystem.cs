@@ -207,7 +207,7 @@ public sealed partial class WGNeurowareSystem : EntitySystem
             return false;
         }
 
-        if (!_intox.IsNeurowareHost(target))
+        if (!RunsPrograms(target))
         {
             _popup.PopupEntity(Loc.GetString("wg-neuroware-no-port", ("target", Identity.Entity(target, EntityManager))),
                 target, user);
@@ -216,6 +216,9 @@ public sealed partial class WGNeurowareSystem : EntitySystem
 
         return true;
     }
+
+    /// <summary>Whether a body can load a stick: a synthetic brain, or an organic one with a jack.</summary>
+    public bool RunsPrograms(EntityUid body) => HasComp<WGNeurowarePortComponent>(body) || _intox.IsNeurowareHost(body);
 
     private void OnLoadDoAfter(Entity<WGNeurowareStickComponent> ent, ref WGNeurowareLoadDoAfterEvent args)
     {
@@ -236,17 +239,22 @@ public sealed partial class WGNeurowareSystem : EntitySystem
 
         var dose = Math.Min(stick.Comp.DoseFraction, stick.Comp.Loads);
         stick.Comp.Loads -= dose;
-        var running = EnsureComp<WGNeurowareComponent>(target);
-        running.Programs.Add(new WGNeurowareProgram
-        {
-            Profile = profile,
-            Remaining = (stick.Comp.Amount ?? twin.Amount) * dose,
-            Rate = stick.Comp.Rate,
-            Integrity = stick.Comp.Integrity,
-        });
 
-        if (twin.Banner is { } banner)
-            _popup.PopupEntity(Loc.GetString(banner), target, target, PopupType.Medium);
+        // An adult program is spent without starting on a host whose player hasn't agreed to it.
+        if (!_intox.Refuses(target, proto))
+        {
+            var running = EnsureComp<WGNeurowareComponent>(target);
+            running.Programs.Add(new WGNeurowareProgram
+            {
+                Profile = profile,
+                Remaining = (stick.Comp.Amount ?? twin.Amount) * dose,
+                Rate = stick.Comp.Rate,
+                Integrity = stick.Comp.Integrity,
+            });
+
+            if (twin.Banner is { } banner)
+                _popup.PopupEntity(Loc.GetString(banner), target, target, PopupType.Medium);
+        }
 
         if (stick.Comp.Rewritable && stick.Comp.Loads <= 0f)
             Wipe(stick, user);
@@ -469,6 +477,12 @@ public sealed partial class WGNeurowareSystem : EntitySystem
             for (var i = comp.Programs.Count - 1; i >= 0; i--)
             {
                 var program = comp.Programs[i];
+                if (_proto.TryIndex(program.Profile, out var drug) && _intox.Refuses(uid, drug))
+                {
+                    comp.Programs.RemoveAt(i);
+                    continue;
+                }
+
                 var delta = Math.Min(program.Remaining, program.Rate * seconds);
                 program.Remaining -= delta;
                 _intox.AddLevel(uid, program.Profile, delta * program.Integrity);
@@ -493,10 +507,11 @@ public sealed partial class WGNeurowareSystem : EntitySystem
         {
             var overdriving = Overdriving(intox);
             var drunk = DrunkSeconds(intox);
-            if (!overdriving && drunk <= 0f || !_intox.IsNeurowareHost(uid))
+            if (!overdriving && drunk <= 0f || !RunsPrograms(uid))
                 continue;
 
-            if (overdriving)
+            // An organic body pays for the speed with its heart, through the drug's own effects.
+            if (overdriving && _intox.IsNeurowareHost(uid))
                 Overdrive(uid, seconds);
             _alcohol.HoldDrunkenness(uid, drunk, true);
         }

@@ -1,4 +1,5 @@
 using System.Text;
+using Content.Client._WG.StaffMentions;
 using Content.Shared._WG.ChatInput;
 using Content.Shared.Input;
 using Robust.Client.Graphics;
@@ -31,6 +32,9 @@ public sealed class WGChatInputEdit : Control
 
     /// <summary>The least room around one line of text, split above and below it.</summary>
     private const float MinPadding = 6;
+
+    /// <summary>The narrowest the box gets. The engine's text box throws when its last character is wider than itself.</summary>
+    public const float MinTextWidth = 40;
 
     /// <summary>Pixels kept free after a placeholder, so rounding never wraps it.</summary>
     private const int PlaceholderSlack = 4;
@@ -83,6 +87,7 @@ public sealed class WGChatInputEdit : Control
     {
         _timing = IoCManager.Resolve<IGameTiming>();
         MouseFilter = MouseFilterMode.Pass;
+        MinWidth = MinTextWidth;
         _edit = new TextEdit
         {
             HorizontalExpand = true,
@@ -303,6 +308,16 @@ public sealed class WGChatInputEdit : Control
                 args.Handle();
                 return;
             }
+        }
+
+        // Tab after an "@" completes a username for staff instead of cycling the channel.
+        if ((args.Function == ContentKeyFunctions.CycleChatChannelForward || args.Function == ContentKeyFunctions.CycleChatChannelBackward)
+            && _edit.HasKeyboardFocus()
+            && UserInterfaceManager.GetUIController<WGStaffMentionUIController>()
+                .TryComplete(this, args.Function == ContentKeyFunctions.CycleChatChannelBackward))
+        {
+            args.Handle();
+            return;
         }
 
         OnKeyBindDown?.Invoke(args);

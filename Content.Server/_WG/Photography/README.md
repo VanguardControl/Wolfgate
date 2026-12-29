@@ -3,7 +3,7 @@
 Instant cameras, film, photos, photo albums and picture frames. Using a camera on a spot prints a photo of the square
 around it, which can be named, described and written on, kept in an album or hung in a frame. A character with the
 Photographer trait selected spawns with a personal album that is saved through the round, wherever it is, and comes
-back when that character spawns again. Albums can't be bought or printed. Station AIs and the cyborg
+back when that character spawns again with the trait. Without it the album stays saved, untouched. Albums can't be bought or printed. Station AIs and the cyborg
 photography module keep photos in a gallery and print them on demand. Holy water turns a camera into a camera
 obscura, which photographs ghosts. The mechanics are inspired by tgstation's photography, and the sprites and sounds
 are taken from tgstation.
@@ -15,6 +15,9 @@ Entry points: `PhotoCameraSystem` (taking a photo), the client's `PhotoCaptureSy
 (images by hash, kept in the database), `PhotoAlbumSystem` (saving and restoring personal albums), `PhotoSystem`
 (labels and back text), `PhotoGallerySystem`, `PhotoFrameSystem` and `PhotographerSystem` (the Photographer trait).
 Server settings are in `PhotoCVars` (`wg.photo.*`).
+
+A photo shows what someone with Adult content off would see, whatever the photographer's setting is
+(`PhotoCaptureSystem.WithPhotoView`). Anything new that is drawn only for some viewers has to be plain in there too.
 
 Photos are rendered by the photographer's client, so the server can't vouch for what they show. Moderators remove one
 with `blankphoto <hash or photo/frame entity>`: it deletes the image and blanks every copy, in the round and in saved
@@ -74,6 +77,8 @@ Film comes in a camera film crate on every cargo console: three canisters for 50
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/Photography/PhotoAlbumTraitTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Photography/PhotoAlbumTraitTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Photography/PhotoAnatomyTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Photography/PhotoAnatomyTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Photography/PhotographyTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Photography/PhotographyTest.cs)
 
 ### Prototypes

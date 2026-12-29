@@ -6,10 +6,13 @@ using Content.IntegrationTests.Pair;
 using Content.Server._WG.Caverns;
 using Content.Shared._CE.ZLevels.Core.Components;
 using Content.Shared._WG.Caverns;
+using Content.Shared._WG.RMCCore.Actions;
 using Content.Shared._WG.Vehicles.Base;
 using Content.Shared._WG.Vehicles.Core;
 using Content.Shared._WG.Vehicles.Falling;
 using Content.Shared._WG.Xenonids.Construction;
+using Content.Shared._WG.Xenonids.Construction.DeployedTraps;
+using Content.Shared._WG.Xenonids.DeployTraps;
 using Content.Shared._WG.Xenonids.Weeds;
 using Content.Shared.Damage;
 using Content.Shared.Mech.EntitySystems;
@@ -203,7 +206,7 @@ public sealed class CavernStairwayTest
             {
                 await server.WaitAssertion(() =>
                 {
-                    pilot = entMan.SpawnEntity(Mob, new EntityCoordinates(world.Cavern, TileCentre(foot)));
+                    pilot = entMan.SpawnAttachedTo(Mob, new EntityCoordinates(world.Cavern, TileCentre(foot)));
                     Assert.That(server.System<SharedMechSystem>().TryInsert(mob, pilot), Is.True);
                 });
             }
@@ -264,7 +267,7 @@ public sealed class CavernStairwayTest
                     var grid = entities.GetComponent<MapGridComponent>(level);
                     var edge = new EntityCoordinates(level, TileCentre(Site + side * 4));
                     var outside = new EntityCoordinates(level, TileCentre(Site + side * 5));
-                    var drone = entities.SpawnEntity("CMXenoDrone", edge);
+                    var drone = entities.SpawnAttachedTo("CMXenoDrone", edge);
                     var builder = entities.GetComponent<XenoConstructionComponent>(drone);
                     Assert.That(construction.CanSecreteOnTilePopup((drone, builder), "WallXenoResin", edge, true, false, false), Is.False);
                     Assert.That(construction.CanPlaceXenoStructure(drone, edge, out var reason, false), Is.False);
@@ -272,10 +275,33 @@ public sealed class CavernStairwayTest
                     Assert.That(weeds.CanSpreadWeedsPopup((level, grid), edge.Position, null, null), Is.False);
                     Assert.That(construction.CanPlaceXenoStructure(drone, outside, out _, false), Is.True);
                     entities.DeleteEntity(drone);
+
+                    // A Sapper's traps are gone in ten seconds, so they may go where resin may not.
+                    var sapper = entities.SpawnAttachedTo("RMCXenoBoilerSapper", edge);
+                    var trap = new XenoDeployTrapsActionEvent
+                    {
+                        Action = server.System<SharedRMCActionsSystem>().GetActionsWithEvent<XenoDeployTrapsActionEvent>(sapper).Single(),
+                        Target = new EntityCoordinates(level, TileCentre(Site + side * 3)),
+                        Performer = sapper,
+                    };
+                    entities.EventBus.RaiseLocalEvent(sapper, trap);
+                    var traps = new List<EntityUid>();
+                    var laidTraps = entities.EntityQueryEnumerator<XenoDeployedTrapsComponent>();
+                    while (laidTraps.MoveNext(out var uid, out var comp))
+                    {
+                        if (comp.PlacedBy == sapper)
+                            traps.Add(uid);
+                    }
+
+                    Assert.That(trap.Handled, Is.True, "A Sapper couldn't trap a cavern opening.");
+                    Assert.That(traps, Is.Not.Empty);
+                    foreach (var laid in traps)
+                        entities.DeleteEntity(laid);
+                    entities.DeleteEntity(sapper);
                 }
 
-                var driver = entities.SpawnEntity(Mob, new EntityCoordinates(world.Ground, TileCentre(Site - down * 6)));
-                var tank = entities.SpawnEntity("VehicleTank", new EntityCoordinates(world.Ground, TileCentre(Site - down * 2)));
+                var driver = entities.SpawnAttachedTo(Mob, new EntityCoordinates(world.Ground, TileCentre(Site - down * 6)));
+                var tank = entities.SpawnAttachedTo("VehicleTank", new EntityCoordinates(world.Ground, TileCentre(Site - down * 2)));
                 var chassis = entities.GetComponent<RMCVehicleComponent>(tank);
                 var fall = entities.GetComponent<VehicleFallComponent>(tank);
                 var engine = entities.GetComponent<WGVehicleEngineComponent>(tank);
@@ -294,11 +320,11 @@ public sealed class CavernStairwayTest
                 engine.ParkingBrake = true;
                 Assert.That(Drive(), Is.False, "A parked vehicle used the stairs.");
                 engine.ParkingBrake = false;
-                var wall = entities.SpawnEntity("WallSolid", new EntityCoordinates(world.Cavern, TileCentre(Site + down)));
+                var wall = entities.SpawnAttachedTo("WallSolid", new EntityCoordinates(world.Cavern, TileCentre(Site + down)));
                 Assert.That(Drive(), Is.False, "The vehicle skipped a wall at the foot of the stairs.");
                 entities.DeleteEntity(wall);
 
-                var blocker = entities.SpawnEntity(Mob, new EntityCoordinates(world.Cavern, TileCentre(Site + down * 2)));
+                var blocker = entities.SpawnAttachedTo(Mob, new EntityCoordinates(world.Cavern, TileCentre(Site + down * 2)));
                 Assert.That(Drive(), Is.False, "A tank should not be able to land on a mob.");
                 Assert.That(pose.MapUid, Is.EqualTo(world.Ground));
                 entities.DeleteEntity(blocker);
@@ -352,7 +378,7 @@ public sealed class CavernStairwayTest
         var server = pair.Server;
         var mob = EntityUid.Invalid;
 
-        await server.WaitPost(() => mob = server.EntMan.SpawnEntity(prototype, new EntityCoordinates(map, position)));
+        await server.WaitPost(() => mob = server.EntMan.SpawnAttachedTo(prototype, new EntityCoordinates(map, position)));
         await server.WaitRunTicks(pair.SecondsToTicks(1f));
         return mob;
     }

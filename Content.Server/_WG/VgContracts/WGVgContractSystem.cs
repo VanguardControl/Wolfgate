@@ -75,25 +75,61 @@ public sealed partial class WGVgContractSystem : EntitySystem
 
     private readonly Dictionary<int, WGVgContract> _contracts = new();
     private int _nextId = 1;
+    private int _closings;
 
     /// <summary>Money that has reached the Vipers this round, less what drops paid back.</summary>
     private readonly Dictionary<NetUserId, Queue<TimeSpan>> _posts = new();
     private readonly Dictionary<NetUserId, Queue<TimeSpan>> _lookups = new();
-    private int _take;
+    private long _take;
     private TimeSpan _nextCheck;
 
     public IEnumerable<WGVgContract> All => _contracts.Values;
 
     /// <summary>What the Group has taken in this round.</summary>
-    public int Earned => _take;
+    public long Earned => _take;
 
     public override void Initialize()
     {
         base.Initialize();
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
+        SubscribeLocalEvent<WGContractHolderRenamedEvent>(OnHolderRenamed);
         InitializeDispatch();
         InitializeObjectives();
         InitializeUi();
+    }
+
+    /// <summary>A renamed character's body goes on under the new name, so its contracts, accounts and mark follow it.</summary>
+    private void OnHolderRenamed(ref WGContractHolderRenamedEvent ev)
+    {
+        var (from, to) = (ev.From, ev.To);
+        foreach (var contract in _contracts.Values)
+        {
+            if (contract.Client == from)
+                contract.Client = to;
+            if (contract.Signer == from)
+                contract.Signer = to;
+            if (contract.Assigned == from)
+                contract.Assigned = to;
+            if (contract.Accounts.Remove(from, out var account))
+                contract.Accounts[to] = account;
+
+            var crew = contract.Crew.IndexOf(from);
+            if (crew >= 0 && contract.Crew.Contains(to))
+                contract.Crew.RemoveAt(crew);
+            else if (crew >= 0)
+                contract.Crew[crew] = to;
+
+            foreach (var target in contract.Targets)
+            {
+                if (target.Person == from)
+                    target.Person = to;
+            }
+        }
+
+        if (_betrayers.Remove(from, out var marked))
+            _betrayers[to] = marked;
+
+        PushAll();
     }
 
     /// <summary>
@@ -112,6 +148,7 @@ public sealed partial class WGVgContractSystem : EntitySystem
         _betrayers.Clear();
         _lastSaid.Clear();
         _nextId = 1;
+        _closings = 0;
         _take = 0;
     }
 
@@ -874,6 +911,7 @@ public sealed partial class WGVgContractSystem : EntitySystem
         Hold(contract, 0);
         contract.Status = WGVgContractStatus.Closed;
         contract.Closed = reason;
+        contract.ClosedOrder = ++_closings;
         contract.Quote = 0;
         _adminLog.Add(LogType.Action, LogImpact.Low,
             $"Viper contract #{contract.Id} closed ({reason}) with {contract.Paid} of {contract.Price} paid");
@@ -914,7 +952,7 @@ public sealed partial class WGVgContractSystem : EntitySystem
     }
 
     /// <summary>A live job binds its participants to character slots, even after a profile rename.</summary>
-    internal bool UsesSlot(NetUserId user, int slot) => _bank.ViperPaymentPending(user)
+    internal bool UsesSlot(NetUserId user, int slot) => _bank.ViperPaymentPending(user) || _bank.ViperHold(user, slot) > 0
         || _contracts.Values.Any(c => c.Live && c.Accounts.Any(a => a.Key.User == user && a.Value.Slot == slot
             && (a.Key == c.Client || c.Saving || c.Crew.Contains(a.Key))));
 
@@ -1316,7 +1354,7 @@ public sealed partial class WGVgContractSystem : EntitySystem
             else
                 shown.VipersSeen = shown.Thread.Count;
 
-            foreach (var row in book.Mine.Concat(book.Board).Where(c => c.Id == book.Open))
+            foreach (var row in book.Mine.Concat(book.Board).Concat(book.History).Where(c => c.Id == book.Open))
                 row.Unread = false;
         }
 
@@ -1377,13 +1415,19 @@ public sealed partial class WGVgContractSystem : EntitySystem
                 })
                 .OrderBy(row => row.Name)
                 .ToList();
-            book.Take = _take;
+            book.Take = Earned;
+            // The Group's closed work, except a cull that names the viewer.
+            book.History = _contracts.Values.Where(c => !c.Live && !Hidden(c, holder))
+                .OrderByDescending(c => c.ClosedOrder)
+                .Take(WGVgContractRules.HistoryLength)
+                .Select(c => ViewOf(c, holder))
+                .ToList();
         }
 
         if (open == 0 || !_contracts.TryGetValue(open, out var shown) || !CanSee(viewer, shown))
             return book;
 
-        var detail = book.Mine.Concat(book.Board).FirstOrDefault(c => c.Id == open);
+        var detail = book.Mine.Concat(book.Board).Concat(book.History).FirstOrDefault(c => c.Id == open);
         if (detail == null)
             return book;
         var other = shown.Client == holder ? shown.Signer : shown.Client;

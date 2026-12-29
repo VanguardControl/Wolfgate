@@ -87,7 +87,7 @@ public sealed class WGPhysicsCensus
 /// Sizes which physics work is worth cutting. The answer goes to <c>wg_physics_awake{bucket}</c>, a log line every
 /// few counts and <c>wg_physcensus</c>.
 /// </summary>
-public sealed class WGPhysicsCensusSystem : EntitySystem
+public sealed partial class WGPhysicsCensusSystem : EntitySystem
 {
     /// <summary>Moving slower than this is jitter, in m/s.</summary>
     private const float JitterSpeed = 0.5f;
@@ -173,8 +173,12 @@ public sealed class WGPhysicsCensusSystem : EntitySystem
 
         foreach (var (uid, body, xform) in _physics.AwakeBodies)
         {
+            // An entity whose spawn threw can be left in the awake set without its metadata.
+            if (!TryComp(uid, out MetaDataComponent? meta))
+                continue;
+
             buckets[(int) WGAwakeBucket.Total]++;
-            var prototype = MetaData(uid).EntityPrototype?.ID ?? NoPrototype;
+            var prototype = meta.EntityPrototype?.ID ?? NoPrototype;
             census.Awake[prototype] = census.Awake.GetValueOrDefault(prototype) + 1;
 
             var speedSqr = body.LinearVelocity.LengthSquared();

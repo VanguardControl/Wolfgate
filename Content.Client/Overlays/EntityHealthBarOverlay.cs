@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Client._WG.CharacterSize; // WOLFGATE(CharacterSize)
 using Content.Client.StatusIcon;
 using Content.Client.UserInterface.Systems;
 using Content.Shared.Damage;
@@ -67,6 +68,9 @@ public sealed partial class EntityHealthBarOverlay : Overlay // WOLFGATE(Wolfmed
             if (statusIcon != null && !_statusIconSystem.IsVisible((uid, _entManager.GetComponent<MetaDataComponent>(uid)), statusIcon))
                 continue;
 
+            if (_entManager.System<Content.Client._WG.GhostHide.WGGhostHideSystem>().Hides(uid)) // WOLFGATE(GhostHide): no bar for somebody the player hid
+                continue;
+
             // We want the stealth user to still be able to see his health bar himself
             if (!xformQuery.TryGetComponent(uid, out var xform) ||
                 xform.MapID != args.MapId)
@@ -76,7 +80,10 @@ public sealed partial class EntityHealthBarOverlay : Overlay // WOLFGATE(Wolfmed
                 continue;
 
             // we use the status icon component bounds if specified otherwise use sprite
-            var bounds = _entManager.GetComponentOrNull<StatusIconComponent>(uid)?.Bounds ?? spriteComponent.Bounds;
+            // WOLFGATE(CharacterSize) START: a tall character's bar goes over its head, not its face
+            // var bounds = _entManager.GetComponentOrNull<StatusIconComponent>(uid)?.Bounds ?? spriteComponent.Bounds;
+            var bounds = CharacterSizeOverhead.Bounds(_entManager, uid, spriteComponent, _entManager.GetComponentOrNull<StatusIconComponent>(uid)?.Bounds);
+            // WOLFGATE END
             var worldPos = _transform.GetWorldPosition(xform, xformQuery);
 
             if (!bounds.Translated(worldPos).Intersects(args.WorldAABB))

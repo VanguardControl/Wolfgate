@@ -7,6 +7,7 @@ using Content.Client.Humanoid;
 using Content.Shared._NF.Bank;
 using Content.Shared._WG.Augments;
 using Content.Shared._WG.BodyRig;
+using Content.Shared._WG.CyborgModules;
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Prototypes;
 using Content.Shared.Preferences;
@@ -35,6 +36,12 @@ public sealed partial class WGAugmentEditor : BoxContainer
 
     /// <summary>Raised with the new choices and implants when the player changes one.</summary>
     public event Action<Dictionary<WGAugmentPlace, WGAugmentChoice>, HashSet<WGAugmentPick>>? OnAugmentsChanged;
+
+    /// <summary>Raised with the style picked for a limb a trait puts in.</summary>
+    public event Action<WGAugmentSlot, ProtoId<WGAugmentStylePrototype>>? OnTraitStyleChanged;
+
+    /// <summary>Raised with the owned copies up for sale when the player adds or takes back one.</summary>
+    public event Action<List<ProtoId<WGAugmentPrototype>>>? OnSalesChanged;
 
     /// <summary>Raised when the player confirms the purchase, which saves the profile.</summary>
     public event Action? OnConfirm;
@@ -342,7 +349,7 @@ public sealed partial class WGAugmentEditor : BoxContainer
         if (_dollSpecies != species || !_entities.EntityExists(_dollEntity))
         {
             DeleteDoll();
-            _dollEntity = _entities.SpawnEntity(_proto.Index<SpeciesPrototype>(species).DollPrototype, MapCoordinates.Nullspace);
+            _dollEntity = _entities.Spawn(_proto.Index<SpeciesPrototype>(species).DollPrototype, MapCoordinates.Nullspace);
             _dollSpecies = species;
             _doll.SetEntity(_dollEntity);
         }
@@ -400,23 +407,25 @@ public sealed partial class WGAugmentEditor : BoxContainer
             }
         }
 
+        foreach (var unfitted in WGAugmentRules.Unfitted(_profile, _proto))
+        {
+            _loadout.AddChild(UnpickedRow(unfitted,
+                Loc.GetString("wg-augments-unfitted", ("name", Named(unfitted))),
+                Loc.GetString("wg-augments-owned"),
+                _theme.Good,
+                false));
+            any = true;
+        }
+
         var given = WGAugmentRules.Sold(_profile, _proto);
         foreach (var (sold, back) in given)
         {
             // One kept from a round was never paid for, so it is scrapped for nothing.
-            _loadout.AddChild(new PanelContainer
-            {
-                PanelOverride = _theme.Row,
-                Children =
-                {
-                    LoadoutEntry(_icons.Of(sold),
-                        true,
-                        Loc.GetString(back > 0 ? "wg-augments-sold" : "wg-augments-scrapped", ("name", Named(sold))),
-                        SlotName(sold.Slot),
-                        back > 0 ? "+" + BankSystemExtensions.ToSpesoString(back) : Loc.GetString("wg-augments-no-refund"),
-                        back > 0 ? _theme.Good : _theme.Bad),
-                },
-            });
+            _loadout.AddChild(UnpickedRow(sold,
+                Loc.GetString(back > 0 ? "wg-augments-sold" : "wg-augments-scrapped", ("name", Named(sold))),
+                back > 0 ? "+" + BankSystemExtensions.ToSpesoString(back) : Loc.GetString("wg-augments-no-refund"),
+                back > 0 ? _theme.Good : _theme.Bad,
+                true));
             any = true;
         }
 
@@ -426,7 +435,8 @@ public sealed partial class WGAugmentEditor : BoxContainer
         var due = WGAugmentRules.Due(_profile, _proto) + (quote?.Credits ?? 0);
         var refund = given.Sum(sold => sold.Refund);
         var net = due - refund;
-        var after = _profile.BankBalance - net;
+        // The modules on the tab's other page come out of the same account.
+        var after = _profile.BankBalance - net - WGCyborgModuleRules.Net(_profile, _proto);
         _buying.Text = BankSystemExtensions.ToSpesoString(due);
         _refund.Text = Negative(refund);
         _refundRow.Visible = refund > 0;
@@ -442,7 +452,7 @@ public sealed partial class WGAugmentEditor : BoxContainer
                 ? Loc.GetString("wg-bio-short-thalers", ("missing", -after))
                 : Loc.GetString("wg-augments-short"), _theme.Bad);
         _confirm.Disabled = pending
-            ? BioLocked || quote == null || quote.GooCost > _profile.BankedGoo || after < 0
+            ? BioLocked || quote == null || !quote.CoversChemicals(_profile) || after < 0
             : due == 0 && given.Count == 0;
     }
 
@@ -458,6 +468,35 @@ public sealed partial class WGAugmentEditor : BoxContainer
             ShowBio(false);
         };
         return row;
+    }
+
+    /// <summary>An owned augment the character doesn't pick, with a button that puts it up for sale or keeps it.</summary>
+    private Control UnpickedRow(WGAugmentPrototype augment, string name, string amount, Color color, bool selling)
+    {
+        var row = new PanelContainer { PanelOverride = _theme.Row, HorizontalExpand = true };
+        row.AddChild(LoadoutEntry(_icons.Of(augment), true, name, SlotName(augment.Slot), amount, color));
+        var sale = new Button
+        {
+            Text = Loc.GetString(selling ? "wg-augments-keep" : "wg-augments-sell"),
+            ToolTip = Loc.GetString(selling ? "wg-augments-keep-tooltip" : "wg-augments-sell-tooltip"),
+            VerticalAlignment = VAlignment.Center,
+        };
+        sale.OnPressed += _ => SetSale(augment.ID, !selling);
+        return new BoxContainer { Orientation = LayoutOrientation.Horizontal, SeparationOverride = 4, Children = { row, sale } };
+    }
+
+    private void SetSale(ProtoId<WGAugmentPrototype> augment, bool selling)
+    {
+        if (_profile == null)
+            return;
+
+        var sales = _profile.AugmentSales.ToList();
+        if (selling)
+            sales.Add(augment);
+        else
+            sales.Remove(augment);
+
+        OnSalesChanged?.Invoke(sales);
     }
 
     private Control LoadoutEntry(IReadOnlyList<WGAugmentIconLayer> icon, bool gone, string name, string where, string amount, Color amountColor)
@@ -562,6 +601,8 @@ public sealed partial class WGAugmentEditor : BoxContainer
                 var trait = _claimed[slot];
                 var name = _proto.TryIndex(trait, out var traitProto) ? Loc.GetString(traitProto.Name) : trait.Id;
                 _part.AddChild(_theme.Label(Loc.GetString("wg-augments-claimed", ("trait", name)), _theme.Faint));
+                if (_body == null)
+                    AddStyleRow(slot, WGAugmentRules.TraitStyle(_profile, slot), style => OnTraitStyleChanged?.Invoke(slot, style));
                 continue;
             }
 
@@ -642,23 +683,30 @@ public sealed partial class WGAugmentEditor : BoxContainer
         if (picked is not { Styled: true } || _body != null)
             return;
 
+        AddStyleRow(slot, current.Style, style =>
+        {
+            _choices[place] = new WGAugmentChoice(picked.ID, style);
+            Changed();
+        });
+    }
+
+    /// <summary>The row that picks the style of a slot's limb.</summary>
+    private void AddStyleRow(WGAugmentSlot slot, ProtoId<WGAugmentStylePrototype>? current, Action<ProtoId<WGAugmentStylePrototype>> pick)
+    {
         var styles = WGAugmentRules.StylesFor(slot, _proto);
         var entries = new List<(IReadOnlyList<WGAugmentIconLayer> Icon, string Name)>();
         foreach (var style in styles)
         {
-            entries.Add((_icons.Of(style, slot), Loc.GetString(style.Name)));
+            var icon = style.Natural && _profile != null ? _icons.Natural(_profile, slot) : _icons.Of(style, slot);
+            entries.Add((icon, Loc.GetString(style.Name)));
         }
 
         var row = new BoxContainer { Orientation = LayoutOrientation.Horizontal, SeparationOverride = 8, Margin = new Thickness(0, 2, 0, 0) };
         var label = _theme.Label(Loc.GetString("wg-augments-style"), _theme.Muted, _theme.Heading);
         label.VerticalAlignment = VAlignment.Center;
         row.AddChild(label);
-        var picker = new WGAugmentStylePicker(_theme, entries, styles.FindIndex(s => s.ID == current.Style?.Id));
-        picker.OnPicked += index =>
-        {
-            _choices[place] = new WGAugmentChoice(picked.ID, styles[index].ID);
-            Changed();
-        };
+        var picker = new WGAugmentStylePicker(_theme, entries, styles.FindIndex(s => s.ID == current?.Id));
+        picker.OnPicked += index => pick(styles[index].ID);
         row.AddChild(picker);
         _part.AddChild(row);
     }

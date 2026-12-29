@@ -173,7 +173,8 @@ public sealed class BioAdminCommandTest
     [Test]
     public async Task SeparateEventAndSavedChanges()
     {
-        await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true });
+        // Dirty: the character deployed here stays on record, and the next lobby test's orders for its slot would be refused.
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true, Dirty = true });
         var server = pair.Server;
         var client = pair.Client;
         var entities = server.EntMan;
@@ -229,7 +230,7 @@ public sealed class BioAdminCommandTest
             Assert.That(hardware.SaveBody(user, played, mob), Is.Null);
             Assert.That(bio.CaptureDna(mob), Is.EqualTo(Stored().BioAugments));
             Assert.That(entities.GetComponent<WGBioStatusComponent>(mob).State, Is.Empty);
-            var kit = entities.SpawnEntity("WGAutosurgeonPainEditor", map.GridCoords);
+            var kit = entities.SpawnAttachedTo("WGAutosurgeonPainEditor", map.GridCoords);
             var component = entities.GetComponent<AutoSurgeonComponent>(kit);
             var surgeon = server.System<AutoSurgeonSystem>();
             Assert.That(surgeon.WgRefusesHost((kit, component), mob, mob), Is.True);

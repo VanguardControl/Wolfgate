@@ -30,6 +30,7 @@ using Robust.Shared.Timing;
 using System.Diagnostics.CodeAnalysis;
 using Content.Shared._CorvaxNext.Silicons.Borgs;
 using Content.Shared._WG.Performance; // WOLFGATE(Performance)
+using Content.Shared._WG.Cyborgs; // WOLFGATE(Cyborgs)
 
 namespace Content.Shared.Silicons.StationAi;
 
@@ -180,6 +181,14 @@ public abstract partial class SharedStationAiSystem : EntitySystem
 
         args.Result = BoundUserInterfaceRangeResult.Fail;
 
+        // WOLFGATE(Cyborgs) START: a core that is loose or without power works nothing
+        if (WGLooksFromCore(args.Actor.Owner))
+            return;
+        // WOLFGATE END
+
+        if (WGStationRefuses(args.Actor.Owner, args.Target)) // WOLFGATE(AiStations): another side's station keeps no window open
+            return;
+
         // Similar to the inrange check but more optimised so server doesn't die.
         var targetXform = Transform(args.Target);
 
@@ -188,6 +197,14 @@ public abstract partial class SharedStationAiSystem : EntitySystem
         {
             return;
         }
+
+        // WOLFGATE(AiSight) START: the window of a machine that reports to its AI stays open without a camera
+        if (WGReportsIn(args.Actor, args.Target))
+        {
+            args.Result = BoundUserInterfaceRangeResult.Pass;
+            return;
+        }
+        // WOLFGATE END
 
         if (!_broadphaseQuery.TryComp(targetXform.GridUid, out var broadphase) || !_gridQuery.TryComp(targetXform.GridUid, out var grid))
         {
@@ -208,7 +225,32 @@ public abstract partial class SharedStationAiSystem : EntitySystem
     private void OnAiInRange(Entity<StationAiOverlayComponent> ent, ref InRangeOverrideEvent args)
     {
         args.Handled = true;
+
+        // WOLFGATE(AiCoreCell) START: an AI that sleeps or whose core is loose still finds its own core, to leave it
+        if (WGIsCoreAround(ent, args.Target))
+        {
+            args.InRange = true;
+            return;
+        }
+        // WOLFGATE END
+
+        // WOLFGATE(AiStations) START: another side's station keeps its machines out of the AI's reach
+        if (WGStationRefuses(args.User, args.Target))
+        {
+            args.InRange = false;
+            return;
+        }
+        // WOLFGATE END
+
         var targetXform = Transform(args.Target);
+
+        // WOLFGATE(Cyborgs) START: an AI looking out of its core sees a few tiles round it, on a ship or off
+        if (WGLooksFromCore(ent))
+        {
+            args.InRange = !WGSleeps(ent) && _xforms.InRange(ent.Owner, args.Target, WGNearSight); // WOLFGATE(AiSight): one that sleeps sees nothing
+            return;
+        }
+        // WOLFGATE END
 
         // No cross-grid
         if (targetXform.GridUid != Transform(args.User).GridUid)
@@ -225,7 +267,9 @@ public abstract partial class SharedStationAiSystem : EntitySystem
 
         var targetTile = Maps.LocalToTile(targetXform.GridUid.Value, grid, targetXform.Coordinates);
 
-        args.InRange = _vision.IsAccessible((targetXform.GridUid.Value, broadphase, grid), targetTile);
+        // WOLFGATE(AiSight): a machine that reports to its AI needs no camera, and asking it costs far less than a look
+        // WOLFGATE(Cyborgs): a hologram clicks as far as it sees; WGSees also holds the lock on the vision's one set of buffers
+        args.InRange = WGReportsIn(ent, args.Target) || WGSees(ent, (targetXform.GridUid.Value, broadphase, grid), targetTile);
     }
 
 
@@ -374,7 +418,8 @@ public abstract partial class SharedStationAiSystem : EntitySystem
         }
         else
         {
-            ClearEye(ent);
+            // ClearEye(ent);
+            WGLookFromCore(ent); // WOLFGATE(Cyborgs): without an eye the AI looks out of its core, not at a deleted eye
         }
     }
 
@@ -419,6 +464,9 @@ public abstract partial class SharedStationAiSystem : EntitySystem
         if (ent.Comp.RemoteEntity != null)
             return false;
 
+        if (WGIsLoose(ent)) // WOLFGATE(Cyborgs): a loose core sends no eye out
+            return false;
+
         var proto = ent.Comp.RemoteEntityProto;
 
         if (coords == null)
@@ -430,6 +478,7 @@ public abstract partial class SharedStationAiSystem : EntitySystem
         if (proto != null)
         {
             ent.Comp.RemoteEntity = SpawnAtPosition(proto, coords.Value);
+            EnsureComp<WGAiEyeComponent>(ent.Comp.RemoteEntity.Value).Core = ent; // WOLFGATE(Cyborgs): the core hears when its eye is deleted
             Dirty(ent);
         }
 
@@ -441,6 +490,7 @@ public abstract partial class SharedStationAiSystem : EntitySystem
         if (_net.IsClient)
             return;
 
+        WGLookAway(ent); // WOLFGATE(Cyborgs): the AI doesn't go on looking through an eye that is deleted
         QueueDel(ent.Comp.RemoteEntity);
         ent.Comp.RemoteEntity = null;
         Dirty(ent);
@@ -464,7 +514,13 @@ public abstract partial class SharedStationAiSystem : EntitySystem
         {
             _eye.SetDrawFov(user, false, eyeComp);
             _eye.SetTarget(user, ent.Comp.RemoteEntity.Value, eyeComp);
+            WGSetNearView(user); // WOLFGATE(AiCoreCell): out of a core without an eye, less was sent
         }
+
+        // WOLFGATE(Cyborgs) START: the eye and the hologram go by the AI's name
+        if (_net.IsServer)
+            _metadata.SetEntityName(ent.Comp.RemoteEntity.Value, MetaData(user).EntityName);
+        // WOLFGATE END
 
         _mover.SetRelay(user, ent.Comp.RemoteEntity.Value);
     }
@@ -491,6 +547,11 @@ public abstract partial class SharedStationAiSystem : EntitySystem
         ent.Comp.Remote = true;
         SetupEye(ent);
 
+        // WOLFGATE(Cyborgs) START: put into a core without an eye, the AI looks out of it
+        if (ent.Comp.RemoteEntity == null)
+            WGLookFromCore(ent);
+        // WOLFGATE END
+
         // Just so text and the likes works properly
         _metadata.SetEntityName(ent.Owner, MetaData(args.Entity).EntityName);
 
@@ -499,6 +560,9 @@ public abstract partial class SharedStationAiSystem : EntitySystem
 
     private void OnAiRemove(Entity<StationAiCoreComponent> ent, ref EntRemovedFromContainerMessage args)
     {
+        if (args.Container.ID != StationAiCoreComponent.Container) // WOLFGATE(AiCoreCell): a cell or a deed card taken out is not the AI leaving
+            return;
+
         if (_timing.ApplyingState)
             return;
 
@@ -554,6 +618,11 @@ public abstract partial class SharedStationAiSystem : EntitySystem
 
         entity.Comp.Enabled = value;
         Dirty(entity);
+
+        // WOLFGATE(Cyborgs) START: a cut AI wire also takes away the window an AI has open
+        if (!value)
+            WGCloseAiWindows(entity);
+        // WOLFGATE END
 
         return true;
     }
