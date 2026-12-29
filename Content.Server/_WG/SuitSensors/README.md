@@ -19,6 +19,8 @@ as that one belongs to the robotics console. An EMP leaves them alone. The code 
 
 ### Server
 
+- [`Content.Server/_WG/SuitSensors/SuitSensorComponent.BuiltIn.cs`](SuitSensorComponent.BuiltIn.cs)
+- [`Content.Server/_WG/SuitSensors/SuitSensorSystem.BuiltIn.cs`](SuitSensorSystem.BuiltIn.cs)
 - [`Content.Server/_WG/SuitSensors/WGSuitSensorSpawnSystem.cs`](WGSuitSensorSpawnSystem.cs)
 
 ### Shared
@@ -27,6 +29,7 @@ as that one belongs to the robotics console. An EMP leaves them alone. The code 
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/SuitSensors/WGCyborgSensorTest.cs`](../../../Content.IntegrationTests/Tests/_WG/SuitSensors/WGCyborgSensorTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/SuitSensors/WGPausedCrewServerTest.cs`](../../../Content.IntegrationTests/Tests/_WG/SuitSensors/WGPausedCrewServerTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/SuitSensors/WGSignatureVerbTest.cs`](../../../Content.IntegrationTests/Tests/_WG/SuitSensors/WGSignatureVerbTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/SuitSensors/WGSuitSensorSpawnTest.cs`](../../../Content.IntegrationTests/Tests/_WG/SuitSensors/WGSuitSensorSpawnTest.cs)
@@ -43,5 +46,14 @@ as that one belongs to the robotics console. An EMP leaves them alone. The code 
 - [`Content.Server/DeviceNetwork/Systems/SingletonDeviceNetServerSystem.cs`](../../DeviceNetwork/Systems/SingletonDeviceNetServerSystem.cs)
   - a server asleep with its base
   - a server asleep with its base hands over, or suits linked to it are never shown
+- [`Content.Server/Medical/SuitSensors/SuitSensorSystem.cs`](../../Medical/SuitSensors/SuitSensorSystem.cs)
+  - a cyborg's device is set to another frequency
+  - was the device's own frequency
+  - a cyborg wears its own sensors
+  - a cyborg's own sensors are nobody else's to switch
+  - disabling this entity would switch the whole cyborg's radio off, not just its sensors
+  - a cyborg wears no suit
+  - a cyborg goes by its own name, whatever card is in its hand
+- [`Resources/Prototypes/Entities/Mobs/Cyborgs/base_borg_chassis.yml`](../../../Resources/Prototypes/Entities/Mobs/Cyborgs/base_borg_chassis.yml): sensors the cyborg can switch on for the crew monitor, off at first
 
 <!-- WOLFGATE-GENERATED END -->

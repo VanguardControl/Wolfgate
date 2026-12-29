@@ -101,6 +101,7 @@ the main thread waits only while the samples (10 to 50 MB) are copied to OpenAL.
 - [`Content.Client/_WG/Audio/WGAudioPreloadSystem.cs`](../../../Content.Client/_WG/Audio/WGAudioPreloadSystem.cs)
 - [`Content.Client/_WG/Audio/WGDetachedAudioSystem.cs`](../../../Content.Client/_WG/Audio/WGDetachedAudioSystem.cs)
 - [`Content.Client/_WG/Audio/WGGaspSoundSystem.cs`](../../../Content.Client/_WG/Audio/WGGaspSoundSystem.cs)
+- [`Content.Client/_WG/Audio/WGGeigerVolumeSystem.cs`](../../../Content.Client/_WG/Audio/WGGeigerVolumeSystem.cs)
 - [`Content.Client/_WG/Audio/WGLoopDopplerSystem.cs`](../../../Content.Client/_WG/Audio/WGLoopDopplerSystem.cs)
 - [`Content.Client/_WG/Audio/WGToggleLoopStopSystem.cs`](../../../Content.Client/_WG/Audio/WGToggleLoopStopSystem.cs)
 
