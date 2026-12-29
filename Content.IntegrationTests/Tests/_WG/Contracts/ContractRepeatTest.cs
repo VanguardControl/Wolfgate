@@ -1,15 +1,22 @@
+using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using System.Reflection;
 using System.Threading.Tasks;
 using Content.IntegrationTests.Pair;
 using Content.Server._WG.Contracts;
 using Content.Server._WG.RoundAllowance;
+using Content.Server._WG.RoundSetup;
+using Content.Server.Administration.Logs;
 using Content.Shared._WG.Contracts;
 using Content.Shared._WG.RoundAllowance;
+using Content.Shared.Administration.Logs;
 using Content.Shared.Mind;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
+using Robust.Shared.Network;
 
 namespace Content.IntegrationTests.Tests._WG.Contracts;
 
@@ -20,6 +27,7 @@ public sealed class ContractRepeatTest
 {
     /// <summary>A tier 1 courier run from Central to Sevastopol for 1,000 thalers, from ContractStandingTest.</summary>
     private const string Run = "WGTestStandingRun";
+    private const int CrewId = 992003;
 
     /// <summary>
     /// The fourth delivery of a kind pays 85%, which its offer says before anybody signs; switched off, every one pays the
@@ -70,6 +78,77 @@ public sealed class ContractRepeatTest
         }
 
         await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// Signing alone and joining a crew that did five of the kind before finishing pays what the crew would be paid: 55%.
+    /// The admin log names the sum that was paid.
+    /// </summary>
+    [Test]
+    public async Task JoiningACrewAfterSigningGainsNothing()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true, AdminLogsEnabled = true });
+        var server = pair.Server;
+        var contracts = server.System<WGContractSystem>();
+        var (board, mob, sevastopol) = await SetUp(pair);
+        var lobbies = (IDictionary) typeof(WGRoundSetupSystem)
+            .GetField("_lobbies", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(server.System<WGRoundSetupSystem>())!;
+        var holder = default(WGContractHolder);
+        WGContract run = default!;
+        await server.WaitAssertion(() =>
+        {
+            server.System<WGAllowanceSystem>().Reset();
+            holder = contracts.HolderOf(mob)!.Value;
+            run = contracts.PostOffer(Run)!;
+            run.Reward = 1000;
+            Assert.That(contracts.ForceAccept(mob, run.Id, board), Is.True);
+
+            var mate = new NetUserId(Guid.NewGuid());
+            var delivered = (Dictionary<(NetUserId User, string Kind), int>) typeof(WGContractSystem)
+                .GetField("_delivered", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(contracts)!;
+            delivered[(mate, Run)] = 5;
+            lobbies[CrewId] = Crew((holder.User, mob), (mate, null));
+            Deliver(pair, run, sevastopol);
+        });
+        await pair.RunTicksSync(90);
+
+        var paid = 0;
+        await server.WaitAssertion(() =>
+        {
+            lobbies.Remove(CrewId);
+            Assert.That(run.Status, Is.EqualTo(WGContractStatus.Completed));
+            var newcomer = server.ProtoMan.Index<WGContractStandingPrototype>("WGContractStanding").NewcomerPay;
+            paid = 550 + (int) MathF.Round(550 * newcomer);
+            Assert.That(contracts.Owed(holder), Is.EqualTo(paid));
+        });
+
+        var logs = server.ResolveDependency<IAdminLogManager>();
+        await PoolManager.WaitUntil(server, async () =>
+        {
+            var found = await logs.CurrentRoundLogs(new LogFilter { Search = $"Contract #{run.Id} {Run} completed" });
+            return found.Any(log => log.Message.Contains($": {paid} thalers paid"));
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A started crew whose members are in the round in the given bodies; null for one who isn't.</summary>
+    private static object Crew(params (NetUserId User, EntityUid? Body)[] members)
+    {
+        var lobbyType = typeof(WGRoundSetupSystem).GetNestedType("Lobby", BindingFlags.NonPublic)!;
+        var memberType = typeof(WGRoundSetupSystem).GetNestedType("Member", BindingFlags.NonPublic)!;
+        var lobby = Activator.CreateInstance(lobbyType, nonPublic: true)!;
+        lobbyType.GetField("Id")!.SetValue(lobby, CrewId);
+        lobbyType.GetField("Started")!.SetValue(lobby, true);
+        var roster = (IDictionary) lobbyType.GetField("Members")!.GetValue(lobby)!;
+        foreach (var (user, body) in members)
+        {
+            var member = Activator.CreateInstance(memberType, nonPublic: true)!;
+            memberType.GetField("Spawned")!.SetValue(member, body != null);
+            memberType.GetField("Body")!.SetValue(member, body);
+            roster[user] = member;
+        }
+
+        return lobby;
     }
 
     /// <summary>Past the allowance a contract pays less, but the deposit comes back whole and isn't counted as income.</summary>

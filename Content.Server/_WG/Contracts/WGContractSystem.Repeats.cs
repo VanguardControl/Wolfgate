@@ -44,6 +44,21 @@ public sealed partial class WGContractSystem
             _cfg.GetCVar(WGContractCVars.RepeatLeast));
     }
 
+    /// <summary>
+    /// The share of its pay a live contract pays: the lower of what its signatory was offered and what whoever is paid would
+    /// be offered now. So signing outside a crew and joining it afterwards gains nothing.
+    /// </summary>
+    private float PaidRepeatShare(WGContract contract, WGContractHolder holder)
+    {
+        var proto = _proto.Index(contract.Prototype);
+        if (!_cfg.GetCVar(WGContractCVars.RepeatFalloff) || !IsDelivery(proto))
+            return contract.RepeatShare;
+
+        var done = (contract.Signatures?.ToList() ?? PaidCrew(holder)).Append(holder).Max(member => Delivered(member.User, proto.ID));
+        return Math.Min(contract.RepeatShare, RepeatShare(done, _cfg.GetCVar(WGContractCVars.RepeatFree),
+            _cfg.GetCVar(WGContractCVars.RepeatStep), _cfg.GetCVar(WGContractCVars.RepeatLeast)));
+    }
+
     private int Delivered(NetUserId user, string kind)
     {
         var done = _crews.CrewMembers(user).Append(user).Max(member => _delivered.GetValueOrDefault((member, kind)));

@@ -339,7 +339,9 @@ public sealed partial class WGContractSystem
             var view = View(contract);
             if (contract.Signatures != null && !contract.Signatures.Contains(who))
                 continue;
-            SetPay(view, contract, state.CrewSize, contract.RepeatShare);
+            SetPay(view, contract, state.CrewSize, contract.User is { } signer
+                ? PaidRepeatShare(contract, new WGContractHolder(signer, contract.Character))
+                : contract.RepeatShare);
             if (contract.Signatures != null)
             {
                 state.MaxActive++;
