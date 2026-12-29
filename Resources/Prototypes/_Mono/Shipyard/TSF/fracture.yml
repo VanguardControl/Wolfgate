@@ -2,7 +2,7 @@
 #original by kasature90 (github)/ _starch_ (discord), reworked by jdeuce22 (github)/ Jdeuce22 (discord)
 
 - type: vessel
-  id: WGTSFFracture
+  id: Fracture
   parent: BaseVessel
   name: 'TSF-SKR Fracture'
   description: 'A one-man ship with heavy frontal armor and the guns of a sniper. Armed with a single 203mm BOFORS, 2 130mm CYREXAs, and 2 90mm TARYNXs, but no PD. Keep the enemy to your front, and never miss.'
@@ -20,12 +20,12 @@
   - Plasma
 
 - type: gameMap
-  id: WGTSFFracture
+  id: Fracture
   mapName: 'TSF-SKR Fracture'
   mapPath: /SharedMaps/_Mono/Shuttles/TSF/fracture.yml
   minPlayers: 0
   stations:
-    WGTSFFracture:
+    Fracture:
       stationProto: StandardFrontierVessel
       components:
       - type: StationNameSetup
