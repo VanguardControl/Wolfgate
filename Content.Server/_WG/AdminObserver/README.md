@@ -237,6 +237,7 @@ icons. Only the sprites were ported; the rest key code is Wolfgate's.
 ### Prototypes
 
 - [`Resources/Prototypes/_WG/AdminObserver/actions.yml`](../../../Resources/Prototypes/_WG/AdminObserver/actions.yml)
+- [`Resources/Prototypes/_WG/AdminObserver/guidebook.yml`](../../../Resources/Prototypes/_WG/AdminObserver/guidebook.yml)
 - [`Resources/Prototypes/_WG/AdminObserver/holo_fox.yml`](../../../Resources/Prototypes/_WG/AdminObserver/holo_fox.yml)
 - [`Resources/Prototypes/_WG/AdminObserver/kit.yml`](../../../Resources/Prototypes/_WG/AdminObserver/kit.yml)
 - [`Resources/Prototypes/_WG/AdminObserver/marker.yml`](../../../Resources/Prototypes/_WG/AdminObserver/marker.yml)
@@ -244,6 +245,7 @@ icons. Only the sprites were ported; the rest key code is Wolfgate's.
 ### Localization
 
 - [`Resources/Locale/en-US/_WG/AdminObserver/avatars.ftl`](../../../Resources/Locale/en-US/_WG/AdminObserver/avatars.ftl)
+- [`Resources/Locale/en-US/_WG/AdminObserver/guidebook.ftl`](../../../Resources/Locale/en-US/_WG/AdminObserver/guidebook.ftl)
 - [`Resources/Locale/en-US/_WG/AdminObserver/hotkeys.ftl`](../../../Resources/Locale/en-US/_WG/AdminObserver/hotkeys.ftl)
 - [`Resources/Locale/en-US/_WG/AdminObserver/kit.ftl`](../../../Resources/Locale/en-US/_WG/AdminObserver/kit.ftl)
 - [`Resources/Locale/en-US/_WG/AdminObserver/manifest.ftl`](../../../Resources/Locale/en-US/_WG/AdminObserver/manifest.ftl)
@@ -255,6 +257,10 @@ icons. Only the sprites were ported; the rest key code is Wolfgate's.
 - [`Resources/Textures/_WG/AdminObserver/Avatars/holo_fox.rsi/`](../../../Resources/Textures/_WG/AdminObserver/Avatars/holo_fox.rsi/)
 - [`Resources/Textures/_WG/AdminObserver/Avatars/holo_fox_cyan.rsi/`](../../../Resources/Textures/_WG/AdminObserver/Avatars/holo_fox_cyan.rsi/)
 - [`Resources/Textures/_WG/AdminObserver/Shaders/staff_tint.swsl`](../../../Resources/Textures/_WG/AdminObserver/Shaders/staff_tint.swsl)
+
+### Guidebook
+
+- [`Resources/ServerInfo/_WG/AdminObserver/Guidebook/AdminObserver.md`](../../../Resources/ServerInfo/_WG/AdminObserver/Guidebook/AdminObserver.md)
 
 ## Non-modular edits
 
