@@ -1,3 +1,4 @@
+using System.Linq;
 using Content.Client._WG.FontAwesome;
 using Content.Client._WG.PdaUi;
 using Content.Client._WG.UserInterface.Controls;
@@ -23,7 +24,6 @@ public sealed class WGWatchEui : BaseEui
     internal WGWatchWindow? Console;
     internal WGWatchState Snapshot => _s;
     internal readonly ScrollContainer Detail = new();
-    private WGWatchLink Link => IoCManager.Resolve<IEntityManager>().System<WGWatchLink>();
     private readonly BoxContainer _body = Col(8);
     private WGWatchState _s = new();
     private enum Mode { Roster, File, Add, Report, Arrange, Duty }
@@ -34,7 +34,11 @@ public sealed class WGWatchEui : BaseEui
     private string _report = "";
     private int _formShip;
     private string _personName = "";
+    private string _find = "";
+    private readonly Dictionary<string, LineEdit> _fields = new();
     private bool _waiting;
+    /// <summary>Why the last order was refused, for the state that answers it only.</summary>
+    internal string Refusal = "";
 
     public WGWatchEui()
     {
@@ -65,9 +69,12 @@ public sealed class WGWatchEui : BaseEui
 #endif
     public override void Closed()
     {
-        Link.Forget(this);
+        // A lost connection has taken the systems down before this is called.
+        if (IoCManager.Resolve<IEntityManager>().TrySystem(out WGWatchLink? link))
+            link.Forget(this);
         _s = new();
-        _body.RemoveAllChildren();
+        if (!_body.Disposed)
+            _body.RemoveAllChildren();
     }
 
     private static string L(string key) => Loc.GetString("wg-watch-" + key);
@@ -123,11 +130,12 @@ public sealed class WGWatchEui : BaseEui
     private static WGWarnButton Confirm(string title, string warning, Action act)
     {
         var button = new WGWarnButton { Text = title, Warning = warning, MinHeight = 28 };
+        button.Label.FontOverride = WGWatchSurface.Face("PlexBold", 10);
         button.OnConfirmed += _ => act();
         return button;
     }
 
-    private static LineEdit Field(string hint, int length, string value, Action<string> setter)
+    private LineEdit Field(string hint, int length, string value, Action<string> setter)
     {
         var field = new LineEdit
         {
@@ -135,6 +143,7 @@ public sealed class WGWatchEui : BaseEui
             IsValid = text => text.Length <= length, MinHeight = 30,
         };
         field.OnTextChanged += e => setter(e.Text);
+        _fields[hint] = field;
         return field;
     }
 
@@ -158,10 +167,13 @@ public sealed class WGWatchEui : BaseEui
             _mode = Mode.Roster;
             _names = _report = _ship = "";
         }
+        Refusal = _waiting ? next.Notice : "";
         _waiting = false;
+        if (_s.Query != next.Query)
+            _find = next.Query;
         _s = next;
         Draw();
-        Link.UpdateDesk(this);
+        IoCManager.Resolve<IEntityManager>().System<WGWatchLink>().UpdateDesk(this);
     }
 
     private void Show(Mode mode)
@@ -172,7 +184,23 @@ public sealed class WGWatchEui : BaseEui
         Draw();
     }
 
+    /// <summary>Another officer's entry draws the page again as well, so whoever is typing keeps their place.</summary>
     private void Draw()
+    {
+        // The desk was closed with this page on it, and the server hasn't heard of it yet.
+        if (_body.Disposed)
+            return;
+        var (typing, field) = _fields.FirstOrDefault(entry => entry.Value.HasKeyboardFocus());
+        var pen = field?.CursorPosition ?? 0;
+        _fields.Clear();
+        Page();
+        if (typing == null || !_fields.TryGetValue(typing, out field))
+            return;
+        field.GrabKeyboardFocus();
+        field.CursorPosition = pen;
+    }
+
+    private void Page()
     {
         _body.RemoveAllChildren();
         var header = Row(12);
@@ -201,7 +229,7 @@ public sealed class WGWatchEui : BaseEui
             return;
         }
         var bar = Row();
-        var query = Field("find", 32, _s.Query, _ => { });
+        var query = Field("find", 32, _find, s => _find = s);
         void Search() => View(0, 0, 0, query.Text);
         query.OnTextEntered += _ => Search();
         bar.AddChild(query);

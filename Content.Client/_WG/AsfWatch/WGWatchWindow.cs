@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Numerics;
 using Content.Client.Shuttles.UI;
 using Content.Client._WG.SectorControl;
@@ -31,6 +32,7 @@ public sealed partial class WGWatchWindow : BaseWindow
     private readonly WGWatchSurface _modal = new();
     private readonly WGWatchSurface _paper = new();
     private readonly WGWatchPlot _plot = new();
+    private readonly WGWatchFixList _fixes;
     private readonly Control _scanner = new();
     private readonly WGWatchBookView _book = new();
     private readonly IGameTiming _time = IoCManager.Resolve<IGameTiming>();
@@ -38,6 +40,7 @@ public sealed partial class WGWatchWindow : BaseWindow
     private WGWatchState _state = new();
     private EntityUid _desk;
     private Label? _timeLabel;
+    private readonly HashSet<string> _lamps = new();
     private int _tab;
     private bool _table;
     private bool _notes;
@@ -50,6 +53,20 @@ public sealed partial class WGWatchWindow : BaseWindow
     public ShuttleNavControl? Scanner => _plot.Radar;
     /// <summary>Whether this officer is looking at the journal.</summary>
     public bool ShowingBook => _notes;
+    /// <summary>Whether the crew register or the change of watch lies over the desk.</summary>
+    public bool ShowingRegister => _modal.Visible;
+    /// <summary>The fixes marked on this window's chart, by number, oldest first.</summary>
+    public int[] Fixes => _plot.Fixes.Select(fix => fix.Number).ToArray();
+    /// <summary>How many legs the route on this window's chart has.</summary>
+    public int Legs => _plot.Legs.Count;
+    /// <summary>The position picked on the chart or the radar.</summary>
+    public Vector2 Cursor => _plot.Cursor;
+    /// <summary>The position in the middle of the screen.</summary>
+    public Vector2 Middle => _plot.Origin;
+    /// <summary>Metres from the middle of the screen to its edge. The radar's picture glides to it.</summary>
+    public float Range => Scanner is { } radar && !IsChart ? radar.WatchRange : _plot.Range;
+    /// <summary>Whether the lamp on a key of the deck is lit, by the key's name in the locale file.</summary>
+    public bool Lamp(string key) => _lamps.Contains(key);
 
     public WGWatchWindow()
     {
@@ -69,6 +86,14 @@ public sealed partial class WGWatchWindow : BaseWindow
         _face.Put(_scanner,36,118,690,500);
         _face.Put(_plot,36,118,690,500);
         _face.Put(_wing,752,68,338,690);
+        _fixes = new WGWatchFixList(_plot,said =>
+        {
+            if (said != "")
+                Toast(said);
+            else
+                RefreshWing();
+        });
+        _face.Put(_fixes,776,357,289,163);
         _modal.Visible = _paper.Visible = false;
         _face.Put(_modal,0,66,1116,724);
         _face.Put(_paper,0,0,1116,790);
@@ -117,21 +142,32 @@ public sealed partial class WGWatchWindow : BaseWindow
             _timeLabel.Text = _time.CurTime.ToString(@"hh\:mm\:ss");
         if (_toast.Length > 0 && _time.RealTime > _until)
         {
+            // Nothing else is drawn again, so whoever is typing in the wing keeps their place.
             _toast = "";
-            RefreshWing();
+            foreach (var part in _notice)
+                part.Visible = false;
         }
     }
 
     internal void RefreshDesk(WGWatchEui? access)
     {
+        var before = _state;
         _access = access;
         _state = access?.Snapshot ?? new WGWatchState();
-        if (access == null || !_state.CanEdit)
+        if (access == null || before.CanEdit && !_state.CanEdit)
         {
-            _book.Forget();
+            // The records go with the watch. An officer who waits for it keeps the page where it is offered to them.
             _toast = "";
             ReturnToDesk();
         }
+        if (!_state.CanEdit)
+            _book.Forget();
+        if (before.Query != _state.Query)
+            _find = _state.Query;
+        if (_state.Invited && !before.Invited)
+            Toast(L("invited"));
+        if (access is { Refusal: not "" })
+            Toast(access.Refusal);
         if (_notes)
             DrawBook();
         RefreshWing();
@@ -139,7 +175,7 @@ public sealed partial class WGWatchWindow : BaseWindow
 
     internal void ShowRoster()
     {
-        if (_access == null)
+        if (_access == null || _access.Detail.Disposed)
             return;
         _modal.RemoveAllChildren();
         _modal.MouseFilter = MouseFilterMode.Stop;
@@ -193,12 +229,7 @@ public sealed partial class WGWatchWindow : BaseWindow
         Tab(374,139,"chart","map",()=>Select(true),IsChart);
         Tab(513,126,"book","book",OpenLog);
         Tab(639,135,"roster","users",()=>Edit());
-        Tab(774,137,"public","globe",()=>{
-            var map = new WGSectorMapWindow();
-            map.OpenCentered();
-            if (map.Parent != null)
-                map.FitTo(map.Parent.Size);
-        });
+        Tab(774,137,"public","globe",()=>UserInterfaceManager.GetUIController<WGSectorMapUIController>().OpenWindow());
         _timeLabel = a.Type("",923,0,125,64,White,13,"Mono",Center);
         a.Key(1058,14,38,36, Close,L("close"),"#3a3748");
         a.Glyph("xmark",1058,14,38,36,White,13);
@@ -228,7 +259,8 @@ public sealed partial class WGWatchWindow : BaseWindow
         d.Type(L("pan"),24,660,95,24,Ink,9,"Barlow",Center);
         d.Type(L("pick"),623,660,105,24,Ink,9,"Barlow",Center);
         d.Put(new WGWatchHandle(v=>_plot.Drag(v,false),()=>_plot.Centre()) { MouseFilter=MouseFilterMode.Stop },28,581,84,80);
-        d.Put(new WGWatchHandle(v=>_plot.Drag(v,true),Pick) { MouseFilter=MouseFilterMode.Stop },634,581,84,80);
+        d.Put(new WGWatchHandle(v=>_plot.Drag(v,true),LogFix) { MouseFilter=MouseFilterMode.Stop },634,581,84,80);
+        _lamps.Clear();
         void K(int n,string name,Action press,bool? lit=null)
         {
             var x=136+94*(n%5);
@@ -237,6 +269,8 @@ public sealed partial class WGWatchWindow : BaseWindow
             d.Key(x,y,93,42,()=>{press(); Keys(); RefreshWing();},L(name+"-tip"),null,n==9?2:lit==true?1:0);
             if (lit != null)
                 d.Glyph("circle",x+8,y,14,42,lit==true?Jade:"#585961",5);
+            if (lit == true)
+                _lamps.Add(name);
             d.Type(L(name),x+(lit==null?0:6),y,91,41,hue,10,"Barlow",Center);
         }
         K(0,"minus",()=>_plot.Zoom(.75f));
@@ -248,8 +282,8 @@ public sealed partial class WGWatchWindow : BaseWindow
             K(4,"names-key",()=>_plot.Names=!_plot.Names,_plot.Names);
             K(5,"fit",()=>_plot.Centre());
             K(6,"focus",()=>FocusPoint());
-            K(7,"plot-fix",Pick);
-            K(8,"undo",()=>{ if (_plot.Legs.Count>0) _plot.Legs.RemoveAt(_plot.Legs.Count-1); });
+            K(7,"plot-fix",LogFix);
+            K(8,"undo",UndoLeg);
             K(9,"leg",AddLeg);
         }
         else if (Scanner is { } radar)
@@ -261,7 +295,7 @@ public sealed partial class WGWatchWindow : BaseWindow
             K(6,"rings",()=>_plot.Rings=!_plot.Rings,_plot.Rings);
             K(7,"ebl",()=>_plot.BearingLine=!_plot.BearingLine,_plot.BearingLine);
             K(8,"vrm",()=>_plot.VariableRing=!_plot.VariableRing,_plot.VariableRing);
-            K(9,"plot-fix",Pick);
+            K(9,"plot-fix",LogFix);
         }
     }
 
@@ -269,20 +303,34 @@ public sealed partial class WGWatchWindow : BaseWindow
 
     private void AddLeg()
     {
-        if (_plot.Legs.Count < 16 && (_plot.Legs.Count == 0 || _plot.Cursor != _plot.Legs[^1]))
+        if (_plot.Legs.Count > 0 && _plot.Cursor == _plot.Legs[^1])
+            Toast(L("leg-repeat"));
+        else if (_plot.Legs.Count >= WGWatchPlot.MaxLegs)
+            Toast(Loc.GetString("wg-watch-route-full",("max",WGWatchPlot.MaxLegs)));
+        else
+        {
             _plot.Legs.Add(_plot.Cursor);
-        RefreshWing();
+            RefreshWing();
+        }
     }
 
-    private void Pick()
+    /// <summary>Takes the last leg off the route. A fix has a delete key of its own in the list.</summary>
+    private void UndoLeg()
     {
-        if (_plot.Marks.Count >= 32)
-            _plot.Marks.RemoveAt(0);
-        _plot.Marks.Add(_plot.Cursor);
-        var position = WGWatchPlot.PositionText(_plot.Cursor);
+        if (_plot.Legs.Count == 0)
+            Toast(L("no-legs"));
+        else
+            _plot.Legs.RemoveAt(_plot.Legs.Count-1);
+    }
+
+    /// <summary>Marks the cursor on this chart. An officer's fix is also signed into the watch log.</summary>
+    private void LogFix()
+    {
+        var fix = _plot.AddFix();
+        var position = L("origin")+"  "+WGWatchPlot.PositionText(fix.Position);
         if (_state.CanEdit)
-            _access?.Write(L("origin")+"  "+position,true);
-        Toast(L(_state.CanEdit?"fix":"local-fix")+"   "+position);
+            _access?.Write(position,true);
+        Toast((_state.CanEdit ? fix.Name : Loc.GetString("wg-watch-local-fix",("n",fix.Number)))+"\n"+position);
     }
 
 #if DEBUG
@@ -290,10 +338,10 @@ public sealed partial class WGWatchWindow : BaseWindow
     {
         Select(true);
         _plot.Pick(new Vector2(195,350));
-        _plot.Marks.Add(_plot.Cursor);
+        _plot.AddFix();
         AddLeg();
         _plot.Pick(new Vector2(514,114));
-        _plot.Marks.Add(_plot.Cursor);
+        _plot.AddFix();
         _plot.Fan=true;
         Keys();
         RefreshWing();

@@ -1,20 +1,22 @@
 # Lantern Post instruments
 
-Use the watch console for the navigation radar. **Chart table** opens a second instrument in the same case. A freestanding two-tile chart table has no scanner. Its placement point is the southwest corner in the default orientation. Both desks offer **Sector** for the standard public map. Neither can fly a ship.
+Use the watch console for the navigation radar. **Chart Table** opens a second instrument in the same case. A freestanding two-tile chart table has no scanner. Its placement point is the southwest corner in the default orientation. Both desks offer **Sector**, which opens the standard public map or brings it to the front. Neither can fly a ship.
 
-The radar face is an optional drawing layer within ShuttleNavControl. Normal detection, obfuscation, range limits, waypoints and blips still come from the game. **Tools** reveals the scanner's extra buttons and coordinate display. The sweep is cosmetic. The stick and ball drag to pan and pick. Tap the stick to centre or tap the ball to mark a fix. Ring spacing uses the radar transform. The reference design's 12 km readout is an example.
+The radar face is an optional drawing layer within ShuttleNavControl. Normal detection, obfuscation, range limits, waypoints and blips still come from the game. **TOOLS** reveals the scanner's extra buttons and coordinate display. The sweep is cosmetic. The stick and ball drag to pan and pick. Tap the stick to centre or tap the ball to mark a fix. Ring spacing uses the radar transform. The reference design's 12 km readout is an example.
 
-The blue chart shows public landmarks and the position of the instrument. A click selects a point. **Add leg** and **Undo** edit up to 16 local legs. **Log fix** keeps the last 32 marks in that window. For a duty holder or Envoy it also sends a signed sector bearing and distance to the journal. The plot is a local planning aid. Closing the instrument clears that route.
+The blue chart shows public landmarks and the position of the instrument. A click selects a point. **ADD LEG** and **UNDO** edit a local route of up to 16 legs, and nothing else. The plot is a local planning aid: closing the instrument clears the route and the fixes.
 
-**Logbook** opens the station journal with signed watch notes and a text export. Four entries fit on each page. Hover an entry to read its full text. The portable book uses its own paper contents, with the same binding. **Paper and stamps** opens the original editor. The alternate action still controls the portable lantern. The spare PDA has no ID.
+**LOG FIX** marks the selected point on the chart, up to the last 32, and lists it under **RECORDED FIXES**. For a duty holder or Envoy it also sends a signed sector bearing and distance to the journal. The same point is never marked twice. Click a row to select its point again. The bin at the end of a row deletes that fix and **Clear All** deletes every one; both ask for a second press. Deleting never touches the route or the journal, where a signed entry stays on record. A fix keeps its number when others are deleted.
+
+**Logbook** opens the station journal with signed watch notes and a text export. Four entries fit on each page. Hover an entry to read its full text. The portable book uses its own paper contents, with the same binding. **Paper and Stamps** opens the original editor. The alternate action still controls the portable lantern. The spare PDA has no ID.
 
 ## Lantern Register
 
-On Lantern Post, open either instrument and select **Register**, or use its **Lantern Register** alternate action. The instrument and private session are matched by the console's network identity. Any of the four home ASF jobs can approach the desk. The Envoy can work the register, take the watch, relieve its holder or offer the duty to another crew member with the register open. The candidate must accept within 45 seconds. With no available Envoy, a crew member can claim a vacant watch. Nobody needs permission to depart.
+On Lantern Post, open either instrument and select **Register**, or use its **Lantern Register** alternate action. The instrument and private session are matched by the console's network identity. Every ASF job can approach the desk. The Envoy can work the register, take the watch, relieve its holder or offer the duty to another crew member with the register open. The candidate must accept within 45 seconds: the desk tells them, and **Change of Watch** at the bottom of it leads to the answer. With no available Envoy, a crew member can claim a vacant watch. Nobody needs permission to depart.
 
-The register belongs to the station for the round. Both the Envoy and the current holder see the entries. Everyone else sees a duty page. Every action checks body, mind, player session, job, company, station, reach, fitness, console anchoring and power. Losing contact disables writes and gives the holder 30 seconds to return before the watch falls vacant. Changing officers, moving the console, loss of power and docking do not account for people.
+The register belongs to the station for the round. Both the Envoy and the current holder see the entries. Everyone else sees a duty page. Every action checks body, mind, player session, job, company, station, reach, fitness, console anchoring and power. Losing contact disables writes and gives the holder 30 seconds to return before the watch falls vacant. A desk that stayed open joins the register again by itself once its officer is back. Changing officers, moving the console, loss of power and docking do not account for people.
 
-**New passage** takes a ship name and comma-separated callsigns. A blank list prepares a pickup. This is a handwritten account, so officers must use distinct callsigns for namesakes. Search and pagination run on the server. A proposed lift leaves the traveller on the first list until the officer records confirmation from the receiving ship. Missing travellers need a sighting before another transfer. Each verified return is a separate **Home** action. A docked passage remains available until the officer closes it with no outstanding people or lifts.
+**New Passage** takes a ship name and comma-separated callsigns. A blank list prepares a pickup. This is a handwritten account, so officers must use distinct callsigns for namesakes. Search and pagination run on the server. A proposed lift leaves the traveller on the first list until the officer records confirmation from the receiving ship. Missing travellers need a sighting before another transfer. Each verified return is a separate **Home** action. A docked passage remains available until the officer closes it with no outstanding people or lifts.
 
 The log retains up to 200 entries in memory. Entries carry their original author and station time across a handover. The most recent four are also visible under **Reports**. Traveller rows keep the previous vessel and last action. A shared revision covers the whole register so a competing edit cannot move someone twice. Reports are manual. There is no crew locator, PDA reporting, scheduled reminder or automatic roll call.
 
@@ -57,6 +59,7 @@ The faces were rendered from the supplied Lantern-Watch.html study. The case, bl
 - [`Content.Client/_WG/AsfWatch/WGWatchBookView.cs`](../../../Content.Client/_WG/AsfWatch/WGWatchBookView.cs)
 - [`Content.Client/_WG/AsfWatch/WGWatchCapture.cs`](../../../Content.Client/_WG/AsfWatch/WGWatchCapture.cs)
 - [`Content.Client/_WG/AsfWatch/WGWatchEui.cs`](../../../Content.Client/_WG/AsfWatch/WGWatchEui.cs)
+- [`Content.Client/_WG/AsfWatch/WGWatchFixList.cs`](../../../Content.Client/_WG/AsfWatch/WGWatchFixList.cs)
 - [`Content.Client/_WG/AsfWatch/WGWatchPaperBoundUserInterface.cs`](../../../Content.Client/_WG/AsfWatch/WGWatchPaperBoundUserInterface.cs)
 - [`Content.Client/_WG/AsfWatch/WGWatchPlot.cs`](../../../Content.Client/_WG/AsfWatch/WGWatchPlot.cs)
 - [`Content.Client/_WG/AsfWatch/WGWatchSurface.cs`](../../../Content.Client/_WG/AsfWatch/WGWatchSurface.cs)
@@ -65,7 +68,10 @@ The faces were rendered from the supplied Lantern-Watch.html study. The case, bl
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/AsfWatch/AsfWatchDeskTest.cs`](../../../Content.IntegrationTests/Tests/_WG/AsfWatch/AsfWatchDeskTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/AsfWatch/AsfWatchEquipmentTest.cs`](../../../Content.IntegrationTests/Tests/_WG/AsfWatch/AsfWatchEquipmentTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/AsfWatch/AsfWatchKeysTest.cs`](../../../Content.IntegrationTests/Tests/_WG/AsfWatch/AsfWatchKeysTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/AsfWatch/AsfWatchOfficerTest.cs`](../../../Content.IntegrationTests/Tests/_WG/AsfWatch/AsfWatchOfficerTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/AsfWatch/AsfWatchRegisterTest.cs`](../../../Content.IntegrationTests/Tests/_WG/AsfWatch/AsfWatchRegisterTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/AsfWatch/AsfWatchWindowTest.cs`](../../../Content.IntegrationTests/Tests/_WG/AsfWatch/AsfWatchWindowTest.cs)
 

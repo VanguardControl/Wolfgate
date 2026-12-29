@@ -7,6 +7,7 @@ public partial class ShuttleNavControl
 {
     internal Action<DrawingHandleScreen>? WatchFace;
     private bool _watchTools;
+    internal float WatchRange => ActualRadarRange;
 
     internal void WatchZoom(float amount) =>
         ActualRadarRange = Math.Clamp(ActualRadarRange * amount, WorldMinRange, WorldMaxRange);

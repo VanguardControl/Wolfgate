@@ -10,9 +10,16 @@ using static Content.Client._WG.AsfWatch.WGWatchSurface;
 
 namespace Content.Client._WG.AsfWatch;
 
+/// <summary>A mark on one window's chart. It keeps its number, so deleting a fix never renames the others.</summary>
+internal readonly record struct WGWatchFix(int Number, Vector2 Position)
+{
+    internal string Name => Loc.GetString("wg-watch-fix", ("n", Number));
+}
+
 /// <summary>North-up radar graticule and public sector plot. The radar itself still draws every contact.</summary>
 internal sealed class WGWatchPlot : Control
 {
+    internal const int MaxLegs = 16, MaxFixes = 32;
     private readonly WGSectorMapControl _publicMap = new();
     private readonly List<WGSectorLandmarkView> _landmarks = new();
     private readonly Font _font = Face("Mono", 9);
@@ -31,11 +38,14 @@ internal sealed class WGWatchPlot : Control
     internal bool Chart, Grid = true, Names = true, Fan, Rings = true, Sweep = true, BearingLine, VariableRing;
     internal Vector2 Cursor, Home;
     internal readonly List<Vector2> Legs = new();
-    internal readonly List<Vector2> Marks = new();
+    internal readonly List<WGWatchFix> Fixes = new();
     internal Action? Changed;
     internal bool Tools;
-    private float Scale => Chart ? Mid.X / _range : 246f / (Radar?.WorldRange ?? 256f);
-    private Vector2 Origin => Chart ? _centre : Home + (Radar?.Offset ?? Vector2.Zero);
+    /// <summary>Metres from the middle of the screen to its edge.</summary>
+    internal float Range => Chart ? _range : Radar?.WorldRange ?? 256f;
+    /// <summary>The position in the middle of the screen.</summary>
+    internal Vector2 Origin => Chart ? _centre : Home + (Radar?.Offset ?? Vector2.Zero);
+    private float Scale => (Chart ? Mid.X : 246f) / Range;
 
     public WGWatchPlot()
     {
@@ -85,6 +95,19 @@ internal sealed class WGWatchPlot : Control
         Changed?.Invoke();
     }
 
+    /// <summary>Marks the cursor, or finds the fix that is already there. A full chart loses its oldest fix.</summary>
+    internal WGWatchFix AddFix()
+    {
+        foreach (var known in Fixes)
+            if (known.Position == Cursor)
+                return known;
+        if (Fixes.Count >= MaxFixes)
+            Fixes.RemoveAt(0);
+        var fix = new WGWatchFix(Fixes.Count == 0 ? 1 : Fixes[^1].Number + 1, Cursor);
+        Fixes.Add(fix);
+        return fix;
+    }
+
     internal static string PositionText(Vector2 position)
     {
         var brg = (int)MathF.Round(MathF.Atan2(position.X, position.Y) * 180 / MathF.PI + 360) % 360;
@@ -104,7 +127,7 @@ internal sealed class WGWatchPlot : Control
         {
             _map = transform.MapID;
             Legs.Clear();
-            Marks.Clear();
+            Fixes.Clear();
             Cursor = Home = em.System<SharedTransformSystem>().GetWorldPosition(desk);
             Centre();
         }
@@ -284,12 +307,12 @@ internal sealed class WGWatchPlot : Control
                 Text(h,(i+1).ToString("00"),end.X+9,end.Y+15,gold);
             start = end;
         }
-        for (var i=0; i<Marks.Count;i++)
+        foreach (var fix in Fixes)
         {
-            var mark = Pixel(Marks[i]);
+            var mark = Pixel(fix.Position);
             Cross(h,mark,gold);
             if (Names && Inside(mark))
-                Text(h,L("fix")+" "+(i+1),mark.X-17,mark.Y-18,gold);
+                Text(h,fix.Name,mark.X-17,mark.Y-18,gold);
         }
         Text(h,L("overview"),18,27,blue);
         Text(h,L("reports"),18,46,blue);

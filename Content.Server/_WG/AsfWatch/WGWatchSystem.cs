@@ -140,11 +140,31 @@ public sealed partial class WGWatchSystem : EntitySystem
     {
         if (!Access(desk, body, home, out _))
             return;
-        Enum key = _ui.HasUi(desk, RadarConsoleUiKey.Key) ? RadarConsoleUiKey.Key : WGAsfWatchChartUiKey.Key;
+        var key = Screen(desk);
         if (_ui.IsUiOpen(desk, key, body))
             Connect(desk, body, home);
         else
             _ui.OpenUi(desk, key, body);
+    }
+
+    private Enum Screen(EntityUid desk) =>
+        _ui.HasUi(desk, RadarConsoleUiKey.Key) ? RadarConsoleUiKey.Key : WGAsfWatchChartUiKey.Key;
+
+    /// <summary>
+    /// A lost connection or a moment's stun closes the register, and the desk under it stays open. It joins the desk
+    /// again once its officer is back, so nobody has to close the desk first.
+    /// </summary>
+    private void Rejoin()
+    {
+        var desks = EntityQueryEnumerator<WGWatchTerminalComponent>();
+        while (desks.MoveNext(out var desk, out _))
+        {
+            if (_stations.GetOwningStation(desk) is not { } home)
+                continue;
+            foreach (var body in _ui.GetActors(desk, Screen(desk)).ToArray())
+                if (_open.All(panel => panel.Player.AttachedEntity != body))
+                    Connect(desk, body, home);
+        }
     }
 
     private void Connect(EntityUid desk, EntityUid body, EntityUid home)
@@ -166,7 +186,7 @@ public sealed partial class WGWatchSystem : EntitySystem
         Refresh(panel.Home);
     }
 
-    private void Refresh(EntityUid home)
+    internal void Refresh(EntityUid home)
     {
         foreach (var p in _open)
             if (p.Home == home)
@@ -269,6 +289,7 @@ public sealed partial class WGWatchSystem : EntitySystem
         foreach (var panel in _open.ToArray())
             if (!panel.Valid(out _))
                 panel.Close();
+        Rejoin();
         var query = EntityQueryEnumerator<WGWatchStationComponent>();
         while (query.MoveNext(out var uid, out var station))
             CheckDuty(uid, station);

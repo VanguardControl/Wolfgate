@@ -154,7 +154,10 @@ internal sealed class WGWatchBookView
             void Sign()
             {
                 if (string.IsNullOrWhiteSpace(_draft))
+                {
+                    Pen();
                     return;
+                }
                 _sent=_draft.Trim();
                 field.ReleaseKeyboardFocus();
                 add(_sent);
@@ -173,7 +176,8 @@ internal sealed class WGWatchBookView
     {
         try
         {
-            var file=await IoCManager.Resolve<IFileDialogManager>().SaveFile(new FileDialogFilters(new FileDialogFilters.Group("txt")));
+            var file=await IoCManager.Resolve<IFileDialogManager>().SaveFile(new FileDialogFilters(new FileDialogFilters.Group("txt")),
+                appendExtension: true);
             if (file==null)
                 return;
             await using var writer=new StreamWriter(file.Value.fileStream,Encoding.UTF8);

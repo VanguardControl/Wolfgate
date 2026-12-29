@@ -1,4 +1,5 @@
 using Content.Shared._WG.AsfWatch;
+using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using static Content.Client._WG.AsfWatch.WGWatchSurface;
 using static Robust.Client.UserInterface.Controls.Label.AlignMode;
@@ -7,7 +8,25 @@ namespace Content.Client._WG.AsfWatch;
 
 public sealed partial class WGWatchWindow
 {
+    /// <summary>The message over the wing: its plate and its text. It goes by itself, without drawing the wing again.</summary>
+    private Control[] _notice = Array.Empty<Control>();
+    private LineEdit? _query;
+    private string _find = "";
+
     private void RefreshWing()
+    {
+        // Another officer's entry draws the wing again too, so a search being typed goes on where it was.
+        var typing = _query?.HasKeyboardFocus() == true;
+        var pen = _query?.CursorPosition ?? 0;
+        _query = null;
+        DrawWing();
+        if (!typing || _query is not { } query)
+            return;
+        query.GrabKeyboardFocus();
+        query.CursorPosition = pen;
+    }
+
+    private void DrawWing()
     {
         var p = _wing;
         p.RemoveAllChildren();
@@ -33,13 +52,14 @@ public sealed partial class WGWatchWindow
             Tab(1,"reports-tab","life-ring");
             Tab(2,"ship-tab","shield");
         }
-        if (IsChart && _tab == 0)
+        var plan = _fixes.Visible = IsChart && _tab == 0;
+        if (plan)
             Plan(p);
         else if (!s.CanEdit)
         {
             p.Glyph("anchor",24,174,290,62,Brass,27);
             p.Type(L("vow"),19,243,300,34,White,12,"PlexBold",Center);
-            p.Type(L("locked"),19,278,300,35,Grey,10,"Plex",Center);
+            p.Type(L(s.Invited?"invited":"locked"),19,278,300,35,s.Invited?Brass:Grey,10,"Plex",Center);
             if (_access != null)
                 p.Button(L("duty"),71,337,195,36,()=>Edit(true),Lilac,Dark);
         }
@@ -49,13 +69,18 @@ public sealed partial class WGWatchWindow
             Passage(p);
         else
             Register(p);
-        var message=s.Notice!=""?s.Notice:_toast;
-        if (message.Length!=0)
+        _notice = Array.Empty<Control>();
+        if (_toast.Length!=0)
         {
-            p.Fill(17,539,304,53,"#302d40");
-            p.Type(message,23,542,293,46,Brass,10,"PlexBold",Center).ToolTip = message;
+            // On the plan it lies above LOG FIX, so the key that wrote it can still be read.
+            var y = plan ? 495 : 539;
+            _notice = new Control[]
+            {
+                p.Put(new WGWatchPlate { Tint = C("#302d40") },17,y,304,53),
+                p.Type(_toast,23,y+3,293,46,Brass,10,"PlexBold",Center),
+            };
         }
-        p.Key(6,631,232,45,()=>Edit(true),L("duty"));
+        p.Key(6,631,232,45,()=>Edit(true),L("duty"),s.Invited?"#493c34":null);
         p.Glyph("right-left",12,631,28,45,Brass);
         p.Type(L(s.OnWatch && !s.Envoy?"provisional":"on-duty"),46,632,163,18,Brass,8,"Mono");
         p.Type(s.Holder==""?L("vacant"):s.Holder,46,648,164,24,White,11,"PlexBold");
@@ -82,7 +107,8 @@ public sealed partial class WGWatchWindow
         Total(0,s.PassageCount,"passage-count",White);
         Total(1,s.Outstanding,"away",White);
         Total(2,s.Missing,"missing-count",s.Missing>0?Brass:Grey);
-        var query = new LineEdit { Text = s.Query, PlaceHolder = L("find"), IsValid = str=>str.Length<=32 };
+        var query = _query = new LineEdit { Text = _find, PlaceHolder = L("find"), IsValid = str=>str.Length<=32 };
+        query.OnTextChanged += ev => _find = ev.Text;
         query.OnTextEntered += _ => _access?.Search(query.Text);
         p.Put(query,23,234,251,34);
         p.Key(277,234,36,34,()=>_access?.Search(query.Text),L("search"),"#3b374e");
@@ -175,21 +201,10 @@ public sealed partial class WGWatchWindow
         p.Type(WGWatchPlot.PositionText(_plot.Cursor),34,187,265,36,White,14,"Mono");
         p.Button(L("leg"),34,231,127,33,AddLeg,Lilac,Dark);
         p.Button(L("focus"),170,231,132,33,FocusPoint);
-        p.Type(L("fixes"),24,289,290,23,Lilac,9,"Mono");
-        void Mark(string label, System.Numerics.Vector2 at,int y)
-        {
-            var active=at==_plot.Cursor;
-            p.Key(24,y,289,32,()=>{_plot.Cursor=at; RefreshWing();},label,active?"#493c34":"#242531");
-            p.Type(label,34,y,121,32,active?Brass:White,10,"PlexBold");
-            p.Type(WGWatchPlot.PositionText(at),141,y,162,32,Grey,9,"Mono",Right);
-        }
-        Mark(L("lantern"),_plot.Home,318);
-        var first=Math.Max(0,_plot.Marks.Count-3);
-        for(var i=first;i<_plot.Marks.Count;i++)
-            Mark(L("fix")+" "+(i+1),_plot.Marks[i],352+(i-first)*34);
+        _fixes.Refresh();
         p.Type(L("route"),24,459,195,38,White,15,"PlexBold");
-        p.Type(_plot.Legs.Count+" / 16",219,459,89,38,Lilac,10,"Mono",Right);
+        p.Type(_plot.Legs.Count+" / "+WGWatchPlot.MaxLegs,219,459,89,38,Lilac,10,"Mono",Right);
         WGWatchBookView.Lines(p,L("local-route"),24,502,280,2,Grey);
-        p.Button(L("plot-fix"),24,551,289,33,Pick);
+        p.Button(L("plot-fix"),24,551,289,33,LogFix);
     }
 }
