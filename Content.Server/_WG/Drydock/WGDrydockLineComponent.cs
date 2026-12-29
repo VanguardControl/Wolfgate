@@ -8,6 +8,9 @@ public sealed partial class WGDrydockLineComponent : Component
 {
     /// <summary>Who waits, first in line first.</summary>
     public List<WGDrydockWaiter> Waiting = new();
+
+    /// <summary>Players who let a berth they had booked go unused, and when they may wait in line again.</summary>
+    public Dictionary<NetUserId, TimeSpan> Barred = new();
 }
 
 /// <summary>A ship in line for a berth, with the work it is booked for once one is free.</summary>
@@ -34,6 +37,9 @@ public sealed class WGDrydockWaiter
     /// <summary>Refit tier ordered; 0 is the next one.</summary>
     public int Tier;
 
-    /// <summary>Time the place in line lapses.</summary>
+    /// <summary>Time the place in line lapses. Ordering again doesn't put it off.</summary>
     public TimeSpan Until;
+
+    /// <summary>When the player went away, or null while they are here.</summary>
+    public TimeSpan? AwaySince;
 }

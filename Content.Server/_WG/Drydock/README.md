@@ -76,19 +76,28 @@ that isn't a machine, such as a pipe, still blocks it.
 
 At a yard whose operator has `waitingLine` (Anvilhold's dockmaster; not the Lupercal's desk, a mobile drydock or the chop
 shop), an order placed while every fitting berth is taken puts the ship in line (`WGDrydockLineComponent`,
-`WGDrydockSystem.IdleBerths.cs`). It is checked like a booking and booked as soon as a berth is free. The booking window
-shows the place in line, which lapses after `wg.drydock.line_seconds` (15 min).
+`WGDrydockSystem.Line.cs`). It is checked like a booking and booked as soon as a berth is free for it. A free berth is kept
+for whoever waited longest and fits it, also from somebody who books at that moment. A place lapses after
+`wg.drydock.line_seconds` (15 min), which ordering again doesn't put off, and survives its player leaving the game for
+`line_away_seconds` (2 min). A player has one place, for a ship within `line_range` (2,000 m), and can't get in line for
+`line_bar_seconds` (10 min) after a booking of theirs lapsed or they cancelled one that came from the line.
 
 While ships wait, a berthed ship that has had no work for `wg.drydock.idle_seconds` (3 min; 0 turns this off) is asked to
-give way, one for each ship in line, the longest idle first. Everybody aboard and the owner, wherever they are, are warned
-in chat and at the cursor, `wg.drydock.idle_warning_seconds` (60 s) ahead and again 15 s ahead. Starting or booking work
-keeps the berth, and so does the line emptying. Then the yard undocks the ship and 5 s later sets it down at rest in clear
-space beside the approach lane, as an FTL arrival is placed, so nothing is touched on the way. If its owner is on the yard
-and nobody awake is aboard, it waits another `wg.drydock.idle_ashore_seconds` (2 min; below 0 it is never moved then).
+give way, one for each ship in line, the longest idle first (`WGDrydockSystem.IdleBerths.cs`, `WGDrydockIdleShipComponent`).
+It is `idle_ashore_seconds` (5 min) while its owner or one of its crew is on the yard, in the game or not, and at most
+`idle_booked_seconds` (30 s) in a berth that is booked for another ship, whose booking doesn't lapse meanwhile. Everybody
+aboard, the owner wherever they are and the crew on the yard are warned in chat and at the cursor, `idle_warning_seconds`
+(60 s) ahead and again 15 s ahead. Then the yard undocks the ship and 5 s later sets it down at rest in clear space beside
+the approach lane, as an FTL arrival is placed, so nothing is touched on the way, and says where.
 
-A ship is left alone if it has no working linear thrust or no helm, if another ship, a tether or a judge's clamp holds it,
-if its docking umbilical is out, if an NPC crew flies it, if anybody aboard is critical, if somebody floats within 8 tiles
-of the hull, or if there is no clear space.
+Only a job starts the idle time over. Hopping out for less than a minute doesn't, and booking the berth the ship is in keeps
+it there for `booking_shield_seconds` (60 s) in all. Ordering again keeps a booking's own end time.
+
+A ship isn't moved while it has no linear thruster or helm fitted (switched off counts as fitted), is under way, was shot at
+within `shot_seconds` (2 min), is held by another ship, a tether or a judge's clamp, has its docking umbilical out, is flown
+by an NPC crew, has anybody critical aboard or somebody floating within 8 tiles of the hull, or has no clear space to go to.
+The next idle ship is asked instead. For a ship already warned the countdown stands still, for `idle_pause_seconds` (60 s) in
+all; after that it runs on, and the ship is moved as soon as it can be.
 
 ## Pricing
 
@@ -173,12 +182,14 @@ full. Refit costs sit outside the repair cap. The ship repair tool rebuilds mach
 The key under the refit lines opens a window (`WGDrydockFitAllWindow`) with every line picked at its highest tier. Picks go
 to the server as one order (`WGRefitBundle`, `wg-all:<price>:<line>#<tier>;...`), which travels as a refit id like a side
 order, and the server answers with the price of each line, the total and the time (`WGDrydockSystem.FitAll.cs`). The order
-carries the price it was confirmed at and is refused if it would cost more by the time it starts. Modules aren't part of it.
+carries the price it was confirmed at and is refused if it would cost more by the time it starts. Repair and refit orders
+also name the ship the window showed, and are refused for another one. A customer is quoted twice a second at most. Modules aren't part of it.
 
 It costs exactly what the lines cost one after another, in credits or materials. Each machine or wall is one work item with
 its refits as `Steps`, so a solid wall goes straight to durasteel when all three plating lines are picked, and pays each
 step. The job takes at most `maxFitAllDuration` (5 min) at full power: cranes that fall behind do several neighbouring units
-at one stop. Cut short, it refunds the units it didn't reach, and the ship owns the lines it finished.
+at one stop. Cut short, it refunds the units it didn't reach, and the ship owns the lines it finished. Refunds of any drydock job give
+back what was paid for the undone work, a dear yard's service price included; a repair's fee stays paid.
 
 Rollback: nothing new is saved. Refits and bank balances are recorded as they are for single refits.
 
@@ -389,7 +400,7 @@ keeps each ship's quote for 10 s while its damage stays the same. With no Anvilh
 - [`Content.Server/_WG/Drydock/WGDrydockBookingComponent.cs`](WGDrydockBookingComponent.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockChopShopComponent.cs`](WGDrydockChopShopComponent.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockCraneUpgradesComponent.cs`](WGDrydockCraneUpgradesComponent.cs)
-- [`Content.Server/_WG/Drydock/WGDrydockIdleBerthComponent.cs`](WGDrydockIdleBerthComponent.cs)
+- [`Content.Server/_WG/Drydock/WGDrydockIdleShipComponent.cs`](WGDrydockIdleShipComponent.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockJobComponent.cs`](WGDrydockJobComponent.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockLineComponent.cs`](WGDrydockLineComponent.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockRepairVoucherComponent.cs`](WGDrydockRepairVoucherComponent.cs)
@@ -406,6 +417,7 @@ keeps each ship's quote for 10 s while its damage stays the same. With no Anvilh
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.FitAll.cs`](WGDrydockSystem.FitAll.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.IdleBerths.cs`](WGDrydockSystem.IdleBerths.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Job.cs`](WGDrydockSystem.Job.cs)
+- [`Content.Server/_WG/Drydock/WGDrydockSystem.Line.cs`](WGDrydockSystem.Line.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Linking.cs`](WGDrydockSystem.Linking.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Loose.cs`](WGDrydockSystem.Loose.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Materials.cs`](WGDrydockSystem.Materials.cs)

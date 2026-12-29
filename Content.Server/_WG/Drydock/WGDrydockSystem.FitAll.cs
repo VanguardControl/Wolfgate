@@ -20,6 +20,12 @@ public sealed partial class WGDrydockSystem
     /// <summary>Seconds the quoted time allows for the cranes swinging out, and for each trip between units.</summary>
     private const float QuotedDeploy = 20f, QuotedTrip = 3f;
 
+    /// <summary>Time between two quotes for one customer.</summary>
+    private static readonly TimeSpan QuoteInterval = TimeSpan.FromSeconds(0.5);
+
+    /// <summary>Each customer's latest unanswered request for a quote, and when the next answer is due.</summary>
+    private readonly Dictionary<EntityUid, (TimeSpan Due, Action? Answer)> _quoteRequests = new();
+
     private readonly List<(int Index, float Distance)> _along = new();
 
     private void InitializeFitAll()
@@ -27,26 +33,72 @@ public sealed partial class WGDrydockSystem
         SubscribeLocalEvent<WGDrydockConsoleComponent, WGDrydockFitAllQuoteRequestMessage>(OnFitAllQuote);
         SubscribeLocalEvent<WGDrydockOperatorComponent, WGDrydockFitAllQuoteRequestMessage>(OnOperatorFitAllQuote);
         SubscribeLocalEvent<WGDrydockTerminalComponent, WGDrydockFitAllQuoteRequestMessage>((uid, _, args) =>
-            Forward(uid, args, (console, comp) => SendFitAllQuote(uid, console, comp, GetBerthedShip(console, comp), args, booked: false)));
+            Forward(uid, args, (console, comp) => RequestFitAllQuote(args.Actor, () => QuoteAtBerth(uid, console, comp, args))));
     }
 
     private void OnFitAllQuote(EntityUid uid, WGDrydockConsoleComponent comp, WGDrydockFitAllQuoteRequestMessage args)
     {
         if (!WalkInLocked(uid, comp, args.Actor))
-            SendFitAllQuote(uid, uid, comp, GetBerthedShip(uid, comp), args, booked: false);
+            RequestFitAllQuote(args.Actor, () => QuoteAtBerth(uid, uid, comp, args));
+    }
+
+    private void QuoteAtBerth(EntityUid window, EntityUid console, WGDrydockConsoleComponent comp, WGDrydockFitAllQuoteRequestMessage args)
+    {
+        if (!TerminatingOrDeleted(window) && !TerminatingOrDeleted(console))
+            SendFitAllQuote(window, console, comp, GetBerthedShip(console, comp), args, booked: false);
+    }
+
+    /// <summary>
+    /// Answers a customer's request for a quote at once, or after a moment if they had one just now. Only their latest
+    /// request is answered, since a quote surveys the whole ship.
+    /// </summary>
+    internal void RequestFitAllQuote(EntityUid actor, Action answer)
+    {
+        _quoteRequests[actor] = (_quoteRequests.GetValueOrDefault(actor).Due, answer);
+    }
+
+    private void UpdateFitAllQuotes(TimeSpan curTime)
+    {
+        if (_quoteRequests.Count == 0)
+            return;
+
+        foreach (var (actor, (due, answer)) in _quoteRequests.ToArray())
+        {
+            if (curTime < due)
+                continue;
+
+            if (answer == null || TerminatingOrDeleted(actor))
+            {
+                _quoteRequests.Remove(actor);
+                continue;
+            }
+
+            _quoteRequests[actor] = (curTime + QuoteInterval, null);
+            answer();
+        }
     }
 
     private void OnOperatorFitAllQuote(EntityUid uid, WGDrydockOperatorComponent comp, WGDrydockFitAllQuoteRequestMessage args)
     {
-        var (ship, helm) = ResolveCaller(comp, args.Actor);
-        if (Evaluate(ship, GetBerths(uid)).Pricing is { } slot)
-            SendFitAllQuote(helm ?? uid, slot.Console, slot.Comp, ship, args, booked: true);
+        RequestFitAllQuote(args.Actor, () =>
+        {
+            if (TerminatingOrDeleted(uid))
+                return;
+
+            var (ship, helm) = ResolveCaller(comp, args.Actor);
+            if (Evaluate(ship, GetBerths(uid)).Pricing is { } slot)
+                SendFitAllQuote(helm ?? uid, slot.Console, slot.Comp, ship, args, booked: true);
+        });
     }
 
     /// <summary>Answers a request for a price in the window it came from.</summary>
     private void SendFitAllQuote(EntityUid window, EntityUid console, WGDrydockConsoleComponent comp, EntityUid? ship,
         WGDrydockFitAllQuoteRequestMessage args, bool booked)
     {
+        // An answer about another ship than the window shows would be confirmed for the wrong one.
+        if (IsForAnother(args, ship))
+            return;
+
         var quote = QuoteFitAll(console, comp, ship, args.Actor, args.Order, booked);
         _ui.ServerSendUiMessage(window, args.UiKey, new WGDrydockFitAllQuoteMessage(quote, args.Berth), args.Actor);
     }

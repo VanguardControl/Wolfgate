@@ -4,10 +4,12 @@ using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Pair;
 using Content.Server._WG.Drydock;
+using Content.Server._WG.TradeGoods.Components;
 using Content.Server._WG.TradeGoods.Systems;
 using Content.Server.Power.Components;
 using Content.Shared._NF.Bank.Components;
 using Content.Shared._WG.Drydock;
+using Content.Shared.Materials;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
@@ -180,9 +182,10 @@ public sealed class FitEverythingTest
     }
 
     /// <summary>When the ship leaves or the power goes halfway through, fitted walls stay and are paid, and the rest is refunded.</summary>
-    [TestCase(false, TestName = "LeavingRefundsWhatIsNotFitted")]
-    [TestCase(true, TestName = "PowerLossRefundsWhatIsNotFitted")]
-    public async Task CutShort(bool powerLoss)
+    [TestCase(false, false, TestName = "LeavingRefundsWhatIsNotFitted")]
+    [TestCase(true, false, TestName = "PowerLossRefundsWhatIsNotFitted")]
+    [TestCase(false, true, TestName = "AYardShortOfPartsRefundsWhatItTook")]
+    public async Task CutShort(bool powerLoss, bool scarce)
     {
         const int walls = 12;
 
@@ -197,7 +200,10 @@ public sealed class FitEverythingTest
         var cranes = new List<EntityUid>();
         await server.WaitAssertion(() =>
         {
-            (_, console, _) = DrydockTest.LoadDrydock(pair, map.MapId);
+            (var station, console, _) = DrydockTest.LoadDrydock(pair, map.MapId);
+            if (scarce)
+                MakeScarce(pair, station);
+
             cranes = Cranes(pair, console);
             ship = DrydockTest.CreateShip(pair, map.MapId);
             DrydockTest.SetFloor(pair, ship, 6);
@@ -255,16 +261,282 @@ public sealed class FitEverythingTest
         await server.WaitAssertion(() =>
         {
             Assert.That(em.HasComponent<WGDrydockJobComponent>(console), Is.False, "The job should be cut short.");
-            var each = Plating.Sum(line => protos.Index<WGShipRefitPrototype>(line).Tiers[0].Price);
+            var usual = walls * Plating.Sum(line => protos.Index<WGShipRefitPrototype>(line).Tiers[0].Price);
+            Assert.That(price, Is.EqualTo(usual * (scarce ? 1.5 : 1.0)).Within(usual * 0.02));
             var fitted = Count(pair, ship, "WGWallDurasteel");
             Assert.Multiple(() =>
             {
                 Assert.That(fitted, Is.GreaterThan(0).And.LessThan(walls), "Some walls should be fitted and some not.");
                 Assert.That(Count(pair, ship, "WallSolid"), Is.EqualTo(walls - fitted), "No wall should be left half way.");
-                Assert.That(balance - em.GetComponent<BankAccountComponent>(payer).Balance, Is.EqualTo(price - (walls - fitted) * each),
+                Assert.That(balance - em.GetComponent<BankAccountComponent>(payer).Balance, Is.EqualTo(price * (double) fitted / walls).Within(1),
                     "Only the fitted walls should be paid.");
             });
         });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A repair cut short before anything was done costs its fee, at what the yard charges, and nothing else.</summary>
+    [TestCase(false, TestName = "AnUndoneRepairCostsItsFee")]
+    [TestCase(true, TestName = "AnUndoneRepairCostsItsFeeAtAYardShortOfParts")]
+    public async Task UndoneRepair(bool scarce)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var drydock = server.System<WGDrydockSystem>();
+
+        EntityUid station = default, console = default, payer = default, ship = default;
+        var balance = 0;
+        var fee = 0.0;
+        await server.WaitAssertion(() =>
+        {
+            (station, console, _) = DrydockTest.LoadDrydock(pair, map.MapId);
+            if (scarce)
+                MakeScarce(pair, station);
+            foreach (var crane in Cranes(pair, console))
+                em.RemoveComponent<PowerConsumerComponent>(crane);
+
+            ship = DrydockTest.CreateDamagedShip(pair, map.MapId);
+            payer = DrydockTest.CreatePayer(pair, map.MapId);
+        });
+        await server.WaitRunTicks(2);
+
+        await server.WaitAssertion(() =>
+        {
+            var comp = em.GetComponent<WGDrydockConsoleComponent>(console);
+            balance = em.GetComponent<BankAccountComponent>(payer).Balance;
+            fee = drydock.RepairFee(ship, comp) * server.System<WGTradeMarketSystem>().ServicePrice(station, "WGTradeServiceDrydock");
+            Assert.That(drydock.TryStartRepair(console, comp, ship, payer), Is.True);
+            server.System<SharedTransformSystem>().SetWorldPosition(ship, DrydockTest.OutsideBayPos);
+        });
+        await DrydockTest.RunUntil(pair, 60, 10, () => !em.HasComponent<WGDrydockJobComponent>(console));
+        await pair.RunTicksSync(5);
+
+        await server.WaitAssertion(() => Assert.That(balance - em.GetComponent<BankAccountComponent>(payer).Balance, Is.EqualTo(fee).Within(1.5)));
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>An order for everything booked with the dockmaster starts as one job at its price once the ship is in the berth.</summary>
+    [Test]
+    public async Task CanBeBookedWithTheDockmaster()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var drydock = server.System<WGDrydockSystem>();
+
+        EntityUid console = default, ship = default, payer = default;
+        var balance = 0;
+        var price = 0;
+        await server.WaitAssertion(() =>
+        {
+            (var station, console, _) = DrydockTest.LoadDrydock(pair, map.MapId);
+            foreach (var crane in Cranes(pair, console))
+                em.RemoveComponent<PowerConsumerComponent>(crane);
+
+            ship = DrydockTest.CreateShip(pair, map.MapId, DrydockTest.OutsideBayPos);
+            BuildMixedHull(pair, ship);
+            payer = DrydockTest.CreatePayer(pair, map.MapId);
+
+            var comp = em.GetComponent<WGDrydockConsoleComponent>(console);
+            var picks = Plating.Select(line => (line, 1)).ToList();
+            price = drydock.QuoteFitAll(console, comp, ship, payer, WGRefitBundle.Key(picks), booked: true).Price;
+            balance = em.GetComponent<BankAccountComponent>(payer).Balance;
+            var op = DrydockTest.FindOperator(pair, station);
+            drydock.Book(op, em.GetComponent<WGDrydockOperatorComponent>(op), ship, null, payer, WGRefitBundle.Key(picks, price));
+            Assert.That(em.HasComponent<WGDrydockBookingComponent>(console), Is.True, "The order should be booked.");
+            Assert.That(em.GetComponent<BankAccountComponent>(payer).Balance, Is.EqualTo(balance), "Nothing should be paid yet.");
+            server.System<SharedTransformSystem>().SetWorldPosition(ship, new Vector2(500.5f, -67f));
+        });
+        await DrydockTest.RunUntil(pair, 60, 10, () => em.HasComponent<WGDrydockJobComponent>(console));
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(em.TryGetComponent(console, out WGDrydockJobComponent? job) && job.FitAll, Is.True, "The booked job should start.");
+            Assert.That(price, Is.GreaterThan(0));
+            Assert.That(balance - em.GetComponent<BankAccountComponent>(payer).Balance, Is.EqualTo(price));
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A mobile drydock takes the materials for every step, and gives back those of walls it didn't get to.</summary>
+    [Test]
+    public async Task CanBePaidInMaterials()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var drydock = server.System<WGDrydockSystem>();
+        var materials = server.System<SharedMaterialStorageSystem>();
+        var protos = server.ResolveDependency<IPrototypeManager>();
+
+        (EntityUid Grid, EntityUid Crane, EntityUid Console) yard = default;
+        EntityUid ship = default, payer = default;
+        await server.WaitAssertion(() =>
+        {
+            yard = MobileDrydockTest.SpawnMobileYard(pair, map.MapId);
+            Assert.That(drydock.TryGetBerth(yard.Console, em.GetComponent<WGDrydockConsoleComponent>(yard.Console), out var berth));
+            ship = DrydockTest.CreateShip(pair, map.MapId);
+            DrydockTest.SetFloor(pair, ship, 5);
+            DrydockTest.SpawnAnchored(pair, ship, "WallSolid", new Vector2i(1, 1));
+            DrydockTest.PlaceOver(pair, ship, yard.Grid, berth.Area.Center);
+            payer = DrydockTest.CreatePayer(pair, map.MapId);
+        });
+        await server.WaitRunTicks(2);
+        await MobileDrydockTest.WaitForCranePower(pair, yard.Crane);
+
+        // One wall through all three lines.
+        var bill = new Dictionary<string, int>();
+        var before = new Dictionary<string, int>();
+        await server.WaitAssertion(() =>
+        {
+            foreach (var (material, amount) in Plating.SelectMany(line => protos.Index<WGShipRefitPrototype>(line).Tiers[0].Materials))
+                bill[material.Id] = bill.GetValueOrDefault(material.Id) + amount;
+            Assert.That(materials.TryChangeMaterialAmount((yard.Crane, em.GetComponent<MaterialStorageComponent>(yard.Crane)),
+                bill.ToDictionary(row => row.Key, row => row.Value * 2)), Is.True, "The crane should take its stock.");
+            foreach (var material in bill.Keys)
+                before[material] = materials.GetMaterialAmount(yard.Crane, material, localOnly: true);
+
+            var comp = em.GetComponent<WGDrydockConsoleComponent>(yard.Console);
+            var balance = em.GetComponent<BankAccountComponent>(payer).Balance;
+            var order = WGRefitBundle.Key(Plating.Select(line => (line, 1)).ToList());
+            Assert.That(drydock.QuoteFitAll(yard.Console, comp, ship, payer, order, booked: false).Materials, Is.EquivalentTo(bill));
+
+            Order(pair, yard.Console, payer, order);
+            Assert.That(em.TryGetComponent(yard.Console, out WGDrydockJobComponent? job) && job.PaidInMaterials, Is.True, "The job should start.");
+            Assert.That(em.GetComponent<BankAccountComponent>(payer).Balance, Is.EqualTo(balance), "Materials should pay for it.");
+            foreach (var (material, amount) in bill)
+                Assert.That(materials.GetMaterialAmount(yard.Crane, material, localOnly: true), Is.EqualTo(before[material] - amount), material);
+
+            server.System<SharedTransformSystem>().SetWorldPosition(ship, new Vector2(2000f, 2000f));
+        });
+        await DrydockTest.RunUntil(pair, 60, 10, () => !em.HasComponent<WGDrydockJobComponent>(yard.Console));
+
+        await server.WaitAssertion(() =>
+        {
+            foreach (var (material, amount) in before)
+                Assert.That(materials.GetMaterialAmount(yard.Crane, material, localOnly: true), Is.EqualTo(amount), material);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>With a side picked on every plating line, only the walls on that side are raised and paid.</summary>
+    [Test]
+    public async Task CanPlateOneSide()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var drydock = server.System<WGDrydockSystem>();
+        var protos = server.ResolveDependency<IPrototypeManager>();
+
+        EntityUid console = default, ship = default, payer = default;
+        await server.WaitAssertion(() =>
+        {
+            (_, console, _) = DrydockTest.LoadDrydock(pair, map.MapId);
+            foreach (var crane in Cranes(pair, console))
+                em.RemoveComponent<PowerConsumerComponent>(crane);
+
+            // Two walls to the front, one to the back.
+            ship = DrydockTest.CreateShip(pair, map.MapId);
+            DrydockTest.SetFloor(pair, ship, 5);
+            DrydockTest.SpawnAnchored(pair, ship, "WallSolid", new Vector2i(2, 4));
+            DrydockTest.SpawnAnchored(pair, ship, "WallSolid", new Vector2i(1, 4));
+            DrydockTest.SpawnAnchored(pair, ship, "WallSolid", new Vector2i(2, 0));
+            payer = DrydockTest.CreatePayer(pair, map.MapId);
+        });
+        await server.WaitRunTicks(2);
+
+        await server.WaitAssertion(() =>
+        {
+            var comp = em.GetComponent<WGDrydockConsoleComponent>(console);
+            var picks = Plating.Select(line => (WGRefitSideOrder.Key(line, WGRefitSide.Front), 1)).ToList();
+            var quote = drydock.QuoteFitAll(console, comp, ship, payer, WGRefitBundle.Key(picks), booked: false);
+            var each = Plating.Sum(line => protos.Index<WGShipRefitPrototype>(line).Tiers[0].Price);
+            Assert.That(quote.Price, Is.EqualTo(2 * each), "Only the front should be paid.");
+            Order(pair, console, payer, WGRefitBundle.Key(picks, quote.Price));
+        });
+        await DrydockTest.RunUntil(pair, 300, 10, () => !em.HasComponent<WGDrydockJobComponent>(console));
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(Count(pair, ship, "WGWallDurasteel"), Is.EqualTo(2), "The front should be durasteel.");
+            Assert.That(Count(pair, ship, "WallSolid"), Is.EqualTo(1), "The back should be as it was.");
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>An order made for one ship is refused once another one has the berth, for one refit and for everything.</summary>
+    [Test]
+    public async Task AnOrderIsForOneShip()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var drydock = server.System<WGDrydockSystem>();
+
+        await server.WaitAssertion(() =>
+        {
+            var (_, console, _) = DrydockTest.LoadDrydock(pair, map.MapId);
+            foreach (var crane in Cranes(pair, console))
+                em.RemoveComponent<PowerConsumerComponent>(crane);
+
+            var gone = DrydockTest.CreateShip(pair, map.MapId, DrydockTest.OutsideBayPos);
+            DrydockTest.SetFloor(pair, gone, 2);
+            var ship = DrydockTest.CreateShip(pair, map.MapId);
+            DrydockTest.SetFloor(pair, ship, 5);
+            DrydockTest.SpawnAnchored(pair, ship, "WallSolid", new Vector2i(1, 1));
+            var payer = DrydockTest.CreatePayer(pair, map.MapId);
+            var balance = em.GetComponent<BankAccountComponent>(payer).Balance;
+
+            foreach (var order in new[] { Plating[0], Quoted(pair, drydock, console, ship, payer) })
+            {
+                DrydockTest.RaiseUiMessage(pair, console, WGDrydockConsoleUiKey.Key,
+                    new WGDrydockUpgradeMessage(order) { Ship = em.GetNetEntity(gone) }, payer);
+                Assert.That(em.HasComponent<WGDrydockJobComponent>(console), Is.False, order);
+                Assert.That(em.GetComponent<BankAccountComponent>(payer).Balance, Is.EqualTo(balance), order);
+            }
+
+            DrydockTest.RaiseUiMessage(pair, console, WGDrydockConsoleUiKey.Key,
+                new WGDrydockUpgradeMessage(Quoted(pair, drydock, console, ship, payer)) { Ship = em.GetNetEntity(ship) }, payer);
+            Assert.That(em.HasComponent<WGDrydockJobComponent>(console), Is.True, "The right ship's order should start.");
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>However often a customer asks for a price, it is worked out now and then, and always for their last request.</summary>
+    [Test]
+    public async Task QuotesAreThrottled()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var drydock = server.System<WGDrydockSystem>();
+        var answers = new List<int>();
+        var customer = EntityUid.Invalid;
+
+        await server.WaitPost(() =>
+        {
+            customer = server.EntMan.Spawn();
+            for (var i = 0; i < 20; i++)
+            {
+                var request = i;
+                drydock.RequestFitAllQuote(customer, () => answers.Add(request));
+            }
+        });
+        await server.WaitRunTicks(3);
+        Assert.That(answers, Is.EqualTo(new[] { 19 }));
+
+        await server.WaitPost(() => drydock.RequestFitAllQuote(customer, () => answers.Add(20)));
+        await server.WaitRunTicks(3);
+        Assert.That(answers, Has.Count.EqualTo(1), "The next answer should wait.");
+        await server.WaitRunTicks(60);
+        Assert.That(answers, Is.EqualTo(new[] { 19, 20 }), "The last request should be answered in the end.");
 
         await pair.CleanReturnAsync();
     }
@@ -334,6 +606,19 @@ public sealed class FitEverythingTest
         {
             DrydockTest.SpawnAnchored(pair, ship, "WallSolid", new Vector2i(x, 5));
         }
+    }
+
+    /// <summary>Leaves a yard with so few ship components that its services cost half as much again.</summary>
+    private static void MakeScarce(TestPair pair, EntityUid station)
+    {
+        var market = pair.Server.System<WGTradeMarketSystem>();
+        pair.Server.EntMan.EnsureComponent<WGTradeStationComponent>(station).Id = "WGDrydock";
+        var profile = market.Profile(station);
+
+        // The price rises with the square of what is missing.
+        var missing = Math.Sqrt(0.5 / profile.ScarcityPremium);
+        market.SetVendorStock(station, "TradeGoodShipComponents", (int) Math.Round(profile.StockTarget * (1 - missing)));
+        Assert.That(market.ServicePrice(station, "WGTradeServiceDrydock"), Is.EqualTo(1.5f).Within(0.03f));
     }
 
     private static List<EntityUid> Cranes(TestPair pair, EntityUid console)

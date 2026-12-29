@@ -330,6 +330,9 @@ public abstract class WGDrydockBerthMessage : BoundUserInterfaceMessage
 {
     /// <summary>The berth console a terminal sends this for, or null at the console.</summary>
     public NetEntity? Berth;
+
+    /// <summary>The ship the sender's window showed. Work ordered for one ship is refused once another has the berth.</summary>
+    public NetEntity? Ship;
 }
 
 /// <summary>

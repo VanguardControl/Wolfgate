@@ -105,11 +105,11 @@ public sealed partial class WGDrydockSystem
                 QueueDel(card);
         }
 
-        StartJob(console, comp, ship, actor, items, due, refundScale: basePrice > 0 ? due / (float) basePrice : 0f);
+        StartJob(console, comp, ship, actor, items, due, refundScale: PaidShare(ship, comp, null, items, due));
         if (TryComp<WGDrydockJobComponent>(console, out var job))
         {
             job.Credit = credit;
-            job.CreditScale = basePrice > 0 ? credit / (double) basePrice : 0d;
+            job.CreditScale = PaidShare(ship, comp, null, items, credit);
         }
 
         _shipServices.Record(console, actor, WGShipServiceKind.Drydock, ServiceName(null), basePrice, due, rule);
@@ -126,7 +126,7 @@ public sealed partial class WGDrydockSystem
     /// <summary>Puts the credit a job didn't use back on its payer's card.</summary>
     private void ReturnCredit(WGDrydockJobComponent job)
     {
-        var back = Math.Min(job.Credit, (int) Math.Floor(job.CreditOwed));
+        var back = Math.Min(job.Credit, (int) Math.Floor(job.CreditOwed + 0.0001));
         if (back <= 0 || job.Payer is not { } payer || TerminatingOrDeleted(payer) || TerminatingOrDeleted(job.Ship))
             return;
 

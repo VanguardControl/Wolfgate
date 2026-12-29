@@ -198,11 +198,11 @@ public sealed partial class WGDrydockJobComponent : Component
     public int CashTotal;
 
     /// <summary>
-    /// The share of each item's cost the payer paid, after a commanded ship's price rule: refunds of unfinished items
-    /// are scaled by it, so a free or discounted job never refunds more than it took.
+    /// The share of each item's cost the payer paid, after the yard's service price and a commanded ship's price rule:
+    /// refunds of unfinished items are scaled by it, so a job gives back what it took for them, no more and no less.
     /// </summary>
     [ViewVariables]
-    public float RefundScale = 1f;
+    public double RefundScale = 1d;
 
     /// <summary>Thalers a chop-shop break has printed so far.</summary>
     [ViewVariables]

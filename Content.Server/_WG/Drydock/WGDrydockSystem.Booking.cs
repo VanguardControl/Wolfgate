@@ -70,12 +70,12 @@ public sealed partial class WGDrydockSystem
 
     private void OnOperatorRepair(EntityUid uid, WGDrydockOperatorComponent comp, WGDrydockRepairMessage args)
     {
-        HandleBookingRequest(uid, comp, args.Actor, null);
+        HandleBookingRequest(uid, comp, args, null);
     }
 
     private void OnOperatorUpgrade(EntityUid uid, WGDrydockOperatorComponent comp, WGDrydockUpgradeMessage args)
     {
-        HandleBookingRequest(uid, comp, args.Actor, args.Upgrade, args.Tier);
+        HandleBookingRequest(uid, comp, args, args.Upgrade, args.Tier);
     }
 
     private void OnOperatorCancel(EntityUid uid, WGDrydockOperatorComponent comp, WGDrydockCancelBookingMessage args)
@@ -83,6 +83,10 @@ public sealed partial class WGDrydockSystem
         var (ship, helm) = ResolveCaller(comp, args.Actor);
         if (ship is { } caller)
         {
+            // Somebody may have been moved to free this berth, so giving it up unused costs the same as letting it lapse.
+            if (TryFindBooking(caller, out var held) && TryComp<WGDrydockBookingComponent>(held, out var unused) && unused.FromLine)
+                BarFromLine(uid, unused.PayerUser);
+
             CancelBookings(caller);
             Tell(args.Actor, helm, Loc.GetString("drydock-booking-cancelled"));
         }
@@ -91,10 +95,13 @@ public sealed partial class WGDrydockSystem
     }
 
     /// <summary>Books a repair or refit for the caller's ship, then refreshes the caller's window.</summary>
-    private void HandleBookingRequest(EntityUid uid, WGDrydockOperatorComponent comp, EntityUid actor, string? upgrade, int tier = 0)
+    private void HandleBookingRequest(EntityUid uid, WGDrydockOperatorComponent comp, WGDrydockBerthMessage args, string? upgrade, int tier = 0)
     {
+        var actor = args.Actor;
         var (ship, helm) = ResolveCaller(comp, actor);
-        if (ship is { } caller)
+        if (IsForAnother(args, ship))
+            Tell(actor, helm, Loc.GetString("wg-drydock-other-ship"));
+        else if (ship is { } caller)
             Book(uid, comp, caller, helm, actor, upgrade, tier);
 
         SendOperatorState(uid, ship, helm, actor);
@@ -195,13 +202,17 @@ public sealed partial class WGDrydockSystem
 
     /// <summary>
     /// Picks the berth a ship is booked into: a free fitting berth it already sits in, else the first free fitting one.
-    /// A berth is free when nothing works in it, nothing else is booked there, and no other ship sits in it.
+    /// A berth is free when nothing works in it, nothing else is booked there, no other ship sits in it, and it isn't
+    /// <paramref name="kept"/> for a ship further ahead in line.
     /// </summary>
-    private BerthSlot? PickFreeBerth(EntityUid ship, List<BerthSlot> fitting)
+    private BerthSlot? PickFreeBerth(EntityUid ship, List<BerthSlot> fitting, HashSet<EntityUid>? kept = null)
     {
         BerthSlot? free = null;
         foreach (var slot in fitting)
         {
+            if (kept?.Contains(slot.Console) == true)
+                continue;
+
             if (HasComp<WGDrydockJobComponent>(slot.Console))
                 continue;
 
@@ -220,7 +231,7 @@ public sealed partial class WGDrydockSystem
     }
 
     /// <summary>Chooses the pricing berth, the berth a booking would take, and the notice explaining a refusal.</summary>
-    private Evaluation Evaluate(EntityUid? ship, List<BerthSlot> berths)
+    private Evaluation Evaluate(EntityUid? ship, List<BerthSlot> berths, HashSet<EntityUid>? kept = null)
     {
         if (berths.Count == 0)
             return new(null, null, Loc.GetString("drydock-booking-full"));
@@ -235,7 +246,7 @@ public sealed partial class WGDrydockSystem
         if (fitting.Count == 0)
             return new(berths[0], null, Loc.GetString("drydock-booking-too-big"));
 
-        if (PickFreeBerth(caller, fitting) is not { } chosen)
+        if (PickFreeBerth(caller, fitting, kept) is not { } chosen)
             return new(fitting[0], null, Loc.GetString("drydock-booking-full"), Taken: true);
 
         return new(chosen, chosen, null);
@@ -247,7 +258,8 @@ public sealed partial class WGDrydockSystem
     /// </summary>
     private WGDrydockConsoleState BuildOperatorState(EntityUid op, EntityUid? ship, EntityUid? actor)
     {
-        var eval = Evaluate(ship, GetBerths(op));
+        var berths = GetBerths(op);
+        var eval = Evaluate(ship, berths, KeptForLine(op, ship, berths));
 
         // Prefer the berth working on or booked for the ship over the one a booking would take. It shows even when
         // locked, which leaves it out of the berths to book, so the booking can still be seen and cancelled.
@@ -306,9 +318,11 @@ public sealed partial class WGDrydockSystem
     public void Book(EntityUid op, WGDrydockOperatorComponent comp, EntityUid ship, EntityUid? helm, EntityUid actor, string? upgrade,
         int tier = 0)
     {
-        var eval = Evaluate(ship, GetBerths(op));
+        var berths = GetBerths(op);
+        var eval = Evaluate(ship, berths, KeptForLine(op, ship, berths));
 
-        // With every berth taken the work is checked and priced all the same, and the ship waits in line for one.
+        // With every berth taken, or kept for ships that waited longer, the work is checked and priced all the same, and
+        // the ship waits in line for one.
         var waits = eval.Taken && comp.WaitingLine;
         if ((waits ? eval.Pricing : eval.Chosen) is not { } slot)
         {
@@ -357,6 +371,40 @@ public sealed partial class WGDrydockSystem
             return;
         }
 
+        var user = PlayerOf(actor);
+        var order = new WGDrydockBookingComponent
+        {
+            Ship = ship,
+            // An AI may be back in its core, or out in another cyborg, when the ship arrives.
+            Payer = _stationAi.WGAiIn(actor) ?? actor,
+            PayerUser = user,
+            PayerCharacter = CharacterOf(user),
+            Operator = op,
+            Helm = helm,
+            Upgrade = upgrade,
+            Tier = tier,
+        };
+
+        // A changed order keeps the time the berth was booked for, or booking again and again would hold it for good. While
+        // another ship sits in that berth the booking stays there and takes the new order.
+        TimeSpan? until = null;
+        if (TryFindBooking(ship, out var held) && TryComp<WGDrydockBookingComponent>(held, out var current))
+        {
+            order.FromLine = current.FromLine;
+            until = current.Expires;
+        }
+        else
+        {
+            current = null;
+        }
+
+        if (waits && current != null)
+        {
+            CopyOrder(order, current);
+            Tell(actor, helm, Loc.GetString("wg-drydock-booking-blocked"));
+            return;
+        }
+
         if (waits)
         {
             JoinLine(op, ship, helm, actor, upgrade, tier);
@@ -364,25 +412,67 @@ public sealed partial class WGDrydockSystem
         }
 
         CancelBookings(ship);
+        PlaceBooking(slot, order, comp, until);
+    }
 
+    /// <summary>Copies who ordered what from one booking to another.</summary>
+    private static void CopyOrder(WGDrydockBookingComponent from, WGDrydockBookingComponent to)
+    {
+        to.Ship = from.Ship;
+        to.Payer = from.Payer;
+        to.PayerUser = from.PayerUser;
+        to.PayerCharacter = from.PayerCharacter;
+        to.Operator = from.Operator;
+        to.Helm = from.Helm;
+        to.Upgrade = from.Upgrade;
+        to.Tier = from.Tier;
+    }
+
+    /// <summary>Holds a berth for an order until a time, or for the usual one, lays its guide and sends the ship there.</summary>
+    private void PlaceBooking(BerthSlot slot, WGDrydockBookingComponent order, WGDrydockOperatorComponent comp, TimeSpan? until = null)
+    {
         var booking = EnsureComp<WGDrydockBookingComponent>(slot.Console);
-        booking.Ship = ship;
-        // An AI may be back in its core, or out in another cyborg, when the ship arrives.
-        booking.Payer = _stationAi.WGAiIn(actor) ?? actor;
-        booking.PayerUser = PlayerOf(actor);
-        booking.PayerCharacter = CharacterOf(booking.PayerUser);
-        booking.Operator = op;
-        booking.Helm = helm;
-        booking.Upgrade = upgrade;
-        booking.Tier = tier;
-        booking.Expires = _timing.CurTime + TimeSpan.FromSeconds(comp.BookingTime);
+        CopyOrder(order, booking);
+        booking.FromLine = order.FromLine;
+        booking.ToldBlocked = false;
+        booking.Expires = until ?? _timing.CurTime + TimeSpan.FromSeconds(comp.BookingTime);
         booking.StillSince = null;
 
+        var ship = booking.Ship;
         var guide = EnsureComp<WGDrydockGuideComponent>(ship);
         FillGuide(guide, slot.Berth, slot.Comp.ApproachLength, ShipFrame(ship, slot.Berth.Area, comp.FrameMargin));
         Dirty(ship, guide);
 
-        Tell(actor, helm, Loc.GetString("drydock-booking-head-to", ("berth", slot.Berth.Label), ("ship", Name(ship))));
+        Tell(PayingBody(booking), booking.Helm, Loc.GetString("drydock-booking-head-to", ("berth", slot.Berth.Label), ("ship", Name(ship))));
+    }
+
+    /// <summary>
+    /// Looks after a booking whose berth holds another ship at a yard that clears its berths: it goes to another free berth,
+    /// or its time stands still until this one is clear. True if it was moved.
+    /// </summary>
+    private bool MoveBlockedBooking(EntityUid console, WGDrydockConsoleComponent comp, WGDrydockBookingComponent booking)
+    {
+        var op = booking.Operator;
+        if (!OperatorAlive(op) || !TryComp<WGDrydockOperatorComponent>(op, out var opComp) || !opComp.WaitingLine
+            || GetBerthedShip(console, comp) is not { } inside || inside == booking.Ship || HasComp<WGDrydockJobComponent>(console))
+            return false;
+
+        var berths = GetBerths(op);
+        if (Evaluate(booking.Ship, berths, KeptForLine(op, booking.Ship, berths)).Chosen is { } other)
+        {
+            RemoveBooking(console, booking);
+            PlaceBooking(other, booking, opComp);
+            return true;
+        }
+
+        booking.Expires += BerthCheckInterval;
+        if (!booking.ToldBlocked)
+        {
+            booking.ToldBlocked = true;
+            Tell(PayingBody(booking), booking.Helm, Loc.GetString("wg-drydock-booking-blocked"));
+        }
+
+        return false;
     }
 
     /// <summary>The parking frame for a ship: its size plus margin, turned to the bay's long side and clamped to the bay.</summary>
@@ -503,9 +593,15 @@ public sealed partial class WGDrydockSystem
                 continue;
             }
 
+            if (MoveBlockedBooking(console, comp, booking))
+                continue;
+
             // A lapsed booking, or one whose operator is gone or dead, tells the payer like an expiry.
             if (curTime >= booking.Expires || !OperatorAlive(booking.Operator))
             {
+                if (curTime >= booking.Expires)
+                    BarFromLine(booking.Operator, booking.PayerUser);
+
                 RemoveBooking(console, booking);
                 Tell(PayingBody(booking), booking.Helm, Loc.GetString("drydock-booking-expired", ("berth", BerthLabel(console, comp))));
                 continue;

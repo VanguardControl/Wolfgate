@@ -1,29 +1,32 @@
 using System.Linq;
 using System.Numerics;
 using Content.Server._WG.DockLock;
+using Content.Server._WG.NpcCrew;
 using Content.Server._WG.NpcCrew.Components;
+using Content.Server._WG.ShipShields;
 using Content.Server.Shuttles.Components;
 using Content.Server.Shuttles.Systems;
 using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._WG.CCVar;
 using Content.Shared._WG.Drydock;
+using Content.Shared._WG.ShipAccess;
 using Content.Shared.Database;
-using Content.Shared.Ghost;
+using Content.Shared.Localizations;
+using Content.Shared.Mind;
 using Content.Shared.Mind.Components;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Popups;
 using Content.Shared.Shuttles.Components;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
+using Robust.Shared.Network;
 using Robust.Shared.Physics;
-using Robust.Shared.Player;
 
 namespace Content.Server._WG.Drydock;
 
 /// <summary>
-/// Berths at a public yard (<see cref="WGDrydockOperatorComponent.WaitingLine"/>): ships wait in line when every berth is
-/// taken, and one that has had no work for a while gives its berth up. Its crew is warned, then the yard casts it off and
-/// sets it down in clear space beside the approach.
+/// Idle ships at a public yard (<see cref="WGDrydockOperatorComponent.WaitingLine"/>): while another ship waits for a berth,
+/// one that has had no work for a while is warned, cast off and set down in clear space beside the approach.
 /// </summary>
 public sealed partial class WGDrydockSystem
 {
@@ -35,123 +38,52 @@ public sealed partial class WGDrydockSystem
     /// <summary>Time between casting a ship off and moving it, for its doors to shut.</summary>
     private static readonly TimeSpan CastOffTime = TimeSpan.FromSeconds(5);
 
-    /// <summary>A berth not looked at for this long starts its idle time over.</summary>
-    private static readonly TimeSpan IdleGap = TimeSpan.FromSeconds(10);
+    /// <summary>A ship out of its berth for longer than this starts its idle time over.</summary>
+    private static readonly TimeSpan IdleGap = TimeSpan.FromSeconds(60);
+
+    /// <summary>The most idle time one look at a berth counts, so time spent outside it isn't.</summary>
+    private static readonly TimeSpan IdleStep = TimeSpan.FromSeconds(2);
 
     /// <summary>Tiles kept clear around a ship set down outside, tiles between the spots tried, and how many are tried.</summary>
     private const float ClearMargin = 8f, ClearStep = 24f;
     private const int ClearTries = 12;
 
-    #region Line
+    /// <summary>When each ship was last shot at.</summary>
+    private readonly Dictionary<EntityUid, TimeSpan> _shotAt = new();
 
-    /// <summary>Puts a ship in line for a berth, or changes its order and keeps its place.</summary>
-    private void JoinLine(EntityUid op, EntityUid ship, EntityUid? helm, EntityUid actor, string? upgrade, int tier)
+    private void InitializeIdleBerths()
     {
-        var user = PlayerOf(actor);
-        var line = EnsureComp<WGDrydockLineComponent>(op).Waiting;
-        var waiter = new WGDrydockWaiter
-        {
-            Ship = ship,
-            Payer = _stationAi.WGAiIn(actor) ?? actor,
-            PayerUser = user,
-            PayerCharacter = CharacterOf(user),
-            Helm = helm,
-            Upgrade = upgrade,
-            Tier = tier,
-            Until = _timing.CurTime + TimeSpan.FromSeconds(_cfg.GetCVar(DrydockCVars.LineSeconds)),
-        };
-
-        var place = line.FindIndex(other => other.Ship == ship);
-        if (place >= 0)
-        {
-            line[place] = waiter;
-        }
-        else
-        {
-            place = line.Count;
-            line.Add(waiter);
-        }
-
-        Tell(actor, helm, Loc.GetString("wg-drydock-line-joined", ("place", place + 1)));
+        SubscribeLocalEvent<WGCrewHullHitEvent>(OnBerthedHullHit);
+        SubscribeLocalEvent<WGShipShieldAttackedEvent>(OnBerthedShieldHit);
     }
 
-    /// <summary>Takes a ship out of every line.</summary>
-    private void LeaveLine(EntityUid ship)
+    private void OnBerthedHullHit(ref WGCrewHullHitEvent args) => NoteShot(args.Grid);
+
+    private void OnBerthedShieldHit(ref WGShipShieldAttackedEvent args) => NoteShot(args.Grid);
+
+    private void NoteShot(EntityUid ship)
     {
-        var query = EntityQueryEnumerator<WGDrydockLineComponent>();
-        while (query.MoveNext(out _, out var line))
+        // Ships come and go; old hits are dropped now and then so the list stays small.
+        if (_shotAt.Count > 128)
         {
-            line.Waiting.RemoveAll(waiter => waiter.Ship == ship);
-        }
-    }
-
-    /// <summary>Adds the caller's place in line, or the offer of one, to a booking window's state.</summary>
-    private void AddLineState(EntityUid op, EntityUid? ship, bool taken, WGDrydockConsoleState state)
-    {
-        if (!TryComp<WGDrydockOperatorComponent>(op, out var comp) || !comp.WaitingLine)
-            return;
-
-        state.CanWait = taken;
-        if (taken)
-            state.Notice = Loc.GetString("wg-drydock-line-offer");
-
-        if (!TryComp<WGDrydockLineComponent>(op, out var line) || line.Waiting.FindIndex(w => w.Ship == ship) is not (>= 0 and var place))
-            return;
-
-        state.LinePlace = place + 1;
-        state.BookingSeconds = (float) Math.Max(0d, (line.Waiting[place].Until - _timing.CurTime).TotalSeconds);
-        state.Notice = Loc.GetString("wg-drydock-line-place", ("place", place + 1));
-    }
-
-    /// <summary>Drops those who can't wait any longer, and books the first in line that a free berth fits.</summary>
-    private void UpdateLines(TimeSpan curTime)
-    {
-        var lines = new List<(EntityUid Op, WGDrydockOperatorComponent Comp, WGDrydockLineComponent Line)>();
-        var query = EntityQueryEnumerator<WGDrydockOperatorComponent, WGDrydockLineComponent>();
-        while (query.MoveNext(out var uid, out var comp, out var line))
-        {
-            if (line.Waiting.Count > 0)
-                lines.Add((uid, comp, line));
-        }
-
-        foreach (var (op, comp, line) in lines)
-        {
-            foreach (var waiter in line.Waiting.ToArray())
+            foreach (var old in _shotAt.Keys.Where(hit => !ShotLately(hit)).ToList())
             {
-                // The order was started or booked some other way, or its payer or ship is gone.
-                if (TerminatingOrDeleted(waiter.Ship) || TerminatingOrDeleted(waiter.Payer)
-                    || TryFindJob(waiter.Ship, out _) || TryFindBooking(waiter.Ship, out _)
-                    || PlayerOf(PayingBody(waiter.Payer)) is not { } user
-                    || user != waiter.PayerUser || CharacterOf(user) != waiter.PayerCharacter)
-                {
-                    line.Waiting.Remove(waiter);
-                    continue;
-                }
-
-                var payer = PayingBody(waiter.Payer);
-                if (curTime >= waiter.Until || !OperatorAlive(op) || Transform(waiter.Ship).MapID != Transform(op).MapID)
-                {
-                    line.Waiting.Remove(waiter);
-                    Tell(payer, waiter.Helm, Loc.GetString("wg-drydock-line-lapsed"));
-                    continue;
-                }
-
-                if (Evaluate(waiter.Ship, GetBerths(op)).Chosen == null)
-                    continue;
-
-                line.Waiting.Remove(waiter);
-                Book(op, comp, waiter.Ship, waiter.Helm, payer, waiter.Upgrade, waiter.Tier);
+                _shotAt.Remove(old);
             }
         }
+
+        _shotAt[ship] = _timing.CurTime;
     }
 
-    #endregion
-
-    #region Idle ships
+    private bool ShotLately(EntityUid ship)
+    {
+        return _shotAt.TryGetValue(ship, out var at) && (_timing.CurTime - at).TotalSeconds < _cfg.GetCVar(DrydockCVars.ShotSeconds);
+    }
 
     /// <summary>
-    /// Notes how long each berth's ship has had no work, and for every ship in line asks one idle ship to give way: the
-    /// one already asked, else the one idle longest, in a berth that fits.
+    /// Notes how long each berth's ship has had no work. Then every booked berth with another ship in it is cleared, and one
+    /// idle ship is asked to give way for each ship in line: the one already asked, else the one idle longest, in a berth
+    /// that fits. One that can't be moved now is passed over for the next.
     /// </summary>
     private void UpdateIdleBerths(TimeSpan curTime)
     {
@@ -163,83 +95,198 @@ public sealed partial class WGDrydockSystem
                 yards.Add(uid);
         }
 
-        var idleTime = _cfg.GetCVar(DrydockCVars.IdleSeconds);
         foreach (var op in yards)
         {
             var berths = GetBerths(op);
-            var idle = new List<(BerthSlot Slot, WGDrydockIdleBerthComponent Idle)>();
+            var idle = new List<(BerthSlot Slot, Entity<WGDrydockIdleShipComponent> Ship)>();
             foreach (var slot in berths)
             {
                 if (TrackIdle(slot, curTime) is { } tracked)
                     idle.Add((slot, tracked));
             }
 
-            var asked = new HashSet<EntityUid>();
-            if (idleTime > 0f && TryComp<WGDrydockLineComponent>(op, out var line))
-            {
-                var order = idle.OrderBy(i => i.Idle.LeaveAt == null).ThenBy(i => i.Idle.Since).ToList();
-                foreach (var waiter in line.Waiting)
-                {
-                    var fits = FittingBerths(waiter.Ship, berths).Select(b => b.Console).ToHashSet();
-                    foreach (var (slot, ship) in order)
-                    {
-                        if (ship.Ship == waiter.Ship || !fits.Contains(slot.Console) || asked.Contains(slot.Console)
-                            || ship.LeaveAt == null && (curTime - ship.Since).TotalSeconds < idleTime
-                            || !MayMove(ship.Ship, slot.Berth.Grid))
-                            continue;
+            if (_cfg.GetCVar(DrydockCVars.IdleSeconds) <= 0f)
+                continue;
 
-                        asked.Add(slot.Console);
-                        AskToLeave(slot, ship, curTime);
-                        break;
-                    }
+            // Berths somebody could use, and those already looked at this time round.
+            var wanted = new HashSet<EntityUid>();
+            var seen = new HashSet<EntityUid>();
+            var order = idle.OrderBy(i => i.Ship.Comp.LeaveAt == null).ThenBy(i => i.Ship.Comp.Since).ToList();
+            foreach (var (slot, ship) in order)
+            {
+                if (!TryComp<WGDrydockBookingComponent>(slot.Console, out var booking) || booking.Ship == ship.Owner)
+                    continue;
+
+                wanted.Add(slot.Console);
+                seen.Add(slot.Console);
+                AskToLeave(slot, ship, curTime, booked: true);
+            }
+
+            foreach (var waiter in CompOrNull<WGDrydockLineComponent>(op)?.Waiting ?? new List<WGDrydockWaiter>())
+            {
+                var fits = FittingBerths(waiter.Ship, berths).Select(b => b.Console).ToHashSet();
+                var served = waiter.AwaySince != null;
+                foreach (var (slot, ship) in order)
+                {
+                    if (ship.Owner == waiter.Ship || !fits.Contains(slot.Console))
+                        continue;
+
+                    wanted.Add(slot.Console);
+                    if (!served && seen.Add(slot.Console))
+                        served = AskToLeave(slot, ship, curTime, booked: false);
                 }
             }
 
             foreach (var (slot, ship) in idle)
             {
-                if (ship.LeaveAt == null || asked.Contains(slot.Console))
+                if (ship.Comp.LeaveAt == null || seen.Contains(slot.Console))
                     continue;
 
-                ship.LeaveAt = ship.MoveAt = null;
-                ship.Reminded = ship.WaitedAshore = false;
-                TellCrew(ship.Ship, Loc.GetString("wg-drydock-idle-stay", ("berth", slot.Berth.Label), ("ship", Name(ship.Ship))));
+                // Another ship makes way first, so this one's time stands still. With nobody left to make way for, it stays.
+                if (wanted.Contains(slot.Console))
+                {
+                    HoldCountdown(ship.Comp);
+                    continue;
+                }
+
+                ship.Comp.LeaveAt = ship.Comp.MoveAt = null;
+                ship.Comp.Reminded = false;
+                TellCrew(ship, slot.Berth.Grid, Loc.GetString("wg-drydock-idle-stay", ("berth", slot.Berth.Label), ("ship", Name(ship))));
             }
         }
     }
 
-    /// <summary>Notes the idle ship in a berth. Null when the berth is empty, or its ship is being worked on or booked.</summary>
-    private WGDrydockIdleBerthComponent? TrackIdle(BerthSlot slot, TimeSpan curTime)
+    /// <summary>
+    /// Brings the idle time of the ship in a berth up to date. Null when the berth is empty or its ship is being worked on,
+    /// which is all that starts the time over.
+    /// </summary>
+    private Entity<WGDrydockIdleShipComponent>? TrackIdle(BerthSlot slot, TimeSpan curTime)
     {
         if (GetBerthedShip(slot.Console, slot.Comp) is not { } ship)
+            return null;
+
+        if (HasComp<WGDrydockJobComponent>(slot.Console) || TryFindJob(ship, out _))
         {
-            RemComp<WGDrydockIdleBerthComponent>(slot.Console);
+            RemComp<WGDrydockIdleShipComponent>(ship);
             return null;
         }
 
-        var idle = EnsureComp<WGDrydockIdleBerthComponent>(slot.Console);
-        var busy = HasComp<WGDrydockJobComponent>(slot.Console) || TryFindJob(ship, out _) || TryFindBooking(ship, out _);
-        if (idle.Ship != ship || busy || curTime - idle.Checked > IdleGap)
+        if (!TryComp<WGDrydockIdleShipComponent>(ship, out var idle) || curTime - idle.Checked > IdleGap)
         {
-            idle.Ship = ship;
-            idle.Since = curTime;
-            idle.LeaveAt = idle.MoveAt = null;
-            idle.Reminded = idle.WaitedAshore = false;
+            RemComp<WGDrydockIdleShipComponent>(ship);
+            idle = AddComp<WGDrydockIdleShipComponent>(ship);
+            idle.Since = idle.Checked = curTime;
         }
 
+        var passed = curTime - idle.Checked;
         idle.Checked = curTime;
-        return busy ? null : idle;
+        idle.Step = passed < IdleStep ? passed : IdleStep;
+        idle.Since += passed - idle.Step;
+        idle.LeaveAt += passed - idle.Step;
+        if (passed > IdleStep)
+            idle.MoveAt = null;
+
+        // Booking the berth it is in keeps a ship there while the work gets going, but not over and over.
+        idle.Shielded = TryFindBooking(ship, out var booked) && booked == slot.Console
+            && idle.ShieldUsed.TotalSeconds < _cfg.GetCVar(DrydockCVars.BookingShieldSeconds);
+        if (idle.Shielded)
+            idle.ShieldUsed += idle.Step;
+
+        return (ship, idle);
+    }
+
+    /// <summary>Puts a warned ship's countdown back by the time that just passed. One already cast off is cast off anew later.</summary>
+    private static void HoldCountdown(WGDrydockIdleShipComponent idle)
+    {
+        idle.LeaveAt += idle.Step;
+        idle.MoveAt = null;
     }
 
     /// <summary>
-    /// Whether the yard may move a ship at all: it can fly back by itself, nothing but the yard holds it, and nobody would
-    /// come to harm.
+    /// Warns an idle ship's crew once its time is up, reminds them, then casts the ship off and moves it clear. False while
+    /// it isn't due or can't be moved, so another ship is asked instead.
     /// </summary>
-    private bool MayMove(EntityUid ship, EntityUid yard)
+    private bool AskToLeave(BerthSlot slot, Entity<WGDrydockIdleShipComponent> ship, TimeSpan curTime, bool booked)
     {
-        if (TerminatingOrDeleted(ship) || !TryComp<ShuttleComponent>(ship, out var shuttle) || !shuttle.Enabled
-            || !shuttle.LinearThrust.Any(thrust => thrust > 0f) || !HasHelm(ship)
-            || HasComp<PreventPilotComponent>(ship) || HasComp<FTLComponent>(ship) || HasComp<WGDrydockUnbreakableComponent>(ship)
-            || IsOutpost(ship) || _dockingTubes.IsOut(ship))
+        var idle = ship.Comp;
+        if (idle.Shielded)
+        {
+            HoldCountdown(idle);
+            return false;
+        }
+
+        if (idle.LeaveAt == null && (curTime - idle.Since).TotalSeconds < Allowance(ship, slot.Berth.Grid, curTime - idle.Since, booked))
+            return false;
+
+        // The countdown stands still while something aboard or around the ship keeps it here, though not for ever: after
+        // that it runs on, and the ship is moved as soon as it can be.
+        if (!MayMove(ship, slot))
+        {
+            idle.MoveAt = null;
+            if (idle.LeaveAt != null && idle.Paused.TotalSeconds < _cfg.GetCVar(DrydockCVars.IdlePauseSeconds))
+            {
+                idle.Paused += idle.Step;
+                HoldCountdown(idle);
+            }
+
+            return false;
+        }
+
+        if (idle.LeaveAt is not { } leaveAt)
+        {
+            var warning = TimeSpan.FromSeconds(Math.Max(0f, _cfg.GetCVar(DrydockCVars.IdleWarningSeconds)));
+            idle.LeaveAt = curTime + warning;
+            Warn(slot, ship, warning);
+            return true;
+        }
+
+        if (curTime < leaveAt)
+        {
+            if (!idle.Reminded && leaveAt - curTime <= IdleReminder)
+            {
+                idle.Reminded = true;
+                Warn(slot, ship, leaveAt - curTime);
+            }
+
+            return true;
+        }
+
+        // Cast off, or docked again since: its doors get their time to shut.
+        if (idle.MoveAt is not { } moveAt || CastOff(ship, slot.Berth.Grid))
+        {
+            CastOff(ship, slot.Berth.Grid);
+            if (idle.MoveAt == null)
+                TellCrew(ship, slot.Berth.Grid, Loc.GetString("wg-drydock-idle-cast-off", ("ship", Name(ship))));
+            idle.MoveAt = curTime + CastOffTime;
+            return true;
+        }
+
+        return curTime < moveAt || MoveClear(slot, ship);
+    }
+
+    /// <summary>Seconds without work a ship may keep its berth for before it is asked to leave.</summary>
+    private float Allowance(EntityUid ship, EntityUid yard, TimeSpan idle, bool booked)
+    {
+        var usual = _cfg.GetCVar(DrydockCVars.IdleSeconds);
+        if (booked)
+            return Math.Min(usual, _cfg.GetCVar(DrydockCVars.IdleBookedSeconds));
+
+        // Looking for its crew ashore can wait until it matters.
+        var ashore = _cfg.GetCVar(DrydockCVars.IdleAshoreSeconds);
+        return ashore > usual && idle.TotalSeconds >= usual && idle.TotalSeconds < ashore && CrewAshore(ship, yard) ? ashore : usual;
+    }
+
+    #region Safety
+
+    /// <summary>
+    /// Whether the yard may move a ship now: it can fly back by itself, it lies still, nothing but the yard holds it, it
+    /// wasn't shot at lately, nobody would come to harm, and there is room for it outside.
+    /// </summary>
+    private bool MayMove(EntityUid ship, BerthSlot slot)
+    {
+        var yard = slot.Berth.Grid;
+        if (TerminatingOrDeleted(ship) || !CanFly(ship) || HasComp<FTLComponent>(ship) || HasComp<WGDrydockUnbreakableComponent>(ship)
+            || IsOutpost(ship) || _dockingTubes.IsOut(ship) || ShotLately(ship) || !IsHeldStill(slot.Console, slot.Comp, ship))
             return false;
 
         // Another ship docked to it, or a judge's clamp, holds it here.
@@ -252,7 +299,33 @@ public sealed partial class WGDrydockSystem
                 return false;
         }
 
-        return !JoinedTo(ship, yard) && !CrewAtRisk(ship);
+        return !JoinedTo(ship, yard) && !CrewAtRisk(ship) && ClearSpot(slot.Berth, ship) != null;
+    }
+
+    /// <summary>Whether a ship has a helm and a linear thruster fitted. Switched off or without power, they still count.</summary>
+    private bool CanFly(EntityUid ship)
+    {
+        if (!TryComp<ShuttleComponent>(ship, out var shuttle) || !shuttle.Enabled || HasComp<PreventPilotComponent>(ship))
+            return false;
+
+        var helm = false;
+        var helms = EntityQueryEnumerator<ShuttleConsoleComponent, TransformComponent>();
+        while (!helm && helms.MoveNext(out _, out _, out var xform))
+        {
+            helm = xform.GridUid == ship && xform.Anchored;
+        }
+
+        if (!helm)
+            return false;
+
+        var thrusters = EntityQueryEnumerator<ThrusterComponent, TransformComponent>();
+        while (thrusters.MoveNext(out _, out var thruster, out var xform))
+        {
+            if (thruster.Type == ThrusterType.Linear && xform.GridUid == ship && xform.Anchored)
+                return true;
+        }
+
+        return false;
     }
 
     /// <summary>Whether a tether or the like joins a ship to anything but <paramref name="except"/>.</summary>
@@ -265,18 +338,6 @@ public sealed partial class WGDrydockSystem
         {
             var other = joint.BodyAUid == ship ? joint.BodyBUid : joint.BodyAUid;
             if (other != except)
-                return true;
-        }
-
-        return false;
-    }
-
-    private bool HasHelm(EntityUid ship)
-    {
-        var helms = EntityQueryEnumerator<ShuttleConsoleComponent, TransformComponent>();
-        while (helms.MoveNext(out _, out _, out var xform))
-        {
-            if (xform.GridUid == ship && xform.Anchored)
                 return true;
         }
 
@@ -319,100 +380,6 @@ public sealed partial class WGDrydockSystem
         return false;
     }
 
-    /// <summary>Warns an idle ship's crew, reminds them, and once their time is up casts the ship off and moves it clear.</summary>
-    private void AskToLeave(BerthSlot slot, WGDrydockIdleBerthComponent idle, TimeSpan curTime)
-    {
-        var ship = idle.Ship;
-        if (idle.LeaveAt is not { } leaveAt)
-        {
-            var warning = Math.Max(0f, _cfg.GetCVar(DrydockCVars.IdleWarningSeconds));
-            idle.LeaveAt = curTime + TimeSpan.FromSeconds(warning);
-            Warn(slot, ship, idle.LeaveAt.Value - curTime);
-            return;
-        }
-
-        if (curTime < leaveAt)
-        {
-            if (!idle.Reminded && leaveAt - curTime <= IdleReminder)
-            {
-                idle.Reminded = true;
-                Warn(slot, ship, leaveAt - curTime);
-            }
-
-            return;
-        }
-
-        if (idle.MoveAt is { } moveAt)
-        {
-            if (curTime >= moveAt)
-                MoveClear(slot, ship);
-            return;
-        }
-
-        // An owner ashore with nobody awake aboard gets time to board, since the ship can't be walked to afterwards.
-        if (!idle.WaitedAshore && OwnerAshore(ship, slot.Berth.Grid))
-        {
-            var extra = _cfg.GetCVar(DrydockCVars.IdleAshoreSeconds);
-            if (extra < 0f)
-                return;
-
-            idle.WaitedAshore = true;
-            if (extra > 0f)
-            {
-                idle.LeaveAt = curTime + TimeSpan.FromSeconds(extra);
-                idle.Reminded = false;
-                TellCrew(ship, Loc.GetString("wg-drydock-idle-board", ("ship", Name(ship)), ("seconds", (int) extra)));
-                return;
-            }
-        }
-
-        if (ClearSpot(slot.Berth, ship) == null)
-            return;
-
-        CastOff(ship, slot.Berth.Grid);
-        idle.MoveAt = curTime + CastOffTime;
-        TellCrew(ship, Loc.GetString("wg-drydock-idle-cast-off", ("ship", Name(ship))));
-    }
-
-    private void Warn(BerthSlot slot, EntityUid ship, TimeSpan left)
-    {
-        TellCrew(ship, Loc.GetString("wg-drydock-idle-warning", ("ship", Name(ship)), ("berth", slot.Berth.Label),
-            ("seconds", (int) Math.Ceiling(left.TotalSeconds))));
-    }
-
-    /// <summary>Undocks a ship from the yard. Its docking doors shut as they do for its own pilot.</summary>
-    private void CastOff(EntityUid ship, EntityUid yard)
-    {
-        foreach (var dock in _docking.GetDocks(ship).ToArray())
-        {
-            if (dock.Comp.DockedWith is { } port && Transform(port).GridUid == yard)
-                _docking.Undock(dock);
-        }
-    }
-
-    /// <summary>Sets a cast-off ship down at rest in clear space by the berth's approach, turned as it was.</summary>
-    private void MoveClear(BerthSlot slot, EntityUid ship)
-    {
-        // Docked again meanwhile, or tied up some other way: it is cast off once more, or left until it is free.
-        CastOff(ship, slot.Berth.Grid);
-        if (JoinedTo(ship, null) || ClearSpot(slot.Berth, ship) is not { } spot || Transform(slot.Berth.Grid).MapUid is not { } map)
-            return;
-
-        var from = _transform.GetWorldPosition(ship);
-        var rotation = _transform.GetWorldRotation(ship);
-        var place = spot - rotation.RotateVec(Comp<MapGridComponent>(ship).LocalAABB.Center);
-        _stasis.Wake(ship);
-        _physics.SetLinearVelocity(ship, _physics.GetMapLinearVelocity(slot.Berth.Grid));
-        _physics.SetAngularVelocity(ship, 0f);
-        _transform.SetCoordinates(ship, Transform(ship), new EntityCoordinates(map, place), rotation: rotation);
-
-        RemComp<WGDrydockIdleBerthComponent>(slot.Console);
-        TellCrew(ship, Loc.GetString("wg-drydock-idle-moved", ("ship", Name(ship)), ("berth", slot.Berth.Label),
-            ("distance", (int) (spot - from).Length())));
-        _adminLog.Add(LogType.Action, LogImpact.Medium,
-            $"The drydock moved idle ship {ToPrettyString(ship)} out of berth {slot.Berth.Label} at {ToPrettyString(slot.Console)} for a ship in line");
-    }
-
     /// <summary>
     /// The world position nearest the berth's mouth, beside its approach lane, where a ship has clear space on every side,
     /// or null.
@@ -429,13 +396,27 @@ public sealed partial class WGDrydockSystem
         var width = Math.Abs(across.X) * berth.Area.Width + Math.Abs(across.Y) * berth.Area.Height;
         var toWorld = _transform.GetWorldMatrix(berth.Grid);
         var map = Transform(berth.Grid).MapID;
+
+        var floating = new List<Vector2>();
+        var people = EntityQueryEnumerator<MobStateComponent, TransformComponent>();
+        while (people.MoveNext(out _, out _, out var xform))
+        {
+            if (xform.GridUid == null && xform.MapID == map)
+                floating.Add(_transform.GetWorldPosition(xform));
+        }
+
         for (var i = 0; i < ClearTries; i++)
         {
             var outward = approach * (length / 2f + radius + i * ClearStep);
             foreach (var side in new[] { 1f, -1f })
             {
                 var spot = Vector2.Transform(berth.Area.Center + outward + across * side * (width / 2f + radius), toWorld);
-                if (IsClear(map, Box2.CenteredAround(spot, new Vector2(radius * 2f, radius * 2f)), ship))
+                var box = Box2.CenteredAround(spot, new Vector2(radius * 2f, radius * 2f));
+                _grids.Clear();
+                _map.FindGridsIntersecting(map, box, ref _grids);
+                var clear = _grids.All(other => other.Owner == ship) && !floating.Any(at => box.Contains(at));
+                _grids.Clear();
+                if (clear)
                     return spot;
             }
         }
@@ -443,58 +424,110 @@ public sealed partial class WGDrydockSystem
         return null;
     }
 
-    /// <summary>Whether no other grid and nobody floating free is in a box.</summary>
-    private bool IsClear(MapId map, Box2 box, EntityUid ship)
-    {
-        _grids.Clear();
-        _map.FindGridsIntersecting(map, box, ref _grids);
-        var blocked = _grids.Any(grid => grid.Owner != ship);
-        _grids.Clear();
-        if (blocked)
-            return false;
+    #endregion
 
-        var people = EntityQueryEnumerator<MobStateComponent, TransformComponent>();
-        while (people.MoveNext(out _, out _, out var xform))
+    #region Moving
+
+    private void Warn(BerthSlot slot, EntityUid ship, TimeSpan left)
+    {
+        TellCrew(ship, slot.Berth.Grid, Loc.GetString("wg-drydock-idle-warning", ("ship", Name(ship)), ("berth", slot.Berth.Label),
+            ("seconds", (int) Math.Ceiling(left.TotalSeconds))));
+    }
+
+    /// <summary>Undocks a ship from the yard. Its docking doors shut as they do for its own pilot. False if it wasn't docked.</summary>
+    private bool CastOff(EntityUid ship, EntityUid yard)
+    {
+        var docked = false;
+        foreach (var dock in _docking.GetDocks(ship).ToArray())
         {
-            if (xform.GridUid == null && xform.MapID == map && box.Contains(_transform.GetWorldPosition(xform)))
-                return false;
+            if (dock.Comp.DockedWith is not { } port || Transform(port).GridUid != yard)
+                continue;
+
+            _docking.Undock(dock);
+            docked = true;
         }
 
+        return docked;
+    }
+
+    /// <summary>
+    /// Sets a cast-off ship down at rest in clear space by the berth's approach, turned as it was. False if something still
+    /// ties it to the yard.
+    /// </summary>
+    private bool MoveClear(BerthSlot slot, EntityUid ship)
+    {
+        var yard = slot.Berth.Grid;
+        if (JoinedTo(ship, null) || ClearSpot(slot.Berth, ship) is not { } spot || Transform(yard).MapUid is not { } map)
+            return false;
+
+        var rotation = _transform.GetWorldRotation(ship);
+        var place = spot - rotation.RotateVec(Comp<MapGridComponent>(ship).LocalAABB.Center);
+        _stasis.Wake(ship);
+        _physics.SetLinearVelocity(ship, _physics.GetMapLinearVelocity(yard));
+        _physics.SetAngularVelocity(ship, 0f);
+        _transform.SetCoordinates(ship, Transform(ship), new EntityCoordinates(map, place), rotation: rotation);
+        RemComp<WGDrydockIdleShipComponent>(ship);
+
+        // Its own booking would keep the berth from the ship it was moved for.
+        if (TryComp<WGDrydockBookingComponent>(slot.Console, out var booking) && booking.Ship == ship)
+            RemoveBooking(slot.Console, booking);
+
+        // From the berth's console, where its crew ashore will look for it.
+        var way = spot - _transform.GetWorldPosition(slot.Console);
+        TellCrew(ship, yard, Loc.GetString("wg-drydock-idle-moved", ("ship", Name(ship)), ("berth", slot.Berth.Label),
+            ("distance", (int) way.Length()), ("direction", ContentLocalizationManager.FormatDirection(way.GetDir()).ToLowerInvariant()),
+            ("x", (int) spot.X), ("y", (int) spot.Y)));
+        _adminLog.Add(LogType.Action, LogImpact.Medium,
+            $"The drydock moved idle ship {ToPrettyString(ship)} out of berth {slot.Berth.Label} at {ToPrettyString(slot.Console)} for another ship");
         return true;
     }
 
-    /// <summary>Whether a ship's owner is on the yard while nobody awake is aboard the ship.</summary>
-    private bool OwnerAshore(EntityUid ship, EntityUid yard)
+    #endregion
+
+    #region Crew
+
+    /// <summary>
+    /// Whether a ship's owner or one of its crew is on the yard, alive, whoever else is aboard the ship. A body counts while
+    /// its player is away from the game.
+    /// </summary>
+    private bool CrewAshore(EntityUid ship, EntityUid yard)
     {
-        var ashore = false;
+        var people = EntityQueryEnumerator<MindContainerComponent, MobStateComponent, TransformComponent>();
+        while (people.MoveNext(out var uid, out var mind, out var state, out var xform))
+        {
+            if (xform.GridUid == yard && mind.HasMind && !_mobState.IsDead(uid, state)
+                && (OwnsShip(CompOrNull<MindComponent>(mind.Mind)?.UserId, uid, ship) || IsShipCrew(uid, ship)))
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Whether a ship is registered to a player, or the body they are in holds its deed or an owner's card.</summary>
+    private bool OwnsShip(NetUserId? user, EntityUid body, EntityUid ship)
+    {
+        return user != null && CompOrNull<ShipOwnershipComponent>(ship)?.OwnerUserId == user || _shipAccess.IsOwner(body, ship);
+    }
+
+    /// <summary>Whether somebody's card is on a ship's allow list or crew list. Sharing its faction or company isn't enough.</summary>
+    private bool IsShipCrew(EntityUid body, EntityUid ship)
+    {
+        return TryComp<WGShipAccessComponent>(ship, out var access)
+               && _shipAccess.TryGetCard(body, out var card)
+               && _shipAccess.TryGetKey(card, out var key)
+               && (_shipAccess.TryGetEntry(access, key, out _) || access.CrewKeys.Contains(key));
+    }
+
+    /// <summary>Tells everybody aboard a ship, its owner wherever they are, and its crew on the yard, in chat and at their cursor.</summary>
+    private void TellCrew(EntityUid ship, EntityUid yard, string message)
+    {
         foreach (var session in _player.Sessions)
         {
-            if (session.AttachedEntity is not { } body || TerminatingOrDeleted(body) || HasComp<GhostComponent>(body))
+            if (session.AttachedEntity is not { } body || TerminatingOrDeleted(body))
                 continue;
 
             var on = Transform(body).GridUid;
-            if (on == ship && _mobState.IsAlive(body))
-                return false;
-
-            ashore |= on == yard && Owns(session, body, ship);
-        }
-
-        return ashore;
-    }
-
-    /// <summary>Whether a ship is registered to a player, or their character holds its deed.</summary>
-    private bool Owns(ICommonSession session, EntityUid body, EntityUid ship)
-    {
-        return CompOrNull<ShipOwnershipComponent>(ship)?.OwnerUserId == session.UserId || _shipAccess.IsOwner(body, ship);
-    }
-
-    /// <summary>Tells everybody aboard a ship and its owner, wherever they are, in chat and at their cursor.</summary>
-    private void TellCrew(EntityUid ship, string message)
-    {
-        foreach (var session in _player.Sessions)
-        {
-            if (session.AttachedEntity is not { } body || TerminatingOrDeleted(body)
-                || Transform(body).GridUid != ship && !Owns(session, body, ship))
+            if (on != ship && !OwnsShip(session.UserId, body, ship) && !(on == yard && IsShipCrew(body, ship)))
                 continue;
 
             _chat.DispatchServerMessage(session, message);

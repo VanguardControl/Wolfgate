@@ -1,3 +1,4 @@
+using System.Linq;
 using Content.Server._WG.BankLedger;
 using Content.Server.Database;
 using Content.Shared._Mono.CCVar;
@@ -17,6 +18,22 @@ namespace Content.Server._WG.Drydock;
 /// </summary>
 public sealed partial class WGDrydockSystem
 {
+    /// <summary>
+    /// The share of each item's cost that a payment covered: what was paid, over the items' own costs and the fee. The fee
+    /// isn't an item, so it is never refunded, and a yard that charges more for its services gives back what it took.
+    /// </summary>
+    private double PaidShare(EntityUid ship, WGDrydockConsoleComponent comp, string? upgrade, List<WGDrydockWorkItem> items, int paid)
+    {
+        var cost = items.Sum(item => (long) item.Cost) + (upgrade == null ? RepairFee(ship, comp) : 0);
+        return cost > 0 ? paid / (double) cost : 0d;
+    }
+
+    /// <summary>What a share of undone work's cost comes to, without a thaler lost to rounding in binary.</summary>
+    private static int ShareOf(IEnumerable<WGDrydockWorkItem> undone, double share)
+    {
+        return (int) Math.Floor(undone.Sum(item => (long) item.Cost) * share + 0.0001);
+    }
+
     private static readonly TimeSpan RefundRetryInterval = TimeSpan.FromSeconds(1);
 
     [Dependency] private IConfigurationManager _cfg = default!;

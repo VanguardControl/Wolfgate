@@ -66,6 +66,7 @@ public sealed partial class WGDrydockSystem
         var curTime = _timing.CurTime;
         UpdateBookings(curTime);
         UpdateRefunds(curTime);
+        UpdateFitAllQuotes(curTime);
         UpdateBerthLights(curTime);
         UpdateBlockers(curTime);
         UpdateVisits(curTime);
@@ -426,7 +427,7 @@ public sealed partial class WGDrydockSystem
         }
         else
         {
-            var refund = job.Voucher != null ? 0 : (int) MathF.Floor(returned.Sum(i => i.Cost) * job.RefundScale);
+            var refund = job.Voucher != null ? 0 : ShareOf(returned, job.RefundScale);
             job.SkippedRefund += refund;
             Refund(job, refund);
             OweCredit(job, returned);
@@ -843,7 +844,7 @@ public sealed partial class WGDrydockSystem
             }
             else
             {
-                var refund = job.Voucher != null ? 0 : (int) MathF.Floor(unfinished.Sum(i => i.Cost) * job.RefundScale);
+                var refund = job.Voucher != null ? 0 : ShareOf(unfinished, job.RefundScale);
                 var paid = Refund(job, refund);
                 OweCredit(job, unfinished);
                 ReturnVoucher(job);

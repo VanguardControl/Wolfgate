@@ -7,6 +7,9 @@ namespace Content.Client._WG.Drydock;
 /// <summary>The key under the refit lines that opens the window to fit several of them in one job.</summary>
 public sealed partial class WGDrydockConsoleWindow
 {
+    /// <summary>The ship this window shows, which its orders are for.</summary>
+    public NetEntity? Ship => _state.Ship;
+
     /// <summary>Raised with an order for several refit lines to ask its price.</summary>
     public event Action<string>? OnFitAllQuote;
 
