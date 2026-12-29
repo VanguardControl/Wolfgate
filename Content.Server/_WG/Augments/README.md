@@ -311,6 +311,7 @@ scratch, so an unpicked augment comes off it.
 - [`Content.Server/_WG/Augments/WGReflexBoosterServerSystem.cs`](WGReflexBoosterServerSystem.cs)
 - [`Content.Server/_WG/Augments/WGReviverSystem.cs`](WGReviverSystem.cs)
 - [`Content.Server/_WG/Augments/WGShoulderCannonSystem.cs`](WGShoulderCannonSystem.cs)
+- [`Content.Server/_WG/Augments/WGTraitLimbsComponent.cs`](WGTraitLimbsComponent.cs)
 
 ### Shared
 
@@ -418,6 +419,7 @@ scratch, so an unpicked augment comes off it.
 - [`Content.IntegrationTests/Tests/_WG/Augments/AugmentThermalEyesTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Augments/AugmentThermalEyesTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Augments/AugmentTraitLimbsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Augments/AugmentTraitLimbsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Augments/AugmentTraitOverlapTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Augments/AugmentTraitOverlapTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Augments/AugmentTraitStyleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Augments/AugmentTraitStyleTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Augments/AugmentVitalImplantsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Augments/AugmentVitalImplantsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Augments/AutosurgeonHostTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Augments/AutosurgeonHostTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Augments/NaturalTrapAvoiderTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Augments/NaturalTrapAvoiderTest.cs)

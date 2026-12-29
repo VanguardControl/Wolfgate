@@ -326,6 +326,7 @@ costs 66 hunger and 120 thirst, spread over the time, and stops growing rather t
 - [`Content.Shared/_WG/RaceDiona/WGHangingFruitComponent.cs`](../../../Content.Shared/_WG/RaceDiona/WGHangingFruitComponent.cs)
 - [`Content.Shared/_WG/RaceDiona/WGLentArmEvents.cs`](../../../Content.Shared/_WG/RaceDiona/WGLentArmEvents.cs)
 - [`Content.Shared/_WG/RaceDiona/WGNymphCoatEvents.cs`](../../../Content.Shared/_WG/RaceDiona/WGNymphCoatEvents.cs)
+- [`Content.Shared/_WG/RaceDiona/WGNymphColourComponent.cs`](../../../Content.Shared/_WG/RaceDiona/WGNymphColourComponent.cs)
 - [`Content.Shared/_WG/RaceDiona/WGNymphMachineEvents.cs`](../../../Content.Shared/_WG/RaceDiona/WGNymphMachineEvents.cs)
 - [`Content.Shared/_WG/RaceDiona/WGOperationAttemptEvent.cs`](../../../Content.Shared/_WG/RaceDiona/WGOperationAttemptEvent.cs)
 - [`Content.Shared/_WG/RaceDiona/WGPickFruitDoAfterEvent.cs`](../../../Content.Shared/_WG/RaceDiona/WGPickFruitDoAfterEvent.cs)
@@ -347,6 +348,7 @@ costs 66 hunger and 120 thirst, spread over the time, and stops growing rather t
 - [`Content.Client/_WG/RaceDiona/WGCouncilBoundUserInterface.cs`](../../../Content.Client/_WG/RaceDiona/WGCouncilBoundUserInterface.cs)
 - [`Content.Client/_WG/RaceDiona/WGCouncilWindow.cs`](../../../Content.Client/_WG/RaceDiona/WGCouncilWindow.cs)
 - [`Content.Client/_WG/RaceDiona/WGHangingFruitVisualsSystem.cs`](../../../Content.Client/_WG/RaceDiona/WGHangingFruitVisualsSystem.cs)
+- [`Content.Client/_WG/RaceDiona/WGNymphColourSystem.cs`](../../../Content.Client/_WG/RaceDiona/WGNymphColourSystem.cs)
 - [`Content.Client/_WG/RaceDiona/WGNymphLoadVisualsSystem.cs`](../../../Content.Client/_WG/RaceDiona/WGNymphLoadVisualsSystem.cs)
 
 ### Integration tests
@@ -361,6 +363,7 @@ costs 66 hunger and 120 thirst, spread over the time, and stops growing rather t
 - [`Content.IntegrationTests/Tests/_WG/RaceDiona/HeartRootTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/HeartRootTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceDiona/LendArmTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/LendArmTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceDiona/NymphCoatTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/NymphCoatTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/RaceDiona/NymphColourTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/NymphColourTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceDiona/NymphMachineTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/NymphMachineTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceDiona/RootRoadTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/RootRoadTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceDiona/SeasonsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/SeasonsTest.cs)
