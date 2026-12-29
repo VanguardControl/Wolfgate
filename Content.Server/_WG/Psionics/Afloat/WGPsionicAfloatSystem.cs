@@ -199,7 +199,7 @@ public sealed partial class WGPsionicAfloatSystem : EntitySystem
     {
         var psion = ent.Comp.Psion;
         var holder = args.Container.Owner;
-        if (holder != psion && Exists(psion) && _hands.TryGetHand(holder, args.Container.ID, out _))
+        if (holder != psion && Exists(psion) && TryComp<HandsComponent>(holder, out var hands) && _hands.TryGetHand(holder, args.Container.ID, out _, hands))
         {
             _popup.PopupEntity(Loc.GetString("wg-psionics-afloat-taken", ("item", ent.Owner), ("user", holder)), psion, psion,
                 PopupType.MediumCaution);
