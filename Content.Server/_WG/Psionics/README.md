@@ -206,7 +206,7 @@ and six Focus.
 
 The wide Lab Control desk runs the east bay. Its Room tab shows doors, coils, lights and interference.
 Containment needs two presses and restores the previous settings on release. Trials selects the subject
-and runs Stillness, Blind plate and Controlled cast. The selected subject has a printable report.
+and runs Stillness, Blind Plate and Controlled Cast. The selected subject has a printable report.
 Echo Hunt starts and finishes appear on the same console log. A portable mat remains independent.
 Leave Perhaps alone in the quiet for fifteen seconds, then try petting one of her two appearances.
 

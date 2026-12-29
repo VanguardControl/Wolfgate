@@ -1,7 +1,7 @@
 # The Lantern anchor: its stages, its seals and what it tells people.
 
 wg-asf-research-discipline-lantern = Lantern Post
-wg-asf-research-lantern-anchor = Lantern anchor
+wg-asf-research-lantern-anchor = Lantern Anchor
 wg-asf-research-lantern-anchor-unlock = Shows the footing built into the middle of Lantern Post. It can't be built anywhere else.
 
 ent-WGAsfLanternAnchorSite = Lantern anchor site

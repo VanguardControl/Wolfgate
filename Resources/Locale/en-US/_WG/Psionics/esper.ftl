@@ -1,7 +1,7 @@
-ui-options-function-wg-esper-one = Esper shortcut 1
-ui-options-function-wg-esper-two = Esper shortcut 2
-ui-options-function-wg-esper-three = Esper shortcut 3
-ui-options-function-wg-esper-four = Esper shortcut 4
+ui-options-function-wg-esper-one = Esper Shortcut 1
+ui-options-function-wg-esper-two = Esper Shortcut 2
+ui-options-function-wg-esper-three = Esper Shortcut 3
+ui-options-function-wg-esper-four = Esper Shortcut 4
 
 ent-WGActionEsperPanel = Esper
     .desc = Your field on a plot, your powers, your growth and your colours. The window can pop out.
@@ -52,8 +52,8 @@ wg-field-tab-sense = Field
 wg-field-tab-powers = Powers
 wg-field-tab-growth = Growth
 wg-field-tab-settings = Settings
-wg-field-quick = Grip loose items under my cursor
-wg-field-context = Filter the wheel by target
+wg-field-quick = Grip Loose Items Under My Cursor
+wg-field-context = Filter the Wheel by Target
 wg-field-state = Focus { $holds }/{ $max }  ·  Debt { $debt }  ·  Lattice { $field }  ·  { $quiet }
 wg-field-look = Toggle Sense
 wg-field-all = All

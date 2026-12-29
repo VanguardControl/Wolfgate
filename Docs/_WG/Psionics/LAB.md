@@ -225,9 +225,9 @@ Handler's side. Refill with `wg_psion holds <player> 6`.
     panels. A non-Esper next to them notices nothing. Glass lets it through, walls and the shut blast door don't.
 23. **Containment.** Press it twice. Doors shut, emergency lights, Silence. Lifting it puts everything back as it was.
 24. **Stillness.** Pick a subject on Trials, press Start, stand on any plate and don't move for 20, 40 or 60 seconds.
-25. **Blind plate.** One plate is live and the console doesn't say which. Five rounds. An Esper near it gets a feeling;
+25. **Blind Plate.** One plate is live and the console doesn't say which. Five rounds. An Esper near it gets a feeling;
     from level 2 only while Still. Let a non-Esper try too: the result says how likely plain guessing would do as well.
-26. **Controlled cast.** Put any power that costs a Hold on or over the marked plate, three times, against the clock.
+26. **Controlled Cast.** Put any power that costs a Hold on or over the marked plate, three times, against the clock.
     Borrowing for it doesn't count.
 27. **Report and log.** Stand on a plate with yourself as the subject: rank, growth and trial results. Print it.
 28. **Tempest.** Six Holds, on open floor up to 10 tiles away. A square marks five tiles by five. Six hits of 18 shock land half a second
@@ -361,7 +361,7 @@ Every word of it is in one file: `Resources/Locale/en-US/_WG/Psionics/awakening.
     back. Press T: it comes back too.
 77. **Letting go alone.** At a shrine with nothing waiting for you, use it, or pick "Look at Your Paths" on it. Let a path go: one
     level and your growth. At level 1, only the growth. Your colour, Keystones and other path stay.
-78. **Letting go with a Handler.** Lie in the chamber and close the canopy. The Handler presses "Talk them through it" on the
+78. **Letting go with a Handler.** Lie in the chamber and close the canopy. The Handler presses "Talk Them Through It" on the
     patient monitor and stays near. Only the growth goes. If they walk off, nothing happens.
     Outside the test rooms the Handler needs ASF access for it, as at Lab Control: try it with and without an ASF ID.
 79. **The plain window.** In the Esper window's Settings, untick "Shut my eyes when I awaken or choose a path" and do 74 again: the

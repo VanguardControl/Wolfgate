@@ -220,8 +220,8 @@ public sealed partial class WGEsperWindow : DefaultWindow
         _profile.AddChild(Help("wg-field-grow-help"));
         _setup.AddChild(Preference("wg-field-context", WGPsionicsCVars.ContextWheel));
         _setup.AddChild(Preference("wg-field-quick", WGPsionicsCVars.QuickItems));
-        _setup.AddChild(Preference("wg-mind-habit-bleed", WGPsionicsCVars.BleedVisual));
-        _setup.AddChild(Preference("wg-mind-habit-ringing", WGPsionicsCVars.RingingEars));
+        _setup.AddChild(Preference("wg-mind-habit-bleed.menu", WGPsionicsCVars.BleedVisual));
+        _setup.AddChild(Preference("wg-mind-habit-ringing.menu", WGPsionicsCVars.RingingEars));
         _setup.AddChild(Preference("wg-field-mind", WGPsionicsCVars.Mind));
         _setup.AddChild(_colour);
         Deck.Install(stack);

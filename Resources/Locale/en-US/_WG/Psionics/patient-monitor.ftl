@@ -3,8 +3,8 @@ ent-WGEsperPatientMonitor = patient monitor
     .desc = Watches one isolation chamber. The green line's a heartbeat. The seven-sided bit is a guess.
 
 wg-patient-title = Patient Monitor
-wg-patient-mind = Which way they lean
-wg-patient-body = Vital signs
+wg-patient-mind = Which Way They Lean
+wg-patient-body = Vital Signs
 wg-patient-bed = Bed
 
 wg-patient-unlinked = No bed linked.
@@ -41,8 +41,8 @@ wg-patient-degrees = { $n } °C
 wg-patient-shell-sealed = Canopy down, shell humming.
 wg-patient-shell-dark = Canopy down, shell dark.
 wg-patient-shell-open = Canopy up.
-wg-patient-canopy-open = Lift canopy
-wg-patient-canopy-close = Close canopy
+wg-patient-canopy-open = Lift Canopy
+wg-patient-canopy-close = Close Canopy
 
 wg-patient-scan-empty = Waiting for somebody.
 wg-patient-scan-none = Needs them sealed in a powered bed.
@@ -50,6 +50,6 @@ wg-patient-scan-settling = Listening...
 wg-patient-scan-flat = Nothing stands out. Could be anyone.
 wg-patient-scan-read = Roughly this. Clearer when Still.
 
-wg-patient-guide = Talk them through it
+wg-patient-guide = Talk Them Through It
 wg-patient-guide-hint = For somebody who carries a path, to choose one or let one go. With you there they keep their level. You'll need ASF access.
 wg-patient-guided = You talk. The rest is up to them.

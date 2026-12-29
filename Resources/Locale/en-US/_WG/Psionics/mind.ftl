@@ -1,6 +1,6 @@
 ## The closed-eye view (Content.Client/_WG/Psionics/Mind). Each impression has the same thing in plain words under it.
 
-wg-field-mind = Shut my eyes when I awaken or choose a path
+wg-field-mind = Shut My Eyes When I Awaken or Choose a Path
 wg-mind-wont-shut = You can't shut your eyes just now.
 
 wg-mind-join = { $first }. { $second }
@@ -334,6 +334,9 @@ wg-mind-hue-ash = Ash.
 wg-mind-habit-quick = Grip takes loose things right under the pointer
 wg-mind-habit-context = The wheel shows only what fits the thing I point at
 wg-mind-habit-tell = Show other Espers' powers at the edge of my sight
+    .menu = Show Other Espers' Powers at the Edge of My Sight
 wg-mind-habit-bleed = See my own burn run across my sight
+    .menu = See My Own Burn Run Across My Sight
 wg-mind-habit-ringing = Let my ears ring after something great
+    .menu = Let My Ears Ring After Something Great
 wg-mind-habit-window = Keep my Esper window open over all this

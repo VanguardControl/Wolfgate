@@ -42,10 +42,10 @@ ent-WGActionPsionicLastChance = Just Once More
 # A life for a life
 wg-psionics-trade-verb = Give Them Your Life
 wg-psionics-trade-verb-message = They wake up. You die. They're asked first, and then so are you.
-wg-psionics-trade-ask-title = Somebody is reaching for you
+wg-psionics-trade-ask-title = Somebody Is Reaching for You
 wg-psionics-trade-ask = { $name } is offering you their life. Say yes and you wake up whole. They die in your place.
-wg-psionics-trade-ask-yes = Wake up
-wg-psionics-trade-ask-no = Let them live
+wg-psionics-trade-ask-yes = Wake Up
+wg-psionics-trade-ask-no = Let Them Live
 wg-psionics-trade-asking = You reach for them. Wait..
 wg-psionics-trade-title = A Life for a Life
 wg-psionics-trade-question = { $name } wakes up. You die. Do it?

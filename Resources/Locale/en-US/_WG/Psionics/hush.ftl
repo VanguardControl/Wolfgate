@@ -37,8 +37,8 @@ wg-psionics-ask-lull-title = Lull
 wg-psionics-ask-lull-text = { $name } would like to send you to sleep.
 
     You'll be too deep to wake for a surgeon, for five minutes at the most. Being hurt by anything else wakes you, and you can wake yourself whenever you like.
-wg-psionics-ask-lull-yes = Close your eyes
-wg-psionics-ask-lull-no = No, thank you
+wg-psionics-ask-lull-yes = Close Your Eyes
+wg-psionics-ask-lull-no = No, Thank You
 wg-psionics-lull-cannot = You can't ask them that now.
 wg-psionics-lull-asked = You ask { $name }. Give them a moment.
 wg-psionics-lull-no = They'd rather stay awake.

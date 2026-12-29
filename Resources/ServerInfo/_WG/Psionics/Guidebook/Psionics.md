@@ -115,7 +115,7 @@
   You can let a discipline go and take another. Your colour, your Keystones and your other discipline stay.
 
   - **Alone, at a shrine**. Use one that has nothing else for you, or choose "Look at Your Paths" on it. It costs **one power level** and your progress towards the next. At level 1 it only costs the progress.
-  - **With a Handler**. Get into an isolation chamber and close the canopy. The Handler presses "Talk them through it" on the patient monitor, which takes ASF access, and stays close. It only costs the progress.
+  - **With a Handler**. Get into an isolation chamber and close the canopy. The Handler presses "Talk Them Through It" on the patient monitor, which takes ASF access, and stays close. It only costs the progress.
 
   ## Disciplines
 

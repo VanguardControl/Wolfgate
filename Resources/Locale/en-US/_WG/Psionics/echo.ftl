@@ -40,8 +40,8 @@ wg-psionics-ask-vigil-title = Vigil
 wg-psionics-ask-vigil-text = { $name } would like to keep a Vigil over you.
 
     They'd always know which way you are and how badly you're doing. Nothing else. You can end it whenever you like.
-wg-psionics-ask-vigil-yes = Let them
-wg-psionics-ask-vigil-no = No, thank you
+wg-psionics-ask-vigil-yes = Let Them
+wg-psionics-ask-vigil-no = No, Thank You
 wg-psionics-vigil-cannot = You can't ask them that now.
 wg-psionics-vigil-asked = You ask { $name }. Give them a moment.
 wg-psionics-vigil-no = They'd rather you didn't.

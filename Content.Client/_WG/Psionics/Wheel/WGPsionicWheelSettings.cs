@@ -67,7 +67,7 @@ public sealed partial class WGPsionicWheelSettings : BoxContainer
             _pendingAt = _timing.RealTime;
         };
 
-        _tellVisual = new CheckBox { Text = Loc.GetString("wg-mind-habit-tell") };
+        _tellVisual = new CheckBox { Text = Loc.GetString("wg-mind-habit-tell.menu") };
         _tellVisual.OnToggled += args =>
         {
             _cfg.SetCVar(WGPsionicsCVars.TellVisual, args.Pressed);

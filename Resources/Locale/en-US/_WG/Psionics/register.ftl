@@ -31,15 +31,15 @@ wg-esper-register-charged = A judge wrote them up for practising without a certi
 wg-esper-register-asked = { $handler } wants it back: "{ $why }"
 
 wg-esper-register-sign = Sign for { $certificate }
-wg-esper-register-sign-nothing = Nothing to sign
+wg-esper-register-sign-nothing = Nothing to Sign
 wg-esper-register-print = Print Their Card
 wg-esper-register-why = Why? The Envoy will read this.
 wg-esper-register-ask = Ask for It Back
 wg-esper-register-ask-warning = The Envoy has to agree. Nothing changes until they do.
 wg-esper-register-agree = Withdraw It
 wg-esper-register-agree-warning = Their certificate goes, and so does everything the lab has seen but the reading. They'd have to sit every trial again.
-wg-esper-register-refuse = Let them keep it
-wg-esper-register-call-off = Never mind
+wg-esper-register-refuse = Let Them Keep It
+wg-esper-register-call-off = Never Mind
 wg-esper-register-strike = Strike It Out
 wg-esper-register-strike-warning = The register forgets that a judge ever wrote them up.
 
