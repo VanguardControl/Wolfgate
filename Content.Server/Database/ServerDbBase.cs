@@ -93,7 +93,7 @@ namespace Content.Server.Database
             foreach (var profile in prefs.Profiles)
                 legacyRows |= WGLegacyDbRows.Update(profile);
 
-            if (legacyRows)
+            if (legacyRows && WGSide?.IsSide != true) // WOLFGATE(SideServer): augments are the main server's to save
                 await WGLegacyDbRows.Save(db.DbContext, _opsLog, cancel);
             // WOLFGATE END
 
@@ -103,6 +103,8 @@ namespace Content.Server.Database
             {
                 profiles[profile.Slot] = ConvertProfiles(profile, _opsLog); // WOLFGATE(Genitals): anatomy read problems go to the ops log
             }
+
+            await WGReadPurses(db.DbContext, prefs, profiles, cancel); // WOLFGATE(SideServer): the balance of the money used this round
 
             return new PlayerPreferences(profiles, prefs.SelectedCharacterSlot, Color.FromHex(prefs.AdminOOCColor));
         }
@@ -133,11 +135,14 @@ namespace Content.Server.Database
         // WOLFGATE END
         {
             await using var db = await GetDb();
+            await using var wgHold = await WGRequireLease(db.DbContext, userId); // WOLFGATE(SideServer): a save from a server that no longer holds the account is refused
 
             if (profile is null)
             {
+                WGRefuseDeletion(); // WOLFGATE(SideServer)
                 await DeleteCharacterSlot(db.DbContext, userId, slot);
                 await db.DbContext.SaveChangesAsync();
+                await wgHold.Commit(); // WOLFGATE(SideServer)
                 return;
             }
 
@@ -161,7 +166,9 @@ namespace Content.Server.Database
                 .AsSplitQuery()
                 .SingleOrDefault(h => h.Slot == slot);
 
+            var wgBefore = WGStoredValue.Of(oldProfile); // WOLFGATE(SideServer)
             var newProfile = ConvertProfiles(humanoid, slot, oldProfile);
+            await WGSettleSave(db.DbContext, humanoid, newProfile, wgBefore); // WOLFGATE(SideServer): the balance goes to its own purse, and a side server leaves the rest of value as stored
             if (oldProfile == null)
             {
                 var prefs = await db.DbContext
@@ -173,6 +180,7 @@ namespace Content.Server.Database
             }
 
             await db.DbContext.SaveChangesAsync();
+            await wgHold.Commit(); // WOLFGATE(SideServer)
         }
 
         private static async Task DeleteCharacterSlot(ServerDbContext db, NetUserId userId, int slot)
@@ -215,11 +223,16 @@ namespace Content.Server.Database
         public async Task DeleteSlotAndSetSelectedIndex(NetUserId userId, int deleteSlot, int newSlot)
         {
             await using var db = await GetDb();
+            // WOLFGATE(SideServer) START: only the server that holds the account deletes, and never a side server
+            await using var wgHold = await WGRequireLease(db.DbContext, userId);
+            WGRefuseDeletion();
+            // WOLFGATE END
 
             await DeleteCharacterSlot(db.DbContext, userId, deleteSlot);
             await SetSelectedCharacterSlotAsync(userId, newSlot, db.DbContext);
 
             await db.DbContext.SaveChangesAsync();
+            await wgHold.Commit(); // WOLFGATE(SideServer)
         }
 
         public async Task SaveAdminOOCColorAsync(NetUserId userId, Color color)
