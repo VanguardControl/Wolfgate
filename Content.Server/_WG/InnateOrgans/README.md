@@ -24,7 +24,7 @@ Organs for private interactions (`adult: true`) are free, have a limit of 3 and 
   option's setting and a string. Making it has to cost more hunger than eating it gives.
 - **Claws:** `ClawOrganSystem`. The organ grants the Reptilians' `Claws`, which grow and are clipped as theirs are, and sets
   the body's unarmed hit to a Reptilian's until they are lost.
-- **Claws as a knife:** `WGClawBladeSystem`. Claws an examine calls long or abnormally long, a Reptilian's or an organ's, give
+- **Claws as a knife:** `WGClawBladeSystem`. Claws an examine calls medium-sized or longer, a Reptilian's or an organ's, give
   the Cut with Claws action. It holds them out in an empty hand as `WGClawBlade`, an item with everything a knife's tool side
   has, so butchering, slicing, cutting stuck things out and surgery take it as they take a knife. Attacks with it are the
   bare claws' own (`WGClawBladeMeleeSystem`). It goes when the claws are clipped, pulled or lost.

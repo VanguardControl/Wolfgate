@@ -11,16 +11,16 @@ using Robust.Shared.Timing;
 namespace Content.Server._WG.InnateOrgans;
 
 /// <summary>
-/// Lets long claws do the work of a knife or scalpel. An action holds them out in an empty hand as an item, so whatever
-/// takes a knife takes them, and puts them away again.
+/// Lets claws of medium length and up do the work of a knife or scalpel. An action holds them out in
+/// an empty hand as an item, so whatever takes a knife takes them, and puts them away again.
 /// </summary>
 public sealed partial class WGClawBladeSystem : EntitySystem
 {
     private static readonly EntProtoId Action = "WGActionClawBlade";
     private static readonly EntProtoId Blade = "WGClawBlade";
 
-    /// <summary>The stages that cut like a knife: those an examine calls long or abnormally long.</summary>
-    private static readonly ProtoId<ClawPrototype>[] LongStages = ["ReptilianBigClaws", "ReptilianHugeClaws"];
+    /// <summary>The stages that cut like a knife: those an examine calls medium-sized, long or abnormally long.</summary>
+    private static readonly ProtoId<ClawPrototype>[] CuttingStages = ["ReptilianMediumClaws", "ReptilianBigClaws", "ReptilianHugeClaws"];
 
     private static readonly TimeSpan CheckEvery = TimeSpan.FromSeconds(1);
 
@@ -50,20 +50,20 @@ public sealed partial class WGClawBladeSystem : EntitySystem
         var grown = EntityQueryEnumerator<ClawsComponent>();
         while (grown.MoveNext(out var uid, out var claws))
         {
-            if (AreLong(claws) && !HasComp<WGClawBladeHostComponent>(uid))
+            if (CanCut(claws) && !HasComp<WGClawBladeHostComponent>(uid))
                 _actions.AddAction(uid, ref AddComp<WGClawBladeHostComponent>(uid).ActionEntity, Action);
         }
 
         var hosts = EntityQueryEnumerator<WGClawBladeHostComponent>();
         while (hosts.MoveNext(out var uid, out _))
         {
-            if (!TryComp<ClawsComponent>(uid, out var claws) || !AreLong(claws))
+            if (!TryComp<ClawsComponent>(uid, out var claws) || !CanCut(claws))
                 RemCompDeferred<WGClawBladeHostComponent>(uid);
         }
     }
 
     /// <summary>Whether claws are long enough to work as a knife.</summary>
-    public static bool AreLong(ClawsComponent claws) => LongStages.Contains(claws.ClawStage);
+    public static bool CanCut(ClawsComponent claws) => CuttingStages.Contains(claws.ClawStage);
 
     private void OnAction(Entity<WGClawBladeHostComponent> ent, ref WGClawBladeActionEvent args)
     {

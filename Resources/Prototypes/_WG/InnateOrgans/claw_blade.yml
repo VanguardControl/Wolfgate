@@ -1,9 +1,9 @@
-# Long claws held out as a knife. The tool side is BaseKnife's. It has no melee weapon: WGClawBladeMeleeSystem has the body
-# hit with its own claws.
+# Claws of medium length and up held out as a knife. The tool side is BaseKnife's. It has no melee weapon: WGClawBladeMeleeSystem
+# has the body hit with its own claws.
 - type: entity
   parent: BaseItem
   id: WGClawBlade
-  name: long claws
+  name: claws
   description: Long and sharp enough to cut cloth, meat and skin.
   categories: [ HideSpawnMenu ]
   components:

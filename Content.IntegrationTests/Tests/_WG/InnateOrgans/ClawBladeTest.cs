@@ -16,7 +16,7 @@ using Robust.Shared.Map;
 
 namespace Content.IntegrationTests.Tests._WG.InnateOrgans;
 
-/// <summary>Long claws cut clothes and do a scalpel's work, and stop once they are clipped.</summary>
+/// <summary>Medium claws and longer cut clothes and do a scalpel's work, and stop once they are clipped.</summary>
 [TestFixture]
 [TestOf(typeof(WGClawBladeSystem))]
 public sealed class ClawBladeTest : WolfmedGameTest
@@ -28,10 +28,11 @@ public sealed class ClawBladeTest : WolfmedGameTest
 
     private SharedHandsSystem Hands => SEntMan.System<SharedHandsSystem>();
 
-    [TestCase("ReptilianMediumClaws", false)]
+    [TestCase("ReptilianSmallClaws", false)]
+    [TestCase("ReptilianMediumClaws", true)]
     [TestCase("ReptilianBigClaws", true)]
     [TestCase("ReptilianHugeClaws", true)]
-    public async Task OnlyLongClawsGetTheAction(string stage, bool cuts)
+    public async Task OnlyClawsFromMediumUpGetTheAction(string stage, bool cuts)
     {
         var map = await CreateTestMap();
         var lizard = await Grown(map.GridCoords, stage);
@@ -39,10 +40,10 @@ public sealed class ClawBladeTest : WolfmedGameTest
     }
 
     [Test]
-    public async Task LongClawsCutClothesAndSkin()
+    public async Task MediumClawsCutClothesAndSkin()
     {
         var map = await CreateTestMap();
-        var lizard = await Grown(map.GridCoords, "ReptilianBigClaws");
+        var lizard = await Grown(map.GridCoords, "ReptilianMediumClaws");
         EntityUid clothes = default;
         await Server.WaitAssertion(() =>
         {

@@ -6,11 +6,11 @@ using Robust.Shared.GameStates;
 
 namespace Content.Shared._WG.InnateOrgans;
 
-/// <summary>Long claws held out as a knife: an item that stands for them in the hand and can't be let go.</summary>
+/// <summary>Claws held out as a knife: an item that stands for them in the hand and can't be let go.</summary>
 [RegisterComponent, NetworkedComponent]
 public sealed partial class WGClawBladeComponent : Component;
 
-/// <summary>Holds long claws out as a knife, or puts them away.</summary>
+/// <summary>Holds the claws out as a knife, or puts them away.</summary>
 public sealed partial class WGClawBladeActionEvent : InstantActionEvent;
 
 /// <summary>Has a body with its claws held out attack with the claws themselves, as with an empty hand.</summary>
