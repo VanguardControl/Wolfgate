@@ -110,6 +110,8 @@ public sealed partial class WGDrydockSystem : EntitySystem
         InitializeModules();
         InitializeRecord();
         InitializeChopShares();
+        InitializeFitAll();
+        InitializeIdleBerths();
     }
 
     /// <summary>
@@ -591,6 +593,12 @@ public sealed partial class WGDrydockSystem : EntitySystem
         if (TryApplyModule(item))
             return;
 
+        if (item.Steps is { } steps)
+        {
+            ApplySteps(item.Target, steps);
+            return;
+        }
+
         if (item.Upgrade == null ||
             !_prototype.TryIndex<WGShipRefitPrototype>(item.Upgrade, out var proto) ||
             TerminatingOrDeleted(item.Target))
@@ -962,7 +970,7 @@ public sealed partial class WGDrydockSystem : EntitySystem
         if (WalkInLocked(uid, comp, args.Actor))
             return;
 
-        if (TryGetWorkableShip(uid, comp, args.Actor, out var berthed))
+        if (TryGetWorkableShip(uid, comp, args.Actor, out var berthed) && !DeniedForAnother(uid, comp, args, berthed))
             TryStartRepair(uid, comp, berthed, args.Actor);
     }
 
@@ -972,8 +980,19 @@ public sealed partial class WGDrydockSystem : EntitySystem
             return;
 
         // BuildRefitWork refuses a refit this console doesn't sell.
-        if (TryGetWorkableShip(uid, comp, args.Actor, out var berthed))
+        if (TryGetWorkableShip(uid, comp, args.Actor, out var berthed) && !DeniedForAnother(uid, comp, args, berthed))
             TryStartWork(uid, comp, berthed, args.Actor, args.Upgrade, tier: args.Tier);
+    }
+
+    /// <summary>Whether an order was made for another ship than the one it would go to, as when a berth changes hands.</summary>
+    private bool IsForAnother(WGDrydockBerthMessage args, EntityUid? ship)
+    {
+        return args.Ship is { } meant && ship is { } there && GetNetEntity(there) != meant;
+    }
+
+    private bool DeniedForAnother(EntityUid console, WGDrydockConsoleComponent comp, WGDrydockBerthMessage args, EntityUid ship)
+    {
+        return IsForAnother(args, ship) && !Deny(console, comp, args.Actor, Loc.GetString("wg-drydock-other-ship"));
     }
 
     /// <summary>Cleans the Drift soaked into the berthed hull, at once, for the quoted price.</summary>
@@ -1081,6 +1100,9 @@ public sealed partial class WGDrydockSystem : EntitySystem
         // A commanded ship's price rules set what this customer pays; a free job charges nothing.
         var basePrice = WorkPrice(console, ship, comp, upgrade, items);
         var price = _shipServices.Quote(console, actor, WGShipServiceKind.Drydock, basePrice, out var rule);
+        if (PricedAbove(upgrade, price))
+            return Deny(console, comp, actor, Loc.GetString("wg-drydock-fit-all-price-changed", ("price", price.ToString("N0"))));
+
         bool charged;
         using (EntityManager.System<WGBankLedgerSystem>().Reason(WGBankLedgerKind.Purchase, Loc.GetString("wg-bank-ledger-note-drydock")))
             charged = price <= 0 || TryCharge(console, comp, actor, price);
@@ -1088,7 +1110,7 @@ public sealed partial class WGDrydockSystem : EntitySystem
         if (!charged)
             return false;
 
-        StartJob(console, comp, ship, actor, items, price, refundScale: basePrice > 0 ? price / (float) basePrice : 1f);
+        StartJob(console, comp, ship, actor, items, price, refundScale: PaidShare(ship, comp, upgrade, items, price));
         _shipServices.Record(console, actor, WGShipServiceKind.Drydock, ServiceName(upgrade), basePrice, price, rule);
         return true;
     }
@@ -1199,7 +1221,7 @@ public sealed partial class WGDrydockSystem : EntitySystem
     }
 
     /// <summary>Starts a paid job in place of any booking on the console: queues its items, then deploys the cranes over the ship.</summary>
-    public void StartJob(EntityUid console, WGDrydockConsoleComponent comp, EntityUid ship, EntityUid? payer, List<WGDrydockWorkItem> items, int price, bool paidInMaterials = false, string? voucher = null, float refundScale = 1f)
+    public void StartJob(EntityUid console, WGDrydockConsoleComponent comp, EntityUid ship, EntityUid? payer, List<WGDrydockWorkItem> items, int price, bool paidInMaterials = false, string? voucher = null, double refundScale = 1d)
     {
         if (IsShipyardGrid(console, comp, ship))
         {
@@ -1235,8 +1257,10 @@ public sealed partial class WGDrydockSystem : EntitySystem
 
         var curTime = _timing.CurTime;
         var deploy = DeployCranes(comp, job);
+        job.FitAll = items[0].Steps != null;
         var maxDuration = items[0].Kind switch
         {
+            WGDrydockWorkKind.Upgrade when job.FitAll => comp.MaxFitAllDuration * FitAllPace,
             WGDrydockWorkKind.Upgrade => comp.MaxRefitDuration,
             WGDrydockWorkKind.Break => comp.MaxBreakDuration,
             _ => comp.MaxDuration,
@@ -1244,7 +1268,7 @@ public sealed partial class WGDrydockSystem : EntitySystem
         job.WorkStarts = curTime + TimeSpan.FromSeconds(deploy);
         job.Deadline = curTime + TimeSpan.FromSeconds(maxDuration);
         QueueItems(comp, job, items, maxDuration - deploy);
-        foreach (var item in items)
+        foreach (var item in items.Concat(items.SelectMany(whole => whole.Steps ?? new List<WGDrydockWorkItem>())))
         {
             if (item.Kind == WGDrydockWorkKind.Upgrade && item.Recorded && item.Upgrade is { } refit)
                 job.Refits[refit] = Math.Max(job.Refits.GetValueOrDefault(refit), item.Tier);
@@ -1258,6 +1282,7 @@ public sealed partial class WGDrydockSystem : EntitySystem
         {
             var message = items[0].Kind switch
             {
+                WGDrydockWorkKind.Upgrade when job.FitAll => Loc.GetString("wg-drydock-fit-all-started", ("count", items.Count), ("price", price.ToString("N0"))),
                 WGDrydockWorkKind.Upgrade => Loc.GetString("drydock-console-refit-started", ("count", items.Count)),
                 WGDrydockWorkKind.Break => Loc.GetString("drydock-console-break-started", ("ship", job.ShipName), ("count", items.Count)),
                 _ => voucher != null

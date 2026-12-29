@@ -1,0 +1,333 @@
+using System.Linq;
+using Content.Shared._WG.Drydock;
+using Content.Shared._WG.ShipCommand;
+using Robust.Shared.Map.Components;
+
+namespace Content.Server._WG.Drydock;
+
+/// <summary>
+/// Fit everything: several refit lines bought as one crane job (<see cref="WGRefitBundle"/>), at the price the same lines
+/// come to one after another. Each machine or wall is one work item that carries its refits in order.
+/// </summary>
+public sealed partial class WGDrydockSystem
+{
+    /// <summary>Share of its time limit a fit-everything job is paced to, so the last crane trips still fit in.</summary>
+    private const float FitAllPace = 0.95f;
+
+    /// <summary>Most extra units one crane stop does when the job is behind.</summary>
+    private const int MaxAlso = 64;
+
+    /// <summary>Seconds the quoted time allows for the cranes swinging out, and for each trip between units.</summary>
+    private const float QuotedDeploy = 20f, QuotedTrip = 3f;
+
+    /// <summary>Time between two quotes for one customer.</summary>
+    private static readonly TimeSpan QuoteInterval = TimeSpan.FromSeconds(0.5);
+
+    /// <summary>Each customer's latest unanswered request for a quote, and when the next answer is due.</summary>
+    private readonly Dictionary<EntityUid, (TimeSpan Due, Action? Answer)> _quoteRequests = new();
+
+    private readonly List<(int Index, float Distance)> _along = new();
+
+    private void InitializeFitAll()
+    {
+        SubscribeLocalEvent<WGDrydockConsoleComponent, WGDrydockFitAllQuoteRequestMessage>(OnFitAllQuote);
+        SubscribeLocalEvent<WGDrydockOperatorComponent, WGDrydockFitAllQuoteRequestMessage>(OnOperatorFitAllQuote);
+        SubscribeLocalEvent<WGDrydockTerminalComponent, WGDrydockFitAllQuoteRequestMessage>((uid, _, args) =>
+            Forward(uid, args, (console, comp) => RequestFitAllQuote(args.Actor, () => QuoteAtBerth(uid, console, comp, args))));
+    }
+
+    private void OnFitAllQuote(EntityUid uid, WGDrydockConsoleComponent comp, WGDrydockFitAllQuoteRequestMessage args)
+    {
+        if (!WalkInLocked(uid, comp, args.Actor))
+            RequestFitAllQuote(args.Actor, () => QuoteAtBerth(uid, uid, comp, args));
+    }
+
+    private void QuoteAtBerth(EntityUid window, EntityUid console, WGDrydockConsoleComponent comp, WGDrydockFitAllQuoteRequestMessage args)
+    {
+        if (!TerminatingOrDeleted(window) && !TerminatingOrDeleted(console))
+            SendFitAllQuote(window, console, comp, GetBerthedShip(console, comp), args, booked: false);
+    }
+
+    /// <summary>
+    /// Answers a customer's request for a quote at once, or after a moment if they had one just now. Only their latest
+    /// request is answered, since a quote surveys the whole ship.
+    /// </summary>
+    internal void RequestFitAllQuote(EntityUid actor, Action answer)
+    {
+        _quoteRequests[actor] = (_quoteRequests.GetValueOrDefault(actor).Due, answer);
+    }
+
+    private void UpdateFitAllQuotes(TimeSpan curTime)
+    {
+        if (_quoteRequests.Count == 0)
+            return;
+
+        foreach (var (actor, (due, answer)) in _quoteRequests.ToArray())
+        {
+            if (curTime < due)
+                continue;
+
+            if (answer == null || TerminatingOrDeleted(actor))
+            {
+                _quoteRequests.Remove(actor);
+                continue;
+            }
+
+            _quoteRequests[actor] = (curTime + QuoteInterval, null);
+            answer();
+        }
+    }
+
+    private void OnOperatorFitAllQuote(EntityUid uid, WGDrydockOperatorComponent comp, WGDrydockFitAllQuoteRequestMessage args)
+    {
+        RequestFitAllQuote(args.Actor, () =>
+        {
+            if (TerminatingOrDeleted(uid))
+                return;
+
+            var (ship, helm) = ResolveCaller(comp, args.Actor);
+            if (Evaluate(ship, GetBerths(uid)).Pricing is { } slot)
+                SendFitAllQuote(helm ?? uid, slot.Console, slot.Comp, ship, args, booked: true);
+        });
+    }
+
+    /// <summary>Answers a request for a price in the window it came from.</summary>
+    private void SendFitAllQuote(EntityUid window, EntityUid console, WGDrydockConsoleComponent comp, EntityUid? ship,
+        WGDrydockFitAllQuoteRequestMessage args, bool booked)
+    {
+        // An answer about another ship than the window shows would be confirmed for the wrong one.
+        if (IsForAnother(args, ship))
+            return;
+
+        var quote = QuoteFitAll(console, comp, ship, args.Actor, args.Order, booked);
+        _ui.ServerSendUiMessage(window, args.UiKey, new WGDrydockFitAllQuoteMessage(quote, args.Berth), args.Actor);
+    }
+
+    /// <summary>What an order for several refit lines costs one customer at a console, and how long it should take.</summary>
+    public WGDrydockFitAllQuote QuoteFitAll(EntityUid console, WGDrydockConsoleComponent comp, EntityUid? ship, EntityUid actor,
+        string order, bool booked)
+    {
+        var quote = new WGDrydockFitAllQuote { Order = order };
+        if (ship is not { } target)
+        {
+            quote.Denial = Loc.GetString("drydock-console-no-ship");
+            return quote;
+        }
+
+        if (!WGRefitBundle.TryParse(order, out _, out var picks))
+        {
+            quote.Denial = Loc.GetString("drydock-console-unknown-refit");
+            return quote;
+        }
+
+        if (BuildBundleWork(target, comp, picks, out var items) is { } denial)
+        {
+            quote.Denial = denial;
+            return quote;
+        }
+
+        var cranes = WorkingCranes(console, comp);
+        quote.Seconds = FitAllSeconds(comp, cranes, items.Count);
+        quote.Lines = LinePrices(console, items);
+        if (!booked && TryComp<WGDrydockMaterialPaymentComponent>(console, out var pay))
+        {
+            AssignMaterials(pay, items, cranes);
+            quote.Materials = SumBills(items);
+            quote.Parts = SumParts(items);
+            return quote;
+        }
+
+        quote.Price = _shipServices.Quote(console, actor, WGShipServiceKind.Drydock, WorkPrice(console, target, comp, order, items));
+        return quote;
+    }
+
+    /// <summary>
+    /// Lists the work to fit several refit lines, or the reason it can't be sold. A line with nothing left to fit is left
+    /// out, and a wall a cheaper plating line will have raised by then goes on to the next one.
+    /// </summary>
+    private string? BuildBundleWork(EntityUid ship, WGDrydockConsoleComponent comp, List<(string Refit, int Tier)> picks,
+        out List<WGDrydockWorkItem> items)
+    {
+        items = new List<WGDrydockWorkItem>();
+        var byTarget = new Dictionary<EntityUid, WGDrydockWorkItem>();
+        var walls = new Dictionary<EntityUid, string>();
+        var sold = 0;
+
+        // In the console's order, which lists each grade of plating before the one it is raised to.
+        foreach (var id in comp.Refits)
+        {
+            var index = picks.FindIndex(pick => LineOf(pick.Refit) == id.Id);
+            if (index < 0 || !_prototype.TryIndex(id, out var refit))
+                continue;
+
+            sold++;
+            var (order, tier) = picks[index];
+            if (tier > refit.Tiers.Count)
+                return Loc.GetString("drydock-console-refit-tier-unavailable");
+
+            List<WGDrydockWorkItem> work;
+            if (refit.Effect is WGHullPlatingRefit plating)
+                work = BuildPlatingSteps(ship, comp, refit, plating, order, tier, walls);
+            else if (BuildWork(ship, comp, order, out work, tier) != null)
+                continue;
+
+            foreach (var step in work)
+            {
+                if (!byTarget.TryGetValue(step.Target, out var item))
+                {
+                    item = new WGDrydockWorkItem
+                    {
+                        Kind = WGDrydockWorkKind.Upgrade,
+                        Target = step.Target,
+                        LocalPos = step.LocalPos,
+                        Recorded = false,
+                        RefitMaterials = new Dictionary<string, int>(),
+                        RefitUnits = new List<WGDrydockRefitUnits>(),
+                        Steps = new List<WGDrydockWorkItem>(),
+                    };
+                    byTarget[step.Target] = item;
+                    items.Add(item);
+                }
+
+                item.Steps!.Add(step);
+                item.Cost += step.Cost;
+                item.RefitCost += step.RefitCost;
+                AddBill(item.RefitMaterials!, step.RefitMaterials ?? new Dictionary<string, int>());
+                item.RefitUnits!.AddRange(step.RefitUnits ?? new List<WGDrydockRefitUnits>());
+            }
+        }
+
+        // A line named twice, or one this console doesn't sell.
+        if (sold != picks.Count)
+            return Loc.GetString("drydock-console-unknown-refit");
+
+        return items.Count == 0 ? Loc.GetString("wg-drydock-fit-all-nothing") : null;
+    }
+
+    /// <summary>
+    /// The walls a plating line takes once the lines before it are done: those it takes now and those raised to its grade.
+    /// <paramref name="walls"/> holds what each wall will be by then, and is brought up to date.
+    /// </summary>
+    private List<WGDrydockWorkItem> BuildPlatingSteps(EntityUid ship, WGDrydockConsoleComponent comp, WGShipRefitPrototype refit,
+        WGHullPlatingRefit plating, string order, int tier, Dictionary<EntityUid, string> walls)
+    {
+        var work = new List<WGDrydockWorkItem>();
+        if (refit.Tiers.Count == 0 || !TryComp<MapGridComponent>(ship, out var grid))
+            return work;
+
+        var survey = _refits.Survey(ship, refit, Math.Max(1, tier));
+        var targets = new List<WGRefitTarget>(survey.Below);
+        foreach (var (wall, grade) in walls)
+        {
+            if (!plating.Plating.ContainsKey(grade))
+                continue;
+
+            var raised = new WGRefitTarget(wall, Transform(wall).LocalPosition, survey.Tier);
+            raised.Lacking[0] = 1;
+            targets.Add(raised);
+        }
+
+        // Priced as BuildRefitWork prices the whole line, then cut to the picked side.
+        var owned = _refits.GetRefit(ship, refit.ID).Tier;
+        var left = _refits.CoverageLeft(ship, refit, survey);
+        var sided = WGRefitSideOrder.TryParse(order, out _, out var side);
+        var front = sided ? HelmTurn(ship) : Angle.Zero;
+        foreach (var target in targets)
+        {
+            var step = RefitItem(refit, owned, target, ref left, comp);
+            if (sided && WGRefitSideOrder.SideOf(target.LocalPos, grid.LocalAABB, front) != side)
+                continue;
+
+            var now = walls.GetValueOrDefault(target.Entity) ?? MetaData(target.Entity).EntityPrototype?.ID;
+            if (now == null || !plating.Plating.TryGetValue(now, out var next))
+                continue;
+
+            walls[target.Entity] = next.Id;
+            work.Add(step);
+        }
+
+        return work;
+    }
+
+    /// <summary>Whether a fit-everything order would now cost more than the price it was confirmed at.</summary>
+    private static bool PricedAbove(string? upgrade, int price)
+    {
+        return WGRefitBundle.TryParse(upgrade, out var quoted, out _) && price > quoted;
+    }
+
+    /// <summary>The refit line an order is for: the line of a side order, else the refit itself.</summary>
+    private static string LineOf(string order)
+    {
+        return WGRefitSideOrder.TryParse(order, out var line, out _) ? line : order;
+    }
+
+    /// <summary>What each line in a fit-everything job costs, each rounded as its own job would be.</summary>
+    private Dictionary<string, int> LinePrices(EntityUid console, List<WGDrydockWorkItem> items)
+    {
+        var costs = new Dictionary<string, int>();
+        foreach (var item in items)
+        {
+            foreach (var step in item.Steps ?? new List<WGDrydockWorkItem>())
+            {
+                if (step.Upgrade is { } line)
+                    costs[line] = costs.GetValueOrDefault(line) + step.Cost;
+            }
+        }
+
+        return costs.ToDictionary(cost => cost.Key, cost => YardPrice(console, cost.Value));
+    }
+
+    /// <summary>Most seconds a fit-everything job on this many units should take with the power its cranes have.</summary>
+    private int FitAllSeconds(WGDrydockConsoleComponent comp, List<EntityUid> cranes, int units)
+    {
+        var ready = ReadyCranes(cranes);
+        var speed = ready.Count == 0 ? 1f : ready.Sum(crane => Math.Max(0.01f, Comp<WGDrydockCraneComponent>(crane).SpeedMultiplier));
+        var power = ready.Select(CranePower).DefaultIfEmpty(1f).Min();
+        var work = QuotedDeploy + units * (comp.UpgradeWorkTime + QuotedTrip) / speed;
+        return (int) MathF.Ceiling(Math.Min(work, comp.MaxFitAllDuration) / Math.Max(WGDrydockCraneComponent.StallRatio, power));
+    }
+
+    /// <summary>
+    /// When a trip and the least work at its end take longer than each unit left has, has the crane do the nearest units
+    /// it reaches at the same stop, so the job keeps its time limit however large the hull is.
+    /// </summary>
+    private void TakeAlong(WGDrydockConsoleComponent comp, WGDrydockJobComponent job, WGDrydockJobSlot slot, WGDrydockWorkItem item,
+        float travel, TimeSpan curTime)
+    {
+        var share = 1f + (float) job.Pending.Count / job.Slots.Count;
+        var each = (float) (job.Deadline - curTime).TotalSeconds / share;
+        var stop = travel + MinWorkTime;
+        if (each >= stop || job.Pending.Count == 0)
+            return;
+
+        var extra = each * MaxAlso <= stop ? MaxAlso : (int) MathF.Ceiling(stop / each) - 1;
+        var own = ReachOf(job.Ship, slot.Crane);
+        _along.Clear();
+        for (var i = 0; i < job.Pending.Count; i++)
+        {
+            var candidate = job.Pending[i];
+            if (!TileBusy(job, slot, candidate) && Reaches(comp, own, candidate.LocalPos))
+                _along.Add((i, (candidate.LocalPos - item.LocalPos).LengthSquared()));
+        }
+
+        // The highest index goes first, so the others still point at their items.
+        foreach (var (index, _) in _along.OrderBy(near => near.Distance).Take(extra).OrderByDescending(near => near.Index).ToList())
+        {
+            slot.Also.Add(job.Pending[index]);
+            job.Pending.RemoveAt(index);
+        }
+    }
+
+    /// <summary>Puts every refit of a fit-everything item on its target, following it when one replaces the entity.</summary>
+    private void ApplySteps(EntityUid target, List<WGDrydockWorkItem> steps)
+    {
+        foreach (var step in steps)
+        {
+            if (TerminatingOrDeleted(target))
+                return;
+
+            if (step.Upgrade is { } line && _prototype.TryIndex<WGShipRefitPrototype>(line, out var refit))
+                target = _refits.Apply(refit, target, step.Tier);
+        }
+    }
+}

@@ -55,6 +55,7 @@ public sealed class BankATMMenuBoundUserInterface : BoundUserInterface
             return;
 
         _menu?.SetEnabled(bankState.Enabled);
+        _menu?.SetSavingsHeld(bankState.WGSavingsHeld); // WOLFGATE(Savings)
         _menu?.SetBalance(bankState.Balance, bankState.Savings);
         _menu?.SetDeposit(bankState.Deposit);
     }

@@ -180,7 +180,7 @@ public sealed partial class WGDrydockConsoleWindow : FancyWindow
         supplies.AddChild(_supplyList);
         _suppliesPanel = Panel("drydock-ui-supplies", supplies, padding: 10, gap: 4);
         BuildModules();
-        var refits = Column(RefitContainer, _moduleSection);
+        var refits = Column(RefitContainer, BuildFitAll(), _moduleSection);
         refits.SeparationOverride = 10;
         _refitsPanel = Panel("drydock-ui-refits", refits, padding: 10, gap: 4);
         _bookingPanel = Panel("drydock-ui-booking", Column(_booked, _expires, CancelBookingButton), padding: 10, gap: 4);
@@ -207,8 +207,9 @@ public sealed partial class WGDrydockConsoleWindow : FancyWindow
         _state = state;
         Title = Loc.GetString(state.Booking ? "drydock-ui-booking-title" : "drydock-ui-title");
 
-        // A booking window with a notice cannot book anything, and work needs a crane linked to this console.
-        var blocked = (state.Booking && state.Notice != null) || state.CraneCount == 0;
+        // A booking window with a notice can't book anything, unless an order puts the ship in line. Work needs a crane
+        // linked to this console.
+        var blocked = (state.Booking && state.Notice != null && !state.CanWait) || state.CraneCount == 0;
         _blocked = blocked;
 
         UpdateStatus(state);
@@ -217,6 +218,7 @@ public sealed partial class WGDrydockConsoleWindow : FancyWindow
         UpdateRepairs(state, blocked);
         UpdateSupplies(state);
         UpdateRefits(state, blocked);
+        UpdateFitAll(state, blocked);
         UpdateModules(state, blocked);
         UpdateBerthLights(state, blocked);
     }
@@ -300,12 +302,16 @@ public sealed partial class WGDrydockConsoleWindow : FancyWindow
 
     private void UpdateBooking(WGDrydockConsoleState state)
     {
-        _bookingPanel.Visible = state.BookedBerth != null;
-        if (state.BookedBerth == null)
+        var inLine = state.BookedBerth == null && state.LinePlace > 0;
+        _bookingPanel.Visible = state.BookedBerth != null || inLine;
+        if (!_bookingPanel.Visible)
             return;
 
         var left = (int) MathF.Ceiling(state.BookingSeconds);
-        BookedLabel.Text = Loc.GetString("drydock-ui-booked", ("berth", state.BookedBerth));
+        BookedLabel.Text = inLine
+            ? Loc.GetString("wg-drydock-line-booked", ("place", state.LinePlace))
+            : Loc.GetString("drydock-ui-booked", ("berth", state.BookedBerth ?? string.Empty));
+        CancelBookingButton.Text = Loc.GetString(inLine ? "wg-drydock-line-leave" : "drydock-ui-cancel-booking");
         _expires.Value = Clock(left);
         _expires.Tint = left <= 60 ? Red : null;
     }
@@ -433,7 +439,7 @@ public sealed partial class WGDrydockConsoleWindow : FancyWindow
     /// <summary>
     /// Whether the stored materials cover every amount in a bill.
     /// </summary>
-    private static bool Covers(Dictionary<string, int> bill, Dictionary<string, int> stored)
+    internal static bool Covers(Dictionary<string, int> bill, Dictionary<string, int> stored)
     {
         foreach (var (id, amount) in bill)
         {

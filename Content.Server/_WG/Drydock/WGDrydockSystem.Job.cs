@@ -66,6 +66,7 @@ public sealed partial class WGDrydockSystem
         var curTime = _timing.CurTime;
         UpdateBookings(curTime);
         UpdateRefunds(curTime);
+        UpdateFitAllQuotes(curTime);
         UpdateBerthLights(curTime);
         UpdateBlockers(curTime);
         UpdateVisits(curTime);
@@ -211,6 +212,13 @@ public sealed partial class WGDrydockSystem
             else
                 ReturnItems(console, comp, job, new List<WGDrydockWorkItem> { finished });
 
+            foreach (var also in slot.Also)
+            {
+                ApplyItem(job.Ship, also);
+                job.Done++;
+            }
+
+            slot.Also.Clear();
             slot.Item = null;
             changed = true;
 
@@ -366,6 +374,9 @@ public sealed partial class WGDrydockSystem
         var reachable = CanReach(comp, job.Ship, slot.Crane, item.LocalPos);
         var travel = PointCrane(comp, job.Ship, slot, item.LocalPos);
 
+        if (job.FitAll && reachable)
+            TakeAlong(comp, job, slot, item, travel, curTime);
+
         slot.Item = item;
         slot.ToolPos = item.LocalPos;
         slot.Arrived = false;
@@ -416,7 +427,7 @@ public sealed partial class WGDrydockSystem
         }
         else
         {
-            var refund = job.Voucher != null ? 0 : (int) MathF.Floor(returned.Sum(i => i.Cost) * job.RefundScale);
+            var refund = job.Voucher != null ? 0 : ShareOf(returned, job.RefundScale);
             job.SkippedRefund += refund;
             Refund(job, refund);
             OweCredit(job, returned);
@@ -833,7 +844,7 @@ public sealed partial class WGDrydockSystem
             }
             else
             {
-                var refund = job.Voucher != null ? 0 : (int) MathF.Floor(unfinished.Sum(i => i.Cost) * job.RefundScale);
+                var refund = job.Voucher != null ? 0 : ShareOf(unfinished, job.RefundScale);
                 var paid = Refund(job, refund);
                 OweCredit(job, unfinished);
                 ReturnVoucher(job);
@@ -854,7 +865,10 @@ public sealed partial class WGDrydockSystem
     /// <summary>Items not applied yet: the queue and the items in progress.</summary>
     private static List<WGDrydockWorkItem> UnfinishedItems(WGDrydockJobComponent job)
     {
-        return job.Pending.Concat(job.Slots.Where(s => s.Item != null).Select(s => s.Item!)).ToList();
+        return job.Pending
+            .Concat(job.Slots.Where(s => s.Item != null).Select(s => s.Item!))
+            .Concat(job.Slots.SelectMany(s => s.Also))
+            .ToList();
     }
 
     /// <summary>Pops a job message at the console, on a payer who ordered it from their own ship, and on the console's radio channel.</summary>

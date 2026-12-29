@@ -31,11 +31,19 @@
 
   ### Bank
 
-  Every character has their own bank account. This is split into two pools: Your regular bank (which can be used to purchase anything) and your savings account (which is prioritized for loadout costs and other meta items, like safety deposit boxes).
+  Every character has their own bank account. This is split into two pools: Your regular bank (which can be used to purchase anything) and your savings account, which all your characters share. Loadouts and safety deposit boxes are paid from your bank first and from savings if the bank runs short.
   New characters start with 75k in their regular bank account.
   Thalers can be acquired in many ways, usually by selling items on sellpads or by asking for payment from whoever employs you.
   Thaler bills can then be taken to an ATM (found on most stations), inserted, and then deposited through the ATM UI.
-  As your regular bank account fills up, more of your deposits transfer instead to your saving account. This usually softcaps your regular bank from having billions of thalers, but you don't usually need more than a million thalers to access all in-game content.
+  The server can send part of a deposit to savings instead when your regular bank holds a lot. The ATM shows the split before you deposit.
+
+  You move money between your bank and savings at any ATM. Savings earn interest at the end of each round that you play for at least 30 minutes and survive, either in your body or in cryo:
+
+  - 4% on the first 1,000,000 thalers.
+  - 2% on the next 4,000,000 thalers.
+  - Nothing on anything above 5,000,000, so 120,000 thalers a round is the most you can earn.
+
+  Savings hold up to 10,000,000 thalers. Interest stops at that limit. If you already have more, you keep all of it and can take it out whenever you like, but you can't add any until you are below the limit.
 
   ## Spawning In
 

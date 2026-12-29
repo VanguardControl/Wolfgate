@@ -6,16 +6,25 @@ and out of savings at an ATM, and pays interest on them each round.
 
 - **Transfers**: the ATM window has a savings row with an amount and *To savings* / *From savings* buttons
   (`WGSavingsTransferMessage`, handled by `WGSavingsSystem`). A move can't take more than the bank or savings hold,
-  can't overflow the bank or take savings past `maxBalance`, and money leaving savings is taxed like any bank deposit, with the taxed share going
-  straight back to savings. Ironman characters can't use either button.
+  can't overflow the bank or take savings past `maxBalance`, and money leaving savings is taxed like any bank deposit, with
+  the taxed share going straight back to savings. Ironman characters can't use either button.
 - **New characters**: a character starts with a mark in its server-owned flags (`WGStartingMoney`). Until its player has
   spent 60 minutes in a living body, only what its bank holds above the starting balance can go to savings. Minutes add up
   over bodies and rounds and are saved every 5, so a restart costs 4 at most.
 - **Interest**: at round end, `WGSavingsSystem.PayRoundInterest` pays each account once, if it spent at least
   `minimumTime` in the round (from its first spawn) and ended it alive, either in a body with a bank account or gone
-  to cryo. It earns `rate` of its savings, on at most `balanceCap` of them, and never past `maxBalance`. The numbers
-  are in `Resources/Prototypes/_WG/Savings/interest.yml` (2% on up to $10,000,000, at most $20,000,000 saved, after
-  30 minutes). Other ways into savings, such as the deposit tax and admin commands, aren't capped.
+  to cryo. Each entry of `steps` pays its rate on its own part of the balance. The numbers are in
+  `Resources/Prototypes/_WG/Savings/interest.yml`: 4% on the first 1,000,000, 2% on the next 4,000,000 and nothing
+  above, so at most 120,000 a round, after 30 minutes.
+- **Limit**: savings hold at most `maxBalance`, 10,000,000. A balance already above it stays and can be taken out, but
+  takes nothing in until it is below. No way in destroys money:
+  - an ATM or shift-end move that doesn't fit is refused, and the money stays in the bank
+  - interest stops at the limit, so a full account earns none
+  - the share the deposit tax sends to savings stays in the bank as far as it doesn't fit (`WGSplitDeposit`)
+  - `currency:transfer` is refused before the sender is charged
+  - `currency:add` is for staff giving money back, so it goes through and says that the account is over
+  - a move out of savings that the bank refuses is put back whole
+- **Rollback:** nothing new is saved. Savings (`preference.mono_coins`) are already rolled back.
 - **Spending order**: purchases that may use savings (safety deposit boxes, priced loadouts) take from the bank
   first and savings only for the rest, so the money that earns interest is spent last. Upstream spent savings first.
 - **Round-end summary**: `NFAdventureRuleSystem.WGProfit` adds what a character moved to savings that round, less what
@@ -29,6 +38,7 @@ and out of savings at an ATM, and pays interest on them each round.
 ### Server
 
 - [`Content.Server/_WG/Savings/BankSystem.Savings.cs`](BankSystem.Savings.cs)
+- [`Content.Server/_WG/Savings/MonoCoinsManager.Savings.cs`](MonoCoinsManager.Savings.cs)
 - [`Content.Server/_WG/Savings/NFAdventureRuleSystem.Savings.cs`](NFAdventureRuleSystem.Savings.cs)
 - [`Content.Server/_WG/Savings/WGSavingsSystem.cs`](WGSavingsSystem.cs)
 - [`Content.Server/_WG/Savings/WGSavingsSystem.StartingMoney.cs`](WGSavingsSystem.StartingMoney.cs)
@@ -36,6 +46,7 @@ and out of savings at an ATM, and pays interest on them each round.
 
 ### Shared
 
+- [`Content.Shared/_WG/Savings/SharedBankSystem.Savings.cs`](../../../Content.Shared/_WG/Savings/SharedBankSystem.Savings.cs)
 - [`Content.Shared/_WG/Savings/WGSavingsInterestPrototype.cs`](../../../Content.Shared/_WG/Savings/WGSavingsInterestPrototype.cs)
 - [`Content.Shared/_WG/Savings/WGSavingsTransferMessage.cs`](../../../Content.Shared/_WG/Savings/WGSavingsTransferMessage.cs)
 
@@ -60,12 +71,22 @@ and out of savings at an ATM, and pays interest on them each round.
 
 - [`Content.Client/_NF/Bank/BUI/BankATMMenuBoundUserInterface.cs`](../../../Content.Client/_NF/Bank/BUI/BankATMMenuBoundUserInterface.cs): bank and savings transfers
 - [`Content.Client/_NF/Bank/UI/BankATMMenu.xaml`](../../../Content.Client/_NF/Bank/UI/BankATMMenu.xaml): move money between the bank and savings
-- [`Content.Client/_NF/Bank/UI/BankATMMenu.xaml.cs`](../../../Content.Client/_NF/Bank/UI/BankATMMenu.xaml.cs): the savings transfer row
+- [`Content.Client/_NF/Bank/UI/BankATMMenu.xaml.cs`](../../../Content.Client/_NF/Bank/UI/BankATMMenu.xaml.cs)
+  - the savings transfer row
+  - the deposit preview needs the room left in savings
+  - what full savings can't take stays in the bank
 - [`Content.IntegrationTests/Tests/Lobby/CharacterCreationTest.cs`](../../../Content.IntegrationTests/Tests/Lobby/CharacterCreationTest.cs): the server marks a new character
-- [`Content.Server/_NF/Bank/BankSystem.cs`](../../_NF/Bank/BankSystem.cs): spend the bank before savings, which earn interest
+- [`Content.Server/_Mono/MonoCoins/CurrencyAddCommand.cs`](../../_Mono/MonoCoins/CurrencyAddCommand.cs): staff can give money back past the limit, and are told
+- [`Content.Server/_Mono/MonoCoins/CurrencyTransferCommand.cs`](../../_Mono/MonoCoins/CurrencyTransferCommand.cs): refuse a transfer the target's savings have no room for
+- [`Content.Server/_NF/Bank/ATMSystem.cs`](../../_NF/Bank/ATMSystem.cs)
+- [`Content.Server/_NF/Bank/BankSystem.cs`](../../_NF/Bank/BankSystem.cs)
+  - what full savings can't take stays in the bank, and savings are credited once the bank is
+  - a refused deposit must not credit savings
+  - spend the bank before savings, which earn interest
 - [`Content.Server/_NF/GameRule/NfAdventureRuleSystem.cs`](../../_NF/GameRule/NfAdventureRuleSystem.cs): money moved to savings is still the player's, not a loss
 - [`Content.Server/Preferences/Managers/ServerPreferencesManager.cs`](../../Preferences/Managers/ServerPreferencesManager.cs)
   - a new character is marked until it has been played
   - the character a new account starts with is marked too
+- [`Content.Shared/_NF/Bank/BUI/BankATMMenuInterfaceState.cs`](../../../Content.Shared/_NF/Bank/BUI/BankATMMenuInterfaceState.cs): money on hold still takes up room in savings
 
 <!-- WOLFGATE-GENERATED END -->

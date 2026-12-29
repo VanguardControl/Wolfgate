@@ -89,6 +89,15 @@ public sealed partial class CurrencyTransferCommand : LocalizedCommands
                 return;
             }
 
+            // WOLFGATE(Savings) START: refuse a transfer the target's savings have no room for
+            var room = await _coins.SavingsRoomAsync(targetUserId);
+            if (amount > room)
+            {
+                shell.WriteError(Loc.GetString("wg-savings-transfer-no-room", ("player", targetPlayerName), ("room", BankSystemExtensions.ToSpesoString(room))));
+                return;
+            }
+            // WOLFGATE END
+
             // Perform the transfer (subtract from sender, add to target)
             var newSenderBalance = await _coins.AddMonoCoinsAsync(senderUserId, -amount);
             var newTargetBalance = await _coins.AddMonoCoinsAsync(targetUserId, amount);

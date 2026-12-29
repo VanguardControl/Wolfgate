@@ -193,8 +193,8 @@ public sealed partial class WGDrydockSystem
 
     /// <summary>
     /// Records the refit lines a job brought up. A job that finished buys its tier, or with items skipped the highest tier
-    /// every unit still reaches; the coverage then counts the units that reach it. Any job widens the coverage to the units
-    /// now at the owned tier.
+    /// every unit still reaches; the coverage then counts the units that reach it. A fit-everything job cut short buys the
+    /// lines it finished the same way. Any job widens the coverage to the units now at the owned tier.
     /// </summary>
     private void RecordRefits(WGDrydockJobComponent job, JobEnd end)
     {
@@ -207,8 +207,8 @@ public sealed partial class WGDrydockSystem
                 continue;
 
             var (owned, coverage) = _refits.GetRefit(job.Ship, refitId);
-            var newTier = end == JobEnd.Finished ? Math.Max(tier, owned) : owned;
-            while (job.Skipped > 0 && newTier > owned && _refits.Survey(job.Ship, refit, newTier).Below.Count > 0)
+            var newTier = end == JobEnd.Finished || job.FitAll ? Math.Max(tier, owned) : owned;
+            while ((job.Skipped > 0 || end != JobEnd.Finished) && newTier > owned && _refits.Survey(job.Ship, refit, newTier).Below.Count > 0)
             {
                 newTier--;
             }
