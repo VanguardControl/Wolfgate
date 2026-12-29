@@ -1,9 +1,4 @@
-# Vessel prototype made in mapping mode from "Upgraded Fracture". Check every field before it goes in the game.
-# Grid: put Upgraded Fracture.yml at Resources/SharedMaps/_WG/Community/tsf_fracture.yml
-# Prototype: put this file, Upgraded Fracture.vessel.yml, at Resources/Prototypes/_WG/Community/tsf_fracture.yml
-# Guessed from the grid (321 tiles), not set by the mapper: category. Check them.
-# Set by the mapper in the export wizard: name, description, price, class, group, engine, access, requireCrew.
-
+# WOLFGATE(Community) START: Use the Fracture remap by jdeuce22 for the TSF voucher.
 #original by kasature90 (github)/ _starch_ (discord), reworked by jdeuce22 (github)/ Jdeuce22 (discord)
 
 - type: vessel
@@ -16,7 +11,7 @@
   category: Medium # 321 tiles
   group: Security
   access: Tsfmc
-  shuttlePath: /SharedMaps/_WG/Community/tsf_fracture.yml
+  shuttlePath: /SharedMaps/_Mono/Shuttles/TSF/fracture.yml
   guidebookPage: null
   class:
   - Pursuit
@@ -27,7 +22,7 @@
 - type: gameMap
   id: WGTSFFracture
   mapName: 'TSF-SKR Fracture'
-  mapPath: /SharedMaps/_WG/Community/tsf_fracture.yml
+  mapPath: /SharedMaps/_Mono/Shuttles/TSF/fracture.yml
   minPlayers: 0
   stations:
     WGTSFFracture:
@@ -41,3 +36,4 @@
       - type: StationJobs
         availableJobs:
           Contractor: [ 0, 0 ]
+# WOLFGATE END

@@ -21,7 +21,6 @@ Module containing ships made by the Wolfgate community
 - [`Resources/Prototypes/_WG/Community/ship_vouchers.yml`](../../../Resources/Prototypes/_WG/Community/ship_vouchers.yml)
 - [`Resources/Prototypes/_WG/Community/snake_eater.yml`](../../../Resources/Prototypes/_WG/Community/snake_eater.yml)
 - [`Resources/Prototypes/_WG/Community/solarinterceptor1.yml`](../../../Resources/Prototypes/_WG/Community/solarinterceptor1.yml)
-- [`Resources/Prototypes/_WG/Community/tsf_fracture.yml`](../../../Resources/Prototypes/_WG/Community/tsf_fracture.yml)
 
 ### Localization
 
@@ -40,12 +39,13 @@ Module containing ships made by the Wolfgate community
 - [`Resources/SharedMaps/_WG/Community/mayweather.yml`](../../../Resources/SharedMaps/_WG/Community/mayweather.yml)
 - [`Resources/SharedMaps/_WG/Community/snake_eater.yml`](../../../Resources/SharedMaps/_WG/Community/snake_eater.yml)
 - [`Resources/SharedMaps/_WG/Community/solarinterceptor1.yml`](../../../Resources/SharedMaps/_WG/Community/solarinterceptor1.yml)
-- [`Resources/SharedMaps/_WG/Community/tsf_fracture.yml`](../../../Resources/SharedMaps/_WG/Community/tsf_fracture.yml)
 - [`Resources/SharedMaps/_WG/Community/vg_snake_eater.yml`](../../../Resources/SharedMaps/_WG/Community/vg_snake_eater.yml)
 
 ## Non-modular edits
 
 - [`Resources/Prototypes/_Mono/Recipes/Lathes/Packs/Factions/ussp.yml`](../../../Resources/Prototypes/_Mono/Recipes/Lathes/Packs/Factions/ussp.yml): USSP T2 LPC for the PPU Akula
 - [`Resources/Prototypes/_Mono/Research/USSP/ussp_ships.yml`](../../../Resources/Prototypes/_Mono/Research/USSP/ussp_ships.yml): USSP T2 LPC for the PPU Akula
+- [`Resources/Prototypes/_Mono/Shipyard/TSF/fracture.yml`](../../../Resources/Prototypes/_Mono/Shipyard/TSF/fracture.yml): Use the Fracture remap by jdeuce22 for the TSF voucher.
+- [`Resources/SharedMaps/_Mono/Shuttles/TSF/fracture.yml`](../../../Resources/SharedMaps/_Mono/Shuttles/TSF/fracture.yml): Use the Fracture grid remapped by jdeuce22 for the TSF voucher.
 
 <!-- WOLFGATE-GENERATED END -->
