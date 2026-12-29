@@ -1069,6 +1069,54 @@ public sealed partial class WGRoundSetupLobbyTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>A saved crew whose ship can't be started in any more loads without one, and its leader is told to pick another.</summary>
+    [Test]
+    public async Task SavedShipThatIsGoneLoadsWithoutOne()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true });
+        var server = pair.Server;
+        await server.WaitPost(() =>
+        {
+            var gone = new WGSavedSetup
+            {
+                Id = 1, Name = "Old crew", Title = "Old crew", Description = "As it was.", Scenario = WGRoundScenario.Ship,
+                Vessel = "WGRoundSetupPurchaseTestVoucherOnly", ShipName = "Resolute", Job = "Contractor",
+                Roles = new[] { new WGSavedRole("Hand", "Contractor", 2) },
+            };
+            var data = server.ResolveDependency<IResourceManager>().UserData;
+            data.CreateDir(new Robust.Shared.Utility.ResPath("/round-setups"));
+            var path = new Robust.Shared.Utility.ResPath($"/round-setups/{pair.Player!.UserId}.json");
+            using (var stream = data.OpenWrite(path))
+                System.Text.Json.JsonSerializer.Serialize(stream, new { Version = 1, Setups = new[] { gone } });
+            server.System<GameTicker>().RestartRound();
+        });
+        await pair.RunTicksSync(2);
+
+        string message = null;
+        void Capture(WGRoundSetupState snapshot) => message = snapshot.Message ?? message;
+        await pair.Client.WaitPost(() => pair.Client.System<WGRoundSetupClientSystem>().Received += Capture);
+        var state = await Request(pair, new WGRoundSetupRequest(WGRoundSetupAction.LoadSetup) { SavedId = 1 });
+        await pair.Client.WaitPost(() => pair.Client.System<WGRoundSetupClientSystem>().Received -= Capture);
+
+        var crew = OwnLobby(state);
+        Assert.Multiple(() =>
+        {
+            Assert.That(crew.Vessel, Is.Null, "A ship the crew can't start in was loaded.");
+            Assert.That(crew.Title, Is.EqualTo("Old crew"));
+            Assert.That(crew.ShipName, Is.EqualTo("Resolute"));
+            Assert.That(crew.Roles.Single().Capacity, Is.EqualTo(2), "The rest of the setup was lost with the ship.");
+            Assert.That(message, Does.Contain("Pick another"), "The leader wasn't told.");
+        });
+
+        // With another ship picked, nothing is left of the problem.
+        var vessel = state.Vessels.First().Id;
+        state = await Request(pair, new WGRoundSetupRequest(WGRoundSetupAction.SelectVessel) { LobbyId = crew.Id, Vessel = vessel });
+        Assert.That(OwnLobby(state).Vessel, Is.EqualTo(vessel));
+        await Request(pair, new WGRoundSetupRequest(WGRoundSetupAction.DeleteSetup) { SavedId = 1 });
+        await Request(pair, new WGRoundSetupRequest(WGRoundSetupAction.Leave) { LobbyId = crew.Id });
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>Saved choices survive a round restart and restore neither people nor readiness.</summary>
     [Test]
     public async Task SavedSetupsSurviveRestartAndRemainPrivate()

@@ -252,11 +252,14 @@ public sealed partial class WGRoundSetupSystem : EntitySystem
         _lobbies.TryGetValue(msg.LobbyId, out var target);
         var error = "wg-round-setup-error-denied";
         var success = false;
+        string? notice = null;
         switch (msg.Action)
         {
             case WGRoundSetupAction.LoadSetup when own == null && CanEnter(session):
                 error = "wg-round-setup-saved-invalid";
-                success = LoadSetup(session, msg.SavedId);
+                success = LoadSetup(session, msg.SavedId, out var shipGone);
+                if (shipGone)
+                    notice = "wg-round-setup-saved-ship-gone";
                 break;
             case WGRoundSetupAction.DeleteSetup:
                 error = "wg-round-setup-save-failed";
@@ -435,7 +438,7 @@ public sealed partial class WGRoundSetupSystem : EntitySystem
         {
             SyncCompanyLocks();
             SyncShipAi();
-            SendState(session, joinConfirmed: msg.Action is WGRoundSetupAction.ConfirmJoin or WGRoundSetupAction.Launch);
+            SendState(session, notice, joinConfirmed: msg.Action is WGRoundSetupAction.ConfirmJoin or WGRoundSetupAction.Launch);
             Broadcast();
         }
     }
