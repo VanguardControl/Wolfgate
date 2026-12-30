@@ -182,6 +182,7 @@ itself, the gripper, carried mech gear, harpoon guns, rope and anchor eyes, modu
   relay again as the AI returns to it, or the client stops predicting the eye and it snaps about. The eye isn't saved with a ship, and neither is anything that
   points at it (`WGAiSaveSystem`), so the core of a used ship gets a new one. An AI that takes a cyborg lets go of the
   helm, and one that got a new eye while it held the helm moves that eye afterwards. The eye isn't an entry in its own AI's right-click menu (`WGAiOwnEyeSystem`).
+  A player who leaves the AI for another body stops being sent its eye, which they would otherwise go on seeing.
 - **A loose core** (`WGAiCoreLooseSystem`): unwrenching a core takes its eye away and ends what the AI was doing through the
   ship: the helm, a camera feed, a hologram and its open windows. It then looks out of the core itself, 3.5 tiles far
   (`WGNearSight`) with walls in the way, on any ship or in space, and works nothing. An AI out in a cyborg stays there, and can
