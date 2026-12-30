@@ -185,6 +185,91 @@ public sealed class BodyRigRaisedTest : InteractionTest
         }
     }
 
+    /// <summary>An entry that isn't there isn't shared: the database isn't asked, as one saved meanwhile would go unlooked at.</summary>
+    [Test]
+    public async Task MissingEntriesArentShared()
+    {
+        var field = typeof(ServerBodyRigSystem).GetField("_db", Private)!;
+        var real = (IServerDbManager) field.GetValue(_server)!;
+        var asked = DispatchProxy.Create<IServerDbManager, AskedDb>();
+        ((AskedDb) (object) asked).Real = real;
+        await Server.WaitPost(() => field.SetValue(_server, asked));
+        try
+        {
+            await Client.WaitPost(() => _client.Publish(int.MaxValue, true));
+            for (var i = 0; i < 40 && ((AskedDb) (object) asked).Names.Count == 0; i++)
+            {
+                await RunTicks(5);
+            }
+
+            await RunTicks(30);
+        }
+        finally
+        {
+            await Server.WaitPost(() => field.SetValue(_server, real));
+        }
+
+        Assert.That(((AskedDb) (object) asked).Names, Does.Contain(nameof(IServerDbManager.GetBodyRigsAsync)).And.Not.Contain(nameof(IServerDbManager.SetBodyRigPublishedAsync)), "It only looked for it.");
+    }
+
+    /// <summary>The database, noting what it is asked.</summary>
+    public class AskedDb : DispatchProxy
+    {
+        public readonly List<string> Names = new();
+        public IServerDbManager Real;
+
+        protected override object Invoke(MethodInfo method, object[] arguments)
+        {
+            lock (Names)
+            {
+                Names.Add(method!.Name);
+            }
+
+            return method.Invoke(Real, arguments);
+        }
+    }
+
+    /// <summary>
+    /// A listed account's body has a button for each of its poses with a lower setting too, though it is no larger than others' may
+    /// be; none with the setting off.
+    /// </summary>
+    [Test]
+    public async Task LowerSettingsLeaveListedAccountsTheirPoses()
+    {
+        await List(true);
+        var rig = await LongWalker(4);
+        for (var i = 0; i < 2; i++)
+        {
+            rig.Animations.Add(new BodyRigAnimation { Trigger = BodyRigTrigger.Pose, Name = $"Pose {i}", Frames = { new BodyRigFrame() } });
+        }
+
+        Assert.That(BodyRigRules.Validate(rig, BodyRigRules.Limits.Default), Is.Null, "It is a good body.");
+        var hash = ServerBodyRigSystem.Hash(rig);
+        var before = Server.CfgMan.GetCVar(BodyRigCVars.MaxPoses);
+        try
+        {
+            foreach (var (most, forPlayer, expected) in new[] { (1, true, 2), (1, false, 1), (0, true, 0) })
+            {
+                await Server.WaitAssertion(() =>
+                {
+                    Server.CfgMan.SetCVar(BodyRigCVars.MaxPoses, most);
+                    var mob = SEntMan.SpawnEntity("MobHuman", MapData.GridCoords);
+                    if (forPlayer)
+                        _server.SetWearer(mob, ServerSession);
+
+                    _server.FitLimbs(mob, hash, rig);
+                    var poses = SEntMan.TryGetComponent<BodyRigPosesComponent>(mob, out var comp) ? comp.Poses.Count : 0;
+                    Assert.That(poses, Is.EqualTo(expected), $"With at most {most}, for the listed player: {forPlayer}.");
+                    SEntMan.DeleteEntity(mob);
+                });
+            }
+        }
+        finally
+        {
+            await Server.WaitPost(() => Server.CfgMan.SetCVar(BodyRigCVars.MaxPoses, before));
+        }
+    }
+
     /// <summary>
     /// A body is only for listed accounts by how much it moves. How large one may be is checked as it is saved, and a lower
     /// setting takes none off that was.

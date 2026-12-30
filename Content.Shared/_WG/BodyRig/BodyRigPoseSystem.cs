@@ -72,18 +72,19 @@ public sealed partial class BodyRigPoseSystem : EntitySystem
     }
 
     /// <summary>Gives a humanoid the poses of its body, the loops its player plays and an action for each; none for no body.</summary>
-    public void SetPoses(EntityUid uid, BodyRigData? rig)
+    /// <param name="raised">Whether its player's account has the raised limits, which go past the settings.</param>
+    public void SetPoses(EntityUid uid, BodyRigData? rig, bool raised = false)
     {
         var infos = new List<BodyRigPoseInfo>();
         var loops = new List<BodyRigLoopInfo>();
         var loop = 0;
         var animated = _cfg.GetCVar(BodyRigCVars.MaxFrames) > 0;
-        // One with more than an ordinary account may have was made with the raised limits, which go past the settings.
+        // One with more than an ordinary account may have was made with them, whoever wears it.
         var caps = (BodyRigRules.Limits.Default with
         {
             MaxLoops = _cfg.GetCVar(BodyRigCVars.MaxLoops),
             MaxPoses = _cfg.GetCVar(BodyRigCVars.MaxPoses),
-            Raised = rig != null && BodyRigCaps.Ordinary.IsExceededBy(rig),
+            Raised = raised || rig != null && BodyRigCaps.Ordinary.IsExceededBy(rig),
         }).Caps;
         var mostLoops = animated ? caps.Loops : 0;
         var mostPoses = animated ? caps.Poses : 0;

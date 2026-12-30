@@ -299,11 +299,17 @@ public sealed partial class BodyRigSystem : EntitySystem
             if (msg.Published)
             {
                 looked = (await Retry(() => _db.GetBodyRigsAsync(session.UserId))).Find(row => row.Id == msg.Id)?.BodyHash;
-                var over = looked == null ? false : await IsRaised(looked);
-                if (over != false)
+                // One that isn't there may be by the time the database looks, and nobody looked at its body.
+                var refused = looked == null ? "wg-body-rig-error-missing" : await IsRaised(looked) switch
+                {
+                    null => "wg-body-rig-error-failed",
+                    true => "wg-body-rig-error-share-raised",
+                    _ => null,
+                };
+                if (refused != null)
                 {
                     if (session.Status != SessionStatus.Disconnected)
-                        _chat.DispatchServerMessage(session, Loc.GetString(over == null ? "wg-body-rig-error-failed" : "wg-body-rig-error-share-raised"));
+                        _chat.DispatchServerMessage(session, Loc.GetString(refused));
 
                     return;
                 }
