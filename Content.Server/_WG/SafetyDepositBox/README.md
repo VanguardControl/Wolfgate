@@ -44,9 +44,10 @@ carry no markers; check them on an upstream merge:
   after charging. The charge goes through the session, which leaves the bank component and the ATM showing the old
   balance. The bank is spent before savings (the Savings module changed the order in `BankSystem.TryBankWithdraw`).
 - Box sizes are three times upstream's: small 4x3 up to Normal items, medium 6x4 and large 9x4 up to Huge, so armour
-  vests, hardsuits and backpacks fit. Storage refuses a bag that holds items as big as its own limit, so the medium and
-  large boxes' storage takes Ginormous and the allow list's `maxItemSize` keeps single items to Huge. A box's item size
-  matches its storage (`StorageSizeArbitrageTest`), so those two are Ginormous.
+  vests and hardsuits fit. Job backpacks, satchels and messenger bags (7x4) fit only the large box, and job duffels
+  (8x6) fit none. Storage refuses a bag that holds items as big as its own limit, so the medium and large boxes'
+  storage takes Ginormous and the allow list's `maxItemSize` keeps single items to Huge. A box's item size matches its
+  storage (`StorageSizeArbitrageTest`), so those two are Ginormous.
 - Hardsuits are Huge (4x4) where upstream's base made them Ginormous (6x6), which no box's grid or allow list took;
   the RD hardsuit lost its 5x5 shape for the same reason. They now also fit any bag that takes Huge items.
 - `SafetyDepositAllowListComponent` and `SafetyDepositAllowListSystem` are Wolfgate's own. The storage blacklist
