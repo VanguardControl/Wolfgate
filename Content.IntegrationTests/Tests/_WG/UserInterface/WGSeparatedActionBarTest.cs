@@ -1,7 +1,9 @@
 #nullable enable
+using System.Collections.Generic;
 using System.Linq;
 using Content.Client.Gameplay;
 using Content.Client.UserInterface.Screens;
+using Content.Client.UserInterface.Systems.Actions.Controls;
 using Content.Client.UserInterface.Systems.Actions.Widgets;
 using Content.Client.UserInterface.Systems.Alerts.Widgets;
 using Content.Shared.Actions;
@@ -43,38 +45,60 @@ public sealed class WGSeparatedActionBarTest
 
             server.PlayerMan.SetAttachedEntity(pair.Player!, body);
         });
-        await pair.RunTicksSync(20);
-        await AssertClear("the body's own alerts");
+        await AssertClear("the body's own alerts", 1);
 
         // A column that has wrapped its alerts is wider.
         await client.WaitPost(() => ui.ActiveScreen!.GetWidget<AlertsUI>()!.MinWidth = 300);
-        await pair.RunTicksSync(5);
-        await AssertClear("a wide alerts column");
+        await AssertClear("a wide alerts column", 300);
 
         await client.WaitPost(() => client.CfgMan.SetCVar(CCVars.UILayout, layout));
         await pair.CleanReturnAsync();
         return;
 
-        async Task AssertClear(string state)
+        // Waits for the actions to arrive and the layout to settle, then checks what it settled on.
+        async Task AssertClear(string state, float alertsWidth)
         {
+            var settled = false;
+            for (var tick = 0; tick < 300 && !settled; tick++)
+            {
+                await pair.RunTicksSync(1);
+                await client.WaitPost(() => settled = ui.ActiveScreen is SeparatedChatGameScreen screen
+                    && Buttons(screen).Count >= Wakes
+                    && screen.GetWidget<AlertsUI>()!.AlertContainer.ChildCount > 0
+                    && screen.GetWidget<AlertsUI>()!.Width >= alertsWidth
+                    && Covered(screen) == 0);
+            }
+
             await client.WaitAssertion(() =>
             {
                 var screen = ui.ActiveScreen as SeparatedChatGameScreen;
                 Assert.That(screen, Is.Not.Null, "the separated chat screen isn't up");
-                var buttons = screen!.GetWidget<ActionsBar>()!.ActionsContainer.GetButtons().ToList();
-                var alerts = screen.GetWidget<AlertsUI>()!;
+                var buttons = Buttons(screen!);
+                var alerts = screen!.GetWidget<AlertsUI>()!;
 
+                Assert.That(alerts.AlertContainer.ChildCount, Is.GreaterThan(0), "no alert ever showed");
+                Assert.That(alerts.Width, Is.GreaterThanOrEqualTo(alertsWidth), "the alerts column never got its width");
                 Assert.That(buttons, Has.Count.GreaterThanOrEqualTo(Wakes), "the bar doesn't hold the actions");
                 Assert.That(buttons.Select(button => button.GlobalPosition.Y).Distinct().Count(), Is.GreaterThan(1),
                     "the bar never reached its limit");
-
-                var covered = buttons.Count(button =>
-                    button.GlobalPosition.X < alerts.GlobalPosition.X + alerts.Width &&
-                    button.GlobalPosition.X + button.Width > alerts.GlobalPosition.X &&
-                    button.GlobalPosition.Y < alerts.GlobalPosition.Y + alerts.Height &&
-                    button.GlobalPosition.Y + button.Height > alerts.GlobalPosition.Y);
-                Assert.That(covered, Is.Zero, $"Action buttons are under the alerts column with {state}.");
+                Assert.That(Covered(screen), Is.Zero, $"Action buttons are under the alerts column with {state}.");
             });
         }
+    }
+
+    private static List<ActionButton> Buttons(SeparatedChatGameScreen screen)
+    {
+        return screen.GetWidget<ActionsBar>()!.ActionsContainer.GetButtons().ToList();
+    }
+
+    /// <summary>How many action buttons lie under the alerts column.</summary>
+    private static int Covered(SeparatedChatGameScreen screen)
+    {
+        var alerts = screen.GetWidget<AlertsUI>()!;
+        return Buttons(screen).Count(button =>
+            button.GlobalPosition.X < alerts.GlobalPosition.X + alerts.Width &&
+            button.GlobalPosition.X + button.Width > alerts.GlobalPosition.X &&
+            button.GlobalPosition.Y < alerts.GlobalPosition.Y + alerts.Height &&
+            button.GlobalPosition.Y + button.Height > alerts.GlobalPosition.Y);
     }
 }
