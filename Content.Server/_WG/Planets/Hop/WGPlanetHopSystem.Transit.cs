@@ -7,6 +7,7 @@ using Content.Shared.Physics;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Physics.Components;
+using Robust.Shared.Player;
 
 namespace Content.Server._WG.Planets.Hop;
 
@@ -47,6 +48,7 @@ public sealed partial class WGPlanetHopSystem
         _shuttle.LeaveNoFTLBehind((hull, xform), oldMatrix, fromMap);
 
         var mainPos = _transform.GetWorldPosition(hull);
+        hop.HoldPosition = mainPos;
 
         foreach (var rider in riders)
         {
@@ -113,6 +115,10 @@ public sealed partial class WGPlanetHopSystem
         var arrival = _audio.PlayPvs(_arrivalSound, hull);
         _audio.SetGridAudio(arrival);
 
+        // After the flattening, which would crush whoever comes out against the hull.
+        var (landedAt, landedRotation) = _transform.GetWorldPositionRotation(hull);
+        Disembark(hop, landing, landedAt, landedRotation);
+
         var now = _timing.CurTime;
         Release(hull, hop);
 
@@ -133,6 +139,7 @@ public sealed partial class WGPlanetHopSystem
 
             // The hull's own place is empty; the riders hold their offsets from it.
             Place(null, riders, landing, hop.Target, hop.Angle);
+            Disembark(hop, landing, hop.Target, hop.Angle);
         }
 
         Release(hull, hop);
@@ -169,6 +176,43 @@ public sealed partial class WGPlanetHopSystem
 
         if (hull is { } head)
             _docking.RedockDocks(head);
+    }
+
+    /// <summary>
+    /// Brings out what is on the hold map but no part of the hop, such as crew blown off the deck, ghosts or a piece that
+    /// broke off, to the same place beside the hull. Deleting the hold map would delete them with it.
+    /// </summary>
+    private void Disembark(WGPlanetHopComponent hop, EntityUid landing, Vector2 spot, Angle angle)
+    {
+        // At a round's end the hold map goes first and takes the hull with it.
+        if (hop.HoldMap is not { } holdMap || TerminatingOrDeleted(holdMap))
+            return;
+
+        var strays = new List<EntityUid>();
+        var children = Transform(holdMap).ChildEnumerator;
+
+        while (children.MoveNext(out var child))
+        {
+            // Sounds and the like have no body and go with the map.
+            if (!TerminatingOrDeleted(child)
+                && (HasComp<PhysicsComponent>(child) || HasComp<MapGridComponent>(child) || HasComp<ActorComponent>(child)))
+            {
+                strays.Add(child);
+            }
+        }
+
+        foreach (var stray in strays)
+        {
+            var xform = Transform(stray);
+            var (position, rotation) = _transform.GetWorldPositionRotation(xform);
+            var beside = new EntityCoordinates(landing, spot + angle.RotateVec(position - hop.HoldPosition));
+
+            _transform.SetCoordinates(stray, xform, beside, rotation: (rotation + angle).Reduced());
+            Settle(stray);
+
+            if (HasComp<MapGridComponent>(stray))
+                _docking.RedockDocks(stray);
+        }
     }
 
     /// <summary>At rest, thrusters off, physics back on.</summary>

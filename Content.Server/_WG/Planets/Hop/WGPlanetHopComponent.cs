@@ -62,6 +62,10 @@ public sealed partial class WGPlanetHopComponent : Component
     [ViewVariables]
     public EntityUid? HoldMap;
 
+    /// <summary>Where the hull stands on the hold map, unturned; anything else there comes out as far from her.</summary>
+    [ViewVariables]
+    public Vector2 HoldPosition;
+
     [ViewVariables]
     public EntityUid? Visualizer;
 
