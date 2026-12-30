@@ -9,6 +9,7 @@ using Content.Shared.Damage;
 using Content.Shared.Explosion.Components;
 using Content.Shared.Maps;
 using Content.Shared.Stunnable;
+using Robust.Shared.Containers;
 using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Audio.Components;
@@ -27,6 +28,18 @@ namespace Content.IntegrationTests.Tests._WG.Planets;
 [TestFixture]
 public sealed class StructuralCrashTest
 {
+    [TestPrototypes]
+    private const string Prototypes = @"
+- type: entity
+  id: WGSeamPodTest
+  components:
+  - type: Transform
+    anchored: true
+  - type: ContainerContainer
+    containers:
+      pod: !type:ContainerSlot
+";
+
     [Test]
     public void FracturesVaryTheirPositionAndCanShearSmallDiagonalSections()
     {
@@ -298,6 +311,56 @@ public sealed class StructuralCrashTest
             var data = em.GetComponent<Content.Shared._Mono.ShipRepair.Components.ShipRepairDataComponent>(hull);
             Assert.That(data.Chunks.Count, Is.EqualTo(chunks));
             Assert.That(data.EntityPalette.Count, Is.EqualTo(palette));
+        });
+        await Teardown(pair, layers);
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Someone inside machinery the seam takes is put clear of it, not deleted with it.</summary>
+    [Test]
+    public async Task SeamMachineryGivesUpItsOccupants()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var em = server.EntMan;
+        await EnableFeature(pair);
+        var layers = await BuildStandalone(pair);
+        var ground = layers[0];
+        await LayTiles(pair, ground, new Vector2i(-32, -32), new Vector2i(64, 64));
+        var hull = await BuildHull(pair, em.GetComponent<MapComponent>(ground).MapId);
+        await MapInitHull(pair, hull);
+
+        var pods = new List<EntityUid>();
+        var sleepers = new List<EntityUid>();
+        await server.WaitAssertion(() =>
+        {
+            var containers = server.System<SharedContainerSystem>();
+
+            // A stair step from corner to corner, which any seam across the hull has to cross.
+            for (var y = 0; y < 15; y++)
+            for (var x = y; x <= Math.Min(y + 1, 14); x++)
+            {
+                var at = new EntityCoordinates(hull, x + 0.5f, y + 0.5f);
+                var pod = em.SpawnAttachedTo("WGSeamPodTest", at);
+                var sleeper = em.SpawnAttachedTo("MobHuman", at);
+                Assert.That(containers.Insert(sleeper, containers.GetContainer(pod, "pod")), Is.True);
+                pods.Add(pod);
+                sleepers.Add(sleeper);
+            }
+
+            server.System<SharedPhysicsSystem>().SetLinearVelocity(hull, new Vector2(3f, 0));
+            server.System<WGFlightSystem>().StructuralCrash((hull, em.GetComponent<MapGridComponent>(hull)), 1f);
+        });
+        await server.WaitRunTicks(5);
+
+        await server.WaitAssertion(() =>
+        {
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(pods.Count(pod => em.EntityExists(pod)), Is.LessThan(pods.Count), "Precondition: the seam took no pod.");
+                Assert.That(sleepers.Count(sleeper => em.EntityExists(sleeper)), Is.EqualTo(sleepers.Count),
+                    "Someone was deleted with their pod.");
+            }
         });
         await Teardown(pair, layers);
         await pair.CleanReturnAsync();
