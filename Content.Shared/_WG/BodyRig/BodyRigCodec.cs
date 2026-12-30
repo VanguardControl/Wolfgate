@@ -103,6 +103,9 @@ public static class BodyRigCodec
     /// <summary>How a part's cloth is: the side it is from, and the quarters it is turned.</summary>
     private const int ClothTurnShift = 4;
 
+    /// <summary>The bit over those for cloth in shadow.</summary>
+    private const int ClothDark = 1 << 6;
+
     /// <summary>The bits of a frame's part that say which slots have cloth of their own are over those for the facings it turns.</summary>
     private const int FrameClothShift = 4;
 
@@ -245,7 +248,7 @@ public static class BodyRigCodec
             for (var f = 0; cloth.Has(s) && f < BodyRigRules.Facings; f++)
             {
                 var at = BodyRigClothSides.Index(s, f);
-                stream.WriteByte((byte) (cloth.From[at] | cloth.Turn[at] << ClothTurnShift));
+                stream.WriteByte((byte) (cloth.From[at] | cloth.Turn[at] << ClothTurnShift | (cloth.Dark[at] ? ClothDark : 0)));
             }
         }
     }
@@ -258,7 +261,8 @@ public static class BodyRigCodec
             for (var f = 0; (slots & 1 << s) != 0 && f < BodyRigRules.Facings; f++)
             {
                 var side = bytes[at++];
-                cloth.Set(s, f, side & (1 << ClothTurnShift) - 1, side >> ClothTurnShift);
+                cloth.Dark[BodyRigClothSides.Index(s, f)] = (side & ClothDark) != 0;
+                cloth.Set(s, f, side & (1 << ClothTurnShift) - 1, (side & ~ClothDark) >> ClothTurnShift);
             }
         }
 

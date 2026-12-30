@@ -489,6 +489,30 @@ public sealed class BodyRigItemFitTest
         Assert.That(BodyRigFit.IsCovered(rig, over, place, point), Is.EqualTo(over[there.Y * rig.Canvas + there.X]), "Turned and moved.");
     }
 
+    /// <summary>Cloth in shadow is the facing's own at about half its light, in that facing only.</summary>
+    [Test]
+    public void ClothCanBeInShadow()
+    {
+        const int outer = 1;
+        const int north = 1;
+        var human = new BodyRigHuman(BodyRigTestPixels.HumanSheets());
+        var rig = Body();
+        Array.Fill(rig.Parts[Torso].Wears, BodyRigWear.Torso);
+        rig.Parts[Torso].Cloth.Dark[BodyRigClothSides.Index(outer, north)] = true;
+        var baked = BodyRigBaker.Bake(rig, human, BodyRigRules.AllPresent(rig));
+        var art = new byte[BodyRigRules.FrameSize * BodyRigRules.FrameSize * 4];
+        Array.Fill(art, (byte) 200);
+        var sheet = BodyRigFabric.Paint(baked.Maps[outer], baked.Sides[outer]!, _ => art, false, rig.Canvas);
+        for (var f = 0; f < BodyRigRules.Facings; f++)
+        {
+            var at = BodyRigRules.PixelIndex(rig.Canvas, f, rig.FrameX + 12, rig.FrameY + 16);
+            Assert.That((sheet[at], sheet[at + 3]), Is.EqualTo(((byte) (f == north ? 110 : 200), (byte) 200)), $"Facing {f}.");
+        }
+
+        rig.Parts[Torso].Cloth.Mirror();
+        Assert.That(rig.Parts[Torso].Cloth.Dark[BodyRigClothSides.Index(outer, north)], Is.True, "Mirrored it still is.");
+    }
+
     /// <summary>What can be a weapon only goes under parts while enough of it shows.</summary>
     [Test]
     public void WeaponsAreNotHiddenByParts()
@@ -543,6 +567,7 @@ public sealed class BodyRigItemFitTest
         rig.Anchors.Add(Anchor(BodyRigAnchorSlot.Back, default, BodyRigOrder.Over, Torso));
         rig.Parts[Torso].Cloth.Set(1, 2, 1, 0);
         rig.Parts[Torso].Cloth.Set(3, 3, 0, 3);
+        rig.Parts[Torso].Cloth.Dark[BodyRigClothSides.Index(2, 1)] = true;
         var frame = new BodyRigFrame();
         frame.Anchors.Add(Anchor(BodyRigAnchorSlot.Back, default, BodyRigOrder.Top));
         rig.Animations.Add(new BodyRigAnimation { Frames = { frame } });
@@ -563,6 +588,7 @@ public sealed class BodyRigItemFitTest
             Assert.That(read.Animations[0].Frames[0].AnchorFor(BodyRigAnchorSlot.Back, -1, BodyRigItemKind.Satchel)!.Orders[0], Is.EqualTo(BodyRigOrder.Top), "In a frame too.");
             Assert.That((read.Parts[Torso].Cloth.Of(1, 2), read.Parts[Torso].Cloth.Of(3, 3)), Is.EqualTo(((0, 0), (3, 3))), "Its cloth.");
             Assert.That(read.Parts[Torso].Cloth.Has(0), Is.False, "The uniform is worn as it is.");
+            Assert.That(read.Parts[Torso].Cloth.Dark, Is.EqualTo(rig.Parts[Torso].Cloth.Dark), "Its shadows.");
             Assert.That(read.Clone().Parts[Torso].Cloth.Has(1), Is.True, "A copy has it.");
         });
         for (var length = 11; length < bytes.Length; length += 101)

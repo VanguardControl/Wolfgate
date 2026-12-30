@@ -325,6 +325,8 @@ Where the code differs from the plan below, and why:
   whole sprite.
 - **A frame can say there is no box** (`BodyRigBox.NoBox`), as `BodyRigOrder.Top` undoes an order. It means nothing on a
   standing body, and isn't stored there.
+- **Cloth in shadow** (`BodyRigClothSides.Dark`) is painted at 55 percent of its light, for a limb seen between others, such as the far
+  forelegs from behind. It costs what cloth from another side does, and does nothing on wrapped parts, which are shaded as they are.
 - **Cloth from another side.** A displacement map only moves pixels within one picture, and the pictures of a garment's sides
   lie apart in its atlas as its RSI happens to have them. So where a part takes its cloth from another side
   (`BodyRigPart.Cloth`, for each garment slot and facing), the garment is painted on the body's canvas (`BodyRigFabric.Paint`) once for each frame it is

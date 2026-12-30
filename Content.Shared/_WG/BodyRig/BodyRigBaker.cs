@@ -401,9 +401,10 @@ public static class BodyRigBaker
                     }
 
                     var isShort = !BelowWrapped(kept[k], s);
-                    if (rig.Parts[kept[k]].Cloth.Of(s, facing).From is var from && from != facing)
+                    var dark = rig.Parts[kept[k]].Cloth.Dark[BodyRigClothSides.Index(s, facing)];
+                    if (rig.Parts[kept[k]].Cloth.Of(s, facing).From is var from && (from != facing || dark))
                     {
-                        WriteSide(cloth, from, s, isShort);
+                        WriteSide(cloth, from, s, isShort, dark);
                         continue;
                     }
 
@@ -478,12 +479,12 @@ public static class BodyRigBaker
                 return own == 0 ? 1 : (double) found / own;
             }
 
-            void WriteSide(Dictionary<int, (int Pixel, bool Exact)> cloth, int from, int slot, bool isShort)
+            void WriteSide(Dictionary<int, (int Pixel, bool Exact)> cloth, int from, int slot, bool isShort, bool dark)
             {
                 var sides = baked.Sides[slot] ??= new ushort[BodyRigRules.SheetBytes(canvas) / 4];
                 foreach (var (i, (at, _)) in cloth)
                 {
-                    sides[BodyRigRules.PixelIndex(canvas, facing, i % canvas, i / canvas) / 4] = BodyRigFabric.Side(from, at, isShort);
+                    sides[BodyRigRules.PixelIndex(canvas, facing, i % canvas, i / canvas) / 4] = BodyRigFabric.Side(from, at, isShort, dark);
                 }
             }
 

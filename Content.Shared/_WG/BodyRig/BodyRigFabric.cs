@@ -197,13 +197,19 @@ public static class BodyRigFabric
     /// <summary>The bit of <see cref="BodyRigBaked.Sides"/> for cloth that a garment too short to wrap around parts lacks.</summary>
     private const int LongOnly = 1 << 15;
 
+    /// <summary>The bit for cloth in shadow, and how much of its light that keeps.</summary>
+    private const int InShadow = 1 << 14;
+
+    private const float ShadowLight = 0.55f;
+
     private const int FramePixels = BodyRigRules.FrameSize * BodyRigRules.FrameSize;
 
     /// <summary>What <see cref="BodyRigBaked.Sides"/> has for a pixel: a side of the garment and a pixel of it.</summary>
     /// <param name="isShort">Whether garments too short to wrap around parts reach there too.</param>
-    public static ushort Side(int facing, int pixel, bool isShort)
+    /// <param name="dark">Whether it is in shadow there.</param>
+    public static ushort Side(int facing, int pixel, bool isShort, bool dark = false)
     {
-        return (ushort) (1 + facing * FramePixels + pixel | (isShort ? 0 : LongOnly));
+        return (ushort) (1 + facing * FramePixels + pixel | (isShort ? 0 : LongOnly) | (dark ? InShadow : 0));
     }
 
     /// <summary>
@@ -227,8 +233,13 @@ public static class BodyRigFabric
                 int side = sides[o / 4];
                 if (side != 0 && (!isShort || (side & LongOnly) == 0))
                 {
-                    var at = (side & ~LongOnly) - 1;
+                    var at = (side & ~(LongOnly | InShadow)) - 1;
                     Array.Copy(art(at / FramePixels), at % FramePixels * 4, sheet, o, 4);
+                    for (var c = 0; c < 3 && (side & InShadow) != 0; c++)
+                    {
+                        sheet[o + c] = (byte) (sheet[o + c] * ShadowLight);
+                    }
+
                     continue;
                 }
 

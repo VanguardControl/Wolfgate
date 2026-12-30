@@ -1252,7 +1252,7 @@ public static class BodyRigRules
         for (var i = 0; i < cloth.From.Length; i++)
         {
             if (cloth.From[i] == 0)
-                cloth.Turn[i] = 0;
+                (cloth.Turn[i], cloth.Dark[i]) = (0, false);
         }
 
         if (loop || cloth.IsEmpty)

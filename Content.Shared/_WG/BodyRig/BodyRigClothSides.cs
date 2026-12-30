@@ -16,20 +16,23 @@ public sealed class BodyRigClothSides
     /// <summary>How many quarters that cloth is turned clockwise.</summary>
     public int[] Turn = new int[BodyRigRules.WarpedSlots.Length * BodyRigRules.Facings];
 
-    /// <summary>Where a slot's facing is in both.</summary>
+    /// <summary>Whether that cloth is in shadow, as on a limb seen behind another.</summary>
+    public bool[] Dark = new bool[BodyRigRules.WarpedSlots.Length * BodyRigRules.Facings];
+
+    /// <summary>Where a slot's facing is in each.</summary>
     public static int Index(int slot, int facing)
     {
         return slot * BodyRigRules.Facings + facing;
     }
 
-    public bool IsEmpty => Array.TrueForAll(From, from => from == 0) && Array.TrueForAll(Turn, turn => turn == 0);
+    public bool IsEmpty => Array.TrueForAll(From, from => from == 0) && Array.TrueForAll(Turn, turn => turn == 0) && Array.TrueForAll(Dark, dark => !dark);
 
     /// <summary>Whether a slot has any cloth of its own here.</summary>
     public bool Has(int slot)
     {
         for (var f = 0; f < BodyRigRules.Facings; f++)
         {
-            if (From[Index(slot, f)] != 0 || Turn[Index(slot, f)] != 0)
+            if (From[Index(slot, f)] != 0 || Turn[Index(slot, f)] != 0 || Dark[Index(slot, f)])
                 return true;
         }
 
@@ -56,7 +59,7 @@ public sealed class BodyRigClothSides
         for (var i = 0; i < From.Length; i++)
         {
             if (over.From[i] != 0)
-                (both.From[i], both.Turn[i]) = (over.From[i], over.Turn[i]);
+                (both.From[i], both.Turn[i], both.Dark[i]) = (over.From[i], over.Turn[i], over.Dark[i]);
         }
 
         return both;
@@ -73,6 +76,7 @@ public sealed class BodyRigClothSides
                 // The facings that swap are numbered from 1 here, as views are.
                 var at = Index(s, BodyRigAnchor.OtherSide(f + 1) - 1);
                 Set(s, f, BodyRigAnchor.OtherSide(was.From[at]), (4 - was.Turn[at]) % 4);
+                Dark[Index(s, f)] = was.Dark[at];
             }
         }
     }
@@ -80,13 +84,13 @@ public sealed class BodyRigClothSides
     public bool IsValid()
     {
         var length = BodyRigRules.WarpedSlots.Length * BodyRigRules.Facings;
-        return From?.Length == length && Turn?.Length == length
+        return From?.Length == length && Turn?.Length == length && Dark?.Length == length
                && Array.TrueForAll(From, from => from is >= 0 and <= BodyRigRules.Facings)
                && Array.TrueForAll(Turn, turn => turn is >= 0 and < 4);
     }
 
     public BodyRigClothSides Clone()
     {
-        return new BodyRigClothSides { From = (int[]) From.Clone(), Turn = (int[]) Turn.Clone() };
+        return new BodyRigClothSides { From = (int[]) From.Clone(), Turn = (int[]) Turn.Clone(), Dark = (bool[]) Dark.Clone() };
     }
 }

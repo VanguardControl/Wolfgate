@@ -12,6 +12,7 @@ public sealed class StudioClothSides : BoxContainer
     public readonly OptionButton Garment = new();
     public readonly OptionButton From = new();
     public readonly OptionButton Turn = new();
+    public readonly CheckBox Dark = new();
 
     /// <summary>Raised with an edit of the sides, once something is picked.</summary>
     public event Action<Action<BodyRigClothSides>>? Edited;
@@ -51,6 +52,9 @@ public sealed class StudioClothSides : BoxContainer
         AddChild(field("wg-character-studio-cloth-garment", Garment));
         AddChild(field("wg-character-studio-cloth-from", From));
         AddChild(field("wg-character-studio-cloth-turn", Turn));
+        Dark.Text = Loc.GetString("wg-character-studio-cloth-dark");
+        Dark.ToolTip = Loc.GetString("wg-character-studio-cloth-dark-tooltip");
+        AddChild(Dark);
 
         Garment.OnItemSelected += args =>
         {
@@ -58,6 +62,7 @@ public sealed class StudioClothSides : BoxContainer
             Edited?.Invoke(_ => { });
         };
         From.OnItemSelected += args => Edit((cloth, slot) => cloth.Set(slot, _facing, args.Id, _frame && args.Id == 0 ? 0 : cloth.Turn[At(slot)]));
+        Dark.OnToggled += args => Edit((cloth, slot) => cloth.Dark[At(slot)] = args.Pressed);
         Turn.OnItemSelected += args => Edit((cloth, slot) => cloth.Set(slot, _facing, cloth.From[At(slot)], args.Id));
     }
 
@@ -75,8 +80,9 @@ public sealed class StudioClothSides : BoxContainer
         var at = At(Math.Max(Slot, 0));
         From.SelectId(cloth?.From[at] ?? 0);
         Turn.SelectId(cloth?.Turn[at] ?? 0);
+        Dark.Pressed = cloth?.Dark[at] == true;
         // Turned cloth of no side says nothing in a frame.
-        Turn.Disabled = _frame && From.SelectedId == 0;
+        Turn.Disabled = Dark.Disabled = _frame && From.SelectedId == 0;
     }
 
     private int At(int slot)
