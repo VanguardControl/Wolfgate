@@ -954,7 +954,7 @@ public sealed partial class CharacterStudioWindow
             return;
 
         var before = PlaceOf(shown, _pickedAnchor.Slot, _pickedAnchor.Part);
-        if (before.Box.IsSet)
+        if (before.Box.IsSet || before.Level == BodyRigLevel.Level)
         {
             EditAnchor(anchor => anchor.Turn[Facing] = BodyRigAnchor.CleanTurn(degrees));
             return;

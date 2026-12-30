@@ -1,3 +1,4 @@
+using System.Linq;
 using Content.Client._WG.NeckSuits;
 using Content.Shared._WG.BodyRig;
 using Content.Shared._WG.GearMounts;
@@ -222,6 +223,16 @@ public sealed partial class BodyRigSystem
         else if (hand != null)
             worn.Wielding.Remove(hand.Name);
 
+        if (held != null)
+        {
+            // Before any is placed, as they are placed by what all of them show.
+            (held.IsHeld, held.IsLeft) = (true, hand != null ? hand.Location == HandLocation.Left : ev.RevealedLayers.Any(key => key.Contains("left")));
+            foreach (var layer in held.Layers)
+            {
+                MakeWhole(sprite, held, layer.Key);
+            }
+        }
+
         var masks = new HashSet<string>();
         foreach (var key in ev.RevealedLayers)
         {
@@ -253,9 +264,6 @@ public sealed partial class BodyRigSystem
             {
                 worn.Unplaced.Remove(hand.Name);
             }
-
-            if (held != null)
-                MakeWhole(sprite, held, key);
 
             // A weapon made whole goes by where the body's hands are, wherever it is held.
             if (anchor == null && held?.Layers.Find(known => known.Key == key)?.Whole != null)

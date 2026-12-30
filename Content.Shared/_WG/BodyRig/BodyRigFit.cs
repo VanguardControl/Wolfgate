@@ -169,7 +169,9 @@ public record struct BodyRigBox(
 /// <param name="Min">The top left corner of it.</param>
 /// <param name="Max">The bottom right corner.</param>
 /// <param name="Points">The middles of its pixels.</param>
-public sealed record BodyRigItemArt(Vector2 Min, Vector2 Max, List<Vector2> Points);
+/// <param name="Grip">Where a human's hand holds it, if one does.</param>
+/// <param name="Long">The angle its long side lies at (<see cref="BodyRigGrip.Axis"/>).</param>
+public sealed record BodyRigItemArt(Vector2 Min, Vector2 Max, List<Vector2> Points, Vector2? Grip = null, double Long = 0);
 
 /// <summary>Puts items in their boxes, and works out what the parts over them hide.</summary>
 public static class BodyRigFit
@@ -179,6 +181,9 @@ public static class BodyRigFit
 
     /// <summary>The share of its pixels an item that can be a weapon has to show to go under parts.</summary>
     public const float MinSeen = 1 / 3f;
+
+    /// <summary>An item whose long side is less than this many degrees off level isn't turned, which would blur its pixels for nothing.</summary>
+    private const int LeastSlant = 10;
 
     /// <summary>The kinds of items a slot tells apart, besides <see cref="BodyRigItemKind.Any"/>.</summary>
     public static BodyRigItemKind[] KindsOf(BodyRigAnchorSlot slot)
@@ -219,12 +224,33 @@ public static class BodyRigFit
         return new Vector2(rig.FrameX + BodyRigRules.FrameSize / 2f, rig.FrameY + BodyRigRules.FrameSize / 2f);
     }
 
-    /// <summary>An item's place with its box, if it has one, turned into a size and a move. What is said besides comes on top.</summary>
+    /// <summary>
+    /// An item's place with its long side level, if it is to be, and with its box, if it has one, turned into a size and a
+    /// move. What is said besides comes on top.
+    /// </summary>
     /// <param name="art">What shows of the item from the side it is seen from.</param>
     public static BodyRigPlace Settle(BodyRigData rig, BodyRigAnchorSlot slot, BodyRigPlace place, BodyRigItemArt? art)
     {
-        if (!place.Box.IsSet || place.Box.Stretch == BodyRigStretch.Split || art == null || art.Points.Count == 0)
+        if (art == null || art.Points.Count == 0)
             return place;
+
+        var moved = place.Move;
+        if (place.Level == BodyRigLevel.Level && Math.Abs(art.Long) >= LeastSlant)
+        {
+            // About where it is held, or its middle, which stays where it is.
+            var was = place;
+            var angle = (int) Math.Round(art.Long);
+            place.Turn += place.Flip ? angle : -angle;
+            var held = art.Grip ?? (art.Min + art.Max) / 2;
+            var by = was.Put(held) - place.Put(held);
+            place.Move += new Vector2i((int) MathF.Round(by.X), (int) MathF.Round(by.Y));
+        }
+
+        if (!place.Box.IsSet || place.Box.Stretch == BodyRigStretch.Split)
+            return place;
+
+        if (place.Level == BodyRigLevel.Level)
+            place.Move = moved;
 
         var box = place.Box;
         var room = new Vector2(box.Width, box.Height);
@@ -272,6 +298,9 @@ public static class BodyRigFit
             _ => 0.5f,
         };
         var to = corner + spare * new Vector2(across, down) - min;
+        if (box.Hold == BodyRigHold.Grip && art.Grip is { } grip)
+            to = corner + room / 2 - place.Put(grip);
+
         place.Move += new Vector2i((int) MathF.Round(to.X), (int) MathF.Round(to.Y));
         if (!BodyRigRules.MustShow(slot))
             return place;

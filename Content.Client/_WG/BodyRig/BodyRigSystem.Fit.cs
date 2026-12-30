@@ -65,6 +65,11 @@ public sealed partial class BodyRigSystem
         /// <summary>Whether it is a gun or a melee weapon.</summary>
         public bool IsWeapon;
 
+        /// <summary>Whether it is held, and drawn for the left hand.</summary>
+        public bool IsHeld;
+
+        public bool IsLeft;
+
         public readonly List<ItemLayer> Layers = new();
 
         /// <summary>What shows of it from each side, once that was asked for.</summary>
@@ -175,12 +180,20 @@ public sealed partial class BodyRigSystem
             return known;
 
         var points = new List<Vector2>();
+        var closing = new List<Vector2>();
         var min = new Vector2(float.MaxValue);
         var max = new Vector2(float.MinValue);
-        foreach (var (_, rest, art, id) in item.Layers)
+        foreach (var layer in item.Layers)
         {
+            var (_, rest, art, id) = layer;
             if (art is not { } rsi || !rsi.TryGetState(id, out var state))
                 continue;
+
+            for (var i = 0; layer.Whole?.Added[side] is { } added && i < added.Length; i++)
+            {
+                if (added[i])
+                    closing.Add(FromLayer(new Vector2i(i % rsi.Size.X, i / rsi.Size.X), rsi.Size, rest));
+            }
 
             var direction = state.RsiDirections == RsiDirectionType.Dir1 ? RsiDirection.South : (RsiDirection) side;
             foreach (var pixel in PixelsOf(rsi, id, direction))
@@ -192,7 +205,11 @@ public sealed partial class BodyRigSystem
             }
         }
 
-        return item.Art[side] = new BodyRigItemArt(min, max, points);
+        closing.AddRange(points);
+        var grip = item.IsHeld && GetHuman() is { } human
+            ? BodyRigGrip.Point(human, side, item.IsLeft, item.Kind == BodyRigItemKind.WieldedWeapon, closing)
+            : null;
+        return item.Art[side] = new BodyRigItemArt(min, max, points, grip, BodyRigGrip.Axis(closing));
     }
 
     private List<Vector2i> PixelsOf(RSI rsi, RSI.StateId state, RsiDirection direction)

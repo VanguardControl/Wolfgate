@@ -24,6 +24,8 @@ public sealed partial class CharacterStudioWindow
     private Control _anchorBesideRow = default!;
     private Button _anchorAdvanced = default!;
     private Control _anchorViewRow = default!;
+    private OptionButton _anchorLevel = default!;
+    private Control _anchorLevelRow = default!;
     private CheckBox _anchorBoxed = default!;
     private Control _boxRows = default!;
     private SpinBox _boxLeft = default!;
@@ -79,6 +81,9 @@ public sealed partial class CharacterStudioWindow
             StyleClasses = { StyleWolfgate.StyleClassCreatorToggle },
         };
         _anchorAdvanced.OnToggled += _ => FillAnchors();
+        _anchorLevel = Options<BodyRigLevel>("wg-character-studio-anchor-level", level => EditAnchor(anchor => anchor.Levels[Facing] = level));
+        _anchorLevel.ToolTip = Loc.GetString("wg-character-studio-anchor-level-tooltip");
+        _anchorLevelRow = Field("wg-character-studio-anchor-level", _anchorLevel);
         _anchorBoxed = Check("wg-character-studio-anchor-box", "wg-character-studio-anchor-box-tooltip", false, SetBoxed);
         _boxLeft = Number(0, BodyRigRules.MaxCanvas, value => EditBox(box => box with { Left = value }));
         _boxTop = Number(0, BodyRigRules.MaxCanvas, value => EditBox(box => box with { Top = value }));
@@ -102,7 +107,7 @@ public sealed partial class CharacterStudioWindow
             Field("wg-character-studio-root-y", _rootY));
         _rootRows = Column(_rootFound, _rootAt);
         _boxRows = Column(Field("wg-character-studio-box-stretch", _boxStretch), _boxPlace, _rootRows);
-        return Column(_anchorOrderRow, _anchorBesideRow, _anchorAdvanced, _anchorViewRow, _anchorBoxed, _boxRows);
+        return Column(_anchorOrderRow, _anchorBesideRow, _anchorAdvanced, _anchorViewRow, _anchorLevelRow, _anchorBoxed, _boxRows);
     }
 
     /// <summary>Picks which of the slot's items are placed. A kind has a place of its own from its first change on.</summary>
@@ -133,6 +138,9 @@ public sealed partial class CharacterStudioWindow
         _anchorViewRow.Visible = advanced || BodyRigRules.IsAnatomy(slot);
         _anchorView.SelectId(anchor?.View[Facing] ?? 0);
         _anchorBoxed.Visible = advanced;
+        _anchorLevelRow.Visible = advanced;
+        _anchorLevel.SelectId((byte) (anchor?.Levels[Facing] ?? BodyRigLevel.None));
+        _anchorLevel.SetItemDisabled(_anchorLevel.GetIdx((byte) BodyRigLevel.AsDrawn), PoseFrame == null);
 
         var order = anchor?.Orders[Facing] ?? BodyRigOrder.None;
         _anchorOrder.SelectId((byte) order);
@@ -160,6 +168,8 @@ public sealed partial class CharacterStudioWindow
         _boxHeight.OverrideValue(box.Height);
         _boxHold.SelectId((byte) box.Hold);
         _boxStretch.SelectId((byte) box.Stretch);
+        // Only what is held has a grip.
+        _boxHold.SetItemDisabled(_boxHold.GetIdx((byte) BodyRigHold.Grip), slot != BodyRigAnchorSlot.Hand);
         // Only what hangs down a back is split at a tail, and what is only split stays where it is.
         foreach (var stretch in new[] { BodyRigStretch.Drape, BodyRigStretch.Split })
         {
@@ -275,7 +285,7 @@ public sealed partial class CharacterStudioWindow
     /// <summary>What shows of the item an anchor is shown by, from the side it is seen from.</summary>
     private BodyRigItemArt SampleArt(BodyRigData body, BodyRigAnchorSlot slot, int part, BodyRigPlace place)
     {
-        return _samples.Art(slot, part >= 0 ? body.Parts[part] : null, place.View > 0 ? place.View - 1 : Facing, KindFor(slot));
+        return _samples.Art(slot, part >= 0 ? body.Parts[part] : null, place.View > 0 ? place.View - 1 : Facing, KindFor(slot), _bodies.GetHuman());
     }
 
     /// <summary>How an item sits in the facing and the frame shown, before its part moves it.</summary>
@@ -283,7 +293,7 @@ public sealed partial class CharacterStudioWindow
     {
         var anchors = new List<BodyRigAnchor?> { StandingAnchor(body, slot, part), PoseFrame?.AnchorFor(slot, part, KindFor(slot)) };
         var place = BodyRigPlace.Of(body, slot, Facing, anchors);
-        return place.Box.IsSet ? BodyRigFit.Settle(body, slot, place, SampleArt(body, slot, part, place)) : place;
+        return place.Box.IsSet || place.Level == BodyRigLevel.Level ? BodyRigFit.Settle(body, slot, place, SampleArt(body, slot, part, place)) : place;
     }
 
     /// <summary>The box of the picked item, over the items.</summary>

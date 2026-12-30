@@ -72,6 +72,31 @@ public sealed class BodyRigGripTest
         Assert.That(BodyRigGrip.Close(_human, South, Art(Size, (Math.Max(0, x - 6), y, 2, 2, 10), (x + 6, y, 8, 2, 20)), Size), Is.Null, "It is too long.");
     }
 
+    /// <summary>An item is gripped where the hand of its art is, between the hands if it is held in both, and nowhere without one.</summary>
+    [Test]
+    public void FindsTheGrip()
+    {
+        var middle = new Vector2(Size / 2f, Size / 2f);
+        List<Vector2> Bar(int left, int top, int width) => Enumerable.Range(left, width).Select(x => new Vector2(x + 0.5f, top + 0.5f) - middle).ToList();
+        var (x, y) = _hand;
+        var held = BodyRigGrip.Point(_human, South, false, false, Bar(x - 2, y, 14))!.Value + middle;
+        Assert.That((held - new Vector2(x + 0.5f, y + 0.5f)).Length(), Is.LessThan(1.5f), "It is under the hand, not in the middle of the sword.");
+        Assert.That(BodyRigGrip.Point(_human, South, true, false, Bar(x - 2, y, 5)), Is.Null, "The other hand has nothing.");
+        Assert.That(BodyRigGrip.Point(_human, South, false, false, Bar(12, 0, 8)), Is.Null, "It is over the head.");
+
+        // Hands are alike on both sides from the front.
+        var both = BodyRigGrip.Point(_human, South, false, true, Bar(0, y, Size))!.Value + middle;
+        Assert.That(both.X, Is.EqualTo(Size / 2f).Within(1.5f), "Between the hands.");
+        Assert.That(BodyRigGrip.Point(_human, South, true, true, Bar(x - 2, y, 5)), Is.EqualTo(BodyRigGrip.Point(_human, South, false, false, Bar(x - 2, y, 5))), "By the one hand that is on it.");
+
+        // From the side one hand is behind the body, and still where it is.
+        foreach (var facing in new[] { 2, 3 })
+        {
+            Assert.That(BodyRigGrip.Point(_human, facing, false, false, Bar(0, y, Size)), Is.Not.Null, "The right hand.");
+            Assert.That(BodyRigGrip.Point(_human, facing, true, false, Bar(0, y, Size)), Is.Not.Null, "The left hand.");
+        }
+    }
+
     [Test]
     public void FindsTheLongSide()
     {

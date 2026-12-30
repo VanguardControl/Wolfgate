@@ -295,6 +295,67 @@ public sealed class BodyRigItemFitTest
         Assert.That(BodyRigRules.Validate(rig, BodyRigRules.Limits.Default), Is.EqualTo("wg-body-rig-error-invalid"), "Only hands have it.");
     }
 
+    /// <summary>
+    /// An item held by its grip has that in the middle of its box however long it is, turned and flipped too, and one
+    /// without a grip is held by its middle.
+    /// </summary>
+    [Test]
+    public void ItemsAreHeldByTheirGrip([Values] bool flip, [Values(0, 90, 37)] int turn)
+    {
+        var rig = Body();
+        var knife = Item(10, 14, 6, 2) with { Grip = new Vector2(-5, -1) };
+        var sword = Item(10, 14, 20, 2) with { Grip = new Vector2(-5, -1) };
+        var anchor = Anchor(BodyRigAnchorSlot.Hand, new BodyRigBox(40, 30, 2, 2, BodyRigHold.Grip));
+        Array.Fill(anchor.Turn, turn);
+        Array.Fill(anchor.Flips, flip);
+        foreach (var item in new[] { knife, sword })
+        {
+            var place = BodyRigFit.Settle(rig, BodyRigAnchorSlot.Hand, BodyRigPlace.Of(rig, BodyRigAnchorSlot.Hand, 0, new List<BodyRigAnchor> { anchor }), item);
+            var held = place.Put(item.Grip!.Value) + (Vector2) place.Move + BodyRigFit.Middle(rig);
+            Assert.That((held - new Vector2(41, 31)).Length(), Is.LessThan(0.8f), "Its grip is in the middle, as far as whole pixels go.");
+        }
+
+        var toolbox = Item(4, 4, 12, 8);
+        if (turn != 37)
+        {
+            var (left, top, right, bottom) = Shown(rig, BodyRigAnchorSlot.Hand, toolbox, anchor);
+            Assert.That(((left + right) / 2, (top + bottom) / 2), Is.EqualTo((41f, 31f)).Within(0.5f), "Without one its middle is.");
+        }
+    }
+
+    /// <summary>Whatever way items are drawn, their long sides lie level, or as much off it as the anchor says.</summary>
+    [Test]
+    public void LongItemsAreLevel([Values] bool flip, [Values(-37, 45, 90, 4)] int drawn)
+    {
+        var rig = Body();
+        var points = new List<Vector2>();
+        for (var i = -10; i <= 10; i++)
+        {
+            points.Add(BodyRigPose.Turned(new Vector2(i, 0), drawn) + new Vector2(3, 2));
+        }
+
+        var item = new BodyRigItemArt(
+            new Vector2(points.Min(point => point.X), points.Min(point => point.Y)),
+            new Vector2(points.Max(point => point.X), points.Max(point => point.Y)), points, new Vector2(3, 2), BodyRigGrip.Axis(points));
+        var turnedBy = 0;
+        double Lies(params BodyRigAnchor[] anchors)
+        {
+            var place = BodyRigFit.Settle(rig, BodyRigAnchorSlot.Hand, BodyRigPlace.Of(rig, BodyRigAnchorSlot.Hand, 0, new List<BodyRigAnchor>(anchors)), item);
+            Assert.That((place.Put(new Vector2(3, 2)) + (Vector2) place.Move - new Vector2(flip ? -3 : 3, 2)).Length(), Is.LessThan(turnedBy == 0 ? 0.8f : 30), "It is turned where it is held.");
+            return BodyRigGrip.Axis(points.Select(point => place.Put(point)).ToList());
+        }
+
+        var anchor = Anchor(BodyRigAnchorSlot.Hand);
+        Array.Fill(anchor.Levels, BodyRigLevel.Level);
+        Array.Fill(anchor.Flips, flip);
+        Assert.That(Lies(anchor), Is.EqualTo(drawn == 4 ? flip ? -4 : 4 : 0).Within(1), "It is level, or nearly is anyway.");
+        var frame = Anchor(BodyRigAnchorSlot.Hand);
+        Array.Fill(frame.Levels, BodyRigLevel.AsDrawn);
+        Assert.That(Math.Abs(Lies(anchor, frame)), Is.EqualTo(Math.Abs(drawn)).Within(1), "A frame has it as drawn.");
+        turnedBy = anchor.Turn[0] = 30;
+        Assert.That(Lies(anchor), Is.EqualTo(30).Within(5), "The anchor's turn goes from there.");
+    }
+
     [Test]
     public void ItemsAreStretchedWithinLimits()
     {

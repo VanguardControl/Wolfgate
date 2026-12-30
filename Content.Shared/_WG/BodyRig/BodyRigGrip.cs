@@ -6,7 +6,7 @@ namespace Content.Shared._WG.BodyRig;
 /// <summary>
 /// What a human's hands leave in the art of weapons held in them. That art is drawn around the hands, which hide the
 /// handle: on a body that holds things elsewhere the weapon falls apart. The gaps are closed from the pixels on both sides
-/// of each; no pixel the art has is changed.
+/// of each; no pixel the art has is changed. Where the hands are is also where an item is gripped.
 /// </summary>
 public static class BodyRigGrip
 {
@@ -50,6 +50,32 @@ public static class BodyRigGrip
 
         Fill(own, size, hands, closed, added);
         return added.Contains(true) ? (closed, added) : null;
+    }
+
+    /// <summary>
+    /// Where an item is held in its art: the middle of what of it is under a human's hand, or halfway between the two for
+    /// one held in both. In pixels from the middle of its sprite; null when no hand is on it.
+    /// </summary>
+    /// <param name="left">Whether the art is of the left hand.</param>
+    /// <param name="points">The middles of the item's pixels, with those that close its gaps.</param>
+    public static Vector2? Point(BodyRigHuman human, int facing, bool left, bool both, IReadOnlyCollection<Vector2> points)
+    {
+        Vector2? first = null, second = null;
+        for (var h = 0; h < Hands.Length; h++)
+        {
+            if (!both && h != (left ? 0 : 1))
+                continue;
+
+            var hand = Around(human, facing, Hands[h], true);
+            var held = points.Where(point => On(hand, (int) MathF.Floor(point.X) + BodyRigRules.FrameSize / 2, (int) MathF.Floor(point.Y) + BodyRigRules.FrameSize / 2, BodyRigRules.FrameSize)).ToList();
+            if (held.Count == 0)
+                continue;
+
+            second = first;
+            first = held.Aggregate(Vector2.Zero, (sum, point) => sum + point) / held.Count;
+        }
+
+        return second is { } other ? (first + other) / 2 : first;
     }
 
     /// <summary>The angle the long side of some points lies at, in degrees clockwise from level, from -90 up to 90.</summary>
@@ -151,13 +177,15 @@ public static class BodyRigGrip
     }
 
     /// <summary>Where a hand shows on a human, and a pixel around that.</summary>
-    private static bool[] Around(BodyRigHuman human, int facing, int hand)
+    /// <param name="hidden">Whether one that doesn't show is taken for where it is behind the body.</param>
+    private static bool[] Around(BodyRigHuman human, int facing, int hand, bool hidden = false)
     {
         const int frame = BodyRigRules.FrameSize;
         var around = new bool[frame * frame];
+        hidden &= Array.IndexOf(human.Shown[facing], hand) < 0;
         for (var i = 0; i < around.Length; i++)
         {
-            if (human.Shown[facing][i] != hand)
+            if (hidden ? !human.Full[facing][hand][i] : human.Shown[facing][i] != hand)
                 continue;
 
             for (var y = Math.Max(0, i / frame - 1); y <= Math.Min(frame - 1, i / frame + 1); y++)

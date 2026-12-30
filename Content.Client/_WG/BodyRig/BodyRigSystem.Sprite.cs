@@ -607,7 +607,7 @@ public sealed partial class BodyRigSystem
         var carry = CarryOf(worn, carrier);
         if (item == null || !ShowDrape(sprite, worn, key, index, item, carry, ref place, ref origin))
         {
-            if (item != null && place.Box.IsSet)
+            if (item != null && (place.Box.IsSet || place.Level == BodyRigLevel.Level))
                 place = BodyRigFit.Settle(worn.Variant.Rig, anchor.Slot, place, ArtOf(item, SideOf(worn.Facing, place.View)));
 
             place.CarryBy(worn.Variant.Rig, anchor.Slot, carry);

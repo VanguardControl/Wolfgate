@@ -290,6 +290,14 @@ Where the code differs from the plan below, and why:
   length is filled between. No pixel of the art is changed. Only guns and melee weapons are done, as a bar across a folded cloak looks wrong, and no
   layers that glow or have a shader. A picture is made of each state when it is first held, for all wearers. What was added
   is left out by the item's mask where a part that holds things shows, so a paw in the right place is still around the handle.
+- **Held by the grip** (`BodyRigHold.Grip`, `BodyRigGrip.Point`). In-hand art has the item in a human's hand, so the middle of
+  what of it lies under that hand, gaps closed, is where it is gripped, and that goes to the middle of the box. For a weapon in
+  both hands it is halfway between them: by the rear hand alone, an axe or a spear sticks out far to one side of a mouth. A
+  hand behind the body counts where it is. An item with nothing there is held by its middle.
+- **Level** (`BodyRigLevel`, `BodyRigGrip.Axis`) turns an item by the angle its long side is drawn at, about its grip, before
+  the anchor's own turn. Rifles are drawn some 40 degrees one way and swords the other. Less than 10 degrees is left alone.
+- **The far hand.** Art for the hand on the far side is cut out around a human's legs. An anchor can show the near side instead
+  (`View`), flipped, held by the grip and under the trunk; the body then hides what it would.
 - **A side an item has no art for** is shown as the facing's own, for that item alone, all its layers taken together.
 - **A frame can say there is no box** (`BodyRigBox.NoBox`), as `BodyRigOrder.Top` undoes an order. It means nothing on a
   standing body, and isn't stored there.

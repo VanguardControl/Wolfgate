@@ -27,6 +27,9 @@ public struct BodyRigPlace
 
     public int Beside;
 
+    /// <summary>Whether its long side is level before it is turned.</summary>
+    public BodyRigLevel Level;
+
     /// <summary>The box it goes in, if any, until <see cref="BodyRigFit.Settle"/> has put it there.</summary>
     public BodyRigBox Box;
 
@@ -57,6 +60,9 @@ public struct BodyRigPlace
 
         if (anchor.Orders[facing] != BodyRigOrder.None)
             (Order, Beside) = (anchor.Orders[facing], anchor.Beside[facing]);
+
+        if (anchor.Levels[facing] != BodyRigLevel.None)
+            Level = anchor.Levels[facing];
 
         if (anchor.Boxes[facing].IsNoBox)
             Box = default;

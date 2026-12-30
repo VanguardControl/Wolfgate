@@ -99,7 +99,8 @@ species' own wag action does nothing on a custom body.
 
 Items can be fitted to a body more closely than by moving, turning and flipping them, per facing and in a pose another way
 than standing (`BodyRigFit`). An item can be hidden, or shown again in a pose; go over or under a named part; show another
-side of its art; and go in a box, by what shows of it, so that a small and a large one sit in the same spot. Satchels, duffel
+side of its art; and go in a box, by what shows of it, so that a small and a large one sit in the same spot, or by where a
+hand grips it. It can be turned by its own long side, so that swords and rifles lie alike. Satchels, duffel
 bags, tanks, long weapons, cloaks and scarves can each have a place of their own in their slot, and so can large weapons in a hand and weapons held in
 both. A part can wear the cloth of
 another side of a garment, turned by quarters, and another way in a pose. A frame can turn all that sits on a part. Cloaks can hang over the back and split around a tail, with the hem running up along the slit; what counts as a cloak is told

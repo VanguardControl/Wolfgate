@@ -71,7 +71,8 @@ public sealed partial class StudioSamples
     }
 
     /// <summary>What shows of the item from a side.</summary>
-    public BodyRigItemArt Art(BodyRigAnchorSlot slot, BodyRigPart? part, int facing, BodyRigItemKind kind = BodyRigItemKind.Any)
+    /// <param name="human">The human held items are drawn for, to tell where one is gripped.</param>
+    public BodyRigItemArt Art(BodyRigAnchorSlot slot, BodyRigPart? part, int facing, BodyRigItemKind kind = BodyRigItemKind.Any, BodyRigHuman? human = null)
     {
         if (StateOf(slot, part, kind) is not { } state)
             return new BodyRigItemArt(Vector2.Zero, Vector2.Zero, new List<Vector2>());
@@ -96,7 +97,10 @@ public sealed partial class StudioSamples
             }
         }
 
-        return _arts[(state, facing)] = new BodyRigItemArt(min, max, points);
+        var grip = slot == BodyRigAnchorSlot.Hand && human != null
+            ? BodyRigGrip.Point(human, facing, part?.Side == BodyRigSide.Left, kind == BodyRigItemKind.WieldedWeapon, points)
+            : null;
+        return _arts[(state, facing)] = new BodyRigItemArt(min, max, points, grip, BodyRigGrip.Axis(points));
     }
 
     private RSI.State? StateOf(BodyRigAnchorSlot slot, BodyRigPart? part, BodyRigItemKind kind)
