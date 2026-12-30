@@ -1428,7 +1428,7 @@ public sealed class OceanTest
                 // A wreck comes back up only once every sealed room is dry and the water over it is clear.
                 Advance(16);
                 Assert.That(Xform(hull.Owner).MapUid, Is.EqualTo(below), "A breached hull stays down.");
-                em.SpawnAttachedTo("WallReinforced", OnDeck(0, 2));
+                var seal = em.SpawnAttachedTo("WallReinforced", OnDeck(0, 2));
                 Advance(16);
                 Assert.That(Xform(hull.Owner).MapUid, Is.EqualTo(below), "A sealed room still full of water keeps it down.");
                 foreach (var (at, _) in deck)
@@ -1437,14 +1437,37 @@ public sealed class OceanTest
                         em.DeleteEntity(anchored);
                 }
 
-                var swimmer = em.SpawnAttachedTo("MobHuman", maps.GridTileToLocal(ground, grid, origin + cabin));
-                Assert.That(flood.Pump(hull.Owner, cabin, 10000)?.Volume.Float(), Is.Positive);
+                var overhead = maps.GridTileToLocal(ground, grid, origin + cabin);
+                var swimmer = em.SpawnAttachedTo("MobHuman", overhead);
+                var minds = server.System<Content.Server.Mind.MindSystem>();
+                var mind = minds.CreateMind(null);
+                minds.TransferTo(mind.Owner, swimmer, mind: mind.Comp);
+                var sunk = em.GetComponent<WGSunkHullComponent>(hull.Owner);
+                void PumpDry()
+                {
+                    Assert.That(flood.Pump(hull.Owner, cabin, 10000)?.Volume.Float(), Is.Positive);
+                    Advance(16);
+                    Assert.That(flood.Pump(hull.Owner, cabin, 10000), Is.Null);
+                }
+
+                PumpDry();
+                Assert.That(Xform(hull.Owner).MapUid, Is.EqualTo(below), "A living player overhead keeps it down.");
+                Assert.That(sunk.Told, Is.EqualTo("wg-hull-refloat-blocked"));
+
+                // Flooded again and repaired, the next thing in the way is told again.
+                em.DeleteEntity(seal);
                 Advance(16);
-                Assert.That(flood.Pump(hull.Owner, cabin, 10000), Is.Null);
-                Assert.That(Xform(hull.Owner).MapUid, Is.EqualTo(below), "A swimmer overhead keeps it down.");
-                em.DeleteEntity(swimmer);
+                Assert.That(sunk.Told, Is.Null, "A wreck that took water again would not tell its crew of the next block.");
+                em.SpawnAttachedTo("WallReinforced", OnDeck(0, 2));
                 Advance(16);
-                Assert.That(Xform(hull.Owner).MapUid, Is.EqualTo(ground), "The sealed, dry hull did not come back up.");
+                PumpDry();
+                Assert.That(sunk.Told, Is.EqualTo("wg-hull-refloat-blocked"));
+
+                server.System<Content.Shared.Mobs.Systems.MobStateSystem>()
+                    .ChangeMobState(swimmer, Content.Shared.Mobs.MobState.Dead);
+                em.SpawnAttachedTo("MobCarp", overhead);
+                Advance(16);
+                Assert.That(Xform(hull.Owner).MapUid, Is.EqualTo(ground), "A body and a fish overhead held the dry hull down.");
                 Assert.That(Xform(rider).MapUid, Is.EqualTo(ground));
                 Assert.That(em.HasComponent<Content.Server._NF.Shuttles.Components.ForceAnchorComponent>(hull.Owner), Is.False);
                 Assert.That(em.GetComponent<Robust.Shared.Physics.Components.PhysicsComponent>(hull.Owner).BodyType,

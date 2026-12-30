@@ -7,6 +7,6 @@ public sealed partial class WGSunkHullComponent : Component
     /// <summary>Flood steps in a row the hull has been found dry.</summary>
     public int DrySteps;
 
-    /// <summary>Whether the crew have been told something holds the hull down, so they are told once.</summary>
-    public bool Warned;
+    /// <summary>The line the crew were last told about what holds the hull down, so each reason is told once.</summary>
+    public string? Told;
 }

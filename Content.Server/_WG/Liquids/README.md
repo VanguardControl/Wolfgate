@@ -276,8 +276,9 @@ or an obstructed bottom delay the descent. A blocked hull retries every three se
 
 A hull sunk this way (`WGSunkHullComponent`) rises again after three seconds with every sealed
 compartment dry, if the sea can reach less than 40% of its deck. Compartments open to the sea
-are not counted. A dock, a grid or swimmer overhead, or anything but deep water above holds it
-down, and it retries. Mapped wrecks and bases never rise.
+are not counted. A dock, a grid or structure overhead, a living player in the way, or anything
+but deep water above holds it down, and it retries. Fish and bodies don't. The crew are told
+each reason once. Mapped wrecks and bases never rise.
 
 Print the bilge pump board on a circuit imprinter and assemble it in a machine frame.
 The pump needs 1 kW of grid power and removes up to 500 units of floodwater per second.

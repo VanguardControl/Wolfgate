@@ -2,6 +2,7 @@ using System.Linq;
 using System.Numerics;
 using Content.Server._CE.ZLevels.Core;
 using Content.Server._NF.Shuttles.Components;
+using Content.Server._WG.MappingTools;
 using Content.Server.Parallax;
 using Content.Server.Chat.Systems;
 using Robust.Shared.Audio;
@@ -11,6 +12,7 @@ using Content.Server.Shuttles.Systems;
 using Content.Shared._CE.ZLevels.Core.Components;
 using Content.Shared._WG.Liquids;
 using Content.Shared.Mobs.Components;
+using Content.Shared.Mobs.Systems;
 using Content.Shared.Parallax.Biomes;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
@@ -29,6 +31,8 @@ public sealed partial class WGFloodSystem
     [Dependency] private BiomeSystem _biome = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private EntityLookupSystem _lookup = default!;
+    [Dependency] private MappingProtectionSystem _protection = default!;
+    [Dependency] private MobStateSystem _mobState = default!;
 
     /// <summary>Flood steps a sunk hull stays dry before it rises, the same wait as for sinking.</summary>
     private const int RefloatSteps = 6;
@@ -301,6 +305,7 @@ public sealed partial class WGFloodSystem
             !SealedDry(state))
         {
             sunk.DrySteps = 0;
+            sunk.Told = null;
             return true;
         }
 
@@ -308,13 +313,11 @@ public sealed partial class WGFloodSystem
             return true;
         sunk.DrySteps = 0;
 
-        if (!TryComp<WGOceanLayerComponent>(Transform(hull).MapUid, out var sea) ||
-            !_levels.WgCanSinkHull(hull.Owner) || !ClearAbove(hull, sea.Other) ||
-            !_levels.WgRefloatHull(hull.Owner, sea.Other))
+        if (Rise(hull) is { } held)
         {
-            if (!sunk.Warned)
-                TellCrew(hull.Owner, "wg-hull-refloat-blocked");
-            sunk.Warned = true;
+            if (sunk.Told != held)
+                TellCrew(hull.Owner, held);
+            sunk.Told = held;
             return true;
         }
 
@@ -325,6 +328,19 @@ public sealed partial class WGFloodSystem
         _contacts.Add(hull.Owner);
         TellCrew(hull.Owner, "wg-hull-refloat");
         return false;
+    }
+
+    /// <summary>Moves a dry hull up to the sea over it, or names the line that tells the crew what holds it down.</summary>
+    private string? Rise(Entity<MapGridComponent> hull)
+    {
+        if (!_levels.WgCanSinkHull(hull.Owner))
+            return "wg-hull-refloat-docked";
+
+        if (!TryComp<WGOceanLayerComponent>(Transform(hull).MapUid, out var sea) || !ClearAbove(hull, sea.Other) ||
+            !_levels.WgRefloatHull(hull.Owner, sea.Other))
+            return "wg-hull-refloat-blocked";
+
+        return null;
     }
 
     /// <summary>Whether the flood front has deck still to find, next to a cell it has not spread from yet.</summary>
@@ -369,7 +385,7 @@ public sealed partial class WGFloodSystem
             playSound: false);
     }
 
-    /// <summary>Deep water lies over every tile of a rising hull, with no grid, swimmer or obstacle in its way.</summary>
+    /// <summary>Deep water over every tile of a rising hull, and no grid, living player or obstacle in its way.</summary>
     private bool ClearAbove(Entity<MapGridComponent> hull, EntityUid target)
     {
         if (!TryComp<MapGridComponent>(target, out var surface) || !TryComp<BiomeComponent>(target, out var biome))
@@ -386,7 +402,9 @@ public sealed partial class WGFloodSystem
         _lookup.GetEntitiesIntersecting(mapId, box, _occupants, LookupFlags.Dynamic | LookupFlags.Uncontained);
         foreach (var uid in _occupants)
         {
-            if (HasComp<MobStateComponent>(uid))
+            // Fish and bodies don't hold a wreck down; a living player in the way does.
+            if (TryComp<MobStateComponent>(uid, out var mob) && !_mobState.IsDead(uid, mob) &&
+                _protection.IsProtectedSelf(uid))
                 return false;
         }
 
