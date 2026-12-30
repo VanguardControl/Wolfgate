@@ -47,6 +47,11 @@ public sealed class ReinforcedContainersTest
                 Assert.That(entMan.HasComponent<SpillableComponent>(reinforced), Is.False, "it can be spilled.");
                 Assert.That(solutions.TryGetInjectableSolution(reinforced, out _, out _), Is.True,
                     "an injector pen can't fill it.");
+                if (solutionName == "drink")
+                {
+                    Assert.That(solutions.TryGetInjectableSolution(glass, out _, out _), Is.True,
+                        "an injector pen can't fill the glass bottle.");
+                }
             });
             Assert.That(solutions.TryAddReagent(filled!.Value, "Water", FixedPoint2.New(60), out _), Is.True);
 
