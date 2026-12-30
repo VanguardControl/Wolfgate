@@ -265,15 +265,35 @@ public sealed class BodyRigItemFitTest
         });
     }
 
-    /// <summary>A tank with no picture of the side its place asks for shows the one it is seen from; others of its kind don't.</summary>
+    /// <summary>Small tanks have a place of their own, and without one go where all in the slot does, not where large ones do.</summary>
     [Test]
-    [TestCase("OxygenTank", SpriteComponent.DirectionOffset.CounterClockwise)]
-    [TestCase("EmergencyOxygenTank", SpriteComponent.DirectionOffset.None)]
-    public async Task MissingSidesAreTheirOwn(string prototype, SpriteComponent.DirectionOffset offset)
+    [TestCase("OxygenTank", 20)]
+    [TestCase("EmergencyOxygenTank", 10)]
+    [TestCase("DoubleEmergencyOxygenTank", 10)]
+    [TestCase("NitrogenTank", 20)]
+    public async Task SmallTanksAreTheirOwnKind(string prototype, int turn)
     {
         await Dress(prototype, "suitstorage", rig =>
         {
-            var anchor = new BodyRigAnchor { Slot = BodyRigAnchorSlot.SuitStorage, Kind = BodyRigItemKind.Tank };
+            foreach (var (kind, degrees) in new[] { (BodyRigItemKind.Any, 10), (BodyRigItemKind.Tank, 20) })
+            {
+                var anchor = new BodyRigAnchor { Slot = BodyRigAnchorSlot.SuitStorage, Kind = kind };
+                Array.Fill(anchor.Turn, degrees);
+                rig.Anchors.Add(anchor);
+            }
+        });
+        await _pair.Client.WaitAssertion(() => Assert.That(Layer("suitstorage-0").Rotation.Degrees, Is.EqualTo(-turn).Within(0.01), "Its place."));
+    }
+
+    /// <summary>A tank with no picture of the side its place asks for shows the one it is seen from; others of its kind don't.</summary>
+    [Test]
+    [TestCase("OxygenTank", BodyRigItemKind.Tank, SpriteComponent.DirectionOffset.CounterClockwise)]
+    [TestCase("EmergencyOxygenTank", BodyRigItemKind.SmallTank, SpriteComponent.DirectionOffset.None)]
+    public async Task MissingSidesAreTheirOwn(string prototype, BodyRigItemKind kind, SpriteComponent.DirectionOffset offset)
+    {
+        await Dress(prototype, "suitstorage", rig =>
+        {
+            var anchor = new BodyRigAnchor { Slot = BodyRigAnchorSlot.SuitStorage, Kind = kind };
             anchor.View[East] = 2;
             anchor.Flips[East] = true;
             rig.Anchors.Add(anchor);

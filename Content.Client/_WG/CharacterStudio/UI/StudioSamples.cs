@@ -38,6 +38,7 @@ public sealed partial class StudioSamples
         [(BodyRigAnchorSlot.Back, BodyRigItemKind.Tank)] = ("Objects/Tanks/Jetpacks/blue.rsi", "equipped-BACKPACK"),
         [(BodyRigAnchorSlot.Back, BodyRigItemKind.LongWeapon)] = ("Objects/Weapons/Guns/Rifles/ak.rsi", "equipped-BACKPACK"),
         [(BodyRigAnchorSlot.SuitStorage, BodyRigItemKind.Tank)] = ("Objects/Tanks/oxygen.rsi", "equipped-SUITSTORAGE"),
+        [(BodyRigAnchorSlot.SuitStorage, BodyRigItemKind.SmallTank)] = ("Objects/Tanks/emergency.rsi", "equipped-SUITSTORAGE"),
         [(BodyRigAnchorSlot.SuitStorage, BodyRigItemKind.LongWeapon)] = ("Objects/Weapons/Guns/Rifles/ak.rsi", "equipped-SUITSTORAGE"),
         [(BodyRigAnchorSlot.Neck, BodyRigItemKind.Cloak)] = ("Clothing/Neck/Cloaks/ce.rsi", "equipped-NECK"),
         [(BodyRigAnchorSlot.Neck, BodyRigItemKind.Scarf)] = ("Clothing/Neck/Scarfs/red.rsi", "equipped-NECK"),

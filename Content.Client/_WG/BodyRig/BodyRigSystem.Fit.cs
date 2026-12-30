@@ -43,6 +43,9 @@ public sealed partial class BodyRigSystem
     /// <summary>The size from which a weapon in suit storage or in a hand is a long one.</summary>
     private static readonly ProtoId<ItemSizePrototype> LongSize = "Large";
 
+    /// <summary>The size under which a tank in suit storage is a small one.</summary>
+    private static readonly ProtoId<ItemSizePrototype> TankSize = "Normal";
+
     private static readonly ProtoId<TagPrototype> ScarfTag = "Scarf";
 
     /// <summary>What the folder of an item's worn art says it is.</summary>
@@ -130,7 +133,12 @@ public sealed partial class BodyRigSystem
     private BodyRigItemKind KindOf(EntityUid item, BodyRigAnchorSlot slot, string folders)
     {
         if (HasComp<GasTankComponent>(item) || HasComp<JetpackComponent>(item))
-            return BodyRigItemKind.Tank;
+        {
+            return slot == BodyRigAnchorSlot.SuitStorage
+                   && TryComp<ItemComponent>(item, out var tank) && _items.GetItemSizeWeight(tank.Size) < _items.GetItemSizeWeight(TankSize)
+                ? BodyRigItemKind.SmallTank
+                : BodyRigItemKind.Tank;
+        }
 
         if (_tags.HasTag(item, ScarfTag))
             return BodyRigItemKind.Scarf;

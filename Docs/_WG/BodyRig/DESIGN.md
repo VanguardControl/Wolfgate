@@ -312,6 +312,8 @@ Where the code differs from the plan below, and why:
   drawn on a diagonal and in both hands level, so the other needs a box a tenth smaller.
 - **The far hand.** Art for the hand on the far side is cut out around a human's legs. An anchor can show the near side instead
   (`View`), flipped, held by the grip and under the trunk; the body then hides what it would.
+- **Small tanks** (`BodyRigItemKind.SmallTank`) in suit storage are told from large ones by their item size, as they are drawn at the
+  belt and large ones on the back. Without a place of their own they go where all in the slot does.
 - **A side an item has no art for** is shown as the facing's own, for that item alone, all its layers taken together. The
   anchor's flip was for the other side, so it is left out too.
 - **Wounds stay on their part.** They are cut to what shows of a part, so where a frame or a loop's step draws the part anew

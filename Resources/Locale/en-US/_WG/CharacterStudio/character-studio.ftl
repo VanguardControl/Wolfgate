@@ -435,6 +435,7 @@ wg-character-studio-item-any = All Items
 wg-character-studio-item-satchel = Satchels
 wg-character-studio-item-duffel = Duffel Bags
 wg-character-studio-item-tank = Tanks and Jetpacks
+wg-character-studio-item-smalltank = Small Tanks
 wg-character-studio-item-longweapon = Long Weapons
 wg-character-studio-item-cloak = Cloaks
 wg-character-studio-item-scarf = Scarves

@@ -13,7 +13,7 @@ public enum BodyRigItemKind : byte
     Satchel,
     Duffel,
 
-    /// <summary>Gas tanks and jetpacks.</summary>
+    /// <summary>Gas tanks and jetpacks, but for small tanks.</summary>
     Tank,
 
     /// <summary>A gun or a melee weapon worn whole, or a large one held in one hand.</summary>
@@ -24,6 +24,9 @@ public enum BodyRigItemKind : byte
 
     /// <summary>A gun or a melee weapon held in both hands, which is drawn another way than in one.</summary>
     WieldedWeapon,
+
+    /// <summary>A gas tank that fits in a pocket, which is drawn at the belt and not on the back.</summary>
+    SmallTank,
 }
 
 /// <summary>Where an item is drawn among a body's parts.</summary>
@@ -211,7 +214,7 @@ public static class BodyRigFit
         BodyRigItemKind.Satchel, BodyRigItemKind.Duffel, BodyRigItemKind.Tank, BodyRigItemKind.LongWeapon,
     };
 
-    private static readonly BodyRigItemKind[] StorageKinds = { BodyRigItemKind.Tank, BodyRigItemKind.LongWeapon };
+    private static readonly BodyRigItemKind[] StorageKinds = { BodyRigItemKind.Tank, BodyRigItemKind.SmallTank, BodyRigItemKind.LongWeapon };
 
     private static readonly BodyRigItemKind[] NeckKinds = { BodyRigItemKind.Cloak, BodyRigItemKind.Scarf };
 
