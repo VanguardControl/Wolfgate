@@ -32,14 +32,15 @@ public sealed partial class WGEncounterTest
 ";
 
     /// <summary>
-    /// A ship fighting a patrol's enemy is no enemy of the patrol: its rounds through the attack zone are let pass and
-    /// its hits on the enemy vouch for it. Fire with no enemy in it is still an attack.
+    /// A ship fighting a patrol's enemy nearby is no enemy of the patrol: its rounds through the attack zone are let
+    /// pass and its hits on the enemy vouch for it. Fire with no enemy in it, or only a far-off one, is still an attack.
     /// </summary>
     [Test]
     public async Task FireAtThePatrolsEnemyIsNoAttackOnThePatrol()
     {
-        EntityUid patrolEncounter = default, reaverEncounter = default, fighter = default, loner = default;
-        WGEncounterShipState patrol = default!, reaver = default!;
+        EntityUid patrolEncounter = default, reaverEncounter = default, farEncounter = default;
+        EntityUid fighter = default, loner = default, stranger = default;
+        WGEncounterShipState patrol = default!, reaver = default!, far = default!;
 
         EntityUid Ship(Vector2 at)
         {
@@ -74,12 +75,16 @@ public sealed partial class WGEncounterTest
             var prototypes = Server.ResolveDependency<IPrototypeManager>();
             var system = Server.System<WGEncounterSystem>();
             Assert.That(system.TrySpawn(prototypes.Index<WGEncounterPrototype>(WGTestStoryIffProto), new MapCoordinates(new Vector2(45000, 45000), MapData.MapId), out patrolEncounter), Is.True);
-            Assert.That(system.TrySpawn(prototypes.Index<WGEncounterPrototype>(WGTestFireReaverProto), new MapCoordinates(new Vector2(47000, 45000), MapData.MapId), out reaverEncounter), Is.True);
+            // One enemy of the patrol's near enough to be in a fight beside it, and one well past that.
+            Assert.That(system.TrySpawn(prototypes.Index<WGEncounterPrototype>(WGTestFireReaverProto), new MapCoordinates(new Vector2(46500, 45000), MapData.MapId), out reaverEncounter), Is.True);
+            Assert.That(system.TrySpawn(prototypes.Index<WGEncounterPrototype>(WGTestFireReaverProto), new MapCoordinates(new Vector2(45000, 50000), MapData.MapId), out farEncounter), Is.True);
             patrol = SEntMan.GetComponent<WGEncounterComponent>(patrolEncounter).Ships["patrol"];
             reaver = SEntMan.GetComponent<WGEncounterComponent>(reaverEncounter).Ships["reaver"];
-            // Both well outside the patrol's zones.
+            far = SEntMan.GetComponent<WGEncounterComponent>(farEncounter).Ships["reaver"];
+            // All well outside the patrol's zones.
             fighter = Ship(new Vector2(46000, 45000));
             loner = Ship(new Vector2(44000, 45000));
+            stranger = Ship(new Vector2(45000, 46000));
             Server.System<SharedTransformSystem>().SetCoordinates(SEntMan.GetEntity(Player), new EntityCoordinates(fighter, new Vector2(0.5f)));
         });
         await RunTicks(90);
@@ -87,8 +92,10 @@ public sealed partial class WGEncounterTest
         {
             Assert.That(Server.System<WGCrewAlertSystem>().ReportIncomingFire(reaver.Grid, reaver.Group, fighter), Is.True,
                 "The Reavers should take the ship that fired on them for an enemy.");
+            Assert.That(Server.System<WGCrewAlertSystem>().ReportIncomingFire(far.Grid, far.Group, stranger), Is.True);
             Round(fighter);
             Round(loner);
+            Round(stranger);
         });
         await RunTicks(90);
         await Server.WaitAssertion(() =>
@@ -96,6 +103,8 @@ public sealed partial class WGEncounterTest
             var alerts = Server.System<WGCrewAlertSystem>();
             Assert.That(alerts.IsHostileShip(patrol.Grid, patrol.Group, fighter), Is.False, "The patrol turned on a ship fighting the Reavers.");
             Assert.That(alerts.IsHostileShip(patrol.Grid, patrol.Group, loner), Is.True, "Fire with no enemy in it is still an attack.");
+            Assert.That(alerts.IsHostileShip(patrol.Grid, patrol.Group, stranger), Is.True,
+                "A fight with Reavers too far off to be the same one excused the round.");
 
             Assert.That(Vouched(fighter), Is.False, "Nothing has hit the Reavers yet.");
             Hit(reaver.Grid, fighter);
@@ -105,8 +114,10 @@ public sealed partial class WGEncounterTest
             Server.System<SharedTransformSystem>().SetCoordinates(SEntMan.GetEntity(Player), new EntityCoordinates(MapData.MapUid, Vector2.Zero));
             Server.System<WGEncounterSystem>().End(patrolEncounter);
             Server.System<WGEncounterSystem>().End(reaverEncounter);
+            Server.System<WGEncounterSystem>().End(farEncounter);
             SEntMan.DeleteEntity(fighter);
             SEntMan.DeleteEntity(loner);
+            SEntMan.DeleteEntity(stranger);
         });
         await RunTicks(10);
     }
