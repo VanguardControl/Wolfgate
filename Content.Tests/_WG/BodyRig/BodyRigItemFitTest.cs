@@ -783,6 +783,34 @@ public sealed class BodyRigItemFitTest
         Assert.That(frame.Anchors, Has.Count.EqualTo(2), "Both are kept.");
     }
 
+    /// <summary>With the human frame off the middle of the canvas, a mirrored box can leave that: what is left of it is kept, and one with nothing left is none.</summary>
+    [Test]
+    public void MirroredBoxesStayOnTheCanvas()
+    {
+        const int east = 2;
+        const int west = 3;
+        var rig = Body();
+        rig.FrameX = 0;
+        rig.Parts[Tail].Pixels = Sheet(rig, 16, 8, 10, 4);
+        rig.Parts[Tip].Pixels = Sheet(rig, 24, 8, 2, 4);
+        rig.Parts[Tail].Abilities = BodyRigAbility.Holds;
+        var anchor = new BodyRigAnchor { Slot = BodyRigAnchorSlot.Hand, Part = Tail };
+        (anchor.Boxes[east], anchor.Boxes[west]) = (new BodyRigBox(28, 30, 8, 8), new BodyRigBox(40, 30, 8, 8));
+        rig.Anchors.Add(anchor);
+        var frame = new BodyRigFrame();
+        frame.EnsureAnchor(BodyRigAnchorSlot.Hand, Tail).Boxes[east] = new BodyRigBox(30, 20, 8, 8);
+        rig.Animations.Add(new BodyRigAnimation { Trigger = BodyRigTrigger.Pose, Name = "Reach", Frames = { frame } });
+        Assert.That(BodyRigRules.Validate(StudioDocument.Copy(rig), BodyRigRules.Limits.Default), Is.Null, "It is a good body.");
+
+        var twin = StudioBody.Mirror(rig, Tail, name => name + " 2");
+        var mirrored = rig.GetAnchor(BodyRigAnchorSlot.Hand, twin)!;
+        Assert.That(mirrored.Boxes[west], Is.EqualTo(new BodyRigBox(0, 30, 4, 8)), "Half of it is left.");
+        Assert.That(mirrored.Boxes[east], Is.EqualTo(default(BodyRigBox)), "Nothing is left.");
+        Assert.That(rig.Animations[0].Frames[0].GetAnchor(BodyRigAnchorSlot.Hand, twin)!.Boxes[west], Is.EqualTo(new BodyRigBox(0, 20, 2, 8)), "In a frame too.");
+        Assert.That(rig.GetAnchor(BodyRigAnchorSlot.Hand, Tail)!.Boxes[west], Is.EqualTo(new BodyRigBox(40, 30, 8, 8)), "The other's stays.");
+        Assert.That(BodyRigRules.Validate(rig, BodyRigRules.Limits.Default), Is.Null, "It can be saved.");
+    }
+
     /// <summary>On a trunk that lies down the front of a garment goes along the back, and stays on it in a pose.</summary>
     [Test]
     public void ClothComesFromAnotherSide()

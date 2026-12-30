@@ -373,7 +373,7 @@ public static partial class StudioBody
             foreach (var anchor in frame.Anchors)
             {
                 if (anchor.Part == twin)
-                    anchor.Mirror(Axis(body));
+                    Mirror(body, anchor);
             }
 
             if (frame.Get(twin) is not { } changed)
@@ -509,8 +509,8 @@ public static partial class StudioBody
 
             foreach (var anchor in frame.Anchors)
             {
-                anchor.Clamp(canvas);
                 MoveBoxes(anchor, dx, dy, canvas);
+                anchor.Clamp(canvas);
             }
         }
     }

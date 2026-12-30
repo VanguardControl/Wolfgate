@@ -3134,6 +3134,48 @@ public sealed class CharacterStudioTest : InteractionTest
         });
     }
 
+    /// <summary>
+    /// A box flipped to the other side stays on the canvas, and a draft with one that isn't, as could be made before, comes back with
+    /// all else.
+    /// </summary>
+    [Test]
+    public async Task BoxesOffTheCanvasLoseNoDraft()
+    {
+        await Click("_customButton");
+        await RunTicks(10);
+        await Call("EditBody", (Action<BodyRigData>) (body =>
+        {
+            StudioBody.Resize(body, BodyRigRules.MaxCanvas);
+            body.FrameX = 0;
+            var pack = StudioBody.Anchor(body, BodyRigAnchorSlot.Back, -1);
+            (pack.Boxes[2], pack.X[2]) = (new BodyRigBox(40, 20, 8, 8), 3);
+        }));
+        await Pick(StudioPick.Body);
+        await Client.WaitPost(() => _window.SetMode(StudioMode.Anchors));
+        await Call("PickAnchor", (BodyRigAnchorSlot.Back, -1));
+        await Client.WaitPost(() => Press(Control<Button>("_anchorMirror")));
+        await RunTicks(2);
+        var pack = Doc.Body!.GetAnchor(BodyRigAnchorSlot.Back)!;
+        Assert.That((pack.Boxes[3].IsSet, pack.X[3]), Is.EqualTo((false, -3)), "Nothing of the box is left there; the rest is flipped.");
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(BodyRigRules.Validate(StudioDocument.Copy(Doc.Body!), BodyRigRules.Limits.Default), Is.Null, "It can be saved.");
+            Doc.EditBody(body =>
+            {
+                body.GetAnchor(BodyRigAnchorSlot.Back)!.Boxes[3] = new BodyRigBox(-16, 20, 8, 8);
+                body.GetAnchor(BodyRigAnchorSlot.Back)!.Turn[3] = 45;
+                body.Anchors.Add(new BodyRigAnchor { Slot = BodyRigAnchorSlot.Hand, Part = 200 });
+            });
+            var draft = StudioDraft.Decode(StudioDraft.Of(Doc, "").Encode())?.Body;
+            Assert.That(draft, Is.Not.Null, "It comes back.");
+            Assert.That(draft!.Parts, Has.Count.EqualTo(Doc.Body!.Parts.Count), "With all of its parts.");
+            var mended = draft.GetAnchor(BodyRigAnchorSlot.Back)!;
+            Assert.That((mended.Boxes[3].IsSet, mended.Turn[3], mended.Boxes[2].IsSet), Is.EqualTo((false, 45, true)), "Only the bad box is gone.");
+            Assert.That(draft.Anchors.Exists(anchor => anchor.Part == 200), Is.False, "What is on no part is gone.");
+            Doc.Undo();
+        });
+    }
+
     /// <summary>Work that waits to be recovered outlives what is drawn meanwhile, and a lost connection keeps what is open.</summary>
     [Test]
     public async Task DraftsAreNotLost()

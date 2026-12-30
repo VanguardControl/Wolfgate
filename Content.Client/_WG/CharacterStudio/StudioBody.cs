@@ -318,7 +318,7 @@ public static partial class StudioBody
             foreach (var anchor in body.Anchors)
             {
                 if (anchor.Part == twin)
-                    anchor.Mirror(Axis(body));
+                    Mirror(body, anchor);
             }
 
             part.Cloth.Mirror();
@@ -494,6 +494,13 @@ public static partial class StudioBody
         return body.FrameX * 2 + BodyRigRules.FrameSize;
     }
 
+    /// <summary>Flips an anchor about the middle of the human frame, which needn't be the canvas'.</summary>
+    private static void Mirror(BodyRigData body, BodyRigAnchor anchor)
+    {
+        anchor.Mirror(Axis(body));
+        anchor.Clamp(body.Canvas);
+    }
+
     private static void MoveBoxes(BodyRigAnchor anchor, int dx, int dy, int canvas)
     {
         for (var f = 0; f < BodyRigRules.Facings; f++)
@@ -505,9 +512,9 @@ public static partial class StudioBody
     /// <summary>Has an anchor of parts added to a body fit its canvas and name its parts.</summary>
     private static void Regraft(BodyRigData body, BodyRigData loose, BodyRigAnchor anchor, int first)
     {
-        anchor.Clamp(body.Canvas);
         anchor.Renumber(part => part + first);
         MoveBoxes(anchor, body.FrameX - loose.FrameX, body.FrameY - loose.FrameY, body.Canvas);
+        anchor.Clamp(body.Canvas);
     }
 
     /// <summary>Whether a part is only a drawing on another, so that it can become part of that one's art.</summary>
@@ -667,8 +674,8 @@ public static partial class StudioBody
         ResizeFrames(body, canvas, frameX - body.FrameX, frameY - body.FrameY);
         foreach (var anchor in body.Anchors)
         {
-            anchor.Clamp(canvas);
             MoveBoxes(anchor, frameX - body.FrameX, frameY - body.FrameY, canvas);
+            anchor.Clamp(canvas);
         }
 
         body.Canvas = canvas;

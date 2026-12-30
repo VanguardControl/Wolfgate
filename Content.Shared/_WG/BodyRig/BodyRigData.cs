@@ -475,11 +475,12 @@ public sealed class BodyRigAnchor
         return (degrees % 360 + 360) % 360;
     }
 
-    /// <summary>Keeps its moves on a canvas.</summary>
+    /// <summary>Keeps its moves and its boxes on a canvas. One with nothing left on it is none.</summary>
     public void Clamp(int canvas)
     {
         for (var f = 0; f < BodyRigRules.Facings; f++)
         {
+            Boxes[f] = Boxes[f].Moved(0, 0, canvas);
             X[f] = Math.Clamp(X[f], -canvas, canvas);
             Y[f] = Math.Clamp(Y[f], -canvas, canvas);
         }

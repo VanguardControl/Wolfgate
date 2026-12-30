@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.IO;
+using System.Linq;
 using System.Text;
 using Content.Client._WG.BodyRig;
 using Content.Shared._WG.BodyRig;
@@ -130,7 +131,11 @@ public sealed class StudioDraft
             if (ReadBytes(bytes, ref at) is { } body)
             {
                 draft.Body = BodyRigCodec.Decode(body, BodyRigPixels.Read, true);
-                if (draft.Body == null || !Holds(draft.Body))
+                if (draft.Body == null)
+                    return null;
+
+                Mend(draft.Body);
+                if (!Holds(draft.Body))
                     return null;
             }
 
@@ -207,6 +212,17 @@ public sealed class StudioDraft
             Worn = wornHash == null ? null : new CustomMarking(wornHash, wornPlacement, wornSides),
             Art = art,
         };
+    }
+
+    /// <summary>Puts right where items go off the canvas, and drops what says nothing that could be: that is no reason to lose the rest.</summary>
+    private static void Mend(BodyRigData body)
+    {
+        var lists = body.Animations.SelectMany(animation => animation.Frames).Select(frame => frame.Anchors).Append(body.Anchors);
+        foreach (var anchors in lists)
+        {
+            anchors.ForEach(anchor => anchor.Clamp(body.Canvas));
+            anchors.RemoveAll(anchor => !Holds(body, anchor));
+        }
     }
 
     /// <summary>Whether the studio can work on a body: unfinished is fine, out of bounds isn't.</summary>
