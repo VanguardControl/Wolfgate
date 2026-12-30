@@ -17,6 +17,9 @@ public sealed class BodyRigBaked
     /// <summary>The parts of the body that loop.</summary>
     public List<BodyRigLooped> Looped = new();
 
+    /// <summary>The standing body with only what of its looping parts shows in every step, which its frames start from too.</summary>
+    public BodyRigData Steady = default!;
+
     /// <summary>What is drawn over each depth's composite, which only goes as far as the first looping part.</summary>
     public readonly List<BodyRigSlice> Slices = new();
 
@@ -72,18 +75,24 @@ public static class BodyRigBaker
     private const int Frame = BodyRigRules.FrameSize;
 
     /// <param name="frame">The frame of an animation the body is in, in which nothing loops; null while it stands.</param>
-    public static BodyRigBaked Bake(BodyRigData rig, BodyRigHuman human, ulong present, BodyRigFrame? frame = null)
+    /// <param name="standing">What the same body baked to as it stands, if that is known: its frames share some of it.</param>
+    public static BodyRigBaked Bake(BodyRigData rig, BodyRigHuman human, ulong present, BodyRigFrame? frame = null, BodyRigBaked? standing = null)
     {
-        var looped = BodyRigLoops.Of(rig);
-        var steady = BodyRigLoops.Steady(rig, looped, frame);
+        var looped = standing?.Looped ?? BodyRigLoops.Of(rig);
+        var rests = standing?.Steady ?? BodyRigLoops.Steady(rig, looped);
+        var steady = rests;
         if (frame != null)
+        {
+            steady = BodyRigLoops.Steady(rig, looped, rests, frame);
             rig = BodyRigPose.Apply(rig, frame);
+        }
 
         var canvas = rig.Canvas;
         var baked = new BodyRigBaked
         {
             Canvas = canvas,
             Looped = looped,
+            Steady = rests,
             Maps = new byte[BodyRigRules.WarpedSlots.Length][],
             ShortMaps = new byte[]?[BodyRigRules.WarpedSlots.Length],
             Tones = new byte[]?[BodyRigRules.WarpedSlots.Length],

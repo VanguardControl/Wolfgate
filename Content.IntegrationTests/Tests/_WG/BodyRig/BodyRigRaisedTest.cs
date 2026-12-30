@@ -253,6 +253,44 @@ public sealed class BodyRigRaisedTest : InteractionTest
         await Server.ResolveDependency<IServerDbManager>().DeleteBodyRigAsync(ServerSession.UserId, saved.Entry!.Id);
     }
 
+    /// <summary>A body is read off the client's main thread. One that is blocked meanwhile isn't shown once that is done.</summary>
+    [Test]
+    public async Task BlockedBodiesArentReadToTheEnd()
+    {
+        var kept = await LongWalker(4);
+        var blocked = await LongWalker(4);
+        var loaded = new List<string>();
+        void Loaded(string hash) => loaded.Add(hash);
+        var hashes = new[] { ServerBodyRigSystem.Hash(kept), ServerBodyRigSystem.Hash(blocked) };
+        await Client.WaitPost(() =>
+        {
+            _client.BodyLoaded += Loaded;
+            var asked = (Dictionary<string, TimeSpan>) typeof(ClientBodyRigSystem).GetField("_requested", Private)!.GetValue(_client)!;
+            var answered = typeof(ClientBodyRigSystem).GetMethod("OnArt", Private)!;
+            foreach (var (hash, rig) in new[] { (hashes[0], kept), (hashes[1], blocked) })
+            {
+                asked[hash] = TimeSpan.Zero;
+                answered.Invoke(_client, new object[] { new BodyRigArtEvent(hash, BodyRigCodec.Encode(rig, true)) });
+                Assert.That(_client.TryGetBody(hash, out _), Is.False, "It isn't read at once.");
+            }
+
+            answered.Invoke(_client, new object[] { new BodyRigArtEvent(hashes[1], null) });
+        });
+        for (var i = 0; i < 200 && loaded.Count == 0; i++)
+        {
+            await RunTicks(5);
+        }
+
+        await RunTicks(20);
+        await Client.WaitAssertion(() =>
+        {
+            _client.BodyLoaded -= Loaded;
+            Assert.That(loaded, Is.EqualTo(new[] { hashes[0] }), "One came.");
+            Assert.That(_client.TryGetBody(hashes[0], out _), Is.True, "It is here.");
+            Assert.That(_client.IsMissing(hashes[1]), Is.True, "The other stays blocked.");
+        });
+    }
+
     /// <summary>A body with more loops than ordinary ones has an action for each, and others see it move.</summary>
     [Test]
     public async Task RaisedBodiesArePlayed()

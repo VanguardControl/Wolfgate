@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Threading.Tasks;
 using Content.Client.Clickable;
 using Content.Shared._WG.BodyRig;
 using Content.Shared.Humanoid;
@@ -61,6 +62,9 @@ public sealed partial class BodyRigSystem : EntitySystem
 
     private readonly List<string> _toRequest = new();
 
+    /// <summary>The bodies that came and are read now, off the main thread as large ones take a while. One that is let go of meanwhile isn't kept.</summary>
+    private readonly Dictionary<string, object> _reading = new();
+
     /// <summary>Wearers whose body is baked in a later frame, as another was in this one.</summary>
     private readonly List<EntityUid> _waiting = new();
 
@@ -101,6 +105,7 @@ public sealed partial class BodyRigSystem : EntitySystem
         base.Shutdown();
         ShutdownTalk();
 
+        _reading.Clear();
         // Click maps are kept for the whole run of the game, and would keep the bodies of this server with them.
         EvictAll();
         foreach (var look in _severedArt.Values)
@@ -135,7 +140,10 @@ public sealed partial class BodyRigSystem : EntitySystem
         if (!BodyRigRules.IsValidHash(hash) || _bodies.TryGetValue(hash, out var known) && known != null)
             return;
 
-        Keep(hash, rig.Clone());
+        var kept = rig.Clone();
+        if (IsLoose(kept) is { } loose)
+            Keep(hash, kept, loose);
+
         BodyLoaded?.Invoke(hash);
         RefreshWearers(hash);
     }
@@ -149,7 +157,7 @@ public sealed partial class BodyRigSystem : EntitySystem
         if (!BodyRigRules.IsValidHash(key))
             return false;
 
-        if (!_requested.ContainsKey(key))
+        if (!_requested.ContainsKey(key) && !_reading.ContainsKey(key))
             Request(key);
 
         return false;
@@ -183,22 +191,22 @@ public sealed partial class BodyRigSystem : EntitySystem
         return _loose.TryGetValue(hash, out rig) || TryGetBody(hash, out rig);
     }
 
-    /// <summary>Files a body under its hash, or a part among those. False for one that is neither.</summary>
-    private bool Keep(string hash, BodyRigData rig)
+    /// <summary>Files a body under its hash, or a part among those.</summary>
+    private void Keep(string hash, BodyRigData rig, bool loose)
+    {
+        _bodies[hash] = loose ? null : rig;
+        if (loose)
+            _loose[hash] = rig;
+    }
+
+    /// <summary>Whether something is a body, or a part to add to one; null when it is neither.</summary>
+    private static bool? IsLoose(BodyRigData rig)
     {
         var limits = BodyRigRules.Limits.Widest;
         if (BodyRigRules.Validate(rig, limits) == null)
-        {
-            _bodies[hash] = rig;
-            return true;
-        }
-
-        if (BodyRigRules.Validate(rig, limits with { Loose = true }) != null)
             return false;
 
-        _bodies[hash] = null;
-        _loose[hash] = rig;
-        return true;
+        return BodyRigRules.Validate(rig, limits with { Loose = true }) == null ? true : null;
     }
 
     /// <summary>Lets go of bodies and parts that were only looked at; they are asked for again when needed.</summary>
@@ -264,6 +272,7 @@ public sealed partial class BodyRigSystem : EntitySystem
         if (ev.Data == null)
         {
             // Also sent unasked when an admin blocks a body, so anything already here is dropped.
+            _reading.Remove(ev.Hash);
             _bodies[ev.Hash] = null;
             _loose.Remove(ev.Hash);
             EvictAll(ev.Hash);
@@ -273,20 +282,44 @@ public sealed partial class BodyRigSystem : EntitySystem
             return;
         }
 
-        if (!asked)
+        if (asked)
+            Read(ev.Hash, ev.Data);
+    }
+
+    /// <summary>Reads and checks a body that came, and shows it.</summary>
+    private async void Read(string hash, byte[] data)
+    {
+        var reading = _reading[hash] = new object();
+        var (rig, loose) = await Task.Run(() => Decode(data));
+        if (_reading.GetValueOrDefault(hash) != reading)
             return;
 
-        if (BodyRigCodec.Decode(ev.Data, BodyRigPixels.Read) is not { } rig || !Keep(ev.Hash, rig))
+        _reading.Remove(hash);
+        if (rig == null)
         {
-            _bodies[ev.Hash] = null;
-            Log.Error($"Custom body {ev.Hash} didn't decode.");
-            BodyMissing?.Invoke(ev.Hash);
+            _bodies[hash] = null;
+            Log.Error($"Custom body {hash} didn't decode.");
+            BodyMissing?.Invoke(hash);
             return;
         }
 
-        BodyLoaded?.Invoke(ev.Hash);
-        RefreshWearers(ev.Hash);
-        RefreshSevered(ev.Hash);
+        Keep(hash, rig, loose);
+        BodyLoaded?.Invoke(hash);
+        RefreshWearers(hash);
+        RefreshSevered(hash);
+    }
+
+    /// <summary>What the server sent as a body, and whether it is only a part; null for what is neither.</summary>
+    private static (BodyRigData? Rig, bool Loose) Decode(byte[] data)
+    {
+        try
+        {
+            return BodyRigCodec.Decode(data, BodyRigPixels.Read) is { } rig && IsLoose(rig) is { } loose ? (rig, loose) : default;
+        }
+        catch (Exception)
+        {
+            return default;
+        }
     }
 
     /// <summary>The tiling wound textures, read once from the shipped wound sprites.</summary>

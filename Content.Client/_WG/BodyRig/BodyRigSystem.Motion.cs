@@ -348,7 +348,7 @@ public sealed partial class BodyRigSystem
         }
 
         _bakedPose = true;
-        var baked = BodyRigBaker.Bake(variant.Rig, human, variant.Present, posed.Frame);
+        var baked = BodyRigBaker.Bake(variant.Rig, human, variant.Present, posed.Frame, variant.Baked);
         if (LoadBaked(posed.Name, $"Frame {posed.Index} of custom body {variant.Key}", baked, posed.Cloth) is not { } art)
         {
             posed.Failed = true;

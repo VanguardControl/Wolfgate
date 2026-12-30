@@ -914,6 +914,7 @@ public static class BodyRigRules
         }
 
         var looped = BodyRigLoops.Of(rig);
+        var standing = BodyRigLoops.Steady(rig, looped);
         foreach (var animation in rig.Animations)
         {
             if (animation.Trigger == BodyRigTrigger.Loop)
@@ -921,12 +922,12 @@ public static class BodyRigRules
 
             foreach (var frame in animation.Frames)
             {
-                if (IsSmall(BodyRigLoops.Steady(rig, looped, frame), limits.MinPixels))
+                if (IsSmall(BodyRigLoops.Steady(rig, looped, standing, frame), limits.MinPixels))
                     return "wg-body-rig-error-small-frame";
             }
         }
 
-        return IsSmall(BodyRigLoops.Steady(rig, looped), limits.MinPixels) ? "wg-body-rig-error-small-loop" : null;
+        return IsSmall(standing, limits.MinPixels) ? "wg-body-rig-error-small-loop" : null;
     }
 
     /// <summary>What is wrong with where items sit, standing or in a frame, if anything. Puts them in the form they are stored in.</summary>

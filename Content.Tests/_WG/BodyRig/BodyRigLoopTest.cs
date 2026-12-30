@@ -345,6 +345,9 @@ public sealed class BodyRigLoopTest
         // In a frame of an animation the runs are the same, at rest only.
         var frame = Moved(_torso);
         var moving = BodyRigBaker.Bake(rig, _human, BodyRigRules.AllPresent(rig), frame);
+        var known = BodyRigBaker.Bake(rig, _human, BodyRigRules.AllPresent(rig), frame, baked);
+        Assert.That((known.Body, known.Behind, known.Front), Is.EqualTo((moving.Body, moving.Behind, moving.Front)), "What is known of the standing body changes nothing.");
+        Assert.That(known.Maps, Is.EqualTo(moving.Maps), "Nor of its clothing.");
         Assert.That(moving.Slices.ConvertAll(slice => (slice.Depth, slice.Index)), Is.EqualTo(baked.Slices.ConvertAll(slice => (slice.Depth, slice.Index))));
         Assert.That(moving.Slices, Is.All.Matches<BodyRigSlice>(slice => slice.Sheets.Count == 1));
         Assert.That(Stack(moving, BodyRigDepth.Behind, 0, 0), Is.EqualTo(Bake(BodyRigPose.Apply(still, frame)).Behind));

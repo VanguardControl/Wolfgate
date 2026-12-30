@@ -217,8 +217,7 @@ public static class BodyRigLoops
     /// The body with only those pixels of its looping parts that show in every step, which is what can be counted on:
     /// clothing is cut around them, and a body needs enough of them.
     /// </summary>
-    /// <param name="frame">The frame of another animation the body is in, if any.</param>
-    public static BodyRigData Steady(BodyRigData rig, List<BodyRigLooped> looped, BodyRigFrame? frame = null)
+    public static BodyRigData Steady(BodyRigData rig, List<BodyRigLooped> looped)
     {
         var steady = rig;
         if (looped.Count > 0)
@@ -240,10 +239,14 @@ public static class BodyRigLoops
             }
         }
 
-        if (frame == null)
-            return steady;
+        return steady;
+    }
 
-        steady = BodyRigPose.Apply(steady, frame);
+    /// <summary>The same in a frame of another animation.</summary>
+    /// <param name="standing">What <see cref="Steady(BodyRigData, List{BodyRigLooped})"/> gave, which goes over all the loops' frames and is the same for all others.</param>
+    public static BodyRigData Steady(BodyRigData rig, List<BodyRigLooped> looped, BodyRigData standing, BodyRigFrame frame)
+    {
+        var steady = BodyRigPose.Apply(standing, frame);
         var changed = looped.FindAll(loop => loop.IsChangedBy(frame));
         if (changed.Count == 0)
             return steady;
