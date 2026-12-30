@@ -183,5 +183,5 @@ new technology fitted on top. Read it before you draw a sprite, map a ship or de
 - Never commit to `main`. Make a branch and PR against `VanguardControl/Wolfgate`.
 - Fill in the PR template, with a `:cl:` changelog if players will notice the change.
 - Keep it under 100 changed files, or CodeRabbit won't review it. Split bigger work into parts that each build.
-- If you used AI, read the [AI policy](Docs/_WG/Contributing/AI_POLICY.md) first. AI and scripts can make extremely simple icons, recolors of art a person made, and basic effects. A person makes everything else, and touching up AI output doesn't count.
+- If you used AI, read the [AI policy](Docs/_WG/Contributing/AI_POLICY.md) first. AI and scripts can make recolors of art a person made, basic effects, and extremely simple icons that Font Awesome doesn't have. A person makes everything else, and touching up AI output doesn't count.
 - Trust the PR's CI checks over local runs. Some lints and map tests lie on Windows.

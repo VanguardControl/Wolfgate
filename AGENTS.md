@@ -70,8 +70,8 @@ is its folder name in every area. A new feature gets a new module, never files a
 - A person writes descriptions, lore, books, guidebook pages, dialogue, radio chatter, announcements, and the names of
   characters, places and factions. You may draft these for a person to rewrite. List every draft or placeholder in the
   pull request. Titles, labels, plain item names and short working messages are fine.
-- A person makes sprites, music and voice lines. Extremely simple icons, recolors of art a person made and basic effects
-  are fine.
+- A person makes sprites, music and voice lines. Recolors of art a person made and basic effects are fine, and so are
+  extremely simple icons that Font Awesome doesn't have.
 
 ## Traps
 

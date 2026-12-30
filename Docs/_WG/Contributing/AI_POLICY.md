@@ -64,7 +64,7 @@ AI can draft these. You check that every line is true and cut what nobody needs.
 
 **Fine to leave to AI or a script:**
 
-- Extremely simple icons, like an arrow or a badge
+- Extremely simple icons that Font Awesome doesn't have. If it has one, use that.
 - Recolors of art a person made
 - Basic effects, like a puff of smoke or a beep
 
