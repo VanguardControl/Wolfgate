@@ -68,6 +68,6 @@ wg-analyzer-allergy-title = Allergic Reaction
 wg-analyzer-allergy-hives = Hives: something in the blood is an allergen.
 wg-analyzer-allergy-sick = Hives and vomiting: something in the blood is an allergen.
 wg-analyzer-allergy-airway = AIRWAY SWELLING: the patient will suffocate. Give epinephrine to open the airway.
-wg-analyzer-allergy-hint = Diphenhydramine ends the reaction, and so does getting the allergen out of the blood.
+wg-analyzer-allergy-hint = Diphenhydramine ends the reaction. So does getting the allergen out of the blood, but a shut airway stays shut for 3 minutes.
 
 wg-reagent-effect-condition-guidebook-not-tolerated = the target has no tolerance for { $name }
