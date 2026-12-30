@@ -7,7 +7,8 @@ using Content.Server.Station.Systems;
 using Content.Shared._NF.Bank.Components;
 using Content.Shared.Cargo;
 using Content.Shared.Cargo.Components;
-using Content.Shared.Cargo.Events;
+using Content.Shared.Cargo.Events	
+using Content.Shared.DeviceLinking;
 using Content.Shared.Maps;
 using Content.Shared.Mind;
 using Content.Shared.Players;
@@ -54,7 +55,9 @@ public sealed class GrailCargoOrdersTest
             var telepads = em.EntityQueryEnumerator<CargoTelepadComponent, TransformComponent>();
             while (telepads.MoveNext(out var uid, out _, out var xform))
             {
-                if (xform.GridUid == grid)
+                if (xform.GridUid == grid &&
+                    em.TryGetComponent<DeviceLinkSinkComponent>(uid, out var sink) &&
+                    sink.LinkedSources.Contains(console))
                     telepad = uid;
             }
 
