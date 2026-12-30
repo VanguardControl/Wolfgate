@@ -297,6 +297,7 @@ outfits on every body, and asserts that every garment comes out unchanged on the
 - [`Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigLoopsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigLoopsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigMotionTest.cs`](../../../Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigMotionTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigOddBodiesTest.cs`](../../../Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigOddBodiesTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigRaceTest.cs`](../../../Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigRaceTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigRaisedTest.cs`](../../../Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigRaisedTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigReattachTest.cs`](../../../Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigReattachTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigSegmentTest.cs`](../../../Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigSegmentTest.cs)

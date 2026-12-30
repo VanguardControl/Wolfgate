@@ -136,7 +136,12 @@ public abstract partial class ServerDbBase
 
         // A shared entry saved over with a body that is out of the gallery, or can't be in it, is no longer shared.
         if (unlisted || unshare)
+        {
             entry.PublishedAt = null;
+            // Written with the body even if it wasn't shared when it was read, as it may be by now.
+            if (id != 0)
+                ctx.Entry(entry).Property(e => e.PublishedAt).IsModified = true;
+        }
 
         entry.Name = name;
         entry.UpdatedAt = DateTime.UtcNow;
@@ -209,9 +214,13 @@ public abstract partial class ServerDbBase
         if (published && await db.DbContext.WolfgateBodyRigSharingBan.AnyAsync(b => b.PlayerUserId == userId, cancel))
             return (null, "wg-body-rig-error-banned");
 
-        entry.PublishedAt = published ? DateTime.UtcNow : null;
-        await db.DbContext.SaveChangesAsync(cancel);
-        return (entry.BodyHash, null);
+        // Only if it still has the body that was looked at: it may have been saved over since.
+        var hash = entry.BodyHash;
+        DateTime? now = published ? DateTime.UtcNow : null;
+        var changed = await db.DbContext.WolfgateBodyRigEntry
+            .Where(e => e.Id == id && e.PlayerUserId == userId && (!published || e.BodyHash == hash))
+            .ExecuteUpdateAsync(setters => setters.SetProperty(e => e.PublishedAt, now), cancel);
+        return changed > 0 ? (hash, null) : (null, "wg-body-rig-error-missing");
     }
 
     public async Task<List<BodyRigShared>> GetSharedBodyRigsAsync(
