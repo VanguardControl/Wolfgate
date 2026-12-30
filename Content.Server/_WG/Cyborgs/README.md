@@ -205,7 +205,9 @@ itself, the gripper, carried mech gear, harpoon guns, rope and anchor eyes, modu
 - **Alarms** (`WGAiAlarmSystem`): the same menu lists the ship's latest alarms. Every three seconds, for ships with an
   AI awake, it compares the rooms atmos has venting, burning tiles, APCs without supply and the people aboard with the
   last look; what was so at the first look is no news. Each kind speaks at most once in 30 seconds, adding up. View Alarm
-  moves the AI's eye to the latest one, and mute stops the chat lines and the sound. A boarding is a living person or
+  moves the AI's eye to the latest one, and mute stops the chat lines and the sound. Gas thrown overboard through a passive
+  vent or injector is no venting: a room with one, of four tiles or fewer or at least half beside open space, is left
+  out. A boarding is a living person or
   cyborg who isn't the ship's owner, on its access list, in its linked crew or company, trusted by its command, of its
   faction or the AI's, or its NPC crew. Animals don't count, nor the AI's own cyborg, cyborgs that were aboard before
   the AI or before their player, or a crew member who comes back in a new body under the same name. A station takes
