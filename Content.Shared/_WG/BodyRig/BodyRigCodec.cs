@@ -71,10 +71,16 @@ public static class BodyRigCodec
     // WOLFGATE END
 
     /// <summary>
-    /// The version that added walks of poses, the fitting of items (what a frame shows, their order, boxes and kinds) and
-    /// cloth from another side of a garment. Likewise only written for bodies with any.
+    /// The version that added walks of poses, the fitting of items (what a frame shows, their order, boxes and kinds),
+    /// cloth from another side of a garment, and loops that wait or follow another. Likewise only written for bodies with any.
     /// </summary>
     private const byte FitVersion = 13;
+
+    /// <summary>What a loop has where a walk has its pose, plus one: that it waits between plays.</summary>
+    private const byte WaitMark = 1;
+
+    /// <summary>And that it follows another. One that does neither has nothing there.</summary>
+    private const byte FollowMark = 2;
 
     /// <summary>Which of a slot's anchors one is. Room for several of one organ: so far there is only the first.</summary>
     private const byte FirstAnchor = 0;
@@ -220,7 +226,7 @@ public static class BodyRigCodec
     {
         return rig.Anchors.Exists(anchor => anchor.IsFitted)
                || rig.Parts.Exists(part => !part.Cloth.IsEmpty)
-               || rig.Animations.Exists(animation => IsPoseWalk(animation) || animation.Frames.Exists(IsFitted));
+               || rig.Animations.Exists(animation => IsPoseWalk(animation) || TimingOf(animation) != 0 || animation.Frames.Exists(IsFitted));
     }
 
     private static bool IsFitted(BodyRigFrame frame)
@@ -308,6 +314,14 @@ public static class BodyRigCodec
 
         if (fit >> FrameClothShift is var slots and > 0)
             part.Cloth = ReadCloth(bytes, ref at, slots);
+    }
+
+    private static byte TimingOf(BodyRigAnimation animation)
+    {
+        return animation.Trigger != BodyRigTrigger.Loop ? (byte) 0
+            : animation.Follows >= 0 ? FollowMark
+            : animation.LongestWait > 0 ? WaitMark
+            : (byte) 0;
     }
 
     private static bool IsPoseWalk(BodyRigAnimation animation)
@@ -493,7 +507,19 @@ public static class BodyRigCodec
             }
 
             if (version >= FitVersion)
-                stream.WriteByte((byte) (IsPoseWalk(animation) ? animation.Pose + 1 : 0));
+            {
+                stream.WriteByte(IsPoseWalk(animation) ? (byte) (animation.Pose + 1) : TimingOf(animation));
+                switch (TimingOf(animation))
+                {
+                    case WaitMark:
+                        WriteWait(stream, animation.ShortestWait);
+                        WriteWait(stream, animation.LongestWait);
+                        break;
+                    case FollowMark:
+                        stream.WriteByte((byte) animation.Follows);
+                        break;
+                }
+            }
 
             stream.WriteByte((byte) animation.Frames.Count);
             foreach (var frame in animation.Frames)
@@ -833,8 +859,8 @@ public static class BodyRigCodec
                 animation.When = (BodyRigWhen) bytes[at++];
             }
 
-            if (version >= FitVersion)
-                animation.Pose = bytes[at++] - 1;
+            if (version >= FitVersion && !ReadTiming(bytes, ref at, animation))
+                return false;
 
             var frames = bytes[at++];
             total += frames;
@@ -895,7 +921,49 @@ public static class BodyRigCodec
 
         // The poses come after their walks.
         var poses = rig.Count(BodyRigTrigger.Pose);
-        return rig.Animations.TrueForAll(animation => animation.Pose < 0 || IsPoseWalk(animation) && animation.Pose < poses);
+        // And a loop may follow one after it.
+        var loops = rig.Count(BodyRigTrigger.Loop);
+        return rig.Animations.TrueForAll(animation =>
+            animation.Follows < loops && (animation.Pose < 0 || IsPoseWalk(animation) && animation.Pose < poses));
+    }
+
+    /// <summary>Reads the pose a walk is for, or how long a loop waits or which it follows. False when that isn't well formed.</summary>
+    private static bool ReadTiming(byte[] bytes, ref int at, BodyRigAnimation animation)
+    {
+        var mark = bytes[at++];
+        if (animation.Trigger != BodyRigTrigger.Loop)
+        {
+            animation.Pose = mark - 1;
+            return true;
+        }
+
+        switch (mark)
+        {
+            case 0:
+                return true;
+            case WaitMark:
+                animation.ShortestWait = ReadWait(bytes, ref at);
+                animation.LongestWait = ReadWait(bytes, ref at);
+                return animation.LongestWait is > 0 and <= BodyRigRules.MaxLoopWait && animation.ShortestWait <= animation.LongestWait;
+            case FollowMark:
+                animation.Follows = bytes[at++];
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /// <summary>Writes a wait in three bytes, as two hold little over a minute.</summary>
+    private static void WriteWait(MemoryStream stream, int wait)
+    {
+        stream.WriteByte((byte) (wait >> 16));
+        stream.WriteByte((byte) (wait >> 8));
+        stream.WriteByte((byte) wait);
+    }
+
+    private static int ReadWait(byte[] bytes, ref int at)
+    {
+        return bytes[at++] << 16 | bytes[at++] << 8 | bytes[at++];
     }
 
     /// <summary>A sheet of RGBA bytes as a PNG.</summary>

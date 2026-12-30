@@ -130,7 +130,8 @@ public static partial class StudioBody
     /// to nothing attached to a part. A second torso or head becomes decoration. Returns where the first one went.
     /// </summary>
     /// <param name="caps">How much animation the body may have; by default what every account may.</param>
-    public static int Graft(BodyRigData body, BodyRigData loose, int parent, BodyRigCaps? caps = null)
+    /// <param name="leaders">For parts of the same body, the loop that each of theirs follows; its copy goes first, if that is there.</param>
+    public static int Graft(BodyRigData body, BodyRigData loose, int parent, BodyRigCaps? caps = null, List<int>? leaders = null)
     {
         loose = StudioDocument.Copy(loose);
         var first = body.Parts.Count;
@@ -165,7 +166,7 @@ public static partial class StudioBody
             body.Anchors.Add(anchor);
         }
 
-        GraftFrames(body, loose, first, caps ?? BodyRigCaps.Ordinary);
+        GraftFrames(body, loose, first, caps ?? BodyRigCaps.Ordinary, leaders);
         return first;
     }
 
@@ -336,7 +337,11 @@ public static partial class StudioBody
     {
         var originals = Subtree(body, index);
         var parent = body.Parts[index].Parent;
-        var first = Graft(body, Extract(body, index), parent, caps);
+        var leaders = body.Animations
+            .Where(loop => loop.Trigger == BodyRigTrigger.Loop && originals.Contains(loop.Part))
+            .Select(loop => loop.Follows)
+            .ToList();
+        var first = Graft(body, Extract(body, index), parent, caps, leaders);
         body.Parts[first].Parent = parent;
         var copies = Enumerable.Range(first, originals.Count).ToList();
         Renumber(body);

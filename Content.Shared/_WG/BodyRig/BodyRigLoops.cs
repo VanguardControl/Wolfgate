@@ -89,6 +89,42 @@ public static class BodyRigLoops
                || box.Left + move.X >= 0 && box.Top + move.Y >= 0 && box.Right + move.X <= canvas && box.Bottom + move.Y <= canvas;
     }
 
+    /// <summary>Whether a loop starts over by itself, which only then can wait, follow another or be followed. One that always plays does.</summary>
+    public static bool Repeats(BodyRigAnimation loop)
+    {
+        return loop.When == BodyRigWhen.Always || loop.Play == BodyRigPlay.Loop;
+    }
+
+    /// <summary>
+    /// Whether other loops may follow one: it starts over, keeps its own time, and plays without its player asking for it.
+    /// </summary>
+    /// <param name="number">Its place among the body's loops.</param>
+    public static bool CanLead(BodyRigData rig, int number)
+    {
+        return rig.Animation(BodyRigTrigger.Loop, number) is { Follows: < 0 } loop && loop.When != BodyRigWhen.Button && Repeats(loop);
+    }
+
+    /// <summary>Clears what of the loops' waits and followers doesn't apply, and keeps the rest within what is stored.</summary>
+    public static void TidyTiming(BodyRigData rig)
+    {
+        var number = -1;
+        foreach (var animation in rig.Animations)
+        {
+            var loop = animation.Trigger == BodyRigTrigger.Loop;
+            if (loop)
+                number++;
+
+            if (!loop || !Repeats(animation) || animation.Follows == number || animation.Follows < 0 || !CanLead(rig, animation.Follows))
+                animation.Follows = -1;
+
+            if (!loop || !Repeats(animation) || animation.Follows >= 0)
+                animation.ShortestWait = animation.LongestWait = 0;
+
+            animation.ShortestWait = Math.Clamp(animation.ShortestWait, 0, BodyRigRules.MaxLoopWait);
+            animation.LongestWait = Math.Clamp(animation.LongestWait, animation.ShortestWait, BodyRigRules.MaxLoopWait);
+        }
+    }
+
     /// <summary>Whether a part is another one or hangs from it.</summary>
     public static bool IsUnder(BodyRigData rig, int part, int root)
     {

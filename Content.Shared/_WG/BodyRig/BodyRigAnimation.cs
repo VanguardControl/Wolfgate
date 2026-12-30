@@ -77,6 +77,15 @@ public sealed class BodyRigAnimation
     /// </summary>
     public int Pose = -1;
 
+    /// <summary>The least a loop that starts over waits before it plays again, in milliseconds. Each client picks a time between the two.</summary>
+    public int ShortestWait;
+
+    /// <summary>The most it waits, or 0 for one that plays without a break.</summary>
+    public int LongestWait;
+
+    /// <summary>The loop whose plays a loop starts with, by its place among the body's loops; -1 for one that keeps its own time.</summary>
+    public int Follows = -1;
+
     public List<BodyRigFrame> Frames = new();
 
     /// <summary>How long all of its frames take, in milliseconds.</summary>
@@ -119,6 +128,9 @@ public sealed class BodyRigAnimation
             Play = Play,
             Stays = Stays,
             Pose = Pose,
+            ShortestWait = ShortestWait,
+            LongestWait = LongestWait,
+            Follows = Follows,
             Part = Part,
             When = When,
             Frames = Frames.ConvertAll(frame => frame.Clone()),

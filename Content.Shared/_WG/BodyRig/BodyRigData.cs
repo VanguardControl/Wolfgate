@@ -202,11 +202,23 @@ public sealed class BodyRigData
         return pose + 1;
     }
 
-    /// <summary>Takes animations away, and with a pose its walk. The walks left still belong to the poses they were made for.</summary>
+    /// <summary>
+    /// Takes animations away, and with a pose its walk. The walks left still belong to the poses they were made for, and loops
+    /// still follow the same ones, or none when theirs is gone.
+    /// </summary>
     public void RemoveAnimations(Predicate<BodyRigAnimation> gone)
     {
         var before = Animations.FindAll(animation => animation.Trigger == BodyRigTrigger.Pose);
+        var loops = Animations.FindAll(animation => animation.Trigger == BodyRigTrigger.Loop);
         Animations.RemoveAll(gone);
+        var kept = Animations.FindAll(animation => animation.Trigger == BodyRigTrigger.Loop);
+        foreach (var loop in kept)
+        {
+            // One of a loop that was never there stays wrong, to be cleared.
+            if (loop.Follows >= 0 && loop.Follows < loops.Count)
+                loop.Follows = kept.IndexOf(loops[loop.Follows]);
+        }
+
         var after = Animations.FindAll(animation => animation.Trigger == BodyRigTrigger.Pose);
         if (before.Count == after.Count)
             return;

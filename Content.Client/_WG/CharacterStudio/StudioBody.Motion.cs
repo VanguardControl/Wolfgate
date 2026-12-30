@@ -197,9 +197,10 @@ public static partial class StudioBody
         return most;
     }
 
-    /// <summary>Drops what loops do to parts that are no longer on the one they play on, as saving would.</summary>
+    /// <summary>Drops what loops do to parts that are no longer on the one they play on, and waits that don't apply, as saving would.</summary>
     public static void PruneLoops(BodyRigData body)
     {
+        BodyRigLoops.TidyTiming(body);
         foreach (var loop in body.Animations)
         {
             if (loop.Trigger != BodyRigTrigger.Loop || loop.Part < 0 || loop.Part >= body.Parts.Count)
@@ -222,14 +223,20 @@ public static partial class StudioBody
     /// <summary>Gives parts taken from a body what its frames do to them.</summary>
     private static void ExtractFrames(BodyRigData body, BodyRigData loose, List<int> parts)
     {
+        var loops = body.Animations.FindAll(animation => animation.Trigger == BodyRigTrigger.Loop);
+        // A loop goes where its part goes.
+        var taken = loops.FindAll(loop => parts.Contains(loop.Part));
         foreach (var animation in body.Animations)
         {
-            // A loop goes where its part goes.
-            if (animation.Trigger == BodyRigTrigger.Loop && !parts.Contains(animation.Part))
+            if (animation.Trigger == BodyRigTrigger.Loop && !taken.Contains(animation))
                 continue;
 
             var copy = animation.Clone();
             copy.Part = parts.IndexOf(animation.Part);
+            // One that stays behind is followed no more.
+            if (copy.Follows >= 0)
+                copy.Follows = copy.Follows < loops.Count ? taken.IndexOf(loops[copy.Follows]) : -1;
+
             foreach (var frame in copy.Frames)
             {
                 frame.Parts.RemoveAll(part => !parts.Contains(part.Part));
@@ -254,16 +261,17 @@ public static partial class StudioBody
     /// Adds what another body's frames do to the parts added from it, where both have the same animation, and the loops
     /// of those parts while there is room.
     /// </summary>
-    private static void GraftFrames(BodyRigData body, BodyRigData loose, int first, BodyRigCaps caps)
+    private static void GraftFrames(BodyRigData body, BodyRigData loose, int first, BodyRigCaps caps, List<int>? leaders)
     {
         var numbers = new Dictionary<BodyRigTrigger, int>();
+        var loops = new List<(BodyRigAnimation? Copy, int Number, int Follows)>();
         foreach (var animation in loose.Animations)
         {
             if (animation.Trigger == BodyRigTrigger.Loop)
             {
-                if (HasRoom(body, animation.Frames.Count, caps))
-                    GraftLoop(body, loose, animation, first);
-
+                var place = body.Count(BodyRigTrigger.Loop);
+                var copy = HasRoom(body, animation.Frames.Count, caps) ? GraftLoop(body, loose, animation, first) : null;
+                loops.Add((copy, copy != null ? place : -1, animation.Follows));
                 continue;
             }
 
@@ -288,9 +296,22 @@ public static partial class StudioBody
                 GraftFrame(body, loose, animation.Frames[i], known.Frames[i], first);
             }
         }
+
+        // Once all are there, as one may follow another after it.
+        for (var i = 0; i < loops.Count; i++)
+        {
+            if (loops[i].Copy is not { } copy)
+                continue;
+
+            if (loops[i].Follows is >= 0 and var follows && follows < loops.Count)
+                copy.Follows = loops[follows].Number;
+
+            if (copy.Follows < 0 && leaders != null && i < leaders.Count)
+                copy.Follows = leaders[i];
+        }
     }
 
-    private static void GraftLoop(BodyRigData body, BodyRigData loose, BodyRigAnimation loop, int first)
+    private static BodyRigAnimation GraftLoop(BodyRigData body, BodyRigData loose, BodyRigAnimation loop, int first)
     {
         var copy = new BodyRigAnimation
         {
@@ -298,6 +319,8 @@ public static partial class StudioBody
             Name = FreeName(body, loop.Name),
             Play = loop.Play,
             When = loop.When,
+            ShortestWait = loop.ShortestWait,
+            LongestWait = loop.LongestWait,
             Part = loop.Part + first,
         };
         foreach (var frame in loop.Frames)
@@ -308,6 +331,7 @@ public static partial class StudioBody
         }
 
         body.Animations.Add(copy);
+        return copy;
     }
 
     private static void GraftFrame(BodyRigData body, BodyRigData loose, BodyRigFrame from, BodyRigFrame to, int first)
@@ -366,7 +390,7 @@ public static partial class StudioBody
     /// <summary>Drops a part about to be taken away from every frame; what hangs from it keeps the move it made.</summary>
     private static void RemoveFromFrames(BodyRigData body, int index)
     {
-        body.Animations.RemoveAll(animation => animation.Part == index);
+        body.RemoveAnimations(animation => animation.Part == index);
         foreach (var animation in body.Animations)
         {
             if (animation.Part > index)

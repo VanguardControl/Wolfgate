@@ -61,6 +61,9 @@ public static class BodyRigRules
 
     public const int MaxFrameTime = 10000;
 
+    /// <summary>The longest a loop may wait between plays, in milliseconds.</summary>
+    public const int MaxLoopWait = 300000;
+
     /// <summary>The most art drawn anew for frames a body can have, a sheet each, over all its animations.</summary>
     public const int MaxRedrawn = 128;
 
@@ -1233,6 +1236,7 @@ public static class BodyRigRules
             }
         }
 
+        BodyRigLoops.TidyTiming(rig);
         return redrawn > caps.Redrawn ? "wg-body-rig-error-redrawn" : null;
     }
 
