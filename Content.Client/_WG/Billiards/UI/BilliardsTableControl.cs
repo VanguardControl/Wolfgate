@@ -420,8 +420,7 @@ public sealed partial class BilliardsTableControl : Control
         var shader = _prototype.Index(Shader).InstanceUnique();
         shader.SetParameter("origin", Origin);
         shader.SetParameter("extent", Extent);
-        // A rect drawn on screen has UV2 from its bottom left, as a sprite does, so y is already up, as ToTable reads it.
-        shader.SetParameter("flipped", 0f);
+        shader.SetParameter("flipped", 1f);
         shader.SetParameter("stage", 1f);
         shader.SetParameter("background", background ? 1f : 0f);
         return shader;
