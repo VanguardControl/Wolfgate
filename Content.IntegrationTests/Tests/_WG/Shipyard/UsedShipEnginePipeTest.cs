@@ -55,9 +55,15 @@ public sealed class UsedShipEnginePipeTest
             Assert.That(shipyard.TryAddSavedShip(data!, out loaded), Is.True, "The copy should load.");
             entMan.System<UsedShipReinitSystem>().ReinitLoadedShip(loaded!.Value);
         });
-        for (var tick = 0; tick < 600 && !Aboard(entMan, loaded!.Value, "TurbineSmall", "NuclearReactorSmall")
-                 .TrueForAll(engine => HasPipes(entMan, engine)); tick++)
+        bool Ready()
+        {
+            var engines = Aboard(entMan, loaded!.Value, "TurbineSmall", "NuclearReactorSmall");
+            return engines.Count == 2 && engines.TrueForAll(engine => HasPipes(entMan, engine));
+        }
+
+        for (var tick = 0; tick < 600 && !Ready(); tick++)
             await pair.RunTicksSync(1);
+        Assert.That(Ready(), Is.True, "Precondition: both engines came with the copy and put their pipes out.");
 
         // The engines have to stay bolted on with their pipes out, so a few more atmos updates have to pass.
         await pair.RunTicksSync(90);
