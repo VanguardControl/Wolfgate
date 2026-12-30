@@ -115,10 +115,43 @@ public sealed class BodyRigGripTest
         List<Vector2> Block(int left, int top, int width, int height) => Enumerable.Range(0, width * height).Select(i => new Vector2(left + i % width, top + i / width)).ToList();
         double Long(List<Vector2> points) => BodyRigGrip.LongAxis(points.Select(point => BodyRigPose.Turned(point, 40)).ToList());
         Assert.That(Long(Block(0, 0, 16, 3)), Is.EqualTo(40).Within(1), "A sword.");
-        Assert.That(Long(Block(0, 0, 16, 2).Concat(Block(12, -4, 3, 10)).ToList()), Is.EqualTo(40).Within(3), "An axe, for all its head.");
+        Assert.That(Long(Block(0, 0, 16, 2).Concat(Block(12, -4, 3, 10)).ToList()), Is.EqualTo(40).Within(5), "An axe, for all its head: a diagonal is near enough.");
         Assert.That(Long(Block(0, 0, 9, 9)), Is.Zero, "A box.");
         Assert.That(Long(Block(0, 0, 10, 8)), Is.Zero, "One that is hardly longer than wide.");
         Assert.That(BodyRigGrip.LongAxis(new List<Vector2>()), Is.Zero, "Nothing.");
+    }
+
+    /// <summary>A gun lies the way its barrel does, whatever its grip and its stock weigh.</summary>
+    [Test]
+    public void GunsLieAsTheirBarrels()
+    {
+        // A pistol drawn on a diagonal, with a grip square to the barrel at its end.
+        var pistol = new List<Vector2>();
+        for (var i = 0; i < 8; i++)
+        {
+            pistol.Add(new Vector2(i, i));
+            pistol.Add(new Vector2(i + 1, i));
+        }
+
+        for (var i = 1; i < 6; i++)
+        {
+            pistol.Add(new Vector2(-i, i));
+            pistol.Add(new Vector2(1 - i, i));
+        }
+
+        Assert.That(BodyRigGrip.Axis(pistol), Is.Not.EqualTo(45).Within(5), "Its pixels spread another way.");
+        Assert.That(BodyRigGrip.LongAxis(pistol), Is.EqualTo(45), "It lies as its barrel does.");
+
+        // A rifle drawn level, with a stock that hangs down at one end and a sight at the other.
+        List<Vector2> Block(int left, int top, int width, int height) => Enumerable.Range(0, width * height).Select(i => new Vector2(left + i % width, top + i / width)).ToList();
+        var rifle = Block(0, 0, 22, 3).Concat(Block(0, 3, 5, 6)).Concat(Block(18, -2, 2, 2)).ToList();
+        Assert.That(BodyRigGrip.Axis(rifle), Is.Not.EqualTo(0).Within(5), "Its pixels spread another way.");
+        Assert.That(BodyRigGrip.LongAxis(rifle, true), Is.Zero, "It is level.");
+
+        // What is drawn at neither stays at its own angle, and what is upright isn't laid on a diagonal.
+        var staff = Block(0, 0, 20, 2).Select(point => BodyRigPose.Turned(point, 23)).ToList();
+        Assert.That(BodyRigGrip.LongAxis(staff), Is.EqualTo(23).Within(1), "A staff.");
+        Assert.That(Math.Abs(BodyRigGrip.LongAxis(Block(0, 0, 3, 12))), Is.EqualTo(90), "Upright.");
     }
 
     [Test]

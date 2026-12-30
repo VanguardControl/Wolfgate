@@ -100,7 +100,7 @@ public sealed partial class StudioSamples
         var grip = slot == BodyRigAnchorSlot.Hand && human != null
             ? BodyRigGrip.Point(human, facing, part?.Side == BodyRigSide.Left, kind == BodyRigItemKind.WieldedWeapon, points)
             : null;
-        return _arts[(state, facing)] = new BodyRigItemArt(min, max, points, grip, BodyRigGrip.LongAxis(points));
+        return _arts[(state, facing)] = new BodyRigItemArt(min, max, points, grip, BodyRigGrip.LongAxis(points, kind == BodyRigItemKind.WieldedWeapon));
     }
 
     private RSI.State? StateOf(BodyRigAnchorSlot slot, BodyRigPart? part, BodyRigItemKind kind)

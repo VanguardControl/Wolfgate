@@ -27,6 +27,17 @@ public static class BodyRigGrip
     /// <summary>How many times as far an item has to spread along its axis as across it to be long.</summary>
     private const double LeastLong = 1.5;
 
+    /// <summary>From how steep an angle an item is only taken for upright, not for a diagonal.</summary>
+    private const double Upright = 75;
+
+    /// <summary>How far from the angle its pixels spread along an item can lie on a diagonal, or level or upright.</summary>
+    private const double DiagonalReach = 58;
+
+    private const double SquareReach = 36;
+
+    /// <summary>How many times as large the box counts at an angle at which such items aren't drawn.</summary>
+    private const double Doubt = 1.1;
+
     /// <summary>The human parts that are hands, left and right.</summary>
     private static readonly int[] Hands = { (int) BodyRigWear.LHand - 1, (int) BodyRigWear.RHand - 1 };
 
@@ -97,11 +108,53 @@ public static class BodyRigGrip
     }
 
     /// <summary>The same for an item that is clearly long, and 0 for others, which have no way to lie.</summary>
-    /// <remarks>It goes by all of its pixels: by its bounds, the head of an axe would make that as wide as it is long.</remarks>
-    public static double LongAxis(IReadOnlyCollection<Vector2> points)
+    /// <remarks>
+    /// Whether it is long goes by all of its pixels: by its bounds, the head of an axe would make that as wide as it is long.
+    /// But a grip, a magazine or a stock pulls that angle off the barrel. So of that, level or upright, and the diagonals near
+    /// it, the one is taken at which the item has the smallest box.
+    /// </remarks>
+    /// <param name="both">Whether it is held in both hands. Those are drawn level, and others on a diagonal: about as small a box is enough for that.</param>
+    public static double LongAxis(IReadOnlyCollection<Vector2> points, bool both = false)
     {
         var (angle, along, across) = Spread(points);
-        return along >= across * LeastLong * LeastLong ? angle : 0;
+        if (along <= 0 || along < across * LeastLong * LeastLong)
+            return 0;
+
+        var (best, area) = (angle, Box(angle).Area * Doubt);
+        var steep = Math.Abs(angle) >= Upright;
+        for (var turn = -90; turn <= 90; turn += 45)
+        {
+            var diagonal = turn % 90 != 0;
+            var (size, wide) = Box(turn);
+            if (steep != (Math.Abs(turn) == 90)
+                || Math.Abs(turn - angle) > (diagonal ? DiagonalReach : SquareReach)
+                || diagonal && !wide)
+            {
+                continue;
+            }
+
+            if (both ? diagonal : turn == 0)
+                size *= Doubt;
+
+            if (size < area || size == area && turn < best)
+                (best, area) = (turn, size);
+        }
+
+        return best;
+
+        // How large the box around the item is once it is turned back by an angle, and whether that is wider than high.
+        (double Area, bool IsWide) Box(double turn)
+        {
+            var (sin, cos) = Math.SinCos(turn * Math.PI / 180);
+            double left = double.MaxValue, right = double.MinValue, top = double.MaxValue, bottom = double.MinValue;
+            foreach (var point in points)
+            {
+                var (x, y) = (point.X * cos + point.Y * sin, point.Y * cos - point.X * sin);
+                (left, right, top, bottom) = (Math.Min(left, x), Math.Max(right, x), Math.Min(top, y), Math.Max(bottom, y));
+            }
+
+            return ((right - left + 1) * (bottom - top + 1), right - left >= bottom - top);
+        }
     }
 
     /// <summary>The angle that points spread most along, and how much they do along and across it, squared.</summary>

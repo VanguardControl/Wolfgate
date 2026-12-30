@@ -221,7 +221,7 @@ public sealed partial class BodyRigSystem
         var grip = item.IsHeld && GetHuman() is { } human
             ? BodyRigGrip.Point(human, side, item.IsLeft, item.Kind == BodyRigItemKind.WieldedWeapon, closing)
             : null;
-        return item.Art[side] = new BodyRigItemArt(min, max, points, grip, BodyRigGrip.LongAxis(closing), filled);
+        return item.Art[side] = new BodyRigItemArt(min, max, points, grip, BodyRigGrip.LongAxis(closing, item.Kind == BodyRigItemKind.WieldedWeapon), filled);
     }
 
     private List<Vector2i> PixelsOf(RSI rsi, RSI.StateId state, RsiDirection direction)

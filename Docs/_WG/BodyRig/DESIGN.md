@@ -302,7 +302,10 @@ Where the code differs from the plan below, and why:
 - **Level** (`BodyRigLevel`, `BodyRigGrip.LongAxis`) turns an item by the angle its long side is drawn at, about its grip, before
   the anchor's own turn. Rifles are drawn some 40 degrees one way and swords the other. Less than 10 degrees is left alone.
   So is what has storage, and what isn't clearly long: its pixels have to spread 1.5 times as far along it as across, which
-  leaves shields and brass knuckles as drawn and turns pistols. Bounds don't tell them apart, as an axe's head is wide.
+  leaves shields and brass knuckles as drawn and turns pistols. Bounds don't tell them apart, as an axe's head is wide. The
+  angle itself is another matter: grips, magazines and stocks pull the spread off the barrel, by 17 degrees for a pistol. So
+  of that angle, level and the diagonals near it, the one with the smallest box around the item is taken. Art in one hand is
+  drawn on a diagonal and in both hands level, so the other needs a box a tenth smaller.
 - **The far hand.** Art for the hand on the far side is cut out around a human's legs. An anchor can show the near side instead
   (`View`), flipped, held by the grip and under the trunk; the body then hides what it would.
 - **A side an item has no art for** is shown as the facing's own, for that item alone, all its layers taken together. The
