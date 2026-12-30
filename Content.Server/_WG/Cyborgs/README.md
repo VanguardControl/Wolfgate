@@ -12,7 +12,7 @@ It also covers player AI cores; see **Station AI** below.
   cell, so restocking can't run the cyborg flat. Plasteel and reinforced glass are issued once.
 - **Gripper module** (`gripper_module.yml`): every cyborg type that has a tool module also starts with this one, which
   uses no spare slot. Its four droppable hands take loose items (two hands with the same list), anything that stacks, and
-  an ID card. The loose list holds power cells, tanks and fuel, flatpacks, vouchers, vehicle keys and heavy vehicle
+  an ID card. The loose list holds power cells, tanks and fuel, fuel-grade rods, flatpacks, vouchers, vehicle keys and heavy vehicle
   licences, cyborg modules, reactor parts, PDA cartridges, ship harpoons, mech equipment, tether installers, vehicle
   ammo boxes, wheels, repair kits and beacons, safety deposit boxes, hand labelers, AI network devices, and anything that opens in hand (presents, drone data recorders). Coils of rope and power cord are stacks. To let a
   cyborg do one more job, add the item's component to both loose lists. What is stuck fast, such as a harpoon in a hull,
