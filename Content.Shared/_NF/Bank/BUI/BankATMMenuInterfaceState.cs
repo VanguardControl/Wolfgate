@@ -15,6 +15,9 @@ public sealed class BankATMMenuInterfaceState : BoundUserInterfaceState
     /// </summary>
     public long Savings;
 
+    // WOLFGATE(Savings): money on hold still takes up room in savings
+    public long WGSavingsHeld;
+
     /// <summary>
     /// are the buttons enabled
     /// </summary>

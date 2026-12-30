@@ -1,8 +1,10 @@
 # ATM savings row
-wg-savings-atm-amount = Savings amount
-wg-savings-atm-to-savings = To savings
-wg-savings-atm-from-savings = From savings
-wg-savings-atm-interest = [color=gray]Shared by all your characters. Holds up to {$limit} and earns {$rate}% (at most {$max}) each round you survive.[/color]
+wg-savings-atm-amount = Savings Amount
+wg-savings-atm-to-savings = To Savings
+wg-savings-atm-from-savings = From Savings
+wg-savings-atm-interest = [color=gray]Shared by all your characters. Holds up to {$limit}. Each round you play and survive earns {$steps}, at most {$max}. Full savings earn nothing.[/color]
+wg-savings-atm-step-first = {$rate}% on the first {$amount}
+wg-savings-atm-step-next = {$rate}% on the next {$amount}
 
 # Transfers
 wg-savings-moved-to-savings = Moved {$amount} into savings.
@@ -10,6 +12,7 @@ wg-savings-moved-to-bank = Moved {$amount} into your bank account.
 wg-savings-error-amount = Enter an amount to move.
 wg-savings-error-bank-full = Your bank account can't hold that much.
 wg-savings-error-full = Savings hold at most {$max}. There's room for {$room} more.
+wg-savings-error-no-room = Savings hold at most {$max}, and yours have no room left. You can still take money out.
 wg-savings-error-starting = A new character keeps its first {$held} in the bank for {$minutes ->
     [one] 1 more minute
    *[other] {$minutes} more minutes
@@ -17,4 +20,8 @@ wg-savings-error-starting = A new character keeps its first {$held} in the bank 
 wg-savings-error-ironman = Ironman characters can't touch savings.
 
 # Round end
-wg-savings-interest-paid = Your savings earned {$amount} in interest this round ({$rate}%). Savings: {$total}.
+wg-savings-interest-paid = Your savings earned {$amount} in interest this round. Savings: {$total}.
+
+# Commands
+wg-savings-transfer-no-room = {$player} has room for {$room} more in savings. Nothing was transferred.
+wg-savings-add-over = That is more than the {$max} savings can hold. The player keeps it, but can't add to it until savings are below the limit.

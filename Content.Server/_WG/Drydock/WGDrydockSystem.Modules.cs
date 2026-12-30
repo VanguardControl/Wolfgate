@@ -145,6 +145,9 @@ public sealed partial class WGDrydockSystem
             && _prototype.TryIndex<WGShipModulePrototype>(moduleId, out var module))
             return Loc.GetString(module.Name);
 
+        if (WGRefitBundle.IsBundle(upgrade))
+            return Loc.GetString("wg-drydock-fit-all");
+
         return upgrade ?? Loc.GetString("wg-ship-service-repair");
     }
 

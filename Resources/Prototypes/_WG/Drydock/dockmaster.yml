@@ -78,7 +78,9 @@
   id: WGDrydockDockmaster
   parent: WGDrydockDockmasterBase
   components:
+  # A public yard: ships wait in line for a berth, and an idle one gives way.
   - type: WGDrydockOperator
+    waitingLine: true
   - type: HailService
     name: drydock-hail-service
     key: enum.WGDrydockConsoleUiKey.Key

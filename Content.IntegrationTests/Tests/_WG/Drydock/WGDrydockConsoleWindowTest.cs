@@ -4,6 +4,7 @@ using System.Linq;
 using System.Numerics;
 using System.Reflection;
 using Content.Client._WG.Drydock;
+using Content.Client._WG.UserInterface.Controls;
 using Content.Shared._WG.Drydock;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
@@ -104,6 +105,95 @@ public sealed class WGDrydockConsoleWindowTest
         }));
 
         await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// The window to fit everything starts with each line at its highest tier, asks the price of the picks, and takes no
+    /// order until the drydock has answered for them.
+    /// </summary>
+    [Test]
+    public async Task FitEverythingAsksBeforeItOrders()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        var client = pair.Client;
+
+        await client.WaitAssertion(() =>
+        {
+            var asked = new List<string>();
+            var window = new WGDrydockFitAllWindow((_, _) => new List<WGDrydockReadoutRow>());
+            window.OnQuote += asked.Add;
+            window.UpdateState(State(1), id => id);
+
+            var order = WGRefitBundle.Key(new List<(string, int)> { ("Line", 3) });
+            var confirm = Descendants(window).OfType<WGWarnButton>().Single();
+            Assert.That(asked, Is.EqualTo(new[] { order }), "The window should ask the price of every line at its highest tier.");
+            Assert.That(confirm.Disabled, Is.True, "Nothing can be ordered before there is a price.");
+
+            window.UpdateState(State(1), id => id);
+            Assert.That(asked, Has.Count.EqualTo(1), "An unchanged state shouldn't ask again.");
+
+            window.ShowQuote(new WGDrydockFitAllQuote { Order = "wg-all:0:Line#1", Price = 1 });
+            Assert.That(confirm.Disabled, Is.True, "An answer to other picks shouldn't count.");
+
+            window.ShowQuote(new WGDrydockFitAllQuote { Order = order, Price = 6, Lines = { ["Line"] = 6 } });
+            Assert.That(confirm.Disabled, Is.False, "The order should be ready once it has a price.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// An order refused because the price rose leaves the window open with the new price; one that went through closes it.
+    /// </summary>
+    [Test]
+    public async Task FitEverythingStaysOpenWhenThePriceRose()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        var client = pair.Client;
+
+        await client.WaitAssertion(() =>
+        {
+            var orders = new List<string>();
+            var asked = 0;
+            var closed = false;
+            var window = new WGDrydockFitAllWindow((_, _) => new List<WGDrydockReadoutRow>());
+            window.OnQuote += _ => asked++;
+            window.OnOrder += orders.Add;
+            window.OnClose += () => closed = true;
+            window.OpenCentered();
+            window.UpdateState(State(1), id => id);
+
+            var picks = new List<(string, int)> { ("Line", 3) };
+            var order = WGRefitBundle.Key(picks);
+            var confirm = Descendants(window).OfType<WGWarnButton>().Single();
+            window.ShowQuote(new WGDrydockFitAllQuote { Order = order, Price = 6, Lines = { ["Line"] = 6 } });
+            Confirm(confirm);
+            Assert.That(orders, Is.EqualTo(new[] { WGRefitBundle.Key(picks, 6) }), "The order should carry the price that was shown.");
+            Assert.That(asked, Is.EqualTo(2), "The price should be asked again after an order.");
+            Assert.That(confirm.Disabled, Is.True, "The same order shouldn't go out twice.");
+
+            window.ShowQuote(new WGDrydockFitAllQuote { Order = order, Price = 7, Lines = { ["Line"] = 7 } });
+            Assert.That(closed, Is.False, "A price that rose should leave the window open.");
+            Assert.That(confirm.Disabled, Is.False, "The new price should be ready to confirm.");
+
+            Confirm(confirm);
+            Assert.That(orders[^1], Is.EqualTo(WGRefitBundle.Key(picks, 7)), "The second order should carry the new price.");
+            window.ShowQuote(new WGDrydockFitAllQuote { Order = order, Price = 7, Lines = { ["Line"] = 7 } });
+            Assert.That(closed, Is.True, "The window should close once the order went through.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Raises a warning button's confirmation, as its second press would.</summary>
+    private static void Confirm(WGWarnButton button)
+    {
+        Assert.That(button.Disabled, Is.False, "Only an order with a price can be confirmed.");
+        var confirmed = (Action<BaseButton.ButtonEventArgs>?) typeof(WGWarnButton)
+            .GetField(nameof(WGWarnButton.OnConfirmed), BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(button);
+        confirmed!.Invoke(new BaseButton.ButtonEventArgs(button,
+            new GUIBoundKeyEventArgs(EngineKeyFunctions.UIClick, BoundKeyState.Up, default, true, default, default)));
     }
 
     /// <summary>Raises a button's press. The window is never laid out here, so a click would miss it.</summary>

@@ -79,6 +79,7 @@ public sealed partial class WGHullPlatingRefitSystem : EntitySystem
 
         Record(grid, coordinates, wall, spawned, plated);
         Del(wall);
+        args.Result = spawned;
     }
 
     /// <summary>Records a replaced wall's replacement and its prototype in the repair snapshot, in place of the old wall.</summary>

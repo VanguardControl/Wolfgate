@@ -1,4 +1,7 @@
 using System.Linq;
+using Content.Shared._NF.Bank; // WOLFGATE(Savings)
+using Content.Shared._WG.Savings; // WOLFGATE(Savings)
+using Robust.Shared.Prototypes; // WOLFGATE(Savings)
 using Content.Server.Administration;
 using Content.Server.Database;
 using Content.Shared.Administration;
@@ -16,6 +19,7 @@ public sealed partial class CurrencyAddCommand : LocalizedCommands
 {
     [Dependency] private IPlayerManager _playerManager = default!;
     [Dependency] private MonoCoinsManager _coins = default!;
+    [Dependency] private IPrototypeManager _prototype = default!; // WOLFGATE(Savings)
 
     public override string Command => "currency:add";
 
@@ -58,6 +62,10 @@ public sealed partial class CurrencyAddCommand : LocalizedCommands
         {
             var newBalance = await _coins.AddMonoCoinsAsync(userId, amount);
             shell.WriteLine($"Added {amount} MonoCoins to {playerName}. New balance: {newBalance}");
+            // WOLFGATE(Savings) START: staff can give money back past the limit, and are told
+            if (amount > 0 && _prototype.TryIndex(WGSavingsInterestPrototype.Default, out var limits) && newBalance > limits.MaxBalance)
+                shell.WriteLine(Loc.GetString("wg-savings-add-over", ("max", BankSystemExtensions.ToSpesoString(limits.MaxBalance))));
+            // WOLFGATE END
         }
         catch (Exception ex)
         {

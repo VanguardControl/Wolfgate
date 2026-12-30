@@ -171,16 +171,22 @@ public sealed partial class BankSystem : SharedBankSystem
         int toLongTerm = 0;
         if (tax)
         {
-            GetTaxedDepositAmount(amount, bank.Balance, out var afterTax, out var taxedAway);
+            // WOLFGATE(Savings) START: what full savings can't take stays in the bank, and savings are credited once the bank is
+            var savings = (_coins.GetMonoCoinsBalance(session.UserId) ?? 0) + _coins.SavingsHold(session.UserId);
+            WGSplitDeposit(amount, bank.Balance, savings, out var afterTax, out var taxedAway);
             toSector = afterTax;
             toLongTerm = taxedAway;
-            _ = _coins.AddMonoCoinsAsync(session.UserId, taxedAway);
+            // WOLFGATE END
         }
 
         if (TryBankDeposit(session, prefs, profile, toSector, out var newBalance))
         {
             bank.Balance = newBalance.Value;
             Dirty(mobUid, bank);
+            // WOLFGATE(Savings) START: a refused deposit must not credit savings
+            if (toLongTerm > 0)
+                _ = _coins.AddMonoCoinsAsync(session.UserId, toLongTerm);
+            // WOLFGATE END
             _log.Info($"{mobUid} deposited {amount} (sector: {toSector}, savings: {toLongTerm})");
             return true;
         }
