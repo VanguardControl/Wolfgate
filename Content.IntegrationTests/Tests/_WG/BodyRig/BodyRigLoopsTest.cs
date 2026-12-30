@@ -629,7 +629,6 @@ public sealed class BodyRigLoopsTest : InteractionTest
     [TestCase(true)]
     public async Task WoundsAreMadeAFewAtATime(bool busy)
     {
-        await Client.WaitPost(() => typeof(ClientBodyRigSystem).GetField("_mostMade", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(_bodies, busy ? 0 : 4));
         var anew = new BodyRigFrame();
         for (var part = 0; part < _rig.Parts.Count; part++)
         {
@@ -646,18 +645,28 @@ public sealed class BodyRigLoopsTest : InteractionTest
         });
         await RunTicks(5);
         Assert.That(_bodies.TryGetWorn(CPlayer, out var variant), Is.True, "It is drawn.");
-        await Client.WaitPost(() => _bodies.ShowFrames(CPlayer, BodyRigTrigger.Pose, 0));
         var most = 0;
-        for (var i = 0; i < 40; i++)
+        await Make(busy ? 0 : 4);
+        try
         {
-            var before = variant!.FrameWounds.Count;
-            await RunTicks(1);
-            most = Math.Max(most, variant.FrameWounds.Count - before);
+            await Client.WaitPost(() => _bodies.ShowFrames(CPlayer, BodyRigTrigger.Pose, 0));
+            for (var i = 0; i < 40; i++)
+            {
+                var before = variant!.FrameWounds.Count;
+                await RunTicks(1);
+                most = Math.Max(most, variant.FrameWounds.Count - before);
+            }
+        }
+        finally
+        {
+            await Make(4);
         }
 
         Assert.That(variant!.FrameWounds, Has.Count.EqualTo(variant.WoundParts.Count * 2), "All are there.");
         Assert.That(most, Is.InRange(1, 5), "A few at a time.");
         await Client.WaitAssertion(() => Assert.That(Layer($"wg-body-rig-wound-{_torso}-0").Visible, Is.True, "They show."));
+
+        Task Make(int masks) => Client.WaitPost(() => typeof(ClientBodyRigSystem).GetField("_mostMade", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(_bodies, masks));
     }
 
     /// <summary>Brute wounds are drawn in the wearer's blood, which the server sends with them; burns keep their own colours.</summary>

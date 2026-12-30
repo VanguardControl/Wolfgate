@@ -50,7 +50,7 @@ public sealed partial class BodyRigSystem
         return (IsRaised(session) ? Math.Max(setting, BodyRigCaps.RaisedKib) : setting) * 1024;
     }
 
-    /// <summary>The most bytes of a body that is shared: what any account may save. A lower setting doesn't reach what was saved before it.</summary>
+    /// <summary>The most bytes of a body that is shared: what any account may save now, and never less than by default.</summary>
     private int MostSharedBytes => Math.Max(_cfg.GetCVar(BodyRigCVars.MaxSizeKib), BodyRigCaps.OrdinaryKib) * 1024;
 
     /// <summary>

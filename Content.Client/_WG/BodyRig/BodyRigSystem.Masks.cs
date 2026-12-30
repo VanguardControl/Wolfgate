@@ -29,10 +29,13 @@ public sealed partial class BodyRigSystem
     /// </summary>
     private int _mostMade = 4;
 
+    /// <summary>How many of them weapons may take now.</summary>
+    private int _mostWeapons = 4;
+
     private int _made;
 
     /// <summary>What a layer showed when it got its mask; the default for one that has none yet.</summary>
-    private readonly record struct Masked(bool Made, int Facing, int Side, bool Flip, RSI? Art, RSI.StateId State);
+    private readonly record struct Masked(bool Made, int Facing, int Side, bool Flip, bool Draped, RSI? Art, RSI.StateId State);
 
     /// <summary>The bodies that some are still to be made for, the one that waits longest first: those of weapons, which go before all others, and the rest.</summary>
     private readonly List<EntityUid> _unmadeWeapons = new();
@@ -73,8 +76,11 @@ public sealed partial class BodyRigSystem
     {
         _made = 0;
         _madeWounds = 0;
-        Serve(_unmadeWeapons, () => _made < _mostMade, (sprite, worn) => PlaceItems(sprite, worn, true));
+        // One is kept for bodies that wait for no weapon, or one with several under loops would hold up everybody's hats.
+        _mostWeapons = _unmade.Exists(uid => !_unmadeWeapons.Contains(uid)) ? _mostMade - 1 : _mostMade;
+        Serve(_unmadeWeapons, () => _made < _mostWeapons, (sprite, worn) => PlaceItems(sprite, worn, true));
         Serve(_unmade, () => _made < _mostMade, (sprite, worn) => PlaceItems(sprite, worn, false));
+        _mostWeapons = _mostMade;
         Serve(_unmadeWounds, () => _madeWounds < MaxMadeWounds, ShowWounds);
     }
 
@@ -166,7 +172,7 @@ public sealed partial class BodyRigSystem
 
         var size = drawn.ActualRsi?.Size ?? new Vector2i(BodyRigRules.FrameSize, BodyRigRules.FrameSize);
         var known = item.Layers.Find(layer => layer.Key == key);
-        var shown = new Masked(true, worn.Facing, place.Side(worn.Facing), place.Flip, known?.Whole?.Rsi ?? known?.Rsi, known?.State ?? default);
+        var shown = new Masked(true, worn.Facing, place.Side(worn.Facing), place.Flip, worn.Draped.Contains(key), known?.Whole?.Rsi ?? known?.Rsi, known?.State ?? default);
         if (!TryMask(sprite.Owner, worn, key, anchor, item, place, rest, size, out var texture))
         {
             // Of a weapon's layers all are cut or none: a new mask of one and an old one of another could hide it together.
@@ -242,7 +248,7 @@ public sealed partial class BodyRigSystem
             return true;
         }
 
-        if (!MayMake(uid, ref _made, _mostMade, item.IsWeapon ? _unmadeWeapons : _unmade))
+        if (!MayMake(uid, ref _made, item.IsWeapon ? _mostWeapons : _mostMade, item.IsWeapon ? _unmadeWeapons : _unmade))
             return false;
 
         if (variant.Masks.Count >= MaxMasks)
@@ -277,7 +283,7 @@ public sealed partial class BodyRigSystem
         if (variant.Covers.TryGetValue(key, out cover))
             return true;
 
-        if (!MayMake(uid, ref _made, _mostMade, weapon ? _unmadeWeapons : _unmade))
+        if (!MayMake(uid, ref _made, weapon ? _mostWeapons : _mostMade, weapon ? _unmadeWeapons : _unmade))
             return false;
 
         var (frame, moves, loops) = (worn.Posed?.Frame, worn.Posed?.Moves, LoopsOf(worn));

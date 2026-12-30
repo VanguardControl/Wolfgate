@@ -218,6 +218,14 @@ public sealed partial class BodyRigSystem : EntitySystem
             gone.Remove(key);
         }
 
+        // Somebody may be waiting for one that is still read.
+        var wearers = AllEntityQuery<HumanoidAppearanceComponent>();
+        while (wearers.MoveNext(out _, out var humanoid))
+        {
+            if (humanoid.BodyRig is { } worn)
+                gone.Remove(worn);
+        }
+
         foreach (var hash in gone)
         {
             _bodies.Remove(hash);
