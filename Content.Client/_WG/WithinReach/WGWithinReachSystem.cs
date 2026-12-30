@@ -20,6 +20,7 @@ namespace Content.Client._WG.WithinReach;
 public sealed partial class WGWithinReachSystem : SharedWGWithinReachSystem
 {
     [Dependency] private EntityLookupSystem _lookup = default!;
+    [Dependency] private SharedMapSystem _maps = default!;
     [Dependency] private WGItemKindSystem _kinds = default!;
     [Dependency] private IPlayerManager _player = default!;
     [Dependency] private IGameTiming _timing = default!;
@@ -92,6 +93,21 @@ public sealed partial class WGWithinReachSystem : SharedWGWithinReachSystem
         Things.Clear();
         Places.Clear();
         FloorCount = SpotCount = Total = 0;
+    }
+
+    /// <summary>
+    /// A point of the world as a point of the grid under it, or else of the player's grid, so that it goes along with a
+    /// flying ship. Only away from both is it a point of the map.
+    /// </summary>
+    public EntityCoordinates Anchor(EntityUid user, MapCoordinates at)
+    {
+        if (_maps.TryFindGridAt(at, out var under, out _))
+            return Xforms.ToCoordinates(under, at);
+
+        var xform = Transform(user);
+        return xform.GridUid is { } own && xform.MapID == at.MapId
+            ? Xforms.ToCoordinates(own, at)
+            : Xforms.ToCoordinates(at);
     }
 
     /// <summary>Whether a spot is still about in reach.</summary>

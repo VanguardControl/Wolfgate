@@ -183,6 +183,44 @@ public sealed class WGWithinReachWindowTest : WGReachTestBase
         }
     }
 
+    /// <summary>The spot that was clicked goes along with a ship that flies on, so the window stays and keeps its things.</summary>
+    [Test]
+    public async Task SpotGoesWithTheShip([Values(WGReachWhere.AboveHands, WGReachWhere.Pointer)] WGReachWhere where)
+    {
+        var wasAdmin = Server.ResolveDependency<IAdminManager>().IsAdmin(ServerSession);
+        await SetAdmin(false);
+        var pile = await SpawnMany(Item, 9, 0.6f);
+        try
+        {
+            await SetFov(false);
+            await Client.WaitPost(() => Config.SetCVar(WGWithinReachCVars.Where, (int) where));
+            await RightClick(window: true, "a pile on a ship");
+
+            await Server.WaitAssertion(() =>
+            {
+                var grid = MapData.Grid.Owner;
+                Assert.That(pile.Append(SPlayer).Select(uid => SEntMan.GetComponent<TransformComponent>(uid).ParentUid), Is.All.EqualTo(grid),
+                    "Not all of it is aboard, so this tests nothing.");
+                Transform.SetWorldPosition(grid, Transform.GetWorldPosition(grid) + new System.Numerics.Vector2(6f, 4f));
+            });
+            await RunTicks(15);
+
+            await Client.WaitAssertion(() =>
+            {
+                Reach.FrameUpdate(new FrameEventArgs(1f));
+                Assert.That(Reach.IsOpen, "The ship left the window behind.");
+                Assert.That(CReach.SpotCount, Is.EqualTo(9), "The ship left the spot behind.");
+            });
+        }
+        finally
+        {
+            await CloseAll();
+            await SetFov(true);
+            await Client.WaitPost(() => Config.SetCVar(WGWithinReachCVars.Where, WGWithinReachCVars.Where.DefaultValue));
+            await SetAdmin(wasAdmin);
+        }
+    }
+
     /// <summary>The window is on the screen whichever place it had before, in every order of the three.</summary>
     [Test]
     public async Task StaysOnTheScreenFromPlaceToPlace()

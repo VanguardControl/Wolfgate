@@ -138,7 +138,7 @@ public sealed partial class WGWithinReachUIController : UIController, IOnStateEn
 
         // Counted by the pile and not by what the click hits, which at a pile's edge is a thing or two.
 
-        var spot = _transform.ToCoordinates(at);
+        var spot = _reach.Anchor(user, at);
         _reach.Refresh(user, spot);
         if (_reach.SpotCount < Math.Max(least, 1))
         {

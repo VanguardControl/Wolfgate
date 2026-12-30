@@ -196,6 +196,8 @@ public sealed partial class WGWithinReachUIController
             return;
         }
 
-        Request(WGReachAction.Drop, new[] { item }, at: _transform.ToCoordinates(at));
+        // Said as a point of the ship, as a point of the map is behind it by the time the server hears of it.
+        if (_player.LocalEntity is { } user)
+            Request(WGReachAction.Drop, new[] { item }, at: _reach.Anchor(user, at));
     }
 }
