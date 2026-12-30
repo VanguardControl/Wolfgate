@@ -166,6 +166,33 @@ public sealed class BodyRigItemFitTest
         await _pair.Client.WaitAssertion(() => Assert.That(Layer("back-0").Offset, Is.EqualTo(boxed), "It is in its box again."));
     }
 
+    /// <summary>A pose that turns the trunk turns the bag on it, about the point it names.</summary>
+    [Test]
+    public async Task PosesTurnWhatIsWorn()
+    {
+        await Dress("ClothingBackpack", "back", rig =>
+        {
+            var torso = rig.Parts.FindIndex(p => p.Kind == BodyRigKind.Torso);
+            var frame = new BodyRigFrame();
+            var changed = frame.Ensure(torso);
+            (changed.Turn[East], changed.PivotX[East], changed.PivotY[East], changed.Y[East]) = (90, rig.FrameX + 16, rig.FrameY + 26, 2);
+            rig.Animations.Add(new BodyRigAnimation { Trigger = BodyRigTrigger.Pose, Name = "Bend", Frames = { frame } });
+        });
+        var bodies = _pair.Client.System<ClientBodyRigSystem>();
+        await _pair.Client.WaitPost(() => bodies.ShowFrames(_doll, BodyRigTrigger.Pose, 0));
+        await _pair.RunTicksSync(10);
+        await _pair.Client.WaitAssertion(() =>
+        {
+            var layer = Layer("back-0");
+            Assert.That(layer.Rotation.Degrees, Is.EqualTo(-90).Within(0.01), "It is turned.");
+            // Its middle was ten pixels above the point.
+            Assert.That((layer.Offset * EyeManager.PixelsPerMeter - new Vector2(10, -12)).Length(), Is.LessThan(0.01f), "It went around it, and down.");
+            bodies.Stand(_doll);
+        });
+        await _pair.RunTicksSync(10);
+        await _pair.Client.WaitAssertion(() => Assert.That((Layer("back-0").Offset, Layer("back-0").Rotation), Is.EqualTo((Vector2.Zero, Angle.Zero)), "It is back."));
+    }
+
     /// <summary>A bag that goes under a part has a mask beside it, which changes with the pose and goes when the bag does.</summary>
     [Test]
     public async Task ItemsGoUnderParts()
@@ -213,11 +240,14 @@ public sealed class BodyRigItemFitTest
         {
             before = _pair.Client.EntMan.GetComponent<SpriteComponent>(_doll).AllLayers.Count();
             var torso = rig.Parts.FindIndex(p => p.Kind == BodyRigKind.Torso);
-            rig.Parts[torso].ClothFrom[East] = 1;
-            rig.Parts[torso].ClothTurn[East] = 1;
+            rig.Parts[torso].Cloth.Set(1, East, 1, 1);
             var frame = new BodyRigFrame();
             frame.Ensure(torso).Y[East] = -2;
             rig.Animations.Add(new BodyRigAnimation { Trigger = BodyRigTrigger.Pose, Name = "Up", Frames = { frame } });
+            var own = new BodyRigFrame();
+            own.Ensure(torso).Cloth = new BodyRigClothSides();
+            own.Ensure(torso).Cloth!.Set(1, East, East + 1, 0);
+            rig.Animations.Add(new BodyRigAnimation { Trigger = BodyRigTrigger.Pose, Name = "Own", Frames = { own } });
         });
         var bodies = _pair.Client.System<ClientBodyRigSystem>();
         RSI standing = default!;
@@ -236,6 +266,12 @@ public sealed class BodyRigItemFitTest
             var posed = Layer("outerClothing-0").ActualRsi!;
             Assert.That(posed.Path.ToString(), Does.StartWith("/WGBodyRig/picture"), "The pose has one too.");
             Assert.That(posed, Is.Not.SameAs(standing), "Another one.");
+            bodies.ShowFrames(_doll, BodyRigTrigger.Pose, 0, 1);
+        });
+        await _pair.RunTicksSync(10);
+        await _pair.Client.WaitAssertion(() =>
+        {
+            Assert.That(Layer("outerClothing-0").ActualRsi!.Path.ToString(), Does.Contain("OuterClothing"), "Worn from its own side it is drawn with a map.");
             bodies.Stand(_doll);
         });
         await _pair.RunTicksSync(10);

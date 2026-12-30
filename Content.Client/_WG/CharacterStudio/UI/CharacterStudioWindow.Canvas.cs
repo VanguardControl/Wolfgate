@@ -357,7 +357,7 @@ public sealed partial class CharacterStudioWindow
 
         var carrier = BodyRigPose.Carrier(body, slot, part);
         if (carrier >= 0)
-            place.Move += PosedMoves(body, frame)[carrier][Facing];
+            place.CarryBy(body, slot, BodyRigCarry.Of(body, frame, carrier, Facing));
 
         return place;
     }

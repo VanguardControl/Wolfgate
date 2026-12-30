@@ -64,6 +64,24 @@ public struct BodyRigPlace
             Box = anchor.Boxes[facing];
     }
 
+    /// <summary>Has it go along with the part it is on.</summary>
+    public void CarryBy(BodyRigData rig, BodyRigAnchorSlot slot, BodyRigCarry carry)
+    {
+        if (carry == default)
+            return;
+
+        var middle = BodyRigFit.Middle(rig);
+        var to = carry.Put(middle + (Vector2) Move) - middle;
+        Move = new Vector2i((int) MathF.Round(to.X), (int) MathF.Round(to.Y));
+        if (carry.Turn == 0)
+            return;
+
+        Turn += carry.Turn;
+        // A turn about a place far off can throw an item where nothing of the body goes.
+        if (BodyRigRules.MustShow(slot))
+            Move = BodyRigRules.Reach(rig, Move);
+    }
+
     /// <summary>Whether an item is hidden once an anchor had its say, if it has any: the last one that does decides.</summary>
     private static bool HiddenBy(BodyRigAnchor anchor, int facing, bool hidden)
     {
@@ -160,10 +178,19 @@ public static class BodyRigPose
         for (var i = 0; i < rig.Parts.Count; i++)
         {
             var part = rig.Parts[i];
-            if (frame.Get(i)?.Pixels is { } drawn)
+            var changed = frame.Get(i);
+            if (changed?.Pixels is { } drawn)
                 part = part.With(drawn);
             else if (!Array.TrueForAll(moves[i], move => move == Vector2i.Zero))
                 part = part.With(Shift(part.Pixels, rig.Canvas, moves[i]));
+
+            if (changed?.Cloth is { } cloth)
+            {
+                if (ReferenceEquals(part, rig.Parts[i]))
+                    part = part.With(part.Pixels);
+
+                part.Cloth = part.Cloth.With(cloth);
+            }
 
             posed.Parts.Add(part);
         }

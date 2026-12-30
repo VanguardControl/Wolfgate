@@ -302,17 +302,8 @@ public sealed class BodyRigPart
     public bool Visor;
     // WOLFGATE END
 
-    /// <summary>
-    /// The side of a garment its cloth is taken from, plus one, per facing; 0 for the facing's own. On a trunk that lies
-    /// down, the front of a vest can go along the back.
-    /// </summary>
-    public int[] ClothFrom = new int[BodyRigRules.Facings];
-
-    /// <summary>How many quarters that cloth is turned clockwise, per facing.</summary>
-    public int[] ClothTurn = new int[BodyRigRules.Facings];
-
-    /// <summary>Whether it wears any garment other than as a human does in that facing.</summary>
-    public bool HasOtherCloth => Array.Exists(ClothFrom, from => from != 0) || Array.Exists(ClothTurn, turn => turn != 0);
+    /// <summary>The sides of garments its cloth is taken from.</summary>
+    public BodyRigClothSides Cloth = new();
 
     /// <summary>The part this one is attached to, -1 for none. Losing a part hides everything attached to it.</summary>
     public int Parent = -1;
@@ -351,8 +342,7 @@ public sealed class BodyRigPart
             Side = Side,
             Parent = Parent,
             Wears = Wears,
-            ClothFrom = ClothFrom,
-            ClothTurn = ClothTurn,
+            Cloth = Cloth,
             Depth = Depth,
             Order = Order,
         };
@@ -362,8 +352,7 @@ public sealed class BodyRigPart
     {
         var clone = With((byte[]) Pixels.Clone());
         clone.Wears = (BodyRigWear[]) Wears.Clone();
-        clone.ClothFrom = (int[]) ClothFrom.Clone();
-        clone.ClothTurn = (int[]) ClothTurn.Clone();
+        clone.Cloth = Cloth.Clone();
         clone.Depth = (BodyRigDepth[]) Depth.Clone();
         clone.Order = (int[]) Order.Clone();
         return clone;
@@ -402,6 +391,9 @@ public sealed class BodyRigAnchor
 
     /// <summary>In a frame, whether it is drawn, per facing, though the standing body hides it.</summary>
     public bool[] Shows = new bool[BodyRigRules.Facings];
+
+    /// <summary>Whether an item is turned by its own long side first, per facing, so that <see cref="Turn"/> goes from there.</summary>
+    public BodyRigLevel[] Levels = new BodyRigLevel[BodyRigRules.Facings];
 
     /// <summary>Whether it is flipped left to right, per facing. It is flipped first and turned after.</summary>
     public bool[] Flips = new bool[BodyRigRules.Facings];
@@ -445,6 +437,7 @@ public sealed class BodyRigAnchor
     public bool IsFitted => ShowsAny
                             || Kind != BodyRigItemKind.Any
                             || Array.Exists(Orders, order => order != BodyRigOrder.None)
+                            || Array.Exists(Levels, level => level != BodyRigLevel.None)
                             || Array.Exists(Boxes, box => box.IsSet || box.IsNoBox);
 
     /// <summary>Has the parts it names go by other numbers. What is beside one without a number is as if it never was.</summary>
@@ -484,6 +477,7 @@ public sealed class BodyRigAnchor
     /// <param name="axis">Twice how far from the left of the canvas the middle is that a box is flipped about.</param>
     public void CopyFacing(int from, int to, bool flip, int axis = BodyRigRules.FrameSize)
     {
+        Levels[to] = Levels[from];
         Orders[to] = Orders[from];
         Beside[to] = Beside[from];
         Boxes[to] = flip ? Boxes[from].Mirrored(axis) : Boxes[from];
@@ -523,6 +517,7 @@ public sealed class BodyRigAnchor
             Shows[f] = from.Shows[facings[f]];
             Flips[f] = from.Flips[facings[f]];
             View[f] = OtherSide(from.View[facings[f]]);
+            Levels[f] = from.Levels[facings[f]];
             Orders[f] = from.Orders[facings[f]];
             Beside[f] = from.Beside[facings[f]];
             Boxes[f] = from.Boxes[facings[f]].Mirrored(axis);
@@ -543,6 +538,7 @@ public sealed class BodyRigAnchor
             Shows = (bool[]) Shows.Clone(),
             Flips = (bool[]) Flips.Clone(),
             View = (int[]) View.Clone(),
+            Levels = (BodyRigLevel[]) Levels.Clone(),
             Orders = (BodyRigOrder[]) Orders.Clone(),
             Beside = (int[]) Beside.Clone(),
             Boxes = (BodyRigBox[]) Boxes.Clone(),

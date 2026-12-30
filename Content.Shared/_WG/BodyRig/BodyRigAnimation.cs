@@ -207,11 +207,60 @@ public sealed class BodyRigFramePart
     /// </summary>
     public byte[]? Pixels;
 
+    /// <summary>
+    /// Degrees clockwise, per facing, that all that sits on the part and on what is attached to it is turned: worn and held
+    /// items, hair and the like. The parts themselves aren't turned, but may be drawn anew.
+    /// </summary>
+    public int[] Turn = new int[BodyRigRules.Facings];
+
+    /// <summary>The corner of the canvas's pixels that is turned about, where that is on the standing body.</summary>
+    public int[] PivotX = new int[BodyRigRules.Facings];
+
+    public int[] PivotY = new int[BodyRigRules.Facings];
+
+    /// <summary>The sides of garments the part takes its cloth from here, where that isn't as it stands; null for none. A loop has none.</summary>
+    public BodyRigClothSides? Cloth;
+
     /// <summary>Whether it changes nothing.</summary>
-    public bool IsEmpty => Pixels == null && Array.TrueForAll(X, x => x == 0) && Array.TrueForAll(Y, y => y == 0);
+    public bool IsEmpty => Pixels == null && Array.TrueForAll(X, x => x == 0) && Array.TrueForAll(Y, y => y == 0) && !IsFitted;
+
+    /// <summary>Whether it does anything that only the last version can hold.</summary>
+    public bool IsFitted => Array.Exists(Turn, turn => turn != 0) || Cloth is { IsEmpty: false };
+
+    /// <summary>Flips it left to right, with east and west swapped, but for its art.</summary>
+    /// <param name="axis">Twice how far from the left of the canvas the middle is that it is flipped about.</param>
+    public void Mirror(int axis)
+    {
+        foreach (var facings in new[] { X, Y, Turn, PivotX, PivotY })
+        {
+            (facings[2], facings[3]) = (facings[3], facings[2]);
+        }
+
+        for (var f = 0; f < BodyRigRules.Facings; f++)
+        {
+            X[f] = -X[f];
+            if (Turn[f] == 0)
+                continue;
+
+            Turn[f] = BodyRigAnchor.CleanTurn(-Turn[f]);
+            PivotX[f] = axis - PivotX[f];
+        }
+
+        Cloth?.Mirror();
+    }
 
     public BodyRigFramePart Clone()
     {
-        return new BodyRigFramePart { Part = Part, X = (int[]) X.Clone(), Y = (int[]) Y.Clone(), Pixels = Pixels };
+        return new BodyRigFramePart
+        {
+            Part = Part,
+            X = (int[]) X.Clone(),
+            Y = (int[]) Y.Clone(),
+            Pixels = Pixels,
+            Turn = (int[]) Turn.Clone(),
+            PivotX = (int[]) PivotX.Clone(),
+            PivotY = (int[]) PivotY.Clone(),
+            Cloth = Cloth?.Clone(),
+        };
     }
 }

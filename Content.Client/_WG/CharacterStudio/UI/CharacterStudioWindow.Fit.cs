@@ -10,7 +10,8 @@ using Robust.Client.UserInterface.Controls;
 namespace Content.Client._WG.CharacterStudio.UI;
 
 // How items are fitted beyond being moved, turned and flipped: which of a slot's items an anchor is for, what parts they go
-// over or under, the side of their art and the box they go in; and the side of garments a part takes its cloth from.
+// over or under, the side of their art and the box they go in; the side of garments a part takes its cloth from; and what a
+// frame does to all of that on a part.
 public sealed partial class CharacterStudioWindow
 {
     private static readonly Color BoxColour = Color.FromHex("#7fd4ff");
@@ -31,9 +32,13 @@ public sealed partial class CharacterStudioWindow
     private SpinBox _boxHeight = default!;
     private OptionButton _boxHold = default!;
     private OptionButton _boxStretch = default!;
-    private Control _clothSideRows = default!;
-    private OptionButton _clothFrom = default!;
-    private OptionButton _clothTurn = default!;
+    private StudioClothSides _clothSides = default!;
+    private Control _carryPanel = default!;
+    private SpinBox _carryTurn = default!;
+    private Control _carryPivot = default!;
+    private SpinBox _carryX = default!;
+    private SpinBox _carryY = default!;
+    private StudioClothSides _carrySides = default!;
 
     /// <summary>Which of the picked slot's items are placed.</summary>
     private BodyRigItemKind _anchorKind;
@@ -251,33 +256,63 @@ public sealed partial class CharacterStudioWindow
 
     private Control BuildClothSide()
     {
-        _clothFrom = new OptionButton { ToolTip = Loc.GetString("wg-character-studio-cloth-from-tooltip") };
-        foreach (var view in new[] { "own", "south", "north", "east", "west" })
-        {
-            _clothFrom.AddItem(Loc.GetString($"wg-character-studio-anchor-view-{view}"), _clothFrom.ItemCount);
-        }
-
-        _clothFrom.OnItemSelected += args => EditPart(part => part.ClothFrom[Facing] = args.Id);
-        _clothTurn = new OptionButton { ToolTip = Loc.GetString("wg-character-studio-cloth-turn-tooltip") };
-        for (var quarters = 0; quarters < 4; quarters++)
-        {
-            _clothTurn.AddItem(Loc.GetString("wg-character-studio-cloth-turn-value", ("degrees", quarters * RightAngle)), quarters);
-        }
-
-        _clothTurn.OnItemSelected += args => EditPart(part => part.ClothTurn[Facing] = args.Id);
-        return _clothSideRows = Column(
-            Field("wg-character-studio-cloth-from", _clothFrom),
-            Field("wg-character-studio-cloth-turn", _clothTurn));
+        _clothSides = new StudioClothSides(false, Field);
+        _clothSides.Edited += edit => EditPart(part => edit(part.Cloth));
+        // The garments are picked below.
+        _clothSides.Garment.Parent!.Visible = false;
+        return _clothSides;
     }
 
     private void FillClothSide(BodyRigPart? part)
     {
         // Only cloth of a human part has sides.
-        _clothSideRows.Visible = part != null && Array.Exists(part.Wears, BodyRigRules.IsHuman);
-        if (part == null)
+        _clothSides.Visible = part != null && Array.Exists(part.Wears, BodyRigRules.IsHuman);
+        _clothSides.Slot = _perGarment ? _garment : -1;
+        _clothSides.Fill(part?.Cloth, Facing);
+    }
+
+    /// <summary>What a frame does to all that is on the picked part, and to the cloth it wears.</summary>
+    private Control BuildCarryPanel()
+    {
+        _carryTurn = Number(-360, 360, value => EditFrame((body, frame) => StudioBody.TurnCarried(body, frame, _pick.Id, Facing, value)));
+        _carryTurn.ToolTip = Loc.GetString("wg-character-studio-carry-turn-tooltip");
+        _carryX = Number(0, BodyRigRules.MaxCanvas, value => EditCarry(part => part.PivotX[Facing] = Math.Min(value, _doc.Body!.Canvas)));
+        _carryY = Number(0, BodyRigRules.MaxCanvas, value => EditCarry(part => part.PivotY[Facing] = Math.Min(value, _doc.Body!.Canvas)));
+        _carryPivot = Column(
+            Field("wg-character-studio-carry-x", _carryX),
+            Field("wg-character-studio-carry-y", _carryY));
+        _carryPivot.ToolTip = Loc.GetString("wg-character-studio-carry-pivot-tooltip");
+        _carrySides = new StudioClothSides(true, Field);
+        _carrySides.Edited += edit => EditCarry(part => edit(part.Cloth ??= new BodyRigClothSides()));
+        return _carryPanel = Column(Heading("wg-character-studio-carry"), Field("wg-character-studio-carry-turn", _carryTurn), _carryPivot, _carrySides);
+    }
+
+    private void EditCarry(Action<BodyRigFramePart> edit)
+    {
+        if (PickedPart == null)
             return;
 
-        _clothFrom.SelectId(part.ClothFrom[Facing]);
-        _clothTurn.SelectId(part.ClothTurn[Facing]);
+        EditFrame((_, frame) =>
+        {
+            edit(frame.Ensure(_pick.Id));
+            frame.Parts.RemoveAll(part => part.IsEmpty);
+        });
+    }
+
+    private void FillCarry()
+    {
+        _carryPanel.Visible = PoseFrame != null && PickedPart != null && _mode == StudioMode.Arrange;
+        if (!_carryPanel.Visible)
+            return;
+
+        var changed = PoseFrame!.Get(_pick.Id);
+        var turn = changed?.Turn[Facing] ?? 0;
+        _carryTurn.OverrideValue(turn > 180 ? turn - 360 : turn);
+        _carryPivot.Visible = turn != 0;
+        _carryX.OverrideValue(changed?.PivotX[Facing] ?? 0);
+        _carryY.OverrideValue(changed?.PivotY[Facing] ?? 0);
+        // Clothing isn't fitted to what loops.
+        _carrySides.Visible = PickedLoop == null && Array.Exists(PickedPart!.Wears, BodyRigRules.IsHuman);
+        _carrySides.Fill(changed?.Cloth, Facing);
     }
 }

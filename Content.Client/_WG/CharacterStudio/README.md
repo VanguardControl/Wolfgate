@@ -43,7 +43,10 @@ body** to turn the species artwork into editable parts. Hair, facial hair and un
   place of its own in the slot. **Drawn** puts items over or under a part in the facing shown, such as a bag under a tail. Under
   **Advanced**, **View** picks the side of the art and **Fit to a Box** places each item by its visible pixels: against the
   edge picked under **Hold**, and in its own size, as large as fits or stretched to fill. A frame can have its own of each.
-- In Clothing mode, **Cloth From** and **Cloth Turn** have a limb wear another side of garments in the facing shown.
+- In Clothing mode, **Cloth From** and **Cloth Turn** have a limb wear another side of garments in the facing shown: of all of
+  them, or of the one picked under **For each garment**.
+- In Arrange mode, a frame can turn everything on the picked part (**Turn Items**) about a point, so that a pose needs no place
+  of its own for each item, and have the part wear another side of garments than it does standing.
 - The **dolls** at the bottom are the character as the game draws it, in an outfit, with its helmet up if wanted, and pick the facing. What is
   wrong with the body is said beside them, and clicking that goes to the part at fault.
 - **Tasks**, in the body's inspector, lists all of that and what was likely forgotten: parts drawn in some
@@ -108,6 +111,7 @@ or marking at a time with the pauses the server asks for, and what was drawn on 
 - [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Sharing.cs`](UI/CharacterStudioWindow.Sharing.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Stats.cs`](UI/CharacterStudioWindow.Stats.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/StudioCanvasHost.cs`](UI/StudioCanvasHost.cs)
+- [`Content.Client/_WG/CharacterStudio/UI/StudioClothSides.cs`](UI/StudioClothSides.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/StudioDollView.cs`](UI/StudioDollView.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/StudioLayerTree.cs`](UI/StudioLayerTree.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/StudioLibraryWindow.cs`](UI/StudioLibraryWindow.cs)

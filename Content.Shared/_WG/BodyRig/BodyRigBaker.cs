@@ -284,16 +284,17 @@ public static class BodyRigBaker
         }
 
         // Each part's silhouette fitted to a human part's; kept, as most parts wear the same one in every slot.
-        var made = new Dictionary<(int, BodyRigWear), (int[] X, int[] Y)?>();
+        var made = new Dictionary<(int, BodyRigWear, (int, int)), (int[] X, int[] Y)?>();
 
         // Fitted to the human part as it is seen from the side the cloth is from, turned as the cloth is.
-        (int[] X, int[] Y)? FitTo(int index, BodyRigWear wear)
+        (int[] X, int[] Y)? FitTo(int index, BodyRigWear wear, int slot)
         {
-            if (made.TryGetValue((index, wear), out var known))
+            var part = rig.Parts[index];
+            var side = part.Cloth.Of(slot, facing);
+            if (made.TryGetValue((index, wear, side), out var known))
                 return known;
 
-            var part = rig.Parts[index];
-            var (from, turn) = ClothOf(part, facing);
+            var (from, turn) = side;
             var target = new bool[size];
             for (var i = 0; i < size; i++)
             {
@@ -310,7 +311,7 @@ public static class BodyRigBaker
                 }
             }
 
-            return made[(index, wear)] = Fit(target, source, canvas);
+            return made[(index, wear, side)] = Fit(target, source, canvas);
         }
 
         for (var s = 0; s < BodyRigRules.WarpedSlots.Length; s++)
@@ -377,9 +378,9 @@ public static class BodyRigBaker
                     }
 
                     var isShort = !BelowWrapped(kept[k], s);
-                    if (ClothOf(rig.Parts[kept[k]], facing).From != facing)
+                    if (rig.Parts[kept[k]].Cloth.Of(s, facing).From is var from && from != facing)
                     {
-                        WriteSide(cloth, ClothOf(rig.Parts[kept[k]], facing).From, s, isShort);
+                        WriteSide(cloth, from, s, isShort);
                         continue;
                     }
 
@@ -398,11 +399,11 @@ public static class BodyRigBaker
             Dictionary<int, (int Pixel, bool Exact)> Sample(int k, BodyRigWear wear, bool loose)
             {
                 var cloth = new Dictionary<int, (int, bool)>();
-                if (FitTo(kept[k], wear) is not { } fitted)
+                if (FitTo(kept[k], wear, s) is not { } fitted)
                     return cloth;
 
                 var p = (int) wear - 1;
-                var (from, turn) = ClothOf(rig.Parts[kept[k]], facing);
+                var (from, turn) = rig.Parts[kept[k]].Cloth.Of(s, facing);
                 var humanNear = human.Near[from][p];
                 var cell = human.Cell[from];
                 for (var i = 0; i < size; i++)
@@ -489,12 +490,6 @@ public static class BodyRigBaker
 
             return false;
         }
-    }
-
-    /// <summary>The side of a garment a part takes its cloth from in a facing, and the quarters it is turned clockwise.</summary>
-    private static (int From, int Turn) ClothOf(BodyRigPart part, int facing)
-    {
-        return (part.ClothFrom[facing] > 0 ? part.ClothFrom[facing] - 1 : facing, part.ClothTurn[facing]);
     }
 
     /// <summary>The pixel of a human frame that lies at a place of it once it is turned clockwise by so many quarters.</summary>

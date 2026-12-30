@@ -365,8 +365,7 @@ public sealed class StudioDocument
         {
             var copied = part.With(part.Pixels);
             copied.Wears = (BodyRigWear[]) part.Wears.Clone();
-            copied.ClothFrom = (int[]) part.ClothFrom.Clone();
-            copied.ClothTurn = (int[]) part.ClothTurn.Clone();
+            copied.Cloth = part.Cloth.Clone();
             copied.Depth = (BodyRigDepth[]) part.Depth.Clone();
             copied.Order = (int[]) part.Order.Clone();
             copy.Parts.Add(copied);

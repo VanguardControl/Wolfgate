@@ -1829,9 +1829,27 @@ public sealed class CharacterStudioTest : InteractionTest
         // The torso wears the front of clothing here.
         await Pick(StudioPick.Part(0));
         await Client.WaitPost(() => _window.SetMode(StudioMode.Clothing));
-        Assert.That(Control<Control>("_clothSideRows").Visible, Is.True, "It wears cloth.");
-        await Call("EditPart", (Action<BodyRigPart>) (part => part.ClothFrom[0] = 3));
-        Assert.That(Control<OptionButton>("_clothFrom").SelectedId, Is.EqualTo(3), "It is shown.");
+        var sides = Control<StudioClothSides>("_clothSides");
+        Assert.That(sides.Visible, Is.True, "It wears cloth.");
+        await Client.WaitPost(() => _window.SetPerGarment(true));
+        await Client.WaitPost(() => _window.SetGarment(1));
+        await Call("EditPart", (Action<BodyRigPart>) (part => part.Cloth.Set(1, 0, 3, 0)));
+        Assert.That(sides.From.SelectedId, Is.EqualTo(3), "It is shown.");
+        await Client.WaitPost(() => _window.SetGarment(0));
+        Assert.That(sides.From.SelectedId, Is.Zero, "The uniform has its own.");
+
+        // In a pose the torso wears it another way, and turns what is on it.
+        await Client.WaitPost(() => _window.SetMode(StudioMode.Arrange));
+        Assert.That(Control<Control>("_carryPanel").Visible, Is.False, "The standing body has nothing to turn from.");
+        await Client.WaitPost(() => _window.PickPose(0));
+        Assert.That(Control<Control>("_carryPanel").Visible, Is.True, "A frame has.");
+        await Call("EditFrame", (Action<BodyRigData, BodyRigFrame>) ((body, posed) => StudioBody.TurnCarried(body, posed, 0, 0, 30)));
+        Assert.That(Control<Control>("_carryPivot").Visible, Is.True, "The point can be moved.");
+        await Call("EditCarry", (Action<BodyRigFramePart>) (part => (part.Cloth ??= new BodyRigClothSides()).Set(1, 0, 1, 0)));
+        Assert.That(Doc.Body!.Frames(BodyRigTrigger.Pose)![0].Get(0)!.Cloth!.Of(1, 0), Is.EqualTo((0, 0)), "It wears its own side there.");
+        await Call("EditCarry", (Action<BodyRigFramePart>) (part => part.Cloth = null));
+        await Call("EditFrame", (Action<BodyRigData, BodyRigFrame>) ((body, posed) => StudioBody.TurnCarried(body, posed, 0, 0, 0)));
+        Assert.That(Doc.Body!.Frames(BodyRigTrigger.Pose)![0].Parts, Is.Empty, "Nothing is left of it.");
         Assert.That(Control<Button>("_errorButton").Visible, Is.False, Control<Button>("_errorButton").Text);
 
         async Task<Vector2> PinNow()

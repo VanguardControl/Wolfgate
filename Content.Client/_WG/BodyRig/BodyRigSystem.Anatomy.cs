@@ -221,7 +221,12 @@ public sealed partial class BodyRigSystem
                     continue;
 
                 place.Add(frame.GetAnchor(organ.Slot), f);
-                place.Move += BodyRigPose.Moves(rig, frame)[anchor.Part][f];
+            }
+
+            foreach (var frame in new[] { loop, posed?.Frame })
+            {
+                if (frame != null)
+                    place.CarryBy(rig, anchor.Slot, BodyRigCarry.Of(rig, frame, anchor.Part, f));
             }
 
             if (place.Hidden || !organ.Behind && front != (rig.Parts[anchor.Part].Depth[f] == BodyRigDepth.Front))

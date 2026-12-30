@@ -266,7 +266,6 @@ public sealed partial class BodyRigSystem
         BodyRigAnchor anchor,
         Item item,
         BodyRigPlace place,
-        int carrier,
         Rest rest)
     {
         if (!worn.Masked.Contains(key)
@@ -277,7 +276,7 @@ public sealed partial class BodyRigSystem
         }
 
         var size = layer.ActualRsi?.Size ?? new Vector2i(BodyRigRules.FrameSize, BodyRigRules.FrameSize);
-        var texture = MaskOf(sprite, worn, anchor, item, place, carrier, rest, size) ?? NoMask;
+        var texture = MaskOf(sprite, worn, anchor, item, place, rest, size) ?? NoMask;
         if (mask.Texture != texture)
             _sprite.LayerSetTexture(mask, texture);
     }
@@ -289,7 +288,6 @@ public sealed partial class BodyRigSystem
         BodyRigAnchor anchor,
         Item item,
         BodyRigPlace place,
-        int carrier,
         Rest rest,
         Vector2i size)
     {
@@ -297,10 +295,9 @@ public sealed partial class BodyRigSystem
         if (place.Hidden || CoverOf(worn, place.Order, place.Beside) is not { } cover)
             return null;
 
-        var carried = MoveOf(worn, carrier);
-        var key = new BodyRigMaskKey(cover, place.Move + carried, place.Turn, place.Flip, place.Size, rest.Offset, rest.Scale, rest.Rotation, size);
+        var key = new BodyRigMaskKey(cover, place.Move, BodyRigAnchor.CleanTurn(place.Turn), place.Flip, place.Size, rest.Offset, rest.Scale, rest.Rotation, size);
         // An item that can be a weapon needs its own pixels counted, and others may share a mask.
-        if (!BodyRigFit.MayGoUnder(variant.Rig, anchor.Slot, cover, place, carried, ArtOf(sprite, item, SideOf(worn.Facing, place.View))))
+        if (!BodyRigFit.MayGoUnder(variant.Rig, anchor.Slot, cover, place, ArtOf(sprite, item, SideOf(worn.Facing, place.View))))
             return null;
 
         if (variant.Masks.TryGetValue(key, out var known))
@@ -314,7 +311,7 @@ public sealed partial class BodyRigSystem
         {
             for (var x = 0; x < size.X; x++)
             {
-                var hidden = BodyRigFit.IsCovered(variant.Rig, cover, place, carried, FromLayer(new Vector2i(x, y), size, rest));
+                var hidden = BodyRigFit.IsCovered(variant.Rig, cover, place, FromLayer(new Vector2i(x, y), size, rest));
                 image[x, y] = hidden ? new Rgba32(255, 255, 255, 0) : new Rgba32(255, 255, 255, 255);
             }
         }

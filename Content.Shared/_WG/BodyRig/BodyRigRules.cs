@@ -793,8 +793,7 @@ public static class BodyRigRules
                 || part.Wears?.Length != WarpedSlots.Length || !Array.TrueForAll(part.Wears, wear => Enum.IsDefined(wear))
                 || (part.Abilities & ~(BodyRigAbility.Holds | BodyRigAbility.Moves | BodyRigAbility.Wing)) != 0
                 || !IsValidMount(part.Mount)
-                || part.ClothFrom?.Length != Facings || !Array.TrueForAll(part.ClothFrom, from => from is >= 0 and <= Facings)
-                || part.ClothTurn?.Length != Facings || !Array.TrueForAll(part.ClothTurn, turn => turn is >= 0 and < 4)
+                || part.Cloth?.IsValid() != true
                 || part.Parent < -1 || part.Parent >= count || part.Parent == i)
             {
                 return "wg-body-rig-error-invalid";
@@ -939,7 +938,7 @@ public static class BodyRigRules
             if (anchor?.X?.Length != Facings || anchor.Y?.Length != Facings || anchor.Turn?.Length != Facings
                 || anchor.Hides?.Length != Facings || anchor.Flips?.Length != Facings || anchor.View?.Length != Facings
                 || anchor.Shows?.Length != Facings || anchor.Orders?.Length != Facings || anchor.Beside?.Length != Facings
-                || anchor.Boxes?.Length != Facings
+                || anchor.Boxes?.Length != Facings || anchor.Levels?.Length != Facings
                 || !Enum.IsDefined(anchor.Slot) || !Enum.IsDefined(anchor.Draw))
             {
                 return "wg-body-rig-error-invalid";
@@ -1002,11 +1001,18 @@ public static class BodyRigRules
             if (!BodyRigFit.IsItem(anchor.Slot))
             {
                 anchor.Orders[f] = BodyRigOrder.None;
+                anchor.Levels[f] = BodyRigLevel.None;
                 anchor.Boxes[f] = default;
             }
 
             if (!frame && anchor.Orders[f] == BodyRigOrder.Top)
                 anchor.Orders[f] = BodyRigOrder.None;
+
+            if (!Enum.IsDefined(anchor.Levels[f]))
+                return false;
+
+            if (!frame && anchor.Levels[f] == BodyRigLevel.AsDrawn)
+                anchor.Levels[f] = BodyRigLevel.None;
 
             switch (anchor.Orders[f])
             {
@@ -1028,10 +1034,13 @@ public static class BodyRigRules
             }
 
             if (box.Left < 0 || box.Top < 0 || box.Height <= 0 || box.Width > rig.Canvas - box.Left || box.Height > rig.Canvas - box.Top
-                || !Enum.IsDefined(box.Hold) || !Enum.IsDefined(box.Stretch))
+                || !Enum.IsDefined(box.Hold) || !Enum.IsDefined(box.Stretch) || box.RootX >= rig.Canvas || box.RootY >= rig.Canvas)
             {
                 return false;
             }
+
+            if (box.Stretch != BodyRigStretch.Drape || !box.HasRoot)
+                anchor.Boxes[f] = box with { RootX = -1, RootY = -1 };
         }
 
         return true;
@@ -1202,6 +1211,11 @@ public static class BodyRigRules
                     return "wg-body-rig-error-invalid";
                 }
 
+                foreach (var part in frame.Parts)
+                {
+                    Tidy(part, loop);
+                }
+
                 frame.Parts.RemoveAll(part => part.IsEmpty || loop && !BodyRigLoops.IsUnder(rig, part.Part, animation.Part));
                 frame.Parts.Sort((a, b) => a.Part.CompareTo(b.Part));
                 for (var p = 0; p < frame.Parts.Count; p++)
@@ -1221,9 +1235,35 @@ public static class BodyRigRules
         return redrawn > caps.Redrawn ? "wg-body-rig-error-redrawn" : null;
     }
 
+    /// <summary>Puts what a frame does to what is on a part, and to its cloth, in the form it is stored in.</summary>
+    private static void Tidy(BodyRigFramePart part, bool loop)
+    {
+        for (var f = 0; f < Facings; f++)
+        {
+            part.Turn[f] = BodyRigAnchor.CleanTurn(part.Turn[f]);
+            if (part.Turn[f] == 0)
+                part.PivotX[f] = part.PivotY[f] = 0;
+        }
+
+        if (part.Cloth is not { } cloth)
+            return;
+
+        // Turned cloth of no side says nothing, and clothing isn't fitted to what loops.
+        for (var i = 0; i < cloth.From.Length; i++)
+        {
+            if (cloth.From[i] == 0)
+                cloth.Turn[i] = 0;
+        }
+
+        if (loop || cloth.IsEmpty)
+            part.Cloth = null;
+    }
+
     private static bool IsValid(BodyRigData rig, BodyRigFramePart? part)
     {
         if (part?.X?.Length != Facings || part.Y?.Length != Facings || part.Part < 0 || part.Part >= rig.Parts.Count
+            || part.Turn?.Length != Facings || part.PivotX?.Length != Facings || part.PivotY?.Length != Facings
+            || part.Cloth != null && !part.Cloth.IsValid()
             || part.Pixels != null && part.Pixels.Length != SheetBytes(rig.Canvas))
         {
             return false;
@@ -1231,8 +1271,11 @@ public static class BodyRigRules
 
         for (var f = 0; f < Facings; f++)
         {
-            if (part.X[f] < -rig.Canvas || part.X[f] > rig.Canvas || part.Y[f] < -rig.Canvas || part.Y[f] > rig.Canvas)
+            if (part.X[f] < -rig.Canvas || part.X[f] > rig.Canvas || part.Y[f] < -rig.Canvas || part.Y[f] > rig.Canvas
+                || part.PivotX[f] < 0 || part.PivotX[f] > rig.Canvas || part.PivotY[f] < 0 || part.PivotY[f] > rig.Canvas)
+            {
                 return false;
+            }
         }
 
         return true;

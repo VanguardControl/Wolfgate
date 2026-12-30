@@ -102,7 +102,7 @@ than standing (`BodyRigFit`). An item can be hidden, or shown again in a pose; g
 side of its art; and go in a box, by what shows of it, so that a small and a large one sit in the same spot. Satchels, duffel
 bags, tanks, long weapons, cloaks and scarves can each have a place of their own in their slot, and so can large weapons in a hand and weapons held in
 both. A part can wear the cloth of
-another side of garments, turned by quarters. What can be a weapon is never drawn smaller than it is, hidden from every side
+another side of a garment, turned by quarters, and another way in a pose. A frame can turn all that sits on a part. What can be a weapon is never drawn smaller than it is, hidden from every side
 or put under parts with less than a third of it showing.
 
 Accounts listed in `wg.body_rig.raised_accounts` may have more animation than others (`BodyRigCaps.Raised`): 16 frames
@@ -203,6 +203,8 @@ outfits on every body, and asserts that every garment comes out unchanged on the
 - [`Content.Shared/_WG/BodyRig/BodyRigBaker.cs`](../../../Content.Shared/_WG/BodyRig/BodyRigBaker.cs)
 - [`Content.Shared/_WG/BodyRig/BodyRigBodyEvents.cs`](../../../Content.Shared/_WG/BodyRig/BodyRigBodyEvents.cs)
 - [`Content.Shared/_WG/BodyRig/BodyRigCaps.cs`](../../../Content.Shared/_WG/BodyRig/BodyRigCaps.cs)
+- [`Content.Shared/_WG/BodyRig/BodyRigCarry.cs`](../../../Content.Shared/_WG/BodyRig/BodyRigCarry.cs)
+- [`Content.Shared/_WG/BodyRig/BodyRigClothSides.cs`](../../../Content.Shared/_WG/BodyRig/BodyRigClothSides.cs)
 - [`Content.Shared/_WG/BodyRig/BodyRigCodec.cs`](../../../Content.Shared/_WG/BodyRig/BodyRigCodec.cs)
 - [`Content.Shared/_WG/BodyRig/BodyRigCostPrototype.cs`](../../../Content.Shared/_WG/BodyRig/BodyRigCostPrototype.cs)
 - [`Content.Shared/_WG/BodyRig/BodyRigCVars.cs`](../../../Content.Shared/_WG/BodyRig/BodyRigCVars.cs)

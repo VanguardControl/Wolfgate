@@ -596,10 +596,11 @@ public sealed partial class BodyRigSystem
         if (item != null && place.Box.IsSet)
             place = BodyRigFit.Settle(worn.Variant.Rig, anchor.Slot, place, ArtOf(sprite, item, SideOf(worn.Facing, place.View)));
 
+        place.CarryBy(worn.Variant.Rig, anchor.Slot, CarryOf(worn, carrier));
         var turn = -Angle.FromDegrees(place.Turn);
         var flip = new Vector2(place.Flip ? -1 : 1, 1) * place.Size;
         _sprite.LayerSetOffset(sprite, index,
-            turn.RotateVec(origin.Offset * flip) + ToOffset(place.Move) + MoveOffset(worn, carrier));
+            turn.RotateVec(origin.Offset * flip) + ToOffset(place.Move));
         var rotation = (place.Flip ? -origin.Rotation : origin.Rotation) + turn;
         _sprite.LayerSetRotation(sprite, index, rotation);
         _sprite.LayerSetScale(sprite, index, origin.Scale * flip);
@@ -608,7 +609,7 @@ public sealed partial class BodyRigSystem
             if (item != null)
             {
                 ShowSide(worn, key, layer, place.View);
-                ShowMask(sprite, worn, key, layer, anchor, item, place, carrier, origin);
+                ShowMask(sprite, worn, key, layer, anchor, item, place, origin);
             }
 
             Veil(worn, key, layer, place.Hidden);
@@ -676,17 +677,29 @@ public sealed partial class BodyRigSystem
         return BodyRigPlace.Of(worn.Variant.Rig, anchor.Slot, worn.Facing, _anchors);
     }
 
-    /// <summary>How far the frame shown and the part's loop move what is on a part.</summary>
-    private static Vector2 MoveOffset(Worn worn, int part)
+    /// <summary>What the part's loop and the frame shown do to an item on a part.</summary>
+    private static BodyRigCarry CarryOf(Worn worn, int part)
     {
-        return ToOffset(MoveOf(worn, part));
+        var carry = default(BodyRigCarry);
+        if (part < 0)
+            return carry;
+
+        var rig = worn.Variant.Rig;
+        var looped = worn.Variant.Baked.Looped;
+        for (var i = 0; i < looped.Count; i++)
+        {
+            if (looped[i].Parts[part] && worn.Steps[i] > 0)
+                carry = carry.Then(BodyRigCarry.Of(rig, looped[i].Frames[worn.Steps[i] - 1], part, worn.Facing));
+        }
+
+        return worn.Posed is { } posed ? carry.Then(BodyRigCarry.Of(rig, posed.Frame, part, worn.Facing)) : carry;
     }
 
-    /// <summary>The same in pixels, right and down.</summary>
-    private static Vector2i MoveOf(Worn worn, int part)
+    /// <summary>How far the frame shown and the part's loop move a part.</summary>
+    private static Vector2 MoveOffset(Worn worn, int part)
     {
         if (part < 0)
-            return Vector2i.Zero;
+            return Vector2.Zero;
 
         var move = worn.Posed?.Moves[part][worn.Facing] ?? Vector2i.Zero;
         var looped = worn.Variant.Baked.Looped;
@@ -696,7 +709,7 @@ public sealed partial class BodyRigSystem
                 move += looped[i].Moves[worn.Steps[i] - 1][part][worn.Facing];
         }
 
-        return move;
+        return ToOffset(move);
     }
 
     private static Vector2 ToOffset(Vector2i move)

@@ -164,7 +164,7 @@ public sealed partial class CharacterStudioWindow
         _clothingPanel = BuildClothingPanel();
         _arrangePanel = BuildArrangePanel();
         _organPanel = BuildOrganPanel();
-        var panels = Column(BuildPosePanel(), _organPanel, _arrangePanel, _clothingPanel, _anchorPanel, _speciesPanel, _bodyPanel, _partPanel, _markingPanel);
+        var panels = Column(BuildPosePanel(), _organPanel, _arrangePanel, _clothingPanel, _anchorPanel, _speciesPanel, _bodyPanel, _partPanel, BuildCarryPanel(), _markingPanel);
         panels.HorizontalExpand = true;
         panels.Margin = new Thickness(0, 0, 8, 0);
         var inspector = Card(new ScrollContainer
@@ -903,9 +903,19 @@ public sealed partial class CharacterStudioWindow
     {
         EditAnchor(moved, (_, anchor) =>
         {
-            anchor.X[Facing] += by.X;
-            anchor.Y[Facing] += by.Y;
+            var own = Uncarried(_pickedAnchor, by);
+            anchor.X[Facing] += (int) MathF.Round(own.X);
+            anchor.Y[Facing] += (int) MathF.Round(own.Y);
         });
+    }
+
+    /// <summary>A move on the canvas as an item's anchor has it, before the frame shown turns what is on its part.</summary>
+    private Vector2 Uncarried((BodyRigAnchorSlot Slot, int Part) item, Vector2 by)
+    {
+        if (_doc.Body is not { } body || PoseFrame is not { } frame)
+            return by;
+
+        return BodyRigPose.Turned(by, -BodyRigCarry.Of(body, frame, BodyRigPose.Carrier(body, item.Slot, item.Part), Facing).Turn);
     }
 
     /// <summary>Runs an edit of how the picked item is flipped or seen, with the middle of its art left where it was.</summary>
@@ -931,7 +941,7 @@ public sealed partial class CharacterStudioWindow
             edit(anchor);
             after.Flip ^= anchor.Flips[Facing];
             after.View = anchor.View[Facing] != 0 ? anchor.View[Facing] : standing;
-            var by = FromMiddle(body, slot, part, before) - FromMiddle(body, slot, part, after);
+            var by = Uncarried(_pickedAnchor, FromMiddle(body, slot, part, before) - FromMiddle(body, slot, part, after));
             anchor.X[Facing] += (int) MathF.Round(by.X);
             anchor.Y[Facing] += (int) MathF.Round(by.Y);
         });
@@ -959,7 +969,7 @@ public sealed partial class CharacterStudioWindow
                 : (Vector2) at;
             var after = before;
             after.Turn += degrees - anchor.Turn[Facing];
-            exact += FromMiddle(body, _pickedAnchor.Slot, _pickedAnchor.Part, before) - FromMiddle(body, _pickedAnchor.Slot, _pickedAnchor.Part, after);
+            exact += Uncarried(_pickedAnchor, FromMiddle(body, _pickedAnchor.Slot, _pickedAnchor.Part, before) - FromMiddle(body, _pickedAnchor.Slot, _pickedAnchor.Part, after));
             anchor.Turn[Facing] = BodyRigAnchor.CleanTurn(degrees);
             anchor.X[Facing] = (int) MathF.Round(exact.X);
             anchor.Y[Facing] = (int) MathF.Round(exact.Y);

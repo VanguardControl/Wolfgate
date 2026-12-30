@@ -43,6 +43,20 @@ public enum BodyRigOrder : byte
     Under,
 }
 
+/// <summary>How an item's own long side lies before its anchor turns it.</summary>
+[Serializable, NetSerializable]
+public enum BodyRigLevel : byte
+{
+    /// <summary>Nothing said: as the item is drawn, or as the standing body has it.</summary>
+    None,
+
+    /// <summary>Level, however the item is drawn.</summary>
+    Level,
+
+    /// <summary>In a frame, as the item is drawn whatever the standing body has.</summary>
+    AsDrawn,
+}
+
 /// <summary>What of a box an item is held to.</summary>
 [Serializable, NetSerializable]
 public enum BodyRigHold : byte
@@ -56,6 +70,9 @@ public enum BodyRigHold : byte
     TopRight,
     BottomLeft,
     BottomRight,
+
+    /// <summary>The place where a hand holds the item is in the middle of the box.</summary>
+    Grip,
 }
 
 /// <summary>How an item's size goes by its box.</summary>
@@ -70,19 +87,34 @@ public enum BodyRigStretch : byte
 
     /// <summary>Filled, stretched one way more than the other if need be.</summary>
     Fill,
+
+    /// <summary>A cloak hung over the body, no wider than that, and split where a tail comes out. Other items fill the box.</summary>
+    Drape,
 }
 
 /// <summary>
 /// Where on a body's canvas an item goes by what shows of it. One without a width is none: nothing said, or as the
 /// standing body has it.
 /// </summary>
+/// <param name="RootX">For <see cref="BodyRigStretch.Drape"/>, the pixel of the canvas where the tail comes out; -1 to find it.</param>
 [Serializable, NetSerializable]
-public record struct BodyRigBox(int Left, int Top, int Width, int Height, BodyRigHold Hold = BodyRigHold.Middle, BodyRigStretch Stretch = BodyRigStretch.None)
+public record struct BodyRigBox(
+    int Left,
+    int Top,
+    int Width,
+    int Height,
+    BodyRigHold Hold = BodyRigHold.Middle,
+    BodyRigStretch Stretch = BodyRigStretch.None,
+    int RootX = -1,
+    int RootY = -1)
 {
     /// <summary>In a frame, no box whatever the standing body has.</summary>
     public static BodyRigBox NoBox => new(0, 0, -1, 0);
 
     public bool IsSet => Width > 0;
+
+    /// <summary>Whether it says where a tail comes out.</summary>
+    public bool HasRoot => RootX >= 0 && RootY >= 0;
 
     /// <summary>Whether it is <see cref="NoBox"/>.</summary>
     public bool IsNoBox => this == NoBox;
@@ -97,7 +129,14 @@ public record struct BodyRigBox(int Left, int Top, int Width, int Height, BodyRi
         var top = Math.Clamp(Top + dy, 0, canvas);
         var width = Math.Clamp(Left + dx + Width, 0, canvas) - left;
         var height = Math.Clamp(Top + dy + Height, 0, canvas) - top;
-        return width <= 0 || height <= 0 ? default : this with { Left = left, Top = top, Width = width, Height = height };
+        if (width <= 0 || height <= 0)
+            return default;
+
+        var (rootX, rootY) = (RootX + dx, RootY + dy);
+        if (!HasRoot || rootX < 0 || rootY < 0 || rootX >= canvas || rootY >= canvas)
+            rootX = rootY = -1;
+
+        return this with { Left = left, Top = top, Width = width, Height = height, RootX = rootX, RootY = rootY };
     }
 
     /// <summary>The box as seen in a mirror that stands at half of this many pixels from the left.</summary>
@@ -116,7 +155,7 @@ public record struct BodyRigBox(int Left, int Top, int Width, int Height, BodyRi
             BodyRigHold.BottomRight => BodyRigHold.BottomLeft,
             _ => Hold,
         };
-        return this with { Left = axis - Left - Width, Hold = hold };
+        return this with { Left = axis - Left - Width, Hold = hold, RootX = HasRoot ? axis - 1 - RootX : -1 };
     }
 }
 
@@ -195,7 +234,7 @@ public static class BodyRigFit
             var turned = Vector2.Max(high - low, Vector2.One);
             var ways = room / turned;
             Vector2 scale;
-            if (box.Stretch == BodyRigStretch.Fill && place.Turn % 90 == 0)
+            if (box.Stretch is BodyRigStretch.Fill or BodyRigStretch.Drape && place.Turn % 90 == 0)
             {
                 // Along the item's own width and height, which a quarter turn swaps.
                 scale = place.Turn / 90 % 2 == 0 ? ways : new Vector2(ways.Y, ways.X);
@@ -326,15 +365,14 @@ public static class BodyRigFit
     }
 
     /// <summary>Whether parts hide a point of an item, in pixels from the middle of its sprite.</summary>
-    /// <param name="carried">How far the part it is on moves it.</param>
-    public static bool IsCovered(BodyRigData rig, bool[] cover, BodyRigPlace place, Vector2i carried, Vector2 point)
+    public static bool IsCovered(BodyRigData rig, bool[] cover, BodyRigPlace place, Vector2 point)
     {
-        var at = (Middle(rig) + place.Put(point) + (Vector2) place.Move + (Vector2) carried).Floored();
+        var at = (Middle(rig) + place.Put(point) + (Vector2) place.Move).Floored();
         return at.X >= 0 && at.Y >= 0 && at.X < rig.Canvas && at.Y < rig.Canvas && cover[at.Y * rig.Canvas + at.X];
     }
 
     /// <summary>Whether an item may go under those parts: one that can be a weapon has to show enough of itself.</summary>
-    public static bool MayGoUnder(BodyRigData rig, BodyRigAnchorSlot slot, bool[] cover, BodyRigPlace place, Vector2i carried, BodyRigItemArt? art)
+    public static bool MayGoUnder(BodyRigData rig, BodyRigAnchorSlot slot, bool[] cover, BodyRigPlace place, BodyRigItemArt? art)
     {
         if (!BodyRigRules.CanHoldWeapon(slot) && !BodyRigRules.IsPartAnchor(slot))
             return true;
@@ -345,7 +383,7 @@ public static class BodyRigFit
         var seen = 0;
         foreach (var point in art.Points)
         {
-            if (!IsCovered(rig, cover, place, carried, point))
+            if (!IsCovered(rig, cover, place, point))
                 seen++;
         }
 

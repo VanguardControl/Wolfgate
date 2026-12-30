@@ -278,9 +278,14 @@ Where the code differs from the plan below, and why:
   standing body, and isn't stored there.
 - **Cloth from another side.** A displacement map only moves pixels within one picture, and the pictures of a garment's sides
   lie apart in its atlas as its RSI happens to have them. So where a part takes its cloth from another side
-  (`BodyRigPart.ClothFrom`), the garment is painted on the body's canvas (`BodyRigFabric.Paint`) once for each frame it is
+  (`BodyRigPart.Cloth`, for each garment slot and facing), the garment is painted on the body's canvas (`BodyRigFabric.Paint`) once for each frame it is
   seen in, and its layer shows that picture with a map that moves nothing: one sheet for each garment and frame, as a wrapped
-  part takes, and no layer more. Quarter turns (`ClothTurn`) of the facing's own side need no picture.
+  part takes, and no layer more. Quarter turns of the facing's own side need no picture. A frame can say otherwise for a part
+  (`BodyRigFramePart.Cloth`): the facing's own side is named there as any other is, as 0 is for what the standing body has.
+- **A frame can turn what a part carries** (`BodyRigFramePart.Turn` about `PivotX`, `PivotY`). Items, hair and anatomy on the
+  part and on all attached to it go around that point and are turned by as much, after their anchor and its box have placed
+  them (`BodyRigCarry`). First the part's own turn and move, then those of what it is attached to; a loop's before the frame's.
+  The art of parts isn't turned: a pose draws that anew. What must be seen can't be turned off the canvas.
 - **Loops are animations of one part** (`BodyRigTrigger.Loop`) and all that hangs from it: they may change nothing else.
   No code knows what a tail is. The composite of a depth stops at the first looping part in its order, and what draws
   from there on are runs of parts on layers of their own (`BodyRigSlice`), every other one a looping part, so order and

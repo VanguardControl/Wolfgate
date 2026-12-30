@@ -320,13 +320,7 @@ public static partial class StudioBody
                     anchor.Mirror(Axis(body));
             }
 
-            (part.ClothFrom[2], part.ClothFrom[3]) = (part.ClothFrom[3], part.ClothFrom[2]);
-            (part.ClothTurn[2], part.ClothTurn[3]) = (part.ClothTurn[3], part.ClothTurn[2]);
-            for (var f = 0; f < BodyRigRules.Facings; f++)
-            {
-                part.ClothFrom[f] = BodyRigAnchor.OtherSide(part.ClothFrom[f]);
-                part.ClothTurn[f] = (4 - part.ClothTurn[f]) % 4;
-            }
+            part.Cloth.Mirror();
         }
 
         // Where a part was the near one it is the far one now, so its facings' orders were swapped above.

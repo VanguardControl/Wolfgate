@@ -150,6 +150,8 @@ public static partial class StudioBody
         }
 
         changed.Pixels = null;
+        changed.Cloth = null;
+        Array.Clear(changed.Turn);
         Pose(body, frame, index, back, true);
     }
 
@@ -323,6 +325,8 @@ public static partial class StudioBody
             if (part.Pixels != null)
                 part.Pixels = Shift(part.Pixels, loose.Canvas, body.Canvas, body.FrameX - loose.FrameX, body.FrameY - loose.FrameY);
 
+            MovePivots(part, body.FrameX - loose.FrameX, body.FrameY - loose.FrameY, body.Canvas);
+
             to.Parts.Add(part);
         }
 
@@ -351,13 +355,9 @@ public static partial class StudioBody
             if (frame.Get(twin) is not { } changed)
                 continue;
 
-            (changed.X[2], changed.X[3]) = (changed.X[3], changed.X[2]);
-            (changed.Y[2], changed.Y[3]) = (changed.Y[3], changed.Y[2]);
-            for (var f = 0; f < BodyRigRules.Facings; f++)
-            {
-                changed.X[f] = -changed.X[f];
-            }
-
+            changed.Mirror(Axis(body));
+            // The frame may lie anywhere on the canvas.
+            MovePivots(changed, 0, 0, body.Canvas);
             if (changed.Pixels != null)
                 changed.Pixels = MirrorPixels(changed.Pixels, body);
         }
@@ -388,6 +388,8 @@ public static partial class StudioBody
                     {
                         child.X[f] = Math.Clamp(child.X[f] + gone.X[f], -body.Canvas, body.Canvas);
                         child.Y[f] = Math.Clamp(child.Y[f] + gone.Y[f], -body.Canvas, body.Canvas);
+                        if (child.Turn[f] == 0)
+                            (child.Turn[f], child.PivotX[f], child.PivotY[f]) = (gone.Turn[f], gone.PivotX[f], gone.PivotY[f]);
                     }
                 }
             }
@@ -432,6 +434,36 @@ public static partial class StudioBody
         }
     }
 
+    /// <summary>Moves what a frame turns the things on a part about, staying on a canvas.</summary>
+    private static void MovePivots(BodyRigFramePart part, int dx, int dy, int canvas)
+    {
+        for (var f = 0; f < BodyRigRules.Facings; f++)
+        {
+            if (part.Turn[f] == 0)
+                continue;
+
+            part.PivotX[f] = Math.Clamp(part.PivotX[f] + dx, 0, canvas);
+            part.PivotY[f] = Math.Clamp(part.PivotY[f] + dy, 0, canvas);
+        }
+    }
+
+    /// <summary>Has a frame turn what is on a part in a facing. The first turn is about the middle of the part's art.</summary>
+    public static void TurnCarried(BodyRigData body, BodyRigFrame frame, int index, int facing, int degrees)
+    {
+        var changed = frame.Ensure(index);
+        if (changed.Turn[facing] == 0)
+        {
+            var middle = Centre(body, index, facing) ?? BodyRigFit.Middle(body);
+            (changed.PivotX[facing], changed.PivotY[facing]) = ((int) MathF.Round(middle.X), (int) MathF.Round(middle.Y));
+        }
+
+        changed.Turn[facing] = BodyRigAnchor.CleanTurn(degrees);
+        if (changed.Turn[facing] == 0)
+            changed.PivotX[facing] = changed.PivotY[facing] = 0;
+
+        frame.Parts.RemoveAll(part => part.IsEmpty);
+    }
+
     /// <summary>Takes the frames along to a canvas of another size.</summary>
     private static void ResizeFrames(BodyRigData body, int canvas, int dx, int dy)
     {
@@ -447,6 +479,8 @@ public static partial class StudioBody
                     part.X[f] = Math.Clamp(part.X[f], -canvas, canvas);
                     part.Y[f] = Math.Clamp(part.Y[f], -canvas, canvas);
                 }
+
+                MovePivots(part, dx, dy, canvas);
             }
 
             foreach (var anchor in frame.Anchors)

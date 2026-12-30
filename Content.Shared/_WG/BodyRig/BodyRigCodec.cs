@@ -86,7 +86,10 @@ public static class BodyRigCodec
     private const int MaxFrameAnchors = 28 + BodyRigRules.MaxPartsCap * 4;
 
     /// <summary>The size of an anchor as it is written.</summary>
-    private const int AnchorBytes = 8 + BodyRigRules.Facings * 11;
+    private const int AnchorBytes = 9 + BodyRigRules.Facings * 13;
+
+    /// <summary>The most that is written of what a frame does to a part, besides its art.</summary>
+    private const int FramePartBytes = 3 + BodyRigRules.Facings * 10;
 
     /// <summary>How the numbers an anchor's order is written with are made up: the order, and the part plus one.</summary>
     private const int OrderShift = 6;
@@ -99,6 +102,12 @@ public static class BodyRigCodec
 
     /// <summary>How a part's cloth is: the side it is from, and the quarters it is turned.</summary>
     private const int ClothTurnShift = 4;
+
+    /// <summary>The bits of a frame's part that say which slots have cloth of their own are over those for the facings it turns.</summary>
+    private const int FrameClothShift = 4;
+
+    /// <summary>How the ways an item's long side lies in each facing are written in one number.</summary>
+    private const int LevelBits = 2;
 
     /// <summary>The size of each of the two counts a run of pixels is packed with.</summary>
     private const int CountBytes = 2;
@@ -119,7 +128,7 @@ public static class BodyRigCodec
     public static int MostBytes(BodyRigCaps caps)
     {
         return (BodyRigRules.MaxPartsCap + caps.Redrawn) * (BodyRigRules.SheetBytes(BodyRigRules.MaxCanvas) + SheetRoom)
-               + (caps.TotalFrames + caps.LoopFrames) * (BodyRigRules.MaxPartsCap * 16 + MaxFrameAnchors * AnchorBytes)
+               + (caps.TotalFrames + caps.LoopFrames) * (BodyRigRules.MaxPartsCap * FramePartBytes + MaxFrameAnchors * AnchorBytes)
                + 4096;
     }
 
@@ -174,9 +183,10 @@ public static class BodyRigCodec
                 stream.WriteByte(part.Visor ? (byte) 1 : (byte) 0);
             // WOLFGATE END
 
-            for (var f = 0; f < BodyRigRules.Facings && version >= FitVersion; f++)
+            if (version >= FitVersion)
             {
-                stream.WriteByte((byte) (part.ClothFrom[f] | part.ClothTurn[f] << ClothTurnShift));
+                stream.WriteByte((byte) ClothSlots(part.Cloth));
+                WriteCloth(stream, part.Cloth);
             }
 
             for (var f = 0; f < BodyRigRules.Facings; f++)
@@ -206,9 +216,94 @@ public static class BodyRigCodec
     private static bool IsFitted(BodyRigData rig)
     {
         return rig.Anchors.Exists(anchor => anchor.IsFitted)
-               || rig.Parts.Exists(part => part.HasOtherCloth)
-               || rig.Animations.Exists(animation => IsPoseWalk(animation)
-                                                     || animation.Frames.Exists(frame => frame.Anchors.Exists(anchor => anchor.IsFitted)));
+               || rig.Parts.Exists(part => !part.Cloth.IsEmpty)
+               || rig.Animations.Exists(animation => IsPoseWalk(animation) || animation.Frames.Exists(IsFitted));
+    }
+
+    private static bool IsFitted(BodyRigFrame frame)
+    {
+        return frame.Anchors.Exists(anchor => anchor.IsFitted) || frame.Parts.Exists(part => part.IsFitted);
+    }
+
+    /// <summary>A bit for each slot with cloth of its own.</summary>
+    private static int ClothSlots(BodyRigClothSides? cloth)
+    {
+        var bits = 0;
+        for (var s = 0; cloth != null && s < BodyRigRules.WarpedSlots.Length; s++)
+        {
+            if (cloth.Has(s))
+                bits |= 1 << s;
+        }
+
+        return bits;
+    }
+
+    private static void WriteCloth(MemoryStream stream, BodyRigClothSides? cloth)
+    {
+        for (var s = 0; cloth != null && s < BodyRigRules.WarpedSlots.Length; s++)
+        {
+            for (var f = 0; cloth.Has(s) && f < BodyRigRules.Facings; f++)
+            {
+                var at = BodyRigClothSides.Index(s, f);
+                stream.WriteByte((byte) (cloth.From[at] | cloth.Turn[at] << ClothTurnShift));
+            }
+        }
+    }
+
+    private static BodyRigClothSides ReadCloth(byte[] bytes, ref int at, int slots)
+    {
+        var cloth = new BodyRigClothSides();
+        for (var s = 0; s < BodyRigRules.WarpedSlots.Length; s++)
+        {
+            for (var f = 0; (slots & 1 << s) != 0 && f < BodyRigRules.Facings; f++)
+            {
+                var side = bytes[at++];
+                cloth.Set(s, f, side & (1 << ClothTurnShift) - 1, side >> ClothTurnShift);
+            }
+        }
+
+        return cloth;
+    }
+
+    private static void WriteFit(MemoryStream stream, BodyRigFramePart part)
+    {
+        var turned = 0;
+        for (var f = 0; f < BodyRigRules.Facings; f++)
+        {
+            if (part.Turn[f] != 0)
+                turned |= 1 << f;
+        }
+
+        stream.WriteByte((byte) (turned | ClothSlots(part.Cloth) << FrameClothShift));
+        for (var f = 0; f < BodyRigRules.Facings; f++)
+        {
+            if (part.Turn[f] == 0)
+                continue;
+
+            WriteShort(stream, BodyRigAnchor.CleanTurn(part.Turn[f]));
+            stream.WriteByte((byte) part.PivotX[f]);
+            stream.WriteByte((byte) part.PivotY[f]);
+        }
+
+        WriteCloth(stream, part.Cloth);
+    }
+
+    private static void ReadFit(byte[] bytes, ref int at, BodyRigFramePart part)
+    {
+        var fit = bytes[at++];
+        for (var f = 0; f < BodyRigRules.Facings; f++)
+        {
+            if ((fit & 1 << f) == 0)
+                continue;
+
+            part.Turn[f] = BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(at, 2));
+            at += 2;
+            part.PivotX[f] = bytes[at++];
+            part.PivotY[f] = bytes[at++];
+        }
+
+        if (fit >> FrameClothShift is var slots and > 0)
+            part.Cloth = ReadCloth(bytes, ref at, slots);
     }
 
     private static bool IsPoseWalk(BodyRigAnimation animation)
@@ -265,6 +360,13 @@ public static class BodyRigCodec
             return;
 
         stream.WriteByte((byte) Bits(anchor.Shows));
+        var levels = 0;
+        for (var f = 0; f < BodyRigRules.Facings; f++)
+        {
+            levels |= (int) anchor.Levels[f] << f * LevelBits;
+        }
+
+        stream.WriteByte((byte) levels);
         stream.WriteByte((byte) anchor.Kind);
         for (var f = 0; f < BodyRigRules.Facings; f++)
         {
@@ -282,6 +384,11 @@ public static class BodyRigCodec
             stream.WriteByte((byte) box.Top);
             stream.WriteByte((byte) box.Width);
             stream.WriteByte((byte) box.Height);
+            if (box.Stretch != BodyRigStretch.Drape)
+                continue;
+
+            stream.WriteByte((byte) (box.RootX + 1));
+            stream.WriteByte((byte) (box.RootY + 1));
         }
     }
 
@@ -335,10 +442,12 @@ public static class BodyRigCodec
             return anchor;
 
         var shows = bytes[at++];
+        var levels = bytes[at++];
         anchor.Kind = (BodyRigItemKind) bytes[at++];
         for (var f = 0; f < BodyRigRules.Facings; f++)
         {
             anchor.Shows[f] = (shows & 1 << f) != 0;
+            anchor.Levels[f] = (BodyRigLevel) (levels >> f * LevelBits & (1 << LevelBits) - 1);
             var order = bytes[at++];
             anchor.Orders[f] = (BodyRigOrder) (order >> OrderShift);
             anchor.Beside[f] = (order & (1 << OrderShift) - 1) - 1;
@@ -353,6 +462,8 @@ public static class BodyRigCodec
 
             anchor.Boxes[f] = new BodyRigBox(bytes[at++], bytes[at++], bytes[at++], bytes[at++],
                 (BodyRigHold) (box % StretchStep), (BodyRigStretch) (box / StretchStep));
+            if (anchor.Boxes[f].Stretch == BodyRigStretch.Drape)
+                anchor.Boxes[f] = anchor.Boxes[f] with { RootX = bytes[at++] - 1, RootY = bytes[at++] - 1 };
         }
 
         return anchor;
@@ -394,6 +505,9 @@ public static class BodyRigCodec
                         stream.WriteByte(unchecked((byte) (sbyte) part.X[f]));
                         stream.WriteByte(unchecked((byte) (sbyte) part.Y[f]));
                     }
+
+                    if (version >= FitVersion)
+                        WriteFit(stream, part);
 
                     if (part.Pixels != null)
                         WriteSheet(stream, part.Pixels, rig.Canvas, form);
@@ -526,11 +640,13 @@ public static class BodyRigCodec
                 }
                 // WOLFGATE END
 
-                for (var f = 0; f < BodyRigRules.Facings && version >= FitVersion; f++)
+                if (version >= FitVersion)
                 {
-                    var cloth = bytes[at++];
-                    part.ClothFrom[f] = cloth & (1 << ClothTurnShift) - 1;
-                    part.ClothTurn[f] = cloth >> ClothTurnShift;
+                    var slots = bytes[at++];
+                    if (slots >> BodyRigRules.WarpedSlots.Length != 0)
+                        return null;
+
+                    part.Cloth = ReadCloth(bytes, ref at, slots);
                 }
 
                 for (var f = 0; f < BodyRigRules.Facings; f++)
@@ -740,6 +856,9 @@ public static class BodyRigCodec
                         part.X[f] = unchecked((sbyte) bytes[at++]);
                         part.Y[f] = unchecked((sbyte) bytes[at++]);
                     }
+
+                    if (version >= FitVersion)
+                        ReadFit(bytes, ref at, part);
 
                     if (drawn)
                     {

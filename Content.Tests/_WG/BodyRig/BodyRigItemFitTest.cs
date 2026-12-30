@@ -156,6 +156,118 @@ public sealed class BodyRigItemFitTest
         Assert.That(BodyRigCodec.Encode(rig, false)[4], Is.LessThan(13), "Without the frame it is stored as before.");
     }
 
+    /// <summary>What sits on a part goes along as a frame turns it, about a point and with the parts it is attached to.</summary>
+    [Test]
+    public void FramesTurnWhatPartsCarry()
+    {
+        var rig = Body();
+        var frame = new BodyRigFrame();
+        var tail = frame.Ensure(Tail);
+        (tail.Turn[0], tail.PivotX[0], tail.PivotY[0], tail.X[0]) = (90, 32, 40, 3);
+        Assert.Multiple(() =>
+        {
+            Assert.That(BodyRigCarry.Of(rig, frame, Torso, 0), Is.EqualTo(default(BodyRigCarry)), "The torso stays.");
+            Assert.That(BodyRigCarry.Of(rig, frame, Tail, 1), Is.EqualTo(default(BodyRigCarry)), "The other facings stay.");
+            var carry = BodyRigCarry.Of(rig, frame, Tip, 0);
+            Assert.That(carry.Turn, Is.EqualTo(90), "The tip hangs from the tail.");
+            Assert.That(carry.Put(new Vector2(32, 40)), Is.EqualTo(new Vector2(35, 40)), "The point only moves.");
+            Assert.That(carry.Put(new Vector2(32, 30)), Is.EqualTo(new Vector2(45, 40)), "What was above it is to the right.");
+        });
+
+        // First the part's own turn, then that of what it is on.
+        var torso = frame.Ensure(Torso);
+        (torso.Turn[0], torso.PivotX[0], torso.PivotY[0]) = (90, 32, 32);
+        var both = BodyRigCarry.Of(rig, frame, Tail, 0);
+        Assert.That(both.Turn, Is.EqualTo(180), "Both turn it.");
+        Assert.That(both.Put(new Vector2(32, 30)), Is.EqualTo(new Vector2(24, 45)), "The second about its own point.");
+
+        // An item goes along and is turned itself; without a turn it moves as ever.
+        var place = new BodyRigPlace { Move = new Vector2i(2, -8), Turn = 10 };
+        var carried = place;
+        carried.CarryBy(rig, BodyRigAnchorSlot.Head, BodyRigCarry.Of(rig, new BodyRigFrame { Parts = { tail } }, Tail, 0));
+        Assert.That(carried.Turn, Is.EqualTo(100), "It is turned.");
+        Assert.That(carried.Move, Is.EqualTo(new Vector2i(3, -6)), "About that point.");
+        carried = place;
+        carried.CarryBy(rig, BodyRigAnchorSlot.Hand, new BodyRigCarry(0, new Vector2(70, 1)));
+        Assert.That((carried.Move, carried.Turn), Is.EqualTo((new Vector2i(72, -7), 10)), "It only moves.");
+        carried = place;
+        carried.CarryBy(rig, BodyRigAnchorSlot.Hand, new BodyRigCarry(180, new Vector2(900, 900)));
+        Assert.That(carried.Move, Is.EqualTo(BodyRigRules.Reach(rig, new Vector2i(900, 900))), "No weapon is thrown away.");
+    }
+
+    /// <summary>What frames do to things on parts and to cloth is stored, kept in shape by edits, and refused if it makes no sense.</summary>
+    [Test]
+    public void StoresTurnsOfFrames([Values] BodyRigForm form)
+    {
+        var rig = Body();
+        var frame = new BodyRigFrame();
+        var changed = frame.Ensure(Torso);
+        (changed.Turn[2], changed.PivotX[2], changed.PivotY[2]) = (-39, 37, 42);
+        changed.PivotX[1] = 5;
+        changed.Cloth = new BodyRigClothSides();
+        changed.Cloth.Set(1, 2, 3, 1);
+        changed.Cloth.Set(2, 0, 0, 2);
+        rig.Animations.Add(new BodyRigAnimation { Trigger = BodyRigTrigger.Pose, Name = "Sit", Frames = { frame } });
+        var anchor = Anchor(BodyRigAnchorSlot.Neck, new BodyRigBox(20, 30, 16, 16, BodyRigHold.Grip, BodyRigStretch.Drape, 31, 40));
+        anchor.Levels[1] = BodyRigLevel.Level;
+        anchor.Levels[2] = BodyRigLevel.AsDrawn;
+        rig.Anchors.Add(anchor);
+        frame.Anchors.Add(anchor.Clone());
+        Assert.That(BodyRigRules.Validate(rig, BodyRigRules.Limits.Default), Is.Null, "It is a good body.");
+        Assert.That((changed.Turn[2], changed.PivotX[1]), Is.EqualTo((321, 0)), "Tidied.");
+        Assert.That(changed.Cloth!.Has(2), Is.False, "Turned cloth of no side says nothing.");
+        Assert.That((anchor.Levels[1], anchor.Levels[2]), Is.EqualTo((BodyRigLevel.Level, BodyRigLevel.None)), "A standing body has nothing to undo.");
+
+        var bytes = BodyRigCodec.Encode(rig, form);
+        Assert.That(bytes[4], Is.EqualTo(13), "The version that holds it.");
+        var read = BodyRigCodec.Decode(bytes, BodyRigTestPixels.Read)!;
+        Assert.That(BodyRigCodec.Encode(read, false), Is.EqualTo(BodyRigCodec.Encode(rig, false)), "Nothing is lost.");
+        var back = read.Animations[0].Frames[0];
+        Assert.Multiple(() =>
+        {
+            Assert.That((back.Get(Torso)!.Turn[2], back.Get(Torso)!.PivotX[2], back.Get(Torso)!.PivotY[2]), Is.EqualTo((321, 37, 42)), "Its turn.");
+            Assert.That(back.Get(Torso)!.Cloth!.Of(1, 2), Is.EqualTo((2, 1)), "Its cloth.");
+            Assert.That(back.Anchors[0].Levels[2], Is.EqualTo(BodyRigLevel.AsDrawn), "A frame can undo that.");
+            Assert.That(read.Anchors[0].Boxes[3], Is.EqualTo(new BodyRigBox(20, 30, 16, 16, BodyRigHold.Grip, BodyRigStretch.Drape, 31, 40)), "Its box.");
+        });
+        for (var length = 11; length < bytes.Length; length += 101)
+        {
+            Assert.That(BodyRigCodec.Decode(bytes.AsSpan(0, length).ToArray(), BodyRigTestPixels.Read), Is.Null, $"Cut at {length}.");
+        }
+
+        // A twin's is mirrored about the middle of the frame, and all of it goes along to another canvas.
+        var twin = changed.Clone();
+        twin.Mirror(rig.FrameX * 2 + BodyRigRules.FrameSize);
+        Assert.That((twin.Turn[3], twin.PivotX[3], twin.PivotY[3], twin.Turn[2]), Is.EqualTo((39, 27, 42, 0)), "West is east in a mirror.");
+        Assert.That(twin.Cloth!.Of(1, 3), Is.EqualTo((3, 3)), "So is its cloth.");
+        StudioBody.Resize(rig, BodyRigRules.FrameSize);
+        Assert.That((changed.PivotX[2], changed.PivotY[2]), Is.EqualTo((21, 10)), "Along with the frame.");
+        Assert.That((anchor.Boxes[0].RootX, anchor.Boxes[0].RootY), Is.EqualTo((15, 8)), "And so the root.");
+        StudioBody.ResetPart(rig, frame, Torso);
+        Assert.That(frame.Parts, Is.Empty, "It stands again.");
+        StudioBody.TurnCarried(rig, frame, Torso, 0, 30);
+        Assert.That((frame.Get(Torso)!.PivotX[0], frame.Get(Torso)!.PivotY[0]), Is.EqualTo((16, 16)), "About the middle of its art.");
+
+        // What there can't be.
+        foreach (var bad in new Action<BodyRigFramePart>[] { part => part.PivotX[0] = 65, part => part.PivotY[0] = -1, part => part.Turn = new int[3], part => part.Cloth = new BodyRigClothSides { From = new int[4] } })
+        {
+            var wrong = read.Clone();
+            bad(wrong.Animations[0].Frames[0].Get(Torso)!);
+            Assert.That(BodyRigRules.Validate(wrong, BodyRigRules.Limits.Default), Is.EqualTo("wg-body-rig-error-invalid"), "It makes no sense.");
+        }
+
+        // Clothing isn't fitted to what loops.
+        var loop = Body();
+        var wag = new BodyRigFrame();
+        wag.Ensure(Tail).Cloth = new BodyRigClothSides();
+        wag.Ensure(Tail).Cloth!.Set(1, 0, 2, 0);
+        wag.Ensure(Tail).Y[0] = 1;
+        loop.Animations.Add(new BodyRigAnimation { Trigger = BodyRigTrigger.Loop, Name = "Wag", Part = Tail, Frames = { wag } });
+        Assert.That(BodyRigRules.Validate(loop, BodyRigRules.Limits.Default), Is.Null, "It is a good body.");
+        Assert.That(wag.Get(Tail)!.Cloth, Is.Null, "It means nothing there.");
+        Assert.That(BodyRigCodec.Encode(loop, false)[4], Is.LessThan(13), "It is stored as before.");
+    }
+
     /// <summary>Each hand tells long weapons and those held in both hands from the rest.</summary>
     [Test]
     public void HandsHaveKinds()
@@ -280,7 +392,7 @@ public sealed class BodyRigItemFitTest
         var place = new BodyRigPlace { Turn = 90, Move = new Vector2i(2, -6) };
         var point = new Vector2(-0.5f, -0.5f);
         var there = (middle + place.Put(point) + (Vector2) place.Move).Floored();
-        Assert.That(BodyRigFit.IsCovered(rig, over, place, Vector2i.Zero, point), Is.EqualTo(over[there.Y * rig.Canvas + there.X]), "Turned and moved.");
+        Assert.That(BodyRigFit.IsCovered(rig, over, place, point), Is.EqualTo(over[there.Y * rig.Canvas + there.X]), "Turned and moved.");
     }
 
     /// <summary>What can be a weapon only goes under parts while enough of it shows.</summary>
@@ -295,13 +407,13 @@ public sealed class BodyRigItemFitTest
         var showing = Item(2, 14, 12, 6);
         foreach (var slot in new[] { BodyRigAnchorSlot.Hand, BodyRigAnchorSlot.Back, BodyRigAnchorSlot.SuitStorage, BodyRigAnchorSlot.Belt, BodyRigAnchorSlot.Mount })
         {
-            Assert.That(BodyRigFit.MayGoUnder(rig, slot, cover, default, Vector2i.Zero, hidden), Is.False, $"{slot}: nothing of it would show.");
-            Assert.That(BodyRigFit.MayGoUnder(rig, slot, cover, default, Vector2i.Zero, peeking), Is.False, $"{slot}: hardly anything would.");
-            Assert.That(BodyRigFit.MayGoUnder(rig, slot, cover, default, Vector2i.Zero, showing), Is.True, $"{slot}: enough of it does.");
-            Assert.That(BodyRigFit.MayGoUnder(rig, slot, cover, default, Vector2i.Zero, null), Is.False, $"{slot}: nobody knows.");
+            Assert.That(BodyRigFit.MayGoUnder(rig, slot, cover, default, hidden), Is.False, $"{slot}: nothing of it would show.");
+            Assert.That(BodyRigFit.MayGoUnder(rig, slot, cover, default, peeking), Is.False, $"{slot}: hardly anything would.");
+            Assert.That(BodyRigFit.MayGoUnder(rig, slot, cover, default, showing), Is.True, $"{slot}: enough of it does.");
+            Assert.That(BodyRigFit.MayGoUnder(rig, slot, cover, default, null), Is.False, $"{slot}: nobody knows.");
         }
 
-        Assert.That(BodyRigFit.MayGoUnder(rig, BodyRigAnchorSlot.Neck, cover, default, Vector2i.Zero, hidden), Is.True, "A scarf may be hidden.");
+        Assert.That(BodyRigFit.MayGoUnder(rig, BodyRigAnchorSlot.Neck, cover, default, hidden), Is.True, "A scarf may be hidden.");
     }
 
     [Test]
@@ -313,8 +425,8 @@ public sealed class BodyRigItemFitTest
         satchel.View[2] = 1;
         rig.Anchors.Add(satchel);
         rig.Anchors.Add(Anchor(BodyRigAnchorSlot.Back, default, BodyRigOrder.Over, Torso));
-        rig.Parts[Torso].ClothFrom[2] = 1;
-        rig.Parts[Torso].ClothTurn[3] = 3;
+        rig.Parts[Torso].Cloth.Set(1, 2, 1, 0);
+        rig.Parts[Torso].Cloth.Set(3, 3, 0, 3);
         var frame = new BodyRigFrame();
         frame.Anchors.Add(Anchor(BodyRigAnchorSlot.Back, default, BodyRigOrder.Top));
         rig.Animations.Add(new BodyRigAnimation { Frames = { frame } });
@@ -333,8 +445,9 @@ public sealed class BodyRigItemFitTest
             Assert.That((back.Orders[0], back.Beside[0], back.View[2]), Is.EqualTo((BodyRigOrder.Under, Tip, 1)), "Its order and side.");
             Assert.That(read.AnchorFor(BodyRigAnchorSlot.Back, -1, BodyRigItemKind.Tank)!.Orders[0], Is.EqualTo(BodyRigOrder.Over), "Others go by the one for all.");
             Assert.That(read.Animations[0].Frames[0].AnchorFor(BodyRigAnchorSlot.Back, -1, BodyRigItemKind.Satchel)!.Orders[0], Is.EqualTo(BodyRigOrder.Top), "In a frame too.");
-            Assert.That((read.Parts[Torso].ClothFrom[2], read.Parts[Torso].ClothTurn[3]), Is.EqualTo((1, 3)), "Its cloth.");
-            Assert.That(read.Clone().Parts[Torso].ClothFrom[2], Is.EqualTo(1), "A copy has it.");
+            Assert.That((read.Parts[Torso].Cloth.Of(1, 2), read.Parts[Torso].Cloth.Of(3, 3)), Is.EqualTo(((0, 0), (3, 3))), "Its cloth.");
+            Assert.That(read.Parts[Torso].Cloth.Has(0), Is.False, "The uniform is worn as it is.");
+            Assert.That(read.Clone().Parts[Torso].Cloth.Has(1), Is.True, "A copy has it.");
         });
         for (var length = 11; length < bytes.Length; length += 101)
         {
@@ -368,7 +481,7 @@ public sealed class BodyRigItemFitTest
         Bad("No kinds of hats.", new BodyRigAnchor { Slot = BodyRigAnchorSlot.Head, Kind = BodyRigItemKind.Tank });
 
         var cloth = Body();
-        cloth.Parts[Torso].ClothFrom[0] = 5;
+        cloth.Parts[Torso].Cloth.From[0] = 5;
         Assert.That(BodyRigRules.Validate(cloth, BodyRigRules.Limits.Default), Is.EqualTo("wg-body-rig-error-invalid"), "There are four sides.");
 
         // What means nothing isn't stored.
@@ -459,10 +572,11 @@ public sealed class BodyRigItemFitTest
         var plain = BodyRigBaker.Bake(rig, human, 1);
         Assert.That(plain.Sides, Is.All.Null, "Other bodies need no pictures.");
 
-        rig.Parts[0].ClothFrom[east] = 1;
-        rig.Parts[0].ClothTurn[east] = 1;
+        rig.Parts[0].Cloth.Set(outer, east, 1, 1);
         var baked = BodyRigBaker.Bake(rig, human, 1);
         Assert.That(baked.Sides[outer], Is.Not.Null, "No map can do it.");
+        Assert.That(baked.Sides[0], Is.Null, "Only that garment is worn so.");
+        Assert.That(baked.Maps[0], Is.EqualTo(plain.Maps[0]), "The uniform under it is as it was.");
         for (var f = 0; f < BodyRigRules.Facings; f++)
         {
             for (var i = 0; i < 64 * 64; i++)
@@ -505,8 +619,16 @@ public sealed class BodyRigItemFitTest
             Assert.That(At(moved, x + 3, y - 5), Is.EqualTo(At(picture, x, y)), "The same cloth is on the same place of it.");
         }
 
+        // A frame can say otherwise, on a part it draws anew too.
+        var upright = new BodyRigFrame();
+        upright.Ensure(0).Cloth = new BodyRigClothSides();
+        upright.Ensure(0).Cloth!.Set(outer, east, east + 1, 0);
+        Assert.That(BodyRigBaker.Bake(rig, human, 1, upright).Sides, Is.All.Null, "There it wears its own side.");
+        Assert.That(BodyRigBaker.Bake(rig, human, 1, upright).Maps[outer], Is.EqualTo(plain.Maps[outer]), "As if it never had another.");
+        Assert.That(rig.Parts[0].Cloth.Of(outer, east), Is.EqualTo((0, 1)), "The standing body keeps it.");
+
         // A quarter turn within the same side needs no picture.
-        rig.Parts[0].ClothFrom[east] = 0;
+        rig.Parts[0].Cloth.Set(outer, east, 0, 1);
         Assert.That(BodyRigBaker.Bake(rig, human, 1).Sides, Is.All.Null, "A map does that.");
     }
 }

@@ -84,9 +84,15 @@ public sealed partial class BodyRigSystem
     /// <summary>The worn state of a layer, for a body some part of which takes cloth from another side of garments.</summary>
     private static (RSI, RSI.StateId)? GarmentOf(BodyRigVariant variant, int slot, SpriteComponent.Layer layer)
     {
-        return layer.ActualRsi is { } rsi && variant.Rig.Parts.Exists(part => Array.Exists(part.ClothFrom, from => from != 0) && BodyRigRules.Covers(slot, part.Wears[slot]))
-            ? (rsi, layer.State)
-            : null;
+        return layer.ActualRsi is { } rsi && TakesSides(variant.Rig, slot) ? (rsi, layer.State) : null;
+    }
+
+    /// <summary>Whether some part takes cloth from another side of what is worn in a slot, standing or in a frame.</summary>
+    private static bool TakesSides(BodyRigData rig, int slot)
+    {
+        return rig.Parts.Exists(part => part.Cloth.Has(slot) && BodyRigRules.Covers(slot, part.Wears[slot]))
+               || rig.Animations.Exists(animation => animation.Frames.Exists(frame =>
+                   frame.Parts.Exists(part => part.Cloth?.Has(slot) == true && BodyRigRules.Covers(slot, rig.Parts[part.Part].Wears[slot]))));
     }
 
     /// <summary>
