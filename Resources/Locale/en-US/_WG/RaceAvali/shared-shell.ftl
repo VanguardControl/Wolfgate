@@ -8,7 +8,7 @@ wg-shared-shell-cannot = {CAPITALIZE(THE($avali))} can't take you in now.
 wg-shared-shell-woke = You come round before the shell closes.
 wg-shared-shell-already-in-one = You're in a shell already.
 
-wg-shared-shell-inside-alert-name = In a Nanite Shell
+wg-shared-shell-inside-alert-name = In a nanite Shell
 wg-shared-shell-inside-alert-desc = Your bleeding is held for as long as the shell lasts. It is cold in here. Walk or click to leave.
 wg-shared-shell-in-guest = The nanites close around both of you.
 wg-shared-shell-out-guest = You're out of the shell.
