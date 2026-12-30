@@ -17,9 +17,16 @@ public sealed partial class BankSystem
         {
             state.Balance = bank.Balance;
             state.Savings = GetEntSavings(player);
+            state.WGSavingsHeld = WGHeldSavings(player);
             state.Enabled = true;
         }
 
         _uiSystem.SetUiState(atm, uiKey, state);
+    }
+
+    /// <summary>Savings a Blackwire token has on hold, which the player can't use but which still take up room.</summary>
+    private long WGHeldSavings(EntityUid player)
+    {
+        return _playerManager.TryGetSessionByEntity(player, out var session) ? _coins.SavingsHold(session.UserId) : 0;
     }
 }

@@ -89,9 +89,27 @@ public sealed partial class CurrencyTransferCommand : LocalizedCommands
                 return;
             }
 
+            // WOLFGATE(Savings) START: refuse a transfer the target's savings have no room for, and keep the room until it is there
+            if (await _coins.ReserveSavingsAsync(targetUserId, amount) is { } room)
+            {
+                shell.WriteError(Loc.GetString("wg-savings-transfer-no-room", ("player", targetPlayerName), ("room", BankSystemExtensions.ToSpesoString(room))));
+                return;
+            }
+            // WOLFGATE END
+
             // Perform the transfer (subtract from sender, add to target)
-            var newSenderBalance = await _coins.AddMonoCoinsAsync(senderUserId, -amount);
-            var newTargetBalance = await _coins.AddMonoCoinsAsync(targetUserId, amount);
+            // WOLFGATE(Savings) START: the room is given back however the transfer ends
+            long newSenderBalance, newTargetBalance;
+            try
+            {
+                newSenderBalance = await _coins.AddMonoCoinsAsync(senderUserId, -amount);
+                newTargetBalance = await _coins.AddMonoCoinsAsync(targetUserId, amount);
+            }
+            finally
+            {
+                _coins.ReleaseSavings(targetUserId, amount);
+            }
+            // WOLFGATE END
 
             // Notify both players
             shell.WriteLine($"Successfully transferred {BankSystemExtensions.ToSpesoString(amount)} to {targetPlayerName}. New balance: {BankSystemExtensions.ToSpesoString(newSenderBalance)}"); // WOLFGATE(Currency): amounts carry the thaler sign
