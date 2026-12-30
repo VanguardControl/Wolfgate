@@ -440,6 +440,9 @@ public sealed partial class MarketUiFragment : BoxContainer
         {
             var sold = Dimmed(Loc.GetString("wg-market-price-vendors", ("vendors", vendors)));
             sold.ClipText = true;
+            // A narrow window clips the names, so hovering shows them all; a label ignores the mouse unless told.
+            sold.ToolTip = sold.Text;
+            sold.MouseFilter = MouseFilterMode.Pass;
             sold.Margin = new Thickness(14, -2, 0, 0);
             line = new BoxContainer { Orientation = LayoutOrientation.Vertical, HorizontalExpand = true, Children = { row, sold } };
         }
