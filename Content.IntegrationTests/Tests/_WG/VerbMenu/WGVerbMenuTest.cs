@@ -1819,7 +1819,9 @@ public sealed class WGVerbMenuTest : InteractionTest
             var text = Descendants(row).OfType<RichTextLabel>().Single();
             text.Measure(new Vector2(float.PositiveInfinity, float.PositiveInfinity));
             Assert.That(text.DesiredSize.Y, Is.GreaterThan(ContextMenuElement.ElementHeight), "The name is too short to show anything.");
-            Assert.That(row.Height, Is.GreaterThanOrEqualTo(text.DesiredSize.Y - 0.5f), "The row cuts its name.");
+            // The list's grid lays rows out in whole screen pixels and rounds down, so at a UI scale that isn't a whole number
+            // a row can end up to one screen pixel short of what it asked for.
+            Assert.That(row.Height, Is.GreaterThanOrEqualTo(text.DesiredSize.Y - 1f / row.UIScale), "The row cuts its name.");
             Context.Close();
         });
     }
