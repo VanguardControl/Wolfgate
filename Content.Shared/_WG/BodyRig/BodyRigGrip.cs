@@ -6,7 +6,8 @@ namespace Content.Shared._WG.BodyRig;
 /// <summary>
 /// What a human's hands leave in the art of weapons held in them. That art is drawn around the hands, which hide the
 /// handle: on a body that holds things elsewhere the weapon falls apart. The gaps are closed from the pixels on both sides
-/// of each; no pixel the art has is changed. Where the hands are is also where an item is gripped.
+/// of each; no pixel of the weapon is changed, and what is too faint to be one of its is part of the gap. Where the hands are is
+/// also where an item is gripped.
 /// </summary>
 public static class BodyRigGrip
 {

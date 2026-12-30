@@ -254,8 +254,9 @@ Where the code differs from the plan below, and why:
   (`BodyRigRaisedComponent`, set as it spawns): a profile alone could name anybody's body. The caps on loops are lower
   than frames alone would allow, because all their sheets are baked in the frame a body comes into sight: about 5 ms each.
 - **A client sends a body packed** (`BodyRigForm.Packed`): sheets as runs of pixels, a few hundred kilobytes where the raw
-  ones took ten megabytes or, for a raised body, thirty. Its length and the counts in it are checked against the
-  account's caps before more is read, and no picture of a client's is ever decoded.
+  ones took ten megabytes or, for a raised body, thirty. Its length is checked against the account's caps before it is read, and its
+  frames and redrawn parts as they are. How many poses and loops it has, and its size as it is stored, are checked once it is read. No
+  picture of a client's is ever decoded.
 - **A frame can show what the standing body hides** (`BodyRigAnchor.Shows`). Of the anchors that say whether an item is
   seen in a facing, the last decides: the body's, the frame's, then those of the loops on the part. One that must be seen
   is still never hidden from every side. Stored in version 13.
@@ -266,7 +267,7 @@ Where the code differs from the plan below, and why:
 - **An item under a part is masked, not moved.** Layers can't change places by facing, and splitting the composites at every
   part an item may go under would take more of them in every frame. So the item stays on its layer, and what the parts over
   it cover (`BodyRigFit.Cover`, in the frame and the loop steps shown) is cut out of it by a mask in its own pixels, which a
-  layer beside it hands to its shader (`mask.swsl`) as clothing's maps are. A mask is 4 KB and made when it is first seen;
+  layer beside it hands to its shader (`mask.swsl`) as clothing's maps are. A mask is as large as the item's art, 4 KB for one of 32 by 32, and made when it is first seen;
   512 are kept for a body. Loops of different lengths make for thousands of them, so only the steps of loops with something over the item
   tell masks apart, and four covers or masks are made each time the screen is drawn, those of weapons first, but for one that is kept for bodies that wait for none, and of each the body that waits longest;
   until its turn a layer keeps the mask it had for the same art from the same side, or shows whole. Masks that nothing shows any more are drawn over by new ones. They aren't disposed of: the engine
@@ -294,7 +295,7 @@ Where the code differs from the plan below, and why:
   length is filled between. A weapon that is still in pieces from the east or west, as the far side of a rifle is, is shown from the
   other side instead, mirrored (`BodyRigGrip.Whole`); from behind it stays in the pieces that a body hides the middle of. Last, a
   gap of up to 8 pixels between two halves that an arm covered is closed, though a sling or a magazine joins them. Of the 3228
-  views in the repository that aren't from behind, that leaves 70 in pieces, nearly all of things that are. Otherwise no pixel of the art is changed. Only guns and melee weapons are done, as a bar across a folded cloak looks wrong, and no
+  views in the repository that aren't from behind, that leaves 70 in pieces, nearly all of things that are. Otherwise no pixel of the art is changed, but for faint ones in a gap. Only guns and melee weapons are done, as a bar across a folded cloak looks wrong, and no
   layers that glow or have a shader. A picture is made of each state when it is first held, for all wearers. What was added
   is left out by the item's mask where a part that holds things shows, so a paw in the right place is still around the handle.
 - **Held by the grip** (`BodyRigHold.Grip`, `BodyRigGrip.Point`). In-hand art has the item in a human's hand, so the middle of

@@ -54,7 +54,7 @@ public sealed class BodyRigRaceTest
         await using var pair = await PoolManager.GetServerClient();
         var meanwhile = new Meanwhile();
         var builder = new DbContextOptionsBuilder<SqliteServerDbContext>();
-        var connection = new SqliteConnection("Data Source=:memory:");
+        await using var connection = new SqliteConnection("Data Source=:memory:");
         connection.Open();
         builder.UseSqlite(connection);
         builder.AddInterceptors(meanwhile);
