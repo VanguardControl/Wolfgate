@@ -293,7 +293,9 @@ public sealed class BodyRigItemFitTest
             var lowest = Enumerable.Range(0, BodyRigCaps.Ordinary.Loops).Select(i => Dangle(rig, i, Math.Min(3 + i, 7))).First();
             foreach (var slot in Enum.GetValues<BodyRigAnchorSlot>().Where(slot => BodyRigFit.IsItem(slot) && slot != BodyRigAnchorSlot.Hand))
             {
+                // In places of their own, as those in one place share a mask.
                 var anchor = new BodyRigAnchor { Slot = slot };
+                anchor.X[East] = rig.Anchors.Count;
                 (anchor.Orders[East], anchor.Beside[East]) = (BodyRigOrder.Under, lowest);
                 rig.Anchors.Add(anchor);
             }
