@@ -1,5 +1,6 @@
 #nullable enable
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using Content.Client._NF.Bank.UI;
 using Content.IntegrationTests.Pair;
@@ -279,6 +280,54 @@ public sealed class WGSavingsTest
             Assert.That(shell.Errors, Is.EqualTo(fits ? Array.Empty<string>() : new[] { refusal }), "The sender was told the wrong thing.");
             Assert.That(bench.Savings(), Is.EqualTo(1_000_000 - sent), "The sender was charged the wrong amount.");
             Assert.That(coins.GetMonoCoinsBalance(target.UserId), Is.EqualTo(targetSavings + sent), "The target got the wrong amount.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Two players sending to one account at once can't both take its last room, and only the one who did pays.</summary>
+    [Test]
+    public async Task TwoTransfersAtOnceKeepToTheMax()
+    {
+        const long max = 10_000_000, had = 1_000_000;
+        const int amount = 100_000;
+
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var bench = await Bench.Create(pair, 0, had);
+        var server = pair.Server;
+        var coins = server.ResolveDependency<MonoCoinsManager>();
+        var other = await server.AddDummySession();
+        var target = await server.AddDummySession();
+        var prefs = server.ResolveDependency<IServerPreferencesManager>();
+        await PoolManager.WaitUntil(server, () => prefs.HavePreferencesLoaded(other) && prefs.HavePreferencesLoaded(target));
+
+        var set = Task.CompletedTask;
+        await server.WaitPost(() => set = Task.WhenAll(coins.SetMonoCoinsBalanceAsync(other.UserId, had),
+            coins.SetMonoCoinsBalanceAsync(target.UserId, max - amount)));
+        await set;
+
+        var shells = new[] { new RecordingShell(server.ConsoleHost, pair.Player!), new RecordingShell(server.ConsoleHost, other) };
+        await server.WaitPost(() =>
+        {
+            foreach (var shell in shells)
+            {
+                server.ConsoleHost.AvailableCommands["currency:transfer"]
+                    .Execute(shell, $"{target.Name} {amount}", new[] { target.Name, amount.ToString() });
+            }
+        });
+
+        for (var i = 0; i < 50 && (coins.GetMonoCoinsBalance(target.UserId) ?? 0) < max; i++)
+        {
+            await pair.RunTicksSync(1);
+        }
+
+        await pair.RunTicksSync(5);
+        Assert.Multiple(() =>
+        {
+            Assert.That(coins.GetMonoCoinsBalance(target.UserId), Is.EqualTo(max), "Savings went past their max.");
+            Assert.That(bench.Savings() + coins.GetMonoCoinsBalance(other.UserId), Is.EqualTo(2 * had - amount), "One sender should pay.");
+            Assert.That(shells.Sum(shell => shell.Errors.Count), Is.EqualTo(1), "The other should be refused.");
+            Assert.That(coins.SavingsSetAside(target.UserId), Is.Zero, "The kept room should be given back.");
         });
 
         await pair.CleanReturnAsync();

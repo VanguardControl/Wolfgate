@@ -1104,6 +1104,9 @@ public sealed partial class WGDrydockSystem : EntitySystem
             if (upgrade == null && Affordable(items, Availability(cranes)) is { Count: > 0 } doable)
                 items = doable;
 
+            if (BilledAbove(upgrade, items))
+                return Deny(console, comp, actor, Loc.GetString("wg-drydock-fit-all-bill-changed"));
+
             if (!TryPayMaterials(console, comp, actor, items))
                 return false;
 
@@ -1122,7 +1125,7 @@ public sealed partial class WGDrydockSystem : EntitySystem
 
         // A commanded ship's price rules set what this customer pays; a free job charges nothing.
         var basePrice = WorkPrice(console, ship, comp, upgrade, items);
-        var price = _shipServices.Quote(console, actor, WGShipServiceKind.Drydock, basePrice, out var rule);
+        var price = CustomerPrice(console, actor, upgrade, items, basePrice, out var rule);
         if (PricedAbove(upgrade, price))
             return Deny(console, comp, actor, Loc.GetString("wg-drydock-fit-all-price-changed", ("price", price.ToString("N0"))));
 

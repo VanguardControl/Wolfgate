@@ -349,7 +349,7 @@ public sealed partial class WGDrydockSystem
             return;
         }
 
-        var price = _shipServices.Quote(slot.Console, actor, WGShipServiceKind.Drydock, WorkPrice(slot.Console, ship, slot.Comp, upgrade, items));
+        var price = CustomerPrice(slot.Console, actor, upgrade, items, WorkPrice(slot.Console, ship, slot.Comp, upgrade, items), out _);
         if (!TryComp<BankAccountComponent>(actor, out var bank))
         {
             Tell(actor, helm, Loc.GetString("drydock-console-no-bank-account"));
@@ -399,7 +399,7 @@ public sealed partial class WGDrydockSystem
             current = null;
         }
 
-        if (waits && current != null)
+        if (waits && current != null && berths.Any(berth => berth.Console == held))
         {
             CopyOrder(order, current);
             Tell(actor, helm, Loc.GetString("wg-drydock-booking-blocked"));
@@ -408,7 +408,9 @@ public sealed partial class WGDrydockSystem
 
         if (waits)
         {
-            JoinLine(op, ship, helm, actor, upgrade, tier);
+            // A berth held at another yard is given up only for a place in line here.
+            if (JoinLine(op, ship, helm, actor, upgrade, tier) && current != null)
+                RemoveBooking(held, current);
             return;
         }
 
@@ -712,6 +714,26 @@ public sealed partial class WGDrydockSystem
 
         var cost = items.Sum(i => i.Cost);
         return YardPrice(console, upgrade == null ? RepairFee(ship, comp) + cost : cost);
+    }
+
+    /// <summary>
+    /// What a customer pays for work at a price, and the rule that set it. Each line of a fit-everything order is priced
+    /// and rounded as its own job would be.
+    /// </summary>
+    private int CustomerPrice(EntityUid console, EntityUid actor, string? upgrade, List<WGDrydockWorkItem> items, int basePrice, out string? rule)
+    {
+        if (!WGRefitBundle.IsBundle(upgrade))
+            return _shipServices.Quote(console, actor, WGShipServiceKind.Drydock, basePrice, out rule);
+
+        rule = null;
+        var price = 0;
+        foreach (var line in LinePrices(console, items).Values)
+        {
+            price += _shipServices.Quote(console, actor, WGShipServiceKind.Drydock, line, out var applied);
+            rule ??= applied;
+        }
+
+        return price;
     }
 
     /// <summary>A cost at what the console's yard charges for its services now.</summary>

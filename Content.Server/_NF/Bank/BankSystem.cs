@@ -172,7 +172,7 @@ public sealed partial class BankSystem : SharedBankSystem
         if (tax)
         {
             // WOLFGATE(Savings) START: what full savings can't take stays in the bank, and savings are credited once the bank is
-            var savings = (_coins.GetMonoCoinsBalance(session.UserId) ?? 0) + _coins.SavingsHold(session.UserId);
+            var savings = (_coins.GetMonoCoinsBalance(session.UserId) ?? 0) + _coins.SavingsSetAside(session.UserId);
             WGSplitDeposit(amount, bank.Balance, savings, out var afterTax, out var taxedAway);
             toSector = afterTax;
             toLongTerm = taxedAway;

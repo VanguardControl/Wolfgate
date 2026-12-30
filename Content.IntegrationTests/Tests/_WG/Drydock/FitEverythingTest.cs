@@ -9,7 +9,9 @@ using Content.Server._WG.TradeGoods.Systems;
 using Content.Server.Power.Components;
 using Content.Shared._NF.Bank.Components;
 using Content.Shared._WG.Drydock;
+using Content.Shared._WG.ShipCommand;
 using Content.Shared.Materials;
+using Content.Shared.Stacks;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
@@ -424,9 +426,13 @@ public sealed class FitEverythingTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>A mobile drydock takes the materials for every step, and gives back those of walls it didn't get to.</summary>
-    [Test]
-    public async Task CanBePaidInMaterials()
+    /// <summary>
+    /// A mobile drydock takes the materials for every step, never more than it quoted, and gives back those of walls it
+    /// didn't get to: into the crane, or as sheets beside it when nothing stores them.
+    /// </summary>
+    [TestCase(true, TestName = "CanBePaidInMaterials")]
+    [TestCase(false, TestName = "MaterialsNothingStoresAreLeftByTheCrane")]
+    public async Task PaidInMaterials(bool stored)
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
         var server = pair.Server;
@@ -452,6 +458,7 @@ public sealed class FitEverythingTest
         await MobileDrydockTest.WaitForCranePower(pair, yard.Crane);
 
         // One wall through all three lines.
+        var sheets = new Dictionary<string, int>();
         var bill = new Dictionary<string, int>();
         var before = new Dictionary<string, int>();
         await server.WaitAssertion(() =>
@@ -465,14 +472,28 @@ public sealed class FitEverythingTest
 
             var comp = em.GetComponent<WGDrydockConsoleComponent>(yard.Console);
             var balance = em.GetComponent<BankAccountComponent>(payer).Balance;
-            var order = WGRefitBundle.Key(Plating.Select(line => (line, 1)).ToList());
-            Assert.That(drydock.QuoteFitAll(yard.Console, comp, ship, payer, order, booked: false).Materials, Is.EquivalentTo(bill));
+            var picks = Plating.Select(line => (line, 1)).ToList();
+            var quote = drydock.QuoteFitAll(yard.Console, comp, ship, payer, WGRefitBundle.Key(picks), booked: false);
+            Assert.That(quote.Materials, Is.EquivalentTo(bill));
 
+            var order = WGRefitBundle.Key(picks, 0, WGRefitBundle.Bill(quote.Materials, quote.Parts));
+            var added = DrydockTest.SpawnAnchored(pair, ship, "WallSolid", new Vector2i(3, 1));
+            Order(pair, yard.Console, payer, order);
+            Assert.That(em.HasComponent<WGDrydockJobComponent>(yard.Console), Is.False, "An order that now takes more than its bill should be refused.");
+            foreach (var material in bill.Keys)
+                Assert.That(materials.GetMaterialAmount(yard.Crane, material, localOnly: true), Is.EqualTo(before[material]), material);
+
+            em.DeleteEntity(added);
             Order(pair, yard.Console, payer, order);
             Assert.That(em.TryGetComponent(yard.Console, out WGDrydockJobComponent? job) && job.PaidInMaterials, Is.True, "The job should start.");
             Assert.That(em.GetComponent<BankAccountComponent>(payer).Balance, Is.EqualTo(balance), "Materials should pay for it.");
             foreach (var (material, amount) in bill)
                 Assert.That(materials.GetMaterialAmount(yard.Crane, material, localOnly: true), Is.EqualTo(before[material] - amount), material);
+
+            foreach (var material in bill.Keys)
+                sheets[material] = InSheets(pair, material);
+            if (!stored)
+                em.RemoveComponent<MaterialStorageComponent>(yard.Crane);
 
             server.System<SharedTransformSystem>().SetWorldPosition(ship, new Vector2(2000f, 2000f));
         });
@@ -481,8 +502,75 @@ public sealed class FitEverythingTest
         await server.WaitAssertion(() =>
         {
             foreach (var (material, amount) in before)
-                Assert.That(materials.GetMaterialAmount(yard.Crane, material, localOnly: true), Is.EqualTo(amount), material);
+            {
+                if (stored)
+                    Assert.That(materials.GetMaterialAmount(yard.Crane, material, localOnly: true), Is.EqualTo(amount), material);
+                
+                // What is short of a whole sheet can't be left out.
+                var whole = bill[material] - bill[material] % materials.GetSheetVolume(protos.Index<MaterialPrototype>(material));
+                Assert.That(InSheets(pair, material) - sheets[material], Is.EqualTo(stored ? 0 : whole), $"{material} in sheets");
+            }
         });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>How much of a material lies about in sheets.</summary>
+    private static int InSheets(TestPair pair, string material)
+    {
+        var em = pair.Server.EntMan;
+        var total = 0;
+        var query = em.EntityQueryEnumerator<StackComponent, PhysicalCompositionComponent>();
+        while (query.MoveNext(out _, out var stack, out var composition))
+        {
+            total += stack.Count * composition.MaterialComposition.GetValueOrDefault(material);
+        }
+
+        return total;
+    }
+
+    /// <summary>A customer with a price of their own pays for each line what it would cost them alone, to the thaler.</summary>
+    [Test]
+    public async Task ACustomersPriceIsRoundedByTheLine()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var drydock = server.System<WGDrydockSystem>();
+
+        await server.WaitAssertion(() =>
+        {
+            var (station, console, _) = DrydockTest.LoadDrydock(pair, map.MapId);
+            foreach (var crane in Cranes(pair, console))
+                em.RemoveComponent<PowerConsumerComponent>(crane);
+
+            var ship = DrydockTest.CreateShip(pair, map.MapId);
+            DrydockTest.SetFloor(pair, ship, 5);
+            DrydockTest.SpawnAnchored(pair, ship, "WallSolid", new Vector2i(1, 1));
+            var payer = DrydockTest.CreatePayer(pair, map.MapId);
+            var comp = em.GetComponent<WGDrydockConsoleComponent>(console);
+            var picks = Plating.Select(line => (line, 1)).ToList();
+            var usual = drydock.QuoteFitAll(console, comp, ship, payer, WGRefitBundle.Key(picks), booked: false).Lines.Values.ToList();
+
+            // A rate at which rounding the lines and rounding their total come out differently.
+            int Rated(int price, float rate) => (int) MathF.Round(price * rate);
+            var multiplier = Enumerable.Range(501, 498).Select(i => i / 1000f)
+                .First(rate => usual.Sum(price => Rated(price, rate)) != Rated(usual.Sum(), rate));
+            var expected = usual.Sum(price => Rated(price, multiplier));
+
+            // The test's player is an admin, whom a commanded ship serves free by default.
+            var command = em.EnsureComponent<WGShipCommandComponent>(station);
+            command.AdminsServedFree = false;
+            command.PriceRules.Add(new WGShipPriceRule { Name = "test", Multiplier = multiplier });
+            var quote = drydock.QuoteFitAll(console, comp, ship, payer, WGRefitBundle.Key(picks), booked: false);
+            Assert.That(quote.Price, Is.EqualTo(expected), "The quote should add up the lines as they are sold one by one.");
+
+            var balance = em.GetComponent<BankAccountComponent>(payer).Balance;
+            Order(pair, console, payer, WGRefitBundle.Key(picks, quote.Price));
+            Assert.That(em.HasComponent<WGDrydockJobComponent>(console), Is.True, "The job should start at the quoted price.");
+            Assert.That(balance - em.GetComponent<BankAccountComponent>(payer).Balance, Is.EqualTo(expected), "The charge should match the quote.");
+        });
+
         await pair.CleanReturnAsync();
     }
 
@@ -572,7 +660,10 @@ public sealed class FitEverythingTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>However often a customer asks for a price, it is worked out now and then, and always for their last request.</summary>
+    /// <summary>
+    /// However often a customer asks for a price, it is worked out now and then, and always for their last request. A request
+    /// for another berth waits its turn instead of taking the first one's place.
+    /// </summary>
     [Test]
     public async Task QuotesAreThrottled()
     {
@@ -588,17 +679,28 @@ public sealed class FitEverythingTest
             for (var i = 0; i < 20; i++)
             {
                 var request = i;
-                drydock.RequestFitAllQuote(customer, () => answers.Add(request));
+                drydock.RequestFitAllQuote(customer, customer, customer, () => answers.Add(request));
             }
         });
         await server.WaitRunTicks(3);
         Assert.That(answers, Is.EqualTo(new[] { 19 }));
 
-        await server.WaitPost(() => drydock.RequestFitAllQuote(customer, () => answers.Add(20)));
+        await server.WaitPost(() => drydock.RequestFitAllQuote(customer, customer, customer, () => answers.Add(20)));
         await server.WaitRunTicks(3);
         Assert.That(answers, Has.Count.EqualTo(1), "The next answer should wait.");
         await server.WaitRunTicks(60);
         Assert.That(answers, Is.EqualTo(new[] { 19, 20 }), "The last request should be answered in the end.");
+
+        await server.WaitPost(() =>
+        {
+            var berth = server.EntMan.Spawn();
+            drydock.RequestFitAllQuote(customer, customer, customer, () => answers.Add(21));
+            drydock.RequestFitAllQuote(customer, customer, berth, () => answers.Add(22));
+        });
+        await server.WaitRunTicks(3);
+        Assert.That(answers, Has.Count.EqualTo(3), "Two berths should be answered one at a time.");
+        await server.WaitRunTicks(60);
+        Assert.That(answers, Is.EqualTo(new[] { 19, 20, 21, 22 }), "Each berth's request should be answered.");
 
         await pair.CleanReturnAsync();
     }

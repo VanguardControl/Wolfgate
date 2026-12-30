@@ -1,5 +1,5 @@
 # ATM savings row
-wg-savings-atm-amount = Savings Amount
+wg-savings-atm-amount = Savings amount
 wg-savings-atm-to-savings = To Savings
 wg-savings-atm-from-savings = From Savings
 wg-savings-atm-interest = [color=gray]Shared by all your characters. Holds up to {$limit}. Each round you play and survive earns {$steps}, at most {$max}. Full savings earn nothing.[/color]

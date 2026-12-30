@@ -11,17 +11,20 @@ namespace Content.Server._WG.Drydock;
 /// </summary>
 public sealed partial class WGDrydockSystem
 {
-    /// <summary>Puts a ship in line for a berth, or changes its order and keeps its place and its time.</summary>
-    private void JoinLine(EntityUid op, EntityUid ship, EntityUid? helm, EntityUid actor, string? upgrade, int tier)
+    /// <summary>
+    /// Puts a ship in line for a berth, or changes its order and keeps its place and its time. False if it can't get in line,
+    /// or somebody who couldn't would take over its place.
+    /// </summary>
+    private bool JoinLine(EntityUid op, EntityUid ship, EntityUid? helm, EntityUid actor, string? upgrade, int tier)
     {
         var now = _timing.CurTime;
         var user = PlayerOf(actor);
         var line = EnsureComp<WGDrydockLineComponent>(op);
         var place = line.Waiting.FindIndex(other => other.Ship == ship);
-        if (place < 0 && LineRefusal(op, line, ship, user, now) is { } refusal)
+        if ((place < 0 || line.Waiting[place].PayerUser != user) && LineRefusal(op, line, ship, user, now) is { } refusal)
         {
             Tell(actor, helm, refusal);
-            return;
+            return false;
         }
 
         var waiter = new WGDrydockWaiter
@@ -47,6 +50,7 @@ public sealed partial class WGDrydockSystem
         }
 
         Tell(actor, helm, Loc.GetString("wg-drydock-line-joined", ("place", place + 1)));
+        return true;
     }
 
     /// <summary>Why a ship can't get in line: its player waits with another one, let a booking lapse lately, or it is too far off.</summary>

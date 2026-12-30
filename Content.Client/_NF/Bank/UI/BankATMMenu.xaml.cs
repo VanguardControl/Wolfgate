@@ -1,5 +1,6 @@
 using System.Numerics; // WOLFGATE(Savings)
 using Content.Client._NF.Bank;
+using Content.Client._WG.CombatConsole; // WOLFGATE(Savings)
 using Content.Client.Message; // WOLFGATE(Savings)
 using Content.Client.UserInterface.Controls;
 using Content.Shared._Mono.CCVar;
@@ -63,7 +64,7 @@ public sealed partial class BankATMMenu : FancyWindow
             SetSize = MinSize += refusal != null ? RefusalSize : -RefusalSize;
 
         SavingsRefusal.Visible = refusal != null;
-        SavingsRefusal.SetMessage(refusal ?? string.Empty, Color.FromHex("#ff7a6b"));
+        SavingsRefusal.SetMessage(refusal ?? string.Empty, WGInstrumentTheme.Skin.Danger);
     }
 
     private void InitializeSavings()

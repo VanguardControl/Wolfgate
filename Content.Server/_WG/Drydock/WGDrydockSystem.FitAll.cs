@@ -3,6 +3,7 @@ using Content.Server.Power.Components;
 using Content.Shared._WG.Drydock;
 using Content.Shared._WG.ShipCommand;
 using Robust.Shared.Map.Components;
+using Robust.Shared.Utility;
 
 namespace Content.Server._WG.Drydock;
 
@@ -30,8 +31,15 @@ public sealed partial class WGDrydockSystem
     /// <summary>Time between two quotes for one customer.</summary>
     private static readonly TimeSpan QuoteInterval = TimeSpan.FromSeconds(0.5);
 
-    /// <summary>Each customer's latest unanswered request for a quote, and when the next answer is due.</summary>
-    private readonly Dictionary<EntityUid, (TimeSpan Due, Action? Answer)> _quoteRequests = new();
+    /// <summary>Each customer's unanswered requests for a quote.</summary>
+    private readonly Dictionary<EntityUid, QuoteQueue> _quoteRequests = new();
+
+    /// <summary>One customer's requests, the latest for each berth in each window, oldest first, and when the next answer is due.</summary>
+    private sealed class QuoteQueue
+    {
+        public TimeSpan Due;
+        public readonly List<(EntityUid Window, EntityUid Console, Action Answer)> Waiting = new();
+    }
 
     private readonly List<(int Index, float Distance)> _along = new();
 
@@ -40,13 +48,13 @@ public sealed partial class WGDrydockSystem
         SubscribeLocalEvent<WGDrydockConsoleComponent, WGDrydockFitAllQuoteRequestMessage>(OnFitAllQuote);
         SubscribeLocalEvent<WGDrydockOperatorComponent, WGDrydockFitAllQuoteRequestMessage>(OnOperatorFitAllQuote);
         SubscribeLocalEvent<WGDrydockTerminalComponent, WGDrydockFitAllQuoteRequestMessage>((uid, _, args) =>
-            Forward(uid, args, (console, comp) => RequestFitAllQuote(args.Actor, () => QuoteAtBerth(uid, console, comp, args))));
+            Forward(uid, args, (console, comp) => RequestFitAllQuote(args.Actor, uid, console, () => QuoteAtBerth(uid, console, comp, args))));
     }
 
     private void OnFitAllQuote(EntityUid uid, WGDrydockConsoleComponent comp, WGDrydockFitAllQuoteRequestMessage args)
     {
         if (!WalkInLocked(uid, comp, args.Actor))
-            RequestFitAllQuote(args.Actor, () => QuoteAtBerth(uid, uid, comp, args));
+            RequestFitAllQuote(args.Actor, uid, uid, () => QuoteAtBerth(uid, uid, comp, args));
     }
 
     private void QuoteAtBerth(EntityUid window, EntityUid console, WGDrydockConsoleComponent comp, WGDrydockFitAllQuoteRequestMessage args)
@@ -56,12 +64,17 @@ public sealed partial class WGDrydockSystem
     }
 
     /// <summary>
-    /// Answers a customer's request for a quote at once, or after a moment if they had one just now. Only their latest
-    /// request is answered, since a quote surveys the whole ship.
+    /// Answers a customer's request for a quote at once, or after a moment if they had one just now. Only the latest
+    /// request for a berth in a window is answered, and one at a time, since a quote surveys the whole ship.
     /// </summary>
-    internal void RequestFitAllQuote(EntityUid actor, Action answer)
+    internal void RequestFitAllQuote(EntityUid actor, EntityUid window, EntityUid console, Action answer)
     {
-        _quoteRequests[actor] = (_quoteRequests.GetValueOrDefault(actor).Due, answer);
+        var waiting = _quoteRequests.GetOrNew(actor).Waiting;
+        var place = waiting.FindIndex(other => other.Window == window && other.Console == console);
+        if (place >= 0)
+            waiting[place] = (window, console, answer);
+        else
+            waiting.Add((window, console, answer));
     }
 
     private void UpdateFitAllQuotes(TimeSpan curTime)
@@ -69,25 +82,27 @@ public sealed partial class WGDrydockSystem
         if (_quoteRequests.Count == 0)
             return;
 
-        foreach (var (actor, (due, answer)) in _quoteRequests.ToArray())
+        foreach (var (actor, queue) in _quoteRequests.ToArray())
         {
-            if (curTime < due)
+            if (curTime < queue.Due)
                 continue;
 
-            if (answer == null || TerminatingOrDeleted(actor))
+            if (queue.Waiting.Count == 0 || TerminatingOrDeleted(actor))
             {
                 _quoteRequests.Remove(actor);
                 continue;
             }
 
-            _quoteRequests[actor] = (curTime + QuoteInterval, null);
+            var answer = queue.Waiting[0].Answer;
+            queue.Waiting.RemoveAt(0);
+            queue.Due = curTime + QuoteInterval;
             answer();
         }
     }
 
     private void OnOperatorFitAllQuote(EntityUid uid, WGDrydockOperatorComponent comp, WGDrydockFitAllQuoteRequestMessage args)
     {
-        RequestFitAllQuote(args.Actor, () =>
+        RequestFitAllQuote(args.Actor, uid, uid, () =>
         {
             if (TerminatingOrDeleted(uid))
                 return;
@@ -144,7 +159,7 @@ public sealed partial class WGDrydockSystem
             return quote;
         }
 
-        quote.Price = _shipServices.Quote(console, actor, WGShipServiceKind.Drydock, WorkPrice(console, target, comp, order, items));
+        quote.Price = CustomerPrice(console, actor, order, items, WorkPrice(console, target, comp, order, items), out _);
         return quote;
     }
 
@@ -260,6 +275,13 @@ public sealed partial class WGDrydockSystem
     private static bool PricedAbove(string? upgrade, int price)
     {
         return WGRefitBundle.TryParse(upgrade, out var quoted, out _) && price > quoted;
+    }
+
+    /// <summary>Whether a fit-everything order would now take more of any material or part than the bill it was confirmed at.</summary>
+    private static bool BilledAbove(string? upgrade, List<WGDrydockWorkItem> items)
+    {
+        return WGRefitBundle.IsBundle(upgrade)
+               && WGRefitBundle.Exceeds(WGRefitBundle.Bill(SumBills(items), SumParts(items)), WGRefitBundle.ReadBill(upgrade));
     }
 
     /// <summary>The refit line an order is for: the line of a side order, else the refit itself.</summary>

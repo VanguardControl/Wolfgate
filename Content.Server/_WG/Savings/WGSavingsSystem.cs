@@ -144,7 +144,7 @@ public sealed partial class WGSavingsSystem : EntitySystem
             }
 
             var limits = _prototype.Index(WGSavingsInterestPrototype.Default);
-            var room = limits.Room(savings + _coins.SavingsHold(user)); // zero for a balance already above the limit
+            var room = limits.Room(savings + _coins.SavingsSetAside(user)); // zero for a balance already above the limit
             if (toSavings && amount > room)
             {
                 Deny(atm, player, uiKey, Loc.GetString(room > 0 ? "wg-savings-error-full" : "wg-savings-error-no-room",
@@ -309,7 +309,7 @@ public sealed partial class WGSavingsSystem : EntitySystem
         try
         {
             var available = await _coins.GetMonoCoinsBalanceAsync(user);
-            var earned = interest.InterestOn(available + _coins.SavingsHold(user));
+            var earned = interest.InterestOn(available + _coins.SavingsSetAside(user));
             if (earned <= 0)
                 return;
 
