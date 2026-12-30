@@ -5,7 +5,7 @@ description: Licensing, credit and dependency rules for porting. Use before brin
 
 # Porting
 
-**Don't port anything from Starlight,** code or assets. What is already here stays, and its marker rules still apply (skill `wg-modules`).
+**Don't port anything from Starlight,** code or assets, directly or through another fork. What is already here stays, and its marker rules still apply (skill `wg-modules`).
 
 ## Before you copy anything
 

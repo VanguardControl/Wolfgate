@@ -24,7 +24,7 @@ They are in `.agents/skills/<name>/SKILL.md`. If your tool doesn't load skills b
 - Check whether the feature already exists: `python Tools/_WG/Ci/modules.py --find <words>`. Then grep verbs, commands,
   components and loc strings in Space Station 14's own code and every fork layer (`_NF`, `_Mono`, `_DV`, `_CE`,
   `_Goobstation`, ...). Report what exists and how it differs before building anything new.
-- Don't port anything from Starlight, code or assets.
+- Don't port anything from Starlight, code or assets, directly or through another fork.
 
 ## Where files go
 
