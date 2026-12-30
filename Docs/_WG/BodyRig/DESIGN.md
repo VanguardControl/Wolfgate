@@ -331,6 +331,10 @@ Where the code differs from the plan below, and why:
 - **What can't be drawn stops there.** Bodies are made by players, so what goes wrong as one is put on, placed or drawn out is
   logged once for it (`BodyRigSystem.Make.cs`), kept as nothing to show, and thrown at nobody: not at the game states that
   dress it, nor at the loop that shows the others.
+- **Nothing of a body is drawn outside its canvas** (`BodyRigSystem.Edge.cs`). Its pictures can't be, but a looping part's layer that a
+  frame only carries along could, and the wounds, markings and visor on it. Where a frame puts anything of it over the edge, that step
+  is shown as drawn anew in the frame, which is cut there: one picture for each step and frame, two each time the screen is drawn, at
+  most 128 for a body. Until it is there the part shows at rest, from the frame's own picture. Worn and held items keep rules of their own.
 - **Wounds stay on their part.** They are cut to what shows of a part, so where a frame or a loop's step draws the part anew
   they are cut again to that (`BodyRigBaker.Owners`), the first time a hurt part is seen in it, a few each time the screen is drawn. Without a place on it they
   don't show. Burns are the same layers; dressings and rot aren't drawn on custom bodies, and blood stains are a shader over the

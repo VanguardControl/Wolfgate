@@ -442,6 +442,21 @@ public sealed partial class BodyRigSystem : EntitySystem
         var canvas = variant.Canvas;
         variant.Owners = BodyRigBaker.Owners(variant.Rig, variant.Showing);
         variant.WoundParts.AddRange(variant.Baked.Masks.Keys);
+        variant.PartReach = new UIBox2i?[variant.Rig.Parts.Count][];
+        for (var part = 0; part < variant.PartReach.Length; part++)
+        {
+            variant.PartReach[part] = new UIBox2i?[BodyRigRules.Facings];
+        }
+
+        for (var i = 0; i < variant.Owners.Length; i++)
+        {
+            if (variant.Owners[i] is not (> 0 and var owner))
+                continue;
+
+            var (x, y) = (i % (canvas * 2), i / (canvas * 2));
+            ref var reach = ref variant.PartReach[owner - 1][y / canvas * 2 + x / canvas];
+            reach = BodyRigLoops.Union(reach, UIBox2i.FromDimensions(x % canvas, y % canvas, 1, 1));
+        }
 
         var top = canvas;
         foreach (var sheet in new[] { variant.Baked.Behind, variant.Baked.Body, variant.Baked.Front })
@@ -751,7 +766,12 @@ public sealed partial class BodyRigSystem : EntitySystem
         DropOrgans(variant);
         Drop(variant.FrameWounds);
         Drop(variant.Wounds);
+        foreach (var cut in variant.Cuts.Values)
+        {
+            Forget(cut?.Body);
+        }
 
+        variant.Cuts.Clear();
         foreach (var posed in variant.Poses)
         {
             DropPose(posed);
@@ -817,6 +837,12 @@ public sealed class BodyRigVariant
 
     /// <summary>Per pixel of a sheet, the part that shows there plus one; 0 for none.</summary>
     public byte[] Owners = Array.Empty<byte>();
+
+    /// <summary>What shows of each part as the body stands, by facing.</summary>
+    public UIBox2i?[][] PartReach = Array.Empty<UIBox2i?[]>();
+
+    /// <summary>The steps of looping parts that stick out of the canvas in a frame, cut there, by the place of the part among those that loop. Null for one that couldn't be made.</summary>
+    public readonly Dictionary<(BodyRigPosed Posed, int Looped, int Step), BodyRigPosed?> Cuts = new();
 
     /// <summary>The same in the frames that draw a part anew on which wounds or the like were shown.</summary>
     public readonly Dictionary<BodyRigFrame, byte[]> FrameOwners = new();

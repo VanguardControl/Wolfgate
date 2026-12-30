@@ -420,6 +420,95 @@ public sealed class BodyRigLoopsTest : InteractionTest
         Assert.That(carried && replaced, Is.True);
     }
 
+    /// <summary>
+    /// A looping part that a frame carries over the edge of the canvas isn't drawn there: it is cut while some of it sticks out, gone
+    /// while all of it is off, and loops as before once it is back. So in a pose as in a walk, and for the wounds and markings on it.
+    /// </summary>
+    [Test]
+    [TestCase(BodyRigTrigger.Pose)]
+    [TestCase(BodyRigTrigger.Walk)]
+    public async Task LoopsStayOnTheCanvas(BodyRigTrigger trigger)
+    {
+        // The tail is 2 pixels from the edge, and 6 wide.
+        var (off, partly, inside) = (Moved(_tail, -_rig.Canvas, 0, 400), Moved(_tail, -4, 0, 400), Moved(_tail, 1, 0, 400));
+        await Wear(new[] { Marking },
+            new BodyRigAnimation { Trigger = trigger, Name = trigger == BodyRigTrigger.Pose ? "Edge" : "", Play = BodyRigPlay.Loop, Frames = { off, partly, inside } },
+            Loop("Sway", BodyRigWhen.Always, Moved(_tail, 1, 0), Moved(_tail, -1, 0)));
+        await Server.WaitPost(() =>
+        {
+            var wounds = SEntMan.EnsureComponent<BodyRigWoundsComponent>(SPlayer);
+            wounds.Tiers = Enumerable.Repeat(3, _rig.Parts.Count * 2).Select(tier => (byte) tier).ToList();
+            SEntMan.Dirty(SPlayer, wounds);
+            SEntMan.GetComponent<BodyRigLimbsComponent>(SPlayer).NextWoundUpdate = TimeSpan.MaxValue;
+        });
+        await RunTicks(5);
+        var piece = CustomMarkingSystem.OnLoop(CustomMarkingSystem.LayerKey(0), 0);
+        var wound = $"wg-body-rig-wound-{_tail}-0";
+        var rests = new Dictionary<string, Vector2>();
+        await Client.WaitPost(() =>
+        {
+            // Without what the loop moves them by.
+            rests[Slice] = Layer(ClientBodyRigSystem.BodyKey).Offset;
+            rests[wound] = Layer(ClientBodyRigSystem.BodyKey).Offset;
+            rests[piece] = Layer(CustomMarkingSystem.LayerKey(0)).Offset;
+            _bodies.ShowFrames(CPlayer, trigger);
+        });
+        var seen = new Dictionary<int, HashSet<int>>();
+        var cuts = new HashSet<object>();
+        for (var i = 0; i < 150; i++)
+        {
+            await RunTicks(1);
+            await Client.WaitAssertion(() =>
+            {
+                if (_bodies.PoseOf(CPlayer) is not { } posed)
+                    return;
+
+                Assert.That(_bodies.TryGetWorn(CPlayer, out var variant), Is.True, "It is drawn.");
+                var layer = Layer(Slice);
+                var step = _bodies.StepOf(CPlayer, 0);
+                if (!seen.TryGetValue(posed.Index, out var steps))
+                    seen[posed.Index] = steps = new HashSet<int>();
+
+                steps.Add(step);
+                if (posed.Index == 2)
+                {
+                    Assert.That(layer.ActualRsi, Is.SameAs(variant!.Body), "It loops there.");
+                    Assert.That((layer.Offset - rests[Slice] - new Vector2(1, 0) / 32).Length(), Is.LessThan(0.001f), "It is carried along.");
+                    return;
+                }
+
+                Assert.That(layer.ActualRsi, Is.Not.SameAs(variant!.Body), "It isn't the whole of it.");
+                foreach (var (key, rest) in rests)
+                {
+                    Assert.That((Layer(key).Offset - rest).Length(), Is.LessThan(0.001f), $"{key} is where nothing can stick out.");
+                }
+
+                if (layer.ActualRsi != posed.Body)
+                    cuts.Add(layer.ActualRsi!);
+
+                if (posed.Index == 0)
+                    Assert.That(Layer(piece).Visible, Is.False, "Nothing of a marking is left.");
+            });
+        }
+
+        Assert.That(seen.Keys, Is.EquivalentTo(new[] { 0, 1, 2 }), "All frames were shown.");
+        Assert.That(seen[1], Is.SupersetOf(new[] { 1, 2 }), "It loops while it sticks out.");
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(_bodies.TryGetWorn(CPlayer, out var variant), Is.True, "It is drawn.");
+            Assert.That(variant!.Cuts, Has.Count.InRange(2, 4), "Each step has one picture for each frame.");
+            Assert.That(cuts, Is.SubsetOf(variant.Cuts.Values.Select(cut => cut?.Body)), "They are what is shown.");
+            foreach (var (key, cut) in variant.Cuts)
+            {
+                var shows = BodyRigLoops.Bounds(cut!.Frame.Get(_tail)!.Pixels!, _rig.Canvas, 0);
+                var by = key.Step == 1 ? 1 : -1;
+                UIBox2i? left = key.Posed.Index == 0 ? null : new UIBox2i(0, 20, 4 + by, 24);
+                Assert.That(shows, Is.EqualTo(left), "It is cut at the edge.");
+            }
+        });
+        await Client.WaitPost(() => _bodies.Stand(CPlayer));
+    }
+
     /// <summary>What lies on a looping part moves with it: things at its anchor and the part of a marking on it.</summary>
     [Test]
     public async Task ThingsOnLoopsMoveAlong()

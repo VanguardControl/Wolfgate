@@ -8,7 +8,8 @@ namespace Content.Client._WG.BodyRig;
 
 // Parts that loop by themselves. The composites stop at the first of them, and what draws from there on are layers of
 // their own, which take the loops' steps from the standing body's RSI whatever frame the rest is in. A frame that changes
-// the part itself shows it as drawn there, and its loops wait until that is over.
+// the part itself shows it as drawn there, and its loops wait until that is over. BodyRigSystem.Edge.cs has those that a frame
+// carries over the edge of the canvas.
 public sealed partial class BodyRigSystem
 {
     /// <summary>The time of a loop that doesn't play.</summary>
@@ -65,6 +66,9 @@ public sealed partial class BodyRigSystem
         if (posed.Changes[looped])
             return new BodyRigStep(posed, 0, Vector2.Zero);
 
+        if (SticksOut(worn, looped))
+            return new BodyRigStep(worn.Variant.Cuts.GetValueOrDefault((posed, looped, worn.Steps[looped])) ?? posed, 0, Vector2.Zero);
+
         var root = worn.Variant.Baked.Looped[looped].Root;
         return new BodyRigStep(null, worn.Steps[looped], ToOffset(posed.Moves[root][worn.Facing]));
     }
@@ -94,6 +98,7 @@ public sealed partial class BodyRigSystem
     private void ShowSlices(Entity<SpriteComponent?> sprite, Worn worn)
     {
         var variant = worn.Variant;
+        CutSteps(sprite.Owner, worn);
         foreach (var (slice, key) in worn.Slices)
         {
             var owner = slice.Owner[worn.Facing];
@@ -221,7 +226,7 @@ public sealed partial class BodyRigSystem
 }
 
 /// <summary>How a looping part is drawn now.</summary>
-/// <param name="Posed">The frame of an animation that changes it, if one is shown: it is as it is there.</param>
+/// <param name="Posed">The frame of an animation that changes it, or would carry some of it off the canvas, if one is shown: it is as it is there.</param>
 /// <param name="Step">Otherwise the step of its loops, 0 at rest.</param>
 /// <param name="Move">And how far the frame shown carries it.</param>
 public readonly record struct BodyRigStep(BodyRigPosed? Posed, int Step, Vector2 Move);

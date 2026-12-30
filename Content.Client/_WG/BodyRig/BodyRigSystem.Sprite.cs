@@ -736,18 +736,31 @@ public sealed partial class BodyRigSystem
             return (frame, Vector2.Zero);
 
         BodyRigFrame? drawn = null;
+        var last = worn.Posed?.Frame;
         var move = worn.Posed?.Moves[part][worn.Facing] ?? Vector2i.Zero;
         var looped = worn.Variant.Baked.Looped;
         for (var i = 0; i < looped.Count; i++)
         {
-            if (!looped[i].Parts[part] || worn.Steps[i] == 0)
+            if (!looped[i].Parts[part])
                 continue;
 
-            if (looped[i].Frames[worn.Steps[i] - 1].Get(part)?.Pixels != null)
-                drawn = looped[i].Frames[worn.Steps[i] - 1];
+            // What a frame carries over the edge of the canvas is cut there.
+            if (SticksOut(worn, i))
+                return (StepOf(worn, i).Posed!.Frame, Vector2.Zero);
+
+            if (worn.Steps[i] == 0)
+                continue;
+
+            var step = looped[i].Frames[worn.Steps[i] - 1];
+            last ??= step;
+            if (step.Get(part)?.Pixels != null)
+                drawn = step;
             else
                 move += looped[i].Moves[worn.Steps[i] - 1][part][worn.Facing];
         }
+
+        if (drawn == null && move != Vector2i.Zero && !BodyRigLoops.Fits(worn.Variant.PartReach[part][worn.Facing], move, worn.Variant.Canvas))
+            return (last, Vector2.Zero);
 
         return (drawn, ToOffset(move));
     }
@@ -772,7 +785,7 @@ public sealed partial class BodyRigSystem
         var variant = worn.Variant;
         var canvas = variant.Canvas;
         var (drawn, move) = DrawnIn(worn, part);
-        var art = drawn?.Get(part)?.Pixels ?? variant.Rig.Parts[part].Pixels;
+        var art = drawn == null ? variant.Rig.Parts[part].Pixels : drawn.Get(part)?.Pixels ?? BodyRigPose.Apply(variant.Rig, drawn).Parts[part].Pixels;
         var owners = OwnersIn(variant, drawn);
         var sum = Vector2.Zero;
         for (var pass = 0; pass < 2 && pixels == 0; pass++)

@@ -20,6 +20,9 @@ public sealed class BodyRigBaked
     /// <summary>The standing body with only what of its looping parts shows in every step, which its frames start from too.</summary>
     public BodyRigData Steady = default!;
 
+    /// <summary>What shows of each of them, by step and facing.</summary>
+    public List<UIBox2i?[][]> Reach = new();
+
     /// <summary>What is drawn over each depth's composite, which only goes as far as the first looping part.</summary>
     public readonly List<BodyRigSlice> Slices = new();
 
@@ -170,6 +173,9 @@ public static class BodyRigBaker
     private static void Draw(BodyRigData rig, bool[] showing, bool steps, BodyRigBaked baked)
     {
         var moved = new Dictionary<BodyRigFrame, BodyRigData>();
+        if (steps)
+            baked.Reach = baked.Looped.ConvertAll(looped => Enumerable.Range(0, looped.Steps).Select(_ => new UIBox2i?[BodyRigRules.Facings]).ToArray());
+
         foreach (var slice in BodyRigLoops.Slices(rig, baked.Looped, showing))
         {
             var first = new byte[BodyRigRules.SheetBytes(rig.Canvas)];
@@ -191,6 +197,12 @@ public static class BodyRigBaker
                         moved[frame] = posed = BodyRigPose.Apply(rig, frame);
 
                     Composite(posed, slice.Parts[f], f, slice.Sheets[step]);
+                }
+
+                var reach = baked.Reach[slice.Owner[f]];
+                for (var step = 0; step < looped.Steps; step++)
+                {
+                    reach[step][f] = BodyRigLoops.Union(reach[step][f], BodyRigLoops.Bounds(slice.Sheets[step], rig.Canvas, f));
                 }
             }
 

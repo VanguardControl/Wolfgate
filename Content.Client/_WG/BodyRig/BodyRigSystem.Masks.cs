@@ -76,6 +76,8 @@ public sealed partial class BodyRigSystem
     {
         _made = 0;
         _madeWounds = 0;
+        _madeCuts = 0;
+        Serve(_uncut, () => _madeCuts < MaxMadeCuts, ShowCuts);
         // One is kept for bodies that wait for no weapon, or one with several under loops would hold up everybody's hats.
         _mostWeapons = _unmade.Exists(uid => !_unmadeWeapons.Contains(uid)) ? _mostMade - 1 : _mostMade;
         Serve(_unmadeWeapons, () => _made < _mostWeapons, (sprite, worn) => PlaceItems(sprite, worn, true));

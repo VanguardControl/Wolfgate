@@ -52,6 +52,36 @@ public sealed class BodyRigSlice
 /// <summary>Which parts of a body loop, and how it is drawn so that they can.</summary>
 public static class BodyRigLoops
 {
+    /// <summary>What shows of a sheet in a facing, or null when nothing does.</summary>
+    public static UIBox2i? Bounds(byte[] sheet, int canvas, int facing)
+    {
+        UIBox2i? bounds = null;
+        for (var y = 0; y < canvas; y++)
+        {
+            for (var x = 0; x < canvas; x++)
+            {
+                if (sheet[BodyRigRules.PixelIndex(canvas, facing, x, y) + 3] != 0)
+                    bounds = Union(bounds, UIBox2i.FromDimensions(x, y, 1, 1));
+            }
+        }
+
+        return bounds;
+    }
+
+    public static UIBox2i? Union(UIBox2i? one, UIBox2i? other)
+    {
+        return one is { } a && other is { } b
+            ? new UIBox2i(Math.Min(a.Left, b.Left), Math.Min(a.Top, b.Top), Math.Max(a.Right, b.Right), Math.Max(a.Bottom, b.Bottom))
+            : one ?? other;
+    }
+
+    /// <summary>Whether all that shows is on the canvas once it is moved.</summary>
+    public static bool Fits(UIBox2i? bounds, Vector2i move, int canvas)
+    {
+        return bounds is not { } box
+               || box.Left + move.X >= 0 && box.Top + move.Y >= 0 && box.Right + move.X <= canvas && box.Bottom + move.Y <= canvas;
+    }
+
     /// <summary>Whether a part is another one or hangs from it.</summary>
     public static bool IsUnder(BodyRigData rig, int part, int root)
     {
