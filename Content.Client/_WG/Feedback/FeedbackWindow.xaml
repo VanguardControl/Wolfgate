@@ -1,8 +1,9 @@
 <controls:FeedbackWindow
     xmlns="https://spacestation14.io"
     xmlns:controls="clr-namespace:Content.Client._WG.Feedback"
-    SetSize="560 700"
-    MinSize="460 540"
+    xmlns:wg="clr-namespace:Content.Client._WG.UserInterface.Controls"
+    SetSize="560 740"
+    MinSize="460 600"
     Title="{Loc 'wg-feedback-window-title'}">
     <BoxContainer Orientation="Vertical" Margin="8" SeparationOverride="6">
         <BoxContainer Orientation="Horizontal">
@@ -14,11 +15,20 @@
                     StyleClasses="OpenLeft" HorizontalExpand="True" />
         </BoxContainer>
         <BoxContainer Name="FormBox" Orientation="Vertical" SeparationOverride="6" VerticalExpand="True">
+            <BoxContainer Name="DraftRow" Orientation="Horizontal" SeparationOverride="6" Visible="False">
+                <Label Text="{Loc 'wg-feedback-draft-note'}" HorizontalExpand="True" ClipText="True" />
+                <wg:WGWarnButton Name="DiscardButton" Text="{Loc 'wg-feedback-draft-discard'}"
+                                 Warning="{Loc 'wg-feedback-draft-discard-warning'}" />
+            </BoxContainer>
             <BoxContainer Orientation="Horizontal" SeparationOverride="6">
                 <Label Text="{Loc 'wg-feedback-category'}" />
                 <OptionButton Name="CategoryOption" HorizontalExpand="True" />
                 <Label Name="SeverityLabel" Text="{Loc 'wg-feedback-severity'}" />
                 <OptionButton Name="SeverityOption" />
+            </BoxContainer>
+            <BoxContainer Name="WhenRow" Orientation="Horizontal" SeparationOverride="6">
+                <Label Text="{Loc 'wg-feedback-when'}" />
+                <OptionButton Name="WhenOption" HorizontalExpand="True" />
             </BoxContainer>
             <Label Text="{Loc 'wg-feedback-title'}" />
             <LineEdit Name="TitleEdit" />

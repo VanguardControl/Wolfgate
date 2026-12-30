@@ -32,7 +32,7 @@ namespace Content.Client._WG.Feedback;
 /// <summary>
 /// Opens the feedback window from the game menu and sends what the player writes, along with what the client can
 /// say about itself: a screenshot from before the window opened, its build, window and frame rate, the windows
-/// that were open and its latest warnings and errors. Also shows the notice when staff move a report on, and offers
+/// that were open and its warnings and errors. Also shows the notice when staff move a report on, and offers
 /// the end of shift survey: when the server says the player went into cryo, and when they leave from the game menu.
 /// </summary>
 [UsedImplicitly]
@@ -115,6 +115,7 @@ public sealed partial class FeedbackUIController : UIController, IOnSystemChange
         // What holds the view goes with the systems.
         _plainView = false;
         _window?.Close();
+        _sent = null;
         _notice?.Close();
     }
 
@@ -130,6 +131,7 @@ public sealed partial class FeedbackUIController : UIController, IOnSystemChange
         if (_openIn > 0)
             return;
 
+        BeginForm();
         _info = GatherInfo();
         _screenshot = null;
         _capture++;
@@ -150,6 +152,12 @@ public sealed partial class FeedbackUIController : UIController, IOnSystemChange
         {
             ReleasePlainView();
             OpenWindow();
+        }
+
+        if (_window != null && _timing.RealTime > _nextDraft)
+        {
+            _nextDraft = _timing.RealTime + DraftInterval;
+            KeepDraft();
         }
 
         // Only a chip offered on the way into cryo times out; one put up on leaving waits for an answer.
@@ -245,7 +253,8 @@ public sealed partial class FeedbackUIController : UIController, IOnSystemChange
                 return;
 
             survey.ClientInfo = GatherInfo();
-            survey.ClientLog = _log.Snapshot();
+            var now = _log.Now;
+            survey.ClientLog = _log.Read(now, FeedbackWhen.Now, _cfg.GetCVar(FeedbackCVars.LogMinutes), now);
             _awaitingSurvey = true;
             _feedback.Submit(survey);
         };
@@ -300,8 +309,16 @@ public sealed partial class FeedbackUIController : UIController, IOnSystemChange
             return;
 
         _window = new FeedbackWindow();
-        _window.OnClose += () => _window = null;
+        _window.SetLogMinutes(_cfg.GetCVar(FeedbackCVars.LogMinutes));
+        if (_draft != null)
+            _window.Restore(_draft.Form);
+        _window.OnClose += () =>
+        {
+            KeepDraft();
+            _window = null;
+        };
         _window.Submitted += OnSubmitted;
+        _window.DraftDiscarded += OnDraftDiscarded;
         _window.HistoryRequested += () => _feedback?.RequestHistory();
         _window.WithdrawRequested += (id, reason) => _feedback?.Withdraw(id, reason);
         _window.SetScreenshotReady(_screenshot != null);
@@ -313,9 +330,13 @@ public sealed partial class FeedbackUIController : UIController, IOnSystemChange
         if (_feedback == null || _window == null)
             return;
 
+        report.Moment = _moment;
+        report.Key = _key;
         report.ClientInfo = _info;
-        report.ClientLog = _log.Snapshot();
+        report.ClientLog = _log.Read(_opened, report.When, _cfg.GetCVar(FeedbackCVars.LogMinutes), _log.Now);
         report.Screenshot = _window.AttachScreenshot ? _screenshot : null;
+        _sent = _window.Read();
+        KeepDraft();
         _feedback.Submit(report);
     }
 
@@ -323,6 +344,8 @@ public sealed partial class FeedbackUIController : UIController, IOnSystemChange
     {
         if (!_awaitingSurvey)
         {
+            if (result.Error == null)
+                OnStored();
             _window?.ShowResult(result);
             return;
         }
