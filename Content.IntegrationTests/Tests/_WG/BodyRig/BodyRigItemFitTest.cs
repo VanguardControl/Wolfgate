@@ -315,13 +315,13 @@ public sealed class BodyRigItemFitTest
                 Equip(prototype, slot);
             }
         });
-        await _pair.RunTicksSync(20);
         var white = await White();
         var waited = 0;
-        // Far too few for all that the hats ask for.
+        // Far too few for all that the hats ask for, and from before there is a weapon: with enough, none of them waits by then.
         await Make(2);
         try
         {
+            await _pair.RunTicksSync(20);
             await client.WaitPost(() => Equip("WeaponRifleAk", "back"));
             var mask = $"{WornKey("back")}-displacement";
             while (waited < 60 && Layer(mask).Texture == white)
