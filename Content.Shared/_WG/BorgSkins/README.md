@@ -6,9 +6,13 @@ and the Wyvern. Each is a cosmetic `borgSubtype`, picked in the borg's type menu
 departments with no borg type here (cargo, security, peacekeeper, ninja, syndicate, clown, research, Tarkon) are
 offered under the generic type.
 
-Entry points: `WGBorgSkinPrototype` (per-subtype offset, animation flags and poses, same ID as the subtype) and the
-client `WGBorgSkinSystem`, which lifts tall sprites onto their tile, keeps the eye and lamp layers in step with an
-animated body, swaps to the `_moving` states while the borg has speed and shows the skin's poses.
+Entry points: `WGBorgSkinPrototype` (per-subtype offset, animation flags, poses and worn slots, same ID as the subtype)
+and the client `WGBorgSkinSystem`, which lifts tall sprites onto their tile, keeps the eye and lamp layers in step with
+an animated body, swaps to the `_moving` states while the borg has speed and shows the skin's poses.
+
+A borg's type says where its hat sits. A skin of another shape names its own `inventoryTemplate`, which
+`WGBorgSkinSlotsSystem` puts over the type's: the Zoombas use `WGBorgZoomba` to wear theirs on top of the disc.
+`WGBorgSlotsRedrawSystem` redraws a hat already worn when the slots move.
 
 ## Poses
 
