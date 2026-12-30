@@ -1,7 +1,11 @@
 using System.Numerics;
+using Content.Server.Atmos.EntitySystems;
+using Content.Server.Body.Components;
 using Content.Shared._WG.Modsuits.Components;
 using Content.Shared._WG.SuitTank;
+using Content.Shared._WG.Wolfmed.CCVar;
 using Content.Shared.Actions;
+using Content.Shared.Atmos;
 using Content.Shared.Atmos.Components;
 using Content.Shared.Body.Components;
 using Content.Shared.Body.Systems;
@@ -179,6 +183,58 @@ public sealed class WGSuitTankTest
                 "Internals move to the other suit tank once the connected one runs out.");
             Assert.That(entities.GetComponent<GasTankComponent>(second).User, Is.Null);
             Assert.That(internals.AreInternalsWorking(mob));
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A tank built into a hardsuit is half oxygen, and still gives its wearer a whole breath.</summary>
+    [TestCase("ClothingOuterHardsuitEngineering")]
+    [TestCase("ClothingOuterHardsuitEngineeringWhite")]
+    public async Task BuiltInSuitTankKeepsTheWearerBreathing(string suitId)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var entities = server.EntMan;
+        var inventory = entities.System<InventorySystem>();
+        var internals = entities.System<SharedInternalsSystem>();
+
+        EntityUid mob = default;
+
+        await server.WaitAssertion(() =>
+        {
+            // A body nobody is near would otherwise rest, and stop breathing altogether.
+            server.CfgMan.SetCVar(WolfmedCVars.WellBodyRestSeconds, 0f);
+
+            // Air round the body keeps the cold and the vacuum out of it; internals supply every breath anyway.
+            var air = new GasMixture(Atmospherics.CellVolume) { Temperature = Atmospherics.T20C };
+            air.AdjustMoles(Gas.Oxygen, Atmospherics.OxygenMolesStandard);
+            air.AdjustMoles(Gas.Nitrogen, Atmospherics.NitrogenMolesStandard);
+            entities.System<AtmosphereSystem>().SetMapAtmosphere(map.MapUid, false, air);
+
+            var coords = new EntityCoordinates(map.Grid, new Vector2(0.5f, 0.5f));
+            mob = entities.SpawnAttachedTo("MobHuman", coords);
+            var suit = entities.SpawnAttachedTo(suitId, coords);
+            var mask = entities.SpawnAttachedTo("ClothingMaskBreath", coords);
+
+            Assert.That(inventory.TryEquip(mob, mask, "mask", silent: true, force: true));
+            Assert.That(inventory.TryEquip(mob, suit, "outerClothing", silent: true, force: true));
+            Assert.That(internals.FindBestGasTank(mob)?.Owner, Is.EqualTo(suit));
+            Assert.That(internals.ToggleInternals(mob, mob, force: true));
+        });
+
+        await pair.RunSeconds(30);
+
+        await server.WaitAssertion(() =>
+        {
+            var breather = entities.GetComponent<RespiratorComponent>(mob);
+            Assert.Multiple(() =>
+            {
+                Assert.That(internals.AreInternalsWorking(mob));
+                Assert.That(breather.SuffocationCycles, Is.Zero, "The suit tank starves its wearer of oxygen.");
+                Assert.That(breather.Saturation, Is.GreaterThan(breather.SuffocationThreshold));
+            });
         });
 
         await pair.CleanReturnAsync();
