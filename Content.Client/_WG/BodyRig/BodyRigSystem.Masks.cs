@@ -96,8 +96,15 @@ public sealed partial class BodyRigSystem
         {
             var uid = waiting[0];
             waiting.RemoveAt(0);
-            if (!_worn.TryGetValue(uid, out var worn) || !TryComp<SpriteComponent>(uid, out var sprite) || !IsInSight(uid))
+            if (!_worn.TryGetValue(uid, out var worn) || !TryComp<SpriteComponent>(uid, out var sprite))
                 continue;
+
+            // Nobody sees it now. It waits again once it is back.
+            if (!IsInSight(uid))
+            {
+                worn.Waited.Add(waiting);
+                continue;
+            }
 
             try
             {

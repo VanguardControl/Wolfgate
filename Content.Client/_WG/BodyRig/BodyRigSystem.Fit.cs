@@ -101,7 +101,7 @@ public sealed partial class BodyRigSystem
         if (item is { } uid && BodyRigFit.KindsOf(on) is { Length: > 0 } kinds)
         {
             found.IsWeapon = IsWeapon(uid);
-            found.IsBag = HasComp<StorageComponent>(uid);
+            found.IsBag = !found.IsWeapon && HasComp<StorageComponent>(uid);
             var kind = on == BodyRigAnchorSlot.Neck && Hangs(found) ? BodyRigItemKind.Cloak : KindOf(uid, on, folders.ToString());
             found.Kind = Array.IndexOf(kinds, kind) >= 0 ? kind : BodyRigItemKind.Any;
             found.OneHanded = IsLong(uid) ? BodyRigItemKind.LongWeapon : BodyRigItemKind.ShortWeapon;
@@ -144,10 +144,10 @@ public sealed partial class BodyRigSystem
         return TryComp<ItemComponent>(item, out var size) && _items.GetItemSizeWeight(size.Size) >= _items.GetItemSizeWeight(LongSize);
     }
 
-    /// <summary>Whether an item is a gun or a melee weapon. Many bags can be swung too, and aren't.</summary>
+    /// <summary>Whether an item is a gun or a melee weapon. Many bags can be swung too, and aren't, but a gun may hold its shots as one.</summary>
     private bool IsWeapon(EntityUid item)
     {
-        return !HasComp<StorageComponent>(item) && (HasComp<GunComponent>(item) || HasComp<MeleeWeaponComponent>(item));
+        return HasComp<GunComponent>(item) || HasComp<MeleeWeaponComponent>(item) && !HasComp<StorageComponent>(item);
     }
 
     private bool IsWielded(EntityUid item)

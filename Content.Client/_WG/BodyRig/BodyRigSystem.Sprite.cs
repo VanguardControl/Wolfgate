@@ -86,6 +86,9 @@ public sealed partial class BodyRigSystem
         /// <summary>Layers of items that go under parts somewhere, each with a layer beside it that hands its shader a mask, and what that was made for.</summary>
         public readonly Dictionary<string, Masked> Masked = new();
 
+        /// <summary>The lines it was in for something to be made when it left sight.</summary>
+        public readonly HashSet<List<EntityUid>> Waited = new();
+
         /// <summary>Layers of items that show another side of their art than the facing's.</summary>
         public readonly HashSet<string> Viewed = new();
 
@@ -855,6 +858,13 @@ public sealed partial class BodyRigSystem
             if (!IsInSight(uid))
                 continue;
 
+            foreach (var waiting in worn.Waited)
+            {
+                if (!waiting.Contains(uid))
+                    waiting.Add(uid);
+            }
+
+            worn.Waited.Clear();
             if (worn.Variant.Evicted && !_waiting.Contains(uid))
                 _waiting.Add(uid);
 

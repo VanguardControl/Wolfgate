@@ -927,6 +927,70 @@ public sealed class BodyRigLoopsTest : InteractionTest
     [TestCase(true)]
     public async Task WoundsAreMadeAFewAtATime(bool busy)
     {
+        var variant = await WearHurtAnew();
+        var most = 0;
+        await Make(busy ? 0 : 4);
+        try
+        {
+            await Client.WaitPost(() => _bodies.ShowFrames(CPlayer, BodyRigTrigger.Pose, 0));
+            for (var i = 0; i < 40; i++)
+            {
+                var before = variant.FrameWounds.Count;
+                await RunTicks(1);
+                most = Math.Max(most, variant.FrameWounds.Count - before);
+            }
+        }
+        finally
+        {
+            await Make(4);
+        }
+
+        Assert.That(most, Is.InRange(1, 5), "A few at a time.");
+        await AllShow(variant);
+
+        Task Make(int masks) => Client.WaitPost(() => typeof(ClientBodyRigSystem).GetField("_mostMade", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(_bodies, masks));
+    }
+
+    /// <summary>A body that leaves sight before its wounds are made shows them once it is back.</summary>
+    [Test]
+    public async Task WoundsWaitOutOfSight()
+    {
+        var variant = await WearHurtAnew();
+        var meta = CEntMan.System<MetaDataSystem>();
+        await Client.WaitPost(() => _bodies.ShowFrames(CPlayer, BodyRigTrigger.Pose, 0));
+        for (var i = 0; i < 40 && variant.FrameWounds.Count == 0; i++)
+        {
+            await RunTicks(1);
+        }
+
+        await Client.WaitPost(() => meta.AddFlag(CPlayer, MetaDataFlags.Detached));
+        await RunTicks(2);
+        var made = variant.FrameWounds.Count;
+        await RunTicks(10);
+        Assert.That(variant.FrameWounds, Has.Count.EqualTo(made).And.Count.LessThan(variant.WoundParts.Count * 2), "No more are made for one that nobody sees.");
+        await Client.WaitPost(() => meta.RemoveFlag(CPlayer, MetaDataFlags.Detached));
+        await RunTicks(40);
+        await AllShow(variant);
+    }
+
+    /// <summary>Whether every wound of a body in a frame that draws all of it anew has its picture and shows it.</summary>
+    private async Task AllShow(BodyRigVariant variant)
+    {
+        Assert.That(variant.FrameWounds, Has.Count.EqualTo(variant.WoundParts.Count * 2), "All are there.");
+        await Client.WaitAssertion(() =>
+        {
+            foreach (var ((_, part, type), (art, _)) in variant.FrameWounds)
+            {
+                Assert.That(art, Is.Not.Null, $"Part {part} has a picture of its wound {type}.");
+                var layer = Layer($"wg-body-rig-wound-{part}-{type}");
+                Assert.That((layer.Visible, ReferenceEquals(layer.ActualRsi, art)), Is.EqualTo((true, true)), $"Part {part} shows its wound {type}.");
+            }
+        });
+    }
+
+    /// <summary>Has the player wear a body that is hurt everywhere, with a pose that draws all of it anew.</summary>
+    private async Task<BodyRigVariant> WearHurtAnew()
+    {
         var anew = new BodyRigFrame();
         for (var part = 0; part < _rig.Parts.Count; part++)
         {
@@ -943,28 +1007,7 @@ public sealed class BodyRigLoopsTest : InteractionTest
         });
         await RunTicks(5);
         Assert.That(_bodies.TryGetWorn(CPlayer, out var variant), Is.True, "It is drawn.");
-        var most = 0;
-        await Make(busy ? 0 : 4);
-        try
-        {
-            await Client.WaitPost(() => _bodies.ShowFrames(CPlayer, BodyRigTrigger.Pose, 0));
-            for (var i = 0; i < 40; i++)
-            {
-                var before = variant!.FrameWounds.Count;
-                await RunTicks(1);
-                most = Math.Max(most, variant.FrameWounds.Count - before);
-            }
-        }
-        finally
-        {
-            await Make(4);
-        }
-
-        Assert.That(variant!.FrameWounds, Has.Count.EqualTo(variant.WoundParts.Count * 2), "All are there.");
-        Assert.That(most, Is.InRange(1, 5), "A few at a time.");
-        await Client.WaitAssertion(() => Assert.That(Layer($"wg-body-rig-wound-{_torso}-0").Visible, Is.True, "They show."));
-
-        Task Make(int masks) => Client.WaitPost(() => typeof(ClientBodyRigSystem).GetField("_mostMade", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(_bodies, masks));
+        return variant;
     }
 
     /// <summary>Brute wounds are drawn in the wearer's blood, which the server sends with them; burns keep their own colours.</summary>

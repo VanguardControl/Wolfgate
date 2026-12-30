@@ -278,6 +278,39 @@ public sealed class BodyRigItemFitTest
         Assert.That(Layer(mask).Texture, Is.Not.SameAs(white).And.Not.SameAs(standing), "It has its own now.");
     }
 
+    /// <summary>A body that leaves sight before the mask of what it wears is made gets it once it is back.</summary>
+    [Test]
+    public async Task MasksWaitOutOfSight()
+    {
+        var white = await White();
+        var meta = _pair.Client.System<MetaDataSystem>();
+        await Make(0);
+        try
+        {
+            await Dress("WeaponRifleAk", "back", rig =>
+            {
+                var part = Dangle(rig, 0, 3);
+                rig.Animations.Clear();
+                var anchor = new BodyRigAnchor { Slot = BodyRigAnchorSlot.Back };
+                (anchor.Orders[East], anchor.Beside[East]) = (BodyRigOrder.Under, part);
+                rig.Anchors.Add(anchor);
+            });
+            await _pair.RunTicksSync(5);
+            await _pair.Client.WaitPost(() => meta.AddFlag(_doll, MetaDataFlags.Detached));
+        }
+        finally
+        {
+            await Make(4);
+        }
+
+        var mask = $"{WornKey("back")}-displacement";
+        await _pair.RunTicksSync(5);
+        Assert.That(Layer(mask).Texture, Is.SameAs(white), "Nothing is made for one that nobody sees.");
+        await _pair.Client.WaitPost(() => meta.RemoveFlag(_doll, MetaDataFlags.Detached));
+        await _pair.RunTicksSync(5);
+        Assert.That(Layer(mask).Texture, Is.Not.SameAs(white), "It is made now.");
+    }
+
     /// <summary>However much is made for hats and the like under loops, a weapon has its mask within a few draws.</summary>
     [Test]
     public async Task WeaponsDontWaitBehindHats()

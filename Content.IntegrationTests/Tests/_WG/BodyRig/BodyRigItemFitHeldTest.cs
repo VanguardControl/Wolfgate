@@ -42,6 +42,8 @@ public sealed class BodyRigItemFitHeldTest : InteractionTest
     [TestCase("CombatKnife", ShortTurn, false)]
     [TestCase("WeaponPistolMk58", ShortTurn, false)]
     [TestCase("BaseBallBat", ShortTurn, false)]
+    [TestCase("LauncherSyringe", ShortTurn, false)]
+    [TestCase("WeaponImprovisedPneumaticCannon", LongTurn, false)]
     [TestCase("BriefcaseBrown", AnyTurn, false)]
     [TestCase("ToolboxMechanicalFilled", AnyTurn, false)]
     public async Task HeldItemsGoByKind(string prototype, int turn, bool wields)
