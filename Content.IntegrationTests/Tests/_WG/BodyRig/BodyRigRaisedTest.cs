@@ -219,6 +219,40 @@ public sealed class BodyRigRaisedTest : InteractionTest
         await Server.ResolveDependency<IServerDbManager>().DeleteBodyRigAsync(ServerSession.UserId, saved.Entry!.Id);
     }
 
+    /// <summary>An admin's own character has its body in an outfit too, whoever is to play it.</summary>
+    [Test]
+    public async Task OutfitsAreForTheirPlayer()
+    {
+        await List(true);
+        var rig = await LongWalker();
+        var hash = ServerBodyRigSystem.Hash(rig);
+        var saved = await Save(rig);
+        Assert.That(saved.Error, Is.Null, "It is saved.");
+        await Run(() => _server.GetBody(hash));
+        var preferences = Server.ResolveDependency<Content.Server.Preferences.Managers.IServerPreferencesManager>();
+        var slot = preferences.GetPreferences(ServerSession.UserId).SelectedCharacterIndex;
+        var before = preferences.GetPreferences(ServerSession.UserId).SelectedCharacter;
+        await Run(async () =>
+        {
+            await preferences.SetProfile(ServerSession.UserId, slot, HumanoidCharacterProfile.DefaultWithSpecies("Human").WithBodyRig(hash));
+            return true;
+        });
+        await Server.WaitAssertion(() =>
+        {
+            var known = SEntMan.EntityQuery<HumanoidAppearanceComponent>(true).Select(comp => comp.Owner).ToHashSet();
+            Server.ConsoleHost.ExecuteCommand(ServerSession, $"spawnoutfit {SEntMan.GetNetEntity(SPlayer)} PassengerGear false Own");
+            var mob = SEntMan.EntityQuery<HumanoidAppearanceComponent>(true).Select(comp => comp.Owner).Single(uid => !known.Contains(uid));
+            Assert.That(_server.IsFitted(mob), Is.True, "It has the character's body.");
+            SEntMan.DeleteEntity(mob);
+        });
+        await Run(async () =>
+        {
+            await preferences.SetProfile(ServerSession.UserId, slot, before);
+            return true;
+        });
+        await Server.ResolveDependency<IServerDbManager>().DeleteBodyRigAsync(ServerSession.UserId, saved.Entry!.Id);
+    }
+
     /// <summary>A body with more loops than ordinary ones has an action for each, and others see it move.</summary>
     [Test]
     public async Task RaisedBodiesArePlayed()

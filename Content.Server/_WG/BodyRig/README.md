@@ -419,7 +419,10 @@ outfits on every body, and asserts that every garment comes out unchanged on the
 - [`Content.Server/Hands/Systems/HandsSystem.cs`](../../Hands/Systems/HandsSystem.cs): only an arm that is off takes its hand along, so no other carrier that is keeps one from going on
 - [`Content.Server/Movement/Systems/JetpackSystem.cs`](../../Movement/Systems/JetpackSystem.cs): a large body takes more to move
 - [`Content.Server/Preferences/Managers/ServerPreferencesManager.cs`](../../Preferences/Managers/ServerPreferencesManager.cs): its custom body is at hand when it spawns
-- [`Content.Server/Station/Systems/StationSpawningSystem.cs`](../../Station/Systems/StationSpawningSystem.cs): the body has its limbs before anything is put on it
+- [`Content.Server/Station/Systems/StationSpawningSystem.cs`](../../Station/Systems/StationSpawningSystem.cs)
+  - whose character it is, for one that spawns without a session: their account may allow its body more.\</param>
+  - whose limits its custom body goes by
+  - the body has its limbs before anything is put on it
 - [`Content.Server/Weapons/Melee/MeleeWeaponSystem.cs`](../../Weapons/Melee/MeleeWeaponSystem.cs): a larger body is harder to shove
 - [`Content.Shared/_Goobstation/DoAfter/DoAfterDelayMultiplierSystem.cs`](../../../Content.Shared/_Goobstation/DoAfter/DoAfterDelayMultiplierSystem.cs): each hand multiplies, so a custom body's many count together as two
 - [`Content.Shared/_Onyx/Wounds/FractureEffectsSystem.cs`](../../../Content.Shared/_Onyx/Wounds/FractureEffectsSystem.cs)

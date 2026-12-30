@@ -1,7 +1,6 @@
 using System.Linq;
 using System.Threading.Tasks;
 using Content.Shared._WG.BodyRig;
-using Content.Shared.Preferences;
 using Robust.Shared.Enums;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
@@ -64,19 +63,11 @@ public sealed partial class BodyRigSystem
         return await Task.Run(() => BodyRigCodec.Decode(data, BodyRigPixels.Read) is { } rig && BodyRigCaps.Ordinary.IsExceededBy(rig));
     }
 
-    /// <summary>
-    /// Lets a humanoid made for a player wear what their account may. One that got its profile before this has it loaded
-    /// again if its body was refused then.
-    /// </summary>
-    /// <param name="made">The profile it was made with, if it has one already.</param>
-    public void SetWearer(EntityUid uid, ICommonSession player, HumanoidCharacterProfile? made = null)
+    /// <summary>Lets a humanoid made for a player wear what their account may. It has to be told before it gets its profile.</summary>
+    public void SetWearer(EntityUid uid, ICommonSession player)
     {
-        if (!IsRaised(player))
-            return;
-
-        EnsureComp<BodyRigRaisedComponent>(uid);
-        if (made != null && _humanoid.ProfileBodyRig(made) is { } hash && _decoded.GetValueOrDefault(hash) is { Raised: true })
-            _humanoid.LoadProfile(uid, made);
+        if (IsRaised(player))
+            EnsureComp<BodyRigRaisedComponent>(uid);
     }
 
     /// <summary>Whether a humanoid may wear a body: one over the ordinary limits is only for those of listed accounts.</summary>

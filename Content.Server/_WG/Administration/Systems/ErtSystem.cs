@@ -391,8 +391,7 @@ public sealed partial class ErtSystem : EntitySystem
         _ghostRoles.UnregisterGhostRole((slot, role));
 
         var profile = PickProfile(args.Player, slot.Comp);
-        var mob = _stationSpawning.SpawnPlayerMob(Transform(slot).Coordinates, null, profile, null);
-        EntityManager.System<Content.Server._WG.BodyRig.BodyRigSystem>().SetWearer(mob, args.Player, profile);
+        var mob = _stationSpawning.SpawnPlayerMob(Transform(slot).Coordinates, null, profile, null, madeFor: args.Player);
         _transform.AttachToGridOrMap(mob);
 
         SetOutfitCommand.SetOutfit(mob, slot.Comp.Outfit, EntityManager);
