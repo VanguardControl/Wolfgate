@@ -164,6 +164,38 @@ public sealed partial class ContextMenuPopup
         return top - scroll - (newTop - newScroll);
     }
 
+    /// <summary>
+    /// Lets a menu that was laid out near the bottom of the screen with few rows find a new place, so late ones don't stay out
+    /// of sight below its edge. Not while the pointer is on it, unless there isn't even one row to see.
+    /// </summary>
+    public void WgFindPlace()
+    {
+        if (!_pinned || !Visible || ShowsResults || Parent is not PopupContainer container || Scroll.MaxHeight > _listHeight - 0.5f
+            || MenuBody.Children.Sum(RowHeight) <= Scroll.MaxHeight + 0.5f
+            || Scroll.Height >= ContextMenuElement.ElementHeight && PointerIsHere())
+            return;
+
+        // The container moves it up as it does when a menu opens, and the next frames settle it again.
+        _pinned = false;
+        _framesOpen = 0;
+        Scroll.MaxHeight = _listHeight;
+        for (Control? control = MenuBody; control != null && control != container; control = control.Parent)
+        {
+            control.InvalidateMeasure();
+        }
+    }
+
+    private bool PointerIsHere()
+    {
+        for (var control = UserInterfaceManager.CurrentlyHovered; control != null; control = control.Parent)
+        {
+            if (control == this)
+                return true;
+        }
+
+        return false;
+    }
+
     /// <summary>Scrolls as far as needed to show a row.</summary>
     public void ScrollTo(Control row)
     {

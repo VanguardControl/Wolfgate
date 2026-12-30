@@ -1778,7 +1778,10 @@ public sealed class WGVerbMenuTest : InteractionTest
 
             var count = Verbs.OpenMenu.MenuBody.ChildCount;
             Verbs.AddServerVerbs(new List<Verb> { new InteractionVerb { Text = "late interaction" } }, Verbs.OpenMenu);
-            Assert.That(Verbs.OpenMenu.MenuBody.ChildCount, Is.EqualTo(count), "The late row didn't take the room.");
+            Assert.That(Verbs.OpenMenu.MenuBody.ChildCount, Is.LessThanOrEqualTo(count), "The late row didn't take the room.");
+            var late = Row(Verbs.OpenMenu.MenuBody, "late interaction");
+            late.Measure(new Vector2(float.PositiveInfinity, float.PositiveInfinity));
+            Assert.That(late.DesiredSize.Y, Is.EqualTo(ContextMenuElement.ElementHeight + 2 * ContextMenuElement.ElementMargin).Within(0.5f), "The late row isn't as high as the room.");
 
             Verbs.AddServerVerbs(new List<Verb> { new InteractionVerb { Text = "late interaction" } }, Verbs.OpenMenu);
             Verbs.OpenVerbMenu(target);
@@ -1789,6 +1792,130 @@ public sealed class WGVerbMenuTest : InteractionTest
             Verbs.AddServerVerbs(new List<Verb> { Late("late plain") }, Verbs.OpenMenu);
             Verbs.OpenVerbMenu(target);
             Assert.That(Verbs.OpenMenu!.MenuBody.Children.OfType<WGVerbMenuRoom>().Count(), Is.EqualTo(3), "The second answer replaced what the first one taught.");
+            Context.Close();
+        });
+    }
+
+    /// <summary>A late row with a name of several lines shows all of it, also where room for one line was kept.</summary>
+    [Test]
+    public async Task ALongLateRowIsNotCut()
+    {
+        const string name = "a late interaction with a name that is a good deal longer than one line of the menu has room for";
+        static List<Verb> Answer() => new() { new InteractionVerb { Text = name } };
+
+        await OpenOn(Block);
+        await Client.WaitAssertion(() =>
+        {
+            var target = Verbs.CurrentTarget;
+            Verbs.AddServerVerbs(Answer(), Verbs.OpenMenu!);
+            Verbs.OpenVerbMenu(target);
+            Assert.That(Verbs.OpenMenu!.MenuBody.Children.OfType<WGVerbMenuRoom>().Any(), "No room was kept.");
+            Verbs.AddServerVerbs(Answer(), Verbs.OpenMenu);
+        });
+        await RunTicks(5);
+        await Client.WaitAssertion(() =>
+        {
+            var row = Row(Verbs.OpenMenu!.MenuBody, name);
+            var text = Descendants(row).OfType<RichTextLabel>().Single();
+            text.Measure(new Vector2(float.PositiveInfinity, float.PositiveInfinity));
+            Assert.That(text.DesiredSize.Y, Is.GreaterThan(ContextMenuElement.ElementHeight), "The name is too short to show anything.");
+            Assert.That(row.Height, Is.GreaterThanOrEqualTo(text.DesiredSize.Y - 0.5f), "The row cuts its name.");
+            Context.Close();
+        });
+    }
+
+    /// <summary>Room that an answer doesn't fill goes away with it, also between rows, and so does room without an answer.</summary>
+    [Test]
+    public async Task UnusedRoomGoesAway()
+    {
+        await OpenOn(Block);
+        await Client.WaitAssertion(() =>
+        {
+            var target = Verbs.CurrentTarget;
+            var many = Enumerable.Range(0, 6).Select(i => (Verb) new InteractionVerb { Text = $"late interaction {i}" })
+                .Concat(Enumerable.Range(0, 4).Select(i => (Verb) new EquipmentVerb { Text = $"late equipment {i}" }))
+                .Append(Late("late plain")).ToList();
+            Verbs.AddServerVerbs(many, Verbs.OpenMenu!);
+
+            // The last heading gets its row, so all the room that is left stands above it.
+            Verbs.OpenVerbMenu(target);
+            Assert.That(Blanks(), Is.GreaterThanOrEqualTo(11), "No room was kept to begin with.");
+            Verbs.AddServerVerbs(new List<Verb> { Late("late plain") }, Verbs.OpenMenu!);
+            Assert.That(Blanks(), Is.Zero, "The answer left blank rows.");
+            Assert.That(Row(Verbs.OpenMenu!.MenuBody, "late plain").Verb, Is.Not.Null, "The late row went with the room.");
+
+            // An answer with nothing in it, which also teaches the next menu.
+            Verbs.AddServerVerbs(many, Verbs.OpenMenu);
+            Verbs.OpenVerbMenu(target);
+            Assert.That(Blanks(), Is.GreaterThanOrEqualTo(11), "No room was kept for the empty answer.");
+            Verbs.AddServerVerbs(new List<Verb>(), Verbs.OpenMenu!);
+            Assert.That(Blanks(), Is.Zero, "An empty answer left blank rows.");
+            Verbs.OpenVerbMenu(target);
+            Assert.That(Blanks(), Is.Zero, "The next menu keeps room although nothing came.");
+
+            // No answer at all: the wait is over at once here.
+            Verbs.AddServerVerbs(many, Verbs.OpenMenu!);
+            Verbs.OpenVerbMenu(target);
+            Assert.That(Blanks(), Is.GreaterThanOrEqualTo(11), "No room was kept for the missing answer.");
+            typeof(VerbMenuUIController).GetField("_wgRoomUntil", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(Verbs, TimeSpan.Zero);
+            Verbs.FrameUpdate(new FrameEventArgs(0));
+            Assert.That(Blanks(), Is.Zero, "Without an answer the blank rows stay.");
+            Context.Close();
+        });
+
+        int Blanks()
+        {
+            return Verbs.OpenMenu!.MenuBody.Children.Count(row => row is WGVerbMenuRoom or WGVerbMenuHeading { Shown: false });
+        }
+    }
+
+    /// <summary>A menu that opened short at the bottom of the screen moves up for its late rows.</summary>
+    [Test]
+    public async Task LateRowsShowAtTheBottomOfTheScreen()
+    {
+        var target = await SpawnTarget(Block);
+        await Client.WaitPost(() =>
+        {
+            UiMan.SetHovered(null);
+            Verbs.OpenVerbMenu(target);
+            var menu = Verbs.OpenMenu!;
+            PopupContainer.SetPopupOrigin(menu, new Vector2(50, menu.Parent!.Height));
+        });
+        await RunTicks(10); // it is laid out and settled
+        try
+        {
+            const int count = 8;
+            await Client.WaitPost(() => Verbs.AddServerVerbs(
+                Enumerable.Range(0, count).Select(i => (Verb) new InteractionVerb { Text = $"late interaction {i}" }).ToList(), Verbs.OpenMenu!));
+            await RunTicks(10);
+            await Client.WaitAssertion(() =>
+            {
+                var menu = Verbs.OpenMenu!;
+                var rows = count * (ContextMenuElement.ElementHeight + 2 * ContextMenuElement.ElementMargin);
+                Assert.That(menu.ListArea.Height, Is.GreaterThanOrEqualTo(rows - 1), "The late rows are out of sight.");
+                Assert.That(menu.Position.Y + menu.Height, Is.LessThanOrEqualTo(menu.Parent!.Height + 1), "The menu hangs off the screen.");
+            });
+        }
+        finally
+        {
+            await Client.WaitPost(() => Context.Close());
+        }
+    }
+
+    /// <summary>What shows the steps to take a thing apart stands under Look and says so.</summary>
+    [Test]
+    public async Task HowToDeconstructStandsUnderLook()
+    {
+        await OpenOn("TableFrame");
+        await Client.WaitAssertion(() =>
+        {
+            var system = Client.System<WGVerbMenuSystem>();
+            var body = Verbs.OpenMenu!.MenuBody;
+            var row = body.Children.OfType<VerbMenuElement>().SingleOrDefault(row => row.Verb?.Text == Loc("deconstructible-verb-begin-deconstruct"));
+            Assert.That(row, Is.Not.Null, "A table frame doesn't offer its steps.");
+            var heading = body.Children.TakeWhile(child => child != row).OfType<WGVerbMenuHeading>().Last();
+            Assert.That(heading.Title, Is.EqualTo(Loc("wg-verb-menu-group-look")), "It stands under another heading.");
+            Assert.That(system.NameOf(row!.Verb!, system.EntryOf(row.Verb!)), Is.EqualTo("How to Deconstruct"));
             Context.Close();
         });
     }

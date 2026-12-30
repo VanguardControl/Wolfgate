@@ -68,10 +68,12 @@ A verb without an entry shows under the heading of its class; one with a categor
   added at the end.
 - **The row under the pointer stays.** When late rows go in above it, the list scrolls or the menu moves up by as much
   (`ContextMenuPopup.HoldRow`); it only moves if the screen has no space for that. The same goes for a row with its submenu
-  open or picked with the keyboard. Room is kept for as many rows as came late the last time on that kind of entity, so
-  mostly nothing moves at all. New rows and rows that moved ignore presses for a quarter of a second
+  open or picked with the keyboard. Room is kept for as many rows as came late the last time on that kind of entity, in
+  reach or out of it, so mostly nothing moves at all. What the answer leaves empty is taken away with it, or after a second
+  without an answer. New rows and rows that moved ignore presses for a quarter of a second
   (`ContextMenuUIController.WgNewRowsReadyAt`). The width of the menu and its submenus is set, and once they are laid out
-  they scroll instead of being pushed from the edge of the screen.
+  they scroll instead of being pushed from the edge of the screen. Only a menu that opened too short for its late rows moves
+  up for them, while the pointer isn't on it.
 - **A quick button keeps its action.** A saved button is `e:` and the ID of its entry, so new wording or another language
   doesn't lose it, and Pull and Stop Pulling are one button. An action without an entry is saved by its class, category
   and text, or by its icon when it has no text. Without its verb a button is greyed, and also when its key fits several

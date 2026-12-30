@@ -95,6 +95,14 @@
   group: WGVerbGroupLook
   icon: circle-question
 
+# Shows the steps when the thing is examined, so it stands with what is looked at.
+- type: wgVerbEntry
+  id: WGVerbDeconstruct
+  texts: [ deconstructible-verb-begin-deconstruct ]
+  name: wg-verb-menu-entry-deconstruct
+  group: WGVerbGroupLook
+  icon: clipboard-list
+
 - type: wgVerbEntry
   id: WGVerbCpr
   texts: [ cpr-verb ]

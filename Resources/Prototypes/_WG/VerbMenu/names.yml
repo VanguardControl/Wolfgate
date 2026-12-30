@@ -32,6 +32,8 @@
     verb-start-detonation: wg-verb-menu-name-start-detonation
     verb-toggle-start-on-stick: wg-verb-menu-name-toggle-auto-activation
     wg-boombox-stop: wg-verb-menu-name-stop-music
+    wg-billiards-verb-return-cue: wg-verb-menu-name-put-cue-back
+    rmc-vehicle-portgun-eject: wg-verb-menu-name-eject-magazine
     # Clothes
     wg-rolled-sleeves-verb-roll: wg-verb-menu-name-roll-up-sleeves
     wg-rolled-sleeves-verb-unroll: wg-verb-menu-name-roll-down-sleeves
@@ -77,7 +79,6 @@
     underbarrel-launcher-enable: wg-verb-menu-name-enable-grenade-launcher
     underbarrel-launcher-disable: wg-verb-menu-name-disable-grenade-launcher
     # Machines and structures
-    deconstructible-verb-begin-deconstruct: wg-verb-menu-name-begin-deconstructing
     wires-panel-verb-view-panel: wg-verb-menu-name-view-maintenance-panel
     door-pry: wg-verb-menu-name-pry-door
     disposal-self-insert-verb-get-data-text: wg-verb-menu-name-jump-inside

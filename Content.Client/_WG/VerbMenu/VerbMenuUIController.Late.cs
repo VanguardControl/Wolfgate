@@ -4,6 +4,7 @@ using Content.Client.ContextMenu.UI;
 using Content.Shared._WG.VerbMenu;
 using Content.Shared.Verbs;
 using Robust.Client.UserInterface;
+using Robust.Shared.Timing;
 
 namespace Content.Client.Verbs.UI;
 
@@ -13,6 +14,9 @@ public sealed partial class VerbMenuUIController
     /// <summary>How long a late row ignores presses, for a press that was meant for what was there before.</summary>
     private static readonly TimeSpan WgLateDelay = TimeSpan.FromSeconds(0.25);
 
+    /// <summary>How long room is kept for the server's answer. Without one, blank rows would stay.</summary>
+    private static readonly TimeSpan WgRoomWait = TimeSpan.FromSeconds(1);
+
     private const int WgMaxRoom = 10;
     private const int WgMaxRoomKeys = 200;
 
@@ -21,6 +25,29 @@ public sealed partial class VerbMenuUIController
 
     /// <summary>How many late rows each heading got in the open menu, over all the server's answers.</summary>
     private readonly Dictionary<string, int> _wgLateRows = new();
+
+    /// <summary>When the room in the open menu is given up, in real time. Null while there is none.</summary>
+    private TimeSpan? _wgRoomUntil;
+
+    public override void FrameUpdate(FrameEventArgs args)
+    {
+        if (_wgRoomUntil is not { } until || _wgTiming.RealTime < until)
+            return;
+
+        _wgRoomUntil = null;
+        if (OpenMenu is not { Visible: true, Disposed: false } menu)
+            return;
+
+        _context.WgNewRowsReadyAt = _wgTiming.RealTime + WgLateDelay;
+        try
+        {
+            WgSettle(menu);
+        }
+        finally
+        {
+            _context.WgNewRowsReadyAt = TimeSpan.Zero;
+        }
+    }
 
     /// <summary>
     /// Adds verbs from the server to <see cref="CurrentVerbs"/> and to the open menu.
@@ -60,11 +87,11 @@ public sealed partial class VerbMenuUIController
 
         var shown = _wgSections.Count > 0 && !_wgSections[0].Heading.Disposed;
 
-
-        // A second answer with nothing new: there is nothing to add, and nothing to learn from it.
+        // Nothing new. What an earlier answer to this menu brought still counts for the next one.
         if (late.Count == 0 && shown)
         {
-            WgDropEmptyEnd(popup);
+            WgLearnRoom(new Dictionary<string, List<WgItem>>());
+            WgSettle(popup);
             return;
         }
 
@@ -76,6 +103,7 @@ public sealed partial class VerbMenuUIController
             _context.WgClear(popup.MenuBody);
             WgFillMenu(popup, keepRoom: false);
             WgLearnRoom(WgCollect(late, Array.Empty<VerbCategory>()));
+            popup.WgFindPlace();
         }
         else
         {
@@ -117,8 +145,18 @@ public sealed partial class VerbMenuUIController
             }
         }
 
-        WgDropEmptyEnd(popup);
+        WgDropRoom(popup);
         WgKeepStill(popup, held, before);
+    }
+
+    /// <summary>Gives up the room that is left, while the row somebody is at stays where it is.</summary>
+    private void WgSettle(ContextMenuPopup popup)
+    {
+        var before = popup.RowOffsets();
+        var held = popup.RowInUse();
+        WgDropRoom(popup);
+        WgKeepStill(popup, held, before);
+        popup.InvalidateMeasure();
     }
 
     /// <summary>Holds a row in its place on the screen, and makes the rows that moved wait like late ones.</summary>
@@ -126,6 +164,9 @@ public sealed partial class VerbMenuUIController
     {
         var after = menu.RowOffsets();
         var up = menu.HoldRow(held, before, after);
+        if (held == null)
+            menu.WgFindPlace();
+
         foreach (var (row, was) in before)
         {
             if (row is ContextMenuElement element && after.TryGetValue(row, out var now) && MathF.Abs(now - was - up) > 0.5f)
@@ -133,25 +174,23 @@ public sealed partial class VerbMenuUIController
         }
     }
 
-    /// <summary>Takes away room at the very end that nothing went into. Nothing stands below it.</summary>
-    private void WgDropEmptyEnd(ContextMenuPopup popup)
+    /// <summary>Takes away all room that nothing went into, and the headings that stayed empty.</summary>
+    private void WgDropRoom(ContextMenuPopup popup)
     {
-        var body = popup.MenuBody;
-        while (body.ChildCount > 0)
-        {
-            var control = body.GetChild(body.ChildCount - 1);
-            if (control is not WGVerbMenuRoom && control is not WGVerbMenuHeading { Shown: false })
-                break;
-
-            control.Orphan();
-            if (control is WGVerbMenuHeading)
-                _wgSections.RemoveAll(section => section.Heading == control);
-        }
-
+        _wgRoomUntil = null;
         foreach (var section in _wgSections)
         {
-            section.Room.RemoveAll(room => room.Parent == null);
+            foreach (var room in section.Room)
+            {
+                room.Orphan();
+            }
+
+            section.Room.Clear();
+            if (!section.Heading.Shown)
+                section.Heading.Orphan();
         }
+
+        _wgSections.RemoveAll(section => !section.Heading.Shown);
     }
 
     /// <summary>Turns greyed staff actions on where they stand. The new row takes over the place of the greyed one.</summary>
@@ -266,7 +305,7 @@ public sealed partial class VerbMenuUIController
     /// <summary>Remembers how many rows came late, to keep room for them the next time.</summary>
     private void WgLearnRoom(Dictionary<string, List<WgItem>> items)
     {
-        if (_wgRoomKey.Length == 0 || items.Count == 0)
+        if (_wgRoomKey.Length == 0)
             return;
 
         if (_wgRooms.Count >= WgMaxRoomKeys && !_wgRooms.ContainsKey(_wgRoomKey))
