@@ -23,7 +23,7 @@ Bait the hook by using bait on the rod. It holds a good few at once, and each ca
 
 - **Worms** are the best bait. Dig them up from worm casts while you're out [foraging](WGForaging).
 - **Shellfish meat** is as good as a worm. Chop a shellfish on a prep board for it.
-- **Dough balls** will do in a pinch. Chop a slice of dough on a prep board to roll a few.
+- **Dough balls** will do in a pinch. Cut dough into slices, then chop a dough slice on a prep board to roll a few.
 
 A baited hook brings the fish in sooner, and it lands finer ones: [color=#C0C0C0]silver[/color], [color=#FFD700]gold[/color], or now and then even [color=#B57EDC]iridium[/color]. Worms and shellfish meat do better than dough balls.
 
