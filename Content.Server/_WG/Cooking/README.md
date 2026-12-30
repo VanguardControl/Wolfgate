@@ -105,7 +105,9 @@ the script back in line first.
 - [`Content.Server/_WG/Cooking/WGCookingComponents.cs`](WGCookingComponents.cs)
 - [`Content.Server/_WG/Cooking/WGCookingSystem.Brewing.cs`](WGCookingSystem.Brewing.cs)
 - [`Content.Server/_WG/Cooking/WGCookingSystem.cs`](WGCookingSystem.cs)
+- [`Content.Server/_WG/Cooking/WGCookingSystem.Microwaving.cs`](WGCookingSystem.Microwaving.cs)
 - [`Content.Server/_WG/Cooking/WGCookingSystem.Minding.cs`](WGCookingSystem.Minding.cs)
+- [`Content.Server/_WG/Cooking/WGCookingSystem.StandIns.cs`](WGCookingSystem.StandIns.cs)
 - [`Content.Server/_WG/Cooking/WGCookingSystem.Working.cs`](WGCookingSystem.Working.cs)
 - [`Content.Server/_WG/Cooking/WGMealSystem.Combat.cs`](WGMealSystem.Combat.cs)
 - [`Content.Server/_WG/Cooking/WGMealSystem.Comfort.cs`](WGMealSystem.Comfort.cs)
@@ -170,6 +172,7 @@ the script back in line first.
 - [`Content.IntegrationTests/Tests/_WG/Cooking/MealBuffTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cooking/MealBuffTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cooking/MessKitAndCraftingTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cooking/MessKitAndCraftingTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cooking/MessKitStowingTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cooking/MessKitStowingTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Cooking/MicrowaveArtifactTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cooking/MicrowaveArtifactTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cooking/MinigameGuardsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cooking/MinigameGuardsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cooking/PlaytestFeedbackTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cooking/PlaytestFeedbackTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cooking/RecipeGuideTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cooking/RecipeGuideTest.cs)
@@ -235,7 +238,9 @@ the script back in line first.
 - [`Content.Server/Construction/ConstructionSystem.Initial.cs`](../../Construction/ConstructionSystem.Initial.cs): left the material container behind, blocking every later craft
 - [`Content.Server/Kitchen/EntitySystems/MicrowaveSystem.cs`](../../Kitchen/EntitySystems/MicrowaveSystem.cs)
   - a fish fillet counts as carp
+  - what stood in decides what the dish leaves out
   - the contents of a deleted machine are deleted with it
+  - a caught fish's dish has no carp toxin
 - [`Content.Shared/Chemistry/EntitySystems/SolutionTransferSystem.cs`](../../../Content.Shared/Chemistry/EntitySystems/SolutionTransferSystem.cs)
   - a source can keep some of its reagents back from the pour
   - what the source keeps stays in it

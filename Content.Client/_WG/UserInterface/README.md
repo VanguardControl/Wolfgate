@@ -78,6 +78,7 @@ Client controls other Wolfgate UI is built from.
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/UserInterface/WGResizeEdgeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/UserInterface/WGResizeEdgeTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/UserInterface/WGSeparatedActionBarTest.cs`](../../../Content.IntegrationTests/Tests/_WG/UserInterface/WGSeparatedActionBarTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/UserInterface/WGStableScrollContainerTest.cs`](../../../Content.IntegrationTests/Tests/_WG/UserInterface/WGStableScrollContainerTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/UserInterface/WGWheelPlacementTest.cs`](../../../Content.IntegrationTests/Tests/_WG/UserInterface/WGWheelPlacementTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/UserInterface/WGWindowHeaderButtonsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/UserInterface/WGWindowHeaderButtonsTest.cs)
@@ -108,7 +109,10 @@ Client controls other Wolfgate UI is built from.
 - [`Content.Client/UserInterface/Screens/DefaultGameScreen.xaml.cs`](../../UserInterface/Screens/DefaultGameScreen.xaml.cs)
   - wrapped action columns take their width, so votes beside them start past the last one
   - move the alerts beside a chat that leaves no room under it.
-- [`Content.Client/UserInterface/Screens/SeparatedChatGameScreen.xaml.cs`](../../UserInterface/Screens/SeparatedChatGameScreen.xaml.cs): let the menu buttons shrink to their icons so the chat panel can be narrower.
+- [`Content.Client/UserInterface/Screens/SeparatedChatGameScreen.xaml.cs`](../../UserInterface/Screens/SeparatedChatGameScreen.xaml.cs)
+  - let the menu buttons shrink to their icons so the chat panel can be narrower.
+  - the alerts column widens as it wraps
+  - wrap before the alerts column, which draws over the view's right edge
 - [`Content.Client/UserInterface/Systems/Actions/ActionUIController.cs`](../../UserInterface/Systems/Actions/ActionUIController.cs)
   - a wheel opened by hotkey opens at the mouse
   - a wheel opened from its button opens in the middle

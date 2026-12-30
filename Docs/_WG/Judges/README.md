@@ -13,6 +13,10 @@ command can use as well as the TSF. Records are sector-wide, so both forces read
 
 ## Files
 
+### Integration tests
+
+- [`Content.IntegrationTests/Tests/_WG/Judges/JudgeTranslatorsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Judges/JudgeTranslatorsTest.cs)
+
 ### Prototypes
 
 - [`Resources/Prototypes/_WG/Judges/criminal_records.yml`](../../../Resources/Prototypes/_WG/Judges/criminal_records.yml)
