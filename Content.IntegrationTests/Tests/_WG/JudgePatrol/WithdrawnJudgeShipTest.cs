@@ -23,8 +23,11 @@ public sealed class WithdrawnJudgeShipTest
             {
                 foreach (var ship in encounter.Ships)
                 {
-                    Assert.That(ship.Vessels.Select(vessel => vessel.Id), Has.None.EqualTo(Roswell), encounter.ID);
-                    Assert.That(ship.Vessel?.Id, Is.Not.EqualTo(Roswell), encounter.ID);
+                    // A threat tier's own hulls are flown in place of the ship's, so they count too.
+                    var listed = ship.Vessels.Concat(ship.Tiers.SelectMany(tier => tier.Vessels));
+                    Assert.That(listed.Select(vessel => vessel.Id), Has.None.EqualTo(Roswell),
+                        $"{encounter.ID} should not list the Roswell among its hulls.");
+                    Assert.That(ship.Vessel?.Id, Is.Not.EqualTo(Roswell), $"{encounter.ID} should not fly the Roswell.");
                 }
             }
         });

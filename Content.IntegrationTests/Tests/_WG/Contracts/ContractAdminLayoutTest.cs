@@ -53,7 +53,7 @@ public sealed class ContractAdminLayoutTest
             var last = table.Children.Last();
 
             Assert.That(table.ChildCount, Is.EqualTo(20), "A header and three rows.");
-            Assert.That(last.Size.Y, Is.GreaterThan(0));
+            Assert.That(last.Size.Y, Is.GreaterThan(0), "The last standing cell should have a height once laid out.");
             Assert.That(stories.GlobalPosition.Y, Is.GreaterThanOrEqualTo(last.GlobalPosition.Y + last.Size.Y),
                 "The last standing row runs under the stories.");
             window.Close();
