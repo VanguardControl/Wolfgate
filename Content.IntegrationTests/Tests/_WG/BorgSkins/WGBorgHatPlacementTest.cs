@@ -47,20 +47,34 @@ public sealed class WGBorgHatPlacementTest
             netBorg = server.EntMan.GetNetEntity(borg);
             server.PlayerMan.SetAttachedEntity(pair.Player!, borg);
         });
-        await pair.RunTicksSync(15);
 
-        // How high the client draws the hat over the chassis.
-        float HatHeight()
+        // How high the client draws the hat over the chassis, or null while it draws none.
+        float? HatHeight()
         {
             var seen = client.EntMan.GetEntity(netBorg);
-            var sprite = client.EntMan.GetComponent<SpriteComponent>(seen);
-            var keys = client.EntMan.GetComponent<InventorySlotsComponent>(seen).VisualLayerKeys["head"];
-            Assert.That(keys, Is.Not.Empty, "No hat is drawn.");
-            Assert.That(client.System<SpriteSystem>().TryGetLayer((seen, sprite), keys.First(), out var layer, false));
-            return layer!.Offset.Y;
+            if (!client.EntMan.TryGetComponent(seen, out SpriteComponent? sprite)
+                || !client.EntMan.TryGetComponent(seen, out InventorySlotsComponent? slots)
+                || !slots.VisualLayerKeys.TryGetValue("head", out var keys)
+                || keys.Count == 0
+                || !client.System<SpriteSystem>().TryGetLayer((seen, sprite), keys.First(), out var layer, false))
+                return null;
+
+            return layer.Offset.Y;
         }
 
-        await client.WaitAssertion(() => Assert.That(HatHeight(), Is.EqualTo(Untyped), "The hat didn't start on the untyped chassis."));
+        // The cyborg, or its new slots, has to reach the client before the hat is drawn there.
+        async Task WaitForHat(float wanted)
+        {
+            float? drawn = null;
+            for (var tick = 0; tick < pair.SecondsToTicks(10f) && drawn != wanted; tick++)
+            {
+                await pair.RunTicksSync(1);
+                await client.WaitPost(() => drawn = HatHeight());
+            }
+        }
+
+        await WaitForHat(Untyped);
+        await client.WaitAssertion(() => Assert.That(HatHeight(), Is.EqualTo(Untyped), "The hat was never drawn on the untyped chassis."));
 
         await server.WaitAssertion(() =>
         {
@@ -71,9 +85,9 @@ public sealed class WGBorgHatPlacementTest
             });
             Assert.That(server.EntMan.GetComponent<InventoryComponent>(borg).TemplateId, Is.EqualTo(template));
         });
-        await pair.RunTicksSync(15);
 
-        await client.WaitAssertion(() => Assert.That(HatHeight(), Is.EqualTo(height), "The worn hat didn't move with the slot."));
+        await WaitForHat(height);
+        await client.WaitAssertion(() => Assert.That(HatHeight(), Is.EqualTo(height), "The worn hat never moved with the slot."));
 
         await pair.CleanReturnAsync();
     }
