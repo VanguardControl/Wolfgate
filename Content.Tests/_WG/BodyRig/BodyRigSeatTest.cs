@@ -117,6 +117,23 @@ public sealed class BodyRigSeatTest
         Assert.That(BodyRigSeat.Of(new BodyRigStance(rig, All, 1), rig.Anchors[0], BodyRigItemKind.Any).Place.Hidden, Is.True, "What is for all items hides as ever.");
     }
 
+    /// <summary>One with a single hand on it stays at the place for both hands in a facing where that has no box.</summary>
+    [Test]
+    public void PlacesWithoutABoxAreKept()
+    {
+        const int free = 1;
+        var rig = Body();
+        rig.Anchors.Add(Anchor(BodyRigItemKind.WieldedWeapon, FirstRight, 0, 20));
+        rig.Anchors.Add(Anchor(BodyRigItemKind.LongWeapon, FirstRight, 0));
+        rig.Anchors[0].Boxes[free] = default;
+        rig.Anchors[0].X[free] = 7;
+        BodyRigSeat Seat(int facing) => BodyRigSeat.Of(new BodyRigStance(rig, All, facing), rig.Anchors[0], BodyRigItemKind.WieldedWeapon,
+            BodyRigItemKind.LongWeapon, _ => Art(BodyRigSide.Right));
+        Assert.That(Seat(0).Anchor.Kind, Is.EqualTo(BodyRigItemKind.LongWeapon), "With a box it is held by the one hand.");
+        Assert.That(Seat(free).Anchor.Kind, Is.EqualTo(BodyRigItemKind.WieldedWeapon), "Without one it is where it is put.");
+        Assert.That(Seat(free).Place.Move.X, Is.EqualTo(7), "And moved as that says.");
+    }
+
     /// <summary>A weapon with one hand on it goes to the place of the hand that has it, or else of one there is.</summary>
     [Test]
     public void SingleHandsAreTheHoldersOwn()

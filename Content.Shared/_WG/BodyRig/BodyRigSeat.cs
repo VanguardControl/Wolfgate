@@ -39,8 +39,10 @@ public readonly record struct BodyRigSeat(BodyRigAnchor Anchor, int Carrier, Bod
     {
         var carrier = BodyRigPose.Carrier(body.Rig, anchor.Slot, anchor.Part);
         var place = Seen(PlaceOf(body, anchor, carrier, kind), art);
-        // A weapon taken in both hands that shows only one on it is held by that, and not between them.
+        // A weapon taken in both hands that shows only one on it is held by that, and not between them. A place without a box
+        // doesn't go by its hands.
         if (kind != BodyRigItemKind.WieldedWeapon
+            || !place.Box.IsSet
             || art?.Invoke(place.Side(body.Facing)).OnlyHand is not { } hand
             || HandAnchor(body.Rig, body.Showing, hand, oneHanded, anchor.Part) is not { } single)
         {
