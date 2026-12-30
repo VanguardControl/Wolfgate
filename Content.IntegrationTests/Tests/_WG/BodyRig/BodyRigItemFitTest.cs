@@ -275,9 +275,14 @@ public sealed class BodyRigItemFitTest
         {
             var anchor = new BodyRigAnchor { Slot = BodyRigAnchorSlot.SuitStorage, Kind = BodyRigItemKind.Tank };
             anchor.View[East] = 2;
+            anchor.Flips[East] = true;
             rig.Anchors.Add(anchor);
         });
-        await _pair.Client.WaitAssertion(() => Assert.That(Layer("suitstorage-0").DirOffset, Is.EqualTo(offset), "The side it shows."));
+        await _pair.Client.WaitAssertion(() =>
+        {
+            Assert.That(Layer("suitstorage-0").DirOffset, Is.EqualTo(offset), "The side it shows.");
+            Assert.That(Layer("suitstorage-0").Scale.X < 0, Is.EqualTo(offset != SpriteComponent.DirectionOffset.None), "Only the side asked for is flipped.");
+        });
     }
 
     /// <summary>A bag that goes under a part has a mask beside it, which changes with the pose and goes when the bag does.</summary>

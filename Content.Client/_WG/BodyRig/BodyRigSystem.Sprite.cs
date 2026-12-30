@@ -600,9 +600,9 @@ public sealed partial class BodyRigSystem
     {
         var carrier = BodyRigPose.Carrier(worn.Variant.Rig, anchor.Slot, anchor.Part);
         var place = PlaceOf(worn, anchor, carrier, item?.Kind ?? anchor.Kind);
-        // An item without a picture of the side its anchor asks for shows the facing's own.
+        // An item without a picture of the side its anchor asks for shows the facing's own, and that isn't flipped for the other.
         if (item != null && place.View > 0 && ArtOf(item, place.View - 1).Points.Count == 0)
-            place.View = 0;
+            (place.View, place.Flip) = (0, false);
 
         var carry = CarryOf(worn, carrier);
         if (item == null || !ShowDrape(sprite, worn, key, index, item, carry, ref place, ref origin))

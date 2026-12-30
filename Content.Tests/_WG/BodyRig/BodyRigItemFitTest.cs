@@ -477,6 +477,28 @@ public sealed class BodyRigItemFitTest
         Assert.That(BodyRigFit.MayGoUnder(rig, BodyRigAnchorSlot.Neck, cover, default, hidden), Is.True, "A scarf may be hidden.");
     }
 
+    /// <summary>In the far hand, seen from the near side and flipped, an item points forward, and goes under the trunk only while enough of it shows.</summary>
+    [Test]
+    public void TheFarHandGoesUnderTheTrunk()
+    {
+        const int west = 3;
+        var rig = Body();
+        var cover = BodyRigFit.Cover(rig, new[] { true, true, true }, west, BodyRigOrder.Under, Torso);
+        // The trunk starts 8 to the right of the frame's edge.
+        foreach (var (left, under) in new[] { (9, true), (22, false) })
+        {
+            var sword = Item(10, 14, 12, 2) with { Grip = new Vector2(-5, -1) };
+            var anchor = Anchor(BodyRigAnchorSlot.Hand, new BodyRigBox(rig.FrameX + left, rig.FrameY + 14, 2, 2, BodyRigHold.Grip), BodyRigOrder.Under, Torso);
+            (anchor.View[west], anchor.Flips[west]) = (3, true);
+            var place = BodyRigFit.Settle(rig, BodyRigAnchorSlot.Hand, BodyRigPlace.Of(rig, BodyRigAnchorSlot.Hand, west, new List<BodyRigAnchor> { anchor }), sword);
+            Assert.That((place.View, place.Flip), Is.EqualTo((3, true)), "It is the other side's, flipped.");
+            Vector2 Put(Vector2 point) => place.Put(point) + (Vector2) place.Move + BodyRigFit.Middle(rig);
+            Assert.That((Put(sword.Grip!.Value) - new Vector2(rig.FrameX + left + 1, rig.FrameY + 15)).Length(), Is.LessThan(0.8f), "The hand has its grip.");
+            Assert.That(Put(sword.Max).X, Is.LessThan(rig.FrameX + left - 5), "Its blade points west.");
+            Assert.That(BodyRigFit.MayGoUnder(rig, BodyRigAnchorSlot.Hand, cover, place, sword), Is.EqualTo(under), "A third of it shows, or it isn't hidden.");
+        }
+    }
+
     [Test]
     public void StoresFittedItems([Values] BodyRigForm form)
     {

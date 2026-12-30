@@ -39,7 +39,7 @@ public static class BodyRigGrip
         if (pieces.Count < 2)
             return null;
 
-        var hands = Array.ConvertAll(Hands, hand => Around(human, facing, hand));
+        var hands = Hands.Select(hand => Around(human, facing, hand)).ToArray();
         var closed = (byte[]) art.Clone();
         var added = new bool[size * size];
         foreach (var (gap, from, to) in Links(pieces, size))

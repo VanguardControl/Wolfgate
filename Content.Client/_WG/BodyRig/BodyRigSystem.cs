@@ -434,8 +434,11 @@ public sealed partial class BodyRigSystem : EntitySystem
         }
     }
 
-    /// <summary>The most art of wounds kept for the frames that draw parts anew; over it all is made again.</summary>
-    private const int MaxFrameWounds = 64;
+    /// <summary>
+    /// The most art of wounds kept for the frames that draw parts anew; over it all is made again. A walk of 8 frames that
+    /// draws 10 parts anew takes 160 when all of them are hurt both ways.
+    /// </summary>
+    private const int MaxFrameWounds = 256;
 
     /// <summary>The art of a part's wounds, made the first time it is hurt; null if it couldn't be.</summary>
     /// <param name="drawn">The frame that draws the part anew, or null for the art it stands in.</param>

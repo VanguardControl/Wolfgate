@@ -299,7 +299,8 @@ Where the code differs from the plan below, and why:
   the anchor's own turn. Rifles are drawn some 40 degrees one way and swords the other. Less than 10 degrees is left alone.
 - **The far hand.** Art for the hand on the far side is cut out around a human's legs. An anchor can show the near side instead
   (`View`), flipped, held by the grip and under the trunk; the body then hides what it would.
-- **A side an item has no art for** is shown as the facing's own, for that item alone, all its layers taken together.
+- **A side an item has no art for** is shown as the facing's own, for that item alone, all its layers taken together. The
+  anchor's flip was for the other side, so it is left out too.
 - **Wounds stay on their part.** They are cut to what shows of a part, so where a frame or a loop's step draws the part anew
   they are cut again to that (`BodyRigBaker.Owners`), the first time a hurt part is seen in it. Without a place on it they
   don't show. Burns are the same layers; dressings and rot aren't drawn on custom bodies, and blood stains are a shader over the

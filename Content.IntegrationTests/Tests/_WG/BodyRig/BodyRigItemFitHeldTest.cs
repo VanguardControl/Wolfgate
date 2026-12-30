@@ -93,8 +93,7 @@ public sealed class BodyRigItemFitHeldTest : InteractionTest
     }
 
     /// <summary>
-    /// The far hand can show an item whole from the near side, flipped and held by its grip, with the body over it; what can
-    /// be a weapon isn't hidden there.
+    /// The far hand can show an item whole from the near side, flipped and held by its grip, through a mask of what is over it.
     /// </summary>
     [Test]
     [TestCase("BriefcaseBrown")]
