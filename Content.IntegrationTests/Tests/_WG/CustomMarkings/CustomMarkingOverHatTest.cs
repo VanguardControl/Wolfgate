@@ -80,9 +80,9 @@ public sealed class CustomMarkingOverHatTest
         {
             var entMan = server.EntMan;
             var prototype = server.ProtoMan.Index<SpeciesPrototype>(species).Prototype;
-            body = entMan.SpawnEntity(prototype, map.GridCoords);
+            body = entMan.SpawnAtPosition(prototype, map.GridCoords);
             entMan.System<SharedHumanoidAppearanceSystem>().LoadProfile(body, profile);
-            var hat = entMan.SpawnEntity(Hat, map.GridCoords);
+            var hat = entMan.SpawnAtPosition(Hat, map.GridCoords);
             Assert.That(entMan.System<InventorySystem>().TryEquip(body, hat, "head", true, true), Is.True);
             server.PlayerMan.SetAttachedEntity(pair.Player!, body);
         });
