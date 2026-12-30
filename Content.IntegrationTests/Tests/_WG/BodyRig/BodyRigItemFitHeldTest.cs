@@ -92,6 +92,58 @@ public sealed class BodyRigItemFitHeldTest : InteractionTest
         await Shows(false);
     }
 
+    /// <summary>
+    /// The far hand can show an item whole from the near side, flipped and held by its grip, with the body over it; what can
+    /// be a weapon isn't hidden there.
+    /// </summary>
+    [Test]
+    [TestCase("BriefcaseBrown")]
+    [TestCase("WeaponRifleAk")]
+    public async Task TheFarHandShowsTheNearSide(string prototype)
+    {
+        const int west = 3;
+        await AddGravity();
+        await Wear((rig, anchor) =>
+        {
+            var hand = rig.Parts[anchor.Part];
+            if (hand.Side != BodyRigSide.Right)
+                return;
+
+            Array.Clear(anchor.Turn);
+            (anchor.View[west], anchor.Flips[west]) = (3, true);
+            (anchor.Orders[west], anchor.Beside[west]) = (BodyRigOrder.Under, rig.Parts.FindIndex(part => part.Kind == BodyRigKind.Torso));
+            anchor.Boxes[west] = new BodyRigBox(rig.FrameX + 8, rig.FrameY + 18, 2, 2, BodyRigHold.Grip);
+        });
+        await Server.WaitAssertion(() =>
+        {
+            _item = SEntMan.SpawnAttachedTo(prototype, SEntMan.GetComponent<TransformComponent>(SPlayer).Coordinates);
+            var hands = SEntMan.GetComponent<HandsComponent>(SPlayer);
+            var right = hands.Hands.Values.First(hand => hand.Location == HandLocation.Right);
+            Assert.That(SEntMan.System<SharedHandsSystem>().TryPickup(SPlayer, _item, right, checkActionBlocker: false, animate: false), Is.True, "It is held.");
+        });
+        await RunTicks(20);
+        await Client.WaitPost(() =>
+        {
+            var sprite = CEntMan.GetComponent<SpriteComponent>(CPlayer);
+            (sprite.EnableDirectionOverride, sprite.DirectionOverride) = (true, Direction.West);
+        });
+        await RunTicks(5);
+        await Client.WaitAssertion(() =>
+        {
+            var sprites = CEntMan.System<SpriteSystem>();
+            var sprite = new Entity<SpriteComponent?>(CPlayer, CEntMan.GetComponent<SpriteComponent>(CPlayer));
+            var keys = CEntMan.GetComponent<HandsComponent>(CPlayer).RevealedLayers.Values.SelectMany(k => k).Where(k => !k.EndsWith("-displacement")).ToList();
+            Assert.That(keys, Is.Not.Empty, "It is drawn.");
+            sprites.LayerMapTryGet(sprite, keys[0], out var index, false);
+            var layer = (SpriteComponent.Layer) sprite.Comp![index];
+            Assert.That(layer.DirOffset, Is.EqualTo(SpriteComponent.DirectionOffset.Flip), "It is seen from the east,");
+            Assert.That(layer.Scale.X, Is.LessThan(0), "flipped.");
+            Assert.That(sprites.LayerMapTryGet(sprite, $"{keys[0]}-displacement", out var mask, false), Is.True, "The body hides some of it.");
+            Assert.That(((SpriteComponent.Layer) sprite.Comp[mask]).Texture?.Size, Is.EqualTo(layer.ActualRsi!.Size), "Its mask is as large as it.");
+            sprite.Comp.EnableDirectionOverride = false;
+        });
+    }
+
     private async Task Shows(bool whole)
     {
         await Client.WaitAssertion(() =>
@@ -141,7 +193,7 @@ public sealed class BodyRigItemFitHeldTest : InteractionTest
     }
 
     /// <summary>Has the player wear a human body that turns each kind of held item another way.</summary>
-    private async Task Wear()
+    private async Task Wear(Action<BodyRigData, BodyRigAnchor>? change = null)
     {
         BodyRigData rig = default!;
         await Client.WaitPost(() => rig = CEntMan.System<ClientBodyRigSystem>().Template("Human", Sex.Male)!.Clone());
@@ -155,6 +207,7 @@ public sealed class BodyRigItemFitHeldTest : InteractionTest
                 var anchor = new BodyRigAnchor { Slot = BodyRigAnchorSlot.Hand, Part = i, Kind = kind };
                 Array.Fill(anchor.Turn, turn);
                 rig.Anchors.Add(anchor);
+                change?.Invoke(rig, anchor);
             }
         }
 
