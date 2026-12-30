@@ -15,8 +15,10 @@ and has its crew fire on them inside its attack zone, until they leave the warni
 whichever of its ships speaks first, however many hold the zone, and the radar draws one pair of rings round a side
 (its widest ranges plus the spread of its ships) rather than a ring per hull. Whose side a vessel is on is judged by
 conduct as well as colours: `WGEncounterRewardSystem` answers the crews' friendly-fire query, vouching for a vessel
-that the side took as an ally or that has hit the side's enemies at least twice as often as the side itself over the
-last half minute, so a stray round in a melee is not an attack. `WGEncounterMarkerSystem` sends every ship of every visible
+that the side took as an ally or that has hit the side's enemies, in this encounter or another, at least twice as often
+as the side itself over the last half minute, so a stray round in a melee is not an attack. A vessel that is trading fire
+with a ship's enemy within 2000 m of that ship can send rounds through its attack zone without being taken for its
+attacker. `WGEncounterMarkerSystem` sends every ship of every visible
 encounter to all players, each with its side and colour; the radar draws them, with their zones, sector-wide, and
 ghosts find them on the Encounters tab of the orbit menu.
 `WGPlayerShipSystem` decides what NPC logic counts as a player ship: a round-start faction ship (no deed, its

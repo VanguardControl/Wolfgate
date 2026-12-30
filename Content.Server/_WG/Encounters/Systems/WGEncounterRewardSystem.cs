@@ -261,7 +261,7 @@ public sealed partial class WGEncounterRewardSystem : EntitySystem
 
     /// <summary>
     /// Vouches for a vessel to a ship's crew: it is their friend while, over the last half minute, it has hit their
-    /// side's enemies at least twice as often as it has hit them, this hit included. In a melee the odd round goes
+    /// side's enemies, or ships at war with them elsewhere, at least twice as often as it has hit them, this hit included. In a melee the odd round goes
     /// astray; a vessel plainly fighting their fight is not an enemy for it. Conduct alone decides, an alliance
     /// notwithstanding: an ally that turns its guns on the side loses the excuse, and with it the alliance.
     /// </summary>
@@ -286,6 +286,7 @@ public sealed partial class WGEncounterRewardSystem : EntitySystem
                 onEnemies += recent;
         }
 
+        onEnemies += HitsOnFoesElsewhere(args.Grid, marker.Encounter, args.Attacker, now);
         args.Friendly = onEnemies >= FriendlyFireRatio * (onUs + 1);
     }
 
