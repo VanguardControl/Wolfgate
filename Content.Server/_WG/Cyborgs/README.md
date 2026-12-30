@@ -12,7 +12,7 @@ It also covers player AI cores; see **Station AI** below.
   cell, so restocking can't run the cyborg flat. Plasteel and reinforced glass are issued once.
 - **Gripper module** (`gripper_module.yml`): every cyborg type that has a tool module also starts with this one, which
   uses no spare slot. Its four droppable hands take loose items (two hands with the same list), anything that stacks, and
-  an ID card. The loose list holds power cells, tanks and fuel, flatpacks, vouchers, vehicle keys and heavy vehicle
+  an ID card. The loose list holds power cells, tanks and fuel, fuel-grade rods, flatpacks, vouchers, vehicle keys and heavy vehicle
   licences, cyborg modules, reactor parts, PDA cartridges, ship harpoons, mech equipment, tether installers, vehicle
   ammo boxes, wheels, repair kits and beacons, safety deposit boxes, hand labelers, AI network devices, and anything that opens in hand (presents, drone data recorders). Coils of rope and power cord are stacks. To let a
   cyborg do one more job, add the item's component to both loose lists. What is stuck fast, such as a harpoon in a hull,
@@ -95,9 +95,9 @@ It also covers player AI cores; see **Station AI** below.
   use a key on it; wirecutters take them all out. The stock key path (`IntrinsicRadioKeySystem`) would replace the
   cyborg's radio channels with its keys', so `WGBorgRadioKeysServerSystem` puts the built-in channels back on top,
   and takes the type's channels as the new built-in set when a type is picked. While an AI drives the cyborg it
-  keeps the AI's channels and updates the ones it restores. The Corvax back-to-AI action restores no channels (only
-  removing the controller does), so the system gives the cyborg its own back when that action or a reopened core
-  (`WGAiCoreGhostRoleSystem`) lets the AI go. The key holder isn't networked, so
+  keeps the AI's channels, has the keys' channels besides, and updates the ones it restores. The Corvax back-to-AI
+  action restores no channels (only removing the controller does), so the system gives the cyborg its own back when
+  that action or a reopened core (`WGAiCoreGhostRoleSystem`) lets the AI go. The key holder isn't networked, so
   `WGBorgRadioKeysSystem` opens the slots from the networked lock right before each use or examine. A marked edit on
   `BaseBorgChassis`.
 - **NCI AK-220 weapon module** (`nci_ak220.yml`): Viper Assault starts with a one-handed AK-220 with integrated,
