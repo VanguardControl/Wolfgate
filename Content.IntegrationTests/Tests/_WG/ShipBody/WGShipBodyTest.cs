@@ -762,6 +762,27 @@ public sealed class WGShipBodyTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>A slanted hull wall can be knocked on, though it closes only part of its tile (report 3088).</summary>
+    [TestCase("WallShuttleDiagonal")]
+    [TestCase("WallPlastitaniumDiagonal")]
+    public async Task ASlantedWallTakesAKnock(string prototype)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var body = entMan.System<WGShipBodySystem>();
+        var scene = await Build(pair);
+
+        await server.WaitAssertion(() =>
+        {
+            server.CfgMan.SetCVar(WGShipBodyCVars.Touch, true);
+            var wall = entMan.SpawnAttachedTo(prototype, scene.At(6.5f));
+            var near = entMan.SpawnAttachedTo("MobHuman", scene.At(7.5f));
+            Assert.That(body.TryTouch(near, wall, WGShipTouch.Knock), Is.True, "A slanted wall can't be knocked on.");
+        });
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>
     /// The wheel a hotkey of the AI's action opens is about what the mouse is on in the game view. A click on the action,
     /// with the mouse on no view, opens one about nothing (report 3172).
