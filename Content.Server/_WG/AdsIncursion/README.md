@@ -14,7 +14,8 @@ warned aboard only.
 
 The first node, and a regrouped one after the last falls, appear far out (16 to 26 km, three cells from anyone else's
 space). Later ones fly out as deployments from the standing node nearest the chosen cell, the cell shown contested
-meanwhile; one stopped on the way pays half a node's bounty. A node that has stood its interval gets a sentinel, a
+meanwhile; one stopped on the way pays half a node's bounty, and the next waits `deployInterval` from then, as it does after a
+founding. A node that has stood its interval gets a sentinel, a
 Wyrm that flies in from the sector edge and circles it, up to a cap by tier; when the node is hit its sentinels go
 after the greatest threat near it (ShipTactics' `TopThreat`: the ship that has lately done the node and its sentinels
 the most damage, a big hull counting for more) and come back three minutes after the last hit. Breaking a node (its lead out of the fight)
@@ -178,7 +179,6 @@ challenge [q r] | dreadnought | pause | resume | clear`, and see every campaign 
 
 ### Audio
 
-- [`Resources/Audio/_WG/AdsIncursion/aimalf.ogg`](../../../Resources/Audio/_WG/AdsIncursion/aimalf.ogg)
 - [`Resources/Audio/_WG/AdsIncursion/attributions.yml`](../../../Resources/Audio/_WG/AdsIncursion/attributions.yml)
 
 ### Shared maps

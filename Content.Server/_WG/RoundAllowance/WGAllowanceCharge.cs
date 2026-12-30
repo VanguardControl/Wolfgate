@@ -14,11 +14,19 @@ public enum WGAllowanceSource : byte
 
 /// <summary>A payment as the round allowance counted it.</summary>
 /// <param name="Amount">The full price.</param>
-/// <param name="Exact">What is paid of it, with its fraction: payments made bit by bit add these up and round the sum.</param>
-/// <param name="Shares">What was counted for each account; empty when the source isn't limited.</param>
-/// <param name="Crews">The crews it was counted for: the seller's own, and for a sale one they left a short while ago.</param>
-public sealed record WGAllowanceCharge(int Amount, double Exact, Dictionary<NetUserId, long> Shares, List<int> Crews)
+/// <param name="Paid">What is paid of it.</param>
+/// <param name="Shares">What was counted for each account; empty when the source isn't counted.</param>
+public sealed record WGAllowanceCharge(int Amount, int Paid, Dictionary<NetUserId, int> Shares);
+
+/// <summary>What one account made and spent in the round.</summary>
+public sealed class WGAllowanceAccount
 {
-    /// <summary>What is paid, in whole thalers.</summary>
-    public int Paid => (int) Math.Round(Exact);
+    /// <summary>Income from the counted sources, at its full price.</summary>
+    public long Counted;
+
+    /// <summary>Paid for refits and repairs at a drydock, less refunds.</summary>
+    public long ShipCosts;
+
+    /// <summary><see cref="Counted"/> by source.</summary>
+    public readonly Dictionary<WGAllowanceSource, long> Sources = new();
 }

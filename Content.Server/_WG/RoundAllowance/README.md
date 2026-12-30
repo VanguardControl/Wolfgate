@@ -1,39 +1,30 @@
 # RoundAllowance
 
-How much of its biggest income an account and a crew are paid in full in a round. A payment asks `WGAllowanceSystem` how much
-of it is paid: `Quote` to show a price and `Charge` once the money is on its way. A chop shop charges each tile as it is
-broken, which comes to the same as charging the hull at once (`WGAllowanceCurve.Flow`). What isn't paid goes to nobody. A
-company's cut is taken from what is left.
+What an account makes in a round from the biggest sources, and a limit on it that staff can switch on. A payment asks
+`WGAllowanceSystem` how much of it is paid: `Quote` to show a price and `Charge` once the money is on its way. A chop shop
+charges each tile as it is broken.
 
-- **Account:** the first 2 million thalers pay in full, the next 2 million half, anything above a tenth
-  (`wg.allowance.player_step`, `second_share`, `last_share`).
-- **Crew:** the same with a step of 1.5 million for each member who was active in it that round, at least 3 and at most 12
-  million (`crew_step_per_member`, `crew_step_min`, `crew_step_max`). Active means ten minutes in the crew, alive and at the
-  keyboard (`active_minutes`), so taking people in just before a sale adds nothing.
-- A payment is counted at its full price for the account and for its crew, and pays the smaller of the two results.
-- A lump (a hull, its guns, a Scion, a shard) is cash for a whole crew: it counts for the crew once and in even parts for
-  the seller and every member who is connected and alive or in crit, in whatever body they have now. The dead and the
-  disconnected have no part in it and use up none of their allowance.
-- A lump sold by somebody who left a crew less than 30 minutes ago (`leave_minutes`), by choice, kick or respawn, counts for
-  that crew as well, and its limit applies.
+- **Counting:** with `wg.allowance.enforced` off, the default, everything is paid and only counted. Players see nothing of it.
+- **Limit:** with it on, an account is paid 5 million thalers a round from these sources (`wg.allowance.player_limit`) and
+  nothing after that. What isn't paid goes to nobody, and a company's cut is taken from what is paid. The player is told once,
+  and the bank ledger on the PDA shows what is left.
+- **Ship costs:** what a player pays a drydock for refits and repairs, less refunds, adds to their limit, up to 2 million
+  (`ship_costs_max`). Work paid in materials, with a voucher or with repair credit costs no thalers and adds nothing.
+- **Crews** have no limit of their own, so nobody has less room for being in one. A lump (a hull, its guns, a Scion, a shard) is
+  cash for a whole crew: it counts in even parts for the seller and every member who is connected and alive or in crit, in
+  whatever body they have now, and each part is held to that member's limit.
+- A count belongs to the account. Leaving a crew, dying, disconnecting or playing another character doesn't change it.
 
 Sources and their switches, all on: `captured_hulls` (Drydock module: hulls at a chop shop, and their guns sold as cargo or
 with a ship), `scions` (Remade: Scions and shards), `contracts` (contract and story pay), `bounties` (encounter rewards, kill
 bounties, retaken sectors, encounter, planetary and shipbreaking warrants, and the Prime's bounty) and `fragments`. Guns sold
-with a ship are counted but the ship's price isn't lowered by the allowance, only by the guns' cap. Not counted: wages,
-salaries, retainers, buy-backs, call-in favours, interest, refunds, deposits that come back, ordinary cargo and ship sales,
-lottery prizes, and anything staff pay.
+with a ship are counted but the ship's price isn't lowered by the limit, only by the guns' cap. Not counted: wages, salaries,
+retainers, buy-backs, call-in favours, interest, refunds, deposits that come back, ordinary cargo and ship sales, money from
+other players, faction credits cashed at a kiosk, lottery prizes, and anything staff pay.
 
-Nothing a player does resets a count, as it belongs to the account and stays for the round:
-
-- Nobody's crew: only their own count applies.
-- Leaving a crew, by choice, kick or respawn: they keep their count, and the crew keeps what they had in it.
-- Joining: the crew's count goes up by what they have. Coming back only adds what they made since.
-- A new crew, a Formed one too, starts with the sum of its members' counts.
-- Disconnecting, dying, another character, another body: no change.
-
-Whoever is paid less is told once at each step, for themselves and for the crew. The bank ledger on the PDA shows what is
-left. A reduced payment is in the admin log with its full price.
+**Reading the counts:** `round_income` in each round's `summary.json` (BankLedger module, `SCHEMA.md` beside the dumps) has every
+account's total, its ship costs and its sources, without names, and how many passed the limit. A payment that was held back is in
+the admin log with its full price.
 
 Rollback: nothing is saved between rounds.
 
@@ -45,7 +36,6 @@ Rollback: nothing is saved between rounds.
 ### Server
 
 - [`Content.Server/_WG/RoundAllowance/WGAllowanceCharge.cs`](WGAllowanceCharge.cs)
-- [`Content.Server/_WG/RoundAllowance/WGAllowanceCurve.cs`](WGAllowanceCurve.cs)
 - [`Content.Server/_WG/RoundAllowance/WGAllowanceSystem.cs`](WGAllowanceSystem.cs)
 
 ### Shared
@@ -56,10 +46,6 @@ Rollback: nothing is saved between rounds.
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/RoundAllowance/WGAllowanceTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RoundAllowance/WGAllowanceTest.cs)
-
-### Unit tests
-
-- [`Content.Tests/_WG/RoundAllowance/WGAllowanceCurveTest.cs`](../../../Content.Tests/_WG/RoundAllowance/WGAllowanceCurveTest.cs)
 
 ### Localization
 

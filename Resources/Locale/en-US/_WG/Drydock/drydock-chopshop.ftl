@@ -8,7 +8,7 @@ drydock-chop-warrant-posted = The warrant office got hold of the yard's records.
 
 drydock-ui-chop-cash = Payout
 drydock-ui-chop-capped = Nobody bought this ship, so a chop shop pays { $cap } thlr for it at most.
-drydock-ui-chop-allowance = It would pay { $full } thlr, but you or your crew have made too much this round for full pay.
+drydock-ui-chop-allowance = It would pay { $full } thlr, but you or a crewmate have been paid the most you can get this round.
 drydock-ui-chop-warrant = Warrant
 drydock-ui-chop-warrant-text = IF BROKEN
 drydock-ui-chop-warrant-hint = Scrapping this ship will put a warrant on you unless you own the deed.

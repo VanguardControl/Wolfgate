@@ -27,9 +27,7 @@ public sealed partial class WGChopPayComponent : Component
     [ViewVariables]
     public int Used;
 
-    /// <summary>What the round allowance leaves of that with its fraction, and the thalers printed for it.</summary>
-    [ViewVariables]
-    public double Pay;
+    /// <summary>The thalers printed for it.</summary>
     [ViewVariables]
     public int Printed;
 

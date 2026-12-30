@@ -3,6 +3,7 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Content.Server._WG.RoundAllowance;
 using Content.Server.Chat.Managers;
 using Content.Server.Database;
 using Content.Server.GameTicking;
@@ -10,6 +11,7 @@ using Content.Server.Maps;
 using Content.Server.Preferences.Managers;
 using Content.Shared._WG.BankLedger;
 using Content.Shared._WG.Companies;
+using Content.Shared._WG.RoundAllowance;
 using Content.Shared.GameTicking;
 using Robust.Shared.Configuration;
 using Robust.Shared.ContentPack;
@@ -38,6 +40,7 @@ public sealed partial class WGEconomyDumpSystem : EntitySystem
     [Dependency] private IServerPreferencesManager _prefs = default!;
     [Dependency] private IChatManager _chat = default!;
     [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private WGAllowanceSystem _allowance = default!;
 
     /// <summary>Where the dumps go, in the server data folder.</summary>
     public static readonly ResPath Folder = new("/wg_economy");
@@ -236,6 +239,24 @@ public sealed partial class WGEconomyDumpSystem : EntitySystem
             TopLosers = losers,
             Companies = _companies.Values.OrderByDescending(c => c.In + c.Out).ToList(),
             Alerts = _alerts.ToList(),
+            RoundIncome = RoundIncome(),
+        };
+    }
+
+    /// <summary>What each account made from the sources the round allowance counts, the most first.</summary>
+    private WGEconomyRoundIncome RoundIncome()
+    {
+        var accounts = _allowance.Accounts.Where(account => account.Value.Counted > 0)
+            .OrderByDescending(account => account.Value.Counted)
+            .Select(account => new WGEconomyAccountIncome(account.Key.UserId, account.Value.Counted, account.Value.ShipCosts,
+                account.Value.Sources.ToDictionary(source => source.Key.ToString(), source => source.Value)))
+            .ToList();
+        return new WGEconomyRoundIncome
+        {
+            Limit = _cfg.GetCVar(WGAllowanceCVars.PlayerLimit),
+            Enforced = _allowance.Enforced,
+            OverLimit = _allowance.Accounts.Count(account => _allowance.Limit(account.Key) is { } limit && account.Value.Counted > limit),
+            Accounts = accounts,
         };
     }
 
@@ -254,6 +275,10 @@ public sealed partial class WGEconomyDumpSystem : EntitySystem
             {
                 UserId = Alias(a.UserId), Username = string.Empty, Character = string.Empty,
             }).ToList(),
+            RoundIncome = report.RoundIncome with
+            {
+                Accounts = report.RoundIncome.Accounts.Select(account => account with { UserId = Alias(account.UserId) }).ToList(),
+            },
         };
     }
 
@@ -568,7 +593,24 @@ public sealed record WGEconomyReport
     public List<WGEconomyCharacterTotal> TopLosers { get; init; } = new();
     public List<WGEconomyCompanyTotal> Companies { get; init; } = new();
     public List<WGEconomyAlert> Alerts { get; init; } = new();
+    public WGEconomyRoundIncome RoundIncome { get; init; } = new();
 }
+
+/// <summary>What accounts made from the sources the round allowance counts.</summary>
+public sealed record WGEconomyRoundIncome
+{
+    public int Limit { get; init; }
+
+    /// <summary>Whether pay past the limit was held back, or only counted.</summary>
+    public bool Enforced { get; init; }
+
+    /// <summary>Accounts that made more than their limit, which their ship costs can raise.</summary>
+    public int OverLimit { get; init; }
+    public List<WGEconomyAccountIncome> Accounts { get; init; } = new();
+}
+
+/// <summary>One account's counted income at its full price, and what it paid for refits and repairs.</summary>
+public sealed record WGEconomyAccountIncome(Guid UserId, long Counted, long ShipCosts, Dictionary<string, long> BySource);
 
 /// <summary>One line of <c>bank.jsonl</c>.</summary>
 public sealed record WGEconomyBankLine(DateTime Time, double RoundSeconds, int Round, Guid UserId, string Username, int Slot,

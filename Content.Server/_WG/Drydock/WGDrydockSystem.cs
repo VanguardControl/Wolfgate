@@ -1267,6 +1267,8 @@ public sealed partial class WGDrydockSystem : EntitySystem
         job.Payer = payer;
         job.PayerUser = PlayerOf(payer);
         job.PayerCharacter = CharacterOf(job.PayerUser);
+        if (price > 0 && job.PayerUser is { } spender)
+            _allowance.AddShipCosts(spender, price);
         job.PaidInMaterials = paidInMaterials;
         job.Voucher = voucher;
         job.RefundScale = refundScale;

@@ -45,7 +45,7 @@ public sealed partial class WGDrydockSystem
 
     /// <summary>
     /// Counts part of a hull's price as used up and returns the bills it prints: for a captured ship, what the round allowance
-    /// of whoever started the break and of their crew leaves of it now. Only what is broken is ever counted, so a break that
+    /// leaves of it to whoever started the break and the crew with them. Only what is broken is ever counted, so a break that
     /// is stopped or shares its hull with another berth pays like any other.
     /// </summary>
     private int ChopBills(EntityUid console, int price)
@@ -54,10 +54,9 @@ public sealed partial class WGDrydockSystem
             return price;
 
         pay.Used += price;
-        pay.Pay += pay.User is { } seller && !pay.Bought
-            ? _allowance.Charge(WGAllowanceSource.CapturedHull, seller, price, lump: true, log: false).Exact
+        var bills = pay.User is { } seller && !pay.Bought
+            ? _allowance.Charge(WGAllowanceSource.CapturedHull, seller, price, lump: true, log: false).Paid
             : price;
-        var bills = (int) Math.Round(pay.Pay) - pay.Printed;
         pay.Printed += bills;
         return bills;
     }

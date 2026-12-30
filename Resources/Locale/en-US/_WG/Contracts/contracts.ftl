@@ -186,6 +186,7 @@ wg-contract-locked-full = Your crew already holds {$max ->
     [one] its one contract. A bigger crew can hold more.
    *[other] all {$max} of its contracts. A bigger crew can hold more.
 }
+wg-contract-locked-restock = You or your crew filled this order several times already. It opens to you again in {$minutes} min.
 wg-contract-locked-requires = You need to be carrying {$items}.
 wg-contract-locked-crew = Needs a crew of {$needed} in the sector, and yours has {$size}. Form a crew in Crew Setup.
 wg-contract-locked-company = {$contractor} only hires its own people.
@@ -354,7 +355,6 @@ wg-contract-requires-rope = a coil of load-bearing rope or tow cable
 wg-contract-requires-tether-installer = a tether installer
 wg-contract-row-crew = crew of {$crew}+
 wg-contract-crew-bonus = +{$percent}% for each crewmate past {$past}, up to {$most} more
-wg-contract-repeat-pay = You or your crew took this kind of delivery several times this round, so it pays { $percent }% of the usual. The pay shown is already lowered.
 wg-contract-share = {$pool} thalers for a crew of {$size}, {$each} each
 
 wg-contract-goods-entry = {$count} {$name}

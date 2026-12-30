@@ -53,7 +53,7 @@ public sealed partial class WGContractSystem
             return;
 
         var holder = new WGContractHolder(user, contract.Character);
-        var amount = (int) Math.Round(contract.Reward * StageShare(stages, contract.Stage) * contract.PayFactor * contract.RepeatShare);
+        var amount = (int) Math.Round(contract.Reward * StageShare(stages, contract.Stage) * contract.PayFactor);
         PayOut(contract, holder, proto, amount, final: false);
 
         // Cleared as a finished job is, so a supply stage's goods are taken in and a deploy stage's buoys stay out.

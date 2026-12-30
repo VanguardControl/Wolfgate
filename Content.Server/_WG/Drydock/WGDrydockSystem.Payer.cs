@@ -80,6 +80,8 @@ public sealed partial class WGDrydockSystem
             : null;
 
         var result = refund == null ? WGDrydockRefund.Lost : PayRefund(refund) ?? WGDrydockRefund.Lost;
+        if (result != WGDrydockRefund.Lost && refund != null)
+            _allowance.AddShipCosts(refund.User, -amount);
         if (result == WGDrydockRefund.Waiting)
         {
             _owedRefunds.Add(refund!);

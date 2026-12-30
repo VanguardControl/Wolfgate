@@ -132,8 +132,7 @@ public sealed partial class WGContractSystem : EntitySystem
         _wires.Clear();
         _skimmed.Clear();
         _repeats.Clear();
-        _delivered.Clear();
-        _crewDelivered.Clear();
+        _filled.Clear();
         _privateOffers.Clear();
         _contracts.Clear();
         _standing.Clear();
@@ -317,6 +316,9 @@ public sealed partial class WGContractSystem : EntitySystem
         if (proto.Contractor != Fixer && held >= slots)
             return Loc.GetString("wg-contract-locked-full", ("max", slots));
 
+        if (OutOfStock(who.User, contract, size) is { } wait)
+            return wait;
+
         // Kept on the board while every site is taken, rather than lost when it fails to start.
         if (Objective(contract).Planet is { } planet && Objective(contract) is not (WGContractSweep or WGContractSupply) && !SiteOpen(contract, planet))
             return Loc.GetString("wg-contract-locked-no-site");
@@ -390,7 +392,6 @@ public sealed partial class WGContractSystem : EntitySystem
         var offerWorld = contract.PlanetWorld;
         // Read before it is live, when it would count as a job each crewmate already has.
         var privateCrew = PrivateJob(contract) ? PrivateCrew(holder, PaidCrew(holder), _proto.Index(contract.Prototype)) : null;
-        contract.RepeatShare = RepeatShare(holder.User, contract);
         contract.Status = WGContractStatus.Active;
         contract.User = holder.User;
         contract.Character = holder.Character;
@@ -426,7 +427,6 @@ public sealed partial class WGContractSystem : EntitySystem
             // A courier run can fail after spawning some of its packages.
             Cleanup(contract);
             contract.Status = WGContractStatus.Offered;
-            contract.RepeatShare = 1f;
             contract.Signatures = null;
             contract.SignedCrew = null;
             contract.User = null;
@@ -535,12 +535,11 @@ public sealed partial class WGContractSystem : EntitySystem
         var site = (contract.PlanetGround, contract.PlanetWorld, contract.PlanetSite ?? SweepEndSite(contract));
         var depth = SettleDepth(contract, proto);
         // Bonuses and twists add their share of the whole reward, even on a staged contract's last stage.
-        var repeat = PaidRepeatShare(contract, holder);
-        var amount = (int) Math.Round((contract.Reward * (FinalShare(contract) + depth) + artifact * (1f + depth)) * contract.PayFactor * repeat);
+        var amount = (int) Math.Round((contract.Reward * (FinalShare(contract) + depth) + artifact * (1f + depth)) * contract.PayFactor);
         contract.Reward += artifact;
         End(contract, WGContractStatus.Completed);
 
-        CountDelivery(contract, holder);
+        CountFilled(contract, holder);
         var (paid, shares, crewCount) = PayOut(contract, holder, proto, amount, final: true);
         if (BonusSummary(contract, proto) is { } bonuses)
             Tell(holder, bonuses);

@@ -46,11 +46,11 @@ public sealed class ShipbreakerWarrantTest
 
     /// <summary>
     /// A second break raises the warrant; when the breaker dies at a player's hand, that player is paid all of it and
-    /// the warrant is gone. It counts as a bounty, which their round allowance can lower.
+    /// the warrant is gone. It counts as a bounty, which their round allowance can limit.
     /// </summary>
     [TestCase(2_000_000, 2 * Reward)]
-    [TestCase(10_000, 16_000)]
-    public async Task WarrantStacksAndPaysTheKiller(int step, int expected)
+    [TestCase(10_000, 10_000)]
+    public async Task WarrantStacksAndPaysTheKiller(int limit, int expected)
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
         var server = pair.Server;
@@ -65,7 +65,8 @@ public sealed class ShipbreakerWarrantTest
         await server.WaitAssertion(() =>
         {
             allowance.Reset();
-            server.CfgMan.SetCVar(WGAllowanceCVars.PlayerStep, step);
+            server.CfgMan.SetCVar(WGAllowanceCVars.Enforced, true);
+            server.CfgMan.SetCVar(WGAllowanceCVars.PlayerLimit, limit);
             hunter = DrydockTest.CreatePayer(pair, map.MapId);
             breaker = em.Spawn("MobHuman", new MapCoordinates(2, 0, map.MapId));
             warrants.Issue(breaker, "Alpha", Reward, "first", "office");
@@ -86,7 +87,7 @@ public sealed class ShipbreakerWarrantTest
             {
                 Assert.That(server.System<MobStateSystem>().IsDead(breaker), Is.True, "The breaker should be dead.");
                 Assert.That(after - before, Is.EqualTo(expected), "The killer should be paid the whole warrant, less what the allowance takes.");
-                Assert.That(allowance.View(pair.Player!.UserId)!.Player.Counted, Is.EqualTo(2 * Reward), "The warrant wasn't counted.");
+                Assert.That(allowance.Counted(pair.Player!.UserId), Is.EqualTo(2 * Reward), "The warrant wasn't counted.");
                 Assert.That(em.HasComponent<WGShipbreakerWarrantComponent>(breaker), Is.False, "A paid warrant should be gone.");
             });
         });

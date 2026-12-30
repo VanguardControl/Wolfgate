@@ -16,9 +16,6 @@ public sealed class WGContract
 
     /// <summary>What completing pays against <see cref="Reward"/>: less for a recovery lifted off by beacon.</summary>
     public float PayFactor = 1f;
-
-    /// <summary>The share of its pay left after others of its kind this round, fixed when it is accepted.</summary>
-    public float RepeatShare = 1f;
     public int Deposit;
     public TimeSpan Duration;
 

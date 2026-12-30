@@ -284,11 +284,12 @@ public sealed class CapturedHullTest
     }
 
     /// <summary>
-    /// The breaker's round allowance lowers what a captured hull pays, by what the cranes broke: a hull another berth has a part
-    /// of pays for the rest as if it were all there is. A ship a player bought pays in full and isn't counted.
+    /// Enforced, the breaker's round allowance limits what a captured hull pays. Otherwise it only counts what the cranes broke,
+    /// without the part another berth had. A ship a player bought pays in full and isn't counted.
     /// </summary>
-    [TestCase(false, true, 0, 180_000)]
-    [TestCase(false, true, 200_000, 160_000)]
+    [TestCase(false, true, 0, 100_000)]
+    [TestCase(false, true, 200_000, 100_000)]
+    [TestCase(false, false, 200_000, Cap - 200_000)]
     [TestCase(false, false, 0, Cap)]
     [TestCase(true, true, 0, Full)]
     public async Task AllowanceLowersThePay(bool bought, bool limited, int elsewhere, int expected)
@@ -305,9 +306,8 @@ public sealed class CapturedHullTest
         await server.WaitAssertion(() =>
         {
             allowance.Reset();
-            server.CfgMan.SetCVar(WGAllowanceCVars.CapturedHulls, limited);
-            // 100,000 in full, 100,000 at half and the other 300,000 of the cap at a tenth.
-            server.CfgMan.SetCVar(WGAllowanceCVars.PlayerStep, 100_000);
+            server.CfgMan.SetCVar(WGAllowanceCVars.Enforced, limited);
+            server.CfgMan.SetCVar(WGAllowanceCVars.PlayerLimit, 100_000);
             (console, crane, ship) = ChopShopTest.SetUpChopShop(pair, map.MapId);
             yard = em.GetComponent<TransformComponent>(console).GridUid!.Value;
             em.AddComponent<VesselComponent>(ship).VesselId = Design;
@@ -321,7 +321,7 @@ public sealed class CapturedHullTest
         await server.WaitAssertion(() =>
         {
             Assert.That(drydock.TryStartBreak(console, em.GetComponent<WGDrydockConsoleComponent>(console), ship, actor), Is.True);
-            Assert.That(allowance.View(user)!.Player.Counted, Is.Zero, "The hull was counted before any of it was broken.");
+            Assert.That(allowance.Counted(user), Is.Zero, "The hull was counted before any of it was broken.");
             em.EnsureComponent<WGHullAccountComponent>(ship).Account.Used += elsewhere;
         });
 
@@ -329,14 +329,14 @@ public sealed class CapturedHullTest
         await server.WaitAssertion(() =>
         {
             Assert.That(ChopShopTest.ThalersOn(pair, yard, out _), Is.EqualTo(expected));
-            Assert.That(allowance.View(user)!.Player.Counted, Is.EqualTo(bought || !limited ? 0 : Cap - elsewhere));
+            Assert.That(allowance.Counted(user), Is.EqualTo(bought ? 0 : Cap - elsewhere));
             allowance.Reset();
         });
 
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>A break that is stopped pays and counts what its tiles come to, with the allowance's full step first.</summary>
+    /// <summary>A break that is stopped pays and counts what its tiles come to, up to the limit.</summary>
     [Test]
     public async Task StoppedBreakPaysForWhatItBroke()
     {
@@ -352,7 +352,8 @@ public sealed class CapturedHullTest
         await server.WaitAssertion(() =>
         {
             allowance.Reset();
-            server.CfgMan.SetCVar(WGAllowanceCVars.PlayerStep, 100_000);
+            server.CfgMan.SetCVar(WGAllowanceCVars.Enforced, true);
+            server.CfgMan.SetCVar(WGAllowanceCVars.PlayerLimit, 20_000);
             (console, crane, ship) = ChopShopTest.SetUpChopShop(pair, map.MapId);
             yard = em.GetComponent<TransformComponent>(console).GridUid!.Value;
             em.AddComponent<VesselComponent>(ship).VesselId = Design;
@@ -370,9 +371,8 @@ public sealed class CapturedHullTest
             var used = em.GetComponent<WGHullAccountComponent>(ship).Account.Used;
             Assert.That(used, Is.InRange(1, Cap - 1), "Precondition: the break was only part done.");
             em.DeleteEntity(console);
-            var curve = new WGAllowanceCurve(100_000, 0.5f, 0.1f);
-            Assert.That(ChopShopTest.ThalersOn(pair, yard, out _), Is.EqualTo(curve.Total(used)).Within(1));
-            Assert.That(allowance.View(user)!.Player.Counted, Is.EqualTo(used));
+            Assert.That(ChopShopTest.ThalersOn(pair, yard, out _), Is.EqualTo(Math.Min(used, 20_000)));
+            Assert.That(allowance.Counted(user), Is.EqualTo(used));
             allowance.Reset();
         });
 
@@ -393,15 +393,16 @@ public sealed class CapturedHullTest
         await server.WaitAssertion(() =>
         {
             allowance.Reset();
-            server.CfgMan.SetCVar(WGAllowanceCVars.PlayerStep, 50_000);
+            server.CfgMan.SetCVar(WGAllowanceCVars.Enforced, true);
+            server.CfgMan.SetCVar(WGAllowanceCVars.PlayerLimit, 50_000);
             var ship = Hull(pair, map.MapId, new Vector2(100f, 0f));
             var gun = em.SpawnAttachedTo(Cannon, new EntityCoordinates(ship, 0.5f, 0.5f));
             server.System<WGCapturedGunSystem>().MarkGuns(ship);
             var seller = em.SpawnAttachedTo("MobHuman", map.GridCoords);
             server.PlayerMan.SetAttachedEntity(pair.Player!, seller);
             var price = (int) em.System<PricingSystem>().GetPrice(gun, false);
-            var pays = new WGAllowanceCurve(50_000, 0.5f, 0.1f).Total(price);
-            Assert.That(pays, Is.LessThan(price - 50_000), "Precondition: the allowance lowers the price.");
+            const int pays = 50_000;
+            Assert.That(price, Is.GreaterThan(pays), "Precondition: the allowance lowers the price.");
 
             var goods = new HashSet<EntityUid> { gun };
             var shown = new WGPalletAppraisalEvent(goods, map.Grid.Owner, seller, seller, 1);
@@ -414,7 +415,7 @@ public sealed class CapturedHullTest
             Assert.Multiple(() =>
             {
                 Assert.That(sale.Cut, Is.EqualTo(shown.Cut), "The sale paid something else than the console showed.");
-                Assert.That(allowance.View(pair.Player!.UserId)!.Player.Counted, Is.EqualTo(price).Within(1));
+                Assert.That(allowance.Counted(pair.Player!.UserId), Is.EqualTo(price).Within(1));
                 Assert.That(Booked() - before, Is.EqualTo(pays).Within(2), "The cash wasn't booked.");
             });
             allowance.Reset();
@@ -472,7 +473,7 @@ public sealed class CapturedHullTest
             Assert.Multiple(() =>
             {
                 Assert.That(account.Used, Is.EqualTo(Cap).Within(1), "What was paid for the guns didn't use up their cap.");
-                Assert.That(allowance.View(pair.Player!.UserId)!.Player.Counted, Is.EqualTo(Cap).Within(1));
+                Assert.That(allowance.Counted(pair.Player!.UserId), Is.EqualTo(Cap).Within(1));
                 Assert.That(shipyard.GetShipAppraisal(bought), Is.EqualTo(full - worth).Within(3));
             });
             allowance.Reset();

@@ -28,6 +28,10 @@ public sealed partial class WGAdsCampaignComponent : Component
     [ViewVariables]
     public TimeSpan? LastFounded;
 
+    /// <summary>When a deployment was last destroyed; the next waits for as long as after a founding.</summary>
+    [ViewVariables]
+    public TimeSpan? DeploymentLost;
+
     /// <summary>Since when no node has stood, once one has been founded.</summary>
     [ViewVariables]
     public TimeSpan? NoNodeSince;

@@ -117,7 +117,7 @@ public sealed class WGBankLedgerWindow : PdaOsWindow
         }
     }
 
-    /// <summary>Shows what the player and their crew are still paid in full this round.</summary>
+    /// <summary>Shows what the player can still be paid this round, while there is a limit.</summary>
     private void ShowAllowance(WGAllowanceView? allowance)
     {
         _allowance.Visible = allowance != null;
@@ -125,16 +125,9 @@ public sealed class WGBankLedgerWindow : PdaOsWindow
         if (allowance == null)
             return;
 
-        _allowance.Body.AddChild(Cell(Loc.GetString("wg-allowance-player", ("standing", Standing(allowance.Player))), 11, PdaPalette.TextSoft, 0));
-        if (allowance.Crew is { } crew)
-            _allowance.Body.AddChild(Cell(Loc.GetString("wg-allowance-crew", ("standing", Standing(crew))), 11, PdaPalette.TextSoft, 0));
-    }
-
-    private static string Standing(WGAllowanceStanding standing)
-    {
-        return standing.Left is { } left
-            ? Loc.GetString("wg-allowance-left", ("left", left.ToString("N0", CultureInfo.CurrentCulture)), ("percent", standing.Percent))
-            : Loc.GetString("wg-allowance-rest", ("percent", standing.Percent));
+        _allowance.Body.AddChild(Cell(Loc.GetString("wg-allowance-left",
+            ("left", allowance.Left.ToString("N0", CultureInfo.CurrentCulture)),
+            ("limit", allowance.Limit.ToString("N0", CultureInfo.CurrentCulture))), 11, PdaPalette.TextSoft, 0));
     }
 
     private void Select(bool company)

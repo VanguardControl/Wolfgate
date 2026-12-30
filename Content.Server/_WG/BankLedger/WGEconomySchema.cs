@@ -38,7 +38,10 @@ public static class WGEconomySchema
           - `cash_by_kind`: the same for cash printed at chop shops and for Scions, not part of `money_in`;
           - `top_gainers` and `top_losers`: characters by net change, with balance at their first and last change;
           - `companies`: per company, the same totals;
-          - `alerts`: staff alerts raised for fast income.
+          - `alerts`: staff alerts raised for fast income;
+          - `round_income`: what accounts made from captured ships, Scions, contracts, bounties and fragments, all their
+            characters together: the `limit`, whether it was `enforced` or only counted, how many accounts were
+            `over_limit`, and per account `counted`, `ship_costs` (refits and repairs) and `by_source`.
 
         A character's or company's money that did not move in a round does not appear in it. A ledger row only covers
         the bank account: cash in hand, savings (MonoCoins) and items are not included, except where money moves

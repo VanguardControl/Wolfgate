@@ -13,19 +13,14 @@ public sealed class WGContractCVars
     public static readonly CVarDef<bool> NewcomerStories =
         CVarDef.Create("wg.contracts.newcomer_stories", true, CVar.ARCHIVE | CVar.CLIENT | CVar.REPLICATED);
 
-    /// <summary>Whether delivery contracts of one kind pay less the more of them an account or its crew did this round.</summary>
-    public static readonly CVarDef<bool> RepeatFalloff =
-        CVarDef.Create("wg.contracts.repeat_falloff", true, CVar.SERVERONLY);
+    /// <summary>
+    /// How many delivery orders of one kind a lone player can fill before they have to wait for the next, and one more for each
+    /// crewmate. 0 sets no limit.
+    /// </summary>
+    public static readonly CVarDef<int> RestockOrders =
+        CVarDef.Create("wg.contracts.restock_orders", 4, CVar.SERVERONLY);
 
-    /// <summary>How many delivery contracts of one kind pay in full.</summary>
-    public static readonly CVarDef<int> RepeatFree =
-        CVarDef.Create("wg.contracts.repeat_free", 3, CVar.SERVERONLY);
-
-    /// <summary>The share of the pay each further one takes off.</summary>
-    public static readonly CVarDef<float> RepeatStep =
-        CVarDef.Create("wg.contracts.repeat_step", 0.15f, CVar.SERVERONLY);
-
-    /// <summary>The least share a repeated delivery contract pays.</summary>
-    public static readonly CVarDef<float> RepeatLeast =
-        CVarDef.Create("wg.contracts.repeat_least", 0.25f, CVar.SERVERONLY);
+    /// <summary>Minutes until one filled delivery order opens again. 0 sets no limit.</summary>
+    public static readonly CVarDef<float> RestockMinutes =
+        CVarDef.Create("wg.contracts.restock_minutes", 30f, CVar.SERVERONLY);
 }

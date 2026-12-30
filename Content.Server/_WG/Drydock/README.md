@@ -395,8 +395,9 @@ full value. Without that, the ten cannons
 of a dreadnought alone sold for 1.75 million. Examining such a gun says what is left. Other fittings, cargo and materials
 aren't marked.
 
-The price of a captured ship also counts toward the round allowance of whoever starts the break and of their crew
-(RoundAllowance module), which can lower what is printed. Each tile is counted as it is broken, so a break that is stopped,
+The price of a captured ship also counts toward the round allowance of whoever starts the break and the crew with them
+(RoundAllowance module), which can limit what is printed once it is enforced. What a refit or repair costs is noted there too,
+and adds to the payer's limit. Each tile is counted as it is broken, so a break that is stopped,
 or shares its hull with another berth, counts and pays only for what it broke. The console shows each viewer their own price
 before the break.
 
@@ -585,11 +586,6 @@ keeps each ship's quote for 10 s while its damage stays the same. With no Anvilh
 - [`Resources/Locale/en-US/_WG/Drydock/fit-everything.ftl`](../../../Resources/Locale/en-US/_WG/Drydock/fit-everything.ftl)
 - [`Resources/Locale/en-US/_WG/Drydock/hull-steps.ftl`](../../../Resources/Locale/en-US/_WG/Drydock/hull-steps.ftl)
 - [`Resources/Locale/en-US/_WG/Drydock/repair-credit.ftl`](../../../Resources/Locale/en-US/_WG/Drydock/repair-credit.ftl)
-
-### Textures
-
-- [`Resources/Textures/_WG/Drydock/crane.rsi/`](../../../Resources/Textures/_WG/Drydock/crane.rsi/)
-- [`Resources/Textures/_WG/Drydock/crane_machine.rsi/`](../../../Resources/Textures/_WG/Drydock/crane_machine.rsi/)
 
 ### Maps
 

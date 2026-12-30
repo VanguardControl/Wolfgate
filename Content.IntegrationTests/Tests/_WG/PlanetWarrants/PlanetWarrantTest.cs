@@ -143,7 +143,7 @@ public sealed class PlanetWarrantTest
 
                 Assert.That(Balance(server, fighter), Is.EqualTo(Bounty / 2), "The player who hurt it is paid a share.");
                 Assert.That(Balance(server, mate), Is.EqualTo(Bounty / 2), "Their crewmate is paid the other share.");
-                Assert.That(server.System<WGAllowanceSystem>().View(mate.Session.UserId)!.Player.Counted, Is.EqualTo(Bounty / 2),
+                Assert.That(server.System<WGAllowanceSystem>().Counted(mate.Session.UserId), Is.EqualTo(Bounty / 2),
                     "The warrant isn't counted toward the round allowance.");
                 Assert.That(Balance(server, bystander), Is.Zero, "A bystander gets nothing.");
                 Assert.That(board.CollectionOf(contract!.Value), Is.Null, "The warrant is off the board.");
@@ -245,7 +245,7 @@ public sealed class PlanetWarrantTest
                     var paid = Balance(server, repairer);
                     Assert.That(paid, Is.InRange(bounty.X / 2, bounty.Y / 2), "The repairer is paid a share.");
                     Assert.That(Balance(server, mate), Is.EqualTo(paid), "Their crewmate is paid the same share.");
-                    Assert.That(server.System<WGAllowanceSystem>().View(mate.Session.UserId)!.Player.Counted, Is.EqualTo(paid),
+                    Assert.That(server.System<WGAllowanceSystem>().Counted(mate.Session.UserId), Is.EqualTo(paid),
                         "The repair isn't counted toward the round allowance.");
                     Assert.That(Balance(server, bystander), Is.Zero, "A bystander gets nothing.");
 

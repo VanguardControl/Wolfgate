@@ -383,7 +383,7 @@ public sealed class CounterplayTest
         {
             Assert.That(entMan.System<BankSystem>().TryGetBalance(crewman, out var balance) ? balance - before : 0, Is.EqualTo(paid),
                 "the player who brought the Prime down wasn't paid its bounty.");
-            Assert.That(entMan.System<WGAllowanceSystem>().View(pair.Player!.UserId)!.Player.Counted, Is.EqualTo(paid),
+            Assert.That(entMan.System<WGAllowanceSystem>().Counted(pair.Player!.UserId), Is.EqualTo(paid),
                 "the bounty wasn't counted toward the round allowance.");
             Assert.That(entMan.Deleted(scion), Is.True);
             var husks = entMan.EntityQuery<MetaDataComponent>().Count(meta => meta.EntityPrototype?.ID == "WGMonolithPrimeHusk");

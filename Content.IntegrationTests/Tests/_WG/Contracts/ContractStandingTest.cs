@@ -333,8 +333,6 @@ public sealed class ContractStandingTest
         WGContractHolder holder = default;
         await server.WaitAssertion(() =>
         {
-            // The rates are checked at full pay, which the fourth run of a kind doesn't get.
-            server.CfgMan.SetCVar(WGContractCVars.RepeatFalloff, false);
             var central = ContractFlowTest.Station(server, map, Vector2.Zero, "Frontier");
             sevastopol = ContractFlowTest.Station(server, map, new Vector2(4000f, 0f), "Sevastopol");
             board = entMan.SpawnAttachedTo("WGContractBoard", new EntityCoordinates(ContractFlowTest.Largest(server, central), 4.5f, 4.5f));
