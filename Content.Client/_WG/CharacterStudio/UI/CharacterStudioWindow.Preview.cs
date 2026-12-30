@@ -630,7 +630,7 @@ public sealed partial class CharacterStudioWindow
                 ("head", BodyRigRules.Count(body, BodyRigKind.Head)),
                 ("max", MaxParts),
                 ("redrawn", BodyRigRules.CountRedrawn(body)),
-                ("maxredrawn", BodyRigRules.MaxRedrawn),
+                ("maxredrawn", _bodies.Limits.Caps.Redrawn),
                 ("cost", BodyRigRules.Cost(body, _bodies.Limits.Costs)),
                 ("budget", Math.Max(0, _bodies.Limits.Budget)));
 

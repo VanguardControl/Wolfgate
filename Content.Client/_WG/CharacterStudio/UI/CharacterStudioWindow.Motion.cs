@@ -38,7 +38,7 @@ public sealed partial class CharacterStudioWindow
     private Button _newPose = default!;
     private Button _newLoop = default!;
     private CustomMarkingIconButton _dropPose = default!;
-    private BoxContainer _poseRow = default!;
+    private WrapContainer _poseRow = default!;
     private Button _makeMotion = default!;
     private CustomMarkingIconButton _playMotion = default!;
     private CustomMarkingIconButton _addPose = default!;
@@ -168,8 +168,7 @@ public sealed partial class CharacterStudioWindow
             _loopWait,
             _loopFollow,
             _poseStays);
-        _poseRow = Row();
-        _poseRow.SeparationOverride = 2;
+        _poseRow = new WrapContainer { SeparationOverride = 2, CrossSeparationOverride = 2 };
         _makeMotion = TextButton("wg-character-studio-motion-make", AddPose);
         _playMotion = new CustomMarkingIconButton("play", Loc.GetString("wg-character-studio-motion-play"), IconScale) { ToggleMode = true };
         _playMotion.AddStyleClass(StyleWolfgate.StyleClassCreatorToggle);

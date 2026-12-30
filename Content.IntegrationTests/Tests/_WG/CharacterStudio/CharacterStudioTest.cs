@@ -2217,6 +2217,51 @@ public sealed class CharacterStudioTest : InteractionTest
         Assert.That(Control<OptionButton>("_motionPick").SelectedId, Is.EqualTo(100 + BodyRigRules.MaxLoopsCap - 2));
     }
 
+    /// <summary>An animation with the most frames that chosen accounts may have shows a button for each, and what is drawn anew is told by their limit.</summary>
+    [Test]
+    public async Task LongAnimationsFit()
+    {
+        var bodies = CEntMan.System<ClientBodyRigSystem>();
+        var raised = typeof(ClientBodyRigSystem).GetField("_raised", Private)!;
+        await Click("_customButton");
+        await RunTicks(10);
+        try
+        {
+            await Client.WaitPost(() => raised.SetValue(bodies, true));
+            var eyes = Doc.Body!.Parts.FindIndex(p => p.Tint == BodyRigTint.Eyes);
+            await Pick(StudioPick.Part(eyes));
+            await Click("_newLoop");
+            await Call("EditFrame", (Action<BodyRigData, BodyRigFrame>) ((body, frame) => frame.Ensure(eyes).Pixels = (byte[]) body.Parts[eyes].Pixels.Clone()));
+            while (Doc.Body!.Frames(BodyRigTrigger.Loop)!.Count < BodyRigCaps.Raised.Frames)
+            {
+                var before = Doc.Body!.Frames(BodyRigTrigger.Loop)!.Count;
+                await Call("AddPose");
+                Assert.That(Doc.Body!.Frames(BodyRigTrigger.Loop)!, Has.Count.EqualTo(before + 1), "There is room for one more.");
+            }
+
+            await Client.WaitAssertion(() =>
+            {
+                _window.SetSize = new Vector2(1240, 690);
+                _window.Measure(new Vector2(1240, 690));
+                _window.Arrange(UIBox2.FromDimensions(Vector2.Zero, new Vector2(1240, 690)));
+                var panel = Control<Control>("_posePanel");
+                var buttons = (List<Button>) Value("_poseButtons")!;
+                Assert.That(buttons, Has.Count.EqualTo(BodyRigCaps.Raised.Frames + 1), "One for each, and one for the standing body.");
+                foreach (var button in buttons)
+                {
+                    Assert.That(button.Width, Is.GreaterThan(0), $"{button.Text} is there.");
+                    Assert.That(button.GlobalPosition.X + button.Width, Is.LessThanOrEqualTo(panel.GlobalPosition.X + panel.Width + 1), $"{button.Text} isn't cut off.");
+                }
+
+                Assert.That(Control<Label>("_summary").Text, Does.Contain($"{BodyRigCaps.Raised.Frames} of {BodyRigCaps.Raised.Redrawn} "), "It is told by the raised limit.");
+            });
+        }
+        finally
+        {
+            await Client.WaitPost(() => raised.SetValue(bodies, false));
+        }
+    }
+
     /// <summary>A player has a loop wait a random time between plays, and another play with it.</summary>
     [Test]
     public async Task SetsWaitsAndFollowers()
