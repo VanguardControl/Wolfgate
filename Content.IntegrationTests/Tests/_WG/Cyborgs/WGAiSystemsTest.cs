@@ -15,6 +15,7 @@ using Content.Shared._WG.Cyborgs;
 using Content.Shared._WG.Drydock;
 using Content.Shared.APC;
 using Content.Shared.Atmos;
+using Content.Shared.CCVar;
 using Content.Shared.Mind;
 using Content.Shared.Silicons.StationAi;
 using Content.Shared.Stealth;
@@ -256,24 +257,30 @@ public sealed class WGAiSystemsTest
     }
 
     /// <summary>
-    /// Gas thrown overboard from a chamber with a passive vent in it raises no breach alarm. The same chamber without one
-    /// does, and so does a hole in a room that merely has a vent in it (report 3009).
+    /// Gas thrown overboard through a passive vent raises no breach alarm from a chamber of four tiles or fewer, or from a
+    /// larger room with half its tiles beside space. The same chamber without a vent does, and so does a vented room with
+    /// less of it open (report 3009). The room is <paramref name="side"/> tiles square with its walls, and each of the
+    /// <paramref name="holes"/> in them is one more tile of it, beside space.
     /// </summary>
-    [TestCase(3, false, 1)]
-    [TestCase(3, true, 0)]
-    [TestCase(7, true, 1)]
-    public async Task ExhaustAlarmTest(int side, bool vented, int expected)
+    [TestCase(3, 1, false, 1)]
+    [TestCase(3, 1, true, 0)]
+    [TestCase(7, 1, true, 1)]
+    [TestCase(4, 4, true, 0)] // 8 tiles, 4 beside space
+    [TestCase(4, 3, true, 1)] // 7 tiles, 3 beside space
+    public async Task ExhaustAlarmTest(int side, int holes, bool vented, int expected)
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
         var server = pair.Server;
         var entMan = server.EntMan;
         var map = await pair.CreateTestMap();
         var alarms = entMan.System<WGAiAlarmSystem>();
-        var hole = new Vector2i(side - 1, 1);
+        var open = new Vector2i[] { new(side - 1, 1), new(side - 1, 2), new(1, side - 1), new(2, side - 1) }.Take(holes).ToList();
 
         EntityUid brain = default;
         await server.WaitPost(() =>
         {
+            // A ripped tile would change how much of the room is open.
+            server.CfgMan.SetCVar(CCVars.MonstermosRipTiles, false);
             var maps = entMan.System<SharedMapSystem>();
             for (var x = 0; x < side; x++)
             {
@@ -281,7 +288,7 @@ public sealed class WGAiSystemsTest
                 {
                     var tile = new Vector2i(x, y);
                     maps.SetTile(map.Grid.Owner, map.Grid.Comp, tile, map.Tile.Tile);
-                    if ((x == 0 || y == 0 || x == side - 1 || y == side - 1) && tile != hole)
+                    if ((x == 0 || y == 0 || x == side - 1 || y == side - 1) && !open.Contains(tile))
                         entMan.SpawnAttachedTo("WallSolid", new EntityCoordinates(map.Grid.Owner, new Vector2(x + 0.5f, y + 0.5f)));
                 }
             }
