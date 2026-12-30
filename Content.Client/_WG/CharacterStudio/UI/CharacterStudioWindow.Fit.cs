@@ -169,7 +169,11 @@ public sealed partial class CharacterStudioWindow
         _boxHold.SelectId((byte) box.Hold);
         _boxStretch.SelectId((byte) box.Stretch);
         // Only what is held has a grip.
-        _boxHold.SetItemDisabled(_boxHold.GetIdx((byte) BodyRigHold.Grip), slot != BodyRigAnchorSlot.Hand);
+        foreach (var hold in new[] { BodyRigHold.Grip, BodyRigHold.Mouth })
+        {
+            _boxHold.SetItemDisabled(_boxHold.GetIdx((byte) hold), slot != BodyRigAnchorSlot.Hand);
+        }
+
         // Only what hangs down a back is split at a tail, and what is only split stays where it is.
         foreach (var stretch in new[] { BodyRigStretch.Drape, BodyRigStretch.Split })
         {

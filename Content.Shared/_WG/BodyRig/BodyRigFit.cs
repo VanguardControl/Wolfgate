@@ -73,6 +73,9 @@ public enum BodyRigHold : byte
 
     /// <summary>The place where a hand holds the item is in the middle of the box.</summary>
     Grip,
+
+    /// <summary>The same across, but the top of the item there is at the top of the box: in a mouth, what is thick hangs under the jaw.</summary>
+    Mouth,
 }
 
 /// <summary>How an item's size goes by its box.</summary>
@@ -170,8 +173,9 @@ public record struct BodyRigBox(
 /// <param name="Max">The bottom right corner.</param>
 /// <param name="Points">The middles of its pixels.</param>
 /// <param name="Grip">Where it is held, if it is.</param>
+/// <param name="Filled">The middles of the pixels that close its gaps.</param>
 /// <param name="Long">The angle its long side lies at (<see cref="BodyRigGrip.LongAxis"/>); 0 for one that hangs, which is never turned level.</param>
-public sealed record BodyRigItemArt(Vector2 Min, Vector2 Max, List<Vector2> Points, Vector2? Grip = null, double Long = 0);
+public sealed record BodyRigItemArt(Vector2 Min, Vector2 Max, List<Vector2> Points, Vector2? Grip = null, double Long = 0, List<Vector2>? Filled = null);
 
 /// <summary>Puts items in their boxes, and works out what the parts over them hide.</summary>
 public static class BodyRigFit
@@ -181,6 +185,9 @@ public static class BodyRigFit
 
     /// <summary>The share of its pixels an item that can be a weapon has to show to go under parts.</summary>
     public const float MinSeen = 1 / 3f;
+
+    /// <summary>How far from its grip an item's top still is over a mouth, in pixels.</summary>
+    private const float MouthReach = 3;
 
     /// <summary>An item whose long side is less than this many degrees off level isn't turned, which would blur its pixels for nothing.</summary>
     private const int LeastSlant = 10;
@@ -293,13 +300,18 @@ public static class BodyRigFit
         };
         var down = box.Hold switch
         {
-            BodyRigHold.Top or BodyRigHold.TopLeft or BodyRigHold.TopRight => 0f,
+            BodyRigHold.Top or BodyRigHold.TopLeft or BodyRigHold.TopRight or BodyRigHold.Mouth => 0f,
             BodyRigHold.Bottom or BodyRigHold.BottomLeft or BodyRigHold.BottomRight => 1f,
             _ => 0.5f,
         };
         var to = corner + spare * new Vector2(across, down) - min;
-        if (box.Hold == BodyRigHold.Grip && art.Grip is { } grip)
-            to = corner + room / 2 - place.Put(grip);
+        if (box.Hold is BodyRigHold.Grip or BodyRigHold.Mouth && art.Grip is { } grip)
+        {
+            var held = place.Put(grip);
+            to = corner + room / 2 - held;
+            if (box.Hold == BodyRigHold.Mouth)
+                to.Y = corner.Y - TopAt(place, art, held.X);
+        }
 
         place.Move += new Vector2i((int) MathF.Round(to.X), (int) MathF.Round(to.Y));
         if (!BodyRigRules.MustShow(slot))
@@ -326,6 +338,23 @@ public static class BodyRigFit
         }
 
         return (min, max);
+    }
+
+    /// <summary>The top of what shows of a placed item around a place across it.</summary>
+    private static float TopAt(BodyRigPlace place, BodyRigItemArt art, float x)
+    {
+        var top = float.MaxValue;
+        foreach (var points in new[] { art.Points, art.Filled })
+        {
+            foreach (var point in points ?? new List<Vector2>())
+            {
+                var at = place.Put(point);
+                if (Math.Abs(at.X - x) <= MouthReach)
+                    top = Math.Min(top, at.Y);
+            }
+        }
+
+        return top < float.MaxValue ? top - place.Size.Y / 2 : Bounds(place, art).Item1.Y;
     }
 
     /// <summary>The pixels of the canvas where a part shows that can hold things.</summary>

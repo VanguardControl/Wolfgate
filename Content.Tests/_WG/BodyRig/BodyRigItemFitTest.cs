@@ -323,6 +323,39 @@ public sealed class BodyRigItemFitTest
         }
     }
 
+    /// <summary>
+    /// In a mouth the top of what is held is at the top of the box, however thick it is there and whatever sticks up farther
+    /// along it, and its grip is in the middle across.
+    /// </summary>
+    [Test]
+    public void ThickItemsHangUnderAMouth([Values] bool flip, [Values(0, 90)] int turn)
+    {
+        var rig = Body();
+        var shaft = Item(6, 14, 20, 1) with { Grip = new Vector2(-5.5f, -1.5f) };
+        var gun = Item(6, 12, 20, 6) with { Grip = new Vector2(-5.5f, 0.5f) };
+        // Its sight is out of the mouth, and what closes its gap in it.
+        var sighted = gun with { Points = gun.Points.Append(new Vector2(6.5f, -8.5f)).ToList() };
+        var closed = gun with { Filled = new List<Vector2> { new(-5.5f, -5.5f) } };
+        foreach (var (item, higher) in new[] { (shaft, 0), (gun, 0), (sighted, 0), (closed, 1) })
+        {
+            var anchor = Anchor(BodyRigAnchorSlot.Hand, new BodyRigBox(40, 30, 2, 3, BodyRigHold.Mouth));
+            Array.Fill(anchor.Flips, flip);
+            Array.Fill(anchor.Turn, turn);
+            var place = BodyRigFit.Settle(rig, BodyRigAnchorSlot.Hand, BodyRigPlace.Of(rig, BodyRigAnchorSlot.Hand, 0, new List<BodyRigAnchor> { anchor }), item);
+            Vector2 Put(Vector2 point) => place.Put(point) + (Vector2) place.Move + BodyRigFit.Middle(rig);
+            var grip = Put(item.Grip!.Value);
+            Assert.That(grip.X, Is.EqualTo(41).Within(0.8f), "Its grip is in the mouth.");
+            var top = item.Points.Concat(item.Filled ?? new List<Vector2>()).Select(Put).Where(at => Math.Abs(at.X - grip.X) <= 3).Min(at => at.Y) - 0.5f;
+            Assert.That(top, Is.EqualTo(30).Within(0.8f), "Its top there is at the top of the box.");
+            if (turn == 0)
+                Assert.That(item.Points.Select(Put).Where(at => Math.Abs(at.X - grip.X) <= 3).Min(at => at.Y) - 0.5f, Is.EqualTo(30 + higher * 2).Within(0.8f), "What closes its gap counts.");
+        }
+
+        var loose = Item(4, 4, 12, 8);
+        var (left, high, right, _) = Shown(rig, BodyRigAnchorSlot.Hand, loose, Anchor(BodyRigAnchorSlot.Hand, new BodyRigBox(40, 30, 2, 3, BodyRigHold.Mouth)));
+        Assert.That(((left + right) / 2, high), Is.EqualTo((41f, 30f)), "Without a grip it hangs by the middle of its top.");
+    }
+
     /// <summary>Whatever way items are drawn, their long sides lie level, or as much off it as the anchor says.</summary>
     [Test]
     public void LongItemsAreLevel([Values] bool flip, [Values(-37, 45, 90, 4)] int drawn)

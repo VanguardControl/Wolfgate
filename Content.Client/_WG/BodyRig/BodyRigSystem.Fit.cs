@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Numerics;
 using System.Text;
 using Content.Shared._WG.BodyRig;
@@ -215,11 +216,12 @@ public sealed partial class BodyRigSystem
         if (item is { IsHeld: true, IsBag: true })
             return item.Art[side] = new BodyRigItemArt(min, max, points, points.Count > 0 ? BodyRigGrip.Handle(min, max) : null);
 
+        var filled = closing.ToList();
         closing.AddRange(points);
         var grip = item.IsHeld && GetHuman() is { } human
             ? BodyRigGrip.Point(human, side, item.IsLeft, item.Kind == BodyRigItemKind.WieldedWeapon, closing)
             : null;
-        return item.Art[side] = new BodyRigItemArt(min, max, points, grip, BodyRigGrip.LongAxis(closing));
+        return item.Art[side] = new BodyRigItemArt(min, max, points, grip, BodyRigGrip.LongAxis(closing), filled);
     }
 
     private List<Vector2i> PixelsOf(RSI rsi, RSI.StateId state, RsiDirection direction)

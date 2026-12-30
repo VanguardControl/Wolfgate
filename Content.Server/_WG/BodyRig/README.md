@@ -327,7 +327,6 @@ outfits on every body, and asserts that every garment comes out unchanged on the
 - [`Resources/Prototypes/_WG/BodyRig/recipes.yml`](../../../Resources/Prototypes/_WG/BodyRig/recipes.yml)
 - [`Resources/Prototypes/_WG/BodyRig/shaders.yml`](../../../Resources/Prototypes/_WG/BodyRig/shaders.yml)
 - [`Resources/Prototypes/_WG/BodyRig/surgery.yml`](../../../Resources/Prototypes/_WG/BodyRig/surgery.yml)
-- [`Resources/Prototypes/_WG/BodyRig/zzfit.yml`](../../../Resources/Prototypes/_WG/BodyRig/zzfit.yml)
 
 ### Localization
 
