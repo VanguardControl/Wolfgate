@@ -1,6 +1,5 @@
 #nullable enable
 using System.Collections.Generic;
-using System.Linq;
 using System.Reflection;
 using Content.Client._NF.Bank.UI;
 using Content.IntegrationTests.Pair;
@@ -285,9 +284,12 @@ public sealed class WGSavingsTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>Two players sending to one account at once can't both take its last room, and only the one who did pays.</summary>
+    /// <summary>
+    /// Money on its way keeps its room in the target's savings, so a second transfer can't take it as well. The room is
+    /// free again once it is released, and after a transfer that went through.
+    /// </summary>
     [Test]
-    public async Task TwoTransfersAtOnceKeepToTheMax()
+    public async Task ATransferCannotTakeRoomKeptForAnother()
     {
         const long max = 10_000_000, had = 1_000_000;
         const int amount = 100_000;
@@ -296,38 +298,42 @@ public sealed class WGSavingsTest
         var bench = await Bench.Create(pair, 0, had);
         var server = pair.Server;
         var coins = server.ResolveDependency<MonoCoinsManager>();
-        var other = await server.AddDummySession();
         var target = await server.AddDummySession();
-        var prefs = server.ResolveDependency<IServerPreferencesManager>();
-        await PoolManager.WaitUntil(server, () => prefs.HavePreferencesLoaded(other) && prefs.HavePreferencesLoaded(target));
+        await PoolManager.WaitUntil(server, () => server.ResolveDependency<IServerPreferencesManager>().HavePreferencesLoaded(target));
 
         var set = Task.CompletedTask;
-        await server.WaitPost(() => set = Task.WhenAll(coins.SetMonoCoinsBalanceAsync(other.UserId, had),
-            coins.SetMonoCoinsBalanceAsync(target.UserId, max - amount)));
+        await server.WaitPost(() => set = coins.SetMonoCoinsBalanceAsync(target.UserId, max - amount));
         await set;
 
-        var shells = new[] { new RecordingShell(server.ConsoleHost, pair.Player!), new RecordingShell(server.ConsoleHost, other) };
-        await server.WaitPost(() =>
-        {
-            foreach (var shell in shells)
-            {
-                server.ConsoleHost.AvailableCommands["currency:transfer"]
-                    .Execute(shell, $"{target.Name} {amount}", new[] { target.Name, amount.ToString() });
-            }
-        });
+        // The test database answers at once, so the first transfer is stood in for by the room it keeps while it waits.
+        var kept = Task.FromResult<long?>(0);
+        await server.WaitPost(() => kept = coins.ReserveSavingsAsync(target.UserId, amount));
+        Assert.That(await kept, Is.Null, "The room should be there to keep.");
 
-        for (var i = 0; i < 50 && (coins.GetMonoCoinsBalance(target.UserId) ?? 0) < max; i++)
+        var shell = new RecordingShell(server.ConsoleHost, pair.Player!);
+        async Task Send()
         {
-            await pair.RunTicksSync(1);
+            await server.WaitPost(() => server.ConsoleHost.AvailableCommands["currency:transfer"]
+                .Execute(shell, $"{target.Name} {amount}", new[] { target.Name, amount.ToString() }));
+            await pair.RunTicksSync(5);
         }
 
-        await pair.RunTicksSync(5);
+        await Send();
         Assert.Multiple(() =>
         {
-            Assert.That(coins.GetMonoCoinsBalance(target.UserId), Is.EqualTo(max), "Savings went past their max.");
-            Assert.That(bench.Savings() + coins.GetMonoCoinsBalance(other.UserId), Is.EqualTo(2 * had - amount), "One sender should pay.");
-            Assert.That(shells.Sum(shell => shell.Errors.Count), Is.EqualTo(1), "The other should be refused.");
-            Assert.That(coins.SavingsSetAside(target.UserId), Is.Zero, "The kept room should be given back.");
+            Assert.That(shell.Errors, Has.Count.EqualTo(1), "The room is taken, so the transfer should be refused.");
+            Assert.That(bench.Savings(), Is.EqualTo(had), "A refused transfer shouldn't cost the sender anything.");
+            Assert.That(coins.GetMonoCoinsBalance(target.UserId), Is.EqualTo(max - amount));
+        });
+
+        await server.WaitPost(() => coins.ReleaseSavings(target.UserId, amount));
+        await Send();
+        await PoolManager.WaitUntil(server, () => coins.GetMonoCoinsBalance(target.UserId) == max);
+        Assert.Multiple(() =>
+        {
+            Assert.That(shell.Errors, Has.Count.EqualTo(1), "With the room released the transfer should go through.");
+            Assert.That(bench.Savings(), Is.EqualTo(had - amount));
+            Assert.That(coins.SavingsSetAside(target.UserId), Is.Zero, "A finished transfer should keep no room.");
         });
 
         await pair.CleanReturnAsync();
