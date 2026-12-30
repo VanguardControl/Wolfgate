@@ -18,6 +18,7 @@ using Content.Shared.Placeable;
 using Content.Shared.Players.RateLimiting;
 using Content.Shared.Silicons.Borgs.Components;
 using Content.Shared.Silicons.StationAi;
+using Content.Shared.Stacks;
 using Content.Shared.Stealth.Components;
 using Content.Shared.Storage;
 using Content.Shared.Storage.Components;
@@ -55,6 +56,7 @@ public abstract partial class SharedWGWithinReachSystem : EntitySystem
     [Dependency] private HandPlaceholderSystem _placeholders = default!;
     [Dependency] private IPrototypeManager _prototypes = default!;
     [Dependency] private SharedPlayerRateLimitManager _rateLimit = default!;
+    [Dependency] private SharedStackSystem _stacks = default!;
     [Dependency] protected SharedStorageSystem Storage = default!;
     [Dependency] private TagSystem _tags = default!;
     [Dependency] private EntityWhitelistSystem _whitelists = default!;
@@ -128,7 +130,7 @@ public abstract partial class SharedWGWithinReachSystem : EntitySystem
         switch (msg.Action)
         {
             case WGReachAction.Hand:
-                if (!TakeInHand(user, item.Value, msg.Hand))
+                if (!AddToHeldStack(user, item.Value, msg.Hand) && !TakeInHand(user, item.Value, msg.Hand))
                     Tell(user, HasFreeHand(user) ? "wg-within-reach-cant-take" : "wg-within-reach-hands-full");
                 break;
 
@@ -303,6 +305,38 @@ public abstract partial class SharedWGWithinReachSystem : EntitySystem
             return false;
 
         return _blocker.CanInteract(user, item) && Interaction.WgMayUse(user, item) && _blocker.CanPickup(user, item);
+    }
+
+    /// <summary>
+    /// Adds a stack to one of its kind already in hand, as a click on it in the world does: in the hand asked for, or in the
+    /// active one and then the others. What doesn't fit stays where it is. False if nothing was added.
+    /// </summary>
+    public bool AddToHeldStack(EntityUid user, EntityUid item, string? hand = null)
+    {
+        if (!HasComp<StackComponent>(item) || !CanTake(user, item))
+            return false;
+
+        IEnumerable<EntityUid> held = hand == null
+            ? Hands.EnumerateHeld(user)
+            : Hands.TryGetHand(user, hand, out var named) && named.HeldEntity is { } one
+                ? new[] { one }
+                : Array.Empty<EntityUid>();
+
+        Containers.TryGetContainingContainer((item, null, null), out var from);
+        var added = false;
+        foreach (var stack in held)
+        {
+            if (!_stacks.WgMergeInto(item, stack))
+                continue;
+
+            added = true;
+            Interaction.DoContactInteraction(user, stack);
+        }
+
+        if (added && from != null && TryComp<StorageComponent>(from.Owner, out var storage))
+            Audio.PlayPredicted(storage.StorageRemoveSound, from.Owner, user);
+
+        return added;
     }
 
     /// <summary>Takes an item into the named hand, or into any that is free.</summary>

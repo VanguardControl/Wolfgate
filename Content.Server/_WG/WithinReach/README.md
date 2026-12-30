@@ -16,9 +16,10 @@ So does whoever chose the Classic right-click menu; the key still opens the wind
 
 In the window:
 
-- A click on a row takes one thing into a free hand. Shift-click or Bag puts one into the bag, All puts in every one of
-  that row (on a tile, the count in its corner does), and Take These puts in all that the search and filters leave. Take
-  What Fits This Belt puts one of each kind of tool the worn belt lacks into it, and fills a medical belt up.
+- A click on a row takes one thing into a free hand, or adds it to a stack of the same kind already in hand. Shift-click
+  or Bag puts one into the bag, All puts in every one of that row (on a tile, the count in its corner does), and Take
+  These puts in all that the search and filters leave. Take What Fits This Belt puts one of each kind of tool the worn
+  belt lacks into it, and fills a medical belt up.
 - Ten things move at a time, after the wait that a bag's sweep has for them. The run goes on by itself until all are done
   or the bag is full. Moving, being hurt or losing the bag stops it.
 - Picking one of the player's bags in the column turns this around: Put and Put Away send things to a rack, an open crate

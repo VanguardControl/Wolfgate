@@ -13,6 +13,7 @@ using Content.Shared.CCVar;
 using Content.Shared.Inventory;
 using Content.Shared.Item;
 using Content.Shared.Silicons.Borgs.Components;
+using Content.Shared.Stacks;
 using Content.Shared.Stealth;
 using Content.Shared.Stealth.Components;
 using Content.Shared.Storage;
@@ -225,6 +226,30 @@ public sealed class WGWithinReachTest : WGReachTestBase
 
         await Ask(WGReachAction.Hand, new[] { item });
         Assert.That(Hands.ActiveHandEntity, Is.EqualTo(item));
+    }
+
+    /// <summary>A taken stack goes onto the one in hand, with no free hand. What doesn't fit stays where it lies.</summary>
+    [Test]
+    [TestCase(15, 1, 16, 0)]
+    [TestCase(98, 5, 100, 3)]
+    public async Task TakingAStackAddsItToTheOneInHand(int held, int lying, int after, int left)
+    {
+        var inHand = SEntMan.GetEntity(await PlaceInHands("Plastitanium", held));
+        var onFloor = await Spawn("SheetPlastitanium1", 0.4f);
+        await Server.WaitPost(() => Stack.SetCount(onFloor, lying));
+        await RunTicks(5);
+
+        await Ask(WGReachAction.Hand, new[] { onFloor });
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Hands.ActiveHandEntity, Is.EqualTo(inHand));
+            Assert.That(SEntMan.GetComponent<StackComponent>(inHand).Count, Is.EqualTo(after));
+            if (left == 0)
+                Assert.That(SEntMan.Deleted(onFloor), "The taken stack is still there.");
+            else
+                Assert.That(SEntMan.GetComponent<StackComponent>(onFloor).Count, Is.EqualTo(left));
+        });
     }
 
     /// <summary>
