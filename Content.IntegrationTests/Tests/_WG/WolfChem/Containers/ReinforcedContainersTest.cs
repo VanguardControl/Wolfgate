@@ -11,7 +11,10 @@ using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._WG.WolfChem.Containers;
 
-/// <summary>Reinforced vials and bottles hold 60u, survive what breaks a glass one, and are printed like the reinforced jug.</summary>
+/// <summary>
+/// Reinforced vials and bottles hold 60u, take an injector pen, survive what breaks a glass one, and are printed like the
+/// reinforced jug.
+/// </summary>
 [TestFixture]
 public sealed class ReinforcedContainersTest
 {
@@ -42,6 +45,13 @@ public sealed class ReinforcedContainersTest
                 Assert.That(strong!.MaxVolume, Is.EqualTo(FixedPoint2.New(60)));
                 Assert.That(strong.MaxVolume, Is.EqualTo(weak!.MaxVolume * 2), "not twice the glass one.");
                 Assert.That(entMan.HasComponent<SpillableComponent>(reinforced), Is.False, "it can be spilled.");
+                Assert.That(solutions.TryGetInjectableSolution(reinforced, out _, out _), Is.True,
+                    "an injector pen can't fill it.");
+                if (solutionName == "drink")
+                {
+                    Assert.That(solutions.TryGetInjectableSolution(glass, out _, out _), Is.True,
+                        "an injector pen can't fill the glass bottle.");
+                }
             });
             Assert.That(solutions.TryAddReagent(filled!.Value, "Water", FixedPoint2.New(60), out _), Is.True);
 
