@@ -7,9 +7,11 @@ using System.Reflection;
 using System.Threading.Tasks;
 using Content.Client._WG.PdaUi;
 using Content.Client._WG.Xenobiology.Bounties;
+using Content.Client.Cargo.UI;
 using Content.Client.CartridgeLoader.Cartridges;
 using Content.Shared._WG.PdaUi;
 using Content.Shared._WG.Xenobiology.Bounties;
+using Content.Shared.Cargo;
 using Content.Shared.CartridgeLoader;
 using Content.Shared.MassMedia.Systems;
 using Content.Shared.PDA;
@@ -211,6 +213,15 @@ public sealed class PdaUiMenuTest
                 ActorName = person,
             });
             Assert.That(RichTexts(history).Any(row => row.Contains(person)), Is.True, "who skipped the bounty");
+
+            var cargo = new BountyHistoryEntry(new CargoBountyHistoryData
+            {
+                Id = "NT001",
+                Bounty = "CCBountyBun",
+                Result = CargoBountyHistoryData.BountyResult.Skipped,
+                ActorName = person,
+            });
+            Assert.That(RichTexts(cargo).Any(row => row.Contains(person)), Is.True, "who skipped the cargo bounty");
         });
 
         await pair.CleanReturnAsync();
