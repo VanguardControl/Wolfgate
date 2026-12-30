@@ -155,7 +155,8 @@ itself, the gripper, carried mech gear, harpoon guns, rope and anchor eyes, modu
   has. The Station AI job and its loadout are hidden from the editor, so the cyborg name stands in. A player who starts as
   their ship's AI is named the same way. `WGAiNameSystem` keeps an AI to one name: renaming its core, its brain or the
   cyborg it is out in renames all of them, its eye or hologram, its mind, and the deed card and crew record in its core. An
-  AI that takes over a cyborg leaves the cyborg its name until one of them is renamed.
+  AI that takes over a cyborg leaves the cyborg its name until one of them is renamed. A machine person visiting the core
+  (module CoreUpload) keeps the character name on their mind.
 - **Off-grid borgs** (`WGAiRemoteLinkSystem`): an AI can still only take control of networked borgs on its core's
   grid, but every borg it controls is linked to it (`WGAiRemoteLinkComponent`). It can list and reconnect to a
   linked borg anywhere on the same map, on any layer of the same planet, and between space and a planet whose comms are
@@ -181,6 +182,7 @@ itself, the gripper, carried mech gear, harpoon guns, rope and anchor eyes, modu
   relay again as the AI returns to it, or the client stops predicting the eye and it snaps about. The eye isn't saved with a ship, and neither is anything that
   points at it (`WGAiSaveSystem`), so the core of a used ship gets a new one. An AI that takes a cyborg lets go of the
   helm, and one that got a new eye while it held the helm moves that eye afterwards. The eye isn't an entry in its own AI's right-click menu (`WGAiOwnEyeSystem`).
+  A player who leaves the AI for another body stops being sent its eye, which they would otherwise go on seeing.
 - **A loose core** (`WGAiCoreLooseSystem`): unwrenching a core takes its eye away and ends what the AI was doing through the
   ship: the helm, a camera feed, a hologram and its open windows. It then looks out of the core itself, 3.5 tiles far
   (`WGNearSight`) with walls in the way, on any ship or in space, and works nothing. An AI out in a cyborg stays there, and can
@@ -203,7 +205,9 @@ itself, the gripper, carried mech gear, harpoon guns, rope and anchor eyes, modu
 - **Alarms** (`WGAiAlarmSystem`): the same menu lists the ship's latest alarms. Every three seconds, for ships with an
   AI awake, it compares the rooms atmos has venting, burning tiles, APCs without supply and the people aboard with the
   last look; what was so at the first look is no news. Each kind speaks at most once in 30 seconds, adding up. View Alarm
-  moves the AI's eye to the latest one, and mute stops the chat lines and the sound. A boarding is a living person or
+  moves the AI's eye to the latest one, and mute stops the chat lines and the sound. Gas thrown overboard through a passive
+  vent or injector is no venting: a room with one, of four tiles or fewer or at least half beside open space, is left
+  out. A boarding is a living person or
   cyborg who isn't the ship's owner, on its access list, in its linked crew or company, trusted by its command, of its
   faction or the AI's, or its NPC crew. Animals don't count, nor the AI's own cyborg, cyborgs that were aboard before
   the AI or before their player, or a crew member who comes back in a new body under the same name. A station takes
