@@ -119,8 +119,19 @@ class Guidance(unittest.TestCase):
         self.assertEqual(self.run_tool()[0], 0)
 
     def test_too_many_open_lessons_fail(self):
-        self.write({"Docs/_WG/Agents/LESSONS.md": "# Lessons\n" + "\n### 2026-12-28: a thing\n" * 31})
+        self.write({"Docs/_WG/Agents/LESSONS.md": "# Lessons\n\n## Open\n" + "\n### 2026-12-28: a thing\n" * 31})
         self.assert_fails("31 open lessons")
+
+    def test_only_entries_under_open_are_counted(self):
+        entry = "\n### 2026-12-28: a thing\n"
+        self.write({"Docs/_WG/Agents/LESSONS.md": "# Lessons\n" + entry + "\n## Open\n" + entry * 30
+                                                  + "\n## Later\n" + entry})
+        code, out = self.run_tool()
+        self.assertEqual(code, 0, out)
+
+    def test_lessons_need_an_open_section(self):
+        self.write({"Docs/_WG/Agents/LESSONS.md": "# Lessons\n"})
+        self.assert_fails("needs a '## Open' section")
 
     def test_the_example_entry_is_not_counted(self):
         example = "# Lessons\n\n```text\n### 2026-12-28: what went wrong\n```\n\n## Open\n"
@@ -131,17 +142,41 @@ class Guidance(unittest.TestCase):
         self.write({"Docs/_WG/Agents/LESSONS.md": example + entry * 31})
         self.assert_fails("31 open lessons")
 
-    def test_skills_left_out_of_a_sparse_checkout_pass(self):
+    def commit(self):
         identity = ["-c", "user.name=t", "-c", "user.email=t@t"]
+        subprocess.run(["git", "add", "-A"], cwd=self.dir, check=True)
         subprocess.run(["git", *identity, "commit", "-q", "-m", "base"], cwd=self.dir, check=True)
+
+    def leave_out(self, *patterns):
+        subprocess.run(["git", "sparse-checkout", "set", "--no-cone", "/*", *patterns], cwd=self.dir, check=True)
+
+    def test_skills_left_out_of_a_sparse_checkout_pass(self):
+        self.commit()
         for left_out in (["!/.agents/", "!/.claude/"], ["!/.agents/"], ["!/.claude/"]):
-            subprocess.run(["git", "sparse-checkout", "set", "--no-cone", "/*", *left_out], cwd=self.dir, check=True)
+            self.leave_out(*left_out)
             code, out = self.run_tool()
             self.assertEqual(code, 0, out)
             self.assertEqual(self.run_tool("--write")[0], 0)
             self.assertEqual(self.run_tool()[0], 0)
 
+    def test_one_skill_left_out_of_a_sparse_checkout_passes(self):
+        maps = SKILL.replace("wg-port", "wg-maps")
+        self.write({"AGENTS.md": BASE["AGENTS.md"] + "Use `wg-maps` for maps.\n",
+                    ".agents/skills/wg-maps/SKILL.md": maps, ".claude/skills/wg-maps/SKILL.md": maps})
+        self.commit()
+        self.leave_out("!/.agents/skills/wg-port/")
+        code, out = self.run_tool()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.run_tool("--write")[0], 0)
+        self.assertTrue((self.dir / ".claude/skills/wg-port/SKILL.md").is_file())
+
     def test_deleted_skills_still_fail(self):
+        shutil.rmtree(self.dir / ".agents")
+        self.assert_fails("names a skill that doesn't exist: wg-port")
+
+    def test_deleted_skills_still_fail_in_a_sparse_checkout(self):
+        self.commit()
+        self.leave_out("!/Docs/")
         shutil.rmtree(self.dir / ".agents")
         self.assert_fails("names a skill that doesn't exist: wg-port")
 

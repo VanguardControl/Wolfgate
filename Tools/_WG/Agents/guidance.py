@@ -84,12 +84,23 @@ class Paths:
                     file = file.rpartition("/")[0]
         return path in self.tracked
 
-    def left_out(self, folder):
-        """Whether a sparse checkout leaves a tracked folder out. A folder deleted from a full one does not count."""
-        if (REPO / folder).exists() or not self.exists(folder):
-            return False
-        sparse = subprocess.run(["git", "config", "--get", "core.sparseCheckout"], cwd=REPO, capture_output=True)
-        return sparse.stdout.strip() == b"true"
+
+def left_out_skills(root):
+    """Skills under root that a sparse checkout leaves out. git marks those files; a deleted file has no mark."""
+    listing = subprocess.run(["git", "ls-files", "-v", "-z", "--", root], cwd=REPO, capture_output=True, check=True)
+    left_out = {}
+    for entry in filter(None, listing.stdout.decode("utf-8").split("\0")):
+        tag, path = entry[0], entry[2:]
+        name = path[len(root) + 1:].partition("/")[0]
+        skipped = tag.upper() == "S" and not (REPO / path).exists()
+        left_out[name] = left_out.get(name, True) and skipped
+    return {name for name, skipped in left_out.items() if skipped}
+
+
+def open_lessons(text):
+    """The entries under "## Open", or None without that section. Fenced examples aren't entries."""
+    section = re.search(r"(?ms)^## Open$(.*?)(?=^## |\Z)", re.sub(r"(?ms)^```.*?^```", "", text))
+    return None if section is None else len(re.findall(r"^### ", section.group(1), re.M))
 
 
 def dead_paths(text, paths):
@@ -117,10 +128,9 @@ def check():
 
     names = skill_names(SKILLS)
     named = set(SKILL_NAME.findall(core))
-    no_skills, no_copies = paths.left_out(SKILLS), paths.left_out(COPIES)
+    hidden, hidden_copies = left_out_skills(SKILLS), left_out_skills(COPIES)
     problems += [f"{CORE}: doesn't say when to use the skill {name}" for name in names if name not in named]
-    if not no_skills:
-        problems += [f"{CORE}: names a skill that doesn't exist: {name}" for name in sorted(named - set(names))]
+    problems += [f"{CORE}: names a skill that doesn't exist: {name}" for name in sorted(named - set(names) - hidden)]
 
     for name in names:
         path = f"{SKILLS}/{name}/SKILL.md"
@@ -138,18 +148,19 @@ def check():
         if lines > SKILL_LINES or size > SKILL_BYTES:
             problems.append(f"{path}: {lines} lines and {size} bytes; the limit is {SKILL_LINES} and {SKILL_BYTES}. "
                             "Move detail to a doc and say when to read it")
-        if not no_copies and skill_files(SKILLS, name) != skill_files(COPIES, name):
+        if name not in hidden_copies and skill_files(SKILLS, name) != skill_files(COPIES, name):
             problems.append(f"{COPIES}/{name}: differs from {SKILLS}/{name}. Edit the one in {SKILLS}, then run "
                             f"{WRITE_COMMAND}")
-    if not no_skills:
-        problems += [f"{COPIES}/{name}: has no source in {SKILLS}" for name in skill_names(COPIES) if name not in names]
+    problems += [f"{COPIES}/{name}: has no source in {SKILLS}" for name in skill_names(COPIES)
+                 if name not in names and name not in hidden]
 
     guidance = [CORE] + [f"{SKILLS}/{name}/SKILL.md" for name in names if (REPO / SKILLS / name / "SKILL.md").is_file()]
     if (REPO / LESSONS).is_file():
         guidance.append(LESSONS)
-        # The example entry sits in a code fence, so fenced headings aren't entries.
-        lessons = len(re.findall(r"^### ", re.sub(r"(?ms)^```.*?^```", "", read(LESSONS)), re.M))
-        if lessons > OPEN_LESSONS:
+        lessons = open_lessons(read(LESSONS))
+        if lessons is None:
+            problems.append(f"{LESSONS}: needs a '## Open' section for the entries")
+        elif lessons > OPEN_LESSONS:
             problems.append(f"{LESSONS}: {lessons} open lessons; the limit is {OPEN_LESSONS}. Give each one a home, "
                             "then delete it")
     for path in guidance:
@@ -158,16 +169,14 @@ def check():
 
 
 def write():
-    if Paths().left_out(SKILLS):
-        print(f"{SKILLS} is not in this sparse checkout, so there is nothing to copy.")
-        return
     names = skill_names(SKILLS)
+    hidden, hidden_copies = left_out_skills(SKILLS), left_out_skills(COPIES)
     for name in skill_names(COPIES):
-        if name not in names:
+        if name not in names and name not in hidden:
             shutil.rmtree(REPO / COPIES / name)
             print(f"Removed {COPIES}/{name}")
     for name in names:
-        if skill_files(SKILLS, name) == skill_files(COPIES, name):
+        if name in hidden_copies or skill_files(SKILLS, name) == skill_files(COPIES, name):
             continue
         shutil.rmtree(REPO / COPIES / name, ignore_errors=True)
         shutil.copytree(REPO / SKILLS / name, REPO / COPIES / name)
