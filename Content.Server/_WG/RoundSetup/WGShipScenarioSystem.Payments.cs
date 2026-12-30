@@ -92,7 +92,7 @@ public sealed partial class WGShipScenarioSystem
             return;
         var summary = EntityManager.System<Content.Server._NF.GameRule.NFAdventureRuleSystem>();
         foreach (var receipt in scenario.Receipts)
-            summary.WgNoteCrewPayment(receipt.User, receipt.Amount);
+            summary.WgNoteCrewPayment(receipt.User, receipt.Slot, receipt.Amount);
     }
 
     /// <summary>Refunds each original character once, retaining unavailable accounts in the retry queue.</summary>

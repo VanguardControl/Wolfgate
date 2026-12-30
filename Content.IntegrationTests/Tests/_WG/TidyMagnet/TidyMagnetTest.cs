@@ -173,7 +173,8 @@ public sealed class TidyMagnetTest
 
             item = Drop(pair, grid, Clothes, 7.5f, 7.5f);
         });
-        await Settle(pair);
+        for (var tick = 0; tick < 600 && TileOf(pair, item).Y >= Front.Y; tick++)
+            await pair.Server.WaitRunTicks(1);
 
         await pair.Server.WaitAssertion(() =>
         {

@@ -1,3 +1,4 @@
+using Content.Server.Preferences.Managers;
 using Robust.Shared.Network;
 
 namespace Content.Server._NF.GameRule;
@@ -8,13 +9,15 @@ namespace Content.Server._NF.GameRule;
 /// </summary>
 public sealed partial class NFAdventureRuleSystem
 {
-    /// <summary>Shares paid by members who haven't spawned since, by player.</summary>
-    private readonly Dictionary<NetUserId, int> _wgCrewPaid = new();
+    [Dependency] private IServerPreferencesManager _wgPrefs = default!;
 
-    /// <summary>Notes what a player paid for a crew ship, once the purchase can no longer be refunded.</summary>
-    public void WgNoteCrewPayment(NetUserId user, int amount)
+    /// <summary>Shares paid by characters who haven't spawned since, by player and character slot.</summary>
+    private readonly Dictionary<(NetUserId User, int Slot), int> _wgCrewPaid = new();
+
+    /// <summary>Notes what a player's character paid for a crew ship, once the purchase can no longer be refunded.</summary>
+    public void WgNoteCrewPayment(NetUserId user, int slot, int amount)
     {
-        _wgCrewPaid[user] = _wgCrewPaid.GetValueOrDefault(user) + amount;
+        _wgCrewPaid[(user, slot)] = _wgCrewPaid.GetValueOrDefault((user, slot)) + amount;
 
         // The leader is aboard by now; the others get theirs as they spawn.
         if (_player.TryGetSessionById(user, out var session) && session.AttachedEntity is { } body
@@ -22,10 +25,11 @@ public sealed partial class NFAdventureRuleSystem
             WgCountCrewPayment(info);
     }
 
-    /// <summary>Counts a player's outstanding share against one body, once.</summary>
+    /// <summary>Counts the outstanding share of the character a player has just spawned as against that body, once.</summary>
     private void WgCountCrewPayment(PlayerRoundBankInformation info)
     {
-        if (_wgCrewPaid.Remove(info.UserId, out var paid))
+        if (_wgPrefs.GetPreferencesOrNull(info.UserId) is { } prefs
+            && _wgCrewPaid.Remove((info.UserId, prefs.SelectedCharacterIndex), out var paid))
             info.StartBalance = (int) Math.Min((long) info.StartBalance + paid, int.MaxValue);
     }
 }

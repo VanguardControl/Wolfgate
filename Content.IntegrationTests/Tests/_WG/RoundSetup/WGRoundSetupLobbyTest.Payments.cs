@@ -105,6 +105,9 @@ public sealed partial class WGRoundSetupLobbyTest
                 var summary = server.System<NFAdventureRuleSystem>();
                 Assert.That(summary.GetBankDataInfo(host.UserId, "Crew Leader")?.Profit, Is.EqualTo(500 - price));
                 Assert.That(summary.GetBankDataInfo(crew.UserId, "Crew Responder")?.Profit, Is.EqualTo(-500));
+                summary.WgNoteCrewPayment(host.UserId, slot + 1, 700);
+                Assert.That(summary.GetBankDataInfo(host.UserId, "Crew Leader")?.Profit, Is.EqualTo(500 - price),
+                    "A share another character paid was counted against this one.");
                 foreach (var player in new[] { host, crew })
                 foreach (var equipmentSlot in new[] { "jumpsuit", "shoes", "back", "id" })
                     Assert.That(server.System<InventorySystem>().TryGetSlotEntity(player.AttachedEntity!.Value, equipmentSlot, out _),
