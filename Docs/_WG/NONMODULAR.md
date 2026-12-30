@@ -243,6 +243,7 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
 - [`Content.Server/Cargo/Systems/CargoSystem.Shuttle.cs`](../../Content.Server/Cargo/Systems/CargoSystem.Shuttle.cs)
   - sums the bounty hand-in value
   - items handed in to a bounty are paid by its reward, not sold
+- [`Content.Server/Cargo/Systems/PricingSystem.cs`](../../Content.Server/Cargo/Systems/PricingSystem.cs): a mob with no body parts, such as a Remade, has none missing
 - [`Content.Server/Chat/Managers/ChatManager.RateLimit.cs`](../../Content.Server/Chat/Managers/ChatManager.RateLimit.cs): admins aren't chat rate limited
 - [`Content.Server/Chat/Systems/ChatSystem.cs`](../../Content.Server/Chat/Systems/ChatSystem.cs)
   - a voice mask's speech style
@@ -510,6 +511,7 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
   - bodiless giblets are skipped when flung.
   - bodiless dropped contents are skipped instead of flung.
 - [`Content.Shared/Gravity/SharedGravitySystem.cs`](../../Content.Shared/Gravity/SharedGravitySystem.cs): dolls and items lack GravityAffected; no error spam
+- [`Content.Shared/Interaction/SharedInteractionSystem.cs`](../../Content.Shared/Interaction/SharedInteractionSystem.cs): a wall mount's arc turns with it and its ship, fixtures or not
 - [`Content.Shared/Lightning/Components/SharedLightningComponent.cs`](../../Content.Shared/Lightning/Components/SharedLightningComponent.cs): restore the licence header removed by Kill Spdx
 - [`Content.Shared/MachineLinking/SharedSignalTimerComponent.cs`](../../Content.Shared/MachineLinking/SharedSignalTimerComponent.cs): restore the licence header removed by Kill Spdx
 - [`Content.Shared/Maps/ContentTileDefinition.cs`](../../Content.Shared/Maps/ContentTileDefinition.cs)
@@ -631,6 +633,7 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
 - [`Resources/Maps/Dungeon/mineshaft.yml`](../../Resources/Maps/Dungeon/mineshaft.yml): Removed every chasm.
 - [`Resources/migration.yml`](../../Resources/migration.yml): Monolith#4816 renamed the WL-01 suit and helmet without a migration
 - [`Resources/Prototypes/_DV/Catalog/Jukebox/Standard.yml`](../../Resources/Prototypes/_DV/Catalog/Jukebox/Standard.yml): licence does not cover this fork, track removed
+- [`Resources/Prototypes/_DV/CosmicCult/Tileset/walls.yml`](../../Resources/Prototypes/_DV/CosmicCult/Tileset/walls.yml): the grille under a window without the Window tag is live
 - [`Resources/Prototypes/_DV/Entities/Mobs/Customization/Markings/kitsune.yml`](../../Resources/Prototypes/_DV/Entities/Mobs/Customization/Markings/kitsune.yml): ears draw on the ear layer, matching their marking category
 - [`Resources/Prototypes/_DV/Entities/Objects/Weapons/Guns/Projectiles/muzzleflashes.yml`](../../Resources/Prototypes/_DV/Entities/Objects/Weapons/Guns/Projectiles/muzzleflashes.yml): restore the licence header removed by Kill Spdx
 - [`Resources/Prototypes/_EinsteinEngines/InventoryTemplates/ipc_inventory_template.yml`](../../Resources/Prototypes/_EinsteinEngines/InventoryTemplates/ipc_inventory_template.yml)
@@ -779,6 +782,7 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
 - [`Resources/Prototypes/_NF/Catalog/VendingMachines/Inventories/engivend.yml`](../../Resources/Prototypes/_NF/Catalog/VendingMachines/Inventories/engivend.yml): radiation suits buyable from the EngiVend
 - [`Resources/Prototypes/_NF/Entities/Clothing/Eyes/hud.yml`](../../Resources/Prototypes/_NF/Entities/Clothing/Eyes/hud.yml): a security HUD for the medsec HUD recipe; the list replaces the parent's tags
 - [`Resources/Prototypes/_NF/Entities/Clothing/Wallet/base_wallet.yml`](../../Resources/Prototypes/_NF/Entities/Clothing/Wallet/base_wallet.yml): ID cards, vehicle keys and radio encryption keys go in wallets (#454)
+- [`Resources/Prototypes/_NF/Entities/Markers/Spawners/Random/parts.yml`](../../Resources/Prototypes/_NF/Entities/Markers/Spawners/Random/parts.yml): the bluespace manipulator, the tier of the parts beside it
 - [`Resources/Prototypes/_NF/Entities/Mobs/NPCs/mob_hostile_syndicate.yml`](../../Resources/Prototypes/_NF/Entities/Mobs/NPCs/mob_hostile_syndicate.yml)
   - was 1; one saboteur kept a whole squad under EMP
   - was 6; one saboteur kept a whole squad under EMP
@@ -818,6 +822,7 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
   - PDV pack, TSF pod report 2 min later
   - PDV pack, tighter PDV pod coordinates
 - [`Resources/Prototypes/_NF/Stacks/Materials/crystals.yml`](../../Resources/Prototypes/_NF/Stacks/Materials/crystals.yml): the UN fleet's credit; the faction rewrite never calls the TSF the Federation
+- [`Resources/Prototypes/_Shitmed/Body/Organs/Animal/space.yml`](../../Resources/Prototypes/_Shitmed/Body/Organs/Animal/space.yml): the gland's glow isn't light falling on its owner, so Light Sensitivity ignores it
 - [`Resources/Prototypes/_Shitmed/Body/Organs/cybernetic.yml`](../../Resources/Prototypes/_Shitmed/Body/Organs/cybernetic.yml): priced as a printed part, not the 4500 harvested organ it inherits
 - [`Resources/Prototypes/_StarLight/Entities/Mobs/Species/felionoid.yml`](../../Resources/Prototypes/_StarLight/Entities/Mobs/Species/felionoid.yml): OwO accent removed
 - [`Resources/Prototypes/Actions/types.yml`](../../Resources/Prototypes/Actions/types.yml): no falling asleep while critical or dead
@@ -881,6 +886,13 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
 - [`Resources/Prototypes/Entities/Structures/Wallmounts/air_alarm.yml`](../../Resources/Prototypes/Entities/Structures/Wallmounts/air_alarm.yml)
   - this sprite's alarm1 is amber and alarm2 red, the other way round from upstream's
   - the xeno sprite keeps upstream's colours, alarm1 red and alarm2 amber
+- [`Resources/Prototypes/Entities/Structures/Windows/plasma.yml`](../../Resources/Prototypes/Entities/Structures/Windows/plasma.yml): the grille under a window without this tag is live
+- [`Resources/Prototypes/Entities/Structures/Windows/plastitanium.yml`](../../Resources/Prototypes/Entities/Structures/Windows/plastitanium.yml): the grille under a window without this tag is live
+- [`Resources/Prototypes/Entities/Structures/Windows/reinforced.yml`](../../Resources/Prototypes/Entities/Structures/Windows/reinforced.yml): the grille under a window without this tag is live
+- [`Resources/Prototypes/Entities/Structures/Windows/rplasma.yml`](../../Resources/Prototypes/Entities/Structures/Windows/rplasma.yml): the grille under a window without this tag is live
+- [`Resources/Prototypes/Entities/Structures/Windows/ruranium.yml`](../../Resources/Prototypes/Entities/Structures/Windows/ruranium.yml): the grille under a window without this tag is live
+- [`Resources/Prototypes/Entities/Structures/Windows/shuttle.yml`](../../Resources/Prototypes/Entities/Structures/Windows/shuttle.yml): the grille under a window without this tag is live
+- [`Resources/Prototypes/Entities/Structures/Windows/uranium.yml`](../../Resources/Prototypes/Entities/Structures/Windows/uranium.yml): the grille under a window without this tag is live
 - [`Resources/Prototypes/GameRules/pests.yml`](../../Resources/Prototypes/GameRules/pests.yml)
   - pest events were crowding out the rest of the table (was 6)
   - each pest event at most once per 90 minutes
