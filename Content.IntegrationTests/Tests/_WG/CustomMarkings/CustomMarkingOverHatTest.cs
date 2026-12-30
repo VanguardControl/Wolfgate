@@ -87,11 +87,13 @@ public sealed class CustomMarkingOverHatTest
             server.PlayerMan.SetAttachedEntity(pair.Player!, body);
         });
 
+        // Until the client has the body, asking the pair for it there throws.
+        var net = server.EntMan.GetNetEntity(body);
         var shown = false;
         for (var tick = 0; tick < 300 && !shown; tick++)
         {
             await pair.RunTicksSync(1);
-            await client.WaitPost(() => shown = IsDressed(client.EntMan, pair.ToClientUid(body)));
+            await client.WaitPost(() => shown = client.EntMan.TryGetEntity(net, out var seen) && IsDressed(client.EntMan, seen.Value));
         }
 
         await client.WaitAssertion(() => AssertOverHat(client.EntMan, pair.ToClientUid(body), "the body"));
