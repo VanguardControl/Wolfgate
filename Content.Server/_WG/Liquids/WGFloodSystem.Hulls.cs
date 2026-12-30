@@ -253,7 +253,7 @@ public sealed partial class WGFloodSystem
             return;
         var message = Loc.GetString(stage == 5 ? "wg-hull-sinking" : stage >= 3 ? "wg-hull-danger" : "wg-hull-leak",
             ("percent", (int) MathF.Ceiling(ratio * 100)));
-        _chat.DispatchFilteredAnnouncement(crew, message, sender: Loc.GetString("wg-hull-monitor"), playSound: false);
+        _chat.DispatchFilteredAnnouncement(crew, message, hull, Loc.GetString("wg-hull-monitor"), playSound: false);
         _audio.PlayGlobal(new SoundPathSpecifier("/Audio/Machines/vessel_warning.ogg"), crew, true,
             AudioParams.Default.WithVolume(stage >= 4 ? -4f : -9f));
     }
@@ -381,8 +381,16 @@ public sealed partial class WGFloodSystem
         if (!crew.Recipients.Any())
             return;
 
-        _chat.DispatchFilteredAnnouncement(crew, Loc.GetString(message), sender: Loc.GetString("wg-hull-monitor"),
+        // The ship is the source: its own alarm needs no working comms on the planet.
+        _chat.DispatchFilteredAnnouncement(crew, Loc.GetString(message), hull, Loc.GetString("wg-hull-monitor"),
             playSound: false);
+    }
+
+    /// <summary>Starts a sunk hull's dry count over: a flood step that stops early never looks for water.</summary>
+    private void RestartDryCount(EntityUid hull)
+    {
+        if (TryComp<WGSunkHullComponent>(hull, out var sunk))
+            sunk.DrySteps = 0;
     }
 
     /// <summary>Deep water over every tile of a rising hull, and no grid, living player or obstacle in its way.</summary>
@@ -396,15 +404,19 @@ public sealed partial class WGFloodSystem
         var mapId = Transform(target).MapID;
         _nearby.Clear();
         _map.FindGridsIntersecting(mapId, box, ref _nearby, approx: false, includeMap: false);
-        if (_nearby.Count != 0)
-            return false;
+        foreach (var grid in _nearby)
+        {
+            if (Overlaps(hull, matrix, grid))
+                return false;
+        }
+
         _occupants.Clear();
         _lookup.GetEntitiesIntersecting(mapId, box, _occupants, LookupFlags.Dynamic | LookupFlags.Uncontained);
         foreach (var uid in _occupants)
         {
             // Fish and bodies don't hold a wreck down; a living player in the way does.
             if (TryComp<MobStateComponent>(uid, out var mob) && !_mobState.IsDead(uid, mob) &&
-                _protection.IsProtectedSelf(uid))
+                _protection.IsProtectedSelf(uid) && OverDeck(hull, uid))
                 return false;
         }
 
@@ -427,6 +439,32 @@ public sealed partial class WGFloodSystem
         }
 
         return !_levels.WgObstacleUnder(hull.Owner, target);
+    }
+
+    /// <summary>Whether a tile of a grid on another layer lies over or under one of the hull's own tiles.</summary>
+    private bool Overlaps(Entity<MapGridComponent> hull, Matrix3x2 matrix, Entity<MapGridComponent> other)
+    {
+        var angle = _transform.GetWorldRotation(hull);
+        // Just short of a tile, so grids that only touch don't overlap.
+        var size = new Vector2(hull.Comp.TileSize * 0.98f);
+        foreach (var tile in _map.GetAllTiles(hull, hull.Comp))
+        {
+            var centre = Vector2.Transform(((Vector2) tile.GridIndices + new Vector2(0.5f)) * hull.Comp.TileSize, matrix);
+            var tiles = _map.GetTilesIntersecting(other, other.Comp,
+                new Box2Rotated(Box2.CenteredAround(centre, size), angle, centre));
+            if (tiles.MoveNext(out _))
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Whether someone on another layer is over or under one of the hull's own tiles.</summary>
+    private bool OverDeck(Entity<MapGridComponent> hull, EntityUid uid)
+    {
+        var tiles = _map.GetTilesIntersecting(hull, hull.Comp,
+            Box2.CenteredAround(_transform.GetWorldPosition(uid), new Vector2(0.7f)));
+        return tiles.MoveNext(out _);
     }
 
     /// <summary>Keep occupied grids, divers and solid terrain clear of the entire landing.</summary>
