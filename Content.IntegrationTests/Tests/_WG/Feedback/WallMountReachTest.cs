@@ -1,5 +1,6 @@
 #nullable enable
 using System.Numerics;
+using Content.IntegrationTests.Tests._WG.Wolfmed;
 using Content.Shared.Interaction;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -21,7 +22,7 @@ public sealed class WallMountReachTest
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = false });
         var server = pair.Server;
-        var map = await pair.CreateTestMap();
+        var map = await WolfmedGameTest.CreateTestMap(pair);
         var entMan = server.EntMan;
         var maps = entMan.System<SharedMapSystem>();
         var transforms = entMan.System<SharedTransformSystem>();
@@ -49,7 +50,12 @@ public sealed class WallMountReachTest
             inFront = entMan.SpawnAttachedTo("MobHuman", new EntityCoordinates(grid.Owner, wall + face));
             behind = entMan.SpawnAttachedTo("MobHuman", new EntityCoordinates(grid.Owner, wall - face));
         });
-        await pair.RunTicksSync(5);
+        var reached = false;
+        for (var tick = 0; tick < 60 && !reached; tick++)
+        {
+            await pair.RunTicksSync(1);
+            await server.WaitPost(() => reached = interaction.InRangeUnobstructed(inFront, unit));
+        }
 
         await server.WaitAssertion(() =>
         {

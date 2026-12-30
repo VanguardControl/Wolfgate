@@ -38,14 +38,13 @@ public sealed class UsedShipEnginePipeTest
             turbine = DrydockTest.SpawnAnchored(pair, grid, "TurbineSmall", new Vector2i(3, 3));
             reactor = DrydockTest.SpawnAnchored(pair, grid, "NuclearReactorSmall", new Vector2i(8, 8));
         });
-        await pair.RunTicksSync(90);
+        for (var tick = 0; tick < 600 && !(HasPipes(entMan, turbine) && HasPipes(entMan, reactor)); tick++)
+            await pair.RunTicksSync(1);
 
         await server.WaitAssertion(() =>
         {
-            Assert.That(entMan.GetComponent<TurbineComponent>(turbine).InletEnt, Is.Not.Null,
-                "Precondition: the turbine has its pipes.");
-            Assert.That(entMan.GetComponent<NuclearReactorComponent>(reactor).InletEnt, Is.Not.Null,
-                "Precondition: the reactor has its pipes.");
+            Assert.That(HasPipes(entMan, turbine), Is.True, "Precondition: the turbine has its pipes.");
+            Assert.That(HasPipes(entMan, reactor), Is.True, "Precondition: the reactor has its pipes.");
 
             var carry = entMan.System<UsedShipMarketSystem>().GetUnsavableAboard(grid);
             if (carried)
@@ -56,6 +55,11 @@ public sealed class UsedShipEnginePipeTest
             Assert.That(shipyard.TryAddSavedShip(data!, out loaded), Is.True, "The copy should load.");
             entMan.System<UsedShipReinitSystem>().ReinitLoadedShip(loaded!.Value);
         });
+        for (var tick = 0; tick < 600 && !Aboard(entMan, loaded!.Value, "TurbineSmall", "NuclearReactorSmall")
+                 .TrueForAll(engine => HasPipes(entMan, engine)); tick++)
+            await pair.RunTicksSync(1);
+
+        // The engines have to stay bolted on with their pipes out, so a few more atmos updates have to pass.
         await pair.RunTicksSync(90);
 
         await server.WaitAssertion(() =>
@@ -65,6 +69,7 @@ public sealed class UsedShipEnginePipeTest
             foreach (var engine in engines)
             {
                 Assert.That(entMan.GetComponent<TransformComponent>(engine).Anchored, Is.True, "An engine came loose.");
+                Assert.That(HasPipes(entMan, engine), Is.True, "An engine never put its pipes out.");
             }
 
             Assert.That(Aboard(entMan, loaded.Value, "TurbineGasPipe"), Has.Count.EqualTo(2),
@@ -75,6 +80,15 @@ public sealed class UsedShipEnginePipeTest
         });
 
         await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Whether a turbine or reactor has put out both of its pipes.</summary>
+    private static bool HasPipes(IEntityManager entMan, EntityUid engine)
+    {
+        var (inlet, outlet) = entMan.TryGetComponent(engine, out TurbineComponent? turbine)
+            ? (turbine.InletEnt, turbine.OutletEnt)
+            : (entMan.GetComponent<NuclearReactorComponent>(engine).InletEnt, entMan.GetComponent<NuclearReactorComponent>(engine).OutletEnt);
+        return entMan.EntityExists(inlet) && entMan.EntityExists(outlet);
     }
 
     /// <summary>The grid's children made from any of the prototypes.</summary>

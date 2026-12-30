@@ -1,6 +1,7 @@
 #nullable enable
 using System.Collections.Generic;
 using System.Linq;
+using Content.IntegrationTests.Tests._WG.Wolfmed;
 using Content.Server.Electrocution;
 using Content.Shared.Electrocution;
 using Robust.Shared.GameObjects;
@@ -22,7 +23,7 @@ public sealed class DiagonalWindowGrilleTest
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = false, Dirty = true });
         var server = pair.Server;
-        var map = await pair.CreateTestMap();
+        var map = await WolfmedGameTest.CreateTestMap(pair);
         var entMan = server.EntMan;
         var protos = server.ResolveDependency<IPrototypeManager>();
         var maps = entMan.System<SharedMapSystem>();
