@@ -559,10 +559,10 @@ public static class BodyRigBaker
         return (xs, ys);
     }
 
-    private readonly record struct RowSpans(int Top, int Bottom, int[] First, int[] Last);
+    internal readonly record struct RowSpans(int Top, int Bottom, int[] First, int[] Last);
 
     /// <summary>Each row's first and last column, with empty rows inside the silhouette taking the nearest row's.</summary>
-    private static RowSpans? Rows(bool[] mask, int size)
+    internal static RowSpans? Rows(bool[] mask, int size)
     {
         var filled = new List<int>();
         for (var y = 0; y < size; y++)
@@ -609,7 +609,7 @@ public static class BodyRigBaker
     }
 
     /// <summary>Where a position in start..end falls in sourceStart..sourceEnd, ends meeting ends.</summary>
-    private static int Spread(int position, int start, int end, int sourceStart, int sourceEnd)
+    internal static int Spread(int position, int start, int end, int sourceStart, int sourceEnd)
     {
         if (end == start)
             return (int) Math.Floor((sourceStart + sourceEnd) / 2.0);

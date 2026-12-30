@@ -1826,6 +1826,23 @@ public sealed class CharacterStudioTest : InteractionTest
         await Click("_anchorReset");
         Assert.That(Doc.Body!.Anchors, Is.Empty, "It goes like all bags.");
 
+        // A cloak can be split at the tail, where that is found or where it is put.
+        await Call("PickAnchor", (BodyRigAnchorSlot.Neck, -1));
+        await Client.WaitPost(() => Control<Button>("_anchorAdvanced").Pressed = true);
+        await Client.WaitPost(() => _window.PickKind(BodyRigItemKind.Cloak));
+        await Call("SetBoxed", true);
+        BodyRigBox Cloak() => Doc.Body!.GetAnchor(BodyRigAnchorSlot.Neck, -1, BodyRigItemKind.Cloak)!.Boxes[0];
+        Assert.That(Control<Control>("_rootRows").Visible, Is.False, "It isn't split.");
+        await Call("EditBox", (Func<BodyRigBox, BodyRigBox>) (box => box with { Stretch = BodyRigStretch.Split }));
+        Assert.That(Control<Control>("_rootRows").Visible, Is.True, "Now it is.");
+        Assert.That(Control<Control>("_boxPlace").Visible, Is.False, "It stays where it is.");
+        await Call("SetRootFound", false);
+        Assert.That(Cloak().HasRoot, Is.True, "Its place can be moved.");
+        await Call("SetRootFound", true);
+        Assert.That(Cloak().HasRoot, Is.False, "It is found again.");
+        await Click("_anchorReset");
+        Assert.That(Doc.Body!.Anchors, Is.Empty, "It goes like all neckwear.");
+
         // The torso wears the front of clothing here.
         await Pick(StudioPick.Part(0));
         await Client.WaitPost(() => _window.SetMode(StudioMode.Clothing));

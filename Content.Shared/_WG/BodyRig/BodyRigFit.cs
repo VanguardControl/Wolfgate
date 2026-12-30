@@ -90,13 +90,16 @@ public enum BodyRigStretch : byte
 
     /// <summary>A cloak hung over the body, no wider than that, and split where a tail comes out. Other items fill the box.</summary>
     Drape,
+
+    /// <summary>A cloak left where it would be without the box, but split where a tail comes out. Other items are only left there.</summary>
+    Split,
 }
 
 /// <summary>
 /// Where on a body's canvas an item goes by what shows of it. One without a width is none: nothing said, or as the
 /// standing body has it.
 /// </summary>
-/// <param name="RootX">For <see cref="BodyRigStretch.Drape"/>, the pixel of the canvas where the tail comes out; -1 to find it.</param>
+/// <param name="RootX">For <see cref="BodyRigStretch.Drape"/> and <see cref="BodyRigStretch.Split"/>, the pixel of the canvas where the tail comes out; -1 to find it.</param>
 [Serializable, NetSerializable]
 public record struct BodyRigBox(
     int Left,
@@ -112,6 +115,9 @@ public record struct BodyRigBox(
     public static BodyRigBox NoBox => new(0, 0, -1, 0);
 
     public bool IsSet => Width > 0;
+
+    /// <summary>Whether a cloak in it is split where a tail comes out.</summary>
+    public bool Splits => Stretch is BodyRigStretch.Drape or BodyRigStretch.Split;
 
     /// <summary>Whether it says where a tail comes out.</summary>
     public bool HasRoot => RootX >= 0 && RootY >= 0;
@@ -217,7 +223,7 @@ public static class BodyRigFit
     /// <param name="art">What shows of the item from the side it is seen from.</param>
     public static BodyRigPlace Settle(BodyRigData rig, BodyRigAnchorSlot slot, BodyRigPlace place, BodyRigItemArt? art)
     {
-        if (!place.Box.IsSet || art == null || art.Points.Count == 0)
+        if (!place.Box.IsSet || place.Box.Stretch == BodyRigStretch.Split || art == null || art.Points.Count == 0)
             return place;
 
         var box = place.Box;

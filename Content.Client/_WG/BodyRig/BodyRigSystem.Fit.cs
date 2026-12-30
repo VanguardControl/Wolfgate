@@ -46,7 +46,6 @@ public sealed partial class BodyRigSystem
     {
         ("/Satchels/", BodyRigItemKind.Satchel),
         ("/Duffels/", BodyRigItemKind.Duffel),
-        ("/Cloaks/", BodyRigItemKind.Cloak),
         ("/Scarfs/", BodyRigItemKind.Scarf),
     };
 
@@ -63,12 +62,14 @@ public sealed partial class BodyRigSystem
     {
         public BodyRigItemKind Kind;
 
-        /// <summary>Its layers, and how each is drawn without an anchor.</summary>
-        public readonly List<(string Key, Rest Base)> Layers = new();
+        public readonly List<ItemLayer> Layers = new();
 
         /// <summary>What shows of it from each side, once that was asked for.</summary>
         public readonly Dictionary<int, BodyRigItemArt> Art = new();
     }
+
+    /// <summary>A layer of an item: how it is drawn without an anchor, and its own art, whatever it shows instead.</summary>
+    private sealed record ItemLayer(string Key, Rest Base, RSI? Rsi, RSI.StateId State);
 
     /// <summary>The layers an item was just drawn on, as one thing to fit.</summary>
     private Item? ItemOf(Entity<SpriteComponent?> sprite, EntityUid? item, BodyRigAnchorSlot? slot, IEnumerable<string> keys)
@@ -88,13 +89,13 @@ public sealed partial class BodyRigSystem
                 continue;
             }
 
-            found.Layers.Add((key, Rest.Of(layer)));
+            found.Layers.Add(new ItemLayer(key, Rest.Of(layer), layer.ActualRsi, layer.State));
             folders.Append(layer.ActualRsi?.Path.ToString()).Append(' ');
         }
 
         if (item is { } uid && BodyRigFit.KindsOf(on) is { Length: > 0 } kinds)
         {
-            var kind = KindOf(uid, on, folders.ToString());
+            var kind = on == BodyRigAnchorSlot.Neck && Hangs(found) ? BodyRigItemKind.Cloak : KindOf(uid, on, folders.ToString());
             found.Kind = Array.IndexOf(kinds, kind) >= 0 ? kind : BodyRigItemKind.Any;
         }
 
@@ -155,7 +156,7 @@ public sealed partial class BodyRigSystem
     }
 
     /// <summary>What shows of an item from a side, all its layers together.</summary>
-    private BodyRigItemArt ArtOf(Entity<SpriteComponent?> sprite, Item item, int side)
+    private BodyRigItemArt ArtOf(Item item, int side)
     {
         if (item.Art.TryGetValue(side, out var known))
             return known;
@@ -163,17 +164,13 @@ public sealed partial class BodyRigSystem
         var points = new List<Vector2>();
         var min = new Vector2(float.MaxValue);
         var max = new Vector2(float.MinValue);
-        foreach (var (key, rest) in item.Layers)
+        foreach (var (_, rest, art, id) in item.Layers)
         {
-            if (!_sprite.LayerMapTryGet(sprite, key, out var index, false)
-                || sprite.Comp![index] is not SpriteComponent.Layer { ActualRsi: { } rsi } layer
-                || !rsi.TryGetState(layer.State, out var state))
-            {
+            if (art is not { } rsi || !rsi.TryGetState(id, out var state))
                 continue;
-            }
 
             var direction = state.RsiDirections == RsiDirectionType.Dir1 ? RsiDirection.South : (RsiDirection) side;
-            foreach (var pixel in PixelsOf(rsi, layer.State, direction))
+            foreach (var pixel in PixelsOf(rsi, id, direction))
             {
                 var point = FromLayer(pixel, rsi.Size, rest);
                 points.Add(point);
@@ -297,7 +294,7 @@ public sealed partial class BodyRigSystem
 
         var key = new BodyRigMaskKey(cover, place.Move, BodyRigAnchor.CleanTurn(place.Turn), place.Flip, place.Size, rest.Offset, rest.Scale, rest.Rotation, size);
         // An item that can be a weapon needs its own pixels counted, and others may share a mask.
-        if (!BodyRigFit.MayGoUnder(variant.Rig, anchor.Slot, cover, place, ArtOf(sprite, item, SideOf(worn.Facing, place.View))))
+        if (!BodyRigFit.MayGoUnder(variant.Rig, anchor.Slot, cover, place, ArtOf(item, SideOf(worn.Facing, place.View))))
             return null;
 
         if (variant.Masks.TryGetValue(key, out var known))

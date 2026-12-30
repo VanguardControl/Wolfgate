@@ -59,6 +59,9 @@ public sealed partial class BodyRigSystem
     /// <summary>How a layer is drawn without its anchor.</summary>
     private readonly record struct Rest(Vector2 Offset, Angle Rotation, Vector2 Scale)
     {
+        /// <summary>As it is, in the middle.</summary>
+        public static readonly Rest Plain = new(Vector2.Zero, Angle.Zero, Vector2.One);
+
         public static Rest Of(SpriteComponent.Layer layer)
         {
             return new Rest(layer.Offset, layer.Rotation, layer.Scale);
@@ -123,6 +126,9 @@ public sealed partial class BodyRigSystem
 
         /// <summary>The displacement layers of what is refitted to the body, each with its map.</summary>
         public readonly Dictionary<string, Warp> Warped = new();
+
+        /// <summary>Layers of cloaks that show a picture of them laid over the body.</summary>
+        public readonly HashSet<string> Draped = new();
 
         /// <summary>The maps of garments that are drawn as a picture of them on the body.</summary>
         public readonly HashSet<string> Pictured = new();
@@ -437,6 +443,7 @@ public sealed partial class BodyRigSystem
         worn.Masked.UnionWith(old.Masked);
         worn.Viewed.UnionWith(old.Viewed);
         worn.Pictured.UnionWith(old.Pictured);
+        worn.Draped.UnionWith(old.Draped);
         foreach (var (key, (origin, anchor, item)) in old.Anchored)
         {
             if (!worn.Anchored.ContainsKey(key) && _sprite.LayerMapTryGet(sprite, key, out _, false))
@@ -593,10 +600,15 @@ public sealed partial class BodyRigSystem
     {
         var carrier = BodyRigPose.Carrier(worn.Variant.Rig, anchor.Slot, anchor.Part);
         var place = PlaceOf(worn, anchor, carrier, item?.Kind ?? anchor.Kind);
-        if (item != null && place.Box.IsSet)
-            place = BodyRigFit.Settle(worn.Variant.Rig, anchor.Slot, place, ArtOf(sprite, item, SideOf(worn.Facing, place.View)));
+        var carry = CarryOf(worn, carrier);
+        if (item == null || !ShowDrape(sprite, worn, key, index, item, carry, ref place, ref origin))
+        {
+            if (item != null && place.Box.IsSet)
+                place = BodyRigFit.Settle(worn.Variant.Rig, anchor.Slot, place, ArtOf(item, SideOf(worn.Facing, place.View)));
 
-        place.CarryBy(worn.Variant.Rig, anchor.Slot, CarryOf(worn, carrier));
+            place.CarryBy(worn.Variant.Rig, anchor.Slot, carry);
+        }
+
         var turn = -Angle.FromDegrees(place.Turn);
         var flip = new Vector2(place.Flip ? -1 : 1, 1) * place.Size;
         _sprite.LayerSetOffset(sprite, index,

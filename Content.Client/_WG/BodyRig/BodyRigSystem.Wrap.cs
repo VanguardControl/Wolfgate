@@ -118,10 +118,7 @@ public sealed partial class BodyRigSystem
 
         if (sprite.Comp![index] is SpriteComponent.Layer layer && layer.ActualRsi != picture)
         {
-            // Another picture starts a layer over, and the garment's own animation goes on.
-            var time = layer.AnimationTime;
-            _sprite.LayerSetRsi(sprite, index, picture, BodyRigRules.WarpedSlots[warp.Slot]);
-            _sprite.LayerSetAnimationTime(sprite, index, time);
+            SetArt(sprite, index, layer, picture, BodyRigRules.WarpedSlots[warp.Slot]);
             _sprite.LayerSetScale(sprite, index, warp.Scale);
         }
 
@@ -313,6 +310,7 @@ public sealed partial class BodyRigSystem
     {
         DropMade(cloth);
         DropPictures(cloth);
+        DropDrapes(cloth);
         Array.Clear(cloth.Slots);
         Array.Clear(cloth.Sides);
     }
@@ -362,6 +360,9 @@ public sealed class BodyRigCloth
 
     /// <summary>The garments drawn on the body so far, by slot, worn state and whether they are too short to wrap; null for one that couldn't be.</summary>
     public readonly Dictionary<(int Slot, RSI Rsi, RSI.StateId State, bool Short), RSI?> Pictures = new();
+
+    /// <summary>The cloaks laid over the body so far; null for one that couldn't be.</summary>
+    public readonly Dictionary<BodyRigDrapeKey, RSI?> Drapes = new();
 
     /// <summary>The maps made so far, by slot and the worn state they are for; null for one that didn't load.</summary>
     public readonly Dictionary<(int Slot, RSI Rsi, RSI.StateId State), RSI?> Made = new();

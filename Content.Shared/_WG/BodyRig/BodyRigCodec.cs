@@ -384,7 +384,7 @@ public static class BodyRigCodec
             stream.WriteByte((byte) box.Top);
             stream.WriteByte((byte) box.Width);
             stream.WriteByte((byte) box.Height);
-            if (box.Stretch != BodyRigStretch.Drape)
+            if (!box.Splits)
                 continue;
 
             stream.WriteByte((byte) (box.RootX + 1));
@@ -462,7 +462,7 @@ public static class BodyRigCodec
 
             anchor.Boxes[f] = new BodyRigBox(bytes[at++], bytes[at++], bytes[at++], bytes[at++],
                 (BodyRigHold) (box % StretchStep), (BodyRigStretch) (box / StretchStep));
-            if (anchor.Boxes[f].Stretch == BodyRigStretch.Drape)
+            if (anchor.Boxes[f].Splits)
                 anchor.Boxes[f] = anchor.Boxes[f] with { RootX = bytes[at++] - 1, RootY = bytes[at++] - 1 };
         }
 

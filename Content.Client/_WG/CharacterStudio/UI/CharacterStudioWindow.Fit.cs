@@ -32,6 +32,12 @@ public sealed partial class CharacterStudioWindow
     private SpinBox _boxHeight = default!;
     private OptionButton _boxHold = default!;
     private OptionButton _boxStretch = default!;
+    private Control _boxPlace = default!;
+    private Control _rootRows = default!;
+    private CheckBox _rootFound = default!;
+    private Control _rootAt = default!;
+    private SpinBox _rootX = default!;
+    private SpinBox _rootY = default!;
     private StudioClothSides _clothSides = default!;
     private Control _carryPanel = default!;
     private SpinBox _carryTurn = default!;
@@ -82,13 +88,20 @@ public sealed partial class CharacterStudioWindow
         _boxHold.ToolTip = Loc.GetString("wg-character-studio-box-hold-tooltip");
         _boxStretch = Options<BodyRigStretch>("wg-character-studio-box-stretch", stretch => EditBox(box => box with { Stretch = stretch }));
         _boxStretch.ToolTip = Loc.GetString("wg-character-studio-box-stretch-tooltip");
-        _boxRows = Column(
+        _boxPlace = Column(
             Field("wg-character-studio-box-left", _boxLeft),
             Field("wg-character-studio-box-top", _boxTop),
             Field("wg-character-studio-box-width", _boxWidth),
             Field("wg-character-studio-box-height", _boxHeight),
-            Field("wg-character-studio-box-hold", _boxHold),
-            Field("wg-character-studio-box-stretch", _boxStretch));
+            Field("wg-character-studio-box-hold", _boxHold));
+        _rootFound = Check("wg-character-studio-root-find", "wg-character-studio-root-find-tooltip", true, SetRootFound);
+        _rootX = Number(0, BodyRigRules.MaxCanvas - 1, value => EditBox(box => box with { RootX = value }));
+        _rootY = Number(0, BodyRigRules.MaxCanvas - 1, value => EditBox(box => box with { RootY = value }));
+        _rootAt = Column(
+            Field("wg-character-studio-root-x", _rootX),
+            Field("wg-character-studio-root-y", _rootY));
+        _rootRows = Column(_rootFound, _rootAt);
+        _boxRows = Column(Field("wg-character-studio-box-stretch", _boxStretch), _boxPlace, _rootRows);
         return Column(_anchorOrderRow, _anchorBesideRow, _anchorAdvanced, _anchorViewRow, _anchorBoxed, _boxRows);
     }
 
@@ -147,6 +160,33 @@ public sealed partial class CharacterStudioWindow
         _boxHeight.OverrideValue(box.Height);
         _boxHold.SelectId((byte) box.Hold);
         _boxStretch.SelectId((byte) box.Stretch);
+        // Only what hangs down a back is split at a tail, and what is only split stays where it is.
+        foreach (var stretch in new[] { BodyRigStretch.Drape, BodyRigStretch.Split })
+        {
+            _boxStretch.SetItemDisabled(_boxStretch.GetIdx((byte) stretch), slot != BodyRigAnchorSlot.Neck);
+        }
+
+        _boxPlace.Visible = box.Stretch != BodyRigStretch.Split;
+        _rootRows.Visible = box.Splits;
+        _rootFound.Pressed = !box.HasRoot;
+        _rootAt.Visible = box.HasRoot;
+        _rootX.OverrideValue(box.RootX);
+        _rootY.OverrideValue(box.RootY);
+    }
+
+    /// <summary>Has the tail's root be found, or be where it is found now until it is moved.</summary>
+    private void SetRootFound(bool found)
+    {
+        if (ShownBody is not { } shown)
+            return;
+
+        var root = BodyRigDrape.Root(shown, BodyRigRules.Showing(shown, BodyRigRules.AllPresent(shown)), Facing);
+        var middle = BodyRigFit.Middle(shown);
+        EditBox(box => box with
+        {
+            RootX = found ? -1 : (int) Math.Round(root?.X ?? middle.X),
+            RootY = found ? -1 : (int) Math.Round(root?.Y ?? middle.Y),
+        });
     }
 
     private void SetOrder(BodyRigOrder order)
@@ -226,6 +266,8 @@ public sealed partial class CharacterStudioWindow
                 Top = top,
                 Width = Math.Clamp(box.Width, 1, body.Canvas - left),
                 Height = Math.Clamp(box.Height, 1, body.Canvas - top),
+                RootX = Math.Min(box.RootX, body.Canvas - 1),
+                RootY = Math.Min(box.RootY, body.Canvas - 1),
             };
         });
     }
@@ -248,6 +290,12 @@ public sealed partial class CharacterStudioWindow
     private void DrawBox(DrawingHandleScreen handle, BodyRigData body, float cell)
     {
         if (PickedAnchor is not { } picked || SettledPlace(body, picked.Slot, picked.Part).Box is not { IsSet: true } box)
+            return;
+
+        if (box is { Splits: true, HasRoot: true })
+            handle.DrawCircle(FromBody(new Vector2(box.RootX + 0.5f, box.RootY + 0.5f)) * cell, MathF.Max(3, cell / 2), BoxColour, false);
+
+        if (box.Stretch == BodyRigStretch.Split)
             return;
 
         var from = FromBody(new Vector2(box.Left, box.Top)) * cell;

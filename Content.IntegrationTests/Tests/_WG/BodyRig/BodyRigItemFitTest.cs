@@ -193,6 +193,78 @@ public sealed class BodyRigItemFitTest
         await _pair.Client.WaitAssertion(() => Assert.That((Layer("back-0").Offset, Layer("back-0").Rotation), Is.EqualTo((Vector2.Zero, Angle.Zero)), "It is back."));
     }
 
+    /// <summary>
+    /// A cloak is laid over the body in the facing that says so, wherever its art comes from, and is drawn as ever in others
+    /// and in a pose that says so. What doesn't hang down the back isn't.
+    /// </summary>
+    [Test]
+    [TestCase("ClothingNeckCloakGoliathCloak", true)]
+    [TestCase("BedsheetWhite", true)]
+    [TestCase("ClothingNeckScarfStripedRed", false)]
+    public async Task CloaksAreDraped(string prototype, bool drapes)
+    {
+        await Dress(prototype, "neck", rig =>
+        {
+            var torso = rig.Parts.FindIndex(p => p.Kind == BodyRigKind.Torso);
+            var tail = new BodyRigPart { Name = "Tail", Kind = BodyRigKind.Tail, Parent = torso, Pixels = new byte[BodyRigRules.SheetBytes(rig.Canvas)] };
+            Array.Fill(tail.Depth, BodyRigDepth.Front);
+            for (var i = 0; i < 12 * 3; i++)
+            {
+                tail.Pixels.AsSpan(BodyRigRules.PixelIndex(rig.Canvas, East, 15 + i % 12, 16 + i / 12), 4).Fill(255);
+            }
+
+            rig.Parts.Add(tail);
+            var anchor = new BodyRigAnchor { Slot = BodyRigAnchorSlot.Neck };
+            anchor.Boxes[East] = new BodyRigBox(4, 8, 24, 20, BodyRigHold.Top, BodyRigStretch.Drape);
+            rig.Anchors.Add(anchor);
+            var frame = new BodyRigFrame();
+            frame.EnsureAnchor(BodyRigAnchorSlot.Neck).Boxes[East] = BodyRigBox.NoBox;
+            rig.Animations.Add(new BodyRigAnimation { Trigger = BodyRigTrigger.Pose, Name = "Plain", Frames = { frame } });
+            var up = new BodyRigFrame();
+            up.Ensure(torso).Y[East] = -2;
+            rig.Animations.Add(new BodyRigAnimation { Trigger = BodyRigTrigger.Pose, Name = "Up", Frames = { up } });
+        });
+        var bodies = _pair.Client.System<ClientBodyRigSystem>();
+        RSI draped = default!;
+        await _pair.Client.WaitAssertion(() =>
+        {
+            draped = Layer("neck-0").ActualRsi!;
+            Assert.That(draped.Path.ToString().StartsWith("/WGBodyRig/drape"), Is.EqualTo(drapes), $"It shows {draped.Path}.");
+            if (drapes)
+                Assert.That((Layer("neck-0").Offset, Layer("neck-0").Scale, Layer("neck-0").State.Name), Is.EqualTo((Vector2.Zero, Vector2.One, "drape")), "The picture is where the body is.");
+
+            bodies.SetFacing(_doll, Direction.South);
+        });
+        if (!drapes)
+            return;
+
+        await _pair.RunTicksSync(5);
+        await _pair.Client.WaitAssertion(() =>
+        {
+            Assert.That(Layer("neck-0").ActualRsi!.Path.ToString(), Does.StartWith("/Textures"), "From the front it is as drawn.");
+            bodies.SetFacing(_doll, Direction.East);
+        });
+        await _pair.RunTicksSync(5);
+        await _pair.Client.WaitAssertion(() =>
+        {
+            Assert.That(Layer("neck-0").ActualRsi, Is.SameAs(draped), "It is kept.");
+            bodies.ShowFrames(_doll, BodyRigTrigger.Pose, 0);
+        });
+        await _pair.RunTicksSync(10);
+        await _pair.Client.WaitAssertion(() =>
+        {
+            Assert.That(Layer("neck-0").ActualRsi!.Path.ToString(), Does.StartWith("/Textures"), "That pose has none of it.");
+            bodies.ShowFrames(_doll, BodyRigTrigger.Pose, 0, 1);
+        });
+        await _pair.RunTicksSync(10);
+        await _pair.Client.WaitAssertion(() =>
+        {
+            Assert.That(Layer("neck-0").ActualRsi!.Path.ToString(), Does.StartWith("/WGBodyRig/drape"), "It goes along with the trunk.");
+            Assert.That(Layer("neck-0").ActualRsi, Is.Not.SameAs(draped), "In a picture of its own.");
+            bodies.Stand(_doll);
+        });
+    }
+
     /// <summary>A bag that goes under a part has a mask beside it, which changes with the pose and goes when the bag does.</summary>
     [Test]
     public async Task ItemsGoUnderParts()

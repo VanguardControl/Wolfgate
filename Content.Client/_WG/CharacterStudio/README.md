@@ -43,6 +43,8 @@ body** to turn the species artwork into editable parts. Hair, facial hair and un
   place of its own in the slot. **Drawn** puts items over or under a part in the facing shown, such as a bag under a tail. Under
   **Advanced**, **View** picks the side of the art and **Fit to a Box** places each item by its visible pixels: against the
   edge picked under **Hold**, and in its own size, as large as fits or stretched to fill. A frame can have its own of each.
+  For neckwear, **Drape and Split at the Tail** lays cloaks over the back inside the box, and **Split at the Tail** leaves them
+  where they are and only opens them there. The place is found, or set with **Find the Tail** unticked.
 - In Clothing mode, **Cloth From** and **Cloth Turn** have a limb wear another side of garments in the facing shown: of all of
   them, or of the one picked under **For each garment**.
 - In Arrange mode, a frame can turn everything on the picked part (**Turn Items**) about a point, so that a pose needs no place

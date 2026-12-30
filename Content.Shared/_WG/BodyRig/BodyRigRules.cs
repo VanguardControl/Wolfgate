@@ -1039,7 +1039,7 @@ public static class BodyRigRules
                 return false;
             }
 
-            if (box.Stretch != BodyRigStretch.Drape || !box.HasRoot)
+            if (!box.Splits || !box.HasRoot)
                 anchor.Boxes[f] = box with { RootX = -1, RootY = -1 };
         }
 
