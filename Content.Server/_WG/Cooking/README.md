@@ -3,7 +3,8 @@
 The cooking rework: hands-on cooking after Roguetown's hearths in the owner's Paragon Moon project (code rewritten for
 SS14; art CC BY-SA 3.0), with ideas from Meridian. It replaces the game's microwave-style cooking: the station
 microwave becomes an oven-only hearth and the electric range a hearth with a hob and an oven (marked edits). Nothing
-becomes a meal from raw ingredients in one step.
+becomes a meal from raw ingredients in one step. A powered microwave still microwaves an artifact used on it, for the
+artifact trigger that asks for that.
 
 - **Hearth** (`WGHearthComponent`): a hob slot for one pan or pot and an oven. The hearth stove burns wood like a
   bonfire (`WGBonfireFuel`: fed planks or logs, lit with a flame); the converted microwave and range work while powered,
