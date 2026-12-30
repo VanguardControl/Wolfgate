@@ -20,10 +20,10 @@ public sealed class CrateDisposalTest
         await server.WaitAssertion(() =>
         {
             var disposal = entMan.System<DisposalUnitSystem>();
-            var unit = entMan.SpawnEntity("DisposalUnit", map.GridCoords);
+            var unit = entMan.SpawnAtPosition("DisposalUnit", map.GridCoords);
             var comp = entMan.GetComponent<DisposalUnitComponent>(unit);
-            var wrench = entMan.SpawnEntity("Wrench", map.GridCoords);
-            var crate = entMan.SpawnEntity("TradeGoodSupplies", map.GridCoords);
+            var wrench = entMan.SpawnAtPosition("Wrench", map.GridCoords);
+            var crate = entMan.SpawnAtPosition("TradeGoodSupplies", map.GridCoords);
 
             Assert.That(disposal.CanInsert(unit, comp, wrench), Is.True, "Precondition: the unit takes ordinary items.");
             Assert.That(disposal.CanInsert(unit, comp, crate), Is.False, "The unit would take a cargo crate.");
