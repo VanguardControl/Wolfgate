@@ -68,6 +68,12 @@ public sealed class ContractRestockTest
             var locked = contracts.Locked(holder, next, mob);
             Assert.That(locked, restock ? Does.Contain("30 min") : Is.Null);
 
+            // Held with a favour, it is open to whoever spent it, for as long as it is held.
+            next.HeldFor = holder;
+            next.HeldUntil = server.Timing.CurTime + TimeSpan.FromMinutes(5);
+            Assert.That(contracts.Locked(holder, next, mob), Is.Null, "The favour that holds the offer was wasted.");
+            next.HeldFor = null;
+
             // An offer that staff post is open to everyone.
             next.AdminPosted = true;
             Assert.That(contracts.Locked(holder, next, mob), Is.Null);

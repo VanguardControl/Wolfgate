@@ -39,11 +39,12 @@ public sealed partial class WGContractSystem
 
     /// <summary>
     /// Why a crew has to wait for an offer, having filled too many of its kind, or null. What counts is the most that any of
-    /// them filled, so neither a new crew nor a new signatory starts over, and those they hold now.
+    /// them filled, so neither a new crew nor a new signatory starts over, and those they hold now. An offer held with a favour
+    /// is open to whoever spent it.
     /// </summary>
     private string? OutOfStock(NetUserId user, WGContract contract, int crewSize)
     {
-        if (!Restocks(contract))
+        if (!Restocks(contract) || contract.HeldFor?.User == user && _timing.CurTime < contract.HeldUntil)
             return null;
 
         var held = ActiveForCrew(user).Count(other => other != contract && other.Prototype == contract.Prototype);

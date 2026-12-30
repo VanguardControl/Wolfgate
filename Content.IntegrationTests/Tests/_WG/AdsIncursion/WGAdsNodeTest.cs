@@ -106,7 +106,13 @@ public sealed class WGAdsNodeTest : WGAdsTestBase
         await Server.WaitAssertion(() =>
         {
             var ads = Server.System<WGAdsCampaignSystem>();
-            FoundNode(AdsHome);
+            var node = FoundNode(AdsHome);
+            // A deployment goes two cells out, past the ring the node claims.
+            foreach (var cell in WGSectorHex.Ring(AdsHome, 2).Where(cell => WGSectorHex.InSector(cell, 3000f)))
+            {
+                Server.System<WGSectorTerritorySystem>().TryClaim(MapData.MapId, cell, Ads, node);
+            }
+
             Assert.That(ads.TryLaunchDeployment(out var deployment), Is.True);
             Server.System<WGEncounterSystem>().Resolve(deployment, WGEncounterResolution.Destroyed);
             Assert.That(AdsState().DeploymentLost, Is.EqualTo(STiming.CurTime));
