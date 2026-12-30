@@ -124,7 +124,7 @@ public sealed partial class BodyRigSystem
             found.IsBag = HasComp<StorageComponent>(uid);
             var kind = on == BodyRigAnchorSlot.Neck && Hangs(found) ? BodyRigItemKind.Cloak : KindOf(uid, on, folders.ToString());
             found.Kind = Array.IndexOf(kinds, kind) >= 0 ? kind : BodyRigItemKind.Any;
-            found.OneHanded = kind == BodyRigItemKind.WieldedWeapon && IsLong(uid) ? BodyRigItemKind.LongWeapon : BodyRigItemKind.Any;
+            found.OneHanded = IsLong(uid) ? BodyRigItemKind.LongWeapon : BodyRigItemKind.ShortWeapon;
         }
 
         return found;
@@ -153,7 +153,10 @@ public sealed partial class BodyRigSystem
         if (weapon && slot == BodyRigAnchorSlot.Hand && IsWielded(item))
             return BodyRigItemKind.WieldedWeapon;
 
-        return weapon && (slot == BodyRigAnchorSlot.Back || IsLong(item)) ? BodyRigItemKind.LongWeapon : BodyRigItemKind.Any;
+        if (!weapon)
+            return BodyRigItemKind.Any;
+
+        return slot == BodyRigAnchorSlot.Back || IsLong(item) ? BodyRigItemKind.LongWeapon : BodyRigItemKind.ShortWeapon;
     }
 
     private bool IsLong(EntityUid item)

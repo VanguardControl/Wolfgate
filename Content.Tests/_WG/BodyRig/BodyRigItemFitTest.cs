@@ -272,7 +272,7 @@ public sealed class BodyRigItemFitTest
     [Test]
     public void HandsHaveKinds()
     {
-        Assert.That(BodyRigFit.KindsOf(BodyRigAnchorSlot.Hand), Is.EqualTo(new[] { BodyRigItemKind.LongWeapon, BodyRigItemKind.WieldedWeapon }), "The kinds.");
+        Assert.That(BodyRigFit.KindsOf(BodyRigAnchorSlot.Hand), Is.EquivalentTo(new[] { BodyRigItemKind.LongWeapon, BodyRigItemKind.ShortWeapon, BodyRigItemKind.WieldedWeapon }), "The kinds.");
         Assert.That(BodyRigFit.KindsOf(BodyRigAnchorSlot.Back), Does.Not.Contain(BodyRigItemKind.WieldedWeapon), "Nothing on the back is held.");
         var rig = Body();
         rig.Parts[Tip].Kind = BodyRigKind.Hand;

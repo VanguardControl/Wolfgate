@@ -437,6 +437,7 @@ wg-character-studio-item-duffel = Duffel Bags
 wg-character-studio-item-tank = Tanks and Jetpacks
 wg-character-studio-item-smalltank = Small Tanks
 wg-character-studio-item-longweapon = Long Weapons
+wg-character-studio-item-shortweapon = Short Weapons
 wg-character-studio-item-cloak = Cloaks
 wg-character-studio-item-scarf = Scarves
 wg-character-studio-item-wieldedweapon = Weapons in Both Hands

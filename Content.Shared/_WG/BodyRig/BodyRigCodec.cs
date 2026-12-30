@@ -82,8 +82,8 @@ public static class BodyRigCodec
     /// <summary>The bit of a facing's side that says it is flipped. Those below are the view.</summary>
     private const int FlipBit = 8;
 
-    /// <summary>The most anchors a frame can have: one for each slot, one for each kind of item, and each part's four.</summary>
-    private const int MaxFrameAnchors = 28 + BodyRigRules.MaxPartsCap * 4;
+    /// <summary>The most anchors a frame can have: one for each slot, one for each kind of item, and each part's five.</summary>
+    private const int MaxFrameAnchors = 28 + BodyRigRules.MaxPartsCap * 5;
 
     /// <summary>The size of an anchor as it is written.</summary>
     private const int AnchorBytes = 9 + BodyRigRules.Facings * 13;

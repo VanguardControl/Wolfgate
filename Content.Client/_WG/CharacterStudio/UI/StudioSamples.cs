@@ -39,6 +39,7 @@ public sealed partial class StudioSamples
         [(BodyRigAnchorSlot.Back, BodyRigItemKind.LongWeapon)] = ("Objects/Weapons/Guns/Rifles/ak.rsi", "equipped-BACKPACK"),
         [(BodyRigAnchorSlot.SuitStorage, BodyRigItemKind.Tank)] = ("Objects/Tanks/oxygen.rsi", "equipped-SUITSTORAGE"),
         [(BodyRigAnchorSlot.SuitStorage, BodyRigItemKind.SmallTank)] = ("Objects/Tanks/emergency.rsi", "equipped-SUITSTORAGE"),
+        [(BodyRigAnchorSlot.SuitStorage, BodyRigItemKind.ShortWeapon)] = ("Objects/Weapons/Guns/Pistols/mk58.rsi", "equipped-SUITSTORAGE"),
         [(BodyRigAnchorSlot.SuitStorage, BodyRigItemKind.LongWeapon)] = ("Objects/Weapons/Guns/Rifles/ak.rsi", "equipped-SUITSTORAGE"),
         [(BodyRigAnchorSlot.Neck, BodyRigItemKind.Cloak)] = ("Clothing/Neck/Cloaks/ce.rsi", "equipped-NECK"),
         [(BodyRigAnchorSlot.Neck, BodyRigItemKind.Scarf)] = ("Clothing/Neck/Scarfs/red.rsi", "equipped-NECK"),
@@ -46,6 +47,7 @@ public sealed partial class StudioSamples
 
     private const string Held = "Objects/Tools/crowbar.rsi";
     private const string HeldWeapon = "Objects/Weapons/Guns/Rifles/ak.rsi";
+    private const string HeldShort = "Objects/Weapons/Guns/Pistols/mk58.rsi";
 
     private readonly IResourceCache _res = IoCManager.Resolve<IResourceCache>();
     private readonly IClickMapManager _clickMap = IoCManager.Resolve<IClickMapManager>();
@@ -110,7 +112,13 @@ public sealed partial class StudioSamples
         switch (slot)
         {
             case BodyRigAnchorSlot.Hand:
-                (path, name) = (kind == BodyRigItemKind.Any ? Held : HeldWeapon, part?.Side == BodyRigSide.Left ? "inhand-left" : "inhand-right");
+                path = kind switch
+                {
+                    BodyRigItemKind.Any => Held,
+                    BodyRigItemKind.ShortWeapon => HeldShort,
+                    _ => HeldWeapon,
+                };
+                name = part?.Side == BodyRigSide.Left ? "inhand-left" : "inhand-right";
                 if (kind == BodyRigItemKind.WieldedWeapon)
                     name = $"wielded-{name}";
 

@@ -27,6 +27,9 @@ public enum BodyRigItemKind : byte
 
     /// <summary>A gas tank that fits in a pocket, which is drawn at the belt and not on the back.</summary>
     SmallTank,
+
+    /// <summary>A gun or a melee weapon in one hand or suit storage that isn't a long one, such as a knife, a pistol or a crowbar.</summary>
+    ShortWeapon,
 }
 
 /// <summary>Where an item is drawn among a body's parts.</summary>
@@ -214,11 +217,14 @@ public static class BodyRigFit
         BodyRigItemKind.Satchel, BodyRigItemKind.Duffel, BodyRigItemKind.Tank, BodyRigItemKind.LongWeapon,
     };
 
-    private static readonly BodyRigItemKind[] StorageKinds = { BodyRigItemKind.Tank, BodyRigItemKind.SmallTank, BodyRigItemKind.LongWeapon };
+    private static readonly BodyRigItemKind[] StorageKinds =
+    {
+        BodyRigItemKind.Tank, BodyRigItemKind.SmallTank, BodyRigItemKind.LongWeapon, BodyRigItemKind.ShortWeapon,
+    };
 
     private static readonly BodyRigItemKind[] NeckKinds = { BodyRigItemKind.Cloak, BodyRigItemKind.Scarf };
 
-    private static readonly BodyRigItemKind[] HandKinds = { BodyRigItemKind.LongWeapon, BodyRigItemKind.WieldedWeapon };
+    private static readonly BodyRigItemKind[] HandKinds = { BodyRigItemKind.LongWeapon, BodyRigItemKind.ShortWeapon, BodyRigItemKind.WieldedWeapon };
 
     /// <summary>
     /// Whether what sits in a slot is an item with art of its own, which can go in a box, under parts and be seen from

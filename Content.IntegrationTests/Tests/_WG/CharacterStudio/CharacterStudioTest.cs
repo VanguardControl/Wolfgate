@@ -1809,7 +1809,7 @@ public sealed class CharacterStudioTest : InteractionTest
         var hand = Doc.Body!.Parts.FindIndex(part => part.Kind == BodyRigKind.Hand);
         await Client.WaitPost(() => _window.PickPose(-1));
         await Call("PickAnchor", (BodyRigAnchorSlot.Hand, hand));
-        Assert.That(Control<OptionButton>("_anchorKindPick").ItemCount, Is.EqualTo(3), "All, and two kinds.");
+        Assert.That(Control<OptionButton>("_anchorKindPick").ItemCount, Is.EqualTo(4), "All, and three kinds.");
         await Client.WaitPost(() => _window.PickKind(BodyRigItemKind.WieldedWeapon));
         await Call("SetBoxed", true);
         Assert.That(Doc.Body!.GetAnchor(BodyRigAnchorSlot.Hand, hand, BodyRigItemKind.WieldedWeapon)?.Boxes[0].IsSet, Is.True, "Its box is as large as the weapon shown.");

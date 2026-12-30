@@ -24,16 +24,24 @@ public sealed class BodyRigItemFitHeldTest : InteractionTest
     private const int AnyTurn = 10;
     private const int LongTurn = 20;
     private const int WieldedTurn = 30;
+    private const int ShortTurn = 40;
 
     protected override string PlayerPrototype => "MobHuman";
 
     private EntityUid _item;
 
-    /// <summary>A rifle, whose art changes too, a club that has no art of its own for it, and tools that are no long weapons.</summary>
+    /// <summary>
+    /// A rifle, whose art changes too, a club that has no art of its own for it, weapons that aren't long, and what is no
+    /// weapon.
+    /// </summary>
     [Test]
     [TestCase("WeaponRifleAk", LongTurn, true)]
     [TestCase("WGOniClub", LongTurn, true)]
-    [TestCase("Crowbar", AnyTurn, false)]
+    [TestCase("Crowbar", ShortTurn, false)]
+    [TestCase("CombatKnife", ShortTurn, false)]
+    [TestCase("WeaponPistolMk58", ShortTurn, false)]
+    [TestCase("BaseBallBat", ShortTurn, false)]
+    [TestCase("BriefcaseBrown", AnyTurn, false)]
     [TestCase("ToolboxMechanicalFilled", AnyTurn, false)]
     public async Task HeldItemsGoByKind(string prototype, int turn, bool wields)
     {
@@ -63,6 +71,25 @@ public sealed class BodyRigItemFitHeldTest : InteractionTest
         await Server.WaitAssertion(() => Assert.That(SEntMan.System<SharedHandsSystem>().TryPickupAnyHand(SPlayer, _item, checkActionBlocker: false, animate: false), Is.True, "It is held."));
         await RunTicks(20);
         await Turned(turn, "Picked up, it is in one hand.");
+    }
+
+    /// <summary>On a body that says nothing of them, short weapons are held as all items are.</summary>
+    [Test]
+    public async Task ShortWeaponsCanBeLikeAll()
+    {
+        await AddGravity();
+        await Wear((rig, anchor) =>
+        {
+            if (anchor.Kind == BodyRigItemKind.ShortWeapon)
+                rig.Anchors.Remove(anchor);
+        });
+        await Server.WaitAssertion(() =>
+        {
+            _item = SEntMan.SpawnAttachedTo("CombatKnife", SEntMan.GetComponent<TransformComponent>(SPlayer).Coordinates);
+            Assert.That(SEntMan.System<SharedHandsSystem>().TryPickupAnyHand(SPlayer, _item, checkActionBlocker: false, animate: false), Is.True, "It is held.");
+        });
+        await RunTicks(20);
+        await Turned(AnyTurn, "In its hand.");
     }
 
     /// <summary>
@@ -318,7 +345,7 @@ public sealed class BodyRigItemFitHeldTest : InteractionTest
             if (rig.Parts[i].Kind != BodyRigKind.Hand)
                 continue;
 
-            foreach (var (kind, turn) in new[] { (BodyRigItemKind.Any, AnyTurn), (BodyRigItemKind.LongWeapon, LongTurn), (BodyRigItemKind.WieldedWeapon, WieldedTurn) })
+            foreach (var (kind, turn) in new[] { (BodyRigItemKind.Any, AnyTurn), (BodyRigItemKind.LongWeapon, LongTurn), (BodyRigItemKind.ShortWeapon, ShortTurn), (BodyRigItemKind.WieldedWeapon, WieldedTurn) })
             {
                 var anchor = new BodyRigAnchor { Slot = BodyRigAnchorSlot.Hand, Part = i, Kind = kind };
                 Array.Fill(anchor.Turn, turn);

@@ -312,6 +312,9 @@ Where the code differs from the plan below, and why:
   drawn on a diagonal and in both hands level, so the other needs a box a tenth smaller.
 - **The far hand.** Art for the hand on the far side is cut out around a human's legs. An anchor can show the near side instead
   (`View`), flipped, held by the grip and under the trunk; the body then hides what it would.
+- **Short weapons** (`BodyRigItemKind.ShortWeapon`) are the guns and melee weapons in one hand or suit storage under the size of a
+  long one: knives, pistols, crowbars, bats. A knife can go to another place than a toolbox so. On a body with no place for them
+  they go with all in the slot, as before.
 - **Small tanks** (`BodyRigItemKind.SmallTank`) in suit storage are told from large ones by their item size, as they are drawn at the
   belt and large ones on the back. Without a place of their own they go where all in the slot does.
 - **A side an item has no art for** is shown as the facing's own, for that item alone, all its layers taken together. The
