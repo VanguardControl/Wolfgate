@@ -533,6 +533,93 @@ public sealed class BodyRigItemFitTest
         });
     }
 
+    /// <summary>What only a later frame of a cloak's art shows is in its picture too.</summary>
+    [Test]
+    public async Task DrapedCloaksMove()
+    {
+        await Dress("BedsheetCult", "neck", rig =>
+        {
+            var anchor = new BodyRigAnchor { Slot = BodyRigAnchorSlot.Neck };
+            anchor.Boxes[East] = new BodyRigBox(4, 8, 24, 20, BodyRigHold.Top, BodyRigStretch.Drape);
+            rig.Anchors.Add(anchor);
+        });
+        await _pair.Client.WaitAssertion(() =>
+        {
+            var picture = Layer("neck-0").ActualRsi!;
+            Assert.That(picture.Path.ToString(), Does.StartWith("/WGBodyRig/drape"), "It is laid over the body.");
+            Assert.That(picture.TryGetState("drape", out var state), Is.True, "It has its state.");
+            var clicks = _pair.Client.ResolveDependency<Content.Client.Clickable.IClickMapManager>();
+            HashSet<int> Shown(int frame) => Enumerable.Range(0, picture.Size.X * picture.Size.Y)
+                .Where(i => clicks.IsOpaque(picture, "drape", Robust.Shared.Graphics.RSI.RsiDirection.East, frame, new Vector2i(i % picture.Size.X, i / picture.Size.X))).ToHashSet();
+            var first = Shown(0);
+            Assert.That(first, Is.Not.Empty, "It shows.");
+            Assert.That(Enumerable.Range(1, state!.DelayCount - 1).Any(frame => !Shown(frame).IsSubsetOf(first)), Is.True, "A later frame has more.");
+        });
+    }
+
+    /// <summary>A cloak whose own turn a pose undoes is drawn where its box is, and not in a picture that knows of neither.</summary>
+    [Test]
+    public async Task TurnedCloaksArentDraped()
+    {
+        await Dress("ClothingNeckCloakGoliathCloak", "neck", rig =>
+        {
+            var anchor = new BodyRigAnchor { Slot = BodyRigAnchorSlot.Neck };
+            anchor.Boxes[East] = new BodyRigBox(4, 8, 24, 20, BodyRigHold.Top, BodyRigStretch.Split);
+            anchor.Turn[East] = 270;
+            rig.Anchors.Add(anchor);
+            var frame = new BodyRigFrame();
+            var torso = frame.Ensure(rig.Parts.FindIndex(p => p.Kind == BodyRigKind.Torso));
+            (torso.Turn[East], torso.PivotX[East], torso.PivotY[East]) = (90, rig.FrameX + 16, rig.FrameY + 16);
+            rig.Animations.Add(new BodyRigAnimation { Trigger = BodyRigTrigger.Pose, Name = "Upright", Frames = { frame } });
+        });
+        var bodies = _pair.Client.System<ClientBodyRigSystem>();
+        await _pair.Client.WaitPost(() => bodies.ShowFrames(_doll, BodyRigTrigger.Pose, 0));
+        await _pair.RunTicksSync(10);
+        await _pair.Client.WaitAssertion(() =>
+        {
+            Assert.That(bodies.PoseOf(_doll), Is.Not.Null, "It is posed.");
+            Assert.That(Layer("neck-0").ActualRsi!.Path.ToString(), Does.StartWith("/Textures"), "It shows its own art.");
+            Assert.That(Math.Abs(Math.IEEERemainder(Layer("neck-0").Rotation.Degrees, 360)), Is.LessThan(0.01), "The turns make none.");
+        });
+    }
+
+    /// <summary>A pose that lays a cloak elsewhere shows another picture, which the mask of the one before isn't for.</summary>
+    [Test]
+    public async Task PicturesHaveTheirOwnMask()
+    {
+        await Dress("ClothingNeckCloakGoliathCloak", "neck", rig =>
+        {
+            var arm = rig.Parts.FindIndex(p => p.Kind == BodyRigKind.Arm && p.Side == BodyRigSide.Right);
+            var anchor = new BodyRigAnchor { Slot = BodyRigAnchorSlot.Neck };
+            anchor.Boxes[East] = new BodyRigBox(4, 8, 24, 20, BodyRigHold.Top, BodyRigStretch.Drape);
+            (anchor.Orders[East], anchor.Beside[East]) = (BodyRigOrder.Under, arm);
+            rig.Anchors.Add(anchor);
+            var frame = new BodyRigFrame();
+            frame.EnsureAnchor(BodyRigAnchorSlot.Neck).Boxes[East] = new BodyRigBox(4, 11, 24, 16, BodyRigHold.Top, BodyRigStretch.Drape);
+            rig.Animations.Add(new BodyRigAnimation { Trigger = BodyRigTrigger.Pose, Name = "Lower", Frames = { frame } });
+        });
+        await _pair.RunTicksSync(10);
+        var bodies = _pair.Client.System<ClientBodyRigSystem>();
+        var white = await White();
+        var standing = Layer("neck-0-displacement").Texture;
+        Assert.That(standing, Is.Not.Null.And.Not.SameAs(white), "The arm hides some of it.");
+        await Make(0);
+        try
+        {
+            await _pair.Client.WaitPost(() => bodies.ShowFrames(_doll, BodyRigTrigger.Pose, 0));
+            await _pair.RunTicksSync(10);
+            Assert.That(bodies.PoseOf(_doll), Is.Not.Null, "It is posed.");
+            Assert.That(Layer("neck-0-displacement").Texture, Is.SameAs(white), "It is whole until it has its own.");
+        }
+        finally
+        {
+            await Make(4);
+        }
+
+        await _pair.RunTicksSync(10);
+        Assert.That(Layer("neck-0-displacement").Texture, Is.Not.SameAs(white).And.Not.SameAs(standing), "It has its own now.");
+    }
+
     /// <summary>Small tanks have a place of their own, and without one go where all in the slot does, not where large ones do.</summary>
     [Test]
     [TestCase("OxygenTank", 20)]

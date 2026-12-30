@@ -54,8 +54,8 @@ public sealed partial class BodyRigSystem
         if (sprite.Comp![index] is not SpriteComponent.Layer layer || item.Layers.Find(known => known.Key == key) is not { Rsi: { } rsi } own)
             return false;
 
-        // What is turned goes by its box as other items do. So does a cloak of layers of several sizes.
-        var turned = BodyRigAnchor.CleanTurn(place.Turn + carry.Turn) != 0;
+        // What is turned goes by its box as other items do, even where its turns make none. So does a cloak of layers of several sizes.
+        var turned = BodyRigAnchor.CleanTurn(place.Turn) != 0 || BodyRigAnchor.CleanTurn(carry.Turn) != 0;
         var picture = place.Box is { IsSet: true, Splits: true } && !turned && !place.Hidden && item.Kind == BodyRigItemKind.Cloak
                       && item.Layers.TrueForAll(known => known.Rsi?.Size == rsi.Size && known.Base == Rest.Plain)
             ? DrapeOf(worn, item, own, place, carry)
@@ -112,9 +112,13 @@ public sealed partial class BodyRigSystem
                 if (CloakArt(layer) is not { } shown)
                     continue;
 
-                for (var i = 0; i < solid.Length; i++)
+                // In any frame: the picture has all of them.
+                foreach (var drawn in shown.Of(side))
                 {
-                    solid[i] |= shown.Facing(side)[i * 4 + 3] > BodyRigDrape.Cloth;
+                    for (var i = 0; i < solid.Length; i++)
+                    {
+                        solid[i] |= drawn[i * 4 + 3] > BodyRigDrape.Cloth;
+                    }
                 }
             }
 
