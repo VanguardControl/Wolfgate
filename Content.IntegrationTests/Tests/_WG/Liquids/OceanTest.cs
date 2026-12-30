@@ -1463,11 +1463,45 @@ public sealed class OceanTest
                 PumpDry();
                 Assert.That(sunk.Told, Is.EqualTo("wg-hull-refloat-blocked"));
 
+                // A step too busy to look for water starts the dry count over.
+                var state = em.GetComponent<WGFloodComponent>(hull.Owner);
+                sunk.DrySteps = 5;
+                for (var n = 0; n < 2048; n++)
+                    state.Pending.Enqueue(new Vector2i(1000 + n, 1000));
+                Advance(1);
+                Assert.That(state.Pending, Is.Not.Empty, "Precondition: the step was cut short.");
+                Assert.That(sunk.DrySteps, Is.Zero, "Dry steps from before a skipped one still counted.");
+
+                // An outrigger puts open water inside the hull's bounds, where neither a swimmer nor a raft is in its way.
+                var outrigger = new List<(Vector2i, Tile)>();
+                for (var x = 5; x < 8; x++)
+                for (var y = 0; y < 5; y++)
+                {
+                    var at = new Vector2i(x, y);
+                    maps.SetTile(ground, grid, origin + at, sea);
+                    foreach (var anchored in maps.GetAnchoredEntities(ground, grid, origin + at).ToList())
+                        em.DeleteEntity(anchored);
+                    if (y == 0)
+                        outrigger.Add((at, new Tile(tiles["FloorSteel"].TileId)));
+                }
+                maps.SetTiles(hull.Owner, hull.Comp, outrigger);
+                var bystander = em.SpawnAttachedTo("MobHuman", maps.GridTileToLocal(ground, grid, origin + new Vector2i(6, 2)));
+                var witness = minds.CreateMind(null);
+                minds.TransferTo(witness.Owner, bystander, mind: witness.Comp);
+                var raft = maps.CreateGridEntity(Xform(ground).MapID);
+                server.System<SharedTransformSystem>().SetLocalPosition(raft.Owner, origin + new Vector2i(6, 4));
+                maps.SetTile(raft.Owner, raft.Comp, Vector2i.Zero, new Tile(tiles["FloorSteel"].TileId));
+                Advance(16);
+                Assert.That(Xform(hull.Owner).MapUid, Is.EqualTo(below), "The living player overhead still keeps it down.");
+
                 server.System<Content.Shared.Mobs.Systems.MobStateSystem>()
                     .ChangeMobState(swimmer, Content.Shared.Mobs.MobState.Dead);
                 em.SpawnAttachedTo("MobCarp", overhead);
                 Advance(16);
-                Assert.That(Xform(hull.Owner).MapUid, Is.EqualTo(ground), "A body and a fish overhead held the dry hull down.");
+                Assert.That(Xform(hull.Owner).MapUid, Is.EqualTo(ground),
+                    "A body and a fish overhead, or a player and a raft beside it, held the dry hull down.");
+                em.DeleteEntity(raft.Owner);
+                em.DeleteEntity(bystander);
                 Assert.That(Xform(rider).MapUid, Is.EqualTo(ground));
                 Assert.That(em.HasComponent<Content.Server._NF.Shuttles.Components.ForceAnchorComponent>(hull.Owner), Is.False);
                 Assert.That(em.GetComponent<Robust.Shared.Physics.Components.PhysicsComponent>(hull.Owner).BodyType,

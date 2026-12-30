@@ -612,7 +612,10 @@ public sealed partial class WGFloodSystem : EntitySystem
                     IndexCell((uid, grid), state, at);
                 }
                 if (state.Cursor.Y < state.ScanEnd.Y)
+                {
+                    RestartDryCount(uid);
                     continue;
+                }
                 state.InitialIndex = false;
             }
             var indexCells = Math.Min(state.Pending.Count, allowance);
@@ -620,10 +623,16 @@ public sealed partial class WGFloodSystem : EntitySystem
             for (var j = 0; j < indexCells; j++)
                 IndexCell((uid, grid), state, state.Pending.Dequeue());
             if (state.Pending.Count != 0)
+            {
+                RestartDryCount(uid);
                 continue;
+            }
             indexing -= Reroute(state, allowance - indexCells);
             if (state.Reroute.Count != 0)
+            {
+                RestartDryCount(uid);
                 continue;
+            }
 
             var cells = Math.Min(state.Frontier.Count, (budget + remaining - 1) / remaining);
             budget -= cells;
