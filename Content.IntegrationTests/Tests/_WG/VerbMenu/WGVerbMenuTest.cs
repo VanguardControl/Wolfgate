@@ -1779,7 +1779,9 @@ public sealed class WGVerbMenuTest : InteractionTest
             var count = Verbs.OpenMenu.MenuBody.ChildCount;
             Verbs.AddServerVerbs(new List<Verb> { new InteractionVerb { Text = "late interaction" } }, Verbs.OpenMenu);
             Assert.That(Verbs.OpenMenu.MenuBody.ChildCount, Is.LessThanOrEqualTo(count), "The late row didn't take the room.");
-            Assert.That(Row(Verbs.OpenMenu.MenuBody, "late interaction").SetHeight, Is.EqualTo(ContextMenuElement.ElementHeight), "The late row isn't as high as the room.");
+            var late = Row(Verbs.OpenMenu.MenuBody, "late interaction");
+            late.Measure(new Vector2(float.PositiveInfinity, float.PositiveInfinity));
+            Assert.That(late.DesiredSize.Y, Is.EqualTo(ContextMenuElement.ElementHeight + 2 * ContextMenuElement.ElementMargin).Within(0.5f), "The late row isn't as high as the room.");
 
             Verbs.AddServerVerbs(new List<Verb> { new InteractionVerb { Text = "late interaction" } }, Verbs.OpenMenu);
             Verbs.OpenVerbMenu(target);
@@ -1790,6 +1792,34 @@ public sealed class WGVerbMenuTest : InteractionTest
             Verbs.AddServerVerbs(new List<Verb> { Late("late plain") }, Verbs.OpenMenu);
             Verbs.OpenVerbMenu(target);
             Assert.That(Verbs.OpenMenu!.MenuBody.Children.OfType<WGVerbMenuRoom>().Count(), Is.EqualTo(3), "The second answer replaced what the first one taught.");
+            Context.Close();
+        });
+    }
+
+    /// <summary>A late row with a name of several lines shows all of it, also where room for one line was kept.</summary>
+    [Test]
+    public async Task ALongLateRowIsNotCut()
+    {
+        const string name = "a late interaction with a name that is a good deal longer than one line of the menu has room for";
+        static List<Verb> Answer() => new() { new InteractionVerb { Text = name } };
+
+        await OpenOn(Block);
+        await Client.WaitAssertion(() =>
+        {
+            var target = Verbs.CurrentTarget;
+            Verbs.AddServerVerbs(Answer(), Verbs.OpenMenu!);
+            Verbs.OpenVerbMenu(target);
+            Assert.That(Verbs.OpenMenu!.MenuBody.Children.OfType<WGVerbMenuRoom>().Any(), "No room was kept.");
+            Verbs.AddServerVerbs(Answer(), Verbs.OpenMenu);
+        });
+        await RunTicks(5);
+        await Client.WaitAssertion(() =>
+        {
+            var row = Row(Verbs.OpenMenu!.MenuBody, name);
+            var text = Descendants(row).OfType<RichTextLabel>().Single();
+            text.Measure(new Vector2(float.PositiveInfinity, float.PositiveInfinity));
+            Assert.That(text.DesiredSize.Y, Is.GreaterThan(ContextMenuElement.ElementHeight), "The name is too short to show anything.");
+            Assert.That(row.Height, Is.GreaterThanOrEqualTo(text.DesiredSize.Y - 0.5f), "The row cuts its name.");
             Context.Close();
         });
     }

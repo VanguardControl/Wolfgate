@@ -357,13 +357,9 @@ public sealed partial class VerbMenuUIController
         if (section.Room.Count == 0)
             return;
 
-        // Exactly as high as the room was, so nothing below moves.
+        // The row takes the place of one blank. A name of several lines makes it higher, and what is below moves down.
         section.Room[^1].Orphan();
         section.Room.RemoveAt(section.Room.Count - 1);
-        row.SetHeight = ContextMenuElement.ElementHeight;
-        row.RectClipContent = true;
-        if (item.Verb is { } verb)
-            row.ToolTip ??= _wgVerbs.NameOf(verb, _wgVerbs.EntryOf(verb));
     }
 
     private void WgInsert(ContextMenuPopup popup, Control control, int index)
