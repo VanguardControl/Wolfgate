@@ -165,6 +165,7 @@ public sealed partial class BodyRigSystem
 
                 worn.Viewed.Remove(key);
                 worn.Draped.Remove(key);
+                worn.Slanted.Remove(key);
                 AddMask(sprite, worn, key, anchor, placed, masks);
                 Anchor(sprite, worn, key, anchor, placed);
             }
@@ -305,6 +306,7 @@ public sealed partial class BodyRigSystem
 
                 worn.Viewed.Remove(key);
                 worn.Draped.Remove(key);
+                worn.Slanted.Remove(key);
                 AddMask(sprite, worn, key, anchor, held, masks);
                 Anchor(sprite, worn, key, anchor, held);
             }

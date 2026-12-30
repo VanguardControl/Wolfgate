@@ -136,6 +136,9 @@ public sealed partial class BodyRigSystem
         /// <summary>Layers of cloaks that show a picture of them laid over the body.</summary>
         public readonly HashSet<string> Draped = new();
 
+        /// <summary>Layers of items that show their art turned already.</summary>
+        public readonly HashSet<string> Slanted = new();
+
         /// <summary>The maps of garments that are drawn as a picture of them on the body.</summary>
         public readonly HashSet<string> Pictured = new();
 
@@ -475,6 +478,7 @@ public sealed partial class BodyRigSystem
         worn.Viewed.UnionWith(old.Viewed);
         worn.Pictured.UnionWith(old.Pictured);
         worn.Draped.UnionWith(old.Draped);
+        worn.Slanted.UnionWith(old.Slanted);
         foreach (var (key, (origin, anchor, item)) in old.Anchored)
         {
             if (!worn.Anchored.ContainsKey(key) && _sprite.LayerMapTryGet(sprite, key, out _, false))
@@ -637,6 +641,8 @@ public sealed partial class BodyRigSystem
             place.CarryBy(worn.Variant.Rig, anchor.Slot, carry);
         }
 
+        var settled = place;
+        var slant = item != null ? ShowSlant(sprite, worn, key, index, item, ref place, ref origin) : null;
         var turn = -Angle.FromDegrees(place.Turn);
         var flip = new Vector2(place.Flip ? -1 : 1, 1) * place.Size;
         _sprite.LayerSetOffset(sprite, index,
@@ -649,7 +655,7 @@ public sealed partial class BodyRigSystem
             if (item != null)
             {
                 ShowSide(worn, key, layer, place.View);
-                ShowMask(sprite, worn, key, layer, anchor, item, place, origin);
+                ShowMask(sprite, worn, key, layer, anchor, item, settled, new Drawn(place, origin, slant));
             }
 
             Veil(worn, key, layer, place.Hidden);

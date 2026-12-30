@@ -1343,7 +1343,7 @@ public sealed class BodyRigLoopsTest : InteractionTest
 
         await Client.WaitPost(() => _bodies.ShowFrames(CPlayer, BodyRigTrigger.Loop, 0, 0));
         var sway = Moved(_tail, 1, 0);
-        Array.Fill(sway.EnsureAnchor(BodyRigAnchorSlot.Hand, _tail).Turn, 45);
+        Array.Fill(sway.EnsureAnchor(BodyRigAnchorSlot.Hand, _tail).Turn, 40);
         _rig.Anchors.Add(new BodyRigAnchor { Slot = BodyRigAnchorSlot.Hand, Part = _tail });
         await Wear(Array.Empty<string>(), Loop("Sway", BodyRigWhen.Always, sway));
         await Server.WaitAssertion(() =>
@@ -1355,7 +1355,7 @@ public sealed class BodyRigLoopsTest : InteractionTest
         await Client.WaitAssertion(() =>
         {
             var keys = HeldLayers();
-            Assert.That(keys.Select(key => Layer(key).Rotation.Degrees), Has.All.EqualTo(-45).Within(0.01));
+            Assert.That(keys.Select(key => Layer(key).Rotation.Degrees), Has.All.EqualTo(-40).Within(0.01));
         });
 
         async Task Pose(int number)

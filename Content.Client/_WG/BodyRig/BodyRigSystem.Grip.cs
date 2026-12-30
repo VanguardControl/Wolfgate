@@ -18,8 +18,8 @@ public sealed partial class BodyRigSystem
 
     private int _wholeCount;
 
-    /// <summary>A weapon's art with its gaps closed, and which pixels of each facing were added.</summary>
-    private sealed record Whole(RSI Rsi, bool[]?[] Added);
+    /// <summary>A weapon's art with its gaps closed, as shown and as pixels, and which of those in each facing were added.</summary>
+    private sealed record Whole(RSI Rsi, bool[]?[] Added, StateArt Art);
 
     /// <summary>Has a layer of a weapon just drawn show it whole. One that glows or has another shader stays as it is.</summary>
     private void MakeWhole(Entity<SpriteComponent?> sprite, Item item, string key)
@@ -81,8 +81,10 @@ public sealed partial class BodyRigSystem
         var added = new bool[]?[BodyRigRules.Facings];
         var changed = false;
         var sheets = art.Delays.Select(_ => new byte[BodyRigRules.SheetBytes(size)]).ToList();
+        var closed = new byte[BodyRigRules.Facings][][];
         for (var f = 0; f < BodyRigRules.Facings; f++)
         {
+            closed[f] = new byte[sheets.Count][];
             for (var i = 0; i < sheets.Count; i++)
             {
                 var drawn = art.Of(f)[Math.Min(i, art.Of(f).Length - 1)];
@@ -98,6 +100,7 @@ public sealed partial class BodyRigSystem
                     }
                 }
 
+                closed[f][i] = drawn;
                 for (var y = 0; y < size; y++)
                 {
                     Array.Copy(drawn, y * size * 4, sheets[i], BodyRigRules.PixelIndex(size, f, 0, y), size * 4);
@@ -116,6 +119,6 @@ public sealed partial class BodyRigSystem
 
         var stored = $"whole{++_wholeCount}";
         _resources.Store(stored, WholeState, size, sheets, art.Delays);
-        return LoadRsi(stored, $"{name} of {rsi.Path} made whole") is { } made ? new Whole(made, added) : null;
+        return LoadRsi(stored, $"{name} of {rsi.Path} made whole") is { } made ? new Whole(made, added, new StateArt(rsi.Size, closed, art.Delays)) : null;
     }
 }

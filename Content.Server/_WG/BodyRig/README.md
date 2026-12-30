@@ -236,6 +236,7 @@ outfits on every body, and asserts that every garment comes out unchanged on the
 - [`Content.Shared/_WG/BodyRig/BodyRigShapeSystem.Room.cs`](../../../Content.Shared/_WG/BodyRig/BodyRigShapeSystem.Room.cs)
 - [`Content.Shared/_WG/BodyRig/BodyRigShapeSystem.Stats.cs`](../../../Content.Shared/_WG/BodyRig/BodyRigShapeSystem.Stats.cs)
 - [`Content.Shared/_WG/BodyRig/BodyRigSize.cs`](../../../Content.Shared/_WG/BodyRig/BodyRigSize.cs)
+- [`Content.Shared/_WG/BodyRig/BodyRigSlant.cs`](../../../Content.Shared/_WG/BodyRig/BodyRigSlant.cs)
 - [`Content.Shared/_WG/BodyRig/BodyRigSocketsComponent.cs`](../../../Content.Shared/_WG/BodyRig/BodyRigSocketsComponent.cs)
 - [`Content.Shared/_WG/BodyRig/BodyRigSurgeryComponents.cs`](../../../Content.Shared/_WG/BodyRig/BodyRigSurgeryComponents.cs)
 - [`Content.Shared/_WG/BodyRig/BodyRigSurgerySystem.cs`](../../../Content.Shared/_WG/BodyRig/BodyRigSurgerySystem.cs)
@@ -278,6 +279,7 @@ outfits on every body, and asserts that every garment comes out unchanged on the
 - [`Content.Client/_WG/BodyRig/BodyRigSystem.Overlays.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSystem.Overlays.cs)
 - [`Content.Client/_WG/BodyRig/BodyRigSystem.Rsi.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSystem.Rsi.cs)
 - [`Content.Client/_WG/BodyRig/BodyRigSystem.Severed.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSystem.Severed.cs)
+- [`Content.Client/_WG/BodyRig/BodyRigSystem.Slant.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSystem.Slant.cs)
 - [`Content.Client/_WG/BodyRig/BodyRigSystem.Sprite.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSystem.Sprite.cs)
 - [`Content.Client/_WG/BodyRig/BodyRigSystem.Talk.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSystem.Talk.cs)
 - [`Content.Client/_WG/BodyRig/BodyRigSystem.Template.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSystem.Template.cs)
@@ -326,6 +328,7 @@ outfits on every body, and asserts that every garment comes out unchanged on the
 - [`Content.Tests/_WG/BodyRig/BodyRigRulesTest.cs`](../../../Content.Tests/_WG/BodyRig/BodyRigRulesTest.cs)
 - [`Content.Tests/_WG/BodyRig/BodyRigSeatTest.cs`](../../../Content.Tests/_WG/BodyRig/BodyRigSeatTest.cs)
 - [`Content.Tests/_WG/BodyRig/BodyRigSizeTest.cs`](../../../Content.Tests/_WG/BodyRig/BodyRigSizeTest.cs)
+- [`Content.Tests/_WG/BodyRig/BodyRigSlantTest.cs`](../../../Content.Tests/_WG/BodyRig/BodyRigSlantTest.cs)
 - [`Content.Tests/_WG/BodyRig/BodyRigTestPixels.cs`](../../../Content.Tests/_WG/BodyRig/BodyRigTestPixels.cs)
 
 ### Prototypes

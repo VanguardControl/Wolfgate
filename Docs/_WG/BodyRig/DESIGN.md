@@ -318,6 +318,12 @@ Where the code differs from the plan below, and why:
   angle itself is another matter: grips, magazines and stocks pull the spread off the barrel, by 17 degrees for a pistol. So
   of that angle, level and the diagonals near it, the one with the smallest box around the item is taken. Art in one hand is
   drawn on a diagonal and in both hands level, so the other needs a box a tenth smaller.
+- **Turned by half a quarter** (`BodyRigSlant`, `BodyRigSystem.Slant.cs`), as art on a diagonal is to lie level, an item shows a
+  picture that is turned already, and its layer only turns by the quarters left. A layer turned by 45 degrees has every pixel as a
+  square on its corner, and a line one pixel wide that runs diagonally, such as a crossguard, becomes a row of them. In the picture each
+  pixel is the one its middle falls on, and what only touches at corners is joined to a solid line. It is made once for a piece
+  of art, when it is first needed. Items at any other angle, and those that aren't turned, are drawn as they are. Points, grip and
+  the like are always measured on the item's own art. The studio's canvas turns its samples as layers are.
 - **The far hand.** Art for the hand on the far side is cut out around a human's legs. An anchor can show the near side instead
   (`View`), flipped, held by the grip and under the trunk; the body then hides what it would.
 - **Short weapons** (`BodyRigItemKind.ShortWeapon`) are the guns and melee weapons in one hand or suit storage under the size of a

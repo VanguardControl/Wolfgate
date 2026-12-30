@@ -122,6 +122,67 @@ public sealed class BodyRigItemFitHeldTest : InteractionTest
     }
 
     /// <summary>
+    /// A weapon drawn on a diagonal and held level shows a picture of it that is turned already, with a mask of its own, and its
+    /// own art again once it is turned another way.
+    /// </summary>
+    [Test]
+    public async Task LevelWeaponsAreTurnedAsPixels([Values("Claymore", "WeaponRifleAk")] string prototype, [Values] bool flip)
+    {
+        await AddGravity();
+        await Wear((rig, anchor) =>
+        {
+            if (anchor.Kind != BodyRigItemKind.LongWeapon)
+                return;
+
+            Array.Clear(anchor.Turn);
+            Array.Fill(anchor.Levels, BodyRigLevel.Level);
+            Array.Fill(anchor.Flips, flip);
+            Array.Fill(anchor.Boxes, new BodyRigBox(rig.FrameX + 14, rig.FrameY + 10, 2, 2, BodyRigHold.Mouth));
+            Array.Fill(anchor.Orders, BodyRigOrder.Under);
+            Array.Fill(anchor.Beside, rig.Parts.FindIndex(part => part.Kind == BodyRigKind.Head));
+        });
+        await Server.WaitAssertion(() =>
+        {
+            _item = SEntMan.SpawnAttachedTo(prototype, SEntMan.GetComponent<TransformComponent>(SPlayer).Coordinates);
+            Assert.That(SEntMan.System<SharedHandsSystem>().TryPickupAnyHand(SPlayer, _item, checkActionBlocker: false, animate: false), Is.True, "It is held.");
+        });
+        await RunTicks(20);
+        await IsSlanted(true);
+        if (prototype == "Claymore")
+            return;
+
+        await Wield(true);
+        await IsSlanted(false);
+        await Turned(WieldedTurn, "In both hands.");
+        await Wield(false);
+        await IsSlanted(true);
+    }
+
+    private async Task IsSlanted(bool slanted)
+    {
+        await Client.WaitAssertion(() =>
+        {
+            var sprites = CEntMan.System<SpriteSystem>();
+            var sprite = new Entity<SpriteComponent?>(CPlayer, CEntMan.GetComponent<SpriteComponent>(CPlayer));
+            var keys = CEntMan.GetComponent<HandsComponent>(CPlayer).RevealedLayers.Values.SelectMany(k => k).Where(k => !k.EndsWith("-displacement")).ToList();
+            Assert.That(keys, Is.Not.Empty, "It is drawn.");
+            foreach (var key in keys)
+            {
+                Assert.That(sprites.LayerMapTryGet(sprite, key, out var index, false), Is.True, $"There is no layer {key}.");
+                var layer = (SpriteComponent.Layer) sprite.Comp![index];
+                Assert.That(layer.ActualRsi!.Path.ToString().StartsWith("/WGBodyRig/slant"), Is.EqualTo(slanted), $"It shows {layer.ActualRsi.Path}.");
+                Assert.That(layer.ActualState?.StateId.IsValid, Is.True, "It has that state.");
+                if (!slanted)
+                    continue;
+
+                Assert.That(Math.Abs(Math.IEEERemainder(layer.Rotation.Degrees, 90)), Is.LessThan(0.01), "Only quarters are left to turn.");
+                Assert.That(sprites.LayerMapTryGet(sprite, $"{key}-displacement", out var mask, false), Is.True, "The head hides some of it.");
+                Assert.That(((SpriteComponent.Layer) sprite.Comp[mask]).Texture?.Size, Is.EqualTo(layer.ActualRsi.Size), "Its mask is as large as it.");
+            }
+        });
+    }
+
+    /// <summary>
     /// The far hand can show an item whole from the near side, flipped and held by its grip, through a mask of what is over it.
     /// </summary>
     [Test]
@@ -323,7 +384,9 @@ public sealed class BodyRigItemFitHeldTest : InteractionTest
                 var layer = (SpriteComponent.Layer) sprite.Comp![index];
                 if (!hangs)
                 {
-                    Assert.That(Math.Abs(layer.Rotation.Degrees), Is.GreaterThan(10), $"{facing}: it is turned level.");
+                    // Its layer is turned, or its picture is already.
+                    var turned = layer.ActualRsi!.Path.ToString().StartsWith("/WGBodyRig/slant") || Math.Abs(layer.Rotation.Degrees) > 10;
+                    Assert.That(turned, Is.True, $"{facing}: it is turned level.");
                     return;
                 }
 
