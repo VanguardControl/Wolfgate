@@ -22,6 +22,8 @@ Painkillers do nothing either. A synth's "pain" is sensor load: damage readings 
 
 Every synthetic speaks the **Encoded Audio Language** as well as the languages of its species, and so do Protogens, cyborgs and AIs. Pick it in the language menu or start a message with ^rob. To anyone else it is a string of scrambled letters, unless they have an encoded audio translator implant.
 
+A player who picks the Synthetic biotype gets more than the chassis. They can give readings, keep a service record, fit limb kits, plug into a ship's helm and move into an AI core: see [Machine Systems](WGMachineSystems). They can also give their face a visor. Open the **Visor** tab in the character creator and tick **Make My Own Visor**. It covers the eyes and mouth, goes over the snout and stays under the hair and ears. **Hold a Mood** changes what it shows.
+
 ## Reading One
 
 Use a **diagnostic HUD** to see the chassis bar and a **health analyzer** to read the faults. See [Health Bars and Crew Monitoring](WGWolfmedHealthBars) for the full key.
@@ -86,6 +88,8 @@ While the bay is open the synth is slower, and every hit on its torso reaches th
 ## Limbs
 
 Chassis limbs come off more readily than flesh does, and they keep: a limb that is off is just a part until somebody puts it back.
+
+Examine a loose limb to see how damaged it is. A **welder**, a **wrench** or a **nanite applicator** repairs it in your other hand, on a table or on the floor, just as it would on the synth.
 
 To reattach one, click it on the body. Four seconds, or eight on yourself. It clicks in **loose**: the limb works, but slowly and clumsily, and the analyzer reads **loose coupling**. Use a **cable coil** on it, aimed at that limb, to recouple it: it takes about fourteen passes of cable, and each pass says how many are left. Then it is as good as new.
 

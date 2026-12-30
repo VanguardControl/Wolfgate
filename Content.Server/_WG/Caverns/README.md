@@ -166,6 +166,7 @@ the driver's stair action. The far landing loads before the hull check and can u
 - [`Content.Shared/_WG/Caverns/WGCavernStairsSite.cs`](../../../Content.Shared/_WG/Caverns/WGCavernStairsSite.cs)
 - [`Content.Shared/_WG/Caverns/WGDigestiveAcidComponent.cs`](../../../Content.Shared/_WG/Caverns/WGDigestiveAcidComponent.cs)
 - [`Content.Shared/_WG/Caverns/WGDigestiveAcidSystem.cs`](../../../Content.Shared/_WG/Caverns/WGDigestiveAcidSystem.cs)
+- [`Content.Shared/_WG/Caverns/WGWideBodyStairsSystem.cs`](../../../Content.Shared/_WG/Caverns/WGWideBodyStairsSystem.cs)
 
 ### Client
 
@@ -202,6 +203,7 @@ the driver's stair action. The far landing loads before the hull check and can u
 - [`Content.IntegrationTests/Tests/_WG/Caverns/CavernStairwayTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Caverns/CavernStairwayTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Caverns/CavernViewerEyeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Caverns/CavernViewerEyeTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Caverns/CavernViewTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Caverns/CavernViewTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Caverns/CavernWalkTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Caverns/CavernWalkTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Caverns/CavernWildlifeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Caverns/CavernWildlifeTest.cs)
 
 ### Unit tests

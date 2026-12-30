@@ -101,6 +101,7 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
 
     private static readonly ProtoId<TagPrototype> CrewedShuttleTag = "CrewedShuttle";
     private static readonly Regex DeedRegex = new(@"\s*\([^()]*\)");
+    private static readonly Regex LongSerialRegex = new(@"^[A-Z0-9]+(-[A-Z0-9]+)+-[0-9]{3}$"); // WOLFGATE(Shipyard): a design code of several parts and three digits
     private const string CreditPrototype = "Credit"; // Mono
 
     public void InitializeConsole()
@@ -138,6 +139,11 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
             PlayDenySound(player, shipyardConsoleUid, component);
             return;
         }
+
+        // WOLFGATE(Shipyard) START: another name's ID gets the deed only on an order that names it
+        if (WgWrongCard(shipyardConsoleUid, player, targetId, component, args))
+            return;
+        // WOLFGATE END
 
         if (TryComp<AccessReaderComponent>(shipyardConsoleUid, out var accessReaderComponent) && !_access.IsAllowed(player, shipyardConsoleUid, accessReaderComponent))
         {
@@ -525,7 +531,10 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
         // This may cause problems but ONLY when renaming a ship. It will still display properly regardless of this.
         var nameParts = name.Split(' ');
 
-        var hasSuffix = nameParts.Length > 1 && nameParts.Last().Length < MaxSuffixLength && nameParts.Last().Contains('-');
+        // WOLFGATE(Shipyard) START: a serial longer than the limit, such as MIL-SRP-833, survives a rename too
+        var hasSuffix = nameParts.Length > 1
+            && (nameParts.Last().Length < MaxSuffixLength && nameParts.Last().Contains('-') || LongSerialRegex.IsMatch(nameParts.Last()));
+        // WOLFGATE END
         deed.ShuttleNameSuffix = hasSuffix ? nameParts.Last() : null;
         deed.ShuttleName = String.Join(" ", nameParts.SkipLast(hasSuffix ? 1 : 0));
     }
@@ -1107,6 +1116,7 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
             freeListings,
             CalculateSellRate(uid));
         newState.PriceMultiplier = WgPriceMultiplier(uid, uiKey); // WOLFGATE(ShipCommand): shows what a commanded ship's rules charge
+        newState.WGTargetIdName = WgDeedName(targetId); // WOLFGATE(Shipyard): the menu says so when it isn't the buyer's
 
         _ui.SetUiState(uid, uiKey, newState);
     }
@@ -1137,7 +1147,7 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
         _idSystem.TryChangeFullName(uid, output); // Update the card with owner name
 
         var deedID = EnsureComp<ShuttleDeedComponent>(uid);
-        AssignShuttleDeedProperties(deedID, shuttleDeed.ShuttleUid, shuttleDeed.ShuttleName, shuttleDeed.ShuttleOwner, shuttleDeed.PurchasedWithVoucher, shuttleDeed.PurchaseVoucherUid);
+        AssignShuttleDeedProperties(deedID, shuttleDeed.ShuttleUid, GetFullName(shuttleDeed), shuttleDeed.ShuttleOwner, shuttleDeed.PurchasedWithVoucher, shuttleDeed.PurchaseVoucherUid); // WOLFGATE(Shipyard): the full name, so this deed keeps the serial as well
         Dirty(uid, deedID); // WOLFGATE(ShipAccess): the ship link is networked, and this card may already have held a deed
     }
     #endregion

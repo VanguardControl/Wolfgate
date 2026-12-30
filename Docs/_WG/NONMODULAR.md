@@ -18,6 +18,7 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
 - [`Content.Client/_Mono/Blocking/BlockingVisualsSystem.cs`](../../Content.Client/_Mono/Blocking/BlockingVisualsSystem.cs)
   - post-shader flags are set through SpriteSystem since engine 291
   - engine 291 ignores the sprite-wide GetScreenTexture/RaiseShaderEvent; they are per post-shader now
+- [`Content.Client/_Mono/FireControl/UI/FireControlNavControl.cs`](../../Content.Client/_Mono/FireControl/UI/FireControlNavControl.cs): the weapon's grid can be gone until the next state
 - [`Content.Client/_Mono/PlantAnalyzer/PlantAnalyzerPredictionSystem.cs`](../../Content.Client/_Mono/PlantAnalyzer/PlantAnalyzerPredictionSystem.cs): was 0.01, so the slightest drift silently cancelled the scan
 - [`Content.Client/_Mono/Tiles/TileEntityShaderSystem.cs`](../../Content.Client/_Mono/Tiles/TileEntityShaderSystem.cs): engine 291 ignores the sprite-wide RaiseShaderEvent; it is per post-shader now
 - [`Content.Client/_NF/Guidebook/Controls/GuideMedicalSource.xaml.cs`](../../Content.Client/_NF/Guidebook/Controls/GuideMedicalSource.xaml.cs)
@@ -29,6 +30,9 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
   - use the checked threshold
   - threshold is looked up above
 - [`Content.Client/Cargo/Systems/CargoSystem.Telepad.cs`](../../Content.Client/Cargo/Systems/CargoSystem.Telepad.cs): Stop() raises this mid-OnChangeData; re-entering it played the beam twice and crashed the client
+- [`Content.Client/Cargo/UI/BountyHistoryEntry.xaml.cs`](../../Content.Client/Cargo/UI/BountyHistoryEntry.xaml.cs)
+  - escapes the skipper's name
+  - the skipper's name is one a player typed, so a bracket in it is text, not the start of a tag
 - [`Content.Client/Changelog/ChangelogTab.xaml.cs`](../../Content.Client/Changelog/ChangelogTab.xaml.cs): a stray bracket in one entry no longer empties the whole changelog
 - [`Content.Client/CharacterInfo/CharacterInfoSystem.cs`](../../Content.Client/CharacterInfo/CharacterInfoSystem.cs)
   - replays skip the character info request
@@ -76,16 +80,29 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
 - [`Content.Client/MachineLinking/UI/SignalTimerWindow.xaml.cs`](../../Content.Client/MachineLinking/UI/SignalTimerWindow.xaml.cs): restore the licence header removed by Kill Spdx
 - [`Content.Client/NightVision/NightVisionSystem.cs`](../../Content.Client/NightVision/NightVisionSystem.cs): relayed gear sits on the item, so refresh the local wearer instead
 - [`Content.Client/Parallax/ParallaxSystem.cs`](../../Content.Client/Parallax/ParallaxSystem.cs): a map without a Parallax component falls back to this name, so load it or space is black
+- [`Content.Client/Pinpointer/UI/NavMapControl.cs`](../../Content.Client/Pinpointer/UI/NavMapControl.cs)
+  - a deleted grid or console is skipped below without an error every frame
+  - a deleted grid is skipped below without an error every frame
 - [`Content.Client/Polymorph/Systems/ChameleonProjectorSystem.cs`](../../Content.Client/Polymorph/Systems/ChameleonProjectorSystem.cs): the source's hover outline comes along as a post-shader, which the disguise would keep
 - [`Content.Client/Projectiles/ProjectileSystem.cs`](../../Content.Client/Projectiles/ProjectileSystem.cs): restore the licence header removed by Kill Spdx
+- [`Content.Client/Shuttles/Systems/ShuttleSystem.Console.cs`](../../Content.Client/Shuttles/Systems/ShuttleSystem.Console.cs): nullspace for one whose map or grid is gone
 - [`Content.Client/Shuttles/UI/BaseShuttleControl.xaml.cs`](../../Content.Client/Shuttles/UI/BaseShuttleControl.xaml.cs)
   - v291 Box2 asserts on inverted corners in debug builds; order them
   - batch radar edges so huge grids don't overflow the game thread stack
-- [`Content.Client/Shuttles/UI/ShuttleMapControl.xaml.cs`](../../Content.Client/Shuttles/UI/ShuttleMapControl.xaml.cs): zoom out past the 5-25k FTL drive ranges
+- [`Content.Client/Shuttles/UI/ShuttleDockControl.xaml.cs`](../../Content.Client/Shuttles/UI/ShuttleDockControl.xaml.cs): the viewed dock's grid can be gone until the next state
+- [`Content.Client/Shuttles/UI/ShuttleMapControl.xaml.cs`](../../Content.Client/Shuttles/UI/ShuttleMapControl.xaml.cs)
+  - zoom out past the 5-25k FTL drive ranges
+  - its map or grid is gone until the next ping
+  - one whose map or grid is gone is skipped below
+  - its map or grid can be gone
+  - not drawn at the map's centre instead
 - [`Content.Client/Stealth/StealthSystem.cs`](../../Content.Client/Stealth/StealthSystem.cs)
   - post-shader flags are set through SpriteSystem since engine 291
   - engine 291 ignores the sprite-wide GetScreenTexture/RaiseShaderEvent; they are per post-shader now
 - [`Content.Client/Store/Ui/StoreBoundUserInterface.cs`](../../Content.Client/Store/Ui/StoreBoundUserInterface.cs): was never injected, so searching a store threw
+- [`Content.Client/UserInterface/Controls/DialogWindow.xaml.cs`](../../Content.Client/UserInterface/Controls/DialogWindow.xaml.cs)
+  - the most characters a prompt has and still shares a row with its box
+  - a long prompt goes above its box, as beside it the label takes most of the row
 - [`Content.Client/UserInterface/Controls/ListContainer.cs`](../../Content.Client/UserInterface/Controls/ListContainer.cs): rejoin the group, engine v291 drops it when a button leaves the tree
 - [`Content.Client/UserInterface/Systems/Actions/ActionUIController.cs`](../../Content.Client/UserInterface/Systems/Actions/ActionUIController.cs): a click that isn't a drag uses the action, as on the hotbar
 - [`Content.Client/UserInterface/Systems/Admin/AdminUIController.cs`](../../Content.Client/UserInterface/Systems/Admin/AdminUIController.cs): a HUD layout swap rebuilds the button visible
@@ -109,10 +126,16 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
   - dispose skips a pair the test already returned
   - a returned pair can be borrowed by another test before this test's `await using` disposes it
 - [`Content.IntegrationTests/Pair/TestPair.Recycle.cs`](../../Content.IntegrationTests/Pair/TestPair.Recycle.cs)
+  - the chat history is cleared on return
+  - the lobby screen reset on return
   - the preset reset on recycle
   - pooled client windows are closed on return
   - a window left open covers the next test's UI
+  - a full history drops its oldest lines in the middle of a later test
+  - a lobby left on character setup hides its main view from the next test
+  - the pooled client keeps its lobby screen across tests, and character setup hides the lobby's own panels
   - the pooled client keeps its windows across tests, and one left open intercepts the next test's clicks
+  - many tests count chat lines from where the history stood, which only holds while none are trimmed
   - the ticker keeps its preset across tests, and one left set starts the next test's round with its rules
 - [`Content.IntegrationTests/PoolManager.Cvars.cs`](../../Content.IntegrationTests/PoolManager.Cvars.cs): a round-restart vote throws on a dummy session's join
 - [`Content.IntegrationTests/Tests/_NF/ShipyardTests.cs`](../../Content.IntegrationTests/Tests/_NF/ShipyardTests.cs)
@@ -226,6 +249,7 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
 - [`Content.Server/Cargo/Systems/CargoSystem.Shuttle.cs`](../../Content.Server/Cargo/Systems/CargoSystem.Shuttle.cs)
   - sums the bounty hand-in value
   - items handed in to a bounty are paid by its reward, not sold
+- [`Content.Server/Cargo/Systems/PricingSystem.cs`](../../Content.Server/Cargo/Systems/PricingSystem.cs): a mob with no body parts, such as a Remade, has none missing
 - [`Content.Server/Chat/Managers/ChatManager.RateLimit.cs`](../../Content.Server/Chat/Managers/ChatManager.RateLimit.cs): admins aren't chat rate limited
 - [`Content.Server/Chat/Systems/ChatSystem.cs`](../../Content.Server/Chat/Systems/ChatSystem.cs)
   - a voice mask's speech style
@@ -385,12 +409,19 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
 - [`Content.Shared/_Goobstation/Factory/StartableMachineComponent.cs`](../../Content.Shared/_Goobstation/Factory/StartableMachineComponent.cs): restore the licence header removed by Kill Spdx
 - [`Content.Shared/_Goobstation/Factory/StartableMachineSystem.cs`](../../Content.Shared/_Goobstation/Factory/StartableMachineSystem.cs): restore the licence header removed by Kill Spdx
 - [`Content.Shared/_Goobstation/Factory/StorageBinComponent.cs`](../../Content.Shared/_Goobstation/Factory/StorageBinComponent.cs): restore the licence header removed by Kill Spdx
+- [`Content.Shared/_Goobstation/StationRadio/Components/StationRadioReceiverComponent.cs`](../../Content.Shared/_Goobstation/StationRadio/Components/StationRadioReceiverComponent.cs): any rig used to stop every radio in the game
 - [`Content.Shared/_Goobstation/StationRadio/Systems/StationRadioReceiverSystem.cs`](../../Content.Shared/_Goobstation/StationRadio/Systems/StationRadioReceiverSystem.cs)
   - the track's audio entity despawns when it ends, and a volume is not a gain
   - one place that mutes or restores the playing track
   - see WgSetAudible
   - forget a finished track's audio entity, whose uid would otherwise still be networked
-- [`Content.Shared/_Goobstation/StationRadio/Systems/VinylPlayerSystem.cs`](../../Content.Shared/_Goobstation/StationRadio/Systems/VinylPlayerSystem.cs): forget a finished track's audio entity, whose uid would otherwise still be networked
+- [`Content.Shared/_Goobstation/StationRadio/Systems/VinylPlayerSystem.cs`](../../Content.Shared/_Goobstation/StationRadio/Systems/VinylPlayerSystem.cs)
+  - a rig plays on its own station only
+  - power coming back stopped the radios too, and those of every other rig
+  - only the radios that play this one
+  - a rig plays on the radios of its own station or ship, not on every radio in the game
+  - a rig has the radios of its own station or ship
+  - forget a finished track's audio entity, whose uid would otherwise still be networked
 - [`Content.Shared/_Mono/BlackFlash/BlackFlashComponent.cs`](../../Content.Shared/_Mono/BlackFlash/BlackFlashComponent.cs)
   - resolve the Black Flash damage specification type
   - document the armed action's flat damage bonus
@@ -486,6 +517,7 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
   - bodiless giblets are skipped when flung.
   - bodiless dropped contents are skipped instead of flung.
 - [`Content.Shared/Gravity/SharedGravitySystem.cs`](../../Content.Shared/Gravity/SharedGravitySystem.cs): dolls and items lack GravityAffected; no error spam
+- [`Content.Shared/Interaction/SharedInteractionSystem.cs`](../../Content.Shared/Interaction/SharedInteractionSystem.cs): a wall mount's arc turns with it and its ship, fixtures or not
 - [`Content.Shared/Lightning/Components/SharedLightningComponent.cs`](../../Content.Shared/Lightning/Components/SharedLightningComponent.cs): restore the licence header removed by Kill Spdx
 - [`Content.Shared/MachineLinking/SharedSignalTimerComponent.cs`](../../Content.Shared/MachineLinking/SharedSignalTimerComponent.cs): restore the licence header removed by Kill Spdx
 - [`Content.Shared/Maps/ContentTileDefinition.cs`](../../Content.Shared/Maps/ContentTileDefinition.cs)
@@ -547,7 +579,7 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
   - credit the Starlight licence and the Goonstation-derived reactor
 - [`LICENSES/LicenseRef-Starlight.txt`](../../LICENSES/LicenseRef-Starlight.txt): Starlight licence text, required by the Starlight-licensed code under _Starlight and _FarHorizons.
 - [`LICENSES/MIT.txt`](../../LICENSES/MIT.txt): Copyright lines for both holders of the MIT code, Space Wizards and New Frontiers.
-- [`MARKERS.md`](../../MARKERS.md): point Wolfgate contributors at AGENTS.md instead of Frontier's markers
+- [`MARKERS.md`](../../MARKERS.md): point Wolfgate contributors at the wg-modules skill instead of Frontier's markers
 - [`README.md`](../../README.md)
   - reworded for Wolfgate build differences
   - credit the Starlight licence and the Goonstation-derived reactor
@@ -607,6 +639,7 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
 - [`Resources/Maps/Dungeon/mineshaft.yml`](../../Resources/Maps/Dungeon/mineshaft.yml): Removed every chasm.
 - [`Resources/migration.yml`](../../Resources/migration.yml): Monolith#4816 renamed the WL-01 suit and helmet without a migration
 - [`Resources/Prototypes/_DV/Catalog/Jukebox/Standard.yml`](../../Resources/Prototypes/_DV/Catalog/Jukebox/Standard.yml): licence does not cover this fork, track removed
+- [`Resources/Prototypes/_DV/CosmicCult/Tileset/walls.yml`](../../Resources/Prototypes/_DV/CosmicCult/Tileset/walls.yml): the grille under a window without the Window tag is live
 - [`Resources/Prototypes/_DV/Entities/Mobs/Customization/Markings/kitsune.yml`](../../Resources/Prototypes/_DV/Entities/Mobs/Customization/Markings/kitsune.yml): ears draw on the ear layer, matching their marking category
 - [`Resources/Prototypes/_DV/Entities/Objects/Weapons/Guns/Projectiles/muzzleflashes.yml`](../../Resources/Prototypes/_DV/Entities/Objects/Weapons/Guns/Projectiles/muzzleflashes.yml): restore the licence header removed by Kill Spdx
 - [`Resources/Prototypes/_EinsteinEngines/InventoryTemplates/ipc_inventory_template.yml`](../../Resources/Prototypes/_EinsteinEngines/InventoryTemplates/ipc_inventory_template.yml)
@@ -755,6 +788,7 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
 - [`Resources/Prototypes/_NF/Catalog/VendingMachines/Inventories/engivend.yml`](../../Resources/Prototypes/_NF/Catalog/VendingMachines/Inventories/engivend.yml): radiation suits buyable from the EngiVend
 - [`Resources/Prototypes/_NF/Entities/Clothing/Eyes/hud.yml`](../../Resources/Prototypes/_NF/Entities/Clothing/Eyes/hud.yml): a security HUD for the medsec HUD recipe; the list replaces the parent's tags
 - [`Resources/Prototypes/_NF/Entities/Clothing/Wallet/base_wallet.yml`](../../Resources/Prototypes/_NF/Entities/Clothing/Wallet/base_wallet.yml): ID cards, vehicle keys and radio encryption keys go in wallets (#454)
+- [`Resources/Prototypes/_NF/Entities/Markers/Spawners/Random/parts.yml`](../../Resources/Prototypes/_NF/Entities/Markers/Spawners/Random/parts.yml): the bluespace manipulator, the tier of the parts beside it
 - [`Resources/Prototypes/_NF/Entities/Mobs/NPCs/mob_hostile_syndicate.yml`](../../Resources/Prototypes/_NF/Entities/Mobs/NPCs/mob_hostile_syndicate.yml)
   - was 1; one saboteur kept a whole squad under EMP
   - was 6; one saboteur kept a whole squad under EMP
@@ -794,6 +828,7 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
   - PDV pack, TSF pod report 2 min later
   - PDV pack, tighter PDV pod coordinates
 - [`Resources/Prototypes/_NF/Stacks/Materials/crystals.yml`](../../Resources/Prototypes/_NF/Stacks/Materials/crystals.yml): the UN fleet's credit; the faction rewrite never calls the TSF the Federation
+- [`Resources/Prototypes/_Shitmed/Body/Organs/Animal/space.yml`](../../Resources/Prototypes/_Shitmed/Body/Organs/Animal/space.yml): the gland's glow isn't light falling on its owner, so Light Sensitivity ignores it
 - [`Resources/Prototypes/_Shitmed/Body/Organs/cybernetic.yml`](../../Resources/Prototypes/_Shitmed/Body/Organs/cybernetic.yml): priced as a printed part, not the 4500 harvested organ it inherits
 - [`Resources/Prototypes/_StarLight/Entities/Mobs/Species/felionoid.yml`](../../Resources/Prototypes/_StarLight/Entities/Mobs/Species/felionoid.yml): OwO accent removed
 - [`Resources/Prototypes/Actions/types.yml`](../../Resources/Prototypes/Actions/types.yml): no falling asleep while critical or dead
@@ -839,6 +874,8 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
   - was 0.4; three people couldn't keep up with it
   - was 0.3; still slower than ordinary kudzu
 - [`Resources/Prototypes/Entities/Objects/Misc/paper.yml`](../../Resources/Prototypes/Entities/Objects/Misc/paper.yml): leave the use for the paper's own window to open
+- [`Resources/Prototypes/Entities/Objects/Specific/Medical/handheld_crew_monitor.yml`](../../Resources/Prototypes/Entities/Objects/Specific/Medical/handheld_crew_monitor.yml): only its open screen switches it on, as with the mass scanner
+- [`Resources/Prototypes/Entities/Objects/Tools/handheld_mass_scanner.yml`](../../Resources/Prototypes/Entities/Objects/Tools/handheld_mass_scanner.yml): only its open screen switches it on, so it draws no power out of use
 - [`Resources/Prototypes/Entities/Objects/Weapons/Guns/Turrets/turrets_ballistic.yml`](../../Resources/Prototypes/Entities/Objects/Weapons/Guns/Turrets/turrets_ballistic.yml)
   - parented to BaseWeaponTurret instead of BaseWeaponBallisticTurret so it has one ammo provider.
   - ammo container copied from BaseWeaponBallisticTurret.
@@ -855,6 +892,13 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
 - [`Resources/Prototypes/Entities/Structures/Wallmounts/air_alarm.yml`](../../Resources/Prototypes/Entities/Structures/Wallmounts/air_alarm.yml)
   - this sprite's alarm1 is amber and alarm2 red, the other way round from upstream's
   - the xeno sprite keeps upstream's colours, alarm1 red and alarm2 amber
+- [`Resources/Prototypes/Entities/Structures/Windows/plasma.yml`](../../Resources/Prototypes/Entities/Structures/Windows/plasma.yml): the grille under a window without this tag is live
+- [`Resources/Prototypes/Entities/Structures/Windows/plastitanium.yml`](../../Resources/Prototypes/Entities/Structures/Windows/plastitanium.yml): the grille under a window without this tag is live
+- [`Resources/Prototypes/Entities/Structures/Windows/reinforced.yml`](../../Resources/Prototypes/Entities/Structures/Windows/reinforced.yml): the grille under a window without this tag is live
+- [`Resources/Prototypes/Entities/Structures/Windows/rplasma.yml`](../../Resources/Prototypes/Entities/Structures/Windows/rplasma.yml): the grille under a window without this tag is live
+- [`Resources/Prototypes/Entities/Structures/Windows/ruranium.yml`](../../Resources/Prototypes/Entities/Structures/Windows/ruranium.yml): the grille under a window without this tag is live
+- [`Resources/Prototypes/Entities/Structures/Windows/shuttle.yml`](../../Resources/Prototypes/Entities/Structures/Windows/shuttle.yml): the grille under a window without this tag is live
+- [`Resources/Prototypes/Entities/Structures/Windows/uranium.yml`](../../Resources/Prototypes/Entities/Structures/Windows/uranium.yml): the grille under a window without this tag is live
 - [`Resources/Prototypes/GameRules/pests.yml`](../../Resources/Prototypes/GameRules/pests.yml)
   - pest events were crowding out the rest of the table (was 6)
   - each pest event at most once per 90 minutes

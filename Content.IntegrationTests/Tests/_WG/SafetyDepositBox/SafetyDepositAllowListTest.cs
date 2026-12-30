@@ -63,7 +63,6 @@ public sealed class SafetyDepositAllowListTest
     [TestCase("ClothingBackpack", true, TestName = "ABackpackGoesIn")]
     [TestCase("ClothingBackpackDuffel", true, TestName = "ADuffelBagGoesIn")]
     [TestCase("PillDexalin", true, TestName = "APillGoesIn")]
-    [TestCase("ClothingHeadsetGrey", true, TestName = "AHeadsetGoesIn")]
     [TestCase("PlushieLizard", true, TestName = "APlushieGoesIn")]
     [TestCase("CapacitorStockPart", true, TestName = "ATier1StockPartGoesIn")]
     [TestCase("AdvancedCapacitorStockPart", true, TestName = "ATier2StockPartGoesIn")]
@@ -110,6 +109,17 @@ public sealed class SafetyDepositAllowListTest
     [TestCase("WGOniWarBow", true, TestName = "AnOniWarBowGoesIn")]
     [TestCase("WGOniGourd", true, TestName = "ASakeGourdGoesIn")]
     [TestCase("MobMouse", false, TestName = "AMouseStaysOut")]
+    [TestCase("ClothingHeadsetGrey", false, TestName = "AHeadsetStaysOut")]
+    [TestCase("ClothingHeadsetAltFreelancer", false, TestName = "AnOverEarHeadsetStaysOut")]
+    [TestCase("EncryptionKeyCommon", false, TestName = "AnEncryptionKeyStaysOut")]
+    [TestCase("EncryptionKeySyndie", false, TestName = "AnUndergroundEncryptionKeyStaysOut")]
+    [TestCase("RadioHandheld", false, TestName = "AHandheldRadioStaysOut")]
+    [TestCase("RadioHandheldSecurity", false, TestName = "ASecurityRadioStaysOut")]
+    [TestCase("RadioHandheldNF", false, TestName = "HandicommsStayOut")]
+    [TestCase("MicrophoneRadio", false, TestName = "ARadioMicrophoneStaysOut")]
+    [TestCase("RadioJammer", false, TestName = "ARadioJammerStaysOut")]
+    [TestCase("MakeshiftJammer", false, TestName = "AMakeshiftJammerStaysOut")]
+    [TestCase("XenoborgRadioJammer", false, TestName = "AXenoborgJammerStaysOut")]
     public async Task BoxTakes(string proto, bool takes)
     {
         await using var pair = await PoolManager.GetServerClient();
@@ -124,6 +134,33 @@ public sealed class SafetyDepositAllowListTest
 
             Assert.That(entMan.System<SharedStorageSystem>().CanInsert(box, item, out var reason), Is.EqualTo(takes),
                 $"{BoxProto} {(takes ? "refused" : "took")} {proto} ({reason}).");
+
+            entMan.DeleteEntity(item);
+            entMan.DeleteEntity(box);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>What the box descriptions and the guide say of a job's bags.</summary>
+    [TestCase("SafetyDepositBoxMedium", "ClothingBackpackHydroponics", false, TestName = "AJobBackpackIsTooBigForAMediumBox")]
+    [TestCase("SafetyDepositBoxLarge", "ClothingBackpackHydroponics", true, TestName = "AJobBackpackFitsALargeBox")]
+    [TestCase("SafetyDepositBoxLarge", "ClothingBackpackSatchelHydroponics", true, TestName = "AJobSatchelFitsALargeBox")]
+    [TestCase("SafetyDepositBoxLarge", "ClothingBackpackDuffelHydroponics", false, TestName = "AJobDuffelFitsNoBox")]
+    public async Task BoxFitsJobBags(string boxProto, string bag, bool fits)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var entMan = server.EntMan;
+            var box = entMan.SpawnAttachedTo(boxProto, map.GridCoords);
+            var item = entMan.SpawnAttachedTo(bag, map.GridCoords);
+
+            Assert.That(entMan.System<SharedStorageSystem>().CanInsert(box, item, out var reason), Is.EqualTo(fits),
+                $"{boxProto} {(fits ? "refused" : "took")} {bag} ({reason}).");
 
             entMan.DeleteEntity(item);
             entMan.DeleteEntity(box);
