@@ -66,6 +66,7 @@ between players keep their own air.
 
 ### Shared
 
+- [`Content.Shared/_WG/Shipyard/WGDeedRecipient.cs`](../../../Content.Shared/_WG/Shipyard/WGDeedRecipient.cs)
 - [`Content.Shared/_WG/Shipyard/WGShipAir.cs`](../../../Content.Shared/_WG/Shipyard/WGShipAir.cs)
 
 ### Client
