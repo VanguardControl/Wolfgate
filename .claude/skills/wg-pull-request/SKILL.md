@@ -25,7 +25,7 @@ description: How to push, open and follow up a Wolfgate pull request. Use before
 ## Who does what
 
 - An agent can open a pull request. A person has to read the change before it merges.
-- An agent never approves or merges one.
+- An agent never approves one, and merges one only when a maintainer asks it to.
 - A maintainer who wants to merge can have another agent review it, on top of CodeRabbit. The decision is still theirs.
 
 ## Reviewing

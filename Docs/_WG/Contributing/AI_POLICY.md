@@ -26,7 +26,7 @@ No. We review the work, not the tools behind it. Everything else on this page st
 - An agent works for a person. That person answers for the change and the review.
 - Agents can open PRs. A person has to read the change before it's merged.
 - Maintainers can use another agent to help review a PR, on top of CodeRabbit. The decision to merge is still theirs.
-- Agents don't approve or merge PRs.
+- Agents don't approve PRs. An agent merges one only when a maintainer asks it to.
 - Start your agent in the repo so it reads `AGENTS.md`. It will save you both an argument with CI.
 - Never paste secrets, player data, staff logs or private messages into an AI tool.
 

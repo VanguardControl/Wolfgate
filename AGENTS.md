@@ -103,7 +103,7 @@ is its folder name in every area. A new feature gets a new module, never files a
 - Keep a pull request under 100 changed files, or CodeRabbit won't review it.
 - Before every push, run `python Tools/_WG/DevCycle/preflight.py`, or install the hook that does it:
   `python BuildChecker/git_helper.py --pre-push`.
-- A person reads a change before it merges. Agents never approve or merge.
+- A person reads a change before it merges. Agents never approve one, and merge only when a maintainer asks.
 
 ## Changing this guidance
 
