@@ -21,7 +21,7 @@ Words and short forms you will meet on this server. On other pages, the first ti
 - **Autodoc**: A one-tile surgical pod that performs real surgeries. Its PLAN button queues the treatments a patient needs in order.
 
 ## B
-- **Bank account**: Every character keeps a bank account between rounds, with a regular pool and a savings pool. All your characters share the savings, which hold up to 10,000,000 thalers and earn interest. New characters start with 75k in the regular pool.
+- **Bank account**: Every character keeps a bank account between rounds, with a regular pool and a savings pool. New characters start with 75k in the regular pool.
 - **The Bench / Judges**: The judges of Caelestinus, who uphold the Common Writ. They hail, ticket, fine and outlaw, and seize unlawful material.
 - **Borg / Cyborg**: A player-controlled robot bound by laws. A borg breaking its laws counts as breaking character.
 - **Broadband**: The long-range radio channel, reaching about 6000 m.

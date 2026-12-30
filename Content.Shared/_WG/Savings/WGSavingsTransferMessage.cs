@@ -19,11 +19,3 @@ public sealed class WGSavingsTransferMessage : BoundUserInterfaceMessage
         ToSavings = toSavings;
     }
 }
-
-/// <summary>Sent to the player who asked for a transfer at an ATM: why it was refused, or null once one went through.</summary>
-[Serializable, NetSerializable]
-public sealed class WGSavingsResultMessage(string? refusal) : BoundUserInterfaceMessage
-{
-    /// <summary>Localized reason, or null.</summary>
-    public readonly string? Refusal = refusal;
-}

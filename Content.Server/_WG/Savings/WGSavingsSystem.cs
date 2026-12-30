@@ -15,7 +15,6 @@ using Content.Shared.GameTicking;
 using Content.Shared.Mind;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Preferences;
-using Robust.Server.GameObjects;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
@@ -35,7 +34,6 @@ public sealed partial class WGSavingsSystem : EntitySystem
     [Dependency] private MonoCoinsManager _coins = default!;
     [Dependency] private ISharedPlayerManager _players = default!;
     [Dependency] private PopupSystem _popup = default!;
-    [Dependency] private UserInterfaceSystem _ui = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private IAdminLogManager _adminLog = default!;
     [Dependency] private IChatManager _chat = default!;
@@ -86,13 +84,13 @@ public sealed partial class WGSavingsSystem : EntitySystem
 
         if (HasComp<IronmanComponent>(player))
         {
-            Deny(atm, player, uiKey, Loc.GetString("wg-savings-error-ironman"));
+            Deny(atm, player, "wg-savings-error-ironman");
             return;
         }
 
         if (amount <= 0)
         {
-            Deny(atm, player, uiKey, Loc.GetString("wg-savings-error-amount"));
+            Deny(atm, player, "wg-savings-error-amount");
             return;
         }
 
@@ -110,46 +108,50 @@ public sealed partial class WGSavingsSystem : EntitySystem
 
             if (Deleted(player) || !TryComp<BankAccountComponent>(player, out var bank))
             {
-                Deny(atm, player, uiKey, Loc.GetString("bank-atm-menu-no-bank"));
+                Deny(atm, player, "bank-atm-menu-no-bank");
                 return;
             }
 
             // The bank side follows whoever plays the body now; if that changed while savings were read, stop.
             if (!_players.TryGetSessionByEntity(player, out var playing) || playing.UserId != user)
             {
-                Deny(atm, player, uiKey, Loc.GetString("bank-atm-menu-transaction-denied"));
+                Deny(atm, player, "bank-atm-menu-transaction-denied");
                 return;
             }
 
             if (toSavings ? bank.Balance < amount : savings < amount)
             {
-                Deny(atm, player, uiKey, Loc.GetString("bank-insufficient-funds"));
+                Deny(atm, player, "bank-insufficient-funds");
                 return;
             }
 
             if (toSavings && TryGetCharacter(user, out _, out var profile)
                 && WGStartingMoney.Movable(profile, bank.Balance) is var movable && amount > movable)
             {
-                Deny(atm, player, uiKey, Loc.GetString("wg-savings-error-starting",
+                _popup.PopupEntity(Loc.GetString("wg-savings-error-starting",
                     ("held", BankSystemExtensions.ToSpesoString(HumanoidCharacterProfile.DefaultBalance)),
                     ("minutes", WGStartingMoney.Left(profile)),
-                    ("room", BankSystemExtensions.ToSpesoString(movable))));
+                    ("room", BankSystemExtensions.ToSpesoString(movable))), player, player);
+                if (atm is { } held)
+                    _audio.PlayPvs(held.Comp.ErrorSound, held);
                 return;
             }
 
             if (!toSavings && amount > int.MaxValue - bank.Balance)
             {
-                Deny(atm, player, uiKey, Loc.GetString("wg-savings-error-bank-full"));
+                Deny(atm, player, "wg-savings-error-bank-full");
                 return;
             }
 
             var limits = _prototype.Index(WGSavingsInterestPrototype.Default);
-            var room = limits.Room(savings + _coins.SavingsSetAside(user)); // zero for a balance already above the limit
+            var room = limits.Room(savings + _coins.SavingsHold(user));
             if (toSavings && amount > room)
             {
-                Deny(atm, player, uiKey, Loc.GetString(room > 0 ? "wg-savings-error-full" : "wg-savings-error-no-room",
+                _popup.PopupEntity(Loc.GetString("wg-savings-error-full",
                     ("max", BankSystemExtensions.ToSpesoString(limits.MaxBalance)),
-                    ("room", BankSystemExtensions.ToSpesoString(room))));
+                    ("room", BankSystemExtensions.ToSpesoString(room))), player, player);
+                if (atm is { } full)
+                    _audio.PlayPvs(full.Comp.ErrorSound, full);
                 return;
             }
 
@@ -163,7 +165,7 @@ public sealed partial class WGSavingsSystem : EntitySystem
 
                 if (!moved)
                 {
-                    Deny(atm, player, uiKey, Loc.GetString("bank-atm-menu-transaction-denied"));
+                    Deny(atm, player, "bank-atm-menu-transaction-denied");
                     return;
                 }
 
@@ -173,7 +175,7 @@ public sealed partial class WGSavingsSystem : EntitySystem
             {
                 saved = _coins.AddMonoCoinsAsync(user, -amount);
 
-                // Taxed like any deposit: what the tax takes goes straight back to savings, as far as they have room.
+                // Taxed like any deposit: what the tax takes goes straight back to savings.
                 bool moved;
                 using (_bankLedger.Reason(WGBankLedgerKind.Savings))
                     moved = _bank.TryBankDeposit(player, amount);
@@ -182,7 +184,7 @@ public sealed partial class WGSavingsSystem : EntitySystem
                 {
                     await saved;
                     await _coins.AddMonoCoinsAsync(user, amount);
-                    Deny(atm, player, uiKey, Loc.GetString("bank-atm-menu-transaction-denied"));
+                    Deny(atm, player, "bank-atm-menu-transaction-denied");
                     return;
                 }
             }
@@ -193,12 +195,7 @@ public sealed partial class WGSavingsSystem : EntitySystem
             _popup.PopupEntity(Loc.GetString(toSavings ? "wg-savings-moved-to-savings" : "wg-savings-moved-to-bank",
                 ("amount", BankSystemExtensions.ToSpesoString(amount))), player, player);
             if (atm is { } used)
-            {
                 _audio.PlayPvs(used.Comp.ConfirmSound, used);
-                if (uiKey != null)
-                    _ui.ServerSendUiMessage(used.Owner, uiKey, new WGSavingsResultMessage(null), player);
-            }
-
             _adminLog.Add(LogType.ATMUsage, LogImpact.Low,
                 $"{ToPrettyString(player):actor} moved {amount} {(toSavings ? "from bank to savings" : "from savings to bank")} at {(atm is { } at ? ToPrettyString(at.Owner).ToString() : "the shift-end panel")}");
 
@@ -217,17 +214,9 @@ public sealed partial class WGSavingsSystem : EntitySystem
         }
     }
 
-    /// <summary>
-    /// Tells a player why their transfer was refused: in the ATM's window, which would cover a popup, or as a popup when
-    /// there is none.
-    /// </summary>
-    private void Deny(Entity<BankATMComponent>? atm, EntityUid player, Enum? uiKey, string message)
+    private void Deny(Entity<BankATMComponent>? atm, EntityUid player, LocId message)
     {
-        if (atm is { } used && uiKey != null && !Deleted(used) && !Deleted(player))
-            _ui.ServerSendUiMessage(used.Owner, uiKey, new WGSavingsResultMessage(message), player);
-        else
-            _popup.PopupEntity(message, player, player);
-
+        _popup.PopupEntity(Loc.GetString(message), player, player);
         if (atm is { } at)
             _audio.PlayPvs(at.Comp.ErrorSound, at);
     }
@@ -309,7 +298,7 @@ public sealed partial class WGSavingsSystem : EntitySystem
         try
         {
             var available = await _coins.GetMonoCoinsBalanceAsync(user);
-            var earned = interest.InterestOn(available + _coins.SavingsSetAside(user));
+            var earned = interest.InterestOn(available + _coins.SavingsHold(user));
             if (earned <= 0)
                 return;
 
@@ -320,6 +309,7 @@ public sealed partial class WGSavingsSystem : EntitySystem
             {
                 _chat.DispatchServerMessage(session, Loc.GetString("wg-savings-interest-paid",
                     ("amount", BankSystemExtensions.ToSpesoString(earned)),
+                    ("rate", interest.Rate * 100),
                     ("total", BankSystemExtensions.ToSpesoString(total))));
             }
         }
