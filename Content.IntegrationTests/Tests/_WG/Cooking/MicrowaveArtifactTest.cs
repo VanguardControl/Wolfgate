@@ -70,7 +70,9 @@ public sealed class MicrowaveArtifactTest
                 "A microwave with no power microwaved it.");
             power.SetNeedsPower(microwave, false);
         });
-        await pair.RunSeconds(2);
+
+        // It turns on at the next power update, and those come at intervals.
+        await PoolManager.WaitUntil(server, () => power.IsPowered(microwave), maxTicks: 300);
 
         await server.WaitAssertion(() =>
         {
