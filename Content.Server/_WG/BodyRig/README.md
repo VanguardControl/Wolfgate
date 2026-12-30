@@ -269,6 +269,7 @@ outfits on every body, and asserts that every garment comes out unchanged on the
 - [`Content.Client/_WG/BodyRig/BodyRigSystem.Library.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSystem.Library.cs)
 - [`Content.Client/_WG/BodyRig/BodyRigSystem.Loops.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSystem.Loops.cs)
 - [`Content.Client/_WG/BodyRig/BodyRigSystem.Make.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSystem.Make.cs)
+- [`Content.Client/_WG/BodyRig/BodyRigSystem.Masks.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSystem.Masks.cs)
 - [`Content.Client/_WG/BodyRig/BodyRigSystem.Motion.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSystem.Motion.cs)
 - [`Content.Client/_WG/BodyRig/BodyRigSystem.Overlays.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSystem.Overlays.cs)
 - [`Content.Client/_WG/BodyRig/BodyRigSystem.Rsi.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSystem.Rsi.cs)

@@ -1,4 +1,5 @@
 #nullable enable
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Content.Client.Lobby;
@@ -123,6 +124,87 @@ public sealed class BodyRigItemFitTest
                 bodies.ForgetLocal(key);
             });
         }
+    }
+
+    /// <summary>A part that does nothing over the trunk, and a loop of so many frames that moves it.</summary>
+    private static int Dangle(BodyRigData rig, int index, int frames)
+    {
+        var part = new BodyRigPart
+        {
+            Name = $"Dangle {index}",
+            Kind = BodyRigKind.None,
+            Parent = rig.Parts.FindIndex(p => p.Kind == BodyRigKind.Torso),
+            Pixels = new byte[BodyRigRules.SheetBytes(rig.Canvas)],
+        };
+        part.WearAll(BodyRigWear.None);
+        Array.Fill(part.Order, 40 + index);
+        for (var i = 0; i < 9; i++)
+        {
+            part.Pixels.AsSpan(BodyRigRules.PixelIndex(rig.Canvas, East, 8 + index * 2 + i % 3, 10 + i / 3), 4).Fill(255);
+        }
+
+        rig.Parts.Add(part);
+        var loop = new BodyRigAnimation { Trigger = BodyRigTrigger.Loop, Name = part.Name, Part = rig.Parts.Count - 1, When = BodyRigWhen.Always };
+        for (var i = 0; i < frames; i++)
+        {
+            var frame = new BodyRigFrame { Time = BodyRigRules.MinFrameTime };
+            frame.Ensure(rig.Parts.Count - 1).Y[East] = i + 1;
+            loop.Frames.Add(frame);
+        }
+
+        rig.Animations.Add(loop);
+        return rig.Parts.Count - 1;
+    }
+
+    /// <summary>
+    /// Loops of different lengths hardly ever show the same steps again. However many play, only a few covers and masks are
+    /// made each time the screen is drawn, and none for loops that go nowhere near an item.
+    /// </summary>
+    [Test]
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task LoopsMakeFewMasks(bool covering)
+    {
+        var items = new[] { ("ClothingBackpack", "back"), ("ClothingBeltUtility", "belt"), ("ClothingNeckScarfStripedRed", "neck"), ("ClothingHeadHatBeret", "head"), ("ClothingMaskGas", "mask"), ("ClothingEyesGlassesSunglasses", "eyes") };
+        var more = new List<EntityUid>();
+        await Dress(items[0].Item1, items[0].Item2, rig =>
+        {
+            var dangles = Enumerable.Range(0, BodyRigCaps.Ordinary.Loops).Select(i => Dangle(rig, i, Math.Min(3 + i, 7))).ToList();
+            var slots = new[] { BodyRigAnchorSlot.Back, BodyRigAnchorSlot.Belt, BodyRigAnchorSlot.Neck, BodyRigAnchorSlot.Head, BodyRigAnchorSlot.Mask, BodyRigAnchorSlot.Eyes };
+            foreach (var slot in slots)
+            {
+                var anchor = new BodyRigAnchor { Slot = slot };
+                (anchor.Orders[East], anchor.Beside[East]) = (BodyRigOrder.Under, covering ? dangles[Array.IndexOf(slots, slot)] : dangles[^1]);
+                rig.Anchors.Add(anchor);
+            }
+        });
+        var client = _pair.Client;
+        var bodies = client.System<ClientBodyRigSystem>();
+        await client.WaitPost(() =>
+        {
+            foreach (var (prototype, slot) in items.Skip(1))
+            {
+                more.Add(client.EntMan.Spawn(prototype, MapCoordinates.Nullspace));
+                Assert.That(client.System<InventorySystem>().TryEquip(_doll, more[^1], slot, silent: true, force: true), Is.True, $"{prototype} is worn.");
+            }
+        });
+        await _pair.RunTicksSync(30);
+        Assert.That(bodies.TryGetWorn(_doll, out var variant), Is.True, "It is drawn.");
+        Assert.That(variant!.Baked.Looped, Has.Count.EqualTo(BodyRigCaps.Ordinary.Loops), "All loops play.");
+        var most = 0;
+        for (var i = 0; i < 90; i++)
+        {
+            var before = variant.Covers.Count + variant.Masks.Count;
+            await _pair.RunTicksSync(1);
+            most = Math.Max(most, variant.Covers.Count + variant.Masks.Count - before);
+        }
+
+        await client.WaitPost(() => more.ForEach(item => client.EntMan.DeleteEntity(item)));
+        Assert.That(variant.Covers, Is.Not.Empty, "Something hides them.");
+        if (covering)
+            Assert.That(most, Is.InRange(1, 5), "Only a few are made at once.");
+        else
+            Assert.That(variant.Covers.Count, Is.LessThanOrEqualTo(3 + BodyRigCaps.Ordinary.Loops), "Only the steps of the one loop over them count.");
     }
 
     private SpriteComponent.Layer Layer(string key)

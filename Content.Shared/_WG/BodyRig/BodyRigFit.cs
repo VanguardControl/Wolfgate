@@ -384,16 +384,51 @@ public static class BodyRigFit
         IReadOnlyList<(BodyRigFrame Frame, Vector2i[][] Moves)>? loops = null)
     {
         var holders = new byte[rig.Canvas * rig.Canvas];
+        foreach (var part in FromHolders(rig, showing, facing))
+        {
+            // What is over a hand isn't it any more.
+            Draw(rig, part, facing, frame, moves, loops, holders, BodyRigRules.Can(rig.Parts[part], BodyRigAbility.Holds));
+        }
+
+        return holders;
+    }
+
+    /// <summary>The showing parts that <see cref="Holders"/> goes by, back to front: the first that holds, and all over it.</summary>
+    public static List<int> FromHolders(BodyRigData rig, bool[] showing, int facing)
+    {
+        var parts = new List<int>();
         foreach (var depth in Enum.GetValues<BodyRigDepth>())
         {
             foreach (var part in BodyRigBaker.Ordered(rig, showing, facing, depth))
             {
-                // What is over a hand isn't it any more.
-                Draw(rig, part, facing, frame, moves, loops, holders, BodyRigRules.Can(rig.Parts[part], BodyRigAbility.Holds));
+                if (parts.Count > 0 || BodyRigRules.Can(rig.Parts[part], BodyRigAbility.Holds))
+                    parts.Add(part);
             }
         }
 
-        return holders;
+        return parts;
+    }
+
+    /// <summary>The showing parts that <see cref="Cover"/> goes by, back to front: those over an item, for its order beside a part. Null for no order.</summary>
+    public static List<int>? OverItem(BodyRigData rig, bool[] showing, int facing, BodyRigOrder order, int beside)
+    {
+        if (order is not (BodyRigOrder.Over or BodyRigOrder.Under) || beside < 0 || beside >= rig.Parts.Count)
+            return null;
+
+        var parts = new List<int>();
+        var reached = false;
+        foreach (var depth in Enum.GetValues<BodyRigDepth>())
+        {
+            // A lost part keeps its place, so that an item doesn't come over the rest.
+            foreach (var part in BodyRigBaker.Ordered(rig, Everything(rig), facing, depth))
+            {
+                reached |= part == beside;
+                if (reached && showing[part] && (part != beside || order == BodyRigOrder.Under))
+                    parts.Add(part);
+            }
+        }
+
+        return parts;
     }
 
     /// <summary>
@@ -414,20 +449,13 @@ public static class BodyRigFit
         Vector2i[][]? moves = null,
         IReadOnlyList<(BodyRigFrame Frame, Vector2i[][] Moves)>? loops = null)
     {
-        if (order is not (BodyRigOrder.Over or BodyRigOrder.Under) || beside < 0 || beside >= rig.Parts.Count)
+        if (OverItem(rig, showing, facing, order, beside) is not { } parts)
             return null;
 
         var cover = new byte[rig.Canvas * rig.Canvas];
-        var reached = false;
-        foreach (var depth in Enum.GetValues<BodyRigDepth>())
+        foreach (var part in parts)
         {
-            // A lost part keeps its place, so that an item doesn't come over the rest.
-            foreach (var part in BodyRigBaker.Ordered(rig, Everything(rig), facing, depth))
-            {
-                reached |= part == beside;
-                if (reached && showing[part] && (part != beside || order == BodyRigOrder.Under))
-                    Draw(rig, part, facing, frame, moves, loops, cover, true);
-            }
+            Draw(rig, part, facing, frame, moves, loops, cover, true);
         }
 
         return cover;

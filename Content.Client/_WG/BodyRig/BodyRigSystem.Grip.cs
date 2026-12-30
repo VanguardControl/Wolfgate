@@ -118,16 +118,4 @@ public sealed partial class BodyRigSystem
         _resources.Store(stored, WholeState, size, sheets, art.Delays);
         return LoadRsi(stored, $"{name} of {rsi.Path} made whole") is { } made ? new Whole(made, added) : null;
     }
-
-    /// <summary>Where what holds things shows on the body in the facing, the frame and the steps shown.</summary>
-    private byte[] HoldersOf(Worn worn)
-    {
-        var variant = worn.Variant;
-        var key = (worn.Facing, BodyRigOrder.None, -1, worn.Posed, StepsOf(worn));
-        if (variant.Covers.TryGetValue(key, out var known))
-            return known!;
-
-        return KeepCover(variant, key, BodyRigFit.Holders(variant.Rig, variant.Showing,
-            worn.Facing, worn.Posed?.Frame, worn.Posed?.Moves, LoopsOf(worn)));
-    }
 }

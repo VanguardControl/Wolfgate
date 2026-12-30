@@ -15,30 +15,15 @@ using Robust.Client.Graphics;
 using Robust.Client.Utility;
 using Robust.Shared.Graphics.RSI;
 using Robust.Shared.Prototypes;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
 
 namespace Content.Client._WG.BodyRig;
 
 // Items fitted to a body by what shows of them: which kind of its slot's items one is, the box it goes in, the side it is
-// seen from and the parts it goes under. An item stays on its layer: what the parts over it hide is cut out of it by a mask
-// in its own pixels, which a layer beside it hands to its shader, as clothing's maps are.
+// seen from and the parts it goes under (BodyRigSystem.Masks.cs).
 public sealed partial class BodyRigSystem
 {
-    [Dependency] private IClyde _clyde = default!;
     [Dependency] private SharedItemSystem _items = default!;
     [Dependency] private TagSystem _tags = default!;
-
-    private const string MaskShader = "WGBodyRigMask";
-    private const string UnshadedMaskShader = "WGBodyRigMaskUnshaded";
-
-    /// <summary>
-    /// The most masks kept for a body, and the most covers they are made from; over them all are made again. A walk and a
-    /// wag of 8 frames each make 64 covers for each facing and order, though most are alike and are kept once.
-    /// </summary>
-    private const int MaxMasks = 512;
-
-    private const int MaxCovers = 1024;
 
     /// <summary>The size from which a weapon in suit storage or in a hand is a long one.</summary>
     private static readonly ProtoId<ItemSizePrototype> LongSize = "Large";
@@ -55,11 +40,6 @@ public sealed partial class BodyRigSystem
         ("/Duffels/", BodyRigItemKind.Duffel),
         ("/Scarfs/", BodyRigItemKind.Scarf),
     };
-
-    /// <summary>The mask of an item that nothing hides.</summary>
-    private Texture? _noMask;
-
-    private Texture NoMask => _noMask ??= Texture.White;
 
     /// <summary>The pixels that show of worn art from a side, by RSI, state and direction.</summary>
     private readonly Dictionary<(RSI, RSI.StateId, RsiDirection), List<Vector2i>> _itemPixels = new();
@@ -273,195 +253,6 @@ public sealed partial class BodyRigSystem
         return point + new Vector2(rest.Offset.X, -rest.Offset.Y) * EyeManager.PixelsPerMeter;
     }
 
-    /// <summary>Whether a body has an item go over or under a part anywhere, standing or in a frame.</summary>
-    private static bool Sorts(BodyRigData rig, BodyRigAnchor anchor, BodyRigItemKind kind)
-    {
-        static bool Does(BodyRigAnchor? anchor) =>
-            anchor != null && Array.Exists(anchor.Orders, order => order is BodyRigOrder.Over or BodyRigOrder.Under);
-
-        return Does(anchor) || rig.Animations.Exists(animation => animation.Frames.Exists(frame => Does(BodyRigSeat.FrameAnchor(frame, anchor, kind))));
-    }
-
-    /// <summary>
-    /// Readies a layer of an item to be drawn without what parts hide of it, if its anchor or a frame ever has it so. One
-    /// that has a shader of its own can't be.
-    /// </summary>
-    /// <param name="added">Gets the layer that is added, to go when the item does.</param>
-    private void AddMask(Entity<SpriteComponent?> sprite, Worn worn, string key, BodyRigAnchor anchor, Item? item, HashSet<string> added)
-    {
-        worn.Masked.Remove(key);
-        var maskKey = $"{key}{DisplacementSuffix}";
-        if (item == null
-            || !Sorts(worn.Variant.Rig, anchor, item.Kind) && item.Layers.Find(known => known.Key == key)?.Whole == null
-            || _sprite.LayerMapTryGet(sprite, maskKey, out _, false)
-            || !_sprite.LayerMapTryGet(sprite, key, out var index, false)
-            || sprite.Comp![index] is not SpriteComponent.Layer layer)
-        {
-            return;
-        }
-
-        var unshaded = layer.ShaderPrototype == SpriteSystem.UnshadedId;
-        if (!unshaded && (layer.ShaderPrototype != null || layer.Shader != null))
-            return;
-
-        var mask = _sprite.AddBlankLayer((sprite.Owner, sprite.Comp), index);
-        _sprite.LayerMapSet(sprite, maskKey, index);
-        _sprite.LayerSetTexture(mask, NoMask);
-        mask.CopyToShaderParameters = new SpriteComponent.CopyToShaderParameters(key)
-        {
-            ParameterTexture = "itemMask",
-            ParameterUV = "itemMaskUV",
-        };
-        sprite.Comp.LayerSetShader(index + 1, unshaded ? UnshadedMaskShader : MaskShader);
-        worn.Masked.Add(key);
-        added.Add(maskKey);
-    }
-
-    /// <summary>Cuts out of a layer of an item what the parts it goes under hide, or nothing.</summary>
-    private void ShowMask(
-        Entity<SpriteComponent?> sprite,
-        Worn worn,
-        string key,
-        SpriteComponent.Layer layer,
-        BodyRigAnchor anchor,
-        Item item,
-        BodyRigPlace place,
-        Rest rest)
-    {
-        if (!worn.Masked.Contains(key)
-            || !_sprite.LayerMapTryGet(sprite, $"{key}{DisplacementSuffix}", out var index, false)
-            || sprite.Comp![index] is not SpriteComponent.Layer mask)
-        {
-            return;
-        }
-
-        var size = layer.ActualRsi?.Size ?? new Vector2i(BodyRigRules.FrameSize, BodyRigRules.FrameSize);
-        var texture = MaskOf(worn, key, anchor, item, place, rest, size) ?? NoMask;
-        if (mask.Texture != texture)
-            _sprite.LayerSetTexture(mask, texture);
-    }
-
-    /// <summary>The mask of a layer where its item is now; null when nothing hides any of the item, or too much would.</summary>
-    private Texture? MaskOf(
-        Worn worn,
-        string layer,
-        BodyRigAnchor anchor,
-        Item item,
-        BodyRigPlace place,
-        Rest rest,
-        Vector2i size)
-    {
-        var variant = worn.Variant;
-        if (place.Hidden)
-            return null;
-
-        // An item that can be a weapon needs its own pixels counted, and others may share a mask.
-        var side = place.Side(worn.Facing);
-        var cover = CoverOf(worn, place.Order, place.Beside);
-        if (cover != null && !BodyRigFit.MayGoUnder(variant.Rig, anchor.Slot, cover, place, ArtOf(item, side)))
-            cover = null;
-
-        // What closed its gaps goes under the hand that holds it.
-        var added = item.Layers.Find(known => known.Key == layer)?.Whole?.Added[side];
-        var holders = added != null ? HoldersOf(worn) : null;
-        if (cover == null && holders == null)
-            return null;
-
-        var key = new BodyRigMaskKey(cover, holders, added, place.Move, BodyRigAnchor.CleanTurn(place.Turn), place.Flip, place.Size, rest.Offset, rest.Scale, rest.Rotation, size);
-        if (variant.Masks.TryGetValue(key, out var known))
-            return known;
-
-        if (variant.Masks.Count >= MaxMasks)
-            variant.Masks.Clear();
-
-        using var image = new Image<Rgba32>(size.X, size.Y);
-        for (var y = 0; y < size.Y; y++)
-        {
-            for (var x = 0; x < size.X; x++)
-            {
-                var point = FromLayer(new Vector2i(x, y), size, rest);
-                var hidden = cover != null ? BodyRigFit.CoverAt(variant.Rig, cover, place, point) : (byte) 0;
-                if (holders != null && added![y * size.X + x])
-                    hidden = Math.Max(hidden, BodyRigFit.CoverAt(variant.Rig, holders, place, point));
-
-                image[x, y] = new Rgba32(byte.MaxValue, byte.MaxValue, byte.MaxValue, (byte) (byte.MaxValue - hidden));
-            }
-        }
-
-        return variant.Masks[key] = _clyde.LoadTextureFromImage(image, "wg-body-rig-mask");
-    }
-
-    /// <summary>Where the parts over an item are in the facing, the frame and the steps shown.</summary>
-    private byte[]? CoverOf(Worn worn, BodyRigOrder order, int beside)
-    {
-        if (order is not (BodyRigOrder.Over or BodyRigOrder.Under))
-            return null;
-
-        var variant = worn.Variant;
-        var key = (worn.Facing, order, beside, worn.Posed, StepsOf(worn));
-        if (variant.Covers.TryGetValue(key, out var known))
-            return known;
-
-        var cover = BodyRigFit.Cover(variant.Rig, variant.Showing,
-            worn.Facing, order, beside, worn.Posed?.Frame, worn.Posed?.Moves, LoopsOf(worn));
-        return cover == null ? variant.Covers[key] = null : KeepCover(variant, key, cover);
-    }
-
-    /// <summary>Keeps a cover, as the one like it if there is one: masks are shared by those.</summary>
-    private static byte[] KeepCover(BodyRigVariant variant, (int, BodyRigOrder, int, BodyRigPosed?, string) key, byte[] cover)
-    {
-        if (variant.Covers.Count >= MaxCovers)
-        {
-            variant.Covers.Clear();
-            variant.Shapes.Clear();
-            variant.Masks.Clear();
-        }
-
-        var hash = 0;
-        for (var i = 0; i < cover.Length; i++)
-        {
-            if (cover[i] != 0)
-                hash = HashCode.Combine(hash, i, cover[i]);
-        }
-
-        if (!variant.Shapes.TryGetValue(hash, out var alike))
-            variant.Shapes[hash] = alike = new List<byte[]>();
-
-        if (alike.Find(known => known.AsSpan().SequenceEqual(cover)) is { } same)
-            cover = same;
-        else
-            alike.Add(cover);
-
-        variant.Covers[key] = cover;
-        return cover;
-    }
-
-    /// <summary>The steps the loops show, as one.</summary>
-    private static string StepsOf(Worn worn)
-    {
-        var steps = new StringBuilder();
-        foreach (var step in worn.Steps)
-        {
-            steps.Append(step).Append('.');
-        }
-
-        return steps.ToString();
-    }
-
-    /// <summary>The frames of the loops that show one, and how far they move each part.</summary>
-    private static List<(BodyRigFrame, Vector2i[][])> LoopsOf(Worn worn)
-    {
-        var loops = new List<(BodyRigFrame, Vector2i[][])>();
-        var looped = worn.Variant.Baked.Looped;
-        for (var i = 0; i < looped.Count; i++)
-        {
-            if (worn.Steps[i] > 0)
-                loops.Add((looped[i].Frames[worn.Steps[i] - 1], looped[i].Moves[worn.Steps[i] - 1]));
-        }
-
-        return loops;
-    }
-
     /// <summary>Has a layer show the side of its art that an anchor names, whichever way its wearer faces.</summary>
     private void ShowSide(Worn worn, string key, SpriteComponent.Layer layer, int view)
     {
@@ -485,17 +276,3 @@ public sealed partial class BodyRigSystem
             worn.Viewed.Add(key);
     }
 }
-
-/// <summary>What a mask is made for: where the parts over an item are, and where and how one of its layers lies there.</summary>
-public readonly record struct BodyRigMaskKey(
-    byte[]? Cover,
-    byte[]? Holders,
-    bool[]? Added,
-    Vector2i Move,
-    int Turn,
-    bool Flip,
-    Vector2 Scale,
-    Vector2 LayerOffset,
-    Vector2 LayerScale,
-    Angle LayerRotation,
-    Vector2i Size);

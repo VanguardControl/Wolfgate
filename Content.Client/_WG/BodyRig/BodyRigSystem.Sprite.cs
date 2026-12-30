@@ -76,8 +76,8 @@ public sealed partial class BodyRigSystem
         /// <summary>Layers placed at an anchor: how they are without it, the anchor, and the item they are of, if any.</summary>
         public readonly Dictionary<string, (Rest Base, BodyRigAnchor Anchor, Item? Item)> Anchored = new();
 
-        /// <summary>Layers of items that go under parts somewhere, each with a layer beside it that hands its shader a mask.</summary>
-        public readonly HashSet<string> Masked = new();
+        /// <summary>Layers of items that go under parts somewhere, each with a layer beside it that hands its shader a mask: the facing that is for, or -1 before there is one.</summary>
+        public readonly Dictionary<string, int> Masked = new();
 
         /// <summary>Layers of items that show another side of their art than the facing's.</summary>
         public readonly HashSet<string> Viewed = new();
@@ -460,7 +460,11 @@ public sealed partial class BodyRigSystem
             worn.Wielding.TryAdd(hand, held);
         }
 
-        worn.Masked.UnionWith(old.Masked);
+        foreach (var (key, facing) in old.Masked)
+        {
+            worn.Masked.TryAdd(key, facing);
+        }
+
         worn.Viewed.UnionWith(old.Viewed);
         worn.Pictured.UnionWith(old.Pictured);
         worn.Draped.UnionWith(old.Draped);
@@ -812,6 +816,7 @@ public sealed partial class BodyRigSystem
 
     private void UpdateSprites(float frameTime)
     {
+        MakeWaiting();
         foreach (var (uid, worn) in _worn)
         {
             if (TerminatingOrDeleted(uid) || !HasComp<SpriteComponent>(uid))

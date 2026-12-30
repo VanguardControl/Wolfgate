@@ -708,6 +708,7 @@ public sealed partial class BodyRigSystem : EntitySystem
         Forget(variant.Body);
         Forget(variant.Maps);
         DropCloth(variant.Cloth);
+        DropMasks(variant);
         DropOrgans(variant);
         Drop(variant.FrameWounds);
         Drop(variant.Wounds);
@@ -796,13 +797,16 @@ public sealed class BodyRigVariant
     /// <summary>How far above its wearer's position the body reaches, in metres.</summary>
     public float Top;
 
-    /// <summary>What the parts over items hide of them, by facing, order, part, frame and loop steps, and the masks made of that.</summary>
+    /// <summary>What the parts over items hide of them, by facing, order, part, frame and the steps of the loops over them, and the masks made of that.</summary>
     public readonly Dictionary<(int Facing, BodyRigOrder Order, int Beside, BodyRigPosed? Posed, string Steps), byte[]?> Covers = new();
 
     /// <summary>The covers that differ, by their hash.</summary>
     public readonly Dictionary<int, List<byte[]>> Shapes = new();
 
-    public readonly Dictionary<BodyRigMaskKey, Texture> Masks = new();
+    public readonly Dictionary<BodyRigMaskKey, OwnedTexture> Masks = new();
+
+    /// <summary>Which looping parts have something over an item, by facing, its order and the part it is beside.</summary>
+    public readonly Dictionary<(int Facing, BodyRigOrder Order, int Beside), List<int>> LoopsOver = new();
 
     /// <summary>What is wrapped around its parts.</summary>
     public readonly BodyRigCloth Cloth = new();
