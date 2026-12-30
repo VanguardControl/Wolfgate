@@ -254,6 +254,13 @@ public sealed partial class BodyRigSystem
                 worn.Unplaced.Remove(hand.Name);
             }
 
+            if (held != null)
+                MakeWhole(sprite, held, key);
+
+            // A weapon made whole goes by where the body's hands are, wherever it is held.
+            if (anchor == null && held?.Layers.Find(known => known.Key == key)?.Whole != null)
+                anchor = new BodyRigAnchor { Slot = BodyRigAnchorSlot.Hand };
+
             if (anchor == null)
                 continue;
 

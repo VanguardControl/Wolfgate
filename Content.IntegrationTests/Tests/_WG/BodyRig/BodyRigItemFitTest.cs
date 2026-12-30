@@ -265,6 +265,21 @@ public sealed class BodyRigItemFitTest
         });
     }
 
+    /// <summary>A tank with no picture of the side its place asks for shows the one it is seen from; others of its kind don't.</summary>
+    [Test]
+    [TestCase("OxygenTank", SpriteComponent.DirectionOffset.CounterClockwise)]
+    [TestCase("EmergencyOxygenTank", SpriteComponent.DirectionOffset.None)]
+    public async Task MissingSidesAreTheirOwn(string prototype, SpriteComponent.DirectionOffset offset)
+    {
+        await Dress(prototype, "suitstorage", rig =>
+        {
+            var anchor = new BodyRigAnchor { Slot = BodyRigAnchorSlot.SuitStorage, Kind = BodyRigItemKind.Tank };
+            anchor.View[East] = 2;
+            rig.Anchors.Add(anchor);
+        });
+        await _pair.Client.WaitAssertion(() => Assert.That(Layer("suitstorage-0").DirOffset, Is.EqualTo(offset), "The side it shows."));
+    }
+
     /// <summary>A bag that goes under a part has a mask beside it, which changes with the pose and goes when the bag does.</summary>
     [Test]
     public async Task ItemsGoUnderParts()

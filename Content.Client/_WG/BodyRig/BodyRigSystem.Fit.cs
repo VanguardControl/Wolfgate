@@ -62,6 +62,9 @@ public sealed partial class BodyRigSystem
     {
         public BodyRigItemKind Kind;
 
+        /// <summary>Whether it is a gun or a melee weapon.</summary>
+        public bool IsWeapon;
+
         public readonly List<ItemLayer> Layers = new();
 
         /// <summary>What shows of it from each side, once that was asked for.</summary>
@@ -69,7 +72,11 @@ public sealed partial class BodyRigSystem
     }
 
     /// <summary>A layer of an item: how it is drawn without an anchor, and its own art, whatever it shows instead.</summary>
-    private sealed record ItemLayer(string Key, Rest Base, RSI? Rsi, RSI.StateId State);
+    private sealed record ItemLayer(string Key, Rest Base, RSI? Rsi, RSI.StateId State)
+    {
+        /// <summary>What it shows instead of its own art with that art's gaps closed, if it does.</summary>
+        public Whole? Whole;
+    }
 
     /// <summary>The layers an item was just drawn on, as one thing to fit.</summary>
     private Item? ItemOf(Entity<SpriteComponent?> sprite, EntityUid? item, BodyRigAnchorSlot? slot, IEnumerable<string> keys)
@@ -95,6 +102,7 @@ public sealed partial class BodyRigSystem
 
         if (item is { } uid && BodyRigFit.KindsOf(on) is { Length: > 0 } kinds)
         {
+            found.IsWeapon = IsWeapon(uid);
             var kind = on == BodyRigAnchorSlot.Neck && Hangs(found) ? BodyRigItemKind.Cloak : KindOf(uid, on, folders.ToString());
             found.Kind = Array.IndexOf(kinds, kind) >= 0 ? kind : BodyRigItemKind.Any;
         }
@@ -116,14 +124,19 @@ public sealed partial class BodyRigSystem
                 return kind;
         }
 
-        // Many bags can be swung too.
-        var weapon = !HasComp<StorageComponent>(item) && (HasComp<GunComponent>(item) || HasComp<MeleeWeaponComponent>(item));
+        var weapon = IsWeapon(item);
         if (weapon && slot == BodyRigAnchorSlot.Hand && IsWielded(item))
             return BodyRigItemKind.WieldedWeapon;
 
         var isLong = slot == BodyRigAnchorSlot.Back
                      || TryComp<ItemComponent>(item, out var size) && _items.GetItemSizeWeight(size.Size) >= _items.GetItemSizeWeight(LongSize);
         return weapon && isLong ? BodyRigItemKind.LongWeapon : BodyRigItemKind.Any;
+    }
+
+    /// <summary>Whether an item is a gun or a melee weapon. Many bags can be swung too, and aren't.</summary>
+    private bool IsWeapon(EntityUid item)
+    {
+        return !HasComp<StorageComponent>(item) && (HasComp<GunComponent>(item) || HasComp<MeleeWeaponComponent>(item));
     }
 
     private bool IsWielded(EntityUid item)
@@ -229,7 +242,7 @@ public sealed partial class BodyRigSystem
         worn.Masked.Remove(key);
         var maskKey = $"{key}{DisplacementSuffix}";
         if (item == null
-            || !Sorts(worn.Variant.Rig, anchor, item.Kind)
+            || !Sorts(worn.Variant.Rig, anchor, item.Kind) && item.Layers.Find(known => known.Key == key)?.Whole == null
             || _sprite.LayerMapTryGet(sprite, maskKey, out _, false)
             || !_sprite.LayerMapTryGet(sprite, key, out var index, false)
             || sprite.Comp![index] is not SpriteComponent.Layer layer)
@@ -273,15 +286,15 @@ public sealed partial class BodyRigSystem
         }
 
         var size = layer.ActualRsi?.Size ?? new Vector2i(BodyRigRules.FrameSize, BodyRigRules.FrameSize);
-        var texture = MaskOf(sprite, worn, anchor, item, place, rest, size) ?? NoMask;
+        var texture = MaskOf(worn, key, anchor, item, place, rest, size) ?? NoMask;
         if (mask.Texture != texture)
             _sprite.LayerSetTexture(mask, texture);
     }
 
     /// <summary>The mask of a layer where its item is now; null when nothing hides any of the item, or too much would.</summary>
     private Texture? MaskOf(
-        Entity<SpriteComponent?> sprite,
         Worn worn,
+        string layer,
         BodyRigAnchor anchor,
         Item item,
         BodyRigPlace place,
@@ -289,14 +302,22 @@ public sealed partial class BodyRigSystem
         Vector2i size)
     {
         var variant = worn.Variant;
-        if (place.Hidden || CoverOf(worn, place.Order, place.Beside) is not { } cover)
+        if (place.Hidden)
             return null;
 
-        var key = new BodyRigMaskKey(cover, place.Move, BodyRigAnchor.CleanTurn(place.Turn), place.Flip, place.Size, rest.Offset, rest.Scale, rest.Rotation, size);
         // An item that can be a weapon needs its own pixels counted, and others may share a mask.
-        if (!BodyRigFit.MayGoUnder(variant.Rig, anchor.Slot, cover, place, ArtOf(item, SideOf(worn.Facing, place.View))))
+        var side = SideOf(worn.Facing, place.View);
+        var cover = CoverOf(worn, place.Order, place.Beside);
+        if (cover != null && !BodyRigFit.MayGoUnder(variant.Rig, anchor.Slot, cover, place, ArtOf(item, side)))
+            cover = null;
+
+        // What closed its gaps goes under the hand that holds it.
+        var added = item.Layers.Find(known => known.Key == layer)?.Whole?.Added[side];
+        var holders = added != null ? HoldersOf(worn) : null;
+        if (cover == null && holders == null)
             return null;
 
+        var key = new BodyRigMaskKey(cover, holders, added, place.Move, BodyRigAnchor.CleanTurn(place.Turn), place.Flip, place.Size, rest.Offset, rest.Scale, rest.Rotation, size);
         if (variant.Masks.TryGetValue(key, out var known))
             return known;
 
@@ -308,7 +329,9 @@ public sealed partial class BodyRigSystem
         {
             for (var x = 0; x < size.X; x++)
             {
-                var hidden = BodyRigFit.IsCovered(variant.Rig, cover, place, FromLayer(new Vector2i(x, y), size, rest));
+                var point = FromLayer(new Vector2i(x, y), size, rest);
+                var hidden = cover != null && BodyRigFit.IsCovered(variant.Rig, cover, place, point)
+                             || holders != null && added![y * size.X + x] && BodyRigFit.IsCovered(variant.Rig, holders, place, point);
                 image[x, y] = hidden ? new Rgba32(255, 255, 255, 0) : new Rgba32(255, 255, 255, 255);
             }
         }
@@ -323,32 +346,48 @@ public sealed partial class BodyRigSystem
             return null;
 
         var variant = worn.Variant;
+        var key = (worn.Facing, order, beside, worn.Posed, StepsOf(worn));
+        if (variant.Covers.TryGetValue(key, out var known))
+            return known;
+
+        MakeRoomForCover(variant);
+        return variant.Covers[key] = BodyRigFit.Cover(variant.Rig, BodyRigRules.Showing(variant.Rig, variant.Present),
+            worn.Facing, order, beside, worn.Posed?.Frame, worn.Posed?.Moves, LoopsOf(worn));
+    }
+
+    private static void MakeRoomForCover(BodyRigVariant variant)
+    {
+        if (variant.Covers.Count < MaxCovers)
+            return;
+
+        variant.Covers.Clear();
+        variant.Masks.Clear();
+    }
+
+    /// <summary>The steps the loops show, as one.</summary>
+    private static string StepsOf(Worn worn)
+    {
         var steps = new StringBuilder();
         foreach (var step in worn.Steps)
         {
             steps.Append(step).Append('.');
         }
 
-        var key = (worn.Facing, order, beside, worn.Posed, steps.ToString());
-        if (variant.Covers.TryGetValue(key, out var known))
-            return known;
+        return steps.ToString();
+    }
 
-        if (variant.Covers.Count >= MaxCovers)
-        {
-            variant.Covers.Clear();
-            variant.Masks.Clear();
-        }
-
+    /// <summary>The frames of the loops that show one, and how far they move each part.</summary>
+    private static List<(BodyRigFrame, Vector2i[][])> LoopsOf(Worn worn)
+    {
         var loops = new List<(BodyRigFrame, Vector2i[][])>();
-        var looped = variant.Baked.Looped;
+        var looped = worn.Variant.Baked.Looped;
         for (var i = 0; i < looped.Count; i++)
         {
             if (worn.Steps[i] > 0)
                 loops.Add((looped[i].Frames[worn.Steps[i] - 1], looped[i].Moves[worn.Steps[i] - 1]));
         }
 
-        return variant.Covers[key] = BodyRigFit.Cover(variant.Rig, BodyRigRules.Showing(variant.Rig, variant.Present),
-            worn.Facing, order, beside, worn.Posed?.Frame, worn.Posed?.Moves, loops);
+        return loops;
     }
 
     /// <summary>The side of an item's art seen in a facing.</summary>
@@ -383,7 +422,9 @@ public sealed partial class BodyRigSystem
 
 /// <summary>What a mask is made for: where the parts over an item are, and where and how one of its layers lies there.</summary>
 public readonly record struct BodyRigMaskKey(
-    bool[] Cover,
+    bool[]? Cover,
+    bool[]? Holders,
+    bool[]? Added,
     Vector2i Move,
     int Turn,
     bool Flip,

@@ -64,6 +64,52 @@ public sealed class BodyRigItemFitHeldTest : InteractionTest
         await Turned(turn, "Picked up, it is in one hand.");
     }
 
+    /// <summary>
+    /// A weapon whose art has a gap where a human's hand is shows whole on a custom body, but for where the body's own hand
+    /// is; in both hands and in one, and as drawn once the body is off. What isn't a weapon is as drawn.
+    /// </summary>
+    [Test]
+    [TestCase("WeaponRifleAk", true)]
+    [TestCase("ToolboxMechanicalFilled", false)]
+    public async Task WeaponsAreWhole(string prototype, bool whole)
+    {
+        await AddGravity();
+        await Wear();
+        await Server.WaitAssertion(() =>
+        {
+            _item = SEntMan.SpawnAttachedTo(prototype, SEntMan.GetComponent<TransformComponent>(SPlayer).Coordinates);
+            Assert.That(SEntMan.System<SharedHandsSystem>().TryPickupAnyHand(SPlayer, _item, checkActionBlocker: false, animate: false), Is.True, "It is held.");
+        });
+        await RunTicks(20);
+        await Shows(whole);
+        if (!whole)
+            return;
+
+        await Wield(true);
+        await Shows(true);
+        await Server.WaitPost(() => SEntMan.System<ServerBodyRigSystem>().TakeOff((SPlayer, SEntMan.GetComponent<HumanoidAppearanceComponent>(SPlayer))));
+        await RunTicks(20);
+        await Shows(false);
+    }
+
+    private async Task Shows(bool whole)
+    {
+        await Client.WaitAssertion(() =>
+        {
+            var sprites = CEntMan.System<SpriteSystem>();
+            var sprite = new Entity<SpriteComponent?>(CPlayer, CEntMan.GetComponent<SpriteComponent>(CPlayer));
+            var keys = CEntMan.GetComponent<HandsComponent>(CPlayer).RevealedLayers.Values.SelectMany(k => k).ToList();
+            Assert.That(keys, Is.Not.Empty, "It is drawn.");
+            foreach (var key in keys.Where(key => !key.EndsWith("-displacement")))
+            {
+                Assert.That(sprites.LayerMapTryGet(sprite, key, out var index, false), Is.True, $"There is no layer {key}.");
+                var layer = (SpriteComponent.Layer) sprite.Comp![index];
+                Assert.That(layer.ActualRsi!.Path.ToString().StartsWith("/WGBodyRig/whole"), Is.EqualTo(whole), $"It shows {layer.ActualRsi.Path}.");
+                Assert.That(keys.Contains($"{key}-displacement"), Is.EqualTo(whole), "Its mask is beside it, and goes with it.");
+            }
+        });
+    }
+
     private async Task Wield(bool wield)
     {
         await RunTicks(60);

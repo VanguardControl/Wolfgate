@@ -103,7 +103,8 @@ side of its art; and go in a box, by what shows of it, so that a small and a lar
 bags, tanks, long weapons, cloaks and scarves can each have a place of their own in their slot, and so can large weapons in a hand and weapons held in
 both. A part can wear the cloth of
 another side of a garment, turned by quarters, and another way in a pose. A frame can turn all that sits on a part. Cloaks can hang over the back and split around a tail, with the hem running up along the slit; what counts as a cloak is told
-from its art. What can be a weapon is never drawn smaller than it is, hidden from every side
+from its art. Guns and melee weapons held on a custom body are shown whole: the gaps a human's hands leave in their art are closed, but for
+where the body's own hand is. What can be a weapon is never drawn smaller than it is, hidden from every side
 or put under parts with less than a third of it showing.
 
 Accounts listed in `wg.body_rig.raised_accounts` may have more animation than others (`BodyRigCaps.Raised`): 16 frames
@@ -215,6 +216,7 @@ outfits on every body, and asserts that every garment comes out unchanged on the
 - [`Content.Shared/_WG/BodyRig/BodyRigFabric.cs`](../../../Content.Shared/_WG/BodyRig/BodyRigFabric.cs)
 - [`Content.Shared/_WG/BodyRig/BodyRigFire.cs`](../../../Content.Shared/_WG/BodyRig/BodyRigFire.cs)
 - [`Content.Shared/_WG/BodyRig/BodyRigFit.cs`](../../../Content.Shared/_WG/BodyRig/BodyRigFit.cs)
+- [`Content.Shared/_WG/BodyRig/BodyRigGrip.cs`](../../../Content.Shared/_WG/BodyRig/BodyRigGrip.cs)
 - [`Content.Shared/_WG/BodyRig/BodyRigHuman.cs`](../../../Content.Shared/_WG/BodyRig/BodyRigHuman.cs)
 - [`Content.Shared/_WG/BodyRig/BodyRigLoops.cs`](../../../Content.Shared/_WG/BodyRig/BodyRigLoops.cs)
 - [`Content.Shared/_WG/BodyRig/BodyRigMessages.cs`](../../../Content.Shared/_WG/BodyRig/BodyRigMessages.cs)
@@ -260,6 +262,7 @@ outfits on every body, and asserts that every garment comes out unchanged on the
 - [`Content.Client/_WG/BodyRig/BodyRigSystem.Errors.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSystem.Errors.cs)
 - [`Content.Client/_WG/BodyRig/BodyRigSystem.Fire.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSystem.Fire.cs)
 - [`Content.Client/_WG/BodyRig/BodyRigSystem.Fit.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSystem.Fit.cs)
+- [`Content.Client/_WG/BodyRig/BodyRigSystem.Grip.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSystem.Grip.cs)
 - [`Content.Client/_WG/BodyRig/BodyRigSystem.Library.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSystem.Library.cs)
 - [`Content.Client/_WG/BodyRig/BodyRigSystem.Loops.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSystem.Loops.cs)
 - [`Content.Client/_WG/BodyRig/BodyRigSystem.Motion.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSystem.Motion.cs)
@@ -307,6 +310,7 @@ outfits on every body, and asserts that every garment comes out unchanged on the
 - [`Content.Tests/_WG/BodyRig/BodyRigDrapeTest.cs`](../../../Content.Tests/_WG/BodyRig/BodyRigDrapeTest.cs)
 - [`Content.Tests/_WG/BodyRig/BodyRigEntryTest.cs`](../../../Content.Tests/_WG/BodyRig/BodyRigEntryTest.cs)
 - [`Content.Tests/_WG/BodyRig/BodyRigFabricTest.cs`](../../../Content.Tests/_WG/BodyRig/BodyRigFabricTest.cs)
+- [`Content.Tests/_WG/BodyRig/BodyRigGripTest.cs`](../../../Content.Tests/_WG/BodyRig/BodyRigGripTest.cs)
 - [`Content.Tests/_WG/BodyRig/BodyRigItemFitTest.cs`](../../../Content.Tests/_WG/BodyRig/BodyRigItemFitTest.cs)
 - [`Content.Tests/_WG/BodyRig/BodyRigLoopTest.cs`](../../../Content.Tests/_WG/BodyRig/BodyRigLoopTest.cs)
 - [`Content.Tests/_WG/BodyRig/BodyRigRulesTest.cs`](../../../Content.Tests/_WG/BodyRig/BodyRigRulesTest.cs)

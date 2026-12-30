@@ -299,6 +299,29 @@ public static class BodyRigFit
         return (min, max);
     }
 
+    /// <summary>The pixels of the canvas where a part shows that can hold things.</summary>
+    /// <inheritdoc cref="Cover"/>
+    public static bool[] Holders(
+        BodyRigData rig,
+        bool[] showing,
+        int facing,
+        BodyRigFrame? frame = null,
+        Vector2i[][]? moves = null,
+        IReadOnlyList<(BodyRigFrame Frame, Vector2i[][] Moves)>? loops = null)
+    {
+        var holders = new bool[rig.Canvas * rig.Canvas];
+        foreach (var depth in Enum.GetValues<BodyRigDepth>())
+        {
+            foreach (var part in BodyRigBaker.Ordered(rig, showing, facing, depth))
+            {
+                // What is over a hand isn't it any more.
+                Draw(rig, part, facing, frame, moves, loops, holders, BodyRigRules.Can(rig.Parts[part], BodyRigAbility.Holds));
+            }
+        }
+
+        return holders;
+    }
+
     /// <summary>The pixels of the canvas where the parts over an item hide it, for its order beside a part; null for none.</summary>
     /// <param name="showing">The parts that show.</param>
     /// <param name="moves">How far each part is from where it stands, by part and facing; null for a standing body.</param>
@@ -326,39 +349,48 @@ public static class BodyRigFit
             {
                 reached |= part == beside;
                 if (reached && showing[part] && (part != beside || order == BodyRigOrder.Under))
-                    Add(part);
+                    Draw(rig, part, facing, frame, moves, loops, cover, true);
             }
         }
 
         return cover;
+    }
 
-        void Add(int part)
+    /// <summary>Marks the pixels of the canvas that a part is drawn on in a frame and the steps of loops.</summary>
+    private static void Draw(
+        BodyRigData rig,
+        int part,
+        int facing,
+        BodyRigFrame? frame,
+        Vector2i[][]? moves,
+        IReadOnlyList<(BodyRigFrame Frame, Vector2i[][] Moves)>? loops,
+        bool[] canvas,
+        bool mark)
+    {
+        var pixels = rig.Parts[part].Pixels;
+        var by = moves?[part][facing] ?? Vector2i.Zero;
+        if (frame?.Get(part)?.Pixels is { } drawn)
         {
-            var pixels = rig.Parts[part].Pixels;
-            var by = moves?[part][facing] ?? Vector2i.Zero;
-            if (frame?.Get(part)?.Pixels is { } drawn)
+            // What a frame draws anew is where it is drawn.
+            (pixels, by) = (drawn, Vector2i.Zero);
+        }
+        else if (loops != null)
+        {
+            foreach (var (step, stepMoves) in loops)
             {
-                // What a frame draws anew is where it is drawn.
-                (pixels, by) = (drawn, Vector2i.Zero);
+                if (step.Get(part)?.Pixels is { } looped)
+                    pixels = looped;
+                else
+                    by += stepMoves[part][facing];
             }
-            else if (loops != null)
-            {
-                foreach (var (step, stepMoves) in loops)
-                {
-                    if (step.Get(part)?.Pixels is { } looped)
-                        pixels = looped;
-                    else
-                        by += stepMoves[part][facing];
-                }
-            }
+        }
 
-            for (var y = Math.Max(0, by.Y); y < rig.Canvas && y - by.Y < rig.Canvas; y++)
+        for (var y = Math.Max(0, by.Y); y < rig.Canvas && y - by.Y < rig.Canvas; y++)
+        {
+            for (var x = Math.Max(0, by.X); x < rig.Canvas && x - by.X < rig.Canvas; x++)
             {
-                for (var x = Math.Max(0, by.X); x < rig.Canvas && x - by.X < rig.Canvas; x++)
-                {
-                    if (pixels[BodyRigRules.PixelIndex(rig.Canvas, facing, x - by.X, y - by.Y) + 3] > 0)
-                        cover[y * rig.Canvas + x] = true;
-                }
+                if (pixels[BodyRigRules.PixelIndex(rig.Canvas, facing, x - by.X, y - by.Y) + 3] > 0)
+                    canvas[y * rig.Canvas + x] = mark;
             }
         }
     }

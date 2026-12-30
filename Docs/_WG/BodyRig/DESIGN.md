@@ -284,6 +284,13 @@ Where the code differs from the plan below, and why:
   less than 7 rows under the root is made up to a quarter longer. The picture is one sheet for each layer, facing and frame
   it is seen in, kept with the frame's other cloth; the slit stays put while a loop wags the tail. A cloak that is turned
   goes by its box as other items do. Nothing is split unless the body says so in that facing.
+- **Weapons are held whole** (`BodyRigGrip`, `BodyRigSystem.Grip.cs`). In-hand art is drawn around a human's hands, and most
+  weapons fall into pieces without them. On every custom body, a gap of up to 6 pixels of which half lies on a human's hand is
+  closed from the pixels at both of its ends, no thicker than the thinner one; what faces each other along the weapon's
+  length is filled between. No pixel of the art is changed. Only guns and melee weapons are done, as a bar across a folded cloak looks wrong, and no
+  layers that glow or have a shader. A picture is made of each state when it is first held, for all wearers. What was added
+  is left out by the item's mask where a part that holds things shows, so a paw in the right place is still around the handle.
+- **A side an item has no art for** is shown as the facing's own, for that item alone, all its layers taken together.
 - **A frame can say there is no box** (`BodyRigBox.NoBox`), as `BodyRigOrder.Top` undoes an order. It means nothing on a
   standing body, and isn't stored there.
 - **Cloth from another side.** A displacement map only moves pixels within one picture, and the pictures of a garment's sides

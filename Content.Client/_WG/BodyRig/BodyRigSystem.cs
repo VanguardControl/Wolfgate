@@ -107,6 +107,11 @@ public sealed partial class BodyRigSystem : EntitySystem
         {
             Forget(look.Art);
         }
+
+        foreach (var whole in _whole.Values)
+        {
+            Forget(whole?.Rsi);
+        }
     }
 
     /// <summary>Keeps a body made in the builder under a key only this client knows, for the preview doll to wear.</summary>
