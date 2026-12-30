@@ -501,7 +501,7 @@ public sealed class BodyRigItemFitTest
         var place = new BodyRigPlace { Turn = 90, Move = new Vector2i(2, -6) };
         var point = new Vector2(-0.5f, -0.5f);
         var there = (middle + place.Put(point) + (Vector2) place.Move).Floored();
-        Assert.That(BodyRigFit.IsCovered(rig, over, place, point), Is.EqualTo(over[there.Y * rig.Canvas + there.X] > 0), "Turned and moved.");
+        Assert.That(BodyRigFit.CoverAt(rig, over, place, point), Is.EqualTo(over[there.Y * rig.Canvas + there.X]), "Turned and moved.");
     }
 
     /// <summary>A glassy part lets what is under it show, more where there is less of it, and a weapon under it counts as seen.</summary>
@@ -526,6 +526,20 @@ public sealed class BodyRigItemFitTest
         Assert.That(BodyRigFit.MayGoUnder(rig, BodyRigAnchorSlot.Hand, Cover(), default, Item(17, 8, 6, 3)), Is.True, "It is seen through it.");
         Fade(Tail, 200);
         Assert.That(BodyRigFit.MayGoUnder(rig, BodyRigAnchorSlot.Hand, Cover(), default, Item(17, 8, 6, 3)), Is.False, "Through this it isn't.");
+
+        // One at alpha 127 over all of a weapon leaves half of it, and so a quarter of what a solid part hides half of.
+        var half = new byte[rig.Canvas * rig.Canvas];
+        Array.Fill(half, (byte) 127);
+        Assert.That(BodyRigFit.MayGoUnder(rig, BodyRigAnchorSlot.Hand, half, default, Item(0, 0, 8, 4)), Is.True, "Half of it is seen.");
+        for (var i = 0; i < half.Length; i++)
+        {
+            if (i % rig.Canvas % 2 == 0)
+                half[i] = byte.MaxValue;
+        }
+
+        Assert.That(BodyRigFit.MayGoUnder(rig, BodyRigAnchorSlot.Hand, half, default, Item(0, 0, 8, 4)), Is.False, "A quarter isn't enough.");
+        Array.Fill(half, (byte) 171);
+        Assert.That(BodyRigFit.MayGoUnder(rig, BodyRigAnchorSlot.Hand, half, default, Item(0, 0, 8, 4)), Is.False, "Nor is it all over, but faint.");
         rig.Parts[Tail].Abilities = BodyRigAbility.Holds;
         Fade(Tip, 255);
         var holders = BodyRigFit.Holders(rig, new[] { true, true, true }, 0);

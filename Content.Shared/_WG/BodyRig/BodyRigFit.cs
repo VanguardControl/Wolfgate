@@ -516,13 +516,10 @@ public static class BodyRigFit
         return at.X >= 0 && at.Y >= 0 && at.X < rig.Canvas && at.Y < rig.Canvas ? cover[at.Y * rig.Canvas + at.X] : (byte) 0;
     }
 
-    /// <summary>Whether parts hide a point of an item for good, and not as glass does.</summary>
-    public static bool IsCovered(BodyRigData rig, byte[] cover, BodyRigPlace place, Vector2 point)
-    {
-        return CoverAt(rig, cover, place, point) >= BodyRigRules.SolidAlpha;
-    }
-
-    /// <summary>Whether an item may go under those parts: one that can be a weapon has to show enough of itself.</summary>
+    /// <summary>
+    /// Whether an item may go under those parts: one that can be a weapon has to show enough of itself, and what shows through
+    /// a glassy part counts for as much as is seen of it.
+    /// </summary>
     public static bool MayGoUnder(BodyRigData rig, BodyRigAnchorSlot slot, byte[] cover, BodyRigPlace place, BodyRigItemArt? art)
     {
         if (!BodyRigRules.CanHoldWeapon(slot) && !BodyRigRules.IsPartAnchor(slot))
@@ -534,10 +531,9 @@ public static class BodyRigFit
         var seen = 0;
         foreach (var point in art.Points)
         {
-            if (!IsCovered(rig, cover, place, point))
-                seen++;
+            seen += byte.MaxValue - CoverAt(rig, cover, place, point);
         }
 
-        return seen >= art.Points.Count * MinSeen;
+        return seen >= art.Points.Count * byte.MaxValue * MinSeen;
     }
 }
