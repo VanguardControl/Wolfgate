@@ -50,9 +50,9 @@ For example, AI can name a window "Cargo Orders" or an item "steel pipe". A pers
 - Short working messages, like "Not enough power"
 - Admin and debug text
 
-When you're writing a description, AI can help you brainstorm or catch typos, but the sentences should be yours. Players can smell a chatbot through a hardsuit.
+AI can draft any of these for you to rewrite. What goes in the game is your rewrite, and swapping a few words doesn't count. Players can smell a chatbot through a hardsuit.
 
-Stuck on one? Put in an obvious placeholder and list it in the PR, so someone can write it before the merge.
+Not written yet? Put in an obvious placeholder or a draft marked as one, and list it in the PR, so a person writes or rewrites it before the merge.
 
 ## PR descriptions, commits and docs
 
