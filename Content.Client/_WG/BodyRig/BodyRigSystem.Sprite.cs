@@ -1046,7 +1046,9 @@ public sealed partial class BodyRigSystem
                 continue;
 
             var (drawn, move) = DrawnIn(worn, part);
-            var art = WoundArt(variant, drawn, part, type);
+            // On a part drawn anew they are hidden until they are made for that, a few at a time.
+            var ready = drawn == null || variant.FrameWounds.ContainsKey((drawn, part, type)) || MayMake(sprite.Owner);
+            var art = ready ? WoundArt(variant, drawn, part, type) : null;
             if (art != null && layer.ActualRsi != art)
                 _sprite.LayerSetRsi(sprite, index, art, BodyRigVariant.WoundState(part, type));
 

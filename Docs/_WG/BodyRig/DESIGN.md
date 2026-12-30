@@ -331,7 +331,7 @@ Where the code differs from the plan below, and why:
   logged once for it (`BodyRigSystem.Make.cs`), kept as nothing to show, and thrown at nobody: not at the game states that
   dress it, nor at the loop that shows the others.
 - **Wounds stay on their part.** They are cut to what shows of a part, so where a frame or a loop's step draws the part anew
-  they are cut again to that (`BodyRigBaker.Owners`), the first time a hurt part is seen in it. Without a place on it they
+  they are cut again to that (`BodyRigBaker.Owners`), the first time a hurt part is seen in it, a few each time the screen is drawn. Without a place on it they
   don't show. Burns are the same layers; dressings and rot aren't drawn on custom bodies, and blood stains are a shader over the
   whole sprite.
 - **A frame can say there is no box** (`BodyRigBox.NoBox`), as `BodyRigOrder.Top` undoes an order. It means nothing on a

@@ -621,6 +621,40 @@ public sealed class BodyRigLoopsTest : InteractionTest
         Follow(tail, await Wounds(_tail, 1), wag.Get(_tail)!.Pixels!, 0, -9);
     }
 
+    /// <summary>Of the wounds on parts that a frame draws anew, a few are made each time the screen is drawn, until all are there.</summary>
+    [Test]
+    public async Task WoundsAreMadeAFewAtATime()
+    {
+        var anew = new BodyRigFrame();
+        for (var part = 0; part < _rig.Parts.Count; part++)
+        {
+            anew.Ensure(part).Pixels = BodyRigPose.Shift(_rig.Parts[part].Pixels, _rig.Canvas, Enumerable.Repeat(new Vector2i(1, 0), BodyRigRules.Facings).ToArray());
+        }
+
+        await Wear(Array.Empty<string>(), new BodyRigAnimation { Trigger = BodyRigTrigger.Pose, Name = "Anew", Play = BodyRigPlay.Hold, Frames = { anew } });
+        await Server.WaitPost(() =>
+        {
+            var wounds = SEntMan.EnsureComponent<BodyRigWoundsComponent>(SPlayer);
+            wounds.Tiers = Enumerable.Repeat(3, _rig.Parts.Count * 2).Select(tier => (byte) tier).ToList();
+            SEntMan.Dirty(SPlayer, wounds);
+            SEntMan.GetComponent<BodyRigLimbsComponent>(SPlayer).NextWoundUpdate = TimeSpan.MaxValue;
+        });
+        await RunTicks(5);
+        Assert.That(_bodies.TryGetWorn(CPlayer, out var variant), Is.True, "It is drawn.");
+        await Client.WaitPost(() => _bodies.ShowFrames(CPlayer, BodyRigTrigger.Pose, 0));
+        var most = 0;
+        for (var i = 0; i < 40; i++)
+        {
+            var before = variant!.FrameWounds.Count;
+            await RunTicks(1);
+            most = Math.Max(most, variant.FrameWounds.Count - before);
+        }
+
+        Assert.That(variant!.FrameWounds, Has.Count.EqualTo(variant.WoundParts.Count * 2), "All are there.");
+        Assert.That(most, Is.InRange(1, 5), "A few at a time.");
+        await Client.WaitAssertion(() => Assert.That(Layer($"wg-body-rig-wound-{_torso}-0").Visible, Is.True, "They show."));
+    }
+
     /// <summary>Brute wounds are drawn in the wearer's blood, which the server sends with them; burns keep their own colours.</summary>
     [Test]
     public async Task WoundsAreTheColourOfTheBlood()
