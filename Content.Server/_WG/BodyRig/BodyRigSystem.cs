@@ -198,7 +198,7 @@ public sealed partial class BodyRigSystem : EntitySystem
 
         string? hash = null;
         byte[]? data = null;
-        var raised = false;
+        var unshare = false;
         if (msg.Body is { } packed)
         {
             var limits = LimitsOf(session) with { Loose = msg.Part };
@@ -221,7 +221,7 @@ public sealed partial class BodyRigSystem : EntitySystem
                 return BodyRigSaveResult.Fail("wg-body-rig-error-mount");
 
             (hash, data) = (prepared.Hash, prepared.Data);
-            raised = BodyRigCaps.Ordinary.IsExceededBy(body);
+            unshare = BodyRigCaps.Ordinary.IsExceededBy(body) || prepared.Size > MostSharedBytes;
         }
 
         var name = BodyRigRules.CleanName(msg.Name);
@@ -233,7 +233,7 @@ public sealed partial class BodyRigSystem : EntitySystem
         {
             result = await _db.SaveBodyRigAsync(session.UserId, msg.Id, name, hash, data,
                 _cfg.GetCVar(msg.Part ? BodyRigCVars.PartLimit : BodyRigCVars.LibraryLimit),
-                _cfg.GetCVar(BodyRigCVars.DailyLimit), msg.Slot, msg.Part, WornBodies(), raised);
+                _cfg.GetCVar(BodyRigCVars.DailyLimit), msg.Slot, msg.Part, WornBodies(), unshare);
         }
         catch (Exception e)
         {
@@ -309,7 +309,7 @@ public sealed partial class BodyRigSystem : EntitySystem
                 }
             }
 
-            var (hash, error) = await _db.SetBodyRigPublishedAsync(session.UserId, msg.Id, msg.Published, looked);
+            var (hash, error) = await _db.SetBodyRigPublishedAsync(session.UserId, msg.Id, msg.Published, looked, MostSharedBytes);
             if (hash != null)
             {
                 _adminLog.Add(LogType.Identity, LogImpact.Low,

@@ -194,7 +194,7 @@ public abstract partial class ServerDbBase
                         && !ctx.Profile.Any(p => p.BodyRig == b.Hash));
     }
 
-    public async Task<(string? Hash, string? Error)> SetBodyRigPublishedAsync(Guid userId, int id, bool published, string? expected = null, CancellationToken cancel = default)
+    public async Task<(string? Hash, string? Error)> SetBodyRigPublishedAsync(Guid userId, int id, bool published, string? expected = null, int mostBytes = int.MaxValue, CancellationToken cancel = default)
     {
         await using var db = await GetDb(cancel);
 
@@ -211,6 +211,9 @@ public abstract partial class ServerDbBase
         if (published && entry.Body.Unlisted)
             return (null, "wg-body-rig-error-unlisted");
 
+        if (published && entry.Body.Data.Length > mostBytes)
+            return (null, "wg-body-rig-error-share-size");
+
         if (published && await db.DbContext.WolfgateBodyRigSharingBan.AnyAsync(b => b.PlayerUserId == userId, cancel))
             return (null, "wg-body-rig-error-banned");
 
@@ -218,7 +221,7 @@ public abstract partial class ServerDbBase
         var hash = entry.BodyHash;
         DateTime? now = published ? DateTime.UtcNow : null;
         var changed = await db.DbContext.WolfgateBodyRigEntry
-            .Where(e => e.Id == id && e.PlayerUserId == userId && (!published || e.BodyHash == hash))
+            .Where(e => e.Id == id && e.PlayerUserId == userId && (!published || e.BodyHash == hash && e.Body.Data.Length <= mostBytes))
             .ExecuteUpdateAsync(setters => setters.SetProperty(e => e.PublishedAt, now), cancel);
         return changed > 0 ? (hash, null) : (null, "wg-body-rig-error-missing");
     }

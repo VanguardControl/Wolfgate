@@ -48,7 +48,7 @@ public partial interface IServerDbManager
     /// of why it isn't shared.
     /// </summary>
     /// <param name="expected">The body it was checked with, if any: nothing changes when the entry has another by now.</param>
-    Task<(string? Hash, string? Error)> SetBodyRigPublishedAsync(Guid userId, int id, bool published, string? expected = null, CancellationToken cancel = default);
+    Task<(string? Hash, string? Error)> SetBodyRigPublishedAsync(Guid userId, int id, bool published, string? expected = null, int mostBytes = int.MaxValue, CancellationToken cancel = default);
 
     /// <summary>What players share, newest first: bodies or parts whose name or author has a text in it.</summary>
     Task<List<BodyRigShared>> GetSharedBodyRigsAsync(bool part, string search, int skip, int take, CancellationToken cancel = default);
@@ -132,10 +132,10 @@ public sealed partial class ServerDbManager
         return RunDbCommand(() => _db.DeleteBodyRigAsync(userId, id, cancel));
     }
 
-    public Task<(string? Hash, string? Error)> SetBodyRigPublishedAsync(Guid userId, int id, bool published, string? expected = null, CancellationToken cancel = default)
+    public Task<(string? Hash, string? Error)> SetBodyRigPublishedAsync(Guid userId, int id, bool published, string? expected = null, int mostBytes = int.MaxValue, CancellationToken cancel = default)
     {
         DbWriteOpsMetric.Inc();
-        return RunDbCommand(() => _db.SetBodyRigPublishedAsync(userId, id, published, expected, cancel));
+        return RunDbCommand(() => _db.SetBodyRigPublishedAsync(userId, id, published, expected, mostBytes, cancel));
     }
 
     public Task<List<BodyRigShared>> GetSharedBodyRigsAsync(bool part, string search, int skip, int take, CancellationToken cancel = default)

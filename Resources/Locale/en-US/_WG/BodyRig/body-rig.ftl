@@ -153,6 +153,7 @@ wg-body-rig-error-blocked = An admin blocked this body.
 wg-body-rig-error-daily = You cannot save more new bodies or parts today. Try again tomorrow, or replace a saved item.
 wg-body-rig-error-unlisted = An admin removed this item from the shared library. You cannot share it.
 wg-body-rig-error-share-raised = This item has more animation than other players can use. You cannot share it.
+wg-body-rig-error-share-size = This item is larger than other players can save. You cannot share it.
 wg-body-rig-raised-not-worn = Your custom body has more animation than your account can use, so your character has its species' body. The custom body is still in your library.
 wg-body-rig-error-banned = An admin does not let you share bodies and parts.
 wg-body-rig-error-disabled = Custom bodies are off on this server.

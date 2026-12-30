@@ -78,7 +78,9 @@ public sealed class BodyRigRaceTest
         Assert.That(meanwhile.Sql, Is.Null, "Something came between.");
         Assert.That(shared.Error, Is.EqualTo("wg-body-rig-error-missing"), "It isn't the body that was looked at.");
         Assert.That((await Entry()).PublishedAt, Is.Null, "It isn't shared.");
-        Assert.That((await db.SetBodyRigPublishedAsync(user, made.Id, true, Second)).Hash, Is.EqualTo(Second), "This one is.");
+        Assert.That((await db.SetBodyRigPublishedAsync(user, made.Id, true, Second, Data.Length - 1)).Error, Is.EqualTo("wg-body-rig-error-share-size"), "It is too large.");
+        Assert.That((await Entry()).PublishedAt, Is.Null, "It isn't shared then.");
+        Assert.That((await db.SetBodyRigPublishedAsync(user, made.Id, true, Second, Data.Length)).Hash, Is.EqualTo(Second), "This one is.");
         Assert.That((await Entry()).PublishedAt, Is.Not.Null, "It is shared.");
         Assert.That((await db.SetBodyRigPublishedAsync(user, made.Id, false)).Hash, Is.EqualTo(Second), "It is taken back.");
         Assert.That((await Entry()).PublishedAt, Is.Null, "It is shared no more.");

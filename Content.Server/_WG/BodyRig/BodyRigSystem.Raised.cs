@@ -50,6 +50,9 @@ public sealed partial class BodyRigSystem
         return (IsRaised(session) ? Math.Max(setting, BodyRigCaps.RaisedKib) : setting) * 1024;
     }
 
+    /// <summary>The most bytes of a body that is shared: what any account may save. A lower setting doesn't reach what was saved before it.</summary>
+    private int MostSharedBytes => Math.Max(_cfg.GetCVar(BodyRigCVars.MaxSizeKib), BodyRigCaps.OrdinaryKib) * 1024;
+
     /// <summary>
     /// Whether a stored body or part moves more than those of ordinary accounts may; null when it couldn't be read. How large one is
     /// was checked when it was saved, and a lower setting takes none off that was.

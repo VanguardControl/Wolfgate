@@ -114,7 +114,8 @@ Accounts listed in `wg.body_rig.raised_accounts` may have more animation than ot
 an animation, 12 loops, 192 frames of walks, talk and poses, 96 of loops, 512 redrawn parts, 192 loop sheets and
 4096 KiB. All else is as for everybody. The list has user ids or names with commas between them; ids are safer, and only
 players signed in to their account count. It isn't sent to clients: each is only told its own limits, and the server looks
-again at every save. Anybody can see such a body, but it can't be shared, and only a listed account's characters wear it.
+again at every save. Anybody can see such a body, but it can't be shared, and only a listed account's characters wear it. One that is only larger
+can't be shared either; its size isn't looked at again as it is worn.
 Off the list, an account keeps its saved bodies, and its characters spawn with their species' body until it is back.
 
 A library also holds parts (`wg.body_rig.part_limit`): a limb with all that hangs from it, to add to bodies. They are
