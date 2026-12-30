@@ -1424,12 +1424,32 @@ public sealed class OceanTest
                 Assert.That(em.GetComponent<Robust.Shared.Physics.Components.PhysicsComponent>(hull.Owner).BodyType,
                     Is.EqualTo(Robust.Shared.Physics.BodyType.Static));
                 Assert.That(server.System<Content.Server._CE.ZLevels.Core.CEZLevelsSystem>().WgIsFlyableGrid(hull.Owner), Is.False);
+
+                // A wreck comes back up only once every sealed room is dry and the water over it is clear.
+                Advance(16);
+                Assert.That(Xform(hull.Owner).MapUid, Is.EqualTo(below), "A breached hull stays down.");
                 em.SpawnAttachedTo("WallReinforced", OnDeck(0, 2));
-                Advance(1);
+                Advance(16);
+                Assert.That(Xform(hull.Owner).MapUid, Is.EqualTo(below), "A sealed room still full of water keeps it down.");
+                foreach (var (at, _) in deck)
+                {
+                    foreach (var anchored in maps.GetAnchoredEntities(ground, grid, origin + at).ToList())
+                        em.DeleteEntity(anchored);
+                }
+
+                var swimmer = em.SpawnAttachedTo("MobHuman", maps.GridTileToLocal(ground, grid, origin + cabin));
                 Assert.That(flood.Pump(hull.Owner, cabin, 10000)?.Volume.Float(), Is.Positive);
                 Advance(16);
                 Assert.That(flood.Pump(hull.Owner, cabin, 10000), Is.Null);
-                Assert.That(Xform(hull.Owner).MapUid, Is.EqualTo(below));
+                Assert.That(Xform(hull.Owner).MapUid, Is.EqualTo(below), "A swimmer overhead keeps it down.");
+                em.DeleteEntity(swimmer);
+                Advance(16);
+                Assert.That(Xform(hull.Owner).MapUid, Is.EqualTo(ground), "The sealed, dry hull did not come back up.");
+                Assert.That(Xform(rider).MapUid, Is.EqualTo(ground));
+                Assert.That(em.HasComponent<Content.Server._NF.Shuttles.Components.ForceAnchorComponent>(hull.Owner), Is.False);
+                Assert.That(em.GetComponent<Robust.Shared.Physics.Components.PhysicsComponent>(hull.Owner).BodyType,
+                    Is.EqualTo(Robust.Shared.Physics.BodyType.Dynamic));
+                Assert.That(server.System<Content.Server._CE.ZLevels.Core.CEZLevelsSystem>().WgIsFlyableGrid(hull.Owner), Is.True);
 
                 // A separate, pre-anchored base activates from map initialization without a ship landing.
                 var station = maps.CreateGridEntity(Xform(below).MapID);
