@@ -279,10 +279,15 @@ public sealed class WGAiStationTest
             entMan.EnsureComponent<CompanyComponent>(station).CompanyName = "TSF";
         });
 
-        await pair.RunTicksSync(pair.SecondsToTicks(2f));
+        // The station is marked before the AI comes aboard, so it doesn't count as mapped there.
+        for (var tick = 0; tick < pair.SecondsToTicks(10f) && !entMan.HasComponent<WGAiStationLockComponent>(station); tick++)
+        {
+            await pair.RunTicksSync(1);
+        }
 
         await server.WaitAssertion(() =>
         {
+            Assert.That(entMan.HasComponent<WGAiStationLockComponent>(station), Is.True, "The station was never marked.");
             Assert.That(players, Has.None.Matches<ICommonSession>(player => admins.IsAdmin(player)), "A test player is an admin.");
 
             var blocker = entMan.System<ActionBlockerSystem>();
@@ -357,11 +362,15 @@ public sealed class WGAiStationTest
             Assert.That(interaction.InteractUsing(shell, applicator, smes, At(3.5f)), Is.True, "The repair didn't start.");
         });
 
-        await pair.RunSeconds(5);
+        float Left() => entMan.GetComponent<DamageableComponent>(smes).TotalDamage.Float();
+        for (var tick = 0; tick < pair.SecondsToTicks(10f) && Left() > 0f; tick++)
+        {
+            await pair.RunTicksSync(1);
+        }
 
         await server.WaitAssertion(() =>
         {
-            Assert.That(entMan.GetComponent<DamageableComponent>(smes).TotalDamage.Float(), Is.Zero, "The SMES wasn't mended.");
+            Assert.That(Left(), Is.Zero, "The SMES was never mended.");
             entMan.GetComponent<AiRemoteControllerComponent>(shell).AiHolder = null;
             server.PlayerMan.SetAttachedEntity(players[0], null);
             server.CfgMan.SetCVar(CCVars.ConsoleLoginLocal, CCVars.ConsoleLoginLocal.DefaultValue);
