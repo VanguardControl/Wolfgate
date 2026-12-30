@@ -288,5 +288,6 @@ icons. Only the sprites were ported; the rest key code is Wolfgate's.
   - the kit comes from the admin's saved layout, or WGAdminObserverGear
   - a manifested observer says, whispers and emotes as the living do
   - the staff marker's sigil is drawn as a status icon
+- [`Resources/Prototypes/Guidebook/references.yml`](../../../Resources/Prototypes/Guidebook/references.yml): the admins' page on the observer
 
 <!-- WOLFGATE-GENERATED END -->
