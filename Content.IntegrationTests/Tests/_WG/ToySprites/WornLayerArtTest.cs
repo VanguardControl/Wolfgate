@@ -36,11 +36,12 @@ public sealed class WornLayerArtTest
                     || !proto.TryComp<ClothingComponent>(out var clothing, factory))
                     continue;
 
+                var visuals = clothing.ClothingVisuals;
                 foreach (var slot in slots)
                 {
                     // Only the slots the item fits: inherited visuals for another slot are never drawn.
                     if ((clothing.Slots & slot.SlotFlags) == 0
-                        || !clothing.ClothingVisuals.TryGetValue(slot.Name, out var layers))
+                        || !visuals.TryGetValue(slot.Name, out var layers))
                         continue;
 
                     foreach (var layer in layers)
