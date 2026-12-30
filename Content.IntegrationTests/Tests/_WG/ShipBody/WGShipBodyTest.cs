@@ -797,15 +797,35 @@ public sealed class WGShipBodyTest
         var scene = await Build(pair);
 
         EntityUid person = default;
+        NetEntity netAi = default, netPerson = default;
         await server.WaitPost(() =>
         {
             server.PlayerMan.SetAttachedEntity(scene.Player, null);
             server.PlayerMan.SetAttachedEntity(pair.Player!, scene.Ai);
             person = entMan.SpawnAttachedTo("MobHuman", scene.At(2.5f));
+            netAi = entMan.GetNetEntity(scene.Ai);
+            netPerson = entMan.GetNetEntity(person);
         });
-        await pair.RunTicksSync(30);
         await client.WaitPost(() => client.ResolveDependency<IStateManager>().RequestStateChange<GameplayState>());
-        await pair.RunTicksSync(10);
+
+        const int mostTicks = 300;
+        string? missing = null;
+        for (var tick = 0; tick < mostTicks; tick++)
+        {
+            await pair.RunTicksSync(1);
+            await client.WaitPost(() =>
+            {
+                missing = !client.EntMan.TryGetEntity(netAi, out var ai) ? "the client never got the AI"
+                    : !client.EntMan.TryGetEntity(netPerson, out _) ? "the client never got the person"
+                    : client.ResolveDependency<Robust.Client.Player.IPlayerManager>().LocalEntity != ai ? "the local player was never attached to the AI"
+                    : client.ResolveDependency<IStateManager>().CurrentState is not GameplayState ? "the client never reached GameplayState"
+                    : null;
+            });
+            if (missing == null)
+                break;
+        }
+
+        Assert.That(missing, Is.Null, $"After {mostTicks} ticks, {missing}.");
 
         await client.WaitAssertion(() =>
         {
