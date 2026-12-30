@@ -164,7 +164,7 @@ public static class BodyRigDrape
         var middle = box.Left + (box.Width - 1) / 2.0;
         var from = (first + last) / 2.0;
         int low = canvas, high = -1;
-        for (var y = box.Top; y < box.Top + height && y < canvas; y++)
+        for (var y = Math.Max(box.Top, 0); y < box.Top + height && y < canvas; y++)
         {
             var row = BodyRigBaker.Spread(y, box.Top, box.Top + height - 1, art.Top, art.Bottom);
             var a = middle + (art.First[row] - from) * width / widest;

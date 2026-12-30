@@ -80,6 +80,32 @@ public sealed class BodyRigDrapeTest
         Assert.That(BodyRigDrape.Root(rig, new[] { true, true, true }, 0), Is.Null, "Nor has one that isn't seen.");
     }
 
+    /// <summary>A box moved off the canvas shows the part of the cloak that is still on it, and none puts anything in the way of that.</summary>
+    [Test]
+    public void BoxesCanBeOffTheCanvas()
+    {
+        var rig = Tailed();
+        var whole = Lay(rig, Box with { Top = 0 });
+        var cut = Lay(rig, Box with { Top = -3 });
+        Assert.That(At(whole, 31, 0) / Size, Is.EqualTo(4), "At the edge its first row is the cloak's.");
+        Assert.That(At(cut, 31, 0) / Size, Is.EqualTo(7), "Over it, the first rows are lost.");
+
+        foreach (var stretch in new[] { BodyRigStretch.Drape, BodyRigStretch.Split })
+        {
+            foreach (var at in new[] { -200, -24, -1, 0, 1, 40, 63, 64, 200 })
+            {
+                foreach (var other in new[] { -90, -3, 0, 50, 90 })
+                {
+                    foreach (var root in new[] { -1, 0, 63 })
+                    {
+                        var box = Box with { Left = other, Top = at, Stretch = stretch, RootX = root, RootY = root };
+                        Assert.That(() => Lay(rig, box, new BodyRigPlace { Move = new Vector2i(other, at) }), Throws.Nothing, $"{box}");
+                    }
+                }
+            }
+        }
+    }
+
     [Test]
     public void SplitsAtTheTail()
     {

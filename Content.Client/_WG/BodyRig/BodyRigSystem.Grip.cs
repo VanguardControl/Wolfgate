@@ -42,7 +42,18 @@ public sealed partial class BodyRigSystem
         if (_whole.TryGetValue((rsi, id), out var known))
             return known;
 
-        return _whole[(rsi, id)] = CloseGaps(rsi, id);
+        Whole? whole = null;
+        try
+        {
+            whole = CloseGaps(rsi, id);
+        }
+        catch (Exception e)
+        {
+            // It has nothing to do with whose hands it is in.
+            Log.Error($"Closing the gaps of {id} of {rsi.Path} threw: {e}");
+        }
+
+        return _whole[(rsi, id)] = whole;
     }
 
     private Whole? CloseGaps(RSI rsi, RSI.StateId id)

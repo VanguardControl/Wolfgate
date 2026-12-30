@@ -71,7 +71,6 @@ public sealed partial class BodyRigSystem : EntitySystem
     private readonly Dictionary<(string Key, ulong Present, ulong Tint), BodyRigVariant> _variants = new();
     private int _localCount;
     private int _variantCount;
-    private int _woundCount;
     private long _useClock;
 
     /// <summary>Raised when a body's data arrives, by hash.</summary>
@@ -444,36 +443,10 @@ public sealed partial class BodyRigSystem : EntitySystem
     /// <param name="drawn">The frame that draws the part anew, or null for the art it stands in.</param>
     private RSI? WoundArt(BodyRigVariant variant, BodyRigFrame? drawn, int part, int type)
     {
-        var wounds = drawn == null ? variant.Wounds : variant.FrameWounds;
-        if (wounds.TryGetValue((drawn, part, type), out var known))
-            return known;
-
-        if (GetWoundTextures()[type] is not { } texture)
-            return wounds[(drawn, part, type)] = null;
-
-        if (variant.FrameWounds.Count >= MaxFrameWounds)
-        {
-            CountCloth(variant, null, -variant.FrameWounds.Count * (long) BodyRigRules.SheetBytes(variant.Canvas));
-            DropFrameWounds(variant);
-        }
-
-        var state = BodyRigVariant.WoundState(part, type);
-        var name = $"{variant.Name}-{state}{(drawn == null ? "" : $"-{++_woundCount}")}";
-        _resources.Store(name, variant.Canvas, new List<(string, byte[])> { (state, Wound(variant, drawn, part, texture)) }, true);
-        if (drawn != null)
-            CountCloth(variant, null, BodyRigRules.SheetBytes(variant.Canvas));
-
-        return wounds[(drawn, part, type)] = LoadRsi(name, $"The wounds of custom body {variant.Key}");
-    }
-
-    private void DropFrameWounds(BodyRigVariant variant)
-    {
-        foreach (var wound in variant.FrameWounds.Values)
-        {
-            Forget(wound);
-        }
-
-        variant.FrameWounds.Clear();
+        return Make(drawn == null ? variant.Wounds : variant.FrameWounds, (drawn, part, type), drawn == null ? int.MaxValue : MaxFrameWounds, variant, null, "wound",
+            () => GetWoundTextures()[type] is { } texture
+                ? new Drawing(BodyRigVariant.WoundState(part, type), new List<byte[]> { Wound(variant, drawn, part, texture) }, new float[1])
+                : null);
     }
 
     /// <summary>Which part shows at each pixel of a sheet, plus one, as the body stands or in a frame.</summary>
@@ -736,11 +709,8 @@ public sealed partial class BodyRigSystem : EntitySystem
         Forget(variant.Maps);
         DropCloth(variant.Cloth);
         DropOrgans(variant);
-        DropFrameWounds(variant);
-        foreach (var wound in variant.Wounds.Values)
-        {
-            Forget(wound);
-        }
+        Drop(variant.FrameWounds);
+        Drop(variant.Wounds);
 
         foreach (var posed in variant.Poses)
         {
@@ -812,10 +782,10 @@ public sealed class BodyRigVariant
     public readonly Dictionary<BodyRigFrame, byte[]> FrameOwners = new();
 
     /// <summary>The art of the wounds that were shown, by part and type; null where it couldn't be made.</summary>
-    public readonly Dictionary<(BodyRigFrame? Drawn, int Part, int Type), RSI?> Wounds = new();
+    public readonly Dictionary<(BodyRigFrame? Drawn, int Part, int Type), (RSI? Art, long Bytes)> Wounds = new();
 
     /// <summary>The same in the frames that draw the part anew.</summary>
-    public readonly Dictionary<(BodyRigFrame? Drawn, int Part, int Type), RSI?> FrameWounds = new();
+    public readonly Dictionary<(BodyRigFrame? Drawn, int Part, int Type), (RSI? Art, long Bytes)> FrameWounds = new();
 
     /// <summary>The anatomy drawn out for it.</summary>
     public readonly Dictionary<BodyRigOrganKey, RSI?> Organs = new();

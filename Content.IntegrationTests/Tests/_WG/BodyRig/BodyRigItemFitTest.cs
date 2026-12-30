@@ -73,6 +73,58 @@ public sealed class BodyRigItemFitTest
         await client.WaitPost(() => Assert.That(bodies.IsWorn(_doll), Is.True, "The doll wears the body."));
     }
 
+    /// <summary>
+    /// A body that can't be drawn is logged, and throws in nobody's face: neither where it is put on, nor as it turns, nor
+    /// so that others stand still.
+    /// </summary>
+    [Test]
+    public async Task BrokenBodiesStopNobody()
+    {
+        var client = _pair.Client;
+        var bodies = client.System<ClientBodyRigSystem>();
+        await Dress("ClothingBackpack", "back", rig => rig.Anchors.Add(new BodyRigAnchor { Slot = BodyRigAnchorSlot.Back, X = new[] { 0, 0, 3, 0 } }));
+        var failure = _pair.ClientLogHandler.FailureLevel;
+        _pair.ClientLogHandler.FailureLevel = null;
+        EntityUid other = default;
+        string key = null!;
+        try
+        {
+            await client.WaitPost(() =>
+            {
+                Assert.That(bodies.TryGetWorn(_doll, out var broken), Is.True, "It is drawn.");
+                broken!.Rig.Anchors[0].X = Array.Empty<int>();
+                var lobby = client.ResolveDependency<IUserInterfaceManager>().GetUIController<LobbyUIController>();
+                other = lobby.LoadProfileEntity(HumanoidCharacterProfile.DefaultWithSpecies("Human"), null, false);
+                var rig = bodies.Template("Human", Sex.Male)!.Clone();
+                var frame = new BodyRigFrame();
+                frame.Ensure(rig.Parts.FindIndex(p => p.Kind == BodyRigKind.Head)).Y[0] = 1;
+                rig.Animations.Add(new BodyRigAnimation { Trigger = BodyRigTrigger.Pose, Name = "Nod", Frames = { frame } });
+                Assert.That(BodyRigRules.Validate(rig, BodyRigRules.Limits.Default), Is.Null, "It is a good body.");
+                key = bodies.RegisterLocal(rig);
+                var humanoid = client.EntMan.GetComponent<HumanoidAppearanceComponent>(other);
+                (humanoid.BodyRig, humanoid.BodyRigPresent) = (key, ulong.MaxValue);
+                bodies.Refresh(other);
+                bodies.ShowFrames(other, BodyRigTrigger.Pose, 0);
+                bodies.SetFacing(_doll, Direction.South);
+            });
+            await _pair.RunTicksSync(10);
+            await client.WaitAssertion(() =>
+            {
+                Assert.That(bodies.PoseOf(other), Is.Not.Null, "The other one still moves.");
+                Assert.That(() => bodies.Refresh(_doll), Throws.Nothing, "It is put on again.");
+            });
+        }
+        finally
+        {
+            _pair.ClientLogHandler.FailureLevel = failure;
+            await client.WaitPost(() =>
+            {
+                client.EntMan.DeleteEntity(other);
+                bodies.ForgetLocal(key);
+            });
+        }
+    }
+
     private SpriteComponent.Layer Layer(string key)
     {
         var sprite = new Entity<SpriteComponent?>(_doll, _pair.Client.EntMan.GetComponent<SpriteComponent>(_doll));

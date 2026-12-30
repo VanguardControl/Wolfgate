@@ -319,6 +319,9 @@ Where the code differs from the plan below, and why:
   belt and large ones on the back. Without a place of their own they go where all in the slot does.
 - **A side an item has no art for** is shown as the facing's own, for that item alone, all its layers taken together. The
   anchor's flip was for the other side, so it is left out too.
+- **What can't be drawn stops there.** Bodies are made by players, so what goes wrong as one is put on, placed or drawn out is
+  logged once for it (`BodyRigSystem.Make.cs`), kept as nothing to show, and thrown at nobody: not at the game states that
+  dress it, nor at the loop that shows the others.
 - **Wounds stay on their part.** They are cut to what shows of a part, so where a frame or a loop's step draws the part anew
   they are cut again to that (`BodyRigBaker.Owners`), the first time a hurt part is seen in it. Without a place on it they
   don't show. Burns are the same layers; dressings and rot aren't drawn on custom bodies, and blood stains are a shader over the

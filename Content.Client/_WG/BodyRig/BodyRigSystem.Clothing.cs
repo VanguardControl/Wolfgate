@@ -86,6 +86,18 @@ public sealed partial class BodyRigSystem
             || !_inventory.TryGetSlotEntity(ev.Equipee, ev.Slot, out var item))
             return;
 
+        try
+        {
+            FitWorn(ev, worn, spriteComp, item.Value);
+        }
+        catch (Exception e)
+        {
+            Fail(worn.Variant.Key, $"Fitting the {ev.Slot}", e);
+        }
+    }
+
+    private void FitWorn(EquipmentVisualsUpdatedEvent ev, Worn worn, SpriteComponent spriteComp, EntityUid item)
+    {
         var sprite = new Entity<SpriteComponent?>(ev.Equipee, spriteComp);
         var rig = worn.Variant.Rig;
         if (worn.Bookmarks.TryGetValue(ev.Slot, out var part))
@@ -94,7 +106,7 @@ public sealed partial class BodyRigSystem
             return;
         }
 
-        var visualSlot = _neckSuit.GetVisualSlot(item.Value, ev.Slot);
+        var visualSlot = _neckSuit.GetVisualSlot(item, ev.Slot);
         var warpedIndex = BodyRigRules.WarpedIndex(visualSlot);
         var warped = warpedIndex >= 0;
         var map = warped ? MapState(worn.Variant, warpedIndex, spriteComp, ev.RevealedLayers) : string.Empty;
@@ -214,6 +226,18 @@ public sealed partial class BodyRigSystem
         if (!_worn.TryGetValue(ev.User, out var worn) || !TryComp<SpriteComponent>(ev.User, out var spriteComp))
             return;
 
+        try
+        {
+            FitHeld(ev, worn, spriteComp);
+        }
+        catch (Exception e)
+        {
+            Fail(worn.Variant.Key, "Fitting what is held", e);
+        }
+    }
+
+    private void FitHeld(HeldVisualsUpdatedEvent ev, Worn worn, SpriteComponent spriteComp)
+    {
         var sprite = new Entity<SpriteComponent?>(ev.User, spriteComp);
         var hand = _handVisuals.WgHolderOf(ev.User, ev.RevealedLayers);
         var held = ItemOf(sprite, hand?.HeldEntity, BodyRigAnchorSlot.Hand, ev.RevealedLayers);

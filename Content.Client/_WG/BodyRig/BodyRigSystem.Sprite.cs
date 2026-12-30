@@ -283,6 +283,27 @@ public sealed partial class BodyRigSystem
     /// </summary>
     public void Apply(EntityUid uid, HumanoidAppearanceComponent humanoid, SpriteComponent spriteComp)
     {
+        try
+        {
+            PutOn(uid, humanoid, spriteComp);
+        }
+        catch (Exception e) when (humanoid.BodyRig != null)
+        {
+            // It is drawn as its species, as one is whose body isn't here.
+            var key = humanoid.BodyRig;
+            Fail(key, "Putting on", e);
+            _bodies[key] = null;
+            RemoveLayers((uid, spriteComp));
+            if (_worn.Remove(uid, out var half))
+                RestOverlays((uid, spriteComp), half);
+
+            RefreshClothing(uid);
+            ShowOverlays(uid);
+        }
+    }
+
+    private void PutOn(EntityUid uid, HumanoidAppearanceComponent humanoid, SpriteComponent spriteComp)
+    {
         var sprite = new Entity<SpriteComponent?>(uid, spriteComp);
         var drawn = _worn.GetValueOrDefault(uid)?.Variant.Key;
         if (humanoid.BodyRig is { } wanted
@@ -598,6 +619,18 @@ public sealed partial class BodyRigSystem
     /// <summary>Puts a layer where its anchor, the frame shown and the loops that play on its part have it in the facing shown.</summary>
     private void Place(Entity<SpriteComponent?> sprite, Worn worn, string key, int index, BodyRigAnchor anchor, Rest origin, Item? item)
     {
+        try
+        {
+            PlaceLayer(sprite, worn, key, index, anchor, origin, item);
+        }
+        catch (Exception e)
+        {
+            Fail(worn.Variant.Key, $"Placing the {anchor.Slot}", e);
+        }
+    }
+
+    private void PlaceLayer(Entity<SpriteComponent?> sprite, Worn worn, string key, int index, BodyRigAnchor anchor, Rest origin, Item? item)
+    {
         var carrier = BodyRigPose.Carrier(worn.Variant.Rig, anchor.Slot, anchor.Part);
         var place = Seen(PlaceOf(worn, anchor, carrier, item?.Kind ?? anchor.Kind), item);
         // A weapon taken in both hands that shows only one on it is held by that, and not between them.
@@ -842,11 +875,19 @@ public sealed partial class BodyRigSystem
             if (worn.Variant.Evicted && !_waiting.Contains(uid))
                 _waiting.Add(uid);
 
-            UpdateMotion(uid, worn, frameTime);
-            UpdateWorn(uid, worn, false);
-            UpdateLoops(uid, worn, frameTime);
-            PlaceHeld(uid, worn);
-            FollowWielding(uid, worn);
+            try
+            {
+                UpdateMotion(uid, worn, frameTime);
+                UpdateWorn(uid, worn, false);
+                UpdateLoops(uid, worn, frameTime);
+                PlaceHeld(uid, worn);
+                FollowWielding(uid, worn);
+            }
+            catch (Exception e)
+            {
+                // The others are drawn all the same.
+                Fail(worn.Variant.Key, "Showing", e);
+            }
         }
 
         // Those that wear no custom body are among these.
@@ -973,8 +1014,17 @@ public sealed partial class BodyRigSystem
 
     private void OnWoundsState(Entity<BodyRigWoundsComponent> ent, ref AfterAutoHandleStateEvent args)
     {
-        if (_worn.TryGetValue(ent, out var worn))
+        if (!_worn.TryGetValue(ent, out var worn))
+            return;
+
+        try
+        {
             UpdateWounds(ent, worn);
+        }
+        catch (Exception e)
+        {
+            Fail(worn.Variant.Key, "Showing the wounds", e);
+        }
     }
 
     /// <summary>Shows each part's wounds over it as the server says how hurt it is.</summary>

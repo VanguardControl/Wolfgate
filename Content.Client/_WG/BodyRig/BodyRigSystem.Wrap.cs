@@ -25,8 +25,6 @@ public sealed partial class BodyRigSystem
     /// <summary>The cloth of worn states, by RSI and state; null for one without any.</summary>
     private readonly Dictionary<(RSI, RSI.StateId), BodyRigSwatch?> _swatches = new();
 
-    private int _clothCount;
-
     /// <summary>The art of garments that are drawn as pictures, by RSI and state; null for one that can't be.</summary>
     private readonly Dictionary<(RSI, RSI.StateId), StateArt?> _garments = new();
 
@@ -142,19 +140,11 @@ public sealed partial class BodyRigSystem
             return null;
 
         var isShort = warp.State == BodyRigVariant.ShortState(warp.Slot);
-        if (cloth.Pictures.TryGetValue((warp.Slot, garment.Rsi, garment.State, isShort), out var known))
-            return known;
-
-        if (cloth.Pictures.Count >= MaxCloth)
+        return Make(cloth.Pictures, (warp.Slot, garment.Rsi, garment.State, isShort), MaxCloth, variant, posed, "picture", () =>
         {
-            var dropped = cloth.Pictures.Count * (long) BodyRigRules.SheetBytes(variant.Canvas);
-            DropPictures(cloth);
-            CountCloth(variant, posed, -dropped);
-        }
+            if (GarmentArt(garment) is not { } art)
+                return null;
 
-        RSI? made = null;
-        if (GarmentArt(garment) is { } art)
-        {
             var map = isShort ? sheets.ShortMap ?? sheets.Map : sheets.Map;
             if (warp.Cloth is { } wrapped && cloth.Slots[warp.Slot] is { } tones && SwatchOf(wrapped) is { } swatch)
                 map = BodyRigFabric.Lay(map, tones.Tones, swatch, variant.Canvas);
@@ -166,14 +156,8 @@ public sealed partial class BodyRigSystem
                 frames.Add(BodyRigFabric.Paint(map, sheets.Sides, facing => art.Of(facing)[Math.Min(at, art.Of(facing).Length - 1)], isShort, variant.Canvas));
             }
 
-            var name = $"picture{++_clothCount}";
-            _resources.Store(name, BodyRigRules.WarpedSlots[warp.Slot], variant.Canvas, frames, art.Delays);
-            made = LoadRsi(name, $"{garment.State} on custom body {variant.Key}");
-        }
-
-        cloth.Pictures[(warp.Slot, garment.Rsi, garment.State, isShort)] = made;
-        CountCloth(variant, posed, BodyRigRules.SheetBytes(variant.Canvas));
-        return made;
+            return new Drawing(BodyRigRules.WarpedSlots[warp.Slot], frames, art.Delays);
+        });
     }
 
     private StateArt? GarmentArt((RSI Rsi, RSI.StateId State) garment)
@@ -192,62 +176,20 @@ public sealed partial class BodyRigSystem
         return _garments[garment] = found;
     }
 
-    private void DropPictures(BodyRigCloth cloth)
-    {
-        foreach (var picture in cloth.Pictures.Values)
-        {
-            Forget(picture);
-        }
-
-        cloth.Pictures.Clear();
-    }
-
     /// <summary>The map of a body as a garment goes around it, made the first time it is worn; null if it couldn't be.</summary>
     private RSI? ClothMap(Worn worn, int slot, (RSI Rsi, RSI.StateId State) garment)
     {
         var variant = worn.Variant;
         var posed = worn.Posed is { Maps: not null } frame ? frame : null;
         var cloth = posed?.Cloth ?? variant.Cloth;
-        if (cloth.Made.TryGetValue((slot, garment.Rsi, garment.State), out var known))
-            return known;
-
         if (cloth.Slots[slot] is not { } sheets || SwatchOf(garment) is not { } swatch)
             return null;
 
-        if (cloth.Made.Count >= MaxCloth)
-        {
-            var dropped = cloth.Made.Count * (long) BodyRigRules.SheetBytes(variant.Canvas);
-            DropMade(cloth);
-            CountCloth(variant, posed, -dropped);
-        }
-
-        var state = BodyRigRules.WarpedSlots[slot];
-        var name = $"cloth{++_clothCount}";
-        var map = BodyRigFabric.Lay(sheets.Map, sheets.Tones, swatch, variant.Canvas);
-        _resources.Store(name, variant.Canvas, new List<(string, byte[])> { (state, map) }, false);
-        var made = LoadRsi(name, $"The cloth of {garment.State} on custom body {variant.Key}");
-        cloth.Made[(slot, garment.Rsi, garment.State)] = made;
-        CountCloth(variant, posed, BodyRigRules.SheetBytes(variant.Canvas));
-        return made;
-    }
-
-    /// <summary>Counts maps towards what the body or its frame takes, unless that was let go of already.</summary>
-    private void CountCloth(BodyRigVariant variant, BodyRigPosed? posed, long bytes)
-    {
-        if (posed != null)
-        {
-            if (!_baked.Contains(posed))
-                return;
-
-            posed.Bytes += bytes;
-            _poseBytes += bytes;
-            posed.Variant.PoseBytes += bytes;
-        }
-        else if (!variant.Evicted)
-        {
-            variant.Bytes += bytes;
-            _variantBytes += bytes;
-        }
+        return Make(cloth.Made, (slot, garment.Rsi, garment.State), MaxCloth, variant, posed, "cloth", () => new Drawing(
+            BodyRigRules.WarpedSlots[slot],
+            new List<byte[]> { BodyRigFabric.Lay(sheets.Map, sheets.Tones, swatch, variant.Canvas) },
+            new float[1],
+            false));
     }
 
     private BodyRigSwatch? SwatchOf((RSI Rsi, RSI.StateId State) garment)
@@ -295,22 +237,11 @@ public sealed partial class BodyRigSystem
         return bytes;
     }
 
-    /// <summary>Lets go of the maps made for garments.</summary>
-    private void DropMade(BodyRigCloth cloth)
-    {
-        foreach (var made in cloth.Made.Values)
-        {
-            Forget(made);
-        }
-
-        cloth.Made.Clear();
-    }
-
     private void DropCloth(BodyRigCloth cloth)
     {
-        DropMade(cloth);
-        DropPictures(cloth);
-        DropDrapes(cloth);
+        Drop(cloth.Made);
+        Drop(cloth.Pictures);
+        Drop(cloth.Drapes);
         Array.Clear(cloth.Slots);
         Array.Clear(cloth.Sides);
     }
@@ -359,11 +290,11 @@ public sealed class BodyRigCloth
     public readonly (byte[] Map, byte[]? ShortMap, ushort[] Sides)?[] Sides = new (byte[], byte[]?, ushort[])?[BodyRigRules.WarpedSlots.Length];
 
     /// <summary>The garments drawn on the body so far, by slot, worn state and whether they are too short to wrap; null for one that couldn't be.</summary>
-    public readonly Dictionary<(int Slot, RSI Rsi, RSI.StateId State, bool Short), RSI?> Pictures = new();
+    public readonly Dictionary<(int Slot, RSI Rsi, RSI.StateId State, bool Short), (RSI? Art, long Bytes)> Pictures = new();
 
     /// <summary>The cloaks laid over the body so far; null for one that couldn't be.</summary>
-    public readonly Dictionary<BodyRigDrapeKey, RSI?> Drapes = new();
+    public readonly Dictionary<BodyRigDrapeKey, (RSI? Art, long Bytes)> Drapes = new();
 
     /// <summary>The maps made so far, by slot and the worn state they are for; null for one that didn't load.</summary>
-    public readonly Dictionary<(int Slot, RSI Rsi, RSI.StateId State), RSI?> Made = new();
+    public readonly Dictionary<(int Slot, RSI Rsi, RSI.StateId State), (RSI? Art, long Bytes)> Made = new();
 }

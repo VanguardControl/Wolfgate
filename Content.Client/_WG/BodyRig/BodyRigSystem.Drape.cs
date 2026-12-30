@@ -96,24 +96,15 @@ public sealed partial class BodyRigSystem
     private RSI? DrapeOf(Worn worn, Item item, ItemLayer own, BodyRigPlace place, BodyRigCarry carry)
     {
         var variant = worn.Variant;
-        var posed = worn.Posed;
-        var cloth = posed?.Cloth ?? variant.Cloth;
+        var posed = worn.Posed is { Maps: not null } frame ? frame : null;
         var by = new Vector2i((int) MathF.Round(carry.Move.X), (int) MathF.Round(carry.Move.Y));
         var side = SideOf(worn.Facing, place.View);
         var key = new BodyRigDrapeKey(own.Rsi!, own.State, worn.Facing, side, place.Box, place.Move + by, place.Flip, place.Size);
-        if (cloth.Drapes.TryGetValue(key, out var known))
-            return known;
-
-        if (cloth.Drapes.Count >= MaxCloth)
+        return Make((posed?.Cloth ?? variant.Cloth).Drapes, key, MaxCloth, variant, posed, DrapeState, () =>
         {
-            var dropped = cloth.Drapes.Count * (long) BodyRigRules.SheetBytes(variant.Canvas);
-            DropDrapes(cloth);
-            CountCloth(variant, posed, -dropped);
-        }
+            if (CloakArt(own) is not { } art)
+                return null;
 
-        RSI? made = null;
-        if (CloakArt(own) is { } art)
-        {
             var size = art.Size.X;
             var solid = new bool[size * size];
             foreach (var layer in item.Layers)
@@ -154,14 +145,8 @@ public sealed partial class BodyRigSystem
                 frames.Add(sheet);
             }
 
-            var name = $"drape{++_clothCount}";
-            _resources.Store(name, DrapeState, variant.Canvas, frames, art.Delays);
-            made = LoadRsi(name, $"{own.State} laid over custom body {variant.Key}");
-        }
-
-        cloth.Drapes[key] = made;
-        CountCloth(variant, posed, BodyRigRules.SheetBytes(variant.Canvas));
-        return made;
+            return new Drawing(DrapeState, frames, art.Delays);
+        });
     }
 
     private StateArt? CloakArt(ItemLayer layer)
@@ -179,15 +164,6 @@ public sealed partial class BodyRigSystem
         return _cloaks[(rsi, layer.State)] = found;
     }
 
-    private void DropDrapes(BodyRigCloth cloth)
-    {
-        foreach (var drape in cloth.Drapes.Values)
-        {
-            Forget(drape);
-        }
-
-        cloth.Drapes.Clear();
-    }
 }
 
 /// <summary>What a picture of a cloak is made for: a layer of it, the facing, the side of its art, and where it goes.</summary>
