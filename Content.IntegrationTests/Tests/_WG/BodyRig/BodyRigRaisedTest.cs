@@ -239,11 +239,23 @@ public sealed class BodyRigRaisedTest : InteractionTest
         });
         await Server.WaitAssertion(() =>
         {
-            var known = SEntMan.EntityQuery<HumanoidAppearanceComponent>(true).Select(comp => comp.Owner).ToHashSet();
+            var known = Humanoids();
             Server.ConsoleHost.ExecuteCommand(ServerSession, $"spawnoutfit {SEntMan.GetNetEntity(SPlayer)} PassengerGear false Own");
-            var mob = SEntMan.EntityQuery<HumanoidAppearanceComponent>(true).Select(comp => comp.Owner).Single(uid => !known.Contains(uid));
+            var mob = Humanoids().Except(known).Single();
             Assert.That(_server.IsFitted(mob), Is.True, "It has the character's body.");
             SEntMan.DeleteEntity(mob);
+
+            HashSet<EntityUid> Humanoids()
+            {
+                var found = new HashSet<EntityUid>();
+                var query = SEntMan.AllEntityQueryEnumerator<HumanoidAppearanceComponent>();
+                while (query.MoveNext(out var uid, out _))
+                {
+                    found.Add(uid);
+                }
+
+                return found;
+            }
         });
         await Run(async () =>
         {
