@@ -112,6 +112,17 @@ Nothing changes on the wire. What an operator can see or set:
   one tick in that many. Divide by `robust_allocation_sampled_ticks_total`.
 - A joint to a grid the client doesn't have is left out of its state and follows with that grid.
 
+## Cheaper joins and moves (Lupine#39)
+
+Nothing changes on the wire, and official clients play as before. What an operator can see or set:
+
+- A joining player's map state is written in blocks, and a chunk's tiles are built once for all players until one changes.
+  That costs 2 KB for each chunk ever sent, about 30 to 100 MB in a long round.
+- `physics.tree_refit` (on) leaves a moved body in its place in the broadphase tree for its first 40 cm.
+- `lookup.skip_contained` (on) skips what a person carries in containers when they move.
+- `log.slow_callback_ms` (50, 0 is off) names in the log what held up `engine Inputs` or `engine AsyncTasks`.
+- The engine's own transform and physics states can be shared between players once `net.pvs_share_states` is on. It is off.
+
 ## Development clients (Lupine#38)
 
 Upstream's "Harder hardening" loaded a development client's modules twice, and it crashed on start with an
@@ -217,6 +228,7 @@ partition, so those halves of the first and fourth patches are gone.
 | `one exception no longer stops physics, hides a chunk or blanks a screen` | Physics, PVS, entities | A collision handler that threw ended the physics step on every map, and the uncleared move buffer made it throw again on the next one. A dead entity in a PVS chunk hid that 8x8 area from everyone for good. One failing component state left every player in view without a game state. Each is contained; see "Contained errors". Lupine#29. |
 | `net: name the Lupine build in /info, /status and the handshake` | Network, status | The `lupine` object (`build`, `protocol`, `min_protocol`) is compiled in and set after content's own fields, so content can't change it, and it adds to the size of `/status`. The server appends the same values to its two login messages, where the official client doesn't look; a Lupine client that finds none leaves before it uses the login token. Clients report their build in `lupine.client_build`, which is empty for an official client. On an upstream merge, check that the marker still follows everything upstream writes to `MsgEncryptionRequest` and `MsgLoginSuccess`. Lupine#33. |
 | `shared code ready for a Lupine client` | Transfer, physics, settings | A Lupine client that loses its transfer socket in the game asks for the game connection and stays; the server holds back up to 32 transfers during the move, files already on their way are lost, and a client that doesn't confirm within 30 s is disconnected. `IServerTransferStatus.MovedToGameConnection` tells server content. Ten physics, map and network settings exist on the server only. A client goes on with a batch after a packet that throws. `NetTrafficStats` is internal, and `SetProxyMargin` gives 32 m at most. Lupine#34; #35 fixes its tests. |
+| `cheaper map states, moves and carried items` | Serialization, map, physics, lookup | See "Cheaper joins and moves". A chunk removed twice since a player's last ack no longer makes the grid's state throw. On an upstream merge, check that `NetTileArraySerializer` still writes `Tile` as upstream does and that nothing else changes a chunk's tiles without dropping its copy. Lupine#39. |
 
 Tests: `Robust.Server.IntegrationTests/GameStates/PvsEvictionTest.cs`, `PvsRangeLimitedGridTest.cs`, `PvsForceDeltaTest.cs`,
 `NetTrafficStatsTest.cs`, `PvsFullStateGuardTest.cs`, `PvsSessionMetricsTest.cs`, `PvsSessionForceDeltaTest.cs`, `PvsSharedStatesTest.cs`, `PvsStateDeliveryTest.cs`, `ClientLagMetricsTest.cs`, `Robust.Server.IntegrationTests/Network/TransferFallbackTest.cs`, `Robust.Server.IntegrationTests/Log/LogWriteQueueTest.cs`,
@@ -230,7 +242,8 @@ Tests: `Robust.Server.IntegrationTests/GameStates/PvsEvictionTest.cs`, `PvsRange
 `Robust.Shared.IntegrationTests/GameState/ComponentStateErrorTest.cs`, `Robust.Server.IntegrationTests/GameStates/PvsChunkErrorTest.cs`,
 `PvsStateErrorTest.cs`, `PvsGatherErrorTest.cs`, `Robust.Server.IntegrationTests/ServerStatus/LupineStatusTest.cs`,
 `Robust.Shared.Tests/Networking/LupineHandshakeTest.cs`, `LupineMarkerTest.cs`,
-`Robust.Shared.IntegrationTests/Networking/LupineClientBuildTest.cs`, `Robust.Client.IntegrationTests/Network/ClientTransferSocketLostTest.cs`.
+`Robust.Shared.IntegrationTests/Networking/LupineClientBuildTest.cs`, `Robust.Client.IntegrationTests/Network/ClientTransferSocketLostTest.cs`,
+and for Lupine#39 `NetSerializerBlockWritesTest`, `GridSharedStateTest`, `TreeRefit_Test`, `LooseChildrenLookupTest` and `SlowCallbackTest`.
 
 ## Working on Lupine
 
