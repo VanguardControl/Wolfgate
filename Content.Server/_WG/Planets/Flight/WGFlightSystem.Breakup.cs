@@ -13,6 +13,8 @@ using Content.Shared.Destructible;
 using Content.Shared.Explosion.Components;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
+using Content.Shared.Mobs.Systems;
+using Content.Shared.Standing;
 using Content.Shared.Stunnable;
 using Robust.Shared;
 using Robust.Shared.Configuration;
@@ -35,6 +37,8 @@ public sealed partial class WGFlightSystem
     [Dependency] private SharedDestructibleSystem _crashDestructible = default!;
     [Dependency] private IConfigurationManager _crashCfg = default!;
     [Dependency] private SharedContainerSystem _crashContainers = default!;
+    [Dependency] private MobStateSystem _crashMobs = default!;
+    [Dependency] private StandingStateSystem _crashStanding = default!;
     [Dependency] private MappingProtectionSystem _crashProtection = default!;
 
     /// <summary>Hull tiles kept between a crash burst and anything that goes off; a burst hurts the tiles beside it.</summary>
@@ -215,8 +219,13 @@ public sealed partial class WGFlightSystem
         var deck = Transform(machine).Coordinates;
         foreach (var uid in inside)
         {
-            if (_crashContainers.TryGetContainingContainer(uid, out var container))
-                _crashContainers.Remove(uid, container, force: true, destination: deck);
+            if (!_crashContainers.TryGetContainingContainer(uid, out var container)
+                || !_crashContainers.Remove(uid, container, force: true, destination: deck))
+                continue;
+
+            // A cryo pod keeps its patient upright, and only its own ejection lays them down again.
+            if (_crashMobs.IsIncapacitated(uid) || HasComp<KnockedDownComponent>(uid))
+                _crashStanding.Down(uid);
         }
     }
 

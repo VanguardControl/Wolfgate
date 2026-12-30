@@ -8,6 +8,9 @@ using Content.Shared.Buckle;
 using Content.Shared.Damage;
 using Content.Shared.Explosion.Components;
 using Content.Shared.Maps;
+using Content.Shared.Mobs;
+using Content.Shared.Mobs.Systems;
+using Content.Shared.Standing;
 using Content.Shared.Stunnable;
 using Robust.Shared.Containers;
 using Robust.Shared.EntitySerialization.Systems;
@@ -366,6 +369,11 @@ public sealed class StructuralCrashTest
                 var bagged = em.SpawnAttachedTo("MobHuman", at);
                 Assert.That(containers.Insert(bagged, containers.GetContainer(bag, "bag")), Is.True);
                 Assert.That(containers.Insert(bag, inPod), Is.True);
+
+                // Dead but upright, as a cryo pod keeps its patient.
+                server.System<MobStateSystem>().ChangeMobState(bagged, MobState.Dead);
+                server.System<StandingStateSystem>().Stand(bagged, force: true);
+                Assert.That(server.System<StandingStateSystem>().IsDown(bagged), Is.False, "Precondition: the body is upright.");
                 pods.Add((pod, sleeper, bagged));
             }
 
@@ -392,6 +400,9 @@ public sealed class StructuralCrashTest
                         if (em.EntityExists(person))
                             Assert.That(containers.IsEntityInContainer(person), Is.False, "Someone is still shut in something.");
                     }
+
+                    if (em.EntityExists(bagged))
+                        Assert.That(server.System<StandingStateSystem>().IsDown(bagged), Is.True, "A body was left standing on the deck.");
                 }
 
                 // A pod the seam ran under goes, occupied or not: what is left stands on deck, not on the seam's lattice.
