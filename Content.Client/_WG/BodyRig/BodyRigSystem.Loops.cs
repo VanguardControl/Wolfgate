@@ -261,8 +261,8 @@ public sealed partial class BodyRigSystem
         var (shortest, longest) = (loop.Loop.ShortestWait, loop.Loop.LongestWait);
         if (loop.Time == Stopped)
         {
-            // Within the longest, so that not all of a body's loops begin at once.
-            loop.Time = -_random.NextFloat(0, longest);
+            // Within the longest, so that not all of a body's loops begin at once. One with a button answers it at once.
+            loop.Time = loop.Loop.When == BodyRigWhen.Button ? 0 : -_random.NextFloat(0, longest);
             loop.Wait = _random.NextFloat(shortest, longest);
             return;
         }

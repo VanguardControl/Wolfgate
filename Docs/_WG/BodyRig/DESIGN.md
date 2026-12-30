@@ -393,7 +393,7 @@ Where the code differs from the plan below, and why:
   an action after those of the poses and neither moving nor falling ends it; consciousness lost does.
 - **Loops can wait, or play with another.** A loop that starts over has a shortest and a longest wait (`ShortestWait`,
   `LongestWait`, milliseconds). Each client picks a time between them after each play, and one up to the longest before the
-  first, so two clients don't see the same moment. A loop that follows another (`Follows`, its place among the loops) has no
+  first unless it has a button, so two clients don't see the same moment. A loop that follows another (`Follows`, its place among the loops) has no
   time of its own: it goes by when the other's last play began. That time runs while either of them plays, so the one that is
   followed may rest or be for another pose. One with a button can't be followed, as it only plays on request. While a loop rests,
   the next one on its part shows. In the studio a loop played by itself doesn't wait; the dolls at rest play them all as in the game.

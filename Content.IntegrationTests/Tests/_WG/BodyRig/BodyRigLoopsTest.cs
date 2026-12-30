@@ -436,11 +436,10 @@ public sealed class BodyRigLoopsTest : InteractionTest
         Assert.That(first.Distinct().Count(), Is.GreaterThan(1), "The first wait is random.");
     }
 
-    /// <summary>A loop with a button waits between plays while that is on.</summary>
+    /// <summary>A loop with a button plays as soon as that is used, and waits between plays while it is on.</summary>
     [Test]
     public async Task ButtonLoopsWait()
     {
-        await Wear(Array.Empty<string>(), Waits(Loop("Wag", BodyRigWhen.Button, Moved(_tail, 1, 0)), 100, 300));
         async Task Use()
         {
             await Client.WaitPost(() =>
@@ -451,6 +450,12 @@ public sealed class BodyRigLoopsTest : InteractionTest
             await RunTicks(5);
         }
 
+        await Wear(Array.Empty<string>(), Waits(Loop("Wag", BodyRigWhen.Button, Moved(_tail, 1, 0, 3000)), 60000, 60000));
+        await Use();
+        Assert.That(await Watch(5), Is.EquivalentTo(new[] { 1 }), "It answers its button at once, however long it waits later.");
+        await Use();
+
+        await Wear(Array.Empty<string>(), Waits(Loop("Wag", BodyRigWhen.Button, Moved(_tail, 1, 0)), 100, 300));
         Assert.That(await Watch(20), Is.EquivalentTo(new[] { 0 }), "Its button is off.");
         await Use();
         var rests = Runs((await Record(90, 0)).Select(steps => steps[0])).Where(run => run.Step == 0).Select(run => run.Ticks).ToList();
