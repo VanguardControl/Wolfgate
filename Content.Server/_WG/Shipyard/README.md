@@ -70,6 +70,7 @@ between players keep their own air.
 
 - [`Content.Server/_WG/Shipyard/DeviceNetworkSystem.Wolfgate.cs`](DeviceNetworkSystem.Wolfgate.cs)
 - [`Content.Server/_WG/Shipyard/PowerChargeSystem.Wolfgate.cs`](PowerChargeSystem.Wolfgate.cs)
+- [`Content.Server/_WG/Shipyard/PricingSystem.FinitePrices.cs`](PricingSystem.FinitePrices.cs)
 - [`Content.Server/_WG/Shipyard/ShipyardSystem.CyborgCards.cs`](ShipyardSystem.CyborgCards.cs)
 - [`Content.Server/_WG/Shipyard/ShipyardSystem.WGDeedCards.cs`](ShipyardSystem.WGDeedCards.cs)
 - [`Content.Server/_WG/Shipyard/ShipyardSystem.WGDeedName.cs`](ShipyardSystem.WGDeedName.cs)
@@ -84,6 +85,7 @@ between players keep their own air.
 - [`Content.Server/_WG/Shipyard/UsedShipReinitSystem.PipeGas.cs`](UsedShipReinitSystem.PipeGas.cs)
 - [`Content.Server/_WG/Shipyard/WGHullCopyEvent.cs`](WGHullCopyEvent.cs)
 - [`Content.Server/_WG/Shipyard/WGHullRetireSystem.cs`](WGHullRetireSystem.cs)
+- [`Content.Server/_WG/Shipyard/WGRespawnedPartComponent.cs`](WGRespawnedPartComponent.cs)
 - [`Content.Server/_WG/Shipyard/WGSavedPipeGasComponent.cs`](WGSavedPipeGasComponent.cs)
 - [`Content.Server/_WG/Shipyard/WGShipAirComponent.cs`](WGShipAirComponent.cs)
 - [`Content.Server/_WG/Shipyard/WGShipAirSystem.cs`](WGShipAirSystem.cs)
@@ -112,11 +114,13 @@ between players keep their own air.
 - [`Content.IntegrationTests/Tests/_WG/Shipyard/IronmanShipPurchaseTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/IronmanShipPurchaseTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shipyard/MoreShipsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/MoreShipsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shipyard/OtherNameCardPurchaseTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/OtherNameCardPurchaseTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Shipyard/ShipAppraisalTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/ShipAppraisalTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shipyard/ShipPurchaseTitleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/ShipPurchaseTitleTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shipyard/ShipSerialRenameTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/ShipSerialRenameTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shipyard/ShipyardAsyncPurchaseTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/ShipyardAsyncPurchaseTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shipyard/UsedShipContainedUnsavableTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/UsedShipContainedUnsavableTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shipyard/UsedShipDeadKeysTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/UsedShipDeadKeysTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Shipyard/UsedShipEnginePipeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/UsedShipEnginePipeTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shipyard/UsedShipReinitTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/UsedShipReinitTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shipyard/UsedShipStripTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/UsedShipStripTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shipyard/VesselShipyardTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/VesselShipyardTest.cs)
@@ -264,6 +268,7 @@ between players keep their own air.
   - deed cards carry the ship's name
   - only a ship that has a station
 - [`Content.Server/Access/Systems/IdCardConsoleSystem.cs`](../../Access/Systems/IdCardConsoleSystem.cs): a ship's deed card can't be made into an ID; its ship can still be renamed below
+- [`Content.Server/Cargo/Systems/PricingSystem.cs`](../../Cargo/Systems/PricingSystem.cs): one bad price doesn't zero the sum
 - [`Content.Server/Spreader/SpreaderGridComponent.cs`](../../Spreader/SpreaderGridComponent.cs): the queue is rebuilt on grid init and cannot be written, so a grid with a live spreader failed to save
 - [`Content.Shared/_NF/Shipyard/BUI/ShipyardConsoleInterfaceState.cs`](../../../Content.Shared/_NF/Shipyard/BUI/ShipyardConsoleInterfaceState.cs)
   - the ship on the card in the slot, which an order names again
@@ -283,7 +288,12 @@ between players keep their own air.
   - zero entries do not count
 - [`Content.Shared/Damage/DamageSpecifierDictionarySerializer.cs`](../../../Content.Shared/Damage/DamageSpecifierDictionarySerializer.cs): adds writing support so DamageSpecifier can round-trip through DamageDict
 - [`Content.Shared/VendingMachines/VendingMachineComponent.cs`](../../../Content.Shared/VendingMachines/VendingMachineComponent.cs): a data definition, so a live machine's stock can be written out with its grid
-- [`Resources/Prototypes/_FarHorizons/Entities/Structures/Power/Generation/FissionGenerator/turbine.yml`](../../../Resources/Prototypes/_FarHorizons/Entities/Structures/Power/Generation/FissionGenerator/turbine.yml): turbines respawn these every tick, so a saved ship must not keep duplicates that unanchor the turbine on reload
+- [`Resources/Prototypes/_FarHorizons/Entities/Structures/Power/Generation/FissionGenerator/nuclear_reactor.yml`](../../../Resources/Prototypes/_FarHorizons/Entities/Structures/Power/Generation/FissionGenerator/nuclear_reactor.yml)
+  - the reactor spawns these itself, so a saved ship must not keep a second pair that unanchors it
+  - a resale copy leaves it behind, as the reactor spawns it again
+- [`Resources/Prototypes/_FarHorizons/Entities/Structures/Power/Generation/FissionGenerator/turbine.yml`](../../../Resources/Prototypes/_FarHorizons/Entities/Structures/Power/Generation/FissionGenerator/turbine.yml)
+  - turbines respawn these every tick, so a saved ship must not keep duplicates that unanchor the turbine on reload
+  - a resale copy leaves it behind, as the turbine spawns it again
 - [`Resources/Prototypes/_Mono/Entities/Objects/Devices/ship_vouchers.yml`](../../../Resources/Prototypes/_Mono/Entities/Objects/Devices/ship_vouchers.yml)
   - New WG T0 Ships
   - New WG TSF T1 Ships
