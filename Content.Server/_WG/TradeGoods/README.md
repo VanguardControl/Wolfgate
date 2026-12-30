@@ -235,6 +235,7 @@ bag is, at the same price (#33, #962).
 
 ### Shared
 
+- [`Content.Shared/_WG/TradeGoods/WGCrateDisposalSystem.cs`](../../../Content.Shared/_WG/TradeGoods/WGCrateDisposalSystem.cs)
 - [`Content.Shared/_WG/TradeGoods/WGMarketUiState.cs`](../../../Content.Shared/_WG/TradeGoods/WGMarketUiState.cs)
 - [`Content.Shared/_WG/TradeGoods/WGTradeChuteDropSystem.cs`](../../../Content.Shared/_WG/TradeGoods/WGTradeChuteDropSystem.cs)
 - [`Content.Shared/_WG/TradeGoods/WGTradeCrateMarketComponent.cs`](../../../Content.Shared/_WG/TradeGoods/WGTradeCrateMarketComponent.cs)
@@ -252,6 +253,7 @@ bag is, at the same price (#33, #962).
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/TradeGoods/ComponentBagMagnetTest.cs`](../../../Content.IntegrationTests/Tests/_WG/TradeGoods/ComponentBagMagnetTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/TradeGoods/CrateDisposalTest.cs`](../../../Content.IntegrationTests/Tests/_WG/TradeGoods/CrateDisposalTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/TradeGoods/CrateMaterialTest.cs`](../../../Content.IntegrationTests/Tests/_WG/TradeGoods/CrateMaterialTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/TradeGoods/DepotKindsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/TradeGoods/DepotKindsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/TradeGoods/EconomyLedgerTest.cs`](../../../Content.IntegrationTests/Tests/_WG/TradeGoods/EconomyLedgerTest.cs)

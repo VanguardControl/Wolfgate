@@ -609,6 +609,7 @@ requests are handled in MappingTools (`MappingToolsSystem.Links.cs`). Cvars are 
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/MappingMode/WGEmptiedGridTest.cs`](../../../Content.IntegrationTests/Tests/_WG/MappingMode/WGEmptiedGridTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/MappingMode/WGMappingAdminTest.cs`](../../../Content.IntegrationTests/Tests/_WG/MappingMode/WGMappingAdminTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/MappingMode/WGMappingAtmosFixTest.cs`](../../../Content.IntegrationTests/Tests/_WG/MappingMode/WGMappingAtmosFixTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/MappingMode/WGMappingDenyTest.cs`](../../../Content.IntegrationTests/Tests/_WG/MappingMode/WGMappingDenyTest.cs)
