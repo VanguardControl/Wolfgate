@@ -45,12 +45,25 @@ public sealed class WGScreenTextTest
         Assert.That(lines, Is.EqualTo(new[] { new string('a', 10), new string('a', 10), new string('a', 5) }));
     }
 
-    [TestCase(0, 0, TestName = "NothingTypedStaysNothing")]
-    [TestCase(12, 12, TestName = "HalfTypedStaysWhereItWas")]
-    [TestCase(200, 198, TestName = "AllTypedStaysAllTyped")]
-    [TestCase(199, 198, TestName = "NeverMoreThanThereIs")]
-    public void WrappingAnewKeepsWhatIsTyped(int typed, int expected)
+    [TestCase(1000f, 100f, TestName = "NarrowerViewKeepsWhatIsTyped")]
+    [TestCase(100f, 1000f, TestName = "WiderViewKeepsWhatIsTyped")]
+    public void WrappingAnewKeepsWhatIsTyped(float from, float to)
     {
-        Assert.That(WGScreenText.Typed(typed, 200, 198), Is.EqualTo(expected), "letters typed of a text now 198 long");
+        const string message = "hello world, hold for docking";
+        var before = string.Concat(WGScreenText.Wrap(message, from, Measure));
+        var after = string.Concat(WGScreenText.Wrap(message, to, Measure));
+        Assert.That(before, Has.Length.Not.EqualTo(after.Length), "the two wrap differently");
+
+        Assert.Multiple(() =>
+        {
+            for (var typed = 0; typed <= before.Length; typed++)
+            {
+                var now = WGScreenText.Typed(typed, before, after);
+                Assert.That(after[..now].Replace(" ", ""), Is.EqualTo(before[..typed].Replace(" ", "")),
+                    $"the same letters show after {typed} were typed");
+            }
+
+            Assert.That(WGScreenText.Typed(before.Length, before, after), Is.EqualTo(after.Length), "all typed stays all typed");
+        });
     }
 }

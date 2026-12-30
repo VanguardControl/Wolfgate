@@ -34,12 +34,12 @@ public sealed partial class OverwatchAnnouncementOverlay
             _message = Text ?? string.Empty;
 
         _view = view;
-        var before = Text?.Length ?? 0;
+        var before = Text ?? string.Empty;
         _lines = WGScreenText.Wrap(_message, view.Width * WGScreenText.MaxWidthShare,
             line => handle.GetDimensions(_messageFont, line, 1f).X);
         // What is typed out is the lines end to end.
         Text = string.Concat(_lines);
-        Index = WGScreenText.Typed(Index, before, Text.Length);
+        Index = WGScreenText.Typed(Index, before, Text);
         Position = new Vector2(view.Left, view.Top + MessageTop);
 
         var title = handle.GetDimensions(_titleFont, Title, 1f);

@@ -35,12 +35,29 @@ public static class WGScreenText
     }
 
     /// <summary>
-    /// How much of a text is typed out once it is wrapped anew, which changes its length by the spaces at the breaks: all of
-    /// it if all of it was.
+    /// How much of a text is typed out once it is wrapped anew: as far as the same letter, since only the spaces at the
+    /// breaks change, and all of it if all of it was.
     /// </summary>
-    public static int Typed(int typed, int before, int after)
+    public static int Typed(int typed, string before, string after)
     {
-        return typed >= before ? after : Math.Min(typed, after);
+        if (typed >= before.Length)
+            return after.Length;
+
+        var letters = 0;
+        for (var i = 0; i < typed; i++)
+        {
+            if (before[i] != ' ')
+                letters++;
+        }
+
+        var end = 0;
+        while (letters > 0 && end < after.Length)
+        {
+            if (after[end++] != ' ')
+                letters--;
+        }
+
+        return end;
     }
 
     /// <summary>The left edge of something this wide in the middle of the view, never left of the view itself.</summary>
