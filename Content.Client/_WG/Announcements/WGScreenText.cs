@@ -34,6 +34,15 @@ public static class WGScreenText
         return lines;
     }
 
+    /// <summary>
+    /// How much of a text is typed out once it is wrapped anew, which changes its length by the spaces at the breaks: all of
+    /// it if all of it was.
+    /// </summary>
+    public static int Typed(int typed, int before, int after)
+    {
+        return typed >= before ? after : Math.Min(typed, after);
+    }
+
     /// <summary>The left edge of something this wide in the middle of the view, never left of the view itself.</summary>
     public static float Left(UIBox2 view, float width)
     {

@@ -16,21 +16,28 @@ public sealed class LatheMenuTest
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
         var client = pair.Client;
         LatheMenu menu = default!;
+        var names = new[] { "LoopCheckbox", "SkipCheckbox" };
 
         await client.WaitPost(() =>
         {
             menu = new LatheMenu();
             menu.OpenCentered();
         });
-        await client.WaitRunTicks(3);
+
+        var laidOut = false;
+        for (var tick = 0; tick < 120 && !laidOut; tick++)
+        {
+            await pair.RunTicksSync(1);
+            await client.WaitPost(() => laidOut = Array.TrueForAll(names, name => menu.FindControl<CheckBox>(name).Size.X > 0f));
+        }
 
         await client.WaitAssertion(() =>
         {
-            foreach (var name in new[] { "LoopCheckbox", "SkipCheckbox" })
+            foreach (var name in names)
             {
                 var box = menu.FindControl<CheckBox>(name);
-                Assert.That(box.DesiredSize.X, Is.GreaterThan(0f), $"{name} was never laid out");
-                Assert.That(box.Size.X, Is.LessThanOrEqualTo(box.DesiredSize.X + 0.5f), name);
+                Assert.That(box.Size.X, Is.GreaterThan(0f), $"{name} was never laid out");
+                Assert.That(box.Size.X, Is.LessThanOrEqualTo(box.DesiredSize.X + 0.5f), $"{name} takes only its own width");
             }
 
             menu.Close();

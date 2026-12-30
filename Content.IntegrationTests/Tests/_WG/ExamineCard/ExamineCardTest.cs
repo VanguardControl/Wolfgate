@@ -194,10 +194,18 @@ public sealed class ExamineCardTest
             window = new Client.UserInterface.Controls.DialogWindow(Loc.GetString("wg-right-now-title"),
                 new List<QuickDialogEntry> { new("line", QuickDialogEntryType.ShortText, prompt) });
         });
-        await client.WaitRunTicks(3);
+
+        var laidOut = false;
+        for (var tick = 0; tick < 120 && !laidOut; tick++)
+        {
+            await pair.RunTicksSync(1);
+            await client.WaitPost(() => laidOut = Descendants(window).OfType<LineEdit>().Single() is { Size: { X: > 0f, Y: > 0f } } line
+                && line.Parent!.Children.OfType<Label>().Single().Size.Y > 0f);
+        }
 
         await client.WaitAssertion(() =>
         {
+            Assert.That(laidOut, Is.True, "the window was laid out");
             var box = Descendants(window).OfType<LineEdit>().Single();
             var prompt = box.Parent!.Children.OfType<Label>().Single();
             Assert.Multiple(() =>

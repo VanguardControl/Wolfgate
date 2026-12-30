@@ -67,7 +67,7 @@ public sealed class CustomMarkingOverHatTest
 
             // The hat put on after the art was added, then the art rebuilt under a hat already worn.
             var hat = entMan.Spawn(Hat, MapCoordinates.Nullspace);
-            Assert.That(entMan.System<InventorySystem>().TryEquip(doll, hat, "head", true, true), Is.True);
+            Assert.That(entMan.System<InventorySystem>().TryEquip(doll, hat, "head", true, true), Is.True, "the doll puts the hat on");
             AssertOverHat(entMan, doll, "the doll");
             humanoids.LoadProfile(doll, profile);
             AssertOverHat(entMan, doll, "the doll, drawn again");
@@ -83,13 +83,29 @@ public sealed class CustomMarkingOverHatTest
             body = entMan.SpawnAtPosition(prototype, map.GridCoords);
             entMan.System<SharedHumanoidAppearanceSystem>().LoadProfile(body, profile);
             var hat = entMan.SpawnAtPosition(Hat, map.GridCoords);
-            Assert.That(entMan.System<InventorySystem>().TryEquip(body, hat, "head", true, true), Is.True);
+            Assert.That(entMan.System<InventorySystem>().TryEquip(body, hat, "head", true, true), Is.True, "the body puts the hat on");
             server.PlayerMan.SetAttachedEntity(pair.Player!, body);
         });
-        await pair.RunTicksSync(10);
+
+        var shown = false;
+        for (var tick = 0; tick < 300 && !shown; tick++)
+        {
+            await pair.RunTicksSync(1);
+            await client.WaitPost(() => shown = IsDressed(client.EntMan, pair.ToClientUid(body)));
+        }
 
         await client.WaitAssertion(() => AssertOverHat(client.EntMan, pair.ToClientUid(body), "the body"));
         await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Whether the client has drawn both the marking and the hat on a body.</summary>
+    private static bool IsDressed(IEntityManager entMan, EntityUid uid)
+    {
+        return entMan.TryGetComponent(uid, out SpriteComponent? sprite)
+            && entMan.System<SpriteSystem>().LayerMapTryGet((uid, sprite), CustomMarkingSystem.LayerKey(0), out _, false)
+            && entMan.TryGetComponent(uid, out InventorySlotsComponent? slots)
+            && slots.VisualLayerKeys.TryGetValue("head", out var keys)
+            && keys.Count > 0;
     }
 
     private static void AssertOverHat(IEntityManager entMan, EntityUid uid, string who)
@@ -103,8 +119,8 @@ public sealed class CustomMarkingOverHatTest
 
         foreach (var key in keys!)
         {
-            Assert.That(sprites.LayerMapTryGet(sprite, key, out var hat, false), Is.True, key);
-            Assert.That(marking, Is.GreaterThan(hat), $"{who} draws the hat over the marking");
+            Assert.That(sprites.LayerMapTryGet(sprite, key, out var hat, false), Is.True, $"{who} has the hat's layer {key}");
+            Assert.That(marking, Is.GreaterThan(hat), $"{who} draws the marking over the hat");
         }
     }
 }

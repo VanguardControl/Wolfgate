@@ -44,4 +44,13 @@ public sealed class WGScreenTextTest
 
         Assert.That(lines, Is.EqualTo(new[] { new string('a', 10), new string('a', 10), new string('a', 5) }));
     }
+
+    [TestCase(0, 0, TestName = "NothingTypedStaysNothing")]
+    [TestCase(12, 12, TestName = "HalfTypedStaysWhereItWas")]
+    [TestCase(200, 198, TestName = "AllTypedStaysAllTyped")]
+    [TestCase(199, 198, TestName = "NeverMoreThanThereIs")]
+    public void WrappingAnewKeepsWhatIsTyped(int typed, int expected)
+    {
+        Assert.That(WGScreenText.Typed(typed, 200, 198), Is.EqualTo(expected), "letters typed of a text now 198 long");
+    }
 }

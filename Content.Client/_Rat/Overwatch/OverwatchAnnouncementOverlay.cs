@@ -109,9 +109,7 @@ public sealed partial class OverwatchAnnouncementOverlay : Overlay // WOLFGATE(A
             return;
 
         // WOLFGATE(Announcements) START: wrapped to the game view and centred in it, measured by what is really drawn
-        if (Position == Vector2.Zero)
-            LayOut(args);
-
+        LayOut(args);
         DrawMessage(args);
         // WOLFGATE END
 

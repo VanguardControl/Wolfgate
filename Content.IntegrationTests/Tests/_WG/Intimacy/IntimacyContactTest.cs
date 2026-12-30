@@ -368,32 +368,28 @@ public sealed class IntimacyContactTest : IntimacySceneTest
 
         await PlayerSends(IntimacyCommand.Start, "WGManualShaft");
         await PartnerSends(Tune(InteractionPace.Quick, InteractionIntensity.Strong));
-        await Pair.RunTicksSync(Second * 2);
 
-        var partner = string.Empty;
-        await Pair.Server.WaitPost(() => partner = Identity.Name(Source, Em, Target));
-        await Pair.Client.WaitAssertion(() =>
-        {
-            var line = Loc.GetString("wg-intimacy-tuned-by", ("name", partner),
-                ("pace", Loc.GetString("wg-intimacy-pace-Quick")),
-                ("strength", Loc.GetString("wg-intimacy-intensity-Strong")));
-            Assert.That(LinesWith(line), Is.EqualTo(1), "The leader wasn't told who changed the rhythm.");
-        });
+        var line = string.Empty;
+        await Pair.Server.WaitPost(() => line = Loc.GetString("wg-intimacy-tuned-by", ("name", Identity.Name(Source, Em, Target)),
+            ("pace", Loc.GetString("wg-intimacy-pace-Quick")),
+            ("strength", Loc.GetString("wg-intimacy-intensity-Strong"))));
+        await ClientWaitFor(() => LinesWith(line) == 1, "The leader wasn't told once who changed the rhythm.");
 
         try
         {
+            // The panel is sent anew once the setting has reached the server and the session has taken it up.
+            var revision = Panel.Revision;
             await Pair.Client.WaitPost(() => Pair.Client.CfgMan.SetCVar(InteractionPreferences.PartnerTune, false));
-            await Pair.RunTicksSync(Second * 2);
+            await ClientWaitFor(() => Panel.Revision > revision, "The setting never reached the session.");
             await Rejects(Tune(InteractionPace.Slow, InteractionIntensity.Gentle), "A partner changed a kept rhythm.");
             await Pair.Client.WaitAssertion(() =>
             {
-                Assert.That(Find<Button>("PaceQuick").Pressed, Is.True);
+                Assert.That(Find<Button>("PaceQuick").Pressed, Is.True, "The rhythm stays as it was.");
                 Assert.That(Find<Button>("PaceSlow").Disabled, Is.False, "The one leading keeps their own controls.");
             });
 
             await PlayerSends(Tune(InteractionPace.Slow, InteractionIntensity.Gentle));
-            await Pair.RunTicksSync(3);
-            await Pair.Client.WaitAssertion(() => Assert.That(Find<Button>("PaceSlow").Pressed, Is.True));
+            await ClientWaitFor(() => Find<Button>("PaceSlow").Pressed, "The one leading can still change the rhythm.");
         }
         finally
         {
