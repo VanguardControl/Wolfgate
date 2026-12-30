@@ -134,6 +134,29 @@ public static class BodyRigBaker
         return baked;
     }
 
+    /// <summary>Per pixel of a sheet, the part that shows there plus one; 0 for none, and for a decoration, which nothing is on.</summary>
+    public static byte[] Owners(BodyRigData rig, bool[] showing)
+    {
+        var owners = new byte[BodyRigRules.SheetBytes(rig.Canvas) / 4];
+        for (var f = 0; f < BodyRigRules.Facings; f++)
+        {
+            var stack = new List<int>();
+            foreach (var depth in Enum.GetValues<BodyRigDepth>())
+            {
+                stack.AddRange(Ordered(rig, showing, f, depth));
+            }
+
+            var top = Owners(rig, stack, f);
+            for (var i = 0; i < top.Length; i++)
+            {
+                if (top[i] >= 0 && rig.Parts[top[i]].Kind != BodyRigKind.None)
+                    owners[BodyRigRules.PixelIndex(rig.Canvas, f, i % rig.Canvas, i / rig.Canvas) / 4] = (byte) (top[i] + 1);
+            }
+        }
+
+        return owners;
+    }
+
     /// <summary>Draws each run of parts, and those that loop in each of their steps.</summary>
     private static void Draw(BodyRigData rig, bool[] showing, bool steps, BodyRigBaked baked)
     {

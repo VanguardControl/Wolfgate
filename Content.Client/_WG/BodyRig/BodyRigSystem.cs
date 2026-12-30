@@ -71,6 +71,7 @@ public sealed partial class BodyRigSystem : EntitySystem
     private readonly Dictionary<(string Key, ulong Present, ulong Tint), BodyRigVariant> _variants = new();
     private int _localCount;
     private int _variantCount;
+    private int _woundCount;
     private long _useClock;
 
     /// <summary>Raised when a body's data arrives, by hash.</summary>
@@ -398,16 +399,8 @@ public sealed partial class BodyRigSystem : EntitySystem
     private static void KeepOwners(BodyRigVariant variant)
     {
         var canvas = variant.Canvas;
-        variant.Owners = new byte[BodyRigRules.SheetBytes(canvas) / 4];
-        foreach (var (part, mask) in variant.Baked.Masks)
-        {
-            variant.WoundParts.Add(part);
-            for (var i = 0; i < variant.Owners.Length; i++)
-            {
-                if (mask[i * 4 + 3] != 0)
-                    variant.Owners[i] = (byte) (part + 1);
-            }
-        }
+        variant.Owners = BodyRigBaker.Owners(variant.Rig, BodyRigRules.Showing(variant.Rig, variant.Present));
+        variant.WoundParts.AddRange(variant.Baked.Masks.Keys);
 
         var top = canvas;
         foreach (var sheet in new[] { variant.Baked.Behind, variant.Baked.Body, variant.Baked.Front })
@@ -441,19 +434,55 @@ public sealed partial class BodyRigSystem : EntitySystem
         }
     }
 
+    /// <summary>The most art of wounds kept for the frames that draw parts anew; over it all is made again.</summary>
+    private const int MaxFrameWounds = 64;
+
     /// <summary>The art of a part's wounds, made the first time it is hurt; null if it couldn't be.</summary>
-    private RSI? WoundArt(BodyRigVariant variant, int part, int type)
+    /// <param name="drawn">The frame that draws the part anew, or null for the art it stands in.</param>
+    private RSI? WoundArt(BodyRigVariant variant, BodyRigFrame? drawn, int part, int type)
     {
-        if (variant.Wounds.TryGetValue((part, type), out var known))
+        var wounds = drawn == null ? variant.Wounds : variant.FrameWounds;
+        if (wounds.TryGetValue((drawn, part, type), out var known))
             return known;
 
         if (GetWoundTextures()[type] is not { } texture)
-            return variant.Wounds[(part, type)] = null;
+            return wounds[(drawn, part, type)] = null;
+
+        if (variant.FrameWounds.Count >= MaxFrameWounds)
+        {
+            CountCloth(variant, null, -variant.FrameWounds.Count * (long) BodyRigRules.SheetBytes(variant.Canvas));
+            DropFrameWounds(variant);
+        }
 
         var state = BodyRigVariant.WoundState(part, type);
-        var name = $"{variant.Name}-{state}";
-        _resources.Store(name, variant.Canvas, new List<(string, byte[])> { (state, Wound(variant, part, texture)) }, true);
-        return variant.Wounds[(part, type)] = LoadRsi(name, $"The wounds of custom body {variant.Key}");
+        var name = $"{variant.Name}-{state}{(drawn == null ? "" : $"-{++_woundCount}")}";
+        _resources.Store(name, variant.Canvas, new List<(string, byte[])> { (state, Wound(variant, drawn, part, texture)) }, true);
+        if (drawn != null)
+            CountCloth(variant, null, BodyRigRules.SheetBytes(variant.Canvas));
+
+        return wounds[(drawn, part, type)] = LoadRsi(name, $"The wounds of custom body {variant.Key}");
+    }
+
+    private void DropFrameWounds(BodyRigVariant variant)
+    {
+        foreach (var wound in variant.FrameWounds.Values)
+        {
+            Forget(wound);
+        }
+
+        variant.FrameWounds.Clear();
+    }
+
+    /// <summary>Which part shows at each pixel of a sheet, plus one, as the body stands or in a frame.</summary>
+    private static byte[] OwnersIn(BodyRigVariant variant, BodyRigFrame? drawn)
+    {
+        if (drawn == null)
+            return variant.Owners;
+
+        if (!variant.FrameOwners.TryGetValue(drawn, out var owners))
+            variant.FrameOwners[drawn] = owners = BodyRigBaker.Owners(BodyRigPose.Apply(variant.Rig, drawn), BodyRigRules.Showing(variant.Rig, variant.Present));
+
+        return owners;
     }
 
     /// <summary>Lists a body's frames, each to be baked when it is first shown.</summary>
@@ -588,22 +617,25 @@ public sealed partial class BodyRigSystem : EntitySystem
     }
 
     /// <summary>A tiling texture cut to where a part shows, every facing taking a different part of the tile.</summary>
-    private static byte[] Wound(BodyRigVariant variant, int part, byte[] texture)
+    private static byte[] Wound(BodyRigVariant variant, BodyRigFrame? drawn, int part, byte[] texture)
     {
         var canvas = variant.Canvas;
+        var owners = OwnersIn(variant, drawn);
         var sheet = new byte[BodyRigRules.SheetBytes(canvas)];
         for (var f = 0; f < BodyRigRules.Facings; f++)
         {
+            // The tile goes along with the art, or the wounds would run over a part that walks.
+            var by = drawn?.Get(part)?.Pixels is { } art ? MiddleOf(art, canvas, f) - MiddleOf(variant.Rig.Parts[part].Pixels, canvas, f) : Vector2i.Zero;
             for (var y = 0; y < canvas; y++)
             {
                 for (var x = 0; x < canvas; x++)
                 {
                     var at = BodyRigRules.PixelIndex(canvas, f, x, y);
-                    if (variant.Owners[at / 4] != part + 1)
+                    if (owners[at / 4] != part + 1)
                         continue;
 
-                    var tx = (x + f * 17) % WoundSize;
-                    var ty = (y + f * 23) % WoundSize;
+                    var tx = MathHelper.Mod(x - by.X + f * 17, WoundSize);
+                    var ty = MathHelper.Mod(y - by.Y + f * 23, WoundSize);
                     var from = (ty * WoundSize + tx) * 4;
                     for (var c = 0; c < 4; c++)
                     {
@@ -614,6 +646,21 @@ public sealed partial class BodyRigSystem : EntitySystem
         }
 
         return sheet;
+    }
+
+    /// <summary>The middle of what a sheet shows in a facing, in whole pixels.</summary>
+    private static Vector2i MiddleOf(byte[] sheet, int canvas, int facing)
+    {
+        int x = 0, y = 0, count = 0;
+        for (var i = 0; i < canvas * canvas; i++)
+        {
+            if (sheet[BodyRigRules.PixelIndex(canvas, facing, i % canvas, i / canvas) + 3] == 0)
+                continue;
+
+            (x, y, count) = (x + i % canvas, y + i / canvas, count + 1);
+        }
+
+        return count == 0 ? Vector2i.Zero : new Vector2i((int) MathF.Round(x / (float) count), (int) MathF.Round(y / (float) count));
     }
 
     /// <summary>Lets go of the variant that was used least recently. False when all are worn by somebody in sight.</summary>
@@ -686,6 +733,7 @@ public sealed partial class BodyRigSystem : EntitySystem
         Forget(variant.Maps);
         DropCloth(variant.Cloth);
         DropOrgans(variant);
+        DropFrameWounds(variant);
         foreach (var wound in variant.Wounds.Values)
         {
             Forget(wound);
@@ -757,8 +805,14 @@ public sealed class BodyRigVariant
     /// <summary>Per pixel of a sheet, the part that shows there plus one; 0 for none.</summary>
     public byte[] Owners = Array.Empty<byte>();
 
+    /// <summary>The same in the frames that draw a part anew on which wounds or the like were shown.</summary>
+    public readonly Dictionary<BodyRigFrame, byte[]> FrameOwners = new();
+
     /// <summary>The art of the wounds that were shown, by part and type; null where it couldn't be made.</summary>
-    public readonly Dictionary<(int Part, int Type), RSI?> Wounds = new();
+    public readonly Dictionary<(BodyRigFrame? Drawn, int Part, int Type), RSI?> Wounds = new();
+
+    /// <summary>The same in the frames that draw the part anew.</summary>
+    public readonly Dictionary<(BodyRigFrame? Drawn, int Part, int Type), RSI?> FrameWounds = new();
 
     /// <summary>The anatomy drawn out for it.</summary>
     public readonly Dictionary<BodyRigOrganKey, RSI?> Organs = new();

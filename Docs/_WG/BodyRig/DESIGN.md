@@ -300,6 +300,10 @@ Where the code differs from the plan below, and why:
 - **The far hand.** Art for the hand on the far side is cut out around a human's legs. An anchor can show the near side instead
   (`View`), flipped, held by the grip and under the trunk; the body then hides what it would.
 - **A side an item has no art for** is shown as the facing's own, for that item alone, all its layers taken together.
+- **Wounds stay on their part.** They are cut to what shows of a part, so where a frame or a loop's step draws the part anew
+  they are cut again to that (`BodyRigBaker.Owners`), the first time a hurt part is seen in it. Without a place on it they
+  don't show. Burns are the same layers; dressings and rot aren't drawn on custom bodies, and blood stains are a shader over the
+  whole sprite.
 - **A frame can say there is no box** (`BodyRigBox.NoBox`), as `BodyRigOrder.Top` undoes an order. It means nothing on a
   standing body, and isn't stored there.
 - **Cloth from another side.** A displacement map only moves pixels within one picture, and the pictures of a garment's sides

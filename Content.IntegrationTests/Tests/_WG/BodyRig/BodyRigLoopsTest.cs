@@ -538,6 +538,89 @@ public sealed class BodyRigLoopsTest : InteractionTest
         Assert.That(seen, Is.SupersetOf(new[] { 1, 2 }));
     }
 
+    /// <summary>
+    /// Wounds stay on a part that a frame draws anew somewhere else: they are cut to its art there, in a pose and in a step
+    /// of a loop, and are gone where nothing of it shows.
+    /// </summary>
+    [Test]
+    public async Task WoundsStayOnRedrawnParts()
+    {
+        var clicks = Client.ResolveDependency<Content.Client.Clickable.IClickMapManager>();
+        var low = new BodyRigFrame();
+        low.Ensure(_torso).Pixels = BodyRigPose.Shift(_rig.Parts[_torso].Pixels, _rig.Canvas, Enumerable.Repeat(new Vector2i(3, 6), BodyRigRules.Facings).ToArray());
+        // What a frame also says of the part's move is for what is on it.
+        low.Ensure(_torso).Y = new[] { 9, 9, 9, 9 };
+        var gone = new BodyRigFrame();
+        gone.Ensure(_torso).Pixels = new byte[BodyRigRules.SheetBytes(_rig.Canvas)];
+        gone.Ensure(_head).Y = new[] { 2, 2, 2, 2 };
+        var wag = new BodyRigFrame { Time = 5000 };
+        wag.Ensure(_tail).Pixels = BodyRigPose.Shift(_rig.Parts[_tail].Pixels, _rig.Canvas, Enumerable.Repeat(new Vector2i(0, -9), BodyRigRules.Facings).ToArray());
+        await Wear(Array.Empty<string>(),
+            new BodyRigAnimation { Trigger = BodyRigTrigger.Pose, Name = "Low", Play = BodyRigPlay.Hold, Frames = { low } },
+            new BodyRigAnimation { Trigger = BodyRigTrigger.Pose, Name = "Gone", Play = BodyRigPlay.Hold, Frames = { gone } },
+            Loop("Wag", BodyRigWhen.Button, wag));
+        await Server.WaitPost(() =>
+        {
+            var wounds = SEntMan.EnsureComponent<BodyRigWoundsComponent>(SPlayer);
+            wounds.Tiers = Enumerable.Repeat(3, _rig.Parts.Count * 2).Select(tier => (byte) tier).ToList();
+            SEntMan.Dirty(SPlayer, wounds);
+            SEntMan.GetComponent<BodyRigLimbsComponent>(SPlayer).NextWoundUpdate = TimeSpan.MaxValue;
+        });
+        await RunTicks(5);
+
+        // Where the wounds of a part are drawn on the canvas, by facing.
+        async Task<HashSet<(int Facing, int X, int Y)>> Wounds(int part, int type)
+        {
+            var found = new HashSet<(int, int, int)>();
+            await Client.WaitAssertion(() =>
+            {
+                var layer = Layer($"wg-body-rig-wound-{part}-{type}");
+                var by = (layer.Offset - Layer(ClientBodyRigSystem.BodyKey).Offset) * 32;
+                for (var i = 0; i < _rig.Canvas * _rig.Canvas * BodyRigRules.Facings; i++)
+                {
+                    var (f, x, y) = (i / (_rig.Canvas * _rig.Canvas), i % _rig.Canvas, i / _rig.Canvas % _rig.Canvas);
+                    if (clicks.IsOpaque(layer.ActualRsi!, layer.State, (RsiDirection) f, 0, new Vector2i(x, y)))
+                        found.Add((f, x + (int) MathF.Round(by.X), y - (int) MathF.Round(by.Y)));
+                }
+            });
+            return found;
+        }
+
+        async Task Pose(int number)
+        {
+            await Client.WaitPost(() => _bodies.ShowFrames(CPlayer, BodyRigTrigger.Pose, 0, number));
+            await RunTicks(10);
+        }
+
+        // They are on the part's art, and the same marks are at the same places of it where both show.
+        void Follow(HashSet<(int Facing, int X, int Y)> standing, HashSet<(int Facing, int X, int Y)> moved, byte[] art, int dx, int dy)
+        {
+            Assert.That(standing, Is.Not.Empty, "It is hurt.");
+            Assert.That(moved, Is.Not.Empty, "The wounds still show.");
+            Assert.That(moved.All(at => art[BodyRigRules.PixelIndex(_rig.Canvas, at.Facing, at.X, at.Y) + 3] > 0), Is.True, "They are on it.");
+            Assert.That(moved.Count(at => standing.Contains((at.Facing, at.X - dx, at.Y - dy))), Is.GreaterThan(moved.Count / 2), "They went along with it.");
+        }
+
+        for (var type = 0; type < 2; type++)
+        {
+            await Client.WaitPost(() => _bodies.Stand(CPlayer));
+            await RunTicks(10);
+            var standing = await Wounds(_torso, type);
+            await Pose(0);
+            Follow(standing, await Wounds(_torso, type), low.Get(_torso)!.Pixels!, 3, 6);
+            await Pose(1);
+            Assert.That(await Wounds(_torso, type), Is.Empty, "Without a trunk there is nothing to be hurt.");
+        }
+
+        await Client.WaitPost(() => _bodies.Stand(CPlayer));
+        await RunTicks(10);
+        var tail = await Wounds(_tail, 1);
+        await Client.WaitPost(() => _bodies.ShowFrames(CPlayer, BodyRigTrigger.Loop, 0, 0));
+        await RunTicks(10);
+        await Client.WaitAssertion(() => Assert.That(_bodies.StepOf(CPlayer, 0), Is.EqualTo(1), "It wags."));
+        Follow(tail, await Wounds(_tail, 1), wag.Get(_tail)!.Pixels!, 0, -9);
+    }
+
     /// <summary>Brute wounds are drawn in the wearer's blood, which the server sends with them; burns keep their own colours.</summary>
     [Test]
     public async Task WoundsAreTheColourOfTheBlood()
