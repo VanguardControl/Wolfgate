@@ -144,6 +144,11 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
             return;
         }
 
+        // WOLFGATE(Shipyard) START: another name's ID gets the deed only on an order that names it
+        if (WgWrongCard(shipyardConsoleUid, player, targetId, component, args))
+            return;
+        // WOLFGATE END
+
         if (TryComp<AccessReaderComponent>(shipyardConsoleUid, out var accessReaderComponent) && !_access.IsAllowed(player, shipyardConsoleUid, accessReaderComponent))
         {
             ConsolePopup(player, Loc.GetString("comms-console-permission-denied"));
@@ -1148,6 +1153,7 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
             CalculateSellRate(uid));
         newState.PriceMultiplier = WgPriceMultiplier(uid, uiKey); // WOLFGATE(ShipCommand): shows what a commanded ship's rules charge
         newState.WGShip = targetId is { } wgCard && TryGetDeedShip(wgCard, out var wgShip) ? GetNetEntity(wgShip) : null; // WOLFGATE(Shipyard)
+        newState.WGTargetIdName = WgDeedName(targetId); // WOLFGATE(Shipyard): the menu says so when it isn't the buyer's
 
         _ui.SetUiState(uid, uiKey, newState);
     }
