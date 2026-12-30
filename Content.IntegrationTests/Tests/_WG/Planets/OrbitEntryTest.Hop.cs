@@ -476,6 +476,8 @@ public sealed partial class OrbitEntryTest
         var aboard = EntityUid.Invalid;
         var crewAt = new Vector2(12f, 2f);
         var pieceAt = new Vector2(-12f, 0f);
+        var drift = new Vector2(0f, 20f);
+        var turned = Angle.FromDegrees(90);
 
         await server.WaitAssertion(() =>
         {
@@ -498,6 +500,10 @@ public sealed partial class OrbitEntryTest
             maps.SetTile(grid.Owner, grid.Comp, Vector2i.Zero, new Tile(1));
             piece = grid.Owner;
             aboard = entMan.SpawnAttachedTo("MobHuman", new EntityCoordinates(piece, new Vector2(0.5f, 0.5f)));
+
+            // The hull drifts and turns after they are off it; they come out where they are from it at the end.
+            transform.SetWorldPosition(site.Hull, hull + drift);
+            transform.SetWorldRotation(site.Hull, turned);
         });
 
         var trace = await TraceHop(pair, site.Hull, null, site.Orbit);
@@ -509,15 +515,16 @@ public sealed partial class OrbitEntryTest
             Assert.That(entMan.EntityExists(aboard), Is.True, "Whoever was on the broken piece was deleted with the hold map.");
 
             var hull = transform.GetWorldPosition(site.Hull);
+            var turn = transform.GetWorldRotation(site.Hull) - turned;
 
             using (Assert.EnterMultipleScope())
             {
                 Assert.That(entMan.GetComponent<TransformComponent>(crew).MapUid, Is.EqualTo(site.Orbit));
-                Assert.That((transform.GetWorldPosition(crew) - hull - crewAt).Length(), Is.LessThan(1f),
-                    "Whoever was off the deck didn't come out beside the hull.");
+                var crewOff = transform.GetWorldPosition(crew) - hull - turn.RotateVec(crewAt - drift);
+                Assert.That(crewOff.Length(), Is.LessThan(1f), "Whoever was off the deck didn't come out beside the hull.");
                 Assert.That(entMan.GetComponent<TransformComponent>(piece).MapUid, Is.EqualTo(site.Orbit));
-                Assert.That((transform.GetWorldPosition(piece) - hull - pieceAt).Length(), Is.LessThan(1f),
-                    "The broken piece didn't come out beside the hull.");
+                var pieceOff = transform.GetWorldPosition(piece) - hull - turn.RotateVec(pieceAt - drift);
+                Assert.That(pieceOff.Length(), Is.LessThan(1f), "The broken piece didn't come out beside the hull.");
                 Assert.That(entMan.Count<WGPlanetHopMapComponent>(), Is.EqualTo(0), "The hold map outlived the hop.");
             }
         });

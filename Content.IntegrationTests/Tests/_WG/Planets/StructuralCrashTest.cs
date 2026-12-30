@@ -37,7 +37,13 @@ public sealed class StructuralCrashTest
     anchored: true
   - type: ContainerContainer
     containers:
-      pod: !type:ContainerSlot
+      pod: !type:Container
+- type: entity
+  id: WGSeamBagTest
+  components:
+  - type: ContainerContainer
+    containers:
+      bag: !type:ContainerSlot
 ";
 
     [Test]
@@ -316,7 +322,10 @@ public sealed class StructuralCrashTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>Someone inside machinery the seam takes is put clear of it, not deleted with it.</summary>
+    /// <summary>
+    /// Someone inside machinery the seam takes is put clear of it, not deleted with it, even from a bag inside it, as a
+    /// body in a morgue is.
+    /// </summary>
     [Test]
     public async Task SeamMachineryGivesUpItsOccupants()
     {
@@ -342,10 +351,16 @@ public sealed class StructuralCrashTest
             {
                 var at = new EntityCoordinates(hull, x + 0.5f, y + 0.5f);
                 var pod = em.SpawnAttachedTo("WGSeamPodTest", at);
+                var inPod = containers.GetContainer(pod, "pod");
                 var sleeper = em.SpawnAttachedTo("MobHuman", at);
-                Assert.That(containers.Insert(sleeper, containers.GetContainer(pod, "pod")), Is.True);
+                Assert.That(containers.Insert(sleeper, inPod), Is.True);
+                var bag = em.SpawnAttachedTo("WGSeamBagTest", at);
+                var bagged = em.SpawnAttachedTo("MobHuman", at);
+                Assert.That(containers.Insert(bagged, containers.GetContainer(bag, "bag")), Is.True);
+                Assert.That(containers.Insert(bag, inPod), Is.True);
                 pods.Add(pod);
                 sleepers.Add(sleeper);
+                sleepers.Add(bagged);
             }
 
             server.System<SharedPhysicsSystem>().SetLinearVelocity(hull, new Vector2(3f, 0));
