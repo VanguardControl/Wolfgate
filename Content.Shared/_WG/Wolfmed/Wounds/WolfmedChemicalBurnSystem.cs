@@ -38,11 +38,15 @@ public sealed partial class WolfmedChemicalBurnSystem : EntitySystem
             !prototype.TryGetBehavior(args.Severity, out WolfmedCausticResidueBehavior _))
             return;
 
-        // Fresh acid on a rinsed burn puts residue back; the burn healing or the residue's own bite does not.
-        if (args.Kind == WolfmedWoundLifecycle.Changed && args.Severity > args.OldSeverity && ResidueTarget == null)
-            RemComp<WolfmedChemicalBurnWashedComponent>(args.Wound);
-
         Refresh(args.Part);
+    }
+
+    /// <summary>Fresh acid landed on a wound: a rinsed burn has residue on it again.</summary>
+    // Only a hit does this. A wound that just gets worse, as one going septic does, stays rinsed.
+    public void Recoat(EntityUid part, EntityUid wound)
+    {
+        if (RemComp<WolfmedChemicalBurnWashedComponent>(wound))
+            Refresh(part);
     }
 
     /// <inheritdoc/>
