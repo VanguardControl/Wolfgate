@@ -14,11 +14,15 @@ You do not need surgery for most of it. You need a few tools, a free pair of han
 
 ## What a Synthetic Is
 
-A synthetic is anyone with the **Synthetic** biotype, which a player picks in the character creator for any species, plus every IPC and Synth. It looks like whatever species it is. Underneath it is a chassis: hydraulic fluid instead of blood, a power cell, a coolant pump, and a positronic core or CCU where the brain would be.
+A synthetic is anyone with the **Synthetic** biotype, which a player picks in the character creator for any species, plus every IPC and Synth. It looks like whatever species it is. Underneath it is a chassis: hydraulic fluid instead of blood, a power cell, a coolant pump, and a positronic core or CCU where the brain would be. It also has a radio on Trinary ([color=#1fb0ff]:\][/color]), the channel all machine people share.
 
 Medicine does nothing to a chassis, whether it is a topical, a pill or an injection. The Synth species is the one exception: it digests what it swallows, and swallowed **nanites** repair it. More than about 10 units is an overdose. A synth never bleeds out, never suffocates and never gets infected. It leaks, overheats, shorts and runs flat instead.
 
 Painkillers do nothing either. A synth's "pain" is sensor load: damage readings piling up in its diagnostics, which a reboot clears (see the end of this page). It is not a reason to reach for a pen.
+
+Every synthetic speaks the **Encoded Audio Language** as well as the languages of its species, and so do Protogens, cyborgs and AIs. Pick it in the language menu or start a message with ^rob. To anyone else it is a string of scrambled letters, unless they have an encoded audio translator implant.
+
+A player who picks the Synthetic biotype gets more than the chassis. They can give readings, keep a service record, fit limb kits, plug into a ship's helm and move into an AI core: see [Machine Systems](WGMachineSystems). They can also give their face a visor. Open the **Visor** tab in the character creator and tick **Make My Own Visor**. It covers the eyes and mouth, goes over the snout and stays under the hair and ears. **Hold a Mood** changes what it shows.
 
 ## Reading One
 
@@ -84,6 +88,8 @@ While the bay is open the synth is slower, and every hit on its torso reaches th
 ## Limbs
 
 Chassis limbs come off more readily than flesh does, and they keep: a limb that is off is just a part until somebody puts it back.
+
+Examine a loose limb to see how damaged it is. A **welder**, a **wrench** or a **nanite applicator** repairs it in your other hand, on a table or on the floor, just as it would on the synth.
 
 To reattach one, click it on the body. Four seconds, or eight on yourself. It clicks in **loose**: the limb works, but slowly and clumsily, and the analyzer reads **loose coupling**. Use a **cable coil** on it, aimed at that limb, to recouple it: it takes about fourteen passes of cable, and each pass says how many are left. Then it is as good as new.
 

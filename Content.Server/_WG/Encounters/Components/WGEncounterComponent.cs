@@ -390,6 +390,9 @@ public sealed partial class WGEncounterShipState
     /// <summary>The ship a hunter's raid went aboard.</summary>
     public EntityUid? Boarded;
 
+    /// <summary>The ship its crew have set foot on in this raid; docked with guards still on their way, it is none yet.</summary>
+    public EntityUid? Landed;
+
     /// <summary>When its crew next top up its batteries.</summary>
     public TimeSpan NextPower;
 
@@ -401,6 +404,9 @@ public sealed partial class WGEncounterShipState
 
     /// <summary>Vessels that answered its interrogation as a threat: an interrogating zone fires on them for the encounter's life.</summary>
     public HashSet<EntityUid> Declared = new();
+
+    /// <summary>When a declared vessel may first be engaged after automatic detection.</summary>
+    public Dictionary<EntityUid, TimeSpan> DeclaredGraceUntil = new();
 
     /// <summary>Vessels in its warning zone that an interrogating zone has no cause to fire on, as of its last look: those it asks.</summary>
     public HashSet<EntityUid> Strangers = new();

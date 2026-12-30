@@ -20,7 +20,8 @@
   - WGLoadoutTranslatorNovuNederic
   - WGLoadoutTranslatorRootSpeak
   - WGLoadoutTranslatorScratch
-  - WGLoadoutTranslatorSiikMaas
+  - WGLoadoutTranslatorSiikTajr
+  - WGLoadoutTranslatorSkrellian
   - WGLoadoutTranslatorSolCommon
   - WGLoadoutTranslatorSqueakish
   - WGLoadoutTranslatorValyrianStandard
@@ -138,11 +139,19 @@
     - PowerCellMedium
 
 - type: loadout
-  id: WGLoadoutTranslatorSiikMaas
-  dummyEntity: SiikMaasTranslator
+  id: WGLoadoutTranslatorSiikTajr
+  dummyEntity: SiikTajrTranslator
   storage:
     back:
-    - SiikMaasTranslator
+    - SiikTajrTranslator
+    - PowerCellMedium
+
+- type: loadout
+  id: WGLoadoutTranslatorSkrellian
+  dummyEntity: WGSkrellianTranslator
+  storage:
+    back:
+    - WGSkrellianTranslator
     - PowerCellMedium
 
 - type: loadout

@@ -25,7 +25,7 @@
 
   ## Take the Glow
 
-  Right-click someone with radiation sickness and pick Take the glow. You hold on to them for 10 seconds with an empty hand and draw up to 15 points of radiation damage into yourself.
+  Right-click someone with radiation sickness and pick Take the Glow. You hold on to them for 10 seconds with an empty hand and draw up to 15 points of radiation damage into yourself.
 
   - Someone awake has to accept first. Someone unconscious is not asked.
   - You take every point yourself, and your shell doesn't help. Your body then clears it at half a point a second.
@@ -48,3 +48,13 @@
   - It carries 10 tiles through walls, on the ship or the ground you stand on, and never through a vacuum.
   - Everyone in reach hears knocking and which way it comes from. Only those who understand Chittin read the words, a translator included.
   - No radio or microphone picks it up.
+
+  ## Dig In
+
+  Dig a burrow on a planet and wait out a blizzard, a sandstorm or the night in it. It takes 30 seconds of keeping still with an empty hand, on soil, sand or snow.
+
+  - Click the mound with an empty hand to climb in. Move to climb out. Either takes 2 seconds.
+  - There is room for you and one friend. They click the mound, and you click the alert to let them in.
+  - It is warm in there and the weather doesn't reach you. You hear what goes on outside, and can do nothing about it from inside.
+  - Everyone can see the mound, and a close look tells whether someone is in it. A shovel opens it in 5 seconds, and a hard blow at once.
+  - You can have one burrow. It falls in after 20 minutes with nobody inside.

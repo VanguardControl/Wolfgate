@@ -47,12 +47,14 @@
   Your teeth fall out and grow back. **Shed a Tooth** works one loose in 5 seconds. Your bite does 4 damage instead of 7 for the next 10 minutes, and the next tooth is loose after 20.
 
   - Right-click your own tooth while you hold it to scratch your name in. Without that, it names nobody.
+  - You can stab with it, for 5 damage, the same as a punch. It also butchers animals, slices food and works as a slicing tool.
   - Use cloth or cable on it to string it on a cord, and wear it around the neck.
+  - A loose one fits in a boot, where a knife would go.
   - Use it on a fishing rod as a lure. Fish bite 20% sooner for 10 casts, and then it is gone.
 
   ## Hold My Fin
 
-  Right-click someone who swims in deep water next to you and choose **Offer your fin**. If they accept, you tow them. They stay afloat without tiring, even if they are exhausted or pass out. You swim 25% slower and spend twice the stamina.
+  Right-click someone who swims in deep water next to you and choose **Offer Your Fin**. If they accept, you tow them. They stay afloat without tiring, even if they are exhausted or pass out. You swim 25% slower and spend twice the stamina.
 
   Dive or surface as usual, and they come along. To go down they have to be awake and have air they can breathe, such as a tank with the right gas. Either of you can let go by clicking the alert, and they can also just move. A hit on either of you breaks the hold, and so does shallow water.
 

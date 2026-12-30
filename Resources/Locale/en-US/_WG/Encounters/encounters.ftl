@@ -25,6 +25,7 @@ wg-encounter-distress-adrift = Mayday, mayday. This is {$name}, adrift at {$x}, 
 }
 wg-encounter-zone-warn-label = WARNING ZONE
 wg-encounter-zone-attack-label = ATTACK ZONE
+wg-encounter-marker-attacking = ATTACKING
 wg-encounter-zone-warn-1 = {$intruder}, you're {$distance} metres from a restricted vessel. Turn away.
 wg-encounter-zone-warn-2 = {$intruder}, clear the area or we'll open fire.
 wg-encounter-zone-warn-3 = {$intruder}, you're too close. Change course now.
@@ -180,6 +181,7 @@ wg-encounter-admin-order-failed = The ship could not take that order.
 wg-encounter-admin-order-not-extorter = Only an extorter can extort.
 wg-encounter-admin-order-boarding = It is boarding a ship already.
 wg-encounter-admin-order-not-hunter = Only a boarding ship can board.
+wg-encounter-admin-order-newbie = That is a new player's ship, marked (L). NPC ships don't board those.
 wg-encounter-admin-order-not-here = You need to be on the ship's map.
 wg-encounter-admin-order-not-simulated = That ship is already spawned.
 

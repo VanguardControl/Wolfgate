@@ -1,9 +1,12 @@
 using System.Diagnostics.CodeAnalysis;
 using Content.Server._EinsteinEngines.Silicon.Charge;
 using Content.Server._HL.Silicons.Synths.Battery;
+using Content.Server._WG.InnateOrgans;
 using Content.Server._WG.Wolfmed.Life;
 using Content.Shared._EinsteinEngines.Silicon.Components;
 using Content.Shared._HL.Silicons.Synths.Battery;
+using Content.Shared._WG.InnateOrgans;
+using Content.Shared._WG.Intimacy;
 using Content.Shared._WG.Synthetics;
 using Content.Shared._WG.Wolfmed.Body;
 using Content.Shared.Body.Organ;
@@ -38,6 +41,7 @@ namespace Content.Server._WG.Synthetics;
 /// </summary>
 public sealed partial class WGChassisBaySystem : SharedWGSyntheticsSystem
 {
+    [Dependency] private InnateOrganSystem _innate = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedBodySystem _body = default!;
     [Dependency] private SharedContainerSystem _containers = default!;
@@ -164,6 +168,9 @@ public sealed partial class WGChassisBaySystem : SharedWGSyntheticsSystem
         _movement.RefreshMovementSpeedModifiers(ent);
         _audio.PlayPvs(BaySound, ent);
         _popup.PopupEntity(Loc.GetString(open ? "wg-chassis-bay-opened" : "wg-chassis-bay-closed"), ent);
+
+        var ev = new WGChassisBayToggledEvent(open);
+        RaiseLocalEvent(ent, ref ev);
     }
 
     /// <summary>
@@ -212,7 +219,11 @@ public sealed partial class WGChassisBaySystem : SharedWGSyntheticsSystem
     {
         var found = new List<EntityUid>();
         foreach (var (organ, _) in _body.GetBodyOrgans(body))
-            found.Add(organ);
+        {
+            // Organs for private interactions aren't a mechanic's to know of, as they aren't a surgeon's.
+            if (!HasComp<WGIntimateOrganComponent>(organ) && !HasComp<WGFixedModuleComponent>(organ))
+                found.Add(organ);
+        }
 
         if (TryGetCellContainer(body, out var container))
         {
@@ -244,7 +255,7 @@ public sealed partial class WGChassisBaySystem : SharedWGSyntheticsSystem
             return false;
         }
 
-        if (!IsInstalled(body, item))
+        if (!IsInstalled(body, item) || HasComp<WGFixedModuleComponent>(item))
             return false;
 
         var started = _doAfter.TryStartDoAfter(new DoAfterArgs(EntityManager,
@@ -282,7 +293,7 @@ public sealed partial class WGChassisBaySystem : SharedWGSyntheticsSystem
     /// <summary>Takes a component out of an open bay into the user's hand, or onto the floor beside the body.</summary>
     public bool TryPull(Entity<WGChassisComponent> body, EntityUid item, EntityUid user)
     {
-        if (!body.Comp.BayOpen || !IsSynthetic(body))
+        if (!body.Comp.BayOpen || !IsSynthetic(body) || HasComp<WGFixedModuleComponent>(item))
             return false;
 
         // Taking the core out kills the mind and taking the pump out shuts the chassis down; both follow from the
@@ -381,6 +392,9 @@ public sealed partial class WGChassisBaySystem : SharedWGSyntheticsSystem
         // chassis that goes round the slot's lock on purpose.
         if (TryComp(item, out OrganComponent? organ))
         {
+            if (_innate.ModuleHost(body, item) == part)
+                _body.TryCreateOrganSlot(part, slot, out _);
+
             if (!_body.InsertOrgan(part, item, slot, organ: organ))
                 return false;
         }
@@ -452,7 +466,20 @@ public sealed partial class WGChassisBaySystem : SharedWGSyntheticsSystem
                 container.ContainedEntities.Count > 0)
                 continue;
 
+            var attempt = new WGChassisSeatAttemptEvent(partId);
+            RaiseLocalEvent(item, ref attempt);
+            if (attempt.Refusal is { } refusal)
+                return refusal;
+
             part = partId;
+            slot = organ.SlotId;
+            return null;
+        }
+
+        // A module players start with goes in any chassis, made with a place for it or not.
+        if (!exists && _innate.ModuleHost(body, item) is { } host)
+        {
+            part = host;
             slot = organ.SlotId;
             return null;
         }

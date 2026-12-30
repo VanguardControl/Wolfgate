@@ -49,11 +49,14 @@ the Wolfgate vendor (splints, antiseptic, skin grafts, analgesic, stimulant and 
 chassis); the IV drip (`WolfmedIvDripSystem`: blood packs or a beaker fed in, or blood drawn out, at a set flow);
 the ventilator (`WolfmedVentilatorSystem`: a tank-fed stand that breathes for a patient whose lungs are gone or
 failing, as a sealed autodoc does);
-examining a severed limb, which says how fresh it still is and whether it would go back on dead;
+examining a severed limb, which says how fresh it still is and whether it would go back on dead, or for a chassis part
+how damaged it is (`WolfmedLoosePartExamineSystem`); a welder, wrench or nanite applicator on a chassis part that is off
+its body, which mends it as it would on one (`WeldingHealableSystem.LooseParts.cs`);
 Shitmed's surgeries with Wolfmed's steps (tend wounds, weld chassis, rewire); the autodoc pod (queued
 and AUTO-triaged procedures, a voice, a sealed atmosphere, welder repair, a blood reservoir); the synthetic HUD and health bars for
 IPCs; the crawl, call-for-help and dying actions of a downed body; CPR from any species, as chest compressions alone
-where the rescuer or the patient has no lungs (`WolfmedRevivalSystem.GetCprKind`); the Faint of Heart trait, which stops
+where the rescuer or the patient has no lungs (`WolfmedRevivalSystem.GetCprKind`), and `WolfmedBrainHoldEvent` for whatever else slows
+the brain's clock, of which the slowest counts and never on top of CPR, cold or a stimulant; the Faint of Heart trait, which stops
 the heart after 15 seconds down with pain (`WolfmedFaintHeartSystem`). Admins have the `damage` command's body-part
 form (`DamageCommand.Wolfmed.cs`) and the debug crate.
 
@@ -138,6 +141,7 @@ Skipped ("dirty-disposed").
 - [`Content.Server/_WG/Wolfmed/Life/MedicalBountySystem.Wolfmed.cs`](Life/MedicalBountySystem.Wolfmed.cs)
 - [`Content.Server/_WG/Wolfmed/Life/WolfmedBodyTemperatureComponent.cs`](Life/WolfmedBodyTemperatureComponent.cs)
 - [`Content.Server/_WG/Wolfmed/Life/WolfmedBodyTemperatureSystem.cs`](Life/WolfmedBodyTemperatureSystem.cs)
+- [`Content.Server/_WG/Wolfmed/Life/WolfmedBrainHoldEvent.cs`](Life/WolfmedBrainHoldEvent.cs)
 - [`Content.Server/_WG/Wolfmed/Life/WolfmedBreathingAlertSystem.cs`](Life/WolfmedBreathingAlertSystem.cs)
 - [`Content.Server/_WG/Wolfmed/Life/WolfmedBreathingSystem.cs`](Life/WolfmedBreathingSystem.cs)
 - [`Content.Server/_WG/Wolfmed/Life/WolfmedBurningChassisSystem.cs`](Life/WolfmedBurningChassisSystem.cs)
@@ -171,6 +175,7 @@ Skipped ("dirty-disposed").
 - [`Content.Server/_WG/Wolfmed/Medical/HealthAnalyzerSystem.Ghost.cs`](Medical/HealthAnalyzerSystem.Ghost.cs)
 - [`Content.Server/_WG/Wolfmed/Medical/HealthAnalyzerSystem.Vitals.cs`](Medical/HealthAnalyzerSystem.Vitals.cs)
 - [`Content.Server/_WG/Wolfmed/Medical/HealthAnalyzerSystem.Wolfmed.cs`](Medical/HealthAnalyzerSystem.Wolfmed.cs)
+- [`Content.Server/_WG/Wolfmed/Medical/WeldingHealableSystem.LooseParts.cs`](Medical/WeldingHealableSystem.LooseParts.cs)
 - [`Content.Server/_WG/Wolfmed/Medical/WeldingHealableSystem.Wolfmed.cs`](Medical/WeldingHealableSystem.Wolfmed.cs)
 - [`Content.Server/_WG/Wolfmed/Medical/WolfmedAntisepticSpraySystem.cs`](Medical/WolfmedAntisepticSpraySystem.cs)
 - [`Content.Server/_WG/Wolfmed/Medical/WolfmedBrainMendSystem.cs`](Medical/WolfmedBrainMendSystem.cs)
@@ -212,6 +217,7 @@ Skipped ("dirty-disposed").
 - [`Content.Server/_WG/Wolfmed/Wounds/WolfmedFractureGripSystem.cs`](Wounds/WolfmedFractureGripSystem.cs)
 - [`Content.Server/_WG/Wolfmed/Wounds/WolfmedInfectionSystem.cs`](Wounds/WolfmedInfectionSystem.cs)
 - [`Content.Server/_WG/Wolfmed/Wounds/WolfmedInfectionSystem.Spread.cs`](Wounds/WolfmedInfectionSystem.Spread.cs)
+- [`Content.Server/_WG/Wolfmed/Wounds/WolfmedLoosePartExamineSystem.cs`](Wounds/WolfmedLoosePartExamineSystem.cs)
 - [`Content.Server/_WG/Wolfmed/Wounds/WolfmedNecrosisSystem.cs`](Wounds/WolfmedNecrosisSystem.cs)
 - [`Content.Server/_WG/Wolfmed/Wounds/WolfmedOrganContusionSystem.cs`](Wounds/WolfmedOrganContusionSystem.cs)
 - [`Content.Server/_WG/Wolfmed/Wounds/WolfmedPartHitSystem.cs`](Wounds/WolfmedPartHitSystem.cs)
@@ -243,6 +249,7 @@ Skipped ("dirty-disposed").
 - [`Content.Shared/_WG/Wolfmed/Autodoc/WolfmedAutodocBloodComponent.cs`](../../../Content.Shared/_WG/Wolfmed/Autodoc/WolfmedAutodocBloodComponent.cs)
 - [`Content.Shared/_WG/Wolfmed/Autodoc/WolfmedAutodocOccupantComponent.cs`](../../../Content.Shared/_WG/Wolfmed/Autodoc/WolfmedAutodocOccupantComponent.cs)
 - [`Content.Shared/_WG/Wolfmed/Body/WGKidneysComponent.cs`](../../../Content.Shared/_WG/Wolfmed/Body/WGKidneysComponent.cs)
+- [`Content.Shared/_WG/Wolfmed/Body/WGNaturalMendAttemptEvent.cs`](../../../Content.Shared/_WG/Wolfmed/Body/WGNaturalMendAttemptEvent.cs)
 - [`Content.Shared/_WG/Wolfmed/Body/WolfmedBioSyntheticComponent.cs`](../../../Content.Shared/_WG/Wolfmed/Body/WolfmedBioSyntheticComponent.cs)
 - [`Content.Shared/_WG/Wolfmed/Body/WolfmedBodyPartComponent.cs`](../../../Content.Shared/_WG/Wolfmed/Body/WolfmedBodyPartComponent.cs)
 - [`Content.Shared/_WG/Wolfmed/Body/WolfmedBodyPartSystem.cs`](../../../Content.Shared/_WG/Wolfmed/Body/WolfmedBodyPartSystem.cs)
@@ -367,6 +374,7 @@ Skipped ("dirty-disposed").
 - [`Content.Shared/_WG/Wolfmed/Wounds/WolfmedMakeshiftTourniquetComponent.cs`](../../../Content.Shared/_WG/Wolfmed/Wounds/WolfmedMakeshiftTourniquetComponent.cs)
 - [`Content.Shared/_WG/Wolfmed/Wounds/WolfmedOverheatingComponent.cs`](../../../Content.Shared/_WG/Wolfmed/Wounds/WolfmedOverheatingComponent.cs)
 - [`Content.Shared/_WG/Wolfmed/Wounds/WolfmedOverheatingSystem.cs`](../../../Content.Shared/_WG/Wolfmed/Wounds/WolfmedOverheatingSystem.cs)
+- [`Content.Shared/_WG/Wolfmed/Wounds/WolfmedPlatedPartComponent.cs`](../../../Content.Shared/_WG/Wolfmed/Wounds/WolfmedPlatedPartComponent.cs)
 - [`Content.Shared/_WG/Wolfmed/Wounds/WolfmedRepairSoundComponent.cs`](../../../Content.Shared/_WG/Wolfmed/Wounds/WolfmedRepairSoundComponent.cs)
 - [`Content.Shared/_WG/Wolfmed/Wounds/WolfmedSfxProfilePrototype.cs`](../../../Content.Shared/_WG/Wolfmed/Wounds/WolfmedSfxProfilePrototype.cs)
 - [`Content.Shared/_WG/Wolfmed/Wounds/WolfmedSplintComponent.cs`](../../../Content.Shared/_WG/Wolfmed/Wounds/WolfmedSplintComponent.cs)
@@ -434,6 +442,7 @@ Skipped ("dirty-disposed").
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/Wolfmed/AntitoxinSupplyTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/AntitoxinSupplyTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/PodAntibioticsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/PodAntibioticsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/PodAtmosphereTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/PodAtmosphereTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/PodBloodTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/PodBloodTest.cs)
@@ -483,6 +492,7 @@ Skipped ("dirty-disposed").
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/Scenarios/WolfmedSynthCareTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/Scenarios/WolfmedSynthCareTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/Scenarios/WolfmedTemperatureTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/Scenarios/WolfmedTemperatureTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/Scenarios/WolfmedTourniquetHoldsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/Scenarios/WolfmedTourniquetHoldsTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Wolfmed/SecondAntibioticTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/SecondAntibioticTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedAimScatterTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedAimScatterTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedAirlossRecoveryTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedAirlossRecoveryTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedAmputationTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedAmputationTest.cs)
@@ -527,6 +537,7 @@ Skipped ("dirty-disposed").
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedExplosionTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedExplosionTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedFaintHeartTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedFaintHeartTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedFixtureBaseTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedFixtureBaseTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedFullHealTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedFullHealTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedGameTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedGameTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedGhostScanTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedGhostScanTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedGoreTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedGoreTest.cs)
@@ -538,6 +549,7 @@ Skipped ("dirty-disposed").
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedIvDripTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedIvDripTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedKitWhitelistTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedKitWhitelistTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedLocaleCoverageTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedLocaleCoverageTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedLoosePartRepairTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedLoosePartRepairTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedLostHandVisualsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedLostHandVisualsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedMakeshiftTourniquetTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedMakeshiftTourniquetTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedMannitolTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedMannitolTest.cs)
@@ -579,6 +591,7 @@ Skipped ("dirty-disposed").
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedSplintTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedSplintTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedStasisTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedStasisTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedStepCheckTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedStepCheckTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedSuicideVerbTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedSuicideVerbTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedSurgeryClosingStepTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedSurgeryClosingStepTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedSutureTiersTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedSutureTiersTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedSyntheticHudTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedSyntheticHudTest.cs)
@@ -589,6 +602,7 @@ Skipped ("dirty-disposed").
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedTreatmentMatrixTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedTreatmentMatrixTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedTreatmentProcedureTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedTreatmentProcedureTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedTreatmentRestrictionTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedTreatmentRestrictionTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedUninitializedCuffsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedUninitializedCuffsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedVentilatorTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedVentilatorTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedVisualInspectionTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedVisualInspectionTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedVisualsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedVisualsTest.cs)
@@ -637,6 +651,7 @@ Skipped ("dirty-disposed").
 - [`Resources/Prototypes/_WG/Wolfmed/Entities/Debugging/debug_medbox.yml`](../../../Resources/Prototypes/_WG/Wolfmed/Entities/Debugging/debug_medbox.yml)
 - [`Resources/Prototypes/_WG/Wolfmed/Entities/Debugging/range_spawner.yml`](../../../Resources/Prototypes/_WG/Wolfmed/Entities/Debugging/range_spawner.yml)
 - [`Resources/Prototypes/_WG/Wolfmed/Entities/effects.yml`](../../../Resources/Prototypes/_WG/Wolfmed/Entities/effects.yml)
+- [`Resources/Prototypes/_WG/Wolfmed/Entities/first_aid_pills.yml`](../../../Resources/Prototypes/_WG/Wolfmed/Entities/first_aid_pills.yml)
 - [`Resources/Prototypes/_WG/Wolfmed/Entities/flatpacks.yml`](../../../Resources/Prototypes/_WG/Wolfmed/Entities/flatpacks.yml)
 - [`Resources/Prototypes/_WG/Wolfmed/Entities/gore.yml`](../../../Resources/Prototypes/_WG/Wolfmed/Entities/gore.yml)
 - [`Resources/Prototypes/_WG/Wolfmed/Entities/hydraulics.yml`](../../../Resources/Prototypes/_WG/Wolfmed/Entities/hydraulics.yml)
@@ -1018,7 +1033,7 @@ Skipped ("dirty-disposed").
   - HOOK 14 — was 400; Onyx's part-status boxes are 520 wide
   - HOOK 14, LOOK2's inspection rows, else Onyx's part-status boxes, replace the plain label when the markup carries them.
   - HOOK 14
-- [`Content.Client/HealthAnalyzer/UI/HealthAnalyzerBoundUserInterface.cs`](../../../Content.Client/HealthAnalyzer/UI/HealthAnalyzerBoundUserInterface.cs): a ghost's scan opens on the ghost, whose name would read as the patient's
+- [`Content.Client/HealthAnalyzer/UI/HealthAnalyzerBoundUserInterface.cs`](../../../Content.Client/HealthAnalyzer/UI/HealthAnalyzerBoundUserInterface.cs): a ghost's or visiting mentor's scan opens on them, whose name would read as the patient's
 - [`Content.Client/HealthAnalyzer/UI/HealthAnalyzerWindow.xaml`](../../../Content.Client/HealthAnalyzer/UI/HealthAnalyzerWindow.xaml)
   - HOOK 26, the window takes the Wolfmed panel's xmlns and grows for the two-pane split.
   - HOOK 26 - two-pane split, the static overview on the left and the Wolfmed tabs on the right.
@@ -1189,6 +1204,7 @@ Skipped ("dirty-disposed").
   - the slice size and the delete of the sliced spawn-all test.
 - [`Content.Server/_DV/Execution/ExecutionSystem.cs`](../../_DV/Execution/ExecutionSystem.cs)
   - the kill and the gore tiers on a wound host
+  - on yourself the entry reads Suicide, not Execute
   - a Downed wound host is helpless enough to execute
   - a player is asked "are you sure?" first, and the do-after starts on a yes
   - read the round before the switch below spends or deletes it
@@ -1337,6 +1353,7 @@ Skipped ("dirty-disposed").
   - a wound host's stasis runs in WolfmedStasisSystem
   - a wound host keeps a hit's share before it is a wound, in WolfmedStasisSystem.
   - a wound host's stasis heals in WolfmedStasisSystem, which holds its bleeds and never sets a bone.
+- [`Content.Server/Administration/Systems/RejuvenateSystem.cs`](../../Administration/Systems/RejuvenateSystem.cs): a heal in the game clears less than one by staff
 - [`Content.Server/Atmos/EntitySystems/BarotraumaSystem.cs`](../../Atmos/EntitySystems/BarotraumaSystem.cs)
   - M3: P23, a wound host takes pressure damage with no origin, so it lands on a part by
   - M3: origin
@@ -1348,7 +1365,6 @@ Skipped ("dirty-disposed").
   - M3: an impaired heart regenerates at its band's factor (plan §8); 1 everywhere else.
   - CONSC: blood volume is a consciousness input and the bloodstream raises no event
   - skip the damage pipeline when there is no bloodloss to heal.
-  - was BloodlossHealDamage * bloodPercentage, computed above.
   - nothing to remove when low blood added no drunk or stutter time.
   - GUARD E, wound hosts get their bleeding from WoundBleedingSystem instead.
   - the body or its gear refused the bleed; cautery still works.
@@ -1547,7 +1563,7 @@ Skipped ("dirty-disposed").
   - Shitmed has no BodyPartComponent.Parent.
   - which of the parent's stumps it leaves
   - compat shim
-  - a limb off a chassis leaves a socket to snap it back into, not a bleeding stump
+  - a limb off a chassis leaves a socket to snap it back into, not a bleeding stump; plating over flesh still leaves the stump
   - V124: the one damage-driven detach path, so the dismemberment feedback hangs here
   - D8/P3-D15; explosion for blast liners.
   - worn armour with a limb lock may keep the limb on.
@@ -1789,7 +1805,9 @@ Skipped ("dirty-disposed").
   - D27, what a cancelling handler actually applied; TryChangeDamage returns it.
   - M6: P25, the caller's arguments for a handler that re-applies the damage itself.
 - [`Content.Shared/Damage/Systems/PassiveDamageSystem.cs`](../../../Content.Shared/Damage/Systems/PassiveDamageSystem.cs): passive recovery is tagged so the wound rules can tell it from a hit.
+- [`Content.Shared/Damage/Systems/SharedGodmodeSystem.cs`](../../../Content.Shared/Damage/Systems/SharedGodmodeSystem.cs): godmode starts from a full staff heal
 - [`Content.Shared/Execution/SharedExecutionSystem.cs`](../../../Content.Shared/Execution/SharedExecutionSystem.cs)
+  - on yourself the entry reads Suicide, not Execute
   - a player is asked "are you sure?" first, and the server starts this on a yes
   - the swing must still reach a victim who was dragged away
   - a Downed wound host is helpless enough to execute
@@ -1840,6 +1858,7 @@ Skipped ("dirty-disposed").
   - playtest 2: Wolfmed's crawl floor goes on after every other modifier (WolfmedCrawlSystem).
   - playtest 2: floor.* not ev.*
   - playtest 2
+- [`Content.Shared/Rejuvenate/RejuvenateEvent.cs`](../../../Content.Shared/Rejuvenate/RejuvenateEvent.cs): only a heal by staff empties the stomach, drops what is stuck in the body and closes surgeries
 - [`Content.Shared/StatusEffectNew/Components/CloneableStatusEffectComponent.cs`](../../../Content.Shared/StatusEffectNew/Components/CloneableStatusEffectComponent.cs): StatusEffectNew framework vendored from Space Onyx (2f5bab9), Onyx's copy of upstream SS14's, for the wound port.
 - [`Content.Shared/StatusEffectNew/Components/ExaminableStatusEffectComponent.cs`](../../../Content.Shared/StatusEffectNew/Components/ExaminableStatusEffectComponent.cs): StatusEffectNew framework vendored from Space Onyx (2f5bab9), Onyx's copy of upstream SS14's, for the wound port.
 - [`Content.Shared/StatusEffectNew/Components/PermanentStatusEffectsComponent.cs`](../../../Content.Shared/StatusEffectNew/Components/PermanentStatusEffectsComponent.cs): StatusEffectNew framework vendored from Space Onyx (2f5bab9), Onyx's copy of upstream SS14's, for the wound port.
@@ -2018,7 +2037,6 @@ Skipped ("dirty-disposed").
 - [`Resources/Prototypes/_Mono/Entities/Objects/Weapons/Guns/Ammunition/Projectiles/12_gauge.yml`](../../../Resources/Prototypes/_Mono/Entities/Objects/Weapons/Guns/Ammunition/Projectiles/12_gauge.yml): W1: buckshot leaves fragments, not a clean channel.
 - [`Resources/Prototypes/_Mono/Entities/Objects/Weapons/Melee/shockmaul.yml`](../../../Resources/Prototypes/_Mono/Entities/Objects/Weapons/Melee/shockmaul.yml): a blunt weapon can execute, with bludgeoning lines in place of the throat-slitting ones
 - [`Resources/Prototypes/_Mono/Recipes/Lathes/med_assembler.yml`](../../../Resources/Prototypes/_Mono/Recipes/Lathes/med_assembler.yml): a plain suture, not a bruise pack
-- [`Resources/Prototypes/_Mono/Traits/physical.yml`](../../../Resources/Prototypes/_Mono/Traits/physical.yml): the drones repair a chassis too; flesh-only mending left every chassis wound open
 - [`Resources/Prototypes/_NF/Body/Organs/goblin_organs.yml`](../../../Resources/Prototypes/_NF/Body/Organs/goblin_organs.yml)
   - M4: OD16 parity, Wolfmed lung data (plan 9.2 group A-prime)
   - in the lungs slot; BaseHumanOrgan leaves it blank, so surgery and the analyzer missed it
@@ -2043,6 +2061,7 @@ Skipped ("dirty-disposed").
   - ITEMS: Infinite, the surgical basics a wound procedure names.
   - Infinite, the ventilator.
   - ITEMS: Infinite, a first aid kit for synthetic crew.
+  - Infinite, the antitoxin the downed screen asks for.
 - [`Resources/Prototypes/_NF/Entities/Clothing/Eyes/glasses_punks.yml`](../../../Resources/Prototypes/_NF/Entities/Clothing/Eyes/glasses_punks.yml)
   - the IPC's container, so its bar shows
   - the HardLight Synth's container, so its bar shows
@@ -2207,6 +2226,7 @@ Skipped ("dirty-disposed").
 - [`Resources/Prototypes/borg_types.yml`](../../../Resources/Prototypes/borg_types.yml)
   - playtest 3: the IPC's container, so its bar shows
   - the HardLight Synth's container, so its bar shows
+- [`Resources/Prototypes/Catalog/Cargo/cargo_medical.yml`](../../../Resources/Prototypes/Catalog/Cargo/cargo_medical.yml): cargo sells the toxin kit
 - [`Resources/Prototypes/Catalog/Fills/Backpacks/duffelbag.yml`](../../../Resources/Prototypes/Catalog/Fills/Backpacks/duffelbag.yml)
   - stock surgical duffels for fracture care and anesthesia
   - W4: the graft step's tool, beside the bone gel it mirrors.
@@ -2254,6 +2274,7 @@ Skipped ("dirty-disposed").
   - ITEMS: the IV drip had no source at all.
   - the ventilator, for a patient whose lungs are gone.
   - ITEMS: a first aid kit for synthetic crew.
+  - the antitoxin the downed screen asks for.
 - [`Resources/Prototypes/Catalog/VendingMachines/Inventories/robotics.yml`](../../../Resources/Prototypes/Catalog/VendingMachines/Inventories/robotics.yml): ITEMS: a first aid kit for synthetic crew, beside the robotics tools.
 - [`Resources/Prototypes/Catalog/VendingMachines/Inventories/wallmed.yml`](../../../Resources/Prototypes/Catalog/VendingMachines/Inventories/wallmed.yml)
   - playtest 3 IPC 2: a chassis's refill, beside the blood packs.
@@ -2268,6 +2289,7 @@ Skipped ("dirty-disposed").
   - ITEMS: the weak rung by the canister.
   - ITEMS: a mild painkiller that eases bruising.
   - ITEMS: the strongest mild painkiller.
+  - the antitoxin the downed screen asks for.
   - ITEMS: knits a simple fracture without surgery.
   - ITEMS: osteogen beside the epinephrine bottles.
 - [`Resources/Prototypes/Entities/Clothing/Eyes/glasses.yml`](../../../Resources/Prototypes/Entities/Clothing/Eyes/glasses.yml): P6, P3-D6: locational armour coverage
@@ -2331,6 +2353,7 @@ Skipped ("dirty-disposed").
   - M2: P20, what it closes infects at the Sutured rate
   - W0: a suture closes open wounds, not bruises.
   - PROTO D, P4-D9: the Healing block is replaced in place by the Tourniquet system.
+  - a vend price, now that the NanoMeds and the CiviMed stock it
 - [`Resources/Prototypes/Entities/Objects/Specific/Medical/healthanalyzer.yml`](../../../Resources/Prototypes/Entities/Objects/Specific/Medical/healthanalyzer.yml)
   - the analyzer goes in a first aid kit
   - health analyzers no longer need a power cell. The slot stays so existing fills and maps load;

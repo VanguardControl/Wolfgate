@@ -1,4 +1,6 @@
 wg-mhelp-sender-mentor = Mentor
+wg-mhelp-sender-mentor-numbered = Mentor { $number }
+wg-mhelp-sender-staff-numbered = Staff { $number }
 wg-mhelp-sender-you = You
 
 wg-mhelp-cooldown = Please wait { $seconds } seconds before asking again.
@@ -81,12 +83,14 @@ wg-mhelp-discord-opened = Ticket #{ $ticket } opened by { $character } ({ $topic
 wg-mhelp-discord-line = #{ $ticket } { $sender }: { $message }
 wg-mhelp-discord-closed = Ticket #{ $ticket } closed: { $reason }
 
-wg-mhelp-guide-suggestions = Guidebook pages that might help
+wg-mhelp-guide-suggestions = Guidebook Pages That Might Help
 wg-mhelp-guide-link = Link a Guidebook Page
 wg-mhelp-canned = Canned Answers
 wg-mhelp-canned-insert = Insert
 wg-mhelp-canned-edit = Edit
 wg-mhelp-sound-option = Play a Sound for New Questions
+wg-mhelp-show-staff-option = Show Me as Staff to Askers
+wg-mhelp-show-staff-option-tooltip = Players you answer see Staff instead of Mentor beside your replies. Your name stays hidden.
 
 guide-entry-wg-mentor-help = Getting Help
 
@@ -239,3 +243,6 @@ wg-mhelp-history-cleared = (text deleted after the retention period)
 # DRAFT: the asker's earlier questions on the Ask tab, not on the strings page.
 wg-mhelp-earlier = Earlier Questions
 wg-mhelp-earlier-row = #{ $id } · { $state } · { $topic } · { $time }
+
+# DRAFT: the lasting status of a question that went to Staff on its own, not on the strings page.
+wg-mhelp-closed-fallback = No Mentor picked this up in time, so it went to Staff. They'll answer you in the Admin Help.
