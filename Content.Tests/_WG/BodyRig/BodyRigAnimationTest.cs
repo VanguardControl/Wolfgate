@@ -106,6 +106,17 @@ public sealed class BodyRigAnimationTest
         var doc = new StudioDocument();
         doc.NewBody(rig, "Body");
         Assert.That(doc.CanDetachGarment(Torso), Is.False);
+        // An item that a pose puts beside it would lose its place.
+        doc.EditBody(body =>
+        {
+            var frame = new BodyRigFrame();
+            var pack = frame.EnsureAnchor(BodyRigAnchorSlot.Back);
+            (pack.Orders[0], pack.Beside[0]) = (BodyRigOrder.Over, index);
+            body.Animations.Add(new BodyRigAnimation { Trigger = BodyRigTrigger.Pose, Name = "Bow", Frames = { frame } });
+        });
+        Assert.That(doc.CanDetachGarment(index), Is.False, "A pose goes by it.");
+        Assert.That(doc.Undo(), Is.True, "That is undone.");
+        Assert.That(doc.CanDetachGarment(index), Is.True, "Nothing does now.");
         Assert.That(doc.DetachGarment(index, CustomMarkingPlacement.Skin, 0), Is.Null);
         var key = doc.DetachGarment(index, CustomMarkingPlacement.UndergarmentBottom, 0);
         Assert.That(key, Is.Not.Null);

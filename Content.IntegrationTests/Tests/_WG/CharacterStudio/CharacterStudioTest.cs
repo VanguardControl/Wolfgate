@@ -1926,6 +1926,18 @@ public sealed class CharacterStudioTest : InteractionTest
         Assert.That(Control<Control>("_carryPivot").Visible, Is.True, "The point can be moved.");
         await Call("EditCarry", (Action<BodyRigFramePart>) (part => (part.Cloth ??= new BodyRigClothSides()).Set(1, 0, 1, 0)));
         Assert.That(Doc.Body!.Frames(BodyRigTrigger.Pose)![0].Get(0)!.Cloth!.Of(1, 0), Is.EqualTo((0, 0)), "It wears its own side there.");
+
+        // Picking a garment changes nothing, so what was undone can still be done again.
+        await Click("_undoButton");
+        Assert.That(Control<BaseButton>("_redoButton").Disabled, Is.False, "It can be done again.");
+        var undone = Doc.Body;
+        var garments = Control<StudioClothSides>("_carrySides").Garment;
+        await Client.WaitPost(() => Choose(garments, 2));
+        await RunTicks(2);
+        Assert.That(garments.SelectedId, Is.EqualTo(2), "It is picked.");
+        Assert.That(Doc.Body, Is.SameAs(undone), "The body is as it was.");
+        await Click("_redoButton");
+        Assert.That(Control<StudioClothSides>("_carrySides").From.SelectedId, Is.EqualTo(1), "Its side is shown.");
         await Call("EditCarry", (Action<BodyRigFramePart>) (part => part.Cloth = null));
         await Call("EditFrame", (Action<BodyRigData, BodyRigFrame>) ((body, posed) => StudioBody.TurnCarried(body, posed, 0, 0, 0)));
         Assert.That(Doc.Body!.Frames(BodyRigTrigger.Pose)![0].Parts, Is.Empty, "Nothing is left of it.");

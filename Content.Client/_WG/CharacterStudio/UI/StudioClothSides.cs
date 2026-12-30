@@ -17,6 +17,9 @@ public sealed class StudioClothSides : BoxContainer
     /// <summary>Raised with an edit of the sides, once something is picked.</summary>
     public event Action<Action<BodyRigClothSides>>? Edited;
 
+    /// <summary>Raised once another garment is picked to work on, which changes nothing by itself.</summary>
+    public event Action? Picked;
+
     private readonly bool _frame;
     private int _facing;
 
@@ -59,7 +62,7 @@ public sealed class StudioClothSides : BoxContainer
         Garment.OnItemSelected += args =>
         {
             Garment.SelectId(args.Id);
-            Edited?.Invoke(_ => { });
+            Picked?.Invoke();
         };
         From.OnItemSelected += args => Edit((cloth, slot) => cloth.Set(slot, _facing, args.Id, _frame && args.Id == 0 ? 0 : cloth.Turn[At(slot)]));
         Dark.OnToggled += args => Edit((cloth, slot) => cloth.Dark[At(slot)] = args.Pressed);

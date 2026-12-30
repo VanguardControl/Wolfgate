@@ -355,6 +355,7 @@ public sealed partial class CharacterStudioWindow
         _carryPivot.ToolTip = Loc.GetString("wg-character-studio-carry-pivot-tooltip");
         _carrySides = new StudioClothSides(true, Field);
         _carrySides.Edited += edit => EditCarry(part => edit(part.Cloth ??= new BodyRigClothSides()));
+        _carrySides.Picked += FillCarry;
         return _carryPanel = Column(Heading("wg-character-studio-carry"), Field("wg-character-studio-carry-turn", _carryTurn), _carryPivot, _carrySides);
     }
 
