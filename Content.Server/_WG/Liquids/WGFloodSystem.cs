@@ -229,6 +229,9 @@ public sealed partial class WGFloodSystem : EntitySystem
                     break;
             }
         }
+        // Each piece of a wreck rises on its own once it is dry.
+        if (HasComp<WGSunkHullComponent>(args.OldGrid))
+            EnsureComp<WGSunkHullComponent>(args.Grid);
         old.Drains.Clear();
         next.Drains.Clear();
         next.Reindex = old.Reindex = true;
@@ -659,7 +662,8 @@ public sealed partial class WGFloodSystem : EntitySystem
                         Expose(state, next, at);
                 }
             }
-            if ((state.Seabed || !CheckBuoyancy((uid, grid), state)) && state.Frontier.Count == 0)
+            if ((state.Seabed || !CheckBuoyancy((uid, grid), state)) && !CheckRefloat((uid, grid), state) &&
+                state.Frontier.Count == 0)
                 _active.Remove(uid);
         }
         if (_work.Count > 0)
