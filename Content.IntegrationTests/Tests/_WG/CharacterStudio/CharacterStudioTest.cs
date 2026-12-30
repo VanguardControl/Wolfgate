@@ -3093,9 +3093,9 @@ public sealed class CharacterStudioTest : InteractionTest
             Assert.That((await read)?.Parts.Count(p => p.Mount.Length > 0), Is.EqualTo(4));
             await Client.WaitAssertion(() =>
             {
-                var keep = typeof(ClientBodyRigSystem).GetMethod("Keep", Private)!;
-                Assert.That(keep.Invoke(bodies, new object[] { entry.Hash, StudioDocument.Copy(Doc.Body!) }), Is.True);
-                Assert.That(bodies.TryGetBody(entry.Hash, out _), Is.True);
+                var loose = typeof(ClientBodyRigSystem).GetMethod("IsLoose", BindingFlags.Static | BindingFlags.NonPublic)!;
+                Assert.That(loose.Invoke(null, new object[] { StudioDocument.Copy(Doc.Body!) }), Is.False, "A client takes it for a whole body.");
+                Assert.That(bodies.TryGetBody(entry.Hash, out _), Is.True, "It is here.");
             });
 
             // Nor does it hold up saving other things once the limits are lower.
