@@ -26,8 +26,9 @@ The hop into and out of orbit is `WGPlanetHopSystem` (`Hop/`), its own state and
 cooling down can enter and leave. A hop warms up for five seconds on the old map (ripple, spool-up sound, shields
 down), then the hull and the grids docked to it wait five seconds on a private hold map (`WGPlanetHopMapComponent`,
 where the approach overlay draws the planet), and land at the spot picked at the start, pushed inside the world's ring
-and clear of other grids. The physical refusals are a hop or an FTL jump already under way, a protected or anchored
-hull, a transit map, and whatever a system adds on `WGPlanetHopAttemptEvent` (docking clamps, the crash and Reaver
+and clear of other grids. Whatever else is on the hold map, such as crew blown off the deck or a piece that broke off,
+comes out as far from the hull as it was before the map is deleted. The physical refusals are a hop or an FTL jump
+already under way, a protected or anchored hull, a transit map, and whatever a system adds on `WGPlanetHopAttemptEvent` (docking clamps, the crash and Reaver
 scenarios). Systems that cared about an FTL jump listen for `WGPlanetHopStartedEvent` and `WGPlanetHopCompletedEvent`.
 
 The shuttle console's flight panel (`WGOrbitButton`, fed by `WGConsoleOrbitTargetComponent`) shows the flight
