@@ -1,6 +1,6 @@
 # Encounters
 
-The Random Encounters System (RES). An encounter is a `wgEncounter` prototype: a set of ships, each with its hull
+The Random Encounters System (RES): NPC ships that appear during a round, with a side, a crew and orders of their own. An encounter is a `wgEncounter` prototype: a set of ships, each with its hull
 (or a list to pick from), side, crew profile, faction, security and disengage rules, cargo, warning and attack zones
 and a queue of orders or a route to fly. `WGEncounterSystem` spawns the ships, loads the run's manifest into their
 holds, crews them and gives them their orders through the `NpcCrew` module, resolves the encounter (expired, orders
@@ -15,8 +15,10 @@ and has its crew fire on them inside its attack zone, until they leave the warni
 whichever of its ships speaks first, however many hold the zone, and the radar draws one pair of rings round a side
 (its widest ranges plus the spread of its ships) rather than a ring per hull. Whose side a vessel is on is judged by
 conduct as well as colours: `WGEncounterRewardSystem` answers the crews' friendly-fire query, vouching for a vessel
-that the side took as an ally or that has hit the side's enemies at least twice as often as the side itself over the
-last half minute, so a stray round in a melee is not an attack. `WGEncounterMarkerSystem` sends every ship of every visible
+that the side took as an ally or that has hit the side's enemies, in this encounter or another, at least twice as often
+as the side itself over the last half minute, so a stray round in a melee is not an attack. A vessel that is trading fire
+with a ship's enemy within 2000 m of that ship can send rounds through its attack zone without being taken for its
+attacker. `WGEncounterMarkerSystem` sends every ship of every visible
 encounter to all players, each with its side and colour; the radar draws them, with their zones, sector-wide, and
 ghosts find them on the Encounters tab of the orbit menu.
 `WGPlayerShipSystem` decides what NPC logic counts as a player ship: a round-start faction ship (no deed, its
@@ -57,10 +59,9 @@ its hull, crew and retrofit (seeded, so it looks the same each time), hands it t
 orders aimed at it. A real ship nobody has boarded, docked with or fought, with its whole crew and no alert, goes back
 to simulation after `dematerialize_delay` with every player past `dematerialize_range`. Spawns and despawns are queued
 and run one at a time. A ship spawned from simulation is built over several ticks (`WGEncounterSystem.Build.cs`):
-its hull is loaded onto a paused staging map, map-initialised 250 entities a tick, moved into place, refitted, crewed
-three men a tick and powered up, and only then given the stand-in's orders; it is left out of judging, fights and
-despawning meanwhile. Each build logs its time per stage and its worst tick. The hull load itself is one engine call
-and the largest step left (a few hundred ms on a big hull in DebugOpt). Simulated docking (`DockedTo`, `RedockTo`, `AreDocked`) carries over both ways,
+its hull is loaded on a paused map by `WGGridLoadSystem` (Performance), moved into place, refitted a few milliseconds a
+tick, crewed a man a tick and powered up, and only then given the stand-in's orders; it is left out of judging, fights and
+despawning meanwhile. Each build logs its time per stage and its worst tick. Simulated docking (`DockedTo`, `RedockTo`, `AreDocked`) carries over both ways,
 and a ship spawned on top of another is moved clear. Two simulated ships where one is ordered to attack the other
 fight it out by a roll (`duel_mean_seconds`, weighted by hull worth, crew skill and refit); each round raises
 `WGEncounterSimulatedHitEvent`, which a Reaver stronghold counts as a hit. A simulated extorter roams and picks its mark
@@ -99,7 +100,8 @@ capital fleet battle (gamma alert) and the supercapital one (epsilon alert). Eve
 1500 m warning and attack alike, so its faction's enemies are fought on sight and dropped once driven 2000 m off. A
 combatant whose attack is flown, or whose target is lost with all hands, while another side still fights is sent at
 the nearest enemy left (`WGEncounterSystem.Battle.cs`); once a battle is decided the victors stay on the field with
-their zones standing until cleanup, where every other resolved encounter's zones stand down.
+their zones standing until cleanup, where every other resolved encounter's zones stand down. They also fly the orders
+they have left, so an escorted freighter carries on to its stop, or past one it cannot dock at.
 
 A resolved ship is never removed while players are aboard, while it is docked with a player-owned ship (one with a
 deed), or within `wg.encounters.cleanup_grace` (300 s) of the last time either was true, so stepping off a wreck to
@@ -292,6 +294,7 @@ stops. Extorters weigh the four nearest crewed ships and go for the richest hold
 - [`Content.Server/_WG/Encounters/Systems/WGEncounterInterrogationSystem.cs`](Systems/WGEncounterInterrogationSystem.cs)
 - [`Content.Server/_WG/Encounters/Systems/WGEncounterMarkerSystem.cs`](Systems/WGEncounterMarkerSystem.cs)
 - [`Content.Server/_WG/Encounters/Systems/WGEncounterRewardSystem.cs`](Systems/WGEncounterRewardSystem.cs)
+- [`Content.Server/_WG/Encounters/Systems/WGEncounterRewardSystem.FriendlyFire.cs`](Systems/WGEncounterRewardSystem.FriendlyFire.cs)
 - [`Content.Server/_WG/Encounters/Systems/WGEncounterSchedulerSystem.Crowding.cs`](Systems/WGEncounterSchedulerSystem.Crowding.cs)
 - [`Content.Server/_WG/Encounters/Systems/WGEncounterSchedulerSystem.cs`](Systems/WGEncounterSchedulerSystem.cs)
 - [`Content.Server/_WG/Encounters/Systems/WGEncounterSeizureSystem.cs`](Systems/WGEncounterSeizureSystem.cs)
@@ -372,6 +375,7 @@ stops. Extorters weigh the four nearest crewed ships and go for the richest hold
 - [`Content.IntegrationTests/Tests/_WG/Encounters/WGEncounterTest.Mechs.cs`](../../../Content.IntegrationTests/Tests/_WG/Encounters/WGEncounterTest.Mechs.cs)
 - [`Content.IntegrationTests/Tests/_WG/Encounters/WGEncounterTest.NeutralZones.cs`](../../../Content.IntegrationTests/Tests/_WG/Encounters/WGEncounterTest.NeutralZones.cs)
 - [`Content.IntegrationTests/Tests/_WG/Encounters/WGEncounterTest.NewbieShips.cs`](../../../Content.IntegrationTests/Tests/_WG/Encounters/WGEncounterTest.NewbieShips.cs)
+- [`Content.IntegrationTests/Tests/_WG/Encounters/WGEncounterTest.OutsiderFire.cs`](../../../Content.IntegrationTests/Tests/_WG/Encounters/WGEncounterTest.OutsiderFire.cs)
 - [`Content.IntegrationTests/Tests/_WG/Encounters/WGEncounterTest.ParkedShips.cs`](../../../Content.IntegrationTests/Tests/_WG/Encounters/WGEncounterTest.ParkedShips.cs)
 - [`Content.IntegrationTests/Tests/_WG/Encounters/WGEncounterTest.Pinned.cs`](../../../Content.IntegrationTests/Tests/_WG/Encounters/WGEncounterTest.Pinned.cs)
 - [`Content.IntegrationTests/Tests/_WG/Encounters/WGEncounterTest.Placement.cs`](../../../Content.IntegrationTests/Tests/_WG/Encounters/WGEncounterTest.Placement.cs)

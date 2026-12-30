@@ -175,11 +175,15 @@ public abstract partial class SharedMoverController : VirtualController
                 dirtied = true;
             }
 
-            if (relayTargetMover.CanMove != mover.CanMove)
+            // WOLFGATE(HelmLink) START: a seat holds the body of someone plugged into a helm, not their view
+            // if (relayTargetMover.CanMove != mover.CanMove)
+            var wgCanMove = WgRelayCanMove(uid, mover, relay.RelayEntity);
+            if (relayTargetMover.CanMove != wgCanMove)
             {
-                relayTargetMover.CanMove = mover.CanMove;
+                relayTargetMover.CanMove = wgCanMove;
                 dirtied = true;
             }
+            // WOLFGATE END
 
             if (dirtied)
             {
@@ -604,6 +608,10 @@ public abstract partial class SharedMoverController : VirtualController
             sound = modifier.FootstepSoundCollection;
             return sound != null;
         }
+
+        // WOLFGATE(WalkingSound): without shoes or a loud suit, the character's picked walking sound is heard on any floor
+        if (shoes == null && !WearsLoudSuit(uid) && _wgWalkingSounds.TryGetWalkingSound(uid, out sound))
+            return true;
 
         return TryGetFootstepSound(uid, xform, shoes != null, out sound, tileDef: tileDef);
     }

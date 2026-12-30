@@ -18,6 +18,9 @@ carry no markers; check them on an upstream merge:
 - If an item or its contents fail to serialize, the deposit stops before the box moves or the database changes.
   The console names the affected item so the player can remove it and retry.
 - `SafetyDepositConsoleWindow.xaml.cs`: the unnamed box label uses `safety-deposit-console-box-unnamed`.
+- `SafetyDepositBoxSystem.Rename.cs` and `SafetyDepositConsoleWindow.Rename.cs` are Wolfgate's own: the pen in a stored box's
+  row renames it, 50 characters at most, and an empty name brings the default one back. It writes the same nickname a hand
+  label leaves on deposit, so the box comes out with that label. A box that is out can't be renamed at the console.
 - The locale moved from `Resources/Locale/en-US/_WG/` into `Resources/Locale/en-US/_WG/SafetyDepositBox/`, and the
   prototype, the `SafetyDepositBox` tag and the textures moved from the `_WG` roots into `SafetyDepositBox` module
   folders.
@@ -41,9 +44,10 @@ carry no markers; check them on an upstream merge:
   after charging. The charge goes through the session, which leaves the bank component and the ATM showing the old
   balance. The bank is spent before savings (the Savings module changed the order in `BankSystem.TryBankWithdraw`).
 - Box sizes are three times upstream's: small 4x3 up to Normal items, medium 6x4 and large 9x4 up to Huge, so armour
-  vests, hardsuits and backpacks fit. Storage refuses a bag that holds items as big as its own limit, so the medium and
-  large boxes' storage takes Ginormous and the allow list's `maxItemSize` keeps single items to Huge. A box's item size
-  matches its storage (`StorageSizeArbitrageTest`), so those two are Ginormous.
+  vests and hardsuits fit. Job backpacks, satchels and messenger bags (7x4) fit only the large box, and job duffels
+  (8x6) fit none. Storage refuses a bag that holds items as big as its own limit, so the medium and large boxes'
+  storage takes Ginormous and the allow list's `maxItemSize` keeps single items to Huge. A box's item size matches its
+  storage (`StorageSizeArbitrageTest`), so those two are Ginormous.
 - Hardsuits are Huge (4x4) where upstream's base made them Ginormous (6x6), which no box's grid or allow list took;
   the RD hardsuit lost its 5x5 shape for the same reason. They now also fit any bag that takes Huge items.
 - `SafetyDepositAllowListComponent` and `SafetyDepositAllowListSystem` are Wolfgate's own. The storage blacklist
@@ -58,7 +62,7 @@ carry no markers; check them on an upstream merge:
   in. An item's solutions may hold the `reagents` (welding fuel) and `reagentGroups` (food and drink) freely, the
   `reagentLimits` groups (medicine) past what it spawns with up to a total across the box, and other reagents only up
   to what its prototype spawns with.
-  Living things, minds, plant analyzers, seeds, emags, body parts, organs and machine parts in raw form (boards,
+  Headsets, handheld radios, radio microphones, radio jammers, living things, minds, plant analyzers, seeds, emags, body parts, organs and machine parts in raw form (boards,
   electronics, reactor parts, mech equipment, vehicle hardpoints) joined the blacklist or the
   restricted list.
 - Cyborg modules are `restricted`, and each is classed by name: civilian ones in the `safety-deposit-allowed-borg-modules`
@@ -103,6 +107,7 @@ carry no markers; check them on an upstream merge:
 - [`Content.Server/_WG/SafetyDepositBox/SafetyDepositBoxSystem.Layout.cs`](SafetyDepositBoxSystem.Layout.cs)
 - [`Content.Server/_WG/SafetyDepositBox/SafetyDepositBoxSystem.Loading.cs`](SafetyDepositBoxSystem.Loading.cs)
 - [`Content.Server/_WG/SafetyDepositBox/SafetyDepositBoxSystem.Refused.cs`](SafetyDepositBoxSystem.Refused.cs)
+- [`Content.Server/_WG/SafetyDepositBox/SafetyDepositBoxSystem.Rename.cs`](SafetyDepositBoxSystem.Rename.cs)
 - [`Content.Server/_WG/SafetyDepositBox/SafetyDepositBoxSystem.Timers.cs`](SafetyDepositBoxSystem.Timers.cs)
 - [`Content.Server/_WG/SafetyDepositBox/SafetyDepositSlotComponent.cs`](SafetyDepositSlotComponent.cs)
 
@@ -124,6 +129,7 @@ carry no markers; check them on an upstream merge:
 ### Client
 
 - [`Content.Client/_WG/SafetyDepositBox/SafetyDepositConsoleBoundUserInterface.cs`](../../../Content.Client/_WG/SafetyDepositBox/SafetyDepositConsoleBoundUserInterface.cs)
+- [`Content.Client/_WG/SafetyDepositBox/SafetyDepositConsoleWindow.Rename.cs`](../../../Content.Client/_WG/SafetyDepositBox/SafetyDepositConsoleWindow.Rename.cs)
 - [`Content.Client/_WG/SafetyDepositBox/SafetyDepositConsoleWindow.xaml`](../../../Content.Client/_WG/SafetyDepositBox/SafetyDepositConsoleWindow.xaml)
 - [`Content.Client/_WG/SafetyDepositBox/SafetyDepositConsoleWindow.xaml.cs`](../../../Content.Client/_WG/SafetyDepositBox/SafetyDepositConsoleWindow.xaml.cs)
 - [`Content.Client/_WG/SafetyDepositBox/SafetyDepositPurchaseConfirmWindow.xaml`](../../../Content.Client/_WG/SafetyDepositBox/SafetyDepositPurchaseConfirmWindow.xaml)
@@ -140,6 +146,8 @@ carry no markers; check them on an upstream merge:
 - [`Content.IntegrationTests/Tests/_WG/SafetyDepositBox/SafetyDepositBoxWithdrawTest.cs`](../../../Content.IntegrationTests/Tests/_WG/SafetyDepositBox/SafetyDepositBoxWithdrawTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/SafetyDepositBox/SafetyDepositBoxWithdrawTest.Cyborgs.cs`](../../../Content.IntegrationTests/Tests/_WG/SafetyDepositBox/SafetyDepositBoxWithdrawTest.Cyborgs.cs)
 - [`Content.IntegrationTests/Tests/_WG/SafetyDepositBox/SafetyDepositBoxWithdrawTest.Modules.cs`](../../../Content.IntegrationTests/Tests/_WG/SafetyDepositBox/SafetyDepositBoxWithdrawTest.Modules.cs)
+- [`Content.IntegrationTests/Tests/_WG/SafetyDepositBox/SafetyDepositBoxWithdrawTest.Rename.cs`](../../../Content.IntegrationTests/Tests/_WG/SafetyDepositBox/SafetyDepositBoxWithdrawTest.Rename.cs)
+- [`Content.IntegrationTests/Tests/_WG/SafetyDepositBox/SafetyDepositRenameWindowTest.cs`](../../../Content.IntegrationTests/Tests/_WG/SafetyDepositBox/SafetyDepositRenameWindowTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/SafetyDepositBox/SafetyDepositStateTest.cs`](../../../Content.IntegrationTests/Tests/_WG/SafetyDepositBox/SafetyDepositStateTest.cs)
 
 ### Prototypes
@@ -177,5 +185,8 @@ carry no markers; check them on an upstream merge:
 - [`Resources/Prototypes/_Mono/Entities/Objects/Weapons/Guns/Pistols/pistol.yml`](../../../Resources/Prototypes/_Mono/Entities/Objects/Weapons/Guns/Pistols/pistol.yml): the Godfather's exclusive sidearm can't be banked
 - [`Resources/Prototypes/Entities/Clothing/OuterClothing/base_clothingouter.yml`](../../../Resources/Prototypes/Entities/Clothing/OuterClothing/base_clothingouter.yml): was Ginormous; a hardsuit fits a medium or large deposit box
 - [`Resources/Prototypes/Entities/Clothing/OuterClothing/hardsuits.yml`](../../../Resources/Prototypes/Entities/Clothing/OuterClothing/hardsuits.yml): the default 4x4 Huge shape, so the suit fits a deposit box like the rest
+- [`Resources/ServerInfo/_NF/Guidebook/SafetyDepositBox.md`](../../../Resources/ServerInfo/_NF/Guidebook/SafetyDepositBox.md)
+  - how to name a box
+  - which bags fit which box
 
 <!-- WOLFGATE-GENERATED END -->

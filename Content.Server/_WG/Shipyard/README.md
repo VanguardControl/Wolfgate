@@ -7,12 +7,11 @@ network addresses, wires, nav map data, charged machines such as gravity generat
 after which the ship's gunnery relinks as Shipmaster's fix does (`WGShipAdminSystem.QueueGunneryRelink`). The `ShipyardSystem` partials
 let an NPC trader stand in for a console and register a spawned ship to an owner with a deed. Also holds the medical
 responder ship voucher, the MMC Dredger (`WGDredger`), a salvage ship sold at the MMC shipyard, and the Carabela
-(`WGCarabela`), a salvage frigate with a mobile drydock sold at the civilian shipyard beside the Caracara, and the
-Reach (`WGReach`), a crewed civilian capital ship with a full set of departments.
+(`WGCarabela`), a salvage frigate with a mobile drydock sold at the civilian shipyard beside the Caracara.
 
 The seller is paid at once. `WGHullRetireSystem` then parks the sold hull on a paused map and copies and deletes it 4 ms
 per tick, so a sale doesn't stall the server. Before a copy, after `BeforeSerializationEvent` has run,
-`ShipyardSystem.WGPruneDeadKeys` drops storage, device link and clothing entries that point off the hull, since two of
+`WGHullCopyEvent` lets a system delete what must not be resold, and `ShipyardSystem.WGPruneDeadKeys` drops storage, device link and clothing entries that point off the hull, since two of
 them in one dictionary would fail the save. If something aboard is deleted before the copy reaches it, the copy starts
 over without it, up to three times. A fourth such deletion fails the copy rather than stripping entities that were
 fine: the resale copy is lost, so the ship never reaches the used lot, and the seller is still paid. One deleted after it was written stays in the
@@ -47,6 +46,9 @@ between players keep their own air.
 
 - [`Content.Server/_WG/Shipyard/DeviceNetworkSystem.Wolfgate.cs`](DeviceNetworkSystem.Wolfgate.cs)
 - [`Content.Server/_WG/Shipyard/PowerChargeSystem.Wolfgate.cs`](PowerChargeSystem.Wolfgate.cs)
+- [`Content.Server/_WG/Shipyard/PricingSystem.FinitePrices.cs`](PricingSystem.FinitePrices.cs)
+- [`Content.Server/_WG/Shipyard/ShipyardSystem.CyborgCards.cs`](ShipyardSystem.CyborgCards.cs)
+- [`Content.Server/_WG/Shipyard/ShipyardSystem.WGDeedName.cs`](ShipyardSystem.WGDeedName.cs)
 - [`Content.Server/_WG/Shipyard/ShipyardSystem.WolfgateDeed.cs`](ShipyardSystem.WolfgateDeed.cs)
 - [`Content.Server/_WG/Shipyard/ShipyardSystem.WolfgateOwnership.cs`](ShipyardSystem.WolfgateOwnership.cs)
 - [`Content.Server/_WG/Shipyard/ShipyardSystem.WolfgateTrader.cs`](ShipyardSystem.WolfgateTrader.cs)
@@ -56,7 +58,9 @@ between players keep their own air.
 - [`Content.Server/_WG/Shipyard/UsedShipMarketSystem.cs`](UsedShipMarketSystem.cs)
 - [`Content.Server/_WG/Shipyard/UsedShipReinitSystem.cs`](UsedShipReinitSystem.cs)
 - [`Content.Server/_WG/Shipyard/UsedShipReinitSystem.PipeGas.cs`](UsedShipReinitSystem.PipeGas.cs)
+- [`Content.Server/_WG/Shipyard/WGHullCopyEvent.cs`](WGHullCopyEvent.cs)
 - [`Content.Server/_WG/Shipyard/WGHullRetireSystem.cs`](WGHullRetireSystem.cs)
+- [`Content.Server/_WG/Shipyard/WGRespawnedPartComponent.cs`](WGRespawnedPartComponent.cs)
 - [`Content.Server/_WG/Shipyard/WGSavedPipeGasComponent.cs`](WGSavedPipeGasComponent.cs)
 - [`Content.Server/_WG/Shipyard/WGShipAirComponent.cs`](WGShipAirComponent.cs)
 - [`Content.Server/_WG/Shipyard/WGShipAirSystem.cs`](WGShipAirSystem.cs)
@@ -64,20 +68,28 @@ between players keep their own air.
 
 ### Shared
 
+- [`Content.Shared/_WG/Shipyard/WGDeedRecipient.cs`](../../../Content.Shared/_WG/Shipyard/WGDeedRecipient.cs)
 - [`Content.Shared/_WG/Shipyard/WGShipAir.cs`](../../../Content.Shared/_WG/Shipyard/WGShipAir.cs)
 
 ### Client
 
 - [`Content.Client/_WG/Shipyard/ShipyardConsoleMenu.Air.cs`](../../../Content.Client/_WG/Shipyard/ShipyardConsoleMenu.Air.cs)
+- [`Content.Client/_WG/Shipyard/ShipyardConsoleMenu.DeedName.cs`](../../../Content.Client/_WG/Shipyard/ShipyardConsoleMenu.DeedName.cs)
 
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/Shipyard/AgentIdShipPurchaseTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/AgentIdShipPurchaseTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Shipyard/CyborgCardSaleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/CyborgCardSaleTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Shipyard/HornetPowerTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/HornetPowerTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shipyard/IronmanShipPurchaseTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/IronmanShipPurchaseTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Shipyard/OtherNameCardPurchaseTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/OtherNameCardPurchaseTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Shipyard/ShipAppraisalTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/ShipAppraisalTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shipyard/ShipPurchaseTitleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/ShipPurchaseTitleTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Shipyard/ShipSerialRenameTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/ShipSerialRenameTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shipyard/ShipyardAsyncPurchaseTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/ShipyardAsyncPurchaseTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shipyard/UsedShipContainedUnsavableTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/UsedShipContainedUnsavableTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shipyard/UsedShipDeadKeysTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/UsedShipDeadKeysTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Shipyard/UsedShipEnginePipeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/UsedShipEnginePipeTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shipyard/UsedShipReinitTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/UsedShipReinitTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shipyard/UsedShipStripTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/UsedShipStripTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shipyard/VesselShipyardTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/VesselShipyardTest.cs)
@@ -108,7 +120,6 @@ between players keep their own air.
 - [`Resources/Prototypes/_WG/Shipyard/Mieyo/tetsukuzu.yml`](../../../Resources/Prototypes/_WG/Shipyard/Mieyo/tetsukuzu.yml)
 - [`Resources/Prototypes/_WG/Shipyard/pearl.yml`](../../../Resources/Prototypes/_WG/Shipyard/pearl.yml)
 - [`Resources/Prototypes/_WG/Shipyard/prosecutor.yml`](../../../Resources/Prototypes/_WG/Shipyard/prosecutor.yml)
-- [`Resources/Prototypes/_WG/Shipyard/reach.yml`](../../../Resources/Prototypes/_WG/Shipyard/reach.yml)
 - [`Resources/Prototypes/_WG/Shipyard/Reaver/despot.yml`](../../../Resources/Prototypes/_WG/Shipyard/Reaver/despot.yml)
 - [`Resources/Prototypes/_WG/Shipyard/Reaver/huolian.yml`](../../../Resources/Prototypes/_WG/Shipyard/Reaver/huolian.yml)
 - [`Resources/Prototypes/_WG/Shipyard/Reaver/jackal.yml`](../../../Resources/Prototypes/_WG/Shipyard/Reaver/jackal.yml)
@@ -129,6 +140,7 @@ between players keep their own air.
 
 ### Localization
 
+- [`Resources/Locale/en-US/_WG/Shipyard/deed-name.ftl`](../../../Resources/Locale/en-US/_WG/Shipyard/deed-name.ftl)
 - [`Resources/Locale/en-US/_WG/Shipyard/ship-air.ftl`](../../../Resources/Locale/en-US/_WG/Shipyard/ship-air.ftl)
 - [`Resources/Locale/en-US/_WG/Shipyard/used-ships.ftl`](../../../Resources/Locale/en-US/_WG/Shipyard/used-ships.ftl)
 
@@ -158,7 +170,6 @@ between players keep their own air.
 - [`Resources/SharedMaps/_WG/Shipyard/Shuttles/Mieyo/tetsukuzu.yml`](../../../Resources/SharedMaps/_WG/Shipyard/Shuttles/Mieyo/tetsukuzu.yml)
 - [`Resources/SharedMaps/_WG/Shipyard/Shuttles/pearl.yml`](../../../Resources/SharedMaps/_WG/Shipyard/Shuttles/pearl.yml)
 - [`Resources/SharedMaps/_WG/Shipyard/Shuttles/prosecutor.yml`](../../../Resources/SharedMaps/_WG/Shipyard/Shuttles/prosecutor.yml)
-- [`Resources/SharedMaps/_WG/Shipyard/Shuttles/reach.yml`](../../../Resources/SharedMaps/_WG/Shipyard/Shuttles/reach.yml)
 - [`Resources/SharedMaps/_WG/Shipyard/Shuttles/Reaver/despot.yml`](../../../Resources/SharedMaps/_WG/Shipyard/Shuttles/Reaver/despot.yml)
 - [`Resources/SharedMaps/_WG/Shipyard/Shuttles/Reaver/huolian.yml`](../../../Resources/SharedMaps/_WG/Shipyard/Shuttles/Reaver/huolian.yml)
 - [`Resources/SharedMaps/_WG/Shipyard/Shuttles/Reaver/jackal.yml`](../../../Resources/SharedMaps/_WG/Shipyard/Shuttles/Reaver/jackal.yml)
@@ -179,24 +190,41 @@ between players keep their own air.
 
 ## Non-modular edits
 
-- [`Content.Client/_NF/Shipyard/BUI/ShipyardConsoleBoundUserInterface.cs`](../../../Content.Client/_NF/Shipyard/BUI/ShipyardConsoleBoundUserInterface.cs): how warm the buyer wants its air
-- [`Content.Client/_NF/Shipyard/UI/ShipyardConsoleMenu.xaml`](../../../Content.Client/_NF/Shipyard/UI/ShipyardConsoleMenu.xaml): how warm the air of the next ship bought is
-- [`Content.Client/_NF/Shipyard/UI/ShipyardConsoleMenu.xaml.cs`](../../../Content.Client/_NF/Shipyard/UI/ShipyardConsoleMenu.xaml.cs): the air a bought ship is delivered with
+- [`Content.Client/_NF/Shipyard/BUI/ShipyardConsoleBoundUserInterface.cs`](../../../Content.Client/_NF/Shipyard/BUI/ShipyardConsoleBoundUserInterface.cs): the air wanted, and whose ID was shown
+- [`Content.Client/_NF/Shipyard/UI/ShipyardConsoleMenu.xaml`](../../../Content.Client/_NF/Shipyard/UI/ShipyardConsoleMenu.xaml)
+  - how warm the air of the next ship bought is
+  - who gets the deed, shown when the ID in the slot has another name than the buyer's
+- [`Content.Client/_NF/Shipyard/UI/ShipyardConsoleMenu.xaml.cs`](../../../Content.Client/_NF/Shipyard/UI/ShipyardConsoleMenu.xaml.cs)
+  - the air a bought ship is delivered with
+  - the second press names another name's ID
+  - before the rows are rebuilt, so their buttons carry the name
 - [`Content.Server/_Mono/Shipyard/ShipyardVoucherSystem.cs`](../../_Mono/Shipyard/ShipyardVoucherSystem.cs): every voucher runs out, so a kept card showed "infinite" with one use left
 - [`Content.Server/_NF/Shipyard/Systems/ShipyardSystem.Consoles.cs`](../../_NF/Shipyard/Systems/ShipyardSystem.Consoles.cs)
+  - a design code of several parts and three digits
+  - another name's ID gets the deed only on an order that names it
   - set below, so a refused redemption starts no cooldown
   - the cooldown starts only with a redemption that goes through
   - refuse the sale when the bank share can't be taken; an Ironman's frozen balance bought ships for free
   - a buying card with no crew record (an agent ID) gets one, so ship doors can be keyed to it
   - cold or warm air, if the buyer picked it
+  - a serial longer than the limit, such as MIL-SRP-833, survives a rename too
   - read before the sale takes the ship apart
   - a card keyed to the sold ship's records goes back to having none
+  - the menu says so when it isn't the buyer's
+  - the full name, so this deed keeps the serial as well
 - [`Content.Server/_NF/Shipyard/Systems/ShipyardSystem.cs`](../../_NF/Shipyard/Systems/ShipyardSystem.cs)
   - a sold hull waits some ticks to be taken apart, and isn't sold twice
   - last look at the grid, with its deed, before it goes. See _WG/Shipyard.
   - the hull is parked and taken apart over many ticks; this stalled the server
+  - the ID card of a cyborg sold with the ship goes with it, not to the salesman's counter
+  - a ship without a station, such as some used ones, is renamed as well
+  - only a ship that has a station
+- [`Content.Server/Cargo/Systems/PricingSystem.cs`](../../Cargo/Systems/PricingSystem.cs): one bad price doesn't zero the sum
 - [`Content.Server/Spreader/SpreaderGridComponent.cs`](../../Spreader/SpreaderGridComponent.cs): the queue is rebuilt on grid init and cannot be written, so a grid with a live spreader failed to save
-- [`Content.Shared/_NF/Shipyard/Events/ShipyardConsolePurchaseMessage.cs`](../../../Content.Shared/_NF/Shipyard/Events/ShipyardConsolePurchaseMessage.cs): how warm the buyer wants its air
+- [`Content.Shared/_NF/Shipyard/BUI/ShipyardConsoleInterfaceState.cs`](../../../Content.Shared/_NF/Shipyard/BUI/ShipyardConsoleInterfaceState.cs): the name on the ID in the slot, which the buyer may not be
+- [`Content.Shared/_NF/Shipyard/Events/ShipyardConsolePurchaseMessage.cs`](../../../Content.Shared/_NF/Shipyard/Events/ShipyardConsolePurchaseMessage.cs)
+  - how warm the buyer wants its air
+  - the ID name the buyer was shown, needed when it isn't theirs
 - [`Content.Shared/Damage/Components/DamageableComponent.cs`](../../../Content.Shared/Damage/Components/DamageableComponent.cs): written on save so a resold ship keeps its dents
 - [`Content.Shared/Damage/DamageSpecifier.cs`](../../../Content.Shared/Damage/DamageSpecifier.cs)
   - DamageDict writes the types
@@ -205,7 +233,12 @@ between players keep their own air.
   - zero entries do not count
 - [`Content.Shared/Damage/DamageSpecifierDictionarySerializer.cs`](../../../Content.Shared/Damage/DamageSpecifierDictionarySerializer.cs): adds writing support so DamageSpecifier can round-trip through DamageDict
 - [`Content.Shared/VendingMachines/VendingMachineComponent.cs`](../../../Content.Shared/VendingMachines/VendingMachineComponent.cs): a data definition, so a live machine's stock can be written out with its grid
-- [`Resources/Prototypes/_FarHorizons/Entities/Structures/Power/Generation/FissionGenerator/turbine.yml`](../../../Resources/Prototypes/_FarHorizons/Entities/Structures/Power/Generation/FissionGenerator/turbine.yml): turbines respawn these every tick, so a saved ship must not keep duplicates that unanchor the turbine on reload
+- [`Resources/Prototypes/_FarHorizons/Entities/Structures/Power/Generation/FissionGenerator/nuclear_reactor.yml`](../../../Resources/Prototypes/_FarHorizons/Entities/Structures/Power/Generation/FissionGenerator/nuclear_reactor.yml)
+  - the reactor spawns these itself, so a saved ship must not keep a second pair that unanchors it
+  - a resale copy leaves it behind, as the reactor spawns it again
+- [`Resources/Prototypes/_FarHorizons/Entities/Structures/Power/Generation/FissionGenerator/turbine.yml`](../../../Resources/Prototypes/_FarHorizons/Entities/Structures/Power/Generation/FissionGenerator/turbine.yml)
+  - turbines respawn these every tick, so a saved ship must not keep duplicates that unanchor the turbine on reload
+  - a resale copy leaves it behind, as the turbine spawns it again
 - [`Resources/Prototypes/_Mono/Entities/Objects/Devices/ship_vouchers.yml`](../../../Resources/Prototypes/_Mono/Entities/Objects/Devices/ship_vouchers.yml)
   - New WG T0 Ships
   - New WG TSF T1 Ships

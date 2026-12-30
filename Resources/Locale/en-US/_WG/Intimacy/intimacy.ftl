@@ -232,7 +232,15 @@ wg-intimacy-intensity = Intensity
 wg-intimacy-intensity-Normal = Normal
 wg-intimacy-intensity-Gentle = Gentle
 wg-intimacy-intensity-Strong = Strong
+wg-intimacy-tuned-by = { $name } set the pace to { $pace } and the strength to { $strength }.
+wg-intimacy-tuned-self = You set the pace to { $pace } and the strength to { $strength }.
+wg-intimacy-tune-locked = Your partner keeps control of pace and strength.
+wg-intimacy-partner-tune = Partner May Change My Pace and Strength
+wg-intimacy-partner-tune-desc = Off: only you can change pace and strength of an action you started.
 wg-intimacy-boundary-hint = Allow incoming actions by category. Changes are saved on this device. Internal also controls pregnancy attempts. Intimate controls external deposits.
+wg-intimacy-blocked-heading = Blocked This Round
+wg-intimacy-unblock = Unblock
+wg-intimacy-unblock-hint = You and this player can start private interactions with each other again.
 wg-intimacy-no-care = You have no personal effects to manage.
 wg-intimacy-solo-care = Open Personal interactions on yourself to manage pregnancy or eggs.
 
@@ -674,6 +682,7 @@ wg-bladder-full = Your bladder feels full. Right-click a toilet or yourself for 
 wg-bladder-floor = Urinate on floor ({ $units }/{ $capacity } u)
 wg-bladder-toilet = Use toilet ({ $units }/{ $capacity } u)
 wg-bladder-release = You relieve yourself.
+wg-bladder-no-floor = You need a dry floor or a toilet for that.
 wg-bladder-warning = Your bladder is full. You have 30 seconds to find relief or turn off bladder accidents.
 wg-bladder-accident = You can't hold it any more and wet yourself.
 

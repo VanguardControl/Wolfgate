@@ -1,7 +1,5 @@
 # TradeGoods
 
-Drag a loose trade crate onto a turn-in chute to sell it, including as a borg. The chute applies the same checks and prices as a hand delivery.
-
 The trade-crate economy, modelled on Starsector: stations use and make goods, surplus is owed to whoever is short, freighters
 deliver it, and prices at every chute and vendor follow how full a station's shelf is, with sector events on top and a reason
 players can see. [`DESIGN.md`](../../../Docs/_WG/TradeGoods/DESIGN.md) sets out the model and its numbers. Industries
@@ -25,6 +23,9 @@ hint never names one.
 A chute offered something it doesn't buy says so instead of only buzzing.
 `stations.yml` adds the chutes and vendors Monolith's maps lack: chutes at MMC Hokkaido and Anvilhold Drydock, and
 vendors at TSFMC Halcyon, Zvezda and MMC Hokkaido that sell what their station's chute doesn't buy.
+
+Drag a loose trade crate onto a turn-in chute to sell it, including as a borg. The chute applies the same checks and prices as a hand delivery.
+Disposal units and mailing units refuse trade crates.
 
 The sector economy (`WGTradeEconomySystem`, `WGTradeMarketSystem.Ledger`, `economy.yml`): each station keeps a ledger, a row per
 good with its stock, the level prices see and the crates it's owed. Roles (`wgTradeStation`) name a station's industries
@@ -111,8 +112,8 @@ keep selling and buying back at a loss on the tightest pallet and console pair o
 `SellingAndBuyingBackNeverProfits` checks. Console prices follow a purchase or sale after a delay, and
 pallet pay rises after it, but a sale cuts pallet pay at once: a delayed glut would let a split sale fetch the top rate and
 be bought back at a profit once the console caught up. Freight moves prices at once. The Market app's Materials tab names each material's best sale and cheapest
-stock. Materials aboard a ship count toward its cargo value (`WGTradeMaterialCargoSystem`), so a full mining hold draws
-raiders. Crates built from materials use about 90% of their vendor price in them; crates built from reagents, parts
+stock. Materials aboard a ship, other than the sheets a machine is built with, count toward its cargo value
+(`WGTradeMaterialCargoSystem`), so a full mining hold draws raiders. Crates built from materials use about 90% of their vendor price in them; crates built from reagents, parts
 or cloth only have a heavier steel shell, and fissile fuel is unchanged.
 
 Faction stock (`WGFactionStockSystem`, #636): at a station a contractor with `companies` calls home, `factionStockShare` (half)
@@ -234,6 +235,7 @@ bag is, at the same price (#33, #962).
 
 ### Shared
 
+- [`Content.Shared/_WG/TradeGoods/WGCrateDisposalSystem.cs`](../../../Content.Shared/_WG/TradeGoods/WGCrateDisposalSystem.cs)
 - [`Content.Shared/_WG/TradeGoods/WGMarketUiState.cs`](../../../Content.Shared/_WG/TradeGoods/WGMarketUiState.cs)
 - [`Content.Shared/_WG/TradeGoods/WGTradeChuteDropSystem.cs`](../../../Content.Shared/_WG/TradeGoods/WGTradeChuteDropSystem.cs)
 - [`Content.Shared/_WG/TradeGoods/WGTradeCrateMarketComponent.cs`](../../../Content.Shared/_WG/TradeGoods/WGTradeCrateMarketComponent.cs)
@@ -251,6 +253,7 @@ bag is, at the same price (#33, #962).
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/TradeGoods/ComponentBagMagnetTest.cs`](../../../Content.IntegrationTests/Tests/_WG/TradeGoods/ComponentBagMagnetTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/TradeGoods/CrateDisposalTest.cs`](../../../Content.IntegrationTests/Tests/_WG/TradeGoods/CrateDisposalTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/TradeGoods/CrateMaterialTest.cs`](../../../Content.IntegrationTests/Tests/_WG/TradeGoods/CrateMaterialTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/TradeGoods/DepotKindsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/TradeGoods/DepotKindsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/TradeGoods/EconomyLedgerTest.cs`](../../../Content.IntegrationTests/Tests/_WG/TradeGoods/EconomyLedgerTest.cs)
@@ -259,6 +262,7 @@ bag is, at the same price (#33, #962).
 - [`Content.IntegrationTests/Tests/_WG/TradeGoods/MarketBestSaleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/TradeGoods/MarketBestSaleTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/TradeGoods/MarketPdaTest.cs`](../../../Content.IntegrationTests/Tests/_WG/TradeGoods/MarketPdaTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/TradeGoods/MarketUndergroundTest.cs`](../../../Content.IntegrationTests/Tests/_WG/TradeGoods/MarketUndergroundTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/TradeGoods/MarketVendorNameTest.cs`](../../../Content.IntegrationTests/Tests/_WG/TradeGoods/MarketVendorNameTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/TradeGoods/MaterialMarketTest.cs`](../../../Content.IntegrationTests/Tests/_WG/TradeGoods/MaterialMarketTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/TradeGoods/StationSupplyTest.cs`](../../../Content.IntegrationTests/Tests/_WG/TradeGoods/StationSupplyTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/TradeGoods/TradeBulkPriceTest.cs`](../../../Content.IntegrationTests/Tests/_WG/TradeGoods/TradeBulkPriceTest.cs)

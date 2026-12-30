@@ -74,6 +74,8 @@ namespace Content.Server.Database
         // WOLFGATE END
 
         public DbSet<WolfgateGameScore> WolfgateGameScore { get; set; } = null!; // WOLFGATE(GameHub): best level scores
+        public DbSet<WolfgateGhostHide> WolfgateGhostHide { get; set; } = null!; // WOLFGATE(GhostHide): whom players hid from their own ghost
+        public DbSet<WolfgateBalanceFight> WolfgateBalanceFight { get; set; } = null!; // WOLFGATE(BalanceStats): what each weapon did in each round
         public DbSet<WolfgateBankLedger> WolfgateBankLedger { get; set; } = null!; // WOLFGATE(BankLedger): each character's bank history
         public DbSet<WolfgateContractStanding> WolfgateContractStanding { get; set; } = null!; // WOLFGATE(Contracts): standing with contractors
         public DbSet<WolfgateContractStory> WolfgateContractStory { get; set; } = null!; // WOLFGATE(Contracts): how far each character is through each story
@@ -660,6 +662,20 @@ namespace Content.Server.Database
                 .OnDelete(DeleteBehavior.Cascade);
             // WOLFGATE END
 
+            // WOLFGATE(GhostHide) START: a player hides another once
+            modelBuilder.Entity<WolfgateGhostHide>()
+                .HasIndex(h => new { h.PlayerUserId, h.HiddenUserId })
+                .IsUnique();
+            // WOLFGATE END
+
+            // WOLFGATE(BalanceStats) START: read and rewritten by round, pruned by day
+            modelBuilder.Entity<WolfgateBalanceFight>()
+                .HasIndex(f => f.RoundId);
+
+            modelBuilder.Entity<WolfgateBalanceFight>()
+                .HasIndex(f => f.Day);
+            // WOLFGATE END
+
             // WOLFGATE(BankLedger) START: a character's bank history goes with the character, newest first
             modelBuilder.Entity<WolfgateBankLedger>()
                 .HasOne(l => l.Profile)
@@ -995,6 +1011,9 @@ namespace Content.Server.Database
 
         // WOLFGATE(ChatFont): the wgChatFont prototype id, empty for the default.
         [Column("chat_font")] public string ChatFont { get; set; } = "";
+
+        // WOLFGATE(WalkingSound): the wgWalkingSound prototype id, empty for the default.
+        [Column("walking_sound")] public string WalkingSound { get; set; } = "";
 
         // WOLFGATE(ChatFormatting): the colours of the character's speech, hex with commas between, empty for none.
         [Column("voice_color")] public string VoiceColor { get; set; } = "";
@@ -2516,6 +2535,98 @@ namespace Content.Server.Database
         public string Note { get; set; } = "";
     }
 
+    // WOLFGATE END
+
+    // WOLFGATE(GhostHide) START: whom players hid from their own ghost
+    /// <summary>One player hidden from another player's ghost until staff undo it.</summary>
+    public class WolfgateGhostHide
+    {
+        [Key]
+        public int Id { get; set; }
+
+        /// <summary>Who hid them.</summary>
+        public Guid PlayerUserId { get; set; }
+
+        public Guid HiddenUserId { get; set; }
+
+        /// <summary>The character of each at the time.</summary>
+        [Required, MaxLength(128)]
+        public string PlayerCharacter { get; set; } = "";
+
+        [Required, MaxLength(128)]
+        public string HiddenCharacter { get; set; } = "";
+
+        /// <summary>What the player wrote for staff, or empty.</summary>
+        [Required, MaxLength(300)]
+        public string Note { get; set; } = "";
+
+        public DateTime CreatedAt { get; set; }
+
+        /// <summary>When the player asked staff to undo it, or null.</summary>
+        public DateTime? RequestedAt { get; set; }
+
+        /// <summary>When staff undid it while the player was away. The row goes once the player is told.</summary>
+        public DateTime? UndoneAt { get; set; }
+    }
+    // WOLFGATE END
+
+    // WOLFGATE(BalanceStats) START: fight statistics by weapon, with nothing in them that names anyone
+    /// <summary>What one weapon did in one round to one kind of target in one kind of armor.</summary>
+    public class WolfgateBalanceFight
+    {
+        [Key]
+        public long Id { get; set; }
+
+        public int RoundId { get; set; }
+
+        /// <summary>The UTC day the round's first fight was on. Rows are deleted by it.</summary>
+        public DateTime Day { get; set; }
+
+        /// <summary>Prototype of the gun, blade, grenade or, for claws and fists, the attacker.</summary>
+        [Required, MaxLength(128)]
+        public string Weapon { get; set; } = "";
+
+        /// <summary>Prototype of the bullet, beam or round, or empty.</summary>
+        [Required, MaxLength(128)]
+        public string Ammo { get; set; } = "";
+
+        /// <summary>"melee", "natural", "gun", "hitscan", "thrown", "explosion", "shipgun" or "other".</summary>
+        [Required, MaxLength(16)]
+        public string Kind { get; set; } = "";
+
+        /// <summary>"player", "npc" or "mob".</summary>
+        [Required, MaxLength(16)]
+        public string TargetKind { get; set; } = "";
+
+        /// <summary>Prototype in the target's outer clothing slot, or empty.</summary>
+        [Required, MaxLength(128)]
+        public string TargetOuter { get; set; } = "";
+
+        /// <summary>Whether that is a hardsuit or a modsuit.</summary>
+        public bool TargetHardsuit { get; set; }
+
+        /// <summary>"player", "npc" or "other", such as a turret, a mine or nobody.</summary>
+        [Required, MaxLength(16)]
+        public string AttackerKind { get; set; } = "";
+
+        /// <summary>Species of a humanoid attacker, "Rare" when too few players of it fought, or empty.</summary>
+        [Required, MaxLength(64)]
+        public string AttackerSpecies { get; set; } = "";
+
+        /// <summary>Whether attacker and target were on the same side.</summary>
+        public bool Friendly { get; set; }
+
+        public int Hits { get; set; }
+
+        /// <summary>Damage dealt after armor.</summary>
+        public double Damage { get; set; }
+
+        /// <summary>Targets this weapon put down.</summary>
+        public int Downs { get; set; }
+
+        /// <summary>Targets this weapon killed.</summary>
+        public int Kills { get; set; }
+    }
     // WOLFGATE END
 
     // WOLFGATE(BankLedger) START: one movement of credits in or out of a character's bank account

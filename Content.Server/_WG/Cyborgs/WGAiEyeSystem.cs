@@ -5,16 +5,20 @@ using Content.Shared._WG.Cyborgs;
 using Content.Shared.Movement.Components;
 using Content.Shared.Silicons.StationAi;
 using Robust.Server.GameObjects;
+using Robust.Shared.Player;
 
 namespace Content.Server._WG.Cyborgs;
 
 /// <summary>
 /// Keeps an AI core and its client in step with the eye it looks through: a new eye when the old one is deleted with
-/// the ship or drone it was over, and the movement relay sent again when the player comes back to the eye.
+/// the ship or drone it was over, the movement relay sent again when the player comes back to the eye, and the eye no
+/// longer sent once the player has left.
 /// </summary>
 public sealed partial class WGAiEyeSystem : EntitySystem
 {
+    [Dependency] private SharedEyeSystem _eyes = default!;
     [Dependency] private SharedStationAiSystem _stationAi = default!;
+    [Dependency] private ViewSubscriberSystem _viewSubscriber = default!;
 
     private readonly HashSet<EntityUid> _lost = new();
 
@@ -24,10 +28,28 @@ public sealed partial class WGAiEyeSystem : EntitySystem
 
         SubscribeLocalEvent<WGAiEyeComponent, EntityTerminatingEvent>(OnEyeTerminating);
         SubscribeLocalEvent<WGAiEyeComponent, ViewSubscriberAddedEvent>(OnEyeViewed);
+        SubscribeLocalEvent<PlayerDetachedEvent>(OnPlayerDetached);
+    }
+
+    /// <summary>
+    /// Stops sending an AI's eye to a player who left the AI. The engine takes the actor off before it says so, so the eye
+    /// system's own unsubscribe finds nobody, and what a player is subscribed to is sent and drawn whatever its layer.
+    /// </summary>
+    private void OnPlayerDetached(PlayerDetachedEvent args)
+    {
+        if (TryComp<EyeComponent>(args.Entity, out var view) && view.Target is { } eye && HasComp<WGAiEyeComponent>(eye))
+            _viewSubscriber.RemoveViewSubscriber(eye, args.Player);
     }
 
     private void OnEyeTerminating(Entity<WGAiEyeComponent> ent, ref EntityTerminatingEvent args)
     {
+        // Whoever still looks through it, or their next state names an entity that is gone. It happens a few times a round.
+        var viewers = AllEntityQuery<EyeComponent>();
+        while (viewers.MoveNext(out var uid, out var view))
+        {
+            if (view.Target == ent.Owner)
+                _eyes.SetTarget(uid, null, view);
+        }
         // An eye the core replaced itself is already off it.
         if (TerminatingOrDeleted(ent.Comp.Core)
             || !TryComp<StationAiCoreComponent>(ent.Comp.Core, out var core)

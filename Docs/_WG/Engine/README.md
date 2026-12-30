@@ -1,28 +1,46 @@
 # Engine
 
-Wolfgate runs its server on **Lupine**, a thin fork of RobustToolbox at
+Wolfgate runs on **Lupine**, a thin fork of RobustToolbox at
 [VanguardControl/Lupine](https://github.com/VanguardControl/Lupine). The `RobustToolbox` submodule points at it. Lupine
-is an upstream release tag plus a short stack of server-side patches, rebased onto each new major tag (an upstream
-hotfix tag is merged in instead); it is not a diverging engine.
+is an upstream release tag plus a short stack of patches, rebased onto each new major tag (an upstream hotfix tag is
+merged in instead); it is not a diverging engine.
 
-## Rule: the client stays stock
+## Rule: official clients can always join
 
-Players connect with the standard SS14 launcher, which installs engines only from space-wizards' build manifest by
-the version string the server reports. Lupine never changes that string (the publish workflow reads it from
-`RobustToolbox/MSBuild/Robust.Engine.Version.props`, `299.2.4`), so clients run the unpatched upstream engine of the
-same version. Every patch must
-therefore satisfy one of:
+Two clients play on the server:
 
-- it only runs on the server (`Robust.Server`, server-only paths in `Robust.Shared`), or
-- it changes shared code without changing wire format, serialised types or the results the client predicts.
+- **The official client.** The standard SS14 launcher installs space-wizards' engine by the version string the server
+  reports. Lupine never changes that string (`RobustToolbox/MSBuild/Robust.Engine.Version.props`, `299.2.4`, which the
+  publish workflow reads).
+- **The Lupine client.** Our launcher, [Gantry](https://github.com/VanguardControl/Gantry), installs the exact build the
+  server names in the `lupine` object of `/info` and `/status`. The name and protocol come from
+  `RobustToolbox/MSBuild/Lupine.Version.props`; raise the build number with every published build. This client only joins
+  servers that run Lupine.
 
-Any shared API Lupine adds is for server content only. `Content.Client` and `Content.Shared` compile against the fork but
-run on the stock engine, so a reference to a Lupine-only member there fails at load. The Test Packaging workflow checks
-this with `Tools/_WG/Engine/OfficialEngineCheck`: it downloads the official client of the pinned version, following the
-manifest's redirects, runs that engine's own assembly check on the packaged client, and names each missing type or
-member. A patch that needs the client (the client's side of the far-distance jitter, for example) needs a forked
-launcher and engine CDN first; that is a separate decision.
+What that means for the engine (`Robust.*`):
 
+- The wire format, the serialised types, the networked components and the existing messages stay as upstream has them.
+- A new message goes only to a client that has set `lupine.client_build`. That setting is a claim, not proof: use it to
+  decide whether a client may be sent something extra, never for trust, bans or rewards.
+- Shared code also runs on Gantry players' machines. A setting only the server needs is `SERVERONLY`, and shared systems
+  read it through `Subs.ServerCVar`, which gives a client the default.
+- Shared code may not change what an official client would predict. An improvement for the Lupine client may not cost
+  official players anything.
+- A replicated setting upstream doesn't have must be left out in `SharedReplayRecordingManager.GetRecordedCVars`, or
+  official clients can't load the server's replays.
+
+What it means for content:
+
+- `Content.Client` and `Content.Shared` are one download for both clients, so they refer only to members the official
+  engine has. The Test Packaging workflow checks this with `Tools/_WG/Engine/OfficialEngineCheck`: it downloads the
+  official client of the pinned version, following the manifest's redirects, runs that engine's own assembly check on the
+  packaged client, and names each missing type or member.
+- Lupine's own API is for `Content.Server`. `Content.Client` can look a Lupine setting up by name, after
+  `IsCVarRegistered`.
+
+Before a new pin merges, run Join Proof in the Gantry repository with the Lupine and Wolfgate commits. It joins a
+packaged Wolfgate server with a real official client and a real Lupine client:
+`gh workflow run join-proof.yml --repo VanguardControl/Gantry -f lupine=<commit> -f wolfgate=<commit>`.
 ## v299 (2026-12-16)
 
 On v297 any game state over 488 bytes went out reliably, so one lost packet froze that player until it was resent.
@@ -48,13 +66,28 @@ Lupine#26 merged v299.2.2 with two later server changes from upstream (#7341, #7
 client for 60 ticks instead of 20, tells a client only about deleted entities it was sent, and clients repeat their
 inputs until they are acked. It shipped with the limits on clients (Lupine#30) on 2026-12-22, without a live test first.
 
-Lupine#31 merged v299.2.3, upstream's security release. Its branch starts at the commit Wolfgate pinned before it, so the
-pinned engine leaves out Lupine#29, which has not been run with Wolfgate.
-
-Lupine#32 merged v299.2.4, a second security release, onto the same line. Its client writes only the file types listed in
+Lupine#31 and #32 merged v299.2.3 and v299.2.4, upstream's two security releases. The client of v299.2.4 writes only the file types listed in
 `Robust.Shared/ContentPack/WritableDirProvider.cs` (such as `.dat`, `.sav`, `.png`, `.yml`, `.zip` or no extension) to user
 data, and throws on any other. Test clients keep user data in memory and accept every name, so check a new file's extension
 against that list.
+
+## Contained errors (Lupine#29)
+
+An exception in one of these places costs only what raised it, and the tick goes on:
+
+| Where | What is lost | In the log |
+|---|---|---|
+| Collision filter, start, end and wake events; an item taken aboard by a moving grid | that pair's collision or that handler | "Caught exception while colliding" |
+| A queued event or a queued deletion | that event or deletion | "Caught exception while raising queued event", "Caught exception while deleting a queued entity" |
+| A component's get-state handler | that component, until a retry works; logged once per component type | "Caught exception while getting the state of" |
+| A deleted entity still in a PVS chunk | that entity and what is under it | "Left a deleted or terminating entity out of PVS chunk" |
+| Anything else in one player's state | that player's state for the tick | "Caught exception while serializing game state for", then "sending a full state next" after 19 ticks |
+
+Errors that repeat are logged once a minute per pair, event type or chunk, with "more ... were not logged" for the rest.
+They are errors in the log only: `IRuntimeLog.ExceptionCount`, and so the `exceptions` field of a bug report, doesn't
+count them. A throw from a physics controller, or from a move event raised in the solver, still ends the physics step on
+every map.
+
 ## Limits on clients (Lupine#30)
 
 Each has a server setting, which its description in `Robust.Shared/CVars.cs` explains; 0 turns a limit off.
@@ -66,6 +99,37 @@ Each has a server setting, which its description in `Robust.Shared/CVars.cs` exp
   limits from the `robust_net_client_*_per_second` metrics with a full server first.
 - **In the log:** search for "acknowledged none of the messages", "has acked no state", "it now gets one every" and
   "over its". The first two are players who were disconnected and asked to reconnect.
+
+## Cheaper ticks (Lupine#37)
+
+Nothing changes on the wire. What an operator can see or set:
+
+- `net.pvs_forced_budget` (250, 0 is off) spreads the grids a client gets on joining, on a full state and on changing
+  system over several states, nearest first. Distant grids arrive over about a second. Maps, grids under or near a viewer
+  and grids joined to one the client has don't wait.
+- `net.pvs_client_budget_max` (1000) caps the PVS budgets a client can ask for, and `net.pvs_full_state_limit` is 8.
+- `metrics.allocation_sample_interval` (32, 0 is off) counts allocated bytes per system, part of the tick and PVS phase on
+  one tick in that many. Divide by `robust_allocation_sampled_ticks_total`.
+- A joint to a grid the client doesn't have is left out of its state and follows with that grid.
+
+## Cheaper joins and moves (Lupine#39)
+
+Nothing changes on the wire, and official clients play as before. What an operator can see or set:
+
+- A joining player's map state is written in blocks, and a chunk's tiles are built once for all players until one changes.
+  That costs 2 KB for each chunk ever sent, about 30 to 100 MB in a long round.
+- `physics.tree_refit` (on) leaves a moved body in its place in the broadphase tree for up to 40 cm, as long as it stays near its neighbour there.
+- `lookup.skip_contained` (on) skips what a person carries in containers when they move.
+- `log.slow_callback_ms` (50, 0 is off) names in the log what held up `engine Inputs` or `engine AsyncTasks`. A client message has to take 5 ms at least, however low it is set.
+- The engine's own transform and physics states can be shared between players once `net.pvs_share_states` is on. It is off.
+
+## Development clients (Lupine#38)
+
+Upstream's "Harder hardening" loaded a development client's modules twice, and it crashed on start with an
+`UnregisteredDependencyException`. Without a load context they come from disk again, checked and held open until loaded.
+Packaged clients were never affected. `ROBUST_DISABLE_SANDBOX=1` is no longer needed to start one.
+
+Lupine#36 tells server content what an admin changed through View Variables.
 
 ## v297 rollback and re-land (2026-11-30)
 
@@ -112,12 +176,12 @@ partition, so those halves of the first and fourth patches are gone.
 |---|---|---|
 | `transfer socket loss handling` | Transfer | A lost transfer websocket killed the process from a finalizer. Formerly `Docs/_WG/LiveFixes/engine-live-fixes.patch`; its `PendingAcks` lock is upstream's since v292.0.0. |
 | `pvs eviction, per-session deletions, range-limited roots` | PVS | Clients never dropped entities that left view, so a ghost touring the sector held the whole sector (110k entities, 7 GB). The server now tells a client to delete entities unseen for `net.pvs_evict_seconds` (default 300), `net.pvs_evict_budget` per sweep every `net.pvs_evict_interval` seconds, and sends them as new on return. Deletion lists are built per session (only deletions newer than that client's ack) instead of one list for everyone. `PvsOverrideSystem.SetRangeLimited(uid, true)` takes a grid or map out of the global force-send, so planet layers need not be serialised for every join and full-state request; such a root is deleted on a client when it leaves view (the stock client can't re-attach a detached grid) and sent as new when a viewer returns. Content opts grids in; nothing is range-limited by default. |
-| `double-precision solver origin` | Physics | Float world coordinates hold about a centimetre 100 km out, so bodies on far grids jittered and moved off-axis. The island solver now works relative to a double-precision origin per island (per body for the lone island). Server-side only until a client engine ships; the player's own predicted movement still uses the stock solver. |
+| `double-precision solver origin` | Physics | Float world coordinates hold about a centimetre 100 km out, so bodies on far grids jittered and moved off-axis. The island solver now works relative to a double-precision origin per island (per body for the lone island). The Lupine client predicts with the same solver; the official client uses the stock one. |
 | `identical-result perf fixes` | Entities, physics, serialization | `Component` and `FixtureProxy` hash by a stored counter instead of the runtime's slow first identity hash (mass spawns). `IsEntityOrParentInContainer` stops at the first grid or map parent (runs on every move). `CollideContacts` skips a sleeping pair before touching transforms. Paused awake bodies are parked until unpaused (`physics.sleep_paused_bodies`; see the parking row). The server precompiles the serializer's write delegates for every component on a worker thread after PostInit (`serialization.precompile`), so the first ship save no longer stalls 2 s. |
 | `broadphase margin, traversal fast path, anchored swap-remove` | Physics, map | Behaviour-changing, each behind a cvar. **Off by default, opt-in for a test-server round:** the broadphase tree stores a fat box (`physics.broadphase_margin`, 0 = exact; 0.1 made the swept ship-round test detonate behind its wall, cause not yet found) so a body is reinserted and re-paired only when its exact box leaves it, with lookup queries kept exact; a body over a non-empty tile of its own grid skips the map-wide grid lookup (`physics.traversal_tile_fast_path`, off: it keeps the current grid where two overlap, and content's gravity test encodes the lookup's choice). **On:** removing an anchored entity from a tile swap-removes (`map.anchored_swap_remove`), which changes enumeration order on that tile. |
 | `net: serialise broadcasts once, decrypt batches in parallel` | Network | A message to many clients is serialised once and the bytes copied per recipient (`net.broadcast_serialize_once`, on). Each tick's packets are read as a batch and the encrypted ones can be decrypted with `Parallel.For` before being handled in order (`net.parallel_decrypt`, **off** until a test server has run it, batches of at least `net.parallel_decrypt_min`). Integration tests use an in-memory network, so neither path is covered by them; the dev server boot covers the broadcast path with one client. |
 | `pvs eviction sweeps a slice of the table` | PVS | A full scan of the entity table per player every 5 s cost 24 ms/s at 100 players. Each sweep now scans `net.pvs_evict_scan` slots (16384) from where the last stopped, once a second. |
-| `transfer: fall back to the game connection when the socket can't connect` | Transfer | A joining client that hasn't reached the websocket channel within `transfer.http_fallback_seconds` (8) is sent a second transfer init without the websocket; the stock client takes it and switches to the game connection, so the join no longer hangs. The API lock stops a fallback after the socket connected. A player whose socket failed, dropped, or who left with "Error in transfer socket" gets the game connection straight away on later joins from the same address for `transfer.http_fallback_remember_minutes` (30; 0 keeps it until restart), each address of a player kept on its own (Lupine#18). It was per player until restart, which left players on the slow link for days after one proxy reload. `IServerTransferStatus` tells content which channel each player got; the join console shows it as a green or red fast-file-channel row. A stock client whose socket drops mid-session still disconnects itself once; the remembering makes that a one-off. |
+| `transfer: fall back to the game connection when the socket can't connect` | Transfer | A joining client that hasn't reached the websocket channel within `transfer.http_fallback_seconds` (8) is sent a second transfer init without the websocket; the stock client takes it and switches to the game connection, so the join no longer hangs. The API lock stops a fallback after the socket connected. A player whose socket failed, dropped, or who left with "Error in transfer socket" gets the game connection straight away on later joins from the same address for `transfer.http_fallback_remember_minutes` (30; 0 keeps it until restart), each address of a player kept on its own (Lupine#18). It was per player until restart, which left players on the slow link for days after one proxy reload. `IServerTransferStatus` tells content which channel each player got; the join console shows it as a green or red fast-file-channel row. An official client whose socket drops mid-session disconnects itself; the remembering makes that a one-off. A Lupine client stays and moves to the game connection (Lupine#34). |
 | `broadphase: skip moved grids without a body instead of throwing every tick` | Physics | Round 317: content lifted a planet map (its terrain is the map's own grid, with no physics body) into a transit map. `FindGridContacts` threw on the missing body every substep and physics stopped for every map for 12 minutes. Moved grids without a body or fixtures are now dropped from the moved set with one error log each. |
 | `pvs: wait for the deletions job before sessions are freed or added` | PVS | Upstream race: the job clearing freed entity slots walks every session's data on worker threads, but a disconnect freed that session's memory (and a join added a session) without waiting for it. CI crashed with an access violation in `ClearEntityPvsData`; live, a player leaving at the wrong tick could take the server down. `ProcessDisconnections` now waits for the job first. |
 | `physics: scan only awake contacts` | Physics | `CollideContacts` walked every contact each step though most are between sleeping bodies (13.6 to 15.4 ms/s live). A contact is parked once it passes the checks before the sleep test and taken back when either body wakes, `CanCollide` turns off, the map changes or a refilter runs; woken contacts merge back in creation order, so results are the upstream ones (`physics.awake_contacts`, on). Gauges `physics_contact_count`, `physics_awake_contact_count`. |
@@ -148,7 +212,7 @@ partition, so those halves of the first and fourth patches are gone.
 | `physics: per-phase time, awake bodies, islands and broadphase tree quality` | Physics | PhysicsSystem is the top main-thread system (about 144 ms/s at peak, one substep a tick live). `robust_physics_phase_seconds_total{phase}` times pre_solve, broadphase, collide, build_islands, solve_islands, cleanup, clear_forces and post_solve; `robust_physics_awake_bodies`, `robust_physics_islands`, `robust_physics_steps_total`. Nothing rebuilds the broadphase trees during a round, so `BroadphaseTreeMetricsSystem` samples every tree's nodes, area ratio and height every `physics.tree_metrics_interval` (30) seconds as `robust_physics_tree_*{scope,tree}`. Lupine#17. |
 | `pvs: shorter main-thread waits` | PVS | The game state cost about 155 ms/s of main-thread time at peak, mostly the game thread waiting. Same states, only scheduling, each on by default: sessions build through ParallelManager's caller-runs loop, most expensive first (`net.pvs_claim_serialize`); sessions gather visible chunks on workers with a serial merge (`net.pvs_parallel_gather`); the dirty-chunk job runs caller-runs after the serial work instead of behind the acks (`net.pvs_chunk_caller_runs`). New: `robust_pvs_slowest_session_seconds`, and "Wait Previous Jobs" and "Ack Wait" in `robust_game_state_update_usage`. Lupine#20. |
 | `pvs: force delta for per-session force-send lists` | PVS | `net.pvs_force_delta` for per-session lists, which map-scoped PVS uses for every grid in a watched system: a session whose acked state covers its list only gets the grids modified or added since; the leave job and eviction sweep skip what it holds, and an entry leaving the list is sent once more. Non-grid entries keep the stock walk. `net.pvs_session_force_delta`, **off** until a test server has run it. Lupine#20. |
-| `pvs: share component states between players within a tick` | PVS | Each changed component's state was built again for every player who sees it. With `net.pvs_share_states` (**off**), a per-tick cache keyed by component and from-tick reuses it. Auto-generated states share automatically; hand-written handlers only once server content calls `PvsOverrideSystem.AllowSharedState<T>()`; `SessionSpecific` components and replays never. `net.pvs_share_states_verify` rebuilds 1 in 32 shared states and stops sharing a type on a mismatch. `robust_pvs_shared_states_total{result}`. Lupine#19. |
+| `pvs: share component states between players within a tick` | PVS | Each changed component's state was built again for every player who sees it. With `net.pvs_share_states` (**off**), a per-tick cache keyed by component and from-tick reuses it. Auto-generated states share automatically, and so do the hand-written ones of the engine listed in `EngineSharedTypes`, such as transforms and physics; those of content only once it calls `PvsOverrideSystem.AllowSharedState<T>()`; `SessionSpecific` components and replays never. `net.pvs_share_states_verify` rebuilds 1 in 32 shared states and stops sharing a type on a mismatch. `robust_pvs_shared_states_total{result}`. Lupine#19. |
 | `pvs: send states over 488 bytes reliably again` | PVS, network | Upstream v299 sends every state unreliably unless forced, and Lidgren drops the fragments of a large one that don't fit its window (see the v299 section). States over `net.pvs_reliable_size` (488 bytes compressed, v297's limit) go reliably and count as acked once sent; 0 gives upstream's behaviour, and it can be changed on a running server. `robust_pvs_states_sent_total{delivery}` and `robust_pvs_state_bytes_total{delivery}` count them, with `net.pvs_session_metrics` on. Lupine#21. |
 | `pvs: skip an empty state when a client is too far behind for dirty lists` | PVS | With PVS off, a client more than 20 ticks behind gets a state built from every entity, and one whose only changes were in a component that player may not see (an owner-only one on someone else's mob) logged an error, which fails a test. It is skipped, as the dirty-list path already did; a state built from tick zero still logs. Lupine#21. |
 | `pvs: count the ack of a forced reliable state after an overflow` | PVS | A client more than 20 ticks behind has an overflow entry for its oldest sent state. An ack for a newer tick discarded the entry and the ack with it, and a forced reliable send always hit that, so every later state held everything in view in full and the client never caught up. The stale entry is discarded and the acked tick is then looked up in the history. Lupine#21. |
@@ -161,6 +225,10 @@ partition, so those halves of the first and fourth patches are gone.
 | `upstream v299.2.3` | Upstream release | Upstream's security release. No Lupine patch changed. Lupine#31. |
 | `upstream v299.2.4` | Upstream release | A second security release: a stricter client sandbox and a list of file types a client may save. No Lupine patch changed. Lupine#32. |
 | `net: limits on what one client can send and cost` | Network, PVS, serialization | See "Limits on clients". A throw while handling one packet, or gathering one player's view, no longer affects the others in the batch. Lupine#30. |
+| `one exception no longer stops physics, hides a chunk or blanks a screen` | Physics, PVS, entities | A collision handler that threw ended the physics step on every map, and the uncleared move buffer made it throw again on the next one. A dead entity in a PVS chunk hid that 8x8 area from everyone for good. One failing component state left every player in view without a game state. Each is contained; see "Contained errors". Lupine#29. |
+| `net: name the Lupine build in /info, /status and the handshake` | Network, status | The `lupine` object (`build`, `protocol`, `min_protocol`) is compiled in and set after content's own fields, so content can't change it, and it adds to the size of `/status`. The server appends the same values to its two login messages, where the official client doesn't look; a Lupine client that finds none leaves before it uses the login token. Clients report their build in `lupine.client_build`, which is empty for an official client. On an upstream merge, check that the marker still follows everything upstream writes to `MsgEncryptionRequest` and `MsgLoginSuccess`. Lupine#33. |
+| `shared code ready for a Lupine client` | Transfer, physics, settings | A Lupine client that loses its transfer socket in the game asks for the game connection and stays; the server holds back up to 32 transfers during the move, files already on their way are lost, and a client that doesn't confirm within 30 s is disconnected. `IServerTransferStatus.MovedToGameConnection` tells server content. Ten physics, map and network settings exist on the server only. A client goes on with a batch after a packet that throws. `NetTrafficStats` is internal, and `SetProxyMargin` gives 32 m at most. Lupine#34; #35 fixes its tests. |
+| `cheaper map states, moves and carried items` | Serialization, map, physics, lookup | See "Cheaper joins and moves". A chunk removed twice since a player's last ack no longer makes the grid's state throw. On an upstream merge, check that `NetTileArraySerializer` still writes `Tile` as upstream does and that nothing else changes a chunk's tiles without dropping its copy. Lupine#39. |
 
 Tests: `Robust.Server.IntegrationTests/GameStates/PvsEvictionTest.cs`, `PvsRangeLimitedGridTest.cs`, `PvsForceDeltaTest.cs`,
 `NetTrafficStatsTest.cs`, `PvsFullStateGuardTest.cs`, `PvsSessionMetricsTest.cs`, `PvsSessionForceDeltaTest.cs`, `PvsSharedStatesTest.cs`, `PvsStateDeliveryTest.cs`, `ClientLagMetricsTest.cs`, `Robust.Server.IntegrationTests/Network/TransferFallbackTest.cs`, `Robust.Server.IntegrationTests/Log/LogWriteQueueTest.cs`,
@@ -169,7 +237,13 @@ Tests: `Robust.Server.IntegrationTests/GameStates/PvsEvictionTest.cs`, `PvsRange
 `Robust.Shared.IntegrationTests/EntitySerialization/StagedGridLoadTest.cs`, `Robust.Shared.IntegrationTests/Testing/TestPairReturnTest.cs`,
 `Robust.Shared.IntegrationTests/GameObjects/EntityEventBusTests.OrderedDispatchBuffer.cs`,
 `Robust.Shared.IntegrationTests/Toolshed/ToolshedSessionTest.cs`, `Robust.Shared.IntegrationTests/Threading/ParallelCallerRuns_Test.cs`, `Robust.Shared.IntegrationTests/Physics/ProxyMargin_Test.cs`,
-`Robust.Shared.IntegrationTests/Physics/PhysicsPhaseMetrics_Test.cs`, `BroadphaseTreeMetrics_Test.cs`, `GridTraversalProxy_Test.cs`.
+`Robust.Shared.IntegrationTests/Physics/PhysicsPhaseMetrics_Test.cs`, `BroadphaseTreeMetrics_Test.cs`, `GridTraversalProxy_Test.cs`,
+`ContactErrors_Test.cs`, `ClientPausedBody_Test.cs`, `Robust.Shared.IntegrationTests/GameObjects/TickErrors_Test.cs`,
+`Robust.Shared.IntegrationTests/GameState/ComponentStateErrorTest.cs`, `Robust.Server.IntegrationTests/GameStates/PvsChunkErrorTest.cs`,
+`PvsStateErrorTest.cs`, `PvsGatherErrorTest.cs`, `Robust.Server.IntegrationTests/ServerStatus/LupineStatusTest.cs`,
+`Robust.Shared.Tests/Networking/LupineHandshakeTest.cs`, `LupineMarkerTest.cs`,
+`Robust.Shared.IntegrationTests/Networking/LupineClientBuildTest.cs`, `Robust.Client.IntegrationTests/Network/ClientTransferSocketLostTest.cs`,
+and for Lupine#39 `NetSerializerBlockWritesTest`, `GridSharedStateTest`, `TreeRefit_Test`, `LooseChildrenLookupTest` and `SlowCallbackTest`.
 
 ## Working on Lupine
 

@@ -125,6 +125,7 @@ public sealed partial class WGFloodSystem : EntitySystem
     [Dependency] private WGGridSplitOriginSystem _splits = default!;
     [Dependency] private TurfSystem _turf = default!;
     [Dependency] private IGameTiming _time = default!;
+    [Dependency] private WGSeaSpillSystem _spills = default!;
 
     private static readonly Color FloodTint = Color.FromHex("#337790");
     private static readonly Vector2i[] Sides = { Vector2i.Up, Vector2i.Right, Vector2i.Down, Vector2i.Left };
@@ -228,6 +229,9 @@ public sealed partial class WGFloodSystem : EntitySystem
                     break;
             }
         }
+        // Each piece of a wreck rises on its own once it is dry.
+        if (HasComp<WGSunkHullComponent>(args.OldGrid))
+            EnsureComp<WGSunkHullComponent>(args.Grid);
         old.Drains.Clear();
         next.Drains.Clear();
         next.Reindex = old.Reindex = true;
@@ -350,7 +354,7 @@ public sealed partial class WGFloodSystem : EntitySystem
     public Solution? Pump(EntityUid uid, Vector2i start, FixedPoint2 amount)
     {
         var taken = Drain(uid, start, amount);
-        return taken > 0 ? new Solution(Comp<WGFloodComponent>(uid).Reagent, taken) { Temperature = 285.15f } : null;
+        return taken > 0 ? new Solution(Comp<WGFloodComponent>(uid).Reagent, taken) { Temperature = _spills.FloodWater(uid, start) } : null;
     }
 
     /// <summary>Bilge pumps discharge directly overboard without creating a chemical container.</summary>
@@ -608,7 +612,10 @@ public sealed partial class WGFloodSystem : EntitySystem
                     IndexCell((uid, grid), state, at);
                 }
                 if (state.Cursor.Y < state.ScanEnd.Y)
+                {
+                    RestartDryCount(uid);
                     continue;
+                }
                 state.InitialIndex = false;
             }
             var indexCells = Math.Min(state.Pending.Count, allowance);
@@ -616,10 +623,16 @@ public sealed partial class WGFloodSystem : EntitySystem
             for (var j = 0; j < indexCells; j++)
                 IndexCell((uid, grid), state, state.Pending.Dequeue());
             if (state.Pending.Count != 0)
+            {
+                RestartDryCount(uid);
                 continue;
+            }
             indexing -= Reroute(state, allowance - indexCells);
             if (state.Reroute.Count != 0)
+            {
+                RestartDryCount(uid);
                 continue;
+            }
 
             var cells = Math.Min(state.Frontier.Count, (budget + remaining - 1) / remaining);
             budget -= cells;
@@ -658,7 +671,8 @@ public sealed partial class WGFloodSystem : EntitySystem
                         Expose(state, next, at);
                 }
             }
-            if ((state.Seabed || !CheckBuoyancy((uid, grid), state)) && state.Frontier.Count == 0)
+            if ((state.Seabed || !CheckBuoyancy((uid, grid), state)) && !CheckRefloat((uid, grid), state) &&
+                state.Frontier.Count == 0)
                 _active.Remove(uid);
         }
         if (_work.Count > 0)

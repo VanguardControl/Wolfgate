@@ -75,6 +75,7 @@ namespace Content.Server.Kitchen.EntitySystems
         [Dependency] private IPrototypeManager _prototype = default!;
         [Dependency] private IAdminLogManager _adminLogger = default!;
         [Dependency] private SharedSuicideSystem _suicide = default!;
+        [Dependency] private Content.Server._WG.LazyParts.WGLazyPartsSystem _wgLazyParts = default!; // WOLFGATE(LazyParts)
         [Dependency] private Content.Server._WG.RaceFelionoid.Pride.WGPrideMealSystem _wgPride = default!; // WOLFGATE(RaceFelionoid): a dish remembers the kill in it
 
         private static readonly EntProtoId MalfunctionSpark = "Spark";
@@ -288,6 +289,7 @@ namespace Content.Server.Kitchen.EntitySystems
                         }
 
                         _wgPride.AddMark(ref wgKill, item); // WOLFGATE(RaceFelionoid): a dish remembers the kill in it
+                        _wgUsed.Add(_wgCooking.Ingredient(item)); // WOLFGATE(Cooking): what stood in decides what the dish leaves out
                         if (stackComp is not null)
                         {
                             if (stackComp.Count == 1)
@@ -544,6 +546,7 @@ namespace Content.Server.Kitchen.EntitySystems
             _explosion.TriggerExplosive(ent);
             if (TryComp<MachineComponent>(ent, out var machine))
             {
+                _wgLazyParts.Make(ent); // WOLFGATE(LazyParts): parts still left as data are thrown out too
                 _container.CleanContainer(machine.BoardContainer);
                 _container.EmptyContainer(machine.PartContainer);
             }
@@ -760,11 +763,17 @@ namespace Content.Server.Kitchen.EntitySystems
                     for (var i = 0; i < active.PortionedRecipe.Item2; i++)
                     {
                         Content.Server._WG.RaceFelionoid.Pride.WGPrideCutComponent? wgKill = null; // WOLFGATE(RaceFelionoid): a dish remembers the kill in it
+                        _wgUsed.Clear(); // WOLFGATE(Cooking)
                         SubtractContents(microwave, active.PortionedRecipe.Item1, ref wgKill); // WOLFGATE(RaceFelionoid): a dish remembers the kill in it
+                        var wgWithout = _wgCooking.Withheld(_wgUsed); // WOLFGATE(Cooking): a caught fish's dish has no carp toxin
                         // Frontier: ResultCount - support multiple results per recipe
                         for (var r = 0; r < active.PortionedRecipe.Item1.ResultCount; r++)
                         {
-                            _wgPride.Mark(Spawn(active.PortionedRecipe.Item1.Result, coords), wgKill); // WOLFGATE(RaceFelionoid): a dish remembers the kill in it
+                            // WOLFGATE(Cooking) START: what stood in decides what the dish leaves out
+                            var wgMade = Spawn(active.PortionedRecipe.Item1.Result, coords);
+                            _wgCooking.Withhold(wgMade, wgWithout);
+                            // WOLFGATE END
+                            _wgPride.Mark(wgMade, wgKill); // WOLFGATE(RaceFelionoid): a dish remembers the kill in it
                         }
                         // End Frontier
                     }

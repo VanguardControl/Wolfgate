@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Content.Shared._WG.CyborgModules;
 using Content.Shared._WG.Modsuits.Components;
 using Content.Shared._WG.SafetyDepositBox;
 using Content.Shared._WG.SafetyDepositBox.Components;
@@ -70,6 +71,39 @@ public sealed partial class SafetyDepositBoxWithdrawTest
 
             foreach (var uid in new[] { suit, bag, box })
                 entMan.DeleteEntity(uid);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A radio, or a module its cyborg started the shift with, keeps the bag it is in out of the box.</summary>
+    [TestCase("ClothingHeadsetGrey", false)]
+    [TestCase("RadioHandheld", false)]
+    [TestCase("RadioJammer", false)]
+    [TestCase("BorgModuleGPS", true)]
+    public async Task RefusedItemsKeepTheirBagOut(string proto, bool module)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var storage = entMan.System<SharedStorageSystem>();
+            var box = entMan.SpawnAttachedTo(RealBox, map.GridCoords);
+            var bag = entMan.SpawnAttachedTo("ClothingBackpack", map.GridCoords);
+            var item = entMan.SpawnAttachedTo(proto, map.GridCoords);
+            Assert.That(storage.Insert(bag, item, out _, playSound: false), $"{proto} doesn't go in the bag.");
+            if (module)
+            {
+                Assert.That(storage.CanInsert(box, bag, out _), "The box refuses a module nobody bought.");
+                entMan.EnsureComponent<WGCyborgModulePaidComponent>(item);
+            }
+
+            Assert.That(storage.CanInsert(box, bag, out _), Is.False, $"The box takes a bag with {proto} in it.");
+            entMan.DeleteEntity(bag);
+            entMan.DeleteEntity(box);
         });
 
         await pair.CleanReturnAsync();
