@@ -31,10 +31,13 @@ public sealed partial class BodyRigSystem
     private const string MaskShader = "WGBodyRigMask";
     private const string UnshadedMaskShader = "WGBodyRigMaskUnshaded";
 
-    /// <summary>The most masks kept for a body, and the most covers they are made from; over them all are made again.</summary>
-    private const int MaxMasks = 256;
+    /// <summary>
+    /// The most masks kept for a body, and the most covers they are made from; over them all are made again. A walk and a
+    /// wag of 8 frames each make 64 covers for each facing and order, though most are alike and are kept once.
+    /// </summary>
+    private const int MaxMasks = 512;
 
-    private const int MaxCovers = 64;
+    private const int MaxCovers = 1024;
 
     /// <summary>The size from which a weapon in suit storage or in a hand is a long one.</summary>
     private static readonly ProtoId<ItemSizePrototype> LongSize = "Large";
@@ -367,18 +370,38 @@ public sealed partial class BodyRigSystem
         if (variant.Covers.TryGetValue(key, out var known))
             return known;
 
-        MakeRoomForCover(variant);
-        return variant.Covers[key] = BodyRigFit.Cover(variant.Rig, BodyRigRules.Showing(variant.Rig, variant.Present),
+        var cover = BodyRigFit.Cover(variant.Rig, BodyRigRules.Showing(variant.Rig, variant.Present),
             worn.Facing, order, beside, worn.Posed?.Frame, worn.Posed?.Moves, LoopsOf(worn));
+        return cover == null ? variant.Covers[key] = null : KeepCover(variant, key, cover);
     }
 
-    private static void MakeRoomForCover(BodyRigVariant variant)
+    /// <summary>Keeps a cover, as the one like it if there is one: masks are shared by those.</summary>
+    private static bool[] KeepCover(BodyRigVariant variant, (int, BodyRigOrder, int, BodyRigPosed?, string) key, bool[] cover)
     {
-        if (variant.Covers.Count < MaxCovers)
-            return;
+        if (variant.Covers.Count >= MaxCovers)
+        {
+            variant.Covers.Clear();
+            variant.Shapes.Clear();
+            variant.Masks.Clear();
+        }
 
-        variant.Covers.Clear();
-        variant.Masks.Clear();
+        var hash = 0;
+        for (var i = 0; i < cover.Length; i++)
+        {
+            if (cover[i])
+                hash = HashCode.Combine(hash, i);
+        }
+
+        if (!variant.Shapes.TryGetValue(hash, out var alike))
+            variant.Shapes[hash] = alike = new List<bool[]>();
+
+        if (alike.Find(known => known.AsSpan().SequenceEqual(cover)) is { } same)
+            cover = same;
+        else
+            alike.Add(cover);
+
+        variant.Covers[key] = cover;
+        return cover;
     }
 
     /// <summary>The steps the loops show, as one.</summary>

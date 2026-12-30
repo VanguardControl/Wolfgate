@@ -772,6 +772,9 @@ public sealed class BodyRigVariant
     /// <summary>What the parts over items hide of them, by facing, order, part, frame and loop steps, and the masks made of that.</summary>
     public readonly Dictionary<(int Facing, BodyRigOrder Order, int Beside, BodyRigPosed? Posed, string Steps), bool[]?> Covers = new();
 
+    /// <summary>The covers that differ, by their hash.</summary>
+    public readonly Dictionary<int, List<bool[]>> Shapes = new();
+
     public readonly Dictionary<BodyRigMaskKey, Texture> Masks = new();
 
     /// <summary>What is wrapped around its parts.</summary>

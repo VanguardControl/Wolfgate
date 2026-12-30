@@ -105,10 +105,7 @@ public sealed partial class BodyRigSystem
         if (variant.Covers.TryGetValue(key, out var known))
             return known!;
 
-        MakeRoomForCover(variant);
-        var holders = BodyRigFit.Holders(variant.Rig, BodyRigRules.Showing(variant.Rig, variant.Present),
-            worn.Facing, worn.Posed?.Frame, worn.Posed?.Moves, LoopsOf(worn));
-        variant.Covers[key] = holders;
-        return holders;
+        return KeepCover(variant, key, BodyRigFit.Holders(variant.Rig, BodyRigRules.Showing(variant.Rig, variant.Present),
+            worn.Facing, worn.Posed?.Frame, worn.Posed?.Moves, LoopsOf(worn)));
     }
 }

@@ -293,14 +293,21 @@ public sealed class BodyRigItemFitTest
             var frame = new BodyRigFrame();
             frame.EnsureAnchor(BodyRigAnchorSlot.Back).Orders[East] = BodyRigOrder.Top;
             rig.Animations.Add(new BodyRigAnimation { Trigger = BodyRigTrigger.Pose, Name = "Top", Frames = { frame } });
+            // One that moves neither the bag nor what is over it.
+            var head = rig.Parts.FindIndex(p => p.Kind == BodyRigKind.Head);
+            var nod = new BodyRigFrame();
+            nod.Ensure(head).X[East] = 1;
+            rig.Animations.Add(new BodyRigAnimation { Trigger = BodyRigTrigger.Pose, Name = "Nod", Frames = { nod } });
         });
         var bodies = _pair.Client.System<ClientBodyRigSystem>();
+        Texture? masked = null;
         await _pair.Client.WaitAssertion(() =>
         {
             Assert.That(Layer("back-0").ShaderPrototype?.Id, Is.EqualTo("WGBodyRigMask"), "It is drawn through its mask.");
             var mask = Layer("back-0-displacement");
             Assert.That(mask.CopyToShaderParameters?.LayerKey, Is.EqualTo("back-0"), "The mask is for it.");
             Assert.That(mask.Texture?.Size, Is.EqualTo(new Vector2i(32, 32)), "Something of it is hidden.");
+            masked = mask.Texture;
             bodies.ShowFrames(_doll, BodyRigTrigger.Pose, 0);
         });
         await _pair.RunTicksSync(10);
@@ -308,6 +315,13 @@ public sealed class BodyRigItemFitTest
         {
             Assert.That(bodies.PoseOf(_doll)?.Index, Is.Zero, "It is in the pose.");
             Assert.That(Layer("back-0-displacement").Texture?.Size, Is.Not.EqualTo(new Vector2i(32, 32)), "In the pose nothing hides it.");
+            bodies.ShowFrames(_doll, BodyRigTrigger.Pose, 0, 1);
+        });
+        await _pair.RunTicksSync(10);
+        await _pair.Client.WaitAssertion(() =>
+        {
+            Assert.That(bodies.PoseOf(_doll)?.Number, Is.EqualTo(1), "It nods.");
+            Assert.That(Layer("back-0-displacement").Texture, Is.SameAs(masked), "What hides it is as it was, and so is its mask.");
             Assert.That(_pair.Client.System<InventorySystem>().TryUnequip(_doll, "back", silent: true, force: true, reparent: false), Is.True, "It comes off.");
         });
         await _pair.RunTicksSync(5);
