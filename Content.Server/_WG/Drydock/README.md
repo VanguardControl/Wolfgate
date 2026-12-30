@@ -182,11 +182,13 @@ full. Refit costs sit outside the repair cap. The ship repair tool rebuilds mach
 ### Fit everything
 
 The key under the refit lines opens a window (`WGDrydockFitAllWindow`) with every line picked at its highest tier. Picks go
-to the server as one order (`WGRefitBundle`, `wg-all:<price>:<line>#<tier>;...`), which travels as a refit id like a side
+to the server as one order (`WGRefitBundle`, `wg-all:<price>:<line>#<tier>;...|<material or part>=<amount>,...`), which travels as a refit id like a side
 order, and the server answers with the price of each line, the total and the time (`WGDrydockSystem.FitAll.cs`). The order
-carries the price it was confirmed at and is refused if it would cost more by the time it starts. The window asks
+carries the price it was confirmed at, or the bill where materials pay for it, and is refused if it would take more thalers or
+more of any material or part by the time it starts. The window asks
 for the price again after an order: it closes if that hasn't risen, else it stays with the new one to confirm. Repair and refit orders
-also name the ship the window showed, and are refused for another one. A customer is quoted twice a second at most. Modules aren't part of it.
+also name the ship the window showed, and are refused for another one. A customer is quoted twice a second at most, over
+all the berth windows they have open. Modules aren't part of it.
 
 It costs exactly what the lines cost one after another, in credits or materials. Each machine or wall is one work item with
 its refits as `Steps`, so a solid wall goes straight to durasteel when all three plating lines are picked, and pays each
@@ -194,7 +196,8 @@ step. The quoted time counts the cranes swinging
 out, whole turns for the last units and the power coming up (`powerRampRate`), and the job is paced to it. It takes at most
 `maxFitAllDuration` (5 min) at full power: cranes that fall behind do several neighbouring units
 at one stop. Cut short, it refunds the units it didn't reach, and the ship owns the lines it finished. Refunds of any drydock job give
-back what was paid for the undone work, a dear yard's service price included; a repair's fee stays paid.
+back what was paid for the undone work, a dear yard's service price included; a repair's fee stays paid. Materials go back to a
+crane's silo or the crane, and what neither takes is left by the crane in whole sheets.
 
 Rollback: nothing new is saved. Refits and bank balances are recorded as they are for single refits.
 

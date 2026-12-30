@@ -21,7 +21,8 @@ and out of savings at an ATM, and pays interest on them each round.
   - an ATM or shift-end move that doesn't fit is refused, and the money stays in the bank
   - interest stops at the limit, so a full account earns none
   - the share the deposit tax sends to savings stays in the bank as far as it doesn't fit (`WGSplitDeposit`)
-  - `currency:transfer` is refused before the sender is charged
+  - `currency:transfer` is refused before the sender is charged, and its room is kept while it is under way
+    (`ReserveSavingsAsync`), so two at once can't both take it
   - `currency:add` is for staff giving money back, so it goes through and says that the account is over
   - a move out of savings that the bank refuses is put back whole
 - **Rollback:** nothing new is saved. Savings (`preference.mono_coins`) are already rolled back.
@@ -79,7 +80,9 @@ and out of savings at an ATM, and pays interest on them each round.
   - what full savings can't take stays in the bank
 - [`Content.IntegrationTests/Tests/Lobby/CharacterCreationTest.cs`](../../../Content.IntegrationTests/Tests/Lobby/CharacterCreationTest.cs): the server marks a new character
 - [`Content.Server/_Mono/MonoCoins/CurrencyAddCommand.cs`](../../_Mono/MonoCoins/CurrencyAddCommand.cs): staff can give money back past the limit, and are told
-- [`Content.Server/_Mono/MonoCoins/CurrencyTransferCommand.cs`](../../_Mono/MonoCoins/CurrencyTransferCommand.cs): refuse a transfer the target's savings have no room for
+- [`Content.Server/_Mono/MonoCoins/CurrencyTransferCommand.cs`](../../_Mono/MonoCoins/CurrencyTransferCommand.cs)
+  - refuse a transfer the target's savings have no room for, and keep the room until it is there
+  - the room is given back however the transfer ends
 - [`Content.Server/_NF/Bank/ATMSystem.cs`](../../_NF/Bank/ATMSystem.cs)
 - [`Content.Server/_NF/Bank/BankSystem.cs`](../../_NF/Bank/BankSystem.cs)
   - what full savings can't take stays in the bank, and savings are credited once the bank is

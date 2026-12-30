@@ -23,6 +23,7 @@ using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Maths;
+using Robust.Shared.Physics;
 using Robust.Shared.Physics.Systems;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
@@ -60,6 +61,7 @@ public sealed class IdleBerthTest
         Working,
         ShotAt,
         UnderWay,
+        Spinning,
         PrivateYard,
     }
 
@@ -74,6 +76,7 @@ public sealed class IdleBerthTest
     [TestCase(Hold.Working, TestName = "AShipBeingWorkedOnIsNotMoved")]
     [TestCase(Hold.ShotAt, TestName = "AShipShotAtLatelyIsNotMoved")]
     [TestCase(Hold.UnderWay, TestName = "AShipUnderWayIsNotMoved")]
+    [TestCase(Hold.Spinning, TestName = "ASpinningShipIsNotMoved")]
     [TestCase(Hold.PrivateYard, TestName = "AYardWithoutALineMovesNobody")]
     public async Task IdleShip(Hold hold)
     {
@@ -125,6 +128,8 @@ public sealed class IdleBerthTest
             {
                 if (hold == Hold.UnderWay)
                     await server.WaitPost(() => physics.SetLinearVelocity(bench.Idle, new Vector2(i % 2 == 0 ? 2f : -2f, 0f)));
+                if (hold == Hold.Spinning)
+                    await server.WaitPost(() => physics.SetAngularVelocity(bench.Idle, i % 2 == 0 ? 2f : -2f));
                 await server.WaitRunTicks(10);
             }
 
@@ -161,6 +166,9 @@ public sealed class IdleBerthTest
                         break;
                     case Hold.UnderWay:
                         physics.SetLinearVelocity(bench.Idle, Vector2.Zero);
+                        break;
+                    case Hold.Spinning:
+                        physics.SetAngularVelocity(bench.Idle, 0f);
                         break;
                     case Hold.PrivateYard:
                         bench.OpComp.WaitingLine = true;
@@ -360,6 +368,102 @@ public sealed class IdleBerthTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>An idle ship lying in two berths at once is moved too, whether a ship waits for either or has booked one.</summary>
+    [TestCase(false, TestName = "AShipAcrossTwoBerthsMakesWayForTheLine")]
+    [TestCase(true, TestName = "AShipAcrossTwoBerthsMakesWayForABooking")]
+    public async Task AcrossTwoBerths(bool booked)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var em = server.EntMan;
+        var bench = await Bench.Create(pair, at: Elsewhere);
+        var drydock = server.System<WGDrydockSystem>();
+        var ship = EntityUid.Invalid;
+
+        await server.WaitAssertion(() =>
+        {
+            server.CfgMan.SetCVar(DrydockCVars.IdleBookedSeconds, 1f);
+            var south = em.GetComponent<WGDrydockConsoleComponent>(bench.Console);
+            var north = em.GetComponent<WGDrydockConsoleComponent>(bench.North);
+            Assert.That(drydock.TryGetBerth(bench.Console, south, out var home), Is.True);
+            Assert.That(drydock.TryGetBerth(bench.North, north, out var next), Is.True);
+
+            // Booked first, while the South berth is free.
+            if (booked)
+            {
+                bench.Order(bench.Waiting, bench.Payer);
+                Assert.That(em.HasComponent<WGDrydockBookingComponent>(bench.Console), Is.True, "The free berth should be booked.");
+            }
+
+            north.Locked = false;
+            ship = DrydockTest.CreateShip(pair, bench.MapId, Elsewhere);
+            var reach = (int) MathF.Ceiling(next.Area.Bottom - home.Area.Center.Y);
+            Strip(pair, ship, 2 * reach);
+            DrydockTest.SpawnAnchored(pair, ship, "ComputerShuttle", new Vector2i(0, 1));
+            DrydockTest.SpawnAnchored(pair, ship, "Thruster", new Vector2i(0, 0));
+
+            // Held where it is put, since it lies through the yard's own hull.
+            server.System<SharedPhysicsSystem>().SetBodyType(ship, BodyType.Static);
+            var x = MathF.Max(home.Area.Left, next.Area.Left) + 2f;
+            DrydockTest.PlaceOver(pair, ship, bench.Station, new Vector2(x, next.Area.Bottom + 5f - reach));
+            Assert.That(drydock.GetBerthedShip(bench.Console, south, overhang: false), Is.EqualTo(ship), "The ship should be in the South berth.");
+            Assert.That(drydock.GetBerthedShip(bench.North, north, overhang: false), Is.EqualTo(ship), "The ship should be in the North berth.");
+
+            if (!booked)
+                bench.Order(bench.Waiting, bench.Payer);
+        });
+
+        bool InBerth() => drydock.HasTilesInBerth(bench.Console, em.GetComponent<WGDrydockConsoleComponent>(bench.Console), ship);
+        await DrydockTest.RunUntil(pair, 90, 10, () => !InBerth());
+        await server.WaitRunTicks(45);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(InBerth(), Is.False, "The ship should be moved out.");
+            Assert.That(new[] { bench.Console, bench.North }.Any(console =>
+                em.TryGetComponent(console, out WGDrydockBookingComponent? booking) && booking.Ship == bench.Waiting), Is.True,
+                "The other ship should have a berth.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// A ship with a berth booked at another yard gives it up for a place in line at a full one, and keeps it when it can't
+    /// have the place.
+    /// </summary>
+    [Test]
+    public async Task ABookingElsewhereIsGivenUpForAPlaceInLine()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var em = server.EntMan;
+        var bench = await Bench.Create(pair);
+        var second = await bench.SecondPayer();
+
+        await server.WaitAssertion(() =>
+        {
+            // Stands in for another yard's berth.
+            var elsewhere = em.Spawn();
+            var booking = em.AddComponent<WGDrydockBookingComponent>(elsewhere);
+            booking.Ship = bench.Waiting;
+            booking.Payer = bench.Payer;
+            booking.Expires = TimeSpan.MaxValue;
+
+            var other = DrydockTest.CreateDamagedShip(pair, bench.MapId, Elsewhere);
+            bench.Order(other, bench.Payer);
+            bench.Order(bench.Waiting, bench.Payer);
+            Assert.That(bench.Line.Select(w => w.Ship), Is.EqualTo(new[] { other }), "A player should have one place.");
+            Assert.That(em.HasComponent<WGDrydockBookingComponent>(elsewhere), Is.True, "A refused order shouldn't cost the booking.");
+            Assert.That(booking.Operator, Is.Not.EqualTo(bench.Op), "The booking should stay with its own yard.");
+
+            bench.Order(bench.Waiting, second.Body);
+            Assert.That(bench.Line.Select(w => w.Ship), Is.EqualTo(new[] { other, bench.Waiting }), "The ship should get in line here.");
+            Assert.That(em.HasComponent<WGDrydockBookingComponent>(elsewhere), Is.False, "The other yard's berth should be free again.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>Lays a floor one tile wide and <paramref name="length"/> tiles long.</summary>
     private static void Strip(TestPair pair, EntityUid grid, int length)
     {
@@ -498,6 +602,10 @@ public sealed class IdleBerthTest
             xforms.SetWorldPosition(third, Nearby);
             bench.Order(third, second.Body);
             Assert.That(bench.Line.Select(w => w.Ship), Is.EqualTo(new[] { bench.Waiting, later }), "A player should have one place.");
+
+            var first = bench.Line[0].PayerUser;
+            bench.Order(bench.Waiting, second.Body);
+            Assert.That(bench.Line[0].PayerUser, Is.EqualTo(first), "Nor should they get a second one by ordering for a ship in line.");
         });
         await server.WaitRunTicks(60);
 

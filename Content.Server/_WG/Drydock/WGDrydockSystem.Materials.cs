@@ -282,23 +282,40 @@ public sealed partial class WGDrydockSystem
     }
 
     /// <summary>
-    /// Returns the items' bill to the first crane with storage, or to its linked silo, and their parts to a parts silo;
-    /// gives both.
+    /// Returns the items' bill to a crane's linked silo or the crane, and their parts to a parts silo. What none of them
+    /// takes is left on the floor by the first crane, or the console. Gives what came back.
     /// </summary>
     private (Dictionary<string, int> Materials, Dictionary<string, int> Parts) ReturnMaterials(EntityUid console,
         List<EntityUid> cranes, List<WGDrydockWorkItem> items)
     {
         var bill = SumBills(items);
         var parts = SumParts(items);
-        ReturnParts(cranes, parts);
-        if (bill.Count == 0)
-            return (bill, parts);
+        ReturnParts(console, cranes, parts);
 
-        var crane = cranes.FirstOrDefault(c => HasComp<MaterialStorageComponent>(c));
-        if (!crane.Valid || !TryChangeLocal(CraneSilo(crane) ?? crane, bill))
-            Log.Warning($"Could not return drydock materials to {ToPrettyString(console)}; its cranes or silo are gone or full.");
+        var returned = new Dictionary<string, int>();
+        foreach (var (id, amount) in bill)
+        {
+            var one = new Dictionary<string, int> { [id] = amount };
+            if (SourceSilos(cranes).Concat(cranes).Any(store => TryChangeLocal(store, one)))
+            {
+                returned[id] = amount;
+                continue;
+            }
 
-        return (bill, parts);
+            // Only whole sheets can be left out.
+            var sheets = _sheets.SpawnMultipleFromMaterial(amount, id, DropSpot(LeaveBy(console, cranes)), out var rest);
+            if (sheets.Count > 0)
+                returned[id] = amount - rest;
+        }
+
+        return (returned, parts);
+    }
+
+    /// <summary>What a job leaves things by that nothing stores: its first crane still there, else its console.</summary>
+    private EntityUid LeaveBy(EntityUid console, List<EntityUid> cranes)
+    {
+        var crane = cranes.FirstOrDefault(c => !TerminatingOrDeleted(c));
+        return crane.Valid ? crane : console;
     }
 
     /// <summary>Lists a material bill as localized names and sheet amounts, comma separated.</summary>

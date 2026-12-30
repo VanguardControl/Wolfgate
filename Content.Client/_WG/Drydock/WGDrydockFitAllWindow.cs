@@ -19,7 +19,7 @@ public sealed class WGDrydockFitAllWindow : FancyWindow
     /// <summary>Raised with an order to ask the drydock its price.</summary>
     public event Action<string>? OnQuote;
 
-    /// <summary>Raised with the confirmed order, which carries the price it was confirmed at.</summary>
+    /// <summary>Raised with the confirmed order, which carries the price or bill it was confirmed at.</summary>
     public event Action<string>? OnOrder;
 
     /// <summary>Widths of the mark and price columns. They are fixed, so the rows line up whatever is in them.</summary>
@@ -46,11 +46,11 @@ public sealed class WGDrydockFitAllWindow : FancyWindow
     private NetEntity? _ship;
     private WGDrydockFitAllQuote? _quote;
 
-    /// <summary>What the last price was asked for: the order, and the console's own prices then.</summary>
+    /// <summary>What the last price was asked for: the order, and the console's own prices, bills and parts then.</summary>
     private string? _asked;
 
-    /// <summary>The price of an order just sent. The next answer tells whether the price rose before it got there.</summary>
-    private int? _ordered;
+    /// <summary>The quote of an order just sent. The next answer tells whether it rose before the order got there.</summary>
+    private WGDrydockFitAllQuote? _ordered;
 
     public WGDrydockFitAllWindow(Func<Dictionary<string, int>, Dictionary<string, int>, List<WGDrydockReadoutRow>> bill)
     {
@@ -105,7 +105,7 @@ public sealed class WGDrydockFitAllWindow : FancyWindow
 
     /// <summary>
     /// Shows the drydock's answer, unless the picks have changed since it was asked. After an order the window closes, or
-    /// stays with the new price if that rose in the meantime and the order was refused for it.
+    /// stays with the new price or bill if that rose in the meantime and the order was refused for it.
     /// </summary>
     public void ShowQuote(WGDrydockFitAllQuote quote)
     {
@@ -115,7 +115,7 @@ public sealed class WGDrydockFitAllWindow : FancyWindow
         if (_ordered is { } ordered)
         {
             _ordered = null;
-            if (quote.Denial != null || quote.Price <= ordered)
+            if (quote.Denial != null || !Rose(quote, ordered))
             {
                 Close();
                 return;
@@ -171,8 +171,19 @@ public sealed class WGDrydockFitAllWindow : FancyWindow
         return (true, _state.Upgrades.Find(entry => entry.Id == id)?.MaxTier ?? 0);
     }
 
-    /// <summary>The order for the lines picked now, confirmed at a price.</summary>
-    private string Order(int price)
+    /// <summary>Whether a quote asks more than an earlier one, in thalers or in any material or part.</summary>
+    private static bool Rose(WGDrydockFitAllQuote quote, WGDrydockFitAllQuote before)
+    {
+        return quote.Price > before.Price || WGRefitBundle.Exceeds(Bill(quote), Bill(before));
+    }
+
+    private static Dictionary<string, int> Bill(WGDrydockFitAllQuote quote)
+    {
+        return WGRefitBundle.Bill(quote.Materials, quote.Parts);
+    }
+
+    /// <summary>The order for the lines picked now, confirmed at a price or a bill.</summary>
+    private string Order(int price, Dictionary<string, int>? bill = null)
     {
         var picks = new List<(string, int)>();
         foreach (var line in _lines)
@@ -182,10 +193,12 @@ public sealed class WGDrydockFitAllWindow : FancyWindow
                 picks.Add((_order(line.Id), tier));
         }
 
-        return WGRefitBundle.Key(picks, price);
+        return WGRefitBundle.Key(picks, price, bill);
     }
 
-    /// <summary>Asks for a new price when the picks or the console's prices changed, and brings every control up to date.</summary>
+    /// <summary>
+    /// Asks for a new price when the picks, the console's prices or its bills changed, and brings every control up to date.
+    /// </summary>
     private void Refresh()
     {
         var any = false;
@@ -197,6 +210,19 @@ public sealed class WGDrydockFitAllWindow : FancyWindow
             foreach (var step in entry.Steps)
             {
                 key.Append("/").Append(step.Price);
+                foreach (var (id, amount) in step.Materials)
+                {
+                    key.Append("+").Append(id).Append("=").Append(amount);
+                }
+            }
+        }
+
+        // Stored parts take the place of materials, which changes the bill and no price.
+        if (_state.PaysWithMaterials && !_state.Booking)
+        {
+            foreach (var part in _state.StoredParts)
+            {
+                key.Append("|").Append(part.Prototype).Append("=").Append(part.Count);
             }
         }
 
@@ -270,9 +296,9 @@ public sealed class WGDrydockFitAllWindow : FancyWindow
             return;
 
         var order = Order(0);
-        _ordered = quote.Price;
+        _ordered = quote;
         _quote = null;
-        OnOrder?.Invoke(Order(quote.Price));
+        OnOrder?.Invoke(Order(quote.Price, Bill(quote)));
         OnQuote?.Invoke(order);
         Refresh();
     }

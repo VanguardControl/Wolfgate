@@ -211,15 +211,15 @@ public sealed partial class WGDrydockSystem
     }
 
     /// <summary>
-    /// Returns parts to the first crane's parts silo that has room, or drops them at the first crane.
+    /// Returns parts to the first crane's parts silo that has room, or drops them at the first crane, or the console.
     /// </summary>
-    private void ReturnParts(List<EntityUid> cranes, Dictionary<string, int> parts)
+    private void ReturnParts(EntityUid console, List<EntityUid> cranes, Dictionary<string, int> parts)
     {
-        if (parts.Count == 0 || cranes.FirstOrDefault(c => !TerminatingOrDeleted(c)) is not { Valid: true } drop)
+        if (parts.Count == 0)
             return;
 
         var silos = PartsSilos(cranes);
-        var coords = DropSpot(drop);
+        var coords = DropSpot(LeaveBy(console, cranes));
         foreach (var (id, amount) in parts)
         {
             for (var i = 0; i < amount; i++)
@@ -286,6 +286,9 @@ public sealed partial class WGDrydockSystem
     /// <summary>Lists a bill of materials and parts, materials first.</summary>
     private string FormatBill(Dictionary<string, int> materials, Dictionary<string, int> parts)
     {
+        if (materials.Count == 0 && parts.Count == 0)
+            return Loc.GetString("drydock-console-materials-none");
+
         return string.Join(", ", new[] { FormatMaterials(materials), FormatParts(parts) }.Where(s => s.Length > 0));
     }
 }

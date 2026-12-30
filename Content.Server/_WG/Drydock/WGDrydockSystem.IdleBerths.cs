@@ -111,6 +111,9 @@ public sealed partial class WGDrydockSystem
             // Berths somebody could use, and those already looked at this time round.
             var wanted = new HashSet<EntityUid>();
             var seen = new HashSet<EntityUid>();
+
+            // A hull across two berths is listed for both, but asked once: whether each ship asked is making way.
+            var asked = new Dictionary<EntityUid, bool>();
             var order = idle.OrderBy(i => i.Ship.Comp.LeaveAt == null).ThenBy(i => i.Ship.Comp.Since).ToList();
             foreach (var (slot, ship) in order)
             {
@@ -119,7 +122,8 @@ public sealed partial class WGDrydockSystem
 
                 wanted.Add(slot.Console);
                 seen.Add(slot.Console);
-                AskToLeave(slot, ship, curTime, booked: true);
+                if (!asked.ContainsKey(ship))
+                    asked[ship] = AskToLeave(slot, ship, curTime, booked: true);
             }
 
             foreach (var waiter in CompOrNull<WGDrydockLineComponent>(op)?.Waiting ?? new List<WGDrydockWaiter>())
@@ -132,14 +136,17 @@ public sealed partial class WGDrydockSystem
                         continue;
 
                     wanted.Add(slot.Console);
-                    if (!served && seen.Add(slot.Console))
-                        served = AskToLeave(slot, ship, curTime, booked: false);
+                    if (served || !seen.Add(slot.Console))
+                        continue;
+
+                    if (!asked.TryGetValue(ship, out served))
+                        asked[ship] = served = AskToLeave(slot, ship, curTime, booked: false);
                 }
             }
 
             foreach (var (slot, ship) in idle)
             {
-                if (ship.Comp.LeaveAt == null || seen.Contains(slot.Console))
+                if (ship.Comp.LeaveAt == null || seen.Contains(slot.Console) || asked.ContainsKey(ship))
                     continue;
 
                 // Another ship makes way first, so this one's time stands still. With nobody left to make way for, it stays.
@@ -288,7 +295,8 @@ public sealed partial class WGDrydockSystem
     {
         var yard = slot.Berth.Grid;
         if (TerminatingOrDeleted(ship) || !CanFly(ship) || HasComp<FTLComponent>(ship) || HasComp<WGDrydockUnbreakableComponent>(ship)
-            || IsOutpost(ship) || _dockingTubes.IsOut(ship) || ShotLately(ship) || !IsHeldStill(slot.Console, slot.Comp, ship))
+            || IsOutpost(ship) || _dockingTubes.IsOut(ship) || ShotLately(ship) || !IsHeldStill(slot.Console, slot.Comp, ship)
+            || IsTurning(slot.Comp, ship, yard))
             return false;
 
         // Another ship docked to it, or a judge's clamp, holds it here.
@@ -302,6 +310,16 @@ public sealed partial class WGDrydockSystem
         }
 
         return !JoinedTo(ship, yard) && !CrewAtRisk(ship) && ClearSpot(slot.Berth, ship) != null;
+    }
+
+    /// <summary>Whether a ship turns against the yard so fast that its corners move faster than the console's start speed.</summary>
+    private bool IsTurning(WGDrydockConsoleComponent comp, EntityUid ship, EntityUid yard)
+    {
+        if (!TryComp<MapGridComponent>(ship, out var grid))
+            return false;
+
+        var turn = Math.Abs(_physics.GetMapAngularVelocity(ship) - _physics.GetMapAngularVelocity(yard));
+        return turn * grid.LocalAABB.Size.Length() / 2f > comp.MaxStartSpeed;
     }
 
     /// <summary>Whether a ship has a helm and a linear thruster fitted. Switched off or without power, they still count.</summary>

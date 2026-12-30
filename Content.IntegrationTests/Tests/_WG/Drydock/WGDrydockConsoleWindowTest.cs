@@ -185,6 +185,95 @@ public sealed class WGDrydockConsoleWindowTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>
+    /// Where materials pay, the order carries the bill that was shown, a bill that rose keeps the window open, and a part
+    /// put in the silos gets a new quote though no price changed.
+    /// </summary>
+    [Test]
+    public async Task FitEverythingFollowsTheBill()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        var client = pair.Client;
+
+        await client.WaitAssertion(() =>
+        {
+            var orders = new List<string>();
+            var asked = 0;
+            var closed = false;
+            var window = new WGDrydockFitAllWindow((_, _) => new List<WGDrydockReadoutRow>());
+            window.OnQuote += _ => asked++;
+            window.OnOrder += orders.Add;
+            window.OnClose += () => closed = true;
+            window.OpenCentered();
+
+            WGDrydockConsoleState Stocked(int parts)
+            {
+                var state = State(1);
+                state.PaysWithMaterials = true;
+                state.StoredMaterials["Steel"] = 1000;
+                state.StoredParts.Add(new WGDrydockStoredPart("Part", "Part", parts));
+                return state;
+            }
+
+            window.UpdateState(Stocked(1), id => id);
+            window.UpdateState(Stocked(1), id => id);
+            Assert.That(asked, Is.EqualTo(1), "The same stock shouldn't ask again.");
+            window.UpdateState(Stocked(2), id => id);
+            Assert.That(asked, Is.EqualTo(2), "Another stored part should ask again.");
+
+            var picks = new List<(string, int)> { ("Line", 3) };
+            WGDrydockFitAllQuote Quote(int steel) => new()
+            {
+                Order = WGRefitBundle.Key(picks),
+                Lines = { ["Line"] = 6 },
+                Materials = { ["Steel"] = steel },
+                Parts = { ["Part"] = 2 },
+            };
+
+            var confirm = Descendants(window).OfType<WGWarnButton>().Single();
+            window.ShowQuote(Quote(100));
+            Confirm(confirm);
+            Assert.That(WGRefitBundle.ReadBill(orders[^1]), Is.EquivalentTo(new Dictionary<string, int> { ["Steel"] = 100, ["Part"] = 2 }));
+            Assert.That(WGRefitBundle.TryParse(orders[^1], out _, out var read) && read.SequenceEqual(picks), Is.True, "The bill shouldn't get in the way of the picks.");
+
+            window.ShowQuote(Quote(200));
+            Assert.That(closed, Is.False, "A bill that rose should leave the window open.");
+            Confirm(confirm);
+            window.ShowQuote(Quote(200));
+            Assert.That(closed, Is.True, "The window should close once the order went through.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Picking another side in the console window gets a new quote for it in the window to fit everything.</summary>
+    [Test]
+    public async Task FitEverythingFollowsTheSide()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        var client = pair.Client;
+
+        await client.WaitAssertion(() =>
+        {
+            var asked = new List<string>();
+            var window = new WGDrydockConsoleWindow();
+            window.OnFitAllQuote += asked.Add;
+            window.UpdateState(SidedState());
+
+            var buttons = Descendants(window).OfType<Button>().ToList();
+            Press(buttons.Single(b => b.Text == Loc.GetString("wg-drydock-fit-all-key")));
+            Press(buttons.Single(b => b.Text == Loc.GetString("wg-drydock-side-front")));
+            Assert.That(asked, Is.EqualTo(new[]
+            {
+                WGRefitBundle.Key(new List<(string, int)> { ("Line", 3) }),
+                WGRefitBundle.Key(new List<(string, int)> { (WGRefitSideOrder.Key("Line", WGRefitSide.Front), 3) }),
+            }));
+            window.CloseFitAll();
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>Raises a warning button's confirmation, as its second press would.</summary>
     private static void Confirm(WGWarnButton button)
     {
