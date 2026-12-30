@@ -99,6 +99,9 @@ public sealed partial class WGPlanetHopSystem
 
         var riders = hop.Riders.FindAll(rider => !TerminatingOrDeleted(rider.Grid));
 
+        // Whoever stepped off is measured from where the hull is now; it may have drifted or turned on the hold map.
+        var (heldAt, heldRotation) = _transform.GetWorldPositionRotation(hull);
+
         // The ring and the clear check measure the hull at the pose it will land in.
         _transform.SetWorldRotation(hull, hop.Angle);
         var spot = FindSpot(hull, riders, landing, landing == hop.TargetMap ? hop.Target : hop.Origin, hop.Angle);
@@ -117,7 +120,7 @@ public sealed partial class WGPlanetHopSystem
 
         // After the flattening, which would crush whoever comes out against the hull.
         var (landedAt, landedRotation) = _transform.GetWorldPositionRotation(hull);
-        Disembark(hop, landing, landedAt, landedRotation);
+        Disembark(hop, landing, heldAt, heldRotation, landedAt, landedRotation);
 
         var now = _timing.CurTime;
         Release(hull, hop);
@@ -139,7 +142,7 @@ public sealed partial class WGPlanetHopSystem
 
             // The hull's own place is empty; the riders hold their offsets from it.
             Place(null, riders, landing, hop.Target, hop.Angle);
-            Disembark(hop, landing, hop.Target, hop.Angle);
+            Disembark(hop, landing, hop.HoldPosition, Angle.Zero, hop.Target, hop.Angle);
         }
 
         Release(hull, hop);
@@ -180,9 +183,11 @@ public sealed partial class WGPlanetHopSystem
 
     /// <summary>
     /// Brings out what is on the hold map but no part of the hop, such as crew blown off the deck, ghosts or a piece that
-    /// broke off, to the same place beside the hull. Deleting the hold map would delete them with it.
+    /// broke off, to the same place beside the hull. Deleting the hold map would delete them with it. From and to are
+    /// the hull's pose on the hold map and where it comes out.
     /// </summary>
-    private void Disembark(WGPlanetHopComponent hop, EntityUid landing, Vector2 spot, Angle angle)
+    private void Disembark(WGPlanetHopComponent hop, EntityUid landing, Vector2 from, Angle fromRotation, Vector2 to,
+        Angle toRotation)
     {
         // At a round's end the hold map goes first and takes the hull with it.
         if (hop.HoldMap is not { } holdMap || TerminatingOrDeleted(holdMap))
@@ -201,13 +206,15 @@ public sealed partial class WGPlanetHopSystem
             }
         }
 
+        var turn = toRotation - fromRotation;
+
         foreach (var stray in strays)
         {
             var xform = Transform(stray);
             var (position, rotation) = _transform.GetWorldPositionRotation(xform);
-            var beside = new EntityCoordinates(landing, spot + angle.RotateVec(position - hop.HoldPosition));
+            var beside = new EntityCoordinates(landing, to + turn.RotateVec(position - from));
 
-            _transform.SetCoordinates(stray, xform, beside, rotation: (rotation + angle).Reduced());
+            _transform.SetCoordinates(stray, xform, beside, rotation: (rotation + turn).Reduced());
             Settle(stray);
 
             if (HasComp<MapGridComponent>(stray))
