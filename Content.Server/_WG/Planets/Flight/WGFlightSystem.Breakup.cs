@@ -211,8 +211,13 @@ public sealed partial class WGFlightSystem
             }
         }
 
+        // Straight to the deck: a plain removal puts a body taken out of a bag back into the machine holding the bag.
+        var deck = Transform(machine).Coordinates;
         foreach (var uid in inside)
-            _crashContainers.TryRemoveFromContainer(uid, force: true);
+        {
+            if (_crashContainers.TryGetContainingContainer(uid, out var container))
+                _crashContainers.Remove(uid, container, force: true, destination: deck);
+        }
     }
 
     /// <summary>Hull tiles holding a crash hazard, fitted or stowed, other than the seam machinery being removed.</summary>
