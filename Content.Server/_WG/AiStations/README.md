@@ -4,6 +4,10 @@ An AI can't work anything on another side's station. It still sees, speaks, move
 leaves its core there; windows, verbs, clicks, the door menu, helms and announcements are refused, for the AI in its
 core and for one out in a cyborg. A station is every point of interest and the main station, never a player's ship.
 
+A cyborg may still repair there. A click with a tool that mends a damaged machine goes through, such as a nanite
+applicator on a dented SMES. That machine's verbs, activation and drag and drop stay refused
+(`WGStationOperateAttemptEvent`), and so do its windows.
+
 It answers to an AI whose company is of its faction, taken from the company on its grid and the jobs it offers, to one
 that was mapped there, to one whose player holds one of those jobs that has a faction (or the Station AI job), and to
 admins. A station with no faction answers only to the last three.
