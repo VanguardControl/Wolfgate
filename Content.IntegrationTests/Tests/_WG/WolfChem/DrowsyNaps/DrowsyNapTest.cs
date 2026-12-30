@@ -77,24 +77,30 @@ public sealed class DrowsyNapTest
         EntityUid knocked = default;
         EntityUid stunned = default;
         EntityUid carried = default;
+        EntityUid stunnedFirst = default;
 
-        await server.WaitPost(() =>
+        await server.WaitAssertion(() =>
         {
             FillWithAir(server.System<AtmosphereSystem>(), map.MapUid);
             knocked = em.SpawnAttachedTo("MobHuman", map.GridCoords);
             stunned = em.SpawnAttachedTo("MobHuman", map.GridCoords);
             carried = em.SpawnAttachedTo("MobHuman", map.GridCoords);
+            stunnedFirst = em.SpawnAttachedTo("MobHuman", map.GridCoords);
+            Assert.That(server.System<SharedStunSystem>().TryStun(stunnedFirst, TimeSpan.FromSeconds(8), true), Is.True);
             MakeDrowsy(em, knocked);
             MakeDrowsy(em, stunned);
             MakeDrowsy(em, carried);
+            MakeDrowsy(em, stunnedFirst);
         });
 
         await pair.RunTicksSync(5);
 
-        // All three land inside the two-second nap and outlast it.
+        // The other three land inside the two-second nap and outlast it.
         await server.WaitAssertion(() =>
         {
             Assert.That(em.HasComponent<SleepingComponent>(knocked), Is.True, "No nap started.");
+            Assert.That(server.System<StatusEffectsSystem>().HasStatusEffect(stunnedFirst, "Stun"), Is.False,
+                "Falling asleep kept the stun's timer, so this proves nothing.");
             Assert.That(server.System<RMCSizeStunSystem>().TryKnockOut(knocked, TimeSpan.FromSeconds(8)), Is.True);
             Assert.That(server.System<SharedStunSystem>().TryStun(stunned, TimeSpan.FromSeconds(8), true), Is.True);
             em.EnsureComponent<BeingCarriedComponent>(carried);
@@ -110,11 +116,19 @@ public sealed class DrowsyNapTest
                 Assert.That(em.HasComponent<StunnedComponent>(knocked), Is.True, "The nap's end freed a knocked out body.");
                 Assert.That(em.HasComponent<StunnedComponent>(stunned), Is.True, "The nap's end took a stun off.");
                 Assert.That(em.HasComponent<SleepingComponent>(carried), Is.True, "Woke while carried.");
+                Assert.That(em.HasComponent<StunnedComponent>(stunnedFirst), Is.True, "Freed before an earlier stun was up.");
             });
             em.RemoveComponent<BeingCarriedComponent>(carried);
+            // A second nap while the first still waits must not lose the earlier stun's end.
+            MakeDrowsy(em, stunnedFirst);
         });
 
-        await pair.RunSeconds(6);
+        await pair.RunSeconds(2.5f);
+
+        await server.WaitAssertion(() =>
+            Assert.That(em.HasComponent<StunnedComponent>(stunnedFirst), Is.True, "A second nap forgot the stun."));
+
+        await pair.RunSeconds(4);
 
         await server.WaitAssertion(() =>
         {
@@ -123,6 +137,7 @@ public sealed class DrowsyNapTest
                 Assert.That(em.HasComponent<SleepingComponent>(knocked), Is.False, "Didn't wake once the knockout was over.");
                 Assert.That(em.HasComponent<SleepingComponent>(stunned), Is.False, "Didn't wake once the stun was over.");
                 Assert.That(em.HasComponent<SleepingComponent>(carried), Is.False, "Didn't wake once set down.");
+                Assert.That(em.HasComponent<SleepingComponent>(stunnedFirst), Is.False, "Didn't wake after the earlier stun.");
             });
         });
 

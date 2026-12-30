@@ -7,7 +7,7 @@ free: the category has its own three points. Omnizine is rare enough to cost non
 
 While an allergen is in the blood the reaction builds: hives after 9 seconds and vomiting after 24. A severe allergy
 runs faster: hives after 4 seconds, vomiting after 11 and the throat shut after 20, or twice as fast as all of that
-once the blood and stomach have held 20 u of allergen. A shut airway lasts 3 minutes however soon the allergen goes.
+once 20 u of allergen has gone into the blood or is waiting in the stomach, counted over one reaction. A shut airway lasts 3 minutes however soon the allergen goes.
 The reaction leaves up to 10 u of histamine and eases over a minute once the allergen is gone. Diphenhydramine ends it
 in 15 seconds, and any epinephrine in the blood holds the airway open, so an emergency medipen buys time. A shut airway
 draws no breath from the room or a tank: from there it is Wolfmed's ordinary suffocation, and a ventilator answers for

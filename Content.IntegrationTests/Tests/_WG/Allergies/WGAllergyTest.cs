@@ -122,10 +122,7 @@ public sealed class WGAllergyTest : WolfmedGameTest
             Assert.That(Shuts(gulp), Is.EqualTo(10f), "20 u didn't act twice as fast.");
 
             // The allergen goes; the airway stays shut for the rest of the three minutes, then opens.
-            var name = SEntMan.GetComponent<BloodstreamComponent>(sip).ChemicalSolutionName;
-            var solutions = SEntMan.System<SharedSolutionContainerSystem>();
-            Assert.That(solutions.TryGetSolution(sip.Owner, name, out var chemicals, out _), Is.True);
-            solutions.RemoveReagent(chemicals!.Value, "Bicaridine", FixedPoint2.New(100));
+            Metabolise(sip, "Bicaridine", 100);
             for (var seconds = 2; seconds <= 178; seconds += 2)
             {
                 allergies.Tick(sip, 2f);
@@ -138,6 +135,24 @@ public sealed class WGAllergyTest : WolfmedGameTest
             Inject(gulp, "Diphenhydramine", 5);
             allergies.Tick(gulp, 15f);
             Assert.That(gulp.Comp.Stage, Is.EqualTo(WGAllergyStage.None), "an antihistamine did not end the attack.");
+
+            // Two shots of 10 u, each partly metabolised before the first tick, are still 20 u.
+            var split = Allergic();
+            Inject(split, "Bicaridine", 10);
+            Metabolise(split, "Bicaridine", 2);
+            Inject(split, "Bicaridine", 10);
+            Metabolise(split, "Bicaridine", 2);
+            Assert.That(Shuts(split), Is.EqualTo(10f), "metabolism undercut the dose.");
+
+            // A big dose that has run its course leaves nothing behind for the next, small one.
+            var again = Allergic();
+            Inject(again, "Bicaridine", 20);
+            allergies.Tick(again, 2f);
+            Metabolise(again, "Bicaridine", 100);
+            allergies.Tick(again, 60f);
+            Assert.That(again.Comp.Stage, Is.EqualTo(WGAllergyStage.None), "the first reaction did not end.");
+            Inject(again, "Bicaridine", 5);
+            Assert.That(Shuts(again), Is.EqualTo(20f), "the old dose carried over.");
         });
     }
 
@@ -169,6 +184,15 @@ public sealed class WGAllergyTest : WolfmedGameTest
         var solutions = SEntMan.System<SharedSolutionContainerSystem>();
         Assert.That(solutions.TryGetSolution(body, name, out var chemicals, out _), Is.True);
         Assert.That(solutions.TryAddSolution(chemicals!.Value, new Solution(reagent, FixedPoint2.New(units))), Is.True);
+    }
+
+    /// <summary>Takes up to that much of a reagent out of the blood, as metabolism does.</summary>
+    private void Metabolise(EntityUid body, string reagent, int units)
+    {
+        var name = SEntMan.GetComponent<BloodstreamComponent>(body).ChemicalSolutionName;
+        var solutions = SEntMan.System<SharedSolutionContainerSystem>();
+        Assert.That(solutions.TryGetSolution(body, name, out var chemicals, out _), Is.True);
+        solutions.RemoveReagent(chemicals!.Value, reagent, FixedPoint2.New(units));
     }
 
     private void Swallow(EntityUid body, string reagent, int units)

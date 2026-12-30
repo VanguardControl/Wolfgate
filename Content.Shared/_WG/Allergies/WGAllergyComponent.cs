@@ -56,9 +56,13 @@ public sealed partial class WGAllergyComponent : Component, ITransferredByClonin
     [ViewVariables]
     public float AirwaySeconds;
 
-    /// <summary>The most allergen this reaction has seen in the blood and stomach at once.</summary>
+    /// <summary>Units of allergen that have entered the blood during this reaction, whatever has been metabolised since.</summary>
     [ViewVariables]
     public FixedPoint2 Dose;
+
+    /// <summary>Units of allergen the blood held at its last change, so that only what is new adds to the dose.</summary>
+    [ViewVariables]
+    public FixedPoint2 InBlood;
 }
 
 /// <summary>
