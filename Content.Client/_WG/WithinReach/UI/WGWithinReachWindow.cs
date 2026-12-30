@@ -66,6 +66,8 @@ public sealed class WGWithinReachWindow : BaseWindow
     public event Action<WGItemKinds>? KindPicked;
     public event Action<WGReachTarget>? TargetPicked;
     public event Action<EntityUid>? OtherPicked;
+    /// <summary>A left click on one of those buttons, which does something else on the player's own.</summary>
+    public event Action<EntityUid>? OtherClicked;
     public event Action? MorePressed;
     public event Action? ViewPressed;
     public event Action? MovePressed;
@@ -350,7 +352,7 @@ public sealed class WGWithinReachWindow : BaseWindow
     }
 
     /// <summary>People, furniture and machines at the spot, each with its own menu.</summary>
-    public void SetOthers(IReadOnlyList<EntityUid> others, IEntityManager entities)
+    public void SetOthers(IReadOnlyList<EntityUid> others, IEntityManager entities, EntityUid player)
     {
         if (_shownOthers.SequenceEqual(others))
             return;
@@ -363,7 +365,9 @@ public sealed class WGWithinReachWindow : BaseWindow
             var name = WGVerbMenuSystem.Title(Content.Shared.IdentityManagement.Identity.Name(uid, entities));
             var chip = new ContainerButton
             {
-                ToolTip = Loc.GetString("wg-within-reach-other-tooltip", ("name", name)),
+                ToolTip = uid == player
+                    ? Loc.GetString("wg-within-reach-self-tooltip")
+                    : Loc.GetString("wg-within-reach-other-tooltip", ("name", name)),
                 StyleClasses = { WGReachIconButton.StyleClassKey },
                 Children =
                 {
@@ -380,7 +384,7 @@ public sealed class WGWithinReachWindow : BaseWindow
                     },
                 },
             };
-            chip.OnPressed += _ => OtherPicked?.Invoke(uid);
+            chip.OnPressed += _ => OtherClicked?.Invoke(uid);
             chip.OnKeyBindDown += args =>
             {
                 if (args.Function != EngineKeyFunctions.UseSecondary && args.Function != ContentKeyFunctions.ActivateItemInWorld)

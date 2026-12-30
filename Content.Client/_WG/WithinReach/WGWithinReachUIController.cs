@@ -10,10 +10,12 @@ using Content.Client.Storage.Systems;
 using Content.Client.UserInterface.Systems.Info;
 using Content.Client.Verbs;
 using Content.Client.Verbs.UI;
+using Content.Shared._NF.Interaction.Components;
 using Content.Shared._WG.CCVar;
 using Content.Shared._WG.VerbMenu;
 using Content.Shared._WG.WithinReach;
 using Content.Shared.DoAfter;
+using Content.Shared.Hands.Components;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Interaction;
 using Content.Shared.Inventory;
@@ -155,6 +157,9 @@ public sealed partial class WGWithinReachUIController : UIController, IOnStateEn
 
         _others.Clear();
         _otherNames.Clear();
+        // First, so that no crowd pushes the player's own button out of the row.
+        if (entities.Contains(user))
+            _others.Add(user);
         _others.AddRange(entities.Where(uid => uid != user && !EntityManager.HasComponent<ItemComponent>(uid)));
         Open(spot);
 
@@ -246,10 +251,14 @@ public sealed partial class WGWithinReachUIController : UIController, IOnStateEn
                 _takeTo = target.Place;
             Refresh(rebuild: false);
         };
-        window.OtherPicked += uid =>
+        window.OtherPicked += OpenMenuOf;
+        window.OtherClicked += uid =>
         {
-            if (!EntityManager.Deleted(uid))
-                UIManager.GetUIController<VerbMenuUIController>().OpenVerbMenu(uid);
+            // The player's own button is also how what they hold is used on them, as their entry in the list is.
+            if (uid == _player.LocalEntity && HoldsSomething(uid))
+                UIManager.GetUIController<ContextMenu.UI.EntityMenuUIController>().WgClickAsListed(uid);
+            else
+                OpenMenuOf(uid);
         };
         window.ViewPressed += () => Save(WGWithinReachCVars.View, (int) (ShowsTiles() ? WGReachView.List : WGReachView.Tiles));
         window.MovePressed += MoveOn;
@@ -264,6 +273,19 @@ public sealed partial class WGWithinReachUIController : UIController, IOnStateEn
         window.Items.Dropped = EndDrag;
         Window = window;
         return window;
+    }
+
+    private void OpenMenuOf(EntityUid uid)
+    {
+        if (!EntityManager.Deleted(uid))
+            UIManager.GetUIController<VerbMenuUIController>().OpenVerbMenu(uid);
+    }
+
+    /// <summary>Whether the active hand has something in it. A cyborg's empty gripper has a placeholder, which is nothing.</summary>
+    private bool HoldsSomething(EntityUid user)
+    {
+        return EntityManager.TryGetComponent(user, out HandsComponent? hands) && hands.ActiveHandEntity is { } held &&
+               !EntityManager.HasComponent<HandPlaceholderComponent>(held);
     }
 
     private void Save(CVarDef<int> setting, int value)
@@ -364,7 +386,7 @@ public sealed partial class WGWithinReachUIController : UIController, IOnStateEn
         FindTargets(user);
 
         ListOthers(user);
-        window.SetOthers(_othersInView, EntityManager);
+        window.SetOthers(_othersInView, EntityManager, user);
         window.SetCount(_reach.Total);
         window.SetView(ShowsTiles());
         window.SetPlaces(_places, _place);

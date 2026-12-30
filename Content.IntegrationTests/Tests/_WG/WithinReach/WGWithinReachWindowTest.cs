@@ -10,6 +10,7 @@ using Content.Client.Administration.Managers;
 using Content.Client.ContextMenu.UI;
 using Content.Client.UserInterface.Screens;
 using Content.Client.Verbs;
+using Content.Client.Verbs.UI;
 using Content.Client.UserInterface.Systems.Hotbar.Widgets;
 using Content.Client.UserInterface.Systems.Storage.Controls;
 using Content.Server._WG.WithinReach;
@@ -19,6 +20,7 @@ using Content.Shared._WG.VerbMenu;
 using Content.Shared._WG.WithinReach;
 using Content.Shared.CCVar;
 using Content.Shared.Construction.Prototypes;
+using Content.Shared.Containers.ItemSlots;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Stealth;
 using Content.Shared.Stealth.Components;
@@ -296,6 +298,53 @@ public sealed class WGWithinReachWindowTest : WGReachTestBase
         {
             await CloseAll();
             await Client.WaitPost(() => CConSys.ClearAllGhosts());
+            await SetFov(true);
+            await SetAdmin(wasAdmin);
+        }
+    }
+
+    /// <summary>
+    /// A right-click on a pile one stands in gives one a button of one's own, first in the row. With something in hand it
+    /// uses that on oneself, as the list does, and with an empty hand it opens one's menu.
+    /// </summary>
+    [Test]
+    public async Task YourOwnButtonComesFirst()
+    {
+        const string slot = "wg-test-slot";
+        var wasAdmin = Server.ResolveDependency<IAdminManager>().IsAdmin(ServerSession);
+        await SetAdmin(false);
+        await SpawnMany(Item, 9, 0f);
+
+        // Takes what is used on the player, so a use shows.
+        await Server.WaitPost(() => Server.System<ItemSlotsSystem>().AddItemSlot(SPlayer, slot, new ItemSlot()));
+        var held = SEntMan.GetEntity(await PlaceInHands(Item));
+        await RunTicks(5);
+        try
+        {
+            await SetFov(false);
+            await RightClick(window: true, "a pile underfoot", 0.1f);
+            await WaitForLayout();
+
+            ContainerButton? own = null;
+            await Client.WaitAssertion(() =>
+            {
+                Assert.That(Reach.Others.FirstOrDefault(), Is.EqualTo(CPlayer), "The player's button isn't first.");
+                own = Descendants(Reach.Window!).OfType<ContainerButton>()
+                    .Single(button => button.ToolTip == Loc.GetString("wg-within-reach-self-tooltip"));
+            });
+
+            await ClickControl(own!);
+            await WaitFor(Server, () => Server.System<ItemSlotsSystem>().GetItemOrNull(SPlayer, slot) == held, "the held thing to be used on the player");
+            await Client.WaitAssertion(() =>
+                Assert.That(UiMan.GetUIController<VerbMenuUIController>().OpenMenu is { Visible: true }, Is.False, "The menu opened as well."));
+
+            await ClickControl(own!);
+            await Client.WaitAssertion(() =>
+                Assert.That(UiMan.GetUIController<VerbMenuUIController>().OpenMenu is { Visible: true }, "An empty hand doesn't open the menu."));
+        }
+        finally
+        {
+            await CloseAll();
             await SetFov(true);
             await SetAdmin(wasAdmin);
         }
