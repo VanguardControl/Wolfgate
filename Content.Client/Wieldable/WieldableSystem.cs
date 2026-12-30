@@ -1,6 +1,7 @@
 using System.Numerics;
 using Content.Client.Movement.Components;
 using Content.Client.Movement.Systems;
+using Content.Shared._WG.ScopeToggle; // WOLFGATE(ScopeToggle)
 using Content.Shared.Camera;
 using Content.Shared.Hands;
 using Content.Shared.Movement.Components;
@@ -42,6 +43,10 @@ public sealed partial class WieldableSystem : SharedWieldableSystem
 
         var offset = _eyeOffset.OffsetAfterMouse(entity.Owner, null);
         if (offset == null)
+            return;
+
+        // WOLFGATE(ScopeToggle): after the offset is tracked, so switching on jumps to the cursor
+        if (TryComp(entity, out WGScopeToggleComponent? scope) && !scope.On)
             return;
 
         args.Args.Offset += offset.Value;
