@@ -1,7 +1,5 @@
 # TradeGoods
 
-Drag a loose trade crate onto a turn-in chute to sell it, including as a borg. The chute applies the same checks and prices as a hand delivery.
-
 The trade-crate economy, modelled on Starsector: stations use and make goods, surplus is owed to whoever is short, freighters
 deliver it, and prices at every chute and vendor follow how full a station's shelf is, with sector events on top and a reason
 players can see. [`DESIGN.md`](../../../Docs/_WG/TradeGoods/DESIGN.md) sets out the model and its numbers. Industries
@@ -25,6 +23,9 @@ hint never names one.
 A chute offered something it doesn't buy says so instead of only buzzing.
 `stations.yml` adds the chutes and vendors Monolith's maps lack: chutes at MMC Hokkaido and Anvilhold Drydock, and
 vendors at TSFMC Halcyon, Zvezda and MMC Hokkaido that sell what their station's chute doesn't buy.
+
+Drag a loose trade crate onto a turn-in chute to sell it, including as a borg. The chute applies the same checks and prices as a hand delivery.
+Disposal units and mailing units refuse trade crates.
 
 The sector economy (`WGTradeEconomySystem`, `WGTradeMarketSystem.Ledger`, `economy.yml`): each station keeps a ledger, a row per
 good with its stock, the level prices see and the crates it's owed. Roles (`wgTradeStation`) name a station's industries
@@ -234,6 +235,7 @@ bag is, at the same price (#33, #962).
 
 ### Shared
 
+- [`Content.Shared/_WG/TradeGoods/WGCrateDisposalSystem.cs`](../../../Content.Shared/_WG/TradeGoods/WGCrateDisposalSystem.cs)
 - [`Content.Shared/_WG/TradeGoods/WGMarketUiState.cs`](../../../Content.Shared/_WG/TradeGoods/WGMarketUiState.cs)
 - [`Content.Shared/_WG/TradeGoods/WGTradeChuteDropSystem.cs`](../../../Content.Shared/_WG/TradeGoods/WGTradeChuteDropSystem.cs)
 - [`Content.Shared/_WG/TradeGoods/WGTradeCrateMarketComponent.cs`](../../../Content.Shared/_WG/TradeGoods/WGTradeCrateMarketComponent.cs)
@@ -251,6 +253,7 @@ bag is, at the same price (#33, #962).
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/TradeGoods/ComponentBagMagnetTest.cs`](../../../Content.IntegrationTests/Tests/_WG/TradeGoods/ComponentBagMagnetTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/TradeGoods/CrateDisposalTest.cs`](../../../Content.IntegrationTests/Tests/_WG/TradeGoods/CrateDisposalTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/TradeGoods/CrateMaterialTest.cs`](../../../Content.IntegrationTests/Tests/_WG/TradeGoods/CrateMaterialTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/TradeGoods/DepotKindsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/TradeGoods/DepotKindsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/TradeGoods/EconomyLedgerTest.cs`](../../../Content.IntegrationTests/Tests/_WG/TradeGoods/EconomyLedgerTest.cs)
@@ -259,6 +262,7 @@ bag is, at the same price (#33, #962).
 - [`Content.IntegrationTests/Tests/_WG/TradeGoods/MarketBestSaleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/TradeGoods/MarketBestSaleTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/TradeGoods/MarketPdaTest.cs`](../../../Content.IntegrationTests/Tests/_WG/TradeGoods/MarketPdaTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/TradeGoods/MarketUndergroundTest.cs`](../../../Content.IntegrationTests/Tests/_WG/TradeGoods/MarketUndergroundTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/TradeGoods/MarketVendorNameTest.cs`](../../../Content.IntegrationTests/Tests/_WG/TradeGoods/MarketVendorNameTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/TradeGoods/MaterialMarketTest.cs`](../../../Content.IntegrationTests/Tests/_WG/TradeGoods/MaterialMarketTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/TradeGoods/StationSupplyTest.cs`](../../../Content.IntegrationTests/Tests/_WG/TradeGoods/StationSupplyTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/TradeGoods/TradeBulkPriceTest.cs`](../../../Content.IntegrationTests/Tests/_WG/TradeGoods/TradeBulkPriceTest.cs)

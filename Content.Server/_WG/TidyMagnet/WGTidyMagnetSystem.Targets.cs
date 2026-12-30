@@ -151,7 +151,9 @@ public sealed partial class WGTidyMagnetSystem
 
             case TidyTargetKind.Storage:
                 var storage = Comp<StorageComponent>(target.Uid!.Value);
-                if (!_storage.CanInsert(target.Uid.Value, item, out _, storage, ignoreLocation: true))
+                // Its own whitelist too: a trash bag takes paper only from a hand.
+                if (_whitelist.IsWhitelistFail(storage.Whitelist, item) ||
+                    !_storage.CanInsert(target.Uid.Value, item, out _, storage, ignoreLocation: true))
                     return TidyRoom.Refused;
                 return _storage.TryGetAvailableGridSpace((target.Uid.Value, storage), item, out _)
                     ? TidyRoom.Fits
@@ -196,6 +198,8 @@ public sealed partial class WGTidyMagnetSystem
                 _transform.SetCoordinates((item, xform, MetaData(item)), spot, Angle.Zero);
                 _physics.SetLinearVelocity(item, Vector2.Zero);
                 _physics.SetAngularVelocity(item, 0f);
+                // A sleeping item collides with nothing, so a belt already running here would never take it.
+                _physics.WakeBody(item);
                 // It has lain long enough on the floor, so it needn't again on the pile.
                 if (target.Pile is { } pile)
                     pile.Items[item] = new WGTidySeen
