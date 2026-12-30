@@ -20,6 +20,7 @@ using Content.Shared.CombatMode;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Damage.Systems;
+using Content.Shared.IdentityManagement;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Client.UserInterface.Controls;
@@ -353,6 +354,51 @@ public sealed class IntimacyContactTest : IntimacySceneTest
         await PartnerSends(IntimacyCommand.AttachedRest);
         await PlayerSends(IntimacyCommand.Stop);
         await CheckDeposit();
+    });
+
+    /// <summary>
+    /// Report 2943: whoever changes the rhythm is named to the other, and the one leading can switch a partner's
+    /// controls off. Here the real client leads and the dummy partner is the one tuning.
+    /// </summary>
+    [Test]
+    public Task PartnerRhythmIsNamedAndCanBeKept() => Run(new SceneSetup(), async () =>
+    {
+        IntimacyRequest Tune(InteractionPace pace, InteractionIntensity intensity) =>
+            new(Panel.Revision, IntimacyCommand.Tune, pace: pace, intensity: intensity);
+
+        await PlayerSends(IntimacyCommand.Start, "WGManualShaft");
+        await PartnerSends(Tune(InteractionPace.Quick, InteractionIntensity.Strong));
+        await Pair.RunTicksSync(Second * 2);
+
+        var partner = string.Empty;
+        await Pair.Server.WaitPost(() => partner = Identity.Name(Source, Em, Target));
+        await Pair.Client.WaitAssertion(() =>
+        {
+            var line = Loc.GetString("wg-intimacy-tuned-by", ("name", partner),
+                ("pace", Loc.GetString("wg-intimacy-pace-Quick")),
+                ("strength", Loc.GetString("wg-intimacy-intensity-Strong")));
+            Assert.That(LinesWith(line), Is.EqualTo(1), "The leader wasn't told who changed the rhythm.");
+        });
+
+        try
+        {
+            await Pair.Client.WaitPost(() => Pair.Client.CfgMan.SetCVar(InteractionPreferences.PartnerTune, false));
+            await Pair.RunTicksSync(Second * 2);
+            await Rejects(Tune(InteractionPace.Slow, InteractionIntensity.Gentle), "A partner changed a kept rhythm.");
+            await Pair.Client.WaitAssertion(() =>
+            {
+                Assert.That(Find<Button>("PaceQuick").Pressed, Is.True);
+                Assert.That(Find<Button>("PaceSlow").Disabled, Is.False, "The one leading keeps their own controls.");
+            });
+
+            await PlayerSends(Tune(InteractionPace.Slow, InteractionIntensity.Gentle));
+            await Pair.RunTicksSync(3);
+            await Pair.Client.WaitAssertion(() => Assert.That(Find<Button>("PaceSlow").Pressed, Is.True));
+        }
+        finally
+        {
+            await Pair.Client.WaitPost(() => Pair.Client.CfgMan.SetCVar(InteractionPreferences.PartnerTune, true));
+        }
     });
 
     /// <summary>Someone who only pleases another gets aroused by it, and no more than that.</summary>
