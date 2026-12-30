@@ -68,6 +68,9 @@ public sealed partial class BodyRigSystem
         /// <summary>Whether it is a gun or a melee weapon.</summary>
         public bool IsWeapon;
 
+        /// <summary>Whether things can be put in it: in a hand it hangs from its handle.</summary>
+        public bool IsBag;
+
         /// <summary>Whether it is held, and drawn for the left hand.</summary>
         public bool IsHeld;
 
@@ -111,6 +114,7 @@ public sealed partial class BodyRigSystem
         if (item is { } uid && BodyRigFit.KindsOf(on) is { Length: > 0 } kinds)
         {
             found.IsWeapon = IsWeapon(uid);
+            found.IsBag = HasComp<StorageComponent>(uid);
             var kind = on == BodyRigAnchorSlot.Neck && Hangs(found) ? BodyRigItemKind.Cloak : KindOf(uid, on, folders.ToString());
             found.Kind = Array.IndexOf(kinds, kind) >= 0 ? kind : BodyRigItemKind.Any;
         }
@@ -208,11 +212,14 @@ public sealed partial class BodyRigSystem
             }
         }
 
+        if (item is { IsHeld: true, IsBag: true })
+            return item.Art[side] = new BodyRigItemArt(min, max, points, points.Count > 0 ? BodyRigGrip.Handle(min, max) : null);
+
         closing.AddRange(points);
         var grip = item.IsHeld && GetHuman() is { } human
             ? BodyRigGrip.Point(human, side, item.IsLeft, item.Kind == BodyRigItemKind.WieldedWeapon, closing)
             : null;
-        return item.Art[side] = new BodyRigItemArt(min, max, points, grip, BodyRigGrip.Axis(closing));
+        return item.Art[side] = new BodyRigItemArt(min, max, points, grip, BodyRigGrip.LongAxis(closing));
     }
 
     private List<Vector2i> PixelsOf(RSI rsi, RSI.StateId state, RsiDirection direction)

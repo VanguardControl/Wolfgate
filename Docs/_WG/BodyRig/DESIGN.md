@@ -294,9 +294,12 @@ Where the code differs from the plan below, and why:
 - **Held by the grip** (`BodyRigHold.Grip`, `BodyRigGrip.Point`). In-hand art has the item in a human's hand, so the middle of
   what of it lies under that hand, gaps closed, is where it is gripped, and that goes to the middle of the box. For a weapon in
   both hands it is halfway between them: by the rear hand alone, an axe or a spear sticks out far to one side of a mouth. A
-  hand behind the body counts where it is. An item with nothing there is held by its middle.
-- **Level** (`BodyRigLevel`, `BodyRigGrip.Axis`) turns an item by the angle its long side is drawn at, about its grip, before
+  hand behind the body counts where it is. An item with nothing there is held by its middle. What has storage hangs from its
+  handle instead (`BodyRigGrip.Handle`): the top of it, in the middle of its width, as a human's hand is drawn over the box.
+- **Level** (`BodyRigLevel`, `BodyRigGrip.LongAxis`) turns an item by the angle its long side is drawn at, about its grip, before
   the anchor's own turn. Rifles are drawn some 40 degrees one way and swords the other. Less than 10 degrees is left alone.
+  So is what has storage, and what isn't clearly long: its pixels have to spread 1.5 times as far along it as across, which
+  leaves shields and brass knuckles as drawn and turns pistols. Bounds don't tell them apart, as an axe's head is wide.
 - **The far hand.** Art for the hand on the far side is cut out around a human's legs. An anchor can show the near side instead
   (`View`), flipped, held by the grip and under the trunk; the body then hides what it would.
 - **A side an item has no art for** is shown as the facing's own, for that item alone, all its layers taken together. The

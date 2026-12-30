@@ -24,6 +24,9 @@ public static class BodyRigGrip
     /// <summary>How far off level or upright a weapon still counts as that, in degrees.</summary>
     private const double Slant = 22.5;
 
+    /// <summary>How many times as far an item has to spread along its axis as across it to be long.</summary>
+    private const double LeastLong = 1.5;
+
     /// <summary>The human parts that are hands, left and right.</summary>
     private static readonly int[] Hands = { (int) BodyRigWear.LHand - 1, (int) BodyRigWear.RHand - 1 };
 
@@ -78,11 +81,34 @@ public static class BodyRigGrip
         return second is { } other ? (first + other) / 2 : first;
     }
 
+    /// <summary>
+    /// Where a case, a box or a bag is held: by the handle, which is at the top of it and the middle of its width. A human's
+    /// hand is drawn over that, and what of the art is under the hand is the box.
+    /// </summary>
+    public static Vector2 Handle(Vector2 min, Vector2 max)
+    {
+        return new Vector2((min.X + max.X) / 2, MathF.Min(min.Y + 1, max.Y));
+    }
+
     /// <summary>The angle the long side of some points lies at, in degrees clockwise from level, from -90 up to 90.</summary>
     public static double Axis(IReadOnlyCollection<Vector2> points)
     {
+        return Spread(points).Angle;
+    }
+
+    /// <summary>The same for an item that is clearly long, and 0 for others, which have no way to lie.</summary>
+    /// <remarks>It goes by all of its pixels: by its bounds, the head of an axe would make that as wide as it is long.</remarks>
+    public static double LongAxis(IReadOnlyCollection<Vector2> points)
+    {
+        var (angle, along, across) = Spread(points);
+        return along >= across * LeastLong * LeastLong ? angle : 0;
+    }
+
+    /// <summary>The angle that points spread most along, and how much they do along and across it, squared.</summary>
+    private static (double Angle, double Along, double Across) Spread(IReadOnlyCollection<Vector2> points)
+    {
         if (points.Count == 0)
-            return 0;
+            return default;
 
         var (x, y) = (points.Average(point => (double) point.X), points.Average(point => (double) point.Y));
         double wide = 0, high = 0, both = 0;
@@ -94,7 +120,8 @@ public static class BodyRigGrip
         }
 
         var angle = Math.Atan2(2 * both, wide - high) / 2 * 180 / Math.PI;
-        return angle >= 90 ? angle - 180 : angle;
+        var more = Math.Sqrt((wide - high) * (wide - high) / 4 + both * both);
+        return (angle >= 90 ? angle - 180 : angle, (wide + high) / 2 + more, (wide + high) / 2 - more);
     }
 
     /// <summary>The pixels of the art that hang together, corners included, and for each pixel which of these it is in, or -1.</summary>

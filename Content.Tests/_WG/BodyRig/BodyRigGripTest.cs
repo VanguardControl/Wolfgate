@@ -107,4 +107,24 @@ public sealed class BodyRigGripTest
         Assert.That(Axis((3, 0), (3, 4), (3, 9)), Is.EqualTo(-90).Within(0.01), "Upright.");
         Assert.That(Axis(), Is.Zero, "Nothing.");
     }
+
+    /// <summary>Only what is clearly long has a way to lie, whatever sticks out of it.</summary>
+    [Test]
+    public void OnlyLongItemsHaveALongSide()
+    {
+        List<Vector2> Block(int left, int top, int width, int height) => Enumerable.Range(0, width * height).Select(i => new Vector2(left + i % width, top + i / width)).ToList();
+        double Long(List<Vector2> points) => BodyRigGrip.LongAxis(points.Select(point => BodyRigPose.Turned(point, 40)).ToList());
+        Assert.That(Long(Block(0, 0, 16, 3)), Is.EqualTo(40).Within(1), "A sword.");
+        Assert.That(Long(Block(0, 0, 16, 2).Concat(Block(12, -4, 3, 10)).ToList()), Is.EqualTo(40).Within(3), "An axe, for all its head.");
+        Assert.That(Long(Block(0, 0, 9, 9)), Is.Zero, "A box.");
+        Assert.That(Long(Block(0, 0, 10, 8)), Is.Zero, "One that is hardly longer than wide.");
+        Assert.That(BodyRigGrip.LongAxis(new List<Vector2>()), Is.Zero, "Nothing.");
+    }
+
+    [Test]
+    public void CasesHaveTheirHandleOnTop()
+    {
+        Assert.That(BodyRigGrip.Handle(new Vector2(-6, 2), new Vector2(4, 10)), Is.EqualTo(new Vector2(-1, 3)), "A pixel into the middle of the top.");
+        Assert.That(BodyRigGrip.Handle(new Vector2(0, 2), new Vector2(1, 2.5f)).Y, Is.EqualTo(2.5f), "Never below it.");
+    }
 }

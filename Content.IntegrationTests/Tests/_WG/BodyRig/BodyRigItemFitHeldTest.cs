@@ -10,6 +10,7 @@ using Content.Shared.Wieldable;
 using Content.Shared.Wieldable.Components;
 using Robust.Client.GameObjects;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Graphics.RSI;
 using Robust.Shared.Maths;
 using ClientBodyRigSystem = Content.Client._WG.BodyRig.BodyRigSystem;
 using ServerBodyRigSystem = Content.Server._WG.BodyRig.BodyRigSystem;
@@ -141,6 +142,65 @@ public sealed class BodyRigItemFitHeldTest : InteractionTest
             Assert.That(((SpriteComponent.Layer) sprite.Comp[mask]).Texture?.Size, Is.EqualTo(layer.ActualRsi!.Size), "Its mask is as large as it.");
             sprite.Comp.EnableDirectionOverride = false;
         });
+    }
+
+    /// <summary>Cases and bags hang from their handle, upright, in every facing; weapons are laid level.</summary>
+    [Test]
+    [TestCase("ToolboxMechanicalFilled", true)]
+    [TestCase("BriefcaseBrown", true)]
+    [TestCase("MedkitFilled", true)]
+    [TestCase("WeaponPistolMk58", false)]
+    public async Task CasesHangFromTheirHandle(string prototype, bool hangs)
+    {
+        const int left = 6;
+        const int top = 12;
+        await AddGravity();
+        await Wear((rig, anchor) =>
+        {
+            Array.Clear(anchor.Turn);
+            Array.Fill(anchor.Levels, BodyRigLevel.Level);
+            Array.Fill(anchor.Boxes, new BodyRigBox(rig.FrameX + left, rig.FrameY + top, 2, 2, BodyRigHold.Grip));
+        });
+        await Server.WaitAssertion(() =>
+        {
+            _item = SEntMan.SpawnAttachedTo(prototype, SEntMan.GetComponent<TransformComponent>(SPlayer).Coordinates);
+            Assert.That(SEntMan.System<SharedHandsSystem>().TryPickupAnyHand(SPlayer, _item, checkActionBlocker: false, animate: false), Is.True, "It is held.");
+        });
+        await RunTicks(20);
+        var clicks = Client.ResolveDependency<Content.Client.Clickable.IClickMapManager>();
+        foreach (var (facing, side) in new[] { (Direction.South, 0), (Direction.North, 1), (Direction.East, 2), (Direction.West, 3) })
+        {
+            await Client.WaitPost(() =>
+            {
+                var sprite = CEntMan.GetComponent<SpriteComponent>(CPlayer);
+                (sprite.EnableDirectionOverride, sprite.DirectionOverride) = (true, facing);
+            });
+            await RunTicks(5);
+            await Client.WaitAssertion(() =>
+            {
+                var sprites = CEntMan.System<SpriteSystem>();
+                var sprite = new Entity<SpriteComponent?>(CPlayer, CEntMan.GetComponent<SpriteComponent>(CPlayer));
+                var key = CEntMan.GetComponent<HandsComponent>(CPlayer).RevealedLayers.Values.SelectMany(k => k).First(k => !k.EndsWith("-displacement"));
+                sprites.LayerMapTryGet(sprite, key, out var index, false);
+                var layer = (SpriteComponent.Layer) sprite.Comp![index];
+                if (!hangs)
+                {
+                    Assert.That(Math.Abs(layer.Rotation.Degrees), Is.GreaterThan(10), $"{facing}: it is turned level.");
+                    return;
+                }
+
+                Assert.That(layer.Rotation.Degrees, Is.Zero.Within(0.01), $"{facing}: it hangs as drawn.");
+                var size = layer.ActualRsi!.Size;
+                var shown = Enumerable.Range(0, size.X * size.Y).Select(i => new Vector2i(i % size.X, i / size.X))
+                    .Where(at => clicks.IsOpaque(layer.ActualRsi, layer.State, (RsiDirection) side, 0, at)).ToList();
+                Assert.That(shown, Is.Not.Empty, $"{facing}: it is drawn.");
+                var (x, y) = (layer.Offset.X * 32 + 16 - size.X / 2f, -layer.Offset.Y * 32 + 16 - size.Y / 2f);
+                Assert.That(shown.Min(at => at.Y) + y, Is.EqualTo(top).Within(0.01), $"{facing}: its top is in the hand.");
+                Assert.That((shown.Min(at => at.X) + shown.Max(at => at.X) + 1) / 2f + x, Is.EqualTo(left + 1).Within(0.51), $"{facing}: the middle of its width is.");
+            });
+        }
+
+        await Client.WaitPost(() => CEntMan.GetComponent<SpriteComponent>(CPlayer).EnableDirectionOverride = false);
     }
 
     private async Task Shows(bool whole)
