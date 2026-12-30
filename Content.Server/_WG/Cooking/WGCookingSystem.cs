@@ -273,6 +273,12 @@ public sealed partial class WGCookingSystem : EntitySystem
         if (!ent.Comp.HasHob && ent.Comp.OvenCapacity <= 0)
             return;
 
+        if (TryMicrowaveArtifact(ent, used, args.User))
+        {
+            args.Handled = true;
+            return;
+        }
+
         // Wood goes on a wood-burning hearth's fire, even a log the oven would otherwise take as food.
         if (TryComp<WGBonfireFuelComponent>(ent, out var fire) && _fire.FuelOf((ent, fire), used) > 0f)
             return;

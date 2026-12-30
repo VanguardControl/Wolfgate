@@ -27,6 +27,10 @@ public sealed partial class WGHearthComponent : Component
     [DataField]
     public bool NeedsAnchor = true;
 
+    /// <summary>Whether it still microwaves an artifact used on it, which no oven takes.</summary>
+    [DataField]
+    public bool Microwaves;
+
     [ViewVariables]
     public float SizzleTimer;
 
