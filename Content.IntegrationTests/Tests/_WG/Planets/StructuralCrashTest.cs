@@ -339,18 +339,26 @@ public sealed class StructuralCrashTest
         var hull = await BuildHull(pair, em.GetComponent<MapComponent>(ground).MapId);
         await MapInitHull(pair, hull);
 
-        var pods = new List<EntityUid>();
-        var sleepers = new List<EntityUid>();
+        var pods = new List<(EntityUid Pod, EntityUid Sleeper, EntityUid Bagged)>();
         await server.WaitAssertion(() =>
         {
             var containers = server.System<SharedContainerSystem>();
 
-            // A stair step from corner to corner, which any seam across the hull has to cross.
+            // Stair steps along both diagonals. The planner likes diagonal seams, and one can run beside a single
+            // diagonal without touching it, but none gets across the hull without crossing one of the two.
+            var spots = new HashSet<Vector2i>();
             for (var y = 0; y < 15; y++)
             for (var x = y; x <= Math.Min(y + 1, 14); x++)
             {
-                var at = new EntityCoordinates(hull, x + 0.5f, y + 0.5f);
+                spots.Add(new Vector2i(x, y));
+                spots.Add(new Vector2i(14 - x, y));
+            }
+
+            foreach (var spot in spots)
+            {
+                var at = new EntityCoordinates(hull, spot.X + 0.5f, spot.Y + 0.5f);
                 var pod = em.SpawnAttachedTo("WGSeamPodTest", at);
+                Assert.That(em.GetComponent<TransformComponent>(pod).Anchored, Is.True, "Precondition: a pod is not anchored.");
                 var inPod = containers.GetContainer(pod, "pod");
                 var sleeper = em.SpawnAttachedTo("MobHuman", at);
                 Assert.That(containers.Insert(sleeper, inPod), Is.True);
@@ -358,9 +366,7 @@ public sealed class StructuralCrashTest
                 var bagged = em.SpawnAttachedTo("MobHuman", at);
                 Assert.That(containers.Insert(bagged, containers.GetContainer(bag, "bag")), Is.True);
                 Assert.That(containers.Insert(bag, inPod), Is.True);
-                pods.Add(pod);
-                sleepers.Add(sleeper);
-                sleepers.Add(bagged);
+                pods.Add((pod, sleeper, bagged));
             }
 
             server.System<SharedPhysicsSystem>().SetLinearVelocity(hull, new Vector2(3f, 0));
@@ -370,11 +376,35 @@ public sealed class StructuralCrashTest
 
         await server.WaitAssertion(() =>
         {
+            var containers = server.System<SharedContainerSystem>();
+            var maps = server.System<SharedMapSystem>();
+            var lattice = server.ResolveDependency<ITileDefinitionManager>()["Lattice"].TileId;
+            var taken = pods.Where(entry => !em.EntityExists(entry.Pod)).ToList();
+            Assert.That(taken, Is.Not.Empty, "Precondition: the seam took no pod.");
+
             using (Assert.EnterMultipleScope())
             {
-                Assert.That(pods.Count(pod => em.EntityExists(pod)), Is.LessThan(pods.Count), "Precondition: the seam took no pod.");
-                Assert.That(sleepers.Count(sleeper => em.EntityExists(sleeper)), Is.EqualTo(sleepers.Count),
-                    "Someone was deleted with their pod.");
+                foreach (var (_, sleeper, bagged) in taken)
+                {
+                    foreach (var person in new[] { sleeper, bagged })
+                    {
+                        Assert.That(em.EntityExists(person), Is.True, "Someone was deleted with their pod.");
+                        if (em.EntityExists(person))
+                            Assert.That(containers.IsEntityInContainer(person), Is.False, "Someone is still shut in something.");
+                    }
+                }
+
+                // A pod the seam ran under goes, occupied or not: what is left stands on deck, not on the seam's lattice.
+                foreach (var (pod, _, _) in pods.Where(entry => em.EntityExists(entry.Pod)))
+                {
+                    var xform = em.GetComponent<TransformComponent>(pod);
+                    Assert.That(xform.GridUid, Is.Not.Null, "A pod was left off every deck.");
+                    if (xform.GridUid is not { } deck)
+                        continue;
+
+                    var tile = maps.GetTileRef(deck, em.GetComponent<MapGridComponent>(deck), xform.Coordinates).Tile;
+                    Assert.That(tile.IsEmpty || tile.TypeId == lattice, Is.False, "A machine on the seam was not removed.");
+                }
             }
         });
         await Teardown(pair, layers);

@@ -455,7 +455,8 @@ public sealed partial class OrbitEntryTest
 
     /// <summary>
     /// Crew off the deck while the hull is on its hold map, and a piece that broke off with someone on it, come out where
-    /// they were beside the hull instead of being deleted with the map.
+    /// they were beside the hull instead of being deleted with the map. Loose in orbit, the crew then fall as anyone off
+    /// a hull there does; the piece holds them up.
     /// </summary>
     [Test]
     public async Task OffTheDeckComesOutWithTheHull()
@@ -507,6 +508,8 @@ public sealed partial class OrbitEntryTest
         });
 
         var trace = await TraceHop(pair, site.Hull, null, site.Orbit);
+        // Long enough to have started down from orbit, too short to be through the layer below it.
+        await server.WaitRunTicks(3);
 
         await server.WaitAssertion(() =>
         {
@@ -519,7 +522,12 @@ public sealed partial class OrbitEntryTest
 
             using (Assert.EnterMultipleScope())
             {
-                Assert.That(entMan.GetComponent<TransformComponent>(crew).MapUid, Is.EqualTo(site.Orbit));
+                Assert.That(entMan.GetComponent<TransformComponent>(crew).MapUid, Is.EqualTo(site.Layers[^2]),
+                    "Whoever was off the deck should be falling from orbit, one layer below it.");
+                Assert.That(entMan.HasComponent<Content.Server._WG.Planets.Flight.WGOrbitalMobFallComponent>(crew), Is.True,
+                    "The fall is not marked as one from orbit, so hitting the ground would kill them.");
+                Assert.That(entMan.GetComponent<TransformComponent>(aboard).MapUid, Is.EqualTo(site.Orbit),
+                    "Whoever was on the broken piece fell off it.");
                 var crewOff = transform.GetWorldPosition(crew) - hull - turn.RotateVec(crewAt - drift);
                 Assert.That(crewOff.Length(), Is.LessThan(1f), "Whoever was off the deck didn't come out beside the hull.");
                 Assert.That(entMan.GetComponent<TransformComponent>(piece).MapUid, Is.EqualTo(site.Orbit));
