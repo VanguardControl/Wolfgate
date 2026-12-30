@@ -1,4 +1,5 @@
 #nullable enable
+using System.Collections.Generic;
 using Content.IntegrationTests.Tests._WG.Drydock;
 using Content.Server._NF.Shipyard.Systems;
 using Content.Server._WG.Shipyard;
@@ -16,8 +17,10 @@ namespace Content.IntegrationTests.Tests._WG.Shipyard;
 [TestFixture]
 public sealed class UsedShipEnginePipeTest
 {
-    [Test]
-    public async Task ReactorAndTurbineStayBoltedOnAUsedShip()
+    /// <param name="carried">Copy the pipes too, as listings made before they were left out did.</param>
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task ReactorAndTurbineStayBoltedOnAUsedShip(bool carried)
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = false, Dirty = true });
         var server = pair.Server;
@@ -45,6 +48,9 @@ public sealed class UsedShipEnginePipeTest
                 "Precondition: the reactor has its pipes.");
 
             var carry = entMan.System<UsedShipMarketSystem>().GetUnsavableAboard(grid);
+            if (carried)
+                carry.AddRange(Aboard(entMan, grid, "TurbineGasPipe", "ReactorGasPipe"));
+
             Assert.That(shipyard.TrySaveShip(grid, carry, out var data), Is.True, "The ship should copy.");
             entMan.DeleteEntity(grid);
             Assert.That(shipyard.TryAddSavedShip(data!, out loaded), Is.True, "The copy should load.");
@@ -54,30 +60,34 @@ public sealed class UsedShipEnginePipeTest
 
         await server.WaitAssertion(() =>
         {
-            var turbinePipes = 0;
-            var reactorPipes = 0;
-            var engines = 0;
-            var aboard = entMan.GetComponent<TransformComponent>(loaded!.Value).ChildEnumerator;
-            while (aboard.MoveNext(out var child))
+            var engines = Aboard(entMan, loaded!.Value, "TurbineSmall", "NuclearReactorSmall");
+            Assert.That(engines, Has.Count.EqualTo(2), "Precondition: both engines came with the copy.");
+            foreach (var engine in engines)
             {
-                var id = entMan.GetComponent<MetaDataComponent>(child).EntityPrototype?.ID;
-                if (id == "TurbineGasPipe")
-                    turbinePipes++;
-                else if (id == "ReactorGasPipe")
-                    reactorPipes++;
-                else if (id is "TurbineSmall" or "NuclearReactorSmall")
-                {
-                    engines++;
-                    Assert.That(entMan.GetComponent<TransformComponent>(child).Anchored, Is.True, $"The {id} came loose.");
-                }
+                Assert.That(entMan.GetComponent<TransformComponent>(engine).Anchored, Is.True, "An engine came loose.");
             }
 
-            Assert.That(engines, Is.EqualTo(2), "Precondition: both engines came with the copy.");
-            Assert.That(turbinePipes, Is.EqualTo(2), "The turbine should have its own two pipes and no others.");
-            Assert.That(reactorPipes, Is.EqualTo(2), "The reactor should have its own two pipes and no others.");
+            Assert.That(Aboard(entMan, loaded.Value, "TurbineGasPipe"), Has.Count.EqualTo(2),
+                "The turbine should have its own two pipes and no others.");
+            Assert.That(Aboard(entMan, loaded.Value, "ReactorGasPipe"), Has.Count.EqualTo(2),
+                "The reactor should have its own two pipes and no others.");
             entMan.DeleteEntity(loaded.Value);
         });
 
         await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The grid's children made from any of the prototypes.</summary>
+    private static List<EntityUid> Aboard(IEntityManager entMan, EntityUid grid, params string[] prototypes)
+    {
+        var found = new List<EntityUid>();
+        var children = entMan.GetComponent<TransformComponent>(grid).ChildEnumerator;
+        while (children.MoveNext(out var child))
+        {
+            if (entMan.GetComponent<MetaDataComponent>(child).EntityPrototype?.ID is { } id && Array.IndexOf(prototypes, id) >= 0)
+                found.Add(child);
+        }
+
+        return found;
     }
 }
