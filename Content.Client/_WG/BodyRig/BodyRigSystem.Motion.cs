@@ -7,6 +7,7 @@ using Content.Shared.Movement.Systems;
 using Content.Shared.Standing;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
+using Robust.Client.Player;
 using Robust.Shared.Timing;
 
 namespace Content.Client._WG.BodyRig;
@@ -23,6 +24,7 @@ public sealed partial class BodyRigSystem
     [Dependency] private StandingStateSystem _standing = default!;
 
     [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private IPlayerManager _players = default!;
 
     /// <summary>The most bytes of frames kept baked over all bodies; the least recently wanted goes first.</summary>
     private const long MaxPoseBytes = 128 * 1024 * 1024;
@@ -66,6 +68,44 @@ public sealed partial class BodyRigSystem
     {
         Subs.CVar(_cfg, BodyRigCVars.MaxFrames, frames => _animate = frames > 0, true);
         Subs.CVar(_cfg, BodyRigCVars.MaxLoops, loops => _loop = loops > 0, true);
+    }
+
+    /// <summary>How long after one frame another is made ahead, in seconds.</summary>
+    private const float AheadWait = 0.1f;
+
+    private float _ahead;
+
+    /// <summary>
+    /// Makes the frames of the player's own poses before they strike one, as a pose starts without those that aren't here. Now and
+    /// then, while nothing else is made and there is room for them.
+    /// </summary>
+    private void MakeAhead(float frameTime)
+    {
+        _ahead -= frameTime;
+        if (_ahead > 0
+            || _bakedPose
+            || _bakedVariant
+            || _waiting.Count > 0
+            || !_animate
+            || _players.LocalEntity is not { } uid
+            || !_worn.TryGetValue(uid, out var worn)
+            || !TryComp<BodyRigPosesComponent>(uid, out var poses)
+            || poses.Poses.Count == 0
+            || worn.Variant.PoseBytes > MaxPoseShare * 3 / 4
+            || _poseBytes > MaxPoseBytes / 2)
+        {
+            return;
+        }
+
+        foreach (var pose in worn.Variant.Poses)
+        {
+            if (pose.Trigger != BodyRigTrigger.Pose || pose.Body != null || pose.Failed)
+                continue;
+
+            _ahead = AheadWait;
+            BakePose(worn.Variant, pose);
+            return;
+        }
     }
 
     /// <summary>Has a doll show one frame of an animation, or play all of them, until <see cref="Stand"/>.</summary>
