@@ -144,6 +144,63 @@ public sealed class BodyRigItemFitHeldTest : InteractionTest
         });
     }
 
+    /// <summary>
+    /// A weapon in both hands goes to its place between them, but one whose art has a single hand on it to where that hand
+    /// holds things.
+    /// </summary>
+    [Test]
+    [TestCase("WeaponSubMachineGunC20r", true)]
+    [TestCase("WeaponRifleAk", false)]
+    public async Task WieldedWeaponsGoByTheHandOnThem(string prototype, bool single)
+    {
+        const int between = 2;
+        const int paw = 16;
+        await AddGravity();
+        await Wear((rig, anchor) =>
+        {
+            Array.Clear(anchor.Turn);
+            Array.Fill(anchor.Boxes, new BodyRigBox(rig.FrameX + 14, rig.FrameY + (anchor.Kind == BodyRigItemKind.WieldedWeapon ? between : paw), 2, 2, BodyRigHold.Mouth));
+        });
+        await Server.WaitAssertion(() =>
+        {
+            _item = SEntMan.SpawnAttachedTo(prototype, SEntMan.GetComponent<TransformComponent>(SPlayer).Coordinates);
+            var hands = SEntMan.GetComponent<HandsComponent>(SPlayer);
+            var right = hands.Hands.Values.First(hand => hand.Location == HandLocation.Right);
+            Assert.That(SEntMan.System<SharedHandsSystem>().TryPickup(SPlayer, _item, right, checkActionBlocker: false, animate: false), Is.True, "It is held.");
+        });
+        await RunTicks(20);
+        float height = 0;
+        async Task Look()
+        {
+            await Client.WaitPost(() =>
+            {
+                var sprite = CEntMan.GetComponent<SpriteComponent>(CPlayer);
+                (sprite.EnableDirectionOverride, sprite.DirectionOverride) = (true, Direction.South);
+            });
+            await RunTicks(5);
+            await Client.WaitAssertion(() =>
+            {
+                var sprites = CEntMan.System<SpriteSystem>();
+                var clicks = Client.ResolveDependency<Content.Client.Clickable.IClickMapManager>();
+                var sprite = new Entity<SpriteComponent?>(CPlayer, CEntMan.GetComponent<SpriteComponent>(CPlayer));
+                var key = CEntMan.GetComponent<HandsComponent>(CPlayer).RevealedLayers.Values.SelectMany(k => k).First(k => !k.EndsWith("-displacement"));
+                sprites.LayerMapTryGet(sprite, key, out var index, false);
+                var layer = (SpriteComponent.Layer) sprite.Comp![index];
+                var size = layer.ActualRsi!.Size;
+                var top = Enumerable.Range(0, size.X * size.Y).Where(i => clicks.IsOpaque(layer.ActualRsi, layer.State, RsiDirection.South, 0, new Vector2i(i % size.X, i / size.X))).Min(i => i / size.X);
+                height = top - layer.Offset.Y * 32 + 16 - size.Y / 2f;
+            });
+        }
+
+        await Look();
+        Assert.That(height, Is.GreaterThan(paw - 8), "In one hand it is at the paw.");
+        await Wield(true);
+        await Look();
+        // A sight may stick up a little over where it is held.
+        Assert.That(height, single ? Is.EqualTo(paw).Within(4) : Is.EqualTo(between).Within(4), "In both.");
+        await Client.WaitPost(() => CEntMan.GetComponent<SpriteComponent>(CPlayer).EnableDirectionOverride = false);
+    }
+
     /// <summary>Cases and bags hang from their handle, upright, in every facing; weapons are laid level.</summary>
     [Test]
     [TestCase("ToolboxMechanicalFilled", true)]

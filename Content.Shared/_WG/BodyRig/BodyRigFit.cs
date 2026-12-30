@@ -173,9 +173,10 @@ public record struct BodyRigBox(
 /// <param name="Max">The bottom right corner.</param>
 /// <param name="Points">The middles of its pixels.</param>
 /// <param name="Grip">Where it is held, if it is.</param>
+/// <param name="OnlyHand">The side of the one hand on it, for a weapon wielded that shows just that.</param>
 /// <param name="Filled">The middles of the pixels that close its gaps.</param>
 /// <param name="Long">The angle its long side lies at (<see cref="BodyRigGrip.LongAxis"/>); 0 for one that hangs, which is never turned level.</param>
-public sealed record BodyRigItemArt(Vector2 Min, Vector2 Max, List<Vector2> Points, Vector2? Grip = null, double Long = 0, List<Vector2>? Filled = null);
+public sealed record BodyRigItemArt(Vector2 Min, Vector2 Max, List<Vector2> Points, Vector2? Grip = null, double Long = 0, List<Vector2>? Filled = null, BodyRigSide? OnlyHand = null);
 
 /// <summary>Puts items in their boxes, and works out what the parts over them hide.</summary>
 public static class BodyRigFit

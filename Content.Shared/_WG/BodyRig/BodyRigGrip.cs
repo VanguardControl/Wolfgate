@@ -270,6 +270,15 @@ public static class BodyRigGrip
         return new Vector2((min.X + max.X) / 2, MathF.Min(min.Y + 1, max.Y));
     }
 
+    /// <summary>The side of the one hand that is on an item in its art, for one held in both; null when both are, or none.</summary>
+    /// <inheritdoc cref="Point"/>
+    public static BodyRigSide? OnlyHand(BodyRigHuman human, int facing, IReadOnlyCollection<Vector2> points)
+    {
+        var left = Point(human, facing, true, false, points) != null;
+        var right = Point(human, facing, false, false, points) != null;
+        return left == right ? null : left ? BodyRigSide.Left : BodyRigSide.Right;
+    }
+
     /// <summary>The angle the long side of some points lies at, in degrees clockwise from level, from -90 up to 90.</summary>
     public static double Axis(IReadOnlyCollection<Vector2> points)
     {

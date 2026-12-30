@@ -118,6 +118,10 @@ public sealed class BodyRigGripTest
         Assert.That(both.X, Is.EqualTo(Size / 2f).Within(1.5f), "Between the hands.");
         Assert.That(BodyRigGrip.Point(_human, South, true, true, Bar(x - 2, y, 5)), Is.EqualTo(BodyRigGrip.Point(_human, South, false, false, Bar(x - 2, y, 5))), "By the one hand that is on it.");
 
+        Assert.That(BodyRigGrip.OnlyHand(_human, South, Bar(0, y, Size)), Is.Null, "Both are on it.");
+        Assert.That(BodyRigGrip.OnlyHand(_human, South, Bar(x - 2, y, 5)), Is.EqualTo(BodyRigSide.Right), "One is.");
+        Assert.That(BodyRigGrip.OnlyHand(_human, South, Bar(12, 0, 8)), Is.Null, "None is.");
+
         // From the side one hand is behind the body, and still where it is.
         foreach (var facing in new[] { 2, 3 })
         {

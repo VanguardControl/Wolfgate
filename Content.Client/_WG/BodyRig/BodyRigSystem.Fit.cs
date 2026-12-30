@@ -66,6 +66,9 @@ public sealed partial class BodyRigSystem
     {
         public BodyRigItemKind Kind;
 
+        /// <summary>What it would be in one hand.</summary>
+        public BodyRigItemKind OneHanded;
+
         /// <summary>Whether it is a gun or a melee weapon.</summary>
         public bool IsWeapon;
 
@@ -118,6 +121,7 @@ public sealed partial class BodyRigSystem
             found.IsBag = HasComp<StorageComponent>(uid);
             var kind = on == BodyRigAnchorSlot.Neck && Hangs(found) ? BodyRigItemKind.Cloak : KindOf(uid, on, folders.ToString());
             found.Kind = Array.IndexOf(kinds, kind) >= 0 ? kind : BodyRigItemKind.Any;
+            found.OneHanded = kind == BodyRigItemKind.WieldedWeapon && IsLong(uid) ? BodyRigItemKind.LongWeapon : BodyRigItemKind.Any;
         }
 
         return found;
@@ -141,9 +145,12 @@ public sealed partial class BodyRigSystem
         if (weapon && slot == BodyRigAnchorSlot.Hand && IsWielded(item))
             return BodyRigItemKind.WieldedWeapon;
 
-        var isLong = slot == BodyRigAnchorSlot.Back
-                     || TryComp<ItemComponent>(item, out var size) && _items.GetItemSizeWeight(size.Size) >= _items.GetItemSizeWeight(LongSize);
-        return weapon && isLong ? BodyRigItemKind.LongWeapon : BodyRigItemKind.Any;
+        return weapon && (slot == BodyRigAnchorSlot.Back || IsLong(item)) ? BodyRigItemKind.LongWeapon : BodyRigItemKind.Any;
+    }
+
+    private bool IsLong(EntityUid item)
+    {
+        return TryComp<ItemComponent>(item, out var size) && _items.GetItemSizeWeight(size.Size) >= _items.GetItemSizeWeight(LongSize);
     }
 
     /// <summary>Whether an item is a gun or a melee weapon. Many bags can be swung too, and aren't.</summary>
@@ -222,7 +229,9 @@ public sealed partial class BodyRigSystem
         var grip = item.IsHeld && GetHuman() is { } human
             ? BodyRigGrip.Point(human, side, item.IsLeft, item.Kind == BodyRigItemKind.WieldedWeapon, closing)
             : null;
-        return item.Art[side] = new BodyRigItemArt(min, max, points, grip, BodyRigGrip.LongAxis(closing, item.Kind == BodyRigItemKind.WieldedWeapon), filled);
+        var both = item.Kind == BodyRigItemKind.WieldedWeapon;
+        var only = grip != null && both ? BodyRigGrip.OnlyHand(GetHuman()!, side, closing) : null;
+        return item.Art[side] = new BodyRigItemArt(min, max, points, grip, BodyRigGrip.LongAxis(closing, both), filled, only);
     }
 
     private List<Vector2i> PixelsOf(RSI rsi, RSI.StateId state, RsiDirection direction)

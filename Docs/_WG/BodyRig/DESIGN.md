@@ -297,7 +297,8 @@ Where the code differs from the plan below, and why:
 - **Held by the grip** (`BodyRigHold.Grip`, `BodyRigGrip.Point`). In-hand art has the item in a human's hand, so the middle of
   what of it lies under that hand, gaps closed, is where it is gripped, and that goes to the middle of the box. For a weapon in
   both hands it is halfway between them: by the rear hand alone, an axe or a spear sticks out far to one side of a mouth. A
-  hand behind the body counts where it is. An item with nothing there is held by its middle. What has storage hangs from its
+  hand behind the body counts where it is. If the art has only one hand on it, it goes to the place of that hand instead, as it
+  would held in one (`BodyRigGrip.OnlyHand`). An item with nothing there is held by its middle. What has storage hangs from its
   handle instead (`BodyRigGrip.Handle`): the top of it, in the middle of its width, as a human's hand is drawn over the box.
 - **In a mouth** (`BodyRigHold.Mouth`) an item is held by its grip across, but in height by its top: the highest pixel within 3
   of the grip, once it is turned, goes to the top of the box. Held by the middle, a thick gun covers the nose and the eyes and

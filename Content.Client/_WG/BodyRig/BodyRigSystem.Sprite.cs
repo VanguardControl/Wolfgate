@@ -599,10 +599,17 @@ public sealed partial class BodyRigSystem
     private void Place(Entity<SpriteComponent?> sprite, Worn worn, string key, int index, BodyRigAnchor anchor, Rest origin, Item? item)
     {
         var carrier = BodyRigPose.Carrier(worn.Variant.Rig, anchor.Slot, anchor.Part);
-        var place = PlaceOf(worn, anchor, carrier, item?.Kind ?? anchor.Kind);
-        // An item without a picture of the side its anchor asks for shows the facing's own, and that isn't flipped for the other.
-        if (item != null && place.View > 0 && ArtOf(item, place.View - 1).Points.Count == 0)
-            (place.View, place.Flip) = (0, false);
+        var place = Seen(PlaceOf(worn, anchor, carrier, item?.Kind ?? anchor.Kind), item);
+        // A weapon taken in both hands that shows only one on it is held by that, and not between them.
+        if (item is { Kind: BodyRigItemKind.WieldedWeapon }
+            && ArtOf(item, SideOf(worn.Facing, place.View)).OnlyHand is { } hand
+            && HandAnchor(worn.Variant.Rig, hand, item.OneHanded) is { } single)
+        {
+            var at = BodyRigPose.Carrier(worn.Variant.Rig, single.Slot, single.Part);
+            var held = PlaceOf(worn, single, at, item.OneHanded);
+            if (held.Box.IsSet)
+                (anchor, carrier, place) = (single, at, Seen(held, item));
+        }
 
         var carry = CarryOf(worn, carrier);
         if (item == null || !ShowDrape(sprite, worn, key, index, item, carry, ref place, ref origin))
@@ -634,6 +641,18 @@ public sealed partial class BodyRigSystem
             else if (place.Hidden || !Turned(rotation))
                 Uninset(layer);
         }
+    }
+
+    /// <summary>
+    /// A place whose item shows a side it has a picture of: without one of the side asked for that is the facing's own,
+    /// which isn't flipped for the other.
+    /// </summary>
+    private BodyRigPlace Seen(BodyRigPlace place, Item? item)
+    {
+        if (item != null && place.View > 0 && ArtOf(item, place.View - 1).Points.Count == 0)
+            (place.View, place.Flip) = (0, false);
+
+        return place;
     }
 
     /// <summary>Whether a rotation is off the square, where a layer's edge can draw the next frame in its sheet.</summary>
