@@ -27,7 +27,7 @@ public sealed class JudgeTranslatorsTest
             var translators = 0;
             foreach (var item in items)
             {
-                if (!server.ProtoMan.Index<EntityPrototype>(item).TryGetComponent<HandheldTranslatorComponent>(out var translator, factory))
+                if (!server.ProtoMan.Index<EntityPrototype>(item).TryComp<HandheldTranslatorComponent>(out var translator, factory))
                     continue;
 
                 translators++;
