@@ -195,8 +195,10 @@ public sealed class XenoMachineAcidTest
             Assert.That(em.HasComponent<WGMachineAcidComponent>(mech), "The claws left no acid on the mech.");
         });
 
-        await pair.RunSeconds(3);
-        await server.WaitAssertion(() => Assert.That(em.GetComponent<MechComponent>(mech).Integrity.Float(), Is.LessThan(start)));
+        float Integrity() => em.GetComponent<MechComponent>(mech).Integrity.Float();
+        for (var tick = 0; tick < 300 && Integrity() >= start; tick++)
+            await pair.RunTicksSync(1);
+        Assert.That(Integrity(), Is.LessThan(start), "The acid never damaged the mech.");
         await pair.CleanReturnAsync();
     }
 
