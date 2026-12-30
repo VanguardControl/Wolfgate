@@ -19075,3 +19075,250 @@ Entries:
   id: 110203
   time: '2026-12-30T06:35:18.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1008
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: >-
+        Contracts and standing no longer show an empty record after you leave an
+        AI core.
+    - type: Fix
+      message: The AI eye no longer stays visible after you return to your body.
+    - type: Fix
+      message: Ship AIs can work wall buttons, switches and levers that no camera sees.
+    - type: Fix
+      message: A ship AI's cyborg can repair damaged machines on stations again.
+    - type: Fix
+      message: An AI driving a cyborg can use the encryption keys in it.
+    - type: Fix
+      message: Cyborg gripper hands that take fuel can pick up fuel rods.
+    - type: Fix
+      message: Hats sit on a Zoomba cyborg instead of floating over it.
+    - type: Fix
+      message: Selling your ship as its AI now offers the end of shift survey.
+    - type: Fix
+      message: A waste vent dumping gas overboard no longer sets off the ship alarm.
+    - type: Fix
+      message: Gestures opened with the hotbar key now aim at what your mouse is on.
+  id: 110204
+  time: '2026-12-30T07:19:03.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1557
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: >-
+        Rinsed chemical burns stay rinsed until more acid hits them, and the
+        analyzer shows when the rinse is done.
+    - type: Fix
+      message: Engineering hardsuit tanks give a full breath.
+    - type: Fix
+      message: A gas tank you let go of right away can be connected again.
+    - type: Fix
+      message: You wake by yourself after a drowsy nap.
+    - type: Fix
+      message: >-
+        Blood loss makes you only mildly drunk, and it wears off once you get
+        blood.
+    - type: Tweak
+      message: >-
+        Severe allergies shut your airway in about 20 seconds, 10 after a big
+        dose, for 3 minutes unless treated with diphenhydramine.
+    - type: Fix
+      message: The health analyzer names added organs properly.
+    - type: Fix
+      message: The cobra gland's glow no longer burns people with light sensitivity.
+    - type: Fix
+      message: Injector pens can fill bottles.
+    - type: Fix
+      message: Libidinozenithine can be made above the lowest grade.
+  id: 110205
+  time: '2026-12-30T09:00:12.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1558
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: >-
+        Contracts can be signed from a PDA when nobody is near the contractor's
+        station.
+    - type: Fix
+      message: >-
+        TSF and other patrols no longer turn on ships for shooting at the
+        patrol's enemies.
+    - type: Tweak
+      message: >-
+        Shipyard consoles name the ID's owner before a ship goes onto someone
+        else's ID.
+    - type: Tweak
+      message: Company screens say why your character can't join.
+    - type: Tweak
+      message: The market app says which vendor sells each good.
+    - type: Fix
+      message: Losing Thaler Tycoon cards no longer repeat a symbol.
+    - type: Remove
+      message: Judge patrols and responders no longer fly the Roswell.
+  id: 110206
+  time: '2026-12-30T10:39:46.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1559
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: >-
+        On the separated chat layout, action buttons no longer hide behind the
+        status icons.
+    - type: Fix
+      message: A bluespace anomaly core thrown off a wreck can be picked up.
+    - type: Fix
+      message: Mail on the Halcyon no longer circles the disposal pipes forever.
+    - type: Fix
+      message: Turrets inside ADS ships no longer shoot ADS units.
+    - type: Fix
+      message: Using an artifact on a powered microwave microwaves it again.
+    - type: Fix
+      message: >-
+        Sashimi, Cuban carp and carp sushi made from your own catch are no
+        longer poisonous.
+    - type: Fix
+      message: >-
+        The magnetic harness no longer pulls mech and vehicle weapons back to
+        you.
+    - type: Fix
+      message: >-
+        A shoulder rider is no longer knocked off when their friend's helmet
+        goes up.
+    - type: Fix
+      message: >-
+        Glowing slugs on Aerumna and penguins in Thrascias's caverns no longer
+        suffocate.
+    - type: Remove
+      message: Judges can no longer start with a Sol Common translator.
+    - type: Fix
+      message: The CuddlyCritterVend sells boxes of long balloons.
+    - type: Fix
+      message: The best salvage parts piles drop tier 4 manipulators.
+  id: 110207
+  time: '2026-12-30T12:24:23.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1560
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: >-
+        Crew who come off a ship during an orbit jump are no longer deleted. If
+        the jump was into orbit, they fall to the planet.
+    - type: Fix
+      message: >-
+        Destroying the main hull of a falling ship no longer deletes the other
+        pieces and the crew on them.
+    - type: Fix
+      message: >-
+        Breaking the last tile of a ship or platform no longer deletes the
+        people on it.
+    - type: Fix
+      message: People in pods are thrown clear when a crash tears the machine out.
+    - type: Fix
+      message: Ships with a gap at their centre no longer sink through the air layers.
+    - type: Fix
+      message: Planet rifts are now drawn behind ships and crew.
+    - type: Fix
+      message: Large mechs can climb stairs.
+    - type: Fix
+      message: >-
+        Wall machines such as NanoMeds can be used from the side they face,
+        however the ship is turned.
+    - type: Fix
+      message: >-
+        Ships no longer sell for 0 thalers because a creature without a body was
+        aboard.
+    - type: Fix
+      message: Turbines and reactors stay bolted down on ships bought used.
+    - type: Fix
+      message: Grilles under diagonal windows no longer shock you.
+    - type: Fix
+      message: >-
+        Money you put into a crew ship counts against your earnings for the
+        round.
+    - type: Tweak
+      message: Trade crates can no longer be put into disposal units.
+    - type: Fix
+      message: Items a tidy magnet puts on a running belt now ride it.
+    - type: Fix
+      message: The loaner shuttle carries its ship name and tells you where it is.
+    - type: Fix
+      message: Directions to a lent or bought ship are right when you are sitting down.
+  id: 110208
+  time: '2026-12-30T13:20:24.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1561
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: A sunk ship floats back up once it is sealed and pumped dry.
+    - type: Fix
+      message: >-
+        A ship's flood warnings reach its crew on a planet with no working
+        comms.
+  id: 110209
+  time: '2026-12-30T14:10:00.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1567
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: >-
+        A ship or character name with a square bracket in it no longer breaks
+        the PDA or reloads your game.
+    - type: Fix
+      message: >-
+        The billiards window is no longer drawn upside down compared with your
+        mouse.
+    - type: Fix
+      message: Wearing a toy or plushie on your head no longer shows ERROR.
+    - type: Fix
+      message: Glowing tails keep their glow while wagging.
+    - type: Fix
+      message: >-
+        Markings set to go on top of clothing draw over hats in the character
+        preview, and on Harpies and IPCs.
+    - type: Fix
+      message: >-
+        Ship announcements are centred on the game view, and long Overwatch
+        announcements wrap.
+    - type: Tweak
+      message: The PDV Artificer has its own job icon.
+    - type: Tweak
+      message: The Mentor Help alert is much quieter.
+    - type: Fix
+      message: The Right Now box is no longer squeezed beside its instructions.
+    - type: Fix
+      message: Clicking beside a lathe's checkboxes no longer ticks them.
+    - type: Tweak
+      message: The planet scan marks Carcinoma as quarantined.
+    - type: Tweak
+      message: Combat music stops 10 seconds after you leave combat mode.
+    - type: Add
+      message: >-
+        You are told who changed the pace and strength, and can stop a partner
+        changing them on actions you start.
+  id: 110210
+  time: '2026-12-30T17:18:20.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1562
+- author: GalacticCoalitionOps
+  changes:
+    - type: Tweak
+      message: >-
+        Reworded 8 lines of in-game text (_WG/Allergies, _WG/JoinQueue,
+        _WG/RaceAvali, _WG/Shipyard, _HL/reagents and 1 others). Written by
+        sobyshka, moonridden, M3739 and orchard.
+  id: 110211
+  time: '2026-12-30T18:36:53.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1556
+- author: ImogenOC
+  changes:
+    - type: Tweak
+      message: The server hitches less when players join.
+  id: 110212
+  time: '2026-12-30T19:26:00.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1564
+- author: mnemosynium
+  changes:
+    - type: Fix
+      message: Caseless and ASF coil magazines are no longer destroyed by explosions.
+  id: 110213
+  time: '2026-12-30T19:26:25.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1571
