@@ -254,7 +254,9 @@ public sealed class WGWithinReachWindowTest : WGReachTestBase
                 var window = Reach.Window!;
                 var name = WGVerbMenuSystem.Title(CEntMan.GetComponent<MetaDataComponent>(ToClient(fan)).EntityName);
                 var names = Descendants(window).OfType<Label>().Where(label => label.Text == name).ToList();
-                Assert.That(names, Has.Count.EqualTo(6));
+
+                // The player's own button takes one of the six, should the click have hit them.
+                Assert.That(names, Has.Count.EqualTo(Reach.Others.Contains(CPlayer) ? 5 : 6));
                 Assert.That(names.All(label => label.Width > 0), "A button shows no name.");
 
                 var left = Loc.GetString("wg-within-reach-more", ("count", Reach.Others.Count - 6));
