@@ -1,4 +1,6 @@
 using Content.Server._WG.WolfChem.DrowsyNaps;
+using Content.Server.Carrying;
+using Content.Shared._WG.RMCCore.Stun;
 using Content.Shared.Bed.Sleep;
 using Content.Shared.StatusEffect;
 
@@ -37,8 +39,26 @@ public sealed partial class DrowsinessSystem
             if (HasComp<ForcedSleepingComponent>(uid))
                 continue;
 
+            // A knockout holds a body with nothing but what waking takes off, so its victim is left asleep for good.
+            if (HasComp<RMCUnconsciousComponent>(uid))
+            {
+                RemCompDeferred<WGDrowsyNapComponent>(uid);
+                continue;
+            }
+
+            if (HeldDown(uid))
+                continue;
+
             RemCompDeferred<WGDrowsyNapComponent>(uid);
             _sleeping.TryWaking(uid);
         }
+    }
+
+    /// <summary>A stun, a knockdown or a carry still needs what waking would take off, so the wake waits for it.</summary>
+    private bool HeldDown(EntityUid uid)
+    {
+        return _statusEffects.HasStatusEffect(uid, "Stun")
+               || _statusEffects.HasStatusEffect(uid, "KnockedDown")
+               || HasComp<BeingCarriedComponent>(uid);
     }
 }
