@@ -24,6 +24,7 @@ public sealed partial class WGStaffUniformSystem : EntitySystem
         SubscribeLocalEvent<WGStaffUniformComponent, GotEquippedEvent>(OnEquipped);
         SubscribeLocalEvent<WGStaffUniformComponent, GotUnequippedEvent>(OnUnequipped);
         SubscribeLocalEvent<WGStaffMarkerComponent, PlayerAttachedEvent>(OnPlayerAttached);
+        SubscribeLocalEvent<WGStaffMarkerComponent, PlayerDetachedEvent>(OnPlayerDetached);
     }
 
     private void OnEquipped(Entity<WGStaffUniformComponent> ent, ref GotEquippedEvent args)
@@ -53,6 +54,12 @@ public sealed partial class WGStaffUniformSystem : EntitySystem
         // A manifested observer is marked by manifesting, with its avatar in mind.
         if (!HasComp<WGManifestedComponent>(ent))
             Mark(ent, args.Player);
+    }
+
+    private void OnPlayerDetached(Entity<WGStaffMarkerComponent> ent, ref PlayerDetachedEvent args)
+    {
+        if (!HasComp<WGManifestedComponent>(ent) && !TerminatingOrDeleted(ent))
+            Mark(ent, null);
     }
 
     private void Mark(EntityUid wearer, ICommonSession? player)

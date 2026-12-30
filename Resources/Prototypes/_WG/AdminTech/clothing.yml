@@ -106,7 +106,8 @@
   - type: Clothing
     sprite: _WG/AdminTech/magboots_subspace.rsi
 
-# Headset: every channel.
+# Headset: every channel a headset can use. Those with no key here are built in. AdminTechGearTest fails when a channel
+# is missing, and lists the ones no headset can use.
 - type: entity
   abstract: true
   parent: [ WGAdminTechGearBase, ClothingHeadsetAltCentCom ]
@@ -114,6 +115,23 @@
   components:
   - type: EncryptionKeyHolder
     keySlots: 12
+    wgBuiltInChannels:
+    - Freeport
+    - Future
+    - Handheld
+    - Mieyo
+    - MieyoCommand
+    - Mothership
+    - RadioShow
+    - Remnants
+    - Traffic
+    - Trinary
+    - Ussp
+    - VanguardCommand
+    - Viper
+    - WGAsf
+    - WGCrewIntercom
+    - Xenoborg
   - type: ContainerFill
     containers:
       key_slots:

@@ -40,6 +40,23 @@
     - id: MicroManipulatorStockPart
       amount: 4
 
+# Only in the satchels below: the same tools, which no safety deposit box takes.
+- type: entity
+  parent: RCDExperimental
+  id: WGAdminTechRcd
+  suffix: Admin Tech
+  components:
+  - type: WGAdminGear
+    locked: false
+
+- type: entity
+  parent: AdminHypo
+  id: WGAdminTechHypo
+  suffix: Admin Tech
+  components:
+  - type: WGAdminGear
+    locked: false
+
 - type: entity
   parent: WeaponEnergyGunMultiphase
   id: WGAdminTechCarbine
@@ -77,7 +94,7 @@
     - id: WelderExperimental
     - id: Multitool
     - id: DoorRemoteAll
-    - id: RCDExperimental
+    - id: WGAdminTechRcd
     - id: HolofanProjector
     - id: LightReplacer
     - id: WGAdminTechHealthAnalyzer
@@ -93,7 +110,7 @@
     - id: WelderExperimental
     - id: WGAdminTechMultitool
     - id: DoorRemoteAll
-    - id: RCDExperimental
+    - id: WGAdminTechRcd
     - id: HolofanProjector
     - id: HoloprojectorField
     - id: LightReplacer
@@ -102,7 +119,7 @@
     - id: EmagUnlimited
     - id: AccessBreakerUnlimited
     - id: PinpointerUniversalDebug
-    - id: AdminHypo
+    - id: WGAdminTechHypo
 
 - type: entity
   abstract: true

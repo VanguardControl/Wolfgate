@@ -6,7 +6,8 @@ The staff marker, the observer and its kit are the `AdminObserver` module's.
 
 How it is used: Spawn as Outfit lists the two technician outfits first, under Staff. Spawning yourself gives you
 Return, an action that deletes the body and puts you back in your earlier body, observing from where the
-technician stood, or in a new observer if you had no body. Spawning another player asks first whether they get
+technician stood, or in a new observer if you had no body. While somebody else is in the earlier body it does nothing
+but say so. Spawning another player asks first whether they get
 Return. Both outfits are also stock avatar presets, so an admin observer can manifest as either without a body.
 The tools are in the observer's kit catalogue.
 
@@ -23,17 +24,22 @@ Each piece of worn gear gives one power while worn and takes it back when it com
 | No air needed | mask | `BreathingImmunity`, `PressureImmunity` |
 | Zero-gravity grip | boots | child of `ClothingShoesBootsMagAdv` |
 | Identity masked, every language, combined HUDs | visor | `IdentityBlocker`, `UniversalLanguageSpeaker`, the security and medical HUD parents, `ShowAntagIcons`, `ShowSyndicateIcons` |
-| Every radio channel | headset | child of `ClothingHeadsetAltCentCom` with more keys |
+| Every radio channel a headset can use | headset | child of `ClothingHeadsetAltCentCom` with more keys and built-in channels |
 | Staff marker | uniform | `WGStaffUniform` |
 | Cannot be stripped | every piece | `WGAdminGear` |
 
 Components are granted by Goobstation's `ClothingGrantComponent`, which leaves alone a component the wearer
-already had. Tags are granted by `WGGrantTags`, which does the same for tags and takes several. `WGStaffUniform`
+already had, and hands a grant over when another worn piece gives the same one (`ClothingGrantingSystem.AdminTech.cs`).
+Tags are granted by `WGGrantTags`, which does the same for tags and takes several. `WGStaffUniform`
 marks the wearer with the `AdminObserver` staff marker: wording, colour and sigil come from the wearer's player,
-and are resolved again when a player takes the body over.
+and are resolved again when a player takes the body over. Once the player is gone it reads "Staff" again.
 
-`WGAdminGear`: the piece says what it is on examine and no safety deposit box takes it, so nothing here lasts past
-the round. Worn gear is `Locked`: only the wearer or an admin can take it off. The tools aren't.
+The company, company command and crew channels are not on the headset: the game gives those to a member's body and
+refuses them from a radio. The cortical borer channel is not either, as borers speak over their collective mind.
+
+`WGAdminGear`: the piece says what it is on examine and no safety deposit box takes it, so none of it lasts past the
+round. The satchels' ordinary tools, such as the omnitool, don't carry it. Worn gear is `Locked`: only the wearer or an
+admin can take it off, or take off what it hangs on, such as the jumpsuit under a staff ID. The tools aren't.
 
 ## Wire legend
 
@@ -77,6 +83,7 @@ Entry points: `WGAdminGearSystem`, `WGGrantTagsSystem`, `WGStaffUniformSystem`, 
 
 ### Shared
 
+- [`Content.Shared/_WG/AdminTech/ClothingGrantingSystem.AdminTech.cs`](../../../Content.Shared/_WG/AdminTech/ClothingGrantingSystem.AdminTech.cs)
 - [`Content.Shared/_WG/AdminTech/WGAdminGearComponent.cs`](../../../Content.Shared/_WG/AdminTech/WGAdminGearComponent.cs)
 - [`Content.Shared/_WG/AdminTech/WGAdminGearSystem.cs`](../../../Content.Shared/_WG/AdminTech/WGAdminGearSystem.cs)
 - [`Content.Shared/_WG/AdminTech/WGGrantTagsComponent.cs`](../../../Content.Shared/_WG/AdminTech/WGGrantTagsComponent.cs)
@@ -136,6 +143,9 @@ Entry points: `WGAdminGearSystem`, `WGGrantTagsSystem`, `WGStaffUniformSystem`, 
   - what each wire does, for a viewer holding a legend tool
   - answered only for a holder of a legend tool
   - show the wire legend the server sends back
+- [`Content.Shared/_Goobstation/Clothing/Systems/ClothingGrantingSystem.cs`](../../../Content.Shared/_Goobstation/Clothing/Systems/ClothingGrantingSystem.cs)
+  - the entry stays behind as false once a grant is taken back
+  - other worn clothing that grants it keeps it
 - [`Content.Shared/Inventory/InventorySystem.Equip.cs`](../../../Content.Shared/Inventory/InventorySystem.Equip.cs): the item's own reason was dropped; upstream read the earlier event's
 
 <!-- WOLFGATE-GENERATED END -->
