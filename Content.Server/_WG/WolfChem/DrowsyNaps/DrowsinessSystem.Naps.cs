@@ -36,17 +36,8 @@ public sealed partial class DrowsinessSystem
         var query = EntityQueryEnumerator<WGDrowsyNapComponent>();
         while (query.MoveNext(out var uid, out _))
         {
-            if (HasComp<ForcedSleepingComponent>(uid))
-                continue;
-
-            // A knockout holds a body with nothing but what waking takes off, so its victim is left asleep for good.
-            if (HasComp<RMCUnconsciousComponent>(uid))
-            {
-                RemCompDeferred<WGDrowsyNapComponent>(uid);
-                continue;
-            }
-
-            if (HeldDown(uid))
+            // Somebody else may have woken them while the wake waited, and then the nap has nothing left to do.
+            if (HasComp<ForcedSleepingComponent>(uid) || HasComp<SleepingComponent>(uid) && HeldDown(uid))
                 continue;
 
             RemCompDeferred<WGDrowsyNapComponent>(uid);
@@ -54,10 +45,11 @@ public sealed partial class DrowsinessSystem
         }
     }
 
-    /// <summary>A stun, a knockdown or a carry still needs what waking would take off, so the wake waits for it.</summary>
+    /// <summary>A knockout, stun, knockdown or carry still needs what waking would take off, so the wake waits.</summary>
     private bool HeldDown(EntityUid uid)
     {
-        return _statusEffects.HasStatusEffect(uid, "Stun")
+        return HasComp<RMCUnconsciousComponent>(uid)
+               || _statusEffects.HasStatusEffect(uid, "Stun")
                || _statusEffects.HasStatusEffect(uid, "KnockedDown")
                || HasComp<BeingCarriedComponent>(uid);
     }

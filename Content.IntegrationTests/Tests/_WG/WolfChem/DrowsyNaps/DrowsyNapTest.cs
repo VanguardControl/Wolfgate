@@ -106,6 +106,7 @@ public sealed class DrowsyNapTest
         {
             Assert.Multiple(() =>
             {
+                Assert.That(em.HasComponent<SleepingComponent>(knocked), Is.True, "Woke while knocked out.");
                 Assert.That(em.HasComponent<StunnedComponent>(knocked), Is.True, "The nap's end freed a knocked out body.");
                 Assert.That(em.HasComponent<StunnedComponent>(stunned), Is.True, "The nap's end took a stun off.");
                 Assert.That(em.HasComponent<SleepingComponent>(carried), Is.True, "Woke while carried.");
@@ -119,7 +120,7 @@ public sealed class DrowsyNapTest
         {
             Assert.Multiple(() =>
             {
-                Assert.That(em.HasComponent<SleepingComponent>(knocked), Is.True, "A knockout's victim is left asleep.");
+                Assert.That(em.HasComponent<SleepingComponent>(knocked), Is.False, "Didn't wake once the knockout was over.");
                 Assert.That(em.HasComponent<SleepingComponent>(stunned), Is.False, "Didn't wake once the stun was over.");
                 Assert.That(em.HasComponent<SleepingComponent>(carried), Is.False, "Didn't wake once set down.");
             });
