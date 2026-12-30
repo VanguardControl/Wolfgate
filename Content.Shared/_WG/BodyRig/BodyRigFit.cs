@@ -234,11 +234,11 @@ public static class BodyRigFit
 
     /// <summary>
     /// Whether what sits in a slot is an item with art of its own, which can go in a box, under parts and be seen from
-    /// another side. Hair carries markings, garments and anatomy are fitted in other ways.
+    /// another side. Hair carries markings, garments and anatomy are fitted in other ways, and gear on mounts is only moved.
     /// </summary>
     public static bool IsItem(BodyRigAnchorSlot slot)
     {
-        return slot != BodyRigAnchorSlot.Hair && !BodyRigRules.IsAnatomy(slot) && !BodyRigRules.IsUnderwear(slot);
+        return slot is not (BodyRigAnchorSlot.Hair or BodyRigAnchorSlot.Mount) && !BodyRigRules.IsAnatomy(slot) && !BodyRigRules.IsUnderwear(slot);
     }
 
     /// <summary>The middle of the human frame on the canvas, which items are placed from.</summary>

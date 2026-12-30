@@ -79,6 +79,21 @@ public sealed class BodyRigItemFitTest
         return (Math.Min(corners[0].X, corners[1].X), Math.Min(corners[0].Y, corners[1].Y), Math.Max(corners[0].X, corners[1].X), Math.Max(corners[0].Y, corners[1].Y));
     }
 
+    /// <summary>Gear on a mount is only moved, so nothing is kept that would make its place look otherwise.</summary>
+    [Test]
+    public void GearOnMountsIsNoItem()
+    {
+        var rig = Body();
+        rig.Parts[Torso].Mount = "WGGearMountPack";
+        var anchor = Anchor(BodyRigAnchorSlot.Mount, new BodyRigBox(1, 2, 3, 4), BodyRigOrder.Under, Tail);
+        (anchor.Part, anchor.X[0], anchor.View[1], anchor.Levels[2]) = (Torso, 3, 1, BodyRigLevel.Level);
+        rig.Anchors.Add(anchor);
+        Assert.That(BodyRigFit.IsItem(BodyRigAnchorSlot.Mount), Is.False, "It isn't fitted.");
+        Assert.That(BodyRigRules.Validate(rig, BodyRigRules.Limits.Default), Is.Null, "It is a good body.");
+        Assert.That((anchor.Boxes[0].IsSet, anchor.Orders[0], anchor.View[1], anchor.Levels[2]), Is.EqualTo((false, BodyRigOrder.None, 0, BodyRigLevel.None)), "What does nothing is dropped.");
+        Assert.That(anchor.X[0], Is.EqualTo(3), "It is still moved.");
+    }
+
     [Test]
     public void WithoutABoxNothingChanges()
     {
