@@ -93,28 +93,37 @@ public sealed class NeckHarnessTest
         var entMan = server.EntMan;
         var hands = entMan.System<SharedHandsSystem>();
         var map = await pair.CreateTestMap();
-        EntityUid mob = default;
+        EntityUid mob = default, harness = default;
 
         await server.WaitAssertion(() =>
         {
             mob = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
-            var harness = entMan.SpawnAttachedTo("WGClothingNeckMagneticHarness", map.GridCoords);
+            harness = entMan.SpawnAttachedTo("WGClothingNeckMagneticHarness", map.GridCoords);
             server.PlayerMan.SetAttachedEntity(pair.Player!, mob);
             Assert.That(hands.TryPickupAnyHand(mob, harness), Is.True);
         });
-        await pair.RunTicksSync(10);
+
+        var clientHands = client.EntMan.System<SharedHandsSystem>();
+        bool Ready() => client.AttachedEntity is { } body && body == pair.ToClientUid(mob)
+            && clientHands.IsHolding(body, pair.ToClientUid(harness));
+        for (var tick = 0; tick < 300 && !Ready(); tick++)
+            await pair.RunTicksSync(1);
+        Assert.That(Ready(), "The client never got its body with the harness in hand.");
 
         // On from the active hand, then off into it: the client predicts both and resets on the states in between.
         foreach (var worn in new[] { true, false })
         {
             await client.WaitPost(() => client.EntMan.RaisePredictiveEvent(new UseSlotNetworkMessage("neck")));
-            await pair.RunTicksSync(15);
 
-            await server.WaitAssertion(() =>
-                Assert.That(entMan.HasComponent<ModMagneticHarnessComponent>(mob), Is.EqualTo(worn), "server"));
-            await client.WaitAssertion(() =>
-                Assert.That(client.EntMan.HasComponent<ModMagneticHarnessComponent>(pair.ToClientUid(mob)), Is.EqualTo(worn),
-                    "client"));
+            bool OnServer() => entMan.HasComponent<ModMagneticHarnessComponent>(mob);
+            bool OnClient() => client.EntMan.HasComponent<ModMagneticHarnessComponent>(pair.ToClientUid(mob));
+            for (var tick = 0; tick < 300 && (OnServer() != worn || OnClient() != worn); tick++)
+                await pair.RunTicksSync(1);
+
+            // The client predicts at once, so it still has to take the server's states and reset on them.
+            await pair.RunTicksSync(15);
+            Assert.That(OnServer(), Is.EqualTo(worn), "server");
+            Assert.That(OnClient(), Is.EqualTo(worn), "client");
         }
 
         await server.WaitPost(() => server.PlayerMan.SetAttachedEntity(pair.Player!, null));

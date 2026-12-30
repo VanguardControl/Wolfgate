@@ -12,6 +12,7 @@ using Content.Shared.Kitchen.Components;
 using Content.Shared.Power.EntitySystems;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
 
 namespace Content.IntegrationTests.Tests._WG.Fishing;
 
@@ -65,7 +66,7 @@ public sealed class FishFilletRecipeTest
         {
             var microwave = entMan.GetComponent<MicrowaveComponent>(machine);
             Assert.That(entMan.GetComponent<ApcPowerReceiverComponent>(machine).Powered, Is.True, "The food-o-mat never turned on.");
-            Assert.That(Made(entMan, Dish), Is.Empty);
+            Assert.That(Made(entMan, map.MapId, Dish), Is.Empty);
             entMan.System<MicrowaveSystem>().TryStartAssembly(machine, microwave, new AssemblerStartCookMessage());
             Assert.That(entMan.HasComponent<ActiveMicrowaveComponent>(machine), Is.True, "The food-o-mat found no recipe for two fillets and salt.");
         });
@@ -74,7 +75,7 @@ public sealed class FishFilletRecipeTest
 
         await server.WaitAssertion(() =>
         {
-            var dishes = Made(entMan, Dish);
+            var dishes = Made(entMan, map.MapId, Dish);
             Assert.That(dishes, Has.Length.EqualTo(1));
             Assert.That(entMan.Deleted(first) && entMan.Deleted(second), Is.True, "The fillets were not used up.");
             Assert.That(Toxin(entMan, dishes[0]), Is.EqualTo(FixedPoint2.New(toxin)));
@@ -137,7 +138,7 @@ public sealed class FishFilletRecipeTest
 
         await server.WaitAssertion(() =>
         {
-            var dishes = Made(entMan, "FoodMealCubancarp");
+            var dishes = Made(entMan, map.MapId, "FoodMealCubancarp");
             Assert.That(dishes, Has.Length.EqualTo(1), "The Cuban carp never baked.");
             Assert.That(Toxin(entMan, dishes[0]), Is.EqualTo(FixedPoint2.New(cuban)));
         });
@@ -145,13 +146,14 @@ public sealed class FishFilletRecipeTest
         await pair.CleanReturnAsync();
     }
 
-    private static EntityUid[] Made(IEntityManager entMan, string prototype)
+    /// <summary>The dishes on the test's own map: the server can still hold some from an earlier test.</summary>
+    private static EntityUid[] Made(IEntityManager entMan, MapId map, string prototype)
     {
         var made = new System.Collections.Generic.List<EntityUid>();
-        var query = entMan.AllEntityQueryEnumerator<MetaDataComponent>();
-        while (query.MoveNext(out var uid, out var meta))
+        var query = entMan.AllEntityQueryEnumerator<MetaDataComponent, TransformComponent>();
+        while (query.MoveNext(out var uid, out var meta, out var xform))
         {
-            if (meta.EntityPrototype?.ID == prototype)
+            if (xform.MapID == map && meta.EntityPrototype?.ID == prototype)
                 made.Add(uid);
         }
 
