@@ -328,7 +328,7 @@ public sealed partial class CharacterStudioWindow
     /// <summary>The sprites an item is shown by as it sits there, the first at the bottom, and the middle of their art.</summary>
     private (List<(Texture Texture, Color Color)> Textures, Vector2 Middle) SampleOf(BodyRigData body, BodyRigAnchorSlot slot, int part, BodyRigPlace place)
     {
-        var facing = place.View > 0 ? place.View - 1 : Facing;
+        var facing = place.Side(Facing);
         return BodyRigRules.IsAnatomy(slot)
             ? _samples.Get(slot, _dolls[Facing], facing)
             : _samples.Get(slot, part >= 0 ? body.Parts[part] : null, facing, KindFor(slot));
@@ -350,13 +350,8 @@ public sealed partial class CharacterStudioWindow
     /// <summary>How an item sits in the facing and the frame shown, moved along with the part it is on.</summary>
     private BodyRigPlace PlaceOf(BodyRigData body, BodyRigAnchorSlot slot, int part)
     {
-        var frame = PoseFrame;
-        var place = SettledPlace(body, slot, part);
-        if (frame == null)
-            return place;
-
-        var carrier = BodyRigPose.Carrier(body, slot, part);
-        if (carrier >= 0)
+        var (place, carrier) = SettledPlace(body, slot, part);
+        if (PoseFrame is { } frame && carrier >= 0)
             place.CarryBy(body, slot, BodyRigCarry.Of(body, frame, carrier, Facing));
 
         return place;

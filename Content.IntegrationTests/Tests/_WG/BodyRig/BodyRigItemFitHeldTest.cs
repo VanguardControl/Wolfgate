@@ -1,4 +1,5 @@
 #nullable enable
+using System.Collections.Generic;
 using System.Linq;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared._WG.BodyRig;
@@ -226,6 +227,59 @@ public sealed class BodyRigItemFitHeldTest : InteractionTest
         // A sight may stick up a little over where it is held.
         Assert.That(height, single ? Is.EqualTo(paw).Within(4) : Is.EqualTo(between).Within(4), "In both.");
         await Client.WaitPost(() => CEntMan.GetComponent<SpriteComponent>(CPlayer).EnableDirectionOverride = false);
+    }
+
+    /// <summary>
+    /// A weapon in both hands that some facings hold by one can't be hidden by one place where the other shows it: it is seen
+    /// from some side whatever either says.
+    /// </summary>
+    [Test]
+    public async Task WieldedWeaponsAreSeenFromSomeSide()
+    {
+        // The rifle has one hand on it from the front, and both from the east.
+        const int south = 0;
+        const int east = 2;
+        await AddGravity();
+        await Wear((rig, anchor) =>
+        {
+            Array.Clear(anchor.Turn);
+            Array.Fill(anchor.Boxes, new BodyRigBox(rig.FrameX + 14, rig.FrameY + 14, 2, 2, BodyRigHold.Grip));
+            for (var f = 0; f < BodyRigRules.Facings; f++)
+            {
+                anchor.Hides[f] = f != (anchor.Kind == BodyRigItemKind.WieldedWeapon ? south : east);
+            }
+        });
+        await Server.WaitAssertion(() =>
+        {
+            _item = SEntMan.SpawnAttachedTo("WeaponSubMachineGunC20r", SEntMan.GetComponent<TransformComponent>(SPlayer).Coordinates);
+            var hands = SEntMan.GetComponent<HandsComponent>(SPlayer);
+            var right = hands.Hands.Values.First(hand => hand.Location == HandLocation.Right);
+            Assert.That(SEntMan.System<SharedHandsSystem>().TryPickup(SPlayer, _item, right, checkActionBlocker: false, animate: false), Is.True, "It is held.");
+        });
+        await RunTicks(20);
+        await Wield(true);
+        var seen = new List<Direction>();
+        foreach (var facing in new[] { Direction.South, Direction.North, Direction.East, Direction.West })
+        {
+            await Client.WaitPost(() =>
+            {
+                var sprite = CEntMan.GetComponent<SpriteComponent>(CPlayer);
+                (sprite.EnableDirectionOverride, sprite.DirectionOverride) = (true, facing);
+            });
+            await RunTicks(5);
+            await Client.WaitAssertion(() =>
+            {
+                var sprites = CEntMan.System<SpriteSystem>();
+                var sprite = new Entity<SpriteComponent?>(CPlayer, CEntMan.GetComponent<SpriteComponent>(CPlayer));
+                var key = CEntMan.GetComponent<HandsComponent>(CPlayer).RevealedLayers.Values.SelectMany(k => k).First(k => !k.EndsWith("-displacement"));
+                sprites.LayerMapTryGet(sprite, key, out var index, false);
+                if (((SpriteComponent.Layer) sprite.Comp![index]).CopyToShaderParameters == null)
+                    seen.Add(facing);
+            });
+        }
+
+        await Client.WaitPost(() => CEntMan.GetComponent<SpriteComponent>(CPlayer).EnableDirectionOverride = false);
+        Assert.That(seen, Is.Not.Empty, "Nobody could see it.");
     }
 
     /// <summary>Cases and bags hang from their handle, upright, in every facing; weapons are laid level.</summary>

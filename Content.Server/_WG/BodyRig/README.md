@@ -226,6 +226,7 @@ outfits on every body, and asserts that every garment comes out unchanged on the
 - [`Content.Shared/_WG/BodyRig/BodyRigPosesComponent.cs`](../../../Content.Shared/_WG/BodyRig/BodyRigPosesComponent.cs)
 - [`Content.Shared/_WG/BodyRig/BodyRigPoseSystem.cs`](../../../Content.Shared/_WG/BodyRig/BodyRigPoseSystem.cs)
 - [`Content.Shared/_WG/BodyRig/BodyRigRules.cs`](../../../Content.Shared/_WG/BodyRig/BodyRigRules.cs)
+- [`Content.Shared/_WG/BodyRig/BodyRigSeat.cs`](../../../Content.Shared/_WG/BodyRig/BodyRigSeat.cs)
 - [`Content.Shared/_WG/BodyRig/BodyRigSeveredComponent.cs`](../../../Content.Shared/_WG/BodyRig/BodyRigSeveredComponent.cs)
 - [`Content.Shared/_WG/BodyRig/BodyRigShapeComponent.cs`](../../../Content.Shared/_WG/BodyRig/BodyRigShapeComponent.cs)
 - [`Content.Shared/_WG/BodyRig/BodyRigShapeSystem.cs`](../../../Content.Shared/_WG/BodyRig/BodyRigShapeSystem.cs)
@@ -317,6 +318,7 @@ outfits on every body, and asserts that every garment comes out unchanged on the
 - [`Content.Tests/_WG/BodyRig/BodyRigItemFitTest.cs`](../../../Content.Tests/_WG/BodyRig/BodyRigItemFitTest.cs)
 - [`Content.Tests/_WG/BodyRig/BodyRigLoopTest.cs`](../../../Content.Tests/_WG/BodyRig/BodyRigLoopTest.cs)
 - [`Content.Tests/_WG/BodyRig/BodyRigRulesTest.cs`](../../../Content.Tests/_WG/BodyRig/BodyRigRulesTest.cs)
+- [`Content.Tests/_WG/BodyRig/BodyRigSeatTest.cs`](../../../Content.Tests/_WG/BodyRig/BodyRigSeatTest.cs)
 - [`Content.Tests/_WG/BodyRig/BodyRigSizeTest.cs`](../../../Content.Tests/_WG/BodyRig/BodyRigSizeTest.cs)
 - [`Content.Tests/_WG/BodyRig/BodyRigTestPixels.cs`](../../../Content.Tests/_WG/BodyRig/BodyRigTestPixels.cs)
 

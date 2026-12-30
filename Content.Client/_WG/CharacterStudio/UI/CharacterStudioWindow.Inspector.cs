@@ -903,7 +903,7 @@ public sealed partial class CharacterStudioWindow
     {
         EditAnchor(moved, (_, anchor) =>
         {
-            var own = Uncarried(_pickedAnchor, by);
+            var own = Uncarried(moved, by);
             anchor.X[Facing] += (int) MathF.Round(own.X);
             anchor.Y[Facing] += (int) MathF.Round(own.Y);
         });

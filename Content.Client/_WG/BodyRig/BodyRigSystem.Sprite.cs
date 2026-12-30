@@ -52,7 +52,6 @@ public sealed partial class BodyRigSystem
     private static readonly List<object> HiddenKeys = BuildHiddenKeys();
 
     /// <summary>What places the item being placed; kept so that none is made for each item and frame.</summary>
-    private readonly List<BodyRigAnchor?> _anchors = new();
 
     private readonly Dictionary<EntityUid, Worn> _worn = new();
 
@@ -223,7 +222,7 @@ public sealed partial class BodyRigSystem
     /// </summary>
     public bool AnchorLayer(EntityUid uid, string key, BodyRigAnchorSlot slot)
     {
-        if (!_worn.TryGetValue(uid, out var worn) || AnchorOf(worn.Variant.Rig, slot) is not { } anchor
+        if (!_worn.TryGetValue(uid, out var worn) || BodyRigSeat.AnchorOf(worn.Variant.Rig, slot) is not { } anchor
             || !TryComp<SpriteComponent>(uid, out var sprite))
             return false;
 
@@ -421,7 +420,7 @@ public sealed partial class BodyRigSystem
 
         FitUnderwear(sprite, worn, humanoid);
 
-        if (AnchorOf(variant.Rig, BodyRigAnchorSlot.Hair) is { } hairAnchor)
+        if (BodyRigSeat.AnchorOf(variant.Rig, BodyRigAnchorSlot.Hair) is { } hairAnchor)
         {
             foreach (var layer in hair)
             {
@@ -597,23 +596,7 @@ public sealed partial class BodyRigSystem
     {
         return anchor.Hidden
                && !BodyRigRules.MustShow(anchor.Slot)
-               && !rig.Animations.Exists(animation => animation.Frames.Exists(frame => FrameAnchor(frame, anchor, kind)?.ShowsAny == true));
-    }
-
-    /// <summary>What a frame does to the item of an anchor. A frame doesn't say which part carries anatomy or a garment.</summary>
-    /// <param name="kind">Which of the slot's items it is.</param>
-    private static BodyRigAnchor? FrameAnchor(BodyRigFrame? frame, BodyRigAnchor anchor, BodyRigItemKind kind = BodyRigItemKind.Any)
-    {
-        return frame?.AnchorFor(anchor.Slot, BodyRigRules.IsPartAnchor(anchor.Slot) ? anchor.Part : -1, kind);
-    }
-
-    /// <summary>
-    /// The anchor of a slot or a part, with one that moves nothing made up for a body that has animations: what is
-    /// worn there still moves with the part it is on.
-    /// </summary>
-    private static BodyRigAnchor? AnchorOf(BodyRigData rig, BodyRigAnchorSlot slot, int part = -1, BodyRigItemKind kind = BodyRigItemKind.Any)
-    {
-        return rig.AnchorFor(slot, part, kind) ?? (rig.Animations.Count > 0 ? new BodyRigAnchor { Slot = slot, Part = part } : null);
+               && !rig.Animations.Exists(animation => animation.Frames.Exists(frame => BodyRigSeat.FrameAnchor(frame, anchor, kind)?.ShowsAny == true));
     }
 
     /// <summary>Puts a layer where its anchor, the frame shown and the loops that play on its part have it in the facing shown.</summary>
@@ -631,24 +614,14 @@ public sealed partial class BodyRigSystem
 
     private void PlaceLayer(Entity<SpriteComponent?> sprite, Worn worn, string key, int index, BodyRigAnchor anchor, Rest origin, Item? item)
     {
-        var carrier = BodyRigPose.Carrier(worn.Variant.Rig, anchor.Slot, anchor.Part);
-        var place = Seen(PlaceOf(worn, anchor, carrier, item?.Kind ?? anchor.Kind), item);
-        // A weapon taken in both hands that shows only one on it is held by that, and not between them.
-        if (item is { Kind: BodyRigItemKind.WieldedWeapon }
-            && ArtOf(item, SideOf(worn.Facing, place.View)).OnlyHand is { } hand
-            && HandAnchor(worn.Variant.Rig, hand, item.OneHanded) is { } single)
-        {
-            var at = BodyRigPose.Carrier(worn.Variant.Rig, single.Slot, single.Part);
-            var held = PlaceOf(worn, single, at, item.OneHanded);
-            if (held.Box.IsSet)
-                (anchor, carrier, place) = (single, at, Seen(held, item));
-        }
-
+        var (by, carrier, place) = BodyRigSeat.Of(StanceOf(worn), anchor, item?.Kind ?? anchor.Kind,
+            item?.OneHanded ?? BodyRigItemKind.Any, item != null ? side => ArtOf(item, side) : null);
+        anchor = by;
         var carry = CarryOf(worn, carrier);
         if (item == null || !ShowDrape(sprite, worn, key, index, item, carry, ref place, ref origin))
         {
             if (item != null && (place.Box.IsSet || place.Level == BodyRigLevel.Level))
-                place = BodyRigFit.Settle(worn.Variant.Rig, anchor.Slot, place, ArtOf(item, SideOf(worn.Facing, place.View)));
+                place = BodyRigFit.Settle(worn.Variant.Rig, anchor.Slot, place, ArtOf(item, place.Side(worn.Facing)));
 
             place.CarryBy(worn.Variant.Rig, anchor.Slot, carry);
         }
@@ -674,18 +647,6 @@ public sealed partial class BodyRigSystem
             else if (place.Hidden || !Turned(rotation))
                 Uninset(layer);
         }
-    }
-
-    /// <summary>
-    /// A place whose item shows a side it has a picture of: without one of the side asked for that is the facing's own,
-    /// which isn't flipped for the other.
-    /// </summary>
-    private BodyRigPlace Seen(BodyRigPlace place, Item? item)
-    {
-        if (item != null && place.View > 0 && ArtOf(item, place.View - 1).Points.Count == 0)
-            (place.View, place.Flip) = (0, false);
-
-        return place;
     }
 
     /// <summary>Whether a rotation is off the square, where a layer's edge can draw the next frame in its sheet.</summary>
@@ -730,19 +691,10 @@ public sealed partial class BodyRigSystem
         _sprite.LayerSetVisible(layer, !layer.Visible);
     }
 
-    private BodyRigPlace PlaceOf(Worn worn, BodyRigAnchor anchor, int carrier, BodyRigItemKind kind)
+    /// <summary>The body as it is shown now.</summary>
+    private static BodyRigStance StanceOf(Worn worn)
     {
-        _anchors.Clear();
-        _anchors.Add(anchor);
-        _anchors.Add(FrameAnchor(worn.Posed?.Frame, anchor, kind));
-        var looped = worn.Variant.Baked.Looped;
-        for (var i = 0; i < looped.Count; i++)
-        {
-            if (carrier >= 0 && looped[i].Parts[carrier] && worn.Steps[i] > 0)
-                _anchors.Add(FrameAnchor(looped[i].Frames[worn.Steps[i] - 1], anchor, kind));
-        }
-
-        return BodyRigPlace.Of(worn.Variant.Rig, anchor.Slot, worn.Facing, _anchors);
+        return new BodyRigStance(worn.Variant.Rig, worn.Variant.Showing, worn.Facing, worn.Posed?.Frame, worn.Variant.Baked.Looped, worn.Steps);
     }
 
     /// <summary>What the part's loop and the frame shown do to an item on a part.</summary>

@@ -279,7 +279,7 @@ public sealed partial class BodyRigSystem
         static bool Does(BodyRigAnchor? anchor) =>
             anchor != null && Array.Exists(anchor.Orders, order => order is BodyRigOrder.Over or BodyRigOrder.Under);
 
-        return Does(anchor) || rig.Animations.Exists(animation => animation.Frames.Exists(frame => Does(FrameAnchor(frame, anchor, kind))));
+        return Does(anchor) || rig.Animations.Exists(animation => animation.Frames.Exists(frame => Does(BodyRigSeat.FrameAnchor(frame, anchor, kind))));
     }
 
     /// <summary>
@@ -356,7 +356,7 @@ public sealed partial class BodyRigSystem
             return null;
 
         // An item that can be a weapon needs its own pixels counted, and others may share a mask.
-        var side = SideOf(worn.Facing, place.View);
+        var side = place.Side(worn.Facing);
         var cover = CoverOf(worn, place.Order, place.Beside);
         if (cover != null && !BodyRigFit.MayGoUnder(variant.Rig, anchor.Slot, cover, place, ArtOf(item, side)))
             cover = null;
@@ -400,7 +400,7 @@ public sealed partial class BodyRigSystem
         if (variant.Covers.TryGetValue(key, out var known))
             return known;
 
-        var cover = BodyRigFit.Cover(variant.Rig, BodyRigRules.Showing(variant.Rig, variant.Present),
+        var cover = BodyRigFit.Cover(variant.Rig, variant.Showing,
             worn.Facing, order, beside, worn.Posed?.Frame, worn.Posed?.Moves, LoopsOf(worn));
         return cover == null ? variant.Covers[key] = null : KeepCover(variant, key, cover);
     }
@@ -460,12 +460,6 @@ public sealed partial class BodyRigSystem
         return loops;
     }
 
-    /// <summary>The side of an item's art seen in a facing.</summary>
-    private static int SideOf(int facing, int view)
-    {
-        return view > 0 ? view - 1 : facing;
-    }
-
     /// <summary>Has a layer show the side of its art that an anchor names, whichever way its wearer faces.</summary>
     private void ShowSide(Worn worn, string key, SpriteComponent.Layer layer, int view)
     {
@@ -473,7 +467,7 @@ public sealed partial class BodyRigSystem
             return;
 
         var facing = (RsiDirection) worn.Facing;
-        var side = (RsiDirection) SideOf(worn.Facing, view);
+        var side = (RsiDirection) (view > 0 ? view - 1 : worn.Facing);
         foreach (var offset in Enum.GetValues<SpriteComponent.DirectionOffset>())
         {
             if (facing.OffsetRsiDir(offset) != side)

@@ -37,6 +37,12 @@ public sealed partial class BodyRigSystem
         own.Whole = whole;
     }
 
+    /// <summary>What a weapon's art is shown as on a custom body; null for as it is.</summary>
+    public RSI.State? WholeOf(RSI.State state)
+    {
+        return WholeOf(state.RSI, state.StateId)?.Rsi.TryGetState(WholeState, out var whole) == true ? whole : null;
+    }
+
     private Whole? WholeOf(RSI rsi, RSI.StateId id)
     {
         if (_whole.TryGetValue((rsi, id), out var known))
@@ -121,7 +127,7 @@ public sealed partial class BodyRigSystem
         if (variant.Covers.TryGetValue(key, out var known))
             return known!;
 
-        return KeepCover(variant, key, BodyRigFit.Holders(variant.Rig, BodyRigRules.Showing(variant.Rig, variant.Present),
+        return KeepCover(variant, key, BodyRigFit.Holders(variant.Rig, variant.Showing,
             worn.Facing, worn.Posed?.Frame, worn.Posed?.Moves, LoopsOf(worn)));
     }
 }

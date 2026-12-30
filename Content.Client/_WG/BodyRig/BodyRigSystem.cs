@@ -398,7 +398,7 @@ public sealed partial class BodyRigSystem : EntitySystem
     private static void KeepOwners(BodyRigVariant variant)
     {
         var canvas = variant.Canvas;
-        variant.Owners = BodyRigBaker.Owners(variant.Rig, BodyRigRules.Showing(variant.Rig, variant.Present));
+        variant.Owners = BodyRigBaker.Owners(variant.Rig, variant.Showing);
         variant.WoundParts.AddRange(variant.Baked.Masks.Keys);
 
         var top = canvas;
@@ -456,7 +456,7 @@ public sealed partial class BodyRigSystem : EntitySystem
             return variant.Owners;
 
         if (!variant.FrameOwners.TryGetValue(drawn, out var owners))
-            variant.FrameOwners[drawn] = owners = BodyRigBaker.Owners(BodyRigPose.Apply(variant.Rig, drawn), BodyRigRules.Showing(variant.Rig, variant.Present));
+            variant.FrameOwners[drawn] = owners = BodyRigBaker.Owners(BodyRigPose.Apply(variant.Rig, drawn), variant.Showing);
 
         return owners;
     }
@@ -827,4 +827,9 @@ public sealed class BodyRigVariant
     public long LastUsed;
 
     public int Canvas => Rig.Canvas;
+
+    private bool[]? _showing;
+
+    /// <summary>The parts that show.</summary>
+    public bool[] Showing => _showing ??= BodyRigRules.Showing(Rig, Present);
 }

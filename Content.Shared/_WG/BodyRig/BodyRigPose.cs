@@ -36,6 +36,12 @@ public struct BodyRigPlace
     /// <summary>What its box multiplies its width and height by, instead of <see cref="Factor"/>; zero for nothing.</summary>
     public Vector2 Stretch;
 
+    /// <summary>The side of its art that is seen in a facing.</summary>
+    public int Side(int facing)
+    {
+        return View > 0 ? View - 1 : facing;
+    }
+
     /// <summary>What its size is multiplied by.</summary>
     public float Factor => Scale > 0 ? Scale / (float) BodyRigRules.FullScale : 1;
 
@@ -98,7 +104,11 @@ public struct BodyRigPlace
     /// How an item sits in a facing with all that its anchors do to it, the standing body's first. One that must be seen
     /// is neither moved off nor hidden in every facing.
     /// </summary>
-    public static BodyRigPlace Of(BodyRigData rig, BodyRigAnchorSlot slot, int facing, List<BodyRigAnchor?> anchors)
+    /// <param name="all">
+    /// For a kind that only weapons are: what the same place has for all items. A body can't hide weapons where it shows
+    /// everything else, which would give nobody a sign of it.
+    /// </param>
+    public static BodyRigPlace Of(BodyRigData rig, BodyRigAnchorSlot slot, int facing, List<BodyRigAnchor?> anchors, List<BodyRigAnchor?>? all = null)
     {
         var place = new BodyRigPlace();
         foreach (var anchor in anchors)
@@ -106,30 +116,36 @@ public struct BodyRigPlace
             place.Add(anchor, facing);
         }
 
+        place.Hidden = Hides(facing);
         if (!BodyRigRules.MustShow(slot))
             return place;
 
         place.Move = BodyRigRules.Reach(rig, place.Move);
-        place.Hidden = place.Hidden && !IsHidden(anchors);
-        return place;
-    }
+        if (!place.Hidden)
+            return place;
 
-    /// <summary>Whether anchors hide what they are for in every facing between them.</summary>
-    private static bool IsHidden(List<BodyRigAnchor?> anchors)
-    {
         for (var f = 0; f < BodyRigRules.Facings; f++)
         {
-            var hidden = false;
-            foreach (var anchor in anchors)
-            {
-                hidden = anchor != null ? HiddenBy(anchor, f, hidden) : hidden;
-            }
-
-            if (!hidden)
-                return false;
+            if (!Hides(f))
+                return place;
         }
 
-        return true;
+        place.Hidden = false;
+        return place;
+
+        bool Hides(int f) => HiddenBetween(anchors, f) && (all == null || HiddenBetween(all, f));
+    }
+
+    /// <summary>Whether anchors hide what they are for in a facing between them.</summary>
+    private static bool HiddenBetween(List<BodyRigAnchor?> anchors, int facing)
+    {
+        var hidden = false;
+        foreach (var anchor in anchors)
+        {
+            hidden = anchor != null ? HiddenBy(anchor, facing, hidden) : hidden;
+        }
+
+        return hidden;
     }
 
     /// <summary>Where a point from the middle of the item's sprite ends up from there, before it is moved. Down is positive.</summary>

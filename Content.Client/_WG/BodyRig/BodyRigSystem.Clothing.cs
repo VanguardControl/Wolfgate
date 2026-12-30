@@ -111,7 +111,7 @@ public sealed partial class BodyRigSystem
         var warped = warpedIndex >= 0;
         var map = warped ? MapState(worn.Variant, warpedIndex, spriteComp, ev.RevealedLayers) : string.Empty;
         var placed = ItemOf(sprite, item, BodyRigRules.AnchorFor(visualSlot), ev.RevealedLayers);
-        var anchor = BodyRigRules.AnchorFor(visualSlot) is { } slotAnchor ? AnchorOf(rig, slotAnchor, kind: placed?.Kind ?? BodyRigItemKind.Any) : null;
+        var anchor = BodyRigRules.AnchorFor(visualSlot) is { } slotAnchor ? BodyRigSeat.AnchorOf(rig, slotAnchor, kind: placed?.Kind ?? BodyRigItemKind.Any) : null;
         var removed = new List<string>();
         var masks = new HashSet<string>();
         foreach (var key in ev.RevealedLayers)
@@ -280,7 +280,7 @@ public sealed partial class BodyRigSystem
             // The hand's own anchor, as another may be on its side; its side's while its part isn't known here.
             if (hand == null || !TryHandAnchor(ev.User, worn.Variant.Rig, hand.Name, kind, out var anchor))
             {
-                anchor = HandAnchor(worn.Variant.Rig, side, kind);
+                anchor = BodyRigSeat.HandAnchor(worn.Variant.Rig, worn.Variant.Showing, side, kind);
                 if (hand != null && worn.Unplaced.Add(hand.Name))
                     worn.UnplacedFrames = PartWait;
             }
@@ -344,23 +344,8 @@ public sealed partial class BodyRigSystem
         }
 
         anchor = rig.Parts[place.Order] is { Kind: BodyRigKind.Hand, Side: not BodyRigSide.Middle }
-            ? AnchorOf(rig, BodyRigAnchorSlot.Hand, place.Order, kind)
+            ? BodyRigSeat.AnchorOf(rig, BodyRigAnchorSlot.Hand, place.Order, kind)
             : rig.AnchorFor(BodyRigAnchorSlot.Hand, place.Order, kind);
         return true;
-    }
-
-    /// <summary>The anchor of the first holding part on a side that has one. A hand before it holds items where a human's does.</summary>
-    private static BodyRigAnchor? HandAnchor(BodyRigData rig, BodyRigSide side, BodyRigItemKind kind)
-    {
-        for (var i = 0; i < rig.Parts.Count; i++)
-        {
-            if (!BodyRigRules.Can(rig.Parts[i], BodyRigAbility.Holds) || rig.Parts[i].Side != side)
-                continue;
-
-            if (rig.AnchorFor(BodyRigAnchorSlot.Hand, i, kind) != null || rig.Parts[i].Kind == BodyRigKind.Hand && side != BodyRigSide.Middle)
-                return AnchorOf(rig, BodyRigAnchorSlot.Hand, i, kind);
-        }
-
-        return null;
     }
 }

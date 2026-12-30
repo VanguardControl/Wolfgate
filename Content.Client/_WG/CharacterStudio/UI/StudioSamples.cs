@@ -52,6 +52,9 @@ public sealed partial class StudioSamples
     private readonly IResourceCache _res = IoCManager.Resolve<IResourceCache>();
     private readonly IClickMapManager _clickMap = IoCManager.Resolve<IClickMapManager>();
     private readonly IPrototypeManager _proto = IoCManager.Resolve<IPrototypeManager>();
+    /// <summary>What a held weapon shows on a custom body in place of its art, whose gaps are closed there.</summary>
+    public Func<RSI.State, RSI.State?>? Whole;
+
     private readonly Dictionary<(RSI.State, int), Vector2?> _middles = new();
     private readonly Dictionary<(RSI.State, int), BodyRigItemArt> _arts = new();
 
@@ -103,7 +106,9 @@ public sealed partial class StudioSamples
         var grip = slot == BodyRigAnchorSlot.Hand && human != null
             ? BodyRigGrip.Point(human, facing, part?.Side == BodyRigSide.Left, kind == BodyRigItemKind.WieldedWeapon, points)
             : null;
-        return _arts[(state, facing)] = new BodyRigItemArt(min, max, points, grip, BodyRigGrip.LongAxis(points, kind == BodyRigItemKind.WieldedWeapon));
+        var both = kind == BodyRigItemKind.WieldedWeapon;
+        var only = grip != null && both ? BodyRigGrip.OnlyHand(human!, facing, points) : null;
+        return _arts[(state, facing)] = new BodyRigItemArt(min, max, points, grip, BodyRigGrip.LongAxis(points, both), OnlyHand: only);
     }
 
     private RSI.State? StateOf(BodyRigAnchorSlot slot, BodyRigPart? part, BodyRigItemKind kind)
@@ -134,7 +139,8 @@ public sealed partial class StudioSamples
                 break;
         }
 
-        return Find(new ResPath($"/Textures/{path}"), name);
+        var found = Find(new ResPath($"/Textures/{path}"), name);
+        return found != null && slot == BodyRigAnchorSlot.Hand ? Whole?.Invoke(found) ?? found : found;
     }
 
     private static RsiDirection DirectionOf(RSI.State state, int facing)

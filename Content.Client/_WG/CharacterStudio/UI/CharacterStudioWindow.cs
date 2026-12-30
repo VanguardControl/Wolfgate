@@ -113,6 +113,7 @@ public sealed partial class CharacterStudioWindow : CustomMarkingWindow
         IoCManager.InjectDependencies(this);
         _markings = _entMan.System<CustomMarkingSystem>();
         _bodies = _entMan.System<BodyRigSystem>();
+        _samples.Whole = _bodies.WholeOf;
         _lobby = UserInterfaceManager.GetUIController<LobbyUIController>();
         _profile = profile;
         _character = profile();

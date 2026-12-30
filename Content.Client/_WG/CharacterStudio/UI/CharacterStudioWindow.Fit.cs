@@ -232,8 +232,8 @@ public sealed partial class CharacterStudioWindow
             return;
 
         var (slot, part) = _pickedAnchor;
-        var place = SettledPlace(shown, slot, part);
-        var art = SampleArt(shown, slot, part, place);
+        var (place, _) = SettledPlace(shown, slot, part);
+        var art = SampleArt(shown, slot, part, place.Side(Facing));
         EditAnchor(_pickedAnchor, (body, anchor) =>
         {
             // What the standing body moves it by is added to what a frame does.
@@ -286,24 +286,33 @@ public sealed partial class CharacterStudioWindow
         });
     }
 
-    /// <summary>What shows of the item an anchor is shown by, from the side it is seen from.</summary>
-    private BodyRigItemArt SampleArt(BodyRigData body, BodyRigAnchorSlot slot, int part, BodyRigPlace place)
+    /// <summary>What shows of the item an anchor is shown by, from a side.</summary>
+    private BodyRigItemArt SampleArt(BodyRigData body, BodyRigAnchorSlot slot, int part, int side)
     {
-        return _samples.Art(slot, part >= 0 ? body.Parts[part] : null, place.View > 0 ? place.View - 1 : Facing, KindFor(slot), _bodies.GetHuman());
+        return _samples.Art(slot, part >= 0 ? body.Parts[part] : null, side, KindFor(slot), _bodies.GetHuman());
     }
 
-    /// <summary>How an item sits in the facing and the frame shown, before its part moves it.</summary>
-    private BodyRigPlace SettledPlace(BodyRigData body, BodyRigAnchorSlot slot, int part)
+    /// <summary>How an item sits in the facing and the frame shown, before its part moves it, and which part that is.</summary>
+    private (BodyRigPlace Place, int Carrier) SettledPlace(BodyRigData body, BodyRigAnchorSlot slot, int part)
     {
-        var anchors = new List<BodyRigAnchor?> { StandingAnchor(body, slot, part), PoseFrame?.AnchorFor(slot, part, KindFor(slot)) };
-        var place = BodyRigPlace.Of(body, slot, Facing, anchors);
-        return place.Box.IsSet || place.Level == BodyRigLevel.Level ? BodyRigFit.Settle(body, slot, place, SampleArt(body, slot, part, place)) : place;
+        var item = BodyRigFit.IsItem(slot);
+        BodyRigItemArt Art(int side) => SampleArt(body, slot, part, side);
+        var (anchor, carrier, place) = BodyRigSeat.Of(
+            new BodyRigStance(body, BodyRigRules.Showing(body, BodyRigRules.AllPresent(body)), Facing, PoseFrame),
+            StandingAnchor(body, slot, part) ?? new BodyRigAnchor { Slot = slot, Part = part },
+            KindFor(slot),
+            BodyRigItemKind.LongWeapon,
+            item ? Art : null);
+        if (item && (place.Box.IsSet || place.Level == BodyRigLevel.Level))
+            place = BodyRigFit.Settle(body, anchor.Slot, place, Art(place.Side(Facing)));
+
+        return (place, carrier);
     }
 
     /// <summary>The box of the picked item, over the items.</summary>
     private void DrawBox(DrawingHandleScreen handle, BodyRigData body, float cell)
     {
-        if (PickedAnchor is not { } picked || SettledPlace(body, picked.Slot, picked.Part).Box is not { IsSet: true } box)
+        if (PickedAnchor is not { } picked || SettledPlace(body, picked.Slot, picked.Part).Place.Box is not { IsSet: true } box)
             return;
 
         if (box is { Splits: true, HasRoot: true })

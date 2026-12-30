@@ -212,6 +212,12 @@ public static class BodyRigFit
         };
     }
 
+    /// <summary>Whether a kind is only of guns and melee weapons.</summary>
+    public static bool IsWeapon(BodyRigItemKind kind)
+    {
+        return kind is BodyRigItemKind.LongWeapon or BodyRigItemKind.ShortWeapon or BodyRigItemKind.WieldedWeapon;
+    }
+
     private static readonly BodyRigItemKind[] BackKinds =
     {
         BodyRigItemKind.Satchel, BodyRigItemKind.Duffel, BodyRigItemKind.Tank, BodyRigItemKind.LongWeapon,

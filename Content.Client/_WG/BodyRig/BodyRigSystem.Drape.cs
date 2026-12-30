@@ -98,7 +98,7 @@ public sealed partial class BodyRigSystem
         var variant = worn.Variant;
         var posed = worn.Posed is { Maps: not null } frame ? frame : null;
         var by = new Vector2i((int) MathF.Round(carry.Move.X), (int) MathF.Round(carry.Move.Y));
-        var side = SideOf(worn.Facing, place.View);
+        var side = place.Side(worn.Facing);
         var key = new BodyRigDrapeKey(own.Rsi!, own.State, worn.Facing, side, place.Box, place.Move + by, place.Flip, place.Size);
         return Make((posed?.Cloth ?? variant.Cloth).Drapes, key, MaxCloth, variant, posed, DrapeState, () =>
         {
@@ -130,7 +130,7 @@ public sealed partial class BodyRigSystem
             };
             var at = place;
             at.Move += by;
-            var laid = BodyRigDrape.Lay(body, BodyRigRules.Showing(variant.Rig, variant.Present), worn.Facing, box, at, solid, size);
+            var laid = BodyRigDrape.Lay(body, variant.Showing, worn.Facing, box, at, solid, size);
             var frames = new List<byte[]>();
             for (var i = 0; i < art.Delays.Length; i++)
             {

@@ -298,7 +298,10 @@ Where the code differs from the plan below, and why:
   what of it lies under that hand, gaps closed, is where it is gripped, and that goes to the middle of the box. For a weapon in
   both hands it is halfway between them: by the rear hand alone, an axe or a spear sticks out far to one side of a mouth. A
   hand behind the body counts where it is. If the art has only one hand on it, it goes to the place of that hand instead, as it
-  would held in one (`BodyRigGrip.OnlyHand`). An item with nothing there is held by its middle. What has storage hangs from its
+  would held in one (`BodyRigGrip.OnlyHand`). Whether it is seen stays with the place for both hands.
+- **What decides whether a weapon is seen** is in one place (`BodyRigSeat`, `BodyRigPlace.Of`), for the game and the Studio: which anchor an
+  item goes by, the side without art, and the facings it is hidden in. An anchor that only weapons go by hides them only where
+  the slot's anchor for all items hides too, so that nobody can hide a gun and show a toolbox. An item with nothing there is held by its middle. What has storage hangs from its
   handle instead (`BodyRigGrip.Handle`): the top of it, in the middle of its width, as a human's hand is drawn over the box.
 - **In a mouth** (`BodyRigHold.Mouth`) an item is held by its grip across, but in height by its top: the highest pixel within 3
   of the grip, once it is turned, goes to the top of the box. Held by the middle, a thick gun covers the nose and the eyes and
