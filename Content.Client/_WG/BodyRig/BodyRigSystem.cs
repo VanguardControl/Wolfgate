@@ -845,6 +845,14 @@ public sealed class BodyRigVariant
     /// <summary>The steps of looping parts that stick out of the canvas in a frame, cut there, by the place of the part among those that loop. Null for one that couldn't be made.</summary>
     public readonly Dictionary<(BodyRigPosed Posed, int Looped, int Step), BodyRigPosed?> Cuts = new();
 
+    /// <summary>Its looping parts as they are where nothing of them shows, once that was asked for.</summary>
+    public readonly Dictionary<int, BodyRigPosed> Nothing = new();
+
+    private byte[]? _blank;
+
+    /// <summary>A sheet with nothing on it.</summary>
+    public byte[] Blank => _blank ??= new byte[BodyRigRules.SheetBytes(Rig.Canvas)];
+
     /// <summary>The same in the frames that draw a part anew on which wounds or the like were shown.</summary>
     public readonly Dictionary<BodyRigFrame, byte[]> FrameOwners = new();
 

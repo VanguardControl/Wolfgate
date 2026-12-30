@@ -1073,6 +1073,12 @@ public sealed partial class BodyRigSystem
                 continue;
 
             var (drawn, move) = DrawnIn(worn, part);
+            if (drawn?.Get(part)?.Pixels == variant.Blank)
+            {
+                _sprite.LayerSetVisible(sprite, index, false);
+                continue;
+            }
+
             // On a part drawn anew they are hidden until they are made for that, a few at a time whatever else is made.
             var ready = drawn == null || variant.FrameWounds.ContainsKey((drawn, part, type)) || MayMake(sprite.Owner, ref _madeWounds, MaxMadeWounds, _unmadeWounds);
             var art = ready ? WoundArt(variant, drawn, part, type) : null;

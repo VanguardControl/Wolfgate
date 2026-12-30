@@ -7,7 +7,8 @@ namespace Content.Client._WG.BodyRig;
 // Nothing of a body is drawn outside its canvas. A picture of it can't be, but layers of its own that a frame only carries
 // along could: looping parts, and with them the wounds, markings and visor on them. Where that would put anything over the
 // edge, they are shown as drawn anew in that frame, which cuts them. Of a loop's step that takes a picture, made a few at a
-// time; until it is there, and past the most that are kept, the part shows at rest there.
+// time; until it is there, and past the most that are kept, the part shows at rest there. A step that is off the canvas
+// altogether takes none, as a body may keep parts there that only some of its frames show.
 public sealed partial class BodyRigSystem
 {
     /// <summary>The most cut pictures kept for a body.</summary>
@@ -34,13 +35,61 @@ public sealed partial class BodyRigSystem
         return !BodyRigLoops.Fits(variant.Baked.Reach[looped][worn.Steps[looped]][worn.Facing], move, variant.Canvas);
     }
 
+    /// <summary>Whether a looping part is off the canvas altogether where the frame shown has it, in some step.</summary>
+    private static bool IsOff(Worn worn, int looped, int step)
+    {
+        var variant = worn.Variant;
+        return BodyRigLoops.IsOff(variant.Baked.Reach[looped][step][worn.Facing],
+            worn.Posed!.Moves[variant.Baked.Looped[looped].Root][worn.Facing], variant.Canvas);
+    }
+
+    /// <summary>What a looping part that sticks out is shown as: the frame's own art of it, a picture of its step cut there, or nothing.</summary>
+    private static BodyRigPosed Within(Worn worn, int looped)
+    {
+        var step = worn.Steps[looped];
+        if (IsOff(worn, looped, step))
+            return IsOff(worn, looped, 0) ? worn.Posed! : NothingOf(worn.Variant, looped);
+
+        return worn.Variant.Cuts.GetValueOrDefault((worn.Posed!, looped, step)) ?? worn.Posed!;
+    }
+
+    /// <summary>A looping part of which nothing shows, which has no picture.</summary>
+    private static BodyRigPosed NothingOf(BodyRigVariant variant, int looped)
+    {
+        if (variant.Nothing.TryGetValue(looped, out var known))
+            return known;
+
+        var parts = variant.Baked.Looped[looped].Parts;
+        var frame = new BodyRigFrame();
+        var moves = new Vector2i[parts.Length][];
+        for (var part = 0; part < parts.Length; part++)
+        {
+            moves[part] = new Vector2i[BodyRigRules.Facings];
+            if (!parts[part])
+                continue;
+
+            Array.Fill(moves[part], new Vector2i(variant.Canvas, 0));
+            frame.Parts.Add(new BodyRigFramePart { Part = part, Pixels = variant.Blank });
+        }
+
+        return variant.Nothing[looped] = new BodyRigPosed
+        {
+            Variant = variant,
+            Trigger = BodyRigTrigger.Loop,
+            Number = looped,
+            Frame = frame,
+            Moves = moves,
+            Changes = variant.Baked.Looped.ConvertAll(_ => true),
+        };
+    }
+
     /// <summary>Makes the cut pictures of the steps shown that stick out.</summary>
     private void CutSteps(EntityUid uid, Worn worn)
     {
         for (var i = 0; i < worn.Steps.Length; i++)
         {
             // At rest it is in the frame's own picture, cut already.
-            if (worn.Steps[i] == 0 || !SticksOut(worn, i))
+            if (worn.Steps[i] == 0 || !SticksOut(worn, i) || IsOff(worn, i, worn.Steps[i]))
                 continue;
 
             var cuts = worn.Variant.Cuts;

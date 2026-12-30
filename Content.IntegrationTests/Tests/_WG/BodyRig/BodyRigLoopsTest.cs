@@ -496,17 +496,59 @@ public sealed class BodyRigLoopsTest : InteractionTest
         await Client.WaitAssertion(() =>
         {
             Assert.That(_bodies.TryGetWorn(CPlayer, out var variant), Is.True, "It is drawn.");
-            Assert.That(variant!.Cuts, Has.Count.InRange(2, 4), "Each step has one picture for each frame.");
+            Assert.That(variant!.Cuts, Has.Count.EqualTo(2), "Each step has one picture for the frame it sticks out in.");
             Assert.That(cuts, Is.SubsetOf(variant.Cuts.Values.Select(cut => cut?.Body)), "They are what is shown.");
             foreach (var (key, cut) in variant.Cuts)
             {
                 var shows = BodyRigLoops.Bounds(cut!.Frame.Get(_tail)!.Pixels!, _rig.Canvas, 0);
                 var by = key.Step == 1 ? 1 : -1;
-                UIBox2i? left = key.Posed.Index == 0 ? null : new UIBox2i(0, 20, 4 + by, 24);
-                Assert.That(shows, Is.EqualTo(left), "It is cut at the edge.");
+                Assert.That(shows, Is.EqualTo(new UIBox2i(0, 20, 4 + by, 24)), "It is cut at the edge.");
             }
         });
         await Client.WaitPost(() => _bodies.Stand(CPlayer));
+    }
+
+    /// <summary>
+    /// Looping parts that a frame puts off the canvas altogether take no pictures there, however many they are. One that sticks out
+    /// partly still has its own, but for a step that is off too: that isn't shown.
+    /// </summary>
+    [Test]
+    public async Task PartsKeptOffTheCanvasTakeNoPictures()
+    {
+        const int kept = 4;
+        var frame = Moved(_tail, -4, 0, 400);
+        var loops = new List<BodyRigAnimation> { Loop("Dart", BodyRigWhen.Always, Moved(_tail, 1, 0), Moved(_tail, -6, 0)) };
+        for (var i = 0; i < kept; i++)
+        {
+            var part = _rig.Parts.Count;
+            var spare = _rig.Parts[_tail].Clone();
+            (spare.Name, spare.Kind) = ($"Spare {i}", BodyRigKind.None);
+            _rig.Parts.Add(spare);
+            frame.Ensure(part).X = Enumerable.Repeat(-_rig.Canvas, BodyRigRules.Facings).ToArray();
+            loops.Add(new BodyRigAnimation { Trigger = BodyRigTrigger.Loop, Name = spare.Name, Part = part, When = BodyRigWhen.Always, Frames = { Moved(part, 1, 0), Moved(part, 0, 1) } });
+        }
+
+        loops.Insert(0, new BodyRigAnimation { Trigger = BodyRigTrigger.Pose, Name = "Edge", Play = BodyRigPlay.Loop, Frames = { frame } });
+        await Wear(Array.Empty<string>(), loops.ToArray());
+        await Client.WaitPost(() => _bodies.ShowFrames(CPlayer, BodyRigTrigger.Pose));
+        await RunTicks(5);
+        var shown = new HashSet<(int, bool)>();
+        for (var i = 0; i < 40; i++)
+        {
+            await RunTicks(1);
+            await Client.WaitPost(() => shown.Add((_bodies.StepOf(CPlayer, 0), Layer(Slice).Visible)));
+        }
+
+        Assert.That(shown, Is.EquivalentTo(new[] { (1, true), (2, false) }), "The step that is off isn't shown, and the other is.");
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(_bodies.TryGetWorn(CPlayer, out var variant), Is.True, "It is drawn.");
+            Assert.That(variant!.Baked.Looped, Has.Count.EqualTo(kept + 1), "All of them loop.");
+            Assert.That(variant.Cuts.Keys.Select(key => (key.Looped, key.Step)), Is.EqualTo(new[] { (0, 1) }), "Only what is cut has a picture.");
+        });
+        await Client.WaitPost(() => _bodies.Stand(CPlayer));
+        await RunTicks(5);
+        await Client.WaitAssertion(() => Assert.That(Layer(Slice).Visible, Is.True, "It is back."));
     }
 
     /// <summary>The frames of a player's own poses are made before they strike one, so that the first is whole too. Others' aren't.</summary>

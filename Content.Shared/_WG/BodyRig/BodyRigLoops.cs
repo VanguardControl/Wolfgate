@@ -75,6 +75,13 @@ public static class BodyRigLoops
             : one ?? other;
     }
 
+    /// <summary>Whether none of what shows is on the canvas once it is moved.</summary>
+    public static bool IsOff(UIBox2i? bounds, Vector2i move, int canvas)
+    {
+        return bounds is not { } box
+               || box.Right + move.X <= 0 || box.Bottom + move.Y <= 0 || box.Left + move.X >= canvas || box.Top + move.Y >= canvas;
+    }
+
     /// <summary>Whether all that shows is on the canvas once it is moved.</summary>
     public static bool Fits(UIBox2i? bounds, Vector2i move, int canvas)
     {

@@ -67,7 +67,7 @@ public sealed partial class BodyRigSystem
             return new BodyRigStep(posed, 0, Vector2.Zero);
 
         if (SticksOut(worn, looped))
-            return new BodyRigStep(worn.Variant.Cuts.GetValueOrDefault((posed, looped, worn.Steps[looped])) ?? posed, 0, Vector2.Zero);
+            return new BodyRigStep(Within(worn, looped), 0, Vector2.Zero);
 
         var root = worn.Variant.Baked.Looped[looped].Root;
         return new BodyRigStep(null, worn.Steps[looped], ToOffset(posed.Moves[root][worn.Facing]));
@@ -103,6 +103,13 @@ public sealed partial class BodyRigSystem
         {
             var owner = slice.Owner[worn.Facing];
             var step = owner < 0 ? new BodyRigStep(worn.Posed, 0, Vector2.Zero) : StepOf(worn, owner);
+            var nothing = step.Posed is { Body: null };
+            if (_sprite.LayerMapTryGet(sprite, key, out var index, false) && sprite.Comp![index].Visible == nothing)
+                _sprite.LayerSetVisible(sprite, index, !nothing);
+
+            if (nothing)
+                continue;
+
             SetArt(sprite, key, step.Posed?.Body ?? variant.Body, BodyRigVariant.SliceState(slice, step.Step));
             _sprite.LayerSetOffset(sprite, key, BodyOffset(variant.Rig) + step.Move);
         }

@@ -336,7 +336,8 @@ Where the code differs from the plan below, and why:
 - **Nothing of a body is drawn outside its canvas** (`BodyRigSystem.Edge.cs`). Its pictures can't be, but a looping part's layer that a
   frame only carries along could, and the wounds, markings and visor on it. Where a frame puts anything of it over the edge, that step
   is shown as drawn anew in the frame, which is cut there: one picture for each step and frame, two each time the screen is drawn, at
-  most 128 for a body. Until it is there the part shows at rest, from the frame's own picture. Worn and held items keep rules of their own.
+  most 128 for a body. Until it is there the part shows at rest, from the frame's own picture. A step that is off the canvas
+  altogether takes no picture, so a body can keep parts out there for the frames that show them. Worn and held items keep rules of their own.
 - **Wounds stay on their part.** They are cut to what shows of a part, so where a frame or a loop's step draws the part anew
   they are cut again to that (`BodyRigBaker.Owners`), the first time a hurt part is seen in it, a few each time the screen is drawn. Without a place on it they
   don't show. Burns are the same layers; dressings and rot aren't drawn on custom bodies, and blood stains are a shader over the
