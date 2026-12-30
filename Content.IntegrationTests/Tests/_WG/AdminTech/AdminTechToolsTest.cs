@@ -1,17 +1,29 @@
 #nullable enable
+using System.Collections.Generic;
+using System.Linq;
+using Content.Client._WG.Administration.UI.SpawnOutfit;
+using Content.Client._WG.AdminTech;
+using Content.Client._WG.Stylesheets;
+using Content.Client.Popups;
 using Content.IntegrationTests.Tests._WG.AdminObserver;
+using Content.IntegrationTests.Tests._WG.Wolfmed;
 using Content.Server._WG.AdminTech;
 using Content.Server.Mind;
 using Content.Server.Wires;
 using Content.Shared._WG.AdminObserver;
 using Content.Shared._WG.AdminTech;
+using Content.Shared._WG.CCVar;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Mind;
+using Robust.Client.Graphics;
+using Robust.Client.UserInterface;
+using Robust.Client.UserInterface.Controls;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Localization;
 
 namespace Content.IntegrationTests.Tests._WG.AdminTech;
 
-/// <summary>The wire legend and Return.</summary>
+/// <summary>The wire legend, Return and the windows of Spawn as Outfit.</summary>
 [TestFixture]
 [TestOf(typeof(WGReturnSystem))]
 public sealed class AdminTechToolsTest
@@ -115,5 +127,112 @@ public sealed class AdminTechToolsTest
         });
 
         await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Return never puts anyone out of the body it goes back to: it waits for that body to be free.</summary>
+    [Test]
+    public async Task ReturnWaitsWhileSomebodyElseIsInTheEarlierBody()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var client = pair.Client;
+        var entMan = server.EntMan;
+        var returns = server.System<WGReturnSystem>();
+        var minds = server.System<MindSystem>();
+        var map = await WolfmedGameTest.CreateTestMap(pair);
+        var session = await AdminKitFixture.Admin(pair);
+        var earlier = await AdminKitFixture.Living(pair, map.GridCoords);
+
+        EntityUid technician = default, other = default;
+        await server.WaitPost(() =>
+        {
+            technician = entMan.SpawnAtPosition("MobHuman", map.GridCoords);
+            minds.ControlMob(session.UserId, technician);
+            returns.Grant(technician, earlier);
+            other = minds.CreateMind(null).Owner;
+            minds.TransferTo(other, earlier);
+        });
+        await AdminKitFixture.WaitFor(pair, () => session.AttachedEntity == technician, "The admin never got the technician's body.");
+
+        await server.WaitPost(() => returns.Return((technician, entMan.GetComponent<WGReturnToObserverComponent>(technician))));
+
+        // The popup reaches the client some ticks later, and says why nothing happened.
+        var popups = client.System<PopupSystem>();
+        var taken = client.ResolveDependency<ILocalizationManager>().GetString("wg-observer-return-taken");
+        bool Told() => popups.WorldLabels.Any(label => label.Text == taken);
+        for (var tick = 0; tick < 300 && !Told(); tick++)
+            await pair.RunTicksSync(1);
+
+        Assert.That(Told(), "The admin should be told that somebody else is in the body.");
+        await server.WaitAssertion(() =>
+        {
+            Assert.Multiple(() =>
+            {
+                Assert.That(entMan.Deleted(technician), Is.False, "The spawned body should stay.");
+                Assert.That(session.AttachedEntity, Is.EqualTo(technician), "The admin should stay in the spawned body.");
+                Assert.That(entMan.GetComponent<MindComponent>(other).OwnedEntity, Is.EqualTo(earlier), "Whoever is in the earlier body should keep it.");
+                Assert.That(entMan.GetComponent<WGReturnToObserverComponent>(technician).PreviousBody, Is.EqualTo(earlier), "Return should still know the earlier body.");
+            });
+        });
+
+        // Free again: the same action works.
+        await server.WaitPost(() =>
+        {
+            minds.TransferTo(other, null, createGhost: false);
+            returns.Return((technician, entMan.GetComponent<WGReturnToObserverComponent>(technician)));
+        });
+        await AdminKitFixture.WaitFor(pair, () => entMan.Deleted(technician), "The spawned body should go once the earlier one is free.");
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(minds.TryGetMind(session, out _, out var mind), "The admin should still have a mind.");
+            Assert.That(mind!.OwnedEntity, Is.EqualTo(earlier), "The mind should be back in the earlier body.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The Return question shows a name with brackets as it is, and the Staff heading has the skin's colour.</summary>
+    [Test]
+    public async Task TheWindowsShowNamesAndColoursAsTheyAre()
+    {
+        const string name = "[Staff] Alex";
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        var client = pair.Client;
+        var before = client.CfgMan.GetCVar(WolfgateCVars.UiStyle);
+
+        await client.WaitAssertion(() =>
+        {
+            var prompt = new WGReturnPromptWindow(name, _ => { });
+            var expected = client.ResolveDependency<ILocalizationManager>().GetString("wg-observer-return-prompt-text", ("player", name));
+            var texts = Descendants(prompt).OfType<RichTextLabel>().Select(label => label.GetFormattedMessage()?.ToString()).ToList();
+            Assert.That(texts, Does.Contain(expected), "The question should show the name as it is written.");
+        });
+
+        foreach (var skin in WolfgateSkins.All)
+        {
+            await client.WaitPost(() => client.CfgMan.SetCVar(WolfgateCVars.UiStyle, skin.Id));
+            await client.WaitAssertion(() =>
+            {
+                var colours = Descendants(new SpawnOutfitMenu(OutfitMenuMode.Pick)).OfType<PanelContainer>()
+                    .Select(panel => (panel.PanelOverride as StyleBoxFlat)?.BackgroundColor)
+                    .ToList();
+                Assert.That(colours, Does.Contain(skin.Staff), $"{skin.Id}: the Staff rows should have the skin's staff colour.");
+            });
+        }
+
+        await client.WaitPost(() => client.CfgMan.SetCVar(WolfgateCVars.UiStyle, before));
+        await pair.CleanReturnAsync();
+    }
+
+    private static IEnumerable<Control> Descendants(Control control)
+    {
+        foreach (var child in control.Children)
+        {
+            yield return child;
+            foreach (var deeper in Descendants(child))
+            {
+                yield return deeper;
+            }
+        }
     }
 }

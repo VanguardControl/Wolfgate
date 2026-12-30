@@ -7,6 +7,8 @@ using Content.Shared.Administration;
 using Content.Shared.Database;
 using Content.Shared.Ghost;
 using Content.Shared.Mind;
+using Content.Shared.Mind.Components;
+using Content.Shared.Popups;
 using Robust.Server.Player;
 using Robust.Shared.Map;
 using Robust.Shared.Player;
@@ -28,6 +30,7 @@ public sealed partial class WGReturnSystem : EntitySystem
     [Dependency] private MetaDataSystem _metaData = default!;
     [Dependency] private SharedActionsSystem _actions = default!;
     [Dependency] private SharedMindSystem _minds = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
 
     private static readonly EntProtoId Observer = "AdminObserver";
@@ -65,9 +68,18 @@ public sealed partial class WGReturnSystem : EntitySystem
         Return(ent);
     }
 
-    /// <summary>Takes the player out of a spawned body as Return does, and deletes the body.</summary>
+    /// <summary>
+    /// Takes the player out of a spawned body as Return does, and deletes the body. While somebody else is in the
+    /// body they would go back to, nothing happens but a popup.
+    /// </summary>
     public void Return(Entity<WGReturnToObserverComponent> ent)
     {
+        if (ent.Comp.PreviousBody is { } previous && IsTaken(previous))
+        {
+            _popup.PopupEntity(Loc.GetString("wg-observer-return-taken"), ent, ent);
+            return;
+        }
+
         var coords = _transform.GetMoverCoordinates(ent);
         if (_minds.TryGetMind(ent, out var mindId, out var mind))
         {
@@ -96,6 +108,14 @@ public sealed partial class WGReturnSystem : EntitySystem
 
         SpawnAtPosition(ExitEffect, coords);
         QueueDel(ent);
+    }
+
+    /// <summary>Whether a mind owns or visits a body, or a player is attached to it.</summary>
+    private bool IsTaken(EntityUid body)
+    {
+        return CompOrNull<MindContainerComponent>(body)?.HasMind == true
+               || HasComp<VisitingMindComponent>(body)
+               || HasComp<ActorComponent>(body);
     }
 
     /// <summary>

@@ -1,7 +1,6 @@
 using System.Numerics;
 using Robust.Client.UserInterface.Controls;
 using Robust.Client.UserInterface.CustomControls;
-using Robust.Shared.Utility;
 
 namespace Content.Client._WG.AdminTech;
 
@@ -17,7 +16,7 @@ public sealed class WGReturnPromptWindow : DefaultWindow
         MinSize = new Vector2(360, 140);
 
         var text = new RichTextLabel { MaxWidth = 340, Margin = new Thickness(0, 0, 0, 8) };
-        text.SetMessage(Loc.GetString("wg-observer-return-prompt-text", ("player", FormattedMessage.EscapeText(player))));
+        text.SetMessage(Loc.GetString("wg-observer-return-prompt-text", ("player", player)));
 
         var yes = new Button { Text = Loc.GetString("wg-observer-return-prompt-yes"), HorizontalExpand = true };
         var no = new Button { Text = Loc.GetString("wg-observer-return-prompt-no"), HorizontalExpand = true };

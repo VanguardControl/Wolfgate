@@ -1,7 +1,9 @@
 using System.Linq;
 using System.Numerics;
 using Content.Client._WG.AdminTech;
+using Content.Client._WG.Stylesheets;
 using Content.Shared._WG.Administration;
+using Content.Shared._WG.CCVar;
 using Content.Shared.Preferences.Loadouts;
 using Content.Shared.Roles;
 using Content.Shared.StatusIcon;
@@ -13,6 +15,7 @@ using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Client.UserInterface.CustomControls;
 using Robust.Client.UserInterface.XAML;
+using Robust.Shared.Configuration;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
 
@@ -46,6 +49,7 @@ public sealed partial class SpawnOutfitMenu : DefaultWindow
     [Dependency] private IClientConsoleHost _consoleHost = default!;
     [Dependency] private IEntitySystemManager _entitySystem = default!;
     [Dependency] private IEntityManager _entityManager = default!;
+    [Dependency] private IConfigurationManager _cfg = default!;
 
     /// <summary>
     /// Gear IDs containing one of these belong to no job and get filed under Antagonists.
@@ -209,7 +213,8 @@ public sealed partial class SpawnOutfitMenu : DefaultWindow
         var other = new OutfitCategory("Other", Loc.GetString("wg-spawn-outfit-category-other"), Color.FromHex("#7A7A7A"), order++);
 
         // The technician outfits (AdminTech module) lead the list, under their own heading.
-        var staff = new OutfitCategory("Staff", Loc.GetString("wg-staff-marker-label-staff"), Color.FromHex("#b3357d"), -1);
+        var staff = new OutfitCategory("Staff", Loc.GetString("wg-staff-marker-label-staff"),
+            WolfgateSkins.Get(_cfg.GetCVar(WolfgateCVars.UiStyle)).Staff, -1);
 
         foreach (var gear in gears.Values)
         {

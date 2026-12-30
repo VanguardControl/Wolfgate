@@ -8,5 +8,6 @@ wg-observer-return-prompt-no = No
 wg-observer-return-prompt-text = Return lets {$player} delete this body at any time and go back to being a ghost. Give it to them?
 wg-observer-return-prompt-title = Give Return Action?
 wg-observer-return-prompt-yes = Give Return
+wg-observer-return-taken = Somebody else is in your earlier body right now. Try again once it's free.
 ent-WGActionReturn = { wg-observer-action-return-name }
     .desc = { wg-observer-action-return-desc }
