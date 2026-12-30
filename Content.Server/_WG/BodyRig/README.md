@@ -77,7 +77,7 @@ nothing.
 
 What a body may cost in points is `wg.body_rig.budget` (0: anything), and what hands, legs and the large canvas cost is
 `Resources/Prototypes/_WG/BodyRig/costs.yml`, all zero until somebody sets it. An encoded body is at most `wg.body_rig.max_size_kib` (1024 KiB; refusals say how
-large it is), and
+large it is) when it is saved, and
 its loops take at most 128 sheets. A client is sent at most 16 MB of bodies at once and 250 KB a second after that; what
 it doesn't get it asks for again. It keeps 192 MB of baked bodies and 128 MB of poses, at most 64 MB of each for one body,
 and bakes one body a frame.
@@ -107,7 +107,8 @@ both. A part can wear the cloth of
 another side of a garment, turned by quarters, and another way in a pose. A frame can turn all that sits on a part. Cloaks can hang over the back and split around a tail, with the hem running up along the slit; what counts as a cloak is told
 from its art. Guns and melee weapons held on a custom body are shown whole: the gaps a human's hands leave in their art are closed, but for
 where the body's own hand is. What can be a weapon is never drawn smaller than it is, hidden from every side
-or put under parts with less than a third of it showing.
+or put under parts with less than a third of it showing. A place for weapons alone hides them only in the facings where the
+slot hides all items.
 
 Accounts listed in `wg.body_rig.raised_accounts` may have more animation than others (`BodyRigCaps.Raised`): 16 frames
 an animation, 12 loops, 192 frames of walks, talk and poses, 96 of loops, 512 redrawn parts, 192 loop sheets and
