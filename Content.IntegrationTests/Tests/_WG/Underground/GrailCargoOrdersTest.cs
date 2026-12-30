@@ -55,10 +55,15 @@ public sealed class GrailCargoOrdersTest
             var telepads = em.EntityQueryEnumerator<CargoTelepadComponent, TransformComponent>();
             while (telepads.MoveNext(out var uid, out _, out var xform))
             {
-                if (xform.GridUid == grid &&
-                    em.TryGetComponent<DeviceLinkSinkComponent>(uid, out var sink) &&
-                    sink.LinkedSources.Contains(console))
-                    telepad = uid;
+                if (xform.GridUid != grid ||
+                    !em.TryGetComponent<DeviceLinkSinkComponent>(uid, out var sink))
+                    continue;
+                var linkedSources = sink.LinkedSources;
+                foreach (var source in linkedSources)
+                {
+                    if (source == console)
+                        telepad = uid;
+                }
             }
 
             Assert.That(console, Is.Not.EqualTo(EntityUid.Invalid), "The Grail has no order console.");
