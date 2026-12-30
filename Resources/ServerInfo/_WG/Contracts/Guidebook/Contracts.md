@@ -34,7 +34,7 @@
 
   ## Filling the Same Order Again
 
-  You can fill the same delivery, supply or mining order four times in a row, and once more for each crewmate. After that it opens to you again every 30 minutes, and the board shows how long you have to wait. Each one pays in full. Other orders from the same contractor stay open to you, and they keep your run going.
+  You can fill the same delivery, supply or mining order four times in a row, and once more for each crewmate. After that it opens to you again every 30 minutes, and the board shows how long you have to wait. Each one pays in full. If you hold an offer with a favour, you don't have to wait for it. Other orders from the same contractor stay open to you, and they keep your run going.
 
   ## Kinds of Work
 
