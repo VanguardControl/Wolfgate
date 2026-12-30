@@ -569,6 +569,7 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
 - [`Resources/Prototypes/_Mono/Roles/Jobs/PDV/borg.yml`](../../../Resources/Prototypes/_Mono/Roles/Jobs/PDV/borg.yml): stamped on the issued card so the PDV shipyard sells to it
 - [`Resources/Prototypes/_Mono/Roles/Jobs/TSFMC/borg.yml`](../../../Resources/Prototypes/_Mono/Roles/Jobs/TSFMC/borg.yml): stamped on the issued card so the TSFMC shipyard sells to it
 - [`Resources/Prototypes/_Mono/Shipyard/TSF/luda.yml`](../../../Resources/Prototypes/_Mono/Shipyard/TSF/luda.yml): 6900 more for the AI cyborg aboard
+- [`Resources/Prototypes/_NF/Entities/Objects/Specific/chemical-containers.yml`](../../../Resources/Prototypes/_NF/Entities/Objects/Specific/chemical-containers.yml): a cyborg's loose gripper hands take fuel rods
 - [`Resources/Prototypes/_NF/Entities/Objects/Specific/Research/rped.yml`](../../../Resources/Prototypes/_NF/Entities/Objects/Specific/Research/rped.yml): emptied like the construction bag, by anyone
 - [`Resources/Prototypes/_NF/Entities/Objects/Specific/Robotics/borg_modules.yml`](../../../Resources/Prototypes/_NF/Entities/Objects/Specific/Robotics/borg_modules.yml)
   - the GPS module's items, so flying takes one module

@@ -34,6 +34,7 @@ counters like any other machine.
 
 - [`Content.Shared/_WG/AiStations/SharedStationAiSystem.AiStations.cs`](../../../Content.Shared/_WG/AiStations/SharedStationAiSystem.AiStations.cs)
 - [`Content.Shared/_WG/AiStations/WGAiStationLockComponent.cs`](../../../Content.Shared/_WG/AiStations/WGAiStationLockComponent.cs)
+- [`Content.Shared/_WG/AiStations/WGStationOperateAttemptEvent.cs`](../../../Content.Shared/_WG/AiStations/WGStationOperateAttemptEvent.cs)
 
 ### Integration tests
 
@@ -46,6 +47,8 @@ counters like any other machine.
 ## Non-modular edits
 
 - [`Content.Server/_CorvaxNext/Silicons/Borgs/AiRemoteControlSystem.cs`](../../_CorvaxNext/Silicons/Borgs/AiRemoteControlSystem.cs): another side's station keeps its cyborgs
+- [`Content.Shared/DragDrop/SharedDragDropSystem.cs`](../../../Content.Shared/DragDrop/SharedDragDropSystem.cs): what a repair lets through doesn't let another side's machine be fed
+- [`Content.Shared/Interaction/SharedInteractionSystem.cs`](../../../Content.Shared/Interaction/SharedInteractionSystem.cs): what a repair lets through doesn't let another side's machine be activated
 - [`Content.Shared/Silicons/StationAi/SharedStationAiSystem.cs`](../../../Content.Shared/Silicons/StationAi/SharedStationAiSystem.cs)
   - another side's station keeps no window open
   - another side's station keeps its machines out of the AI's reach
@@ -54,5 +57,6 @@ counters like any other machine.
   - the AI, or its cyborg, on another side's station
   - another side's station doesn't answer to this AI
   - no door menu on another side's station
+- [`Content.Shared/Verbs/SharedVerbSystem.cs`](../../../Content.Shared/Verbs/SharedVerbSystem.cs): what a repair lets through doesn't open another side's machine to its verbs
 
 <!-- WOLFGATE-GENERATED END -->

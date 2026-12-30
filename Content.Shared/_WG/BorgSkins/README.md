@@ -76,15 +76,18 @@ front body and rest frames: lights out with a flickering halo, and a crooked, bl
 - [`Content.Shared/_WG/BorgSkins/WGBorgPoseComponent.cs`](WGBorgPoseComponent.cs)
 - [`Content.Shared/_WG/BorgSkins/WGBorgPoseSystem.cs`](WGBorgPoseSystem.cs)
 - [`Content.Shared/_WG/BorgSkins/WGBorgSkinPrototype.cs`](WGBorgSkinPrototype.cs)
+- [`Content.Shared/_WG/BorgSkins/WGBorgSkinSlotsSystem.cs`](WGBorgSkinSlotsSystem.cs)
 
 ### Client
 
 - [`Content.Client/_WG/BorgSkins/BorgSwitchableTypeSystem.Skins.cs`](../../../Content.Client/_WG/BorgSkins/BorgSwitchableTypeSystem.Skins.cs)
 - [`Content.Client/_WG/BorgSkins/WGBorgSkinAnimatedComponent.cs`](../../../Content.Client/_WG/BorgSkins/WGBorgSkinAnimatedComponent.cs)
 - [`Content.Client/_WG/BorgSkins/WGBorgSkinSystem.cs`](../../../Content.Client/_WG/BorgSkins/WGBorgSkinSystem.cs)
+- [`Content.Client/_WG/BorgSkins/WGBorgSlotsRedrawSystem.cs`](../../../Content.Client/_WG/BorgSkins/WGBorgSlotsRedrawSystem.cs)
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/BorgSkins/WGBorgHatPlacementTest.cs`](../../../Content.IntegrationTests/Tests/_WG/BorgSkins/WGBorgHatPlacementTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/BorgSkins/WGBorgPoseTest.cs`](../../../Content.IntegrationTests/Tests/_WG/BorgSkins/WGBorgPoseTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/BorgSkins/WGBorgSkinTest.cs`](../../../Content.IntegrationTests/Tests/_WG/BorgSkins/WGBorgSkinTest.cs)
 
@@ -94,6 +97,7 @@ front body and rest frames: lights out with a flickering halo, and a crooked, bl
 - [`Resources/Prototypes/_WG/BorgSkins/chassis.yml`](../../../Resources/Prototypes/_WG/BorgSkins/chassis.yml)
 - [`Resources/Prototypes/_WG/BorgSkins/faction_chassis.yml`](../../../Resources/Prototypes/_WG/BorgSkins/faction_chassis.yml)
 - [`Resources/Prototypes/_WG/BorgSkins/faction_subtypes.yml`](../../../Resources/Prototypes/_WG/BorgSkins/faction_subtypes.yml)
+- [`Resources/Prototypes/_WG/BorgSkins/inventory.yml`](../../../Resources/Prototypes/_WG/BorgSkins/inventory.yml)
 - [`Resources/Prototypes/_WG/BorgSkins/seraph.yml`](../../../Resources/Prototypes/_WG/BorgSkins/seraph.yml)
 - [`Resources/Prototypes/_WG/BorgSkins/subtypes.yml`](../../../Resources/Prototypes/_WG/BorgSkins/subtypes.yml)
 - [`Resources/Prototypes/_WG/BorgSkins/zoomba_chassis.yml`](../../../Resources/Prototypes/_WG/BorgSkins/zoomba_chassis.yml)
