@@ -25,7 +25,7 @@ public sealed class WGWithinReachWindow : BaseWindow
     public const string StyleClassTitle = "WGReachTitle";
     public const string StyleClassColumn = "WGReachColumn";
 
-    /// <summary>The most chips for people and machines at the spot. The full list has the others.</summary>
+    /// <summary>The most chips for people and machines at the spot. One more says how many the full list has besides.</summary>
     private const int MaxOthers = 6;
 
     private const float HeaderHeight = 30f;
@@ -66,6 +66,7 @@ public sealed class WGWithinReachWindow : BaseWindow
     public event Action<WGItemKinds>? KindPicked;
     public event Action<WGReachTarget>? TargetPicked;
     public event Action<EntityUid>? OtherPicked;
+    public event Action? MorePressed;
     public event Action? ViewPressed;
     public event Action? MovePressed;
 
@@ -373,7 +374,8 @@ public sealed class WGWithinReachWindow : BaseWindow
                         Children =
                         {
                             new SpriteView(uid, entities) { SetSize = new Vector2(20), OverrideDirection = Direction.South },
-                            new Label { Text = name, ClipText = true, MaxWidth = 90, StyleClasses = { WGReachRowControl.StyleClassSmall } },
+                            // Not ClipText, which gives a label no width of its own.
+                            new Label { Text = name, RectClipContent = true, MaxWidth = 90, StyleClasses = { WGReachRowControl.StyleClassSmall } },
                         },
                     },
                 },
@@ -388,6 +390,18 @@ public sealed class WGWithinReachWindow : BaseWindow
                 args.Handle();
             };
             _others.AddChild(chip);
+        }
+
+        if (others.Count > MaxOthers)
+        {
+            var more = new Button
+            {
+                Text = Loc.GetString("wg-within-reach-more", ("count", others.Count - MaxOthers)),
+                ToolTip = Loc.GetString("wg-within-reach-full-list-tooltip"),
+                StyleClasses = { WGReachIconButton.StyleClassKey },
+            };
+            more.OnPressed += _ => MorePressed?.Invoke();
+            _others.AddChild(more);
         }
 
         _others.Visible = _others.ChildCount > 0;

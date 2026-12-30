@@ -7,9 +7,10 @@ A right-click on a spot where eight or more things lie opens it in place of the 
 Within Reach" (not set) opens it on everything in reach, and so does an optional tab above the hands that shows how much
 is near. The Wolfgate Interface tab in the options has the settings: where it opens (above the hands, at the pointer or
 as a drawer at the side), how many things a right-click needs (with Always and Never at the ends), list or tiles, and the
-tab. People, furniture and machines at the spot have a row of buttons on top, each with its right-click menu, and a
-button in the header opens the full list. An active admin gets the list unless "Open Within Reach on Right-Click as an
-Admin" is on, which only people with admin rights see in the options. Ghosts, admin ghosts too, always get the list.
+tab. People, furniture and machines at the spot have a row of buttons on top, each with its right-click menu. With
+more than six, a last button says how many are left and opens the full list, as a button in the header does. An active
+admin gets the list unless "Open Within Reach on Right-Click as an Admin" is on, which only people with admin rights see
+in the options. Ghosts, admin ghosts too, always get the list.
 So does whoever chose the Classic right-click menu; the key still opens the window.
 
 In the window:

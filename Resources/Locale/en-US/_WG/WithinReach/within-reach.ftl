@@ -11,6 +11,7 @@ wg-within-reach-pin-tooltip = Keep the window above your hands until you close i
 wg-within-reach-move-tooltip = Move the window to its next place: above your hands, at the pointer or at the side.
 wg-within-reach-close-tooltip = Close the window.
 wg-within-reach-other-tooltip = Open the menu for { $name }.
+wg-within-reach-more = +{ $count } More
 wg-within-reach-tab = Within Reach: { $count }
 wg-within-reach-tab-tooltip = Open the Within Reach window.
 

@@ -252,6 +252,7 @@ public sealed partial class WGWithinReachUIController : UIController, IOnStateEn
         window.MovePressed += MoveOn;
         window.Pin.OnPressed += _ => PinAboveHands();
         window.FullList.OnPressed += _ => OpenFullList();
+        window.MorePressed += OpenFullList;
         window.OpenPlace.OnPressed += _ => Request(WGReachAction.Open, Array.Empty<EntityUid>(), _place.Owner);
         window.Send.OnPressed += _ => SendAll();
         window.Belt.OnPressed += _ => FillBelt();

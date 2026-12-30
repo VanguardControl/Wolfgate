@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Content.Client._WG.Options.UI.Tabs;
 using Content.Client._WG.Stylesheets;
+using Content.Client._WG.VerbMenu;
 using Content.Client._WG.WithinReach;
 using Content.Client._WG.WithinReach.UI;
 using Content.Client.Administration.Managers;
@@ -217,6 +218,52 @@ public sealed class WGWithinReachWindowTest : WGReachTestBase
             await CloseAll();
             await SetFov(true);
             await Client.WaitPost(() => Config.SetCVar(WGWithinReachCVars.Where, WGWithinReachCVars.Where.DefaultValue));
+            await SetAdmin(wasAdmin);
+        }
+    }
+
+    /// <summary>
+    /// What isn't an item has a button with its name. Past six, one more says how many are left and opens the full list.
+    /// </summary>
+    [Test]
+    public async Task MachinesAtTheSpotCanBeFound()
+    {
+        var wasAdmin = Server.ResolveDependency<IAdminManager>().IsAdmin(ServerSession);
+        await SetAdmin(false);
+        await SpawnMany(Item, 9, 0.6f);
+        EntityUid fan = default;
+        for (var i = 0; i < 8; i++)
+        {
+            fan = await Spawn("AtmosDeviceFanDirectional", 0.6f);
+        }
+
+        await RunTicks(5);
+        try
+        {
+            await SetFov(false);
+            await RightClick(window: true, "a pile on eight fans");
+            await WaitForLayout();
+
+            Button? more = null;
+            await Client.WaitAssertion(() =>
+            {
+                var window = Reach.Window!;
+                var name = WGVerbMenuSystem.Title(CEntMan.GetComponent<MetaDataComponent>(ToClient(fan)).EntityName);
+                var names = Descendants(window).OfType<Label>().Where(label => label.Text == name).ToList();
+                Assert.That(names, Has.Count.EqualTo(6));
+                Assert.That(names.All(label => label.Width > 0), "A button shows no name.");
+
+                var left = Loc.GetString("wg-within-reach-more", ("count", Reach.Others.Count - 6));
+                more = Descendants(window).OfType<Button>().SingleOrDefault(button => button.Text == left);
+                Assert.That(more, Is.Not.Null, "Nothing says that there are more.");
+            });
+            await ClickControl(more!);
+            await Client.WaitAssertion(() => Assert.That(Context.RootMenu.Visible, "The button didn't open the full list."));
+        }
+        finally
+        {
+            await CloseAll();
+            await SetFov(true);
             await SetAdmin(wasAdmin);
         }
     }
