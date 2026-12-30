@@ -334,6 +334,7 @@ public sealed partial class CharacterStudioWindow : CustomMarkingWindow
         LoadSketch();
         DressBody();
         Changed(false);
+        FollowGarment();
     }
 
     /// <summary>Falls back to the body when what was picked is gone.</summary>

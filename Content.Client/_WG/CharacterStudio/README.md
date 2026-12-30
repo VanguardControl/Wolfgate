@@ -50,7 +50,7 @@ body** to turn the species artwork into editable parts. Hair, facial hair and un
   them, or of the one picked under **For each garment**.
 - In Arrange mode, a frame can turn everything on the picked part (**Turn Items**) about a point, so that a pose needs no place
   of its own for each item, and have the part wear another side of garments than it does standing.
-- The **dolls** at the bottom are the character as the game draws it, in an outfit, with its helmet up if wanted, and pick the facing. What is
+- The **dolls** at the bottom are the character as the game draws it, in an outfit, with its helmet up or its underwear off if wanted, and pick the facing. What is
   wrong with the body is said beside them, and clicking that goes to the part at fault.
 - **Tasks**, in the body's inspector, lists all of that and what was likely forgotten: parts drawn in some
   facings only, attached to nothing, wearing nothing or holding items nowhere in particular. Each goes to its place.

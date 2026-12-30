@@ -370,6 +370,7 @@ Skipped ("dirty-disposed").
 - [`Content.Shared/_WG/Wolfmed/Wounds/WolfmedMakeshiftTourniquetComponent.cs`](../../../Content.Shared/_WG/Wolfmed/Wounds/WolfmedMakeshiftTourniquetComponent.cs)
 - [`Content.Shared/_WG/Wolfmed/Wounds/WolfmedOverheatingComponent.cs`](../../../Content.Shared/_WG/Wolfmed/Wounds/WolfmedOverheatingComponent.cs)
 - [`Content.Shared/_WG/Wolfmed/Wounds/WolfmedOverheatingSystem.cs`](../../../Content.Shared/_WG/Wolfmed/Wounds/WolfmedOverheatingSystem.cs)
+- [`Content.Shared/_WG/Wolfmed/Wounds/WolfmedPlatedPartComponent.cs`](../../../Content.Shared/_WG/Wolfmed/Wounds/WolfmedPlatedPartComponent.cs)
 - [`Content.Shared/_WG/Wolfmed/Wounds/WolfmedRepairSoundComponent.cs`](../../../Content.Shared/_WG/Wolfmed/Wounds/WolfmedRepairSoundComponent.cs)
 - [`Content.Shared/_WG/Wolfmed/Wounds/WolfmedSfxProfilePrototype.cs`](../../../Content.Shared/_WG/Wolfmed/Wounds/WolfmedSfxProfilePrototype.cs)
 - [`Content.Shared/_WG/Wolfmed/Wounds/WolfmedSplintComponent.cs`](../../../Content.Shared/_WG/Wolfmed/Wounds/WolfmedSplintComponent.cs)
@@ -1025,7 +1026,7 @@ Skipped ("dirty-disposed").
   - HOOK 14 — was 400; Onyx's part-status boxes are 520 wide
   - HOOK 14, LOOK2's inspection rows, else Onyx's part-status boxes, replace the plain label when the markup carries them.
   - HOOK 14
-- [`Content.Client/HealthAnalyzer/UI/HealthAnalyzerBoundUserInterface.cs`](../../../Content.Client/HealthAnalyzer/UI/HealthAnalyzerBoundUserInterface.cs): a ghost's scan opens on the ghost, whose name would read as the patient's
+- [`Content.Client/HealthAnalyzer/UI/HealthAnalyzerBoundUserInterface.cs`](../../../Content.Client/HealthAnalyzer/UI/HealthAnalyzerBoundUserInterface.cs): a ghost's or visiting mentor's scan opens on them, whose name would read as the patient's
 - [`Content.Client/HealthAnalyzer/UI/HealthAnalyzerWindow.xaml`](../../../Content.Client/HealthAnalyzer/UI/HealthAnalyzerWindow.xaml)
   - HOOK 26, the window takes the Wolfmed panel's xmlns and grows for the two-pane split.
   - HOOK 26 - two-pane split, the static overview on the left and the Wolfmed tabs on the right.
@@ -1555,7 +1556,7 @@ Skipped ("dirty-disposed").
   - Shitmed has no BodyPartComponent.Parent.
   - which of the parent's stumps it leaves
   - compat shim
-  - a limb off a chassis leaves a socket to snap it back into, not a bleeding stump
+  - a limb off a chassis leaves a socket to snap it back into, not a bleeding stump; plating over flesh still leaves the stump
   - V124: the one damage-driven detach path, so the dismemberment feedback hangs here
   - D8/P3-D15; explosion for blast liners.
   - worn armour with a limb lock may keep the limb on.
