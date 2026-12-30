@@ -587,6 +587,11 @@ keeps each ship's quote for 10 s while its damage stays the same. With no Anvilh
 - [`Resources/Locale/en-US/_WG/Drydock/hull-steps.ftl`](../../../Resources/Locale/en-US/_WG/Drydock/hull-steps.ftl)
 - [`Resources/Locale/en-US/_WG/Drydock/repair-credit.ftl`](../../../Resources/Locale/en-US/_WG/Drydock/repair-credit.ftl)
 
+### Textures
+
+- [`Resources/Textures/_WG/Drydock/crane.rsi/`](../../../Resources/Textures/_WG/Drydock/crane.rsi/)
+- [`Resources/Textures/_WG/Drydock/crane_machine.rsi/`](../../../Resources/Textures/_WG/Drydock/crane_machine.rsi/)
+
 ### Maps
 
 - [`Resources/Maps/_WG/Drydock/chopshop.yml`](../../../Resources/Maps/_WG/Drydock/chopshop.yml)

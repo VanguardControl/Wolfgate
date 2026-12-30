@@ -645,8 +645,17 @@ wait.
 
 ### Textures
 
+- [`Resources/Textures/_WG/Contracts/Map/aerumna.png`](../../../Resources/Textures/_WG/Contracts/Map/aerumna.png)
 - [`Resources/Textures/_WG/Contracts/Map/attributions.yml`](../../../Resources/Textures/_WG/Contracts/Map/attributions.yml)
+- [`Resources/Textures/_WG/Contracts/Map/carcinoma.png`](../../../Resources/Textures/_WG/Contracts/Map/carcinoma.png)
+- [`Resources/Textures/_WG/Contracts/Map/coda_static.png`](../../../Resources/Textures/_WG/Contracts/Map/coda_static.png)
 - [`Resources/Textures/_WG/Contracts/Map/coda_static.png.yml`](../../../Resources/Textures/_WG/Contracts/Map/coda_static.png.yml)
+- [`Resources/Textures/_WG/Contracts/Map/fervidus.png`](../../../Resources/Textures/_WG/Contracts/Map/fervidus.png)
+- [`Resources/Textures/_WG/Contracts/Map/kyphrus.png`](../../../Resources/Textures/_WG/Contracts/Map/kyphrus.png)
+- [`Resources/Textures/_WG/Contracts/Map/merak.png`](../../../Resources/Textures/_WG/Contracts/Map/merak.png)
+- [`Resources/Textures/_WG/Contracts/Map/starfield.png`](../../../Resources/Textures/_WG/Contracts/Map/starfield.png)
+- [`Resources/Textures/_WG/Contracts/Map/thrascias.png`](../../../Resources/Textures/_WG/Contracts/Map/thrascias.png)
+- [`Resources/Textures/_WG/Contracts/Map/verda.png`](../../../Resources/Textures/_WG/Contracts/Map/verda.png)
 
 ### Guidebook
 

@@ -179,6 +179,7 @@ challenge [q r] | dreadnought | pause | resume | clear`, and see every campaign 
 
 ### Audio
 
+- [`Resources/Audio/_WG/AdsIncursion/aimalf.ogg`](../../../Resources/Audio/_WG/AdsIncursion/aimalf.ogg)
 - [`Resources/Audio/_WG/AdsIncursion/attributions.yml`](../../../Resources/Audio/_WG/AdsIncursion/attributions.yml)
 
 ### Shared maps
