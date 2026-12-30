@@ -17,18 +17,18 @@ wg-observer-kit-category-movement = Movement
 wg-observer-kit-category-weapons = Weapons
 wg-observer-kit-category-fun = Fun
 wg-observer-kit-not-observer = You need to be an admin observer ghost to get an admin kit, silly.
-# The default kit's pouches: a category's name in front of the pouch's own.
-ent-WGAdminKitPouchEngineering = { wg-observer-kit-category-engineering } { ent-WGAdminTechPouch }
+# The default kit's pouches: what each is for, in lower case, in front of the pouch's own name.
+ent-WGAdminKitPouchEngineering = engineering { ent-WGAdminTechPouch }
     .desc = { ent-WGAdminTechPouch.desc }
-ent-WGAdminKitPouchMedical = { wg-observer-kit-category-medical } { ent-WGAdminTechPouch }
+ent-WGAdminKitPouchMedical = medical and chemistry { ent-WGAdminTechPouch }
     .desc = { ent-WGAdminTechPouch.desc }
-ent-WGAdminKitPouchAccess = { wg-observer-kit-category-access } { ent-WGAdminTechPouch }
+ent-WGAdminKitPouchAccess = access and security { ent-WGAdminTechPouch }
     .desc = { ent-WGAdminTechPouch.desc }
-ent-WGAdminKitPouchBuilding = { wg-observer-kit-category-building } { ent-WGAdminTechPouch }
+ent-WGAdminKitPouchBuilding = building { ent-WGAdminTechPouch }
     .desc = { ent-WGAdminTechPouch.desc }
-ent-WGAdminKitPouchMovement = { wg-observer-kit-category-movement } { ent-WGAdminTechPouch }
+ent-WGAdminKitPouchMovement = movement { ent-WGAdminTechPouch }
     .desc = { ent-WGAdminTechPouch.desc }
-ent-WGAdminKitPouchWeapons = { wg-observer-kit-category-weapons } { ent-WGAdminTechPouch }
+ent-WGAdminKitPouchWeapons = weapons { ent-WGAdminTechPouch }
     .desc = { ent-WGAdminTechPouch.desc }
-ent-WGAdminKitPouchFun = { wg-observer-kit-category-fun } { ent-WGAdminTechPouch }
+ent-WGAdminKitPouchFun = fun { ent-WGAdminTechPouch }
     .desc = { ent-WGAdminTechPouch.desc }

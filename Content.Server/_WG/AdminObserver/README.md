@@ -25,9 +25,11 @@ the admin tools that were missing) when they have none. The layout is what sits 
 each item sits in a bag's grid, three levels deep. It is saved when the admin leaves the observer, on every Give and
 Put away, and on Save layout. An item that finds no room on restore is listed in the Kit window, not dropped.
 
-Items are saved by prototype and position only: a renamed or refilled item comes back fresh, and a container comes
-back with its own starting contents plus what was saved in it. Only kit catalogue items are saved, so something
-picked up in a round is not carried into the next; an admin who also holds the `Spawn` flag has everything saved.
+Items are saved by prototype and position only: a renamed or refilled item comes back fresh. A container comes back
+with what was saved in it and nothing else, so a pouch left empty stays empty; one on the third level, whose contents
+the layout has no room for, comes back with its own starting contents. Only kit catalogue items are saved, and what a
+catalogue container comes filled with, so something picked up in a round is not carried into the next; an admin who
+also holds the `Spawn` flag has everything saved.
 A player put in an observer without the `Admin` flag (`aghost <player>`) gets the default kit and saves nothing.
 
 The catalogue is the `wgAdminKitCategory` prototypes in `Resources/Prototypes/_WG/AdminObserver/kit.yml`. `adminkit`
