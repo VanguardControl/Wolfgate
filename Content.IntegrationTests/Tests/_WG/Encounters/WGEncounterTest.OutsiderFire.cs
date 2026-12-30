@@ -1,4 +1,5 @@
 #nullable enable
+using System.Linq;
 using System.Numerics;
 using Content.Server._WG.Encounters.Components;
 using Content.Server._WG.Encounters.Systems;
@@ -74,10 +75,10 @@ public sealed partial class WGEncounterTest
         {
             var prototypes = Server.ResolveDependency<IPrototypeManager>();
             var system = Server.System<WGEncounterSystem>();
-            Assert.That(system.TrySpawn(prototypes.Index<WGEncounterPrototype>(WGTestStoryIffProto), new MapCoordinates(new Vector2(45000, 45000), MapData.MapId), out patrolEncounter), Is.True);
+            Assert.That(system.TrySpawn(prototypes.Index<WGEncounterPrototype>(WGTestStoryIffProto), new MapCoordinates(new Vector2(45000, 45000), MapData.MapId), out patrolEncounter), Is.True, "The patrol should spawn.");
             // One enemy of the patrol's near enough to be in a fight beside it, and one well past that.
-            Assert.That(system.TrySpawn(prototypes.Index<WGEncounterPrototype>(WGTestFireReaverProto), new MapCoordinates(new Vector2(46500, 45000), MapData.MapId), out reaverEncounter), Is.True);
-            Assert.That(system.TrySpawn(prototypes.Index<WGEncounterPrototype>(WGTestFireReaverProto), new MapCoordinates(new Vector2(45000, 50000), MapData.MapId), out farEncounter), Is.True);
+            Assert.That(system.TrySpawn(prototypes.Index<WGEncounterPrototype>(WGTestFireReaverProto), new MapCoordinates(new Vector2(46500, 45000), MapData.MapId), out reaverEncounter), Is.True, "The near Reaver should spawn.");
+            Assert.That(system.TrySpawn(prototypes.Index<WGEncounterPrototype>(WGTestFireReaverProto), new MapCoordinates(new Vector2(45000, 50000), MapData.MapId), out farEncounter), Is.True, "The far Reaver should spawn.");
             patrol = SEntMan.GetComponent<WGEncounterComponent>(patrolEncounter).Ships["patrol"];
             reaver = SEntMan.GetComponent<WGEncounterComponent>(reaverEncounter).Ships["reaver"];
             far = SEntMan.GetComponent<WGEncounterComponent>(farEncounter).Ships["reaver"];
@@ -87,17 +88,40 @@ public sealed partial class WGEncounterTest
             stranger = Ship(new Vector2(45000, 46000));
             Server.System<SharedTransformSystem>().SetCoordinates(SEntMan.GetEntity(Player), new EntityCoordinates(fighter, new Vector2(0.5f)));
         });
-        await RunTicks(90);
+
+        // Hulls are built over several ticks, and one still being built has no company and watches nothing.
+        var built = false;
+        for (var tick = 0; tick < 600 && !built; tick++)
+        {
+            await RunTicks(1);
+            await Server.WaitPost(() => built = new[] { patrol, reaver, far }
+                .All(ship => !ship.Building && SEntMan.HasComponent<CompanyComponent>(ship.Grid)));
+        }
+
         await Server.WaitAssertion(() =>
         {
+            Assert.That(built, Is.True, "The patrol and both Reavers should be built.");
             Assert.That(Server.System<WGCrewAlertSystem>().ReportIncomingFire(reaver.Grid, reaver.Group, fighter), Is.True,
                 "The Reavers should take the ship that fired on them for an enemy.");
-            Assert.That(Server.System<WGCrewAlertSystem>().ReportIncomingFire(far.Grid, far.Group, stranger), Is.True);
+            Assert.That(Server.System<WGCrewAlertSystem>().ReportIncomingFire(far.Grid, far.Group, stranger), Is.True,
+                "The far Reavers should take the ship that fired on them for an enemy.");
             Round(fighter);
             Round(loner);
             Round(stranger);
         });
-        await RunTicks(90);
+
+        // A ship judges every round in flight at once, so when it has answered these two it has judged the fighter's too.
+        var answered = false;
+        for (var tick = 0; tick < 600 && !answered; tick++)
+        {
+            await RunTicks(1);
+            await Server.WaitPost(() =>
+            {
+                var alerts = Server.System<WGCrewAlertSystem>();
+                answered = alerts.IsHostileShip(patrol.Grid, patrol.Group, loner) && alerts.IsHostileShip(patrol.Grid, patrol.Group, stranger);
+            });
+        }
+
         await Server.WaitAssertion(() =>
         {
             var alerts = Server.System<WGCrewAlertSystem>();
@@ -111,6 +135,10 @@ public sealed partial class WGEncounterTest
             Hit(reaver.Grid, fighter);
             Assert.That(Vouched(fighter), Is.True, "Hits on the patrol's enemy in another encounter should vouch for the ship.");
 
+            // Claimed under its deed, the struck ship leaves its encounter; the hits on it go on counting.
+            Assert.That(Server.System<WGEncounterSystem>().Free(reaver.Grid), Is.True, "The Reaver ship should come loose.");
+            Assert.That(Vouched(fighter), Is.True, "Hits lost their credit when the struck ship left its encounter.");
+
             Server.System<SharedTransformSystem>().SetCoordinates(SEntMan.GetEntity(Player), new EntityCoordinates(MapData.MapUid, Vector2.Zero));
             Server.System<WGEncounterSystem>().End(patrolEncounter);
             Server.System<WGEncounterSystem>().End(reaverEncounter);
@@ -118,6 +146,8 @@ public sealed partial class WGEncounterTest
             SEntMan.DeleteEntity(fighter);
             SEntMan.DeleteEntity(loner);
             SEntMan.DeleteEntity(stranger);
+            // A freed hull is no longer the encounter's to remove.
+            SEntMan.DeleteEntity(reaver.Grid);
         });
         await RunTicks(10);
     }

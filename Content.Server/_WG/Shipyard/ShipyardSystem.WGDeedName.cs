@@ -1,6 +1,7 @@
 using Content.Server._NF.Shipyard.Components;
 using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._NF.Shipyard.Events;
+using Content.Shared._WG.Shipyard;
 using Content.Shared.Access.Components;
 
 namespace Content.Server._NF.Shipyard.Systems;
@@ -20,7 +21,7 @@ public sealed partial class ShipyardSystem
     /// <summary>True, with a popup, when the deed would go onto another name's ID and the order didn't name it.</summary>
     private bool WgWrongCard(EntityUid console, EntityUid buyer, EntityUid card, ShipyardConsoleComponent component, ShipyardConsolePurchaseMessage args)
     {
-        if (WgDeedName(card) is not { } name || name.Trim() == Name(buyer).Trim() || args.WGForName == name)
+        if (WgDeedName(card) is not { } name || WGDeedRecipient.IsBuyer(name, Name(buyer)) || args.WGForName == name)
             return false;
 
         ConsolePopup(buyer, Loc.GetString("wg-shipyard-wrong-card", ("name", name)));
