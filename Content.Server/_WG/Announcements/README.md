@@ -10,6 +10,9 @@ the top centre of each player's screen: a coloured tag, a short line, the sender
 warning or message-colour styling, optional flashing, and a duration (0 keeps it until clicked). Chat, sound and chip
 can each be turned off; the window previews the chip and the chat text as they will look.
 
+The Overwatch console's announcement, typed out large over the game view, is wrapped and centred there by
+`WGScreenText`.
+
 Entry points: `WGAnnounceCommand`, `WGAnnounceEui` and `WGAnnounceSystem` (checks and sends) on the server;
 `WGAnnounceWindow` and `WGAnnouncementChipSystem` (draws chips) on the client; `WGAnnounceFormat` builds the chat
 text for both the server and the preview.
