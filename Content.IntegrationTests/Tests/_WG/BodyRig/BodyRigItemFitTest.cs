@@ -290,7 +290,7 @@ public sealed class BodyRigItemFitTest
         var more = new List<EntityUid>();
         await Dress(others[0].Item1, others[0].Item2, rig =>
         {
-            var lowest = Enumerable.Range(0, BodyRigCaps.Ordinary.Loops).Select(i => Dangle(rig, i, Math.Min(3 + i, 7))).First();
+            var lowest = Enumerable.Range(0, BodyRigCaps.Ordinary.Loops).Select(i => Dangle(rig, i, Math.Min(3 + i, 7))).ToList()[0];
             foreach (var slot in Enum.GetValues<BodyRigAnchorSlot>().Where(slot => BodyRigFit.IsItem(slot) && slot != BodyRigAnchorSlot.Hand))
             {
                 // In places of their own, as those in one place share a mask.
@@ -322,6 +322,8 @@ public sealed class BodyRigItemFitTest
         try
         {
             await _pair.RunTicksSync(20);
+            Assert.That(client.System<ClientBodyRigSystem>().TryGetWorn(_doll, out var variant), Is.True, "It is drawn.");
+            Assert.That(variant!.Baked.Looped, Has.Count.EqualTo(BodyRigCaps.Ordinary.Loops), "All loops play.");
             await client.WaitPost(() => Equip("WeaponRifleAk", "back"));
             var mask = $"{WornKey("back")}-displacement";
             while (waited < 60 && Layer(mask).Texture == white)
