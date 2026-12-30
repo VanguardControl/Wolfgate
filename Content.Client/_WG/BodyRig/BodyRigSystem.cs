@@ -222,6 +222,7 @@ public sealed partial class BodyRigSystem : EntitySystem
         {
             _bodies.Remove(hash);
             _loose.Remove(hash);
+            _reading.Remove(hash);
         }
     }
 
