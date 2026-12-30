@@ -69,6 +69,7 @@ shows hanging on it belongs in it too, and a belt with a whitelist goes by that.
 ### Shared
 
 - [`Content.Shared/_WG/WithinReach/HandPlaceholderSystem.WithinReach.cs`](../../../Content.Shared/_WG/WithinReach/HandPlaceholderSystem.WithinReach.cs)
+- [`Content.Shared/_WG/WithinReach/SharedStackSystem.WithinReach.cs`](../../../Content.Shared/_WG/WithinReach/SharedStackSystem.WithinReach.cs)
 - [`Content.Shared/_WG/WithinReach/SharedToolSystem.WithinReach.cs`](../../../Content.Shared/_WG/WithinReach/SharedToolSystem.WithinReach.cs)
 - [`Content.Shared/_WG/WithinReach/SharedWGItemKindSystem.cs`](../../../Content.Shared/_WG/WithinReach/SharedWGItemKindSystem.cs)
 - [`Content.Shared/_WG/WithinReach/SharedWGWithinReachSystem.Belt.cs`](../../../Content.Shared/_WG/WithinReach/SharedWGWithinReachSystem.Belt.cs)
@@ -81,6 +82,7 @@ shows hanging on it belongs in it too, and a belt with a whitelist goes by that.
 ### Client
 
 - [`Content.Client/_WG/WithinReach/ClientAdminManager.WithinReach.cs`](../../../Content.Client/_WG/WithinReach/ClientAdminManager.WithinReach.cs)
+- [`Content.Client/_WG/WithinReach/EntityMenuUIController.WithinReach.cs`](../../../Content.Client/_WG/WithinReach/EntityMenuUIController.WithinReach.cs)
 - [`Content.Client/_WG/WithinReach/StyleWolfgate.WithinReach.cs`](../../../Content.Client/_WG/WithinReach/StyleWolfgate.WithinReach.cs)
 - [`Content.Client/_WG/WithinReach/UI/WGReachCaption.cs`](../../../Content.Client/_WG/WithinReach/UI/WGReachCaption.cs)
 - [`Content.Client/_WG/WithinReach/UI/WGReachIconButton.cs`](../../../Content.Client/_WG/WithinReach/UI/WGReachIconButton.cs)
