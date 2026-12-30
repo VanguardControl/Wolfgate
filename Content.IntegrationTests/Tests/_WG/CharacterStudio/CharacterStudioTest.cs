@@ -2182,7 +2182,7 @@ public sealed class CharacterStudioTest : InteractionTest
         await Client.WaitAssertion(() => Assert.That(bodies.StepOf(Dolls[0]!.Value, 0), Is.EqualTo(2)));
         await Client.WaitPost(() => _window.PickPose(-1));
         await RunTicks(5);
-        await Client.WaitAssertion(() => Assert.That(bodies.StepOf(Dolls[0]!.Value, 0), Is.Zero));
+        await Client.WaitAssertion(() => Assert.That(bodies.StepOf(((EntityUid?) Value("_body"))!.Value, 0), Is.LessThanOrEqualTo(0), "The canvas' own stays still."));
         await Click("_playMotion");
         var seen = new HashSet<int>();
         for (var i = 0; i < 60; i++)
@@ -2215,6 +2215,128 @@ public sealed class CharacterStudioTest : InteractionTest
         await Click("_dropPose");
         Assert.That(Doc.Body!.Count(BodyRigTrigger.Loop), Is.EqualTo(BodyRigRules.MaxLoopsCap - 1));
         Assert.That(Control<OptionButton>("_motionPick").SelectedId, Is.EqualTo(100 + BodyRigRules.MaxLoopsCap - 2));
+    }
+
+    /// <summary>A player has a loop wait a random time between plays, and another play with it.</summary>
+    [Test]
+    public async Task SetsWaitsAndFollowers()
+    {
+        var bodies = CEntMan.System<ClientBodyRigSystem>();
+        await Click("_customButton");
+        await RunTicks(10);
+        var eyes = Doc.Body!.Parts.FindIndex(p => p.Tint == BodyRigTint.Eyes);
+        await Pick(StudioPick.Part(eyes));
+        await Click("_newLoop");
+        BodyRigAnimation Loop(int number = 0) => Doc.Body!.Animation(BodyRigTrigger.Loop, number)!;
+        (int, int) Waits() => (Loop().ShortestWait, Loop().LongestWait);
+        bool Shows(string field) => Control<Control>(field).Visible;
+
+        Assert.That(Shows("_loopWait"), Is.True, "It always plays.");
+        Assert.That(Shows("_loopFollow"), Is.False, "There is no other loop.");
+        Assert.That(Waits(), Is.EqualTo((0, 0)), "Without a break.");
+        await Enter("_shortestWait", "2.5");
+        Assert.That(Waits(), Is.EqualTo((2500, 2500)), "The longest goes along.");
+        await Enter("_longestWait", "8");
+        Assert.That(Waits(), Is.EqualTo((2500, 8000)), "It is set by itself.");
+        await Enter("_longestWait", "1.2");
+        Assert.That(Waits(), Is.EqualTo((1200, 1200)), "The shortest goes along.");
+        Assert.That(Control<FloatSpinBox>("_shortestWait").Value, Is.EqualTo(1.2f).Within(0.01f), "And shows it.");
+        await Enter("_longestWait", "301");
+        Assert.That(Waits(), Is.EqualTo((1200, 1200)), "It is too long.");
+        await Click("_undoButton");
+        Assert.That(Waits(), Is.EqualTo((2500, 8000)), "It is undone.");
+        // What a file has to the millisecond isn't rounded by looking at it.
+        await Call("EditPose", (Action<BodyRigAnimation>) (loop => (loop.ShortestWait, loop.LongestWait) = (1250, 1333)));
+        await Enter("_shortestWait", null);
+        await Enter("_longestWait", null);
+        Assert.That(Waits(), Is.EqualTo((1250, 1333)), "Nothing was changed.");
+
+        // Waits are for loops that start over.
+        await Call("EditPose", (Action<BodyRigAnimation>) (loop => (loop.When, loop.Play) = (BodyRigWhen.Standing, BodyRigPlay.Once)));
+        Assert.That(Shows("_loopWait"), Is.False, "It ends.");
+        Assert.That(Waits(), Is.EqualTo((0, 0)), "They are cleared.");
+        await Click("_undoButton");
+        Assert.That(Shows("_loopWait"), Is.True, "It starts over again.");
+        Assert.That(Waits(), Is.EqualTo((1250, 1333)), "They are back.");
+
+        // A second loop on the same part plays with the first.
+        await Click("_newLoop");
+        Assert.That(Shows("_loopFollow"), Is.True, "There is one to follow.");
+        Assert.That(Control<OptionButton>("_loopLeader").ItemCount, Is.EqualTo(2), "None, and that one.");
+        await Client.WaitAssertion(() =>
+        {
+            var panel = Control<Control>("_posePanel");
+            _window.Measure(new Vector2(1240, 690));
+            _window.Arrange(UIBox2.FromDimensions(Vector2.Zero, new Vector2(1240, 690)));
+            foreach (var row in new[] { Control<Control>("_loopWait"), Control<Control>("_loopFollow") })
+            {
+                Assert.That(row.Width, Is.LessThanOrEqualTo(panel.Width + 1), "It isn't cut off.");
+            }
+        });
+        await Client.WaitPost(() => Choose(Control<OptionButton>("_loopLeader"), 1));
+        await RunTicks(2);
+        Assert.That(Loop(1).Follows, Is.Zero, "It follows the first.");
+        Assert.That(Control<OptionButton>("_loopLeader").SelectedId, Is.EqualTo(1), "The list says so.");
+        Assert.That(Shows("_loopWait"), Is.False, "It has no waits of its own.");
+        await Client.WaitPost(() => _window.PickMotion(BodyRigTrigger.Loop, 0));
+        Assert.That(Shows("_loopFollow"), Is.False, "One that is followed follows none.");
+        Assert.That(Shows("_loopWait"), Is.True, "It waits.");
+        await Call("EditPose", (Action<BodyRigAnimation>) (loop => loop.When = BodyRigWhen.Button));
+        Assert.That(Loop(1).Follows, Is.EqualTo(-1), "One with a button isn't followed.");
+        await Click("_undoButton");
+        Assert.That(Loop(1).Follows, Is.Zero, "It is again.");
+        await Click("_dropPose");
+        Assert.That(Loop().Follows, Is.EqualTo(-1), "The one it followed is gone.");
+        await Click("_undoButton");
+        Assert.That(Control<Button>("_errorButton").Visible, Is.False, Control<Button>("_errorButton").Text);
+
+        // Played by itself it doesn't wait; a doll that stands does.
+        await Client.WaitPost(() => _window.PickMotion(BodyRigTrigger.Loop, 0));
+        await Call("EditPose", (Action<BodyRigAnimation>) (loop => (loop.ShortestWait, loop.LongestWait) = (300000, 300000)));
+        await Click("_playMotion");
+        await RunTicks(30);
+        await Client.WaitAssertion(() => Assert.That(bodies.StepOf(Dolls[0]!.Value, 0), Is.EqualTo(1), "It plays."));
+        for (var i = 0; i < 20; i++)
+        {
+            await RunTicks(1);
+            await Client.WaitAssertion(() => Assert.That(bodies.StepOf(Dolls[0]!.Value, 0), Is.EqualTo(1), "Without a wait."));
+        }
+
+        await Client.WaitPost(() => _window.PickPose(-1));
+        // Its first wait may be next to nothing once, but not each time.
+        var rested = new HashSet<int>();
+        for (var i = 0; i < 3; i++)
+        {
+            await Client.WaitPost(() => _window.PickPose(0));
+            await Client.WaitPost(() => _window.PickPose(-1));
+            await RunTicks(5);
+            await Client.WaitPost(() => rested.Add(bodies.StepOf(Dolls[0]!.Value, 0)));
+        }
+
+        Assert.That(rested, Does.Contain(0), "It waits, for minutes.");
+        await Call("EditPose", (Action<BodyRigAnimation>) (loop => (loop.ShortestWait, loop.LongestWait) = (0, 0)));
+        await Client.WaitPost(() => _window.PickPose(-1));
+        await RunTicks(20);
+        await Client.WaitAssertion(() => Assert.That(bodies.StepOf(Dolls[0]!.Value, 0), Is.Not.Zero, "The doll at rest plays its loops."));
+    }
+
+    /// <summary>Picks from a list as clicking on an item does.</summary>
+    private static void Choose(OptionButton list, int id)
+    {
+        var picked = (Action<OptionButton.ItemSelectedEventArgs>) typeof(OptionButton).GetField("OnItemSelected", Private)!.GetValue(list);
+        picked!.Invoke(new OptionButton.ItemSelectedEventArgs(id, list));
+    }
+
+    /// <summary>Types a number in a box and leaves it, or only leaves it for null.</summary>
+    private async Task Enter(string field, string text)
+    {
+        await Client.WaitPost(() =>
+        {
+            var line = Control<FloatSpinBox>(field).Children.OfType<LineEdit>().Single();
+            var left = (Action<LineEdit.LineEditEventArgs>) typeof(LineEdit).GetField("OnFocusExit", Private)!.GetValue(line);
+            left!.Invoke(new LineEdit.LineEditEventArgs(line, text ?? line.Text));
+        });
+        await RunTicks(2);
     }
 
     /// <summary>A player makes poses of their own: named, with frames, and with what comes after the last of them.</summary>

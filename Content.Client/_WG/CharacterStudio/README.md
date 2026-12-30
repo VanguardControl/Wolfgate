@@ -33,7 +33,8 @@ body** to turn the species artwork into editable parts. Hair, facial hair and un
   **Edit faces and screen** opens the visor editor beside the studio. See the RaceProtogen module.
 - **Animations**, at the top of the inspector, holds the frames the game plays while the character walks or talks, and the poses
   it strikes on request, and the loops of parts. Press **New loop** with a part picked to have that part move by itself, and
-  choose under **Plays** when it does. Press **Make frames** for the walk or the talk or **New pose** for a pose, which gets a name, what comes after its
+  choose under **Plays** when it does. **Wait Between Plays** has it rest a random time, from the shortest to the longest set, and
+  **Plays With** has it start with another loop. Played by itself it doesn't wait; the dolls at rest play all loops as in the game. Press **Make frames** for the walk or the talk or **New pose** for a pose, which gets a name, what comes after its
   last frame, and whether it is kept while moving. Then pick a frame by its number: Arrange moves a part there, Draw draws it again for that frame only,
   and **Standing** goes back. Frames have times, can be copied, reordered and played on the dolls (Space; `[` and `]`
   go from one to the next). A pose that is kept while moving has **Make Walk**: its first frame is a copy of the pose's last,

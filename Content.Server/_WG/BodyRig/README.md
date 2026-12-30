@@ -94,7 +94,8 @@ a walk of its own, which plays in place of the still pose while its wearer moves
 
 Parts can have loops, up to `wg.body_rig.max_loops` for a body (6; 0 turns them off): frames that change only that part
 and what hangs from it, such as a tail, ears or eyes. Each plays always, while its wearer stands or moves, or with an
-action button like a pose's. A part that wears clothing can't have one, unless it is drawn behind or in front. The
+action button like a pose's. One that starts over can wait a random time between plays, up to five minutes, or start
+with each play of another loop. A part that wears clothing can't have one, unless it is drawn behind or in front. The
 species' own wag action does nothing on a custom body.
 
 Items can be fitted to a body more closely than by moving, turning and flipping them, per facing and in a pose another way

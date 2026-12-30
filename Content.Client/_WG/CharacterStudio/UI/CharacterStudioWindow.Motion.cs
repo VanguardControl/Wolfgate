@@ -30,6 +30,11 @@ public sealed partial class CharacterStudioWindow
     private OptionButton _loopWhen = default!;
     private Control _poseEnd = default!;
     private Control _loopRow = default!;
+    private Control _loopWait = default!;
+    private FloatSpinBox _shortestWait = default!;
+    private FloatSpinBox _longestWait = default!;
+    private Control _loopFollow = default!;
+    private OptionButton _loopLeader = default!;
     private Button _newPose = default!;
     private Button _newLoop = default!;
     private CustomMarkingIconButton _dropPose = default!;
@@ -54,6 +59,9 @@ public sealed partial class CharacterStudioWindow
 
     /// <summary>The ids of the poses' walks in the list of animations start here, past every loop.</summary>
     private const int FirstPoseWalk = FirstLoop * 2;
+
+    /// <summary>Milliseconds in a step of the fields for a loop's waits, a tenth of a second.</summary>
+    private const int WaitStep = 100;
 
     /// <summary>The animation worked on: a walk, or a pose or a loop, by its number (<see cref="BodyRigData.Animation"/>).</summary>
     private (BodyRigTrigger Trigger, int Number) _motion = (BodyRigTrigger.Walk, 0);
@@ -139,6 +147,7 @@ public sealed partial class CharacterStudioWindow
         _loopWhen.HorizontalExpand = true;
         _loopWhen.ToolTip = Loc.GetString("wg-character-studio-loop-when-tooltip");
         _loopRow = Row(FieldLabel("wg-character-studio-loop-when"), _loopWhen);
+        BuildTiming();
         _poseName = new LineEdit { HorizontalExpand = true, SelectAllOnFocus = true, IsValid = text => text.Length <= BodyRigRules.MaxNameLength };
         _poseName.OnTextEntered += _ => RenamePose();
         _poseName.OnFocusExit += _ => RenamePose();
@@ -156,6 +165,8 @@ public sealed partial class CharacterStudioWindow
             Row(FieldLabel("wg-character-studio-pose-name"), _poseName, _dropPose),
             _loopRow,
             _poseEnd = Row(FieldLabel("wg-character-studio-pose-end"), _posePlay),
+            _loopWait,
+            _loopFollow,
             _poseStays);
         _poseRow = Row();
         _poseRow.SeparationOverride = 2;
@@ -199,6 +210,82 @@ public sealed partial class CharacterStudioWindow
             Row(_playMotion, _addPose, _removePose, _poseEarlier, _poseLater, _poseTimeAll, _ghostBox),
             _poseTimeRow);
         return _posePanel = Column(Row(heading, _makeMotion), Row(_newPose, _newLoop), _motionPick, _poseSettings, _poseWalkRow, _poseControls);
+    }
+
+    /// <summary>Makes what sets when a loop that starts over plays again: the waits between plays, and the loop it plays with.</summary>
+    private void BuildTiming()
+    {
+        _shortestWait = WaitBox("ShortestWait", loop => loop.ShortestWait, (loop, wait) =>
+        {
+            loop.ShortestWait = wait;
+            loop.LongestWait = Math.Max(wait, loop.LongestWait);
+        });
+        _longestWait = WaitBox("LongestWait", loop => loop.LongestWait, (loop, wait) =>
+        {
+            loop.LongestWait = wait;
+            loop.ShortestWait = Math.Min(wait, loop.ShortestWait);
+        });
+        var waits = FieldLabel("wg-character-studio-loop-wait");
+        _loopWait = Column(waits, Row(_shortestWait, FieldLabel("wg-character-studio-loop-wait-to"), _longestWait));
+        var tip = Loc.GetString("wg-character-studio-loop-wait-tooltip", ("max", BodyRigRules.MaxLoopWait / 1000));
+        waits.MouseFilter = MouseFilterMode.Pass;
+        // The boxes' own parts are what is pointed at.
+        foreach (var control in _shortestWait.Children.Concat(_longestWait.Children).Append(waits))
+        {
+            control.ToolTip = tip;
+        }
+
+        _loopLeader = new OptionButton { HorizontalExpand = true, ToolTip = Loc.GetString("wg-character-studio-loop-follow-tooltip") };
+        _loopLeader.OnItemSelected += args => EditPose(loop => loop.Follows = args.Id - 1);
+        _loopFollow = Row(FieldLabel("wg-character-studio-loop-follow"), _loopLeader);
+    }
+
+    /// <summary>A box for one of a loop's waits, in seconds.</summary>
+    private FloatSpinBox WaitBox(string name, Func<BodyRigAnimation, int> wait, Action<BodyRigAnimation, int> change)
+    {
+        var box = new FloatSpinBox(1, 1)
+        {
+            Name = name,
+            HorizontalExpand = true,
+            IsValid = seconds => seconds is >= 0 and <= BodyRigRules.MaxLoopWait / 1000f,
+        };
+        box.OnValueChanged += args =>
+        {
+            // The box says so whenever it loses the keyboard, too, and shows less than may be stored.
+            var steps = (int) MathF.Round(args.Value * 1000 / WaitStep);
+            if (PickedLoop is { } loop && WaitSteps(wait(loop)) != steps)
+                EditPose(changed => change(changed, steps * WaitStep));
+        };
+        return box;
+    }
+
+    private static int WaitSteps(int wait)
+    {
+        return (int) MathF.Round((float) wait / WaitStep);
+    }
+
+    /// <summary>Fills in when a loop that starts over plays again, and hides what doesn't apply to it.</summary>
+    private void FillTiming(BodyRigAnimation pose)
+    {
+        var repeats = pose.Trigger == BodyRigTrigger.Loop && BodyRigLoops.Repeats(pose);
+        _loopWait.Visible = repeats && pose.Follows < 0;
+        _shortestWait.Value = WaitSteps(pose.ShortestWait) * WaitStep / 1000f;
+        _longestWait.Value = WaitSteps(pose.LongestWait) * WaitStep / 1000f;
+
+        _loopLeader.Clear();
+        _loopLeader.AddItem(Loc.GetString("wg-character-studio-loop-follow-none"), 0);
+        for (var i = 0; repeats && i < _doc.Body!.Count(BodyRigTrigger.Loop); i++)
+        {
+            if (i != _motion.Number && BodyRigLoops.CanLead(_doc.Body, i))
+                _loopLeader.AddItem(_doc.Body.Animation(BodyRigTrigger.Loop, i)!.Name, i + 1);
+        }
+
+        // One that others follow can't follow another.
+        _loopFollow.Visible = repeats
+                              && _loopLeader.ItemCount > 1
+                              && !_doc.Body!.Animations.Exists(loop => loop.Trigger == BodyRigTrigger.Loop && loop.Follows == _motion.Number);
+        if (_loopFollow.Visible)
+            _loopLeader.SelectId(pose.Follows + 1);
     }
 
     private void FillPoses()
@@ -333,6 +420,7 @@ public sealed partial class CharacterStudioWindow
 
         var loop = pose.Trigger == BodyRigTrigger.Loop;
         _loopRow.Visible = loop;
+        FillTiming(pose);
         _poseStays.Visible = !loop;
         // One that always plays has nothing to end at.
         _poseEnd.Visible = !loop || pose.When != BodyRigWhen.Always;
@@ -619,7 +707,7 @@ public sealed partial class CharacterStudioWindow
         _playingMotion &= count > 0;
     }
 
-    /// <summary>Puts the dolls in the frame picked, or lets them play. The canvas' own never plays.</summary>
+    /// <summary>Puts the dolls in the frame picked, or lets them play, their loops while they stand too. The canvas' own never plays.</summary>
     private void ShowPoses()
     {
         foreach (var doll in _dolls.Concat(_outfitDolls).Append(_body))
@@ -631,6 +719,8 @@ public sealed partial class CharacterStudioWindow
                 _bodies.ShowFrames(uid, _motion.Trigger, null, _motion.Number);
             else if (PoseFrame != null)
                 _bodies.ShowFrames(uid, _motion.Trigger, _pose, _motion.Number);
+            else if (doll != _body)
+                _bodies.Idle(uid);
             else
                 _bodies.Stand(uid);
         }
