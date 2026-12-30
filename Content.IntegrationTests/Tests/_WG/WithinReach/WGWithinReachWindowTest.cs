@@ -18,6 +18,7 @@ using Content.Shared._WG.CCVar;
 using Content.Shared._WG.VerbMenu;
 using Content.Shared._WG.WithinReach;
 using Content.Shared.CCVar;
+using Content.Shared.Construction.Prototypes;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Stealth;
 using Content.Shared.Stealth.Components;
@@ -33,6 +34,7 @@ using Robust.Shared.Input;
 using Robust.Shared.Localization;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 
 namespace Content.IntegrationTests.Tests._WG.WithinReach;
@@ -263,6 +265,37 @@ public sealed class WGWithinReachWindowTest : WGReachTestBase
         finally
         {
             await CloseAll();
+            await SetFov(true);
+            await SetAdmin(wasAdmin);
+        }
+    }
+
+    /// <summary>A construction ghost is built by a click in the list, so a right-click on one gets the list, pile or not.</summary>
+    [Test]
+    public async Task AGhostUnderAPileGetsTheList()
+    {
+        var wasAdmin = Server.ResolveDependency<IAdminManager>().IsAdmin(ServerSession);
+        await SetAdmin(false);
+        await SpawnMany(Item, 9, 0.6f);
+        try
+        {
+            await SetFov(false);
+            await RightClick(window: true, "a pile");
+            await CloseAll();
+
+            await Client.WaitAssertion(() =>
+            {
+                var girder = Client.ResolveDependency<IPrototypeManager>().Index<ConstructionPrototype>("Girder");
+                var at = CEntMan.GetCoordinates(SEntMan.GetNetCoordinates(At(0.6f)));
+                Assert.That(CConSys.TrySpawnGhost(girder, at, Direction.South, out _), "No ghost was placed.");
+            });
+            await RunTicks(5);
+            await RightClick(window: false, "a construction ghost in a pile");
+        }
+        finally
+        {
+            await CloseAll();
+            await Client.WaitPost(() => CConSys.ClearAllGhosts());
             await SetFov(true);
             await SetAdmin(wasAdmin);
         }

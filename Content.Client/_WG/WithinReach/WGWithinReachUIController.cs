@@ -2,6 +2,7 @@ using System.Linq;
 using Content.Client._WG.Stylesheets;
 using Content.Client._WG.WithinReach.UI;
 using Content.Client.Administration.Managers;
+using Content.Client.Construction;
 using Content.Client.Examine;
 using Content.Client.Gameplay;
 using Content.Client.Inventory;
@@ -120,11 +121,13 @@ public sealed partial class WGWithinReachUIController : UIController, IOnStateEn
 
     /// <summary>
     /// Asked by the right-click before it opens its list: whether so much lies there that the window opened in its place.
-    /// An active admin keeps the list unless they chose the window. A ghost and whoever chose the classic menu always do.
+    /// An active admin keeps the list unless they chose the window. A ghost and whoever chose the classic menu always do, as
+    /// does a click on a construction ghost: it is built by a click in the list.
     /// </summary>
     public bool OpensFor(List<EntityUid> entities, MapCoordinates at)
     {
-        return !_cfg.GetCVar(WGVerbMenuCVars.Classic) && (!_admin.IsActive() || _cfg.GetCVar(WGWithinReachCVars.ForAdmins)) && TryOpenPile(entities, at);
+        return !_cfg.GetCVar(WGVerbMenuCVars.Classic) && (!_admin.IsActive() || _cfg.GetCVar(WGWithinReachCVars.ForAdmins)) &&
+               !entities.Any(uid => EntityManager.HasComponent<ConstructionGhostComponent>(uid)) && TryOpenPile(entities, at);
     }
 
     /// <summary>Opens the window for a spot if enough lies there in the player's reach.</summary>
