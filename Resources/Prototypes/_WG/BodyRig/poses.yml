@@ -251,3 +251,51 @@
       state: "20"
     event: !type:BodyRigPoseActionEvent
       pose: 19
+
+- type: entity
+  parent: WGActionBodyRigPose
+  id: WGActionBodyRigPose21
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    icon:
+      sprite: _WG/BodyRig/poses.rsi
+      state: "21"
+    event: !type:BodyRigPoseActionEvent
+      pose: 20
+
+- type: entity
+  parent: WGActionBodyRigPose
+  id: WGActionBodyRigPose22
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    icon:
+      sprite: _WG/BodyRig/poses.rsi
+      state: "22"
+    event: !type:BodyRigPoseActionEvent
+      pose: 21
+
+- type: entity
+  parent: WGActionBodyRigPose
+  id: WGActionBodyRigPose23
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    icon:
+      sprite: _WG/BodyRig/poses.rsi
+      state: "23"
+    event: !type:BodyRigPoseActionEvent
+      pose: 22
+
+- type: entity
+  parent: WGActionBodyRigPose
+  id: WGActionBodyRigPose24
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    icon:
+      sprite: _WG/BodyRig/poses.rsi
+      state: "24"
+    event: !type:BodyRigPoseActionEvent
+      pose: 23

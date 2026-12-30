@@ -111,7 +111,7 @@ or put under parts with less than a third of it showing. A place for weapons alo
 slot hides all items.
 
 Accounts listed in `wg.body_rig.raised_accounts` may have more animation than others (`BodyRigCaps.Raised`): 16 frames
-an animation, 12 loops, 192 frames of walks, talk and poses, 96 of loops, 512 redrawn parts, 192 loop sheets and
+an animation, 16 loops, 192 frames of walks, talk and poses, 96 of loops, 512 redrawn parts, 192 loop sheets and
 4096 KiB. All else is as for everybody. The list has user ids or names with commas between them; ids are safer, and only
 players signed in to their account count. It isn't sent to clients: each is only told its own limits, and the server looks
 again at every save. Anybody can see such a body, but it can't be shared, and only a listed account's characters wear it. One that is only larger

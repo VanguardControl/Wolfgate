@@ -24,7 +24,7 @@ public readonly record struct BodyRigCaps(int Frames, int Poses, int Loops, int 
         BodyRigRules.MaxLoopSheets);
 
     /// <summary>What the accounts of <see cref="BodyRigCVars.RaisedAccounts"/> may have, and so the most that is ever read.</summary>
-    public static readonly BodyRigCaps Raised = new(16, BodyRigRules.MaxPosesCap, 12, 192, 96, 512, 192);
+    public static readonly BodyRigCaps Raised = new(16, BodyRigRules.MaxPosesCap, 16, 192, 96, 512, 192);
 
     /// <summary>The most an encoded body may take up, in KiB, by default and for those accounts.</summary>
     public const int OrdinaryKib = 1024;
