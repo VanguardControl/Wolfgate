@@ -58,6 +58,7 @@ public sealed partial class WGAdsCampaignSystem
             || standing.Count + deployments >= campaign.MaxNodes
             || _territory.Held(_territory.SectorMap, campaign.Faction).Count < campaign.CellsPerNode * standing.Count
             || state.LastFounded is { } last && now < last + campaign.DeployInterval
+            || state.DeploymentLost is { } lost && now < lost + campaign.DeployInterval
             || now < _nextFoundTry)
             return;
 

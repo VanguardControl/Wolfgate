@@ -8,7 +8,7 @@ public sealed class WGEconomyCVars
 {
     /// <summary>Whether each round's bank and company transactions are written to /wg_economy in the server data folder.</summary>
     public static readonly CVarDef<bool> DumpEnabled =
-        CVarDef.Create("wg.economy.dump_enabled", false, CVar.SERVERONLY);
+        CVarDef.Create("wg.economy.dump_enabled", true, CVar.SERVERONLY);
 
     /// <summary>
     /// Whether the dump holds usernames, account ids, character names and notes, which can name people. Off, each player has a

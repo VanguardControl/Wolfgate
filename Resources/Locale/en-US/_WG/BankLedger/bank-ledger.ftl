@@ -24,9 +24,18 @@ wg-bank-ledger-kind-reward = Reward
 wg-bank-ledger-kind-fine = Fine
 wg-bank-ledger-kind-payment = Payment
 wg-bank-ledger-kind-admin = Admin adjustment
+wg-bank-ledger-kind-chopshop = Chop shop
+wg-bank-ledger-kind-scion = Monolith Scion
+
+# Shown in place of an amount for a sale paid in cash, which moved nothing in the bank.
+wg-bank-ledger-in-cash = in cash
 
 # Notes for rows with no name of their own.
 wg-bank-ledger-note-atm = ATM
+# The panel reads the sum from the start of this note.
+wg-bank-ledger-note-cash-printed = { $amount } thlr in cash, { $source }
+wg-bank-ledger-note-scion = sold at a cargo pallet
+wg-bank-ledger-note-captured-guns = captured guns sold at a cargo pallet
 wg-bank-ledger-note-shift-end = Shift-end terminal
 wg-bank-ledger-note-cargo-order = Cargo order
 wg-bank-ledger-note-market-crate = Market crate
@@ -87,6 +96,7 @@ cmd-economyreport-desc = Shows this round's economy: money in and out by label, 
 cmd-economyreport-help = Usage: economyreport
 cmd-economyreport-header = Round { $round }, { $minutes } min, { $characters } characters: { $in } in, { $out } out, net { $net }
 cmd-economyreport-kind = { $kind }: { $in } in, { $out } out, { $count } changes
+cmd-economyreport-cash = { $kind }: { $in } thlr printed in cash, { $count } sales
 cmd-economyreport-gainers = Top gainers:
 cmd-economyreport-losers = Top losers:
 cmd-economyreport-character = { $character } ({ $player }): net { $net }, balance { $balance }

@@ -5,6 +5,7 @@ using Content.Server._WG.Encounters.Components;
 using Content.Server._WG.NpcCrew;
 using Content.Server._WG.NpcCrew.Components;
 using Content.Server._WG.NpcCrew.Systems;
+using Content.Server._WG.SectorControl.Systems;
 using Content.Server._WG.ShipShields;
 using Content.Server.Administration.Logs;
 using Content.Server.Chat.Managers;
@@ -14,6 +15,7 @@ using Content.Shared._Mono.Company;
 using Content.Shared._WG.BankLedger;
 using Content.Shared._WG.CCVar;
 using Content.Shared._WG.Encounters;
+using Content.Shared._WG.SectorControl;
 using Content.Shared.Database;
 using Content.Shared.Ghost;
 using Content.Shared.Hands.EntitySystems;
@@ -51,6 +53,7 @@ public sealed partial class WGEncounterRewardSystem : EntitySystem
     [Dependency] private BankSystem _bank = default!;
     [Dependency] private WGBankLedgerSystem _ledger = default!;
     [Dependency] private Content.Server._WG.Companies.WGCompanySystem _companies = default!;
+    [Dependency] private WGPresenceSystem _presence = default!;
     [Dependency] private StackSystem _stack = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private MobStateSystem _mobs = default!;
@@ -636,9 +639,10 @@ public sealed partial class WGEncounterRewardSystem : EntitySystem
     /// <summary>
     /// Pays thalers to the living players aboard some ships, an equal share to each crewed ship and then to each player
     /// aboard it, within the hourly cap; returns how many were paid. <paramref name="name"/> is what the payment says it
-    /// is for and <paramref name="subject"/> names the same in the admin log.
+    /// is for and <paramref name="subject"/> names the same in the admin log. With <paramref name="atKeyboard"/>, players who
+    /// are away take no share, and a ship with nobody else aboard counts as uncrewed.
     /// </summary>
-    public int PayCrews(string name, string subject, int spesos, IEnumerable<EntityUid> ships, string deed)
+    public int PayCrews(string name, string subject, int spesos, IEnumerable<EntityUid> ships, string deed, bool atKeyboard = false)
     {
         var aboard = new Dictionary<EntityUid, List<(ICommonSession Session, EntityUid Mob)>>();
         foreach (var ship in ships)
@@ -650,7 +654,8 @@ public sealed partial class WGEncounterRewardSystem : EntitySystem
         var players = EntityQueryEnumerator<ActorComponent, TransformComponent>();
         while (players.MoveNext(out var uid, out var actor, out var xform))
         {
-            if (xform.GridUid is { } grid && aboard.TryGetValue(grid, out var crew) && !HasComp<GhostComponent>(uid) && !_mobs.IsDead(uid))
+            if (xform.GridUid is { } grid && aboard.TryGetValue(grid, out var crew) && !HasComp<GhostComponent>(uid) && !_mobs.IsDead(uid)
+                && (!atKeyboard || !IsAway(actor.PlayerSession)))
                 crew.Add((actor.PlayerSession, uid));
         }
 
@@ -667,6 +672,13 @@ public sealed partial class WGEncounterRewardSystem : EntitySystem
         }
 
         return helpers.Count == 0 ? 0 : Pay(name, subject, new WGEncounterReward { Spesos = spesos }, helpers, deed, shares);
+    }
+
+    /// <summary>Whether a player has done nothing, windows included, for as long as a capture allows.</summary>
+    private bool IsAway(ICommonSession session)
+    {
+        var limit = _config.GetCVar(SectorControlCVars.CaptureIdleSeconds);
+        return limit > 0f && !_presence.IsPresent(session, limit);
     }
 
     private int Pay(string name, string subject, WGEncounterReward reward,

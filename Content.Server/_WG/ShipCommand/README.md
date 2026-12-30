@@ -350,12 +350,13 @@ sector, no mass penalty and short timings.
   - a commanded ship's shipyards turn the barred away
   - a commanded ship's price rules
   - what this buyer is charged
-  - a bargain resells less its discount
+  - a bargain resells less its discount, and captured guns no higher than their cap
   - the price actually paid
+  - a bargain resells less its discount
   - shows what a commanded ship's rules charge
 - [`Content.Server/_NF/Shipyard/Systems/ShipyardSystem.cs`](../../_NF/Shipyard/Systems/ShipyardSystem.cs)
   - appraised before a bargain's discount
-  - a bargain resells less its discount
+  - a bargain resells less its discount, and captured guns no higher than their cap
   - the used lot lists a bargain at its full value
 - [`Content.Server/Cargo/Systems/CargoSystem.Orders.cs`](../../Cargo/Systems/CargoSystem.Orders.cs): a commanded ship's order consoles turn the barred away
 - [`Content.Server/Cargo/Systems/CargoSystem.Shuttle.cs`](../../Cargo/Systems/CargoSystem.Shuttle.cs): a commanded ship's sale pallets don't buy from the barred

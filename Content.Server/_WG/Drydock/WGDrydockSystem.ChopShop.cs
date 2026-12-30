@@ -70,8 +70,16 @@ public sealed partial class WGDrydockSystem
         return Math.Min(share, (int) (cost * chop.VoucherShare));
     }
 
-    /// <summary>What a chop shop still pays for breaking the rest of a ship, less what earlier breaks of it printed.</summary>
+    /// <summary>
+    /// What a chop shop still pays for breaking the rest of a ship, less what earlier breaks of it used up, and within the
+    /// cap on a ship no player bought.
+    /// </summary>
     public int ChopPayout(WGDrydockChopShopComponent chop, EntityUid ship)
+    {
+        return Math.Min(UncappedPayout(chop, ship), CapturedLeft(chop, ship));
+    }
+
+    private int UncappedPayout(WGDrydockChopShopComponent chop, EntityUid ship)
     {
         if (TryComp<WGHulkComponent>(ship, out var hulk) && hulk.ChopTotal is { } total)
             return Math.Max(0, total - hulk.ChopPaid);
@@ -80,7 +88,7 @@ public sealed partial class WGDrydockSystem
     }
 
     /// <summary>Fixes a chop-shop break's payout when it starts, to be printed as its tiles come off.</summary>
-    private void SetUpChopPay(WGDrydockChopShopComponent chop, WGDrydockJobComponent job, List<WGDrydockWorkItem> items)
+    private void SetUpChopPay(EntityUid console, WGDrydockChopShopComponent chop, WGDrydockJobComponent job, List<WGDrydockWorkItem> items)
     {
         var hulk = EnsureComp<WGHulkComponent>(job.Ship);
         hulk.ChopTotal ??= ChopTotal(chop, job.Ship);
@@ -90,6 +98,8 @@ public sealed partial class WGDrydockSystem
         {
             job.CashWeight += item.WorkTime;
         }
+
+        StartChopPay(console, job);
     }
 
     /// <summary>
@@ -107,13 +117,18 @@ public sealed partial class WGDrydockSystem
         var hulk = CompOrNull<WGHulkComponent>(job.Ship);
         if (hulk?.ChopTotal is { } total)
             amount = Math.Min(amount, total - hulk.ChopPaid);
+        // So may a berth with another piece of a captured ship.
+        if (TryComp<WGDrydockChopShopComponent>(console, out var chop))
+            amount = Math.Min(amount, CapturedLeft(chop, job.Ship));
         if (amount <= 0)
             return;
 
         job.CashPaid += amount;
         if (hulk != null)
             hulk.ChopPaid += amount;
+        EnsureComp<WGHullAccountComponent>(job.Ship).Account.Used += amount;
         NoteChopPaid(job.Ship, amount);
+        NoteBills(console, amount);
 
         var drop = DropSpot(console);
 

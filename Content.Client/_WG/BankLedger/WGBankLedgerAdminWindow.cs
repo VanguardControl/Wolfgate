@@ -159,7 +159,7 @@ public sealed class WGBankLedgerAdminWindow : DefaultWindow
         row.AddChild(new Label { Text = what, HorizontalExpand = true, ClipText = true });
         row.AddChild(new Label
         {
-            Text = (amount > 0 ? "+" : string.Empty) + Money(amount),
+            Text = amount == 0 ? Loc.GetString("wg-bank-ledger-in-cash") : (amount > 0 ? "+" : string.Empty) + Money(amount),
             MinWidth = 90,
             Align = Label.AlignMode.Right,
             FontColorOverride = amount >= 0 ? In : Out,

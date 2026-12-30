@@ -97,6 +97,11 @@ public sealed partial class WGEconomyReportCommand : LocalizedEntityCommands
                 ("count", kind.Count)));
         }
 
+        foreach (var kind in report.CashByKind)
+        {
+            shell.WriteLine(Loc.GetString("cmd-economyreport-cash", ("kind", kind.Kind), ("in", kind.In), ("count", kind.Count)));
+        }
+
         Characters(shell, "cmd-economyreport-gainers", report.TopGainers);
         Characters(shell, "cmd-economyreport-losers", report.TopLosers);
 

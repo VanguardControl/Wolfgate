@@ -160,7 +160,7 @@ public sealed partial class WGDrydockSystem
 
         if (TryComp<WGDrydockChopShopComponent>(console, out var chop))
         {
-            SetUpChopPay(chop, job, items);
+            SetUpChopPay(console, chop, job, items);
             if (IsLawfulProperty(chop, ship, actor))
                 PostBreakWarrant(console, chop, ship, actor);
         }
@@ -831,6 +831,7 @@ public sealed partial class WGDrydockSystem
             return;
 
         var pack = SpawnAttachedTo(SalvagedFlatpack, drop);
+        _capturedGuns.Carry(uid, pack);
         _flatpack.SetupSalvagedFlatpack(pack, proto.ID,
             Loc.GetString("drydock-salvaged-flatpack-name", ("name", proto.Name)),
             Loc.GetString("drydock-salvaged-flatpack-description", ("name", proto.Name)));
@@ -901,7 +902,7 @@ public sealed partial class WGDrydockSystem
     private void EndBreak(EntityUid console, WGDrydockConsoleComponent comp, WGDrydockJobComponent job, JobEnd end)
     {
         var yield = HasComp<WGDrydockChopShopComponent>(console)
-            ? Loc.GetString("drydock-chop-yield", ("cash", job.CashPaid))
+            ? Loc.GetString("drydock-chop-yield", ("cash", ChopPrinted(console)))
             : job.Yield.Count == 0 ? Loc.GetString("drydock-console-materials-none") : FormatMaterials(job.Yield);
         var message = end switch
         {
@@ -913,6 +914,7 @@ public sealed partial class WGDrydockSystem
             _ => Loc.GetString("drydock-console-break-aborted", ("yield", yield)),
         };
 
+        RemComp<WGChopPayComponent>(console);
         Notify(console, comp, job, message);
         _audio.PlayPvs(end == JobEnd.Finished ? comp.ConfirmSound : comp.DenySound, console);
     }
@@ -923,6 +925,7 @@ public sealed partial class WGDrydockSystem
     /// </summary>
     private void OnSalvagedUnpacked(Entity<WGSalvagedHardwareComponent> ent, ref WGFlatpackUnpackedEvent args)
     {
+        _capturedGuns.Carry(ent, args.Spawned);
         // A bargain on the flatpack already carries over to the hardware, at no more than this price.
         if (!HasComp<WGBargainComponent>(ent))
             _shipServices.MarkBargainGoods(args.Spawned, _pricing.GetUndiscountedPrice(args.Spawned), _pricing.GetPrice(ent));

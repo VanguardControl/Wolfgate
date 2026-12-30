@@ -27,6 +27,7 @@
 [color=#a4885c][head=3]3. Do not engage in cheating or exploits.[/head][/color]
 	• [color=red][bold]Do not use third-party software, macros, or any tools to circumvent game mechanics or gain an unfair advantage.[/bold][/color]
 	• [color=red]Exploiting bugs or unintended mechanics is not allowed.[/color]
+	• If something pays far more than it should, report it by Ahelp and stop using it until staff answer. You are never punished for reporting.
 
 [color=#a4885c][head=3]4. Do not use alternative accounts.[/head][/color]
 	• Players are limited to [color=yellow][bold]one account per person[/bold][/color], regardless of intent.

@@ -27,6 +27,12 @@ public enum WGBankLedgerKind : byte
     Fine,
     Payment,
     Admin,
+
+    /// <summary>A chop shop's pay for a hull, printed as cash. The row moves nothing in the bank; its note has the sum.</summary>
+    ChopShop,
+
+    /// <summary>The cash from a Monolith Scion sold at a cargo pallet, noted as <see cref="ChopShop"/> is.</summary>
+    Scion,
 }
 
 /// <summary>One movement of credits in or out of a character's bank account.</summary>

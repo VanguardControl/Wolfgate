@@ -33,7 +33,7 @@
 
   ## Shards
 
-  A sharp tool or a welder on a bolted-down Scion chips off a **shard**. It is a power cell that never runs down. Chipping adds resonance. Once its Scion reaches Growth a shard that is set down starts to grow corruption in small patches, until you cut it free. A Scion that is still quiet can be sold, and so can its shards. Past that, nobody will buy.
+  A sharp tool or a welder on a bolted-down Scion chips off a **shard**. It is a power cell that never runs down. Chipping adds resonance. Once its Scion reaches Growth a shard that is set down starts to grow corruption in small patches, until you cut it free. Its shards can be sold only while the Scion is still quiet. The Scion itself can be sold at any stage, from a cargo pallet on a main station, and the price rises with its resonance to double at the Crescendo.
 
   ## Corruption
 

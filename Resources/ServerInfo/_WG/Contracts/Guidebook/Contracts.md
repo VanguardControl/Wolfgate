@@ -32,6 +32,10 @@
 
   Some contracts are [color=#e0b050]crew work[/color]: bulk quotas, strip claims and infested hulks. They need a crew of a given size in the sector, and they pay for that whole crew, so each share beats a solo contract.
 
+  ## Filling the Same Order Again
+
+  You can fill the same delivery, supply or mining order four times in a row, and once more for each crewmate. After that it opens to you again every 30 minutes, and the board shows how long you have to wait. Each one pays in full. Other orders from the same contractor stay open to you, and they keep your run going.
+
   ## Kinds of Work
 
   - **Delivery**: sealed parcels, carried by hand. They count as delivered the moment you walk them aboard the destination station.

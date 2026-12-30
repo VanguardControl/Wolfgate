@@ -23,8 +23,8 @@ namespace Content.Server._WG.BankLedger;
 
 /// <summary>
 /// Writes every bank and company transaction of a round to <c>/wg_economy/round-N/</c> in the server data folder, as
-/// JSON Lines that staff and their tools can parse, with a summary at round end (#1347). Off unless
-/// <see cref="WGEconomyCVars.DumpEnabled"/> is set, and without anyone's name or account unless
+/// JSON Lines that staff and their tools can parse, with a summary at round end (#1347). On unless
+/// <see cref="WGEconomyCVars.DumpEnabled"/> is cleared, and without anyone's name or account unless
 /// <see cref="WGEconomyCVars.DumpNames"/> is. It also keeps the running
 /// totals behind <c>economyreport</c> and alerts staff when a character takes in a lot of money quickly.
 /// </summary>
@@ -65,8 +65,10 @@ public sealed partial class WGEconomyDumpSystem : EntitySystem
     private TimeSpan _nextFlush;
     private readonly StringBuilder _bankLines = new();
     private readonly StringBuilder _companyLines = new();
+    private readonly StringBuilder _cashLines = new();
     private readonly Dictionary<WGBankLedgerKind, WGEconomyKindTotal> _kinds = new();
     private readonly Dictionary<WGCompanyLedgerKind, WGEconomyKindTotal> _companyKinds = new();
+    private readonly Dictionary<WGBankLedgerKind, WGEconomyKindTotal> _cashKinds = new();
     private readonly Dictionary<(Guid User, int Slot), WGEconomyCharacterTotal> _characters = new();
     private readonly Dictionary<int, WGEconomyCompanyTotal> _companies = new();
     private readonly Dictionary<(Guid User, int Slot), List<(TimeSpan At, WGBankLedgerKind Kind, long Amount)>> _income = new();
@@ -162,6 +164,23 @@ public sealed partial class WGEconomyDumpSystem : EntitySystem
         CheckIncome(key, character, write.Kind, write.Amount);
     }
 
+    /// <summary>
+    /// Counts cash printed for a sale, called by <see cref="WGBankLedgerSystem.RecordCash"/>. It is kept apart from
+    /// <see cref="Personal"/>, as the same money is counted there when it is banked.
+    /// </summary>
+    public void Cash(NetUserId? user, int? slot, WGBankLedgerKind kind, long amount, string source)
+    {
+        EnsureRound();
+        Count(_cashKinds, kind, amount);
+
+        var names = _cfg.GetCVar(WGEconomyCVars.DumpNames);
+        Guid? id = user is { } known ? names ? known.UserId : Alias(known.UserId) : null;
+        AppendLine(_cashLines, new WGEconomyCashLine(DateTime.UtcNow, RoundSeconds(), _round, id,
+            names && user is { } named ? Username(named) : string.Empty, slot,
+            names && user is { } player && slot is { } played ? CharacterName(player, played) : string.Empty,
+            kind, names ? source : string.Empty, amount));
+    }
+
     /// <summary>Counts a change to a company's account, called for every company ledger row.</summary>
     public void Company(int companyId, string name, WolfgateCompanyLedger entry)
     {
@@ -211,6 +230,8 @@ public sealed partial class WGEconomyDumpSystem : EntitySystem
                 .Select(k => k.Value with { Kind = k.Key.ToString() }).ToList(),
             CompanyByKind = _companyKinds.OrderByDescending(k => k.Value.In + k.Value.Out)
                 .Select(k => k.Value with { Kind = k.Key.ToString() }).ToList(),
+            CashByKind = _cashKinds.OrderByDescending(k => k.Value.In)
+                .Select(k => k.Value with { Kind = k.Key.ToString() }).ToList(),
             TopGainers = gainers,
             TopLosers = losers,
             Companies = _companies.Values.OrderByDescending(c => c.In + c.Out).ToList(),
@@ -256,6 +277,7 @@ public sealed partial class WGEconomyDumpSystem : EntitySystem
         {
             _bankLines.Clear();
             _companyLines.Clear();
+            _cashLines.Clear();
             _late.Clear();
             return;
         }
@@ -270,10 +292,13 @@ public sealed partial class WGEconomyDumpSystem : EntitySystem
             _bankLines.Clear();
         if (Append(CompanyFile, _companyLines.ToString()))
             _companyLines.Clear();
+        if (Append(CashFile, _cashLines.ToString()))
+            _cashLines.Clear();
     }
 
     private ResPath BankFile => RoundFolder(_round) / "bank.jsonl";
     private ResPath CompanyFile => RoundFolder(_round) / "company.jsonl";
+    private ResPath CashFile => RoundFolder(_round) / "cash.jsonl";
 
     /// <summary>The folder a round's dump is written to.</summary>
     public static ResPath RoundFolder(int round) => Folder / $"round-{round}";
@@ -315,6 +340,8 @@ public sealed partial class WGEconomyDumpSystem : EntitySystem
                 _late.Add((BankFile, _bankLines.ToString()));
             if (_companyLines.Length > 0)
                 _late.Add((CompanyFile, _companyLines.ToString()));
+            if (_cashLines.Length > 0)
+                _late.Add((CashFile, _cashLines.ToString()));
         }
 
         _active = false;
@@ -322,6 +349,8 @@ public sealed partial class WGEconomyDumpSystem : EntitySystem
         _peakPlayers = 0;
         _bankLines.Clear();
         _companyLines.Clear();
+        _cashLines.Clear();
+        _cashKinds.Clear();
         _kinds.Clear();
         _companyKinds.Clear();
         _characters.Clear();
@@ -532,6 +561,9 @@ public sealed record WGEconomyReport
     public long Net => MoneyIn - MoneyOut;
     public List<WGEconomyKindTotal> ByKind { get; init; } = new();
     public List<WGEconomyKindTotal> CompanyByKind { get; init; } = new();
+
+    /// <summary>Cash printed for hulls and Scions, by source. It is in <see cref="MoneyIn"/> only once it is banked.</summary>
+    public List<WGEconomyKindTotal> CashByKind { get; init; } = new();
     public List<WGEconomyCharacterTotal> TopGainers { get; init; } = new();
     public List<WGEconomyCharacterTotal> TopLosers { get; init; } = new();
     public List<WGEconomyCompanyTotal> Companies { get; init; } = new();
@@ -541,6 +573,10 @@ public sealed record WGEconomyReport
 /// <summary>One line of <c>bank.jsonl</c>.</summary>
 public sealed record WGEconomyBankLine(DateTime Time, double RoundSeconds, int Round, Guid UserId, string Username, int Slot,
     string Character, WGBankLedgerKind Kind, string Note, long Amount, long BalanceAfter);
+
+/// <summary>One line of <c>cash.jsonl</c>.</summary>
+public sealed record WGEconomyCashLine(DateTime Time, double RoundSeconds, int Round, Guid? UserId, string Username, int? Slot,
+    string Character, WGBankLedgerKind Kind, string Source, long Amount);
 
 /// <summary>One line of <c>company.jsonl</c>.</summary>
 public sealed record WGEconomyCompanyLine(DateTime Time, double RoundSeconds, int Round, int CompanyId, string Company,
