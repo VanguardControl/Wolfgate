@@ -42,7 +42,8 @@ Client controls other Wolfgate UI is built from.
 - Alerts: `WGAlertsWrapUIController` wraps the status alert column into more columns before it reaches the targeting
   doll. On the default screen, `DefaultGameScreen.WgPlaceAlerts` keeps the column under the chat while the doll and
   every alert fit there no wider than the chat, and otherwise moves it to the chat's left, top-aligned with it, so an
-  expanded chat never pushes alerts off screen.
+  expanded chat never pushes alerts off screen. On the separated-chat screen the column sits at the top right, over
+  the view, so the action bar wraps before it, however wide it has grown (`SeparatedChatGameScreen`).
 - Votes: on the default screen the vote popups sit to the right of the action buttons rather than above them, so a
   tall vote can't push a ghost's buttons off screen (`DefaultGameScreen.xaml`). The action bar takes the width of all
   its wrapped columns there (its upstream 64 px cap is lifted in the code-behind), so votes start past the last column
