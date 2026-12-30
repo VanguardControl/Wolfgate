@@ -197,16 +197,17 @@ public sealed partial class BodyRigSystem
             if (art is not { } rsi || !rsi.TryGetState(id, out var state))
                 continue;
 
-            for (var i = 0; layer.Whole?.Added[side] is { } added && i < added.Length; i++)
-            {
-                if (added[i])
-                    closing.Add(FromLayer(new Vector2i(i % rsi.Size.X, i / rsi.Size.X), rsi.Size, rest));
-            }
-
             var direction = state.RsiDirections == RsiDirectionType.Dir1 ? RsiDirection.South : (RsiDirection) side;
-            foreach (var pixel in PixelsOf(rsi, id, direction))
+            var shown = layer.Whole is { } whole ? PixelsOf(whole.Rsi, WholeState, direction) : PixelsOf(rsi, id, direction);
+            foreach (var pixel in shown)
             {
                 var point = FromLayer(pixel, rsi.Size, rest);
+                if (layer.Whole?.Added[side]?[pixel.Y * rsi.Size.X + pixel.X] == true)
+                {
+                    closing.Add(point);
+                    continue;
+                }
+
                 points.Add(point);
                 min = Vector2.Min(min, point - new Vector2(0.5f, 0.5f));
                 max = Vector2.Max(max, point + new Vector2(0.5f, 0.5f));

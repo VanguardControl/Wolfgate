@@ -72,6 +72,35 @@ public sealed class BodyRigGripTest
         Assert.That(BodyRigGrip.Close(_human, South, Art(Size, (Math.Max(0, x - 6), y, 2, 2, 10), (x + 6, y, 8, 2, 20)), Size), Is.Null, "It is too long.");
     }
 
+    /// <summary>
+    /// What an arm covered between two halves is closed, though a sling joins them. A far side in pieces is the near one
+    /// mirrored, where the pieces are, and from behind it stays in pieces.
+    /// </summary>
+    [Test]
+    public void WeaponsAreMadeWhole()
+    {
+        const int east = 2;
+        const int west = 3;
+        var arm = Enumerable.Range(0, Size * Size).Where(i => _human.Shown[South][i] == (int) BodyRigWear.RArm - 1).ToList();
+        var (x, y) = ((int) arm.Average(i => i % Size), (int) arm.Average(i => i / Size));
+        // A sling goes around under the arm.
+        var art = Art(Size, (0, y - 2, x - 1, 4, 10), (x + 2, y - 2, 10, 4, 20), (0, y + 2, 1, 6, 30), (0, y + 8, x + 3, 1, 30), (x + 2, y + 2, 1, 6, 30));
+        Assert.That(BodyRigGrip.Close(_human, South, art, Size), Is.Null, "It hangs together.");
+        var whole = BodyRigGrip.Whole(_human, South, art, null, Size)!.Value;
+        Assert.That(whole.Added.Count(added => added), Is.EqualTo(12), "Three across, four thick.");
+        Assert.That(Enumerable.Range(0, Size * Size).All(i => art[i * 4 + 3] == 0 || whole.Art[i * 4] == art[i * 4]), Is.True, "Its own pixels stay.");
+        Assert.That(BodyRigGrip.Whole(_human, South, Art(Size, (0, 1, 8, 4, 10), (11, 1, 8, 4, 20)), null, Size), Is.Null, "No arm is there.");
+
+        // Two ends of a rifle, over the head where no hand is, and all of it from the other side, a pixel lower.
+        var far = Art(Size, (2, 1, 6, 2, 10), (20, 1, 6, 2, 20));
+        var near = Art(Size, (Size - 26, 2, 24, 2, 40));
+        var mirrored = BodyRigGrip.Whole(_human, west, far, near, Size)!.Value.Art;
+        Assert.That(Enumerable.Range(0, Size * Size).Where(i => mirrored[i * 4 + 3] > 0), Is.EquivalentTo(Enumerable.Range(0, 48).Select(i => (1 + i / 24) * Size + 2 + i % 24)), "It is where its ends are.");
+        Assert.That(mirrored[(Size + 10) * 4], Is.EqualTo(40), "It is the near side's.");
+        Assert.That(BodyRigGrip.Whole(_human, east, far, far, Size), Is.Null, "The other side is in pieces too.");
+        Assert.That(BodyRigGrip.Whole(_human, 1, far, near, Size), Is.Null, "From behind a body is between them.");
+    }
+
     /// <summary>An item is gripped where the hand of its art is, between the hands if it is held in both, and nowhere without one.</summary>
     [Test]
     public void FindsTheGrip()

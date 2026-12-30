@@ -41,6 +41,24 @@ public static class BodyRigGrip
     /// <summary>The human parts that are hands, left and right.</summary>
     private static readonly int[] Hands = { (int) BodyRigWear.LHand - 1, (int) BodyRigWear.RHand - 1 };
 
+    /// <summary>Those that cover what is held.</summary>
+    private static readonly int[] Arms = { (int) BodyRigWear.LArm - 1, (int) BodyRigWear.RArm - 1, Hands[0], Hands[1] };
+
+    /// <summary>The least pixels of a piece that isn't a speck, and of one that is half a weapon.</summary>
+    private const int LeastPiece = 3;
+
+    private const int LeastHalf = 10;
+
+    /// <summary>How long the gap between two halves can be.</summary>
+    private const int LeastGap = 2;
+
+    private const int MaxHalfGap = 8;
+
+    /// <summary>How far the art of the side opposite is moved to lie where the side's own does.</summary>
+    private const int MirrorAcross = 10;
+
+    private const int MirrorDown = 4;
+
     /// <summary>
     /// The art of a weapon in one facing with the gaps under a human's hands closed, and which pixels were added; null when
     /// there are none.
@@ -90,6 +108,157 @@ public static class BodyRigGrip
         }
 
         return second is { } other ? (first + other) / 2 : first;
+    }
+
+    /// <summary>
+    /// The art of a weapon in one facing as it is without a human around it, and which pixels were added; null when it is
+    /// that already. The gaps of its hands are closed first. If it still is in pieces from a side, as the far side of a
+    /// rifle is, the near side is taken instead, mirrored. Then what an arm covered between two halves is closed. From
+    /// behind it stays in the pieces that a body hides the middle of.
+    /// </summary>
+    /// <param name="other">The art in the facing opposite, for east and west.</param>
+    public static (byte[] Art, bool[] Added)? Whole(BodyRigHuman human, int facing, byte[] art, byte[]? other, int size)
+    {
+        const int north = 1;
+        var (whole, added) = Close(human, facing, art, size) ?? (art, new bool[size * size]);
+        if (facing > north && other != null && IsApart(whole, size))
+        {
+            var (near, filled) = Close(human, BodyRigAnchor.OtherSide(facing + 1) - 1, other, size) ?? (other, new bool[size * size]);
+            if (!IsApart(near, size) && Count(near) * 2 >= Count(whole))
+                (whole, added) = Mirror(art, near, filled, size);
+        }
+
+        if (facing != north && Halves(human, facing, whole, size) is (var from, var to))
+        {
+            whole = (byte[]) whole.Clone();
+            var own = new int[size * size];
+            Pieces(whole, size, own);
+            Bridge(own, size, from, to, whole, added);
+        }
+
+        return whole == art ? null : (whole, added);
+    }
+
+    private static int Count(byte[] art)
+    {
+        var count = 0;
+        for (var i = 3; i < art.Length; i += 4)
+        {
+            count += art[i] > Solid ? 1 : 0;
+        }
+
+        return count;
+    }
+
+    /// <summary>Whether art is in several pieces, specks aside.</summary>
+    private static bool IsApart(byte[] art, int size)
+    {
+        return Pieces(art, size, new int[size * size]).Count(piece => piece.Count >= LeastPiece) > 1;
+    }
+
+    /// <summary>The art of the side opposite, mirrored and moved to lie over as much of what the side shows itself as it can.</summary>
+    private static (byte[] Art, bool[] Added) Mirror(byte[] own, byte[] other, bool[] filled, int size)
+    {
+        var shown = new List<Vector2i>();
+        for (var i = 0; i < size * size; i++)
+        {
+            if (other[i * 4 + 3] > 0)
+                shown.Add(new Vector2i(i % size, i / size));
+        }
+
+        bool Has(int x, int y) => x >= 0 && y >= 0 && x < size && y < size;
+        var best = (Over: -1, Far: 0, X: 0, Y: 0);
+        for (var down = -MirrorDown; down <= MirrorDown; down++)
+        {
+            for (var right = -MirrorAcross; right <= MirrorAcross; right++)
+            {
+                var over = 0;
+                foreach (var at in shown)
+                {
+                    var (x, y) = (size - 1 - at.X + right, at.Y + down);
+                    if (other[(at.Y * size + at.X) * 4 + 3] > Solid && Has(x, y) && own[(y * size + x) * 4 + 3] > Solid)
+                        over++;
+                }
+
+                var far = Math.Abs(down) + Math.Abs(right);
+                if (over > best.Over || over == best.Over && far < best.Far)
+                    best = (over, far, right, down);
+            }
+        }
+
+        var (art, added) = (new byte[own.Length], new bool[size * size]);
+        foreach (var at in shown)
+        {
+            var (x, y) = (size - 1 - at.X + best.X, at.Y + best.Y);
+            if (!Has(x, y))
+                continue;
+
+            Array.Copy(other, (at.Y * size + at.X) * 4, art, (y * size + x) * 4, 4);
+            added[y * size + x] = filled[at.Y * size + at.X];
+        }
+
+        return (art, added);
+    }
+
+    /// <summary>
+    /// Two thick halves of a weapon with a gap straight between them that an arm covered, however else they hang together,
+    /// such as by a sling or a magazine: the pixels to join, or null.
+    /// </summary>
+    private static (int From, int To)? Halves(BodyRigHuman human, int facing, byte[] art, int size)
+    {
+        // What is at least two pixels thick both ways.
+        var thick = new byte[art.Length];
+        for (var i = 0; i < size * (size - 1); i++)
+        {
+            var block = new[] { i, i + 1, i + size, i + size + 1 };
+            if (i % size == size - 1 || Array.Exists(block, at => art[at * 4 + 3] <= Solid))
+                continue;
+
+            foreach (var at in block)
+            {
+                thick[at * 4 + 3] = byte.MaxValue;
+            }
+        }
+
+        var halves = Pieces(thick, size, new int[size * size]).Where(piece => piece.Count >= LeastHalf).OrderByDescending(piece => piece.Count).Take(2).ToList();
+        if (halves.Count < 2)
+            return null;
+
+        halves.ForEach(half => half.Sort());
+        int Apart(int a, int b) => Math.Max(Math.Abs(a / size - b / size), Math.Abs(a % size - b % size));
+        var steps = halves[0].Min(from => halves[1].Min(to => Apart(from, to)));
+        if (steps - 1 is < LeastGap or > MaxHalfGap)
+            return null;
+
+        var arms = Around(human, facing, Arms);
+        ((int, int) Slant, int From, int To)? best = null;
+        foreach (var from in halves[0])
+        {
+            foreach (var to in halves[1])
+            {
+                if (Apart(from, to) != steps)
+                    continue;
+
+                var (down, right) = (to / size - from / size, to % size - from % size);
+                int open = 0, covered = 0;
+                for (var i = 1; i < steps; i++)
+                {
+                    var (x, y) = ((int) Math.Round(from % size + right * i / (double) steps), (int) Math.Round(from / size + down * i / (double) steps));
+                    if (art[(y * size + x) * 4 + 3] > Solid)
+                        continue;
+
+                    open++;
+                    covered += On(arms, x, y, size) ? 1 : 0;
+                }
+
+                // As straight as can be, and as high up.
+                var slant = (Math.Min(Math.Abs(down), Math.Abs(right)), from / size);
+                if (open >= LeastGap && covered >= OnHand * open && (best == null || slant.CompareTo(best.Value.Slant) < 0))
+                    best = (slant, from, to);
+            }
+        }
+
+        return best is { } found ? (found.From, found.To) : null;
     }
 
     /// <summary>
@@ -256,16 +425,26 @@ public static class BodyRigGrip
         return kept;
     }
 
-    /// <summary>Where a hand shows on a human, and a pixel around that.</summary>
-    /// <param name="hidden">Whether one that doesn't show is taken for where it is behind the body.</param>
+    /// <summary>Where a hand shows on a human, and a pixel around that. One that doesn't show can be taken for where it is behind the body.</summary>
     private static bool[] Around(BodyRigHuman human, int facing, int hand, bool hidden = false)
+    {
+        return hidden && Array.IndexOf(human.Shown[facing], hand) < 0
+            ? Around(at => human.Full[facing][hand][at])
+            : Around(at => human.Shown[facing][at] == hand);
+    }
+
+    private static bool[] Around(BodyRigHuman human, int facing, int[] parts)
+    {
+        return Around(at => Array.IndexOf(parts, human.Shown[facing][at]) >= 0);
+    }
+
+    private static bool[] Around(Func<int, bool> shows)
     {
         const int frame = BodyRigRules.FrameSize;
         var around = new bool[frame * frame];
-        hidden &= Array.IndexOf(human.Shown[facing], hand) < 0;
         for (var i = 0; i < around.Length; i++)
         {
-            if (hidden ? !human.Full[facing][hand][i] : human.Shown[facing][i] != hand)
+            if (!shows(i))
                 continue;
 
             for (var y = Math.Max(0, i / frame - 1); y <= Math.Min(frame - 1, i / frame + 1); y++)

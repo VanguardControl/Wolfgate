@@ -288,7 +288,10 @@ Where the code differs from the plan below, and why:
 - **Weapons are held whole** (`BodyRigGrip`, `BodyRigSystem.Grip.cs`). In-hand art is drawn around a human's hands, and most
   weapons fall into pieces without them. On every custom body, a gap of up to 6 pixels of which half lies on a human's hand is
   closed from the pixels at both of its ends, no thicker than the thinner one; what faces each other along the weapon's
-  length is filled between. No pixel of the art is changed. Only guns and melee weapons are done, as a bar across a folded cloak looks wrong, and no
+  length is filled between. A weapon that is still in pieces from the east or west, as the far side of a rifle is, is shown from the
+  other side instead, mirrored (`BodyRigGrip.Whole`); from behind it stays in the pieces that a body hides the middle of. Last, a
+  gap of up to 8 pixels between two halves that an arm covered is closed, though a sling or a magazine joins them. Of the 3228
+  views in the repository that aren't from behind, that leaves 70 in pieces, nearly all of things that are. Otherwise no pixel of the art is changed. Only guns and melee weapons are done, as a bar across a folded cloak looks wrong, and no
   layers that glow or have a shader. A picture is made of each state when it is first held, for all wearers. What was added
   is left out by the item's mask where a part that holds things shows, so a paw in the right place is still around the handle.
 - **Held by the grip** (`BodyRigHold.Grip`, `BodyRigGrip.Point`). In-hand art has the item in a human's hand, so the middle of

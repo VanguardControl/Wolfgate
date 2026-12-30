@@ -6,8 +6,8 @@ using Robust.Shared.Graphics.RSI;
 
 namespace Content.Client._WG.BodyRig;
 
-// Weapons held on a custom body, whose art has gaps where a human's hands would be: they are shown whole. A picture of each
-// with its gaps closed is made when it is first held, for all wearers. Where the body's own paw or hand shows, what was
+// Weapons held on a custom body, whose art has gaps where a human's hands and arms would be: they are shown whole. A picture of
+// each with its gaps closed is made when it is first held, for all wearers. Where the body's own paw or hand shows, what was
 // added is left out, so that a hand in the right place is still around the handle.
 public sealed partial class BodyRigSystem
 {
@@ -59,20 +59,25 @@ public sealed partial class BodyRigSystem
             return null;
         }
 
+        // East and west are after south and north.
+        const int firstSide = 2;
         var added = new bool[]?[BodyRigRules.Facings];
+        var changed = false;
         var sheets = art.Delays.Select(_ => new byte[BodyRigRules.SheetBytes(size)]).ToList();
         for (var f = 0; f < BodyRigRules.Facings; f++)
         {
             for (var i = 0; i < sheets.Count; i++)
             {
                 var drawn = art.Of(f)[Math.Min(i, art.Of(f).Length - 1)];
-                if (BodyRigGrip.Close(human, f, drawn, size) is { } closed)
+                var opposite = f >= firstSide ? art.Of(BodyRigAnchor.OtherSide(f + 1) - 1) : null;
+                if (BodyRigGrip.Whole(human, f, drawn, opposite?[Math.Min(i, opposite.Length - 1)], size) is { } whole)
                 {
-                    drawn = closed.Art;
+                    drawn = whole.Art;
+                    changed = true;
                     added[f] ??= new bool[size * size];
-                    for (var pixel = 0; pixel < closed.Added.Length; pixel++)
+                    for (var pixel = 0; pixel < whole.Added.Length; pixel++)
                     {
-                        added[f]![pixel] |= closed.Added[pixel];
+                        added[f]![pixel] |= whole.Added[pixel];
                     }
                 }
 
@@ -89,7 +94,7 @@ public sealed partial class BodyRigSystem
             }
         }
 
-        if (Array.TrueForAll(added, facing => facing == null))
+        if (!changed)
             return null;
 
         var stored = $"whole{++_wholeCount}";
