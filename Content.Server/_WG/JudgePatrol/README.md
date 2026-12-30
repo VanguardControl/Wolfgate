@@ -43,6 +43,7 @@ starts its respawn timer.
 - [`Content.IntegrationTests/Tests/_WG/JudgePatrol/WGEncounterTest.KnownThreats.cs`](../../../Content.IntegrationTests/Tests/_WG/JudgePatrol/WGEncounterTest.KnownThreats.cs)
 - [`Content.IntegrationTests/Tests/_WG/JudgePatrol/WGEncounterTest.NpcTargetsOnly.cs`](../../../Content.IntegrationTests/Tests/_WG/JudgePatrol/WGEncounterTest.NpcTargetsOnly.cs)
 - [`Content.IntegrationTests/Tests/_WG/JudgePatrol/WGEncounterTest.StationPatrol.cs`](../../../Content.IntegrationTests/Tests/_WG/JudgePatrol/WGEncounterTest.StationPatrol.cs)
+- [`Content.IntegrationTests/Tests/_WG/JudgePatrol/WithdrawnJudgeShipTest.cs`](../../../Content.IntegrationTests/Tests/_WG/JudgePatrol/WithdrawnJudgeShipTest.cs)
 
 ### Prototypes
 
