@@ -856,7 +856,7 @@ public sealed class WGShipBodyTest
     /// <summary>The game view, with the mouse on one place of the map.</summary>
     private sealed class GameView(MapCoordinates at) : Control, IViewportControl
     {
-        public IClydeWindow? Window => null;
+        public new IClydeWindow? Window => null;
         public MapCoordinates ScreenToMap(Vector2 coords) => at;
         public MapCoordinates PixelToMap(Vector2 point) => at;
         public Vector2 WorldToScreen(Vector2 map) => Vector2.Zero;
