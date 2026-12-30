@@ -50,7 +50,8 @@ becomes a meal from raw ingredients in one step.
   uses up, such as a bowl of water; a recipe of reagents alone (pancake batter) needs nothing solid, and food drained
   dry for a reagent, such as an egg, is used up. Our cookware stands in for kitchen ware a recipe asks for
   (`WGStandIn`: the wooden bowl for `FoodBowlBig`, the platter for plates and tins, the cup for a glass), and a caught
-  fish's fillet for carp, which the food-o-mat takes too (`MicrowaveSystem.StandIns.cs`). The window's
+  fish's fillet for carp, which the food-o-mat takes too (`MicrowaveSystem.StandIns.cs`). A stand-in's `without` names
+  reagents the recipe's dish leaves out when none of the real ingredient went in: carp's toxin for the fillet. The window's
   *Make* button puts together one dish by name when the board holds enough for several. Our raw dishes and the
   game's assembler recipes come out ready to cook or eat; every game oven or microwave recipe comes out as an unbaked
   dish (`WGRawKitchenDish`) that still has to be cooked in a hearth's oven or pan. A secret recipe (`secretRecipe`) is offered only by a board within reach of a hearth that

@@ -1,4 +1,5 @@
 using Content.Shared._WG.Cooking;
+using Content.Shared.Chemistry.Reagent;
 using Content.Shared.Item;
 using Robust.Shared.Prototypes;
 
@@ -41,6 +42,10 @@ public sealed partial class WGStandInComponent : Component
 {
     [DataField(required: true)]
     public List<EntProtoId> For = new();
+
+    /// <summary>Reagents the real thing brings to a dish that this one doesn't, as carp's toxin to other fish.</summary>
+    [DataField]
+    public List<ProtoId<ReagentPrototype>> Without = new();
 }
 
 /// <summary>An unbaked kitchen recipe (<c>microwaveMealRecipe</c>) waiting to be cooked.</summary>
@@ -49,6 +54,10 @@ public sealed partial class WGRawDishComponent : Component
 {
     [DataField]
     public string Recipe = string.Empty;
+
+    /// <summary>Reagents the baked dish leaves out, for what stood in when it was put together.</summary>
+    [DataField]
+    public List<ProtoId<ReagentPrototype>> Without = new();
 }
 
 /// <summary>A frying pan: holds a few things to fry when it sits on a lit hob.</summary>
