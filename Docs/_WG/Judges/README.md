@@ -2,7 +2,8 @@
 
 Rework of the Caelestinus judges (`SecurityGuard`). Judges spawn with `WGShipVoucherJudge`, which buys one free
 CASC Lightning or Hornet at the Frontier Staff Shipyard. The Roswell and Petra stay full price.
-They can also pick up to two handheld translators in their loadout (`WGJudgeTranslators`).
+They can also pick up to two handheld translators in their loadout (`WGJudgeTranslators`), none of them for Sol
+Common, which is the TSF's own language.
 
 The criminal records consoles on Caelestinus Central are `WGComputerCriminalRecordsCentral`, which judges and Central's
 command can use as well as the TSF. Records are sector-wide, so both forces read and write the same ones.
