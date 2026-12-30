@@ -5,6 +5,7 @@ using Content.Server._WG.Encounters.Systems;
 using Content.Server._WG.NpcCrew;
 using Content.Server._WG.NpcCrew.Systems;
 using Content.Shared._Mono.Company;
+using Content.Shared._WG.Encounters;
 using Content.Shared.Projectiles;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
