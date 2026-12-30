@@ -309,7 +309,8 @@ Where the code differs from the plan below, and why:
   the slot's anchor for all items hides too, so that nobody can hide a gun and show a toolbox.
 - **In a mouth** (`BodyRigHold.Mouth`) an item is held by its grip across, but in height by its top: the highest pixel within 3
   of the grip, once it is turned, goes to the top of the box. Held by the middle, a thick gun covers the nose and the eyes and
-  a thin shaft hangs under the chin.
+  a thin shaft hangs under the chin. What only one column of pixels reaches doesn't count, as a mouth is around what is beside it:
+  by the tip of its crossguard, a sword hangs at the chest.
 - **Level** (`BodyRigLevel`, `BodyRigGrip.LongAxis`) turns an item by the angle its long side is drawn at, about its grip, before
   the anchor's own turn. Rifles are drawn some 40 degrees one way and swords the other. Less than 10 degrees is left alone.
   So is what has storage, and what isn't clearly long: its pixels have to spread 1.5 times as far along it as across, which

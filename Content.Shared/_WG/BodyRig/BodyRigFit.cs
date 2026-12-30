@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Numerics;
 using Robust.Shared.Serialization;
 
@@ -194,7 +195,7 @@ public static class BodyRigFit
     public const float MinSeen = 1 / 3f;
 
     /// <summary>How far from its grip an item's top still is over a mouth, in pixels.</summary>
-    private const float MouthReach = 3;
+    private const int MouthReach = 3;
 
     /// <summary>An item whose long side is less than this many degrees off level isn't turned, which would blur its pixels for nothing.</summary>
     private const int LeastSlant = 10;
@@ -356,19 +357,35 @@ public static class BodyRigFit
         return (min, max);
     }
 
-    /// <summary>The top of what shows of a placed item around a place across it.</summary>
+    /// <summary>
+    /// The top of what a mouth is around, at a place across a placed item. What sticks up from that only a pixel wide, such as
+    /// a crossguard or a sight, isn't between the teeth.
+    /// </summary>
     private static float TopAt(BodyRigPlace place, BodyRigItemArt art, float x)
     {
-        var top = float.MaxValue;
+        var tops = new float[MouthReach * 2 + 1];
+        Array.Fill(tops, float.MaxValue);
         foreach (var points in new[] { art.Points, art.Filled })
         {
             foreach (var point in points ?? new List<Vector2>())
             {
                 var at = place.Put(point);
-                if (Math.Abs(at.X - x) <= MouthReach)
-                    top = Math.Min(top, at.Y);
+                if (Math.Abs(at.X - x) > MouthReach)
+                    continue;
+
+                var column = (int) MathF.Floor(at.X - x + 0.5f) + MouthReach;
+                tops[column] = Math.Min(tops[column], at.Y);
             }
         }
+
+        var top = float.MaxValue;
+        for (var i = 1; i < tops.Length; i++)
+        {
+            top = Math.Min(top, Math.Max(tops[i - 1], tops[i]));
+        }
+
+        if (top == float.MaxValue)
+            top = tops.Min();
 
         return top < float.MaxValue ? top - place.Size.Y / 2 : Bounds(place, art).Item1.Y;
     }

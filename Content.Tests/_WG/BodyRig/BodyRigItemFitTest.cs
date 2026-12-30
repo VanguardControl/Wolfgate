@@ -350,7 +350,7 @@ public sealed class BodyRigItemFitTest
         var gun = Item(6, 12, 20, 6) with { Grip = new Vector2(-5.5f, 0.5f) };
         // Its sight is out of the mouth, and what closes its gap in it.
         var sighted = gun with { Points = gun.Points.Append(new Vector2(6.5f, -8.5f)).ToList() };
-        var closed = gun with { Filled = new List<Vector2> { new(-5.5f, -5.5f) } };
+        var closed = gun with { Filled = new List<Vector2> { new(-5.5f, -5.5f), new(-4.5f, -5.5f) } };
         foreach (var (item, higher) in new[] { (shaft, 0), (gun, 0), (sighted, 0), (closed, 1) })
         {
             var anchor = Anchor(BodyRigAnchorSlot.Hand, new BodyRigBox(40, 30, 2, 3, BodyRigHold.Mouth));
@@ -369,6 +369,44 @@ public sealed class BodyRigItemFitTest
         var loose = Item(4, 4, 12, 8);
         var (left, high, right, _) = Shown(rig, BodyRigAnchorSlot.Hand, loose, Anchor(BodyRigAnchorSlot.Hand, new BodyRigBox(40, 30, 2, 3, BodyRigHold.Mouth)));
         Assert.That(((left + right) / 2, high), Is.EqualTo((41f, 30f)), "Without a grip it hangs by the middle of its top.");
+    }
+
+    /// <summary>
+    /// A sword is held in a mouth by its handle, however far its crossguard sticks up beside that, and a gun by its body and not
+    /// by its sight. Drawn on a diagonal they are the same once they are level.
+    /// </summary>
+    [Test]
+    public void MouthsHoldWhatIsBetweenTheTeeth([Values] bool flip, [Values] bool diagonal)
+    {
+        // Along the item, and across it.
+        Vector2 At(int along, int across) => diagonal ? new Vector2(along - across + 0.5f, along + across + 0.5f) : new Vector2(along + 0.5f, across + 0.5f);
+        BodyRigItemArt Of(IEnumerable<Vector2> drawn, int grip)
+        {
+            var points = drawn.ToList();
+            var half = new Vector2(0.5f, 0.5f);
+            return new BodyRigItemArt(points.Aggregate(Vector2.Min) - half, points.Aggregate(Vector2.Max) + half, points, At(grip, 0), BodyRigGrip.LongAxis(points));
+        }
+
+        IEnumerable<Vector2> Block(int left, int top, int width, int height) =>
+            from along in Enumerable.Range(left, width) from across in Enumerable.Range(top, height) select At(along, across);
+
+        // The crossguard is right beside the grip.
+        var sword = Of(Block(-8, 0, 16, 1).Concat(Block(-3, -3, 1, 7)).Distinct(), -4);
+        var gun = Of(Block(-8, -2, 16, 3).Concat(Block(-4, -3, 1, 1)), -5);
+        var rig = Body();
+        var anchor = Anchor(BodyRigAnchorSlot.Hand, new BodyRigBox(40, 30, 2, 3, BodyRigHold.Mouth));
+        Array.Fill(anchor.Levels, BodyRigLevel.Level);
+        Array.Fill(anchor.Flips, flip);
+        // A pixel of art on a diagonal is this far from the next across it.
+        var step = diagonal ? MathF.Sqrt(2) : 1;
+        foreach (var (item, over, why) in new[] { (sword, 0, "The handle"), (gun, 2, "Its body") })
+        {
+            Assert.That(Math.Abs(item.Long), Is.EqualTo(diagonal ? 45 : 0).Within(0.01), "It is drawn that way.");
+            var place = BodyRigFit.Settle(rig, BodyRigAnchorSlot.Hand, BodyRigPlace.Of(rig, BodyRigAnchorSlot.Hand, 0, new List<BodyRigAnchor> { anchor }), item);
+            var held = place.Put(item.Grip!.Value) + (Vector2) place.Move + BodyRigFit.Middle(rig);
+            Assert.That(held.X, Is.EqualTo(41).Within(0.8f), "Its grip is in the mouth.");
+            Assert.That(held.Y - over * step - 0.5f, Is.EqualTo(30).Within(1.01f), $"{why} is at the top of the box.");
+        }
     }
 
     /// <summary>Whatever way items are drawn, their long sides lie level, or as much off it as the anchor says.</summary>
