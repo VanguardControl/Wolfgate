@@ -230,7 +230,7 @@ public sealed partial class WolfmedWoundRuleSystem : EntitySystem
         if (_wounds.CreateOrMergeWound(part.AsNullable(), rule.Wound, severity) is not { } wound)
             return;
 
-        // Acid from a hit puts residue back on a rinsed burn. The residue's own bite never comes through a rule.
+        // Acid from a hit puts residue back on a rinsed burn.
         _chemicalBurns.Recoat(part, wound);
 
         if (rule.Embedded is not { } embedded ||

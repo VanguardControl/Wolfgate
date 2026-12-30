@@ -45,7 +45,8 @@ public sealed partial class WolfmedChemicalBurnSystem : EntitySystem
     // Only a hit does this. A wound that just gets worse, as one going septic does, stays rinsed.
     public void Recoat(EntityUid part, EntityUid wound)
     {
-        if (RemComp<WolfmedChemicalBurnWashedComponent>(wound))
+        // The residue's own bite is no hit, even where it spills onto another part.
+        if (ResidueTarget == null && RemComp<WolfmedChemicalBurnWashedComponent>(wound))
             Refresh(part);
     }
 
