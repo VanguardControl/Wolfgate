@@ -28,6 +28,10 @@ ID card and PDA reuse the Rakhshan art. The job icon is the station engineer's w
 
 - [`Resources/Locale/en-US/_WG/PdvArtificer/job.ftl`](../../../Resources/Locale/en-US/_WG/PdvArtificer/job.ftl)
 
+### Textures
+
+- [`Resources/Textures/_WG/PdvArtificer/job_icon.rsi/`](../../../Resources/Textures/_WG/PdvArtificer/job_icon.rsi/)
+
 ## Non-modular edits
 
 - [`Resources/Maps/_Mono/POI/pdvhelios.yml`](../../../Resources/Maps/_Mono/POI/pdvhelios.yml): Mapped two Artificer spawn markers beside the Jarrah's.

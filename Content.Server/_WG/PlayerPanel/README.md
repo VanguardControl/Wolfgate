@@ -267,7 +267,7 @@ setting on the staff member's own machine.
 
 ## Non-modular edits
 
-- [`Content.Client/Administration/Systems/AdminVerbSystem.cs`](../../../Content.Client/Administration/Systems/AdminVerbSystem.cs): a player's body or ghost offers the Player Panel in the first place, which has Inspect in its header
+- [`Content.Client/Administration/Systems/AdminVerbSystem.cs`](../../../Content.Client/Administration/Systems/AdminVerbSystem.cs): a player's body or ghost offers the Player Panel ahead of Inspect
 - [`Content.Server/Administration/Commands/PlayerPanelCommand.cs`](../../Administration/Commands/PlayerPanelCommand.cs)
   - the module's panel in place of the old one
   - without a player it opens on the search
