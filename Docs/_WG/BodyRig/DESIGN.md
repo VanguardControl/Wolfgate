@@ -331,8 +331,6 @@ Where the code differs from the plan below, and why:
 - **What can't be drawn stops there.** Bodies are made by players, so what goes wrong as one is put on, placed or drawn out is
   logged once for it (`BodyRigSystem.Make.cs`), kept as nothing to show, and thrown at nobody: not at the game states that
   dress it, nor at the loop that shows the others.
-- **A player's own poses are made ahead**, a frame each tenth of a second while nothing else is baked and there is room (`MakeAhead`).
-  A pose starts when it is struck, so what isn't here by then is skipped. Others' frames are still made when first shown.
 - **Nothing of a body is drawn outside its canvas** (`BodyRigSystem.Edge.cs`). Its pictures can't be, but a looping part's layer that a
   frame only carries along could, and the wounds, markings and visor on it. Where a frame puts anything of it over the edge, that step
   is shown as drawn anew in the frame, which is cut there: one picture for each step and frame, two each time the screen is drawn, at

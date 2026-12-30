@@ -551,23 +551,6 @@ public sealed class BodyRigLoopsTest : InteractionTest
         await Client.WaitAssertion(() => Assert.That(Layer(Slice).Visible, Is.True, "It is back."));
     }
 
-    /// <summary>The frames of a player's own poses are made before they strike one, so that the first is whole too. Others' aren't.</summary>
-    [Test]
-    public async Task OwnPosesAreMadeAhead()
-    {
-        await Wear(Array.Empty<string>(),
-            new BodyRigAnimation { Frames = { Moved(_head, 0, 1) } },
-            new BodyRigAnimation { Trigger = BodyRigTrigger.Pose, Name = "Nod", Frames = { Moved(_head, 0, 1), Moved(_head, 0, 2), Moved(_head, 0, 3) } });
-        await RunTicks(40);
-        await Client.WaitAssertion(() =>
-        {
-            Assert.That(_bodies.TryGetWorn(CPlayer, out var variant), Is.True, "It is drawn.");
-            Assert.That(variant!.Poses.Where(pose => pose.Trigger == BodyRigTrigger.Pose).Select(pose => pose.Body), Is.All.Not.Null, "They are here.");
-            Assert.That(variant.Poses.Single(pose => pose.Trigger == BodyRigTrigger.Walk).Body, Is.Null, "The walk waits until it is wanted.");
-            Assert.That(_bodies.PoseOf(CPlayer), Is.Null, "None is shown.");
-        });
-    }
-
     /// <summary>What lies on a looping part moves with it: things at its anchor and the part of a marking on it.</summary>
     [Test]
     public async Task ThingsOnLoopsMoveAlong()

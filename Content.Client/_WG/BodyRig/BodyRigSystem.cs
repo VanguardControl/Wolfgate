@@ -259,7 +259,6 @@ public sealed partial class BodyRigSystem : EntitySystem
 
         UpdateSprites(frameTime);
         UpdateSevered();
-        MakeAhead(frameTime);
     }
 
     private void OnArt(BodyRigArtEvent ev)
