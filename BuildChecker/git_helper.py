@@ -128,12 +128,13 @@ def install_hooks(only_pre_push: bool = False):
     custom = subprocess.run(["git", "config", "core.hooksPath"], cwd="..", stdout=subprocess.PIPE).stdout.decode().strip()
     if custom:
         print("core.hooksPath is {}, so git won't run hooks from {}. No hooks installed.".format(custom, hooks_target_dir))
+        return  # Nothing was installed, so no version is recorded and a later build tries again.
 
     hooks_source_dir = Path("hooks")
     hooks_target_dir.mkdir(parents=True, exist_ok=True)
 
     # Every worktree shares these hooks, so a build in one of them installs nothing. pre-push is only for who asks for it.
-    names = [] if custom else ["pre-push"] if only_pre_push else [] if in_worktree() else ["post-checkout", "post-merge"]
+    names = ["pre-push"] if only_pre_push else [] if in_worktree() else ["post-checkout", "post-merge"]
     for filename in names:
         target = hooks_target_dir/filename
         if target.exists() and not is_our_hook(target):

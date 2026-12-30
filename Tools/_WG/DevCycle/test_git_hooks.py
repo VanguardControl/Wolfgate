@@ -144,6 +144,13 @@ class GitHooks(unittest.TestCase):
         self.assertIn("No hooks installed", self.install_push_hook())
         self.assertFalse(self.hook("pre-push").exists())
 
+    def test_a_build_installs_the_hooks_once_git_reads_them_again(self):
+        self.git("config", "core.hooksPath", "elsewhere")
+        self.assertIn("No hooks installed", self.install())
+        self.git("config", "--unset", "core.hooksPath")
+        self.install()
+        self.assertTrue(self.hook("post-checkout").is_file())
+
     def test_a_push_runs_preflight_against_the_right_remote(self):
         self.install_push_hook()
         self.commit()

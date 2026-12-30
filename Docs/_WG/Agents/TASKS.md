@@ -6,8 +6,10 @@ model arrives. They are run by hand, never in CI, and use the plan or API credit
 ## How to run one
 
 1. Make a worktree at the start commit: `git worktree add --detach <folder> <start>`.
-2. Put the guidance under test into it: `AGENTS.md`, `CLAUDE.md`, `.agents`, `.claude`, `Tools/_WG/Agents`, `Tools/_WG/DevCycle`
-   and `Tools/_WG/Ci/modules.py`, from the commit being tested. For the baseline, leave the worktree as it is.
+2. Put the guidance under test into it: `AGENTS.md`, `CLAUDE.md`, `.agents`, `.claude`, `Tools/_WG/Agents`, `Tools/_WG/DevCycle`,
+   `Tools/_WG/Ci/modules.py`, and each file `AGENTS.md` or a skill names that the start commit lacks, such as
+   `Docs/_WG/Testing/WRITING_TESTS.md` and `Docs/_WG/Agents/README.md`, all from the commit being tested. For the
+   baseline, leave the worktree as it is.
 3. Start a new session in it with the prompt below and nothing else. No network, so it can't look up the real pull request.
 4. Score the result, then remove the worktree.
 

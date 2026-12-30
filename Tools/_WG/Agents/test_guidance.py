@@ -122,6 +122,29 @@ class Guidance(unittest.TestCase):
         self.write({"Docs/_WG/Agents/LESSONS.md": "# Lessons\n" + "\n### 2026-12-28: a thing\n" * 31})
         self.assert_fails("31 open lessons")
 
+    def test_the_example_entry_is_not_counted(self):
+        example = "# Lessons\n\n```text\n### 2026-12-28: what went wrong\n```\n\n## Open\n"
+        entry = "\n### 2026-12-28: a thing\n"
+        self.write({"Docs/_WG/Agents/LESSONS.md": example + entry * 30})
+        code, out = self.run_tool()
+        self.assertEqual(code, 0, out)
+        self.write({"Docs/_WG/Agents/LESSONS.md": example + entry * 31})
+        self.assert_fails("31 open lessons")
+
+    def test_skills_left_out_of_a_sparse_checkout_pass(self):
+        identity = ["-c", "user.name=t", "-c", "user.email=t@t"]
+        subprocess.run(["git", *identity, "commit", "-q", "-m", "base"], cwd=self.dir, check=True)
+        for left_out in (["!/.agents/", "!/.claude/"], ["!/.agents/"], ["!/.claude/"]):
+            subprocess.run(["git", "sparse-checkout", "set", "--no-cone", "/*", *left_out], cwd=self.dir, check=True)
+            code, out = self.run_tool()
+            self.assertEqual(code, 0, out)
+            self.assertEqual(self.run_tool("--write")[0], 0)
+            self.assertEqual(self.run_tool()[0], 0)
+
+    def test_deleted_skills_still_fail(self):
+        shutil.rmtree(self.dir / ".agents")
+        self.assert_fails("names a skill that doesn't exist: wg-port")
+
 
 if __name__ == "__main__":
     unittest.main()

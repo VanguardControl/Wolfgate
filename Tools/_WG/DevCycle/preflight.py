@@ -96,9 +96,10 @@ def snapshot() -> str:
 
 
 def uncommitted() -> bool:
-    """Whether tracked files, or untracked ones in a module folder, differ from HEAD: what the checks that read files see."""
+    """Whether tracked files, or untracked modules and skills, differ from HEAD: what the checks that read files see."""
     tracked = git("status", "--porcelain", "--untracked-files=no", "--ignore-submodules=all")
-    untracked = git("ls-files", "--others", "--exclude-standard", "--", ":(glob)**/_WG/**")
+    untracked = git("ls-files", "--others", "--exclude-standard", "--", ":(glob)**/_WG/**",
+                    ":(glob).agents/skills/wg-*/**", ":(glob).claude/skills/wg-*/**")
     return bool(tracked.strip() or untracked.strip())
 
 

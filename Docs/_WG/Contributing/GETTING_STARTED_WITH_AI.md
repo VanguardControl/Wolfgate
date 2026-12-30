@@ -70,12 +70,14 @@ For a real change, go further:
 
 Now do a real one. Pick something small that you'd notice in a round: a typo, a missing label, a bug with a clear cause. Ask in Discord if you're not sure what's wanted.
 
-1. Run `git fetch upstream`, then make a branch from it: `git switch -c my-fix --no-track upstream/main`.
-2. Check that it doesn't exist yet: `python Tools/_WG/Ci/modules.py --find <words>`.
+1. Put the practice change aside with `git stash`. Run `git fetch upstream`, then make a branch from it: `git switch -c my-fix --no-track upstream/main`.
+2. Check that it doesn't exist yet. Put your own words in place of these: `python Tools/_WG/Ci/modules.py --find tractor beam`.
 3. Make the change, read it and test it, as above.
-4. Open a **draft** pull request. Fill in the template, and check that every line you wrote in it is true.
-5. Read it through once more, then mark it ready. The build, the tests and CodeRabbit start then, not on a draft.
-6. Fix what they find, or say why not. When a person asks a question, you answer it, not your agent.
+4. Commit it. `git status` lists what changed; `git add` each file you meant to change, then `git commit -m "Say what it does"`.
+5. Push the branch to your fork: `git push -u origin my-fix`.
+6. Open a **draft** pull request. Fill in the template, and check that every line you wrote in it is true.
+7. Read it through once more, then mark it ready. The build, the tests and CodeRabbit start then, not on a draft.
+8. Fix what they find, or say why not. When a person asks a question, you answer it, not your agent.
 
 Stuck on part of it? Leave it as a draft and say which part. That's a good question, not a failed PR.
 
