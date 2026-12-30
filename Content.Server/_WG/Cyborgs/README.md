@@ -155,7 +155,8 @@ itself, the gripper, carried mech gear, harpoon guns, rope and anchor eyes, modu
   has. The Station AI job and its loadout are hidden from the editor, so the cyborg name stands in. A player who starts as
   their ship's AI is named the same way. `WGAiNameSystem` keeps an AI to one name: renaming its core, its brain or the
   cyborg it is out in renames all of them, its eye or hologram, its mind, and the deed card and crew record in its core. An
-  AI that takes over a cyborg leaves the cyborg its name until one of them is renamed.
+  AI that takes over a cyborg leaves the cyborg its name until one of them is renamed. A machine person visiting the core
+  (module CoreUpload) keeps the character name on their mind.
 - **Off-grid borgs** (`WGAiRemoteLinkSystem`): an AI can still only take control of networked borgs on its core's
   grid, but every borg it controls is linked to it (`WGAiRemoteLinkComponent`). It can list and reconnect to a
   linked borg anywhere on the same map, on any layer of the same planet, and between space and a planet whose comms are
