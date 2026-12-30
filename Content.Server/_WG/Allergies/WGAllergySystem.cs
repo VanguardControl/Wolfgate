@@ -79,6 +79,7 @@ public sealed partial class WGAllergySystem : EntitySystem
         base.Initialize();
         SubscribeLocalEvent<WGAllergyComponent, InhaleLocationEvent>(OnInhale, after: new[] { typeof(InternalsSystem) });
         SubscribeLocalEvent<WGAllergyComponent, ExaminedEvent>(OnExamined);
+        SubscribeLocalEvent<WGAllergyComponent, SolutionContainerChangedEvent>(OnSolutionChanged);
     }
 
     /// <inheritdoc/>
@@ -114,18 +115,18 @@ public sealed partial class WGAllergySystem : EntitySystem
             comp.Stage = WGAllergyStage.None;
             comp.AirwaySeconds = 0f;
             comp.Dose = FixedPoint2.Zero;
+            comp.InBlood = FixedPoint2.Zero;
             return;
         }
 
-        var inBlood = FixedPoint2.Zero;
+        var inBlood = Allergen(chemicals, comp);
+        CountIntake(comp, inBlood);
+
         var treated = false;
         var held = false;
         var histamine = FixedPoint2.Zero;
         foreach (var (reagent, quantity) in chemicals.Contents)
         {
-            if (comp.Allergens.Contains(reagent.Prototype))
-                inBlood += quantity;
-
             switch (reagent.Prototype)
             {
                 case Antihistamine:
@@ -140,14 +141,12 @@ public sealed partial class WGAllergySystem : EntitySystem
             }
         }
 
-        // The stomach counts towards the dose: a pill sits there whole before any of it reaches the blood.
         var exposed = inBlood > FixedPoint2.Zero;
-        var dose = inBlood + Swallowed(uid, comp);
-        if (dose > comp.Dose || dose == FixedPoint2.Zero && comp.Reaction <= 0f)
-            comp.Dose = dose;
-
         if (!exposed && comp.Reaction <= 0f)
+        {
+            ForgetDose(uid, comp);
             return;
+        }
 
         float change;
         if (treated)
@@ -155,11 +154,15 @@ public sealed partial class WGAllergySystem : EntitySystem
             change = -seconds / TreatedSeconds;
             comp.AirwaySeconds = 0f;
         }
+        else if (exposed && comp.Severity >= WGAllergySeverity.Severe)
+        {
+            // What is still in the stomach counts too: a pill sits there whole before any of it reaches the blood.
+            var big = comp.Dose + Swallowed(uid, comp) >= BigDose;
+            change = seconds * AirwayAt / (big ? BigDoseShutSeconds : SevereShutSeconds);
+        }
         else if (exposed)
         {
-            change = comp.Severity >= WGAllergySeverity.Severe
-                ? seconds * AirwayAt / (comp.Dose >= BigDose ? BigDoseShutSeconds : SevereShutSeconds)
-                : seconds / BuildSeconds;
+            change = seconds / BuildSeconds;
         }
         else
         {
@@ -175,6 +178,10 @@ public sealed partial class WGAllergySystem : EntitySystem
             if (comp.AirwaySeconds <= 0f && !exposed)
                 comp.Reaction = Math.Min(comp.Reaction, AirwayAt - 2 * Rounding);
         }
+
+        // This tick may have ended the reaction, and the next one can start before another tick runs.
+        if (!exposed && comp.Reaction <= 0f)
+            ForgetDose(uid, comp);
 
         if (exposed && !treated && histamine < HistamineCap)
             _bloodstream.TryAddToChemicals(uid, new Solution(Histamine, FixedPoint2.New(seconds)), blood);
@@ -196,20 +203,49 @@ public sealed partial class WGAllergySystem : EntitySystem
             ShowSymptoms(ent);
     }
 
+    /// <summary>Counts allergen towards the dose as it enters the blood, before any of it can be metabolised.</summary>
+    private void OnSolutionChanged(Entity<WGAllergyComponent> ent, ref SolutionContainerChangedEvent args)
+    {
+        if (TryComp<BloodstreamComponent>(ent, out var blood) && args.SolutionId == blood.ChemicalSolutionName)
+            CountIntake(ent.Comp, Allergen(args.Solution, ent.Comp));
+    }
+
+    private static void CountIntake(WGAllergyComponent comp, FixedPoint2 inBlood)
+    {
+        if (inBlood > comp.InBlood)
+            comp.Dose += inBlood - comp.InBlood;
+
+        comp.InBlood = inBlood;
+    }
+
+    /// <summary>The dose goes with the reaction, unless more of it is still waiting in the stomach.</summary>
+    private void ForgetDose(EntityUid uid, WGAllergyComponent comp)
+    {
+        if (comp.Dose > FixedPoint2.Zero && Swallowed(uid, comp) == FixedPoint2.Zero)
+            comp.Dose = FixedPoint2.Zero;
+    }
+
+    /// <summary>Units of allergen in a solution.</summary>
+    private static FixedPoint2 Allergen(Solution solution, WGAllergyComponent comp)
+    {
+        var total = FixedPoint2.Zero;
+        foreach (var (reagent, quantity) in solution.Contents)
+        {
+            if (comp.Allergens.Contains(reagent.Prototype))
+                total += quantity;
+        }
+
+        return total;
+    }
+
     /// <summary>Units of allergen still in a body's stomach.</summary>
     private FixedPoint2 Swallowed(EntityUid uid, WGAllergyComponent comp)
     {
         var total = FixedPoint2.Zero;
         foreach (var stomach in _body.GetBodyOrganEntityComps<StomachComponent>(uid))
         {
-            if (!_solutions.TryGetSolution(stomach.Owner, StomachSystem.DefaultSolutionName, out _, out var contents))
-                continue;
-
-            foreach (var (reagent, quantity) in contents.Contents)
-            {
-                if (comp.Allergens.Contains(reagent.Prototype))
-                    total += quantity;
-            }
+            if (_solutions.TryGetSolution(stomach.Owner, StomachSystem.DefaultSolutionName, out _, out var contents))
+                total += Allergen(contents, comp);
         }
 
         return total;
