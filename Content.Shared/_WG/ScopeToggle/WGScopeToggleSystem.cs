@@ -130,10 +130,14 @@ public sealed partial class WGScopeToggleSystem : EntitySystem
         if (on)
         {
             var scopedIn = EnsureComp<WGScopedInComponent>(user);
+            var otherGun = scopedIn.Gun;
             scopedIn.Gun = gun;
             Dirty(user, scopedIn);
+
+            if (otherGun != gun.Owner && TryComp<WGScopeToggleComponent>(otherGun, out var otherToggle))
+                SetScope((otherGun.Value, otherToggle), user, false);
         }
-        else
+        else if (TryComp<WGScopedInComponent>(user, out var scopedIn) && scopedIn.Gun == gun.Owner)
         {
             RemCompDeferred<WGScopedInComponent>(user);
         }

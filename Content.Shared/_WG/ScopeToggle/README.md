@@ -5,7 +5,8 @@ Scope** action button, lit while the scope is on. It covers guns with a scope bu
 optic fitted (the Ratel), and it comes and goes as an optic is fitted to or taken off a gun in hand.
 
 The gun has to be wielded, and its holder not pulled, to switch the scope on. It goes off when they unwield the gun, switch
-hands, are stunned or knocked down, or someone starts pulling them. Binoculars have no button and work as before.
+hands, are stunned or knocked down, or someone starts pulling them. Only one scope is on at a
+time, so switching on a second gun's switches off the first's. Binoculars have no button and work as before.
 
 `WGScopeToggleSystem` grants the button and keeps the state in `WGScopeToggleComponent` on the gun, with
 `WGScopedInComponent` on whoever looks through it. The client's and server's `WieldableSystem` skip the view offset and the
