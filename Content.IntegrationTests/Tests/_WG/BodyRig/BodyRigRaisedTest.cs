@@ -185,6 +185,40 @@ public sealed class BodyRigRaisedTest : InteractionTest
         }
     }
 
+    /// <summary>
+    /// A body is only for listed accounts by how much it moves. How large one may be is checked as it is saved, and a lower
+    /// setting takes none off that was.
+    /// </summary>
+    [Test]
+    public async Task LargeBodiesStayWearable()
+    {
+        await List(false);
+        var rig = await LongWalker(4);
+        var random = new Random(1);
+        // Noise doesn't pack.
+        foreach (var frame in rig.Animations[0].Frames)
+        {
+            var pixels = (byte[]) rig.Parts[1].Pixels.Clone();
+            for (var i = 0; i < pixels.Length; i += 4)
+            {
+                if (pixels[i + 3] > 0)
+                    (pixels[i], pixels[i + 1], pixels[i + 2]) = ((byte) random.Next(256), (byte) random.Next(256), (byte) random.Next(256));
+            }
+
+            frame.Ensure(1).Pixels = pixels;
+        }
+
+        Assert.That(BodyRigRules.Validate(rig, BodyRigRules.Limits.Default), Is.Null, "It moves no more than others.");
+        var saved = await Save(rig);
+        Assert.That(saved.Error, Is.Null, "It is saved.");
+        var field = typeof(ServerBodyRigSystem).GetMethod("Decode", BindingFlags.Static | BindingFlags.NonPublic)!;
+        var data = await Run(() => _server.GetData(saved.Entry!.Hash));
+        // As if the setting had been larger when it was saved.
+        var arguments = field.GetParameters().Length == 2 ? new object[] { data, data!.Length - 1 } : new object[] { data };
+        Assert.That(((BodyRigData) field.Invoke(null, arguments))!.Raised, Is.False, "It is an ordinary body.");
+        await Server.ResolveDependency<IServerDbManager>().DeleteBodyRigAsync(ServerSession.UserId, saved.Entry!.Id);
+    }
+
     /// <summary>A body with more loops than ordinary ones has an action for each, and others see it move.</summary>
     [Test]
     public async Task RaisedBodiesArePlayed()

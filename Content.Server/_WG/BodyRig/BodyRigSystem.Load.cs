@@ -268,8 +268,7 @@ public sealed partial class BodyRigSystem
 
             var reading = GetData(hash);
             var data = await reading;
-            var ordinaryBytes = OrdinaryBytes;
-            var rig = await Task.Run(() => Decode(data, ordinaryBytes));
+            var rig = await Task.Run(() => Decode(data));
 
             // Unless it couldn't be read, or was saved or blocked meanwhile.
             if (_data.GetValueOrDefault(hash) == reading)
@@ -286,13 +285,13 @@ public sealed partial class BodyRigSystem
         return null;
     }
 
-    private static BodyRigData? Decode(byte[]? data, int ordinaryBytes)
+    private static BodyRigData? Decode(byte[]? data)
     {
         var rig = BodyRigCodec.Decode(data, BodyRigPixels.Read);
         if (rig == null || BodyRigRules.Validate(rig, BodyRigRules.Limits.Widest) != null)
             return null;
 
-        rig.Raised = data!.Length > ordinaryBytes || BodyRigCaps.Ordinary.IsExceededBy(rig);
+        rig.Raised = BodyRigCaps.Ordinary.IsExceededBy(rig);
 
         // Only clients draw it, and the art of many bodies is a lot to keep.
         BodyRigSize.Measure(rig);

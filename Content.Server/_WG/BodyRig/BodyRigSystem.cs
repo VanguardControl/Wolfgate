@@ -203,7 +203,6 @@ public sealed partial class BodyRigSystem : EntitySystem
         {
             var limits = LimitsOf(session) with { Loose = msg.Part };
             var maxBytes = MaxBytesOf(session);
-            var ordinaryBytes = OrdinaryBytes;
             Prepared prepared;
             try
             {
@@ -222,7 +221,7 @@ public sealed partial class BodyRigSystem : EntitySystem
                 return BodyRigSaveResult.Fail("wg-body-rig-error-mount");
 
             (hash, data) = (prepared.Hash, prepared.Data);
-            raised = prepared.Size > ordinaryBytes || BodyRigCaps.Ordinary.IsExceededBy(body);
+            raised = BodyRigCaps.Ordinary.IsExceededBy(body);
         }
 
         var name = BodyRigRules.CleanName(msg.Name);

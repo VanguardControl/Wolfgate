@@ -51,19 +51,17 @@ public sealed partial class BodyRigSystem
         return (IsRaised(session) ? Math.Max(setting, BodyRigCaps.RaisedKib) : setting) * 1024;
     }
 
-    /// <summary>The size over which a body is for listed accounts. A lower setting doesn't reach what was saved before it.</summary>
-    private int OrdinaryBytes => Math.Max(_cfg.GetCVar(BodyRigCVars.MaxSizeKib), BodyRigCaps.OrdinaryKib) * 1024;
-
-    /// <summary>Whether a stored body or part is over what ordinary accounts may have; null when it couldn't be read.</summary>
+    /// <summary>
+    /// Whether a stored body or part moves more than those of ordinary accounts may; null when it couldn't be read. How large one is
+    /// was checked when it was saved, and a lower setting takes none off that was.
+    /// </summary>
     private async Task<bool?> IsRaised(string hash)
     {
         var data = await GetData(hash);
         if (data == null)
             return _data.ContainsKey(hash) ? false : null;
 
-        var most = OrdinaryBytes;
-        return data.Length > most
-               || await Task.Run(() => BodyRigCodec.Decode(data, BodyRigPixels.Read) is { } rig && BodyRigCaps.Ordinary.IsExceededBy(rig));
+        return await Task.Run(() => BodyRigCodec.Decode(data, BodyRigPixels.Read) is { } rig && BodyRigCaps.Ordinary.IsExceededBy(rig));
     }
 
     /// <summary>
