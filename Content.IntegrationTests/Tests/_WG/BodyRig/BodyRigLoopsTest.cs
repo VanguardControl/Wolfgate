@@ -371,6 +371,168 @@ public sealed class BodyRigLoopsTest : InteractionTest
         });
     }
 
+    private static BodyRigAnimation Waits(BodyRigAnimation loop, int shortest, int longest)
+    {
+        (loop.ShortestWait, loop.LongestWait) = (shortest, longest);
+        return loop;
+    }
+
+    /// <summary>The steps some looping parts show in each of some ticks.</summary>
+    private async Task<List<int[]>> Record(int ticks, params int[] looped)
+    {
+        var steps = new List<int[]>();
+        for (var i = 0; i < ticks; i++)
+        {
+            await RunTicks(1);
+            await Client.WaitPost(() => steps.Add(looped.Select(part => _bodies.StepOf(CPlayer, part)).ToArray()));
+        }
+
+        return steps;
+    }
+
+    /// <summary>How many ticks in a row each step was shown for, without the first and the last, which are cut short.</summary>
+    private static List<(int Step, int Ticks)> Runs(IEnumerable<int> steps)
+    {
+        var runs = new List<(int Step, int Ticks)>();
+        foreach (var step in steps)
+        {
+            if (runs.Count > 0 && runs[^1].Step == step)
+                runs[^1] = (step, runs[^1].Ticks + 1);
+            else
+                runs.Add((step, 1));
+        }
+
+        return runs.Skip(1).SkipLast(1).ToList();
+    }
+
+    /// <summary>A loop with waits rests between its plays, each time for another time between the two it has.</summary>
+    [Test]
+    public async Task LoopsWaitBetweenPlays()
+    {
+        await Wear(Array.Empty<string>(), Waits(Loop("Twitch", BodyRigWhen.Always, Moved(_tail, 1, 0), Moved(_tail, 2, 0)), 200, 600));
+        var runs = Runs((await Record(200, 0)).Select(steps => steps[0]));
+        var rests = runs.Where(run => run.Step == 0).Select(run => run.Ticks).ToList();
+        Assert.That(rests, Has.Count.GreaterThan(4), "It plays again and again.");
+        Assert.That(rests, Is.All.InRange(5, 19), "It rests for 200 to 600 milliseconds.");
+        Assert.That(rests.Distinct().Count(), Is.GreaterThan(1), "Not for the same time each time.");
+        Assert.That(runs.Where(run => run.Step != 0).Select(run => run.Ticks), Is.All.InRange(2, 4), "Each frame shows for as long as it has.");
+        for (var i = 1; i < runs.Count; i++)
+        {
+            Assert.That(runs[i].Step, Is.EqualTo((runs[i - 1].Step + 1) % 3), "The frames play in order, then it rests.");
+        }
+
+        // It waits before its first play too, up to the longest.
+        await Wear(Array.Empty<string>(), Waits(Loop("Twitch", BodyRigWhen.Always, Moved(_tail, 1, 0)), 500, 500));
+        var first = new List<int>();
+        for (var i = 0; i < 8; i++)
+        {
+            await Client.WaitPost(() => _bodies.Stand(CPlayer));
+            await RunTicks(2);
+            await Client.WaitPost(() => _bodies.Idle(CPlayer));
+            first.Add((await Record(18, 0)).FindIndex(steps => steps[0] == 1));
+        }
+
+        Assert.That(first, Is.All.GreaterThanOrEqualTo(0), "It plays within the longest wait.");
+        Assert.That(first.Distinct().Count(), Is.GreaterThan(1), "The first wait is random.");
+    }
+
+    /// <summary>A loop with a button waits between plays while that is on.</summary>
+    [Test]
+    public async Task ButtonLoopsWait()
+    {
+        await Wear(Array.Empty<string>(), Waits(Loop("Wag", BodyRigWhen.Button, Moved(_tail, 1, 0)), 100, 300));
+        async Task Use()
+        {
+            await Client.WaitPost(() =>
+            {
+                var used = CEntMan.GetComponent<BodyRigPosesComponent>(CPlayer).Actions[0];
+                CEntMan.RaisePredictiveEvent(new RequestPerformActionEvent(CEntMan.GetNetEntity(used)));
+            });
+            await RunTicks(5);
+        }
+
+        Assert.That(await Watch(20), Is.EquivalentTo(new[] { 0 }), "Its button is off.");
+        await Use();
+        var rests = Runs((await Record(90, 0)).Select(steps => steps[0])).Where(run => run.Step == 0).Select(run => run.Ticks).ToList();
+        Assert.That(rests, Has.Count.GreaterThan(2), "It plays again and again.");
+        Assert.That(rests, Is.All.InRange(2, 10), "It rests in between.");
+        await Use();
+        Assert.That(await Watch(20), Is.EquivalentTo(new[] { 0 }), "Its button is off again.");
+    }
+
+    /// <summary>A loop that follows another starts with each of its plays, runs its own frames and rests until the next.</summary>
+    [Test]
+    public async Task LoopsPlayWithOthers([Values] bool before)
+    {
+        // Something else that loops, on the head.
+        var wisp = _rig.Parts.Count;
+        var part = _rig.Parts[_tail].Clone();
+        (part.Name, part.Kind, part.Parent) = ("Wisp", BodyRigKind.None, _head);
+        _rig.Parts.Add(part);
+
+        async Task<List<int[]>> Play(BodyRigWhen leads, BodyRigWhen follows, int ticks)
+        {
+            var glow = Waits(Loop("Glow", leads, Moved(_tail, 1, 0)), 300, 700);
+            var rise = Loop("Rise", follows, Moved(wisp, 0, 1), Moved(wisp, 0, 2));
+            rise.Part = wisp;
+            rise.Follows = before ? 1 : 0;
+            await Wear(Array.Empty<string>(), before ? new[] { rise, glow } : new[] { glow, rise });
+            var parts = Array.Empty<int>();
+            await Client.WaitAssertion(() =>
+            {
+                Assert.That(_bodies.TryGetWorn(CPlayer, out var variant), Is.True, "It is drawn.");
+                var roots = variant!.Baked.Looped.Select(looped => looped.Root).ToList();
+                parts = new[] { roots.IndexOf(_tail), roots.IndexOf(wisp) };
+            });
+            Assert.That(parts, Is.All.GreaterThanOrEqualTo(0), "Both loop.");
+            return await Record(ticks, parts);
+        }
+
+        var steps = await Play(BodyRigWhen.Always, BodyRigWhen.Standing, 150);
+        var plays = 0;
+        for (var i = 1; i < steps.Count; i++)
+        {
+            Assert.That(steps[i][1] == 1, Is.EqualTo(steps[i][0] == 1), $"Its first frame shows with the other's only one, as long as that is. Tick {i}.");
+            if (steps[i][1] == 2 && steps[i - 1][1] != 2)
+                Assert.That(steps[i - 1][1], Is.EqualTo(1), "Its second comes after its first, while the other rests.");
+
+            if (steps[i][1] == 1 && steps[i - 1][1] != 1)
+            {
+                plays++;
+                Assert.That(steps[i - 1][1], Is.Zero, "It had rested, too.");
+            }
+        }
+
+        Assert.That(plays, Is.GreaterThan(3), "They stay together play after play.");
+        Assert.That(steps.Select(step => step[1]), Does.Contain(2), "It has a frame more.");
+
+        // One that doesn't show still leads.
+        steps = await Play(BodyRigWhen.Moving, BodyRigWhen.Always, 90);
+        Assert.That(steps.Select(step => step[0]), Is.All.Zero, "It is for walking.");
+        var rests = Runs(steps.Select(step => step[1])).Where(run => run.Step == 0).Select(run => run.Ticks).ToList();
+        Assert.That(rests, Has.Count.GreaterThan(1), "The other plays again and again.");
+        Assert.That(rests, Is.All.InRange(5, 19), "It rests for the wait less its frame more.");
+
+        // And one that follows only plays when it would by itself.
+        steps = await Play(BodyRigWhen.Always, BodyRigWhen.Moving, 60);
+        Assert.That(steps.Select(step => step[0]), Does.Contain(1), "It plays.");
+        Assert.That(steps.Select(step => step[1]), Is.All.Zero, "The other is for walking.");
+    }
+
+    /// <summary>While a loop waits, another on the same part shows, and gives way as the first plays.</summary>
+    [Test]
+    public async Task WaitingLoopsLetOthersShow()
+    {
+        await Wear(Array.Empty<string>(),
+            Waits(Loop("Twitch", BodyRigWhen.Standing, Moved(_tail, 1, 0)), 200, 400),
+            Loop("Sway", BodyRigWhen.Always, Moved(_tail, 2, 0)));
+        Assert.That(await Watch(60), Is.EquivalentTo(new[] { 1, 2 }), "One of a lower rank.");
+        await Wear(Array.Empty<string>(),
+            Waits(Loop("Twitch", BodyRigWhen.Always, Moved(_tail, 1, 0)), 200, 400),
+            Loop("Sway", BodyRigWhen.Always, Moved(_tail, 2, 0)));
+        Assert.That(await Watch(60), Is.EquivalentTo(new[] { 1, 2 }), "And one of the same.");
+    }
+
     /// <summary>A frame that carries the tail along leaves it looping; one that changes it shows it as it is there.</summary>
     [Test]
     public async Task PosesCarryLoopsOrEndThem()

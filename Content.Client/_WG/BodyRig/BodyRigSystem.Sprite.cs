@@ -153,8 +153,8 @@ public sealed partial class BodyRigSystem
         /// <summary>The runs of parts over the composites, each with its layer.</summary>
         public readonly List<(BodyRigSlice Slice, string Key)> Slices = new();
 
-        /// <summary>How long each of the body's loops has played, in milliseconds; <see cref="Resting"/> for one that doesn't.</summary>
-        public float[] LoopTimes = Array.Empty<float>();
+        /// <summary>Each of the body's loops, by its place among them.</summary>
+        public WornLoop[] Loops = Array.Empty<WornLoop>();
 
         /// <summary>The step each looping part shows, 0 at rest.</summary>
         public int[] Steps = Array.Empty<int>();
@@ -355,13 +355,13 @@ public sealed partial class BodyRigSystem
         if (old?.Variant.Key == key)
         {
             worn.Steps = old.Steps;
-            worn.LoopTimes = old.LoopTimes;
+            worn.Loops = old.Loops;
         }
         else
         {
             worn.Steps = new int[variant.Baked.Looped.Count];
-            worn.LoopTimes = new float[variant.Rig.Count(BodyRigTrigger.Loop)];
-            Array.Fill(worn.LoopTimes, Resting);
+            worn.Loops = variant.Rig.Animations.FindAll(animation => animation.Trigger == BodyRigTrigger.Loop)
+                .ConvertAll(loop => new WornLoop(loop)).ToArray();
         }
 
         var offset = BodyOffset(variant.Rig);

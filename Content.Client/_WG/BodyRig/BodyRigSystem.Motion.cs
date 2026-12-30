@@ -39,6 +39,9 @@ public sealed partial class BodyRigSystem
     /// <summary>How long a doll waits before it plays a pose that ends again, in milliseconds.</summary>
     private const float Pause = 1000;
 
+    /// <summary>A pose no body has, which leaves a doll standing.</summary>
+    private const int NoPose = -1;
+
     /// <summary>How much slower or faster than at a human's run the frames may play.</summary>
     private const float SlowestPlay = 0.4f;
 
@@ -82,7 +85,16 @@ public sealed partial class BodyRigSystem
 
         worn.Step = 0;
         worn.Elapsed = 0;
-        Array.Fill(worn.LoopTimes, Resting);
+        foreach (var loop in worn.Loops)
+        {
+            loop.Time = Stopped;
+        }
+    }
+
+    /// <summary>Has a doll stand from now on, with its loops playing as those of somebody who stands do.</summary>
+    public void Idle(EntityUid uid)
+    {
+        ShowFrames(uid, BodyRigTrigger.Pose, null, NoPose);
     }
 
     /// <summary>Has a doll stand from now on, with nothing looping.</summary>
