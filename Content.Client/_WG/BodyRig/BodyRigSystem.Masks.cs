@@ -24,14 +24,19 @@ public sealed partial class BodyRigSystem
     private const int MaxCovers = 1024;
 
     /// <summary>
-    /// The most covers, masks and the like that are made for all bodies together each time the screen is drawn. Each takes up
-    /// to half a millisecond, and what isn't made yet shows as it did before.
+    /// The most covers and masks that are made for all bodies together each time the screen is drawn. Each takes up to half a
+    /// millisecond, and what isn't made yet shows as it did before, or whole.
     /// </summary>
-    private const int MaxMade = 4;
+    private int _mostMade = 4;
 
     private int _made;
 
-    /// <summary>The bodies that some are still to be made for, the one that waits longest first.</summary>
+    /// <summary>What a layer showed when it got its mask; the default for one that has none yet.</summary>
+    private readonly record struct Masked(bool Made, int Facing, int Side, bool Flip, RSI? Art, RSI.StateId State);
+
+    /// <summary>The bodies that some are still to be made for, the one that waits longest first: those of weapons, which go before all others, and the rest.</summary>
+    private readonly List<EntityUid> _unmadeWeapons = new();
+
     private readonly List<EntityUid> _unmade = new();
 
     /// <summary>The mask of an item that nothing hides.</summary>
@@ -49,16 +54,16 @@ public sealed partial class BodyRigSystem
     private readonly HashSet<Texture> _lentMasks = new();
 
     /// <summary>Whether one more thing may be made for a body now. If not, its turn comes.</summary>
-    private bool MayMake(EntityUid uid)
+    private static bool MayMake(EntityUid uid, ref int made, int most, List<EntityUid> waiting)
     {
-        if (_made < MaxMade)
+        if (made < most)
         {
-            _made++;
+            made++;
             return true;
         }
 
-        if (!_unmade.Contains(uid))
-            _unmade.Add(uid);
+        if (!waiting.Contains(uid))
+            waiting.Add(uid);
 
         return false;
     }
@@ -67,20 +72,29 @@ public sealed partial class BodyRigSystem
     private void MakeWaiting()
     {
         _made = 0;
-        for (var left = _unmade.Count; left > 0 && _made < MaxMade; left--)
+        _madeWounds = 0;
+        Serve(_unmadeWeapons, () => _made < _mostMade, (sprite, worn) => PlaceItems(sprite, worn, true));
+        Serve(_unmade, () => _made < _mostMade, (sprite, worn) => PlaceItems(sprite, worn, false));
+        Serve(_unmadeWounds, () => _madeWounds < MaxMadeWounds, ShowWounds);
+    }
+
+    /// <summary>Has each body in a line, once at most, show something anew while more may be made.</summary>
+    private void Serve(List<EntityUid> waiting, Func<bool> more, Action<Entity<SpriteComponent?>, Worn> show)
+    {
+        for (var left = waiting.Count; left > 0 && more(); left--)
         {
-            var uid = _unmade[0];
-            _unmade.RemoveAt(0);
+            var uid = waiting[0];
+            waiting.RemoveAt(0);
             if (!_worn.TryGetValue(uid, out var worn) || !TryComp<SpriteComponent>(uid, out var sprite) || !IsInSight(uid))
                 continue;
 
             try
             {
-                PlaceAll((uid, sprite), worn);
+                show((uid, sprite), worn);
             }
             catch (Exception e)
             {
-                Fail(worn.Variant.Key, "Masking what is worn", e);
+                Fail(worn.Variant.Key, "Showing what it waited for", e);
             }
         }
     }
@@ -125,39 +139,65 @@ public sealed partial class BodyRigSystem
             ParameterUV = "itemMaskUV",
         };
         sprite.Comp.LayerSetShader(index + 1, unshaded ? UnshadedMaskShader : MaskShader);
-        worn.Masked[key] = -1;
+        worn.Masked[key] = default;
         added.Add(maskKey);
     }
 
     /// <summary>
     /// Cuts out of a layer of an item what the parts it goes under hide, or nothing. Until its mask is made it keeps the one
-    /// it had, if that was for the same facing.
+    /// it had, if that was for the same art from the same side. Of another it could hide all, so none of it is cut out then.
     /// </summary>
     private void ShowMask(
         Entity<SpriteComponent?> sprite,
         Worn worn,
         string key,
-        SpriteComponent.Layer layer,
+        SpriteComponent.Layer drawn,
         BodyRigAnchor anchor,
         Item item,
         BodyRigPlace place,
         Rest rest)
     {
-        if (!worn.Masked.TryGetValue(key, out var facing)
+        if (!worn.Masked.TryGetValue(key, out var last)
             || !_sprite.LayerMapTryGet(sprite, $"{key}{DisplacementSuffix}", out var index, false)
             || sprite.Comp![index] is not SpriteComponent.Layer mask)
         {
             return;
         }
 
-        var size = layer.ActualRsi?.Size ?? new Vector2i(BodyRigRules.FrameSize, BodyRigRules.FrameSize);
-        if (!TryMask(sprite.Owner, worn, key, anchor, item, place, rest, size, out var texture) && facing == worn.Facing)
-            return;
+        var size = drawn.ActualRsi?.Size ?? new Vector2i(BodyRigRules.FrameSize, BodyRigRules.FrameSize);
+        var known = item.Layers.Find(layer => layer.Key == key);
+        var shown = new Masked(true, worn.Facing, place.Side(worn.Facing), place.Flip, known?.Whole?.Rsi ?? known?.Rsi, known?.State ?? default);
+        if (!TryMask(sprite.Owner, worn, key, anchor, item, place, rest, size, out var texture))
+        {
+            // Of a weapon's layers all are cut or none: a new mask of one and an old one of another could hide it together.
+            if (item is { IsWeapon: true, Layers.Count: > 1 })
+            {
+                foreach (var layer in item.Layers)
+                {
+                    Unmask(sprite, worn, layer.Key);
+                }
 
-        worn.Masked[key] = worn.Facing;
+                return;
+            }
+
+            if (last == shown)
+                return;
+        }
+
+        worn.Masked[key] = shown;
         texture ??= NoMask;
         if (mask.Texture != texture)
             _sprite.LayerSetTexture(mask, texture);
+    }
+
+    /// <summary>Has a layer shown whole until its mask is made.</summary>
+    private void Unmask(Entity<SpriteComponent?> sprite, Worn worn, string key)
+    {
+        if (!worn.Masked.ContainsKey(key) || !_sprite.LayerMapTryGet(sprite, $"{key}{DisplacementSuffix}", out var index, false))
+            return;
+
+        worn.Masked[key] = default;
+        _sprite.LayerSetTexture(sprite, index, NoMask);
     }
 
     /// <summary>The mask of a layer where its item is now; null when nothing hides any of the item, or too much would. False when its turn is still to come.</summary>
@@ -180,7 +220,7 @@ public sealed partial class BodyRigSystem
         var variant = worn.Variant;
         var side = place.Side(worn.Facing);
         byte[]? cover = null;
-        if (place.Order is BodyRigOrder.Over or BodyRigOrder.Under && !TryCover(uid, worn, place.Order, place.Beside, out cover))
+        if (place.Order is BodyRigOrder.Over or BodyRigOrder.Under && !TryCover(uid, worn, place.Order, place.Beside, item.IsWeapon, out cover))
             return false;
 
         if (cover != null && !BodyRigFit.MayGoUnder(variant.Rig, anchor.Slot, cover, place, ArtOf(item, side)))
@@ -189,7 +229,7 @@ public sealed partial class BodyRigSystem
         // What closed its gaps goes under the hand that holds it.
         var added = item.Layers.Find(known => known.Key == layer)?.Whole?.Added[side];
         byte[]? holders = null;
-        if (added != null && !TryCover(uid, worn, BodyRigOrder.None, -1, out holders))
+        if (added != null && !TryCover(uid, worn, BodyRigOrder.None, -1, item.IsWeapon, out holders))
             return false;
 
         if (cover == null && holders == null)
@@ -202,7 +242,7 @@ public sealed partial class BodyRigSystem
             return true;
         }
 
-        if (!MayMake(uid))
+        if (!MayMake(uid, ref _made, _mostMade, item.IsWeapon ? _unmadeWeapons : _unmade))
             return false;
 
         if (variant.Masks.Count >= MaxMasks)
@@ -230,14 +270,14 @@ public sealed partial class BodyRigSystem
     /// How much the parts over an item hide in the facing, the frame and the steps shown, or for no order where the parts are
     /// that hold things. False when its turn is still to come.
     /// </summary>
-    private bool TryCover(EntityUid uid, Worn worn, BodyRigOrder order, int beside, out byte[]? cover)
+    private bool TryCover(EntityUid uid, Worn worn, BodyRigOrder order, int beside, bool weapon, out byte[]? cover)
     {
         var variant = worn.Variant;
         var key = (worn.Facing, order, beside, worn.Posed, StepsOver(worn, order, beside));
         if (variant.Covers.TryGetValue(key, out cover))
             return true;
 
-        if (!MayMake(uid))
+        if (!MayMake(uid, ref _made, _mostMade, weapon ? _unmadeWeapons : _unmade))
             return false;
 
         var (frame, moves, loops) = (worn.Posed?.Frame, worn.Posed?.Moves, LoopsOf(worn));

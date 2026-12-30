@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using System.Reflection;
 using Content.Client._WG.BodyRig;
 using Content.Client._WG.CharacterStudio;
 using Content.Client.Atmos.EntitySystems;
@@ -622,9 +623,13 @@ public sealed class BodyRigLoopsTest : InteractionTest
     }
 
     /// <summary>Of the wounds on parts that a frame draws anew, a few are made each time the screen is drawn, until all are there.</summary>
+    /// <param name="busy">Whether as many masks are made as may be, which has nothing to do with it.</param>
     [Test]
-    public async Task WoundsAreMadeAFewAtATime()
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task WoundsAreMadeAFewAtATime(bool busy)
     {
+        await Client.WaitPost(() => typeof(ClientBodyRigSystem).GetField("_mostMade", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(_bodies, busy ? 0 : 4));
         var anew = new BodyRigFrame();
         for (var part = 0; part < _rig.Parts.Count; part++)
         {

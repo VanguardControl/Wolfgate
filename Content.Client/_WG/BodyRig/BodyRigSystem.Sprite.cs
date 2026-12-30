@@ -51,8 +51,15 @@ public sealed partial class BodyRigSystem
     /// <summary>Layers every custom body hides when the sprite has them.</summary>
     private static readonly List<object> HiddenKeys = BuildHiddenKeys();
 
-    /// <summary>What places the item being placed; kept so that none is made for each item and frame.</summary>
+    /// <summary>The most wounds that are drawn for frames each time the screen is, for all bodies together.</summary>
+    private const int MaxMadeWounds = 2;
 
+    private int _madeWounds;
+
+    /// <summary>The bodies that have some still to be drawn, the one that waits longest first.</summary>
+    private readonly List<EntityUid> _unmadeWounds = new();
+
+    /// <summary>The humanoids drawn with a custom body.</summary>
     private readonly Dictionary<EntityUid, Worn> _worn = new();
 
     /// <summary>How a layer is drawn without its anchor.</summary>
@@ -76,8 +83,8 @@ public sealed partial class BodyRigSystem
         /// <summary>Layers placed at an anchor: how they are without it, the anchor, and the item they are of, if any.</summary>
         public readonly Dictionary<string, (Rest Base, BodyRigAnchor Anchor, Item? Item)> Anchored = new();
 
-        /// <summary>Layers of items that go under parts somewhere, each with a layer beside it that hands its shader a mask: the facing that is for, or -1 before there is one.</summary>
-        public readonly Dictionary<string, int> Masked = new();
+        /// <summary>Layers of items that go under parts somewhere, each with a layer beside it that hands its shader a mask, and what that was made for.</summary>
+        public readonly Dictionary<string, Masked> Masked = new();
 
         /// <summary>Layers of items that show another side of their art than the facing's.</summary>
         public readonly HashSet<string> Viewed = new();
@@ -460,9 +467,9 @@ public sealed partial class BodyRigSystem
             worn.Wielding.TryAdd(hand, held);
         }
 
-        foreach (var (key, facing) in old.Masked)
+        foreach (var (key, last) in old.Masked)
         {
-            worn.Masked.TryAdd(key, facing);
+            worn.Masked.TryAdd(key, last);
         }
 
         worn.Viewed.UnionWith(old.Viewed);
@@ -949,12 +956,9 @@ public sealed partial class BodyRigSystem
     /// <summary>Places all that sits at anchors, and the wounds, for the facing and the frame shown.</summary>
     private void PlaceAll(Entity<SpriteComponent?> sprite, Worn worn)
     {
-        foreach (var (key, (origin, anchor, item)) in worn.Anchored)
-        {
-            if (_sprite.LayerMapTryGet(sprite, key, out var index, false))
-                Place(sprite, worn, key, index, anchor, origin, item);
-        }
-
+        // Weapons first, so that what hides some of them is made before that of hats.
+        PlaceItems(sprite, worn, true);
+        PlaceItems(sprite, worn, false);
         foreach (var (looped, change) in worn.LoopFollowers.Values)
         {
             change(StepOf(worn, looped));
@@ -967,6 +971,16 @@ public sealed partial class BodyRigSystem
 
         ShowWounds(sprite, worn);
         PlaceVisor(sprite, worn); // WOLFGATE(RaceProtogen): the face goes with its part
+    }
+
+    /// <summary>Places what sits at anchors: the weapons, or all else.</summary>
+    private void PlaceItems(Entity<SpriteComponent?> sprite, Worn worn, bool weapons)
+    {
+        foreach (var (key, (origin, anchor, item)) in worn.Anchored)
+        {
+            if (item?.IsWeapon == true == weapons && _sprite.LayerMapTryGet(sprite, key, out var index, false))
+                Place(sprite, worn, key, index, anchor, origin, item);
+        }
     }
 
     private void OnWoundsState(Entity<BodyRigWoundsComponent> ent, ref AfterAutoHandleStateEvent args)
@@ -1046,8 +1060,8 @@ public sealed partial class BodyRigSystem
                 continue;
 
             var (drawn, move) = DrawnIn(worn, part);
-            // On a part drawn anew they are hidden until they are made for that, a few at a time.
-            var ready = drawn == null || variant.FrameWounds.ContainsKey((drawn, part, type)) || MayMake(sprite.Owner);
+            // On a part drawn anew they are hidden until they are made for that, a few at a time whatever else is made.
+            var ready = drawn == null || variant.FrameWounds.ContainsKey((drawn, part, type)) || MayMake(sprite.Owner, ref _madeWounds, MaxMadeWounds, _unmadeWounds);
             var art = ready ? WoundArt(variant, drawn, part, type) : null;
             if (art != null && layer.ActualRsi != art)
                 _sprite.LayerSetRsi(sprite, index, art, BodyRigVariant.WoundState(part, type));

@@ -268,8 +268,8 @@ Where the code differs from the plan below, and why:
   it cover (`BodyRigFit.Cover`, in the frame and the loop steps shown) is cut out of it by a mask in its own pixels, which a
   layer beside it hands to its shader (`mask.swsl`) as clothing's maps are. A mask is 4 KB and made when it is first seen;
   512 are kept for a body. Loops of different lengths make for thousands of them, so only the steps of loops with something over the item
-  tell masks apart, and four covers or masks are made each time the screen is drawn, for the body that waits longest first; until its
-  turn a layer keeps the mask it had. Masks that nothing shows any more are drawn over by new ones. They aren't disposed of: the engine
+  tell masks apart, and four covers or masks are made each time the screen is drawn, those of weapons first, for the body that waits longest;
+  until its turn a layer keeps the mask it had for the same art from the same side, or shows whole. Masks that nothing shows any more are drawn over by new ones. They aren't disposed of: the engine
   throws when something still draws a texture that was. Frames and steps that hide the same pixels share one, so a wag that goes nowhere near an item
   costs it nothing. What is always over items is better drawn in front of clothing, which takes no mask. What is worn between the item and the body shows through. An item with a shader of its own, or one
   that can be a weapon and would show less than a third of itself (`MinSeen`), is drawn over the body as before.

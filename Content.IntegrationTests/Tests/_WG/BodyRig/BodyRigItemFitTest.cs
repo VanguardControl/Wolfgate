@@ -2,6 +2,8 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using System.Reflection;
+using Content.Client.Inventory;
 using Content.Client.Lobby;
 using Content.IntegrationTests.Pair;
 using Content.Shared._WG.BodyRig;
@@ -205,6 +207,114 @@ public sealed class BodyRigItemFitTest
             Assert.That(most, Is.InRange(1, 5), "Only a few are made at once.");
         else
             Assert.That(variant.Covers.Count, Is.LessThanOrEqualTo(3 + BodyRigCaps.Ordinary.Loops), "Only the steps of the one loop over them count.");
+    }
+
+    /// <summary>Has the client make no more than so many covers and masks each time the screen is drawn.</summary>
+    private Task Make(int most)
+    {
+        return _pair.Client.WaitPost(() => typeof(ClientBodyRigSystem).GetField("_mostMade", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .SetValue(_pair.Client.System<ClientBodyRigSystem>(), most));
+    }
+
+    private string WornKey(string slot)
+    {
+        return _pair.Client.EntMan.GetComponent<InventorySlotsComponent>(_doll).VisualLayerKeys[slot].First(key => !key.EndsWith("-displacement"));
+    }
+
+    /// <summary>
+    /// While none can be made, a weapon keeps its mask as long as the same side of it shows. That of another side could hide
+    /// all of this one, so it is shown whole until it has its own.
+    /// </summary>
+    [Test]
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task MasksAreForOneSide(bool turns)
+    {
+        await Dress("WeaponRifleAk", "back", rig =>
+        {
+            var part = Dangle(rig, 0, 3);
+            rig.Animations.Clear();
+            var anchor = new BodyRigAnchor { Slot = BodyRigAnchorSlot.Back };
+            (anchor.Orders[East], anchor.Beside[East]) = (BodyRigOrder.Under, part);
+            rig.Anchors.Add(anchor);
+            var frame = new BodyRigFrame();
+            var posed = new BodyRigAnchor { Slot = BodyRigAnchorSlot.Back };
+            posed.X[East] = 1;
+            if (turns)
+                (posed.View[East], posed.Flips[East]) = (4, true);
+
+            frame.Anchors.Add(posed);
+            rig.Animations.Add(new BodyRigAnimation { Trigger = BodyRigTrigger.Pose, Name = "Turned", Play = BodyRigPlay.Hold, Frames = { frame } });
+        });
+        await _pair.RunTicksSync(10);
+        var bodies = _pair.Client.System<ClientBodyRigSystem>();
+        var mask = $"{WornKey("back")}-displacement";
+        var standing = Layer(mask).Texture;
+        Assert.That(standing, Is.Not.Null.And.Not.SameAs(Texture.White), "Some of it is hidden.");
+        await Make(0);
+        try
+        {
+            await _pair.Client.WaitPost(() => bodies.ShowFrames(_doll, BodyRigTrigger.Pose, 0));
+            await _pair.RunTicksSync(10);
+            Assert.That(bodies.PoseOf(_doll), Is.Not.Null, "It is posed.");
+            Assert.That(Layer(mask).Texture, Is.SameAs(turns ? Texture.White : standing), "What another side had isn't kept.");
+        }
+        finally
+        {
+            await Make(4);
+        }
+
+        await _pair.RunTicksSync(10);
+        Assert.That(Layer(mask).Texture, Is.Not.SameAs(Texture.White).And.Not.SameAs(standing), "It has its own now.");
+    }
+
+    /// <summary>However much is made for hats and the like under loops, a weapon has its mask within a few draws.</summary>
+    [Test]
+    public async Task WeaponsDontWaitBehindHats()
+    {
+        var others = new[]
+        {
+            ("ClothingHeadHatBeret", "head"), ("ClothingMaskGas", "mask"), ("ClothingEyesGlassesSunglasses", "eyes"), ("ClothingHeadsetGrey", "ears"),
+            ("ClothingNeckScarfStripedRed", "neck"), ("ClothingBeltUtility", "belt"), ("OxygenTank", "suitstorage"), ("PassengerPDA", "id"),
+        };
+        var more = new List<EntityUid>();
+        await Dress(others[0].Item1, others[0].Item2, rig =>
+        {
+            var lowest = Enumerable.Range(0, BodyRigCaps.Ordinary.Loops).Select(i => Dangle(rig, i, Math.Min(3 + i, 7))).First();
+            foreach (var slot in Enum.GetValues<BodyRigAnchorSlot>().Where(slot => BodyRigFit.IsItem(slot) && slot != BodyRigAnchorSlot.Hand))
+            {
+                var anchor = new BodyRigAnchor { Slot = slot };
+                (anchor.Orders[East], anchor.Beside[East]) = (BodyRigOrder.Under, lowest);
+                rig.Anchors.Add(anchor);
+            }
+        });
+        var client = _pair.Client;
+        var inventory = client.System<InventorySystem>();
+        void Equip(string prototype, string slot)
+        {
+            more.Add(client.EntMan.Spawn(prototype, MapCoordinates.Nullspace));
+            Assert.That(inventory.TryEquip(_doll, more[^1], slot, silent: true, force: true), Is.True, $"{prototype} is worn.");
+        }
+
+        await client.WaitPost(() =>
+        {
+            foreach (var (prototype, slot) in others.Skip(1))
+            {
+                Equip(prototype, slot);
+            }
+        });
+        await _pair.RunTicksSync(20);
+        await client.WaitPost(() => Equip("WeaponRifleAk", "back"));
+        var mask = $"{WornKey("back")}-displacement";
+        var waited = 0;
+        while (waited < 60 && Layer(mask).Texture == Texture.White)
+        {
+            await _pair.RunTicksSync(1);
+            waited++;
+        }
+
+        await client.WaitPost(() => more.ForEach(item => client.EntMan.DeleteEntity(item)));
+        Assert.That(waited, Is.LessThanOrEqualTo(4), "It has its mask.");
     }
 
     private SpriteComponent.Layer Layer(string key)
