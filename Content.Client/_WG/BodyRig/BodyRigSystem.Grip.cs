@@ -120,7 +120,7 @@ public sealed partial class BodyRigSystem
     }
 
     /// <summary>Where what holds things shows on the body in the facing, the frame and the steps shown.</summary>
-    private bool[] HoldersOf(Worn worn)
+    private byte[] HoldersOf(Worn worn)
     {
         var variant = worn.Variant;
         var key = (worn.Facing, BodyRigOrder.None, -1, worn.Posed, StepsOf(worn));

@@ -380,9 +380,11 @@ public sealed partial class BodyRigSystem
             for (var x = 0; x < size.X; x++)
             {
                 var point = FromLayer(new Vector2i(x, y), size, rest);
-                var hidden = cover != null && BodyRigFit.IsCovered(variant.Rig, cover, place, point)
-                             || holders != null && added![y * size.X + x] && BodyRigFit.IsCovered(variant.Rig, holders, place, point);
-                image[x, y] = hidden ? new Rgba32(255, 255, 255, 0) : new Rgba32(255, 255, 255, 255);
+                var hidden = cover != null ? BodyRigFit.CoverAt(variant.Rig, cover, place, point) : (byte) 0;
+                if (holders != null && added![y * size.X + x])
+                    hidden = Math.Max(hidden, BodyRigFit.CoverAt(variant.Rig, holders, place, point));
+
+                image[x, y] = new Rgba32(byte.MaxValue, byte.MaxValue, byte.MaxValue, (byte) (byte.MaxValue - hidden));
             }
         }
 
@@ -390,7 +392,7 @@ public sealed partial class BodyRigSystem
     }
 
     /// <summary>Where the parts over an item are in the facing, the frame and the steps shown.</summary>
-    private bool[]? CoverOf(Worn worn, BodyRigOrder order, int beside)
+    private byte[]? CoverOf(Worn worn, BodyRigOrder order, int beside)
     {
         if (order is not (BodyRigOrder.Over or BodyRigOrder.Under))
             return null;
@@ -406,7 +408,7 @@ public sealed partial class BodyRigSystem
     }
 
     /// <summary>Keeps a cover, as the one like it if there is one: masks are shared by those.</summary>
-    private static bool[] KeepCover(BodyRigVariant variant, (int, BodyRigOrder, int, BodyRigPosed?, string) key, bool[] cover)
+    private static byte[] KeepCover(BodyRigVariant variant, (int, BodyRigOrder, int, BodyRigPosed?, string) key, byte[] cover)
     {
         if (variant.Covers.Count >= MaxCovers)
         {
@@ -418,12 +420,12 @@ public sealed partial class BodyRigSystem
         var hash = 0;
         for (var i = 0; i < cover.Length; i++)
         {
-            if (cover[i])
-                hash = HashCode.Combine(hash, i);
+            if (cover[i] != 0)
+                hash = HashCode.Combine(hash, i, cover[i]);
         }
 
         if (!variant.Shapes.TryGetValue(hash, out var alike))
-            variant.Shapes[hash] = alike = new List<bool[]>();
+            variant.Shapes[hash] = alike = new List<byte[]>();
 
         if (alike.Find(known => known.AsSpan().SequenceEqual(cover)) is { } same)
             cover = same;
@@ -486,8 +488,8 @@ public sealed partial class BodyRigSystem
 
 /// <summary>What a mask is made for: where the parts over an item are, and where and how one of its layers lies there.</summary>
 public readonly record struct BodyRigMaskKey(
-    bool[]? Cover,
-    bool[]? Holders,
+    byte[]? Cover,
+    byte[]? Holders,
     bool[]? Added,
     Vector2i Move,
     int Turn,

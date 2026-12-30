@@ -320,6 +320,8 @@ Where the code differs from the plan below, and why:
   they go with all in the slot, as before.
 - **Small tanks** (`BodyRigItemKind.SmallTank`) in suit storage are told from large ones by their item size, as they are drawn at the
   belt and large ones on the back. Without a place of their own they go where all in the slot does.
+- **What is glassy hides little.** A cover holds how much of an item is hidden at each pixel, by the alpha of the parts over it, and the
+  mask lets the rest through. For how much of a weapon is seen, only what is solid counts.
 - **A side an item has no art for** is shown as the facing's own, for that item alone, all its layers taken together. The
   anchor's flip was for the other side, so it is left out too.
 - **What can't be drawn stops there.** Bodies are made by players, so what goes wrong as one is put on, placed or drawn out is

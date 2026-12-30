@@ -444,7 +444,7 @@ public sealed class BodyRigItemFitTest
         var rig = Body();
         var showing = new[] { true, true, true };
         var middle = BodyRigFit.Middle(rig);
-        bool At(bool[] cover, int x, int y) => cover[(rig.FrameY + y) * rig.Canvas + rig.FrameX + x];
+        bool At(byte[] cover, int x, int y) => cover[(rig.FrameY + y) * rig.Canvas + rig.FrameX + x] == byte.MaxValue;
 
         var over = BodyRigFit.Cover(rig, showing, 0, BodyRigOrder.Over, Torso);
         Assert.Multiple(() =>
@@ -486,7 +486,35 @@ public sealed class BodyRigItemFitTest
         var place = new BodyRigPlace { Turn = 90, Move = new Vector2i(2, -6) };
         var point = new Vector2(-0.5f, -0.5f);
         var there = (middle + place.Put(point) + (Vector2) place.Move).Floored();
-        Assert.That(BodyRigFit.IsCovered(rig, over, place, point), Is.EqualTo(over[there.Y * rig.Canvas + there.X]), "Turned and moved.");
+        Assert.That(BodyRigFit.IsCovered(rig, over, place, point), Is.EqualTo(over[there.Y * rig.Canvas + there.X] > 0), "Turned and moved.");
+    }
+
+    /// <summary>A glassy part lets what is under it show, more where there is less of it, and a weapon under it counts as seen.</summary>
+    [Test]
+    public void GlassyPartsHideLittle()
+    {
+        var rig = Body();
+        void Fade(int part, byte alpha)
+        {
+            for (var i = 3; i < rig.Parts[part].Pixels.Length; i += 4)
+            {
+                rig.Parts[part].Pixels[i] = rig.Parts[part].Pixels[i] > 0 ? alpha : (byte) 0;
+            }
+        }
+
+        byte At(byte[] cover, int x, int y) => cover[(rig.FrameY + y) * rig.Canvas + rig.FrameX + x];
+        byte[] Cover() => BodyRigFit.Cover(rig, new[] { true, true, true }, 0, BodyRigOrder.Over, Torso);
+        Fade(Tail, 100);
+        Fade(Tip, 1);
+        Assert.That(At(Cover(), 18, 9), Is.EqualTo(100), "It hides as much as there is of it.");
+        Assert.That(At(Cover(), 25, 9), Is.InRange(100, 101), "Two of them add up.");
+        Assert.That(BodyRigFit.MayGoUnder(rig, BodyRigAnchorSlot.Hand, Cover(), default, Item(17, 8, 6, 3)), Is.True, "It is seen through it.");
+        Fade(Tail, 200);
+        Assert.That(BodyRigFit.MayGoUnder(rig, BodyRigAnchorSlot.Hand, Cover(), default, Item(17, 8, 6, 3)), Is.False, "Through this it isn't.");
+        rig.Parts[Tail].Abilities = BodyRigAbility.Holds;
+        Fade(Tip, 255);
+        var holders = BodyRigFit.Holders(rig, new[] { true, true, true }, 0);
+        Assert.That((At(holders, 18, 9), At(holders, 25, 9), At(holders, 10, 9)), Is.EqualTo(((byte) 200, (byte) 0, (byte) 0)), "What is over a hand isn't it.");
     }
 
     /// <summary>Cloth in shadow is the facing's own at about half its light, in that facing only.</summary>

@@ -373,9 +373,9 @@ public static class BodyRigFit
         return top < float.MaxValue ? top - place.Size.Y / 2 : Bounds(place, art).Item1.Y;
     }
 
-    /// <summary>The pixels of the canvas where a part shows that can hold things.</summary>
+    /// <summary>How much of each pixel of the canvas is a part that can hold things.</summary>
     /// <inheritdoc cref="Cover"/>
-    public static bool[] Holders(
+    public static byte[] Holders(
         BodyRigData rig,
         bool[] showing,
         int facing,
@@ -383,7 +383,7 @@ public static class BodyRigFit
         Vector2i[][]? moves = null,
         IReadOnlyList<(BodyRigFrame Frame, Vector2i[][] Moves)>? loops = null)
     {
-        var holders = new bool[rig.Canvas * rig.Canvas];
+        var holders = new byte[rig.Canvas * rig.Canvas];
         foreach (var depth in Enum.GetValues<BodyRigDepth>())
         {
             foreach (var part in BodyRigBaker.Ordered(rig, showing, facing, depth))
@@ -396,12 +396,15 @@ public static class BodyRigFit
         return holders;
     }
 
-    /// <summary>The pixels of the canvas where the parts over an item hide it, for its order beside a part; null for none.</summary>
+    /// <summary>
+    /// How much of an item the parts over it hide at each pixel of the canvas, for its order beside a part; null for none.
+    /// What is glassy hides little.
+    /// </summary>
     /// <param name="showing">The parts that show.</param>
     /// <param name="moves">How far each part is from where it stands, by part and facing; null for a standing body.</param>
     /// <param name="frame">The frame the body is in, if any.</param>
     /// <param name="loops">The steps that loops show and how far they move each part.</param>
-    public static bool[]? Cover(
+    public static byte[]? Cover(
         BodyRigData rig,
         bool[] showing,
         int facing,
@@ -414,7 +417,7 @@ public static class BodyRigFit
         if (order is not (BodyRigOrder.Over or BodyRigOrder.Under) || beside < 0 || beside >= rig.Parts.Count)
             return null;
 
-        var cover = new bool[rig.Canvas * rig.Canvas];
+        var cover = new byte[rig.Canvas * rig.Canvas];
         var reached = false;
         foreach (var depth in Enum.GetValues<BodyRigDepth>())
         {
@@ -430,7 +433,8 @@ public static class BodyRigFit
         return cover;
     }
 
-    /// <summary>Marks the pixels of the canvas that a part is drawn on in a frame and the steps of loops.</summary>
+    /// <summary>Lays a part over what is marked of the canvas, as it is in a frame and the steps of loops.</summary>
+    /// <param name="mark">Whether it is marked itself, or takes away from what is under it.</param>
     private static void Draw(
         BodyRigData rig,
         int part,
@@ -438,7 +442,7 @@ public static class BodyRigFit
         BodyRigFrame? frame,
         Vector2i[][]? moves,
         IReadOnlyList<(BodyRigFrame Frame, Vector2i[][] Moves)>? loops,
-        bool[] canvas,
+        byte[] canvas,
         bool mark)
     {
         var pixels = rig.Parts[part].Pixels;
@@ -463,8 +467,9 @@ public static class BodyRigFit
         {
             for (var x = Math.Max(0, by.X); x < rig.Canvas && x - by.X < rig.Canvas; x++)
             {
-                if (pixels[BodyRigRules.PixelIndex(rig.Canvas, facing, x - by.X, y - by.Y) + 3] > 0)
-                    canvas[y * rig.Canvas + x] = mark;
+                var alpha = pixels[BodyRigRules.PixelIndex(rig.Canvas, facing, x - by.X, y - by.Y) + 3];
+                var under = canvas[y * rig.Canvas + x] * (byte.MaxValue - alpha) / byte.MaxValue;
+                canvas[y * rig.Canvas + x] = (byte) (mark ? alpha + under : under);
             }
         }
     }
@@ -476,15 +481,21 @@ public static class BodyRigFit
         return all;
     }
 
-    /// <summary>Whether parts hide a point of an item, in pixels from the middle of its sprite.</summary>
-    public static bool IsCovered(BodyRigData rig, bool[] cover, BodyRigPlace place, Vector2 point)
+    /// <summary>How much parts hide of a point of an item, in pixels from the middle of its sprite.</summary>
+    public static byte CoverAt(BodyRigData rig, byte[] cover, BodyRigPlace place, Vector2 point)
     {
         var at = (Middle(rig) + place.Put(point) + (Vector2) place.Move).Floored();
-        return at.X >= 0 && at.Y >= 0 && at.X < rig.Canvas && at.Y < rig.Canvas && cover[at.Y * rig.Canvas + at.X];
+        return at.X >= 0 && at.Y >= 0 && at.X < rig.Canvas && at.Y < rig.Canvas ? cover[at.Y * rig.Canvas + at.X] : (byte) 0;
+    }
+
+    /// <summary>Whether parts hide a point of an item for good, and not as glass does.</summary>
+    public static bool IsCovered(BodyRigData rig, byte[] cover, BodyRigPlace place, Vector2 point)
+    {
+        return CoverAt(rig, cover, place, point) >= BodyRigRules.SolidAlpha;
     }
 
     /// <summary>Whether an item may go under those parts: one that can be a weapon has to show enough of itself.</summary>
-    public static bool MayGoUnder(BodyRigData rig, BodyRigAnchorSlot slot, bool[] cover, BodyRigPlace place, BodyRigItemArt? art)
+    public static bool MayGoUnder(BodyRigData rig, BodyRigAnchorSlot slot, byte[] cover, BodyRigPlace place, BodyRigItemArt? art)
     {
         if (!BodyRigRules.CanHoldWeapon(slot) && !BodyRigRules.IsPartAnchor(slot))
             return true;
