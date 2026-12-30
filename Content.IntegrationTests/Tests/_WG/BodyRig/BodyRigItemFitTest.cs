@@ -216,11 +216,12 @@ public sealed class BodyRigItemFitTest
             .SetValue(_pair.Client.System<ClientBodyRigSystem>(), most));
     }
 
-    /// <summary>What a layer shows as its mask while nothing hides it.</summary>
+    /// <summary>What a layer shows as its mask while nothing hides it. Without graphics no two white textures are the same.</summary>
     private async Task<Texture> White()
     {
         Texture white = null!;
-        await _pair.Client.WaitPost(() => white = Texture.White);
+        await _pair.Client.WaitPost(() => white = (Texture) typeof(ClientBodyRigSystem).GetProperty("NoMask", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(_pair.Client.System<ClientBodyRigSystem>())!);
         return white;
     }
 
@@ -313,14 +314,23 @@ public sealed class BodyRigItemFitTest
             }
         });
         await _pair.RunTicksSync(20);
-        await client.WaitPost(() => Equip("WeaponRifleAk", "back"));
-        var mask = $"{WornKey("back")}-displacement";
         var white = await White();
         var waited = 0;
-        while (waited < 60 && Layer(mask).Texture == white)
+        // Far too few for all that the hats ask for.
+        await Make(2);
+        try
         {
-            await _pair.RunTicksSync(1);
-            waited++;
+            await client.WaitPost(() => Equip("WeaponRifleAk", "back"));
+            var mask = $"{WornKey("back")}-displacement";
+            while (waited < 60 && Layer(mask).Texture == white)
+            {
+                await _pair.RunTicksSync(1);
+                waited++;
+            }
+        }
+        finally
+        {
+            await Make(4);
         }
 
         await client.WaitPost(() => more.ForEach(item => client.EntMan.DeleteEntity(item)));
