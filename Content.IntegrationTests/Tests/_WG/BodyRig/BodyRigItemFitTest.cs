@@ -216,6 +216,14 @@ public sealed class BodyRigItemFitTest
             .SetValue(_pair.Client.System<ClientBodyRigSystem>(), most));
     }
 
+    /// <summary>What a layer shows as its mask while nothing hides it.</summary>
+    private async Task<Texture> White()
+    {
+        Texture white = null!;
+        await _pair.Client.WaitPost(() => white = Texture.White);
+        return white;
+    }
+
     private string WornKey(string slot)
     {
         return _pair.Client.EntMan.GetComponent<InventorySlotsComponent>(_doll).VisualLayerKeys[slot].First(key => !key.EndsWith("-displacement"));
@@ -249,15 +257,16 @@ public sealed class BodyRigItemFitTest
         await _pair.RunTicksSync(10);
         var bodies = _pair.Client.System<ClientBodyRigSystem>();
         var mask = $"{WornKey("back")}-displacement";
+        var white = await White();
         var standing = Layer(mask).Texture;
-        Assert.That(standing, Is.Not.Null.And.Not.SameAs(Texture.White), "Some of it is hidden.");
+        Assert.That(standing, Is.Not.Null.And.Not.SameAs(white), "Some of it is hidden.");
         await Make(0);
         try
         {
             await _pair.Client.WaitPost(() => bodies.ShowFrames(_doll, BodyRigTrigger.Pose, 0));
             await _pair.RunTicksSync(10);
             Assert.That(bodies.PoseOf(_doll), Is.Not.Null, "It is posed.");
-            Assert.That(Layer(mask).Texture, Is.SameAs(turns ? Texture.White : standing), "What another side had isn't kept.");
+            Assert.That(Layer(mask).Texture, Is.SameAs(turns ? white : standing), "What another side had isn't kept.");
         }
         finally
         {
@@ -265,7 +274,7 @@ public sealed class BodyRigItemFitTest
         }
 
         await _pair.RunTicksSync(10);
-        Assert.That(Layer(mask).Texture, Is.Not.SameAs(Texture.White).And.Not.SameAs(standing), "It has its own now.");
+        Assert.That(Layer(mask).Texture, Is.Not.SameAs(white).And.Not.SameAs(standing), "It has its own now.");
     }
 
     /// <summary>However much is made for hats and the like under loops, a weapon has its mask within a few draws.</summary>
@@ -306,8 +315,9 @@ public sealed class BodyRigItemFitTest
         await _pair.RunTicksSync(20);
         await client.WaitPost(() => Equip("WeaponRifleAk", "back"));
         var mask = $"{WornKey("back")}-displacement";
+        var white = await White();
         var waited = 0;
-        while (waited < 60 && Layer(mask).Texture == Texture.White)
+        while (waited < 60 && Layer(mask).Texture == white)
         {
             await _pair.RunTicksSync(1);
             waited++;
