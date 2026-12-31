@@ -42,8 +42,8 @@ wg-visor-part = { $kind ->
     *[visor] Visor
 }
 wg-visor-studio = { $kind ->
-    [screen] Screen
-    *[visor] Visor
+    [screen] Is the Screen
+    *[visor] Is the Visor
 }
 wg-visor-studio-tooltip = { $kind ->
     [screen] This part's art becomes the outline of your screen. Your faces show inside it and nowhere else. A body has one screen.
@@ -54,8 +54,8 @@ wg-visor-studio-reason-kind = { $kind ->
     *[visor] Only a decoration can be the visor.
 }
 wg-visor-studio-reason-merge = { $kind ->
-    [screen] This part is the screen. Untick Screen to merge it.
-    *[visor] This part is the visor. Untick Visor to merge it.
+    [screen] This part is the screen. Untick Is the Screen to merge it.
+    *[visor] This part is the visor. Untick Is the Visor to merge it.
 }
 wg-visor-studio-edit = Edit Faces and Screen
 wg-visor-studio-edit-tooltip = { $kind ->

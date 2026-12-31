@@ -106,7 +106,7 @@ public sealed partial class CharacterStudioWindow
                 MinHeight = FrameStripHeight,
                 Children = { _frameStrip },
             },
-            Row(_playButton, _addFrame, _removeFrame, _reverseFrames, _timeAllButton, _pingPongButton, _onionSkin),
+            Row(_playButton, _addFrame, _removeFrame, _timeAllButton, _onionSkin),
             _frameTimeRow);
     }
 
@@ -138,6 +138,7 @@ public sealed partial class CharacterStudioWindow
         _frameTimeRow.Visible = animated;
         _frameStrip.Refresh(Art, Facing, _frame);
         _frameTime.Value = Art.GetFrameTime(_frame) / 1000f;
+        FillFrameRow();
     }
 
     /// <summary>Shows a frame on the canvas, without touching whether the frames are playing.</summary>
@@ -187,7 +188,7 @@ public sealed partial class CharacterStudioWindow
         _playing = playing;
         _playTime = 0;
         _playStep = Math.Max(0, Array.IndexOf(Art.PlayOrder(), _frame));
-        _playButton.Pressed = _playing;
+        _playButton.Pressed = _framePlay.Pressed = _playing;
     }
 
     private void StopPlaying()
