@@ -1,6 +1,7 @@
 #nullable enable
 using System.Collections.Generic;
 using System.Numerics;
+using Content.IntegrationTests.Tests._WG.Wolfmed;
 using Content.Server._WG.Cyborgs;
 using Content.Server.Power.EntitySystems;
 using Content.Server.Station.Systems;
@@ -362,7 +363,7 @@ public sealed class WGAiDoorTest
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
         var server = pair.Server;
         var entMan = server.EntMan;
-        var map = await pair.CreateTestMap();
+        var map = await WolfmedGameTest.CreateTestMap(pair);
 
         await server.WaitAssertion(() =>
         {
@@ -390,6 +391,7 @@ public sealed class WGAiDoorTest
                 "Precondition: a second camera fits the main neck slot.");
             entMan.EventBus.RaiseLocalEvent(console, new OverwatchStopWatchingMessage { Actor = brain, UiKey = OverwatchUiKey.Key });
             Assert.That(camera.ActiveViewers, Is.Empty, "The feed didn't end on the camera it began on.");
+            Assert.That(camera.ActiveMonitors, Is.Empty, "The camera still counts as in use after the feed ended.");
             server.PlayerMan.SetAttachedEntity(pair.Player!, null);
         });
 
