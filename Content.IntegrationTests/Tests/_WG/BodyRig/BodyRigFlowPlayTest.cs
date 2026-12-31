@@ -272,7 +272,7 @@ public sealed class BodyRigFlowPlayTest : InteractionTest
         Assert.That((Shown!.Value.Index - last!.Value.Index + Count) % Count, Is.LessThanOrEqualTo(1), "It was put there.");
 
         // Against a wall it gets nowhere.
-        await Server.WaitPost(() => SEntMan.SpawnEntity("WallSolid", SEntMan.GetComponent<TransformComponent>(SPlayer).Coordinates.Offset(new Vector2(3, 0))));
+        await Server.WaitPost(() => SEntMan.SpawnAtPosition("WallSolid", SEntMan.GetComponent<TransformComponent>(SPlayer).Coordinates.Offset(new Vector2(3, 0))));
         await RunTicks(60);
         var (stuck, frame) = (Place(), Shown?.Index);
         await RunTicks(20);

@@ -12,9 +12,9 @@ using Robust.Shared.Timing;
 namespace Content.Client._WG.BodyRig;
 
 // A body's walk, talk and poses. The walk is played here for whoever holds a move key and the talk for whoever was just
-// heard speaking, and nothing is sent for either; a pose for whoever the server says holds one. A frame is baked when
-// it is first needed, at most one each time the screen is drawn, and the body stands, or holds its pose, until all of them are here.
-// Showing one only swaps the art of layers that are there already, so clothing isn't built again.
+// heard speaking, and nothing is sent for either; a pose for whoever the server says goes to one. BodyRigSystem.Flow.cs says which
+// frame shows, and BodyRigSystem.Frames.cs makes them. Showing one only swaps the art of layers that are there already, so
+// clothing isn't built again.
 public sealed partial class BodyRigSystem
 {
     [Dependency] private ActionBlockerSystem _actionBlocker = default!;
@@ -23,18 +23,6 @@ public sealed partial class BodyRigSystem
     [Dependency] private StandingStateSystem _standing = default!;
 
     [Dependency] private IGameTiming _timing = default!;
-
-    /// <summary>The most bytes of frames kept baked over all bodies; the least recently wanted goes first.</summary>
-    private const long MaxPoseBytes = 128 * 1024 * 1024;
-
-    /// <summary>The most bytes of frames kept for one body, past which its own go first, so that it can't push out others'.</summary>
-    private const long MaxPoseShare = 64 * 1024 * 1024;
-
-    /// <summary>
-    /// How long a frame is kept for whoever wanted it, in seconds. With more of them wanted than fit, some bodies go
-    /// without walking, as all of them would be made over and over otherwise.
-    /// </summary>
-    private const float PoseRest = 2;
 
     /// <summary>How long a doll waits before it plays a pose that ends again, in milliseconds.</summary>
     private const float Pause = 1000;
@@ -53,17 +41,7 @@ public sealed partial class BodyRigSystem
     /// </summary>
     private readonly Dictionary<EntityUid, (BodyRigTrigger Trigger, int Number, int? Frame)?> _shown = new();
 
-    private readonly HashSet<BodyRigPosed> _baked = new();
-
     private bool _animate;
-
-    /// <summary>Whether a frame was baked since the screen was last drawn.</summary>
-    private bool _bakedPose;
-
-    /// <summary>Whether no frame could make place for another since the screen was last drawn.</summary>
-    private bool _poseFull;
-
-    private long _poseBytes;
 
     private void InitializeMotion()
     {
@@ -137,28 +115,6 @@ public sealed partial class BodyRigSystem
             Pose(uid, worn, wanted);
     }
 
-    /// <summary>Makes an animation's frames, and says where they are among the body's; false while some are missing.</summary>
-    private bool Ready(BodyRigVariant variant, BodyRigTrigger trigger, int number, out int first, out int count)
-    {
-        var ready = true;
-        first = -1;
-        count = 0;
-        for (var i = 0; i < variant.Poses.Count; i++)
-        {
-            var pose = variant.Poses[i];
-            if (pose.Trigger != trigger || pose.Number != number)
-                continue;
-
-            if (first < 0)
-                first = i;
-
-            count++;
-            ready &= BakePose(variant, pose);
-        }
-
-        return ready && count > 0;
-    }
-
     /// <summary>Puts a body in a frame, or back as it stands.</summary>
     private void Pose(EntityUid uid, Worn worn, BodyRigPosed? posed)
     {
@@ -170,12 +126,7 @@ public sealed partial class BodyRigSystem
         SetArt(sprite, FrontKey, body, BodyRigVariant.FrontState);
         ShowSlices(sprite, worn);
 
-        foreach (var (key, warp) in worn.Warped)
-        {
-            if (!SetMap(sprite, worn, key, warp))
-                worn.Warped.Remove(key);
-        }
-
+        ShowMaps(sprite, worn);
         PlaceAll(sprite, worn);
         foreach (var change in worn.Followers.Values)
         {
@@ -189,75 +140,6 @@ public sealed partial class BodyRigSystem
             return false;
 
         _sprite.LayerSetRsi(sprite, index, rsi, state);
-        return true;
-    }
-
-    /// <summary>Lets go of a frame's art; it is made again when it is needed.</summary>
-    private void DropPose(BodyRigPosed posed)
-    {
-        if (_baked.Remove(posed))
-        {
-            _poseBytes -= posed.Bytes;
-            posed.Variant.PoseBytes -= posed.Bytes;
-        }
-
-        Forget(posed.Body);
-        Forget(posed.Maps);
-        DropCloth(posed.Cloth);
-        posed.Body = null;
-        posed.Maps = null;
-    }
-
-    /// <summary>Lets go of the frame nobody wanted for longest. False when all were wanted a moment ago.</summary>
-    /// <param name="of">The body it has to be of, or any for null.</param>
-    private bool DropOldestPose(BodyRigVariant? of = null)
-    {
-        BodyRigPosed? oldest = null;
-        foreach (var posed in _baked)
-        {
-            if ((of == null || posed.Variant == of) && (oldest == null || posed.Wanted < oldest.Wanted))
-                oldest = posed;
-        }
-
-        if (oldest == null || (_timing.RealTime - oldest.Wanted).TotalSeconds < PoseRest)
-            return false;
-
-        DropPose(oldest);
-        return true;
-    }
-
-    /// <summary>Whether a frame's art is here, making it unless another was made since the screen was last drawn.</summary>
-    private bool BakePose(BodyRigVariant variant, BodyRigPosed posed)
-    {
-        posed.Wanted = _timing.RealTime;
-        if (posed.Body != null)
-            return true;
-
-        if (_bakedPose || _poseFull || posed.Failed || GetHuman() is not { } human)
-            return false;
-
-        // One that wants more at once than its share goes without, and the others don't.
-        if (variant.PoseBytes >= MaxPoseShare && !DropOldestPose(variant))
-            return false;
-
-        if (_poseBytes >= MaxPoseBytes && !DropOldestPose())
-        {
-            _poseFull = true;
-            return false;
-        }
-
-        _bakedPose = true;
-        var baked = BodyRigBaker.Bake(variant.Rig, human, variant.Present, posed.Frame, variant.Baked);
-        if (LoadBaked(posed.Name, $"Frame {posed.Index} of custom body {variant.Key}", baked, posed.Cloth) is not { } art)
-        {
-            posed.Failed = true;
-            return false;
-        }
-
-        (posed.Body, posed.Maps, posed.Bytes) = art;
-        _baked.Add(posed);
-        _poseBytes += posed.Bytes;
-        variant.PoseBytes += posed.Bytes;
         return true;
     }
 }
@@ -286,10 +168,20 @@ public sealed class BodyRigPosed
     /// <summary>Per looping part, whether the frame changes it, so that its loops don't play.</summary>
     public List<bool> Changes = new();
 
-    /// <summary>The composites and the clothing maps; null until the frame is first needed.</summary>
+    /// <summary>The composites; null until the frame is made.</summary>
     public RSI? Body;
 
+    /// <summary>The clothing maps of <see cref="Drawn"/>, but for those that garments are drawn out without.</summary>
     public RSI? Maps;
+
+    /// <summary>What of it was made: the maps of a slot only once something is worn there.</summary>
+    public BodyRigDrawn Drawn;
+
+    /// <summary>
+    /// Whether it was whole once, so that it may be shown. What is put on after that is seen on it as soon as its map is made,
+    /// and the body goes on moving meanwhile.
+    /// </summary>
+    public bool Here;
 
     /// <summary>What is wrapped around the body's parts in it.</summary>
     public readonly BodyRigCloth Cloth = new();
@@ -297,10 +189,20 @@ public sealed class BodyRigPosed
     /// <summary>When it was last wanted, for dropping the least recently used.</summary>
     public TimeSpan Wanted;
 
+    /// <summary>When it was last to be made ahead of its time, as a number of times the screen was drawn, how much that matters and its place in that order.</summary>
+    public long Foreseen;
+
+    public int Rank;
+
+    public int Order;
+
+    /// <summary>What it is being made by, if it is. Whatever else is made for it is out of date.</summary>
+    public object? Job;
+
     /// <summary>The size of its art.</summary>
     public long Bytes;
 
-    /// <summary>Whether its art couldn't be loaded.</summary>
+    /// <summary>Whether its art couldn't be made.</summary>
     public bool Failed;
 
     /// <summary>How long it shows, in seconds.</summary>

@@ -4,7 +4,6 @@ using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Systems;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
-using Robust.Client.Player;
 
 namespace Content.Client._WG.BodyRig;
 
@@ -13,8 +12,6 @@ namespace Content.Client._WG.BodyRig;
 // before is put where the server has it. Walks go by the ground covered if they have a stride.
 public sealed partial class BodyRigSystem
 {
-    [Dependency] private IPlayerManager _player = default!;
-
     /// <summary>From this many tiles a second a body runs.</summary>
     private const float RunFrom = 3.4f;
 
@@ -123,7 +120,7 @@ public sealed partial class BodyRigSystem
         var here = frame == null || BakePose(worn.Variant, frame);
         if (!here)
         {
-            shows = Kept(worn);
+            shows = Same(worn);
             flow.Late += frameTime;
             // One that moves can't stand about for it.
             if (!flow.Hurries && !frame!.Failed && flow.Late < MostLate)
@@ -163,11 +160,11 @@ public sealed partial class BodyRigSystem
     /// <summary>A frame once its art is here, and until then the one shown already; null for standing.</summary>
     private BodyRigPosed? Here(Worn worn, BodyRigPosed? frame)
     {
-        return frame == null || BakePose(worn.Variant, frame) ? frame : Kept(worn);
+        return frame == null || BakePose(worn.Variant, frame) ? frame : Same(worn);
     }
 
     /// <summary>The frame shown already, which is still wanted.</summary>
-    private BodyRigPosed? Kept(Worn worn)
+    private BodyRigPosed? Same(Worn worn)
     {
         if (worn.Posed != null)
             BakePose(worn.Variant, worn.Posed);
@@ -295,7 +292,7 @@ public sealed partial class BodyRigSystem
 
         void Lead(int goal)
         {
-            flow.Set(BodyRigFlow.To(worn.Variant.Rig.Nodes(), flow.At, goal, false), false);
+            flow.Set(BodyRigFlow.To(worn.Variant.Nodes, flow.At, goal, false), false);
         }
     }
 
@@ -316,16 +313,9 @@ public sealed partial class BodyRigSystem
     private IEnumerable<BodyRigPosed> Coming(EntityUid uid, Worn worn)
     {
         var (variant, flow) = (worn.Variant, worn.Flow);
-        var nodes = variant.Rig.Nodes();
+        var nodes = variant.Nodes;
         var groups = new List<IEnumerable<BodyRigPosed>>();
-        if (_shown.TryGetValue(uid, out var shown))
-        {
-            if (shown is { Frame: null } doll && doll.Trigger == BodyRigTrigger.Pose)
-                BodyRigFlow.Chain(nodes, doll.Number).ForEach(pose => groups.Add(FramesOf(variant, BodyRigTrigger.Pose, pose)));
-            else if (shown is { Frame: null } other)
-                groups.Add(FramesOf(variant, other.Trigger, other.Number));
-        }
-        else if (_animate)
+        if (_animate)
         {
             groups.Add(Left(variant, flow));
             TryComp<BodyRigPosesComponent>(uid, out var poses);
@@ -342,7 +332,7 @@ public sealed partial class BodyRigSystem
                 }
             }
 
-            if (_player.LocalEntity == uid)
+            if (_players.LocalEntity == uid)
             {
                 for (var pose = -1; pose < nodes.Count; pose++)
                 {

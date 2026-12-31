@@ -45,7 +45,7 @@ public sealed partial class BodyRigSystem
             _sprite.LayerSetOffset(sprite, index, layer.Offset + BodyOffset(worn.Variant.Rig));
             sprite.Comp.LayerSetShader(index, FireShader);
 
-            var map = _sprite.AddRsiLayer(sprite, BodyRigVariant.FireState, worn.Posed?.Maps ?? worn.Variant.Maps, index);
+            var map = _sprite.AddRsiLayer(sprite, BodyRigVariant.FireState, MapOf(worn, -1, BodyRigVariant.FireState), index);
             _sprite.LayerMapSet(sprite, mapKey, map);
             if (sprite.Comp[map] is SpriteComponent.Layer mapLayer)
             {
@@ -58,6 +58,18 @@ public sealed partial class BodyRigSystem
 
             worn.Warped[mapKey] = new Warp(-1, BodyRigVariant.FireState, null, null, Vector2.One);
         }
+    }
+
+    /// <summary>Whether a body has flames on it now. Their layers are there all the time.</summary>
+    private bool Burns(Entity<SpriteComponent?> sprite, Worn worn)
+    {
+        foreach (var key in worn.Flames.Keys)
+        {
+            if (_sprite.LayerMapTryGet(sprite, key, out var index, false) && sprite.Comp![index].Visible)
+                return true;
+        }
+
+        return false;
     }
 
     /// <summary>Puts the flame layers back as they are on a human.</summary>

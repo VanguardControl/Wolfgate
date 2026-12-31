@@ -97,6 +97,7 @@ public sealed partial class BodyRigSystem : EntitySystem
         InitializeSprite();
         InitializeClothing();
         InitializeMotion();
+        InitializeFrames();
         InitializeTalk();
         InitializeLibrary();
         InitializeSevered();
@@ -108,6 +109,7 @@ public sealed partial class BodyRigSystem : EntitySystem
         ShutdownTalk();
 
         _reading.Clear();
+        ShutdownFrames();
         // Click maps are kept for the whole run of the game, and would keep the bodies of this server with them.
         EvictAll();
         foreach (var look in _severedArt.Values)
@@ -248,8 +250,7 @@ public sealed partial class BodyRigSystem : EntitySystem
             _toRequest.RemoveRange(0, count);
         }
 
-        _bakedPose = false;
-        _poseFull = false;
+        LoadFrames();
         _bakedVariant = false;
         while (_waiting.Count > 0 && !_bakedVariant)
         {
@@ -389,7 +390,7 @@ public sealed partial class BodyRigSystem : EntitySystem
             return false;
         }
 
-        (made.Body, made.Maps, made.Bytes) = art;
+        (made.Body, made.Maps, made.Prints, made.Bytes) = art;
         variant = made;
 
         // Nothing reads what was drawn again.
@@ -549,51 +550,49 @@ public sealed partial class BodyRigSystem : EntitySystem
         }
     }
 
-    private static List<(string, byte[])> BodyStates(BodyRigBaked baked)
+    private static List<BodyRigState> BodyStates(BodyRigBaked baked)
     {
-        var states = new List<(string, byte[])>
+        var states = new List<BodyRigState>
         {
-            (BodyRigVariant.BehindState, baked.Behind),
-            (BodyRigVariant.BodyState, baked.Body),
-            (BodyRigVariant.FrontState, baked.Front),
+            new(BodyRigVariant.BehindState, new[] { baked.Behind }),
+            new(BodyRigVariant.BodyState, new[] { baked.Body }),
+            new(BodyRigVariant.FrontState, new[] { baked.Front }),
         };
 
         foreach (var slice in baked.Slices)
         {
             for (var step = 0; step < slice.Sheets.Count; step++)
             {
-                states.Add((BodyRigVariant.SliceState(slice, step), slice.Sheets[step]));
+                states.Add(new BodyRigState(BodyRigVariant.SliceState(slice, step), new[] { slice.Sheets[step] }));
             }
         }
 
         return states;
     }
 
-    private static List<(string, byte[])> MapStates(BodyRigBaked baked)
+    private static List<BodyRigState> MapStates(BodyRigBaked baked)
     {
-        var states = new List<(string, byte[])>();
+        var states = new List<BodyRigState>();
         for (var s = 0; s < BodyRigRules.WarpedSlots.Length; s++)
         {
-            states.Add((BodyRigRules.WarpedSlots[s], baked.Maps[s]));
+            states.Add(new BodyRigState(BodyRigRules.WarpedSlots[s], new[] { baked.Maps[s] }));
             if (baked.ShortMaps[s] is { } shortMap)
-                states.Add((BodyRigVariant.ShortState(s), shortMap));
+                states.Add(new BodyRigState(BodyRigVariant.ShortState(s), new[] { shortMap }));
         }
 
-        states.Add((BodyRigVariant.FireState, baked.Fire));
+        states.Add(new BodyRigState(BodyRigVariant.FireState, new[] { baked.Fire }));
 
         return states;
     }
 
     /// <summary>Loads what a body was drawn out as, and keeps what its cloth is made from; null if it couldn't be loaded.</summary>
     /// <param name="what">What it is, for the log.</param>
-    private (RSI Body, RSI Maps, long Bytes)? LoadBaked(string name, string what, BodyRigBaked baked, BodyRigCloth cloth)
+    private (RSI Body, RSI Maps, Dictionary<string, BodyRigPrint> Prints, long Bytes)? LoadBaked(string name, string what, BodyRigBaked baked, BodyRigCloth cloth)
     {
-        var bodyStates = BodyStates(baked);
-        var mapStates = MapStates(baked);
-        _resources.Store($"{name}-body", baked.Canvas, bodyStates, true);
-        _resources.Store($"{name}-maps", baked.Canvas, mapStates, false);
-        var body = LoadRsi($"{name}-body", what);
-        var maps = LoadRsi($"{name}-maps", what);
+        var bodyArt = new BodyRigArt(baked.Canvas, BodyStates(baked), true);
+        var mapArt = new BodyRigArt(baked.Canvas, MapStates(baked), false);
+        var body = LoadRsi($"{name}-body", what, bodyArt);
+        var maps = LoadRsi($"{name}-maps", what, mapArt);
         if (body == null || maps == null)
         {
             Forget(body);
@@ -601,20 +600,29 @@ public sealed partial class BodyRigSystem : EntitySystem
             return null;
         }
 
-        return (body, maps, (long) (bodyStates.Count + mapStates.Count) * BodyRigRules.SheetBytes(baked.Canvas) + KeepCloth(cloth, baked));
+        var prints = new Dictionary<string, BodyRigPrint>(bodyArt.Prints);
+        foreach (var (state, print) in mapArt.Prints)
+        {
+            prints[state] = print;
+        }
+
+        return (body, maps, prints, bodyArt.Bytes + mapArt.Bytes + KeepCloth(cloth, baked));
     }
 
     /// <summary>
-    /// Loads a stored RSI and lets go of its files; null if it couldn't be loaded. It is loaded outside the resource
-    /// cache, which can't drop RSIs, so an evicted variant is freed once nothing draws it.
+    /// Loads what was drawn out as an RSI; null if it couldn't be. It is loaded outside the resource cache, which can't
+    /// drop RSIs, so an evicted variant is freed once nothing draws it.
     /// </summary>
     /// <param name="what">What it is, for the log.</param>
-    private RSI? LoadRsi(string name, string what)
+    private RSI? LoadRsi(string name, string what, BodyRigArt art)
     {
+        var path = BodyRigResources.PathFor(name);
+        _resources.Store(name, art.Data);
+        _resCache.OnRsiLoaded += Loaded;
         try
         {
             var resource = new RSIResource();
-            resource.Load(IoCManager.Instance!, BodyRigResources.PathFor(name));
+            resource.Load(IoCManager.Instance!, path);
             return resource.RSI;
         }
         catch (Exception e)
@@ -624,7 +632,31 @@ public sealed partial class BodyRigSystem : EntitySystem
         }
         finally
         {
+            _resCache.OnRsiLoaded -= Loaded;
             _resources.Remove(name);
+        }
+
+        // Puts every frame where its picture is, for the sprite and for clicks. The engine takes them to be one after another.
+        void Loaded(RsiLoadedEventArgs args)
+        {
+            if (args.Path != path)
+                return;
+
+            var rsi = args.Resource.RSI;
+            foreach (var (name, corners) in art.Corners)
+            {
+                if (!rsi.TryGetState(name, out var state) || !args.AtlasOffsets.TryGetValue(name, out var offsets))
+                    continue;
+
+                for (var f = 0; f < corners.Length; f++)
+                {
+                    for (var i = 0; i < Math.Min(corners[f].Length, state.Icons[f].Length); i++)
+                    {
+                        offsets[f][i] = corners[f][i];
+                        state.Icons[f][i] = new AtlasTexture(state.Icons[f][i].SourceTexture, UIBox2.FromDimensions(corners[f][i], rsi.Size));
+                    }
+                }
+            }
         }
     }
 
@@ -834,6 +866,15 @@ public sealed class BodyRigVariant
     public RSI Body = default!;
     public RSI Maps = default!;
 
+    /// <summary>What the states of both show, for its frames to share those that are the same.</summary>
+    public Dictionary<string, BodyRigPrint> Prints = new();
+
+    /// <summary>What its frames need for what those in sight wear on it.</summary>
+    public BodyRigDrawn Worn = BodyRigDrawn.Body;
+
+    /// <summary>About how much a frame of it takes, by the last one made; 0 before.</summary>
+    public long FrameBytes;
+
     /// <summary>The parts that show wounds of their own.</summary>
     public readonly List<int> WoundParts = new();
 
@@ -894,6 +935,11 @@ public sealed class BodyRigVariant
 
     /// <summary>The size of the art of its frames that are baked.</summary>
     public long PoseBytes;
+
+    private List<BodyRigNode>? _nodes;
+
+    /// <summary>What the ways between its poses go by.</summary>
+    public List<BodyRigNode> Nodes => _nodes ??= Rig.Nodes();
 
     /// <summary>The frames of its animations, one animation after another.</summary>
     public readonly List<BodyRigPosed> Poses = new();

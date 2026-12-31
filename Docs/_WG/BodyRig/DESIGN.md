@@ -270,7 +270,25 @@ Where the code differs from the plan below, and why:
   stored body is always checked against the raised caps, so everybody sees one. The server marks a body over the ordinary
   caps as it reads it (`BodyRigData.Raised`), and `Apply` puts one only on a humanoid that was made for a listed player
   (`BodyRigRaisedComponent`, set as it spawns): a profile alone could name anybody's body. The caps on loops are lower
-  than frames alone would allow, because all their sheets are baked in the frame a body comes into sight: about 5 ms each.
+  than frames alone would allow, because all their sheets are drawn out in the frame a body comes into sight.
+- **Frames are made on another thread, and ahead** (`BodyRigSystem.Frames.cs`). `BodyRigBaker.Bake` changes nothing of
+  what it is given, and `BodyRigArt` packs what it drew into the one file the engine loads an RSI from, uncompressed. So a
+  worker does both, one frame after another, and the main thread only loads what is done, for about 3 ms each time the
+  screen is drawn. The next frames are picked anew each time: what the player's own body or a doll shows, what others show,
+  the rest of the player's own body, then the others' walks. Among others the animation with the fewest frames left goes
+  first, so that of forty people one after another walks rather than all of them late. A frame nobody wants any more isn't
+  begun, and one that is done for a body that was let go of is thrown away. Bodies of the studio are made at once, as their
+  player draws on them. `wg.body_rig.frames_ahead` turns the worker off, which most tests need, as they count ticks.
+- **A frame has only what it needs.** A picture that is there several times, such as an empty facing, is in the file once;
+  the loader then points each state at its picture (`LoadRsi`). States that look as they do on the standing body are that
+  body's own (`BodyRigArt.Prints`). What a looping part shows at rest is left out where the loop's own layers draw it. The
+  maps of a slot are made once something is worn there, and that of the flames once the body burns; until then what is put on
+  isn't seen on that frame. A slot whose garments are drawn out as pictures keeps where the cloth is from in one number for
+  each pixel (`BodyRigFabric.Fold`) instead of a map. That comes to about 0.5 MiB for 24 parts in four garments.
+- **Frames have 128 MiB, and those of one body 64.** What a body shows, the pose that belongs to it and its walk stay.
+  To make room for a frame that is shown, what nobody wanted for longest goes, then what was made ahead for others, then
+  what was for the player's own body. One made ahead never pushes out another, so nothing is made over and over. A body
+  whose frames find no room stands.
 - **A client sends a body packed** (`BodyRigForm.Packed`): sheets as runs of pixels, a few hundred kilobytes where the raw
   ones took ten megabytes or, for a raised body, thirty. Its length is checked against the account's caps before it is read, and its
   frames and redrawn parts as they are. How many poses and loops it has, and its size as it is stored, are checked once it is read. No
@@ -499,7 +517,7 @@ a body into a few sprites, once per body and set of parts still attached, and ca
 - A `mask-<part>` state per part with a role: the pixels of it that show. Wounds are clipped to it.
 - One displacement map per warped slot.
 
-They are written into a `MemoryContentRoot` as RSIs, the way `CustomMarkingResources` does it, under a path keyed by
+They are put into a `MemoryContentRoot` as packed RSIs (`BodyRigArt`) for as long as loading them takes, under a path keyed by
 the body's hash and the bitmask of parts present. Losing a part is rare, so there are few variants.
 
 On the sprite: the species' base part layers and its markings are hidden, as they are drawn for a body that isn't

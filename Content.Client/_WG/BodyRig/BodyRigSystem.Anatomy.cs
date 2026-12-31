@@ -169,8 +169,7 @@ public sealed partial class BodyRigSystem
             return variant.Organs[key] = none;
 
         var name = $"{variant.Name}-organ-{++_organCount}";
-        _resources.Store(name, OrganState, variant.Canvas, frames, art.Delays);
-        var made = LoadRsi(name, $"Anatomy on custom body {variant.Key}");
+        var made = LoadRsi(name, $"Anatomy on custom body {variant.Key}", new Drawing(OrganState, frames, art.Delays).Pack(variant.Canvas));
         if (nothing)
             variant.Organs[blank] = made;
 

@@ -114,7 +114,7 @@ public sealed partial class BodyRigSystem
     {
         var loop = variant.Baked.Looped[looped];
         var rig = BodyRigPose.Apply(BodyRigPose.Apply(variant.Rig, loop.Frames[step - 1]), posed.Frame);
-        var states = new List<(string, byte[])>();
+        var states = new List<BodyRigState>();
         foreach (var slice in variant.Baked.Slices)
         {
             if (Array.IndexOf(slice.Owner, looped) < 0)
@@ -127,7 +127,7 @@ public sealed partial class BodyRigSystem
                     BodyRigBaker.Composite(rig, slice.Parts[f], f, sheet);
             }
 
-            states.Add((BodyRigVariant.SliceState(slice, 0), sheet));
+            states.Add(new BodyRigState(BodyRigVariant.SliceState(slice, 0), new[] { sheet }));
         }
 
         var frame = new BodyRigFrame();
@@ -147,11 +147,11 @@ public sealed partial class BodyRigSystem
         }
 
         var name = $"cut{++_cutCount}";
-        _resources.Store(name, variant.Canvas, states, true);
-        if (LoadRsi(name, $"A cut part of custom body {variant.Key}") is not { } art)
+        var cut = new BodyRigArt(variant.Canvas, states, true);
+        if (LoadRsi(name, $"A cut part of custom body {variant.Key}", cut) is not { } art)
             return null;
 
-        CountCloth(variant, null, (states.Count + frame.Parts.Count) * (long) BodyRigRules.SheetBytes(variant.Canvas));
+        CountCloth(variant, null, cut.Bytes + frame.Parts.Count * (long) BodyRigRules.SheetBytes(variant.Canvas));
         return new BodyRigPosed
         {
             Variant = variant,

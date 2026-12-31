@@ -844,6 +844,7 @@ public sealed partial class BodyRigSystem
     private void UpdateSprites(float frameTime)
     {
         MakeWaiting();
+        SeeWhatIsWorn();
         foreach (var (uid, worn) in _worn)
         {
             if (TerminatingOrDeleted(uid) || !HasComp<SpriteComponent>(uid))
@@ -868,6 +869,7 @@ public sealed partial class BodyRigSystem
 
             try
             {
+                _asker = AskerOf(uid);
                 UpdateMotion(uid, worn, frameTime);
                 UpdateWorn(uid, worn, false);
                 UpdateLoops(uid, worn, frameTime);
@@ -880,6 +882,8 @@ public sealed partial class BodyRigSystem
                 Fail(worn.Variant.Key, "Showing", e);
             }
         }
+
+        OrderFrames();
 
         // Those that wear no custom body are among these.
         ForgetGone(_overlays);

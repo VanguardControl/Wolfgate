@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using Content.Client._WG.BodyRig;
 using Content.Client._WG.CustomMarkings;
+using Content.Client.Clickable;
 using Content.Client.UserInterface.Systems.Chat;
 using Content.IntegrationTests.Tests._WG.CustomMarkings;
 using Content.IntegrationTests.Tests.Interaction;
@@ -16,6 +18,7 @@ using Robust.Client.Graphics;
 using Robust.Client.ResourceManagement;
 using Robust.Client.UserInterface;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Graphics.RSI;
 using Robust.Shared.Input;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
@@ -152,6 +155,15 @@ public sealed class BodyRigMotionTest : InteractionTest
             Assert.That((Layer(Worn("head", false)[0]).Offset - hat).Length(), Is.LessThan(0.001f), "The head doesn't move here.");
         });
 
+        // Maps are made for what is worn alone.
+        var outer = Array.IndexOf(BodyRigRules.WarpedSlots, "outerClothing");
+        await Client.WaitAssertion(() =>
+        {
+            var posed = _bodies.PoseOf(CPlayer)!;
+            Assert.That(posed.Drawn, Is.EqualTo(BodyRigDrawn.Body | BodyRigBaker.SlotOf(Array.IndexOf(BodyRigRules.WarpedSlots, "jumpsuit"))));
+            Assert.That(posed.Maps!.TryGetState("outerClothing", out _), Is.False);
+        });
+
         // Put on while a frame shows, a garment is fitted to that frame.
         await Server.WaitAssertion(() =>
         {
@@ -162,6 +174,8 @@ public sealed class BodyRigMotionTest : InteractionTest
         await Client.WaitAssertion(() =>
         {
             Assert.That(Worn("outerClothing", true), Is.Not.Empty);
+            Assert.That(_bodies.PoseOf(CPlayer)!.Drawn.HasSlot(outer), Is.True);
+            Assert.That(_bodies.PoseOf(CPlayer)!.Maps!.TryGetState("outerClothing", out _), Is.True);
             foreach (var key in Worn("outerClothing", true))
             {
                 Assert.That(Layer(key).ActualRsi, Is.SameAs(_bodies.PoseOf(CPlayer)!.Maps));
@@ -587,6 +601,274 @@ public sealed class BodyRigMotionTest : InteractionTest
         }
     }
 
+    /// <summary>What the system keeps of the frames it made.</summary>
+    private T Kept<T>(string field)
+    {
+        return (T) typeof(ClientBodyRigSystem).GetField(field, Private)!.GetValue(_bodies)!;
+    }
+
+    private object Call(string method, params object[] arguments)
+    {
+        return typeof(ClientBodyRigSystem).GetMethod(method, Private)!.Invoke(_bodies, arguments);
+    }
+
+    /// <summary>Runs ticks until something is so, for what another thread does in its own time.</summary>
+    private async Task Until(Func<bool> done, string what)
+    {
+        for (var i = 0; i < 1000; i++)
+        {
+            var so = false;
+            await RunTicks(1);
+            await Client.WaitPost(() => so = done());
+            if (so)
+                return;
+
+            await Task.Delay(5);
+        }
+
+        Assert.Fail(what);
+    }
+
+    /// <summary>Has the player wear a body whose frames are made as they are in play: on another thread, ahead of their time.</summary>
+    private async Task WearAhead(BodyRigData rig)
+    {
+        var hash = ServerBodyRigSystem.Hash(rig);
+        await Client.WaitPost(() =>
+        {
+            Client.CfgMan.SetCVar(BodyRigCVars.FramesAhead, true);
+            _bodies.Remember(hash, rig);
+        });
+        await Server.WaitPost(() =>
+        {
+            var humanoid = SEntMan.GetComponent<HumanoidAppearanceComponent>(SPlayer);
+            humanoid.BodyRig = hash;
+            SEntMan.Dirty(SPlayer, humanoid);
+        });
+        await Until(() => _bodies.TryGetWorn(CPlayer, out var worn) && worn.Key == hash, "It wears the body.");
+    }
+
+    private BodyRigVariant Variant => _bodies.TryGetWorn(CPlayer, out var variant) ? variant : throw new InvalidOperationException("No body is worn.");
+
+    [TearDown]
+    public async Task MakeFramesInTime()
+    {
+        await Client.WaitPost(() => Client.CfgMan.SetCVar(BodyRigCVars.FramesAhead, false));
+    }
+
+    /// <summary>All frames of the player's own body are made before they are asked for, those of the walk first, and nothing of it shows.</summary>
+    [Test]
+    public async Task OwnFramesAreMadeAhead()
+    {
+        await WearAhead(Poser());
+        await Until(() =>
+        {
+            var poses = Variant.Poses;
+            Assert.That(_bodies.PoseOf(CPlayer), Is.Null, "It stands.");
+            if (poses.Exists(posed => posed.Trigger != BodyRigTrigger.Walk && posed.Body != null))
+                Assert.That(poses.FindAll(posed => posed.Trigger == BodyRigTrigger.Walk), Has.All.Matches<BodyRigPosed>(posed => posed.Body != null), "The walk is first.");
+
+            return poses.TrueForAll(posed => posed.Body != null);
+        }, "All are made.");
+
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(Variant.Poses, Has.Count.EqualTo(6));
+            Assert.That(Kept<long>("_poseBytes"), Is.EqualTo(Variant.Poses.Sum(posed => posed.Bytes)).And.EqualTo(Variant.PoseBytes));
+            _bodies.ShowFrames(CPlayer, BodyRigTrigger.Walk, 1);
+        });
+        await RunTicks(1);
+        Assert.That(_bodies.PoseOf(CPlayer)?.Index, Is.EqualTo(1), "It is there at once.");
+    }
+
+    /// <summary>
+    /// A frame has the standing body's art where it is the same, and both are drawn and clicked where they are.
+    /// </summary>
+    [Test]
+    public async Task FramesShareWhatIsTheSame()
+    {
+        var rig = _rig.Clone();
+        var tail = new BodyRigPart { Name = "Tail", Kind = BodyRigKind.Tail, Parent = 0, Pixels = new byte[BodyRigRules.SheetBytes(rig.Canvas)] };
+        Array.Fill(tail.Depth, BodyRigDepth.Behind);
+        for (var f = 0; f < BodyRigRules.Facings; f++)
+        {
+            for (var x = 0; x < 6; x++)
+            {
+                Array.Fill(tail.Pixels, (byte) 255, BodyRigRules.PixelIndex(rig.Canvas, f, 2 + x + f, 3), 4);
+            }
+        }
+
+        rig.Parts.Add(tail);
+        await WearAhead(rig);
+        await Until(() => Variant.Poses.TrueForAll(posed => posed.Body != null), "All are made.");
+        await Client.WaitAssertion(() =>
+        {
+            var clicks = Client.ResolveDependency<IClickMapManager>();
+            var variant = Variant;
+            var showing = variant.Showing;
+            foreach (var posed in variant.Poses.Prepend(null))
+            {
+                var art = posed?.Body ?? variant.Body;
+                var body = posed == null ? rig : BodyRigPose.Apply(rig, posed.Frame);
+                foreach (var (state, depth) in new[] { (BodyRigVariant.BehindState, BodyRigDepth.Behind), (BodyRigVariant.BodyState, BodyRigDepth.Body), (BodyRigVariant.FrontState, BodyRigDepth.Front) })
+                {
+                    var sheet = new byte[BodyRigRules.SheetBytes(rig.Canvas)];
+                    for (var f = 0; f < BodyRigRules.Facings; f++)
+                    {
+                        BodyRigBaker.Composite(body, BodyRigBaker.Ordered(body, showing, f, depth), f, sheet);
+                        var picture = (AtlasTexture) art[state].Icons[f][0];
+                        Assert.That(new Box2i(Vector2i.Zero, picture.SourceTexture.Size).Contains(new Vector2i((int) picture.SubRegion.Right - 1, (int) picture.SubRegion.Bottom - 1)), Is.True, "It is on its sheet.");
+                        for (var i = 0; i < rig.Canvas * rig.Canvas; i++)
+                        {
+                            var at = new Vector2i(i % rig.Canvas, i / rig.Canvas);
+                            var shows = sheet[BodyRigRules.PixelIndex(rig.Canvas, f, at.X, at.Y) + 3] >= 25;
+                            if (clicks.IsOpaque(art, state, (RsiDirection) f, 0, at) != shows)
+                                Assert.Fail($"{state} of frame {posed?.Index} facing {f} at {at} {(shows ? "shows" : "is empty")}.");
+                        }
+                    }
+                }
+
+                if (posed != null)
+                    Assert.That(art[BodyRigVariant.BehindState], Is.SameAs(variant.Body[BodyRigVariant.BehindState]), "The tail is where it was.");
+            }
+
+            Assert.That(variant.Poses[0].Body![BodyRigVariant.BodyState], Is.Not.SameAs(variant.Body[BodyRigVariant.BodyState]), "The head moved.");
+        });
+    }
+
+    /// <summary>A body that is let go of while its frames are made leaves none behind, and the one that takes its place gets its own.</summary>
+    [Test]
+    public async Task FramesGoWithTheirBody()
+    {
+        await WearAhead(Poser());
+        BodyRigVariant old = default!;
+        await Until(() =>
+        {
+            // Some are done, some are being made and some wait.
+            if (Kept<System.Collections.ICollection>("_ordered").Count == 0)
+                return false;
+
+            old = Variant;
+            Call("EvictAll", new object[] { null });
+            return true;
+        }, "Frames are being made.");
+        await Until(() => Variant != old && Variant.Poses.TrueForAll(posed => posed.Body != null) && Kept<System.Collections.ICollection>("_ordered").Count == 0,
+            "The frames are made anew.");
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(old.Poses, Has.All.Matches<BodyRigPosed>(posed => posed.Body == null && posed.Job == null));
+            Assert.That(Kept<HashSet<BodyRigPosed>>("_baked"), Has.All.Matches<BodyRigPosed>(posed => posed.Variant == Variant));
+            Assert.That(Kept<long>("_poseBytes"), Is.EqualTo(Variant.PoseBytes));
+        });
+    }
+
+    /// <summary>
+    /// With room for some frames only, those made ahead stay as they are rather than push each other out, and give way to
+    /// one that is shown.
+    /// </summary>
+    [Test]
+    public async Task FramesMadeAheadGiveWay()
+    {
+        await WearAhead(Poser());
+        await Until(() => Variant.Poses.TrueForAll(posed => posed.Body != null), "All are made.");
+        var room = typeof(ClientBodyRigSystem).GetField("_mostPoseBytes", Private)!;
+        var before = room.GetValue(_bodies);
+        try
+        {
+            var made = new List<RSI>();
+            await Client.WaitPost(() =>
+            {
+                room.SetValue(_bodies, Variant.Poses.Max(posed => posed.Bytes) * 7 / 2);
+                Call("EvictAll", new object[] { null });
+            });
+            // Long enough for all to be made several times over.
+            await Until(() => Variant.Poses[0].Body != null && Variant.Poses[1].Body != null, "The walk is made.");
+            for (var i = 0; i < 40; i++)
+            {
+                await RunTicks(1);
+                await Task.Delay(5);
+            }
+
+            await Client.WaitPost(() => made = Variant.Poses.ConvertAll(posed => posed.Body));
+            Assert.That(made.Count(art => art != null), Is.InRange(3, 5));
+            Assert.That(made[^1], Is.Null, "There is no room for the last pose.");
+            for (var i = 0; i < 40; i++)
+            {
+                await RunTicks(1);
+                await Task.Delay(5);
+            }
+
+            await Client.WaitAssertion(() =>
+            {
+                Assert.That(Variant.Poses.ConvertAll(posed => posed.Body), Is.EqualTo(made), "None is let go of for another.");
+                Assert.That(Kept<long>("_poseBytes"), Is.LessThanOrEqualTo((long) room.GetValue(_bodies)!));
+                _bodies.ShowFrames(CPlayer, BodyRigTrigger.Pose, 0, 2);
+            });
+            await Until(() => _bodies.PoseOf(CPlayer)?.Number == 2, "What is shown finds room.");
+            await Client.WaitAssertion(() =>
+            {
+                Assert.That(Variant.Poses[0].Body, Is.SameAs(made[0]), "The walk stays.");
+                Assert.That(Variant.Poses[1].Body, Is.SameAs(made[1]), "The walk stays.");
+                Assert.That(Variant.Poses.FindAll(posed => posed.Body == null), Is.Not.Empty, "Another went.");
+            });
+        }
+        finally
+        {
+            await Client.WaitPost(() => room.SetValue(_bodies, before));
+        }
+    }
+
+    /// <summary>With many bodies in sight, one after another gets a whole animation, beginning with what the player's own shows.</summary>
+    [Test]
+    public async Task OneBodyAfterAnotherWalks()
+    {
+        var bodies = new[] { 12, 4, 1 }.Select(frames =>
+        {
+            var rig = _rig.Clone();
+            rig.Animations.Clear();
+            var walk = new BodyRigAnimation();
+            for (var i = 0; i < frames; i++)
+            {
+                walk.Frames.Add(new BodyRigFrame { Parts = { new BodyRigFramePart { Part = _leg, Y = new[] { -i % 5, 0, i / 5, 0 } } } });
+            }
+
+            rig.Animations.Add(walk);
+            return rig;
+        }).ToArray();
+
+        await Client.WaitAssertion(() =>
+        {
+            var variants = bodies.Select((rig, i) =>
+            {
+                var hash = ServerBodyRigSystem.Hash(rig);
+                _bodies.Remember(hash, rig);
+                Assert.That(_bodies.TryGetVariant(hash, BodyRigRules.AllPresent(rig), Color.White, Color.White, out var variant), Is.True, $"{i}");
+                return variant!;
+            }).ToArray();
+
+            var asker = typeof(ClientBodyRigSystem).GetField("_asker", Private)!;
+            void Ask(BodyRigVariant variant, int rank)
+            {
+                asker.SetValue(_bodies, (rank, 0f));
+                foreach (var posed in variant.Poses)
+                {
+                    Assert.That(Call("BakePose", variant, posed, false), Is.EqualTo(posed.Body != null));
+                }
+            }
+
+            int Made(BodyRigVariant variant) => variant.Poses.Count(posed => posed.Body != null);
+
+            // The body with the longest walk asks first, and one that asks last is the player's own.
+            Ask(variants[0], 1);
+            Ask(variants[1], 1);
+            Ask(variants[2], 0);
+            Call("OrderFrames");
+            Assert.That(variants.Select(Made), Is.EqualTo(new[] { 1, 4, 1 }), "Six at a time: its own, the shorter walk, and then the longer.");
+            Ask(variants[0], 1);
+            Call("OrderFrames");
+            Assert.That(Made(variants[0]), Is.EqualTo(7), "It goes on where it was.");
+        });
+    }
+
     /// <summary>What a body was baked to is in its sprites, so the files they were loaded from are not kept too.</summary>
     [Test]
     public async Task BakedFilesAreNotKept()
@@ -598,6 +880,7 @@ public sealed class BodyRigMotionTest : InteractionTest
             foreach (var rsi in new[] { variant!.Body, variant.Maps })
             {
                 Assert.That(resources.ContentFileExists(rsi.Path / "meta.json"), Is.False, rsi.Path.ToString());
+                Assert.That(resources.ContentFileExists(rsi.Path.WithExtension("rsic")), Is.False, rsi.Path.ToString());
             }
         });
     }

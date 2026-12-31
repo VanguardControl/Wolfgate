@@ -213,14 +213,62 @@ public static class BodyRigFabric
     }
 
     /// <summary>
+    /// Adds to the sides of garments what a map says of the side it is seen from, for a slot that wraps around nothing, so that
+    /// they alone say where all of its cloth is.
+    /// </summary>
+    public static void Fold(byte[] map, ushort[] sides, int canvas)
+    {
+        const int frame = BodyRigRules.FrameSize;
+        var scale = canvas / frame;
+        for (var f = 0; f < BodyRigRules.Facings; f++)
+        {
+            for (var i = 0; i < canvas * canvas; i++)
+            {
+                var o = BodyRigRules.PixelIndex(canvas, f, i % canvas, i / canvas);
+                if (map[o + 3] == 0 || sides[o / 4] != 0)
+                    continue;
+
+                var x = i % canvas / scale + map[o] - 128;
+                var y = i / canvas / scale + map[o + 1] - 128;
+                sides[o / 4] = Side(f, y * frame + x, true);
+            }
+        }
+    }
+
+    /// <summary>The map that <see cref="Fold"/> added to the sides of garments.</summary>
+    public static byte[] Unfold(ushort[] sides, int canvas)
+    {
+        const int frame = BodyRigRules.FrameSize;
+        var scale = canvas / frame;
+        var map = new byte[BodyRigRules.SheetBytes(canvas)];
+        for (var f = 0; f < BodyRigRules.Facings; f++)
+        {
+            for (var i = 0; i < canvas * canvas; i++)
+            {
+                var o = BodyRigRules.PixelIndex(canvas, f, i % canvas, i / canvas);
+                var at = sides[o / 4] - 1 - f * FramePixels;
+                // Of its own side, only what is in shadow was there before.
+                if (at is < 0 or >= FramePixels)
+                    continue;
+
+                map[o] = (byte) (128 + at % frame - i % canvas / scale);
+                map[o + 1] = (byte) (128 + at / frame - i / canvas / scale);
+                map[o + 3] = 255;
+            }
+        }
+
+        return map;
+    }
+
+    /// <summary>
     /// A garment as a body wears it, for one that takes cloth from several sides of it, which no map can do: a sheet of
     /// the body's canvas.
     /// </summary>
-    /// <param name="map">The map for the cloth that comes from the side it is seen from.</param>
+    /// <param name="map">The map for the cloth that comes from the side it is seen from; null where the sides have that too.</param>
     /// <param name="sides">Where on which side the rest comes from.</param>
     /// <param name="art">The garment's 32x32 art in a facing.</param>
     /// <param name="isShort">Whether it is too short to wrap around parts.</param>
-    public static byte[] Paint(byte[] map, ushort[] sides, Func<int, byte[]> art, bool isShort, int canvas)
+    public static byte[] Paint(byte[]? map, ushort[] sides, Func<int, byte[]> art, bool isShort, int canvas)
     {
         const int frame = BodyRigRules.FrameSize;
         var sheet = new byte[BodyRigRules.SheetBytes(canvas)];
@@ -243,7 +291,7 @@ public static class BodyRigFabric
                     continue;
                 }
 
-                if (map[o + 3] == 0)
+                if (map == null || map[o + 3] == 0)
                     continue;
 
                 var x = i % canvas / scale + map[o] - 128;
