@@ -70,6 +70,8 @@ public sealed class BodyRigFlowPlayTest : InteractionTest
             SEntMan.System<ServerBodyRigSystem>().FitLimbs(SPlayer, hash, _rig);
         });
         await AddGravity();
+        // In a vacuum it gets cold, and the cold slows a run to a walk.
+        await AddAtmosphere();
         await RunTicks(20);
         await Client.WaitAssertion(() => Assert.That(_bodies.IsWorn(CPlayer), Is.True, "It is worn."));
 
