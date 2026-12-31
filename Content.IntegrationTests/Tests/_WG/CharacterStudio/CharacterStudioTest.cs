@@ -1016,7 +1016,7 @@ public sealed class CharacterStudioTest : InteractionTest
         {
             foreach (var room in Enum.GetValues<StudioRoom>())
             {
-                Assert.That(Invoke("Shortcut", Keyboard.Key.Num1 + (int) room, true), Is.True);
+                Assert.That(Invoke("Shortcut", (Keyboard.Key) ((int) Keyboard.Key.Num1 + (int) room), true), Is.True);
                 Assert.That(_window.Room, Is.EqualTo(room));
                 Assert.That(((Dictionary<StudioRoom, Button>) Value("_roomButtons")!)[room].Pressed, Is.True, "The rail says so.");
             }

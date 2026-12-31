@@ -1,6 +1,5 @@
 using System.Linq;
 using Content.Client._WG.CustomMarkings.UI;
-using Content.Client._WG.Stylesheets;
 using Content.Shared._WG.BodyRig;
 using Content.Shared._WG.CustomMarkings;
 using Content.Shared._WG.GearMounts;
@@ -12,7 +11,6 @@ using Content.Shared.Humanoid;
 using Content.Shared.Inventory;
 using Content.Shared.Preferences;
 using Content.Shared.Roles;
-using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Map;
 using Robust.Shared.Prototypes;

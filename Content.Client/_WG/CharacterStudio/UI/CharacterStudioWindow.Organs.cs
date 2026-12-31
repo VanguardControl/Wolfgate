@@ -3,7 +3,6 @@ using System.Numerics;
 using Content.Client._Common.Consent;
 using Content.Client._WG.FontAwesome;
 using Content.Client._WG.Genitals;
-using Content.Client._WG.Stylesheets;
 using Content.Shared._WG.Augments;
 using Content.Shared._WG.Biotype;
 using Content.Shared._WG.BodyRig;

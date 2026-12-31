@@ -1,7 +1,6 @@
 using System.Numerics;
 using Content.Client._WG.FontAwesome;
 using Content.Client._WG.Stylesheets;
-using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Timing;
 

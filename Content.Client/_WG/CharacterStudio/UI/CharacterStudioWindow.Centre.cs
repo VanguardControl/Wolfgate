@@ -1,4 +1,3 @@
-using System.Numerics;
 using Content.Client._WG.CustomMarkings.UI;
 using Content.Client._WG.Stylesheets;
 using Content.Client.Stylesheets;

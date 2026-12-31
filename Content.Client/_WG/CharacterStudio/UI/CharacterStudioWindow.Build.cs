@@ -1,6 +1,5 @@
 using System.Linq;
 using Content.Client._WG.CustomMarkings.UI;
-using Content.Client._WG.Stylesheets;
 using Content.Client._WG.UserInterface.Controls;
 using Content.Shared._WG.BodyRig;
 using Content.Shared._WG.CustomMarkings;
