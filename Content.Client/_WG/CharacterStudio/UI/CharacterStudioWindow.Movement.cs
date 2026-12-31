@@ -11,13 +11,16 @@ using Robust.Shared.Map;
 namespace Content.Client._WG.CharacterStudio.UI;
 
 // The body moving over a floor, to see whether its walk and its run fit how fast it goes. On a screen with room for it that is
-// a column of its own; on a smaller one it opens among the animations, where the inspector scrolls.
+// a column of its own; on a smaller one it takes the inspector's place, with the stride to set beside it.
 public sealed partial class CharacterStudioWindow
 {
     [Dependency] private IResourceCache _cache = default!;
     [Dependency] private ITileDefinitionManager _tileDefs = default!;
 
     private const float MovementWidth = 380;
+
+    /// <summary>The width of its controls where they are beside it.</summary>
+    private const float MovementControls = 196;
 
     /// <summary>What the column adds to the window, with the gap before it.</summary>
     private static readonly Vector2 MovementRoom = new(MovementWidth + 6, 0);
@@ -35,6 +38,9 @@ public sealed partial class CharacterStudioWindow
     private Button _movementWalk = default!;
     private Button _movementRun = default!;
     private CustomMarkingIconButton _movementPlay = default!;
+    private FloatSpinBox _movementStride = default!;
+    private Control _movementStrideRow = default!;
+    private Button _movementSuggest = default!;
     private Label _movementGait = default!;
     private RichTextLabel _movementSays = default!;
 
@@ -73,17 +79,33 @@ public sealed partial class CharacterStudioWindow
         var controls = BuildMovementControls();
         _movementGait = Heading("wg-character-studio-movement");
         _movementSays = new RichTextLabel { HorizontalExpand = true, MinHeight = 32, VerticalAlignment = VAlignment.Top };
+        _movement.VerticalExpand = true;
+        _movement.HorizontalExpand = true;
+        var close = WGFontAwesome.Label("xmark");
+        var closes = new Button { ToolTip = Loc.GetString("wg-character-studio-movement-close"), Children = { close } };
+        closes.OnPressed += _ => ShowMovement(false);
+        _movementGait.HorizontalExpand = true;
+        Control content;
         if (_movementBeside)
         {
-            _movement.VerticalExpand = true;
-            _movementPanel = Card(Column(_movementGait, _movement, _movementSays, controls));
-            _movementPanel.SetWidth = MovementWidth;
-            _movementPanel.VerticalExpand = true;
+            content = _movement;
         }
         else
         {
-            _movementPanel = Column(_movementGait, _movement, _movementSays, controls);
+            controls.SetWidth = MovementControls;
+            content = Row(_movement, controls);
+            content.VerticalExpand = true;
         }
+
+        var column = Column(Row(_movementGait, closes), content, _movementSays);
+        if (_movementBeside)
+            column.AddChild(controls);
+
+        column.SeparationOverride = 2;
+        _movementPanel = Card(column);
+        _movementPanel.VerticalExpand = true;
+        if (_movementBeside)
+            _movementPanel.SetWidth = MovementWidth;
 
         _movementPanel.Visible = false;
     }
@@ -133,6 +155,7 @@ public sealed partial class CharacterStudioWindow
             _choices.Path = picked;
             _movement.Restart();
         });
+        path.ToolTip = Loc.GetString("wg-character-studio-movement-path-tooltip");
         path.SelectId((byte) _choices.Path);
 
         _movementStance = new OptionButton { ToolTip = Loc.GetString("wg-character-studio-movement-stance-tooltip") };
@@ -160,13 +183,58 @@ public sealed partial class CharacterStudioWindow
         };
 
         var marks = Check("wg-character-studio-movement-marks", "wg-character-studio-movement-marks-tooltip", _choices.Marks, on => _choices.Marks = on);
+        BuildMovementStride();
         ShowMovementSpeed();
-        return Column(
-            Row(_movementPlay, _movementWalk, _movementRun, _movementSpeed, rate),
-            Field("wg-character-studio-movement-path", path),
-            Field("wg-character-studio-movement-stance", _movementStance),
-            Field("wg-character-studio-movement-floor", _movementFloor),
-            marks);
+        foreach (var control in new Control[] { rate, path, _movementFloor, _movementWalk, _movementRun, marks })
+        {
+            control.HorizontalExpand = true;
+        }
+
+        var controls = Column(
+            Row(_movementPlay, rate),
+            Row(_movementWalk, _movementRun),
+            _movementSpeed,
+            Row(path, _movementFloor),
+            _movementStance,
+            _movementStrideRow,
+            Row(marks, _movementSuggest));
+        controls.SeparationOverride = 2;
+        return controls;
+    }
+
+    /// <summary>Makes what sets the stride of the walk shown, which the inspector may be hidden for.</summary>
+    private void BuildMovementStride()
+    {
+        _movementStride = new FloatSpinBox(1, 0)
+        {
+            Name = "MovementStride",
+            HorizontalExpand = true,
+            IsValid = pixels => pixels is >= 0 and <= BodyRigRules.MaxStride,
+        };
+        _movementStride.OnValueChanged += args => SetMovementStride((int) MathF.Round(args.Value));
+        foreach (var control in _movementStride.Children)
+        {
+            control.ToolTip = Loc.GetString("wg-character-studio-stride-tooltip", ("max", BodyRigRules.MaxStride));
+        }
+
+        _movementStrideRow = Row(FieldLabel("wg-character-studio-stride"), _movementStride);
+        _movementSuggest = TextButton("wg-character-studio-stride-suggest", () =>
+        {
+            if (_movement.Walk is { } walk && _movement.StepsOf(walk)?.Stride is { } stride)
+                SetMovementStride(stride);
+        });
+        _movementSuggest.ToolTip = Loc.GetString("wg-character-studio-stride-suggest-tooltip");
+    }
+
+    /// <summary>Sets the stride of the walk that the body goes with in the view.</summary>
+    private void SetMovementStride(int stride)
+    {
+        // The box says so whenever it loses the keyboard, too.
+        if (_movement.Walk is { } walk && stride is >= 0 and <= BodyRigRules.MaxStride
+            && _doc.Body?.Animation(BodyRigTrigger.Walk, walk) is { } animation && animation.Stride != stride)
+        {
+            EditBody(body => body.Animation(BodyRigTrigger.Walk, walk)!.Stride = stride);
+        }
     }
 
     private Button SpeedButton(string name, float speed)
@@ -204,21 +272,28 @@ public sealed partial class CharacterStudioWindow
         if (_movementOpen == show)
             return;
 
+        // There is room for one of the two.
+        if (show)
+            ShowStats(false);
+
         _movementOpen = show;
         if (_movementBeside)
         {
-            // There is room for one of the two.
-            if (show && _statsBeside)
-                ShowStats(false);
-
             Widen(show, MovementRoom);
         }
 
         _movementPanel.Visible = show;
+        ShowInspector();
         if (show)
             MakeMover();
         else
             DeleteMover();
+    }
+
+    /// <summary>Shows the inspector unless something else has its place.</summary>
+    private void ShowInspector()
+    {
+        _inspector.Visible = (_statsBeside || !_statsCard.Visible) && (_movementBeside || !_movementOpen);
     }
 
     /// <summary>Makes the window wider for a column beside the inspector, or as wide as before.</summary>
@@ -295,6 +370,9 @@ public sealed partial class CharacterStudioWindow
             : BodyRigData.GaitOf(walk!.Value) == BodyRigGait.Run
                 ? "wg-character-studio-motion-run"
                 : "wg-character-studio-motion-walk");
+        _movementStrideRow.Visible = animation != null;
+        _movementStride.Value = animation?.Stride ?? 0;
+        _movementSuggest.Disabled = animation == null || _movement.StepsOf(walk!.Value)?.Stride == null;
         _movementSays.SetMessage(MovementText(animation, animation == null ? null : _movement.StepsOf(walk!.Value)?.Stride));
     }
 

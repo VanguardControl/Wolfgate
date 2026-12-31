@@ -767,7 +767,7 @@ public sealed partial class CharacterStudioWindow : CustomMarkingWindow
             case Keyboard.Key.Num3:
                 SetLayer(ArtLayer.Glow);
                 return true;
-            case Keyboard.Key.T when _posePanel.Visible:
+            case Keyboard.Key.T when _posePanel.Visible || _movementOpen:
                 ShowMovement(!_movementOpen);
                 return true;
             case Keyboard.Key.Space when shift && _movementPanel.VisibleInTree:

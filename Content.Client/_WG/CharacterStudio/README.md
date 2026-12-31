@@ -45,7 +45,7 @@ body** to turn the species artwork into editable parts. Hair, facial hair and un
   game's usual speeds, and the box takes any from 0.5 to 8 tiles a second; time can be slowed or paused (Shift+Space).
   **Stance** picks a pose that is kept while moving. **Foot Marks** leaves a mark where each foot stands: one spot for each
   step while the feet keep still, a streak where they slide. The view says which walk plays and what stride would keep the feet
-  still. On a wide screen it is a column of its own, in place of the body stats, and otherwise opens where the inspector scrolls.
+  still. On a wide screen it is a column of its own, in place of the body stats, and otherwise takes the inspector's place. The stride of the walk shown can be set there.
 - **Items** can do more than be moved, turned and flipped. **For** gives one kind of item (satchels, tanks, cloaks and so on) a
   place of its own in the slot. **Drawn** puts items over or under a part in the facing shown, such as a bag under a tail. Under
   **Advanced**, **View** picks the side of the art and **Fit to a Box** places each item by its visible pixels: against the

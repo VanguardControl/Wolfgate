@@ -156,6 +156,7 @@ public sealed class StudioMovementView : Control
         _bodies = entMan.System<BodyRigSystem>();
         _sprites = entMan.System<SpriteSystem>();
         _tileSystem = entMan.System<TileSystem>();
+        MinSize = new Vector2(Tiles * TileSize, Tiles * TileSize) * 2;
         RectClipContent = true;
         MouseFilter = MouseFilterMode.Pass;
     }
@@ -198,9 +199,6 @@ public sealed class StudioMovementView : Control
         var feet = StudioBody.Footing(stance) ?? Box2.CenteredAround(Origin(body) + new Vector2(0, BodyRigRules.FrameSize / 2f), Vector2.One);
         _middle = (feet.Center - Origin(body)) / TileSize;
         _apart = feet.Size / 2 / TileSize;
-        // A place where the smallest zoom that shows its pixels well fits.
-        MinHeight = Room(body).Y * 2;
-        InvalidateMeasure();
     }
 
     /// <summary>The place on a body's canvas that is where its wearer is.</summary>
@@ -219,19 +217,12 @@ public sealed class StudioMovementView : Control
         }
     }
 
-    /// <summary>The pixels all of it takes at a zoom of 1, on whatever path, so that a change of it moves nothing.</summary>
-    private Vector2 Room(BodyRigData body)
-    {
-        var (up, down, side) = Around(body);
-        return new Vector2(side * 2, up + down);
-    }
-
     /// <summary>How far it reaches from the middle of the floor: up, down, and to either side.</summary>
     private (float Up, float Down, float Side) Around(BodyRigData body)
     {
         var floor = Tiles * TileSize / 2f;
         var origin = Origin(body);
-        var circle = Radius * TileSize;
+        var circle = _choices.Path == StudioPath.Circle ? Radius * TileSize : 0;
         var middle = _middle * _scale * TileSize;
         return (Math.Max(floor, circle + middle.Y + origin.Y * _scale),
             Math.Max(floor, circle - middle.Y + (body.Canvas - origin.Y) * _scale),

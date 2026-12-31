@@ -2773,6 +2773,11 @@ public sealed class CharacterStudioTest : InteractionTest
         Assert.That(Spread(), Is.GreaterThan(4), "They slide.");
         Assert.That(Says(), Is.EqualTo(Text("wg-character-studio-movement-slides", ("pixels", 20), ("stride", 20))));
 
+        await Call("SetMovementStride", 21);
+        await RunTicks(20);
+        Assert.That(Doc.Body!.Animation(BodyRigTrigger.Walk, BodyRigData.WalkOf(-1, BodyRigGait.Run))!.Stride, Is.EqualTo(21), "The view sets the stride of what it shows.");
+        Assert.That(Control<FloatSpinBox>("_movementStride").Value, Is.EqualTo(21));
+
         await Stride(0);
         await Go(10);
         Assert.That(Says(), Is.EqualTo(Text("wg-character-studio-movement-timed", ("stride", 20))));
@@ -2837,24 +2842,30 @@ public sealed class CharacterStudioTest : InteractionTest
             var before = canvas.Size;
             Assert.That(before.X, Is.GreaterThanOrEqualTo(256));
             var panel = Control<Control>("_movementPanel");
-            var scroll = panel.Parent!;
-            while (scroll is not ScrollContainer)
+            foreach (var control in Descendants(panel).Where(c => c.VisibleInTree))
             {
-                scroll = scroll.Parent!;
-            }
-
-            foreach (var control in Descendants(panel).Append(Control<Control>("_movementButton")).Where(c => c.VisibleInTree))
-            {
-                var right = control.GlobalPosition.X - scroll.GlobalPosition.X + control.Size.X;
-                Assert.That(right, Is.LessThanOrEqualTo(scroll.Size.X + 0.5f), $"{control} {control.ToolTip} is cut off.");
+                var end = control.GlobalPosition - panel.GlobalPosition + control.Size;
+                Assert.That(end.X, Is.LessThanOrEqualTo(panel.Size.X + 0.5f), $"{control} {control.ToolTip} is cut off.");
+                Assert.That(end.Y, Is.LessThanOrEqualTo(panel.Size.Y + 0.5f), $"{control} {control.ToolTip} is cut off.");
                 Assert.That(control.Size.X, Is.GreaterThanOrEqualTo(control.DesiredSize.X - 1), $"{control} {control.ToolTip} is squeezed.");
             }
 
+            var low = panel.GlobalPosition - _window.GlobalPosition + panel.Size;
+            Assert.That(low.Y, Is.LessThanOrEqualTo(size.Y), "All of it is on the screen, with the colors above it.");
+            Assert.That(Control<Control>("_coloursCard").VisibleInTree, Is.True, "Drawing goes on.");
+            Assert.That(Movement.Size.X, Is.GreaterThanOrEqualTo(192), "The floor is shown at twice its size.");
             Assert.That(Movement.Size.Y, Is.GreaterThanOrEqualTo(192), "The floor is shown at twice its size.");
+            Assert.That(Control<Control>("_inspector").Visible, Is.False);
             Invoke("ShowMovement", false);
             _window.Measure(size);
             _window.Arrange(UIBox2.FromDimensions(Vector2.Zero, size));
             Assert.That(canvas.Size, Is.EqualTo(before), "The canvas is as large as without it.");
+            Assert.That(Control<Control>("_inspector").Visible, Is.True);
+            Invoke("ShowMovement", true);
+            Invoke("ShowStats", true);
+            Assert.That((Value("_movementOpen"), panel.Visible), Is.EqualTo((false, false)), "The stats take its place.");
+            Invoke("ShowStats", false);
+            Assert.That(Control<Control>("_inspector").Visible, Is.True);
         });
     }
 

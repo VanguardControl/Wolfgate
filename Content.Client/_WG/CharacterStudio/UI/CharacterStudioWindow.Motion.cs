@@ -232,11 +232,7 @@ public sealed partial class CharacterStudioWindow
             _poseRow,
             Row(_playMotion, _addPose, _removePose, _poseEarlier, _poseLater, _poseTimeAll, _ghostBox),
             _poseTimeRow);
-        _posePanel = Column(Row(heading, _makeMotion), Row(_newPose, _newLoop), _motionPick, _poseSettings, _poseWalkRow, _strideRow, _poseControls, _movementButton);
-        if (!_movementBeside)
-            _posePanel.AddChild(_movementPanel);
-
-        return _posePanel;
+        return _posePanel = Column(Row(heading, _makeMotion), Row(_newPose, _newLoop), _motionPick, _poseSettings, _poseWalkRow, _strideRow, _poseControls, _movementButton);
     }
 
     /// <summary>Makes what sets how far the body goes in a round of the walk worked on.</summary>

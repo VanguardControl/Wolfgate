@@ -182,6 +182,9 @@ public sealed partial class CharacterStudioWindow
         if (!_statsBeside)
             right.AddChild(_statsCard);
 
+        if (!_movementBeside)
+            right.AddChild(_movementPanel);
+
         right.SeparationOverride = 6;
         right.SetWidth = RightWidth;
         return right;
