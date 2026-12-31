@@ -16,11 +16,12 @@ public static partial class StudioBody
     public static int AddFrame(BodyRigData body, BodyRigTrigger trigger, int after, int number = 0)
     {
         var frames = body.Frames(trigger, number);
-        var pose = trigger == BodyRigTrigger.Walk ? number - 1 : -1;
+        var walks = trigger == BodyRigTrigger.Walk;
+        var pose = walks ? BodyRigData.PoseOf(number) : -1;
         if (frames == null)
         {
             frames = new List<BodyRigFrame>();
-            body.Animations.Add(new BodyRigAnimation { Trigger = trigger, Pose = pose, Frames = frames });
+            body.Animations.Add(new BodyRigAnimation { Trigger = trigger, Pose = pose, Gait = walks ? BodyRigData.GaitOf(number) : BodyRigGait.Walk, Frames = frames });
         }
 
         var at = after >= 0 ? after + 1 : frames.Count;
@@ -39,10 +40,33 @@ public static partial class StudioBody
         return pose >= 0 ? body.Frames(BodyRigTrigger.Pose, pose)?.LastOrDefault() : null;
     }
 
-    /// <summary>Takes the walk of a pose away.</summary>
-    public static void RemoveWalk(BodyRigData body, int pose)
+    /// <summary>Takes the walk and the run of a pose away.</summary>
+    /// <param name="gait">The only one of the two to go.</param>
+    public static void RemoveWalk(BodyRigData body, int pose, BodyRigGait? gait = null)
     {
-        body.RemoveAnimations(animation => animation.Trigger == BodyRigTrigger.Walk && animation.Pose == pose);
+        body.RemoveAnimations(animation => animation.Trigger == BodyRigTrigger.Walk && animation.Pose == pose && (gait == null || animation.Gait == gait));
+    }
+
+    /// <summary>Whether a pose can be struck from another: one that is held and isn't struck from it in turn.</summary>
+    /// <param name="from">That other, or -1 for the standing body.</param>
+    public static bool CanStartFrom(BodyRigData body, int pose, int from)
+    {
+        return from == -1
+               || body.Animation(BodyRigTrigger.Pose, from) is { } before
+               && before.Play != BodyRigPlay.Once
+               && !BodyRigFlow.Chain(body.Nodes(), from).Contains(pose);
+    }
+
+    /// <summary>Sets what a pose does after its last frame. Nothing can be struck from one that ends, so what was is struck from where that is.</summary>
+    public static void SetPlay(BodyRigData body, int pose, BodyRigPlay play)
+    {
+        var changed = body.Animation(BodyRigTrigger.Pose, pose)!;
+        changed.Play = play;
+        foreach (var other in body.Animations)
+        {
+            if (play == BodyRigPlay.Once && other.Trigger == BodyRigTrigger.Pose && other.From == pose)
+                other.From = changed.From;
+        }
     }
 
     /// <summary>Adds a pose of one frame, as the body stands, after the others. Returns its place among them.</summary>
@@ -280,7 +304,7 @@ public static partial class StudioBody
             if (animation.Trigger == BodyRigTrigger.Walk)
             {
                 // A pose's walk is the same one only if the pose is.
-                number = BodyRigData.WalkOf(animation.Pose);
+                number = BodyRigData.WalkOf(animation.Pose, animation.Gait);
                 if (animation.Pose >= 0
                     && body.Animation(BodyRigTrigger.Pose, animation.Pose)?.Name != loose.Animation(BodyRigTrigger.Pose, animation.Pose)?.Name)
                 {

@@ -76,6 +76,12 @@ public static class BodyRigCodec
     /// </summary>
     private const byte FitVersion = 13;
 
+    /// <summary>
+    /// The version that added poses struck from others, strides and runs. Likewise only written for bodies with any. What can't read
+    /// it takes nothing of it, as with any version it doesn't know.
+    /// </summary>
+    private const byte FlowVersion = 14;
+
     /// <summary>What a loop has where a walk has its pose, plus one: that it waits between plays.</summary>
     private const byte WaitMark = 1;
 
@@ -150,7 +156,8 @@ public static class BodyRigCodec
     {
         var stream = new MemoryStream();
         stream.Write(Magic);
-        var version = IsFitted(rig) ? FitVersion
+        var version = Flows(rig) ? FlowVersion
+            : IsFitted(rig) ? FitVersion
             : rig.Parts.Exists(part => part.Visor) ? VisorVersion // WOLFGATE(RaceProtogen)
             : rig.Anchors.Exists(anchor => anchor.IsScaled) ? ScaleVersion
             : BodyRigRules.Takes(rig, BodyRigTint.Custom) ? ColourVersion
@@ -219,6 +226,14 @@ public static class BodyRigCodec
             WriteAnimations(stream, rig, form, version);
 
         return stream.ToArray();
+    }
+
+    /// <summary>Whether a body has anything that only <see cref="FlowVersion"/> can hold.</summary>
+    private static bool Flows(BodyRigData rig)
+    {
+        return rig.Animations.Exists(animation => animation.Trigger == BodyRigTrigger.Pose
+            ? animation.From >= 0
+            : animation.Trigger == BodyRigTrigger.Walk && (animation.Stride > 0 || animation.Gait != BodyRigGait.Walk));
     }
 
     /// <summary>Whether a body has anything that only <see cref="FitVersion"/> can hold.</summary>
@@ -521,6 +536,16 @@ public static class BodyRigCodec
                 }
             }
 
+            if (version >= FlowVersion && animation.Trigger == BodyRigTrigger.Pose)
+            {
+                stream.WriteByte((byte) (animation.From + 1));
+            }
+            else if (version >= FlowVersion && animation.Trigger == BodyRigTrigger.Walk)
+            {
+                stream.WriteByte((byte) animation.Gait);
+                stream.WriteByte((byte) animation.Stride);
+            }
+
             stream.WriteByte((byte) animation.Frames.Count);
             foreach (var frame in animation.Frames)
             {
@@ -612,7 +637,7 @@ public static class BodyRigCodec
             }
 
             var version = bytes[at++];
-            if (version is < FirstVersion or > FitVersion)
+            if (version is < FirstVersion or > FlowVersion)
                 return null;
 
             var form = (BodyRigForm) bytes[at++];
@@ -862,6 +887,11 @@ public static class BodyRigCodec
             if (version >= FitVersion && !ReadTiming(bytes, ref at, animation))
                 return false;
 
+            if (version >= FlowVersion && animation.Trigger == BodyRigTrigger.Pose)
+                animation.From = bytes[at++] - 1;
+            else if (version >= FlowVersion && animation.Trigger == BodyRigTrigger.Walk)
+                (animation.Gait, animation.Stride) = ((BodyRigGait) bytes[at++], bytes[at++]);
+
             var frames = bytes[at++];
             total += frames;
             if (frames > caps.Frames)
@@ -924,7 +954,7 @@ public static class BodyRigCodec
         // And a loop may follow one after it.
         var loops = rig.Count(BodyRigTrigger.Loop);
         return rig.Animations.TrueForAll(animation =>
-            animation.Follows < loops && (animation.Pose < 0 || IsPoseWalk(animation) && animation.Pose < poses));
+            animation.Follows < loops && animation.From < poses && (animation.Pose < 0 || IsPoseWalk(animation) && animation.Pose < poses));
     }
 
     /// <summary>Reads the pose a walk is for, or how long a loop waits or which it follows. False when that isn't well formed.</summary>

@@ -93,6 +93,7 @@ or marking at a time with the pauses the server asks for, and what was drawn on 
 
 - [`Content.Client/_WG/CharacterStudio/StudioBody.cs`](StudioBody.cs)
 - [`Content.Client/_WG/CharacterStudio/StudioBody.Motion.cs`](StudioBody.Motion.cs)
+- [`Content.Client/_WG/CharacterStudio/StudioBody.Stride.cs`](StudioBody.Stride.cs)
 - [`Content.Client/_WG/CharacterStudio/StudioChecklist.cs`](StudioChecklist.cs)
 - [`Content.Client/_WG/CharacterStudio/StudioDocument.cs`](StudioDocument.cs)
 - [`Content.Client/_WG/CharacterStudio/StudioDraft.cs`](StudioDraft.cs)

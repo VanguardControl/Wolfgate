@@ -194,7 +194,7 @@ public sealed partial class BodyRigSystem
         bool? moves = null;
         for (var i = 0; i < worn.Loops.Length; i++)
         {
-            worn.Loops[i].Plays = IsPlayed(uid, worn.Loops[i].Loop.When, i, plays, poses, ref moves);
+            worn.Loops[i].Plays = IsPlayed(uid, worn, worn.Loops[i].Loop.When, i, plays, poses, ref moves);
             worn.Loops[i].Runs = false;
         }
 
@@ -233,8 +233,12 @@ public sealed partial class BodyRigSystem
     }
 
     /// <summary>Whether a loop is one that its wearer, or a doll, plays now.</summary>
-    private bool IsPlayed(EntityUid uid, BodyRigWhen when, int number, bool plays, BodyRigPosesComponent? poses, ref bool? moves)
+    private bool IsPlayed(EntityUid uid, Worn worn, BodyRigWhen when, int number, bool plays, BodyRigPosesComponent? poses, ref bool? moves)
     {
+        // On the way from one pose to another it neither stands nor walks.
+        if (!worn.Flow.Arrived && when is BodyRigWhen.Standing or BodyRigWhen.Moving)
+            return false;
+
         if (_shown.TryGetValue(uid, out var shown))
         {
             // A doll that plays something else does what its wearer would meanwhile.
@@ -251,7 +255,7 @@ public sealed partial class BodyRigSystem
         if (when == BodyRigWhen.Always)
             return true;
 
-        moves ??= IsMoving(uid, out _);
+        moves ??= IsMoving(uid, out _, out _);
         return moves == (when == BodyRigWhen.Moving);
     }
 

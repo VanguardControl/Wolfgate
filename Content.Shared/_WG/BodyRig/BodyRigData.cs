@@ -162,7 +162,7 @@ public sealed class BodyRigData
     [NonSerialized]
     public bool Raised;
 
-    /// <summary>What the body does while something happens to it: a walk and a talk at most, and any poses, each with a walk at most, and loops.</summary>
+    /// <summary>What the body does while something happens to it: a walk, a run and a talk at most, and any poses, each with a walk and a run at most, and loops.</summary>
     public List<BodyRigAnimation> Animations = new();
 
     public BodyRigData Clone()
@@ -189,22 +189,54 @@ public sealed class BodyRigData
             if (animation.Trigger != trigger)
                 continue;
 
-            if (trigger == BodyRigTrigger.Walk ? WalkOf(animation.Pose) == number : number-- == 0)
+            if (trigger == BodyRigTrigger.Walk ? WalkOf(animation.Pose, animation.Gait) == number : number-- == 0)
                 return animation;
         }
 
         return null;
     }
 
+    /// <summary>The numbers of runs are those of the walks of the same poses and this.</summary>
+    private const int RunNumbers = 64;
+
     /// <summary>The number of a pose's walk, by the pose's place among the poses; 0 for the standing body's, which is -1.</summary>
-    public static int WalkOf(int pose)
+    public static int WalkOf(int pose, BodyRigGait gait = BodyRigGait.Walk)
     {
-        return pose + 1;
+        return pose + 1 + (gait == BodyRigGait.Run ? RunNumbers : 0);
+    }
+
+    /// <summary>The pose that the walk of a number is for, or -1 for the standing body.</summary>
+    public static int PoseOf(int walk)
+    {
+        return walk % RunNumbers - 1;
+    }
+
+    public static BodyRigGait GaitOf(int walk)
+    {
+        return walk >= RunNumbers ? BodyRigGait.Run : BodyRigGait.Walk;
+    }
+
+    /// <summary>The number of the walk that a body in a pose plays at a gait, which is that of the other when it has only that; null for none.</summary>
+    public int? WalkFor(int pose, BodyRigGait gait)
+    {
+        foreach (var number in new[] { WalkOf(pose, gait), WalkOf(pose, gait == BodyRigGait.Run ? BodyRigGait.Walk : BodyRigGait.Run) })
+        {
+            if (Animation(BodyRigTrigger.Walk, number) != null)
+                return number;
+        }
+
+        return null;
+    }
+
+    /// <summary>What the ways between the body's poses go by.</summary>
+    public List<BodyRigNode> Nodes()
+    {
+        return Animations.FindAll(animation => animation.Trigger == BodyRigTrigger.Pose).ConvertAll(BodyRigNode.Of);
     }
 
     /// <summary>
-    /// Takes animations away, and with a pose its walk. The walks left still belong to the poses they were made for, and loops
-    /// still follow the same ones, or none when theirs is gone.
+    /// Takes animations away, and with a pose its walks. The walks left still belong to the poses they were made for, and loops
+    /// still follow the same ones, or none when theirs is gone. What was struck from a pose is struck from where that was.
     /// </summary>
     public void RemoveAnimations(Predicate<BodyRigAnimation> gone)
     {
@@ -222,6 +254,18 @@ public sealed class BodyRigData
         var after = Animations.FindAll(animation => animation.Trigger == BodyRigTrigger.Pose);
         if (before.Count == after.Count)
             return;
+
+        foreach (var pose in after)
+        {
+            var from = pose.From;
+            for (var steps = 0; from >= 0 && from < before.Count && !after.Contains(before[from]) && steps < before.Count; steps++)
+            {
+                from = before[from].From;
+            }
+
+            // One from a pose that was never there stays wrong too.
+            pose.From = from >= 0 && from < before.Count ? after.IndexOf(before[from]) : from;
+        }
 
         // One of a pose that was never there stays wrong, to be refused.
         bool IsPoseWalk(BodyRigAnimation animation) =>

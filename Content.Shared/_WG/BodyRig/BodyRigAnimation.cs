@@ -46,8 +46,16 @@ public enum BodyRigPlay : byte
     /// <summary>It stays at its last frame.</summary>
     Hold,
 
-    /// <summary>The body stands again, or the part a loop plays on.</summary>
+    /// <summary>The body goes back to where it struck it from, or the part a loop plays on stands again.</summary>
     Once,
+}
+
+/// <summary>How fast a body goes for one of its walks to play. One without the other plays the one it has.</summary>
+[Serializable, NetSerializable]
+public enum BodyRigGait : byte
+{
+    Walk,
+    Run,
 }
 
 /// <summary>Frames a body goes through while something happens to it.</summary>
@@ -76,6 +84,18 @@ public sealed class BodyRigAnimation
     /// standing body's walk and all that isn't a walk.
     /// </summary>
     public int Pose = -1;
+
+    /// <summary>How fast the body goes for a walk to play.</summary>
+    public BodyRigGait Gait;
+
+    /// <summary>How many pixels the body goes in one round of a walk, whose frames go by the distance then; 0 for one that goes by time.</summary>
+    public int Stride;
+
+    /// <summary>
+    /// The pose a pose is struck from, by its place among the body's poses; -1 for the standing body. Its frames are the way in from
+    /// there, and backwards the way out.
+    /// </summary>
+    public int From = -1;
 
     /// <summary>The least a loop that starts over waits before it plays again, in milliseconds. Each client picks a time between the two.</summary>
     public int ShortestWait;
@@ -128,6 +148,9 @@ public sealed class BodyRigAnimation
             Play = Play,
             Stays = Stays,
             Pose = Pose,
+            Gait = Gait,
+            Stride = Stride,
+            From = From,
             ShortestWait = ShortestWait,
             LongestWait = LongestWait,
             Follows = Follows,
@@ -144,7 +167,7 @@ public sealed class BodyRigFrame
 {
     public const int DefaultTime = 120;
 
-    /// <summary>How long it shows, in milliseconds; while walking, at the speed a human runs.</summary>
+    /// <summary>How long it shows, in milliseconds; while walking, at the speed a human runs, or as its share of the stride.</summary>
     public int Time = DefaultTime;
 
     /// <summary>The parts that differ from how they stand; a part not listed moves along with its parent.</summary>

@@ -64,6 +64,9 @@ public static class BodyRigRules
     /// <summary>The longest a loop may wait between plays, in milliseconds.</summary>
     public const int MaxLoopWait = 300000;
 
+    /// <summary>The most pixels a body can go in a round of its walk, almost eight times as many as a human is wide.</summary>
+    public const int MaxStride = 255;
+
     /// <summary>The most art drawn anew for frames a body can have, a sheet each, over all its animations.</summary>
     public const int MaxRedrawn = 128;
 
@@ -1145,6 +1148,22 @@ public static class BodyRigRules
         return frame.Parts.Count(part => part.Pixels != null);
     }
 
+    /// <summary>Whether a pose starts from others that are held, and from the standing body at last.</summary>
+    private static bool IsStruckFrom(BodyRigData rig, BodyRigAnimation pose)
+    {
+        var poses = rig.Count(BodyRigTrigger.Pose);
+        var from = pose.From;
+        for (var steps = 0; steps < poses && from != -1; steps++)
+        {
+            if (rig.Animation(BodyRigTrigger.Pose, from) is not { } before || from < 0 || before.Play == BodyRigPlay.Once)
+                return false;
+
+            from = before.From;
+        }
+
+        return from == -1;
+    }
+
     /// <summary>
     /// Checks a body's animations and tidies them: what changes nothing is dropped and the rest put in order. Returns
     /// the Fluent id of what is wrong, or null when they are good.
@@ -1159,6 +1178,7 @@ public static class BodyRigRules
         rig.Animations = rig.Animations
             .OrderBy(animation => animation.Trigger)
             .ThenBy(animation => animation.Trigger == BodyRigTrigger.Walk ? animation.Pose : 0)
+            .ThenBy(animation => animation.Trigger == BodyRigTrigger.Walk ? animation.Gait : BodyRigGait.Walk)
             .ToList();
         if (caps.Frames > 0 && rig.Count(BodyRigTrigger.Pose) > caps.Poses)
             return caps.Poses > 0 ? "wg-body-rig-error-poses" : "wg-body-rig-error-poses-off";
@@ -1178,14 +1198,20 @@ public static class BodyRigRules
             var animation = rig.Animations[i];
             var loop = animation.Trigger == BodyRigTrigger.Loop;
             if (animation.Trigger != BodyRigTrigger.Walk)
-                animation.Pose = -1;
+                (animation.Pose, animation.Gait, animation.Stride) = (-1, BodyRigGait.Walk, 0);
             else if (animation.Pose != -1 && rig.Animation(BodyRigTrigger.Pose, animation.Pose) is not { Stays: true })
                 return "wg-body-rig-error-pose-walk";
 
+            if (animation.Trigger != BodyRigTrigger.Pose)
+                animation.From = -1;
+            else if (animation.From != -1 && !IsStruckFrom(rig, animation))
+                return "wg-body-rig-error-pose-from";
+
             if (!Enum.IsDefined(animation.Trigger) || !Enum.IsDefined(animation.Play) || !Enum.IsDefined(animation.When)
+                || !Enum.IsDefined(animation.Gait) || animation.Stride is < 0 or > MaxStride
                 || loop && (animation.Part < 0 || animation.Part >= rig.Parts.Count)
                 || !IsNamed(animation.Trigger) && i > 0 && rig.Animations[i - 1].Trigger == animation.Trigger
-                && rig.Animations[i - 1].Pose == animation.Pose)
+                && rig.Animations[i - 1].Pose == animation.Pose && rig.Animations[i - 1].Gait == animation.Gait)
             {
                 return "wg-body-rig-error-invalid";
             }

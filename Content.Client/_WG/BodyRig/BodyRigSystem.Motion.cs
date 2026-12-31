@@ -83,8 +83,10 @@ public sealed partial class BodyRigSystem
         if (!_worn.TryGetValue(uid, out var worn))
             return;
 
-        worn.Step = 0;
-        worn.Elapsed = 0;
+        // From one pose it goes on to the next, as its wearer would.
+        if (before is not { Trigger: BodyRigTrigger.Pose, Frame: null } || shown is not { trigger: BodyRigTrigger.Pose, frame: null } || number == NoPose)
+            worn.Flow = new Flow();
+
         foreach (var loop in worn.Loops)
         {
             loop.Time = Stopped;
@@ -101,6 +103,8 @@ public sealed partial class BodyRigSystem
     public void Stand(EntityUid uid)
     {
         _shown[uid] = null;
+        if (_worn.TryGetValue(uid, out var worn))
+            worn.Flow = new Flow();
     }
 
     /// <summary>The frame a humanoid's body is drawn in now, or null while it stands.</summary>
@@ -133,37 +137,6 @@ public sealed partial class BodyRigSystem
             Pose(uid, worn, wanted);
     }
 
-    /// <summary>The frame a body should show now, or null for standing.</summary>
-    private BodyRigPosed? Wanted(EntityUid uid, Worn worn, float frameTime)
-    {
-        if (_shown.TryGetValue(uid, out var shown))
-        {
-            if (shown is not { } doll || doll.Trigger == BodyRigTrigger.Loop)
-                return null;
-
-            if (doll.Frame is not { } only)
-                return doll.Trigger == BodyRigTrigger.Pose ? Rehearse(worn, doll.Number, frameTime) : Cycle(worn, frameTime, doll.Trigger, doll.Number);
-
-            var pose = worn.Variant.Poses.Find(pose => pose.Trigger == doll.Trigger && pose.Number == doll.Number && pose.Index == only);
-            return pose != null && BakePose(worn.Variant, pose) ? pose : null;
-        }
-
-        if (_animate && TryComp<BodyRigPosesComponent>(uid, out var poses) && poses.Pose >= 0)
-        {
-            return Held(uid, worn, poses.Pose, (_timing.CurTime - poses.Start).TotalMilliseconds, frameTime);
-        }
-
-        if (_animate && IsMoving(uid, out var speed))
-            return Cycle(worn, frameTime * speed, BodyRigTrigger.Walk);
-
-        if (_animate && IsTalking(uid) && Cycle(worn, frameTime, BodyRigTrigger.Talk) is { } talking)
-            return talking;
-
-        worn.Step = 0;
-        worn.Elapsed = 0;
-        return null;
-    }
-
     /// <summary>Makes an animation's frames, and says where they are among the body's; false while some are missing.</summary>
     private bool Ready(BodyRigVariant variant, BodyRigTrigger trigger, int number, out int first, out int count)
     {
@@ -184,92 +157,6 @@ public sealed partial class BodyRigSystem
         }
 
         return ready && count > 0;
-    }
-
-    /// <summary>The frame of a pose its wearer holds, or of the pose's own walk while they move.</summary>
-    private BodyRigPosed? Held(EntityUid uid, Worn worn, int number, double time, float frameTime)
-    {
-        // Wanted while it walks too, so that its frames are here when it stops.
-        var struck = Struck(worn, number, time);
-        if (BodyRigPose.Walks(worn.Variant.Rig, number, time)
-            && IsMoving(uid, out var speed)
-            && Cycle(worn, frameTime * speed, BodyRigTrigger.Walk, BodyRigData.WalkOf(number)) is { } walking)
-        {
-            return walking;
-        }
-
-        worn.Step = 0;
-        worn.Elapsed = 0;
-        return struck;
-    }
-
-    /// <summary>The frame of a pose some milliseconds after it was struck; null when it is over.</summary>
-    private BodyRigPosed? Struck(Worn worn, int number, double time)
-    {
-        if (!Ready(worn.Variant, BodyRigTrigger.Pose, number, out var first, out _))
-            return null;
-
-        var frame = worn.Variant.Rig.Animation(BodyRigTrigger.Pose, number)!.FrameAt(Math.Max(0, time));
-        return frame < 0 ? null : worn.Variant.Poses[first + frame];
-    }
-
-    /// <summary>The frame of a pose a doll plays, over and over even if the pose ends.</summary>
-    private BodyRigPosed? Rehearse(Worn worn, int number, float frameTime)
-    {
-        if (worn.Variant.Rig.Animation(BodyRigTrigger.Pose, number) is not { } pose)
-            return null;
-
-        worn.Elapsed += frameTime;
-        var time = worn.Elapsed * 1000;
-        if (pose.Play != BodyRigPlay.Loop)
-            time %= pose.Length + Pause;
-
-        return Struck(worn, number, time);
-    }
-
-    /// <summary>The frame of a walk or the talk after some more time; null while its frames aren't all here.</summary>
-    private BodyRigPosed? Cycle(Worn worn, float time, BodyRigTrigger trigger, int number = 0)
-    {
-        if (!Ready(worn.Variant, trigger, number, out var first, out var count))
-            return null;
-
-        // At most one lap: after a hitch the frames skip ahead rather than spin here.
-        worn.Step %= count;
-        worn.Elapsed += time;
-        for (var i = 0; i < count; i++)
-        {
-            var shows = worn.Variant.Poses[first + worn.Step].Time;
-            if (worn.Elapsed < shows)
-                break;
-
-            worn.Elapsed -= shows;
-            worn.Step = (worn.Step + 1) % count;
-        }
-
-        return worn.Variant.Poses[first + worn.Step];
-    }
-
-    /// <summary>Whether a humanoid goes somewhere on its feet, and how fast next to a human's run.</summary>
-    private bool IsMoving(EntityUid uid, out float speed)
-    {
-        speed = 1;
-        if (!TryComp<InputMoverComponent>(uid, out var mover)
-            || (SharedMoverController.GetNormalizedMovement(mover.HeldMoveButtons) & MoveButtons.AnyDirection) == MoveButtons.None
-            || !_actionBlocker.CanMove(uid, mover)
-            || _standing.IsDown(uid)
-            || _buckle.IsBuckled(uid)
-            || _gravity.IsWeightless(uid))
-        {
-            return false;
-        }
-
-        if (TryComp<MovementSpeedModifierComponent>(uid, out var modifier))
-        {
-            var current = mover.Sprinting ? modifier.CurrentSprintSpeed : modifier.CurrentWalkSpeed;
-            speed = Math.Clamp(current / MovementSpeedModifierComponent.DefaultBaseSprintSpeed, SlowestPlay, FastestPlay);
-        }
-
-        return true;
     }
 
     /// <summary>Puts a body in a frame, or back as it stands.</summary>

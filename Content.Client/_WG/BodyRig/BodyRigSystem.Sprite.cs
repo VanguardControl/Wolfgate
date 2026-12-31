@@ -151,10 +151,8 @@ public sealed partial class BodyRigSystem
         /// <summary>The frame shown, or null while the body stands.</summary>
         public BodyRigPosed? Posed;
 
-        /// <summary>Where the animation is, and how long the frame there has shown, in seconds.</summary>
-        public int Step;
-
-        public float Elapsed;
+        /// <summary>Where it is among its poses and in its walk.</summary>
+        public Flow Flow = new();
 
         /// <summary>The runs of parts over the composites, each with its layer.</summary>
         public readonly List<(BodyRigSlice Slice, string Key)> Slices = new();
@@ -352,8 +350,8 @@ public sealed partial class BodyRigSystem
         {
             Variant = variant,
             Facing = Facing(uid, spriteComp),
-            Step = old?.Step ?? 0,
-            Elapsed = old?.Elapsed ?? 0,
+            // Another body has other poses, but may go on walking.
+            Flow = old == null ? new Flow() : old.Variant.Key == key ? old.Flow : new Flow { Cycles = old.Flow.Cycles, Round = old.Flow.Round, Covered = old.Flow.Covered },
             Underwear = UnderwearOf(humanoid),
         };
         _worn[uid] = worn;

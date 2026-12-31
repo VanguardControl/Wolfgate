@@ -84,13 +84,14 @@ and bakes one body a frame.
 
 A body can have a walking animation, up to `wg.body_rig.max_frames` frames (8; 0 turns animations off) which the player makes
 in the studio: in each, parts are moved or drawn again. Clients play it while the character walks or runs, with
-clothing refitted to each frame. Nothing is animated unless its player made frames. A talking animation is made the same
+clothing refitted to each frame. It can have a run of its own, and a stride, with which its feet keep pace with the ground. Nothing is animated unless its player made frames. A talking animation is made the same
 way and plays while clients hear the character say something out loud and it doesn't walk.
 
 It can also have poses, up to `wg.body_rig.max_poses` (8; 0 turns them off), which the player makes and names as they like.
-In game each is an action with its number on the button: it strikes the pose, and drops it when used again. A pose ends
-when its wearer moves, falls or passes out, unless its player set it to be kept while moving. A pose that is kept can have
-a walk of its own, which plays in place of the still pose while its wearer moves. Its frames count toward the same limits.
+In game each is an action with its number on the button: it leads into the pose from wherever the body is, and back out when used
+again. A pose starts from standing or from another pose, and its frames play backwards on the way out. A body that moves leaves a
+pose by the same way, quickly, unless its player set it to be kept while moving. Falling and passing out end it at once. A pose that is
+kept can have a walk and a run of its own, which play while its wearer moves. Their frames count toward the same limits.
 
 Parts can have loops, up to `wg.body_rig.max_loops` for a body (6; 0 turns them off): frames that change only that part
 and what hangs from it, such as a tail, ears or eyes. Each plays always, while its wearer stands or moves, or with an
@@ -221,6 +222,7 @@ outfits on every body, and asserts that every garment comes out unchanged on the
 - [`Content.Shared/_WG/BodyRig/BodyRigFabric.cs`](../../../Content.Shared/_WG/BodyRig/BodyRigFabric.cs)
 - [`Content.Shared/_WG/BodyRig/BodyRigFire.cs`](../../../Content.Shared/_WG/BodyRig/BodyRigFire.cs)
 - [`Content.Shared/_WG/BodyRig/BodyRigFit.cs`](../../../Content.Shared/_WG/BodyRig/BodyRigFit.cs)
+- [`Content.Shared/_WG/BodyRig/BodyRigFlow.cs`](../../../Content.Shared/_WG/BodyRig/BodyRigFlow.cs)
 - [`Content.Shared/_WG/BodyRig/BodyRigGrip.cs`](../../../Content.Shared/_WG/BodyRig/BodyRigGrip.cs)
 - [`Content.Shared/_WG/BodyRig/BodyRigHuman.cs`](../../../Content.Shared/_WG/BodyRig/BodyRigHuman.cs)
 - [`Content.Shared/_WG/BodyRig/BodyRigLoops.cs`](../../../Content.Shared/_WG/BodyRig/BodyRigLoops.cs)
@@ -270,6 +272,7 @@ outfits on every body, and asserts that every garment comes out unchanged on the
 - [`Content.Client/_WG/BodyRig/BodyRigSystem.Errors.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSystem.Errors.cs)
 - [`Content.Client/_WG/BodyRig/BodyRigSystem.Fire.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSystem.Fire.cs)
 - [`Content.Client/_WG/BodyRig/BodyRigSystem.Fit.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSystem.Fit.cs)
+- [`Content.Client/_WG/BodyRig/BodyRigSystem.Flow.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSystem.Flow.cs)
 - [`Content.Client/_WG/BodyRig/BodyRigSystem.Grip.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSystem.Grip.cs)
 - [`Content.Client/_WG/BodyRig/BodyRigSystem.Library.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSystem.Library.cs)
 - [`Content.Client/_WG/BodyRig/BodyRigSystem.Loops.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSystem.Loops.cs)
@@ -295,6 +298,7 @@ outfits on every body, and asserts that every garment comes out unchanged on the
 - [`Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigAnatomyTest.cs`](../../../Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigAnatomyTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigExtremeBodiesTest.cs`](../../../Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigExtremeBodiesTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigEyewearTest.cs`](../../../Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigEyewearTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigFlowPlayTest.cs`](../../../Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigFlowPlayTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigFrontLayerTest.cs`](../../../Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigFrontLayerTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigItemFitHeldTest.cs`](../../../Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigItemFitHeldTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigItemFitTest.cs`](../../../Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigItemFitTest.cs)
@@ -322,6 +326,7 @@ outfits on every body, and asserts that every garment comes out unchanged on the
 - [`Content.Tests/_WG/BodyRig/BodyRigDrapeTest.cs`](../../../Content.Tests/_WG/BodyRig/BodyRigDrapeTest.cs)
 - [`Content.Tests/_WG/BodyRig/BodyRigEntryTest.cs`](../../../Content.Tests/_WG/BodyRig/BodyRigEntryTest.cs)
 - [`Content.Tests/_WG/BodyRig/BodyRigFabricTest.cs`](../../../Content.Tests/_WG/BodyRig/BodyRigFabricTest.cs)
+- [`Content.Tests/_WG/BodyRig/BodyRigFlowTest.cs`](../../../Content.Tests/_WG/BodyRig/BodyRigFlowTest.cs)
 - [`Content.Tests/_WG/BodyRig/BodyRigGripTest.cs`](../../../Content.Tests/_WG/BodyRig/BodyRigGripTest.cs)
 - [`Content.Tests/_WG/BodyRig/BodyRigItemFitTest.cs`](../../../Content.Tests/_WG/BodyRig/BodyRigItemFitTest.cs)
 - [`Content.Tests/_WG/BodyRig/BodyRigLoopTest.cs`](../../../Content.Tests/_WG/BodyRig/BodyRigLoopTest.cs)

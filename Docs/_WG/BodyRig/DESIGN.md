@@ -229,25 +229,43 @@ Where the code differs from the plan below, and why:
   frames that say how a part moves, relative to what it is attached to, and the art it is drawn with instead.
   `BodyRigPose.Apply` makes a plain body of one, which is baked like any other, clothing maps included: refitting to
   each frame keeps a uniform on a moving leg, while the standing maps would let it slip. A frame's composites and
-  maps replace the standing ones by `LayerSetRsi`, so no layer is remade. Each client bakes one frame per screen frame, and
-  shows the standing body until all are done. A body without animations keeps its version 4 bytes, and so its hash;
+  maps replace the standing ones by `LayerSetRsi`, so no layer is remade. A frame that isn't made yet keeps the one before it
+  on screen. `BodyRigSystem.Ahead` lists those a body may show soon, the next first. A body without animations keeps its version 4 bytes, and so its hash;
   one with only a walk keeps version 5.
-- **Walking is read on each client** from the mob's held movement keys, so nothing is sent for it. Frames last longer
-  at a walk than at a run.
+- **Walking is read on each client** from the mob's held movement keys, so nothing is sent for it. Without a stride, frames last
+  longer at a walk than at a run.
+- **A stride ties a walk to the ground** (`BodyRigAnimation.Stride`, pixels in one round). Its frames go by how far the mob
+  moved in what it stands on, as it is drawn, so feet stay put at any speed, on a moving ship and against a wall. A change of
+  grid or a jump no body could make is no step. Frame times are then shares of the stride.
+- **A walk and a run** (`BodyRigGait`) may both be made for the standing body and for each kept pose. The run plays from 3.4 tiles
+  a second on and the walk below 3.0, by the speed over the ground, smoothed over a quarter of a second. The round goes on from the
+  one in the other. Either stands in for the other where only one is made.
 - **Talking is read on each client** from the local and whispered lines it hears of the mob (`BodyRigSystem.Talk.cs`),
   for as long as a line takes to say, so nothing is sent for it either. A body has at most one talk
   (`BodyRigTrigger.Talk`), played over and over like the walk; a pose or the walk goes before it. It is stored as the
   walk is, so no version was needed.
 - **Poses are actions.** `BodyRigPoseSystem` gives the wearer an action for each pose, with its number as the icon and its
-  name as the tooltip, when its limbs are fitted. `BodyRigPosesComponent` sends which one is held and since when, and
-  each client finds the frame from that. Moving, falling and getting up end a pose that isn't kept, and losing
+  name as the tooltip, when its limbs are fitted. Falling and getting up end a pose that isn't kept at once, and losing
   consciousness ends any. The actions are prototypes (`poses.yml`), one for each pose and each loop
   of `BodyRigCaps.Raised`.
+- **Poses are a tree** (`BodyRigAnimation.From`, the pose one is struck from; -1 is the standing body). A pose's frames are the way
+  in from there, and backwards, half as fast again, the way out. `BodyRigFlow` works out the way from any point among the poses
+  to any other: up to the last pose both have in common, and down. A pose that ends does so in its `From`, and is hurried to
+  its end by anything else. `BodyRigPosesComponent` sends the goal, the point the body was at when it was set, and when that was.
+  Nothing more is sent on the way, and the server works out the point only when something changes. The button of the pose held
+  leads back to its `From`.
+- **A client goes the way from the frame it shows** (`BodyRigSystem.Flow.cs`), and not from the point the server names, which is
+  only for a body it hasn't seen before. So a late word, a clock that differs, a wrong prediction or a frame that isn't made yet
+  never makes a body jump: the way only starts later. A way waits a second at most for a frame, and not at all while the body moves.
+- **Moving leads to the nearest kept pose** on the way to the standing body, in a quarter of a second at most (`HurryTime`), and the
+  walk begins there. A button for a pose that isn't kept does no more than that while the body moves. Loops for standing or
+  moving rest on the way.
 - **A kept pose can have a walk** (`BodyRigAnimation.Pose`, the pose's place among the poses; -1 is the standing body's
-  walk). Its frames are relative to the standing body, like all others. Each client plays it while the wearer moves
-  (`BodyRigPose.Walks`), and shows the pose until all of its frames are baked. A pose that holds its last frame gets
-  there first; one that starts over or stops gives way at once. It is stored in version 13, written only for a body with
-  such a walk. Taking a pose out takes its walk along and renumbers the others (`BodyRigData.RemoveAnimations`).
+  walk). Its frames are relative to the standing body, like all others. It is stored in version 13, written only for a body with
+  such a walk. Taking a pose out takes its walk along and renumbers the others (`BodyRigData.RemoveAnimations`); what was struck
+  from it is struck from where it was.
+- **Poses struck from others, strides and runs are stored in version 14**, written only for a body with any. A build that doesn't know
+  it refuses such a body whole. All others keep their version, bytes and hash.
 - **More animation for listed accounts** (`BodyRigCaps`). `Limits.Caps` is what a check goes by, and what is read of a
   stored body is always checked against the raised caps, so everybody sees one. The server marks a body over the ordinary
   caps as it reads it (`BodyRigData.Raised`), and `Apply` puts one only on a humanoid that was made for a listed player

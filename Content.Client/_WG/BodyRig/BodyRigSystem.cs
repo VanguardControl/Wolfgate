@@ -88,6 +88,8 @@ public sealed partial class BodyRigSystem : EntitySystem
         base.Initialize();
         // Damage visuals show the species' wounds again in their appearance update; this hides them in the same frame.
         UpdatesAfter.Add(typeof(AppearanceSystem));
+        // What moves is where it is drawn by then.
+        UpdatesAfter.Add(typeof(TransformSystem));
 
         _resources = BodyRigResources.For(_resManager);
         StorePlaceholderMaps();
@@ -528,7 +530,7 @@ public sealed partial class BodyRigSystem : EntitySystem
             var number = numbers.GetValueOrDefault(animation.Trigger);
             numbers[animation.Trigger] = number + 1;
             if (animation.Trigger == BodyRigTrigger.Walk)
-                number = BodyRigData.WalkOf(animation.Pose);
+                number = BodyRigData.WalkOf(animation.Pose, animation.Gait);
 
             for (var i = 0; i < animation.Frames.Count; i++)
             {

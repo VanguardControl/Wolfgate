@@ -436,6 +436,24 @@ public sealed class BodyRigLoopsTest : InteractionTest
         Assert.That(first.Distinct().Count(), Is.GreaterThan(1), "The first wait is random.");
     }
 
+    /// <summary>A loop for a body that stands rests on the way from one pose to another. One that always plays goes on.</summary>
+    [Test]
+    public async Task StandingLoopsWaitOnTheWay()
+    {
+        var pose = new BodyRigAnimation { Trigger = BodyRigTrigger.Pose, Name = "Bow", Play = BodyRigPlay.Hold, Frames = { Moved(_head, 0, 1, 500), Moved(_head, 0, 2, 500), Moved(_head, 0, 3, 500) } };
+        await Wear(Array.Empty<string>(), pose, Loop("Sway", BodyRigWhen.Standing, Moved(_tail, 1, 0)), Loop("Breathe", BodyRigWhen.Always, Moved(_tail, 2, 0)));
+        Assert.That(await Watch(5), Is.EquivalentTo(new[] { 1 }), "It stands.");
+        await Client.WaitPost(() =>
+        {
+            var used = CEntMan.GetComponent<BodyRigPosesComponent>(CPlayer).Actions[0];
+            CEntMan.RaisePredictiveEvent(new RequestPerformActionEvent(CEntMan.GetNetEntity(used)));
+        });
+        await RunTicks(5);
+        Assert.That(await Watch(15), Is.EquivalentTo(new[] { 2 }), "It is on its way.");
+        await RunTicks(30);
+        Assert.That(await Watch(5), Is.EquivalentTo(new[] { 1 }), "It is there, and stands in its pose.");
+    }
+
     /// <summary>A loop with a button plays as soon as that is used, and waits between plays while it is on.</summary>
     [Test]
     public async Task ButtonLoopsWait()
