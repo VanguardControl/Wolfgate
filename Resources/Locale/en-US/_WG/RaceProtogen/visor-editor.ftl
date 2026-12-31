@@ -18,8 +18,8 @@ wg-visor-note = { $kind ->
     *[visor] Pick a mood below to see its face and change it. The preview of your character shows the same mood. Masks, helmets and cloaks hide the visor.
 }
 wg-visor-note-body = { $kind ->
-    [screen] Your custom body has no screen. In Character Studio, pick the part that is its screen and tick Screen. What you change here is saved until then.
-    *[visor] Your custom body has no visor. In Character Studio, pick the part that is its screen and tick Visor. What you change here is saved until then.
+    [screen] Your custom body has no screen. In Character Studio, pick the part that is its screen and tick Is the Screen. What you change here is saved until then.
+    *[visor] Your custom body has no visor. In Character Studio, pick the part that is its screen and tick Is the Visor. What you change here is saved until then.
 }
 wg-visor-note-head = This head has no screen. Pick a monitor head under Markings, in the chassis category, and your screen shows on it. What you change here is saved until then.
 wg-visor-drawn = { $kind ->

@@ -33,7 +33,7 @@ public sealed partial class CharacterStudioWindow
     private UIBox2i _pictureBox;
 
     /// <summary>Whether there are frames to show along the bottom.</summary>
-    private bool ShowsStrip => _room == StudioRoom.Animate && (HasFrames || PickedMarking?.Art is { } art && (MaxFrames > 1 || art.Frames > 1));
+    private bool ShowsStrip => _room == StudioRoom.Animate && (HasFrames || HasMarkingFrames);
 
     private Control BuildStrip()
     {

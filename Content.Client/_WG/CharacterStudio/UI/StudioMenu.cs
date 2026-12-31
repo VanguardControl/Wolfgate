@@ -17,6 +17,7 @@ public sealed partial class StudioMenu : Button
 
     private readonly Popup _popup = new();
     private readonly HashSet<Control> _tipped = new();
+    private readonly PanelContainer _card = new() { StyleClasses = { StyleWolfgate.StyleClassCreatorCard } };
     private uint _closedFrame;
     private bool _closing;
 
@@ -36,7 +37,8 @@ public sealed partial class StudioMenu : Button
         row.AddChild(WGFontAwesome.Label("chevron-down", 9));
         AddChild(row);
         _popup.AddChild(new PanelContainer { StyleClasses = { StyleWolfgate.StyleClassCreatorBackdrop } });
-        _popup.AddChild(new PanelContainer { StyleClasses = { StyleWolfgate.StyleClassCreatorCard }, Children = { Items } });
+        _popup.AddChild(_card);
+        _card.AddChild(Items);
         _popup.OnPopupHide += () =>
         {
             _closedFrame = _timing.CurFrame;
@@ -61,13 +63,17 @@ public sealed partial class StudioMenu : Button
         HideTooltip();
         root.ModalRoot.AddChild(_popup);
         StudioTips.KeepBeside(_popup, Items, _tipped);
-        // The container moves it to one of the other two places when it would run off the screen.
-        var below = GlobalPosition.Y + Size.Y + Gap;
+        // The popup itself has no size while it is hidden.
+        _card.Measure(root.Size);
+        // Lined up with the button's right side here where the screen ends, as the container forgets that once it opens the
+        // menu upward.
+        var width = _card.DesiredSize.X;
+        var left = GlobalPosition.X + width > root.Size.X ? MathF.Max(0, GlobalPosition.X + Size.X - width) : GlobalPosition.X;
         _popup.Open(
-            UIBox2.FromDimensions(new Vector2(GlobalPosition.X, below), Vector2.One),
-            new Vector2(GlobalPosition.X + Size.X, below),
-            new Vector2(GlobalPosition.X, GlobalPosition.Y - Gap));
+            UIBox2.FromDimensions(new Vector2(left, GlobalPosition.Y + Size.Y + Gap), Vector2.One),
+            altPosUp: new Vector2(left, GlobalPosition.Y - Gap));
     }
+
     public void Close()
     {
         _popup.Close();

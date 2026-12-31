@@ -38,6 +38,12 @@ public sealed partial class CharacterStudioWindow
     /// <summary>Most frames the server lets a marking be saved with.</summary>
     private int MaxFrames => Math.Clamp(_cfg.GetCVar(CustomMarkingCVars.MaxFrames), 1, CustomMarkingRules.MaxFrames);
 
+    /// <summary>
+    /// Whether a marking is picked whose frames are shown. A server that only allows still markings shows those of one made
+    /// before, to take them out.
+    /// </summary>
+    private bool HasMarkingFrames => PickedMarking?.Art is { } art && (MaxFrames > 1 || art.Frames > 1);
+
     private void InitializeFrames()
     {
         _frameLabel = new Label
@@ -103,8 +109,7 @@ public sealed partial class CharacterStudioWindow
 
     private void UpdateFrames()
     {
-        // A server that only allows still markings shows the frames of one made before, to take them out.
-        _frames.Visible = PickedMarking?.Art != null && (MaxFrames > 1 || Art.Frames > 1);
+        _frames.Visible = HasMarkingFrames;
 
         // Undoing can take away the frame that was shown.
         var frames = Art.Frames;

@@ -459,7 +459,7 @@ public sealed partial class CharacterStudioWindow
         if (ShowsBar && Selected is { } selected && ShapeOf(selected) is { } box)
         {
             var bounds = box.Bounds;
-            var colour = RoomLooks[_room].Colour;
+            var colour = RoomColour;
             var line = MathF.Max(1, MathF.Round(UIScale * 1.5f));
             var around = new UIBox2(bounds.Left * cell - line, bounds.Top * cell - line, bounds.Right * cell + line, bounds.Bottom * cell + line);
             handle.DrawRect(new UIBox2(around.Left, around.Top, around.Right, around.Top + line), colour);
