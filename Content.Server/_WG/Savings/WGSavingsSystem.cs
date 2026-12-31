@@ -88,7 +88,7 @@ public sealed partial class WGSavingsSystem : EntitySystem
 
         if (_side.IsSide)
         {
-            Deny(atm, player, "wg-side-only-main");
+            Deny(atm, player, uiKey, Loc.GetString("wg-side-only-main"));
             return;
         }
 
